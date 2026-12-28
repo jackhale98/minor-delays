@@ -313,29 +313,27 @@ The owner has agreed to all of this:
 - **There are about eight tools for the whole subway.** Each opens one kind of barrier on every line, and changes how you fight too. Rubber boots cross flooded stairs, and live water stops hurting you.
 - **Every tool opens something ahead and something behind,** so there's a reason to go back.
 - **Each place is generated once, and then it's the same for everyone,** the way a car's number always builds the same car. It has to stay put if you're going to remember a locked door.
-- **There are about six themes,** such as flooded, crew and yard, closed platform, and deep. Each line dresses them its own way, and each station adds one room made by hand.
+- **There are about six themes,** such as flooded, crew and yard, closed platform, and deep. Each line dresses them its own way. The 24 largest places each get a room made by hand, and every other one gets a thing.
 - **You leave on a live train, and it doesn't have to be the next one.** A sign down there shows the next few. The longer you stay, the more the growth wakes up.
-- **Going down never costs you an unlock.** A tool is yours from the moment you pick it up, and so are weapons, tapes and the doors you've opened. A boss you've beaten stays beaten. This trip's powers and the cards and tickets you were carrying are lost, as they are on a train. Things for home are back where you found them.
-- **Outdoors, you play the street.** 40 Green Line stops have nothing under them, and neither do Jackson Square, Butler and Capen Street. You get off at one and fight your way along to the next, and it's about as long as it is in real life.
+- **Going down never costs you an unlock.** A tool is yours from the moment you get it. So are weapons, the doors you've opened, and tapes, which are old recordings of the announcer. A boss you've beaten stays beaten. Otherwise it's the same as going down on a train: you keep half your cards and tickets and lose your powers, and things for home are back where you found them.
+- **Outdoors, you play the street.** 40 Green Line stops have nothing under them, and neither do Jackson Square, Butler and Capen Street. You get off at one and fight your way along to the next, and two stops that are far apart in real life are far apart in the game.
 - **The trolleys on a street are the real ones.** They hit whatever's on the tracks, growth and you alike.
 - **A boss has one strength.** Clearing the streets on the way doesn't weaken it. What you find there is the reason to do them.
-- **Aquarium is built first,** to see if it's fun. It's one stop from home, and it has the rubber boots.
+- **Aquarium is built first,** to see if it's fun. It's one stop from home. Light it, and whoever comes home from there has the rubber boots.
 - **A test proves the whole map can be finished,** so nothing can be locked behind itself.
 
 | Line | Opens with |
 | --- | --- |
 | Blue | Open from the start |
-| Orange | One tool from halfway along Blue, used in State's passage |
-| Red | A tool from the end of Orange, used at Downtown Crossing |
-| Green | Two tools, from the ends of Blue and Red |
-| Mattapan | The end of Red, at Ashmont |
+| Orange | The crew key from Orient Heights, used in State's passage |
+| Red | The jumper cables from Oak Grove, used at Downtown Crossing |
+| Green | The hook and line from Wonderland and the switch iron from Alewife, used at Park Street |
+| Mattapan | The switch iron, used at Ashmont |
 | Commuter Rail and ferries | Several tools, and zone tickets |
 
 *Suggested, not agreed:*
 
 - Miss the last train and you walk home through the tunnel. After that the stairs are shut until morning.
-- What you open stays open. A few short visits get you as far as one long one.
-- Survivors give you some of the tools. Light Aquarium, and the one who comes home from there has the rubber boots.
 - The map shows a place once you've been to its door.
 - It's daylight on a street when it's daylight in Boston.
 
