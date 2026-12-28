@@ -1,0 +1,45 @@
+import type { TrainHere } from '../drawing/scene.ts';
+import type { BoardRow } from '../trains/types.ts';
+
+/** How a train comes in, waits and leaves, in seconds, and how far off screen it starts. */
+const COMING = 3, WAITS = 20, GOING = 2.2, AWAY = 480;
+
+/**
+ * The trains at a platform. Give it the board and the platform's own time, and it brings in each train when it's really due. It only
+ * goes by those, so a menu that holds the platform's time holds the trains too.
+ */
+export class PlatformTrains {
+	/** The train coming in, standing here or leaving. */
+	row: BoardRow | null = null;
+	#stage: 'coming' | 'open' | 'going' = 'coming';
+	#left = 0;
+	#done = new Set<string>();
+
+	/** Moves everything on. Returns what just happened, for the sound and the message. */
+	step(dt: number, now: number, rows: BoardRow[]): 'coming' | 'open' | 'closing' | null {
+		if (!this.row) {
+			const next = rows.find((r) => !this.#done.has(r.trip));
+			if (!next || next.at - now > (COMING + 0.2) * 1e3) return null;
+			Object.assign(this, { row: next });
+			this.#stage = 'coming';
+			this.#left = COMING;
+			this.#done.add(next.trip);
+			return 'coming';
+		}
+		if ((this.#left -= dt) > 0) return null;
+		if (this.#stage === 'coming') { this.#stage = 'open'; this.#left = WAITS; return 'open'; }
+		if (this.#stage === 'open') { this.#stage = 'going'; this.#left = GOING; return 'closing'; }
+		this.row = null;
+		return null;
+	}
+	get open(): boolean { return !!this.row && this.#stage === 'open'; }
+	/** Seconds until the doors close, once they're open. */
+	get closes(): number { return this.open ? this.#left : Infinity; }
+	/** Where to draw it. Trains slow down as they come in and speed up as they go. */
+	get here(): TrainHere | null {
+		if (!this.row) return null;
+		const way = this.row.direction ? 1 : -1;
+		return this.#stage === 'coming' ? { x: -way * AWAY * (Math.max(0, this.#left) / COMING) ** 2, open: false }
+			: this.#stage === 'open' ? { x: 0, open: true } : { x: way * AWAY * (1 - Math.max(0, this.#left) / GOING) ** 2, open: false };
+	}
+}

@@ -1,0 +1,82 @@
+import type { Direction, Line, Timetable } from '../content/types.ts';
+import { board, remember } from '../trains/board.ts';
+import type { LiveAlert } from '../trains/alerts.ts';
+import type { MbtaFeed } from '../trains/mbta.ts';
+import { type ShiftKind, shiftKind } from '../trains/shift.ts';
+import { runningTime, scheduled } from '../trains/timetable.ts';
+import type { TimetableStore } from '../trains/timetable-store.ts';
+import type { BoardRow, LiveTrip, StopTimes, Train } from '../trains/types.ts';
+
+/** Where a train is along the line: 2.5 is halfway between the third station and the fourth. */
+export interface Dot { at: number; direction: Direction }
+
+/** Trains out on the line now, from the feed, or from the timetable without one. */
+export function dots(line: Line, timetable: Timetable, now: number, live: LiveTrip[] | null): Dot[] {
+	const last = line.stations.length - 1, dot = (direction: Direction, next: number, part: number): Dot => ({ direction, at: Math.min(last, Math.max(0, next - (direction ? 1 : -1) * part)) });
+	if (live) return live.flatMap((t) => {
+		const next = t.stops.find((s) => (s.leaves ?? s.at) >= now);
+		if (!next) return [];
+		const before = next.station - (t.direction ? 1 : -1), run = before >= 0 && before <= last ? runningTime(line, timetable, before, next.station, now) ?? 120 : 0, away = (next.at - now) / 1000;
+		// One that hasn't set out yet isn't on the line.
+		return run === 0 && away > 60 ? [] : away > run * 3 ? [] : [dot(t.direction, next.station, run ? Math.min(1, Math.max(0, away / run)) : 0)];
+	});
+	return line.stations.flatMap((_, station) => scheduled(line, timetable, station, now - 15 * 6e4, now).flatMap((d) => {
+		const next = [...d.stops].find(([s]) => s !== station);
+		return next && next[1] > now ? [dot(d.direction, next[0], (next[1] - now) / (next[1] - d.at))] : [];
+	}));
+}
+
+export type FeedState = 'looking' | 'live' | 'timetable';
+/** How old an answer can be and still count as live. */
+const FRESH = 75e3;
+
+/** One line, as it really is right now. It asks the MBTA only when told to, and always has the timetable to fall back on. */
+export class Railway {
+	#trips: LiveTrip[] | null = null;
+	#asked = -Infinity; #answered = -Infinity;
+	#trains: Train[] = []; #trainsAt = -Infinity;
+	alerts: LiveAlert[] = []; #alertsAt = -Infinity;
+	#tried = false;
+	constructor(readonly line: Line, private feed: MbtaFeed, private store: TimetableStore) {}
+
+	get timetable(): Timetable { return this.store.current(); }
+	state(real: number): FeedState { return real - this.#answered < FRESH ? 'live' : this.#tried ? 'timetable' : 'looking'; }
+	/** What the feed last said, if it's recent enough to go by. */
+	live(real: number): LiveTrip[] | null { return this.state(real) === 'live' ? this.#trips : null; }
+
+	/** Asks where the trains are, at most once in `every` milliseconds. */
+	async look(real: number, every = 2e4): Promise<void> {
+		if (real - this.#asked < every) return;
+		this.#asked = real;
+		try { this.#trips = remember(this.#trips ?? [], await this.feed.trips(), real); this.#answered = Date.now(); } catch { /* the timetable carries on */ }
+		this.#tried = true;
+	}
+	/** Alerts change slowly, so once a minute is plenty. */
+	async lookForAlerts(real: number): Promise<void> {
+		if (real - this.#alertsAt < 6e4) return;
+		this.#alertsAt = real;
+		try { this.alerts = await this.feed.alerts(); } catch { /* keep what it last said */ }
+	}
+	/** Which cars each train is made of. */
+	async lookAtTrains(real: number): Promise<void> {
+		if (real - this.#trainsAt < 6e4) return;
+		this.#trainsAt = real;
+		try { this.#trains = await this.feed.trains(); } catch { /* the layouts come from the trip instead */ }
+	}
+	cars(trip: string): string[] { return this.#trains.find((t) => t.trip === trip)?.cars ?? []; }
+
+	/** The board at a station. `now` is the platform's time, which runs behind the real one while a menu is open. */
+	board(station: number, now: number, live: LiveTrip[] | null): BoardRow[] { return board(this.line, this.timetable, station, now, live, 20); }
+	kind(rows: BoardRow[], now: number): ShiftKind { return shiftKind(rows, now, this.line.timezone); }
+
+	/** When a train really reaches each stop, from the feed if it still lists it. */
+	stops(trip: string, known: StopTimes): StopTimes {
+		const now = this.#trips?.find((t) => t.trip === trip);
+		return now ? new Map([...known, ...now.stops.map((s) => [s.station, s.at] as const)]) : known;
+	}
+	/** Seconds from one station to the next. */
+	seconds(from: number, to: number, stops: StopTimes | null, around: number): number {
+		const a = stops?.get(from), b = stops?.get(to);
+		return a !== undefined && b !== undefined && b > a ? (b - a) / 1000 : runningTime(this.line, this.timetable, from, to, around) ?? 120;
+	}
+}

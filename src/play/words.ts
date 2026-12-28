@@ -1,0 +1,12 @@
+/** Times and lengths, the way a departure board and a person say them. */
+const formats = new Map<string, Intl.DateTimeFormat>();
+export function clockTime(at: number, timeZone: string): string {
+	let f = formats.get(timeZone);
+	if (!f) formats.set(timeZone, (f = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' })));
+	return f.format(at);
+}
+/** How long until a train, from milliseconds. */
+export const nextTime = (left: number): string => (left < 55e3 ? `${Math.max(1, Math.ceil(left / 1000))} sec` : `${Math.round(left / 6e4)} min`);
+export const minutes = (seconds: number): string => `${Math.max(1, Math.round(seconds / 60))} min`;
+/** One stop, two stops. */
+export const count = (n: number, one: string, more = `${one}s`): string => `${n} ${n === 1 ? one : more}`;

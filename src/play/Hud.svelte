@@ -1,0 +1,53 @@
+<script lang="ts">
+	import type { Game } from './game.svelte.ts';
+	let { game }: { game: Game } = $props();
+	const pads = $derived([
+		{ button: 'bait', name: 'Bait', wait: game.waits.bait },
+		{ button: 'special', name: game.content.weapons[game.save.weapon]!.special.name, wait: game.waits.special },
+		{ button: 'dash', name: 'Dash', wait: game.waits.dash }
+	] as const);
+	const press = (e: PointerEvent, button: 'bait' | 'special' | 'dash') => { e.preventDefault(); if (game.screen === 'play') game.controls.press(button); };
+</script>
+
+<div class="hud">
+	{#if game.first}
+		<div class="board"><p>Last train gone. First train {game.first}</p></div>
+	{:else if game.board.length}
+		<div class="board">{#each game.board as row (row.trip)}<p class={{ later: !row.here }}><b>{row.to}</b><span>{row.when}</span><span>{row.load}</span></p>{/each}</div>
+	{:else if game.title}
+		<div class="top"><p>{game.title}</p><div class="bar"><i style:width="{game.progress * 100}%"></i></div></div>
+	{/if}
+	{#if game.message}<p class="message">{game.message}</p>{/if}
+	{#if game.hint}<p class="hint">{game.hint}</p>{/if}
+	<button class="pause" aria-label="Pause" onclick={() => game.pause()}></button>
+	{#if game.skippable}<button class="skip" onclick={() => game.skip()}>Skip the wait</button>{/if}
+	<div class="pads">
+		{#each pads as { button, name, wait } (button)}
+			<button class={['pad', button, !wait && 'ready']} onpointerdown={(e) => press(e, button)}><i style:height="{wait * 100}%"></i><span>{name}</span></button>
+		{/each}
+	</div>
+</div>
+
+<style>
+	.hud{position:absolute;inset:var(--top) var(--right) var(--bottom) var(--left);pointer-events:none}
+	button{pointer-events:auto}
+	.top{position:absolute;top:.6em;left:10em;right:5em;text-align:center;text-shadow:0 2px 0 var(--ink);font-family:"Pixelify Sans",sans-serif;font-weight:700;line-height:1.1}
+	.bar{width:13em;height:6px;background:var(--ink);margin:.35em auto 0}
+	.bar i{display:block;height:100%;background:var(--line)}
+	.board{position:absolute;top:.5em;left:50%;transform:translateX(-50%);width:max-content;background:#0b0d0c;border:3px solid #2b3a3a;padding:.3em .7em;color:var(--amber);font-family:"Pixelify Sans",monospace;font-weight:500;line-height:1.3;white-space:nowrap}
+	.board p:has(b){display:grid;grid-template-columns:6.4em 4.8em 3.6em;gap:.7em}
+	.board .later{opacity:.62}
+	.message{position:absolute;inset:35% 0 auto;text-align:center;font:700 1.7em/1.1 "Pixelify Sans",sans-serif;text-shadow:0 3px 0 var(--ink)}
+	.hint{position:absolute;left:1em;right:14.2em;bottom:.8em;width:fit-content;max-width:26em;margin:0 auto;background:#04161bd9;padding:.35em .8em;text-align:center;text-wrap:balance}
+	.pads{position:absolute;right:1.1em;bottom:1em;width:12.2em;height:10.4em}
+	.pad{position:absolute;border-radius:50%;background:#0d3540c4;border:3px solid #4d7f86;display:grid;place-items:center;overflow:hidden;font-weight:700;line-height:1;touch-action:none}
+	.pad i{position:absolute;inset:auto 0 0;background:#04161bb8}
+	.pad span{position:relative}
+	.ready{border-color:var(--amber)}
+	.dash{width:5.6em;height:5.6em;right:0;bottom:0}
+	.special{width:4.8em;height:4.8em;right:6.2em;bottom:.3em}
+	.bait{width:4.5em;height:4.5em;right:1.6em;bottom:6em}
+	.pause{position:absolute;right:.7em;top:.6em;width:44px;height:44px;background:#0d3540c4;display:grid;place-items:center}
+	.pause::before{content:"";width:14px;height:16px;border:solid var(--tile);border-width:0 5px}
+	.skip{position:absolute;right:.7em;top:calc(.6em + 52px);padding:0 .9em;min-height:44px;background:#0d3540c4}
+</style>
