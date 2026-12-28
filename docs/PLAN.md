@@ -340,9 +340,9 @@ The owner has agreed to all of this:
 - **Catch the real train and it's free,** as far as you like.
 - **Or use a zone ticket and go now,** any time of any day. It gets you as far as its zone, and it's used up. On a boat, any ticket will do.
 - **The way back is free,** and it leaves when you're ready.
-- **You light a zone at a time.** Hold the train all the way through one, and every station in it lights as you go past. Zone 1A lights along with the first zone after it. The subway lights the 11 stations it shares, and the other 132 take 74 rides. *Suggested:* a boat lights every dock it stops at.
+- **You light a zone at a time.** Hold the train all the way through one, and every station in it lights as you go past. The subway lights the 11 stations it shares, and the other 132 take 74 rides. *Suggested:* zone 1A lights along with the first zone after it, and a boat lights every dock it stops at.
 - **You get off where there's something to see,** at 29 stations and six docks. Eight of those places make a tool better, and four make a weapon better. No door needs a better tool.
-- **Buzzards Bay is past the last zone,** and only has trains on summer weekends. A zone 8 ticket gets you there the rest of the year.
+- **Buzzards Bay is past the last zone,** and only has trains on summer weekends. *Suggested:* a zone 8 ticket gets you there the rest of the year.
 
 *Suggested, not agreed:*
 
