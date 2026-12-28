@@ -18,7 +18,7 @@
 	{:else if game.board.length}
 		<div class="board">{#if game.feed !== 'live'}<p class="wide source">On the timetable</p>{/if}{#each game.board as row (row.trip)}<p class={{ later: !row.here }}><b>{row.to}</b><span>{row.when}</span><span>{row.here ? '' : row.load}</span><span>{row.cargo}</span></p>{/each}{#if game.cars.length}<p class="wide cars">{#each game.cars as car (car.at)}<span><b>{car.name}</b> {car.load}</span>{/each}</p>{/if}{#if game.safe && game.alert}<p class="wide trouble">{where}. {game.content.shifts.alerts[game.alert.kind]!.name}.</p>{/if}</div>
 	{:else if game.title}
-		<div class="top"><p>{game.title}</p><div class="bar"><i style:width="{game.progress * 100}%"></i></div></div>
+		<div class={['top', game.safe && 'bright']}><p>{game.title}</p><div class="bar"><i style:width="{game.progress * 100}%"></i></div></div>
 	{/if}
 	{#if game.message}<p class="message">{game.message}</p>{/if}
 	{#if game.hint}<p class="hint">{game.hint}</p>{/if}
@@ -37,6 +37,8 @@
 	.hud{position:absolute;inset:var(--top) var(--right) var(--bottom) var(--left);pointer-events:none}
 	button{pointer-events:auto}
 	.top{position:absolute;top:.6em;left:10em;right:5em;text-align:center;text-shadow:0 2px 0 var(--ink);font-family:"Pixelify Sans",sans-serif;font-weight:700;line-height:1.1}
+	/* With the lights on, the ceiling is as pale as the words. */
+	.bright p{width:fit-content;margin:0 auto;padding:.1em .6em .2em;background:#04161bd9}
 	.bar{width:13em;height:6px;background:var(--ink);margin:.35em auto 0}
 	.bar i{display:block;height:100%;background:var(--line)}
 	.board{position:absolute;top:.5em;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,auto);column-gap:1.1em;width:max-content;background:#0b0d0c;border:3px solid #2b3a3a;padding:.3em .7em;color:var(--amber);font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}
@@ -56,7 +58,7 @@
 	.ready{border-color:var(--amber)}
 	.dash{width:5.6em;height:5.6em;right:0;bottom:0}
 	.special{width:4.8em;height:4.8em;right:6.2em;bottom:.3em}
-	.use{width:6em;height:4.8em;right:6.2em;bottom:.3em;border-radius:2.4em;text-align:center}
+	.use{width:6em;height:4.8em;right:6.2em;bottom:.3em;border-radius:2.4em;padding:0 .8em;text-align:center}
 	.bait{width:4.5em;height:4.5em;right:1.6em;bottom:6em}
 	.pause{position:absolute;right:.7em;top:.6em;width:44px;height:44px;background:#0d3540c4;display:grid;place-items:center}
 	.pause::before{content:"";width:14px;height:16px;border:solid var(--tile);border-width:0 5px}

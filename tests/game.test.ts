@@ -915,6 +915,72 @@ describe('skipping the wait', () => {
 	});
 });
 
+describe('past stations that are lit', () => {
+	const out = `${stations.at(-1)!.name} train`;
+	/** Everything lit but the ends of the line, and a quiet car to walk onto. */
+	async function sit(): Promise<Game> {
+		kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: stations.slice(1, -1).map((s) => s.id), weapon: '', seen: [], quiet: false, skips: 2 }));
+		const game = await open(EVENING);
+		game.begin();
+		await until(tend(game, () => game.message === out && game.cars.some((c) => c.load === fightContent.shifts.loads.quiet!.name)), 1800);
+		stand(game, game.cars.findIndex((c) => c.load === fightContent.shifts.loads.quiet!.name));
+		game.controls.key('KeyW', true);
+		await until(() => peek(game).fight!.kind === 'car', 30);
+		game.controls.key('KeyW', false);
+		return game;
+	}
+	test('a quiet car goes by them, gives her a power, and carries on into the dark', async () => {
+		feed = live();
+		const game = await sit(), seen = new Set<string>();
+		expect(game.safe).toBe(true);
+		expect(game.near).toBe('Request stop');
+		expect(game.hint).toBe('');
+		await until(() => { if (game.title) seen.add(game.title.replace(/\. Car.*/, '')); return game.screen === 'choose'; }, 45);
+		expect([...seen]).toEqual(stations.slice(at + 1, -1).map((s) => `Passing ${s.name}`));
+		expect(await reads('Between', game)).toContain('On board');
+		expect(game.found).not.toBe('');
+		await wait(0.5);
+		game.choose(game.offers[0]!);
+		expect(game.screen).toBe('play');
+		expect(game.safe).toBe(false);
+		expect(game.near).toBe('');
+		expect(game.title).toMatch(new RegExp(`^Next stop ${stations.at(-1)!.name}`));
+	});
+	test('asked to, it stops at the next one, where she can camp', async () => {
+		feed = live();
+		const game = await sit();
+		await until(() => game.title.startsWith(`Passing ${stations[at + 2]!.name}`), 20);
+		expect(await reads('Hud', game)).toContain('Request stop');
+		game.use();
+		expect(game.title).toContain(`Next stop ${stations[at + 2]!.name}`);
+		expect(game.message).toBe('Stop requested');
+		expect(game.near).toBe('');
+		game.use();
+		await until(() => game.screen === 'choose', 10);
+		await wait(0.5);
+		game.choose(game.offers[0]!);
+		expect(game.screen).toBe('play');
+		expect(peek(game)).toMatchObject({ train: null, fight: { kind: 'stop' }, at: at + 2 });
+		expect(JSON.parse(kept.get('minor-delays.save')!).camp).toMatchObject({ at: stations[at + 2]!.id });
+		expect(game.onPlatform).toBe(true);
+	});
+	test('each car at a stop says how far it goes, if that isn\'t the next one', async () => {
+		feed = live();
+		kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME, ...stations.slice(at + 2, at + 5).map((s) => s.id)], weapon: '', seen: [], quiet: false, skips: 3 }));
+		const game = await open(EVENING);
+		game.begin();
+		await until(tend(game, () => game.message === out), 900);
+		stand(game);
+		game.controls.key('KeyW', true);
+		await until(() => peek(game).fight!.kind === 'car', 30);
+		game.controls.key('KeyW', false);
+		await finish(game);
+		const packed = fightContent.shifts.loads.packed!.name;
+		for (const car of game.cars) expect(car.to).toBe(car.load === packed ? undefined : stations[at + 4]!.name);
+		expect(await reads('Between', game)).toContain(`To ${stations[at + 4]!.name}`);
+	});
+});
+
 describe('out and back', () => {
 	/** Out to the next station by train, and its nests burned out. */
 	const goLight = async (game: Game) => {

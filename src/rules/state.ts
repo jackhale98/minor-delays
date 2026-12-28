@@ -98,6 +98,8 @@ export interface Fight {
 	nests: number;
 	/** On a platform: which doorway she went through, counted from the left. */
 	door: number | null;
+	/** Riding past lit stations with the lights on and nothing aboard, and whether she's asked it to stop at the next one. */
+	calm: boolean; asked: boolean;
 	over: Outcome | null; ending: number;
 	happened: Happened[];
 	/** Buttons pressed and not yet acted on. */
@@ -127,10 +129,12 @@ export interface Run {
 	direction: 0 | 1;
 	/** Stops made so far, and the stations reached. Each one pays once a trip, so going back and forth gets you nothing. */
 	stops: number; been: number[];
+	/** The stations this ride goes to, in order. It passes all but the last, which is where it stops. `hops` is how long the real train takes to each one after that, in seconds. */
+	going: number[]; hops: number[];
 	killed: number;
 	phase: Phase;
 	/** Powers to choose from, and how many more choices come after this one. */
-	offers: string[]; more: number; from: 'stop' | 'wait' | null;
+	offers: string[]; more: number; from: 'stop' | 'wait' | 'aboard' | null;
 	/** Rewards already given for holding the platform. */
 	paid: number;
 	/** The ids of the stations lit on this trip, and what's in your pockets. */
@@ -155,10 +159,12 @@ export interface Log {
 	specials: number; baits: number;
 	/** Waits skipped. */
 	skipped: number;
+	/** Lit stations gone past without stopping, sitting down or not. */
+	passed: number;
 	/** How full the first train was, or null if there wasn't one. */
 	load: string | null;
 	/** `stop` is how many stops had been made. */
-	choices: { stop: number; from: 'stop' | 'wait'; offered: string[]; took: string }[];
+	choices: { stop: number; from: 'stop' | 'wait' | 'aboard'; offered: string[]; took: string }[];
 	/** `at` is the station, or the one nearer the start of the list when it's between two. */
 	rooms: { room: string; at: string; seconds: number; lost: number }[];
 }

@@ -66,9 +66,10 @@ const SHAPES = {
 };
 const shifts = fields<FightContent['shifts']>({
 	kinds: each(fields<ShiftKind>({ name: word, text: word, growth: more, toughness: more, speed: more, charging: more })),
-	loads: each(fields<LoadKind>({ name: word, growth: more, powers: more, finds: more })),
+	loads: each(fields<LoadKind>({ name: word, growth: more, powers: more, finds: more, lit: oneOf('sit', 'once', 'each') })),
 	alerts: each(fields<AlertEffect>({ name: word, text: word, dark: maybe(amount), ride: maybe(more), shorts: maybe(flag) })),
-	skips: fields<FightContent['shifts']['skips']>({ start: amount, most: more, found: share })
+	skips: fields<FightContent['shifts']['skips']>({ start: amount, most: more, found: share }),
+	sit: fields<FightContent['shifts']['sit']>({ each: more, least: more, most: more })
 });
 
 const TEXT = 60;
