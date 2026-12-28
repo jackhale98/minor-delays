@@ -4,6 +4,11 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 28, 2026 | The train home is a real one. Try it with no skipping the wait. Camp is how you save and leave | The owner's idea. If you can always save and go, waiting for the real train is a choice |
+| Dec 28, 2026 | You're paid for stops by how far out they are. Ride home and you keep all of it, go down and you keep half | The owner said this grind works |
+| Dec 28, 2026 | What you collect belongs to Boston, such as old fare cards or Commuter Rail tickets that are worth different amounts | The owner wanted something more particular to Boston than copper and fuses |
+| Dec 28, 2026 | The landing page is a train car you scroll along, with spoof ads on its walls. No station facts on it | Picked by the owner from three. It shows the game being played, and the jokes are about the world |
+| Dec 28, 2026 | The map is an enamel one on the station wall, with notes taped to it. Readable comes first | Picked by the owner, who wants the charm balanced against clutter |
 | Dec 28, 2026 | Playing makes you stronger for good, the way it does in Hades | The owner wants some grind to increase power and abilities, as long as it doesn't feel like one |
 | Dec 28, 2026 | Home is State, for now. It can move when more lines open | The owner wants the game to grow outward from the middle of the city, and doesn't mind which station as long as it can move. The Blue Line doesn't go to South Station or Downtown Crossing. State has the Blue and Orange lines |
 | Dec 28, 2026 | The map looks like the MBTA's, in our own drawing | The owner's idea. Anyone from Boston knows it at a glance |
@@ -42,7 +47,8 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 - The web address people will use. Suggested: `delays.standclear.org`. Settle it before the landing page goes up, because saves and passkeys don't move between addresses.
 - What the surroundings do on the lines after the Blue Line.
 - Home: what's in it, and whether the hold-out starts with a switch. The plan has a suggestion.
-- How you get stronger: what you collect, what it buys, riding home to keep it, and camps to save your place. The last two are the owner's idea. The plan suggests how it could work.
+- What the two things you collect are, exactly. Suggested: old fare cards with whatever's left on them for weapons, and Commuter Rail tickets by zone for you. The name CharlieCard stays out, because the MBTA has filed for a trademark on it.
+- Whether you can still skip the wait at home when you set out. Suggested: yes, once a trip.
 - Changing lines. The owner wants it to be slick. The plan suggests running through the real passage to catch a real train on the other line.
 - Places beyond the stations: which comes first, and what unlocks what. Suggested: Aquarium, with rubber boots from the survivor who comes home from there.
 - The 12 Blue Line station ideas: which should change?
