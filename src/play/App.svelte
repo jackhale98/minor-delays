@@ -18,21 +18,24 @@
 		const { clientWidth: width, clientHeight: height } = screen, dots = devicePixelRatio || 1, notch = getComputedStyle(probe);
 		if (width < 50 || height < 50) return;
 		upright = matchMedia('(pointer: coarse)').matches && width < height && width < 620;
-		if (upright) { turned ||= game.screen === 'play' && game.safe; game.pause(); }
+		if (upright) turned ||= game.screen === 'play' && game.safe;
 		// At home there's nothing to be ready for, so she's just there again when the phone's turned back.
 		else if (turned) { turned = false; if (game.screen === 'paused') game.resume(); }
+		game.hold(upright);
 		letters = Math.min(21, Math.max(12, Math.min(height / 23, width / 44)));
 		const px = (v: string) => parseFloat(v) * dots, shown = game.resize(Math.round(width * dots), Math.round(height * dots), { left: px(notch.paddingLeft), right: px(notch.paddingRight), top: px(notch.paddingTop), buttons: BUTTONS * letters * dots });
 		size = { width: shown.width / dots, height: shown.height / dots };
 	}
 	onMount(() => {
 		const stop = game.start(canvas, matchMedia('(prefers-reduced-motion: reduce)').matches), again = () => { fit(); for (const ms of [120, 400, 900]) setTimeout(fit, ms); };
-		const seen = new ResizeObserver(fit), fingers = anyFinger(screen), changes = ['resize', 'orientationchange', 'pageshow'] as const, hidden = () => { if (document.hidden) game.pause(); else game.returned(); };
+		const seen = new ResizeObserver(fit), fingers = anyFinger(screen), changes = ['resize', 'orientationchange', 'pageshow'] as const, touches = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const, hidden = () => game.seen(), touched = () => game.touched();
 		seen.observe(screen);
 		for (const e of changes) addEventListener(e, again);
 		document.addEventListener('visibilitychange', hidden);
+		// All of them, because each phone counts a different one as a touch. Caught on the way down, so a button can't keep one to itself.
+		for (const e of touches) addEventListener(e, touched, { capture: true, passive: true });
 		fit();
-		return () => { stop(); fingers(); seen.disconnect(); for (const e of changes) removeEventListener(e, again); document.removeEventListener('visibilitychange', hidden); };
+		return () => { stop(); fingers(); seen.disconnect(); for (const e of changes) removeEventListener(e, again); document.removeEventListener('visibilitychange', hidden); for (const e of touches) removeEventListener(e, touched, true); };
 	});
 
 	const { controls } = game;
@@ -51,14 +54,12 @@
 	};
 	function down(e: PointerEvent) {
 		if (game.screen !== 'play') return;
-		game.touched();
 		controls.down(e.pointerId, e.clientX, e.clientY, screen.clientWidth);
 		canvas.setPointerCapture(e.pointerId);
 	}
 	function key(e: KeyboardEvent, held: boolean) {
 		if (map) { if (held && !e.metaKey && !e.ctrlKey && game.settled && map.key(e)) e.preventDefault(); return; }
 		if (held && !e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) { if (game.screen === 'play') game.pause(); else back(); }
-		if (held && !e.repeat) game.touched();
 		if (game.screen === 'play' && !e.metaKey && !e.ctrlKey && controls.key(e.code, held, e.repeat)) e.preventDefault();
 		else if (!held) controls.key(e.code, false);
 	}

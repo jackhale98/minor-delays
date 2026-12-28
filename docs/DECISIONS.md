@@ -8,6 +8,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 | Dec 28, 2026 | Outdoor stops have a street to explore in place of a way down: 40 on the Green Line, and Jackson Square, Butler and Capen Street | The owner's idea. They had nothing under them |
 | Dec 28, 2026 | On a street, a real trolley hurts you if you're in its way | The owner's choice |
 | Dec 28, 2026 | For now, clearing a branch's streets doesn't weaken its boss | The owner was open to it, but it would mean a very hard boss for anyone who went straight there, and what you unlock is already a reason to explore |
+| Dec 28, 2026 | Of the places to explore on the subway, the 24 largest get a room made by hand | The owner agreed. One for every station would be too many to draw well |
 | Dec 28, 2026 | Aquarium is the first place to explore that gets built | The owner agreed. It's one stop from home and has the first tool |
 | Dec 28, 2026 | The unlock plan stands: which eight tools there are, where each is found, and what each opens on every subway line | The owner agreed after seeing it on a map |
 | Dec 28, 2026 | Rides are never locked on a line you've opened. The locks are inside stations and where lines meet, and a station's way down is shut until it's lit | The owner agreed. Real trains go to the end of the line, so anyone can still try it on the first night |
