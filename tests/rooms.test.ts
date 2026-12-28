@@ -51,6 +51,24 @@ describe('what stands in the way', () => {
 		const hurt = (kind: string, size: number) => { const s = empty(RIVET), p = f(s).player; if (kind) thing(s, kind, p.x + 40, p.y, size); const e = put(s, 'crawler', p.x + 100, p.y); p.fire = 0; run(s, 0.02); p.fire = 1e6; run(s, 0.8); return 50 - e.health; };
 		expect([hurt('', 0), hurt('pole', 3), hurt('rotten-panel', 7)]).toEqual([1, 1, 0]);
 	});
+	test('the coil\'s trail burns up spit, and only the coil\'s', () => {
+		const spat = (weapon: string, y = 0, content = fightContent) => {
+			const s = empty(weapon, content), p = f(s).player;
+			Object.assign(p, { fire: 1e6, safe: 0 });
+			run(s, 0.8, { x: 1, y: 0 });
+			f(s).spits.push({ x: p.x - 30, y: p.y + y, vx: 74, vy: 0, left: 4, by: 'lamp-eater' });
+			const arcs = did(run(s, 0.1, { x: 1, y: 0 }), 'arc');
+			return [f(s).spits.length, arcs];
+		};
+		expect(spat(COIL)).toEqual([0, 1]);
+		expect(spat(RIVET)).toEqual([1, 0]);
+		// Not from right across the car.
+		expect(spat(COIL, 30)).toEqual([1, 0]);
+		// A trail only does it if its file says so.
+		const plain = structuredClone(fightContent) as FightContent;
+		for (const part of plain.weapons[COIL]!.moving!) delete part.burns;
+		expect(spat(COIL, 0, plain)).toEqual([1, 0]);
+	});
 	test('a seat stops spit', () => {
 		const spat = (seat: boolean) => { const s = empty(), p = f(s).player; Object.assign(p, { safe: 0, fire: 1e6 }); if (seat) thing(s, 'seat', p.x + 40, p.y); put(s, 'lamp-eater', p.x + 100, p.y, { stun: 0, stage: 1, timer: 0.01 }); run(s, 2); return s.run.health; };
 		expect([spat(false), spat(true)]).toEqual([4, 5]);

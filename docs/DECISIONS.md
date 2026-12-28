@@ -4,6 +4,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 28, 2026 | Rubber boots are something you earn: live water charges you and can't hurt you. For now they're a power. Once survivors move in, one can give them for good | The owner's idea. In tests they helped the coil more than any other power, and hardly changed the rivet gun |
 | Dec 28, 2026 | The track walker's finished drawings go in, with her lantern, rivet gun and coil. Her tools and carrying arm get one more round | The owner said yes after seeing her fight in the game |
 | Dec 28, 2026 | The main character is the track walker: mid fifties, white hard hat with a lamp, white braid, long yellow coat and a lantern | The owner chose her from three sketches. The artist and a reviewer who was told nothing had picked her too. The lantern is hers, so the signal lantern weapon needs a new idea |
 | Dec 28, 2026 | The game is balanced on its own terms. The feel test's numbers are where it starts, not a target | The owner said it doesn't need to match exactly |
