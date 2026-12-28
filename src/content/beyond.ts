@@ -7,6 +7,8 @@ const SAYS = 26;
 /** What is wrong with the places off the stations, and with what opens them. `stations` are all the ones there are. */
 export function checkBeyond(c: FightContent, stations: readonly string[]): string[] {
 	const problems: string[] = [], say = (text: string) => void problems.push(text);
+	/** The tools there's a way to get. */
+	const tools = Object.keys(c.tools).filter((id) => c.tools[id]!.from && !c.tools[id]!.hidden);
 	const known = (all: object, id: string | undefined, where: string, what: string): boolean => { const ok = id === undefined || Object.hasOwn(all, id); if (!ok) say(`${where}: there's no ${what} called "${id}".`); return ok; };
 
 	for (const [id, t] of Object.entries(c.tools)) {
@@ -64,8 +66,8 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 		if (problems.length) continue;
 		if (c.rooms[place.in]!.fits !== 'in') say(`${where}: she comes in at ${place.in}, which has no way up.`);
 		if (!ids.some((r) => c.rooms[r]!.fits === 'end')) say(`${where}: it has no end.`);
-		const all = reach(place, c.barriers, Object.keys(c.tools));
-		for (const r of ids) if (!all.has(r)) say(`${where}: she could never get to ${r}, whatever she had.`);
+		const all = reach(place, c.barriers, tools);
+		for (const r of ids) if (!all.has(r)) say(`${where}: she could never get to ${r}, with every tool there's a way to get.`);
 		// What's to be read and taken home at a station is in the place below it, once there is one.
 		const spots = (does: Use['does']) => ids.filter((r) => c.rooms[r]!.uses?.some((u) => u.does === does)), dry = reach(place, c.barriers, []), pages = spots('read'), keep = Object.keys(c.keeps).find((k) => c.keeps[k]!.at === id && !c.keeps[k]!.hidden);
 		if (pages.length !== 1) say(`${where}: the station's page is down there, so exactly one of its rooms needs a "read" spot, and ${pages.length} have one.`);

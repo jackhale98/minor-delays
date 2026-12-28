@@ -28,13 +28,13 @@ export interface Save {
 	skips: number | null;
 }
 const KEY = 'minor-delays.save';
-/** Where a try from the ?test page is kept, so it never touches the real one. */
+/** Where the ?test page keeps its own, so it never touches the real one. */
 export const TRY = `${KEY}.try`;
 const fresh = (): Save => ({ version: 2, lit: [], weapon: '', seen: [], quiet: false, camp: null, read: [], has: [], met: {}, tools: [], tool: null, opened: [], purse: { cents: 0, tickets: {} }, owns: null, skips: null });
 
 /** The device's storage. Some browsers block it, and then this one forgets everything when the page closes. */
 export function deviceStore(): Store {
-	try { localStorage.getItem(KEY); return localStorage; } catch {
+	try { localStorage.getItem(`${KEY}.test`); return localStorage; } catch {
 		const kept = new Map<string, string>();
 		return { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => void kept.set(k, v) };
 	}

@@ -130,7 +130,9 @@ describe('getting about', () => {
 		Object.assign(f(s).player, { x: at.x, y: at.y - 14 });
 		expect(s.near?.does).toBe('open');
 		s.open();
-		expect(did(f(s).happened, 'open')).toBe(1);
+		// It's told once, in the step after, or nobody would ever hear of it.
+		const told = () => { s.step({ x: 0, y: 0 }); return did(f(s).happened, 'open'); };
+		expect([told(), told()]).toEqual([1, 0]);
 		expect(s.run.opened).toHaveLength(1);
 		out(s, behind);
 		expect(f(s).room).toBe(PLACE.in);
@@ -154,6 +156,15 @@ describe('the boots', () => {
 		expect(s.run).toMatchObject({ tools: [BOOTS], tool: BOOTS });
 		expect([s.near?.does, s.takeTool(), f(s).things.some((t) => t.kind === kind)]).toEqual([undefined, null, false]);
 		expect(f(home([here, from!], [BOOTS])).things.some((t) => t.kind === kind)).toBe(false);
+	});
+	test('a retired one doesn\'t turn up, and whoever has it keeps it', () => {
+		const c = structuredClone(fightContent), { from, thing: kind } = c.tools[BOOTS]!, use = Object.values(c.rooms).find((r) => r.kind === 'home')!.uses!.find((u) => u.does === 'tool')!, here = stations.find((x) => x !== ID)!;
+		const home = (tools: string[]) => { const s = Shift.start(c, { kind: 'day', line: line.id, stations, minutes: line.minutes, places, seed: 1, weapon: RIVET, lights: true, home: here, lit: [here, from!], tools, tool: tools[0] ?? null }); Object.assign(f(s).player, { x: use.x, y: use.y }); return s; };
+		expect(home([]).near?.does).toBe('tool');
+		c.tools[BOOTS]!.hidden = true;
+		const s = home([]);
+		expect([s.near, s.takeTool(), f(s).things.some((t) => t.kind === kind)]).toEqual([null, null, false]);
+		expect(home([BOOTS]).run).toMatchObject({ tools: [BOOTS], tool: BOOTS });
 	});
 	test('she brings one, picked at home, and it only counts if she has it', () => {
 		const here = stations.find((x) => x !== ID)!, s = home([here], [BOOTS]);
@@ -388,9 +399,16 @@ describe('the page and the thing for home', () => {
 		expect(s.camp()!.carrying).toEqual([KEEP]);
 		const again = lit(s.camp()!);
 		expect([again.run.carrying, kinds(again).includes(KIND), again.hides]).toEqual([[KEEP], false, false]);
-		s.run.health = 0.1; s.run.end = 'down';
-		expect(s.brought).toEqual([]);
-		expect(kinds(below(had, room))).toContain(KIND);
+		// She really goes down, and the next trip starts with what this one brought home.
+		s.run.health = 1;
+		f(s).player.safe = 0;
+		put(s, 'crawler', f(s).player.x + 3, f(s).player.y, { stun: 0, timer: 0, second: 0 });
+		run(s, 12);
+		expect([s.run.end, s.run.carrying, s.brought]).toEqual(['down', [KEEP], []]);
+		const next = below(had, room, { has: s.brought });
+		expect(kinds(next)).toContain(KIND);
+		by(next, 'take');
+		expect(next.take()).toBe(KEEP);
 	});
 	test('it isn\'t there twice for anyone who has it at home', () => {
 		const s = below(had, at('take')[0]!, { has: [KEEP] });
@@ -444,6 +462,8 @@ describe('mistakes in the files', () => {
 		['a tool from nowhere', (c) => { c.tools[BOOTS]!.from = 'place-nowhere'; }, 'no station called "place-nowhere"'],
 		['a barrier that needs a tool there isn\'t', (c) => { c.barriers[water]!.needs = ['ladder']; }, 'no tool called "ladder"'],
 		['a barrier that says too much', (c) => { c.barriers[water]!.says = 'This water is much too deep to walk in'; }, 'is the most'],
+		['deep water that takes a tool nobody can get', (c) => { c.barriers[water]!.needs = [Object.keys(c.tools).find((id) => !c.tools[id]!.from)!]; }, 'she could never get to'],
+		['deep water that takes a retired tool', (c) => { c.tools[BOOTS]!.hidden = true; }, 'she could never get to'],
 		['a place at no station', (c) => { c.beyond['place-nowhere'] = c.beyond[ID]!; }, 'no station called that'],
 		['a door with no way back', (c) => { const [way, d] = ways(PLACE.in).find(([, x]) => x.to && !x.by)!; delete c.beyond[ID]!.rooms[d.to!]![OTHER[way]]; }, 'coming back doesn\'t lead here'],
 		['a doorway where the room has none', (c) => { delete c.rooms[spur]!.back; }, 'nowhere for a way out at the back'],

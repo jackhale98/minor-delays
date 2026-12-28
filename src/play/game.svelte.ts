@@ -130,9 +130,9 @@ export class Game {
 	settled = $state(true);
 	/** She's pressed Reload, and the new version is on its way. */
 	reloading = $state(false);
-	/** Whether it's a try from the ?test page, which has a save of its own. It goes on after a reload like the real one, until another hour is picked there. */
-	#trying = testing() && !!this.#store.getItem(TRY);
-	save = $state(this.#saved(this.#trying ? TRY : undefined));
+	/** The ?test page has a save of its own, and never so much as looks at the real one. Whatever's tried there goes on after a reload. */
+	readonly #slot = testing() ? TRY : undefined;
+	save = $state(this.#saved());
 	/** Whether the last save will still be there tomorrow. */
 	kept = $state(true);
 	feed = $state<FeedState>('looking'); kind = $state<ShiftKind>('day'); alert = $state<LiveAlert | null>(null);
@@ -274,10 +274,9 @@ export class Game {
 		const { run, next } = this.#shift!;
 		return !!run.train && !!this.#riding?.live && !!next && (this.#stops?.get(this.#stations.indexOf(next)) ?? 0) > Date.now() - 6e4;
 	}
-	/** For testing: the game at another hour, by the timetable. Null goes back to now. */
+	/** For testing: home at another hour, by the timetable. Null goes back to now. */
 	pretend(kind: ShiftKind | null): void {
 		this.#moved = 0;
-		if (this.#trying) { this.#trying = false; this.save = this.#saved(); this.#store.setItem(TRY, ''); }
 		this.begin();
 		if (kind) { const start = Date.now(); for (let h = 0; h < 24 * 4; h += 0.25) { this.#moved = h * 36e5 + 1; const rows = this.#railway.board(this.#at, start + this.#moved, null); if (this.#railway.kind(rows, start + this.#moved) === kind) break; } }
 		this.begin();
@@ -288,11 +287,10 @@ export class Game {
 	/** For testing: the places off the stations, by the station's id. */
 	readonly places = Object.keys(fightContent.beyond).map((id) => ({ id, name: this.#name(id) }));
 	/** For testing: every tool there's a way to get. */
-	readonly gifts = Object.keys(fightContent.tools).filter((id) => fightContent.tools[id]!.from);
-	/** For testing: on a station's platform with the lights on, with these tools and nothing opened yet. The real save is left alone. */
+	readonly gifts = Object.keys(fightContent.tools).filter((id) => fightContent.tools[id]!.from && !fightContent.tools[id]!.hidden);
+	/** For testing: on a station's platform with the lights on, with these tools and nothing opened yet. */
 	visit(station: string, tools: string[]): void {
 		this.#moved = 0;
-		this.#trying = true;
 		const { weapon, seen, quiet, owns, purse } = this.save, camp = Shift.start(fightContent, { ...this.#today(this.#stations.indexOf(station)), seed: Math.floor(Math.random() * 2 ** 31), weapon, home: HOME }).run;
 		this.save = { ...load({ getItem: () => null }), weapon, seen, quiet, owns, purse, lit: [HOME, station], tools, tool: tools[0] ?? null };
 		this.save.camp = { version: 1, seed: camp.seed, ids: 1, weapon, powers: {}, health: camp.full, full: camp.full, line: camp.line, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: camp.skips, log: camp.log, cleared: [], at: station, home: HOME, been: [HOME, station] };
@@ -326,15 +324,16 @@ export class Game {
 		this.#sounds.play('choose');
 		if (this.screen === 'machine') this.#scene?.sell();
 	}
-	/** What's kept on the device, made ready for the game as it is now. */
-	#saved(key?: string): Save {
-		const save = load(this.#store, key), { weapons } = fightContent;
+	/** What's kept on the device, made ready for the game as it is now. A try starts with the lights on at home, where the map with its buttons is. */
+	#saved(): Save {
+		const save = load(this.#store, this.#slot), { weapons } = fightContent;
+		if (this.#slot && !save.lit.includes(HOME)) save.lit.push(HOME);
 		// Whoever's been playing since before anything was sold keeps what was free then.
 		const owns = (save.owns ??= save.lit.length ? Object.keys(weapons).filter((id) => weapons[id]!.wasFree) : []);
 		if (!armed(fightContent, owns, save.weapon)) save.weapon = Object.keys(weapons).find((id) => armed(fightContent, owns, id))!;
 		return save;
 	}
-	#keep(): void { this.kept = keep(this.#store, $state.snapshot(this.save), this.#trying ? TRY : undefined); }
+	#keep(): void { this.kept = keep(this.#store, $state.snapshot(this.save), this.#slot); }
 
 	/** What a shift needs to know about today, at a station. */
 	#today(at: number) {
@@ -437,7 +436,6 @@ export class Game {
 			// Kept straight away, in case the page is closed during the celebration.
 			if (h.type === 'shut') this.#say(fightContent.barriers[h.barrier]!.says, 1.6);
 			if (h.type === 'found') { this.news = this.#news(); this.#newsLeft = 4; this.#camp(); }
-			if (h.type === 'open') this.#camp();
 			if (h.type === 'lit') { this.save.lit = [...new Set([...this.save.lit, shift.here])]; this.#camp(); }
 		}
 		if (this.#shown === 'move' && this.#upFor > 4 && moved) this.#learned('move');
@@ -670,7 +668,7 @@ export class Game {
 		if (does === 'read') return this.open(this.#shift!.here);
 		if (does === 'books') return this.browse();
 		if (does === 'tool') { const id = this.#shift!.takeTool()!; this.#camp(); this.#sounds.play('choose'); this.#say(`Got the ${fightContent.tools[id]!.name.toLowerCase()}`, 1.6); return this.#look(); }
-		if (does === 'open') { this.#shift!.open(); return this.#look(); }
+		if (does === 'open') { this.#shift!.open(); this.#camp(); return this.#look(); }
 		if (does === 'down' || does === 'up') { this.#climbed = does === 'up'; this.#overhead = null; this.#rowsAt = 0; if (does === 'down') this.#shift!.goDown(); else this.#shift!.goUp(); this.#sounds.play('choose'); return this.#entered(); }
 		if (does === 'take') {
 			const id = this.#shift!.take()!;

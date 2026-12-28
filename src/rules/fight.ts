@@ -37,7 +37,7 @@ export function enter(content: FightContent, run: Run, room: string, where: numb
 	const fight: Fight = {
 		room, kind: r.kind, width: r.width, top: r.top, bottom: r.bottom, open, dark: alert?.dark ?? (open && r.darkOpen !== undefined && !more.calm ? r.darkOpen : dark), shorts: !more.calm && !!(r.shorts || alert?.shorts),
 		time: 0, pause: 0, player: player(r.width / 2, (r.top + r.bottom) / 2), growth: [], coming: [], shots: [], spits: [], things: [], wires: [], hearts: [], bait: null,
-		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, switched: false, roam: null, nests: 0, door: null, way: null, told: 0, calm: false, asked: false, over: null, ending: 0, happened: [], pressed: { dash: false, special: false, bait: false }, ...more
+		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, switched: false, roam: null, nests: 0, door: null, way: null, told: 0, calm: false, asked: false, over: null, ending: 0, happened: [], since: [], pressed: { dash: false, special: false, bait: false }, ...more
 	};
 	run.fight = fight;
 	const at = run.stations[where]!, last = run.log.rooms.at(-1);
@@ -57,7 +57,8 @@ export function enter(content: FightContent, run: Run, room: string, where: numb
 
 export function step(s: Sim, input: Input): void {
 	const { fight } = s, dt = STEP;
-	fight.happened = [];
+	fight.happened = fight.since;
+	fight.since = [];
 	if (!safe(fight)) s.run.log.rooms.at(-1)!.seconds += dt;
 	const { pressed } = fight;
 	for (const button of BUTTONS) pressed[button] ||= !!input[button];

@@ -88,7 +88,7 @@ export function open(s: Sim): boolean {
 	const [way, door] = found, { fight, run } = s, { door: thing } = barrier(s, door)!, at = spot(s, way);
 	run.opened.push(doorName(run.beyond!.place, fight.room, door));
 	if (way === 'back') fight.things = fight.things.filter((t) => t.kind !== thing || apart(t, at) > 8);
-	say(s, { type: 'open', ...at });
+	fight.since.push({ type: 'open', ...at });
 	return true;
 }
 

@@ -125,6 +125,8 @@ export interface Fight {
 	calm: boolean; asked: boolean;
 	over: Outcome | null; ending: number;
 	happened: Happened[];
+	/** What she did between two steps, such as opening a door. The next step tells it. */
+	since: Happened[];
 	/** Buttons pressed and not yet acted on. */
 	pressed: { dash: boolean; special: boolean; bait: boolean };
 }
