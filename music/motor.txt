@@ -1,0 +1,581 @@
+# Motor. The train's own electricity, playing funk: a chopper motor for a bass, a plucked cable, the doors for a snare, and the PA out front.
+#
+# The tune is the announcement. It says three things on one note, "mi-nor de-", and the last comes late with a swoop on it: "LAYS".
+# Each time the swoop starts higher, and each time there's a three-note tail. The tails end on G, F#, G# and then A, which is home. In bar 7
+# the PA cuts out in the middle of a word and the bass has to climb back on its own.
+#
+# In A minor, because the doors chime E and C.
+
+name Motor
+speed 112
+beat 4
+bar 4
+# However late the train is, the last word gets this many steps before it swoops.
+holds 2
+
+[band]
+#        sound      loud side room
+hook     announcer  58   0    20
+bass     chopper    70   0    3
+stab     feeder     38   -30  16
+cable    feeder     26   34   18
+wire     wire       27   16   46
+keys     fuse       50   -10  34
+low      cellar     70   0    6
+glow     glow       20   8    34
+clean    mended     40   -14  30
+choir    mended     30   18   36
+joint    joint      62   0    8
+air      air        42   6    18
+rail     rail       22   -24  8
+brush    brush      16   -20  14
+lid      lid        20   36   46
+crackle  crackle    20   0    40
+boots    boots      40   0    45
+drip     drip       22   55   80
+trains   fuse       24   46   36
+
+[chords]
+Am9    C4 E4 G4 B4
+Am     C4 E4 A4
+Am7    C4 E4 G4
+D9     C4 E4 F#4 A4
+Fmaj9  C4 E4 G4 A4
+E7     D4 E4 G#4 B4
+Dm9    C4 F4 A4
+Em7    B3 D4 E4 G4
+G      B3 D4 G4
+F      C4 F4 A4
+C      C4 E4 G4
+Cmaj9  B3 D4 E4 G4
+Bb     D4 F4 Bb4
+Cm     C4 Eb4 G4
+
+# How a ride of so many phrases is put together. Most real hops take eight. Up to there nothing comes round twice, and the PA only cuts
+# out once. After a + the fuses answer back.
+[rides]
+1   t4
+2   t1 t4
+3   t1 t3 t4
+4   t1 t2 t3 t4
+5   t1 t2 b1 b2 t4
+6   t1 t2 b3 b4 t3+ t4+
+7   t1 t2 b1 b2 b3 t3+ t4+
+8   t1 t2 b1 b2 b3 b4 t3+ t4+
+9   t1 t2 b1 b2 b3 b4 t1+ t3+ t4+
+10  t1 t2 b1 b2 b3 b4 t1+ t2+ t3+ t4+
+11  t1 t2 t3 t4 b1 b2 b3 b4 t1+ t3+ t4+
+12  t1 t2 t3 t4 b1 b2 b3 b4 t1+ t2+ t3+ t4+
+
+# ---- The ride ----
+
+# The motor winds up one notch at a time. The notches are the notes of the bass line.
+[ride]
+from 25 rail
+chords  | Am                                                              | Am                              E7                              |
+bass    | A2  -   -   -   -   -   -   -   C3  -   -   -   -   -   -   -   | D3  -   -   -   D#3 -   -   -   E3  -   E3  -   G3  -   G#3 -   |
+joint   | x   .   .   .   .   .   .   .   .   .   .   .   .   .   .   o   | x   .   .   .   .   .   .   o   x   .   .   .   .   o   x   .   |
+air     | x   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   .   |
+rail    | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   |
+
+# "Mi-nor de- ..." and the wheels hit the joint where the last word should be.
+[t1]
+from 25 rail
+from 50 cable
+from 75 wire
+chords  | Am9                                                             | Am9                                                             |
+hook    | A3  -   .   A3  A3  -   .   .   (   .   .   D4! -   -   ~C4 -   | A3  -   .   C4  -   .   G3  -   -   -   .   .   .   .   .   .   |
+wire    | E5  -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   | -   -   -   -   -   -   -   -   -   -   -   -   .   .   .   .   |
+bass    | A2  -   .   A2  .   .   C3  -   .   .   .   .   D3  D#3 E3  -   | A2  -   .   A3  .   .   G3  E3  .   .   D3  C3  A2  -   G2  G#2 |
+stab    | .   .   x   .   .   .   x   .   .   .   .   .   .   .   o   .   | .   .   x   .   .   .   x   .   .   x   .   .   x   .   o   .   |
+cable   | 1   .   3   .   4   .   3   1   .   3   .   4   .   3   .   1   | .   3   .   4   1   .   3   .   4   .   3   1   .   3   4   .   |
+joint   | X   .   .   .   .   .   .   o   x   .   .   .   .   .   .   .   | x   .   .   .   .   .   .   o   x   .   .   x   .   .   .   .   |
+air     | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   .   | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   o   |
+rail    | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   |
+keys+   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   E5  G5  A5  -   G5  .   |
+
+[t2]
+from 25 rail
+from 50 cable
+from 75 wire
+chords  | D9                                                              | D9                                                              |
+hook    | A3  -   .   A3  A3  -   .   .   (   .   .   E4! -   -   ~D4 -   | C4  -   .   A3  -   .   F#3 -   -   -   .   .   .   .   .   .   |
+wire    | F#5 -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   | -   -   -   -   -   -   -   -   -   -   -   -   .   .   .   .   |
+bass    | D3  -   .   D3  .   .   F#3 -   .   .   .   .   G3  G#3 A3  -   | D3  -   .   D3  .   .   C3  A2  .   .   F#3 E3  D3  -   E3  -   |
+stab    | .   .   x   .   .   .   x   .   .   .   .   .   .   .   o   .   | .   .   x   .   .   .   x   .   .   x   .   .   x   .   o   .   |
+cable   | 1   .   3   .   4   .   3   1   .   3   .   4   .   3   .   1   | .   3   .   4   1   .   3   .   4   .   3   1   .   3   4   .   |
+joint   | X   .   .   .   .   .   .   o   x   .   .   .   .   .   .   .   | x   .   .   .   .   .   .   o   x   .   .   x   .   .   .   .   |
+air     | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   .   | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   o   |
+rail    | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   |
+keys+   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   F#5 A5  C6  -   A5  .   |
+
+# The highest swoop, and it falls a long way.
+[t3]
+from 25 rail
+from 50 cable
+from 75 wire
+chords  | Fmaj9                                                           | E7                                                              |
+hook    | A3  -   .   A3  A3  -   .   .   (   .   .   G4! -   -   ~E4 -   | D4  -   .   B3  -   .   G#3 -   -   -   .   .   .   .   .   .   |
+wire    | G5  -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   | G#5 -   -   -   -   -   -   -   -   -   -   -   .   .   .   .   |
+bass    | F2  -   .   F2  .   .   A2  -   .   .   .   .   C3  C#3 D3  -   | E2  -   .   E3  .   .   D3  B2  .   .   G#2 B2  E3  -   G#2 -   |
+stab    | .   .   x   .   .   .   x   .   .   .   .   .   .   .   o   .   | .   .   x   .   .   .   x   .   .   x   .   .   x   .   o   .   |
+cable   | 1   .   3   .   4   .   3   1   .   3   .   4   .   3   .   1   | .   3   .   4   1   .   3   .   4   .   3   1   .   3   4   .   |
+joint   | X   .   .   .   .   .   .   o   x   .   .   .   .   .   .   .   | x   .   .   .   .   .   .   o   x   .   .   x   .   .   .   .   |
+air     | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   .   | .   .   .   .   x   .   .   .   .   .   .   .   x   .   x   x   |
+rail    | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   |
+keys+   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   B4  D5  E5  -   G#5 .   |
+
+# It cuts out. The bass finds the way back up, and everybody says the last line together.
+[t4]
+from 25 rail
+from 75 wire
+chords  | Am                                                              | Am                                                              |
+hook    | A3  .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | A3  -   C4  D4  D#4 -   E4  -   (   .   .   A3! -   -   -   .   |
+wire    | A5  -   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   E5  -   -   -   .   |
+crackle | .   .   x   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+bass    | A2! .   .   .   .   .   .   .   .   .   C3  D3  D#3 E3  G3  G#3 | A3  -   C3  D3  D#3 -   E3  -   A2  -   .   .   .   .   E2  G#2 |
+stab    | X   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | x   .   .   x   .   .   x   .   X   .   .   .   .   .   o   .   |
+joint   | X   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | x   .   .   x   .   .   x   .   X   .   .   x   .   .   .   .   |
+air     | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   o   |
+rail    | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   |
+keys+   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | A4  -   C5  D5  D#5 -   E5  -   .   .   .   A5  -   .   .   .   |
+
+# The bridge. The motor runs up through its gears, a key at a time, and the overhead wire sings over it.
+[b1]
+from 25 rail
+from 50 cable
+chords  | Dm9                                                             | Em7                                                             |
+wire    | F5  -   -   -   -   -   -   -   E5  -   -   -   D5  -   -   -   | G5  -   -   -   -   -   -   -   E5  -   -   -   .   .   .   .   |
+bass    | D3  -   D3  -   D3  -   D3  -   D3  -   D3  -   D3  -   D#3 -   | E3  -   E3  -   E3  -   E3  -   E3  -   E3  -   E3  -   E3  -   |
+glow    | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   |
+cable   | .   .   1   .   .   .   3   .   .   .   4   .   .   .   3   .   | .   .   1   .   .   .   3   .   .   .   4   .   .   .   3   .   |
+joint   | x   .   .   .   .   .   .   o   x   .   .   .   .   .   .   .   | x   .   .   .   .   .   .   o   x   .   .   .   .   .   .   .   |
+air     | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   .   | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   .   |
+rail    | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   |
+
+[b2]
+from 25 rail
+from 50 cable
+chords  | Fmaj9                                                           | G                                                               |
+wire    | A5  -   -   -   -   -   -   -   G5  -   -   -   E5  -   -   -   | B5  -   -   -   -   -   -   -   G5  -   -   -   D5  -   -   -   |
+bass    | F3  -   F3  -   F3  -   F3  -   F3  -   F3  -   F3  -   F#3 -   | G3  -   G3  -   G3  -   G3  -   G3  -   G3  -   G3  -   G#3 -   |
+glow    | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   |
+cable   | .   .   1   .   .   .   3   .   .   .   4   .   .   .   3   .   | .   .   1   .   .   .   3   .   .   .   4   .   .   .   3   .   |
+joint   | x   .   .   .   .   .   .   o   x   .   .   .   .   .   .   .   | x   .   .   .   .   .   .   o   x   .   .   .   .   .   .   .   |
+air     | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   .   | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   .   |
+rail    | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   |
+
+[b3]
+from 25 rail
+from 50 cable
+chords  | Am7                                                             | Bb                                                              |
+wire    | C6  -   -   -   -   -   -   -   B5  -   -   -   A5  -   -   -   | D6! -   -   -   -   -   -   -   C6  -   -   -   A5  -   -   -   |
+bass    | A3  -   A3  -   A3  -   A3  -   A3  -   A3  -   A3  -   A3  -   | Bb3 -   Bb3 -   Bb3 -   Bb3 -   A3  -   G3  -   F3  -   D3  -   |
+glow    | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   |
+cable   | 1   .   3   .   4   .   3   1   .   3   .   4   .   3   .   1   | .   3   .   4   1   .   3   .   4   .   3   1   .   3   4   .   |
+joint   | x   .   .   .   .   .   .   o   x   .   .   .   .   .   .   .   | x   .   .   .   .   .   .   o   x   .   .   .   .   .   o   .   |
+air     | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   .   | .   .   .   .   x   .   .   .   .   .   .   .   x   .   x   x   |
+rail    | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   |
+
+# Top gear, and the power drops out. For one bar there's only the wire.
+[b4]
+chords  | Bb                                                              | E7                                                              |
+wire    | Bb5 -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   | G#5 -   -   -   -   -   -   .   .   .   .   .   .   .   .   .   |
+bass    | Bb2!-   -   -   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   E2  -   .   G#2 .   B2  D3  -   |
+glow    | x   -   -   -   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+joint   | X   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   o   x   .   .   .   .   .   .   .   |
+air     | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   x   .   x   x   |
+
+# Winding down for a platform. The last word sinks instead of swooping, so it isn't finished.
+[end]
+from 25 rail
+chords  | Fmaj9                                                           | E7                                                              |
+hook    | A3  -   .   A3  A3  -   .   .   (   .   .   C4  -   -   ~B3 -   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+bass    | F2  -   .   F2  .   .   A2  -   .   .   .   .   C3  -   B2  -   | E3  -   -   -   D3  -   -   -   B2  -   -   -   .   .   .   .   |
+stab    | .   .   x   .   .   .   x   .   .   .   .   .   .   .   o   .   | .   .   x   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+joint   | x   .   .   .   .   .   .   o   x   .   .   .   .   .   .   .   | x   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+air     | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   .   | .   .   .   .   x   .   .   .   .   .   .   .   .   .   .   .   |
+rail    | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+
+# The doors are open and there's still something in the car. The motor idles, the wheels have stopped, and the PA starts again.
+[held]
+round 1 2 3 of 4 hook crackle
+from 25 rail
+from 40 air
+from 75 wire
+chords  | Am9                                                             | Fmaj9                                                           | Dm9                                                             | E7                                                              |
+hook    | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | A3  -   .   A3  A3  -   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+crackle | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   x   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+glow    | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   |
+bass    | A2  -   .   A2  .   .   .   .   .   .   .   .   .   .   E2  G2  | F2  -   .   F2  .   .   A2  -   .   .   .   .   .   .   .   .   | D3  -   .   D3  .   .   F3  -   .   .   .   .   C3  -   D3  -   | E2  -   .   E2  .   .   .   .   G#2 -   B2  -   .   .   .   .   |
+stab    | .   .   X   .   .   .   x   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   x   .   .   x   .   .   .   .   .   .   | .   .   x   .   .   .   x   .   .   .   .   .   .   .   o   .   | .   .   .   .   .   .   x   .   .   x   .   .   x   .   .   .   |
+air     | .   .   .   .   .   .   .   .   .   .   .   .   x   .   .   .   | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   .   | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   .   | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   o   |
+rail    | .   .   .   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   |
+
+chords  | Am9                                                             | D9                                                              | Fmaj9                                                           | E7                                                              |
+hook    | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | A3  -   .   A3  A3  -   .   .   (   .   .   C4  -   -   ~B3 -   | G#3 -   -   -   -   -   .   .   .   .   .   .   .   .   .   .   |
+glow    | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   |
+wire    | E5  -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   | F#5 -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   | G5  -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   | G#5 -   -   -   -   -   -   -   -   -   -   -   .   .   .   .   |
+bass    | A2  -   .   A2  .   .   .   .   .   .   C3  D3  D#3 E3  .   .   | D3  -   .   D3  .   .   F#3 -   .   .   .   .   .   .   .   .   | F2  -   .   F2  .   .   A2  -   .   .   .   .   C3  -   A2  -   | E2  -   .   E2  .   .   D3  B2  .   .   G#2 B2  E3  -   G#2 -   |
+stab    | .   .   x   .   .   .   x   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   x   .   .   x   .   .   .   .   .   .   | .   .   x   .   .   .   x   .   .   .   .   .   .   .   o   .   | x   .   .   x   .   .   x   .   .   .   .   .   x   .   x   .   |
+air     | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   .   | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   .   | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   .   | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   o   |
+rail    | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   |
+
+[end-home]
+from 25 rail
+chords  | F                                                               | G                                                               |
+hook    | A3  -   .   A3  A3  -   .   .   (   .   .   F4! -   -   ~E4 -   | D4  -   .   B3  -   -   -   -   .   .   .   .   .   .   .   .   |
+bass    | F2  -   .   F2  .   .   A2  -   .   .   .   .   C3  C#3 D3  -   | G2  -   .   G2  .   .   B2  -   D3  -   -   -   .   .   .   .   |
+stab    | .   .   x   .   .   .   x   .   .   .   .   .   .   .   o   .   | .   .   x   .   .   .   x   .   .   .   .   .   .   .   .   .   |
+joint   | x   .   .   .   .   .   .   o   x   .   .   .   .   .   .   .   | x   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+air     | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   .   | .   .   .   .   x   .   .   .   .   .   .   .   .   .   .   .   |
+rail    | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+
+# The same, at home. It has the last word now, and says it again now and then.
+[held-home]
+round 1 of 2 hook
+chords  | C                                                               | Cmaj9                                                           | Am7                                                             | Fmaj9                                                           |
+hook    | (   .   .   C4! -   -   -   -   -   -   -   -   -   -   -   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+glow    | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   |
+bass    | C3  -   .   C3  .   .   G2  -   .   .   .   .   A2  -   B2  -   | C3  -   .   C3  .   .   .   .   .   .   .   .   B2  -   .   .   | A2  -   .   A2  .   .   E2  -   .   .   .   .   G2  -   .   .   | F2  -   .   F2  .   .   A2  -   .   .   .   .   C3  -   C#3 -   |
+keys    | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   4   .   3   .   2   .   3   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   3   .   2   .   3   .   .   .   4   .   .   .   |
+
+chords  | Dm9                                                             | Dm9                             G                               | C                                                               | C                                                               |
+hook    | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | A3  -   .   A3  A3  -   .   .   B3  -   .   B3  B3  -   .   .   | (   .   .   C4  -   -   -   -   -   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+glow    | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   | x   -   -   -   -   -   -   -   x   -   -   -   -   -   -   .   | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   |
+bass    | D3  -   .   D3  .   .   A2  -   .   .   .   .   C3  -   A2  -   | D3  -   -   -   -   -   .   .   G2  -   -   -   -   -   B2  -   | C3  -   .   C3  .   .   G2  -   C3  -   .   .   .   .   .   .   | C3  -   .   .   .   .   .   .   .   .   G2  -   A2  -   B2  -   |
+keys    | .   .   .   .   4   .   3   .   2   .   1   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   3   .   4   .   3   .   2   .   3   -   -   -   |
+
+# ---- The platform ----
+
+# The PA says there's a train coming. It doesn't say when. It tries again higher up, and mutters. Every other time the fuses have a go.
+[wait]
+loud 60 bass
+speed 108
+room 130
+trains 1
+round 1 3 of 4 hook crackle
+round 1 2 4 of 4 bass
+round 2 4 of 4 keys
+from 25 glow
+from 50 rail
+from 70 stab
+chords  | Am9                                                             | Am9                                                             | Fmaj9                                                           | Fmaj9                                                           |
+hook    | A3  -   .   A3  A3  -   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+keys    | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | E5  -   .   C5  -   .   A4  -   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+crackle | .   .   .   .   .   .   .   .   x   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+bass    | A2  -   .   A2  .   .   C3  -   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | F2  -   .   F2  .   .   A2  -   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+glow    | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | c4  -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | e4  -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   |
+rail    | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   |
+stab    | .   .   x   .   .   .   x   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   x   .   .   x   .   .   .   | .   .   x   .   .   .   x   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   x   .   .   x   .   .   .   |
+
+chords  | Dm9                                                             | Dm9                                                             | Em7                                                             | E7                                                              |
+hook    | D4  -   .   D4  D4  -   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   B3  -   .   G#3 -   -   .   .   |
+keys    | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | D5  -   .   B4  -   .   G4  -   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   G#4 -   .   B4  -   .   .   .   |
+crackle | .   .   .   .   .   .   .   .   x   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+bass    | D3  -   .   D3  .   .   F3  -   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | E3  -   .   E3  .   .   G3  -   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   D3  -   D#3 -   E3  -   .   .   |
+glow    | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | f4  -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | g#4 -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   |
+rail    | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   |
+stab    | .   .   x   .   .   .   x   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   x   .   .   x   .   .   .   | .   .   x   .   .   .   x   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   x   .   .   x   .   .   .   |
+
+# Eight bars, counted back from the doors. The announcement gets more and more insistent, and the last beat is empty.
+[coming]
+trains 1
+chords  | Am9                                                             | Am9                                                             |
+hook    | A3  -   .   A3  A3  -   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+bass    | A2  -   .   A2  .   .   C3  -   .   .   .   .   .   .   .   .   | A2  -   .   A2  .   .   C3  -   .   .   .   .   .   .   .   .   |
+rail    | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   |
+stab    | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   x   .   .   x   .   .   .   |
+
+chords  | D9                                                              | D9                                                              |
+hook    | A3  -   .   A3  A3  -   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+bass    | D3  -   .   D3  .   .   F#3 -   .   .   .   .   G3  G#3 A3  -   | D3  -   .   D3  .   .   F#3 -   .   .   .   .   E3  -   F#3 -   |
+rail    | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   |
+stab    | .   .   x   .   .   .   x   .   .   .   .   .   .   .   o   .   | .   .   x   .   .   .   x   .   .   x   .   .   x   .   o   .   |
+joint   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | o   .   o   .   o   .   o   .   o   .   o   .   o   .   o   .   |
+
+chords  | Fmaj9                                                           | E7                                                              |
+hook    | A3  -   .   A3  A3  -   .   .   .   .   .   .   .   .   .   .   | B3  -   .   B3  B3  -   .   .   .   .   .   .   .   .   .   .   |
+bass    | F2  -   .   F2  .   .   A2  -   .   .   .   .   C3  C#3 D3  -   | E2  -   .   E3  .   .   D3  B2  .   .   G#2 B2  E3  -   G#2 -   |
+rail    | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   |
+stab    | .   .   x   .   .   .   x   .   .   .   .   .   .   .   o   .   | .   .   x   .   .   .   x   .   .   x   .   .   x   .   o   .   |
+glow    | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   |
+joint   | o   .   .   o   .   .   o   .   .   o   .   .   o   .   .   .   | x   .   .   .   x   .   .   .   x   .   .   .   x   .   .   .   |
+air     | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   .   | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   .   |
+
+chords  | Am                                                              | E7                                                              |
+hook    | C4  -   .   C4  C4  -   .   .   C4  -   .   C4  C4  -   .   .   | D4  .   D4  D4  D4  -   .   .   .   .   .   .   .   .   .   .   |
+bass    | A2  -   A2  -   A2  -   A2  -   B2  -   B2  -   C3  -   D3  -   | E3  .   E3  E3  E3  -   -   -   E2  -   -   -   .   .   .   .   |
+rail    | x   .   x   .   x   .   x   .   x   .   x   .   x   .   x   .   | x   .   x   x   x   .   .   .   .   .   .   .   .   .   .   .   |
+stab    | x   .   .   x   x   .   .   .   x   .   .   x   x   .   .   .   | x   .   x   x   x   .   .   .   .   .   .   .   .   .   .   .   |
+glow    | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   | x   -   -   -   -   -   -   -   -   -   -   -   .   .   .   .   |
+joint   | x   .   .   .   .   .   .   o   x   .   .   .   .   .   .   .   | X   .   .   .   .   .   .   .   x   .   .   .   .   .   .   .   |
+air     | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   .   | .   .   .   .   x   .   .   .   .   .   .   .   .   .   .   .   |
+
+# The doors chime by themselves, E and C. Then the PA finds the word it was looking for: the same two notes, lower down.
+[open]
+trains 1
+round 1 3 of 4 hook
+round 2 4 of 4 keys
+from 0 rail
+chords  | Am9                                                             | D9                                                              |
+hook    | .   .   .   .   E4! -   -   -   -   -   ~C4 -   A3  -   C4  -   | A3  -   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+keys    | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   4   .   3   .   4   .   .   3   .   2   .   .   |
+bass    | A2! -   .   A2  .   .   C3  -   .   .   .   .   D3  D#3 E3  -   | D3  -   .   D4  .   .   C4  A3  .   .   F#3 E3  D3  -   E3  -   |
+stab    | .   .   x   .   .   .   x   .   .   .   .   .   .   .   o   .   | .   .   x   .   .   .   x   .   .   x   .   .   x   .   o   .   |
+joint   | X   .   .   .   .   .   .   o   x   .   .   .   .   .   .   .   | x   .   .   .   .   .   .   o   x   .   .   x   .   .   .   .   |
+air     | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   .   | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   o   |
+rail    | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   |
+
+chords  | Fmaj9                                                           | E7                                                              |
+hook    | .   .   .   .   .   .   .   .   C4  -   .   A3  -   .   G3  -   | G#3 -   -   -   .   .   .   .   .   .   .   .   .   .   .   .   |
+keys    | .   .   .   .   4   .   3   .   4   .   .   3   .   2   .   .   | .   .   .   .   4   .   3   .   2   .   .   1   .   .   .   .   |
+bass    | F2  -   .   F2  .   .   A2  -   .   .   .   .   C3  C#3 D3  -   | E2  -   .   E3  .   .   D3  B2  .   .   G#2 B2  E3  -   G#2 -   |
+stab    | .   .   x   .   .   .   x   .   .   .   .   .   .   .   o   .   | .   .   x   .   .   .   x   .   .   x   .   .   x   .   o   .   |
+joint   | x   .   .   .   .   .   .   o   x   .   .   .   .   .   .   .   | x   .   .   .   .   .   .   o   x   .   .   x   .   .   .   .   |
+air     | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   .   | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   o   |
+rail    | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   |
+
+# ---- The tunnel ----
+
+# The power's off, near enough. The PA's still trying, a step lower each time, like a battery going. Where the last word should be there's
+# only the speaker crackling. Every other time round it's too weak to speak, and the wire hums the tune by itself.
+[tunnel]
+loud 46 hook
+loud 62 bass
+loud 17 wire
+speed 78
+room 150
+echo 45
+round 1 of 2 hook crackle
+round 2 of 2 wire
+until 70 hook crackle
+from 30 glow
+from 55 rail
+from 75 stab
+chords  | Am                                                              | Am                                                              |
+hook    | .   .   .   .   A3  -   .   A3  A3  -   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+crackle | .   .   .   .   .   .   .   .   .   .   .   .   x   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+bass    | A2  -   .   A2  .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+wire    | E5  -   -   -   -   -   -   -   -   -   -   -   D5  -   -   -   | C5  -   -   -   -   -   -   -   .   .   .   .   .   .   .   .   |
+boots   | .   .   .   .   .   .   .   .   x   .   .   .   .   .   o   .   | .   .   .   .   x   .   .   .   .   .   o   .   .   .   .   .   |
+glow    | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | a3  -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   |
+rail    | .   .   .   .   o   .   .   .   .   .   .   .   o   .   .   .   | .   .   .   .   o   .   .   .   .   .   .   .   o   .   o   .   |
+stab    | a3  .   a3  .   .   .   a3  .   .   .   .   .   .   .   .   .   | a3  .   a3  .   .   .   a3  .   .   .   .   .   .   .   .   .   |
+drip    | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   x   .   .   |
+
+chords  | Am                                                              | Bb                                                              |
+bass    | A2  -   .   A2  .   .   .   .   .   .   .   .   .   .   .   .   | Bb2 -   .   Bb2 .   .   .   .   .   .   .   .   .   .   .   .   |
+wire    | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | D5  -   -   -   -   -   -   -   -   -   -   -   F5  -   -   -   |
+boots   | x   .   .   .   .   .   o   .   .   .   .   .   x   .   .   .   | .   .   o   .   .   .   .   .   x   .   .   .   .   .   o   .   |
+glow    | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | bb3 -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   |
+rail    | .   .   .   .   o   .   .   .   .   .   .   .   o   .   .   .   | .   .   .   .   o   .   .   .   .   .   .   .   o   .   o   .   |
+stab    | a3  .   a3  .   .   .   a3  .   .   .   .   .   .   .   .   .   | bb3 .   bb3 .   .   .   bb3 .   .   .   .   .   .   .   .   .   |
+drip    | .   .   .   .   .   .   x   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+
+chords  | Am                                                              | Am                                                              |
+hook    | .   .   .   .   G3  -   .   G3  G3  -   ~F3 -   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+crackle | .   .   .   .   .   .   .   .   .   .   .   .   x   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+bass    | A2  -   .   A2  .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+wire    | E5  -   -   -   -   -   -   -   -   -   -   -   -   -   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+boots   | .   .   .   .   .   .   .   .   x   .   .   .   .   .   o   .   | .   .   .   .   x   .   .   .   .   .   o   .   .   .   .   .   |
+glow    | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | c4  -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   |
+rail    | .   .   .   .   o   .   .   .   .   .   .   .   o   .   .   .   | .   .   .   .   o   .   .   .   .   .   .   .   o   .   o   .   |
+stab    | a3  .   a3  .   .   .   a3  .   .   .   .   .   .   .   .   .   | a3  .   a3  .   .   .   a3  .   .   .   .   .   .   .   .   .   |
+drip    | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   x   .   .   .   .   |
+
+chords  | Fmaj9                                                           | E7                                                              |
+hook    | .   .   .   .   F3  -   -   -   ~E3 -   -   -   -   -   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+bass    | F2  -   .   F2  .   .   .   .   .   .   .   .   .   .   .   .   | E2  -   .   E2  .   .   .   .   .   .   .   .   .   .   .   .   |
+wire    | C5  -   -   -   -   -   -   -   A4  -   -   -   -   -   -   -   | B4  -   -   -   -   -   -   -   G#4 -   -   -   -   -   .   .   |
+boots   | x   .   .   .   .   .   o   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+glow    | c4  -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   | b3  -   -   -   -   -   -   -   -   -   -   -   .   .   .   .   |
+rail    | .   .   .   .   o   .   .   .   .   .   .   .   o   .   .   .   | .   .   .   .   o   .   .   .   .   .   .   .   o   .   o   .   |
+stab    | a3  .   a3  .   .   .   a3  .   .   .   .   .   .   .   .   .   | g#3 .   g#3 .   .   .   g#3 .   .   .   .   .   .   .   .   .   |
+drip    | .   .   x   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+
+# ---- The nests ----
+
+# The growth's in the wiring. The same announcement, but every swoop is squashed to a semitone, and the bass is stuck beside it. One time
+# round in four the PA's out altogether, and it's the fuses going instead.
+[nests]
+speed 126
+round 1 2 3 of 4 hook crackle
+round 4 of 4 keys
+from 20 stab
+from 35 hook crackle keys
+from 50 rail
+from 65 cable
+from 80 wire
+chords  | Am                                                              | Am                                                              |
+hook    | A3  -   .   A3  A3  -   .   .   (   .   .   Bb3!-   -   ~A3 -   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+keys    | .   .   .   .   .   .   .   .   A4  .   A4  .   Bb4 .   A4  .   | .   .   .   .   .   .   .   .   .   .   .   .   E5  .   .   .   |
+bass    | A2  -   .   A2  A2  -   Bb2 -   .   A2  .   A2  G2  -   G#2 -   | A2  -   .   A2  A2  -   Bb2 -   .   C3  .   Bb2 A2  -   G2  -   |
+wire    | E5  -   -   -   -   -   -   -   F5  -   -   -   -   -   -   -   | E5  -   -   -   -   -   -   -   .   .   .   .   .   .   .   .   |
+stab    | x   .   .   x   .   .   x   .   .   .   x   .   .   x   .   .   | x   .   .   x   .   .   x   .   .   .   x   .   .   x   .   .   |
+cable   | 1   2   3   1   2   3   1   2   3   1   2   3   1   2   3   1   | 2   3   1   2   3   1   2   3   1   2   3   1   2   3   1   2   |
+joint   | X   .   .   .   x   .   .   o   x   .   .   .   x   .   .   .   | x   .   .   .   x   .   .   o   x   .   .   o   x   .   .   .   |
+air     | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   .   | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   o   |
+rail    | x   .   x   .   x   .   x   .   x   .   x   .   x   .   x   .   | x   .   x   .   x   .   x   .   x   .   x   .   x   x   x   .   |
+
+chords  | Bb                                                              | Bb                                                              |
+hook    | A3  -   .   A3  A3  -   .   .   (   .   .   C4! -   -   ~Bb3-   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+keys    | .   .   .   .   .   .   .   .   Bb4 .   Bb4 .   C5  .   Bb4 .   | .   .   .   .   .   .   .   .   .   .   .   .   F5  .   .   .   |
+bass    | Bb2 -   .   Bb2 Bb2 -   C3  -   .   Bb2 .   Bb2 A2  -   Bb2 -   | Bb2 -   .   Bb2 Bb2 -   D3  -   .   C3  .   Bb2 A2  -   G#2 -   |
+wire    | F5  -   -   -   -   -   -   -   G5  -   -   -   -   -   -   -   | F5  -   -   -   -   -   -   -   .   .   .   .   .   .   .   .   |
+stab    | x   .   .   x   .   .   x   .   .   .   x   .   .   x   .   .   | x   .   .   x   .   .   x   .   .   .   x   .   .   x   .   .   |
+cable   | 1   2   3   1   2   3   1   2   3   1   2   3   1   2   3   1   | 2   3   1   2   3   1   2   3   1   2   3   1   2   3   1   2   |
+joint   | X   .   .   .   x   .   .   o   x   .   .   .   x   .   .   .   | x   .   .   .   x   .   .   o   x   .   .   o   x   .   .   .   |
+air     | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   .   | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   o   |
+rail    | x   .   x   .   x   .   x   .   x   .   x   .   x   .   x   .   | x   .   x   .   x   .   x   .   x   .   x   .   x   x   x   .   |
+
+chords  | Am                                                              | Cm                                                              |
+hook    | A3  -   .   A3  A3  -   .   .   (   .   .   D4! -   -   ~C4 -   | Eb4 -   .   C4  -   .   A3  -   -   -   .   .   .   .   .   .   |
+keys    | .   .   .   .   .   .   .   .   C5  .   C5  .   D5  .   C5  .   | Eb5 -   .   C5  -   .   A4  -   .   .   .   .   .   .   .   .   |
+bass    | A2  -   .   A2  A2  -   Bb2 -   .   A2  .   A2  G2  -   G#2 -   | C3  -   .   C3  C3  -   Eb3 -   .   D3  .   C3  B2  -   Bb2 -   |
+wire    | A5  -   -   -   -   -   -   -   G5  -   -   -   -   -   -   -   | Eb5 -   -   -   -   -   -   -   G5  -   -   -   -   -   -   -   |
+stab    | x   .   .   x   .   .   x   .   .   .   x   .   .   x   .   .   | x   .   .   x   .   .   x   .   .   .   x   .   .   x   .   .   |
+cable   | 1   2   3   1   2   3   1   2   3   1   2   3   1   2   3   1   | 2   3   1   2   3   1   2   3   1   2   3   1   2   3   1   2   |
+joint   | X   .   .   .   x   .   .   o   x   .   .   .   x   .   .   .   | x   .   .   .   x   .   .   o   x   .   .   o   x   .   .   .   |
+air     | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   .   | .   .   .   .   x   .   .   .   .   .   .   .   x   .   x   x   |
+rail    | x   .   x   .   x   .   x   .   x   .   x   .   x   .   x   .   | x   .   x   .   x   .   x   .   x   .   x   .   x   x   x   .   |
+
+chords  | Bb                                                              | E7                                                              |
+hook    | A3  .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | A3  -   Bb3 D4  D#4 -   E4  -   (   .   .   A3! -   -   -   .   |
+keys    | Bb4 .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | A4  -   Bb4 D5  D#5 -   E5  -   .   .   .   A4  -   -   -   .   |
+crackle | .   .   x   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+bass    | A2! .   .   .   .   .   .   .   .   .   Bb2 C3  D3  D#3 E3  F3  | E3  -   Bb2 D3  D#3 -   E3  -   A2  -   .   A2  G2  -   G#2 -   |
+wire    | Bb5 -   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+stab    | X   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | x   .   .   x   .   .   x   .   X   .   .   x   .   .   x   .   |
+joint   | X   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | x   .   .   x   .   .   x   .   X   .   .   .   x   .   .   .   |
+air     | .   .   .   .   .   .   .   .   .   .   .   .   x   .   x   x   | .   .   .   .   x   .   .   .   .   .   .   .   x   .   .   o   |
+rail    | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | x   .   x   .   x   .   x   .   x   .   x   .   x   .   x   .   |
+
+# ---- A lit station ----
+
+# Somebody's mended the PA. It turns out it could sing.
+[lit]
+loud 56 clean
+loud 40 choir
+loud 60 bass
+speed 104
+room 115
+trains 1
+round 1 of 2 clean choir
+round 2 of 2 keys
+chords  | F                                                               | G                                                               |
+clean   | C4  -   .   C4  C4  -   .   .   (   .   .   F4! -   -   ~E4 -   | D4  -   .   B3  -   -   -   -   .   .   .   .   .   .   .   .   |
+choir   | A3  -   .   A3  A3  -   .   .   .   .   .   .   .   .   .   .   | G3  -   -   -   -   -   -   -   -   -   -   -   .   .   .   .   |
+keys    | .   .   .   .   .   .   .   .   4   .   3   .   4   .   .   .   | .   .   .   .   3   .   2   .   3   .   .   .   .   .   .   .   |
+bass    | F2  -   .   F2  .   .   A2  -   .   .   .   .   C3  C#3 D3  -   | G2  -   .   G2  .   .   B2  -   .   .   .   .   D3  -   D#3 -   |
+glow    | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   |
+stab    | .   .   x   .   .   .   x   .   .   .   .   .   .   .   o   .   | .   .   x   .   .   .   x   .   .   x   .   .   .   .   o   .   |
+joint   | x   .   .   .   .   .   .   o   x   .   .   .   .   .   .   .   | x   .   .   .   .   .   .   o   x   .   .   x   .   .   .   .   |
+air     | .   .   .   .   o   .   .   .   .   .   .   .   o   .   .   .   | .   .   .   .   o   .   .   .   .   .   .   .   o   .   .   .   |
+rail    | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   |
+
+chords  | Em7                                                             | Am9                                                             |
+clean   | B3  -   .   B3  B3  -   .   .   (   .   .   G4! -   -   ~E4 -   | C4  -   .   A3  -   -   -   -   .   .   .   .   .   .   .   .   |
+choir   | G3  -   .   G3  G3  -   .   .   .   .   .   .   .   .   .   .   | E3  -   -   -   -   -   -   -   -   -   -   -   .   .   .   .   |
+keys    | .   .   .   .   .   .   .   .   4   .   3   .   4   .   .   .   | .   .   .   .   3   .   2   .   3   .   .   .   .   .   .   .   |
+bass    | E3  -   .   E3  .   .   G3  -   .   .   .   .   B2  -   G#2 -   | A2  -   .   A3  .   .   G3  E3  .   .   D3  C3  A2  -   C#3 -   |
+glow    | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   |
+stab    | .   .   x   .   .   .   x   .   .   .   .   .   .   .   o   .   | .   .   x   .   .   .   x   .   .   x   .   .   .   .   o   .   |
+joint   | x   .   .   .   .   .   .   o   x   .   .   .   .   .   .   .   | x   .   .   .   .   .   .   o   x   .   .   x   .   .   .   .   |
+air     | .   .   .   .   o   .   .   .   .   .   .   .   o   .   .   .   | .   .   .   .   o   .   .   .   .   .   .   .   o   .   .   .   |
+rail    | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   |
+
+chords  | Dm9                                                             | G                                                               |
+clean   | C4  -   .   C4  C4  -   .   .   (   .   .   A4! -   -   ~F4 -   | E4  -   .   D4  -   .   B3  -   -   -   .   .   .   .   .   .   |
+choir   | A3  -   .   A3  A3  -   .   .   .   .   .   .   .   .   .   .   | B3  -   -   -   -   -   G3  -   -   -   -   -   .   .   .   .   |
+keys    | .   .   .   .   .   .   .   .   4   .   3   .   4   .   .   .   | .   .   .   .   3   .   2   .   3   .   .   .   .   .   .   .   |
+bass    | D3  -   .   D3  .   .   F3  -   .   .   .   .   A2  -   F#2 -   | G2  -   .   G2  .   .   B2  -   .   .   .   .   D3  -   B2  -   |
+glow    | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   |
+stab    | .   .   x   .   .   .   x   .   .   .   .   .   .   .   o   .   | .   .   x   .   .   .   x   .   .   x   .   .   .   .   o   .   |
+joint   | x   .   .   .   .   .   .   o   x   .   .   .   .   .   .   .   | x   .   .   .   .   .   .   o   x   .   .   x   .   .   .   .   |
+air     | .   .   .   .   o   .   .   .   .   .   .   .   o   .   .   .   | .   .   .   .   o   .   .   .   .   .   .   .   o   .   .   .   |
+rail    | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   |
+
+chords  | C                                                               | C                                                               |
+clean   | G3  -   C4  D4  D#4 -   E4  -   (   .   .   C4! -   -   -   -   | -   -   -   -   -   -   -   -   .   .   .   .   .   .   .   .   |
+choir   | E3  -   G3  G3  A3  -   B3  -   .   .   .   G3  -   -   -   -   | -   -   -   -   -   -   -   -   .   .   .   .   .   .   .   .   |
+keys    | .   .   .   .   .   .   .   .   3   .   2   .   3   .   .   .   | .   .   .   .   4   .   3   .   2   .   .   .   .   .   .   .   |
+bass    | C3  -   .   C3  .   .   G2  -   C3  -   .   .   .   .   .   .   | C3  -   .   C3  .   .   E3  -   .   .   .   .   G2  -   E2  -   |
+glow    | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   |
+stab    | .   .   x   .   .   .   x   .   x   .   .   .   .   .   o   .   | .   .   x   .   .   .   x   .   .   x   .   .   .   .   o   .   |
+joint   | x   .   .   .   .   .   .   o   x   .   .   .   .   .   .   .   | x   .   .   .   .   .   .   o   x   .   .   x   .   .   .   .   |
+air     | .   .   .   .   o   .   .   .   .   .   .   .   o   .   .   .   | .   .   .   .   o   .   .   .   .   .   .   .   o   .   .   .   |
+rail    | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   | .   .   x   .   .   .   x   .   .   .   x   .   .   .   x   .   |
+
+# ---- Home ----
+
+# The same three notes on fuses, over chords that move underneath and make them mean something else each time.
+[home]
+loud 84 keys
+loud 36 low
+speed 90
+trains 1
+round 1 of 2 keys lid
+round 2 of 2 clean
+from 12 low
+from 30 brush
+from 48 glow
+from 62 clean
+from 80 stab
+chords  | Fmaj9                                                           | Em7                                                             |
+keys    | A4  -   .   A4  A4  -   .   .   (   .   .   D5  -   -   C5  -   | B4  -   -   -   -   -   .   .   .   .   .   .   .   .   .   .   |
+clean   | .   .   .   .   a3  -   -   -   -   -   -   -   -   -   -   -   | g3  -   -   -   -   -   -   -   -   -   .   .   .   .   .   .   |
+low     | F2  -   -   -   -   -   A2  -   -   .   .   .   C3  -   .   .   | E3  -   -   -   -   -   B2  -   -   .   .   .   .   .   E3  -   |
+glow    | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   |
+stab    | .   .   .   .   .   .   x   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   x   .   .   x   .   .   .   .   .   .   |
+brush   | .   .   .   .   x   .   .   o   .   .   .   .   x   .   .   .   | .   .   .   .   x   .   .   o   .   .   .   .   x   .   o   .   |
+lid     | .   .   .   .   .   .   .   .   o   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+
+chords  | Dm9                                                             | Cmaj9                                                           |
+keys    | A4  -   .   A4  A4  -   .   .   (   .   .   E5  -   -   D5  -   | C5  -   .   G4  -   -   -   -   .   .   .   .   .   .   .   .   |
+clean   | .   .   .   .   a3  -   -   -   -   -   -   -   -   -   -   -   | g3  -   -   -   -   -   -   -   -   -   .   .   .   .   .   .   |
+low     | D3  -   -   -   -   -   A2  -   -   .   .   .   F2  -   .   .   | C3  -   -   -   -   -   G2  -   -   .   .   .   .   .   E3  -   |
+glow    | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   |
+stab    | .   .   .   .   .   .   x   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   x   .   .   x   .   .   .   .   .   .   |
+brush   | .   .   .   .   x   .   .   o   .   .   .   .   x   .   .   .   | .   .   .   .   x   .   .   o   .   .   .   .   x   .   o   .   |
+lid     | .   .   .   .   .   .   .   .   o   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+
+chords  | Fmaj9                                                           | Em7                                                             |
+keys    | A4  -   .   A4  A4  -   .   .   (   .   .   G5  -   -   E5  -   | D5  -   .   B4  -   .   G4  -   -   -   .   .   .   .   .   .   |
+clean   | .   .   .   .   c4  -   -   -   -   -   -   -   -   -   -   -   | b3  -   -   -   -   -   -   -   -   -   .   .   .   .   .   .   |
+low     | F2  -   -   -   -   -   A2  -   -   .   .   .   C3  -   .   .   | E3  -   -   -   -   -   B2  -   -   .   .   .   .   .   E3  -   |
+glow    | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   |
+stab    | .   .   .   .   .   .   x   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   x   .   .   x   .   .   .   .   .   .   |
+brush   | .   .   .   .   x   .   .   o   .   .   .   .   x   .   .   .   | .   .   .   .   x   .   .   o   .   .   .   .   x   .   o   .   |
+lid     | .   .   .   .   .   .   .   .   o   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+
+chords  | Dm9                             G                               | C                                                               |
+keys    | A4  -   .   A4  A4  -   .   .   B4  -   .   B4  B4  -   .   .   | (   .   .   C5  -   -   -   -   -   .   .   .   .   .   .   .   |
+clean   | .   .   .   .   a3  -   -   -   b3  -   -   -   -   -   -   -   | c4  -   -   -   -   -   -   -   -   -   -   .   .   .   .   .   |
+low     | D3  -   -   -   -   -   .   .   G2  -   -   -   -   -   B2  -   | C3  -   -   -   -   -   G2  -   C3  -   .   .   .   .   .   .   |
+glow    | x   -   -   -   -   -   -   -   x   -   -   -   -   -   -   .   | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   |
+stab    | .   .   .   .   .   .   x   .   .   .   .   .   .   .   .   .   | x   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+brush   | .   .   .   .   x   .   .   o   .   .   .   .   x   .   .   .   | .   .   .   .   x   .   .   o   .   .   .   .   .   .   .   .   |
+lid     | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | o   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+
+# ---- Going down ----
+
+# "Mi-nor de-". Then the speaker gives up.
+[down]
+speed 66
+room 140
+chords  | Am                                                              | Am                                                              |
+hook    | A3  -   -   .   A3  -   A3  -   -   -   -   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+bass    | .   .   .   .   .   .   .   .   .   .   .   .   F2  -   -   -   | -   -   -   -   -   -   -   .   .   .   .   .   .   .   .   .   |
+crackle | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | x   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+
+# Home again, and somebody's got the PA working well enough to finish.
+[back]
+loud 52 low
+speed 90
+room 130
+chords  | Fmaj9                                                           | C                                                               |
+hook    | E4! -   -   -   -   -   ~D4 -   ~C4 -   -   -   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+keys    | .   .   .   .   .   .   .   .   .   .   .   .   4   .   3   .   | 2   .   1   .   2   .   3   -   -   -   -   -   .   .   .   .   |
+low     | F2  -   -   -   -   -   A2  -   -   .   .   .   C3  -   .   .   | C3  -   -   -   -   -   G2  -   -   .   .   .   .   .   E3  -   |
+glow    | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   |

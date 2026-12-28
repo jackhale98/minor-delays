@@ -16,11 +16,13 @@ import type { ShiftKind } from '../trains/shift.ts';
 import { TimetableStore } from '../trains/timetable-store.ts';
 import type { BoardRow, StopTimes } from '../trains/types.ts';
 import { type Choice, Controls } from './controls.ts';
+import { type Going, Soundtrack } from './music.ts';
 import { PlatformTrains, twins } from './platform.ts';
-import { dots, due, type FeedState, Railway, Subway } from './railway.ts';
+import { type Dot, dots, due, type FeedState, Railway, Subway } from './railway.ts';
 import { aboard, dayOut } from './rider.ts';
 import { canKeep, deviceStore, keep, load } from './save.ts';
 import { Sounds } from './sound.ts';
+import { Speaker } from './speaker.ts';
 import { Version } from './version.ts';
 import { WallMap } from './wall-map.svelte.ts';
 import type { OnMap } from '../map/paint.ts';
@@ -41,6 +43,10 @@ const LONG = 10 * 6e4;
 const HOUR = 60 * 6e4;
 /** A skip won't reach a train later than this, in milliseconds. It's a wait and not a night. */
 const FAR = HOUR;
+/** How long the music makes way for the brakes, from the first beep, in seconds. */
+const BRAKES = 1.7;
+/** How often the music looks at where the trains are, in milliseconds. */
+const GLANCE = 5e3;
 /** Hints are shown until they've done their job, then never again. */
 const HINTS = {
 	move: 'Left thumb to move.',
@@ -76,7 +82,11 @@ export class Game {
 	readonly #railways = new Map<string, Railway>();
 	readonly #subway = new Subway(map.runs.map((r) => ({ id: r.route, stations: r.stations })), new MbtaFeed(this.line));
 	readonly #clock = new PlatformClock();
-	readonly #sounds = new Sounds();
+	readonly #speaker = new Speaker();
+	readonly #sounds = new Sounds(this.#speaker);
+	readonly #music = new Soundtrack(this.#speaker);
+	/** Where the trains are, for the music, and when it last looked. */
+	#out: Dot[] = []; #outAt = -Infinity;
 	readonly #version = new Version();
 	#scene: Scene | null = null;
 	#shift: Shift | null = null;
@@ -132,7 +142,7 @@ export class Game {
 		this.#railway = this.#on(LINE);
 		if (!fightContent.weapons[this.save.weapon] || fightContent.weapons[this.save.weapon]!.hidden) this.save.weapon = this.weapons[0]![0];
 		if (!this.lit.includes(HOME)) this.save.lit = [...this.save.lit, HOME];
-		this.#sounds.quiet = this.save.quiet;
+		this.#listen();
 	}
 
 	/** A line's trains, from the first time anyone looks. */
@@ -171,7 +181,9 @@ export class Game {
 		this.#lookForNew();
 		if (!this.#wake()) this.begin();
 		this.#second();
-		return () => { cancelAnimationFrame(frame); clearInterval(second); };
+		// The music waits until everything on the first screen is here and drawn.
+		const music = setTimeout(() => { if (!this.save.quiet) this.#music.load(); }, 1500);
+		return () => { cancelAnimationFrame(frame); clearInterval(second); clearTimeout(music); this.#speaker.want(false); };
 	}
 	/** How many of the page's own pixels go to one of the game's. */
 	get dot(): number { return (this.#scene?.view.scale ?? 2) / devicePixelRatio; }
@@ -291,6 +303,7 @@ export class Game {
 		this.#fresh(Shift.start(fightContent, { ...this.#today(from), seed: Math.floor(Math.random() * 2 ** 31), weapon: this.save.weapon, home: HOME, lights: true, skips: this.save.skips ?? undefined }));
 		this.#teach(this.kind === 'owl' ? 'tunnel' : 'move');
 		this.screen = 'play';
+		this.#listen();
 	}
 
 	#frame(t: number): void {
@@ -305,7 +318,22 @@ export class Game {
 			const choice = this.controls.menu(this.#pad);
 			if (choice) this.onmenu?.(choice);
 		}
+		this.#music.follow(() => this.#going, () => this.#outNow, this.#stations.length);
 	}
+	/** What's going on, for the music. */
+	get #going(): Going | null {
+		const shift = this.#shift, row = this.#trains.row ?? this.#rows[0];
+		if (!shift) return null;
+		return { run: shift.run, shifts: fightContent.shifts, next: shift.next, doors: this.#waiting && !this.closed && this.screen === 'play' ? this.#trains.opens(this.#platformNow, this.#rows) : null, load: row?.load, ended: this.screen === 'end' };
+	}
+	/** The trains out now, from what's known already. It never asks the MBTA. */
+	get #outNow(): Dot[] {
+		const now = this.#now;
+		if (Math.abs(now - this.#outAt) > GLANCE) { this.#outAt = now; this.#out = dots(this.line, this.#railway.timetable, now, this.#live); }
+		return this.#out;
+	}
+	/** Whether there's anything to hear: not with the sound off, a pause up, or the page out of sight. */
+	#listen(): void { this.#speaker.want(!this.save.quiet && this.screen !== 'paused' && !document.hidden); }
 	get #pad(): Gamepad | null { return navigator.getGamepads?.().find((p) => p?.connected) ?? null; }
 	#step(): void {
 		const shift = this.#shift!, { run } = shift, pad = this.#pad;
@@ -326,7 +354,7 @@ export class Game {
 		this.#scene?.step(run, this.#where());
 		for (const h of fight.happened) {
 			this.#sounds.play(h.type === 'lit' ? 'win' : h.type);
-			if (h.type === 'warning') this.#say(`Brakes! ${run.direction ? '›››' : '‹‹‹'}`, 1.4);
+			if (h.type === 'warning') { this.#music.makeRoom(BRAKES); this.#say(`Brakes! ${run.direction ? '›››' : '‹‹‹'}`, 1.4); }
 			if (h.type === 'brake') this.#learned('brake');
 			if (h.type === 'hit') this.#learned('stop');
 			// Kept straight away, in case the page is closed during the celebration.
@@ -561,6 +589,7 @@ export class Game {
 		this.controls.letGo();
 		this.screen = screen;
 		this.#settle();
+		this.#listen();
 		this.#draw();
 	}
 	/** Something new is up, so a press meant for what was there before does nothing. */
@@ -570,7 +599,7 @@ export class Game {
 		this.#settling = setTimeout(() => (this.settled = true), SETTLE);
 	}
 	pause(): void { if (this.screen === 'play') this.#stop('paused'); }
-	resume(): void { this.#sounds.wake(); this.#clock.close(this.#now); this.#owed = 0; this.screen = 'play'; this.#ask(); this.#offerNew(); }
+	resume(): void { this.#clock.close(this.#now); this.#owed = 0; this.screen = 'play'; this.#listen(); this.#ask(); this.#offerNew(); }
 	/** Looks at the map another way. */
 	look(at: () => void): void { const { up } = this.map; at(); if (this.map.up !== up) this.#settle(); this.#second(); }
 	/** Steps back from a line to the whole map, or from that to the platform. One button does both, so a double tap only does the first. */
@@ -602,9 +631,11 @@ export class Game {
 	}
 	later(): void { this.reloading = false; this.#version.later(); this.resume(); }
 	get onPlatform(): boolean { return this.#waiting && !this.closed; }
-	/** Phones only allow sound after a touch. */
-	touched(): void { this.#sounds.wake(); }
-	hush(): void { this.save.quiet = this.#sounds.quiet = !this.save.quiet; this.#keep(); }
+	/** Any touch or key, on any screen. Phones only allow sound after one, and can stop it at any time. */
+	touched(): void { this.#listen(); this.#speaker.touch(); }
+	/** The page has gone out of sight, or come back. */
+	seen(): void { if (document.hidden) this.pause(); else this.returned(); this.#listen(); }
+	hush(): void { this.save.quiet = !this.save.quiet; this.#keep(); this.#listen(); if (!this.save.quiet) this.#music.load(); }
 	/** Back home with nothing started. */
 	quit(): void { this.begin(); this.#second(); this.#offerNew(); }
 	/** Leaves a trip where it is, which costs as much as going down. */
@@ -689,7 +720,7 @@ export class Game {
 		this.#go();
 	}
 	getOff(): void { const shift = this.#shift!; shift.getOff(); if (shift.run.phase === 'over') this.#end(); else this.#go(); }
-	#go(): void { this.#entered(); this.#owed = 0; this.screen = 'play'; }
+	#go(): void { this.#entered(); this.#owed = 0; this.screen = 'play'; this.#listen(); }
 
 	#end(): void {
 		// Once a trip. A second tap on the way out would be paid again.

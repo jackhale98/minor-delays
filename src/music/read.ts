@@ -1,0 +1,168 @@
+// Music is text too: one column for each step in time, in rows with a name. Notes about a piece come before its rows.
+//
+//   # A comment.
+//   speed 108              beats a minute
+//   beat 3                 steps in a beat
+//   bar 4                  beats in a bar
+//
+//   [band]                 who plays: a name, a sound from sounds.txt, how loud, how far left or right, how much of the room
+//   hook  announcer  58 0 20
+//
+//   [chords]               a name, then its notes from the bottom up
+//   C     E4 G4 C5
+//
+//   [rides]                how many phrases a ride has room for, and which they are. A + lets in the rows marked +
+//   3  t1 t2 t4+
+//
+//   [t1]                   a piece
+//   from 40 brush          the brush joins when things reach 40 out of 100
+//   until 30 low           and the low one stops at 30
+//   round 1 3 of 4 tune    going round and round, the tune plays the first and third time in every four
+//   loud 48 keys           in this piece the keys are this loud
+//   trains 1               each station gets one step, and a train that's there now plays a note
+//   chords | C           | Am7         |
+//   tune   | E5 -  D5 .  | (  .  A5 -  |
+//
+// In a row: E5 is a note, e5 a soft one, E5! a loud one. - holds it, a dot is silence. ~C5 slides to C5 without starting again.
+// ( is where the next note was due. It's written where it lands if the train is a little late, and an on-time train puts it back.
+// x strikes, o is a soft one and X a loud one. With chords, x plays the whole chord and 1 2 3 are its notes from the bottom.
+// Rows that belong together have no blank line between them. After one, the piece goes on.
+
+/** A pitch as a number: 69 is the A that tuning forks play, and one more is one key higher on a piano. */
+export type Pitch = number;
+export interface Strike {
+	step: number; lasts: number;
+	/** One note, one of the chord's notes by number, or null for the whole chord, or for something that's only struck. */
+	what: Pitch | { nth: number } | null;
+	loud: number;
+	/** Where it was due, for the note that comes late. */
+	due?: number;
+	slides: { step: number; to: Pitch }[];
+}
+export interface Player { sound: string; loud: number; side: number; room: number }
+export interface Piece {
+	bars: number; steps: number; speed: number;
+	rows: Record<string, Strike[]>;
+	/** Rows that only play when a ride asks for them. */
+	extra: string[];
+	/** The chord at each step. */
+	chords: string[];
+	from: Record<string, number>; until: Record<string, number>; loud: Record<string, number>;
+	rounds: Record<string, { of: number; on: number[] }>;
+	/** Steps for each station, or 0. */
+	trains: number;
+	notes: Record<string, (string | number)[]>;
+}
+export interface Tune { speed: number; beat: number; bar: number; band: Record<string, Player>; chords: Record<string, Pitch[]>; rides: Record<number, string[]>; pieces: Record<string, Piece>; notes: Record<string, (string | number)[]> }
+/** What each sound is made of: what kind of thing it is, then its settings. */
+export type Sounds = Record<string, { is: string } & Record<string, number[] | string>>;
+
+const KEYS = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 } as Record<string, number>;
+/** A few notes are one longer than the rest, like Ab5! and ~Bb3, so what comes after them can be right up against them. */
+const words = (line: string) => line.trim().split(/\s+|(?<=\d!|~[A-Ga-g][#b]\d)(?=\S)/);
+const value = (word: string) => (/^-?\d+(\.\d+)?$/.test(word) ? Number(word) : word);
+/** Lines without their comments. A sharp isn't a comment: those start the line or follow two spaces. */
+const lines = (text: string) => text.split(/\r?\n/).map((l) => l.replace(/^#.*|\s{2,}#\s.*$/, '').trimEnd());
+
+export function pitch(name: string): Pitch | null {
+	const [, key, bend, octave] = /^([A-Ga-g])([#b]?)(\d)$/.exec(name) ?? [];
+	return key ? KEYS[key.toLowerCase()]! + (bend === '#' ? 1 : bend === 'b' ? -1 : 0) + (Number(octave) + 1) * 12 : null;
+}
+
+interface Block { name: string; lines: string[] }
+function blocks(text: string): { top: string[]; blocks: Block[] } {
+	const top: string[] = [], all: Block[] = [];
+	for (const line of lines(text)) {
+		const name = /^\[(.+)\]$/.exec(line.trim())?.[1];
+		if (!name) { (all.at(-1)?.lines ?? top).push(line); continue; }
+		if (all.some((b) => b.name === name)) throw new Error(`Two parts are called [${name}]`);
+		all.push({ name, lines: [] });
+	}
+	return { top, blocks: all };
+}
+const notes = (from: string[]) => Object.fromEntries(from.filter((l) => l.trim()).map((l) => { const [key, ...rest] = words(l); return [key!, rest.map(value)]; }));
+const number = (n: Record<string, (string | number)[]>, name: string, or: number) => (typeof n[name]?.[0] === 'number' ? n[name][0] : or);
+
+function readRow(cells: string[][], where: string): Strike[] {
+	const row: Strike[] = [];
+	let held: Strike | null = null, due: number | undefined;
+	for (const [step, cell] of cells.flat().entries()) {
+		if (cell === '-') { if (held) held.lasts++; else if (step) throw new Error(`${where}: there's nothing to hold at step ${step + 1}`); continue; }
+		if (cell === '.') { held = null; continue; }
+		if (cell === '(') { held = null; due = step; continue; }
+		const [, slide, name, hard] = /^(~?)([A-Ga-g][#b]?\d|\d|[xXo])(!?)$/.exec(cell) ?? [];
+		if (!name) throw new Error(`${where}: "${cell}" isn't a note`);
+		const at = pitch(name);
+		if (slide) {
+			if (!held || at === null) throw new Error(`${where}: ${cell} has nothing to slide from`);
+			held.lasts++;
+			held.slides.push({ step, to: at });
+			continue;
+		}
+		const what = at ?? (/\d/.test(name) ? { nth: Number(name) } : null);
+		held = { step, lasts: 1, what, loud: hard || name === 'X' ? 1.3 : name === 'o' || /^[a-g]/.test(name) ? 0.55 : 1, slides: [], ...(due === undefined ? {} : { due }) };
+		due = undefined;
+		row.push(held);
+	}
+	return row;
+}
+
+function readPiece({ name, lines }: Block, tune: Tune): Piece {
+	const bar = tune.beat * tune.bar, about: string[] = [], rows: Record<string, string[][]> = {}, extra: string[] = [], chords: string[] = [];
+	const piece: Piece = { bars: 0, steps: 0, speed: tune.speed, rows: {}, extra, chords, from: {}, until: {}, loud: {}, rounds: {}, trains: 0, notes: {} };
+	let system: Record<string, string[][]> = {};
+	const close = () => {
+		const bars = Math.max(0, ...Object.values(system).map((r) => r.length));
+		for (const [row, cells] of Object.entries(system)) {
+			if (cells.length !== bars) throw new Error(`[${name}] ${row}: this has ${cells.length} bars where the rows beside it have ${bars}`);
+			if (row === 'chords') for (const cell of cells) for (const c of cell) for (let i = 0; i < bar / cell.length; i++) chords.push(c === '-' ? chords.at(-1) ?? '-' : c);
+			else (rows[row] ??= Array.from({ length: piece.bars }, () => Array<string>(bar).fill('.'))).push(...cells);
+		}
+		piece.bars += bars;
+		for (const row of Object.values(rows)) while (row.length < piece.bars) row.push(Array<string>(bar).fill('.'));
+		system = {};
+	};
+	for (const line of lines) {
+		if (!line.trim()) { close(); continue; }
+		const [, row, cells] = /^(\S+)\s*\|(.*)$/.exec(line.trim()) ?? [];
+		if (!row) { about.push(line); continue; }
+		const bars = cells!.replace(/\|\s*$/, '').split('|').map(words), plain = row.replace(/\+$/, '');
+		for (const [i, b] of bars.entries()) if (row === 'chords' ? bar % b.length : b.length !== bar) throw new Error(`[${name}] ${row}: bar ${piece.bars + i + 1} has ${b.length} steps, and it needs ${bar}`);
+		if (system[plain]) throw new Error(`[${name}] has two rows called ${plain} side by side`);
+		if (row !== plain && !extra.includes(plain)) extra.push(plain);
+		system[plain] = bars;
+	}
+	close();
+	for (const line of about) {
+		const [key, ...rest] = words(line);
+		if (key === 'from' || key === 'until' || key === 'loud') for (const part of rest.slice(1)) piece[key][part] = Number(rest[0]);
+		else if (key === 'round') { const of = rest.indexOf('of'); for (const part of rest.slice(of + 2)) piece.rounds[part] = { of: Number(rest[of + 1]), on: rest.slice(0, of).map(Number) }; }
+		else piece.notes[key!] = rest.map(value);
+	}
+	piece.speed = number(piece.notes, 'speed', tune.speed);
+	piece.trains = number(piece.notes, 'trains', 0);
+	piece.steps = piece.bars * bar;
+	for (const [row, cells] of Object.entries(rows)) piece.rows[row] = readRow(cells, `[${name}] ${row}`);
+	return piece;
+}
+
+/** Reads a tune. Anything in `line` replaces the part with the same name, so a subway line can bring its own sounds or its own way of playing one piece. */
+export function readTune(text: string, line = ''): Tune {
+	const own = blocks(text), theirs = blocks(line);
+	const all = [...own.blocks.map((b) => theirs.blocks.find((t) => t.name === b.name && !['band', 'chords'].includes(b.name)) ?? b), ...theirs.blocks.filter((t) => !own.blocks.some((b) => b.name === t.name))];
+	const find = (from: Block[], name: string) => from.find((b) => b.name === name)?.lines ?? [];
+	const about = { ...notes(own.top), ...notes(theirs.top) };
+	const tune: Tune = { speed: number(about, 'speed', 100), beat: number(about, 'beat', 4), bar: number(about, 'bar', 4), band: {}, chords: {}, rides: {}, pieces: {}, notes: about };
+	for (const [name, [sound, loud, side, room]] of Object.entries({ ...notes(find(own.blocks, 'band')), ...notes(find(theirs.blocks, 'band')) })) tune.band[name] = { sound: String(sound), loud: Number(loud ?? 50), side: Number(side ?? 0), room: Number(room ?? 0) };
+	for (const [name, tones] of Object.entries({ ...notes(find(own.blocks, 'chords')), ...notes(find(theirs.blocks, 'chords')) })) tune.chords[name] = tones.map((t) => pitch(String(t)) ?? NaN);
+	for (const [size, order] of Object.entries(notes(find(all, 'rides')))) tune.rides[Number(size)] = order.map(String);
+	for (const block of all) if (!['band', 'chords', 'rides'].includes(block.name)) tune.pieces[block.name] = readPiece(block, tune);
+	return tune;
+}
+
+export function readSounds(text: string): Sounds {
+	return Object.fromEntries(blocks(text).blocks.map(({ name, lines }) => {
+		const { is, ...rest } = notes(lines);
+		return [name, { ...Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, v.map(Number)])), is: String(is?.[0]) }];
+	}));
+}

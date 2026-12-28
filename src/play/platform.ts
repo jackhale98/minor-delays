@@ -62,6 +62,13 @@ export class PlatformTrains {
 	}
 	get coming(): boolean { return !!this.row && this.#stage === 'coming'; }
 	get open(): boolean { return !!this.row && this.#stage === 'open'; }
+	/** Seconds until the next train's doors open, 0 while one's are, or null with nothing due. */
+	opens(now: number, rows: BoardRow[]): number | null {
+		if (this.open) return 0;
+		if (this.coming) return this.#left;
+		const next = this.waiting.length ? 0 : Math.min(...rows.filter((r) => !this.came(r)).map((r) => (r.at - now) / 1e3 - COMING - 0.2));
+		return Number.isFinite(next) ? Math.max(0, next, this.row ? this.#left : 0) + COMING : null;
+	}
 	/** Seconds until the doors close, once they're open. */
 	get closes(): number { return this.open ? this.#left : Infinity; }
 	/** Where to draw it. Trains slow down as they come in and speed up as they go. */
