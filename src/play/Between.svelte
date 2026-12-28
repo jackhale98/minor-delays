@@ -72,6 +72,11 @@
 			<p>{game.kept ? 'You can close the game. The tent will still be here.' : 'Your browser won’t save this. Leave the page open.'}</p>
 			<div class="row"><button class="go" onclick={() => game.resume()}>Carry on</button></div>
 		</section>
+	{:else if game.screen === 'version'}
+		<section>
+			<h2>New version</h2>
+			<div class="row"><button class="go" onclick={() => game.reload()}>Reload</button><button class="go alt" onclick={() => game.later()}>Later</button></div>
+		</section>
 	{:else if game.screen === 'end'}
 		<section>
 			<h2>{game.ended.home ? 'Home' : game.ended.trains ? 'The last train brings you home' : 'You walk home by the tracks'}</h2>
