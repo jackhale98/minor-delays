@@ -1,6 +1,6 @@
 import type { FightContent } from '../rules/content.ts';
 import type { Frame, Palette, Sheet } from './grids.ts';
-import { calls, type Camp, type Rooms, type Shades } from './places.ts';
+import { calls, type Camp, carOf, type Kit, type Rooms, type Shades } from './places.ts';
 import { type Outside, pieces } from './trains.ts';
 import { passing, type Windows } from './views.ts';
 
@@ -30,6 +30,17 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 			if (!places[id]?.[draw]) say(`art/places/${id}/outside.json: it calls for ${draw}, and there's no drawing called that.`);
 			if (spot && !out.spots[spot]) say(`art/places/${id}/outside.json: ${draw} goes on a ${spot}, and there's no spot called that.`);
 		}
+	}
+	// A car the file calls special has to look it, or she'd walk into an ordinary one.
+	for (const [line, { special, own }] of Object.entries(content.fleets)) {
+		const id = carOf(line), kit = rooms[id]?.car as Kit | undefined, styles = trains[id]?.styles, laid = kit?.finds ?? {};
+		if (!kit) continue;
+		for (const room of Object.keys(special)) {
+			const kind = Object.entries(kit.kinds).find(([, k]) => k.rooms?.includes(room))?.[0];
+			if (!kind) say(`art/places/${id}/kit.json: no kind of car is for ${room}, which the line's cars.json calls special.`);
+			else if (styles && !styles[kind]) say(`art/places/${id}/outside.json: there's no style for ${kind}.`);
+		}
+		for (const n of new Set([...Object.keys(own), ...Object.keys(laid)])) if (!own[n] || !laid[n]) say(`art/places/${id}/kit.json: car ${n} is laid out by hand ${own[n] ? 'in cars.json and not here' : 'here and not in cars.json'}.`);
 	}
 	for (const [id, w] of Object.entries(views)) for (const draw of passing(w)) if (!places[id]?.[draw]) say(`art/places/${id}/windows.json: it calls for ${draw}, and there's no drawing called that.`);
 	const tones = [...Object.entries(views).flatMap(([id, v]) => Object.entries(v.hours).flatMap(([h, { tone, sun }]) => [tone, sun?.tone].map((t) => [`${id}/windows.json: ${h}`, t] as const))), ...Object.entries(rooms).flatMap(([id, kinds]) => Object.values(kinds).flatMap((r) => ('kinds' in r ? Object.entries(r.kinds).map(([k, { light }]) => [`${id}/kit.json: ${k}`, light?.tone] as const) : [])))];

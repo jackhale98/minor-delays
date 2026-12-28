@@ -1,10 +1,9 @@
 import type { Art } from '../art/check.ts';
-import { compose, type Kit } from '../art/places.ts';
+import { carOf, compose, type Kit } from '../art/places.ts';
 import { busiest, type Outfit, outfits, type Rider } from '../art/trains.ts';
-import { across, atGap, carsOf } from '../rules/cars.ts';
+import { across, atGap, carsOf, roomOf } from '../rules/cars.ts';
 import type { FightContent } from '../rules/content.ts';
-import { settled } from '../rules/random.ts';
-import { carOf, LOAD } from './dress.ts';
+import { LOAD } from './dress.ts';
 import { block, type Canvas } from './paint.ts';
 import { picture } from './rooms.ts';
 import { blank } from './sprites.ts';
@@ -39,15 +38,14 @@ export class Trains {
 	readonly #fits = new Map<string, Map<string, Outfit>>();
 	/** The middle of each of a car's doors, from its left edge. */
 	readonly doors: number[];
-	readonly #out; readonly #sheet; readonly #kit; readonly #rooms: string[];
+	readonly #out; readonly #sheet; readonly #kit;
 	/** From one car to the next. */
 	readonly #pitch: number;
-	constructor(readonly art: Art, content: FightContent, readonly line: string, readonly color: string, readonly width: number, readonly platform: number[]) {
+	constructor(readonly art: Art, readonly content: FightContent, readonly line: string, readonly color: string, readonly width: number, readonly platform: number[]) {
 		const here = carOf(line);
 		this.#out = art.trains[here] ?? null;
 		this.#sheet = art.places[here] ?? {};
 		this.#kit = art.rooms[here]?.car as Kit | undefined;
-		this.#rooms = Object.keys(content.rooms).filter((id) => content.rooms[id]!.kind === 'car' && !content.rooms[id]!.hidden);
 		const wide = (draw: string) => this.#sheet[draw]!.rows[0]!.length, out = this.#out;
 		this.doors = out ? out.bays.flatMap((b, i) => (b === out.door ? [out.bays.slice(0, i).reduce((sum, d) => sum + wide(d), 0) + wide(b) / 2] : [])) : [END, width / 2, width - END];
 		this.#pitch = this.#wide + (out ? wide(out.between) : BETWEEN);
@@ -78,7 +76,7 @@ export class Trains {
 	#fit(who: TrainId): Map<string, Outfit> | null {
 		if (!this.#out || !this.#kit) return null;
 		const names = carsOf(who), key = this.#train(who);
-		if (!this.#fits.has(key)) this.#fits.set(key, outfits(this.#kit, this.#out, this.#sheet, names, (name) => settled(name, this.#rooms)!, (name) => LOAD[who.loads[names.indexOf(name)]!] ?? 0.6, (name) => this.#rider(who, names.indexOf(name))));
+		if (!this.#fits.has(key)) this.#fits.set(key, outfits(this.#kit, this.#out, this.#sheet, names, (name) => roomOf(this.content, this.line, name), (name) => LOAD[who.loads[names.indexOf(name)]!] ?? 0.6, (name) => this.#rider(who, names.indexOf(name))));
 		return this.#fits.get(key)!;
 	}
 	#train(who: TrainId): string { return `${carsOf(who)}/${who.loads}/${(who.riders ?? []).map((r) => `${r.id}/${r.at}@${this.#rider(who, r.at)!.x}`)}`; }

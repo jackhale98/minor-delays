@@ -214,6 +214,8 @@ export function settle(layout: Layout, camp: Camp, sheet: Record<string, Frame>,
 		also: [...(layout.also ?? []), ...here.map(({ draw, x, y, across }) => ({ draw, x, y: across ? layout.across! - sheet[draw]!.rows.length + y : y }))]
 	};
 }
+/** The folder with a line's cars. */
+export const carOf = (line: string) => `${line.toLowerCase()}-car`;
 /** Every drawing in a folder of sheets, by name. */
 export function together(sheets: Sheet[]): Record<string, Frame> {
 	const all: Record<string, Frame> = {};

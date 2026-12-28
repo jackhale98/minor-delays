@@ -24,7 +24,7 @@ describe('the same start always plays out the same way', () => {
 		inputs.slice(700).forEach((i) => c.step(i));
 		expect(c.run).toEqual(a.run);
 	});
-	test('a new car layout leaves most real cars as they were, and the rest get the new one', () => {
+	test('a new ordinary room leaves most real cars as they were, and the rest get the new one', () => {
 		const cars = Array.from({ length: 94 }, (_, i) => String(700 + i).padStart(4, '0')), now = ['a', 'b', 'c', 'd', 'e'];
 		const moved = cars.filter((c) => settled(c, now) !== settled(c, [...now, 'new']));
 		expect(moved.length).toBeLessThan(35);

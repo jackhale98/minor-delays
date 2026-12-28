@@ -212,7 +212,23 @@ export interface AlertEffect { name: string; text: string; dark?: number; ride?:
 /** A stretch of a line, and what its places are made of. `but` is what's different at a station. */
 export interface Place { id: string; from: string; to: string; open: boolean; madeOf: Record<string, string>; but?: Record<string, Record<string, string>> }
 
+/** A line's real cars. It's all written down, so that a car stays the car people know, whatever is added later. */
+export interface Fleet {
+	/** The first and last of each run of numbers, and where that's from. */
+	numbers: [string, string][]; source: string;
+	/** The rooms that every other car is dealt one of, by its number. A room added to this list takes over some of them. */
+	ordinary: string[];
+	/** How many cars there are of each special kind. The numbers after that in its list are ordinary cars for now. */
+	each: number;
+	/** The special kinds, by their room, and the numbers of their cars. */
+	special: Record<string, string[]>;
+	/** Cars laid out by hand in the art, and the room each one is. */
+	own: Record<string, string>;
+}
+
 export interface FightContent {
+	/** By the id of the line. */
+	fleets: Record<string, Fleet>;
 	weapons: Record<string, Weapon>;
 	powers: Record<string, Power>;
 	enemies: Record<string, Enemy>;

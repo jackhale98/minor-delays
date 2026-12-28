@@ -1,12 +1,13 @@
 import type { Art } from '../art/check.ts';
-import type { Hour } from '../art/views.ts';
 import { note } from '../art/grids.ts';
+import { carOf } from '../art/places.ts';
+import type { Hour } from '../art/views.ts';
 import type { FightContent } from '../rules/content.ts';
 import { atGap } from '../rules/cars.ts';
 import { atPlatform, safe, STEP } from '../rules/fight.ts';
 import { clamp } from '../rules/hits.ts';
 import type { Fight, Growth, Run, Shot, ThingHere } from '../rules/state.ts';
-import { carOf, dress, hourOf } from './dress.ts';
+import { dress, hourOf } from './dress.ts';
 import { Effects } from './effects.ts';
 import { type Dying, gone, Growing } from './growing.ts';
 import { block, line, oval, ring } from './paint.ts';

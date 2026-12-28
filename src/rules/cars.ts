@@ -1,10 +1,17 @@
-import { hash } from './random.ts';
+import type { FightContent } from './content.ts';
+import { hash, settled } from './random.ts';
 
 /** How many cars a train has when nobody says. */
 const USUAL = 6;
 
 /** A train's cars by name, front to back. Without numbers they're named after the trip. */
 export const carsOf = ({ trip, cars }: { trip: string; cars: readonly string[] }): readonly string[] => (cars.length ? cars : Array.from({ length: USUAL }, (_, i) => `${trip}/${i}`));
+
+/** The room a car is. Its number decides, so it's the same for everyone. The cars of a retired room are ordinary again. */
+export function roomOf({ fleets, rooms }: FightContent, line: string, car: string): string {
+	const { ordinary, each, special, own } = fleets[line]!, room = own[car] ?? Object.keys(special).find((id) => special[id]!.slice(0, each).includes(car));
+	return room && !rooms[room]!.hidden ? room : settled(car, ordinary.filter((id) => !rooms[id]!.hidden))!;
+}
 
 /** The two cars either side of the gap that stops in front of her, counted from the front of the train. The trip settles it, so it's the same two for everyone. */
 export function atGap(trip: string, count: number, station: number): number[] {

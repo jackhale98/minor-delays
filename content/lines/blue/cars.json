@@ -1,0 +1,17 @@
+{
+  "numbers": [["0700", "0793"]],
+  "source": "https://en.wikipedia.org/wiki/Blue_Line_(MBTA)#Rolling_stock",
+  "ordinary": ["car-benches", "car-blackout", "car-flooded", "car-live-floor", "car-poles"],
+  "each": 3,
+  "special": {
+    "car-bait": ["0708", "0722", "0735", "0779", "0744"],
+    "car-beach": ["0756", "0769", "0793", "0789", "0732"],
+    "car-candlepins": ["0707", "0786", "0721", "0773", "0782"],
+    "car-garden": ["0703", "0711", "0715", "0753", "0737"],
+    "car-laundry": ["0705", "0764", "0776", "0728", "0770"],
+    "car-lost": ["0712", "0719", "0784", "0746", "0731"],
+    "car-spotless": ["0725", "0780", "0759", "0741", "0791"],
+    "car-swallowed": ["0716", "0774", "0727", "0739", "0761"]
+  },
+  "own": { "0748": "car-blackout", "0754": "car-benches", "0763": "car-live-floor", "0767": "car-poles" }
+}

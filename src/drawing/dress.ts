@@ -1,5 +1,5 @@
 import type { Art } from '../art/check.ts';
-import { deal, settle } from '../art/places.ts';
+import { carOf, deal, settle } from '../art/places.ts';
 import type { Hour } from '../art/views.ts';
 import { carsOf } from '../rules/cars.ts';
 import type { Run } from '../rules/state.ts';
@@ -12,8 +12,6 @@ export const LOAD: Record<string, number> = { quiet: 0.2, busy: 0.6, packed: 1 }
 const atHome = (where: Where) => where.kind === 'home', lights = (where: Where) => atHome(where) || where.kind === 'stop';
 /** What it's like outside a line's cars. In a tunnel it's always the same, so there's nothing to say. */
 export const hourOf = (art: Art, line: string, open: boolean, sky = 'night'): Hour | null => (open ? art.views[carOf(line)]?.hours[sky] ?? null : null);
-/** The folder with a line's cars. */
-export const carOf = (line: string) => `${line.toLowerCase()}-car`;
 
 /** Finds what a room is made of. A car is dealt out by its number, for the layout the rules gave it, and a station has a folder with its MBTA id. Without one, the stand-ins are used. */
 export function dress(art: Art, where: Where, run: Run): Dress | null {
