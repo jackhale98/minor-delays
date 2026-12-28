@@ -94,7 +94,7 @@ Nothing stands beside the tracks. Benches are against the wall, as they are on t
 
 - It has the map, a workbench for weapons, an old fare machine, the shelf of station books, and the survivors around a kettle. New ones arrive on the train from the station you lit.
 - It's the platform you already start from, only safe. You set off by walking onto a train, or into the tunnel once the last one has gone. Someone in a hurry still does it in two taps.
-- To fight while you wait, throw the switch. The lights go out, the growth comes up the tunnel, and holding the platform earns powers as it does now. They come back on when you throw it again, or leave.
+- To fight while you wait, throw the switch. It's built, for the owner to try. The lights go out, the growth comes up the tunnel, and holding the platform earns powers as it does now. They come back on when you throw it again, or leave.
 
 ### Getting stronger
 
@@ -374,7 +374,7 @@ Each stage ends with you playing it, and the next one starts only when you say y
 
 You scroll along a train car, and she walks with you. Stop, and she fires. The owner picked it from three because it shows the game being played and has jokes about the world.
 
-- **The jokes are the ads.** The car's posters spoof ads you'd know, still running after the city filled up with growth. No station facts, and no real company's name or logo. An ad can play on a famous slogan, but never prints one whole.
+- **The jokes are the ads, and there are only two or three.** You meet them one at a time as you scroll, and the rest of the car is just a car. They spoof ads you'd know, still running after the city filled up with growth. No station facts, and no real company's name or logo. An ad can play on a famous slogan, but never prints one whole.
 - **One line about the real train** it's showing: its car number, where it is now, and how late. That's one request, sent when you reach it. No choice depends on it, so it's the one exception to that rule. Without an answer the line gives the timetable's next train, and says so.
 - **Play opens the game,** and is never off the screen.
 

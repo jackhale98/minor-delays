@@ -4,6 +4,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 28, 2026 | The landing page has two or three very good ads, met one at a time as you scroll | The owner would sooner have a few good jokes than a car packed with them |
 | Dec 28, 2026 | You collect two things: old fare cards with whatever's left on them, which pay for weapons, and Commuter Rail tickets by zone, which pay for you. The game never says CharlieCard | The owner wanted a currency that belongs to Boston, and said yes to these two. The MBTA has filed for a trademark on the name |
 | Dec 28, 2026 | The finished growth, Blue Line cars and Maverick go in, once Maverick's bench is against the wall | The owner said yes after seeing them |
 | Dec 28, 2026 | A new game starts with State dark and overrun. You take it back, and then it's home | The owner's idea. It teaches the fight and makes the place yours |
@@ -52,7 +53,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 - Two clocks: menus on the platform hold the next train for up to two minutes. Rides play at about three times life speed, using the real train's live times, read again at every stop. It's in the feel test to try.
 - The web address people will use. Suggested: `delays.standclear.org`. Settle it before the landing page goes up, because saves and passkeys don't move between addresses.
 - What the surroundings do on the lines after the Blue Line.
-- Home: what's in it, and whether the hold-out starts with a switch. The plan has a suggestion.
+- Home: what's in it, and whether the hold-out starts with a switch. The plan has a suggestion, and the switch is built to try.
 - Whether skipping the wait is something you find and use up. The owner's idea. Suggested: yes. Start with two, hold three, and the tunnel opens when a train is more than 10 minutes off.
 - Changing lines. The owner wants it to be slick. The plan suggests running through the real passage to catch a real train on the other line.
 - Places beyond the stations: which comes first, and what unlocks what. Suggested: Aquarium, with rubber boots from the survivor who comes home from there.
