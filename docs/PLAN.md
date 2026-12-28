@@ -110,7 +110,7 @@ Playing makes you stronger for good, the way it does in Hades. There's some grin
 
 The owner's idea, to try: **the train home is a real one, and you can't skip the wait for it.** Camp is there if you can't stay, and so is a favor, if you have one (below). It's 4 or 5 minutes at rush hour on a weekday, and up to 13 from Wonderland near midnight. If no train is due that way for 10 minutes, as when buses replace them or it's after the last one, you can walk home through the tunnels and keep everything, the same as riding.
 
-**What you collect** should belong to Boston. The owner's examples were old CharlieCards, and Commuter Rail tickets that are worth different amounts. *Suggested, not agreed:*
+**What you collect** belongs to Boston. The owner's examples were old CharlieCards and Commuter Rail tickets, and they agreed to these two:
 
 - **You get one or the other at a stop,** depending on what your train was carrying. The growth itself pays nothing, so there's nothing to farm on a platform.
 - **Old fare cards, with whatever's left on them.** Everybody in Boston has one in a drawer. One might have 35 cents on it and the next $6.10, and there's more on the ones farther out. They pay for weapons at the workbench.
