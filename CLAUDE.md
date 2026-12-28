@@ -10,7 +10,7 @@ A pixel-art roguelite on real MBTA trains. Read [docs/PLAN.md](docs/PLAN.md) bef
 - `art/`: every drawing, as rows of letters with notes. `palette.txt` says what each letter is. A weapon, enemy or thing uses the drawing with its own id. `pages/` has what can be read, up close, under the id of the thing it's found on. `art/map/` has the marks for home, camp and trouble. A file that says it's a stand-in hasn't been approved.
 - `content/`: what's in the game. A file's name is its id, and adding a file adds it to the game.
   - `home.json`: the station shifts start from. It can move.
-  - `lines/<line>/`: a line's stations (`line.json`), their real facts (`stations.json`), its timetable, and what its cars and tunnels are made of (`places.json`). Adding a folder adds a line. `rideable` in `src/content/index.ts` says which ones you can ride, and the map only opens those.
+  - `lines/<line>/`: a line's stations (`line.json`), their real facts (`stations.json`), its timetable, which real car is which (`cars.json`), and what its cars and tunnels are made of (`places.json`). Adding a folder adds a line. `rideable` in `src/content/index.ts` says which ones you can ride, and the map only opens those.
   - `map/`: how the wall map is drawn. `ground.json` is the water, and `lines/<line>.json` is a line's shape and colors. A line you can't ride yet has its stations' names in here too.
   - `weapons/`, `powers/`, `enemies/`, `rooms/` and `things/` (what stands, lies or hangs in a room). `finds/` is what people left behind, which is what a trip earns, and `keeps/` what there is to bring home, one at each station. `shifts.json` has the kinds of shift, train loads and alerts.
 - `src/content/`: loads the content and checks it. `src/trains/`: everything about real trains. It knows nothing of the game's rules or the screen.
@@ -59,6 +59,7 @@ Pushing to `main` publishes the site. It's also rebuilt every Monday with fresh 
 - Whoever made something doesn't sign it off. Use a separate reviewer for code and for art.
 - Whether it's fun and whether the art is good are the owner's calls. Bring them something to play or look at.
 - Check any screen you touch at phone sizes with the browser's bars showing: 667 x 290 and 568 x 260 sideways, and as an iPhone Home Screen app, 852 x 393 with 59 kept clear at each side. Held upright, the game asks you to turn your phone, and the front page works as it is. Look for text that overlaps, wraps badly or leaves its box.
+- The front page runs on the game's rules and drawings. Change either, and open the front page as well as the game.
 - This repository is public. Never commit keys, email addresses or anything personal.
 
 The feel test needs no build: run `python3 -m http.server 8000` and open `http://localhost:8000/feel-test/`.

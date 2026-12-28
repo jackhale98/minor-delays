@@ -6,14 +6,14 @@ import { fightContent, home, lines } from '../src/content/index.ts';
 import { dress } from '../src/drawing/dress.ts';
 import { Trains } from '../src/drawing/trains.ts';
 import { placeAt } from '../src/rules/fight.ts';
-import { settled } from '../src/rules/random.ts';
+import { roomOf } from '../src/rules/cars.ts';
 import type { Where } from '../src/drawing/rooms.ts';
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
 import { f, run, start, stations } from './rules.ts';
 
 const car = art.rooms['blue-car']!.car as Kit, drawings = art.places['blue-car']!;
-const cars = Array.from({ length: 94 }, (_, i) => `0${700 + i}`), rooms = Object.keys(fightContent.rooms).filter((id) => fightContent.rooms[id]!.kind === 'car');
-const dealt = (n: string, load = 1) => deal(car, n, settled(n, rooms)!, load);
+const cars = Array.from({ length: 94 }, (_, i) => `0${700 + i}`), roomFor = (n: string) => roomOf(fightContent, 'Blue', n);
+const dealt = (n: string, load = 1) => deal(car, n, roomFor(n), load);
 const paint = (sheet: typeof drawings, layout: Layout, lit = false) => compose(sheet, layout, art.palette, art.shades, lit, 180, 66);
 
 describe('the cars', () => {
@@ -29,13 +29,13 @@ describe('the cars', () => {
 		const inside = (trip: string, stops: number) => {
 			const { run } = start(), cars = ['0712', '0713', '0745'], hers = cars[stops % 3]!;
 			Object.assign(run, { stops, train: { trip, cars, load: 'busy', at: stops % 3 } });
-			run.fight!.room = settled(hers, rooms)!;
+			run.fight!.room = roomFor(hers);
 			return [hers, dress(art, { kind: 'car' } as Where, run)!.layout] as const;
 		};
 		for (const trip of ['one', 'another', 'a third']) for (const stops of [0, 1, 2]) { const [hers, layout] = inside(trip, stops); expect(layout).toEqual(dealt(hers, 0.6)); }
 	});
 	test('nothing turns up twice in one car', () => {
-		const plain = new Set(['wide', 'pair', 'door', ...Object.values(car.lamps), 'tide', 'gap', 'gap-left', 'gap-right']);
+		const plain = new Set(['wide', 'pair', 'door', ...Object.values(car.lamps), 'gap', 'gap-left', 'gap-right', ...Object.values(car.kinds).flatMap((k) => Object.values(k.over ?? {}))]);
 		for (const n of cars) { const all = dealt(n).bays.flat().filter((d) => !plain.has(d)); expect([n, all.length]).toEqual([n, new Set(all).size]); }
 	});
 	test('every car can be drawn, and fills the room exactly', () => {
@@ -47,7 +47,7 @@ describe('the cars', () => {
 	}, 30_000);
 	test('the rare cars are real numbers, each with somebody of its own, and never in a flooded one', () => {
 		const finds = Object.entries(car.finds!), lists = finds.map(([, l]) => l.bays.flatMap((b) => b.slice(1)));
-		for (const [n] of finds) { expect(cars).toContain(n); expect(car.kinds.harbor!.rooms).not.toContain(settled(n, rooms)!); }
+		for (const [n] of finds) { expect(cars).toContain(n); expect(car.kinds.harbor!.rooms).not.toContain(roomFor(n)); }
 		const others = new Set(cars.filter((n) => !car.finds![n]).flatMap((n) => dealt(n).bays.flat())), theirs = lists.map((l) => l.filter((d) => !others.has(d) && !d.startsWith('bulbs')));
 		for (const l of theirs) expect(l.length).toBeGreaterThan(1);
 		expect(new Set(theirs.flat()).size).toBe(theirs.flat().length);
@@ -134,7 +134,7 @@ describe('home before anyone lived there', () => {
 });
 
 describe('trains from the platform', () => {
-	const out = art.trains['blue-car']!, sheet = art.places['blue-car']!, whole = (names: string[], load = 0.6) => outfits(car, out, sheet, names, (n) => settled(n, rooms)!, () => load), at = (n: string, load = 0.6) => whole([n], load).get(n)!, wide = (draw: string) => sheet[draw]!.rows[0]!.length;
+	const out = art.trains['blue-car']!, sheet = art.places['blue-car']!, whole = (names: string[], load = 0.6) => outfits(car, out, sheet, names, (n) => roomFor(n), () => load), at = (n: string, load = 0.6) => whole([n], load).get(n)!, wide = (draw: string) => sheet[draw]!.rows[0]!.length;
 	/** Real trains, with their cars in order. */
 	const trains = vehicles.data.filter((v) => v.relationships.route.data.id === 'Blue').map((v) => v.attributes.carriages.map((c) => c.label)), growing = new Set([...Object.values(out.styles).flatMap((s) => s.burst ?? []), ...Object.values(car.kinds).flatMap((k) => k.growth ?? []).flatMap((d) => out.shows[d]?.split('@')[0] ?? [])]);
 	/** What was dealt out to a car, leaving out its number, its roof gear, what's looking out and what goes on every window. */
@@ -173,7 +173,7 @@ describe('trains from the platform', () => {
 		const run = (n: string) => { const shift = start(); shift.run.phase = 'boarding'; shift.board({ trip: 'x', service: 'x', direction: 1, to: shift.run.stations.at(-1)!, load: 'busy', cars: [n] }, 90); return shift.run.fight!.room; };
 		for (const n of cars) {
 			const room = run(n), wet = room === 'car-flooded', { layout, open } = at(n), inside = deal(car, n, room, 0.6).bays.flat();
-			expect(settled(n, rooms)).toBe(room);
+			expect(roomFor(n)).toBe(room);
 			expect([n, layout.bays.every((b) => b.length > 1), open === 'out-open-wet']).toEqual([n, wet, wet]);
 			// Whatever the first thing in it that shows is, it's on the outside too.
 			const shows = inside.find((d) => out.shows[d]);
@@ -189,7 +189,7 @@ describe('trains from the platform', () => {
 		});
 	});
 	test('most cars have little on them, so the others stand out', () => {
-		const plain = trains.flatMap((names) => { const train = whole(names); return names.filter((n) => settled(n, rooms) !== 'car-flooded' && !car.finds![n]).map((n) => extras(train.get(n)!).filter((d) => !growing.has(d)).length); });
+		const plain = trains.flatMap((names) => { const train = whole(names); return names.filter((n) => roomFor(n) !== 'car-flooded' && !car.finds![n]).map((n) => extras(train.get(n)!).filter((d) => !growing.has(d)).length); });
 		expect(Math.max(...plain)).toBeLessThanOrEqual(3);
 		expect(plain.filter((m) => m <= 1).length / plain.length).toBeGreaterThan(0.5);
 	});

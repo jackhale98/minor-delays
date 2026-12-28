@@ -25,7 +25,7 @@ export function empty(weapon = RIVET, content = fightContent, at = HOME): Shift 
 }
 export const f = (s: Shift) => s.run.fight!;
 export function put(s: Shift, kind: string, x: number, y: number, more: Partial<Growth> = {}): Growth {
-	const e: Growth = { id: s.run.ids++, kind, nest: false, dead: false, x, y, vx: 0, vy: 0, health: 50, full: 50, face: 1, asleep: false, stun: 1e6, rust: 0, rusting: 0, thrown: false, stage: 0, timer: 1e6, second: 1e6, phase: 0, ax: 0, ay: 0, ...more };
+	const e: Growth = { id: s.run.ids++, kind, nest: false, dead: false, x, y, vx: 0, vy: 0, health: 50, full: 50, face: 1, asleep: false, stun: 1e6, rust: 0, rusting: 0, thrown: false, stage: 0, timer: 1e6, second: 1e6, phase: 0, ax: 0, ay: 0, held: 0, ...more };
 	f(s).growth.push(e);
 	return f(s).growth.at(-1)!;
 }

@@ -4,7 +4,7 @@ import { fightContent } from '../src/content/index.ts';
 import { gone, Growing } from '../src/drawing/growing.ts';
 import { STEP } from '../src/rules/fight.ts';
 import type { Growth } from '../src/rules/state.ts';
-import { empty, f, put } from './rules.ts';
+import { empty, f, put, thing } from './rules.ts';
 
 const watching = () => {
 	const s = empty(), g = new Growing(fightContent), p = f(s).player;
@@ -47,6 +47,34 @@ test('growth comes out of the front of a nest, and what dies is left behind for 
 	g.happen({ type: 'die', id: e.id, kind: e.kind, x: e.x, y: e.y }, f(s));
 	expect(g.last(g.dying[0]!)).toBe('dying1');
 	expect(g.last({ ...g.dying[0]!, age: gone(art.enemies.crawler!.notes) })).toBe('dying3');
+});
+test('shut in, growth goes up one side of what\'s in its way, over the top and down the other', () => {
+	const TALL = 30, { s, p } = watching(), g = new Growing(fightContent, () => TALL), ends = [[0, -40], [0, 40], [-40, 2]] as const;
+	for (const [dx, dy] of ends) {
+		f(s).things = [];
+		f(s).growth = [];
+		Object.assign(p, { x: 200 - dx, y: 112 - dy });
+		thing(s, 'washer', 200, 112);
+		const box = f(s).things[0]!, e = put(s, 'crawler', 200 + dx, 112 + dy, { stun: 0, health: 1e6, full: 1e6 });
+		let last = g.place(e), high = 0, inside = 0;
+		for (let i = 0; i < 400 && Math.hypot(e.x - p.x, e.y - p.y) > 12; i++) {
+			// It has been shut in for long enough.
+			if (e.round || i === 0) e.round = { thing: box.id, way: 1, within: 0, spent: 99, over: true };
+			// She'd shoot the washer to pieces.
+			p.fire = 9;
+			s.step({ x: 0, y: 0 });
+			g.step(f(s), STEP);
+			const at = g.place(e), up = e.y - at.y, middle = Math.hypot(e.x - box.x, e.y - box.y) < 8;
+			// It never jumps, and it's never in the middle of the washer without being on top of it.
+			expect(Math.hypot(at.x - last.x, at.y - last.y)).toBeLessThan(8);
+			if (middle) { inside++; expect(at.depth).toBeGreaterThan(box.y); expect(Math.abs(box.y - TALL - at.y)).toBeLessThan(6); }
+			if (Math.hypot(e.x - box.x, e.y - box.y) > 40) expect(up).toBeLessThan(1);
+			high = Math.max(high, up);
+			last = at;
+		}
+		expect(inside).toBeGreaterThan(5);
+		expect(high).toBeGreaterThan(20);
+	}
 });
 test('a nest that has lost half its health looks it', () => {
 	const { s, g, go, look } = watching(), nest = put(s, 'nest', 200, 120, { nest: true, second: 2 });

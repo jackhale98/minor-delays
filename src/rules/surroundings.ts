@@ -46,6 +46,7 @@ export function strikeThing(s: Sim, t: ThingHere, touch: Touch | 'both', damage:
 	say(s, { type: 'break', x: t.x, y: t.y, size: t.size });
 	for (const b of thing(s, t).breaks ?? []) {
 		if (b.do === 'splinter') { for (const e of [...s.fight.growth]) if (apart(e, t) < b.reach + s.content.enemies[e.kind]!.size) hit(s, e, b.damage, { place: true }); }
+		else if (b.do === 'spill') place(s, b.leaves, t.x, t.y, b.size);
 		else {
 			s.fight.wires.push({ x: t.x, y: t.y, tipX: t.x, tipY: t.y, swing: b.swing, damage: b.damage, age: 0, left: b.lasts, touched: [] });
 			say(s, { type: 'wire', x: t.x, y: t.y, size: b.swing });
@@ -68,8 +69,9 @@ export function crash(s: Sim, e: Growth): boolean {
 
 /** How close anyone gets to either end of a room. */
 export const WALL = 14;
-/** Keeps someone out of whatever is solid. Where there's no room between it and the end wall, they slide past instead of getting stuck behind it. */
-export function keepOut(s: Sim, who: { x: number; y: number }, size: number): void {
+/** Keeps someone out of whatever is solid. Where there's no room between it and the end wall, they slide past instead of getting stuck behind it. Returns the last thing it kept them out of. */
+export function keepOut(s: Sim, who: { x: number; y: number }, size: number): ThingHere | null {
+	let at: ThingHere | null = null;
 	for (const t of s.fight.things) {
 		if (!thing(s, t).solid) continue;
 		const d = apart(who, t), room = t.size + size;
@@ -77,12 +79,31 @@ export function keepOut(s: Sim, who: { x: number; y: number }, size: number): vo
 			const x = t.x + (who.x - t.x) / d * room, held = clamp(x, WALL, s.fight.width - WALL), across = Math.abs(held - t.x);
 			who.y = held === x || across >= room ? t.y + (who.y - t.y) / d * room : t.y + (who.y < t.y ? -1 : 1) * Math.sqrt(room * room - across * across);
 			who.x = held;
+			at = t;
 		}
 	}
+	return at;
 }
 
 export function loosen(s: Sim): void {
 	for (const t of [...s.fight.things]) { const by = thing(s, t).loosens; if (by) strikeThing(s, t, 'strike', by); }
+}
+
+/** The train brakes, and anything round goes on without it. */
+export function roll(s: Sim, way: number): void {
+	for (const t of s.fight.things) { const { rolls } = thing(s, t); if (rolls) t.rolling = { speed: rolls.speed * way, hit: [] }; }
+}
+/** It slows as it goes, knocks growth down on the way, and stops at whatever it can't break. */
+function rollOn(s: Sim, t: ThingHere, dt: number): void {
+	const { fight } = s, r = t.rolling!, { damage } = thing(s, t).rolls!, way = Math.sign(r.speed), x = clamp(t.x + r.speed * dt, WALL, fight.width - WALL);
+	for (const e of [...fight.growth]) if (!r.hit.includes(e.id) && Math.abs(e.x - x) < t.size + s.content.enemies[e.kind]!.size && Math.abs(e.y - t.y) < t.size + s.content.enemies[e.kind]!.size) {
+		r.hit.push(e.id);
+		hit(s, e, damage, { place: true, pushX: way * 180 });
+	}
+	const stopped = [...fight.things].some((o) => o !== t && thing(s, o).solid && !thing(s, o).rolls && (o.x - t.x) * way > 0 && apart(o, { x, y: t.y }) < o.size + t.size && !strikeThing(s, o, 'strike', damage));
+	if (stopped || x !== t.x + r.speed * dt || Math.abs(r.speed) < 12) t.rolling = undefined;
+	if (!stopped) t.x = x;
+	r.speed *= Math.exp(-0.7 * dt);
 }
 
 function nearLine(p: { x: number; y: number }, w: { x: number; y: number; tipX: number; tipY: number }): number {
@@ -92,7 +113,8 @@ function nearLine(p: { x: number; y: number }, w: { x: number; y: number; tipX: 
 
 export function surroundings(s: Sim, dt: number): void {
 	const { fight } = s, { player } = fight, off: ThingHere[] = [];
-	for (const t of fight.things) {
+	for (const t of [...fight.things]) {
+		if (t.rolling) rollOn(s, t, dt);
 		if (t.left !== null) t.left -= dt;
 		if (t.spent > 0) t.spent -= dt;
 		if (t.live !== null && (t.live -= dt) <= 0) { t.live = null; t.spent = CURRENT.rests; off.push(t); say(s, { type: 'current', x: t.x, y: t.y, size: t.size }); }

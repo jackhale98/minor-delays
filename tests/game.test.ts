@@ -762,6 +762,8 @@ describe('the first night', () => {
 		game.use();
 		await wait(0.2);
 		expect([fight.over, game.title]).toEqual(['lit', '']);
+		// Nothing's left to attack.
+		expect(game.hint).not.toBe('Stop to attack.');
 	});
 	test('counts as soon as she throws the switch, says so, and leaves her at home', async () => {
 		const game = await open(NOON);

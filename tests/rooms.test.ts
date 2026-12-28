@@ -3,9 +3,12 @@ import { checkFight } from '../src/content/fight.ts';
 import { fightContent, REAL } from '../src/content/index.ts';
 import type { FightContent } from '../src/rules/content.ts';
 import { mix } from '../src/rules/growth.ts';
+import { STEP } from '../src/rules/fight.ts';
 import { hit } from '../src/rules/hits.ts';
+import type { Shift } from '../src/rules/shift.ts';
+import { strikeThing } from '../src/rules/surroundings.ts';
 import { across, atGap, loadsOf, nextCars } from '../src/rules/cars.ts';
-import { board, COIL, did, empty, f, HOME, put, RIVET, run, start, stations, thing, OPEN } from './rules.ts';
+import { board, COIL, did, empty, f, HOME, put, RIVET, run, start, stations, STILL, thing, OPEN } from './rules.ts';
 
 describe('cars', () => {
 	test('a real car is the same inside for everyone, whichever train it\'s on', () => {
@@ -129,6 +132,46 @@ describe('what stands in the way', () => {
 		p.fire = 1e6;
 		run(s, 0.02);
 		expect(Math.hypot(e.x - pole.x, e.y - pole.y)).toBeGreaterThan(pole.size + 2);
+	});
+	test('what rolls goes on when the train brakes, and hits each thing in its way once', () => {
+		const [ball] = Object.entries(fightContent.things).find(([, t]) => t.rolls && !t.health)!, s = empty(), p = f(s).player;
+		Object.assign(p, { x: 400, y: 96, fire: 1e6 });
+		thing(s, ball, 100, 150);
+		const near = put(s, 'crawler', 160, 150), other = put(s, 'crawler', 160, 110);
+		run(s, 0.5);
+		expect(f(s).things[0]!.x).toBe(100);
+		f(s).braking = 0.01;
+		run(s, 4);
+		expect([f(s).things[0]!.x > 200, 50 - near.health, 50 - other.health]).toEqual([true, fightContent.things[ball]!.rolls!.damage, 0]);
+		expect(f(s).things[0]!.rolling).toBeUndefined();
+	});
+	test('what was full leaves it on the floor when it breaks', () => {
+		const full = Object.entries(fightContent.things).filter(([, t]) => t.breaks?.some((b) => b.do === 'spill'));
+		expect(full.length).toBeGreaterThan(0);
+		for (const [kind, { breaks }] of full) {
+			const s = empty(), spill = breaks!.find((b) => b.do === 'spill')!;
+			thing(s, kind, 100, 110);
+			strikeThing({ run: s.run, fight: f(s), content: fightContent } as never, f(s).things[0]!, 'both', 99);
+			run(s, 0.02);
+			expect([kind, f(s).things.map((t) => [t.kind, t.size])]).toEqual([kind, [[(spill as { leaves: string }).leaves, (spill as { size: number }).size]]]);
+		}
+	});
+	test('every car can be fought in from end to end', () => {
+		for (const [id, room] of Object.entries(fightContent.rooms).filter(([, r]) => r.kind === 'car')) {
+			// Walking the floor in steps, going round whatever's solid.
+			const stands = (room.things ?? []).flatMap((t) => ('thing' in t && fightContent.things[t.thing!]!.solid ? [{ ...t, r: (t.size ?? fightContent.things[t.thing!]!.size) + 6 }] : []));
+			const open = (x: number, y: number) => x >= 14 && x <= room.width - 14 && y >= room.top + 18 && y <= room.bottom && !stands.some((t) => Math.hypot(t.x - x, t.y - y) < t.r), seen = new Set<string>(), next = [[224, 124]], far = [224, 224];
+			for (let r = 0; r < 60 && !open(224, next[0]![1]!); r++) next[0]![1] = 95 + r;
+			for (const [x, y] of next) for (const [dx, dy] of [[4, 0], [-4, 0], [0, 4], [0, -4]]) {
+				const [a, b] = [x! + dx!, y! + dy!], key = `${a} ${b}`;
+				if (seen.has(key) || !open(a, b)) continue;
+				seen.add(key);
+				next.push([a, b]);
+				far[0] = Math.min(far[0]!, a);
+				far[1] = Math.max(far[1]!, a);
+			}
+			expect([id, far[0]! < 40, far[1]! > room.width - 40]).toEqual([id, true, true]);
+		}
 	});
 	test('a panel stops the shot that doesn\'t break it, and a pole stops none', () => {
 		const hurt = (kind: string, size: number) => { const s = empty(RIVET), p = f(s).player; if (kind) thing(s, kind, p.x + 40, p.y, size); const e = put(s, 'crawler', p.x + 100, p.y); p.fire = 0; run(s, 0.02); p.fire = 1e6; run(s, 0.8); return 50 - e.health; };
@@ -308,4 +351,51 @@ test('the last train can go while you\'re on the platform, and nowhere else', ()
 	board(s);
 	s.turn('day');
 	expect(s.run.kind).toBe('owl');
+});
+
+describe('getting around what\'s solid', () => {
+	const cars = Object.keys(fightContent.rooms).filter((id) => fightContent.rooms[id]!.kind === 'car'), walkers = Object.keys(fightContent.enemies).filter((id) => !fightContent.enemies[id]!.rooted);
+	/** How long it takes to get to where she's standing, or as near as it likes to be, up to half a minute. */
+	function gets(s: Shift, kind: string, from: readonly [number, number], her: readonly [number, number]): number {
+		const { size, behavior } = fightContent.enemies[kind]!, near = behavior.do === 'spit' ? behavior.far + 5 : size + 8, p = f(s).player;
+		Object.assign(f(s), { growth: [], spits: [], left: 1e6 });
+		Object.assign(p, { x: her[0], y: her[1], still: 9, fire: 1e9, safe: 1e9 });
+		const e = put(s, kind, from[0], from[1], { stun: 0, timer: 1, second: 3 });
+		for (let t = 0; t < 30; t += STEP) { s.step(STILL); if (Math.hypot(e.x - p.x, e.y - p.y) < near) return t; }
+		return Infinity;
+	}
+	for (const room of cars) test(`nothing gets stuck in ${room}`, () => {
+		const { things } = fightContent.rooms[room]!, late: unknown[] = [];
+		for (const kind of walkers) {
+			const s = empty(), { width, top, bottom } = Object.assign(f(s), { room, width: fightContent.rooms[room]!.width, top: fightContent.rooms[room]!.top, bottom: fightContent.rooms[room]!.bottom });
+			for (const her of [[40, top + 24], [40, bottom - 5], [width / 2, 112], [146, bottom - 1], [width - 40, top + 24], [width - 40, bottom - 5]] as const) for (let x = 20; x < width - 20; x += 48) for (let y = top + 8; y < bottom; y += 14) {
+				// As far off as anything comes up. Whatever breaks is back in one piece each time.
+				if (Math.abs(x - her[0]) > 240) continue;
+				f(s).things = [];
+				for (const t of things) if (t.thing) thing(s, t.thing, t.x, t.y, t.size);
+				const t = gets(s, kind, [x, y], her);
+				if (t > 20) late.push([kind, x, y, her, t]);
+			}
+		}
+		expect(late).toEqual([]);
+	});
+	test('it walks around a row that stands against the wall, whichever side it\'s on', () => {
+		for (const kind of walkers.filter((id) => fightContent.enemies[id]!.behavior.do !== 'spit')) for (const [wall, y] of [['top', 74], ['bottom', 152]] as const) for (const way of [-1, 1]) {
+			const s = empty();
+			for (const x of [200, 222, 244]) thing(s, 'column', x, y, 14);
+			const t = gets(s, kind, [222 - way * 60, y], [222 + way * 60, y]);
+			expect([kind, wall, way, t < 12]).toEqual([kind, wall, way, true]);
+		}
+	});
+	test('shut in on every side, it climbs out', () => {
+		for (const kind of walkers) {
+			const s = empty();
+			for (let a = 0; a < 8; a++) thing(s, 'column', 100 + Math.cos(a * Math.PI / 4) * 26, 112 + Math.sin(a * Math.PI / 4) * 26, 10);
+			expect([kind, gets(s, kind, [100, 112], [300, 112]) < 20]).toEqual([kind, true]);
+		}
+	});
+	test('she can hit whatever is behind something solid', () => {
+		// Shots break anything that stops them, so there's nowhere to sit that no weapon reaches.
+		for (const [id, t] of Object.entries(fightContent.things)) if (t.stops?.includes('shots')) expect([id, !!t.health && t.hurtBy?.includes('strike')]).toEqual([id, true]);
+	});
 });

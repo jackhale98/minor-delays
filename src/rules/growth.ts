@@ -1,7 +1,7 @@
-import type { Behavior, Found } from './content.ts';
+import type { Behavior, FightContent, Found } from './content.ts';
 import { apart, arc, clamp, die, gift, hit, hurt, say, wake } from './hits.ts';
 import { between, pick, random } from './random.ts';
-import type { Growth, Sim } from './state.ts';
+import type { Growth, Sim, ThingHere } from './state.ts';
 import { crash, keepOut, place, shockAt, thing, WALL } from './surroundings.ts';
 
 const SHIFT = (s: Sim) => s.content.shifts.kinds[s.run.kind]!;
@@ -18,7 +18,7 @@ export function spawn(s: Sim, kind: string, x: number, y: number, more: Partial<
 	const { health, rooted } = s.content.enemies[kind]!, full = health * (1 + farOut(s) * s.content.shifts.far.health) * (rooted ? 1 : SHIFT(s).toughness);
 	const e: Growth = {
 		id: s.run.ids++, kind, nest: false, dead: false, x, y, vx: 0, vy: 0, health: full, full, face: 1, asleep: false, stun: 0, rust: 0, rusting: 0, thrown: false,
-		stage: 0, timer: 0.6 + random(s.run), second: 3 + random(s.run) * 2, phase: random(s.run) * 9, ax: 0, ay: 0, ...more
+		stage: 0, timer: 0.6 + random(s.run), second: 3 + random(s.run) * 2, phase: random(s.run) * 9, ax: 0, ay: 0, held: 0, ...more
 	};
 	s.fight.growth.push(e);
 	say(s, { type: 'spawn', id: e.id, kind, x, y });
@@ -63,7 +63,7 @@ const BEHAVE: { [K in Behavior['do']]: (s: Sim, e: Growth, b: Extract<Behavior, 
 	lunge(s, e, b, dt, { dx, dy, d }) {
 		e.timer -= dt;
 		if (e.stage === 0) {
-			if (e.timer < 0 && d < b.range) Object.assign(e, { stage: 1, timer: b.windup, ax: dx / d, ay: dy / d });
+			if (e.timer < 0 && d < b.range && !e.round) Object.assign(e, { stage: 1, timer: b.windup, ax: dx / d, ay: dy / d });
 			return [dx / d * b.speed, dy / d * b.speed];
 		}
 		if (e.stage === 1) {
@@ -139,6 +139,50 @@ export function spits(s: Sim, dt: number): void {
 /** How close you can get to sleeping growth: creeping is quieter than walking, and dashing wakes everything. */
 const noise = (s: Sim, push: number) => { const p = s.fight.player; return p.still > 0.3 ? 20 : p.dashing > 0 ? 70 : push < 0.6 ? 26 : 42; };
 
+/** How much room it needs around solid things. It squeezes in a little. */
+const girth = ({ content }: Pick<Sim, 'content'>, e: Growth) => content.enemies[e.kind]!.size * 0.6;
+const blocked = (s: Sim, e: Growth) => s.fight.things.some((t) => thing(s, t).solid && apart(e, t) < t.size + girth(s, e));
+/** How long it pushes at something solid before it goes around, the least of its pace that counts as getting closer, how much closer it has to be when it comes out the other side, and how long before it climbs over. */
+const AROUND = { after: 0.4, closer: 0.2, gains: 4, climbs: 6 };
+/** Whether nothing solid is between it and there. */
+function clearTo(s: Sim, e: Growth, dx: number, dy: number): boolean {
+	const far = dx * dx + dy * dy || 1;
+	return !s.fight.things.some((t) => {
+		const along = clamp(((t.x - e.x) * dx + (t.y - e.y) * dy) / far, 0, 1);
+		return along > 0 && thing(s, t).solid && Math.hypot(e.x + dx * along - t.x, e.y + dy * along - t.y) < t.size + girth(s, e);
+	});
+}
+/** How far over something solid it is while it climbs, from 0 at the edge to 1 in the middle. */
+export const over = (content: FightContent, e: Growth, t: ThingHere): number => (e.round?.over && content.things[t.kind]!.solid ? Math.max(0, 1 - apart(e, t) / (t.size + girth({ content }, e))) : 0);
+/** Which way it walks while it's going around something: along the edge, until there's nothing in the way or that's behind it and it's closer than when it was stopped. Shut in, it climbs over everything until there's nothing in the way. */
+function around(s: Sim, e: Growth, [x, y]: Step, dt: number, { dx, dy }: { dx: number; dy: number }): Step {
+	const { round } = e, t = round && s.fight.things.find((o) => o.id === round.thing);
+	if (!round || !(x || y)) return [x, y];
+	const ox = t ? e.x - t.x : 0, oy = t ? e.y - t.y : 0;
+	round.spent += dt;
+	round.over ||= round.spent > AROUND.climbs;
+	if (!t || x * dx + y * dy <= 0 || (round.over ? !blocked(s, e) && clearTo(s, e, dx, dy) : clearTo(s, e, dx, dy) || (ox * dx + oy * dy > 0 && Math.hypot(dx, dy) < round.within))) { e.round = undefined; return [x, y]; }
+	if (round.over) return [x, y];
+	const pace = Math.hypot(x, y) / (Math.hypot(ox, oy) || 1) * round.way;
+	return [-oy * pace, ox * pace];
+}
+/** After it has moved: notices when something solid has it stuck, and whatever else it meets on the way around. `was` is how far off it was, and `walls` whether it's up against the edge of the room. */
+function heldUp(e: Growth, [x, y]: Step, dt: number, to: { x: number; y: number }, was: number, at: ThingHere | null, walls: boolean): void {
+	const { round } = e, dx = to.x - e.x, dy = to.y - e.y, d = Math.hypot(dx, dy) || 1, toward = (x * dx + y * dy) / d * dt;
+	if (round) {
+		// Something else beside it is the next part of the same edge. The end of the room isn't, so it tries the other way.
+		if (at && at.id !== round.thing && x * (e.x - at.x) + y * (e.y - at.y) < 0) round.thing = at.id;
+		else if (walls) round.way = round.way > 0 ? -1 : 1;
+		return;
+	}
+	if (toward <= 0) return;
+	// Wedged between two things it's knocked back and forth, so it's how much closer it gets over a while that counts.
+	e.held = Math.max(0, e.held + (at ? 1 - clamp((was - d) / toward, -1, 1) / AROUND.closer : -1) * dt);
+	if (!at || e.held < AROUND.after) return;
+	e.held = 0;
+	e.round = { thing: at.id, way: (e.x - at.x) * dy - (e.y - at.y) * dx >= 0 ? 1 : -1, within: d - AROUND.gains, spent: 0, over: false };
+}
+
 export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	const { fight } = s, p = fight.player, { size, behavior, rooted } = s.content.enemies[e.kind]!;
 	e.phase += dt;
@@ -153,14 +197,18 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	e.y += e.vy * dt;
 	e.vx *= slow;
 	e.vy *= slow;
+	const to = fight.bait && apart(e, fight.bait) < 170 ? fight.bait : p;
+	let walk: Step = [0, 0], was = 0;
 	if (e.stun > 0) e.stun -= dt;
 	else {
-		const to = fight.bait && apart(e, fight.bait) < 170 ? fight.bait : p, dx = to.x - e.x, dy = to.y - e.y;
+		const dx = to.x - e.x, dy = to.y - e.y;
 		if (!rushing) e.face = dx > 0 ? 1 : -1;
-		const [x, y] = (BEHAVE[behavior.do] as (s: Sim, e: Growth, b: Behavior, dt: number, to: { dx: number; dy: number; d: number }) => Step)(s, e, behavior, dt, { dx, dy, d: Math.hypot(dx, dy) || 1 });
+		was = Math.hypot(dx, dy);
+		walk = (BEHAVE[behavior.do] as (s: Sim, e: Growth, b: Behavior, dt: number, to: { dx: number; dy: number; d: number }) => Step)(s, e, behavior, dt, { dx, dy, d: was || 1 });
 		if (!rooted) {
-			e.x += x * dt;
-			e.y += y * dt;
+			walk = around(s, e, walk, dt, { dx, dy });
+			e.x += walk[0] * dt;
+			e.y += walk[1] * dt;
 			for (const other of fight.growth) if (other !== e && !other.asleep) {
 				const d = apart(e, other);
 				if (d > 0 && d < (size + s.content.enemies[other.kind]!.size) * 0.85) { e.x += (e.x - other.x) / d * 22 * dt; e.y += (e.y - other.y) / d * 22 * dt; }
@@ -170,10 +218,10 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	const fast = Math.abs(e.vx) > 90;
 	if (!fast) e.thrown = false;
 	if (fast && crash(s, e)) slam(s, e);
-	keepOut(s, e, size * 0.6);
-	const x = e.x;
+	const at = e.round?.over ? null : keepOut(s, e, girth(s, e)), { x, y } = e;
 	e.x = clamp(e.x, WALL, fight.width - WALL);
 	e.y = clamp(e.y, fight.top + 3, fight.bottom);
+	if (!rooted) heldUp(e, walk, dt, to, was, at, x !== e.x || y !== e.y);
 	if (x !== e.x && fast) { if (fight.lurch > 0 || e.thrown) slam(s, e); e.vx *= -0.2; }
 	if (e.health > 0 && e.stun <= 0 && apart(e, p) < size + 4) hurt(s, e, e.kind);
 }

@@ -1,0 +1,27 @@
+{
+  "kind": "car",
+  "width": 448,
+  "top": 66,
+  "bottom": 159,
+  "name": "lost property",
+  "things": [
+    {"thing": "lost-pile", "x": 31, "y": 88},
+    {"thing": "lost-pile", "x": 62, "y": 84},
+    {"thing": "lost-pile", "x": 93, "y": 88},
+    {"thing": "lost-pile", "x": 126, "y": 86},
+    {"thing": "lost-pile", "x": 158, "y": 90},
+    {"thing": "lost-pile", "x": 93, "y": 150},
+    {"thing": "lost-pile", "x": 128, "y": 146},
+    {"thing": "lost-pile", "x": 159, "y": 150},
+    {"thing": "lost-pile", "x": 189, "y": 152},
+    {"thing": "lost-pile", "x": 276, "y": 84},
+    {"thing": "lost-pile", "x": 307, "y": 88},
+    {"thing": "lost-pile", "x": 340, "y": 86},
+    {"thing": "lost-pile", "x": 372, "y": 90},
+    {"thing": "lost-pile", "x": 277, "y": 148},
+    {"thing": "lost-pile", "x": 308, "y": 152},
+    {"thing": "lost-pile", "x": 371, "y": 148},
+    {"thing": "lost-pile", "x": 405, "y": 146}
+  ],
+  "dark": 0.12
+}

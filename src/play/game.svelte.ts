@@ -10,6 +10,7 @@ import { byZone, cargo, type Found, kept, leftIn, pocket, type Purse } from '../
 import type { Camp, Run } from '../rules/state.ts';
 import { clockTime, count, list, minutes, money, nextTime } from './words.ts';
 import { MbtaFeed } from '../trains/mbta.ts';
+import { sky } from '../trains/daylight.ts';
 import { PlatformClock } from '../trains/platform-clock.ts';
 import type { LiveAlert } from '../trains/alerts.ts';
 import type { ShiftKind } from '../trains/shift.ts';
@@ -365,7 +366,8 @@ export class Game {
 		for (const h of fight.happened) {
 			this.#sounds.play(h.type === 'lit' ? 'win' : h.type);
 			if (h.type === 'warning') { this.#music.makeRoom(BRAKES); this.#say(`Brakes! ${run.direction ? '›››' : '‹‹‹'}`, 1.4); }
-			if (h.type === 'brake') this.#learned('brake');
+			// She's learned it only if she'd been told, not from being thrown the first time.
+			if (h.type === 'brake' && this.#shown === 'brake') this.#learned('brake');
 			if (h.type === 'hit' && this.#shown === 'stop' && this.#upFor > 1.5 && moved && fight.player.still > 0) this.#learned('stop');
 			// Kept straight away, in case the page is closed during the celebration.
 			if (h.type === 'lit') { this.save.lit = [...new Set([...this.save.lit, shift.here])]; this.save.camp = shift.camp(); this.#keep(); }
@@ -382,7 +384,7 @@ export class Game {
 		const run = this.#shift?.run, scene = this.#scene;
 		if (!run?.fight || !scene) return;
 		const { stick } = this.controls, at = devicePixelRatio / scene.view.scale;
-		scene.draw(run, this.#where(), { ...this.#atPlatform(), exits: this.#waiting ? this.#exits : { down: false, up: false }, still: this.screen !== 'play', unread: !this.save.read.includes(this.#shift!.here), stick: stick && this.screen === 'play' ? { x: stick.x * at, y: stick.y * at, pushX: stick.pushX, pushY: stick.pushY } : null });
+		scene.draw(run, this.#where(), { ...this.#atPlatform(), name: (id) => this.#name(id), exits: this.#waiting ? this.#exits : { down: false, up: false }, still: this.screen !== 'play', unread: !this.save.read.includes(this.#shift!.here), stick: stick && this.screen === 'play' ? { x: stick.x * at, y: stick.y * at, pushX: stick.pushX, pushY: stick.pushY } : null });
 	}
 	#newTrains() { return new PlatformTrains((row) => this.#scene && this.#shift ? this.#scene.reach(this.#who(row)) : { ahead: 0, behind: 0 }); }
 	/** A train by its cars. Once it's coming in they don't change, whatever the feed says next, so the car you walk into is the one you saw. */
@@ -403,7 +405,7 @@ export class Game {
 		return { train: here && { ...here, who: this.#who(row!) }, soon: !this.closed && next && next.at - this.#platformNow < 45e3 ? this.#who(next) : null };
 	}
 	/** The station you're at or the one you're heading for, for the signs. */
-	#where() { const { run } = this.#shift!, f = run.fight!; return { name: this.#name(this.#waiting || f.kind === 'station' ? this.#shift!.here : this.#shift!.next ?? this.#shift!.here), color: this.line.color, read: this.save.read.length, rider: f.kind === 'car' ? this.#rider : undefined }; }
+	#where() { const { run } = this.#shift!, f = run.fight!; return { name: this.#name(this.#waiting || f.kind === 'station' ? this.#shift!.here : this.#shift!.next ?? this.#shift!.here), color: this.line.color, read: this.save.read.length, rider: f.kind === 'car' ? this.#rider : undefined, sky: sky(this.#now) }; }
 
 	#say(text: string, seconds: number): void { this.message = text; this.#message = seconds; }
 	#teach(hint: Hint): void {
@@ -542,7 +544,7 @@ export class Game {
 	/** Notices whether it's safe here, and what's in reach. */
 	#look(): void {
 		const { run } = this.#shift!, lights = safe(run.fight!), away = run.stops > 0 || !(this.#waiting || run.fight!.kind === 'station'), begun = away || !lights || run.health < run.full || run.paid > 0;
-		const does = this.#shift!.near?.does, { passing } = this.#shift!, near = passing ? passing.stops ? '' : 'Request stop' : !does || (does === 'lights' && this.closed && this.#home) ? '' : does === 'lights' && !lights ? 'Lights on' : USES[does];
+		const does = this.#shift!.near?.does, { passing } = this.#shift!, near = passing ? passing.stops || this.#scene?.late ? '' : 'Request stop' : !does || (does === 'lights' && this.closed && this.#home) ? '' : does === 'lights' && !lights ? 'Lights on' : USES[does];
 		if (this.safe !== lights) this.safe = lights;
 		if (this.away !== away) this.away = away;
 		if (this.begun !== begun) this.begun = begun;
@@ -583,7 +585,7 @@ export class Game {
 		this.#shift!.throwSwitch();
 		this.#sounds.play('choose');
 		this.#look();
-		if (!this.safe) this.#teach('stop'); else if (this.#shown === 'stop') this.#forget();
+		if (!this.safe && !this.#shift!.run.fight!.switched) this.#teach('stop'); else if (this.#shown === 'stop') this.#forget();
 	}
 	/** What's on screen while you fight. It changes only when it would look different. */
 	#show(): void {

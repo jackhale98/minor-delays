@@ -43,6 +43,10 @@ export interface Growth {
 	/** Where it is in what it does: 0 is the start, and each behavior counts on from there. */
 	stage: number; timer: number; second: number; phase: number;
 	ax: number; ay: number;
+	/** Seconds it's been pushing at something solid and getting no closer. */
+	held: number;
+	/** Going around whatever held it up: which thing it's at the edge of now, which way around, how close it has to get before that counts as past it, and for how long so far. `over` is climbing over it instead, because there was no way around. */
+	round?: { thing: number; way: 1 | -1; within: number; spent: number; over: boolean };
 }
 
 export interface ThingHere {
@@ -53,6 +57,8 @@ export interface ThingHere {
 	left: number | null;
 	/** Water only: seconds until the current in it goes off, and until it can carry it again. */
 	live: number | null; spent: number;
+	/** Rolling: how fast, and what it has hit so far. */
+	rolling?: { speed: number; hit: number[] };
 }
 /** A live wire swinging from where it broke. */
 export interface Wire { x: number; y: number; tipX: number; tipY: number; swing: number; damage: number; age: number; left: number; touched: { id: number; wait: number }[] }

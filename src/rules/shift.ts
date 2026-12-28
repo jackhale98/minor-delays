@@ -1,4 +1,4 @@
-import { across, atGap, carsOf, loadsOf, nextCars } from './cars.ts';
+import { across, atGap, carsOf, loadsOf, nextCars, roomOf } from './cars.ts';
 import type { FightContent, Place, Use } from './content.ts';
 import { atPlatform, enter, overrun, placeAt, rideLength, safe, step } from './fight.ts';
 import { isFind, leftIn, look } from './finds.ts';
@@ -85,16 +85,16 @@ export class Shift {
 	/** The next stop, or null at the end of the line or the last stop of this train. */
 	get next(): string | null { return this.run.train?.to === this.here ? null : this.run.stations[this.#next] ?? null; }
 
-	/** Rooms of a kind. A name, such as a car's number, always gets the same one. */
+	/** Rooms of a kind. A name, such as a station's, always gets the same one. */
 	#room(kind: string, name = ''): string {
 		const room = settled(name, Object.keys(this.content.rooms).filter((id) => { const r = this.content.rooms[id]!; return r.kind === kind && !r.hidden; }));
 		if (!room) throw new Error(`No ${kind} in the content`);
 		return room;
 	}
-	/** The layout of the car she's in. */
+	/** The room of the car she's in. */
 	carRoom(): string {
 		const { train } = this.run, names = carsOf(train!), { at } = train!;
-		return this.#room('car', names[at]);
+		return roomOf(this.content, this.run.line, names[at]!);
 	}
 
 	/** The kind of shift changes while you're on the platform, as when the last train goes or the first one is due. */

@@ -32,5 +32,19 @@
     {"thing": "wall-map", "draw": "wall-map", "has": "bulbs"},
     {"thing": "wall-map", "draw": "wall-map-lit", "has": "bulbs", "lit": 6},
     {"thing": "light-switch", "draw": "light-switch-off", "lit": 0, "dark": true}
-  ]
+  ],
+  "riders": {
+    "her": "track-walker",
+    "seated": [
+      {"who": "giver", "lit": 1, "seat": 1},
+      {"who": "gardener", "lit": 2, "seat": -1},
+      {"who": "reader", "lit": 3, "seat": 2},
+      {"who": "sleeper", "lit": 4, "seat": -2},
+      {"who": "cook", "lit": 5, "seat": 3}
+    ],
+    "gives": {"who": "giver", "draw": "giver-turned", "reach": 30},
+    "growth": ["glass-growth", "growth-eyes"],
+    "far": [["waver", "waver-low"], ["far-neighbor", "far-neighbor-low"]],
+    "near": [["near-student", "near-student-low"], ["near-nurse", "near-nurse-low"]]
+  }
 }

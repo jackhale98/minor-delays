@@ -1,12 +1,15 @@
-import { GIFTS, SLOTS, type AlertEffect, type Behavior, type Breaking, type Enemy, type FightContent, type Find, type Found, type Keep, type LoadKind, type Place, type Power, type Room, type RoomKind, type ShiftKind, type Thing, type Use, type Weapon, type WeaponPart, type Worth } from '../rules/content.ts';
+import { GIFTS, SLOTS, type AlertEffect, type Behavior, type Breaking, type Enemy, type FightContent, type Find, type Fleet, type Found, type Keep, type LoadKind, type Place, type Power, type Room, type RoomKind, type ShiftKind, type Thing, type Use, type Weapon, type WeaponPart, type Worth } from '../rules/content.ts';
 import { hash } from '../rules/random.ts';
-import { amount, color, each, fields, flag, list, maybe, more, number, oneOf, parts, share, whole, word } from './shape.ts';
+import { amount, color, each, expected, fields, flag, list, maybe, more, number, oneOf, parts, share, whole, word } from './shape.ts';
 
 // Every file in these folders is a weapon, a power and so on, and its name is its id. Adding a file adds it to the game.
 export const folder = <T>(files: Record<string, unknown>) => Object.fromEntries(Object.entries(files).map(([path, file]) => [path.slice(path.lastIndexOf('/') + 1, -5), file as T]).sort(([a], [b]) => (a! < b! ? -1 : 1))) as Record<string, T>;
+/** One file from every line's folder, by the line's id. */
+const perLine = <T>(files: Record<string, unknown>) => { const lines = import.meta.glob<{ id: string }>('/content/lines/*/line.json', { eager: true, import: 'default' }); return Object.fromEntries(Object.entries(files).map(([path, file]) => [lines[path.replace(/[^/]+$/, 'line.json')]!.id, file as T])); };
 const only = <T>(files: Record<string, unknown>) => Object.values(files)[0] as T;
 
 export const fightContent: FightContent = {
+	fleets: perLine(import.meta.glob('/content/lines/*/cars.json', { eager: true, import: 'default' })),
 	weapons: folder(import.meta.glob('/content/weapons/*.json', { eager: true, import: 'default' })),
 	powers: folder(import.meta.glob('/content/powers/*.json', { eager: true, import: 'default' })),
 	enemies: folder(import.meta.glob('/content/enemies/*.json', { eager: true, import: 'default' })),
@@ -43,7 +46,8 @@ const behavior = parts<Behavior>({
 });
 const breaking = parts<Breaking>({
 	splinter: { damage: more, reach: more },
-	'drop-wire': { lasts: more, swing: amount, damage: more }
+	'drop-wire': { lasts: more, swing: amount, damage: more },
+	spill: { leaves: word, size: more }
 });
 const worth = parts<Worth>({ cents: { from: more, to: more, perMinute: amount }, zone: { zones: list(word, 1), every: more, luck: share } });
 
@@ -54,7 +58,7 @@ const SHAPES = {
 	}),
 	powers: fields<Power>({ name: word, voice: word, text: word, max: more, gives: each(number, Object.keys(GIFTS)), needs: maybe(list(word)), riding: maybe(flag), hidden: maybe(flag) }),
 	enemies: fields<Enemy>({ health: more, size: more, drops: share, swims: maybe(flag), rooted: maybe(flag), behavior: behavior(), found: each(list(fields<Found>(found)), WILD), hidden: maybe(flag) }),
-	things: fields<Thing>({ size: more, solid: maybe(flag), stops: maybe(list(oneOf('shots', 'spit'))), wet: maybe(flag), health: maybe(more), hurtBy: maybe(list(TOUCHES, 1)), loosens: maybe(more), breaks: maybe(list(breaking())) }),
+	things: fields<Thing>({ size: more, solid: maybe(flag), stops: maybe(list(oneOf('shots', 'spit'))), wet: maybe(flag), health: maybe(more), hurtBy: maybe(list(TOUCHES, 1)), loosens: maybe(more), rolls: maybe(fields<NonNullable<Thing['rolls']>>({ speed: more, damage: more })), breaks: maybe(list(breaking())) }),
 	rooms: fields<Room>({
 		kind: oneOf(...ROOMS), name: maybe(word), width: more, top: amount, bottom: more, dark: maybe(amount), darkOpen: maybe(amount), shorts: maybe(flag), doors: maybe(list(amount, 1)), hidden: maybe(flag),
 		before: maybe(word), start: maybe(fields<NonNullable<Room['start']>>({ x: amount, y: amount })),
@@ -122,6 +126,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 	for (const [id, t] of Object.entries(c.things)) {
 		if ((t.health === undefined) !== (t.hurtBy === undefined)) say(`things/${id}: "health" and "hurtBy" need each other.`);
 		if (t.loosens && !t.hurtBy?.includes('strike')) say(`things/${id}: braking loosens it with a strike, so "hurtBy" needs strike.`);
+		for (const b of t.breaks ?? []) if (b.do === 'spill') known(c.things, b.leaves, `things/${id}`, 'thing');
 		if (t.breaks && t.health === undefined) say(`things/${id}: it says what happens when it breaks, but nothing can break it.`);
 	}
 	for (const [id, f] of Object.entries(c.finds)) {
@@ -187,6 +192,32 @@ export function checkKeeps(c: FightContent, stations: readonly string[]): string
 		if (at.has(k.at)) problems.push(`keeps/${id}: ${at.get(k.at)} is already at ${k.at}, and there's only room for one.`);
 		at.set(k.at, id);
 	}
+	return problems;
+}
+
+const fleet = fields<Fleet>({ numbers: list(list(expected('a car number in digits', (v) => typeof v === 'string' && /^\d+$/.test(v)), 2), 1), source: word, ordinary: list(word, 1), each: amount, special: each(list(word)), own: each(word) });
+
+/** What is wrong with the cars of the lines, by their ids. */
+export function checkCars(c: FightContent, lines: string[]): string[] {
+	const problems: string[] = [], say = (text: string) => void problems.push(text);
+	for (const line of lines) {
+		const f = c.fleets[line], before = problems.length;
+		if (!f) { say(`${line}: its folder needs a cars.json, which says what its cars are.`); continue; }
+		fleet(f, `${line}: cars`, say);
+		if (problems.length > before) continue;
+		const real = (n: string) => f.numbers.some(([first, last]) => n.length === first.length && n >= first && n <= last), seen = new Set<string>();
+		for (const [first, last] of f.numbers) if (first.length !== last.length || first > last) say(`${line}: cars: ${first} to ${last} isn't a run of numbers.`);
+		for (const n of [...Object.values(f.special).flat(), ...Object.keys(f.own)]) {
+			if (!real(n)) say(`${line}: cars: there's no car ${n} on the line.`);
+			if (seen.has(n)) say(`${line}: cars: ${n} is in there twice.`);
+			seen.add(n);
+		}
+		for (const room of new Set([...f.ordinary, ...Object.keys(f.special), ...Object.values(f.own)])) if (c.rooms[room]?.kind !== 'car') say(`${line}: cars: "${room}" isn't one of the cars in content/rooms.`);
+		if (f.ordinary.every((room) => c.rooms[room]?.hidden)) say(`${line}: cars: all its ordinary cars are hidden.`);
+		for (const room of f.ordinary) if (f.special[room]) say(`${line}: cars: ${room} is both ordinary and special.`);
+	}
+	const used = new Set(Object.values(c.fleets).flatMap((f) => [...(f?.ordinary ?? []), ...Object.keys(f?.special ?? {}), ...Object.values(f?.own ?? {})]));
+	for (const [id, r] of Object.entries(c.rooms)) if (r.kind === 'car' && !r.hidden && !used.has(id)) say(`rooms/${id}: no line's cars.json has it, so nobody would ever be in it.`);
 	return problems;
 }
 

@@ -15,6 +15,19 @@ export function blank(width: number, height: number): [HTMLCanvasElement, Canvas
 	g.imageSmoothingEnabled = false;
 	return [c, g];
 }
+const glows = new Map<string, HTMLCanvasElement>();
+/** A round light that fades to nothing at its edge. Each is made once. */
+export function glow(color: string, r: number): HTMLCanvasElement {
+	const made = glows.get(color + r);
+	if (made) return made;
+	const [c, g] = blank(r * 2, r * 2), fade = g.createRadialGradient(r, r, 0, r, r, r);
+	fade.addColorStop(0, color);
+	fade.addColorStop(1, 'transparent');
+	g.fillStyle = fade;
+	g.fillRect(0, 0, r * 2, r * 2);
+	glows.set(color + r, c);
+	return c;
+}
 /** Colors in a picture. Everything is drawn facing right and mirrored for left, around the spot it stands on. */
 function paint(p: Picture, palette: Palette, shades: Shades, left: boolean, look: Look): Sprite {
 	const [image, g] = blank(p.width, p.height);

@@ -37,3 +37,7 @@ T     t    T    T   T        water, where it catches the light
 8     j    q    g   8        the map's face
 9     k    k    q   9        the map's tracks
 0     q    G    m   0        the lights' shine on a polished floor
+x     q    q    Q   j        rubber floor, by the seats
+z     Q    Q    G   q        rubber floor, where people walk
+v     j    q    q   j        a seam in it
+W     G    G    M   q        where feet have polished it

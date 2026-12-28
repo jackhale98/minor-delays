@@ -1,0 +1,1 @@
+{"size": 8, "solid": true, "health": 3, "hurtBy": ["strike"], "rolls": {"speed": 260, "damage": 3}, "breaks": [{"do": "spill", "leaves": "puddle", "size": 30}]}

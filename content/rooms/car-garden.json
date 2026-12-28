@@ -1,0 +1,24 @@
+{
+  "kind": "car",
+  "width": 448,
+  "top": 66,
+  "bottom": 159,
+  "name": "garden",
+  "things": [
+    {"thing": "garden-bed", "x": 60, "y": 92},
+    {"thing": "garden-bed", "x": 107, "y": 92},
+    {"thing": "garden-bed", "x": 154, "y": 92},
+    {"thing": "garden-bed", "x": 297, "y": 92},
+    {"thing": "garden-bed", "x": 344, "y": 92},
+    {"thing": "garden-bed", "x": 390, "y": 92},
+    {"thing": "garden-bed", "x": 84, "y": 150},
+    {"thing": "garden-bed", "x": 130, "y": 150},
+    {"thing": "garden-bed", "x": 317, "y": 150},
+    {"thing": "garden-bed", "x": 363, "y": 150},
+    {"thing": "grow-lamp", "x": 280, "y": 130},
+    {"thing": "puddle", "x": 224, "y": 142, "size": 30},
+    {"thing": "puddle", "x": 402, "y": 122, "size": 20},
+    {"thing": "puddle", "x": 40, "y": 122, "size": 20}
+  ],
+  "dark": 0.12
+}

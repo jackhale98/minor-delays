@@ -1,0 +1,22 @@
+{
+  "kind": "car",
+  "width": 448,
+  "top": 66,
+  "bottom": 159,
+  "name": "beach",
+  "things": [
+    {"thing": "dune-fence", "x": 90, "y": 96},
+    {"thing": "dune-fence", "x": 122, "y": 106},
+    {"thing": "dune-fence", "x": 154, "y": 150},
+    {"thing": "dune-fence", "x": 122, "y": 140},
+    {"thing": "dune-fence", "x": 302, "y": 92},
+    {"thing": "dune-fence", "x": 330, "y": 102},
+    {"thing": "dune-fence", "x": 358, "y": 112},
+    {"thing": "puddle", "x": 52, "y": 138, "size": 30},
+    {"thing": "puddle", "x": 398, "y": 142, "size": 30},
+    {"thing": "puddle", "x": 408, "y": 92, "size": 20},
+    {"thing": "beach-umbrella", "x": 270, "y": 140},
+    {"thing": "deck-chair", "x": 300, "y": 146}
+  ],
+  "dark": 0.06
+}

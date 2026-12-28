@@ -1,5 +1,6 @@
 import { hash } from '../rules/random.ts';
 import { type Frame, note, type Palette, type Sheet } from './grids.ts';
+import type { Riders } from './ride.ts';
 
 // A place is drawn once, as bays that stand side by side, with other drawings on top of them. Each letter has a color for full
 // light, one for the edge of the light and one for the dark, so the same drawing does for a dark station, a lit one, and a dark car
@@ -23,13 +24,27 @@ export interface Layout {
 	lit?: Record<string, string>;
 	/** The row where the floor of the platform across the tracks starts, if there is one. */
 	across?: number;
+	light?: Light;
 }
+/** What the light is like in a room that isn't the usual gray. */
+export interface Light {
+	/** Everything is lit, from one end to the other. */
+	bright?: boolean;
+	/** The color each color turns into, so lamps of another color need no drawings of their own. */
+	tone?: Record<string, string>;
+	/** The color of the dark, as a letter. */
+	night?: string;
+}
+/** Daylight through the windows: the rows of floor it falls on, how far it slants for each row, and the colors it turns things. */
+export interface Sun { /** By day nothing in here is quite dark. */ day?: boolean; from: number; to: number; slant: number; tone?: Record<string, string> }
 /** What people bring with them, whichever station is home. Each piece turns up once enough stations are lit. */
 export interface Camp {
 	/** With `across`, it stands on the far platform, and `y` is counted from there. A station without one goes without the piece. */
 	pieces: { draw: string; x: number; y: number; lit?: number; /** One of the things to bring home, which has to be there. */ has?: string; across?: boolean }[];
 	/** What the things there look like by then. The last that fits is used. With `dark`, only while the lights are out. */
 	looks: { thing: string; draw: string; lit?: number; has?: string; /** How many stations' pages she's read. */ read?: number; /** Which of the room's `roams` it has to be. */ roam?: number; dark?: boolean }[];
+	/** Who's in the car on a quiet ride, and who's waiting on the platforms. */
+	riders: Riders;
 }
 /** One way for a room to have turned out. Every list is a deck. Each room shuffles it and takes what it needs from the top, so nothing turns up in it twice. */
 export interface Kind {
@@ -47,6 +62,8 @@ export interface Kind {
 	over?: Record<string, string>;
 	/** For each way round: what's missing from each slot, and what's on the floor because of it. */
 	gaps?: Record<string, string>[]; also?: Layout['also'][];
+	/** Its own floor and its own light, if they aren't the usual ones. */
+	floor?: string[]; light?: Light;
 }
 /** What a kind of room can be made of. */
 export interface Kit {
@@ -107,7 +124,7 @@ const [EMPTY, HOLE, SOAK] = ['.', '~', '%'].map((c) => c.charCodeAt(0)) as [numb
 /** What each letter's number turns into in a shade: 0 to 2 for how much light there is, and 3 for soaked. */
 const turned = (shades: Shades, shade: number) => { const all: number[] = []; for (const [c, four] of Object.entries(shades)) all[c.charCodeAt(0)] = four[shade]!.charCodeAt(0); return all; };
 
-export function compose(sheet: Record<string, Frame>, layout: Layout, palette: Palette, shades: Shades, lit: boolean, height: number, wall: number): Composed {
+export function compose(sheet: Record<string, Frame>, layout: Layout, palette: Palette, shades: Shades, lit: boolean, height: number, wall: number, sun?: Sun | null): Composed {
 	const get = (name: string) => { const f = sheet[name]; if (!f) throw new Error(`There's no drawing called ${name}`); return f; };
 	const wide = (names: string[] = []) => names.reduce((sum, name) => sum + get(name).rows[0]!.length, 0);
 	const from = -wide(layout.past?.left), width = layout.width + wide(layout.past?.right) - from, letters = new Uint16Array(width * height).fill(EMPTY), lamps: Lamp[] = [], reaches: Reach[] = [];
@@ -152,8 +169,8 @@ export function compose(sheet: Record<string, Frame>, layout: Layout, palette: P
 		if (way > 0) x += w;
 	}
 	// How bright each pixel is. Beyond the ends it's always dark.
-	const levels = new Uint8Array(width * height).fill(lit ? 2 : 0);
-	if (!lit) {
+	const all = lit || !!layout.light?.bright, levels = new Uint8Array(width * height).fill(all || sun?.day ? 2 : 0), sunny = new Uint8Array(sun ? width * height : 0);
+	if (!all) {
 		for (const r of reaches) for (let y = Math.max(0, Math.floor(r.top)); y < Math.min(height, r.bottom); y++) for (let x = Math.max(0, Math.floor(r.left)); x < Math.min(layout.width, r.right); x++) {
 			const at = y * width + x - from;
 			if (levels[at]! < 2) levels[at] = Math.max(levels[at]!, r.at(x, y));
@@ -161,10 +178,15 @@ export function compose(sheet: Record<string, Frame>, layout: Layout, palette: P
 		const whole = middles.map(([x, y]) => Math.max(0, ...reaches.map((r) => r.at(x, y))));
 		for (let at = 0; at < owners.length; at++) if (owners[at]) levels[at] = whole[owners[at]!]!;
 	}
-	const pixels = new Uint8ClampedArray(width * height * 4), inks: number[][] = [[], [], []];
-	const ink = (c: number, level: number) => { const letter = String.fromCharCode(c); return parseInt((palette[shades[letter]?.[level] ?? letter] ?? '#ff00ff').slice(1), 16); };
+	// The sun comes in through the holes, so its patches on the floor are the shape of the windows, with whatever hangs in them. The first and last bays are the end walls, where it can't fall.
+	if (sun) for (let y = sun.from; y < sun.to; y++) for (let x = 0, row = 21 + Math.floor((y - sun.from) * 21 / (sun.to - sun.from)), over = Math.round((y - sun.from) * sun.slant); x < (lefts.at(-1) ?? 0); x++) {
+		const through = x - over;
+		if (through > 0 && letters[row * width + through - from] === EMPTY) sunny[y * width + x - from] = 1;
+	}
+	const pixels = new Uint8ClampedArray(width * height * 4), inks: number[][] = [[], [], [], []], tone = layout.light?.tone ?? {};
+	const ink = (c: number, level: number) => { const letter = String.fromCharCode(c), shade = shades[letter]?.[Math.min(2, level)] ?? letter, color = tone[shade] ?? shade; return parseInt((palette[level > 2 ? sun?.tone?.[color] ?? color : color] ?? '#ff00ff').slice(1), 16); };
 	for (let at = 0; at < letters.length; at++) {
-		const c = letters[at]!, level = levels[at]!;
+		const c = letters[at]!, level = sunny[at] ? 3 : levels[at]!;
 		if (c === EMPTY) continue;
 		const color = (inks[level]![c] ??= ink(c, level)), k = at * 4;
 		pixels[k] = color >> 16;
@@ -178,7 +200,7 @@ export function compose(sheet: Record<string, Frame>, layout: Layout, palette: P
 export function calls(room: Layout | Kit): string[] {
 	if (!('kinds' in room)) return [...room.floor, ...room.bays.flat(), ...(room.also ?? []).map((a) => a.draw), ...(room.past?.left ?? []), ...(room.past?.right ?? [])];
 	const kinds = Object.values(room.kinds).flatMap((k) => [
-		...k.events.map((e) => e.split('@')[0]!), ...k.worn, ...k.plain, ...k.doors, ...(k.growth ?? []), ...Object.values(k.over ?? {}), ...(k.gaps ?? []).flatMap((g) => Object.values(g)), ...(k.also ?? []).flatMap((all) => (all ?? []).map((a) => a.draw))
+		...(k.floor ?? []), ...k.events.map((e) => e.split('@')[0]!), ...k.worn, ...k.plain, ...k.doors, ...(k.growth ?? []), ...Object.values(k.over ?? {}), ...(k.gaps ?? []).flatMap((g) => Object.values(g)), ...(k.also ?? []).flatMap((all) => (all ?? []).map((a) => a.draw))
 	]);
 	// Every bay and door is dealt out, so those two are kinds of slot and not drawings.
 	const slots = room.ways.flat().filter((s) => s !== 'bay' && s !== 'door'), finds = Object.values(room.finds ?? {}).flatMap((f) => calls({ width: room.width, floor: [], ...f }));
@@ -195,6 +217,8 @@ export function settle(layout: Layout, camp: Camp, sheet: Record<string, Frame>,
 		also: [...(layout.also ?? []), ...here.map(({ draw, x, y, across }) => ({ draw, x, y: across ? layout.across! - sheet[draw]!.rows.length + y : y }))]
 	};
 }
+/** The folder with a line's cars. */
+export const carOf = (line: string) => `${line.toLowerCase()}-car`;
 /** Every drawing in a folder of sheets, by name. */
 export function together(sheets: Sheet[]): Record<string, Frame> {
 	const all: Record<string, Frame> = {};
@@ -224,7 +248,7 @@ export function deal(kit: Kit, name: string, room: string, load: number, rider?:
 	const spread = Object.fromEntries(near.slice(0, Math.round(load * 2)).map((i) => [i, growth.shift()]));
 	const lit = slots.flatMap((s, i) => (kit.lamps[s] && roll(`lamp/${i}`) % 10 < kind.works ? [i] : []));
 	return seat(kit, {
-		width: kit.width, floor: kit.floor, working: lit, also: kind.also?.[round],
+		width: kit.width, floor: kind.floor ?? kit.floor, working: lit, also: kind.also?.[round] ?? kind.also?.[0], ...(kind.light && { light: kind.light }),
 		bays: bays.map((bay, i) => { const [base, ...more] = bay.split('+'); return [base!, kind.gaps?.[round]?.[i], kit.lamps[slots[i]!], kind.over?.[slots[i]!], ...more, spread[i]].filter((x) => !!x) as string[]; })
 	}, rider);
 }

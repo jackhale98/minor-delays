@@ -5,9 +5,12 @@ import type { Plugin } from 'vite';
 import type { Art } from '../src/art/check.ts';
 import { type Frame, note, type Palette, readPalette, readSheet, type Sheet } from '../src/art/grids.ts';
 import { calls, deal, type Kit, type Layout, readShades, together } from '../src/art/places.ts';
+import type { Riders } from '../src/art/ride.ts';
 
 // The front page is the first thing anyone loads, so it gets only the drawings it shows. They still come from art/.
 
+/** There are no quiet rides here. */
+const NOBODY: Riders = { her: '', seated: [], gives: { who: '', draw: '', reach: 0 }, growth: ['', ''], far: [], near: [] };
 /** The three cars she walks through, by number, and who's in them. */
 const CARS = ['0767', '0766', '0745'], HERE = { people: ['track-walker'], weapons: ['rivet-gun'], tools: ['lantern', 'cell'], enemies: ['crawler', 'lamp-eater', 'nest'], things: ['pole', 'coming'] };
 /** She never does these there. */
@@ -49,7 +52,7 @@ export function drawings(root: string): Drawings {
 	const { frames } = sheet('front/notice.txt'), bites = [0, 1, 2, 3].map((n) => frames[`bite${n}`]!.rows);
 	return {
 		art: {
-			palette, shades: readShades(text('shades.txt')), places: { 'blue-car': Object.fromEntries([...new Set(calls(layout))].map((name) => [name, all[name]!])) }, rooms: {}, trains: {}, home: { sheet: {}, camp: { pieces: [], looks: [] } }, pages: {}, map: {}, notes: {},
+			palette, shades: readShades(text('shades.txt')), places: { 'blue-car': Object.fromEntries([...new Set(calls(layout))].map((name) => [name, all[name]!])) }, rooms: {}, trains: {}, home: { sheet: {}, camp: { pieces: [], looks: [], riders: NOBODY } }, pages: {}, map: {}, notes: {}, views: {}, rides: {},
 			people: folder('people'), weapons: folder('weapons'), tools: folder('tools'), enemies: folder('enemies'), things: folder('things')
 		},
 		layout, bites: png({ rows: bites[0]!.map((_, y) => bites.map((b) => b[y]).join('')) }, palette)

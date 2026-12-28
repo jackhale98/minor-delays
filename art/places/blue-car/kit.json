@@ -1,13 +1,115 @@
 {
   "car": {
     "width": 448,
-    "floor": ["floor"],
+    "floor": ["floor-worn"],
     "ways": [
       ["end-left", "cab", "bay", "door", "bay", "bay", "bay", "door", "bay", "end-right"],
       ["end-left", "bay", "door", "bay", "bay", "bay", "door", "bay", "cab", "end-right"]
     ],
     "lamps": {"bay": "lamp", "door": "lamp-door", "cab": "lamp"},
     "kinds": {
+      "candlepins": {
+        "rooms": ["car-candlepins"],
+        "events": ["wide+scores@bay"],
+        "worn": ["pair+shoes", "wide+cups+bulbs"],
+        "plain": ["wide+bulbs-three", "route", "notice", "pair", "wide", "advert"],
+        "doors": ["door", "door-scuffed"],
+        "over": {"door": "bulbs-door"},
+        "growth": ["hatch", "lamp-left", "lamp-right", "speaker", "vent", "vent-right"],
+        "works": 10,
+        "floor": ["floor-lane"],
+        "light": {"bright": true, "tone": {"G": "C", "Q": "B", "q": "b", "j": "b", "g": "c", "M": "c", "m": "w"}, "night": "b"}
+      },
+      "garden": {
+        "rooms": ["car-garden"],
+        "events": ["wide+shelf-pots@bay"],
+        "worn": ["pair+vine-window", "wide+tomatoes"],
+        "plain": ["wide+can-water", "pair+pots-hung", "notice", "route"],
+        "doors": ["door", "door-scuffed"],
+        "over": {"door": "vine-door"},
+        "growth": ["hatch", "lamp-left", "lamp-right", "speaker", "vent", "vent-right"],
+        "works": 10,
+        "floor": ["floor-lawn"],
+        "also": [[{"draw": "soil", "x": 74, "y": 94}, {"draw": "soil", "x": 318, "y": 96}, {"draw": "hose", "x": 236, "y": 128}]],
+        "light": {"bright": true, "tone": {"G": "E", "Q": "E", "q": "D", "j": "D", "M": "s"}, "night": "D"}
+      },
+      "beach": {
+        "rooms": ["car-beach"],
+        "events": ["wide+towel+drift@bay"],
+        "worn": ["pair+drift-low+bucket", "wide+drift-two"],
+        "plain": ["wide", "pair", "notice", "route"],
+        "doors": ["door", "door-scuffed"],
+        "growth": ["hatch", "lamp-left", "lamp-right", "speaker", "vent", "vent-right"],
+        "works": 10,
+        "over": {"cab": "drift-thin", "bay": "drift-thin", "door": "drift-door"},
+        "floor": ["floor-sand"],
+        "light": {"bright": true, "tone": {"G": "s", "Q": "S", "q": "S", "j": "S", "M": "w", "g": "m", "m": "w", "u": "N", "U": "N", "i": "n"}, "night": "b"}
+      },
+      "spotless": {
+        "rooms": ["car-spotless"],
+        "events": ["route@bay"],
+        "worn": ["wide", "pair"],
+        "plain": ["wide", "pair", "notice", "advert", "wide", "pair"],
+        "doors": ["door", "door"],
+        "works": 10,
+        "floor": ["floor-polished"],
+        "light": {"bright": true}
+      },
+      "swallowed": {
+        "rooms": ["car-swallowed"],
+        "events": [
+          "wide+in-sign@bay",
+          "pair+in-sign-left@bay",
+          "advert+in-ad@bay",
+          "route+in-map@bay",
+          "cab+in-cab@cab",
+          "cab+in-cab-vent@cab",
+          "cab+in-cab-box@cab",
+          "door+in-door-panel@door",
+          "door+in-door-sign@door"
+        ],
+        "worn": ["wide+nest-a", "pair+nest-c"],
+        "plain": ["wide+nest-b", "pair", "route", "notice", "wide"],
+        "doors": ["door", "door-scuffed"],
+        "over": {"bay": "nest-low", "door": "nest-door"},
+        "growth": ["hatch", "lamp-left", "lamp-right", "speaker", "vent", "vent-right"],
+        "works": 1,
+        "floor": ["floor-nest"],
+        "light": {"night": "d"}
+      },
+      "laundry": {
+        "rooms": ["car-laundry"],
+        "events": ["wide+soap+bulbs@bay"],
+        "worn": ["wide+socks+basket", "pair+washing"],
+        "plain": ["wide+bulbs-three", "notice", "pair", "route", "wide"],
+        "doors": ["door", "door-scuffed"],
+        "growth": ["hatch", "lamp-left", "lamp-right", "speaker", "vent", "vent-right"],
+        "works": 4,
+        "floor": ["floor-lino"],
+        "light": {"bright": true, "tone": {"G": "c", "Q": "C", "q": "n", "j": "i", "M": "c", "g": "w", "m": "w"}, "night": "i"}
+      },
+      "bait": {
+        "rooms": ["car-bait"],
+        "events": ["wide+bait-sign@bay"],
+        "worn": ["wide+tanks", "pair+float-net"],
+        "plain": ["wide+trap", "route", "pair", "notice", "wide"],
+        "doors": ["door+door-boards", "door"],
+        "growth": ["hatch", "lamp-left", "lamp-right", "speaker", "vent", "vent-right"],
+        "works": 0,
+        "floor": ["floor-dock"],
+        "light": {"tone": {"G": "t", "g": "T", "M": "T", "q": "D"}, "night": "K"}
+      },
+      "lost": {
+        "rooms": ["car-lost"],
+        "events": ["wide+lost-sign@bay"],
+        "worn": ["wide+shelves", "wide+coats+bulbs"],
+        "plain": ["pair", "notice", "wide+bulbs-three", "route", "wide"],
+        "doors": ["door+bulbs-door", "door-scuffed+door-boards", "door"],
+        "growth": ["hatch", "lamp-left", "lamp-right", "speaker", "vent", "vent-right"],
+        "works": 2,
+        "floor": ["floor-boxes"],
+        "light": {"tone": {"G": "C", "Q": "B", "q": "b", "j": "b", "g": "c", "M": "c", "m": "w"}, "night": "b"}
+      },
       "harbor": {
         "rooms": ["car-flooded"],
         "events": ["pair+trap@bay", "wide+skiff@bay", "pair+net@bay", "wide+gull@bay"],
@@ -15,7 +117,7 @@
         "plain": ["wide", "pair", "notice", "route"],
         "doors": ["door-open", "door+door-weed", "door+door-boards"],
         "works": 3,
-        "over": {"bay": "tide", "cab": "tide"}
+        "over": {"bay": "tide", "cab": "tide", "door": "step"}
       },
       "torn": {
         "rooms": ["car-benches"],
@@ -51,7 +153,8 @@
           {"2": "gap", "4": "gap-left", "5": "gap-right", "6": "gap-left", "8": "gap-left"},
           {"1": "gap-right", "3": "gap-left", "4": "gap-left", "5": "gap", "7": "gap-left"}
         ],
-        "also": [[{"draw": "scrapes-even", "x": 12, "y": 67}], [{"draw": "scrapes-odd", "x": 12, "y": 67}]]
+        "also": [[{"draw": "scrapes-even", "x": 12, "y": 67}], [{"draw": "scrapes-odd", "x": 12, "y": 67}]],
+        "over": {"door": "step"}
       },
       "blackout": {
         "rooms": ["car-blackout"],
@@ -84,7 +187,8 @@
         "plain": ["wide", "pair", "notice", "advert", "route"],
         "doors": ["door", "door-scuffed"],
         "growth": ["hatch", "lamp-left", "lamp-right", "speaker", "vent", "vent-right"],
-        "works": 1
+        "works": 1,
+        "over": {"door": "step"}
       },
       "ordinary": {
         "events": [
@@ -116,7 +220,8 @@
         "plain": ["wide", "pair", "notice", "advert", "route"],
         "doors": ["door", "door-scuffed"],
         "growth": ["hatch", "lamp-left", "lamp-right", "speaker", "vent", "vent-right"],
-        "works": 6
+        "works": 6,
+        "over": {"door": "step"}
       }
     },
     "finds": {
