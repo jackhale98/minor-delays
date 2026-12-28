@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { fightContent, home, lines } from '../src/content/index.ts';
+import { fightContent, home, lines, map } from '../src/content/index.ts';
 import { scheduled } from '../src/trains/timetable.ts';
 import { cargo } from '../src/rules/finds.ts';
 import { money } from '../src/play/words.ts';
 import type { Game } from '../src/play/game.svelte.ts';
+import alerts from './recorded/alerts-blue.json' with { type: 'json' };
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
 
@@ -15,7 +16,7 @@ let feed: ((url: string) => unknown) | null, asked: string[], kept: Map<string, 
 
 /** A canvas that only counts what's drawn on it. */
 const canvas = () => {
-	const pen: unknown = new Proxy({}, { get: (_, name) => (name === 'createRadialGradient' || name === 'createLinearGradient' ? () => ({ addColorStop() {} }) : name === 'createImageData' ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }) : name === 'getImageData' ? (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray((w || 1) * (h || 1) * 4) }) : () => { if (name === 'drawImage' || name === 'fillRect') drawn++; }), set: () => true });
+	const pen: unknown = new Proxy({}, { get: (_, name) => (name === 'createRadialGradient' || name === 'createLinearGradient' ? () => ({ addColorStop() {} }) : name === 'measureText' ? (text: string) => ({ width: text.length * 6 }) : name === 'createImageData' ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }) : name === 'getImageData' ? (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray((w || 1) * (h || 1) * 4) }) : () => { if (name === 'drawImage' || name === 'fillRect') drawn++; }), set: () => true });
 	return { width: 0, height: 0, getContext: () => pen, toDataURL: () => 'data:,' };
 };
 beforeEach(() => {
@@ -31,6 +32,7 @@ beforeEach(() => {
 	vi.stubGlobal('navigator', { getGamepads: () => [pad] });
 	vi.stubGlobal('matchMedia', () => ({ matches: false }));
 	vi.stubGlobal('devicePixelRatio', 2);
+	vi.stubGlobal('location', { search: '' });
 	vi.stubGlobal('requestAnimationFrame', (go: (t: number) => void) => setTimeout(() => go(Date.now()), 50));
 	vi.stubGlobal('cancelAnimationFrame', clearTimeout);
 	vi.stubGlobal('fetch', async (url: string) => {
@@ -42,10 +44,14 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
+type View = 'Between' | 'Hud' | 'WallMap';
+async function page(screen: View, game: Game): Promise<string> {
+	const [{ render }, { default: view }] = await Promise.all([import('svelte/server'), screen === 'Hud' ? import('../src/play/Hud.svelte') : screen === 'WallMap' ? import('../src/play/WallMap.svelte') : import('../src/play/Between.svelte')]);
+	return render(view, { props: { game } }).body.replace(/<!--[\s\S]*?-->/g, '');
+}
 /** What a screen says, as a player would read it. */
-async function reads(screen: 'Between' | 'Hud', game: Game): Promise<string> {
-	const [{ render }, { default: view }] = await Promise.all([import('svelte/server'), screen === 'Hud' ? import('../src/play/Hud.svelte') : import('../src/play/Between.svelte')]);
-	return render(view, { props: { game } }).body.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;|’/g, '\'').replace(/\s+/g, ' ');
+async function reads(screen: View, game: Game): Promise<string> {
+	return (await page(screen, game)).replace(/<[^>]+>/g, ' ').replace(/&#x27;|’/g, '\'').replace(/\s+/g, ' ');
 }
 /** Home, and its platforms, as the feed names them. */
 const { stations } = lines.get(LINE)!.line, at = stations.findIndex((s) => s.id === HOME), here = [HOME, ...stations[at]!.platforms];
@@ -393,7 +399,7 @@ describe('home', () => {
 		expect(peek(game)).toMatchObject({ health: peek(game).full, phase: 'fight' });
 	});
 	test('the map holds the train, and closes again', async () => {
-		feed = live();
+		feed = (url) => (url.includes('/vehicles') ? vehicles : live()(url));
 		const game = await open(EVENING);
 		await goTo(game, 'map');
 		expect(game.near).toBe('Map');
@@ -531,6 +537,155 @@ describe('asking the MBTA', () => {
 	});
 });
 
+describe('the map at home', () => {
+	/** Everything the MBTA had to say that morning. */
+	const morning = (url: string) => (url.includes('/vehicles') ? vehicles : url.includes('/alerts') ? alerts : live()(url));
+	const atMap = async (when = EVENING) => { const game = await open(when); await goTo(game, 'map'); game.use(); await wait(0.5); return game; };
+	const closeUp = (game: Game) => game.look(() => game.map.choose(HOME)), open1 = map.runs.flatMap((r, i) => (r.open ? [i] : []));
+	/** What it asks for over a while, by the name of the request. */
+	const asks = async (seconds: number) => { asked = []; await wait(seconds); return Object.fromEntries(['predictions', 'vehicles', 'alerts'].map((k) => [k, asked.filter((a) => a === k).length])); };
+
+	test('the whole of it is one request for every line, in place of the line\'s own', async () => {
+		feed = morning;
+		const game = await atMap(), runs = new Set(game.dots.map((d) => map.runs[d.run]!.line.id));
+		expect(game).toMatchObject({ screen: 'map', feed: 'live', map: { up: null } });
+		expect(runs.size).toBeGreaterThan(3);
+		expect(await asks(60)).toEqual({ predictions: 0, vehicles: 3, alerts: 1 });
+		closeUp(game);
+		await wait(30);
+		expect(await asks(60)).toEqual({ predictions: 3, vehicles: 0, alerts: 1 });
+		expect(game.dots.length).toBeGreaterThan(0);
+		for (const d of game.dots) expect(open1).toContain(d.run);
+	});
+	test('going back and forth doesn\'t ask much more, and leaving the page stops it', async () => {
+		feed = morning;
+		const game = await atMap();
+		asked = [];
+		for (let i = 0; i < 60; i++) { await wait(3); if (game.map.up) game.look(() => game.map.back()); else closeUp(game); }
+		expect(asked.length).toBeLessThanOrEqual(3 * 6);
+		hidden = true;
+		expect(await asks(60)).toEqual({ predictions: 0, vehicles: 0, alerts: 0 });
+		hidden = false;
+		game.resume();
+		await wait(100);
+		expect((await asks(60)).vehicles).toBe(0);
+	});
+	test('after a long look at all of it, the platform is still on the live feed', async () => {
+		feed = morning;
+		const game = await atMap(), feeds = new Set<string>();
+		await wait(100);
+		expect(game).toMatchObject({ feed: 'live', alert: { stations: [6] } });
+		game.resume();
+		for (let i = 0; i < 40; i++) { await wait(0.1); feeds.add(game.feed); }
+		expect([...feeds]).toEqual(['live']);
+	});
+	test('with no answer the line runs by the timetable and says so, and nobody guesses at the others', async () => {
+		const game = await atMap(NOON);
+		expect(game.feed).toBe('timetable');
+		expect(game.dots.length).toBeGreaterThan(0);
+		for (const d of game.dots) expect(open1).toContain(d.run);
+		expect(game.alert).toBeNull();
+		closeUp(game);
+		expect(game.feed).toBe('timetable');
+		expect(game.ways).toHaveLength(2);
+	});
+	test('its board has the next train each way, the same as the platform\'s', async () => {
+		feed = morning;
+		const game = await open(EVENING);
+		await goTo(game, 'map');
+		await wait(1);
+		const platform = game.board.map(({ to, when }) => ({ to, when }));
+		game.use(); closeUp(game);
+		await wait(60);
+		for (const way of game.ways) expect(platform).toContainEqual(way);
+		expect(new Set(game.ways.map((w) => w.to)).size).toBe(game.ways.length);
+	});
+	test('after the last train it says when the first one is', async () => {
+		const game = await atMap(NIGHT);
+		closeUp(game);
+		expect(game).toMatchObject({ closed: true, ways: [], dots: [] });
+		expect(game.first).toMatch(/^5:\d\d AM$/);
+	});
+	test('it always opens on all of it, and there\'s never a camp while it\'s open', async () => {
+		const game = await atMap(NOON);
+		closeUp(game); game.look(() => game.map.choose(stations[at + 1]!.id));
+		expect(game.map).toMatchObject({ up: LINE, reading: true });
+		game.resume(); game.use();
+		expect(game.map).toMatchObject({ up: null, reading: false, picked: HOME });
+		expect(game.save.camp).toBeNull();
+	});
+	test('one button steps back and then closes it, and a double tap only steps back', async () => {
+		const game = await atMap(NOON);
+		closeUp(game);
+		await wait(0.5);
+		game.stepBack();
+		expect(game).toMatchObject({ screen: 'map', settled: false, map: { up: null } });
+		await wait(0.2);
+		game.stepBack();
+		expect(game.screen).toBe('map');
+		await wait(0.3);
+		expect(game.settled).toBe(true);
+		game.stepBack();
+		expect(game.screen).toBe('play');
+	});
+	test('stepping up to a line has to settle too, but moving along it doesn\'t', async () => {
+		const game = await atMap(NOON);
+		closeUp(game);
+		expect(game.settled).toBe(false);
+		game.stepBack();
+		expect(game.map.up).toBe(LINE);
+		await wait(0.5);
+		game.look(() => game.map.choose(stations[at + 1]!.id));
+		expect(game.settled).toBe(true);
+	});
+	test.each(['vehicles', 'predictions'])('an answer about %s that comes after it\'s shut changes nothing', async (late) => {
+		let answered = 0;
+		feed = (url) => (url.includes(`/${late}`) && answered < 1 ? new Promise((done) => setTimeout(() => { answered++; done(morning(url)); }, 5000)) : morning(url));
+		const game = await open(NOON);
+		if (late === 'vehicles') { await wait(25); await goTo(game, 'map'); game.use(); await wait(0.5); } else { await goTo(game, 'map'); game.use(); closeUp(game); await wait(0.5); }
+		game.resume();
+		const said = () => JSON.stringify([game.dots, game.ways, game.map.up]), before = said();
+		expect(answered).toBe(0);
+		await wait(6);
+		expect(answered).toBe(1);
+		expect(game.screen).toBe('play');
+		expect(said()).toBe(before);
+	});
+	test('trouble along the whole line is on it in one place, in both views, until a card\'s out', async () => {
+		const wide = { data: alerts.data.filter((a) => a.attributes.cause === 'SIGNAL_PROBLEM') }, says = `${lines.get(LINE)!.line.name}. ${fightContent.shifts.alerts.held!.name}.`;
+		feed = (url) => (url.includes('/alerts') ? wide : morning(url));
+		const game = await atMap(), times = async () => (await reads('WallMap', game)).split(says).length - 1;
+		await wait(2);
+		expect(game.alert).toMatchObject({ kind: 'held', stations: [] });
+		expect(await times()).toBe(1);
+		closeUp(game);
+		await wait(2);
+		expect(await times()).toBe(1);
+		game.look(() => game.map.choose(stations[at + 1]!.id));
+		expect(await times()).toBe(0);
+	});
+	test('the sign over a stop is somewhere a screen reader listens, before there\'s anything on it', async () => {
+		const game = await atMap(NOON), tags = async () => /<div class="tags[^"]*" aria-live="polite">([\s\S]*?)<\/div>/.exec(await page('WallMap', game))?.[1]?.replace(/<[^>]+>/g, '');
+		expect(await tags()).toBe('');
+		game.look(() => game.map.choose('place-pktrm'));
+		expect(await tags()).toBe('Park Street');
+	});
+	test('someone who\'s asked for less movement gets it here too', async () => {
+		expect((await atMap(NOON)).map.calm).toBe(true);
+	});
+	test('trying another hour asks nobody, and stays on the map', async () => {
+		feed = morning;
+		const game = await atMap();
+		closeUp(game);
+		game.pretend('late');
+		expect(await asks(60)).toEqual({ predictions: 0, vehicles: 0, alerts: 0 });
+		expect(game).toMatchObject({ screen: 'map', feed: 'timetable', kind: 'late', map: { up: LINE } });
+		game.pretend(null);
+		await wait(1);
+		expect(game.feed).toBe('live');
+	});
+});
+
 describe('the device', () => {
 	test('it still plays when the browser blocks storage', async () => {
 		blocked = true;
@@ -579,8 +734,11 @@ describe('menus', () => {
 		await wait(0.5);
 		await press(9);
 		expect(game.screen).toBe('paused');
-		await press(9); await press(0); await press(15); await press(14);
-		expect(heard).toEqual(['back', 'choose', 'next', 'last']);
+		await press(9); await press(1); await press(0); await press(15); await press(14); await press(12); await press(13);
+		expect(heard).toEqual(['back', 'back', 'choose', 'right', 'left', 'up', 'down']);
+		// The stick does what the arrows do, once for each push.
+		pad!.axes = [0.9, 0]; await wait(0.5); pad!.axes = [0, 0]; await wait(0.2); pad!.axes = [0, -0.9]; await wait(0.2);
+		expect(heard.slice(7)).toEqual(['right', 'up']);
 	});
 	test('nothing held down carries on through a menu', async () => {
 		const game = await open(NOON);

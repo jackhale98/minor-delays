@@ -1,0 +1,54 @@
+{
+  "id": "Red",
+  "colors": ["#d23b22", "#97281a", "#4b1a17"],
+  "runs": [
+    {
+      "route": "Red",
+      "stops": [
+        "place-asmnl", "place-smmnl", "place-fldcr", "place-shmnl", "place-jfk", "place-andrw", "place-brdwy", "place-sstat", "place-dwnxg", "place-pktrm",
+        "place-chmnl", "place-knncl", "place-cntsq", "place-harsq", "place-portr", "place-davis", "place-alfcl"
+      ],
+      "platforms": { "place-jfk": ["70085", "70086"] },
+      "path": [
+        [206, 150, "place-asmnl"], [206, 130], [206, 128, "place-jfk"], [186, 108], [182, 108, "place-sstat"], [156, 108, "place-dwnxg"],
+        [124, 108, "place-pktrm"], [92, 108], [44, 60], [8, 60, "place-alfcl"]
+      ]
+    },
+    {
+      "route": "Red",
+      "stops": [
+        "place-brntn", "place-qamnl", "place-qnctr", "place-wlsta", "place-nqncy", "place-jfk", "place-andrw", "place-brdwy", "place-sstat", "place-dwnxg",
+        "place-pktrm", "place-chmnl", "place-knncl", "place-cntsq", "place-harsq", "place-portr", "place-davis", "place-alfcl"
+      ],
+      "platforms": { "place-jfk": ["70095", "70096"] },
+      "path": [
+        [228, 162, "place-brntn"], [228, 150], [206, 128, "place-jfk"], [186, 108], [182, 108, "place-sstat"], [156, 108, "place-dwnxg"],
+        [124, 108, "place-pktrm"], [92, 108], [44, 60], [8, 60, "place-alfcl"]
+      ]
+    }
+  ],
+  "stations": {
+    "place-asmnl": { "name": "Ashmont", "platforms": ["70093", "70094", "70261"] },
+    "place-smmnl": { "name": "Shawmut", "platforms": ["70091", "70092"] },
+    "place-fldcr": { "name": "Fields Corner", "platforms": ["70089", "70090"] },
+    "place-shmnl": { "name": "Savin Hill", "platforms": ["70087", "70088"] },
+    "place-jfk": { "name": "JFK/UMass", "platforms": ["70085", "70086", "70095", "70096"] },
+    "place-andrw": { "name": "Andrew", "platforms": ["70083", "70084"] },
+    "place-brdwy": { "name": "Broadway", "platforms": ["70081", "70082"] },
+    "place-sstat": { "name": "South Station", "platforms": ["70079", "70080"] },
+    "place-dwnxg": { "name": "Downtown Crossing", "platforms": ["70020", "70021", "70077", "70078"] },
+    "place-pktrm": { "name": "Park Street", "platforms": ["70075", "70076", "70196", "70197", "70198", "70199", "70200", "71199"] },
+    "place-chmnl": { "name": "Charles/MGH", "platforms": ["70073", "70074"] },
+    "place-knncl": { "name": "Kendall/MIT", "platforms": ["70071", "70072"] },
+    "place-cntsq": { "name": "Central", "platforms": ["70069", "70070"] },
+    "place-harsq": { "name": "Harvard", "platforms": ["70067", "70068"] },
+    "place-portr": { "name": "Porter", "platforms": ["70065", "70066"] },
+    "place-davis": { "name": "Davis", "platforms": ["70063", "70064"] },
+    "place-alfcl": { "name": "Alewife", "platforms": ["70061", "Alewife-01", "Alewife-02"] },
+    "place-brntn": { "name": "Braintree", "platforms": ["70105", "Braintree-01", "Braintree-02"] },
+    "place-qamnl": { "name": "Quincy Adams", "platforms": ["70103", "70104"] },
+    "place-qnctr": { "name": "Quincy Center", "platforms": ["70101", "70102"] },
+    "place-wlsta": { "name": "Wollaston", "platforms": ["70099", "70100"] },
+    "place-nqncy": { "name": "North Quincy", "platforms": ["70097", "70098"] }
+  }
+}

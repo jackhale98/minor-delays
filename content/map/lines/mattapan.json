@@ -1,0 +1,22 @@
+{
+  "id": "Mattapan",
+  "colors": ["#d23b22", "#97281a", "#4b1a17"],
+  "stripe": true,
+  "runs": [
+    {
+      "route": "Mattapan",
+      "stops": ["place-matt", "place-capst", "place-valrd", "place-cenav", "place-miltt", "place-butlr", "place-cedgr", "place-asmnl"],
+      "path": [[150, 156, "place-matt"], [200, 156], [206, 150, "place-asmnl"]]
+    }
+  ],
+  "stations": {
+    "place-matt": { "name": "Mattapan", "platforms": ["70275", "70276"] },
+    "place-capst": { "name": "Capen Street", "platforms": ["70273", "70274"] },
+    "place-valrd": { "name": "Valley Road", "platforms": ["70271", "70272"] },
+    "place-cenav": { "name": "Central Avenue", "platforms": ["70269", "70270"] },
+    "place-miltt": { "name": "Milton", "platforms": ["70267", "70268"] },
+    "place-butlr": { "name": "Butler", "platforms": ["70265", "70266"] },
+    "place-cedgr": { "name": "Cedar Grove", "platforms": ["70263", "70264"] },
+    "place-asmnl": { "name": "Ashmont", "platforms": ["70093", "70094", "70261"] }
+  }
+}

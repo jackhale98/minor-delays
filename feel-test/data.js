@@ -10,8 +10,8 @@ const ST = [
   ['Wood Island', 'The park it was named for was lost to the airport.'],
   ['Orient Heights', 'Blue Line crews report to work here.'],
   ['Suffolk Downs', 'Built like a fortress, with sloping castle walls.'],
-  ['Beachmont', 'A rival stop called Ocean Pier once stood just up the line.'],
-  ['Revere Beach', 'The summer escape for generations of Bostonians.'],
+  ['Beachmont', 'In the 1880s the line had another stop just north, Ocean Pier.'],
+  ['Revere Beach', 'The old railroad ran right beside the beach.'],
   ['Wonderland', 'An amusement park stood here from 1906 to 1911.']
 ];
 const HUB = 4, LAST = ST.length - 1;

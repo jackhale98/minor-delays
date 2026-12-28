@@ -1,0 +1,39 @@
+{
+  "id": "Orange",
+  "colors": ["#ec7c12", "#a8520f", "#50300f"],
+  "runs": [
+    {
+      "route": "Orange",
+      "stops": [
+        "place-forhl", "place-grnst", "place-sbmnl", "place-jaksn", "place-rcmnl", "place-rugg", "place-masta", "place-bbsta", "place-tumnl", "place-chncl",
+        "place-dwnxg", "place-state", "place-haecl", "place-north", "place-ccmnl", "place-sull", "place-astao", "place-welln", "place-mlmnl", "place-ogmnl"
+      ],
+      "path": [
+        [50, 162, "place-forhl"], [106, 162], [156, 112], [156, 108, "place-dwnxg"], [156, 78, "place-state"], [156, 46, "place-haecl"],
+        [156, 32, "place-north"], [156, 26], [174, 8], [222, 8, "place-ogmnl"]
+      ]
+    }
+  ],
+  "stations": {
+    "place-forhl": { "name": "Forest Hills", "platforms": ["70001", "Forest Hills-01", "Forest Hills-02"] },
+    "place-grnst": { "name": "Green Street", "platforms": ["70002", "70003"] },
+    "place-sbmnl": { "name": "Stony Brook", "platforms": ["70004", "70005"] },
+    "place-jaksn": { "name": "Jackson Square", "platforms": ["70006", "70007"] },
+    "place-rcmnl": { "name": "Roxbury Crossing", "platforms": ["70008", "70009"] },
+    "place-rugg": { "name": "Ruggles", "platforms": ["70010", "70011"] },
+    "place-masta": { "name": "Massachusetts Avenue", "platforms": ["70012", "70013"] },
+    "place-bbsta": { "name": "Back Bay", "platforms": ["70014", "70015"] },
+    "place-tumnl": { "name": "Tufts Medical Center", "platforms": ["70016", "70017"] },
+    "place-chncl": { "name": "Chinatown", "platforms": ["70018", "70019"] },
+    "place-dwnxg": { "name": "Downtown Crossing", "platforms": ["70020", "70021", "70077", "70078"] },
+    "place-state": { "name": "State", "platforms": ["70022", "70023", "70041", "70042"] },
+    "place-haecl": { "name": "Haymarket", "platforms": ["70024", "70025", "70203", "70204"] },
+    "place-north": { "name": "North Station", "platforms": ["70026", "70027", "70205", "70206"] },
+    "place-ccmnl": { "name": "Community College", "platforms": ["70028", "70029"] },
+    "place-sull": { "name": "Sullivan Square", "platforms": ["70030", "70031"] },
+    "place-astao": { "name": "Assembly", "platforms": ["70278", "70279"] },
+    "place-welln": { "name": "Wellington", "platforms": ["70032", "70033"] },
+    "place-mlmnl": { "name": "Malden Center", "platforms": ["70034", "70035"] },
+    "place-ogmnl": { "name": "Oak Grove", "platforms": ["70036", "Oak Grove-01", "Oak Grove-02"] }
+  }
+}

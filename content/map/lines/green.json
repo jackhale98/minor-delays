@@ -1,0 +1,119 @@
+{
+  "id": "Green",
+  "colors": ["#1f9a58", "#146a40", "#0f3b2c"],
+  "runs": [
+    {
+      "route": "Green-B",
+      "stops": [
+        "place-lake", "place-sougr", "place-chill", "place-chswk", "place-sthld", "place-wascm", "place-wrnst", "place-alsgr", "place-grigg", "place-harvd",
+        "place-brico", "place-babck", "place-amory", "place-bucen", "place-buest", "place-bland", "place-kencl", "place-hymnl", "place-coecl", "place-armnl",
+        "place-boyls", "place-pktrm", "place-gover"
+      ],
+      "path": [[8, 108, "place-lake"], [50, 108], [66, 124, "place-kencl"], [94, 124, "place-coecl"], [108, 124], [124, 108, "place-pktrm"], [124, 78, "place-gover"]]
+    },
+    {
+      "route": "Green-C",
+      "stops": [
+        "place-clmnl", "place-engav", "place-denrd", "place-tapst", "place-bcnwa", "place-bndhl", "place-sumav", "place-cool", "place-stpul", "place-kntst",
+        "place-hwsst", "place-smary", "place-kencl", "place-hymnl", "place-coecl", "place-armnl", "place-boyls", "place-pktrm", "place-gover"
+      ],
+      "path": [[18, 124, "place-clmnl"], [66, 124, "place-kencl"], [94, 124, "place-coecl"], [108, 124], [124, 108, "place-pktrm"], [124, 78, "place-gover"]]
+    },
+    {
+      "route": "Green-D",
+      "stops": [
+        "place-river", "place-woodl", "place-waban", "place-eliot", "place-newtn", "place-newto", "place-chhil", "place-rsmnl", "place-bcnfd", "place-brkhl",
+        "place-bvmnl", "place-longw", "place-fenwy", "place-kencl", "place-hymnl", "place-coecl", "place-armnl", "place-boyls", "place-pktrm", "place-gover",
+        "place-haecl", "place-north", "place-spmnl", "place-lech", "place-unsqu"
+      ],
+      "path": [
+        [8, 138, "place-river"], [52, 138], [66, 124, "place-kencl"], [94, 124, "place-coecl"], [108, 124], [124, 108, "place-pktrm"],
+        [124, 78, "place-gover"], [149, 53], [149, 46, "place-haecl"], [149, 32, "place-north"], [149, 26], [137, 14, "place-spmnl"], [131, 8],
+        [124, 8, "place-lech"], [106, 26], [92, 26, "place-unsqu"]
+      ]
+    },
+    {
+      "route": "Green-E",
+      "stops": [
+        "place-hsmnl", "place-bckhl", "place-rvrwy", "place-mispk", "place-fenwd", "place-brmnl", "place-lngmd", "place-mfa", "place-nuniv", "place-symcl",
+        "place-prmnl", "place-coecl", "place-armnl", "place-boyls", "place-pktrm", "place-gover", "place-haecl", "place-north", "place-spmnl", "place-lech",
+        "place-esomr", "place-gilmn", "place-mgngl", "place-balsq", "place-mdftf"
+      ],
+      "path": [
+        [30, 150, "place-hsmnl"], [68, 150], [94, 124, "place-coecl"], [108, 124], [124, 108, "place-pktrm"], [124, 78, "place-gover"], [149, 53],
+        [149, 46, "place-haecl"], [149, 32, "place-north"], [149, 26], [137, 14, "place-spmnl"], [131, 8], [124, 8, "place-lech"], [62, 8, "place-mdftf"]
+      ]
+    }
+  ],
+  "stations": {
+    "place-lake": { "name": "Boston College", "platforms": ["70106", "70107"] },
+    "place-sougr": { "name": "South Street", "platforms": ["70110", "70111"] },
+    "place-chill": { "name": "Chestnut Hill Avenue", "platforms": ["70112", "70113"] },
+    "place-chswk": { "name": "Chiswick Road", "platforms": ["70114", "70115"] },
+    "place-sthld": { "name": "Sutherland Road", "platforms": ["70116", "70117"] },
+    "place-wascm": { "name": "Washington Street", "platforms": ["70120", "70121"] },
+    "place-wrnst": { "name": "Warren Street", "platforms": ["70124", "70125"] },
+    "place-alsgr": { "name": "Allston Street", "platforms": ["70126", "70127"] },
+    "place-grigg": { "name": "Griggs Street", "platforms": ["70128", "70129"] },
+    "place-harvd": { "name": "Harvard Avenue", "platforms": ["70130", "70131"] },
+    "place-brico": { "name": "Packard's Corner", "platforms": ["70134", "70135"] },
+    "place-babck": { "name": "Babcock Street", "platforms": ["170136", "170137"] },
+    "place-amory": { "name": "Amory Street", "platforms": ["170140", "170141"] },
+    "place-bucen": { "name": "Boston University Central", "platforms": ["70144", "70145"] },
+    "place-buest": { "name": "Boston University East", "platforms": ["70146", "70147"] },
+    "place-bland": { "name": "Blandford Street", "platforms": ["70148", "70149"] },
+    "place-kencl": { "name": "Kenmore", "platforms": ["70150", "70151", "71150", "71151"] },
+    "place-hymnl": { "name": "Hynes Convention Center", "platforms": ["70152", "70153"] },
+    "place-coecl": { "name": "Copley", "platforms": ["70154", "70155"] },
+    "place-armnl": { "name": "Arlington", "platforms": ["70156", "70157"] },
+    "place-boyls": { "name": "Boylston", "platforms": ["70158", "70159"] },
+    "place-pktrm": { "name": "Park Street", "platforms": ["70075", "70076", "70196", "70197", "70198", "70199", "70200", "71199"] },
+    "place-gover": { "name": "Government Center", "platforms": ["70039", "70040", "70201", "70202"] },
+    "place-clmnl": { "name": "Cleveland Circle", "platforms": ["70237", "70238"] },
+    "place-engav": { "name": "Englewood Avenue", "platforms": ["70235", "70236"] },
+    "place-denrd": { "name": "Dean Road", "platforms": ["70233", "70234"] },
+    "place-tapst": { "name": "Tappan Street", "platforms": ["70231", "70232"] },
+    "place-bcnwa": { "name": "Washington Square", "platforms": ["70229", "70230"] },
+    "place-bndhl": { "name": "Brandon Hall", "platforms": ["70225", "70226"] },
+    "place-sumav": { "name": "Summit Avenue", "platforms": ["70223", "70224"] },
+    "place-cool": { "name": "Coolidge Corner", "platforms": ["70219", "70220"] },
+    "place-stpul": { "name": "Saint Paul Street", "platforms": ["70217", "70218"] },
+    "place-kntst": { "name": "Kent Street", "platforms": ["70215", "70216"] },
+    "place-hwsst": { "name": "Hawes Street", "platforms": ["70213", "70214"] },
+    "place-smary": { "name": "Saint Mary's Street", "platforms": ["70211", "70212"] },
+    "place-river": { "name": "Riverside", "platforms": ["70160", "70161"] },
+    "place-woodl": { "name": "Woodland", "platforms": ["70162", "70163"] },
+    "place-waban": { "name": "Waban", "platforms": ["70164", "70165"] },
+    "place-eliot": { "name": "Eliot", "platforms": ["70166", "70167"] },
+    "place-newtn": { "name": "Newton Highlands", "platforms": ["70168", "70169"] },
+    "place-newto": { "name": "Newton Centre", "platforms": ["70170", "70171"] },
+    "place-chhil": { "name": "Chestnut Hill", "platforms": ["70172", "70173"] },
+    "place-rsmnl": { "name": "Reservoir", "platforms": ["70174", "70175"] },
+    "place-bcnfd": { "name": "Beaconsfield", "platforms": ["70176", "70177"] },
+    "place-brkhl": { "name": "Brookline Hills", "platforms": ["70178", "70179"] },
+    "place-bvmnl": { "name": "Brookline Village", "platforms": ["70180", "70181"] },
+    "place-longw": { "name": "Longwood", "platforms": ["70182", "70183"] },
+    "place-fenwy": { "name": "Fenway", "platforms": ["70186", "70187"] },
+    "place-haecl": { "name": "Haymarket", "platforms": ["70024", "70025", "70203", "70204"] },
+    "place-north": { "name": "North Station", "platforms": ["70026", "70027", "70205", "70206"] },
+    "place-spmnl": { "name": "Science Park/West End", "platforms": ["70207", "70208"] },
+    "place-lech": { "name": "Lechmere", "platforms": ["70500", "70501", "70502"] },
+    "place-unsqu": { "name": "Union Square", "platforms": ["70503", "70504", "Union Square-01", "Union Square-02"] },
+    "place-hsmnl": { "name": "Heath Street", "platforms": ["70260"] },
+    "place-bckhl": { "name": "Back of the Hill", "platforms": ["70257", "70258"] },
+    "place-rvrwy": { "name": "Riverway", "platforms": ["70255", "70256"] },
+    "place-mispk": { "name": "Mission Park", "platforms": ["70253", "70254"] },
+    "place-fenwd": { "name": "Fenwood Road", "platforms": ["70251", "70252"] },
+    "place-brmnl": { "name": "Brigham Circle", "platforms": ["70249", "70250"] },
+    "place-lngmd": { "name": "Longwood Medical Area", "platforms": ["70247", "70248"] },
+    "place-mfa": { "name": "Museum of Fine Arts", "platforms": ["70245", "70246", "71391"] },
+    "place-nuniv": { "name": "Northeastern University", "platforms": ["70243", "70244"] },
+    "place-symcl": { "name": "Symphony", "platforms": ["70241", "70242"] },
+    "place-prmnl": { "name": "Prudential", "platforms": ["70239", "70240"] },
+    "place-esomr": { "name": "East Somerville", "platforms": ["70513", "70514"] },
+    "place-gilmn": { "name": "Gilman Square", "platforms": ["70505", "70506"] },
+    "place-mgngl": { "name": "Magoun Square", "platforms": ["70507", "70508"] },
+    "place-balsq": { "name": "Ball Square", "platforms": ["70509", "70510"] },
+    "place-mdftf": { "name": "Medford/Tufts", "platforms": ["70511", "70512"] }
+  }
+}

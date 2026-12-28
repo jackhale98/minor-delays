@@ -1,0 +1,21 @@
+{
+  "id": "Blue",
+  "colors": ["#2f86ea", "#1d5fae", "#123c70"],
+  "runs": [
+    {
+      "route": "Blue",
+      "path": [
+        [96, 78, "place-bomnl"], [124, 78, "place-gover"], [156, 78, "place-state"], [188, 78, "place-aqucl"], [222, 78, "place-mvbcl"], [232, 78], [286, 24],
+        [354, 24, "place-wondl"]
+      ]
+    }
+  ],
+  "close": {
+    "climbs": "place-mvbcl",
+    "shore": "place-state",
+    "names": {
+      "place-gover": { "at": "below right", "lines": ["Government", "Center"] },
+      "place-state": { "at": "above right" }
+    }
+  }
+}

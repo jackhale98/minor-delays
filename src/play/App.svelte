@@ -3,11 +3,11 @@
 	import Between from './Between.svelte';
 	import { Game } from './game.svelte.ts';
 	import Hud from './Hud.svelte';
-	import LineMap from './LineMap.svelte';
 	import { anyFinger } from './taps.ts';
+	import WallMap from './WallMap.svelte';
 
 	const game = new Game();
-	let canvas: HTMLCanvasElement, screen: HTMLElement, probe: HTMLElement;
+	let canvas: HTMLCanvasElement, screen: HTMLElement, probe: HTMLElement, map = $state<ReturnType<typeof WallMap>>();
 	/** How far in from the right the buttons reach, in letters. Hud.svelte lays them out. */
 	const BUTTONS = 12.6;
 	let upright = $state(false), turned = false, size = $state({ width: 0, height: 0 }), letters = $state(16);
@@ -36,14 +36,15 @@
 
 	const { controls } = game;
 	/** Closes a menu that can be closed without choosing. */
-	const back = () => { if (game.screen === 'paused' || game.screen === 'map' || game.screen === 'weapons' || game.screen === 'camp' || game.screen === 'skip' || game.screen === 'lit') game.resume(); };
+	const back = () => { if (game.screen === 'paused' || game.screen === 'weapons' || game.screen === 'camp' || game.screen === 'skip' || game.screen === 'lit') game.resume(); };
 	/** A controller moves between buttons and presses them. Where a press could cost something, a button has to be picked first. */
 	game.onmenu = (choice) => {
 		if (!game.settled) return;
+		if (map) { map.menu(choice); return; }
 		if (choice === 'back') { back(); return; }
-		const all = [...screen.querySelectorAll<HTMLButtonElement>(game.screen === 'map' ? '.map button' : '.over button')], at = all.indexOf(document.activeElement as HTMLButtonElement);
+		const all = [...screen.querySelectorAll<HTMLButtonElement>('.over button')], at = all.indexOf(document.activeElement as HTMLButtonElement);
 		if (choice === 'choose') (all[at] ?? (game.screen === 'choose' || game.screen === 'fork' || game.screen === 'skip' ? undefined : all.find((b) => b.matches('.go'))))?.click();
-		else all[at < 0 ? 0 : (at + (choice === 'next' ? 1 : all.length - 1)) % all.length]?.focus({ focusVisible: true } as FocusOptions);
+		else all[at < 0 ? 0 : (at + (choice === 'right' || choice === 'down' ? 1 : all.length - 1)) % all.length]?.focus({ focusVisible: true } as FocusOptions);
 	};
 	function down(e: PointerEvent) {
 		if (game.screen !== 'play') return;
@@ -52,6 +53,7 @@
 		canvas.setPointerCapture(e.pointerId);
 	}
 	function key(e: KeyboardEvent, held: boolean) {
+		if (map) { if (held && !e.metaKey && !e.ctrlKey && game.settled && map.key(e)) e.preventDefault(); return; }
 		if (held && !e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) { if (game.screen === 'play') game.pause(); else back(); }
 		if (held && !e.repeat) game.touched();
 		if (game.screen === 'play' && !e.metaKey && !e.ctrlKey && controls.key(e.code, held, e.repeat)) e.preventDefault();
@@ -65,7 +67,7 @@
 	<div bind:this={probe} class="probe"></div>
 	<canvas bind:this={canvas} style:width="{size.width}px" style:height="{size.height}px" aria-label="Game view"
 		onpointerdown={down} onpointermove={(e) => controls.move(e.pointerId, e.clientX, e.clientY, screen.clientHeight * 0.105)} onpointerup={(e) => controls.up(e.pointerId)} onpointercancel={(e) => controls.up(e.pointerId)}></canvas>
-	{#if game.screen === 'map'}<LineMap {game} />{:else}<Hud {game} />{/if}
+	{#if game.screen === 'map'}<WallMap {game} bind:this={map} />{:else}<Hud {game} />{/if}
 	{#if game.screen !== 'map' && game.screen !== 'play'}<Between {game} />{/if}
 </main>
 {#if upright}

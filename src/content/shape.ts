@@ -7,7 +7,7 @@ interface Maybe { maybe: Check }
 /** One entry for every field of T. The compiler asks for any that are missing here, and for `maybe` wherever a field is optional. */
 export type Fields<T> = { [K in keyof T]-?: {} extends Pick<T, K> ? Maybe : Check };
 
-const expected = (what: string, ok: (value: unknown) => boolean): Check => (value, where, say) => { if (!ok(value)) say(`${where} should be ${what}, and it's ${value === undefined ? 'missing' : JSON.stringify(value)}.`); };
+export const expected = (what: string, ok: (value: unknown) => boolean): Check => (value, where, say) => { if (!ok(value)) say(`${where} should be ${what}, and it's ${value === undefined ? 'missing' : JSON.stringify(value)}.`); };
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 export const maybe = (check: Check): Maybe => ({ maybe: check });

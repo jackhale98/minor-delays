@@ -1,0 +1,39 @@
+# A kettle on an amber sign, hung on the map over the station that's home.
+
+# With the whole map in view.
+[far]
+.kkkkkkkkkkkkk.
+kaaaaaaaaaaaaYk
+kaaaakkkkaaaaYk
+kaaakaaaakaaaYk
+kaaakaaaakaakYk
+kaaakkkkkkakaYk
+kaakkkkkkkkkaYk
+kaakkkkkkkkaaYk
+kaakkkkkkkkaaYk
+kaaakkkkkkaaaYk
+kaYYYYYYYYYYYYk
+.kkkkkkkkkkkkk.
+......kkk......
+.......k.......
+
+# With one line up close.
+[near]
+.kkkkkkkkkkkkkkkkkkk.
+kaaaaaaaaaaaaaaaaaaYk
+kaaaaaaakkkkaaaaaaaYk
+kaaaaaakaaaakaaaaaaYk
+kaaaaakaaaaaakaaaaaYk
+kaaaaakaaaaaakaakkaYk
+kaaaaakkkkkkkkakkaaYk
+kaaaakkkkkkkkkkkaaaYk
+kaaakkwkkkkkkkkkaaaYk
+kaaakkwkkkkkkkkaaaaYk
+kaaakkkkkkkkkkkaaaaYk
+kaaakkkkkkkkkkkaaaaYk
+kaaaakkkkkkkkkaaaaaYk
+kaaaaaaaaaaaaaaaaaaYk
+kYYYYYYYYYYYYYYYYYYYk
+.kkkkkkkkkkkkkkkkkkk.
+.........kkk.........
+..........k..........
