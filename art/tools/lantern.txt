@@ -1,32 +1,67 @@
-# A stand-in, until the real one is approved. It shows how charged the weapon is: low, some, more, full.
-# The pin is where it hangs from.
+# The Track Walker's lantern. It shows the charge in her weapon: low, some, more, full.
+# The pin is the top of the handle, just under her hand.
+# "tilted" is for when the brakes throw her. That always empties the charge, so it's only drawn low.
+# "out" isn't used by her.
 
-pin 1 0
+pin 2 0
 
 [low]
-.g.
-ggg
-nnn
-nan
-GGG
+.ggg.
+g...G
+gGGGG
+.nnn.
+nnnnn
+nnann
+.aaa.
+gGGGG
 
 [some]
-.g.
-ggg
-nnn
-aaa
-GGG
+.ggg.
+g...G
+gGGGG
+.nnn.
+nnann
+naaan
+.aaa.
+gGGGG
 
 [more]
-.g.
-ggg
-nan
-aaa
-GGG
+.ggg.
+g...G
+gGGGG
+.nan.
+naaan
+naaan
+.aaa.
+gGGGG
 
 [full]
-.g.
-ggg
-awa
-www
-GGG
+.ggg.
+g...G
+gGGGG
+.aaa.
+aawaa
+awlwa
+.www.
+gGGGG
+
+[tilted]
+pin 1 0
+.gg.....
+g..gG...
+g..GGn..
+.gGGnnn.
+.GGnnnaG
+..nnnaaG
+...nAaG.
+....GG..
+
+[out]
+.ggg.
+g...G
+gGGGG
+.nnn.
+nnnnn
+nnnnn
+.nnn.
+gGGGG
