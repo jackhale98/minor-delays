@@ -93,7 +93,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 - The web address people will use. Suggested: `delays.standclear.org`. Settle it before telling people about the game, because saves and passkeys don't move between addresses.
 - What the surroundings do on the lines after the Blue Line.
 - Whether a skip works on the way home too. Suggested: yes. The owner can try it that way first.
-- What tickets buy, and whether you get cards or tickets at a stop, never both. The plan has a suggestion.
+- What else tickets buy, besides a ride to a zone, and whether you get cards or tickets at a stop, never both. The plan has a suggestion.
 - Whether the light switch at home is the right way to start a fight while you wait. It's built, to try.
 - Changing lines. The owner wants it to be slick. The plan suggests running through the real passage to catch a real train on the other line.
 - The 12 Blue Line station ideas: which should change?
