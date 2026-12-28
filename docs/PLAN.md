@@ -64,7 +64,7 @@ The hour changes how a shift plays, never how much it pays. These are weekday ga
 
 ## Stations and progress
 
-The long goal is to light every station, in whatever order you choose. The first part of the Blue Line (12) comes first, then Orange (20), the rest of Blue, Red (22), Mattapan (8), Green (69), the ferries (13) and Commuter Rail (143).
+The long goal is to light every station, in whatever order you choose. Part of the Blue Line's 12 come first, then Orange (20), the rest of Blue, Red (22), Mattapan (8), Green (69), the ferries (13) and Commuter Rail (143).
 
 - **Lit stations stay lit.** Each one heals you once a trip, so clearing nearby stations makes far ones reachable.
 - **Each lit station sends a survivor home.** Each one opens something for good: a weapon, a tool, a better start, a story.
@@ -170,7 +170,7 @@ With nothing bought, on an ordinary weekday, the test bot lights a station this 
 
 The train stops with the gap between two cars at the middle of the platform, and there's a doorway into each. They're the real cars, in their real order. You choose by looking: laundry in the windows, a flood line, wall-to-wall growth. Each one has its own reward, so a packed car can be worth it. The same choice comes at every stop when you stay on. The owner agreed to all of this.
 
-**How full each car is comes from the MBTA where it counts people.** On December 28 it did for nearly every Orange Line car, some on the Red Line, and none on the Blue, Green or Mattapan Lines. Where it doesn't, the game has to make it up. It's built to go by how full the whole train would be.
+**How full each car is comes from the MBTA where it counts people.** On December 28 it did for nearly every Orange Line car, some on the Red Line, and none on the Blue, Green or Mattapan Lines. Where it doesn't, the game has to make it up, and it'll go by how full the whole train would be.
 
 *Suggested:*
 
@@ -248,7 +248,7 @@ The facts are already in Stand Clear's passport. How each one plays is a proposa
 | Wood Island | Named for a park mostly lost to Logan Airport | The park has come back up through the platform |
 | Orient Heights | Crews report here, and a 1967 map hung until the rebuild | Crew room and workshop. Second boss, in the yard |
 | Suffolk Downs | A racetrack station with sloping castle walls | Enemies run laps, and you can time them |
-| Beachmont | The line once had a stop here called Ocean Pier, probably to compete with a rival railroad | Boardwalk planks that give way |
+| Beachmont | The line once had a stop called Ocean Pier just up the track, probably to compete with a rival railroad | Boardwalk planks that give way |
 | Revere Beach | An open trench by the beach | Sand, and a tide that comes in and out |
 | Wonderland | An amusement park stood here from 1906 to 1911 | A dark fairground. Final boss of the line |
 
