@@ -4,6 +4,9 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 28, 2026 | Skipping the wait is something you find and use up. You start with two and can hold three. The tunnel is open when your next train is more than 10 minutes off | The owner's idea and their yes to the numbers. The real trains matter more when you can't always wave the wait away |
+| Dec 28, 2026 | The calmer wall map is the one to build: every name readable, two drawings at most, one thing about each stop | The owner said yes after seeing it |
+| Dec 28, 2026 | State's drawings go in, with the new barricades and the current in the puddles | The owner said yes after seeing them |
 | Dec 28, 2026 | The landing page has two or three very good ads, met one at a time as you scroll | The owner would sooner have a few good jokes than a car packed with them |
 | Dec 28, 2026 | You collect two things: old fare cards with whatever's left on them, which pay for weapons, and Commuter Rail tickets by zone, which pay for you. The game never says CharlieCard | The owner wanted a currency that belongs to Boston, and said yes to these two. The MBTA has filed for a trademark on the name |
 | Dec 28, 2026 | The finished growth, Blue Line cars and Maverick go in, once Maverick's bench is against the wall | The owner said yes after seeing them |
@@ -11,7 +14,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 | Dec 28, 2026 | You can travel either way from any station you've cleared | The owner asked for it. Riding home needs it too |
 | Dec 28, 2026 | The outsides of the trains get as much care as the insides. The real car's number decides how each one looks | The owner wants them more charming. A train you recognize is worth waiting for |
 | Dec 28, 2026 | Benches go against the wall, and nothing stands beside the tracks | The owner pointed it out. It's how the T is |
-| Dec 28, 2026 | The train home is a real one. Try it with no skipping the wait. Camp is how you save and leave | The owner's idea. If you can always save and go, waiting for the real train is a choice |
+| Dec 28, 2026 | The train home is a real one. Try it with no free skipping of the wait. Camp is how you save and leave | The owner's idea. If you can always save and go, waiting for the real train is a choice |
 | Dec 28, 2026 | You're paid for stops by how far out they are. Ride home and you keep all of it, go down and you keep half | The owner said this grind works |
 | Dec 28, 2026 | What you collect belongs to Boston, such as old fare cards or Commuter Rail tickets that are worth different amounts | The owner wanted something more particular to Boston than copper and fuses |
 | Dec 28, 2026 | The landing page is a train car you scroll along, with spoof ads on its walls. No station facts on it | Picked by the owner from three. It shows the game being played, and the jokes are about the world |
@@ -54,7 +57,6 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 - The web address people will use. Suggested: `delays.standclear.org`. Settle it before the landing page goes up, because saves and passkeys don't move between addresses.
 - What the surroundings do on the lines after the Blue Line.
 - Home: what's in it, and whether the hold-out starts with a switch. The plan has a suggestion, and the switch is built to try.
-- Whether skipping the wait is something you find and use up. The owner's idea. Suggested: yes. Start with two, hold three, and the tunnel opens when a train is more than 10 minutes off.
 - Changing lines. The owner wants it to be slick. The plan suggests running through the real passage to catch a real train on the other line.
 - Places beyond the stations: which comes first, and what unlocks what. Suggested: Aquarium, with rubber boots from the survivor who comes home from there.
 - The 12 Blue Line station ideas: which should change?

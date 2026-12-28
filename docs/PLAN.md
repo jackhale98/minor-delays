@@ -77,7 +77,7 @@ The map looks like the T's: thick colored lines, white stops, the branches where
 - It's dark, and each station you light lights the map around it.
 - Every subway line is on it from the first day, dark until it can be played. You open one line at a time.
 - Home is in the middle and the dark lines run out from it. The bulbs on the lines are the trains running now, like the real map made of light bulbs at Maverick. One request covers every subway line, sent only while the map is open. There were 100 trains out when this was tried on a Monday morning.
-- The notes could be drawings of places beyond the stations. Suggested: no more than two at a time.
+- The notes are drawings of places beyond the stations, no more than two at a time. Tap a stop and it says one thing about it. The owner said yes to the draft. Notes go up as those places are built.
 - Menus are made of things from a station. Paper is for reading, the amber board is only for trains, and fare cards and tickets are only for spending.
 
 ### Home
@@ -108,7 +108,7 @@ Playing makes you stronger for good, the way it does in Hades. There's some grin
 - **Light a station and one power comes home too.** You pick one you're carrying to hang on the workbench, and take one from the bench each time you set off. The station's survivor brings something new as well.
 - **About 20 shifts to light the Blue Line,** with something to buy every two or three.
 
-The owner's idea, to try: **the train home is a real one, and you can't skip the wait for it.** Camp is there if you can't stay, and so is a favor, if you have one (below). It's 4 or 5 minutes at rush hour on a weekday, and up to 13 from Wonderland near midnight. If no train is due that way for 10 minutes, as when buses replace them or it's after the last one, you can walk home through the tunnels and keep everything, the same as riding.
+The owner's idea, to try: **the train home is a real one, and you wait for it.** Camp is there if you can't stay, and so is a skip, if you have one left (below). It's 4 or 5 minutes at rush hour on a weekday, and up to 13 from Wonderland near midnight. If no train is due that way for 10 minutes, as when buses replace them or it's after the last one, you can walk home through the tunnels and keep everything, the same as riding.
 
 **What you collect** belongs to Boston. The owner's examples were old CharlieCards and Commuter Rail tickets, and they agreed to these two:
 
@@ -117,7 +117,7 @@ The owner's idea, to try: **the train home is a real one, and you can't skip the
 - **Commuter Rail tickets, by zone.** People were carrying them when they left. The real zones run from 1A to 10, and the farther out you find one, the higher its zone. They pay for you, at an old fare machine at home: more health, a second dash, a faster charge, getting up once after you go down. The best ones need a high zone.
 - **They're our own cards and tickets.** The game never says CharlieCard or shows Charlie. The MBTA has filed for a trademark on the name.
 
-**Skipping the wait could be something you find and use up.** That's the owner's idea, and whether it's too harsh depends on how long the waits are. At State, from the timetable:
+**Skipping the wait is something you find and use up.** The owner's idea, and they agreed to the numbers below. Whether it's too harsh depends on how long the waits are. At State, from the timetable:
 
 | | Next train, either way | Next train, one way |
 |---|---|---|
@@ -126,10 +126,11 @@ The owner's idea, to try: **the train home is a real one, and you can't skip the
 | Weekend midday | 2, up to 5 | 4, up to 8 |
 | Weekday after 10 pm | 3, up to 12 | 5, up to 14 |
 
-So it isn't too harsh by day: that's about as long as it takes to pick a weapon and look at the map. Late at night it would be. *Suggested, not agreed:*
+So it isn't too harsh by day: that's about as long as it takes to pick a weapon and look at the map. Late at night it would be, so nobody gets stuck without one.
 
-- **It's a favor from Dispatch,** and the next train comes early. You start with two, can hold three, and find more at stops and in the places beyond stations. It works on the way home too.
-- **Nobody gets stuck without one.** If the next train your way is more than 10 minutes off, the tunnel is open and you can walk, out or home.
+- **You start with two, can hold three, and find more by exploring:** at stops for now, and in the places beyond stations once there are some. With trains coming both ways, you pick which one to skip to.
+- **If the next train your way is more than 10 minutes off, the tunnel is open** and you can walk, out or home.
+- *Suggested:* one works on the way home too. It's built that way, for the owner to try.
 
 *Also suggested:*
 
