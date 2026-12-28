@@ -1,0 +1,7 @@
+{
+  "name": "Rubber boots",
+  "voice": "harbormaster",
+  "text": "Live water charges you. It can't hurt you.",
+  "max": 1,
+  "gives": { "boots": 1 }
+}

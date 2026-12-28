@@ -1,5 +1,5 @@
 import type { Behavior, Found } from './content.ts';
-import { apart, clamp, die, gift, hit, hurt, say, wake } from './hits.ts';
+import { apart, arc, clamp, die, gift, hit, hurt, say, wake } from './hits.ts';
 import { between, pick, random } from './random.ts';
 import type { Growth, Sim } from './state.ts';
 import { crash, keepOut, place, shockAt, thing } from './surroundings.ts';
@@ -112,13 +112,17 @@ const BEHAVE: { [K in Behavior['do']]: (s: Sim, e: Growth, b: Extract<Behavior, 
 const spit = (s: Sim, e: Growth, angle: number, speed: number) => void s.fight.spits.push({ x: e.x, y: e.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, left: 4, by: e.kind });
 
 export function spits(s: Sim, dt: number): void {
-	const { fight } = s, p = fight.player, walls = fight.things.filter((t) => thing(s, t).stops?.includes('spit'));
+	// A trail only burns spit while you walk, or one step and then standing still would keep you safe for good.
+	const { fight } = s, p = fight.player, walls = fight.things.filter((t) => thing(s, t).stops?.includes('spit')), burns = p.still > 0 ? 0 : s.content.weapons[s.run.weapon]!.moving?.find((part) => part.do === 'trail')?.burns ?? 0;
 	for (const o of fight.spits) {
 		o.x += o.vx * dt;
 		o.y += o.vy * dt;
 		o.left -= dt;
 		if (o.x < 10 || o.x > fight.width - 10 || o.y < fight.top - 4 || o.y > fight.bottom + 8 || walls.some((t) => apart(o, t) < t.size)) o.left = 0;
-		else if (apart(o, p) < 7 && p.dashing <= 0) { hurt(s, o, o.by); o.left = 0; }
+		else {
+			const at = burns ? p.trail.find((t) => apart(o, t) < burns) : undefined;
+			if (at) { arc(s, at, o); o.left = 0; } else if (apart(o, p) < 7 && p.dashing <= 0) { hurt(s, o, o.by); o.left = 0; }
+		}
 	}
 	fight.spits = fight.spits.filter((o) => o.left > 0);
 }

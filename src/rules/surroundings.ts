@@ -1,5 +1,5 @@
 import type { Touch } from './content.ts';
-import { apart, arc, clamp, hit, hurt, say } from './hits.ts';
+import { apart, arc, clamp, gift, hit, hurt, say } from './hits.ts';
 import type { Growth, Sim, ThingHere } from './state.ts';
 
 // What happens when a hit meets the place it lands in:
@@ -98,7 +98,8 @@ export function surroundings(s: Sim, dt: number): void {
 			hit(s, e, CURRENT.damage, { place: true });
 		}
 		const under = off.find((t) => inside(t, player));
-		if (under) hurt(s, under, under.kind);
+		if (under && gift(s, 'boots')) player.charge = 1;
+		else if (under) hurt(s, under, under.kind);
 	}
 	for (const w of fight.wires) {
 		w.age += dt;

@@ -29,7 +29,7 @@ const part = parts<WeaponPart>({
 	volley: { shots: more, damage: more, range: more, every: more, spread: amount },
 	around: { shots: more, damage: more, through: amount },
 	zap: { damage: more, range: more, every: more },
-	trail: { length: more, gap: more },
+	trail: { length: more, gap: more, burns: maybe(more) },
 	'set-off': { damage: more, charged: amount, reach: more },
 	chain: { damage: more, hits: more, first: more, next: more, stun: amount }
 });

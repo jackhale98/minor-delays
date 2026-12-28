@@ -29,6 +29,7 @@ export class Bot {
 	}
 
 	#think({ run, content }: Shift): Input {
+		const boots = Object.keys(run.powers).some((id) => content.powers[id]?.gives.boots);
 		const f = run.fight!, p = f.player, size = (kind: string) => content.enemies[kind]!.size;
 		const trails = !!content.weapons[run.weapon]!.moving?.some((part) => part.do === 'trail');
 		const awake = f.growth.filter((e) => !e.asleep), reach = (e: Growth) => apart(e, p) - size(e.kind) + (e.asleep ? 60 : 0), near = f.growth.reduce<Growth | null>((best, e) => (!best || reach(e) < reach(best) ? e : best), null), close = near ? apart(near, p) : 999;
@@ -43,9 +44,9 @@ export class Bot {
 		}
 		for (const o of f.spits) if (apart(o, p) < 40) sidestep(o, o.vx, o.vy, 0.9);
 		for (const spark of f.sparks) if (apart(spark, p) < 34) flee(spark, 60);
-		for (const t of f.things) if (t.live !== null && inside(t, p)) flee(t, 120);
+		if (!boots) for (const t of f.things) if (t.live !== null && inside(t, p)) flee(t, 120);
 		for (const w of f.wires) if (Math.abs(p.x - w.tipX) < 34) { x += (p.x >= w.tipX ? 1 : -1) * 60; }
-		const threat = f.things.some((t) => t.live !== null && inside(t, p)) || f.wires.some((w) => Math.abs(p.x - w.tipX) < 20);
+		const threat = (!boots && f.things.some((t) => t.live !== null && inside(t, p))) || f.wires.some((w) => Math.abs(p.x - w.tipX) < 20);
 		x += (f.width / 2 - p.x) * 0.12;
 		y += ((f.top + f.bottom) / 2 - p.y) * 0.4;
 		const danger = Math.hypot(x, y);

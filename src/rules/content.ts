@@ -13,8 +13,8 @@ export type WeaponPart =
 	| { do: 'around'; shots: number; damage: number; through: number }
 	/** Shocks the nearest growth. */
 	| { do: 'zap'; damage: number; range: number; every: number }
-	/** Lays a trail where you walk, for `set-off` to use. */
-	| { do: 'trail'; length: number; gap: number }
+	/** Lays a trail where you walk, for `set-off` to use. While you walk, spit burns up if it comes within `burns` of it. */
+	| { do: 'trail'; length: number; gap: number; burns?: number }
 	/** Sets the trail off, harder the more you're charged. */
 	| { do: 'set-off'; damage: number; charged: number; reach: number }
 	/** Jumps from growth to growth, stunning each. */
@@ -55,7 +55,8 @@ export const GIFTS = {
 	shots: 'more shots in a release',
 	trail: 'a longer trail',
 	shoveShock: 'damage from a shove',
-	rustBurst: 'damage around a corroded growth when it dies'
+	rustBurst: 'damage around a corroded growth when it dies',
+	boots: 'live water charges you up and can\'t hurt you'
 } as const;
 export type Gift = keyof typeof GIFTS;
 

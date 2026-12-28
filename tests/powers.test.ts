@@ -4,16 +4,18 @@ import type { FightContent, Weapon } from '../src/rules/content.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import { board, COIL, did, empty, f, put, RIVET, run, start, thing } from './rules.ts';
 
-/** A car with a coil in it and these powers taken. The coil's steady zap does 2.2 to the nearest. */
+/** What the coil's steady zap does to the nearest growth. Read from its file, so tuning it doesn't break these. */
+const ZAP = fightContent.weapons[COIL]!.standing!.find((part) => part.do === 'zap')!.damage;
+/** A car with a coil in it and these powers taken. */
 function having(powers: Record<string, number>, weapon = COIL, content = fightContent): Shift { const s = empty(weapon, content); s.run.powers = powers; return s; }
 const hurtBy = (health: number) => +(50 - health).toFixed(2);
 
 describe('what each power does', () => {
 	test('Arc weld: hits jump to one more for each time it\'s taken, for half', () => {
 		const zap = (level: number) => { const s = having(level ? { 'arc-weld': level } : {}), p = f(s).player, row = [30, 60, 90, 120].map((x) => put(s, 'crawler', p.x + x, p.y)); p.fire = 0; run(s, 0.05); return row.map((e) => hurtBy(e.health)); };
-		expect(zap(0)).toEqual([2.2, 0, 0, 0]);
-		expect(zap(1)).toEqual([2.2, 1.1, 0, 0]);
-		expect(zap(2)).toEqual([2.2, 1.1, 1.1, 0]);
+		expect(zap(0)).toEqual([ZAP, 0, 0, 0]);
+		expect(zap(1)).toEqual([ZAP, ZAP / 2, 0, 0]);
+		expect(zap(2)).toEqual([ZAP, ZAP / 2, ZAP / 2, 0]);
 	});
 	test('Corrode: eats away for three seconds, then stops', () => {
 		const s = having({ corrode: 1 }), p = f(s).player, e = put(s, 'crawler', p.x + 40, p.y);
@@ -21,7 +23,21 @@ describe('what each power does', () => {
 		run(s, 0.05);
 		p.fire = 1e6;
 		run(s, 5);
-		expect(hurtBy(e.health)).toBeCloseTo(2.2 + 0.9 * 3, 0);
+		expect(hurtBy(e.health)).toBeCloseTo(ZAP + 0.9 * 3, 0);
+	});
+	test('Rubber boots: live water charges you and can\'t hurt you, whatever you carry', () => {
+		const wade = (powers: Record<string, number>, weapon: string) => {
+			const s = having(powers, weapon), p = f(s).player;
+			thing(s, 'puddle', p.x, p.y, 40);
+			f(s).things.at(-1)!.live = 0.05;
+			Object.assign(p, { safe: 0, charge: 0 });
+			run(s, 0.2, { x: 0.1, y: 0 });
+			return [s.run.health, f(s).player.charge > 0.9];
+		};
+		for (const weapon of [RIVET, COIL]) {
+			expect(wade({}, weapon)).toEqual([4, false]);
+			expect(wade({ 'rubber-boots': 1 }, weapon)).toEqual([5, true]);
+		}
 	});
 	test('Quick charge: 40% faster', () => {
 		const charge = (powers: Record<string, number>) => { const s = having(powers); run(s, 0.5, { x: 1, y: 0 }); return f(s).player.charge; };
