@@ -3,6 +3,7 @@
 outline k
 foot 3
 hides 21
+top 13
 ways whole beans squash corn
 
 [whole]

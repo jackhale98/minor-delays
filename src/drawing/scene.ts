@@ -63,7 +63,7 @@ export class Scene {
 		this.#g = canvas.getContext('2d', { alpha: false })!;
 		this.#sprites = new Sprites(art);
 		this.#effects = new Effects(art);
-		this.#growing = new Growing(content);
+		this.#growing = new Growing(content, (t) => this.#tall(t));
 	}
 
 	/** The size of the screen in its own pixels, how much of each side a notch covers, and how much the buttons at the right do. */
@@ -91,7 +91,7 @@ export class Scene {
 		if (atPlatform(fight) && (this.#trains?.line !== run.line || this.#trains.width !== fight.width)) this.#trains = new Trains(this.art, this.content, run.line, here.color, fight.width, where.doors);
 		this.#trains?.clear();
 		this.#effects = new Effects(this.art);
-		this.#growing = new Growing(this.content);
+		this.#growing = new Growing(this.content, (t) => this.#tall(t));
 		this.#who = Object.assign(remember(), { x: fight.player.x, y: fight.player.y });
 		this.#speed = this.#gone = this.#lit = 0;
 	}
@@ -258,7 +258,7 @@ export class Scene {
 		for (const t of fight.things) if (!this.art.things[t.kind]!.notes.water) all.push([t.y, () => this.#thing(run, fight, t)]);
 		for (const e of fight.growth) { const at = this.#growing.place(e); all.push([at.depth, () => this.#growth(fight, e, at.x, at.y)]); }
 		// What's left of a rooted one still stands. The rest is on the floor, under everything alive.
-		for (const d of this.#growing.dying) if (this.content.enemies[d.kind]!.rooted) all.push([d.y, () => this.#remains(d)]); else this.#remains(d);
+		for (const d of this.#growing.dying) if (d.onto || this.content.enemies[d.kind]!.rooted) all.push([d.onto ?? d.y, () => this.#remains(d)]); else this.#remains(d);
 		for (const h of fight.hearts) if (h.left > 2 || !this.#blink(8, h.left)) all.push([h.y, () => { this.#shadow(h.x, h.y, 6); this.#put(this.#sprites.still('tools', 'cell', 'whole'), h.x, h.y - 2 + (this.calm ? 0 : Math.sin(fight.time * 5) * 1.5)); }]);
 		const { bait } = fight;
 		if (bait) all.push([bait.y, () => { this.#shadow(bait.x, bait.y, 8); this.#put(this.#sprites.still('tools', 'cell', Math.floor(bait.left * (6 + (3.4 - bait.left) * 4)) % 2 ? 'lit' : 'whole'), bait.x, bait.y); }]);
@@ -273,6 +273,11 @@ export class Scene {
 	}
 	/** A thing drawn more than one way has a "ways" note that lists them, and where it stands decides which it is. */
 	#way(drawing: string, t: ThingHere): string { const { ways } = this.art.things[drawing]!.notes; return ways ? String(ways[(Math.round(t.x) * 7 + Math.round(t.y) * 3) % ways.length]) : 'whole'; }
+	/** How high something is, up to the first row that's wide enough to stand on. A "top" note says where that is when it's covered in plants. */
+	#tall(t: ThingHere): number {
+		const { notes, frames } = this.art.things[t.kind]!, { rows } = frames[this.#way(t.kind, t)] ?? Object.values(frames)[0]!, first = rows.findIndex((r) => r.replaceAll('.', '').length > r.length * 0.4);
+		return note(notes, 'top', rows.length - first - note(notes, 'foot', 0));
+	}
 	#thing(run: Run, fight: Fight, t: ThingHere): void {
 		const g = this.#g, { health } = this.content.things[t.kind]!, drawing = this.#dressed?.layout.looks?.[t.kind] ?? t.kind, how = frameOf(t.health, health, this.#unread && !this.calm && !!this.art.things[drawing]!.frames.glint, fight.time), worn = how === 'whole' ? this.#way(drawing, t) : how, s = this.#sprites.still('things', drawing, worn);
 		if (!this.art.things[t.kind]!.notes.rise) this.#shadow(t.x, t.y + 1, t.size * 2 + 4);
@@ -289,7 +294,7 @@ export class Scene {
 		g.beginPath();
 		g.rect(Math.round(t.x) - hides, Math.round(t.y) + s.y, hides * 2, s.image.height);
 		g.clip();
-		for (const e of fight.growth) if (behind(e)) { const at = this.#growing.place(e); this.#growth(fight, e, at.x, at.y, true); }
+		for (const e of fight.growth) if (behind(e)) { const at = this.#growing.place(e); if (at.depth < t.y) this.#growth(fight, e, at.x, at.y, true); }
 		if (behind(fight.player)) this.#you(run, fight, true);
 		g.restore();
 	}
@@ -393,7 +398,7 @@ export class Scene {
 		const g = this.#g, { palette } = this.art, p = fight.player, lamp = (color: string, x: number, y: number, r: number) => g.drawImage(glow(color, r), Math.round(x - r), Math.round(y - r));
 		g.globalCompositeOperation = 'lighter';
 		g.globalAlpha = GLOW;
-		for (const e of fight.growth) if (!e.asleep && !this.#growing.spent(e)) { const { notes } = this.art.enemies[e.kind]!; lamp(palette[String(notes.glow?.[0] ?? 'P')]!, e.x, e.y - note(notes, 'glow', 5, 2), note(notes, 'glow', 14, 1)); }
+		for (const e of fight.growth) if (!e.asleep && !this.#growing.spent(e)) { const { notes } = this.art.enemies[e.kind]!, at = this.#growing.place(e); lamp(palette[String(notes.glow?.[0] ?? 'P')]!, at.x, at.y - note(notes, 'glow', 5, 2), note(notes, 'glow', 14, 1)); }
 		for (const o of fight.spits) lamp(palette.p!, o.x, this.#rise(o) - 2, 11);
 		// A lit tank or a lamp over the plants, for as long as it lasts.
 		for (const t of fight.things) { const { light } = this.art.things[t.kind]!.notes; if (light?.[2]) lamp(palette[String(light[2])]!, t.x, t.y - Number(light[1]), Number(light[0])); }

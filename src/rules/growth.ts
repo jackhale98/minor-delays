@@ -1,4 +1,4 @@
-import type { Behavior, Found } from './content.ts';
+import type { Behavior, FightContent, Found } from './content.ts';
 import { apart, arc, clamp, die, gift, hit, hurt, say, wake } from './hits.ts';
 import { between, pick, random } from './random.ts';
 import type { Growth, Sim, ThingHere } from './state.ts';
@@ -140,7 +140,7 @@ export function spits(s: Sim, dt: number): void {
 const noise = (s: Sim, push: number) => { const p = s.fight.player; return p.still > 0.3 ? 20 : p.dashing > 0 ? 70 : push < 0.6 ? 26 : 42; };
 
 /** How much room it needs around solid things. It squeezes in a little. */
-const girth = (s: Sim, e: Growth) => s.content.enemies[e.kind]!.size * 0.6;
+const girth = ({ content }: Pick<Sim, 'content'>, e: Growth) => content.enemies[e.kind]!.size * 0.6;
 const blocked = (s: Sim, e: Growth) => s.fight.things.some((t) => thing(s, t).solid && apart(e, t) < t.size + girth(s, e));
 /** How long it pushes at something solid before it goes around, the least of its pace that counts as getting closer, how much closer it has to be when it comes out the other side, and how long before it climbs over. */
 const AROUND = { after: 0.4, closer: 0.2, gains: 4, climbs: 6 };
@@ -152,6 +152,8 @@ function clearTo(s: Sim, e: Growth, dx: number, dy: number): boolean {
 		return along > 0 && thing(s, t).solid && Math.hypot(e.x + dx * along - t.x, e.y + dy * along - t.y) < t.size + girth(s, e);
 	});
 }
+/** How far over something solid it is while it climbs, from 0 at the edge to 1 in the middle. */
+export const over = (content: FightContent, e: Growth, t: ThingHere): number => (e.round?.over && content.things[t.kind]!.solid ? Math.max(0, 1 - apart(e, t) / (t.size + girth({ content }, e))) : 0);
 /** Which way it walks while it's going around something: along the edge, until there's nothing in the way or that's behind it and it's closer than when it was stopped. Shut in, it climbs over everything until there's nothing in the way. */
 function around(s: Sim, e: Growth, [x, y]: Step, dt: number, { dx, dy }: { dx: number; dy: number }): Step {
 	const { round } = e, t = round && s.fight.things.find((o) => o.id === round.thing);
