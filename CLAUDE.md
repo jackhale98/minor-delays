@@ -5,6 +5,9 @@ A pixel-art roguelite on real MBTA trains. Read [docs/PLAN.md](docs/PLAN.md) bef
 ## Where things are
 
 - `feel-test/`: the throwaway demo that proved the fight is fun. Plain HTML and JavaScript with no build step. It's the reference for how the game should feel. Fix what's broken, but don't build the real game on it.
+- `content/`: what's in the game. `content/lines/<line>/` holds a line's stations (`line.json`), their real facts (`stations.json`) and its timetable. Adding a folder adds a line.
+- `src/content/`: loads the content and checks it. `src/trains/`: everything about real trains. It knows nothing of the game's rules or the screen.
+- `tests/`: run on recorded feed data in `tests/recorded/`.
 - `docs/`: the plan and the decision log.
 - `index.html`: sends visitors to the feel test until the real game takes its place.
 
@@ -18,8 +21,19 @@ The plan is at **stage 1, Groundwork**.
 - **Alerts involving people never appear in the game**: medical, police, someone on the tracks. When unsure, leave the alert out.
 - **Station facts need a source.** Never invent one. Jokes and story belong to characters.
 - **IDs never change.** Stations use the MBTA's own. Retired content is hidden, not deleted.
-- **The MBTA allows 20 requests a minute per internet address** without a key, and people on the same Wi-Fi share that. Fetch only when a choice depends on it. Always have the timetable to fall back on, and say so on screen.
+- **The MBTA allows 20 requests a minute per internet address** without a key, and people on the same Wi-Fi share that. One request covers a whole line, so never ask for one station or one train. Fetch only when a choice depends on it. Always have the timetable to fall back on, and say so on screen.
 - **Tests never use the live feed.** Use recorded days.
+
+## Commands
+
+```
+npm ci
+npm run check    # types
+npm test
+npm run line -- Blue content/lines/blue    # rebuild a line's stations and timetable from the MBTA
+```
+
+Pushing to `main` publishes the site. It's also rebuilt every Monday with fresh timetables, and phones fetch their line's file from `timetables/` once a week.
 
 ## Working here
 

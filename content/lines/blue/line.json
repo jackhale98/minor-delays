@@ -1,0 +1,110 @@
+{
+  "id": "Blue",
+  "name": "Blue Line",
+  "color": "#003DA5",
+  "ends": [
+    "Bowdoin",
+    "Wonderland"
+  ],
+  "timezone": "America/New_York",
+  "stations": [
+    {
+      "id": "place-bomnl",
+      "name": "Bowdoin",
+      "platforms": [
+        "70038",
+        "70838"
+      ]
+    },
+    {
+      "id": "place-gover",
+      "name": "Government Center",
+      "platforms": [
+        "70039",
+        "70040"
+      ]
+    },
+    {
+      "id": "place-state",
+      "name": "State",
+      "platforms": [
+        "70022",
+        "70023",
+        "70041",
+        "70042"
+      ]
+    },
+    {
+      "id": "place-aqucl",
+      "name": "Aquarium",
+      "platforms": [
+        "70043",
+        "70044"
+      ]
+    },
+    {
+      "id": "place-mvbcl",
+      "name": "Maverick",
+      "platforms": [
+        "70045",
+        "70046"
+      ]
+    },
+    {
+      "id": "place-aport",
+      "name": "Airport",
+      "platforms": [
+        "70047",
+        "70048"
+      ]
+    },
+    {
+      "id": "place-wimnl",
+      "name": "Wood Island",
+      "platforms": [
+        "70049",
+        "70050"
+      ]
+    },
+    {
+      "id": "place-orhte",
+      "name": "Orient Heights",
+      "platforms": [
+        "70051",
+        "70052"
+      ]
+    },
+    {
+      "id": "place-sdmnl",
+      "name": "Suffolk Downs",
+      "platforms": [
+        "70053",
+        "70054"
+      ]
+    },
+    {
+      "id": "place-bmmnl",
+      "name": "Beachmont",
+      "platforms": [
+        "70055",
+        "70056"
+      ]
+    },
+    {
+      "id": "place-rbmnl",
+      "name": "Revere Beach",
+      "platforms": [
+        "70057",
+        "70058"
+      ]
+    },
+    {
+      "id": "place-wondl",
+      "name": "Wonderland",
+      "platforms": [
+        "70059",
+        "70060"
+      ]
+    }
+  ]
+}

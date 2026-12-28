@@ -1,0 +1,81 @@
+// Builds a line's folder from the MBTA's own data: its stations, their platforms and the timetable for the next two weeks.
+//   npm run line -- Blue content/lines/blue
+// Add --timetable to write only the timetable, which is what the weekly refresh does. It makes one request for each date plus
+// two, inside the keyless limit of 20 a minute. It never touches stations.json, which is written by hand.
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { serviceDay } from '../src/trains/clock.ts';
+
+const [route, folder, only] = process.argv.slice(2);
+if (!folder) throw new Error('Usage: npm run line -- <route> <folder> [--timetable]');
+const DAYS = 14, TIMEZONE = 'America/New_York';
+const api = async (path, tries = 3) => {
+  const r = await fetch('https://api-v3.mbta.com' + path);
+  if (r.status === 429 && tries > 1) { await new Promise((done) => setTimeout(done, 61e3)); return api(path, tries - 1); }
+  if (!r.ok) throw new Error(`${r.status} for ${path}`);
+  return r.json();
+};
+
+const now = Date.now(), days14 = Array.from({ length: DAYS }, (_, i) => serviceDay(now, TIMEZONE, i));
+const calls = [];
+for (const { date } of days14) calls.push((await api(`/schedules?filter[route]=${route}&filter[date]=${date}&fields[schedule]=arrival_time,departure_time,direction_id,stop_sequence`)).data);
+
+// A refresh counts along the line's own list of stations, whatever order the MBTA gives them in today.
+const line = only === '--timetable' ? JSON.parse(await readFile(`${folder}/line.json`, 'utf8')) : await describe();
+const at = new Map(line.stations.flatMap((s, i) => [s.id, ...s.platforms].map((id) => [id, i])));
+
+async function describe() {
+  const about = (await api(`/routes/${route}`)).data.attributes;
+  const stops = await api(`/stops?filter[route]=${route}&include=child_stops&fields[stop]=name,location_type,vehicle_type`);
+  const parts = new Map((stops.included ?? []).map((s) => [s.id, s.attributes]));
+  // Every platform for this kind of train, not only the ones in the timetable: the live feed is exact about which end track it's on.
+  const platforms = (s) => (s.relationships.child_stops?.data ?? []).map((c) => c.id).filter((id) => parts.get(id)?.location_type === 0 && parts.get(id).vehicle_type === about.type).sort();
+  // Some ferry docks have no separate platforms. The dock is the platform.
+  const stations = stops.data.map((s) => ({ id: s.id, name: s.attributes.name, platforms: platforms(s).length ? platforms(s) : [s.id] }));
+  // The game counts direction 1 up the list. The MBTA lists some lines the other way round.
+  const where = new Map(stations.flatMap((s, i) => [s.id, ...s.platforms].map((id) => [id, i])));
+  const trip = calls.flat().find((c) => c.attributes.direction_id === 1)?.relationships.trip.data.id;
+  const along = calls.flat().filter((c) => c.relationships.trip.data.id === trip).sort((a, b) => a.attributes.stop_sequence - b.attributes.stop_sequence).map((c) => where.get(c.relationships.stop.data.id));
+  if (along[0] > along.at(-1)) stations.reverse();
+  return { id: route, name: about.long_name, color: `#${about.color}`, ends: about.direction_destinations, timezone: TIMEZONE, stations };
+}
+
+/** Trips that call at the same stops with the same running times are one pattern with many starting times. */
+function patterns(data, start) {
+  const trips = new Map(), found = new Map();
+  for (const { attributes: a, relationships: r } of data) {
+    const i = at.get(r.stop.data.id), id = r.trip.data.id;
+    if (i === undefined) throw new Error(`Stop ${r.stop.data.id} is not on ${line.name}. Rebuild the whole line, without --timetable`);
+    if (!trips.has(id)) trips.set(id, []);
+    trips.get(id).push({ seq: a.stop_sequence, i, minute: (Date.parse(a.departure_time ?? a.arrival_time) - start) / 6e4, direction: a.direction_id });
+  }
+  for (const stops of trips.values()) {
+    stops.sort((a, b) => a.seq - b.seq);
+    const [first] = stops, shape = { direction: first.direction, stops: stops.map((c) => c.i), minutes: stops.map((c) => c.minute - first.minute) };
+    const key = JSON.stringify(shape);
+    if (!found.has(key)) found.set(key, { ...shape, starts: [] });
+    found.get(key).starts.push(first.minute);
+  }
+  return [...found.values()].map((p) => ({ ...p, starts: p.starts.sort((a, b) => a - b) })).sort((a, b) => a.direction - b.direction || b.starts.length - a.starts.length);
+}
+
+// The commonest service for each kind of day is the usual one, and a day with trains beats one without. Any date that differs is
+// listed by name.
+const seen = days14.map((day, i) => ({ ...day, service: JSON.stringify(patterns(calls[i], day.start)) }));
+const days = {}, exceptions = {}, names = new Map();
+for (const kind of ['weekday', 'saturday', 'sunday']) {
+  const counts = Map.groupBy(seen.filter((s) => s.kind === kind), (s) => s.service);
+  const [usual] = [...counts].sort((a, b) => (b[0] !== '[]') - (a[0] !== '[]') || b[1].length - a[1].length)[0];
+  days[kind] = JSON.parse(usual);
+  if (!names.has(usual)) names.set(usual, kind);
+}
+for (const { date, kind, service } of seen) {
+  if (service === JSON.stringify(days[kind])) continue;
+  if (!names.has(service)) { names.set(service, `special-${date}`); days[`special-${date}`] = JSON.parse(service); }
+  exceptions[date] = names.get(service);
+}
+
+const rows = (o) => JSON.stringify(o, null, 2).replace(/\[\s+([\d.,\s]+?)\s+\]/g, (_, n) => `[${n.replace(/\s+/g, ' ')}]`) + '\n';
+await mkdir(folder, { recursive: true });
+if (only !== '--timetable') await writeFile(`${folder}/line.json`, rows(line));
+await writeFile(`${folder}/timetable.json`, rows({ from: days14[0].date, to: days14.at(-1).date, stations: line.stations.map((s) => s.id), dates: exceptions, days }));
+console.log(`${line.name}, ${days14[0].date} to ${days14.at(-1).date}: ${Object.entries(days).map(([d, p]) => `${d} ${p.reduce((n, x) => n + x.starts.length, 0)} trips`).join(', ')}. Different: ${Object.entries(exceptions).map((e) => e.join(' runs as ')).join(', ') || 'none'}`);
