@@ -4,7 +4,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
-| Dec 28, 2026 | The quiet ride is seen from outside, through the car's windows | The owner's pick of three rough versions |
+| Dec 28, 2026 | On the quiet ride you look out of a big window, sitting among the people you brought home | The owner's pick of three rough versions |
 | Dec 28, 2026 | How hard a station is goes by real minutes from home, not the number of stops | The owner agreed. It works on every line, and the ends of Blue and Orange come out about even |
 | Dec 28, 2026 | Riding past lit stations is worth a power for every two of them | The owner agreed. With one for the whole ride, lighting stations made the far ones harder |
 | Dec 28, 2026 | The creature that has State on the first night comes back later as a boss | The owner agreed |

@@ -200,7 +200,7 @@ State to Wonderland takes the real train 18 minutes. As nine fights it takes six
 | Busy | One fight, with whatever got on, and the same powers as the quiet one |
 | Packed | A fight and a power at every stop |
 
-- **On the quiet one, you look in from outside, through the car's windows.** The owner picked that over sitting in the car and riding alongside. The people you brought home are in the seats, and lit platforms go by in the glass with somebody waiting on them.
+- **On the quiet one, you sit among the people you brought home, looking out of a big window.** Lit platforms go by in the glass, with somebody waiting on them. The owner picked that over a view of the whole car and one from beside the train.
 - **Real trains pass the other way,** where the feed says you'd meet them. That's about eight on the way to Wonderland at rush hour.
 - **Then the lights stop.** The windows go dark after the last lit station, and the fighting starts.
 - **An alert brings the growth back** to that stretch until the MBTA clears it. The stations stay lit.
