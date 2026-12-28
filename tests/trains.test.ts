@@ -193,6 +193,12 @@ describe('the departure board', () => {
 		const due = live.map((r) => (r.live ? trips.find((t) => t.trip === r.trip)!.stops.find((x) => x.station === MAVERICK)!.planned! : r.at) + r.direction);
 		expect(new Set(due).size).toBe(due.length);
 	});
+	test('goes back to the timetable at once on a platform that\'s run ahead of the feed', () => {
+		// Two hours on, everything in the feed has been and gone.
+		const ahead = RECORDED + 120 * 6e4;
+		expect(board(line, timetable, MAVERICK, ahead, trips)[0]!.at - ahead).toBeGreaterThan(20 * 6e4);
+		expect(board(line, timetable, MAVERICK, ahead, trips, 4, RECORDED)[0]!.at - ahead).toBeLessThan(12 * 6e4);
+	});
 	test('believes the feed when nothing is running', () => {
 		const soon = (rows: { at: number }[]) => rows.filter((r) => r.at < noon + 20 * 6e4).length;
 		expect(soon(board(line, timetable, MAVERICK, noon, []))).toBe(0);

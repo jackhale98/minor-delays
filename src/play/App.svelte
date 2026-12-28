@@ -4,6 +4,7 @@
 	import { Game } from './game.svelte.ts';
 	import Hud from './Hud.svelte';
 	import LineMap from './LineMap.svelte';
+	import { anyFinger } from './taps.ts';
 
 	const game = new Game();
 	let canvas: HTMLCanvasElement, screen: HTMLElement, probe: HTMLElement;
@@ -21,12 +22,12 @@
 	}
 	onMount(() => {
 		const stop = game.start(canvas, matchMedia('(prefers-reduced-motion: reduce)').matches), again = () => { fit(); for (const ms of [120, 400, 900]) setTimeout(fit, ms); };
-		const seen = new ResizeObserver(fit), turned = ['resize', 'orientationchange', 'pageshow'] as const, hidden = () => { if (document.hidden) game.pause(); };
+		const seen = new ResizeObserver(fit), fingers = anyFinger(screen), turned = ['resize', 'orientationchange', 'pageshow'] as const, hidden = () => { if (document.hidden) game.pause(); };
 		seen.observe(screen);
 		for (const e of turned) addEventListener(e, again);
 		document.addEventListener('visibilitychange', hidden);
 		fit();
-		return () => { stop(); seen.disconnect(); for (const e of turned) removeEventListener(e, again); document.removeEventListener('visibilitychange', hidden); };
+		return () => { stop(); fingers(); seen.disconnect(); for (const e of turned) removeEventListener(e, again); document.removeEventListener('visibilitychange', hidden); };
 	});
 
 	const { controls } = game;

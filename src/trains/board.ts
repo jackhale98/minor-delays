@@ -19,17 +19,17 @@ export function loadOf(gap: number, usual: number): Load {
 /**
  * The departure board at a station: live trains first, then the timetable once the feed runs out. Pass null for live when the feed
  * can't be reached; an empty list means it was, and nothing is running. It's worked out only from the trains, so everyone at a
- * station sees the same board.
+ * station sees the same board. `real` is the real time, for a platform that's running ahead of it or behind.
  */
-export function board(line: Line, timetable: Timetable, station: number, now: number, live: LiveTrip[] | null, hours = 4): BoardRow[] {
+export function board(line: Line, timetable: Timetable, station: number, now: number, live: LiveTrip[] | null, hours = 4, real = now): BoardRow[] {
 	const planned = scheduled(line, timetable, station, now - 12 * 60 * MINUTE, now + (hours + 1) * 60 * MINUTE), until = now + hours * 60 * MINUTE;
 	return ([0, 1] as const)
-		.flatMap((direction) => oneWay(station, now, planned.filter((d) => d.direction === direction), live && live.filter((t) => t.direction === direction), direction))
+		.flatMap((direction) => oneWay(station, now, planned.filter((d) => d.direction === direction), live && live.filter((t) => t.direction === direction), direction, real))
 		.filter((row) => row.at >= now && row.at <= until)
 		.sort((a, b) => a.at - b.at);
 }
 
-function oneWay(station: number, now: number, planned: Departure[], live: LiveTrip[] | null, direction: Direction): BoardRow[] {
+function oneWay(station: number, now: number, planned: Departure[], live: LiveTrip[] | null, direction: Direction, real: number): BoardRow[] {
 	// What the timetable says is normal here. Lines that run hourly have longer nights than ones that run every five minutes.
 	const gaps = planned.map((d, i) => (i ? (d.at - planned[i - 1]!.at) / MINUTE : Infinity));
 	const typical = middle(gaps.filter(Number.isFinite)) ?? 0, night = Math.max(40, typical * 3);
@@ -70,7 +70,7 @@ function oneWay(station: number, now: number, planned: Departure[], live: LiveTr
 	let morning = false;
 	planned.forEach((d, i) => {
 		const first = gaps[i]! > night;
-		if (live === null || (last ? d.at > due + MINUTE / 2 && d.at > last.departure.at : d.at > now + EXPECTED)) {
+		if (live === null || (last ? d.at > due + MINUTE / 2 && d.at > last.departure.at : d.at > real + EXPECTED)) {
 			rows.push(row(d, gaps[i]!, d.at, first || morning));
 			morning = false;
 		} else if (!last && d.at >= now) morning ||= first; // the day's first train isn't in the feed yet, so it's still the night

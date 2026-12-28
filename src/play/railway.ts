@@ -66,7 +66,7 @@ export class Railway {
 	cars(trip: string): string[] { return this.#trains.find((t) => t.trip === trip)?.cars ?? []; }
 
 	/** The board at a station. `now` is the platform's time, which runs behind the real one while a menu is open. */
-	board(station: number, now: number, live: LiveTrip[] | null): BoardRow[] { return board(this.line, this.timetable, station, now, live, 20); }
+	board(station: number, now: number, live: LiveTrip[] | null, real = now): BoardRow[] { return board(this.line, this.timetable, station, now, live, 20, real); }
 	kind(rows: BoardRow[], now: number): ShiftKind { return shiftKind(rows, now, this.line.timezone); }
 
 	/** When a train really reaches each stop, from the feed if it still lists it. */
@@ -74,8 +74,8 @@ export class Railway {
 		const now = this.#trips?.find((t) => t.trip === trip);
 		return now ? new Map([...known, ...now.stops.map((s) => [s.station, s.at] as const)]) : known;
 	}
-	/** When the real train gets to a station, or null if the feed doesn't have it there now: it's been canceled, renamed or never was live. */
-	arrival(trip: string, station: number, real: number): number | null { return this.live(real)?.find((t) => t.trip === trip)?.stops.find((s) => s.station === station)?.at ?? null; }
+	/** When the real train will get to a station. Null if it's been there, or if the feed doesn't have it now: it's been canceled, renamed or never was live. */
+	arrival(trip: string, station: number, real: number): number | null { return this.live(real)?.find((t) => t.trip === trip)?.stops.find((s) => s.station === station && s.at > real)?.at ?? null; }
 	/** Seconds from one station to the next. */
 	seconds(from: number, to: number, stops: StopTimes | null, around: number): number {
 		const a = stops?.get(from), b = stops?.get(to);

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { lines } from '../src/content/index.ts';
 import type { Game } from '../src/play/game.svelte.ts';
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
 
@@ -34,6 +35,8 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
+/** Maverick, and its platforms, as the feed names them. */
+const here = [MAVERICK, ...lines.get('Blue')!.line.stations.find((s) => s.id === MAVERICK)!.platforms];
 const wait = (seconds: number) => vi.advanceTimersByTimeAsync(seconds * 1e3);
 async function open(at: string): Promise<Game> {
 	vi.setSystemTime(new Date(at));
@@ -145,13 +148,13 @@ describe('real trains', () => {
 		await finish(game);
 		await wait(0.5);
 		expect(game.arrives).toMatch(/^\d+:\d\d AM$/);
-		await wait(100);
-		const before = asked.length;
-		game.onward();
-		await finish(game);
-		await wait(0.5);
-		expect(asked.length).toBeGreaterThan(before);
-		expect(game.screen).toBe('fork');
+		// It keeps looking while you think, and stops saying so once the train would have been there.
+		asked = [];
+		await wait(60);
+		expect(asked.length).toBeGreaterThanOrEqual(2);
+		expect(asked.length).toBeLessThanOrEqual(4);
+		await wait(15 * 60);
+		expect(game.arrives).toBe('');
 	});
 	test('a timetable train is never called real, even if the feed comes back', async () => {
 		const game = await open(EVENING);
@@ -172,6 +175,54 @@ describe('real trains', () => {
 		feed = null;
 		await until(tend(game, () => game.feed === 'timetable'), 100);
 		expect(game.screen).toBe('play');
+	});
+	test('the first train of the day comes in', async () => {
+		// 5:09 on a weekday morning. The first train is at 5:14.
+		const game = await open('2026-12-29T10:09:00Z');
+		game.begin();
+		await wait(1.5);
+		expect(game).toMatchObject({ closed: true, first: '5:14 AM' });
+		await until(tend(game, () => !game.closed), 200);
+		expect(game.board[0]!.when).toMatch(/min$/);
+		await ride(game);
+		expect(game.title).toMatch(/^Next stop/);
+	});
+	test('a train that\'s left isn\'t listed again when the feed moves it', async () => {
+		feed = live();
+		const game = await open(EVENING);
+		game.begin();
+		await wait(1.5);
+		const { trip } = game.board[0]!;
+		game.skip();
+		await until(tend(game, () => game.board[0]?.when === 'Boarding'), 30);
+		// The real one is running late.
+		feed = live((a) => ({ ...a, data: a.data.map((d) => (d.relationships.trip.data.id === trip ? { ...d, attributes: Object.fromEntries(Object.entries(d.attributes).map(([k, v]) => [k, typeof v === 'string' ? new Date(Date.parse(v) + 90e3).toISOString() : v])) } : d)) }));
+		await until(tend(game, () => game.board[0]?.when !== 'Boarding'), 40);
+		for (let i = 0; i < 8; i++) { expect(game.board.map((r) => r.trip)).not.toContain(trip); await wait(5); heal(game); }
+	});
+	test('a train that\'s being held for you is still there when you come back, though the real one has gone', async () => {
+		feed = live();
+		const game = await open(EVENING);
+		game.begin();
+		await wait(1.5);
+		const { trip } = game.board[0]!;
+		// Half a minute before it's due.
+		await until(tend(game, () => /^[23]\d sec$/.test(game.board[0]!.when)), 400);
+		expect(game.board[0]!.trip).toBe(trip);
+		game.pause();
+		// The feed drops a stop once the train has left it.
+		feed = live((a) => ({ ...a, data: a.data.filter((d) => d.relationships.trip.data.id !== trip || !here.includes(d.relationships.stop.data.id)) }));
+		await wait(100);
+		game.resume();
+		await wait(1.5);
+		expect(game.board[0]).toMatchObject({ trip });
+	});
+	test('skip far enough and it\'s the timetable again, and says so', async () => {
+		feed = live();
+		const game = await open(EVENING);
+		game.begin();
+		await until(tend(game, () => { if (game.skippable) game.skip(); return game.feed === 'timetable'; }), 900);
+		expect(game.board[0]!.when).not.toBe('');
 	});
 	test('when the last train goes, the tunnels open', async () => {
 		// 12:40 on a weekday night.
@@ -200,6 +251,15 @@ describe('asking the MBTA', () => {
 		expect(await inAMinute()).toBe(0);
 		game.quit(); hidden = true;
 		await wait(1);
+		expect(await inAMinute()).toBe(0);
+	});
+	test('it doesn\'t ask once the shift is over', async () => {
+		feed = live();
+		const game = await open(EVENING);
+		game.begin();
+		await wait(1.5);
+		Object.assign(peek(game), { health: 0 }); peek(game).fight!.over = 'down';
+		await until(() => game.screen === 'end', 10);
 		expect(await inAMinute()).toBe(0);
 	});
 	test('it doesn\'t ask during a ride', async () => {

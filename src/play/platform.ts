@@ -3,6 +3,8 @@ import type { BoardRow } from '../trains/types.ts';
 
 /** How a train comes in, waits and leaves, in seconds, and how far off screen it starts. */
 const COMING = 3, WAITS = 20, GOING = 2.2, AWAY = 480;
+/** One from the timetable and one from the feed this close together, in milliseconds, are the same train. */
+const TWIN = 9e4;
 
 /**
  * The trains at a platform. Give it the board and the platform's own time, and it brings in each train when it's really due. It only
@@ -14,14 +16,21 @@ export class PlatformTrains {
 	#stage: 'coming' | 'open' | 'going' = 'coming';
 	#left = 0;
 	#done = new Set<string>();
+	/** The last train each way, to know it again when the feed comes back and gives it another name. */
+	#last: BoardRow[] = [];
 	/** Trains that are due while another is at the platform. They're held outside until it's gone. */
 	waiting: BoardRow[] = [];
 
+	/** Whether a train has already been, or is here now. The feed can still move its time after that. */
+	came(r: BoardRow): boolean {
+		const last = this.#last[r.direction];
+		return this.#done.has(r.trip) || (!!last && last.live !== r.live && Math.abs(last.at - r.at) < TWIN);
+	}
 	/** Moves everything on. Returns what just happened, for the sound and the message. */
 	step(dt: number, now: number, rows: BoardRow[]): 'coming' | 'open' | 'closing' | null {
 		for (const r of rows) {
 			if (r.at - now > (COMING + 0.2) * 1e3) break;
-			if (!this.#done.has(r.trip)) { this.#done.add(r.trip); this.waiting.push(r); }
+			if (!this.came(r)) { this.#done.add(r.trip); this.#last[r.direction] = r; this.waiting.push(r); }
 		}
 		if (!this.row) {
 			this.row = this.waiting.shift() ?? null;
