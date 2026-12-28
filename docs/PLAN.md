@@ -276,7 +276,7 @@ The facts are already in Stand Clear's passport. How each one plays is a proposa
 
 ### Station books
 
-Clearing a station turns up something printed: a guidebook page, a timetable, a postcard, a conductor's notebook. It carries that station's facts, opening date and picture from the passport. Finishing a line binds its pages into one book on the shelf at home.
+Every lit platform has something to read on it: a bronze plaque at most, and at a few a guidebook left on a chair. Nobody hands it to you and nothing points at it. You walk up and read it, and from then on it's on the shelf at home. It carries that station's facts and opening date from the passport. Finishing a line binds its pages into one book.
 
 - **The content exists.** All 274 Boston stations have a note, facts and a source link, and 241 have an opening date. New York has 755 more for later.
 - **They're short**, about 38 words a station. That suits a single page found in a drawer, and it's quick to read between fights.
