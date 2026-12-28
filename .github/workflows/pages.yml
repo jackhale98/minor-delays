@@ -13,6 +13,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: read
 
 concurrency:
   group: pages
@@ -51,5 +52,17 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+      - name: Wait for GitHub to list the upload
+        # It can take a few seconds, and publishing fails if it looks too soon.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LIST: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?name=github-pages
+        run: |
+          for try in $(seq 30); do
+            if [ "$(gh api "$LIST" --jq .total_count || echo 0)" != 0 ]; then sleep 3; exit 0; fi
+            sleep 2
+          done
+          echo "::error::GitHub still doesn't list the upload after a minute"
+          exit 1
       - id: deploy
         uses: actions/deploy-pages@v5
