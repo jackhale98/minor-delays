@@ -1,0 +1,32 @@
+# A stand-in, until the real one is approved. It shows how charged the weapon is: low, some, more, full.
+# The pin is where it hangs from.
+
+pin 1 0
+
+[low]
+.g.
+ggg
+nnn
+nan
+GGG
+
+[some]
+.g.
+ggg
+nnn
+aaa
+GGG
+
+[more]
+.g.
+ggg
+nan
+aaa
+GGG
+
+[full]
+.g.
+ggg
+awa
+www
+GGG

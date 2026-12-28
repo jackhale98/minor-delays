@@ -1,0 +1,20 @@
+# A stand-in from the feel test, until the real one is drawn and approved.
+# What heals you, and what you throw as bait.
+
+[whole]
+.GGG.
+yyyyy
+yywyy
+ywwwy
+yywyy
+yyyyy
+kkkkk
+
+[lit]
+.lll.
+lllll
+llwll
+lwwwl
+llwll
+lllll
+kkkkk

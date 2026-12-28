@@ -1,0 +1,144 @@
+import { describe, expect, test, vi } from 'vitest';
+import { art } from '../src/art/index.ts';
+import { checkArt } from '../src/art/check.ts';
+import { readPalette, readSheet, stack } from '../src/art/grids.ts';
+import { fightContent } from '../src/content/index.ts';
+import { pose, remember, watch } from '../src/drawing/pose.ts';
+import { Sprites } from '../src/drawing/sprites.ts';
+import { camera, fit } from '../src/drawing/view.ts';
+import { STEP } from '../src/rules/fight.ts';
+import type { Input } from '../src/rules/state.ts';
+import { board, COIL, empty, f, put, RIVET, start } from './rules.ts';
+
+describe('the art', () => {
+	test('there\'s nothing wrong with it', () => expect(checkArt(art, fightContent)).toEqual([]));
+	test('what\'s missing or misdrawn is said', () => {
+		const broken = structuredClone(art), more = structuredClone(fightContent);
+		more.weapons.hammer = more.weapons['rivet-gun']!;
+		delete broken.enemies.eel!.frames.move1;
+		broken.enemies.crawler!.frames.move1!.rows[0] = 'P?';
+		broken.people['track-walker']!.frames.walk1!.notes.weapon![0] = 'sideways';
+		broken.people['track-walker']!.frames.walk2!.notes.lantern = ['upside-down', 1, 1];
+		const said = checkArt(broken, more).join('\n');
+		for (const text of ['There\'s no art/weapons/hammer.txt', 'art/enemies/eel: it needs a frame called [move1]', 'aren\'t all the same length', '? isn\'t in the palette', 'holds a weapon "sideways"', 'carries a lantern "upside-down"']) expect(said).toContain(text);
+	});
+	test('a file is notes, then frames with notes of their own', () => {
+		expect(readSheet('# hello\nfeet 24\n\n[a]\nweapon down 3 -4\n.k\nkk\n[b]\nk')).toEqual({ notes: { feet: [24] }, frames: { a: { notes: { weapon: ['down', 3, -4] }, rows: ['.k', 'kk'] }, b: { notes: {}, rows: ['k'] } } });
+		expect(readPalette('# key  color\nk  #10181c  ink')).toEqual({ k: '#10181c' });
+		expect(() => readSheet('[a]\nk\n[a]\nk')).toThrow('Two frames are called a');
+	});
+	test('an outline goes once round what\'s drawn, and later layers cover earlier ones', () => {
+		const p = stack([{ rows: ['aa'], x: 0, y: 0 }, { rows: ['b'], x: 1, y: 0 }], 'k');
+		expect([p.at.get('0,0'), p.at.get('1,0'), p.at.size]).toEqual(['a', 'b', 8]);
+		expect(p).toMatchObject({ x: -1, y: -1, width: 4, height: 3 });
+	});
+});
+
+describe('the view', () => {
+	test('game pixels are always whole, and the room always fits', () => {
+		for (const [name, w, h, dots] of [['small phone', 568, 260, 2], ['phone', 667, 290, 2], ['Home Screen', 852, 393, 3], ['iPad', 1180, 820, 2], ['iPad mini', 1133, 744, 2], ['laptop', 1440, 900, 1], ['desktop', 2560, 1440, 1]] as const) {
+			const v = fit(w * dots, h * dots);
+			expect(Number.isInteger(v.scale), name).toBe(true);
+			expect(v.rows, name).toBeGreaterThanOrEqual(170);
+			expect(v.columns, name).toBeGreaterThanOrEqual(300);
+			expect(v.columns * v.scale - w * dots, name).toBeLessThan(v.scale);
+		}
+		expect(fit(852 * 3, 393 * 3)).toEqual({ scale: 6, columns: 426, rows: 197, drop: 8 });
+	});
+	test('the camera follows you, stops at the walls, and keeps clear of a notch', () => {
+		expect(camera(224, 448, 300)).toBe(74);
+		expect([camera(0, 448, 300), camera(448, 448, 300)]).toEqual([0, 148]);
+		expect([camera(0, 448, 300, 30), camera(448, 448, 300, 30, 10)]).toEqual([-30, 158]);
+		expect(camera(100, 448, 600)).toBe(-76);
+	});
+});
+
+describe('which frame she\'s in', () => {
+	const watching = (weapon = RIVET, s = empty(weapon)) => {
+		const m = remember();
+		Object.assign(m, { x: f(s).player.x, y: f(s).player.y });
+		const go = (seconds: number, input: Input = { x: 0, y: 0 }) => { for (let t = 0; t < seconds; t += STEP) { s.step(input); if (s.run.fight) watch(m, f(s), STEP); } return pose(m, f(s)); };
+		return { s, m, go, p: f(s).player };
+	};
+	test('she stands, walks, and holds the lantern up once she\'s charged', () => {
+		const { go } = watching();
+		expect(go(0.1)).toMatchObject({ frames: [expect.stringMatching(/^stand/)], light: 'low', left: false });
+		expect(go(0.2, { x: -1, y: 0 })).toMatchObject({ frames: [expect.stringMatching(/^walk/)], light: 'some', left: true });
+		expect(go(1.2, { x: 1, y: 0 })).toMatchObject({ frames: [expect.stringMatching(/^full/), expect.stringMatching(/^walk/)], light: 'full', left: false });
+	});
+	test('her feet move with the ground, however hard the stick is pushed', () => {
+		for (const push of [0.4, 1]) {
+			const { go, p, m } = watching(), from = p.x, seen: string[] = [];
+			for (let i = 0; i < 60; i++) { const [name] = go(STEP / 2, { x: push, y: 0 }).frames; if (seen.at(-1) !== name) seen.push(name!); }
+			expect(m.walked).toBeCloseTo(p.x - from, 5);
+			expect(Math.abs(seen.length - 1 - (p.x - from) / 6.25)).toBeLessThanOrEqual(1);
+		}
+	});
+	test('she kicks with each shot, and the lantern runs down with the release', () => {
+		const { s, go, p } = watching();
+		put(s, 'crawler', p.x + 100, p.y, { health: 1e6, full: 1e6 });
+		go(1.3, { x: 1, y: 0 });
+		const lights = new Set<string>(), frames = new Set<string>();
+		for (let i = 0; i < 40; i++) { const { frames: [name], light, flash } = go(STEP / 2); lights.add(light); frames.add(name!); expect(flash).toBe(name === 'fire2'); }
+		expect([...lights]).toEqual(['full', 'more', 'some', 'low']);
+		expect(frames).toContain('fire2');
+		expect(frames).toContain('fire3');
+	});
+	test('the weapon comes up before the first shot and goes down after the last', () => {
+		const { s, go, p } = watching(), seen: string[] = [];
+		put(s, 'crawler', p.x + 100, p.y, { health: 1e6, full: 1e6 });
+		const look = (steps: number) => { for (let i = 0; i < steps; i++) { const [name] = go(STEP / 2).frames; if (seen.at(-1) !== name) seen.push(name!); } };
+		go(1.3, { x: 1, y: 0 });
+		look(12);
+		expect(seen.slice(0, 2)).toEqual(['raise', 'fire2']);
+		f(s).growth = [];
+		look(150);
+		const last = seen.lastIndexOf('raise');
+		expect(seen.slice(last - 1, last + 2)).toEqual([expect.stringMatching(/^fire/), 'raise', expect.stringMatching(/^stand/)]);
+		// Never between shots.
+		expect(seen.filter((name) => name === 'raise')).toHaveLength(2);
+	});
+	test('walking lowers the weapon, so it comes up again', () => {
+		const { s, go, p } = watching();
+		put(s, 'crawler', p.x + 100, p.y, { health: 1e6, full: 1e6 });
+		go(1.3, { x: 1, y: 0 }); go(0.3); go(0.3, { x: -1, y: 0 });
+		expect(go(STEP / 2).frames[0]).toBe('raise');
+	});
+	test('a frame can have its own drawing of the lantern', () => {
+		vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => ({ fillRect() {} }) }) });
+		const own = structuredClone(art), pose = { frames: ['thrown'], left: false, light: 'low', flash: false } as const, wide = () => new Sprites(own).person('track-walker', RIVET, { ...pose, frames: ['thrown'] }).image.width;
+		own.tools.lantern!.frames.long = { rows: ['k'.repeat(90)], notes: {} };
+		expect(wide()).toBeLessThan(60);
+		own.people['track-walker']!.frames.thrown!.notes.lantern = ['long', 6, 9];
+		expect(wide()).toBeGreaterThan(90);
+		vi.unstubAllGlobals();
+	});
+	test('a hit knocks her back, facing what hit her, and doesn\'t touch the lantern', () => {
+		for (const side of [1, -1]) {
+			const { s, go, p } = watching(COIL);
+			go(0.7, { x: 1, y: 0 });
+			Object.assign(p, { safe: 0, trail: [] });
+			put(s, 'crawler', p.x + side * 4, p.y, { stun: 0 });
+			expect(go(STEP * 1.5, { x: 1, y: 0 })).toMatchObject({ frames: ['hurt'], left: side < 0, light: 'more' });
+		}
+	});
+	test('a dash faces where it goes, even if she was facing the other way', () => {
+		const { go, p } = watching();
+		p.face = 1;
+		expect(go(STEP / 2, { x: -1, y: 0, dash: true })).toMatchObject({ frames: ['dash', 'walk1'], left: true });
+	});
+	test('she braces if she\'s still when the train brakes, and is thrown if she isn\'t', () => {
+		const brake = (input: Input) => { const s = start(); board(s); const w = watching(RIVET, s); Object.assign(f(s), { nextWave: 1e6, jolt: null, things: [] }); w.go(0.3, input); f(s).braking = 0.01; return w.go(0.1, input).frames[0]; };
+		expect(brake({ x: 0, y: 0 })).toBe('braced');
+		expect(brake({ x: 1, y: 0 })).toBe('thrown');
+	});
+	test('out of health, she goes down and stays down', () => {
+		const { s, m, go, p } = watching();
+		s.run.health = 1;
+		p.safe = 0;
+		put(s, 'crawler', p.x + 4, p.y, { stun: 0 });
+		expect(go(STEP / 2).frames[0]).toBe('down1');
+		go(0.6);
+		expect(pose(m, f(s)).frames[0]).toBe('down3');
+	});
+});

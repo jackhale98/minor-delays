@@ -1,0 +1,62 @@
+<script lang="ts">
+	import type { Game } from './game.svelte.ts';
+	import { count } from './words.ts';
+	let { game }: { game: Game } = $props();
+	/** The powers on offer, with the voice each one comes from. */
+	const offers = $derived(game.offers.map((id) => { const p = game.content.powers[id]!, level = game.level(id); return { id, text: p.text, name: level ? `${p.name} ${'I'.repeat(level + 1)}` : p.name, voice: game.content.voices[p.voice]! }; }));
+	const dark = $derived(game.line.stations.length - game.lit.length);
+</script>
+
+<div class="over">
+	{#if game.screen === 'paused'}
+		<section>
+			<h2>Paused</h2>
+			{#if game.onPlatform}<p>The next train will wait two minutes.</p>{/if}
+			<p class="keys">Arrow keys to move, Space to dash, K for {game.content.weapons[game.save.weapon]!.special.name}, L for bait.</p>
+			<div class="row">
+				<button class="go" onclick={() => game.resume()}>Carry on</button>
+				<button class="go alt" onclick={() => game.hush()}>Sound {game.save.quiet ? 'on' : 'off'}</button>
+				<button class="go alt" onclick={() => game.quit()}>Go home</button>
+			</div>
+		</section>
+	{:else if game.screen === 'choose'}
+		<section>
+			<h2>{game.from === 'wait' ? 'You held the platform' : game.here}</h2>
+			<p>Take a power.</p>
+			<div class="cards">
+				{#each offers as { id, name, text, voice } (id)}
+					<button style:--v={voice.color} onclick={() => game.choose(id)}><small>{voice.name}</small><h3>{name}</h3>{text}</button>
+				{/each}
+			</div>
+		</section>
+	{:else if game.screen === 'fork'}
+		<section>
+			<h2>{game.here}</h2>
+			<p>{game.hereAlert ? `Alert: ${game.hereAlert.toLowerCase()}.` : game.hereLit ? 'The kettle’s on.' : 'The platform is dark.'}{game.next ? '' : ' Last stop.'}{game.arrives ? ` The real train gets to ${game.next} at ${game.arrives}.` : ''}</p>
+			<div class="row">
+				<button class={['go', game.hereLit && 'alt']} onclick={() => game.getOff()}>{game.hereLit ? 'End the shift here' : game.aboard ? 'Get off and fight' : 'Climb up and fight'}</button>
+				{#if game.next}<button class={['go', !game.hereLit && 'alt']} onclick={() => game.onward()}>{game.ride ? `Ride on to ${game.next}, ${game.ride}` : `Walk on to ${game.next}`}</button>{/if}
+			</div>
+		</section>
+	{:else if game.screen === 'end'}
+		<section>
+			<h2>{game.ended.won ? `${game.ended.station} is running again` : game.ended.trains ? 'The last train brings you home' : 'You walk home by the tracks'}</h2>
+			<p>{game.ended.won ? `${game.ended.opened ? `Opened ${game.ended.opened}. ` : ''}${dark ? `${dark} still dark.` : `Every station on the ${game.line.name} is lit.`}` : `${count(game.ended.stops, 'stop')} out, ${game.ended.killed} burned back.`}</p>
+			<div class="row"><button class="go" onclick={() => game.quit()}>Back to Maverick</button></div>
+		</section>
+	{/if}
+</div>
+
+<style>
+	.over{position:absolute;inset:0;padding:calc(var(--top) + .6em) calc(var(--right) + .8em) calc(var(--bottom) + .6em) calc(var(--left) + .8em);display:grid;place-items:center;background:#04161bb0;touch-action:auto}
+	section{background:var(--enamel);box-shadow:0 0 0 3px var(--ink),0 0 0 6px var(--edge);padding:1em 1.2em;width:min(100%,44em);max-height:100%;overflow:auto}
+	h2{font-size:1.7em;text-wrap:balance}
+	section>p{margin:.35em 0 .7em}
+	.row{display:flex;flex-wrap:wrap;gap:.7em;margin-top:.9em;padding-bottom:4px}
+	.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7em}
+	.cards button{background:#0a2932;text-align:left;padding:.8em .8em .7em;min-height:7em;box-shadow:inset 0 5px 0 var(--v);display:flex;flex-direction:column}
+	.cards small{color:var(--v)}
+	.cards h3{font-size:1.2em;margin:.15em 0 .3em}
+	.cards button:hover,.cards button:focus-visible{background:#11414d}
+	@media (pointer:coarse){.keys{display:none}}
+</style>

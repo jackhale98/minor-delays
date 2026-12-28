@@ -1,0 +1,39 @@
+# Shared palette for every sprite. One character, one color, one job.
+# A dot is see-through. The raw pinks and reds belong to the growth, and nothing else may use them.
+#
+# key  color    job
+k      #10181c   ink: eyes, gaps, the outline
+w      #fff6d6   cream: hard hat, small highlights
+l      #ffffff   muzzle flash and lamp center, nothing else
+y      #ffd23f   hi-vis yellow
+Y      #c98f1b   hi-vis yellow, shaded; tool grips
+a      #ffb837   working light, lit
+A      #6e5a2c   working light, unlit
+o      #ff7a2f   hi-vis orange
+O      #b85a1e   hi-vis orange, shaded; copper, darkest
+c      #d0a870   work canvas; copper
+C      #94693c   work canvas, shaded; copper, shaded
+N      #6f97b5   denim
+n      #3f6484   denim, shaded; lantern glass
+B      #8a5630   boot leather
+b      #4f3322   boot leather, shaded
+g      #b4c6c8   steel; reflective bands
+G      #6d868b   steel, shaded
+r      #b0764a   skin, brown
+R      #7c4c2e   skin, brown, shaded
+m      #e3e6df   silver hair
+M      #a7b0ae   silver hair, shaded
+p      #c92f58   the growth
+P      #ff6379   the growth, bright
+d      #6b1838   the growth, dark
+h      #ffc3b0   the growth, at its heart
+t      #1f8f9a   water; eel
+T      #54d6d0   water, lit; eel, bright
+D      #0e4b58   water, dark; eel, dark
+u      #2f86ea   Blue Line blue
+U      #1d5fae   Blue Line blue, shaded
+i      #123c70   Blue Line blue, dark
+K      #0c2830   car, darkest
+V      #8a7431   grab poles
+q      #2a5561   painted steel, in the dark
+Q      #3a6b77   painted steel, its lit side

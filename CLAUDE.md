@@ -5,12 +5,17 @@ A pixel-art roguelite on real MBTA trains. Read [docs/PLAN.md](docs/PLAN.md) bef
 ## Where things are
 
 - `feel-test/`: the throwaway demo that proved the fight is fun. Plain HTML and JavaScript with no build step. It's the reference for how the game should feel, not for its numbers: the real game is balanced on its own. Fix what's broken, but don't build the real game on it.
+- `play/`: the page for the real game, built from `src/play/` and published next to the feel test. Add `?test` to its address to play at another hour.
+- `art/`: every drawing, as rows of letters with notes. `palette.txt` says what each letter is. A weapon, enemy or thing uses the drawing with its own id. A file that says it's a stand-in hasn't been approved.
 - `content/`: what's in the game. A file's name is its id, and adding a file adds it to the game.
   - `lines/<line>/`: a line's stations (`line.json`), their real facts (`stations.json`), its timetable, and what its cars and tunnels are made of (`places.json`). Adding a folder adds a line.
   - `weapons/`, `powers/`, `enemies/`, `rooms/` and `things/` (what stands, lies or hangs in a room). `shifts.json` has the kinds of shift, train loads and alerts.
 - `src/content/`: loads the content and checks it. `src/trains/`: everything about real trains. It knows nothing of the game's rules or the screen.
 - `src/rules/`: the fight and the shift. `content.ts` says what a content file can hold, `weapons.ts` what each weapon part does, `growth.ts` how enemies behave, `surroundings.ts` what happens when a hit meets water, panels or wires, and `report.ts` what a finished shift leaves behind for balancing.
+- `src/art/`: reads the drawings and checks them. `src/drawing/`: puts a fight on screen. It reads the rules' state and never changes it.
+- `src/play/`: joins it all: controls, live trains at the platform, saves, sounds and screens. Fights are drawn on a plain canvas, and the menus are Svelte.
 - `src/bots/`: a middling player that finishes thousands of shifts, for spotting content that's far too strong or too weak.
+- `public/`: icons and font licenses, copied to the site as they are.
 - `tests/`: run on recorded feed data in `tests/recorded/`.
 - `docs/`: the plan, the decision log and the rules for writing.
 - `index.html`: sends visitors to the feel test until the real game takes its place.
@@ -33,8 +38,10 @@ The plan is at **stage 1, Groundwork**.
 
 ```
 npm ci
+npm run dev      # then open /play/
 npm run check    # types
 npm test
+npm run build
 npm run bots               # win rates for every weapon
 npm run line -- Blue content/lines/blue    # rebuild a line's stations and timetable from the MBTA
 ```

@@ -1,0 +1,76 @@
+import type { Input } from '../rules/state.ts';
+
+type Button = 'dash' | 'special' | 'bait';
+export type Choice = 'back' | 'choose' | 'next' | 'last';
+const MOVES: Record<string, [number, number]> = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
+const KEYS: Record<string, Button> = { Space: 'dash', KeyJ: 'dash', KeyK: 'special', KeyE: 'special', KeyL: 'bait', KeyQ: 'bait' };
+/** On a controller: A dashes, X or the right trigger is the power, B or the left trigger is bait. */
+const PAD: Record<number, Button> = { 0: 'dash', 2: 'special', 7: 'special', 1: 'bait', 6: 'bait' };
+
+/** Thumbs, keys and controllers, as one input for the rules. */
+export class Controls {
+	/** The thumb on the left: where it went down, and how far it's pushed, from -1 to 1 each way. In CSS pixels. */
+	stick: { id: number; x: number; y: number; pushX: number; pushY: number } | null = null;
+	#pressed = new Set<Button>();
+	#keys = new Set<string>();
+	#padWas = new Set<number>();
+	/** Set after something that must not carry on by itself, such as walking into doors. Pushing again starts over. */
+	#mustLetGo = false;
+
+	/** A thumb on the picture. Buttons on top of it call `press` themselves. */
+	down(id: number, x: number, y: number, width: number): void { if (!this.stick && x < width * 0.6) this.stick = { id, x, y, pushX: 0, pushY: 0 }; }
+	/** `reach` is how far the thumb moves for a full push. If it goes well past that, the stick follows. */
+	move(id: number, x: number, y: number, reach: number): void {
+		const s = this.stick;
+		if (!s || s.id !== id) return;
+		const dx = x - s.x, dy = y - s.y, d = Math.hypot(dx, dy), over = d - reach * 1.6;
+		if (over > 0) { s.x += dx * over / d; s.y += dy * over / d; }
+		s.pushX = dx / Math.max(reach, d);
+		s.pushY = dy / Math.max(reach, d);
+	}
+	up(id: number): void { if (this.stick?.id === id) this.stick = null; }
+	press(button: Button): void { this.#pressed.add(button); }
+	/** Returns whether the key means something here. */
+	key(code: string, down: boolean, repeat = false): boolean {
+		if (MOVES[code]) { if (down) this.#keys.add(code); else this.#keys.delete(code); return true; }
+		if (!KEYS[code]) return false;
+		if (down && !repeat) this.press(KEYS[code]);
+		return true;
+	}
+	/** Forgets everything held down, for when a menu opens or the page is left. */
+	letGo(): void { this.stick = null; this.#pressed.clear(); this.#keys.clear(); }
+	mustLetGo(): void { this.#mustLetGo = true; }
+
+	/** The controller's buttons that have just gone down. */
+	#fresh(pad: Pick<Gamepad, 'buttons'> | null | undefined): number[] {
+		const on = new Set(pad?.buttons.flatMap((b, i) => (b.pressed ? [i] : [])) ?? []), fresh = [...on].filter((i) => !this.#padWas.has(i));
+		this.#padWas = on;
+		return fresh;
+	}
+	/** Reads any controller during a fight. Returns whether its menu button was just pressed. */
+	pad(pad: Pick<Gamepad, 'buttons'> | null | undefined): boolean {
+		const fresh = this.#fresh(pad);
+		for (const i of fresh) if (PAD[i]) this.press(PAD[i]);
+		return fresh.includes(9);
+	}
+	/** Reads any controller while a menu is up: back, choose, or move along by one. */
+	menu(pad: Pick<Gamepad, 'buttons'> | null | undefined): Choice | null {
+		const fresh = this.#fresh(pad), any = (...of: number[]) => of.some((i) => fresh.includes(i));
+		return any(9) ? 'back' : any(0) ? 'choose' : any(13, 15) ? 'next' : any(12, 14) ? 'last' : null;
+	}
+	/** What's being asked for now. Buttons are handed over once. */
+	read(axes: readonly number[] = []): Input {
+		let x = this.stick?.pushX ?? 0, y = this.stick?.pushY ?? 0;
+		if (!this.stick) {
+			for (const k of this.#keys) { x += MOVES[k]![0]; y += MOVES[k]![1]; }
+			const d = Math.hypot(x, y);
+			if (d > 1) { x /= d; y /= d; }
+			if (!d && Math.hypot(axes[0] ?? 0, axes[1] ?? 0) > 0.22) { x = axes[0]!; y = axes[1]!; }
+		}
+		if (this.#mustLetGo) { if (Math.hypot(x, y) < 0.22) this.#mustLetGo = false; else x = y = 0; }
+		const input: Input = { x, y };
+		for (const b of this.#pressed) input[b] = true;
+		this.#pressed.clear();
+		return input;
+	}
+}

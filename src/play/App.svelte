@@ -1,0 +1,78 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import Between from './Between.svelte';
+	import { Game } from './game.svelte.ts';
+	import Hud from './Hud.svelte';
+	import LineMap from './LineMap.svelte';
+
+	const game = new Game();
+	let canvas: HTMLCanvasElement, screen: HTMLElement, probe: HTMLElement;
+	let upright = $state(false), size = $state({ width: 0, height: 0 }), letters = $state(16);
+
+	/** Fits the picture to the screen. An iPhone can report the old size for a moment after it turns, so this runs again after each turn. */
+	function fit() {
+		const { clientWidth: width, clientHeight: height } = screen, dots = devicePixelRatio || 1, notch = getComputedStyle(probe);
+		if (width < 50 || height < 50) return;
+		upright = matchMedia('(pointer: coarse)').matches && width < height && width < 620;
+		if (upright) game.pause();
+		const px = (v: string) => parseFloat(v) * dots, shown = game.resize(Math.round(width * dots), Math.round(height * dots), { left: px(notch.paddingLeft), right: px(notch.paddingRight), top: px(notch.paddingTop) });
+		size = { width: shown.width / dots, height: shown.height / dots };
+		letters = Math.min(21, Math.max(12, Math.min(height / 23, width / 44)));
+	}
+	onMount(() => {
+		const stop = game.start(canvas, matchMedia('(prefers-reduced-motion: reduce)').matches), again = () => { fit(); for (const ms of [120, 400, 900]) setTimeout(fit, ms); };
+		const seen = new ResizeObserver(fit), turned = ['resize', 'orientationchange', 'pageshow'] as const, hidden = () => { if (document.hidden) game.pause(); };
+		seen.observe(screen);
+		for (const e of turned) addEventListener(e, again);
+		document.addEventListener('visibilitychange', hidden);
+		fit();
+		return () => { stop(); seen.disconnect(); for (const e of turned) removeEventListener(e, again); document.removeEventListener('visibilitychange', hidden); };
+	});
+
+	const { controls } = game;
+	/** A controller moves between buttons and presses them. Where a press could cost something, a button has to be picked first. */
+	game.onmenu = (choice) => {
+		if (choice === 'back') { if (game.screen === 'paused') game.resume(); return; }
+		const all = [...screen.querySelectorAll<HTMLButtonElement>(game.screen === 'map' ? '.map button' : '.over button')], at = all.indexOf(document.activeElement as HTMLButtonElement);
+		if (choice === 'choose') (all[at] ?? (game.screen === 'choose' || game.screen === 'fork' ? undefined : all.find((b) => b.matches('.go'))))?.click();
+		else all[at < 0 ? 0 : (at + (choice === 'next' ? 1 : all.length - 1)) % all.length]?.focus({ focusVisible: true } as FocusOptions);
+	};
+	function down(e: PointerEvent) {
+		if (game.screen !== 'play') return;
+		controls.down(e.pointerId, e.clientX, e.clientY, screen.clientWidth);
+		canvas.setPointerCapture(e.pointerId);
+	}
+	function key(e: KeyboardEvent, held: boolean) {
+		if (held && !e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) { if (game.screen === 'paused') game.resume(); else game.pause(); }
+		if (game.screen === 'play' && !e.metaKey && !e.ctrlKey && controls.key(e.code, held, e.repeat)) e.preventDefault();
+		else if (!held) controls.key(e.code, false);
+	}
+</script>
+
+<svelte:window onkeydown={(e) => key(e, true)} onkeyup={(e) => key(e, false)} onblur={() => game.pause()} oncontextmenu={(e) => e.preventDefault()} />
+
+<main bind:this={screen} style:font-size="{letters}px" class={{ upright }}>
+	<div bind:this={probe} class="probe"></div>
+	<canvas bind:this={canvas} style:width="{size.width}px" style:height="{size.height}px" aria-label="Game view"
+		onpointerdown={down} onpointermove={(e) => controls.move(e.pointerId, e.clientX, e.clientY, screen.clientHeight * 0.105)} onpointerup={(e) => controls.up(e.pointerId)} onpointercancel={(e) => controls.up(e.pointerId)}></canvas>
+	{#if game.screen === 'map'}<LineMap {game} />{:else}<Hud {game} />{/if}
+	{#if game.screen !== 'map' && game.screen !== 'play'}<Between {game} />{/if}
+</main>
+{#if upright}
+	<div class="turn"><div class="phone"><i></i></div><h2>Turn your phone sideways</h2><p>This service doesn’t run upright.</p><p class="lock">If the picture won’t turn, switch off your phone’s rotation lock.</p></div>
+{/if}
+
+<style>
+	main{position:absolute;inset:0;overflow:hidden;touch-action:none}
+	main.upright{visibility:hidden}
+	.probe{position:absolute;visibility:hidden;padding:var(--top) var(--right) var(--bottom) var(--left)}
+	canvas{position:absolute;left:0;top:0;image-rendering:pixelated;touch-action:none}
+	.turn{position:fixed;inset:0;display:grid;align-content:center;justify-items:center;gap:.5em;padding:2em;background:var(--deep);text-align:center;font-size:19px}
+	.turn h2{font-size:1.7em;margin-top:.7em}
+	.turn p{max-width:20em}
+	.lock{color:var(--dim);font-size:.85em}
+	.phone{width:66px;height:114px;border:6px solid var(--tile);background:var(--enamel);display:grid;place-items:center;animation:turn 3s steps(6) infinite}
+	.phone i{width:18px;height:18px;background:var(--amber)}
+	@keyframes turn{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(90deg)}}
+	@media (prefers-reduced-motion:reduce){.phone{animation:none;transform:rotate(90deg)}}
+</style>

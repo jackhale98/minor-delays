@@ -189,3 +189,14 @@ test('retired content never turns up again', () => {
 	}
 	expect(stations[HOME]).toBe('place-mvbcl');
 });
+
+test('the last train can go while you\'re on the platform, and nowhere else', () => {
+	const s = start(RIVET, { kind: 'late' });
+	s.turn('owl');
+	expect(s.run.kind).toBe('owl');
+	s.turn('no such kind');
+	expect(s.run.kind).toBe('owl');
+	board(s);
+	s.turn('day');
+	expect(s.run.kind).toBe('owl');
+});

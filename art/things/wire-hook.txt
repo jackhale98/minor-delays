@@ -1,0 +1,27 @@
+# A stand-in from the feel test, until the real one is drawn and approved.
+# rise: how far the top row carries on up, for things that reach the ceiling. foot: rows below the spot it stands on.
+
+rise 70
+foot 3
+
+[whole]
+..G..
+..G..
+..G..
+gGGGg
+g.G.g
+ggggg
+.oOo.
+.oOo.
+..k..
+
+[worn]
+..G..
+..G..
+..G..
+gGGGg
+g.G.g
+ggg.g
+.oOo.
+..Oo.
+..kO.

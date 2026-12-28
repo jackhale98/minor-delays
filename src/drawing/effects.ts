@@ -1,0 +1,78 @@
+import type { Art } from '../art/check.ts';
+import type { Happened } from '../rules/state.ts';
+import { block, type Canvas, line, ring } from './paint.ts';
+
+// Sparks, arcs and shaking. They're made from what the rules say happened, and the rules never hear of them again, so nothing here
+// can change how a shift goes. That's also why ordinary chance is fine here.
+
+interface Bit { x: number; y: number; vx: number; vy: number; left: number; size: number; color: string }
+interface Arc { points: [number, number][]; left: number }
+interface Ring { x: number; y: number; reach: number; left: number; lasts: number; color: string }
+
+export class Effects {
+	bits: Bit[] = []; arcs: Arc[] = []; rings: Ring[] = [];
+	/** Growth hit a moment ago, drawn white: its id, and for how long. */
+	readonly flash = new Map<number, number>();
+	shake = 0;
+	readonly #art: Art;
+	constructor(art: Art) { this.#art = art; }
+
+	#burst(x: number, y: number, color: string, n: number, speed = 70): void {
+		for (let i = 0; i < n && this.bits.length < 260; i++) {
+			const a = Math.random() * Math.PI * 2, v = speed * (0.3 + Math.random());
+			this.bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7 - 20, left: 0.25 + Math.random() * 0.3, size: Math.random() < 0.3 ? 2 : 1, color });
+		}
+	}
+	#arc(x: number, y: number, toX: number, toY: number): void {
+		const n = Math.max(2, Math.floor(Math.hypot(toX - x, toY - y) / 9)), points: [number, number][] = [[x, y]];
+		for (let i = 1; i < n; i++) points.push([x + (toX - x) * i / n + (Math.random() - 0.5) * 9, y + (toY - y) * i / n + (Math.random() - 0.5) * 9]);
+		this.arcs.push({ points: [...points, [toX, toY]], left: 0.13 });
+	}
+	#ring(x: number, y: number, reach: number, color: string, lasts = 0.35): void { this.rings.push({ x, y, reach, left: lasts, lasts, color }); }
+
+	/** The growth's own color, from its art. */
+	#color(kind: string): string { return this.#art.palette[String(this.#art.enemies[kind]?.notes.glow?.[0] ?? 'P')]!; }
+
+	happen(h: Happened): void {
+		const { palette } = this.#art, amber = palette.y!, shock = '#59b8ff';
+		switch (h.type) {
+			case 'hit': this.flash.set(h.id, 0.07); this.#burst(h.x, h.y - 5, this.#color(h.kind), 2, 50); break;
+			case 'die': this.#burst(h.x, h.y - 5, this.#color(h.kind), 14); this.shake = Math.max(this.shake, 1.5); break;
+			case 'spawn': this.#burst(h.x, h.y, palette.d!, 6, 40); break;
+			case 'slam': this.#burst(h.x, h.y - 4, '#ffffff', 8, 90); this.shake = Math.max(this.shake, 3); break;
+			case 'arc': this.#arc(h.x, h.y - 7, h.toX, h.toY - 5); break;
+			case 'ring': this.#ring(h.x, h.y - 3, h.reach, amber); break;
+			case 'break': this.#burst(h.x, h.y - 5, palette.C!, 16, 90); this.shake = Math.max(this.shake, 3); break;
+			case 'wire': this.#burst(h.x, h.y, shock, 14, 100); break;
+			case 'splash': this.#ring(h.x, h.y, h.size, palette.T!, 0.35); break;
+			case 'current': for (let i = 0; i < 5; i++) { const a = Math.random() * 6.3, b = a + 2 + Math.random() * 2; this.#arc(h.x + Math.cos(a) * h.size * 0.9, h.y + Math.sin(a) * h.size * 0.45, h.x + Math.cos(b) * h.size * 0.9, h.y + Math.sin(b) * h.size * 0.45); } break;
+			case 'hurt': this.#burst(h.x, h.y - 8, palette.y!, 12, 90); this.shake = 6; break;
+			case 'heal': this.#burst(h.x, h.y - 4, amber, 10, 50); break;
+			case 'full': this.#ring(h.x, h.y - 3, 14, amber, 0.25); break;
+			case 'special': this.#ring(h.x, h.y - 3, 60, '#ffffff'); this.shake = Math.max(this.shake, 4); break;
+			case 'blast': this.#ring(h.x, h.y - 3, 44, amber); this.#burst(h.x, h.y - 5, amber, 24, 130); this.shake = Math.max(this.shake, 6); break;
+			case 'brake': this.shake = 9; break;
+			case 'lit': this.#ring(h.x, h.y - 3, 300, amber, 0.9); break;
+			case 'down': this.shake = 8; break;
+		}
+	}
+	step(dt: number): void {
+		for (const b of this.bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 160 * dt; b.left -= dt; }
+		for (const list of [this.arcs, this.rings]) for (const o of list) o.left -= dt;
+		this.bits = this.bits.filter((b) => b.left > 0);
+		this.arcs = this.arcs.filter((a) => a.left > 0);
+		this.rings = this.rings.filter((r) => r.left > 0);
+		for (const [id, left] of this.flash) if (left > dt) this.flash.set(id, left - dt); else this.flash.delete(id);
+		this.shake = Math.max(0, this.shake - this.shake * 9 * dt - dt);
+	}
+	draw(g: Canvas): void {
+		for (const b of this.bits) block(g, b.color, b.x, b.y, b.size, b.size);
+		for (const r of this.rings) { const at = r.reach * (1 - (r.left / r.lasts) ** 2 * 0.8); ring(g, r.color, r.x, r.y, at, at * 0.6); }
+		for (const a of this.arcs) for (const [color, wide] of [['#59b8ff', 1], ['#ffffff', 0]] as const) for (let i = 1; i < a.points.length; i++) {
+			g.fillStyle = color;
+			line(...a.points[i - 1]!, ...a.points[i]!, (x, y) => g.fillRect(x - wide, y - wide, 1 + wide * 2, 1 + wide));
+		}
+	}
+	/** Lights these give off, for the dark: a spot and how far. */
+	lights(): [number, number, number][] { return this.arcs.map((a) => [...a.points[a.points.length >> 1]!, 40]); }
+}

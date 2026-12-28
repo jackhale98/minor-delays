@@ -1,0 +1,205 @@
+import { describe, expect, test } from 'vitest';
+import { lines } from '../src/content/index.ts';
+import type { Input } from '../src/rules/state.ts';
+import { Controls } from '../src/play/controls.ts';
+import { PlatformTrains } from '../src/play/platform.ts';
+import { dots, Railway } from '../src/play/railway.ts';
+import { keep, load } from '../src/play/save.ts';
+import { count, minutes, nextTime } from '../src/play/words.ts';
+import { MbtaFeed, readTrips } from '../src/trains/mbta.ts';
+import { TimetableStore } from '../src/trains/timetable-store.ts';
+import type { BoardRow } from '../src/trains/types.ts';
+import late from './recorded/predictions-blue-late.json' with { type: 'json' };
+
+const { line, timetable } = lines.get('Blue')!, T0 = Date.parse(late.recorded);
+const memory = () => { const kept = new Map<string, string>(); return { kept, getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) }; };
+const row = (trip: string, at: number, direction: 0 | 1 = 1): BoardRow => ({ trip, at, direction, to: direction ? 11 : 0, load: 'busy', stops: new Map() } as unknown as BoardRow);
+
+describe('trains at the platform', () => {
+	/** Runs the platform for some seconds and notes when things happened. */
+	const run = (trains: PlatformTrains, rows: BoardRow[], from: number, seconds: number) => {
+		const seen: [string, number][] = [];
+		// A real board drops a train once it's due.
+		for (let t = 0; t < seconds; t += 1 / 60) { const now = T0 + (from + t) * 1e3, what = trains.step(1 / 60, now, rows.filter((r) => r.at >= now)); if (what) seen.push([what, Math.round(from + t)]); }
+		return seen;
+	};
+	test('a train opens its doors when it\'s due, waits 20 seconds and goes', () => {
+		const trains = new PlatformTrains();
+		expect(run(trains, [row('a', T0 + 30e3)], 0, 60)).toEqual([['coming', 27], ['open', 30], ['closing', 50]]);
+		expect(trains.here).toBeNull();
+	});
+	test('it comes in from behind and leaves ahead, whichever way it\'s going', () => {
+		for (const direction of [0, 1] as const) {
+			const trains = new PlatformTrains(), rows = [row('a', T0 + 3e3, direction)], way = direction ? 1 : -1;
+			run(trains, rows, 0, 1);
+			expect(trains.here!.x * way).toBeLessThan(0);
+			run(trains, rows, 1, 3);
+			expect(trains.here).toEqual({ x: 0, open: true });
+			run(trains, rows, 4, 20);
+			expect(trains.here!.x * way).toBeGreaterThan(0);
+			expect(trains.open).toBe(false);
+		}
+	});
+	test('the same train never comes twice, and a second one waits for the first to clear', () => {
+		const trains = new PlatformTrains(), rows = [row('a', T0 + 5e3), row('b', T0 + 9e3, 0)];
+		expect(run(trains, rows, 0, 90).map(([what]) => what)).toEqual(['coming', 'open', 'closing', 'coming', 'open', 'closing']);
+	});
+	test('two trains due at the same moment both come', () => {
+		const trains = new PlatformTrains(), rows = [row('a', T0 + 10e3), row('b', T0 + 10e3, 0)];
+		expect(run(trains, rows, 0, 9)).toEqual([['coming', 7]]);
+		expect(trains.waiting.map((r) => r.trip)).toEqual(['b']);
+		expect(run(trains, rows, 9, 60).map(([what]) => what)).toEqual(['open', 'closing', 'coming', 'open', 'closing']);
+	});
+	test('it stands still while the platform\'s time is held', () => {
+		const trains = new PlatformTrains();
+		for (let i = 0; i < 600; i++) expect(trains.step(1 / 60, T0, [row('a', T0 + 10e3)])).toBeNull();
+	});
+});
+
+describe('controls', () => {
+	const dir = ({ x, y }: Input) => [Math.round(x * 100) / 100, Math.round(y * 100) / 100];
+	test('a thumb pushes from wherever it lands, and only on the left', () => {
+		const c = new Controls();
+		c.down(1, 500, 100, 600);
+		expect(c.stick).toBeNull();
+		c.down(1, 100, 100, 600);
+		c.move(1, 120, 100, 40);
+		expect(dir(c.read())).toEqual([0.5, 0]);
+		c.move(1, 400, 100, 40);
+		expect(dir(c.read())).toEqual([1, 0]);
+		// The stick followed, so turning back doesn't take a long drag.
+		c.move(1, 300, 100, 40);
+		expect(dir(c.read())).toEqual([-0.9, 0]);
+		c.up(1);
+		expect(dir(c.read())).toEqual([0, 0]);
+	});
+	test('a second finger doesn\'t take the stick over', () => {
+		const c = new Controls();
+		c.down(1, 100, 100, 600); c.down(2, 50, 50, 600); c.move(2, 0, 0, 40); c.up(2);
+		expect(c.stick).toMatchObject({ id: 1, x: 100 });
+	});
+	test('keys go no faster on a slant, and a held button counts once', () => {
+		const c = new Controls();
+		c.key('KeyW', true); c.key('ArrowRight', true);
+		expect(dir(c.read())).toEqual([0.71, -0.71]);
+		c.key('Space', true); c.key('Space', true, true);
+		expect(c.read().dash).toBe(true);
+		expect(c.read().dash).toBeUndefined();
+	});
+	test('after a refused train, you have to let go before you move again', () => {
+		const c = new Controls();
+		c.key('KeyW', true); c.mustLetGo();
+		expect(dir(c.read())).toEqual([0, 0]);
+		c.key('KeyW', false); c.read(); c.key('KeyW', true);
+		expect(dir(c.read())).toEqual([0, -1]);
+	});
+	test('letting go forgets the stick, the keys and the buttons', () => {
+		const c = new Controls();
+		c.down(1, 10, 10, 600); c.move(1, 90, 10, 40); c.key('KeyD', true); c.press('dash');
+		c.letGo();
+		expect(c.read()).toEqual({ x: 0, y: 0 });
+	});
+	test('a controller moves and presses, with a dead center', () => {
+		const c = new Controls(), pad = (...on: number[]) => ({ buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: on.includes(i) })) }) as unknown as Gamepad;
+		expect(dir(c.read([0.1, 0.1]))).toEqual([0, 0]);
+		expect(dir(c.read([-0.8, 0]))).toEqual([-0.8, 0]);
+		expect(c.pad(pad(0))).toBe(false);
+		c.pad(pad(0));
+		expect(c.read().dash).toBe(true);
+		expect(c.read().dash).toBeUndefined();
+		expect(c.pad(pad(9))).toBe(true);
+		expect(c.pad(pad(9))).toBe(false);
+	});
+});
+
+describe('what\'s kept on the device', () => {
+	test('it comes back as it was', () => {
+		const store = memory(), save = { ...load(store), lit: { Blue: ['place-mvbcl'] }, weapon: 'coil', quiet: true, seen: ['move'] };
+		keep(store as unknown as Storage, save);
+		expect(load(store)).toEqual(save);
+	});
+	test('damage costs only the damaged part', () => {
+		const store = memory();
+		store.setItem('minor-delays.save', '{"lit":{"Blue":["place-aport",7],"Red":"?"},"weapon":3,"seen":null}');
+		expect(load(store)).toEqual({ version: 1, lit: { Blue: ['place-aport'], Red: [] }, weapon: '', seen: [], quiet: false });
+		store.setItem('minor-delays.save', '{oh no');
+		expect(load(store).lit).toEqual({});
+	});
+});
+
+describe('the line right now', () => {
+	const maverick = line.stations.findIndex((s) => s.id === 'place-mvbcl');
+	const railway = (answer: () => Promise<Response>, clock = () => T0) => new Railway(line, new MbtaFeed(line, answer as typeof fetch, clock), new TimetableStore(line, timetable, memory() as unknown as Storage));
+	test('a recorded evening puts trains along the line, going both ways', () => {
+		const out = dots(line, timetable, T0, readTrips(line, late as never));
+		expect(out.length).toBeGreaterThan(2);
+		expect(new Set(out.map((d) => d.direction)).size).toBe(2);
+		for (const { at } of out) { expect(at).toBeGreaterThanOrEqual(0); expect(at).toBeLessThanOrEqual(line.stations.length - 1); }
+	});
+	test('they move the way they\'re going, with a feed and without', () => {
+		const trips = readTrips(line, late as never), noon = Date.parse('2026-12-29T17:00:00Z');
+		for (const [at, live] of [[T0, trips], [noon, null]] as const) for (const direction of [0, 1] as const) {
+			const middle = (now: number) => dots(line, timetable, now, live).filter((d) => d.direction === direction && d.at > 2 && d.at < 9).map((d) => d.at);
+			const [before] = middle(at), after = middle(at + 20e3);
+			expect(before).toBeDefined();
+			// The same train is the nearest one ahead, and not far off.
+			const moved = after.map((a) => (a - before!) * (direction ? 1 : -1)).filter((d) => Math.abs(d) < 0.5);
+			expect(moved.some((d) => d > 0)).toBe(true);
+			expect(moved.every((d) => d >= 0)).toBe(true);
+		}
+	});
+	test('without a feed they come from the timetable', () => {
+		// A Tuesday at 5 in the afternoon.
+		const at = Date.parse('2026-12-29T22:00:00Z'), before = dots(line, timetable, at, null);
+		expect(before.length).toBeGreaterThan(4);
+		expect(dots(line, timetable, Date.parse('2026-12-29T08:00:00Z'), null)).toEqual([]);
+	});
+	test('it says it\'s live only while the answer is fresh, and asks no more often than it\'s told', async () => {
+		let asked = 0;
+		const r = railway(async () => { asked++; return new Response(JSON.stringify(late)); }), now = Date.now();
+		expect(r.state(now)).toBe('looking');
+		await r.look(now); await r.look(now + 5e3);
+		expect(asked).toBe(1);
+		expect(r.state(now + 1e3)).toBe('live');
+		expect(r.live(now + 1e3)!.length).toBeGreaterThan(0);
+		expect(r.state(now + 90e3)).toBe('timetable');
+		expect(r.live(now + 90e3)).toBeNull();
+	});
+	test('when the feed is down there\'s still a board', async () => {
+		const r = railway(async () => { throw new Error('down'); }), at = Date.parse('2026-12-29T22:00:00Z');
+		await r.look(Date.now()); await r.lookForAlerts(Date.now()); await r.lookAtTrains(Date.now());
+		expect(r.state(Date.now())).toBe('timetable');
+		expect(r.alerts).toEqual([]);
+		expect(r.board(maverick, at, null).length).toBeGreaterThan(5);
+	});
+	test('alerts and cars are asked for once a minute at most', async () => {
+		const asked: string[] = [], r = railway(async (...[url]: unknown[]) => { asked.push(/\/(\w+)\?/.exec(String(url))![1]!); return new Response('{"data":[]}'); });
+		for (let t = 0; t < 120e3; t += 1e3) { await r.lookForAlerts(T0 + t); await r.lookAtTrains(T0 + t); }
+		expect(asked.sort()).toEqual(['alerts', 'alerts', 'vehicles', 'vehicles']);
+	});
+	test('a train\'s arrival is real only while the feed has it', async () => {
+		let answer: unknown = late;
+		const r = railway(async () => new Response(JSON.stringify(answer))), now = Date.now(), trip = readTrips(line, late as never).find((t) => t.stops.length > 4)!, { station, at } = trip.stops[3]!;
+		expect(r.arrival(trip.trip, station, now)).toBeNull();
+		await r.look(now);
+		expect(r.arrival(trip.trip, station, now)).toBe(at);
+		expect(r.arrival('2026-12-28-0-1-385', station, now)).toBeNull();
+		expect(r.arrival(trip.trip, station, now + 90e3)).toBeNull();
+		// Its later times are what a ride goes by.
+		expect(r.stops(trip.trip, new Map([[station, 5], [99, 7]]))).toEqual(new Map([[99, 7], ...trip.stops.map((s) => [s.station, s.at] as const)]));
+		answer = { data: [] };
+		await r.look(now + 21e3);
+		expect(r.arrival(trip.trip, station, now + 22e3)).toBeNull();
+	});
+	test('the time between stops is the real train\'s if it\'s known', () => {
+		const r = railway(async () => { throw new Error('down'); });
+		expect(r.seconds(4, 5, new Map([[4, T0], [5, T0 + 200e3]]), T0)).toBe(200);
+		expect(r.seconds(4, 5, null, T0)).toBeGreaterThan(30);
+	});
+});
+
+test('times read like a departure board', () => {
+	expect([nextTime(54e3), nextTime(400), nextTime(61e3), nextTime(170e3)]).toEqual(['54 sec', '1 sec', '1 min', '3 min']);
+	expect([minutes(20), minutes(130)]).toEqual(['1 min', '2 min']);
+	expect([count(1, 'stop'), count(2, 'stop'), count(0, 'stop')]).toEqual(['1 stop', '2 stops', '0 stops']);
+});
