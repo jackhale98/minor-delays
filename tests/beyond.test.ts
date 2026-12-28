@@ -1,0 +1,457 @@
+import { describe, expect, test } from 'vitest';
+import { Bot } from '../src/bots/bot.ts';
+import { explore } from '../src/bots/explorer.ts';
+import { checkBeyond } from '../src/content/beyond.ts';
+import { fightContent, lines } from '../src/content/index.ts';
+import { beaten, passable, spot } from '../src/rules/beyond.ts';
+import type { Door, FightContent, Way } from '../src/rules/content.ts';
+import { kept } from '../src/rules/finds.ts';
+import { placeAt } from '../src/rules/fight.ts';
+import { lay, OTHER, reach } from '../src/rules/layout.ts';
+import { Shift } from '../src/rules/shift.ts';
+import type { Input } from '../src/rules/state.ts';
+import { did, f, line, places, put, RIVET, run, start, stations, STILL, thing } from './rules.ts';
+
+const all = Object.entries(fightContent.beyond), ids = [...lines.values()].flatMap((l) => l.line.stations.map((s) => s.id)), { every, wakes } = fightContent.shifts.beyond;
+/** Every tool that can be had so far, and the one among them that keeps her feet dry. */
+const had = Object.keys(fightContent.tools).filter((id) => fightContent.tools[id]!.from), BOOTS = had.find((id) => fightContent.tools[id]!.gives.boots)!;
+const [ID, PLACE] = all[0]!, END = Object.keys(PLACE.rooms).find((r) => fightContent.rooms[r]!.fits === 'end')!;
+const PUSH: Record<Way, Input> = { left: { x: -1, y: 0 }, right: { x: 1, y: 0 }, back: { x: 0, y: -1 }, front: { x: 0, y: 1 } };
+const ways = (room: string, place = PLACE) => Object.entries(place.rooms[room]!) as [Way, Door][];
+
+/** On the platform above, with the lights on. */
+const above = (tools: string[] = [], more: Partial<Parameters<typeof start>[1]> = {}, id = ID) => start(RIVET, { home: id, lit: [id], tools, tool: tools[0] ?? null, ...more });
+/** Down in one of its rooms, with nothing growing. She's put by the way in and walks through from the room before, so it's set up as it would be. */
+function below(tools: string[] = [], room?: string, more: Partial<Parameters<typeof start>[1]> = {}, id = ID): Shift {
+	const s = Shift.wake(fightContent, camp(id), { kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [id], tools, tool: tools[0] ?? null, ...more })!, down = fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!;
+	Object.assign(f(s).player, { x: down.x, y: down.y + 8 });
+	s.goDown();
+	calm(s);
+	if (room) to(s, room, id);
+	return s;
+}
+const camp = (at: string, more = {}) => ({ version: 1, seed: 3, ids: 1, weapon: RIVET, powers: {}, health: 5, full: 5, line: line.id, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: 1, log: {}, at, home: stations.find((x) => x !== at)!, been: [stations.find((x) => x !== at)!, at], cleared: [], ...more }) as never;
+const calm = (s: Shift) => Object.assign(f(s), { growth: [], coming: [], nests: 0, nextWave: 1e6 });
+/** Walks out one way, from right by it. */
+function out(s: Shift, way: Way): void {
+	const at = spot({ content: fightContent, fight: f(s) }, way), was = f(s).room, away = { left: [44, 0], right: [-44, 0], back: [0, 24], front: [0, -24] }[way];
+	Object.assign(f(s).player, { x: at.x + away[0]!, y: at.y + away[1]! });
+	for (let i = 0; i < 240 && f(s).room === was && s.run.phase === 'fight'; i++) s.step(PUSH[way]);
+}
+/** Goes to a room the way anyone would, through every door on the way. */
+function to(s: Shift, room: string, id = ID): void {
+	const place = fightContent.beyond[id]!, from = new Map<string, Way[]>([[f(s).room, []]]);
+	for (const [r, path] of from) for (const [way, d] of ways(r, place)) if (d.to && !from.has(d.to) && (passable({ content: fightContent, run: s.run, fight: { ...f(s), room: r } }, d) || (!d.barred && fightContent.barriers[d.by!]!.door && fightContent.barriers[d.by!]!.needs.every((n) => s.run.tools.includes(n))))) from.set(d.to, [...path, way]);
+	for (const way of from.get(room) ?? []) { calm(s); if (!passable({ content: fightContent, run: s.run, fight: f(s) }, place.rooms[f(s).room]![way]!)) { const at = spot({ content: fightContent, fight: f(s) }, way); Object.assign(f(s).player, { x: at.x, y: at.y + (way === 'back' ? 16 : -16) }); s.open(); } out(s, way); }
+	calm(s);
+}
+
+describe('how a place is put together', () => {
+	test.each(all)('%s is what its recipe makes, whatever order the rooms come in and whatever is added later', (_, { recipe, in: way, rooms }) => {
+		const made = { in: way, rooms }, used = Object.keys(rooms), back = Object.fromEntries(Object.entries(fightContent.rooms).reverse());
+		expect(lay(recipe, fightContent.rooms)).toEqual(made);
+		expect(lay(recipe, back)).toEqual(made);
+		// A room nobody picks changes nothing.
+		expect(lay(recipe, { ...fightContent.rooms, zzz: { ...fightContent.rooms[used[0]!]!, theme: 'another' } })).toEqual(made);
+	});
+	test('another station would get another one, and each can be walked end to end', () => {
+		const made = Array.from({ length: 40 }, (_, i) => lay({ ...PLACE.recipe, seed: `place-${i}` }, fightContent.rooms));
+		expect(new Set(made.map((m) => JSON.stringify(m))).size).toBeGreaterThan(30);
+		for (const m of made) {
+			expect(reach({ ...PLACE, ...m }, fightContent.barriers, had).size).toBe(Object.keys(m.rooms).length);
+			for (const [id, doors] of Object.entries(m.rooms)) for (const [way, d] of Object.entries(doors) as [Way, Door][]) if (d.to) expect(m.rooms[d.to]![OTHER[way]]?.to).toBe(id);
+		}
+	});
+});
+
+describe('getting about', () => {
+	test.each(all)('%s has 6 to 8 rooms, all of them reached with the right tools, and one or two without', (_, place) => {
+		const n = Object.keys(place.rooms).length, dry = reach(place, fightContent.barriers, []).size;
+		expect(n).toBeGreaterThanOrEqual(6);
+		expect(n).toBeLessThanOrEqual(8);
+		expect(reach(place, fightContent.barriers, had).size).toBe(n);
+		expect(dry).toBeGreaterThanOrEqual(1);
+		expect(dry).toBeLessThanOrEqual(2);
+	});
+	test('one door needs a tool nobody can have yet, and it\'s in plain sight', () => {
+		const shut = Object.keys(PLACE.rooms).flatMap((r) => ways(r).filter(([, d]) => !d.to).map(([way, d]) => [r, way, d] as const));
+		expect(shut).toHaveLength(1);
+		const [room, way, door] = shut[0]!, barrier = fightContent.barriers[door.by!]!;
+		expect(barrier.needs).toContain(BOOTS);
+		expect(barrier.needs.some((id) => !had.includes(id))).toBe(true);
+		const s = below(had, room);
+		expect(f(s).room).toBe(room);
+		expect(f(s).things.filter((t) => t.kind === barrier.door)).toHaveLength(1);
+		out(s, way);
+		expect(f(s).room).toBe(room);
+		expect(s.near?.does).not.toBe('open');
+	});
+	test('every way through goes both ways, and she comes out where she\'d expect', () => {
+		for (const room of Object.keys(PLACE.rooms)) for (const [way, door] of ways(room)) if (door.to && !door.barred && !fightContent.barriers[door.by ?? '']?.door) {
+			const s = below(had, room);
+			expect(f(s).room, room).toBe(room);
+			out(s, way);
+			expect(f(s).room, `${room} ${way}`).toBe(door.to);
+			const p = f(s).player, at = spot({ content: fightContent, fight: f(s) }, OTHER[way]);
+			expect(Math.hypot(at.x - p.x, way === 'left' || way === 'right' ? 0 : at.y - p.y), `${room} ${way}`).toBeLessThan(30);
+			calm(s);
+			// She isn't sent straight back by the way she was already going.
+			run(s, 0.5, PUSH[way]);
+			expect(f(s).room).toBe(door.to);
+			out(s, OTHER[way]);
+			expect(f(s).room).toBe(room);
+		}
+	});
+	test('without the boots, deep water stops her at the edge, however she goes at it', () => {
+		const [way] = ways(PLACE.in).find(([, d]) => d.by && fightContent.barriers[d.by]!.fills)!, dry = below(), wet = below(had);
+		const at = spot({ content: fightContent, fight: f(dry) }, way), { reach: deep } = fightContent.barriers[ways(PLACE.in).find(([w]) => w === way)![1].by!]!.fills!;
+		Object.assign(f(dry).player, { x: at.x + (way === 'left' ? 90 : -90), y: at.y });
+		const said = run(dry, 4, (t) => ({ ...PUSH[way], dash: t % 1 < 0.02 }));
+		expect(f(dry).room).toBe(PLACE.in);
+		expect(Math.abs(f(dry).player.x - at.x)).toBeGreaterThanOrEqual(deep);
+		// It says so, and doesn't go on about it.
+		expect(did(said, 'shut')).toBeGreaterThan(0);
+		expect(did(said, 'shut')).toBeLessThan(3);
+		out(wet, way);
+		expect(f(wet).room).toBe(ways(PLACE.in).find(([w]) => w === way)![1].to);
+	});
+	test('she\'s put back at the edge if she ever ends up in it without them', () => {
+		const [way] = ways(PLACE.in).find(([, d]) => d.by && fightContent.barriers[d.by]!.fills)!, s = below(), x = way === 'left' ? 4 : f(s).width - 4;
+		Object.assign(f(s).player, { x, y: 120 });
+		run(s, 0.1, { x: 0, y: 1 });
+		expect(Math.abs(f(s).player.x - x)).toBeGreaterThan(40);
+	});
+	test('the way behind the way in opens from the far side only, and then for good', () => {
+		const [way, door] = ways(PLACE.in).find(([, d]) => d.barred)!, s = below(had), behind = OTHER[way];
+		out(s, way);
+		expect([f(s).room, s.near?.does === 'open']).toEqual([PLACE.in, false]);
+		to(s, door.to!);
+		const at = spot({ content: fightContent, fight: f(s) }, behind);
+		Object.assign(f(s).player, { x: at.x, y: at.y - 14 });
+		expect(s.near?.does).toBe('open');
+		s.open();
+		expect(did(f(s).happened, 'open')).toBe(1);
+		expect(s.run.opened).toHaveLength(1);
+		out(s, behind);
+		expect(f(s).room).toBe(PLACE.in);
+		// Another day, without the boots, it's still open.
+		const later = below([], undefined, { opened: [...s.run.opened] });
+		expect(f(later).things.some((t) => t.kind === fightContent.barriers[door.by!]!.door)).toBe(false);
+		out(later, way);
+		expect(f(later).room).toBe(door.to);
+	});
+});
+
+describe('the boots', () => {
+	const home = (lit: string[], tools: string[] = []) => start(RIVET, { lights: true, home: stations.find((x) => x !== ID)!, lit, tools });
+	test('they\'re waiting at home once that station\'s lit, and she only takes them once', () => {
+		const { from } = fightContent.tools[BOOTS]!, use = Object.values(fightContent.rooms).find((r) => r.kind === 'home')!.uses!.find((u) => u.does === 'tool')!, here = stations.find((x) => x !== ID)!;
+		const none = home([here]), s = home([here, from!]), kind = fightContent.tools[BOOTS]!.thing!;
+		for (const shift of [none, s]) Object.assign(f(shift).player, { x: use.x, y: use.y });
+		expect([none.near?.does, f(none).things.some((t) => t.kind === kind)]).toEqual([undefined, false]);
+		expect([s.near?.does, f(s).things.some((t) => t.kind === kind)]).toEqual(['tool', true]);
+		expect(s.takeTool()).toBe(BOOTS);
+		expect(s.run).toMatchObject({ tools: [BOOTS], tool: BOOTS });
+		expect([s.near?.does, s.takeTool(), f(s).things.some((t) => t.kind === kind)]).toEqual([undefined, null, false]);
+		expect(f(home([here, from!], [BOOTS])).things.some((t) => t.kind === kind)).toBe(false);
+	});
+	test('she brings one, picked at home, and it only counts if she has it', () => {
+		const here = stations.find((x) => x !== ID)!, s = home([here], [BOOTS]);
+		expect(s.run.tool).toBeNull();
+		s.getReady({ tool: 'nothing-like-it' });
+		expect(s.run.tool).toBeNull();
+		s.getReady({ tool: BOOTS });
+		expect(s.run.tool).toBe(BOOTS);
+		expect(start(RIVET, { tools: [], tool: BOOTS }).run.tool).toBeNull();
+	});
+	test('live water charges her when she\'s brought them, and hurts her when she hasn\'t', () => {
+		const wet = Object.keys(fightContent.things).find((id) => fightContent.things[id]!.wet && Object.values(fightContent.barriers).every((b) => b.fills?.thing !== id))!;
+		const after = (tool: string | null) => {
+			const s = below([BOOTS], undefined, { tool });
+			f(s).things = [];
+			thing(s, wet, f(s).player.x, f(s).player.y, 30);
+			Object.assign(f(s).player, { charge: 0, safe: 0 });
+			f(s).things[0]!.live = 0.05;
+			run(s, 0.4, { x: 0.01, y: 0 });
+			return [s.run.health < s.run.full, f(s).player.charge > 0.1];
+		};
+		expect(after(BOOTS)).toEqual([false, true]);
+		expect(after(null)[0]).toBe(true);
+	});
+	test('deep water counts as water, and carries a current from end to end', () => {
+		const [way] = ways(PLACE.in).find(([, d]) => d.by && fightContent.barriers[d.by]!.fills)!, s = below([BOOTS], undefined, { tool: null }), deep = f(s).things.find((t) => t.fills)!;
+		Object.assign(f(s).player, { x: way === 'left' ? 20 : f(s).width - 30, y: f(s).bottom - 8, safe: 0 });
+		run(s, 0.1);
+		expect(s.run.health).toBe(s.run.full);
+		deep.live = 0.05;
+		run(s, 0.3);
+		expect(s.run.health).toBeLessThan(s.run.full);
+	});
+});
+
+describe('while she\'s down there', () => {
+	/** A room with a few things asleep in it, well away from her. */
+	const asleep = (seconds = 0) => { const s = below(had); for (let i = 0; i < 4; i++) put(s, 'crawler', f(s).width - 210 + i * 50, f(s).bottom - 10, { asleep: true, stun: 0 }); s.run.beyond!.seconds = seconds; return s; };
+	test('the growth is asleep when she comes down, and wakes one at a time the longer she stays', () => {
+		const s = asleep();
+		f(s).nextWave = every;
+		run(s, every - 1);
+		expect(f(s).growth.filter((e) => !e.asleep)).toHaveLength(0);
+		run(s, 1.5);
+		expect(f(s).growth.filter((e) => !e.asleep)).toHaveLength(1);
+	});
+	test('past four minutes, more keeps coming, and everything is awake in rooms she hasn\'t seen', () => {
+		const s = below(had);
+		s.run.beyond!.seconds = wakes + 1;
+		f(s).nextWave = 0.1;
+		expect(did(run(s, 2.5), 'spawn')).toBeGreaterThan(0);
+		const [way] = ways(PLACE.in).find(([, d]) => d.to && !d.by)!;
+		calm(s);
+		out(s, way);
+		expect(f(s).growth.length).toBeGreaterThan(0);
+		expect(f(s).growth.every((e) => !e.asleep)).toBe(true);
+	});
+	test('a train going over wakes the whole room', () => {
+		const s = asleep();
+		s.step({ ...STILL, overhead: true });
+		expect(did(f(s).happened, 'overhead')).toBe(1);
+		expect(f(s).growth.some((e) => e.asleep)).toBe(false);
+	});
+	test('a room stays as she left it, and so does what she picked up', () => {
+		const room = Object.keys(PLACE.rooms).find((r) => fightContent.rooms[r]!.lying?.some((l) => !l.heals) && ways(r).some(([, d]) => d.to && !d.by))!, s = below(had, room), [way] = ways(room).find(([, d]) => d.to && !d.by)!, { x, y } = fightContent.rooms[room]!.lying!.find((l) => !l.heals)!;
+		put(s, 'crawler', 60, 150, { asleep: true, health: 2, full: 3 });
+		Object.assign(f(s).player, { x, y });
+		expect(did(run(s, 0.1), 'found')).toBe(1);
+		expect(s.run.found).toHaveLength(1);
+		const things = f(s).things.length;
+		out(s, way);
+		calm(s);
+		out(s, OTHER[way]);
+		expect(f(s).room).toBe(room);
+		expect(f(s).growth).toMatchObject([{ kind: 'crawler', health: 2, asleep: true }]);
+		expect(f(s).things).toHaveLength(things);
+		Object.assign(f(s).player, { x, y });
+		run(s, 0.1);
+		expect(s.run.found).toHaveLength(1);
+	});
+});
+
+describe('the end of it', () => {
+	const burn = (s: Shift) => { for (const e of f(s).growth) if (e.nest) Object.assign(e, { health: 0.1, rust: 1, rusting: 1 }); s.run.health = 2; return run(s, 0.6); };
+	const [last] = ways(END).filter(([, d]) => d.to && !fightContent.barriers[d.by ?? '']?.door)[0]!;
+	const arrive = () => { const before = PLACE.rooms[END]![last]!.to!, s = below(had, before); out(s, OTHER[last]); return s; };
+	test('clearing it pays once: powers to pick, things to carry, a skip and full health', () => {
+		const s = arrive(), { pays } = PLACE, had_ = s.run.found.length, { skips } = s.run;
+		expect([f(s).room, f(s).nests > 0, beaten(s.run)]).toEqual([END, true, false]);
+		burn(s);
+		expect([beaten(s.run), s.run.health, s.run.found.length - had_, s.run.skips - skips]).toEqual([true, s.run.full, pays.finds, pays.skips]);
+		run(s, 3);
+		for (let i = 0; i < pays.powers; i++) { expect(s.run).toMatchObject({ phase: 'choose', from: 'beyond' }); s.choose(s.run.offers[0]!); }
+		expect(s.run.phase).toBe('fight');
+		expect(Object.values(s.run.powers).reduce((a, b) => a + b, 0)).toBe(pays.powers);
+		// Nothing's there the next time, on this trip or any other.
+		const later = below(had, END, { opened: [...s.run.opened] });
+		expect(f(later).nests).toBe(0);
+		run(later, every * 2);
+		expect([f(later).growth.length, later.run.phase, later.run.found.length]).toEqual([0, 'fight', 0]);
+	});
+	test('closing the page before she\'s picked doesn\'t cost her the powers', () => {
+		const s = arrive();
+		burn(s);
+		const again = Shift.wake(fightContent, JSON.parse(JSON.stringify(s.camp())), { kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [ID], tools: had, tool: BOOTS, opened: [...s.run.opened] })!;
+		expect(again.run).toMatchObject({ phase: 'choose', from: 'beyond', more: PLACE.pays.powers });
+		for (let i = 0; i < PLACE.pays.powers; i++) again.choose(again.run.offers[0]!);
+		expect([again.run.phase, f(again).kind]).toEqual(['fight', 'stop']);
+	});
+});
+
+describe('leaving, saving and going down', () => {
+	const today = { kind: 'day' as const, line: line.id, stations, minutes: line.minutes, places, lit: [ID], tools: had, tool: BOOTS };
+	test('up the stairs is the platform she left, and it\'s all as it was when she goes back', () => {
+		const s = below(had), up = fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'up')!;
+		put(s, 'crawler', 300, 150, { asleep: true });
+		Object.assign(f(s).player, { x: up.x, y: up.y + 6 });
+		expect(s.near?.does).toBe('up');
+		const { seconds } = s.run.beyond!;
+		s.goUp();
+		expect(f(s).kind).toBe('stop');
+		expect(s.near?.does).toBe('down');
+		s.goDown();
+		expect([f(s).room, f(s).growth.length]).toEqual([PLACE.in, 1]);
+		expect(s.run.beyond!.seconds).toBeGreaterThanOrEqual(seconds);
+	});
+	test('a page closed partway through opens on the platform above, with everything she had', () => {
+		const room = Object.keys(PLACE.rooms).find((r) => fightContent.rooms[r]!.fits === 'on' && fightContent.rooms[r]!.lying?.some((l) => !l.heals))!, s = below(had, room), { x, y } = fightContent.rooms[room]!.lying!.find((l) => !l.heals)!;
+		Object.assign(s.run, { health: 3, powers: { [Object.keys(fightContent.powers)[0]!]: 1 } });
+		Object.assign(f(s).player, { x, y });
+		run(s, 0.1);
+		const again = Shift.wake(fightContent, JSON.parse(JSON.stringify(s.camp())), today)!;
+		expect(f(again).kind).toBe('stop');
+		expect(again.here).toBe(ID);
+		expect(again.run).toMatchObject({ health: 3, powers: s.run.powers, found: s.run.found, tools: had, tool: BOOTS, beyond: { taken: s.run.beyond!.taken } });
+		// What she picked up is gone for the rest of the visit.
+		const down = fightContent.rooms[f(again).room]!.uses!.find((u) => u.does === 'down')!;
+		Object.assign(f(again).player, { x: down.x, y: down.y + 8 });
+		again.goDown();
+		to(again, room);
+		Object.assign(f(again).player, { x, y });
+		run(again, 0.1);
+		expect(again.run.found).toHaveLength(s.run.found.length);
+	});
+	test('a camp that\'s been tampered with doesn\'t break it', () => {
+		for (const taken of [7, null, [3, {}], ['nowhere/9']]) expect(f(Shift.wake(fightContent, camp(ID, { taken, owed: 'lots' }), today)!).kind).toBe('stop');
+		expect(Shift.wake(fightContent, camp(ID, { owed: 900 }), today)!.run.more).toBe(PLACE.pays.powers);
+	});
+	test('going down keeps the tools and the doors, and half of what she was carrying', () => {
+		const s = below(had);
+		s.run.opened.push('a/door');
+		s.run.found = Array.from({ length: 6 }, () => ({ kind: Object.keys(fightContent.finds)[0]!, cents: 100 }) as never);
+		s.run.health = 1;
+		f(s).player.safe = 0;
+		put(s, 'crawler', f(s).player.x + 3, f(s).player.y, { stun: 0, timer: 0, second: 0 });
+		run(s, 12);
+		expect(s.run).toMatchObject({ phase: 'over', end: 'down', tools: had, opened: ['a/door'] });
+		expect(kept(s.run)).toHaveLength(3);
+		expect(s.camp()).toBeNull();
+	});
+	test('she can only go down where there\'s somewhere to go', () => {
+		const other = stations.find((id) => !fightContent.beyond[id])!;
+		expect(f(above([], { lights: true })).things.some((t) => t.kind === PLACE.door)).toBe(false);
+		const s = Shift.wake(fightContent, camp(other), { ...today, lit: [other] })!, down = fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'down');
+		expect(f(s).things.some((t) => t.kind === PLACE.door)).toBe(false);
+		if (down) Object.assign(f(s).player, { x: down.x, y: down.y + 8 });
+		expect(s.near?.does).not.toBe('down');
+		s.goDown();
+		expect(f(s).kind).toBe('stop');
+	});
+});
+
+describe('from the stairs to the end and back', () => {
+	const trip = (seed: number, tools: string[]) => {
+		const s = Shift.wake(fightContent, { ...(camp(ID) as object), seed: seed * 77 + 5, weapon: 'third-rail-coil' } as never, { kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [ID], tools, tool: tools[0] ?? null })!;
+		return { ...explore(s, new Bot(seed + 1, 0.5), { thorough: true }), run: s.run };
+	};
+	test('a middling player nearly always sees all of it and gets back', () => {
+		const trips = [1, 2, 3, 4, 5].map((seed) => trip(seed, had)), up = trips.filter((t) => t.up !== null);
+		// Anyone who isn't back up went down fighting. Nobody is ever stuck.
+		expect(trips.filter((t) => t.up === null && !t.down)).toEqual([]);
+		expect(up.length).toBeGreaterThanOrEqual(4);
+		for (const t of up) expect(new Set(t.rooms.map((r) => r.room)).size).toBe(Object.keys(PLACE.rooms).length);
+	}, 60_000);
+	test('the same start always goes the same way', () => expect(trip(2, had)).toEqual(trip(2, had)), 60_000);
+	test('and without the boots, she sees what she can and comes back up', () => {
+		const { rooms, cleared, up } = trip(2, []);
+		expect(up).not.toBeNull();
+		expect(cleared).toBeNull();
+		expect(new Set(rooms.map((r) => r.room))).toEqual(reach(PLACE, fightContent.barriers, []));
+	}, 60_000);
+});
+
+describe('the page and the thing for home', () => {
+	const at = (does: 'read' | 'take', place = PLACE, c = fightContent) => Object.keys(place.rooms).filter((r) => c.rooms[r]!.uses?.some((u) => u.does === does)), kinds = (s: Shift) => f(s).things.map((t) => t.kind), page = (id: string) => placeAt(places, stations, stations.indexOf(id)).madeOf.page!;
+	const [KEEP, { thing: KIND }] = Object.entries(fightContent.keeps).find(([, k]) => k.at === ID)! as [string, { thing: string }];
+	/** On that station's platform, with the lights on. */
+	const lit = (more = {}, now = {}, id = ID, c = fightContent) => Shift.wake(c, camp(id, more), { kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [id], tools: had, tool: BOOTS, ...now })!;
+	/** Stands her by it. */
+	const by = (s: Shift, does: string) => { const { x, y } = s.content.rooms[f(s).room]!.uses!.find((u) => u.does === does)!; Object.assign(f(s).player, { x, y: y + 4 }); return s.near?.does; };
+	test('are in the place below, and the platform only has the way down to them', () => {
+		const s = below(had, at('take')[0]!);
+		expect(kinds(s)).toContain(KIND);
+		expect(by(s, 'take')).toBe('take');
+		const up = lit();
+		expect(f(up).kind).toBe('stop');
+		expect(kinds(up)).toContain(PLACE.door);
+		for (const kind of [KIND, page(ID)]) expect(kinds(up)).not.toContain(kind);
+		for (const does of ['read', 'take']) expect(by(up, does)).toBeUndefined();
+		expect(by(up, 'down')).toBe('down');
+	});
+	test('the page can be read without any tool, and both can be got to in one visit', () => {
+		const [read] = at('read'), [take] = at('take');
+		expect(reach(PLACE, fightContent.barriers, [])).toContain(read);
+		const s = below([], read!);
+		expect(f(s).room).toBe(read);
+		expect(kinds(s)).toContain(page(ID));
+		expect(by(s, 'read')).toBe('read');
+		const both = below(had, read!);
+		to(both, take!);
+		expect(f(both).room).toBe(take);
+	});
+	test('what she takes is gone from there, and back again if she goes down before she\'s home', () => {
+		const room = at('take')[0]!, s = below(had, room);
+		by(s, 'take');
+		expect(s.take()).toBe(KEEP);
+		expect([kinds(s).includes(KIND), s.near, s.take()]).toEqual([false, null, null]);
+		const [way] = ways(room).find(([, d]) => d.to && !d.by)!;
+		out(s, way); calm(s); out(s, OTHER[way]);
+		expect([f(s).room, kinds(s).includes(KIND)]).toEqual([room, false]);
+		// The same trip, picked up from camp.
+		expect(s.camp()!.carrying).toEqual([KEEP]);
+		const again = lit(s.camp()!);
+		expect([again.run.carrying, kinds(again).includes(KIND), again.hides]).toEqual([[KEEP], false, false]);
+		s.run.health = 0.1; s.run.end = 'down';
+		expect(s.brought).toEqual([]);
+		expect(kinds(below(had, room))).toContain(KIND);
+	});
+	test('it isn\'t there twice for anyone who has it at home', () => {
+		const s = below(had, at('take')[0]!, { has: [KEEP] });
+		expect(kinds(s)).not.toContain(KIND);
+		expect(by(s, 'take')).toBeUndefined();
+	});
+	test('the way down knows while there\'s something left to take home', () => {
+		expect(lit().hides).toBe(true);
+		expect(lit({ carrying: [KEEP] }).hides).toBe(false);
+		expect(lit({}, { has: [KEEP] }).hides).toBe(false);
+		// Only on the platform. Down there she can see for herself.
+		expect(below(had).hides).toBe(false);
+	});
+	test('they move down with a station\'s place as soon as there\'s a file for one, and stay on the platform till then', () => {
+		const [other, keep] = Object.entries(fightContent.keeps).map(([id, k]) => [k.at, id] as const).find(([where]) => where && where !== ID && stations.includes(where))! as [string, string], kind = fightContent.keeps[keep]!.thing!;
+		const more = structuredClone(fightContent);
+		more.beyond[other] = structuredClone(PLACE);
+		const before = lit({}, {}, other), after = lit({}, {}, other, more);
+		expect(before.hides).toBe(false);
+		for (const does of ['read', 'take']) expect(by(before, does)).toBe(does);
+		expect(kinds(before)).toEqual(expect.arrayContaining([kind, page(other)]));
+		expect(after.hides).toBe(true);
+		for (const does of ['read', 'take']) expect(by(after, does)).toBeUndefined();
+		for (const k of [kind, page(other)]) expect(kinds(after)).not.toContain(k);
+		expect(checkBeyond(more, ids)).toEqual([]);
+		// The same rooms, and her own station's page and thing in them.
+		by(after, 'down');
+		after.goDown();
+		const go = (room: string) => { const seen = new Map<string, Way[]>([[f(after).room, []]]); for (const [r, path] of seen) for (const [way, d] of ways(r)) if (d.to && !d.barred && !seen.has(d.to)) seen.set(d.to, [...path, way]); for (const way of seen.get(room)!) { calm(after); out(after, way); } calm(after); };
+		go(at('read')[0]!);
+		expect(kinds(after)).toContain(page(other));
+		go(at('take')[0]!);
+		expect(kinds(after)).toContain(kind);
+		by(after, 'take');
+		expect(after.take()).toBe(keep);
+	});
+	test('she reads and takes what there is on the way round, and brings it back up', () => {
+		const s = lit();
+		expect(explore(s, new Bot(4, 1)).up).not.toBeNull();
+		expect(s.run.carrying).toEqual([KEEP]);
+	}, 60_000);
+});
+
+describe('mistakes in the files', () => {
+	const spotted = (does: string) => Object.keys(PLACE.rooms).find((r) => fightContent.rooms[r]!.uses?.some((u) => u.does === does))!, without = (c: FightContent, does: string) => { const r = c.rooms[spotted(does)]!; r.uses = r.uses!.filter((u) => u.does !== does); if (does === 'read') r.things = r.things.filter((t) => t.role !== 'page'); };
+	const broken = (change: (c: FightContent) => void) => { const c = structuredClone(fightContent); change(c); return checkBeyond(c, ids).join('\n'); };
+	const water = Object.keys(fightContent.barriers).find((id) => fightContent.barriers[id]!.fills)!, spur = Object.keys(PLACE.rooms).find((r) => ways(r).some(([, d]) => !d.to))!;
+	test('there are none', () => expect(broken(() => {})).toBe(''));
+	test.each<[string, (c: FightContent) => void, string]>([
+		['a tool from nowhere', (c) => { c.tools[BOOTS]!.from = 'place-nowhere'; }, 'no station called "place-nowhere"'],
+		['a barrier that needs a tool there isn\'t', (c) => { c.barriers[water]!.needs = ['ladder']; }, 'no tool called "ladder"'],
+		['a barrier that says too much', (c) => { c.barriers[water]!.says = 'This water is much too deep to walk in'; }, 'is the most'],
+		['a place at no station', (c) => { c.beyond['place-nowhere'] = c.beyond[ID]!; }, 'no station called that'],
+		['a door with no way back', (c) => { const [way, d] = ways(PLACE.in).find(([, x]) => x.to && !x.by)!; delete c.beyond[ID]!.rooms[d.to!]![OTHER[way]]; }, 'coming back doesn\'t lead here'],
+		['a doorway where the room has none', (c) => { delete c.rooms[spur]!.back; }, 'nowhere for a way out at the back'],
+		['a room nobody could get to', (c) => { const room = c.beyond[ID]!.rooms[spur]!; for (const [way, d] of Object.entries(room) as [Way, Door][]) if (d.to) { delete c.beyond[ID]!.rooms[d.to]![OTHER[way]]; delete room[way]; } }, `never get to ${spur}`],
+		['a place with nowhere for the station\'s page', (c) => without(c, 'read'), 'the station\'s page is down there, so exactly one of its rooms needs a "read" spot, and 0 have one'],
+		['a page that takes a tool to get to', (c) => { without(c, 'read'); const r = c.rooms[spotted('take')]!; r.uses!.push({ does: 'read', x: 60, y: 90, reach: 20 }); r.things.push({ role: 'page', x: 60, y: 84 }); }, `the station's page is in ${spotted('take')}, which takes a tool to get to`],
+		['somewhere to read with nothing there', (c) => { const r = c.rooms[spotted('read')]!; r.things = r.things.filter((t) => t.role !== 'page'); }, 'go together'],
+		['a place with nowhere for what there is to take home', (c) => without(c, 'take'), `${Object.values(fightContent.keeps).find((k) => k.at === ID)!.name} is down there, so exactly one of its rooms needs a "take" spot, and 0 have one`],
+		['somewhere to take it that she can\'t get to', (c) => { c.rooms[spotted('take')]!.uses!.find((u) => u.does === 'take')!.y = 30; }, 'she can\'t get to its take'],
+		['something in a doorway', (c) => { const r = c.rooms[spur]!; r.things.push({ thing: 'column', x: r.back!, y: r.top + 12 }); }, 'in the way of a door']
+	])('%s', (_, change, says) => expect(broken(change)).toContain(says));
+});

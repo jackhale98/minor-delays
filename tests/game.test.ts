@@ -84,9 +84,9 @@ const hurry = (game: Game, to?: string) => { const next = game.skippable.find((r
 /** Puts her below one of the two doorways. */
 const stand = (game: Game, door = 0) => { const { player, room } = game.run!.fight!; player.x = game.content.rooms[room]!.doors![door]!; };
 /** Waits for a train and walks onto it. */
-async function ride(game: Game, door = 0): Promise<void> {
+async function ride(game: Game, door = 0, to?: string): Promise<void> {
 	await wait(1.5);
-	hurry(game);
+	hurry(game, to);
 	await until(tend(game, () => game.message.endsWith(' train')), 120);
 	stand(game, door);
 	game.controls.key('KeyW', true);
@@ -120,6 +120,181 @@ async function finish(game: Game): Promise<void> {
 /** The recorded morning's answer. `change` can edit it first. */
 const live = (change: (a: Answer) => Answer = (a) => a) => (url: string) => (url.includes('/predictions') ? change(structuredClone(late) as unknown as Answer) : { data: [] });
 const without = (trip: string) => (a: Answer): Answer => ({ ...a, data: a.data.filter((d) => d.relationships.trip.data.id !== trip) });
+
+describe('beyond a station', () => {
+	const BELOW = Object.keys(fightContent.beyond)[0]!, rooms = fightContent.rooms, TRY = 'minor-delays.save.try', trying = () => vi.stubGlobal('location', { ...location, search: '?test' });
+	/** Stands her by something she can use. */
+	const by = async (game: Game, does: string) => { const f = peek(game).fight!, use = rooms[f.room]!.uses!.find((u) => u.does === does)!; Object.assign(f.player, { x: use.x, y: use.y + 8 }); await wait(0.2); };
+	const still = (game: Game) => { heal(game); Object.assign(peek(game).fight!, { growth: [], coming: [], nextWave: 1e6 }); };
+	/** From the test page, on that station's platform and then down the stairs. */
+	const down = async (tools: string[] | null = null, when = NOON) => { trying(); const game = await open(when); game.visit(BELOW, tools ?? game.gifts); await wait(1.5); await by(game, 'down'); game.use(); await wait(0.2); still(game); return game; };
+
+	test('the test page starts there, with the tools or without, and leaves the real save alone', async () => {
+		trying();
+		const before = kept.get('minor-delays.save'), game = await open(NOON), text = await reads('WallMap', game), [place] = game.places;
+		expect(text).toContain(`${place!.name}, ${game.gifts.map((t) => fightContent.tools[t]!.name.toLowerCase()).join(', ')}`);
+		for (const tools of [[], game.gifts]) {
+			game.visit(BELOW, tools);
+			await wait(1.5);
+			expect(game).toMatchObject({ screen: 'play', safe: true, away: true });
+			expect(peek(game)).toMatchObject({ tools, tool: tools[0] ?? null, opened: [], fight: { kind: 'stop' } });
+			expect(game.board.length).toBeGreaterThan(0);
+		}
+		expect(kept.get('minor-delays.save')).toBe(before);
+		// It goes on after a reload, and an hour from the same page puts the real one back.
+		const again = await open(NOON);
+		expect(peek(again)).toMatchObject({ tools: game.gifts, fight: { kind: 'stop' } });
+		again.pause(); again.quit();
+		again.pretend(null);
+		expect(again.save).toMatchObject({ lit: [HOME], tools: [], camp: null });
+		expect(kept.get('minor-delays.save')).toBe(before);
+		// Anyone else's page never sees it.
+		game.visit(BELOW, game.gifts);
+		vi.stubGlobal('location', { ...location, search: '' });
+		expect((await open(NOON)).save.tools).toEqual([]);
+	});
+	test('the sign by the stairs has the platform\'s trains, and they\'re the ones she goes back up to', async () => {
+		const game = await down();
+		expect(peek(game).fight!.kind).toBe('beyond');
+		await wait(1.2);
+		expect(game.board).toHaveLength(3);
+		const [first] = game.board, { trip } = first!;
+		expect(await reads('Hud', game)).toContain(first!.to);
+		// It isn't in the way anywhere else.
+		peek(game).fight!.player.x = 300;
+		await wait(0.2);
+		expect(game.board).toEqual([]);
+		await by(game, 'up');
+		expect(game).toMatchObject({ near: 'Go up', safe: false });
+		expect(game.board[0]!.trip).toBe(trip);
+		const { when } = game.board[0]!;
+		game.use();
+		await wait(1.2);
+		expect(peek(game).fight!.kind).toBe('stop');
+		expect(game.board[0]).toMatchObject({ trip });
+		expect(Math.abs(parseInt(game.board[0]!.when) - parseInt(when))).toBeLessThan(3);
+		expect(game.near).toBe('Go down');
+	});
+	test('a train going over wakes the room when it\'s really due, and a pause holds that too', async () => {
+		const game = await down(), f = peek(game).fight!;
+		f.growth = [{ id: 999, kind: 'crawler', nest: false, dead: false, x: 340, y: 160, vx: 0, vy: 0, health: 5, full: 5, face: 1, asleep: true, stun: 0, rust: 0, rusting: 0, thrown: false, stage: 0, timer: 1, second: 1, phase: 0, ax: 0, ay: 0, held: 0 }];
+		await wait(1.2);
+		game.pause();
+		await wait(20 * 60);
+		game.resume();
+		await wait(1);
+		expect(peek(game).fight!.growth[0]!.asleep).toBe(true);
+		const soon = () => /^\d sec$/.test(game.board[0]?.when ?? '');
+		await until(() => { heal(game); peek(game).fight!.nextWave = 1e6; return soon(); }, 900);
+		expect(peek(game).fight!.growth[0]!.asleep).toBe(true);
+		await until(() => { heal(game); return !peek(game).fight!.growth[0]?.asleep; }, 12);
+	});
+	test('closing the page down there opens it on the platform, with the door she opened still open', async () => {
+		const game = await down(), door = `${BELOW}/a+b`, { room } = peek(game).fight!, [way] = Object.entries(fightContent.beyond[BELOW]!.rooms[room]!).find(([, d]) => d.to && !d.by)!, key = way === 'left' ? 'KeyA' : 'KeyD';
+		peek(game).opened.push(door);
+		peek(game).health = 3;
+		// Going through to the next room keeps the trip as it stands.
+		peek(game).fight!.player.x = way === 'left' ? 20 : peek(game).fight!.width - 20;
+		game.controls.key(key, true);
+		await until(() => peek(game).fight!.room !== room, 5);
+		game.controls.key(key, false);
+		const { health } = peek(game), saved = JSON.parse(kept.get(TRY)!);
+		expect(saved).toMatchObject({ tools: game.gifts, opened: [door], camp: { at: BELOW } });
+		const again = await open(NOON);
+		expect(peek(again)).toMatchObject({ health, opened: [door], tools: game.gifts, fight: { kind: 'stop' } });
+	});
+	test('what\'s in the way says so once, in a few words', async () => {
+		const game = await down([]), said = Object.values(fightContent.barriers).map((b) => b.says);
+		const [way] = Object.entries(fightContent.beyond[BELOW]!.rooms[peek(game).fight!.room]!).find(([, d]) => d.by && fightContent.barriers[d.by]!.fills)!;
+		peek(game).fight!.player.x = way === 'left' ? 90 : peek(game).fight!.width - 90;
+		game.controls.key(way === 'left' ? 'KeyA' : 'KeyD', true);
+		await until(() => { still(game); return said.includes(game.message); }, 5);
+		game.controls.key(way === 'left' ? 'KeyA' : 'KeyD', false);
+		await until(() => game.message === '', 4);
+	});
+	test('the page and the thing for home are down there, and the way down catches the light until there\'s nothing left', async () => {
+		const drawn = vi.spyOn((await import('../src/drawing/scene.ts')).Scene.prototype, 'draw'), glints = () => (drawn.mock.lastCall as unknown as [unknown, unknown, { unread?: boolean }])[2].unread, spots = (does: string) => Object.keys(fightContent.beyond[BELOW]!.rooms).find((r) => rooms[r]!.uses?.some((u) => u.does === does))!;
+		const [keep] = Object.entries(fightContent.keeps).find(([, k]) => k.at === BELOW)!, saved = () => JSON.parse(kept.get(TRY)!) as { read: string[]; camp: { carrying: string[] } };
+		const place = fightContent.beyond[BELOW]!.rooms, KEYS: Record<string, string> = { left: 'KeyA', right: 'KeyD', back: 'KeyW', front: 'KeyS' };
+		/** Through the doors, one after another. */
+		const walk = async (game: Game, to: string) => {
+			const from = new Map<string, string[]>([[peek(game).fight!.room, []]]);
+			for (const [room, path] of from) for (const [way, d] of Object.entries(place[room]!)) if (d.to && !d.barred && !from.has(d.to)) from.set(d.to, [...path, way]);
+			for (const way of from.get(to)!) {
+				const { room, width, player, top, bottom } = peek(game).fight!, { back, front } = rooms[room]!;
+				still(game);
+				Object.assign(player, { x: way === 'left' ? 20 : way === 'right' ? width - 20 : way === 'back' ? back : front, y: way === 'back' ? top + 8 : way === 'front' ? bottom - 8 : 120 });
+				game.controls.key(KEYS[way]!, true);
+				await until(() => peek(game).fight!.room !== room, 5);
+				game.controls.key(KEYS[way]!, false);
+				still(game);
+			}
+		};
+		trying();
+		let game = await open(NOON);
+		game.visit(BELOW, game.gifts);
+		await wait(1.5);
+		expect(glints()).toBe(true);
+		await by(game, 'down'); game.use(); await wait(0.2); still(game);
+		await walk(game, spots('read'));
+		await by(game, 'read');
+		expect([game.near, glints()]).toEqual(['Read', true]);
+		game.use();
+		expect(game.page).toMatchObject({ name: game.places[0]!.name, shelved: false });
+		expect(saved().read).toEqual([BELOW]);
+		game.putBack();
+		await wait(0.2);
+		expect(glints()).toBe(false);
+		// Closed there, and opened on the platform: read, but there's still something to find.
+		game = await open(NOON);
+		await wait(0.5);
+		expect([peek(game).fight!.kind, glints()]).toEqual(['stop', true]);
+		await by(game, 'down'); game.use(); await wait(0.2);
+		await walk(game, spots('take'));
+		await by(game, 'take');
+		expect(game.near).toBe('Take it');
+		game.use();
+		await wait(0.2);
+		expect(game).toMatchObject({ near: '', message: `Got ${fightContent.keeps[keep]!.name}` });
+		expect(saved().camp.carrying).toEqual([keep]);
+		game = await open(NOON);
+		await wait(0.5);
+		expect([peek(game).fight!.kind, peek(game).carrying, glints()]).toEqual(['stop', [keep], false]);
+		// It isn't there twice.
+		await by(game, 'down'); game.use(); await wait(0.2);
+		await walk(game, spots('take'));
+		expect(peek(game).fight!.things.map((t) => t.kind)).not.toContain(fightContent.keeps[keep]!.thing);
+		await by(game, 'take');
+		expect(game.near).toBe('');
+	});
+	test('the boots are on the platform at home, then on the workbench with the weapons', async () => {
+		const [boots] = Object.keys(fightContent.tools).filter((id) => fightContent.tools[id]!.from === BELOW), { name } = fightContent.tools[boots!]!;
+		kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME, BELOW], weapon: '', seen: [], camp: null }));
+		const game = await open(NOON);
+		game.begin();
+		await wait(0.5);
+		await by(game, 'weapons');
+		game.use();
+		expect(await reads('Between', game)).not.toContain(name);
+		game.resume();
+		await wait(0.6);
+		await by(game, 'tool');
+		expect(game.near).toBe('Pick up');
+		game.use();
+		await wait(0.3);
+		expect(game).toMatchObject({ message: `Got the ${name.toLowerCase()}`, near: '' });
+		expect(JSON.parse(kept.get('minor-delays.save')!)).toMatchObject({ tools: [boots], tool: boots, camp: null });
+		await by(game, 'weapons');
+		game.use();
+		expect(await page('Between', game)).toMatch(new RegExp(`aria-pressed="true"[^>]*><h3[^>]*>${name}`));
+		// Going down never costs them.
+		game.resume();
+		await wait(0.6);
+		await ride(game);
+		game.pause(); game.giveUp();
+		expect(JSON.parse(kept.get('minor-delays.save')!)).toMatchObject({ tools: [boots], tool: boots, camp: null });
+	});
+});
 
 describe('from one shift to the next', () => {
 	test('nothing is left on screen from the last one', async () => {
@@ -1160,7 +1335,8 @@ describe('skipping the wait', () => {
 });
 
 describe('station pages', () => {
-	const next = stations[at + 1]!, { [next.id]: page } = lines.get(LINE)!.stations;
+	// One stop away, with nothing under it.
+	const [side] = [1, -1].filter((d) => stations[at + d] && !fightContent.beyond[stations[at + d]!.id]) as [1 | -1], next = stations[at + side]!, { [next.id]: page } = lines.get(LINE)!.stations, toward = side > 0 ? stations.at(-1)! : stations[0]!;
 	const saved = () => JSON.parse(kept.get('minor-delays.save') ?? '{}').read as string[] | undefined;
 	/** Stands her by something she can use. */
 	const by = async (game: Game, does: string) => { const { player, room } = peek(game).fight!, use = game.content.rooms[room]!.uses!.find((u) => u.does === does)!; Object.assign(player, { x: use.x, y: use.y }); await wait(0.2); };
@@ -1168,7 +1344,7 @@ describe('station pages', () => {
 		kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME], weapon: '', seen: [], quiet: false, skips: 3 }));
 		const game = await open(EVENING);
 		game.begin();
-		await until(tend(game, () => game.message === `${stations.at(-1)!.name} train`), 900);
+		await until(tend(game, () => game.message === `${toward.name} train`), 900);
 		stand(game);
 		game.controls.key('KeyW', true);
 		await until(() => peek(game).fight!.kind === 'car', 30);
@@ -1217,7 +1393,7 @@ describe('station pages', () => {
 		expect(peek(game).fight!.things.map((t) => t.kind)).toContain(game.page!.on);
 		game.resume();
 		game.browse();
-		expect(game.shelf.map((s) => s.id)).toEqual([HOME, next.id]);
+		expect(game.shelf.map((s) => s.id)).toEqual(stations.map((s) => s.id).filter((id) => id === HOME || id === next.id));
 	});
 	test('a shelf with nothing on it says so', async () => {
 		const game = await open(EVENING);
@@ -1333,7 +1509,7 @@ describe('out and back', () => {
 	const twin = (station: number) => () => ({ data: due(station, 1).flatMap((d) => [...d.stops].map(([to, when]) => ({ id: `${d.trip}-${to}`, attributes: { arrival_time: new Date(when).toISOString(), departure_time: new Date(when).toISOString(), direction_id: d.direction }, relationships: { trip: { data: { id: `live-${d.trip}` } }, stop: { data: { id: stations[to]!.id } } } }))) });
 	/** Already lit next door, so getting off there is a rest straight away. */
 	const near = (more = {}) => { const next = [at - 1, at + 1].filter((i) => stations[i]); kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME, ...next.map((i) => stations[i]!.id)], weapon: '', seen: [], quiet: false, camp: null, ...more })); };
-	const rest = async (game: Game) => { await ride(game); await finish(game); await wait(0.5); game.getOff(); await wait(1.5); expect(peek(game).fight!.kind).toBe('stop'); };
+	const rest = async (game: Game, to?: string) => { await ride(game, 0, to); await finish(game); await wait(0.5); game.getOff(); await wait(1.5); expect(peek(game).fight!.kind).toBe('stop'); };
 	test('the board there is that station\'s, at the real time, however long you were held on the way', async () => {
 		near();
 		const game = await open(NOON);
@@ -1555,7 +1731,8 @@ describe('out and back', () => {
 		const had = Object.keys(fightContent.keeps).find((k) => fightContent.keeps[k]!.at && !stations.some((s, i) => Math.abs(i - at) === 1 && s.id === fightContent.keeps[k]!.at))!, saved = () => JSON.parse(kept.get('minor-delays.save')!) as { has: string[]; camp: { carrying: string[] } | null };
 		near({ has: [had] });
 		let game = await open(NOON);
-		await rest(game);
+		// The way with nothing under its platform, so it's right there.
+		await rest(game, fightContent.beyond[stations[at + 1]!.id] ? stations[0]!.name : stations.at(-1)!.name);
 		const [id, keep] = Object.entries(fightContent.keeps).find(([, k]) => k.at === stations[peek(game).at]!.id)!;
 		const spot = game.content.rooms[peek(game).fight!.room]!.uses!.find((u) => u.does === 'take')!;
 		Object.assign(peek(game).fight!.player, { x: spot.x, y: spot.y });

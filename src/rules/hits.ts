@@ -9,9 +9,9 @@ export const say = (s: Sim, what: Happened) => void s.fight.happened.push(what);
 
 const JUMP = { reach: 52, share: 0.5, atLeast: 0.7 }, RUST = 3, BURST = 34;
 
-/** How much of something the powers you've taken and the things you've bought add up to. */
+/** How much of something the powers you've taken, the things you've bought and the tool you've brought add up to. */
 export function gift({ run, content }: Pick<Sim, 'run' | 'content'>, name: Gift): number {
-	let sum = 0;
+	let sum = (run.tool && content.tools[run.tool]?.gives[name]) || 0;
 	for (const [id, level] of Object.entries(run.powers)) sum += (content.powers[id]?.gives[name] ?? 0) * level;
 	for (const id of run.owns) { const u = content.upgrades[id]; if (u && (!u.weapon || u.weapon === run.weapon)) sum += u.gives[name] ?? 0; }
 	return sum;

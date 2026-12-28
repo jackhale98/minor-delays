@@ -23,7 +23,7 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 		if (strange.length) say(`art/${place} [${name}]: ${strange.join(' and ')} isn't in the palette or the shades.`);
 	}
 	for (const [place, kinds] of Object.entries(rooms)) for (const [kind, room] of Object.entries(kinds)) {
-		for (const name of calls(room)) if (!places[place]?.[name]) say(`art/places/${place}/kit.json: ${kind} calls for ${name}, and there's no drawing called that.`);
+		for (const name of calls(room)) if (!(name.includes('/') ? places[name.split('/')[0]!]?.[name.split('/')[1]!] : places[place]?.[name])) say(`art/places/${place}/kit.json: ${kind} calls for ${name}, and there's no drawing called that.`);
 		if (!('kinds' in room)) for (const id of [...Object.values(room.looks ?? {}), ...Object.values(room.lit ?? {})]) if (!folders.things[id]) say(`art/places/${place}/kit.json: ${kind} calls for art/things/${id}.txt, which isn't there.`);
 	}
 	for (const [id, out] of Object.entries(trains)) {

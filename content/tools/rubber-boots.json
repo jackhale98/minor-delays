@@ -1,0 +1,7 @@
+{
+  "name": "Rubber boots",
+  "text": "Cross deep water. Live water charges you.",
+  "gives": { "boots": 1 },
+  "thing": "rubber-boots",
+  "from": "place-aqucl"
+}

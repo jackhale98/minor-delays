@@ -47,6 +47,10 @@ export class Sounds {
 		// Louder than the rest, because they open on the band's loudest beat.
 		doors: () => this.#notes([660, 520], 0.08),
 		choose: () => this.#notes([520, 660]),
+		found: () => this.#notes([660, 880]),
+		open: () => { this.#tone(110, 50, 0.4, 'square', 0.06); this.#tone(300, 180, 0.3, 'triangle', 0.08, 0.2); },
+		shut: () => this.#tone(130, 60, 0.12, 'square', 0.05),
+		overhead: () => { for (let i = 0; i < 9; i++) this.#tone(58 + (i % 2) * 14, 34, 0.32, 'triangle', 0.14 * Math.sin((i + 1) / 10 * Math.PI), i * 0.28); },
 		win: () => this.#notes([390, 520, 660, 780])
 	};
 	play(sound: Sound): void {

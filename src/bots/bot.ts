@@ -37,7 +37,7 @@ export class Bot {
 	}
 
 	#think({ run, content }: Shift): Input {
-		const boots = Object.keys(run.powers).some((id) => content.powers[id]?.gives.boots);
+		const boots = !!(run.tool && content.tools[run.tool]?.gives.boots) || Object.keys(run.powers).some((id) => content.powers[id]?.gives.boots);
 		const f = run.fight!, p = f.player, size = (kind: string) => content.enemies[kind]!.size;
 		const trails = !!content.weapons[run.weapon]!.moving?.some((part) => part.do === 'trail');
 		// With a trail to lay it keeps moving, but a person would also stand and shoot while there's something in range and room to.
@@ -62,7 +62,8 @@ export class Bot {
 		y += ((f.top + f.bottom) / 2 - p.y) * 0.4;
 		const danger = Math.hypot(x, y);
 		if (f.braking > 0 && f.braking < 0.3) return act;
-		if (f.kind === 'station') {
+		const roomy = f.kind === 'station' || f.kind === 'beyond';
+		if (roomy) {
 			const nest = awake.filter((e) => content.enemies[e.kind]!.rooted).sort((a, b) => apart(a, p) - apart(b, p))[0];
 			if (nest && apart(nest, p) > (trails ? 34 : 110)) { x += (nest.x - p.x) * 0.5; y += (nest.y - p.y) * 0.5; }
 		}
@@ -89,7 +90,7 @@ export class Bot {
 		}
 		if (this.#aside-- > 0 && !threat) return { ...act, x: this.#side * 0.5, y: Math.sign((f.top + f.bottom) / 2 - p.y) * 0.85 };
 		// In a station there's room to stand and pick things off. On a train the trail does more, as it burns what's spat at her.
-		const still = f.kind === 'station';
+		const still = roomy;
 		const caught = trails ? f.growth.filter((e) => p.trail.some((t) => apart(t, e) < 12 + size(e.kind))).length : 0;
 		const stop = trails ? (caught >= (p.charge > 0.8 ? 1 : 2) && p.charge > 0.4 && close > 15) || (still && close > 40 && close < range && danger < 40) : p.charge > 0.85 && close > 28 && close < 190;
 		if (!threat && (stop || (p.still > 0 && p.still < (!trails ? 0.55 : still && close < range ? 1.3 : 0.12) && close > 24 && danger < 70))) return { ...act, x: 0, y: 0 };

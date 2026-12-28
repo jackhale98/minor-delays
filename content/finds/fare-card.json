@@ -6,5 +6,6 @@
   "many": "{n} fare cards with {worth} on them",
   "worth": { "do": "cents", "from": 20, "to": 60, "perMinute": 15 },
   "onFoot": true,
-  "trains": 2
+  "trains": 2,
+  "thing": "fare-card"
 }

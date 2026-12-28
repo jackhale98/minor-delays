@@ -1,0 +1,19 @@
+# A stand-in, until the real one is drawn and approved: rubber boots.
+# foot: rows below the spot it stands on.
+
+foot 1
+
+[whole]
+kkkkkkk.kkkkkkk..
+kyyyYYk.kyyyYYk..
+kyyyYYk.kyyyYYk..
+kwwwwwk.kwwwwwk..
+kyyyYYk.kyyyYYk..
+kyyyYYk.kyyyYYk..
+kyyyYYk.kyyyYYk..
+kyyyYYk.kyyyYYk..
+kyyyYYkkkyyyYYkkk
+kyyyyyyykyyyyyyyk
+kyyyyyyykyyyyyyyk
+kYYYYYYYkYYYYYYYk
+kkkkkkkkkkkkkkkkk

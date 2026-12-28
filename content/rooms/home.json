@@ -36,6 +36,7 @@
     { "does": "lights", "x": 356, "y": 114, "reach": 24 },
     { "does": "machine", "x": 390, "y": 114, "reach": 24 },
     { "does": "books", "x": 266, "y": 112, "reach": 26 },
-    { "does": "read", "x": 112, "y": 156, "reach": 22 }
+    { "does": "read", "x": 112, "y": 156, "reach": 22 },
+    { "does": "tool", "x": 152, "y": 152, "reach": 22 }
   ]
 }

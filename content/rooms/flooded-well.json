@@ -1,0 +1,32 @@
+{
+  "kind": "beyond",
+  "theme": "flooded",
+  "fits": "end",
+  "width": 520,
+  "top": 66,
+  "bottom": 172,
+  "dark": 0.55,
+  "front": 120,
+  "holds": 4,
+  "joins": [
+    { "enemy": "eel", "share": 0.45 }
+  ],
+  "nests": {
+    "enemy": "nest",
+    "from": [0, 0],
+    "perMinute": 4,
+    "at": [
+      { "x": 176, "y": 96 },
+      { "x": 300, "y": 140 }
+    ]
+  },
+  "things": [
+    { "thing": "column", "x": 110, "y": 112 },
+    { "thing": "column", "x": 410, "y": 112 },
+    { "thing": "puddle", "x": 170, "y": 150, "size": 30 },
+    { "thing": "puddle", "x": 260, "y": 112, "size": 38 },
+    { "thing": "puddle", "x": 214, "y": 120, "size": 30 },
+    { "thing": "puddle", "x": 306, "y": 122, "size": 30 },
+    { "thing": "puddle", "x": 350, "y": 152, "size": 30 }
+  ]
+}

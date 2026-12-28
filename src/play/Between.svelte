@@ -25,9 +25,12 @@
 	{#if game.screen === 'weapons'}
 		<section>
 			<header><h2>Workbench</h2><b>{game.cash}</b><button class="go alt" onclick={() => game.resume()}>Back</button></header>
-			<div class="cards two">
+			<div class={['cards', !game.tools.length && 'two']}>
 				{#each game.weapons as [id, w] (id)}
 					<button class="ware" aria-label={unpaid(id)?.says} aria-disabled={unpaid(id)?.enough === false} aria-pressed={game.hers(id) ? game.save.weapon === id : undefined} onclick={() => (game.hers(id) ? game.pick(id) : game.buy(id))}><h3>{w.name}</h3>{w.text}{#if unpaid(id)}{@render price(unpaid(id)!)}{/if}</button>
+				{/each}
+				{#each game.tools as [id, t] (id)}
+					<button class="ware" aria-pressed={game.save.tool === id} onclick={() => game.bring(id)}><h3>{t.name}</h3>{t.text}</button>
 				{/each}
 			</div>
 			<div class="cards">{@render wares(game.wares.filter((w) => w.weapon === game.save.weapon))}</div>

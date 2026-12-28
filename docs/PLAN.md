@@ -35,6 +35,7 @@ December 28, 2026. The site opens on the front page, and Play starts the real ga
 - A plaque or a guidebook to find at every station you've lit.
 - Motor, the music. It follows the real trains.
 - Fare cards, zone tickets and skips to find. Fare cards buy the coil and six improvements at the workbench, and tickets buy seven things at the fare machine.
+- The first place to explore, eight rooms under Aquarium. Rubber boots get you through the deep water, and there's a hard fight at the end, where the boss will go. Its drawings are still stand-ins.
 
 **This is made, and isn't in the game yet:**
 
@@ -43,7 +44,7 @@ December 28, 2026. The site opens on the front page, and Play starts the real ga
 
 **Next** is the Orange Line.
 
-**Not started:** bosses, survivors with something to say, the gallery and sync.
+**Not started:** bosses, survivors with something to say, places under the other stations, the gallery and sync.
 
 ## Real trains
 
@@ -113,7 +114,7 @@ State, for now, so the game grows outward from the middle of the city. You walk 
 **It starts bare, and you furnish it with what you find.** The owner's idea. The night you take it back there's a platform, a bench, the switch, a paper map and a workbench with nothing on it. Everything that makes it somewhere to live turns up out on the lines, and you carry it home.
 
 - **People come home when their station's lit,** with their tents and their washing. That's how it works now, and it stays.
-- **Things are found, one at each station.** Light it and there's something on the platform to pick up. Ride home and it's in its place at State. Go down first and it's back where you found it, so nothing's ever lost for good.
+- **Things are found, one at each station.** Light it and there's something to pick up: on the platform, or in the place below it once there is one. Ride home and it's in its place at State. Go down first and it's back where you found it, so nothing's ever lost for good.
 - **It belongs to where it was.** *Suggested,* for the Blue Line:
 
 | Station | What's there |
@@ -354,6 +355,7 @@ The owner has agreed to all of this:
 - **Nobody has looked after the streets for years, and the trolleys kept coming.** Fronts have fallen in and trees grow through roofs. A few people are getting by. Wild plants are straw and bare branches, so anything green is somebody's. Nothing looks like a real disaster, and the best jokes turn up once on a line.
 - **The trolleys on a street are the real ones.** They hit whatever's on the tracks, growth and you alike.
 - **A boss has one strength, for now.** Clearing the streets on the way doesn't weaken it. What you find there is the reason to do them.
+- **The station's page and its thing for home are down there.** The owner's idea. They looked out of place in the middle of a platform, and a room can explain why they're in it. A station with no place yet keeps both on its platform, and they move when it gets one.
 - **Aquarium is built first,** to see if it's fun. It's one stop from home. Light it, and whoever comes home from there has the rubber boots.
 - **A test proves the whole map can be finished,** so nothing can be locked behind itself.
 
@@ -381,6 +383,7 @@ The owner has agreed to all of this:
 
 - Miss the last train and you walk home through the tunnel. After that the stairs are shut until morning.
 - The map shows a place once you've been to its door.
+- You can get to a station's page without a tool. The way down catches the light while there's something left to read or find. Aquarium is built that way, to try.
 - It's daylight on a street when it's daylight in Boston.
 
 ### What you'd recognize at each Blue Line station

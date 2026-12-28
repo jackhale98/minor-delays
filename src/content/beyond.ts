@@ -1,0 +1,81 @@
+import type { FightContent, Use } from '../rules/content.ts';
+import { lay, OTHER, reach, WAYS } from '../rules/layout.ts';
+
+/** The most a barrier can say. It comes up in the middle of a fight. */
+const SAYS = 26;
+
+/** What is wrong with the places off the stations, and with what opens them. `stations` are all the ones there are. */
+export function checkBeyond(c: FightContent, stations: readonly string[]): string[] {
+	const problems: string[] = [], say = (text: string) => void problems.push(text);
+	const known = (all: object, id: string | undefined, where: string, what: string): boolean => { const ok = id === undefined || Object.hasOwn(all, id); if (!ok) say(`${where}: there's no ${what} called "${id}".`); return ok; };
+
+	for (const [id, t] of Object.entries(c.tools)) {
+		if (t.text.length > 60) say(`tools/${id}: its text is ${t.text.length} characters, and 60 is the most. See docs/COPY.md.`);
+		known(c.things, t.thing, `tools/${id}`, 'thing');
+		if (t.from !== undefined && !t.thing) say(`tools/${id}: it's waiting at home, so it needs a "thing" to look like.`);
+		if (t.from !== undefined && !stations.includes(t.from)) say(`tools/${id}: there's no station called "${t.from}".`);
+	}
+	for (const [id, b] of Object.entries(c.barriers)) {
+		for (const need of b.needs) known(c.tools, need, `barriers/${id}`, 'tool');
+		if (!b.fills === !b.door) say(`barriers/${id}: it needs either "fills" or a "door".`);
+		known(c.things, b.fills?.thing, `barriers/${id}`, 'thing');
+		known(c.things, b.door, `barriers/${id}`, 'thing');
+		if (b.says.length > SAYS) say(`barriers/${id}: it says ${b.says.length} letters, and ${SAYS} is the most.`);
+	}
+	for (const [id, r] of Object.entries(c.rooms)) {
+		const where = `rooms/${id}`;
+		if (r.kind !== 'beyond') { if (r.theme || r.fits || r.lying) say(`${where}: only a room beyond a station has a theme, a fit or anything lying about.`); continue; }
+		if (!r.theme || !r.fits) say(`${where}: a room beyond a station needs a "theme" and what it "fits".`);
+		if (r.fits === 'end' && !r.nests) say(`${where}: an end needs nests, or there's nothing to clear.`);
+		if (r.fits === 'in' && r.uses?.filter((u) => u.does === 'up').length !== 1) say(`${where}: she comes in here, so it needs exactly one way up.`);
+		for (const u of r.uses ?? []) if (u.x < 0 || u.x > r.width || u.y < r.top || u.y > r.bottom) say(`${where}: she can't get to its ${u.does}.`);
+		if (r.uses?.some((u) => u.does === 'read') !== r.things.some((t) => t.role === 'page') && (r.uses || r.things.some((t) => t.role === 'page'))) say(`${where}: somewhere to read and a "page" to read go together.`);
+		for (const x of [r.back, r.front]) if (x !== undefined && (x < 40 || x > r.width - 40)) say(`${where}: its doorway is too close to the corner.`);
+		for (const { x, y } of r.lying ?? []) {
+			if (x < 30 || x > r.width - 30 || y < r.top + 8 || y > r.bottom) say(`${where}: she can't get to what's lying at ${x}, ${y}.`);
+			if (r.things.some((t) => { const it = c.things[t.thing ?? '']; return it?.solid && Math.hypot(t.x - x, t.y - y) < (t.size ?? it.size) + 4; })) say(`${where}: something stands on what's lying at ${x}, ${y}.`);
+		}
+		// She'd come in stuck.
+		for (const t of r.things) { const it = c.things[t.thing ?? ''], size = t.size ?? it?.size ?? 0; if (it?.solid && ((r.back !== undefined && Math.abs(t.x - r.back) < size + 12 && t.y < r.top + size + 24) || (r.front !== undefined && Math.abs(t.x - r.front) < size + 12 && t.y > r.bottom - size - 20) || t.x < size + 26 || t.x > r.width - size - 26)) say(`${where}: its ${t.thing} is in the way of a door.`); }
+	}
+	if (problems.length) return problems;
+
+	for (const [id, place] of Object.entries(c.beyond)) {
+		const where = `beyond/${id}`, ids = Object.keys(place.rooms);
+		if (!stations.includes(id)) say(`${where}: there's no station called that.`);
+		known(c.things, place.door, where, 'thing');
+		if (!known(place.rooms, place.in, where, 'room in it') || ids.map((r) => known(c.rooms, r, where, 'room')).includes(false)) continue;
+		for (const [r, ways] of Object.entries(place.rooms)) {
+			const room = c.rooms[r]!, at = `${where}: ${r}`;
+			if (room.kind !== 'beyond') say(`${at} isn't a room for a place like this.`);
+			for (const way of WAYS) {
+				const door = ways[way], b = door?.by ? c.barriers[door.by] : undefined;
+				if (!door) continue;
+				if (!known(c.barriers, door.by, at, 'barrier') || (door.to !== undefined && !known(place.rooms, door.to, at, 'room in it'))) continue;
+				if ((way === 'back' || way === 'front') && room[way] === undefined) say(`${at} has nowhere for a way out at the ${way}.`);
+				if (b?.fills && (way === 'back' || way === 'front')) say(`${at}: ${door.by} covers the floor at one end, so it can't be at the ${way}.`);
+				if (b?.door && (way === 'left' || way === 'right')) say(`${at}: ${door.by} is a door, so it has to be in the back wall.`);
+				if (!door.to) { if (!door.by) say(`${at}: its way out at the ${way} goes nowhere, so something has to be in the way.`); continue; }
+				const back = place.rooms[door.to]![OTHER[way]];
+				if (back?.to !== r || back.by !== door.by) say(`${at}: going ${way} leads to ${door.to}, and coming back doesn't lead here.`);
+				if (door.barred && back?.barred) say(`${at}: the door to ${door.to} is barred from both sides.`);
+			}
+		}
+		if (problems.length) continue;
+		if (c.rooms[place.in]!.fits !== 'in') say(`${where}: she comes in at ${place.in}, which has no way up.`);
+		if (!ids.some((r) => c.rooms[r]!.fits === 'end')) say(`${where}: it has no end.`);
+		const all = reach(place, c.barriers, Object.keys(c.tools));
+		for (const r of ids) if (!all.has(r)) say(`${where}: she could never get to ${r}, whatever she had.`);
+		// What's to be read and taken home at a station is in the place below it, once there is one.
+		const spots = (does: Use['does']) => ids.filter((r) => c.rooms[r]!.uses?.some((u) => u.does === does)), dry = reach(place, c.barriers, []), pages = spots('read'), keep = Object.keys(c.keeps).find((k) => c.keeps[k]!.at === id && !c.keeps[k]!.hidden);
+		if (pages.length !== 1) say(`${where}: the station's page is down there, so exactly one of its rooms needs a "read" spot, and ${pages.length} have one.`);
+		else if (!dry.has(pages[0]!)) say(`${where}: the station's page is in ${pages[0]}, which takes a tool to get to.`);
+		if (keep && spots('take').length !== 1) say(`${where}: ${c.keeps[keep]!.name} is down there, so exactly one of its rooms needs a "take" spot, and ${spots('take').length} have one.`);
+		// It says what it was made from, so it can be made again. Rooms added since don't count.
+		try {
+			const again = lay(place.recipe, Object.fromEntries(ids.map((r) => [r, c.rooms[r]!])));
+			if (Object.keys(again.rooms).length !== ids.length) say(`${where}: its recipe makes ${Object.keys(again.rooms).length} rooms, and it has ${ids.length}.`);
+		} catch (e) { say(`${where}: ${(e as Error).message}`); }
+	}
+	return problems;
+}
