@@ -56,6 +56,15 @@
 			<p>{game.opened ? `Opened ${game.opened}. ` : ''}{dark ? `${dark} still dark.` : `Every station on the ${game.line.name} is lit.`}</p>
 			<div class="row"><button class="go" onclick={() => game.resume()}>Carry on</button></div>
 		</section>
+	{:else if game.screen === 'skip'}
+		<section>
+			<h2>Skip the wait</h2>
+			<p>{game.skips} left.</p>
+			<div class="row">
+				{#each game.skippable as t (t.trip)}<button class="go" onclick={() => game.skipTo(t.trip)}>{t.to}, {t.when}</button>{/each}
+				<button class="go alt" onclick={() => game.resume()}>Back</button>
+			</div>
+		</section>
 	{:else if game.screen === 'camp'}
 		<section>
 			<h2>Camp</h2>

@@ -133,6 +133,8 @@ export interface Run {
 	paid: number;
 	/** The ids of the stations lit on this trip, and what's in your pockets. */
 	cleared: string[]; found: Found[];
+	/** How many waits she can still skip. */
+	skips: number;
 	/** How it ended: got home, or went down. */
 	end: 'home' | 'down' | 'gave-up' | null;
 	log: Log;
@@ -140,7 +142,7 @@ export interface Run {
 }
 
 /** A trip that's stopped for the night, at a lit station. It's all there is to know to go on from there. */
-export type Camp = Pick<Run, 'version' | 'seed' | 'ids' | 'weapon' | 'powers' | 'health' | 'full' | 'line' | 'stops' | 'killed' | 'paid' | 'found' | 'log'> & { at: string; home: string; been: string[]; cleared: string[] };
+export type Camp = Pick<Run, 'version' | 'seed' | 'ids' | 'weapon' | 'powers' | 'health' | 'full' | 'line' | 'stops' | 'killed' | 'paid' | 'found' | 'skips' | 'log'> & { at: string; home: string; been: string[]; cleared: string[] };
 
 /** What a shift leaves behind for balancing. See report.ts. */
 export interface Log {
@@ -149,6 +151,8 @@ export interface Log {
 	/** Growth finished off by the surroundings and not by you. */
 	byPlace: number;
 	specials: number; baits: number;
+	/** Waits skipped. */
+	skipped: number;
 	/** How full the first train was, or null if there wasn't one. */
 	load: string | null;
 	/** `stop` is how many stops had been made. */

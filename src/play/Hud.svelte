@@ -24,7 +24,7 @@
 	{#if game.hint}<p class="hint">{game.hint}</p>{/if}
 	<button class="pause" aria-label="Pause" onclick={() => game.pause()}></button>
 	{#if game.near && !game.safe}<button class="skip" onclick={() => game.use()}>{game.near}</button>
-	{:else if game.skippable}<button class="skip" onclick={() => game.skip()}>Skip the wait</button>{/if}
+	{:else if game.skippable.length}<button class="skip" aria-label="Skip the wait, {game.skips} left" onclick={() => game.skip()}>Skip the wait{#each { length: game.skips }}<i></i>{/each}</button>{/if}
 	<div class="pads">
 		{#each pads as { button, name, wait } (button)}
 			<button class={['pad', button, !wait && 'ready']} onpointerdown={(e) => press(e, button)}><i style:height="{wait * 100}%"></i><span>{name}</span></button>
@@ -59,5 +59,6 @@
 	.bait{width:4.5em;height:4.5em;right:1.6em;bottom:6em}
 	.pause{position:absolute;right:.7em;top:.6em;width:44px;height:44px;background:#0d3540c4;display:grid;place-items:center}
 	.pause::before{content:"";width:14px;height:16px;border:solid var(--tile);border-width:0 5px}
+	.skip i{display:inline-block;width:.5em;height:.5em;margin-left:.4em;background:var(--amber)}
 	.skip{position:absolute;right:.7em;top:calc(.6em + 52px);padding:0 .9em;min-height:44px;background:#0d3540c4}
 </style>

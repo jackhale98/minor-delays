@@ -189,5 +189,5 @@ export interface FightContent {
 	rooms: Record<string, Room>;
 	finds: Record<string, Find>;
 	voices: Record<string, { name: string; color: string }>;
-	shifts: { kinds: Record<string, ShiftKind>; loads: Record<string, LoadKind>; alerts: Record<string, AlertEffect> };
+	shifts: { kinds: Record<string, ShiftKind>; loads: Record<string, LoadKind>; alerts: Record<string, AlertEffect>; /** Waits you can skip: how many you start with, the most you can hold, and the chance of one at each new stop. */ skips: { start: number; most: number; found: number } };
 }

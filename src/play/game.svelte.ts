@@ -13,12 +13,12 @@ import type { ShiftKind } from '../trains/shift.ts';
 import { TimetableStore } from '../trains/timetable-store.ts';
 import type { BoardRow, StopTimes } from '../trains/types.ts';
 import { type Choice, Controls } from './controls.ts';
-import { PlatformTrains, twins } from './platform.ts';
+import { COMING, PlatformTrains, twins } from './platform.ts';
 import { type Dot, dots, type FeedState, Railway } from './railway.ts';
 import { deviceStore, keep, load } from './save.ts';
 import { Sounds } from './sound.ts';
 
-export type Screen = 'map' | 'weapons' | 'camp' | 'lit' | 'play' | 'paused' | 'choose' | 'fork' | 'end';
+export type Screen = 'map' | 'weapons' | 'camp' | 'lit' | 'skip' | 'play' | 'paused' | 'choose' | 'fork' | 'end';
 /** What the button by something on a lit platform says. */
 const USES = { map: 'Map', weapons: 'Workbench', lights: 'Lights off', camp: 'Camp' } as const;
 export interface BoardLine { trip: string; to: string; when: string; load: string; /** What it's carrying. */ cargo: string; here: boolean }
@@ -32,6 +32,8 @@ const SOON = 3 * 6e4;
 const LONG = 10 * 6e4;
 /** Past this the board gives the hour it comes and not how long it'll be, in milliseconds. */
 const HOUR = 60 * 6e4;
+/** A skip won't reach a train later than this, in milliseconds. It's a wait and not a night. */
+const FAR = HOUR;
 /** Hints are shown until they've done their job, then never again. */
 const HINTS = {
 	move: 'Left thumb to move.',
@@ -91,7 +93,9 @@ export class Game {
 	/** What the map shows, brought up to date every second. */
 	feed = $state<FeedState>('looking'); kind = $state<ShiftKind>('day'); time = $state(''); dots = $state<Dot[]>([]); alert = $state<LiveAlert | null>(null);
 	/** What's on screen during a fight. */
-	title = $state(''); progress = $state(0); message = $state(''); hint = $state(''); board = $state<BoardLine[]>([]); closed = $state(false); first = $state(''); skippable = $state(false);
+	title = $state(''); progress = $state(0); message = $state(''); hint = $state(''); board = $state<BoardLine[]>([]); closed = $state(false); first = $state('');
+	/** The next train each way, if she can skip to it, and how many skips she has. */
+	skippable = $state<BoardLine[]>([]); skips = $state(0);
 	waits = $state({ dash: 0, special: 0, bait: 0 });
 	/** For the screens between fights. */
 	offers = $state<string[]>([]); here = $state(''); hereLit = $state(false); hereHome = $state(false); hereAlert = $state(''); next = $state(''); ride = $state(''); aboard = $state(false); arrives = $state(''); from = $state<'stop' | 'wait' | null>(null);
@@ -195,6 +199,7 @@ export class Game {
 		this.#skipped = 0;
 		this.#clean();
 		this.#shift = shift;
+		this.skips = shift.run.skips;
 		this.#riding = this.#stops = null;
 		this.controls.letGo();
 		this.#look();
@@ -213,7 +218,7 @@ export class Game {
 	begin(): void {
 		if (this.save.camp) { this.save.camp = null; this.#keep(); }
 		const from = this.#stations.indexOf(HOME);
-		this.#fresh(Shift.start(fightContent, { ...this.#today(from), seed: Math.floor(Math.random() * 2 ** 31), weapon: this.save.weapon, home: HOME, lights: true }));
+		this.#fresh(Shift.start(fightContent, { ...this.#today(from), seed: Math.floor(Math.random() * 2 ** 31), weapon: this.save.weapon, home: HOME, lights: true, skips: this.save.skips ?? undefined }));
 		this.#teach(this.kind === 'owl' ? 'tunnel' : 'move');
 		this.screen = 'play';
 	}
@@ -287,12 +292,14 @@ export class Game {
 
 	/** Whether it's the train she just got off, which has another name if the feed has come or gone since. */
 	#rode(r: BoardRow): boolean { const was = this.#riding; return !!was && (r.trip === was.trip || twins(was, this.#stops?.get(this.#at), r)); }
+	/** The board here at some moment, without the train she came on. */
+	#due(now: number): BoardRow[] { return this.#railway.board(this.#at, now, this.#live, this.#now).filter((r) => !this.#rode(r)); }
 	/** The real trains, coming and going while you hold the platform. */
 	#platform(): void {
 		const now = this.#platformNow, trains = this.#trains, { run } = this.#shift!;
 		if (Math.abs(now - this.#rowsAt) > 1000) {
 			this.#rowsAt = now;
-			const all = this.#railway.board(this.#at, now, this.#live, this.#now).filter((r) => !this.#rode(r)), kind = this.#railway.kind(all, now);
+			const all = this.#due(now), kind = this.#railway.kind(all, now);
 			this.#rows = all.filter((r) => !trains.came(r));
 			const here = trains.row ? [trains.row] : trains.waiting, first = this.#rows[0];
 			// The last train goes while you're standing here, or the first one has been.
@@ -309,8 +316,10 @@ export class Game {
 			const list = this.closed ? [] : trains.row ? here : [...here, ...this.#rows].slice(0, 3);
 			// Far enough ahead, the feed runs out and it's the timetable again.
 			this.feed = list.length && !list[0]!.live ? 'timetable' : this.#state;
-			this.board = list.map((r) => ({ trip: r.trip, to: this.line.stations[r.to]!.name, when: r === trains.row && !trains.coming ? 'Boarding' : r === trains.row || r.at - now < 1e3 ? 'Arriving' : r.at - now > HOUR ? clockTime(r.at, this.line.timezone) : nextTime(r.at - now), load: fightContent.shifts.loads[r.load]!.name, cargo: fightContent.finds[cargo(fightContent, r.service)]!.board, here: r === trains.row }));
-			this.skippable = !this.#camping && !this.closed && !here.length && !!first && first.at - now > 12e3;
+			const line = (r: BoardRow): BoardLine => ({ trip: r.trip, to: this.line.stations[r.to]!.name, when: r === trains.row && !trains.coming ? 'Boarding' : r === trains.row || r.at - now < 1e3 ? 'Arriving' : r.at - now > HOUR ? clockTime(r.at, this.line.timezone) : nextTime(r.at - now), load: fightContent.shifts.loads[r.load]!.name, cargo: fightContent.finds[cargo(fightContent, r.service)]!.board, here: r === trains.row });
+			this.board = list.map(line);
+			const sooner = ([1, 0] as const).flatMap((way) => this.#rows.find((r) => r.direction === way) ?? []).filter((r) => r.at - now > 12e3 && r.at - now < FAR).sort((a, b) => a.at - b.at);
+			this.skippable = run.skips && !this.closed && !here.length ? sooner.map(line) : [];
 			if (!this.closed && first && first.at - now < 45e3 && !this.#moved) void this.#railway.lookAtTrains(Date.now());
 		}
 		const what = trains.step(STEP, now, this.#rows);
@@ -318,11 +327,25 @@ export class Game {
 		if (what === 'closing') { this.#sounds.play('doors'); this.message = ''; }
 		if (trains.closes < 4 && this.message !== 'Doors closing') this.#say('Doors closing', 4);
 	}
-	/** Moves the platform's clock on to just before the next train. */
-	skip(): void {
-		const next = this.#rows.find((r) => r.at > this.#platformNow);
-		if (next && !this.#trains.row) this.#skipped += Math.max(0, next.at - this.#platformNow - 5e3);
+	/** Asks which train to skip to. */
+	skip(): void { if (this.screen === 'play' && this.skippable.length) this.#stop('skip'); }
+	/** Moves the platform's clock on to just before a train, and uses up a skip. The trains in between go by without stopping. */
+	skipTo(trip: string): void {
+		if (this.screen !== 'skip' || !this.settled) return;
+		const shift = this.#shift!, asked = this.#rows.find((r) => r.trip === trip);
+		this.resume();
+		// It lands as the train starts to come in, when the platform has hold of it whatever the feed says next.
+		// The menu can be open for a while, and the real one moves meanwhile. It may be late, gone, or back under its other name.
+		const next = this.#due(this.#platformNow).find((r) => r.trip === trip || r.service === asked?.service), early = next && !this.#trains.row && !this.#trains.came(next) ? next.at - this.#platformNow - COMING * 1e3 : 0;
+		if (early <= 0 || !shift.skip()) return;
+		this.#skipped += early;
+		this.skips = shift.run.skips;
+		this.skippable = [];
 		this.#rowsAt = -Infinity;
+		// Both, so one that's used is gone even if the camp is dropped.
+		this.save.skips = this.skips;
+		if (this.#camping) this.save.camp = shift.camp();
+		this.#keep();
 	}
 
 	#board(): void {
@@ -341,7 +364,7 @@ export class Game {
 		this.#rows = [];
 		this.#rowsAt = -Infinity;
 		this.#exits = { down: false, up: false };
-		Object.assign(this, { board: [], closed: false, first: '', title: '', message: '', skippable: false, progress: 0 });
+		Object.assign(this, { board: [], closed: false, first: '', title: '', message: '', skippable: [], progress: 0 });
 		this.#forget();
 	}
 	#forget(): void { this.hint = ''; this.#shown = null; }
@@ -414,8 +437,10 @@ export class Game {
 	giveUp(): void { this.#shift!.giveUp(); this.#end(); }
 
 	#offer(): void {
-		const { run } = this.#shift!, last = run.from === 'stop' ? run.found.at(-1) : undefined, f = last && fightContent.finds[last.find]!;
-		this.found = f ? `${f.text.replace('{worth}', f.worth.do === 'cents' ? money(last.worth) : `Zone ${f.worth.zones[last.worth]}`)}.` : '';
+		// A stop can pay more than one power, but there's only the one thing to find.
+		const { run } = this.#shift!, last = run.from === 'stop' && run.log.choices.at(-1)?.stop !== run.stops ? run.found.at(-1) : undefined, f = last && fightContent.finds[last.find]!;
+		this.found = f ? `${f.text.replace('{worth}', f.worth.do === 'cents' ? money(last.worth) : `Zone ${f.worth.zones[last.worth]}`)}${run.skips > this.skips ? ', and a skip' : ''}.` : '';
+		this.skips = run.skips;
 		if (run.fight!.kind === 'tunnel') this.#learned('asleep');
 		Object.assign(this, { offers: [...run.offers], from: run.from, here: this.#name(this.#shift!.here), hereLit: run.lit.includes(this.#shift!.here) });
 		this.message = '';
@@ -464,6 +489,7 @@ export class Game {
 		this.#over = this.#shift;
 		const { run } = this.#shift!, left = kept(run);
 		this.save.camp = null;
+		this.save.skips = run.skips;
 		this.save.purse = pocket(fightContent, $state.snapshot(this.save.purse), left);
 		this.#keep();
 		this.ended = { home: run.end === 'home', trains: run.kind !== 'owl' || !!run.train, stops: run.stops, killed: run.killed, cleared: run.cleared.map((id) => this.#name(id)), kept: this.#haul(left), lost: left.length < run.found.length };

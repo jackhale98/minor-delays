@@ -67,7 +67,8 @@ const SHAPES = {
 const shifts = fields<FightContent['shifts']>({
 	kinds: each(fields<ShiftKind>({ name: word, text: word, growth: more, toughness: more, speed: more, charging: more })),
 	loads: each(fields<LoadKind>({ name: word, growth: more, powers: more })),
-	alerts: each(fields<AlertEffect>({ name: word, text: word, dark: maybe(amount), ride: maybe(more), shorts: maybe(flag) }))
+	alerts: each(fields<AlertEffect>({ name: word, text: word, dark: maybe(amount), ride: maybe(more), shorts: maybe(flag) })),
+	skips: fields<FightContent['shifts']['skips']>({ start: amount, most: more, found: share })
 });
 
 const TEXT = 60;
@@ -89,6 +90,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 	const known = (all: object, id: string | undefined, where: string, what: string) => { if (id !== undefined && !Object.hasOwn(all, id)) say(`${where}: there's no ${what} called "${id}".`); };
 	const text = (where: string, t: string) => { if (t.length > TEXT) say(`${where}: its text is ${t.length} characters, and ${TEXT} is the most. See docs/COPY.md.`); };
 	for (const kind of ['kinds', 'loads', 'alerts'] as const) for (const id of real[kind]) known(c.shifts[kind], id, `shifts: ${kind}`, 'entry');
+	if (c.shifts.skips.start > c.shifts.skips.most) say('shifts: skips: you\'d start with more than you can hold.');
 	for (const [id, k] of [...Object.entries(c.shifts.kinds), ...Object.entries(c.shifts.alerts)]) text(`shifts: ${id}`, k.text);
 
 	for (const [id, w] of Object.entries(c.weapons)) {
