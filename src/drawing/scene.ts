@@ -40,7 +40,7 @@ export class Scene {
 	/** Where each shot set out, and how far from there it was drawn. */
 	readonly #from = new WeakMap<Shot, { x: number; y: number; offX: number; offY: number }>();
 	#shade = blank(1, 1);
-	#clear = { left: 0, right: 0, top: 0 };
+	#clear = { left: 0, right: 0, top: 0, buttons: 0 };
 	#fight: Fight | null = null;
 	#room: Painted | null = null;
 	#train: HTMLCanvasElement | null = null;
@@ -54,13 +54,13 @@ export class Scene {
 		this.#effects = new Effects(art);
 	}
 
-	/** The size of the screen in its own pixels, and how much of each side a notch covers. */
-	resize(width: number, height: number, clear = { left: 0, right: 0, top: 0 }): View {
+	/** The size of the screen in its own pixels, how much of each side a notch covers, and how much the buttons at the right do. */
+	resize(width: number, height: number, clear = { left: 0, right: 0, top: 0, buttons: 0 }): View {
 		const v = this.view = fit(width, height), up = (n: number) => Math.ceil(n / v.scale);
 		Object.assign(this.canvas, { width: v.columns, height: v.rows });
 		this.#g.imageSmoothingEnabled = false;
 		this.#shade = blank(v.columns, v.rows);
-		this.#clear = { left: up(clear.left), right: up(clear.right), top: up(clear.top) };
+		this.#clear = { left: up(clear.left), right: up(clear.right), top: up(clear.top), buttons: up(clear.buttons) };
 		return v;
 	}
 
@@ -100,7 +100,7 @@ export class Scene {
 		if (fight !== this.#fight) this.#enter(run, here);
 		const p = fight.player, room = this.#room!, shake = this.calm || extras.still ? 0 : this.#effects.shake, now = fight.time;
 		const rumble = fight.kind === 'car' && this.#speed > 40 && !this.calm ? Math.round(Math.sin(now * 23) * 0.5) : 0;
-		this.#camera = camera(p.x, fight.width, columns, this.#clear.left, this.#clear.right);
+		this.#camera = camera(p.x, fight.width, columns, this.#clear.left, this.#clear.right, this.#clear.buttons);
 		const cx = this.#camera + Math.round((Math.random() - 0.5) * shake), cy = -drop + Math.round((Math.random() - 0.5) * shake) + rumble;
 		g.setTransform(1, 0, 0, 1, 0, 0);
 		block(g, '#04161b', 0, 0, columns, rows);

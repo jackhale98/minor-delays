@@ -45,7 +45,7 @@ async function open(at: string): Promise<Game> {
 	vi.setSystemTime(new Date(at));
 	const game = new (await import('../src/play/game.svelte.ts')).Game();
 	game.start(canvas() as unknown as HTMLCanvasElement, true);
-	game.resize(1136, 520, { left: 0, right: 0, top: 0 });
+	game.resize(1136, 520, { left: 0, right: 0, top: 0, buttons: 0 });
 	await wait(1.5);
 	return game;
 }

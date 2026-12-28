@@ -2,7 +2,7 @@ import type { TrainHere } from '../drawing/scene.ts';
 import type { BoardRow } from '../trains/types.ts';
 
 /** How a train comes in, waits and leaves, in seconds, and how far off screen it starts. */
-const COMING = 3, WAITS = 20, GOING = 2.2, AWAY = 480;
+const COMING = 3, WAITS = 20, GOING = 2.2, AWAY = 640;
 /** One from the timetable and one from the feed this close together, in milliseconds, are the same train. */
 const TWIN = 9e4;
 

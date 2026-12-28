@@ -8,6 +8,8 @@
 
 	const game = new Game();
 	let canvas: HTMLCanvasElement, screen: HTMLElement, probe: HTMLElement;
+	/** How far in from the right the buttons reach, in letters. Hud.svelte lays them out. */
+	const BUTTONS = 12.6;
 	let upright = $state(false), size = $state({ width: 0, height: 0 }), letters = $state(16);
 
 	/** Fits the picture to the screen. An iPhone can report the old size for a moment after it turns, so this runs again after each turn. */
@@ -16,9 +18,9 @@
 		if (width < 50 || height < 50) return;
 		upright = matchMedia('(pointer: coarse)').matches && width < height && width < 620;
 		if (upright) game.pause();
-		const px = (v: string) => parseFloat(v) * dots, shown = game.resize(Math.round(width * dots), Math.round(height * dots), { left: px(notch.paddingLeft), right: px(notch.paddingRight), top: px(notch.paddingTop) });
-		size = { width: shown.width / dots, height: shown.height / dots };
 		letters = Math.min(21, Math.max(12, Math.min(height / 23, width / 44)));
+		const px = (v: string) => parseFloat(v) * dots, shown = game.resize(Math.round(width * dots), Math.round(height * dots), { left: px(notch.paddingLeft), right: px(notch.paddingRight), top: px(notch.paddingTop), buttons: BUTTONS * letters * dots });
+		size = { width: shown.width / dots, height: shown.height / dots };
 	}
 	onMount(() => {
 		const stop = game.start(canvas, matchMedia('(prefers-reduced-motion: reduce)').matches), again = () => { fit(); for (const ms of [120, 400, 900]) setTimeout(fit, ms); };
