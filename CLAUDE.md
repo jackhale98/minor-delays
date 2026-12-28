@@ -4,8 +4,9 @@ A pixel-art roguelite on real MBTA trains. Read [docs/PLAN.md](docs/PLAN.md) bef
 
 ## Where things are
 
-- `feel-test/`: the throwaway demo that proved the fight is fun. Plain HTML and JavaScript with no build step. It's the reference for how the game should feel, not for its numbers: the real game is balanced on its own. Fix what's broken, but don't build the real game on it.
-- `play/`: the page for the real game, built from `src/play/` and published next to the feel test. Add `?test` to its address to play at another hour.
+- `feel-test/`: the throwaway demo that proved the fight is fun. Plain HTML and JavaScript with no build step. It's the reference for how the game should feel, not for its numbers: the real game is balanced on its own. It's published at `feel-test/`. Fix what's broken, but don't build the real game on it.
+- `index.html` and `src/front/`: the front page, which is what the site opens on. Its Play button goes to the game. `scripts/front.ts` gives it only the drawings it shows. `still.webp` and `still-upright.webp` are pictures of its first screen, so take them again when that car's art changes. No drawing or joke goes on it without the owner's yes.
+- `play/`: the page for the real game, built from `src/play/`. Add `?test` to its address to play at another hour.
 - `art/`: every drawing, as rows of letters with notes. `palette.txt` says what each letter is. A weapon, enemy or thing uses the drawing with its own id. `pages/` has what can be read, up close, under the id of the thing it's found on. `art/map/` has the marks for home, camp and trouble. A file that says it's a stand-in hasn't been approved.
 - `content/`: what's in the game. A file's name is its id, and adding a file adds it to the game.
   - `home.json`: the station shifts start from. It can move.
@@ -21,9 +22,8 @@ A pixel-art roguelite on real MBTA trains. Read [docs/PLAN.md](docs/PLAN.md) bef
 - `public/`: icons and font licenses, copied to the site as they are.
 - `tests/`: run on recorded feed data in `tests/recorded/`.
 - `docs/`: the plan, the decision log and the rules for writing.
-- `index.html`: sends visitors to the feel test until the real game takes its place.
 
-The plan is at **stage 1, Groundwork**.
+The first three stages of the plan are being built side by side. [Where it is now](docs/PLAN.md#where-it-is-now) lists what can be played, what's made and waiting, and what's next. Change it in the pull request that makes it out of date.
 
 ## Rules that don't bend
 
@@ -41,7 +41,7 @@ The plan is at **stage 1, Groundwork**.
 
 ```
 npm ci
-npm run dev      # then open /play/
+npm run dev      # the front page is at /, and the game at /play/
 npm run check    # types
 npm test
 npm run build
@@ -57,13 +57,7 @@ Pushing to `main` publishes the site. It's also rebuilt every Monday with fresh 
 - One small task per branch, with a pull request. Say what you checked and what you didn't.
 - Whoever made something doesn't sign it off. Use a separate reviewer for code and for art.
 - Whether it's fun and whether the art is good are the owner's calls. Bring them something to play or look at.
-- Check any screen you touch at phone sizes with the browser's bars showing: 667 x 290 and 568 x 260 sideways, and as an iPhone Home Screen app, 852 x 393 with 59 kept clear at each side. Held upright, a phone is asked to turn. Look for text that overlaps, wraps badly or leaves its box.
+- Check any screen you touch at phone sizes with the browser's bars showing: 667 x 290 and 568 x 260 sideways, and as an iPhone Home Screen app, 852 x 393 with 59 kept clear at each side. Held upright, the game asks you to turn your phone, and the front page works as it is. Look for text that overlaps, wraps badly or leaves its box.
 - This repository is public. Never commit keys, email addresses or anything personal.
 
-## Try the feel test
-
-```
-python3 -m http.server 8000
-```
-
-Then open `http://localhost:8000/feel-test/`. The map screen says whether it reached live trains or is on the timetable.
+The feel test needs no build: run `python3 -m http.server 8000` and open `http://localhost:8000/feel-test/`.

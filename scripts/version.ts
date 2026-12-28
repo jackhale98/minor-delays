@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** What the game is made of, and what builds it. The timetables are new every Monday, and the bots never leave this repository. */
-const PARTS = ['art', 'content', 'play', 'public', 'src'], BUILT_BY = ['package-lock.json', 'vite.config.ts'], NOT = /(^|\/)timetable\.json$|^src\/bots\//;
+/** What the game is made of, and what builds it. The timetables are new every Monday, the front page is a page of its own, and the bots never leave this repository. */
+const PARTS = ['art', 'content', 'play', 'public', 'src'], BUILT_BY = ['package-lock.json', 'vite.config.ts'], NOT = /(^|\/)timetable\.json$|^src\/(bots|front)\/|^art\/front\//;
 
 /** A name for the game as it is now. The same files always give the same one, so a rebuild that changes nothing isn't a new version. */
 export function version(root: string): string {

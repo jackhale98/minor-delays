@@ -1,0 +1,112 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { describe, expect, test } from 'vitest';
+import { drawings, png } from '../scripts/front.ts';
+import { readPalette, readSheet } from '../src/art/grids.ts';
+import { calls } from '../src/art/places.ts';
+import { home, lines } from '../src/content/index.ts';
+import type { Line, Timetable } from '../src/content/types.ts';
+import { Asked } from '../src/front/asked.ts';
+import { type Heard, sign } from '../src/front/sign.ts';
+import { MbtaFeed, RequestBudget } from '../src/trains/mbta.ts';
+import file from '../content/lines/blue/line.json' with { type: 'json' };
+import { T0, whole } from './whole.ts';
+
+const { line, timetable } = lines.get('Blue')!, station = line.stations.findIndex((s) => s.id === home.station), MINUTE = 6e4, page = readFileSync('index.html', 'utf8');
+const at = (time: string) => Date.parse(`2026-12-28T${time}-05:00`), says = (now: number, heard: Heard | null, t: Timetable = timetable) => sign(line, t, station, now, heard).says;
+/** Asks for the line with `reply` for an answer, and keeps what was asked for. */
+const ask = async (reply: () => Promise<Response> | Response, now = T0) => {
+	const sent: string[] = [], asked = new Asked(line, new MbtaFeed(line, (async (url: string) => { sent.push(url); return reply(); }) as unknown as typeof fetch, () => now, new RequestBudget()), () => now);
+	await asked.ready;
+	return { asked, sent };
+};
+const answer = async () => (await ask(() => Response.json(whole()))).asked.heard!;
+
+describe('the sign on the front page', () => {
+	test('it has a real train, the one nearest home, with its car, its next stop and how late it is', async () => {
+		const heard = await answer(), shown = sign(line, timetable, station, T0, heard);
+		expect(shown.says).toEqual(['Blue Line car 0767', 'Next stop Government Center', '19 minutes late']);
+		expect(Math.abs(shown.at! - station)).toBeLessThan(3);
+	});
+	test('it stays on the same train until the answer is too old, and then says when that was', async () => {
+		const heard = await answer(), first = says(T0, heard);
+		expect(says(T0 + 60e3, heard)[0]).toBe(first[0]);
+		expect(says(T0 + 5 * MINUTE, heard)).toEqual([...first.slice(0, 2), `${first[2]} at 6:35 AM`]);
+	});
+	test('lateness comes from the MBTA\'s own timetable, and without that it isn\'t there', async () => {
+		const heard = await answer(), shift = (by: number | null): Heard => ({ ...heard, trips: heard.trips.map((t) => ({ ...t, stops: t.stops.map((s) => ({ ...s, planned: by === null ? null : (s.leaves ?? s.at) - by * MINUTE })) })) });
+		expect(says(T0, shift(7))[2]).toBe('7 minutes late');
+		expect(says(T0, shift(1))[2]).toBe('On time');
+		expect(says(T0, shift(-4))[2]).toBe('4 minutes early');
+		expect(says(T0, shift(null))).toHaveLength(2);
+	});
+	test('it goes by where the train ends when nobody says which car it is', async () => {
+		expect(says(T0, { ...await answer(), trains: [] })[0]).toMatch(/^Blue Line to (Wonderland|Bowdoin)$/);
+	});
+	test('with no answer, or one from long ago, it has the next train in the timetable and says so', async () => {
+		const next = ['Blue Line to Bowdoin', 'Leaves State 6:36 AM', 'By the timetable'];
+		expect(says(T0, null)).toEqual(next);
+		expect(says(T0, { ...await answer(), at: T0 - 30 * MINUTE })).toEqual(next);
+	});
+	test('after the last train it has the first one of the morning, whether the MBTA answered or not', () => {
+		const first = ['Blue Line, first train', 'Leaves State 5:18 AM', 'By the timetable'];
+		expect(says(at('02:30:00'), null)).toEqual(first);
+		expect(says(at('02:30:00'), { at: at('02:30:00'), trips: [], trains: [] })).toEqual(first);
+	});
+	test('when it answers and there\'s nothing out there in the daytime, that\'s what it says', () => {
+		const heard = { at: at('12:00:00'), trips: [], trains: [] };
+		expect(says(heard.at, heard)).toEqual(['Blue Line', 'No trains right now']);
+		expect(says(heard.at + 5 * MINUTE, heard)).toEqual(['Blue Line', 'No trains at 12:00 PM']);
+		expect(says(heard.at + 30 * MINUTE, heard)[2]).toBe('By the timetable');
+	});
+	test('with no trains all day it doesn\'t make one up', () => {
+		expect(says(at('12:00:00'), null, { ...timetable, days: { weekday: [], saturday: [], sunday: [] } })).toEqual(['Blue Line', 'No trains today']);
+	});
+});
+
+describe('asking the MBTA', () => {
+	test('the page sends one request for the whole line, and never another', async () => {
+		const { asked, sent } = await ask(() => Response.json(whole()));
+		expect(asked.heard!.trips.length).toBeGreaterThan(10);
+		expect(asked.heard!.trains.map((t) => t.cars.length)).toContain(6);
+		for (let t = T0; t < T0 + 864e5; t += 7 * MINUTE) says(t, asked.heard);
+		expect(sent).toHaveLength(1);
+		expect(sent[0]).toMatch(/\/predictions\?filter\[route\]=Blue&/);
+	});
+	test('it doesn\'t ask again after a refusal or no answer at all', async () => {
+		for (const reply of [() => new Response('', { status: 429 }), () => new Response('', { status: 400 }), () => new Response('not json'), () => Promise.reject(new Error('no connection'))]) {
+			const { asked, sent } = await ask(reply);
+			expect([asked.heard, sent.length]).toEqual([null, 1]);
+		}
+	});
+	test('nothing on the page asks for alerts', () => {
+		for (const name of readdirSync('src/front').filter((f) => f.endsWith('.ts'))) expect(readFileSync(`src/front/${name}`, 'utf8')).not.toMatch(/alert/i);
+	});
+});
+
+describe('the page itself', () => {
+	test('it\'s on the line home is on', () => { expect((file as Line).id).toBe(home.line); });
+	test('Play is a plain link to the game, and the small print is there without a script', () => {
+		expect(page).toMatch(/<a class="push" href="play\/">/);
+		expect(page).toContain('>Not associated with the MBTA.<');
+		expect(page).toContain(`>${line.ends[0]} to ${line.ends[1]}<`);
+	});
+	test('it has three ads, each a drawing that\'s there', () => {
+		const named = [...page.matchAll(/"art\/front\/(\w+)\.txt"/g)].map((m) => m[1]!), palette = readPalette(readFileSync('art/palette.txt', 'utf8'));
+		expect(readdirSync('art/front').sort()).toEqual(named.map((n) => `${n}.txt`).sort());
+		expect(named).toHaveLength(3);
+		for (const name of named) for (const [frame, { rows }] of Object.entries(readSheet(readFileSync(`art/front/${name}.txt`, 'utf8')).frames)) {
+			expect([name, frame, rows.length, new Set(rows.map((r) => r.length)).size]).toEqual([name, frame, 52, 1]);
+			expect([...new Set(rows.join(''))].filter((c) => c !== '.' && !palette[c])).toEqual([]);
+			if (frame === 'whole') expect(page).toContain(`"art/front/${name}.txt" width="${rows[0]!.length}" height="52"`);
+			expect(png({ rows }, palette)).toMatch(/^data:image\/png;base64,iVBORw0KGgo/);
+		}
+	});
+	test('its colors are the game\'s', () => {
+		const palette = readPalette(readFileSync('art/palette.txt', 'utf8')), style = readFileSync('src/front/style.css', 'utf8');
+		for (const [, letter, color] of style.matchAll(/--(\w):(#\w+)/g)) expect([letter, color!.length < 7 ? color!.replace(/\w/g, '$&$&') : color]).toEqual([letter, palette[letter!]!.toLowerCase()]);
+	});
+	test('the train has a drawing for everything in it', () => {
+		const { art, layout } = drawings('.');
+		for (const name of calls(layout)) expect(art.places['blue-car']![name], name).toBeDefined();
+	});
+});

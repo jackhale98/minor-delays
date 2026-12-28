@@ -27,20 +27,17 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-      - name: Collect the files the site serves
+      - name: Collect the feel test, which isn't built
         run: |
           mkdir -p _site
-          cp -r index.html feel-test _site/
+          cp -r feel-test _site/
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Build the game
-        run: |
-          npm run build
-          cp -r dist/. _site/
       - name: Timetables for the next two weeks
+        # Before the build, because the front page has one built in.
         run: |
           mkdir -p _site/timetables
           for folder in content/lines/*/; do
@@ -48,6 +45,10 @@ jobs:
             node scripts/make-line.mjs "$id" "${folder%/}" --timetable || echo "::warning::Couldn't refresh $id, so publishing the committed timetable"
             cp "${folder}timetable.json" "_site/timetables/$id.json"
           done
+      - name: Build the front page and the game
+        run: |
+          npm run build
+          cp -r dist/. _site/
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

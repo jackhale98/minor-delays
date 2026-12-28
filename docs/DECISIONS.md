@@ -4,6 +4,13 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 28, 2026 | Rides are never locked on a line you've opened. The locks are inside stations and where lines meet, and a station's way down is shut until it's lit | The owner agreed. Real trains go to the end of the line, so anyone can still try it on the first night |
+| Dec 28, 2026 | About eight tools for the whole subway. Orange opens from halfway along Blue, Red from the end of Orange, Green from the ends of Blue and Red, and Mattapan from the end of Red | The owner agreed. Few enough that each one matters, and Orange doesn't wait for Blue's last boss |
+| Dec 28, 2026 | What unlocks what is planned for every line and station before any of it is built | The owner doesn't want unlocks added as we go |
+| Dec 28, 2026 | Stations have places to explore, put together from shared pieces and themes, and what you unlock in one gets you farther in others | The owner's idea. It's the reason to go back to a station you've lit, without drawing every level by hand |
+| Dec 28, 2026 | You leave a place you're exploring on any live train, not only the next one. Something shows how long until one comes | The owner's choice. This replaces the time until the next train being how long you have |
+| Dec 28, 2026 | The eight new train cars, the things to find for home and the cat, the big window for quiet rides, State in the dark and her tent go in | The owner said yes after seeing them |
+| Dec 28, 2026 | The landing page goes up at the root of the site now, before the final web address is picked | The owner asked for it. The root still opened the feel test |
 | Dec 28, 2026 | Train cars get much more variety inside, in how they look and how they fight | The owner finds them dull |
 | Dec 28, 2026 | Home starts bare. The rug, the cat and the rest are found out on the lines and carried back | The owner wants you to earn a homey place, not be handed one |
 | Dec 28, 2026 | On the quiet ride you look out of a big window, sitting among the people you brought home | The owner's pick of three rough versions |
@@ -13,7 +20,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 | Dec 28, 2026 | Giving up after one stop costs nothing | The owner agreed. One stop earns too little to be worth a rule |
 | Dec 28, 2026 | A new character isn't meant to have it easy, and the far end is for one you've built up | The owner wants it in the spirit of Hades |
 | Dec 28, 2026 | A station's facts are on a bronze plaque at most stations, and in a guidebook left on a chair at a few. You find it and read it. They never come up by themselves | The owner wants them to feel like something you found |
-| Dec 28, 2026 | The music is Motor: electric funk, with the bass as a train motor and a broken PA singing the tune | The owner liked it best of three |
+| Dec 28, 2026 | The music is Motor: electric funk, with the bass as a train motor and a broken PA singing the tune | The owner liked it best of three, and said yes to it after hearing it on a ride |
 | Dec 28, 2026 | The game notices when there's a new version and asks to reload, at home between trips | The owner asked for it. An app on the Home Screen has no reload button |
 | Dec 28, 2026 | The Orange Line comes in once one full Blue Line trip works, with plain art at first. Blue's later stations and bosses come after | The owner asked for it, and a second line shows early what the game can't do yet. State is on both |
 | Dec 28, 2026 | Past stations you've lit, the real train decides the ride: Quiet is a passenger ride of about 30 seconds, Busy is one fight, and Packed is one at every stop | The owner asked what those rides should look like on live train data. Nine easy fights to reach the hard part would be a chore, and this makes the board matter more |
@@ -74,11 +81,11 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 ## Still open
 
 - Two clocks: menus on the platform hold the next train for up to two minutes. Rides play at about three times life speed, using the real train's live times, read again at every stop. It's in the feel test to try.
-- The web address people will use. Suggested: `delays.standclear.org`. Settle it before the landing page goes up, because saves and passkeys don't move between addresses.
+- The web address people will use. Suggested: `delays.standclear.org`. Settle it before telling people about the game, because saves and passkeys don't move between addresses.
 - What the surroundings do on the lines after the Blue Line.
 - Whether a skip works on the way home too. Suggested: yes. The owner can try it that way first.
 - What tickets buy, and whether you get cards or tickets at a stop, never both. The plan has a suggestion.
-- Home: what's in it, and whether the hold-out starts with a switch. The plan has a suggestion, and the switch is built to try.
+- Whether the light switch at home is the right way to start a fight while you wait. It's built, to try.
 - Changing lines. The owner wants it to be slick. The plan suggests running through the real passage to catch a real train on the other line.
 - Places beyond the stations: which comes first, and what unlocks what. Suggested: Aquarium, with rubber boots from the survivor who comes home from there.
 - The 12 Blue Line station ideas: which should change?

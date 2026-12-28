@@ -2,15 +2,29 @@
 
 Something is eating the subway. The official word is "Minor Delays".
 
-A pixel-art roguelite played on real Boston trains. The departure board shows trains that are running right now. Pick one, fight from car to car, and get off to bring a dark station's lights back on.
+A pixel-art roguelite played on real Boston trains. The departure board shows trains that are running right now. Pick one, fight your way down the line, and get off to bring a dark station's lights back on.
 
-**[Play the feel test](https://jackhale98.github.io/minor-delays/)** on a phone, held sideways. It's a rough early test of the fighting with placeholder art, covering the Blue Line only.
+**[Play it](https://jackhale98.github.io/minor-delays/)** in a browser, on a phone held sideways, a tablet or a computer. It isn't finished. You can ride the whole Blue Line, and [the plan](docs/PLAN.md#where-it-is-now) says what's in and what's next.
+
+## Run it yourself
+
+It needs Node 22.18 or newer.
+
+```
+npm ci
+npm run dev
+```
+
+The front page is at `/` and the game is at `/play/`. [CLAUDE.md](CLAUDE.md) says where everything is, and has the other commands.
+
+## Read more
 
 - [The plan](docs/PLAN.md)
 - [Decisions so far](docs/DECISIONS.md)
+- [How the game's words are written](docs/COPY.md)
 
 ## Credits
 
-- Train data from the MBTA V3 API, under the MassDOT Developers License Agreement. This project isn't affiliated with or endorsed by the MBTA.
+- Train data from the MBTA V3 API, under the MassDOT Developers License Agreement. This project isn't associated with or endorsed by the MBTA.
 - Station facts from the stations' Wikipedia articles, by way of [Stand Clear](https://github.com/jackhale98/boston-express).
-- [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans) and [Barlow](https://github.com/jpt/barlow), under the SIL Open Font License. The licenses are in `feel-test/fonts/`.
+- [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans) and [Barlow](https://github.com/jpt/barlow), under the SIL Open Font License. The licenses are in `public/licenses/`.
