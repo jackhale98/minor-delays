@@ -3,6 +3,7 @@ import { fightContent, lines } from '../content/index.ts';
 import { Scene } from '../drawing/scene.ts';
 import { STEP } from '../rules/fight.ts';
 import { Shift } from '../rules/shift.ts';
+import type { Run } from '../rules/state.ts';
 import { clockTime, minutes, nextTime } from './words.ts';
 import { MbtaFeed } from '../trains/mbta.ts';
 import { PlatformClock } from '../trains/platform-clock.ts';
@@ -10,10 +11,10 @@ import type { LiveAlert } from '../trains/alerts.ts';
 import type { ShiftKind } from '../trains/shift.ts';
 import { TimetableStore } from '../trains/timetable-store.ts';
 import type { BoardRow, StopTimes } from '../trains/types.ts';
-import { Controls } from './controls.ts';
+import { type Choice, Controls } from './controls.ts';
 import { PlatformTrains } from './platform.ts';
 import { type Dot, dots, type FeedState, Railway } from './railway.ts';
-import { keep, load } from './save.ts';
+import { deviceStore, keep, load } from './save.ts';
 import { Sounds } from './sound.ts';
 
 export type Screen = 'map' | 'play' | 'paused' | 'choose' | 'fork' | 'end';
@@ -38,6 +39,9 @@ export class Game {
 	readonly weapons = Object.entries(fightContent.weapons).filter(([, w]) => !w.hidden);
 	readonly content = fightContent;
 	readonly controls = new Controls();
+	/** Set by the page, so a controller can work its buttons. */
+	onmenu: ((choice: Choice) => void) | null = null;
+	readonly #store = deviceStore();
 	readonly #stations = this.line.stations.map((s) => s.id);
 	readonly #railway: Railway;
 	readonly #clock = new PlatformClock();
@@ -56,18 +60,18 @@ export class Game {
 	#shown: Hint | null = null;
 
 	screen = $state<Screen>('map');
-	save = $state(load(localStorage));
+	save = $state(load(this.#store));
 	/** What the map shows, brought up to date every second. */
 	feed = $state<FeedState>('looking'); kind = $state<ShiftKind>('day'); time = $state(''); dots = $state<Dot[]>([]); alert = $state<LiveAlert | null>(null);
 	/** What's on screen during a fight. */
-	title = $state(''); progress = $state(0); message = $state(''); hint = $state(''); board = $state<BoardLine[]>([]); first = $state(''); skippable = $state(false);
+	title = $state(''); progress = $state(0); message = $state(''); hint = $state(''); board = $state<BoardLine[]>([]); closed = $state(false); first = $state(''); skippable = $state(false);
 	waits = $state({ dash: 0, special: 0, bait: 0 });
 	/** For the screens between fights. */
-	offers = $state<string[]>([]); here = $state(''); hereLit = $state(false); hereAlert = $state(''); next = $state(''); ride = $state(''); arrives = $state(''); from = $state<'stop' | 'wait' | null>(null);
+	offers = $state<string[]>([]); here = $state(''); hereLit = $state(false); hereAlert = $state(''); next = $state(''); ride = $state(''); aboard = $state(false); arrives = $state(''); from = $state<'stop' | 'wait' | null>(null);
 	ended = $state({ won: false, trains: true, station: '', stops: 0, killed: 0, opened: '' });
 
 	constructor() {
-		const { timetable } = lines.get(LINE)!, store = new TimetableStore(this.line, timetable, localStorage, undefined, '../');
+		const { timetable } = lines.get(LINE)!, store = new TimetableStore(this.line, timetable, this.#store, undefined, '../');
 		this.#railway = new Railway(this.line, new MbtaFeed(this.line), store);
 		if (!fightContent.weapons[this.save.weapon] || fightContent.weapons[this.save.weapon]!.hidden) this.save.weapon = this.weapons[0]![0];
 		if (!this.lit.includes(HOME)) this.save.lit[LINE] = [...this.lit, HOME];
@@ -75,12 +79,15 @@ export class Game {
 		void store.refresh(Date.now());
 	}
 
+	/** The shift as the rules have it. The screens don't need it, but tests do. */
+	get run(): Run | null { return this.#shift?.run ?? null; }
 	get lit(): string[] { return this.save.lit[LINE] ?? []; }
 	get #now(): number { return Date.now() + this.#moved; }
 	/** The platform's time: the real one, less however long a menu has held it. */
 	get #platformNow(): number { return this.#clock.time(this.#now) + this.#skipped; }
-	/** Live trains, unless it's pretending to be another hour. */
-	get #live() { return this.#moved || this.#skipped ? null : this.#railway.live(Date.now()); }
+	/** Live trains, unless it's pretending to be another hour. After skipping the wait they're still the real ones, only sooner. */
+	get #live() { return this.#moved ? null : this.#railway.live(Date.now()); }
+	get #state(): FeedState { return this.#moved ? 'timetable' : this.#railway.state(Date.now()); }
 	#name(id: string): string { return this.line.stations.find((s) => s.id === id)!.name; }
 
 	/** Starts drawing. `calm` is for people who ask their device for less movement. */
@@ -102,11 +109,12 @@ export class Game {
 
 	/** Once a second: the map, and a look at the feed while a choice depends on it. */
 	#second(): void {
-		const choosing = this.screen === 'map' || (this.#shift?.run.fight?.kind === 'platform' && this.screen !== 'end');
+		// On the platform that includes a menu, for as long as it holds the trains.
+		const choosing = this.screen === 'map' || (this.#shift?.run.fight?.kind === 'platform' && (this.screen === 'play' || this.#clock.holding(this.#now)));
 		if (choosing && !document.hidden && !this.#moved) { void this.#railway.look(Date.now()); if (this.screen === 'map') void this.#railway.lookForAlerts(Date.now()); }
 		if (this.screen !== 'map') return;
 		const now = this.#now, rows = this.#railway.board(this.#home, now, this.#live);
-		this.feed = this.#moved ? 'timetable' : this.#railway.state(Date.now());
+		this.feed = this.#state;
 		this.kind = this.#railway.kind(rows, now);
 		this.time = clockTime(now, this.line.timezone);
 		this.dots = dots(this.line, this.#railway.timetable, now, this.#live);
@@ -121,21 +129,19 @@ export class Game {
 	}
 
 	pick(weapon: string): void { this.save.weapon = weapon; this.#keep(); }
-	#keep(): void { keep(localStorage, $state.snapshot(this.save)); }
+	#keep(): void { keep(this.#store, $state.snapshot(this.save)); }
 
 	/** Down to the platform. */
 	begin(): void {
 		this.#sounds.wake();
 		this.#clock.reset();
 		this.#skipped = 0;
-		this.#trains = new PlatformTrains();
-		this.#rowsAt = -Infinity;
+		this.#clean();
 		const { places } = lines.get(LINE)!, now = this.#now;
 		this.kind = this.#railway.kind(this.#railway.board(this.#home, now, this.#live), now);
 		this.#shift = Shift.start(fightContent, { seed: Math.floor(Math.random() * 2 ** 31), weapon: this.save.weapon, kind: this.kind, line: this.line.id, stations: this.#stations, places, home: HOME, lit: [...this.lit], alert: this.alert && { kind: this.alert.kind, stations: this.alert.stations.map((i) => this.#stations[i]!) } });
 		this.#stops = null;
 		this.controls.letGo();
-		this.message = '';
 		this.#teach(this.kind === 'owl' ? 'tunnel' : 'move');
 		this.screen = 'play';
 	}
@@ -147,25 +153,32 @@ export class Game {
 			this.#owed += passed;
 			while (this.#owed >= STEP && this.screen === 'play') { this.#owed -= STEP; this.#step(); }
 			this.#show();
+			this.#draw();
+		} else {
+			const choice = this.controls.menu(this.#pad);
+			if (choice) this.onmenu?.(choice);
 		}
-		this.#draw();
 	}
+	get #pad(): Gamepad | null { return navigator.getGamepads?.().find((p) => p?.connected) ?? null; }
 	#step(): void {
-		const shift = this.#shift!, { run } = shift, before = run.fight!, pads = navigator.getGamepads?.().find((p) => p?.connected);
-		if (this.controls.pad(pads)) return this.pause();
-		const input = this.controls.read(pads?.axes);
+		const shift = this.#shift!, { run } = shift, before = run.fight!, pad = this.#pad;
+		if (this.controls.pad(pad)) return this.pause();
+		const input = this.controls.read(pad?.axes);
 		if (before.kind === 'platform') {
-			if (run.kind === 'owl') input.tunnels = true; else this.#platform();
+			this.#platform();
+			input.tunnels = run.kind === 'owl';
 			input.doors = this.#trains.open;
 		}
 		if (this.#message > 0 && (this.#message -= STEP) <= 0) this.message = '';
 		shift.step(input);
 		const fight = run.fight!;
-		this.#scene!.step(run, this.#where());
+		this.#scene?.step(run, this.#where());
 		for (const h of fight.happened) {
 			this.#sounds.play(h.type === 'lit' ? 'win' : h.type);
 			if (h.type === 'warning') this.#say(`Brakes! ${run.direction ? '›››' : '‹‹‹'}`, 1.4);
 			if (h.type === 'brake') this.#learned('brake');
+			// Kept straight away, in case the page is closed during the celebration.
+			if (h.type === 'lit') this.#light(shift.here);
 		}
 		if (this.#shown === 'move' && fight.time > 4 && fight.player.x !== fight.width / 2) this.#learned('move');
 		if (run.phase === 'fight') { if (fight !== before) this.#entered(); }
@@ -178,7 +191,7 @@ export class Game {
 		const run = this.#shift?.run, scene = this.#scene;
 		if (!run?.fight || !scene) return;
 		const { stick } = this.controls, at = devicePixelRatio / scene.view.scale;
-		scene.draw(run, this.#where(), { train: run.fight.kind === 'platform' ? this.#trains.here : null, exits: run.kind === 'owl' && run.fight.kind === 'platform', stick: stick && this.screen === 'play' ? { x: stick.x * at, y: stick.y * at, pushX: stick.pushX, pushY: stick.pushY } : null });
+		scene.draw(run, this.#where(), { train: run.fight.kind === 'platform' ? this.#trains.here : null, exits: run.kind === 'owl' && run.fight.kind === 'platform', still: this.screen !== 'play', stick: stick && this.screen === 'play' ? { x: stick.x * at, y: stick.y * at, pushX: stick.pushX, pushY: stick.pushY } : null });
 	}
 	/** The station you're at or the one you're heading for, for the signs. */
 	#where() { const { run } = this.#shift!, f = run.fight!; return { name: this.#name(f.kind === 'platform' || f.kind === 'station' ? this.#shift!.here : this.#shift!.next ?? this.#shift!.here), color: this.line.color }; }
@@ -196,15 +209,22 @@ export class Game {
 
 	/** The real trains, coming and going while you hold the platform. */
 	#platform(): void {
-		const now = this.#platformNow, trains = this.#trains;
-		if (Math.abs(now - this.#rowsAt) > 500) {
+		const now = this.#platformNow, trains = this.#trains, { run } = this.#shift!;
+		if (Math.abs(now - this.#rowsAt) > 1000) {
 			this.#rowsAt = now;
 			this.#rows = this.#railway.board(this.#home, now, this.#live);
-			const list = trains.row ? [trains.row] : this.#rows.slice(0, 3);
-			this.board = list.map((r) => ({ trip: r.trip, to: this.line.stations[r.to]!.name, when: r === trains.row ? 'Boarding' : nextTime(r.at - now), load: fightContent.shifts.loads[r.load]!.name, here: r === trains.row }));
-			this.skippable = !trains.row && !!this.#rows[0] && this.#rows[0].at - now > 12e3;
-			if (this.#rows[0] && this.#rows[0].at - now < 45e3 && !this.#moved) void this.#railway.lookAtTrains(Date.now());
+			this.feed = this.#state;
+			const here = trains.row ? [trains.row] : trains.waiting, first = this.#rows[0], kind = this.#railway.kind(this.#rows, now);
+			// The last train goes while you're standing here, or the first one is on its way.
+			if ((kind === 'owl') !== (run.kind === 'owl') && !here.length) { this.#shift!.turn(kind); this.kind = kind; this.#forget(); if (kind === 'owl') this.#teach('tunnel'); }
+			this.closed = run.kind === 'owl';
+			this.first = this.closed && first ? clockTime(first.at, this.line.timezone) : '';
+			const list = this.closed ? [] : trains.row ? here : [...here, ...this.#rows.filter((r) => !here.includes(r))].slice(0, 3);
+			this.board = list.map((r) => ({ trip: r.trip, to: this.line.stations[r.to]!.name, when: r === trains.row ? 'Boarding' : r.at - now < 1e3 ? 'Arriving' : nextTime(r.at - now), load: fightContent.shifts.loads[r.load]!.name, here: r === trains.row }));
+			this.skippable = !this.closed && !here.length && !!first && first.at - now > 12e3;
+			if (!this.closed && first && first.at - now < 45e3 && !this.#moved) void this.#railway.lookAtTrains(Date.now());
 		}
+		if (this.closed) return;
 		const what = trains.step(STEP, now, this.#rows);
 		if (what === 'open') { this.#sounds.play('doors'); this.#say(`${this.line.stations[trains.row!.to]!.name} train`, 1.6); this.#teach('doors'); }
 		if (what === 'closing') { this.#sounds.play('doors'); this.message = ''; }
@@ -226,16 +246,20 @@ export class Game {
 		this.#learned('doors');
 		this.#entered();
 	}
+	/** Clears everything the last room left on screen. */
+	#clean(): void {
+		this.#trains = new PlatformTrains();
+		this.#rows = [];
+		this.#rowsAt = -Infinity;
+		Object.assign(this, { board: [], closed: false, first: '', title: '', message: '', skippable: false, progress: 0 });
+		this.#forget();
+	}
+	#forget(): void { this.hint = ''; this.#shown = null; }
 	/** Into a new room. */
 	#entered(): void {
 		const { run } = this.#shift!, f = run.fight!;
-		this.board = [];
-		this.first = '';
-		this.skippable = false;
-		this.message = '';
-		this.hint = '';
-		this.#shown = null;
-		this.progress = 0;
+		if (f.kind === 'tunnel' && this.#shown === 'tunnel') this.#learned('tunnel');
+		this.#clean();
 		const next = this.#shift!.next, car = run.train?.cars.length ? run.train.cars[run.stops % run.train.cars.length] : null;
 		this.title = f.kind === 'station' ? 'Nests' : f.kind === 'tunnel' ? `Walking to ${this.#name(next!)}` : f.kind === 'car' ? `Next stop ${this.#name(next!)}${car ? `. Car ${car}` : ''}` : '';
 		if (f.kind === 'car') this.#teach('brake');
@@ -252,22 +276,27 @@ export class Game {
 		const gone = f.kind === 'car' ? 1 - f.left / f.length : f.kind === 'tunnel' ? (run.direction ? p.x : f.width - p.x) / f.width : f.kind === 'station' ? 1 - f.growth.filter((e) => e.nest).length / f.nests : 0;
 		this.progress = Math.round(Math.min(1, Math.max(0, gone)) * 200) / 200;
 		if (f.kind === 'car' && f.left < -2 && !f.over && !this.message) this.#say('Clear the car', 1);
-		if (run.kind === 'owl' && f.kind === 'platform') this.first = this.#rows[0] ? clockTime(this.#rows[0].at, this.line.timezone) : clockTime(this.#railway.board(this.#home, this.#now, null)[0]?.at ?? this.#now, this.line.timezone);
 	}
 
-	#pauseClock(): void { if (this.#shift?.run.fight?.kind === 'platform') this.#clock.open(this.#now); this.controls.letGo(); }
-	pause(): void { if (this.screen !== 'play') return; this.#pauseClock(); this.screen = 'paused'; }
+	/** Puts a menu up over the fight. */
+	#stop(screen: Screen): void {
+		if (this.#shift?.run.fight?.kind === 'platform') this.#clock.open(this.#now);
+		this.controls.letGo();
+		this.screen = screen;
+		this.#draw();
+	}
+	pause(): void { if (this.screen === 'play') this.#stop('paused'); }
 	resume(): void { this.#sounds.wake(); this.#clock.close(this.#now); this.#owed = 0; this.screen = 'play'; }
-	get onPlatform(): boolean { return this.#shift?.run.fight?.kind === 'platform' && this.kind !== 'owl'; }
+	get onPlatform(): boolean { return this.#shift?.run.fight?.kind === 'platform' && !this.closed; }
 	hush(): void { this.save.quiet = this.#sounds.quiet = !this.save.quiet; this.#keep(); }
 	quit(): void { this.#shift = null; this.#clock.reset(); this.screen = 'map'; this.#second(); }
 
 	#offer(): void {
 		const { run } = this.#shift!;
-		this.#pauseClock();
+		if (run.fight!.kind === 'tunnel') this.#learned('asleep');
 		Object.assign(this, { offers: [...run.offers], from: run.from, here: this.#name(this.#shift!.here), hereLit: run.lit.includes(this.#shift!.here) });
 		this.message = '';
-		this.screen = 'choose';
+		this.#stop('choose');
 	}
 	level(power: string): number { return this.#shift?.run.powers[power] ?? 0; }
 	choose(power: string): void {
@@ -281,13 +310,12 @@ export class Game {
 		const shift = this.#shift!, { run } = shift, { next } = shift, from = run.at, to = next ? this.#stations.indexOf(next) : -1;
 		const say = () => {
 			if (run.train && this.#stops) this.#stops = this.#railway.stops(run.train.trip, this.#stops);
-			const seconds = next ? this.#railway.seconds(from, to, this.#stops, this.#now) : 0, real = next && run.train ? this.#stops?.get(to) : undefined;
-			Object.assign(this, { here: this.#name(shift.here), hereLit: run.lit.includes(shift.here), hereAlert: run.alert?.stations.includes(shift.here) ? fightContent.shifts.alerts[run.alert.kind]!.name : '', next: next ? this.#name(next) : '', ride: next && run.train ? minutes(seconds) : '', arrives: real && this.#live ? clockTime(real, this.line.timezone) : '' });
+			const seconds = next ? this.#railway.seconds(from, to, this.#stops, this.#now) : 0, real = next && run.train && !this.#moved ? this.#railway.arrival(run.train.trip, to, Date.now()) : null;
+			Object.assign(this, { here: this.#name(shift.here), hereLit: run.lit.includes(shift.here), hereAlert: run.alert?.stations.includes(shift.here) ? fightContent.shifts.alerts[run.alert.kind]!.name : '', next: next ? this.#name(next) : '', ride: next && run.train ? minutes(seconds) : '', aboard: !!run.train, arrives: real === null ? '' : clockTime(real, this.line.timezone) });
 		};
 		say();
-		this.controls.letGo();
-		this.screen = 'fork';
-		if (run.train && this.#live) void this.#railway.look(Date.now()).then(() => { if (this.screen === 'fork' && this.#shift === shift && run.at === from) say(); });
+		this.#stop('fork');
+		if (run.train && !this.#moved) void this.#railway.look(Date.now()).then(() => { if (this.screen === 'fork' && this.#shift === shift && run.at === from) say(); });
 	}
 	/** Rides or walks on to the next stop. */
 	onward(): void {
@@ -300,9 +328,9 @@ export class Game {
 
 	#end(): void {
 		const { run } = this.#shift!, { here } = this.#shift!;
-		if (run.won && !this.lit.includes(here)) { this.save.lit[LINE] = [...this.lit, here]; this.#keep(); }
+		if (run.won) this.#light(here);
 		this.ended = { won: run.won === true, trains: run.kind !== 'owl', station: this.#name(here), stops: run.stops, killed: run.killed, opened: lines.get(LINE)!.stations[here]?.opened ?? '' };
-		this.controls.letGo();
-		this.screen = 'end';
+		this.#stop('end');
 	}
+	#light(id: string): void { if (!this.lit.includes(id)) { this.save.lit[LINE] = [...this.lit, id]; this.#keep(); } }
 }

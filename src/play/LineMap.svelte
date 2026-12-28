@@ -21,7 +21,7 @@
 </script>
 
 <div class="map">
-	<header><h1>Minor Delays</h1>{#if trouble}<p class="alert"><b>{trouble.where}.</b> {trouble.name}.<span> {trouble.text}</span></p>{/if}<p>{game.time ? `${game.time}. ` : ''}{feeds[game.feed]}</p></header>
+	<header><h1>Minor Delays</h1>{#if trouble}<p class="alert"><b>{trouble.where}.</b> {trouble.name}.<span>{` ${trouble.text}`}</span></p>{/if}<p>{game.time ? `${game.time}. ` : ''}{feeds[game.feed]}</p></header>
 	<div class="enamel" style:--on={game.line.color}>
 		<div class="line">
 			<div class="track">
@@ -34,7 +34,7 @@
 	{#if testing}<p class="test">Test at another hour: {#each hours as [k, name] (name)}<button aria-pressed={hour === k} onclick={() => { hour = k; game.pretend(k); }}>{name}</button>{/each}</p>{/if}
 	<footer>
 		<div class="weapons">{#each game.weapons as [id, w] (id)}<button aria-pressed={game.save.weapon === id} onclick={() => game.pick(id)}>{w.name}<small>{w.text}</small></button>{/each}</div>
-		<button class="go" onclick={() => game.begin()}>Go down to the platform</button>
+		<button class="go" onclick={() => game.begin()}>Down to the platform</button>
 	</footer>
 </div>
 

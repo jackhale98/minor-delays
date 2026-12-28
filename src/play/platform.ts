@@ -14,16 +14,20 @@ export class PlatformTrains {
 	#stage: 'coming' | 'open' | 'going' = 'coming';
 	#left = 0;
 	#done = new Set<string>();
+	/** Trains that are due while another is at the platform. They're held outside until it's gone. */
+	waiting: BoardRow[] = [];
 
 	/** Moves everything on. Returns what just happened, for the sound and the message. */
 	step(dt: number, now: number, rows: BoardRow[]): 'coming' | 'open' | 'closing' | null {
+		for (const r of rows) {
+			if (r.at - now > (COMING + 0.2) * 1e3) break;
+			if (!this.#done.has(r.trip)) { this.#done.add(r.trip); this.waiting.push(r); }
+		}
 		if (!this.row) {
-			const next = rows.find((r) => !this.#done.has(r.trip));
-			if (!next || next.at - now > (COMING + 0.2) * 1e3) return null;
-			Object.assign(this, { row: next });
+			this.row = this.waiting.shift() ?? null;
+			if (!this.row) return null;
 			this.#stage = 'coming';
 			this.#left = COMING;
-			this.#done.add(next.trip);
 			return 'coming';
 		}
 		if ((this.#left -= dt) > 0) return null;

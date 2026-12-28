@@ -10,10 +10,10 @@
 </script>
 
 <div class="hud">
-	{#if game.first}
-		<div class="board"><p>Last train gone. First train {game.first}</p></div>
+	{#if game.closed}
+		<div class="board"><p class="wide">Last train gone.{game.first ? ` First train ${game.first}` : ''}</p></div>
 	{:else if game.board.length}
-		<div class="board">{#each game.board as row (row.trip)}<p class={{ later: !row.here }}><b>{row.to}</b><span>{row.when}</span><span>{row.load}</span></p>{/each}</div>
+		<div class="board">{#if game.feed !== 'live'}<p class="wide source">On the timetable</p>{/if}{#each game.board as row (row.trip)}<p class={{ later: !row.here }}><b>{row.to}</b><span>{row.when}</span><span>{row.load}</span></p>{/each}</div>
 	{:else if game.title}
 		<div class="top"><p>{game.title}</p><div class="bar"><i style:width="{game.progress * 100}%"></i></div></div>
 	{/if}
@@ -29,14 +29,17 @@
 </div>
 
 <style>
+	/* The board isn't in the pixel type, where a 5 passes for an 8. */
 	.hud{position:absolute;inset:var(--top) var(--right) var(--bottom) var(--left);pointer-events:none}
 	button{pointer-events:auto}
 	.top{position:absolute;top:.6em;left:10em;right:5em;text-align:center;text-shadow:0 2px 0 var(--ink);font-family:"Pixelify Sans",sans-serif;font-weight:700;line-height:1.1}
 	.bar{width:13em;height:6px;background:var(--ink);margin:.35em auto 0}
 	.bar i{display:block;height:100%;background:var(--line)}
-	.board{position:absolute;top:.5em;left:50%;transform:translateX(-50%);width:max-content;background:#0b0d0c;border:3px solid #2b3a3a;padding:.3em .7em;color:var(--amber);font-family:"Pixelify Sans",monospace;font-weight:500;line-height:1.3;white-space:nowrap}
-	.board p:has(b){display:grid;grid-template-columns:6.4em 4.8em 3.6em;gap:.7em}
-	.board .later{opacity:.62}
+	.board{position:absolute;top:.5em;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(3,auto);column-gap:1.1em;width:max-content;background:#0b0d0c;border:3px solid #2b3a3a;padding:.3em .7em;color:var(--amber);font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}
+	.board p{display:contents}
+	.board .wide{display:block;grid-column:1/-1}
+	.board .later>*{opacity:.62}
+	.source{color:#8a9a94;font-size:max(12px,.85em)}
 	.message{position:absolute;inset:35% 0 auto;text-align:center;font:700 1.7em/1.1 "Pixelify Sans",sans-serif;text-shadow:0 3px 0 var(--ink)}
 	.hint{position:absolute;left:1em;right:14.2em;bottom:.8em;width:fit-content;max-width:26em;margin:0 auto;background:#04161bd9;padding:.35em .8em;text-align:center;text-wrap:balance}
 	.pads{position:absolute;right:1.1em;bottom:1em;width:12.2em;height:10.4em}

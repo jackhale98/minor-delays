@@ -34,7 +34,7 @@
 			<h2>{game.here}</h2>
 			<p>{game.hereAlert ? `Alert: ${game.hereAlert.toLowerCase()}.` : game.hereLit ? 'The kettle’s on.' : 'The platform is dark.'}{game.next ? '' : ' Last stop.'}{game.arrives ? ` The real train gets to ${game.next} at ${game.arrives}.` : ''}</p>
 			<div class="row">
-				<button class={['go', game.hereLit && 'alt']} onclick={() => game.getOff()}>{game.hereLit ? 'End the shift here' : 'Get off and clear it'}</button>
+				<button class={['go', game.hereLit && 'alt']} onclick={() => game.getOff()}>{game.hereLit ? 'End the shift here' : game.aboard ? 'Get off and fight' : 'Climb up and fight'}</button>
 				{#if game.next}<button class={['go', !game.hereLit && 'alt']} onclick={() => game.onward()}>{game.ride ? `Ride on to ${game.next}, ${game.ride}` : `Walk on to ${game.next}`}</button>{/if}
 			</div>
 		</section>

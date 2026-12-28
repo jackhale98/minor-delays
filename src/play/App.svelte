@@ -30,6 +30,13 @@
 	});
 
 	const { controls } = game;
+	/** A controller moves between buttons and presses them. Where a press could cost something, a button has to be picked first. */
+	game.onmenu = (choice) => {
+		if (choice === 'back') { if (game.screen === 'paused') game.resume(); return; }
+		const all = [...screen.querySelectorAll<HTMLButtonElement>(game.screen === 'map' ? '.map button' : '.over button')], at = all.indexOf(document.activeElement as HTMLButtonElement);
+		if (choice === 'choose') (all[at] ?? (game.screen === 'choose' || game.screen === 'fork' ? undefined : all.find((b) => b.matches('.go'))))?.click();
+		else all[at < 0 ? 0 : (at + (choice === 'next' ? 1 : all.length - 1)) % all.length]?.focus({ focusVisible: true } as FocusOptions);
+	};
 	function down(e: PointerEvent) {
 		if (game.screen !== 'play') return;
 		controls.down(e.pointerId, e.clientX, e.clientY, screen.clientWidth);

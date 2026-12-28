@@ -15,7 +15,7 @@ import { camera, fit, ROOM, type View } from './view.ts';
 export interface TrainHere { x: number; open: boolean }
 export interface Station { name: string; color: string }
 /** What the rules don't know, and the picture needs. */
-export interface Extras { train: TrainHere | null; /** Nothing is running, so the ends of the platform are ways out. */ exits: boolean; stick: { x: number; y: number; pushX: number; pushY: number } | null }
+export interface Extras { train: TrainHere | null; /** Nothing is running, so the ends of the platform are ways out. */ exits: boolean; /** Behind a menu nothing moves, so the picture mustn't be caught mid-shake. */ still?: boolean; stick: { x: number; y: number; pushX: number; pushY: number } | null }
 
 const PERSON = 'track-walker';
 /** Shots leave the muzzle and sink to the height of the growth. */
@@ -92,7 +92,7 @@ export class Scene {
 		const { fight } = run, g = this.#g, { view } = this, { columns, rows, drop } = view;
 		if (!fight) return;
 		if (fight !== this.#fight) this.#enter(run, here);
-		const p = fight.player, room = this.#room!, shake = this.calm ? 0 : this.#effects.shake, now = fight.time;
+		const p = fight.player, room = this.#room!, shake = this.calm || extras.still ? 0 : this.#effects.shake, now = fight.time;
 		const rumble = fight.kind === 'car' && this.#speed > 40 && !this.calm ? Math.round(Math.sin(now * 23) * 0.5) : 0;
 		this.#camera = camera(p.x, fight.width, columns, this.#clear.left, this.#clear.right);
 		const cx = this.#camera + Math.round((Math.random() - 0.5) * shake), cy = -drop + Math.round((Math.random() - 0.5) * shake) + rumble;

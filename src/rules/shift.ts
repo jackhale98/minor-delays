@@ -59,6 +59,9 @@ export class Shift {
 		return this.#room('car', name);
 	}
 
+	/** The kind of shift changes while you're on the platform, as when the last train goes or the first one is due. */
+	turn(kind: string): void { if (this.run.fight?.kind === 'platform' && this.content.shifts.kinds[kind]) this.run.kind = kind; }
+
 	step(input: Input): void {
 		const { run } = this;
 		if (run.phase !== 'fight') return;

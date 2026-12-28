@@ -1,0 +1,284 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { Game } from '../src/play/game.svelte.ts';
+import late from './recorded/predictions-blue-late.json' with { type: 'json' };
+
+// The whole game with a pretend clock, feed, screen and device: what's on screen after a player does things in some order.
+
+const NOON = '2026-12-29T17:00:00Z', NIGHT = '2026-12-29T08:30:00Z', EVENING = late.recorded, MAVERICK = 'place-mvbcl';
+type Answer = { data: { id: string; relationships: { trip: { data: { id: string } }; stop: { data: { id: string } } }; attributes: object }[] };
+let feed: ((url: string) => unknown) | null, asked: string[], kept: Map<string, string>, blocked: boolean, drawn: number, pad: { connected: boolean; axes: number[]; buttons: { pressed: boolean }[] } | null, hidden: boolean;
+
+/** A canvas that only counts what's drawn on it. */
+const canvas = () => {
+	const pen: unknown = new Proxy({}, { get: (_, name) => (name === 'createRadialGradient' || name === 'createLinearGradient' ? () => ({ addColorStop() {} }) : name === 'getImageData' || name === 'createImageData' ? (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray((w || 1) * (h || 1) * 4) }) : () => { if (name === 'drawImage' || name === 'fillRect') drawn++; }), set: () => true });
+	return { width: 0, height: 0, getContext: () => pen };
+};
+beforeEach(() => {
+	feed = null; asked = []; kept = new Map(); blocked = false; drawn = 0; pad = null; hidden = false;
+	vi.resetModules();
+	vi.useFakeTimers();
+	const store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };
+	Object.defineProperty(globalThis, 'localStorage', { configurable: true, get: () => { if (blocked) throw new Error('SecurityError'); return store; } });
+	vi.stubGlobal('document', { createElement: canvas, get hidden() { return hidden; } });
+	vi.stubGlobal('navigator', { getGamepads: () => [pad] });
+	vi.stubGlobal('matchMedia', () => ({ matches: false }));
+	vi.stubGlobal('devicePixelRatio', 2);
+	vi.stubGlobal('requestAnimationFrame', (go: (t: number) => void) => setTimeout(() => go(Date.now()), 50));
+	vi.stubGlobal('cancelAnimationFrame', clearTimeout);
+	vi.stubGlobal('fetch', async (url: string) => {
+		if (!url.includes('api-v3')) throw new Error('No site here');
+		asked.push(/\/(\w+)\?/.exec(url)![1]!);
+		if (!feed) throw new Error('The feed is down');
+		return new Response(JSON.stringify(feed(url)));
+	});
+});
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+const wait = (seconds: number) => vi.advanceTimersByTimeAsync(seconds * 1e3);
+async function open(at: string): Promise<Game> {
+	vi.setSystemTime(new Date(at));
+	const game = new (await import('../src/play/game.svelte.ts')).Game();
+	game.start(canvas() as unknown as HTMLCanvasElement, true);
+	game.resize(1136, 520, { left: 0, right: 0, top: 0 });
+	await wait(1.5);
+	return game;
+}
+const until = async (what: () => boolean, seconds = 90) => { for (let t = 0; t < seconds && !what(); t += 0.25) await wait(0.25); expect(what()).toBe(true); };
+/** Keeps you alive on the platform and answers what comes up, so a test can be about the trains. */
+const tend = (game: Game, what: () => boolean) => () => { heal(game); if (game.screen === 'choose') game.choose(game.offers[0]!); return what(); };
+/** Waits for a train and walks onto it. */
+async function ride(game: Game): Promise<void> {
+	await wait(1.5);
+	if (game.skippable) game.skip();
+	await until(tend(game, () => game.message.endsWith(' train')), 120);
+	game.controls.key('KeyW', true);
+	await until(tend(game, () => game.title.startsWith('Next stop')), 15);
+	game.controls.key('KeyW', false);
+}
+const heal = (game: Game) => { if (game.run) game.run.health = game.run.full; };
+const peek = (game: Game) => game.run!;
+/** Gets to the end of the ride or the tunnel at once, and takes the first power each time. */
+async function finish(game: Game): Promise<void> {
+	const fight = peek(game).fight!;
+	heal(game);
+	Object.assign(fight, { growth: [], nextWave: 1e6, jolt: null, left: Math.min(fight.left, 0.1) });
+	if (fight.kind === 'tunnel') fight.player.x = peek(game).direction ? fight.width - 2 : 2;
+	await until(() => game.screen === 'choose', 15);
+	while (game.screen === 'choose') game.choose(game.offers[0]!);
+	expect(game.screen).toBe('fork');
+}
+/** The recorded morning's answer. `change` can edit it first. */
+const live = (change: (a: Answer) => Answer = (a) => a) => (url: string) => (url.includes('/predictions') ? change(structuredClone(late) as unknown as Answer) : { data: [] });
+const without = (trip: string) => (a: Answer): Answer => ({ ...a, data: a.data.filter((d) => d.relationships.trip.data.id !== trip) });
+
+describe('from one shift to the next', () => {
+	test('nothing is left on screen from the last one', async () => {
+		const game = await open(NIGHT);
+		game.begin();
+		await wait(1);
+		expect(game).toMatchObject({ closed: true, board: [], hint: 'Walk off either end into the tunnel.' });
+		expect(game.first).toMatch(/^5:\d\d AM$/);
+		game.pause(); game.quit();
+		vi.setSystemTime(new Date(NOON));
+		await wait(1.5);
+		game.begin();
+		expect(game).toMatchObject({ closed: false, first: '' });
+		await wait(1.5);
+		expect(game.board.length).toBe(3);
+		expect(game.hint).toMatch(/Stop to attack/);
+		game.pause(); game.quit();
+		vi.setSystemTime(new Date(Date.parse(NIGHT) + 864e5));
+		await wait(1.5);
+		game.begin();
+		expect(game).toMatchObject({ skippable: false, board: [] });
+	});
+	test('a hint that\'s done its job never comes back', async () => {
+		const game = await open(NIGHT);
+		game.begin();
+		await wait(1);
+		game.controls.key('KeyD', true);
+		await until(() => game.title.startsWith('Walking to'), 20);
+		expect(game.hint).toBe('Dashing wakes the growth.');
+		game.pause(); game.quit(); game.controls.letGo(); game.begin();
+		await wait(1);
+		expect(game.hint).not.toMatch(/tunnel/);
+	});
+});
+
+describe('real trains', () => {
+	test('skipping the wait brings the same live train, only sooner', async () => {
+		feed = live();
+		const game = await open(EVENING);
+		expect(game.feed).toBe('live');
+		game.begin();
+		await wait(1.5);
+		const [next] = game.board;
+		expect(game.skippable).toBe(true);
+		game.skip();
+		await wait(1.2);
+		expect(game.board[0]).toMatchObject({ trip: next!.trip, to: next!.to, load: next!.load });
+		expect(game.board[0]!.when).toMatch(/ sec$/);
+		expect(game.feed).toBe('live');
+	});
+	test('the real arrival is given only while the feed has that train', async () => {
+		feed = live();
+		const game = await open(EVENING);
+		game.begin();
+		await wait(1.5);
+		const { trip } = game.board[0]!;
+		await ride(game);
+		// It's canceled on the way.
+		feed = live(without(trip));
+		vi.setSystemTime(Date.now() + 25e3);
+		await finish(game);
+		expect(game.screen).toBe('fork');
+		await wait(1);
+		expect(game.arrives).toBe('');
+		expect(game.ride).toMatch(/min$/);
+	});
+	test('and it is given when it does, even after a long think at the last stop', async () => {
+		feed = live();
+		const game = await open(EVENING);
+		game.begin();
+		await wait(1.5);
+		await ride(game);
+		await finish(game);
+		await wait(0.5);
+		expect(game.arrives).toMatch(/^\d+:\d\d AM$/);
+		await wait(100);
+		const before = asked.length;
+		game.onward();
+		await finish(game);
+		await wait(0.5);
+		expect(asked.length).toBeGreaterThan(before);
+		expect(game.screen).toBe('fork');
+	});
+	test('a timetable train is never called real, even if the feed comes back', async () => {
+		const game = await open(EVENING);
+		expect(game.feed).toBe('timetable');
+		game.begin();
+		await ride(game);
+		feed = live();
+		await finish(game);
+		await wait(1);
+		expect(game.arrives).toBe('');
+	});
+	test('the platform says so when it goes back to the timetable', async () => {
+		feed = live();
+		const game = await open(EVENING);
+		game.begin();
+		await wait(1.5);
+		expect(game.feed).toBe('live');
+		feed = null;
+		await until(tend(game, () => game.feed === 'timetable'), 100);
+		expect(game.screen).toBe('play');
+	});
+	test('when the last train goes, the tunnels open', async () => {
+		// 12:40 on a weekday night.
+		const game = await open('2026-12-29T05:40:00Z');
+		game.begin();
+		await wait(1.5);
+		expect(game.closed).toBe(false);
+		await until(tend(game, () => { if (game.skippable) game.skip(); return game.closed; }), 240);
+		expect(game).toMatchObject({ closed: true, board: [], hint: 'Walk off either end into the tunnel.' });
+		game.controls.key('KeyA', true);
+		await until(() => game.title.startsWith('Walking to'), 20);
+	});
+});
+
+describe('asking the MBTA', () => {
+	const inAMinute = async (seconds = 60) => { asked = []; await wait(seconds); return asked.length / seconds * 60; };
+	test('it stays well under the limit, and stops when nothing depends on it', async () => {
+		feed = live();
+		const game = await open(EVENING);
+		expect(await inAMinute()).toBeLessThanOrEqual(5);
+		game.begin();
+		expect(await inAMinute(20)).toBeLessThanOrEqual(9);
+		game.pause();
+		// A menu holds the trains for two minutes, so they still matter. After that they don't.
+		await wait(121);
+		expect(await inAMinute()).toBe(0);
+		game.quit(); hidden = true;
+		await wait(1);
+		expect(await inAMinute()).toBe(0);
+	});
+	test('it doesn\'t ask during a ride', async () => {
+		feed = live();
+		const game = await open(EVENING);
+		game.begin();
+		await ride(game);
+		asked = [];
+		await wait(10);
+		expect(asked).toEqual([]);
+	});
+});
+
+describe('the device', () => {
+	test('it still plays when the browser blocks storage', async () => {
+		blocked = true;
+		const game = await open(NOON);
+		game.begin();
+		await wait(2);
+		expect(game.board.length).toBe(3);
+	});
+	test('a full one doesn\'t stop the game', async () => {
+		const game = await open(NOON);
+		kept.set = () => { throw new Error('QuotaExceeded'); };
+		expect(() => game.pick(game.weapons[1]![0])).not.toThrow();
+	});
+	test('a station counts the moment its last nest burns', async () => {
+		const game = await open(NIGHT);
+		game.begin();
+		await wait(0.5);
+		game.controls.key('KeyD', true);
+		await until(() => game.title.startsWith('Walking to'), 20);
+		await finish(game);
+		game.getOff();
+		await wait(1);
+		expect(game.title).toBe('Nests');
+		const { growth } = peek(game).fight!;
+		for (const e of growth) if (e.nest) Object.assign(e, { health: 0.01, x: peek(game).fight!.player.x + 40, y: peek(game).fight!.player.y });
+		game.controls.key('KeyD', false);
+		await until(() => JSON.parse(kept.get('minor-delays.save') ?? '{}').lit?.Blue?.length === 2, 25);
+		expect(game.screen).toBe('play');
+		game.pause(); game.quit();
+		expect(game.lit).toContain('place-aport');
+		expect(game.lit).toContain(MAVERICK);
+	});
+});
+
+describe('menus', () => {
+	test('a controller\'s menu button pauses and the page hears the rest', async () => {
+		const game = await open(NOON), heard: string[] = [], press = async (...on: number[]) => { pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: on.includes(i) })) }; await wait(0.2); pad.buttons.forEach((b) => (b.pressed = false)); await wait(0.2); };
+		game.onmenu = (choice) => heard.push(choice);
+		game.begin();
+		await wait(0.5);
+		await press(9);
+		expect(game.screen).toBe('paused');
+		await press(9); await press(0); await press(15); await press(14);
+		expect(heard).toEqual(['back', 'choose', 'next', 'last']);
+	});
+	test('nothing held down carries on through a menu', async () => {
+		const game = await open(NOON);
+		game.begin();
+		game.controls.key('KeyD', true);
+		game.controls.down(1, 10, 10, 600); game.controls.move(1, 90, 10, 40);
+		await wait(0.5);
+		game.pause(); game.resume();
+		const { x } = peek(game).fight!.player;
+		await wait(0.5);
+		expect(Math.abs(peek(game).fight!.player.x - x)).toBeLessThan(1);
+	});
+	test('something is drawn while you play, and nothing while a menu is up', async () => {
+		const game = await open(NOON);
+		game.begin();
+		await wait(0.3);
+		drawn = 0;
+		await wait(0.5);
+		expect(drawn).toBeGreaterThan(100);
+		game.pause();
+		drawn = 0;
+		await wait(0.5);
+		expect(drawn).toBe(0);
+	});
+});

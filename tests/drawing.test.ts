@@ -1,9 +1,10 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { art } from '../src/art/index.ts';
 import { checkArt } from '../src/art/check.ts';
 import { readPalette, readSheet, stack } from '../src/art/grids.ts';
 import { fightContent } from '../src/content/index.ts';
 import { pose, remember, watch } from '../src/drawing/pose.ts';
+import { Sprites } from '../src/drawing/sprites.ts';
 import { camera, fit } from '../src/drawing/view.ts';
 import { STEP } from '../src/rules/fight.ts';
 import type { Input } from '../src/rules/state.ts';
@@ -96,6 +97,21 @@ describe('which frame she\'s in', () => {
 		expect(seen.slice(last - 1, last + 2)).toEqual([expect.stringMatching(/^fire/), 'raise', expect.stringMatching(/^stand/)]);
 		// Never between shots.
 		expect(seen.filter((name) => name === 'raise')).toHaveLength(2);
+	});
+	test('walking lowers the weapon, so it comes up again', () => {
+		const { s, go, p } = watching();
+		put(s, 'crawler', p.x + 100, p.y, { health: 1e6, full: 1e6 });
+		go(1.3, { x: 1, y: 0 }); go(0.3); go(0.3, { x: -1, y: 0 });
+		expect(go(STEP / 2).frames[0]).toBe('raise');
+	});
+	test('a frame can have its own drawing of the lantern', () => {
+		vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => ({ fillRect() {} }) }) });
+		const own = structuredClone(art), pose = { frames: ['thrown'], left: false, light: 'low', flash: false } as const, wide = () => new Sprites(own).person('track-walker', RIVET, { ...pose, frames: ['thrown'] }).image.width;
+		own.tools.lantern!.frames.long = { rows: ['k'.repeat(90)], notes: {} };
+		expect(wide()).toBeLessThan(60);
+		own.people['track-walker']!.frames.thrown!.notes.lantern = ['long', 6, 9];
+		expect(wide()).toBeGreaterThan(90);
+		vi.unstubAllGlobals();
 	});
 	test('a hit knocks her back, facing what hit her, and doesn\'t touch the lantern', () => {
 		for (const side of [1, -1]) {

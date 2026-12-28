@@ -15,6 +15,8 @@ export class PlatformClock {
 		return open > HOLD ? 0 : Math.min(HOLD, this.#held + open);
 	}
 	time(real: number): number { return real - this.lag(real); }
+	/** Whether a menu is holding the trains right now. */
+	holding(real: number): boolean { return this.#opened !== null && real - this.#opened <= HOLD; }
 	open(real: number): void { this.#opened ??= real; }
 	close(real: number): void {
 		if (this.#opened === null) return;

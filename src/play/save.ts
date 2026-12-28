@@ -13,6 +13,13 @@ export interface Save {
 const KEY = 'minor-delays.save';
 const fresh = (): Save => ({ version: 1, lit: {}, weapon: '', seen: [], quiet: false });
 
+/** The device's storage. Some browsers block it, and then this one forgets everything when the page closes. */
+export function deviceStore(): Store {
+	try { localStorage.getItem(KEY); return localStorage; } catch {
+		const kept = new Map<string, string>();
+		return { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => void kept.set(k, v) };
+	}
+}
 /** Reads the save. Anything missing or damaged is replaced, never the lot. */
 export function load(store: Pick<Store, 'getItem'>): Save {
 	const save = fresh();

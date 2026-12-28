@@ -73,3 +73,14 @@ test('prefers a newer timetable that came with an update to the game', async () 
 	answer = () => new Response(JSON.stringify(later(-7)));
 	expect(await open().refresh(NOW)).toEqual(bundled);
 });
+
+test('reads the saved one once, and still moves on to a new one', async () => {
+	let reads = 0;
+	const { getItem } = store, one = open();
+	store.getItem = (k) => { reads++; return getItem(k); };
+	one.current(); one.current();
+	expect(reads).toBe(1);
+	answer = () => new Response(JSON.stringify(later(3)));
+	await one.refresh(NOW);
+	expect(one.current().from).toBe(later(3).from);
+});
