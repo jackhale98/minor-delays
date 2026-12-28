@@ -6,7 +6,7 @@ import { checkFight, checkKeeps } from '../src/content/fight.ts';
 import { fightContent, lines } from '../src/content/index.ts';
 import { Trains } from '../src/drawing/trains.ts';
 import { atGap } from '../src/rules/cars.ts';
-import { aboard } from '../src/play/rider.ts';
+import { aboard, dayOut } from '../src/play/rider.ts';
 import { load } from '../src/play/save.ts';
 import type { FightContent } from '../src/rules/content.ts';
 import { settled } from '../src/rules/random.ts';
@@ -106,15 +106,19 @@ describe('what rides the trains', () => {
 	const trains = vehicles.data.filter((v) => v.relationships.route.data.id === 'Blue').map((v) => v.attributes.carriages.map((c) => c.label)), running = trains.flat(), DAY = '2026-12-28';
 	const on = (day: string, out = trains) => out.flatMap((cars) => { const at = aboard('cat', day, { service: 'x', cars }, out.flat()); return at === null ? [] : [cars[at]!]; });
 	const riders = Object.entries(fightContent.keeps).filter(([, k]) => k.rides).map(([id]) => id);
-	test('is in one car all day, and somewhere else tomorrow', () => {
+	test('is in one car at a time, the same for everybody, and somewhere else tomorrow', () => {
 		const days = Array.from({ length: 28 }, (_, i) => `2026-12-${`${i + 1}`.padStart(2, '0')}`), its = days.map((d) => on(d));
 		for (const cars of its) expect(cars).toHaveLength(1);
 		expect(new Set(its.flat()).size).toBeGreaterThan(14);
 		const [car] = on(DAY), without = trains.filter((t) => !t.includes(car!));
-		// Trains come and go around it. It only moves when its own does.
+		// Trains can go in for the night around it. It moves when its own does.
 		expect(on(DAY, [...trains].reverse())).toEqual([car]);
 		expect(on(DAY, trains.filter((t) => t.includes(car!) || t !== without[0]))).toEqual([car]);
 		expect(on(DAY, without)).toHaveLength(1);
+	});
+	test('the last trains of the night count as the same day as the evening', () => {
+		const days = ['2026-12-29T04:50:00Z', '2026-12-29T05:05:00Z', '2026-12-29T07:30:00Z', '2026-12-29T10:00:00Z'].map((t) => dayOut(Date.parse(t), 'America/New_York'));
+		expect(days).toEqual(['2026-12-28', '2026-12-28', '2026-12-28', '2026-12-29']);
 	});
 	test('is on some of the timetable\'s trains when there are no car numbers', () => {
 		const got = Array.from({ length: 400 }, (_, i) => aboard('cat', DAY, { service: `t${i}`, cars: [] }, [])), seen = got.filter((at) => at !== null);

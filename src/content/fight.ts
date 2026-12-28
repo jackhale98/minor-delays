@@ -64,7 +64,7 @@ const SHAPES = {
 		nests: maybe(fields<NonNullable<Room['nests']>>({ enemy: word, from: list(amount, 1), perMinute: amount }))
 	}),
 	finds: fields<Find>({ name: word, board: word, one: word, text: word, many: word, worth: worth(), onFoot: maybe(flag), hidden: maybe(flag) }),
-	keeps: fields<Keep>({ name: word, at: maybe(word), thing: maybe(word), rides: maybe(more), hidden: maybe(flag) }),
+	keeps: fields<Keep>({ name: word, at: maybe(word), thing: maybe(word), rides: maybe(more), says: maybe(word), hidden: maybe(flag) }),
 	voices: fields<FightContent['voices'][string]>({ name: word, color })
 };
 const shifts = fields<FightContent['shifts']>({

@@ -9,7 +9,6 @@ import { Shift, type Step } from '../rules/shift.ts';
 import { byZone, cargo, type Found, kept, leftIn, pocket, type Purse } from '../rules/finds.ts';
 import type { Camp, Run } from '../rules/state.ts';
 import { clockTime, count, list, minutes, money, nextTime } from './words.ts';
-import { serviceDay } from '../trains/clock.ts';
 import { MbtaFeed } from '../trains/mbta.ts';
 import { PlatformClock } from '../trains/platform-clock.ts';
 import type { LiveAlert } from '../trains/alerts.ts';
@@ -19,7 +18,7 @@ import type { BoardRow, StopTimes } from '../trains/types.ts';
 import { type Choice, Controls } from './controls.ts';
 import { PlatformTrains, twins } from './platform.ts';
 import { dots, due, type FeedState, Railway, Subway } from './railway.ts';
-import { aboard } from './rider.ts';
+import { aboard, dayOut } from './rider.ts';
 import { canKeep, deviceStore, keep, load } from './save.ts';
 import { Sounds } from './sound.ts';
 import { Version } from './version.ts';
@@ -122,7 +121,7 @@ export class Game {
 	skippable = $state<BoardLine[]>([]); skips = $state(0);
 	waits = $state({ dash: 0, special: 0, bait: 0 });
 	/** For the screens between fights. */
-	offers = $state<string[]>([]); here = $state(''); hereLit = $state(false); hereHome = $state(false); hereAlert = $state(''); next = $state(''); ride = $state(''); aboard = $state(false); arrives = $state(''); from = $state<'stop' | 'wait' | 'aboard' | null>(null);
+	offers = $state<string[]>([]); here = $state(''); hereLit = $state(false); hereHome = $state(false); homely = $state(''); hereAlert = $state(''); next = $state(''); ride = $state(''); aboard = $state(false); arrives = $state(''); from = $state<'stop' | 'wait' | 'aboard' | null>(null);
 	ended = $state({ home: false, trains: true, stops: 0, killed: 0, cleared: [] as string[], kept: [] as string[], lost: false });
 	/** The station page she's holding, and the ones on the shelf, in the line's order. */
 	page = $state<Page | null>(null); shelf = $state<{ id: string; name: string }[]>([]);
@@ -633,10 +632,10 @@ export class Game {
 	}
 	/** What's riding a train, and in which car. */
 	#aboard(service: string, cars: string[]): { id: string; at: number }[] {
-		const day = this.#day, { running } = this.#railway;
+		const day = this.#day, running = this.#railway.running(Date.now());
 		return Object.entries(fightContent.keeps).flatMap(([id, keep]) => { const at = keep.rides && !keep.hidden && !this.save.has.includes(id) ? aboard(id, day, { service, cars }, running) : null; return at === null ? [] : [{ id, at }]; });
 	}
-	get #day(): string { return serviceDay(this.#now, this.line.timezone).date; }
+	get #day(): string { return dayOut(this.#now, this.line.timezone); }
 	/** Into a car. If something's riding in it, that's one more day it's seen her. */
 	#meet(): void {
 		const id = this.#rider, day = this.#day;
@@ -670,7 +669,7 @@ export class Game {
 	#fork(): void {
 		this.#tell();
 		const { steps, run, next } = this.#shift!, { train, direction, at: station } = run, scale = Math.min(this.#scene?.view.scale ?? 1, Math.max(1, Math.floor(CAR * devicePixelRatio))) / devicePixelRatio;
-		this.cars = steps.map((step) => { const picture = this.#scene?.portrait({ trip: train!.trip, direction, cars: train!.cars, loads: train!.loads, station }, step.at); return { ...this.#car(step), ...(step.pays && { finds: this.#left(train!.service, step.load) }), ...(step.to !== next && { to: this.#name(step.to) }), ...(picture && { picture: { src: picture.src, width: picture.columns * scale } }) }; });
+		this.cars = steps.map((step) => { const picture = this.#scene?.portrait({ trip: train!.trip, direction, cars: train!.cars, loads: train!.loads, station, ...(this.#cars?.trip === train!.trip && { riders: this.#cars.riders }) }, step.at); return { ...this.#car(step), ...(step.pays && { finds: this.#left(train!.service, step.load) }), ...(step.to !== next && { to: this.#name(step.to) }), ...(picture && { picture: { src: picture.src, width: picture.columns * scale } }) }; });
 		// Once whatever the clock says: a long pause on the way, or a train running late, and the old time means nothing.
 		if (this.#shift!.run.train && this.#riding?.live && !this.#moved) void this.#railway.look(Date.now());
 		this.#stop('fork');
@@ -681,7 +680,7 @@ export class Game {
 		const shift = this.#shift!, { run } = shift, { next } = shift, from = run.at, to = next ? this.#stations.indexOf(next) : -1;
 		if (run.train && this.#stops) this.#stops = this.#railway.stops(run.train.trip, this.#stops);
 		const seconds = next ? this.#railway.seconds(from, to, this.#stops, this.#now) : 0, real = next && run.train && !this.#moved ? this.#railway.arrival(run.train.trip, to, Date.now()) : null;
-		Object.assign(this, { pockets: [...this.#haul(run.found), ...this.#things(run.carrying)], here: this.#name(shift.here), hereLit: run.lit.includes(shift.here), hereHome: run.at === run.home, hereAlert: run.alert?.stations.includes(shift.here) ? fightContent.shifts.alerts[run.alert.kind]!.name : '', next: next ? this.#name(next) : '', ride: next && run.train ? minutes(seconds) : '', aboard: !!run.train, arrives: real === null ? '' : clockTime(real, this.line.timezone) });
+		Object.assign(this, { pockets: [...this.#haul(run.found), ...this.#things(run.carrying)], here: this.#name(shift.here), hereLit: run.lit.includes(shift.here), hereHome: run.at === run.home, homely: this.save.has.map((id) => fightContent.keeps[id]?.says).find(Boolean) ?? '', hereAlert: run.alert?.stations.includes(shift.here) ? fightContent.shifts.alerts[run.alert.kind]!.name : '', next: next ? this.#name(next) : '', ride: next && run.train ? minutes(seconds) : '', aboard: !!run.train, arrives: real === null ? '' : clockTime(real, this.line.timezone) });
 	}
 	/** Rides or walks on to the next stop. */
 	onward(car?: number): void {

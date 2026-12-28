@@ -85,8 +85,8 @@ export class Railway {
 		this.#trainsAt = real;
 		try { this.#trains = await this.feed.trains(); } catch { /* the layouts come from the trip instead */ }
 	}
-	/** The numbers of every car out on the line, as far as the feed says. */
-	get running(): string[] { return this.#trains.flatMap((t) => t.cars); }
+	/** The numbers of every car out on the line, as far as the feed says. None once it's stopped answering. */
+	running(real: number): string[] { return this.state(real) === 'live' ? this.#trains.flatMap((t) => t.cars) : []; }
 	/** The numbers of a train's cars, and how full each one is, as far as the feed says. */
 	cars(trip: string): Pick<Train, 'cars' | 'crowds'> { return this.#trains.find((t) => t.trip === trip) ?? { cars: [], crowds: [] }; }
 

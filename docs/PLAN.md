@@ -97,9 +97,14 @@ State, for now, so the game grows outward from the middle of the city. You walk 
 | Airport | The rug, rolled up and never claimed |
 | Wood Island | Flower boxes, from what's left of the park |
 | Suffolk Downs | A horse blanket, for the bench |
-| Aquarium, Orient Heights, Beachmont, Revere Beach, Wonderland, Bowdoin | Not chosen yet |
+| Aquarium | The fish |
+| Orient Heights | The crew room clock |
+| Beachmont | A beach chair |
+| Revere Beach | A beach umbrella |
+| Wonderland | A fairground bear nobody ever won |
+| Bowdoin | A bell |
 
-- **The cat rides the trains.** *Suggested:* it's in one real car, and stays in that car all day for everybody. If its car stops by you, it's at a window, and on that car's button. Ride with it on three different days and the next time you get home it comes too. After that it's on the bench, on the rug or by the fish. When the MBTA doesn't give car numbers, it's on about one of the timetable's trains in eight.
+- **The cat rides the trains.** *Suggested:* it's always in one real car, and it's the same car for everybody. It moves two or three times a day, when trains come and go. If its car stops by you, it's at a window, and on that car's button. Ride with it on three different days and the next time you get home it comes too. After that it's on the bench, on the rug or by the fish. When the MBTA doesn't give car numbers, it's on about one of the timetable's trains in eight.
 - **The shelf turns up with the first page you read.**
 - *Suggested:* most of it is only for living with. The kettle, the blanket and the cat could each do one small thing, such as a cup of tea before you set off.
 

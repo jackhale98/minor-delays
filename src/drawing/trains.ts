@@ -81,7 +81,7 @@ export class Trains {
 		if (!this.#fits.has(key)) this.#fits.set(key, outfits(this.#kit, this.#out, this.#sheet, names, (name) => settled(name, this.#rooms)!, (name) => LOAD[who.loads[names.indexOf(name)]!] ?? 0.6, (name) => this.#rider(who, names.indexOf(name))));
 		return this.#fits.get(key)!;
 	}
-	#train(who: TrainId): string { return `${carsOf(who)}/${who.loads}/${(who.riders ?? []).map((r) => `${r.id}@${this.#rider(who, r.at)!.x}`)}`; }
+	#train(who: TrainId): string { return `${carsOf(who)}/${who.loads}/${(who.riders ?? []).map((r) => `${r.id}/${r.at}@${this.#rider(who, r.at)!.x}`)}`; }
 	/** Whatever's riding in a car looks out where she can see it: on the side that stops nearest to her. */
 	#rider(who: TrainId, i: number): Rider | undefined {
 		const it = who.riders?.find((r) => r.at === i), { at, left } = this.stop(who), edge = left + (who.direction ? 1 : -1) * (at - i) * this.#pitch;
