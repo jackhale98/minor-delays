@@ -108,7 +108,7 @@ Playing makes you stronger for good, the way it does in Hades. There's some grin
 - **Light a station and one power comes home too.** You pick one you're carrying to hang on the workbench, and take one from the bench each time you set off. The station's survivor brings something new as well.
 - **About 20 shifts to light the Blue Line,** with something to buy every two or three.
 
-The owner's idea, to try: **the train home is a real one, and you can't skip the wait for it.** Camp is there if you can't stay, and so is a favor, if you have one (below). It's 4 or 5 minutes at rush hour on a weekday, and up to 13 from Wonderland near midnight. If no train is due that way for 20 minutes, as when buses replace them or it's after the last one, you can walk home through the tunnels and keep everything, the same as riding.
+The owner's idea, to try: **the train home is a real one, and you can't skip the wait for it.** Camp is there if you can't stay, and so is a favor, if you have one (below). It's 4 or 5 minutes at rush hour on a weekday, and up to 13 from Wonderland near midnight. If no train is due that way for 10 minutes, as when buses replace them or it's after the last one, you can walk home through the tunnels and keep everything, the same as riding.
 
 **What you collect** should belong to Boston. The owner's examples were old CharlieCards, and Commuter Rail tickets that are worth different amounts. *Suggested, not agreed:*
 
@@ -129,7 +129,7 @@ The owner's idea, to try: **the train home is a real one, and you can't skip the
 So it isn't too harsh by day: that's about as long as it takes to pick a weapon and look at the map. Late at night it would be. *Suggested, not agreed:*
 
 - **It's a favor from Dispatch,** and the next train comes early. You start with two, can hold three, and find more at stops and in the places beyond stations. It works on the way home too.
-- **Nobody gets stuck without one.** If the next train your way is more than 10 minutes off, the tunnel is open and you can walk.
+- **Nobody gets stuck without one.** If the next train your way is more than 10 minutes off, the tunnel is open and you can walk, out or home.
 
 *Also suggested:*
 
