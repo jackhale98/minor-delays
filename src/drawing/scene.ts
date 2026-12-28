@@ -1,23 +1,25 @@
 import type { Art } from '../art/check.ts';
 import { note } from '../art/grids.ts';
 import type { FightContent } from '../rules/content.ts';
+import { atGap } from '../rules/cars.ts';
 import { atPlatform, safe, STEP } from '../rules/fight.ts';
 import { clamp } from '../rules/hits.ts';
 import type { Fight, Growth, Run, Shot, ThingHere } from '../rules/state.ts';
-import { dress, dressTrain } from './dress.ts';
+import { dress } from './dress.ts';
 import { Effects } from './effects.ts';
 import { type Dying, gone, Growing } from './growing.ts';
 import { block, line, oval, ring } from './paint.ts';
 import { type Memory, pose, remember, watch } from './pose.ts';
-import { type Dress, outside, type Painted, paintRoom, paintTrain, type Train, type Where } from './rooms.ts';
+import { type Dress, outside, type Painted, paintRoom, type Where } from './rooms.ts';
 import { blank, type Sprite, Sprites } from './sprites.ts';
+import { type TrainId, Trains } from './trains.ts';
 import { camera, fit, ROOM, type View } from './view.ts';
 
-/** A train at the platform: how far along it is, in game pixels from where it stops, and whether its doors are open. */
-export interface TrainHere { x: number; open: boolean }
+/** A train at the platform: how far along it is, in game pixels from where it stops, whether its doors are open, and how far, from 0 to 1. */
+export interface TrainHere { x: number; open: boolean; doors: number; who: TrainId }
 export interface Station { name: string; color: string }
 /** What the rules don't know, and the picture needs. */
-export interface Extras { train: TrainHere | null; /** Which ends of the platform are ways out, because nothing's due that way. */ exits: { down: boolean; up: boolean }; /** Behind a menu nothing moves, so the picture mustn't be caught mid-shake. */ still?: boolean; stick: { x: number; y: number; pushX: number; pushY: number } | null }
+export interface Extras { train: TrainHere | null; /** The next one due, to get it painted before it's seen. */ soon?: TrainId | null; /** Which ends of the platform are ways out, because nothing's due that way. */ exits: { down: boolean; up: boolean }; /** Behind a menu nothing moves, so the picture mustn't be caught mid-shake. */ still?: boolean; stick: { x: number; y: number; pushX: number; pushY: number } | null }
 
 const PERSON = 'track-walker';
 /** Shots leave the tip of the tool and sink to the height of the growth, over this many pixels. */
@@ -49,7 +51,7 @@ export class Scene {
 	#clear = { left: 0, right: 0, top: 0, buttons: 0 };
 	#fight: Fight | null = null;
 	#room: Painted | null = null;
-	#train: Train | null = null;
+	#trains: Trains | null = null;
 	#effects: Effects;
 	#growing: Growing;
 	#who: Memory = remember();
@@ -80,7 +82,8 @@ export class Scene {
 		const where: Where = { kind: fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, doors: room.doors ?? [] };
 		this.#fight = fight;
 		this.#room = paintRoom(where, this.art.palette, this.#dressed = this.dress(where, run), this.art.things.scraps?.frames);
-		this.#train = atPlatform(fight) ? paintTrain(where, this.art.palette, dressTrain(this.art, run)) : null;
+		if (atPlatform(fight) && (this.#trains?.line !== run.line || this.#trains.width !== fight.width)) this.#trains = new Trains(this.art, this.content, run.line, here.color, fight.width, where.doors);
+		this.#trains?.clear();
 		this.#effects = new Effects(this.art);
 		this.#growing = new Growing(this.content);
 		this.#who = Object.assign(remember(), { x: fight.player.x, y: fight.player.y });
@@ -127,7 +130,7 @@ export class Scene {
 		if (this.#dressed) edges(room.image);
 		g.drawImage(room.image, room.from, 0);
 		if (this.#lit > 0 && room.lit) { g.globalAlpha = this.#lit; g.drawImage(room.lit, room.from, 0); if (this.#dressed) edges(room.lit); g.globalAlpha = 1; }
-		if (atPlatform(fight)) this.#platform(fight, extras);
+		if (atPlatform(fight)) this.#platform(fight, extras, cx);
 		this.#water(fight, cx, cy);
 		this.#floor(fight);
 		this.#standing(run, fight);
@@ -148,11 +151,16 @@ export class Scene {
 	#shadow(x: number, y: number, width: number): void { const g = this.#g; g.globalAlpha = 0.4; oval(g, '#04161b', x, y, width / 2, 1.5); g.globalAlpha = 1; }
 	#blink(times: number, now = this.#fight!.time): boolean { return !this.calm && Math.floor(now * times) % 2 === 1; }
 
-	#platform(fight: Fight, { train, exits }: Extras): void {
-		const g = this.#g, doors = this.content.rooms[fight.room]!.doors ?? [], arrow = this.art.palette[this.#blink(3) ? 'y' : 'Y']!;
-		if (train && this.#train) {
-			g.drawImage(train.open ? this.#train.open : this.#train.shut, Math.round(train.x) + this.#train.from, 6);
-			if (train.open) for (const d of doors) for (const [i, w] of [10, 6, 2].entries()) block(g, arrow, d - w / 2, fight.top + 6 - i * 2, w, 2);
+	/** How far a train reaches ahead of the car she'd board and behind it, in game pixels. */
+	reach(who: TrainId): { ahead: number; behind: number } { return this.#trains?.reach(who) ?? { ahead: 0, behind: 0 }; }
+	/** What a car looks like from outside, for a button, and how many game pixels across that is. */
+	portrait(who: TrainId, car: number): { src: string; columns: number } | null { const image = this.#trains?.portrait(who, car); return image ? { src: image.toDataURL(), columns: image.width } : null; }
+	#platform(fight: Fight, { train, soon, exits }: Extras, cx: number): void {
+		const g = this.#g, doors = this.content.rooms[fight.room]!.doors ?? [], arrow = this.art.palette[this.#blink(3) ? 'y' : 'Y']!, coming = train?.who ?? soon;
+		if (coming) this.#trains!.prepare(coming);
+		if (train) {
+			this.#trains!.draw(g, train.who, Math.round(train.x), train.doors, cx, cx + this.view.columns);
+			if (train.open) for (const d of doors.slice(0, atGap(train.who.trip, train.who.loads.length, train.who.station).length)) for (const [i, w] of [10, 6, 2].entries()) block(g, arrow, d - w / 2, fight.top + 6 - i * 2, w, 2);
 		}
 		for (const [open, x, way] of [[exits.down, 12, -1], [exits.up, fight.width - 12, 1]] as const) if (open) for (const [i, h] of [10, 6, 2].entries()) block(g, arrow, x + way * i * 2, (fight.top + fight.bottom) / 2 - h / 2, 2, h);
 	}
@@ -253,12 +261,11 @@ export class Scene {
 		const g = this.#g, { health } = this.content.things[t.kind]!, worn = t.health !== null && t.health < (health ?? 0) ? 'worn' : 'whole', drawing = this.#dressed?.layout.looks?.[t.kind] ?? t.kind, s = this.#sprites.still('things', drawing, worn);
 		if (!this.art.things[t.kind]!.notes.rise) this.#shadow(t.x, t.y + 1, t.size * 2 + 4);
 		// Anything fixed is as dark as the wall behind it, until a lamp reaches it or the station comes back on.
-		const bright = !this.#dressed || this.#dressed.bright || this.#room!.lamps.some((l) => Math.abs(l.x - t.x) < l.reach && t.y < fight.top + 36);
-		if (bright) this.#put(s, t.x, t.y);
-		else {
-			this.#put(this.#sprites.still('things', drawing, worn, false, 'dim'), t.x, t.y);
-			if (this.#lit > 0) { g.globalAlpha = this.#lit; this.#put(s, t.x, t.y); g.globalAlpha = 1; }
-		}
+		const bright = !this.#dressed || this.#dressed.bright || this.#room!.lamps.some((l) => Math.abs(l.x - t.x) < l.reach && (t.y < fight.top + 36 || Math.hypot(l.x - t.x, l.y - t.y) <= l.reach));
+		// Some things aren't the same afterwards: the switch is up, and nothing is holding the gate.
+		const then = this.#lit > 0 ? this.#dressed?.layout.lit?.[t.kind] : undefined, after = then ? this.#sprites.still('things', then, worn) : s;
+		if (!then || this.#lit < 1) this.#put(bright ? s : this.#sprites.still('things', drawing, worn, false, 'dim'), t.x, t.y);
+		if (this.#lit > 0 && (then || !bright)) { g.globalAlpha = this.#lit; this.#put(after, t.x, t.y); g.globalAlpha = 1; }
 		// Whoever is behind it shows through as an outline.
 		const hides = note(this.art.things[drawing]!.notes, 'hides', 0), behind = (e: { x: number; y: number }) => e.y < t.y && t.y - e.y < s.image.height && Math.abs(e.x - t.x) < hides + 9;
 		if (!hides || ![fight.player, ...fight.growth].some(behind)) return;
@@ -347,7 +354,19 @@ export class Scene {
 		for (const t of fight.things) if (t.live !== null) hole(t.x, t.y, t.size + 10);
 		if (fight.bait) hole(fight.bait.x, fight.bait.y, 40);
 		for (const l of this.#room!.lamps) hole(l.x, l.y, Math.round(l.reach * 1.9));
-		if (train) for (const d of this.content.rooms[fight.room]!.doors ?? []) hole(train.x + d, 42, 50);
+		if (train) {
+			const x = Math.round(train.x), { panes, lamp } = this.#trains!.lights(train.who, x, train.doors, cx, cx + width);
+			if (train.doors > 0) for (const d of (this.content.rooms[fight.room]!.doors ?? []).slice(0, train.who.loads.length)) hole(train.x + d, 52, Math.round(50 * train.doors));
+			// The track ahead of it, so you see one coming before it's here.
+			if (lamp !== null) { const way = train.who.direction ? 1 : -1; hole(lamp, 40, 26); hole(lamp + way * 34, 44, 44); }
+			// Whatever stands in front of a window keeps its own shade.
+			const posts = fight.things.map((t) => ({ x: t.x, s: this.#sprites.still('things', this.#dressed?.layout.looks?.[t.kind] ?? t.kind, 'whole'), y: t.y })).filter(({ y, s }) => !!s && y + s.y < 40).map(({ x, s }) => [Math.round(x + s.x), s.image.width] as const);
+			for (const [px, py, w, h] of panes) for (let from = px; from < px + w;) {
+				const post = posts.find(([left, wide]) => left < px + w && left + wide > from), to = post && post[0] > from ? post[0] : post ? from : px + w;
+				if (to > from) g.fillRect(from - cx, py - cy, to - from, h);
+				from = post ? post[0] + post[1] : to;
+			}
+		}
 		for (const [open, x] of [[exits.down, 14], [exits.up, fight.width - 14]] as const) if (open) hole(x, (fight.top + fight.bottom) / 2, 40);
 		for (const [x, y, r] of this.#effects.lights()) hole(x, y, r);
 		this.#g.setTransform(1, 0, 0, 1, 0, 0);

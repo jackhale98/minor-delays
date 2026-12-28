@@ -58,4 +58,6 @@ export interface Train {
 	away: number;
 	/** The numbers of its actual cars, front to back. */
 	cars: string[];
+	/** How full each car is, where the MBTA says. Its Orange Line cars all count, some Red Line ones do, and the rest don't. */
+	crowds: (Load | null)[];
 }

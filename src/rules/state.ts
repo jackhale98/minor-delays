@@ -96,6 +96,8 @@ export interface Fight {
 	jolt: number | null; stopping: boolean;
 	/** In a station: how many nests there were at the start. */
 	nests: number;
+	/** On a platform: which doorway she went through, counted from the left. */
+	door: number | null;
 	over: Outcome | null; ending: number;
 	happened: Happened[];
 	/** Buttons pressed and not yet acted on. */
@@ -121,7 +123,7 @@ export interface Run {
 	/** The place each station belongs to. */
 	places: { open: boolean; madeOf: Record<string, string> }[];
 	/** The train, or null on foot. `to` is the id of the last station it goes to. */
-	train: { trip: string; service: string; to: string; load: string; voice: string; cars: string[] } | null;
+	train: { trip: string; service: string; to: string; voice: string; /** The numbers of its cars, or an empty list. */ cars: string[]; /** How full each car is, and the one she's in. */ loads: string[]; load: string; /** Which car she's in, counted from the front, and all the ones she's been in. */ at: number; been: number[] } | null;
 	direction: 0 | 1;
 	/** Stops made so far, and the stations reached. Each one pays once a trip, so going back and forth gets you nothing. */
 	stops: number; been: number[];
@@ -165,8 +167,8 @@ export interface Input {
 	/** The stick, from -1 to 1 each way. */
 	x: number; y: number;
 	dash?: boolean; special?: boolean; bait?: boolean;
-	/** On a platform: a train is standing here with its doors open. */
-	doors?: boolean;
+	/** On a platform: how many doorways, from the left, have a car standing at them with its doors open. */
+	doors?: number;
 	/** On a platform: nothing is due that way for a while, so you can walk off that end into the tunnel. `up` is toward the end of the list of stations. */
 	tunnels?: { down: boolean; up: boolean };
 	/** On a platform: nothing runs until morning. There's no holding out for a train, so nothing comes. */

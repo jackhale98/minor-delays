@@ -1,11 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import { art } from '../src/art/index.ts';
 import { compose, deal, type Kit, type Layout } from '../src/art/places.ts';
+import { busiest, outfits, pieces } from '../src/art/trains.ts';
 import { fightContent } from '../src/content/index.ts';
-import { dress, dressTrain } from '../src/drawing/dress.ts';
+import { dress } from '../src/drawing/dress.ts';
+import { Trains } from '../src/drawing/trains.ts';
 import { settled } from '../src/rules/random.ts';
 import type { Where } from '../src/drawing/rooms.ts';
-import { start } from './rules.ts';
+import vehicles from './recorded/vehicles.json' with { type: 'json' };
+import { f, run, start, stations } from './rules.ts';
 
 const car = art.rooms['blue-car']!.car as Kit, drawings = art.places['blue-car']!;
 const cars = Array.from({ length: 94 }, (_, i) => `0${700 + i}`), rooms = Object.keys(fightContent.rooms).filter((id) => fightContent.rooms[id]!.kind === 'car');
@@ -23,14 +26,12 @@ describe('the cars', () => {
 	});
 	test('the car you board is the one with that number, whatever trip it\'s on', () => {
 		const inside = (trip: string, stops: number) => {
-			const { run } = start(), train = ['0712', '0713', '0745'];
-			Object.assign(run, { stops, train: { trip, cars: train, load: 'busy' } });
-			run.fight!.room = settled(train[stops % 3]!, rooms)!;
-			return dress(art, { kind: 'car' } as Where, run)!.layout;
+			const { run } = start(), cars = ['0712', '0713', '0745'], hers = cars[stops % 3]!;
+			Object.assign(run, { stops, train: { trip, cars, load: 'busy', at: stops % 3 } });
+			run.fight!.room = settled(hers, rooms)!;
+			return [hers, dress(art, { kind: 'car' } as Where, run)!.layout] as const;
 		};
-		expect(inside('one', 1)).toEqual(inside('another', 1));
-		expect(inside('one', 1)).toEqual(dealt('0713', 0.6));
-		expect(inside('one', 2)).toEqual(dealt('0745', 0.6));
+		for (const trip of ['one', 'another', 'a third']) for (const stops of [0, 1, 2]) { const [hers, layout] = inside(trip, stops); expect(layout).toEqual(dealt(hers, 0.6)); }
 	});
 	test('nothing turns up twice in one car', () => {
 		const plain = new Set(['wide', 'pair', 'door', ...Object.values(car.lamps), 'tide', 'gap', 'gap-left', 'gap-right']);
@@ -66,7 +67,7 @@ describe('the stations', () => {
 			for (const id of Object.values(layout.looks ?? {})) expect(Object.keys(art.things)).toContain(id);
 		}
 	});
-	const { run } = start(), from = run.stations.filter((_, i) => i !== run.home), at = (id: string, kind = 'platform') => { run.at = run.stations.indexOf(id); return dress(art, { kind } as Where, run); };
+	const { run } = start(), from = run.stations.filter((_, i) => i !== run.home), at = (id: string, kind = 'platform') => { run.at = run.stations.indexOf(id); return dress(art, { kind, width: fightContent.rooms[kind]!.width } as Where, run); };
 	test('a platform is dressed by the station it\'s at, and one without drawings is a plain one', () => {
 		for (const id of from) expect(at(id)?.sheet).toBe(art.rooms[id] ? art.places[id] : undefined);
 		expect(at(run.stations.find((id) => !art.rooms[id])!)).toBeNull();
@@ -92,13 +93,101 @@ describe('the stations', () => {
 		}
 		Object.assign(run, { home, lit });
 	});
-	test('a train\'s doors are where the platform says they are, open or shut', () => {
-		const doors = fightContent.rooms.platform!.doors, trains = dressTrain(art, run)!;
-		for (const { layout, sheet } of trains) {
-			const wide = layout.bays.map(([bay]) => sheet[bay!]!.rows[0]!.length), middle = (i: number) => wide.slice(0, i).reduce((sum, w) => sum + w, 0) + wide[i]! / 2;
-			expect(wide.reduce((sum, w) => sum + w, 0)).toBe(fightContent.rooms.platform!.width);
-			expect(doors!.every((d) => wide.some((_, i) => middle(i) === d))).toBe(true);
+});
+
+test('a layout is only used for the plan it was drawn for', () => {
+	const { run } = start(), layout = art.rooms['place-state']!.platform as Layout, here = (width: number) => dress(art, { kind: 'platform', width } as Where, Object.assign(run, { at: run.stations.indexOf('place-state') }));
+	expect(here(layout.width)!.layout).toBe(layout);
+	expect(here(layout.width + 40)).toBe(null);
+});
+
+describe('trains from the platform', () => {
+	const out = art.trains['blue-car']!, sheet = art.places['blue-car']!, whole = (names: string[], load = 0.6) => outfits(car, out, sheet, names, (n) => settled(n, rooms)!, () => load), at = (n: string, load = 0.6) => whole([n], load).get(n)!, wide = (draw: string) => sheet[draw]!.rows[0]!.length;
+	/** Real trains, with their cars in order. */
+	const trains = vehicles.data.filter((v) => v.relationships.route.data.id === 'Blue').map((v) => v.attributes.carriages.map((c) => c.label)), growing = new Set([...Object.values(out.styles).flatMap((s) => s.burst ?? []), ...Object.values(car.kinds).flatMap((k) => k.growth ?? []).flatMap((d) => out.shows[d]?.split('@')[0] ?? [])]);
+	/** What was dealt out to a car, leaving out its number, its roof gear, what's looking out and what goes on every window. */
+	const dealtOut = new Set(pieces(out).filter((p) => p.spot && !out.always.includes(`${p.draw}@${p.spot}`)).map((p) => p.draw)), extras = (o: ReturnType<typeof at>) => o.layout.also!.map((a) => a.draw).filter((d) => dealtOut.has(d));
+	test('the car at each doorway is the one she boards by it', () => {
+		const color = '#0000ff', { width, doors } = fightContent.rooms.platform!, drawn = new Trains(art, fightContent, 'Blue', color, width, doors!), pitch = out.width + wide(out.between);
+		for (const direction of [0, 1] as const) for (const count of [1, 2, 6]) for (const trip of ['a', 'b', 'c', 'd']) for (const door of [0, 1]) {
+			const s = start(), cars = Array.from({ length: count }, (_, i) => `${700 + i}`);
+			f(s).player.x = doors![door]!;
+			f(s).nextWave = 1e6;
+			run(s, 2, { x: 0, y: -1, doors: 2 });
+			const who = { trip, direction, cars, loads: s.loads({ trip, cars, load: 'busy' }), station: s.run.at }, stop = drawn.stop(who);
+			s.board({ trip, service: trip, direction, to: stations.at(direction ? -1 : 0)!, load: 'busy', cars }, 90);
+			const at = s.run.train!.at, left = stop.left + (direction ? 1 : -1) * (stop.at - at) * pitch;
+			// One of its doors is at that doorway. A train of one car stops with it at the left one.
+			expect([direction, count, trip, drawn.doors.some((d) => left + d === doors![count === 1 ? 0 : door])]).toEqual([direction, count, trip, true]);
+			expect(s.run.train!.load).toBe(who.loads[at]);
 		}
-		expect(trains[0]!.layout.bays.flatMap((bay, i) => (bay[0] === trains[1]!.layout.bays[i]![0] ? [] : [i]))).toHaveLength(doors!.length);
+	});
+	test('a car\'s picture shows something looking out whenever anything is', () => {
+		const windows = out.spots.window!.map(([x]) => x);
+		for (const load of [0.3, 0.6, 1]) for (const [name, { watched }] of trains.flatMap((t) => [...whole(t, load)])) {
+			const x = busiest(windows, watched, 19, 80, out.width), seen = watched.filter((i) => windows[i]! >= x && windows[i]! + 19 <= x + 80);
+			expect([name, x >= 0 && x + 80 <= out.width, seen.length > 0]).toEqual([name, true, watched.length > 0]);
+		}
+	});
+	test('the doors are where the platform says they are, and every piece stays on its car', () => {
+		const { width } = fightContent.rooms.platform!, middle = (i: number) => out.bays.slice(0, i).reduce((sum, b) => sum + wide(b), 0) + wide(out.bays[i]!) / 2, doors = out.bays.flatMap((b, i) => (b === out.door ? [middle(i)] : []));
+		expect(out.width).toBe(width);
+		expect(out.bays.reduce((sum, b) => sum + wide(b), 0)).toBe(width);
+		// The gap between two cars stops in the middle, with the last door of one and the first door of the other at the doorways.
+		for (const room of Object.values(fightContent.rooms).filter((r) => r.doors)) expect([room.doors![0]! + room.doors![1]!, room.doors![1]! - room.doors![0]!]).toEqual([room.width, width - doors.at(-1)! + wide(out.between) + doors[0]!]);
+		for (const n of cars) for (const { draw, x, y } of at(n, 1).layout.also!) { expect([n, draw, x >= 0, x + wide(draw) <= width]).toEqual([n, draw, true, true]); expect(y).toBeGreaterThanOrEqual(0); }
+	});
+	test('the outside agrees with the car you walk into', () => {
+		const run = (n: string) => { const shift = start(); shift.run.phase = 'boarding'; shift.board({ trip: 'x', service: 'x', direction: 1, to: shift.run.stations.at(-1)!, load: 'busy', cars: [n] }, 90); return shift.run.fight!.room; };
+		for (const n of cars) {
+			const room = run(n), wet = room === 'car-flooded', { layout, open } = at(n), inside = deal(car, n, room, 0.6).bays.flat();
+			expect(settled(n, rooms)).toBe(room);
+			expect([n, layout.bays.every((b) => b.length > 1), open === 'out-open-wet']).toEqual([n, wet, wet]);
+			// Whatever the first thing in it that shows is, it's on the outside too.
+			const shows = inside.find((d) => out.shows[d]);
+			if (shows) expect([n, layout.also!.some((a) => inside.some((d) => out.shows[d]?.split('@')[0] === a.draw))]).toEqual([n, true]);
+		}
+	});
+	test('it always looks the same, whatever else is on the line, and shows how full it is', () => {
+		const quiet = cars.map((n) => at(n, 0.2)), busy = cars.map((n) => at(n)), packed = cars.map((n) => at(n, 1));
+		expect(at('0754')).toEqual(at('0754'));
+		cars.forEach((n, i) => {
+			const [a, b, c] = [quiet[i]!, busy[i]!, packed[i]!].map((o) => o.watched.length) as [number, number, number];
+			expect([n, a <= 1, b > a, c > b]).toEqual([n, true, true, true]);
+		});
+	});
+	test('most cars have little on them, so the others stand out', () => {
+		const plain = trains.flatMap((names) => { const train = whole(names); return names.filter((n) => settled(n, rooms) !== 'car-flooded' && !car.finds![n]).map((n) => extras(train.get(n)!).filter((d) => !growing.has(d)).length); });
+		expect(Math.max(...plain)).toBeLessThanOrEqual(3);
+		expect(plain.filter((m) => m <= 1).length / plain.length).toBeGreaterThan(0.5);
+	});
+	test('nothing turns up twice in one train, whichever end is the front', () => {
+		expect(trains.length).toBeGreaterThan(8);
+		for (const names of trains) for (const load of [0.2, 0.6, 1]) {
+			const train = whole(names, load), all = names.flatMap((n) => extras(train.get(n)!)).map((d) => d.replace(/-(left|right)$/, ''));
+			expect([names, all.filter((d, i) => all.indexOf(d) !== i)]).toEqual([names, []]);
+			const back = whole([...names].reverse(), load);
+			for (const n of names) expect(back.get(n)).toEqual(train.get(n));
+		}
+	});
+	test('what\'s painted on a car stays with its number, whatever it\'s coupled to', () => {
+		const painted = Object.entries(out.painted), pairs = trains.flat();
+		expect(new Set(painted.map(([, p]) => p)).size).toBe(painted.length);
+		expect(painted.filter(([, p]) => out.years.includes(p))).toEqual([]);
+		for (const [n, p] of painted) {
+			const where = (o: ReturnType<typeof at>) => o.layout.also!.find((a) => a.draw === p.split('@')[0]);
+			expect([n, !!where(at(n))]).toEqual([n, true]);
+			for (let i = 0; i < pairs.length - 5; i += 5) expect(where(whole([n, ...pairs.slice(i, i + 5).filter((other) => other !== n)]).get(n)!)).toEqual(where(at(n)));
+		}
+	});
+	test('a fuller train only has more growth on it, and everything drawn is on some car', () => {
+		const still = (names: string[], load: number) => { const train = whole(names, load); return names.map((n) => extras(train.get(n)!).filter((d) => !growing.has(d))); };
+		for (const names of trains) { expect(still(names, 0.2)).toEqual(still(names, 0.6)); expect(still(names, 1)).toEqual(still(names, 0.6)); }
+		const seen = new Set([...cars.map((n) => at(n, 1)), ...trains.flatMap((names) => [...whole(names, 1).values()])].flatMap(extras));
+		expect([...dealtOut].filter((d) => !seen.has(d))).toEqual([]);
+	});
+	test('without numbers a train goes by its trip, as the rules do', () => {
+		expect(at('80662574/0')).toEqual(at('80662574/0'));
+		expect(at('80662574/0').layout.also!.some((a) => a.draw === out.number.plate)).toBe(false);
 	});
 });

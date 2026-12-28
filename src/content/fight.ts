@@ -20,7 +20,7 @@ export const fightContent: FightContent = {
 /** Set by vite.config.ts from the rules' own code. */
 declare const __RULES__: string;
 /** Names the numbers the game is played with. It changes when a number or a rule does, and stays the same when only the wording does. */
-export const balanceOf = (content: FightContent, places: Place[], rules = __RULES__) => hash(JSON.stringify([rules, content, places], (key, value) => (['name', 'text', 'board', 'color'].includes(key) ? undefined : value))).toString(36);
+export const balanceOf = (content: FightContent, places: Place[], rules = __RULES__) => hash(JSON.stringify([rules, content, places], (key, value) => (['name', 'text', 'board', 'one', 'many', 'color'].includes(key) ? undefined : value))).toString(36);
 
 const WILD: readonly RoomKind[] = ['car', 'platform', 'tunnel', 'station'], ROOMS: readonly RoomKind[] = [...WILD, 'home', 'stop'], USES = { home: ['map', 'weapons', 'lights'], stop: ['camp'] } as const, TOUCHES = oneOf('shock', 'strike');
 const found = { share: amount, perStop: maybe(amount), stops: maybe(amount), orRide: maybe(amount), wait: maybe(amount) } satisfies Record<keyof Found, unknown>;
@@ -61,12 +61,12 @@ const SHAPES = {
 		joins: maybe(list(fields<{ enemy: string } & Found>({ enemy: word, ...found }))),
 		nests: maybe(fields<NonNullable<Room['nests']>>({ enemy: word, perStation: amount, perStop: amount }))
 	}),
-	finds: fields<Find>({ name: word, board: word, text: word, worth: worth(), onFoot: maybe(flag), hidden: maybe(flag) }),
+	finds: fields<Find>({ name: word, board: word, one: word, text: word, many: word, worth: worth(), onFoot: maybe(flag), hidden: maybe(flag) }),
 	voices: fields<FightContent['voices'][string]>({ name: word, color })
 };
 const shifts = fields<FightContent['shifts']>({
 	kinds: each(fields<ShiftKind>({ name: word, text: word, growth: more, toughness: more, speed: more, charging: more })),
-	loads: each(fields<LoadKind>({ name: word, growth: more, powers: more })),
+	loads: each(fields<LoadKind>({ name: word, growth: more, powers: more, finds: more })),
 	alerts: each(fields<AlertEffect>({ name: word, text: word, dark: maybe(amount), ride: maybe(more), shorts: maybe(flag) })),
 	skips: fields<FightContent['shifts']['skips']>({ start: amount, most: more, found: share })
 });
@@ -119,7 +119,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 	}
 	for (const [id, f] of Object.entries(c.finds)) {
 		text(`finds/${id}`, f.text);
-		if (!f.text.includes('{worth}')) say(`finds/${id}: its text needs {worth}, which is the money or the zone.`);
+		for (const words of ['text', 'many'] as const) if (!f[words].includes('{worth}')) say(`finds/${id}: its ${words} needs {worth}, which is the money or the zone.`);
 		if (f.board.length > 9) say(`finds/${id}: "${f.board}" is too long for the board. 9 letters is the most.`);
 		if (f.worth.do === 'cents' && f.worth.from > f.worth.to) say(`finds/${id}: "from" is more than "to".`);
 	}
@@ -139,7 +139,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		// Nothing stands beside the tracks. It wouldn't in real life, and she'd catch on it walking along the edge.
 		const stops = r.kind === 'platform' || r.kind === 'home' || r.kind === 'stop';
 		if (stops) for (const { thing, y, size } of r.things) if (thing && c.things[thing]?.solid && y - (size ?? c.things[thing]!.size) < r.top + 8) say(`rooms/${id}: its ${thing} is too close to the edge of the platform.`);
-		if (stops && !r.doors) say(`rooms/${id}: a ${r.kind} needs doors, or nobody can board.`);
+		if (stops && r.doors?.length !== 2) say(`rooms/${id}: a ${r.kind} needs two doors, one into each car.`);
 		if (r.kind === 'home' || r.kind === 'stop') {
 			const does: readonly string[] = USES[r.kind];
 			for (const d of does) if (r.uses?.filter((u) => u.does === d).length !== 1) say(`rooms/${id}: a ${r.kind} needs exactly one spot for ${d}.`);

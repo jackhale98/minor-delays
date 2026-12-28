@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { home, lines } from '../src/content/index.ts';
+import { fightContent, home, lines } from '../src/content/index.ts';
 import { scheduled } from '../src/trains/timetable.ts';
-import { fightContent } from '../src/content/fight.ts';
 import { cargo } from '../src/rules/finds.ts';
 import { money } from '../src/play/words.ts';
 import type { Game } from '../src/play/game.svelte.ts';
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
+import vehicles from './recorded/vehicles.json' with { type: 'json' };
 
 // The whole game with a pretend clock, feed, screen and device: what's on screen after a player does things in some order.
 
@@ -16,7 +16,7 @@ let feed: ((url: string) => unknown) | null, asked: string[], kept: Map<string, 
 /** A canvas that only counts what's drawn on it. */
 const canvas = () => {
 	const pen: unknown = new Proxy({}, { get: (_, name) => (name === 'createRadialGradient' || name === 'createLinearGradient' ? () => ({ addColorStop() {} }) : name === 'createImageData' ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }) : name === 'getImageData' ? (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray((w || 1) * (h || 1) * 4) }) : () => { if (name === 'drawImage' || name === 'fillRect') drawn++; }), set: () => true });
-	return { width: 0, height: 0, getContext: () => pen };
+	return { width: 0, height: 0, getContext: () => pen, toDataURL: () => 'data:,' };
 };
 beforeEach(() => {
 	feed = null; asked = []; kept = new Map(); blocked = false; drawn = 0; pad = null; hidden = false;
@@ -37,7 +37,7 @@ beforeEach(() => {
 		if (!url.includes('api-v3')) throw new Error('No site here');
 		asked.push(/\/(\w+)\?/.exec(url)![1]!);
 		if (!feed) throw new Error('The feed is down');
-		return new Response(JSON.stringify(feed(url)));
+		return new Response(JSON.stringify(await feed(url)));
 	});
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -62,12 +62,15 @@ const until = async (what: () => boolean, seconds = 90) => { for (let t = 0; t <
 /** Keeps you alive on the platform and answers what comes up, so a test can be about the trains. */
 const tend = (game: Game, what: () => boolean) => () => { heal(game); if (game.screen === 'choose') game.choose(game.offers[0]!); return what(); };
 /** Skips to the next train, with a skip to spare. */
-const hurry = (game: Game) => { if (!game.skippable.length) return; peek(game).skips = 3; game.skip(); game.settled = true; game.skipTo(game.skippable[0]!.trip); };
+const hurry = (game: Game, to?: string) => { const next = game.skippable.find((r) => !to || r.to === to); if (!next) return; peek(game).skips = 3; game.skip(); game.settled = true; game.skipTo(next.trip); };
+/** Puts her below one of the two doorways. */
+const stand = (game: Game, door = 0) => { const { player, room } = game.run!.fight!; player.x = game.content.rooms[room]!.doors![door]!; };
 /** Waits for a train and walks onto it. */
-async function ride(game: Game): Promise<void> {
+async function ride(game: Game, door = 0): Promise<void> {
 	await wait(1.5);
 	hurry(game);
 	await until(tend(game, () => game.message.endsWith(' train')), 120);
+	stand(game, door);
 	game.controls.key('KeyW', true);
 	await until(tend(game, () => game.title.startsWith('Next stop')), 15);
 	game.controls.key('KeyW', false);
@@ -136,6 +139,90 @@ describe('real trains', () => {
 		expect(game.board[0]).toMatchObject({ trip: next!.trip, to: next!.to, load: next!.load });
 		expect(game.board[0]!.when).toMatch(/ sec$|^Arriving$/);
 		expect(game.feed).toBe('live');
+	});
+	test('the car you walk into is the one you saw, even if the cars\' numbers turn up while its doors are open', async () => {
+		const some = vehicles.data.find((v) => v.relationships.route.data.id === LINE)!, data = [...new Set(late.data.map((d) => d.relationships.trip.data.id))].map((id) => { const v = structuredClone(some); v.relationships.trip.data.id = id; return v; });
+		let answer = () => {};
+		feed = (url) => (url.includes('/vehicles') ? new Promise((done) => { answer = () => done({ data }); }) : live()(url));
+		const game = await open(EVENING);
+		game.begin();
+		await wait(1.5);
+		hurry(game);
+		await until(() => game.message.endsWith(' train'), 120);
+		expect(asked).toContain('vehicles');
+		answer();
+		await wait(0.5);
+		stand(game);
+		game.controls.key('KeyW', true);
+		await until(tend(game, () => game.title.startsWith('Next stop')), 15);
+		expect(peek(game).train!.cars).toEqual([]);
+	});
+	test('a train that has gone is forgotten', async () => {
+		await open(EVENING);
+		const { Trains } = await import('../src/drawing/trains.ts'), { art } = await import('../src/art/index.ts'), { width, doors } = fightContent.rooms.platform!;
+		const trains = new Trains(art, fightContent, LINE, '#0000ff', width, doors!), who = (first: number) => ({ trip: `${first}`, direction: 1 as const, cars: [`${first}`, `${first + 1}`], loads: ['busy', 'quiet'], station: 2 });
+		const paint = (first: number) => { let steps = 0; while (trains.prepare(who(first))) steps++; return steps; };
+		expect(paint(700)).toBeGreaterThan(2);
+		expect(paint(700)).toBe(0);
+		paint(710);
+		// Its pieces are kept, so it only has to be put together again: one step a car.
+		expect(paint(700)).toBe(2);
+	});
+	test('the board names the two cars at the doorways, and each stop offers two more', async () => {
+		const some = vehicles.data.find((v) => v.relationships.route.data.id === LINE)!, real = some.attributes.carriages.map((c) => c.label), data = [...new Set(late.data.map((d) => d.relationships.trip.data.id))].map((id) => { const v = structuredClone(some); v.relationships.trip.data.id = id; return v; });
+		// Once each way: the same cars stand the other way round.
+		for (const [door, to] of [[0, stations[0]!.name], [1, stations.at(-1)!.name]] as const) {
+			feed = (url) => (url.includes('/vehicles') ? { data } : live()(url));
+			const game = await open(EVENING);
+			game.begin();
+			await wait(1.5);
+			expect(game.cars).toEqual([]);
+			hurry(game, to);
+			await until(() => game.message === `${to} train`, 120);
+			const cars = [...game.cars];
+			expect(cars).toHaveLength(2);
+			expect(cars[0]!.load).not.toBe(cars[1]!.load);
+			// They're side by side in the real train, and it goes right toward the end of the line, so the front one is on the right.
+			const [left, right] = cars.map((c) => real.indexOf(c.name.replace('Car ', '')));
+			expect(left! - right!).toBe(door ? 1 : -1);
+			stand(game, door);
+			game.controls.key('KeyW', true);
+			await until(tend(game, () => game.title.startsWith('Next stop')), 15);
+			game.controls.key('KeyW', false);
+			expect(fightContent.shifts.loads[peek(game).train!.load]!.name).toBe(cars[door]!.load);
+			expect(game.title).toContain(cars[door]!.name);
+			expect(real).toContain(cars[door]!.name.replace('Car ', ''));
+			expect(game.cars).toEqual([]);
+			await finish(game);
+			expect(game.cars).toHaveLength(2);
+			const next = game.cars[door]!;
+			expect(next.name).not.toBe(cars[door]!.name);
+			game.onward(next.at);
+			expect(game.title).toContain(next.name);
+			expect(fightContent.shifts.loads[peek(game).train!.load]!.name).toBe(next.load);
+		}
+	});
+	test('the cars leave the board with the train', async () => {
+		feed = live();
+		const game = await open(EVENING);
+		game.begin();
+		await until(tend(game, () => game.message.endsWith(' train')), 900);
+		expect(game.cars).toHaveLength(2);
+		await until(tend(game, () => !game.board.some((row) => row.here)), 60);
+		expect(game.cars).toEqual([]);
+	});
+	test('when the feed says how full each car is, that\'s how full they are', async () => {
+		const some = vehicles.data.find((v) => v.relationships.route.data.id === LINE)!, data = [...new Set(late.data.map((d) => d.relationships.trip.data.id))].map((id) => { const v = structuredClone(some); v.relationships.trip.data.id = id; return { ...v, attributes: { ...v.attributes, carriages: v.attributes.carriages.map((c) => ({ ...c, occupancy_status: 'FULL' })) } }; });
+		feed = (url) => (url.includes('/vehicles') ? { data } : live()(url));
+		const game = await open(EVENING);
+		game.begin();
+		await wait(1.5);
+		hurry(game);
+		await until(tend(game, () => game.message.endsWith(' train')), 120);
+		expect(game.cars.map((c) => c.load)).toEqual(Array(2).fill(fightContent.shifts.loads.packed!.name));
+		await ride(game);
+		const { loads } = peek(game).train!;
+		expect(loads).toEqual(Array(loads.length).fill('packed'));
 	});
 	test('the real arrival is given only while the feed has that train', async () => {
 		feed = live();
@@ -806,6 +893,7 @@ describe('out and back', () => {
 		const run = peek(game), home = run.home, out = run.at > home;
 		game.resume();
 		await until(() => game.message === `${stations.at(out ? 0 : -1)!.name} train`, 1500);
+		stand(game);
 		game.controls.key('KeyW', true);
 		await until(() => game.title.startsWith('Next stop'), 20);
 		game.controls.key('KeyW', false);
@@ -853,10 +941,13 @@ describe('out and back', () => {
 		heal(game);
 		Object.assign(fight, { growth: [], nextWave: 1e6, jolt: null, left: 0.1 });
 		await until(() => game.screen === 'choose', 15);
-		const [it] = peek(game).found, f = fightContent.finds[it!.find]!, worth = f.worth.do === 'cents' ? money(it!.worth) : `Zone ${f.worth.zones[it!.worth]}`;
-		expect(await reads('Between', game)).toContain(f.text.replace('{worth}', worth));
+		const got = [...peek(game).found], { worth } = fightContent.finds[got[0]!.find]!, sum = got.reduce((all, g) => all + g.worth, 0), zones = worth.do === 'zone' ? got.map((g) => worth.zones[g.worth]!) : [];
+		expect(got).toHaveLength(fightContent.shifts.loads[peek(game).train!.load]!.finds);
+		const said = await reads('Between', game);
+		if (zones.length) for (const z of zones) expect(said).toContain(`Zone ${z} ticket`);
+		else expect(said).toContain(got.length > 1 ? `${got.length} fare cards with ${money(sum)} on them.` : `A fare card with ${money(sum)} on it.`);
 		for (let i = 0; i < 6 && game.screen === 'choose'; i++) { await wait(0.5); game.choose(game.offers[0]!); }
-		expect(await reads('Between', game)).toMatch(new RegExp(`On you: .*${worth.replace('$', '\\$')}`));
+		expect(await reads('Between', game)).toMatch(new RegExp(`On you: .*${zones.length ? `Zone ${zones[0]} ticket` : money(sum).replace('$', '\\$')}`));
 		await wait(0.5);
 		game.getOff();
 		await wait(1);
@@ -864,7 +955,7 @@ describe('out and back', () => {
 		Object.assign(peek(game), { at: peek(game).home, phase: 'fork' });
 		game.getOff();
 		const purse = () => JSON.parse(kept.get('minor-delays.save')!).purse, after = purse();
-		expect(after).toEqual(f.worth.do === 'cents' ? { cents: 100 + it!.worth, tickets: { 3: 2 } } : { cents: 100, tickets: { 3: 2, [f.worth.zones[it!.worth]!]: 1 } });
+		expect(after).toEqual(zones.length ? { cents: 100, tickets: zones.reduce<Record<string, number>>((t, z) => ({ ...t, [z]: (t[z] ?? 0) + 1 }), { 3: 2 }) } : { cents: 100 + sum, tickets: { 3: 2 } });
 		// A second tap, or anything else that ends it again, isn't paid.
 		game.getOff(); game.giveUp();
 		expect(purse()).toEqual(after);

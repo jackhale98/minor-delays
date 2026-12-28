@@ -2,7 +2,7 @@ import type { Behavior, Found } from './content.ts';
 import { apart, arc, clamp, die, gift, hit, hurt, say, wake } from './hits.ts';
 import { between, pick, random } from './random.ts';
 import type { Growth, Sim } from './state.ts';
-import { crash, keepOut, place, shockAt, thing } from './surroundings.ts';
+import { crash, keepOut, place, shockAt, thing, WALL } from './surroundings.ts';
 
 const SHIFT = (s: Sim) => s.content.shifts.kinds[s.run.kind]!;
 
@@ -170,7 +170,7 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	if (fast && crash(s, e)) slam(s, e);
 	keepOut(s, e, size * 0.6);
 	const x = e.x;
-	e.x = clamp(e.x, 14, fight.width - 14);
+	e.x = clamp(e.x, WALL, fight.width - WALL);
 	e.y = clamp(e.y, fight.top + 3, fight.bottom);
 	if (x !== e.x && fast) { if (fight.lurch > 0 || e.thrown) slam(s, e); e.vx *= -0.2; }
 	if (e.health > 0 && e.stun <= 0 && apart(e, p) < size + 4) hurt(s, e, e.kind);

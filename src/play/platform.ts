@@ -1,10 +1,11 @@
-import type { TrainHere } from '../drawing/scene.ts';
 import type { BoardRow } from '../trains/types.ts';
 
-/** How long a train takes to come in, in seconds. */
-export const COMING = 3;
-/** How long it waits and takes to leave, in seconds, and how far off screen it starts. */
-const WAITS = 20, GOING = 2.2, AWAY = 640;
+/** How long one car takes to come in and leave, in seconds, and how far off screen it starts. A longer train brakes just as hard, so it takes longer. */
+const COMING = 3, WAITS = 20, GOING = 2.2, AWAY = 640;
+/** No train takes longer than this to come in, in milliseconds. */
+const SOON = 1e4;
+/** How long the doors take to slide. */
+const SLIDES = 0.4;
 /** One from the timetable and one from the feed this close together, in milliseconds, are the same train. */
 const TWIN = 9e4;
 
@@ -20,6 +21,12 @@ export class PlatformTrains {
 	row: BoardRow | null = null;
 	#stage: 'coming' | 'open' | 'going' = 'coming';
 	#left = 0;
+	/** How far the train has to go in this stage, and how long that takes. */
+	#far = AWAY; #time = COMING;
+	/** `reach` is how much of a train is ahead of the car you'd board and how much behind it, in game pixels. */
+	constructor(readonly reach: (row: BoardRow) => { ahead: number; behind: number } = () => ({ ahead: 0, behind: 0 })) {}
+	/** How long a train takes to come in, in seconds. */
+	takes(row: BoardRow): number { return COMING * Math.sqrt((AWAY + this.reach(row).ahead) / AWAY); }
 	#done = new Set<string>();
 	/** The last train each way, to know it again when the feed comes back and gives it another name. */
 	#last: BoardRow[] = [];
@@ -34,19 +41,22 @@ export class PlatformTrains {
 	/** Moves everything on. Returns what just happened, for the sound and the message. */
 	step(dt: number, now: number, rows: BoardRow[]): 'coming' | 'open' | 'closing' | null {
 		for (const r of rows) {
-			if (r.at - now > (COMING + 0.2) * 1e3) break;
+			// They're in order, so once one is far off the rest are too.
+			if (r.at - now > SOON) break;
+			if (r.at - now > (this.takes(r) + 0.2) * 1e3) continue;
 			if (!this.came(r)) { this.#done.add(r.trip); this.#last[r.direction] = r; this.waiting.push(r); }
 		}
 		if (!this.row) {
 			this.row = this.waiting.shift() ?? null;
 			if (!this.row) return null;
 			this.#stage = 'coming';
-			this.#left = COMING;
+			this.#far = AWAY + this.reach(this.row).ahead;
+			this.#left = this.#time = this.takes(this.row);
 			return 'coming';
 		}
 		if ((this.#left -= dt) > 0) return null;
 		if (this.#stage === 'coming') { this.#stage = 'open'; this.#left = WAITS; return 'open'; }
-		if (this.#stage === 'open') { this.#stage = 'going'; this.#left = GOING; return 'closing'; }
+		if (this.#stage === 'open') { this.#stage = 'going'; this.#far = AWAY + this.reach(this.row).behind; this.#left = this.#time = GOING * Math.sqrt(this.#far / AWAY); return 'closing'; }
 		this.row = null;
 		return null;
 	}
@@ -55,10 +65,12 @@ export class PlatformTrains {
 	/** Seconds until the doors close, once they're open. */
 	get closes(): number { return this.open ? this.#left : Infinity; }
 	/** Where to draw it. Trains slow down as they come in and speed up as they go. */
-	get here(): TrainHere | null {
+	get here(): { x: number; open: boolean; doors: number } | null {
 		if (!this.row) return null;
 		const way = this.row.direction ? 1 : -1;
-		return this.#stage === 'coming' ? { x: -way * AWAY * (Math.max(0, this.#left) / COMING) ** 2, open: false }
-			: this.#stage === 'open' ? { x: 0, open: true } : { x: way * AWAY * (1 - Math.max(0, this.#left) / GOING) ** 2, open: false };
+		const gone = Math.max(0, this.#left);
+		if (this.#stage === 'coming') return { x: -way * this.#far * (gone / this.#time) ** 2, open: false, doors: 0 };
+		if (this.#stage === 'open') return { x: 0, open: true, doors: Math.min(1, (WAITS - gone) / SLIDES, gone / SLIDES) };
+		return { x: way * this.#far * (1 - gone / this.#time) ** 2, open: false, doors: 0 };
 	}
 }

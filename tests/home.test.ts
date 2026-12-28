@@ -97,7 +97,7 @@ describe('home', () => {
 	test('trains and tunnels leave from it', () => {
 		const boards = home(), p = f(boards).player;
 		p.x = HOME.doors![1]!;
-		run(boards, 3, { x: 0, y: -1, doors: true });
+		run(boards, 3, { x: 0, y: -1, doors: 2 });
 		expect(boards.run.phase).toBe('boarding');
 		const walks = home();
 		run(walks, 5, { x: 1, y: 0, tunnels: OPEN });

@@ -10,6 +10,7 @@ import type { Departure, LiveTrip } from '../src/trains/types.ts';
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
 import predictions from './recorded/predictions-maverick.json' with { type: 'json' };
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
+import orange from './recorded/vehicles-orange.json' with { type: 'json' };
 
 const { line, timetable } = lines.get('Blue')!;
 const NY = line.timezone, at = (iso: string) => Date.parse(iso);
@@ -102,6 +103,14 @@ describe('the live feed', () => {
 			expect(train.cars).toHaveLength(6);
 			expect(line.stations[train.station]).toBeDefined();
 		}
+	});
+
+	test('and how full each car is, on the lines that count', () => {
+		const { cars, crowds } = readTrains({ ...line, id: 'Orange', stations: [{ id: 'place-any', name: 'Any', platforms: orange.data.map((v) => v.relationships.stop.data.id) }] }, orange as unknown as Parameters<typeof readTrains>[1]).find((t) => t.cars[0] === '1458')!;
+		expect(cars).toEqual(['1458', '1459', '1457', '1456', '1481', '1480']);
+		expect(crowds).toEqual(['busy', 'busy', 'quiet', 'quiet', 'quiet', 'quiet']);
+		// The Blue Line doesn't count.
+		for (const train of readTrains(line, vehicles as unknown as Parameters<typeof readTrains>[1])) expect(train.crowds).toEqual(train.cars.map(() => null));
 	});
 
 	const ok = async () => new Response(JSON.stringify({ data: [] } satisfies Answer<unknown>));

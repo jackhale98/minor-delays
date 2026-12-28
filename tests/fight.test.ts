@@ -278,7 +278,7 @@ describe('content is files', () => {
 		['things/rotten-panel: hurtBy 1 should be one of shock, strike', (c) => { c.things['rotten-panel'].hurtBy = ['kicks']; }],
 		['there\'s nothing called "explode". It can be splinter, drop-wire', (c) => { c.things['rotten-panel'].breaks = [{ do: 'explode' }]; }],
 		['things/pole: nothing reads "soild"', (c) => { c.things.pole.soild = true; }],
-		['rooms/platform: a platform needs doors', (c) => { delete c.rooms.platform.doors; }],
+		['rooms/platform: a platform needs two doors', (c) => { delete c.rooms.platform.doors; }],
 		['rooms/station: a station needs nests', (c) => { delete c.rooms.station.nests; }],
 		['there\'s no enemy called "nets"', (c) => { c.rooms.station.nests.enemy = 'nets'; }],
 		['needs either a thing or a role', (c) => { c.rooms.tunnel.things.push({ x: 100, y: 100 }); }],
@@ -313,7 +313,8 @@ describe('what a shift leaves behind', () => {
 	test('adds up', () => {
 		for (let seed = 0; seed < 6; seed++) {
 			const s = finished(seed, seed % 2 ? COIL : RIVET), r = report(s.run, 'x'), lost = Object.values(r.hurtBy).reduce((a, b) => a + b, 0);
-			expect(r).toMatchObject({ from: 'place-mvbcl', stops: s.run.stops, end: s.run.end, load: 'busy', cleared: s.run.cleared });
+			expect(r).toMatchObject({ from: 'place-mvbcl', stops: s.run.stops, end: s.run.end, load: s.run.log.load, cleared: s.run.cleared });
+			expect(Object.keys(fightContent.shifts.loads)).toContain(r.load);
 			expect(r.rooms.reduce((sum, room) => sum + room.lost, 0)).toBe(lost);
 			expect(r.choices).toHaveLength(Object.values(s.run.powers).reduce((a, b) => a + b, 0));
 			for (const c of r.choices) expect(c.offered).toContain(c.took);

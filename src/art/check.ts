@@ -1,9 +1,10 @@
 import type { FightContent } from '../rules/content.ts';
 import type { Frame, Palette, Sheet } from './grids.ts';
 import { calls, type Camp, type Rooms, type Shades } from './places.ts';
+import { type Outside, pieces } from './trains.ts';
 
 export type Folder = Record<string, Sheet>;
-export interface Art { palette: Palette; people: Folder; weapons: Folder; tools: Folder; enemies: Folder; things: Folder; /** The colors of every letter in a place, each place's drawings by name, and how they're strung together. */ shades: Shades; places: Record<string, Record<string, Frame>>; rooms: Record<string, Rooms>; /** What people have brought to whichever station is home. */ home: { sheet: Record<string, Frame>; camp: Camp } }
+export interface Art { palette: Palette; people: Folder; weapons: Folder; tools: Folder; enemies: Folder; things: Folder; /** The colors of every letter in a place, each place's drawings by name, and how they're strung together. */ shades: Shades; places: Record<string, Record<string, Frame>>; rooms: Record<string, Rooms>; /** How each line's cars look from the platform. */ trains: Record<string, Outside>; /** What people have brought to whichever station is home. */ home: { sheet: Record<string, Frame>; camp: Camp } }
 
 /** The frames each kind of art can't do without. */
 const NEEDS = { people: ['stand1', 'walk1'], weapons: ['down', 'level', 'kick'], enemies: ['move1'], things: ['whole'] } as const;
@@ -12,7 +13,7 @@ const TOOLS = { lantern: ['low', 'some', 'more', 'full'], cell: ['whole', 'lit']
 /** Everything wrong with the art, as sentences. */
 export function checkArt(art: Art, content: FightContent): string[] {
 	const problems: string[] = [], say = (text: string) => void problems.push(text);
-	const { palette, shades, places, rooms, home, ...folders } = art;
+	const { palette, shades, places, rooms, trains, home, ...folders } = art;
 	for (const [letter, all] of Object.entries(shades)) for (const c of all) if (!palette[c] && !shades[c]) say(`art/shades: ${letter} turns into ${c}, which isn't in the palette.`);
 	for (const [place, frames] of [...Object.entries(places).map(([id, sheet]) => [`places/${id}`, sheet] as const), ['home', home.sheet] as const]) for (const [name, { rows }] of Object.entries(frames)) {
 		if (new Set(rows.map((r) => r.length)).size > 1) say(`art/${place} [${name}]: its rows aren't all the same length.`);
@@ -21,7 +22,13 @@ export function checkArt(art: Art, content: FightContent): string[] {
 	}
 	for (const [place, kinds] of Object.entries(rooms)) for (const [kind, room] of Object.entries(kinds)) {
 		for (const name of calls(room)) if (!places[place]?.[name]) say(`art/places/${place}/kit.json: ${kind} calls for ${name}, and there's no drawing called that.`);
-		if ('looks' in room) for (const id of Object.values(room.looks ?? {})) if (!folders.things[id]) say(`art/places/${place}/kit.json: ${kind} calls for art/things/${id}.txt, which isn't there.`);
+		if (!('kinds' in room)) for (const id of [...Object.values(room.looks ?? {}), ...Object.values(room.lit ?? {})]) if (!folders.things[id]) say(`art/places/${place}/kit.json: ${kind} calls for art/things/${id}.txt, which isn't there.`);
+	}
+	for (const [id, out] of Object.entries(trains)) {
+		for (const { draw, spot } of pieces(out)) {
+			if (!places[id]?.[draw]) say(`art/places/${id}/outside.json: it calls for ${draw}, and there's no drawing called that.`);
+			if (spot && !out.spots[spot]) say(`art/places/${id}/outside.json: ${draw} goes on a ${spot}, and there's no spot called that.`);
+		}
 	}
 	for (const { draw } of home.camp.pieces) if (!home.sheet[draw]) say(`art/home/kit: there's no drawing called ${draw}.`);
 	for (const { draw } of home.camp.looks) if (!folders.things[draw]) say(`art/home/kit: there's no art/things/${draw}.txt.`);

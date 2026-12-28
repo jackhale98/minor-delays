@@ -185,26 +185,3 @@ export function outside(g: Canvas, columns: number, open: boolean, gone: number,
 	block(g, '#0d2f33', 0, 39, columns, 25);
 	for (let i = 0; i < span / 11; i++) block(g, '#1b4a44', wrap(i * 11 - gone * 1.4, Math.ceil(span / 11) * 11) - 10, 38 + (i * 5) % 7, 1, 9);
 }
-
-/** A train standing at the platform, seen from the platform: with its doors shut, and open. */
-export interface Train { shut: HTMLCanvasElement; open: HTMLCanvasElement; /** Where its left edge is in the room, once it has stopped. */ from: number }
-const TALL = 52;
-export function paintTrain(w: Where, palette: Palette, dress?: [Dress, Dress] | null): Train {
-	if (dress) {
-		const [shut, open] = dress.map(({ sheet, layout, shades }) => compose(sheet, layout, palette, shades, true, TALL, TALL)) as [Composed, Composed];
-		return { shut: picture(shut)[0], open: picture(open)[0], from: shut.from };
-	}
-	const [shut, open] = [false, true].map((open) => {
-		const { width, doors } = w, [image, g] = blank(width, TALL);
-		block(g, '#e8f2ea', 0, 2, width, 44);
-		block(g, '#b9cbc7', 0, 0, width, 3);
-		block(g, w.color, 0, 30, width, 9);
-		block(g, palette.k!, 0, 46, width, 6);
-		block(g, '#7d9694', 0, 43, width, 3);
-		for (let x = 12; x < width - 30; x += 40) { block(g, '#10333d', x, 9, 28, 17); block(g, '#ffe9ad', x + 1, 10, 26, 15); block(g, '#c9b27a', x + 1, 21, 26, 4); }
-		for (const d of doors) { block(g, '#8ea6a4', d - 17, 5, 34, 47); block(g, open ? '#ffe9ad' : '#10333d', d - 14, 7, 28, 45); if (open) block(g, '#17414c', d - 14, 12, 28, 28); }
-		for (const x of [0, width - 3]) block(g, palette.k!, x, 0, 3, 46);
-		return image;
-	}) as [HTMLCanvasElement, HTMLCanvasElement];
-	return { shut, open, from: 0 };
-}

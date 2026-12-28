@@ -25,6 +25,9 @@ export function look(content: FightContent, run: Run): Found {
 	return { find, worth: Math.min(worth.zones.length - 1, far - 1 + (random(run) < worth.luck ? 1 : 0)) };
 }
 
+/** How many things there are to find at the end of a ride in one car, by how full it is. In the tunnels there's one. */
+export const leftIn = (content: FightContent, load: string | null): number => (load === null ? 1 : content.shifts.loads[load]!.finds);
+
 /** What's still in your pockets when a trip ends: all of it if you got home, and every other one if you went down or gave up, best first. */
 export function kept(run: Pick<Run, 'found' | 'end'>): Found[] {
 	if (run.end === 'home') return [...run.found];

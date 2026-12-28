@@ -24,16 +24,16 @@ describe('what a train carries', () => {
 	test('there\'s something to find on foot', () => expect(cargo(fightContent, null)).toBe(CARD));
 	test('is worth more farther out', () => {
 		for (const find of [CARD, TICKET]) for (const [near, far] of [[1, 3], [3, 6]] as const) expect(mean(finds(find, far))).toBeGreaterThan(mean(finds(find, near)));
-		expect(finds(CARD, 1).every((c) => c >= 35 && c % 5 === 0)).toBe(true);
+		expect(finds(CARD, 1).every((c) => c >= 20 && c % 5 === 0)).toBe(true);
 		const { zones } = fightContent.finds[TICKET]!.worth as { zones: string[] };
 		expect(new Set(finds(TICKET, 1).map((z) => zones[z]))).toEqual(new Set(['1A', '1']));
 	});
 });
 
 describe('a trip', () => {
-	test('finds one thing at each new stop, and nothing where it\'s been', () => {
+	test('finds things at each new stop, and nothing where it\'s been', () => {
 		const s = start();
-		board(s, { service: tripWith(TICKET) });
+		board(s, { service: tripWith(TICKET), load: 'quiet' });
 		arrive(s); s.ride(120); arrive(s);
 		expect(s.run.found.map((x) => x.find)).toEqual([TICKET, TICKET]);
 		s.getOff(); light(s);
@@ -42,6 +42,19 @@ describe('a trip', () => {
 		expect(s.run).toMatchObject({ at: HOME, found: { length: 2 } });
 		s.getOff();
 		expect(kept(s.run)).toEqual(s.run.found);
+	});
+	test('the fuller the car, the more there is in it, and it\'s the car she rode in that counts', () => {
+		const loads = Object.keys(fightContent.shifts.loads), amounts = loads.map((load) => { const s = start(); board(s, { service: tripWith(TICKET), load }); arrive(s); return s.run.found.length; });
+		expect(amounts).toEqual(loads.map((l) => fightContent.shifts.loads[l]!.finds));
+		expect(amounts).toEqual([1, 2, 3]);
+		for (const pick of [0, 1]) {
+			const s = start();
+			board(s, { loads: ['quiet', 'busy', 'packed', 'quiet', 'busy', 'packed'], cars: ['1', '2', '3', '4', '5', '6'] });
+			arrive(s);
+			const had = s.run.found.length, car = s.steps[pick]!;
+			s.ride(120, car.at); arrive(s);
+			expect(s.run.found.length - had).toBe(fightContent.shifts.loads[car.load]!.finds);
+		}
 	});
 	test('holding a platform and killing growth earn nothing', () => {
 		const s = start();
@@ -150,6 +163,8 @@ describe('finds are checked', () => {
 	const broken = (spoil: (c: typeof fightContent) => void) => { const c = structuredClone(fightContent); spoil(c); return checkFight(c, REAL).join('\n'); };
 	test('their words fit, and something can be found on foot', () => {
 		expect(broken((c) => { c.finds[CARD]!.text = 'A card'; })).toContain('needs {worth}');
+		expect(broken((c) => { c.finds[CARD]!.many = 'Some cards'; })).toContain('needs {worth}');
+		expect(broken((c) => { c.shifts.loads.packed!.finds = 0; })).toContain('finds');
 		expect(broken((c) => { c.finds[CARD]!.board = 'Old fare cards'; })).toContain('too long for the board');
 		expect(broken((c) => { delete c.finds[CARD]!.onFoot; })).toContain('nothing to find on foot');
 	});

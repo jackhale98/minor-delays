@@ -1,6 +1,8 @@
 {
   "name": "Commuter Rail tickets",
   "board": "Tickets",
+  "one": "ticket",
   "text": "A {worth} ticket",
+  "many": "{worth}",
   "worth": { "do": "zone", "zones": ["1A", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"], "luck": 0.3 }
 }

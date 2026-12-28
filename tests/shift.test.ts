@@ -12,17 +12,21 @@ const takeAll = (s: Shift) => { let n = 0; while (s.run.phase === 'choose') { s.
 function atFork(more: Parameters<typeof start>[1] = {}, train: Parameters<typeof board>[1] = {}): Shift { const s = start(RIVET, more); board(s, train); arrive(s); takeAll(s); return s; }
 
 describe('the platform', () => {
+	const DOOR = fightContent.rooms.platform!.doors![0]!;
 	test('you board by walking through an open door, and nowhere else', () => {
-		const walk = (x: number, doors: boolean) => { const s = start(); f(s).player.x = x; f(s).nextWave = 1e6; run(s, 2, { x: 0, y: -1, doors }); return s.run.phase; };
-		expect([walk(230, true), walk(230, false), walk(290, true)]).toEqual(['boarding', 'fight', 'fight']);
+		const walk = (x: number, doors: number) => { const s = start(); f(s).player.x = x; f(s).nextWave = 1e6; run(s, 2, { x: 0, y: -1, doors }); return s.run.phase; };
+		expect([walk(DOOR, 2), walk(DOOR, 0), walk(230, 2)]).toEqual(['boarding', 'fight', 'fight']);
+		// A train of one car has nothing standing at the second doorway.
+		const SECOND = fightContent.rooms.platform!.doors![1]!;
+		expect([walk(DOOR, 1), walk(SECOND, 1), walk(SECOND, 2)]).toEqual(['boarding', 'fight', 'boarding']);
 	});
 	test('a hit never knocks you onto a train or down a tunnel, and walking still works after one', () => {
 		const hit = (x: number, y: number, vx: number, vy: number, input: object) => { const s = start(); Object.assign(f(s).player, { x, y: f(s).top + y, vx, vy }); f(s).nextWave = 1e6; run(s, 1, { ...STILL, ...input }); return s; };
-		const thrown = hit(230, 6, 0, -400, { doors: true });
+		const thrown = hit(DOOR, 6, 0, -400, { doors: 2 });
 		expect(thrown.run.phase).toBe('fight');
 		expect(f(thrown).player.y).toBe(f(thrown).top + 4);
-		expect(hit(230, 6, 0, -400, { doors: true, y: -1 }).run.phase).toBe('boarding');
-		expect(hit(230, 6, 200, 0, { doors: true, y: -1, x: -1 }).run.phase).toBe('boarding');
+		expect(hit(DOOR, 6, 0, -400, { doors: 2, y: -1 }).run.phase).toBe('boarding');
+		expect(hit(DOOR, 6, 200, 0, { doors: 2, y: -1, x: -1 }).run.phase).toBe('boarding');
 		for (const [x, vx] of [[30, -400], [f(start()).width - 30, 400]] as const) {
 			expect(f(hit(x, 40, vx, 0, { tunnels: OPEN })).kind).toBe('platform');
 			expect(f(hit(x, 40, vx, 0, { tunnels: OPEN, x: -Math.sign(vx) })).kind).toBe('platform');

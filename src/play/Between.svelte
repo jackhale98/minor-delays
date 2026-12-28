@@ -43,11 +43,12 @@
 	{:else if game.screen === 'fork'}
 		<section>
 			<h2>{game.here}</h2>
-			<p>{game.hereAlert ? `Alert: ${game.hereAlert.toLowerCase()}.` : game.hereHome ? 'The kettle’s on.' : game.hereLit ? 'The lights are on.' : 'The platform is dark.'}{game.next ? '' : ' Last stop.'}{game.arrives ? ` The real train gets to ${game.next} at ${game.arrives}.` : ''}</p>
+			<p>{game.hereAlert ? `Alert: ${game.hereAlert.toLowerCase()}.` : game.hereHome ? 'The kettle’s on.' : game.hereLit ? 'The lights are on.' : 'The platform is dark.'}{game.next ? game.ride ? ` Next stop ${game.next}, ${game.ride}.` : '' : ' Last stop.'}{game.arrives ? ` The real train gets there at ${game.arrives}.` : ''}</p>
 			{#if game.pockets.length}<p>On you: {list(game.pockets)}.</p>{/if}
 			<div class="row">
 				<button class={['go', game.hereLit && !game.hereHome && 'alt']} onclick={() => game.getOff()}>{game.aboard ? 'Get off' : 'Climb up'}{game.hereLit ? '' : ' and fight'}</button>
-				{#if game.next}<button class={['go', (!game.hereLit || game.hereHome) && 'alt']} onclick={() => game.onward()}>{game.ride ? `Ride on to ${game.next}, ${game.ride}` : `Walk on to ${game.next}`}</button>{/if}
+				{#each game.cars as car (car.at)}<button class={['go', 'car', (!game.hereLit || game.hereHome) && 'alt']} onclick={() => game.onward(car.at)}>{#if car.picture}<img src={car.picture.src} alt="" style:width="{car.picture.width}px">{/if}<span>{car.name}<small>{car.load}</small></span>{#if car.finds}<small>{car.finds}</small>{/if}</button>
+				{:else}{#if game.next}<button class={['go', (!game.hereLit || game.hereHome) && 'alt']} onclick={() => game.onward()}>Walk on to {game.next}</button>{/if}{/each}
 			</div>
 		</section>
 	{:else if game.screen === 'lit'}
@@ -92,6 +93,10 @@
 	.cards [aria-pressed=true]{outline:3px solid var(--amber)}
 	.cards button{background:#0a2932;text-align:left;padding:.8em .8em .7em;min-height:7em;box-shadow:inset 0 5px 0 var(--v);display:flex;flex-direction:column}
 	.cards small{color:var(--v)}
+	.car{padding:.4em .5em;text-align:left}
+	.car img{display:block;image-rendering:pixelated;margin-bottom:.3em}
+	.car span{display:flex;justify-content:space-between;align-items:baseline;gap:1em}
+	.car small{font-weight:400}
 	.cards h3{font-size:1.2em;margin:.15em 0 .3em}
 	.cards button:hover,.cards button:focus-visible{background:#11414d}
 	@media (pointer:coarse){.keys{display:none}}

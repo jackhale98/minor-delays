@@ -5,10 +5,11 @@ import { readPalette, readSheet, stack } from '../src/art/grids.ts';
 import { fightContent } from '../src/content/index.ts';
 import { pose, remember, watch } from '../src/drawing/pose.ts';
 import { Sprites } from '../src/drawing/sprites.ts';
+import { Trains } from '../src/drawing/trains.ts';
 import { camera, fit } from '../src/drawing/view.ts';
 import { STEP } from '../src/rules/fight.ts';
 import type { Input } from '../src/rules/state.ts';
-import { board, COIL, empty, f, put, RIVET, start } from './rules.ts';
+import { board, COIL, empty, f, line, put, RIVET, start, stations } from './rules.ts';
 
 describe('the art', () => {
 	test('there\'s nothing wrong with it', () => expect(checkArt(art, fightContent)).toEqual([]));
@@ -167,5 +168,27 @@ describe('which frame she\'s in', () => {
 		expect(go(STEP / 2).frames[0]).toBe('down1');
 		go(0.6);
 		expect(pose(m, f(s)).frames[0]).toBe('down3');
+	});
+});
+
+describe('a train at the platform', () => {
+	const { width, doors } = fightContent.rooms.platform!;
+	/** A canvas that remembers which pictures were put on it, and how far across. */
+	const canvas = () => { const put: [unknown, number][] = [], pen: unknown = new Proxy({}, { get: (_, name) => (name === 'drawImage' ? (image: unknown, x: number) => put.push([image, x]) : name === 'createImageData' ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }) : () => {}), set: () => true }); return { width: 0, height: 0, put, getContext: () => pen }; };
+	test('the car you see at a doorway is the one you step into, both ways', () => {
+		vi.stubGlobal('document', { createElement: canvas });
+		for (const drawn of [line.id, 'Nobody has drawn it']) for (const direction of [0, 1] as const) for (const count of [1, 2, 3, 6]) for (const trip of ['a', 'b', 'c']) {
+			const cars = Array.from({ length: count }, (_, i) => `07${10 + i}`), loads = Array<string>(count).fill('busy');
+			for (const door of count > 1 ? [0, 1] : [0]) {
+				const s = start();
+				f(s).door = door;
+				expect(board(s, { trip, direction, to: stations.at(direction ? -1 : 0)!, cars, loads })).toBe(true);
+				const trains = new Trains(art, fightContent, drawn, '#0000ff', width, doors!), who = { trip, direction, cars, loads, station: stations.indexOf('place-mvbcl') }, seen = canvas();
+				trains.draw(seen.getContext() as CanvasRenderingContext2D, who, 0, 0, 0, width);
+				const at = cars.findIndex((_, i) => { const [[image] = []] = (trains.portrait(who, i) as unknown as ReturnType<typeof canvas>).put; return seen.put.some(([shown, left]) => shown === image && trains.doors.some((d) => Math.abs(left + d - doors![door]!) <= 1)); });
+				expect(at, `${drawn} ${direction} ${count} ${trip} ${door}`).toBe(s.run.train!.at);
+			}
+		}
+		vi.unstubAllGlobals();
 	});
 });
