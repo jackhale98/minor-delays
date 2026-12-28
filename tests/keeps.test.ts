@@ -5,11 +5,10 @@ import { outfits } from '../src/art/trains.ts';
 import { checkFight, checkKeeps } from '../src/content/fight.ts';
 import { fightContent, lines } from '../src/content/index.ts';
 import { Trains } from '../src/drawing/trains.ts';
-import { atGap } from '../src/rules/cars.ts';
+import { atGap, roomOf } from '../src/rules/cars.ts';
 import { aboard, dayOut } from '../src/play/rider.ts';
 import { load } from '../src/play/save.ts';
 import type { FightContent } from '../src/rules/content.ts';
-import { settled } from '../src/rules/random.ts';
 import { Shift } from '../src/rules/shift.ts';
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
 import { f, HOME, light, line, board, places, RIVET, run, start, stations } from './rules.ts';
@@ -127,15 +126,26 @@ describe('what rides the trains', () => {
 		expect(new Set(seen)).toEqual(new Set([0, 1, 2, 3, 4, 5]));
 	});
 	test('can be seen in any car, and at one of its windows, and moves nothing else inside', () => {
-		const rooms = Object.keys(fightContent.rooms).filter((id) => fightContent.rooms[id]!.kind === 'car' && !fightContent.rooms[id]!.hidden);
+		const { special, own } = fightContent.fleets.Blue!, numbers = [...new Set([...running, ...Object.values(special).flat(), ...Object.keys(own)])];
 		expect(riders.length).toBeGreaterThan(0);
-		for (const [place, out] of Object.entries(art.trains)) for (const id of riders) for (const load of [0, 0.6, 1]) for (const name of [...running, 'x/0', 'x/1']) {
-			const kit = art.rooms[place]!.car as Kit, room = settled(name, rooms)!, its = deal(kit, name, room, load, id), plain = deal(kit, name, room, load);
+		for (const [place, out] of Object.entries(art.trains)) for (const id of riders) for (const load of [0, 0.6, 1]) for (const name of [...numbers, 'x/0', 'x/1']) {
+			const kit = art.rooms[place]!.car as Kit, room = roomOf(fightContent, 'Blue', name), its = deal(kit, name, room, load, id), plain = deal(kit, name, room, load);
 			expect(its.bays.flat().filter((d) => d === `in-${id}`)).toHaveLength(1);
 			expect({ ...its, bays: its.bays.map((b) => b.filter((d) => d !== `in-${id}`)) }).toEqual(plain);
 			const draw = out.shows[`in-${id}`]!.split('@')[0];
 			expect(art.places[place]![draw!]).toBeDefined();
 			expect(outfits(kit, out, art.places[place]!, [name], () => room, () => load, () => ({ id, x: 120 })).get(name)!.layout.also!.filter((a) => a.draw === draw)).toHaveLength(1);
+		}
+	});
+	test('sits on the sill on a quiet ride, inside the middle window and clear of the seats', () => {
+		for (const [place, { window: w, seat }] of Object.entries(art.rides)) for (const id of riders) {
+			const { notes, rows } = art.places[place]![`ride-${id}`]!, [x, y] = notes.at!.map(Number) as [number, number], sill = w.top + w.tall;
+			expect(x).toBeGreaterThan(w.left);
+			expect(x + rows[0]!.length).toBeLessThan(w.left + w.wide);
+			expect(y).toBeGreaterThan(w.top);
+			expect(y).toBeLessThan(sill);
+			expect(y + rows.length).toBeGreaterThan(sill);
+			expect(y + rows.length).toBeLessThan(seat.top);
 		}
 	});
 	test('looks out on the side of the car that stops by her', () => {

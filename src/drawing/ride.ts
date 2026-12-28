@@ -43,14 +43,16 @@ export class Ride {
 	readonly #trains: Trains;
 	readonly #name: string;
 	readonly #riders: { who: string; seat: number }[];
-	#wall: HTMLCanvasElement | null = null; #seats: HTMLCanvasElement | null = null; #shade = blank(1, 1); #pool = blank(1, 1);
+	/** What's riding in this car, on the sill of the middle window. */
+	readonly #sill: string | null;
+	#wall: HTMLCanvasElement | null = null; #seats: HTMLCanvasElement | null = null; #shade = blank(1, 1); #pool = blank(1, 1); #eyes: HTMLCanvasElement | null = null;
 	#time = 0; #pull = 0; #jolt = 9;
 	/** With less movement, the world doesn't run past. It changes from one still picture to the next. */
 	#still = { from: 0, to: 0, age: 1 };
 
 	/** Whether anybody has drawn the inside of this line's cars. */
 	static drawn(art: Art, line: string): boolean { return !!art.rides[carOf(line)] && !!art.views[carOf(line)]; }
-	constructor(readonly art: Art, content: FightContent, readonly run: Run, readonly color: string, readonly calm = false, /** Whether it's day, dusk or night. */ sky = 'night') {
+	constructor(readonly art: Art, content: FightContent, readonly run: Run, readonly color: string, readonly calm = false, /** Whether it's day, dusk or night. */ sky = 'night', /** What's riding in her car, from keeps/. */ rider?: string) {
 		const here = carOf(run.line), train = run.train!, lit = run.lit.filter((id) => id !== run.stations[run.home]).length;
 		this.route = new Route(run);
 		this.#in = art.rides[here]!;
@@ -59,6 +61,7 @@ export class Ride {
 		this.#sheet = art.places[here]!;
 		this.#name = carsOf(train)[train.at]!;
 		this.#look = lookOf(this.#in, this.#name, run.fight!.room);
+		this.#sill = rider && this.#sheet[`ride-${rider}`] ? `ride-${rider}` : null;
 		this.#trains = new Trains(art, content, run.line, color, STRETCH, [0]);
 		this.#riders = [{ who: art.home.camp.riders.her, seat: 0 }, ...art.home.camp.riders.seated.filter((r) => r.lit <= lit)];
 	}
@@ -189,7 +192,7 @@ export class Ride {
 		const { window: w, seat, number } = this.#in, { windows, seats = [seat.draw] } = this.#look, middle = Math.floor(columns / 2), wide = this.#sheet[w.draw]!.rows[0]!.length, each = Math.ceil((columns / 2 - wide / 2) / wide);
 		const [image, g] = blank(columns, rows);
 		for (let i = -each; i <= each; i++) {
-			const bay = this.#piece([w.draw, ...windows[wrap(i, windows.length)]!]), left = middle - wide / 2 + i * wide;
+			const bay = this.#piece([w.draw, ...windows[wrap(i, windows.length)]!, ...(i === 0 && this.#sill ? [this.#sill] : [])]), left = middle - wide / 2 + i * wide;
 			g.drawImage(bay, 0, 0, wide, 1, left, 0, wide, top + 1);
 			g.drawImage(bay, left, top);
 		}
@@ -366,6 +369,16 @@ export class Ride {
 		if (lamp) { s.globalCompositeOperation = 'destination-out'; hole(x + 12, top + 118, 78); hole(x + 26, top + 84, 60); }
 		g.drawImage(canvas, 0, 0);
 		// It's still behind them.
-		if (off === 1 && this.route.rest >= FULL) g.drawImage(this.#person(this.art.home.camp.riders.growth[1]), middle - 67, top + 29);
+		if (off === 1 && this.route.rest >= FULL) g.drawImage(this.#eyes ??= this.#looking(), middle - 67, top + 29);
+	}
+	/** All that shows of what's outside in the dark, less whatever's behind something on the sill. */
+	#looking(): HTMLCanvasElement {
+		const eyes = this.#person(this.art.home.camp.riders.growth[1]);
+		if (!this.#sill) return eyes;
+		const [image, g] = blank(eyes.width, eyes.height), [x, y] = this.#at(this.#sill) as [number, number], wide = this.#sheet[this.#in.window.draw]!.rows[0]!.length;
+		g.drawImage(eyes, 0, 0);
+		g.globalCompositeOperation = 'destination-out';
+		g.drawImage(this.#piece([this.#sill]), x + 67 - wide / 2, y - 29);
+		return image;
 	}
 }

@@ -81,7 +81,7 @@ export class Scene {
 		const where: Where = { kind: fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, doors: room.doors ?? [], read: here.read, rider: here.rider }, hour = fight.kind === 'car' ? hourOf(this.art, run.line, fight.open, here.sky) : null;
 		this.#fight = fight;
 		this.#where = where;
-		this.#ride = fight.calm && Ride.drawn(this.art, run.line) ? new Ride(this.art, this.content, run, here.color, this.calm, here.sky) : null;
+		this.#ride = fight.calm && Ride.drawn(this.art, run.line) ? new Ride(this.art, this.content, run, here.color, this.calm, here.sky, here.rider) : null;
 		this.#meets = [];
 		if (this.#ride) return;
 		this.#room = paintRoom(where, this.art.palette, this.#dressed = this.#sunny(this.dress(where, run), hour), this.art.things.scraps?.frames);

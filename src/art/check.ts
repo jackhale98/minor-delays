@@ -50,6 +50,7 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 	for (const [where, tone] of tones) for (const c of Object.entries(tone ?? {}).flat()) if (!palette[c]) say(`art/places/${where}: ${c} isn't in the palette.`);
 	for (const [id, ride] of Object.entries(rides)) {
 		for (const draw of shown(ride)) if (!places[id]?.[draw]) say(`art/places/${id}/ride.json: it calls for ${draw}, and there's no drawing called that.`);
+		for (const keep of Object.keys(content.keeps)) if (content.keeps[keep]!.rides && !places[id]?.[`ride-${keep}`]) say(`art/places/${id}: ${keep} rides the trains, and there's no ride-${keep} for a quiet ride.`);
 		if (!views[id]?.hours.night) say(`art/places/${id}/ride.json: a quiet ride looks out at what's in windows.json, and there's no night in it.`);
 		for (const room of ride.looks.flatMap((l) => l.rooms ?? [])) if (!content.rooms[room]) say(`art/places/${id}/ride.json: there's no content/rooms/${room}.json.`);
 	}

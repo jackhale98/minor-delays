@@ -15,6 +15,8 @@ import type { Shift } from '../src/rules/shift.ts';
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
 import { board, f, line, places, RIVET, start, stations, STILL } from './rules.ts';
 
+/** What rides the trains, from content/keeps/. */
+const riders = Object.keys(fightContent.keeps).filter((id) => fightContent.keeps[id]!.rides && !fightContent.keeps[id]!.hidden);
 const { loads } = fightContent.shifts, SEAT = Object.keys(loads).find((id) => loads[id]!.lit === 'sit')!, inside = art.rides['blue-car']!, outside = art.views['blue-car']!, fleet = fightContent.fleets.Blue!, END = stations.length - 1;
 /** Real cars, as the feed had them. */
 const real = vehicles.data.filter((v) => v.relationships.route.data.id === 'Blue').map((v) => v.attributes.carriages.map((c) => c.label));
@@ -115,7 +117,7 @@ describe('what it calls for', () => {
 		for (const text of ['it calls for view-fence, and', 'no drawing called glass-cook', 'there\'s no night in it', 'no content/rooms/car-attic.json', 'at the windows of car-garden', 'car 0701 has things of its own here and not', 'car 0748 has things of its own in cars.json and not']) expect(said).toContain(text);
 	});
 	test('every drawing for it is used', () => {
-		const used = new Set([...shown(inside), ...passing(outside)]), theirs = Object.keys(art.places['blue-car']!).filter((name) => /^(ride|view)-/.test(name));
+		const used = new Set([...shown(inside), ...passing(outside), ...riders.map((id) => `ride-${id}`)]), theirs = Object.keys(art.places['blue-car']!).filter((name) => /^(ride|view)-/.test(name));
 		expect(theirs.filter((name) => !used.has(name))).toEqual([]);
 	});
 	test('every open-air station has something beside it, and it\'s this line\'s', () => {
@@ -181,8 +183,17 @@ describe('drawing it', () => {
 			const s = sit(2, 1, 5, { cars });
 			s.run.train!.at = at;
 			s.run.fight!.room = s.carRoom();
-			const ride = new Ride(art, fightContent, s.run, '#0000ff');
-			ride.draw(canvas().getContext() as CanvasRenderingContext2D, view, s.run, name);
+			for (const rider of [undefined, ...riders]) new Ride(art, fightContent, s.run, '#0000ff', false, 'day', rider).draw(canvas().getContext() as CanvasRenderingContext2D, view, s.run, name);
+		}
+	});
+	test('something riding in the car sits on the sill all the way, and hides whatever\'s behind it in the dark', () => {
+		for (const rider of riders) {
+			const s = sit(2, 1, 3), ride = new Ride(art, fightContent, s.run, '#0000ff', false, 'day', rider), { fight } = s.run, eyes = art.home.sheet[art.home.camp.riders.growth[1]]!.rows, { rows, notes } = art.places['blue-car']![`ride-${rider}`]!, [x, y] = notes.at!.map(Number) as [number, number];
+			while (s.run.fight === fight && s.run.phase === 'fight') { s.step(STILL); ride.step(s.run, STEP); if (ride.route.dark !== null || fight!.time < 0.1) ride.draw(canvas().getContext() as CanvasRenderingContext2D, view, s.run, name); }
+			expect(ride.route.dark).toBeGreaterThan(0.9);
+			// It isn't in front of all of them.
+			const wide = inside.window.left + inside.window.wide / 2 - 67, showing = eyes.flatMap((r, down) => [...r].map((c, i) => c !== '.' && (rows[down + 29 - y]?.[i + wide - x] ?? '.') === '.')).filter(Boolean).length;
+			expect(showing).toBeGreaterThan(eyes.join('').replaceAll('.', '').length / 2);
 		}
 	});
 	test('the sky is the real one, and it goes dark with the lights by day, unless that\'s turned off', () => {
