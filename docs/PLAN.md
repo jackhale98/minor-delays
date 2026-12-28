@@ -85,7 +85,7 @@ The hour changes how a shift plays, never how much it pays. These are weekday ga
 
 **Waiting has to pay.** Holding the platform for a minute earns a power, so a long gap is a choice and not dead time. Late trains are scarcer, so the same minute late at night should earn a better one.
 
-**After the last train is its own kind of shift.** The goal is to walk to a station and clear it before the first morning train arrives, on the real clock. Commuter Rail and ferries have long gaps all day, so they'll borrow from this: fewer departures, longer rides, bigger rewards.
+**After the last train is its own kind of shift.** The goal is to walk to a station and clear it before the first morning train arrives, on the real clock. Commuter Rail and ferries have long gaps all day, so they have rules of their own, under "Beyond the stations".
 
 ## Stations and progress
 
@@ -309,7 +309,7 @@ A longer-term goal, and the reason to go back to a station once it's lit: places
 
 The owner has agreed to all of this:
 
-- **All of it is planned before any of it is built,** for every line and station: what each unlock is, where it is and what it opens. The owner has agreed to the plan for the subway. Commuter Rail and the ferries are still to do.
+- **All of it is planned before any of it is built,** for every line and station: what each unlock is, where it is and what it opens. The owner has agreed to it.
 - **A train ride is never locked** on a line you've opened. The locks are inside stations and where lines meet. Anyone can ride to Wonderland on the first night, and getting to its boss takes several unlocks.
 - **Light the station first.** The way down is shut until then.
 - **There are about eight tools for the whole subway.** Each opens one kind of barrier on every line, and changes how you fight too. Rubber boots cross flooded stairs, and live water stops hurting you.
@@ -331,7 +331,18 @@ The owner has agreed to all of this:
 | Red | The jumper cables from Oak Grove, used at Downtown Crossing |
 | Green | The hook and line from Wonderland and the switch iron from Alewife, used at Park Street |
 | Mattapan | The switch iron, used at Ashmont |
-| Commuter Rail and ferries | Several tools, and zone tickets |
+| Commuter Rail, north side | The jumper cables and the switch iron, used at North Station |
+| Commuter Rail, south side | The smoke mask and the switch iron, used at South Station |
+| Ferries | The rubber boots and the jumper cables, used at Aquarium |
+
+**Commuter Rail and the ferries have rules of their own,** because the trains can be hours apart.
+
+- **Catch the real train and it's free,** as far as you like.
+- **Or use a zone ticket and go now,** any time of any day. It gets you as far as its zone, and it's used up. On a boat, any ticket will do.
+- **The way back is free,** and it leaves when you're ready.
+- **You light a zone at a time.** Hold the train all the way through one, and every station in it lights as you go past. The subway lights the 11 stations it shares, and the other 132 take 74 rides. *Suggested:* zone 1A lights along with the first zone after it, and a boat lights every dock it stops at.
+- **You get off where there's something to see,** at 29 stations and six docks. Eight of those places make a tool better, and four make a weapon better. No door needs a better tool.
+- **Buzzards Bay is past the last zone,** and only has trains on summer weekends. *Suggested:* a zone 8 ticket gets you there the rest of the year.
 
 *Suggested, not agreed:*
 
