@@ -82,15 +82,18 @@ It looks like the T's map: thick colored lines, white stops, the branches where 
 
 Maverick once it's lit, and it fills up as stations come back. What's there: the map on the wall, a workbench for weapons, the shelf of station books, and the survivors around a kettle.
 
-*Suggested, not agreed:* you walk around it with the same thumbs as in a fight, so it needs no menus of its own. The board over the platform is the real one, and survivors arrive on the train from the station you lit. Someone in a hurry still sets off in two taps.
+You walk around it with the same thumbs as in a fight. The board over the platform is the real one, and survivors arrive on the train from the station you lit. Someone in a hurry still sets off in two taps.
+
+*Suggested, not agreed:* home is the platform you already start from, only safe. You set off by walking onto a train. If you'd rather fight while you wait, throw the switch: the lights go out, the growth comes up the tunnel, and holding the platform earns powers as it does now.
 
 ### Beyond the stations
 
 A longer-term goal: places off the stations to explore, with things in them to unlock.
 
-*Suggested, not agreed:*
-
 - **The gap between real trains is how long you have.** Go up the stairs at Aquarium with nine minutes on the board, and nine minutes later your train is there. Miss it and you wait for the next. That gives late nights, ferries and Commuter Rail, with their long gaps, the deepest places.
+
+Suggested, not agreed:
+
 - **What you find in one place gets you into another.** Rubber boots are how you get through the flooded Aquarium.
 - **They're found, not listed.** The map shows a place once you've been to its door.
 - **Try one before planning the rest.** Aquarium is one stop from home and has the first boss.
