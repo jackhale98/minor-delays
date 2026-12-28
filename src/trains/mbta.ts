@@ -1,31 +1,30 @@
 import type { Direction, Line } from '../content/types.ts';
 import { liveAlert, type LiveAlert, type RawAlert } from './alerts.ts';
-import type { Departure, StopTimes, Train } from './types.ts';
+import type { LiveTrip, Train } from './types.ts';
 
 interface Row<A> { id: string; attributes: A; relationships?: Record<string, { data?: { id: string } | null }> }
-interface Prediction { arrival_time: string | null; departure_time: string | null; direction_id: Direction }
+interface Times { arrival_time: string | null; departure_time: string | null }
+interface Prediction extends Times { direction_id: Direction }
 interface Vehicle { current_status: string; direction_id: Direction; carriages?: { label: string }[] | null }
-export interface Answer<A> { data: Row<A>[] }
+export interface Answer<A, I = unknown> { data: Row<A>[]; included?: Row<I>[] }
 
 const related = (row: Row<unknown>, name: string) => row.relationships?.[name]?.data?.id ?? null;
+const moment = (text: string | null | undefined) => (text ? Date.parse(text) : null);
 const stationOf = (line: Line, platform: string | null) => line.stations.findIndex((s) => platform !== null && (s.id === platform || s.platforms.includes(platform)));
 
-/** Trains leaving one platform. Canceled ones have no departure time, and trains that end here don't leave. */
-export function readDepartures({ data }: Answer<Prediction>): Departure[] {
-	return data.flatMap((row) => {
-		const trip = related(row, 'trip'), { departure_time: time, direction_id: direction } = row.attributes;
-		return trip && time ? [{ trip, direction, at: Date.parse(time), live: true }] : [];
-	}).sort((a, b) => a.at - b.at);
-}
-
-/** One train's times at the stations still ahead of it. */
-export function readStopTimes(line: Line, { data }: Answer<Prediction>): StopTimes {
-	const times: StopTimes = new Map();
+/** Every train on the line, with the stations still ahead of it. Canceled trains have no times, so they drop out. */
+export function readTrips(line: Line, { data, included = [] }: Answer<Prediction, Times>): LiveTrip[] {
+	const schedule = new Map(included.map((row) => [row.id, row.attributes])), trips = new Map<string, LiveTrip>();
 	for (const row of data) {
-		const station = stationOf(line, related(row, 'stop')), time = row.attributes.arrival_time ?? row.attributes.departure_time;
-		if (station >= 0 && time) times.set(station, Date.parse(time));
+		const trip = related(row, 'trip'), station = stationOf(line, related(row, 'stop')), { arrival_time, departure_time, direction_id: direction } = row.attributes;
+		const leaves = moment(departure_time), at = moment(arrival_time) ?? leaves;
+		if (!trip || station < 0 || at === null) continue;
+		const due = schedule.get(related(row, 'schedule') ?? '');
+		if (!trips.has(trip)) trips.set(trip, { trip, direction, stops: [] });
+		trips.get(trip)!.stops.push({ station, at, leaves, planned: moment(due?.departure_time ?? due?.arrival_time) });
 	}
-	return times;
+	for (const trip of trips.values()) trip.stops.sort((a, b) => a.at - b.at);
+	return [...trips.values()];
 }
 
 /** Where the line's trains are, and the numbers of their cars. */
@@ -33,45 +32,52 @@ export function readTrains(line: Line, { data }: Answer<Vehicle>): Train[] {
 	return data.flatMap((row) => {
 		const route = related(row, 'route'), station = stationOf(line, related(row, 'stop')), { current_status: status, direction_id: direction, carriages } = row.attributes;
 		if ((route !== null && route !== line.id) || station < 0) return [];
-		// The feed names the station it's at or heading for.
-		const short = status === 'STOPPED_AT' ? 0 : status === 'INCOMING_AT' ? 0.2 : 0.5;
-		const position = Math.max(0, Math.min(line.stations.length - 1, station + (direction ? -short : short)));
-		return [{ trip: related(row, 'trip'), direction, position, cars: (carriages ?? []).map((c) => c.label).filter(Boolean) }];
+		const away = status === 'STOPPED_AT' ? 0 : status === 'INCOMING_AT' ? 0.2 : 0.5;
+		return [{ trip: related(row, 'trip'), direction, station, away, cars: (carriages ?? []).map((c) => c.label).filter(Boolean) }];
 	});
 }
 
 export class FeedBusy extends Error {}
 
 /**
- * The live feed. It needs no key, but allows 20 requests a minute for each internet address, and people on the same Wi-Fi share
- * that. So this stops itself at 10 and says so, and the game carries on with the timetable.
+ * The MBTA allows 20 requests a minute for each internet address, and people on the same Wi-Fi or phone network can share one. So
+ * a phone stops itself at 10, counting every line together, and waits a full minute if the MBTA ever says it's too many.
  */
-export class MbtaFeed {
+export class RequestBudget {
 	#sent: number[] = [];
-	constructor(private line: Line, private fetcher: typeof fetch = (...args) => fetch(...args), private clock: () => number = Date.now, private perMinute = 10) {}
-
-	async #get<A>(path: string): Promise<Answer<A>> {
-		const now = this.clock();
+	#wait = -Infinity;
+	constructor(private perMinute = 10) {}
+	spend(now: number): void {
 		this.#sent = this.#sent.filter((t) => now - t < 6e4);
-		if (this.#sent.length >= this.perMinute) throw new FeedBusy('Enough requests for this minute');
+		if (now < this.#wait || this.#sent.length >= this.perMinute) throw new FeedBusy('Enough requests for this minute');
 		this.#sent.push(now);
+	}
+	refused(now: number): void { this.#wait = now + 6e4; }
+}
+const shared = new RequestBudget();
+
+/** The live feed. It needs no key. Whatever goes wrong it throws, and the game carries on with the timetable. */
+export class MbtaFeed {
+	constructor(private line: Line, private fetcher: typeof fetch = (...args) => fetch(...args), private clock: () => number = Date.now, private budget = shared) {}
+
+	async #get<A, I = unknown>(path: string): Promise<Answer<A, I>> {
+		this.budget.spend(this.clock());
 		const reply = await this.fetcher(`https://api-v3.mbta.com${path}`, { signal: AbortSignal.timeout(8000) });
+		if (reply.status === 429) this.budget.refused(this.clock());
 		if (!reply.ok) throw new Error(`The MBTA feed answered ${reply.status}`);
-		return reply.json() as Promise<Answer<A>>;
+		return reply.json() as Promise<Answer<A, I>>;
 	}
-	async departures(station: number): Promise<Departure[]> {
-		const at = this.line.stations[station];
-		if (!at) throw new Error(`No station ${station} on the ${this.line.name}`);
-		return readDepartures(await this.#get(`/predictions?filter[stop]=${at.id}&filter[route]=${this.line.id}&fields[prediction]=arrival_time,departure_time,direction_id`));
-	}
-	async stopTimes(trip: string): Promise<StopTimes> {
-		return readStopTimes(this.line, await this.#get(`/predictions?filter[trip]=${encodeURIComponent(trip)}&fields[prediction]=arrival_time,departure_time,direction_id`));
+	/** One request for the whole line: every station's board, how late each train is, and when it reaches each stop. */
+	async trips(): Promise<LiveTrip[]> {
+		const times = 'arrival_time,departure_time';
+		return readTrips(this.line, await this.#get(`/predictions?filter[route]=${this.line.id}&include=schedule&fields[prediction]=${times},direction_id&fields[schedule]=${times}`));
 	}
 	async trains(): Promise<Train[]> {
 		return readTrains(this.line, await this.#get(`/vehicles?filter[route]=${this.line.id}&fields[vehicle]=current_status,direction_id,carriages`));
 	}
 	async alerts(): Promise<LiveAlert[]> {
-		const { data } = await this.#get<RawAlert['attributes']>(`/alerts?filter[route]=${this.line.id}&filter[datetime]=NOW`);
+		// Without activity=ALL the MBTA leaves out elevators and escalators.
+		const { data } = await this.#get<RawAlert['attributes']>(`/alerts?filter[route]=${this.line.id}&filter[datetime]=NOW&filter[activity]=ALL&fields[alert]=cause,effect,header,description,informed_entity`);
 		return data.flatMap((row) => liveAlert(this.line, row) ?? []);
 	}
 }

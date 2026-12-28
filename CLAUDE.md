@@ -21,7 +21,7 @@ The plan is at **stage 1, Groundwork**.
 - **Alerts involving people never appear in the game**: medical, police, someone on the tracks. When unsure, leave the alert out.
 - **Station facts need a source.** Never invent one. Jokes and story belong to characters.
 - **IDs never change.** Stations use the MBTA's own. Retired content is hidden, not deleted.
-- **The MBTA allows 20 requests a minute per internet address** without a key, and people on the same Wi-Fi share that. Fetch only when a choice depends on it. Always have the timetable to fall back on, and say so on screen.
+- **The MBTA allows 20 requests a minute per internet address** without a key, and people on the same Wi-Fi share that. One request covers a whole line, so never ask for one station or one train. Fetch only when a choice depends on it. Always have the timetable to fall back on, and say so on screen.
 - **Tests never use the live feed.** Use recorded days.
 
 ## Commands

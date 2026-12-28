@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import { lines } from '../src/content/index.ts';
-import { board, loadOf } from '../src/trains/board.ts';
+import { board, keepHeld, loadOf } from '../src/trains/board.ts';
 import { hourOfDay, serviceDay } from '../src/trains/clock.ts';
-import { FeedBusy, MbtaFeed, readDepartures, readStopTimes, readTrains, type Answer } from '../src/trains/mbta.ts';
+import { FeedBusy, MbtaFeed, readTrains, readTrips, RequestBudget, type Answer } from '../src/trains/mbta.ts';
 import { HOLD, PlatformClock } from '../src/trains/platform-clock.ts';
 import { shiftKind } from '../src/trains/shift.ts';
 import { runningTime, scheduled } from '../src/trains/timetable.ts';
-import type { Departure } from '../src/trains/types.ts';
+import type { Departure, LiveTrip } from '../src/trains/types.ts';
+import late from './recorded/predictions-blue-late.json' with { type: 'json' };
 import predictions from './recorded/predictions-maverick.json' with { type: 'json' };
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
 
@@ -14,8 +15,20 @@ const { line, timetable } = lines.get('Blue')!;
 const NY = line.timezone, at = (iso: string) => Date.parse(iso);
 const station = (name: string) => line.stations.findIndex((s) => s.name === name);
 const MAVERICK = station('Maverick'), time = (t: number) => new Date(t).toLocaleTimeString('en-US', { timeZone: NY, hour: 'numeric', minute: '2-digit' });
-type Predictions = Parameters<typeof readDepartures>[0];
-const recorded = readDepartures(predictions as unknown as Predictions), RECORDED = at(predictions.recorded);
+type Predictions = Parameters<typeof readTrips>[1];
+/** The Blue Line on December 28, 2026, after a signal problem: every train 6 to 22 minutes late. */
+const trips = readTrips(line, late as unknown as Predictions), RECORDED = at(late.recorded);
+/** Every train around some moment as the timetable has it, by its whole trip. */
+const around = (now: number) => {
+	const found = new Map<string, Departure>();
+	for (let i = 0; i < line.stations.length; i++) for (const d of scheduled(line, timetable, i, now - 2 * 36e5, now + 36e5)) if (d.stops.size > (found.get(d.trip)?.stops.size ?? 0)) found.set(d.trip, d);
+	return [...found.values()];
+};
+/** Those trains as the feed would report them, all the same number of minutes late. */
+const running = (now: number, minutes: number, all = around(now)): LiveTrip[] => all.flatMap((d) => {
+	const stops = [...d.stops].map(([i, planned]) => ({ station: i, planned, at: planned + minutes * 6e4, leaves: i === d.to ? null : planned + minutes * 6e4 })).filter((x) => x.at >= now);
+	return stops.length ? [{ trip: d.trip, direction: d.direction, stops }] : [];
+});
 
 describe('service days', () => {
 	test('count from midnight on an ordinary day', () => {
@@ -60,18 +73,26 @@ describe('the timetable', () => {
 		const times = [...first!.stops.values()];
 		expect(times).toEqual(times.toSorted((a, b) => a - b));
 	});
-	test('gives the running time to the next station', () => {
-		expect(runningTime(line, timetable, MAVERICK, 1, at('2026-12-29T12:00:00-05:00'))).toBe(120);
-		expect(runningTime(line, timetable, station('Wonderland'), 1, at('2026-12-29T12:00:00-05:00'))).toBeNull();
+	test('gives the running time between two stations', () => {
+		expect(runningTime(line, timetable, MAVERICK, station('Airport'), at('2026-12-29T12:00:00-05:00'))).toBe(120);
+		expect(runningTime(line, timetable, MAVERICK, MAVERICK + 99, at('2026-12-29T12:00:00-05:00'))).toBeNull();
 	});
 });
 
 describe('the live feed', () => {
 	test('leaves out canceled trains', () => {
-		const canceled = predictions.data.filter((p) => p.attributes.schedule_relationship === 'CANCELLED').length;
-		expect(canceled).toBeGreaterThan(0);
-		expect(recorded.length).toBeLessThanOrEqual(predictions.data.length - canceled);
-		expect(recorded.every((d) => Number.isFinite(d.at) && d.live)).toBe(true);
+		const canceled = predictions.data.filter((p) => p.attributes.schedule_relationship === 'CANCELLED');
+		expect(canceled.length).toBeGreaterThan(0);
+		const found = readTrips(line, predictions as unknown as Predictions);
+		expect(found.some((t) => canceled.some((c) => c.relationships.trip.data.id === t.trip))).toBe(false);
+	});
+	test('reads each train\'s stops ahead, and how late it is', () => {
+		expect(trips.length).toBeGreaterThan(15);
+		for (const trip of trips) {
+			const stations = trip.stops.map((s) => s.station);
+			expect(stations).toEqual(stations.toSorted((a, b) => (trip.direction ? a - b : b - a)));
+			for (const s of trip.stops) expect(((s.leaves ?? s.at) - s.planned!) / 6e4).toBeGreaterThan(5);
+		}
 	});
 	test('finds the line\'s trains and their real cars', () => {
 		const trains = readTrains(line, vehicles as unknown as Parameters<typeof readTrains>[1]);
@@ -79,32 +100,35 @@ describe('the live feed', () => {
 		expect(trains.length).toBeGreaterThan(5);
 		for (const train of trains) {
 			expect(train.cars).toHaveLength(6);
-			expect(train.position).toBeGreaterThanOrEqual(0);
-			expect(train.position).toBeLessThanOrEqual(line.stations.length - 1);
+			expect(line.stations[train.station]).toBeDefined();
 		}
 	});
-	test('reads one train\'s times by station', () => {
-		const row = (stop: string, arrival: string | null, departure: string | null) => ({ id: stop, attributes: { arrival_time: arrival, departure_time: departure, direction_id: 1 as const }, relationships: { stop: { data: { id: stop } } } });
-		const times = readStopTimes(line, { data: [row('70046', null, '2026-12-28T06:00:00-05:00'), row('70048', '2026-12-28T06:03:00-05:00', null), row('70001', '2026-12-28T06:04:00-05:00', null), row('70050', null, null)] });
-		expect([...times.keys()].map((i) => line.stations[i]!.name)).toEqual(['Maverick', 'Airport']);
-	});
-	test('stops itself well short of the MBTA\'s limit, then carries on a minute later', async () => {
+
+	const ok = async () => new Response(JSON.stringify({ data: [] } satisfies Answer<unknown>));
+	test('stops itself well short of the MBTA\'s limit, counting every line together, then carries on a minute later', async () => {
 		let now = 0, sent = 0;
-		const feed = new MbtaFeed(line, async () => { sent++; return new Response(JSON.stringify({ data: [] } satisfies Answer<unknown>)); }, () => now, 3);
-		for (let i = 0; i < 3; i++) await feed.trains();
-		await expect(feed.trains()).rejects.toBeInstanceOf(FeedBusy);
+		const budget = new RequestBudget(3), feed = () => new MbtaFeed(line, () => { sent++; return ok(); }, () => now, budget), [a, b] = [feed(), feed()];
+		await a.trains(); await b.trains(); await a.trains();
+		await expect(b.trains()).rejects.toBeInstanceOf(FeedBusy);
 		expect(sent).toBe(3);
 		now = 60_001;
-		await feed.trains();
+		await b.trains();
 		expect(sent).toBe(4);
 	});
-	test('says so when the MBTA refuses', async () => {
-		await expect(new MbtaFeed(line, async () => new Response('', { status: 429 })).departures(MAVERICK)).rejects.toThrow('429');
+	test('waits a minute when the MBTA says it\'s too many', async () => {
+		let now = 0, sent = 0;
+		const feed = new MbtaFeed(line, async () => { sent++; return new Response('', { status: 429 }); }, () => now, new RequestBudget());
+		await expect(feed.trips()).rejects.toThrow('429');
+		now = 59_000;
+		await expect(feed.trips()).rejects.toBeInstanceOf(FeedBusy);
+		now = 60_001;
+		await expect(feed.trips()).rejects.toThrow('429');
+		expect(sent).toBe(2);
 	});
 });
 
 describe('the departure board', () => {
-	const live = board(line, timetable, MAVERICK, RECORDED, recorded);
+	const live = board(line, timetable, MAVERICK, RECORDED, trips);
 
 	test('shows live trains first, then the timetable, in order and never in the past', () => {
 		expect(live[0]!.live).toBe(true);
@@ -116,7 +140,15 @@ describe('the departure board', () => {
 			expect(row.slice(0, lastLive + 1).every((r) => r.live)).toBe(true);
 		}
 	});
-	test('is the same for every player', () => expect(board(line, timetable, MAVERICK, RECORDED, recorded.toReversed())).toEqual(live));
+	test('is the same whatever order the trains come in', () => expect(board(line, timetable, MAVERICK, RECORDED, trips.toReversed())).toEqual(live));
+	test('knows where each train is going and when it gets there', () => {
+		for (const row of live) {
+			expect([...row.stops.keys()][0]).toBe(MAVERICK);
+			expect([...row.stops.keys()].at(-1)).toBe(row.to);
+		}
+		// Some trains turn back at Orient Heights.
+		expect(new Set(live.map((r) => line.stations[r.to]!.name))).toEqual(new Set(['Bowdoin', 'Wonderland', 'Orient Heights']));
+	});
 	test('works from the timetable alone, at every station and every hour of the week', () => {
 		for (let i = 0; i < line.stations.length; i++) for (let hour = 0; hour < 168; hour += 7) {
 			const now = at('2026-12-28T00:00:00-05:00') + hour * 36e5;
@@ -127,24 +159,72 @@ describe('the departure board', () => {
 		}
 	});
 	test('fills a train by the gap in front of it, against the usual one', () => {
-		expect([loadOf(3, 5), loadOf(5, 5), loadOf(8, 5), loadOf(300, 5)]).toEqual(['quiet', 'busy', 'packed', 'busy']);
-		const now = at('2026-12-29T12:00:00-05:00'), trains: Departure[] = [2, 8, 14, 26, 29, 35].map((m) => ({ trip: `t${m}`, direction: 1, at: now + m * 6e4, live: true }));
-		const loads = Object.fromEntries(board(line, timetable, MAVERICK, now, trains).filter((r) => r.live).map((r) => [r.trip, r.load]));
-		expect(loads).toMatchObject({ t14: 'busy', t26: 'packed', t29: 'quiet' });
+		expect([loadOf(3, 5), loadOf(5, 5), loadOf(8, 5), loadOf(Infinity, 5)]).toEqual(['quiet', 'busy', 'packed', 'busy']);
+		expect(new Set(live.filter((r) => r.live).map((r) => r.load)).size).toBeGreaterThan(1);
 	});
-	test('has a mix of trains to choose from through a weekday', () => {
-		const loads = new Set(live.map((r) => r.load));
-		expect(loads.size).toBeGreaterThan(1);
+
+	const noon = at('2026-12-29T12:00:00-05:00'), minutes = Array.from({ length: 30 }, (_, i) => noon + i * 6e4);
+	test('keeps a train\'s crowding steady while it comes in, however late the line is running', () => {
+		const all = around(noon);
+		for (const lateness of [0, 3, 12]) for (let i = 0; i < line.stations.length; i++) {
+			const seen = new Map<string, Set<string>>();
+			for (const now of minutes) for (const row of board(line, timetable, i, now, running(now, lateness, all)).filter((r) => r.live)) seen.set(row.trip, (seen.get(row.trip) ?? new Set()).add(row.load));
+			expect(seen.size).toBeGreaterThan(5);
+			const changed = [...seen].filter(([, loads]) => loads.size > 1).map(([trip]) => trip);
+			expect(changed, `${line.stations[i]!.name}, ${lateness} minutes late`).toEqual([]);
+		}
+	});
+	test('measures from the train that has just left, not from when it was due', () => {
+		// One train held for eight minutes: the one behind it closes up, so it's quiet, and stays so after the late one has gone.
+		const now = noon, all = running(now - 20 * 6e4, 0).filter((t) => t.direction === 1), here = (t: LiveTrip) => t.stops.find((x) => x.station === MAVERICK)?.leaves ?? 0;
+		const [first, second] = all.filter((t) => here(t) > now).sort((a, b) => here(a) - here(b)) as [LiveTrip, LiveTrip], hold = 5 * 6e4;
+		const held: LiveTrip = { ...first, stops: first.stops.map((x) => ({ ...x, at: x.at + hold, leaves: x.leaves && x.leaves + hold })) };
+		const load = (time: number) => {
+			const known = [held, second].map((t) => ({ ...t, stops: t.stops.filter((x) => x.at >= time) }));
+			return board(line, timetable, MAVERICK, time, known).find((r) => r.trip === second.trip)!.load;
+		};
+		expect(load(here(held) - 6e4)).toBe('quiet');
+		expect(load(here(held) + 1000)).toBe('quiet');
+	});
+	test('never shows a train twice, on time or late', () => {
+		const lastOne = at('2026-12-30T00:50:00-05:00');
+		const early = running(lastOne, 0).map((t) => ({ ...t, stops: t.stops.map((x) => ({ ...x, at: x.at - 18e4, leaves: x.leaves && x.leaves - 18e4 })) }));
+		expect(board(line, timetable, MAVERICK, lastOne, early).filter((r) => r.direction === 1)).toHaveLength(1);
+		const due = live.map((r) => (r.live ? trips.find((t) => t.trip === r.trip)!.stops.find((x) => x.station === MAVERICK)!.planned! : r.at) + r.direction);
+		expect(new Set(due).size).toBe(due.length);
+	});
+	test('believes the feed when nothing is running', () => {
+		const soon = (rows: { at: number }[]) => rows.filter((r) => r.at < noon + 20 * 6e4).length;
+		expect(soon(board(line, timetable, MAVERICK, noon, []))).toBe(0);
+		expect(soon(board(line, timetable, MAVERICK, noon, null))).toBeGreaterThan(3);
+	});
+	test('keeps a train that\'s being held for a player, and only that one', () => {
+		const before = running(noon, 0), next = board(line, timetable, MAVERICK, noon, before)[0]!;
+		const real = next.at + 6e4, platform = next.at - 3e4, fresh = running(real, 0);
+		expect(board(line, timetable, MAVERICK, platform, fresh)[0]!.trip).not.toBe(next.trip);
+		const kept = keepHeld(before, fresh, MAVERICK, platform, real);
+		expect(board(line, timetable, MAVERICK, platform, kept)[0]).toMatchObject({ trip: next.trip, at: next.at });
+		expect(new Set(kept.map((t) => t.trip)).size).toBe(kept.length);
+		expect(keepHeld(before, fresh, MAVERICK, real, real)).toEqual(fresh);
 	});
 });
 
 describe('kinds of shift', () => {
-	const kind = (iso: string) => { const now = at(iso); return shiftKind(board(line, timetable, MAVERICK, now, null, 12), now, NY); };
+	const kind = (iso: string | number) => { const now = typeof iso === 'number' ? iso : at(iso); return shiftKind(board(line, timetable, MAVERICK, now, null), now, NY); };
 	test('follow the trains on a weekday', () => {
 		expect(kind('2026-12-29T08:00:00-05:00')).toBe('rush');
 		expect(kind('2026-12-29T12:00:00-05:00')).toBe('day');
 		expect(kind('2026-12-29T23:00:00-05:00')).toBe('late');
 		expect(kind('2026-12-30T03:00:00-05:00')).toBe('owl');
+	});
+	test('stay after-hours until the first train has come', () => {
+		expect(kind('2026-12-30T00:50:00-05:00')).toBe('late');
+		for (const time of ['01:00', '04:35', '05:00', '05:13']) expect(kind(`2026-12-30T${time}:00-05:00`), time).toBe('owl');
+		expect(kind('2026-12-30T05:15:00-05:00')).toBe('day');
+	});
+	test('change only a few times in a day', () => {
+		const day = Array.from({ length: 1440 }, (_, i) => kind(at('2026-12-29T04:00:00-05:00') + i * 6e4));
+		expect(day.filter((k, i) => i && k !== day[i - 1])).toEqual(['day', 'rush', 'day', 'rush', 'day', 'late', 'owl']);
 	});
 	test('have no rush at the weekend or on New Year\'s Day', () => {
 		for (const date of ['2027-01-02', '2027-01-03', '2027-01-01']) for (const hour of ['08', '17']) expect(kind(`${date}T${hour}:00:00-05:00`), `${date} ${hour}:00`).toBe('day');
@@ -153,6 +233,14 @@ describe('kinds of shift', () => {
 		expect(kind('2027-01-03T01:15:00-05:00')).toBe('late');
 		expect(kind('2026-12-30T01:15:00-05:00')).toBe('owl');
 	});
+	test('don\'t mistake an hourly line\'s midday for the night', () => {
+		const starts = Array.from({ length: 16 }, (_, i) => 360 + i * 60), hourly = { ...timetable, dates: {}, days: Object.fromEntries(['weekday', 'saturday', 'sunday'].map((d) => [d, [{ direction: 1, stops: [0, 1], minutes: [0, 9], starts }]])) } as unknown as typeof timetable;
+		const rows = board(line, hourly, 0, noon(12), null), night = board(line, hourly, 0, noon(2), null);
+		expect(rows[0]).toMatchObject({ gap: 60, usual: 60, first: false, load: 'busy' });
+		expect(shiftKind(rows, noon(12), NY)).toBe('day');
+		expect(shiftKind(night, noon(2), NY)).toBe('owl');
+	});
+	const noon = (hour: number) => at(`2026-12-29T${String(hour).padStart(2, '0')}:10:00-05:00`);
 });
 
 describe('the platform clock', () => {

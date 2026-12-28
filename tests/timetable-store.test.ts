@@ -38,7 +38,7 @@ test.each<[string, () => Response]>([
 	['the file is missing', () => new Response('Not found', { status: 404 })],
 	['the file is not a timetable', () => new Response('{"hello":1}')],
 	['the file is cut short', () => new Response('{"days":')],
-	['the timetable makes no sense', () => new Response(JSON.stringify({ ...later(7), days: { ...bundled.days, weekday: [] } }))]
+	['the timetable makes no sense', () => new Response(JSON.stringify({ ...later(7), stations: bundled.stations.slice(1) }))]
 ])('keeps what it has when %s, and tries again next time', async (_, bad) => {
 	await open().refresh(NOW);
 	const before = open().current();
@@ -53,6 +53,20 @@ test('survives a spoiled save, and storage that refuses', async () => {
 	expect(open().current()).toEqual(bundled);
 	store = { getItem: () => null, setItem: () => { throw new Error('full'); } };
 	expect(await open().refresh(NOW)).toEqual(bundled);
+});
+
+test('uses a new timetable for this visit even when there\'s no room to save it', async () => {
+	store = { getItem: () => null, setItem: () => { throw new Error('full'); } };
+	answer = () => new Response(JSON.stringify(later(7)));
+	expect((await open().refresh(NOW)).from).toBe(later(7).from);
+});
+
+test('never swaps a newer timetable for an older one', async () => {
+	answer = () => new Response(JSON.stringify(later(42)));
+	await open().refresh(NOW + 42 * DAY);
+	answer = () => new Response(JSON.stringify(bundled));
+	expect((await open().refresh(NOW + 50 * DAY)).from).toBe(later(42).from);
+	expect(open().current().from).toBe(later(42).from);
 });
 
 test('prefers a newer timetable that came with an update to the game', async () => {

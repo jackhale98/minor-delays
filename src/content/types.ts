@@ -1,11 +1,11 @@
-/** 0 is toward the first station in the line's list, 1 toward the last, as the MBTA numbers them. */
+/** The MBTA's own numbers. On every line here, 0 runs toward the start of the station list and 1 toward the end. */
 export type Direction = 0 | 1;
 
 export interface Station {
 	/** The MBTA's own id, such as `place-mvbcl`. Never changes. */
 	id: string;
 	name: string;
-	/** The MBTA's ids for its platforms on this line, which is what the live feed uses. */
+	/** The MBTA's ids for its platforms, which is what the live feed uses. */
 	platforms: string[];
 }
 
@@ -36,6 +36,8 @@ export interface Timetable {
 	/** The first and last dates it was taken from. Past the last, ordinary weeks are assumed. */
 	from: string;
 	to: string;
+	/** The ids of the line's stations, in order. Patterns count along this list, so it has to match the line's own. */
+	stations: string[];
 	/** The usual weekday, Saturday and Sunday, and any others that dates needs. */
 	days: Record<DayKind, Pattern[]> & Record<string, Pattern[]>;
 	/** Dates that don't run as their day of the week usually does, such as holidays, and which of the days they run as. */

@@ -11,6 +11,7 @@ interface Saved { fetched: number; timetable: Timetable }
  * the file every week. Whatever goes wrong, there's always a timetable: the saved one, or the one the game came with.
  */
 export class TimetableStore {
+	#fetched: Timetable | null = null;
 	constructor(private line: Line, private bundled: Timetable, private store: Store, private fetcher: typeof fetch = (...args) => fetch(...args), private base = '') {}
 
 	get #key() { return `minor-delays.timetable.${this.line.id}`; }
@@ -24,8 +25,7 @@ export class TimetableStore {
 
 	/** The best timetable on the device, straight away. A newer one that came with an update to the game wins. */
 	current(): Timetable {
-		const saved = this.#saved()?.timetable;
-		return saved && saved.from >= this.bundled.from ? saved : this.bundled;
+		return [this.#saved()?.timetable, this.#fetched].reduce<Timetable>((best, t) => (t && t.from >= best.from ? t : best), this.bundled);
 	}
 
 	/** Fetches a new one if the saved one is a week old, or the dates it covers are running out. Resolves to the one to use. */
@@ -36,7 +36,10 @@ export class TimetableStore {
 			const reply = await this.fetcher(`${this.base}timetables/${this.line.id}.json`, { signal: AbortSignal.timeout(8000), cache: 'no-cache' });
 			if (!reply.ok) return this.current();
 			const timetable = await reply.json() as Timetable;
-			if (!checkTimetable(this.line, timetable).length) this.store.setItem(this.#key, JSON.stringify({ fetched: now, timetable } satisfies Saved));
+			// The site falls back on an older file if it can't reach the MBTA. Never swap a newer one for that.
+			if (checkTimetable(this.line, timetable).length || timetable.from < this.current().from) return this.current();
+			this.#fetched = timetable;
+			this.store.setItem(this.#key, JSON.stringify({ fetched: now, timetable } satisfies Saved));
 		} catch { /* no connection, or no room to save: carry on with what there is */ }
 		return this.current();
 	}

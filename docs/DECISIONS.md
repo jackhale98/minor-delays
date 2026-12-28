@@ -4,6 +4,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 28, 2026 | Phones ask the MBTA directly, with one request for the whole line. If players often lose live trains to the request limit, add a small Cloudflare relay | The limit is 20 a minute for each internet address, and phones can share one. Data use is small, about 1 MB an hour on the Blue Line |
 | Dec 28, 2026 | Phones keep their own copy of the timetable and refresh it once a week, when the game is opened | Weekends and holidays stay right, and the game works without a connection |
 | Dec 28, 2026 | A phone held upright shows "Turn your phone sideways". The game is never drawn sideways to fit | Drawing it sideways got cut off as an iPhone Home Screen app |
 | Dec 28, 2026 | The game is called **Minor Delays**. Moderate and Severe Delays are the harder settings | The understatement is the joke. "Expect Delays" was already a board game |

@@ -28,6 +28,8 @@
       "id": "place-state",
       "name": "State",
       "platforms": [
+        "70022",
+        "70023",
         "70041",
         "70042"
       ]

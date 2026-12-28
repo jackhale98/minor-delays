@@ -19,5 +19,10 @@ test.each<[string, (f: LineFolder) => void, RegExp]>([
 	['a platform in two places', (f) => { f.line.stations[1]!.platforms.push(f.line.stations[0]!.platforms[0]!); }, /belongs to both/],
 	['a holiday that runs as nothing', (f) => { f.timetable.dates['2027-02-15'] = 'moonday'; }, /isn't in the timetable/],
 	['a train to a station that isn\'t there', (f) => { f.timetable.days.weekday[0]!.stops[0] = 99; }, /isn't in the list/],
-	['a day with no trains', (f) => { f.timetable.days.sunday = []; }, /no sunday trains/]
+	['a day that\'s missing', (f) => { delete (f.timetable.days as Record<string, unknown>).sunday; }, /nothing for sunday/],
+	['a timetable with no trains', (f) => { f.timetable.days.weekday = f.timetable.days.saturday = f.timetable.days.sunday = []; }, /no trains at all/],
+	['a timetable for other stations', (f) => { f.timetable.stations.splice(3, 1); }, /different list of stations/],
+	['a line listed the wrong way round', (f) => { for (const p of f.timetable.days.weekday) p.direction = p.direction ? 0 : 1; }, /against the order/]
 ])('the check catches %s', (_, change, expected) => expect(broken(change)).toMatch(expected));
+
+test('a line can have a day with no trains, as some ferries do', () => expect(broken((f) => { f.timetable.days.saturday = []; })).toBe(''));
