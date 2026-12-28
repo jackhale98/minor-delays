@@ -8,7 +8,7 @@ import { ROOM } from './view.ts';
 // These rooms are stand-ins from the feel test. The real cars and stations come in the Look stage, from photos of the real ones.
 
 /** What a room needs to know about where it is. */
-export interface Where { kind: RoomKind; width: number; top: number; bottom: number; open: boolean; /** The station's name, for its sign. */ name: string; /** The line's color. */ color: string; doors: number[] }
+export interface Where { kind: RoomKind; width: number; top: number; bottom: number; open: boolean; /** The station's name, for its sign. */ name: string; /** The line's color. */ color: string; doors: number[]; /** How many stations' pages she's read, which are on the shelf at home. */ read?: number; /** In a car: what's riding in it, from keeps/. */ rider?: string }
 /** Drawings from art/things/scraps.txt, by name. */
 export type Scraps = Record<string, Frame>;
 export interface Painted { image: HTMLCanvasElement; /** How it looks once the station runs again. */ lit: HTMLCanvasElement | null; above: string; below: string; /** Lamps that still work in the dark. */ lamps: Lamp[]; /** What stands clear of the water on the floor: the track in a tunnel. */ over: HTMLCanvasElement | null; /** Where its left edge is in the room. */ from: number }

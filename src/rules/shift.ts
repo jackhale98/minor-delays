@@ -121,8 +121,8 @@ export class Shift {
 	throwSwitch(): void {
 		const { run } = this, { fight } = run;
 		if (!fight || this.near?.does !== 'lights') return;
-		const on = fight.kind === 'platform', p = fight.player, { things } = fight;
-		enter(this.content, run, this.#room(on ? 'home' : 'platform'), run.at, { nextWave: 5, waited: run.paid * 60, player: { ...p, charge: 0, trail: [], volley: null, specialWait: Math.max(p.specialWait, 0.6) } });
+		const on = fight.kind === 'platform', p = fight.player, { things, roam } = fight;
+		enter(this.content, run, this.#room(on ? 'home' : 'platform'), run.at, { nextWave: 5, roam, waited: run.paid * 60, player: { ...p, charge: 0, trail: [], volley: null, specialWait: Math.max(p.specialWait, 0.6) } });
 		// What's at home stays put. What the growth left behind goes with it.
 		run.fight!.things = things.filter((t) => t.left === null);
 	}
@@ -332,7 +332,7 @@ export class Shift {
 		run.train = null;
 		run.phase = 'fight';
 		const s = enter(this.content, run, this.#room('stop', this.here), run.at), keep = this.#keep, spot = this.content.rooms[s.fight.room]!.uses?.find((u) => u.does === 'take');
-		if (keep && spot) place(s, this.content.keeps[keep]!.thing, spot.x, spot.y);
+		if (keep && spot) place(s, this.content.keeps[keep]!.thing!, spot.x, spot.y);
 	}
 	/** Leaves it there and goes home, which costs as much as going down. */
 	giveUp(): void { const { run } = this; if (run.phase !== 'over') { run.end = 'gave-up'; run.phase = 'over'; } }

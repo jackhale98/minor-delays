@@ -139,6 +139,8 @@ export interface Room {
 	top: number;
 	bottom: number;
 	things: Spot[];
+	/** Where something at home that won't stay put might be. It's in one of these each time she's there, out of the ones where she has everything it needs. One with no thing is for the drawings to show. */
+	roams?: { has: string[]; thing?: string; x?: number; y?: number }[];
 	dark?: number;
 	darkOpen?: number;
 	/** Patches of floor turn live. */
@@ -161,7 +163,15 @@ export type Worth =
 	/** A ticket. The zones are in order, one more for `every` so many minutes from home, and `luck` is the chance of the next one up. */
 	| { do: 'zone'; zones: string[]; every: number; luck: number };
 /** Something to live with. It's on a station's platform once that's lit, and if she gets home with it, it's there for good. */
-export interface Keep { name: string; /** The station's id. */ at: string; /** What stands on the platform, from things/. */ thing: string; /** Retired. Whoever has it keeps it. */ hidden?: boolean }
+export interface Keep {
+	name: string;
+	/** The station's id, and what stands on its platform, from things/. */
+	at?: string; thing?: string;
+	/** In place of those: it rides the trains, and comes home with her once she's ridden with it on this many days. */
+	rides?: number;
+	/** Retired. Whoever has it keeps it. */
+	hidden?: boolean;
+}
 /** Something people left behind. There's one at every stop, and the train you came on decides which. */
 export interface Find {
 	name: string;

@@ -29,7 +29,7 @@ export interface Camp {
 	/** With `across`, it stands on the far platform, and `y` is counted from there. A station without one goes without the piece. */
 	pieces: { draw: string; x: number; y: number; lit?: number; /** One of the things to bring home, which has to be there. */ has?: string; across?: boolean }[];
 	/** What the things there look like by then. The last that fits is used. With `dark`, only while the lights are out. */
-	looks: { thing: string; draw: string; lit?: number; has?: string; dark?: boolean }[];
+	looks: { thing: string; draw: string; lit?: number; has?: string; /** How many stations' pages she's read. */ read?: number; /** Which of the room's `roams` it has to be. */ roam?: number; dark?: boolean }[];
 }
 /** One way for a room to have turned out. Every list is a deck. Each room shuffles it and takes what it needs from the top, so nothing turns up in it twice. */
 export interface Kind {
@@ -184,9 +184,11 @@ export function calls(room: Layout | Kit): string[] {
 	const slots = room.ways.flat().filter((s) => s !== 'bay' && s !== 'door'), finds = Object.values(room.finds ?? {}).flatMap((f) => calls({ width: room.width, floor: [], ...f }));
 	return [...new Set([...room.floor, ...slots, ...Object.values(room.lamps), ...kinds.flatMap((names) => names.split('+')), ...finds])];
 }
+/** How far along home is: how many other stations are lit, what she's brought back, how many pages she's read, and where whatever won't stay put is. */
+export interface Settled { lit?: number; has?: readonly string[]; read?: number; roam?: number | null; dark?: boolean }
 /** A station with people living in it. */
-export function settle(layout: Layout, camp: Camp, sheet: Record<string, Frame>, lit: number, has: readonly string[] = [], dark = false): Layout {
-	const there = (p: { lit?: number; has?: string }) => (p.lit ?? 0) <= lit && (p.has === undefined || has.includes(p.has));
+export function settle(layout: Layout, camp: Camp, sheet: Record<string, Frame>, { lit = 0, has = [], read = 0, roam = null, dark = false }: Settled): Layout {
+	const there = (p: Partial<Camp['looks'][number]>) => (p.lit ?? 0) <= lit && (p.read ?? 0) <= read && (p.has === undefined || has.includes(p.has)) && (p.roam === undefined || p.roam === roam);
 	const here = camp.pieces.filter((p) => there(p) && (!p.across || layout.across !== undefined));
 	return {
 		...layout, looks: { ...layout.looks, ...Object.fromEntries(camp.looks.filter((l) => there(l) && (dark || !l.dark)).map((l) => [l.thing, l.draw])) },
@@ -202,11 +204,11 @@ export function together(sheets: Sheet[]): Record<string, Frame> {
 
 /**
  * Deals out a room. The same name in the same kind of room always gets the same one, and a piece added later leaves most rooms as
- * they were. `load`, from 0 to 1, is how full the train is: it only changes how much growth there is.
+ * they were. `load`, from 0 to 1, is how full the train is: it only changes how much growth there is. `rider` is something from keeps/ that's in this car today.
  */
-export function deal(kit: Kit, name: string, room: string, load: number): Layout {
+export function deal(kit: Kit, name: string, room: string, load: number, rider?: string): Layout {
 	const found = kit.finds?.[name];
-	if (found) return { width: kit.width, floor: kit.floor, ...found };
+	if (found) return seat(kit, { width: kit.width, floor: kit.floor, ...found }, rider);
 	const roll = (what: string) => hash(`${name}/${what}`), shuffled = <T extends string | number>(what: string, deck: readonly T[]) => [...deck].sort((a, b) => roll(`${what}/${b}`) - roll(`${what}/${a}`));
 	const round = (/^\d+$/.test(name) ? Number(name) : roll('way')) % kit.ways.length, slots = kit.ways[round]!, kind = Object.values(kit.kinds).find((k) => !k.rooms || k.rooms.includes(room))!;
 	const where = (what: string) => slots.flatMap((s, i) => (s === what ? [i] : [])), bays: string[] = [...slots];
@@ -221,8 +223,15 @@ export function deal(kit: Kit, name: string, room: string, load: number): Layout
 	const growth = shuffled('growth', kind.growth ?? []), near = where('bay').filter((i) => i !== at && !bays[i]!.includes('+')).sort((a, b) => Math.abs(a - at) - Math.abs(b - at) || a - b);
 	const spread = Object.fromEntries(near.slice(0, Math.round(load * 2)).map((i) => [i, growth.shift()]));
 	const lit = slots.flatMap((s, i) => (kit.lamps[s] && roll(`lamp/${i}`) % 10 < kind.works ? [i] : []));
-	return {
+	return seat(kit, {
 		width: kit.width, floor: kit.floor, working: lit, also: kind.also?.[round],
 		bays: bays.map((bay, i) => { const [base, ...more] = bay.split('+'); return [base!, kind.gaps?.[round]?.[i], kit.lamps[slots[i]!], kind.over?.[slots[i]!], ...more, spread[i]].filter((x) => !!x) as string[]; })
-	};
+	}, rider);
+}
+/** Finds whatever is riding in a car somewhere to sit: the emptiest of the bays nobody's done anything to, and the one nearest the middle of those. */
+function seat(kit: Kit, layout: Layout, rider?: string): Layout {
+	if (!rider) return layout;
+	const seats = new Set(Object.values(kit.kinds).flatMap((k) => k.plain)), { bays } = layout, middle = (bays.length - 1) / 2;
+	const at = bays.flatMap((b, i) => (seats.has(b[0]!) ? [i] : [])).sort((a, b) => bays[a]!.length - bays[b]!.length || Math.abs(a - middle) - Math.abs(b - middle))[0];
+	return { ...layout, bays: bays.map((b, i) => (i === at ? [...b, `in-${rider}`] : b)) };
 }

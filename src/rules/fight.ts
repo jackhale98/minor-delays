@@ -36,7 +36,7 @@ export function enter(content: FightContent, run: Run, room: string, where: numb
 	const fight: Fight = {
 		room, kind: r.kind, width: r.width, top: r.top, bottom: r.bottom, open, dark: alert?.dark ?? (open && r.darkOpen !== undefined && !more.calm ? r.darkOpen : dark), shorts: !more.calm && !!(r.shorts || alert?.shorts),
 		time: 0, pause: 0, player: player(r.width / 2, (r.top + r.bottom) / 2), growth: [], coming: [], shots: [], spits: [], things: [], wires: [], hearts: [], bait: null,
-		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, nests: 0, door: null, calm: false, asked: false, over: null, ending: 0, happened: [], pressed: { dash: false, special: false, bait: false }, ...more
+		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, roam: null, nests: 0, door: null, calm: false, asked: false, over: null, ending: 0, happened: [], pressed: { dash: false, special: false, bait: false }, ...more
 	};
 	run.fight = fight;
 	const at = run.stations[where]!, last = run.log.rooms.at(-1);
@@ -47,6 +47,10 @@ export function enter(content: FightContent, run: Run, room: string, where: numb
 		const kind = spot.thing ?? madeOf[spot.role!];
 		if (kind && (!spot.has || run.has.includes(spot.has))) place(s, kind, spot.x, spot.y, spot.size);
 	}
+	const could = (r.roams ?? []).flatMap((spot, i) => (spot.has.every((id) => run.has.includes(id)) ? [i] : []));
+	fight.roam ??= could.length ? could[Math.floor(random(run) * could.length)]! : null;
+	const spot = r.roams?.[fight.roam ?? -1];
+	if (spot?.thing) place(s, spot.thing, spot.x!, spot.y!);
 	return s;
 }
 

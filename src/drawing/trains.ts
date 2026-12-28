@@ -10,7 +10,7 @@ import { picture } from './rooms.ts';
 import { blank } from './sprites.ts';
 
 /** A train as the picture needs to know it. */
-export interface TrainId { trip: string; direction: 0 | 1; /** The numbers of its cars, front to back, or an empty list if the feed doesn't say. */ cars: string[]; /** How full each of them is. */ loads: string[]; /** Which station it's at, as the gap between two cars stops in the same place for everyone there. */ station: number }
+export interface TrainId { trip: string; direction: 0 | 1; /** The numbers of its cars, front to back, or an empty list if the feed doesn't say. */ cars: string[]; /** How full each of them is. */ loads: string[]; /** Which station it's at, as the gap between two cars stops in the same place for everyone there. */ station: number; /** What's riding in which of its cars. */ riders?: { id: string; at: number }[] }
 /** A block of light, in the room. */
 type Pane = [x: number, y: number, w: number, h: number];
 interface Car { image: HTMLCanvasElement; fit: Outfit | null }
@@ -77,11 +77,12 @@ export class Trains {
 	/** What a train's cars are made of, or nothing if nobody has drawn the line's trains yet. */
 	#fit(who: TrainId): Map<string, Outfit> | null {
 		if (!this.#out || !this.#kit) return null;
-		const names = carsOf(who), key = `${names}/${who.loads}`;
-		if (!this.#fits.has(key)) this.#fits.set(key, outfits(this.#kit, this.#out, this.#sheet, names, (name) => settled(name, this.#rooms)!, (name) => LOAD[who.loads[names.indexOf(name)]!] ?? 0.6));
+		const names = carsOf(who), key = this.#train(who);
+		if (!this.#fits.has(key)) this.#fits.set(key, outfits(this.#kit, this.#out, this.#sheet, names, (name) => settled(name, this.#rooms)!, (name) => LOAD[who.loads[names.indexOf(name)]!] ?? 0.6, (name) => who.riders?.find((r) => names[r.at] === name)?.id));
 		return this.#fits.get(key)!;
 	}
-	#key(who: TrainId, name: string): string { return `${name}/${who.loads}/${carsOf(who)}`; }
+	#train(who: TrainId): string { return `${carsOf(who)}/${who.loads}/${(who.riders ?? []).map((r) => r.id + r.at)}`; }
+	#key(who: TrainId, name: string): string { return `${name}/${this.#train(who)}`; }
 	#look(who: TrainId, name: string): Car {
 		const key = this.#key(who, name), made = this.#cars.get(key);
 		if (made) return made;
@@ -109,7 +110,7 @@ export class Trains {
 
 	/** Gets a little more of a train ready: a few new pieces, or one car out of pieces it has. So it's all there before it's seen, and never painted in one go. The one before it is forgotten. Returns whether there was anything left to do. */
 	prepare(who: TrainId): boolean {
-		const coming = `${who.cars}/${who.trip}/${who.loads}`;
+		const coming = `${who.trip}/${this.#train(who)}`;
 		if (coming !== this.#coming) { this.#coming = coming; this.clear(); }
 		const next = carsOf(who).find((name) => !this.#cars.has(this.#key(who, name)));
 		if (!next) return false;

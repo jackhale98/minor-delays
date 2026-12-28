@@ -58,16 +58,16 @@ export interface Outfit {
 const sort = (draw: string) => draw.replace(/-(left|right)$/, '');
 
 /** Works out a whole train. `room` gives a car's layout in the rules, and `load` how far the growth has got in it, from 0 to 1. It makes no difference which end is the front. */
-export function outfits(kit: Kit, out: Outside, sheet: Record<string, Frame>, names: readonly string[], room: (name: string) => string, load: (name: string) => number): Map<string, Outfit> {
+export function outfits(kit: Kit, out: Outside, sheet: Record<string, Frame>, names: readonly string[], room: (name: string) => string, load: (name: string) => number, rider: (name: string) => string | undefined = () => undefined): Map<string, Outfit> {
 	// Cars somebody laid out by hand come first, so they keep everything they have.
 	const order = [...names].sort((a, b) => Number(!!out.styles[b]) - Number(!!out.styles[a]) || (a < b ? -1 : 1)), taken = new Set<string>();
 	// The growth comes last on every car, so a fuller train never moves the rest.
-	return new Map(order.map((name) => [name, outfit(kit, out, sheet, name, room(name), load(name), taken)] as const).map(([name, finish]) => [name, finish()]));
+	return new Map(order.map((name) => [name, outfit(kit, out, sheet, name, room(name), load(name), taken, rider(name))] as const).map(([name, finish]) => [name, finish()]));
 }
 /** One car, all but the growth. `taken` is what the rest of its train already has, and what this one gets is added to it. What it returns adds the growth. */
-function outfit(kit: Kit, out: Outside, sheet: Record<string, Frame>, name: string, room: string, load: number, taken: Set<string>): () => Outfit {
+function outfit(kit: Kit, out: Outside, sheet: Record<string, Frame>, name: string, room: string, load: number, taken: Set<string>, rider?: string): () => Outfit {
 	const roll = (what: string) => hash(`${name}/outside/${what}`), shuffled = <T extends string>(what: string, deck: readonly T[]) => [...deck].sort((a, b) => roll(`${what}/${b}`) - roll(`${what}/${a}`));
-	const wide = (draw: string) => sheet[draw]!.rows[0]!.length, inside = deal(kit, name, room, load);
+	const wide = (draw: string) => sheet[draw]!.rows[0]!.length, inside = deal(kit, name, room, load, rider);
 	const style = out.styles[name] ?? out.styles[Object.entries(kit.kinds).find(([, k]) => !k.rooms || k.rooms.includes(room))![0]]!;
 	// Where each thing inside is, by how far along the car.
 	let along = 0;
@@ -88,9 +88,12 @@ function outfit(kit: Kit, out: Outside, sheet: Record<string, Frame>, name: stri
 	// What's painted on, what shows from inside, what was stuck on, then what the years left.
 	const near = windows.map((_, i) => i).sort((a, b) => Math.abs(windows[a]![0] + 9 - first) - Math.abs(windows[b]![0] + 9 - first));
 	if (out.painted[name]) put(out.painted[name]!, roll('given') % out.width, true);
+	// It always gets a window to itself.
+	const it = found.find((f) => f.draw === `in-${rider}`);
+	if (it && out.shows[it.draw]) put(out.shows[it.draw]!, it.x, true);
 	/** Puts out what shows of these, up to so many. */
 	const show = (things: typeof found, most: number) => { for (const f of things) if (most > 0 && out.shows[f.draw] && put(out.shows[f.draw]!, f.x)) most--; };
-	show(found.filter((f) => !spreads.has(f.draw)), style.most);
+	show(found.filter((f) => f !== it && !spreads.has(f.draw)), style.most);
 	let more = style.count ?? 0;
 	for (const piece of shuffled('extras', style.extras ?? [])) if (more > 0 && put(piece, roll(piece) % out.width)) more--;
 	if (!out.painted[name] && roll('years') % 10 < style.years) shuffled('loose', out.years).some((piece) => put(piece, roll(piece) % out.width));

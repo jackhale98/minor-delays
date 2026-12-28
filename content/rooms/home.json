@@ -23,6 +23,11 @@
     { "thing": "bear", "x": 396, "y": 130, "has": "bear" },
     { "thing": "beach-chair", "x": 430, "y": 146, "has": "beach-chair" }
   ],
+  "roams": [
+    { "has": ["cat"] },
+    { "has": ["cat", "rug"], "thing": "cat-rug", "x": 252, "y": 143 },
+    { "has": ["cat", "fish"], "thing": "cat-fish", "x": 296, "y": 172 }
+  ],
   "uses": [
     { "does": "map", "x": 88, "y": 112, "reach": 30 },
     { "does": "weapons", "x": 194, "y": 112, "reach": 30 },

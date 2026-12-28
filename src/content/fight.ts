@@ -59,11 +59,12 @@ const SHAPES = {
 		kind: oneOf(...ROOMS), name: maybe(word), width: more, top: amount, bottom: more, dark: maybe(amount), darkOpen: maybe(amount), shorts: maybe(flag), doors: maybe(list(amount, 1)), hidden: maybe(flag),
 		uses: maybe(list(fields<Use>({ does: oneOf(...USES.home, ...USES.stop), x: amount, y: amount, reach: more }))),
 		things: list(fields<{ x: number; y: number; size?: number; has?: string; thing?: string; role?: string }>({ x: amount, y: amount, size: maybe(more), has: maybe(word), thing: maybe(word), role: maybe(word) })),
+		roams: maybe(list(fields<NonNullable<Room['roams']>[number]>({ has: list(word), thing: maybe(word), x: maybe(amount), y: maybe(amount) }))),
 		joins: maybe(list(fields<{ enemy: string } & Found>({ enemy: word, ...found }))),
 		nests: maybe(fields<NonNullable<Room['nests']>>({ enemy: word, from: list(amount, 1), perMinute: amount }))
 	}),
 	finds: fields<Find>({ name: word, board: word, one: word, text: word, many: word, worth: worth(), onFoot: maybe(flag), hidden: maybe(flag) }),
-	keeps: fields<Keep>({ name: word, at: word, thing: word, hidden: maybe(flag) }),
+	keeps: fields<Keep>({ name: word, at: maybe(word), thing: maybe(word), rides: maybe(more), hidden: maybe(flag) }),
 	voices: fields<FightContent['voices'][string]>({ name: word, color })
 };
 const shifts = fields<FightContent['shifts']>({
@@ -133,6 +134,11 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		if (r.bottom - r.top < 60 || r.width < 120) say(`rooms/${id}: it's too small to fight in. Is its bottom below its top?`);
 		if (r.nests && r.width < 300) say(`rooms/${id}: its nests need a width of at least 300, to keep them away from where you start.`);
 		if (r.nests && c.enemies[r.nests.enemy]?.hidden) say(`rooms/${id}: its nests are ${r.nests.enemy}, which is hidden.`);
+		for (const spot of r.roams ?? []) {
+			known(c.things, spot.thing, `rooms/${id}`, 'thing');
+			for (const has of spot.has) known(c.keeps, has, `rooms/${id}`, 'thing to bring home');
+			if (spot.thing && !(spot.x! <= r.width && spot.y! >= r.top && spot.y! <= r.bottom)) say(`rooms/${id}: its ${spot.thing} needs an x and a y inside the room.`);
+		}
 		for (const spot of r.things) {
 			known(c.things, spot.thing, `rooms/${id}`, 'thing');
 			known(c.keeps, spot.has, `rooms/${id}`, 'thing to bring home');
@@ -166,6 +172,8 @@ export function checkKeeps(c: FightContent, stations: readonly string[]): string
 	const problems: string[] = [], at = new Map<string, string>();
 	for (const [id, k] of Object.entries(c.keeps)) {
 		if (k.hidden) continue;
+		if (k.rides ? k.at || k.thing : !k.at || !k.thing) problems.push(`keeps/${id}: it needs either "at" and "thing", or "rides".`);
+		if (!k.at || !k.thing) continue;
 		if (!stations.includes(k.at)) problems.push(`keeps/${id}: there's no station called "${k.at}".`);
 		if (!Object.hasOwn(c.things, k.thing)) problems.push(`keeps/${id}: there's no thing called "${k.thing}".`);
 		if (at.has(k.at)) problems.push(`keeps/${id}: ${at.get(k.at)} is already at ${k.at}, and there's only room for one.`);

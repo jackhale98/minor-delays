@@ -3,6 +3,8 @@ import { fightContent, home, lines, map } from '../src/content/index.ts';
 import { scheduled } from '../src/trains/timetable.ts';
 import { cargo } from '../src/rules/finds.ts';
 import { money } from '../src/play/words.ts';
+import { aboard } from '../src/play/rider.ts';
+import { serviceDay } from '../src/trains/clock.ts';
 import type { Game } from '../src/play/game.svelte.ts';
 import alerts from './recorded/alerts-blue.json' with { type: 'json' };
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
@@ -1294,6 +1296,36 @@ describe('out and back', () => {
 		const { cents, tickets } = after;
 		expect(await reads('Between', game)).toContain(`You have ${money(cents)}`);
 		for (const zone of Object.keys(tickets)) expect(await reads('Between', game)).toContain(`Zone ${zone} ticket`);
+	});
+	test('the cat comes home with her after three different days in its car', async () => {
+		const some = vehicles.data.find((v) => v.relationships.route.data.id === LINE)!, saved = () => JSON.parse(kept.get('minor-delays.save')!) as { met: Record<string, string[]>; has: string[] };
+		// Every train is the same two cars, so it's in one of the two at the platform.
+		const trains = () => { const names = [...new Set(due(at, 1).map((d) => `live-${d.trip}`))]; return names.map((id) => { const v = structuredClone(some); v.relationships.trip.data.id = id; v.attributes.carriages.length = 2; return v; }); };
+		const days = ['2026-12-21', '2026-12-22'];
+		for (const [met, home] of [[[], false], [days, true]] as const) {
+			near({ met: { cat: met } });
+			feed = (url) => (url.includes('/vehicles') ? { data: trains() } : twin(at)());
+			const game = await open(NOON), seen: number[] = [];
+			await wait(1.5);
+			hurry(game);
+			await until(tend(game, () => game.message.endsWith(' train')), 120);
+			const cars = some.attributes.carriages.slice(0, 2).map((c) => c.label), its = aboard('cat', serviceDay(Date.now(), lines.get(LINE)!.line.timezone).date, { service: 'x', cars }, cars)!;
+			stand(game, game.cars.findIndex((c) => c.name === `Car ${cars[its]}`));
+			game.controls.key('KeyW', true);
+			await until(tend(game, () => game.title.startsWith('Next stop')), 15);
+			game.controls.key('KeyW', false);
+			seen.push(saved().met.cat!.length);
+			await finish(game);
+			await wait(0.5);
+			game.getOff();
+			await wait(1);
+			Object.assign(peek(game), { at: peek(game).home, phase: 'fork' });
+			game.getOff();
+			expect(seen).toEqual([met.length + 1]);
+			expect(game.ended.home).toBe(true);
+			expect([saved().has.includes('cat'), game.ended.kept.includes('the cat')]).toEqual([home, home]);
+			game.quit();
+		}
 	});
 	test('getting off where the lights are already on is a camp too', async () => {
 		near();
