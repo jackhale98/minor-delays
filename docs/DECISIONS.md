@@ -4,6 +4,19 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 28, 2026 | The game gets background music. It should be catchy, engaging and interesting. Somebody who didn't make it reviews it, then the owner listens | The owner asked for it |
+| Dec 28, 2026 | The landing page says "Not associated with the MBTA." | The owner asked for it. The game uses the MBTA's public data |
+| Dec 28, 2026 | The signs already drawn that aren't on the landing page can be used elsewhere in the game | The owner's idea. Taken to mean the spare ads, in the trains and stations |
+| Dec 28, 2026 | Skipping the wait is something you find and use up. You start with two and can hold three. The tunnel is open when your next train is more than 10 minutes off | The owner's idea and their yes to the numbers. The real trains matter more when you can't always wave the wait away |
+| Dec 28, 2026 | The calmer wall map is the one to build: every name readable, two drawings at most, one thing about each stop | The owner said yes after seeing it |
+| Dec 28, 2026 | State's drawings go in, with the new barricades and the current in the puddles | The owner said yes after seeing them |
+| Dec 28, 2026 | The landing page has two or three very good ads, met one at a time as you scroll | The owner would sooner have a few good jokes than a car packed with them |
+| Dec 28, 2026 | You collect two things: old fare cards with whatever's left on them, which pay for weapons, and Commuter Rail tickets by zone, which pay for you. The game never says CharlieCard | The owner wanted a currency that belongs to Boston, and said yes to these two. The MBTA has filed for a trademark on the name |
+| Dec 28, 2026 | The finished growth, Blue Line cars and Maverick go in, once Maverick's bench is against the wall | The owner said yes after seeing them |
+| Dec 28, 2026 | A new game starts with State dark and overrun. You take it back, and then it's home | The owner's idea. It teaches the fight and makes the place yours |
+| Dec 28, 2026 | You can travel either way, outbound or inbound | The owner asked for it. Riding home needs it too |
+| Dec 28, 2026 | The outsides of the trains should be more charming and interesting | The owner asked for it. The plan suggests how |
+| Dec 28, 2026 | Benches go on the far side of the platform from the tracks | The owner pointed it out. It's how the T is |
 | Dec 28, 2026 | The train home is a real one. Try it with no skipping the wait. Camp is how you save and leave | The owner's idea. If you can always save and go, waiting for the real train is a choice |
 | Dec 28, 2026 | You're paid for stops by how far out they are. Ride home and you keep all of it, go down and you keep half | The owner said this grind works |
 | Dec 28, 2026 | What you collect belongs to Boston, such as old fare cards or Commuter Rail tickets that are worth different amounts | The owner wanted something more particular to Boston than copper and fuses |
@@ -46,9 +59,9 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 - Two clocks: menus on the platform hold the next train for up to two minutes. Rides play at about three times life speed, using the real train's live times, read again at every stop. It's in the feel test to try.
 - The web address people will use. Suggested: `delays.standclear.org`. Settle it before the landing page goes up, because saves and passkeys don't move between addresses.
 - What the surroundings do on the lines after the Blue Line.
-- Home: what's in it, and whether the hold-out starts with a switch. The plan has a suggestion.
-- What the two things you collect are, exactly. Suggested: old fare cards with whatever's left on them for weapons, and Commuter Rail tickets by zone for you. The name CharlieCard stays out, because the MBTA has filed for a trademark on it.
-- Whether you can still skip the wait at home when you set out. Suggested: yes, once a trip.
+- Whether a skip works on the way home too. Suggested: yes. The owner can try it that way first.
+- What tickets buy, and whether you get cards or tickets at a stop, never both. The plan has a suggestion.
+- Home: what's in it, and whether the hold-out starts with a switch. The plan has a suggestion, and the switch is built to try.
 - Changing lines. The owner wants it to be slick. The plan suggests running through the real passage to catch a real train on the other line.
 - Places beyond the stations: which comes first, and what unlocks what. Suggested: Aquarium, with rubber boots from the survivor who comes home from there.
 - The 12 Blue Line station ideas: which should change?
