@@ -4,6 +4,11 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 28, 2026 | The quiet ride is seen from outside, through the car's windows | The owner's pick of three rough versions |
+| Dec 28, 2026 | How hard a station is goes by real minutes from home, not the number of stops | The owner agreed. It works on every line, and the ends of Blue and Orange come out about even |
+| Dec 28, 2026 | Riding past lit stations is worth a power for every two of them | The owner agreed. With one for the whole ride, lighting stations made the far ones harder |
+| Dec 28, 2026 | The creature that has State on the first night comes back later as a boss | The owner agreed |
+| Dec 28, 2026 | Giving up after one stop costs nothing | The owner agreed. One stop earns too little to be worth a rule |
 | Dec 28, 2026 | A new character isn't meant to have it easy, and the far end is for one you've built up | The owner wants it in the spirit of Hades |
 | Dec 28, 2026 | The Orange Line comes in once one full Blue Line trip works, with plain art at first. Blue's later stations and bosses come after | The owner asked for it, and a second line shows early what the game can't do yet. State is on both |
 | Dec 28, 2026 | Past stations you've lit, the real train decides the ride: Quiet is a passenger ride of about 30 seconds, Busy is one fight, and Packed is one at every stop | The owner asked what those rides should look like on live train data. Nine easy fights to reach the hard part would be a chore, and this makes the board matter more |

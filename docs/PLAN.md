@@ -136,6 +136,7 @@ So it isn't too harsh by day: that's about as long as it takes to pick a weapon 
 *Also suggested:*
 
 - **Giving up is the same as going down.** Choosing "Give up, go home" from the pause menu keeps half and loses your powers.
+- If you'd found only one thing, you keep it, so giving up after one stop costs nothing. The owner agreed to leave it that way.
 - The game saves at every lit platform in case your phone dies. Somebody could close it to get out of losing, as they can in Hades, and that's fine in a game you play alone.
 
 What should keep it from being a chore, also suggested:
@@ -174,7 +175,8 @@ With nothing bought, on an ordinary weekday, the test bot lights a station this 
 | Middling, everything bought | 95% | 85% | 65% |
 
 - Each stretch adds something new to deal with, and not just more health. On the Blue Line that's water and eels under the harbor, the overhead wire from Airport, and growth of its own at the beach.
-- Each line sets its own range. Counting stops wouldn't work on the Green Line, which has 69.
+
+**Distance is real minutes from home, not stops.** The owner agreed. Forest Hills is 17 minutes from State, Oak Grove 16 and Wonderland 18, so the three ends come out about as hard as each other. Counting stops wouldn't work on the Green Line, which has 69 stations. The game still counts stops until that's built.
 
 ### Choosing a car
 
@@ -194,18 +196,18 @@ State to Wonderland takes the real train 18 minutes. As nine fights it takes six
 
 | Train | Past lit stations |
 | --- | --- |
-| Quiet | No fight. You're a passenger for about 30 seconds, and somebody aboard gives you a power |
-| Busy | One fight, with whatever got on, and one power |
+| Quiet | No fight. You're a passenger for about 30 seconds, and people aboard give you powers |
+| Busy | One fight, with whatever got on, and the same powers as the quiet one |
 | Packed | A fight and a power at every stop |
 
-- **On the quiet one, the people you brought home are in the seats.** Lit platforms go by in the windows, with somebody waiting on them.
+- **On the quiet one, you look in from outside, through the car's windows.** The owner picked that over sitting in the car and riding alongside. The people you brought home are in the seats, and lit platforms go by in the glass with somebody waiting on them.
 - **Real trains pass the other way,** where the feed says you'd meet them. That's about eight on the way to Wonderland at rush hour.
 - **Then the lights stop.** The windows go dark after the last lit station, and the fighting starts.
 - **An alert brings the growth back** to that stretch until the MBTA clears it. The stations stay lit.
 
 *Suggested:* each station gives its power once a trip, so the ride home doesn't give any. That's how stops work now.
 
-*Suggested:* on a quiet or busy train, a power for every two lit stations you ride past, not one for the whole ride. With one, lighting the line made its far end harder, which is backward. Two bots tried it, a middling one and a practiced one, 60 times each with the rivet gun. This is how often they got home from the first dark station:
+**On a quiet or busy train, there's a power for every two lit stations you ride past,** not one for the whole ride. The owner agreed. With one, lighting the line made its far end harder, which is backward. Two bots tried it, a middling one and a practiced one, 60 times each with the rivet gun. This is how often they got home from the first dark station:
 
 | Lit stations before it | Practiced: all dark | One power | One for every two | Middling: all dark | One power | One for every two |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -320,6 +322,8 @@ Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbt
 **Start with three on the Blue Line:** current in water, breakable panels, and the wire coming down. Riding through Airport then changes the fight halfway through a shift. More only once those are fun.
 
 **Each boss tests one rule and belongs to its place.** Aquarium's punishes standing in water. Orient Heights' is a runaway train that uses the brakes against you. Wonderland's is the fairground itself, and you win by cutting its power.
+
+**The big creature that has State on the first night comes back later as a boss.** The owner agreed. Which line it turns up on isn't settled.
 
 *Suggested for later lines:* the Green Line has four branches, so its boss has four heads. An alewife is a fish, so the Red Line's is one, and it's enormous. The smallest line, Mattapan, gets the smallest boss.
 
