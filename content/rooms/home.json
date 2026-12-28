@@ -6,15 +6,19 @@
   "dark": 0,
   "doors": [90, 230, 370],
   "things": [
-    { "thing": "wall-map", "x": 112, "y": 108 },
-    { "thing": "workbench", "x": 196, "y": 108 },
-    { "thing": "light-switch", "x": 322, "y": 112 },
+    { "thing": "shut-passage", "x": 32, "y": 124 },
+    { "thing": "wall-map", "x": 121, "y": 108 },
+    { "thing": "workbench", "x": 194, "y": 108 },
+    { "thing": "book-shelf", "x": 266, "y": 108 },
+    { "thing": "light-switch", "x": 324, "y": 112 },
+    { "thing": "kettle", "x": 202, "y": 172 },
+    { "thing": "bench", "x": 240, "y": 172 },
     { "thing": "column", "x": 160, "y": 112, "size": 5 },
     { "thing": "column", "x": 300, "y": 112, "size": 5 }
   ],
   "uses": [
-    { "does": "map", "x": 112, "y": 112, "reach": 30 },
-    { "does": "weapons", "x": 196, "y": 112, "reach": 30 },
-    { "does": "lights", "x": 322, "y": 114, "reach": 24 }
+    { "does": "map", "x": 121, "y": 112, "reach": 30 },
+    { "does": "weapons", "x": 194, "y": 112, "reach": 30 },
+    { "does": "lights", "x": 324, "y": 114, "reach": 24 }
   ]
 }

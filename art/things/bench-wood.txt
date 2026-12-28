@@ -1,0 +1,33 @@
+# The same bench in wood, which State uses.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 1
+hides 22
+
+[whole]
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kgGkcccccccccccccccccccccccccccccccccccccckgGk
+kgGkBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBkgGk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kkcccckgGqkccccccccckgGqkccccccccckgGqkccccckk
+kkCCCCkgGqkBBBCCCCCCkgGqkCCBBBBBBBkgGqkCCCCCkk
+kkBBBBkgkqkBBBBBBBBBkgkqkBBBBBBBBBkgkqkBBBBBkk
+kkkkkkkgGqkkkkkkkkkkkgGqkkkkkkkkkkkgGqkkkkkkkk
+kkkkkkkgGqkkkkkkkkkkkgGqkkkkkkkkkkkgGqkkkkkkkk
+.kcccckgGqkccccccccckgGqkccccccccckgGqkccccck.
+.kCCCCkgGqkCCCCCBBBBkgGqkCCCCCCCCBkgGqkCCCCCk.
+.kBBBBkgkqkBBBBBBBBBkgkqkBBBBBBBBBkgkqkBBBBBk.
+.kkkkkkgGqkkkkkkkkkkkgGqkkkkkkkkkkkgGqkkkkkkk.
+.kkkkkkgGqkkkkkkkkkkkgGqkkkkkkkkkkkgGqkkkkkkk.
+.kcccckgGqkccccccccckgGqkccccccccckgGqkccccck.
+.kCCCBkgGqkBCCCCCCCCkgGqkCCCCBBBBBkgGqkCCCCCk.
+.kBBBBkgkqkBBBBBBBBBkgkqkBBBBBBBBBkgkqkBBBBBk.
+.kkkkkkgGqkkkkkkkkkkkgGqkkkkkkkkkkkgGqkkkkkkk.
+....kkkgGqkkkkkkkkkkkgGqkkkkkkkkkkkgGqkkkk....
+....kkkgGqkkkkkkkkkkkgGqkkkkkkkkkkkgGqkkkk....
+....kkkgGqkkkkkkkkkkkgGqkkkkkkkkkkkgGqkkkk....
+......kgGqk.........kgGqk.........kgGqk.......
+......kgGqk.........kgGqk.........kgGqk.......
+....kkkkkkkkk.....kkkkkkkkk.....kkkkkkkkk.....
+....kgggGGGGk.....kgggGGGGk.....kgggGGGGk.....
+....kkkkkkkkk.....kkkkkkkkk.....kkkkkkkkk.....

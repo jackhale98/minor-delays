@@ -20,8 +20,17 @@
       "torn": {
         "rooms": ["car-benches"],
         "events": [
-          "wide+in-sign@bay", "pair+in-sign-left@bay", "advert+in-ad@bay", "route+in-map@bay", "cab+in-cab@cab", "cab+in-cab-vent@cab",
-          "cab+in-cab-box@cab", "door+in-door-panel@door", "door+in-door-sign@door", "wide@bay", "pair@bay"
+          "wide+in-sign@bay",
+          "pair+in-sign-left@bay",
+          "advert+in-ad@bay",
+          "route+in-map@bay",
+          "cab+in-cab@cab",
+          "cab+in-cab-vent@cab",
+          "cab+in-cab-box@cab",
+          "door+in-door-panel@door",
+          "door+in-door-sign@door",
+          "wide@bay",
+          "pair@bay"
         ],
         "worn": [
           "pair+smashed",
@@ -47,8 +56,17 @@
       "blackout": {
         "rooms": ["car-blackout"],
         "events": [
-          "wide+in-sign@bay", "pair+in-sign-left@bay", "advert+in-ad@bay", "route+in-map@bay", "cab+in-cab@cab", "cab+in-cab-vent@cab",
-          "cab+in-cab-box@cab", "door+in-door-panel@door", "door+in-door-sign@door", "wide@bay", "pair@bay"
+          "wide+in-sign@bay",
+          "pair+in-sign-left@bay",
+          "advert+in-ad@bay",
+          "route+in-map@bay",
+          "cab+in-cab@cab",
+          "cab+in-cab-vent@cab",
+          "cab+in-cab-box@cab",
+          "door+in-door-panel@door",
+          "door+in-door-sign@door",
+          "wide@bay",
+          "pair@bay"
         ],
         "worn": [
           "pair+smashed",
@@ -70,8 +88,17 @@
       },
       "ordinary": {
         "events": [
-          "wide+in-sign@bay", "pair+in-sign-left@bay", "advert+in-ad@bay", "route+in-map@bay", "cab+in-cab@cab", "cab+in-cab-vent@cab",
-          "cab+in-cab-box@cab", "door+in-door-panel@door", "door+in-door-sign@door", "wide@bay", "pair@bay"
+          "wide+in-sign@bay",
+          "pair+in-sign-left@bay",
+          "advert+in-ad@bay",
+          "route+in-map@bay",
+          "cab+in-cab@cab",
+          "cab+in-cab-vent@cab",
+          "cab+in-cab-box@cab",
+          "door+in-door-panel@door",
+          "door+in-door-sign@door",
+          "wide@bay",
+          "pair@bay"
         ],
         "worn": [
           "pair+smashed",
@@ -153,5 +180,17 @@
         "working": [5]
       }
     }
+  },
+  "outside": {
+    "width": 460,
+    "floor": [],
+    "bays": [["out-left"], ["out-door"], ["out-side"], ["out-door"], ["out-side"], ["out-door"], ["out-right"]],
+    "past": {"left": ["out-gap", "out-tail"], "right": ["out-gap", "out-left", "out-door", "out-stub"]}
+  },
+  "outside-open": {
+    "width": 460,
+    "floor": [],
+    "bays": [["out-left"], ["out-open"], ["out-side"], ["out-open"], ["out-side"], ["out-open"], ["out-right"]],
+    "past": {"left": ["out-gap", "out-tail"], "right": ["out-gap", "out-left", "out-open", "out-stub"]}
   }
 }

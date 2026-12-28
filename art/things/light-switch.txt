@@ -1,31 +1,53 @@
-# A stand-in, until the real one is drawn and approved.
+# The switch that turns the lights out. The little lamp on top stays on, so you can find it again.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
 
-foot 1
+foot 2
+hides 13
 
 [whole]
-kkkkkkkkkkkk
-kqqqqqqqqqqk
-kqqqqqqqqqqk
-kqqqqqqqqqqk
-kqqqqaaqqqqk
-kqqqqaaqqqqk
-kqqqqaaqqqqk
-kqqqqaaqqqqk
-kqqqqaaqqqqk
-kqqqqqqqqqqk
-kqqqqqqqqqqk
-kqqqqqqqqqqk
-kqqqqqqqqqqk
-kqqqqqqqqqqk
-kqqqqqqqqqqk
-kkkkkkkkkkkk
-.....GG.....
-.....GG.....
-.....GG.....
-.....GG.....
-.....GG.....
-.....GG.....
-.....GG.....
-.....GG.....
-.....GG.....
-.....GG.....
+.............kk.............
+............kaak............
+...........kawwak...........
+.....kkkkkkkaaaakkkkkkk.....
+.....kooooooooooooooook.....
+.kkkkkOoooooooooOOOOOOkkkkk.
+.kykkkOOOOOOOOOOOOOOOOkyyyk.
+.kyykkOOOOOOOOOOOOOOOOkkyyk.
+.kyyykkkkkkkkkkkkkkkkkkkkyk.
+.kyyykkkkkokkkkkkokkkkkkkkk.
+.kkyykmmmkokmmmmkokmmmkkkkk.
+.kkkykmggkokggggkokgGGkykkk.
+.kkkkkmggkokggggkokgGGkyykk.
+.kkkkkmgkkokkggkkokkGGkyyyk.
+.kykkkmgkkokkggkkokkGGkyyyk.
+.kyykkmgkkokkggkkokkGGkkyyk.
+.kyyykmgkkokkggkkokkGGkkkyk.
+.kyyykmgkkokkggkkokkGGkkkkk.
+.kkyykmggkokggggkokgGGkkkkk.
+.kkkykmggkokggggkokgGGkykkk.
+.kkkkkmggkokggggkokgGGkyykk.
+.kkkkkmggkokggggkokgGGkyyyk.
+.kykkkmggkokggggkokgGGkyyyk.
+.kyykkmggkokggggkokgGGkkyyk.
+.kyyykmggkokggggkokgGGkkkyk.
+.kyyykmggkokggggkokgGGkkkkk.
+.kkyykmggkokggggkokgGGkkkkk.
+.kkkykmgkkokkggkkokkGGkykkk.
+.kkkkkmgkcockggkcockGGkyykk.
+.kkkkkmgkccckggkccckGGkyyyk.
+.kykkkmgkccckggkccckGGkyyyk.
+.kyykkmgkkkkkggkkkkkGGkkyyk.
+.kyyykGGGGGGGGGGGGGGGGkkkyk.
+.kyyykkkkkkkkkkkkkkkkkkkkkk.
+.kkyyyykkkkyyyykkkkyyyykkkk.
+.kkkyyyykkkkyyyykkkkyyyykkk.
+.kkkkyyyykkkkyyyykkkkyyyykk.
+.kkkkkkkkkkkkkkkkkkkkkkkkkk.
+............kGGk............
+............kGGk............
+............kGGk............
+............kGGk............
+............kGGk............
+........kggggggggggk........
+........kGGGGGGGGGGk........
+........kkkkkkkkkkkk........

@@ -4,12 +4,12 @@ import type { FightContent } from '../rules/content.ts';
 import { atPlatform, STEP } from '../rules/fight.ts';
 import { clamp } from '../rules/hits.ts';
 import type { Fight, Growth, Run, Shot, ThingHere } from '../rules/state.ts';
-import { dress } from './dress.ts';
+import { dress, dressTrain } from './dress.ts';
 import { Effects } from './effects.ts';
 import { type Dying, gone, Growing } from './growing.ts';
 import { block, line, oval, ring } from './paint.ts';
 import { type Memory, pose, remember, watch } from './pose.ts';
-import { type Dress, outside, type Painted, paintRoom, paintTrain, type Where } from './rooms.ts';
+import { type Dress, outside, type Painted, paintRoom, paintTrain, type Train, type Where } from './rooms.ts';
 import { blank, type Sprite, Sprites } from './sprites.ts';
 import { camera, fit, ROOM, type View } from './view.ts';
 
@@ -49,7 +49,7 @@ export class Scene {
 	#clear = { left: 0, right: 0, top: 0, buttons: 0 };
 	#fight: Fight | null = null;
 	#room: Painted | null = null;
-	#train: HTMLCanvasElement | null = null;
+	#train: Train | null = null;
 	#effects: Effects;
 	#growing: Growing;
 	#who: Memory = remember();
@@ -80,7 +80,7 @@ export class Scene {
 		const where: Where = { kind: fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, doors: room.doors ?? [] };
 		this.#fight = fight;
 		this.#room = paintRoom(where, this.art.palette, this.#dressed = this.dress(where, run), this.art.things.scraps?.frames);
-		this.#train = atPlatform(fight) ? paintTrain(where, this.art.palette) : null;
+		this.#train = atPlatform(fight) ? paintTrain(where, this.art.palette, dressTrain(this.art, run)) : null;
 		this.#effects = new Effects(this.art);
 		this.#growing = new Growing(this.content);
 		this.#who = Object.assign(remember(), { x: fight.player.x, y: fight.player.y });
@@ -151,12 +151,8 @@ export class Scene {
 	#platform(fight: Fight, { train, exits }: Extras): void {
 		const g = this.#g, doors = this.content.rooms[fight.room]!.doors ?? [], arrow = this.art.palette[this.#blink(3) ? 'y' : 'Y']!;
 		if (train && this.#train) {
-			g.drawImage(this.#train, Math.round(train.x), 6);
-			if (train.open) for (const d of doors) {
-				block(g, '#17414c', d - 13, 13, 26, 38);
-				block(g, '#ffe9ad', d - 13, 13, 26, 3);
-				for (const [i, w] of [10, 6, 2].entries()) block(g, arrow, d - w / 2, 57 - i * 2, w, 2);
-			}
+			g.drawImage(train.open ? this.#train.open : this.#train.shut, Math.round(train.x) + this.#train.from, 6);
+			if (train.open) for (const d of doors) for (const [i, w] of [10, 6, 2].entries()) block(g, arrow, d - w / 2, fight.top + 6 - i * 2, w, 2);
 		}
 		if (exits) for (const [x, way] of [[12, -1], [fight.width - 12, 1]] as const) for (const [i, h] of [10, 6, 2].entries()) block(g, arrow, x + way * i * 2, (fight.top + fight.bottom) / 2 - h / 2, 2, h);
 	}
@@ -165,11 +161,22 @@ export class Scene {
 	#puddle(t: ThingHere, only: 'all' | 'water' | 'live'): HTMLCanvasElement | null {
 		const { frames, notes } = this.art.things[t.kind]!, [size] = Object.keys(frames).map((name) => Number.parseInt(name)).filter((n) => n > 0).sort((a, b) => Math.abs(a - t.size) - Math.abs(b - t.size)), at = Math.round(t.x), flip = at % 4 > 1;
 		if (!size) return null;
-		if (only === 'live') return this.#sprites.still('things', t.kind, `live${size}${this.#blink(12) ? 'a' : 'b'}`).image;
 		const shape = `${size}${at % 2 ? 'a' : 'b'}`, { image } = this.#sprites.still('things', t.kind, shape, flip), name = `${t.kind}/${shape}/${flip}`, made = this.#waters.get(name);
+		if (only === 'live') return this.#bolts(t, size, shape, flip);
 		if (only === 'all' || made) return made && only === 'water' ? made : image;
 		const [c, g] = blank(image.width, image.height), { rows } = frames[shape]!;
 		rows.forEach((row, y) => [...row].forEach((letter, x) => { if (notes.water!.includes(letter)) block(g, this.art.palette[letter]!, flip ? row.length - 1 - x : x, y, 1, 1); }));
+		this.#waters.set(name, c);
+		return c;
+	}
+	/** What the current looks like in one puddle just now. It stops at the water's edge, and puddles side by side never look the same. */
+	#bolts(t: ThingHere, size: number, shape: string, flip: boolean): HTMLCanvasElement {
+		const nth = this.#fight!.things.indexOf(t), turned = Math.round(t.x) % 3 > 1, way = (nth + (this.calm ? 0 : Math.floor(this.#fight!.time * 9 + nth * 0.4))) % 4, name = `${t.kind}/${shape}/${flip}/${way}/${turned}`, made = this.#waters.get(name);
+		if (made) return made;
+		const water = this.#sprites.still('things', t.kind, shape, flip).image, bolt = this.#sprites.still('things', t.kind, `live${size}${'abcd'[way]}`, turned).image, [c, g] = blank(water.width, water.height);
+		g.drawImage(bolt, Math.round((water.width - bolt.width) / 2), Math.round((water.height - bolt.height) / 2));
+		g.globalCompositeOperation = 'destination-in';
+		g.drawImage(water, 0, 0);
 		this.#waters.set(name, c);
 		return c;
 	}

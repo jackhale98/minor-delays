@@ -1,23 +1,53 @@
-# A stand-in, until the real one is drawn and approved.
+# The workbench at home, where weapons and powers hang. On the first day there is one of each, and chalk round where the rest will go.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
 
-foot 1
+foot 2
+hides 22
 
 [whole]
-CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
-CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
-CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
-CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
-BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
-BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
-...GG............................GG...
-...GG............................GG...
-...GG............................GG...
-...GG............................GG...
-...GG............................GG...
-...GG............................GG...
-...GG............................GG...
-...GG............................GG...
-...GG............................GG...
-...GG............................GG...
-...GG............................GG...
-...GG............................GG...
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.
+.kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk.
+.kccCcccCcccCcccCcccCcccCcccCcccCcccCcccCcccCCk.
+.kcccccccccccccccccccCCCCccccCCCCCCCCccccccccCk.
+.kcccckkkkkkkccccccCCccccCcccCccccccCccCCcCCcCk.
+.kccckgggggGGkkkccCcccCCccCccCccccccCcCcCcCCcCk.
+.kccckgMMMMMGGGgkcCccCccCccCcCCccccCCcCccCcCcCk.
+.kccckGGGGGGGkkkccCccCccCccCcccCccCccccCccCccCk.
+.kcccckYYkGGkcccccCcccCCccCccccCccCccccCccCccCk.
+.kcccckYYkckcccccccCcccccCcccccCccCccccCccCccCk.
+.kccckYYkcccccccccccCcccCccccccCccCccccCccCccCk.
+.kccckkkkcccccccccccCccCcccccccCccCccccCCCCccCk.
+.kccccccccccccccccccCccCcccccccCCCCccccccccccCk.
+.kccccccccccccccccccCCCCcccccccccccccccccccccCk.
+.kcccccccccccccccccccccccccccccccccccccccccccCk.
+.kcccccccccccccccccccccccccccccccccccccccccccCk.
+.kcccckcccccckcccccckcccccckcccccckccccccccccCk.
+.kccckkkccccckcccccckcccccckcccccckccccccccccCk.
+.kcckgggkccccccccccccccccccccccccccccccccccccCk.
+.kcckyyYkccccccccccccccccccccccccccccckkkkkkkCk.
+.kcckyYYkcccccccccccccccccccccccccccckggGkgGGkk.
+.kcckkkkkcccccccccccccccccccccccccccckGGGkGGGkkk
+.kcccccccccccccccccccccccccccccccccccckGGkGGkGgk
+.kcccccccccccccccccccccccccccccccccccckkGGGkkkkk
+.kccCcccCcccCcccCcccCcccCcccCcccCcccCcckGGkcCCk.
+.kcccccccccccccccccccccccccccccccccccckkkkkkcCk.
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkGGGGGGkkkk
+kcccccccccccccccccccccccccccccccccccccccccccccck
+kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCk
+kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCk
+kBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+..kCBBBBBBBBBBBBkkkkkkkkkkkkkkkkCBBBBBBBBBBBBk..
+..kCcccccccccccBkKKKKKKKKKKKKKKkCcccccccccccBk..
+..kCCCCkkkkCCCCBkKKKKKKKKKKKKKKkCCCCkkkkCCCCBk..
+..kCCCCCCCCCCCCBkKKKKKKKKKKKKKKkCCCCCCCCCCCCBk..
+..kCCCCCCCCCCCCBkKKKKkkkKKKKKKKkCCCCCCCCCCCCBk..
+..kCBBBBBBBBBBBBkKkkkkkkkkkKKKKkCBBBBBBBBBBBBk..
+..kCBBBBBBBBBBBBkKkoooooookKKKKkCBBBBBBBBBBBBk..
+..kCcccccccccccBkKkOOOOOOOkKKKKkCcccccccccccBk..
+..kCCCCkkkkCCCCBkKkOOOOOOOkKKKKkCCCCkkkkCCCCBk..
+..kCCCCCCCCCCCCBkKkOOOOOOOkKKKKkCCCCCCCCCCCCBk..
+..kCCCCCCCCCCCCBkKkkkkkkkkkKKKKkCCCCCCCCCCCCBk..
+..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..
+..kkkk....................................kkkk..
+..kkkk....................................kkkk..
