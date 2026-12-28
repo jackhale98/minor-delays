@@ -1,0 +1,111 @@
+{
+  "place-bomnl": {
+    "opened": "March 18, 1916",
+    "note": "Its 1968 headhouse by Josep Lluis Sert was designed for a chapel that was never built.",
+    "facts": [
+      "It is the only Blue Line station that is not wheelchair accessible.",
+      "Budget cuts closed it in 1981, and it came back with weekday-only hours."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Bowdoin_station"
+  },
+  "place-gover": {
+    "opened": "September 3, 1898 (as Scollay Square)",
+    "note": "Renamed in 1963 when Scollay Square was cleared to build City Hall Plaza.",
+    "facts": [
+      "Streetcars turned around on the Brattle Loop until 1952.",
+      "The Blue Line platform opened in 1916."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Government_Center_station_(MBTA)"
+  },
+  "place-state": {
+    "opened": "December 30, 1904 (as Devonshire)",
+    "note": "One entrance is built into the basement of the Old State House.",
+    "facts": [
+      "The Blue Line platforms were called Devonshire and the Orange Line platforms Milk and State until all became State in 1967.",
+      "A long passage nicknamed the speedway links the southbound Orange platform to the rest of the station."
+    ],
+    "source": "https://en.wikipedia.org/wiki/State_station"
+  },
+  "place-aqucl": {
+    "opened": "April 5, 1906 (as Atlantic Avenue)",
+    "note": "Renamed in 1967 for the New England Aquarium nearby.",
+    "facts": [
+      "At 50 feet down, it is the second-deepest station on the MBTA.",
+      "Its angled elevators were unique among subway stations into the 1940s."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Aquarium_station_(MBTA)"
+  },
+  "place-mvbcl": {
+    "opened": "December 1904 (streetcar tunnel); Blue Line April 1924",
+    "note": "A track map made of light bulbs shows where the trains are.",
+    "facts": [
+      "It is the easternmost underground Blue Line station.",
+      "It sits under Maverick Square in East Boston."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Maverick_station"
+  },
+  "place-aport": {
+    "opened": "January 5, 1952",
+    "note": "The first urban transit line in America to connect with a commercial airport.",
+    "facts": [
+      "The current station opened in 2004 about 500 feet east of the original.",
+      "A 2015 plan for a walkway to Terminal E called for some of the longest moving walkways in the world."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Airport_station_(MBTA)"
+  },
+  "place-wimnl": {
+    "opened": "January 5, 1952 (as Day Square)",
+    "note": "Named for Wood Island Park, mostly lost in the 1960s to make room for Logan Airport.",
+    "facts": [
+      "It opened as Day Square and became Wood Island Park in 1954, then Wood Island in 1967.",
+      "Its platforms were replaced in 2008."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Wood_Island_station"
+  },
+  "place-orhte": {
+    "opened": "1875 (railroad); Blue Line January 5, 1952",
+    "note": "Until its rebuild it still displayed a system map from 1967.",
+    "facts": [
+      "It was called Winthrop Junction from 1877 to 1892.",
+      "Blue Line crews report to work here because the main Blue Line yard is just north."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Orient_Heights_station"
+  },
+  "place-sdmnl": {
+    "opened": "April 21, 1952",
+    "note": "Named for the Suffolk Downs racetrack, and at first open only during racing season.",
+    "facts": [
+      "It was designed as a transparent fortress with sloping, castle-like walls.",
+      "It is the least-used fare-gated subway station on the MBTA."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Suffolk_Downs_station"
+  },
+  "place-bmmnl": {
+    "opened": "June 19, 1954",
+    "note": "In the 1880s a rival railroad stop called Ocean Pier stood just up the line.",
+    "facts": [
+      "The railroad stop here was first called Orient before becoming Beachmont.",
+      "Neighbors asked in the 1990s to sink the station into a cut, but it was judged impossible."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Beachmont_station"
+  },
+  "place-rbmnl": {
+    "opened": "June 19, 1954",
+    "note": "Named for Revere Beach, a popular summer escape for generations of Bostonians.",
+    "facts": [
+      "It sits in an open trench, with its fare lobby at street level.",
+      "Its predecessor was on a narrow-gauge railroad that shut down in 1940."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Revere_Beach_station"
+  },
+  "place-wondl": {
+    "opened": "about 1900 as Bath House (railroad); Blue Line June 19, 1954",
+    "note": "Named for Wonderland Greyhound Park, which carried on the name of an amusement park that stood here from 1906 to 1911.",
+    "facts": [
+      "It was going to be called Bath House.",
+      "It gave its name to the 1998 film Next Stop Wonderland.",
+      "A planned extension on to Lynn was never built."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Wonderland_station"
+  }
+}

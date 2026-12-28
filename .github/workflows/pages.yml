@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
     paths-ignore: ['docs/**', '*.md']
+  schedule:
+    # Early on Monday in Boston: rebuild the timetables phones fetch once a week.
+    - cron: '23 8 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -27,6 +30,17 @@ jobs:
         run: |
           mkdir -p _site
           cp -r index.html feel-test _site/
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Timetables for the next two weeks
+        run: |
+          mkdir -p _site/timetables
+          for folder in content/lines/*/; do
+            id=$(jq -r .id "${folder}line.json")
+            node scripts/make-line.mjs "$id" "${folder%/}" --timetable || echo "::warning::Couldn't refresh $id, so publishing the committed timetable"
+            cp "${folder}timetable.json" "_site/timetables/$id.json"
+          done
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

@@ -29,7 +29,7 @@ Every feature has to pass one question: would it play the same with made-up trai
 | The gap in front of a train, compared with what is usual at that hour | How full of growth it is: Quiet, Busy or Packed |
 | The numbers of the actual cars | Which cars you fight through, in order. A car number always builds the same car, for every player |
 | Time between stops | How long each ride lasts: a third of the real time, between 18 and 60 seconds |
-| The hour, and the last train | What kind of shift it is |
+| The day, the hour and the last train | What kind of shift it is. Weekends and holidays run their own trains, so they have no rush hour |
 | Service alerts | A live event at that station, only while the MBTA has it posted |
 
 **Alerts stay live only.** Players can't switch them on. Track, signal, power, elevator and station-work alerts can become events. Anything involving a person, such as a medical emergency or police activity, never appears.
@@ -41,7 +41,7 @@ Every feature has to pass one question: would it play the same with made-up trai
 
 Rides take about a third of the real time, so you usually run ahead of the real train. Falling behind it costs you nothing, and trains can't back up behind you: once you board, the next real train that matters is the one at the next platform you stand on.
 
-**A run never breaks when the signal does.** Each stretch is settled when it starts, so a lost connection can't interrupt it. With no connection, the game uses a built-in timetable and says so on screen.
+**A run never breaks when the signal does.** Each stretch is settled when it starts, so a lost connection can't interrupt it. With no connection, the game uses a timetable saved on the phone and says so on screen. The phone fetches a new one once a week when the game is opened, covering the exact dates ahead, holidays included.
 
 **No server is needed for this.** The feed answers any web page without a key, up to 20 requests a minute per internet address (checked December 28). People on the same Wi-Fi share that limit, so the game asks only when a choice depends on the answer.
 
