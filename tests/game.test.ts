@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { fightContent, home, lines, map } from '../src/content/index.ts';
 import { scheduled } from '../src/trains/timetable.ts';
 import { cargo } from '../src/rules/finds.ts';
@@ -967,19 +967,19 @@ describe('past stations that are lit', () => {
 	});
 	test('what she finds is said on the platform when there\'s no power to go with it', async () => {
 		feed = live();
-		// Whichever trip turns up a skip too.
-		for (let i = 0, skip = false; i < 30 && !skip; i++) {
-			const game = await sit();
+		for (const skip of [false, true]) {
+			const game = await sit(), { skips } = game.content.shifts, { found } = skips;
+			onTestFinished(() => { skips.found = found; });
+			skips.found = skip ? 1 : 0;
 			peek(game).skips = game.skips = 0;
 			game.use();
 			await until(() => peek(game).fight!.kind === 'stop', 20);
-			skip = peek(game).skips > 0;
+			expect(peek(game).skips).toBe(skip ? 1 : 0);
 			expect(game.screen).toBe('play');
 			expect(peek(game).found.length).toBeGreaterThan(0);
 			expect(game.news).toMatch(skip ? /, and a skip\.$/ : /[^p]\.$/);
 			expect(await reads('Hud', game)).toContain(game.news);
 			expect(game.skips).toBe(peek(game).skips);
-			if (i === 29) expect(skip).toBe(true);
 			await wait(5.5);
 			expect(game.news).toBe('');
 		}
