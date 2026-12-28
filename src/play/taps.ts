@@ -4,7 +4,7 @@
  */
 export function anyFinger(node: HTMLElement): () => void {
 	const down = new Map<number, Element>();
-	let pressed: Element | null = null, when = 0;
+	let when = -Infinity;
 	const button = (e: Event) => (e.target as Element | null)?.closest?.('button') ?? null;
 	const start = (e: PointerEvent) => { const b = button(e); if (b && !e.isPrimary && e.pointerType === 'touch') down.set(e.pointerId, b); };
 	const end = (e: PointerEvent) => {
@@ -12,12 +12,11 @@ export function anyFinger(node: HTMLElement): () => void {
 		down.delete(e.pointerId);
 		// A touch keeps the target it started on, so this looks at where the finger is now. Sliding off isn't a press.
 		if (!b || e.type !== 'pointerup' || document.elementFromPoint(e.clientX, e.clientY)?.closest('button') !== b) return;
-		pressed = b;
 		when = e.timeStamp;
 		(b as HTMLButtonElement).click();
 	};
-	// In case a browser sends its own click after all.
-	const click = (e: MouseEvent) => { if (e.isTrusted && button(e) === pressed && e.timeStamp - when < 500) { e.preventDefault(); e.stopPropagation(); } };
+	// In case a browser sends its own click after all, wherever that lands now.
+	const click = (e: MouseEvent) => { if (e.isTrusted && e.timeStamp - when < 500) { e.preventDefault(); e.stopPropagation(); } };
 	node.addEventListener('pointerdown', start);
 	node.addEventListener('pointerup', end);
 	node.addEventListener('pointercancel', end);

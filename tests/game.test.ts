@@ -18,6 +18,9 @@ beforeEach(() => {
 	feed = null; asked = []; kept = new Map(); blocked = false; drawn = 0; pad = null; hidden = false;
 	vi.resetModules();
 	vi.useFakeTimers();
+	// The same shifts every time. Set SEED to try others.
+	let random = Number(process.env.SEED ?? 1) * 7919;
+	vi.spyOn(Math, 'random').mockImplementation(() => (random = (random * 16807) % 2147483647) / 2147483647);
 	const store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };
 	Object.defineProperty(globalThis, 'localStorage', { configurable: true, get: () => { if (blocked) throw new Error('SecurityError'); return store; } });
 	vi.stubGlobal('document', { createElement: canvas, get hidden() { return hidden; } });
@@ -33,7 +36,7 @@ beforeEach(() => {
 		return new Response(JSON.stringify(feed(url)));
 	});
 });
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 /** Maverick, and its platforms, as the feed names them. */
 const here = [MAVERICK, ...lines.get('Blue')!.line.stations.find((s) => s.id === MAVERICK)!.platforms];
@@ -67,7 +70,7 @@ async function finish(game: Game): Promise<void> {
 	Object.assign(fight, { growth: [], nextWave: 1e6, jolt: null, left: Math.min(fight.left, 0.1) });
 	if (fight.kind === 'tunnel') fight.player.x = peek(game).direction ? fight.width - 2 : 2;
 	await until(() => game.screen === 'choose', 15);
-	while (game.screen === 'choose') game.choose(game.offers[0]!);
+	for (let i = 0; i < 6 && game.screen === 'choose'; i++) { await wait(0.5); game.choose(game.offers[0]!); }
 	expect(game.screen).toBe('fork');
 }
 /** The recorded morning's answer. `change` can edit it first. */
@@ -155,6 +158,10 @@ describe('real trains', () => {
 		expect(asked.length).toBeLessThanOrEqual(4);
 		await wait(15 * 60);
 		expect(game.arrives).toBe('');
+		// And there's nothing left to ask about.
+		asked = [];
+		await wait(60);
+		expect(asked).toEqual([]);
 	});
 	test('a timetable train is never called real, even if the feed comes back', async () => {
 		const game = await open(EVENING);
@@ -163,8 +170,10 @@ describe('real trains', () => {
 		await ride(game);
 		feed = live();
 		await finish(game);
-		await wait(1);
+		asked = [];
+		await wait(60);
 		expect(game.arrives).toBe('');
+		expect(asked).toEqual([]);
 	});
 	test('the platform says so when it goes back to the timetable', async () => {
 		feed = live();
@@ -216,6 +225,22 @@ describe('real trains', () => {
 		game.resume();
 		await wait(1.5);
 		expect(game.board[0]).toMatchObject({ trip });
+	});
+	test('a new menu ignores a tap that was meant for the fight', async () => {
+		feed = live();
+		const game = await open(EVENING);
+		game.begin();
+		await ride(game);
+		await until(tend(game, () => game.screen === 'choose'), 200);
+		const { offers } = game, held = JSON.stringify(peek(game).powers);
+		expect(game.settled).toBe(false);
+		game.choose(offers[0]!);
+		expect(game).toMatchObject({ screen: 'choose', offers });
+		expect(JSON.stringify(peek(game).powers)).toBe(held);
+		await wait(0.5);
+		expect(game.settled).toBe(true);
+		game.choose(offers[0]!);
+		expect(JSON.stringify(peek(game).powers)).not.toBe(held);
 	});
 	test('skip far enough and it\'s the timetable again, and says so', async () => {
 		feed = live();
