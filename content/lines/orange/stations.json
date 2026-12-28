@@ -1,0 +1,187 @@
+{
+  "place-forhl": {
+    "opened": "1842 as Tollgate (railroad); elevated station November 22, 1909",
+    "note": "The 1987 station was designed to look like a greenhouse to fit in with the parks around it.",
+    "facts": [
+      "It was first called Tollgate, after a toll gate on the Norfolk and Bristol Turnpike.",
+      "It was renamed Forest Hills by the late 1850s.",
+      "The railroad viaduct here, designed by Frederick Law Olmsted, was brought down with a controlled explosion in 1983."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Forest_Hills_station_(MBTA)"
+  },
+  "place-grnst": {
+    "opened": "1842 as Jamaica Plain (railroad); Orange Line May 4, 1987",
+    "note": "Art galleries have operated inside the station since 1998.",
+    "facts": [
+      "It is the least-used station on the Orange Line.",
+      "The first gallery was run rent-free by artist James Hull."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Green_Street_station"
+  },
+  "place-sbmnl": {
+    "opened": "May 4, 1987",
+    "note": "Named for the Stony Brook, a stream that once ran here and now flows underground.",
+    "facts": [
+      "The land was cleared for a highway that was cancelled and became Southwest Corridor Park.",
+      "Its predecessor, Boylston Street station, served the railroad from about 1849 until 1940."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Stony_Brook_station_(MBTA)"
+  },
+  "place-jaksn": {
+    "opened": "May 4, 1987",
+    "note": "Interstate 95 was meant to run through here. It was cancelled in 1972, and the land cleared for it became Southwest Corridor Park.",
+    "facts": [
+      "Before 1987 the trains here ran on a four-track stone embankment, raised in the 1890s with new stations opened on June 1, 1897.",
+      "Five bus routes, the 14, 22, 29, 41 and 44, meet the trains at a busway beside the station.",
+      "Murals went up in 2004 and more in December 2007."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Jackson_Square_station"
+  },
+  "place-rcmnl": {
+    "opened": "1834 (Boston and Providence Railroad); Orange Line May 4, 1987",
+    "note": "An 1897 rebuild lifted the railroad onto a stone embankment to get rid of dangerous street crossings.",
+    "facts": [
+      "The old station closed in 1940 for lack of riders.",
+      "Highway plans in the 1960s cleared hundreds of homes here before the highway was cancelled."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Roxbury_Crossing_station"
+  },
+  "place-rugg": {
+    "opened": "May 4, 1987",
+    "note": "It took over from Dudley Street as the main bus hub for the area in 1987.",
+    "facts": [
+      "Until 2021 about 30 percent of inbound commuter trains skipped it.",
+      "The busway was rebuilt in concrete in 1988 after buses wore out the asphalt."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Ruggles_station"
+  },
+  "place-masta": {
+    "opened": "1873 as Chickering (railroad); Orange Line May 4, 1987",
+    "note": "Its predecessor, Chickering station, was named for the Chickering and Sons piano factory nearby.",
+    "facts": [
+      "Chickering station closed in 1896 as Back Bay station was being built.",
+      "In 1919 neighbors asked to reopen it, but the railroad objected, citing low ridership, and the state turned the request down."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Massachusetts_Avenue_station"
+  },
+  "place-bbsta": {
+    "opened": "1879 as Columbus Avenue (railroad); current station May 4, 1987",
+    "note": "Serves the Back Bay neighborhood just south of Copley Square.",
+    "facts": [
+      "The first station on the site, Columbus Avenue, dates to 1879.",
+      "A carved stone from the old station is set into the brick wall on Columbus Avenue.",
+      "The waiting area has a nine-foot bronze statue of A. Philip Randolph, who organized the Brotherhood of Sleeping Car Porters."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Back_Bay_station"
+  },
+  "place-tumnl": {
+    "opened": "May 4, 1987 (as New England Medical Center)",
+    "note": "Renamed Tufts Medical Center in 2010 when the hospital above changed its name.",
+    "facts": [
+      "Its shell was built from 1968 to 1972 for a line in the middle of a highway. The highway was cancelled, and it sat unused for years.",
+      "The main entrance is tucked under an overhang of a hospital building."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Tufts_Medical_Center_station"
+  },
+  "place-chncl": {
+    "opened": "November 30, 1908 (as Boylston and Essex)",
+    "note": "Renamed Chinatown in 1987 after the neighborhood around it.",
+    "facts": [
+      "It is the only Orange Line station where you cannot cross between directions.",
+      "A 20,000-pound steam locomotive sculpture called Farewell to Steam once stood on the platform."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Chinatown_station_(MBTA)"
+  },
+  "place-dwnxg": {
+    "opened": "November 30, 1908",
+    "note": "Named for the Downtown Crossing shopping district, renamed from Washington in 1987.",
+    "facts": [
+      "By 1991 its 1914 wooden escalator was reported to be the oldest working escalator in the world.",
+      "Buster Simpson's artwork Situations is 31 skewed marble seats along the Red Line platform.",
+      "The Red Line platforms opened in 1915 under the name Washington."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Downtown_Crossing_station"
+  },
+  "place-state": {
+    "opened": "December 30, 1904 (as Devonshire)",
+    "note": "One entrance is built into the basement of the Old State House.",
+    "facts": [
+      "The Blue Line platforms were called Devonshire and the Orange Line platforms Milk and State until all became State in 1967.",
+      "A long passage nicknamed the speedway links the southbound Orange platform to the rest of the station."
+    ],
+    "source": "https://en.wikipedia.org/wiki/State_station"
+  },
+  "place-haecl": {
+    "opened": "September 3, 1898",
+    "note": "Renamed in 1967 for Haymarket Square, which gave its name to the Friday and Saturday open-air produce market nearby.",
+    "facts": [
+      "The Orange Line platforms opened in 1908 as Union and Friend.",
+      "The Green and Orange lines run side by side here, joined by a passage at the north end of the platforms."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Haymarket_station_(MBTA)"
+  },
+  "place-north": {
+    "opened": "1893 as North Union Station",
+    "note": "Early Boston and Maine trains crossing Causeway Street had to be pulled by oxen under a city rule.",
+    "facts": [
+      "Singer Jenny Lind performed twice in 1850 in the old Fitchburg depot's hall, then the largest in New England.",
+      "A 1984 fire burned the wooden trestles leading to the drawbridges."
+    ],
+    "source": "https://en.wikipedia.org/wiki/North_Station"
+  },
+  "place-ccmnl": {
+    "opened": "April 7, 1975",
+    "note": "Named for Bunker Hill Community College right next door.",
+    "facts": [
+      "Only the west platform is used; the east track sits idle.",
+      "It replaced the City Square and Thompson Square stations on the old elevated line."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Community_College_station"
+  },
+  "place-sull": {
+    "opened": "June 10, 1901",
+    "note": "Named for Governor James Sullivan, the first president of the Middlesex Canal company.",
+    "facts": [
+      "The 1901 station was the northern end of the Charlestown Elevated.",
+      "The Orange Line's third track here is kept only for testing and maintenance."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Sullivan_Square_station"
+  },
+  "place-astao": {
+    "opened": "September 2, 2014",
+    "note": "Assembly Square takes its name from a Ford car assembly plant that stood here.",
+    "facts": [
+      "It was the first new MBTA subway station since 1987.",
+      "The platform flooded in a rainstorm on its very first day."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Assembly_station"
+  },
+  "place-welln": {
+    "opened": "by 1852 (Boston and Maine stop called Wellington); Orange Line September 6, 1975",
+    "note": "The station was built on the 40-acre site of the old Wellington Dump.",
+    "facts": [
+      "A people mover opened in 1997 and was torn down in 2006.",
+      "The city of Medford owns the air rights above it."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Wellington_station_(MBTA)"
+  },
+  "place-mlmnl": {
+    "opened": "1845 (Boston and Maine Railroad); Orange Line December 27, 1975",
+    "note": "In 1977 it got the MBTA's first high-level commuter rail platform.",
+    "facts": [
+      "After a 1984 fire at North Station it served as the temporary end of the Haverhill Line.",
+      "The city of Malden owns the air rights above it."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Malden_Center_station"
+  },
+  "place-ogmnl": {
+    "opened": "by 1859 (Boston and Maine Railroad); Orange Line March 19, 1977",
+    "note": "The northern end of the Orange Line, opened in 1977.",
+    "facts": [
+      "Its elevators made it the first accessible Orange Line station.",
+      "The old railroad depot became an antique store before it was torn down.",
+      "After the 1984 North Station fire it served as the end of the Haverhill Line until 1985."
+    ],
+    "source": "https://en.wikipedia.org/wiki/Oak_Grove_station"
+  }
+}

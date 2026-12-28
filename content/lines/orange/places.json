@@ -1,0 +1,37 @@
+[
+  {
+    "id": "corridor",
+    "from": "place-forhl",
+    "to": "place-masta",
+    "open": true,
+    "madeOf": {}
+  },
+  {
+    "id": "downtown",
+    "from": "place-bbsta",
+    "to": "place-haecl",
+    "open": false,
+    "madeOf": {}
+  },
+  {
+    "id": "river",
+    "from": "place-north",
+    "to": "place-north",
+    "open": false,
+    "madeOf": { "low-spot": "puddle" }
+  },
+  {
+    "id": "third-track",
+    "from": "place-ccmnl",
+    "to": "place-welln",
+    "open": true,
+    "madeOf": {}
+  },
+  {
+    "id": "embankment",
+    "from": "place-mlmnl",
+    "to": "place-ogmnl",
+    "open": true,
+    "madeOf": {}
+  }
+]
