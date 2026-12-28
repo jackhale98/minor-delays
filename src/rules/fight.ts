@@ -11,7 +11,10 @@ export const STEP = 1 / 60;
 const BUTTONS = ['dash', 'special', 'bait'] as const;
 const SPEED = { walk: 82, wade: 58, dash: 255 };
 /** How long a trip between stops lasts: a third of the real time, within reason. */
-export const rideLength = (seconds: number) => clamp(seconds / 3, 18, 60);
+export function rideLength(seconds: number): number {
+	if (!(seconds > 0)) throw new RangeError('A ride needs the real time to the next stop, from the train or the timetable.');
+	return clamp(seconds / 3, 18, 60);
+}
 
 const player = (x: number, y: number): Player => ({
 	x, y, vx: 0, vy: 0, dx: 1, dy: 0, face: 1, still: 9, moved: 0, charge: 0, trail: [], volley: null, fire: 0.4,
@@ -28,7 +31,7 @@ export function enter(content: FightContent, run: Run, room: string, where: numb
 		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, nests: 0, over: null, ending: 0, happened: [], pressed: { dash: false, special: false, bait: false }, ...more
 	};
 	run.fight = fight;
-	run.log.rooms.push({ room, seconds: 0, lost: 0 });
+	run.log.rooms.push({ room, at: run.stations[where]!, seconds: 0, lost: 0 });
 	const s: Sim = { content, run, fight };
 	for (const spot of r.things) {
 		const kind = spot.thing ?? madeOf[spot.role!];
@@ -71,7 +74,7 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 	for (const k of ['safe', 'dashWait', 'specialWait', 'baitWait', 'thrown'] as const) if (p[k] > 0) p[k] -= dt;
 	if (!fight.over) { if (input.special) special(s); if (input.bait) throwBait(s); }
 	if (wants) { const d = Math.hypot(input.x, input.y); p.dx = input.x / d; p.dy = input.y / d; }
-	if (input.dash && p.dashWait <= 0 && p.thrown <= 0) {
+	if (input.dash && p.dashWait <= 0 && p.thrown <= 0 && !fight.over) {
 		Object.assign(p, { dashing: 0.17, dashWait: 1, charge: Math.min(1, p.charge + 0.3), passed: [] });
 		say(s, { type: 'dash', x: p.x, y: p.y });
 	}
@@ -108,12 +111,12 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 		if (p.charge >= 1 && before < 1) say(s, { type: 'full', x: p.x, y: p.y });
 		moving(s);
 	} else {
-		if (p.still === 0 && p.moved > 0.1) release(s);
+		if (p.still === 0 && p.moved > 0.1 && !fight.over) release(s);
 		p.still += dt;
 		p.moved = 0;
 	}
 	if (!fight.over) standing(s, dt);
-	for (const h of fight.hearts) if (apart(h, p) < 13) {
+	if (fight.over !== 'down') for (const h of fight.hearts) if (apart(h, p) < 13) {
 		h.left = 0;
 		run.health = Math.min(run.full, run.health + 1);
 		say(s, { type: 'heal', x: h.x, y: h.y });
@@ -126,9 +129,8 @@ function brake(s: Sim): void {
 	fight.lurch = 0.6;
 	say(s, { type: 'brake', x: p.x, y: p.y });
 	for (const e of [...fight.growth]) {
-		e.vx += way * 330;
 		e.stun = Math.max(e.stun, 0.6);
-		e.thrown = true;
+		if (!s.content.enemies[e.kind]!.rooted) { e.vx += way * 330; e.thrown = true; }
 		if (damage) hit(s, e, damage, { second: true });
 	}
 	loosen(s);
@@ -181,7 +183,7 @@ const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> =
 	},
 	station(s) {
 		const { fight } = s;
-		if (fight.nests > 0) return;
+		if (fight.growth.some((e) => e.nest)) return;
 		for (const e of fight.growth) say(s, { type: 'die', id: e.id, kind: e.kind, x: e.x, y: e.y });
 		Object.assign(fight, { growth: [], spits: [], coming: [], wires: [] });
 		fight.player.safe = 99;

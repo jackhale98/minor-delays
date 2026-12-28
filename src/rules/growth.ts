@@ -9,7 +9,7 @@ const SHIFT = (s: Sim) => s.content.shifts.kinds[s.run.kind]!;
 export function spawn(s: Sim, kind: string, x: number, y: number, more: Partial<Growth> = {}): Growth {
 	const { health, rooted } = s.content.enemies[kind]!, full = health * (1 + s.run.stops * 0.13) * (rooted ? 1 : SHIFT(s).toughness);
 	const e: Growth = {
-		id: s.run.ids++, kind, x, y, vx: 0, vy: 0, health: full, full, face: 1, asleep: false, stun: 0, rust: 0, rusting: 0, thrown: false,
+		id: s.run.ids++, kind, nest: false, dead: false, x, y, vx: 0, vy: 0, health: full, full, face: 1, asleep: false, stun: 0, rust: 0, rusting: 0, thrown: false,
 		stage: 0, timer: 0.6 + random(s.run), second: 3 + random(s.run) * 2, phase: random(s.run) * 9, ax: 0, ay: 0, ...more
 	};
 	s.fight.growth.push(e);
@@ -107,7 +107,6 @@ const BEHAVE: { [K in Behavior['do']]: (s: Sim, e: Growth, b: Extract<Behavior, 
 		return [0, 0];
 	}
 };
-export const BEHAVIORS = Object.keys(BEHAVE) as Behavior['do'][];
 
 const spit = (s: Sim, e: Growth, angle: number, speed: number) => void s.fight.spits.push({ x: e.x, y: e.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, left: 4, by: e.kind });
 
@@ -155,6 +154,7 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 		}
 	}
 	const fast = Math.abs(e.vx) > 90;
+	if (!fast) e.thrown = false;
 	if (fast && crash(s, e)) slam(s, e);
 	keepOut(s, e, size * 0.6);
 	const x = e.x;

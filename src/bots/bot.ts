@@ -1,6 +1,6 @@
 import type { Growth, Input } from '../rules/state.ts';
 import { random } from '../rules/random.ts';
-import type { Shift } from '../rules/shift.ts';
+import type { Boarding, Shift } from '../rules/shift.ts';
 import { inside } from '../rules/surroundings.ts';
 
 const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -20,6 +20,12 @@ export class Bot {
 		// People don't react sixty times a second.
 		if (this.#steps++ % 3) return { x: this.#last.x, y: this.#last.y };
 		return (this.#last = this.#think(shift));
+	}
+
+	/** Straight to the nearest door of a train that's already in. */
+	board({ run, content }: Shift): Input {
+		const p = run.fight!.player, door = content.rooms[run.fight!.room]!.doors!.reduce((a, b) => (Math.abs(b - p.x) < Math.abs(a - p.x) ? b : a)), x = door - p.x;
+		return { x: Math.abs(x) < 4 ? 0 : Math.sign(x), y: Math.abs(x) < 13 ? -1 : 0, doors: true };
 	}
 
 	#think({ run, content }: Shift): Input {
@@ -51,7 +57,9 @@ export class Bot {
 		if (f.kind === 'tunnel') {
 			act.x = run.direction ? 0.5 : -0.5;
 			const asleep = f.growth.find((e) => e.asleep && apart(e, p) < 60);
-			if (asleep) act.y = (p.y > asleep.y ? 1 : -1) * 0.5;
+			const wall = f.things.find((t) => content.things[t.kind]!.solid && Math.abs(t.y - p.y) < t.size + 8 && (t.x - p.x) * act.x > 0 && Math.abs(t.x - p.x) < t.size + 24);
+			if (wall) act.y = p.y >= wall.y ? 1 : -1;
+			else if (asleep) act.y = (p.y > asleep.y ? 1 : -1) * 0.5;
 			if (awake.some((e) => apart(e, p) < 90) && p.still < 0.8 && p.charge > 0.5) return { x: 0, y: 0 };
 			if (!awake.some((e) => apart(e, p) < 70)) return act;
 		}
@@ -75,16 +83,17 @@ export class Bot {
 
 export interface Result { won: boolean; stuck: boolean; stops: number; health: number; seconds: number; hurtBy: Record<string, number> }
 
-/** Plays a shift from the first ride to the end of it. */
+/** Plays a whole shift, from the platform to the end of it. */
 export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load = 'busy', onFoot = false): Result {
 	const { run } = shift;
 	const direction = target > run.home ? 1 : 0;
-	if (!onFoot) shift.board({ trip: `bot-${run.seed}`, direction, load, cars: [] }, seconds);
+	const train: Boarding = { trip: `bot-${run.seed}`, direction, to: run.stations.at(direction ? -1 : 0)!, load, cars: [] };
 	let steps = 0;
 	for (; steps < 60 * 60 * 14 && run.phase !== 'over'; steps++) {
 		if (run.phase === 'choose') shift.choose(run.offers[0]!);
+		else if (run.phase === 'boarding') shift.board(train, seconds);
 		else if (run.phase === 'fork') { if (run.at === target) shift.getOff(); else shift.ride(seconds); }
-		else shift.step(run.fight!.kind === 'platform' ? { x: direction ? 1 : -1, y: 0, tunnels: true } : bot.input(shift));
+		else shift.step(run.fight!.kind !== 'platform' ? bot.input(shift) : onFoot ? { x: direction ? 1 : -1, y: 0, tunnels: true } : bot.board(shift));
 	}
 	return { won: run.won === true, stuck: run.phase !== 'over', stops: run.stops, health: run.health, seconds: steps / 60, hurtBy: run.log.hurtBy };
 }

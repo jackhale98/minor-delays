@@ -20,13 +20,22 @@ export type WeaponPart =
 	/** Jumps from growth to growth, stunning each. */
 	| { do: 'chain'; damage: number; hits: number; first: number; next: number; stun: number };
 
+/** When each part can be used. `stop` is letting go of everything you stored by moving. */
+export const SLOTS = {
+	moving: ['trail'],
+	standing: ['shoot', 'zap'],
+	stop: ['volley', 'around', 'set-off', 'chain'],
+	special: ['around', 'chain']
+} as const satisfies Record<string, WeaponPart['do'][]>;
+type PartIn<S extends keyof typeof SLOTS> = Extract<WeaponPart, { do: (typeof SLOTS)[S][number] }>;
+
 export interface Weapon {
 	name: string;
 	text: string;
-	moving?: WeaponPart[];
-	standing?: WeaponPart[];
-	stop?: WeaponPart[];
-	special: { name: string; wait: number; parts: WeaponPart[] };
+	moving?: PartIn<'moving'>[];
+	standing?: PartIn<'standing'>[];
+	stop: PartIn<'stop'>[];
+	special: { name: string; wait: number; parts: PartIn<'special'>[] };
 }
 
 /** What powers can change. A power's file says how much of each it gives, for each time it's taken. */
@@ -80,7 +89,7 @@ export interface Enemy {
 	drops: number;
 	/** Current in the water doesn't hurt it. */
 	swims?: boolean;
-	/** Can't be pushed. */
+	/** Can't be pushed or thrown. */
 	rooted?: boolean;
 	behavior: Behavior;
 	found: Partial<Record<RoomKind, Found[]>>;
@@ -126,8 +135,8 @@ export interface Room {
 	shorts?: boolean;
 	/** Growth that's more common in this one. */
 	joins?: ({ enemy: string } & Found)[];
-	/** The growth to burn out in a station. */
-	nests?: string;
+	/** The growth to burn out in a station, and how much tougher it is for each station from home and each stop made. */
+	nests?: { enemy: string; perStation: number; perStop: number };
 	/** Where a train's doors line up with a platform. */
 	doors?: number[];
 }

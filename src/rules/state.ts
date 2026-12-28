@@ -15,7 +15,7 @@ export interface Player {
 	/** Laid by moving, for weapons that use it. */
 	trail: { x: number; y: number }[];
 	/** Shots still to come from a release. */
-	volley: { part: number; left: number; next: number; harder: number } | null;
+	volley: { left: number; next: number; range: number; every: number; spread: number; damage: number } | null;
 	fire: number;
 	safe: number; dashing: number; thrown: number;
 	/** Seconds until each can be used again. */
@@ -26,6 +26,10 @@ export interface Player {
 
 export interface Growth {
 	id: number; kind: string;
+	/** One of the growths a station has to be cleared of. */
+	nest: boolean;
+	/** Already counted as killed. */
+	dead: boolean;
 	x: number; y: number; vx: number; vy: number;
 	health: number; full: number;
 	face: 1 | -1;
@@ -89,6 +93,7 @@ export interface Fight {
 	nextWave: number;
 	/** In a car: when it brakes on the way, in seconds from the start. */
 	jolt: number | null; stopping: boolean;
+	/** In a station: how many nests there were at the start. */
 	nests: number;
 	over: Outcome | null; ending: number;
 	happened: Happened[];
@@ -104,14 +109,18 @@ export interface Run {
 	weapon: string;
 	powers: Record<string, number>;
 	health: number; full: number;
-	/** Ids from content/shifts.json. */
-	kind: string; alert: { kind: string; stations: number[] } | null;
-	/** Where on the line, where home is, and which stations are lit, as positions in the line's list. */
-	at: number; home: number; last: number; lit: number[];
+	/** Ids from content/shifts.json, and of the stations the alert is about. */
+	kind: string; alert: { kind: string; stations: string[] } | null;
+	/** The line, and its stations in order as they were when the shift started. A saved shift still makes sense if the list changes. */
+	line: string; stations: string[];
+	/** Which of those stations you're at, and which is home. */
+	at: number; home: number;
+	/** The ids of the stations that are lit. */
+	lit: string[];
 	/** The place each station belongs to. */
 	places: { open: boolean; madeOf: Record<string, string> }[];
-	/** The train, or null on foot. */
-	train: { trip: string; load: string; voice: string; cars: string[] } | null;
+	/** The train, or null on foot. `to` is the id of the last station it goes to. */
+	train: { trip: string; to: string; load: string; voice: string; cars: string[] } | null;
 	direction: 0 | 1;
 	/** Stops made so far. */
 	stops: number;
@@ -133,8 +142,10 @@ export interface Log {
 	/** Growth finished off by the surroundings and not by you. */
 	byPlace: number;
 	specials: number; baits: number;
-	choices: { offered: string[]; took: string }[];
-	rooms: { room: string; seconds: number; lost: number }[];
+	/** `stop` is how many stops had been made. */
+	choices: { stop: number; from: 'stop' | 'wait'; offered: string[]; took: string }[];
+	/** `at` is the station, or the one nearer the start of the list when it's between two. */
+	rooms: { room: string; at: string; seconds: number; lost: number }[];
 }
 
 export interface Input {

@@ -111,7 +111,7 @@ The MBTA feed showed 611 different subway and trolley cars in November 2026, 94 
 
 **Not every car is a fight.** Some have survivors with a kettle on, a locked toolbox, or a choice with a cost. About one in five feels right to start with.
 
-**Each weapon must change what moving and stopping mean.** The rivet gun loads as you move and fires when you stop. The third-rail coil lays a trail and sets it off when you stop. Two more to try: a signal lantern whose light grows while you hold still, and a track hammer that slams down where a dash ends.
+**Each weapon must change what moving and stopping mean.** The rivet gun loads as you move and fires when you stop. The third-rail coil lays a trail and sets it off when you stop. Another to try: a track hammer that slams down where a dash ends.
 
 ### Surroundings
 

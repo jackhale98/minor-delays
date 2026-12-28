@@ -38,8 +38,9 @@ export function shockAt(s: Sim, x: number, y: number): void {
 }
 
 /** Something hits a thing. Returns whether that broke it. */
-export function strikeThing(s: Sim, t: ThingHere, touch: Touch, damage: number): boolean {
-	if (t.health === null || t.health <= 0 || !thing(s, t).hurtBy?.includes(touch)) return false;
+export function strikeThing(s: Sim, t: ThingHere, touch: Touch | 'both', damage: number): boolean {
+	const { hurtBy } = thing(s, t);
+	if (t.health === null || t.health <= 0 || !hurtBy?.length || (touch !== 'both' && !hurtBy.includes(touch))) return false;
 	t.health -= damage;
 	if (t.health > 0) return false;
 	say(s, { type: 'break', x: t.x, y: t.y, size: t.size });
@@ -53,9 +54,9 @@ export function strikeThing(s: Sim, t: ThingHere, touch: Touch, damage: number):
 	return true;
 }
 
-/** A blast hits everything near it both ways. */
+/** A blast is a shock and a strike at once. */
 export function blastThings(s: Sim, x: number, y: number, reach: number, damage: number): void {
-	for (const t of [...s.fight.things]) if (apart(t, { x, y }) < reach + t.size) { if (!strikeThing(s, t, 'strike', damage)) strikeThing(s, t, 'shock', damage); }
+	for (const t of [...s.fight.things]) if (apart(t, { x, y }) < reach + t.size) strikeThing(s, t, 'both', damage);
 	shockAt(s, x, y);
 }
 

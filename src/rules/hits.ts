@@ -58,22 +58,23 @@ export function hit(s: Sim, e: Growth, damage: number, how: Hit = {}): void {
 			from = next;
 		}
 	}
-	if (e.health > 0) return;
-	if (how.place) s.run.log.byPlace++;
-	die(s, e);
+	if (e.health <= 0) die(s, e, how.place);
 }
 
-export function die(s: Sim, e: Growth): void {
+export function die(s: Sim, e: Growth, byPlace = false): void {
+	// A hit can jump to something that bursts and kills the one it came from, which gets here twice.
+	if (e.dead) return;
+	e.dead = true;
 	const { run, fight, content } = s, kind = content.enemies[e.kind]!, burst = gift(s, 'rustBurst');
 	run.killed++;
+	if (byPlace) run.log.byPlace++;
 	fight.player.specialWait = Math.max(0, fight.player.specialWait - 0.35);
 	say(s, { type: 'die', id: e.id, kind: e.kind, x: e.x, y: e.y });
 	if (burst && e.rusting > 0) {
 		say(s, { type: 'ring', x: e.x, y: e.y, reach: BURST });
 		for (const other of [...fight.growth]) if (other !== e && other.health > 0 && apart(other, e) < BURST) hit(s, other, burst, { second: true });
 	}
-	if (kind.behavior.do === 'breed') {
-		fight.nests--;
+	if (e.nest) {
 		fight.pause = 0.12;
 		for (const side of [-6, 6]) fight.hearts.push({ x: e.x + side, y: e.y + 6, left: 14 });
 	} else if (random(run) < kind.drops) fight.hearts.push({ x: e.x, y: e.y, left: 9 });

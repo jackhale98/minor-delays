@@ -6,17 +6,18 @@ import { between, pick, random, settled } from './random.ts';
 import type { Input, Run, Sim } from './state.ts';
 
 /** A train as the rules need to know it. */
-export interface Boarding { trip: string; direction: 0 | 1; load: string; /** The numbers of its cars, or an empty list if the feed doesn't say. */ cars: string[] }
+export interface Boarding { trip: string; direction: 0 | 1; /** The id of the last station it goes to. Not every train runs to the end of the line. */ to: string; load: string; /** The numbers of its cars, or an empty list if the feed doesn't say. */ cars: string[] }
 export interface Start {
 	seed: number;
 	weapon: string;
 	kind: string;
 	alert?: Run['alert'];
-	/** The line's stations in order, by id, the places along it, and which are lit. */
+	/** The line's id, its stations in order, and the places along it. Every station here is an MBTA id. */
+	line: string;
 	stations: string[];
 	places: Place[];
-	home: number;
-	lit: number[];
+	home: string;
+	lit: string[];
 }
 
 /**
@@ -27,10 +28,10 @@ export class Shift {
 	constructor(readonly content: FightContent, readonly run: Run) {}
 
 	static start(content: FightContent, from: Start): Shift {
-		const at = (id: string) => from.stations.indexOf(id);
+		const at = (id: string) => { const i = from.stations.indexOf(id); if (i < 0) throw new Error(`${id} isn't on the ${from.line} line`); return i; };
 		const run: Run = {
 			version: 1, seed: from.seed | 0, ids: 1, weapon: from.weapon, powers: {}, health: 5, full: 5, kind: from.kind, alert: from.alert ?? null,
-			at: from.home, home: from.home, last: from.stations.length - 1, lit: [...from.lit],
+			line: from.line, stations: [...from.stations], at: at(from.home), home: at(from.home), lit: [...from.lit],
 			places: from.stations.map((_, i) => { const p = from.places.find((q) => at(q.from) <= i && i <= at(q.to)); if (!p) throw new Error(`No place covers ${from.stations[i]}`); return { open: p.open, madeOf: p.madeOf }; }),
 			train: null, direction: 1, stops: 0, killed: 0, phase: 'fight', offers: [], more: 0, from: null, paid: 0, won: null, log: { hurtBy: {}, byPlace: 0, specials: 0, baits: 0, choices: [], rooms: [] }, fight: null
 		};
@@ -40,8 +41,11 @@ export class Shift {
 	}
 
 	get #sim(): Sim { if (!this.run.fight) throw new Error('No fight is going on'); return { content: this.content, run: this.run, fight: this.run.fight }; }
-	get next(): number { return this.run.at + (this.run.direction ? 1 : -1); }
-	get atEnd(): boolean { return this.next < 0 || this.next > this.run.last; }
+	/** The station you're at. */
+	get here(): string { return this.run.stations[this.run.at]!; }
+	get #next(): number { return this.run.at + (this.run.direction ? 1 : -1); }
+	/** The next stop, or null at the end of the line or the last stop of this train. */
+	get next(): string | null { return this.run.train?.to === this.here ? null : this.run.stations[this.#next] ?? null; }
 
 	/** Rooms of a kind. A name, such as a car's number, always gets the same one. */
 	#room(kind: string, name = ''): string {
@@ -64,19 +68,28 @@ export class Shift {
 		if (!fight.over || fight.ending > 0) return;
 		if (fight.over === 'arrived') this.#arrive();
 		else if (fight.over === 'boarded') run.phase = 'boarding';
-		else if (fight.over === 'walked-down' || fight.over === 'walked-up') { run.direction = fight.over === 'walked-up' ? 1 : 0; if (!this.atEnd) this.#walk(); else fight.over = null; }
-		else { run.won = fight.over === 'lit'; if (run.won && !run.lit.includes(run.at)) run.lit.push(run.at); run.phase = 'over'; }
+		else if (fight.over === 'walked-down' || fight.over === 'walked-up') { run.direction = fight.over === 'walked-up' ? 1 : 0; if (this.next) this.#walk(); else fight.over = null; }
+		else { run.won = fight.over === 'lit'; if (run.won && !run.lit.includes(this.here)) run.lit.push(this.here); run.phase = 'over'; }
 	}
 
-	/** Through the doors. `seconds` is how long the real train takes to the next stop. */
-	board(train: Boarding, seconds: number): void {
-		const voices = Object.keys(this.content.voices);
-		this.run.train = { trip: train.trip, load: train.load, voice: settled(train.trip, voices)!, cars: [...train.cars] };
-		this.run.direction = train.direction;
+	/** Through the doors, onto this train. `seconds` is how long the real one takes to the next stop. */
+	board(train: Boarding, seconds: number): boolean {
+		const { run } = this, to = run.stations.indexOf(train.to);
+		if (run.phase !== 'boarding') return false;
+		if (to < 0 || to === run.at || to > run.at !== (train.direction === 1)) {
+			// It goes nowhere from here, so you're still on the platform.
+			Object.assign(run.fight!, { over: null });
+			run.fight!.player.y = run.fight!.top + 12;
+			run.phase = 'fight';
+			return false;
+		}
+		run.train = { trip: train.trip, to: train.to, load: train.load, voice: settled(train.trip, Object.keys(this.content.voices))!, cars: [...train.cars] };
+		run.direction = train.direction;
 		this.#ride(seconds);
+		return true;
 	}
 	#ride(seconds: number): void {
-		const { run, content } = this, alert = run.alert && content.shifts.alerts[run.alert.kind], stretch = Math.min(run.at, this.next);
+		const { run, content } = this, alert = run.alert && content.shifts.alerts[run.alert.kind], stretch = Math.min(run.at, this.#next);
 		const length = rideLength(seconds) * (alert?.ride ?? 1);
 		run.phase = 'fight';
 		enter(content, run, this.carRoom(), stretch, { length, left: length, nextWave: 1.2, load: content.shifts.loads[run.train!.load]!.growth, jolt: length * between(run, 0.35, 0.6) });
@@ -84,7 +97,7 @@ export class Shift {
 	/** The live feed answered just after the doors closed: the ride gets its real length. Ignored once it's under way. */
 	retime(seconds: number): void {
 		const { fight } = this.run, alert = this.run.alert && this.content.shifts.alerts[this.run.alert.kind];
-		if (fight?.kind !== 'car' || fight.time > 4 || fight.jolt === null) return;
+		if (fight?.kind !== 'car' || fight.time > 4 || fight.jolt === null || !(seconds > 0)) return;
 		const length = rideLength(seconds) * (alert?.ride ?? 1);
 		fight.jolt *= length / fight.length;
 		fight.left += length - fight.length;
@@ -94,7 +107,7 @@ export class Shift {
 		const { run, content } = this, up = run.direction === 1;
 		run.train = null;
 		run.phase = 'fight';
-		const s = enter(content, run, this.#room('tunnel'), Math.min(run.at, this.next)), { fight } = s, w = fight.width, options = mix(s);
+		const s = enter(content, run, this.#room('tunnel'), Math.min(run.at, this.#next)), { fight } = s, w = fight.width, options = mix(s);
 		Object.assign(fight.player, { x: up ? 20 : w - 20, y: 120 });
 		const count = Math.round((11 + run.stops * 2) * content.shifts.kinds[run.kind]!.growth);
 		for (let i = 0; i < count; i++) {
@@ -105,9 +118,9 @@ export class Shift {
 
 	#arrive(): void {
 		const { run, content } = this;
-		run.at = this.next;
+		run.at = this.#next;
 		run.stops++;
-		if (run.lit.includes(run.at)) run.health = Math.min(run.full, run.health + 1);
+		if (run.lit.includes(this.here)) run.health = Math.min(run.full, run.health + 1);
 		// A fuller train has more on it, so it pays more, once.
 		const first = run.stops === 1, count = (first && run.train ? content.shifts.loads[run.train.load]!.powers : 1) + (first && run.alert ? 1 : 0);
 		run.more = count;
@@ -130,7 +143,7 @@ export class Shift {
 		const { run } = this;
 		if (run.phase !== 'choose' || !run.offers.includes(power)) return;
 		run.powers[power] = (run.powers[power] ?? 0) + 1;
-		run.log.choices.push({ offered: [...run.offers], took: power });
+		run.log.choices.push({ stop: run.stops, from: run.from!, offered: [...run.offers], took: power });
 		const health = this.content.powers[power]!.gives.health ?? 0;
 		run.full += health;
 		run.health = clamp(run.health + health, 0, run.full);
@@ -144,22 +157,22 @@ export class Shift {
 		else run.phase = 'fork';
 	}
 
-	/** Stay on, or keep walking. */
-	ride(seconds: number): void {
-		if (this.run.phase !== 'fork' || this.atEnd) return;
+	/** Stay on, or keep walking, which needs no time. */
+	ride(seconds = 0): void {
+		if (this.run.phase !== 'fork' || !this.next) return;
 		if (this.run.train) this.#ride(seconds); else this.#walk();
 	}
 	/** Get off and clear the station. If it's already lit, that's the end of the shift. */
 	getOff(): void {
 		const { run, content } = this;
 		if (run.phase !== 'fork') return;
-		if (run.lit.includes(run.at)) { run.phase = 'over'; return; }
-		const far = Math.abs(run.at - run.home), s = enter(content, run, this.#room('station', String(run.at)), run.at), nest = content.rooms[s.fight.room]!.nests;
+		if (run.lit.includes(this.here)) { run.phase = 'over'; return; }
+		const far = Math.abs(run.at - run.home), s = enter(content, run, this.#room('station', this.here), run.at), { nests } = content.rooms[s.fight.room]!;
 		run.phase = 'fight';
 		Object.assign(s.fight.player, { x: 40, y: 120 });
-		if (!nest) return;
-		const count = 2 + (far > 2 ? 1 : 0) + (far > 5 ? 1 : 0), health = 42 + far * 5 + run.stops * 3;
+		if (!nests) throw new Error(`${s.fight.room} has no nests to clear`);
+		const count = 2 + (far > 2 ? 1 : 0) + (far > 5 ? 1 : 0), health = content.enemies[nests.enemy]!.health + far * nests.perStation + run.stops * nests.perStop;
 		s.fight.nests = count;
-		for (let i = 0; i < count; i++) spawn(s, nest, 200 + (i + 0.5) * (330 / count), i % 2 ? 152 : 92, { health, full: health, timer: 1.5 + i });
+		for (let i = 0; i < count; i++) spawn(s, nests.enemy, 200 + (i + 0.5) * (330 / count), i % 2 ? 152 : 92, { nest: true, health, full: health, timer: 1.5 + i });
 	}
 }

@@ -2,56 +2,23 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { Bot, play } from '../src/bots/bot.ts';
 import { balanceOf, checkFight, checkPlaces } from '../src/content/fight.ts';
-import { fightContent, lines } from '../src/content/index.ts';
-import { GIFTS, type FightContent } from '../src/rules/content.ts';
-import { STEP } from '../src/rules/fight.ts';
-import { BEHAVIORS } from '../src/rules/growth.ts';
+import { fightContent, REAL } from '../src/content/index.ts';
+import type { FightContent } from '../src/rules/content.ts';
 import { settled } from '../src/rules/random.ts';
 import { report } from '../src/rules/report.ts';
 import { Shift } from '../src/rules/shift.ts';
-import type { Growth, Happened, Input, Run } from '../src/rules/state.ts';
-import { WEAPON_PARTS } from '../src/rules/weapons.ts';
-
-const { line, places } = lines.get('Blue')!, stations = line.stations.map((s) => s.id), HOME = stations.indexOf('place-mvbcl');
-const [RIVET, COIL] = ['rivet-gun', 'third-rail-coil'];
-const STILL: Input = { x: 0, y: 0 };
-const PARTS = { weapon: WEAPON_PARTS, behavior: BEHAVIORS, gifts: Object.keys(GIFTS) };
-
-const start = (weapon = RIVET, more: Partial<Parameters<typeof Shift.start>[1]> = {}, content = fightContent) => Shift.start(content, { seed: 1, weapon, kind: 'day', stations, places, home: HOME, lit: [HOME], ...more });
-/** A car with nothing in it and nothing coming, to put things in. */
-function empty(weapon = RIVET, content = fightContent, at = HOME): Shift {
-	const shift = start(weapon, { home: at }, content);
-	shift.board({ trip: 'test', direction: 1, load: 'busy', cars: [] }, 180);
-	Object.assign(shift.run.fight!, { things: [], nextWave: 1e6, jolt: null, shorts: false });
-	return shift;
-}
-const f = (s: Shift) => s.run.fight!;
-function put(s: Shift, kind: string, x: number, y: number, more: Partial<Growth> = {}): Growth {
-	const e: Growth = { id: s.run.ids++, kind, x, y, vx: 0, vy: 0, health: 50, full: 50, face: 1, asleep: false, stun: 1e6, rust: 0, rusting: 0, thrown: false, stage: 0, timer: 1e6, second: 1e6, phase: 0, ax: 0, ay: 0, ...more };
-	f(s).growth.push(e);
-	return f(s).growth.at(-1)!;
-}
-function thing(s: Shift, kind: string, x: number, y: number, size?: number) {
-	const t = s.content.things[kind]!;
-	f(s).things.push({ id: s.run.ids++, kind, x, y, size: size ?? t.size, health: t.health ?? null, left: null, live: null, spent: 0 });
-}
-/** Runs for some seconds and collects everything that happened. */
-function run(s: Shift, seconds: number, input: Input | ((t: number) => Input) = STILL): Happened[] {
-	const all: Happened[] = [];
-	for (let t = 0; t < seconds; t += STEP) { s.step(typeof input === 'function' ? input(t) : input); all.push(...(s.run.fight?.happened ?? [])); }
-	return all;
-}
-const did = (happened: Happened[], type: Happened['type']) => happened.filter((h) => h.type === type).length;
+import type { Input, Run } from '../src/rules/state.ts';
+import { board, COIL, did, empty, f, HOME, places, put, RIVET, run, start, stations, STILL, thing } from './rules.ts';
 
 describe('the same start always plays out the same way', () => {
 	const record = (seed: number) => { const s = start(RIVET, { seed }), r = play(s, HOME + 2, new Bot(3)); return JSON.stringify([r, s.run]); };
 	test('from the same seed and inputs', () => { expect(record(9)).toBe(record(9)); expect(record(9)).not.toBe(record(10)); });
 	test('from a save made in the middle of a fight', () => {
 		const [a, bot] = [start(COIL), new Bot(5)];
-		a.board({ trip: 't', direction: 1, load: 'packed', cars: ['0783'] }, 180);
+		board(a, { load: 'packed', cars: ['0783'] });
 		const inputs = Array.from({ length: 1500 }, () => { const i = bot.input(a); a.step(i); return i; });
 		const b = start(COIL);
-		b.board({ trip: 't', direction: 1, load: 'packed', cars: ['0783'] }, 180);
+		board(b, { load: 'packed', cars: ['0783'] });
 		inputs.slice(0, 700).forEach((i) => b.step(i));
 		const c = new Shift(fightContent, JSON.parse(JSON.stringify(b.run)) as Run);
 		inputs.slice(700).forEach((i) => c.step(i));
@@ -103,14 +70,16 @@ describe('the train', () => {
 	test('braking throws whoever is moving, and whoever stands still is braced', () => {
 		const moving = empty(), still = empty();
 		f(moving).braking = f(still).braking = 0.05;
-		run(moving, 0.1, { x: 0, y: 1 });
-		run(still, 0.1);
+		f(moving).player.charge = 0.9;
+		run(moving, 0.08, { x: 0, y: 1 });
+		run(still, 0.08);
 		expect(f(moving).player.thrown).toBeGreaterThan(0);
 		expect(f(still).player.thrown).toBeLessThanOrEqual(0);
+		expect([f(moving).player.charge, f(still).player.charge]).toEqual([0, 1]);
 	});
 	test('a ride lasts a third of the real time, and changes if the live times do', () => {
 		const s = start();
-		s.board({ trip: 't', direction: 1, load: 'busy', cars: [] }, 90);
+		board(s, {}, 90);
 		expect(f(s).length).toBe(30);
 		s.retime(150);
 		expect([f(s).length, f(s).left]).toEqual([50, 50]);
@@ -133,7 +102,7 @@ describe('the train', () => {
 describe('surroundings', () => {
 	const SEASIDE = HOME + 2, TUNNEL = HOME - 3;
 	test('come from the line: water in the tunnel, rotten panels and wires by the sea', () => {
-		const seen = (at: number) => new Set(Array.from({ length: 40 }, (_, i) => { const s = start(RIVET, { home: at }); s.board({ trip: 't', direction: 1, load: 'busy', cars: [`${700 + i}`] }, 120); return f(s).things.map((t) => t.kind); }).flat());
+		const seen = (at: number) => new Set(Array.from({ length: 40 }, (_, i) => { const s = start(RIVET, { home: stations[at]! }); board(s, { cars: [`${700 + i}`] }); return f(s).things.map((t) => t.kind); }).flat());
 		expect(seen(TUNNEL)).toContain('puddle');
 		expect(seen(TUNNEL)).not.toContain('rotten-panel');
 		expect(seen(SEASIDE)).toContain('rotten-panel');
@@ -159,6 +128,26 @@ describe('surroundings', () => {
 		const count = (s: Shift, then: Input) => { let live = false; let hurt = 0; for (let i = 0; i < 110; i++) { s.step(live ? then : STILL); live ||= f(s).things.some((t) => t.live !== null); hurt += did(f(s).happened, 'hurt'); f(s).player.safe = Math.min(f(s).player.safe, 0); } return hurt; };
 		expect(count(stand, STILL)).toBeGreaterThan(0);
 		expect(count(leave, { x: -1, y: 0, dash: true })).toBe(0);
+	});
+	test('water needs a moment before it can carry current again, and slows you down', () => {
+		const s = empty(COIL), p = f(s).player;
+		thing(s, 'puddle', p.x + 60, p.y, 30);
+		put(s, 'crawler', p.x + 50, p.y);
+		// The coil shocks it every 0.42 s. Building takes 0.35 s and resting 1.2 s, so it goes off every 1.7 s or so.
+		expect(did(run(s, 5), 'current')).toBeLessThanOrEqual(3);
+		const walk = (wet: boolean) => { const w = empty(), q = f(w).player, x = q.x; if (wet) thing(w, 'puddle', q.x, q.y, 90); run(w, 0.5, { x: 1, y: 0 }); return q.x - x; };
+		expect(walk(true) / walk(false)).toBeCloseTo(58 / 82, 1);
+	});
+	test('what an eel leaves behind dries up', () => {
+		const s = empty(RIVET);
+		f(s).player.x = 40;
+		f(s).player.fire = 1e6;
+		put(s, 'eel', 200, 112, { stun: 0, stage: 1, timer: 0.05, ax: 1 });
+		run(s, 0.6);
+		expect(f(s).things.length).toBeGreaterThan(2);
+		f(s).growth = [];
+		run(s, 5.2);
+		expect(f(s).things).toHaveLength(0);
 	});
 	test('rivets don\'t set water off, and eels don\'t mind it', () => {
 		const s = empty(RIVET), p = f(s).player;
@@ -215,6 +204,14 @@ describe('surroundings', () => {
 		run(s, 4);
 		expect(f(s).wires).toHaveLength(0);
 	});
+	test('a wire on the floor hurts you too, after a moment to get clear', () => {
+		const s = empty(RIVET), p = f(s).player;
+		Object.assign(p, { x: 250, y: 120, safe: 0 });
+		f(s).wires.push({ x: 250, y: 84, tipX: 250, tipY: 84, swing: 0, damage: 5, age: 0, left: 6, touched: [] });
+		expect(did(run(s, 0.4), 'hurt')).toBe(0);
+		run(s, 0.3);
+		expect(s.run.log.hurtBy).toEqual({ wire: 1 });
+	});
 	test('a swinging wire sets off the water it dips into', () => {
 		const s = empty(RIVET);
 		f(s).player.x = 30;
@@ -225,18 +222,19 @@ describe('surroundings', () => {
 });
 
 describe('after the last train', () => {
-	test('growth sleeps while you creep past, and a dash wakes it', () => {
-		const wakes = (push: number, dash = false) => {
+	test('growth sleeps while you creep past, and a dash wakes it from further than a walk', () => {
+		const wakes = (push: number, dash: boolean, away: number) => {
 			const s = start(RIVET, { kind: 'owl' });
-			run(s, 5, (t) => ({ x: s.run.fight!.kind === 'platform' ? 1 : t > 4 && dash ? push : 0, y: 0, tunnels: true, dash: s.run.fight!.kind === 'tunnel' && dash }));
+			run(s, 5, () => ({ x: s.run.fight!.kind === 'platform' ? 1 : 0, y: 0, tunnels: true }));
 			expect(f(s).kind).toBe('tunnel');
 			const p = f(s).player;
 			f(s).growth = [];
-			put(s, 'crawler', p.x + 50, p.y + 34, { asleep: true, stun: 0 });
-			return did(run(s, 1, { x: push, y: 0, dash }), 'wake');
+			Object.assign(p, { x: 200, y: 80 });
+			put(s, 'crawler', 215, 80 + away, { asleep: true, stun: 0 });
+			return did(run(s, 0.3, { x: push, y: 0, dash }), 'wake');
 		};
-		expect(wakes(0.5)).toBe(0);
-		expect(wakes(1, true)).toBeGreaterThan(0);
+		expect([wakes(0.5, false, 34), wakes(1, false, 34)]).toEqual([0, 1]);
+		expect([wakes(1, false, 55), wakes(1, true, 55)]).toEqual([0, 1]);
 	});
 });
 
@@ -261,11 +259,34 @@ describe('content is files', () => {
 		const broken = structuredClone(fightContent) as FightContent;
 		broken.weapons[COIL]!.text = 'x'.repeat(61);
 		broken.rooms['car-poles']!.things.push({ thing: 'no-such-thing', x: 5, y: 5 });
-		broken.powers['arc-weld']!.gives = { nonsense: 1 } as never;
-		const problems = checkFight(broken, PARTS).join('\n');
-		for (const part of ['61 characters', 'no-such-thing', 'outside the room', 'nothing uses "nonsense"']) expect(problems).toContain(part);
-		expect(checkFight(fightContent, PARTS)).toEqual([]);
+		const problems = checkFight(broken, REAL).join('\n');
+		for (const part of ['61 characters', 'no-such-thing', 'outside the room']) expect(problems).toContain(part);
+		expect(checkFight(fightContent, REAL)).toEqual([]);
 		expect(checkPlaces(fightContent, 'Blue', stations, places.slice(1)).join('\n')).toContain('is in 0 places');
+	});
+	// Each of these used to get through, and gave a ride that never ends, a station that wins itself or a button that does nothing.
+	test.each<[string, (c: any) => void]>([
+		['enemies/crawler: behavior (chase): weave should be a number, zero or more, and it\'s missing', (c) => { delete c.enemies.crawler.behavior.weave; }],
+		['enemies/crawler: found: nothing uses "cars". It can be car, platform', (c) => { c.enemies.crawler.found = { cars: [{ share: 1 }] }; }],
+		['enemies/eel: found should be a group', (c) => { delete c.enemies.eel.found; }],
+		['weapons/rivet-gun: special should be a group', (c) => { delete c.weapons['rivet-gun'].special; }],
+		['"volley" doesn\'t work here. It can be around, chain', (c) => { c.weapons['rivet-gun'].special.parts = c.weapons['rivet-gun'].stop; }],
+		['"trail" and "set-off" need each other', (c) => { delete c.weapons['third-rail-coil'].moving; }],
+		['powers/arc-weld: max should be a number above zero', (c) => { delete c.powers['arc-weld'].max; }],
+		['powers/arc-weld: gives: nothing uses "nonsense"', (c) => { c.powers['arc-weld'].gives = { nonsense: 1 }; }],
+		['things/wire-hook: health should be a number above zero, and it\'s "4"', (c) => { c.things['wire-hook'].health = '4'; }],
+		['things/rotten-panel: hurtBy 1 should be one of shock, strike', (c) => { c.things['rotten-panel'].hurtBy = ['kicks']; }],
+		['there\'s nothing called "explode". It can be splinter, drop-wire', (c) => { c.things['rotten-panel'].breaks = [{ do: 'explode' }]; }],
+		['things/pole: nothing reads "soild"', (c) => { c.things.pole.soild = true; }],
+		['rooms/platform: a platform needs doors', (c) => { delete c.rooms.platform.doors; }],
+		['rooms/station: a station needs nests', (c) => { delete c.rooms.station.nests; }],
+		['there\'s no enemy called "nets"', (c) => { c.rooms.station.nests.enemy = 'nets'; }],
+		['needs either a thing or a role', (c) => { c.rooms.tunnel.things.push({ x: 100, y: 100 }); }],
+		['shifts: loads: there\'s no entry called "packed"', (c) => { delete c.shifts.loads.packed; }]
+	])('%s', (sentence, spoil) => {
+		const broken = structuredClone(fightContent);
+		spoil(broken);
+		expect(checkFight(broken, REAL).join('\n')).toContain(sentence);
 	});
 	test('a new weapon is one file', () => {
 		const content: FightContent = { ...fightContent, weapons: { ...fightContent.weapons, lantern: { name: 'Lantern', text: 'Made up for this test.', standing: [{ do: 'zap', damage: 1, range: 60, every: 0.3 }], stop: [{ do: 'around', shots: 6, damage: 4, through: 0 }], special: { name: 'Flare', wait: 6, parts: [{ do: 'around', shots: 12, damage: 3, through: 1 }] } } } };
@@ -281,7 +302,7 @@ describe('what a shift leaves behind', () => {
 	const finished = (seed: number, weapon = RIVET) => { const s = start(weapon, { seed }); play(s, HOME + 2, new Bot(seed)); return s; };
 	test('adds up', () => {
 		for (let seed = 0; seed < 6; seed++) {
-			const s = finished(seed, seed % 2 ? COIL : RIVET), r = report(s.run, stations, 'x'), lost = Object.values(r.hurtBy).reduce((a, b) => a + b, 0);
+			const s = finished(seed, seed % 2 ? COIL : RIVET), r = report(s.run, 'x'), lost = Object.values(r.hurtBy).reduce((a, b) => a + b, 0);
 			expect(r).toMatchObject({ from: 'place-mvbcl', stops: s.run.stops, end: s.run.won ? 'lit' : 'down', load: 'busy' });
 			expect(r.rooms.reduce((sum, room) => sum + room.lost, 0)).toBe(lost);
 			expect(r.choices).toHaveLength(Object.values(s.run.powers).reduce((a, b) => a + b, 0));
@@ -291,8 +312,8 @@ describe('what a shift leaves behind', () => {
 		}
 	});
 	test('says nothing about who played or which train', () => {
-		const r = report(finished(1).run, stations, 'x');
-		expect(Object.keys(r).sort()).toEqual(['alert', 'baits', 'balance', 'byPlace', 'choices', 'end', 'from', 'health', 'hurtBy', 'killed', 'kind', 'load', 'rooms', 'specials', 'stops', 'to', 'version', 'weapon']);
+		const r = report(finished(1).run, 'x');
+		expect(Object.keys(r).sort()).toEqual(['alert', 'baits', 'balance', 'byPlace', 'choices', 'direction', 'end', 'from', 'health', 'hurtBy', 'killed', 'kind', 'line', 'load', 'rooms', 'specials', 'stops', 'to', 'version', 'weapon']);
 		expect(JSON.stringify(r)).not.toContain('bot-1');
 	});
 	test('names the numbers it was played with, not the wording', () => {

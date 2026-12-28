@@ -1,6 +1,7 @@
-import { GIFTS, type Place } from '../rules/content.ts';
-import { BEHAVIORS } from '../rules/growth.ts';
-import { WEAPON_PARTS } from '../rules/weapons.ts';
+import type { Place } from '../rules/content.ts';
+import type { AlertKind } from '../trains/alerts.ts';
+import type { ShiftKind } from '../trains/shift.ts';
+import type { Load } from '../trains/types.ts';
 import { checkLine } from './check.ts';
 import { checkFight, checkPlaces, fightContent } from './fight.ts';
 import type { Line, LineFolder, StationFacts, Timetable } from './types.ts';
@@ -26,9 +27,13 @@ function readLines(): Map<string, LineFolder> {
 
 export const lines = readLines();
 
+/** Everything real trains can bring, which content/shifts.json has to cover. The compiler keeps these complete. */
+const KINDS: Record<ShiftKind, true> = { rush: true, day: true, late: true, owl: true }, LOADS: Record<Load, true> = { quiet: true, busy: true, packed: true }, ALERTS: Record<AlertKind, true> = { dark: true, held: true, live: true };
+export const REAL = { kinds: Object.keys(KINDS), loads: Object.keys(LOADS), alerts: Object.keys(ALERTS) };
+
 /** Everything wrong with the content, as sentences. Empty when it is all sound. */
 export const contentProblems = (): string[] => [
 	...[...lines.values()].flatMap((folder) => [...checkLine(folder), ...checkPlaces(fightContent, folder.line.name, folder.line.stations.map((s) => s.id), folder.places)]),
-	...checkFight(fightContent, { weapon: WEAPON_PARTS, behavior: BEHAVIORS, gifts: Object.keys(GIFTS) })
+	...checkFight(fightContent, REAL)
 ];
 export { fightContent };

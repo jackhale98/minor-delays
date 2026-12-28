@@ -17,8 +17,8 @@ function shoot(s: Sim, angle: number, damage: number, heavy = false, through = 0
 }
 const face = (s: Sim, e: Growth) => { s.fight.player.face = e.x > s.fight.player.x ? 1 : -1; };
 
-/** What each part does. The parts in a weapon's file are run in order. */
-const DO: { [K in WeaponPart['do']]: (s: Sim, part: Part<K>, release: Release, index: number) => void } = {
+/** What each part does, in the order a weapon's file lists them. One that finds nothing to do returns false. */
+const DO: { [K in WeaponPart['do']]: (s: Sim, part: Part<K>, release: Release) => boolean | void } = {
 	shoot(s, part) {
 		const p = s.fight.player, e = nearest(s, p, part.range);
 		if (p.fire > 0 || !e) return;
@@ -27,11 +27,11 @@ const DO: { [K in WeaponPart['do']]: (s: Sim, part: Part<K>, release: Release, i
 		face(s, e);
 		say(s, { type: 'shoot', x: p.x, y: p.y });
 	},
-	volley(s, part, { charge, harder }, index) {
-		s.fight.player.volley = { part: index, left: Math.round(charge * part.shots) + (charge > 0.3 ? gift(s, 'shots') : 0), next: 0.02, harder };
+	volley(s, { shots, damage, range, every, spread }, { charge, harder }) {
+		s.fight.player.volley = { left: Math.round(charge * shots) + (charge > 0.3 ? gift(s, 'shots') : 0), next: 0.02, range, every, spread, damage: damage * harder };
 	},
-	around(s, part) {
-		for (let i = 0; i < part.shots; i++) shoot(s, i / part.shots * Math.PI * 2, part.damage, true, part.through);
+	around(s, part, { harder }) {
+		for (let i = 0; i < part.shots; i++) shoot(s, i / part.shots * Math.PI * 2, part.damage * harder, true, part.through);
 	},
 	zap(s, part) {
 		const p = s.fight.player, e = nearest(s, p, part.range);
@@ -60,25 +60,25 @@ const DO: { [K in WeaponPart['do']]: (s: Sim, part: Part<K>, release: Release, i
 		}
 		say(s, { type: 'volley', x: p.x, y: p.y });
 	},
-	chain(s, part) {
+	chain(s, part, { harder }) {
 		const p = s.fight.player, passed: number[] = [];
 		let from: { x: number; y: number } = p;
 		for (let i = 0; i < part.hits; i++) {
 			const e = nearest(s, from, i ? part.next : part.first, passed);
 			if (!e) break;
 			arc(s, from, e);
-			hit(s, e, part.damage, { touch: 'shock' });
+			hit(s, e, part.damage * harder, { touch: 'shock' });
 			e.stun = part.stun;
 			passed.push(e.id);
 			from = e;
 		}
-		if (!passed.length) p.specialWait = 0.6; // nothing in reach, so it isn't wasted
+		return passed.length > 0;
 	}
 };
-export const WEAPON_PARTS = Object.keys(DO) as WeaponPart['do'][];
 
-function run(s: Sim, parts: WeaponPart[] | undefined, release: Release = { charge: 0, harder: 1 }): void {
-	parts?.forEach((part, i) => (DO[part.do] as (s: Sim, part: WeaponPart, release: Release, index: number) => void)(s, part, release, i));
+/** Returns whether any of the parts did something. */
+function run(s: Sim, parts: WeaponPart[] = [], release: Release = { charge: 0, harder: 1 }): boolean {
+	return parts.map((part) => (DO[part.do] as (s: Sim, part: WeaponPart, release: Release) => boolean | void)(s, part, release) !== false).includes(true);
 }
 const weapon = (s: Sim) => s.content.weapons[s.run.weapon]!;
 
@@ -105,14 +105,14 @@ export function release(s: Sim): void {
 export function standing(s: Sim, dt: number): void {
 	const p = s.fight.player;
 	if (p.still < 0.05 || p.thrown > 0) return;
-	const v = p.volley, part = v && weapon(s).stop?.[v.part];
-	if (v && part?.do === 'volley' && v.left > 0) {
+	const v = p.volley;
+	if (v && v.left > 0) {
 		if ((v.next -= dt) > 0) return;
-		const e = nearest(s, p, part.range);
-		v.next = part.every;
+		const e = nearest(s, p, v.range);
+		v.next = v.every;
 		v.left--;
 		if (e) face(s, e);
-		shoot(s, (e ? aim(s, e) : p.face > 0 ? 0 : Math.PI) + (random(s.run) - 0.5) * part.spread, part.damage * v.harder, true);
+		shoot(s, (e ? aim(s, e) : p.face > 0 ? 0 : Math.PI) + (random(s.run) - 0.5) * v.spread, v.damage, true);
 		say(s, { type: 'volley', x: p.x, y: p.y });
 		return;
 	}
@@ -124,9 +124,10 @@ export function standing(s: Sim, dt: number): void {
 export function special(s: Sim): void {
 	const p = s.fight.player, { wait, parts } = weapon(s).special;
 	if (p.specialWait > 0) return;
-	s.run.log.specials++;
+	// Set first, because kills bring it closer.
 	p.specialWait = wait * Math.max(0.2, 1 - gift(s, 'specialSooner'));
-	run(s, parts);
+	if (!run(s, parts)) { p.specialWait = 0.6; return; } // nothing in reach, so it isn't wasted
+	s.run.log.specials++;
 	say(s, { type: 'special', x: p.x, y: p.y });
 }
 
