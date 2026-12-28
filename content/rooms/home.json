@@ -6,7 +6,7 @@
   "dark": 0,
   "doors": [90, 230, 370],
   "things": [
-    { "thing": "shut-passage", "x": 39, "y": 124 },
+    { "thing": "shut-passage", "x": 32, "y": 124 },
     { "thing": "wall-map", "x": 121, "y": 108 },
     { "thing": "workbench", "x": 194, "y": 108 },
     { "thing": "book-shelf", "x": 266, "y": 108 },

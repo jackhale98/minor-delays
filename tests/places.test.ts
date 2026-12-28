@@ -76,6 +76,7 @@ describe('the stations', () => {
 		for (const id of Object.keys(art.rooms).filter((id) => run.stations.includes(id))) {
 			run.home = run.stations.indexOf(id);
 			let before = art.rooms[id]!.platform as Layout;
+			const moved: number[] = [];
 			for (let n = 0; n < run.stations.length; n++) {
 				run.lit = run.stations.filter((other) => other !== id).slice(0, n);
 				const on = at(id, 'home')!, off = at(id)!;
@@ -83,7 +84,9 @@ describe('the stations', () => {
 				expect([on.bright, off.bright, off.layout.also, off.layout.bays]).toEqual([true, false, on.layout.also, on.layout.bays]);
 				for (const { draw, y } of on.layout.also!) expect(y + on.sheet[draw]!.rows.length).toBeLessThanOrEqual(180);
 				before = on.layout;
+				moved.push(on.layout.also!.length);
 			}
+			expect(new Set(moved).size).toBeGreaterThan(2);
 			// Only a station with a platform across the tracks has anybody on it.
 			expect(before.also!.some((p) => p.draw === 'tent')).toBe(before.across !== undefined);
 		}

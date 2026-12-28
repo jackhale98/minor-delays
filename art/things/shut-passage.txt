@@ -1,4 +1,4 @@
-# The passage to the Orange Line, shut. The brick is the Old State House cellar's, and the bands behind the gate are the paint in the real one.
+# The passage to the Orange Line, shut: a brick arch, with a gate across it and painted bands behind.
 # foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
 
 foot 2
