@@ -189,6 +189,34 @@ describe('how hard it gets', () => {
 		const health = (kind: string, minutes: number) => { const s = start(RIVET, { kind }); board(s); s.run.out.fill(minutes); f(s).coming = [{ kind: 'crawler', x: 60, y: 90, left: 0.01 }]; Object.assign(f(s), { nextWave: 1e6 }); run(s, 0.03); return +f(s).growth[0]!.health.toFixed(2); };
 		expect([health('day', 0), health('late', 0), health('day', 4)]).toEqual([3, 4.8, +(3 * (1 + 4 * fightContent.shifts.far.health)).toFixed(2)]);
 	});
+	test('each minute from home adds what shifts.json says: to waves, to how many there can be, to what nests make, and to who\'s asleep', () => {
+		const { crowd } = Object.values(fightContent.enemies).flatMap((e) => (e.behavior.do === 'breed' ? [e.behavior] : []))[0]!;
+		/** The most there ever is, in a room far from home or by it, with only one of the four turned on. */
+		const most = (what: 'wave' | 'crowd' | 'breed' | 'tunnel', minutes: number, by: number) => {
+			const { shifts } = fightContent, s = start(RIVET, {}, { ...fightContent, shifts: { ...shifts, far: { health: 0, wave: 0, crowd: 0, breed: 0, tunnel: 0, [what]: by } } });
+			s.run.out.fill(minutes);
+			if (what === 'tunnel') { Object.assign(f(s).player, { x: f(s).width - 1, y: 80 }); run(s, 0.3, { x: 1, y: 0, tunnels: OPEN }); return f(s).growth.filter((e) => e.asleep).length; }
+			board(s, { load: 'busy' });
+			let n = 0;
+			const watch = (seconds: number, count: () => number) => run(s, seconds, () => { s.run.health = s.run.full; f(s).player.safe = 1; n = Math.max(n, count()); return { x: 0, y: 0 }; });
+			if (what === 'breed') {
+				Object.assign(f(s), { nextWave: 1e6, left: 1e6, jolt: null, things: [], growth: [] });
+				for (const [id, e] of Object.entries(fightContent.enemies)) if (e.behavior.do === 'breed') for (let i = 0; i < 3; i++) Object.assign(put(s, id, 60 + i * 150, 80), { stun: 0, timer: 0, second: 1e6, health: 1e6 });
+				watch(200, () => { for (const e of f(s).growth) e.health = 1e6; return f(s).growth.length; });
+				return n;
+			}
+			Object.assign(f(s), { nextWave: 0.1, left: 1e6, jolt: null });
+			if (what === 'wave') { watch(0.5, () => f(s).coming.length); return n; }
+			watch(120, () => { for (const e of f(s).growth) e.health = 1e6; return f(s).growth.length + f(s).coming.length; });
+			return n;
+		};
+		expect(most('breed', 0, 1)).toBe(crowd);
+		expect(most('breed', 6, 1)).toBe(crowd + 6);
+		expect(most('crowd', 0, 1)).toBe(9);
+		expect(most('crowd', 6, 1)).toBe(15);
+		expect(most('wave', 10, 0.5) - most('wave', 0, 0.5)).toBeGreaterThanOrEqual(4);
+		expect(most('tunnel', 10, 0.5) - most('tunnel', 0, 0.5)).toBe(5);
+	});
 	test('you charge faster in the rush', () => {
 		const charge = (kind: string) => { const s = start(RIVET, { kind }); board(s); run(s, 0.5, { x: 1, y: 0 }); return f(s).player.charge; };
 		expect(charge('rush') / charge('day')).toBeCloseTo(1.3, 1);

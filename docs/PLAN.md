@@ -164,10 +164,10 @@ With nothing bought, on an ordinary weekday, two test bots light a station this 
 | Rivet gun, middling, lit | 100% | 75% | 37% | 10% | 0% |
 | Rivet gun, practiced | 100% | 97% | 83% | 58% | 27% |
 | Rivet gun, practiced, lit | 100% | 98% | 83% | 38% | 28% |
-| Coil, middling | 100% | 73% | 17% | 2% | 0% |
-| Coil, middling, lit | 100% | 77% | 48% | 13% | 10% |
-| Coil, practiced | 100% | 82% | 63% | 32% | 12% |
-| Coil, practiced, lit | 100% | 93% | 73% | 55% | 33% |
+| Coil, middling | 100% | 68% | 35% | 10% | 3% |
+| Coil, middling, lit | 100% | 82% | 57% | 30% | 17% |
+| Coil, practiced | 100% | 83% | 70% | 43% | 33% |
+| Coil, practiced, lit | 100% | 97% | 80% | 52% | 45% |
 
 `npm run far` measures it again.
 
@@ -182,7 +182,7 @@ With nothing bought, on an ordinary weekday, two test bots light a station this 
 | Middling, everything bought | 95% | 85% | 65% |
 
 - Look at how long it takes as well as how often it works. A weaker coil once hit every target and took three minutes over the first station, where the rivet gun takes one. Both take about 65 seconds now.
-- The bots only say which way something leans. The coil's figures moved by 30 points when the bot learned to stand still and shoot with it, which anybody would do. The owner's own shifts should settle it.
+- The bots only say which way something leans. The coil's moved by up to 30 points as the bot learned when to stand still and shoot with it. It now does better than the rivet gun at the far end, and worse in the middle for a practiced player. The owner's own shifts should settle it.
 - Each stretch adds something new to deal with, and not just more health. On the Blue Line that's water and eels under the harbor, the overhead wire from Airport, and growth of its own at the beach.
 
 **Distance is real minutes from home, not stops.** The owner agreed. Each line's file has its minutes, worked out from the weekday timetable. Forest Hills is 17 from State, Wonderland 16 and Oak Grove 15, so the three ends come out about as hard as each other. Counting stops wouldn't work on the Green Line, which has 69 stations.

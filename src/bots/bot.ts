@@ -75,9 +75,11 @@ export class Bot {
 			act.special = close < 70 && p.specialWait <= 0;
 			act.bait = f.growth.length > 4 && p.baitWait <= 0;
 		}
+		// In a station there's room to stand and pick things off. On a train the trail does more, as it burns what's spat at her.
+		const still = f.kind === 'station';
 		const caught = trails ? f.growth.filter((e) => p.trail.some((t) => apart(t, e) < 12 + size(e.kind))).length : 0;
-		const stop = trails ? (caught >= (p.charge > 0.8 ? 1 : 2) && p.charge > 0.4 && close > 15) || (close > 40 && close < range && danger < 40) : p.charge > 0.85 && close > 28 && close < 190;
-		if (!threat && (stop || (p.still > 0 && p.still < (!trails ? 0.55 : close < range ? 1.3 : 0.12) && close > 24 && danger < 70))) return { ...act, x: 0, y: 0 };
+		const stop = trails ? (caught >= (p.charge > 0.8 ? 1 : 2) && p.charge > 0.4 && close > 15) || (still && close > 40 && close < range && danger < 40) : p.charge > 0.85 && close > 28 && close < 190;
+		if (!threat && (stop || (p.still > 0 && p.still < (!trails ? 0.55 : still && close < range ? 1.3 : 0.12) && close > 24 && danger < 70))) return { ...act, x: 0, y: 0 };
 		this.#turn += 0.05;
 		const d = Math.hypot(x, y) || 1;
 		x /= d; y /= d;

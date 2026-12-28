@@ -15,6 +15,6 @@
     { "role": "ceiling", "x": 136, "y": 90 }
   ],
   "joins": [
-    { "enemy": "lamp-eater", "share": 1, "minutes": 1 }
+    { "enemy": "lamp-eater", "share": 1, "minutes": 0.5 }
   ]
 }

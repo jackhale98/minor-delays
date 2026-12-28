@@ -104,7 +104,7 @@ const BEHAVE: { [K in Behavior['do']]: (s: Sim, e: Growth, b: Extract<Behavior, 
 		e.second -= dt;
 		if (e.timer < 0) {
 			e.timer = b.every / SHIFT(s).growth;
-			const kind = s.fight.growth.length < b.crowd + farOut(s) ? pick(s.run, mix(s)) : undefined, a = random(s.run) * Math.PI * 2;
+			const kind = s.fight.growth.length < b.crowd + farOut(s) * s.content.shifts.far.breed ? pick(s.run, mix(s)) : undefined, a = random(s.run) * Math.PI * 2;
 			// In front of it or beside it, where they can be seen coming out.
 			if (kind) spawn(s, kind, e.x + Math.cos(a) * 18, e.y + Math.abs(Math.sin(a)) * 12, { stun: 0.4 });
 		}

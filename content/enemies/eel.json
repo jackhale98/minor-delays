@@ -16,7 +16,7 @@
   },
   "found": {
     "car": [
-      { "share": 1, "minutes": 1, "orRide": 30 },
+      { "share": 1, "minutes": 0.5, "orRide": 30 },
       { "share": 1, "minutes": 3 }
     ],
     "platform": [
