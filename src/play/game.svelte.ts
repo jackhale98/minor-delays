@@ -585,7 +585,7 @@ export class Game {
 		this.#shift!.throwSwitch();
 		this.#sounds.play('choose');
 		this.#look();
-		if (!this.safe && !this.#shift!.run.fight!.over) this.#teach('stop'); else if (this.#shown === 'stop') this.#forget();
+		if (!this.safe && !this.#shift!.run.fight!.switched) this.#teach('stop'); else if (this.#shown === 'stop') this.#forget();
 	}
 	/** What's on screen while you fight. It changes only when it would look different. */
 	#show(): void {
