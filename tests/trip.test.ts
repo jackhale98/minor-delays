@@ -33,7 +33,7 @@ describe('a lit platform', () => {
 	test('has a tunnel only where nothing\'s coming, and never off the end of the line', () => {
 		const walks = (x: number, tunnels: { down: boolean; up: boolean }) => { const s = lit(); run(s, 6, { x, y: 0, tunnels }); return f(s).kind; };
 		expect([walks(1, { down: true, up: false }), walks(1, { down: false, up: true }), walks(-1, { down: true, up: false }), walks(-1, { down: false, up: true })]).toEqual(['stop', 'tunnel', 'tunnel', 'stop']);
-		const end = start(RIVET, { home: stations.at(-1)!, lights: true });
+		const end = start(RIVET, { home: stations.at(-1)!, lit: [stations.at(-1)!], lights: true });
 		run(end, 6, { x: 1, y: 0, tunnels: OPEN });
 		expect(f(end).kind).toBe('home');
 	});

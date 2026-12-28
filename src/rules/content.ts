@@ -139,6 +139,10 @@ export interface Room {
 	top: number;
 	bottom: number;
 	things: Spot[];
+	/** At home: what it was like before she took it back. A new game starts there. */
+	before?: string;
+	/** Where she comes in, if it isn't by the left end. */
+	start?: { x: number; y: number };
 	/** Where something at home that won't stay put might be. It's in one of these each time she's there, out of the ones where she has everything it needs. One with no thing is for the drawings to show. */
 	roams?: { has: string[]; thing?: string; x?: number; y?: number }[];
 	dark?: number;
@@ -148,7 +152,7 @@ export interface Room {
 	/** Growth that's more common in this one. */
 	joins?: ({ enemy: string } & Found)[];
 	/** The growth to burn out in a station. There's one for each number in `from` that you're at least that many minutes from home, and they get tougher with each minute. */
-	nests?: { enemy: string; from: number[]; perMinute: number };
+	nests?: { enemy: string; from: number[]; perMinute: number; /** Where they are, if they aren't just spread along the room. */ at?: { x: number; y: number }[] };
 	/** Where a train's doors line up with a platform. */
 	doors?: number[];
 	/** What there is to do in a home. */

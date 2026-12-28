@@ -36,7 +36,7 @@ export function enter(content: FightContent, run: Run, room: string, where: numb
 	const fight: Fight = {
 		room, kind: r.kind, width: r.width, top: r.top, bottom: r.bottom, open, dark: alert?.dark ?? (open && r.darkOpen !== undefined && !more.calm ? r.darkOpen : dark), shorts: !more.calm && !!(r.shorts || alert?.shorts),
 		time: 0, pause: 0, player: player(r.width / 2, (r.top + r.bottom) / 2), growth: [], coming: [], shots: [], spits: [], things: [], wires: [], hearts: [], bait: null,
-		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, roam: null, nests: 0, door: null, calm: false, asked: false, over: null, ending: 0, happened: [], pressed: { dash: false, special: false, bait: false }, ...more
+		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, switched: false, roam: null, nests: 0, door: null, calm: false, asked: false, over: null, ending: 0, happened: [], pressed: { dash: false, special: false, bait: false }, ...more
 	};
 	run.fight = fight;
 	const at = run.stations[where]!, last = run.log.rooms.at(-1);
@@ -217,7 +217,8 @@ const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> =
 	},
 	station(s) {
 		const { fight } = s;
-		if (fight.growth.some((e) => e.nest)) return;
+		// Where there's a switch, the lights are for her to put on.
+		if (overrun(fight) || (s.content.rooms[fight.room]!.uses && !fight.switched)) return;
 		for (const e of fight.growth) say(s, { type: 'die', id: e.id, kind: e.kind, x: e.x, y: e.y });
 		Object.assign(fight, { growth: [], spits: [], coming: [], wires: [] });
 		fight.player.safe = 99;
@@ -225,3 +226,5 @@ const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> =
 		finish(s, 'lit', 3);
 	}
 };
+/** Nests are still alive in here. */
+export const overrun = (fight: Fight): boolean => fight.growth.some((e) => e.nest);

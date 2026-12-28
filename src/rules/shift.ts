@@ -1,6 +1,6 @@
 import { across, atGap, carsOf, loadsOf, nextCars } from './cars.ts';
 import type { FightContent, Place, Use } from './content.ts';
-import { atPlatform, enter, placeAt, rideLength, safe, step } from './fight.ts';
+import { atPlatform, enter, overrun, placeAt, rideLength, safe, step } from './fight.ts';
 import { isFind, leftIn, look } from './finds.ts';
 import { farOut, mix, spawn } from './growth.ts';
 import { clamp } from './hits.ts';
@@ -51,13 +51,15 @@ export class Shift {
 			train: null, direction: 1, stops: 0, been: [at(from.home)], going: [], hops: [], killed: 0, phase: 'fight', offers: [], more: 0, from: null, odd: 0, paid: 0, cleared: [], found: [], skips: clamp(from.skips ?? content.shifts.skips.start, 0, content.shifts.skips.most), end: null, log: { hurtBy: {}, byPlace: 0, specials: 0, baits: 0, skipped: 0, passed: 0, load: null, choices: [], rooms: [] }, fight: null
 		};
 		const shift = new Shift(content, run);
-		enter(content, run, shift.#room(from.lights ? 'home' : 'platform'), run.at, { nextWave: 5 }).fight.player.y = 130;
+		const lights = shift.#room('home'), { before } = content.rooms[lights]!;
+		if (from.lights && before && !run.lit.includes(from.home)) shift.#fight(before);
+		else enter(content, run, from.lights ? lights : shift.#room('platform'), run.at, { nextWave: 5 }).fight.player.y = 130;
 		return shift;
 	}
 
 	/** What to keep to go on from here later, or null anywhere but a lit platform away from home. The lights count from the moment they come on. */
 	camp(): Camp | null {
-		const { run } = this, { fight } = run, id = (i: number) => run.stations[i]!, now = fight?.kind === 'station' && fight.over === 'lit';
+		const { run } = this, { fight } = run, id = (i: number) => run.stations[i]!, now = fight?.kind === 'station' && fight.over === 'lit' && run.at !== run.home;
 		if (run.phase !== 'fight' || (fight?.kind !== 'stop' && !now)) return null;
 		const { version, seed, ids, weapon, powers, health, full, line, stops, killed, paid, found, carrying, skips, log, odd } = run, cleared = now ? [...run.cleared, this.here] : run.cleared;
 		return structuredClone({ version, seed, ids, weapon, powers, health, full, line, stops, killed, paid, found, carrying, skips, log, odd, cleared, at: this.here, home: id(run.home), been: run.been.map(id) });
@@ -98,11 +100,11 @@ export class Shift {
 	/** The kind of shift changes while you're on the platform, as when the last train goes or the first one is due. */
 	turn(kind: string): void { if (this.run.fight && atPlatform(this.run.fight) && this.content.shifts.kinds[kind]) this.run.kind = kind; }
 
-	/** What she can do from where she's standing. In the dark that's only the switch. */
+	/** What she can do from where she's standing. In the dark that's only the switch, and not until the nests have gone. */
 	get near(): Use | null {
 		const { fight } = this.run;
-		if (!fight || !atPlatform(fight) || fight.over || this.run.phase !== 'fight') return null;
-		const { x, y } = fight.player, uses = (this.content.rooms[fight.kind === 'stop' ? fight.room : this.#room('home')]!.uses ?? []).filter((u) => (fight.kind !== 'platform' || u.does === 'lights') && (u.does !== 'take' || this.#keep)), far = (u: Use) => Math.hypot(u.x - x, u.y - y);
+		if (!fight || !(atPlatform(fight) || (fight.kind === 'station' && !overrun(fight))) || fight.over || this.run.phase !== 'fight') return null;
+		const { x, y } = fight.player, uses = (this.content.rooms[fight.kind === 'stop' || fight.kind === 'station' ? fight.room : this.#room('home')]!.uses ?? []).filter((u) => (fight.kind !== 'platform' || u.does === 'lights') && (u.does !== 'take' || this.#keep)), far = (u: Use) => Math.hypot(u.x - x, u.y - y);
 		return uses.filter((u) => far(u) <= u.reach).sort((a, b) => far(a) - far(b))[0] ?? null;
 	}
 	/** What's at this station to take home, if she hasn't already. */
@@ -121,6 +123,7 @@ export class Shift {
 	throwSwitch(): void {
 		const { run } = this, { fight } = run;
 		if (!fight || this.near?.does !== 'lights') return;
+		if (fight.kind === 'station') { fight.switched = true; return; }
 		const on = fight.kind === 'platform', p = fight.player, { things, roam } = fight;
 		enter(this.content, run, this.#room(on ? 'home' : 'platform'), run.at, { nextWave: 5, roam, waited: run.paid * 60, player: { ...p, charge: 0, trail: [], volley: null, specialWait: Math.max(p.specialWait, 0.6) } });
 		// What's at home stays put. What the growth left behind goes with it.
@@ -325,7 +328,12 @@ export class Shift {
 		const { run } = this;
 		if (!run.lit.includes(this.here)) run.lit.push(this.here);
 		run.cleared.push(this.here);
-		this.#rest();
+		if (run.at !== run.home) return this.#rest();
+		// Home, and hers from now on.
+		const { x, y } = run.fight!.player;
+		run.health = run.full;
+		enter(this.content, run, this.#room('home'), run.at, { nextWave: 5 });
+		Object.assign(run.fight!.player, { x, y });
 	}
 	#rest(): void {
 		const { run } = this;
@@ -338,17 +346,20 @@ export class Shift {
 	giveUp(): void { const { run } = this; if (run.phase !== 'over') { run.end = 'gave-up'; run.phase = 'over'; } }
 	/** Get off. Home is the end of the shift. A lit station is a rest, and a dark one is a fight. */
 	getOff(): void {
-		const { run, content } = this;
+		const { run } = this;
 		if (run.phase !== 'fork') return;
 		if (run.at === run.home) { run.end = 'home'; run.phase = 'over'; return; }
 		if (run.lit.includes(this.here)) return this.#rest();
-		const s = enter(content, run, this.#room('station', this.here), run.at), far = farOut(s), { nests } = content.rooms[s.fight.room]!;
 		run.phase = 'fight';
-		const { fight } = s;
-		Object.assign(fight.player, { x: 40, y: (fight.top + fight.bottom) / 2 });
-		if (!nests) throw new Error(`${s.fight.room} has no nests to clear`);
+		this.#fight(this.#room('station', this.here));
+	}
+	/** Into a dark station, with nests to burn out. */
+	#fight(room: string): void {
+		const { run, content } = this, s = enter(content, run, room, run.at), far = farOut(s), { nests, start } = content.rooms[room]!, { fight } = s;
+		Object.assign(fight.player, start ?? { x: 40, y: (fight.top + fight.bottom) / 2 });
+		if (!nests) throw new Error(`${room} has no nests to clear`);
 		const count = nests.from.filter((m) => m <= far).length, health = content.enemies[nests.enemy]!.health + far * nests.perMinute;
 		fight.nests = count;
-		for (let i = 0; i < count; i++) spawn(s, nests.enemy, fight.width * (0.36 + (i + 0.5) / count * 0.59), i % 2 ? fight.bottom - 22 : fight.top + 26, { nest: true, health, full: health, timer: 1.5 + i });
+		for (let i = 0; i < count; i++) spawn(s, nests.enemy, nests.at?.[i]?.x ?? fight.width * (0.36 + (i + 0.5) / count * 0.59), nests.at?.[i]?.y ?? (i % 2 ? fight.bottom - 22 : fight.top + 26), { nest: true, health, full: health, timer: 1.5 + i });
 	}
 }

@@ -110,6 +110,29 @@ test('a layout is only used for the plan it was drawn for', () => {
 	expect(here(layout.width + 40)).toBe(null);
 });
 
+describe('home before anyone lived there', () => {
+	const home = Object.values(fightContent.rooms).find((r) => r.kind === 'home')!, before = fightContent.rooms[home.before!], kit = art.rooms['place-state']!, sheet = art.places['place-state']!, station = kit.station as Layout, platform = kit.platform as Layout;
+	test('it\'s the same room, with nothing in it that anyone brought', () => {
+		const brought = ['wall-map', 'workbench', 'book-shelf', 'kettle'];
+		expect([before!.width, before!.top, before!.bottom]).toEqual([home.width, home.top, home.bottom]);
+		expect(new Set(before!.things!.map((t) => JSON.stringify(t)))).toEqual(new Set(home.things!.filter((t) => t.thing && !t.has && !brought.includes(t.thing)).map((t) => JSON.stringify(t))));
+	});
+	test('it\'s dark but for the switch, and once the lights come on the growth has gone and it\'s home', () => {
+		const [dark, was] = [paint(sheet, station), paint(sheet, platform)], [lit, is] = [paint(sheet, station, true), paint(sheet, platform, true)], at = before!.things!.find((t) => 'thing' in t && t.thing === 'light-switch')!;
+		expect(dark.lamps).toHaveLength(1);
+		expect(Math.abs(dark.lamps[0]!.x - at.x)).toBeLessThan(4);
+		expect(Buffer.from(lit.pixels).equals(Buffer.from(is.pixels))).toBe(true);
+		expect(Buffer.from(dark.pixels).equals(Buffer.from(was.pixels))).toBe(false);
+		expect(station.looks!['light-switch']).toBe('light-switch-off');
+		expect(station.lit!['light-switch']).toBe('light-switch');
+	});
+	test('a layout is only used for the plan it was drawn for', () => {
+		const { run } = start(), here = (width: number) => dress(art, { kind: 'station', width } as Where, Object.assign(run, { at: run.stations.indexOf('place-state') }));
+		expect(here(before!.width)!.layout).toBe(station);
+		expect(here(fightContent.rooms.station!.width)).toBe(null);
+	});
+});
+
 describe('trains from the platform', () => {
 	const out = art.trains['blue-car']!, sheet = art.places['blue-car']!, whole = (names: string[], load = 0.6) => outfits(car, out, sheet, names, (n) => settled(n, rooms)!, () => load), at = (n: string, load = 0.6) => whole([n], load).get(n)!, wide = (draw: string) => sheet[draw]!.rows[0]!.length;
 	/** Real trains, with their cars in order. */

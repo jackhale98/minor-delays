@@ -1,0 +1,18 @@
+{
+  "kind": "station",
+  "hidden": true,
+  "width": 460,
+  "top": 66,
+  "bottom": 172,
+  "dark": 0.52,
+  "start": { "x": 84, "y": 130 },
+  "nests": { "enemy": "nest", "from": [0, 0], "perMinute": 4, "at": [{ "x": 224, "y": 92 }, { "x": 304, "y": 150 }] },
+  "things": [
+    { "thing": "shut-passage", "x": 32, "y": 124 },
+    { "thing": "light-switch", "x": 356, "y": 112 },
+    { "thing": "bench", "x": 240, "y": 172 },
+    { "thing": "column", "x": 160, "y": 112, "size": 5 },
+    { "thing": "column", "x": 300, "y": 112, "size": 5 }
+  ],
+  "uses": [{ "does": "lights", "x": 356, "y": 114, "reach": 24 }]
+}

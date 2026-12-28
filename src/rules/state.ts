@@ -94,6 +94,8 @@ export interface Fight {
 	nextWave: number;
 	/** In a car: when it brakes on the way, in seconds from the start. */
 	jolt: number | null; stopping: boolean;
+	/** She's thrown this station's switch. */
+	switched: boolean;
 	/** At home: which of the room's `roams` it is this time, or null. */
 	roam: number | null;
 	/** In a station: how many nests there were at the start. */
