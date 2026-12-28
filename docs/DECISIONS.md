@@ -7,7 +7,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 | Dec 28, 2026 | The map looks like the MBTA's, in our own drawing | The owner's idea. Anyone from Boston knows it at a glance |
 | Dec 28, 2026 | Home is a place you walk around in | It fills up as stations come back, and you can see it happen |
 | Dec 28, 2026 | Later, stations lead to places beyond them, to explore and unlock things in. The time until the next real train is how long you have | The owner's longer-term goal. The trains are what keep it part of this game |
-| Dec 28, 2026 | The game gets a landing page. It mustn't look or read as AI-made | The owner asked for one that's attractive, engaging and slick. Play opens the new game, once the finished art is in |
+| Dec 28, 2026 | The game gets a landing page. It mustn't look or read as AI-made. Play opens the new game, once the finished art is in | The owner asked for one that's attractive, engaging and slick |
 | Dec 28, 2026 | The growth is squatters: soft pink things living in old electrical fittings, the way hermit crabs live in shells | Picked by the owner from three versions. A reviewer who was told nothing also ranked it first |
 | Dec 28, 2026 | Blue Line cars come in three kinds: growth along the wiring is the ordinary one, a car the harbor got into is the dangerous one, and one somebody lived in is a rare find | The owner said yes to all three. One kind for every car would soon look the same |
 | Dec 28, 2026 | The track walker's new rivet gun and coil go in, held properly in her back hand | The owner said yes after seeing them beside the old ones |

@@ -87,8 +87,8 @@ Maverick, and you walk around it with the same thumbs as in a fight. It fills up
 *Suggested, not agreed:*
 
 - It has the map, a workbench for weapons, the shelf of station books, and the survivors around a kettle. New ones arrive on the train from the station you lit.
-- It's the platform you already start from, only safe. You set off by walking onto a train. Someone in a hurry still does it in two taps.
-- To fight while you wait, throw the switch. The lights go out, the growth comes up the tunnel, and holding the platform earns powers as it does now.
+- It's the platform you already start from, only safe. You set off by walking onto a train, or into the tunnel once the last one has gone. Someone in a hurry still does it in two taps.
+- To fight while you wait, throw the switch. The lights go out, the growth comes up the tunnel, and holding the platform earns powers as it does now. They come back on when you throw it again, or leave.
 
 ### Beyond the stations
 
@@ -302,7 +302,7 @@ Each stage ends with you playing it, and the next one starts only when you say y
 
 GitHub Pages can host the whole game free, from a public repository. It only serves files, so your other Cloudflare apps aren't affected.
 
-- **Pick the final web address before anyone plays.** The landing page is what brings people in, so it waits for this too. Saves and passkeys belong to an address and don't move with the game. Everything under `jackhale98.github.io` also shares one storage area.
+- **Pick the final web address before anyone plays.** The landing page is what brings people in, so it waits for this too. Its Play button opens the new game, once the finished art is in. Saves and passkeys belong to an address and don't move with the game. Everything under `jackhale98.github.io` also shares one storage area.
 - **Use a Stand Clear address**, such as `delays.standclear.org`. GitHub Pages supports this, and it lets Stand Clear passkeys work in the game after a small change to Stand Clear's sign-in server.
 - **Sync stays small.** The game saves on the device and sends one save at the end of a shift, so it barely touches the Cloudflare allowance.
 - **Shift reports.** Every finished shift already makes a short report: weapon, powers offered and taken, what cost health, how far it got. The bots make the same ones. Sending them is separate from accounts, so it can start before sync does:
