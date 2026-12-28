@@ -929,7 +929,7 @@ describe('past stations that are lit', () => {
 		game.controls.key('KeyW', false);
 		return game;
 	}
-	test('a quiet car goes by them, gives her a power, and carries on into the dark', async () => {
+	test('a quiet car goes by them, gives her a few powers, and carries on into the dark', async () => {
 		feed = live();
 		const game = await sit(), seen = new Set<string>();
 		expect(game.safe).toBe(true);
@@ -939,8 +939,9 @@ describe('past stations that are lit', () => {
 		expect([...seen]).toEqual(stations.slice(at + 1, -1).map((s) => `Passing ${s.name}`));
 		expect(await reads('Between', game)).toContain('On board');
 		expect(game.found).not.toBe('');
-		await wait(0.5);
-		game.choose(game.offers[0]!);
+		const powers = peek(game).more;
+		expect(powers).toBe(Math.ceil((stations.length - 2 - at) / fightContent.shifts.passing));
+		for (let i = 0; i < powers; i++) { await wait(0.5); expect(game.screen).toBe('choose'); game.choose(game.offers[0]!); }
 		expect(game.screen).toBe('play');
 		expect(game.safe).toBe(false);
 		expect(game.near).toBe('');

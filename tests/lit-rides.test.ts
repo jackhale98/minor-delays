@@ -4,7 +4,7 @@ import type { Shift } from '../src/rules/shift.ts';
 import { safe } from '../src/rules/fight.ts';
 import { board, f, HOME, light, put, RIVET, run, start, stations, STILL } from './rules.ts';
 
-const { loads, sit } = fightContent.shifts, load = (lit: string) => Object.keys(loads).find((id) => loads[id]!.lit === lit)!, [SEAT, ONCE, EACH] = [load('sit'), load('once'), load('each')];
+const { loads, sit, passing } = fightContent.shifts, load = (lit: string) => Object.keys(loads).find((id) => loads[id]!.lit === lit)!, [SEAT, ONCE, EACH] = [load('sit'), load('once'), load('each')];
 /** Home, with this many stations lit toward the end of the line. */
 const lit = (ahead: number, more: Parameters<typeof start>[1] = {}) => start(RIVET, { lit: stations.slice(HOME, HOME + ahead + 1), ...more });
 const finish = (s: Shift) => { const { fight } = s.run; Object.assign(f(s), { growth: [], left: Math.min(f(s).left, 0.01), jolt: null, nextWave: 1e6 }); for (let i = 0; i < 50 && s.run.phase === 'fight' && s.run.fight === fight; i++) run(s, 0.1); };
@@ -21,9 +21,9 @@ describe('past stations that are lit', () => {
 		const seen: string[] = [];
 		for (let i = 0; i < 60 * 40 && s.run.phase === 'fight'; i++) { const { passing } = s; if (passing && passing.station !== seen.at(-1)) { expect(passing.stops).toBe(false); seen.push(passing.station); } s.step(STILL); expect(f(s).growth).toEqual([]); }
 		expect(seen).toEqual(stations.slice(HOME + 1, HOME + 4));
-		// Somebody aboard gives her a power, whatever they had goes in her pocket, and each lit station healed her.
+		// People aboard give her powers, whatever they had goes in her pocket, and each lit station healed her.
 		expect(s.run).toMatchObject({ phase: 'choose', from: 'aboard', at: HOME + 3, health: 5, stops: 1, found: { length: loads[SEAT]!.finds }, log: { passed: 2, rooms: [{ at: stations[HOME] }] } });
-		expect(take(s)).toBe(1);
+		expect(take(s)).toBe(2);
 		// Then it's the same car, in the dark, on the way to the first station that isn't lit.
 		expect(s.run).toMatchObject({ phase: 'fight', going: [HOME + 4], train: { load: SEAT } });
 		expect(f(s).calm).toBe(false);
@@ -38,7 +38,7 @@ describe('past stations that are lit', () => {
 		expect(s.passing).toBeNull();
 		finish(s);
 		expect(s.run).toMatchObject({ phase: 'choose', from: 'stop', at: HOME + 3, stops: 1, found: { length: loads[ONCE]!.finds } });
-		expect(take(s)).toBe(1);
+		expect(take(s)).toBe(2);
 		expect(s.run.phase).toBe('fork');
 	});
 	test('a packed one stops everywhere, as it does in the dark', () => {
@@ -131,6 +131,16 @@ describe('past stations that are lit', () => {
 		for (const c of steps) expect(c).toMatchObject({ to: stations[c.load === SEAT ? HOME + 4 : HOME + 2], pays: true });
 		s.run.been.push(HOME + 2);
 		expect(s.steps.map((c) => [c.load, c.pays]).toSorted()).toEqual([[SEAT, true], [EACH, false]].toSorted());
+	});
+	test('riding past lit stations is worth a power for every couple of them, on any car that doesn\'t stop', () => {
+		for (const kind of [SEAT, ONCE]) for (const ahead of [1, 2, 3, 4, 5, 6]) {
+			const s = lit(ahead);
+			board(s, { load: kind });
+			finish(s);
+			expect(take(s), `${kind} ${ahead}`).toBe(Math.max(loads[kind]!.powers, Math.ceil(ahead / passing)));
+		}
+		// Stopping at every one is still worth more.
+		expect(passing).toBeGreaterThan(1);
 	});
 	test('in the dark, every car is a ride to the next stop', () => {
 		for (const id of [SEAT, ONCE, EACH]) { const s = start(); board(s, { load: id }); expect(s.run).toMatchObject({ going: [HOME + 1], fight: { calm: false } }); }

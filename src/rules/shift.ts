@@ -217,7 +217,7 @@ export class Shift {
 		const { most, found } = content.shifts.skips;
 		if (random(run) < found && run.skips < most) run.skips++;
 		// A fuller train has more on it, so it pays more, once.
-		run.more = (first && run.train ? content.shifts.loads[run.train.load]!.powers : 1) + (first && run.alert ? 1 : 0);
+		run.more = Math.max(first && run.train ? content.shifts.loads[run.train.load]!.powers : 1, Math.ceil(fresh.length / content.shifts.passing)) + (first && run.alert ? 1 : 0);
 		this.#offer(run.fight!.calm ? 'aboard' : 'stop', first ? run.train?.voice ?? null : null);
 	}
 	/** Get off or stay on. A train she's only sitting on doesn't stop for her to choose, unless she asked: it goes on into the dark. */

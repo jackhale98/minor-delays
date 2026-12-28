@@ -30,5 +30,6 @@
     "live": { "name": "Short circuit", "text": "Parts of the floor are live.", "shorts": true }
   },
   "skips": { "start": 2, "most": 3, "found": 0.25 },
-  "sit": { "each": 5, "least": 10, "most": 30 }
+  "sit": { "each": 5, "least": 10, "most": 30 },
+  "passing": 2
 }

@@ -153,6 +153,8 @@ Sources: the MBTA's [Commuter Rail zones](https://www.mbta.com/fares/commuter-ra
 
 **Difficulty belongs to the station, never to the player.** The farther from home, the harder, and it's the same for everyone. No station is locked: a train to Wonderland leaves from home on the first night, and anyone can try it. The owner's idea.
 
+**It isn't meant to be easy with nothing.** The owner wants it in the spirit of Hades: a new character loses, brings something home, and gets farther next time. The far end is for a character you've built up.
+
 With nothing bought, on an ordinary weekday, the test bot lights a station this often (60 tries each, December 28):
 
 | Stops from State | 1 and 2 | 3, Airport | 5, Orient Heights | 7, Beachmont | 9, Wonderland |
@@ -162,7 +164,15 @@ With nothing bought, on an ordinary weekday, the test bot lights a station this 
 
 *Suggested:*
 
-- It's flat and then falls off a cliff after Orient Heights. Smooth that out, and aim for about two in three at the farthest station you're ready for. The ones next to home stay near 95%.
+- It's flat and then falls off a cliff after Orient Heights, so smooth that out. Wonderland is also too easy for somebody good: the practiced bot, with nothing bought, lights the first dark station after eight others 78% of the time.
+- Aim for these, by who's playing and what they've bought:
+
+| | Next to home | Halfway | Wonderland |
+| --- | --- | --- | --- |
+| Middling, nothing bought | 90% | 40% | 5% |
+| Practiced, nothing bought | 95% | 70% | 25% |
+| Middling, everything bought | 95% | 85% | 65% |
+
 - Each stretch adds something new to deal with, and not just more health. On the Blue Line that's water and eels under the harbor, the overhead wire from Airport, and growth of its own at the beach.
 - Each line sets its own range. Counting stops wouldn't work on the Green Line, which has 69.
 
@@ -195,7 +205,15 @@ State to Wonderland takes the real train 18 minutes. As nine fights it takes six
 
 *Suggested:* each station gives its power once a trip, so the ride home doesn't give any. That's how stops work now.
 
-The bots have to say whether the quiet ride leaves you too weak at the far end.
+*Suggested:* on a quiet or busy train, a power for every two lit stations you ride past, not one for the whole ride. With one, lighting the line made its far end harder, which is backward. Two bots tried it, a middling one and a practiced one, 60 times each with the rivet gun. This is how often they got home from the first dark station:
+
+| Lit stations before it | Practiced: all dark | One power | One for every two | Middling: all dark | One power | One for every two |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4 | 82% | 72 to 88% | 88 to 90% | 58% | 33 to 42% | 52 to 58% |
+| 6 | 85% | 10 to 23% | 57 to 62% | 18% | 2 to 5% | 23 to 25% |
+| 8 | 77% | 0 to 5% | 47 to 48% | 15% | 0 to 3% | 7 to 20% |
+
+One power for every station is too many: the practiced bot sat all the way to the far end and got home 93% of the time. The coil gets 90 to 95% with one for every two, so it's the coil that has to come down.
 
 ### What you're working toward
 
@@ -421,7 +439,7 @@ Agents write, test and review the game. You decide whether it's fun and whether 
 - Tests run on recorded days of real train data: a rush hour, a last train, a day with alerts and a feed that's down. They never wait on the live feed.
 - No new feature until the current one has been played.
 
-**First targets for the bots.** An average bot should win a neighboring station about 95% of the time and the far end of the line about 25%, with every weapon within 10 points of the others. The first two are that close up to five stops from State. Farther out the coil pulls ahead, by 20 points at seven stops and 11 at nine. The coil's trail burns up spit while you walk, which did more for it than any amount of damage.
+**First targets for the bots.** The targets are under [How hard it gets](#how-hard-it-gets), with every weapon within 10 points of the others. The first two are that close up to five stops from State. Farther out the coil pulls ahead, by 20 points at seven stops and 11 at nine. The coil's trail burns up spit while you walk, which did more for it than any amount of damage.
 
 **Tools.** TypeScript, Vite and Vitest, as in Stand Clear, with a plain canvas for the fights and Svelte for the menus. The station facts and passkey sign-in can then be reused.
 
