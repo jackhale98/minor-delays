@@ -4,6 +4,12 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 28, 2026 | The logo is Held doors: growth in the gap, keeping a train's doors open | The owner agreed. It's the name and the game in one picture |
+| Dec 28, 2026 | Five new monsters: small fry, the pickpocket, the door-holder, the feeder and the straphanger. They have eyes and no mouths | The owner agreed. Each needs a different way to fight it. The owner plays the pickpocket before it's settled |
+| Dec 28, 2026 | A monster is a creature, what it's wearing and sometimes a twist. What it wears changes with the line | The owner wants variety that's easy to add, above all between lines |
+| Dec 28, 2026 | Home looks like a headquarters somebody made out of a station: a control booth in the middle, and rooms walled with the sides of a train car | The owner said it looked like a platform with some stuff in the middle |
+| Dec 28, 2026 | The streets look like nobody has cared for them in years, and the trolleys kept coming. Never like a real disaster | The owner wanted outdoors to look more apocalyptic |
+| Dec 28, 2026 | The guidebook and the thing to find go down below, at every station that has a below | The owner said they looked out of place in the middle of the platform |
 | Dec 28, 2026 | Commuter Rail tickets are rarer: one train in three carries them, and there's one at a stop | The owner had a pocketful after a few trips. Each one is worth a whole ride out |
 | Dec 28, 2026 | Commuter Rail is lit a zone at a time, and you only get off where there's something to see | The owner agreed. Lighting 143 stations one by one would be a job |
 | Dec 28, 2026 | Catch the real Commuter Rail train and it's free. A zone ticket gets you there any other time, and it's used up. The way back is free and leaves when you're ready | The owner's idea. Trains out there can be hours apart |
