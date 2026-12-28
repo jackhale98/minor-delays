@@ -331,7 +331,7 @@ describe('the device', () => {
 		const old = stations.map((s) => s.id).filter((id) => id !== HOME).slice(-2);
 		kept.set('minor-delays.save', JSON.stringify({ version: 1, lit: { [LINE]: old }, weapon: '', seen: [], quiet: false }));
 		const game = await open(NOON);
-		expect(game.lit).toEqual([...old, HOME]);
+		expect([...game.lit].sort()).toEqual([...old, HOME].sort());
 		expect(game.homeName).toBe(stations[at]!.name);
 	});
 	test('a full one doesn\'t stop the game', async () => {
@@ -352,7 +352,7 @@ describe('the device', () => {
 		const { growth } = peek(game).fight!;
 		for (const e of growth) if (e.nest) Object.assign(e, { health: 0.01, x: peek(game).fight!.player.x + 40, y: peek(game).fight!.player.y });
 		game.controls.key('KeyD', false);
-		await until(() => JSON.parse(kept.get('minor-delays.save') ?? '{}').lit?.[LINE]?.length === 2, 25);
+		await until(() => JSON.parse(kept.get('minor-delays.save') ?? '{}').lit?.length === 2, 25);
 		expect(game.screen).toBe('play');
 		game.pause(); game.quit();
 		expect(game.lit).toEqual([HOME, stations[at + 1]!.id]);

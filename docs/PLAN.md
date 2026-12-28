@@ -118,6 +118,20 @@ To try both ways: whether you can skip the wait for the train home. If you can, 
 
 With nothing upgraded, going the whole way from State in one shift, the test bot wins about 85% of the time at three stops, two thirds at five, a third at seven and a fifth at Wonderland. Getting stronger is what should put the far end within reach.
 
+### Changing lines
+
+Seven subway stations are on two lines, and State is one of them. The Blue and Red lines don't meet anywhere.
+
+The owner wants this to be slick. *Suggested, not agreed:*
+
+- **You run for it.** Get off at Government Center and the boards for both lines are up. Walk into the passage and come out on the other platform with everything you were carrying. There's no menu.
+- **The connection is real.** If the board says Riverside in 2 minutes, that's how long you have to get through. Miss it and you hold that platform until the next one.
+- **Each passage is a room of its own,** made from the real one. State's speedway leads to the southbound Orange Line platform, so trains to Oak Grove need another way through. The tiles go from blue to orange along the way, and so does what's living there.
+- **Changing at home is still coming home.** The trip ends there and so do its powers. You keep what you've earned, and set off again on the other line.
+- **A station is lit once,** for every line it's on. Saves already work this way.
+
+A shift only knows one line today. Before the Orange Line goes in, it has to know which line each ride is on, and count how far you are from home across all of them. One request to the MBTA can cover both lines.
+
 ### Beyond the stations
 
 A longer-term goal: places off the stations to explore, with things in them to unlock. The time until the next real train is how long you have. Go up the stairs at Aquarium with nine minutes on the board, and nine minutes later your train is there.
@@ -324,7 +338,7 @@ Each stage ends with you playing it, and the next one starts only when you say y
 | 2. Look | The main character moving and fighting, one enemy, one car, State, Maverick, the map and menus, a landing page, one book page, first sounds | You'd show it to a friend without explaining it |
 | 3. One full shift | State to Aquarium, Maverick and Airport, finished: home, getting stronger, first boss, survivors, books, saves | You lose and want to go straight back in |
 | 4. The Blue Line | All 12 stations, three bosses, alerts, the after-hours shift, tablet and desktop, installing it as an app | Someone who has never seen it plays without help |
-| 5. More lines | Sync by passkey, the first place beyond a station, then the Orange Line | The line went in without touching the rules |
+| 5. More lines | Sync by passkey, the first place beyond a station, then the Orange Line and changing at State | The line went in without touching the rules, and you can change to it for a real train |
 
 ## Hosting and accounts
 

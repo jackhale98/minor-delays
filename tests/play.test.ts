@@ -123,16 +123,21 @@ describe('controls', () => {
 
 describe('what\'s kept on the device', () => {
 	test('it comes back as it was', () => {
-		const store = memory(), save = { ...load(store), lit: { Blue: ['place-mvbcl'] }, weapon: 'coil', quiet: true, seen: ['move'] };
+		const store = memory(), save = { ...load(store), lit: ['place-mvbcl'], weapon: 'coil', quiet: true, seen: ['move'] };
 		keep(store as unknown as Storage, save);
 		expect(load(store)).toEqual(save);
 	});
+	test('a save from when each line had its own list still opens', () => {
+		const store = memory();
+		store.setItem('minor-delays.save', '{"version":1,"lit":{"Blue":["place-mvbcl","place-state"],"Orange":["place-state",7],"Red":"?"},"weapon":"rivet-gun","seen":["move"],"quiet":true}');
+		expect(load(store)).toEqual({ version: 2, lit: ['place-mvbcl', 'place-state'], weapon: 'rivet-gun', seen: ['move'], quiet: true });
+	});
 	test('damage costs only the damaged part', () => {
 		const store = memory();
-		store.setItem('minor-delays.save', '{"lit":{"Blue":["place-aport",7],"Red":"?"},"weapon":3,"seen":null}');
-		expect(load(store)).toEqual({ version: 1, lit: { Blue: ['place-aport'], Red: [] }, weapon: '', seen: [], quiet: false });
+		store.setItem('minor-delays.save', '{"lit":["place-aport",7],"weapon":3,"seen":null}');
+		expect(load(store)).toEqual({ version: 2, lit: ['place-aport'], weapon: '', seen: [], quiet: false });
 		store.setItem('minor-delays.save', '{oh no');
-		expect(load(store).lit).toEqual({});
+		expect(load(store).lit).toEqual([]);
 	});
 });
 
