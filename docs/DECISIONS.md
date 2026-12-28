@@ -4,6 +4,9 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 28, 2026 | The growth is squatters: soft pink things living in old electrical fittings, the way hermit crabs live in shells | Picked by the owner from three versions. A reviewer who was told nothing also ranked it first |
+| Dec 28, 2026 | Blue Line cars come in three kinds: growth along the wiring is the ordinary one, a car the harbor got into is the dangerous one, and one somebody lived in is a rare find | The owner said yes to all three. One kind for every car would soon look the same |
+| Dec 28, 2026 | The track walker's new rivet gun and coil go in, held properly in her back hand | The owner said yes after seeing them beside the old ones |
 | Dec 28, 2026 | Rubber boots are something you earn: live water charges you and can't hurt you. For now they're a power. Once survivors move in, one can give them for good | The owner's idea. In tests they helped the coil more than any other power, and hardly changed the rivet gun |
 | Dec 28, 2026 | The track walker's finished drawings go in, with her lantern, rivet gun and coil. Her tools and carrying arm get one more round | The owner said yes after seeing her fight in the game |
 | Dec 28, 2026 | The main character is the track walker: mid fifties, white hard hat with a lamp, white braid, long yellow coat and a lantern | The owner chose her from three sketches. The artist and a reviewer who was told nothing had picked her too. The lantern is hers, so the signal lantern weapon needs a new idea |

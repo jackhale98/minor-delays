@@ -3,18 +3,18 @@
 #
 # key  color    job
 k      #10181c   ink: eyes, gaps, the outline
-w      #fff6d6   cream: hard hat, small highlights
+w      #fff6d6   cream: hard hat, porcelain, small highlights
 l      #ffffff   muzzle flash and lamp center, nothing else
 y      #ffd23f   hi-vis yellow
 Y      #c98f1b   hi-vis yellow, shaded; tool grips
 a      #ffb837   working light, lit
 A      #6e5a2c   working light, unlit
-o      #ff7a2f   hi-vis orange
+o      #ff7a2f   hi-vis orange; copper, lit
 O      #b85a1e   hi-vis orange, shaded; copper, darkest
 c      #d0a870   work canvas; copper
 C      #94693c   work canvas, shaded; copper, shaded
 N      #6f97b5   denim
-n      #3f6484   denim, shaded; lantern glass
+n      #3f6484   denim, shaded; lantern glass; tool grips
 B      #8a5630   boot leather
 b      #4f3322   boot leather, shaded
 g      #b4c6c8   steel; reflective bands
@@ -22,7 +22,7 @@ G      #6d868b   steel, shaded
 r      #b0764a   skin, brown
 R      #7c4c2e   skin, brown, shaded
 m      #e3e6df   silver hair
-M      #a7b0ae   silver hair, shaded
+M      #a7b0ae   silver hair, shaded; porcelain, shaded
 p      #c92f58   the growth
 P      #ff6379   the growth, bright
 d      #6b1838   the growth, dark
