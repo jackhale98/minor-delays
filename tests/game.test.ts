@@ -26,7 +26,7 @@ const canvas = () => {
 	return { width: 0, height: 0, getContext: () => pen, toDataURL: () => 'data:,' };
 };
 beforeEach(() => {
-	feed = null; asked = []; kept = new Map(); blocked = false; drawn = 0; pad = null; hidden = false;
+	feed = null; asked = []; kept = new Map([['minor-delays.save', JSON.stringify({ version: 2, lit: [HOME] })]]); blocked = false; drawn = 0; pad = null; hidden = false;
 	running = 'dev'; site = null; tab = new Map(); pages = []; reloads = 0; file = () => new Response('all of it'); files = [];
 	vi.resetModules();
 	vi.useFakeTimers();
@@ -92,6 +92,18 @@ async function ride(game: Game, door = 0): Promise<void> {
 	game.controls.key('KeyW', false);
 }
 const heal = (game: Game) => { if (game.run) game.run.health = game.run.full; };
+/** Burns out the nests at home and throws the switch. */
+async function takeBack(game: Game): Promise<void> {
+	const fight = game.run!.fight!, [spot] = game.content.rooms[fight.room]!.uses!;
+	fight.growth = [];
+	Object.assign(fight.player, { x: spot!.x, y: spot!.y + 6 });
+	await wait(0.2);
+	expect([game.title, game.near]).toEqual(['Get the lights', 'Lights on']);
+	game.use();
+	await until(() => game.screen === 'lit', 6);
+	game.settled = true;
+	game.resume();
+}
 const peek = (game: Game) => game.run!;
 /** Gets to the end of the ride or the tunnel at once, and takes the first power each time. */
 async function finish(game: Game): Promise<void> {
@@ -696,19 +708,138 @@ describe('the map at home', () => {
 	});
 });
 
+describe('the first night', () => {
+	const hers = () => JSON.parse(kept.get('minor-delays.save') ?? '{}').lit as string[] | undefined;
+	beforeEach(() => { kept.clear(); });
+	test('is dark, only asks for trains as the game opens, and teaches moving and then stopping', async () => {
+		const game = await open(NOON);
+		expect([game.screen, game.safe, game.away, game.begun, game.title, game.near]).toEqual(['play', false, false, true, 'Nests', '']);
+		expect(game.message).toBe('Burn out the nests');
+		expect(game.board).toEqual([]);
+		expect(game.hint).toBe('Left thumb to move.');
+		game.controls.key('KeyD', true);
+		await wait(1);
+		game.controls.key('KeyD', false);
+		await until(() => { heal(game); return game.hint === 'Stop to attack.'; }, 8);
+		const before = asked.length;
+		for (let i = 0; i < 40; i++) { heal(game); await wait(1); }
+		expect([game.run!.fight!.kind, asked.length - before]).toEqual(['station', 0]);
+	});
+	test('each hint stays up until she\'s done what it says', async () => {
+		const game = await open(NOON), seen = () => (JSON.parse(kept.get('minor-delays.save') ?? '{}').seen ?? []) as string[];
+		const stand = async (seconds: number) => { for (let i = 0; i < seconds; i++) { heal(game); await wait(1); } }, walk = async (key: string) => { game.controls.key(key, true); await wait(0.7); game.controls.key(key, false); };
+		let hits = 0;
+		const count = async (seconds: number) => { for (let i = 0; i < seconds * 20; i++) { heal(game); await wait(0.05); hits += peek(game).fight!.happened.filter((h) => h.type === 'hit').length; } };
+		// Her shots go off by themselves, and she hasn't touched a thing.
+		await stand(12);
+		expect([game.hint, seen()]).toEqual(['Left thumb to move.', []]);
+		// Try again, and move this time. She's standing by the time she's told to stop, so hitting something from there proves nothing.
+		game.pause(); game.quit();
+		await wait(0.5);
+		await walk('KeyD');
+		await until(() => { heal(game); return game.hint === 'Stop to attack.'; }, 8);
+		await count(12);
+		expect(hits).toBeGreaterThan(0);
+		expect([game.hint, seen()]).toEqual(['Stop to attack.', ['move']]);
+		await walk('KeyA');
+		await until(() => { heal(game); return game.hint === ''; }, 20);
+		expect(seen()).toEqual(['move', 'stop']);
+	});
+	test('turning the phone the right way up costs nobody a fight they haven\'t started', async () => {
+		const game = await open(NOON);
+		game.pause(); game.quit();
+		expect([game.safe, game.easy]).toEqual([false, true]);
+		await wait(1.5);
+		expect(game.easy).toBe(false);
+	});
+	test('it says to get the lights only while they\'re off', async () => {
+		const game = await open(NOON), fight = game.run!.fight!, [spot] = game.content.rooms[fight.room]!.uses!;
+		fight.growth = [];
+		await wait(0.2);
+		expect(game.title).toBe('Get the lights');
+		Object.assign(fight.player, { x: spot!.x, y: spot!.y + 6 });
+		await wait(0.2);
+		game.use();
+		await wait(0.2);
+		expect([fight.over, game.title]).toEqual(['lit', '']);
+	});
+	test('counts as soon as she throws the switch, says so, and leaves her at home', async () => {
+		const game = await open(NOON);
+		await takeBack(game);
+		expect([hers(), game.lit]).toEqual([[HOME], [HOME]]);
+		await wait(1);
+		expect([game.screen, game.safe, game.away, game.begun, game.run!.fight!.kind]).toEqual(['play', true, false, false, 'home']);
+		expect(await reads('Between', Object.assign(game, { screen: 'lit' }))).toContain(`${stations[at]!.name} is running again`);
+		const again = await open(NOON);
+		expect(again.run!.fight!.kind).toBe('home');
+	});
+	test('closing the game while the lights come on loses nothing, and closing it before then loses only that', async () => {
+		await open(NOON);
+		expect((await open(NOON)).run!.fight!.kind).toBe('station');
+		const game = await open(NOON), fight = game.run!.fight!, [spot] = game.content.rooms[fight.room]!.uses!;
+		fight.growth = [];
+		Object.assign(fight.player, { x: spot!.x, y: spot!.y + 6 });
+		await wait(0.2);
+		game.use();
+		await wait(0.2);
+		expect([fight.over, hers()]).toEqual(['lit', [HOME]]);
+		expect((await open(NOON)).run!.fight!.kind).toBe('home');
+	});
+	test('going down says it\'s still dark, and she tries again', async () => {
+		const game = await open(NOON);
+		game.run!.health = 0.01;
+		Object.assign(game.run!.fight!, { over: 'down', ending: 0.2 });
+		await until(() => game.screen === 'end', 3);
+		const says = await reads('Between', game);
+		expect(says).toContain(`${stations[at]!.name} is still dark`);
+		expect(says).toContain('Try again');
+		expect(says).not.toMatch(/train|stop/);
+		game.settled = true;
+		game.quit();
+		expect([game.screen, game.run!.fight!.kind, game.run!.health]).toEqual(['play', 'station', game.run!.full]);
+	});
+	test('going down once home\'s lit says something else, whether she was there or out on the line', async () => {
+		const down = async (game: Game) => { game.run!.health = 0.01; Object.assign(game.run!.fight!, { over: 'down', ending: 0.2 }); await until(() => game.screen === 'end', 3); return reads('Between', game); };
+		const game = await open(NOON);
+		await takeBack(game);
+		await wait(1);
+		await goTo(game, 'lights');
+		game.use();
+		await wait(0.2);
+		expect(game.run!.fight!.kind).toBe('platform');
+		const there = await down(game), back = `Back to ${stations[at]!.name}`;
+		expect(there).toContain('Somebody gets the lights');
+		expect(there).toContain(back);
+		expect(there).not.toMatch(/still dark|Try again|train/);
+		const out = await open(NOON);
+		out.run!.stops = 1;
+		const away = await down(out);
+		expect(away).toContain('The last train brings you home');
+		expect(away).toContain(back);
+	});
+	test('in the middle of the night it\'s the same, and the tunnel waits', async () => {
+		const game = await open(NIGHT);
+		expect([game.run!.fight!.kind, game.hint]).toEqual(['station', 'Left thumb to move.']);
+	});
+});
 describe('the device', () => {
 	test('it still plays when the browser blocks storage', async () => {
 		blocked = true;
 		const game = await open(NOON);
-		game.begin();
+		await wait(2);
+		// It can't know she's been here before, so it's the first night.
+		expect([game.run!.fight!.kind, game.screen]).toEqual(['station', 'play']);
+		await takeBack(game);
 		await wait(2);
 		expect(game.board.length).toBe(3);
 	});
-	test('stations stay lit when home moves somewhere else', async () => {
+	test('stations stay lit when home moves somewhere else, and the new one is there to take back', async () => {
 		const old = stations.map((s) => s.id).filter((id) => id !== HOME).slice(-2);
 		kept.set('minor-delays.save', JSON.stringify({ version: 1, lit: { [LINE]: old }, weapon: '', seen: [], quiet: false }));
 		const game = await open(NOON);
-		expect([...game.lit].sort()).toEqual([...old, HOME].sort());
+		expect([[...game.lit].sort(), game.run!.fight!.kind]).toEqual([[...old].sort(), 'station']);
+		await takeBack(game);
+		expect([[...game.lit].sort(), game.run!.fight!.kind]).toEqual([[...old, HOME].sort(), 'home']);
 		expect(game.homeName).toBe(stations[at]!.name);
 	});
 	test('a full one doesn\'t stop the game', async () => {
@@ -1034,24 +1165,22 @@ describe('past stations that are lit', () => {
 		expect(JSON.parse(kept.get('minor-delays.save')!).camp).toMatchObject({ at: stations[at + 2]!.id });
 		expect(game.onPlatform).toBe(true);
 	});
-	test('what she finds is said on the platform when there\'s no power to go with it', async () => {
+	test.each([['with a skip', true], ['without one', false]])('what she finds is said on the platform when there\'s no power to go with it, %s', async (_, skip) => {
 		feed = live();
-		for (const skip of [false, true]) {
-			const game = await sit(), { skips } = game.content.shifts, { found } = skips;
-			onTestFinished(() => { skips.found = found; });
-			skips.found = skip ? 1 : 0;
-			peek(game).skips = game.skips = 0;
-			game.use();
-			await until(() => peek(game).fight!.kind === 'stop', 20);
-			expect(peek(game).skips).toBe(skip ? 1 : 0);
-			expect(game.screen).toBe('play');
-			expect(peek(game).found.length).toBeGreaterThan(0);
-			expect(game.news).toMatch(skip ? /, and a skip\.$/ : /[^p]\.$/);
-			expect(await reads('Hud', game)).toContain(game.news);
-			expect(game.skips).toBe(peek(game).skips);
-			await wait(5.5);
-			expect(game.news).toBe('');
-		}
+		const game = await sit(), { skips } = game.content.shifts, { found } = skips;
+		onTestFinished(() => { skips.found = found; });
+		skips.found = skip ? 1 : 0;
+		peek(game).skips = game.skips = 0;
+		game.use();
+		await until(() => peek(game).fight!.kind === 'stop', 20);
+		expect(peek(game).skips).toBe(skip ? 1 : 0);
+		expect(game.screen).toBe('play');
+		expect(peek(game).found.length).toBeGreaterThan(0);
+		expect(game.news).toMatch(skip ? /, and a skip\.$/ : /[^p]\.$/);
+		expect(await reads('Hud', game)).toContain(game.news);
+		expect(game.skips).toBe(peek(game).skips);
+		await wait(5.5);
+		expect(game.news).toBe('');
 	});
 	test('each car at a stop says how far it goes, if that isn\'t the next one', async () => {
 		feed = live();

@@ -25,7 +25,7 @@ export function report(run: Run, balance: string): Report {
 	const { log } = run;
 	return {
 		version: 1, balance, weapon: run.weapon, kind: run.kind, alert: run.alert?.kind ?? null, cleared: [...run.cleared], found: structuredClone(run.found),
-		line: run.line, from: run.stations[run.home]!, to: run.stations[run.at]!, stops: run.stops, direction: run.stops || (run.fight && !atPlatform(run.fight)) ? run.direction : null, end: run.end!,
+		line: run.line, from: run.stations[run.home]!, to: run.stations[run.at]!, stops: run.stops, direction: run.stops || (run.fight && !atPlatform(run.fight) && run.fight.kind !== 'station') ? run.direction : null, end: run.end!,
 		health: run.health, killed: run.killed, ...structuredClone(log), rooms: log.rooms.map((r) => ({ ...r, seconds: Math.round(r.seconds) }))
 	};
 }

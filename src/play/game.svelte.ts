@@ -4,7 +4,7 @@ import type { StationFacts } from '../content/types.ts';
 import { Scene, type TrainHere } from '../drawing/scene.ts';
 import type { TrainId } from '../drawing/trains.ts';
 import { across, atGap } from '../rules/cars.ts';
-import { atPlatform, placeAt, safe, STEP } from '../rules/fight.ts';
+import { atPlatform, placeAt, safe, STEP, overrun } from '../rules/fight.ts';
 import { Shift, type Step } from '../rules/shift.ts';
 import { byZone, cargo, type Found, kept, leftIn, pocket, type Purse } from '../rules/finds.ts';
 import type { Camp, Run } from '../rules/state.ts';
@@ -58,6 +58,8 @@ const HINTS = {
 	asleep: 'Dashing wakes the growth.'
 } as const;
 type Hint = keyof typeof HINTS;
+/** What's left to do at home once the nests are gone. */
+const GET = 'Get the lights';
 
 /** A station's page, as it's read. `on` is the thing it's written on, and `shelved` is when it came off the shelf, so that's where it goes back. */
 export interface Page extends StationFacts { name: string; on: string; shelved: boolean }
@@ -108,6 +110,8 @@ export class Game {
 	/** Milliseconds added to the platform's time by skipping the wait, and to the real time when trying another hour. */
 	#skipped = 0; #moved = $state(0);
 	#shown: Hint | null = null;
+	/** How long that's been up, in seconds of the fight. */
+	#upFor = 0;
 
 	screen = $state<Screen>('play');
 	/** The lights are on, so there's nothing to fight. And what she could use from here, as its button says it. */
@@ -132,7 +136,7 @@ export class Game {
 	waits = $state({ dash: 0, special: 0, bait: 0 });
 	/** For the screens between fights. */
 	offers = $state<string[]>([]); here = $state(''); hereLit = $state(false); hereHome = $state(false); homely = $state(''); hereAlert = $state(''); next = $state(''); ride = $state(''); aboard = $state(false); arrives = $state(''); from = $state<'stop' | 'wait' | 'aboard' | null>(null);
-	ended = $state({ home: false, trains: true, stops: 0, killed: 0, cleared: [] as string[], kept: [] as string[], lost: false });
+	ended = $state({ home: false, left: true, dark: false, trains: true, stops: 0, killed: 0, cleared: [] as string[], kept: [] as string[], lost: false });
 	/** The station page she's holding, and the ones on the shelf, in the line's order. */
 	page = $state<Page | null>(null); shelf = $state<{ id: string; name: string }[]>([]);
 	/** What turned up at this stop, what she has on her, and what's at home. */
@@ -141,7 +145,6 @@ export class Game {
 	constructor() {
 		this.#railway = this.#on(LINE);
 		if (!fightContent.weapons[this.save.weapon] || fightContent.weapons[this.save.weapon]!.hidden) this.save.weapon = this.weapons[0]![0];
-		if (!this.lit.includes(HOME)) this.save.lit = [...this.save.lit, HOME];
 		this.#listen();
 	}
 
@@ -301,7 +304,9 @@ export class Game {
 		if (this.save.camp) { this.save.camp = null; this.#keep(); }
 		const from = this.#stations.indexOf(HOME);
 		this.#fresh(Shift.start(fightContent, { ...this.#today(from), seed: Math.floor(Math.random() * 2 ** 31), weapon: this.save.weapon, home: HOME, lights: true, skips: this.save.skips ?? undefined }));
-		this.#teach(this.kind === 'owl' ? 'tunnel' : 'move');
+		// The first night. It's dark, and it isn't hers yet.
+		if (!this.safe) this.#entered();
+		this.#teach(this.kind === 'owl' && this.safe ? 'tunnel' : 'move');
 		this.screen = 'play';
 		this.#listen();
 	}
@@ -355,15 +360,17 @@ export class Game {
 		shift.step(input);
 		const fight = run.fight!;
 		this.#scene?.step(run, this.#where());
+		// Walking counts only if it's since the hint went up, and so does stopping.
+		const moved = fight.player.still < (this.#upFor += STEP);
 		for (const h of fight.happened) {
 			this.#sounds.play(h.type === 'lit' ? 'win' : h.type);
 			if (h.type === 'warning') { this.#music.makeRoom(BRAKES); this.#say(`Brakes! ${run.direction ? '›››' : '‹‹‹'}`, 1.4); }
 			if (h.type === 'brake') this.#learned('brake');
-			if (h.type === 'hit') this.#learned('stop');
+			if (h.type === 'hit' && this.#shown === 'stop' && this.#upFor > 1.5 && moved && fight.player.still > 0) this.#learned('stop');
 			// Kept straight away, in case the page is closed during the celebration.
 			if (h.type === 'lit') { this.save.lit = [...new Set([...this.save.lit, shift.here])]; this.save.camp = shift.camp(); this.#keep(); }
 		}
-		if (this.#shown === 'move' && fight.time > 4 && fight.player.x !== fight.width / 2) this.#learned('move');
+		if (this.#shown === 'move' && this.#upFor > 4 && moved) this.#learned('move');
 		if (fight.calm) this.#pass();
 		if (run.phase === 'fight') { if (fight !== before) { this.#entered(); if (before.over === 'lit') this.#cleared(); } }
 		else if (run.phase === 'boarding') this.#board();
@@ -401,13 +408,16 @@ export class Game {
 	#teach(hint: Hint): void {
 		if (this.save.seen.includes(hint)) return;
 		this.#shown = hint;
+		this.#upFor = 0;
 		this.hint = HINTS[hint === 'move' && matchMedia('(pointer: fine)').matches ? 'keys' : hint];
 	}
 	#learned(hint: Hint): void {
 		if (this.#shown === hint) { this.#shown = null; this.hint = ''; }
 		if (!this.save.seen.includes(hint)) { this.save.seen.push(hint); this.#keep(); }
 		// The brakes are still to come, for someone who's only just learned to fight.
-		if (hint === 'stop' && !this.hint && this.#shift?.run.fight?.kind === 'car') this.#teach('brake');
+		const kind = this.#shift?.run.fight?.kind;
+		if (hint === 'stop' && !this.hint && kind === 'car') this.#teach('brake');
+		if (hint === 'move' && kind === 'station') this.#teach('stop');
 	}
 
 	/** Whether it's the train she just got off, which has another name if the feed has come or gone since. */
@@ -530,7 +540,7 @@ export class Game {
 	}
 	/** Notices whether it's safe here, and what's in reach. */
 	#look(): void {
-		const { run } = this.#shift!, lights = safe(run.fight!), away = run.stops > 0 || !this.#waiting, begun = away || !lights || run.health < run.full || run.paid > 0;
+		const { run } = this.#shift!, lights = safe(run.fight!), away = run.stops > 0 || !(this.#waiting || run.fight!.kind === 'station'), begun = away || !lights || run.health < run.full || run.paid > 0;
 		const does = this.#shift!.near?.does, { passing } = this.#shift!, near = passing ? passing.stops ? '' : 'Request stop' : !does || (does === 'lights' && this.closed && this.#home) ? '' : does === 'lights' && !lights ? 'Lights on' : USES[does];
 		if (this.safe !== lights) this.safe = lights;
 		if (this.away !== away) this.away = away;
@@ -585,6 +595,7 @@ export class Game {
 		const gone = f.kind === 'car' ? 1 - f.left / f.length : f.kind === 'tunnel' ? (run.direction ? p.x : f.width - p.x) / f.width : f.kind === 'station' ? 1 - f.growth.filter((e) => e.nest).length / f.nests : 0;
 		this.progress = Math.round(Math.min(1, Math.max(0, gone)) * 200) / 200;
 		if (f.kind === 'car' && f.left < -2 && !f.over && !this.message) this.#say('Clear the car', 1);
+		if (f.kind === 'station' && !overrun(f)) { if (!f.over) this.title = GET; else if (this.title === GET) this.title = ''; }
 	}
 
 	/** Puts a menu up over the fight. */
@@ -604,6 +615,8 @@ export class Game {
 		this.#settling = setTimeout(() => (this.settled = true), SETTLE);
 	}
 	pause(): void { if (this.screen === 'play') this.#stop('paused'); }
+	/** Whether there's nothing to get ready for: she's at home, or the fight's hardly begun. */
+	get easy(): boolean { return this.safe || this.#shift!.run.fight!.time < 1; }
 	resume(): void { this.#clock.close(this.#now); this.#owed = 0; this.screen = 'play'; this.#listen(); this.#ask(); this.#offerNew(); }
 	/** Looks at the map another way. */
 	look(at: () => void): void { const { up } = this.map; at(); if (this.map.up !== up) this.#settle(); this.#second(); }
@@ -737,7 +750,7 @@ export class Game {
 		this.save.has = [...new Set([...this.save.has, ...home])];
 		this.save.purse = pocket(fightContent, $state.snapshot(this.save.purse), left);
 		this.#keep();
-		this.ended = { home: run.end === 'home', trains: run.kind !== 'owl' || !!run.train, stops: run.stops, killed: run.killed, cleared: run.cleared.map((id) => this.#name(id)), kept: [...this.#haul(left), ...this.#things(home)], lost: left.length < run.found.length || run.carrying.length > this.#shift!.brought.length };
+		this.ended = { home: run.end === 'home', left: run.stops > 0 || !(this.#waiting || run.fight!.kind === 'station'), dark: !run.lit.includes(HOME), trains: run.kind !== 'owl' || !!run.train, stops: run.stops, killed: run.killed, cleared: run.cleared.map((id) => this.#name(id)), kept: [...this.#haul(left), ...this.#things(home)], lost: left.length < run.found.length || run.carrying.length > this.#shift!.brought.length };
 		this.#stop('end');
 		// In time for when she's back on the platform.
 		this.#lookForNew();

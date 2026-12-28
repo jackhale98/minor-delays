@@ -25,6 +25,7 @@ December 28, 2026. The site opens on the front page, and Play starts the real ga
 
 **You can play this:**
 
+- The first night. A new game starts at State in the dark, and you take it back.
 - Home, at State. It starts bare, with a map, a workbench and the light switch. Eleven things to find on the Blue Line fill it, and so do the people you bring back.
 - A cat that rides one real car at a time, and moves in once you've ridden with it on three days.
 - Every Blue Line station, on live trains, or on the timetable when the feed can't be reached. State and Maverick have their own drawings. The other ten share a plain set.
@@ -36,7 +37,7 @@ December 28, 2026. The site opens on the front page, and Play starts the real ga
 
 **This is made, and isn't in the game yet:**
 
-- *Being reviewed, now the owner has said yes:* eight more kinds of car, the big window for quiet rides, and taking State back on the first night.
+- *Being reviewed, now the owner has said yes:* eight more kinds of car, and the big window for quiet rides.
 - *Waiting for its turn:* the Orange Line. Its stations, facts and timetable are in the repository, and you can't ride it.
 
 **Next** is something to spend fare cards and tickets on, then the Orange Line.

@@ -25,7 +25,7 @@
 		<section>
 			<h2>Paused</h2>
 			{#if game.onPlatform}<p>The next train will wait two minutes.</p>{/if}
-			<p class="keys">{game.safe ? 'Arrow keys to move, Space to dash, F to use things.' : `Arrow keys to move, Space to dash, K for ${game.content.weapons[game.save.weapon]!.special.name}, L for bait.`}</p>
+			<p class="keys">{game.safe ? 'Arrow keys to move, Space to dash, F to use things.' : `Arrow keys to move, Space to dash, K for ${game.content.weapons[game.save.weapon]!.special.name}, L for bait, F to use things.`}</p>
 			<div class="row">
 				<button class="go" onclick={() => game.resume()}>Carry on</button>
 				<button class="go alt" onclick={() => game.hush()}>Sound {game.save.quiet ? 'on' : 'off'}</button>
@@ -90,10 +90,10 @@
 		</section>
 	{:else if game.screen === 'end'}
 		<section>
-			<h2>{game.ended.home ? 'Home' : game.ended.trains ? 'The last train brings you home' : 'You walk home by the tracks'}</h2>
-			<p>{game.ended.cleared.length ? `${list(game.ended.cleared)} lit. ` : ''}{count(game.ended.stops, 'stop')}, {game.ended.killed} burned back.</p>
+			<h2>{game.ended.home ? 'Home' : !game.ended.left ? (game.ended.dark ? `${game.homeName} is still dark` : 'Somebody gets the lights') : game.ended.trains ? 'The last train brings you home' : 'You walk home by the tracks'}</h2>
+			<p>{game.ended.cleared.length ? `${list(game.ended.cleared)} lit. ` : ''}{game.ended.left ? `${count(game.ended.stops, 'stop')}, ` : ''}{game.ended.killed} burned back.</p>
 			{#if game.ended.kept.length}<p>You kept {list(game.ended.kept)}{game.ended.lost ? ', and lost the rest' : ''}.</p>{/if}
-			<div class="row"><button class="go" onclick={() => game.quit()}>Back to {game.homeName}</button></div>
+			<div class="row"><button class="go" onclick={() => game.quit()}>{game.ended.dark ? 'Try again' : `Back to ${game.homeName}`}</button></div>
 		</section>
 	{/if}
 </div>
