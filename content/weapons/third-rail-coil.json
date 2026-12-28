@@ -8,7 +8,7 @@
     { "do": "zap", "damage": 4, "range": 100, "every": 0.42 }
   ],
   "stop": [
-    { "do": "set-off", "damage": 6, "charged": 11, "reach": 18 }
+    { "do": "set-off", "damage": 4, "charged": 8, "reach": 18 }
   ],
   "special": {
     "name": "Chain",

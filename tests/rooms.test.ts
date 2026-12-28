@@ -62,6 +62,14 @@ describe('what stands in the way', () => {
 		};
 		expect(spat(COIL)).toEqual([0, 1]);
 		expect(spat(RIVET)).toEqual([1, 0]);
+		// One quick step and then standing isn't a way to be safe.
+		const s = empty(COIL), p = f(s).player;
+		run(s, 0.05, { x: 1, y: 0 });
+		expect(p.trail.length).toBeGreaterThan(0);
+		run(s, 0.1);
+		Object.assign(p, { safe: 0 });
+		f(s).spits.push({ x: p.x - 20, y: p.y, vx: 74, vy: 0, left: 4, by: 'lamp-eater' });
+		expect(did(run(s, 0.5), 'hurt')).toBe(1);
 		// Not from right across the car.
 		expect(spat(COIL, 30)).toEqual([1, 0]);
 		// A trail only does it if its file says so.

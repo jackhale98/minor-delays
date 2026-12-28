@@ -112,7 +112,8 @@ const BEHAVE: { [K in Behavior['do']]: (s: Sim, e: Growth, b: Extract<Behavior, 
 const spit = (s: Sim, e: Growth, angle: number, speed: number) => void s.fight.spits.push({ x: e.x, y: e.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, left: 4, by: e.kind });
 
 export function spits(s: Sim, dt: number): void {
-	const { fight } = s, p = fight.player, walls = fight.things.filter((t) => thing(s, t).stops?.includes('spit')), burns = s.content.weapons[s.run.weapon]!.moving?.find((part) => part.do === 'trail')?.burns ?? 0;
+	// A trail only burns spit while you walk, or one step and then standing still would keep you safe for good.
+	const { fight } = s, p = fight.player, walls = fight.things.filter((t) => thing(s, t).stops?.includes('spit')), burns = p.still > 0 ? 0 : s.content.weapons[s.run.weapon]!.moving?.find((part) => part.do === 'trail')?.burns ?? 0;
 	for (const o of fight.spits) {
 		o.x += o.vx * dt;
 		o.y += o.vy * dt;

@@ -246,7 +246,7 @@ Agents write, test and review the game. You decide whether it's fun and whether 
 - Tests run on recorded days of real train data: a rush hour, a last train, a day with alerts and a feed that's down. They never wait on the live feed.
 - No new feature until the current one has been played.
 
-**First targets for the bots.** An average bot should win a neighboring station about 95% of the time and the far end of the line about 25%, with every weapon within 10 points of the others. Both weapons are there now. The coil's trail burns up spit, which did more for it than any amount of damage.
+**First targets for the bots.** An average bot should win a neighboring station about 95% of the time and the far end of the line about 25%, with every weapon within 10 points of the others. The first two are about that close now. The coil's trail burns up spit while you walk, which did more for it than any amount of damage.
 
 **Tools.** TypeScript, Vite and Vitest, as in Stand Clear, with a plain canvas for the fights and Svelte for the menus. The station facts and passkey sign-in can then be reused.
 

@@ -13,7 +13,7 @@ export type WeaponPart =
 	| { do: 'around'; shots: number; damage: number; through: number }
 	/** Shocks the nearest growth. */
 	| { do: 'zap'; damage: number; range: number; every: number }
-	/** Lays a trail where you walk, for `set-off` to use. Spit burns up if it comes within `burns` of it. */
+	/** Lays a trail where you walk, for `set-off` to use. While you walk, spit burns up if it comes within `burns` of it. */
 	| { do: 'trail'; length: number; gap: number; burns?: number }
 	/** Sets the trail off, harder the more you're charged. */
 	| { do: 'set-off'; damage: number; charged: number; reach: number }

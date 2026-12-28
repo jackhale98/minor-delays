@@ -71,7 +71,7 @@ export class Bot {
 		}
 		const caught = trails ? f.growth.filter((e) => p.trail.some((t) => apart(t, e) < 12 + size(e.kind))).length : 0;
 		const stop = trails ? caught >= (p.charge > 0.8 ? 1 : 2) && p.charge > 0.4 && close > 15 : p.charge > 0.85 && close > 28 && close < 190;
-		if (!threat && (stop || (p.still > 0 && p.still < (trails ? 1 : 0.55) && close > 24 && danger < 70))) return { ...act, x: 0, y: 0 };
+		if (!threat && (stop || (p.still > 0 && p.still < (trails ? 0.12 : 0.55) && close > 24 && danger < 70))) return { ...act, x: 0, y: 0 };
 		this.#turn += 0.05;
 		const d = Math.hypot(x, y) || 1;
 		x /= d; y /= d;
