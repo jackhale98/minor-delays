@@ -43,6 +43,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 - What the surroundings do on the lines after the Blue Line.
 - Home: what's in it, and whether the hold-out starts with a switch. The plan has a suggestion.
 - How you get stronger: what you collect, what it buys, riding home to keep it, and camps to save your place. The last two are the owner's idea. The plan suggests how it could work.
+- Changing lines. The owner wants it to be slick. The plan suggests running through the real passage to catch a real train on the other line.
 - Places beyond the stations: which comes first, and what unlocks what. Suggested: Aquarium, with rubber boots from the survivor who comes home from there.
 - The 12 Blue Line station ideas: which should change?
 - Whether the after-hours shift is in the Blue Line version or comes later.

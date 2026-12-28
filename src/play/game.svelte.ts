@@ -84,14 +84,15 @@ export class Game {
 		const { timetable } = lines.get(LINE)!, store = new TimetableStore(this.line, timetable, this.#store, undefined, '../');
 		this.#railway = new Railway(this.line, new MbtaFeed(this.line), store);
 		if (!fightContent.weapons[this.save.weapon] || fightContent.weapons[this.save.weapon]!.hidden) this.save.weapon = this.weapons[0]![0];
-		if (!this.lit.includes(HOME)) this.save.lit[LINE] = [...this.lit, HOME];
+		if (!this.lit.includes(HOME)) this.save.lit = [...this.save.lit, HOME];
 		this.#sounds.quiet = this.save.quiet;
 		void store.refresh(Date.now());
 	}
 
 	/** The shift as the rules have it. The screens don't need it, but tests do. */
 	get run(): Run | null { return this.#shift?.run ?? null; }
-	get lit(): string[] { return this.save.lit[LINE] ?? []; }
+	/** The stations on this line that are lit. */
+	get lit(): string[] { return this.#stations.filter((id) => this.save.lit.includes(id)); }
 	get #now(): number { return Date.now() + this.#moved; }
 	/** The platform's time: the real one, less however long a menu has held it. */
 	get #platformNow(): number { return this.#clock.time(this.#now) + this.#skipped; }
@@ -358,5 +359,5 @@ export class Game {
 		this.ended = { won: run.won === true, trains: run.kind !== 'owl' || !!run.train, station: this.#name(here), stops: run.stops, killed: run.killed, opened: lines.get(LINE)!.stations[here]?.opened ?? '' };
 		this.#stop('end');
 	}
-	#light(id: string): void { if (!this.lit.includes(id)) { this.save.lit[LINE] = [...this.lit, id]; this.#keep(); } }
+	#light(id: string): void { if (!this.lit.includes(id)) { this.save.lit = [...this.save.lit, id]; this.#keep(); } }
 }

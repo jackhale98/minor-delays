@@ -2,16 +2,16 @@ import type { Store } from '../trains/timetable-store.ts';
 
 /** What's kept on the device between shifts. It will move to the player's account, so it's plain data with a version. */
 export interface Save {
-	version: 1;
-	/** The ids of the stations that are lit, for each line. */
-	lit: Record<string, string[]>;
+	version: 2;
+	/** The ids of the stations that are lit. One that's on two lines is lit on both. */
+	lit: string[];
 	weapon: string;
 	/** Hints that have done their job. */
 	seen: string[];
 	quiet: boolean;
 }
 const KEY = 'minor-delays.save';
-const fresh = (): Save => ({ version: 1, lit: {}, weapon: '', seen: [], quiet: false });
+const fresh = (): Save => ({ version: 2, lit: [], weapon: '', seen: [], quiet: false });
 
 /** The device's storage. Some browsers block it, and then this one forgets everything when the page closes. */
 export function deviceStore(): Store {
@@ -24,9 +24,10 @@ export function deviceStore(): Store {
 export function load(store: Pick<Store, 'getItem'>): Save {
 	const save = fresh();
 	try {
-		const old = JSON.parse(store.getItem(KEY) ?? 'null') as Partial<Save> | null, words = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
+		const old = JSON.parse(store.getItem(KEY) ?? 'null') as Partial<Omit<Save, 'lit'>> & { lit?: unknown } | null, words = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
 		if (!old || typeof old !== 'object') return save;
-		if (old.lit && typeof old.lit === 'object') for (const [line, stations] of Object.entries(old.lit)) save.lit[line] = words(stations);
+		// Version 1 kept a list for each line.
+		save.lit = [...new Set(old.lit && typeof old.lit === 'object' && !Array.isArray(old.lit) ? Object.values(old.lit).flatMap(words) : words(old.lit))];
 		if (typeof old.weapon === 'string') save.weapon = old.weapon;
 		save.seen = words(old.seen);
 		save.quiet = old.quiet === true;
