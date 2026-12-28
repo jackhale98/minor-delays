@@ -113,6 +113,29 @@ The MBTA feed showed 611 different subway and trolley cars in November 2026, 94 
 
 **Each weapon must change what moving and stopping mean.** The rivet gun loads as you move and fires when you stop. The third-rail coil lays a trail and sets it off when you stop. Two more to try: a signal lantern whose light grows while you hold still, and a track hammer that slams down where a dash ends.
 
+### Surroundings
+
+Weapons and enemies act on the place they're in, and each line is a different kind of place. The differences come from how the real lines are built and powered.
+
+| Line | What's real | What it does in a fight |
+| --- | --- | --- |
+| Blue, Bowdoin to Airport | Third rail, in a tunnel under the harbor | Puddles carry current. Electric hits spread through the water to everything standing in it, you included. Growth feeds along the rail |
+| Blue, Airport to Wonderland | The trains switch to an overhead wire at Airport, because ice would build up on a third rail by the sea | Current comes from above. Knock a wire down and it sweeps the floor. Salt air has rotted the panels, so shots go through them |
+| Orange | A whole fleet built from 2018 to 2025. A third track runs beside part of the line | Doors, lights and screens still work, and both sides can use them. A train going past on the third track shakes the car |
+| Red | Cars about 70 feet long, against under 50 on the Blue Line, and a bridge over the Charles | More room and more loose things to throw. On the bridge, wind comes through the broken windows |
+| Mattapan | Streetcars from 1945 and 1946, whose motors short out in snow | Water kills the power instead of carrying it. Soak something to switch it off |
+| Green | Overhead wire, trolleys, and curves as tight as 33 feet | Every curve slides everyone and everything sideways |
+
+Commuter Rail and the ferries come later: diesel engines leave growth very little to eat, and boats roll.
+
+Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbta-system-description/download) for the Blue Line's power, and Wikipedia's pages on the [Blue](https://en.wikipedia.org/wiki/Blue_Line_(MBTA)), [Orange](https://en.wikipedia.org/wiki/Orange_Line_(MBTA)), [Red](https://en.wikipedia.org/wiki/Red_Line_(MBTA)), [Green](https://en.wikipedia.org/wiki/Green_Line_(MBTA)) and [Mattapan](https://en.wikipedia.org/wiki/Mattapan_Line) lines. Check each fact again before it goes into a station book.
+
+**This is built from parts too.** A thing in a place has properties, such as wet, live, loose, breakable or moving. A weapon or enemy does something, such as shock, shove, soak or light up. One short table says what happens when they meet, and a line's folder says what its places are made of. No weapon knows which line it's on, so a new weapon works on every line, and a new line changes every weapon.
+
+**Enemies use it as well.** An eel swims in the puddles, a crawler rides the rail to recharge, and a lamp-eater puts the lights out. You can turn each of those against them.
+
+**Start with three on the Blue Line:** current in water, breakable panels, and the wire coming down. Riding through Airport then changes the fight halfway through a shift. More only once those are fun.
+
 **Each boss tests one rule and belongs to its place.** Aquarium's punishes standing in water. Orient Heights' is a runaway train that uses the brakes against you. Wonderland's is the fairground itself, and you win by cutting its power.
 
 | Content | Feel test | Blue Line version |
@@ -137,13 +160,13 @@ Claude makes the art, agents who didn't make it review it, and you approve it. N
 
 ### Rules for the words
 
-Survivors sound like tired, kind Bostonians. Announcements sound like a transit agency that has seen worse. Three samples to react to:
+The rules are in [COPY.md](COPY.md). The main one: don't explain. Survivors sound like tired, kind Bostonians, and announcements read like real MBTA alerts with one thing wrong. Three samples to react to:
 
-> "Kettle's on. So is the third rail. Don't mix them up."
+> "Kettle's on. So is the third rail."
 
-> "The 5:14 is on time. Nobody knows what to do with themselves."
+> "The 5:14 was on time. I missed it."
 
-> "We apologize for the inconvenience, and for the thing in car three."
+> "Blue Line: Delays of about 10 minutes due to a growth in car 3."
 
 ### What makes it look machine-made, and is banned
 
@@ -186,7 +209,7 @@ New content is added on the left, and the rules stay put.
 | An enemy | One data file and its art | Any car or station that lists it |
 | A car layout | One layout file | Every car number that draws it |
 | A station's own arena | One folder: landmark, arena, enemies, book page | The map, the board and the books |
-| A line | One folder: colors, a standard station, standard cars, enemies | Every station on that line, at once |
+| A line | One folder: colors, a standard station, standard cars, enemies, what its places are made of | Every station on that line, at once |
 | A city | Its feed, its lines and its timetable | The same game |
 
 **Every station works before it's special.** A station with no folder of its own uses its line's standard one, with its real name, passport picture and book page. So a whole line can open early, and stations grow in three steps: standard, then one landmark feature, then a full arena.
@@ -212,6 +235,7 @@ Agents write, test and review the game. You decide whether it's fun and whether 
 | Does it look right on a phone, a tablet and a desktop? | Saved screenshots compared before and after | Every change to a screen |
 | Is the code sound and simple? | An agent that didn't write it | Every pull request |
 | Is the art recognizable and consistent? | Two reviewing agents, then you | Every piece |
+| Does the writing sound like a person? | An agent that didn't write it, then you | Every batch |
 | Is it fun? | You, playing | The end of every stage, and any change to how fighting feels |
 
 **Working rules**

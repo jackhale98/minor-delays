@@ -71,10 +71,10 @@ const LOAD = [['Quiet', 0.75, 1], ['Busy', 1, 1], ['Packed', 1.35, 2]]; // word,
 
 /** The kind of shift it is, read from the trains themselves: how often they come, and whether they come at all. */
 const SHIFT = {
-  rush: { name: 'Rush hour', text: 'Trains every few minutes and the rails at full power. You charge faster. So does the growth.', n: 1.25, hp: 1, spd: 1.12, charge: 1.3 },
-  day: { name: 'Daytime', text: 'Steady trains, steady power.', n: 1, hp: 1, spd: 1, charge: 1 },
-  late: { name: 'Late evening', text: 'Longer waits. Fewer growths, but each one has had all day to feed.', n: 0.7, hp: 1.6, spd: 1, charge: 1 },
-  owl: { name: 'After the last train', text: 'No trains until morning. The tunnels are open, and the growth is asleep. Walk softly.', n: 0.9, hp: 1.15, spd: 1, charge: 1 }
+  rush: { name: 'Rush hour', text: 'You and the growth both charge faster.', n: 1.25, hp: 1, spd: 1.12, charge: 1.3 },
+  day: { name: 'Daytime', text: 'The usual.', n: 1, hp: 1, spd: 1, charge: 1 },
+  late: { name: 'Late evening', text: 'Fewer growths, and tougher ones.', n: 0.7, hp: 1.6, spd: 1, charge: 1 },
+  owl: { name: 'After the last train', text: 'No trains until morning. The growth is asleep.', n: 0.9, hp: 1.15, spd: 1, charge: 1 }
 };
 function shiftAt(t = now()) {
   const d = departures(t), next = d.find((x) => x.t > t - 15e3);
@@ -144,9 +144,9 @@ const CAUSES = /^(CONSTRUCTION|MAINTENANCE|ELECTRICAL_WORK|SIGNAL_(PROBLEM|ISSUE
 const PEOPLE = /medical|police|person|passenger|injur|emergency|ambulance|fire|smoke|fatal|unauthori[sz]ed|trespass|investigat|struck|collision/i;
 const LIFTS = /^(ELEVATOR_CLOSURE|ESCALATOR_CLOSURE|STATION_ISSUE)$/;
 const KIND = {
-  dark: ['Power cut', 'The lights are out for the whole shift.'],
-  held: ['Held in the tunnel', 'Every stretch of track takes half as long again.'],
-  live: ['Short circuit', 'Patches of floor turn live.']
+  dark: ['Power cut', 'No lights this shift.'],
+  held: ['Held in the tunnel', 'Rides take 50% longer.'],
+  live: ['Short circuit', 'Parts of the floor are live.']
 };
 function eventOf(id, at) {
   const e = at.effect, i = (at.informed_entity || []).map((x) => PLACE.indexOf(String(x.stop || '').replace('place-', ''))).find((x) => x >= 0);

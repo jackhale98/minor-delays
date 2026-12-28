@@ -11,17 +11,17 @@ const CARS = [
   { n: 'blackout', posts: [118, 224, 330].map((x) => ({ x, y: 112, r: 3 })), dark: 0.86 }
 ];
 const POWERS = {
-  arc: { v: 0, n: 'Arc weld', d: 'Your hits jump to one more growth nearby.', max: 3 },
+  arc: { v: 0, n: 'Arc weld', d: 'Hits jump to one more growth nearby.', max: 3 },
   quick: { v: 0, n: 'Quick charge', d: 'Moving charges your weapon 40% faster.', max: 2 },
   wire: { v: 0, n: 'Live wire', d: 'Dashing shocks everything you pass.', max: 2 },
-  under: { v: 1, n: 'Undertow', d: 'Each release shoves the growth away from you.', max: 2 },
+  under: { v: 1, n: 'Undertow', d: 'Each release shoves the growth back.', max: 2 },
   deep: { v: 1, n: 'Deep lungs', d: 'One more health cell, and one healed.', max: 3 },
-  rip: { v: 1, n: 'Riptide', d: 'Your Power button is ready a third sooner.', max: 2 },
+  rip: { v: 1, n: 'Riptide', d: 'Your Power button is ready 33% sooner.', max: 2 },
   corr: { v: 2, n: 'Corrode', d: 'Hits keep eating away for 3 seconds.', max: 3 },
   brake: { v: 2, n: 'Hard braking', d: 'Growth thrown by the brakes takes triple damage.', max: 1, car: true },
   bolts: { v: 2, n: 'Loose bolts', d: 'Releases hit 35% harder.', max: 3 },
-  surge: { v: 1, n: 'Storm surge', d: 'Sparks and the Harbormaster together: the shove also shocks what it touches.', max: 1, need: ['arc', 'under'] },
-  galv: { v: 0, n: 'Galvanic rot', d: 'Sparks and Old Rust together: corroded growth bursts when it dies.', max: 1, need: ['arc', 'corr'] }
+  surge: { v: 1, n: 'Storm surge', d: 'With Arc weld and Undertow: shoves also shock.', max: 1, need: ['arc', 'under'] },
+  galv: { v: 0, n: 'Galvanic rot', d: 'With Arc weld and Corrode: corroded growth bursts.', max: 1, need: ['arc', 'corr'] }
 };
 const WEAPON = {
   rivet: { n: 'Rivet gun', d: 'Moving loads rivets. Stop to fire them.', power: 'Ring', cd: 8 },

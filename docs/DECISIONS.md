@@ -4,6 +4,8 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 28, 2026 | Weapons and enemies act on their surroundings, and what happens depends on the line | The owner's idea. How each line is really built and powered decides it, so it wouldn't play the same with made-up trains |
+| Dec 28, 2026 | The game's writing has its own rules, in COPY.md, and gets reviewed like the art | It mustn't read as AI-written. The usual cause is explaining too much |
 | Dec 28, 2026 | Phones ask the MBTA directly, with one request for the whole line. If players often lose live trains to the request limit, add a small Cloudflare relay | The limit is 20 a minute for each internet address, and phones can share one. Data use is small, about 1 MB an hour on the Blue Line |
 | Dec 28, 2026 | Phones keep their own copy of the timetable and refresh it once a week, when the game is opened | Weekends and holidays stay right, and the game works without a connection |
 | Dec 28, 2026 | A phone held upright shows "Turn your phone sideways". The game is never drawn sideways to fit | Drawing it sideways got cut off as an iPhone Home Screen app |
@@ -23,7 +25,8 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 - Two clocks: menus on the platform hold the next train for up to two minutes. Rides play at about three times life speed, using the real train's live times, read again at every stop. It's in the feel test to try.
 - The web address people will use. Suggested: `delays.standclear.org`. Settle it before anyone but the owner plays, because saves and passkeys don't move between addresses.
-- The three sample lines in the plan: is that the right voice?
+- The three sample lines in the plan, rewritten on December 28: is that the right voice?
+- What the surroundings do on each line, and whether the first three for the Blue Line are the right ones.
 - The 12 Blue Line station ideas: which should change?
 - Whether the after-hours shift is in the Blue Line version or comes later.
 - A trademark check on the name before release.

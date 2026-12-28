@@ -97,7 +97,7 @@ const keep = () => { try { localStorage.setItem('minor-delays.feel-test', JSON.s
 const isClear = (i) => save.clear.includes(i) && !(G && G.event && G.event.i === i);
 let screen = 'map', paused = true, sample = null;
 const msg = (t) => { $('msg').textContent = t; }, hint = (t) => { $('hint').hidden = !t; $('hint').textContent = t || ''; };
-function show(name, html) { if (A?.kind === 'platform') { if (name !== 'play') openMenu(); else if (menuAt) { const long = Date.now() - menuAt > 4e3; closeMenu(); if (long && held && G.shift !== 'owl') { msg('They held the train for you'); setTimeout(() => msg(''), 1800); } } } screen = name; paused = name !== 'play'; const s = $('scr'); s.hidden = name === 'play'; s.className = name; s.innerHTML = html || ''; $('hud').hidden = name === 'map'; stick = null; inp.x = inp.y = inp.dash = inp.pow = inp.tool = 0; if (name !== 'play') s.querySelector('button')?.focus({ preventScroll: true }); }
+function show(name, html) { if (A?.kind === 'platform') { if (name !== 'play') openMenu(); else if (menuAt) { const long = Date.now() - menuAt > 4e3; closeMenu(); if (long && held && G.shift !== 'owl') { msg('Train held'); setTimeout(() => msg(''), 1800); } } } screen = name; paused = name !== 'play'; const s = $('scr'); s.hidden = name === 'play'; s.className = name; s.innerHTML = html || ''; $('hud').hidden = name === 'map'; stick = null; inp.x = inp.y = inp.dash = inp.pow = inp.tool = 0; if (name !== 'play') s.querySelector('button')?.focus({ preventScroll: true }); }
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const ends = (dir) => ST[dir ? LAST : 0][0];
 
@@ -117,14 +117,14 @@ function platform() {
   };
   $('bSkip').onclick = () => { const d = ride.find((x) => x.t > now()); if (d) { skip += Math.max(0, d.t - now() - 6e3); board(); } };
   $('board').hidden = false; $('top').hidden = true; board();
-  hint(owl ? 'Walk off either end of the platform and into the tunnel.' : 'Move with your left thumb. Stop to attack. Walk through the doors to board.');
+  hint(owl ? 'Walk off either end into the tunnel.' : 'Move with your left thumb. Stop to attack. Walk through the doors to board.');
   A.tick = (dt) => {
     if ((tick -= dt) < 0) { tick = 0.5; board(); }
     if (owl) { if (P.x < 18 || P.x > A.w - 18) { G.dir = P.x > 99 ? 1 : 0; G.foot = true; G.train = null; hop(); } }
     else {
       A.held += dt; A.next -= dt;
       if (A.next < 0) { A.next = 7.5; pulse(1 + Math.min(4, A.held / 25 | 0), A.held > 80 ? ['crawl', 'eel', 'lamp'] : A.held > 45 ? ['crawl', 'crawl', 'eel'] : ['crawl']); }
-      if (A.held > 60 * (A.paid + 1) && A.paid < 3) { A.paid++; return choose('You held the platform', 'The wait paid off. Take a power while the next train comes.', null, () => play()); }
+      if (A.held > 60 * (A.paid + 1) && A.paid < 3) { A.paid++; return choose('You held the platform', 'Take a power.', null, () => play()); }
       const T = A.train, d = ride[0];
       if (!T && d && d.t - now() < 3200) { A.train = { d, x: d.dir ? -470 : 470, t: 3, open: false, times: rideTimes(d) }; }
       if (T) {
@@ -151,7 +151,7 @@ function hop() {
   arena('car', 448, 66, 159, carArt(448), { open, posts: C.posts.map((o) => ({ ...o })), dark: C.dark || (open ? 0.34 : 0.48), short: C.short, left: len, next: 1.2 }); if (G.event?.kind === 'dark') A.dark = 0.9;
   for (const [x, y, r] of C.wet || []) A.pud.push({ x, y, r, t: 1e9 });
   $('topT').textContent += no ? `. Car ${no}, ${C.n}` : `. Next car: ${C.n}`;
-  const mix = ['crawl', 'crawl', 'crawl', ...(G.hops > 0 || len > 30 ? ['eel'] : []), ...(G.hops > 1 ? ['lamp', 'eel'] : []), ...(C.add && G.hops ? [C.add] : [])], jolts = [len * (0.35 + Math.random() * 0.25)]; if (!save.seen) hint('When the brakes hit, stand still. Anything moving gets thrown.');
+  const mix = ['crawl', 'crawl', 'crawl', ...(G.hops > 0 || len > 30 ? ['eel'] : []), ...(G.hops > 1 ? ['lamp', 'eel'] : []), ...(C.add && G.hops ? [C.add] : [])], jolts = [len * (0.35 + Math.random() * 0.25)]; if (!save.seen) hint('Stand still when the train brakes.');
   A.retime = () => { if (A.t < 4) { A.left += length() - len; len = length(); jolts[0] = len * (0.35 + Math.random() * 0.25); } };
   A.tick = (dt) => {
     A.left -= dt; $('topB').style.width = clamp(100 * (1 - A.left / len), 0, 100) + '%'; A.speed += ((A.left > 2 ? 170 : A.warn > 0 || A.lurch > 0 ? 60 : 0) - A.speed) * dt * 1.6;
@@ -165,14 +165,14 @@ function hop() {
 function walk(to, open) {
   const w = 900, d = G.dir, S = SHIFT.owl; arena('walk', w, 68, 172, tunnelArt(w, open, 100 + to), { dark: open ? 0.5 : 0.7 }); P.x = d ? 20 : w - 20; P.y = 120; A.cam = d ? 0 : w - VW;
   const n = Math.round((11 + G.hops * 2) * S.n); for (let i = 0; i < n; i++) { const c = 130 + (i / n) * (w - 260) + Math.random() * 40; spawn(Math.random() < 0.16 + G.hops * 0.03 ? 'eel' : Math.random() < 0.12 + G.hops * 0.03 ? 'lamp' : 'crawl', d ? c : w - c, 78 + Math.random() * 88, { sleep: true }); }
-  hint('Go gently and it stays asleep. Dashing and attacking wake it.');
+  hint('Dashing and attacking wake the growth.');
   A.tick = () => { const k = d ? P.x / w : 1 - P.x / w; $('topB').style.width = k * 100 + '%'; if (k > 0.3) hint(''); if (k > 0.975 && !A.over) { A.over = true; setTimeout(() => arrive(to), 300); } };
   play();
 }
 function arrive(to) {
   G.at = to; G.hops++; const running = isClear(to); if (running && G.hp < G.max) G.hp++;
   if (G.train?.live) { const d = G.train; rideTimes(d).then((t) => { if (t && G && G.train === d) G.times = { ...G.times, ...t }; }); }
-  const say = running ? `The people at ${ST[to][0]} patch you up.` : 'Dark, and something is moving on the platform.';
+  const say = running ? `The people at ${ST[to][0]} patch you up.` : 'Something is moving on the platform.';
   let n = G.hops === 1 && G.first ? G.first : 1; const v = G.hops === 1 && G.train ? G.train.voice : null; if (G.event && G.hops === 1) n++;
   const again = () => (--n >= 0 ? choose(ST[to][0], say, v, again) : fork(to, running)); again();
 }
@@ -186,7 +186,7 @@ function choose(title, say, v, then) {
 }
 function fork(to, running) {
   const end = to === 0 || to === LAST, nx = to + (G.dir ? 1 : -1), T = !end && !G.foot && G.times, real = T && T[nx] > T[to] ? T : null, mins = end ? 0 : Math.max(1, Math.round((real ? (real[nx] - real[to]) / 1000 : hopSecs(to, G.dir)) / 60));
-  show('fork', `<div class="panel"><h2>${esc(ST[to][0])}</h2><p>${running ? 'Lights on, kettle on. You could stop here.' : G.event?.i === to ? `This is where the alert is. ${esc(KIND[G.event.kind][0])}.` : 'Nobody has stood on this platform in years.'}${end ? ' The line ends here.' : ''}${real ? ` The real train gets to ${esc(ST[nx][0])} at ${clock(real[nx])}.` : ''}</p><div class="row">
+  show('fork', `<div class="panel"><h2>${esc(ST[to][0])}</h2><p>${running ? 'The kettle\u2019s on.' : G.event?.i === to ? `Alert: ${esc(KIND[G.event.kind][0].toLowerCase())}.` : 'The platform is dark.'}${end ? ' Last stop.' : ''}${real ? ` The real train gets to ${esc(ST[nx][0])} at ${clock(real[nx])}.` : ''}</p><div class="row">
   ${running ? '<button class="go alt" id="off">End the shift here</button>' : '<button class="go" id="off">Get off and clear it</button>'}
   ${end ? '' : `<button class="go ${running ? '' : 'alt'}" id="on">${G.foot ? 'Walk on' : 'Ride on'} to ${esc(ST[nx][0])}, ${mins} min</button>`}</div></div>`);
   $('off').onclick = () => (running ? home() : station(to)); if (!end) $('on').onclick = hop;
@@ -209,7 +209,7 @@ function ended(won) {
   const i = G.at, ev = G.event; hint(''); msg('');
   if (won) { if (!save.clear.includes(i)) save.clear.push(i); if (G.eventHere) save.alerts++; keep(); }
   const left = ST.length - save.clear.length;
-  show('end', `<div class="panel"><h2>${won ? `${esc(ST[i][0])} is running again` : 'The last train brings you home'}</h2><p>${won ? esc(ST[i][1]) + (G.eventHere ? ' You worked a live alert.' : '') + (left ? ` ${left} still dark.` : ' Every station on the Blue Line is lit.') : `You got ${G.hops} ${G.hops === 1 ? 'stop' : 'stops'} out and burned back ${G.kills}. It is still dark out there.`}</p><div class="row"><button class="go" id="home">Back to Maverick</button></div></div>`);
+  show('end', `<div class="panel"><h2>${won ? `${esc(ST[i][0])} is running again` : 'The last train brings you home'}</h2><p>${won ? esc(ST[i][1]) + (G.eventHere ? ' Alert cleared.' : '') + (left ? ` ${left} still dark.` : ' Every station on the Blue Line is lit.') : `${G.hops} ${G.hops === 1 ? 'stop' : 'stops'} out, ${G.kills} ${G.kills === 1 ? 'growth' : 'growths'} burned back.`}</p><div class="row"><button class="go" id="home">Back to Maverick</button></div></div>`);
   $('home').onclick = home;
 }
 function home() { letGo(); G = null; A = null; msg(''); hint(''); $('board').hidden = $('bSkip').hidden = true; map(); }
@@ -253,7 +253,7 @@ addEventListener('keyup', (e) => { if (KEY[e.code]) { keys[KEY[e.code]] = 0; wal
 function walkKeys() { if (stick) return; const x = (keys.r || 0) - (keys.l || 0), y = (keys.d || 0) - (keys.u || 0), d = Math.hypot(x, y) || 1; inp.x = x / d; inp.y = y / d; }
 function pause() {
   if (screen !== 'play') return;
-  show('pause', `<div class="panel"><h2>Paused</h2><p>${A?.kind === 'platform' && G.shift !== 'owl' ? 'They\u2019ll hold the next train for you, for two minutes.' : 'Take your time. Nothing moves until you do.'}</p><p>Move: left thumb, or arrow keys. Dash: Space. Power: K. Bait, which draws the growth and then blows: L.</p><div class="row"><button class="go" id="res">Carry on</button><button class="go alt" id="snd">Sound ${mute ? 'on' : 'off'}</button><button class="go alt" id="quit">Go home</button></div></div>`);
+  show('pause', `<div class="panel"><h2>Paused</h2>${A?.kind === 'platform' && G.shift !== 'owl' ? '<p>The next train will wait two minutes.</p>' : ''}<p>Move: left thumb, or arrow keys. Dash: Space. Power: K. Bait draws the growth, then blows: L.</p><div class="row"><button class="go" id="res">Carry on</button><button class="go alt" id="snd">Sound ${mute ? 'on' : 'off'}</button><button class="go alt" id="quit">Go home</button></div></div>`);
   $('res').onclick = play; $('quit').onclick = home; $('snd').onclick = () => { mute = !mute; $('snd').textContent = `Sound ${mute ? 'on' : 'off'}`; };
 }
 $('bPause').onclick = pause; addEventListener('contextmenu', (e) => e.preventDefault());
