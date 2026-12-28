@@ -4,7 +4,7 @@
     "across": 36,
     "floor": ["floor"],
     "past": {"left": ["past-left"], "right": ["past-right"]},
-    "looks": {"column": "column-tile", "bench": "bench-wood"},
+    "looks": {"column": "column-tile", "bench": "bench-wood", "plaque": "plaque-tile"},
     "bays": [["plain", "lamp"], ["panels", "lamp"], ["tile", "lamp"], ["corridor", "lamp"], ["plain", "lamp"], ["tile", "lamp"], ["panels", "lamp"]],
     "also": [
       {"draw": "sign", "x": 12, "y": 15},

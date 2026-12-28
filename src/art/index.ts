@@ -21,6 +21,6 @@ const camp = Object.values(import.meta.glob('/art/home/kit.json', { eager: true,
 
 export const art: Art = {
 	palette: readPalette(files['/art/palette.txt'] ?? ''), shades: readShades(files['/art/shades.txt'] ?? ''), places, rooms, trains, home: { sheet: together(Object.values(folder('home'))), camp },
-	people: folder('people'), weapons: folder('weapons'), tools: folder('tools'), enemies: folder('enemies'), things: folder('things'),
+	people: folder('people'), weapons: folder('weapons'), tools: folder('tools'), enemies: folder('enemies'), things: folder('things'), pages: folder('pages'),
 	map: folder('map'), notes: folder('notes')
 };

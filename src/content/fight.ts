@@ -22,7 +22,7 @@ declare const __RULES__: string;
 /** Names the numbers the game is played with. It changes when a number or a rule does, and stays the same when only the wording does. */
 export const balanceOf = (content: FightContent, places: Place[], rules = __RULES__) => hash(JSON.stringify([rules, content, places], (key, value) => (['name', 'text', 'board', 'one', 'many', 'color'].includes(key) ? undefined : value))).toString(36);
 
-const WILD: readonly RoomKind[] = ['car', 'platform', 'tunnel', 'station'], ROOMS: readonly RoomKind[] = [...WILD, 'home', 'stop'], USES = { home: ['map', 'weapons', 'lights'], stop: ['camp'] } as const, TOUCHES = oneOf('shock', 'strike');
+const WILD: readonly RoomKind[] = ['car', 'platform', 'tunnel', 'station'], ROOMS: readonly RoomKind[] = [...WILD, 'home', 'stop'], USES = { home: ['map', 'weapons', 'lights', 'books', 'read'], stop: ['camp', 'read'] } as const, TOUCHES = oneOf('shock', 'strike');
 const found = { share: amount, perStop: maybe(amount), stops: maybe(amount), orRide: maybe(amount), wait: maybe(amount) } satisfies Record<keyof Found, unknown>;
 
 const part = parts<WeaponPart>({
@@ -155,7 +155,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 	return problems;
 }
 
-const place = list(fields<Place>({ id: word, from: word, to: word, open: flag, madeOf: each(word) }));
+const place = list(fields<Place>({ id: word, from: word, to: word, open: flag, madeOf: each(word), but: maybe(each(each(word))) }));
 
 /** What is wrong with a line's places. */
 export function checkPlaces(c: FightContent, line: string, stations: string[], places: Place[]): string[] {
@@ -164,7 +164,9 @@ export function checkPlaces(c: FightContent, line: string, stations: string[], p
 	if (problems.length) return problems;
 	for (const p of places) {
 		for (const end of [p.from, p.to]) if (!stations.includes(end)) problems.push(`${line}: ${p.id} mentions ${end}, which isn't on the line.`);
-		for (const [role, thing] of Object.entries(p.madeOf)) {
+		for (const id of Object.keys(p.but ?? {})) if (stations.indexOf(id) < stations.indexOf(p.from) || stations.indexOf(id) > stations.indexOf(p.to)) problems.push(`${line}: ${p.id} says what's different at ${id}, which isn't in it.`);
+		if (!p.madeOf.page) problems.push(`${line}: ${p.id} needs a "page", which is what its stations' facts are written on.`);
+		for (const [role, thing] of [p.madeOf, ...Object.values(p.but ?? {})].flatMap((m) => Object.entries(m))) {
 			if (!Object.hasOwn(c.things, thing)) problems.push(`${line}: ${p.id} is made of "${thing}", which isn't a thing.`);
 			if (!roles.has(role)) problems.push(`${line}: no room has a "${role}" for ${p.id} to fill.`);
 		}

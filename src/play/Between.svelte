@@ -56,8 +56,17 @@
 	{:else if game.screen === 'lit'}
 		<section>
 			<h2>{game.here} is running again</h2>
-			<p>{game.opened ? `Opened ${game.opened}. ` : ''}{dark ? `${dark} still dark.` : `Every station on the ${game.line.name} is lit.`}</p>
+			<p>{dark ? `${dark} still dark.` : `Every station on the ${game.line.name} is lit.`}</p>
 			<div class="row"><button class="go" onclick={() => game.resume()}>Carry on</button></div>
+		</section>
+	{:else if game.screen === 'books'}
+		<section>
+			<h2>Books</h2>
+			{#if !game.shelf.length}<p>Nothing on the shelf yet.</p>{/if}
+			<div class="row">
+				{#each game.shelf as { id, name } (id)}<button class="go alt" onclick={() => game.open(id)}>{name}</button>{/each}
+				<button class="go" onclick={() => game.resume()}>Back</button>
+			</div>
 		</section>
 	{:else if game.screen === 'skip'}
 		<section>

@@ -4,34 +4,34 @@
     "from": "place-forhl",
     "to": "place-masta",
     "open": true,
-    "madeOf": {}
+    "madeOf": { "page": "plaque" }
   },
   {
     "id": "downtown",
     "from": "place-bbsta",
     "to": "place-haecl",
     "open": false,
-    "madeOf": {}
+    "madeOf": { "page": "plaque" }
   },
   {
     "id": "river",
     "from": "place-north",
     "to": "place-north",
     "open": false,
-    "madeOf": { "low-spot": "puddle" }
+    "madeOf": { "low-spot": "puddle", "page": "plaque" }
   },
   {
     "id": "third-track",
     "from": "place-ccmnl",
     "to": "place-welln",
     "open": true,
-    "madeOf": {}
+    "madeOf": { "page": "plaque" }
   },
   {
     "id": "embankment",
     "from": "place-mlmnl",
     "to": "place-ogmnl",
     "open": true,
-    "madeOf": {}
+    "madeOf": { "page": "plaque" }
   }
 ]

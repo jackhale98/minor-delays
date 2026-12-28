@@ -4,11 +4,11 @@ import { calls, type Camp, type Rooms, type Shades } from './places.ts';
 import { type Outside, pieces } from './trains.ts';
 
 export type Folder = Record<string, Sheet>;
-export interface Art { palette: Palette; people: Folder; weapons: Folder; tools: Folder; enemies: Folder; things: Folder; /** What's marked on the map at home, and the drawings taped to it. */ map: Folder; notes: Folder; /** The colors of every letter in a place, each place's drawings by name, and how they're strung together. */ shades: Shades; places: Record<string, Record<string, Frame>>; rooms: Record<string, Rooms>; /** How each line's cars look from the platform. */ trains: Record<string, Outside>; /** What people have brought to whichever station is home. */ home: { sheet: Record<string, Frame>; camp: Camp } }
+export interface Art { palette: Palette; people: Folder; weapons: Folder; tools: Folder; enemies: Folder; things: Folder; /** What can be read, up close. Each goes by the id of the thing it's found on. */ pages: Folder; /** What's marked on the map at home, and the drawings taped to it. */ map: Folder; notes: Folder; /** The colors of every letter in a place, each place's drawings by name, and how they're strung together. */ shades: Shades; places: Record<string, Record<string, Frame>>; rooms: Record<string, Rooms>; /** How each line's cars look from the platform. */ trains: Record<string, Outside>; /** What people have brought to whichever station is home. */ home: { sheet: Record<string, Frame>; camp: Camp } }
 
 /** The frames each kind of art can't do without. */
-const NEEDS = { people: ['stand1', 'walk1'], weapons: ['down', 'level', 'kick'], enemies: ['move1'], things: ['whole'], notes: ['whole'] } as const;
-const TOOLS = { lantern: ['low', 'some', 'more', 'full'], cell: ['whole', 'lit'] }, MARKS = { home: ['far', 'near'], camp: ['whole'], trouble: ['whole'] };
+const NEEDS = { people: ['stand1', 'walk1'], weapons: ['down', 'level', 'kick'], enemies: ['move1'], things: ['whole'], pages: ['whole'], notes: ['whole'] } as const;
+const TOOLS = { lantern: ['low', 'some', 'more', 'full'], cell: ['whole', 'lit'], hands: ['left', 'right', 'lamp'] }, MARKS = { home: ['far', 'near'], camp: ['whole'], trouble: ['whole'] };
 
 /** Everything wrong with the art, as sentences. `notes` are the ones on the map. */
 export function checkArt(art: Art, content: FightContent, notes: readonly string[] = []): string[] {
@@ -52,6 +52,17 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 	for (const [id, names] of Object.entries(TOOLS)) need('tools', id, names);
 	for (const [id, names] of Object.entries(MARKS)) need('map', id, names);
 	for (const id of notes) need('notes', id, NEEDS.notes);
+	for (const [id, { frames }] of Object.entries(art.pages)) {
+		need('pages', id, NEEDS.pages);
+		if (!content.things[id]) say(`art/pages/${id}: there's no content/things/${id}.json to find it on.`);
+		const { notes = {}, rows = [] } = frames.whole ?? {}, wide = rows[0]?.length ?? 0;
+		for (const [name, each, most] of [['across', 2, wide], ['down', 2, rows.length], ['page', 4, Math.max(wide, rows.length)]] as const) {
+			const n = notes[name] ?? [];
+			if (!n.length || n.length % each || n.some((v) => typeof v !== 'number' || v < 0 || v > most)) say(`art/pages/${id}: its "${name}" note needs numbers in lots of ${each}, all of them on the drawing.`);
+		}
+		for (const name of ['title', 'text']) if (!palette[String(notes[name]?.[0])]) say(`art/pages/${id}: its "${name}" note needs a letter from the palette.`);
+		if (notes.clear?.length !== 4 || typeof notes.wide?.[0] !== 'number') say(`art/pages/${id}: it needs "wide", how many columns it would like, and "clear", what to keep free at the top, right, bottom and left.`);
+	}
 	for (const [id, { notes, frames }] of Object.entries(art.people)) {
 		need('people', id, NEEDS.people);
 		if (typeof notes.feet?.[0] !== 'number') say(`art/people/${id}: it needs a "feet" note, the column between the feet.`);

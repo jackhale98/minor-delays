@@ -2,9 +2,10 @@ import { describe, expect, test } from 'vitest';
 import { art } from '../src/art/index.ts';
 import { compose, deal, type Kit, type Layout } from '../src/art/places.ts';
 import { busiest, outfits, pieces } from '../src/art/trains.ts';
-import { fightContent } from '../src/content/index.ts';
+import { fightContent, home, lines } from '../src/content/index.ts';
 import { dress } from '../src/drawing/dress.ts';
 import { Trains } from '../src/drawing/trains.ts';
+import { placeAt } from '../src/rules/fight.ts';
 import { settled } from '../src/rules/random.ts';
 import type { Where } from '../src/drawing/rooms.ts';
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
@@ -95,6 +96,13 @@ describe('the stations', () => {
 	});
 });
 
+test('every station has something to read it on, and there\'s a drawing of that up close', () => {
+	for (const { line, places } of lines.values()) {
+		const ids = line.stations.map((s) => s.id), on = ids.map((_, i) => placeAt(places, ids, i).madeOf.page!);
+		for (const [i, page] of on.entries()) expect(art.pages[page], `${line.name}, ${ids[i]}`).toBeDefined();
+		expect(new Set(on).size, line.name).toBeGreaterThan(line.id === home.line ? 1 : 0);
+	}
+});
 test('a layout is only used for the plan it was drawn for', () => {
 	const { run } = start(), layout = art.rooms['place-state']!.platform as Layout, here = (width: number) => dress(art, { kind: 'platform', width } as Where, Object.assign(run, { at: run.stations.indexOf('place-state') }));
 	expect(here(layout.width)!.layout).toBe(layout);

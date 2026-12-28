@@ -4,7 +4,7 @@ import { random } from './random.ts';
 import type { Fight, Input, Outcome, Player, Run, Sim } from './state.ts';
 import { inWater, keepOut, loosen, place, shockAt, surroundings, WALL } from './surroundings.ts';
 import { bait, moving, release, shots, special, standing, throwBait } from './weapons.ts';
-import type { FightContent, RoomKind } from './content.ts';
+import type { FightContent, Place, RoomKind } from './content.ts';
 
 /** The rules move in steps of a sixtieth of a second, however fast the screen is. */
 export const STEP = 1 / 60;
@@ -21,6 +21,13 @@ const player = (x: number, y: number): Player => ({
 	x, y, vx: 0, vy: 0, dx: 1, dy: 0, face: 1, still: 9, moved: 0, charge: 0, trail: [], volley: null, fire: 0.4,
 	safe: 1, dashing: 0, thrown: 0, dashWait: 0, specialWait: 0, baitWait: 0, passed: []
 });
+
+/** What a station's rooms are made of: whatever its stretch of the line is, but for what's different there. */
+export function placeAt(places: readonly Place[], stations: readonly string[], i: number): { open: boolean; madeOf: Record<string, string> } {
+	const p = places.find((q) => stations.indexOf(q.from) <= i && i <= stations.indexOf(q.to));
+	if (!p) throw new Error(`No place covers ${stations[i]}`);
+	return { open: p.open, madeOf: { ...p.madeOf, ...p.but?.[stations[i]!] } };
+}
 
 /** Sets up a room. The place it's in fills the roles in its layout. */
 export function enter(content: FightContent, run: Run, room: string, where: number, more: Partial<Fight> = {}): Sim {

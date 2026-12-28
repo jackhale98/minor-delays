@@ -10,6 +10,9 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 | Dec 28, 2026 | The creature that has State on the first night comes back later as a boss | The owner agreed |
 | Dec 28, 2026 | Giving up after one stop costs nothing | The owner agreed. One stop earns too little to be worth a rule |
 | Dec 28, 2026 | A new character isn't meant to have it easy, and the far end is for one you've built up | The owner wants it in the spirit of Hades |
+| Dec 28, 2026 | A station's facts are on a bronze plaque at most stations, and in a guidebook left on a chair at a few. You find it and read it. They never come up by themselves | The owner wants them to feel like something you found |
+| Dec 28, 2026 | The music is Motor: electric funk, with the bass as a train motor and a broken PA singing the tune | The owner liked it best of three |
+| Dec 28, 2026 | The game notices when there's a new version and asks to reload, at home between trips | The owner asked for it. An app on the Home Screen has no reload button |
 | Dec 28, 2026 | The Orange Line comes in once one full Blue Line trip works, with plain art at first. Blue's later stations and bosses come after | The owner asked for it, and a second line shows early what the game can't do yet. State is on both |
 | Dec 28, 2026 | Past stations you've lit, the real train decides the ride: Quiet is a passenger ride of about 30 seconds, Busy is one fight, and Packed is one at every stop | The owner asked what those rides should look like on live train data. Nine easy fights to reach the hard part would be a chore, and this makes the board matter more |
 | Dec 28, 2026 | She chooses between two real cars, on the platform and at each stop | The owner's idea. You choose by looking at the outsides, and it only works with real trains |

@@ -53,10 +53,10 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-type View = 'Between' | 'Hud' | 'WallMap';
+type View = 'Between' | 'Hud' | 'Reading' | 'WallMap';
 async function page(screen: View, game: Game): Promise<string> {
-	const [{ render }, { default: view }] = await Promise.all([import('svelte/server'), screen === 'Hud' ? import('../src/play/Hud.svelte') : screen === 'WallMap' ? import('../src/play/WallMap.svelte') : import('../src/play/Between.svelte')]);
-	return render(view, { props: { game } }).body.replace(/<!--[\s\S]*?-->/g, '');
+	const [{ render }, { default: view }] = await Promise.all([import('svelte/server'), screen === 'Hud' ? import('../src/play/Hud.svelte') : screen === 'WallMap' ? import('../src/play/WallMap.svelte') : screen === 'Reading' ? import('../src/play/Reading.svelte') : import('../src/play/Between.svelte')]);
+	return render(view, { props: { game, page: game.page! } }).body.replace(/<!--[\s\S]*?-->/g, '');
 }
 /** What a screen says, as a player would read it. */
 async function reads(screen: View, game: Game): Promise<string> {
@@ -912,6 +912,74 @@ describe('skipping the wait', () => {
 		expect(game).toMatchObject({ skips: 0, skippable: [] });
 		game.skip();
 		expect(game.screen).toBe('play');
+	});
+});
+
+describe('station pages', () => {
+	const next = stations[at + 1]!, { [next.id]: page } = lines.get(LINE)!.stations;
+	const saved = () => JSON.parse(kept.get('minor-delays.save') ?? '{}').read as string[] | undefined;
+	/** Stands her by something she can use. */
+	const by = async (game: Game, does: string) => { const { player, room } = peek(game).fight!, use = game.content.rooms[room]!.uses!.find((u) => u.does === does)!; Object.assign(player, { x: use.x, y: use.y }); await wait(0.2); };
+	test('are found on a lit platform and read there, never handed over', async () => {
+		kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME], weapon: '', seen: [], quiet: false, skips: 3 }));
+		const game = await open(EVENING);
+		game.begin();
+		await until(tend(game, () => game.message === `${stations.at(-1)!.name} train`), 900);
+		stand(game);
+		game.controls.key('KeyW', true);
+		await until(() => peek(game).fight!.kind === 'car', 30);
+		game.controls.key('KeyW', false);
+		await finish(game);
+		await wait(0.5);
+		game.getOff();
+		peek(game).fight!.growth = [];
+		await until(() => game.screen === 'lit', 15);
+		const says = await reads('Between', game);
+		for (const line of [page!.opened!, page!.note, ...page!.facts]) expect(says).not.toContain(line.replace(/’/g, '\''));
+		await wait(0.5);
+		game.resume();
+		await wait(0.5);
+		expect(game.near).toBe('');
+		expect(saved() ?? []).toEqual([]);
+		await by(game, 'read');
+		expect(game.near).toBe('Read');
+		game.use();
+		expect(game.screen).toBe('read');
+		const read = await reads('Reading', game);
+		for (const line of [next.name, page!.opened!, page!.note, ...page!.facts]) expect(read).toContain(line);
+		expect(saved()).toEqual([next.id]);
+		game.putBack();
+		expect(game.screen).toBe('play');
+		game.use();
+		expect(saved()).toEqual([next.id]);
+	});
+	test('stay on the shelf at home once they\'ve been read', async () => {
+		kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME, next.id], weapon: '', seen: [], quiet: false, read: [next.id, 'place-gone', 7] }));
+		const game = await open(EVENING);
+		game.begin();
+		await by(game, 'books');
+		expect(game.near).toBe('Books');
+		game.use();
+		expect(game.shelf).toEqual([{ id: next.id, name: next.name }]);
+		game.open(next.id);
+		expect(game.page).toMatchObject({ name: next.name, shelved: true });
+		game.putBack();
+		expect(game.screen).toBe('books');
+		game.resume();
+		await by(game, 'read');
+		game.use();
+		expect(game.page).toMatchObject({ name: stations[at]!.name, shelved: false });
+		// What's in the room is what she's holding.
+		expect(peek(game).fight!.things.map((t) => t.kind)).toContain(game.page!.on);
+		game.resume();
+		game.browse();
+		expect(game.shelf.map((s) => s.id)).toEqual([HOME, next.id]);
+	});
+	test('a shelf with nothing on it says so', async () => {
+		const game = await open(EVENING);
+		game.begin();
+		game.browse();
+		expect(await reads('Between', game)).toContain('Nothing on the shelf yet.');
 	});
 });
 

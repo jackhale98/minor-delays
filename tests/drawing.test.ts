@@ -3,7 +3,8 @@ import { art } from '../src/art/index.ts';
 import { checkArt } from '../src/art/check.ts';
 import { readPalette, readSheet, stack } from '../src/art/grids.ts';
 import { fightContent } from '../src/content/index.ts';
-import { pose, remember, watch } from '../src/drawing/pose.ts';
+import { holding, lay, spread } from '../src/drawing/pages.ts';
+import { frameOf, pose, remember, watch } from '../src/drawing/pose.ts';
 import { Sprites } from '../src/drawing/sprites.ts';
 import { Trains } from '../src/drawing/trains.ts';
 import { camera, fit } from '../src/drawing/view.ts';
@@ -27,6 +28,18 @@ describe('the art', () => {
 		for (const kinds of Object.values(broken.rooms)) for (const room of Object.values(kinds)) if ('kinds' in room) Object.values(room.kinds)[0]!.worn.push('wide+ghost'); else { room.bays[0]!.push('gohst'); room.looks = { column: 'collumn' }; }
 		const said = checkArt(broken, more).join('\n');
 		for (const text of ['There\'s no art/weapons/hammer.txt', 'art/enemies/eel: it needs a frame called [move1]', 'aren\'t all the same length', '? isn\'t in the palette', 'holds a weapon "sideways"', 'carries a lantern "upside-down"', 'art/weapons/rivet-gun [down]: it needs a "muzzle" note', 'art/weapons/third-rail-coil [level]: it needs a "pin" note', 'art/weapons/rivet-gun [flash]: it needs a "pin" note', 'calls for ghost, and', 'calls for gohst, and', 'calls for art/things/collumn.txt']) expect(said).toContain(text);
+	});
+	test('so is a page that can\'t be written on', () => {
+		const wrong = (change: (whole: { notes: Record<string, (string | number)[]> }, pages: typeof art.pages) => void) => { const broken = structuredClone(art); change(broken.pages.plaque!.frames.whole!, broken.pages); return checkArt(broken, fightContent).join('\n'); };
+		for (const [change, said] of [
+			[(_, pages) => { pages.scroll = pages.plaque!; }, 'there\'s no content/things/scroll.json to find it on'],
+			[({ notes }) => { notes.across = [1, 2, 3]; }, 'its "across" note needs numbers in lots of 2'],
+			[({ notes }) => { notes.page = [0, 0, 5, 9999]; }, 'its "page" note needs numbers in lots of 4'],
+			[({ notes }) => { delete notes.down; }, 'its "down" note needs numbers'],
+			[({ notes }) => { notes.title = ['?']; }, 'its "title" note needs a letter from the palette'],
+			[({ notes }) => { notes.clear = [1, 2]; }, 'it needs "wide"'],
+			[({ notes }) => { delete notes.wide; }, 'it needs "wide"']
+		] as [Parameters<typeof wrong>[0], string][]) expect(wrong(change)).toContain(said);
 	});
 	test('a file is notes, then frames with notes of their own', () => {
 		expect(readSheet('# hello\nfeet 24\n\n[a]\nweapon down 3 -4\n.k\nkk\n[b]\nk')).toEqual({ notes: { feet: [24] }, frames: { a: { notes: { weapon: ['down', 3, -4] }, rows: ['.k', 'kk'] }, b: { notes: {}, rows: ['k'] } } });
@@ -168,6 +181,48 @@ describe('which frame she\'s in', () => {
 		expect(go(STEP / 2).frames[0]).toBe('down1');
 		go(0.6);
 		expect(pose(m, f(s)).frames[0]).toBe('down3');
+	});
+});
+
+describe('a thing in the room', () => {
+	test('catches the light now and then until it\'s been read, unless it\'s broken', () => {
+		const seen = (glints: boolean, health: number | null = null) => Array.from({ length: 300 }, (_, i) => frameOf(health, 4, glints, i / 50)).filter((s) => s !== 'whole');
+		expect(seen(true).length).toBeGreaterThan(5);
+		expect(seen(true).length).toBeLessThan(20);
+		expect(new Set(seen(true))).toEqual(new Set(['glint']));
+		expect(seen(false)).toEqual([]);
+		expect(new Set(seen(true, 1))).toEqual(new Set(['worn']));
+	});
+});
+
+describe('a page up close', () => {
+	const room = { width: 230, height: 126 };
+	test('stretches by repeating the rows and columns that can repeat', () => {
+		expect(spread(6, [[1, 2], [4, 4]], 11)).toEqual([0, 1, 2, 1, 2, 3, 4, 4, 4, 4, 5]);
+		expect(spread(4, [[1, 2]], 4)).toEqual([0, 1, 2, 3]);
+		expect(spread(4, [[1, 2]], 2)).toEqual([0, 1, 2, 3]);
+	});
+	test.each(Object.entries(art.pages))('a %s grows with what\'s on it, and keeps its corners', (_, { frames }) => {
+		const page = frames.whole!, corners = (rows: string[]) => [rows[0]!.slice(0, 6), rows[0]!.slice(-6), rows.at(-1)!.slice(0, 6), rows.at(-1)!.slice(-6)], [top, right, bottom, left] = page.notes.clear as [number, number, number, number], most = room.height - top - bottom;
+		let last = 0;
+		for (const words of [10, 60, 90]) {
+			const { rows, boxes, fits } = lay(page, room, (widths) => widths.map(() => words));
+			expect(new Set(rows.map((r) => r.length)).size).toBe(1);
+			expect(rows[0]!.length).toBeLessThanOrEqual(room.width - left - right);
+			expect(corners(rows)).toEqual(corners(page.rows));
+			expect(rows.length).toBeGreaterThanOrEqual(last);
+			expect(rows.length).toBeLessThanOrEqual(most);
+			if (fits) for (const b of boxes) expect(b.h).toBeGreaterThanOrEqual(words);
+			// Nothing's written across the edge.
+			for (const b of boxes) expect(b.x > 0 && b.y > 0 && b.x + b.w < rows[0]!.length && b.y + b.h < rows.length).toBe(true);
+			last = rows.length;
+		}
+		expect(lay(page, room, (widths) => widths.map(() => 400))).toMatchObject({ fits: false, rows: { length: most } });
+	});
+	test('her hands hold the book by its bottom corners, and a plaque has a lamp', () => {
+		const { hands } = art.tools, held = (id: string) => holding(art.pages[id]!.frames.whole!.notes, hands!.frames, { width: 200, height: 100 });
+		expect(held('guidebook').map((h) => [h.x < 0, h.x + h.rows[0]!.length > 200, h.y + h.rows.length > 100])).toEqual([[true, false, true], [false, true, true]]);
+		expect(held('plaque')).toHaveLength(1);
 	});
 });
 

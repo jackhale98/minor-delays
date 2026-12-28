@@ -131,7 +131,7 @@ export type Spot = { x: number; y: number; size?: number } & ({ thing: string; r
 /** `home` is the platform you set off from with its lights on, and `stop` is any other platform with its lights on. Nothing grows in either. */
 export type RoomKind = 'car' | 'platform' | 'tunnel' | 'station' | 'home' | 'stop';
 /** Something to do on a lit platform, and where to stand to do it. `reach` is how near is near enough. */
-export interface Use { does: 'map' | 'weapons' | 'lights' | 'camp'; x: number; y: number; reach: number }
+export interface Use { does: 'map' | 'weapons' | 'lights' | 'camp' | 'read' | 'books'; x: number; y: number; reach: number }
 export interface Room {
 	kind: RoomKind;
 	name?: string;
@@ -183,8 +183,8 @@ export interface ShiftKind { name: string; text: string; growth: number; toughne
 export interface LoadKind { name: string; growth: number; powers: number; finds: number; /** Past stations that are lit: a seat all the way, one fight on the way, or a fight to each. */ lit: 'sit' | 'once' | 'each' }
 export interface AlertEffect { name: string; text: string; dark?: number; ride?: number; shorts?: boolean }
 
-/** A stretch of a line, and what its places are made of. */
-export interface Place { id: string; from: string; to: string; open: boolean; madeOf: Record<string, string> }
+/** A stretch of a line, and what its places are made of. `but` is what's different at a station. */
+export interface Place { id: string; from: string; to: string; open: boolean; madeOf: Record<string, string>; but?: Record<string, Record<string, string>> }
 
 export interface FightContent {
 	weapons: Record<string, Weapon>;

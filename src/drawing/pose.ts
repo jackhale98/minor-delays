@@ -63,3 +63,6 @@ export function pose(m: Memory, fight: Fight): Pose {
 	if (m.shot < LASTS.aiming || more) return as(aim);
 	return as([`stand${1 + Math.floor(fight.time / LASTS.breath) % 2}`]);
 }
+
+/** Which frame a thing's in. One she hasn't read yet catches the light now and then. */
+export const frameOf = (health: number | null, full: number | undefined, glints: boolean, time: number): 'worn' | 'glint' | 'whole' => (health !== null && health < (full ?? 0) ? 'worn' : glints && time % 3 < 0.12 ? 'glint' : 'whole');

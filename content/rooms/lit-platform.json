@@ -8,7 +8,8 @@
   "things": [
     { "thing": "column", "x": 160, "y": 112, "size": 5 },
     { "thing": "column", "x": 300, "y": 112, "size": 5 },
+    { "role": "page", "x": 188, "y": 150 },
     { "thing": "tent", "x": 372, "y": 116 }
   ],
-  "uses": [{ "does": "camp", "x": 372, "y": 120, "reach": 32 }]
+  "uses": [{ "does": "camp", "x": 372, "y": 120, "reach": 32 }, { "does": "read", "x": 188, "y": 154, "reach": 26 }]
 }
