@@ -339,6 +339,44 @@ describe('home', () => {
 		expect(game).toMatchObject({ safe: true, near: 'Lights off' });
 		expect(peek(game).fight!.growth).toEqual([]);
 	});
+	test('nothing about fighting is left up once the lights are back on', async () => {
+		const game = await open(NOON);
+		await goTo(game, 'lights');
+		game.controls.press('special');
+		await wait(0.2);
+		expect(game).toMatchObject({ safe: false, hint: 'Stop to attack.' });
+		expect(peek(game).log.specials + peek(game).fight!.shots.length).toBe(0);
+		game.use();
+		expect(game).toMatchObject({ safe: true, hint: '' });
+	});
+	test('what the dark cost her can be started over, and there\'s nothing to start over before that', async () => {
+		const game = await open(NOON);
+		expect(game.begun).toBe(false);
+		await goTo(game, 'lights');
+		game.use();
+		peek(game).health = 1;
+		await wait(0.2);
+		await goTo(game, 'lights');
+		game.use();
+		await wait(0.2);
+		expect(game).toMatchObject({ safe: true, begun: true });
+		expect(peek(game).health).toBe(1);
+		game.pause(); game.quit();
+		await wait(0.2);
+		expect(game.begun).toBe(false);
+		expect(peek(game).health).toBe(peek(game).full);
+	});
+	test('it\'s whatever shift the clock says, however long you stand there', async () => {
+		// Five to nine on a Tuesday, then noon.
+		const game = await open('2026-12-29T13:55:00Z');
+		expect(peek(game).kind).toBe('rush');
+		game.pause();
+		vi.setSystemTime(new Date(NOON));
+		game.resume();
+		await wait(1.5);
+		await until(() => peek(game).kind === 'day', 40);
+		expect(game.kind).toBe('day');
+	});
 	test('with nothing running the switch does nothing, because nobody could board', async () => {
 		const game = await open(NIGHT);
 		await wait(1);

@@ -73,6 +73,8 @@ export class Game {
 	screen = $state<Screen>('play');
 	/** At home with the lights on, so there's nothing to fight. And what she could use from here, as its button says it. */
 	safe = $state(true); near = $state('');
+	/** Something has happened since she was last fresh, so there's something to give up. */
+	begun = $state(false);
 	/** Whether the menu has been up long enough to press. */
 	settled = $state(true);
 	save = $state(load(this.#store));
@@ -197,7 +199,7 @@ export class Game {
 		const shift = this.#shift!, { run } = shift, pad = this.#pad;
 		if (this.controls.pad(pad)) return this.pause();
 		const input = this.controls.read(pad?.axes);
-		if (input.use || (input.special && this.safe)) { this.use(); if (this.screen !== 'play') return; }
+		if (input.use || (input.special && this.safe)) { this.use(); if (this.screen !== 'play') return; input.special = false; }
 		const before = run.fight!;
 		if (this.#waiting) {
 			this.#platform();
@@ -255,6 +257,8 @@ export class Game {
 			const here = trains.row ? [trains.row] : trains.waiting, first = this.#rows[0];
 			// The last train goes while you're standing here, or the first one has been.
 			if ((kind === 'owl') !== (run.kind === 'owl') && !here.length) { this.#shift!.turn(kind); this.kind = kind; this.#forget(); if (kind === 'owl') this.#teach('tunnel'); }
+			// With the lights on nothing's started, so it's whatever shift the clock says.
+			else if (kind !== run.kind && this.#home && !here.length) { this.#shift!.turn(kind); this.kind = kind; }
 			// The first train of the day is still the night's: the tunnels close and it comes in.
 			this.closed = run.kind === 'owl' && !here.length && !(first && first.at - now < SOON);
 			this.first = this.closed && first ? clockTime(first.at, this.line.timezone) : '';
@@ -311,7 +315,9 @@ export class Game {
 	/** Notices whether it's safe here, and what's in reach. */
 	#look(): void {
 		const does = this.#shift!.near?.does, near = !does || (does === 'lights' && this.closed && this.#home) ? '' : does === 'lights' && !this.#home ? 'Lights on' : USES[does];
+		const { run } = this.#shift!, begun = !this.#home || run.health < run.full || run.paid > 0;
 		if (this.safe !== this.#home) this.safe = this.#home;
+		if (this.begun !== begun) this.begun = begun;
 		if (near !== this.near) this.near = near;
 	}
 	/** Uses whatever she's standing by: opens the map or the workbench, or throws the switch. */
@@ -323,7 +329,7 @@ export class Game {
 		this.#shift!.throwSwitch();
 		this.#sounds.play('choose');
 		this.#look();
-		if (!this.safe) this.#teach('stop');
+		if (!this.safe) this.#teach('stop'); else if (this.#shown === 'stop') this.#forget();
 	}
 	/** What's on screen while you fight. It changes only when it would look different. */
 	#show(): void {

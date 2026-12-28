@@ -117,7 +117,7 @@ export class Scene {
 		this.#dark(fight, extras, cx, cy);
 		this.#glowing(fight);
 		g.setTransform(1, 0, 0, 1, 0, 0);
-		if (fight.kind !== 'home') this.#health(run);
+		if (fight.kind !== 'home' || run.health < run.full) this.#health(run);
 		if (extras.stick) this.#stick(extras.stick);
 	}
 

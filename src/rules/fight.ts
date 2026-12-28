@@ -31,7 +31,9 @@ export function enter(content: FightContent, run: Run, room: string, where: numb
 		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, nests: 0, over: null, ending: 0, happened: [], pressed: { dash: false, special: false, bait: false }, ...more
 	};
 	run.fight = fight;
-	if (r.kind !== 'home') run.log.rooms.push({ room, at: run.stations[where]!, seconds: 0, lost: 0 });
+	const at = run.stations[where]!, last = run.log.rooms.at(-1);
+	// Off and on again at the switch is all one wait.
+	if (r.kind !== 'home' && !(r.kind === 'platform' && last?.room === room && last.at === at)) run.log.rooms.push({ room, at, seconds: 0, lost: 0 });
 	const s: Sim = { content, run, fight };
 	for (const spot of r.things) {
 		const kind = spot.thing ?? madeOf[spot.role!];

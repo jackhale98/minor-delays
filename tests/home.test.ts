@@ -54,6 +54,19 @@ describe('home', () => {
 		to(s, 'lights').throwSwitch();
 		expect(f(s)).toMatchObject({ kind: 'home', player: at('lights') });
 	});
+	test('a second tap on the switch isn\'t her special', () => {
+		const s = to(home(), 'lights');
+		s.throwSwitch();
+		run(s, 0.4, { x: 0, y: 0, special: true });
+		expect(s.run.log.specials + f(s).shots.length).toBe(0);
+		expect(f(s).player.specialWait).toBeLessThan(0.3);
+	});
+	test('the lights going off and on is one wait in the report', () => {
+		const s = to(home(), 'lights');
+		for (let i = 0; i < 6; i++) { to(s, 'lights').throwSwitch(); run(s, 1); }
+		expect(s.run.log.rooms).toHaveLength(1);
+		expect(s.run.log.rooms[0]!.seconds).toBeCloseTo(3, 0);
+	});
 	test('turning the lights on and off doesn\'t add up to a power', () => {
 		const s = to(home(), 'lights');
 		for (let i = 0; i < 40; i++) { s.throwSwitch(); s.run.health = 5; run(s, 4); to(s, 'lights').throwSwitch(); expect(f(s).kind).toBe('home'); }

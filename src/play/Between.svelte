@@ -26,7 +26,7 @@
 			<div class="row">
 				<button class="go" onclick={() => game.resume()}>Carry on</button>
 				<button class="go alt" onclick={() => game.hush()}>Sound {game.save.quiet ? 'on' : 'off'}</button>
-				{#if !game.safe}<button class="go alt" onclick={() => game.quit()}>Go home</button>{/if}
+				{#if game.begun}<button class="go alt" onclick={() => game.quit()}>{game.safe ? 'Start over' : 'Go home'}</button>{/if}
 			</div>
 		</section>
 	{:else if game.screen === 'choose'}

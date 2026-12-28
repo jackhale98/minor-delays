@@ -71,12 +71,12 @@ export class Shift {
 		const { x, y } = fight.player, uses = this.content.rooms[this.#room('home')]!.uses!.filter((u) => fight.kind === 'home' || u.does === 'lights'), far = (u: Use) => Math.hypot(u.x - x, u.y - y);
 		return uses.filter((u) => far(u) <= u.reach).sort((a, b) => far(a) - far(b))[0] ?? null;
 	}
-	/** Throws the switch at home. In the dark the growth comes, and holding out pays. The time toward the next power starts over. */
+	/** Throws the switch at home. In the dark the growth comes, and holding out pays. The time toward the next power starts over. A second tap on the same spot is too soon to be her special. */
 	throwSwitch(): void {
 		const { run } = this, { fight } = run;
 		if (!fight || this.near?.does !== 'lights') return;
 		const on = fight.kind === 'platform', p = fight.player, { things } = fight;
-		enter(this.content, run, this.#room(on ? 'home' : 'platform'), run.at, { nextWave: 5, waited: run.paid * 60, player: { ...p, charge: 0, trail: [], volley: null } });
+		enter(this.content, run, this.#room(on ? 'home' : 'platform'), run.at, { nextWave: 5, waited: run.paid * 60, player: { ...p, charge: 0, trail: [], volley: null, specialWait: Math.max(p.specialWait, 0.6) } });
 		// What's at home stays put. What the growth left behind goes with it.
 		run.fight!.things = things.filter((t) => t.left === null);
 	}
