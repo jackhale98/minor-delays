@@ -21,7 +21,7 @@
 </script>
 
 <div class="map">
-	<header><h1>Minor Delays</h1>{#if trouble}<p class="alert"><b>{trouble.where}.</b> {trouble.name}. {trouble.text}</p>{/if}<p>{game.time ? `${game.time}. ` : ''}{feeds[game.feed]}</p></header>
+	<header><h1>Minor Delays</h1>{#if trouble}<p class="alert"><b>{trouble.where}.</b> {trouble.name}.<span> {trouble.text}</span></p>{/if}<p>{game.time ? `${game.time}. ` : ''}{feeds[game.feed]}</p></header>
 	<div class="enamel" style:--on={game.line.color}>
 		<div class="line">
 			<div class="track">
@@ -71,5 +71,5 @@
 	.weapons button[aria-pressed=true]{background:#174854;box-shadow:inset 0 0 0 3px var(--amber)}
 	.weapons small{display:block;color:#a9c7c3;font-weight:500}
 	/* A small phone on its side with the browser's bars showing. */
-	@media (max-height:300px){.map{gap:.25em}.weapons small{display:none}}
+	@media (max-height:300px){.map{gap:.25em}.weapons small,.alert span{display:none}}
 </style>
