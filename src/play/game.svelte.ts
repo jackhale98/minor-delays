@@ -110,7 +110,7 @@ export class Game {
 		this.#second();
 		return () => { cancelAnimationFrame(frame); clearInterval(second); };
 	}
-	resize(width: number, height: number, clear: { left: number; right: number; top: number }): { width: number; height: number; scale: number } {
+	resize(width: number, height: number, clear: { left: number; right: number; top: number; buttons: number }): { width: number; height: number; scale: number } {
 		const v = this.#scene!.resize(width, height, clear);
 		this.#draw();
 		return { width: v.columns * v.scale, height: v.rows * v.scale, scale: v.scale };

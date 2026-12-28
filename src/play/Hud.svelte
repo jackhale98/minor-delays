@@ -42,6 +42,7 @@
 	.source{color:#8a9a94;font-size:max(12px,.85em)}
 	.message{position:absolute;inset:35% 0 auto;text-align:center;font:700 1.7em/1.1 "Pixelify Sans",sans-serif;text-shadow:0 3px 0 var(--ink)}
 	.hint{position:absolute;left:1em;right:14.2em;bottom:.8em;width:fit-content;max-width:26em;margin:0 auto;background:#04161bd9;padding:.35em .8em;text-align:center;text-wrap:balance}
+	/* App.svelte keeps you clear of these, so change BUTTONS there if they reach farther in. */
 	.pads{position:absolute;right:1.1em;bottom:1em;width:12.2em;height:10.4em}
 	.pad{position:absolute;border-radius:50%;background:#0d3540c4;border:3px solid #4d7f86;display:grid;place-items:center;overflow:hidden;font-weight:700;line-height:1;touch-action:none}
 	.pad i{position:absolute;inset:auto 0 0;background:#04161bb8}
