@@ -36,6 +36,8 @@ export interface Weapon {
 	standing?: PartIn<'standing'>[];
 	stop: PartIn<'stop'>[];
 	special: { name: string; wait: number; parts: PartIn<'special'>[] };
+	/** Retired. It's kept for old saves and reports, and never turns up again. */
+	hidden?: boolean;
 }
 
 /** What powers can change. A power's file says how much of each it gives, for each time it's taken. */
@@ -67,6 +69,8 @@ export interface Power {
 	needs?: string[];
 	/** No use on foot. */
 	riding?: boolean;
+	/** Retired. It's kept for old saves and reports, and never turns up again. */
+	hidden?: boolean;
 }
 
 export type Behavior =
@@ -93,6 +97,8 @@ export interface Enemy {
 	rooted?: boolean;
 	behavior: Behavior;
 	found: Partial<Record<RoomKind, Found[]>>;
+	/** Retired. It's kept for old saves and reports, and never turns up again. */
+	hidden?: boolean;
 }
 
 export type Breaking =
@@ -139,6 +145,8 @@ export interface Room {
 	nests?: { enemy: string; perStation: number; perStop: number };
 	/** Where a train's doors line up with a platform. */
 	doors?: number[];
+	/** Retired. It's kept for old saves and reports, and never turns up again. */
+	hidden?: boolean;
 }
 
 export interface ShiftKind { name: string; text: string; growth: number; toughness: number; speed: number; charging: number }

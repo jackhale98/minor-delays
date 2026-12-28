@@ -23,6 +23,7 @@ export function mix(s: Sim): [string, number][] {
 	const share = (f: Found) => (((f.stops ?? 0) <= run.stops || (f.orRide !== undefined && fight.length > f.orRide)) && (f.wait ?? 0) <= fight.waited ? f.share + (f.perStop ?? 0) * run.stops : 0);
 	const joins = s.content.rooms[fight.room]!.joins ?? [];
 	return Object.entries(s.content.enemies).flatMap(([id, e]): [string, number][] => {
+		if (e.hidden) return [];
 		const weight = [...(e.found[fight.kind] ?? []), ...joins.filter((j) => j.enemy === id)].reduce((sum, f) => sum + share(f), 0);
 		return weight > 0 ? [[id, weight]] : [];
 	});

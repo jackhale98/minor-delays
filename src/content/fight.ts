@@ -1,6 +1,6 @@
 import { GIFTS, SLOTS, type AlertEffect, type Behavior, type Breaking, type Enemy, type FightContent, type Found, type LoadKind, type Place, type Power, type Room, type RoomKind, type ShiftKind, type Thing, type Weapon, type WeaponPart } from '../rules/content.ts';
 import { hash } from '../rules/random.ts';
-import { amount, color, each, fields, flag, list, maybe, more, number, oneOf, parts, word } from './shape.ts';
+import { amount, color, each, fields, flag, list, maybe, more, number, oneOf, parts, share, word } from './shape.ts';
 
 // Every file in these folders is a weapon, a power and so on, and its name is its id. Adding a file adds it to the game.
 const folder = <T>(files: Record<string, unknown>) => Object.fromEntries(Object.entries(files).map(([path, file]) => [path.slice(path.lastIndexOf('/') + 1, -5), file as T]).sort(([a], [b]) => (a! < b! ? -1 : 1))) as Record<string, T>;
@@ -34,7 +34,7 @@ const part = parts<WeaponPart>({
 	chain: { damage: more, hits: more, first: more, next: more, stun: amount }
 });
 const behavior = parts<Behavior>({
-	chase: { speed: more, perStop: amount, weave: amount },
+	chase: { speed: amount, perStop: amount, weave: amount },
 	lunge: { speed: amount, range: more, windup: amount, rush: more, lasts: more, rest: amount, leaves: maybe(word), shocks: maybe(flag) },
 	spit: { near: amount, far: more, speed: amount, strafe: amount, windup: amount, every: more, spitSpeed: more, fan: amount, fanAfter: amount },
 	breed: { every: more, crowd: more, ring: amount, ringEvery: more, ringRange: amount, spitSpeed: more }
@@ -47,13 +47,13 @@ const breaking = parts<Breaking>({
 const SHAPES = {
 	weapons: fields<Weapon>({
 		name: word, text: word, moving: maybe(list(part(SLOTS.moving))), standing: maybe(list(part(SLOTS.standing))), stop: list(part(SLOTS.stop), 1),
-		special: fields<Weapon['special']>({ name: word, wait: more, parts: list(part(SLOTS.special), 1) })
+		special: fields<Weapon['special']>({ name: word, wait: more, parts: list(part(SLOTS.special), 1) }), hidden: maybe(flag)
 	}),
-	powers: fields<Power>({ name: word, voice: word, text: word, max: more, gives: each(number, Object.keys(GIFTS)), needs: maybe(list(word)), riding: maybe(flag) }),
-	enemies: fields<Enemy>({ health: more, size: more, drops: amount, swims: maybe(flag), rooted: maybe(flag), behavior: behavior(), found: each(list(fields<Found>(found)), ROOMS) }),
+	powers: fields<Power>({ name: word, voice: word, text: word, max: more, gives: each(number, Object.keys(GIFTS)), needs: maybe(list(word)), riding: maybe(flag), hidden: maybe(flag) }),
+	enemies: fields<Enemy>({ health: more, size: more, drops: share, swims: maybe(flag), rooted: maybe(flag), behavior: behavior(), found: each(list(fields<Found>(found)), ROOMS), hidden: maybe(flag) }),
 	things: fields<Thing>({ size: more, solid: maybe(flag), stops: maybe(list(oneOf('shots', 'spit'))), wet: maybe(flag), health: maybe(more), hurtBy: maybe(list(TOUCHES, 1)), loosens: maybe(more), breaks: maybe(list(breaking())) }),
 	rooms: fields<Room>({
-		kind: oneOf(...ROOMS), name: maybe(word), width: more, top: amount, bottom: more, dark: maybe(amount), darkOpen: maybe(amount), shorts: maybe(flag), doors: maybe(list(amount, 1)),
+		kind: oneOf(...ROOMS), name: maybe(word), width: more, top: amount, bottom: more, dark: maybe(amount), darkOpen: maybe(amount), shorts: maybe(flag), doors: maybe(list(amount, 1)), hidden: maybe(flag),
 		things: list(fields<{ x: number; y: number; size?: number; thing?: string; role?: string }>({ x: amount, y: amount, size: maybe(more), thing: maybe(word), role: maybe(word) })),
 		joins: maybe(list(fields<{ enemy: string } & Found>({ enemy: word, ...found }))),
 		nests: maybe(fields<NonNullable<Room['nests']>>({ enemy: word, perStation: amount, perStop: amount }))
@@ -67,6 +67,9 @@ const shifts = fields<FightContent['shifts']>({
 });
 
 const TEXT = 60;
+
+/** Whether needing one power leads on to needing another. */
+const reaches = (c: FightContent, from: string, to: string, seen: string[] = []): boolean => from === to || (!seen.includes(from) && (c.powers[from]?.needs ?? []).some((n) => reaches(c, n, to, [...seen, from])));
 
 /** What is wrong with the fight's content, in sentences someone adding a file can act on. `real` is what the trains can bring. */
 export function checkFight(c: FightContent, real: { kinds: string[]; loads: string[]; alerts: string[] }): string[] {
@@ -88,10 +91,15 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		text(`weapons/${id}`, w.text);
 		if (w.stop.some((p) => p.do === 'set-off') !== !!w.moving?.some((p) => p.do === 'trail')) say(`weapons/${id}: "trail" and "set-off" need each other.`);
 	}
+	for (const [id, w] of Object.entries(c.weapons)) if (w.stop.filter((p) => p.do === 'volley').length > 1) say(`weapons/${id}: only its last "volley" would fire.`);
 	for (const [id, p] of Object.entries(c.powers)) {
 		text(`powers/${id}`, p.text);
 		known(c.voices, p.voice, `powers/${id}`, 'voice');
-		for (const need of p.needs ?? []) known(c.powers, need, `powers/${id}`, 'power');
+		for (const need of p.needs ?? []) {
+			known(c.powers, need, `powers/${id}`, 'power');
+			if (reaches(c, need, id)) say(`powers/${id}: it can never be offered, because it ends up needing itself.`);
+			if (c.powers[need]?.hidden && !p.hidden) say(`powers/${id}: it can never be offered, because ${need} is hidden.`);
+		}
 		if (!Object.keys(p.gives).length) say(`powers/${id}: it gives nothing.`);
 	}
 	for (const [id, e] of Object.entries(c.enemies)) {
@@ -100,9 +108,13 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 	}
 	for (const [id, t] of Object.entries(c.things)) {
 		if ((t.health === undefined) !== (t.hurtBy === undefined)) say(`things/${id}: "health" and "hurtBy" need each other.`);
+		if (t.loosens && !t.hurtBy?.includes('strike')) say(`things/${id}: braking loosens it with a strike, so "hurtBy" needs strike.`);
 		if (t.breaks && t.health === undefined) say(`things/${id}: it says what happens when it breaks, but nothing can break it.`);
 	}
 	for (const [id, r] of Object.entries(c.rooms)) {
+		if (r.bottom - r.top < 60 || r.width < 120) say(`rooms/${id}: it's too small to fight in. Is its bottom below its top?`);
+		if (r.nests && r.width < 300) say(`rooms/${id}: its nests need a width of at least 300, to keep them away from where you start.`);
+		if (r.nests && c.enemies[r.nests.enemy]?.hidden) say(`rooms/${id}: its nests are ${r.nests.enemy}, which is hidden.`);
 		for (const spot of r.things) {
 			known(c.things, spot.thing, `rooms/${id}`, 'thing');
 			if (!spot.thing === !spot.role) say(`rooms/${id}: the spot at ${spot.x}, ${spot.y} needs either a thing or a role.`);
@@ -114,7 +126,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		if (r.kind === 'platform' && !r.doors) say(`rooms/${id}: a platform needs doors, or nobody can board.`);
 		if (r.doors?.some((x) => x > r.width)) say(`rooms/${id}: one of its doors is outside the room.`);
 	}
-	for (const kind of ROOMS) if (!Object.values(c.rooms).some((r) => r.kind === kind)) say(`rooms: there's no ${kind}.`);
+	for (const kind of ROOMS) if (!Object.values(c.rooms).some((r) => r.kind === kind && !r.hidden)) say(`rooms: there's no ${kind}.`);
 	return problems;
 }
 
