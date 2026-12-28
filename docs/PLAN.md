@@ -84,6 +84,25 @@ The map looks like the T's: thick colored lines, white stops, the branches where
 
 State, for now, so the game grows outward from the middle of the city. You walk around it with the same thumbs as in a fight, and it fills up as stations come back.
 
+**It starts bare, and you furnish it with what you find.** The owner's idea. The night you take it back there's a platform, a bench, the switch, a paper map and a workbench with nothing on it. Everything that makes it somewhere to live turns up out on the lines, and you carry it home.
+
+- **People come home when their station's lit,** with their tents and their washing. That's how it works now, and it stays.
+- **Things are found, one at each station.** Light it and there's something on the platform to pick up. Ride home and it's in its place at State. Go down first and it's back where you found it, so nothing's ever lost for good.
+- **It belongs to where it was.** *Suggested,* for the Blue Line:
+
+| Station | What's there |
+| --- | --- |
+| Government Center | The kettle. A giant copper one has hung there since the Scollay Square days |
+| Maverick | A string of light bulbs, off the track map |
+| Airport | The rug, rolled up and never claimed |
+| Wood Island | Flower boxes, from what's left of the park |
+| Suffolk Downs | A horse blanket, for the bench |
+| Aquarium, Orient Heights, Beachmont, Revere Beach, Wonderland, Bowdoin | Not chosen yet |
+
+- **The cat rides the trains.** *Suggested:* it's in one real car, and stays in that car all day for everybody. You might see it in a window as the train pulls in. Ride with it on three different days and it gets off at State with you. When the MBTA doesn't give car numbers, it's on one of the timetable's trains.
+- **The shelf turns up with the first page you read.**
+- *Suggested:* most of it is only for living with. The kettle, the blanket and the cat could each do one small thing, such as a cup of tea before you set off.
+
 Home can move when more lines open. `content/home.json` says where it is, a save keeps its lit stations when it changes, and nothing in the workbench, the map or the people belongs to State.
 
 **The first thing you do is take it back.** A new game starts at State in the dark, with growth in the walls. Clear the platform, throw the switch, and it's home. That's also how you learn to move and fight, before any train comes. Nobody needs an account to start, and signing in on a second phone brings your home with you.
