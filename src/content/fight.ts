@@ -1,4 +1,4 @@
-import { GIFTS, SLOTS, type AlertEffect, type Behavior, type Breaking, type Enemy, type FightContent, type Find, type Found, type LoadKind, type Place, type Power, type Room, type RoomKind, type ShiftKind, type Thing, type Use, type Weapon, type WeaponPart, type Worth } from '../rules/content.ts';
+import { GIFTS, SLOTS, type AlertEffect, type Behavior, type Breaking, type Enemy, type FightContent, type Find, type Found, type Keep, type LoadKind, type Place, type Power, type Room, type RoomKind, type ShiftKind, type Thing, type Use, type Weapon, type WeaponPart, type Worth } from '../rules/content.ts';
 import { hash } from '../rules/random.ts';
 import { amount, color, each, fields, flag, list, maybe, more, number, oneOf, parts, share, word } from './shape.ts';
 
@@ -12,6 +12,7 @@ export const fightContent: FightContent = {
 	enemies: folder(import.meta.glob('/content/enemies/*.json', { eager: true, import: 'default' })),
 	things: folder(import.meta.glob('/content/things/*.json', { eager: true, import: 'default' })),
 	finds: folder(import.meta.glob('/content/finds/*.json', { eager: true, import: 'default' })),
+	keeps: folder(import.meta.glob('/content/keeps/*.json', { eager: true, import: 'default' })),
 	rooms: folder(import.meta.glob('/content/rooms/*.json', { eager: true, import: 'default' })),
 	voices: only(import.meta.glob('/content/voices.json', { eager: true, import: 'default' })),
 	shifts: only(import.meta.glob('/content/shifts.json', { eager: true, import: 'default' }))
@@ -22,7 +23,7 @@ declare const __RULES__: string;
 /** Names the numbers the game is played with. It changes when a number or a rule does, and stays the same when only the wording does. */
 export const balanceOf = (content: FightContent, places: Place[], rules = __RULES__) => hash(JSON.stringify([rules, content, places], (key, value) => (['name', 'text', 'board', 'one', 'many', 'color'].includes(key) ? undefined : value))).toString(36);
 
-const WILD: readonly RoomKind[] = ['car', 'platform', 'tunnel', 'station'], ROOMS: readonly RoomKind[] = [...WILD, 'home', 'stop'], USES = { home: ['map', 'weapons', 'lights', 'books', 'read'], stop: ['camp', 'read'] } as const, TOUCHES = oneOf('shock', 'strike');
+const WILD: readonly RoomKind[] = ['car', 'platform', 'tunnel', 'station'], ROOMS: readonly RoomKind[] = [...WILD, 'home', 'stop'], USES = { home: ['map', 'weapons', 'lights', 'books', 'read'], stop: ['camp', 'read', 'take'] } as const, TOUCHES = oneOf('shock', 'strike');
 const found = { share: amount, perMinute: maybe(amount), minutes: maybe(amount), orRide: maybe(amount), wait: maybe(amount) } satisfies Record<keyof Found, unknown>;
 
 const part = parts<WeaponPart>({
@@ -57,11 +58,13 @@ const SHAPES = {
 	rooms: fields<Room>({
 		kind: oneOf(...ROOMS), name: maybe(word), width: more, top: amount, bottom: more, dark: maybe(amount), darkOpen: maybe(amount), shorts: maybe(flag), doors: maybe(list(amount, 1)), hidden: maybe(flag),
 		uses: maybe(list(fields<Use>({ does: oneOf(...USES.home, ...USES.stop), x: amount, y: amount, reach: more }))),
-		things: list(fields<{ x: number; y: number; size?: number; thing?: string; role?: string }>({ x: amount, y: amount, size: maybe(more), thing: maybe(word), role: maybe(word) })),
+		things: list(fields<{ x: number; y: number; size?: number; has?: string; thing?: string; role?: string }>({ x: amount, y: amount, size: maybe(more), has: maybe(word), thing: maybe(word), role: maybe(word) })),
+		roams: maybe(list(fields<NonNullable<Room['roams']>[number]>({ has: list(word), thing: maybe(word), x: maybe(amount), y: maybe(amount) }))),
 		joins: maybe(list(fields<{ enemy: string } & Found>({ enemy: word, ...found }))),
 		nests: maybe(fields<NonNullable<Room['nests']>>({ enemy: word, from: list(amount, 1), perMinute: amount }))
 	}),
 	finds: fields<Find>({ name: word, board: word, one: word, text: word, many: word, worth: worth(), onFoot: maybe(flag), hidden: maybe(flag) }),
+	keeps: fields<Keep>({ name: word, at: maybe(word), thing: maybe(word), rides: maybe(more), says: maybe(word), hidden: maybe(flag) }),
 	voices: fields<FightContent['voices'][string]>({ name: word, color })
 };
 const shifts = fields<FightContent['shifts']>({
@@ -131,8 +134,14 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		if (r.bottom - r.top < 60 || r.width < 120) say(`rooms/${id}: it's too small to fight in. Is its bottom below its top?`);
 		if (r.nests && r.width < 300) say(`rooms/${id}: its nests need a width of at least 300, to keep them away from where you start.`);
 		if (r.nests && c.enemies[r.nests.enemy]?.hidden) say(`rooms/${id}: its nests are ${r.nests.enemy}, which is hidden.`);
+		for (const spot of r.roams ?? []) {
+			known(c.things, spot.thing, `rooms/${id}`, 'thing');
+			for (const has of spot.has) known(c.keeps, has, `rooms/${id}`, 'thing to bring home');
+			if (spot.thing && !(spot.x! <= r.width && spot.y! >= r.top && spot.y! <= r.bottom)) say(`rooms/${id}: its ${spot.thing} needs an x and a y inside the room.`);
+		}
 		for (const spot of r.things) {
 			known(c.things, spot.thing, `rooms/${id}`, 'thing');
+			known(c.keeps, spot.has, `rooms/${id}`, 'thing to bring home');
 			if (!spot.thing === !spot.role) say(`rooms/${id}: the spot at ${spot.x}, ${spot.y} needs either a thing or a role.`);
 			if (spot.x > r.width || spot.y < r.top || spot.y > r.bottom) say(`rooms/${id}: something is outside the room, at ${spot.x}, ${spot.y}.`);
 		}
@@ -157,6 +166,21 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 }
 
 const place = list(fields<Place>({ id: word, from: word, to: word, open: flag, madeOf: each(word), but: maybe(each(each(word))) }));
+
+/** What is wrong with what there is to bring home. `stations` are all the ones there are. */
+export function checkKeeps(c: FightContent, stations: readonly string[]): string[] {
+	const problems: string[] = [], at = new Map<string, string>();
+	for (const [id, k] of Object.entries(c.keeps)) {
+		if (k.hidden) continue;
+		if (k.rides ? k.at || k.thing : !k.at || !k.thing) problems.push(`keeps/${id}: it needs either "at" and "thing", or "rides".`);
+		if (!k.at || !k.thing) continue;
+		if (!stations.includes(k.at)) problems.push(`keeps/${id}: there's no station called "${k.at}".`);
+		if (!Object.hasOwn(c.things, k.thing)) problems.push(`keeps/${id}: there's no thing called "${k.thing}".`);
+		if (at.has(k.at)) problems.push(`keeps/${id}: ${at.get(k.at)} is already at ${k.at}, and there's only room for one.`);
+		at.set(k.at, id);
+	}
+	return problems;
+}
 
 /** What is wrong with a line's places. */
 export function checkPlaces(c: FightContent, line: string, stations: string[], places: Place[]): string[] {

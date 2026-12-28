@@ -1,0 +1,52 @@
+# The shelf for the station books, before there are any.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 2
+hides 16
+
+[whole]
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kcccccccccccccccccccccccccccccccBk
+kcCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCBk
+kcCkkkkkkkkkkkkkkkkkkkkkkkkkkkkCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCccccccccccccccccccccccccccccCBk
+kcCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCBk
+kcCkkkkkkkkkkkkkkkkkkkkkkkkkkkkCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCccccccccccccccccccccccccccccCBk
+kcCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCBk
+kcCkkkkkkkkkkkkkkkkkkkkkkkkkkkkCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCccccccccccccccccccccccccccccCBk
+kcCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCBk
+kcCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCBk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+.kkkk........................kkkk.

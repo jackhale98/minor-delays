@@ -88,7 +88,8 @@ describe('the stations', () => {
 				before = on.layout;
 				moved.push(on.layout.also!.length);
 			}
-			expect(new Set(moved).size).toBeGreaterThan(2);
+			// With no platform across the tracks, all that turns up by itself is what's chalked on the floor. The rest is found.
+			expect(new Set(moved).size).toBeGreaterThan(before.across === undefined ? 1 : 2);
 			// Only a station with a platform across the tracks has anybody on it.
 			expect(before.also!.some((p) => p.draw === 'tent')).toBe(before.across !== undefined);
 		}
@@ -192,7 +193,9 @@ describe('trains from the platform', () => {
 		const still = (names: string[], load: number) => { const train = whole(names, load); return names.map((n) => extras(train.get(n)!).filter((d) => !growing.has(d))); };
 		for (const names of trains) { expect(still(names, 0.2)).toEqual(still(names, 0.6)); expect(still(names, 1)).toEqual(still(names, 0.6)); }
 		const seen = new Set([...cars.map((n) => at(n, 1)), ...trains.flatMap((names) => [...whole(names, 1).values()])].flatMap(extras));
-		expect([...dealtOut].filter((d) => !seen.has(d))).toEqual([]);
+		// What rides the trains is only in the one car.
+		const riding = Object.keys(fightContent.keeps).map((id) => out.shows[`in-${id}`]?.split('@')[0]);
+		expect([...dealtOut].filter((d) => !seen.has(d) && !riding.includes(d))).toEqual([]);
 	});
 	test('without numbers a train goes by its trip, as the rules do', () => {
 		expect(at('80662574/0')).toEqual(at('80662574/0'));

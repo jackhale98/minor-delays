@@ -84,6 +84,30 @@ The map looks like the T's: thick colored lines, white stops, the branches where
 
 State, for now, so the game grows outward from the middle of the city. You walk around it with the same thumbs as in a fight, and it fills up as stations come back.
 
+**It starts bare, and you furnish it with what you find.** The owner's idea. The night you take it back there's a platform, a bench, the switch, a paper map and a workbench with nothing on it. Everything that makes it somewhere to live turns up out on the lines, and you carry it home.
+
+- **People come home when their station's lit,** with their tents and their washing. That's how it works now, and it stays.
+- **Things are found, one at each station.** Light it and there's something on the platform to pick up. Ride home and it's in its place at State. Go down first and it's back where you found it, so nothing's ever lost for good.
+- **It belongs to where it was.** *Suggested,* for the Blue Line:
+
+| Station | What's there |
+| --- | --- |
+| Government Center | The kettle. A giant copper one has hung there since the Scollay Square days |
+| Maverick | A string of light bulbs, off the track map |
+| Airport | The rug, rolled up and never claimed |
+| Wood Island | Flower boxes, from what's left of the park |
+| Suffolk Downs | A horse blanket, for the bench |
+| Aquarium | The fish |
+| Orient Heights | The crew room clock |
+| Beachmont | A beach chair |
+| Revere Beach | A beach umbrella |
+| Wonderland | A fairground bear nobody ever won |
+| Bowdoin | A bell |
+
+- **The cat rides the trains.** *Suggested:* it's always in one real car, and it's the same car for everybody. It moves two or three times a day, when trains come and go. If its car stops by you, it's at a window, and on that car's button. Ride with it on three different days and the next time you get home it comes too. After that it's on the bench, on the rug or by the fish. When the MBTA doesn't give car numbers, it's on about one of the timetable's trains in eight.
+- **The shelf turns up with the first page you read.**
+- *Suggested:* most of it is only for living with. The kettle, the blanket and the cat could each do one small thing, such as a cup of tea before you set off.
+
 Home can move when more lines open. `content/home.json` says where it is, a save keeps its lit stations when it changes, and nothing in the workbench, the map or the people belongs to State.
 
 **The first thing you do is take it back.** A new game starts at State in the dark, with growth in the walls. Clear the platform, throw the switch, and it's home. That's also how you learn to move and fight, before any train comes. Nobody needs an account to start, and signing in on a second phone brings your home with you.
@@ -300,6 +324,8 @@ Most of the fighting happens in train cars, so each car is built from three laye
 | The car's number | Its layout, what is broken in it, what someone left behind | Never. Car 0706 is the same place for everyone, always |
 | This trip | How packed it is, which enemies, any live alert | With the real train |
 | This shift | Powers offered, rare finds, who you meet | Every time you play |
+
+**Each car has to be somewhere.** The owner finds the insides dull, and they are: ten cars side by side are the same teal box, with a bare dark floor and all the variety in a strip along the wall. So a car's number also decides what kind of place it's become, such as a greenhouse, a kitchen or a workshop. You should know which from its light and its floor before you've read a thing, and each kind puts something on the floor that matters in the fight. The windows show where the train really is, and past Airport what time it is.
 
 The MBTA feed showed 611 different subway and trolley cars in November 2026, 94 of them on the Blue Line. Players can learn, name and trade notes about real cars, and may one day ride in one.
 

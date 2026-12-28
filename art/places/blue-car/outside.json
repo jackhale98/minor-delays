@@ -69,7 +69,8 @@
     "guitar": "out-horn@roof",
     "drums": "out-horn-other@roof",
     "case": "out-zigzag@side",
-    "setlist": "out-curtain@window"
+    "setlist": "out-curtain@window",
+    "in-cat": "out-cat@window"
   },
   "painted": {
     "0729": "out-whale@side",

@@ -1,0 +1,17 @@
+# The cat, asleep on the rug.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 1
+
+[whole]
+......kkkkkkkk.....
+....kkooOooOookk...
+..kkoOooOooOoooOk..
+.kooooOooOooooOook.
+.kkokkooooooooooOok
+kookoOkkooooooOoook
+koooooookooooookook
+kokkokkokooOookowwk
+.koowwoookkkkoowwk.
+..kkkkkkkooooookk..
+.........kkkkkk....

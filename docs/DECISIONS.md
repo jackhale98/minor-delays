@@ -4,6 +4,8 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 28, 2026 | Train cars get much more variety inside, in how they look and how they fight | The owner finds them dull |
+| Dec 28, 2026 | Home starts bare. The rug, the cat and the rest are found out on the lines and carried back | The owner wants you to earn a homey place, not be handed one |
 | Dec 28, 2026 | On the quiet ride you look out of a big window, sitting among the people you brought home | The owner's pick of three rough versions |
 | Dec 28, 2026 | How hard a station is goes by real minutes from home, not the number of stops | The owner agreed. It works on every line, and the ends of Blue and Orange come out about even |
 | Dec 28, 2026 | Riding past lit stations is worth a power for every two of them | The owner agreed. With one for the whole ride, lighting stations made the far ones harder |

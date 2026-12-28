@@ -4,7 +4,7 @@ import type { ShiftKind } from '../trains/shift.ts';
 import type { Load } from '../trains/types.ts';
 import where from '../../content/home.json' with { type: 'json' };
 import { checkHome, checkLine, checkShared } from './check.ts';
-import { checkFight, checkPlaces, fightContent } from './fight.ts';
+import { checkFight, checkKeeps, checkPlaces, fightContent } from './fight.ts';
 import { checkMap, drawn, ground, notes, system } from './map.ts';
 import type { Home, Line, LineFolder, StationFacts, Timetable } from './types.ts';
 
@@ -45,6 +45,7 @@ export const contentProblems = (): string[] => [
 	...checkShared(lines),
 	...[...lines.values()].flatMap((folder) => [...checkLine(folder), ...checkPlaces(fightContent, folder.line.name, folder.line.stations.map((s) => s.id), folder.places)]),
 	...checkFight(fightContent, REAL),
+	...checkKeeps(fightContent, [...lines.values()].flatMap((folder) => folder.line.stations.map((s) => s.id))),
 	...checkMap(drawn, rideable, notes, ground)
 ];
 export { fightContent };

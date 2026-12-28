@@ -3,6 +3,7 @@ import { fightContent, home, lines, map } from '../src/content/index.ts';
 import { scheduled } from '../src/trains/timetable.ts';
 import { cargo } from '../src/rules/finds.ts';
 import { money } from '../src/play/words.ts';
+import { aboard, dayOut } from '../src/play/rider.ts';
 import type { Game } from '../src/play/game.svelte.ts';
 import alerts from './recorded/alerts-blue.json' with { type: 'json' };
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
@@ -1230,6 +1231,11 @@ describe('out and back', () => {
 		// It's been here before, so there's nothing to choose.
 		await until(() => game.screen === 'fork', 15);
 		expect(game.hereHome).toBe(true);
+		// She hasn't found the kettle yet.
+		expect(await reads('Between', game)).toContain('The lights are on.');
+		run.has.push('kettle'); game.save.has.push('kettle');
+		await wait(1.2);
+		expect(await reads('Between', game)).toContain('The kettle\'s on.');
 		await wait(0.5);
 		game.getOff();
 		expect(game).toMatchObject({ screen: 'end', ended: { home: true, cleared: [stations[home + (out ? 1 : -1)]!.name] } });
@@ -1294,6 +1300,61 @@ describe('out and back', () => {
 		const { cents, tickets } = after;
 		expect(await reads('Between', game)).toContain(`You have ${money(cents)}`);
 		for (const zone of Object.keys(tickets)) expect(await reads('Between', game)).toContain(`Zone ${zone} ticket`);
+	});
+	test('what she picks up is kept, with what she had before, once she gets home', async () => {
+		const had = Object.keys(fightContent.keeps).find((k) => fightContent.keeps[k]!.at && !stations.some((s, i) => Math.abs(i - at) === 1 && s.id === fightContent.keeps[k]!.at))!, saved = () => JSON.parse(kept.get('minor-delays.save')!) as { has: string[]; camp: { carrying: string[] } | null };
+		near({ has: [had] });
+		let game = await open(NOON);
+		await rest(game);
+		const [id, keep] = Object.entries(fightContent.keeps).find(([, k]) => k.at === stations[peek(game).at]!.id)!;
+		const spot = game.content.rooms[peek(game).fight!.room]!.uses!.find((u) => u.does === 'take')!;
+		Object.assign(peek(game).fight!.player, { x: spot.x, y: spot.y });
+		await wait(0.2);
+		game.use();
+		expect(peek(game).carrying).toEqual([id]);
+		// The game's closed on the platform, before anything else happens.
+		expect(saved()).toMatchObject({ has: [had], camp: { carrying: [id] } });
+		game = await open(NOON);
+		expect(peek(game).carrying).toEqual([id]);
+		Object.assign(peek(game), { at: peek(game).home, phase: 'fork' });
+		game.getOff();
+		expect(game.ended.kept).toContain(keep.name);
+		expect(saved()).toMatchObject({ has: [had, id], camp: null });
+		game.quit();
+		expect([...game.run!.has]).toEqual([had, id]);
+	});
+	test('the cat comes home with her after three different days in its car', async () => {
+		const some = vehicles.data.find((v) => v.relationships.route.data.id === LINE)!, saved = () => JSON.parse(kept.get('minor-delays.save')!) as { met: Record<string, string[]>; has: string[] };
+		// Every train is the same two cars, so it's in one of the two at the platform.
+		const trains = () => { const names = [...new Set(due(at, 1).map((d) => `live-${d.trip}`))]; return names.map((id) => { const v = structuredClone(some); v.relationships.trip.data.id = id; v.attributes.carriages.length = 2; return v; }); };
+		const days = ['2026-12-21', '2026-12-22'];
+		for (const [met, home] of [[[], false], [days, true]] as const) {
+			near({ met: { cat: met } });
+			feed = (url) => (url.includes('/vehicles') ? { data: trains() } : twin(at)());
+			const game = await open(NOON), seen: number[] = [];
+			await wait(1.5);
+			hurry(game);
+			await until(tend(game, () => game.message.endsWith(' train')), 120);
+			const cars = some.attributes.carriages.slice(0, 2).map((c) => c.label), its = aboard('cat', dayOut(Date.now(), lines.get(LINE)!.line.timezone), { service: 'x', cars }, cars)!;
+			stand(game, game.cars.findIndex((c) => c.name === `Car ${cars[its]}`));
+			game.controls.key('KeyW', true);
+			await until(tend(game, () => game.title.startsWith('Next stop')), 15);
+			game.controls.key('KeyW', false);
+			seen.push(saved().met.cat!.length);
+			const portrait = vi.spyOn((await import('../src/drawing/scene.ts')).Scene.prototype, 'portrait');
+			await finish(game);
+			await wait(0.5);
+			// It's still at its window on the button for its car.
+			expect(portrait.mock.calls.map(([who]) => who.riders)).toContainEqual([{ id: 'cat', at: its }]);
+			game.getOff();
+			await wait(1);
+			Object.assign(peek(game), { at: peek(game).home, phase: 'fork' });
+			game.getOff();
+			expect(seen).toEqual([met.length + 1]);
+			expect(game.ended.home).toBe(true);
+			expect([saved().has.includes('cat'), game.ended.kept.includes('the cat')]).toEqual([home, home]);
+			game.quit();
+		}
 	});
 	test('getting off where the lights are already on is a camp too', async () => {
 		near();

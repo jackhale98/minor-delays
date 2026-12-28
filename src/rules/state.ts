@@ -94,6 +94,8 @@ export interface Fight {
 	nextWave: number;
 	/** In a car: when it brakes on the way, in seconds from the start. */
 	jolt: number | null; stopping: boolean;
+	/** At home: which of the room's `roams` it is this time, or null. */
+	roam: number | null;
 	/** In a station: how many nests there were at the start. */
 	nests: number;
 	/** On a platform: which doorway she went through, counted from the left. */
@@ -124,6 +126,8 @@ export interface Run {
 	out: number[];
 	/** The ids of the stations that are lit. */
 	lit: string[];
+	/** What's already at home, and what she's carrying there. */
+	has: string[]; carrying: string[];
 	/** The place each station belongs to. */
 	places: { open: boolean; madeOf: Record<string, string> }[];
 	/** The train, or null on foot. `to` is the id of the last station it goes to. */
@@ -152,7 +156,7 @@ export interface Run {
 }
 
 /** A trip that's stopped for the night, at a lit station. It's all there is to know to go on from there. */
-export type Camp = Pick<Run, 'version' | 'seed' | 'ids' | 'weapon' | 'powers' | 'health' | 'full' | 'line' | 'stops' | 'killed' | 'paid' | 'found' | 'skips' | 'log'> & Partial<Pick<Run, 'odd'>> & { at: string; home: string; been: string[]; cleared: string[] };
+export type Camp = Pick<Run, 'version' | 'seed' | 'ids' | 'weapon' | 'powers' | 'health' | 'full' | 'line' | 'stops' | 'killed' | 'paid' | 'found' | 'carrying' | 'skips' | 'log'> & Partial<Pick<Run, 'odd'>> & { at: string; home: string; been: string[]; cleared: string[] };
 
 /** What a shift leaves behind for balancing. See report.ts. */
 export interface Log {

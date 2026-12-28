@@ -20,8 +20,8 @@ export function dress(art: Art, where: Where, run: Run): Dress | null {
 	// The lights are always on at home, until she throws the switch. Then it's a platform like any other, and the people hide.
 	if (run.at === run.home && !('kinds' in room) && (atHome(where) || where.kind === 'platform')) {
 		const { sheet: theirs, camp } = art.home;
-		return { sheet: { ...sheet, ...theirs }, shades: art.shades, layout: settle(room, camp, theirs, run.lit.filter((id) => id !== here).length, !atHome(where)), bright: atHome(where) };
+		return { sheet: { ...sheet, ...theirs }, shades: art.shades, layout: settle(room, camp, theirs, { lit: run.lit.filter((id) => id !== here).length, has: run.has, read: where.read, roam: run.fight!.roam, dark: !atHome(where) }), bright: atHome(where) };
 	}
 	const { train } = run, { calm } = run.fight!, name = train ? carsOf(train)[train.at]! : '';
-	return { sheet, shades: art.shades, layout: 'kinds' in room ? deal(room, name, run.fight!.room, calm ? 0 : LOAD[train?.load ?? ''] ?? 0.6) : room, bright: calm || lights(where) || (where.kind === 'platform' && run.lit.includes(here)) };
+	return { sheet, shades: art.shades, layout: 'kinds' in room ? deal(room, name, run.fight!.room, calm ? 0 : LOAD[train?.load ?? ''] ?? 0.6, where.rider) : room, bright: calm || lights(where) || (where.kind === 'platform' && run.lit.includes(here)) };
 }

@@ -17,7 +17,7 @@ import { camera, fit, ROOM, type View } from './view.ts';
 
 /** A train at the platform: how far along it is, in game pixels from where it stops, whether its doors are open, and how far, from 0 to 1. */
 export interface TrainHere { x: number; open: boolean; doors: number; who: TrainId }
-export interface Station { name: string; color: string }
+export interface Station { name: string; color: string; /** How many stations' pages she's read. */ read?: number; /** What's riding in her car. */ rider?: string }
 /** What the rules don't know, and the picture needs. */
 export interface Extras { /** Whether there's something here she hasn't read. It catches the light. */ unread?: boolean; train: TrainHere | null; /** The next one due, to get it painted before it's seen. */ soon?: TrainId | null; /** Which ends of the platform are ways out, because nothing's due that way. */ exits: { down: boolean; up: boolean }; /** Behind a menu nothing moves, so the picture mustn't be caught mid-shake. */ still?: boolean; stick: { x: number; y: number; pushX: number; pushY: number } | null }
 
@@ -58,6 +58,7 @@ export class Scene {
 	/** Finds the drawings for a room, if its place has any. */
 	dress: (where: Where, run: Run) => Dress | null = (where, run) => dress(this.art, where, run);
 	#dressed: Dress | null = null;
+	#where: Where | null = null;
 	#speed = 0; #gone = 0; #lit = 0; #camera = 0;
 	#unread = false;
 
@@ -80,8 +81,9 @@ export class Scene {
 
 	#enter(run: Run, here: Station): void {
 		const fight = run.fight!, room = this.content.rooms[fight.room]!;
-		const where: Where = { kind: fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, doors: room.doors ?? [] };
+		const where: Where = { kind: fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, doors: room.doors ?? [], read: here.read, rider: here.rider };
 		this.#fight = fight;
+		this.#where = where;
 		this.#room = paintRoom(where, this.art.palette, this.#dressed = this.dress(where, run), this.art.things.scraps?.frames);
 		if (atPlatform(fight) && (this.#trains?.line !== run.line || this.#trains.width !== fight.width)) this.#trains = new Trains(this.art, this.content, run.line, here.color, fight.width, where.doors);
 		this.#trains?.clear();
@@ -117,6 +119,8 @@ export class Scene {
 		const { fight } = run, g = this.#g, { view } = this, { columns, rows, drop } = view;
 		if (!fight) return;
 		if (fight !== this.#fight) this.#enter(run, here);
+		// She's just read one, and it goes on the shelf.
+		if (here.read !== this.#where!.read) this.#dressed = this.dress(Object.assign(this.#where!, { read: here.read }), run);
 		const p = fight.player, room = this.#room!, shake = this.calm || extras.still ? 0 : this.#effects.shake, now = fight.time;
 		const rumble = fight.kind === 'car' && this.#speed > 40 && !this.calm ? Math.round(Math.sin(now * 23) * 0.5) : 0;
 		this.#camera = camera(p.x, fight.width, columns, this.#clear.left, this.#clear.right, this.#clear.buttons);
