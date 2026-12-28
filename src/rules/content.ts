@@ -126,7 +126,7 @@ export interface Thing {
 }
 
 /** Where a thing goes. A `role`, such as "panel", is filled by whatever the line says its places are made of, or left out. */
-export type Spot = { x: number; y: number; size?: number } & ({ thing: string; role?: undefined } | { role: string; thing?: undefined });
+export type Spot = { x: number; y: number; size?: number; /** Only there once she's brought this home, from keeps/. */ has?: string } & ({ thing: string; role?: undefined } | { role: string; thing?: undefined });
 
 /** `home` is the platform you set off from with its lights on, and `stop` is any other platform with its lights on. Nothing grows in either. */
 export type RoomKind = 'car' | 'platform' | 'tunnel' | 'station' | 'home' | 'stop';

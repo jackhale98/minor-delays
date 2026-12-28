@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { art } from '../src/art/index.ts';
 import { settle } from '../src/art/places.ts';
-import { checkKeeps } from '../src/content/fight.ts';
+import { checkFight, checkKeeps } from '../src/content/fight.ts';
 import { fightContent, lines } from '../src/content/index.ts';
 import type { FightContent } from '../src/rules/content.ts';
 import { Shift } from '../src/rules/shift.ts';
@@ -72,6 +72,17 @@ describe('things to bring home', () => {
 		expect(wrong((c) => { c.keeps.radio!.at = THERE; })).toContain('only room for one');
 		for (const { thing } of Object.values(fightContent.keeps)) expect(art.things[thing], thing).toBeDefined();
 		expect(checkKeeps(fightContent, [...lines.values()].flatMap((l) => l.line.stations.map((s) => s.id)))).toEqual([]);
+	});
+	test('stand at home only once she has them', () => {
+		const home = { ...fightContent.rooms.home!, things: [{ thing: 'crate', x: 200, y: 140, has: 'clock' }, { thing: 'parcel', x: 240, y: 140 }] }, here = { ...content, rooms: { ...content.rooms, home } };
+		expect(kinds(start(RIVET, { lights: true }, here))).toEqual(['parcel']);
+		expect(kinds(start(RIVET, { lights: true, has: ['clock'] }, here))).toEqual(['crate', 'parcel']);
+		home.things[0]!.has = 'gone';
+		expect(checkFight(here, { kinds: [], loads: [], alerts: [] }).join('\n')).toContain('no thing to bring home called "gone"');
+	});
+	test('all have a place at home', () => {
+		const { pieces, looks } = art.home.camp, used = new Set([...pieces, ...looks, ...Object.values(fightContent.rooms).flatMap((r) => r.things)].map((p) => p.has));
+		expect(Object.keys(fightContent.keeps).filter((id) => !used.has(id))).toEqual([]);
 	});
 	test('show up at home when she has them, and people when their stations are lit', () => {
 		const sheet = art.home.sheet, [a, b] = Object.keys(sheet) as [string, string], camp = { pieces: [{ draw: a, x: 0, y: 0, has: 'clock' }, { draw: b, x: 9, y: 0, lit: 2 }], looks: [{ thing: 'kettle', draw: 'kettle-home', has: 'radio' }] };

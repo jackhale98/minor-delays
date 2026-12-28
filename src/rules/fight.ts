@@ -45,7 +45,7 @@ export function enter(content: FightContent, run: Run, room: string, where: numb
 	const s: Sim = { content, run, fight };
 	for (const spot of r.things) {
 		const kind = spot.thing ?? madeOf[spot.role!];
-		if (kind) place(s, kind, spot.x, spot.y, spot.size);
+		if (kind && (!spot.has || run.has.includes(spot.has))) place(s, kind, spot.x, spot.y, spot.size);
 	}
 	return s;
 }

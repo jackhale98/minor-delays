@@ -58,7 +58,7 @@ const SHAPES = {
 	rooms: fields<Room>({
 		kind: oneOf(...ROOMS), name: maybe(word), width: more, top: amount, bottom: more, dark: maybe(amount), darkOpen: maybe(amount), shorts: maybe(flag), doors: maybe(list(amount, 1)), hidden: maybe(flag),
 		uses: maybe(list(fields<Use>({ does: oneOf(...USES.home, ...USES.stop), x: amount, y: amount, reach: more }))),
-		things: list(fields<{ x: number; y: number; size?: number; thing?: string; role?: string }>({ x: amount, y: amount, size: maybe(more), thing: maybe(word), role: maybe(word) })),
+		things: list(fields<{ x: number; y: number; size?: number; has?: string; thing?: string; role?: string }>({ x: amount, y: amount, size: maybe(more), has: maybe(word), thing: maybe(word), role: maybe(word) })),
 		joins: maybe(list(fields<{ enemy: string } & Found>({ enemy: word, ...found }))),
 		nests: maybe(fields<NonNullable<Room['nests']>>({ enemy: word, from: list(amount, 1), perMinute: amount }))
 	}),
@@ -135,6 +135,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		if (r.nests && c.enemies[r.nests.enemy]?.hidden) say(`rooms/${id}: its nests are ${r.nests.enemy}, which is hidden.`);
 		for (const spot of r.things) {
 			known(c.things, spot.thing, `rooms/${id}`, 'thing');
+			known(c.keeps, spot.has, `rooms/${id}`, 'thing to bring home');
 			if (!spot.thing === !spot.role) say(`rooms/${id}: the spot at ${spot.x}, ${spot.y} needs either a thing or a role.`);
 			if (spot.x > r.width || spot.y < r.top || spot.y > r.bottom) say(`rooms/${id}: something is outside the room, at ${spot.x}, ${spot.y}.`);
 		}
