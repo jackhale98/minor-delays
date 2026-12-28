@@ -10,7 +10,7 @@ export const STILL: Input = { x: 0, y: 0 };
 /** Nothing's running, so both ends of the platform are open. */
 export const OPEN = { down: true, up: true };
 
-export const start = (weapon = RIVET, more: Partial<Parameters<typeof Shift.start>[1]> = {}, content = fightContent) => Shift.start(content, { seed: 1, weapon, kind: 'day', line: line.id, stations, places, home: stations[HOME]!, lit: [stations[HOME]!], ...more });
+export const start = (weapon = RIVET, more: Partial<Parameters<typeof Shift.start>[1]> = {}, content = fightContent) => Shift.start(content, { seed: 1, weapon, kind: 'day', line: line.id, stations, minutes: line.minutes, places, home: stations[HOME]!, lit: [stations[HOME]!], ...more });
 export const TRAIN: Boarding = { trip: 'test', service: 'test', direction: 1, to: stations.at(-1)!, load: 'busy', cars: [] };
 /** Straight onto a train, without the walk. Every car is as full as the train. */
 export function board(s: Shift, more: Partial<Boarding> = {}, seconds = 180) { const train = { ...TRAIN, ...more }; s.run.phase = 'boarding'; return s.board({ loads: Array<string>(Math.max(6, train.cars.length)).fill(train.load), ...train }, seconds); }

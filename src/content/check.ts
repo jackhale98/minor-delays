@@ -17,6 +17,8 @@ export function checkLine({ line, timetable, stations }: LineFolder): string[] {
 	if (!/^#[0-9A-F]{6}$/i.test(line.color)) say(`the color "${line.color}" should look like #003DA5.`);
 	if (line.ends.length !== 2 || line.ends.some((end) => !end)) say('it needs a destination for each direction.');
 
+	if (line.minutes?.length !== line.stations.length || line.minutes.some((m, i) => (i ? !(m > line.minutes[i - 1]!) : m !== 0))) say('"minutes" needs a number for each station, starting from 0 and going up.');
+
 	const ids = new Set<string>(), platforms = new Map<string, string>();
 	for (const station of line.stations) {
 		if (ids.has(station.id)) say(`${station.name} is listed twice.`);

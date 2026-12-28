@@ -192,7 +192,7 @@ describe('past stations that are lit', () => {
 				finish(s);
 				n += take(s);
 				// Camping in between keeps count too.
-				if (wait) { const camp = s.camp()!; expect(Shift.wake(fightContent, camp, { kind: 'day', line: line.id, stations, places, lit: [...s.run.lit] })!.run.odd).toBe(s.run.odd); }
+				if (wait) { const camp = s.camp()!; expect(Shift.wake(fightContent, camp, { kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [...s.run.lit] })!.run.odd).toBe(s.run.odd); }
 			}
 			while (s.run.at !== HOME + ahead + 1) { finish(s); n += take(s); }
 			expect(s.run.odd).toBe(0);
@@ -203,7 +203,7 @@ describe('past stations that are lit', () => {
 	test('a camp from before that was counted starts from nothing', () => {
 		const s = lit(3);
 		board(s, { load: SEAT }); s.request(); finish(s);
-		const camp = s.camp()!, now = { kind: 'day', line: line.id, stations, places, lit: [...s.run.lit] };
+		const camp = s.camp()!, now = { kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [...s.run.lit] };
 		expect(camp.odd).toBe(1);
 		for (const odd of [undefined, -1, 7, 'x']) expect(Shift.wake(fightContent, { ...camp, odd: odd as number }, now)!.run.odd).toBe(0);
 	});

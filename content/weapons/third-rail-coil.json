@@ -8,13 +8,13 @@
     { "do": "zap", "damage": 4, "range": 100, "every": 0.42 }
   ],
   "stop": [
-    { "do": "set-off", "damage": 4, "charged": 8, "reach": 18 }
+    { "do": "set-off", "damage": 3, "charged": 6, "reach": 14 }
   ],
   "special": {
     "name": "Chain",
-    "wait": 6,
+    "wait": 8,
     "parts": [
-      { "do": "chain", "damage": 5, "hits": 7, "first": 120, "next": 75, "stun": 0.9 }
+      { "do": "chain", "damage": 4, "hits": 6, "first": 110, "next": 75, "stun": 0.8 }
     ]
   }
 }

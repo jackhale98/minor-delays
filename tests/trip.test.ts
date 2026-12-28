@@ -12,7 +12,7 @@ const arrive = (s: Shift) => { Object.assign(f(s), { growth: [], left: 0.01, jol
 const BACK = { trip: 'back', direction: 0 as const, to: stations[0]! };
 /** On the lit platform one stop out. */
 const lit = (more = {}) => { const s = start(RIVET, more); board(s); arrive(s); s.getOff(); light(s); expect(f(s).kind).toBe('stop'); return s; };
-const today = (more = {}) => ({ kind: 'day', line: line.id, stations, places, lit: [stations[HOME]!, stations[HOME + 1]!], ...more });
+const today = (more = {}) => ({ kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [stations[HOME]!, stations[HOME + 1]!], ...more });
 
 describe('a lit platform', () => {
 	test('is safe, however long you stay, and pays nothing', () => {
@@ -74,15 +74,19 @@ describe('going back', () => {
 		expect(f(s).kind).toBe('stop');
 	});
 	test('growth is toughest far from home, and eases off on the way back', () => {
-		const far = (at: number, direction: 0 | 1) => { const s = start(); board(s, { direction, to: stations.at(-direction)! }); Object.assign(s.run, { at, going: [] }); return farOut({ run: s.run, fight: f(s) }); };
-		expect([far(HOME, 1), far(HOME + 1, 1), far(HOME + 3, 1), far(HOME + 3, 0), far(HOME + 1, 0)]).toEqual([0, 1, 3, 2, 0]);
-		expect(far(HOME - 2, 0)).toBe(2);
+		const EVEN = { minutes: stations.map((_, i) => i * 2) }, far = (at: number, direction: 0 | 1) => { const s = start(RIVET, EVEN); board(s, { direction, to: stations.at(-direction)! }); Object.assign(s.run, { at, going: [] }); return farOut({ run: s.run, fight: f(s) }); };
+		expect([far(HOME, 1), far(HOME + 1, 1), far(HOME + 3, 1), far(HOME + 3, 0), far(HOME + 1, 0)]).toEqual([0, 2, 6, 4, 0]);
+		expect(far(HOME - 2, 0)).toBe(4);
 		// On foot too, whichever way she's walking.
-		const walk = (at: number, direction: 0 | 1) => { const s = start(); Object.assign(s.run, { at, direction }); return farOut({ run: s.run, fight: { ...f(s), kind: 'tunnel' } }); };
-		expect([walk(HOME + 3, 1), walk(HOME + 3, 0), walk(HOME + 1, 0)]).toEqual([3, 2, 0]);
+		const walk = (at: number, direction: 0 | 1) => { const s = start(RIVET, EVEN); Object.assign(s.run, { at, direction }); return farOut({ run: s.run, fight: { ...f(s), kind: 'tunnel' } }); };
+		expect([walk(HOME + 3, 1), walk(HOME + 3, 0), walk(HOME + 1, 0)]).toEqual([6, 4, 0]);
 		// A ride past several is as hard as the middle of it, there and back.
-		const past = (at: number, going: number[]) => { const s = start(); board(s); Object.assign(s.run, { at, going, direction: going[0]! > at ? 1 : 0 }); return farOut({ run: s.run, fight: f(s) }); };
-		expect([past(HOME, [HOME + 1, HOME + 2, HOME + 3]), past(HOME + 3, [HOME + 2, HOME + 1, HOME])]).toEqual([1, 1]);
+		const past = (at: number, going: number[]) => { const s = start(RIVET, EVEN); board(s); Object.assign(s.run, { at, going, direction: going[0]! > at ? 1 : 0 }); return farOut({ run: s.run, fight: f(s) }); };
+		expect([past(HOME, [HOME + 1, HOME + 2, HOME + 3]), past(HOME + 3, [HOME + 2, HOME + 1, HOME])]).toEqual([2, 2]);
+	});
+	test('counts real minutes, so a long gap between two stations is harder than a short one', () => {
+		const out = start(RIVET, { minutes: stations.map((_, i) => (i > HOME ? i * 2 + 9 : i * 2)) }).run.out;
+		expect([out[HOME - 1], out[HOME], out[HOME + 1]]).toEqual([2, 0, 11]);
 	});
 	test('and there\'s more of it out there', () => {
 		const most = (at: number) => { const s = start(); board(s); Object.assign(s.run, { at, going: [] }); for (let i = 0; i < 40; i++) wave({ content: fightContent, run: s.run, fight: f(s) }, 5); return f(s).coming.length; };

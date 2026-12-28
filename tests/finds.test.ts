@@ -11,8 +11,8 @@ import { board, f, HOME, light, line, places, RIVET, run, start, stations } from
 const [CARD, TICKET] = (['cents', 'zone'] as const).map((does) => Object.keys(fightContent.finds).find((id) => fightContent.finds[id]!.worth.do === does)!) as [string, string];
 const trips = Array.from({ length: 400 }, (_, i) => `7${i}4410`), tripWith = (find: string) => trips.find((t) => cargo(fightContent, t) === find)!;
 const arrive = (s: Shift) => { s.run.health = s.run.full; Object.assign(f(s), { growth: [], left: 0.01, jolt: null, nextWave: 1e6 }); run(s, 2); while (s.run.phase === 'choose') s.choose(s.run.offers[0]!); };
-/** What turns up at each stop on the way out, many times over. */
-const finds = (find: string, stops: number) => Array.from({ length: 200 }, (_, seed) => { const s = start(RIVET, { seed }); s.run.train = { service: tripWith(find) } as never; s.run.at = HOME + stops; return look(fightContent, s.run).worth; });
+/** What turns up so many minutes from home, many times over. */
+const finds = (find: string, minutes: number) => Array.from({ length: 200 }, (_, seed) => { const s = start(RIVET, { seed }); s.run.train = { service: tripWith(find) } as never; s.run.out[s.run.at = HOME + 1] = minutes; return look(fightContent, s.run).worth; });
 const mean = (all: number[]) => all.reduce((a, b) => a + b, 0) / all.length;
 
 describe('what a train carries', () => {
@@ -23,7 +23,7 @@ describe('what a train carries', () => {
 	});
 	test('there\'s something to find on foot', () => expect(cargo(fightContent, null)).toBe(CARD));
 	test('is worth more farther out', () => {
-		for (const find of [CARD, TICKET]) for (const [near, far] of [[1, 3], [3, 6]] as const) expect(mean(finds(find, far))).toBeGreaterThan(mean(finds(find, near)));
+		for (const find of [CARD, TICKET]) for (const [near, far] of [[1, 6], [6, 12]] as const) expect(mean(finds(find, far))).toBeGreaterThan(mean(finds(find, near)));
 		expect(finds(CARD, 1).every((c) => c >= 20 && c % 5 === 0)).toBe(true);
 		const { zones } = fightContent.finds[TICKET]!.worth as { zones: string[] };
 		expect(new Set(finds(TICKET, 1).map((z) => zones[z]))).toEqual(new Set(['1A', '1']));
@@ -66,7 +66,7 @@ describe('a trip', () => {
 	test('a camp remembers what\'s in your pockets, and an old one had none', () => {
 		const s = start();
 		board(s); arrive(s); s.getOff(); light(s);
-		const camp = s.camp()!, now = { kind: 'day', line: line.id, stations, places, lit: [...s.run.lit] };
+		const camp = s.camp()!, now = { kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [...s.run.lit] };
 		expect(Shift.wake(fightContent, camp, now)!.run.found).toEqual(s.run.found);
 		const { found: _, ...old } = camp;
 		expect(Shift.wake(fightContent, old as never, now)!.run.found).toEqual([]);
@@ -74,7 +74,7 @@ describe('a trip', () => {
 	test('damage to what was found loses only that', () => {
 		const s = start();
 		board(s); arrive(s); s.getOff(); light(s);
-		const camp = s.camp()!, now = { kind: 'day', line: line.id, stations, places, lit: [...s.run.lit] }, good = [{ find: CARD, worth: 35 }, { find: TICKET, worth: 0 }], zones = (fightContent.finds[TICKET]!.worth as { zones: string[] }).zones.length;
+		const camp = s.camp()!, now = { kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [...s.run.lit] }, good = [{ find: CARD, worth: 35 }, { find: TICKET, worth: 0 }], zones = (fightContent.finds[TICKET]!.worth as { zones: string[] }).zones.length;
 		const bad = [{ find: 'gone', worth: 1 }, { find: CARD, worth: null }, { find: CARD, worth: -500 }, { find: CARD, worth: 0.5 }, { find: TICKET, worth: zones }, { find: 7, worth: 7 }, { worth: 5 }, null, 'x', []];
 		const wake = (found: unknown) => Shift.wake(fightContent, { ...camp, found } as never, now);
 		expect(wake([bad[0], good[0], ...bad.slice(1), good[1]])!.run).toMatchObject({ found: good, at: s.run.at, cleared: s.run.cleared });
@@ -124,7 +124,7 @@ describe('skips', () => {
 		const s = start();
 		board(s); arrive(s); s.getOff(); light(s);
 		s.run.skips = 1;
-		const now = { kind: 'day', line: line.id, stations, places, lit: [...s.run.lit] };
+		const now = { kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [...s.run.lit] };
 		expect(Shift.wake(fightContent, s.camp()!, now)!.run.skips).toBe(1);
 		// One from before there were any has what a new game has.
 		const { skips: _, ...old } = s.camp()!;

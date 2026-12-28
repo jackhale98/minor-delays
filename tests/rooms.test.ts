@@ -262,7 +262,7 @@ test('a station is made of its own surroundings, not home\'s', () => {
 });
 
 test('a room can bring growth of its own', () => {
-	const mixIn = (room: string) => { const s = empty(); s.run.home = s.run.at - 1; f(s).room = room; return new Map(mix({ content: s.content, run: s.run, fight: f(s) })); };
+	const mixIn = (room: string) => { const s = empty(); s.run.out.fill(2); f(s).room = room; return new Map(mix({ content: s.content, run: s.run, fight: f(s) })); };
 	expect(mixIn('car-benches').get('lamp-eater')).toBe(1);
 	expect(mixIn('car-poles').has('lamp-eater')).toBe(false);
 });

@@ -1,4 +1,4 @@
-import type { Direction, Line, Timetable } from '../content/types.ts';
+import type { Direction, Line, Pattern, Timetable } from '../content/types.ts';
 import { serviceDay } from './clock.ts';
 import type { Departure } from './types.ts';
 
@@ -33,4 +33,21 @@ export function runningTime(line: Line, timetable: Timetable, from: number, to: 
 	const near = scheduled(line, timetable, from, around - 432e5, around + 432e5).filter((d) => d.stops.has(to));
 	const closest = near.sort((a, b) => Math.abs(a.at - around) - Math.abs(b.at - around))[0];
 	return closest ? (closest.stops.get(to)! - closest.at) / 1000 : null;
+}
+
+/** How many minutes along the line each of its stations is, by how long trains really take between each two, both ways, over a whole day. */
+export function along(patterns: readonly Pattern[], stations: number): number[] {
+	const out = [0];
+	for (let i = 1; i < stations; i++) {
+		let trips = 0, minutes = 0;
+		for (const { stops, minutes: at, starts } of patterns) {
+			const a = stops.indexOf(i - 1), b = stops.indexOf(i);
+			if (a < 0 || b < 0 || Math.abs(a - b) !== 1) continue;
+			trips += starts.length;
+			minutes += Math.abs(at[b]! - at[a]!) * starts.length;
+		}
+		if (!trips) throw new Error(`No train runs between stations ${i - 1} and ${i}`);
+		out.push(out[i - 1]! + minutes / trips);
+	}
+	return out.map((m) => Math.round(m * 10) / 10);
 }

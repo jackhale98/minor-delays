@@ -19,6 +19,8 @@ export interface Line {
 	ends: [string, string];
 	timezone: string;
 	stations: Station[];
+	/** How many minutes along the line each station is, by the real timetable on a weekday. It's kept here because a station has to stay as hard as it is, whatever this week's trains do. */
+	minutes: number[];
 }
 
 /** Where every shift starts. It can move: a save keeps its lit stations wherever home is. */

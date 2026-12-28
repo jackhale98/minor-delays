@@ -15,6 +15,6 @@
     { "role": "ceiling", "x": 220, "y": 96 }
   ],
   "joins": [
-    { "enemy": "eel", "share": 1, "stops": 1 }
+    { "enemy": "eel", "share": 1, "minutes": 0.5 }
   ]
 }

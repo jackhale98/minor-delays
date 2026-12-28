@@ -2,7 +2,7 @@
   "health": 3,
   "size": 5,
   "drops": 0.035,
-  "behavior": { "do": "chase", "speed": 34, "perStop": 1.5, "weave": 0.45 },
+  "behavior": { "do": "chase", "speed": 34, "perMinute": 0.75, "weave": 0.45 },
   "found": {
     "car": [
       { "share": 3 }
