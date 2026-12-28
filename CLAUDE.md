@@ -17,6 +17,7 @@ A pixel-art roguelite on real MBTA trains. Read [docs/PLAN.md](docs/PLAN.md) bef
 - `src/rules/`: the fight and the shift. `content.ts` says what a content file can hold, `weapons.ts` what each weapon part does, `growth.ts` how enemies behave, `surroundings.ts` what happens when a hit meets water, panels or wires, and `report.ts` what a finished shift leaves behind for balancing.
 - `src/map/`: the wall map: where everything on it goes, and painting it. It takes its lines, stations and marks from what it's given and names none of them. `src/play/WallMap.svelte` is the page.
 - `src/art/`: reads the drawings and checks them. `src/drawing/`: puts a fight on screen. It reads the rules' state and never changes it.
+- `music/`: the tune, as text, and what each sound is made of. `src/music/`: reads the tune, decides what's played next and makes the notes. `src/play/music.ts` says what it follows.
 - `src/play/`: joins it all: controls, live trains at the platform, saves, sounds and screens. Fights are drawn on a plain canvas, and the menus are Svelte.
 - `src/bots/`: a middling player that finishes thousands of shifts, for spotting content that's far too strong or too weak.
 - `public/`: icons and font licenses, copied to the site as they are.

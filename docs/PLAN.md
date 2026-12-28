@@ -31,11 +31,12 @@ December 28, 2026. The site opens on the front page, and Play starts the real ga
 - Two real cars to choose between, quiet rides past lit stations, a camp at each lit platform, and a real train home.
 - Two weapons, 12 powers, three kinds of growth and their nests.
 - A plaque or a guidebook to find at every station you've lit.
+- Motor, the music. It follows the real trains.
 - Fare cards, zone tickets and skips to find. Only the skips do anything yet.
 
 **This is made, and isn't in the game yet:**
 
-- *Being reviewed, now the owner has said yes:* eight more kinds of car, the big window for quiet rides, taking State back on the first night, and the music.
+- *Being reviewed, now the owner has said yes:* eight more kinds of car, the big window for quiet rides, and taking State back on the first night.
 - *Waiting for its turn:* the Orange Line. Its stations, facts and timetable are in the repository, and you can't ride it.
 
 **Next** is something to spend fare cards and tickets on, then the Orange Line.
@@ -313,12 +314,12 @@ The owner has agreed to all of this:
 - **There are about eight tools for the whole subway.** Each opens one kind of barrier on every line, and changes how you fight too. Rubber boots cross flooded stairs, and live water stops hurting you.
 - **Every tool opens something ahead and something behind,** so there's a reason to go back.
 - **Each place is generated once, and then it's the same for everyone,** the way a car's number always builds the same car. It has to stay put if you're going to remember a locked door.
-- **There are about six themes,** such as flooded, crew and yard, closed platform, and deep. Each line dresses them its own way. The 24 largest places each get a room made by hand, and every other one gets a thing.
+- **There are about six themes,** such as flooded, crew and yard, closed platform, and deep. Each line dresses them its own way. The 24 largest places each get a room made by hand, and everywhere else gets one handmade thing.
 - **You leave on a live train, and it doesn't have to be the next one.** A sign down there shows the next few. The longer you stay, the more the growth wakes up.
 - **Going down never costs you an unlock.** A tool is yours from the moment you get it. So are weapons, the doors you've opened, and tapes, which are old recordings of the announcer. A boss you've beaten stays beaten. Otherwise it's the same as going down on a train: you keep half your cards and tickets and lose your powers, and things for home are back where you found them.
 - **Outdoors, you play the street.** 40 Green Line stops have nothing under them, and neither do Jackson Square, Butler and Capen Street. You get off at one and fight your way along to the next, and two stops that are far apart in real life are far apart in the game.
 - **The trolleys on a street are the real ones.** They hit whatever's on the tracks, growth and you alike.
-- **A boss has one strength.** Clearing the streets on the way doesn't weaken it. What you find there is the reason to do them.
+- **A boss has one strength, for now.** Clearing the streets on the way doesn't weaken it. What you find there is the reason to do them.
 - **Aquarium is built first,** to see if it's fun. It's one stop from home. Light it, and whoever comes home from there has the rubber boots.
 - **A test proves the whole map can be finished,** so nothing can be locked behind itself.
 
@@ -447,7 +448,9 @@ The rules are in [COPY.md](COPY.md). The main one: don't explain. Survivors soun
 
 ### Music
 
-The owner wants background music that's catchy, engaging and interesting, and picked Motor out of three: electric funk, with the bass as a train motor and a broken PA singing the tune. The owner has heard it and said yes. It goes in once its code is reviewed.
+The owner wants background music that's catchy, engaging and interesting, and picked Motor out of three: electric funk, with the bass as a train motor and a broken PA singing the tune. The owner has heard it and said yes.
+
+It's the announcement, "minor delays", played by the train's own electricity, and the real trains steer it. It counts down to the real train's doors. A ride's tune ends as you pull in, and its last note is as late as the train is full. When you aren't fighting, every train out on the line is a note. On a quiet ride a phrase ends as each lit station goes by, and when the lights stop, so does the music. The tune is text in `music/`, `src/music/` plays it, and the rules don't know it's there.
 
 ### What makes it look machine-made, and is banned
 
