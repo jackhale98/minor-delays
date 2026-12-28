@@ -46,7 +46,8 @@ export function checkShared(all: Map<string, LineFolder>): string[] {
 		if (!other) { first.set(station.id, folder); continue; }
 		const twin = other.line.stations.find((s) => s.id === station.id)!, differ = (what: string) => problems.push(`${twin.name}: the ${other.line.name} and the ${folder.line.name} have different ${what} for it.`);
 		if (station.name !== twin.name) differ('names');
-		if ([...station.platforms].sort().join() !== [...twin.platforms].sort().join()) differ('platforms');
+		// Each folder has only the platforms for its own kind of train, so a subway line and a trolley line may have none in common.
+		if (station.platforms.some((p) => twin.platforms.includes(p)) && [...station.platforms].sort().join() !== [...twin.platforms].sort().join()) differ('platforms');
 		const page = ({ stations }: LineFolder) => { const { opened, note, facts, source } = stations[station.id] ?? {}; return JSON.stringify([opened, note, facts, source]); };
 		if (page(folder) !== page(other)) differ('pages');
 	}

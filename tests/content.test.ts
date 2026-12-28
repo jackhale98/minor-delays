@@ -43,6 +43,7 @@ const shared = (change: (folder: LineFolder, id: string) => void) => {
 	return checkShared(new Map([one, two].map((f) => [f.line.id, f])));
 };
 test('a station on two lines is the same in both folders', () => expect(shared((f) => { f.line.stations[0]!.platforms.reverse(); })).toEqual([]));
+test('a trolley line has platforms of its own at a station it shares with a subway', () => expect(shared((f) => { f.line.stations[0]!.platforms = ['99998', '99999']; })).toEqual([]));
 test.each<[string, (f: LineFolder, id: string) => void, RegExp]>([
 	['another name', (f) => { f.line.stations[0]!.name = 'Elsewhere'; }, /and the Mauve Line have different names/],
 	['a platform missing', (f) => { f.line.stations[0]!.platforms.pop(); }, /different platforms/],
