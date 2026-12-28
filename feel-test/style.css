@@ -80,7 +80,7 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 .wp button{background:#0a2932;padding:.3em .7em;min-height:44px;text-align:left;line-height:1.15;max-width:13em}
 .wp button[aria-pressed=true]{background:#174854;box-shadow:inset 0 0 0 3px var(--amber)}
 .wp small{display:block;color:#a9c7c3;font-weight:500;font-size:max(13px,.8em)}
-#al{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 1.4em;line-height:1.2;font-size:max(13px,.88em)}
+#al{background:#0c2830;padding:.1em .6em;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 1.4em;line-height:1.2;font-size:max(13px,.88em)}
 #al p{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:0 .55em}
 #al button{text-decoration:underline;color:var(--amber);min-height:30px;padding:0 .15em}
 /* short screens: a small phone on its side with the browser's bars showing */
