@@ -97,7 +97,9 @@ export class Growing {
 	/** The frame it's in. Drawings that come in several start at the first and stay on the last, except the ones that go round. */
 	frame(e: Growth, sheet: Sheet): string {
 		const m = this.#seen.get(e.id), doing = m?.doing ?? (e.asleep ? 'asleep' : 'move'), worn = e.health < e.full / 2 ? ['worn-', ''] : [''];
-		for (const name of new Set([doing, 'move'])) for (const w of worn) {
+		// A flinch isn't worth looking unhurt for. A warning is.
+		const flinch = doing === 'hurt' && worn.length > 1 && !count(sheet, 'worn-hurt') && !sheet.frames['worn-hurt'] && count(sheet, 'worn-move');
+		for (const name of new Set(flinch ? ['move'] : [doing, 'move'])) for (const w of worn) {
 			const n = count(sheet, w + name), at = name === 'move' ? (e.asleep ? 0 : Math.floor(e.phase * note(sheet.notes, 'rate', 4))) : Math.floor((m?.since ?? 0) / LASTS.frame);
 			if (sheet.frames[w + name]) return w + name;
 			if (n) return w + name + (1 + (LOOPS.has(name) ? at % n : Math.min(at, n - 1)));

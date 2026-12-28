@@ -1,5 +1,5 @@
 import type { Frame, Palette } from '../art/grids.ts';
-import { compose, type Lamp, type Layout, type Shades } from '../art/places.ts';
+import { compose, type Composed, type Lamp, type Layout, type Shades } from '../art/places.ts';
 import type { RoomKind } from '../rules/content.ts';
 import { block, type Canvas, dice, letter, stamp } from './paint.ts';
 import { blank } from './sprites.ts';
@@ -136,17 +136,22 @@ function tunnel(g: Canvas, w: Where, palette: Palette, roll: () => number, scrap
 	scatter(g, palette, roll, scraps, 'floor', width, 130, 156, 174);
 }
 
-/** A room strung together from its place's own drawings. */
+/** All its pixels at once. One at a time takes long enough on a phone to stop the game. */
+export function picture({ pixels, width, height }: Composed): [HTMLCanvasElement, Canvas] {
+	const [image, g] = blank(width, height), all = g.createImageData(width, height);
+	all.data.set(pixels);
+	g.putImageData(all, 0, 0);
+	return [image, g];
+}
+/** A room strung together from its place's own drawings. It's painted while you're playing, so it makes only the pictures it needs. */
 function dressed(w: Where, palette: Palette, { sheet, layout, shades, bright }: Dress): Painted {
-	const made = [false, true].map((lit) => {
-		const c = compose(sheet, layout, palette, shades, lit, ROOM, w.top), [image, g] = blank(c.width, c.height), name = sheet.sign?.notes.name;
-		const at = (k: number) => `rgba(${c.pixels.slice(k * 4, k * 4 + 3).join()},${c.pixels[k * 4 + 3]! / 255})`;
-		// In runs of one color, along each row.
-		for (let y = 0; y < c.height; y++) for (let x = 0, end; x < c.width; x = end) { const color = at(y * c.width + x); for (end = x + 1; end < c.width && at(y * c.width + end) === color;) end++; block(g, color, x, y, end - x, 1); }
+	const make = (lit: boolean) => {
+		const c = compose(sheet, layout, palette, shades, lit, ROOM, w.top), [image, g] = picture(c), name = sheet.sign?.notes.name;
 		if (name) for (const s of layout.also ?? []) if (s.draw === 'sign') letter(g, w.name, s.x - c.from + Number(name[0]), s.y + Number(name[1]), palette[lit ? 'w' : 'M']!);
 		return { image, lamps: c.lamps, from: c.from };
-	});
-	return { image: made[bright ? 1 : 0]!.image, lit: w.kind === 'station' ? made[1]!.image : null, lamps: made[0]!.lamps, over: null, from: made[0]!.from, above: w.kind === 'car' ? palette.j! : palette.K!, below: w.kind === 'car' ? palette.K! : palette.j! };
+	};
+	const { image, lamps, from } = make(!!bright);
+	return { image, lit: w.kind === 'station' ? make(true).image : null, lamps, over: null, from, above: w.kind === 'car' ? palette.j! : palette.K!, below: w.kind === 'car' ? palette.K! : palette.j! };
 }
 
 export function paintRoom(w: Where, palette: Palette, dress?: Dress | null, scraps: Scraps = {}): Painted {

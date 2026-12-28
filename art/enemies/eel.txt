@@ -1,6 +1,5 @@
 # The eel. It moved into a length of cable, and it still has the plug.
 # Must be recognized: ringed steel cable, a pink head, and the two prongs of a plug out in front.
-# Waiting for the owner to approve it.
 
 outline k
 rate 7

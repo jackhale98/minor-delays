@@ -1,6 +1,6 @@
 import type { FightContent } from '../rules/content.ts';
 import type { Frame, Palette, Sheet } from './grids.ts';
-import type { Rooms, Shades } from './places.ts';
+import { calls, type Rooms, type Shades } from './places.ts';
 
 export type Folder = Record<string, Sheet>;
 export interface Art { palette: Palette; people: Folder; weapons: Folder; tools: Folder; enemies: Folder; things: Folder; /** The colors of every letter in a place, each place's drawings by name, and how they're strung together. */ shades: Shades; places: Record<string, Record<string, Frame>>; rooms: Record<string, Rooms> }
@@ -12,12 +12,16 @@ const TOOLS = { lantern: ['low', 'some', 'more', 'full'], cell: ['whole', 'lit']
 /** Everything wrong with the art, as sentences. */
 export function checkArt(art: Art, content: FightContent): string[] {
 	const problems: string[] = [], say = (text: string) => void problems.push(text);
-	const { palette, shades, places, rooms: _, ...folders } = art;
+	const { palette, shades, places, rooms, ...folders } = art;
 	for (const [letter, all] of Object.entries(shades)) for (const c of all) if (!palette[c] && !shades[c]) say(`art/shades: ${letter} turns into ${c}, which isn't in the palette.`);
 	for (const [place, frames] of Object.entries(places)) for (const [name, { rows }] of Object.entries(frames)) {
 		if (new Set(rows.map((r) => r.length)).size > 1) say(`art/places/${place} [${name}]: its rows aren't all the same length.`);
 		const strange = [...new Set(rows.join(''))].filter((c) => !'.~%'.includes(c) && !shades[c] && !palette[c]);
 		if (strange.length) say(`art/places/${place} [${name}]: ${strange.join(' and ')} isn't in the palette or the shades.`);
+	}
+	for (const [place, kinds] of Object.entries(rooms)) for (const [kind, room] of Object.entries(kinds)) {
+		for (const name of calls(room)) if (!places[place]?.[name]) say(`art/places/${place}/kit.json: ${kind} calls for ${name}, and there's no drawing called that.`);
+		if ('looks' in room) for (const id of Object.values(room.looks ?? {})) if (!folders.things[id]) say(`art/places/${place}/kit.json: ${kind} calls for art/things/${id}.txt, which isn't there.`);
 	}
 	for (const [kind, folder] of Object.entries(folders) as [keyof typeof folders, Folder][]) for (const [id, { frames }] of Object.entries(folder)) for (const [name, { rows }] of Object.entries(frames)) {
 		const where = `art/${kind}/${id} [${name}]`, strange = new Set(rows.join('').replace(/\./g, '').split('').filter((letter) => !palette[letter]));

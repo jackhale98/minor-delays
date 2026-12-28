@@ -1,7 +1,6 @@
 # What the squatters leave about, in stations and tunnels that have no drawings of their own yet.
 # floor: broken bits of whatever they live in, all steel. Never red, so they can't be taken for blood, and never the shape of an animal.
 # wall and high: the ones at home, the same as in the cars, each doing something else. high goes up by the lights, wall lower down. In their dark colors already.
-# Waiting for the owner to approve it.
 
 [floor1]
 ..G..G..G..

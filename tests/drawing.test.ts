@@ -22,8 +22,10 @@ describe('the art', () => {
 		broken.weapons['third-rail-coil']!.frames.level!.notes.pin = [3];
 		delete broken.weapons['rivet-gun']!.frames.flash!.notes.pin;
 		broken.people['track-walker']!.frames.walk2!.notes.lantern = ['upside-down', 1, 1];
+		// Any kit that's dealt out, and any that's laid out by hand.
+		for (const kinds of Object.values(broken.rooms)) for (const room of Object.values(kinds)) if ('kinds' in room) Object.values(room.kinds)[0]!.worn.push('wide+ghost'); else { room.bays[0]!.push('gohst'); room.looks = { column: 'collumn' }; }
 		const said = checkArt(broken, more).join('\n');
-		for (const text of ['There\'s no art/weapons/hammer.txt', 'art/enemies/eel: it needs a frame called [move1]', 'aren\'t all the same length', '? isn\'t in the palette', 'holds a weapon "sideways"', 'carries a lantern "upside-down"', 'art/weapons/rivet-gun [down]: it needs a "muzzle" note', 'art/weapons/third-rail-coil [level]: it needs a "pin" note', 'art/weapons/rivet-gun [flash]: it needs a "pin" note']) expect(said).toContain(text);
+		for (const text of ['There\'s no art/weapons/hammer.txt', 'art/enemies/eel: it needs a frame called [move1]', 'aren\'t all the same length', '? isn\'t in the palette', 'holds a weapon "sideways"', 'carries a lantern "upside-down"', 'art/weapons/rivet-gun [down]: it needs a "muzzle" note', 'art/weapons/third-rail-coil [level]: it needs a "pin" note', 'art/weapons/rivet-gun [flash]: it needs a "pin" note', 'calls for ghost, and', 'calls for gohst, and', 'calls for art/things/collumn.txt']) expect(said).toContain(text);
 	});
 	test('a file is notes, then frames with notes of their own', () => {
 		expect(readSheet('# hello\nfeet 24\n\n[a]\nweapon down 3 -4\n.k\nkk\n[b]\nk')).toEqual({ notes: { feet: [24] }, frames: { a: { notes: { weapon: ['down', 3, -4] }, rows: ['.k', 'kk'] }, b: { notes: {}, rows: ['k'] } } });

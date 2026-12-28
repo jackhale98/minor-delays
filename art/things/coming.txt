@@ -1,7 +1,6 @@
 # Something is about to climb out here: a plate in the floor lifts, with two eyes under it.
 # Must be recognized: at a glance, on any floor, in the dark, at one screen pixel to a pixel. It's the edge that blinks and the eyes that do it, and there's nothing
 # on the floor round it, so it's never a puddle of anything.
-# Waiting for the owner to approve it.
 #
 # one, two, three: how far it has lifted, up to when whatever it is gets out. b: the same with its edge lit, for blinking.
 # foot: rows below the spot it comes up at.

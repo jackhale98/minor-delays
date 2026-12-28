@@ -11,7 +11,7 @@ let feed: ((url: string) => unknown) | null, asked: string[], kept: Map<string, 
 
 /** A canvas that only counts what's drawn on it. */
 const canvas = () => {
-	const pen: unknown = new Proxy({}, { get: (_, name) => (name === 'createRadialGradient' || name === 'createLinearGradient' ? () => ({ addColorStop() {} }) : name === 'getImageData' || name === 'createImageData' ? (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray((w || 1) * (h || 1) * 4) }) : () => { if (name === 'drawImage' || name === 'fillRect') drawn++; }), set: () => true });
+	const pen: unknown = new Proxy({}, { get: (_, name) => (name === 'createRadialGradient' || name === 'createLinearGradient' ? () => ({ addColorStop() {} }) : name === 'createImageData' ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }) : name === 'getImageData' ? (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray((w || 1) * (h || 1) * 4) }) : () => { if (name === 'drawImage' || name === 'fillRect') drawn++; }), set: () => true });
 	return { width: 0, height: 0, getContext: () => pen };
 };
 beforeEach(() => {

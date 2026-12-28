@@ -66,72 +66,112 @@ export function readShades(text: string): Shades {
 const CORNER = [11, 7, 5, 3, 2, 1, 1];
 /** The dim edge of a strip's light is one seat wide, so it always ends between two seats. */
 const EDGE = 13;
-type Reach = (x: number, y: number) => 0 | 1 | 2;
+type Level = 0 | 1 | 2;
+/** Light on part of a room: how bright it is at a spot, and the box it stays inside. */
+interface Reach { at: (x: number, y: number) => Level; left: number; right: number; top: number; bottom: number }
 /** Light from a strip falls straight down: the same width on the wall, the track and the floor, then a rounded end. */
 function strip(from: number, to: number, down: number, top: number, wall: number): Reach {
 	const within = (x: number, y: number, more: number, low: number) => { const in_ = CORNER[low - 1 - y] ?? 0; return y < low && x >= from - more + in_ && x < to + more - in_; };
-	return (x, y) => (y < top ? 0 : within(x, y, 0, wall + down) ? 2 : y >= top + 6 && within(x, y, EDGE, wall + down + 5) ? 1 : 0);
+	return { at: (x, y) => (y < top ? 0 : within(x, y, 0, wall + down) ? 2 : y >= top + 6 && within(x, y, EDGE, wall + down + 5) ? 1 : 0), left: from - EDGE, right: to + EDGE, top, bottom: wall + down + 5 };
 }
 /** On a platform it spreads as it falls, and ends in a round pool, so there's no straight edge down the wall and over the tracks. */
 function cone(from: number, to: number, down: number, top: number, wall: number, more: number): Reach {
 	const middle = (from + to) / 2, half = (to - from) / 2, deep = wall + down, widest = wall + down * 0.3;
 	const within = (x: number, y: number, by: number) => Math.abs(x + 0.5 - middle) < (y <= widest ? half + by + more * (y - top) / (widest - top) : (half + by + more) * Math.sqrt(Math.max(0, 1 - ((y - widest) / (deep + by / 2 - widest)) ** 2)));
-	return (x, y) => (y < top ? 0 : within(x, y, 0) ? 2 : y >= top + 4 && within(x, y, 9) ? 1 : 0);
+	return { at: (x, y) => (y < top ? 0 : within(x, y, 0) ? 2 : y >= top + 4 && within(x, y, 9) ? 1 : 0), left: middle - half - more - 10, right: middle + half + more + 10, top, bottom: deep + 6 };
 }
 /** A bulb lights a small round patch of whatever it hangs in front of. It's below the ceiling, so it doesn't light that. */
 function bulb(bx: number, by: number, r: number): Reach {
-	return (x, y) => { if (y < 8) return 0; const d = Math.hypot(x - bx, y - by); return d < r * 0.55 ? 2 : d < r ? 1 : 0; };
+	return { at: (x, y) => { if (y < 8) return 0; const d = Math.hypot(x - bx, y - by); return d < r * 0.55 ? 2 : d < r ? 1 : 0; }, left: bx - r, right: bx + r + 1, top: Math.max(8, by - r), bottom: by + r + 1 };
 }
+
+/** A drawing's letters as numbers. A room is a hundred thousand of them and is built while you're playing, and numbers copy many times faster than text. */
+const numbers = new WeakMap<Frame, Uint16Array>();
+function coded(f: Frame): Uint16Array {
+	let all = numbers.get(f);
+	if (!all) { const text = f.rows.join(''); all = Uint16Array.from({ length: text.length }, (_, i) => text.charCodeAt(i)); numbers.set(f, all); }
+	return all;
+}
+const [EMPTY, HOLE, SOAK] = ['.', '~', '%'].map((c) => c.charCodeAt(0)) as [number, number, number];
+/** What each letter's number turns into in a shade: 0 to 2 for how much light there is, and 3 for soaked. */
+const turned = (shades: Shades, shade: number) => { const all: number[] = []; for (const [c, four] of Object.entries(shades)) all[c.charCodeAt(0)] = four[shade]!.charCodeAt(0); return all; };
 
 export function compose(sheet: Record<string, Frame>, layout: Layout, palette: Palette, shades: Shades, lit: boolean, height: number, wall: number): Composed {
 	const get = (name: string) => { const f = sheet[name]; if (!f) throw new Error(`There's no drawing called ${name}`); return f; };
 	const wide = (names: string[] = []) => names.reduce((sum, name) => sum + get(name).rows[0]!.length, 0);
-	const from = -wide(layout.past?.left), width = layout.width + wide(layout.past?.right) - from, letters = new Array<string>(width * height).fill('.'), owners = new Map<number, [number, number]>(), lamps: Lamp[] = [], reaches: Reach[] = [];
-	const put = (f: Frame, left: number, top: number, least = 0, most = layout.width, middle?: [number, number]) => {
+	const from = -wide(layout.past?.left), width = layout.width + wide(layout.past?.right) - from, letters = new Uint16Array(width * height).fill(EMPTY), lamps: Lamp[] = [], reaches: Reach[] = [];
+	const dark = turned(shades, 0), soaked = turned(shades, 3);
+	/** For what's lit all at once: which of them a pixel belongs to, and the middle of each. 0 is none. */
+	const owners = new Uint8Array(width * height), middles: [number, number][] = [[0, 0]];
+	const put = (f: Frame, left: number, top: number, { least = 0, most = layout.width, middle, off = false }: { least?: number; most?: number; middle?: [number, number]; off?: boolean } = {}) => {
 		if (f.notes.only && f.notes.only[0] !== (lit ? 'lit' : 'dark')) return;
-		f.rows.forEach((row, j) => [...row].forEach((c, i) => {
-			const x = left + i, y = top + j, at = y * width + x - from;
-			if (c === '.' || x < least || x >= most || y < 0 || y >= height) return;
-			if (middle) owners.set(at, middle);
-			letters[at] = c === '~' ? '.' : c === '%' ? shades[letters[at]!]?.[3] ?? letters[at]! : c;
-		}));
+		const all = coded(f), w = f.rows[0]!.length, owner = middle ? middles.push(middle) - 1 : 0, first = Math.max(0, least - left), end = Math.min(w, most - left);
+		for (let j = Math.max(0, -top); j < f.rows.length && top + j < height; j++) for (let i = first, at = (top + j) * width + left + i - from; i < end; i++, at++) {
+			const c = all[j * w + i]!;
+			if (c === EMPTY) continue;
+			if (owner) owners[at] = owner;
+			letters[at] = c === HOLE ? EMPTY : c === SOAK ? soaked[letters[at]!] ?? letters[at]! : off ? dark[c] ?? c : c;
+		}
 	};
 	/** Bulbs have their own power, so they always work. A strip only works where it says so, and never where something has got into it. */
 	const light = (f: Frame, left: number, top: number, works: boolean) => {
-		if (lit || (f.notes.only && f.notes.only[0] === 'lit')) return;
+		if (f.notes.only && f.notes.only[0] === 'lit') return;
 		const n = (name: string, i: number) => note(f.notes, name, 0, i);
 		if (works && f.notes.lamp) { const a = left + n('lamp', 0), b = left + n('lamp', 1); reaches.push(n('lamp', 4) ? cone(a, b, n('lamp', 2), n('lamp', 3), wall, n('lamp', 4)) : strip(a, b, n('lamp', 2), n('lamp', 3), wall)); lamps.push({ x: (a + b) / 2, y: wall - 24, reach: (b - a) / 2 + 8 }); }
 		for (let i = 0; i < (f.notes.bulb?.length ?? 0); i += 3) { const x = left + n('bulb', i), y = top + n('bulb', i + 1), r = n('bulb', i + 2); reaches.push(bulb(x, y, r)); lamps.push({ x, y, reach: r }); }
 	};
-	for (let x = 0, i = 0; x < layout.width; i++) { const f = get(layout.floor[i % layout.floor.length]!); put(f, x, note(f.notes, 'at', wall)); x += f.rows[0]!.length; }
+	for (let x = 0, i = 0; layout.floor.length && x < layout.width; i++) { const f = get(layout.floor[i % layout.floor.length]!); put(f, x, note(f.notes, 'at', wall)); x += f.rows[0]!.length; }
 	const lefts = layout.bays.map((_, i) => wide(layout.bays.slice(0, i).map((names) => names[0]!)));
 	layout.bays.forEach((names, i) => put(get(names[0]!), lefts[i]!, 0));
 	layout.bays.forEach((names, i) => {
 		const works = !!layout.working?.includes(i) && !names.some((name) => get(name).notes.dead);
 		names.forEach((name, k) => {
-			const f = get(name), off = !!f.notes.lamp && !works && !lit;
+			const f = get(name);
 			// A strip that's off stays dark, even with a bulb beside it.
-			if (k) put(off ? { ...f, rows: f.rows.map((row) => [...row].map((c) => shades[c]?.[0] ?? c).join('')) } : f, lefts[i]! + note(f.notes, 'at', 0), note(f.notes, 'at', 0, 1));
+			if (k) put(f, lefts[i]! + note(f.notes, 'at', 0), note(f.notes, 'at', 0, 1), { off: !!f.notes.lamp && !works && !lit });
 			light(f, lefts[i]!, 0, works);
 		});
 	});
 	// A sign or a map hangs in front of the wall, so it's lit or it isn't: the edge of the light never crosses one.
-	for (const a of layout.also ?? []) { const f = get(a.draw), w = f.rows[0]!.length, h = f.rows.length; put(f, a.x, a.y, 0, layout.width, a.y + h <= wall ? [a.x + w / 2, a.y + h / 2] : undefined); light(f, a.x, a.y, true); }
+	for (const a of layout.also ?? []) { const f = get(a.draw), w = f.rows[0]!.length, h = f.rows.length; put(f, a.x, a.y, { middle: a.y + h <= wall ? [a.x + w / 2, a.y + h / 2] : undefined }); light(f, a.x, a.y, true); }
 	for (const [names, way] of [[layout.past?.left, -1], [layout.past?.right, 1]] as const) for (let i = 0, x = way < 0 ? 0 : layout.width; i < (names?.length ?? 0); i++) {
 		const f = get(names![i]!), w = f.rows[0]!.length;
 		if (way < 0) x -= w;
-		put(f, x, 0, x, x + w);
+		put(f, x, 0, { least: x, most: x + w });
 		if (way > 0) x += w;
 	}
-	const pixels = new Uint8ClampedArray(width * height * 4);
-	for (let y = 0; y < height; y++) for (let i = 0; i < width; i++) {
-		const c = letters[y * width + i]!;
-		if (c === '.') continue;
-		const x = i + from, level = lit ? 2 : x < 0 || x >= layout.width ? 0 : reaches.reduce((most, r) => (most === 2 ? 2 : Math.max(most, r(...(owners.get(y * width + i) ?? [x, y] as const)))), 0), color = palette[shades[c]?.[level] ?? c] ?? '#ff00ff', k = (y * width + i) * 4;
-		for (let n = 0; n < 3; n++) pixels[k + n] = parseInt(color.slice(1 + n * 2, 3 + n * 2), 16);
+	// How bright each pixel is. Beyond the ends it's always dark.
+	const levels = new Uint8Array(width * height).fill(lit ? 2 : 0);
+	if (!lit) {
+		for (const r of reaches) for (let y = Math.max(0, Math.floor(r.top)); y < Math.min(height, r.bottom); y++) for (let x = Math.max(0, Math.floor(r.left)); x < Math.min(layout.width, r.right); x++) {
+			const at = y * width + x - from;
+			if (levels[at]! < 2) levels[at] = Math.max(levels[at]!, r.at(x, y));
+		}
+		const whole = middles.map(([x, y]) => Math.max(0, ...reaches.map((r) => r.at(x, y))));
+		for (let at = 0; at < owners.length; at++) if (owners[at]) levels[at] = whole[owners[at]!]!;
+	}
+	const pixels = new Uint8ClampedArray(width * height * 4), inks: number[][] = [[], [], []];
+	const ink = (c: number, level: number) => { const letter = String.fromCharCode(c); return parseInt((palette[shades[letter]?.[level] ?? letter] ?? '#ff00ff').slice(1), 16); };
+	for (let at = 0; at < letters.length; at++) {
+		const c = letters[at]!, level = levels[at]!;
+		if (c === EMPTY) continue;
+		const color = (inks[level]![c] ??= ink(c, level)), k = at * 4;
+		pixels[k] = color >> 16;
+		pixels[k + 1] = (color >> 8) & 255;
+		pixels[k + 2] = color & 255;
 		pixels[k + 3] = 255;
 	}
 	return { width, height, from, pixels, lamps };
+}
+/** Every drawing a room could call for. */
+export function calls(room: Layout | Kit): string[] {
+	if (!('kinds' in room)) return [...room.floor, ...room.bays.flat(), ...(room.also ?? []).map((a) => a.draw), ...(room.past?.left ?? []), ...(room.past?.right ?? [])];
+	const kinds = Object.values(room.kinds).flatMap((k) => [
+		...k.events.map((e) => e.split('@')[0]!), ...k.worn, ...k.plain, ...k.doors, ...(k.growth ?? []), ...Object.values(k.over ?? {}), ...(k.gaps ?? []).flatMap((g) => Object.values(g)), ...(k.also ?? []).flatMap((all) => (all ?? []).map((a) => a.draw))
+	]);
+	// Every bay and door is dealt out, so those two are kinds of slot and not drawings.
+	const slots = room.ways.flat().filter((s) => s !== 'bay' && s !== 'door'), finds = Object.values(room.finds ?? {}).flatMap((f) => calls({ width: room.width, floor: [], ...f }));
+	return [...new Set([...room.floor, ...slots, ...Object.values(room.lamps), ...kinds.flatMap((names) => names.split('+')), ...finds])];
 }
 /** Every drawing in a folder of sheets, by name. */
 export function together(sheets: Sheet[]): Record<string, Frame> {

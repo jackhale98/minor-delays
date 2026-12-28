@@ -1,6 +1,5 @@
 # The crawler. The growth moves into anything that carries current and wears it. This one wears an insulator.
 # Must be recognized: a ribbed steel insulator, two eyes in the dark under it, and arms that open like a fan before its shell slams down and sparks.
-# Waiting for the owner to approve it.
 #
 # move goes round. ready is for when it's close, and poised is for when it's about to hurt you. strike is when it does. rush, spit, hurt and asleep are what they say. dying plays once.
 # rate: frames a second. hop: how far it bounces. outline: the letter for the line around it. glow: the color it gives off, how far, and how high up it is. see: how far it lights the dark.

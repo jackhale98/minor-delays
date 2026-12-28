@@ -21,6 +21,17 @@ describe('the cars', () => {
 		}
 		expect(new Set(cars.map((n) => JSON.stringify(dealt(n).bays))).size).toBe(cars.length);
 	});
+	test('the car you board is the one with that number, whatever trip it\'s on', () => {
+		const inside = (trip: string, stops: number) => {
+			const { run } = start(), train = ['0712', '0713', '0745'];
+			Object.assign(run, { stops, train: { trip, cars: train, load: 'busy' } });
+			run.fight!.room = settled(train[stops % 3]!, rooms)!;
+			return dress(art, { kind: 'car' } as Where, run)!.layout;
+		};
+		expect(inside('one', 1)).toEqual(inside('another', 1));
+		expect(inside('one', 1)).toEqual(dealt('0713', 0.6));
+		expect(inside('one', 2)).toEqual(dealt('0745', 0.6));
+	});
 	test('nothing turns up twice in one car', () => {
 		const plain = new Set(['wide', 'pair', 'door', ...Object.values(car.lamps), 'tide', 'gap', 'gap-left', 'gap-right']);
 		for (const n of cars) { const all = dealt(n).bays.flat().filter((d) => !plain.has(d)); expect([n, all.length]).toEqual([n, new Set(all).size]); }

@@ -49,10 +49,14 @@ test('growth comes out of the front of a nest, and what dies is left behind for 
 	expect(g.last({ ...g.dying[0]!, age: gone(art.enemies.crawler!.notes) })).toBe('dying3');
 });
 test('a nest that has lost half its health looks it', () => {
-	const { s, look } = watching(), nest = put(s, 'nest', 200, 120, { nest: true });
+	const { s, g, go, look } = watching(), nest = put(s, 'nest', 200, 120, { nest: true });
 	expect(look(nest)).toMatch(/^move/);
 	nest.health = nest.full / 2 - 1;
 	expect(look(nest)).toMatch(/^worn-move/);
+	// Its door doesn't come back each time it's hit.
+	g.happen({ type: 'hit', id: nest.id, kind: nest.kind, x: nest.x, y: nest.y }, f(s));
+	go(STEP);
+	expect(look(nest)).toMatch(/^worn-/);
 });
 test('a nest\'s young never start behind it', () => {
 	const { s } = watching(), nest = put(s, 'nest', 200, 120, { nest: true, stun: 0, timer: 0.1, health: 1e6, full: 1e6 }), born: number[] = [];

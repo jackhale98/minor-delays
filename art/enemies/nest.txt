@@ -1,7 +1,6 @@
 # The nest. A power cabinet with a family of squatters in it: the mother looking out over the sill, and the eyes of her young in the dark behind her.
 # Must be recognized: a power cabinet with its door hanging open and somebody living inside. The cabinet comes first.
 # She goes up through the roof before she spits. Below half its health it loses the door. When it dies, it leaves a cabinet with nothing in it.
-# Waiting for the owner to approve it.
 #
 # worn- goes in front of a frame's name for how it looks below half its health. rests: how long the last frame of dying stays, in seconds.
 

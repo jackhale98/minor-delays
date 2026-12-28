@@ -2,7 +2,6 @@
 # Must be recognized: a caged lamp, three long legs, and a body that blows up like a bullfrog before it spits.
 # It spits out of the lamp, and the lamp goes out. When it dies, the lamp stays out.
 # mouth: how high up the spit comes out.
-# Waiting for the owner to approve it.
 
 outline k
 rate 5
