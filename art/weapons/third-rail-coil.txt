@@ -1,76 +1,78 @@
-# Third-rail coil: copper wound round a core, with two steel prongs.
-# The pin is the grip, which goes in her back hand. The muzzle is where the arc is pinned.
-# down: carried at her hip. back: trailing behind her in a dash or a fall. raise: halfway to aiming.
-# level: aimed. kick: the moment it fires. It's the same length in all of them.
+# Third-rail coil: a stack of white porcelain discs with copper wound between them, and a wide steel fork.
+# The pin is the grip, which goes in her back hand. The muzzle is midway between the tips of
+# the fork, where the lightning starts and the spark is pinned.
+# down: carried low at her hip, pointing behind her. back: trailing in a dash or a fall.
+# dropped: lying on the floor. raise: halfway to aiming. level: aimed. kick: the moment it fires.
 
 [down]
-pin 9 2
-muzzle 2 12
-....CCC...
-....CcC...
-....CcCooo
-..OcccOooo
-...CcC....
-..OcccO...
-...CcC....
-.OcccO....
-..GGG.....
-..GGG.....
-..g.G.....
-..g.G.....
+pin 11 3
+muzzle 0 2
+ggggG.ww.....
+....Gowwoww..
+....GowwowwG.
+....GOwMOwMnn
+GGGGG.MM.MMnn
+...........nn
 
 [back]
+pin 10 4
+muzzle 0 2
+ggggG.ww.ww.
+....GowwowwG
+....GowwowwG
+....GOwMOwMG
+GGGGG.MM.Mnn
+..........nn
+..........nn
+
+[dropped]
 pin 11 4
-muzzle -1 2
-....c.c.c....
-ggggcCcCcCCCC
-..GGcCcCccccC
-GGGGcCcCcCCCC
-....O.O.O.oo.
-..........oo.
-..........oo.
+muzzle 0 3
+..........nn.
+ggggG.ww.wnn.
+....GowwowwG.
+....GowwowwG.
+....GOwMOwMG.
+GGGGG.MM.MM..
 
 [raise]
-pin 1 5
-muzzle 11 11
-...C........
-..CcC.......
-..CccC......
-...CccCc....
-.oo.CccC.c..
-ooo..cCccCc.
-oo..O.CccCG.
-......cCcGg.
-.....O.cGG.g
-......O.gG..
-.........g..
+pin 1 4
+muzzle 11 4
+.ww.........
+Gwwoww......
+GwwowwoGgggg
+GwMowwoG....
+nnMOwMOG....
+nn..MM.G....
+nn.....GGGGG
 
 [level]
 pin 1 4
-muzzle 13 2
-....c.c.c....
-CCCCcCcCcGggg
-CccccCcCcGG..
-CCCCcCcCcGGGG
-.oo.O.O.O....
-.oo..........
-.oo..........
+muzzle 12 2
+.ww.ww.wGgggg
+GwwowwowG....
+GwwowwowG....
+GwMOwMOwG....
+nnM.MM.MGGGGG
+nn...........
+nn...........
 
 [kick]
 pin 1 5
-muzzle 13 1
-......c.c....
-...CcCcCcG.gg
-CCCCcCcCcGgg.
-CcccCcCcO.GGG
-CCCCO.O......
-.oo..........
-.oo..........
-.oo..........
+muzzle 12 2
+....ww.wGgggg
+.wwowwowG....
+GwwowwowG....
+GwwOwMOwG....
+GwM.MM.MGGGGG
+nn...........
+nn...........
+nn...........
 
 [flash]
-pin 0 1
-l..w...
-.ll.lw.
-l..l..w
-.w..w..
+pin 0 2
+...w
+..l.
+llll
+..l.
+...w
