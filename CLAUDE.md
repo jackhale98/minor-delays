@@ -6,7 +6,7 @@ A pixel-art roguelite on real MBTA trains. Read [docs/PLAN.md](docs/PLAN.md) bef
 
 - `feel-test/`: the throwaway demo that proved the fight is fun. Plain HTML and JavaScript with no build step. It's the reference for how the game should feel, not for its numbers: the real game is balanced on its own. Fix what's broken, but don't build the real game on it.
 - `play/`: the page for the real game, built from `src/play/` and published next to the feel test. Add `?test` to its address to play at another hour.
-- `art/`: every drawing, as rows of letters with notes. `palette.txt` says what each letter is. A weapon, enemy or thing uses the drawing with its own id. `art/map/` has the marks for home, camp and trouble. A file that says it's a stand-in hasn't been approved.
+- `art/`: every drawing, as rows of letters with notes. `palette.txt` says what each letter is. A weapon, enemy or thing uses the drawing with its own id. `pages/` has what can be read, up close, under the id of the thing it's found on. `art/map/` has the marks for home, camp and trouble. A file that says it's a stand-in hasn't been approved.
 - `content/`: what's in the game. A file's name is its id, and adding a file adds it to the game.
   - `home.json`: the station shifts start from. It can move.
   - `lines/<line>/`: a line's stations (`line.json`), their real facts (`stations.json`), its timetable, and what its cars and tunnels are made of (`places.json`). Adding a folder adds a line. `rideable` in `src/content/index.ts` says which ones you can ride, and the map only opens those.

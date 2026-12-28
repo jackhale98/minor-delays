@@ -3,6 +3,7 @@ import { art } from '../src/art/index.ts';
 import { checkArt } from '../src/art/check.ts';
 import { readPalette, readSheet, stack } from '../src/art/grids.ts';
 import { fightContent } from '../src/content/index.ts';
+import { holding, lay, spread } from '../src/drawing/pages.ts';
 import { pose, remember, watch } from '../src/drawing/pose.ts';
 import { Sprites } from '../src/drawing/sprites.ts';
 import { Trains } from '../src/drawing/trains.ts';
@@ -168,6 +169,37 @@ describe('which frame she\'s in', () => {
 		expect(go(STEP / 2).frames[0]).toBe('down1');
 		go(0.6);
 		expect(pose(m, f(s)).frames[0]).toBe('down3');
+	});
+});
+
+describe('a page up close', () => {
+	const room = { width: 230, height: 126 };
+	test('stretches by repeating the rows and columns that can repeat', () => {
+		expect(spread(6, [[1, 2], [4, 4]], 11)).toEqual([0, 1, 2, 1, 2, 3, 4, 4, 4, 4, 5]);
+		expect(spread(4, [[1, 2]], 4)).toEqual([0, 1, 2, 3]);
+		expect(spread(4, [[1, 2]], 2)).toEqual([0, 1, 2, 3]);
+	});
+	test.each(Object.entries(art.pages))('a %s grows with what\'s on it, and keeps its corners', (_, { frames }) => {
+		const page = frames.whole!, corners = (rows: string[]) => [rows[0]!.slice(0, 6), rows[0]!.slice(-6), rows.at(-1)!.slice(0, 6), rows.at(-1)!.slice(-6)], [top, right, bottom, left] = page.notes.clear as [number, number, number, number], most = room.height - top - bottom;
+		let last = 0;
+		for (const words of [10, 60, 90]) {
+			const { rows, boxes, fits } = lay(page, room, (widths) => widths.map(() => words));
+			expect(new Set(rows.map((r) => r.length)).size).toBe(1);
+			expect(rows[0]!.length).toBeLessThanOrEqual(room.width - left - right);
+			expect(corners(rows)).toEqual(corners(page.rows));
+			expect(rows.length).toBeGreaterThanOrEqual(last);
+			expect(rows.length).toBeLessThanOrEqual(most);
+			if (fits) for (const b of boxes) expect(b.h).toBeGreaterThanOrEqual(words);
+			// Nothing's written across the edge.
+			for (const b of boxes) expect(b.x > 0 && b.y > 0 && b.x + b.w < rows[0]!.length && b.y + b.h < rows.length).toBe(true);
+			last = rows.length;
+		}
+		expect(lay(page, room, (widths) => widths.map(() => 400))).toMatchObject({ fits: false, rows: { length: most } });
+	});
+	test('her hands hold the book by its bottom corners, and a plaque has a lamp', () => {
+		const { hands } = art.tools, held = (id: string) => holding(art.pages[id]!.frames.whole!.notes, hands!.frames, { width: 200, height: 100 });
+		expect(held('guidebook').map((h) => [h.x < 0, h.x + h.rows[0]!.length > 200, h.y + h.rows.length > 100])).toEqual([[true, false, true], [false, true, true]]);
+		expect(held('plaque')).toHaveLength(1);
 	});
 });
 

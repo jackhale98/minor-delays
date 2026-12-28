@@ -53,10 +53,10 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-type View = 'Between' | 'Hud' | 'WallMap';
+type View = 'Between' | 'Hud' | 'Reading' | 'WallMap';
 async function page(screen: View, game: Game): Promise<string> {
-	const [{ render }, { default: view }] = await Promise.all([import('svelte/server'), screen === 'Hud' ? import('../src/play/Hud.svelte') : screen === 'WallMap' ? import('../src/play/WallMap.svelte') : import('../src/play/Between.svelte')]);
-	return render(view, { props: { game } }).body.replace(/<!--[\s\S]*?-->/g, '');
+	const [{ render }, { default: view }] = await Promise.all([import('svelte/server'), screen === 'Hud' ? import('../src/play/Hud.svelte') : screen === 'WallMap' ? import('../src/play/WallMap.svelte') : screen === 'Reading' ? import('../src/play/Reading.svelte') : import('../src/play/Between.svelte')]);
+	return render(view, { props: { game, page: game.page! } }).body.replace(/<!--[\s\S]*?-->/g, '');
 }
 /** What a screen says, as a player would read it. */
 async function reads(screen: View, game: Game): Promise<string> {
@@ -945,10 +945,11 @@ describe('station pages', () => {
 		expect(game.near).toBe('Read');
 		game.use();
 		expect(game.screen).toBe('read');
-		const read = await reads('Between', game);
+		const read = await reads('Reading', game);
 		for (const line of [next.name, page!.opened!, page!.note, ...page!.facts]) expect(read).toContain(line);
 		expect(saved()).toEqual([next.id]);
-		game.resume();
+		game.putBack();
+		expect(game.screen).toBe('play');
 		game.use();
 		expect(saved()).toEqual([next.id]);
 	});
@@ -962,12 +963,14 @@ describe('station pages', () => {
 		expect(game.shelf).toEqual([{ id: next.id, name: next.name }]);
 		game.open(next.id);
 		expect(game.page).toMatchObject({ name: next.name, shelved: true });
-		game.browse();
+		game.putBack();
 		expect(game.screen).toBe('books');
 		game.resume();
 		await by(game, 'read');
 		game.use();
 		expect(game.page).toMatchObject({ name: stations[at]!.name, shelved: false });
+		// What's in the room is what she's holding.
+		expect(peek(game).fight!.things.map((t) => t.kind)).toContain(game.page!.on);
 		game.resume();
 		game.browse();
 		expect(game.shelf.map((s) => s.id)).toEqual([HOME, next.id]);

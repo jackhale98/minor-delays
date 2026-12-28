@@ -19,7 +19,7 @@ import { camera, fit, ROOM, type View } from './view.ts';
 export interface TrainHere { x: number; open: boolean; doors: number; who: TrainId }
 export interface Station { name: string; color: string }
 /** What the rules don't know, and the picture needs. */
-export interface Extras { train: TrainHere | null; /** The next one due, to get it painted before it's seen. */ soon?: TrainId | null; /** Which ends of the platform are ways out, because nothing's due that way. */ exits: { down: boolean; up: boolean }; /** Behind a menu nothing moves, so the picture mustn't be caught mid-shake. */ still?: boolean; stick: { x: number; y: number; pushX: number; pushY: number } | null }
+export interface Extras { /** Whether there's something here she hasn't read. It catches the light. */ unread?: boolean; train: TrainHere | null; /** The next one due, to get it painted before it's seen. */ soon?: TrainId | null; /** Which ends of the platform are ways out, because nothing's due that way. */ exits: { down: boolean; up: boolean }; /** Behind a menu nothing moves, so the picture mustn't be caught mid-shake. */ still?: boolean; stick: { x: number; y: number; pushX: number; pushY: number } | null }
 
 const PERSON = 'track-walker';
 /** Shots leave the tip of the tool and sink to the height of the growth, over this many pixels. */
@@ -59,6 +59,7 @@ export class Scene {
 	dress: (where: Where, run: Run) => Dress | null = (where, run) => dress(this.art, where, run);
 	#dressed: Dress | null = null;
 	#speed = 0; #gone = 0; #lit = 0; #camera = 0;
+	#unread = false;
 
 	constructor(readonly canvas: HTMLCanvasElement, readonly art: Art, readonly content: FightContent, /** Less movement, for people who ask their phone for that. */ readonly calm = false) {
 		this.#g = canvas.getContext('2d', { alpha: false })!;
@@ -112,6 +113,7 @@ export class Scene {
 	}
 
 	draw(run: Run, here: Station, extras: Extras): void {
+		this.#unread = !!extras.unread;
 		const { fight } = run, g = this.#g, { view } = this, { columns, rows, drop } = view;
 		if (!fight) return;
 		if (fight !== this.#fight) this.#enter(run, here);
@@ -258,7 +260,7 @@ export class Scene {
 		this.#put(this.#sprites.person(PERSON, run.weapon, how, hurt < 0.07 && !this.calm ? 'white' : 'plain'), p.x, p.y);
 	}
 	#thing(run: Run, fight: Fight, t: ThingHere): void {
-		const g = this.#g, { health } = this.content.things[t.kind]!, worn = t.health !== null && t.health < (health ?? 0) ? 'worn' : 'whole', drawing = this.#dressed?.layout.looks?.[t.kind] ?? t.kind, s = this.#sprites.still('things', drawing, worn);
+		const g = this.#g, { health } = this.content.things[t.kind]!, drawing = this.#dressed?.layout.looks?.[t.kind] ?? t.kind, worn = t.health !== null && t.health < (health ?? 0) ? 'worn' : this.#unread && !this.calm && this.art.things[drawing]!.frames.glint && fight.time % 3 < 0.12 ? 'glint' : 'whole', s = this.#sprites.still('things', drawing, worn);
 		if (!this.art.things[t.kind]!.notes.rise) this.#shadow(t.x, t.y + 1, t.size * 2 + 4);
 		// Anything fixed is as dark as the wall behind it, until a lamp reaches it or the station comes back on.
 		const bright = !this.#dressed || this.#dressed.bright || this.#room!.lamps.some((l) => Math.abs(l.x - t.x) < l.reach && (t.y < fight.top + 36 || Math.hypot(l.x - t.x, l.y - t.y) <= l.reach));

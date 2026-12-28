@@ -1,12 +1,16 @@
-# A stand-in, until the owner has seen it and said yes.
 # The plaque, up close.
 # across and down: the columns and rows, first and last, that repeat until it fills the space it's given. Two lots share it.
-# page: where the words go: left, top, right, bottom. The book has two, one after the other. title and text: the letters in palette.txt they're written in.
+# page: where the words go: left, top, right, bottom. title and text: the letters in palette.txt they're written in.
+# wide: how many columns it would like. clear: how many to keep free around it, at the top, right, bottom and left.
+# lamp: the row the lamp in tools/hands.txt starts on, over its middle.
 
 [whole]
 across 20 51
 down 20 39
 page 16 8 55 51
+wide 240
+clear 14 0 5 0
+lamp -13
 title c
 text w
 ..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..

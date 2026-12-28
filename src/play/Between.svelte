@@ -59,14 +59,6 @@
 			<p>{dark ? `${dark} still dark.` : `Every station on the ${game.line.name} is lit.`}</p>
 			<div class="row"><button class="go" onclick={() => game.resume()}>Carry on</button></div>
 		</section>
-	{:else if game.screen === 'read' && game.page}
-		<article>
-			<h2>{game.page.name}</h2>
-			{#if game.page.opened}<p class="opened">Opened {game.page.opened}</p>{/if}
-			<p>{game.page.note}</p>
-			{#each game.page.facts as fact (fact)}<p>{fact}</p>{/each}
-			<div class="row"><button class="go" onclick={() => (game.page!.shelved ? game.browse() : game.resume())}>Put it back</button><a href={game.page.source} target="_blank" rel="noopener">Read more</a></div>
-		</article>
 	{:else if game.screen === 'books'}
 		<section>
 			<h2>Books</h2>
@@ -111,11 +103,6 @@
 	section{background:var(--enamel);box-shadow:0 0 0 3px var(--ink),0 0 0 6px var(--edge);padding:1em 1.2em;width:min(100%,44em);max-height:100%;overflow:auto}
 	h2{font-size:1.7em;text-wrap:balance}
 	section>p{margin:.35em 0 .7em}
-	/* A stand-in for the paper itself, until it's drawn. */
-	article{background:#f3e9cf;color:#231c12;box-shadow:0 0 0 3px var(--ink);padding:1em 1.3em;width:min(100%,34em);max-height:100%;overflow:auto}
-	article p{margin:.5em 0 0}
-	article .opened{font-weight:700}
-	article a{color:inherit;align-self:center}
 	.row{display:flex;flex-wrap:wrap;gap:.7em;margin-top:.9em;padding-bottom:4px}
 	.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7em}
 	.two{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:.6em}

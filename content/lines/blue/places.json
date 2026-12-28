@@ -4,13 +4,15 @@
     "from": "place-bomnl",
     "to": "place-mvbcl",
     "open": false,
-    "madeOf": { "low-spot": "puddle" }
+    "madeOf": { "low-spot": "puddle", "page": "plaque" },
+    "but": { "place-state": { "page": "guidebook" }, "place-aqucl": { "page": "guidebook" } }
   },
   {
     "id": "seaside",
     "from": "place-aport",
     "to": "place-wondl",
     "open": true,
-    "madeOf": { "panel": "rotten-panel", "ceiling": "wire-hook" }
+    "madeOf": { "panel": "rotten-panel", "ceiling": "wire-hook", "page": "plaque" },
+    "but": { "place-rbmnl": { "page": "guidebook" } }
   }
 ]

@@ -4,7 +4,7 @@ import type { StationFacts } from '../content/types.ts';
 import { Scene, type TrainHere } from '../drawing/scene.ts';
 import type { TrainId } from '../drawing/trains.ts';
 import { across, atGap } from '../rules/cars.ts';
-import { atPlatform, safe, STEP } from '../rules/fight.ts';
+import { atPlatform, placeAt, safe, STEP } from '../rules/fight.ts';
 import { Shift, type Step } from '../rules/shift.ts';
 import { byZone, cargo, type Found, kept, leftIn, pocket, type Purse } from '../rules/finds.ts';
 import type { Camp, Run } from '../rules/state.ts';
@@ -52,8 +52,8 @@ const HINTS = {
 } as const;
 type Hint = keyof typeof HINTS;
 
-/** A station's page, as it's read. `shelved` is when it came off the shelf, so that's where it goes back. */
-export interface Page extends StationFacts { name: string; shelved: boolean }
+/** A station's page, as it's read. `on` is the thing it's written on, and `shelved` is when it came off the shelf, so that's where it goes back. */
+export interface Page extends StationFacts { name: string; on: string; shelved: boolean }
 /** How big a car's picture gets on a button. Any bigger and two of them don't fit beside each other on a laptop. */
 const CAR = 3;
 /** A car to choose, as it's shown on screen. The picture's width is in the page's own pixels. */
@@ -172,6 +172,8 @@ export class Game {
 		this.#second();
 		return () => { cancelAnimationFrame(frame); clearInterval(second); };
 	}
+	/** How many of the page's own pixels go to one of the game's. */
+	get dot(): number { return (this.#scene?.view.scale ?? 2) / devicePixelRatio; }
 	resize(width: number, height: number, clear: { left: number; right: number; top: number; buttons: number }): { width: number; height: number; scale: number } {
 		const v = this.#scene!.resize(width, height, clear);
 		this.#draw();
@@ -341,7 +343,7 @@ export class Game {
 		const run = this.#shift?.run, scene = this.#scene;
 		if (!run?.fight || !scene) return;
 		const { stick } = this.controls, at = devicePixelRatio / scene.view.scale;
-		scene.draw(run, this.#where(), { ...this.#atPlatform(), exits: this.#waiting ? this.#exits : { down: false, up: false }, still: this.screen !== 'play', stick: stick && this.screen === 'play' ? { x: stick.x * at, y: stick.y * at, pushX: stick.pushX, pushY: stick.pushY } : null });
+		scene.draw(run, this.#where(), { ...this.#atPlatform(), exits: this.#waiting ? this.#exits : { down: false, up: false }, still: this.screen !== 'play', unread: !this.save.read.includes(this.#shift!.here), stick: stick && this.screen === 'play' ? { x: stick.x * at, y: stick.y * at, pushX: stick.pushX, pushY: stick.pushY } : null });
 	}
 	#newTrains() { return new PlatformTrains((row) => this.#scene && this.#shift ? this.#scene.reach(this.#who(row)) : { ahead: 0, behind: 0 }); }
 	/** A train by its cars. Once it's coming in they don't change, whatever the feed says next, so the car you walk into is the one you saw. */
@@ -505,11 +507,12 @@ export class Game {
 	open(id: string): void {
 		const facts = lines.get(LINE)!.stations[id];
 		if (!facts) return;
-		this.page = { ...facts, name: this.#name(id), shelved: this.screen === 'books' };
+		this.page = { ...facts, name: this.#name(id), on: placeAt(lines.get(LINE)!.places, this.#stations, this.#stations.indexOf(id)).madeOf.page!, shelved: this.screen === 'books' };
 		if (!this.save.read.includes(id)) { this.save.read.push(id); this.#keep(); }
 		this.#sounds.play('choose');
 		this.#stop('read');
 	}
+	putBack(): void { if (this.page?.shelved) this.browse(); else this.resume(); }
 	/** What's on the shelf at home. */
 	browse(): void {
 		this.shelf = this.line.stations.filter((s) => this.save.read.includes(s.id)).map(({ id, name }) => ({ id, name }));

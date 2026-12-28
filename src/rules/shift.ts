@@ -1,6 +1,6 @@
 import { across, atGap, carsOf, loadsOf, nextCars } from './cars.ts';
 import type { FightContent, Place, Use } from './content.ts';
-import { atPlatform, enter, rideLength, safe, step } from './fight.ts';
+import { atPlatform, enter, placeAt, rideLength, safe, step } from './fight.ts';
 import { isFind, leftIn, look } from './finds.ts';
 import { farOut, mix, spawn } from './growth.ts';
 import { clamp } from './hits.ts';
@@ -42,7 +42,7 @@ export class Shift {
 		const run: Run = {
 			version: 1, seed: from.seed | 0, ids: 1, weapon: from.weapon, powers: {}, health: 5, full: 5, kind: from.kind, alert: from.alert ?? null,
 			line: from.line, stations: [...from.stations], at: at(from.home), home: at(from.home), lit: [...from.lit],
-			places: from.stations.map((_, i) => { const p = from.places.find((q) => at(q.from) <= i && i <= at(q.to)); if (!p) throw new Error(`No place covers ${from.stations[i]}`); return { open: p.open, madeOf: p.madeOf }; }),
+			places: from.stations.map((_, i) => placeAt(from.places, from.stations, i)),
 			train: null, direction: 1, stops: 0, been: [at(from.home)], going: [], hops: [], killed: 0, phase: 'fight', offers: [], more: 0, from: null, odd: 0, paid: 0, cleared: [], found: [], skips: clamp(from.skips ?? content.shifts.skips.start, 0, content.shifts.skips.most), end: null, log: { hurtBy: {}, byPlace: 0, specials: 0, baits: 0, skipped: 0, passed: 0, load: null, choices: [], rooms: [] }, fight: null
 		};
 		const shift = new Shift(content, run);

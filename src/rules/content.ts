@@ -183,8 +183,8 @@ export interface ShiftKind { name: string; text: string; growth: number; toughne
 export interface LoadKind { name: string; growth: number; powers: number; finds: number; /** Past stations that are lit: a seat all the way, one fight on the way, or a fight to each. */ lit: 'sit' | 'once' | 'each' }
 export interface AlertEffect { name: string; text: string; dark?: number; ride?: number; shorts?: boolean }
 
-/** A stretch of a line, and what its places are made of. */
-export interface Place { id: string; from: string; to: string; open: boolean; madeOf: Record<string, string> }
+/** A stretch of a line, and what its places are made of. `but` is what's different at a station. */
+export interface Place { id: string; from: string; to: string; open: boolean; madeOf: Record<string, string>; but?: Record<string, Record<string, string>> }
 
 export interface FightContent {
 	weapons: Record<string, Weapon>;

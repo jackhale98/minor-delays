@@ -1,12 +1,17 @@
-# A stand-in, until the owner has seen it and said yes.
-# The guidebook, up close and open in her hands, which are in hands.txt.
+# The guidebook, up close and open in her hands, which are in tools/hands.txt.
 # across and down: the columns and rows, first and last, that repeat until it fills the space it's given. Two lots share it.
 # page: where the words go: left, top, right, bottom. The book has two, one after the other. title and text: the letters in palette.txt they're written in.
+# wide: how many columns it would like. clear: how many to keep free around it, at the top, right, bottom and left.
+# left and right: where her hands go. left counts from its left edge and right from its right one, and both from the bottom.
 
 [whole]
 across 16 35 62 79
 down 14 45
 page 11 7 40 54 57 7 85 54
+wide 312
+clear 4 9 10 9
+left -8 -30
+right -22 -30
 title i
 text k
 ......kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkoooOkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk......
