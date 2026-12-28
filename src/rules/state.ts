@@ -53,6 +53,8 @@ export interface ThingHere {
 	left: number | null;
 	/** Water only: seconds until the current in it goes off, and until it can carry it again. */
 	live: number | null; spent: number;
+	/** Rolling: how fast, and what it has hit so far. */
+	rolling?: { speed: number; hit: number[] };
 }
 /** A live wire swinging from where it broke. */
 export interface Wire { x: number; y: number; tipX: number; tipY: number; swing: number; damage: number; age: number; left: number; touched: { id: number; wait: number }[] }

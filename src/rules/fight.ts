@@ -2,7 +2,7 @@ import { farOut, live, spawn, spits, wave } from './growth.ts';
 import { apart, arc, clamp, gift, hit, hurt, say } from './hits.ts';
 import { random } from './random.ts';
 import type { Fight, Input, Outcome, Player, Run, Sim } from './state.ts';
-import { inWater, keepOut, loosen, place, shockAt, surroundings, WALL } from './surroundings.ts';
+import { inWater, keepOut, loosen, place, roll, shockAt, surroundings, WALL } from './surroundings.ts';
 import { bait, moving, release, shots, special, standing, throwBait } from './weapons.ts';
 import type { FightContent, Place, RoomKind } from './content.ts';
 
@@ -155,6 +155,7 @@ function brake(s: Sim): void {
 		if (damage) hit(s, e, damage, { second: true });
 	}
 	loosen(s);
+	roll(s, way);
 	if (p.still < 0.12 && p.dashing <= 0) { p.vx += way * 300; p.thrown = 0.5; p.charge = 0; p.trail = []; } else p.charge = 1;
 }
 const warn = (s: Sim) => { s.fight.braking = 1; say(s, { type: 'warning', x: s.fight.player.x, y: s.fight.player.y }); };

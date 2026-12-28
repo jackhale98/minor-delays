@@ -1,0 +1,21 @@
+# A candlepin: thin, and the same both ends.
+
+outline k
+foot 1
+
+[whole]
+..www..
+..wwM..
+..wwM..
+.wwwMM.
+.wwwMM.
+wwwwwMM
+wwwwwMM
+wwwwwMG
+wwwwwMM
+wwwwwMM
+.wwwMM.
+.wwwMM.
+..wwM..
+..wwM..
+..wMG..

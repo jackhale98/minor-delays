@@ -1,0 +1,24 @@
+{
+  "kind": "car",
+  "width": 448,
+  "top": 66,
+  "bottom": 159,
+  "name": "laundry",
+  "things": [
+    {"thing": "sheet", "x": 67, "y": 104},
+    {"thing": "sheet", "x": 112, "y": 104},
+    {"thing": "sheet", "x": 293, "y": 104},
+    {"thing": "sheet", "x": 338, "y": 104},
+    {"thing": "sheet", "x": 383, "y": 104},
+    {"thing": "sheet", "x": 140, "y": 146},
+    {"thing": "sheet", "x": 187, "y": 146},
+    {"thing": "sheet", "x": 302, "y": 146},
+    {"thing": "sheet", "x": 345, "y": 146},
+    {"thing": "washer", "x": 30, "y": 92},
+    {"thing": "washer", "x": 424, "y": 94},
+    {"thing": "washer", "x": 230, "y": 88},
+    {"thing": "washer", "x": 88, "y": 150},
+    {"thing": "washer", "x": 404, "y": 150}
+  ],
+  "dark": 0.16
+}

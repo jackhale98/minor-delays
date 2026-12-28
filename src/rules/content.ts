@@ -106,7 +106,9 @@ export type Breaking =
 	/** Flies apart, striking growth nearby. */
 	| { do: 'splinter'; damage: number; reach: number }
 	/** Lets a live wire down, which swings across the floor. */
-	| { do: 'drop-wire'; lasts: number; swing: number; damage: number };
+	| { do: 'drop-wire'; lasts: number; swing: number; damage: number }
+	/** Leaves something on the floor, such as the water that was in it. */
+	| { do: 'spill'; leaves: string; size: number };
 
 /** Something in a room. What it does in a fight follows from these properties and nothing else. */
 export interface Thing {
@@ -122,6 +124,8 @@ export interface Thing {
 	hurtBy?: Touch[];
 	/** How much each braking takes off its health. */
 	loosens?: number;
+	/** Goes rolling off when the train brakes, and hits what's in its way. */
+	rolls?: { speed: number; damage: number };
 	breaks?: Breaking[];
 }
 

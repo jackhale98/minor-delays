@@ -1,0 +1,21 @@
+{
+  "kind": "car",
+  "width": 448,
+  "top": 66,
+  "bottom": 159,
+  "name": "bait shop",
+  "things": [
+    {"thing": "bait-tank", "x": 71, "y": 92},
+    {"thing": "bait-tank", "x": 152, "y": 146},
+    {"thing": "bait-tank", "x": 190, "y": 146},
+    {"thing": "bait-crate", "x": 230, "y": 148},
+    {"thing": "bait-tank", "x": 271, "y": 146},
+    {"thing": "bait-tank", "x": 376, "y": 92},
+    {"thing": "bait-tank", "x": 338, "y": 92},
+    {"thing": "bait-crate", "x": 112, "y": 90},
+    {"thing": "bait-tank", "x": 397, "y": 146},
+    {"thing": "puddle", "x": 60, "y": 142, "size": 30},
+    {"thing": "puddle", "x": 306, "y": 108, "size": 20}
+  ],
+  "dark": 0.5
+}

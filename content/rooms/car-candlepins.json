@@ -1,0 +1,26 @@
+{
+  "kind": "car",
+  "width": 448,
+  "top": 66,
+  "bottom": 159,
+  "name": "candlepins",
+  "things": [
+    {"thing": "ball-rack", "x": 44, "y": 94},
+    {"thing": "candlepin-ball", "x": 70, "y": 122},
+    {"thing": "candlepin-ball", "x": 56, "y": 138},
+    {"thing": "candlepin-ball", "x": 128, "y": 100},
+    {"thing": "candlepin-ball", "x": 148, "y": 134},
+    {"thing": "candlepin-ball", "x": 262, "y": 92},
+    {"thing": "candlepin", "x": 350, "y": 113},
+    {"thing": "candlepin", "x": 366, "y": 104},
+    {"thing": "candlepin", "x": 366, "y": 122},
+    {"thing": "candlepin", "x": 382, "y": 95},
+    {"thing": "candlepin", "x": 382, "y": 113},
+    {"thing": "candlepin", "x": 382, "y": 131},
+    {"thing": "candlepin", "x": 398, "y": 86},
+    {"thing": "candlepin", "x": 398, "y": 104},
+    {"thing": "candlepin", "x": 398, "y": 122},
+    {"thing": "candlepin", "x": 398, "y": 140}
+  ],
+  "dark": 0.1
+}

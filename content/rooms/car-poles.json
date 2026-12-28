@@ -4,6 +4,7 @@
   "top": 66,
   "bottom": 159,
   "name": "poles",
+  "dark": 0.3,
   "things": [
     { "thing": "pole", "x": 118, "y": 112 },
     { "thing": "pole", "x": 224, "y": 112 },

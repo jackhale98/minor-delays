@@ -4,6 +4,7 @@
   "top": 66,
   "bottom": 159,
   "name": "live floor",
+  "dark": 0.34,
   "things": [
     { "thing": "pole", "x": 118, "y": 112 },
     { "thing": "pole", "x": 330, "y": 112 },

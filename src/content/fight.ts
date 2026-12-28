@@ -43,7 +43,8 @@ const behavior = parts<Behavior>({
 });
 const breaking = parts<Breaking>({
 	splinter: { damage: more, reach: more },
-	'drop-wire': { lasts: more, swing: amount, damage: more }
+	'drop-wire': { lasts: more, swing: amount, damage: more },
+	spill: { leaves: word, size: more }
 });
 const worth = parts<Worth>({ cents: { from: more, to: more, perMinute: amount }, zone: { zones: list(word, 1), every: more, luck: share } });
 
@@ -54,7 +55,7 @@ const SHAPES = {
 	}),
 	powers: fields<Power>({ name: word, voice: word, text: word, max: more, gives: each(number, Object.keys(GIFTS)), needs: maybe(list(word)), riding: maybe(flag), hidden: maybe(flag) }),
 	enemies: fields<Enemy>({ health: more, size: more, drops: share, swims: maybe(flag), rooted: maybe(flag), behavior: behavior(), found: each(list(fields<Found>(found)), WILD), hidden: maybe(flag) }),
-	things: fields<Thing>({ size: more, solid: maybe(flag), stops: maybe(list(oneOf('shots', 'spit'))), wet: maybe(flag), health: maybe(more), hurtBy: maybe(list(TOUCHES, 1)), loosens: maybe(more), breaks: maybe(list(breaking())) }),
+	things: fields<Thing>({ size: more, solid: maybe(flag), stops: maybe(list(oneOf('shots', 'spit'))), wet: maybe(flag), health: maybe(more), hurtBy: maybe(list(TOUCHES, 1)), loosens: maybe(more), rolls: maybe(fields<NonNullable<Thing['rolls']>>({ speed: more, damage: more })), breaks: maybe(list(breaking())) }),
 	rooms: fields<Room>({
 		kind: oneOf(...ROOMS), name: maybe(word), width: more, top: amount, bottom: more, dark: maybe(amount), darkOpen: maybe(amount), shorts: maybe(flag), doors: maybe(list(amount, 1)), hidden: maybe(flag),
 		before: maybe(word), start: maybe(fields<NonNullable<Room['start']>>({ x: amount, y: amount })),
@@ -122,6 +123,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 	for (const [id, t] of Object.entries(c.things)) {
 		if ((t.health === undefined) !== (t.hurtBy === undefined)) say(`things/${id}: "health" and "hurtBy" need each other.`);
 		if (t.loosens && !t.hurtBy?.includes('strike')) say(`things/${id}: braking loosens it with a strike, so "hurtBy" needs strike.`);
+		for (const b of t.breaks ?? []) if (b.do === 'spill') known(c.things, b.leaves, `things/${id}`, 'thing');
 		if (t.breaks && t.health === undefined) say(`things/${id}: it says what happens when it breaks, but nothing can break it.`);
 	}
 	for (const [id, f] of Object.entries(c.finds)) {

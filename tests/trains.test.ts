@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { lines } from '../src/content/index.ts';
 import { board, loadOf, remember } from '../src/trains/board.ts';
 import { hourOfDay, serviceDay } from '../src/trains/clock.ts';
+import { sky, sun } from '../src/trains/daylight.ts';
 import { FeedBusy, MbtaFeed, readTrains, readTrips, RequestBudget, type Answer } from '../src/trains/mbta.ts';
 import { HOLD, PlatformClock } from '../src/trains/platform-clock.ts';
 import { shiftKind } from '../src/trains/shift.ts';
@@ -333,4 +334,9 @@ describe('the platform clock', () => {
 		clock.reset();
 		expect(clock.time(minute)).toBe(minute);
 	});
+});
+
+test('the sun comes up and goes down when it does in Boston', () => {
+	for (const edge of ['2026-06-21T05:07:00-04:00', '2026-06-21T20:25:00-04:00', '2026-12-21T07:10:00-05:00', '2026-12-21T16:15:00-05:00']) expect(Math.abs(sun(at(edge)) + 0.8)).toBeLessThan(0.7);
+	expect(['2026-12-28T12:00:00-05:00', '2026-12-28T16:30:00-05:00', '2026-12-28T18:00:00-05:00', '2026-06-28T18:00:00-04:00'].map((t) => sky(at(t)))).toEqual(['day', 'dusk', 'night', 'day']);
 });

@@ -1,0 +1,15 @@
+{
+  "kind": "car",
+  "width": 448,
+  "top": 66,
+  "bottom": 159,
+  "name": "spotless",
+  "things": [
+    {"thing": "pole", "x": 118, "y": 112},
+    {"thing": "pole", "x": 330, "y": 112},
+    {"thing": "mop-bucket", "x": 150, "y": 98},
+    {"thing": "floor-sign", "x": 282, "y": 138},
+    {"thing": "puddle", "x": 250, "y": 140, "size": 38}
+  ],
+  "dark": 0
+}

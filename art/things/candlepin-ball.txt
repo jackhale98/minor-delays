@@ -1,0 +1,38 @@
+# Small enough to hold in one hand, with no holes.
+
+outline k
+foot 2
+ways whole orange stone
+
+[whole]
+..uuuuu..
+.uuuuuuU.
+uuwuuuuUU
+uwuuuuuUU
+uuuuuuuUU
+uuuuuuUUU
+uuuuuUUUU
+.uUUUUUU.
+..UUUUU..
+
+[orange]
+..ooooo..
+.ooooooO.
+oowooooOO
+owoooooOO
+oooooooOO
+ooooooOOO
+oooooOOOO
+.oOOOOOO.
+..OOOOO..
+
+[stone]
+..nnnnn..
+.nnnnnnk.
+nnNnnnnkk
+nNnnnnnkk
+nnnnnnnkk
+nnnnnnkkk
+nnnnnkkkk
+.nkkkkkk.
+..kkkkk..

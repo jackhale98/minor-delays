@@ -1,0 +1,26 @@
+{
+  "tunnel": [
+    {"strips": [["view-tunnel", "view-tunnel-light"], ["view-tunnel-niche"], ["view-tunnel", "view-tunnel-light"], ["view-tunnel-brick"]], "row": 12, "speed": 1.8}
+  ],
+  "open": [
+    {"strips": "far", "row": 1, "speed": 0.21},
+    {"strips": "near", "row": 36, "speed": 0.8},
+    {"strips": [["view-fence"]], "row": 35, "speed": 1.8},
+    {"strips": [["view-wires"]], "row": 10, "speed": 1.8},
+    {"strips": [["view-pole"]], "row": 10, "speed": 1.8, "apart": 226}
+  ],
+  "beside": {
+    "place-aport": {"far": [["view-low", "view-low-lights"], ["view-flat", "view-flat-lights"]], "near": [["view-lot"]]},
+    "place-wimnl": {"far": [["view-homes", "view-homes-lights"]], "near": [["view-weeds"]]},
+    "place-orhte": {"far": [["view-hill", "view-hill-lights"], ["view-homes", "view-homes-lights"]], "near": [["view-weeds"]]},
+    "place-sdmnl": {"far": [["view-hill", "view-hill-lights"], ["view-flat", "view-flat-lights"]], "near": [["view-lot"], ["view-marsh"]]},
+    "place-bmmnl": {"far": [["view-low", "view-low-lights"], ["view-flat", "view-flat-lights"]], "near": [["view-marsh"]]},
+    "place-rbmnl": {"far": [["view-beach", "view-beach-lights"]], "near": [["view-weeds"]]},
+    "place-wondl": {"far": [["view-beach", "view-beach-lights"], ["view-low", "view-low-lights"]], "near": [["view-lot"]]}
+  },
+  "hours": {
+    "day": {"sky": "view-sky", "row": 13, "lit": true, "day": true, "dark": 0, "sun": {"day": true, "from": 74, "to": 118, "slant": 0.4, "tone": {"K": "j", "j": "q", "q": "G", "Q": "M", "G": "g", "M": "m", "g": "w", "m": "w", "b": "B", "B": "C", "C": "c", "c": "w", "S": "s", "s": "w", "V": "y", "i": "U", "U": "u", "E": "e"}}},
+    "dusk": {"sky": "view-sky", "row": 13, "lit": true, "day": false, "tone": {"N": "O", "g": "a", "m": "a", "M": "o"}, "dark": 0.7, "sun": {"from": 74, "to": 140, "slant": 1.1, "tone": {"K": "b", "j": "B", "q": "B", "Q": "C", "G": "c", "M": "c", "g": "a", "m": "w", "b": "B", "B": "C", "C": "c", "c": "a", "S": "c", "s": "a", "V": "y", "i": "n"}}},
+    "night": {"sky": "view-stars", "row": 13, "lit": false, "day": false}
+  }
+}

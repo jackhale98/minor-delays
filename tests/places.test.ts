@@ -35,7 +35,7 @@ describe('the cars', () => {
 		for (const trip of ['one', 'another', 'a third']) for (const stops of [0, 1, 2]) { const [hers, layout] = inside(trip, stops); expect(layout).toEqual(dealt(hers, 0.6)); }
 	});
 	test('nothing turns up twice in one car', () => {
-		const plain = new Set(['wide', 'pair', 'door', ...Object.values(car.lamps), 'tide', 'gap', 'gap-left', 'gap-right']);
+		const plain = new Set(['wide', 'pair', 'door', ...Object.values(car.lamps), 'gap', 'gap-left', 'gap-right', ...Object.values(car.kinds).flatMap((k) => Object.values(k.over ?? {}))]);
 		for (const n of cars) { const all = dealt(n).bays.flat().filter((d) => !plain.has(d)); expect([n, all.length]).toEqual([n, new Set(all).size]); }
 	});
 	test('every car can be drawn, and fills the room exactly', () => {

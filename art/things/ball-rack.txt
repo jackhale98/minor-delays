@@ -1,0 +1,31 @@
+# Where the balls wait.
+
+outline k
+foot 2
+hides 18
+
+[whole]
+......................................
+...uuuuu....ooooo....NNNNN....uuuuu...
+..uuuuuuU..ooooooO..NNNNNNn..uuuuuuU..
+.uuwuuuuUUoowooooOONNwNNNNnnuuwuuuuUU.
+.uwuuuuuUUowoooooOONwNNNNNnnuwuuuuuUU.
+.uuuuuuuUUoooooooOONNNNNNNnnuuuuuuuUU.
+.uuuuuuUUUooooooOOONNNNNNnnnuuuuuuUUU.
+.uuuuuUUUUoooooOOOONNNNNnnnnuuuuuUUUU.
+ccuUUUUUUccoOOOOOOccNnnnnnnccuUUUUUUcc
+CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
+BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+BBBBbbBBBBBBBBBBBBBBBBBBBBBBBBBBBbbBBB
+BBBBbbBBBBBBBBBBBBBBBBBBBBBBBBBBBbbBBB
+BBBBbbBBBBBBBBBBBBBBBBBBBBBBBBBBBbbBBB
+BBBBbbBBBBBBBBBBBBBBBBBBBBBBBBBBBbbBBB
+BBBBbbBBBBBBBBBBBBBBBBBBBBBBBBBBBbbBBB
+BBBBbbBBBBBBBBBBBBBBBBBBBBBBBBBBBbbBBB
+BBBBbbBBBBBBBBBBBBBBBBBBBBBBBBBBBbbBBB
+BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+......................................
+......................................
