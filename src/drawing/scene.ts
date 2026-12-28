@@ -80,11 +80,12 @@ export class Scene {
 		const { fight } = run;
 		if (!fight) return;
 		if (fight !== this.#fight) this.#enter(run, here);
+		const p = fight.player, { x, y } = this.#who;
 		watch(this.#who, fight, STEP);
 		for (const h of fight.happened) {
-			// Lightning that starts where she stands comes from what she's holding, unless she's dashing past.
-			const p = fight.player, hers = h.type === 'arc' && h.x === p.x && h.y === p.y && p.dashing <= 0;
-			this.#effects.happen(h, hers ? this.#tip(run, fight, h.toX) : null);
+			// Lightning that starts where she stands comes from what she's holding, unless she's dashing past. Chain goes off before she takes her step.
+			const hers = h.type === 'arc' && p.dashing <= 0 && ((h.x === p.x && h.y === p.y) || (h.x === x && h.y === y));
+			this.#effects.happen(h, hers ? this.#tip(run, fight) : null);
 		}
 		this.#effects.step(STEP);
 		const braking = fight.stopping || fight.lurch > 0;
@@ -120,9 +121,9 @@ export class Scene {
 		if (extras.stick) this.#stick(extras.stick);
 	}
 
-	/** The tip of the tool, in the room. Firing brings it up, whatever frame she was in a moment ago. */
-	#tip(run: Run, fight: Fight, toX: number): { x: number; y: number } | null {
-		const p = fight.player, how = pose(this.#who, fight), at = this.#sprites.tip(PERSON, run.weapon, { ...how, frames: ['fire1', ...how.frames], left: toX < p.x });
+	/** The tip of the tool, in the room. Standing, firing brings it up, whatever frame she was in a moment ago. Walking, it stays where it is. */
+	#tip(run: Run, fight: Fight): { x: number; y: number } | null {
+		const p = fight.player, how = pose(this.#who, fight), at = this.#sprites.tip(PERSON, run.weapon, p.still > 0 ? { ...how, frames: ['fire1', ...how.frames], left: p.face < 0 } : how);
 		return at && { x: p.x + at.x, y: p.y + at.y };
 	}
 	#put(s: Sprite, x: number, y: number): void { this.#g.drawImage(s.image, Math.round(x) + s.x, Math.round(y) + s.y); }
@@ -217,7 +218,7 @@ export class Scene {
 
 	/** A shot seen for the first time. One that carries on through growth is fired all round, so it doesn't come from the tip. */
 	#set(run: Run, fight: Fight, s: Shot): { x: number; y: number; offX: number; offY: number } {
-		const back = 0.85 - s.left, x = s.x - s.vx * back, y = s.y - s.vy * back, tip = s.through ? null : this.#tip(run, fight, fight.player.x + s.vx), at = { x, y, offX: tip ? tip.x - x : 0, offY: tip ? tip.y + FLIGHT.to - y : 0 };
+		const back = 0.85 - s.left, x = s.x - s.vx * back, y = s.y - s.vy * back, tip = s.through ? null : this.#tip(run, fight), at = { x, y, offX: tip ? tip.x - x : 0, offY: tip ? tip.y + FLIGHT.to - y : 0 };
 		this.#from.set(s, at);
 		return at;
 	}
