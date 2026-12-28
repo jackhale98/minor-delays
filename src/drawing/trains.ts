@@ -58,6 +58,10 @@ export class Trains {
 		const { at, left } = this.stop(who), last = who.loads.length - 1, more = Math.abs(left);
 		return { ahead: at * this.#pitch + more, behind: (last - at) * this.#pitch + more };
 	}
+	/** The whole of it, in game pixels. */
+	long({ loads }: TrainId): number { return loads.length * this.#pitch; }
+	/** Draws one that's going by without stopping, with its front at a column. */
+	pass(g: Canvas, who: TrainId, front: number, from: number, to: number): void { const { at, left } = this.stop(who), way = who.direction ? 1 : -1; this.draw(g, who, front - left - way * at * this.#pitch - (way > 0 ? this.#wide : 0), 0, from, to); }
 	/** Which car stops with a door at the left doorway, and where its left edge comes to rest. */
 	stop({ trip, loads, station, direction }: TrainId): { at: number; left: number } {
 		const gap = across(atGap(trip, loads.length, station), direction);

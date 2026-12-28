@@ -1,5 +1,6 @@
 import { hash } from '../rules/random.ts';
 import { type Frame, note, type Palette, type Sheet } from './grids.ts';
+import type { Riders } from './ride.ts';
 
 // A place is drawn once, as bays that stand side by side, with other drawings on top of them. Each letter has a color for full
 // light, one for the edge of the light and one for the dark, so the same drawing does for a dark station, a lit one, and a dark car
@@ -42,6 +43,8 @@ export interface Camp {
 	pieces: { draw: string; x: number; y: number; lit?: number; /** One of the things to bring home, which has to be there. */ has?: string; across?: boolean }[];
 	/** What the things there look like by then. The last that fits is used. With `dark`, only while the lights are out. */
 	looks: { thing: string; draw: string; lit?: number; has?: string; /** How many stations' pages she's read. */ read?: number; /** Which of the room's `roams` it has to be. */ roam?: number; dark?: boolean }[];
+	/** Who's in the car on a quiet ride, and who's waiting on the platforms. */
+	riders: Riders;
 }
 /** One way for a room to have turned out. Every list is a deck. Each room shuffles it and takes what it needs from the top, so nothing turns up in it twice. */
 export interface Kind {

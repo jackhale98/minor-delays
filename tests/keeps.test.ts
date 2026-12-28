@@ -94,7 +94,7 @@ describe('things to bring home', () => {
 		expect(Object.keys(fightContent.keeps).filter((id) => !used.has(id))).toEqual([]);
 	});
 	test('show up at home when she has them, and people when their stations are lit', () => {
-		const sheet = art.home.sheet, [a, b] = Object.keys(sheet) as [string, string], camp = { pieces: [{ draw: a, x: 0, y: 0, has: 'clock' }, { draw: b, x: 9, y: 0, lit: 2 }], looks: [{ thing: 'kettle', draw: 'kettle-home', has: 'radio' }] };
+		const sheet = art.home.sheet, [a, b] = Object.keys(sheet) as [string, string], camp = { ...art.home.camp, pieces: [{ draw: a, x: 0, y: 0, has: 'clock' }, { draw: b, x: 9, y: 0, lit: 2 }], looks: [{ thing: 'kettle', draw: 'kettle-home', has: 'radio' }] };
 		const drawn = (lit: number, has: string[]) => { const { also, looks } = settle({ width: 460, floor: [], bays: [] }, camp, sheet, { lit, has }); return [...also!.map((p) => p.draw), ...Object.values(looks!)]; };
 		expect(drawn(0, [])).toEqual([]);
 		expect(drawn(0, ['clock'])).toEqual([a]);

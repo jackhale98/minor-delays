@@ -1,11 +1,12 @@
 import type { FightContent } from '../rules/content.ts';
 import type { Frame, Palette, Sheet } from './grids.ts';
 import { calls, type Camp, carOf, type Kit, type Rooms, type Shades } from './places.ts';
+import { aboard, type Ride, shown } from './ride.ts';
 import { type Outside, pieces } from './trains.ts';
 import { passing, type Windows } from './views.ts';
 
 export type Folder = Record<string, Sheet>;
-export interface Art { palette: Palette; people: Folder; weapons: Folder; tools: Folder; enemies: Folder; things: Folder; /** What can be read, up close. Each goes by the id of the thing it's found on. */ pages: Folder; /** What's marked on the map at home, and the drawings taped to it. */ map: Folder; notes: Folder; /** The colors of every letter in a place, each place's drawings by name, and how they're strung together. */ shades: Shades; places: Record<string, Record<string, Frame>>; rooms: Record<string, Rooms>; /** How each line's cars look from the platform. */ trains: Record<string, Outside>; /** What goes by outside each line's cars. */ views: Record<string, Windows>; /** What people have brought to whichever station is home. */ home: { sheet: Record<string, Frame>; camp: Camp } }
+export interface Art { palette: Palette; people: Folder; weapons: Folder; tools: Folder; enemies: Folder; things: Folder; /** What can be read, up close. Each goes by the id of the thing it's found on. */ pages: Folder; /** What's marked on the map at home, and the drawings taped to it. */ map: Folder; notes: Folder; /** The colors of every letter in a place, each place's drawings by name, and how they're strung together. */ shades: Shades; places: Record<string, Record<string, Frame>>; rooms: Record<string, Rooms>; /** How each line's cars look from the platform. */ trains: Record<string, Outside>; /** What goes by outside each line's cars. */ views: Record<string, Windows>; /** What each line's cars are like on a quiet ride. */ rides: Record<string, Ride>; /** What people have brought to whichever station is home. */ home: { sheet: Record<string, Frame>; camp: Camp } }
 
 /** The frames each kind of art can't do without. */
 const NEEDS = { people: ['stand1', 'walk1'], weapons: ['down', 'level', 'kick'], enemies: ['move1'], things: ['whole'], pages: ['whole'], notes: ['whole'] } as const;
@@ -14,7 +15,7 @@ const TOOLS = { lantern: ['low', 'some', 'more', 'full'], cell: ['whole', 'lit']
 /** Everything wrong with the art, as sentences. `notes` are the ones on the map. */
 export function checkArt(art: Art, content: FightContent, notes: readonly string[] = []): string[] {
 	const problems: string[] = [], say = (text: string) => void problems.push(text);
-	const { palette, shades, places, rooms, trains, views, home, ...folders } = art;
+	const { palette, shades, places, rooms, trains, views, rides, home, ...folders } = art;
 	for (const [letter, all] of Object.entries(shades)) for (const c of all) if (!palette[c] && !shades[c]) say(`art/shades: ${letter} turns into ${c}, which isn't in the palette.`);
 	for (const [place, frames] of [...Object.entries(places).map(([id, sheet]) => [`places/${id}`, sheet] as const), ['home', home.sheet] as const]) for (const [name, { rows }] of Object.entries(frames)) {
 		if (new Set(rows.map((r) => r.length)).size > 1) say(`art/${place} [${name}]: its rows aren't all the same length.`);
@@ -33,18 +34,26 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 	}
 	// A car the file calls special has to look it, or she'd walk into an ordinary one.
 	for (const [line, { special, own }] of Object.entries(content.fleets)) {
-		const id = carOf(line), kit = rooms[id]?.car as Kit | undefined, styles = trains[id]?.styles, laid = kit?.finds ?? {};
+		const id = carOf(line), kit = rooms[id]?.car as Kit | undefined, styles = trains[id]?.styles, laid = kit?.finds ?? {}, ride = rides[id];
 		if (!kit) continue;
 		for (const room of Object.keys(special)) {
 			const kind = Object.entries(kit.kinds).find(([, k]) => k.rooms?.includes(room))?.[0];
 			if (!kind) say(`art/places/${id}/kit.json: no kind of car is for ${room}, which the line's cars.json calls special.`);
 			else if (styles && !styles[kind]) say(`art/places/${id}/outside.json: there's no style for ${kind}.`);
+			if (ride && !ride.looks.some((l) => l.rooms?.includes(room))) say(`art/places/${id}/ride.json: nothing says what's at the windows of ${room} on a quiet ride.`);
 		}
 		for (const n of new Set([...Object.keys(own), ...Object.keys(laid)])) if (!own[n] || !laid[n]) say(`art/places/${id}/kit.json: car ${n} is laid out by hand ${own[n] ? 'in cars.json and not here' : 'here and not in cars.json'}.`);
+		if (ride) for (const n of new Set([...Object.keys(own), ...Object.keys(ride.finds)])) if (!own[n] || !ride.finds[n]) say(`art/places/${id}/ride.json: car ${n} has things of its own ${own[n] ? 'in cars.json and not here' : 'here and not in cars.json'}.`);
 	}
 	for (const [id, w] of Object.entries(views)) for (const draw of passing(w)) if (!places[id]?.[draw]) say(`art/places/${id}/windows.json: it calls for ${draw}, and there's no drawing called that.`);
 	const tones = [...Object.entries(views).flatMap(([id, v]) => Object.entries(v.hours).flatMap(([h, { tone, sun }]) => [tone, sun?.tone].map((t) => [`${id}/windows.json: ${h}`, t] as const))), ...Object.entries(rooms).flatMap(([id, kinds]) => Object.values(kinds).flatMap((r) => ('kinds' in r ? Object.entries(r.kinds).map(([k, { light }]) => [`${id}/kit.json: ${k}`, light?.tone] as const) : [])))];
 	for (const [where, tone] of tones) for (const c of Object.entries(tone ?? {}).flat()) if (!palette[c]) say(`art/places/${where}: ${c} isn't in the palette.`);
+	for (const [id, ride] of Object.entries(rides)) {
+		for (const draw of shown(ride)) if (!places[id]?.[draw]) say(`art/places/${id}/ride.json: it calls for ${draw}, and there's no drawing called that.`);
+		if (!views[id]?.hours.night) say(`art/places/${id}/ride.json: a quiet ride looks out at what's in windows.json, and there's no night in it.`);
+		for (const room of ride.looks.flatMap((l) => l.rooms ?? [])) if (!content.rooms[room]) say(`art/places/${id}/ride.json: there's no content/rooms/${room}.json.`);
+	}
+	for (const draw of aboard(home.camp.riders)) if (!home.sheet[draw]) say(`art/home/kit: there's no drawing called ${draw}.`);
 	for (const { draw } of home.camp.pieces) if (!home.sheet[draw]) say(`art/home/kit: there's no drawing called ${draw}.`);
 	for (const { draw, has } of [...home.camp.pieces, ...home.camp.looks]) if (has !== undefined && !Object.hasOwn(content.keeps, has)) say(`art/home/kit: ${draw} waits for "${has}", and there's no content/keeps/${has}.json.`);
 	for (const { draw } of home.camp.looks) if (!folders.things[draw]) say(`art/home/kit: there's no art/things/${draw}.txt.`);

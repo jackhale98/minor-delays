@@ -1,0 +1,28 @@
+{
+  "window": {"draw": "ride-bay", "left": 9, "top": 23, "wide": 132, "tall": 72},
+  "seat": {"draw": "ride-seat", "top": 144, "her": 41},
+  "straps": {"draw": ["ride-strap", "ride-strap-left", "ride-strap-right"], "at": [22, 116], "top": 18},
+  "number": {"plate": "ride-plate", "digit": "out-", "from": [4, 3], "apart": 6},
+  "looks": [
+    {"rooms": ["car-flooded"], "windows": [["ride-tide"], ["ride-tide", "ride-starfish"]], "seats": ["ride-seat-salt"]},
+    {"rooms": ["car-benches"], "windows": [["ride-paper"], ["ride-taped"]], "seats": ["ride-seat", "ride-seat-patched", "ride-seat", "ride-seat"]},
+    {"rooms": ["car-blackout"], "windows": [["ride-dead", "ride-lantern"], ["ride-dead"]]},
+    {"rooms": ["car-garden"], "windows": [["ride-beans"], ["ride-beans", "ride-planter"]]},
+    {"rooms": ["car-candlepins"], "windows": [["ride-bulbs"], ["ride-bulbs", "ride-pins"]]},
+    {"rooms": ["car-beach"], "windows": [["ride-starfish"], ["ride-bucket"], []], "seats": ["ride-seat-salt"]},
+    {"rooms": ["car-spotless"], "windows": [[]]},
+    {"rooms": ["car-swallowed"], "windows": [["ride-nest"]], "seats": ["ride-seat", "ride-seat-patched"]},
+    {"rooms": ["car-laundry"], "windows": [["ride-wash"]]},
+    {"rooms": ["car-bait"], "windows": [["ride-floats"], ["ride-floats", "ride-tank"]], "seats": ["ride-seat-salt"]},
+    {"rooms": ["car-lost"], "windows": [["ride-paper"], ["ride-lost"], ["ride-guitar"]]},
+    {"windows": [["ride-cup"], ["ride-paper"], []], "seats": ["ride-seat", "ride-seat", "ride-seat-patched", "ride-seat", "ride-seat"]}
+  ],
+  "finds": {
+    "0767": {"windows": [["ride-beans", "ride-planter"], ["ride-beans"]]},
+    "0754": {"windows": [["ride-kettle"], ["ride-wash"]]},
+    "0748": {"windows": [["ride-radio"], ["ride-cup"], ["ride-paper"]]},
+    "0763": {"windows": [["ride-bulbs", "ride-guitar"], ["ride-bulbs"]]}
+  },
+  "tunnel": {"walls": [["view-tunnel", "view-tunnel-light"], ["view-tunnel", "view-tunnel-light"], ["view-tunnel-niche"], ["view-tunnel", "view-tunnel-light"], ["view-tunnel-brick"]], "eyes": "view-eyes", "end": "view-end", "mouth": "view-mouth"},
+  "air": {"goesDark": true, "rails": "view-rails", "fence": "view-fence", "pole": "view-pole", "wires": "view-wires", "stop": "view-stop"}
+}
