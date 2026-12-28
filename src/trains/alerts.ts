@@ -23,15 +23,16 @@ const KINDS: Record<string, AlertKind> = {
 	ELEVATOR_CLOSURE: 'live', ESCALATOR_CLOSURE: 'live', STATION_ISSUE: 'live'
 };
 // Only trouble with the railway itself can be an event. An unknown cause is left out unless it's plainly about a lift or a building.
-const RAILWAY = /^(CONSTRUCTION|MAINTENANCE|ELECTRICAL_WORK|SIGNAL_(PROBLEM|ISSUE)|SWITCH_(PROBLEM|ISSUE)|TRACK_(PROBLEM|WORK)|POWER_PROBLEM|MECHANICAL_(PROBLEM|ISSUE)|DISABLED_TRAIN|TECHNICAL_PROBLEM|TIE_REPLACEMENT|(SEVERE_)?WEATHER|SNOW|HIGH_WINDS|SLIPPERY_RAIL)$/;
+const RAILWAY = /^(CONSTRUCTION|MAINTENANCE|ELECTRICAL_WORK|SIGNAL_(PROBLEM|ISSUE)|SWITCH_(PROBLEM|ISSUE)|TRACK_(PROBLEM|WORK)|POWER_PROBLEM|MECHANICAL_(PROBLEM|ISSUE)|DISABLED_TRAIN|TECHNICAL_PROBLEM|TIE_REPLACEMENT|RAIL_DEFECT|SINGLE_TRACKING|SPEED_RESTRICTION|(SEVERE_)?WEATHER|SNOW|HIGH_WINDS|SLIPPERY_RAIL)$/;
 
 // Someone may be hurt, or in trouble. These never appear, whatever cause the MBTA gives, and a harmless alert lost to this list is a
 // fair price. "Passengers" and "riders" are in most alerts; just one of them is a person something has happened to.
 const PEOPLE = new RegExp([
 	/\b(?:persons?|people|some(?:one|body)|individuals?|(?:bi)?cyclists?|child(?:ren)?|m[ae]n|wom[ae]n|teens?|teenagers?|juveniles?|students?)\b/,
-	/\b(?:customer|rider|passenger|driver|motorist|operator|employee|worker)\b/,
+	/\b(?:customer|rider|passenger|driver|motorist|operator|employee|worker|patron|body)\b/,
+	/\b(?:customers|riders|passengers|patrons)\b[^.]{0,40}\b(?:on|onto|in|into|along|near) the (?:tracks?|tunnels?|right)/,
 	/\bpedestrians?\b(?! (?:bridge|tunnel|walkway|overpass|underpass|path|ramp|access|entrance))/,
-	/medical|paramedic|ambulance|hospital|\bEM[ST]s?\b|responders?|police|security|\bfire|smoke|rescue|evacuat/,
+	/medical|paramedic|ambulance|hospital|\bEM[ST]s?\b|responders?|police|security|\bfire|smoke|rescue|evacuat|overdose|incident/,
 	/\b(?:ill|sick|unruly|unconscious|unresponsive|dead|died|deaths?)\b|injur|fatal|suicid/,
 	/\bfell\b|\bfallen\b(?! (?:trees?|branch|branches|limbs?|wires?))|\bhit\b|struck|strikes?\b|collision|collided|crash|accident|derail/,
 	/assault|altercation|\bfight|disturbance|disorderly|weapon|shooting|\bshots?\b|stabb|threat|suspicious|bomb|vandal/,

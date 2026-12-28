@@ -34,8 +34,8 @@ function oneWay(station: number, now: number, planned: Departure[], live: LiveTr
 	const gaps = planned.map((d, i) => (i ? (d.at - planned[i - 1]!.at) / MINUTE : Infinity));
 	const typical = middle(gaps.filter(Number.isFinite)) ?? 0, night = Math.max(40, typical * 3);
 	const usualAt = (time: number) => middle(gaps.filter((gap, i) => gap <= night && Math.abs(planned[i]!.at - time) < 75 * MINUTE)) ?? typical;
-	const row = (d: Departure, gap: number, time: number): BoardRow => {
-		const usual = usualAt(time), first = gap > night;
+	const row = (d: Departure, gap: number, time: number, first: boolean): BoardRow => {
+		const usual = usualAt(time);
 		return { ...d, gap, usual, first, load: first ? 'busy' : loadOf(gap, usual) };
 	};
 
@@ -56,28 +56,40 @@ function oneWay(station: number, now: number, planned: Departure[], live: LiveTr
 
 	const rows = coming.map(({ departure: d, planned: due }, i) => {
 		const before = coming[i - 1]?.departure.at ?? gone.filter((at) => at <= d.at).sort((a, b) => b - a)[0];
-		// With no live train in front to measure from, it's as far behind the last one as the timetable has it.
-		const k = planned.findIndex((p) => same(p.at, due)), time = due ?? d.at;
-		return row(d, before !== undefined ? (d.at - before) / MINUTE : k >= 0 ? gaps[k]! : usualAt(time), time);
+		// Only the timetable can say it's the first of the day. A long wait at noon is a hole in the service, not the night.
+		const k = planned.findIndex((p) => same(p.at, due)), time = due ?? d.at, first = k >= 0 && gaps[k]! > night;
+		if (before !== undefined) return row(d, (d.at - before) / MINUTE, time, first);
+		// The train in front has finished its trip and left the feed. The gap is what the timetable says, or longer if it must be:
+		// that train left here at least as long ago as it takes to reach the end of the line.
+		const front = planned[k - 1], run = front ? [...front.stops.values()].at(-1)! - front.at : 0;
+		return row(d, first || !front ? gaps[k] ?? usualAt(time) : Math.max(gaps[k]!, (d.at - now + run) / MINUTE), time, first);
 	});
 
 	// The timetable carries on after the last live train, going by when that one was due and not by when it's coming.
-	const last = coming.at(-1), due = Math.max(...coming.map((c) => c.planned ?? c.departure.at));
+	const ahead = coming.filter((c) => c.departure.at >= now), last = ahead.at(-1), due = Math.max(...ahead.map((c) => c.planned ?? c.departure.at));
+	let morning = false;
 	planned.forEach((d, i) => {
-		if (live === null || (last ? d.at > due + MINUTE / 2 && d.at > last.departure.at : d.at > now + EXPECTED)) rows.push(row(d, gaps[i]!, d.at));
+		const first = gaps[i]! > night;
+		if (live === null || (last ? d.at > due + MINUTE / 2 && d.at > last.departure.at : d.at > now + EXPECTED)) {
+			rows.push(row(d, gaps[i]!, d.at, first || morning));
+			morning = false;
+		} else if (!last && d.at >= now) morning ||= first; // the day's first train isn't in the feed yet, so it's still the night
 	});
 	return rows;
 }
 
 /**
- * A new answer from the feed leaves out trains that have gone. One that's being held for a player with a menu open has gone from
- * the real platform but not from theirs, so it's kept until the platform's own clock reaches it.
+ * Joins a new answer from the feed to what was already known. The feed drops each stop as a train leaves it, and drops the train at
+ * the end of its trip. Remembering the last hour of them keeps two things right: how far behind the train in front the next one is,
+ * and a train that's being held for a player with a menu open, which has gone from the real platform but not from theirs.
  */
-export function keepHeld(before: LiveTrip[], fresh: LiveTrip[], station: number, platform: number, real: number): LiveTrip[] {
-	const leaves = (trip: LiveTrip) => trip.stops.find((s) => s.station === station)?.leaves ?? null;
-	const held = before.filter((trip) => {
-		const at = leaves(trip);
-		return at !== null && at >= platform && at < real && !fresh.some((f) => f.trip === trip.trip && leaves(f) !== null);
-	});
-	return [...fresh.filter((f) => !held.some((h) => h.trip === f.trip)), ...held];
+export function remember(before: LiveTrip[], fresh: LiveTrip[], real: number): LiveTrip[] {
+	const found = new Map(fresh.map((trip) => [trip.trip, trip]));
+	for (const old of before) {
+		const now = found.get(old.trip);
+		// Trains can leave a little before they were expected to. A stop further off than that has been canceled, not made.
+		const made = old.stops.filter((s) => { const at = s.leaves ?? s.at; return at < real + MINUTE && at > real - 60 * MINUTE && !now?.stops.some((n) => n.station === s.station); });
+		if (made.length) found.set(old.trip, { ...old, stops: [...made, ...(now?.stops ?? [])].sort((a, b) => a.at - b.at) });
+	}
+	return [...found.values()];
 }

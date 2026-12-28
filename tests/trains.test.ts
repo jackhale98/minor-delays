@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { lines } from '../src/content/index.ts';
-import { board, keepHeld, loadOf } from '../src/trains/board.ts';
+import { board, loadOf, remember } from '../src/trains/board.ts';
 import { hourOfDay, serviceDay } from '../src/trains/clock.ts';
 import { FeedBusy, MbtaFeed, readTrains, readTrips, RequestBudget, type Answer } from '../src/trains/mbta.ts';
 import { HOLD, PlatformClock } from '../src/trains/platform-clock.ts';
@@ -198,14 +198,46 @@ describe('the departure board', () => {
 		expect(soon(board(line, timetable, MAVERICK, noon, []))).toBe(0);
 		expect(soon(board(line, timetable, MAVERICK, noon, null))).toBeGreaterThan(3);
 	});
-	test('keeps a train that\'s being held for a player, and only that one', () => {
+	test('keeps a train that\'s being held for a player', () => {
 		const before = running(noon, 0), next = board(line, timetable, MAVERICK, noon, before)[0]!;
 		const real = next.at + 6e4, platform = next.at - 3e4, fresh = running(real, 0);
 		expect(board(line, timetable, MAVERICK, platform, fresh)[0]!.trip).not.toBe(next.trip);
-		const kept = keepHeld(before, fresh, MAVERICK, platform, real);
-		expect(board(line, timetable, MAVERICK, platform, kept)[0]).toMatchObject({ trip: next.trip, at: next.at });
-		expect(new Set(kept.map((t) => t.trip)).size).toBe(kept.length);
-		expect(keepHeld(before, fresh, MAVERICK, real, real)).toEqual(fresh);
+		const known = remember(before, fresh, real), [held] = board(line, timetable, MAVERICK, platform, known);
+		expect(held).toMatchObject({ trip: next.trip, at: next.at });
+		expect([...held!.stops.keys()]).toEqual([...next.stops.keys()]);
+		expect(board(line, timetable, MAVERICK, real, known)[0]!.trip).not.toBe(next.trip);
+	});
+	test('keeps a held train that left early, but not one that was canceled', () => {
+		const before = running(noon, 0), [next, later] = board(line, timetable, MAVERICK, noon, before).filter((r) => r.direction === 1), real = next!.at - 1e4;
+		const fresh = running(real, 0).filter((t) => t.trip !== later!.trip).map((t) => (t.trip === next!.trip ? { ...t, stops: t.stops.filter((x) => x.station !== MAVERICK) } : t));
+		const rows = board(line, timetable, MAVERICK, real - 3e4, remember(before, fresh, real));
+		expect(rows.some((r) => r.trip === next!.trip)).toBe(true);
+		expect(rows.some((r) => r.trip === later!.trip)).toBe(false);
+	});
+	test('knows a hole in the service from the night, and packs the train after it', () => {
+		const from = noon, to = noon + 50 * 6e4;
+		for (const where of [MAVERICK, station('Wonderland')]) for (const wait of [0, 5, 20]) {
+			const now = from + wait * 6e4, here = (t: LiveTrip) => t.stops.find((x) => x.station === where)?.leaves ?? 0;
+			const known = running(now, 0, around(noon)).filter((t) => !(here(t) > from && here(t) < to)), rows = board(line, timetable, where, now, known);
+			expect(shiftKind(rows, now, NY), `${line.stations[where]!.name}, ${wait} minutes in`).toBe('day');
+			expect(rows.filter((r) => r.live)[0]!.load).toBe('packed');
+		}
+	});
+	test('remembers the train in front after it has finished its trip', () => {
+		// Two trains in a row are canceled close to the end of the line, so the one after them is packed until it comes.
+		const where = station('State'), all = around(noon), here = (d: Departure) => d.stops.get(where) ?? 0;
+		const west = all.filter((d) => d.direction === 0 && here(d) > noon).sort((a, b) => here(a) - here(b)), [, x, y, next] = west as [Departure, Departure, Departure, Departure];
+		let known: LiveTrip[] = [];
+		const loads = new Set<string>();
+		for (let now = noon; now < here(next); now += 3e4) {
+			known = remember(known, running(now, 0, all.filter((d) => d !== x && d !== y)), now);
+			loads.add(board(line, timetable, where, now, known).find((r) => r.trip === next.trip)!.load);
+		}
+		expect([...loads]).toEqual(['packed']);
+	});
+	test('is still the night when the feed hasn\'t listed the first train yet', () => {
+		const five = at('2026-12-30T05:00:00-05:00');
+		expect(shiftKind(board(line, timetable, MAVERICK, five, []), five, NY)).toBe('owl');
 	});
 });
 

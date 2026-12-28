@@ -23,7 +23,8 @@ test('a real morning of delays: the signal problem covers the whole line, and th
 const PEOPLE = [
 	'a medical emergency', 'police activity', 'a person on the tracks', 'an unauthorized person', 'a passenger struck by a train', 'smoke in the station', 'an investigation',
 	'a rider who fell onto the tracks', 'a customer on the tracks', 'someone on the tracks', 'a passenger being hit by a train', 'a pedestrian strike', 'an ill customer', 'an assault', 'a car accident',
-	'an unruly rider', 'a disturbance on board', 'EMS on the scene', 'first responders at Airport', 'a security incident', 'people on the tracks', 'a trespasser', 'an emergency', 'a fire', 'a derailment'
+	'an unruly rider', 'a disturbance on board', 'EMS on the scene', 'first responders at Airport', 'a security incident', 'people on the tracks', 'a trespasser', 'an emergency', 'a fire', 'a derailment',
+	'passengers on the tracks', 'riders walking in the tunnel', 'a body on the tracks', 'a patron on the tracks', 'an incident at Airport', 'an overdose'
 ];
 test.each(PEOPLE)('never shows "%s", whatever cause is given', (what) => {
 	for (const cause of ['UNKNOWN_CAUSE', 'SIGNAL_PROBLEM', 'TRACK_PROBLEM', 'MAINTENANCE']) for (const effect of ['DELAY', 'SUSPENSION', 'STATION_ISSUE']) {

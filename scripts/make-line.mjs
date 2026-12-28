@@ -29,7 +29,8 @@ async function describe() {
   const parts = new Map((stops.included ?? []).map((s) => [s.id, s.attributes]));
   // Every platform for this kind of train, not only the ones in the timetable: the live feed is exact about which end track it's on.
   const platforms = (s) => (s.relationships.child_stops?.data ?? []).map((c) => c.id).filter((id) => parts.get(id)?.location_type === 0 && parts.get(id).vehicle_type === about.type).sort();
-  const stations = stops.data.map((s) => ({ id: s.id, name: s.attributes.name, platforms: platforms(s) }));
+  // Some ferry docks have no separate platforms. The dock is the platform.
+  const stations = stops.data.map((s) => ({ id: s.id, name: s.attributes.name, platforms: platforms(s).length ? platforms(s) : [s.id] }));
   // The game counts direction 1 up the list. The MBTA lists some lines the other way round.
   const where = new Map(stations.flatMap((s, i) => [s.id, ...s.platforms].map((id) => [id, i])));
   const trip = calls.flat().find((c) => c.attributes.direction_id === 1)?.relationships.trip.data.id;
