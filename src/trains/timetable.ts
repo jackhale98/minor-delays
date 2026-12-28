@@ -1,6 +1,9 @@
-import type { Line, Timetable } from '../content/types.ts';
+import type { Direction, Line, Timetable } from '../content/types.ts';
 import { serviceDay } from './clock.ts';
 import type { Departure } from './types.ts';
+
+/** `ends` is when the timetable has it at its last station. */
+export const serviceOf = (direction: Direction, to: number, ends: number): string => `${direction}-${to}-${Math.round(ends / 6e4)}`;
 
 /** Every timetabled train leaving a station between two moments, in order. Trains that end there don't leave, so aren't included. */
 export function scheduled(line: Line, timetable: Timetable, station: number, from: number, to: number): Departure[] {
@@ -16,7 +19,7 @@ export function scheduled(line: Line, timetable: Timetable, station: number, fro
 				const time = (i: number) => day.start + (start + pattern.minutes[i]!) * 6e4, at = time(here);
 				if (at < from || at > to) continue;
 				found.push({
-					trip: `${day.date}-${pattern.direction}-${n}-${start}`, direction: pattern.direction, to: pattern.stops.at(-1)!, at, live: false,
+					trip: `${day.date}-${pattern.direction}-${n}-${start}`, service: serviceOf(pattern.direction, pattern.stops.at(-1)!, time(pattern.stops.length - 1)), direction: pattern.direction, to: pattern.stops.at(-1)!, at, live: false,
 					stops: new Map(pattern.stops.slice(here).map((stop, i) => [stop, time(here + i)]))
 				});
 			}

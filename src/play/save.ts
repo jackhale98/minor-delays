@@ -1,3 +1,4 @@
+import type { Purse } from '../rules/finds.ts';
 import type { Camp } from '../rules/state.ts';
 import type { Store } from '../trains/timetable-store.ts';
 
@@ -12,9 +13,10 @@ export interface Save {
 	quiet: boolean;
 	/** The trip you're on, as it was at the last lit platform. */
 	camp: Camp | null;
+	purse: Purse;
 }
 const KEY = 'minor-delays.save';
-const fresh = (): Save => ({ version: 2, lit: [], weapon: '', seen: [], quiet: false, camp: null });
+const fresh = (): Save => ({ version: 2, lit: [], weapon: '', seen: [], quiet: false, camp: null, purse: { cents: 0, tickets: {} } });
 
 /** The device's storage. Some browsers block it, and then this one forgets everything when the page closes. */
 export function deviceStore(): Store {
@@ -34,6 +36,9 @@ export function load(store: Pick<Store, 'getItem'>): Save {
 		if (typeof old.weapon === 'string') save.weapon = old.weapon;
 		save.seen = words(old.seen);
 		save.quiet = old.quiet === true;
+		const whole = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) > 0;
+		if (whole(old.purse?.cents)) save.purse.cents = old.purse.cents;
+		for (const [zone, n] of Object.entries(old.purse?.tickets ?? {})) if (whole(n)) save.purse.tickets[zone] = n;
 		// The rules look at it closely before they use it.
 		if (old.camp && typeof old.camp === 'object') save.camp = old.camp;
 	} catch { /* unreadable, so start again */ }

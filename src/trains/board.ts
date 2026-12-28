@@ -1,5 +1,5 @@
 import type { Direction, Line, Timetable } from '../content/types.ts';
-import { scheduled } from './timetable.ts';
+import { scheduled, serviceOf } from './timetable.ts';
 import type { BoardRow, Departure, LiveTrip, Load } from './types.ts';
 
 const MINUTE = 6e4;
@@ -44,9 +44,9 @@ function oneWay(station: number, now: number, planned: Departure[], live: LiveTr
 	for (const trip of live ?? []) {
 		const here = trip.stops.findIndex((s) => s.station === station), next = trip.stops[0];
 		if (here >= 0) {
-			const { leaves, planned } = trip.stops[here]!, stops = trip.stops.slice(here);
+			const { leaves, planned } = trip.stops[here]!, stops = trip.stops.slice(here), { station: to, planned: ends } = stops.at(-1)!;
 			if (leaves === null || stops.length < 2) continue;
-			coming.push({ planned, departure: { trip: trip.trip, direction, to: stops.at(-1)!.station, at: leaves, live: true, stops: new Map(stops.map((s, i) => [s.station, i ? s.at : leaves])) } });
+			coming.push({ planned, departure: { trip: trip.trip, service: ends === null ? trip.trip : serviceOf(direction, to, ends), direction, to, at: leaves, live: true, stops: new Map(stops.map((s, i) => [s.station, i ? s.at : leaves])) } });
 		} else if (next) {
 			const was = planned.find((d) => same(d.stops.get(next.station), next.planned));
 			if (was) gone.push(was.at + (next.leaves ?? next.at) - next.planned!);
@@ -54,10 +54,10 @@ function oneWay(station: number, now: number, planned: Departure[], live: LiveTr
 	}
 	coming.sort((a, b) => a.departure.at - b.departure.at);
 
-	const rows = coming.map(({ departure: d, planned: due }, i) => {
-		const before = coming[i - 1]?.departure.at ?? gone.filter((at) => at <= d.at).sort((a, b) => b - a)[0];
+	const rows = coming.map(({ departure, planned: due }, i) => {
+		const before = coming[i - 1]?.departure.at ?? gone.filter((at) => at <= departure.at).sort((a, b) => b - a)[0];
 		// Only the timetable can say it's the first of the day. A long wait at noon is a hole in the service, not the night.
-		const k = planned.findIndex((p) => same(p.at, due)), time = due ?? d.at, first = k >= 0 && gaps[k]! > night;
+		const k = planned.findIndex((p) => same(p.at, due)), d = { ...departure, service: planned[k]?.service ?? departure.service }, time = due ?? d.at, first = k >= 0 && gaps[k]! > night;
 		if (before !== undefined) return row(d, (d.at - before) / MINUTE, time, first);
 		// The train in front has finished its trip and left the feed. The gap is what the timetable says, or longer if it must be:
 		// that train left here at least as long ago as it takes to reach the end of the line.

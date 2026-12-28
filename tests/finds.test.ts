@@ -1,0 +1,113 @@
+import { describe, expect, test } from 'vitest';
+import { checkFight, fightContent } from '../src/content/fight.ts';
+import { REAL } from '../src/content/index.ts';
+import { byZone, cargo, type Found, kept, look, pocket } from '../src/rules/finds.ts';
+import { report } from '../src/rules/report.ts';
+import { Shift } from '../src/rules/shift.ts';
+import { money } from '../src/play/words.ts';
+import { load } from '../src/play/save.ts';
+import { board, f, HOME, light, line, places, RIVET, run, start, stations } from './rules.ts';
+
+const [CARD, TICKET] = (['cents', 'zone'] as const).map((does) => Object.keys(fightContent.finds).find((id) => fightContent.finds[id]!.worth.do === does)!) as [string, string];
+const trips = Array.from({ length: 400 }, (_, i) => `7${i}4410`), tripWith = (find: string) => trips.find((t) => cargo(fightContent, t) === find)!;
+const arrive = (s: Shift) => { s.run.health = s.run.full; Object.assign(f(s), { growth: [], left: 0.01, jolt: null, nextWave: 1e6 }); run(s, 2); while (s.run.phase === 'choose') s.choose(s.run.offers[0]!); };
+/** What turns up at each stop on the way out, many times over. */
+const finds = (find: string, stops: number) => Array.from({ length: 200 }, (_, seed) => { const s = start(RIVET, { seed }); s.run.train = { service: tripWith(find) } as never; s.run.at = HOME + stops; return look(fightContent, s.run).worth; });
+const mean = (all: number[]) => all.reduce((a, b) => a + b, 0) / all.length;
+
+describe('what a train carries', () => {
+	test('is the same for everyone, and about as often one as the other', () => {
+		const all = trips.map((t) => cargo(fightContent, t));
+		expect(trips.map((t) => cargo(fightContent, t))).toEqual(all);
+		for (const find of [CARD, TICKET]) expect(all.filter((c) => c === find).length / all.length).toBeCloseTo(0.5, 0);
+	});
+	test('there\'s something to find on foot', () => expect(cargo(fightContent, null)).toBe(CARD));
+	test('is worth more farther out', () => {
+		for (const find of [CARD, TICKET]) for (const [near, far] of [[1, 3], [3, 6]] as const) expect(mean(finds(find, far))).toBeGreaterThan(mean(finds(find, near)));
+		expect(finds(CARD, 1).every((c) => c >= 35 && c % 5 === 0)).toBe(true);
+		const { zones } = fightContent.finds[TICKET]!.worth as { zones: string[] };
+		expect(new Set(finds(TICKET, 1).map((z) => zones[z]))).toEqual(new Set(['1A', '1']));
+	});
+});
+
+describe('a trip', () => {
+	test('finds one thing at each new stop, and nothing where it\'s been', () => {
+		const s = start();
+		board(s, { service: tripWith(TICKET) });
+		arrive(s); s.ride(120); arrive(s);
+		expect(s.run.found.map((x) => x.find)).toEqual([TICKET, TICKET]);
+		s.getOff(); light(s);
+		board(s, { service: tripWith(CARD), direction: 0, to: stations[0]! });
+		arrive(s); s.ride(120); arrive(s);
+		expect(s.run).toMatchObject({ at: HOME, found: { length: 2 } });
+		s.getOff();
+		expect(kept(s.run)).toEqual(s.run.found);
+	});
+	test('holding a platform and killing growth earn nothing', () => {
+		const s = start();
+		s.run.health = s.run.full = 1e6;
+		run(s, 70, (t) => ({ x: Math.sin(t), y: 0 }));
+		expect(s.run.killed + s.run.paid).toBeGreaterThan(1);
+		expect(s.run.found).toEqual([]);
+	});
+	test('a camp remembers what\'s in your pockets, and an old one had none', () => {
+		const s = start();
+		board(s); arrive(s); s.getOff(); light(s);
+		const camp = s.camp()!, now = { kind: 'day', line: line.id, stations, places, lit: [...s.run.lit] };
+		expect(Shift.wake(fightContent, camp, now)!.run.found).toEqual(s.run.found);
+		const { found: _, ...old } = camp;
+		expect(Shift.wake(fightContent, old as never, now)!.run.found).toEqual([]);
+	});
+	test('damage to what was found loses only that', () => {
+		const s = start();
+		board(s); arrive(s); s.getOff(); light(s);
+		const camp = s.camp()!, now = { kind: 'day', line: line.id, stations, places, lit: [...s.run.lit] }, good = [{ find: CARD, worth: 35 }, { find: TICKET, worth: 0 }], zones = (fightContent.finds[TICKET]!.worth as { zones: string[] }).zones.length;
+		const bad = [{ find: 'gone', worth: 1 }, { find: CARD, worth: null }, { find: CARD, worth: -500 }, { find: CARD, worth: 0.5 }, { find: TICKET, worth: zones }, { find: 7, worth: 7 }, { worth: 5 }, null, 'x', []];
+		const wake = (found: unknown) => Shift.wake(fightContent, { ...camp, found } as never, now);
+		expect(wake([bad[0], good[0], ...bad.slice(1), good[1]])!.run).toMatchObject({ found: good, at: s.run.at, cleared: s.run.cleared });
+		for (const found of [null, 7, 'x', {}]) expect(wake(found)!.run.found).toEqual([]);
+	});
+	test('giving up costs the same as going down, and is told apart', () => {
+		const s = start();
+		board(s); arrive(s);
+		s.giveUp();
+		expect(s.run).toMatchObject({ phase: 'over', end: 'gave-up' });
+		expect(report(s.run, 'x').end).toBe('gave-up');
+		s.getOff();
+		expect(s.run.end).toBe('gave-up');
+	});
+});
+
+describe('what you keep', () => {
+	const card = (worth: number): Found => ({ find: CARD, worth }), ticket = (worth: number): Found => ({ find: TICKET, worth }), all = [card(35), ticket(1), card(610), card(120), ticket(4)];
+	test('is all of it if you get home, and half if you don\'t, best first', () => {
+		expect(kept({ found: all, end: 'home' })).toEqual(all);
+		expect(kept({ found: all, end: 'down' })).toEqual([card(610), card(35), ticket(4)]);
+		expect(kept({ found: all, end: 'gave-up' })).toEqual(kept({ found: all, end: 'down' }));
+		expect(kept({ found: [], end: 'down' })).toEqual([]);
+		expect(kept({ found: [card(35)], end: 'down' })).toEqual([card(35)]);
+	});
+	test('adds up at home, by zone', () => {
+		const purse = pocket(fightContent, { cents: 100, tickets: { 3: 1 } }, all);
+		expect(purse).toEqual({ cents: 865, tickets: { 1: 1, 3: 1, 4: 1 } });
+		expect(pocket(fightContent, purse, [{ find: 'gone', worth: 5 }, ticket(99)])).toEqual(purse);
+	});
+	test('lists tickets from the nearest zone out', () => {
+		expect(byZone(fightContent, { 10: 1, 2: 3, '1A': 1, gone: 1, 1: 2 }).map(([zone]) => zone)).toEqual(['1A', '1', '2', '10', 'gone']);
+	});
+	test('is said the way a person would', () => expect([35, 100, 610, 1205].map(money)).toEqual(['35 cents', '$1.00', '$6.10', '$12.05']));
+	test('a damaged purse costs only the damaged part', () => {
+		const read = (purse: unknown) => load({ getItem: () => JSON.stringify({ version: 2, lit: ['x'], purse }) }).purse;
+		expect(read({ cents: 40, tickets: { 3: 2, 4: -1, 5: 'x' } })).toEqual({ cents: 40, tickets: { 3: 2 } });
+		for (const broken of [null, 7, { cents: -4 }, { cents: 1.5, tickets: 'abc' }]) expect(read(broken)).toEqual({ cents: 0, tickets: {} });
+	});
+});
+
+describe('finds are checked', () => {
+	const broken = (spoil: (c: typeof fightContent) => void) => { const c = structuredClone(fightContent); spoil(c); return checkFight(c, REAL).join('\n'); };
+	test('their words fit, and something can be found on foot', () => {
+		expect(broken((c) => { c.finds[CARD]!.text = 'A card'; })).toContain('needs {worth}');
+		expect(broken((c) => { c.finds[CARD]!.board = 'Old fare cards'; })).toContain('too long for the board');
+		expect(broken((c) => { delete c.finds[CARD]!.onFoot; })).toContain('nothing to find on foot');
+	});
+});

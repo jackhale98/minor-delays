@@ -1,4 +1,5 @@
 import type { FightContent, RoomKind, Touch } from './content.ts';
+import type { Found } from './finds.ts';
 
 // The whole state of a shift is plain data, so it can be saved at any moment, sent anywhere and picked up exactly where it was.
 
@@ -120,7 +121,7 @@ export interface Run {
 	/** The place each station belongs to. */
 	places: { open: boolean; madeOf: Record<string, string> }[];
 	/** The train, or null on foot. `to` is the id of the last station it goes to. */
-	train: { trip: string; to: string; load: string; voice: string; cars: string[] } | null;
+	train: { trip: string; service: string; to: string; load: string; voice: string; cars: string[] } | null;
 	direction: 0 | 1;
 	/** Stops made so far, and the stations reached. Each one pays once a trip, so going back and forth gets you nothing. */
 	stops: number; been: number[];
@@ -130,16 +131,16 @@ export interface Run {
 	offers: string[]; more: number; from: 'stop' | 'wait' | null;
 	/** Rewards already given for holding the platform. */
 	paid: number;
-	/** The ids of the stations lit on this trip. */
-	cleared: string[];
+	/** The ids of the stations lit on this trip, and what's in your pockets. */
+	cleared: string[]; found: Found[];
 	/** How it ended: got home, or went down. */
-	end: 'home' | 'down' | null;
+	end: 'home' | 'down' | 'gave-up' | null;
 	log: Log;
 	fight: Fight | null;
 }
 
 /** A trip that's stopped for the night, at a lit station. It's all there is to know to go on from there. */
-export type Camp = Pick<Run, 'version' | 'seed' | 'ids' | 'weapon' | 'powers' | 'health' | 'full' | 'line' | 'stops' | 'killed' | 'paid' | 'log'> & { at: string; home: string; been: string[]; cleared: string[] };
+export type Camp = Pick<Run, 'version' | 'seed' | 'ids' | 'weapon' | 'powers' | 'health' | 'full' | 'line' | 'stops' | 'killed' | 'paid' | 'found' | 'log'> & { at: string; home: string; been: string[]; cleared: string[] };
 
 /** What a shift leaves behind for balancing. See report.ts. */
 export interface Log {

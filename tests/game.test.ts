@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { home, lines } from '../src/content/index.ts';
 import { scheduled } from '../src/trains/timetable.ts';
+import { fightContent } from '../src/content/fight.ts';
+import { cargo } from '../src/rules/finds.ts';
+import { money } from '../src/play/words.ts';
 import type { Game } from '../src/play/game.svelte.ts';
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
 
@@ -39,6 +42,11 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
+/** What a screen says, as a player would read it. */
+async function reads(screen: 'Between' | 'Hud', game: Game): Promise<string> {
+	const [{ render }, { default: view }] = await Promise.all([import('svelte/server'), screen === 'Hud' ? import('../src/play/Hud.svelte') : import('../src/play/Between.svelte')]);
+	return render(view, { props: { game } }).body.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;|’/g, '\'').replace(/\s+/g, ' ');
+}
 /** Home, and its platforms, as the feed names them. */
 const { stations } = lines.get(LINE)!.line, at = stations.findIndex((s) => s.id === HOME), here = [HOME, ...stations[at]!.platforms];
 const wait = (seconds: number) => vi.advanceTimersByTimeAsync(seconds * 1e3);
@@ -636,7 +644,10 @@ describe('out and back', () => {
 		const again = await open('2026-12-31T17:00:00Z');
 		expect(again).toMatchObject({ screen: 'play', safe: true, away: true });
 		expect(peek(again)).toMatchObject({ at: where, powers, health });
-		again.pause(); again.quit();
+		again.pause(); again.giveUp();
+		expect(again).toMatchObject({ screen: 'end', ended: { home: false } });
+		expect(camp()).toBeNull();
+		again.quit();
 		expect(again).toMatchObject({ away: false, safe: true });
 		expect(camp()).toBeNull();
 	});
@@ -657,7 +668,72 @@ describe('out and back', () => {
 		game.getOff();
 		expect(game).toMatchObject({ screen: 'end', ended: { home: true, cleared: [stations[home + (out ? 1 : -1)]!.name] } });
 		expect(camp()).toBeNull();
+		// One stop, so one thing to bring home.
+		expect(game.ended).toMatchObject({ kept: { length: 1 }, lost: false });
+		expect(game.purse).toEqual(game.ended.kept);
+		expect(JSON.parse(kept.get('minor-delays.save')!).purse).not.toEqual({ cents: 0, tickets: {} });
 	}, 20e3);
+	test('what a train carries is on the board, and it\'s the same train to the feed and to the timetable', async () => {
+		const carries = async (live: typeof feed) => {
+			feed = live;
+			const game = await open(NOON);
+			await wait(1.5);
+			expect(game.feed).toBe(live ? 'live' : 'timetable');
+			return Object.fromEntries(game.board.map((r) => [r.trip.replace('live-', ''), r.cargo]));
+		};
+		vi.setSystemTime(new Date(NOON));
+		const want = Object.fromEntries(due(at, 1).map((d) => [d.trip, fightContent.finds[cargo(fightContent, d.service)]!.board]));
+		// The feed gives them other names, and says when each was due.
+		const planned = () => {
+			const answer = twin(at)();
+			return { data: answer.data.map((d) => ({ ...d, relationships: { ...d.relationships, schedule: { data: { id: d.id } } } })), included: answer.data.map(({ id, attributes }) => ({ id, attributes })) };
+		};
+		const [a, b] = [await carries(null), await carries(planned)];
+		expect(new Set(Object.values(a)).size).toBe(2);
+		expect(want).toMatchObject(a);
+		expect(b).toEqual(a);
+		expect(await reads('Hud', await open(NOON))).toContain(Object.values(a)[0]);
+	});
+	test('you\'re told what you found, what\'s on you and what you have, and home adds it all up once', async () => {
+		near({ purse: { cents: 100, tickets: { 3: 2 } } });
+		const game = await open(NOON), services = new Map(due(at).map((d) => [d.trip, d.service]));
+		await ride(game);
+		// It has what the board said it had.
+		expect(peek(game).train!.service).toBe(services.get(peek(game).train!.trip));
+		const fight = peek(game).fight!;
+		heal(game);
+		Object.assign(fight, { growth: [], nextWave: 1e6, jolt: null, left: 0.1 });
+		await until(() => game.screen === 'choose', 15);
+		const [it] = peek(game).found, f = fightContent.finds[it!.find]!, worth = f.worth.do === 'cents' ? money(it!.worth) : `Zone ${f.worth.zones[it!.worth]}`;
+		expect(await reads('Between', game)).toContain(`${f.text.replace('{worth}', worth)}. Take a power.`);
+		for (let i = 0; i < 6 && game.screen === 'choose'; i++) { await wait(0.5); game.choose(game.offers[0]!); }
+		expect(await reads('Between', game)).toMatch(new RegExp(`On you: .*${worth.replace('$', '\\$')}`));
+		await wait(0.5);
+		game.getOff();
+		await wait(1);
+		// Home the short way.
+		Object.assign(peek(game), { at: peek(game).home, phase: 'fork' });
+		game.getOff();
+		const purse = () => JSON.parse(kept.get('minor-delays.save')!).purse, after = purse();
+		expect(after).toEqual(f.worth.do === 'cents' ? { cents: 100 + it!.worth, tickets: { 3: 2 } } : { cents: 100, tickets: { 3: 2, [f.worth.zones[it!.worth]!]: 1 } });
+		// A second tap, or anything else that ends it again, isn't paid.
+		game.getOff(); game.giveUp();
+		expect(purse()).toEqual(after);
+		game.quit();
+		await wait(1);
+		game.screen = 'weapons';
+		const { cents, tickets } = after;
+		expect(await reads('Between', game)).toContain(`You have ${money(cents)}`);
+		for (const zone of Object.keys(tickets)) expect(await reads('Between', game)).toContain(`Zone ${zone} ticket`);
+	});
+	test('getting off where the lights are already on is a camp too', async () => {
+		near();
+		const game = await open(NOON);
+		await rest(game);
+		const { at: where, powers } = structuredClone(peek(game));
+		expect(camp()).toMatchObject({ at: stations[where]!.id, powers, cleared: [] });
+		expect(peek(await open(NOON))).toMatchObject({ at: where, powers });
+	});
 	test('a damaged camp opens the game at home', async () => {
 		for (const camp of [{}, { version: 1, at: 'nowhere' }, 7, { version: 1, line: LINE, at: stations[at + 1]!.id, home: HOME, been: null }]) {
 			kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME, stations[at + 1]!.id], weapon: '', seen: [], quiet: false, camp }));

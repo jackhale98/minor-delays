@@ -1,4 +1,5 @@
 import { atPlatform } from './fight.ts';
+import type { Found } from './finds.ts';
 import type { Log, Run } from './state.ts';
 
 /**
@@ -11,11 +12,11 @@ export interface Report extends Log {
 	balance: string;
 	weapon: string; kind: string; alert: string | null;
 	line: string; from: string; to: string; stops: number;
-	/** The stations lit on the way. */
-	cleared: string[];
+	/** The stations lit on the way, and what was found. */
+	cleared: string[]; found: Found[];
 	/** Which way you were going at the end, or null if you never left home. */
 	direction: 0 | 1 | null;
-	end: 'home' | 'down';
+	end: 'home' | 'down' | 'gave-up';
 	health: number; killed: number;
 }
 
@@ -23,7 +24,7 @@ export function report(run: Run, balance: string): Report {
 	if (run.phase !== 'over') throw new Error('The shift isn\'t over');
 	const { log } = run;
 	return {
-		version: 1, balance, weapon: run.weapon, kind: run.kind, alert: run.alert?.kind ?? null, cleared: [...run.cleared],
+		version: 1, balance, weapon: run.weapon, kind: run.kind, alert: run.alert?.kind ?? null, cleared: [...run.cleared], found: structuredClone(run.found),
 		line: run.line, from: run.stations[run.home]!, to: run.stations[run.at]!, stops: run.stops, direction: run.stops || (run.fight && !atPlatform(run.fight)) ? run.direction : null, end: run.end!,
 		health: run.health, killed: run.killed, ...structuredClone(log), rooms: log.rooms.map((r) => ({ ...r, seconds: Math.round(r.seconds) }))
 	};

@@ -155,6 +155,25 @@ export interface Room {
 	hidden?: boolean;
 }
 
+export type Worth =
+	/** Money, in cents. It's from `from` to `to`, and `to` goes up by `perStop` for each stop from home. */
+	| { do: 'cents'; from: number; to: number; perStop: number }
+	/** A ticket. The zones are in order, one more for each stop from home, and `luck` is the chance of the next one up. */
+	| { do: 'zone'; zones: string[]; luck: number };
+/** Something people left behind. There's one at every stop, and the train you came on decides which. */
+export interface Find {
+	name: string;
+	/** What the board calls it. */
+	board: string;
+	/** What it's called when it turns up. {worth} is the money or the zone. */
+	text: string;
+	worth: Worth;
+	/** What there is to find when you walk. */
+	onFoot?: boolean;
+	/** Retired. It's kept for old saves and reports, and never turns up again. */
+	hidden?: boolean;
+}
+
 export interface ShiftKind { name: string; text: string; growth: number; toughness: number; speed: number; charging: number }
 export interface LoadKind { name: string; growth: number; powers: number }
 export interface AlertEffect { name: string; text: string; dark?: number; ride?: number; shorts?: boolean }
@@ -168,6 +187,7 @@ export interface FightContent {
 	enemies: Record<string, Enemy>;
 	things: Record<string, Thing>;
 	rooms: Record<string, Room>;
+	finds: Record<string, Find>;
 	voices: Record<string, { name: string; color: string }>;
 	shifts: { kinds: Record<string, ShiftKind>; loads: Record<string, LoadKind>; alerts: Record<string, AlertEffect> };
 }

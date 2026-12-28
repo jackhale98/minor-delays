@@ -10,4 +10,6 @@ export const nextTime = (left: number): string => (left < 55e3 ? `${Math.max(1, 
 export const minutes = (seconds: number): string => `${Math.max(1, Math.round(seconds / 60))} min`;
 /** One stop, two stops. */
 export const count = (n: number, one: string, more = `${one}s`): string => `${n} ${n === 1 ? one : more}`;
+/** 35 cents, or $6.10. */
+export const money = (cents: number): string => (cents < 100 ? `${cents} cents` : `$${(cents / 100).toFixed(2)}`);
 export const list = (names: string[]): string => (names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);

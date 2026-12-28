@@ -1,0 +1,7 @@
+{
+  "name": "Fare cards",
+  "board": "Cards",
+  "text": "A fare card with {worth} on it",
+  "worth": { "do": "cents", "from": 35, "to": 120, "perStop": 55 },
+  "onFoot": true
+}

@@ -16,7 +16,7 @@
 	{#if game.closed}
 		<div class="board"><p class="wide">Last train gone.{game.first ? ` First train ${game.first}` : ''}</p></div>
 	{:else if game.board.length}
-		<div class="board">{#if game.feed !== 'live'}<p class="wide source">On the timetable</p>{/if}{#each game.board as row (row.trip)}<p class={{ later: !row.here }}><b>{row.to}</b><span>{row.when}</span><span>{row.load}</span></p>{/each}{#if game.safe && game.alert}<p class="wide trouble">{where}. {game.content.shifts.alerts[game.alert.kind]!.name}.</p>{/if}</div>
+		<div class="board">{#if game.feed !== 'live'}<p class="wide source">On the timetable</p>{/if}{#each game.board as row (row.trip)}<p class={{ later: !row.here }}><b>{row.to}</b><span>{row.when}</span><span>{row.load}</span><span>{row.cargo}</span></p>{/each}{#if game.safe && game.alert}<p class="wide trouble">{where}. {game.content.shifts.alerts[game.alert.kind]!.name}.</p>{/if}</div>
 	{:else if game.title}
 		<div class="top"><p>{game.title}</p><div class="bar"><i style:width="{game.progress * 100}%"></i></div></div>
 	{/if}
@@ -39,7 +39,7 @@
 	.top{position:absolute;top:.6em;left:10em;right:5em;text-align:center;text-shadow:0 2px 0 var(--ink);font-family:"Pixelify Sans",sans-serif;font-weight:700;line-height:1.1}
 	.bar{width:13em;height:6px;background:var(--ink);margin:.35em auto 0}
 	.bar i{display:block;height:100%;background:var(--line)}
-	.board{position:absolute;top:.5em;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(3,auto);column-gap:1.1em;width:max-content;background:#0b0d0c;border:3px solid #2b3a3a;padding:.3em .7em;color:var(--amber);font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}
+	.board{position:absolute;top:.5em;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,auto);column-gap:1.1em;width:max-content;background:#0b0d0c;border:3px solid #2b3a3a;padding:.3em .7em;color:var(--amber);font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}
 	.board p{display:contents}
 	.board .wide{display:block;grid-column:1/-1}
 	.board .later>*{opacity:.62}

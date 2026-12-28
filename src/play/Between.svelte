@@ -11,6 +11,7 @@
 	{#if game.screen === 'weapons'}
 		<section>
 			<h2>Workbench</h2>
+			{#if game.purse.length}<p>You have {list(game.purse)}.</p>{/if}
 			<div class="cards two">
 				{#each game.weapons as [id, w] (id)}
 					<button style:--v={game.save.weapon === id ? 'var(--amber)' : 'var(--edge)'} aria-pressed={game.save.weapon === id} onclick={() => game.pick(id)}><h3>{w.name}</h3>{w.text}</button>
@@ -26,13 +27,13 @@
 			<div class="row">
 				<button class="go" onclick={() => game.resume()}>Carry on</button>
 				<button class="go alt" onclick={() => game.hush()}>Sound {game.save.quiet ? 'on' : 'off'}</button>
-				{#if game.begun}<button class="go alt" onclick={() => game.quit()}>{game.away ? 'Give up, go home' : 'Start over'}</button>{/if}
+				{#if game.begun}<button class="go alt" onclick={() => (game.away ? game.giveUp() : game.quit())}>{game.away ? 'Give up, go home' : 'Start over'}</button>{/if}
 			</div>
 		</section>
 	{:else if game.screen === 'choose'}
 		<section>
 			<h2>{game.from === 'wait' ? 'You held the platform' : game.here}</h2>
-			<p>Take a power.</p>
+			<p>{game.found} Take a power.</p>
 			<div class="cards">
 				{#each offers as { id, name, text, voice } (id)}
 					<button style:--v={voice.color} onclick={() => game.choose(id)}><small>{voice.name}</small><h3>{name}</h3>{text}</button>
@@ -43,6 +44,7 @@
 		<section>
 			<h2>{game.here}</h2>
 			<p>{game.hereAlert ? `Alert: ${game.hereAlert.toLowerCase()}.` : game.hereHome ? 'The kettle’s on.' : game.hereLit ? 'The lights are on.' : 'The platform is dark.'}{game.next ? '' : ' Last stop.'}{game.arrives ? ` The real train gets to ${game.next} at ${game.arrives}.` : ''}</p>
+			{#if game.pockets.length}<p>On you: {list(game.pockets)}.</p>{/if}
 			<div class="row">
 				<button class={['go', game.hereLit && !game.hereHome && 'alt']} onclick={() => game.getOff()}>{game.aboard ? 'Get off' : 'Climb up'}{game.hereLit ? '' : ' and fight'}</button>
 				{#if game.next}<button class={['go', (!game.hereLit || game.hereHome) && 'alt']} onclick={() => game.onward()}>{game.ride ? `Ride on to ${game.next}, ${game.ride}` : `Walk on to ${game.next}`}</button>{/if}
@@ -57,13 +59,14 @@
 	{:else if game.screen === 'camp'}
 		<section>
 			<h2>Camp</h2>
-			<p>{game.kept ? 'You can close the game. The tent will still be here.' : 'Your browser won\'t save this. Leave the page open.'}</p>
+			<p>{game.kept ? 'You can close the game. The tent will still be here.' : 'Your browser won’t save this. Leave the page open.'}</p>
 			<div class="row"><button class="go" onclick={() => game.resume()}>Carry on</button></div>
 		</section>
 	{:else if game.screen === 'end'}
 		<section>
 			<h2>{game.ended.home ? 'Home' : game.ended.trains ? 'The last train brings you home' : 'You walk home by the tracks'}</h2>
 			<p>{game.ended.cleared.length ? `${list(game.ended.cleared)} lit. ` : ''}{count(game.ended.stops, 'stop')}, {game.ended.killed} burned back.</p>
+			{#if game.ended.kept.length}<p>You kept {list(game.ended.kept)}{game.ended.lost ? ', and lost the rest' : ''}.</p>{/if}
 			<div class="row"><button class="go" onclick={() => game.quit()}>Back to {game.homeName}</button></div>
 		</section>
 	{/if}

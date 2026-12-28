@@ -7,6 +7,8 @@ export type StopTimes = Map<number, number>;
 export interface Departure {
 	/** The MBTA's trip id when live, or one made from the timetable. The same for every player. */
 	trip: string;
+	/** What to know it by whether it comes from the feed or the timetable, at any station: its direction, where it ends and when it's due there. An extra train has only its trip's id. */
+	service: string;
 	direction: Direction;
 	/** The station where it ends its trip. On a line with branches, this tells them apart. */
 	to: number;

@@ -3,8 +3,9 @@ import { fightContent, home, lines } from '../content/index.ts';
 import { Scene } from '../drawing/scene.ts';
 import { atPlatform, safe, STEP } from '../rules/fight.ts';
 import { Shift } from '../rules/shift.ts';
+import { byZone, cargo, type Found, kept, pocket, type Purse } from '../rules/finds.ts';
 import type { Camp, Run } from '../rules/state.ts';
-import { clockTime, minutes, nextTime } from './words.ts';
+import { clockTime, minutes, money, nextTime } from './words.ts';
 import { MbtaFeed } from '../trains/mbta.ts';
 import { PlatformClock } from '../trains/platform-clock.ts';
 import type { LiveAlert } from '../trains/alerts.ts';
@@ -20,7 +21,7 @@ import { Sounds } from './sound.ts';
 export type Screen = 'map' | 'weapons' | 'camp' | 'lit' | 'play' | 'paused' | 'choose' | 'fork' | 'end';
 /** What the button by something on a lit platform says. */
 const USES = { map: 'Map', weapons: 'Workbench', lights: 'Lights off', camp: 'Camp' } as const;
-export interface BoardLine { trip: string; to: string; when: string; load: string; here: boolean }
+export interface BoardLine { trip: string; to: string; when: string; load: string; /** What it's carrying. */ cargo: string; here: boolean }
 
 const { line: LINE, station: HOME } = home;
 /** How long a new menu ignores presses, in milliseconds. A thumb may still be on its way to a button from the fight. */
@@ -60,6 +61,8 @@ export class Game {
 	readonly #sounds = new Sounds();
 	#scene: Scene | null = null;
 	#shift: Shift | null = null;
+	/** The last one that ended, and has been paid. */
+	#over: Shift | null = null;
 	#trains = new PlatformTrains();
 	#rows: BoardRow[] = [];
 	#rowsAt = -Infinity;
@@ -92,7 +95,9 @@ export class Game {
 	waits = $state({ dash: 0, special: 0, bait: 0 });
 	/** For the screens between fights. */
 	offers = $state<string[]>([]); here = $state(''); hereLit = $state(false); hereHome = $state(false); hereAlert = $state(''); next = $state(''); ride = $state(''); aboard = $state(false); arrives = $state(''); from = $state<'stop' | 'wait' | null>(null);
-	ended = $state({ home: false, trains: true, stops: 0, killed: 0, cleared: [] as string[] }); opened = $state('');
+	ended = $state({ home: false, trains: true, stops: 0, killed: 0, cleared: [] as string[], kept: [] as string[], lost: false }); opened = $state('');
+	/** What turned up at this stop, what she has on her, and what's at home. */
+	found = $state(''); pockets = $state<string[]>([]); purse = $derived(this.#says(this.save.purse));
 
 	constructor() {
 		const { timetable } = lines.get(LINE)!, store = new TimetableStore(this.line, timetable, this.#store, undefined, '../');
@@ -304,7 +309,7 @@ export class Game {
 			const list = this.closed ? [] : trains.row ? here : [...here, ...this.#rows].slice(0, 3);
 			// Far enough ahead, the feed runs out and it's the timetable again.
 			this.feed = list.length && !list[0]!.live ? 'timetable' : this.#state;
-			this.board = list.map((r) => ({ trip: r.trip, to: this.line.stations[r.to]!.name, when: r === trains.row && !trains.coming ? 'Boarding' : r === trains.row || r.at - now < 1e3 ? 'Arriving' : r.at - now > HOUR ? clockTime(r.at, this.line.timezone) : nextTime(r.at - now), load: fightContent.shifts.loads[r.load]!.name, here: r === trains.row }));
+			this.board = list.map((r) => ({ trip: r.trip, to: this.line.stations[r.to]!.name, when: r === trains.row && !trains.coming ? 'Boarding' : r === trains.row || r.at - now < 1e3 ? 'Arriving' : r.at - now > HOUR ? clockTime(r.at, this.line.timezone) : nextTime(r.at - now), load: fightContent.shifts.loads[r.load]!.name, cargo: fightContent.finds[cargo(fightContent, r.service)]!.board, here: r === trains.row }));
 			this.skippable = !this.#camping && !this.closed && !here.length && !!first && first.at - now > 12e3;
 			if (!this.closed && first && first.at - now < 45e3 && !this.#moved) void this.#railway.lookAtTrains(Date.now());
 		}
@@ -324,7 +329,7 @@ export class Game {
 		const shift = this.#shift!, row = this.#trains.row!, { run } = shift, at = run.at, next = at + (row.direction ? 1 : -1);
 		this.#riding = row;
 		this.#stops = this.#railway.stops(row.trip, row.stops);
-		const aboard = shift.board({ trip: row.trip, direction: row.direction, to: this.#stations[row.to]!, load: row.load, cars: this.#railway.cars(row.trip) }, this.#railway.seconds(at, next, this.#stops, row.at));
+		const aboard = shift.board({ trip: row.trip, service: row.service, direction: row.direction, to: this.#stations[row.to]!, load: row.load, cars: this.#railway.cars(row.trip) }, this.#railway.seconds(at, next, this.#stops, row.at));
 		if (!aboard) return this.controls.mustLetGo();
 		this.#sounds.play('doors');
 		this.#learned('doors');
@@ -403,15 +408,23 @@ export class Game {
 	/** Phones only allow sound after a touch. */
 	touched(): void { this.#sounds.wake(); }
 	hush(): void { this.save.quiet = this.#sounds.quiet = !this.save.quiet; this.#keep(); }
-	/** Back home, giving up the shift if there is one. */
+	/** Back home with nothing started. */
 	quit(): void { this.begin(); this.#second(); }
+	/** Leaves a trip where it is, which costs as much as going down. */
+	giveUp(): void { this.#shift!.giveUp(); this.#end(); }
 
 	#offer(): void {
-		const { run } = this.#shift!;
+		const { run } = this.#shift!, last = run.from === 'stop' ? run.found.at(-1) : undefined, f = last && fightContent.finds[last.find]!;
+		this.found = f ? `${f.text.replace('{worth}', f.worth.do === 'cents' ? money(last.worth) : `Zone ${f.worth.zones[last.worth]}`)}.` : '';
 		if (run.fight!.kind === 'tunnel') this.#learned('asleep');
 		Object.assign(this, { offers: [...run.offers], from: run.from, here: this.#name(this.#shift!.here), hereLit: run.lit.includes(this.#shift!.here) });
 		this.message = '';
 		this.#stop('choose');
+	}
+	/** Money and tickets, for a sentence. */
+	#haul(found: Found[]): string[] { return this.#says(pocket(fightContent, { cents: 0, tickets: {} }, found)); }
+	#says({ cents, tickets }: Purse): string[] {
+		return [...(cents ? [money(cents)] : []), ...byZone(fightContent, tickets).map(([zone, n]) => `${n > 1 ? `${n} ` : 'a '}Zone ${zone} ticket${n > 1 ? 's' : ''}`)];
 	}
 	level(power: string): number { return this.#shift?.run.powers[power] ?? 0; }
 	choose(power: string): void {
@@ -434,7 +447,7 @@ export class Game {
 		const shift = this.#shift!, { run } = shift, { next } = shift, from = run.at, to = next ? this.#stations.indexOf(next) : -1;
 		if (run.train && this.#stops) this.#stops = this.#railway.stops(run.train.trip, this.#stops);
 		const seconds = next ? this.#railway.seconds(from, to, this.#stops, this.#now) : 0, real = next && run.train && !this.#moved ? this.#railway.arrival(run.train.trip, to, Date.now()) : null;
-		Object.assign(this, { here: this.#name(shift.here), hereLit: run.lit.includes(shift.here), hereHome: run.at === run.home, hereAlert: run.alert?.stations.includes(shift.here) ? fightContent.shifts.alerts[run.alert.kind]!.name : '', next: next ? this.#name(next) : '', ride: next && run.train ? minutes(seconds) : '', aboard: !!run.train, arrives: real === null ? '' : clockTime(real, this.line.timezone) });
+		Object.assign(this, { pockets: this.#haul(run.found), here: this.#name(shift.here), hereLit: run.lit.includes(shift.here), hereHome: run.at === run.home, hereAlert: run.alert?.stations.includes(shift.here) ? fightContent.shifts.alerts[run.alert.kind]!.name : '', next: next ? this.#name(next) : '', ride: next && run.train ? minutes(seconds) : '', aboard: !!run.train, arrives: real === null ? '' : clockTime(real, this.line.timezone) });
 	}
 	/** Rides or walks on to the next stop. */
 	onward(): void {
@@ -446,10 +459,14 @@ export class Game {
 	#go(): void { this.#entered(); this.#owed = 0; this.screen = 'play'; }
 
 	#end(): void {
-		const { run } = this.#shift!;
+		// Once a trip. A second tap on the way out would be paid again.
+		if (this.#over === this.#shift) return;
+		this.#over = this.#shift;
+		const { run } = this.#shift!, left = kept(run);
 		this.save.camp = null;
+		this.save.purse = pocket(fightContent, $state.snapshot(this.save.purse), left);
 		this.#keep();
-		this.ended = { home: run.end === 'home', trains: run.kind !== 'owl' || !!run.train, stops: run.stops, killed: run.killed, cleared: run.cleared.map((id) => this.#name(id)) };
+		this.ended = { home: run.end === 'home', trains: run.kind !== 'owl' || !!run.train, stops: run.stops, killed: run.killed, cleared: run.cleared.map((id) => this.#name(id)), kept: this.#haul(left), lost: left.length < run.found.length };
 		this.#stop('end');
 	}
 	/** The lights have just come on somewhere. */
