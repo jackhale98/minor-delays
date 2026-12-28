@@ -1,0 +1,155 @@
+import { describe, expect, test } from 'vitest';
+import { fightContent } from '../src/content/index.ts';
+import type { FightContent } from '../src/rules/content.ts';
+import { hit } from '../src/rules/hits.ts';
+import { board, COIL, did, empty, f, HOME, put, RIVET, run, start, stations, thing } from './rules.ts';
+
+describe('cars', () => {
+	test('a real car is the same inside for everyone, whichever train it\'s on', () => {
+		const inside = (car: string, seed: number, trip: string) => { const s = start(RIVET, { seed }); board(s, { trip, cars: [car] }); return f(s).room; };
+		const cars = Array.from({ length: 40 }, (_, i) => `${700 + i}`), rooms = cars.map((c) => inside(c, 1, 'a'));
+		expect(cars.map((c) => inside(c, 99, 'b'))).toEqual(rooms);
+		expect(new Set(rooms).size).toBeGreaterThan(3);
+	});
+	test('you move along the train, a car for each stop', () => {
+		const s = start(), cars = ['0700', '0701', '0702'];
+		board(s, { cars });
+		const alone = (car: string) => { const t = start(); board(t, { cars: [car] }); return f(t).room; };
+		expect([0, 1, 2, 3].map((stop) => s.carRoom(stop))).toEqual([...cars, cars[0]!].map(alone));
+	});
+	test('the train brakes once on the way and once at the stop, with a second\'s warning', () => {
+		const s = start(), brakes: number[] = [], warnings: number[] = [];
+		board(s, {}, 90);
+		for (let i = 0; i < 400 && s.run.phase === 'fight'; i++) {
+			Object.assign(f(s), { nextWave: 1e6, growth: [], spits: [] });
+			const happened = run(s, 0.1), t = f(s).time;
+			if (did(happened, 'warning')) warnings.push(t);
+			if (did(happened, 'brake')) brakes.push(t);
+		}
+		expect(brakes).toHaveLength(2);
+		expect(brakes[0]).toBeGreaterThan(30 * 0.35);
+		expect(brakes[0]).toBeLessThan(30 * 0.6 + 1.5);
+		expect(brakes[1]).toBeGreaterThan(29.5);
+		brakes.forEach((t, i) => expect(t - warnings[i]!).toBeCloseTo(1, 0));
+	});
+});
+
+describe('what stands in the way', () => {
+	test('nobody walks through something solid', () => {
+		const s = empty(), p = f(s).player;
+		thing(s, 'pole', p.x + 30, p.y);
+		run(s, 1, { x: 1, y: 0 });
+		expect(p.x).toBeLessThan(224 + 30);
+		const pole = f(s).things[0]!, e = put(s, 'crawler', pole.x + 1, pole.y, { stun: 9 });
+		p.fire = 1e6;
+		run(s, 0.02);
+		expect(Math.hypot(e.x - pole.x, e.y - pole.y)).toBeGreaterThan(pole.size + 2);
+	});
+	test('a panel stops the shot that doesn\'t break it, and a pole stops none', () => {
+		const hurt = (kind: string, size: number) => { const s = empty(RIVET), p = f(s).player; if (kind) thing(s, kind, p.x + 40, p.y, size); const e = put(s, 'crawler', p.x + 100, p.y); p.fire = 0; run(s, 0.02); p.fire = 1e6; run(s, 0.8); return 50 - e.health; };
+		expect([hurt('', 0), hurt('pole', 3), hurt('rotten-panel', 7)]).toEqual([1, 1, 0]);
+	});
+	test('a seat stops spit', () => {
+		const spat = (seat: boolean) => { const s = empty(), p = f(s).player; Object.assign(p, { safe: 0, fire: 1e6 }); if (seat) thing(s, 'seat', p.x + 40, p.y); put(s, 'lamp-eater', p.x + 100, p.y, { stun: 0, stage: 1, timer: 0.01 }); run(s, 2); return s.run.health; };
+		expect([spat(false), spat(true)]).toEqual([4, 5]);
+	});
+});
+
+describe('growth', () => {
+	test('a nest brings up more, up to a point, and throws out rings when you\'re near', () => {
+		const s = empty(), p = f(s).player;
+		p.fire = 1e6;
+		put(s, 'nest', p.x + 120, p.y, { stun: 0, timer: 0.1, second: 0.1 });
+		run(s, 0.3);
+		expect(f(s).growth).toHaveLength(2);
+		expect(f(s).spits).toHaveLength(9);
+		for (let i = 0; i < 30; i++) { f(s).growth.forEach((e) => { e.timer = Math.min(e.timer, 0); e.health = 50; }); p.safe = 9; run(s, 0.1); }
+		expect(f(s).growth.length).toBeLessThanOrEqual(11);
+	});
+	test('it drops health now and then', () => {
+		const content: FightContent = { ...fightContent, enemies: { ...fightContent.enemies, crawler: { ...fightContent.enemies.crawler!, drops: 1 } } };
+		const s = empty(COIL, content), p = f(s).player;
+		p.fire = 0;
+		put(s, 'crawler', p.x + 40, p.y, { health: 1 });
+		run(s, 0.05);
+		expect(f(s).hearts).toHaveLength(1);
+		s.run.health = 3;
+		run(s, 0.6, { x: 1, y: 0 });
+		expect(s.run.health).toBe(4);
+	});
+	test('it comes up away from you, after a warning, and never too many at once', () => {
+		let near = 0;
+		for (let seed = 0; seed < 30; seed++) {
+			const s = start(RIVET, { seed });
+			board(s, { load: 'packed' });
+			Object.assign(f(s), { jolt: null, nextWave: 0, things: [] });
+			run(s, 0.02);
+			near += f(s).coming.filter((m) => Math.hypot(m.x - f(s).player.x, m.y - f(s).player.y) < 62).length;
+			expect(f(s).growth).toHaveLength(0);
+			f(s).player.fire = 1e6;
+			for (let i = 0; i < 12; i++) { f(s).nextWave = 0; f(s).player.safe = 9; run(s, 0.1); }
+			expect(f(s).growth.length + f(s).coming.length).toBeLessThanOrEqual(9);
+		}
+		expect(near).toBe(0);
+	});
+	test('there\'s some on the platform while you wait, and asleep all along the tunnel', () => {
+		const s = start();
+		run(s, 7);
+		expect(f(s).growth.length + f(s).coming.length + s.run.killed).toBeGreaterThan(0);
+		const owl = start(RIVET, { kind: 'owl' });
+		run(owl, 5, () => ({ x: f(owl).kind === 'platform' ? 1 : 0, y: 0, tunnels: true }));
+		expect(f(owl).growth.length).toBeGreaterThanOrEqual(9);
+		expect(f(owl).growth.every((e) => e.asleep)).toBe(true);
+		expect(Math.max(...f(owl).growth.map((e) => e.x)) - Math.min(...f(owl).growth.map((e) => e.x))).toBeGreaterThan(500);
+	});
+});
+
+test('waking one wakes the ones beside it, and no others', () => {
+	const s = empty(), p = f(s).player, at = (x: number) => put(s, 'crawler', p.x + x, p.y, { asleep: true });
+	const [first, beside, far] = [at(100), at(140), at(195)];
+	p.fire = 1e6;
+	hit({ content: s.content, run: s.run, fight: f(s) }, first!, 1);
+	expect([first!.asleep, beside!.asleep, far!.asleep]).toEqual([false, false, true]);
+});
+
+test('a dash adds to the charge', () => {
+	const charge = (dash: boolean) => { const s = empty(); run(s, 0.3, (t) => ({ x: 1, y: 0, dash: dash && t === 0 })); return f(s).player.charge; };
+	expect(charge(true) - charge(false)).toBeCloseTo(0.3, 5);
+});
+
+test('everything holds still for a moment when you\'re hurt', () => {
+	const s = empty(), p = f(s).player;
+	Object.assign(p, { safe: 0, fire: 1e6 });
+	put(s, 'crawler', p.x + 5, p.y, { stun: 0 });
+	run(s, 0.02);
+	const { time } = f(s);
+	run(s, 0.05);
+	expect(f(s).time).toBe(time);
+	run(s, 0.05);
+	expect(f(s).time).toBeGreaterThan(time);
+});
+
+test('the Power button takes as long as the weapon says', () => {
+	const s = empty(RIVET), p = f(s).player;
+	run(s, 0.02, { x: 0, y: 0, special: true });
+	expect(run(s, 7.8, { x: 0, y: 0, special: true }).filter((h) => h.type === 'special')).toHaveLength(0);
+	expect(run(s, 0.4, { x: 0, y: 0, special: true }).filter((h) => h.type === 'special')).toHaveLength(1);
+	expect(p.specialWait).toBeGreaterThan(7);
+});
+
+test('retired content never turns up again', () => {
+	const content = structuredClone(fightContent);
+	content.powers['arc-weld']!.hidden = content.rooms['car-poles']!.hidden = content.enemies.crawler!.hidden = true;
+	for (let i = 0; i < 40; i++) {
+		const s = start(RIVET, { seed: i }, content);
+		board(s, { trip: `t${i}`, cars: [`${700 + i}`] });
+		expect(f(s).room).not.toBe('car-poles');
+		Object.assign(f(s), { nextWave: 0, jolt: null });
+		run(s, 0.02);
+		expect(f(s).coming.some((m) => m.kind === 'crawler')).toBe(false);
+		Object.assign(f(s), { coming: [], growth: [], left: -0.7, nextWave: 1e6 });
+		run(s, 1);
+		expect(s.run.offers).not.toContain('arc-weld');
+	}
+	expect(stations[HOME]).toBe('place-mvbcl');
+});

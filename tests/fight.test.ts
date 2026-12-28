@@ -282,6 +282,12 @@ describe('content is files', () => {
 		['rooms/station: a station needs nests', (c) => { delete c.rooms.station.nests; }],
 		['there\'s no enemy called "nets"', (c) => { c.rooms.station.nests.enemy = 'nets'; }],
 		['needs either a thing or a role', (c) => { c.rooms.tunnel.things.push({ x: 100, y: 100 }); }],
+		['only its last "volley" would fire', (c) => { c.weapons['rivet-gun'].stop.push(c.weapons['rivet-gun'].stop[0]); }],
+		['which is itself', (c) => { c.powers['arc-weld'].needs = ['arc-weld']; }],
+		['drops should be from 0 to 1', (c) => { c.enemies.eel.drops = 9; }],
+		['braking loosens it with a strike', (c) => { c.things['wire-hook'].hurtBy = ['shock']; }],
+		['Is its bottom below its top?', (c) => { Object.assign(c.rooms.tunnel, { top: 172, bottom: 68 }); }],
+		['rooms: there\'s no platform', (c) => { c.rooms.platform.hidden = true; }],
 		['shifts: loads: there\'s no entry called "packed"', (c) => { delete c.shifts.loads.packed; }]
 	])('%s', (sentence, spoil) => {
 		const broken = structuredClone(fightContent);

@@ -14,6 +14,8 @@ export const maybe = (check: Check): Maybe => ({ maybe: check });
 /** Zero or more. */
 export const amount = expected('a number, zero or more', (v) => isNumber(v) && v >= 0);
 export const more = expected('a number above zero', (v) => isNumber(v) && v > 0);
+/** From nothing to all of it. */
+export const share = expected('from 0 to 1', (v) => isNumber(v) && v >= 0 && v <= 1);
 export const number = expected('a number', isNumber);
 export const flag = expected('true or false', (v) => typeof v === 'boolean');
 export const word = expected('some text', (v) => typeof v === 'string' && v.trim() !== '');

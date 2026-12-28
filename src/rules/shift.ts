@@ -49,7 +49,7 @@ export class Shift {
 
 	/** Rooms of a kind. A name, such as a car's number, always gets the same one. */
 	#room(kind: string, name = ''): string {
-		const room = settled(name, Object.keys(this.content.rooms).filter((id) => this.content.rooms[id]!.kind === kind));
+		const room = settled(name, Object.keys(this.content.rooms).filter((id) => { const r = this.content.rooms[id]!; return r.kind === kind && !r.hidden; }));
 		if (!room) throw new Error(`No ${kind} in the content`);
 		return room;
 	}
@@ -130,7 +130,7 @@ export class Shift {
 	#offer(from: 'stop' | 'wait', voice: string | null): void {
 		const { run } = this, { powers } = this.content, open = Object.keys(powers).filter((id) => {
 			const p = powers[id]!;
-			return (run.powers[id] ?? 0) < p.max && (p.needs ?? []).every((n) => run.powers[n]) && !(p.riding && !run.train && from === 'stop');
+			return !p.hidden && (run.powers[id] ?? 0) < p.max && (p.needs ?? []).every((n) => run.powers[n]) && !(p.riding && !run.train && from === 'stop');
 		});
 		const shuffled = open.map((id) => [id, random(run)] as const).sort((a, b) => a[1] - b[1]).map(([id]) => id);
 		const together = shuffled.filter((id) => powers[id]!.needs), plain = shuffled.filter((id) => !powers[id]!.needs);
@@ -169,10 +169,11 @@ export class Shift {
 		if (run.lit.includes(this.here)) { run.phase = 'over'; return; }
 		const far = Math.abs(run.at - run.home), s = enter(content, run, this.#room('station', this.here), run.at), { nests } = content.rooms[s.fight.room]!;
 		run.phase = 'fight';
-		Object.assign(s.fight.player, { x: 40, y: 120 });
+		const { fight } = s;
+		Object.assign(fight.player, { x: 40, y: (fight.top + fight.bottom) / 2 });
 		if (!nests) throw new Error(`${s.fight.room} has no nests to clear`);
 		const count = 2 + (far > 2 ? 1 : 0) + (far > 5 ? 1 : 0), health = content.enemies[nests.enemy]!.health + far * nests.perStation + run.stops * nests.perStop;
-		s.fight.nests = count;
-		for (let i = 0; i < count; i++) spawn(s, nests.enemy, 200 + (i + 0.5) * (330 / count), i % 2 ? 152 : 92, { nest: true, health, full: health, timer: 1.5 + i });
+		fight.nests = count;
+		for (let i = 0; i < count; i++) spawn(s, nests.enemy, fight.width * (0.36 + (i + 0.5) / count * 0.59), i % 2 ? fight.bottom - 22 : fight.top + 26, { nest: true, health, full: health, timer: 1.5 + i });
 	}
 }
