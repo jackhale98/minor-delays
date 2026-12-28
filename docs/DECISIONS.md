@@ -4,6 +4,12 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 28, 2026 | A tool is yours from the moment you pick it up. Going down never costs you a tool, a weapon, a tape or a door you've opened, and a boss you've beaten stays beaten | The owner's rule for tools, carried over to anything else you unlock |
+| Dec 28, 2026 | Outdoor stops have a street to explore in place of a way down: 40 on the Green Line, and Jackson Square, Butler and Capen Street | The owner's idea. They had nothing under them |
+| Dec 28, 2026 | On a street, a real trolley hurts you if you're in its way | The owner's choice |
+| Dec 28, 2026 | Clearing a branch's streets doesn't weaken its boss | The owner's reasoning: the boss would have to be brutal for anyone who skipped them, and what you unlock is already reason enough to explore |
+| Dec 28, 2026 | Aquarium is the first place to explore that gets built | The owner agreed. It's one stop from home and has the first tool |
+| Dec 28, 2026 | The unlock plan stands: which eight tools there are, where each is found, and what each opens on every subway line | The owner agreed after seeing it on a map |
 | Dec 28, 2026 | Rides are never locked on a line you've opened. The locks are inside stations and where lines meet, and a station's way down is shut until it's lit | The owner agreed. Real trains go to the end of the line, so anyone can still try it on the first night |
 | Dec 28, 2026 | About eight tools for the whole subway. Orange opens from halfway along Blue, Red from the end of Orange, Green from the ends of Blue and Red, and Mattapan from the end of Red | The owner agreed. Few enough that each one matters, and Orange doesn't wait for Blue's last boss |
 | Dec 28, 2026 | What unlocks what is planned for every line and station before any of it is built | The owner doesn't want unlocks added as we go |

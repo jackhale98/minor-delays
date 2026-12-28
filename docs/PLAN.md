@@ -137,7 +137,7 @@ Home can move when more lines open. `content/home.json` says where it is, a save
 
 Benches are on the far side of the platform from the tracks, as they are on the T.
 
-It's the platform you set off from, only safe. You walk onto a train, or into the tunnel when nothing is due for 10 minutes. The map, a workbench for weapons, the shelf of station books and the people around the kettle are all there.
+It's the platform you set off from, only safe. You walk onto a train, or into the tunnel when nothing is due for 10 minutes. The map and the workbench are there from the start. The shelf, the kettle and the people around it come later.
 
 **To fight while you wait, throw the switch.** It's built, for the owner to try. The lights go out, the growth comes up the tunnel, and holding the platform earns powers. They come back on when you throw it again, or leave.
 
@@ -307,7 +307,7 @@ A longer-term goal, and the reason to go back to a station once it's lit: places
 
 The owner has agreed to all of this:
 
-- **All of it is planned before any of it is built,** for every line and station: what each unlock is, where it is and what it opens. The full plan is drafted, and the owner is marking it up.
+- **All of it is planned before any of it is built,** for every line and station: what each unlock is, where it is and what it opens. The owner has agreed to the plan for the subway. Commuter Rail and the ferries are still to do.
 - **A train ride is never locked** on a line you've opened. The locks are inside stations and where lines meet. Anyone can ride to Wonderland on the first night, and getting to its boss takes several unlocks.
 - **Light the station first.** The way down is shut until then.
 - **There are about eight tools for the whole subway.** Each opens one kind of barrier on every line, and changes how you fight too. Rubber boots cross flooded stairs, and live water stops hurting you.
@@ -315,6 +315,11 @@ The owner has agreed to all of this:
 - **Each place is generated once, and then it's the same for everyone,** the way a car's number always builds the same car. It has to stay put if you're going to remember a locked door.
 - **There are about six themes,** such as flooded, crew and yard, closed platform, and deep. Each line dresses them its own way, and each station adds one room made by hand.
 - **You leave on a live train, and it doesn't have to be the next one.** A sign down there shows the next few. The longer you stay, the more the growth wakes up.
+- **Going down never costs you an unlock.** A tool is yours from the moment you pick it up, and so are weapons, tapes and the doors you've opened. A boss you've beaten stays beaten. This trip's powers and the cards and tickets you were carrying are lost, as they are on a train. Things for home are back where you found them.
+- **Outdoors, you play the street.** 40 Green Line stops have nothing under them, and neither do Jackson Square, Butler and Capen Street. You get off at one and fight your way along to the next, and it's about as long as it is in real life.
+- **The trolleys on a street are the real ones.** They hit whatever's on the tracks, growth and you alike.
+- **A boss has one strength.** Clearing the streets on the way doesn't weaken it. What you find there is the reason to do them.
+- **Aquarium is built first,** to see if it's fun. It's one stop from home, and it has the rubber boots.
 - **A test proves the whole map can be finished,** so nothing can be locked behind itself.
 
 | Line | Opens with |
@@ -332,7 +337,7 @@ The owner has agreed to all of this:
 - What you open stays open. A few short visits get you as far as one long one.
 - Survivors give you some of the tools. Light Aquarium, and the one who comes home from there has the rubber boots.
 - The map shows a place once you've been to its door.
-- Build one before the rest, to see if it's fun. Aquarium is one stop from home.
+- It's daylight on a street when it's daylight in Boston.
 
 ### What you'd recognize at each Blue Line station
 
