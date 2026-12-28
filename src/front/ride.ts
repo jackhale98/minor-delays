@@ -82,10 +82,17 @@ export function ride(sign: () => Sign | null): void {
 		root.style.setProperty('--travel', `${Math.round(legs.reduce((n, [, , long]) => n + long, 0))}px`);
 	}
 	size();
-	// A phone's bars sliding away isn't a new size.
-	addEventListener('resize', () => { if (now() !== seen) size(); });
 	/** Where this much scrolling gets her. */
 	const reach = (scroll: number) => { let s = Math.max(0, scroll); for (const [a, b, long] of legs) { if (s <= long) return a + (b - a) * s / long; s -= long; } return TO; };
+	/** Turning a phone hangs the ads somewhere else, so she's put back in the same place between them. A phone's bars sliding away isn't a new size. */
+	addEventListener('resize', () => {
+		if (now() === seen) return;
+		const marks = () => [from, ...at, TO], old = marks(), x = reach(scrollY), i = Math.max(1, old.findIndex((m) => x <= m)), part = (x - old[i - 1]!) / (old[i]! - old[i - 1]!);
+		size();
+		const to = marks()[i - 1]! + part * (marks()[i]! - marks()[i - 1]!);
+		scrollTo(0, legs.reduce((n, [a, b, long]) => n + long * Math.min(1, Math.max(0, (to - a) / (b - a))), 0));
+		me.x = reach(scrollY);
+	});
 	const along = () => (reach(scrollY) - from) / (TO - from), left = () => camera(me.x, WIDE, columns);
 
 	/** When each ad's lamp came on, or null if it's dark. */

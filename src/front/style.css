@@ -52,14 +52,15 @@ h1 svg{width:calc(var(--px)*131);height:calc(var(--px)*14)}
 .inside,.over{display:none}
 .hint{position:absolute;left:0;top:0;padding:calc(var(--px)*3) calc(var(--px)*5);background:var(--k);color:var(--w);pointer-events:none;white-space:nowrap}
 .hint[hidden]{display:none}
-footer{position:absolute;left:0;right:0;bottom:0;padding:0 calc(var(--px)*3 + 4px + var(--right)) calc(9px + var(--bottom)) calc(var(--px)*3 + 4px + var(--left))}
+/* Play is on the screen however far down you are. */
+footer{position:fixed;left:0;right:0;bottom:0;padding:0 calc(var(--px)*3 + 4px + var(--right)) calc(9px + var(--bottom)) calc(var(--px)*3 + 4px + var(--left))}
 .fine{display:flex;flex-wrap:wrap;justify-content:space-between;gap:calc(var(--fine)*2) calc(var(--fine)*8);margin-top:10px;color:var(--M);font-size:calc(var(--fine)*10);line-height:1.1}
 .fine a{padding:calc(var(--fine)*4) 0;margin:calc(var(--fine)*-4) 0;text-decoration-thickness:var(--fine);text-underline-offset:var(--fine)}
 
 /* Until the train sets off, or for good without a script or for anyone who asks for less motion: a picture of the same thing in the same place, with the ads under it. It's the ride's own first frame, with the rail's canvas over the car's, 256 or 448 pixels by 238. If the car changes, it needs taking again. */
 .train{position:absolute;left:0;right:0;height:100svh;background:url(./still-upright.webp) left top/auto calc(var(--px)*238) no-repeat,linear-gradient(var(--j) 0 0) left top/100% calc(var(--px)*60) no-repeat,#081d24;image-rendering:pixelated}
 @media (orientation:landscape){.train{background-image:url(./still.webp),linear-gradient(var(--j) 0 0)}}
-.ads{display:flex;flex-wrap:wrap;gap:calc(var(--px)*24);padding:calc(var(--px)*24) calc(var(--px)*4 + var(--right)) calc(var(--px)*24) calc(var(--px)*4 + var(--left));background:var(--j)}
+.ads{display:flex;flex-wrap:wrap;gap:calc(var(--px)*24);padding:calc(var(--px)*24) calc(var(--px)*4 + var(--right)) calc(var(--px)*48 + var(--foot) + var(--bottom)) calc(var(--px)*4 + var(--left));background:var(--j)}
 .ads img{width:auto;height:calc(var(--px)*52);outline:var(--px) solid var(--k)}
 
 /* Under way: the page scrolls and the train goes past. */
@@ -71,13 +72,12 @@ footer{position:absolute;left:0;right:0;bottom:0;padding:0 calc(var(--px)*3 + 4p
 .riding .ads{display:block;position:absolute;left:0;top:0;padding:0;background:none;will-change:transform}
 .riding .ads img{position:absolute;top:calc(var(--px)*4);left:calc(var(--px)*var(--x));outline:0}
 /* What's left of the end of the notice, over the finished picture of it. */
-.bites{position:absolute;top:calc(var(--px)*4);left:calc(var(--px)*var(--x));width:calc(var(--px)*40);height:calc(var(--px)*52);background-size:auto 100%;background-position:calc(var(--px)*-40*var(--eaten,0)) 0;image-rendering:pixelated}
+.bites{position:absolute;top:calc(var(--px)*4);left:calc(var(--px)*var(--x));width:calc(var(--px)*40);height:calc(var(--px)*52);background-size:auto 100%;background-position:calc(var(--px)*-40*var(--eaten,0)) 0;background-repeat:no-repeat;image-rendering:pixelated}
 /* Each ad is dark until she gets to it. Then its lamp starts, the way old tubes do. */
 .riding .off{filter:brightness(.08) saturate(.5)}
 .riding .on{animation:start .7s step-end}
 @keyframes start{0%{filter:brightness(.9)}9%{filter:brightness(.1)}38%{filter:brightness(1.1)}47%{filter:brightness(.35)}62%{filter:none}}
 .over{position:absolute;left:0;top:0;pointer-events:none}
-.riding footer{position:fixed}
 
 /* A short phone: everything over the fight pulls in. */
 @media (orientation:portrait) and (max-height:699px){
@@ -91,6 +91,8 @@ footer{position:absolute;left:0;right:0;bottom:0;padding:0 calc(var(--px)*3 + 4p
 	h1::before,h1::after{content:"";position:absolute;width:calc(var(--px)*2);height:100vh;bottom:calc(100% + var(--px)*2);background:var(--k);border-left:var(--px) solid var(--G)}
 	h1::before{left:calc(var(--px)*14)}
 	h1::after{right:calc(var(--px)*14)}
+	/* The small print is on a strip of its own, from Play to the bottom, so nothing the train does goes through it. */
+	.fine{background:var(--K);box-shadow:0 0 0 100vmax var(--K);clip-path:inset(-10px -100vmax -100vmax)}
 }
 @media (orientation:landscape){
 	/* The name has a place on the wall at the end of the car, and goes by with everything else. */
@@ -99,14 +101,14 @@ footer{position:absolute;left:0;right:0;bottom:0;padding:0 calc(var(--px)*3 + 4p
 	.board{height:calc(var(--px)*35)}
 	footer{display:flex;align-items:flex-end;justify-content:space-between;gap:calc(var(--px)*10)}
 	.push{width:calc(var(--px)*80);min-width:150px}
-	.fine{flex-direction:column;align-items:flex-end;margin:0 16px 0 0;color:var(--m)}
+	.fine{flex-direction:column;align-items:flex-end;margin:0;padding:8px 12px;background:var(--K);color:var(--m)}
 }
 @media (orientation:landscape) and (max-height:439px){
 	/* She needs all the floor here, so the small print has a frame of its own up in the rail, after the name. */
 	footer{position:static}
-	.push{position:absolute;left:calc(var(--px)*3 + 4px + var(--left));bottom:calc(9px + var(--bottom))}
+	.push{position:fixed;left:calc(var(--px)*3 + 4px + var(--left));bottom:calc(9px + var(--bottom))}
 	.fine{position:absolute;left:calc(var(--px)*150 + var(--left));top:calc(var(--px)*4 + var(--above));height:calc(var(--px)*52);min-width:calc(var(--px)*138 - var(--left));margin:0;padding:0 calc(var(--px)*8);align-items:flex-start;justify-content:center;gap:calc(var(--fine)*5);background:var(--j);border:solid var(--k);border-width:0 calc(var(--px)*2);white-space:nowrap}
-	.riding .push,.riding .fine{position:fixed}
+	.riding .fine{position:fixed}
 }
 /* Where they're big enough to see, each lamp is its own square. */
 @media (min-width:1160px) and (min-height:692px) and (orientation:landscape),(min-width:584px) and (min-height:1120px) and (orientation:portrait){
