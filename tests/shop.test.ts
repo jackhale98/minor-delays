@@ -9,6 +9,7 @@ import { gift } from '../src/rules/hits.ts';
 import { report } from '../src/rules/report.ts';
 import { Shift } from '../src/rules/shift.ts';
 import { affords, armed, buy, shelf, takes } from '../src/rules/shop.ts';
+import type { Growth } from '../src/rules/state.ts';
 import { board, COIL, did, f, HOME, line, places, put, RIVET, run, start, stations, STILL } from './rules.ts';
 
 /** The game with one thing for sale that gives this, on top of what there is. */
@@ -100,8 +101,19 @@ describe('what she owns', () => {
 		expect(s.run.owns).toEqual(['thing']);
 	});
 	test('how hard a station is doesn\'t depend on it', () => {
-		const all = Object.keys(fightContent.upgrades), fights = [[], all].map((owns) => { const s = start(RIVET, { owns }); board(s); return JSON.stringify([f(s).growth.map((e) => [e.kind, e.health]), f(s).length, f(s).load, f(s).nextWave]); });
-		expect(fights[0]).toBe(fights[1]);
+		const all = Object.keys(fightContent.upgrades), end = stations.length - 1;
+		const to: Record<string, (s: Shift) => void> = {
+			'a car': (s) => board(s),
+			'the tunnel': (s) => { Object.assign(f(s), { over: 'walked-up', ending: 0 }); s.step(STILL); },
+			'the next station': (s) => { Object.assign(s.run, { phase: 'fork', at: HOME + 1 }); s.getOff(); },
+			'the last one': (s) => { Object.assign(s.run, { phase: 'fork', at: end }); s.getOff(); }
+		};
+		for (const [where, go] of Object.entries(to)) {
+			// She stands there and does nothing, so what the growth is and does is all its own.
+			const [nothing, everything] = [[], all].map((owns) => { const s = start(RIVET, { owns }), seen: Growth[] = []; go(s); Object.assign(f(s).player, { safe: 1e6, fire: 1e6 }); for (let i = 0; i < 600; i++) { s.step(STILL); for (const e of f(s).growth) if (!seen.some((o) => o.id === e.id)) seen.push(structuredClone(e)); } return { seen, now: f(s).growth, spits: f(s).spits, length: f(s).length, load: f(s).load }; });
+			expect(nothing!.seen.length, where).toBeGreaterThan(3);
+			expect(everything, where).toEqual(nothing);
+		}
 	});
 	test('a report says what she had', () => { const s = start(RIVET, { owns: [COIL] }); Object.assign(s.run, { end: 'down', phase: 'over' }); expect(report(s.run, 'x').owns).toEqual([COIL]); });
 });
@@ -209,15 +221,65 @@ describe('what each thing does', () => {
 			expect(having![0]).toBeCloseTo(without![0]!, 5);
 			expect(having![1]! / having![0]!).toBeCloseTo(0.5, 5);
 		});
+		test('every one that\'s owed goes off, however soon she stops again', () => {
+			// Half a second each way past the same one, with hardly a stop between.
+			const [without, having] = both({ again: 0.5 }, COIL).map((s) => { const { x, y } = f(s).player, e = put(s, 'crawler', x + 20, y + 12); for (let i = 0; i < 6; i++) { run(s, 0.5, { x: i % 2 ? -1 : 1, y: 0 }); run(s, 0.05); } run(s, 1, { x: -1, y: 0 }); return 50 - e.health; });
+			expect(without).toBeGreaterThan(20);
+			expect(having! / without!).toBeCloseTo(1.5, 5);
+		});
 		test('nothing waits to go off when the lights come on', () => {
 			const s = start(COIL, { lights: true, owns: ['thing'] }, selling({ again: 0.5 })), use = s.content.rooms[f(s).room]!.uses!.find((u) => u.does === 'lights')!;
 			Object.assign(f(s).player, { x: use.x, y: use.y });
 			s.throwSwitch();
-			f(s).player.again = { left: 5, damage: 9, reach: 14, trail: [{ x: 1, y: 1 }] };
+			f(s).player.again = [{ left: 5, damage: 9, reach: 14, trail: [{ x: 1, y: 1 }] }];
 			Object.assign(f(s).player, { x: use.x, y: use.y });
 			s.throwSwitch();
-			expect(f(s).player.again).toBeNull();
+			expect(f(s).player.again).toEqual([]);
 		});
+	});
+});
+
+describe('the words say what it really does', () => {
+	const RIGHT = { x: 1, y: 0 }, WORDS: Record<string, number> = { half: 1 / 2, third: 1 / 3, one: 1, once: 1, two: 2, twice: 2, three: 3 };
+	/** Every number in a line, in figures or in words. */
+	const said = (text: string) => text.toLowerCase().match(/\d+%?|[a-z]+/g)!.flatMap((w) => (/\d/.test(w) ? parseInt(w) / (w.endsWith('%') ? 100 : 1) : WORDS[w] ?? []));
+	/** An empty car that never gets anywhere, with a row of growth to her right if she's to have something to hit. */
+	const car = (weapon: string, owns: string[]) => { const s = start(weapon, { owns }); board(s); Object.assign(f(s), { things: [], growth: [], nextWave: 1e6, jolt: null, shorts: false, left: 1e6 }); Object.assign(f(s).player, { safe: 0, fire: 1e6 }); return s; };
+	const row = (s: Shift, ...far: number[]) => far.map((x) => put(s, 'crawler', f(s).player.x + x, f(s).player.y));
+	/** Beaten until she stays down, in a new car each time she gets up. */
+	const beaten = (s: Shift) => { let hits = 0, rises = 0; for (let i = 0; i < 3000 && s.run.phase === 'fight'; i++) { f(s).player.safe = 0; if (!f(s).growth.length) put(s, 'crawler', f(s).player.x, f(s).player.y, { stun: 0 }); s.step(STILL); hits += did(f(s).happened, 'hurt'); if (did(f(s).happened, 'rise')) { rises++; board(s); Object.assign(f(s), { growth: [], nextWave: 1e6, jolt: null }); } } expect(s.run.end).toBe('down'); return { hits, rises }; };
+	/** The hits on one thing beside the trail, from one stop. */
+	const blasts = (s: Shift) => { run(s, 1.3, RIGHT); const at = f(s).player.trail[2]!, e = put(s, 'crawler', at.x, at.y), hits: number[] = []; for (let i = 0; i < 240; i++) { const was = e.health; s.step(i < 6 ? STILL : RIGHT); if (e.health < was) hits.push(was - e.health); } return hits; };
+
+	/** What somebody would see each gift do, as the number a line about it would use. `s` has the thing, and `without` is the same but for that. */
+	const SEEN: Partial<Record<Gift, (s: Shift, without: Shift) => number>> = {
+		health: (s, without) => beaten(s).hits - beaten(without).hits,
+		rises: (s) => beaten(s).rises,
+		charging: (...both) => { const [a, b] = both.map((s) => { run(s, 0.5, RIGHT); return f(s).player.charge; }); return a! / b! - 1; },
+		// Over what walking for that long would have done.
+		dashCharge: (s) => { const { charge } = f(s).player; s.step({ ...RIGHT, dash: true }); const dashed = f(s).player.charge - charge; s.step(RIGHT); return dashed - (f(s).player.charge - charge - dashed); },
+		dashes: (s) => { let done = 0; for (let i = 0; i < 5; i++) { done += did(run(s, 0.02, { ...RIGHT, dash: true }), 'dash'); run(s, 0.18); } return done; },
+		mends: (...both) => { const [a, b] = both.map((s) => { Object.assign(s.run, { phase: 'fork', at: HOME + 1 }); s.getOff(); for (const e of f(s).growth) Object.assign(e, { health: 0.1, rust: 1, rusting: 1 }); for (let i = 0; i < 900 && f(s).over !== 'lit'; i++) { s.run.health = 1; f(s).hearts = []; s.step(STILL); } expect(f(s).over).toBe('lit'); return s.run.health; }); return a! - b!; },
+		offers: (...both) => { const [a, b] = both.map((s) => { f(s).left = 0.01; run(s, 2); expect(s.run.phase).toBe('choose'); return s.run.offers.length; }); return a! - b!; },
+		baitSooner: (...both) => { const [a, b] = both.map((s) => { let steps = 0, thrown = 0; for (; thrown < 2 && steps < 2000; steps++) { s.step({ ...STILL, bait: true }); thrown += did(f(s).happened, 'bait'); } expect(thrown).toBe(2); return steps; }); return 1 - a! / b!; },
+		// How many a single loaded rivet goes through before one stops it.
+		pierce: (s) => { const all = row(s, 25, 45, 65, 85); Object.assign(f(s).player, { charge: 1 / 8, still: 0, moved: 1 }); run(s, 0.6); return all.filter((e) => e.health < e.full).length - 1; },
+		swats: (...both) => { const [a, b] = both.map((s) => { row(s, 120); for (let i = 0; i < 4; i++) f(s).spits.push({ x: f(s).player.x + 80 + i * 8, y: f(s).player.y, vx: -1, vy: 0, left: 4, by: 'crawler' }); Object.assign(f(s).player, { charge: 1, still: 0, moved: 1 }); run(s, 0.8); return f(s).spits.length; }); return b! - a!; },
+		trail: (...both) => { const [a, b] = both.map((s) => { run(s, 4, (t) => ({ x: t % 2 < 1 ? 1 : -1, y: 0 })); return f(s).player.trail.length; }); return a! / b! - 1; },
+		snags: (...both) => { const [a, b] = both.map((s) => { run(s, 1, RIGHT); const at = f(s).player.trail[4]!, e = put(s, 'crawler', at.x, at.y, { stun: 0 }); s.step(RIGHT); return Math.max(0, e.stun); }); return a! - b!; },
+		again: (s) => { const hits = blasts(s); expect(hits).toHaveLength(2); return hits[1]! / hits[0]!; }
+	};
+	test.each(Object.entries(fightContent.upgrades))('%s', (id, { text, weapon = RIVET, gives }) => {
+		const seen = Object.keys(gives).map((gift) => { const look = SEEN[gift as Gift]; if (!look) throw new Error(`Nothing here says how to see "${gift}" at work. Add it to SEEN.`); return look(car(weapon, [id]), car(weapon, [])); }), numbers = said(text);
+		for (const n of seen) expect(n, 'does nothing').toBeGreaterThan(0.01);
+		// Its numbers come in the order of what it gives. One that says no number only has to do something.
+		expect(numbers.length).toBeLessThanOrEqual(seen.length);
+		numbers.forEach((n, i) => expect(Math.abs(seen[i]! - n), `it says ${n}, and it's ${seen[i]}`).toBeLessThan(0.01));
+	});
+	test('and there are numbers to check in most of them', () => {
+		expect(['Heals 3.', '75% of it', 'Half as hard, twice', 'A third sooner', 'Nothing of the kind'].map(said)).toEqual([[3], [0.75], [0.5, 2], [1 / 3], []]);
+		const all = Object.values(fightContent.upgrades);
+		expect(all.filter((u) => said(u.text).length).length).toBeGreaterThan(all.length / 2);
 	});
 });
 
