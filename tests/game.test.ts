@@ -13,6 +13,11 @@ import vehicles from './recorded/vehicles.json' with { type: 'json' };
 const NOON = '2026-12-29T17:00:00Z', NIGHT = '2026-12-29T08:30:00Z', EVENING = late.recorded, { line: LINE, station: HOME } = home;
 type Answer = { data: { id: string; relationships: { trip: { data: { id: string } }; stop: { data: { id: string } } }; attributes: object }[] };
 let feed: ((url: string) => unknown) | null, asked: string[], kept: Map<string, string>, blocked: boolean, drawn: number, pad: { connected: boolean; axes: number[]; buttons: { pressed: boolean }[] } | null, hidden: boolean;
+/** The version of the page that's open, the page the site has now, what the tab remembers, and what's been asked of the site. */
+let running: string, site: (() => string) | null, tab: Map<string, string>, pages: { url: string; cache: string }[], reloads: number;
+/** What the page is made of: how the site answers for each file, and which have been asked for. */
+let file: (name: string) => Response | Promise<Response>, files: string[];
+const PAGE = 'https://example.test/minor-delays/play/', ASSETS = 'https://example.test/minor-delays/assets/', built = (version: string) => () => `<!DOCTYPE html><title>Minor Delays</title>\n<meta name="version" content="${version}">\n<script type="module" crossorigin src="../assets/play-${version}.js"></script>\n<link rel="stylesheet" crossorigin href="../assets/play-${version}.css">`;
 
 /** A canvas that only counts what's drawn on it. */
 const canvas = () => {
@@ -21,6 +26,7 @@ const canvas = () => {
 };
 beforeEach(() => {
 	feed = null; asked = []; kept = new Map(); blocked = false; drawn = 0; pad = null; hidden = false;
+	running = 'dev'; site = null; tab = new Map(); pages = []; reloads = 0; file = () => new Response('all of it'); files = [];
 	vi.resetModules();
 	vi.useFakeTimers();
 	// The same shifts every time. Set SEED to try others.
@@ -28,14 +34,17 @@ beforeEach(() => {
 	vi.spyOn(Math, 'random').mockImplementation(() => (random = (random * 16807) % 2147483647) / 2147483647);
 	const store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };
 	Object.defineProperty(globalThis, 'localStorage', { configurable: true, get: () => { if (blocked) throw new Error('SecurityError'); return store; } });
-	vi.stubGlobal('document', { createElement: canvas, get hidden() { return hidden; } });
+	vi.stubGlobal('document', { createElement: canvas, get hidden() { return hidden; }, querySelector: () => ({ content: running }) });
+	vi.stubGlobal('location', { href: PAGE, pathname: new URL(PAGE).pathname, search: '', replace: (to: string) => { expect(to).toBe(new URL(PAGE).pathname); reloads++; } });
+	vi.stubGlobal('sessionStorage', { getItem: (k: string) => tab.get(k) ?? null, setItem: (k: string, v: string) => void tab.set(k, v) });
 	vi.stubGlobal('navigator', { getGamepads: () => [pad] });
 	vi.stubGlobal('matchMedia', () => ({ matches: false }));
 	vi.stubGlobal('devicePixelRatio', 2);
-	vi.stubGlobal('location', { search: '' });
 	vi.stubGlobal('requestAnimationFrame', (go: (t: number) => void) => setTimeout(() => go(Date.now()), 50));
 	vi.stubGlobal('cancelAnimationFrame', clearTimeout);
-	vi.stubGlobal('fetch', async (url: string) => {
+	vi.stubGlobal('fetch', async (url: string, how?: RequestInit) => {
+		if (url === PAGE) { pages.push({ url, cache: how!.cache! }); if (!site) throw new Error('No connection'); return new Response(site()); }
+		if (url.startsWith(ASSETS)) { files.push(url.slice(ASSETS.length)); return file(files.at(-1)!); }
 		if (!url.includes('api-v3')) throw new Error('No site here');
 		asked.push(/\/(\w+)\?/.exec(url)![1]!);
 		if (!feed) throw new Error('The feed is down');
@@ -1139,5 +1148,294 @@ describe('out and back', () => {
 			expect(game).toMatchObject({ screen: 'play', safe: true, away: false });
 			expect(game.lit).toHaveLength(2);
 		}
+	});
+});
+
+describe('a new version', () => {
+	const MINUTES = 60;
+	/** The page goes behind something else for a while and comes back, as App.svelte tells it. */
+	const leave = async (game: Game, seconds: number) => { hidden = true; game.pause(); await wait(seconds); hidden = false; game.returned(); await wait(0.5); };
+	beforeEach(() => { running = 'old'; site = built('new'); });
+
+	test('is asked about at home, in a few words', async () => {
+		const game = await open(NOON);
+		expect(game.screen).toBe('version');
+		expect((await reads('Between', game)).trim()).toBe('New version Reload Later');
+		expect(pages).toEqual([{ url: PAGE, cache: 'reload' }]);
+		expect(files).toEqual([]);
+		await game.reload();
+		expect(files).toEqual(['play-new.js', 'play-new.css']);
+		// The page itself was asked for again, past whatever the phone had kept.
+		expect(pages).toEqual([{ url: PAGE, cache: 'reload' }, { url: PAGE, cache: 'reload' }]);
+		expect(reloads).toBe(1);
+	});
+	test('isn\'t reloaded for unless all of it came', async () => {
+		const missing = [() => new Response('Not found', { status: 404 }), () => { throw new Error('Refused'); }, () => new Response(new ReadableStream({ start: (c) => c.error(new Error('Cut off')) }))];
+		for (const kind of ['.js', '.css']) for (const answer of missing) {
+			const game = await open(NOON);
+			file = (name) => (name.endsWith(kind) ? answer() : new Response('all of it'));
+			await game.reload();
+			expect(reloads).toBe(0);
+			expect(game).toMatchObject({ screen: 'play', message: 'No connection' });
+		}
+		// A page with nothing to run is no use either.
+		const game = await open(NOON);
+		site = () => '<meta name="version" content="new">';
+		await game.reload();
+		expect(reloads).toBe(0);
+	});
+	test('can be put off while it\'s on its way, for good', async () => {
+		let come = () => {};
+		file = () => new Promise((ok) => { const last = come; come = () => { last(); ok(new Response('all of it')); }; });
+		const game = await open(NOON);
+		const going = game.reload();
+		await wait(5);
+		const now = await page('Between', game);
+		expect(now).not.toMatch(/\binert\b/);
+		expect(now).toMatch(/<button[^>]*\bdisabled\b[^>]*>Reload/);
+		expect(now).not.toMatch(/<button[^>]*\bdisabled\b[^>]*>Later/);
+		game.later();
+		// It's asked again before the first try is done, and that isn't pressing it.
+		await leave(game, 5);
+		game.resume();
+		expect(game).toMatchObject({ screen: 'version', reloading: false });
+		come();
+		await going;
+		expect(reloads).toBe(0);
+		expect(game.screen).toBe('version');
+	});
+	test('goes by the last press, whatever comes of the ones before', async () => {
+		const waiting: ((answer: Response) => void)[] = [];
+		file = () => new Promise((ok) => waiting.push(ok));
+		const game = await open(NOON), first = game.reload();
+		await wait(1);
+		const old = waiting.splice(0);
+		game.later();
+		await leave(game, 5);
+		game.resume();
+		const second = game.reload();
+		await wait(1);
+		old.forEach((ok) => ok(new Response('Not found', { status: 404 })));
+		await first;
+		expect(game).toMatchObject({ screen: 'version', reloading: true, message: '' });
+		waiting.forEach((ok) => ok(new Response('all of it')));
+		await second;
+		expect(reloads).toBe(1);
+	});
+	test('isn\'t asked about again each time she comes back, once it couldn\'t be had', async () => {
+		const game = await open(NOON);
+		site = null;
+		await game.reload();
+		for (let i = 0; i < 4; i++) { await leave(game, 1 * MINUTES); game.resume(); expect(game.screen).toBe('play'); }
+		site = built('new');
+		await leave(game, 11 * MINUTES);
+		game.resume();
+		expect(game.screen).toBe('version');
+	});
+	test('leaves alone what another tab has saved since', async () => {
+		site = built('old');
+		const one = await open(NOON);
+		const further = JSON.stringify({ ...structuredClone(JSON.parse(kept.get('minor-delays.save') ?? '{}')), version: 2, lit: stations.slice(0, 5).map((s) => s.id), purse: { cents: 4200, tickets: {} }, skips: 1 });
+		kept.set('minor-delays.save', further);
+		site = built('new');
+		await leave(one, 11 * MINUTES);
+		one.resume();
+		expect(one.screen).toBe('version');
+		expect(kept.get('minor-delays.save')).toBe(further);
+		await one.reload();
+		expect(kept.get('minor-delays.save')).toBe(further);
+	});
+	test('is only reloaded for while there\'s a connection', async () => {
+		const game = await open(NOON);
+		site = null;
+		await game.reload();
+		expect(reloads).toBe(0);
+		expect(game).toMatchObject({ screen: 'play', message: 'No connection' });
+		// Backing out while it's still asking the site is backing out.
+		site = built('new');
+		const quick = await open(NOON), going = quick.reload();
+		quick.later();
+		await going;
+		expect(reloads).toBe(0);
+		expect(quick).toMatchObject({ screen: 'play', message: '' });
+		// Found on the way out, and the signal's gone by the time she's home: there's no use asking.
+		const away = await open(NOON);
+		away.later();
+		await ride(away);
+		away.pause();
+		site = null;
+		await leave(away, 11 * MINUTES);
+		away.giveUp(); away.quit();
+		await wait(1);
+		expect(away.screen).toBe('play');
+	});
+	test('isn\'t there when it\'s the same one, there\'s no connection, or some other page answers', async () => {
+		for (const answer of [built('old'), null, () => '<title>Hotel Wi-Fi</title>', () => { throw new Error('Cut off'); }]) {
+			site = answer;
+			expect((await open(NOON)).screen).toBe('play');
+		}
+		expect(pages).toHaveLength(4);
+	});
+	test('is never looked for while the game is being worked on', async () => {
+		running = 'dev';
+		expect((await open(NOON)).screen).toBe('play');
+		expect(pages).toEqual([]);
+	});
+	test('waits for the end of a trip, and for her to be back on the platform', async () => {
+		site = built('old');
+		const game = await open(NOON);
+		await ride(game);
+		site = built('new');
+		// Coming back to the front looks, but it isn't the time to ask.
+		await leave(game, 11 * MINUTES);
+		expect(pages).toHaveLength(2);
+		expect(game.screen).toBe('paused');
+		game.resume();
+		await wait(1);
+		expect(game.screen).toBe('play');
+		game.pause(); game.giveUp();
+		await wait(1);
+		expect(game.screen).toBe('end');
+		game.quit();
+		expect(game.screen).toBe('version');
+	});
+	test('that comes out during a trip is found on getting home', async () => {
+		site = built('old');
+		const game = await open(NOON);
+		await ride(game);
+		site = built('new');
+		game.pause();
+		await wait(11 * MINUTES);
+		game.giveUp();
+		await wait(0.5);
+		game.quit();
+		expect(game.screen).toBe('version');
+	});
+	test('isn\'t asked about with the lights off, over another menu, with a wait just skipped, or at a pretend hour', async () => {
+		const later = async (before: (game: Game) => unknown) => {
+			site = built('old');
+			const game = await open(NOON);
+			await before(game);
+			site = built('new');
+			await leave(game, 11 * MINUTES);
+			return game;
+		};
+		const map = await later((g) => { g.screen = 'map'; });
+		expect(map.screen).toBe('map');
+		// Closing the menu is soon enough.
+		map.resume();
+		expect(map.screen).toBe('version');
+		const dark = await later(async (g) => { await goTo(g, 'lights'); g.use(); });
+		dark.resume();
+		await wait(1);
+		expect(dark).toMatchObject({ screen: 'play', safe: false });
+		// She's held the platform and been paid for it, and that's worth keeping too.
+		const paid = await later(async (g) => { await goTo(g, 'lights'); g.use(); peek(g).paid = 1; await wait(1); await goTo(g, 'lights'); g.use(); });
+		paid.resume();
+		await wait(1);
+		expect(paid).toMatchObject({ screen: 'play', safe: true, begun: true });
+		const skipped = await later(async (g) => { await wait(1.5); hurry(g); expect(g.skips).toBe(2); });
+		skipped.resume();
+		expect(skipped.screen).toBe('play');
+		const moved = await later((g) => g.pretend('late'));
+		moved.resume();
+		expect(moved.screen).toBe('play');
+	});
+	test('found while she\'s choosing a train to skip to doesn\'t waste the skip', async () => {
+		site = built('old');
+		const game = await open(NOON);
+		await wait(1.5);
+		const [first] = game.skippable;
+		await leave(game, 11 * MINUTES);
+		game.resume();
+		await wait(1.5);
+		site = built('new');
+		// It's found with the menu open.
+		await wait(10 * MINUTES);
+		game.skip();
+		const { trip } = game.skippable[0]!;
+		game.returned();
+		await wait(0.5);
+		expect([game.screen, trip === first!.trip]).toEqual(['skip', false]);
+		game.skipTo(trip);
+		expect(game).toMatchObject({ screen: 'play', skips: 1 });
+		await wait(1.5);
+		expect(game.board[0]).toMatchObject({ trip });
+	});
+	test('put off, doesn\'t come up again until the game\'s been away', async () => {
+		const game = await open(NOON);
+		game.later();
+		expect(game.screen).toBe('play');
+		await wait(11 * MINUTES);
+		game.pause(); game.resume(); game.quit();
+		await wait(1);
+		expect(game.screen).toBe('play');
+		await leave(game, 5);
+		expect(game.screen).toBe('paused');
+		game.resume();
+		expect(game.screen).toBe('version');
+	});
+	test('is looked for at most once in ten minutes', async () => {
+		site = built('old');
+		const game = await open(NOON);
+		for (let i = 0; i < 9; i++) { await leave(game, 60); game.resume(); }
+		expect(pages).toHaveLength(1);
+		await leave(game, 60);
+		expect(pages).toHaveLength(2);
+	});
+	test('that a reload didn\'t get isn\'t asked about again straight away', async () => {
+		await (await open(NOON)).reload();
+		const again = await open(NOON);
+		expect(again.screen).toBe('play');
+		// It's a different one now, so that's worth asking.
+		site = built('newer');
+		expect((await open(NOON)).screen).toBe('version');
+		site = built('new');
+		const game = await open(NOON);
+		await leave(game, 5);
+		game.resume();
+		expect(game.screen).toBe('play');
+		// By the next look, it's worth another try.
+		await leave(game, 11 * MINUTES);
+		game.resume();
+		expect(game.screen).toBe('version');
+		// The reload worked.
+		running = 'new';
+		expect((await open(NOON)).screen).toBe('play');
+	});
+	test('leaves everything saved as it was', async () => {
+		const camp = { purse: { cents: 610, tickets: { '1A': 2 } }, lit: [HOME, stations[at + 1]!.id], weapon: Object.keys(fightContent.weapons).at(-1)!, seen: ['move'], quiet: true };
+		kept.set('minor-delays.save', JSON.stringify({ version: 2, camp: null, ...camp }));
+		await (await open(NOON)).reload();
+		running = 'new';
+		const game = await open(NOON);
+		expect(game.save).toMatchObject(camp);
+		expect(game.screen).toBe('play');
+	});
+	test('isn\'t asked about at a camp, and the camp is there whichever version opens it', async () => {
+		site = built('old');
+		kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: stations.map((s) => s.id), weapon: '', seen: [], quiet: false, camp: null }));
+		const game = await open(NOON);
+		await ride(game); await finish(game); await wait(0.5); game.getOff(); await wait(1.5);
+		const { at: where, powers, found } = structuredClone(peek(game));
+		expect(where).not.toBe(at);
+		site = built('new');
+		const old = await open(NOON);
+		expect(old).toMatchObject({ screen: 'play', away: true });
+		running = 'new';
+		expect(peek(await open(NOON))).toMatchObject({ at: where, powers, found });
+	});
+	test('isn\'t asked about when a reload would lose what the browser won\'t save', async () => {
+		blocked = true;
+		expect((await open(NOON)).screen).toBe('play');
+		blocked = false;
+		// Or when the last thing it tried to save didn't fit.
+		site = built('old');
+		const full = await open(NOON);
+		full.kept = false;
+		site = built('new');
+		await leave(full, 11 * MINUTES);
+		full.resume();
+		expect(full.screen).toBe('play');
 	});
 });

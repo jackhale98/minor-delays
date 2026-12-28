@@ -17,12 +17,13 @@ import type { BoardRow, StopTimes } from '../trains/types.ts';
 import { type Choice, Controls } from './controls.ts';
 import { PlatformTrains, twins } from './platform.ts';
 import { dots, due, type FeedState, Railway, Subway } from './railway.ts';
-import { deviceStore, keep, load } from './save.ts';
+import { canKeep, deviceStore, keep, load } from './save.ts';
 import { Sounds } from './sound.ts';
+import { Version } from './version.ts';
 import { WallMap } from './wall-map.svelte.ts';
 import type { OnMap } from '../map/paint.ts';
 
-export type Screen = 'map' | 'weapons' | 'camp' | 'lit' | 'skip' | 'play' | 'paused' | 'choose' | 'fork' | 'end';
+export type Screen = 'map' | 'weapons' | 'camp' | 'lit' | 'skip' | 'play' | 'paused' | 'choose' | 'fork' | 'end' | 'version';
 /** What the button by something on a lit platform says. */
 const USES = { map: 'Map', weapons: 'Workbench', lights: 'Lights off', camp: 'Camp' } as const;
 export interface BoardLine { trip: string; to: string; when: string; load: string; /** What it's carrying. */ cargo: string; here: boolean }
@@ -72,6 +73,7 @@ export class Game {
 	readonly #subway = new Subway(map.runs.map((r) => ({ id: r.route, stations: r.stations })), new MbtaFeed(this.line));
 	readonly #clock = new PlatformClock();
 	readonly #sounds = new Sounds();
+	readonly #version = new Version();
 	#scene: Scene | null = null;
 	#shift: Shift | null = null;
 	/** The last one that ended, and has been paid. */
@@ -100,6 +102,8 @@ export class Game {
 	away = $state(false); begun = $state(false);
 	/** Whether the menu has been up long enough to press. */
 	settled = $state(true);
+	/** She's pressed Reload, and the new version is on its way. */
+	reloading = $state(false);
 	save = $state(load(this.#store));
 	/** Whether the last save will still be there tomorrow. */
 	kept = $state(true);
@@ -158,6 +162,7 @@ export class Game {
 		frame = requestAnimationFrame(go);
 		const second = setInterval(() => this.#second(), 1000);
 		void this.#railway.look(Date.now()).then(() => this.#second());
+		this.#lookForNew();
 		if (!this.#wake()) this.begin();
 		this.#second();
 		return () => { cancelAnimationFrame(frame); clearInterval(second); };
@@ -410,19 +415,21 @@ export class Game {
 	skipTo(trip: string): void {
 		if (this.screen !== 'skip' || !this.settled) return;
 		const shift = this.#shift!, asked = this.#rows.find((r) => r.trip === trip);
-		this.resume();
 		// It lands as the train starts to come in, when the platform has hold of it whatever the feed says next.
 		// The menu can be open for a while, and the real one moves meanwhile. It may be late, gone, or back under its other name.
 		const next = this.#due(this.#platformNow).find((r) => r.trip === trip || r.service === asked?.service), early = next && !this.#trains.row && !this.#trains.came(next) ? next.at - this.#platformNow - this.#trains.takes(next) * 1e3 : 0;
-		if (early <= 0 || !shift.skip()) return;
-		this.#skipped += early;
-		this.skips = shift.run.skips;
-		this.skippable = [];
-		this.#rowsAt = -Infinity;
-		// Both, so one that's used is gone even if the camp is dropped.
-		this.save.skips = this.skips;
-		if (this.#camping) this.save.camp = shift.camp();
-		this.#keep();
+		if (early > 0 && shift.skip()) {
+			this.#skipped += early;
+			this.skips = shift.run.skips;
+			this.skippable = [];
+			this.#rowsAt = -Infinity;
+			// Both, so one that's used is gone even if the camp is dropped.
+			this.save.skips = this.skips;
+			if (this.#camping) this.save.camp = shift.camp();
+			this.#keep();
+		}
+		// Last, so nothing comes up that could waste it.
+		this.resume();
 	}
 
 	#board(): void {
@@ -507,7 +514,7 @@ export class Game {
 		this.#settling = setTimeout(() => (this.settled = true), SETTLE);
 	}
 	pause(): void { if (this.screen === 'play') this.#stop('paused'); }
-	resume(): void { this.#sounds.wake(); this.#clock.close(this.#now); this.#owed = 0; this.screen = 'play'; this.#ask(); }
+	resume(): void { this.#sounds.wake(); this.#clock.close(this.#now); this.#owed = 0; this.screen = 'play'; this.#ask(); this.#offerNew(); }
 	/** Looks at the map another way. */
 	look(at: () => void): void { const { up } = this.map; at(); if (this.map.up !== up) this.#settle(); this.#second(); }
 	/** Steps back from a line to the whole map, or from that to the platform. One button does both, so a double tap only does the first. */
@@ -515,12 +522,35 @@ export class Game {
 		if (this.screen !== 'map' || !this.settled) return;
 		if (this.map.up) this.look(() => this.map.back()); else this.resume();
 	}
+	/** The page is in front again, after something else was. */
+	returned(): void { this.#version.returned(); this.#lookForNew(); }
+	#lookForNew(): void { void this.#version.look(Date.now()).then(() => this.#offerNew()); }
+	/** Asks to reload for a new version, once there's nothing to lose by it: at home, with nothing started, no menu up and everything saved. */
+	#offerNew(): void {
+		if (!this.#version.newer || this.screen !== 'play' || this.#skipped || this.#moved) return;
+		this.#look();
+		if (this.begun) return;
+		if (this.kept && canKeep(this.#store)) this.#stop('version');
+	}
+	#presses = 0;
+	async reload(): Promise<void> {
+		if (this.reloading) return;
+		const press = ++this.#presses;
+		this.reloading = true;
+		const version = await this.#version.fetch();
+		// She can back out while it's coming, and be on a train by the time it's here. Or she's pressed it again since, and that one's still going.
+		if (!this.reloading || press !== this.#presses) return;
+		if (version) return this.#version.reload(version);
+		this.later();
+		this.#say('No connection', 2.5);
+	}
+	later(): void { this.reloading = false; this.#version.later(); this.resume(); }
 	get onPlatform(): boolean { return this.#waiting && !this.closed; }
 	/** Phones only allow sound after a touch. */
 	touched(): void { this.#sounds.wake(); }
 	hush(): void { this.save.quiet = this.#sounds.quiet = !this.save.quiet; this.#keep(); }
 	/** Back home with nothing started. */
-	quit(): void { this.begin(); this.#second(); }
+	quit(): void { this.begin(); this.#second(); this.#offerNew(); }
 	/** Leaves a trip where it is, which costs as much as going down. */
 	giveUp(): void { this.#shift!.giveUp(); this.#end(); }
 
@@ -589,6 +619,8 @@ export class Game {
 		this.#keep();
 		this.ended = { home: run.end === 'home', trains: run.kind !== 'owl' || !!run.train, stops: run.stops, killed: run.killed, cleared: run.cleared.map((id) => this.#name(id)), kept: this.#haul(left), lost: left.length < run.found.length };
 		this.#stop('end');
+		// In time for when she's back on the platform.
+		this.#lookForNew();
 	}
 	/** The lights have just come on somewhere. */
 	#cleared(): void {

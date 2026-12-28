@@ -26,7 +26,7 @@
 	}
 	onMount(() => {
 		const stop = game.start(canvas, matchMedia('(prefers-reduced-motion: reduce)').matches), again = () => { fit(); for (const ms of [120, 400, 900]) setTimeout(fit, ms); };
-		const seen = new ResizeObserver(fit), fingers = anyFinger(screen), changes = ['resize', 'orientationchange', 'pageshow'] as const, hidden = () => { if (document.hidden) game.pause(); };
+		const seen = new ResizeObserver(fit), fingers = anyFinger(screen), changes = ['resize', 'orientationchange', 'pageshow'] as const, hidden = () => { if (document.hidden) game.pause(); else game.returned(); };
 		seen.observe(screen);
 		for (const e of changes) addEventListener(e, again);
 		document.addEventListener('visibilitychange', hidden);
@@ -36,14 +36,14 @@
 
 	const { controls } = game;
 	/** Closes a menu that can be closed without choosing. */
-	const back = () => { if (game.screen === 'paused' || game.screen === 'weapons' || game.screen === 'camp' || game.screen === 'skip' || game.screen === 'lit') game.resume(); };
+	const back = () => { if (game.screen === 'version') game.later(); else if (game.screen === 'paused' || game.screen === 'weapons' || game.screen === 'camp' || game.screen === 'skip' || game.screen === 'lit') game.resume(); };
 	/** A controller moves between buttons and presses them. Where a press could cost something, a button has to be picked first. */
 	game.onmenu = (choice) => {
 		if (!game.settled) return;
 		if (map) { map.menu(choice); return; }
 		if (choice === 'back') { back(); return; }
-		const all = [...screen.querySelectorAll<HTMLButtonElement>('.over button')], at = all.indexOf(document.activeElement as HTMLButtonElement);
-		if (choice === 'choose') (all[at] ?? (game.screen === 'choose' || game.screen === 'fork' || game.screen === 'skip' ? undefined : all.find((b) => b.matches('.go'))))?.click();
+		const all = [...screen.querySelectorAll<HTMLButtonElement>('.over button:enabled')], at = all.indexOf(document.activeElement as HTMLButtonElement);
+		if (choice === 'choose') (all[at] ?? (game.screen === 'choose' || game.screen === 'fork' || game.screen === 'skip' || game.screen === 'version' ? undefined : all.find((b) => b.matches('.go'))))?.click();
 		else all[at < 0 ? 0 : (at + (choice === 'right' || choice === 'down' ? 1 : all.length - 1)) % all.length]?.focus({ focusVisible: true } as FocusOptions);
 	};
 	function down(e: PointerEvent) {

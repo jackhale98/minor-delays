@@ -15,5 +15,6 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 small{font-size:max(13px,.82em)}
 .go{background:var(--line);color:#fff;padding:.5em 1.1em;min-height:44px;box-shadow:0 4px 0 #14498a;font-weight:700}
 .go:active{transform:translateY(3px);box-shadow:0 1px 0 #14498a}
+.go:disabled{opacity:.45;cursor:default}
 .go.alt{background:#174854;box-shadow:0 4px 0 #0a2a32}
 .go.alt:active{box-shadow:0 1px 0 #0a2a32}

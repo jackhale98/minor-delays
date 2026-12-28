@@ -49,7 +49,7 @@ npm run bots               # win rates for every weapon
 npm run line -- Blue content/lines/blue    # rebuild a line's stations and timetable from the MBTA
 ```
 
-Pushing to `main` publishes the site. It's also rebuilt every Monday with fresh timetables, and phones fetch their line's file from `timetables/` once a week.
+Pushing to `main` publishes the site. It's also rebuilt every Monday with fresh timetables, and phones fetch their line's file from `timetables/` once a week. A game that's open notices a new version of its page (`scripts/version.ts`) and asks to reload. New timetables or docs don't count as one.
 
 ## Working here
 

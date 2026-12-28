@@ -47,5 +47,8 @@ export function load(store: Pick<Store, 'getItem'>): Save {
 	} catch { /* unreadable, so start again */ }
 	return save;
 }
+function write(store: Store, key: string, text: string): boolean { try { store.setItem(key, text); return store === localStorage; } catch { return false; } }
 /** Says whether it's still there once the page is closed. Without room, or permission, you play on without. */
-export function keep(store: Store, save: Save): boolean { try { store.setItem(KEY, JSON.stringify(save)); return store === localStorage; } catch { return false; } }
+export const keep = (store: Store, save: Save): boolean => write(store, KEY, JSON.stringify(save));
+/** Whether anything can be kept here. It leaves the save alone, because the game may be open in another tab that's got further. */
+export const canKeep = (store: Store): boolean => write(store, `${KEY}.test`, '');
