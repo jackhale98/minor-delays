@@ -1,31 +1,76 @@
-# A stand-in, until the real one is approved.
-# The pin is the grip, in the hand. The muzzle is where the flash goes.
+# Third-rail coil: copper wound round a core, with two steel prongs.
+# The pin is the grip, which goes in her back hand. The muzzle is where the arc is pinned.
+# down: carried at her hip. back: trailing behind her in a dash or a fall. raise: halfway to aiming.
+# level: aimed. kick: the moment it fires. It's the same length in all of them.
 
 [down]
-pin 1 0
-muzzle 1 6
-.Y.
-cc.
-cc.
-cc.
-cc.
-.g.
+pin 9 2
+muzzle 2 12
+....CCC...
+....CcC...
+....CcCooo
+..OcccOooo
+...CcC....
+..OcccO...
+...CcC....
+.OcccO....
+..GGG.....
+..GGG.....
+..g.G.....
+..g.G.....
+
+[back]
+pin 11 4
+muzzle -1 2
+....c.c.c....
+ggggcCcCcCCCC
+..GGcCcCccccC
+GGGGcCcCcCCCC
+....O.O.O.oo.
+..........oo.
+..........oo.
+
+[raise]
+pin 1 5
+muzzle 11 11
+...C........
+..CcC.......
+..CccC......
+...CccCc....
+.oo.CccC.c..
+ooo..cCccCc.
+oo..O.CccCG.
+......cCcGg.
+.....O.cGG.g
+......O.gG..
+.........g..
 
 [level]
-pin 0 1
-muzzle 7 0
-ctctgg
-Y.....
+pin 1 4
+muzzle 13 2
+....c.c.c....
+CCCCcCcCcGggg
+CccccCcCcGG..
+CCCCcCcCcGGGG
+.oo.O.O.O....
+.oo..........
+.oo..........
 
 [kick]
-pin 0 2
-muzzle 6 0
-....cg
-cccc..
-Y.....
+pin 1 5
+muzzle 13 1
+......c.c....
+...CcCcCcG.gg
+CCCCcCcCcGgg.
+CcccCcCcO.GGG
+CCCCO.O......
+.oo..........
+.oo..........
+.oo..........
 
 [flash]
 pin 0 1
-.w..
-wlww
-.w..
+l..w...
+.ll.lw.
+l..l..w
+.w..w..
