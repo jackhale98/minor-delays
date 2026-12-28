@@ -8,7 +8,9 @@ const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math
 
 /**
  * A middling player. It keeps moving until it's charged, stops when nothing is close, dodges what it can see coming, and forgets its
- * other buttons half the time. It's for spotting content that's far too strong or far too weak, not for judging fun.
+ * other buttons half the time. A practiced one, with a skill of 1, never forgets them and goes for hearts when it's hurt. They're for
+ * comparing one version of the game with another and for spotting content that's far too strong or far too weak. They can't say how hard
+ * the game is for a person, or whether it's fun.
  */
 export class Bot {
 	#chance: { seed: number };
@@ -48,6 +50,7 @@ export class Bot {
 		if (!boots) for (const t of f.things) if (t.live !== null && inside(t, p)) flee(t, 120);
 		for (const w of f.wires) if (Math.abs(p.x - w.tipX) < 34) { x += (p.x >= w.tipX ? 1 : -1) * 60; }
 		const threat = (!boots && f.things.some((t) => t.live !== null && inside(t, p))) || f.wires.some((w) => Math.abs(p.x - w.tipX) < 20);
+		if (this.skill >= 1 && run.health < run.full) { const heart = f.hearts.filter((h) => apart(h, p) < 110).sort((a, b) => apart(a, p) - apart(b, p))[0]; if (heart) { const d = apart(heart, p) || 1; x += (heart.x - p.x) / d * 26; y += (heart.y - p.y) / d * 26; } }
 		x += (f.width / 2 - p.x) * 0.12;
 		y += ((f.top + f.bottom) / 2 - p.y) * 0.4;
 		const danger = Math.hypot(x, y);
@@ -86,7 +89,7 @@ export class Bot {
 export interface Result { /** Whether it lit the station it was sent to, and whether it then got home. */ won: boolean; home: boolean; stuck: boolean; stops: number; health: number; seconds: number; hurtBy: Record<string, number> }
 
 /** Plays a shift: out to one station to light it, and home again if `back` is set. */
-export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load = 'busy', onFoot = false, back = false): Result {
+export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load = 'busy', onFoot = false, back = false, pick: (offers: string[]) => string = ([first]) => first!): Result {
 	const { run } = shift;
 	const out = target > run.home ? 1 : 0;
 	const train = (direction: 0 | 1): Boarding => ({ trip: `bot-${run.seed}-${direction}`, service: `bot-${run.seed}-${direction}`, direction, to: run.stations.at(direction ? -1 : 0)!, load, cars: [] });
@@ -94,7 +97,7 @@ export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load
 	for (; steps < 60 * 60 * 20 && run.phase !== 'over'; steps++) {
 		const lit = run.cleared.length > 0, direction = lit ? (1 - out) as 0 | 1 : out;
 		if (lit && !back) break;
-		if (run.phase === 'choose') shift.choose(run.offers[0]!);
+		if (run.phase === 'choose') shift.choose(pick(run.offers));
 		else if (run.phase === 'boarding') shift.board(train(direction), seconds);
 		else if (run.phase === 'fork') { if (run.at === (lit ? run.home : target)) shift.getOff(); else { const { steps } = shift; shift.ride(seconds, steps[(run.seed + run.stops) % steps.length]?.at); } }
 		else shift.step(!atPlatform(run.fight!) ? bot.input(shift) : onFoot ? { x: direction ? 1 : -1, y: 0, tunnels: { down: true, up: true } } : bot.board(shift));
