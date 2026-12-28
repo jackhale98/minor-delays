@@ -45,26 +45,13 @@ export class Conductor {
 	#in = new Set<string>();
 	#line = 0;
 	/** How many phrases this ride has, and how many before it had as many, for the ones that take turns. */
-	#phrases = 0; #before = new Map<number, number>();
+	#phrases = 0; readonly #before = new Map<number, number>();
 
 	constructor(readonly tune: Tune, readonly sounds: Sounds) {}
 	#p(name: string): Piece { const p = name === 'silence' ? this.#silence : this.tune.pieces[name]; if (!p) throw new Error(`There's no piece called [${name}]`); return p; }
 	get #silence(): Piece { const { bar, beat, speed } = this.tune; return { bars: 1, steps: bar * beat, speed, rows: {}, extra: [], chords: [], from: {}, until: {}, loud: {}, rounds: {}, trains: 0, notes: {} }; }
 	#long(name: string): number { return 60 / this.#p(name).speed; }
 	#beats(name: string): number { return this.#p(name).bars * this.tune.bar; }
-
-	/** Takes over from another tune at the same point in the story. Two that count the same way change over without missing a beat. */
-	follow(other: Conductor): void {
-		const { beat, bar } = this.tune, step = other.#p(other.#piece || 'silence').steps * other.#round + other.#step, alike = other.tune.beat === beat && other.tune.bar === bar;
-		this.#began = other.#began;
-		this.#lands = other.#lands;
-		this.#next = { piece: other.#piece, step: alike ? step : Math.floor(step / (other.tune.beat * other.tune.bar)) * beat * bar, left: alike ? other.#list.length || other.#left : 0 };
-		this.#line = other.#line;
-		this.#phrases = other.#phrases;
-		this.#before = new Map(other.#before);
-		this.#joining = true;
-	}
-	#next: { piece: string; step: number; left: number } | null = null; #joining = false;
 
 	/** The next beat, which starts at `at`. */
 	beat(scene: Scene, at: number): Beat {
@@ -76,7 +63,7 @@ export class Conductor {
 			if (back) this.#piece = 'back';
 		}
 		// The real length can come in just after the doors close, and it carries on from as far through as it was. Once it has pulled in, it's the next ride.
-		else if (scene.where === 'ride' && moved && scene.lands! > at + 3) { this.#joining = this.#lands! > at; this.#enter(scene, at); }
+		else if (scene.where === 'ride' && moved && scene.lands! > at + 3) this.#enter(scene, at, this.#lands! > at);
 		// It has been somewhere and waited, and now it's off again.
 		else if (scene.where === 'sit' && this.#lands === undefined && scene.lands !== undefined) this.#enter(scene, at);
 		this.#lands = scene.lands;
@@ -88,9 +75,8 @@ export class Conductor {
 		return this.#emit(scene, at, lasts);
 	}
 
-	#enter(scene: Scene, at: number): void {
-		const same = this.#joining;
-		this.#joining = false;
+	/** `same` is a ride it's already on, that turns out to be longer or shorter. */
+	#enter(scene: Scene, at: number, same = false): void {
 		this.#where = scene.where;
 		this.#list = [];
 		this.#left = 0;
@@ -101,12 +87,6 @@ export class Conductor {
 			if (!same) this.#before.set(this.#phrases, (this.#before.get(this.#phrases) ?? 0) + 1);
 			this.#plan(scene, at);
 		}
-		const next = this.#next;
-		this.#next = null;
-		if (!next) return;
-		if (scene.where === 'ride') { if (next.left) this.#list.splice(0, this.#list.length - next.left); } else this.#left = next.left;
-		if (this.tune.pieces[next.piece]) this.#piece = next.piece;
-		if (this.tune.pieces[this.#piece]) { const { steps } = this.#p(this.#piece); this.#step = next.step % steps; this.#round = Math.floor(next.step / steps); }
 	}
 	#start(piece: string, scene: Scene): void { this.#piece = piece; this.#step = 0; this.#round = 0; this.#late = scene.late; }
 

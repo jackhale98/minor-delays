@@ -53,6 +53,6 @@ export class Sounds {
 		if (!make || !out || !this.speaker.awake) return;
 		if (out.currentTime - (this.#last.get(sound) ?? -1) < 0.035) return;
 		this.#last.set(sound, out.currentTime);
-		make();
+		try { make(); } catch { /* it goes unheard */ }
 	}
 }

@@ -474,8 +474,11 @@ glow    | .   .   .   .   x   -   -   -   -   -   -   -   -   -   -   .   | x   
 joint   | .   .   .   .   .   .   .   .   .   .   .   .   o   .   o   .   | .   .   .   .   .   .   .   .   .   .   .   .   o   .   o   .   |
 brush   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   o   .   .   .   .   .   .   .   .   .   .   .   |
 
-# Every station she goes by puts something back.
+# Every station she goes by puts something back. No ride is longer than once round and the last word. After that she's choosing, so the PA
+# has a turn alone, then the harmony does, and then it's only the fuses.
 [sit]
+round 1 2 of 4 clean
+round 1 3 of 4 choir
 loud 44 clean
 loud 28 choir
 loud 52 bass

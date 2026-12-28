@@ -81,12 +81,9 @@ export class Music {
 	/** How much memory the notes take, in bytes. */
 	get memory(): number { let sum = 0; for (const { buffer } of this.#made.values()) sum += (buffer?.length ?? 0) * 4; return sum; }
 
-	/** Starts a tune, or changes to another at the same point in the story. */
+	/** Starts a tune. */
 	play(tune: Tune): void {
-		if (this.#conductor?.tune === tune) return;
-		const before = this.#conductor;
 		this.#conductor = new Conductor(tune, this.sounds);
-		if (before) { this.#conductor.follow(before); this.#settle(this.#next, 0.12); }
 		for (const [name, player] of Object.entries(tune.band)) for (const side of name === 'trains' ? [-player.side, player.side] : [player.side]) this.#bus(tune, name, side, player.room);
 	}
 	#bus(tune: Tune, part: string, side: number, wet: number): Bus {

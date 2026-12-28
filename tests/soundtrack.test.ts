@@ -5,37 +5,21 @@ import type { Game } from '../src/play/game.svelte.ts';
 import { type Going, moment } from '../src/play/music.ts';
 import { PlatformTrains } from '../src/play/platform.ts';
 import type { BoardRow } from '../src/trains/types.ts';
+import { Phone } from './phone.ts';
 
 // What the music is told as the real game goes on, and when there's any sound at all. The band is a pretend one that writes down what it hears.
 
 const NOON = '2026-12-29T17:00:00Z', EVENING = '2026-12-30T02:00:00Z', NIGHT = '2026-12-29T08:30:00Z', stations = lines.get(home.line)!.line.stations;
-let heard: Scene[], room: number[], speakers: Pretend[], asked: number, loaded: number, hidden: boolean, kept: Map<string, string>;
+let heard: Scene[], room: number[], loaded: number, hidden: boolean, kept: Map<string, string>;
 
-/** A phone's sound: its clock only goes while it's running, and a call can stop it. */
-class Pretend {
-	state: 'suspended' | 'running' | 'interrupted' = 'suspended';
-	/** Set when a phone stops the clock and doesn't say so. */
-	stuck = false;
-	#ran = 0; #from = 0;
-	sampleRate = 48000;
-	destination = {};
-	constructor() { speakers.push(this); }
-	get currentTime(): number { return this.#ran + (this.state === 'running' && !this.stuck ? (Date.now() - this.#from) / 1000 : 0); }
-	#to(state: Pretend['state']): Promise<void> { this.#ran = this.currentTime; this.#from = Date.now(); this.state = state; return Promise.resolve(); }
-	resume() { return this.#to('running'); }
-	suspend() { const s = this.#to('suspended'); this.stuck = false; return s; }
-	call() { void this.#to('interrupted'); }
-	#node() { const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} }), node: Record<string, unknown> = { connect: (to: unknown) => to, start() { asked++; }, stop() {} }; for (const k of ['gain', 'frequency', 'threshold', 'knee', 'ratio', 'attack', 'release']) node[k] = param(); return node; }
-	createGain() { return this.#node(); } createOscillator() { return this.#node(); } createDynamicsCompressor() { return this.#node(); }
-}
 const canvas = () => ({ width: 0, height: 0, toDataURL: () => '', getContext: () => new Proxy({}, { get: (_, name) => (/Gradient/.test(String(name)) ? () => ({ addColorStop() {} }) : /ImageData/.test(String(name)) ? (...a: number[]) => ({ data: new Uint8ClampedArray((a.at(-2) || 1) * (a.at(-1) || 1) * 4) }) : () => {}), set: () => true }) });
 beforeEach(() => {
-	heard = []; room = []; speakers = []; asked = 0; loaded = 0; hidden = false; kept = new Map();
+	heard = []; room = []; Phone.made = []; Phone.breaks = null; loaded = 0; hidden = false; kept = new Map();
 	vi.resetModules();
 	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date', 'performance'] });
 	let random = 7919;
 	vi.spyOn(Math, 'random').mockImplementation(() => (random = (random * 16807) % 2147483647) / 2147483647);
-	vi.stubGlobal('AudioContext', Pretend);
+	vi.stubGlobal('AudioContext', Phone);
 	vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
 	vi.stubGlobal('document', { querySelector: () => null, createElement: canvas, get hidden() { return hidden; } });
 	vi.stubGlobal('navigator', { getGamepads: () => [] });
@@ -79,14 +63,14 @@ describe('when there\'s sound', () => {
 		const game = new (await import('../src/play/game.svelte.ts')).Game();
 		game.start(canvas() as unknown as HTMLCanvasElement, true);
 		await wait(1);
-		expect([loaded, speakers.length]).toEqual([0, 0]);
+		expect([loaded, Phone.made.length]).toEqual([0, 0]);
 		await wait(1);
 		await vi.dynamicImportSettled();
 		await wait(5);
-		expect([loaded, speakers.length, heard.length, asked]).toEqual([1, 0, 0, 0]);
+		expect([loaded, Phone.made.length, heard.length]).toEqual([1, 0, 0]);
 		game.touched();
 		await wait(0.5);
-		expect([speakers.length, speakers[0]!.state, now().where]).toEqual([1, 'running', 'home']);
+		expect([Phone.made.length, Phone.made[0]!.state, now().where]).toEqual([1, 'running', 'home']);
 	});
 	test('with the sound off nothing is fetched or started, until it\'s switched on', async () => {
 		const first = await open();
@@ -96,19 +80,19 @@ describe('when there\'s sound', () => {
 		expect(game.save.quiet).toBe(true);
 		game.touched();
 		await wait(5);
-		expect([loaded, speakers.length, heard.length]).toEqual([0, 0, 0]);
+		expect([loaded, Phone.made.length, heard.length]).toEqual([0, 0, 0]);
 		game.pause(); game.touched(); game.hush();
 		await vi.dynamicImportSettled();
-		expect([loaded, speakers.length]).toEqual([1, 0]);
+		expect([loaded, Phone.made.length]).toEqual([1, 0]);
 		game.touched(); game.resume();
 		await wait(0.5);
-		expect([speakers[0]!.state, heard.length > 0]).toEqual(['running', true]);
+		expect([Phone.made[0]!.state, heard.length > 0]).toEqual(['running', true]);
 	});
 	test('a pause, switching it off or hiding the page puts it to sleep, and it goes on from where it was', async () => {
 		const game = await open(), rest = async (stop: () => void, go: () => void) => {
 			stop();
 			await wait(0.2);
-			const phone = speakers[0]!, at = phone.currentTime, was = heard.length;
+			const phone = Phone.made[0]!, at = phone.currentTime, was = heard.length;
 			expect(phone.state).toBe('suspended');
 			await wait(30);
 			expect([phone.currentTime, heard.length]).toEqual([at, was]);
@@ -129,7 +113,7 @@ describe('when there\'s sound', () => {
 		const game = await open();
 		game.touched();
 		await wait(1);
-		const phone = speakers[0]!;
+		const phone = Phone.made[0]!;
 		phone.call();
 		await wait(5);
 		game.touched();
@@ -142,7 +126,7 @@ describe('when there\'s sound', () => {
 		await wait(1);
 		game.touched();
 		await wait(1);
-		expect([speakers.length, phone.currentTime > at]).toEqual([1, true]);
+		expect([Phone.made.length, phone.currentTime > at]).toEqual([1, true]);
 	});
 	test('a device with no sound still plays the game', async () => {
 		vi.stubGlobal('AudioContext', undefined);
@@ -150,6 +134,71 @@ describe('when there\'s sound', () => {
 		game.touched();
 		await wait(2);
 		expect([game.screen, heard.length]).toEqual(['play', 0]);
+	});
+});
+
+describe('when the sound goes wrong', () => {
+	/** With the real band, and something that breaks. */
+	async function broken(what: string): Promise<Game> {
+		vi.doUnmock('../src/play/band.ts');
+		Phone.breaks = what;
+		const game = await open();
+		game.touched();
+		await wait(4);
+		return game;
+	}
+	/** Whether the game's clock is keeping up with the real one. */
+	const goes = async (game: Game) => { const { time } = game.run!.fight!; await wait(3); expect(game.run!.fight!.time - time).toBeCloseTo(3, 0); };
+	test('without anything wrong, the real band plays to the real game', async () => {
+		const game = await broken('nothing'), [phone] = Phone.made;
+		await goes(game);
+		expect(phone!.notes.length).toBeGreaterThan(10);
+		expect(phone!.notes.every((n) => n.heard && n.loudest > 0.05)).toBe(true);
+	});
+	test('in the band, it\'s the end of the music, and everything else goes on', async () => {
+		for (const what of ['createConvolver', 'createBufferSource']) {
+			const game = await broken(what), phone = Phone.made.at(-1)!;
+			await goes(game);
+			await board(game);
+			await goes(game);
+			expect([phone.broke, phone.notes.length, phone.beeps > 0], what).toEqual([1, 0, true]);
+		}
+	});
+	test('in the way out to the speaker, there\'s no sound, and it isn\'t tried over and over', async () => {
+		const game = await broken('createDynamicsCompressor');
+		for (let i = 0; i < 5; i++) game.touched();
+		await board(game);
+		await goes(game);
+		expect(Phone.made.map((p) => [p.broke, p.beeps, p.state])).toEqual([[1, 0, 'closed']]);
+	});
+	test('in every note, the game\'s own as well, it still goes on', async () => {
+		const game = await broken('start');
+		expect(Phone.made[0]!.broke).toBe(1);
+		await board(game);
+		await goes(game);
+		expect(Phone.made[0]!.broke).toBeGreaterThan(1);
+	});
+	test('a band that got lost on the way is sent for again at the next screen or stop, and not in between', async () => {
+		let sent = 0, signal = false;
+		vi.doMock('../src/play/band.ts', () => { sent++; if (!signal) throw new Error('Failed to fetch'); return { Band: class { play(_: unknown, __: unknown, s: Scene) { heard.push(s); } makeRoom() {} } }; });
+		const game = await open(), arrives = async () => { await vi.dynamicImportSettled(); await wait(1); };
+		game.touched();
+		await wait(20);
+		for (let i = 0; i < 5; i++) game.touched();
+		await arrives();
+		expect(sent).toBe(1);
+		game.hush(); game.browse(); await arrives();
+		expect(sent).toBe(1);
+		game.hush(); await arrives();
+		expect([sent, heard.length]).toEqual([2, 0]);
+		game.resume(); game.browse(); await arrives();
+		expect([sent, heard.length]).toEqual([3, 0]);
+		game.resume(); await arrives();
+		signal = true;
+		await board(game); await arrives();
+		expect([sent, now().where]).toEqual([4, 'ride']);
+		game.pause(); await arrives();
+		expect(sent).toBe(4);
 	});
 });
 
@@ -162,7 +211,7 @@ describe('what the music follows', () => {
 		expect(now().trains.length).toBeGreaterThan(2);
 		// The platform's tune comes up in time for the doors, and they open when it was told they would.
 		await until(game, () => now().where === 'platform');
-		const lands = now().lands!, phone = speakers[0]!;
+		const lands = now().lands!, phone = Phone.made[0]!;
 		expect(lands - phone.currentTime).toBeGreaterThan(8);
 		await until(game, () => game.message.endsWith(' train'), 30);
 		expect(Math.abs(phone.currentTime - lands)).toBeLessThan(0.6);
@@ -210,7 +259,7 @@ describe('what the music follows', () => {
 			expect(game.run!.fight!.calm).toBe(true);
 			return game;
 		}
-		const clock = () => speakers.at(-1)!.currentTime;
+		const clock = () => Phone.made.at(-1)!.currentTime;
 		test('it rests, and starts on the dark when the lights stop', async () => {
 			const game = await sit(), { fight } = game.run!, lands = now().lands!, levels = new Set<number>();
 			expect(now()).toMatchObject({ where: 'sit', level: 0, late: 0, stops: false, every: fight!.length / 3 });
@@ -232,9 +281,9 @@ describe('what the music follows', () => {
 				const game = await sit(), was = now().lands!, { every } = now();
 				await wait(after);
 				expect(game.near).toBe('Request stop');
-				asked = 0;
+				const { beeps } = Phone.made.at(-1)!;
 				game.use();
-				expect(asked).toBeGreaterThan(0);
+				expect(Phone.made.at(-1)!.beeps).toBeGreaterThan(beeps);
 				await wait(0.15);
 				const { lands, stops } = now();
 				expect(stops).toBe(true);
@@ -259,24 +308,24 @@ describe('what the music follows', () => {
 			['version', () => { game.screen = 'version'; }, () => game.later()]
 		];
 		for (const [screen, up, back] of opens) {
-			await until(game, () => now().where === 'platform' && now().lands! - speakers[0]!.currentTime > 12);
+			await until(game, () => now().where === 'platform' && now().lands! - Phone.made[0]!.currentTime > 12);
 			up();
 			expect(game.screen).toBe(screen);
 			const was = heard.length;
 			await wait(2);
-			expect([speakers[0]!.state, heard.length > was + 10, now().where, now().lands]).toEqual(['running', true, 'home', undefined]);
+			expect([Phone.made[0]!.state, heard.length > was + 10, now().where, now().lands]).toEqual(['running', true, 'home', undefined]);
 			// Out of sight, or held upright, there's nothing to play to.
 			for (const [away, here] of [[() => { hidden = true; game.seen(); }, () => { hidden = false; game.seen(); }], [() => game.hold(true), () => game.hold(false)]] as const) {
 				away();
 				await wait(0.5);
-				expect([game.screen, speakers[0]!.state]).toEqual([screen, 'suspended']);
+				expect([game.screen, Phone.made[0]!.state]).toEqual([screen, 'suspended']);
 				here();
 				await wait(0.5);
-				expect([game.screen, speakers[0]!.state]).toEqual([screen, 'running']);
+				expect([game.screen, Phone.made[0]!.state]).toEqual([screen, 'running']);
 			}
 			back();
 			await wait(0.3);
-			expect([game.screen, speakers[0]!.state]).toEqual(['play', 'running']);
+			expect([game.screen, Phone.made[0]!.state]).toEqual(['play', 'running']);
 		}
 		await until(game, () => now().where === 'platform');
 	});

@@ -9,6 +9,8 @@ export class Speaker {
 	mix: Mix | null = null;
 	#gate: GainNode | null = null;
 	#wanted = true;
+	/** It wouldn't go together, so there's no sound. */
+	#broken = false;
 	/** Whether there's been a touch yet, even one while nothing was wanted. */
 	#touched = false;
 	#sleep: ReturnType<typeof setTimeout> | undefined;
@@ -23,20 +25,29 @@ export class Speaker {
 	 */
 	touch(): void {
 		this.#touched = true;
-		if (!this.#wanted) return;
+		if (!this.#wanted || this.#broken) return;
 		try {
-			if (!this.context) {
-				this.context = new AudioContext();
-				this.#gate = this.context.createGain();
-				this.#gate.connect(this.context.destination);
-				this.mix = mix(this.context, this.#gate);
-			}
-			const { context } = this, now = performance.now(), stuck = context.state === 'running' && context.currentTime === this.#clock.said && now - this.#clock.at > 500;
+			const context = this.context ?? this.#build(), now = performance.now(), stuck = context.state === 'running' && context.currentTime === this.#clock.said && now - this.#clock.at > 500;
 			if (context.currentTime !== this.#clock.said) this.#clock = { said: context.currentTime, at: now };
 			// After a call it can say it's running with its clock stopped. Sleeping and waking gets it going again.
 			if (stuck) void context.suspend().then(() => (this.#wanted ? context.resume() : undefined)).catch(() => {});
 			else if (context.state !== 'running') void context.resume().catch(() => {});
 		} catch { /* no sound, then */ }
+	}
+	/** Puts it all together. Nobody gets to use any of it until it's all there. */
+	#build(): AudioContext {
+		const context = new AudioContext();
+		try {
+			const gate = context.createGain();
+			gate.connect(context.destination);
+			this.mix = mix(context, gate);
+			this.#gate = gate;
+			return (this.context = context);
+		} catch (e) {
+			this.#broken = true;
+			void context.close().catch(() => {});
+			throw e;
+		}
 	}
 	/** Says whether there's anything to hear. Everything stops where it is, and goes on from there. */
 	want(on: boolean): void {

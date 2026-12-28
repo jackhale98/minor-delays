@@ -58,7 +58,8 @@ const lit = ({ lit, stations }: Run): number => 100 * Math.max(0, lit.filter((id
 /** Keeps the band up with the game. Nothing in it runs by itself: the game calls it as it draws, so when the game stops, it does. */
 export class Soundtrack {
 	#band: Band | null = null;
-	#asked = false;
+	/** Whether it's here or on its way, and whether it got lost on the way last time. */
+	#asked = false; #lost = false;
 	#where: Scene['where'] | null = null;
 	#level = 0; #before = 0;
 	constructor(private speaker: Speaker) {}
@@ -67,20 +68,27 @@ export class Soundtrack {
 	load(): void {
 		if (this.#asked) return;
 		this.#asked = true;
-		void import('./band.ts').then(({ Band }) => (this.#band = new Band()), () => (this.#asked = false));
+		this.#lost = false;
+		void import('./band.ts').then(({ Band }) => (this.#band = new Band()), () => { this.#asked = false; this.#lost = true; });
 	}
+	/** Fetches it again if it didn't get here, as it won't where there's no signal. */
+	again(): void { if (this.#lost) this.load(); }
 	/** Ten times a second or so. `going` and `trains` are only asked for if anyone's listening. */
 	follow(going: () => Going | null, trains: () => Dot[], stations: number): void {
-		const { speaker } = this, now = performance.now();
-		if (!this.#band || !speaker.awake || now - this.#before < 80) return;
-		const passed = Math.min(1, (now - this.#before) / 1000), g = going(), m = g && moment(g, this.#where);
+		const now = performance.now();
+		if (this.#band && this.speaker.awake && now - this.#before >= 80) this.#try((band) => this.#play(band, now, going(), trains, stations));
+	}
+	/** The game goes on whatever happens to the music. Something that's gone wrong once would only go wrong again, so that's the end of it. */
+	#try(what: (band: Band) => void): void { try { if (this.#band) what(this.#band); } catch { this.#band = null; } }
+	#play(band: Band, now: number, g: Going | null, trains: () => Dot[], stations: number): void {
+		const { speaker } = this, passed = Math.min(1, (now - this.#before) / 1000), m = g && moment(g, this.#where);
 		this.#before = now;
 		if (!m) return;
 		this.#level = m.where === this.#where ? Math.max(m.level, this.#level - EMPTIES * passed) : m.level;
 		this.#where = m.where;
 		const { left, ...rest } = m;
-		this.#band.play(speaker.context!, speaker.mix!.music, { ...rest, level: this.#level, trains: trains(), stations, ...(left === undefined ? {} : { lands: speaker.context!.currentTime + left }) });
+		band.play(speaker.context!, speaker.mix!.music, { ...rest, level: this.#level, trains: trains(), stations, ...(left === undefined ? {} : { lands: speaker.context!.currentTime + left }) });
 	}
 	/** Dips for a warning. */
-	makeRoom(seconds: number): void { if (this.speaker.awake) this.#band?.makeRoom(seconds); }
+	makeRoom(seconds: number): void { if (this.speaker.awake) this.#try((band) => band.makeRoom(seconds)); }
 }

@@ -21,7 +21,7 @@ export class Band {
 	play(context: AudioContext, to: AudioNode, scene: Scene): void {
 		const was = this.#scene?.where;
 		this.#scene = scene;
-		if (!this.#music) { this.#music = new Music(context, sounds, maker(), to); void this.#start(this.#music, scene); }
+		if (!this.#music) { this.#music = new Music(context, sounds, maker(), to); this.#start(this.#music, scene).catch(() => {}); }
 		if (!this.#playing) return;
 		this.#music.tell(scene);
 		if (scene.where === 'down' && was !== 'down') this.#music.powerCut();
@@ -40,15 +40,18 @@ export class Band {
 
 /** Has notes made off to the side, so a fight never waits for one. Where that can't be done they're made here, one at a time. */
 function maker(): Maker {
-	const waiting = new Map<number, (x: Float32Array) => void>();
+	const waiting = new Map<number, { done: (x: Float32Array) => void; here: () => void }>();
 	let workshop: Worker | null = null, orders = 0;
 	try {
 		workshop = new Workshop();
-		workshop.onmessage = ({ data }: MessageEvent<{ id: number; x: Float32Array }>) => { waiting.get(data.id)?.(data.x); waiting.delete(data.id); };
+		workshop.onmessage = ({ data }: MessageEvent<{ id: number; x: Float32Array }>) => { waiting.get(data.id)?.done(data.x); waiting.delete(data.id); };
+		// It's fetched on its own, so it can get lost on the way. Whatever it was asked for is made here.
+		workshop.onerror = () => { workshop = null; for (const { here } of waiting.values()) here(); waiting.clear(); };
 	} catch { /* they're made here */ }
 	return (sound, pitches, rate, seconds) => new Promise((done) => {
-		if (!workshop) { setTimeout(() => done(make(sounds[sound]!, pitches, rate, seconds)), 4 * orders++); return; }
-		waiting.set(orders, done);
-		workshop.postMessage({ id: orders++, sound: sounds[sound], pitches, rate, seconds });
+		const id = orders++, here = () => void setTimeout(() => done(make(sounds[sound]!, pitches, rate, seconds)), 4 * id);
+		if (!workshop) return here();
+		waiting.set(id, { done, here });
+		workshop.postMessage({ id, sound: sounds[sound], pitches, rate, seconds });
 	});
 }

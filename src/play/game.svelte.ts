@@ -505,6 +505,7 @@ export class Game {
 	/** Into a new room. */
 	#entered(): void {
 		const { run } = this.#shift!, f = run.fight!;
+		if (!this.save.quiet) this.#music.again();
 		this.#look();
 		if (f.kind === 'tunnel' && this.#shown === 'tunnel') this.#learned('tunnel');
 		this.#clean();
@@ -593,6 +594,7 @@ export class Game {
 		this.screen = screen;
 		this.#settle();
 		this.#listen();
+		if (!this.save.quiet) this.#music.again();
 		this.#draw();
 	}
 	/** Something new is up, so a press meant for what was there before does nothing. */

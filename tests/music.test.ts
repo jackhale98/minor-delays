@@ -200,19 +200,9 @@ describe.each(TUNES)('%s and the trains', (tune) => {
 		expect(first.size).toBeGreaterThan(0);
 		expect([...again].filter((p) => !first.has(p))).toHaveLength(1);
 	});
-	test('another version takes over on the very next beat, wherever it is', () => {
-		const other = { ...tunes[tune]! };
-		for (const s of [scene({ where: 'home' }), scene({ where: 'platform', lands: 70 }), scene({ where: 'platform', lands: 9 }), scene({ where: 'ride', lands: 40 }), scene({ where: 'ride', lands: 3 }), scene({ where: 'tunnel' }), scene({ where: 'nests', level: 50 }), scene({ where: 'sit', lands: 20, every: 5 }), scene({ where: 'sit', lands: 10, every: 5, stops: true })]) for (const after of [7, 11, 26, 45, 78]) {
-			const one = new Conductor(tunes[tune]!, sounds), two = new Conductor(other, sounds), place = (b: Beat) => `${b.piece} ${b.bar} ${b.notes.map((n) => `${n.part} ${n.pitches} ${n.at.toFixed(3)}`)}`;
-			let at = 0;
-			for (let i = 0; i < after; i++) at = one.beat(s, at).until;
-			two.follow(one);
-			for (let i = 0; i < 12; i++) { const b = one.beat(s, at); expect(place(two.beat(s, at)), `${s.where} ${after}+${i}`).toBe(place(b)); at = b.until; }
-		}
-	});
-	test('while the doors are open, and among the nests, it goes a minute without repeating itself', () => {
-		for (const s of [scene({ where: 'ride', lands: 1 }), scene({ where: 'nests', level: 50 })]) {
-			const beats = listen(tune, 130, s).filter((b) => ['held', 'nests'].includes(b.piece)), said = beats.map((b) => b.notes.map((n) => `${n.part} ${n.pitches} ${n.loud.toFixed(2)}`).join()), every = Array.from({ length: said.length / 2 }, (_, i) => i + 1).find((n) => said.every((x, i) => i + n >= said.length || x === said[i + n]));
+	test('while the doors are open, among the nests, and while she chooses on a quiet ride, it goes a minute without repeating itself', () => {
+		for (const s of [scene({ where: 'ride', lands: 1 }), scene({ where: 'nests', level: 50 }), scene({ where: 'sit', level: 20 }), scene({ where: 'sit', level: 60 })]) {
+			const beats = listen(tune, 130, s).filter((b) => ['held', 'nests', 'sit'].includes(b.piece)), said = beats.map((b) => b.notes.map((n) => `${n.part} ${n.pitches} ${n.loud.toFixed(2)}`).join()), every = Array.from({ length: said.length / 2 }, (_, i) => i + 1).find((n) => said.every((x, i) => i + n >= said.length || x === said[i + n]));
 			expect(beats[every ?? 0] && every ? beats[every]!.at - beats[0]!.at : Infinity).toBeGreaterThan(60);
 		}
 	});
