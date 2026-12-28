@@ -35,6 +35,8 @@ export class Bot {
 		const boots = Object.keys(run.powers).some((id) => content.powers[id]?.gives.boots);
 		const f = run.fight!, p = f.player, size = (kind: string) => content.enemies[kind]!.size;
 		const trails = !!content.weapons[run.weapon]!.moving?.some((part) => part.do === 'trail');
+		// With a trail to lay it keeps moving, but a person would also stand and shoot while there's something in range and room to.
+		const range = Math.max(0, ...(content.weapons[run.weapon]!.standing ?? []).map((part) => ('range' in part ? part.range : 0)));
 		const awake = f.growth.filter((e) => !e.asleep), reach = (e: Growth) => apart(e, p) - size(e.kind) + (e.asleep ? 60 : 0), near = f.growth.reduce<Growth | null>((best, e) => (!best || reach(e) < reach(best) ? e : best), null), close = near ? apart(near, p) : 999;
 		const act: Input = { x: 0, y: 0 };
 		let x = 0, y = 0;
@@ -74,8 +76,8 @@ export class Bot {
 			act.bait = f.growth.length > 4 && p.baitWait <= 0;
 		}
 		const caught = trails ? f.growth.filter((e) => p.trail.some((t) => apart(t, e) < 12 + size(e.kind))).length : 0;
-		const stop = trails ? caught >= (p.charge > 0.8 ? 1 : 2) && p.charge > 0.4 && close > 15 : p.charge > 0.85 && close > 28 && close < 190;
-		if (!threat && (stop || (p.still > 0 && p.still < (trails ? 0.12 : 0.55) && close > 24 && danger < 70))) return { ...act, x: 0, y: 0 };
+		const stop = trails ? (caught >= (p.charge > 0.8 ? 1 : 2) && p.charge > 0.4 && close > 15) || (close > 40 && close < range && danger < 40) : p.charge > 0.85 && close > 28 && close < 190;
+		if (!threat && (stop || (p.still > 0 && p.still < (!trails ? 0.55 : close < range ? 1.3 : 0.12) && close > 24 && danger < 70))) return { ...act, x: 0, y: 0 };
 		this.#turn += 0.05;
 		const d = Math.hypot(x, y) || 1;
 		x /= d; y /= d;

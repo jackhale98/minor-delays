@@ -23,7 +23,7 @@ declare const __RULES__: string;
 export const balanceOf = (content: FightContent, places: Place[], rules = __RULES__) => hash(JSON.stringify([rules, content, places], (key, value) => (['name', 'text', 'board', 'one', 'many', 'color'].includes(key) ? undefined : value))).toString(36);
 
 const WILD: readonly RoomKind[] = ['car', 'platform', 'tunnel', 'station'], ROOMS: readonly RoomKind[] = [...WILD, 'home', 'stop'], USES = { home: ['map', 'weapons', 'lights', 'books', 'read'], stop: ['camp', 'read'] } as const, TOUCHES = oneOf('shock', 'strike');
-const found = { share: amount, perStop: maybe(amount), stops: maybe(amount), orRide: maybe(amount), wait: maybe(amount) } satisfies Record<keyof Found, unknown>;
+const found = { share: amount, perMinute: maybe(amount), minutes: maybe(amount), orRide: maybe(amount), wait: maybe(amount) } satisfies Record<keyof Found, unknown>;
 
 const part = parts<WeaponPart>({
 	shoot: { damage: more, range: more, every: more, settling: amount },
@@ -35,7 +35,7 @@ const part = parts<WeaponPart>({
 	chain: { damage: more, hits: more, first: more, next: more, stun: amount }
 });
 const behavior = parts<Behavior>({
-	chase: { speed: amount, perStop: amount, weave: amount },
+	chase: { speed: amount, perMinute: amount, weave: amount },
 	lunge: { speed: amount, range: more, windup: amount, rush: more, lasts: more, rest: amount, leaves: maybe(word), shocks: maybe(flag) },
 	spit: { near: amount, far: more, speed: amount, strafe: amount, windup: amount, every: more, spitSpeed: more, fan: amount, fanAfter: amount },
 	breed: { every: more, crowd: more, ring: amount, ringEvery: more, ringRange: amount, spitSpeed: more }
@@ -44,7 +44,7 @@ const breaking = parts<Breaking>({
 	splinter: { damage: more, reach: more },
 	'drop-wire': { lasts: more, swing: amount, damage: more }
 });
-const worth = parts<Worth>({ cents: { from: more, to: more, perStop: amount }, zone: { zones: list(word, 1), luck: share } });
+const worth = parts<Worth>({ cents: { from: more, to: more, perMinute: amount }, zone: { zones: list(word, 1), every: more, luck: share } });
 
 const SHAPES = {
 	weapons: fields<Weapon>({
@@ -59,12 +59,13 @@ const SHAPES = {
 		uses: maybe(list(fields<Use>({ does: oneOf(...USES.home, ...USES.stop), x: amount, y: amount, reach: more }))),
 		things: list(fields<{ x: number; y: number; size?: number; thing?: string; role?: string }>({ x: amount, y: amount, size: maybe(more), thing: maybe(word), role: maybe(word) })),
 		joins: maybe(list(fields<{ enemy: string } & Found>({ enemy: word, ...found }))),
-		nests: maybe(fields<NonNullable<Room['nests']>>({ enemy: word, perStation: amount, perStop: amount }))
+		nests: maybe(fields<NonNullable<Room['nests']>>({ enemy: word, from: list(amount, 1), perMinute: amount }))
 	}),
 	finds: fields<Find>({ name: word, board: word, one: word, text: word, many: word, worth: worth(), onFoot: maybe(flag), hidden: maybe(flag) }),
 	voices: fields<FightContent['voices'][string]>({ name: word, color })
 };
 const shifts = fields<FightContent['shifts']>({
+	far: fields<FightContent['shifts']['far']>({ health: amount, wave: amount, crowd: amount, tunnel: amount }),
 	kinds: each(fields<ShiftKind>({ name: word, text: word, growth: more, toughness: more, speed: more, charging: more })),
 	loads: each(fields<LoadKind>({ name: word, growth: more, powers: more, finds: more, lit: oneOf('sit', 'once', 'each') })),
 	alerts: each(fields<AlertEffect>({ name: word, text: word, dark: maybe(amount), ride: maybe(more), shorts: maybe(flag) })),

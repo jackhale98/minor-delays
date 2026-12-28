@@ -120,6 +120,8 @@ export interface Run {
 	line: string; stations: string[];
 	/** Which of those stations you're at, and which is home. */
 	at: number; home: number;
+	/** How many minutes from home each of them is by train, which is what makes it hard. */
+	out: number[];
 	/** The ids of the stations that are lit. */
 	lit: string[];
 	/** The place each station belongs to. */

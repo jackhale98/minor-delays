@@ -5,6 +5,7 @@
 // It never touches stations.json, which is written by hand.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { serviceDay } from '../src/trains/clock.ts';
+import { along } from '../src/trains/timetable.ts';
 
 const [route, folder, only] = process.argv.slice(2);
 if (!folder) throw new Error('Usage: npm run line -- <route> <folder> [--timetable]');
@@ -86,6 +87,6 @@ for (const { date, kind, service } of seen) {
 
 const rows = (o) => JSON.stringify(o, null, 2).replace(/\[\s+([\d.,\s]+?)\s+\]/g, (_, n) => `[${n.replace(/\s+/g, ' ')}]`) + '\n';
 await mkdir(folder, { recursive: true });
-if (only !== '--timetable') await writeFile(`${folder}/line.json`, rows(line));
+if (only !== '--timetable') await writeFile(`${folder}/line.json`, rows({ ...line, minutes: along(days.weekday, line.stations.length) }));
 await writeFile(`${folder}/timetable.json`, rows({ from: days14[0].date, to: days14.at(-1).date, stations: line.stations.map((s) => s.id), dates: exceptions, days }));
 console.log(`${line.name}, ${days14[0].date} to ${days14.at(-1).date}: ${Object.entries(days).map(([d, p]) => `${d} ${p.reduce((n, x) => n + x.starts.length, 0)} trips`).join(', ')}. Different: ${Object.entries(exceptions).map((e) => e.join(' runs as ')).join(', ') || 'none'}`);

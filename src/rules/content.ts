@@ -76,7 +76,7 @@ export interface Power {
 
 export type Behavior =
 	/** Comes straight for you, weaving. */
-	| { do: 'chase'; speed: number; perStop: number; weave: number }
+	| { do: 'chase'; speed: number; perMinute: number; weave: number }
 	/** Creeps up, winds up, then rushes. Can leave something behind it, and can shock the place it rushes from. */
 	| { do: 'lunge'; speed: number; range: number; windup: number; rush: number; lasts: number; rest: number; leaves?: string; shocks?: boolean }
 	/** Keeps its distance and spits. Fans its shots at someone who has stood still for a while. */
@@ -84,8 +84,8 @@ export type Behavior =
 	/** Stays put, brings up more growth, and throws out rings. */
 	| { do: 'breed'; every: number; crowd: number; ring: number; ringEvery: number; ringRange: number; spitSpeed: number };
 
-/** How common it is somewhere, out of all the growth found there, once every condition holds. */
-export interface Found { share: number; perStop?: number; stops?: number; orRide?: number; wait?: number }
+/** How common it is somewhere, out of all the growth found there, once every condition holds. `minutes` is how far from home it starts, and `perMinute` how much commoner it gets with each one. */
+export interface Found { share: number; perMinute?: number; minutes?: number; orRide?: number; wait?: number }
 
 export interface Enemy {
 	health: number;
@@ -145,8 +145,8 @@ export interface Room {
 	shorts?: boolean;
 	/** Growth that's more common in this one. */
 	joins?: ({ enemy: string } & Found)[];
-	/** The growth to burn out in a station, and how much tougher it is for each station from home and each stop made. */
-	nests?: { enemy: string; perStation: number; perStop: number };
+	/** The growth to burn out in a station. There's one for each number in `from` that you're at least that many minutes from home, and they get tougher with each minute. */
+	nests?: { enemy: string; from: number[]; perMinute: number };
 	/** Where a train's doors line up with a platform. */
 	doors?: number[];
 	/** What there is to do in a home. */
@@ -156,10 +156,10 @@ export interface Room {
 }
 
 export type Worth =
-	/** Money, in cents. It's from `from` to `to`, and `to` goes up by `perStop` for each stop from home. */
-	| { do: 'cents'; from: number; to: number; perStop: number }
-	/** A ticket. The zones are in order, one more for each stop from home, and `luck` is the chance of the next one up. */
-	| { do: 'zone'; zones: string[]; luck: number };
+	/** Money, in cents. It's from `from` to `to`, and `to` goes up by `perMinute` for each minute from home. */
+	| { do: 'cents'; from: number; to: number; perMinute: number }
+	/** A ticket. The zones are in order, one more for `every` so many minutes from home, and `luck` is the chance of the next one up. */
+	| { do: 'zone'; zones: string[]; every: number; luck: number };
 /** Something people left behind. There's one at every stop, and the train you came on decides which. */
 export interface Find {
 	name: string;
@@ -194,5 +194,5 @@ export interface FightContent {
 	rooms: Record<string, Room>;
 	finds: Record<string, Find>;
 	voices: Record<string, { name: string; color: string }>;
-	shifts: { kinds: Record<string, ShiftKind>; loads: Record<string, LoadKind>; alerts: Record<string, AlertEffect>; /** Waits you can skip: how many you start with, the most you can hold, and the chance of one at each new stop. */ skips: { start: number; most: number; found: number }; /** How long she gets to sit, in seconds: for each lit station, and the least and the most. */ sit: { each: number; least: number; most: number }; /** Without stopping at them, there's a power for every so many lit stations, sitting down or not. */ passing: number };
+	shifts: { /** What each minute from home adds: to growth's health, as a share of it, to how many come in a wave, to the most there can be at once, and to how many are asleep in a tunnel. */ far: { health: number; wave: number; crowd: number; tunnel: number }; kinds: Record<string, ShiftKind>; loads: Record<string, LoadKind>; alerts: Record<string, AlertEffect>; /** Waits you can skip: how many you start with, the most you can hold, and the chance of one at each new stop. */ skips: { start: number; most: number; found: number }; /** How long she gets to sit, in seconds: for each lit station, and the least and the most. */ sit: { each: number; least: number; most: number }; /** Without stopping at them, there's a power for every so many lit stations, sitting down or not. */ passing: number };
 }

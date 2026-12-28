@@ -1,4 +1,5 @@
 {
+  "far": { "health": 0.12, "wave": 0.35, "crowd": 0.75, "tunnel": 1 },
   "kinds": {
     "rush": {
       "name": "Rush hour",

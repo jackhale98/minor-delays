@@ -156,17 +156,22 @@ Sources: the MBTA's [Commuter Rail zones](https://www.mbta.com/fares/commuter-ra
 
 **It isn't meant to be easy with nothing.** The owner wants it in the spirit of Hades: a new character loses, brings something home, and gets farther next time. The far end is for a character you've built up.
 
-With nothing bought, on an ordinary weekday, the test bot lights a station this often (60 tries each, December 28):
+With nothing bought, on an ordinary weekday, two test bots light a station this often. 60 tries each, December 28. "Lit" is with every station before it lit already.
 
-| Stops from State | 1 and 2 | 3, Airport | 5, Orient Heights | 7, Beachmont | 9, Wonderland |
+| Stops from State | 1 | 3, Airport | 5, Orient Heights | 7, Beachmont | 9, Wonderland |
 | --- | --- | --- | --- | --- | --- |
-| Rivet gun | 100% | 87% | 77% | 30% | 22% |
-| Coil | 95 to 100% | 80% | 72% | 50% | 33% |
+| Rivet gun, middling | 100% | 78% | 38% | 2% | 2% |
+| Rivet gun, middling, lit | 100% | 73% | 40% | 7% | 0% |
+| Rivet gun, practiced | 100% | 97% | 83% | 60% | 27% |
+| Rivet gun, practiced, lit | 100% | 100% | 77% | 47% | 28% |
+| Coil, middling | 100% | 73% | 17% | 2% | 0% |
+| Coil, middling, lit | 100% | 72% | 55% | 15% | 15% |
+| Coil, practiced | 100% | 82% | 60% | 33% | 10% |
+| Coil, practiced, lit | 100% | 90% | 72% | 58% | 45% |
 
 *Suggested:*
 
-- It's flat and then falls off a cliff after Orient Heights, so smooth that out. Wonderland is also too easy for somebody good: the practiced bot, with nothing bought, lights the first dark station after eight others 78% of the time.
-- Aim for these, by who's playing and what they've bought:
+- Aim for these, by who's playing and what they've bought. The top two rows are about right now, and the third waits until there's something to buy:
 
 | | Next to home | Halfway | Wonderland |
 | --- | --- | --- | --- |
@@ -174,9 +179,11 @@ With nothing bought, on an ordinary weekday, the test bot lights a station this 
 | Practiced, nothing bought | 95% | 70% | 25% |
 | Middling, everything bought | 95% | 85% | 65% |
 
+- Look at how long it takes as well as how often it works. A weaker coil once hit every target and took three minutes over the first station, where the rivet gun takes one. Both take about 65 seconds now.
+- The bots only say which way something leans. The coil's figures moved by 30 points when the bot learned to stand still and shoot with it, which anybody would do. The owner's own shifts should settle it.
 - Each stretch adds something new to deal with, and not just more health. On the Blue Line that's water and eels under the harbor, the overhead wire from Airport, and growth of its own at the beach.
 
-**Distance is real minutes from home, not stops.** The owner agreed. Forest Hills is 17 minutes from State, Oak Grove 16 and Wonderland 18, so the three ends come out about as hard as each other. Counting stops wouldn't work on the Green Line, which has 69 stations. The game still counts stops until that's built.
+**Distance is real minutes from home, not stops.** The owner agreed. Each line's file has its minutes, worked out from the weekday timetable. Forest Hills is 17 from State, Wonderland 16 and Oak Grove 15, so the three ends come out about as hard as each other. Counting stops wouldn't work on the Green Line, which has 69 stations.
 
 ### Choosing a car
 
@@ -192,7 +199,7 @@ The train stops with the gap between two cars at the middle of the platform, and
 
 ### Riding past stations you've lit
 
-State to Wonderland takes the real train 18 minutes. As nine fights it takes six, even with the whole line lit. So past lit stations, the real train decides what kind of ride it is. The board already says which kind it is, from the real gap in front of it. The owner agreed to this:
+State to Wonderland takes the real train 16 minutes. As nine fights it takes six, even with the whole line lit. So past lit stations, the real train decides what kind of ride it is. The board already says which kind it is, from the real gap in front of it. The owner agreed to this:
 
 | Train | Past lit stations |
 | --- | --- |
@@ -207,7 +214,7 @@ State to Wonderland takes the real train 18 minutes. As nine fights it takes six
 
 *Suggested:* each station gives its power once a trip, so the ride home doesn't give any. That's how stops work now.
 
-**On a quiet or busy train, there's a power for every two lit stations you ride past,** not one for the whole ride. The owner agreed. With one, lighting the line made its far end harder, which is backward. Two bots tried it, a middling one and a practiced one, 60 times each with the rivet gun. This is how often they got home from the first dark station:
+**On a quiet or busy train, there's a power for every two lit stations you ride past,** not one for the whole ride. The owner agreed. With one, lighting the line made its far end harder, which is backward. Two bots tried it, a middling one and a practiced one, 60 times each with the rivet gun, before the far end got harder. This is how often they got home from the first dark station:
 
 | Lit stations before it | Practiced: all dark | One power | One for every two | Middling: all dark | One power | One for every two |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -217,7 +224,7 @@ State to Wonderland takes the real train 18 minutes. As nine fights it takes six
 
 Breaking up the trip changes nothing. Ask a train to stop after three stations and you get one power, and the odd station counts toward the next.
 
-One power for every station is too many: the practiced bot sat all the way to the far end and got home 93% of the time. The coil gets 90 to 95% with one for every two, so it's the coil that has to come down.
+One power for every station is too many: the practiced bot sat all the way to the far end and got home 93% of the time.
 
 ### What you're working toward
 
@@ -445,7 +452,7 @@ Agents write, test and review the game. You decide whether it's fun and whether 
 - Tests run on recorded days of real train data: a rush hour, a last train, a day with alerts and a feed that's down. They never wait on the live feed.
 - No new feature until the current one has been played.
 
-**First targets for the bots.** The targets are under [How hard it gets](#how-hard-it-gets), with every weapon within 10 points of the others. The first two are that close up to five stops from State. Farther out the coil pulls ahead, by 20 points at seven stops and 11 at nine. The coil's trail burns up spit while you walk, which did more for it than any amount of damage.
+**First targets for the bots.** The targets are under [How hard it gets](#how-hard-it-gets), with every weapon within 10 points of the others. The two there are now are within about 25 points everywhere, and which one's ahead depends on how much of the line is lit. The coil's trail burns up spit while you walk, which did more for it than any amount of damage.
 
 **Tools.** TypeScript, Vite and Vitest, as in Stand Clear, with a plain canvas for the fights and Svelte for the menus. The station facts and passkey sign-in can then be reused.
 

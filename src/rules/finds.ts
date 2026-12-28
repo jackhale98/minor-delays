@@ -20,9 +20,9 @@ export function isFind(content: FightContent, f: unknown): f is Found {
 
 /** Finds something at the stop you've just come to. There's more to find farther from home. */
 export function look(content: FightContent, run: Run): Found {
-	const find = cargo(content, run.train?.service ?? null), { worth } = content.finds[find]!, far = Math.abs(run.at - run.home);
-	if (worth.do === 'cents') return { find, worth: Math.round(between(run, worth.from, worth.to + far * worth.perStop) / 5) * 5 };
-	return { find, worth: Math.min(worth.zones.length - 1, far - 1 + (random(run) < worth.luck ? 1 : 0)) };
+	const find = cargo(content, run.train?.service ?? null), { worth } = content.finds[find]!, far = run.out[run.at]!;
+	if (worth.do === 'cents') return { find, worth: Math.round(between(run, worth.from, worth.to + far * worth.perMinute) / 5) * 5 };
+	return { find, worth: Math.min(worth.zones.length - 1, Math.floor(far / worth.every) + (random(run) < worth.luck ? 1 : 0)) };
 }
 
 /** How many things there are to find at the end of a ride in one car, by how full it is. In the tunnels there's one. */

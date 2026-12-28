@@ -16,13 +16,13 @@
   },
   "found": {
     "car": [
-      { "share": 1, "stops": 2 }
+      { "share": 1, "minutes": 3 }
     ],
     "platform": [
       { "share": 1, "wait": 80 }
     ],
     "tunnel": [
-      { "share": 0.1, "perStop": 0.025 }
+      { "share": 0.1, "perMinute": 0.0125 }
     ],
     "station": [
       { "share": 0.115 }

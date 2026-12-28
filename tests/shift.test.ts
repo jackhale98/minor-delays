@@ -186,8 +186,8 @@ describe('how hard it gets', () => {
 		expect([coming('late', 'busy'), coming('rush', 'packed')]).toEqual([2, 4]);
 	});
 	test('growth is tougher late in the evening, and farther from home', () => {
-		const health = (kind: string, stops: number) => { const s = start(RIVET, { kind }); board(s); s.run.home -= stops; f(s).coming = [{ kind: 'crawler', x: 60, y: 90, left: 0.01 }]; Object.assign(f(s), { nextWave: 1e6 }); run(s, 0.03); return +f(s).growth[0]!.health.toFixed(2); };
-		expect([health('day', 0), health('late', 0), health('day', 2)]).toEqual([3, 4.8, 3.78]);
+		const health = (kind: string, minutes: number) => { const s = start(RIVET, { kind }); board(s); s.run.out.fill(minutes); f(s).coming = [{ kind: 'crawler', x: 60, y: 90, left: 0.01 }]; Object.assign(f(s), { nextWave: 1e6 }); run(s, 0.03); return +f(s).growth[0]!.health.toFixed(2); };
+		expect([health('day', 0), health('late', 0), health('day', 4)]).toEqual([3, 4.8, +(3 * (1 + 4 * fightContent.shifts.far.health)).toFixed(2)]);
 	});
 	test('you charge faster in the rush', () => {
 		const charge = (kind: string) => { const s = start(RIVET, { kind }); board(s); run(s, 0.5, { x: 1, y: 0 }); return f(s).player.charge; };
@@ -216,7 +216,7 @@ describe('being down', () => {
 describe('a line that isn\'t the Blue Line', () => {
 	test('works from its stations and places alone', () => {
 		const content: FightContent = { ...fightContent, things: { ...fightContent.things, crate: { size: 8, solid: true, health: 3, hurtBy: ['strike', 'shock'] } } };
-		const s = start(RIVET, { line: 'Made-up', stations: ['x-1', 'x-2', 'x-3'], home: 'x-2', lit: ['x-2'], places: [{ id: 'all', from: 'x-1', to: 'x-3', open: true, madeOf: { panel: 'crate' } }] }, content);
+		const s = start(RIVET, { line: 'Made-up', stations: ['x-1', 'x-2', 'x-3'], minutes: [0, 2, 5], home: 'x-2', lit: ['x-2'], places: [{ id: 'all', from: 'x-1', to: 'x-3', open: true, madeOf: { panel: 'crate' } }] }, content);
 		board(s, { to: 'x-3', cars: ['1'] });
 		arrive(s);
 		takeAll(s);

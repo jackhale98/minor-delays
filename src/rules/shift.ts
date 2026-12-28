@@ -21,6 +21,8 @@ export interface Start {
 	/** The line's id, its stations in order, and the places along it. Every station here is an MBTA id. */
 	line: string;
 	stations: string[];
+	/** How many minutes along the line each station is, by train. */
+	minutes: number[];
 	places: Place[];
 	home: string;
 	/** Whether the lights are on at home, so it's safe there. */
@@ -41,7 +43,7 @@ export class Shift {
 		const at = (id: string) => { const i = from.stations.indexOf(id); if (i < 0) throw new Error(`${id} isn't on the ${from.line} line`); return i; };
 		const run: Run = {
 			version: 1, seed: from.seed | 0, ids: 1, weapon: from.weapon, powers: {}, health: 5, full: 5, kind: from.kind, alert: from.alert ?? null,
-			line: from.line, stations: [...from.stations], at: at(from.home), home: at(from.home), lit: [...from.lit],
+			line: from.line, stations: [...from.stations], at: at(from.home), home: at(from.home), out: from.minutes.map((m) => Math.abs(m - from.minutes[at(from.home)]!)), lit: [...from.lit],
 			places: from.stations.map((_, i) => placeAt(from.places, from.stations, i)),
 			train: null, direction: 1, stops: 0, been: [at(from.home)], going: [], hops: [], killed: 0, phase: 'fight', offers: [], more: 0, from: null, odd: 0, paid: 0, cleared: [], found: [], skips: clamp(from.skips ?? content.shifts.skips.start, 0, content.shifts.skips.most), end: null, log: { hurtBy: {}, byPlace: 0, specials: 0, baits: 0, skipped: 0, passed: 0, load: null, choices: [], rooms: [] }, fight: null
 		};
@@ -197,7 +199,7 @@ export class Shift {
 		run.phase = 'fight';
 		const s = enter(content, run, this.#room('tunnel'), Math.min(run.at, this.#next)), { fight } = s, w = fight.width, options = mix(s);
 		Object.assign(fight.player, { x: up ? 20 : w - 20, y: 120 });
-		const count = Math.round((11 + farOut(s) * 2) * content.shifts.kinds[run.kind]!.growth);
+		const count = Math.round((11 + farOut(s) * content.shifts.far.tunnel) * content.shifts.kinds[run.kind]!.growth);
 		for (let i = 0; i < count; i++) {
 			const along = 130 + i / count * (w - 260) + random(run) * 40, kind = pick(run, options);
 			if (kind) spawn(s, kind, up ? along : w - along, between(run, fight.top + 10, fight.bottom - 6), { asleep: true });
@@ -329,7 +331,7 @@ export class Shift {
 		const { fight } = s;
 		Object.assign(fight.player, { x: 40, y: (fight.top + fight.bottom) / 2 });
 		if (!nests) throw new Error(`${s.fight.room} has no nests to clear`);
-		const count = 2 + (far > 2 ? 1 : 0) + (far > 5 ? 1 : 0), health = content.enemies[nests.enemy]!.health + far * (nests.perStation + nests.perStop);
+		const count = nests.from.filter((m) => m <= far).length, health = content.enemies[nests.enemy]!.health + far * nests.perMinute;
 		fight.nests = count;
 		for (let i = 0; i < count; i++) spawn(s, nests.enemy, fight.width * (0.36 + (i + 0.5) / count * 0.59), i % 2 ? fight.bottom - 22 : fight.top + 26, { nest: true, health, full: health, timer: 1.5 + i });
 	}

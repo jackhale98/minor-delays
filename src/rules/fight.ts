@@ -192,7 +192,7 @@ const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> =
 		if (fight.calm) { if (fight.left <= 0) finish(s, 'arrived', 0); return; }
 		if (fight.left > 3 && (fight.nextWave -= dt) < 0) {
 			fight.nextWave = 6;
-			wave(s, Math.round((2.6 + farOut(s) * 0.6) * s.content.shifts.kinds[run.kind]!.growth * fight.load));
+			wave(s, Math.round((2.6 + farOut(s) * s.content.shifts.far.wave) * s.content.shifts.kinds[run.kind]!.growth * fight.load));
 		}
 		if (fight.jolt !== null && gone > fight.jolt) { fight.jolt = null; warn(s); }
 		if (fight.left < 1 && !fight.stopping) { fight.stopping = true; warn(s); }

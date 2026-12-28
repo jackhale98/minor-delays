@@ -258,7 +258,7 @@ export class Game {
 	#today(at: number) {
 		const now = this.#now;
 		this.kind = this.#railway.kind(this.#railway.board(at, now, this.#live), now);
-		return { kind: this.kind, line: this.line.id, stations: this.#stations, places: lines.get(LINE)!.places, lit: [...this.lit], alert: this.#trouble };
+		return { kind: this.kind, line: this.line.id, stations: this.#stations, minutes: this.line.minutes, places: lines.get(LINE)!.places, lit: [...this.lit], alert: this.#trouble };
 	}
 	/** How much of what she's found has been said. */
 	#told = 0;
