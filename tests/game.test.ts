@@ -62,7 +62,7 @@ const until = async (what: () => boolean, seconds = 90) => { for (let t = 0; t <
 /** Keeps you alive on the platform and answers what comes up, so a test can be about the trains. */
 const tend = (game: Game, what: () => boolean) => () => { heal(game); if (game.screen === 'choose') game.choose(game.offers[0]!); return what(); };
 /** Skips to the next train, with a skip to spare. */
-const hurry = (game: Game) => { if (!game.skippable.length) return; peek(game).skips = 3; game.skip(); game.settled = true; game.skipTo(game.skippable[0]!.trip); };
+const hurry = (game: Game, to?: string) => { const next = game.skippable.find((r) => !to || r.to === to); if (!next) return; peek(game).skips = 3; game.skip(); game.settled = true; game.skipTo(next.trip); };
 /** Puts her below one of the two doorways. */
 const stand = (game: Game, door = 0) => { const { player, room } = game.run!.fight!; player.x = game.content.rooms[room]!.doors![door]!; };
 /** Waits for a train and walks onto it. */
@@ -170,21 +170,25 @@ describe('real trains', () => {
 	});
 	test('the board names the two cars at the doorways, and each stop offers two more', async () => {
 		const some = vehicles.data.find((v) => v.relationships.route.data.id === LINE)!, real = some.attributes.carriages.map((c) => c.label), data = [...new Set(late.data.map((d) => d.relationships.trip.data.id))].map((id) => { const v = structuredClone(some); v.relationships.trip.data.id = id; return v; });
-		for (const door of [0, 1]) {
+		// Once each way: the same cars stand the other way round.
+		for (const [door, to] of [[0, stations[0]!.name], [1, stations.at(-1)!.name]] as const) {
 			feed = (url) => (url.includes('/vehicles') ? { data } : live()(url));
 			const game = await open(EVENING);
 			game.begin();
 			await wait(1.5);
 			expect(game.cars).toEqual([]);
-			hurry(game);
-			await until(() => game.message.endsWith(' train'), 120);
+			hurry(game, to);
+			await until(() => game.message === `${to} train`, 120);
 			const cars = [...game.cars];
 			expect(cars).toHaveLength(2);
 			expect(cars[0]!.load).not.toBe(cars[1]!.load);
 			// They're side by side in the real train, and it goes right toward the end of the line, so the front one is on the right.
 			const [left, right] = cars.map((c) => real.indexOf(c.name.replace('Car ', '')));
-			expect(left! - right!).toBe(game.message.startsWith(stations.at(-1)!.name) ? 1 : -1);
-			await ride(game, door);
+			expect(left! - right!).toBe(door ? 1 : -1);
+			stand(game, door);
+			game.controls.key('KeyW', true);
+			await until(tend(game, () => game.title.startsWith('Next stop')), 15);
+			game.controls.key('KeyW', false);
 			expect(fightContent.shifts.loads[peek(game).train!.load]!.name).toBe(cars[door]!.load);
 			expect(game.title).toContain(cars[door]!.name);
 			expect(real).toContain(cars[door]!.name.replace('Car ', ''));
@@ -204,9 +208,8 @@ describe('real trains', () => {
 		game.begin();
 		await until(tend(game, () => game.message.endsWith(' train')), 900);
 		expect(game.cars).toHaveLength(2);
-		await until(tend(game, () => !game.message.endsWith(' train')), 30);
-		await wait(12);
-		expect(game.board.some((row) => row.here) ? [] : game.cars).toEqual([]);
+		await until(tend(game, () => !game.board.some((row) => row.here)), 60);
+		expect(game.cars).toEqual([]);
 	});
 	test('when the feed says how full each car is, that\'s how full they are', async () => {
 		const some = vehicles.data.find((v) => v.relationships.route.data.id === LINE)!, data = [...new Set(late.data.map((d) => d.relationships.trip.data.id))].map((id) => { const v = structuredClone(some); v.relationships.trip.data.id = id; return { ...v, attributes: { ...v.attributes, carriages: v.attributes.carriages.map((c) => ({ ...c, occupancy_status: 'FULL' })) } }; });
@@ -217,6 +220,9 @@ describe('real trains', () => {
 		hurry(game);
 		await until(tend(game, () => game.message.endsWith(' train')), 120);
 		expect(game.cars.map((c) => c.load)).toEqual(Array(2).fill(fightContent.shifts.loads.packed!.name));
+		await ride(game);
+		const { loads } = peek(game).train!;
+		expect(loads).toEqual(Array(loads.length).fill('packed'));
 	});
 	test('the real arrival is given only while the feed has that train', async () => {
 		feed = live();

@@ -48,9 +48,9 @@ const HINTS = {
 } as const;
 type Hint = keyof typeof HINTS;
 
-/** A car to choose, as it's shown on screen. The picture's width is in the page's own pixels. */
 /** How big a car's picture gets on a button. Any bigger and two of them don't fit beside each other on a laptop. */
 const CAR = 3;
+/** A car to choose, as it's shown on screen. The picture's width is in the page's own pixels. */
 export interface Car { at: number; name: string; load: string; /** What's been left behind in it. */ finds?: string; picture?: { src: string; width: number } }
 /** One game: home, and each trip out from it. It joins the rules, the trains, the drawing and the player. The screens only read it. */
 export class Game {
@@ -498,7 +498,7 @@ export class Game {
 	}
 	#fork(): void {
 		this.#tell();
-		const { steps, run, next } = this.#shift!, { train, direction, at: station } = run, scale = Math.min(this.#scene?.view.scale ?? 1, CAR * devicePixelRatio) / devicePixelRatio, pays = !!next && !run.been.includes(this.#stations.indexOf(next));
+		const { steps, run, next } = this.#shift!, { train, direction, at: station } = run, scale = Math.min(this.#scene?.view.scale ?? 1, Math.max(1, Math.floor(CAR * devicePixelRatio))) / devicePixelRatio, pays = !!next && !run.been.includes(this.#stations.indexOf(next));
 		this.cars = steps.map((step) => { const picture = this.#scene?.portrait({ trip: train!.trip, direction, cars: train!.cars, loads: train!.loads, station }, step.at); return { ...this.#car(step), ...(pays && { finds: this.#left(train!.service, step.load) }), ...(picture && { picture: { src: picture.src, width: picture.columns * scale } }) }; });
 		// Once whatever the clock says: a long pause on the way, or a train running late, and the old time means nothing.
 		if (this.#shift!.run.train && this.#riding?.live && !this.#moved) void this.#railway.look(Date.now());

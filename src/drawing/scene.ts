@@ -356,7 +356,7 @@ export class Scene {
 		for (const l of this.#room!.lamps) hole(l.x, l.y, Math.round(l.reach * 1.9));
 		if (train) {
 			const x = Math.round(train.x), { panes, lamp } = this.#trains!.lights(train.who, x, train.doors, cx, cx + width);
-			if (train.doors > 0) for (const d of this.content.rooms[fight.room]!.doors ?? []) hole(train.x + d, 52, Math.round(50 * train.doors));
+			if (train.doors > 0) for (const d of (this.content.rooms[fight.room]!.doors ?? []).slice(0, train.who.loads.length)) hole(train.x + d, 52, Math.round(50 * train.doors));
 			// The track ahead of it, so you see one coming before it's here.
 			if (lamp !== null) { const way = train.who.direction ? 1 : -1; hole(lamp, 40, 26); hole(lamp + way * 34, 44, 44); }
 			// Whatever stands in front of a window keeps its own shade.
