@@ -235,6 +235,9 @@ describe('the files', () => {
 		expect(cents).toEqual(cents.toSorted((a, b) => a - b));
 		expect(tickets).toEqual(tickets.toSorted((a, b) => a - b));
 	});
+	test('every ticket there is to find is good for something, even one from the first stop', () => {
+		for (const { worth } of Object.values(fightContent.finds)) if (worth.do === 'zone') for (const zone of worth.zones) expect([zone, Object.values(fightContent.upgrades).some((u) => affords(fightContent, purse(0, { [zone]: 1 }), u.price))]).toEqual([zone, true]);
+	});
 	test('tickets are left over for Commuter Rail: nothing here wants the farthest zones', () => {
 		const { zones } = fightContent.finds['zone-ticket']!.worth as { zones: string[] };
 		for (const s of shelf(fightContent, [])) if (s.price.zone) expect(zones.indexOf(s.price.zone), s.id).toBeLessThan(zones.length - 3);

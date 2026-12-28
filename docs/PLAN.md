@@ -188,8 +188,8 @@ The owner's idea, to try: **the train home is a real one, and you wait for it.**
 
 | At the fare machine | Tickets | What it does |
 | --- | --- | --- |
-| Lunch pail | 1, zone 1 or higher | One more health cell |
-| Coffee | 2, zone 1 or higher | Moving charges you 20% faster |
+| Lunch pail | 1, any zone | One more health cell |
+| Coffee | 2, any zone | Moving charges you 20% faster |
 | Thermos | 1, zone 3 or higher | Lighting a station heals 3 |
 | Knee brace | 2, zone 3 or higher | A second dash |
 | Stale donuts | 1, zone 4 or higher | Bait is ready a third sooner |

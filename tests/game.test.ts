@@ -516,7 +516,7 @@ describe('home', () => {
 			expect(game.save.owns).toEqual([COIL]);
 		});
 		test('the screens say what there is to spend, what\'s hers, and which tickets it would take', async () => {
-			const [id, mine] = sale((u) => !!u.price.tickets && u.price.zone === '1' && u.price.tickets === 1), [dear, best] = sale((u) => u.price.zone === '6');
+			const [id, mine] = sale((u) => u.price.tickets === 1), [dear, best] = sale((u) => u.price.zone === '6');
 			keeps({ owns: [id], purse: { cents: 85, tickets: { '1A': 2, 6: 1, 4: 1 } } });
 			const game = await openUp('machine'), says = Object.fromEntries(game.wares.map((w) => [w.id, w]));
 			expect(says[id]).toMatchObject({ hers: true, says: `${mine.name}. ${mine.text} Yours.` });
