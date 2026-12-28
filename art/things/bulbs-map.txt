@@ -1,0 +1,17 @@
+# A string of bulbs over the map at home.
+# A stand-in: waiting for the owner's yes.
+# foot: how far above the floor they hang. rise: they hang, so they have no shadow.
+
+foot -49
+rise 1
+
+[whole]
+......................................................
+......................................................
+k.....................................................
+.kkkkk................................................
+...k..kkkkkkk...................................kkkkkk
+..aaa........kkkkkkkkkkkk...........kkkkkkkkkkkk...k..
+..awa.........aaa........kkkkkkkkkkk...k..........aaa.
+..............awa.........aaa.........aaa.........awa.
+..........................awa.........awa.............

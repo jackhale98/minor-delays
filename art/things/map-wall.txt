@@ -1,0 +1,76 @@
+# The side of a car, stood up where the map hangs. Its seats are her bunk, and trains show through what windows are left.
+# A stand-in: waiting for the owner's yes.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+# The highest number in the recorded days is 0793, so 0794 should never come in.
+
+foot 1
+hides 32
+
+[whole]
+..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..
+.kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk.
+kuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuk
+kUUUUiiiiiiiiiiiiiiiiiiiiiiiUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUk
+kUUUUiiiwwiiwwwwiiwwiiwiiwiiUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUk
+kUUUUiiwiiwiiiiwiwiiwiwiiwiiUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUk
+kUUUUiiwiiwiiiwiiwiiwiwwwwiiUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUk
+kUUUUiiwiiwiiiwiiiwwwiiiiwiiUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUk
+kUUUUiiwiiwiiwiiiiiiwiiiiwiiUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUk
+kUUUUiiiwwiiiwiiiiwwiiiiiwiiUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUk
+kiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiik
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kGmgkaaaaaaaaaaaaaaaaakkkkaaaaaaaaaaaaaaaaaaaaaakkkkaaaaaaakgmGk
+kGmgkwwwwwwwwwwwwwwwwwkkkkwwwwwwwwwwwwwwwwwwwwwwkkkkwwwwwwwkgmGk
+kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk
+kGmgkgGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGgkgmGk
+kGmgkgggggggGGGGGGGGGGGGGGGGggggGgggGGGGGGGGGGGGGGGGgggggggkgmGk
+kGmgkggggggkkkkkkkGkkkkkkkkkkgggGggkkkkkkkkkkkkkkGkkkggggggkgmGk
+kGmgkgggggkk.....G.G........kkmGgGkk............G.G.kkmggggkgmGk
+kGmgkggggGk......G.G.........kmGgGk.............G.G..kmggggkgmGk
+kGmgkggggGk.....G...G........kGggGG............G...G.kmggggkgmGk
+kGmgkggggGk.....G...G..jj....kGggGG............Gj..G.kmggggkgmGk
+kGmgkggggGk.....G...G.jj...j.kGggGG...........jG...G.kmggggkgmGk
+kGmgkggggGk.....G...Gjj...j..kGggGG..........jjG..jG.kmggggkgmGk
+kGmgkggggGk......GGGjj...j...kmGGGk.........jj..GGG..kmggggkgmGk
+kGmgkggggGk........jj........kmggGk........jj........kmggggkgmGk
+kGmgkggggGk.......jj.........kmggGk.......jj.........kmggggkgmGk
+kGmgkggggGk..................kmggGk..................kmggggkgmGk
+kGmgkggggGk..................kmggGk..................kmggggkgmGk
+kGmgkggggGk..................kmggGk..................kmggggkgmGk
+kGmgkggggGk..................kmggGk..................kmggggkgmGk
+kGmgkgggggkk................kkmgggkk................kkmggggkgmGk
+kGmgkggggggkkkkkkkkkkkkkkkkkkggggggkkkkkkkkkkkkkkkkkkggggggkgmGk
+kGmgkggggggmmmmmmmmmmmmmmmmmmggggggmmmmmmmmmmmmmmmmmmggggggkgmGk
+kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk
+kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk
+kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk
+kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk
+kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk
+kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk
+kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk
+kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk
+kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk
+kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk
+kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk
+kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk
+kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk
+kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk
+kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk
+kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk
+kGmgkgggguuuuuuggggggguuuuuuggggggguuuuuuggggggguuuuuugggggkgmGk
+kGmgkggguUUUUUUiggmgguUUUUUUiggmgguUUUUUUiggmgguUUUUUUiggmgkgmGk
+kGmgkggUUNUUUUUUigMgUUNUUUUUUigMgUUNUUUUUUigMgUUNUUUUUUigMgkgmGk
+kGmgkggUNUUUUUUUigMgUNUUUUUUUigMgUNUUUUUUUigMgUNUUUUUUUigMgkgmGk
+kGmgkggUNUUUUUUUigMgUNUUUUUUUigMgUNUUUUUUUigMgUNUUUUUUUigMgkgmGk
+kGmgkggUUUUUUUUiigMgUUUUUUUUiigMgUUUUUUUUiigMgUUUUUUUUiigMgkgmGk
+kGmgkggUUUUUUUiiigMgUUUUUUUiiigMgUUUUUUUiiigMgUUUUUUUiiigMgkgmGk
+kGmgkggiiiiiiiiiigMgiiiiiiiiiigMgiiiiiiiiiigMgiiiiiiiiiigMgkgmGk
+kGmgkgguuuuuuuuuugMguuuuuuuuuugMguuuuuuuuuugMguuuuuuuuuugMgkgmGk
+kGmgkgUUNNNUUUUUUiMUUNNNUUUUUUiMUUNNNUUUUUUiMUUNNNUUUUUUiMgkgmGk
+kGmgkgiiiiiiiiiiiiMiiiiiiiiiiiiMiiiiiiiiiiiiMiiiiiiiiiiiiMgkgmGk
+kGmgkgmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmgkgmGk
+kGmgkgGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGgkgmGk
+kGmgkgKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKgkgmGk
+kGmgkgKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKgkgmGk
+kGmgkgKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKgkgmGk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk

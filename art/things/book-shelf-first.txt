@@ -1,0 +1,62 @@
+# The shelf with nothing on it but the guidebook to this station, lying open on top. That one is there from the first night.
+# A stand-in: waiting for the owner's yes.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 2
+hides 16
+
+[whole]
+...........kkk...kkk..............
+........kkkwwwkkkwwwkkk...........
+......kkUwwwwwwkwwwwwwUkk.........
+......kUUwMMMwwkwwMMMwUUk.........
+......kUUwwwwwwkwwwwwwUUk.........
+......kUUwMMMMwkwMMMMwUUk.........
+......kUUwwwwwwkwwwwwwUUk.........
+......kUUUUUUwwkwwUUUUUUk.........
+......kiiiiiiiUUUiiiiiiik.........
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kcccccccccccccccccccccccccccccccBk
+kcCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCBk
+kcCkkkkkkkkkkkkkkkkkkkkkkkkkkkkCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCccccccccccccccccccccccccccccCBk
+kcCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCBk
+kcCkkkkkkkkkkkkkkkkkkkkkkkkkkkkCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCccccccccccccccccccccccccccccCBk
+kcCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCBk
+kcCkkkkkkkkkkkkkkkkkkkkkkkkkkkkCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCccccccccccccccccccccccccccccCBk
+kcCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCBk
+kcCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCBk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+.kkkk........................kkkk.
