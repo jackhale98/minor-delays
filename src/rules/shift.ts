@@ -21,6 +21,8 @@ export interface Start {
 	/** Whether the lights are on at home, so it's safe there. */
 	lights?: boolean;
 	lit: string[];
+	/** How many waits she can skip. Left out, it's what a new game has. */
+	skips?: number;
 }
 
 /**
@@ -36,7 +38,7 @@ export class Shift {
 			version: 1, seed: from.seed | 0, ids: 1, weapon: from.weapon, powers: {}, health: 5, full: 5, kind: from.kind, alert: from.alert ?? null,
 			line: from.line, stations: [...from.stations], at: at(from.home), home: at(from.home), lit: [...from.lit],
 			places: from.stations.map((_, i) => { const p = from.places.find((q) => at(q.from) <= i && i <= at(q.to)); if (!p) throw new Error(`No place covers ${from.stations[i]}`); return { open: p.open, madeOf: p.madeOf }; }),
-			train: null, direction: 1, stops: 0, been: [at(from.home)], killed: 0, phase: 'fight', offers: [], more: 0, from: null, paid: 0, cleared: [], found: [], end: null, log: { hurtBy: {}, byPlace: 0, specials: 0, baits: 0, load: null, choices: [], rooms: [] }, fight: null
+			train: null, direction: 1, stops: 0, been: [at(from.home)], killed: 0, phase: 'fight', offers: [], more: 0, from: null, paid: 0, cleared: [], found: [], skips: clamp(from.skips ?? content.shifts.skips.start, 0, content.shifts.skips.most), end: null, log: { hurtBy: {}, byPlace: 0, specials: 0, baits: 0, skipped: 0, load: null, choices: [], rooms: [] }, fight: null
 		};
 		const shift = new Shift(content, run);
 		enter(content, run, shift.#room(from.lights ? 'home' : 'platform'), run.at, { nextWave: 5 }).fight.player.y = 130;
@@ -47,15 +49,15 @@ export class Shift {
 	camp(): Camp | null {
 		const { run } = this, { fight } = run, id = (i: number) => run.stations[i]!, now = fight?.kind === 'station' && fight.over === 'lit';
 		if (run.phase !== 'fight' || (fight?.kind !== 'stop' && !now)) return null;
-		const { version, seed, ids, weapon, powers, health, full, line, stops, killed, paid, found, log } = run, cleared = now ? [...run.cleared, this.here] : run.cleared;
-		return structuredClone({ version, seed, ids, weapon, powers, health, full, line, stops, killed, paid, found, log, cleared, at: this.here, home: id(run.home), been: run.been.map(id) });
+		const { version, seed, ids, weapon, powers, health, full, line, stops, killed, paid, found, skips, log } = run, cleared = now ? [...run.cleared, this.here] : run.cleared;
+		return structuredClone({ version, seed, ids, weapon, powers, health, full, line, stops, killed, paid, found, skips, log, cleared, at: this.here, home: id(run.home), been: run.been.map(id) });
 	}
 	/** Goes on from a camp. The hour, the alert and the lit stations are today's. A camp comes from a save, so it could hold anything: null if it's damaged or doesn't fit the game any more. */
-	static wake(content: FightContent, camp: Camp, now: Omit<Start, 'seed' | 'weapon' | 'home'>): Shift | null {
+	static wake(content: FightContent, camp: Camp, now: Omit<Start, 'seed' | 'weapon' | 'home' | 'skips'>): Shift | null {
 		const whole = (n: unknown, least = 0) => Number.isSafeInteger(n) && (n as number) >= least, known = (v: unknown) => Array.isArray(v) && v.every((id) => now.stations.includes(id));
 		if (camp.version !== 1 || camp.line !== now.line || !known([camp.at, camp.home]) || !known(camp.been) || !known(camp.cleared) || !now.lit.includes(camp.at) || camp.at === camp.home || !Object.hasOwn(content.weapons, camp.weapon)) return null;
 		if (![camp.stops, camp.killed, camp.paid].every((n) => whole(n)) || !whole(camp.ids, 1) || !whole(camp.full, 1) || !Number.isFinite(camp.health) || camp.health <= 0) return null;
-		const shift = Shift.start(content, { ...now, seed: camp.seed, weapon: camp.weapon, home: camp.home }), { run } = shift, { ids, stops, killed, paid, full, cleared, found } = structuredClone(camp), at = (id: string) => run.stations.indexOf(id);
+		const shift = Shift.start(content, { ...now, seed: camp.seed, weapon: camp.weapon, home: camp.home, skips: whole(camp.skips) ? camp.skips : undefined }), { run } = shift, { ids, stops, killed, paid, full, cleared, found } = structuredClone(camp), at = (id: string) => run.stations.indexOf(id);
 		const powers = Object.fromEntries(Object.entries(camp.powers ?? {}).filter(([id, level]) => Object.hasOwn(content.powers, id) && whole(level, 1)));
 		// Balancing can do without part of the log, and the game can't do with half of one.
 		const shape = (v: unknown) => (v === null ? 'null' : Array.isArray(v) ? 'list' : typeof v), log = Object.fromEntries(Object.entries(run.log).map(([key, empty]) => { const v = (camp.log ?? {})[key as keyof Log]; return [key, shape(v) === shape(empty) || (key === 'load' && typeof v === 'string') ? structuredClone(v) : empty]; }));
@@ -101,6 +103,14 @@ export class Shift {
 		enter(this.content, run, this.#room(on ? 'home' : 'platform'), run.at, { nextWave: 5, waited: run.paid * 60, player: { ...p, charge: 0, trail: [], volley: null, specialWait: Math.max(p.specialWait, 0.6) } });
 		// What's at home stays put. What the growth left behind goes with it.
 		run.fight!.things = things.filter((t) => t.left === null);
+	}
+	/** Uses up one of her skips. Which train it brings is up to whoever has the trains. */
+	skip(): boolean {
+		const { run } = this;
+		if (!run.fight || !atPlatform(run.fight) || run.fight.over || run.skips < 1) return false;
+		run.skips--;
+		run.log.skipped++;
+		return true;
 	}
 	/** Takes another weapon, at home, or hears about a new alert, wherever the lights are on. */
 	getReady(more: { weapon?: string; alert?: Run['alert'] }): void {
@@ -180,6 +190,8 @@ export class Shift {
 		if (run.lit.includes(this.here)) run.health = Math.min(run.full, run.health + 1);
 		run.been.push(run.at);
 		run.found.push(look(content, run));
+		const { most, found } = content.shifts.skips;
+		if (random(run) < found && run.skips < most) run.skips++;
 		// A fuller train has more on it, so it pays more, once.
 		const first = run.been.length === 2, count = (first && run.train ? content.shifts.loads[run.train.load]!.powers : 1) + (first && run.alert ? 1 : 0);
 		run.more = count;

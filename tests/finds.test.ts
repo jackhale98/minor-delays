@@ -78,6 +78,39 @@ describe('a trip', () => {
 	});
 });
 
+describe('skips', () => {
+	const { start: START, most, found } = fightContent.shifts.skips;
+	test('turn up at new stops, never past what you can hold', () => {
+		const after = (skips: number, seed: number) => { const s = start(RIVET, { seed, skips }); board(s); arrive(s); return s.run.skips; };
+		const got = Array.from({ length: 200 }, (_, seed) => after(0, seed));
+		expect(mean(got)).toBeGreaterThan(found * 0.5);
+		expect(mean(got)).toBeLessThan(found * 1.5);
+		expect(Math.max(...Array.from({ length: 40 }, (_, seed) => after(most, seed)))).toBe(most);
+		expect([start().run.skips, start(RIVET, { skips: 99 }).run.skips]).toEqual([START, most]);
+	});
+	test('are used up on a platform, and only there', () => {
+		const s = start(RIVET, { skips: 1 });
+		expect([s.skip(), s.skip()]).toEqual([true, false]);
+		expect(s.run).toMatchObject({ skips: 0, log: { skipped: 1 } });
+		const riding = start();
+		board(riding);
+		expect(riding.skip()).toBe(false);
+		expect(riding.run.skips).toBe(START);
+	});
+	test('go with you into a camp', () => {
+		const s = start();
+		board(s); arrive(s); s.getOff(); light(s);
+		s.run.skips = 1;
+		const now = { kind: 'day', line: line.id, stations, places, lit: [...s.run.lit] };
+		expect(Shift.wake(fightContent, s.camp()!, now)!.run.skips).toBe(1);
+		// One from before there were any has what a new game has.
+		const { skips: _, ...old } = s.camp()!;
+		for (const camp of [old, { ...old, skips: 'x' }, { ...old, skips: -1 }, { ...old, skips: null }]) expect(Shift.wake(fightContent, camp as never, now)!.run.skips).toBe(START);
+		expect(Shift.wake(fightContent, { ...old, skips: 0 }, now)!.run.skips).toBe(0);
+		expect(Shift.wake(fightContent, { ...old, skips: 99 }, now)!.run.skips).toBe(most);
+	});
+});
+
 describe('what you keep', () => {
 	const card = (worth: number): Found => ({ find: CARD, worth }), ticket = (worth: number): Found => ({ find: TICKET, worth }), all = [card(35), ticket(1), card(610), card(120), ticket(4)];
 	test('is all of it if you get home, and half if you don\'t, best first', () => {

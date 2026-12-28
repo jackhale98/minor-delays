@@ -61,10 +61,12 @@ async function open(at: string): Promise<Game> {
 const until = async (what: () => boolean, seconds = 90) => { for (let t = 0; t < seconds && !what(); t += 0.25) await wait(0.25); expect(what()).toBe(true); };
 /** Keeps you alive on the platform and answers what comes up, so a test can be about the trains. */
 const tend = (game: Game, what: () => boolean) => () => { heal(game); if (game.screen === 'choose') game.choose(game.offers[0]!); return what(); };
+/** Skips to the next train, with a skip to spare. */
+const hurry = (game: Game) => { if (!game.skippable.length) return; peek(game).skips = 3; game.skip(); game.settled = true; game.skipTo(game.skippable[0]!.trip); };
 /** Waits for a train and walks onto it. */
 async function ride(game: Game): Promise<void> {
 	await wait(1.5);
-	if (game.skippable) game.skip();
+	hurry(game);
 	await until(tend(game, () => game.message.endsWith(' train')), 120);
 	game.controls.key('KeyW', true);
 	await until(tend(game, () => game.title.startsWith('Next stop')), 15);
@@ -105,7 +107,7 @@ describe('from one shift to the next', () => {
 		vi.setSystemTime(new Date(Date.parse(NIGHT) + 864e5));
 		await wait(1.5);
 		game.begin();
-		expect(game).toMatchObject({ skippable: false, board: [] });
+		expect(game).toMatchObject({ skippable: [], board: [] });
 	});
 	test('a hint that\'s done its job never comes back', async () => {
 		const game = await open(NIGHT);
@@ -128,8 +130,8 @@ describe('real trains', () => {
 		game.begin();
 		await wait(1.5);
 		const [next] = game.board;
-		expect(game.skippable).toBe(true);
-		game.skip();
+		expect(game.skippable[0]).toMatchObject({ trip: next!.trip });
+		hurry(game);
 		await wait(1.2);
 		expect(game.board[0]).toMatchObject({ trip: next!.trip, to: next!.to, load: next!.load });
 		expect(game.board[0]!.when).toMatch(/ sec$/);
@@ -232,7 +234,7 @@ describe('real trains', () => {
 		game.begin();
 		await wait(1.5);
 		const { trip } = game.board[0]!;
-		game.skip();
+		hurry(game);
 		await until(tend(game, () => game.board[0]?.when === 'Boarding'), 30);
 		// The real one is running late.
 		feed = live((a) => ({ ...a, data: a.data.map((d) => (d.relationships.trip.data.id === trip ? { ...d, attributes: Object.fromEntries(Object.entries(d.attributes).map(([k, v]) => [k, typeof v === 'string' ? new Date(Date.parse(v) + 90e3).toISOString() : v])) } : d)) }));
@@ -276,7 +278,7 @@ describe('real trains', () => {
 		feed = live();
 		const game = await open(EVENING);
 		game.begin();
-		await until(tend(game, () => { if (game.skippable) game.skip(); return game.feed === 'timetable'; }), 900);
+		await until(tend(game, () => { hurry(game); return game.feed === 'timetable'; }), 900);
 		expect(game.board[0]!.when).not.toBe('');
 	});
 	test('when the last train goes, the tunnels open', async () => {
@@ -285,7 +287,7 @@ describe('real trains', () => {
 		game.begin();
 		await wait(1.5);
 		expect(game.closed).toBe(false);
-		await until(tend(game, () => { if (game.skippable) game.skip(); return game.closed; }), 240);
+		await until(tend(game, () => { hurry(game); return game.closed; }), 240);
 		expect(game).toMatchObject({ closed: true, board: [], hint: 'Walk off the end into the tunnel.' });
 		game.controls.key('KeyA', true);
 		await until(() => game.title.startsWith('Walking to'), 20);
@@ -518,6 +520,133 @@ describe('menus', () => {
 	});
 });
 
+describe('skipping the wait', () => {
+	const saved = () => JSON.parse(kept.get('minor-delays.save')!).skips;
+	test('you start with two, pick which train, and it\'s gone even if the page is closed', async () => {
+		feed = live();
+		const game = await open(EVENING);
+		await wait(1.5);
+		expect(game.skips).toBe(2);
+		const both = game.skippable.map((r) => r.to);
+		expect(new Set(both).size).toBe(2);
+		const second = game.skippable[1]!;
+		game.skip();
+		expect(game.screen).toBe('skip');
+		// Still settling, so a thumb on its way down doesn't cost anything.
+		game.skipTo(second.trip);
+		expect(game.skips).toBe(2);
+		await wait(0.5);
+		game.skipTo(second.trip);
+		expect(game).toMatchObject({ screen: 'play', skips: 1 });
+		await wait(1.2);
+		expect(game.board[0]).toMatchObject({ trip: second.trip });
+		expect(game.board[0]!.when).toMatch(/ sec$/);
+		expect(saved()).toBe(1);
+		expect((await open(EVENING)).skips).toBe(1);
+	});
+	test('backing out costs nothing, and neither does a train that\'s been and gone', async () => {
+		const game = await open(NOON);
+		await wait(1.5);
+		game.skip();
+		await wait(0.5);
+		game.resume();
+		expect(game.skips).toBe(2);
+		await wait(1.2);
+		game.skip();
+		const { trip } = game.skippable[0]!;
+		// The menu holds the trains for two minutes and no longer.
+		await wait(25 * 60);
+		game.skipTo(trip);
+		expect(game).toMatchObject({ screen: 'play', skips: 2 });
+		expect(peek(game)).toMatchObject({ skips: 2, log: { skipped: 0 } });
+	});
+	/** The recorded morning with one train's times moved, in minutes. */
+	const moved = (trip: string, by: number) => (a: Answer): Answer => ({ ...a, data: a.data.map((d) => (d.relationships.trip.data.id === trip ? { ...d, attributes: Object.fromEntries(Object.entries(d.attributes).map(([k, v]) => [k, typeof v === 'string' ? new Date(Date.parse(v) + by * 6e4).toISOString() : v])) } : d)) });
+	/** Opens the menu on the second train, and has the feed say something new while it's up. */
+	const during = async (change: (trip: string) => (a: Answer) => Answer) => {
+		feed = live();
+		const game = await open(EVENING);
+		await wait(1.5);
+		const { trip } = game.skippable[1]!;
+		game.skip();
+		feed = live(change(trip));
+		await wait(45);
+		game.skipTo(trip);
+		return { game, trip };
+	};
+	test('a train that\'s running later by the time you choose still comes straight away', async () => {
+		const { game, trip } = await during((t) => moved(t, 4));
+		expect(peek(game).skips).toBe(1);
+		await wait(1.2);
+		expect(game.board[0]).toMatchObject({ trip, when: expect.stringMatching(/^\d sec$|Arriving/) });
+		await until(tend(game, () => game.message.endsWith(' train')), 12);
+		expect(game.board[0]).toMatchObject({ trip, when: 'Boarding' });
+	});
+	test('one that\'s been canceled while you were choosing costs nothing', async () => {
+		const { game, trip } = await during((t) => (a) => ({ ...a, data: a.data.filter((d) => d.relationships.trip.data.id !== t) }));
+		expect(peek(game)).toMatchObject({ skips: 2, log: { skipped: 0 } });
+		await wait(1.2);
+		expect(game.board.map((r) => r.trip)).not.toContain(trip);
+	});
+	test('only the menu can use one', async () => {
+		const game = await open(NOON);
+		await wait(1.5);
+		const { trip } = game.skippable[0]!;
+		game.skipTo(trip);
+		expect(peek(game).skips).toBe(2);
+		game.skip(); await wait(0.5); game.skipTo(trip); game.skipTo(trip);
+		expect(peek(game).skips).toBe(1);
+	});
+	test('one you find is mentioned, and it\'s yours when the trip ends', async () => {
+		// Whichever trip turns one up.
+		let game = await open(NOON);
+		for (let i = 0; i < 30; i++) {
+			game = await open(NOON);
+			await ride(game);
+			heal(game);
+			peek(game).skips = 0;
+			game.skips = 0;
+			Object.assign(peek(game).fight!, { growth: [], nextWave: 1e6, jolt: null, left: 0.1 });
+			await until(() => game.screen === 'choose', 15);
+			if (peek(game).skips) break;
+			expect(await reads('Between', game)).not.toMatch(/skip/i);
+		}
+		expect(peek(game).skips).toBe(1);
+		expect(await reads('Between', game)).toMatch(/, and a skip\. Take a power\./);
+		game.pause(); game.giveUp();
+		expect(saved()).toBe(1);
+		game.quit();
+		expect(game.skips).toBe(1);
+	});
+	test('one used at a camp is gone, even if the camp is', async () => {
+		kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME, stations[at + 1]!.id, stations[at - 1]!.id], weapon: '', seen: [], quiet: false, skips: 2 }));
+		const game = await open(NOON);
+		await ride(game); await finish(game); await wait(0.5); game.getOff(); await wait(1.5);
+		peek(game).skips = 2;
+		await wait(1.2);
+		game.skip(); await wait(0.5); game.skipTo(game.skippable[0]!.trip);
+		expect(saved()).toBe(1);
+		const save = JSON.parse(kept.get('minor-delays.save')!);
+		kept.set('minor-delays.save', JSON.stringify({ ...save, camp: { ...save.camp, weapon: 'gone' } }));
+		expect((await open(NOON)).skips).toBe(1);
+	});
+	test('nobody skips the night', async () => {
+		// The last Bowdoin train has gone, and the next is in the morning.
+		const game = await open('2026-12-29T05:40:00Z');
+		await wait(1.5);
+		expect(game.board.some((r) => r.to === stations[0]!.name)).toBe(true);
+		expect(game.skippable.map((r) => r.to)).toEqual([stations.at(-1)!.name]);
+	});
+	test('with none left there\'s nothing to press', async () => {
+		kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME], weapon: '', seen: [], quiet: false, skips: 0 }));
+		const game = await open(NOON);
+		await wait(1.5);
+		expect(game).toMatchObject({ skips: 0, skippable: [] });
+		game.skip();
+		expect(game.screen).toBe('play');
+	});
+});
+
 describe('out and back', () => {
 	/** Out to the next station by train, and its nests burned out. */
 	const goLight = async (game: Game) => {
@@ -631,10 +760,16 @@ describe('out and back', () => {
 		expect(game.lit).toHaveLength(2);
 		game.resume();
 		await wait(1.5);
-		expect(game).toMatchObject({ screen: 'play', safe: true, away: true, skippable: false });
+		expect(game).toMatchObject({ screen: 'play', safe: true, away: true });
 		expect(peek(game).fight!.kind).toBe('stop');
 		expect(game.board.length).toBeGreaterThan(0);
 		expect(here).not.toBe(game.homeName);
+		// A skip works out here too, and the camp knows it's gone.
+		peek(game).skips = 2;
+		await wait(1.2);
+		game.skip(); await wait(0.5); game.skipTo(game.skippable[0]!.trip);
+		expect(game.skips).toBe(1);
+		expect(camp().skips).toBe(1);
 	});
 	test('closing the game there and opening it again puts you back', async () => {
 		const game = await open(EVENING);
@@ -705,7 +840,7 @@ describe('out and back', () => {
 		Object.assign(fight, { growth: [], nextWave: 1e6, jolt: null, left: 0.1 });
 		await until(() => game.screen === 'choose', 15);
 		const [it] = peek(game).found, f = fightContent.finds[it!.find]!, worth = f.worth.do === 'cents' ? money(it!.worth) : `Zone ${f.worth.zones[it!.worth]}`;
-		expect(await reads('Between', game)).toContain(`${f.text.replace('{worth}', worth)}. Take a power.`);
+		expect(await reads('Between', game)).toContain(f.text.replace('{worth}', worth));
 		for (let i = 0; i < 6 && game.screen === 'choose'; i++) { await wait(0.5); game.choose(game.offers[0]!); }
 		expect(await reads('Between', game)).toMatch(new RegExp(`On you: .*${worth.replace('$', '\\$')}`));
 		await wait(0.5);
