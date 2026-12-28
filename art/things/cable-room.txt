@@ -1,5 +1,4 @@
 # A cable from the ceiling to the roof of a car wall.
-# A stand-in: waiting for the owner's yes.
 # foot: how far above the floor it ends. rise: it goes on up, past the top of a tall screen.
 
 foot -66

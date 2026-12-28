@@ -1,5 +1,4 @@
 # The planner, pointing something out on the map. Faces right.
-# A stand-in: waiting for the owner's yes.
 # foot: rows below the spot they stand on. They are about as tall as the Track Walker.
 
 foot 1

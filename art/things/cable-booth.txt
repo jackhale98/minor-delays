@@ -1,5 +1,4 @@
 # Everything the booth feeds, out through its roof.
-# A stand-in: waiting for the owner's yes.
 # foot: how far above the floor it ends. rise: it goes on up, past the top of a tall screen.
 
 foot -63

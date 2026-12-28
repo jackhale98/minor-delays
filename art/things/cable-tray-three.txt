@@ -1,5 +1,4 @@
 # The cable tray overhead, with three cables in it. Repeats every 44 columns.
-# A stand-in: waiting for the owner's yes.
 # foot: how far above the spot it hangs, so it can be in front of everything. rise: it goes on up, past the top of a tall screen.
 
 foot -182

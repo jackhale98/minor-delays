@@ -1,5 +1,4 @@
 # A cable down one side of a column.
-# A stand-in: waiting for the owner's yes.
 # foot: rows below the spot. rise: it goes on up, past the top of a tall screen.
 
 foot -4

@@ -6,6 +6,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 | --- | --- | --- |
 | Dec 29, 2026 | Tools are found, never handed over at home, and each one is at a different station from the first lock it opens. The rubber boots move to Wood Island, three stops past the deep water at Aquarium | The owner's idea. It's a Metroidvania: you see the lock, find the tool later and come back. The whole map can still be finished |
 | Dec 28, 2026 | The drawings under Aquarium go in | The owner said yes after seeing them |
+| Dec 28, 2026 | The headquarters drawings are approved. At home, and nowhere else, walls may stand beside the tracks, open at the two doors | The owner said yes to the pictures. She built the place around the doors |
 | Dec 28, 2026 | The logo is Held doors: growth in the gap, keeping a train's doors open | The owner agreed. It's the name and the game in one picture |
 | Dec 28, 2026 | Five new monsters: small fry, the pickpocket, the door-holder, the feeder and the straphanger. They have eyes and no mouths | The owner agreed. Each needs a different way to fight it. The owner plays the pickpocket before it's settled |
 | Dec 28, 2026 | A monster is a creature, what it's wearing and sometimes a twist. What it wears changes with the line | The owner wants variety that's easy to add, above all between lines |

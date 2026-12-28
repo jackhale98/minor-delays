@@ -1,5 +1,4 @@
 # A string of bulbs along the workshop wall.
-# A stand-in: waiting for the owner's yes.
 # foot: how far above the floor they hang. rise: they hang, so they have no shadow.
 
 foot -49

@@ -1,5 +1,4 @@
 # What home is fitted out with that's painted into the room, behind everything that stands there and behind the trains.
-# A stand-in: waiting for the owner's yes.
 # None of it belongs to a station, so it can go to whichever one is home. The walls, the booth and what hangs are in art/things/.
 # car-floor-: the floor of the car, under each wall. tunnel-gate-: the ends of the track, shut. A train coming in covers them. bulb: where its lantern is, and how far it reaches.
 # booth-lamp-: one for each station on the line, in the box booth.txt keeps for them. -small is for a line with more than 13.

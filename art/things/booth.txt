@@ -1,5 +1,4 @@
 # The fare collector's booth, open again. Whoever's on the radio is a drawing of their own, and so is anything on the counter.
-# A stand-in: waiting for the owner's yes.
 # foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
 # lamps: the box its station lamps go in: column, row, width and height. One lamp for each station on the line, lit from the left. They are booth-lamp-on and
 # booth-lamp-off in art/home/hq.txt, 5 apart, or the -small ones 3 apart when a line has more than 13, in two rows past 22.

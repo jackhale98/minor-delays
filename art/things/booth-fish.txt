@@ -1,5 +1,4 @@
 # The fish, on the counter of the booth. It is the bowl from fish.txt without its stool.
-# A stand-in: waiting for the owner's yes.
 # foot: how far above the floor it is. rise: it has no shadow.
 
 foot -22

@@ -1,5 +1,4 @@
 # Whoever is on the radio in the booth, cut off where the counter starts.
-# A stand-in: waiting for the owner's yes.
 # foot: how far above the floor it is. rise: it has no shadow.
 
 foot -22

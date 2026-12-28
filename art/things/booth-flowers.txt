@@ -1,5 +1,4 @@
 # The flower boxes she finds, hung under the booth window.
-# A stand-in: waiting for the owner's yes.
 # foot: how far above the floor it hangs. rise: it has no shadow.
 
 foot -7

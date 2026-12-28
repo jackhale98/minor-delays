@@ -1,5 +1,4 @@
 # The booth on the first night: half boarded up, with her bag and her lantern in the other half.
-# A stand-in: waiting for the owner's yes.
 # foot, hides and lamps: as in booth.txt.
 
 foot 1

@@ -1,5 +1,4 @@
 # The side of a car, stood up where the map hangs. Its seats are her bunk, and trains show through what windows are left.
-# A stand-in: waiting for the owner's yes.
 # foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
 # The highest number in the recorded days is 0793, so 0794 should never come in.
 

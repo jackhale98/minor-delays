@@ -1,5 +1,4 @@
 # The map at home, hung on the map wall, with nothing lit. It is wall-map-paper without its legs.
-# A stand-in: waiting for the owner's yes.
 # foot: how far above the floor it hangs. rise: it hangs, so it has no shadow.
 
 foot -17

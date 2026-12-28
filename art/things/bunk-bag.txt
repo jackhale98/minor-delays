@@ -1,5 +1,4 @@
 # Her sleeping bag, on the seats of the map wall.
-# A stand-in: waiting for the owner's yes.
 # foot: how far above the floor it lies. rise: it lies on something, so it has no shadow.
 
 foot -5

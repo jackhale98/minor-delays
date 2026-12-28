@@ -1,5 +1,4 @@
 # The cat in the beach chair. It is cat-fish.txt, sitting higher.
-# A stand-in: waiting for the owner's yes.
 # foot: how far above the floor the seat is. rise: it has no shadow of its own.
 
 foot -12
