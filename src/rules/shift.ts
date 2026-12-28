@@ -238,7 +238,7 @@ export class Shift {
 	get steps(): Step[] {
 		const { train, phase, direction } = this.run;
 		if (!train || phase !== 'fork' || !this.next) return [];
-		return across(nextCars(train.loads.length, train.at, train.been), direction).map((at) => ({ at, number: train.cars[at] ?? null, load: train.loads[at]! }));
+		return across(nextCars(train.loads, train.at, train.been), direction).map((at) => ({ at, number: train.cars[at] ?? null, load: train.loads[at]! }));
 	}
 	/** Stay on, in one of those cars, or keep walking, which needs no time. */
 	ride(seconds = 0, car?: number): void {

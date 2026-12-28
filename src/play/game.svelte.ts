@@ -48,6 +48,8 @@ const HINTS = {
 } as const;
 type Hint = keyof typeof HINTS;
 
+/** A car to choose, as it's shown on screen. The picture's width is in the page's own pixels. */
+export interface Car { at: number; name: string; load: string; picture?: { src: string; width: number } }
 /** One game: home, and each trip out from it. It joins the rules, the trains, the drawing and the player. The screens only read it. */
 export class Game {
 	readonly line = lines.get(LINE)!.line;
@@ -97,7 +99,7 @@ export class Game {
 	/** What the map shows, brought up to date every second. */
 	feed = $state<FeedState>('looking'); kind = $state<ShiftKind>('day'); time = $state(''); dots = $state<Dot[]>([]); alert = $state<LiveAlert | null>(null);
 	/** What's on screen during a fight. */
-	title = $state(''); progress = $state(0); message = $state(''); hint = $state(''); board = $state<BoardLine[]>([]); /** The two cars at the doorways, or the ones to choose from at a stop, from left to right. */ cars = $state<{ at: number; name: string; load: string }[]>([]); closed = $state(false); first = $state('');
+	title = $state(''); progress = $state(0); message = $state(''); hint = $state(''); board = $state<BoardLine[]>([]); /** The two cars at the doorways, or the ones to choose from at a stop, from left to right. */ cars = $state<Car[]>([]); closed = $state(false); first = $state('');
 	/** The next train each way, if she can skip to it, and how many skips she has. */
 	skippable = $state<BoardLine[]>([]); skips = $state(0);
 	waits = $state({ dash: 0, special: 0, bait: 0 });
@@ -285,9 +287,9 @@ export class Game {
 		return { trip, direction, cars, loads: this.#shift!.loads({ trip, cars, load, loads: crowds }), station: this.#shift!.run.at };
 	}
 	/** A car as it's called on screen. Without a number it's where it is in the train. */
-	#car({ at, number, load }: Step): { at: number; name: string; load: string } { return { at, name: `Car ${number ?? at + 1}`, load: fightContent.shifts.loads[load]!.name }; }
+	#car({ at, number, load }: Step): Car { return { at, name: `Car ${number ?? at + 1}`, load: fightContent.shifts.loads[load]!.name }; }
 	/** The two cars at the doorways, from left to right. */
-	#two(row: BoardRow): { at: number; name: string; load: string }[] { const { trip, direction, cars, loads, station } = this.#who(row); return across(atGap(trip, loads.length, station), direction).map((at) => this.#car({ at, number: cars[at] ?? null, load: loads[at]! })); }
+	#two(row: BoardRow): Car[] { const { trip, direction, cars, loads, station } = this.#who(row); return across(atGap(trip, loads.length, station), direction).map((at) => this.#car({ at, number: cars[at] ?? null, load: loads[at]! })); }
 	/** The train at the platform, and the next one if it isn't far off. */
 	#atPlatform(): { train: TrainHere | null; soon: TrainId | null } {
 		if (!this.#waiting) return { train: null, soon: null };
@@ -484,6 +486,8 @@ export class Game {
 	}
 	#fork(): void {
 		this.#tell();
+		const { steps, run } = this.#shift!, { train, direction, at: station } = run, dots = devicePixelRatio;
+		this.cars = steps.map((step) => { const picture = this.#scene?.portrait({ trip: train!.trip, direction, cars: train!.cars, loads: train!.loads, station }, step.at); return { ...this.#car(step), ...(picture && { picture: { src: picture.src, width: picture.width / dots } }) }; });
 		// Once whatever the clock says: a long pause on the way, or a train running late, and the old time means nothing.
 		if (this.#shift!.run.train && this.#riding?.live && !this.#moved) void this.#railway.look(Date.now());
 		this.#stop('fork');
@@ -494,7 +498,7 @@ export class Game {
 		const shift = this.#shift!, { run } = shift, { next } = shift, from = run.at, to = next ? this.#stations.indexOf(next) : -1;
 		if (run.train && this.#stops) this.#stops = this.#railway.stops(run.train.trip, this.#stops);
 		const seconds = next ? this.#railway.seconds(from, to, this.#stops, this.#now) : 0, real = next && run.train && !this.#moved ? this.#railway.arrival(run.train.trip, to, Date.now()) : null;
-		Object.assign(this, { pockets: this.#haul(run.found), here: this.#name(shift.here), hereLit: run.lit.includes(shift.here), hereHome: run.at === run.home, hereAlert: run.alert?.stations.includes(shift.here) ? fightContent.shifts.alerts[run.alert.kind]!.name : '', next: next ? this.#name(next) : '', ride: next && run.train ? minutes(seconds) : '', aboard: !!run.train, cars: shift.steps.map((s) => this.#car(s)), arrives: real === null ? '' : clockTime(real, this.line.timezone) });
+		Object.assign(this, { pockets: this.#haul(run.found), here: this.#name(shift.here), hereLit: run.lit.includes(shift.here), hereHome: run.at === run.home, hereAlert: run.alert?.stations.includes(shift.here) ? fightContent.shifts.alerts[run.alert.kind]!.name : '', next: next ? this.#name(next) : '', ride: next && run.train ? minutes(seconds) : '', aboard: !!run.train, arrives: real === null ? '' : clockTime(real, this.line.timezone) });
 	}
 	/** Rides or walks on to the next stop. */
 	onward(car?: number): void {

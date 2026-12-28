@@ -12,10 +12,15 @@ export function atGap(trip: string, count: number, station: number): number[] {
 	const first = (hash(trip) + station) % (count - 1);
 	return [first, first + 1];
 }
-/** The cars she can step into if she stays on: the two nearest that she hasn't been in, front first. When there aren't two, the growth has had time to get back into the others. */
-export function nextCars(count: number, at: number, been: readonly number[]): number[] {
-	const near = Array.from({ length: count }, (_, i) => i).filter((i) => i !== at).sort((a, b) => Number(been.includes(a)) - Number(been.includes(b)) || Math.abs(a - at) - Math.abs(b - at) || a - b);
-	return near.length ? near.slice(0, 2).sort((a, b) => a - b) : [at];
+/**
+ * The cars she can step into if she stays on, front first: the nearest one she hasn't been in, and the nearest that isn't just as full.
+ * `loads` is how full each car is. When she's seen them all, the growth has had time to get back in.
+ */
+export function nextCars(loads: readonly string[], at: number, been: readonly number[]): number[] {
+	const near = loads.map((_, i) => i).filter((i) => i !== at).sort((a, b) => Number(been.includes(a)) - Number(been.includes(b)) || Math.abs(a - at) - Math.abs(b - at) || a - b), [first, second] = near;
+	if (first === undefined) return [at];
+	const other = near.find((i) => !been.includes(i) && loads[i] !== loads[first]) ?? second;
+	return other === undefined ? [first] : [first, other].sort((a, b) => a - b);
 }
 /** The same cars from left to right, as they stand at a platform. Trains go right toward the end of the line. */
 export const across = (cars: readonly number[], direction: 0 | 1): number[] => (direction ? [...cars].reverse() : [...cars]);

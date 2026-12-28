@@ -117,6 +117,12 @@ function outfit(kit: Kit, out: Outside, sheet: Record<string, Frame>, name: stri
 	};
 }
 
+/** Where to start a picture `width` across so that it takes in the most windows with something looking out. When it's a tie, the nearest to the middle of the car. */
+export function busiest(windows: readonly number[], watched: readonly number[], glass: number, width: number, car: number): number {
+	const inside = (x: number) => watched.filter((i) => windows[i]! >= x && windows[i]! + glass <= x + width).length, middle = (car - width) / 2;
+	return windows.map((x) => Math.min(Math.max(0, x - 4), car - width)).sort((a, b) => inside(b) - inside(a) || Math.abs(a - middle) - Math.abs(b - middle))[0] ?? middle;
+}
+
 /** Every drawing the outside of a car could call for, and the kind of spot it goes on. */
 export function pieces(out: Outside): { draw: string; spot?: string }[] {
 	const styles = Object.values(out.styles), ends = [out.ends, ...styles.flatMap((s) => s.ends ?? [])], placed = [...out.always, ...out.years, ...Object.values(out.painted), ...Object.values(out.shows), ...styles.flatMap((s) => s.extras ?? [])], body = [

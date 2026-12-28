@@ -152,6 +152,8 @@ export class Scene {
 
 	/** How far a train reaches ahead of the car she'd board and behind it, in game pixels. */
 	reach(who: TrainId): { ahead: number; behind: number } { return this.#trains?.reach(who) ?? { ahead: 0, behind: 0 }; }
+	/** What a car looks like from outside, for a button. It's `width` pixels across on the screen. */
+	portrait(who: TrainId, car: number): { src: string; width: number } | null { const image = this.#trains?.portrait(who, car); return image ? { src: image.toDataURL(), width: image.width * this.view.scale } : null; }
 	#platform(fight: Fight, { train, soon, exits }: Extras, cx: number): void {
 		const g = this.#g, doors = this.content.rooms[fight.room]!.doors ?? [], arrow = this.art.palette[this.#blink(3) ? 'y' : 'Y']!, coming = train?.who ?? soon;
 		if (coming) this.#trains!.prepare(coming);

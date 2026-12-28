@@ -2,7 +2,7 @@ import { farOut, live, spawn, spits, wave } from './growth.ts';
 import { apart, arc, clamp, gift, hit, hurt, say } from './hits.ts';
 import { random } from './random.ts';
 import type { Fight, Input, Outcome, Player, Run, Sim } from './state.ts';
-import { inWater, keepOut, loosen, place, shockAt, surroundings } from './surroundings.ts';
+import { inWater, keepOut, loosen, place, shockAt, surroundings, WALL } from './surroundings.ts';
 import { bait, moving, release, shots, special, standing, throwBait } from './weapons.ts';
 import type { FightContent, RoomKind } from './content.ts';
 
@@ -92,7 +92,7 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 		p.x += vx * dt;
 		p.y += vy * dt;
 		keepOut(s, p, 4);
-		p.x = clamp(p.x, 14, fight.width - 14);
+		p.x = clamp(p.x, WALL, fight.width - WALL);
 		p.y = clamp(p.y, top, fight.bottom - 1);
 	};
 	let walking = false;

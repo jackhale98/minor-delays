@@ -16,7 +16,7 @@ let feed: ((url: string) => unknown) | null, asked: string[], kept: Map<string, 
 /** A canvas that only counts what's drawn on it. */
 const canvas = () => {
 	const pen: unknown = new Proxy({}, { get: (_, name) => (name === 'createRadialGradient' || name === 'createLinearGradient' ? () => ({ addColorStop() {} }) : name === 'createImageData' ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }) : name === 'getImageData' ? (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray((w || 1) * (h || 1) * 4) }) : () => { if (name === 'drawImage' || name === 'fillRect') drawn++; }), set: () => true });
-	return { width: 0, height: 0, getContext: () => pen };
+	return { width: 0, height: 0, getContext: () => pen, toDataURL: () => 'data:,' };
 };
 beforeEach(() => {
 	feed = null; asked = []; kept = new Map(); blocked = false; drawn = 0; pad = null; hidden = false;
@@ -147,7 +147,7 @@ describe('real trains', () => {
 		const game = await open(EVENING);
 		game.begin();
 		await wait(1.5);
-		game.skip();
+		hurry(game);
 		await until(() => game.message.endsWith(' train'), 120);
 		expect(asked).toContain('vehicles');
 		answer();
@@ -157,6 +157,17 @@ describe('real trains', () => {
 		await until(tend(game, () => game.title.startsWith('Next stop')), 15);
 		expect(peek(game).train!.cars).toEqual([]);
 	});
+	test('a train that has gone is forgotten', async () => {
+		await open(EVENING);
+		const { Trains } = await import('../src/drawing/trains.ts'), { art } = await import('../src/art/index.ts'), { width, doors } = fightContent.rooms.platform!;
+		const trains = new Trains(art, fightContent, LINE, '#0000ff', width, doors!), who = (first: number) => ({ trip: `${first}`, direction: 1 as const, cars: [`${first}`, `${first + 1}`], loads: ['busy', 'quiet'], station: 2 });
+		const paint = (first: number) => { let steps = 0; while (trains.prepare(who(first))) steps++; return steps; };
+		expect(paint(700)).toBeGreaterThan(2);
+		expect(paint(700)).toBe(0);
+		paint(710);
+		// Its pieces are kept, so it only has to be put together again: one step a car.
+		expect(paint(700)).toBe(2);
+	});
 	test('the board names the two cars at the doorways, and each stop offers two more', async () => {
 		const some = vehicles.data.find((v) => v.relationships.route.data.id === LINE)!, real = some.attributes.carriages.map((c) => c.label), data = [...new Set(late.data.map((d) => d.relationships.trip.data.id))].map((id) => { const v = structuredClone(some); v.relationships.trip.data.id = id; return v; });
 		for (const door of [0, 1]) {
@@ -165,7 +176,7 @@ describe('real trains', () => {
 			game.begin();
 			await wait(1.5);
 			expect(game.cars).toEqual([]);
-			game.skip();
+			hurry(game);
 			await until(() => game.message.endsWith(' train'), 120);
 			const cars = [...game.cars];
 			expect(cars).toHaveLength(2);

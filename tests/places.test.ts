@@ -1,13 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import { art } from '../src/art/index.ts';
 import { compose, deal, type Kit, type Layout } from '../src/art/places.ts';
-import { outfits, pieces } from '../src/art/trains.ts';
+import { busiest, outfits, pieces } from '../src/art/trains.ts';
 import { fightContent } from '../src/content/index.ts';
 import { dress } from '../src/drawing/dress.ts';
+import { Trains } from '../src/drawing/trains.ts';
 import { settled } from '../src/rules/random.ts';
 import type { Where } from '../src/drawing/rooms.ts';
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
-import { start } from './rules.ts';
+import { f, run, start, stations } from './rules.ts';
 
 const car = art.rooms['blue-car']!.car as Kit, drawings = art.places['blue-car']!;
 const cars = Array.from({ length: 94 }, (_, i) => `0${700 + i}`), rooms = Object.keys(fightContent.rooms).filter((id) => fightContent.rooms[id]!.kind === 'car');
@@ -123,6 +124,28 @@ describe('trains from the platform', () => {
 	const trains = vehicles.data.filter((v) => v.relationships.route.data.id === 'Blue').map((v) => v.attributes.carriages.map((c) => c.label)), growing = new Set([...Object.values(out.styles).flatMap((s) => s.burst ?? []), ...Object.values(car.kinds).flatMap((k) => k.growth ?? []).flatMap((d) => out.shows[d]?.split('@')[0] ?? [])]);
 	/** What was dealt out to a car, leaving out its number, its roof gear, what's looking out and what goes on every window. */
 	const dealtOut = new Set(pieces(out).filter((p) => p.spot && !out.always.includes(`${p.draw}@${p.spot}`)).map((p) => p.draw)), extras = (o: ReturnType<typeof at>) => o.layout.also!.map((a) => a.draw).filter((d) => dealtOut.has(d));
+	test('the car at each doorway is the one she boards by it', () => {
+		const color = '#0000ff', { width, doors } = fightContent.rooms.platform!, drawn = new Trains(art, fightContent, 'Blue', color, width, doors!), pitch = out.width + wide(out.between);
+		for (const direction of [0, 1] as const) for (const count of [1, 2, 6]) for (const trip of ['a', 'b', 'c', 'd']) for (const door of [0, 1]) {
+			const s = start(), cars = Array.from({ length: count }, (_, i) => `${700 + i}`);
+			f(s).player.x = doors![door]!;
+			f(s).nextWave = 1e6;
+			run(s, 2, { x: 0, y: -1, doors: true });
+			const who = { trip, direction, cars, loads: s.loads({ trip, cars, load: 'busy' }), station: s.run.at }, stop = drawn.stop(who);
+			s.board({ trip, service: trip, direction, to: stations.at(direction ? -1 : 0)!, load: 'busy', cars }, 90);
+			const at = s.run.train!.at, left = stop.left + (direction ? 1 : -1) * (stop.at - at) * pitch;
+			// One of its doors is at that doorway. A train of one car stops with it at the left one.
+			expect([direction, count, trip, drawn.doors.some((d) => left + d === doors![count === 1 ? 0 : door])]).toEqual([direction, count, trip, true]);
+			expect(s.run.train!.load).toBe(who.loads[at]);
+		}
+	});
+	test('a car\'s picture shows something looking out whenever anything is', () => {
+		const windows = out.spots.window!.map(([x]) => x);
+		for (const load of [0.3, 0.6, 1]) for (const [name, { watched }] of trains.flatMap((t) => [...whole(t, load)])) {
+			const x = busiest(windows, watched, 19, 80, out.width), seen = watched.filter((i) => windows[i]! >= x && windows[i]! + 19 <= x + 80);
+			expect([name, x >= 0 && x + 80 <= out.width, seen.length > 0]).toEqual([name, true, watched.length > 0]);
+		}
+	});
 	test('the doors are where the platform says they are, and every piece stays on its car', () => {
 		const { width } = fightContent.rooms.platform!, middle = (i: number) => out.bays.slice(0, i).reduce((sum, b) => sum + wide(b), 0) + wide(out.bays[i]!) / 2, doors = out.bays.flatMap((b, i) => (b === out.door ? [middle(i)] : []));
 		expect(out.width).toBe(width);

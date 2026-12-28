@@ -35,14 +35,21 @@ describe('cars', () => {
 		expect(atGap('one', 1, 3)).toEqual([0]);
 	});
 	test('at a stop you can step into the nearest cars you haven\'t been in', () => {
-		expect(nextCars(6, 2, [2])).toEqual([1, 3]);
-		expect(nextCars(6, 0, [0])).toEqual([1, 2]);
-		expect(nextCars(6, 3, [2, 3])).toEqual([1, 4]);
+		const same = Array<string>(6).fill('busy');
+		expect(nextCars(same, 2, [2])).toEqual([1, 3]);
+		expect(nextCars(same, 0, [0])).toEqual([1, 2]);
+		expect(nextCars(same, 3, [2, 3])).toEqual([1, 4]);
 		// The last one she hasn't seen, and then all of them again.
-		expect(nextCars(6, 4, [0, 1, 2, 3, 4])).toEqual([3, 5]);
-		expect(nextCars(6, 5, [0, 1, 2, 3, 4, 5])).toEqual([3, 4]);
+		expect(nextCars(same, 4, [0, 1, 2, 3, 4])).toEqual([3, 5]);
+		expect(nextCars(same, 5, [0, 1, 2, 3, 4, 5])).toEqual([3, 4]);
 		// Green Line trains have two cars, and the Mattapan Line's have one.
-		expect([nextCars(2, 1, [1]), nextCars(1, 0, [0])]).toEqual([[0], [0]]);
+		expect([nextCars(['busy', 'busy'], 1, [1]), nextCars(['busy'], 0, [0])]).toEqual([[0], [0]]);
+	});
+	test('and they aren\'t both as full, if there\'s one that isn\'t', () => {
+		expect(nextCars(['busy', 'packed', 'busy', 'packed', 'busy', 'quiet'], 2, [2])).toEqual([0, 1]);
+		expect(nextCars(['quiet', 'packed', 'busy', 'packed', 'packed', 'quiet'], 2, [0, 2])).toEqual([1, 5]);
+	});
+	test('they\'re listed as they stand, with the front on the right on the way to the end of the line', () => {
 		expect([across([1, 3], 1), across([1, 3], 0)]).toEqual([[3, 1], [1, 3]]);
 	});
 	test('and the one you pick is the one you get', () => {
@@ -91,6 +98,16 @@ describe('cars', () => {
 });
 
 describe('what stands in the way', () => {
+	test('nobody gets stuck between something solid and the end of the room', () => {
+		for (const from of [90, 170]) for (const x of [14, 446]) {
+			const s = empty(), p = f(s).player;
+			f(s).width = 460;
+			thing(s, 'shut-passage', x === 14 ? 32 : 428, 124);
+			Object.assign(p, { x, y: from });
+			run(s, 3, (_t) => ({ x: x === 14 ? -0.4 : 0.4, y: Math.sign(124 - p.y) }));
+			expect([p.x, Math.sign(p.y - 124), Math.hypot(p.x - f(s).things[0]!.x, p.y - 124) > 21.9]).toEqual([x, Math.sign(from - 124), true]);
+		}
+	});
 	test('nobody walks through something solid', () => {
 		const s = empty(), p = f(s).player;
 		thing(s, 'pole', p.x + 30, p.y);
