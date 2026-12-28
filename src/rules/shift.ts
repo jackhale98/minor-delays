@@ -43,7 +43,7 @@ export class Shift {
 			version: 1, seed: from.seed | 0, ids: 1, weapon: from.weapon, powers: {}, health: 5, full: 5, kind: from.kind, alert: from.alert ?? null,
 			line: from.line, stations: [...from.stations], at: at(from.home), home: at(from.home), lit: [...from.lit],
 			places: from.stations.map((_, i) => { const p = from.places.find((q) => at(q.from) <= i && i <= at(q.to)); if (!p) throw new Error(`No place covers ${from.stations[i]}`); return { open: p.open, madeOf: p.madeOf }; }),
-			train: null, direction: 1, stops: 0, been: [at(from.home)], going: [], hops: [], killed: 0, phase: 'fight', offers: [], more: 0, from: null, paid: 0, cleared: [], found: [], skips: clamp(from.skips ?? content.shifts.skips.start, 0, content.shifts.skips.most), end: null, log: { hurtBy: {}, byPlace: 0, specials: 0, baits: 0, skipped: 0, passed: 0, load: null, choices: [], rooms: [] }, fight: null
+			train: null, direction: 1, stops: 0, been: [at(from.home)], going: [], hops: [], killed: 0, phase: 'fight', offers: [], more: 0, from: null, odd: 0, paid: 0, cleared: [], found: [], skips: clamp(from.skips ?? content.shifts.skips.start, 0, content.shifts.skips.most), end: null, log: { hurtBy: {}, byPlace: 0, specials: 0, baits: 0, skipped: 0, passed: 0, load: null, choices: [], rooms: [] }, fight: null
 		};
 		const shift = new Shift(content, run);
 		enter(content, run, shift.#room(from.lights ? 'home' : 'platform'), run.at, { nextWave: 5 }).fight.player.y = 130;
@@ -54,8 +54,8 @@ export class Shift {
 	camp(): Camp | null {
 		const { run } = this, { fight } = run, id = (i: number) => run.stations[i]!, now = fight?.kind === 'station' && fight.over === 'lit';
 		if (run.phase !== 'fight' || (fight?.kind !== 'stop' && !now)) return null;
-		const { version, seed, ids, weapon, powers, health, full, line, stops, killed, paid, found, skips, log } = run, cleared = now ? [...run.cleared, this.here] : run.cleared;
-		return structuredClone({ version, seed, ids, weapon, powers, health, full, line, stops, killed, paid, found, skips, log, cleared, at: this.here, home: id(run.home), been: run.been.map(id) });
+		const { version, seed, ids, weapon, powers, health, full, line, stops, killed, paid, found, skips, log, odd } = run, cleared = now ? [...run.cleared, this.here] : run.cleared;
+		return structuredClone({ version, seed, ids, weapon, powers, health, full, line, stops, killed, paid, found, skips, log, odd, cleared, at: this.here, home: id(run.home), been: run.been.map(id) });
 	}
 	/** Goes on from a camp. The hour, the alert and the lit stations are today's. A camp comes from a save, so it could hold anything: null if it's damaged or doesn't fit the game any more. */
 	static wake(content: FightContent, camp: Camp, now: Omit<Start, 'seed' | 'weapon' | 'home' | 'skips'>): Shift | null {
@@ -66,7 +66,7 @@ export class Shift {
 		const powers = Object.fromEntries(Object.entries(camp.powers ?? {}).filter(([id, level]) => Object.hasOwn(content.powers, id) && whole(level, 1)));
 		// Balancing can do without part of the log, and the game can't do with half of one.
 		const shape = (v: unknown) => (v === null ? 'null' : Array.isArray(v) ? 'list' : typeof v), log = Object.fromEntries(Object.entries(run.log).map(([key, empty]) => { const v = (camp.log ?? {})[key as keyof Log]; return [key, shape(v) === shape(empty) || (key === 'load' && typeof v === 'string') ? structuredClone(v) : empty]; }));
-		Object.assign(run, { ids, stops, killed, paid, cleared, log, powers, full, found: (Array.isArray(found) ? found : []).filter((f) => isFind(content, f)), health: Math.min(full, camp.health), at: at(camp.at), been: camp.been.map(at) });
+		Object.assign(run, { odd: whole(camp.odd) && camp.odd! < content.shifts.passing ? camp.odd : 0, ids, stops, killed, paid, cleared, log, powers, full, found: (Array.isArray(found) ? found : []).filter((f) => isFind(content, f)), health: Math.min(full, camp.health), at: at(camp.at), been: camp.been.map(at) });
 		shift.#rest();
 		return shift;
 	}
@@ -218,9 +218,10 @@ export class Shift {
 		for (let i = leftIn(content, run.train?.load ?? null); i > 0; i--) run.found.push(look(content, run));
 		const { most, found } = content.shifts.skips;
 		if (random(run) < found && run.skips < most) run.skips++;
-		// A fuller train has more on it, so it pays more, once. Asked to stop, it pays only for the pairs she's been past, or stopping at every one would be worth more than riding on.
-		const { loads, passing } = content.shifts, pairs = fresh.length / passing;
-		run.more = (run.fight!.asked ? Math.floor(pairs) : Math.max(first && run.train ? loads[run.train.load]!.powers : 1, Math.ceil(pairs))) + (first && run.alert ? 1 : 0);
+		// A fuller train has more on it, so it pays more, once. Lit stations gone past on one that doesn't stop pay in pairs. Ask it to stop and an odd one waits for the next, so it comes to the same however she breaks up the trip.
+		const { loads, passing } = content.shifts, load = run.train && loads[run.train.load]!, past = load && load.lit !== 'each' ? fresh.filter((i) => run.lit.includes(run.stations[i]!)).length : 0, pairs = (run.odd + past) / passing;
+		run.more = (run.fight!.asked ? Math.floor(pairs) : Math.max(first && load ? load.powers : 1, Math.ceil(pairs) + (past ? 0 : 1))) + (first && run.alert ? 1 : 0);
+		run.odd = run.fight!.asked ? (run.odd + past) % passing : 0;
 		if (!run.more) return this.#stopped();
 		this.#offer(run.fight!.calm ? 'aboard' : 'stop', first ? run.train?.voice ?? null : null);
 	}
@@ -286,7 +287,11 @@ export class Shift {
 	get steps(): Step[] {
 		const { train, phase, direction } = this.run;
 		if (!train || phase !== 'fork' || !this.next) return [];
-		return across(nextCars(train.loads, train.at, train.been), direction).map((at) => { const load = train.loads[at]!, going = this.#going(load); return { at, number: train.cars[at] ?? null, load, to: this.run.stations[going.at(-1)!]!, pays: going.some((i) => !this.run.been.includes(i)) }; });
+		return across(nextCars(train.loads, train.at, train.been), direction).map((at) => { const load = train.loads[at]!, going = this.#going(load), last = going.at(-1)!, on = last + (direction ? 1 : -1);
+			// A quiet one doesn't stop where the lights do.
+			if (this.content.shifts.loads[load]!.lit === 'sit' && this.#lights().length && last !== this.run.home && this.run.stations[last] !== train.to && this.run.stations[on]) going.push(on);
+			return { at, number: train.cars[at] ?? null, load, to: this.run.stations[going.at(-1)!]!, pays: going.some((i) => !this.run.been.includes(i)) };
+		});
 	}
 	/** Stay on, in one of those cars, or keep walking, which needs no time. */
 	ride(hops: Hops = 0, car?: number): void {

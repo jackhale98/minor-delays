@@ -135,6 +135,8 @@ export interface Run {
 	phase: Phase;
 	/** Powers to choose from, and how many more choices come after this one. */
 	offers: string[]; more: number; from: 'stop' | 'wait' | 'aboard' | null;
+	/** A lit station she's been past that's still waiting for another to make a pair. A pair is worth a power. */
+	odd: number;
 	/** Rewards already given for holding the platform. */
 	paid: number;
 	/** The ids of the stations lit on this trip, and what's in your pockets. */
@@ -148,7 +150,7 @@ export interface Run {
 }
 
 /** A trip that's stopped for the night, at a lit station. It's all there is to know to go on from there. */
-export type Camp = Pick<Run, 'version' | 'seed' | 'ids' | 'weapon' | 'powers' | 'health' | 'full' | 'line' | 'stops' | 'killed' | 'paid' | 'found' | 'skips' | 'log'> & { at: string; home: string; been: string[]; cleared: string[] };
+export type Camp = Pick<Run, 'version' | 'seed' | 'ids' | 'weapon' | 'powers' | 'health' | 'full' | 'line' | 'stops' | 'killed' | 'paid' | 'found' | 'skips' | 'log'> & Partial<Pick<Run, 'odd'>> & { at: string; home: string; been: string[]; cleared: string[] };
 
 /** What a shift leaves behind for balancing. See report.ts. */
 export interface Log {

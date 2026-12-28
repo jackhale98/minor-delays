@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { fightContent } from '../src/content/index.ts';
-import type { Shift } from '../src/rules/shift.ts';
+import { Shift } from '../src/rules/shift.ts';
 import { rideLength, safe } from '../src/rules/fight.ts';
-import { board, f, HOME, light, put, RIVET, run, start, stations, STILL } from './rules.ts';
+import { board, f, HOME, light, line, places, put, RIVET, run, start, stations, STILL } from './rules.ts';
 
 const { loads, sit, passing } = fightContent.shifts, load = (lit: string) => Object.keys(loads).find((id) => loads[id]!.lit === lit)!, [SEAT, ONCE, EACH] = [load('sit'), load('once'), load('each')];
 /** Home, with this many stations lit toward the end of the line. */
@@ -77,7 +77,6 @@ describe('past stations that are lit', () => {
 			expect(before).toBeCloseTo(sit.each - 1, 1);
 			run(s, before + 0.1);
 			expect(s.run).toMatchObject({ at: HOME + 1 + wait, stops: 1, been: Array.from({ length: wait + 2 }, (_, i) => HOME + i) });
-			// Only whole pairs pay here. Otherwise the best way out would be to stop at every one.
 			expect(take(s)).toBe(Math.floor((wait + 1) / passing));
 			expect(s.run).toMatchObject({ phase: 'fight', train: null, fight: { kind: 'stop' } });
 			expect(s.camp()).toMatchObject({ at: stations[HOME + 1 + wait] });
@@ -169,7 +168,7 @@ describe('past stations that are lit', () => {
 		finish(s); take(s);
 		const steps = s.steps;
 		expect(steps.map((c) => c.load).toSorted()).toEqual([SEAT, EACH].toSorted());
-		for (const c of steps) expect(c).toMatchObject({ to: stations[c.load === SEAT ? HOME + 4 : HOME + 2], pays: true });
+		for (const c of steps) expect(c).toMatchObject({ to: stations[c.load === SEAT ? HOME + 5 : HOME + 2], pays: true });
 		s.run.been.push(HOME + 2);
 		expect(s.steps.map((c) => [c.load, c.pays]).toSorted()).toEqual([[SEAT, true], [EACH, false]].toSorted());
 	});
@@ -182,6 +181,31 @@ describe('past stations that are lit', () => {
 		}
 		// Stopping at every one is still worth more.
 		expect(passing).toBeGreaterThan(1);
+	});
+	test('it comes to the same however she breaks up the trip', () => {
+		const out = (ahead: number, stops: number[]) => {
+			const s = lit(ahead);
+			let n = 0;
+			for (const wait of [...stops, 0]) {
+				board(s, { load: SEAT });
+				if (wait) { run(s, f(s).length / s.run.going.length * (wait - 1) + 0.2); s.request(); }
+				finish(s);
+				n += take(s);
+				// Camping in between keeps count too.
+				if (wait) { const camp = s.camp()!; expect(Shift.wake(fightContent, camp, { kind: 'day', line: line.id, stations, places, lit: [...s.run.lit] })!.run.odd).toBe(s.run.odd); }
+			}
+			while (s.run.at !== HOME + ahead + 1) { finish(s); n += take(s); }
+			expect(s.run.odd).toBe(0);
+			return n;
+		};
+		for (const ahead of [2, 3, 4, 5, 6]) for (const stops of [[1], [2], [1, 1], ...(ahead > 3 ? [[3], [1, 2], [2, 1], [1, 1, 1]] : [])]) if (stops.reduce((a, b) => a + b, 0) < ahead) expect(out(ahead, stops), `${ahead} past, stopping after ${stops}`).toBe(out(ahead, []));
+	});
+	test('a camp from before that was counted starts from nothing', () => {
+		const s = lit(3);
+		board(s, { load: SEAT }); s.request(); finish(s);
+		const camp = s.camp()!, now = { kind: 'day', line: line.id, stations, places, lit: [...s.run.lit] };
+		expect(camp.odd).toBe(1);
+		for (const odd of [undefined, -1, 7, 'x']) expect(Shift.wake(fightContent, { ...camp, odd: odd as number }, now)!.run.odd).toBe(0);
 	});
 	test('in the dark, every car is a ride to the next stop', () => {
 		for (const id of [SEAT, ONCE, EACH]) { const s = start(); board(s, { load: id }); expect(s.run).toMatchObject({ going: [HOME + 1], fight: { calm: false } }); }

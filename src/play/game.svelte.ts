@@ -89,7 +89,7 @@ export class Game {
 	/** The ends of the platform you can walk off. */
 	#exits = { down: false, up: false };
 	#settling: ReturnType<typeof setTimeout> | undefined;
-	#message = 0;
+	#message = 0; #newsLeft = 0;
 	#before = 0; #owed = 0;
 	/** Milliseconds added to the platform's time by skipping the wait, and to the real time when trying another hour. */
 	#skipped = 0; #moved = $state(0);
@@ -112,7 +112,7 @@ export class Game {
 	readonly map = new WallMap(map, HOME);
 	dots = $state<OnMap[]>([]); ways = $state<{ to: string; when: string }[]>([]);
 	/** What's on screen during a fight. */
-	title = $state(''); progress = $state(0); message = $state(''); hint = $state(''); board = $state<BoardLine[]>([]); /** The two cars at the doorways, or the ones to choose from at a stop, from left to right. */ cars = $state<Car[]>([]); closed = $state(false); first = $state('');
+	title = $state(''); progress = $state(0); message = $state(''); hint = $state(''); /** What she's just found, where there's no other screen to say it on. */ news = $state(''); board = $state<BoardLine[]>([]); /** The two cars at the doorways, or the ones to choose from at a stop, from left to right. */ cars = $state<Car[]>([]); closed = $state(false); first = $state('');
 	/** The next train each way, if she can skip to it, and how many skips she has. */
 	skippable = $state<BoardLine[]>([]); skips = $state(0);
 	waits = $state({ dash: 0, special: 0, bait: 0 });
@@ -253,11 +253,14 @@ export class Game {
 		this.kind = this.#railway.kind(this.#railway.board(at, now, this.#live), now);
 		return { kind: this.kind, line: this.line.id, stations: this.#stations, places: lines.get(LINE)!.places, lit: [...this.lit], alert: this.#trouble };
 	}
+	/** How much of what she's found has been said. */
+	#told = 0;
 	#fresh(shift: Shift): void {
 		this.#clock.reset();
 		this.#skipped = 0;
 		this.#clean();
 		this.#shift = shift;
+		this.#told = shift.run.found.length;
 		this.skips = shift.run.skips;
 		this.#riding = this.#stops = null;
 		this.controls.letGo();
@@ -309,6 +312,7 @@ export class Game {
 			input.closed = this.closed;
 		}
 		if (this.#message > 0 && (this.#message -= STEP) <= 0) this.message = '';
+		if (this.#newsLeft > 0 && (this.#newsLeft -= STEP) <= 0) this.news = '';
 		shift.step(input);
 		const fight = run.fight!;
 		this.#scene?.step(run, this.#where());
@@ -455,7 +459,7 @@ export class Game {
 		this.#rows = [];
 		this.#rowsAt = -Infinity;
 		this.#exits = { down: false, up: false };
-		Object.assign(this, { board: [], cars: [], closed: false, first: '', title: '', message: '', skippable: [], progress: 0 });
+		Object.assign(this, { board: [], cars: [], closed: false, first: '', title: '', message: '', news: '', skippable: [], progress: 0 });
 		this.#forget();
 	}
 	#forget(): void { this.hint = ''; this.#shown = null; }
@@ -471,6 +475,9 @@ export class Game {
 		if (f.kind === 'tunnel') this.#teach('asleep');
 		else if (f.kind === 'car' && !f.calm) { if (this.save.seen.includes('stop')) this.#teach('brake'); else this.#teach('stop'); }
 		if (f.kind === 'station') this.#say('Burn out the nests', 1.8);
+		// A stop that doesn't pay a power has no screen of its own to say it on.
+		this.news = this.#news();
+		this.#newsLeft = 5;
 		// A real platform has the real time, however long the ride here took.
 		if (f.kind === 'stop') { this.#clock.reset(); this.#skipped = 0; this.save.camp = this.#shift!.camp(); this.#keep(); }
 	}
@@ -570,14 +577,19 @@ export class Game {
 	giveUp(): void { this.#shift!.giveUp(); this.#end(); }
 
 	#offer(): void {
-		// A stop can pay more than one power, but there's only the one thing to find.
-		const { run } = this.#shift!, got = run.from !== 'wait' && run.log.choices.at(-1)?.stop !== run.stops ? run.found.slice(-leftIn(fightContent, run.train?.load ?? null)) : [];
-		this.found = got.length ? `${this.#finding(got)}${run.skips > this.skips ? ', and a skip' : ''}.` : '';
-		this.skips = run.skips;
+		const { run } = this.#shift!;
+		this.found = this.#news();
 		if (run.fight!.kind === 'tunnel') this.#learned('asleep');
 		Object.assign(this, { offers: [...run.offers], from: run.from, here: this.#name(this.#shift!.here), hereLit: run.lit.includes(this.#shift!.here) });
 		this.message = '';
 		this.#stop('choose');
+	}
+	/** What she's picked up since the last time it was said, and a skip if there was one. */
+	#news(): string {
+		const { run } = this.#shift!, got = run.found.slice(this.#told), skip = run.skips > this.skips;
+		this.#told = run.found.length;
+		this.skips = run.skips;
+		return got.length ? `${this.#finding(got)}${skip ? ', and a skip' : ''}.` : '';
 	}
 	/** What turned up at a stop. It's all of one kind, as a train only carries one. */
 	#finding(got: Found[]): string {

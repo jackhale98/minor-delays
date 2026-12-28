@@ -21,7 +21,7 @@
 		<div class={['top', game.safe && 'bright']}><p>{game.title}</p><div class="bar"><i style:width="{game.progress * 100}%"></i></div></div>
 	{/if}
 	{#if game.message}<p class="message">{game.message}</p>{/if}
-	{#if game.hint}<p class="hint">{game.hint}</p>{/if}
+	{#if game.news || game.hint}<p class="hint">{game.news || game.hint}</p>{/if}
 	<button class="pause" aria-label="Pause" onclick={() => game.pause()}></button>
 	{#if game.near && !game.safe}<button class="skip" onclick={() => game.use()}>{game.near}</button>
 	{:else if game.skippable.length}<button class="skip" aria-label="Skip the wait, {game.skips} left" onclick={() => game.skip()}>Skip the wait{#each { length: game.skips }}<i></i>{/each}</button>{/if}

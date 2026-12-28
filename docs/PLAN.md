@@ -215,7 +215,7 @@ State to Wonderland takes the real train 18 minutes. As nine fights it takes six
 | 6 | 85% | 10 to 23% | 57 to 62% | 18% | 2 to 5% | 23 to 25% |
 | 8 | 77% | 0 to 5% | 47 to 48% | 15% | 0 to 3% | 7 to 20% |
 
-Ask a train to stop and you're paid only for the whole pairs you've been past. Otherwise the best way out would be to stop at every station and wait for the next train, which is a chore.
+Breaking up the trip changes nothing. Ask a train to stop after three stations and you get one power, and the odd station counts toward the next.
 
 One power for every station is too many: the practiced bot sat all the way to the far end and got home 93% of the time. The coil gets 90 to 95% with one for every two, so it's the coil that has to come down.
 
