@@ -4,6 +4,10 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 28, 2026 | The main character is the track walker: mid fifties, white hard hat with a lamp, white braid, long yellow coat and a lantern | The owner chose her from three sketches. The artist and a reviewer who was told nothing had picked her too. The lantern is hers, so the signal lantern weapon needs a new idea |
+| Dec 28, 2026 | The game is balanced on its own terms. The feel test's numbers are where it starts, not a target | The owner said it doesn't need to match exactly |
+| Dec 28, 2026 | Weapons and enemies act on the place they're in, differently on each line. The Blue Line starts with three: current in water, panels that break, and the overhead wire coming down | The owner asked for it. It makes each line fight differently, for reasons taken from the real one |
+| Dec 28, 2026 | The game doesn't explain itself, and the three sample lines in the plan are the voice | Over-explaining is what gives AI writing away most. The rules are in [COPY.md](COPY.md) |
 | Dec 28, 2026 | Weapons and enemies act on their surroundings, and what happens depends on the line | The owner's idea. How each line is really built and powered decides it, so it wouldn't play the same with made-up trains |
 | Dec 28, 2026 | The game's writing has its own rules, in COPY.md, and gets reviewed like the art | It mustn't read as AI-written. The usual cause is explaining too much |
 | Dec 28, 2026 | Phones ask the MBTA directly, with one request for the whole line. If players often lose live trains to the request limit, add a small Cloudflare relay | The limit is 20 a minute for each internet address, and phones can share one. Data use is small, about 1 MB an hour on the Blue Line |
@@ -25,8 +29,8 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 - Two clocks: menus on the platform hold the next train for up to two minutes. Rides play at about three times life speed, using the real train's live times, read again at every stop. It's in the feel test to try.
 - The web address people will use. Suggested: `delays.standclear.org`. Settle it before anyone but the owner plays, because saves and passkeys don't move between addresses.
-- The three sample lines in the plan, rewritten on December 28: is that the right voice?
-- What the surroundings do on each line, and whether the first three for the Blue Line are the right ones.
+- What the surroundings do on the lines after the Blue Line.
 - The 12 Blue Line station ideas: which should change?
 - Whether the after-hours shift is in the Blue Line version or comes later.
+- Collecting shift reports from players, to balance the game as it grows. Suggested: anonymous, kept apart from accounts, with a switch to turn it off. The plan says how.
 - A trademark check on the name before release.

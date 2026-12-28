@@ -1,0 +1,32 @@
+{
+  "health": 9,
+  "size": 7,
+  "drops": 0.09,
+  "swims": true,
+  "behavior": {
+    "do": "lunge",
+    "speed": 27,
+    "range": 150,
+    "windup": 0.7,
+    "rush": 260,
+    "lasts": 0.5,
+    "rest": 1.1,
+    "leaves": "puddle",
+    "shocks": true
+  },
+  "found": {
+    "car": [
+      { "share": 1, "stops": 1, "orRide": 30 },
+      { "share": 1, "stops": 2 }
+    ],
+    "platform": [
+      { "share": 1, "wait": 45 }
+    ],
+    "tunnel": [
+      { "share": 0.16, "perStop": 0.03 }
+    ],
+    "station": [
+      { "share": 0.18, "perStop": 0.03 }
+    ]
+  }
+}

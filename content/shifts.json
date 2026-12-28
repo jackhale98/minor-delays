@@ -1,0 +1,32 @@
+{
+  "kinds": {
+    "rush": {
+      "name": "Rush hour",
+      "text": "You and the growth both charge faster.",
+      "growth": 1.25,
+      "toughness": 1,
+      "speed": 1.12,
+      "charging": 1.3
+    },
+    "day": { "name": "Daytime", "text": "The usual.", "growth": 1, "toughness": 1, "speed": 1, "charging": 1 },
+    "late": { "name": "Late evening", "text": "Fewer growths, and tougher ones.", "growth": 0.7, "toughness": 1.6, "speed": 1, "charging": 1 },
+    "owl": {
+      "name": "After the last train",
+      "text": "No trains until morning. The growth is asleep.",
+      "growth": 0.9,
+      "toughness": 1.15,
+      "speed": 1,
+      "charging": 1
+    }
+  },
+  "loads": {
+    "quiet": { "name": "Quiet", "growth": 0.75, "powers": 1 },
+    "busy": { "name": "Busy", "growth": 1, "powers": 1 },
+    "packed": { "name": "Packed", "growth": 1.35, "powers": 2 }
+  },
+  "alerts": {
+    "dark": { "name": "Power cut", "text": "No lights this shift.", "dark": 0.9 },
+    "held": { "name": "Held in the tunnel", "text": "Rides take 50% longer.", "ride": 1.5 },
+    "live": { "name": "Short circuit", "text": "Parts of the floor are live.", "shorts": true }
+  }
+}

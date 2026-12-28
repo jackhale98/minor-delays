@@ -1,0 +1,20 @@
+{
+  "name": "Third-rail coil",
+  "text": "Moving lays a live trail. Stop to set it off.",
+  "moving": [
+    { "do": "trail", "length": 18, "gap": 7 }
+  ],
+  "standing": [
+    { "do": "zap", "damage": 2.2, "range": 72, "every": 0.42 }
+  ],
+  "stop": [
+    { "do": "set-off", "damage": 3, "charged": 7, "reach": 13 }
+  ],
+  "special": {
+    "name": "Chain",
+    "wait": 9,
+    "parts": [
+      { "do": "chain", "damage": 5, "hits": 7, "first": 120, "next": 75, "stun": 0.9 }
+    ]
+  }
+}

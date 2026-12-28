@@ -1,0 +1,7 @@
+{
+  "name": "Corrode",
+  "voice": "old-rust",
+  "text": "Hits keep eating away for 3 seconds.",
+  "max": 3,
+  "gives": { "rust": 0.9 }
+}

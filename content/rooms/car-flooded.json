@@ -1,0 +1,20 @@
+{
+  "kind": "car",
+  "width": 448,
+  "top": 66,
+  "bottom": 159,
+  "name": "flooded",
+  "things": [
+    { "thing": "pole", "x": 160, "y": 112 },
+    { "thing": "pole", "x": 290, "y": 112 },
+    { "thing": "puddle", "x": 96, "y": 100, "size": 30 },
+    { "thing": "puddle", "x": 220, "y": 136, "size": 38 },
+    { "thing": "puddle", "x": 350, "y": 104, "size": 32 },
+    { "role": "panel", "x": 284, "y": 84 },
+    { "role": "panel", "x": 284, "y": 142 },
+    { "role": "ceiling", "x": 220, "y": 96 }
+  ],
+  "joins": [
+    { "enemy": "eel", "share": 1, "stops": 1 }
+  ]
+}

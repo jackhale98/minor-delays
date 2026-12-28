@@ -1,0 +1,99 @@
+import type { Growth, Input } from '../rules/state.ts';
+import { random } from '../rules/random.ts';
+import type { Boarding, Shift } from '../rules/shift.ts';
+import { inside } from '../rules/surroundings.ts';
+
+const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/**
+ * A middling player. It keeps moving until it's charged, stops when nothing is close, dodges what it can see coming, and forgets its
+ * other buttons half the time. It's for spotting content that's far too strong or far too weak, not for judging fun.
+ */
+export class Bot {
+	#chance: { seed: number };
+	#turn = 0;
+	#last: Input = { x: 0, y: 0 };
+	#steps = 0;
+	constructor(seed: number, private skill = 0.5) { this.#chance = { seed }; }
+
+	input(shift: Shift): Input {
+		// People don't react sixty times a second.
+		if (this.#steps++ % 3) return { x: this.#last.x, y: this.#last.y };
+		return (this.#last = this.#think(shift));
+	}
+
+	/** Straight to the nearest door of a train that's already in. */
+	board({ run, content }: Shift): Input {
+		const p = run.fight!.player, door = content.rooms[run.fight!.room]!.doors!.reduce((a, b) => (Math.abs(b - p.x) < Math.abs(a - p.x) ? b : a)), x = door - p.x;
+		return { x: Math.abs(x) < 4 ? 0 : Math.sign(x), y: Math.abs(x) < 13 ? -1 : 0, doors: true };
+	}
+
+	#think({ run, content }: Shift): Input {
+		const f = run.fight!, p = f.player, size = (kind: string) => content.enemies[kind]!.size;
+		const trails = !!content.weapons[run.weapon]!.moving?.some((part) => part.do === 'trail');
+		const awake = f.growth.filter((e) => !e.asleep), reach = (e: Growth) => apart(e, p) - size(e.kind) + (e.asleep ? 60 : 0), near = f.growth.reduce<Growth | null>((best, e) => (!best || reach(e) < reach(best) ? e : best), null), close = near ? apart(near, p) : 999;
+		const act: Input = { x: 0, y: 0 };
+		let x = 0, y = 0;
+		const flee = (from: { x: number; y: number }, by: number) => { const d = apart(from, p) || 1; x += (p.x - from.x) / d * by; y += (p.y - from.y) / d * by; };
+		const sidestep = (o: { x: number; y: number }, vx: number, vy: number, by: number) => { const side = Math.sign((p.x - o.x) * vy - (p.y - o.y) * vx) || 1; x += vy * side * by; y -= vx * side * by; };
+		for (const e of awake) {
+			const d = apart(e, p);
+			if (d < 60) flee(e, 60 - d);
+			if (content.enemies[e.kind]!.behavior.do === 'lunge' && e.stage > 0 && d < 130) sidestep(e, e.ax, e.ay, 50);
+		}
+		for (const o of f.spits) if (apart(o, p) < 40) sidestep(o, o.vx, o.vy, 0.9);
+		for (const spark of f.sparks) if (apart(spark, p) < 34) flee(spark, 60);
+		for (const t of f.things) if (t.live !== null && inside(t, p)) flee(t, 120);
+		for (const w of f.wires) if (Math.abs(p.x - w.tipX) < 34) { x += (p.x >= w.tipX ? 1 : -1) * 60; }
+		const threat = f.things.some((t) => t.live !== null && inside(t, p)) || f.wires.some((w) => Math.abs(p.x - w.tipX) < 20);
+		x += (f.width / 2 - p.x) * 0.12;
+		y += ((f.top + f.bottom) / 2 - p.y) * 0.4;
+		const danger = Math.hypot(x, y);
+		if (f.braking > 0 && f.braking < 0.3) return act;
+		if (f.kind === 'station') {
+			const nest = awake.filter((e) => content.enemies[e.kind]!.rooted).sort((a, b) => apart(a, p) - apart(b, p))[0];
+			if (nest && apart(nest, p) > (trails ? 34 : 110)) { x += (nest.x - p.x) * 0.5; y += (nest.y - p.y) * 0.5; }
+		}
+		if (f.kind === 'tunnel') {
+			act.x = run.direction ? 0.5 : -0.5;
+			const asleep = f.growth.find((e) => e.asleep && apart(e, p) < 60);
+			const wall = f.things.find((t) => content.things[t.kind]!.solid && Math.abs(t.y - p.y) < t.size + 8 && (t.x - p.x) * act.x > 0 && Math.abs(t.x - p.x) < t.size + 24);
+			if (wall) act.y = p.y >= wall.y ? 1 : -1;
+			else if (asleep) act.y = (p.y > asleep.y ? 1 : -1) * 0.5;
+			if (awake.some((e) => apart(e, p) < 90) && p.still < 0.8 && p.charge > 0.5) return { x: 0, y: 0 };
+			if (!awake.some((e) => apart(e, p) < 70)) return act;
+		}
+		if (random(this.#chance) < this.skill) {
+			act.dash = close < 22 && p.dashWait <= 0;
+			act.special = close < 70 && p.specialWait <= 0;
+			act.bait = f.growth.length > 4 && p.baitWait <= 0;
+		}
+		const caught = trails ? f.growth.filter((e) => p.trail.some((t) => apart(t, e) < 12 + size(e.kind))).length : 0;
+		const stop = trails ? caught >= (p.charge > 0.8 ? 1 : 2) && p.charge > 0.4 && close > 15 : p.charge > 0.85 && close > 28 && close < 190;
+		if (!threat && (stop || (p.still > 0 && p.still < (trails ? 0.12 : 0.55) && close > 24 && danger < 70))) return { ...act, x: 0, y: 0 };
+		this.#turn += 0.05;
+		const d = Math.hypot(x, y) || 1;
+		x /= d; y /= d;
+		if (trails && near && close > 60 && !threat) { x = (near.x - p.x) / close; y = (near.y - p.y) / close; }
+		else if (danger < 25) { x += Math.cos(this.#turn); y += Math.sin(this.#turn); }
+		const m = Math.hypot(x, y) || 1;
+		return { ...act, x: x / m, y: y / m };
+	}
+}
+
+export interface Result { won: boolean; stuck: boolean; stops: number; health: number; seconds: number; hurtBy: Record<string, number> }
+
+/** Plays a whole shift, from the platform to the end of it. */
+export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load = 'busy', onFoot = false): Result {
+	const { run } = shift;
+	const direction = target > run.home ? 1 : 0;
+	const train: Boarding = { trip: `bot-${run.seed}`, direction, to: run.stations.at(direction ? -1 : 0)!, load, cars: [] };
+	let steps = 0;
+	for (; steps < 60 * 60 * 14 && run.phase !== 'over'; steps++) {
+		if (run.phase === 'choose') shift.choose(run.offers[0]!);
+		else if (run.phase === 'boarding') shift.board(train, seconds);
+		else if (run.phase === 'fork') { if (run.at === target) shift.getOff(); else shift.ride(seconds); }
+		else shift.step(run.fight!.kind !== 'platform' ? bot.input(shift) : onFoot ? { x: direction ? 1 : -1, y: 0, tunnels: true } : bot.board(shift));
+	}
+	return { won: run.won === true, stuck: run.phase !== 'over', stops: run.stops, health: run.health, seconds: steps / 60, hurtBy: run.log.hurtBy };
+}

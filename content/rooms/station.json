@@ -1,0 +1,18 @@
+{
+  "kind": "station",
+  "width": 560,
+  "top": 66,
+  "bottom": 174,
+  "dark": 0.52,
+  "nests": { "enemy": "nest", "perStation": 5, "perStop": 3 },
+  "things": [
+    { "thing": "column", "x": 150, "y": 116 },
+    { "thing": "column", "x": 280, "y": 116 },
+    { "thing": "column", "x": 410, "y": 116 },
+    { "role": "low-spot", "x": 215, "y": 150, "size": 26 },
+    { "role": "low-spot", "x": 345, "y": 92, "size": 26 },
+    { "role": "panel", "x": 215, "y": 96 },
+    { "role": "panel", "x": 345, "y": 148 },
+    { "role": "ceiling", "x": 280, "y": 88 }
+  ]
+}

@@ -1,0 +1,97 @@
+import type { Gift } from './content.ts';
+import { random } from './random.ts';
+import type { Growth, Happened, Hit, Sim } from './state.ts';
+import { shockAt } from './surroundings.ts';
+
+export const clamp = (v: number, low: number, high: number) => (v < low ? low : v > high ? high : v);
+export const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+export const say = (s: Sim, what: Happened) => void s.fight.happened.push(what);
+
+const JUMP = { reach: 52, share: 0.5, atLeast: 0.7 }, RUST = 3, BURST = 34;
+
+/** How much of something the powers you've taken add up to. */
+export function gift(s: Sim, name: Gift): number {
+	let sum = 0;
+	for (const [id, level] of Object.entries(s.run.powers)) sum += (s.content.powers[id]?.gives[name] ?? 0) * level;
+	return sum;
+}
+
+/** The nearest growth within reach. Sleeping growth is only picked if there's nothing else near. */
+export function nearest(s: Sim, from: { x: number; y: number }, reach: number, skip: number[] = []): Growth | null {
+	let best: Growth | null = null, closest = reach;
+	for (const e of s.fight.growth) {
+		if (e.health <= 0 || skip.includes(e.id)) continue;
+		const d = apart(from, e) - s.content.enemies[e.kind]!.size + (e.asleep ? 60 : 0);
+		if (d < closest) { closest = d; best = e; }
+	}
+	return best;
+}
+
+export function wake(s: Sim, e: Growth): void {
+	if (!e.asleep) return;
+	Object.assign(e, { asleep: false, timer: 0.5, stun: 0.35 });
+	say(s, { type: 'wake', id: e.id, kind: e.kind, x: e.x, y: e.y });
+	for (const other of s.fight.growth) if (other.asleep && apart(other, e) < 46) { other.asleep = false; other.stun = 0.6; }
+}
+
+export const arc = (s: Sim, from: { x: number; y: number }, to: { x: number; y: number }) => say(s, { type: 'arc', x: from.x, y: from.y, toX: to.x, toY: to.y });
+
+/** Something hurts a growth. What it touches with decides what else happens there. */
+export function hit(s: Sim, e: Growth, damage: number, how: Hit = {}): void {
+	if (e.health <= 0) return;
+	wake(s, e);
+	e.health -= damage;
+	say(s, { type: 'hit', id: e.id, kind: e.kind, x: e.x, y: e.y });
+	if (!s.content.enemies[e.kind]!.rooted) { e.vx += how.pushX ?? 0; e.vy += how.pushY ?? 0; }
+	if (how.touch === 'shock') shockAt(s, e.x, e.y);
+	const rust = how.place ? 0 : gift(s, 'rust');
+	if (rust) { e.rust = rust; e.rusting = RUST; }
+	if (!how.place && !how.second) {
+		let from = e;
+		const passed = [e.id];
+		for (let i = gift(s, 'jumps'); i > 0; i--) {
+			const next = nearest(s, from, JUMP.reach, passed);
+			if (!next) break;
+			arc(s, from, next);
+			passed.push(next.id);
+			hit(s, next, Math.max(JUMP.atLeast, damage * JUMP.share), { touch: 'shock', second: true });
+			from = next;
+		}
+	}
+	if (e.health <= 0) die(s, e, how.place);
+}
+
+export function die(s: Sim, e: Growth, byPlace = false): void {
+	// A hit can jump to something that bursts and kills the one it came from, which gets here twice.
+	if (e.dead) return;
+	e.dead = true;
+	const { run, fight, content } = s, kind = content.enemies[e.kind]!, burst = gift(s, 'rustBurst');
+	run.killed++;
+	if (byPlace) run.log.byPlace++;
+	fight.player.specialWait = Math.max(0, fight.player.specialWait - 0.35);
+	say(s, { type: 'die', id: e.id, kind: e.kind, x: e.x, y: e.y });
+	if (burst && e.rusting > 0) {
+		say(s, { type: 'ring', x: e.x, y: e.y, reach: BURST });
+		for (const other of [...fight.growth]) if (other !== e && other.health > 0 && apart(other, e) < BURST) hit(s, other, burst, { second: true });
+	}
+	if (e.nest) {
+		fight.pause = 0.12;
+		for (const side of [-6, 6]) fight.hearts.push({ x: e.x + side, y: e.y + 6, left: 14 });
+	} else if (random(run) < kind.drops) fight.hearts.push({ x: e.x, y: e.y, left: 9 });
+}
+
+/** Something hurts you. A dash passes through anything, and there's a moment's grace after each hit. */
+export function hurt(s: Sim, from: { x: number; y: number }, by: string): void {
+	const { run, fight } = s, p = fight.player;
+	if (p.safe > 0 || p.dashing > 0 || fight.over) return;
+	run.health--;
+	run.log.hurtBy[by] = (run.log.hurtBy[by] ?? 0) + 1;
+	run.log.rooms.at(-1)!.lost++;
+	p.safe = 1.1;
+	fight.pause = 0.07;
+	const d = apart(p, from) || 1;
+	p.vx += (p.x - from.x) / d * 130;
+	p.vy += (p.y - from.y) / d * 90;
+	say(s, { type: 'hurt', x: p.x, y: p.y });
+	if (run.health <= 0) { fight.over = 'down'; fight.ending = 0.9; say(s, { type: 'down', x: p.x, y: p.y }); }
+}

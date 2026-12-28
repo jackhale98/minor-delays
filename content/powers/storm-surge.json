@@ -1,0 +1,11 @@
+{
+  "name": "Storm surge",
+  "voice": "harbormaster",
+  "text": "With Arc weld and Undertow: shoves also shock.",
+  "max": 1,
+  "gives": { "shoveShock": 2.5 },
+  "needs": [
+    "arc-weld",
+    "undertow"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "name": "Live wire",
+  "voice": "sparks",
+  "text": "Dashing shocks everything you pass.",
+  "max": 2,
+  "gives": { "dashShock": 2.5 }
+}

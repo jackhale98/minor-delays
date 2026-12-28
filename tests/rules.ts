@@ -1,0 +1,37 @@
+import { fightContent, lines } from '../src/content/index.ts';
+import { STEP } from '../src/rules/fight.ts';
+import { type Boarding, Shift } from '../src/rules/shift.ts';
+import type { Growth, Happened, Input } from '../src/rules/state.ts';
+
+export const { line, places } = lines.get('Blue')!, stations = line.stations.map((s) => s.id), HOME = stations.indexOf('place-mvbcl');
+export const [RIVET, COIL] = ['rivet-gun', 'third-rail-coil'];
+export const STILL: Input = { x: 0, y: 0 };
+
+export const start = (weapon = RIVET, more: Partial<Parameters<typeof Shift.start>[1]> = {}, content = fightContent) => Shift.start(content, { seed: 1, weapon, kind: 'day', line: line.id, stations, places, home: stations[HOME]!, lit: [stations[HOME]!], ...more });
+export const TRAIN: Boarding = { trip: 'test', direction: 1, to: stations.at(-1)!, load: 'busy', cars: [] };
+/** Straight onto a train, without the walk. */
+export function board(s: Shift, more: Partial<Boarding> = {}, seconds = 180) { s.run.phase = 'boarding'; return s.board({ ...TRAIN, ...more }, seconds); }
+/** A car with nothing in it and nothing coming, to put things in. */
+export function empty(weapon = RIVET, content = fightContent, at = HOME): Shift {
+	const shift = start(weapon, { home: stations[at]! }, content);
+	board(shift);
+	Object.assign(shift.run.fight!, { things: [], nextWave: 1e6, jolt: null, shorts: false });
+	return shift;
+}
+export const f = (s: Shift) => s.run.fight!;
+export function put(s: Shift, kind: string, x: number, y: number, more: Partial<Growth> = {}): Growth {
+	const e: Growth = { id: s.run.ids++, kind, nest: false, dead: false, x, y, vx: 0, vy: 0, health: 50, full: 50, face: 1, asleep: false, stun: 1e6, rust: 0, rusting: 0, thrown: false, stage: 0, timer: 1e6, second: 1e6, phase: 0, ax: 0, ay: 0, ...more };
+	f(s).growth.push(e);
+	return f(s).growth.at(-1)!;
+}
+export function thing(s: Shift, kind: string, x: number, y: number, size?: number) {
+	const t = s.content.things[kind]!;
+	f(s).things.push({ id: s.run.ids++, kind, x, y, size: size ?? t.size, health: t.health ?? null, left: null, live: null, spent: 0 });
+}
+/** Runs for some seconds and collects everything that happened. */
+export function run(s: Shift, seconds: number, input: Input | ((t: number) => Input) = STILL): Happened[] {
+	const all: Happened[] = [];
+	for (let t = 0; t < seconds; t += STEP) { s.step(typeof input === 'function' ? input(t) : input); all.push(...(s.run.fight?.happened ?? [])); }
+	return all;
+}
+export const did = (happened: Happened[], type: Happened['type']) => happened.filter((h) => h.type === type).length;

@@ -1,0 +1,137 @@
+import { GIFTS, SLOTS, type AlertEffect, type Behavior, type Breaking, type Enemy, type FightContent, type Found, type LoadKind, type Place, type Power, type Room, type RoomKind, type ShiftKind, type Thing, type Weapon, type WeaponPart } from '../rules/content.ts';
+import { hash } from '../rules/random.ts';
+import { amount, color, each, fields, flag, list, maybe, more, number, oneOf, parts, word } from './shape.ts';
+
+// Every file in these folders is a weapon, a power and so on, and its name is its id. Adding a file adds it to the game.
+const folder = <T>(files: Record<string, unknown>) => Object.fromEntries(Object.entries(files).map(([path, file]) => [path.slice(path.lastIndexOf('/') + 1, -5), file as T]).sort(([a], [b]) => (a! < b! ? -1 : 1))) as Record<string, T>;
+const only = <T>(files: Record<string, unknown>) => Object.values(files)[0] as T;
+
+export const fightContent: FightContent = {
+	weapons: folder(import.meta.glob('/content/weapons/*.json', { eager: true, import: 'default' })),
+	powers: folder(import.meta.glob('/content/powers/*.json', { eager: true, import: 'default' })),
+	enemies: folder(import.meta.glob('/content/enemies/*.json', { eager: true, import: 'default' })),
+	things: folder(import.meta.glob('/content/things/*.json', { eager: true, import: 'default' })),
+	rooms: folder(import.meta.glob('/content/rooms/*.json', { eager: true, import: 'default' })),
+	voices: only(import.meta.glob('/content/voices.json', { eager: true, import: 'default' })),
+	shifts: only(import.meta.glob('/content/shifts.json', { eager: true, import: 'default' }))
+};
+
+/** Set by vite.config.ts from the rules' own code. */
+declare const __RULES__: string;
+/** Names the numbers the game is played with. It changes when a number or a rule does, and stays the same when only the wording does. */
+export const balanceOf = (content: FightContent, places: Place[], rules = __RULES__) => hash(JSON.stringify([rules, content, places], (key, value) => (['name', 'text', 'color'].includes(key) ? undefined : value))).toString(36);
+
+const ROOMS: readonly RoomKind[] = ['car', 'platform', 'tunnel', 'station'], TOUCHES = oneOf('shock', 'strike');
+const found = { share: amount, perStop: maybe(amount), stops: maybe(amount), orRide: maybe(amount), wait: maybe(amount) } satisfies Record<keyof Found, unknown>;
+
+const part = parts<WeaponPart>({
+	shoot: { damage: more, range: more, every: more, settling: amount },
+	volley: { shots: more, damage: more, range: more, every: more, spread: amount },
+	around: { shots: more, damage: more, through: amount },
+	zap: { damage: more, range: more, every: more },
+	trail: { length: more, gap: more },
+	'set-off': { damage: more, charged: amount, reach: more },
+	chain: { damage: more, hits: more, first: more, next: more, stun: amount }
+});
+const behavior = parts<Behavior>({
+	chase: { speed: more, perStop: amount, weave: amount },
+	lunge: { speed: amount, range: more, windup: amount, rush: more, lasts: more, rest: amount, leaves: maybe(word), shocks: maybe(flag) },
+	spit: { near: amount, far: more, speed: amount, strafe: amount, windup: amount, every: more, spitSpeed: more, fan: amount, fanAfter: amount },
+	breed: { every: more, crowd: more, ring: amount, ringEvery: more, ringRange: amount, spitSpeed: more }
+});
+const breaking = parts<Breaking>({
+	splinter: { damage: more, reach: more },
+	'drop-wire': { lasts: more, swing: amount, damage: more }
+});
+
+const SHAPES = {
+	weapons: fields<Weapon>({
+		name: word, text: word, moving: maybe(list(part(SLOTS.moving))), standing: maybe(list(part(SLOTS.standing))), stop: list(part(SLOTS.stop), 1),
+		special: fields<Weapon['special']>({ name: word, wait: more, parts: list(part(SLOTS.special), 1) })
+	}),
+	powers: fields<Power>({ name: word, voice: word, text: word, max: more, gives: each(number, Object.keys(GIFTS)), needs: maybe(list(word)), riding: maybe(flag) }),
+	enemies: fields<Enemy>({ health: more, size: more, drops: amount, swims: maybe(flag), rooted: maybe(flag), behavior: behavior(), found: each(list(fields<Found>(found)), ROOMS) }),
+	things: fields<Thing>({ size: more, solid: maybe(flag), stops: maybe(list(oneOf('shots', 'spit'))), wet: maybe(flag), health: maybe(more), hurtBy: maybe(list(TOUCHES, 1)), loosens: maybe(more), breaks: maybe(list(breaking())) }),
+	rooms: fields<Room>({
+		kind: oneOf(...ROOMS), name: maybe(word), width: more, top: amount, bottom: more, dark: maybe(amount), darkOpen: maybe(amount), shorts: maybe(flag), doors: maybe(list(amount, 1)),
+		things: list(fields<{ x: number; y: number; size?: number; thing?: string; role?: string }>({ x: amount, y: amount, size: maybe(more), thing: maybe(word), role: maybe(word) })),
+		joins: maybe(list(fields<{ enemy: string } & Found>({ enemy: word, ...found }))),
+		nests: maybe(fields<NonNullable<Room['nests']>>({ enemy: word, perStation: amount, perStop: amount }))
+	}),
+	voices: fields<FightContent['voices'][string]>({ name: word, color })
+};
+const shifts = fields<FightContent['shifts']>({
+	kinds: each(fields<ShiftKind>({ name: word, text: word, growth: more, toughness: more, speed: more, charging: more })),
+	loads: each(fields<LoadKind>({ name: word, growth: more, powers: more })),
+	alerts: each(fields<AlertEffect>({ name: word, text: word, dark: maybe(amount), ride: maybe(more), shorts: maybe(flag) }))
+});
+
+const TEXT = 60;
+
+/** What is wrong with the fight's content, in sentences someone adding a file can act on. `real` is what the trains can bring. */
+export function checkFight(c: FightContent, real: { kinds: string[]; loads: string[]; alerts: string[] }): string[] {
+	const problems: string[] = [], say = (text: string) => problems.push(text);
+	for (const [name, shape] of Object.entries(SHAPES)) for (const [id, file] of Object.entries(c[name as keyof typeof SHAPES])) {
+		if (!/^[a-z][a-z0-9-]*$/.test(id)) say(`${name}/${id}: file names are ids, so use small letters, numbers and dashes.`);
+		shape(file, `${name}/${id}`, say);
+	}
+	shifts(c.shifts, 'shifts', say);
+	// The rest reads the files as they should be, so it waits until they are.
+	if (problems.length) return problems;
+
+	const known = (all: object, id: string | undefined, where: string, what: string) => { if (id !== undefined && !Object.hasOwn(all, id)) say(`${where}: there's no ${what} called "${id}".`); };
+	const text = (where: string, t: string) => { if (t.length > TEXT) say(`${where}: its text is ${t.length} characters, and ${TEXT} is the most. See docs/COPY.md.`); };
+	for (const kind of ['kinds', 'loads', 'alerts'] as const) for (const id of real[kind]) known(c.shifts[kind], id, `shifts: ${kind}`, 'entry');
+	for (const [id, k] of [...Object.entries(c.shifts.kinds), ...Object.entries(c.shifts.alerts)]) text(`shifts: ${id}`, k.text);
+
+	for (const [id, w] of Object.entries(c.weapons)) {
+		text(`weapons/${id}`, w.text);
+		if (w.stop.some((p) => p.do === 'set-off') !== !!w.moving?.some((p) => p.do === 'trail')) say(`weapons/${id}: "trail" and "set-off" need each other.`);
+	}
+	for (const [id, p] of Object.entries(c.powers)) {
+		text(`powers/${id}`, p.text);
+		known(c.voices, p.voice, `powers/${id}`, 'voice');
+		for (const need of p.needs ?? []) known(c.powers, need, `powers/${id}`, 'power');
+		if (!Object.keys(p.gives).length) say(`powers/${id}: it gives nothing.`);
+	}
+	for (const [id, e] of Object.entries(c.enemies)) {
+		if (e.behavior.do === 'lunge') known(c.things, e.behavior.leaves, `enemies/${id}`, 'thing');
+		if (!Object.values(e.found).some((f) => f.length) && !Object.values(c.rooms).some((r) => r.nests?.enemy === id || r.joins?.some((j) => j.enemy === id))) say(`enemies/${id}: it's never found anywhere.`);
+	}
+	for (const [id, t] of Object.entries(c.things)) {
+		if ((t.health === undefined) !== (t.hurtBy === undefined)) say(`things/${id}: "health" and "hurtBy" need each other.`);
+		if (t.breaks && t.health === undefined) say(`things/${id}: it says what happens when it breaks, but nothing can break it.`);
+	}
+	for (const [id, r] of Object.entries(c.rooms)) {
+		for (const spot of r.things) {
+			known(c.things, spot.thing, `rooms/${id}`, 'thing');
+			if (!spot.thing === !spot.role) say(`rooms/${id}: the spot at ${spot.x}, ${spot.y} needs either a thing or a role.`);
+			if (spot.x > r.width || spot.y < r.top || spot.y > r.bottom) say(`rooms/${id}: something is outside the room, at ${spot.x}, ${spot.y}.`);
+		}
+		for (const j of r.joins ?? []) known(c.enemies, j.enemy, `rooms/${id}`, 'enemy');
+		known(c.enemies, r.nests?.enemy, `rooms/${id}`, 'enemy');
+		if (r.kind === 'station' && !r.nests) say(`rooms/${id}: a station needs nests, or there's nothing to clear.`);
+		if (r.kind === 'platform' && !r.doors) say(`rooms/${id}: a platform needs doors, or nobody can board.`);
+		if (r.doors?.some((x) => x > r.width)) say(`rooms/${id}: one of its doors is outside the room.`);
+	}
+	for (const kind of ROOMS) if (!Object.values(c.rooms).some((r) => r.kind === kind)) say(`rooms: there's no ${kind}.`);
+	return problems;
+}
+
+const place = list(fields<Place>({ id: word, from: word, to: word, open: flag, madeOf: each(word) }));
+
+/** What is wrong with a line's places. */
+export function checkPlaces(c: FightContent, line: string, stations: string[], places: Place[]): string[] {
+	const problems: string[] = [], roles = new Set(Object.values(c.rooms).flatMap((r) => r.things.flatMap((t) => t.role ?? [])));
+	place(places, `${line}: place`, (text) => problems.push(text));
+	if (problems.length) return problems;
+	for (const p of places) {
+		for (const end of [p.from, p.to]) if (!stations.includes(end)) problems.push(`${line}: ${p.id} mentions ${end}, which isn't on the line.`);
+		for (const [role, thing] of Object.entries(p.madeOf)) {
+			if (!Object.hasOwn(c.things, thing)) problems.push(`${line}: ${p.id} is made of "${thing}", which isn't a thing.`);
+			if (!roles.has(role)) problems.push(`${line}: no room has a "${role}" for ${p.id} to fill.`);
+		}
+	}
+	stations.forEach((s, i) => { const n = places.filter((p) => stations.indexOf(p.from) <= i && i <= stations.indexOf(p.to)).length; if (n !== 1) problems.push(`${line}: ${s} is in ${n} places, and needs exactly one.`); });
+	return problems;
+}

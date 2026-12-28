@@ -111,7 +111,7 @@ The MBTA feed showed 611 different subway and trolley cars in November 2026, 94 
 
 **Not every car is a fight.** Some have survivors with a kettle on, a locked toolbox, or a choice with a cost. About one in five feels right to start with.
 
-**Each weapon must change what moving and stopping mean.** The rivet gun loads as you move and fires when you stop. The third-rail coil lays a trail and sets it off when you stop. Two more to try: a signal lantern whose light grows while you hold still, and a track hammer that slams down where a dash ends.
+**Each weapon must change what moving and stopping mean.** The rivet gun loads as you move and fires when you stop. The third-rail coil lays a trail and sets it off when you stop. Another to try: a track hammer that slams down where a dash ends.
 
 ### Surroundings
 
@@ -246,7 +246,7 @@ Agents write, test and review the game. You decide whether it's fun and whether 
 - Tests run on recorded days of real train data: a rush hour, a last train, a day with alerts and a feed that's down. They never wait on the live feed.
 - No new feature until the current one has been played.
 
-**First targets for the bots.** An average bot should win a neighboring station about 95% of the time and the far end of the line about 25%, with every weapon within 10 points of the others. In the feel test the rivet gun managed 100% and 25%. The coil managed only 56% and 0%, so it needs work, though the bot may also be playing it badly.
+**First targets for the bots.** An average bot should win a neighboring station about 95% of the time and the far end of the line about 25%, with every weapon within 10 points of the others. The coil is well short of that so far, though the bot may also be playing it badly. Tune it once the real game can be played.
 
 **Tools.** TypeScript, Vite and Vitest, as in Stand Clear, with a plain canvas for the fights and Svelte for the menus. The station facts and passkey sign-in can then be reused.
 
@@ -269,6 +269,11 @@ GitHub Pages can host the whole game free, from a public repository. It only ser
 - **Pick the final web address before anyone plays.** Saves and passkeys belong to an address and don't move with the game. Everything under `jackhale98.github.io` also shares one storage area.
 - **Use a Stand Clear address**, such as `delays.standclear.org`. GitHub Pages supports this, and it lets Stand Clear passkeys work in the game after a small change to Stand Clear's sign-in server.
 - **Sync stays small.** The game saves on the device and sends one save at the end of a shift, so it barely touches the Cloudflare allowance.
+- **Shift reports.** Every finished shift already makes a short report: weapon, powers offered and taken, what cost health, how far it got. The bots make the same ones. Sending them is separate from accounts, so it can start before sync does:
+  - One report per shift, with no account, name, device or exact time in it, and a switch in the settings to turn it off.
+  - A Worker stores it in Cloudflare's Analytics Engine, which [includes 100,000 a day free](https://developers.cloudflare.com/analytics/analytics-engine/pricing/) and doesn't use the database allowance. It [keeps three months](https://developers.cloudflare.com/analytics/analytics-engine/limits/), so save a summary for each version of the numbers.
+  - Compare how often a power is taken when it's offered, not how often it's taken. Compare weapons at the same distance and kind of shift, because better players pick differently.
+  - Players show what's too strong. They don't show what's fun, and small numbers of them don't show much.
 - **Limits.** Pages allows about [100 GB of traffic a month](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). With the game kept under 2 MB, that's roughly 50,000 first visits. Pages also isn't meant for running a business, so a paid version would move to Cloudflare.
 
 ## Decisions still open

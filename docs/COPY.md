@@ -44,4 +44,4 @@ Partly from Wikipedia's [Signs of AI writing](https://en.wikipedia.org/wiki/Wiki
 2. A reviewer who didn't write it reads the lines as a list, with no explanation, and marks any that explain, repeat or sound like the one before.
 3. The owner reads what's left, on a phone, in the game.
 
-Content checks will enforce the lengths once powers and weapons are files.
+The content checks hold weapons and powers to their length.

@@ -1,3 +1,5 @@
+import type { Place } from '../rules/content.ts';
+
 /** The MBTA's own numbers. On every line here, 0 runs toward the start of the station list and 1 toward the end. */
 export type Direction = 0 | 1;
 
@@ -55,5 +57,6 @@ export interface StationFacts {
 export interface LineFolder {
 	line: Line;
 	timetable: Timetable;
+	places: Place[];
 	stations: Record<string, StationFacts>;
 }

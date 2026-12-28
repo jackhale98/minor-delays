@@ -1,0 +1,170 @@
+import type { FightContent, RoomKind, Touch } from './content.ts';
+
+// The whole state of a shift is plain data, so it can be saved at any moment, sent anywhere and picked up exactly where it was.
+
+export interface Player {
+	x: number; y: number;
+	/** Being thrown or knocked back. */
+	vx: number; vy: number;
+	/** Which way the last move went. */
+	dx: number; dy: number;
+	face: 1 | -1;
+	/** Seconds standing still, and seconds of the move before it. */
+	still: number; moved: number;
+	charge: number;
+	/** Laid by moving, for weapons that use it. */
+	trail: { x: number; y: number }[];
+	/** Shots still to come from a release. */
+	volley: { left: number; next: number; range: number; every: number; spread: number; damage: number } | null;
+	fire: number;
+	safe: number; dashing: number; thrown: number;
+	/** Seconds until each can be used again. */
+	dashWait: number; specialWait: number; baitWait: number;
+	/** Growth already passed in this dash. */
+	passed: number[];
+}
+
+export interface Growth {
+	id: number; kind: string;
+	/** One of the growths a station has to be cleared of. */
+	nest: boolean;
+	/** Already counted as killed. */
+	dead: boolean;
+	x: number; y: number; vx: number; vy: number;
+	health: number; full: number;
+	face: 1 | -1;
+	asleep: boolean;
+	stun: number;
+	/** Damage a second, and for how much longer. */
+	rust: number; rusting: number;
+	/** Thrown by the brakes and not stopped yet. */
+	thrown: boolean;
+	/** Where it is in what it does: 0 is the start, and each behavior counts on from there. */
+	stage: number; timer: number; second: number; phase: number;
+	ax: number; ay: number;
+}
+
+export interface ThingHere {
+	id: number; kind: string;
+	x: number; y: number; size: number;
+	health: number | null;
+	/** Seconds left, or null if it stays. */
+	left: number | null;
+	/** Water only: seconds until the current in it goes off, and until it can carry it again. */
+	live: number | null; spent: number;
+}
+/** A live wire swinging from where it broke. */
+export interface Wire { x: number; y: number; tipX: number; tipY: number; swing: number; damage: number; age: number; left: number; touched: { id: number; wait: number }[] }
+export interface Shot { x: number; y: number; vx: number; vy: number; left: number; damage: number; heavy: boolean; through: number; passed: number[] }
+export interface Spit { x: number; y: number; vx: number; vy: number; left: number; /** The kind of growth that spat it. */ by: string }
+
+/** What just happened, for drawing, sound and shaking the phone. The rules never read it. */
+export type Happened =
+	| { type: 'hit' | 'die' | 'spawn' | 'wake' | 'slam'; id: number; kind: string; x: number; y: number }
+	| { type: 'arc'; x: number; y: number; toX: number; toY: number }
+	| { type: 'ring'; x: number; y: number; reach: number }
+	| { type: 'break' | 'wire' | 'current' | 'splash'; x: number; y: number; size: number }
+	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'down'; x: number; y: number };
+
+export type Outcome = 'arrived' | 'lit' | 'down' | 'walked-down' | 'walked-up' | 'boarded';
+
+export interface Fight {
+	room: string; kind: RoomKind;
+	width: number; top: number; bottom: number;
+	open: boolean; dark: number; shorts: boolean;
+	time: number;
+	/** A held breath after a heavy hit. Nothing moves. */
+	pause: number;
+	player: Player;
+	growth: Growth[];
+	/** Growth about to come up, with a warning on the floor. */
+	coming: { kind: string; x: number; y: number; left: number }[];
+	shots: Shot[]; spits: Spit[];
+	things: ThingHere[]; wires: Wire[];
+	hearts: { x: number; y: number; left: number }[];
+	bait: { x: number; y: number; left: number } | null;
+	sparks: { x: number; y: number; left: number; hit: boolean }[]; nextSpark: number;
+	/** Seconds until the train brakes, and of the lurch after. */
+	braking: number; lurch: number;
+	/** How much more growth comes, from how full the train was. */
+	load: number;
+	/** In a car: seconds the ride takes, and seconds left. On a platform: seconds waited. */
+	length: number; left: number; waited: number;
+	nextWave: number;
+	/** In a car: when it brakes on the way, in seconds from the start. */
+	jolt: number | null; stopping: boolean;
+	/** In a station: how many nests there were at the start. */
+	nests: number;
+	over: Outcome | null; ending: number;
+	happened: Happened[];
+	/** Buttons pressed and not yet acted on. */
+	pressed: { dash: boolean; special: boolean; bait: boolean };
+}
+
+/** boarding: walked through a train's doors, and waiting to be told which train it is. */
+export type Phase = 'fight' | 'boarding' | 'choose' | 'fork' | 'over';
+export interface Run {
+	version: 1;
+	seed: number; ids: number;
+	weapon: string;
+	powers: Record<string, number>;
+	health: number; full: number;
+	/** Ids from content/shifts.json, and of the stations the alert is about. */
+	kind: string; alert: { kind: string; stations: string[] } | null;
+	/** The line, and its stations in order as they were when the shift started. A saved shift still makes sense if the list changes. */
+	line: string; stations: string[];
+	/** Which of those stations you're at, and which is home. */
+	at: number; home: number;
+	/** The ids of the stations that are lit. */
+	lit: string[];
+	/** The place each station belongs to. */
+	places: { open: boolean; madeOf: Record<string, string> }[];
+	/** The train, or null on foot. `to` is the id of the last station it goes to. */
+	train: { trip: string; to: string; load: string; voice: string; cars: string[] } | null;
+	direction: 0 | 1;
+	/** Stops made so far. */
+	stops: number;
+	killed: number;
+	phase: Phase;
+	/** Powers to choose from, and how many more choices come after this one. */
+	offers: string[]; more: number; from: 'stop' | 'wait' | null;
+	/** Rewards already given for holding the platform. */
+	paid: number;
+	won: boolean | null;
+	log: Log;
+	fight: Fight | null;
+}
+
+/** What a shift leaves behind for balancing. See report.ts. */
+export interface Log {
+	/** Health lost to each kind of growth, thing, wire or short. */
+	hurtBy: Record<string, number>;
+	/** Growth finished off by the surroundings and not by you. */
+	byPlace: number;
+	specials: number; baits: number;
+	/** `stop` is how many stops had been made. */
+	choices: { stop: number; from: 'stop' | 'wait'; offered: string[]; took: string }[];
+	/** `at` is the station, or the one nearer the start of the list when it's between two. */
+	rooms: { room: string; at: string; seconds: number; lost: number }[];
+}
+
+export interface Input {
+	/** The stick, from -1 to 1 each way. */
+	x: number; y: number;
+	dash?: boolean; special?: boolean; bait?: boolean;
+	/** On a platform: a train is standing here with its doors open. */
+	doors?: boolean;
+	/** On a platform: nothing is running, so you can walk off either end into the tunnel. */
+	tunnels?: boolean;
+}
+
+/** Everything a rule needs: the content, the shift, and the fight going on. */
+export interface Sim { content: FightContent; run: Run; fight: Fight }
+export interface Hit {
+	touch?: Touch;
+	pushX?: number; pushY?: number;
+	/** It came from another hit, so it doesn't jump again. */
+	second?: boolean;
+	/** The place did it and not you, so your powers don't add to it. */
+	place?: boolean;
+}

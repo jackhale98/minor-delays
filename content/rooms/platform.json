@@ -1,0 +1,16 @@
+{
+  "kind": "platform",
+  "width": 460,
+  "top": 66,
+  "bottom": 172,
+  "dark": 0.42,
+  "doors": [
+    90,
+    230,
+    370
+  ],
+  "things": [
+    { "thing": "column", "x": 160, "y": 112, "size": 5 },
+    { "thing": "column", "x": 300, "y": 112, "size": 5 }
+  ]
+}
