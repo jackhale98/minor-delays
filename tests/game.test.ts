@@ -134,7 +134,7 @@ describe('real trains', () => {
 		hurry(game);
 		await wait(1.2);
 		expect(game.board[0]).toMatchObject({ trip: next!.trip, to: next!.to, load: next!.load });
-		expect(game.board[0]!.when).toMatch(/ sec$/);
+		expect(game.board[0]!.when).toMatch(/ sec$|^Arriving$/);
 		expect(game.feed).toBe('live');
 	});
 	test('the real arrival is given only while the feed has that train', async () => {
@@ -540,7 +540,7 @@ describe('skipping the wait', () => {
 		expect(game).toMatchObject({ screen: 'play', skips: 1 });
 		await wait(1.2);
 		expect(game.board[0]).toMatchObject({ trip: second.trip });
-		expect(game.board[0]!.when).toMatch(/ sec$/);
+		expect(game.board[0]!.when).toMatch(/ sec$|^Arriving$/);
 		expect(saved()).toBe(1);
 		expect((await open(EVENING)).skips).toBe(1);
 	});
@@ -574,6 +574,20 @@ describe('skipping the wait', () => {
 		game.skipTo(trip);
 		return { game, trip };
 	};
+	test('a skip lands with the train already on its way in, so nothing the feed says next can lose it', async () => {
+		feed = live();
+		const game = await open(EVENING);
+		await wait(1.5);
+		const { trip } = game.skippable[1]!;
+		game.skip();
+		await wait(0.5);
+		game.skipTo(trip);
+		await wait(0.3);
+		feed = live(without(trip));
+		await wait(1);
+		expect(game.board[0]).toMatchObject({ trip, when: 'Arriving' });
+		await until(tend(game, () => game.message.endsWith(' train')), 6);
+	});
 	test('a train that\'s running later by the time you choose still comes straight away', async () => {
 		const { game, trip } = await during((t) => moved(t, 4));
 		expect(peek(game).skips).toBe(1);

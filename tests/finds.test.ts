@@ -88,6 +88,16 @@ describe('skips', () => {
 		expect(Math.max(...Array.from({ length: 40 }, (_, seed) => after(most, seed)))).toBe(most);
 		expect([start().run.skips, start(RIVET, { skips: 99 }).run.skips]).toEqual([START, most]);
 	});
+	test('don\'t turn up again where she\'s already been', () => {
+		for (let seed = 0; seed < 40; seed++) {
+			const s = start(RIVET, { seed });
+			board(s); arrive(s);
+			s.run.skips = 0;
+			s.run.been.push(s.run.at + 1);
+			s.ride(120); arrive(s);
+			expect(s.run).toMatchObject({ skips: 0, stops: 2 });
+		}
+	});
 	test('are used up on a platform, and only there', () => {
 		const s = start(RIVET, { skips: 1 });
 		expect([s.skip(), s.skip()]).toEqual([true, false]);

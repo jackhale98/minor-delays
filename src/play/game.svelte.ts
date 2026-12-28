@@ -13,7 +13,7 @@ import type { ShiftKind } from '../trains/shift.ts';
 import { TimetableStore } from '../trains/timetable-store.ts';
 import type { BoardRow, StopTimes } from '../trains/types.ts';
 import { type Choice, Controls } from './controls.ts';
-import { PlatformTrains, twins } from './platform.ts';
+import { COMING, PlatformTrains, twins } from './platform.ts';
 import { type Dot, dots, type FeedState, Railway } from './railway.ts';
 import { deviceStore, keep, load } from './save.ts';
 import { Sounds } from './sound.ts';
@@ -334,8 +334,9 @@ export class Game {
 		if (this.screen !== 'skip' || !this.settled) return;
 		const shift = this.#shift!, asked = this.#rows.find((r) => r.trip === trip);
 		this.resume();
+		// It lands as the train starts to come in, when the platform has hold of it whatever the feed says next.
 		// The menu can be open for a while, and the real one moves meanwhile. It may be late, gone, or back under its other name.
-		const next = this.#due(this.#platformNow).find((r) => r.trip === trip || r.service === asked?.service), early = next && !this.#trains.row && !this.#trains.came(next) ? next.at - this.#platformNow - 5e3 : 0;
+		const next = this.#due(this.#platformNow).find((r) => r.trip === trip || r.service === asked?.service), early = next && !this.#trains.row && !this.#trains.came(next) ? next.at - this.#platformNow - COMING * 1e3 : 0;
 		if (early <= 0 || !shift.skip()) return;
 		this.#skipped += early;
 		this.skips = shift.run.skips;
