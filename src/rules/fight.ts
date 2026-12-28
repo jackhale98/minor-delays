@@ -24,17 +24,17 @@ const player = (x: number, y: number): Player => ({
 
 /** Sets up a room. The place it's in fills the roles in its layout. */
 export function enter(content: FightContent, run: Run, room: string, where: number, more: Partial<Fight> = {}): Sim {
-	const r = content.rooms[room]!, { open, madeOf } = run.places[where]!, alert = run.alert && !LIT.includes(r.kind) ? content.shifts.alerts[run.alert.kind] : undefined;
-	const dark = r.dark ?? (open ? 0.34 : 0.48);
+	const r = content.rooms[room]!, { open, madeOf } = run.places[where]!, alert = run.alert && !LIT.includes(r.kind) && !more.calm ? content.shifts.alerts[run.alert.kind] : undefined;
+	const dark = more.calm ? 0 : r.dark ?? (open ? 0.34 : 0.48);
 	const fight: Fight = {
-		room, kind: r.kind, width: r.width, top: r.top, bottom: r.bottom, open, dark: alert?.dark ?? (open && r.darkOpen !== undefined ? r.darkOpen : dark), shorts: !!(r.shorts || alert?.shorts),
+		room, kind: r.kind, width: r.width, top: r.top, bottom: r.bottom, open, dark: alert?.dark ?? (open && r.darkOpen !== undefined && !more.calm ? r.darkOpen : dark), shorts: !more.calm && !!(r.shorts || alert?.shorts),
 		time: 0, pause: 0, player: player(r.width / 2, (r.top + r.bottom) / 2), growth: [], coming: [], shots: [], spits: [], things: [], wires: [], hearts: [], bait: null,
-		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, nests: 0, door: null, over: null, ending: 0, happened: [], pressed: { dash: false, special: false, bait: false }, ...more
+		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, nests: 0, door: null, calm: false, asked: false, over: null, ending: 0, happened: [], pressed: { dash: false, special: false, bait: false }, ...more
 	};
 	run.fight = fight;
 	const at = run.stations[where]!, last = run.log.rooms.at(-1);
 	// Off and on again at the switch is all one wait.
-	if (!LIT.includes(r.kind) && !(r.kind === 'platform' && last?.room === room && last.at === at)) run.log.rooms.push({ room, at, seconds: 0, lost: 0 });
+	if (!safe(fight) && !(r.kind === 'platform' && last?.room === room && last.at === at)) run.log.rooms.push({ room, at, seconds: 0, lost: 0 });
 	const s: Sim = { content, run, fight };
 	for (const spot of r.things) {
 		const kind = spot.thing ?? madeOf[spot.role!];
@@ -73,9 +73,9 @@ export function step(s: Sim, input: Input): void {
 }
 
 /** Where trains stop for you: a lit platform, or home with the lights off. */
-export const atPlatform = (fight: Fight): boolean => fight.kind === 'platform' || safe(fight);
+export const atPlatform = (fight: Fight): boolean => fight.kind === 'platform' || LIT.includes(fight.kind);
 /** The lights are on, so nothing grows. */
-export const safe = (fight: Fight): boolean => LIT.includes(fight.kind);
+export const safe = (fight: Fight): boolean => LIT.includes(fight.kind) || fight.calm;
 
 function you(s: Sim, input: Input, push: number, dt: number): void {
 	const { run, fight } = s, p = fight.player, wants = push > 0.22, armed = !safe(fight);
@@ -182,6 +182,7 @@ function leave(s: Sim, input: Input): void {
 const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> = {
 	car(s, _, dt) {
 		const { run, fight } = s, gone = fight.length - (fight.left -= dt);
+		if (fight.calm) { if (fight.left <= 0) finish(s, 'arrived', 0); return; }
 		if (fight.left > 3 && (fight.nextWave -= dt) < 0) {
 			fight.nextWave = 6;
 			wave(s, Math.round((2.6 + farOut(s) * 0.6) * s.content.shifts.kinds[run.kind]!.growth * fight.load));

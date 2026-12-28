@@ -180,7 +180,7 @@ export interface Find {
 
 export interface ShiftKind { name: string; text: string; growth: number; toughness: number; speed: number; charging: number }
 /** How full a car can be. `finds` is how many things have been left behind in one. */
-export interface LoadKind { name: string; growth: number; powers: number; finds: number }
+export interface LoadKind { name: string; growth: number; powers: number; finds: number; /** Past stations that are lit: a seat all the way, one fight on the way, or a fight to each. */ lit: 'sit' | 'once' | 'each' }
 export interface AlertEffect { name: string; text: string; dark?: number; ride?: number; shorts?: boolean }
 
 /** A stretch of a line, and what its places are made of. */
@@ -194,5 +194,5 @@ export interface FightContent {
 	rooms: Record<string, Room>;
 	finds: Record<string, Find>;
 	voices: Record<string, { name: string; color: string }>;
-	shifts: { kinds: Record<string, ShiftKind>; loads: Record<string, LoadKind>; alerts: Record<string, AlertEffect>; /** Waits you can skip: how many you start with, the most you can hold, and the chance of one at each new stop. */ skips: { start: number; most: number; found: number } };
+	shifts: { kinds: Record<string, ShiftKind>; loads: Record<string, LoadKind>; alerts: Record<string, AlertEffect>; /** Waits you can skip: how many you start with, the most you can hold, and the chance of one at each new stop. */ skips: { start: number; most: number; found: number }; /** How long she gets to sit, in seconds: for each lit station, and the least and the most. */ sit: { each: number; least: number; most: number }; /** Without stopping at them, there's a power for every so many lit stations, sitting down or not. */ passing: number };
 }

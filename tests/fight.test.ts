@@ -324,7 +324,7 @@ describe('what a shift leaves behind', () => {
 	});
 	test('says nothing about who played or which train', () => {
 		const r = report(finished(1).run, 'x');
-		expect(Object.keys(r).sort()).toEqual(['alert', 'baits', 'balance', 'byPlace', 'choices', 'cleared', 'direction', 'end', 'found', 'from', 'health', 'hurtBy', 'killed', 'kind', 'line', 'load', 'rooms', 'skipped', 'specials', 'stops', 'to', 'version', 'weapon']);
+		expect(Object.keys(r).sort()).toEqual(['alert', 'baits', 'balance', 'byPlace', 'choices', 'cleared', 'direction', 'end', 'found', 'from', 'health', 'hurtBy', 'killed', 'kind', 'line', 'load', 'passed', 'rooms', 'skipped', 'specials', 'stops', 'to', 'version', 'weapon']);
 		expect(JSON.stringify(r)).not.toContain('bot-1');
 	});
 	test('names the numbers it was played with, not the wording', () => {

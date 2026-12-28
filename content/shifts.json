@@ -20,14 +20,16 @@
     }
   },
   "loads": {
-    "quiet": { "name": "Quiet", "growth": 0.75, "powers": 1, "finds": 1 },
-    "busy": { "name": "Busy", "growth": 1, "powers": 1, "finds": 2 },
-    "packed": { "name": "Packed", "growth": 1.35, "powers": 2, "finds": 3 }
+    "quiet": { "name": "Quiet", "growth": 0.75, "powers": 1, "finds": 1, "lit": "sit" },
+    "busy": { "name": "Busy", "growth": 1, "powers": 1, "finds": 2, "lit": "once" },
+    "packed": { "name": "Packed", "growth": 1.35, "powers": 2, "finds": 3, "lit": "each" }
   },
   "alerts": {
     "dark": { "name": "Power cut", "text": "No lights this shift.", "dark": 0.9 },
     "held": { "name": "Held in the tunnel", "text": "Rides take 50% longer.", "ride": 1.5 },
     "live": { "name": "Short circuit", "text": "Parts of the floor are live.", "shorts": true }
   },
-  "skips": { "start": 2, "most": 3, "found": 0.25 }
+  "skips": { "start": 2, "most": 3, "found": 0.25 },
+  "sit": { "each": 5, "least": 10, "most": 30 },
+  "passing": 2
 }
