@@ -10,44 +10,50 @@
 	let canvas: HTMLCanvasElement, screen: HTMLElement, probe: HTMLElement;
 	/** How far in from the right the buttons reach, in letters. Hud.svelte lays them out. */
 	const BUTTONS = 12.6;
-	let upright = $state(false), size = $state({ width: 0, height: 0 }), letters = $state(16);
+	let upright = $state(false), turned = false, size = $state({ width: 0, height: 0 }), letters = $state(16);
 
 	/** Fits the picture to the screen. An iPhone can report the old size for a moment after it turns, so this runs again after each turn. */
 	function fit() {
 		const { clientWidth: width, clientHeight: height } = screen, dots = devicePixelRatio || 1, notch = getComputedStyle(probe);
 		if (width < 50 || height < 50) return;
 		upright = matchMedia('(pointer: coarse)').matches && width < height && width < 620;
-		if (upright) game.pause();
+		if (upright) { turned ||= game.screen === 'play' && game.safe; game.pause(); }
+		// At home there's nothing to be ready for, so she's just there again when the phone's turned back.
+		else if (turned) { turned = false; if (game.screen === 'paused') game.resume(); }
 		letters = Math.min(21, Math.max(12, Math.min(height / 23, width / 44)));
 		const px = (v: string) => parseFloat(v) * dots, shown = game.resize(Math.round(width * dots), Math.round(height * dots), { left: px(notch.paddingLeft), right: px(notch.paddingRight), top: px(notch.paddingTop), buttons: BUTTONS * letters * dots });
 		size = { width: shown.width / dots, height: shown.height / dots };
 	}
 	onMount(() => {
 		const stop = game.start(canvas, matchMedia('(prefers-reduced-motion: reduce)').matches), again = () => { fit(); for (const ms of [120, 400, 900]) setTimeout(fit, ms); };
-		const seen = new ResizeObserver(fit), fingers = anyFinger(screen), turned = ['resize', 'orientationchange', 'pageshow'] as const, hidden = () => { if (document.hidden) game.pause(); };
+		const seen = new ResizeObserver(fit), fingers = anyFinger(screen), changes = ['resize', 'orientationchange', 'pageshow'] as const, hidden = () => { if (document.hidden) game.pause(); };
 		seen.observe(screen);
-		for (const e of turned) addEventListener(e, again);
+		for (const e of changes) addEventListener(e, again);
 		document.addEventListener('visibilitychange', hidden);
 		fit();
-		return () => { stop(); fingers(); seen.disconnect(); for (const e of turned) removeEventListener(e, again); document.removeEventListener('visibilitychange', hidden); };
+		return () => { stop(); fingers(); seen.disconnect(); for (const e of changes) removeEventListener(e, again); document.removeEventListener('visibilitychange', hidden); };
 	});
 
 	const { controls } = game;
+	/** Closes a menu that can be closed without choosing. */
+	const back = () => { if (game.screen === 'paused' || game.screen === 'map' || game.screen === 'weapons') game.resume(); };
 	/** A controller moves between buttons and presses them. Where a press could cost something, a button has to be picked first. */
 	game.onmenu = (choice) => {
 		if (!game.settled) return;
-		if (choice === 'back') { if (game.screen === 'paused') game.resume(); return; }
+		if (choice === 'back') { back(); return; }
 		const all = [...screen.querySelectorAll<HTMLButtonElement>(game.screen === 'map' ? '.map button' : '.over button')], at = all.indexOf(document.activeElement as HTMLButtonElement);
 		if (choice === 'choose') (all[at] ?? (game.screen === 'choose' || game.screen === 'fork' ? undefined : all.find((b) => b.matches('.go'))))?.click();
 		else all[at < 0 ? 0 : (at + (choice === 'next' ? 1 : all.length - 1)) % all.length]?.focus({ focusVisible: true } as FocusOptions);
 	};
 	function down(e: PointerEvent) {
 		if (game.screen !== 'play') return;
+		game.touched();
 		controls.down(e.pointerId, e.clientX, e.clientY, screen.clientWidth);
 		canvas.setPointerCapture(e.pointerId);
 	}
 	function key(e: KeyboardEvent, held: boolean) {
-		if (held && !e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) { if (game.screen === 'paused') game.resume(); else game.pause(); }
+		if (held && !e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) { if (game.screen === 'play') game.pause(); else back(); }
+		if (held && !e.repeat) game.touched();
 		if (game.screen === 'play' && !e.metaKey && !e.ctrlKey && controls.key(e.code, held, e.repeat)) e.preventDefault();
 		else if (!held) controls.key(e.code, false);
 	}

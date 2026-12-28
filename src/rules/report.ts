@@ -1,3 +1,4 @@
+import { atPlatform } from './fight.ts';
 import type { Log, Run } from './state.ts';
 
 /**
@@ -23,7 +24,7 @@ export function report(run: Run, balance: string): Report {
 	const { log } = run;
 	return {
 		version: 1, balance, weapon: run.weapon, kind: run.kind, alert: run.alert?.kind ?? null, load: run.train?.load ?? null,
-		line: run.line, from: run.stations[run.home]!, to: run.stations[run.at]!, stops: run.stops, direction: log.rooms.length > 1 ? run.direction : null, end: run.won ? 'lit' : run.won === false ? 'down' : 'home',
+		line: run.line, from: run.stations[run.home]!, to: run.stations[run.at]!, stops: run.stops, direction: run.stops || (run.fight && !atPlatform(run.fight)) ? run.direction : null, end: run.won ? 'lit' : run.won === false ? 'down' : 'home',
 		health: run.health, killed: run.killed, ...structuredClone(log), rooms: log.rooms.map((r) => ({ ...r, seconds: Math.round(r.seconds) }))
 	};
 }

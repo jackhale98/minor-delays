@@ -91,7 +91,7 @@ describe('from one shift to the next', () => {
 		expect(game).toMatchObject({ closed: false, first: '' });
 		await wait(1.5);
 		expect(game.board.length).toBe(3);
-		expect(game.hint).toMatch(/Stop to attack/);
+		expect(game.hint).toBe('Left thumb to move.');
 		game.pause(); game.quit();
 		vi.setSystemTime(new Date(Date.parse(NIGHT) + 864e5));
 		await wait(1.5);
@@ -283,6 +283,81 @@ describe('real trains', () => {
 	});
 });
 
+/** Puts her in front of something at home. */
+const goTo = async (game: Game, does: string) => { const u = Object.values(game.content.rooms).find((r) => r.kind === 'home')!.uses!.find((u) => u.does === does)!; Object.assign(peek(game).fight!.player, { x: u.x, y: u.y }); await wait(0.2); };
+describe('home', () => {
+	test('it opens there, and it\'s safe', async () => {
+		feed = live();
+		const game = await open(EVENING);
+		expect(game).toMatchObject({ screen: 'play', safe: true, near: '', feed: 'live' });
+		expect(game.board.length).toBe(3);
+		await until(() => { expect(peek(game).fight!.growth).toEqual([]); return peek(game).fight!.time > 50; }, 60);
+		expect(peek(game)).toMatchObject({ health: peek(game).full, phase: 'fight' });
+	});
+	test('the map holds the train, and closes again', async () => {
+		feed = live();
+		const game = await open(EVENING);
+		await goTo(game, 'map');
+		expect(game.near).toBe('Map');
+		await until(() => /^5\d sec$/.test(game.board[0]!.when), 400);
+		game.use();
+		expect(game.screen).toBe('map');
+		await wait(40);
+		expect(game.dots.length).toBeGreaterThan(0);
+		game.resume();
+		await wait(1.2);
+		expect(game.board[0]!.when).toMatch(/^[45]\d sec$/);
+	});
+	test('the button does it too, and not from across the room', async () => {
+		const game = await open(NOON);
+		game.controls.press('special');
+		await wait(0.2);
+		expect(game.screen).toBe('play');
+		await goTo(game, 'weapons');
+		game.controls.press('special');
+		await wait(0.2);
+		expect(game.screen).toBe('weapons');
+		const other = game.weapons.find(([id]) => id !== peek(game).weapon)![0];
+		game.pick(other);
+		expect(game.screen).toBe('play');
+		expect(peek(game).weapon).toBe(other);
+		expect(JSON.parse(kept.get('minor-delays.save')!).weapon).toBe(other);
+	});
+	test('the switch puts the lights out and back on, and the trains keep coming', async () => {
+		feed = live();
+		const game = await open(EVENING);
+		await goTo(game, 'lights');
+		expect(game.near).toBe('Lights off');
+		const { trip } = game.board[0]!;
+		game.use();
+		expect(game).toMatchObject({ safe: false, near: 'Lights on', hint: 'Stop to attack.' });
+		await until(() => { heal(game); return peek(game).fight!.growth.length > 0; }, 20);
+		expect(game.board[0]!.trip).toBe(trip);
+		await goTo(game, 'lights');
+		game.controls.press('use');
+		await wait(0.2);
+		expect(game).toMatchObject({ safe: true, near: 'Lights off' });
+		expect(peek(game).fight!.growth).toEqual([]);
+	});
+	test('with nothing running the switch does nothing, because nobody could board', async () => {
+		const game = await open(NIGHT);
+		await wait(1);
+		await goTo(game, 'lights');
+		expect(game).toMatchObject({ closed: true, near: '' });
+		game.use();
+		expect(game.safe).toBe(true);
+	});
+	test('giving up a shift brings you back with nothing started', async () => {
+		feed = live();
+		const game = await open(EVENING);
+		await ride(game);
+		expect(game.safe).toBe(false);
+		game.pause(); game.quit();
+		expect(game).toMatchObject({ screen: 'play', safe: true, title: '' });
+		expect(peek(game)).toMatchObject({ stops: 0, powers: {}, train: null });
+	});
+});
+
 describe('asking the MBTA', () => {
 	const inAMinute = async (seconds = 60) => { asked = []; await wait(seconds); return asked.length / seconds * 60; };
 	test('it stays well under the limit, and stops when nothing depends on it', async () => {
@@ -295,7 +370,8 @@ describe('asking the MBTA', () => {
 		// A menu holds the trains for two minutes, so they still matter. After that they don't.
 		await wait(121);
 		expect(await inAMinute()).toBe(0);
-		game.quit(); hidden = true;
+		// Leaving the page pauses it, as App.svelte does.
+		game.quit(); game.pause(); hidden = true;
 		await wait(1);
 		expect(await inAMinute()).toBe(0);
 	});

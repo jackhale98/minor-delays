@@ -8,15 +8,25 @@
 </script>
 
 <div class="over" inert={!game.settled}>
-	{#if game.screen === 'paused'}
+	{#if game.screen === 'weapons'}
+		<section>
+			<h2>Workbench</h2>
+			<div class="cards two">
+				{#each game.weapons as [id, w] (id)}
+					<button style:--v={game.save.weapon === id ? 'var(--amber)' : 'var(--edge)'} aria-pressed={game.save.weapon === id} onclick={() => game.pick(id)}><h3>{w.name}</h3>{w.text}</button>
+				{/each}
+			</div>
+			<div class="row"><button class="go alt" onclick={() => game.resume()}>Back</button></div>
+		</section>
+	{:else if game.screen === 'paused'}
 		<section>
 			<h2>Paused</h2>
 			{#if game.onPlatform}<p>The next train will wait two minutes.</p>{/if}
-			<p class="keys">Arrow keys to move, Space to dash, K for {game.content.weapons[game.save.weapon]!.special.name}, L for bait.</p>
+			<p class="keys">{game.safe ? 'Arrow keys to move, Space to dash, F to use things.' : `Arrow keys to move, Space to dash, K for ${game.content.weapons[game.save.weapon]!.special.name}, L for bait.`}</p>
 			<div class="row">
 				<button class="go" onclick={() => game.resume()}>Carry on</button>
 				<button class="go alt" onclick={() => game.hush()}>Sound {game.save.quiet ? 'on' : 'off'}</button>
-				<button class="go alt" onclick={() => game.quit()}>Go home</button>
+				{#if !game.safe}<button class="go alt" onclick={() => game.quit()}>Go home</button>{/if}
 			</div>
 		</section>
 	{:else if game.screen === 'choose'}
@@ -54,6 +64,8 @@
 	section>p{margin:.35em 0 .7em}
 	.row{display:flex;flex-wrap:wrap;gap:.7em;margin-top:.9em;padding-bottom:4px}
 	.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7em}
+	.two{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:.6em}
+	.cards [aria-pressed=true]{outline:3px solid var(--amber)}
 	.cards button{background:#0a2932;text-align:left;padding:.8em .8em .7em;min-height:7em;box-shadow:inset 0 5px 0 var(--v);display:flex;flex-direction:column}
 	.cards small{color:var(--v)}
 	.cards h3{font-size:1.2em;margin:.15em 0 .3em}

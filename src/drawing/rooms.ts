@@ -107,7 +107,7 @@ export function paintRoom(w: Where, palette: Palette): Painted {
 		const [image, g] = blank(w.width, ROOM), roll = dice(w.name + w.kind);
 		if (w.kind === 'car') car(g, w, palette, roll);
 		else if (w.kind === 'tunnel') tunnel(g, w, palette, roll);
-		else station(g, w, palette, roll, lit);
+		else station(g, w, palette, roll, lit || w.kind === 'home');
 		return image;
 	};
 	const outside = w.open && w.kind !== 'car';

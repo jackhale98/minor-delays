@@ -23,7 +23,7 @@ const player = (x: number, y: number): Player => ({
 
 /** Sets up a room. The place it's in fills the roles in its layout. */
 export function enter(content: FightContent, run: Run, room: string, where: number, more: Partial<Fight> = {}): Sim {
-	const r = content.rooms[room]!, { open, madeOf } = run.places[where]!, alert = run.alert ? content.shifts.alerts[run.alert.kind] : undefined;
+	const r = content.rooms[room]!, { open, madeOf } = run.places[where]!, alert = run.alert && r.kind !== 'home' ? content.shifts.alerts[run.alert.kind] : undefined;
 	const dark = r.dark ?? (open ? 0.34 : 0.48);
 	const fight: Fight = {
 		room, kind: r.kind, width: r.width, top: r.top, bottom: r.bottom, open, dark: alert?.dark ?? (open && r.darkOpen !== undefined ? r.darkOpen : dark), shorts: !!(r.shorts || alert?.shorts),
@@ -31,7 +31,7 @@ export function enter(content: FightContent, run: Run, room: string, where: numb
 		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, nests: 0, over: null, ending: 0, happened: [], pressed: { dash: false, special: false, bait: false }, ...more
 	};
 	run.fight = fight;
-	run.log.rooms.push({ room, at: run.stations[where]!, seconds: 0, lost: 0 });
+	if (r.kind !== 'home') run.log.rooms.push({ room, at: run.stations[where]!, seconds: 0, lost: 0 });
 	const s: Sim = { content, run, fight };
 	for (const spot of r.things) {
 		const kind = spot.thing ?? madeOf[spot.role!];
@@ -43,7 +43,7 @@ export function enter(content: FightContent, run: Run, room: string, where: numb
 export function step(s: Sim, input: Input): void {
 	const { fight } = s, dt = STEP;
 	fight.happened = [];
-	s.run.log.rooms.at(-1)!.seconds += dt;
+	if (fight.kind !== 'home') s.run.log.rooms.at(-1)!.seconds += dt;
 	const { pressed } = fight;
 	for (const button of BUTTONS) pressed[button] ||= !!input[button];
 	// Everything freezes for a moment on a big hit. A button pressed then still counts.
@@ -69,16 +69,19 @@ export function step(s: Sim, input: Input): void {
 	else ROOMS[fight.kind](s, input, dt);
 }
 
+/** Where trains stop for you: home, or the same platform with the lights off. */
+export const atPlatform = (fight: Fight): boolean => fight.kind === 'platform' || fight.kind === 'home';
+
 function you(s: Sim, input: Input, push: number, dt: number): void {
-	const { run, fight } = s, p = fight.player, wants = push > 0.22;
+	const { run, fight } = s, p = fight.player, wants = push > 0.22, armed = fight.kind !== 'home';
 	for (const k of ['safe', 'dashWait', 'specialWait', 'baitWait', 'thrown'] as const) if (p[k] > 0) p[k] -= dt;
-	if (!fight.over) { if (input.special) special(s); if (input.bait) throwBait(s); }
+	if (!fight.over && armed) { if (input.special) special(s); if (input.bait) throwBait(s); }
 	if (wants) { const d = Math.hypot(input.x, input.y); p.dx = input.x / d; p.dy = input.y / d; }
 	if (input.dash && p.dashWait <= 0 && p.thrown <= 0 && !fight.over) {
-		Object.assign(p, { dashing: 0.17, dashWait: 1, charge: Math.min(1, p.charge + 0.3), passed: [] });
+		Object.assign(p, { dashing: 0.17, dashWait: 1, charge: armed ? Math.min(1, p.charge + 0.3) : 0, passed: [] });
 		say(s, { type: 'dash', x: p.x, y: p.y });
 	}
-	const doorway = fight.kind === 'platform' && input.doors && atDoor(s);
+	const doorway = atPlatform(fight) && input.doors && atDoor(s);
 	// How far up she can go: through an open door on her own feet, but a hit never knocks her onto a train.
 	const go = (vx: number, vy: number, top = fight.top + (doorway ? -10 : 4)) => {
 		p.x += vx * dt;
@@ -108,15 +111,16 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 		p.still = 0;
 		p.moved += dt;
 		p.volley = null;
+		if (!armed) return;
 		p.charge = Math.min(1, p.charge + dt / 1.15 * s.content.shifts.kinds[run.kind]!.charging * (1 + gift(s, 'charging')));
 		if (p.charge >= 1 && before < 1) say(s, { type: 'full', x: p.x, y: p.y });
 		moving(s);
 	} else {
-		if (p.still === 0 && p.moved > 0.1 && !fight.over) release(s);
+		if (p.still === 0 && p.moved > 0.1 && !fight.over && armed) release(s);
 		p.still += dt;
 		p.moved = 0;
 	}
-	if (!fight.over) standing(s, dt);
+	if (!fight.over && armed) standing(s, dt);
 	if (fight.over !== 'down') for (const h of fight.hearts) if (apart(h, p) < 13) {
 		h.left = 0;
 		run.health = Math.min(run.full, run.health + 1);
@@ -158,6 +162,16 @@ function shorts(s: Sim, dt: number): void {
 
 const atDoor = ({ content, fight }: Sim) => (content.rooms[fight.room]!.doors ?? []).some((x) => Math.abs(fight.player.x - x) < 13);
 function finish(s: Sim, over: Outcome, ending: number): void { s.fight.over = over; s.fight.ending = ending; }
+/** Off the platform: into the tunnel when nothing's running, or onto a train. */
+function leave(s: Sim, input: Input): void {
+	const { fight } = s, p = fight.player;
+	if (input.tunnels) {
+		// The same goes for the tunnels: only if she's heading that way herself.
+		const way = p.dashing > 0 ? p.dx : input.x;
+		if (p.x < 18 && way < 0) finish(s, 'walked-down', 0);
+		if (p.x > fight.width - 18 && way > 0) finish(s, 'walked-up', 0);
+	} else if (input.doors && p.y < fight.top + 1 && atDoor(s)) finish(s, 'boarded', 0);
+}
 
 /** How each kind of room goes, and what ends it. */
 const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> = {
@@ -171,18 +185,13 @@ const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> =
 		if (fight.left < 1 && !fight.stopping) { fight.stopping = true; warn(s); }
 		if (fight.left < -0.6 && !fight.growth.length && !fight.coming.length) finish(s, 'arrived', 0.5);
 	},
+	home: leave,
 	platform(s, input, dt) {
-		const { fight } = s, p = fight.player;
-		if (input.tunnels) {
-			// The same goes for the tunnels: only if she's heading that way herself.
-			const way = p.dashing > 0 ? p.dx : input.x;
-			if (p.x < 18 && way < 0) finish(s, 'walked-down', 0);
-			if (p.x > fight.width - 18 && way > 0) finish(s, 'walked-up', 0);
-			return;
-		}
+		const { fight } = s;
+		leave(s, input);
+		if (input.tunnels) return;
 		fight.waited += dt;
 		if ((fight.nextWave -= dt) < 0) { fight.nextWave = 7.5; wave(s, 1 + Math.min(4, Math.floor(fight.waited / 25))); }
-		if (input.doors && p.y < fight.top + 1 && atDoor(s)) finish(s, 'boarded', 0);
 	},
 	tunnel(s) {
 		const { run, fight } = s, along = fight.player.x / fight.width;

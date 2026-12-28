@@ -1,0 +1,20 @@
+{
+  "kind": "home",
+  "width": 460,
+  "top": 66,
+  "bottom": 172,
+  "dark": 0,
+  "doors": [90, 230, 370],
+  "things": [
+    { "thing": "wall-map", "x": 112, "y": 108 },
+    { "thing": "workbench", "x": 196, "y": 108 },
+    { "thing": "light-switch", "x": 322, "y": 112 },
+    { "thing": "column", "x": 160, "y": 112, "size": 5 },
+    { "thing": "column", "x": 300, "y": 112, "size": 5 }
+  ],
+  "uses": [
+    { "does": "map", "x": 112, "y": 112, "reach": 30 },
+    { "does": "weapons", "x": 196, "y": 112, "reach": 30 },
+    { "does": "lights", "x": 322, "y": 114, "reach": 24 }
+  ]
+}
