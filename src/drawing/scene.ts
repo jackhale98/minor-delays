@@ -9,7 +9,7 @@ import { dress } from './dress.ts';
 import { Effects } from './effects.ts';
 import { type Dying, gone, Growing } from './growing.ts';
 import { block, line, oval, ring } from './paint.ts';
-import { type Memory, pose, remember, watch } from './pose.ts';
+import { type Memory, frameOf, pose, remember, watch } from './pose.ts';
 import { type Dress, outside, type Painted, paintRoom, type Where } from './rooms.ts';
 import { blank, type Sprite, Sprites } from './sprites.ts';
 import { type TrainId, Trains } from './trains.ts';
@@ -260,7 +260,7 @@ export class Scene {
 		this.#put(this.#sprites.person(PERSON, run.weapon, how, hurt < 0.07 && !this.calm ? 'white' : 'plain'), p.x, p.y);
 	}
 	#thing(run: Run, fight: Fight, t: ThingHere): void {
-		const g = this.#g, { health } = this.content.things[t.kind]!, drawing = this.#dressed?.layout.looks?.[t.kind] ?? t.kind, worn = t.health !== null && t.health < (health ?? 0) ? 'worn' : this.#unread && !this.calm && this.art.things[drawing]!.frames.glint && fight.time % 3 < 0.12 ? 'glint' : 'whole', s = this.#sprites.still('things', drawing, worn);
+		const g = this.#g, { health } = this.content.things[t.kind]!, drawing = this.#dressed?.layout.looks?.[t.kind] ?? t.kind, worn = frameOf(t.health, health, this.#unread && !this.calm && !!this.art.things[drawing]!.frames.glint, fight.time), s = this.#sprites.still('things', drawing, worn);
 		if (!this.art.things[t.kind]!.notes.rise) this.#shadow(t.x, t.y + 1, t.size * 2 + 4);
 		// Anything fixed is as dark as the wall behind it, until a lamp reaches it or the station comes back on.
 		const bright = !this.#dressed || this.#dressed.bright || this.#room!.lamps.some((l) => Math.abs(l.x - t.x) < l.reach && (t.y < fight.top + 36 || Math.hypot(l.x - t.x, l.y - t.y) <= l.reach));

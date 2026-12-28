@@ -14,7 +14,7 @@
 	function fit() {
 		const s = getComputedStyle(over), px = (v: string) => parseFloat(v) || 0, dot = game.dot, em = px(s.fontSize), [left, right, top, bottom] = [s.paddingLeft, s.paddingRight, s.paddingTop, s.paddingBottom].map((v) => px(v) / dot) as [number, number, number, number];
 		const all = over.clientWidth / dot, buttons = side.offsetWidth / dot + 8, room = { width: Math.floor(all - left - right - buttons), height: Math.floor(over.clientHeight / dot - top - bottom) };
-		let made: ReturnType<typeof lay>, size = em * 1.28;
+		let made: ReturnType<typeof lay>, size = em * (over.clientHeight > 500 ? 1.7 : 1.28);
 		do made = lay(drawing, room, (widths) => words.map((e, i) => { Object.assign(e.style, { width: `${widths[i]! * dot}px`, height: 'auto', fontSize: `${size}px` }); return Math.ceil(e.offsetHeight / dot); }));
 		while (!made.fits && (size -= 0.5) >= 12);
 		const { rows, boxes } = made, [up, , down, near] = drawing.notes.clear as number[], width = rows[0]!.length, x = Math.max(Math.ceil(left + near!), Math.min(Math.round((all - width) / 2), Math.floor(left + room.width - (drawing.notes.clear![1] as number) - width))), y = Math.floor(top + up! + Math.max(0, room.height - up! - down! - rows.length) / 2);

@@ -264,6 +264,15 @@ describe('content is files', () => {
 		expect(checkFight(fightContent, REAL)).toEqual([]);
 		expect(checkPlaces(fightContent, 'Blue', stations, places.slice(1)).join('\n')).toContain('is in 0 places');
 	});
+	test('so are mistakes in what a place\'s facts are written on', () => {
+		const wrong = (change: (p: any) => void) => { const p = structuredClone(places); change(p); return checkPlaces(fightContent, 'Blue', stations, p).join('\n'); };
+		const [first, last] = [places[0]!, places.at(-1)!], [inside, outside] = [first.from, last.to];
+		expect(wrong((p) => { p[0].but = { [inside]: { page: first.madeOf.page } }; })).toBe('');
+		expect(wrong((p) => { p[0].but = { [outside]: { page: first.madeOf.page } }; })).toContain(`${first.id} says what's different at ${outside}, which isn't in it.`);
+		expect(wrong((p) => { delete p[0].madeOf.page; })).toContain(`${first.id} needs a "page"`);
+		expect(wrong((p) => { p[0].but = { [inside]: { page: 'no-such-thing' } }; })).toContain('is made of "no-such-thing"');
+		expect(wrong((p) => { p[0].but = { [inside]: { hat: first.madeOf.page } }; })).toContain('no room has a "hat"');
+	});
 	// Each of these used to get through, and gave a ride that never ends, a station that wins itself or a button that does nothing.
 	test.each<[string, (c: any) => void]>([
 		['enemies/crawler: behavior (chase): weave should be a number, zero or more, and it\'s missing', (c) => { delete c.enemies.crawler.behavior.weave; }],

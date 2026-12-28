@@ -7,7 +7,7 @@
 [whole]
 across 16 35 62 79
 down 14 45
-page 11 7 40 54 57 7 85 54
+page 14 7 40 54 57 7 82 54
 wide 312
 clear 4 9 10 9
 left -8 -30
