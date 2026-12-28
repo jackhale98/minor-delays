@@ -34,11 +34,20 @@ describe('trains at the platform', () => {
 			run(trains, rows, 0, 1);
 			expect(trains.here!.x * way).toBeLessThan(0);
 			run(trains, rows, 1, 3);
-			expect(trains.here).toEqual({ x: 0, open: true });
+			expect(trains.here).toEqual({ x: 0, open: true, doors: 1 });
 			run(trains, rows, 4, 20);
 			expect(trains.here!.x * way).toBeGreaterThan(0);
 			expect(trains.open).toBe(false);
 		}
+	});
+	test('a long train still arrives on time, and all of it goes past before the next', () => {
+		const trains = new PlatformTrains(() => ({ ahead: 466 * 2, behind: 466 * 3 })), rows = [row('a', T0 + 30e3)];
+		const seen = run(trains, rows, 0, 49), last = () => trains.here!.x;
+		expect(seen.map(([what, t]) => [what, t])).toEqual([['coming', 25], ['open', 30]]);
+		run(trains, rows, 49, 3);
+		let before = last();
+		for (let i = 0; trains.here; i++) { run(trains, rows, 52 + i / 60, 1 / 60); if (trains.here) { expect(last()).toBeGreaterThanOrEqual(before); before = last(); } }
+		expect(before).toBeGreaterThan(466 * 3 + 600);
 	});
 	test('the same train never comes twice, and a second one waits for the first to clear', () => {
 		const trains = new PlatformTrains(), rows = [row('a', T0 + 5e3), row('b', T0 + 9e3, 0)];

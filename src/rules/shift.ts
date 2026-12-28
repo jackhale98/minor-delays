@@ -1,3 +1,4 @@
+import { carsOf } from './cars.ts';
 import type { FightContent, Place, Use } from './content.ts';
 import { atPlatform, enter, rideLength, safe, step } from './fight.ts';
 import { isFind, look } from './finds.ts';
@@ -81,8 +82,8 @@ export class Shift {
 	}
 	/** The layout of the car you'd be in for this stretch. */
 	carRoom(stops = this.run.stops): string {
-		const { train } = this.run, name = train?.cars.length ? train.cars[stops % train.cars.length]! : `${train?.trip}/${stops}`;
-		return this.#room('car', name);
+		const { names, at } = carsOf(this.run.train!, stops);
+		return this.#room('car', names[at]);
 	}
 
 	/** The kind of shift changes while you're on the platform, as when the last train goes or the first one is due. */

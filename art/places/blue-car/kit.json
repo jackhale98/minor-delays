@@ -180,17 +180,5 @@
         "working": [5]
       }
     }
-  },
-  "outside": {
-    "width": 460,
-    "floor": [],
-    "bays": [["out-left"], ["out-door"], ["out-side"], ["out-door"], ["out-side"], ["out-door"], ["out-right"]],
-    "past": {"left": ["out-gap", "out-tail"], "right": ["out-gap", "out-left", "out-door", "out-stub"]}
-  },
-  "outside-open": {
-    "width": 460,
-    "floor": [],
-    "bays": [["out-left"], ["out-open"], ["out-side"], ["out-open"], ["out-side"], ["out-open"], ["out-right"]],
-    "past": {"left": ["out-gap", "out-tail"], "right": ["out-gap", "out-left", "out-open", "out-stub"]}
   }
 }

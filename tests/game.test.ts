@@ -6,6 +6,7 @@ import { cargo } from '../src/rules/finds.ts';
 import { money } from '../src/play/words.ts';
 import type { Game } from '../src/play/game.svelte.ts';
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
+import vehicles from './recorded/vehicles.json' with { type: 'json' };
 
 // The whole game with a pretend clock, feed, screen and device: what's on screen after a player does things in some order.
 
@@ -37,7 +38,7 @@ beforeEach(() => {
 		if (!url.includes('api-v3')) throw new Error('No site here');
 		asked.push(/\/(\w+)\?/.exec(url)![1]!);
 		if (!feed) throw new Error('The feed is down');
-		return new Response(JSON.stringify(feed(url)));
+		return new Response(JSON.stringify(await feed(url)));
 	});
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -136,6 +137,22 @@ describe('real trains', () => {
 		expect(game.board[0]).toMatchObject({ trip: next!.trip, to: next!.to, load: next!.load });
 		expect(game.board[0]!.when).toMatch(/ sec$|^Arriving$/);
 		expect(game.feed).toBe('live');
+	});
+	test('the car you walk into is the one you saw, even if the cars\' numbers turn up while its doors are open', async () => {
+		const some = vehicles.data.find((v) => v.relationships.route.data.id === LINE)!, data = [...new Set(late.data.map((d) => d.relationships.trip.data.id))].map((id) => { const v = structuredClone(some); v.relationships.trip.data.id = id; return v; });
+		let answer = () => {};
+		feed = (url) => (url.includes('/vehicles') ? new Promise((done) => { answer = () => done({ data }); }) : live()(url));
+		const game = await open(EVENING);
+		game.begin();
+		await wait(1.5);
+		game.skip();
+		await until(() => game.message.endsWith(' train'), 120);
+		expect(asked).toContain('vehicles');
+		answer();
+		await wait(0.5);
+		game.controls.key('KeyW', true);
+		await until(tend(game, () => game.title.startsWith('Next stop')), 15);
+		expect(peek(game).train!.cars).toEqual([]);
 	});
 	test('the real arrival is given only while the feed has that train', async () => {
 		feed = live();

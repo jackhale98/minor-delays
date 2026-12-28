@@ -1,0 +1,152 @@
+import type { Art } from '../art/check.ts';
+import { compose, type Kit } from '../art/places.ts';
+import { type Outfit, outfits } from '../art/trains.ts';
+import { carsOf } from '../rules/cars.ts';
+import type { FightContent } from '../rules/content.ts';
+import { settled } from '../rules/random.ts';
+import { carOf, LOAD } from './dress.ts';
+import { block, type Canvas } from './paint.ts';
+import { picture } from './rooms.ts';
+import { blank } from './sprites.ts';
+
+/** A train as the picture needs to know it. */
+export interface TrainId { trip: string; direction: 0 | 1; load: string; /** The numbers of its cars, front to back, or an empty list if the feed doesn't say. */ cars: string[]; /** Which of them stops in front of her, counted from the front, and where along the platform its left edge comes to rest. */ at: number; left: number }
+/** A block of light, in the room. */
+type Pane = [x: number, y: number, w: number, h: number];
+interface Car { image: HTMLCanvasElement; fit: Outfit | null }
+
+/** Rows from the air over the roof down to the platform's edge. */
+const TALL = 58;
+/** The two leaves of a door, inside its frame. */
+const LEAF = { in: 2, top: 17, wide: 15, tall: 39 };
+const GLASS = { w: 17, h: 15 };
+/** How many new pieces to paint in one go. A line's first train needs about a hundred. */
+const AT_ONCE = 4;
+
+/**
+ * A line's trains, seen from the platform. The car she'd board stops in front of her, with the rest of the real train ahead of it
+ * and behind. Every piece is painted once and kept, so a car is only pieces laid side by side.
+ */
+export class Trains {
+	readonly #pieces = new Map<string, HTMLCanvasElement>();
+	readonly #cars = new Map<string, Car>();
+	/** Whole trains, by their cars and how full they are. */
+	readonly #fits = new Map<string, Map<string, Outfit>>();
+	/** The middle of each of a car's doors. They're the car's own once it's drawn, wherever it stops. */
+	readonly doors: number[];
+	readonly #out; readonly #sheet; readonly #kit; readonly #rooms: string[];
+	/** From one car to the next. */
+	readonly #pitch: number;
+	constructor(readonly art: Art, content: FightContent, readonly line: string, readonly color: string, readonly width: number, doors: number[]) {
+		const here = carOf(line);
+		this.#out = art.trains[here] ?? null;
+		this.#sheet = art.places[here] ?? {};
+		this.#kit = art.rooms[here]?.car as Kit | undefined;
+		this.#rooms = Object.keys(content.rooms).filter((id) => content.rooms[id]!.kind === 'car' && !content.rooms[id]!.hidden);
+		const wide = (draw: string) => this.#sheet[draw]!.rows[0]!.length, out = this.#out;
+		this.doors = out ? out.bays.flatMap((b, i) => (b === out.door ? [out.bays.slice(0, i).reduce((sum, d) => sum + wide(d), 0) + wide(b) / 2] : [])) : doors;
+		this.#pitch = width + (this.#out ? wide(this.#out.between) : 6);
+	}
+
+	/** How much of the train is ahead of her car and how much behind it, in game pixels. */
+	reach(who: TrainId): { ahead: number; behind: number } {
+		const last = carsOf(who, 0).names.length - 1, more = Math.abs(who.left);
+		return { ahead: who.at * this.#pitch + more, behind: (last - who.at) * this.#pitch + more };
+	}
+
+	/** A piece of the body with whatever covers it, or one drawing. */
+	#piece(...names: string[]): HTMLCanvasElement {
+		const name = names.join('+'), made = this.#pieces.get(name);
+		if (made) return made;
+		const rows = this.#sheet[names[0]!]!.rows, [image] = picture(compose(this.#sheet, { width: rows[0]!.length, floor: [], bays: [names] }, this.art.palette, this.art.shades, true, rows.length, rows.length));
+		this.#pieces.set(name, image);
+		return image;
+	}
+	/** What a train's cars are made of, or nothing if nobody has drawn the line's trains yet. */
+	#fit(who: TrainId): Map<string, Outfit> | null {
+		if (!this.#out || !this.#kit) return null;
+		const { names } = carsOf(who, 0), key = `${names}/${who.load}`;
+		if (!this.#fits.has(key)) this.#fits.set(key, outfits(this.#kit, this.#out, this.#sheet, names, (name) => settled(name, this.#rooms)!, LOAD[who.load] ?? 0.6));
+		return this.#fits.get(key)!;
+	}
+	#key(who: TrainId, name: string): string { return `${name}/${who.load}/${carsOf(who, 0).names}`; }
+	#look(who: TrainId, name: string): Car {
+		const key = this.#key(who, name), made = this.#cars.get(key);
+		if (made) return made;
+		const [image, g] = blank(this.width, TALL), fit = this.#fit(who)?.get(name) ?? null, car: Car = { image, fit };
+		if (fit) {
+			let x = 0;
+			for (const bay of fit.layout.bays) { const piece = this.#piece(...bay); g.drawImage(piece, x, 0); x += piece.width; }
+			for (const a of fit.layout.also!) g.drawImage(this.#piece(a.draw), a.x, a.y);
+		} else this.#plain(g);
+		this.#cars.set(key, car);
+		return car;
+	}
+	/** A line nobody has drawn yet. */
+	#plain(g: Canvas): void {
+		const { width } = this, { palette } = this.art;
+		block(g, '#e8f2ea', 0, 8, width, 44);
+		block(g, '#b9cbc7', 0, 6, width, 3);
+		block(g, this.color, 0, 36, width, 9);
+		block(g, palette.k!, 0, 52, width, 6);
+		block(g, '#7d9694', 0, 49, width, 3);
+		for (let x = 12; x < width - 30; x += 40) { block(g, '#10333d', x, 15, 28, 17); block(g, '#ffe9ad', x + 1, 16, 26, 15); block(g, '#c9b27a', x + 1, 27, 26, 4); }
+		for (const d of this.doors) { block(g, '#8ea6a4', d - 17, 11, 34, 47); block(g, '#10333d', d - 14, 13, 28, 45); }
+		for (const x of [0, width - 3]) block(g, palette.k!, x, 6, 3, 46);
+	}
+
+	/** Gets a little more of a train ready: a few new pieces, or one car out of pieces it has. So it's all there before it's seen, and never painted in one go. Returns whether there was anything left to do. */
+	prepare(who: TrainId): boolean {
+		const next = carsOf(who, 0).names.find((name) => !this.#cars.has(this.#key(who, name)));
+		if (!next) return false;
+		const fit = this.#fit(who)?.get(next), needs = fit ? [...fit.layout.bays, ...fit.layout.also!.map((a) => [a.draw]), [fit.open], ...[...fit.ends.front, ...fit.ends.back, this.#out!.between].map((d) => [d])].filter((names) => !this.#pieces.has(names.join('+'))) : [];
+		if (needs.length) for (const names of needs.slice(0, AT_ONCE)) this.#piece(...names);
+		else this.#look(who, next);
+		return true;
+	}
+	/** Forgets the cars that have been. The pieces they're made of are kept. */
+	clear(): void { this.#cars.clear(); this.#fits.clear(); }
+
+	/** The cars that can be seen between two columns of the room, and where each one's left edge is. `x` is how far the train has to go. */
+	#seen(who: TrainId, x: number, from: number, to: number): { car: Car; left: number; i: number; last: number }[] {
+		const { names } = carsOf(who, 0), way = who.direction ? 1 : -1;
+		return names.flatMap((name, i) => { const left = who.left + x + way * (who.at - i) * this.#pitch; return left - 40 < to && left + this.#pitch + 40 > from ? [{ car: this.#look(who, name), left, i, last: names.length - 1 }] : []; });
+	}
+	/** `open` is how far the doors are, from 0 to 1. */
+	draw(g: Canvas, who: TrainId, x: number, open: number, from: number, to: number): void {
+		const right = who.direction === 1;
+		for (const { car, left, i, last } of this.#seen(who, x, from, to)) {
+			g.drawImage(car.image, left, 0);
+			if (car.fit) {
+				if (i !== (right ? 0 : last)) g.drawImage(this.#piece(this.#out!.between), left + this.width, 0);
+				if (i === 0) this.#end(g, car.fit.ends.front, left, right);
+				if (i === last) this.#end(g, car.fit.ends.back, left, !right);
+			}
+			if (open > 0) for (const d of this.doors) this.#open(g, car, left, d - 17, open);
+		}
+	}
+	#end(g: Canvas, ends: [string, string], left: number, right: boolean): void {
+		const image = this.#piece(ends[right ? 1 : 0]);
+		g.drawImage(image, right ? left + this.width : left - image.width, 0);
+	}
+	/** The inside, and what's left of the two leaves as they slide into the walls. */
+	#open(g: Canvas, { image, fit }: Car, left: number, d: number, open: number): void {
+		if (fit) g.drawImage(this.#piece(fit.open), left + d, 0);
+		else { block(g, '#ffe9ad', left + d + 3, 13, 28, 45); block(g, '#17414c', left + d + 3, 18, 28, 28); }
+		const gone = Math.round(LEAF.wide * open), shows = LEAF.wide - gone, a = d + LEAF.in, b = a + LEAF.wide;
+		if (!shows) return;
+		g.drawImage(image, a + gone, LEAF.top, shows, LEAF.tall, left + a, LEAF.top, shows, LEAF.tall);
+		g.drawImage(image, b, LEAF.top, shows, LEAF.tall, left + b + gone, LEAF.top, shows, LEAF.tall);
+	}
+	/** What shines out of it on a dark platform: its windows, its doorways once they're open, and where its headlights are. */
+	lights(who: TrainId, x: number, open: number, from: number, to: number): { panes: Pane[]; lamp: number | null } {
+		const panes: Pane[] = [], way = who.direction ? 1 : -1;
+		let lamp: number | null = null;
+		for (const { left, i } of this.#seen(who, x, from, to)) {
+			for (const [wx, wy] of this.#out?.spots.window ?? []) panes.push([left + wx + 1, wy + 1, GLASS.w, GLASS.h]);
+			if (open > 0) for (const d of this.doors) { const half = Math.round(13 * open); panes.push([left + d - half, 16, half * 2, 42]); }
+			if (i === 0) lamp = way > 0 ? left + this.width + 12 : left - 12;
+		}
+		return { panes, lamp };
+	}
+}

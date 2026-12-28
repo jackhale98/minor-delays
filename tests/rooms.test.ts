@@ -4,6 +4,7 @@ import { fightContent, REAL } from '../src/content/index.ts';
 import type { FightContent } from '../src/rules/content.ts';
 import { mix } from '../src/rules/growth.ts';
 import { hit } from '../src/rules/hits.ts';
+import { carsOf } from '../src/rules/cars.ts';
 import { board, COIL, did, empty, f, HOME, put, RIVET, run, start, stations, thing, OPEN } from './rules.ts';
 
 describe('cars', () => {
@@ -13,11 +14,13 @@ describe('cars', () => {
 		expect(cars.map((c) => inside(c, 99, 'b'))).toEqual(rooms);
 		expect(new Set(rooms).size).toBeGreaterThan(3);
 	});
-	test('you move along the train, a car for each stop', () => {
-		const s = start(), cars = ['0700', '0701', '0702'];
-		board(s, { cars });
+	test('the trip settles which car you get, and you move along one for each stop', () => {
+		const s = start(), cars = ['0700', '0701', '0702'], { at } = carsOf({ trip: 'a', cars }, 0);
+		board(s, { trip: 'a', cars });
 		const alone = (car: string) => { const t = start(); board(t, { cars: [car] }); return f(t).room; };
-		expect([0, 1, 2, 3].map((stop) => s.carRoom(stop))).toEqual([...cars, cars[0]!].map(alone));
+		expect([0, 1, 2, 3].map((stop) => s.carRoom(stop))).toEqual([0, 1, 2, 3].map((stop) => alone(cars[(at + stop) % 3]!)));
+		// Every car of a train gets its turn, whatever it's called.
+		for (const six of [[], ['0', '1', '2', '3', '4', '5']]) expect(new Set(Array.from({ length: 60 }, (_, i) => carsOf({ trip: `8066${2500 + i}`, cars: six }, 0).at)).size).toBe(6);
 	});
 	test('the train brakes once on the way and once at the stop, with a second\'s warning', () => {
 		const s = start(), brakes: number[] = [], warnings: number[] = [];
