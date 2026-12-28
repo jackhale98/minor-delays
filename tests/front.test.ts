@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { drawings, png } from '../scripts/front.ts';
+import { logo } from '../scripts/logo.ts';
 import { readPalette, readSheet } from '../src/art/grids.ts';
 import { calls } from '../src/art/places.ts';
 import { home, lines } from '../src/content/index.ts';
@@ -110,6 +111,11 @@ describe('the page itself', () => {
 			expect(png({ rows }, palette)).toMatch(/^data:image\/png;base64,iVBORw0KGgo/);
 		}
 	});
+	test('the name is its drawing, at the size it\'s drawn', () => {
+		const { rows } = readSheet(readFileSync('art/logo.txt', 'utf8')).frames.name!;
+		expect(page).toContain(`<h1><img src="art/logo.txt" width="${rows[0]!.length}" height="${rows.length}" alt="Minor Delays"></h1>`);
+		expect(readFileSync('src/front/style.css', 'utf8')).toContain(`h1 img{width:calc(var(--px)*${rows[0]!.length});height:calc(var(--px)*${rows.length})}`);
+	});
 	test('its colors are the game\'s', () => {
 		const palette = readPalette(readFileSync('art/palette.txt', 'utf8')), style = readFileSync('src/front/style.css', 'utf8');
 		for (const [, letter, color] of style.matchAll(/--(\w):(#\w+)/g)) expect([letter, color!.length < 7 ? color!.replace(/\w/g, '$&$&') : color]).toEqual([letter, palette[letter!]!.toLowerCase()]);
@@ -117,5 +123,29 @@ describe('the page itself', () => {
 	test('the train has a drawing for everything in it', () => {
 		const { art, layout } = drawings('.');
 		for (const name of calls(layout)) expect(art.places['blue-car']![name], name).toBeDefined();
+	});
+});
+
+describe('the logo', () => {
+	const { icons, marked, manifest } = logo('.'), feel = readFileSync('feel-test/manifest.webmanifest', 'utf8');
+	test('each drawing is all one size, in the game\'s colors, and the icons have no holes', () => {
+		const palette = readPalette(readFileSync('art/palette.txt', 'utf8')), { frames } = readSheet(readFileSync('art/logo.txt', 'utf8'));
+		expect(Object.entries(frames).map(([name, { rows }]) => [name, rows[0]!.length, rows.length])).toEqual([['name', 141, 32], ['icon', 32, 32], ['tab', 16, 16]]);
+		for (const [name, { rows }] of Object.entries(frames)) {
+			expect(new Set(rows.map((r) => r.length)).size, name).toBe(1);
+			expect([...new Set(rows.join(''))].filter((c) => !(palette[c] || (c === '.' && name === 'name')))).toEqual([]);
+		}
+	});
+	test('every icon a page or an app asks for is made, and is the size it says', () => {
+		const pages = [page, readFileSync('play/index.html', 'utf8'), readFileSync('feel-test/index.html', 'utf8')], asked = [...[...pages, manifest, feel].join('').matchAll(/icon-(\d+)\.png"/g)];
+		expect(new Set(asked.map((m) => m[1]))).toEqual(new Set(Object.keys(icons).map((n) => /\d+/.exec(n)![0])));
+		for (const [name, file] of Object.entries(icons)) expect([name, file.readUInt32BE(16), file.readUInt32BE(20)]).toEqual([name, ...Array(2).fill(Number(/\d+/.exec(name)![0]))]);
+		for (const { src, sizes } of [manifest, feel].flatMap((m) => JSON.parse(m).icons as { src: string; sizes: string }[])) expect(sizes).toBe(src.replace(/.*icon-(\d+)\.png/, '$1x$1'));
+	});
+	test('the app has one that Android can crop, and the drawing is in every address', () => {
+		const made = JSON.parse(marked(manifest)).icons as { src: string; purpose?: string }[];
+		expect(made.filter((i) => i.purpose === 'maskable')).toHaveLength(1);
+		for (const { src } of made) expect(src).toMatch(/^icon-\d+\.png\?[0-9a-f]{8}$/);
+		expect(marked(page).match(/icon-\d+\.png\?[0-9a-f]{8}"/g)).toHaveLength(4);
 	});
 });

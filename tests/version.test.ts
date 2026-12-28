@@ -8,7 +8,7 @@ let root: string;
 const write = (file: string, text: string) => { mkdirSync(dirname(join(root, file)), { recursive: true }); writeFileSync(join(root, file), text); };
 beforeEach(() => {
 	root = mkdtempSync(join(tmpdir(), 'version-'));
-	for (const file of ['src/play/main.ts', 'src/bots/bot.ts', 'content/shifts.json', 'content/lines/blue/line.json', 'content/lines/blue/timetable.json', 'art/people/worker.txt', 'play/index.html', 'public/play/icon-192.png', 'docs/PLAN.md', 'package-lock.json', 'vite.config.ts']) write(file, 'as it was');
+	for (const file of ['src/play/main.ts', 'src/bots/bot.ts', 'content/shifts.json', 'content/lines/blue/line.json', 'content/lines/blue/timetable.json', 'art/people/worker.txt', 'play/index.html', 'public/licenses/font.txt', 'docs/PLAN.md', 'package-lock.json', 'vite.config.ts']) write(file, 'as it was');
 });
 afterEach(() => rmSync(root, { recursive: true }));
 
@@ -26,7 +26,7 @@ test('new timetables, docs, bots and a new front page aren\'t a new version', ()
 });
 test('anything the game is made of is', () => {
 	const seen = [version(root)];
-	for (const file of ['src/play/main.ts', 'content/shifts.json', 'content/lines/blue/line.json', 'content/weapons/new.json', 'art/people/worker.txt', 'play/index.html', 'public/play/icon-192.png', 'package-lock.json', 'vite.config.ts']) { write(file, 'changed'); seen.push(version(root)); }
+	for (const file of ['src/play/main.ts', 'content/shifts.json', 'content/lines/blue/line.json', 'content/weapons/new.json', 'art/people/worker.txt', 'play/index.html', 'public/licenses/font.txt', 'package-lock.json', 'vite.config.ts']) { write(file, 'changed'); seen.push(version(root)); }
 	rmSync(join(root, 'content/weapons/new.json'));
 	seen.push(version(root));
 	// A file's name is its id.
