@@ -51,9 +51,9 @@ export class Shift {
 			train: null, direction: 1, stops: 0, been: [at(from.home)], going: [], hops: [], killed: 0, phase: 'fight', offers: [], more: 0, from: null, odd: 0, paid: 0, cleared: [], found: [], skips: clamp(from.skips ?? content.shifts.skips.start, 0, content.shifts.skips.most), end: null, log: { hurtBy: {}, byPlace: 0, specials: 0, baits: 0, skipped: 0, passed: 0, load: null, choices: [], rooms: [] }, fight: null
 		};
 		const shift = new Shift(content, run);
-		const lights = shift.#room('home'), { before } = content.rooms[lights]!;
-		if (from.lights && before && !run.lit.includes(from.home)) shift.#fight(before);
-		else enter(content, run, from.lights ? lights : shift.#room('platform'), run.at, { nextWave: 5 }).fight.player.y = 130;
+		const room = shift.#room(from.lights ? 'home' : 'platform'), { before } = content.rooms[room]!;
+		if (before && !run.lit.includes(from.home)) shift.#fight(before);
+		else enter(content, run, room, run.at, { nextWave: 5 }).fight.player.y = 130;
 		return shift;
 	}
 

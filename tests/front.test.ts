@@ -6,6 +6,7 @@ import { calls } from '../src/art/places.ts';
 import { home, lines } from '../src/content/index.ts';
 import type { Line, Timetable } from '../src/content/types.ts';
 import { Asked } from '../src/front/asked.ts';
+import { aboard } from '../src/front/ride.ts';
 import { type Heard, sign } from '../src/front/sign.ts';
 import { MbtaFeed, RequestBudget } from '../src/trains/mbta.ts';
 import file from '../content/lines/blue/line.json' with { type: 'json' };
@@ -84,6 +85,14 @@ describe('asking the MBTA', () => {
 });
 
 describe('the page itself', () => {
+	test('she sets off, and burns out the last of the growth when she gets to it', () => {
+		const { run, shift, sim: { fight }, nest } = aboard(), walk = (to: number) => { for (let i = 0; i < 6000 && Math.abs(fight.player.x - to) > 2; i++) step(Math.sign(to - fight.player.x)); };
+		const step = (x: number) => { run.health = run.full; fight.left = 1e6; nest.timer = 99; shift.step({ x, y: 0 }); };
+		expect([fight.kind, run.phase, fight.over]).toEqual(['car', 'fight', null]);
+		walk(nest.x - 60);
+		for (let i = 0; i < 3000 && nest.health > 0; i++) step(0);
+		expect([nest.health <= 0, run.fight === fight, run.phase]).toEqual([true, true, 'fight']);
+	});
 	test('it\'s on the line home is on', () => { expect((file as Line).id).toBe(home.line); });
 	test('Play is a plain link to the game, and the small print is there without a script', () => {
 		expect(page).toMatch(/<a class="push" href="play\/">/);
