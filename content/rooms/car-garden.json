@@ -15,7 +15,6 @@
     {"thing": "garden-bed", "x": 130, "y": 150},
     {"thing": "garden-bed", "x": 317, "y": 150},
     {"thing": "garden-bed", "x": 363, "y": 150},
-    {"thing": "grow-lamp", "x": 170, "y": 112},
     {"thing": "grow-lamp", "x": 280, "y": 130},
     {"thing": "puddle", "x": 224, "y": 142, "size": 30},
     {"thing": "puddle", "x": 402, "y": 122, "size": 20},
