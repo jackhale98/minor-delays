@@ -1,0 +1,157 @@
+{
+  "car": {
+    "width": 448,
+    "floor": ["floor"],
+    "ways": [
+      ["end-left", "cab", "bay", "door", "bay", "bay", "bay", "door", "bay", "end-right"],
+      ["end-left", "bay", "door", "bay", "bay", "bay", "door", "bay", "cab", "end-right"]
+    ],
+    "lamps": {"bay": "lamp", "door": "lamp-door", "cab": "lamp"},
+    "kinds": {
+      "harbor": {
+        "rooms": ["car-flooded"],
+        "events": ["pair+trap@bay", "wide+skiff@bay", "pair+net@bay", "wide+gull@bay"],
+        "worn": ["wide+ceiling-down", "pair+lamp-burst", "pair+smashed+weed", "wide+weed-long", "wide+starfish", "pair+mussels"],
+        "plain": ["wide", "pair", "notice", "route"],
+        "doors": ["door-open", "door+door-weed", "door+door-boards"],
+        "works": 3,
+        "over": {"bay": "tide", "cab": "tide"}
+      },
+      "torn": {
+        "rooms": ["car-benches"],
+        "events": [
+          "wide+in-sign@bay", "pair+in-sign-left@bay", "advert+in-ad@bay", "route+in-map@bay", "cab+in-cab@cab", "cab+in-cab-vent@cab",
+          "cab+in-cab-box@cab", "door+in-door-panel@door", "door+in-door-sign@door", "wide@bay", "pair@bay"
+        ],
+        "worn": [
+          "pair+smashed",
+          "wide+patched",
+          "wide+ceiling-down",
+          "pair+lamp-burst",
+          "loose-rail",
+          "wide+streaks",
+          "notice+umbrella",
+          "advert+torn-ad",
+          "pair+mitten"
+        ],
+        "plain": ["wide", "pair", "notice", "advert", "route"],
+        "doors": ["door", "door-scuffed"],
+        "growth": ["hatch", "lamp-left", "lamp-right", "speaker", "vent", "vent-right"],
+        "works": 6,
+        "gaps": [
+          {"2": "gap", "4": "gap-left", "5": "gap-right", "6": "gap-left", "8": "gap-left"},
+          {"1": "gap-right", "3": "gap-left", "4": "gap-left", "5": "gap", "7": "gap-left"}
+        ],
+        "also": [[{"draw": "scrapes-even", "x": 12, "y": 67}], [{"draw": "scrapes-odd", "x": 12, "y": 67}]]
+      },
+      "blackout": {
+        "rooms": ["car-blackout"],
+        "events": [
+          "wide+in-sign@bay", "pair+in-sign-left@bay", "advert+in-ad@bay", "route+in-map@bay", "cab+in-cab@cab", "cab+in-cab-vent@cab",
+          "cab+in-cab-box@cab", "door+in-door-panel@door", "door+in-door-sign@door", "wide@bay", "pair@bay"
+        ],
+        "worn": [
+          "pair+smashed",
+          "wide+patched",
+          "pair+seat-gone",
+          "wide+ceiling-down",
+          "pair+lamp-burst",
+          "loose-rail",
+          "wide+streaks",
+          "notice+umbrella",
+          "wide+paper",
+          "advert+torn-ad",
+          "pair+mitten"
+        ],
+        "plain": ["wide", "pair", "notice", "advert", "route"],
+        "doors": ["door", "door-scuffed"],
+        "growth": ["hatch", "lamp-left", "lamp-right", "speaker", "vent", "vent-right"],
+        "works": 1
+      },
+      "ordinary": {
+        "events": [
+          "wide+in-sign@bay", "pair+in-sign-left@bay", "advert+in-ad@bay", "route+in-map@bay", "cab+in-cab@cab", "cab+in-cab-vent@cab",
+          "cab+in-cab-box@cab", "door+in-door-panel@door", "door+in-door-sign@door", "wide@bay", "pair@bay"
+        ],
+        "worn": [
+          "pair+smashed",
+          "wide+patched",
+          "pair+seat-gone",
+          "wide+ceiling-down",
+          "pair+lamp-burst",
+          "loose-rail",
+          "wide+streaks",
+          "notice+umbrella",
+          "wide+paper",
+          "advert+torn-ad",
+          "pair+mitten"
+        ],
+        "plain": ["wide", "pair", "notice", "advert", "route"],
+        "doors": ["door", "door-scuffed"],
+        "growth": ["hatch", "lamp-left", "lamp-right", "speaker", "vent", "vent-right"],
+        "works": 6
+      }
+    },
+    "finds": {
+      "0754": {
+        "bays": [
+          ["end-left"],
+          ["cab", "lamp"],
+          ["wide", "gap", "lamp", "bed", "curtain", "bulbs"],
+          ["door", "lamp-door", "tied", "bulbs-door"],
+          ["notice", "gap-left", "lamp", "kettle"],
+          ["pair", "gap-right", "lamp", "washing", "bulbs-three"],
+          ["wide", "gap-left", "lamp", "streaks"],
+          ["door-scuffed", "lamp-door"],
+          ["route", "gap-left", "lamp"],
+          ["end-right"]
+        ],
+        "also": [{"draw": "scrapes-even", "x": 12, "y": 67}]
+      },
+      "0767": {
+        "bays": [
+          ["end-left"],
+          ["advert", "lamp"],
+          ["door", "lamp-door"],
+          ["wide", "lamp", "beans"],
+          ["wide", "lamp", "tomatoes"],
+          ["pair", "lamp", "can-water"],
+          ["door", "lamp-door", "hanging"],
+          ["notice", "lamp"],
+          ["cab", "lamp"],
+          ["end-right"]
+        ],
+        "working": [3, 4]
+      },
+      "0748": {
+        "bays": [
+          ["end-left"],
+          ["cab", "lamp"],
+          ["pair", "lamp", "smashed"],
+          ["door", "lamp-door"],
+          ["wide", "lamp", "chart"],
+          ["wide", "lamp", "radio"],
+          ["wide", "lamp", "aerial"],
+          ["door-scuffed", "lamp-door"],
+          ["route", "lamp"],
+          ["end-right"]
+        ]
+      },
+      "0763": {
+        "bays": [
+          ["end-left"],
+          ["route", "lamp"],
+          ["door", "lamp-door"],
+          ["wide", "lamp", "guitar", "bulbs"],
+          ["wide", "lamp", "drums", "bulbs-three"],
+          ["pair", "lamp", "case"],
+          ["door-scuffed", "lamp-door"],
+          ["pair", "lamp", "setlist"],
+          ["cab", "lamp"],
+          ["end-right"]
+        ],
+        "working": [5]
+      }
+    }
+  }
+}

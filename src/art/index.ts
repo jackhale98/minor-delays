@@ -1,5 +1,6 @@
 import type { Art, Folder } from './check.ts';
-import { readPalette, readSheet } from './grids.ts';
+import { type Frame, readPalette, readSheet } from './grids.ts';
+import { readShades, type Rooms, together } from './places.ts';
 
 // Every file in art/ is a drawing. A weapon, an enemy or a thing uses the one with its own id.
 const files = import.meta.glob('/art/**/*.txt', { eager: true, import: 'default', query: '?raw' }) as Record<string, string>;
@@ -7,7 +8,13 @@ const folder = (name: string): Folder => Object.fromEntries(Object.entries(files
 	try { return [path.slice(`/art/${name}/`.length, -4), readSheet(text)]; } catch (e) { throw new Error(`${path}: ${(e as Error).message}`); }
 }));
 
+const places: Record<string, Record<string, Frame>> = {};
+for (const place of new Set(Object.keys(files).flatMap((path) => /^\/art\/places\/([^/]+)\//.exec(path)?.[1] ?? []))) places[place] = together(Object.values(folder(`places/${place}`)));
+
+const kits = import.meta.glob('/art/places/*/kit.json', { eager: true, import: 'default' }) as Record<string, Rooms>;
+const rooms = Object.fromEntries(Object.entries(kits).map(([path, kit]) => [path.split('/')[3]!, kit]));
+
 export const art: Art = {
-	palette: readPalette(files['/art/palette.txt'] ?? ''),
+	palette: readPalette(files['/art/palette.txt'] ?? ''), shades: readShades(files['/art/shades.txt'] ?? ''), places, rooms,
 	people: folder('people'), weapons: folder('weapons'), tools: folder('tools'), enemies: folder('enemies'), things: folder('things')
 };

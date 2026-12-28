@@ -97,7 +97,8 @@ const BEHAVE: { [K in Behavior['do']]: (s: Sim, e: Growth, b: Extract<Behavior, 
 		if (e.timer < 0) {
 			e.timer = b.every / SHIFT(s).growth;
 			const kind = s.fight.growth.length < b.crowd + s.run.stops ? pick(s.run, mix(s)) : undefined, a = random(s.run) * Math.PI * 2;
-			if (kind) spawn(s, kind, e.x + Math.cos(a) * 18, e.y + Math.sin(a) * 12, { stun: 0.4 });
+			// In front of it or beside it, where they can be seen coming out.
+			if (kind) spawn(s, kind, e.x + Math.cos(a) * 18, e.y + Math.abs(Math.sin(a)) * 12, { stun: 0.4 });
 		}
 		if (e.second < 0 && apart(e, s.fight.player) < b.ringRange) {
 			e.second = b.ringEvery;

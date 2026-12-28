@@ -1,32 +1,57 @@
-# A stand-in from the feel test, until the real one is drawn and approved.
-# rise: how far the top row carries on up, for things that reach the ceiling. foot: rows below the spot it stands on.
+# A sheet of site plywood that has been wet for a long time. It stands on two feet of its own and won't stand much more.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
 
 foot 2
+hides 8
 
 [whole]
-CcCCcCCCcCCCcC
-CoCCcCCCcCCCoC
-CCCCcCCCcCCCCC
-OCCCcCOCcCCCCO
-CCOCcCCCcCCOCC
-CCCCcCCCOCCCCC
-OCCCcCCCcCCCCO
-CCCOcCOCcCCCCC
-CCCCcCCCcCOCCC
-COCCcCCCcCCCCO
-CCCCcCOCcCCCCC
-OOCOOOCOOOCOOO
+..kkkkkkkkkkk.kk..
+.kccccccccccckcck.
+kcccCccccccccccCk.
+kccccccBcccccccCk.
+kcCccccccccCcccCk.
+kccccccccccccccBk.
+kCCCCCCCCCCCCCCBk.
+kooooookooooookOk.
+kooookooooookooOk.
+kwwwkwwwwwwkwwwMk.
+kCCCCCCCCCCCCCCBk.
+kcccccccccccccCBk.
+kcccCccccccBccCBk.
+kccccccccccccCCBk.
+kcCcccccccccBCCBk.
+kccccccCcccBBCEBk.
+kcccccccccBBEEEBk.
+kccCccccBBBEEeEBk.
+kccccBBBBEEEEEEbk.
+kCCBBBEEEBEEbbbbk.
+.kkkbkkkkkkkkbkkk.
+..kCBk......kCBk..
+.kCCBBk....kCCBBk.
+.kkkkkk....kkkkkk.
 
 [worn]
-CcCCcCCCcCCCcC
-CoCCcC.KcCCCoC
-CC.KcCCCcCCCCC
-OC.KcCOCcCCCCO
-CCOCcC.KcCCOCC
-CC.KcCCCOCCCCC
-OC.KcCCCcCCCCO
-CCCOcCOCcCCCCC
-CC.KcCCCcCOCCC
-COCCcC.KcCCCCO
-CC.KcCOCcCCCCC
-OOCOOOCOOOCOOO
+......kkkkk....k..
+.kkk.kcccccc..kck.
+kccckcccccccckccCk
+kccccccBcccccccCk.
+kcCccckkcccCcccCk.
+kccccckkkccccccBk.
+kCCCCk..kkCCCCCBk.
+kooook...kooookOk.
+kooook..kooookoOk.
+kwwwkwkkwwwkwwwMk.
+kCCCCCCCCCCCCCCBk.
+kccccccccccckkCBk.
+kcccCcccccck.kCBk.
+kccccccccck..kCBk.
+kcCccccccckk.kCBk.
+kcckkccCcccBkkEBk.
+kck..kcccccBEEEBk.
+kcCk.kccBBBEEeEBk.
+kccckkBBBEEEEEEbk.
+kCCBBBEEEBEEbbbbk.
+.kkkbkkkkkkkkbkkk.
+..kCBk......kCBk..
+.kCCBBk....kCCBBk.
+.kkkkkk....kkkkkk.

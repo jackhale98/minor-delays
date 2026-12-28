@@ -1,10 +1,12 @@
 import type { Art } from '../art/check.ts';
 import { type Frame, type Layer, note, type Palette, type Picture, stack } from '../art/grids.ts';
+import type { Shades } from '../art/places.ts';
 import type { Pose } from './pose.ts';
 
 /** A drawing ready to put on screen. `x` and `y` are where its top left goes, from the spot it stands on. */
 export interface Sprite { image: HTMLCanvasElement; x: number; y: number }
-type Look = 'plain' | 'white';
+/** `struck` is white all over but keeps its ink, so an outline and a dark inside stay dark. `edge` is only the outline, for whoever is behind something. */
+type Look = 'plain' | 'white' | 'struck' | 'dim' | 'edge';
 
 export function blank(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
 	const c = document.createElement('canvas');
@@ -14,11 +16,12 @@ export function blank(width: number, height: number): [HTMLCanvasElement, Canvas
 	return [c, g];
 }
 /** Colors in a picture. Everything is drawn facing right and mirrored for left, around the spot it stands on. */
-function paint(p: Picture, palette: Palette, left: boolean, look: Look): Sprite {
+function paint(p: Picture, palette: Palette, shades: Shades, left: boolean, look: Look): Sprite {
 	const [image, g] = blank(p.width, p.height);
 	for (const [k, letter] of p.at) {
 		const [x, y] = k.split(',').map(Number) as [number, number], i = x - p.x;
-		g.fillStyle = look === 'white' ? '#fff' : palette[letter] ?? '#f0f';
+		if (look === 'edge' && [[0, 1], [0, -1], [1, 0], [-1, 0]].every(([a, b]) => p.at.has(`${x + a!},${y + b!}`))) continue;
+		g.fillStyle = look === 'white' || (look === 'struck' && letter !== 'k') ? '#fff' : look === 'edge' ? '#cfe0d8' : palette[look === 'dim' ? shades[letter]?.[1] ?? letter : letter] ?? '#f0f';
 		g.fillRect(left ? p.width - 1 - i : i, y - p.y, 1, 1);
 	}
 	return { image, x: left ? -(p.x + p.width) : p.x, y: p.y };
@@ -32,7 +35,7 @@ export class Sprites {
 	#make(key: string, picture: () => Picture, left: boolean, look: Look): Sprite {
 		const name = `${key}/${left}/${look}`;
 		let made = this.#made.get(name);
-		if (!made) this.#made.set(name, made = paint(picture(), this.art.palette, left, look));
+		if (!made) this.#made.set(name, made = paint(picture(), this.art.palette, this.art.shades, left, look));
 		return made;
 	}
 	/** Growth, things and tools: they stand on the middle of their bottom row. */
@@ -40,7 +43,7 @@ export class Sprites {
 		return this.#make(`${kind}/${id}/${frame}`, () => {
 			const sheet = this.art[kind][id]!, f = sheet.frames[frame] ?? Object.values(sheet.frames)[0]!, rise = note(sheet.notes, 'rise', 0), foot = note(sheet.notes, 'foot', 0);
 			const rows = [...Array<string>(rise).fill(f.rows[0]!), ...f.rows];
-			return stack([{ rows, x: -Math.floor(rows[0]!.length / 2), y: foot - rows.length }]);
+			return stack([{ rows, x: -Math.floor(rows[0]!.length / 2), y: foot - rows.length }], sheet.notes.outline ? String(sheet.notes.outline[0]) : undefined);
 		}, left, look);
 	}
 	#frame(id: string, pose: Pose): string {

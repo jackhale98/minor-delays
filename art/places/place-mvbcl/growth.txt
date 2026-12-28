@@ -1,0 +1,103 @@
+# The growth at Maverick, on top of a bay. The same squatters as in the cars, hiding: in the lights, the map, a screen and a niche
+# in the wall. One to a fitting, eyes first, and darker than the ones that walk, with no ink outline, because these can't hurt you.
+# only dark: a lit place is a cleared one. dead: it has eaten the lights here. at: where the drawing goes in its bay.
+
+[g-lights]
+only dark
+dead 1
+at 35 7
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmGk
+kmkkkkkkkkkkkkkkdddddddkkkkkwwwwkGk
+kmkkkkkkkkkkkkpdddddddddddkkkkwkkGk
+kmkAAAAAAAkkkpdddddddddddddkkwkkkGk
+kmkAAAAAAAkkpddhhhddhhhddddkwwwwkGk
+kmkkkkkkkkkkdddddddddddpdddkkkkkkGk
+kGGGGGGGGGGGGGGGGGGGGGGpddGGGGGGGGk
+kkkkkkkkkkkkkkkkkkkkkkkkpdkkkkkkkkk
+
+[g-niche]
+only dark
+at 26 19
+..kkkkkkkkkkkkk..
+..kkkkkkkkkkkkk..
+..kkkkkkkkkkkkk..
+..kkkkkkkkkkkkk..
+..kkkkkkkkkkkkk..
+..kkkkkkkkkkkkk..
+..kkkkkkkkkkkkk..
+..kkkkkkkkkkkkk..
+..kkkkkkkkkkkkk..
+..kkkkkkkkkkkkk..
+..kkkkdddddkkkk..
+..kkpddddddddkk..
+..kphhhdddhhhdk..
+..pdddddddddddd..
+..pdddkkkkkdddd..
+..pddkkkkkkkddd..
+..pddkkkkkkkddd..
+..dddkkpppkkddd..
+.pddddkkkkkddpdd.
+.pdddddddddddpdd.
+pddddddddddddpddd
+pdddddddddddddddd
+.p.............p.
+
+[g-screen]
+only dark
+at 15 19
+GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
+GkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkGkk
+GkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkGkk
+GkkkkGkkkkkkkkkkkkkkkkkkkkkkkGkkkkkkkkkGkk
+GkkkGGkGkkkkkkkkkkkkkkkkkkkkGGGkkkkkGkkGkk
+GkkkGGkGGkkkkkkkkkkkkkkkkkkkGGkGGkkkGkkGkk
+GkkGGGkGGkkkkkkkkkkkkkkkkkkkkGGGGGGGGkkGkk
+GkkGGGkGGGkkkkkkkkkkkkkkkkkkkkGGGGGGkkkGkk
+GkkkkkkGkkkkkkkkkkkkkkkkkkkkkkGkGkGkkkkGkk
+GkkGGGGGGGkkkkddddddkkkkkkkkkkGkGkGkkkkGkk
+GkkkGGGGGkkkkpddddddddkkkkkkkkkkkkkkkkkGkk
+GkkkkkkkkkkkkpdhhdhhddkkkkkkkkkkkkkkkkkGkk
+GkGGGGGGGGkkkpdhhdhhddkkkkkkGGGGGGGGkkkGkk
+GkkkkkkkkkkkkpddddddddkppdddkkkkkkkkkkkGkk
+GkGGGGGkkkkkkddddddddkphhdhhdkGGGkkkkkkGkk
+GkkkkkkkkkkkkpdddddddkphhdhhddkkkkkkkkkGkk
+GGGGGGGGGGGGGpdddddddkpddddpddGGGGGGGGGGkk
+............pdddkkkkkkdddddpddd...........
+............pdd.............ddd...........
+.............p...............p............
+
+[g-map]
+only dark
+...........................................................................................
+...........................................................................................
+...........................................................................................
+...........................................................................................
+...........................................................................................
+...........................................................................................
+...........................................................................................
+...........................................................................................
+...........................................................................................
+...........................................................................................
+...........................................................................................
+..................................................................kkkkkkkkkkkkkkkkkkkkkkkkk
+..................................................................kkkkkkkkkkkkkkkkkkkkkkkkk
+..................................................................kkkkkkkkkkkkkkkkkkkkkkkkk
+..................................................................kkkkkkkkkkkkkkkkkkkkkkkkk
+..................................................................kkkkkkkkkkkkkkkkkkkkkkkkk
+..................................................................kkkkkkkkkkkkkkkkkkkkkkkkk
+..................................................................kkkkkkkkkkkkkkkkkkkkkkkkk
+..................................................................kkkkkkkkkkkkkkkkkkkkkkkkk
+..................................................................kkkkkkkkkkdddddkkkkkkkkkk
+..................................................................kkkkkkkkpddddddddkkkkkkkk
+..................................................................kkkkkkkpddddddddddkkkkkkk
+..................................................................kkkkkkpddhhddddddddkkkkkk
+..................................................................kkkkkkpddhhddhhhhddkkkkkk
+..................................................................kkkkkkdddddddddddddkkkkkk
+..................................................................kkkkkkdddddddddddddkkkkkk
+..................................................................kkkkkkdddddddddddddkkkkkk
+..................................................................kkkkpdddddddddddddpddkkkk
+..................................................................kkkkpdddddddddddddpddkkkk
+.....................................................................pddd...........pddd...
+.....................................................................pdd.............ddd...
+......................................................................p...............p....

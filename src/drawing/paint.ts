@@ -1,4 +1,4 @@
-import type { Palette } from '../art/grids.ts';
+import type { Frame, Palette } from '../art/grids.ts';
 import { hash } from '../rules/random.ts';
 
 export type Canvas = CanvasRenderingContext2D;
@@ -34,15 +34,9 @@ export function ring(g: Canvas, color: string, x: number, y: number, across: num
 	for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; g.fillRect(Math.round(x + Math.cos(a) * across), Math.round(y + Math.sin(a) * down), 1, 1); }
 }
 
-/** The growth where it has spread over a wall, a seat or a floor. */
-export function spread(g: Canvas, palette: Palette, roll: () => number, x: number, y: number, n: number, up: boolean): void {
-	const tips = [[x, y, roll() * 6.3]] as [number, number, number][];
-	for (let k = 0; k < n; k++) {
-		const [px, py, was] = tips[Math.floor(roll() * tips.length)]!, a = was + (roll() - 0.5) * 1.6, tip: [number, number, number] = [px + Math.cos(a) * 3, py + Math.sin(a) * (up ? 2 : 1.4), a];
-		block(g, palette[roll() < 0.6 ? 'd' : 'p']!, tip[0], tip[1], 3, 2);
-		if (roll() < 0.18) block(g, palette.P!, tip[0], tip[1] - 1, 2, 1);
-		tips.push(tip);
-	}
+/** A drawing in its own colors, with its middle at `x` and its bottom row at `y`. */
+export function stamp(g: Canvas, palette: Palette, { rows }: Frame, x: number, y: number): void {
+	rows.forEach((row, j) => [...row].forEach((c, i) => { if (c !== '.') block(g, palette[c] ?? '#f0f', Math.round(x) - Math.floor(row.length / 2) + i, Math.round(y) - rows.length + j, 1, 1); }));
 }
 
 /** A sign-writer's alphabet, five rows high. Each letter is its width, then its pixels. */

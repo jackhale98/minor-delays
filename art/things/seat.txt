@@ -1,21 +1,28 @@
-# A stand-in from the feel test, until the real one is drawn and approved.
-# rise: how far the top row carries on up, for things that reach the ceiling. foot: rows below the spot it stands on.
+# A pair of seats, torn off the wall and shoved into the aisle. The same shells as the ones still bolted there, with the bracket
+# bent out at one end and a leg buckled. In this game an ink outline means you can bump into it.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
 
 foot 2
+hides 13
 
 [whole]
-.uuuuuuuuuuuuuuuuuuuuuuuu.
-uuuuuuuuuuuuuKuuuuuuuuuuuu
-uuuuuuuuuuuuuKuuuuuuuuuuuu
-UUUUUUUUUUUUUKUUUUUUUUUUUU
-UUUUUUUUUUUUUKUUUUUUUUUUUU
-UUUUUUUUUUUUUKUUUUUUUUUUUU
-UUUUUUUUUUUUUKUUUUUUUUUUUU
-iiiiiiiiiiiiiKiiiiiiiiiiii
-iiiiiiiiiiiiiKiiiiiiiiiiii
-iiiiiiiiiiiiiKiiiiiiiiiiii
-iiiiiiiiiiiiiKiiiiiiiiiiii
-iiiiiiiiiiiiiKiiiiiiiiiiii
-iiiiiiiiiiiiiKiiiiiiiiiiii
-iiiiiiiiiiiiiKiiiiiiiiiiii
-.KKKKKKKKKKKKKKKKKKKKKKKK.
+......kkkkkk.....kkkkkk......
+....kkuuuuuukk.kkuuuuuukk....
+...kuUUUUUUUUikuUUUUUUUUik...
+...kUUNUUUUUUikUUNUUUUUUik...
+...kUNUUUUUUUikUNUUUUUUUik...
+...kUNUUUUUUUikUNUUUUUUUik...
+...kUUUUUUUUiikUUUUUUUUiik...
+...kUUUUUUUiiikUUUUUUUiiik...
+..kkiiiiiiiiiikiiiiiiiiiikkkk
+..kmuuuuuuuuuuMuuuuuuuuuuGmMk
+.kmUUNNNUUUUUUMUNNNUUUUUUikMk
+.kmUUUUUUUUUUiMUUUUUUUUUUikMG
+.kmiiiiiiiiiiiMiiiiiiiiiiiGkk
+.kmmmmmmmmmmmmmmmmmmmmmmmMMGk
+.kGGGGGGGGGGGGGGGGGGGGGGGGGGk
+..kkMGkkkkkkkkkkkkkkkkkMGkkk.
+..kMGk.................kMGk..
+.kMGk...................kMk..
+.kMMGk.................kMMGk.
+.kkkkk.................kkkkk.
