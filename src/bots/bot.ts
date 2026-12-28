@@ -17,11 +17,16 @@ export class Bot {
 	#turn = 0;
 	#last: Input = { x: 0, y: 0 };
 	#steps = 0;
+	/** Where it was, how many times running it has pushed at something and got nowhere, how much longer it's walking around it, and which way. */
+	#was = { x: 0, y: 0 }; #pushed = 0; #aside = 0; #side = 1;
 	constructor(seed: number, private skill = 0.5) { this.#chance = { seed }; }
 
 	input(shift: Shift): Input {
 		// People don't react sixty times a second.
 		if (this.#steps++ % 3) return { x: this.#last.x, y: this.#last.y };
+		const p = shift.run.fight!.player;
+		this.#pushed = Math.hypot(this.#last.x, this.#last.y) > 0.5 && apart(p, this.#was) < 0.5 ? this.#pushed + 1 : 0;
+		this.#was = { x: p.x, y: p.y };
 		return (this.#last = this.#think(shift));
 	}
 
@@ -75,6 +80,14 @@ export class Bot {
 			act.special = close < 70 && p.specialWait <= 0;
 			act.bait = f.growth.length > 4 && p.baitWait <= 0;
 		}
+		// Pushing at something solid gets it nowhere, so it steps back and out into the open, and tries the other side if that's no better.
+		if (this.#pushed > 10) {
+			const at = f.things.filter((t) => content.things[t.kind]!.solid).sort((a, b) => apart(a, p) - apart(b, p))[0];
+			this.#side = this.#aside > 0 ? -this.#side : at && p.x < at.x ? -1 : 1;
+			this.#aside = 14;
+			this.#pushed = 0;
+		}
+		if (this.#aside-- > 0 && !threat) return { ...act, x: this.#side * 0.5, y: Math.sign((f.top + f.bottom) / 2 - p.y) * 0.85 };
 		// In a station there's room to stand and pick things off. On a train the trail does more, as it burns what's spat at her.
 		const still = f.kind === 'station';
 		const caught = trails ? f.growth.filter((e) => p.trail.some((t) => apart(t, e) < 12 + size(e.kind))).length : 0;

@@ -3,10 +3,12 @@ import { checkFight } from '../src/content/fight.ts';
 import { fightContent, REAL } from '../src/content/index.ts';
 import type { FightContent } from '../src/rules/content.ts';
 import { mix } from '../src/rules/growth.ts';
+import { STEP } from '../src/rules/fight.ts';
 import { hit } from '../src/rules/hits.ts';
+import type { Shift } from '../src/rules/shift.ts';
 import { strikeThing } from '../src/rules/surroundings.ts';
 import { across, atGap, loadsOf, nextCars } from '../src/rules/cars.ts';
-import { board, COIL, did, empty, f, HOME, put, RIVET, run, start, stations, thing, OPEN } from './rules.ts';
+import { board, COIL, did, empty, f, HOME, put, RIVET, run, start, stations, STILL, thing, OPEN } from './rules.ts';
 
 describe('cars', () => {
 	test('a real car is the same inside for everyone, whichever train it\'s on', () => {
@@ -349,4 +351,51 @@ test('the last train can go while you\'re on the platform, and nowhere else', ()
 	board(s);
 	s.turn('day');
 	expect(s.run.kind).toBe('owl');
+});
+
+describe('getting around what\'s solid', () => {
+	const cars = Object.keys(fightContent.rooms).filter((id) => fightContent.rooms[id]!.kind === 'car'), walkers = Object.keys(fightContent.enemies).filter((id) => !fightContent.enemies[id]!.rooted);
+	/** How long it takes to get to where she's standing, or as near as it likes to be, up to half a minute. */
+	function gets(s: Shift, kind: string, from: readonly [number, number], her: readonly [number, number]): number {
+		const { size, behavior } = fightContent.enemies[kind]!, near = behavior.do === 'spit' ? behavior.far + 5 : size + 8, p = f(s).player;
+		Object.assign(f(s), { growth: [], spits: [], left: 1e6 });
+		Object.assign(p, { x: her[0], y: her[1], still: 9, fire: 1e9, safe: 1e9 });
+		const e = put(s, kind, from[0], from[1], { stun: 0, timer: 1, second: 3 });
+		for (let t = 0; t < 30; t += STEP) { s.step(STILL); if (Math.hypot(e.x - p.x, e.y - p.y) < near) return t; }
+		return Infinity;
+	}
+	for (const room of cars) test(`nothing gets stuck in ${room}`, () => {
+		const { things } = fightContent.rooms[room]!, late: unknown[] = [];
+		for (const kind of walkers) {
+			const s = empty(), { width, top, bottom } = Object.assign(f(s), { room, width: fightContent.rooms[room]!.width, top: fightContent.rooms[room]!.top, bottom: fightContent.rooms[room]!.bottom });
+			for (const her of [[40, top + 24], [40, bottom - 5], [width / 2, 112], [146, bottom - 1], [width - 40, top + 24], [width - 40, bottom - 5]] as const) for (let x = 20; x < width - 20; x += 48) for (let y = top + 8; y < bottom; y += 14) {
+				// As far off as anything comes up. Whatever breaks is back in one piece each time.
+				if (Math.abs(x - her[0]) > 240) continue;
+				f(s).things = [];
+				for (const t of things) if (t.thing) thing(s, t.thing, t.x, t.y, t.size);
+				const t = gets(s, kind, [x, y], her);
+				if (t > 20) late.push([kind, x, y, her, t]);
+			}
+		}
+		expect(late).toEqual([]);
+	});
+	test('it walks around a row that stands against the wall, whichever side it\'s on', () => {
+		for (const kind of walkers.filter((id) => fightContent.enemies[id]!.behavior.do !== 'spit')) for (const [wall, y] of [['top', 74], ['bottom', 152]] as const) for (const way of [-1, 1]) {
+			const s = empty();
+			for (const x of [200, 222, 244]) thing(s, 'column', x, y, 14);
+			const t = gets(s, kind, [222 - way * 60, y], [222 + way * 60, y]);
+			expect([kind, wall, way, t < 12]).toEqual([kind, wall, way, true]);
+		}
+	});
+	test('shut in on every side, it climbs out', () => {
+		for (const kind of walkers) {
+			const s = empty();
+			for (let a = 0; a < 8; a++) thing(s, 'column', 100 + Math.cos(a * Math.PI / 4) * 26, 112 + Math.sin(a * Math.PI / 4) * 26, 10);
+			expect([kind, gets(s, kind, [100, 112], [300, 112]) < 20]).toEqual([kind, true]);
+		}
+	});
+	test('she can hit whatever is behind something solid', () => {
+		// Shots break anything that stops them, so there's nowhere to sit that no weapon reaches.
+		for (const [id, t] of Object.entries(fightContent.things)) if (t.stops?.includes('shots')) expect([id, !!t.health && t.hurtBy?.includes('strike')]).toEqual([id, true]);
+	});
 });

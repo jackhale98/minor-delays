@@ -43,6 +43,10 @@ export interface Growth {
 	/** Where it is in what it does: 0 is the start, and each behavior counts on from there. */
 	stage: number; timer: number; second: number; phase: number;
 	ax: number; ay: number;
+	/** Seconds it's been pushing at something solid and getting no closer. */
+	held: number;
+	/** Going around whatever held it up: which thing it's at the edge of now, which way around, how close it has to get before that counts as past it, and for how long so far. `over` is climbing over it instead, because there was no way around. */
+	round?: { thing: number; way: 1 | -1; within: number; spent: number; over: boolean };
 }
 
 export interface ThingHere {

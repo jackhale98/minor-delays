@@ -69,8 +69,9 @@ export function crash(s: Sim, e: Growth): boolean {
 
 /** How close anyone gets to either end of a room. */
 export const WALL = 14;
-/** Keeps someone out of whatever is solid. Where there's no room between it and the end wall, they slide past instead of getting stuck behind it. */
-export function keepOut(s: Sim, who: { x: number; y: number }, size: number): void {
+/** Keeps someone out of whatever is solid. Where there's no room between it and the end wall, they slide past instead of getting stuck behind it. Returns the last thing it kept them out of. */
+export function keepOut(s: Sim, who: { x: number; y: number }, size: number): ThingHere | null {
+	let at: ThingHere | null = null;
 	for (const t of s.fight.things) {
 		if (!thing(s, t).solid) continue;
 		const d = apart(who, t), room = t.size + size;
@@ -78,8 +79,10 @@ export function keepOut(s: Sim, who: { x: number; y: number }, size: number): vo
 			const x = t.x + (who.x - t.x) / d * room, held = clamp(x, WALL, s.fight.width - WALL), across = Math.abs(held - t.x);
 			who.y = held === x || across >= room ? t.y + (who.y - t.y) / d * room : t.y + (who.y < t.y ? -1 : 1) * Math.sqrt(room * room - across * across);
 			who.x = held;
+			at = t;
 		}
 	}
+	return at;
 }
 
 export function loosen(s: Sim): void {
