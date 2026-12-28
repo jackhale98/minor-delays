@@ -320,6 +320,8 @@ Most of the fighting happens in train cars, so each car is built from three laye
 | This trip | How packed it is, which enemies, any live alert | With the real train |
 | This shift | Powers offered, rare finds, who you meet | Every time you play |
 
+**Each car has to be somewhere.** The owner finds the insides dull, and they are: ten cars side by side are the same teal box, with a bare dark floor and all the variety in a strip along the wall. So a car's number also decides what kind of place it's become, such as a greenhouse, a kitchen or a workshop. You should know which from its light and its floor before you've read a thing, and each kind puts something on the floor that matters in the fight. The windows show where the train really is, and past Airport what time it is.
+
 The MBTA feed showed 611 different subway and trolley cars in November 2026, 94 of them on the Blue Line. Players can learn, name and trade notes about real cars, and may one day ride in one.
 
 The owner wants the outsides of the trains to be more charming and interesting too. They said yes to the drawings. *Suggested:* a car's number decides its body and its paint, so you know one when it pulls in. The loose things on it can change with the train, so nothing turns up twice in one.
