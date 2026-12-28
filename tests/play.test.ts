@@ -139,12 +139,12 @@ describe('what\'s kept on the device', () => {
 	test('a save from when each line had its own list still opens', () => {
 		const store = memory();
 		store.setItem('minor-delays.save', '{"version":1,"lit":{"Blue":["place-mvbcl","place-state"],"Orange":["place-state",7],"Red":"?"},"weapon":"rivet-gun","seen":["move"],"quiet":true}');
-		expect(load(store)).toEqual({ version: 2, lit: ['place-mvbcl', 'place-state'], weapon: 'rivet-gun', seen: ['move'], quiet: true, camp: null, purse: { cents: 0, tickets: {} }, skips: null });
+		expect(load(store)).toEqual({ version: 2, lit: ['place-mvbcl', 'place-state'], weapon: 'rivet-gun', seen: ['move'], quiet: true, camp: null, read: [], purse: { cents: 0, tickets: {} }, skips: null });
 	});
 	test('damage costs only the damaged part', () => {
 		const store = memory();
 		store.setItem('minor-delays.save', '{"lit":["place-aport",7],"weapon":3,"seen":null}');
-		expect(load(store)).toEqual({ version: 2, lit: ['place-aport'], weapon: '', seen: [], quiet: false, camp: null, purse: { cents: 0, tickets: {} }, skips: null });
+		expect(load(store)).toEqual({ version: 2, lit: ['place-aport'], weapon: '', seen: [], quiet: false, camp: null, read: [], purse: { cents: 0, tickets: {} }, skips: null });
 		store.setItem('minor-delays.save', '{oh no');
 		expect(load(store).lit).toEqual([]);
 	});

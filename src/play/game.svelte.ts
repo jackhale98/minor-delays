@@ -1,5 +1,6 @@
 import { art } from '../art/index.ts';
 import { fightContent, home, lines, map } from '../content/index.ts';
+import type { StationFacts } from '../content/types.ts';
 import { Scene, type TrainHere } from '../drawing/scene.ts';
 import type { TrainId } from '../drawing/trains.ts';
 import { across, atGap } from '../rules/cars.ts';
@@ -23,9 +24,9 @@ import { Version } from './version.ts';
 import { WallMap } from './wall-map.svelte.ts';
 import type { OnMap } from '../map/paint.ts';
 
-export type Screen = 'map' | 'weapons' | 'camp' | 'lit' | 'skip' | 'play' | 'paused' | 'choose' | 'fork' | 'end' | 'version';
+export type Screen = 'map' | 'weapons' | 'camp' | 'read' | 'books' | 'lit' | 'skip' | 'play' | 'paused' | 'choose' | 'fork' | 'end' | 'version';
 /** What the button by something on a lit platform says. */
-const USES = { map: 'Map', weapons: 'Workbench', lights: 'Lights off', camp: 'Camp' } as const;
+const USES = { map: 'Map', weapons: 'Workbench', lights: 'Lights off', camp: 'Camp', read: 'Read', books: 'Books' } as const;
 export interface BoardLine { trip: string; to: string; when: string; load: string; /** What it's carrying. */ cargo: string; here: boolean }
 
 const { line: LINE, station: HOME } = home;
@@ -51,6 +52,8 @@ const HINTS = {
 } as const;
 type Hint = keyof typeof HINTS;
 
+/** A station's page, as it's read. `shelved` is when it came off the shelf, so that's where it goes back. */
+export interface Page extends StationFacts { name: string; shelved: boolean }
 /** How big a car's picture gets on a button. Any bigger and two of them don't fit beside each other on a laptop. */
 const CAR = 3;
 /** A car to choose, as it's shown on screen. The picture's width is in the page's own pixels. */
@@ -118,7 +121,9 @@ export class Game {
 	waits = $state({ dash: 0, special: 0, bait: 0 });
 	/** For the screens between fights. */
 	offers = $state<string[]>([]); here = $state(''); hereLit = $state(false); hereHome = $state(false); hereAlert = $state(''); next = $state(''); ride = $state(''); aboard = $state(false); arrives = $state(''); from = $state<'stop' | 'wait' | 'aboard' | null>(null);
-	ended = $state({ home: false, trains: true, stops: 0, killed: 0, cleared: [] as string[], kept: [] as string[], lost: false }); opened = $state('');
+	ended = $state({ home: false, trains: true, stops: 0, killed: 0, cleared: [] as string[], kept: [] as string[], lost: false });
+	/** The station page she's holding, and the ones on the shelf, in the line's order. */
+	page = $state<Page | null>(null); shelf = $state<{ id: string; name: string }[]>([]);
 	/** What turned up at this stop, what she has on her, and what's at home. */
 	found = $state(''); pockets = $state<string[]>([]); purse = $derived(this.#says(this.save.purse));
 
@@ -496,12 +501,28 @@ export class Game {
 		if (this.begun !== begun) this.begun = begun;
 		if (near !== this.near) this.near = near;
 	}
+	/** Reads a station's page. The first time, it goes on the shelf at home. */
+	open(id: string): void {
+		const facts = lines.get(LINE)!.stations[id];
+		if (!facts) return;
+		this.page = { ...facts, name: this.#name(id), shelved: this.screen === 'books' };
+		if (!this.save.read.includes(id)) { this.save.read.push(id); this.#keep(); }
+		this.#sounds.play('choose');
+		this.#stop('read');
+	}
+	/** What's on the shelf at home. */
+	browse(): void {
+		this.shelf = this.line.stations.filter((s) => this.save.read.includes(s.id)).map(({ id, name }) => ({ id, name }));
+		this.#stop('books');
+	}
 	/** Uses whatever she's standing by: opens the map or the workbench, makes camp, or throws the switch. */
 	use(): void {
 		this.#look();
 		if (this.screen !== 'play' || !this.near) return;
 		if (this.#shift!.passing) { this.#shift!.request(); this.#say('Stop requested', 1.6); this.#pass(); this.#look(); return; }
 		const { does } = this.#shift!.near!;
+		if (does === 'read') return this.open(this.#shift!.here);
+		if (does === 'books') return this.browse();
 		if (does !== 'lights') { this.map.open(); this.#stop(does); this.#second(); return; }
 		this.#shift!.throwSwitch();
 		this.#sounds.play('choose');
@@ -654,7 +675,7 @@ export class Game {
 	/** The lights have just come on somewhere. */
 	#cleared(): void {
 		const { here } = this.#shift!;
-		Object.assign(this, { here: this.#name(here), opened: lines.get(LINE)!.stations[here]?.opened ?? '' });
+		this.here = this.#name(here);
 		this.#stop('lit');
 	}
 }

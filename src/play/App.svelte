@@ -36,7 +36,9 @@
 
 	const { controls } = game;
 	/** Closes a menu that can be closed without choosing. */
-	const back = () => { if (game.screen === 'version') game.later(); else if (game.screen === 'paused' || game.screen === 'weapons' || game.screen === 'camp' || game.screen === 'skip' || game.screen === 'lit') game.resume(); };
+	const back = () => { if (game.screen === 'version') game.later();
+		else if (game.screen === 'paused' || game.screen === 'weapons' || game.screen === 'camp' || game.screen === 'skip' || game.screen === 'lit' || game.screen === 'books' || (game.screen === 'read' && !game.page?.shelved)) game.resume();
+		else if (game.screen === 'read') game.browse(); };
 	/** A controller moves between buttons and presses them. Where a press could cost something, a button has to be picked first. */
 	game.onmenu = (choice) => {
 		if (!game.settled) return;

@@ -131,7 +131,7 @@ export type Spot = { x: number; y: number; size?: number } & ({ thing: string; r
 /** `home` is the platform you set off from with its lights on, and `stop` is any other platform with its lights on. Nothing grows in either. */
 export type RoomKind = 'car' | 'platform' | 'tunnel' | 'station' | 'home' | 'stop';
 /** Something to do on a lit platform, and where to stand to do it. `reach` is how near is near enough. */
-export interface Use { does: 'map' | 'weapons' | 'lights' | 'camp'; x: number; y: number; reach: number }
+export interface Use { does: 'map' | 'weapons' | 'lights' | 'camp' | 'read' | 'books'; x: number; y: number; reach: number }
 export interface Room {
 	kind: RoomKind;
 	name?: string;

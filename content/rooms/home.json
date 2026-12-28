@@ -19,6 +19,8 @@
   "uses": [
     { "does": "map", "x": 88, "y": 112, "reach": 30 },
     { "does": "weapons", "x": 194, "y": 112, "reach": 30 },
-    { "does": "lights", "x": 356, "y": 114, "reach": 24 }
+    { "does": "lights", "x": 356, "y": 114, "reach": 24 },
+    { "does": "books", "x": 266, "y": 112, "reach": 26 },
+    { "does": "read", "x": 112, "y": 158, "reach": 22 }
   ]
 }
