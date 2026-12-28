@@ -1,0 +1,65 @@
+import type { Art } from '../art/check.ts';
+import { type Frame, type Layer, note, type Palette, type Picture, stack } from '../art/grids.ts';
+import type { Pose } from './pose.ts';
+
+/** A drawing ready to put on screen. `x` and `y` are where its top left goes, from the spot it stands on. */
+export interface Sprite { image: HTMLCanvasElement; x: number; y: number }
+type Look = 'plain' | 'white';
+
+export function blank(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+	const c = document.createElement('canvas');
+	Object.assign(c, { width: Math.max(1, width), height: Math.max(1, height) });
+	const g = c.getContext('2d')!;
+	g.imageSmoothingEnabled = false;
+	return [c, g];
+}
+/** Colors in a picture. Everything is drawn facing right and mirrored for left, around the spot it stands on. */
+function paint(p: Picture, palette: Palette, left: boolean, look: Look): Sprite {
+	const [image, g] = blank(p.width, p.height);
+	for (const [k, letter] of p.at) {
+		const [x, y] = k.split(',').map(Number) as [number, number], i = x - p.x;
+		g.fillStyle = look === 'white' ? '#fff' : palette[letter] ?? '#f0f';
+		g.fillRect(left ? p.width - 1 - i : i, y - p.y, 1, 1);
+	}
+	return { image, x: left ? -(p.x + p.width) : p.x, y: p.y };
+}
+
+/** Makes each drawing once, the first time it's needed. */
+export class Sprites {
+	readonly #made = new Map<string, Sprite>();
+	constructor(readonly art: Art) {}
+
+	#make(key: string, picture: () => Picture, left: boolean, look: Look): Sprite {
+		const name = `${key}/${left}/${look}`;
+		let made = this.#made.get(name);
+		if (!made) this.#made.set(name, made = paint(picture(), this.art.palette, left, look));
+		return made;
+	}
+	/** Growth, things and tools: they stand on the middle of their bottom row. */
+	still(kind: 'enemies' | 'things' | 'tools', id: string, frame: string, left = false, look: Look = 'plain'): Sprite {
+		return this.#make(`${kind}/${id}/${frame}`, () => {
+			const sheet = this.art[kind][id]!, f = sheet.frames[frame] ?? Object.values(sheet.frames)[0]!, rise = note(sheet.notes, 'rise', 0), foot = note(sheet.notes, 'foot', 0);
+			const rows = [...Array<string>(rise).fill(f.rows[0]!), ...f.rows];
+			return stack([{ rows, x: -Math.floor(rows[0]!.length / 2), y: foot - rows.length }]);
+		}, left, look);
+	}
+	/** Someone, with whatever is in their hands: the weapon behind them, the lantern in front, and one dark outline round it all. */
+	person(id: string, weapon: string, pose: Pose, look: Look = 'plain'): Sprite {
+		const sheet = this.art.people[id]!, name = pose.frames.find((f) => sheet.frames[f]) ?? Object.keys(sheet.frames)[0]!, frame = sheet.frames[name]!;
+		return this.#make(`people/${id}/${name}/${weapon}/${pose.light}/${pose.flash}`, () => {
+			const feet = note(sheet.notes, 'feet', 0), floor = frame.rows.length, layers: Layer[] = [], held = frame.notes.weapon, lantern = frame.notes.lantern;
+			const pin = (f: Frame, x: number, y: number, name = 'pin'): Layer => ({ rows: f.rows, x: x - note(f.notes, name, 0), y: y - note(f.notes, name, 0, 1) });
+			if (held) {
+				const drawings = this.art.weapons[weapon]!.frames, f = drawings[held[0]!]!, hand = pin(f, Number(held[1]), Number(held[2]));
+				layers.push(hand);
+				if (pose.flash && drawings.flash && f.notes.muzzle) layers.push(pin(drawings.flash, hand.x + note(f.notes, 'muzzle', 0), hand.y + note(f.notes, 'muzzle', 0, 1)));
+			}
+			layers.push({ rows: frame.rows, x: 0, y: 0 });
+			if (lantern) {
+				const { frames, notes } = this.art.tools.lantern!;
+				layers.push({ rows: frames[pose.light]!.rows, x: Number(lantern[0]) - note(notes, 'pin', 0), y: Number(lantern[1]) - note(notes, 'pin', 0, 1) });
+			}
+			return stack(layers.map((l) => ({ ...l, x: l.x - feet, y: l.y - floor })), 'k');
+		}, pose.left, look);
+	}
+}

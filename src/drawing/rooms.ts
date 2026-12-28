@@ -1,0 +1,147 @@
+import type { Palette } from '../art/grids.ts';
+import type { RoomKind } from '../rules/content.ts';
+import { block, type Canvas, dice, letter, spread } from './paint.ts';
+import { blank } from './sprites.ts';
+import { ROOM } from './view.ts';
+
+// These rooms are stand-ins from the feel test. The real cars and stations come in the Look stage, from photos of the real ones.
+
+/** What a room needs to know about where it is. */
+export interface Where { kind: RoomKind; width: number; top: number; bottom: number; open: boolean; /** The station's name, for its sign. */ name: string; /** The line's color. */ color: string; doors: number[] }
+export interface Painted { image: HTMLCanvasElement; /** How it looks once the station runs again. */ lit: HTMLCanvasElement | null; above: string; below: string }
+
+const DARK = { ink: '#04161b', deep: '#0c2830', wall: '#17414c', edge: '#2a6674', floor: '#20404a', brass: '#d6b24a' };
+
+/** Inside the car. The windows are holes, so the tunnel can run past behind them. */
+function car(g: Canvas, w: Where, palette: Palette, roll: () => number): void {
+	const { width, top, bottom } = w, sill = top - 2;
+	block(g, DARK.wall, 0, 0, width, sill);
+	block(g, '#0f303a', 0, 0, width, 9);
+	block(g, DARK.brass, 0, 9, width, 1);
+	for (let i = 0, x = 14; x < width - 40; x += 62, i++) {
+		if (i % 3 === 1) {
+			block(g, DARK.deep, x - 4, 12, 52, sill - 12);
+			for (const side of [x, x + 23]) { block(g, DARK.edge, side, 14, 21, sill - 14); g.clearRect(side + 4, 19, 13, 25); }
+			block(g, DARK.brass, x + 21, 14, 2, sill - 14);
+			block(g, palette.a!, x + 19, 10, 6, 2);
+		} else {
+			block(g, DARK.deep, x - 2, 15, 48, 28);
+			g.clearRect(x, 17, 44, 24);
+			block(g, '#e8f2ea', x + 4, 11, 14, 3);
+			block(g, palette.u!, x + 20, 11, 9, 3);
+			block(g, palette.U!, x - 4, 46, 52, 12);
+			block(g, palette.u!, x - 4, 46, 52, 3);
+			block(g, palette.i!, x - 4, 58, 52, sill - 58);
+			for (let s = 0; s < 3; s++) block(g, palette.i!, x + 12 + s * 17, 47, 1, 10);
+			if (roll() < 0.6) spread(g, palette, roll, x + roll() * 40, 50, 26, true);
+		}
+	}
+	block(g, DARK.floor, 0, sill, width, bottom + 3 - sill);
+	for (let i = 0; i < width * 1.4; i++) block(g, roll() < 0.5 ? '#26505b' : '#1a363f', roll() * width, sill + roll() * (bottom - sill), 1 + roll() * 2, 1);
+	block(g, '#2b5b67', 0, sill, width, 1);
+	block(g, DARK.brass, 0, bottom + 1, width, 2);
+	block(g, DARK.deep, 0, bottom + 3, width, ROOM - bottom);
+	block(g, DARK.wall, 0, bottom + 6, width, 3);
+	for (let i = 0; i < 5; i++) spread(g, palette, roll, roll() * width, top + 6 + roll() * (bottom - top - 12), 9, false);
+	for (const x of [0, width - 8]) block(g, DARK.deep, x, 0, 8, ROOM);
+	for (const x of [8, width - 10]) block(g, DARK.edge, x, 9, 2, bottom - 6);
+}
+
+/** A platform: the track along the top, the name on the wall, the yellow edge. */
+function station(g: Canvas, w: Where, palette: Palette, roll: () => number, lit: boolean): void {
+	const { width, open, top } = w, pick = (on: string, off: string) => (lit ? on : off);
+	if (open) {
+		block(g, pick('#2d5f86', '#0a2b3a'), 0, 0, width, 40);
+		for (let i = 0; i < 60; i++) block(g, pick('#cfe6f2', '#3d7180'), roll() * width, roll() * 26, 1, 1);
+		block(g, pick('#e8f2ea', '#5b8a90'), width * 0.7, 6, 7, 7);
+		for (let x = 0; x < width; x += 9 + roll() * 16) block(g, pick('#1f4668', '#071f2a'), x, 22 + roll() * 8, 10 + roll() * 14, 20);
+		if (lit) for (let i = 0; i < 40; i++) block(g, '#ffd98a', roll() * width, 28 + roll() * 8, 1, 1);
+		block(g, pick('#3f7a86', '#0f3641'), 0, 38, width, 5);
+	} else {
+		block(g, pick('#d9e8df', DARK.wall), 0, 0, width, 43);
+		for (let y = 0; y < 43; y += 6) for (let x = (y / 6) % 2 ? 0 : -6; x < width; x += 12) { block(g, pick('#bcd2c8', '#12343d'), x, y, 12, 1); block(g, pick('#bcd2c8', '#12343d'), x, y, 1, 6); }
+	}
+	block(g, pick(palette.u!, '#1b4a72'), 0, 13, width, 11);
+	const sign = letter(null, w.name, 0, 0, '') + 12;
+	for (let x = 80; x < width; x += Math.max(150, sign + 40)) {
+		block(g, pick(w.color, '#0f2f49'), x - sign / 2, 12, sign, 13);
+		letter(g, w.name, x, 16, pick('#ffffff', '#7fa3b4'));
+	}
+	block(g, '#0a1c22', 0, 43, width, 15);
+	for (let x = 0; x < width; x += 8) block(g, '#2a2a26', x, 47, 5, 8);
+	for (const y of [48, 53]) block(g, pick('#b9c6c6', '#4d6467'), 0, y, width, 1);
+	block(g, pick('#8fa8a4', DARK.deep), 0, 58, width, 2);
+	block(g, pick(palette.y!, palette.V!), 0, 60, width, 5);
+	for (let x = 1; x < width; x += 3) block(g, pick('#d9a91f', '#6a5a28'), x, 62, 1, 1);
+	block(g, pick('#7f9c9a', '#1d3f49'), 0, top - 1, width, ROOM - top + 1);
+	for (let y = top - 1, row = 0; y < ROOM; y += 14, row++) for (let x = row % 2 ? 0 : -12; x < width; x += 24) block(g, pick('#8daba7', '#234a55'), x, y, 23, 13);
+	if (!lit) for (let i = 0; i < 14; i++) spread(g, palette, roll, roll() * width, roll() < 0.4 ? 30 + roll() * 12 : 80 + roll() * 90, 13, false);
+}
+
+/** The tunnel on foot: rails underfoot, lamps dead. */
+function tunnel(g: Canvas, w: Where, palette: Palette, roll: () => number): void {
+	const { width, open, top } = w, wall = top - 8;
+	if (open) {
+		block(g, '#0a2b3a', 0, 0, width, wall);
+		for (let i = 0; i < 80; i++) block(g, '#3d7180', roll() * width, roll() * 34, 1, 1);
+		block(g, '#cfe0d8', width * 0.6, 8, 8, 8);
+		for (let x = 0; x < width; x += 9 + roll() * 14) block(g, '#071f2a', x, 34 + roll() * 8, 12 + roll() * 12, 26);
+		for (let x = 0; x < width; x += 3) block(g, '#1b4a44', x, 54 - roll() * 6, 1, 10);
+	} else {
+		block(g, '#12343d', 0, 0, width, wall);
+		for (let x = 0; x < width; x += 46) { block(g, DARK.deep, x, 0, 8, wall); block(g, '#1d4a55', x + 8, 0, 2, wall); block(g, '#2a3f3a', x + 22, 14, 6, 3); }
+		block(g, DARK.deep, 0, 26, width, 2);
+		for (const y of [34, 37]) block(g, '#5f777c', 0, y, width, 1);
+	}
+	block(g, '#17303a', 0, wall, width, ROOM - wall);
+	for (let i = 0; i < width * 2.4; i++) block(g, ['#1e3c47', '#122830', '#26505b'][Math.floor(roll() * 3)]!, roll() * width, wall + 2 + roll() * 116, 2, 1);
+	for (let x = 0; x < width; x += 14) { block(g, '#3a2f26', x, 84, 7, 62); block(g, '#4c3e32', x, 84, 7, 2); }
+	for (const y of [94, 134]) { block(g, '#0c1a20', 0, y + 2, width, 2); block(g, '#8ba0a2', 0, y, width, 2); }
+	block(g, '#5a4a20', 0, 158, width, 4);
+	block(g, palette.V!, 0, 158, width, 1);
+	for (let i = 0; i < width / 46; i++) spread(g, palette, roll, roll() * width, roll() < 0.5 ? 40 + roll() * 20 : 150 + roll() * 24, 18, true);
+}
+
+export function paintRoom(w: Where, palette: Palette): Painted {
+	const make = (lit: boolean) => {
+		const [image, g] = blank(w.width, ROOM), roll = dice(w.name + w.kind);
+		if (w.kind === 'car') car(g, w, palette, roll);
+		else if (w.kind === 'tunnel') tunnel(g, w, palette, roll);
+		else station(g, w, palette, roll, lit);
+		return image;
+	};
+	const outside = w.open && w.kind !== 'car';
+	return { image: make(false), lit: w.kind === 'station' ? make(true) : null, above: w.kind === 'car' ? '#0f303a' : outside ? '#0a2b3a' : '#12343d', below: w.kind === 'car' ? DARK.deep : w.kind === 'tunnel' ? '#17303a' : '#1d3f49' };
+}
+
+/** What runs past the windows: lamps in the tunnel, or the marsh and the town at night. `gone` is how far the train has come. */
+export function outside(g: Canvas, columns: number, open: boolean, gone: number, speed: number): void {
+	const wrap = (v: number, by: number) => ((v % by) + by) % by, span = columns + 80;
+	if (!open) {
+		block(g, '#081d24', 0, 0, columns, 64);
+		for (let i = 0; i < span / 57; i++) { const x = wrap(i * 57 - gone * 3, Math.ceil(span / 57) * 57) - 40; block(g, '#0f3641', x + 20, 0, 5, 64); block(g, speed > 60 ? '#ffb837' : '#c98f1b', x, 24, 3 + speed * 0.08, 2); }
+		return;
+	}
+	block(g, '#0a2b3a', 0, 0, columns, 64);
+	block(g, '#cfe0d8', columns * 0.7, 19, 6, 6);
+	const homes = Math.ceil(span / 19);
+	for (let i = 0; i < homes; i++) { const x = wrap(i * 19 - gone * 0.25, homes * 19) - 20, h = 5 + (i * 7 + 3) % 9; block(g, '#071f2a', x, 33 - h, 15, h + 4); if (h > 8) block(g, '#ffd98a', x + 4, 28, 1, 1); }
+	block(g, '#17505a', 0, 36, columns, 3);
+	block(g, '#0d2f33', 0, 39, columns, 25);
+	for (let i = 0; i < span / 11; i++) block(g, '#1b4a44', wrap(i * 11 - gone * 1.4, Math.ceil(span / 11) * 11) - 10, 38 + (i * 5) % 7, 1, 9);
+}
+
+/** A train standing at the platform, seen from the platform. */
+export function paintTrain(w: Where, palette: Palette): HTMLCanvasElement {
+	const { width, doors } = w, [image, g] = blank(width, 52);
+	block(g, '#e8f2ea', 0, 2, width, 44);
+	block(g, '#b9cbc7', 0, 0, width, 3);
+	block(g, palette.u!, 0, 30, width, 9);
+	block(g, palette.y!, 0, 39, width, 2);
+	block(g, palette.k!, 0, 46, width, 6);
+	block(g, '#7d9694', 0, 43, width, 3);
+	for (let x = 12; x < width - 30; x += 40) { block(g, '#10333d', x, 9, 28, 17); block(g, '#ffe9ad', x + 1, 10, 26, 15); block(g, '#c9b27a', x + 1, 21, 26, 4); }
+	for (const d of doors) { block(g, '#8ea6a4', d - 17, 5, 34, 41); block(g, '#10333d', d - 14, 7, 28, 39); }
+	for (const x of [0, width - 3]) block(g, palette.k!, x, 0, 3, 46);
+	return image;
+}

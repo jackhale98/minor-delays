@@ -1,0 +1,25 @@
+# A stand-in from the feel test, until the real one is drawn and approved.
+# rate: frames a second. hop: how far it bounces. glow: the color it gives off, how far, and how high up it is. see: how far it lights the dark.
+
+rate 7
+hop 2
+glow P 14 5
+see 13
+
+[move1]
+....PPP....
+..PPhhPPp..
+.PPhlhPPPp.
+.PPPPPPPpp.
+ppPkPPkPpp.
+.p.pp.pp.pp
+p..p..p...p
+
+[move2]
+...........
+...PPPPP...
+..PhhPPPp..
+.PPhlhPPPp.
+.PPkPPkPpp.
+pp.pp.pp.p.
+.p..pp..pp.

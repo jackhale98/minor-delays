@@ -1,0 +1,4 @@
+# A stand-in from the feel test, until the real one is drawn and approved.
+# Water is drawn to size from these two colors: the water, and the light on it.
+
+water t T

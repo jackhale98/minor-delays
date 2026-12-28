@@ -1,0 +1,42 @@
+import type { FightContent } from '../rules/content.ts';
+import type { Palette, Sheet } from './grids.ts';
+
+export type Folder = Record<string, Sheet>;
+export interface Art { palette: Palette; people: Folder; weapons: Folder; tools: Folder; enemies: Folder; things: Folder }
+
+/** The frames each kind of art can't do without. */
+const NEEDS = { people: ['stand1', 'walk1'], weapons: ['down', 'level', 'kick'], enemies: ['move1'], things: ['whole'] } as const;
+const TOOLS = { lantern: ['low', 'some', 'more', 'full'], cell: ['whole', 'lit'] };
+
+/** Everything wrong with the art, as sentences. */
+export function checkArt(art: Art, content: FightContent): string[] {
+	const problems: string[] = [], say = (text: string) => void problems.push(text);
+	const { palette, ...folders } = art;
+	for (const [kind, folder] of Object.entries(folders) as [keyof typeof folders, Folder][]) for (const [id, { frames }] of Object.entries(folder)) for (const [name, { rows }] of Object.entries(frames)) {
+		const where = `art/${kind}/${id} [${name}]`, strange = new Set(rows.join('').replace(/\./g, '').split('').filter((letter) => !palette[letter]));
+		if (!rows.length) say(`${where} is empty.`);
+		if (new Set(rows.map((r) => r.length)).size > 1) say(`${where}: its rows aren't all the same length.`);
+		if (strange.size) say(`${where}: ${[...strange].join(' and ')} ${strange.size > 1 ? "aren't" : "isn't"} in the palette.`);
+	}
+	const need = (kind: keyof typeof folders, id: string, names: readonly string[]) => {
+		const sheet = folders[kind][id];
+		if (!sheet) say(`There's no art/${kind}/${id}.txt.`);
+		else for (const name of names) if (!sheet.frames[name]) say(`art/${kind}/${id}: it needs a frame called [${name}].`);
+	};
+	for (const id of Object.keys(content.weapons)) need('weapons', id, NEEDS.weapons);
+	for (const id of Object.keys(content.enemies)) need('enemies', id, NEEDS.enemies);
+	for (const [id, t] of Object.entries(content.things)) {
+		need('things', id, t.wet ? [] : NEEDS.things);
+		if (t.wet && art.things[id] && !art.things[id].notes.water?.every((letter) => palette[letter])) say(`art/things/${id}: something wet needs a "water" note with two letters from the palette.`);
+	}
+	for (const [id, names] of Object.entries(TOOLS)) need('tools', id, names);
+	for (const [id, { notes, frames }] of Object.entries(art.people)) {
+		need('people', id, NEEDS.people);
+		if (typeof notes.feet?.[0] !== 'number') say(`art/people/${id}: it needs a "feet" note, the column between the feet.`);
+		for (const [name, f] of Object.entries(frames)) {
+			const pose = f.notes.weapon?.[0];
+			if (pose !== undefined) for (const [weapon, sheet] of Object.entries(art.weapons)) if (!sheet.frames[pose]) say(`art/people/${id} [${name}] holds a weapon "${pose}", which art/weapons/${weapon} doesn't have.`);
+		}
+	}
+	return problems;
+}

@@ -1,0 +1,294 @@
+import type { Art } from '../art/check.ts';
+import { note } from '../art/grids.ts';
+import type { FightContent } from '../rules/content.ts';
+import { STEP } from '../rules/fight.ts';
+import { clamp } from '../rules/hits.ts';
+import type { Fight, Growth, Run, Shot, ThingHere } from '../rules/state.ts';
+import { Effects } from './effects.ts';
+import { block, line, oval, ring } from './paint.ts';
+import { type Memory, pose, remember, watch } from './pose.ts';
+import { outside, type Painted, paintRoom, paintTrain, type Where } from './rooms.ts';
+import { blank, type Sprite, Sprites } from './sprites.ts';
+import { camera, fit, ROOM, type View } from './view.ts';
+
+/** A train at the platform: how far along it is, in game pixels from where it stops, and whether its doors are open. */
+export interface TrainHere { x: number; open: boolean }
+export interface Station { name: string; color: string }
+/** What the rules don't know, and the picture needs. */
+export interface Extras { train: TrainHere | null; /** Nothing is running, so the ends of the platform are ways out. */ exits: boolean; stick: { x: number; y: number; pushX: number; pushY: number } | null }
+
+const PERSON = 'track-walker';
+/** Shots leave the muzzle and sink to the height of the growth. */
+const FLIGHT = { from: 10, to: 5, over: 26 };
+const GLOW = 0.26;
+
+function glow(color: string, r: number): HTMLCanvasElement {
+	const [c, g] = blank(r * 2, r * 2), fade = g.createRadialGradient(r, r, 0, r, r, r);
+	fade.addColorStop(0, color);
+	fade.addColorStop(1, 'transparent');
+	g.fillStyle = fade;
+	g.fillRect(0, 0, r * 2, r * 2);
+	return c;
+}
+
+/** Draws one shift. Call `step` after every step of the rules and `draw` for every frame on screen. */
+export class Scene {
+	view: View = fit(852, 393);
+	readonly #g: CanvasRenderingContext2D;
+	readonly #sprites: Sprites;
+	readonly #glows = new Map<string, HTMLCanvasElement>();
+	readonly #from = new WeakMap<Shot, { x: number; y: number }>();
+	#shade = blank(1, 1);
+	#clear = { left: 0, right: 0, top: 0 };
+	#fight: Fight | null = null;
+	#room: Painted | null = null;
+	#train: HTMLCanvasElement | null = null;
+	#effects: Effects;
+	#who: Memory = remember();
+	#speed = 0; #gone = 0; #lit = 0; #camera = 0;
+
+	constructor(readonly canvas: HTMLCanvasElement, readonly art: Art, readonly content: FightContent, /** Less movement, for people who ask their phone for that. */ readonly calm = false) {
+		this.#g = canvas.getContext('2d', { alpha: false })!;
+		this.#sprites = new Sprites(art);
+		this.#effects = new Effects(art);
+	}
+
+	/** The size of the screen in its own pixels, and how much of each side a notch covers. */
+	resize(width: number, height: number, clear = { left: 0, right: 0, top: 0 }): View {
+		const v = this.view = fit(width, height), up = (n: number) => Math.ceil(n / v.scale);
+		Object.assign(this.canvas, { width: v.columns, height: v.rows });
+		this.#g.imageSmoothingEnabled = false;
+		this.#shade = blank(v.columns, v.rows);
+		this.#clear = { left: up(clear.left), right: up(clear.right), top: up(clear.top) };
+		return v;
+	}
+
+	#enter(run: Run, here: Station): void {
+		const fight = run.fight!, room = this.content.rooms[fight.room]!;
+		const where: Where = { kind: fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, doors: room.doors ?? [] };
+		this.#fight = fight;
+		this.#room = paintRoom(where, this.art.palette);
+		this.#train = fight.kind === 'platform' ? paintTrain(where, this.art.palette) : null;
+		this.#effects = new Effects(this.art);
+		this.#who = Object.assign(remember(), { x: fight.player.x, y: fight.player.y });
+		this.#speed = this.#gone = this.#lit = 0;
+	}
+
+	/** After each step of the rules. */
+	step(run: Run, here: Station): void {
+		const { fight } = run;
+		if (!fight) return;
+		if (fight !== this.#fight) this.#enter(run, here);
+		watch(this.#who, fight, STEP);
+		for (const h of fight.happened) this.#effects.happen(h);
+		this.#effects.step(STEP);
+		const braking = fight.stopping || fight.lurch > 0;
+		this.#speed += ((braking ? 0 : 130) - this.#speed) * STEP * (braking ? 5 : 0.9);
+		this.#gone += this.#speed * STEP * (run.direction ? 1 : -1);
+		if (fight.over === 'lit') this.#lit = Math.min(1, this.#lit + STEP * 0.8);
+	}
+
+	draw(run: Run, here: Station, extras: Extras): void {
+		const { fight } = run, g = this.#g, { view } = this, { columns, rows, drop } = view;
+		if (!fight) return;
+		if (fight !== this.#fight) this.#enter(run, here);
+		const p = fight.player, room = this.#room!, shake = this.calm ? 0 : this.#effects.shake, now = fight.time;
+		const rumble = fight.kind === 'car' && this.#speed > 40 && !this.calm ? Math.round(Math.sin(now * 23) * 0.5) : 0;
+		this.#camera = camera(p.x, fight.width, columns, this.#clear.left, this.#clear.right);
+		const cx = this.#camera + Math.round((Math.random() - 0.5) * shake), cy = -drop + Math.round((Math.random() - 0.5) * shake) + rumble;
+		g.setTransform(1, 0, 0, 1, 0, 0);
+		block(g, '#04161b', 0, 0, columns, rows);
+		if (fight.kind === 'car') { g.setTransform(1, 0, 0, 1, 0, -cy); outside(g, columns, fight.open, this.#gone, this.#speed); }
+		g.setTransform(1, 0, 0, 1, -cx, -cy);
+		block(g, room.above, 0, -60, fight.width, 60);
+		block(g, room.below, 0, ROOM, fight.width, 60);
+		g.drawImage(room.image, 0, 0);
+		if (this.#lit > 0 && room.lit) { g.globalAlpha = this.#lit; g.drawImage(room.lit, 0, 0); g.globalAlpha = 1; }
+		if (fight.kind === 'platform') this.#platform(fight, extras);
+		this.#floor(fight);
+		this.#standing(run, fight);
+		this.#air(fight);
+		this.#dark(fight, extras, cx, cy);
+		this.#glowing(fight);
+		g.setTransform(1, 0, 0, 1, 0, 0);
+		this.#health(run);
+		if (extras.stick) this.#stick(extras.stick);
+	}
+
+	#put(s: Sprite, x: number, y: number): void { this.#g.drawImage(s.image, Math.round(x) + s.x, Math.round(y) + s.y); }
+	#shadow(x: number, y: number, width: number): void { const g = this.#g; g.globalAlpha = 0.4; oval(g, '#04161b', x, y, width / 2, 1.5); g.globalAlpha = 1; }
+	#blink(times: number, now = this.#fight!.time): boolean { return !this.calm && Math.floor(now * times) % 2 === 1; }
+
+	#platform(fight: Fight, { train, exits }: Extras): void {
+		const g = this.#g, doors = this.content.rooms[fight.room]!.doors ?? [], arrow = this.art.palette[this.#blink(3) ? 'y' : 'Y']!;
+		if (train && this.#train) {
+			g.drawImage(this.#train, Math.round(train.x), 6);
+			if (train.open) for (const d of doors) {
+				block(g, '#17414c', d - 13, 13, 26, 38);
+				block(g, '#ffe9ad', d - 13, 13, 26, 3);
+				for (const [i, w] of [10, 6, 2].entries()) block(g, arrow, d - w / 2, 57 - i * 2, w, 2);
+			}
+		}
+		if (exits) for (const [x, way] of [[12, -1], [fight.width - 12, 1]] as const) for (const [i, h] of [10, 6, 2].entries()) block(g, arrow, x + way * i * 2, (fight.top + fight.bottom) / 2 - h / 2, 2, h);
+	}
+
+	/** Everything flat: water, live floor, trails, and warnings of what's about to come up. */
+	#floor(fight: Fight): void {
+		const g = this.#g, { palette } = this.art, p = fight.player;
+		for (const t of fight.things) {
+			const wet = this.art.things[t.kind]!.notes.water;
+			if (!wet) continue;
+			const live = t.live !== null && this.#blink(24), left = t.left === null ? 1 : Math.min(1, t.left), down = t.size / 1.7;
+			g.globalAlpha = 0.8 * left;
+			oval(g, live ? '#d8f6ff' : palette[wet[0]!]!, t.x, t.y, t.size, down);
+			g.globalAlpha = left;
+			for (const [x, y, w] of [[-0.4, -0.4, 0.5], [0.15, 0.3, 0.35]] as const) block(g, palette[wet[1]!]!, t.x + t.size * x, t.y + down * y, t.size * w, 1);
+			g.globalAlpha = 1;
+		}
+		for (const s of fight.sparks) {
+			const on = s.left < 1.5;
+			if (on) { g.globalAlpha = 0.4; oval(g, palette.y!, s.x, s.y, 18, 11); g.globalAlpha = 1; }
+			ring(g, on ? '#ffffff' : palette.a!, s.x, s.y, 18, 11);
+			if (on && !this.calm) for (let i = 0; i < 3; i++) block(g, '#ffffff', s.x + (Math.random() - 0.5) * 30, s.y + (Math.random() - 0.5) * 16, 2, 1);
+		}
+		for (const m of fight.coming) {
+			const r = 4 + m.left * 7, color = palette[this.#blink(12) ? 'P' : 'p']!;
+			for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + m.left * 3; block(g, color, Math.round(m.x + Math.cos(a) * r), Math.round(m.y + Math.sin(a) * r * 0.6), 2, 2); }
+			block(g, color, m.x - 1, m.y - 1, 3, 2);
+		}
+		for (const at of p.trail) block(g, !this.calm && Math.random() < 0.3 ? '#ffffff' : p.charge >= 1 ? palette.y! : '#59b8ff', at.x - 1, at.y - 1, 3, 2);
+		if (!fight.over) for (let i = 0, n = 16; i < n; i++) {
+			const a = -Math.PI / 2 + i / n * Math.PI * 2, on = i < Math.round(p.charge * n);
+			g.globalAlpha = on ? 1 : 0.35;
+			block(g, on ? palette[p.charge >= 1 ? 'l' : 'y']! : '#04161b', Math.round(p.x + Math.cos(a) * 12), Math.round(p.y + Math.sin(a) * 6), 2, 1);
+			g.globalAlpha = 1;
+		}
+	}
+
+	/** Everything that stands up, from the back of the room to the front. */
+	#standing(run: Run, fight: Fight): void {
+		const p = fight.player, all: [number, () => void][] = [[p.y, () => this.#you(run, fight)]];
+		for (const t of fight.things) if (!this.art.things[t.kind]!.notes.water) all.push([t.y, () => this.#thing(fight, t)]);
+		for (const e of fight.growth) all.push([e.y, () => this.#growth(fight, e)]);
+		for (const h of fight.hearts) if (h.left > 2 || !this.#blink(8, h.left)) all.push([h.y, () => { this.#shadow(h.x, h.y, 6); this.#put(this.#sprites.still('tools', 'cell', 'whole'), h.x, h.y - 2 + (this.calm ? 0 : Math.sin(fight.time * 5) * 1.5)); }]);
+		const { bait } = fight;
+		if (bait) all.push([bait.y, () => { this.#shadow(bait.x, bait.y, 8); this.#put(this.#sprites.still('tools', 'cell', Math.floor(bait.left * (6 + (3.4 - bait.left) * 4)) % 2 ? 'lit' : 'whole'), bait.x, bait.y); }]);
+		for (const [, draw] of all.sort((a, b) => a[0] - b[0])) draw();
+	}
+	#you(run: Run, fight: Fight): void {
+		const p = fight.player, how = pose(this.#who, fight), hurt = this.#who.hurt;
+		if (hurt > 0.3 && p.safe > 0 && hurt < 1.1 && !fight.over && this.#blink(16)) return;
+		this.#shadow(p.x, p.y - 1, 14);
+		this.#put(this.#sprites.person(PERSON, run.weapon, how, hurt < 0.07 && !this.calm ? 'white' : 'plain'), p.x, p.y);
+	}
+	#thing(fight: Fight, t: ThingHere): void {
+		const g = this.#g, { health } = this.content.things[t.kind]!, worn = t.health !== null && t.health < (health ?? 0), s = this.#sprites.still('things', t.kind, worn ? 'worn' : 'whole');
+		if (!this.art.things[t.kind]!.notes.rise) this.#shadow(t.x, t.y + 1, t.size * 2 + 4);
+		// A wide one lets you see who's behind it.
+		const behind = s.image.width > 6 && [fight.player, ...fight.growth].some((e) => e.y < t.y && t.y - e.y < s.image.height && Math.abs(e.x - t.x) < s.image.width / 2 + 9);
+		if (behind) g.globalAlpha = 0.45;
+		this.#put(s, t.x, t.y);
+		g.globalAlpha = 1;
+	}
+	#growth(fight: Fight, e: Growth): void {
+		const g = this.#g, { palette } = this.art, sheet = this.art.enemies[e.kind]!, { behavior, rooted, size } = this.content.enemies[e.kind]!, poised = e.stage === 1 && !e.asleep;
+		// A rush shows where it's going, and turns white when it can't be changed any more.
+		if (behavior.do === 'lunge' && poised) { const set = e.timer < 0.3; for (let i = 8; i < 120; i += set ? 5 : 8) block(g, set ? '#ffffff' : palette.P!, e.x + e.ax * i, e.y - 3 + e.ay * i, 2, 2); }
+		const frames = Object.keys(sheet.frames).filter((n) => n.startsWith('move')).length, name = e.asleep && sheet.frames.asleep ? 'asleep' : poised && sheet.frames.poised ? 'poised' : `move${1 + (e.asleep ? 0 : Math.floor(e.phase * note(sheet.notes, 'rate', 4)) % frames)}`;
+		const s = this.#sprites.still('enemies', e.kind, name, e.face < 0, this.#effects.flash.has(e.id) ? 'white' : 'plain');
+		const jitter = this.calm || e.asleep ? 0 : e.stun > 0 ? Math.random() * 2 - 1 : poised ? Math.random() - 0.5 : 0, hop = e.asleep || this.calm ? 0 : Math.abs(Math.sin(e.phase * 9)) * note(sheet.notes, 'hop', 0);
+		this.#shadow(e.x, e.y, rooted ? size * 2.6 : s.image.width - 3);
+		if (e.asleep) g.globalAlpha = 0.6;
+		this.#put(s, e.x + jitter, e.y - hop + (rooted ? 2 : 0));
+		g.globalAlpha = 1;
+		if (e.asleep) { const z = (fight.time + e.phase) % 2; if (z < 1.3) block(g, '#cfe0d8', e.x + 4 + z * 2, e.y - s.image.height - 2 - z * 5, 2, 1); }
+		else if (e.nest || (e.health < e.full && e.full > 6)) { const w = e.nest ? 32 : 16, y = e.y - s.image.height - 5; block(g, '#04161b', e.x - w / 2 - 1, y - 1, w + 2, 4); block(g, palette.P!, e.x - w / 2, y, Math.ceil(w * clamp(e.health / e.full, 0, 1)), 2); }
+	}
+
+	/** Shots, spit, wires and sparks. */
+	#air(fight: Fight): void {
+		const g = this.#g, { palette } = this.art;
+		for (const w of fight.wires) {
+			g.fillStyle = '#10181c';
+			line(w.x, w.y - 8, w.tipX, w.tipY, (x, y) => g.fillRect(x - 1, y, 2, 1));
+			if (w.age > 0.4) { ring(g, this.#blink(20) ? '#ffffff' : '#59b8ff', w.tipX, w.tipY, 3, 2); if (!this.calm) for (let i = 0; i < 3; i++) block(g, '#d8f6ff', w.tipX + (Math.random() - 0.5) * 12, w.tipY - Math.random() * 8, 1, 1); }
+		}
+		for (const s of fight.shots) {
+			const at = this.#from.get(s) ?? { x: s.x, y: s.y };
+			this.#from.set(s, at);
+			const up = FLIGHT.to + (FLIGHT.from - FLIGHT.to) * Math.exp(-Math.hypot(s.x - at.x, s.y - at.y) / FLIGHT.over);
+			g.fillStyle = s.heavy ? '#ffffff' : '#ffe9ad';
+			line(s.x, s.y - up, s.x - s.vx * 0.026, s.y - up - s.vy * 0.026, (x, y) => g.fillRect(x, y, 1, s.heavy ? 2 : 1));
+		}
+		for (const o of fight.spits) {
+			this.#shadow(o.x, o.y + 3, 5);
+			block(g, palette.p!, o.x - 3, o.y - 4, 6, 4);
+			block(g, palette.p!, o.x - 2, o.y - 5, 4, 6);
+			block(g, palette.h!, o.x - 1, o.y - 3, 2, 2);
+		}
+		this.#effects.draw(g);
+	}
+
+	/** The dark, with holes in it wherever there's light. Hers is wider the more charged the lantern is. */
+	#dark(fight: Fight, { train, exits }: Extras, cx: number, cy: number): void {
+		const dark = fight.dark * (1 - this.#lit);
+		if (dark < 0.02) return;
+		const [canvas, g] = this.#shade, { width, height } = canvas, p = fight.player;
+		g.globalCompositeOperation = 'source-over';
+		g.clearRect(0, 0, width, height);
+		g.fillStyle = `rgba(3,17,24,${dark})`;
+		g.fillRect(0, 0, width, height);
+		g.globalCompositeOperation = 'destination-out';
+		const light = this.#glow('#000000', 64), hole = (x: number, y: number, r: number) => g.drawImage(light, Math.round(x - cx - r), Math.round(y - cy - r), r * 2, r * 2);
+		hole(p.x, p.y - 8, 66 + Math.round(p.charge * 22));
+		hole(p.x + p.dx * 34, p.y - 6 + p.dy * 26, 56);
+		for (const e of fight.growth) if (!e.asleep) hole(e.x, e.y - 6, note(this.art.enemies[e.kind]!.notes, 'see', 13));
+		for (const o of [...fight.spits, ...fight.shots, ...fight.coming]) hole(o.x, o.y, 14);
+		for (const h of fight.hearts) hole(h.x, h.y, 16);
+		for (const w of fight.wires) hole(w.tipX, w.tipY, 34);
+		for (const s of fight.sparks) hole(s.x, s.y, 26);
+		for (const t of fight.things) if (t.live !== null) hole(t.x, t.y, t.size + 10);
+		if (fight.bait) hole(fight.bait.x, fight.bait.y, 40);
+		if (train) for (const d of this.content.rooms[fight.room]!.doors ?? []) hole(train.x + d, 42, 50);
+		if (exits) for (const x of [14, fight.width - 14]) hole(x, (fight.top + fight.bottom) / 2, 40);
+		for (const [x, y, r] of this.#effects.lights()) hole(x, y, r);
+		this.#g.setTransform(1, 0, 0, 1, 0, 0);
+		this.#g.drawImage(canvas, 0, 0);
+		this.#g.setTransform(1, 0, 0, 1, -cx, -cy);
+	}
+	#glow(color: string, r: number): HTMLCanvasElement {
+		let made = this.#glows.get(color + r);
+		if (!made) this.#glows.set(color + r, made = glow(color, r));
+		return made;
+	}
+	#glowing(fight: Fight): void {
+		const g = this.#g, { palette } = this.art, p = fight.player, lamp = (color: string, x: number, y: number, r: number) => g.drawImage(this.#glow(color, r), Math.round(x - r), Math.round(y - r));
+		g.globalCompositeOperation = 'lighter';
+		g.globalAlpha = GLOW;
+		for (const e of fight.growth) if (!e.asleep) { const { notes } = this.art.enemies[e.kind]!; lamp(palette[String(notes.glow?.[0] ?? 'P')]!, e.x, e.y - note(notes, 'glow', 5, 2), note(notes, 'glow', 14, 1)); }
+		for (const o of fight.spits) lamp(palette.p!, o.x, o.y - 2, 11);
+		if (p.charge >= 1 && !fight.over) lamp(palette.a!, p.x + p.face * 9, p.y - 26, 26);
+		if (fight.bait) lamp(palette.y!, fight.bait.x, fight.bait.y, 34);
+		g.globalAlpha = 1;
+		g.globalCompositeOperation = 'source-over';
+	}
+
+	/** Health, as cells in the corner. */
+	#health(run: Run): void {
+		const g = this.#g, { palette } = this.art, low = run.health === 1;
+		for (let i = 0; i < run.full; i++) {
+			const x = this.#clear.left + 8 + i * 9, y = this.#clear.top + 7, on = i < run.health;
+			block(g, '#04161b', x - 1, y, 8, 12);
+			block(g, palette.G!, x + 1, y, 4, 2);
+			block(g, on ? palette[low && this.#blink(4) ? 'w' : low ? 'o' : 'y']! : '#17414c', x, y + 2, 6, 9);
+			if (on) block(g, palette.w!, x + 1, y + 3, 1, 6);
+		}
+	}
+	#stick({ x, y, pushX, pushY }: NonNullable<Extras['stick']>): void {
+		const g = this.#g;
+		g.globalAlpha = 0.5;
+		ring(g, '#dcebe2', x, y, 19, 19);
+		oval(g, '#dcebe2', x + pushX * 15, y + pushY * 15, 7, 7);
+		g.globalAlpha = 1;
+	}
+}
