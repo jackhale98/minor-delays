@@ -330,6 +330,8 @@ export class Game {
 	}
 	#fork(): void {
 		this.#tell();
+		// Once whatever the clock says: a long pause on the way, or a train running late, and the old time means nothing.
+		if (this.#shift!.run.train && this.#riding?.live && !this.#moved) void this.#railway.look(Date.now());
 		this.#stop('fork');
 		this.#second();
 	}

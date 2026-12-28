@@ -163,6 +163,26 @@ describe('real trains', () => {
 		await wait(60);
 		expect(asked).toEqual([]);
 	});
+	test('a train running late is still followed after a long pause on the way', async () => {
+		feed = live();
+		const game = await open(EVENING);
+		game.begin();
+		await wait(1.5);
+		const { trip } = game.board[0]!;
+		await ride(game);
+		game.pause();
+		await wait(5 * 60);
+		// It's now ten minutes behind.
+		feed = live((a) => ({ ...a, data: a.data.map((d) => (d.relationships.trip.data.id === trip ? { ...d, attributes: Object.fromEntries(Object.entries(d.attributes).map(([k, v]) => [k, typeof v === 'string' ? new Date(Date.parse(v) + 600e3).toISOString() : v])) } : d)) }));
+		game.resume();
+		await wait(0.5);
+		await finish(game);
+		await wait(1.5);
+		expect(game.arrives).toMatch(/^\d+:\d\d AM$/);
+		asked = [];
+		await wait(60);
+		expect(asked.length).toBeGreaterThanOrEqual(2);
+	});
 	test('a timetable train is never called real, even if the feed comes back', async () => {
 		const game = await open(EVENING);
 		expect(game.feed).toBe('timetable');
