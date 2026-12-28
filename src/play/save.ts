@@ -15,12 +15,14 @@ export interface Save {
 	camp: Camp | null;
 	/** The stations whose page she's found and read. They're on the shelf at home. */
 	read: string[];
+	/** What she's brought back to live with. */
+	has: string[];
 	purse: Purse;
 	/** Waits she can still skip, or null in a new game. */
 	skips: number | null;
 }
 const KEY = 'minor-delays.save';
-const fresh = (): Save => ({ version: 2, lit: [], weapon: '', seen: [], quiet: false, camp: null, read: [], purse: { cents: 0, tickets: {} }, skips: null });
+const fresh = (): Save => ({ version: 2, lit: [], weapon: '', seen: [], quiet: false, camp: null, read: [], has: [], purse: { cents: 0, tickets: {} }, skips: null });
 
 /** The device's storage. Some browsers block it, and then this one forgets everything when the page closes. */
 export function deviceStore(): Store {
@@ -40,6 +42,7 @@ export function load(store: Pick<Store, 'getItem'>): Save {
 		if (typeof old.weapon === 'string') save.weapon = old.weapon;
 		save.seen = words(old.seen);
 		save.read = [...new Set(words(old.read))];
+		save.has = [...new Set(words(old.has))];
 		save.quiet = old.quiet === true;
 		const whole = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) > 0;
 		if (whole(old.purse?.cents)) save.purse.cents = old.purse.cents;

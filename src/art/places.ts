@@ -27,9 +27,9 @@ export interface Layout {
 /** What people bring with them, whichever station is home. Each piece turns up once enough stations are lit. */
 export interface Camp {
 	/** With `across`, it stands on the far platform, and `y` is counted from there. A station without one goes without the piece. */
-	pieces: { draw: string; x: number; y: number; lit: number; across?: boolean }[];
+	pieces: { draw: string; x: number; y: number; lit?: number; /** One of the things to bring home, which has to be there. */ has?: string; across?: boolean }[];
 	/** What the things there look like by then. The last that fits is used. With `dark`, only while the lights are out. */
-	looks: { thing: string; draw: string; lit: number; dark?: boolean }[];
+	looks: { thing: string; draw: string; lit?: number; has?: string; dark?: boolean }[];
 }
 /** One way for a room to have turned out. Every list is a deck. Each room shuffles it and takes what it needs from the top, so nothing turns up in it twice. */
 export interface Kind {
@@ -185,10 +185,11 @@ export function calls(room: Layout | Kit): string[] {
 	return [...new Set([...room.floor, ...slots, ...Object.values(room.lamps), ...kinds.flatMap((names) => names.split('+')), ...finds])];
 }
 /** A station with people living in it. */
-export function settle(layout: Layout, camp: Camp, sheet: Record<string, Frame>, lit: number, dark = false): Layout {
-	const here = camp.pieces.filter((p) => p.lit <= lit && (!p.across || layout.across !== undefined));
+export function settle(layout: Layout, camp: Camp, sheet: Record<string, Frame>, lit: number, has: readonly string[] = [], dark = false): Layout {
+	const there = (p: { lit?: number; has?: string }) => (p.lit ?? 0) <= lit && (p.has === undefined || has.includes(p.has));
+	const here = camp.pieces.filter((p) => there(p) && (!p.across || layout.across !== undefined));
 	return {
-		...layout, looks: { ...layout.looks, ...Object.fromEntries(camp.looks.filter((l) => l.lit <= lit && (dark || !l.dark)).map((l) => [l.thing, l.draw])) },
+		...layout, looks: { ...layout.looks, ...Object.fromEntries(camp.looks.filter((l) => there(l) && (dark || !l.dark)).map((l) => [l.thing, l.draw])) },
 		also: [...(layout.also ?? []), ...here.map(({ draw, x, y, across }) => ({ draw, x, y: across ? layout.across! - sheet[draw]!.rows.length + y : y }))]
 	};
 }

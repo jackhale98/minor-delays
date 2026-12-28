@@ -131,7 +131,7 @@ export type Spot = { x: number; y: number; size?: number } & ({ thing: string; r
 /** `home` is the platform you set off from with its lights on, and `stop` is any other platform with its lights on. Nothing grows in either. */
 export type RoomKind = 'car' | 'platform' | 'tunnel' | 'station' | 'home' | 'stop';
 /** Something to do on a lit platform, and where to stand to do it. `reach` is how near is near enough. */
-export interface Use { does: 'map' | 'weapons' | 'lights' | 'camp' | 'read' | 'books'; x: number; y: number; reach: number }
+export interface Use { does: 'map' | 'weapons' | 'lights' | 'camp' | 'read' | 'books' | 'take'; x: number; y: number; reach: number }
 export interface Room {
 	kind: RoomKind;
 	name?: string;
@@ -160,6 +160,8 @@ export type Worth =
 	| { do: 'cents'; from: number; to: number; perMinute: number }
 	/** A ticket. The zones are in order, one more for `every` so many minutes from home, and `luck` is the chance of the next one up. */
 	| { do: 'zone'; zones: string[]; every: number; luck: number };
+/** Something to live with. It's on a station's platform once that's lit, and if she gets home with it, it's there for good. */
+export interface Keep { name: string; /** The station's id. */ at: string; /** What stands on the platform, from things/. */ thing: string; /** Retired. Whoever has it keeps it. */ hidden?: boolean }
 /** Something people left behind. There's one at every stop, and the train you came on decides which. */
 export interface Find {
 	name: string;
@@ -193,6 +195,7 @@ export interface FightContent {
 	things: Record<string, Thing>;
 	rooms: Record<string, Room>;
 	finds: Record<string, Find>;
+	keeps: Record<string, Keep>;
 	voices: Record<string, { name: string; color: string }>;
 	shifts: { /** What each minute from home adds: to growth's health, as a share of it, to how many come in a wave, to the most there can be at once, to the most a nest adds to, and to how many are asleep in a tunnel. */ far: { health: number; wave: number; crowd: number; breed: number; tunnel: number }; kinds: Record<string, ShiftKind>; loads: Record<string, LoadKind>; alerts: Record<string, AlertEffect>; /** Waits you can skip: how many you start with, the most you can hold, and the chance of one at each new stop. */ skips: { start: number; most: number; found: number }; /** How long she gets to sit, in seconds: for each lit station, and the least and the most. */ sit: { each: number; least: number; most: number }; /** Without stopping at them, there's a power for every so many lit stations, sitting down or not. */ passing: number };
 }

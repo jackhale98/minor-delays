@@ -5,6 +5,7 @@ import { isFind, leftIn, look } from './finds.ts';
 import { farOut, mix, spawn } from './growth.ts';
 import { clamp } from './hits.ts';
 import { between, pick, random, settled } from './random.ts';
+import { place } from './surroundings.ts';
 import type { Camp, Input, Log, Run, Sim } from './state.ts';
 
 /** A train as the rules need to know it. */
@@ -28,6 +29,8 @@ export interface Start {
 	/** Whether the lights are on at home, so it's safe there. */
 	lights?: boolean;
 	lit: string[];
+	/** What she's brought home on other trips. */
+	has?: string[];
 	/** How many waits she can skip. Left out, it's what a new game has. */
 	skips?: number;
 }
@@ -43,7 +46,7 @@ export class Shift {
 		const at = (id: string) => { const i = from.stations.indexOf(id); if (i < 0) throw new Error(`${id} isn't on the ${from.line} line`); return i; };
 		const run: Run = {
 			version: 1, seed: from.seed | 0, ids: 1, weapon: from.weapon, powers: {}, health: 5, full: 5, kind: from.kind, alert: from.alert ?? null,
-			line: from.line, stations: [...from.stations], at: at(from.home), home: at(from.home), out: from.minutes.map((m) => Math.abs(m - from.minutes[at(from.home)]!)), lit: [...from.lit],
+			line: from.line, stations: [...from.stations], at: at(from.home), home: at(from.home), out: from.minutes.map((m) => Math.abs(m - from.minutes[at(from.home)]!)), lit: [...from.lit], has: [...(from.has ?? [])], carrying: [],
 			places: from.stations.map((_, i) => placeAt(from.places, from.stations, i)),
 			train: null, direction: 1, stops: 0, been: [at(from.home)], going: [], hops: [], killed: 0, phase: 'fight', offers: [], more: 0, from: null, odd: 0, paid: 0, cleared: [], found: [], skips: clamp(from.skips ?? content.shifts.skips.start, 0, content.shifts.skips.most), end: null, log: { hurtBy: {}, byPlace: 0, specials: 0, baits: 0, skipped: 0, passed: 0, load: null, choices: [], rooms: [] }, fight: null
 		};
@@ -56,8 +59,8 @@ export class Shift {
 	camp(): Camp | null {
 		const { run } = this, { fight } = run, id = (i: number) => run.stations[i]!, now = fight?.kind === 'station' && fight.over === 'lit';
 		if (run.phase !== 'fight' || (fight?.kind !== 'stop' && !now)) return null;
-		const { version, seed, ids, weapon, powers, health, full, line, stops, killed, paid, found, skips, log, odd } = run, cleared = now ? [...run.cleared, this.here] : run.cleared;
-		return structuredClone({ version, seed, ids, weapon, powers, health, full, line, stops, killed, paid, found, skips, log, odd, cleared, at: this.here, home: id(run.home), been: run.been.map(id) });
+		const { version, seed, ids, weapon, powers, health, full, line, stops, killed, paid, found, carrying, skips, log, odd } = run, cleared = now ? [...run.cleared, this.here] : run.cleared;
+		return structuredClone({ version, seed, ids, weapon, powers, health, full, line, stops, killed, paid, found, carrying, skips, log, odd, cleared, at: this.here, home: id(run.home), been: run.been.map(id) });
 	}
 	/** Goes on from a camp. The hour, the alert and the lit stations are today's. A camp comes from a save, so it could hold anything: null if it's damaged or doesn't fit the game any more. */
 	static wake(content: FightContent, camp: Camp, now: Omit<Start, 'seed' | 'weapon' | 'home' | 'skips'>): Shift | null {
@@ -68,7 +71,7 @@ export class Shift {
 		const powers = Object.fromEntries(Object.entries(camp.powers ?? {}).filter(([id, level]) => Object.hasOwn(content.powers, id) && whole(level, 1)));
 		// Balancing can do without part of the log, and the game can't do with half of one.
 		const shape = (v: unknown) => (v === null ? 'null' : Array.isArray(v) ? 'list' : typeof v), log = Object.fromEntries(Object.entries(run.log).map(([key, empty]) => { const v = (camp.log ?? {})[key as keyof Log]; return [key, shape(v) === shape(empty) || (key === 'load' && typeof v === 'string') ? structuredClone(v) : empty]; }));
-		Object.assign(run, { odd: whole(camp.odd) && camp.odd! < content.shifts.passing ? camp.odd : 0, ids, stops, killed, paid, cleared, log, powers, full, found: (Array.isArray(found) ? found : []).filter((f) => isFind(content, f)), health: Math.min(full, camp.health), at: at(camp.at), been: camp.been.map(at) });
+		Object.assign(run, { odd: whole(camp.odd) && camp.odd! < content.shifts.passing ? camp.odd : 0, ids, stops, killed, paid, cleared, log, powers, full, found: (Array.isArray(found) ? found : []).filter((f) => isFind(content, f)), carrying: Object.keys(content.keeps).filter((id) => Array.isArray(camp.carrying) && camp.carrying.includes(id) && !run.has.includes(id)), health: Math.min(full, camp.health), at: at(camp.at), been: camp.been.map(at) });
 		shift.#rest();
 		return shift;
 	}
@@ -99,9 +102,21 @@ export class Shift {
 	get near(): Use | null {
 		const { fight } = this.run;
 		if (!fight || !atPlatform(fight) || fight.over || this.run.phase !== 'fight') return null;
-		const { x, y } = fight.player, uses = (this.content.rooms[fight.kind === 'stop' ? fight.room : this.#room('home')]!.uses ?? []).filter((u) => fight.kind !== 'platform' || u.does === 'lights'), far = (u: Use) => Math.hypot(u.x - x, u.y - y);
+		const { x, y } = fight.player, uses = (this.content.rooms[fight.kind === 'stop' ? fight.room : this.#room('home')]!.uses ?? []).filter((u) => (fight.kind !== 'platform' || u.does === 'lights') && (u.does !== 'take' || this.#keep)), far = (u: Use) => Math.hypot(u.x - x, u.y - y);
 		return uses.filter((u) => far(u) <= u.reach).sort((a, b) => far(a) - far(b))[0] ?? null;
 	}
+	/** What's at this station to take home, if she hasn't already. */
+	get #keep(): string | undefined { const { run, content } = this; return Object.keys(content.keeps).find((id) => { const k = content.keeps[id]!; return k.at === this.here && !k.hidden && !run.has.includes(id) && !run.carrying.includes(id); }); }
+	/** Picks it up. */
+	take(): string | null {
+		const { run, content } = this, id = this.#keep;
+		if (this.near?.does !== 'take' || !id) return null;
+		run.carrying.push(id);
+		run.fight!.things = run.fight!.things.filter((t) => t.kind !== content.keeps[id]!.thing);
+		return id;
+	}
+	/** What a trip adds to home. Go down on the way and it's all back where she found it. */
+	get brought(): string[] { return this.run.end === 'home' ? [...this.run.carrying] : []; }
 	/** Throws the switch at home. In the dark the growth comes, and holding out pays. The time toward the next power starts over. A second tap on the same spot is too soon to be her special. */
 	throwSwitch(): void {
 		const { run } = this, { fight } = run;
@@ -316,7 +331,8 @@ export class Shift {
 		const { run } = this;
 		run.train = null;
 		run.phase = 'fight';
-		enter(this.content, run, this.#room('stop', this.here), run.at);
+		const s = enter(this.content, run, this.#room('stop', this.here), run.at), keep = this.#keep, spot = this.content.rooms[s.fight.room]!.uses?.find((u) => u.does === 'take');
+		if (keep && spot) place(s, this.content.keeps[keep]!.thing, spot.x, spot.y);
 	}
 	/** Leaves it there and goes home, which costs as much as going down. */
 	giveUp(): void { const { run } = this; if (run.phase !== 'over') { run.end = 'gave-up'; run.phase = 'over'; } }

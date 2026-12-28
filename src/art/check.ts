@@ -31,6 +31,7 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 		}
 	}
 	for (const { draw } of home.camp.pieces) if (!home.sheet[draw]) say(`art/home/kit: there's no drawing called ${draw}.`);
+	for (const { draw, has } of [...home.camp.pieces, ...home.camp.looks]) if (has !== undefined && !Object.hasOwn(content.keeps, has)) say(`art/home/kit: ${draw} waits for "${has}", and there's no content/keeps/${has}.json.`);
 	for (const { draw } of home.camp.looks) if (!folders.things[draw]) say(`art/home/kit: there's no art/things/${draw}.txt.`);
 	for (const [kind, folder] of Object.entries(folders) as [keyof typeof folders, Folder][]) for (const [id, { frames }] of Object.entries(folder)) for (const [name, { rows }] of Object.entries(frames)) {
 		const where = `art/${kind}/${id} [${name}]`, strange = new Set(rows.join('').replace(/\./g, '').split('').filter((letter) => !palette[letter]));

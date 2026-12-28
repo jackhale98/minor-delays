@@ -26,7 +26,7 @@ import type { OnMap } from '../map/paint.ts';
 
 export type Screen = 'map' | 'weapons' | 'camp' | 'read' | 'books' | 'lit' | 'skip' | 'play' | 'paused' | 'choose' | 'fork' | 'end' | 'version';
 /** What the button by something on a lit platform says. */
-const USES = { map: 'Map', weapons: 'Workbench', lights: 'Lights off', camp: 'Camp', read: 'Read', books: 'Books' } as const;
+const USES = { map: 'Map', weapons: 'Workbench', lights: 'Lights off', camp: 'Camp', read: 'Read', books: 'Books', take: 'Take it' } as const;
 export interface BoardLine { trip: string; to: string; when: string; load: string; /** What it's carrying. */ cargo: string; here: boolean }
 
 const { line: LINE, station: HOME } = home;
@@ -258,7 +258,7 @@ export class Game {
 	#today(at: number) {
 		const now = this.#now;
 		this.kind = this.#railway.kind(this.#railway.board(at, now, this.#live), now);
-		return { kind: this.kind, line: this.line.id, stations: this.#stations, minutes: this.line.minutes, places: lines.get(LINE)!.places, lit: [...this.lit], alert: this.#trouble };
+		return { kind: this.kind, line: this.line.id, stations: this.#stations, minutes: this.line.minutes, places: lines.get(LINE)!.places, lit: [...this.lit], has: [...this.save.has], alert: this.#trouble };
 	}
 	/** How much of what she's found has been said. */
 	#told = 0;
@@ -526,6 +526,14 @@ export class Game {
 		const { does } = this.#shift!.near!;
 		if (does === 'read') return this.open(this.#shift!.here);
 		if (does === 'books') return this.browse();
+		if (does === 'take') {
+			const id = this.#shift!.take()!;
+			this.save.camp = this.#shift!.camp();
+			this.#keep();
+			this.#sounds.play('choose');
+			this.#say(`Got ${fightContent.keeps[id]!.name}`, 1.6);
+			return this.#look();
+		}
 		if (does !== 'lights') { this.map.open(); this.#stop(does); this.#second(); return; }
 		this.#shift!.throwSwitch();
 		this.#sounds.play('choose');
@@ -620,6 +628,8 @@ export class Game {
 		const f = fightContent.finds[got[0]!.find]!, words = got.length > 1 ? f.many.replace('{n}', `${got.length}`).replace('{worth}', list(this.#haul(got))) : f.text.replace('{worth}', f.worth.do === 'cents' ? money(got[0]!.worth) : `Zone ${f.worth.zones[got[0]!.worth]}`);
 		return words[0]!.toUpperCase() + words.slice(1);
 	}
+	/** Things for home, for a sentence. */
+	#things(ids: readonly string[]): string[] { return ids.map((id) => fightContent.keeps[id]!.name); }
 	/** Money and tickets, for a sentence. */
 	#haul(found: Found[]): string[] { return this.#says(pocket(fightContent, { cents: 0, tickets: {} }, found)); }
 	#says({ cents, tickets }: Purse): string[] {
@@ -650,7 +660,7 @@ export class Game {
 		const shift = this.#shift!, { run } = shift, { next } = shift, from = run.at, to = next ? this.#stations.indexOf(next) : -1;
 		if (run.train && this.#stops) this.#stops = this.#railway.stops(run.train.trip, this.#stops);
 		const seconds = next ? this.#railway.seconds(from, to, this.#stops, this.#now) : 0, real = next && run.train && !this.#moved ? this.#railway.arrival(run.train.trip, to, Date.now()) : null;
-		Object.assign(this, { pockets: this.#haul(run.found), here: this.#name(shift.here), hereLit: run.lit.includes(shift.here), hereHome: run.at === run.home, hereAlert: run.alert?.stations.includes(shift.here) ? fightContent.shifts.alerts[run.alert.kind]!.name : '', next: next ? this.#name(next) : '', ride: next && run.train ? minutes(seconds) : '', aboard: !!run.train, arrives: real === null ? '' : clockTime(real, this.line.timezone) });
+		Object.assign(this, { pockets: [...this.#haul(run.found), ...this.#things(run.carrying)], here: this.#name(shift.here), hereLit: run.lit.includes(shift.here), hereHome: run.at === run.home, hereAlert: run.alert?.stations.includes(shift.here) ? fightContent.shifts.alerts[run.alert.kind]!.name : '', next: next ? this.#name(next) : '', ride: next && run.train ? minutes(seconds) : '', aboard: !!run.train, arrives: real === null ? '' : clockTime(real, this.line.timezone) });
 	}
 	/** Rides or walks on to the next stop. */
 	onward(car?: number): void {
@@ -668,9 +678,10 @@ export class Game {
 		const { run } = this.#shift!, left = kept(run);
 		this.save.camp = null;
 		this.save.skips = run.skips;
+		this.save.has = [...new Set([...this.save.has, ...this.#shift!.brought])];
 		this.save.purse = pocket(fightContent, $state.snapshot(this.save.purse), left);
 		this.#keep();
-		this.ended = { home: run.end === 'home', trains: run.kind !== 'owl' || !!run.train, stops: run.stops, killed: run.killed, cleared: run.cleared.map((id) => this.#name(id)), kept: this.#haul(left), lost: left.length < run.found.length };
+		this.ended = { home: run.end === 'home', trains: run.kind !== 'owl' || !!run.train, stops: run.stops, killed: run.killed, cleared: run.cleared.map((id) => this.#name(id)), kept: [...this.#haul(left), ...this.#things(this.#shift!.brought)], lost: left.length < run.found.length || run.carrying.length > this.#shift!.brought.length };
 		this.#stop('end');
 		// In time for when she's back on the platform.
 		this.#lookForNew();
