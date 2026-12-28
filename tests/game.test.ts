@@ -15,7 +15,9 @@ type Answer = { data: { id: string; relationships: { trip: { data: { id: string 
 let feed: ((url: string) => unknown) | null, asked: string[], kept: Map<string, string>, blocked: boolean, drawn: number, pad: { connected: boolean; axes: number[]; buttons: { pressed: boolean }[] } | null, hidden: boolean;
 /** The version of the page that's open, the page the site has now, what the tab remembers, and what's been asked of the site. */
 let running: string, site: (() => string) | null, tab: Map<string, string>, pages: { url: string; cache: string }[], reloads: number;
-const PAGE = 'https://example.test/minor-delays/play/', built = (version: string) => () => `<!DOCTYPE html><title>Minor Delays</title>\n<meta name="version" content="${version}">`;
+/** What the page is made of: how the site answers for each file, and which have been asked for. */
+let file: (name: string) => Response | Promise<Response>, files: string[];
+const PAGE = 'https://example.test/minor-delays/play/', ASSETS = 'https://example.test/minor-delays/assets/', built = (version: string) => () => `<!DOCTYPE html><title>Minor Delays</title>\n<meta name="version" content="${version}">\n<script type="module" crossorigin src="../assets/play-${version}.js"></script>\n<link rel="stylesheet" crossorigin href="../assets/play-${version}.css">`;
 
 /** A canvas that only counts what's drawn on it. */
 const canvas = () => {
@@ -24,7 +26,7 @@ const canvas = () => {
 };
 beforeEach(() => {
 	feed = null; asked = []; kept = new Map(); blocked = false; drawn = 0; pad = null; hidden = false;
-	running = 'dev'; site = null; tab = new Map(); pages = []; reloads = 0;
+	running = 'dev'; site = null; tab = new Map(); pages = []; reloads = 0; file = () => new Response('all of it'); files = [];
 	vi.resetModules();
 	vi.useFakeTimers();
 	// The same shifts every time. Set SEED to try others.
@@ -42,6 +44,7 @@ beforeEach(() => {
 	vi.stubGlobal('cancelAnimationFrame', clearTimeout);
 	vi.stubGlobal('fetch', async (url: string, how?: RequestInit) => {
 		if (url === PAGE) { pages.push({ url, cache: how!.cache! }); if (!site) throw new Error('No connection'); return new Response(site()); }
+		if (url.startsWith(ASSETS)) { files.push(url.slice(ASSETS.length)); return file(files.at(-1)!); }
 		if (!url.includes('api-v3')) throw new Error('No site here');
 		asked.push(/\/(\w+)\?/.exec(url)![1]!);
 		if (!feed) throw new Error('The feed is down');
@@ -1159,8 +1162,58 @@ describe('a new version', () => {
 		expect(game.screen).toBe('version');
 		expect((await reads('Between', game)).trim()).toBe('New version Reload Later');
 		expect(pages).toEqual([{ url: PAGE, cache: 'reload' }]);
+		expect(files).toEqual([]);
 		await game.reload();
+		expect(files).toEqual(['play-new.js', 'play-new.css']);
 		expect(reloads).toBe(1);
+	});
+	test('isn\'t reloaded for unless all of it came', async () => {
+		const missing = [() => new Response('Not found', { status: 404 }), () => { throw new Error('Refused'); }, () => new Response(new ReadableStream({ start: (c) => c.error(new Error('Cut off')) }))];
+		for (const kind of ['.js', '.css']) for (const answer of missing) {
+			const game = await open(NOON);
+			file = (name) => (name.endsWith(kind) ? answer() : new Response('all of it'));
+			await game.reload();
+			expect(reloads).toBe(0);
+			expect(game).toMatchObject({ screen: 'play', message: 'No connection' });
+		}
+		// A page with nothing to run is no use either.
+		const game = await open(NOON);
+		site = () => '<meta name="version" content="new">';
+		await game.reload();
+		expect(reloads).toBe(0);
+	});
+	test('can be put off while it\'s on its way, for good', async () => {
+		let come = () => {};
+		file = () => new Promise((ok) => { const last = come; come = () => { last(); ok(new Response('all of it')); }; });
+		const game = await open(NOON);
+		const going = game.reload();
+		await wait(5);
+		const now = await page('Between', game);
+		expect(now).not.toMatch(/\binert\b/);
+		expect(now).toMatch(/<button[^>]*\bdisabled\b[^>]*>Reload/);
+		expect(now).not.toMatch(/<button[^>]*\bdisabled\b[^>]*>Later/);
+		game.later();
+		// It's asked again before the first try is done, and that isn't pressing it.
+		await leave(game, 5);
+		game.resume();
+		expect(game).toMatchObject({ screen: 'version', reloading: false });
+		come();
+		await going;
+		expect(reloads).toBe(0);
+		expect(game.screen).toBe('version');
+	});
+	test('leaves alone what another tab has saved since', async () => {
+		site = built('old');
+		const one = await open(NOON);
+		const further = JSON.stringify({ ...structuredClone(JSON.parse(kept.get('minor-delays.save') ?? '{}')), version: 2, lit: stations.slice(0, 5).map((s) => s.id), purse: { cents: 4200, tickets: {} }, skips: 1 });
+		kept.set('minor-delays.save', further);
+		site = built('new');
+		await leave(one, 11 * MINUTES);
+		one.resume();
+		expect(one.screen).toBe('version');
+		expect(kept.get('minor-delays.save')).toBe(further);
+		await one.reload();
+		expect(kept.get('minor-delays.save')).toBe(further);
 	});
 	test('is only reloaded for while there\'s a connection', async () => {
 		const game = await open(NOON);
@@ -1311,6 +1364,10 @@ describe('a new version', () => {
 		const game = await open(NOON);
 		await leave(game, 5);
 		game.resume();
+		expect(game.screen).toBe('play');
+		// By the next look, it's worth another try.
+		await leave(game, 11 * MINUTES);
+		game.resume();
 		expect(game.screen).toBe('version');
 		// The reload worked.
 		running = 'new';
@@ -1341,5 +1398,14 @@ describe('a new version', () => {
 	test('isn\'t asked about when a reload would lose what the browser won\'t save', async () => {
 		blocked = true;
 		expect((await open(NOON)).screen).toBe('play');
+		blocked = false;
+		// Or when the last thing it tried to save didn't fit.
+		site = built('old');
+		const full = await open(NOON);
+		full.kept = false;
+		site = built('new');
+		await leave(full, 11 * MINUTES);
+		full.resume();
+		expect(full.screen).toBe('play');
 	});
 });

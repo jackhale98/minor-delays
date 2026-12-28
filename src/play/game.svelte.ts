@@ -17,7 +17,7 @@ import type { BoardRow, StopTimes } from '../trains/types.ts';
 import { type Choice, Controls } from './controls.ts';
 import { PlatformTrains, twins } from './platform.ts';
 import { dots, due, type FeedState, Railway, Subway } from './railway.ts';
-import { deviceStore, keep, load } from './save.ts';
+import { canKeep, deviceStore, keep, load } from './save.ts';
 import { Sounds } from './sound.ts';
 import { Version } from './version.ts';
 import { WallMap } from './wall-map.svelte.ts';
@@ -102,6 +102,8 @@ export class Game {
 	away = $state(false); begun = $state(false);
 	/** Whether the menu has been up long enough to press. */
 	settled = $state(true);
+	/** She's pressed Reload, and the new version is on its way. */
+	reloading = $state(false);
 	save = $state(load(this.#store));
 	/** Whether the last save will still be there tomorrow. */
 	kept = $state(true);
@@ -528,19 +530,18 @@ export class Game {
 		if (!this.#version.newer || this.screen !== 'play' || this.#skipped || this.#moved) return;
 		this.#look();
 		if (this.begun) return;
-		this.#keep();
-		if (this.kept) this.#stop('version');
+		if (this.kept && canKeep(this.#store)) this.#stop('version');
 	}
 	async reload(): Promise<void> {
-		this.settled = false;
-		const ready = await this.#version.ready(Date.now());
-		// She can still back out while it's asking, and be on a train by the time there's an answer.
-		if (this.screen !== 'version') return;
-		if (ready) return this.#version.reload();
+		this.reloading = true;
+		const version = await this.#version.fetch();
+		// She can back out while it's coming, and be on a train by the time it's here.
+		if (!this.reloading) return;
+		if (version) return this.#version.reload(version);
 		this.later();
 		this.#say('No connection', 2.5);
 	}
-	later(): void { this.#version.later(); this.resume(); }
+	later(): void { this.reloading = false; this.#version.later(); this.resume(); }
 	get onPlatform(): boolean { return this.#waiting && !this.closed; }
 	/** Phones only allow sound after a touch. */
 	touched(): void { this.#sounds.wake(); }

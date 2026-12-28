@@ -75,7 +75,7 @@
 	{:else if game.screen === 'version'}
 		<section>
 			<h2>New version</h2>
-			<div class="row"><button class="go" onclick={() => game.reload()}>Reload</button><button class="go alt" onclick={() => game.later()}>Later</button></div>
+			<div class="row"><button class="go" disabled={game.reloading} onclick={() => game.reload()}>Reload</button><button class="go alt" onclick={() => game.later()}>Later</button></div>
 		</section>
 	{:else if game.screen === 'end'}
 		<section>

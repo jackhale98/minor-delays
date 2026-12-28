@@ -5,6 +5,15 @@ const KEY = 'minor-delays.reloaded';
 /** The version a page was built as, which the build writes at the top of it. Null for any other page, such as a hotel's sign-in. */
 const versionOf = (page: string): string | null => /<meta name="version" content="(\w+)"/.exec(page)?.[1] ?? null;
 
+/** The script and the styles a page can't do without, as Vite writes them in it. */
+const filesOf = (page: string): string[] => [...page.matchAll(/<script [^>]*src="([^"]+)"|<link rel="(?:stylesheet|modulepreload)"[^>]* href="([^"]+)"/g)].map(([, script, link]) => new URL((script ?? link)!, location.href).href);
+/** Gets all of a file, or throws. `seconds` is how long to wait for it. */
+async function get(url: string, cache: RequestCache, seconds: number): Promise<string> {
+	const reply = await fetch(url, { cache, signal: AbortSignal.timeout(seconds * 1000) });
+	if (!reply.ok) throw new Error(`${url} answered ${reply.status}`);
+	return reply.text();
+}
+
 /** Whether the site has a newer game than the one that's running. */
 export class Version {
 	readonly #running = document.querySelector<HTMLMetaElement>('meta[name=version]')?.content ?? 'dev';
@@ -20,25 +29,29 @@ export class Version {
 	/** Asks the site for this same page, at most once in ten minutes. `reload` puts the answer in the phone's cache, so reloading really gets it. */
 	async look(now: number): Promise<void> {
 		if (this.#running === 'dev' || now - this.#looked < EVERY) return;
+		// The one a reload didn't get is worth another try by now.
+		if (Number.isFinite(this.#looked)) this.#tried = null;
 		this.#looked = now;
 		// Without an answer there's nothing to reload from, whatever it said last time.
 		this.#latest = null;
-		try {
-			const page = await fetch(location.href, { cache: 'reload', signal: AbortSignal.timeout(8000) });
-			this.#latest = versionOf(await page.text());
-		} catch { /* no connection */ }
+		try { this.#latest = versionOf(await get(location.href, 'reload', 8)); } catch { /* no connection */ }
 	}
 	/** Not now. It can ask again once the game's been away and come back. */
 	later(): void { this.#later = true; }
-	returned(): void { this.#later = false; this.#tried = null; }
-	/** Whether the page is there right now. With no signal, a reload would leave an iPhone's Home Screen app with nothing on it and no way back. */
-	async ready(now: number): Promise<boolean> {
-		this.#looked = -Infinity;
-		await this.look(now);
-		return this.#latest !== null;
+	returned(): void { this.#later = false; }
+	/**
+	 * Gets the new page and what it's made of, all of it, and says which version it is. Null if any of it didn't come: reloading then would
+	 * leave an iPhone's Home Screen app with nothing on it and no way back.
+	 */
+	async fetch(): Promise<string | null> {
+		try {
+			const page = await get(location.href, 'reload', 8), files = filesOf(page);
+			await Promise.all(files.map((file) => get(file, 'default', 20)));
+			return files.length ? versionOf(page) : null;
+		} catch { return null; }
 	}
-	reload(): void {
-		try { sessionStorage.setItem(KEY, this.#latest!); } catch { /* storage is blocked */ }
+	reload(version: string): void {
+		try { sessionStorage.setItem(KEY, version); } catch { /* storage is blocked */ }
 		location.reload();
 	}
 }
