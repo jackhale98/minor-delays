@@ -35,7 +35,7 @@ beforeEach(() => {
 	const store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };
 	Object.defineProperty(globalThis, 'localStorage', { configurable: true, get: () => { if (blocked) throw new Error('SecurityError'); return store; } });
 	vi.stubGlobal('document', { createElement: canvas, get hidden() { return hidden; }, querySelector: () => ({ content: running }) });
-	vi.stubGlobal('location', { href: PAGE, search: '', reload: () => void reloads++ });
+	vi.stubGlobal('location', { href: PAGE, pathname: new URL(PAGE).pathname, search: '', replace: (to: string) => { expect(to).toBe(new URL(PAGE).pathname); reloads++; } });
 	vi.stubGlobal('sessionStorage', { getItem: (k: string) => tab.get(k) ?? null, setItem: (k: string, v: string) => void tab.set(k, v) });
 	vi.stubGlobal('navigator', { getGamepads: () => [pad] });
 	vi.stubGlobal('matchMedia', () => ({ matches: false }));
@@ -1165,6 +1165,8 @@ describe('a new version', () => {
 		expect(files).toEqual([]);
 		await game.reload();
 		expect(files).toEqual(['play-new.js', 'play-new.css']);
+		// The page itself was asked for again, past whatever the phone had kept.
+		expect(pages).toEqual([{ url: PAGE, cache: 'reload' }, { url: PAGE, cache: 'reload' }]);
 		expect(reloads).toBe(1);
 	});
 	test('isn\'t reloaded for unless all of it came', async () => {
@@ -1200,6 +1202,34 @@ describe('a new version', () => {
 		come();
 		await going;
 		expect(reloads).toBe(0);
+		expect(game.screen).toBe('version');
+	});
+	test('goes by the last press, whatever comes of the ones before', async () => {
+		const waiting: ((answer: Response) => void)[] = [];
+		file = () => new Promise((ok) => waiting.push(ok));
+		const game = await open(NOON), first = game.reload();
+		await wait(1);
+		const old = waiting.splice(0);
+		game.later();
+		await leave(game, 5);
+		game.resume();
+		const second = game.reload();
+		await wait(1);
+		old.forEach((ok) => ok(new Response('Not found', { status: 404 })));
+		await first;
+		expect(game).toMatchObject({ screen: 'version', reloading: true, message: '' });
+		waiting.forEach((ok) => ok(new Response('all of it')));
+		await second;
+		expect(reloads).toBe(1);
+	});
+	test('isn\'t asked about again each time she comes back, once it couldn\'t be had', async () => {
+		const game = await open(NOON);
+		site = null;
+		await game.reload();
+		for (let i = 0; i < 4; i++) { await leave(game, 1 * MINUTES); game.resume(); expect(game.screen).toBe('play'); }
+		site = built('new');
+		await leave(game, 11 * MINUTES);
+		game.resume();
 		expect(game.screen).toBe('version');
 	});
 	test('leaves alone what another tab has saved since', async () => {

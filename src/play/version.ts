@@ -47,11 +47,15 @@ export class Version {
 		try {
 			const page = await get(location.href, 'reload', 8), files = filesOf(page);
 			await Promise.all(files.map((file) => get(file, 'default', 20)));
-			return files.length ? versionOf(page) : null;
-		} catch { return null; }
+			if (files.length) return versionOf(page);
+		} catch { /* no connection */ }
+		// It isn't there to be had, so there's nothing to ask about until the next look.
+		this.#latest = null;
+		return null;
 	}
+	/** Opens the page again from what's just been fetched. A real reload would ask the site first, and she'd be left on the old page for as long as that took. */
 	reload(version: string): void {
 		try { sessionStorage.setItem(KEY, version); } catch { /* storage is blocked */ }
-		location.reload();
+		location.replace(location.pathname + location.search);
 	}
 }

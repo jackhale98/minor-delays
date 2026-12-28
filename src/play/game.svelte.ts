@@ -532,11 +532,14 @@ export class Game {
 		if (this.begun) return;
 		if (this.kept && canKeep(this.#store)) this.#stop('version');
 	}
+	#presses = 0;
 	async reload(): Promise<void> {
+		if (this.reloading) return;
+		const press = ++this.#presses;
 		this.reloading = true;
 		const version = await this.#version.fetch();
-		// She can back out while it's coming, and be on a train by the time it's here.
-		if (!this.reloading) return;
+		// She can back out while it's coming, and be on a train by the time it's here. Or she's pressed it again since, and that one's still going.
+		if (!this.reloading || press !== this.#presses) return;
 		if (version) return this.#version.reload(version);
 		this.later();
 		this.#say('No connection', 2.5);
