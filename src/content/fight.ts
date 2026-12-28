@@ -1,4 +1,4 @@
-import { GIFTS, SLOTS, type AlertEffect, type Behavior, type Breaking, type Enemy, type FightContent, type Found, type LoadKind, type Place, type Power, type Room, type RoomKind, type ShiftKind, type Thing, type Use, type Weapon, type WeaponPart } from '../rules/content.ts';
+import { GIFTS, SLOTS, type AlertEffect, type Behavior, type Breaking, type Enemy, type FightContent, type Find, type Found, type LoadKind, type Place, type Power, type Room, type RoomKind, type ShiftKind, type Thing, type Use, type Weapon, type WeaponPart, type Worth } from '../rules/content.ts';
 import { hash } from '../rules/random.ts';
 import { amount, color, each, fields, flag, list, maybe, more, number, oneOf, parts, share, word } from './shape.ts';
 
@@ -11,6 +11,7 @@ export const fightContent: FightContent = {
 	powers: folder(import.meta.glob('/content/powers/*.json', { eager: true, import: 'default' })),
 	enemies: folder(import.meta.glob('/content/enemies/*.json', { eager: true, import: 'default' })),
 	things: folder(import.meta.glob('/content/things/*.json', { eager: true, import: 'default' })),
+	finds: folder(import.meta.glob('/content/finds/*.json', { eager: true, import: 'default' })),
 	rooms: folder(import.meta.glob('/content/rooms/*.json', { eager: true, import: 'default' })),
 	voices: only(import.meta.glob('/content/voices.json', { eager: true, import: 'default' })),
 	shifts: only(import.meta.glob('/content/shifts.json', { eager: true, import: 'default' }))
@@ -19,7 +20,7 @@ export const fightContent: FightContent = {
 /** Set by vite.config.ts from the rules' own code. */
 declare const __RULES__: string;
 /** Names the numbers the game is played with. It changes when a number or a rule does, and stays the same when only the wording does. */
-export const balanceOf = (content: FightContent, places: Place[], rules = __RULES__) => hash(JSON.stringify([rules, content, places], (key, value) => (['name', 'text', 'color'].includes(key) ? undefined : value))).toString(36);
+export const balanceOf = (content: FightContent, places: Place[], rules = __RULES__) => hash(JSON.stringify([rules, content, places], (key, value) => (['name', 'text', 'board', 'color'].includes(key) ? undefined : value))).toString(36);
 
 const WILD: readonly RoomKind[] = ['car', 'platform', 'tunnel', 'station'], ROOMS: readonly RoomKind[] = [...WILD, 'home', 'stop'], USES = { home: ['map', 'weapons', 'lights'], stop: ['camp'] } as const, TOUCHES = oneOf('shock', 'strike');
 const found = { share: amount, perStop: maybe(amount), stops: maybe(amount), orRide: maybe(amount), wait: maybe(amount) } satisfies Record<keyof Found, unknown>;
@@ -43,6 +44,7 @@ const breaking = parts<Breaking>({
 	splinter: { damage: more, reach: more },
 	'drop-wire': { lasts: more, swing: amount, damage: more }
 });
+const worth = parts<Worth>({ cents: { from: more, to: more, perStop: amount }, zone: { zones: list(word, 1), luck: share } });
 
 const SHAPES = {
 	weapons: fields<Weapon>({
@@ -59,6 +61,7 @@ const SHAPES = {
 		joins: maybe(list(fields<{ enemy: string } & Found>({ enemy: word, ...found }))),
 		nests: maybe(fields<NonNullable<Room['nests']>>({ enemy: word, perStation: amount, perStop: amount }))
 	}),
+	finds: fields<Find>({ name: word, board: word, text: word, worth: worth(), onFoot: maybe(flag), hidden: maybe(flag) }),
 	voices: fields<FightContent['voices'][string]>({ name: word, color })
 };
 const shifts = fields<FightContent['shifts']>({
@@ -112,6 +115,13 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		if (t.loosens && !t.hurtBy?.includes('strike')) say(`things/${id}: braking loosens it with a strike, so "hurtBy" needs strike.`);
 		if (t.breaks && t.health === undefined) say(`things/${id}: it says what happens when it breaks, but nothing can break it.`);
 	}
+	for (const [id, f] of Object.entries(c.finds)) {
+		text(`finds/${id}`, f.text);
+		if (!f.text.includes('{worth}')) say(`finds/${id}: its text needs {worth}, which is the money or the zone.`);
+		if (f.board.length > 9) say(`finds/${id}: "${f.board}" is too long for the board. 9 letters is the most.`);
+		if (f.worth.do === 'cents' && f.worth.from > f.worth.to) say(`finds/${id}: "from" is more than "to".`);
+	}
+	if (!Object.values(c.finds).some((f) => f.onFoot && !f.hidden)) say('finds: there\'s nothing to find on foot. One needs "onFoot".');
 	for (const [id, r] of Object.entries(c.rooms)) {
 		if (r.bottom - r.top < 60 || r.width < 120) say(`rooms/${id}: it's too small to fight in. Is its bottom below its top?`);
 		if (r.nests && r.width < 300) say(`rooms/${id}: its nests need a width of at least 300, to keep them away from where you start.`);

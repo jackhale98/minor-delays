@@ -47,10 +47,10 @@ describe('the platform', () => {
 		const s = empty();
 		run(s, 1);
 		const before = JSON.stringify(s.run);
-		expect(s.board({ trip: 'other', direction: 0, to: stations[0]!, load: 'packed', cars: [] }, 90)).toBe(false);
+		expect(s.board({ trip: 'other', service: 'other', direction: 0, to: stations[0]!, load: 'packed', cars: [] }, 90)).toBe(false);
 		expect(JSON.stringify(s.run)).toBe(before);
 		arrive(s);
-		expect(s.board({ trip: 'other', direction: 0, to: stations[0]!, load: 'packed', cars: [] }, 90)).toBe(false);
+		expect(s.board({ trip: 'other', service: 'other', direction: 0, to: stations[0]!, load: 'packed', cars: [] }, 90)).toBe(false);
 		expect(s.run.phase).toBe('choose');
 	});
 	test('waiting a minute pays a power, three times at most, and the wait goes on', () => {

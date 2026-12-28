@@ -11,7 +11,7 @@ export const STILL: Input = { x: 0, y: 0 };
 export const OPEN = { down: true, up: true };
 
 export const start = (weapon = RIVET, more: Partial<Parameters<typeof Shift.start>[1]> = {}, content = fightContent) => Shift.start(content, { seed: 1, weapon, kind: 'day', line: line.id, stations, places, home: stations[HOME]!, lit: [stations[HOME]!], ...more });
-export const TRAIN: Boarding = { trip: 'test', direction: 1, to: stations.at(-1)!, load: 'busy', cars: [] };
+export const TRAIN: Boarding = { trip: 'test', service: 'test', direction: 1, to: stations.at(-1)!, load: 'busy', cars: [] };
 /** Straight onto a train, without the walk. */
 export function board(s: Shift, more: Partial<Boarding> = {}, seconds = 180) { s.run.phase = 'boarding'; return s.board({ ...TRAIN, ...more }, seconds); }
 /** Burns out every nest, and waits for the lights. */

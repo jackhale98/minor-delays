@@ -10,7 +10,7 @@ A pixel-art roguelite on real MBTA trains. Read [docs/PLAN.md](docs/PLAN.md) bef
 - `content/`: what's in the game. A file's name is its id, and adding a file adds it to the game.
   - `home.json`: the station shifts start from. It can move.
   - `lines/<line>/`: a line's stations (`line.json`), their real facts (`stations.json`), its timetable, and what its cars and tunnels are made of (`places.json`). Adding a folder adds a line.
-  - `weapons/`, `powers/`, `enemies/`, `rooms/` and `things/` (what stands, lies or hangs in a room). `shifts.json` has the kinds of shift, train loads and alerts.
+  - `weapons/`, `powers/`, `enemies/`, `rooms/` and `things/` (what stands, lies or hangs in a room). `finds/` is what people left behind, which is what a trip earns. `shifts.json` has the kinds of shift, train loads and alerts.
 - `src/content/`: loads the content and checks it. `src/trains/`: everything about real trains. It knows nothing of the game's rules or the screen.
 - `src/rules/`: the fight and the shift. `content.ts` says what a content file can hold, `weapons.ts` what each weapon part does, `growth.ts` how enemies behave, `surroundings.ts` what happens when a hit meets water, panels or wires, and `report.ts` what a finished shift leaves behind for balancing.
 - `src/art/`: reads the drawings and checks them. `src/drawing/`: puts a fight on screen. It reads the rules' state and never changes it.

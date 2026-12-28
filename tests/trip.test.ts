@@ -122,9 +122,9 @@ describe('camp', () => {
 	test('one that doesn\'t fit any more is let go', () => {
 		const camp = lit().camp()!, wakes = (more: object, now = {}) => Shift.wake(fightContent, { ...camp, ...more }, today(now));
 		expect(wakes({})).not.toBeNull();
-		for (const spoiled of [{ version: 9 }, { line: 'Purple' }, { at: 'place-nowhere' }, { at: stations[HOME] }, { weapon: 'spoon' }, { health: 0 }, { health: 'x' }, { full: undefined }, { full: '5' }, { cleared: 'x' }, { cleared: null }, { cleared: ['nowhere'] }, { been: [7] }, { stops: null }, { killed: -1 }, { paid: 0.5 }, { ids: 0 }]) expect(wakes(spoiled), JSON.stringify(spoiled)).toBeNull();
+		for (const spoiled of [{ weapon: 'constructor' }, { version: 9 }, { line: 'Purple' }, { at: 'place-nowhere' }, { at: stations[HOME] }, { weapon: 'spoon' }, { health: 0 }, { health: 'x' }, { full: undefined }, { full: '5' }, { cleared: 'x' }, { cleared: null }, { cleared: ['nowhere'] }, { been: [7] }, { stops: null }, { killed: -1 }, { paid: 0.5 }, { ids: 0 }]) expect(wakes(spoiled), JSON.stringify(spoiled)).toBeNull();
 		expect(wakes({}, { lit: [stations[HOME]!] })).toBeNull();
-		expect(wakes({ powers: { ...camp.powers, 'long-gone': 2, 'third-hand': -1 } })!.run.powers).toEqual(camp.powers);
+		expect(wakes({ powers: { ...camp.powers, 'long-gone': 2, 'third-hand': -1, constructor: 1 } })!.run.powers).toEqual(camp.powers);
 		expect(wakes({ powers: null })!.run.powers).toEqual({});
 	});
 	test('half a log is mended, and doesn\'t stop the game', () => {

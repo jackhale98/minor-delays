@@ -140,6 +140,23 @@ describe('the departure board', () => {
 			expect(row.slice(0, lastLive + 1).every((r) => r.live)).toBe(true);
 		}
 	});
+	test('knows a train by the same name the timetable does, at every station', () => {
+		const from = (station: number, live: LiveTrip[] | null) => board(line, timetable, station, RECORDED, live, 20), names = new Map<string, Set<string>>();
+		let known = 0, all = 0;
+		line.stations.forEach((_, i) => {
+			// Every train is late, so look for its name a while back too.
+			const planned = new Set(scheduled(line, timetable, i, RECORDED - 36e5, RECORDED + 20 * 36e5).map((d) => d.service));
+			for (const r of from(i, trips).filter((r) => r.live)) { names.set(r.trip, (names.get(r.trip) ?? new Set()).add(r.service)); all++; if (planned.has(r.service)) known++; }
+			const later = from(i, null);
+			expect(new Set(later.map((r) => r.service)).size).toBe(later.length);
+		});
+		expect(names.size).toBeGreaterThan(10);
+		for (const [trip, given] of names) expect([...given], trip).toHaveLength(1);
+		expect(known / all).toBeGreaterThan(0.95);
+		// One the timetable never had goes by its own id.
+		const extra = trips.map((t) => ({ ...t, stops: t.stops.map((s) => ({ ...s, planned: null })) }));
+		for (const r of from(MAVERICK, extra).filter((r) => r.live)) expect(r.service).toBe(r.trip);
+	});
 	test('is the same whatever order the trains come in', () => expect(board(line, timetable, MAVERICK, RECORDED, trips.toReversed())).toEqual(live));
 	test('knows where each train is going and when it gets there', () => {
 		for (const row of live) {

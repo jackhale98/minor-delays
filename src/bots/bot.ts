@@ -89,7 +89,7 @@ export interface Result { /** Whether it lit the station it was sent to, and whe
 export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load = 'busy', onFoot = false, back = false): Result {
 	const { run } = shift;
 	const out = target > run.home ? 1 : 0;
-	const train = (direction: 0 | 1): Boarding => ({ trip: `bot-${run.seed}-${direction}`, direction, to: run.stations.at(direction ? -1 : 0)!, load, cars: [] });
+	const train = (direction: 0 | 1): Boarding => ({ trip: `bot-${run.seed}-${direction}`, service: `bot-${run.seed}-${direction}`, direction, to: run.stations.at(direction ? -1 : 0)!, load, cars: [] });
 	let steps = 0;
 	for (; steps < 60 * 60 * 20 && run.phase !== 'over'; steps++) {
 		const lit = run.cleared.length > 0, direction = lit ? (1 - out) as 0 | 1 : out;
