@@ -78,7 +78,7 @@ The map looks like the T's: thick colored lines, white stops, the branches where
 
 - Every subway line is on it from the first day, dark until it can be played. You open one line at a time.
 - Home is in the middle and the dark lines run out from it. The map's bulbs are the trains running now, like the real map made of light bulbs at Maverick. One request covers every subway line, sent only while the map is open. There were 100 trains out when this was tried on a Monday morning.
-- Menus are made of things from a station. Tickets are for choosing, paper is for reading, and the amber board only ever shows train times.
+- Menus are made of things from a station. Tickets are for choosing, paper is for reading, and the amber board is only for trains.
 
 ### Home
 
@@ -94,22 +94,24 @@ Home can move when more lines open. `content/home.json` says where it is, a save
 
 ### Getting stronger
 
-Every shift leaves you a little stronger for good, win or lose, the way Hades does it. The owner wants some grind in that, as long as it doesn't feel like one. Their idea for how: you have to ride home to keep what you picked up, and you can set up camp to save your place when the wait is too long.
+Playing makes you stronger for good, the way it does in Hades. The owner wants some grind in that, as long as it doesn't feel like one. Their idea for how: you have to ride home to keep what you picked up, and you can set up camp to save your place when the wait is too long.
 
 *Suggested, not agreed:*
 
-- **Two things to collect.** Copper comes out of the growth, and upgrades weapons at the workbench. Fuses come out of nests, and go in the fuse box at home. That's where you get stronger yourself: more health, a second dash, a faster charge, getting up once after you go down.
-- **The board says what each train is carrying.** Copper, fuses or a power, next to where it's going. A real train carries the same thing for everyone, so which one you catch is worth thinking about.
+- **Two things to collect.** Copper upgrades weapons at the workbench. Fuses go in the fuse box at home, and that's where you get stronger yourself: more health, a second dash, a faster charge, getting up once after you go down.
+- **You're paid for stops, by how far out they are.** Growth you burn pays nothing by itself, so there's nothing to farm on a platform, and rush hour pays the same as any other hour.
+- **The board says what each train is carrying.** Copper, fuses or a power, next to when it's due. A real train carries the same thing for everyone, so which one you catch is worth thinking about.
 - **Ride home and you keep all of it.** Go down and you keep half, and lose your powers. No shift is wasted, and getting home still matters.
 - **Light a station and one power comes home too.** You pick one you're carrying to hang on the workbench, and take one from the bench each time you set off. The station's survivor brings something new as well.
-- **Camp is the save you can see.** Do it at any lit station, and carry on later with whatever trains are running then. You pack it up when you go, so it holds one trip. The game still saves at every platform in case your phone dies.
+- **Camp is the save you can see.** Do it at any lit station, and carry on later with whatever trains are running then. You pack it up when you go, so it holds one trip. The game still saves at every platform in case your phone dies. Somebody could close it to get out of losing, as they can in Hades, and that's fine in a game you play alone.
 - **Lit stretches are one ride.** Going out or coming home, you can stay on past every station you've lit, for a minute at most. Or stop at each one and earn a power, as you do now.
 - **After the last train,** camp until morning or walk home.
 
 What keeps it from being a chore:
 
-- Farther out pays more, so going over easy stations again is never the quickest way.
+- Farther out pays more and is harder. Today the growth on a train gets tougher with each stop you've made, wherever you are. It would have to go by distance from home instead, or a straight ride to the far end would be easy money.
 - There's something to buy every two or three shifts, and it changes how you play wherever it can. A second dash is better than 5% more damage.
+- It ends. The Blue Line has a set list of things to buy, and most of it is bought by the time the line is lit. Each new line brings its own list, and growth to match.
 - The bots can count how many shifts it takes. The first target is about 20 to light the Blue Line, for someone middling who spends as they go.
 
 To try both ways: whether you can skip the wait for the train home. If you can, nobody is ever stuck, but the camp matters less. The wait is 4 or 5 minutes at rush hour on a weekday, and up to 13 from Wonderland near midnight.

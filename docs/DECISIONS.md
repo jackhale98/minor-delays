@@ -4,7 +4,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
-| Dec 28, 2026 | Shifts make you stronger for good, the way Hades does it | The owner wants some grind to increase power and abilities, and is careful that it doesn't feel like one |
+| Dec 28, 2026 | Playing makes you stronger for good, the way it does in Hades | The owner wants some grind to increase power and abilities, as long as it doesn't feel like one |
 | Dec 28, 2026 | Home is State, for now. It can move when more lines open | The owner wants the game to grow outward from the middle of the city, and doesn't mind which station as long as it can move. The Blue Line doesn't go to South Station or Downtown Crossing. State has the Blue and Orange lines |
 | Dec 28, 2026 | The map looks like the MBTA's, in our own drawing | The owner's idea. Anyone from Boston knows it at a glance |
 | Dec 28, 2026 | Home is a place you walk around in | It fills up as stations come back, and you can see it happen |
