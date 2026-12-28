@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
-import { fightContent } from '../src/content/index.ts';
+import { checkFight } from '../src/content/fight.ts';
+import { fightContent, REAL } from '../src/content/index.ts';
 import type { FightContent } from '../src/rules/content.ts';
+import { mix } from '../src/rules/growth.ts';
 import { hit } from '../src/rules/hits.ts';
 import { board, COIL, did, empty, f, HOME, put, RIVET, run, start, stations, thing } from './rules.ts';
 
@@ -135,6 +137,40 @@ test('the Power button takes as long as the weapon says', () => {
 	expect(run(s, 7.8, { x: 0, y: 0, special: true }).filter((h) => h.type === 'special')).toHaveLength(0);
 	expect(run(s, 0.4, { x: 0, y: 0, special: true }).filter((h) => h.type === 'special')).toHaveLength(1);
 	expect(p.specialWait).toBeGreaterThan(7);
+});
+
+test('a station is made of its own surroundings, not home\'s', () => {
+	const s = start();
+	board(s, { to: stations.at(-1)! }, 90);
+	Object.assign(f(s), { left: -0.7, nextWave: 1e6, growth: [], coming: [] });
+	run(s, 1);
+	while (s.run.phase === 'choose') s.choose(s.run.offers[0]!);
+	expect(s.here).toBe('place-aport');
+	s.getOff();
+	const kinds = f(s).things.map((t) => t.kind);
+	expect(kinds).toContain('rotten-panel');
+	expect(kinds).not.toContain('puddle');
+});
+
+test('a room can bring growth of its own', () => {
+	const mixIn = (room: string) => { const s = empty(); s.run.stops = 1; f(s).room = room; return new Map(mix({ content: s.content, run: s.run, fight: f(s) })); };
+	expect(mixIn('car-benches').get('lamp-eater')).toBe(1);
+	expect(mixIn('car-poles').has('lamp-eater')).toBe(false);
+});
+
+test('the coil\'s trail goes off once', () => {
+	const s = empty(COIL), p = f(s).player;
+	p.fire = 1e6;
+	run(s, 0.5, { x: 1, y: 0 });
+	expect(p.trail.length).toBeGreaterThan(3);
+	run(s, 0.05);
+	expect(p.trail).toHaveLength(0);
+});
+
+test('a power can need one that needs others', () => {
+	const content = structuredClone(fightContent);
+	content.powers['quick-charge']!.needs = ['galvanic-rot'];
+	expect(checkFight(content, REAL)).toEqual([]);
 });
 
 test('retired content never turns up again', () => {

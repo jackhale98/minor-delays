@@ -68,6 +68,9 @@ const shifts = fields<FightContent['shifts']>({
 
 const TEXT = 60;
 
+/** Whether needing one power leads on to needing another. */
+const reaches = (c: FightContent, from: string, to: string, seen: string[] = []): boolean => from === to || (!seen.includes(from) && (c.powers[from]?.needs ?? []).some((n) => reaches(c, n, to, [...seen, from])));
+
 /** What is wrong with the fight's content, in sentences someone adding a file can act on. `real` is what the trains can bring. */
 export function checkFight(c: FightContent, real: { kinds: string[]; loads: string[]; alerts: string[] }): string[] {
 	const problems: string[] = [], say = (text: string) => problems.push(text);
@@ -92,7 +95,11 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 	for (const [id, p] of Object.entries(c.powers)) {
 		text(`powers/${id}`, p.text);
 		known(c.voices, p.voice, `powers/${id}`, 'voice');
-		for (const need of p.needs ?? []) { known(c.powers, need, `powers/${id}`, 'power'); if (need === id || c.powers[need]?.needs) say(`powers/${id}: it needs ${need}, which ${need === id ? 'is itself' : 'needs something too'}.`); }
+		for (const need of p.needs ?? []) {
+			known(c.powers, need, `powers/${id}`, 'power');
+			if (reaches(c, need, id)) say(`powers/${id}: it can never be offered, because it ends up needing itself.`);
+			if (c.powers[need]?.hidden && !p.hidden) say(`powers/${id}: it can never be offered, because ${need} is hidden.`);
+		}
 		if (!Object.keys(p.gives).length) say(`powers/${id}: it gives nothing.`);
 	}
 	for (const [id, e] of Object.entries(c.enemies)) {
@@ -106,6 +113,8 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 	}
 	for (const [id, r] of Object.entries(c.rooms)) {
 		if (r.bottom - r.top < 60 || r.width < 120) say(`rooms/${id}: it's too small to fight in. Is its bottom below its top?`);
+		if (r.nests && r.width < 300) say(`rooms/${id}: its nests need a width of at least 300, to keep them away from where you start.`);
+		if (r.nests && c.enemies[r.nests.enemy]?.hidden) say(`rooms/${id}: its nests are ${r.nests.enemy}, which is hidden.`);
 		for (const spot of r.things) {
 			known(c.things, spot.thing, `rooms/${id}`, 'thing');
 			if (!spot.thing === !spot.role) say(`rooms/${id}: the spot at ${spot.x}, ${spot.y} needs either a thing or a role.`);
