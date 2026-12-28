@@ -5,6 +5,8 @@ import { cargo } from '../src/rules/finds.ts';
 import { money } from '../src/play/words.ts';
 import { aboard, dayOut } from '../src/play/rider.ts';
 import type { Game } from '../src/play/game.svelte.ts';
+import type { Save } from '../src/play/save.ts';
+import type { Upgrade, Weapon } from '../src/rules/content.ts';
 import alerts from './recorded/alerts-blue.json' with { type: 'json' };
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
@@ -445,9 +447,117 @@ describe('home', () => {
 		expect(game.screen).toBe('weapons');
 		const other = game.weapons.find(([id]) => id !== peek(game).weapon)![0];
 		game.pick(other);
-		expect(game.screen).toBe('play');
+		// There may be something to buy for it, so the bench stays up.
+		expect(game.screen).toBe('weapons');
 		expect(peek(game).weapon).toBe(other);
 		expect(JSON.parse(kept.get('minor-delays.save')!).weapon).toBe(other);
+	});
+	const saved = () => JSON.parse(kept.get('minor-delays.save')!) as Save, keeps = (more: Partial<Save>) => kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME], ...more }));
+	/** Opens a screen at home, and waits until it can be pressed. */
+	const openUp = async (does: 'weapons' | 'machine') => { const game = await open(NOON); await goTo(game, does); game.use(); await wait(0.5); expect(game).toMatchObject({ screen: does, settled: true }); return game; };
+	const sale = (ok: (u: Upgrade) => boolean) => Object.entries<Upgrade>(fightContent.upgrades).filter(([, u]) => ok(u)).sort(([, a], [, b]) => (a.price.cents ?? 0) - (b.price.cents ?? 0))[0]!;
+	describe('spending', () => {
+		const [COIL, coil] = Object.entries<Weapon>(fightContent.weapons).find(([, w]) => w.price)!, price = coil.price!.cents!;
+		test('whoever was playing before anything was sold keeps what was free, once', async () => {
+			keeps({ weapon: COIL });
+			const game = await open(NOON);
+			expect([game.hers(COIL), game.save.weapon, peek(game).weapon]).toEqual([true, COIL, COIL]);
+			game.hush();
+			expect(saved().owns).toEqual([COIL]);
+		});
+		test('a new game, or one that\'s sold it already, has to pay', async () => {
+			for (const more of [{ lit: [] }, { owns: [] }, { lit: [], weapon: COIL }, { owns: [], weapon: COIL }]) {
+				keeps(more);
+				const game = await open(NOON);
+				expect(game.hers(COIL), JSON.stringify(more)).toBe(false);
+				expect(game.hers(game.save.weapon)).toBe(true);
+				const was = game.save.weapon;
+				game.pick(COIL);
+				expect([game.save.weapon, peek(game).weapon]).toEqual([was, was]);
+			}
+		});
+		test('a weapon is paid for, kept at once and in hand', async () => {
+			keeps({ owns: [], purse: { cents: price + 45, tickets: { 3: 1 } } });
+			const game = await openUp('weapons');
+			game.buy(COIL);
+			expect(saved()).toMatchObject({ owns: [COIL], weapon: COIL, purse: { cents: 45, tickets: { 3: 1 } } });
+			expect(peek(game)).toMatchObject({ weapon: COIL, owns: [COIL] });
+			expect(game.cash).toBe('45 cents');
+		});
+		test('the money and what it bought are written down in one go', async () => {
+			keeps({ owns: [], purse: { cents: price, tickets: {} } });
+			const game = await openUp('weapons'), wrote: Save[] = [], set = localStorage.setItem.bind(localStorage);
+			localStorage.setItem = (k: string, v: string) => { if (k === 'minor-delays.save') wrote.push(JSON.parse(v) as Save); set(k, v); };
+			game.buy(COIL);
+			expect(wrote.length).toBeGreaterThan(0);
+			for (const w of wrote) expect([w.purse.cents, w.owns]).toEqual([0, [COIL]]);
+		});
+		test('a double tap buys one thing, and pays for it once', async () => {
+			const [id, { price: { tickets, zone } }] = sale((u) => u.price.tickets === 1), [other] = sale((u) => !!u.price.tickets && u.price.zone === '3');
+			keeps({ purse: { cents: 0, tickets: { [zone!]: 5, 5: 5 } } });
+			const game = await openUp('machine');
+			game.buy(id); game.buy(id); game.buy(other);
+			expect(saved().purse.tickets).toEqual({ [zone!]: 5 - tickets!, 5: 5 });
+			expect(saved().owns).toEqual([COIL, id]);
+			await wait(0.5);
+			game.buy(id);
+			expect(saved().owns).toEqual([COIL, id]);
+			game.buy(other);
+			expect(saved().owns).toEqual([COIL, id, other]);
+		});
+		test('nothing\'s bought from the platform, or before the screen has settled', async () => {
+			const [id] = sale((u) => u.price.tickets === 1);
+			keeps({ purse: { cents: 9999, tickets: { 9: 9 } } });
+			const game = await open(NOON);
+			game.buy(id);
+			await goTo(game, 'machine');
+			game.use();
+			game.buy(id);
+			expect(game.save.owns).toEqual([COIL]);
+		});
+		test('the screens say what there is to spend, what\'s hers, and which tickets it would take', async () => {
+			const [id, mine] = sale((u) => !!u.price.tickets && u.price.zone === '1' && u.price.tickets === 1), [dear, best] = sale((u) => u.price.zone === '6');
+			keeps({ owns: [id], purse: { cents: 85, tickets: { '1A': 2, 6: 1, 4: 1 } } });
+			const game = await openUp('machine'), says = Object.fromEntries(game.wares.map((w) => [w.id, w]));
+			expect(says[id]).toMatchObject({ hers: true, says: `${mine.name}. ${mine.text} Yours.` });
+			expect(says[dear]).toMatchObject({ hers: false, enough: false, stubs: ['6', null], says: `${best.name}. ${best.text} 2 tickets, zone 6 or higher.` });
+			const [, two] = sale((u) => u.price.zone === '3' && u.price.tickets === 2);
+			expect(game.wares.find((w) => w.name === two.name)).toMatchObject({ enough: true, stubs: ['4', '6'], says: `${two.name}. ${two.text} 2 tickets, zone 3 or higher. Takes zone 4 and zone 6.` });
+			const machine = await reads('Between', game), bench = ((game.screen = 'weapons'), await reads('Between', game));
+			for (const u of Object.values<Upgrade>(fightContent.upgrades)) expect([machine, bench].map((s) => s.includes(u.name)), u.name).toEqual([!u.weapon, u.weapon === game.save.weapon]);
+			expect(bench).toContain('Workbench 85 cents');
+			expect(bench).toContain(money(price));
+		});
+		test('what can\'t be pressed can still be reached, so nobody\'s left nowhere after buying', async () => {
+			keeps({ owns: [], purse: { cents: 0, tickets: {} } });
+			const game = await openUp('machine'), html = await page('Between', game);
+			expect(html.match(/aria-disabled="true"/g)).toHaveLength(game.wares.filter((w) => w.price.tickets).length);
+			expect(html).not.toMatch(/ disabled/);
+		});
+		test('a new trip has it, and so does one that was camping', async () => {
+			const [id, { gives }] = sale((u) => !!u.gives.health);
+			keeps({ purse: { cents: 0, tickets: { 9: 9 } } });
+			const game = await openUp('machine'), { full } = peek(game);
+			game.buy(id);
+			expect(peek(game)).toMatchObject({ full: full + gives.health!, health: full + gives.health! });
+			game.resume();
+			game.begin();
+			expect(peek(game)).toMatchObject({ full: full + gives.health!, owns: [COIL, id] });
+		});
+		test('two dashes show as two', async () => {
+			const [id] = sale((u) => !!u.gives.dashes);
+			keeps({ owns: [id] });
+			const game = await open(NOON);
+			await wait(0.2);
+			expect([game.dashes, game.waits.dash]).toEqual([{ now: 2, most: 2 }, 0]);
+			peek(game).fight!.player.dashWait = 1;
+			await wait(0.1);
+			expect([game.dashes.now, game.waits.dash]).toEqual([1, 0]);
+			peek(game).fight!.player.dashWait = 2;
+			await wait(0.1);
+			expect(game.dashes.now).toBe(0);
+			expect(game.waits.dash).toBeGreaterThan(0.5);
+		});
 	});
 	test('the switch puts the lights out and back on, and the trains keep coming', async () => {
 		feed = live();
@@ -1373,8 +1483,9 @@ describe('out and back', () => {
 		expect(camp()).toBeNull();
 		// One stop, so one thing to bring home.
 		expect(game.ended).toMatchObject({ kept: { length: 1 }, lost: false });
-		expect(game.purse).toEqual(game.ended.kept);
-		expect(JSON.parse(kept.get('minor-delays.save')!).purse).not.toEqual({ cents: 0, tickets: {} });
+		const { purse } = JSON.parse(kept.get('minor-delays.save')!);
+		expect(purse).not.toEqual({ cents: 0, tickets: {} });
+		expect(game.ended.kept[0]).toContain(purse.cents ? game.cash : `Zone ${game.tickets[0]![0]} ticket`);
 	}, 20e3);
 	test('what a train carries is on the board, and it\'s the same train to the feed and to the timetable', async () => {
 		const carries = async (live: typeof feed) => {
@@ -1434,10 +1545,11 @@ describe('out and back', () => {
 		expect(purse()).toEqual(after);
 		game.quit();
 		await wait(1);
-		game.screen = 'weapons';
 		const { cents, tickets } = after;
-		expect(await reads('Between', game)).toContain(`You have ${money(cents)}`);
-		for (const zone of Object.keys(tickets)) expect(await reads('Between', game)).toContain(`Zone ${zone} ticket`);
+		game.screen = 'weapons';
+		expect(await reads('Between', game)).toContain(`Workbench ${money(cents)} Back`);
+		game.screen = 'machine';
+		for (const [zone, n] of Object.entries<number>(tickets)) expect(await page('Between', game)).toContain(`aria-label="${n} ticket${n > 1 ? 's' : ''}, zone ${zone}"`);
 	});
 	test('what she picks up is kept, with what she had before, once she gets home', async () => {
 		const had = Object.keys(fightContent.keeps).find((k) => fightContent.keeps[k]!.at && !stations.some((s, i) => Math.abs(i - at) === 1 && s.id === fightContent.keeps[k]!.at))!, saved = () => JSON.parse(kept.get('minor-delays.save')!) as { has: string[]; camp: { carrying: string[] } | null };

@@ -1,0 +1,6 @@
+{
+  "name": "Knee brace",
+  "text": "Dash twice in a row.",
+  "price": { "tickets": 2, "zone": "3" },
+  "gives": { "dashes": 1 }
+}

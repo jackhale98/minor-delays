@@ -4,7 +4,7 @@ import { checkArt } from '../src/art/check.ts';
 import { readPalette, readSheet, stack } from '../src/art/grids.ts';
 import { fightContent } from '../src/content/index.ts';
 import { holding, lay, spread } from '../src/drawing/pages.ts';
-import { frameOf, pose, remember, watch } from '../src/drawing/pose.ts';
+import { frameOf, pose, remember, selling, watch } from '../src/drawing/pose.ts';
 import { Sprites } from '../src/drawing/sprites.ts';
 import { Trains } from '../src/drawing/trains.ts';
 import { camera, fit } from '../src/drawing/view.ts';
@@ -192,6 +192,15 @@ describe('a thing in the room', () => {
 		expect(new Set(seen(true))).toEqual(new Set(['glint']));
 		expect(seen(false)).toEqual([]);
 		expect(new Set(seen(true, 1))).toEqual(new Set(['worn']));
+	});
+	test('that sells things has a light on when there\'s enough to buy one, and drops what\'s bought', () => {
+		const uses = fightContent.rooms.home!.uses!.find((u) => u.does === 'machine')!, id = fightContent.rooms.home!.things.find((t) => 'thing' in t && t.x === uses.x)!, { frames } = art.things[(id as { thing: string }).thing]!;
+		expect([selling(frames, null, false), selling(frames, null, true)]).toEqual([null, 'ready']);
+		const shown = Array.from({ length: 200 }, (_, i) => selling(frames, i / 50, true)!);
+		expect(shown.filter((s, i) => s !== shown[i - 1])).toEqual(['out1', 'out2', 'out3', 'out4', 'ready']);
+		// Long enough to see what it is.
+		expect(shown.filter((s) => s === 'out4').length / 50).toBeGreaterThan(1);
+		expect(selling(art.things.workbench!.frames, 0, true)).toBeNull();
 	});
 });
 

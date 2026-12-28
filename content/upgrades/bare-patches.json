@@ -1,0 +1,7 @@
+{
+  "name": "Bare patches",
+  "text": "Growth that steps on the trail is stunned.",
+  "price": { "cents": 700 },
+  "weapon": "third-rail-coil",
+  "gives": { "snags": 0.5 }
+}

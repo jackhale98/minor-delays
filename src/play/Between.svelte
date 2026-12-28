@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { Game } from './game.svelte.ts';
-	import { count, list } from './words.ts';
+	import type { Game, Ware } from './game.svelte.ts';
+	import { count, list, money } from './words.ts';
 	let { game }: { game: Game } = $props();
 	/** The powers on offer, with the voice each one comes from. */
 	const offers = $derived(game.offers.map((id) => { const p = game.content.powers[id]!, level = game.level(id); return { id, text: p.text, name: level ? `${p.name} ${'I'.repeat(level + 1)}` : p.name, voice: game.content.voices[p.voice]! }; }));
@@ -9,17 +9,32 @@
 	const dark = $derived(game.line.stations.length - game.lit.length);
 </script>
 
+{#snippet price({ price: { cents, zone }, hers, enough, stubs }: Ware)}
+	<span class={['price', !hers && enough && 'enough']}>{#if hers}Yours{:else if cents}{money(cents)}{:else}Zone {zone}+ {#each stubs as stub, i (i)}<i class={{ stub }}>{stub}</i>{/each}{/if}</span>
+{/snippet}
+<!-- They stay in reach when there's nothing to press, so buying one doesn't leave a keyboard or a controller nowhere. -->
+{#snippet wares(some: Ware[])}
+	{#each some as w (w.id)}
+		<button class="ware" aria-label={w.says} aria-disabled={w.hers || !w.enough} onclick={() => game.buy(w.id)}><h3>{w.name}</h3>{w.text}{@render price(w)}</button>
+	{/each}
+{/snippet}
+
 <div class="over" inert={!game.settled}>
 	{#if game.screen === 'weapons'}
 		<section>
-			<h2>Workbench</h2>
-			{#if game.purse.length}<p>You have {list(game.purse)}.</p>{/if}
+			<header><h2>Workbench</h2><b>{game.cash}</b><button class="go alt" onclick={() => game.resume()}>Back</button></header>
 			<div class="cards two">
 				{#each game.weapons as [id, w] (id)}
-					<button style:--v={game.save.weapon === id ? 'var(--amber)' : 'var(--edge)'} aria-pressed={game.save.weapon === id} onclick={() => game.pick(id)}><h3>{w.name}</h3>{w.text}</button>
+					{#if game.hers(id)}<button class="ware" aria-pressed={game.save.weapon === id} onclick={() => game.pick(id)}><h3>{w.name}</h3>{w.text}</button>
+					{:else}{@render wares(game.wares.filter((s) => s.id === id))}{/if}
 				{/each}
 			</div>
-			<div class="row"><button class="go alt" onclick={() => game.resume()}>Back</button></div>
+			<div class="cards">{@render wares(game.wares.filter((w) => w.weapon === game.save.weapon))}</div>
+		</section>
+	{:else if game.screen === 'machine'}
+		<section>
+			<header><h2>Fare machine</h2><p class="stubs">{#each game.tickets as [zone, n] (zone)}<span aria-label={`${count(n, 'ticket')}, zone ${zone}`}><i class="stub">{zone}</i>{#if n > 1} ×{n}{/if}</span>{:else}No tickets{/each}</p><button class="go alt" onclick={() => game.resume()}>Back</button></header>
+			<div class="cards four">{@render wares(game.wares.filter((w) => w.price.tickets))}</div>
 		</section>
 	{:else if game.screen === 'paused'}
 		<section>
@@ -105,9 +120,28 @@
 	section>p{margin:.35em 0 .7em}
 	.row{display:flex;flex-wrap:wrap;gap:.7em;margin-top:.9em;padding-bottom:4px}
 	.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7em}
-	.two{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:.6em}
+	.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+	.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+	header{display:flex;align-items:center;gap:1em}
+	header h2,header .go{flex:none}
+	header h2{margin-right:auto}
+	header b{font-size:1.2em;color:var(--amber)}
+	header~.cards{margin-top:.6em}
+	.stubs span{white-space:nowrap}
+	.stubs i{margin-right:.15em}
+	.stubs{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.2em .5em}
+	/* A ticket: filled if she has it, and an empty place if she doesn't. */
+	i{font-style:normal}
+	.price i,.stub{display:inline-grid;place-items:center;min-width:1.7em;height:1.35em;padding:0 .25em;border:1px solid var(--edge);font-size:.9em;font-weight:700;line-height:1}
+	.price .stub,.stub{background:var(--amber);border-color:var(--amber);color:var(--ink)}
 	.cards [aria-pressed=true]{outline:3px solid var(--amber)}
 	.cards button{background:#0a2932;text-align:left;padding:.8em .8em .7em;min-height:7em;box-shadow:inset 0 5px 0 var(--v);display:flex;flex-direction:column}
+	.cards .ware{--v:var(--edge);min-height:0;padding:.6em .6em .5em;line-height:1.2;text-wrap:balance}
+	.cards .ware[aria-pressed=true],.cards .ware:has(.enough){--v:var(--amber)}
+	.cards .ware h3{font-size:1.05em}
+	.price{display:flex;align-items:center;gap:.3em;margin-top:auto;padding-top:.35em;font-weight:700;color:var(--dim)}
+	.enough{color:var(--amber)}
+	[aria-disabled=true]{cursor:default}
 	.cards small{color:var(--v)}
 	.car{padding:.4em .5em;text-align:left}
 	.car img{display:block;image-rendering:pixelated;margin-bottom:.3em}

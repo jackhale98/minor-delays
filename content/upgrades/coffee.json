@@ -1,0 +1,6 @@
+{
+  "name": "Coffee",
+  "text": "Moving charges you 20% faster.",
+  "price": { "tickets": 2, "zone": "1" },
+  "gives": { "charging": 0.2 }
+}

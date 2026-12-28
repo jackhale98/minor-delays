@@ -3,7 +3,7 @@ import { apart, arc, clamp, gift, hit, hurt, say } from './hits.ts';
 import { random } from './random.ts';
 import type { Fight, Input, Outcome, Player, Run, Sim } from './state.ts';
 import { inWater, keepOut, loosen, place, roll, shockAt, surroundings, WALL } from './surroundings.ts';
-import { bait, moving, release, shots, special, standing, throwBait } from './weapons.ts';
+import { again, bait, moving, release, shots, special, standing, throwBait } from './weapons.ts';
 import type { FightContent, Place, RoomKind } from './content.ts';
 
 /** The rules move in steps of a sixtieth of a second, however fast the screen is. */
@@ -18,7 +18,7 @@ export function rideLength(seconds: number): number {
 }
 
 const player = (x: number, y: number): Player => ({
-	x, y, vx: 0, vy: 0, dx: 1, dy: 0, face: 1, still: 9, moved: 0, charge: 0, trail: [], volley: null, fire: 0.4,
+	x, y, vx: 0, vy: 0, dx: 1, dy: 0, face: 1, still: 9, moved: 0, charge: 0, trail: [], again: null, volley: null, fire: 0.4,
 	safe: 1, dashing: 0, thrown: 0, dashWait: 0, specialWait: 0, baitWait: 0, passed: []
 });
 
@@ -68,6 +68,7 @@ export function step(s: Sim, input: Input): void {
 	for (const button of BUTTONS) pressed[button] = false;
 	for (const e of [...fight.growth]) if (e.health > 0) live(s, e, dt, push);
 	shots(s, dt);
+	again(s, dt);
 	spits(s, dt);
 	surroundings(s, dt);
 	bait(s, dt);
@@ -88,13 +89,16 @@ export const atPlatform = (fight: Fight): boolean => fight.kind === 'platform' |
 /** The lights are on, so nothing grows. */
 export const safe = (fight: Fight): boolean => LIT.includes(fight.kind) || fight.calm;
 
+/** How many dashes she has now. They come back one at a time, a second each. */
+export const dashes = (s: Pick<Sim, 'content' | 'run' | 'fight'>): number => Math.floor(1 + gift(s, 'dashes') - Math.max(0, s.fight.player.dashWait));
+
 function you(s: Sim, input: Input, push: number, dt: number): void {
 	const { run, fight } = s, p = fight.player, wants = push > 0.22, armed = !safe(fight);
 	for (const k of ['safe', 'dashWait', 'specialWait', 'baitWait', 'thrown'] as const) if (p[k] > 0) p[k] -= dt;
 	if (!fight.over && armed) { if (input.special) special(s); if (input.bait) throwBait(s); }
 	if (wants) { const d = Math.hypot(input.x, input.y); p.dx = input.x / d; p.dy = input.y / d; }
-	if (input.dash && p.dashWait <= 0 && p.thrown <= 0 && !fight.over) {
-		Object.assign(p, { dashing: 0.17, dashWait: 1, charge: armed ? Math.min(1, p.charge + 0.3) : 0, passed: [] });
+	if (input.dash && dashes(s) > 0 && p.thrown <= 0 && !fight.over) {
+		Object.assign(p, { dashing: 0.17, dashWait: Math.max(0, p.dashWait) + 1, charge: armed ? Math.min(1, p.charge + 0.3 + gift(s, 'dashCharge')) : 0, passed: [] });
 		say(s, { type: 'dash', x: p.x, y: p.y });
 	}
 	const inDoor = atPlatform(fight) && atDoor(s, input);
@@ -217,13 +221,14 @@ const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> =
 		if ((run.direction ? along : 1 - along) > 0.975) finish(s, 'arrived', 0.3);
 	},
 	station(s) {
-		const { fight } = s;
+		const { run, fight } = s, mends = gift(s, 'mends');
 		// Where there's a switch, the lights are for her to put on.
 		if (overrun(fight) || (s.content.rooms[fight.room]!.uses && !fight.switched)) return;
 		for (const e of fight.growth) say(s, { type: 'die', id: e.id, kind: e.kind, x: e.x, y: e.y });
 		Object.assign(fight, { growth: [], spits: [], coming: [], wires: [] });
 		fight.player.safe = 99;
 		say(s, { type: 'lit', x: fight.player.x, y: fight.player.y });
+		if (mends && run.health < run.full) { run.health = Math.min(run.full, run.health + mends); say(s, { type: 'heal', x: fight.player.x, y: fight.player.y }); }
 		finish(s, 'lit', 3);
 	}
 };

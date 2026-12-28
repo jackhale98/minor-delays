@@ -1,0 +1,7 @@
+{
+  "name": "Recloser",
+  "text": "The trail goes off again, half as hard.",
+  "price": { "cents": 1100 },
+  "weapon": "third-rail-coil",
+  "gives": { "again": 0.5 }
+}

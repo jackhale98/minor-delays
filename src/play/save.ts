@@ -20,11 +20,13 @@ export interface Save {
 	/** The days she's ridden with something that isn't home yet, such as 2026-12-28. */
 	met: Record<string, string[]>;
 	purse: Purse;
+	/** What she's bought, by its id, or null in a save from before anything was sold. Kept beside the purse, so nothing's ever paid for and lost. */
+	owns: string[] | null;
 	/** Waits she can still skip, or null in a new game. */
 	skips: number | null;
 }
 const KEY = 'minor-delays.save';
-const fresh = (): Save => ({ version: 2, lit: [], weapon: '', seen: [], quiet: false, camp: null, read: [], has: [], met: {}, purse: { cents: 0, tickets: {} }, skips: null });
+const fresh = (): Save => ({ version: 2, lit: [], weapon: '', seen: [], quiet: false, camp: null, read: [], has: [], met: {}, purse: { cents: 0, tickets: {} }, owns: null, skips: null });
 
 /** The device's storage. Some browsers block it, and then this one forgets everything when the page closes. */
 export function deviceStore(): Store {
@@ -50,6 +52,7 @@ export function load(store: Pick<Store, 'getItem'>): Save {
 		const whole = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) > 0;
 		if (whole(old.purse?.cents)) save.purse.cents = old.purse.cents;
 		for (const [zone, n] of Object.entries(old.purse?.tickets ?? {})) if (whole(n)) save.purse.tickets[zone] = n;
+		if (Array.isArray(old.owns)) save.owns = [...new Set(words(old.owns))];
 		if (Number.isSafeInteger(old.skips) && old.skips! >= 0) save.skips = old.skips!;
 		// The rules look at it closely before they use it.
 		if (old.camp && typeof old.camp === 'object') save.camp = old.camp;

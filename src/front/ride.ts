@@ -32,7 +32,7 @@ const FROM = { tall: 52, wide: 145 };
 /** The top of the car that's behind the rail, how far down she walks, and how far she goes for each pixel of scrolling. */
 const DROP = 6, PATH = 112, PACE = 0.9, TO = WIDE - 96;
 const ROOM = 'front', content = {
-	weapons: { 'rivet-gun': gun }, powers: {}, enemies: { crawler, 'lamp-eater': eater, nest: mother }, things: { pole }, finds: {}, voices: {}, shifts,
+	weapons: { 'rivet-gun': gun }, powers: {}, upgrades: {}, enemies: { crawler, 'lamp-eater': eater, nest: mother }, things: { pole }, finds: {}, voices: {}, shifts,
 	rooms: { [ROOM]: { kind: 'car', width: WIDE, top: 66, bottom: 159, things: [118, 330, 566, 778, 1014, 1148].map((x) => ({ thing: 'pole', x, y: 104 })) } }
 } as unknown as FightContent;
 

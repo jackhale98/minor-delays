@@ -1,0 +1,6 @@
+{
+  "name": "Smelling salts",
+  "text": "Once a trip, you get back up.",
+  "price": { "tickets": 2, "zone": "6" },
+  "gives": { "rises": 1 }
+}

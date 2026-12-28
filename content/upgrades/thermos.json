@@ -1,0 +1,6 @@
+{
+  "name": "Thermos",
+  "text": "Lighting a station heals 3.",
+  "price": { "tickets": 1, "zone": "3" },
+  "gives": { "mends": 3 }
+}

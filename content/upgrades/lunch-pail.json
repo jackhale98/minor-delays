@@ -1,0 +1,6 @@
+{
+  "name": "Lunch pail",
+  "text": "One more health cell.",
+  "price": { "tickets": 1, "zone": "1" },
+  "gives": { "health": 1 }
+}
