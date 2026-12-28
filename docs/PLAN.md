@@ -70,6 +70,31 @@ The long goal is to light every station, in whatever order you choose. The Blue 
 - **Each lit station sends a survivor to Maverick**, your home station. Each one opens something for good: a weapon, a tool, a better start, a story.
 - **A real alert makes a lit station flicker** until the MBTA clears it. Going back to help pays a bonus, and ignoring it costs nothing.
 
+### The map
+
+It looks like the T's map: thick colored lines, white stops, the branches where they belong. It's our own drawing, with no T logo and nothing traced.
+
+- **Every subway line is on it from the first day**, dark until it can be played.
+- **The trains on it are real.** One request to the MBTA covers every subway line at once. There were 100 trains out when this was tried on a Monday morning.
+- **It's too big for a phone**, so you see the whole system first and open one line at a time.
+
+### Home
+
+Maverick once it's lit, and it fills up as stations come back. What's there: the map on the wall, a workbench for weapons, the shelf of station books, and the survivors around a kettle.
+
+*Suggested, not agreed:* you walk around it with the same thumbs as in a fight, so it needs no menus of its own. The board over the platform is the real one, and survivors arrive on the train from the station you lit. Someone in a hurry still sets off in two taps.
+
+### Beyond the stations
+
+A longer-term goal: places off the stations to explore, with things in them to unlock.
+
+*Suggested, not agreed:*
+
+- **The gap between real trains is how long you have.** Go up the stairs at Aquarium with nine minutes on the board, and nine minutes later your train is there. Miss it and you wait for the next. That gives late nights, ferries and Commuter Rail, with their long gaps, the deepest places.
+- **What you find in one place gets you into another.** Rubber boots are how you get through the flooded Aquarium.
+- **They're found, not listed.** The map shows a place once you've been to its door.
+- **Try one before planning the rest.** Aquarium is one stop from home and has the first boss.
+
 ### What you'd recognize at each Blue Line station
 
 The facts are already in Stand Clear's passport. How each one plays is a proposal.
@@ -211,6 +236,7 @@ New content is added on the left, and the rules stay put.
 | An enemy | One data file and its art | Any car or station that lists it |
 | A car layout | One layout file | Every car number that draws it |
 | A station's own arena | One folder: landmark, arena, enemies, book page | The map, the board and the books |
+| A place beyond a station | One folder: its rooms, what's in them, what you need to get in | That station's stairs, and the map |
 | A line | One folder: colors, a standard station, standard cars, enemies, what its places are made of | Every station on that line, at once |
 | A city | Its feed, its lines and its timetable | The same game |
 
@@ -259,9 +285,9 @@ Each stage ends with you playing it, and the next one starts only when you say y
 | Stage | What gets made | Done when |
 | --- | --- | --- |
 | 1. Groundwork | The structure above, bots, gallery and recorded train days. The feel test is rebuilt on it and put online with live trains | It feels as good as the feel test on your phone, and a new weapon and an Orange Line station go in using files alone |
-| 2. Look | The main character moving and fighting, one enemy, one car, Maverick, one book page, first sounds | You'd show it to a friend without explaining it |
-| 3. One full shift | Maverick to Aquarium and Airport, finished: first boss, survivors, books, saves | You lose and want to go straight back in |
-| 4. The Blue Line | All 12 stations, three bosses, alerts, the after-hours shift, tablet and desktop, installing it as an app | Someone who has never seen it plays without help |
+| 2. Look | The main character moving and fighting, one enemy, one car, Maverick, the map and menus, a landing page, one book page, first sounds | You'd show it to a friend without explaining it |
+| 3. One full shift | Maverick to Aquarium and Airport, finished: home, first boss, survivors, books, saves | You lose and want to go straight back in |
+| 4. The Blue Line | All 12 stations, three bosses, alerts, the after-hours shift, one place beyond a station, tablet and desktop, installing it as an app | Someone who has never seen it plays without help |
 | 5. More lines | Sync by passkey, then the Orange Line | The line went in without touching the rules |
 
 ## Hosting and accounts

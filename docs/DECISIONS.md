@@ -4,6 +4,9 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 28, 2026 | The map looks like the MBTA's, in our own drawing | The owner's idea. Anyone from Boston knows it at a glance |
+| Dec 28, 2026 | Later, stations lead to places beyond them, to explore and unlock things in | The owner's longer-term goal |
+| Dec 28, 2026 | The game gets a landing page. It mustn't look or read as AI-made | The owner asked for one that's attractive, engaging and slick |
 | Dec 28, 2026 | The growth is squatters: soft pink things living in old electrical fittings, the way hermit crabs live in shells | Picked by the owner from three versions. A reviewer who was told nothing also ranked it first |
 | Dec 28, 2026 | Blue Line cars come in three kinds: growth along the wiring is the ordinary one, a car the harbor got into is the dangerous one, and one somebody lived in is a rare find | The owner said yes to all three. One kind for every car would soon look the same |
 | Dec 28, 2026 | The track walker's new rivet gun and coil go in, held properly in her back hand | The owner said yes after seeing them beside the old ones |
@@ -35,6 +38,9 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 - Two clocks: menus on the platform hold the next train for up to two minutes. Rides play at about three times life speed, using the real train's live times, read again at every stop. It's in the feel test to try.
 - The web address people will use. Suggested: `delays.standclear.org`. Settle it before anyone but the owner plays, because saves and passkeys don't move between addresses.
 - What the surroundings do on the lines after the Blue Line.
+- Home: a place you walk around in, or a screen. Suggested: a place you walk around in.
+- Places beyond the stations: how they depend on real trains, and which comes first. Suggested: the time until the next train is how long you have, starting with Aquarium.
+- Whether the landing page's Play button opens the new game or the feel test.
 - The 12 Blue Line station ideas: which should change?
 - Whether the after-hours shift is in the Blue Line version or comes later.
 - Collecting shift reports from players, to balance the game as it grows. Suggested: anonymous, kept apart from accounts, with a switch to turn it off. The plan says how.
