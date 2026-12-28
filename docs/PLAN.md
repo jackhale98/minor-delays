@@ -27,7 +27,7 @@ Every feature has to pass one question: would it play the same with made-up trai
 | --- | --- |
 | Predicted arrivals | The departure board: which trains you can catch, and when |
 | The gap in front of a train, compared with what is usual at that hour | How full of growth it is: Quiet, Busy or Packed |
-| The numbers of the actual cars | Which cars you fight through, in order. A car number always builds the same car, for every player, and looks the same from the platform |
+| The numbers of the actual cars | Which cars you fight through, in order. A car number always builds the same car, for every player |
 | Time between stops | How long each ride lasts: a third of the real time, between 18 and 60 seconds |
 | The day, the hour and the last train | What kind of shift it is. Weekends and holidays run their own trains, so they have no rush hour |
 | Service alerts | A live event at that station, only while the MBTA has it posted |
@@ -88,12 +88,12 @@ Home can move when more lines open. `content/home.json` says where it is, a save
 
 **The first thing you do is take it back.** A new game starts at State in the dark, with growth in the walls. Clear the platform, throw the switch, and it's home. That's also how you learn to move and fight, before any train comes. Nobody needs an account to start, and signing in on a second phone brings your home with you.
 
-Nothing stands beside the tracks. Benches are against the wall, as they are on the T, and the rest of the furniture is in the middle of the platform.
+Benches are on the far side of the platform from the tracks, as they are on the T.
 
 *Suggested, not agreed:*
 
 - It has the map, a workbench for weapons, an old fare machine, the shelf of station books, and the survivors around a kettle. New ones arrive on the train from the station you lit.
-- It's the platform you already start from, only safe. You set off by walking onto a train, or into the tunnel once the last one has gone. Someone in a hurry still does it in two taps.
+- It's the platform you already start from, only safe. You set off by walking onto a train, or into the tunnel once the last one has gone.
 - To fight while you wait, throw the switch. It's built, for the owner to try. The lights go out, the growth comes up the tunnel, and holding the platform earns powers as it does now. They come back on when you throw it again, or leave.
 
 ### Getting stronger
@@ -103,19 +103,20 @@ Playing makes you stronger for good, the way it does in Hades. There's some grin
 - **You're paid for stops, and the ones farther out pay more.**
 - **The board says what each train is carrying,** next to when it's due. A real train carries the same thing for everyone, so which one you catch is worth thinking about.
 - **Ride home and you keep all of it.** Go down and you keep half, and lose your powers. No shift is wasted, and getting home still matters.
-- **You can go either way.** Home has trains in both directions, and so should every station you've cleared: carry on or turn back. So far a trip only goes one way and ends at the first station you light. Turning back comes in with riding home.
+- **You can go either way,** outbound or inbound. *Suggested:* at any station you've lit too, so you can carry on from there or turn back.
 - **Camp saves your trip and lets you leave.** Set one up at any lit station and close the game. Come back whenever you like, and carry on or ride home with whatever trains are running then. You pack it up when you go, so it holds one trip.
 - **Light a station and one power comes home too.** You pick one you're carrying to hang on the workbench, and take one from the bench each time you set off. The station's survivor brings something new as well.
 - **About 20 shifts to light the Blue Line,** with something to buy every two or three.
 
-The owner's idea, to try: **the train home is a real one, and you wait for it.** Camp is there if you can't stay, and so is a skip, if you have one left (below). It's 4 or 5 minutes at rush hour on a weekday, and up to 13 from Wonderland near midnight. If no train is due that way for 10 minutes, as when buses replace them or it's after the last one, you can walk home through the tunnels and keep everything, the same as riding.
+The owner's idea, to try: **the train home is a real one, and you wait for it.** Camp is there if you can't stay. It's 4 or 5 minutes at rush hour on a weekday, and up to 13 from Wonderland near midnight. If no train is due that way for 10 minutes, as when buses replace them or it's after the last one, you can walk home through the tunnels and keep everything, the same as riding.
 
-**What you collect** belongs to Boston. The owner's examples were old CharlieCards and Commuter Rail tickets, and they agreed to these two:
+**What you collect** belongs to Boston. The owner's examples were old CharlieCards and Commuter Rail tickets, and they agreed to two: old fare cards with whatever's left on them, which pay for weapons, and Commuter Rail tickets by zone, which pay for you. The game never says CharlieCard or shows Charlie, because the MBTA has filed for a trademark on the name.
+
+*Suggested, not agreed:*
 
 - **You get one or the other at a stop,** depending on what your train was carrying. The growth itself pays nothing, so there's nothing to farm on a platform.
-- **Old fare cards, with whatever's left on them.** Everybody in Boston has one in a drawer. One might have 35 cents on it and the next $6.10, and there's more on the ones farther out. They pay for weapons at the workbench.
-- **Commuter Rail tickets, by zone.** People were carrying them when they left. The real zones run from 1A to 10, and the farther out you find one, the higher its zone. They pay for you, at an old fare machine at home: more health, a second dash, a faster charge, getting up once after you go down. The best ones need a high zone.
-- **They're our own cards and tickets.** The game never says CharlieCard or shows Charlie. The MBTA has filed for a trademark on the name.
+- **Fare cards are spent at the workbench.** Everybody in Boston has one in a drawer. One might have 35 cents on it and the next $6.10, and there's more on the ones farther out.
+- **Tickets are spent at an old fare machine,** at home. People were carrying them when they left. The real zones run from 1A to 10, and the farther out you find one, the higher its zone. They buy things like more health, a second dash, a faster charge, getting up once after you go down. The best ones need a high zone.
 
 **Skipping the wait is something you find and use up.** The owner's idea, and they agreed to the numbers below. Whether it's too harsh depends on how long the waits are. At State, from the timetable:
 
@@ -123,14 +124,14 @@ The owner's idea, to try: **the train home is a real one, and you wait for it.**
 |---|---|---|
 | Weekday rush | 1 minute on average, 3 at most | 2, up to 5 |
 | Weekday midday | 2, up to 5 | 3, up to 7 |
-| Weekend midday | 2, up to 5 | 4, up to 8 |
-| Weekday after 10 pm | 3, up to 12 | 5, up to 14 |
+| Weekend midday | 2, up to 5 | 4, up to 9 |
+| Weekday after 10 pm | 3, up to 14 | 5, up to 15 |
 
 So it isn't too harsh by day: that's about as long as it takes to pick a weapon and look at the map. Late at night it would be, so nobody gets stuck without one.
 
 - **You start with two, can hold three, and find more by exploring:** at stops for now, and in the places beyond stations once there are some. With trains coming both ways, you pick which one to skip to.
 - **If the next train your way is more than 10 minutes off, the tunnel is open** and you can walk, out or home.
-- *Suggested:* one works on the way home too. It's built that way, for the owner to try.
+- *Suggested:* one works on the way home too. The owner can try it that way first.
 
 *Also suggested:*
 
@@ -215,6 +216,8 @@ Most of the fighting happens in train cars, so each car is built from three laye
 
 The MBTA feed showed 611 different subway and trolley cars in November 2026, 94 of them on the Blue Line. Players can learn, name and trade notes about real cars, and may one day ride in one.
 
+The owner wants the outsides of the trains to be more charming and interesting too. *Suggested:* the car's number decides how it looks from the platform as well, so you know one when it pulls in.
+
 **Not every car is a fight.** Some have survivors with a kettle on, a locked toolbox, or a choice with a cost. About one in five feels right to start with.
 
 **Each weapon must change what moving and stopping mean.** The rivet gun loads as you move and fires when you stop. The third-rail coil lays a trail and sets it off when you stop. Another to try: a track hammer that slams down where a dash ends.
@@ -275,6 +278,10 @@ The rules are in [COPY.md](COPY.md). The main one: don't explain. Survivors soun
 > "The 5:14 was on time. I missed it."
 
 > "Blue Line: Delays of about 10 minutes due to a growth in car 3."
+
+### Music
+
+The owner wants background music that's catchy, engaging and interesting. It's being written. Somebody who didn't write it reviews it, and then the owner listens.
 
 ### What makes it look machine-made, and is banned
 
@@ -378,6 +385,8 @@ You scroll along a train car, and she walks with you. Stop, and she fires. The o
 - **The jokes are the ads, and there are only two or three.** You meet them one at a time as you scroll, and the rest of the car is just a car. They spoof ads you'd know, still running after the city filled up with growth. No station facts, and no real company's name or logo. An ad can play on a famous slogan, but never prints one whole.
 - **One line about the real train** it's showing: its car number, where it is now, and how late. That's one request, sent when you reach it. No choice depends on it, so it's the one exception to that rule. Without an answer the line gives the timetable's next train, and says so.
 - **Play opens the game,** and is never off the screen.
+- **It says "Not associated with the MBTA."**
+- **The ads that didn't make it** can go up in the game's own trains and stations.
 
 ## Hosting and accounts
 
