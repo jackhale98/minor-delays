@@ -21,8 +21,8 @@ export interface Player {
 	safe: number; dashing: number; thrown: number;
 	/** Seconds until each can be used again. */
 	specialWait: number; baitWait: number;
-	/** A trail that's gone off and will again. */
-	again: { left: number; damage: number; reach: number; trail: { x: number; y: number }[] } | null;
+	/** Trails that have gone off and will again, the soonest first. */
+	again: { left: number; damage: number; reach: number; trail: { x: number; y: number }[] }[];
 	/** Seconds until she has all her dashes back. */
 	dashWait: number;
 	/** Growth already passed in this dash. */

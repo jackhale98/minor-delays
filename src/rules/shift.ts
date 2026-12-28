@@ -130,7 +130,7 @@ export class Shift {
 		if (!fight || this.near?.does !== 'lights') return;
 		if (fight.kind === 'station') { fight.switched = true; return; }
 		const on = fight.kind === 'platform', p = fight.player, { things, roam } = fight;
-		enter(this.content, run, this.#room(on ? 'home' : 'platform'), run.at, { nextWave: 5, roam, waited: run.paid * 60, player: { ...p, charge: 0, trail: [], again: null, volley: null, specialWait: Math.max(p.specialWait, 0.6) } });
+		enter(this.content, run, this.#room(on ? 'home' : 'platform'), run.at, { nextWave: 5, roam, waited: run.paid * 60, player: { ...p, charge: 0, trail: [], again: [], volley: null, specialWait: Math.max(p.specialWait, 0.6) } });
 		// What's at home stays put. What the growth left behind goes with it.
 		run.fight!.things = things.filter((t) => t.left === null);
 	}

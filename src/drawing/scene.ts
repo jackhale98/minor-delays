@@ -250,7 +250,7 @@ export class Scene {
 		// A plate in the floor lifts where something is about to climb out.
 		for (const m of fight.coming) this.#put(this.#sprites.still('things', 'coming', (m.left > 0.55 ? 'one' : m.left > 0.25 ? 'two' : 'three') + (this.#blink(12) ? 'b' : '')), m.x + (m.left > 0.55 && this.#blink(20) ? 1 : 0), m.y);
 		// One that's about to go off again is still there, and dimmer.
-		if (p.again) for (const at of p.again.trail) block(g, '#2f6f9f', at.x - 1, at.y - 1, 3, 2);
+		for (const { trail } of p.again) for (const at of trail) block(g, '#2f6f9f', at.x - 1, at.y - 1, 3, 2);
 		for (const at of p.trail) block(g, !this.calm && Math.random() < 0.3 ? '#ffffff' : p.charge >= 1 ? palette.y! : '#59b8ff', at.x - 1, at.y - 1, 3, 2);
 		if (!fight.over && !safe(fight)) for (let i = 0, n = 16; i < n; i++) {
 			const a = -Math.PI / 2 + i / n * Math.PI * 2, on = i < Math.round(p.charge * n);

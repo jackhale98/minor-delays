@@ -74,7 +74,7 @@ const DO: { [K in WeaponPart['do']]: (s: Sim, part: Part<K>, release: Release) =
 		if (trail.length < 3) return;
 		p.fire = 0.4;
 		setOff(s, trail, part.reach, damage);
-		if (more) p.again = { left: AGAIN, damage: damage * more, reach: part.reach, trail };
+		if (more) p.again.push({ left: AGAIN, damage: damage * more, reach: part.reach, trail });
 		say(s, { type: 'volley', x: p.x, y: p.y });
 	},
 	chain(s, part, { harder }) {
@@ -169,12 +169,12 @@ export function shots(s: Sim, dt: number): void {
 	fight.shots = fight.shots.filter((shot) => shot.left > 0);
 }
 
-/** The second time a trail goes off, wherever she's got to by then. */
+/** The second time each trail goes off, wherever she's got to by then and however many she's laid since. */
 export function again(s: Sim, dt: number): void {
-	const p = s.fight.player, { again: old } = p;
-	if (!old || (old.left -= dt) > 0) return;
-	p.again = null;
-	setOff(s, old.trail, old.reach, old.damage);
+	const p = s.fight.player, owed = p.again;
+	for (const old of owed) old.left -= dt;
+	p.again = owed.filter((old) => old.left > 0);
+	for (const old of owed) if (old.left <= 0) setOff(s, old.trail, old.reach, old.damage);
 }
 
 /** Bait: the growth goes for it, then it blows. */

@@ -18,7 +18,7 @@ export function rideLength(seconds: number): number {
 }
 
 const player = (x: number, y: number): Player => ({
-	x, y, vx: 0, vy: 0, dx: 1, dy: 0, face: 1, still: 9, moved: 0, charge: 0, trail: [], again: null, volley: null, fire: 0.4,
+	x, y, vx: 0, vy: 0, dx: 1, dy: 0, face: 1, still: 9, moved: 0, charge: 0, trail: [], again: [], volley: null, fire: 0.4,
 	safe: 1, dashing: 0, thrown: 0, dashWait: 0, specialWait: 0, baitWait: 0, passed: []
 });
 
