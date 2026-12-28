@@ -19,9 +19,9 @@ test('the same game has the same version, wherever it\'s built', () => {
 	expect(version(other)).toBe(now);
 	rmSync(other, { recursive: true });
 });
-test('new timetables, docs and bots aren\'t a new version', () => {
+test('new timetables, docs, bots and a new front page aren\'t a new version', () => {
 	const now = version(root);
-	for (const file of ['content/lines/blue/timetable.json', 'content/lines/orange/timetable.json', 'docs/PLAN.md', 'src/bots/bot.ts', 'dist/play/index.html']) write(file, 'changed');
+	for (const file of ['content/lines/blue/timetable.json', 'content/lines/orange/timetable.json', 'docs/PLAN.md', 'src/bots/bot.ts', 'src/front/main.ts', 'art/front/storage.txt', 'index.html', 'dist/play/index.html']) write(file, 'changed');
 	expect(version(root)).toBe(now);
 });
 test('anything the game is made of is', () => {

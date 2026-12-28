@@ -2,7 +2,7 @@ import type { Direction, Line } from '../content/types.ts';
 import { liveAlert, type LiveAlert, type RawAlert } from './alerts.ts';
 import type { LiveTrip, Load, Train } from './types.ts';
 
-interface Row<A> { id: string; attributes: A; relationships?: Record<string, { data?: { id: string } | null }> }
+interface Row<A> { id: string; type?: string; attributes: A; relationships?: Record<string, { data?: { id: string } | null }> }
 interface Times { arrival_time: string | null; departure_time: string | null }
 interface Prediction extends Times { direction_id: Direction }
 interface Vehicle { current_status: string; direction_id: Direction; carriages?: { label: string; occupancy_status?: string | null }[] | null }
@@ -93,6 +93,12 @@ export class MbtaFeed {
 	}
 	async trains(): Promise<Train[]> {
 		return readTrains(this.line, await this.#get(`/vehicles?filter[route]=${this.line.id}&fields[vehicle]=current_status,direction_id,carriages`));
+	}
+	/** Both of those in one request, for a page that only ever sends one. */
+	async whole(): Promise<{ trips: LiveTrip[]; trains: Train[] }> {
+		const times = 'arrival_time,departure_time';
+		const answer = await this.#get<Prediction, Times | Vehicle>(`/predictions?filter[route]=${this.line.id}&include=schedule,vehicle&fields[prediction]=${times},direction_id&fields[schedule]=${times}&fields[vehicle]=current_status,direction_id,carriages`);
+		return { trips: readTrips(this.line, answer as Answer<Prediction, Times>), trains: readTrains(this.line, { data: (answer.included ?? []).filter((row) => row.type === 'vehicle') as Row<Vehicle>[] }) };
 	}
 	/** Every train on all of these routes, in one request. */
 	async spots(routes: Route[]): Promise<Spot[]> {

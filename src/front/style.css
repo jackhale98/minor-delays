@@ -1,0 +1,114 @@
+/* The ads' own small letters, made into a font. A pixel of it is a tenth of its size. */
+@font-face{font-family:"Car Card";font-display:swap;src:url(./card.woff2) format("woff2")}
+/* The game's palette, by letter. */
+:root{color-scheme:dark;--k:#10181c;--w:#fff6d6;--l:#fff;--y:#ffd23f;--Y:#c98f1b;--a:#ffb837;--G:#6d868b;--m:#e3e6df;--M:#a7b0ae;--U:#1d5fae;--K:#0c2830;--Q:#3a6b77;--j:#1d3f49;
+	--left:env(safe-area-inset-left,0px);--right:env(safe-area-inset-right,0px);--bottom:env(safe-area-inset-bottom,0px)}
+/* --one is one of the screen's own pixels, and --px is one of the game's: always a whole number of them, and as big as leaves enough of the car to fight in. Everything lines up with it. --head is the name and the sign, --floor is the rail and the car, --button is Play, and --foot is the small print. */
+:root{--one:1px;--px:2px;--fine:1.5px;--rods:calc(var(--px)*4);--above:0px;--head:72;--floor:186;--button:24;--foot:34px}
+@media (min-resolution:1.5dppx){:root{--one:.5px}}
+@media (min-resolution:2.5dppx){:root{--one:.333333px}}
+@media (orientation:portrait) and (max-height:699px){:root{--head:61;--floor:174}}
+@supports (width:round(down,1px,1px)){
+	:root{--fine:round(up,1.3px,var(--one))}
+	@media (orientation:portrait){:root{--px:max(var(--one),round(down,min(100vw/146,(100svh - var(--foot))/(var(--head) + var(--floor) + var(--button))) + .01px,var(--one)))}}
+	@media (orientation:landscape){:root{--px:max(round(down,min(100svh/173,100vw/290) + .01px,var(--one)),round(up,100vw/1344,var(--one)))}}
+	/* Any height left over goes above the sign, so its rods get longer. */
+	@media (orientation:portrait){:root{--rods:calc(var(--px)*4 + round(down,max(0px,(100svh - var(--foot) - var(--px)*(var(--head) + var(--button) + 220))*.6),var(--px)))}}
+	@media (orientation:landscape){:root{--above:round(down,max(0px,100svh - var(--px)*246),var(--px))}}
+}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;background:var(--K)}
+body{margin:0;background:var(--K);color:var(--m)}
+h1,p{margin:0;font:inherit}
+a{color:inherit}
+canvas,img,svg{display:block;image-rendering:pixelated}
+.card{font:400 calc(var(--px)*10)/.9 "Car Card","Arial Narrow",sans-serif}
+
+/* A line one pixel wide all round, with the corners left off. */
+.enamel,.board,.push{position:relative;--e:var(--k);box-shadow:0 calc(var(--px)*-1) 0 var(--e),0 var(--px) 0 var(--e),var(--px) 0 0 var(--e),calc(var(--px)*-1) 0 0 var(--e)}
+.enamel{--e:var(--U);background:var(--U);color:var(--w);border:var(--px) solid var(--w);outline:var(--px) solid var(--U)}
+/* Painted steel: the one thing to press. */
+.push{display:flex;align-items:center;justify-content:center;min-height:48px;background:var(--y);color:var(--k);border:0 solid;border-width:var(--px) 0 calc(var(--px)*3);border-color:var(--w) transparent var(--Y);touch-action:manipulation}
+.push svg{width:calc(var(--px)*40);height:calc(var(--px)*18);margin:calc(var(--px)*3) 0 calc(var(--px)*-1)}
+.push:active{border-bottom-width:var(--px);border-top-width:calc(var(--px)*3);border-top-color:var(--Y)}
+.push::before,.push::after{content:"";position:absolute;top:calc(50% - var(--px)*1);width:calc(var(--px)*4);height:var(--px);background:var(--k);box-shadow:0 calc(var(--px)*-1) 0 var(--Y),0 var(--px) 0 var(--Y)}
+.push::before{left:calc(var(--px)*6)}
+.push::after{right:calc(var(--px)*6)}
+a:focus-visible{outline:3px solid var(--l);outline-offset:calc(var(--px)*2)}
+.fine a:focus-visible{outline-offset:0}
+
+.stage{position:relative;height:100svh;overflow:clip;padding-top:var(--above)}
+header{position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--px)*3);width:max-content;padding:var(--rods) calc(var(--px)*3) calc(var(--px)*3) calc(var(--px)*3 + var(--left))}
+h1{padding:calc(var(--px)*3);margin:calc(var(--px)*1)}
+h1 svg{width:calc(var(--px)*131);height:calc(var(--px)*14)}
+/* The sign in the car. Steel round the outside, a screw at each end, and lamps that are only ever on or off. It has room for three lines whatever it says. */
+.board{display:flex;flex-direction:column;justify-content:center;width:calc(var(--px)*137);height:calc(var(--px)*38);margin:0 calc(var(--px)*2);padding:0 calc(var(--px)*7);background:var(--k);color:var(--a);border-top:var(--px) solid var(--Q);outline:var(--px) solid var(--G);box-shadow:0 0 0 calc(var(--px)*2) var(--k);white-space:nowrap}
+.board span{display:block;position:relative;margin-top:calc(var(--px)*2)}
+.board span:first-child{margin-top:0}
+.board::before,.board::after{content:"";position:absolute;top:calc(50% - var(--px)*1);width:calc(var(--px)*2);height:calc(var(--px)*2);background:var(--G)}
+.board::before{left:calc(var(--px)*3)}
+.board::after{right:calc(var(--px)*3)}
+.rail{position:relative;height:calc(var(--px)*60)}
+.inside,.over{display:none}
+.hint{position:absolute;left:0;top:0;padding:calc(var(--px)*3) calc(var(--px)*5);background:var(--k);color:var(--w);pointer-events:none;white-space:nowrap}
+.hint[hidden]{display:none}
+footer{position:absolute;left:0;right:0;bottom:0;padding:0 calc(var(--px)*3 + 4px + var(--right)) calc(9px + var(--bottom)) calc(var(--px)*3 + 4px + var(--left))}
+.fine{display:flex;flex-wrap:wrap;justify-content:space-between;gap:calc(var(--fine)*2) calc(var(--fine)*8);margin-top:10px;color:var(--M);font-size:calc(var(--fine)*10);line-height:1.1}
+.fine a{padding:calc(var(--fine)*4) 0;margin:calc(var(--fine)*-4) 0;text-decoration-thickness:var(--fine);text-underline-offset:var(--fine)}
+
+/* Until the train sets off, or for good without a script or for anyone who asks for less motion: a picture of the same thing in the same place, with the ads under it. It's the ride's own first frame, with the rail's canvas over the car's, 256 or 448 pixels by 238. If the car changes, it needs taking again. */
+.train{position:absolute;left:0;right:0;height:100svh;background:url(./still-upright.webp) left top/auto calc(var(--px)*238) no-repeat,linear-gradient(var(--j) 0 0) left top/100% calc(var(--px)*60) no-repeat,#081d24;image-rendering:pixelated}
+@media (orientation:landscape){.train{background-image:url(./still.webp),linear-gradient(var(--j) 0 0)}}
+.ads{display:flex;flex-wrap:wrap;gap:calc(var(--px)*24);padding:calc(var(--px)*24) calc(var(--px)*4 + var(--right)) calc(var(--px)*24) calc(var(--px)*4 + var(--left));background:var(--j)}
+.ads img{width:auto;height:calc(var(--px)*52);outline:var(--px) solid var(--k)}
+
+/* Under way: the page scrolls and the train goes past. */
+.riding main{height:calc(100lvh + var(--travel,0px))}
+.riding .stage{position:sticky;top:0;height:100lvh}
+.riding .train{background:none}
+.riding .rail{overflow:hidden;background:var(--j)}
+.riding .inside,.riding .over{display:block}
+.riding .ads{display:block;position:absolute;left:0;top:0;padding:0;background:none;will-change:transform}
+.riding .ads img{position:absolute;top:calc(var(--px)*4);left:calc(var(--px)*var(--x));outline:0}
+/* What's left of the end of the notice, over the finished picture of it. */
+.bites{position:absolute;top:calc(var(--px)*4);left:calc(var(--px)*var(--x));width:calc(var(--px)*40);height:calc(var(--px)*52);background-size:auto 100%;background-position:calc(var(--px)*-40*var(--eaten,0)) 0;image-rendering:pixelated}
+/* Each ad is dark until she gets to it. Then its lamp starts, the way old tubes do. */
+.riding .off{filter:brightness(.08) saturate(.5)}
+.riding .on{animation:start .7s step-end}
+@keyframes start{0%{filter:brightness(.9)}9%{filter:brightness(.1)}38%{filter:brightness(1.1)}47%{filter:brightness(.35)}62%{filter:none}}
+.over{position:absolute;left:0;top:0;pointer-events:none}
+.riding footer{position:fixed}
+
+/* A short phone: everything over the fight pulls in. */
+@media (orientation:portrait) and (max-height:699px){
+	:root{--rods:var(--px)}
+	header{gap:calc(var(--px)*2);padding-bottom:calc(var(--px)*2)}
+	h1{padding:calc(var(--px)*1) calc(var(--px)*3)}
+	.board{height:calc(var(--px)*36)}
+}
+@media (orientation:portrait){
+	/* The sign hangs from the ceiling. */
+	h1::before,h1::after{content:"";position:absolute;width:calc(var(--px)*2);height:100vh;bottom:calc(100% + var(--px)*2);background:var(--k);border-left:var(--px) solid var(--G)}
+	h1::before{left:calc(var(--px)*14)}
+	h1::after{right:calc(var(--px)*14)}
+}
+@media (orientation:landscape){
+	/* The name has a place on the wall at the end of the car, and goes by with everything else. */
+	header{position:absolute;left:0;height:calc(var(--px)*60);width:calc(var(--px)*150 + var(--left));padding:calc(var(--px)*2) calc(var(--px)*3) 0 calc(var(--px)*3 + var(--left));gap:calc(var(--px)*2);background:var(--j);border-right:var(--px) solid var(--k)}
+	h1{padding:calc(var(--px)*1) calc(var(--px)*3)}
+	.board{height:calc(var(--px)*35)}
+	footer{display:flex;align-items:flex-end;justify-content:space-between;gap:calc(var(--px)*10)}
+	.push{width:calc(var(--px)*80);min-width:150px}
+	.fine{flex-direction:column;align-items:flex-end;margin:0 16px 0 0;color:var(--m)}
+}
+@media (orientation:landscape) and (max-height:439px){
+	/* She needs all the floor here, so the small print has a frame of its own up in the rail, after the name. */
+	footer{position:static}
+	.push{position:absolute;left:calc(var(--px)*3 + 4px + var(--left));bottom:calc(9px + var(--bottom))}
+	.fine{position:absolute;left:calc(var(--px)*150 + var(--left));top:calc(var(--px)*4 + var(--above));height:calc(var(--px)*52);min-width:calc(var(--px)*138 - var(--left));margin:0;padding:0 calc(var(--px)*8);align-items:flex-start;justify-content:center;gap:calc(var(--fine)*5);background:var(--j);border:solid var(--k);border-width:0 calc(var(--px)*2);white-space:nowrap}
+	.riding .push,.riding .fine{position:fixed}
+}
+/* Where they're big enough to see, each lamp is its own square. */
+@media (min-width:1160px) and (min-height:692px) and (orientation:landscape),(min-width:584px) and (min-height:1120px) and (orientation:portrait){
+	.board span::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(var(--px) - var(--one)),var(--k) calc(var(--px) - var(--one)) var(--px)),repeating-linear-gradient(transparent 0 calc(var(--px) - var(--one)),var(--k) calc(var(--px) - var(--one)) var(--px))}
+}

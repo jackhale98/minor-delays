@@ -27,16 +27,16 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-      - name: Collect the files the site serves
+      - name: Collect the feel test, which isn't built
         run: |
           mkdir -p _site
-          cp -r index.html feel-test _site/
+          cp -r feel-test _site/
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Build the game
+      - name: Build the front page and the game
         run: |
           npm run build
           cp -r dist/. _site/
