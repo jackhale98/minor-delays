@@ -21,6 +21,9 @@ export interface Line {
 	stations: Station[];
 }
 
+/** Where every shift starts. It can move: a save keeps its lit stations wherever home is. */
+export interface Home { line: string; station: string }
+
 export type DayKind = 'weekday' | 'saturday' | 'sunday';
 
 /** Trips that call at the same stops with the same running times. */

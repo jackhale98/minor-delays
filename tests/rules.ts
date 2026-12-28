@@ -3,6 +3,7 @@ import { STEP } from '../src/rules/fight.ts';
 import { type Boarding, Shift } from '../src/rules/shift.ts';
 import type { Growth, Happened, Input } from '../src/rules/state.ts';
 
+// These start from Maverick wherever the game's home is, to have a few stations each way.
 export const { line, places } = lines.get('Blue')!, stations = line.stations.map((s) => s.id), HOME = stations.indexOf('place-mvbcl');
 export const [RIVET, COIL] = ['rivet-gun', 'third-rail-coil'];
 export const STILL: Input = { x: 0, y: 0 };

@@ -49,14 +49,14 @@ Rides take about a third of the real time, so you usually run ahead of the real 
 
 One run is a shift: pick a dark station on the map, ride toward it, and clear it. At every stop you choose to ride on or get off and fight there. Progress saves at each platform, so a shift can stop and resume on a real commute.
 
-The hour changes how a shift plays, never how much it pays. These are weekday gaps between Blue Line trains at Maverick:
+The hour changes how a shift plays, never how much it pays. These are weekday gaps between Blue Line trains at State:
 
 | Hour | Trains | How it plays |
 | --- | --- | --- |
-| Rush | Every 4 minutes | More growth. You and it both charge faster |
-| Midday and evening | Every 5 to 6 minutes | The standard shift |
+| Rush | Every 4 to 5 minutes | More growth. You and it both charge faster |
+| Midday and evening | Every 6 minutes or so | The standard shift |
 | After 10 pm | Every 9 minutes or so, up to 15 | Fewer enemies, but tougher ones |
-| 12:58 to 5:14 am | None | Walk the tunnels. The growth sleeps unless you run, dash or attack near it |
+| 12:54 to 5:18 am | None | Walk the tunnels. The growth sleeps unless you run, dash or attack near it |
 
 **Waiting has to pay.** Holding the platform for a minute earns a power, so a long gap is a choice and not dead time. Late trains are scarcer, so the same minute late at night should earn a better one.
 
@@ -67,7 +67,7 @@ The hour changes how a shift plays, never how much it pays. These are weekday ga
 The long goal is to light every station, in whatever order you choose. The Blue Line's 12 come first, then Orange (20), Red (22), Mattapan (8), Green (69), the ferries (13) and Commuter Rail (143).
 
 - **Lit stations stay lit.** Riding past one heals you, so clearing nearby stations makes far ones reachable.
-- **Each lit station sends a survivor to Maverick**, your home station. Each one opens something for good: a weapon, a tool, a better start, a story.
+- **Each lit station sends a survivor home.** Each one opens something for good: a weapon, a tool, a better start, a story.
 - **A real alert makes a lit station flicker** until the MBTA clears it. Going back to help pays a bonus, and ignoring it costs nothing.
 
 ### The map and menus
@@ -77,18 +77,46 @@ The map looks like the T's: thick colored lines, white stops, the branches where
 *Being drawn now, so this may change:*
 
 - Every subway line is on it from the first day, dark until it can be played. You open one line at a time.
-- At Maverick it hangs where the real map made of light bulbs does, and its bulbs are the trains running now. One request covers every subway line, sent only while the map is open. There were 100 trains out when this was tried on a Monday morning.
-- Menus are made of things from a station. Tickets are for choosing, paper is for reading, and the amber board only ever shows train times.
+- Home is in the middle and the dark lines run out from it. The map's bulbs are the trains running now, like the real map made of light bulbs at Maverick. One request covers every subway line, sent only while the map is open. There were 100 trains out when this was tried on a Monday morning.
+- Menus are made of things from a station. Tickets are for choosing, paper is for reading, and the amber board is only for trains.
 
 ### Home
 
-Maverick, and you walk around it with the same thumbs as in a fight. It fills up as stations come back.
+State, for now, so the game grows outward from the middle of the city. You walk around it with the same thumbs as in a fight, and it fills up as stations come back.
+
+Home can move when more lines open. `content/home.json` says where it is, a save keeps its lit stations when it changes, and nothing in the workbench, the map or the people belongs to State.
 
 *Suggested, not agreed:*
 
-- It has the map, a workbench for weapons, the shelf of station books, and the survivors around a kettle. New ones arrive on the train from the station you lit.
+- It has the map, a workbench for weapons, the fuse box, the shelf of station books, and the survivors around a kettle. New ones arrive on the train from the station you lit.
 - It's the platform you already start from, only safe. You set off by walking onto a train, or into the tunnel once the last one has gone. Someone in a hurry still does it in two taps.
 - To fight while you wait, throw the switch. The lights go out, the growth comes up the tunnel, and holding the platform earns powers as it does now. They come back on when you throw it again, or leave.
+
+### Getting stronger
+
+Playing makes you stronger for good, the way it does in Hades. The owner wants some grind in that, as long as it doesn't feel like one. Their idea for how: you have to ride home to keep what you picked up, and you can set up camp to save your place when the wait is too long.
+
+*Suggested, not agreed:*
+
+- **Two things to collect.** Copper upgrades weapons at the workbench. Fuses go in the fuse box at home, and that's where you get stronger yourself: more health, a second dash, a faster charge, getting up once after you go down.
+- **You're paid for stops, by how far out they are.** Growth you burn pays nothing by itself, so there's nothing to farm on a platform, and rush hour pays the same as any other hour.
+- **The board says what each train is carrying.** Copper, fuses or a power, next to when it's due. A real train carries the same thing for everyone, so which one you catch is worth thinking about.
+- **Ride home and you keep all of it.** Go down and you keep half, and lose your powers. No shift is wasted, and getting home still matters.
+- **Light a station and one power comes home too.** You pick one you're carrying to hang on the workbench, and take one from the bench each time you set off. The station's survivor brings something new as well.
+- **Camp is the save you can see.** Do it at any lit station, and carry on later with whatever trains are running then. You pack it up when you go, so it holds one trip. The game still saves at every platform in case your phone dies. Somebody could close it to get out of losing, as they can in Hades, and that's fine in a game you play alone.
+- **Lit stretches are one ride.** Going out or coming home, you can stay on past every station you've lit, for a minute at most. Or stop at each one and earn a power, as you do now.
+- **After the last train,** camp until morning or walk home.
+
+What keeps it from being a chore:
+
+- Farther out pays more and is harder. Today the growth on a train gets tougher with each stop you've made, wherever you are. It would have to go by distance from home instead, or a straight ride to the far end would be easy money.
+- There's something to buy every two or three shifts, and it changes how you play wherever it can. A second dash is better than 5% more damage.
+- It ends. The Blue Line has a set list of things to buy, and most of it is bought by the time the line is lit. Each new line brings its own list, and growth to match.
+- The bots can count how many shifts it takes. The first target is about 20 to light the Blue Line, for someone middling who spends as they go.
+
+To try both ways: whether you can skip the wait for the train home. If you can, nobody is ever stuck, but the camp matters less. The wait is 4 or 5 minutes at rush hour on a weekday, and up to 13 from Wonderland near midnight.
+
+With nothing upgraded, going the whole way from State in one shift, the test bot wins about 85% of the time at three stops, two thirds at five, a third at seven and a fifth at Wonderland. Getting stronger is what should put the far end within reach.
 
 ### Beyond the stations
 
@@ -111,9 +139,9 @@ The facts are already in Stand Clear's passport. How each one plays is a proposa
 | --- | --- | --- |
 | Bowdoin | A 1968 entrance designed for a chapel that was never built | One tall shaft of light. Growth avoids it |
 | Government Center | Streetcars once turned on a loop here, under old Scollay Square | A ring of track that enemies circle |
-| State | An entrance in the Old State House basement, and a long passage nicknamed the speedway | A brick cellar, then a corridor chase |
+| State | An entrance in the Old State House basement, and a long passage nicknamed the speedway | Home for now, in a brick cellar. The speedway leads to the Orange Line, so it opens when that does |
 | Aquarium | 50 feet down, beside the New England Aquarium | Flooded platform, cracked tanks, penguins. First boss |
-| Maverick | A track map made of light bulbs | Home. The game's map hangs in its place |
+| Maverick | A track map made of light bulbs | The bulbs light up where the growth will come up next |
 | Airport | A 2015 plan for some of the world's longest moving walkways | The walkways got built, and they carry you |
 | Wood Island | Named for a park mostly lost to Logan Airport | The park has come back up through the platform |
 | Orient Heights | Crews report here, and a 1967 map hung until the rebuild | Crew room and workshop. Second boss, in the yard |
@@ -124,7 +152,7 @@ The facts are already in Stand Clear's passport. How each one plays is a proposa
 
 ### Station books
 
-Clearing a station turns up something printed: a guidebook page, a timetable, a postcard, a conductor's notebook. It carries that station's facts, opening date and picture from the passport. Finishing a line binds its pages into one book on a shelf at Maverick.
+Clearing a station turns up something printed: a guidebook page, a timetable, a postcard, a conductor's notebook. It carries that station's facts, opening date and picture from the passport. Finishing a line binds its pages into one book on the shelf at home.
 
 - **The content exists.** All 274 Boston stations have a note, facts and a source link, and 241 have an opening date. New York has 755 more for later.
 - **They're short**, about 38 words a station. That suits a single page found in a drawer, and it's quick to read between fights.
@@ -282,7 +310,7 @@ Agents write, test and review the game. You decide whether it's fun and whether 
 - Tests run on recorded days of real train data: a rush hour, a last train, a day with alerts and a feed that's down. They never wait on the live feed.
 - No new feature until the current one has been played.
 
-**First targets for the bots.** An average bot should win a neighboring station about 95% of the time and the far end of the line about 25%, with every weapon within 10 points of the others. The first two are about that close now. The coil's trail burns up spit while you walk, which did more for it than any amount of damage.
+**First targets for the bots.** An average bot should win a neighboring station about 95% of the time and the far end of the line about 25%, with every weapon within 10 points of the others. The first two are about that close up to seven stops from State. At Wonderland, nine stops out, the coil wins about 30% and the rivet gun 10%. The coil's trail burns up spit while you walk, which did more for it than any amount of damage.
 
 **Tools.** TypeScript, Vite and Vitest, as in Stand Clear, with a plain canvas for the fights and Svelte for the menus. The station facts and passkey sign-in can then be reused.
 
@@ -293,8 +321,8 @@ Each stage ends with you playing it, and the next one starts only when you say y
 | Stage | What gets made | Done when |
 | --- | --- | --- |
 | 1. Groundwork | The structure above, bots, gallery and recorded train days. The feel test is rebuilt on it and put online with live trains | It feels as good as the feel test on your phone, and a new weapon and an Orange Line station go in using files alone |
-| 2. Look | The main character moving and fighting, one enemy, one car, Maverick, the map and menus, a landing page, one book page, first sounds | You'd show it to a friend without explaining it |
-| 3. One full shift | Maverick to Aquarium and Airport, finished: home, first boss, survivors, books, saves | You lose and want to go straight back in |
+| 2. Look | The main character moving and fighting, one enemy, one car, State, Maverick, the map and menus, a landing page, one book page, first sounds | You'd show it to a friend without explaining it |
+| 3. One full shift | State to Aquarium, Maverick and Airport, finished: home, getting stronger, first boss, survivors, books, saves | You lose and want to go straight back in |
 | 4. The Blue Line | All 12 stations, three bosses, alerts, the after-hours shift, tablet and desktop, installing it as an app | Someone who has never seen it plays without help |
 | 5. More lines | Sync by passkey, the first place beyond a station, then the Orange Line | The line went in without touching the rules |
 

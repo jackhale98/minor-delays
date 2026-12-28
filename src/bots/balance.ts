@@ -1,10 +1,10 @@
-import { fightContent, lines } from '../content/index.ts';
+import { fightContent, home, lines } from '../content/index.ts';
 import type { FightContent } from '../rules/content.ts';
 import { Shift } from '../rules/shift.ts';
 import { Bot, play, type Result } from './bot.ts';
 
-const folder = lines.get('Blue')!, stations = folder.line.stations.map((s) => s.id);
-export const HOME = stations.indexOf('place-mvbcl');
+const folder = lines.get(home.line)!, stations = folder.line.stations.map((s) => s.id);
+export const HOME = stations.indexOf(home.station), LAST = stations.length - 1;
 
 export interface Tally { weapon: string; kind: string; to: string; stops: number; wins: number; health: number; minutes: number; stuck: number; /** What takes the most health. */ worst: string }
 /** How the bot does with a weapon, going from home to one station, over some number of shifts. */
