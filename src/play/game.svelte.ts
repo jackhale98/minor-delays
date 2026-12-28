@@ -354,8 +354,12 @@ export class Game {
 		if (what === 'closing') { this.#sounds.play('doors'); this.message = ''; }
 		if (trains.closes < 4 && this.message !== 'Doors closing') this.#say('Doors closing', 4);
 	}
-	/** Asks which train to skip to. */
-	skip(): void { if (this.screen === 'play' && this.skippable.length) this.#stop('skip'); }
+	/** Asks which train to skip to. Which cars it has is settled as it comes in, straight after, so that's the time to find out. */
+	skip(): void {
+		if (this.screen !== 'play' || !this.skippable.length) return;
+		this.#stop('skip');
+		if (!this.#moved) void this.#railway.lookAtTrains(Date.now());
+	}
 	/** Moves the platform's clock on to just before a train, and uses up a skip. The trains in between go by without stopping. */
 	skipTo(trip: string): void {
 		if (this.screen !== 'skip' || !this.settled) return;
