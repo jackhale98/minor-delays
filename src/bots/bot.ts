@@ -1,4 +1,5 @@
 import type { Growth, Input } from '../rules/state.ts';
+import { atPlatform } from '../rules/fight.ts';
 import { random } from '../rules/random.ts';
 import type { Boarding, Shift } from '../rules/shift.ts';
 import { inside } from '../rules/surroundings.ts';
@@ -82,19 +83,22 @@ export class Bot {
 	}
 }
 
-export interface Result { won: boolean; stuck: boolean; stops: number; health: number; seconds: number; hurtBy: Record<string, number> }
+export interface Result { /** Whether it lit the station it was sent to, and whether it then got home. */ won: boolean; home: boolean; stuck: boolean; stops: number; health: number; seconds: number; hurtBy: Record<string, number> }
 
-/** Plays a whole shift, from the platform to the end of it. */
-export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load = 'busy', onFoot = false): Result {
+/** Plays a shift: out to one station to light it, and home again if `back` is set. */
+export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load = 'busy', onFoot = false, back = false): Result {
 	const { run } = shift;
-	const direction = target > run.home ? 1 : 0;
-	const train: Boarding = { trip: `bot-${run.seed}`, direction, to: run.stations.at(direction ? -1 : 0)!, load, cars: [] };
+	const out = target > run.home ? 1 : 0;
+	const train = (direction: 0 | 1): Boarding => ({ trip: `bot-${run.seed}-${direction}`, direction, to: run.stations.at(direction ? -1 : 0)!, load, cars: [] });
 	let steps = 0;
-	for (; steps < 60 * 60 * 14 && run.phase !== 'over'; steps++) {
+	for (; steps < 60 * 60 * 20 && run.phase !== 'over'; steps++) {
+		const lit = run.cleared.length > 0, direction = lit ? (1 - out) as 0 | 1 : out;
+		if (lit && !back) break;
 		if (run.phase === 'choose') shift.choose(run.offers[0]!);
-		else if (run.phase === 'boarding') shift.board(train, seconds);
-		else if (run.phase === 'fork') { if (run.at === target) shift.getOff(); else shift.ride(seconds); }
-		else shift.step(run.fight!.kind !== 'platform' ? bot.input(shift) : onFoot ? { x: direction ? 1 : -1, y: 0, tunnels: true } : bot.board(shift));
+		else if (run.phase === 'boarding') shift.board(train(direction), seconds);
+		else if (run.phase === 'fork') { if (run.at === (lit ? run.home : target)) shift.getOff(); else shift.ride(seconds); }
+		else shift.step(!atPlatform(run.fight!) ? bot.input(shift) : onFoot ? { x: direction ? 1 : -1, y: 0, tunnels: { down: true, up: true } } : bot.board(shift));
 	}
-	return { won: run.won === true, stuck: run.phase !== 'over', stops: run.stops, health: run.health, seconds: steps / 60, hurtBy: run.log.hurtBy };
+	const won = run.cleared.length > 0;
+	return { won, home: run.end === 'home', stuck: run.phase !== 'over' && !(won && !back), stops: run.stops, health: run.health, seconds: steps / 60, hurtBy: run.log.hurtBy };
 }

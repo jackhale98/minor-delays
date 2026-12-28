@@ -7,11 +7,15 @@ import type { Growth, Happened, Input } from '../src/rules/state.ts';
 export const { line, places } = lines.get('Blue')!, stations = line.stations.map((s) => s.id), HOME = stations.indexOf('place-mvbcl');
 export const [RIVET, COIL] = ['rivet-gun', 'third-rail-coil'];
 export const STILL: Input = { x: 0, y: 0 };
+/** Nothing's running, so both ends of the platform are open. */
+export const OPEN = { down: true, up: true };
 
 export const start = (weapon = RIVET, more: Partial<Parameters<typeof Shift.start>[1]> = {}, content = fightContent) => Shift.start(content, { seed: 1, weapon, kind: 'day', line: line.id, stations, places, home: stations[HOME]!, lit: [stations[HOME]!], ...more });
 export const TRAIN: Boarding = { trip: 'test', direction: 1, to: stations.at(-1)!, load: 'busy', cars: [] };
 /** Straight onto a train, without the walk. */
 export function board(s: Shift, more: Partial<Boarding> = {}, seconds = 180) { s.run.phase = 'boarding'; return s.board({ ...TRAIN, ...more }, seconds); }
+/** Burns out every nest, and waits for the lights. */
+export function light(s: Shift): void { for (const e of f(s).growth) Object.assign(e, { health: 0.1, rust: 1, rusting: 1 }); s.run.health = s.run.full; run(s, 4); }
 /** A car with nothing in it and nothing coming, to put things in. */
 export function empty(weapon = RIVET, content = fightContent, at = HOME): Shift {
 	const shift = start(weapon, { home: stations[at]! }, content);

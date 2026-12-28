@@ -9,22 +9,22 @@ export interface Report extends Log {
 	version: 1;
 	/** Which numbers it was played with, so shifts from before and after a change aren't mixed. */
 	balance: string;
-	weapon: string; kind: string; alert: string | null; load: string | null;
+	weapon: string; kind: string; alert: string | null;
 	line: string; from: string; to: string; stops: number;
-	/** Which way you went, or null if you never left the platform. */
+	/** The stations lit on the way. */
+	cleared: string[];
+	/** Which way you were going at the end, or null if you never left home. */
 	direction: 0 | 1 | null;
-	/** lit: cleared a station. down: ran out of health. home: ended the shift at a station that was already lit. */
-	end: 'lit' | 'down' | 'home';
+	end: 'home' | 'down';
 	health: number; killed: number;
 }
 
-/** `load` is null for a shift on foot. */
 export function report(run: Run, balance: string): Report {
 	if (run.phase !== 'over') throw new Error('The shift isn\'t over');
 	const { log } = run;
 	return {
-		version: 1, balance, weapon: run.weapon, kind: run.kind, alert: run.alert?.kind ?? null, load: run.train?.load ?? null,
-		line: run.line, from: run.stations[run.home]!, to: run.stations[run.at]!, stops: run.stops, direction: run.stops || (run.fight && !atPlatform(run.fight)) ? run.direction : null, end: run.won ? 'lit' : run.won === false ? 'down' : 'home',
+		version: 1, balance, weapon: run.weapon, kind: run.kind, alert: run.alert?.kind ?? null, cleared: [...run.cleared],
+		line: run.line, from: run.stations[run.home]!, to: run.stations[run.at]!, stops: run.stops, direction: run.stops || (run.fight && !atPlatform(run.fight)) ? run.direction : null, end: run.end!,
 		health: run.health, killed: run.killed, ...structuredClone(log), rooms: log.rooms.map((r) => ({ ...r, seconds: Math.round(r.seconds) }))
 	};
 }

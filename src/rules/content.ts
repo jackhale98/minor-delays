@@ -128,10 +128,10 @@ export interface Thing {
 /** Where a thing goes. A `role`, such as "panel", is filled by whatever the line says its places are made of, or left out. */
 export type Spot = { x: number; y: number; size?: number } & ({ thing: string; role?: undefined } | { role: string; thing?: undefined });
 
-/** `home` is the platform you set off from with its lights on. Nothing grows there. */
-export type RoomKind = 'car' | 'platform' | 'tunnel' | 'station' | 'home';
-/** Something to do at home, and where to stand to do it. `reach` is how near is near enough. */
-export interface Use { does: 'map' | 'weapons' | 'lights'; x: number; y: number; reach: number }
+/** `home` is the platform you set off from with its lights on, and `stop` is any other platform with its lights on. Nothing grows in either. */
+export type RoomKind = 'car' | 'platform' | 'tunnel' | 'station' | 'home' | 'stop';
+/** Something to do on a lit platform, and where to stand to do it. `reach` is how near is near enough. */
+export interface Use { does: 'map' | 'weapons' | 'lights' | 'camp'; x: number; y: number; reach: number }
 export interface Room {
 	kind: RoomKind;
 	name?: string;

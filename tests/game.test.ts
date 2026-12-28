@@ -82,7 +82,7 @@ describe('from one shift to the next', () => {
 		const game = await open(NIGHT);
 		game.begin();
 		await wait(1);
-		expect(game).toMatchObject({ closed: true, board: [], hint: 'Walk off either end into the tunnel.' });
+		expect(game).toMatchObject({ closed: true, board: [], hint: 'Walk off the end into the tunnel.' });
 		expect(game.first).toMatch(/^5:\d\d AM$/);
 		game.pause(); game.quit();
 		vi.setSystemTime(new Date(NOON));
@@ -277,7 +277,7 @@ describe('real trains', () => {
 		await wait(1.5);
 		expect(game.closed).toBe(false);
 		await until(tend(game, () => { if (game.skippable) game.skip(); return game.closed; }), 240);
-		expect(game).toMatchObject({ closed: true, board: [], hint: 'Walk off either end into the tunnel.' });
+		expect(game).toMatchObject({ closed: true, board: [], hint: 'Walk off the end into the tunnel.' });
 		game.controls.key('KeyA', true);
 		await until(() => game.title.startsWith('Walking to'), 20);
 	});
@@ -506,5 +506,66 @@ describe('menus', () => {
 		drawn = 0;
 		await wait(0.5);
 		expect(drawn).toBe(0);
+	});
+});
+
+describe('out and back', () => {
+	/** Out to the next station by train, and its nests burned out. */
+	const goLight = async (game: Game) => {
+		await ride(game); await finish(game); await wait(0.5); game.getOff(); await wait(0.5);
+		for (const e of peek(game).fight!.growth) Object.assign(e, { health: 0.01, x: peek(game).fight!.player.x + 40, y: peek(game).fight!.player.y });
+		await until(() => { heal(game); return game.screen === 'lit'; }, 30);
+	};
+	const camp = () => JSON.parse(kept.get('minor-delays.save')!).camp;
+	test('lighting a station leaves you on its platform, with a board of its own', async () => {
+		feed = live();
+		const game = await open(EVENING);
+		await goLight(game);
+		const { here } = game;
+		expect(game.lit).toHaveLength(2);
+		game.resume();
+		await wait(1.5);
+		expect(game).toMatchObject({ screen: 'play', safe: true, away: true, skippable: false });
+		expect(peek(game).fight!.kind).toBe('stop');
+		expect(game.board.length).toBeGreaterThan(0);
+		expect(here).not.toBe(game.homeName);
+	});
+	test('closing the game there and opening it again puts you back', async () => {
+		const game = await open(EVENING);
+		await goLight(game);
+		const { at: where, powers, health } = structuredClone(peek(game));
+		expect(camp()).toMatchObject({ at: stations[where]!.id, health });
+		const again = await open('2026-12-31T17:00:00Z');
+		expect(again).toMatchObject({ screen: 'play', safe: true, away: true });
+		expect(peek(again)).toMatchObject({ at: where, powers, health });
+		again.pause(); again.quit();
+		expect(again).toMatchObject({ away: false, safe: true });
+		expect(camp()).toBeNull();
+	});
+	test('getting off at home ends it, and the camp with it', async () => {
+		const game = await open(EVENING);
+		await goLight(game);
+		const run = peek(game), home = run.home, out = run.at > home;
+		game.resume();
+		await until(() => game.message === `${stations.at(out ? 0 : -1)!.name} train`, 1500);
+		game.controls.key('KeyW', true);
+		await until(() => game.title.startsWith('Next stop'), 20);
+		game.controls.key('KeyW', false);
+		Object.assign(run.fight!, { growth: [], nextWave: 1e6, jolt: null, left: 0.1 });
+		// It's been here before, so there's nothing to choose.
+		await until(() => game.screen === 'fork', 15);
+		expect(game.hereHome).toBe(true);
+		await wait(0.5);
+		game.getOff();
+		expect(game).toMatchObject({ screen: 'end', ended: { home: true, cleared: [stations[home + (out ? 1 : -1)]!.name] } });
+		expect(camp()).toBeNull();
+	}, 20e3);
+	test('a damaged camp opens the game at home', async () => {
+		for (const camp of [{}, { version: 1, at: 'nowhere' }, 7, { version: 1, line: LINE, at: stations[at + 1]!.id, home: HOME, been: null }]) {
+			kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME, stations[at + 1]!.id], weapon: '', seen: [], quiet: false, camp }));
+			const game = await open(NOON);
+			expect(game).toMatchObject({ screen: 'play', safe: true, away: false });
+			expect(game.lit).toHaveLength(2);
+		}
 	});
 });

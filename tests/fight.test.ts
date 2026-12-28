@@ -8,7 +8,7 @@ import { settled } from '../src/rules/random.ts';
 import { report } from '../src/rules/report.ts';
 import { Shift } from '../src/rules/shift.ts';
 import type { Input, Run } from '../src/rules/state.ts';
-import { board, COIL, did, empty, f, HOME, places, put, RIVET, run, start, stations, STILL, thing } from './rules.ts';
+import { board, COIL, did, empty, f, HOME, places, put, RIVET, run, start, stations, STILL, thing, OPEN } from './rules.ts';
 
 describe('the same start always plays out the same way', () => {
 	const record = (seed: number) => { const s = start(RIVET, { seed }), r = play(s, HOME + 2, new Bot(3)); return JSON.stringify([r, s.run]); };
@@ -225,7 +225,7 @@ describe('after the last train', () => {
 	test('growth sleeps while you creep past, and a dash wakes it from further than a walk', () => {
 		const wakes = (push: number, dash: boolean, away: number) => {
 			const s = start(RIVET, { kind: 'owl' });
-			run(s, 5, () => ({ x: s.run.fight!.kind === 'platform' ? 1 : 0, y: 0, tunnels: true }));
+			run(s, 5, () => ({ x: s.run.fight!.kind === 'platform' ? 1 : 0, y: 0, tunnels: OPEN }));
 			expect(f(s).kind).toBe('tunnel');
 			const p = f(s).player;
 			f(s).growth = [];
@@ -309,11 +309,11 @@ describe('content is files', () => {
 });
 
 describe('what a shift leaves behind', () => {
-	const finished = (seed: number, weapon = RIVET) => { const s = start(weapon, { seed }); play(s, HOME + 2, new Bot(seed)); return s; };
+	const finished = (seed: number, weapon = RIVET) => { const s = start(weapon, { seed }); play(s, HOME + 2, new Bot(seed), 120, 'busy', false, true); return s; };
 	test('adds up', () => {
 		for (let seed = 0; seed < 6; seed++) {
 			const s = finished(seed, seed % 2 ? COIL : RIVET), r = report(s.run, 'x'), lost = Object.values(r.hurtBy).reduce((a, b) => a + b, 0);
-			expect(r).toMatchObject({ from: 'place-mvbcl', stops: s.run.stops, end: s.run.won ? 'lit' : 'down', load: 'busy' });
+			expect(r).toMatchObject({ from: 'place-mvbcl', stops: s.run.stops, end: s.run.end, load: 'busy', cleared: s.run.cleared });
 			expect(r.rooms.reduce((sum, room) => sum + room.lost, 0)).toBe(lost);
 			expect(r.choices).toHaveLength(Object.values(s.run.powers).reduce((a, b) => a + b, 0));
 			for (const c of r.choices) expect(c.offered).toContain(c.took);
@@ -323,7 +323,7 @@ describe('what a shift leaves behind', () => {
 	});
 	test('says nothing about who played or which train', () => {
 		const r = report(finished(1).run, 'x');
-		expect(Object.keys(r).sort()).toEqual(['alert', 'baits', 'balance', 'byPlace', 'choices', 'direction', 'end', 'from', 'health', 'hurtBy', 'killed', 'kind', 'line', 'load', 'rooms', 'specials', 'stops', 'to', 'version', 'weapon']);
+		expect(Object.keys(r).sort()).toEqual(['alert', 'baits', 'balance', 'byPlace', 'choices', 'cleared', 'direction', 'end', 'from', 'health', 'hurtBy', 'killed', 'kind', 'line', 'load', 'rooms', 'specials', 'stops', 'to', 'version', 'weapon']);
 		expect(JSON.stringify(r)).not.toContain('bot-1');
 	});
 	test('names the numbers it was played with, not the wording', () => {
@@ -337,7 +337,7 @@ describe('what a shift leaves behind', () => {
 
 describe('the bot', () => {
 	test.each([['day', false], ['rush', false], ['late', false], ['owl', true]] as const)('gets to the end of a shift every time, %s', (kind, onFoot) => {
-		for (const weapon of Object.keys(fightContent.weapons)) for (let seed = 0; seed < 4; seed++) expect(play(start(weapon, { seed, kind }), HOME + (seed % 2 ? 3 : -3), new Bot(seed), 120, 'packed', onFoot).stuck).toBe(false);
+		for (const weapon of Object.keys(fightContent.weapons)) for (let seed = 0; seed < 4; seed++) expect(play(start(weapon, { seed, kind }), HOME + (seed % 2 ? 3 : -3), new Bot(seed), 120, 'packed', onFoot, true).stuck).toBe(false);
 	});
 	test('wins next door with the first weapon', () => {
 		const won = Array.from({ length: 20 }, (_, seed) => play(start(RIVET, { seed }), HOME + (seed % 2 ? 1 : -1), new Bot(seed)).won).filter(Boolean).length;

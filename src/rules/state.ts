@@ -122,18 +122,24 @@ export interface Run {
 	/** The train, or null on foot. `to` is the id of the last station it goes to. */
 	train: { trip: string; to: string; load: string; voice: string; cars: string[] } | null;
 	direction: 0 | 1;
-	/** Stops made so far. */
-	stops: number;
+	/** Stops made so far, and the stations reached. Each one pays once a trip, so going back and forth gets you nothing. */
+	stops: number; been: number[];
 	killed: number;
 	phase: Phase;
 	/** Powers to choose from, and how many more choices come after this one. */
 	offers: string[]; more: number; from: 'stop' | 'wait' | null;
 	/** Rewards already given for holding the platform. */
 	paid: number;
-	won: boolean | null;
+	/** The ids of the stations lit on this trip. */
+	cleared: string[];
+	/** How it ended: got home, or went down. */
+	end: 'home' | 'down' | null;
 	log: Log;
 	fight: Fight | null;
 }
+
+/** A trip that's stopped for the night, at a lit station. It's all there is to know to go on from there. */
+export type Camp = Pick<Run, 'version' | 'seed' | 'ids' | 'weapon' | 'powers' | 'health' | 'full' | 'line' | 'stops' | 'killed' | 'paid' | 'log'> & { at: string; home: string; been: string[]; cleared: string[] };
 
 /** What a shift leaves behind for balancing. See report.ts. */
 export interface Log {
@@ -142,6 +148,8 @@ export interface Log {
 	/** Growth finished off by the surroundings and not by you. */
 	byPlace: number;
 	specials: number; baits: number;
+	/** How full the first train was, or null if there wasn't one. */
+	load: string | null;
 	/** `stop` is how many stops had been made. */
 	choices: { stop: number; from: 'stop' | 'wait'; offered: string[]; took: string }[];
 	/** `at` is the station, or the one nearer the start of the list when it's between two. */
@@ -154,8 +162,8 @@ export interface Input {
 	dash?: boolean; special?: boolean; bait?: boolean;
 	/** On a platform: a train is standing here with its doors open. */
 	doors?: boolean;
-	/** On a platform: nothing is running, so you can walk off either end into the tunnel. */
-	tunnels?: boolean;
+	/** On a platform: nothing is due that way for a while, so you can walk off that end into the tunnel. `up` is toward the end of the list of stations. */
+	tunnels?: { down: boolean; up: boolean };
 }
 
 /** Everything a rule needs: the content, the shift, and the fight going on. */
