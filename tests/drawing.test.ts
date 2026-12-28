@@ -53,7 +53,7 @@ describe('the view', () => {
 		// Beside the buttons at the far right, and in the middle of the screen everywhere else.
 		expect([0, 224, 448].map((x) => camera(x, 448, 300, 0, 0, 100))).toEqual([0, 74, 248]);
 		expect(camera(448, 448, 300, 30, 10, 100)).toBe(258);
-		// A room that fits only moves if the buttons would be over you.
+		// A room that fits stays put until you're past the middle of it.
 		expect([100, 224, 440].map((x) => camera(x, 448, 460, 0, 0, 100))).toEqual([-6, -6, 88]);
 		expect([100, 440].map((x) => camera(x, 448, 600, 0, 0, 100))).toEqual([-76, -52]);
 	});
