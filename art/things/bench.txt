@@ -1,0 +1,33 @@
+# A steel bench from behind. Benches stand against the wall we look from, so it is always the back you see.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 1
+hides 22
+
+[whole]
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kgGkmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmkgGk
+kgGkGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGkgGk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kkmmmmkgGqkmmmmmmmmmkgGqkmmmmmmmmmkgGqkmmmmmkk
+kkMMMMkgGqkGGGMMMMMMkgGqkMMGGGGGGGkgGqkMMMMMkk
+kkGGGGkgkqkGGGGGGGGGkgkqkGGGGGGGGGkgkqkGGGGGkk
+kkkkkkkgGqkkkkkkkkkkkgGqkkkkkkkkkkkgGqkkkkkkkk
+kkkkkkkgGqkkkkkkkkkkkgGqkkkkkkkkkkkgGqkkkkkkkk
+.kmmmmkgGqkmmmmmmmmmkgGqkmmmmmmmmmkgGqkmmmmmk.
+.kMMMMkgGqkMMMMMGGGGkgGqkMMMMMMMMGkgGqkMMMMMk.
+.kGGGGkgkqkGGGGGGGGGkgkqkGGGGGGGGGkgkqkGGGGGk.
+.kkkkkkgGqkkkkkkkkkkkgGqkkkkkkkkkkkgGqkkkkkkk.
+.kkkkkkgGqkkkkkkkkkkkgGqkkkkkkkkkkkgGqkkkkkkk.
+.kmmmmkgGqkmmmmmmmmmkgGqkmmmmmmmmmkgGqkmmmmmk.
+.kMMMGkgGqkGMMMMMMMMkgGqkMMMMGGGGGkgGqkMMMMMk.
+.kGGGGkgkqkGGGGGGGGGkgkqkGGGGGGGGGkgkqkGGGGGk.
+.kkkkkkgGqkkkkkkkkkkkgGqkkkkkkkkkkkgGqkkkkkkk.
+....kkkgGqkkkkkkkkkkkgGqkkkkkkkkkkkgGqkkkk....
+....kkkgGqkkkkkkkkkkkgGqkkkkkkkkkkkgGqkkkk....
+....kkkgGqkkkkkkkkkkkgGqkkkkkkkkkkkgGqkkkk....
+......kgGqk.........kgGqk.........kgGqk.......
+......kgGqk.........kgGqk.........kgGqk.......
+....kkkkkkkkk.....kkkkkkkkk.....kkkkkkkkk.....
+....kgggGGGGk.....kgggGGGGk.....kgggGGGGk.....
+....kkkkkkkkk.....kkkkkkkkk.....kkkkkkkkk.....

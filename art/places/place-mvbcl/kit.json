@@ -1,0 +1,28 @@
+{
+  "station": {
+    "width": 560,
+    "floor": ["floor"],
+    "past": {"left": ["past-left"], "right": ["past-right"]},
+    "looks": {"column": "column-mirror"},
+    "bays": [
+      ["niche", "lamp", "g-niche", "swept"],
+      ["wall", "lamp"],
+      ["screens", "lamp"],
+      ["wall", "lamp", "g-lights"],
+      ["wall", "lamp"],
+      ["wall", "lamp"],
+      ["screens", "lamp", "g-screen"],
+      ["wall", "lamp"]
+    ],
+    "working": [2],
+    "also": [{"draw": "sign", "x": 70, "y": 11}, {"draw": "map", "x": 290, "y": 7}, {"draw": "g-map", "x": 290, "y": 7}, {"draw": "sign", "x": 486, "y": 11}]
+  },
+  "platform": {
+    "width": 460,
+    "floor": ["floor-wide"],
+    "past": {"left": ["past-left"], "right": ["past-right"]},
+    "looks": {"column": "column-mirror"},
+    "bays": [["niche", "lamp", "swept"], ["wall", "lamp"], ["screens", "lamp"], ["wall", "lamp"], ["wall", "lamp"], ["wall", "lamp"], ["wall", "lamp"]],
+    "also": [{"draw": "sign", "x": 79, "y": 11}, {"draw": "map", "x": 300, "y": 7}]
+  }
+}

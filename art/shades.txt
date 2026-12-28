@@ -1,0 +1,39 @@
+# What each letter looks like in a place. Letters are drawn in their lit color, so a grid reads the same as every other drawing.
+# dark: no light on it. edge: at the edge of a lamp's light, or something standing in the dark that you can bump into.
+# soaked: what it turns into below the line the tide left. A letter that isn't here always looks the same: ink, the growth.
+#
+# key dark edge lit soaked   what it is in a place
+m     Q    M    m   G        molded panel, its lit edge
+g     q    G    g   G        stainless steel, molded panel
+M     q    G    M   Q        stainless steel, turned from the light
+G     j    q    G   q        stainless steel, shaded
+Q     j    q    Q   j        painted steel
+q     j    q    q   j        car floor, dark trim
+j     K    j    j   K        floor joints, recesses
+w     g    g    w   M        paper, bright marks on a sign
+u     U    U    u   U        Blue Line blue
+U     i    U    U   i        Blue Line blue, shaded
+i     K    i    i   K        Blue Line blue, dark
+y     V    Y    y   Y        safety yellow
+Y     A    V    Y   V        safety yellow, shaded
+s     q    G    s   S        Maverick's concrete
+S     j    q    S   q        Maverick's concrete, shaded
+c     C    C    c   C        canvas, cardboard, cloth
+C     B    B    C   B        canvas, shaded
+B     b    b    B   b        wood, leather
+N     n    n    N   n        denim, wool
+o     O    o    o   O        orange
+e     E    e    e   E        leaves
+E     D    E    E   D        leaves, shaded
+t     D    t    t   t        water
+T     t    T    T   T        water, where it catches the light
+1     A    l    l   1        a lamp's middle
+2     A    w    w   2        a lamp
+3     j    a    a   3        a lamp's edge
+4     A    a    a   4        a bulb
+5     A    w    w   5        a bulb's middle
+6     k    k    w   6        a screen
+7     k    k    N   7        what's on a screen
+8     j    q    g   8        the map's face
+9     k    k    q   9        the map's tracks
+0     q    G    m   0        the lights' shine on a polished floor

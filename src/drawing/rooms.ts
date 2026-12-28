@@ -1,6 +1,7 @@
-import type { Palette } from '../art/grids.ts';
+import type { Frame, Palette } from '../art/grids.ts';
+import { compose, type Lamp, type Layout, type Shades } from '../art/places.ts';
 import type { RoomKind } from '../rules/content.ts';
-import { block, type Canvas, dice, letter, spread } from './paint.ts';
+import { block, type Canvas, dice, letter, stamp } from './paint.ts';
 import { blank } from './sprites.ts';
 import { ROOM } from './view.ts';
 
@@ -8,12 +9,22 @@ import { ROOM } from './view.ts';
 
 /** What a room needs to know about where it is. */
 export interface Where { kind: RoomKind; width: number; top: number; bottom: number; open: boolean; /** The station's name, for its sign. */ name: string; /** The line's color. */ color: string; doors: number[] }
-export interface Painted { image: HTMLCanvasElement; /** How it looks once the station runs again. */ lit: HTMLCanvasElement | null; above: string; below: string }
+/** Drawings from art/things/scraps.txt, by name. */
+export type Scraps = Record<string, Frame>;
+export interface Painted { image: HTMLCanvasElement; /** How it looks once the station runs again. */ lit: HTMLCanvasElement | null; above: string; below: string; /** Lamps that still work in the dark. */ lamps: Lamp[]; /** What stands clear of the water on the floor: the track in a tunnel. */ over: HTMLCanvasElement | null; /** Where its left edge is in the room. */ from: number }
+/** The drawings a room is made of, and the order they stand in. */
+export interface Dress { sheet: Record<string, Frame>; layout: Layout; shades: Shades; /** The lights are on here already. */ bright?: boolean }
 
 const DARK = { ink: '#04161b', deep: '#0c2830', wall: '#17414c', edge: '#2a6674', floor: '#20404a', brass: '#d6b24a' };
 
+/** Puts out what the squatters have left on a floor, or the ones that live in a wall, up by the lights or lower down: about one every `apart`, and never the same one twice running. */
+function scatter(g: Canvas, palette: Palette, roll: () => number, scraps: Scraps, where: 'floor' | 'wall' | 'high', width: number, apart: number, high: number, low: number): void {
+	const some = Object.keys(scraps).filter((name) => name.startsWith(where)), n = some.length ? Math.round(width / apart) : 0, first = Math.floor(roll() * some.length);
+	for (let i = 0; i < n; i++) stamp(g, palette, scraps[some[(first + i) % some.length]!]!, (i + 0.2 + roll() * 0.6) * width / n, high + roll() * (low - high));
+}
+
 /** Inside the car. The windows are holes, so the tunnel can run past behind them. */
-function car(g: Canvas, w: Where, palette: Palette, roll: () => number): void {
+function car(g: Canvas, w: Where, palette: Palette, roll: () => number, scraps: Scraps): void {
 	const { width, top, bottom } = w, sill = top - 2;
 	block(g, DARK.wall, 0, 0, width, sill);
 	block(g, '#0f303a', 0, 0, width, 9);
@@ -33,7 +44,6 @@ function car(g: Canvas, w: Where, palette: Palette, roll: () => number): void {
 			block(g, palette.u!, x - 4, 46, 52, 3);
 			block(g, palette.i!, x - 4, 58, 52, sill - 58);
 			for (let s = 0; s < 3; s++) block(g, palette.i!, x + 12 + s * 17, 47, 1, 10);
-			if (roll() < 0.6) spread(g, palette, roll, x + roll() * 40, 50, 26, true);
 		}
 	}
 	block(g, DARK.floor, 0, sill, width, bottom + 3 - sill);
@@ -42,13 +52,14 @@ function car(g: Canvas, w: Where, palette: Palette, roll: () => number): void {
 	block(g, DARK.brass, 0, bottom + 1, width, 2);
 	block(g, DARK.deep, 0, bottom + 3, width, ROOM - bottom);
 	block(g, DARK.wall, 0, bottom + 6, width, 3);
-	for (let i = 0; i < 5; i++) spread(g, palette, roll, roll() * width, top + 6 + roll() * (bottom - top - 12), 9, false);
+	scatter(g, palette, roll, scraps, 'high', width, 230, 11, 13);
+	scatter(g, palette, roll, scraps, 'floor', width, 150, top + 14, bottom - 6);
 	for (const x of [0, width - 8]) block(g, DARK.deep, x, 0, 8, ROOM);
 	for (const x of [8, width - 10]) block(g, DARK.edge, x, 9, 2, bottom - 6);
 }
 
 /** A platform: the track along the top, the name on the wall, the yellow edge. */
-function station(g: Canvas, w: Where, palette: Palette, roll: () => number, lit: boolean): void {
+function station(g: Canvas, w: Where, palette: Palette, roll: () => number, scraps: Scraps, lit: boolean): void {
 	const { width, open, top } = w, pick = (on: string, off: string) => (lit ? on : off);
 	if (open) {
 		block(g, pick('#2d5f86', '#0a2b3a'), 0, 0, width, 40);
@@ -75,11 +86,34 @@ function station(g: Canvas, w: Where, palette: Palette, roll: () => number, lit:
 	for (let x = 1; x < width; x += 3) block(g, pick('#d9a91f', '#6a5a28'), x, 62, 1, 1);
 	block(g, pick('#7f9c9a', '#1d3f49'), 0, top - 1, width, ROOM - top + 1);
 	for (let y = top - 1, row = 0; y < ROOM; y += 14, row++) for (let x = row % 2 ? 0 : -12; x < width; x += 24) block(g, pick('#8daba7', '#234a55'), x, y, 23, 13);
-	if (!lit) for (let i = 0; i < 14; i++) spread(g, palette, roll, roll() * width, roll() < 0.4 ? 30 + roll() * 12 : 80 + roll() * 90, 13, false);
+	if (lit) return;
+	if (!open) { scatter(g, palette, roll, scraps, 'high', width, 300, 10, 11); scatter(g, palette, roll, scraps, 'wall', width, 240, 40, 42); }
+	scatter(g, palette, roll, scraps, 'floor', width, 110, 84, 168);
 }
 
+/** A plain platform's ends: a gate at each, and the track going on into the dark behind it. Nobody can go there, but the picture scrolls that far. */
+const PAST = { left: 44, right: 150 };
+function ends(room: HTMLCanvasElement, w: Where, lit: boolean): HTMLCanvasElement {
+	const { left, right } = PAST, [image, g] = blank(left + w.width + right, ROOM), end = left + w.width;
+	for (const [x, wide, post] of [[0, left, left - 8], [end, right, end]] as const) {
+		block(g, w.open ? (lit ? '#2d5f86' : '#0a2b3a') : DARK.deep, x, 0, wide, 43);
+		block(g, '#0a1c22', x, 43, wide, ROOM - 43);
+		for (const y of [48, 53]) block(g, DARK.wall, x, y, wide, 1);
+		block(g, '#04161b', post - 1, 56, 10, ROOM - 56);
+		block(g, lit ? '#8fa8a4' : DARK.edge, post, 57, 8, ROOM - 57);
+		for (let y = 66; y < ROOM; y += 19) block(g, '#04161b', post, y, 8, 1);
+	}
+	g.drawImage(room, left, 0);
+	return image;
+}
+
+/** The rails and the ties under them. Water lies lower than both, so they're drawn again on top of it. */
+function track(g: Canvas, width: number): void {
+	for (let x = 0; x < width; x += 14) { block(g, '#3a2f26', x, 84, 7, 62); block(g, '#4c3e32', x, 84, 7, 2); }
+	for (const y of [94, 134]) { block(g, '#0c1a20', 0, y + 2, width, 2); block(g, '#8ba0a2', 0, y, width, 2); }
+}
 /** The tunnel on foot: rails underfoot, lamps dead. */
-function tunnel(g: Canvas, w: Where, palette: Palette, roll: () => number): void {
+function tunnel(g: Canvas, w: Where, palette: Palette, roll: () => number, scraps: Scraps): void {
 	const { width, open, top } = w, wall = top - 8;
 	if (open) {
 		block(g, '#0a2b3a', 0, 0, width, wall);
@@ -95,23 +129,39 @@ function tunnel(g: Canvas, w: Where, palette: Palette, roll: () => number): void
 	}
 	block(g, '#17303a', 0, wall, width, ROOM - wall);
 	for (let i = 0; i < width * 2.4; i++) block(g, ['#1e3c47', '#122830', '#26505b'][Math.floor(roll() * 3)]!, roll() * width, wall + 2 + roll() * 116, 2, 1);
-	for (let x = 0; x < width; x += 14) { block(g, '#3a2f26', x, 84, 7, 62); block(g, '#4c3e32', x, 84, 7, 2); }
-	for (const y of [94, 134]) { block(g, '#0c1a20', 0, y + 2, width, 2); block(g, '#8ba0a2', 0, y, width, 2); }
+	track(g, width);
 	block(g, '#5a4a20', 0, 158, width, 4);
 	block(g, palette.V!, 0, 158, width, 1);
-	for (let i = 0; i < width / 46; i++) spread(g, palette, roll, roll() * width, roll() < 0.5 ? 40 + roll() * 20 : 150 + roll() * 24, 18, true);
+	if (!open) { scatter(g, palette, roll, scraps, 'high', width, 300, 17, 23); scatter(g, palette, roll, scraps, 'wall', width, 210, 46, 57); }
+	scatter(g, palette, roll, scraps, 'floor', width, 130, 156, 174);
 }
 
-export function paintRoom(w: Where, palette: Palette): Painted {
+/** A room strung together from its place's own drawings. */
+function dressed(w: Where, palette: Palette, { sheet, layout, shades, bright }: Dress): Painted {
+	const made = [false, true].map((lit) => {
+		const c = compose(sheet, layout, palette, shades, lit, ROOM, w.top), [image, g] = blank(c.width, c.height), name = sheet.sign?.notes.name;
+		const at = (k: number) => `rgba(${c.pixels.slice(k * 4, k * 4 + 3).join()},${c.pixels[k * 4 + 3]! / 255})`;
+		// In runs of one color, along each row.
+		for (let y = 0; y < c.height; y++) for (let x = 0, end; x < c.width; x = end) { const color = at(y * c.width + x); for (end = x + 1; end < c.width && at(y * c.width + end) === color;) end++; block(g, color, x, y, end - x, 1); }
+		if (name) for (const s of layout.also ?? []) if (s.draw === 'sign') letter(g, w.name, s.x - c.from + Number(name[0]), s.y + Number(name[1]), palette[lit ? 'w' : 'M']!);
+		return { image, lamps: c.lamps, from: c.from };
+	});
+	return { image: made[bright ? 1 : 0]!.image, lit: w.kind === 'station' ? made[1]!.image : null, lamps: made[0]!.lamps, over: null, from: made[0]!.from, above: w.kind === 'car' ? palette.j! : palette.K!, below: w.kind === 'car' ? palette.K! : palette.j! };
+}
+
+export function paintRoom(w: Where, palette: Palette, dress?: Dress | null, scraps: Scraps = {}): Painted {
+	if (dress) return dressed(w, palette, dress);
 	const make = (lit: boolean) => {
 		const [image, g] = blank(w.width, ROOM), roll = dice(w.name + w.kind);
-		if (w.kind === 'car') car(g, w, palette, roll);
-		else if (w.kind === 'tunnel') tunnel(g, w, palette, roll);
-		else station(g, w, palette, roll, lit || w.kind === 'home');
+		if (w.kind === 'car') car(g, w, palette, roll, scraps);
+		else if (w.kind === 'tunnel') tunnel(g, w, palette, roll, scraps);
+		else { station(g, w, palette, roll, scraps, lit || w.kind === 'home'); return ends(image, w, lit); }
 		return image;
 	};
-	const outside = w.open && w.kind !== 'car';
-	return { image: make(false), lit: w.kind === 'station' ? make(true) : null, above: w.kind === 'car' ? '#0f303a' : outside ? '#0a2b3a' : '#12343d', below: w.kind === 'car' ? DARK.deep : w.kind === 'tunnel' ? '#17303a' : '#1d3f49' };
+	let over: HTMLCanvasElement | null = null;
+	if (w.kind === 'tunnel') { const [image, g] = blank(w.width, ROOM); track(g, w.width); over = image; }
+	const outside = w.open && w.kind !== 'car', from = w.kind === 'car' || w.kind === 'tunnel' ? 0 : -PAST.left;
+	return { image: make(false), lit: w.kind === 'station' ? make(true) : null, above: w.kind === 'car' ? '#0f303a' : outside ? '#0a2b3a' : '#12343d', below: w.kind === 'car' ? DARK.deep : w.kind === 'tunnel' ? '#17303a' : '#1d3f49', lamps: [], from, over };
 }
 
 /** What runs past the windows: lamps in the tunnel, or the marsh and the town at night. `gone` is how far the train has come. */

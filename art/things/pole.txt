@@ -1,11 +1,18 @@
-# A stand-in from the feel test, until the real one is drawn and approved.
+# A stainless pole, floor to ceiling, on a round foot. The real ones are steel and not brass.
 # rise: how far the top row carries on up, for things that reach the ceiling. foot: rows below the spot it stands on.
 
-rise 66
-foot 1
+rise 90
+foot 2
 
 [whole]
-yVV
-yVV
-yVV
-yVV
+...kwMGk...
+...kwMGk...
+...kwMGk...
+...kwMGk...
+...kwMGk...
+...kwMGk...
+..kkwMGkk..
+.kmmmMMGGk.
+kmmMMMMGGGk
+kGGGGGGGGGk
+.kkkkkkkkk.

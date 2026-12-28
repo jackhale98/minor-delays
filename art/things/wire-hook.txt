@@ -1,27 +1,55 @@
-# A stand-in from the feel test, until the real one is drawn and approved.
-# rise: how far the top row carries on up, for things that reach the ceiling. foot: rows below the spot it stands on.
+# A coil of live wire, hung up out of the way on a porcelain insulator. Break the hook and the wire comes down.
+# rise: how far the top row carries on up, for things that reach the ceiling. foot: rows below the spot it hangs over.
 
-rise 70
+rise 62
 foot 3
 
 [whole]
-..G..
-..G..
-..G..
-gGGGg
-g.G.g
-ggggg
-.oOo.
-.oOo.
-..k..
+.....k.......
+.....k.......
+....kMk......
+...kwwMk.....
+..kwwwwMk....
+...kMMGk.....
+..kwwwwMk....
+...kMMGk.....
+....kGk......
+...kkGkkk....
+..kooGoooOk..
+.kookGkkoOOk.
+.kokoGoOkkOOk
+kookokkkoOkOk
+kokok...kOkOk
+kokok...kOkOk
+kookokkkoOkOk
+.kokoooOOkOOk
+.koookkkkOOk.
+..kkOOOOOkok.
+....kkkkkkook
+.........kcck
+..........kk.
 
 [worn]
-..G..
-..G..
-..G..
-gGGGg
-g.G.g
-ggg.g
-.oOo.
-..Oo.
-..kO.
+.....k.......
+.....k.......
+....kMk......
+...kwkMk.....
+..kwkwwMk....
+...kkMGk.....
+...kwwkMk....
+....kkGk.....
+......kGk....
+.....kkGkk...
+....kooGoOk..
+...kookkGOOk.
+...kokooGkOOk
+..kookokkGkOk
+..kokok..kkOk
+..kokok.kOkOk
+..kookokkOkOk
+...kokooOOkOk
+...koookkkOOk
+....kkOOOOOok
+......kkkkook
+.........kook
+.........kcck

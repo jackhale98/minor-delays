@@ -1,0 +1,292 @@
+# The growth, in the walls of the cars. The same squatters as the ones that walk, but these are hiding: one to a fitting you'd know
+# anywhere, eyes first, with two or three short feet over the edge. They stay where they are and can't hurt you, so they're darker,
+# with no ink outline and none of the bright pink. Nothing hangs, drips or trails.
+# Each one is doing something: staring, looking aside, looking up, peeking, asleep, winking, yawning, caught out, only eyes, or two of them
+# in one gap. No two of the ones in kit.json's growth do the same, and no in- does what they do, so a car never has the same one twice.
+# The ones called in- are the one thing that happened in a car. The rest fit any bay, and are where it has spread to.
+# only dark: a lit place is a cleared one. dead: it has eaten the lights here. at: where the drawing goes in its bay.
+
+[in-sign]
+only dark
+dead 1
+at 7 13
+....Gk..........................Gk....
+....Gk..........................Gk....
+....Gk..........................Gk....
+....Gk..........................Gk....
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmGk
+kmkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkGk
+kmkakkkakkkakkkAkkkkkkkkdddddkkkkkkkGk
+kmkkakkkakkkakkkAkkkkkpddddddddkkkkkGk
+kmkkkakkkakkkakkkAkkkpddhhddhhddkkkkGk
+kmkkakkkakkkakkkAkkkpdddhhddhhdddkkkGk
+kmkakkkakkkakkkAkkkkpddddddddddddkkkGk
+kmkkkkkkkkkkkkkkkkkpddddddddddddpddkGk
+kGGGGGGGGGGGGGGGGGGpddGGGGGGGGGGpddGGk
+kkkkkkkkkkkkkkkkkkpdddkkkkkkkkkkpdddkk
+..................pdd............ddd..
+...................p..............p...
+
+[in-sign-left]
+only dark
+dead 1
+at 7 13
+....Gk..........................Gk....
+....Gk..........................Gk....
+....Gk..........................Gk....
+....Gk..........................Gk....
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmGk
+kmkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkGk
+kmkkkkkkdddddkkkkkkkkkAkkkakkkakkkakGk
+kmkkkkphhhddhhhdkkkkkAkkkakkkakkkakkGk
+kmkkkpdhhkddhhkddkkkAkkkakkkakkkakkkGk
+kmkkkpdhhhddhhhddkkkkAkkkakkkakkkakkGk
+kmkkkddddddddddddkkkkkAkkkakkkakkkakGk
+kmkpddddddddddpddkkkkkkkkkkkkkkkkkkkGk
+kGGpddGGGGGGGGpddGGGGGGGGGGGGGGGGGGGGk
+kkpdddkkkkkkkkpdddkkkkkkkkkkkkkkkkkkkk
+..pdd..........ddd....................
+...p............p.....................
+
+[in-ad]
+only dark
+dead 1
+at 29 21
+kkkkkkkkkkkkkkkkkkk
+kkkkkkkdddddkkkkkkk
+kkkkkpddddddddkkkkk
+kkkkphhhddhhhddkkkk
+kkkpdhhkddhhkdddkkk
+kkkpdhhhddhhhdddkkk
+kkkdddddddddddddkkk
+kkpddddddddddpddkkk
+wwpddwwwwwwwwpddwww
+wpdddwwwwwwwwpdddww
+.pdd..........ddd..
+..p............p...
+
+[in-map]
+only dark
+dead 1
+at 5 21
+kkkkkkkkkkkkkkkkkk
+kkkkkkkkkkkkkkkkkk
+kkkkkkkkkkkkkkkkkk
+kkkkkkkkkkkkkkkkkk
+kkkkkkkkkkkkkkkkkk
+kkkkkkkkkkkkkkkkkk
+kkkkkkkdddddkkkkkk
+kkkkkppdddddddkkkk
+kkkkpdddddddddddkk
+kpddddhhddhhddpddk
+kpddddhhddhhddpddk
+pdddwwwwwwwwwwpddd
+pddwwwwwwwwwwwwddd
+wpwwwwwwwwwwwuuupw
+wwMMMMMMwwwkwuwwww
+wwwwwwwwwwwwuwwwww
+wwwwwwwwwwuuwwwwww
+wwwwwwwwwwkwwwwwww
+wMMMMMwwwuuwwMMMww
+wwwwwwwwwuwwwwwwww
+wwwwwwwwuuwwwwwwww
+
+[in-cab]
+only dark
+dead 1
+at 18 24
+..kkkkkkkkkkkk..
+..kkkkkkkkkkkk..
+..kkkkkkkkkkkk..
+..kkkkkkkkkkkk..
+..kkkpdddddkkk..
+..kphkhddhkhdk..
+..pdhhhddhhhdd..
+..pdhhhddhhhdd..
+..dddddddddddd..
+..dddddddddddd..
+..dddddddddddd..
+.pddddddddddpdd.
+.pddddddddddpdd.
+pddd........pddd
+pdd..........ddd
+.p............p.
+
+[in-cab-vent]
+only dark
+dead 1
+at 19 53
+mmmmmmmmmmmmmmm
+kkkkkkkkkkkkkkk
+kkkkkdddddkkkkk
+GGkphhddhhdkkGG
+kkpdhhddhhddkkk
+kkpddddddddddkk
+kkpddddddddpdkk
+GpddGGGGGGGpddG
+.pd.........pd.
+
+[in-cab-box]
+only dark
+dead 1
+at 40 34
+kkkkkkkkkk
+kmmmmmmmGk
+kmkkkkkkGk
+kmkkkkkkGk
+kmkddddkGk
+kmddddddGk
+kmhhdhhdGk
+kmhhdhhdGk
+kmddddddGk
+kmpdddpdGk
+kGpdGGpdGk
+kkkkkkkkkk
+
+[in-door-panel]
+only dark
+dead 1
+at 11 49
+kkkkkkkkkkkkkkk
+kkkkkkkkkkkkkkk
+kkkkkdddddkkkkk
+kkkphhhddhhhdkk
+kkpdhhkddhhkddk
+kkpdhhhddhhhddk
+kkddddddddddddk
+kkpdddddddpdddk
+kmpddmmmmmpddmk
+kpdddMMMMMpdddk
+kpddMMMMMMMdddk
+kmpMMMMMMMMMpGk
+kmMkMMMMMMMkMGk
+kGGGGGGGGGGGGGk
+kkkkkkkkkkkkkkk
+
+[in-door-sign]
+only dark
+dead 1
+at 8 11
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmGk
+kmkkkkkkkkkkkkkkkkkkkkkkdddddddkkkkkkGk
+kmkukukukukukiikikkkkkphkhddhkhdkkkkkGk
+kmkkkkkkkkkkkkkkkkkkkpdhhhddhhhdddkkkGk
+kmkukukukukukikkkkkkkpdhhhddhhhdddkkkGk
+kmkkkkkkkkkkkkkkkkkkkpddddddddddpdkkkGk
+kGGGGGGGGGGGGGGGGGGGpddGGGGGGGGGpddGGk.
+kkkkkkkkkkkkkkkkkkkkpdkkkkkkkkkkkpdkkk.
+
+[lamp-left]
+only dark
+dead 1
+at 1 6
+kkkkkkkkkkkkkkkkkkkkkkkkk
+kmmmmmmmmmmmmmmmmmmmmmmGk
+kmkkkkdddddddkkkkkwwwwkGk
+kmkkpdddddddddddkkkkwkkGk
+kmkpdddddddddddddkkwkkkGk
+kmpddhhhddhhhddddkwwwwkGk
+kmdddddddddddpdddkkkkkkGk
+kGGGGGGGGGGGGpddGGGGGGGGk
+kkkkkkkkkkkkkkpdkkkkkkkkk
+
+[lamp-right]
+only dark
+dead 1
+at 26 6
+kkkkkkkkkkkkkkkkkkkkkkkkk
+kmmmmmmmmmmmmmmmmmmmmmmGk
+kmkkkkkkkkkkkkkkkkkkkkkGk
+kmkkkkkkkkkkhhkkhhkkkkkGk
+kmkAAAAkkkkkhhkkhhkkkkkGk
+kmkAAAAkkkkkkkkkkkkkkkkGk
+kmkkkkkkkkkkkkkkkkkkkkkGk
+kGGGGGGGGGGGGGGGGGGGGGGGk
+kkkkkkkkkkkkkkkkkkkkkkkkk
+
+[vent]
+only dark
+dead 1
+at 14 10
+kkkkkkkkkkkkkkkkkkkkkkkk
+kmmmmmmmmmmmmmmmmmmmmmGk
+kmkkkkkkddddddkkkkkkkkGk
+kmGGGGpdhhddddddkkGGGGGk
+kmkkkpddhhddhhhhddkkkkGk
+kmGGGpddddddddddddGGGGGk
+kmkkkpddddddddddpdkkkkGk
+kGGGpddGGGGGGGGGpddGGGGk
+kkkkpdkkkkkkkkkkkpdkkkkk
+
+[vent-right]
+only dark
+dead 1
+at 26 10
+kkkkkkkkkkkkkkkkkkkkkkkk
+kmmmmmmmmmmmmmmmmmmmmmGk
+kmkkkkkkddddddkkkkkkkkGk
+kmGGGGphhhddhhhdkkGGGGGk
+kmkkkpdhkhddhkhdddkkkkGk
+kmGGGpdhhhddhhhdddGGGGGk
+kmkkkpddddddddddpdkkkkGk
+kGGGpddGGGGGGGGGpddGGGGk
+kkkkpdkkkkkkkkkkkpdkkkkk
+
+[speaker]
+only dark
+dead 1
+at 1 19
+mmmmmmmmmmmmmmmmmmmmmmmmmG
+mMMMMMMMMMMMMMMMMMMMMMMMMG
+mMkMMMMMMMMMMMMMMMMMMMMkMG
+mMMMMMMMMGGGGGGGMMMMMMMMMG
+mMMMMMMGGkkkkkkkGGMMMMMMMG
+mMMMMMGGkGkGkGkGkGGMMMMMMG
+mMMMMGkkkdddddddkkkGMMMMMG
+mMMMGGkpdddddddddddGGMMMMG
+mMMMGkpdhhhdddhhhddkGMMMMG
+mMMGkpddddddddddddddkmMMMG
+mMMGkpddddkkkkkdddddkmMMMG
+mMMGkpdddkkkkkkkddddkmMMMG
+mMMGkddddkkkkkkkddddkmMMMG
+mMMGkddddkkpppkkddddkmMMMG
+mMMMGdddddkkkkkdddddmMMMMG
+mMMMGpdddddddddddpddmMMMMG
+mMMMMpdddddddddddpddMMMMMG
+mMMMpdddkGkGkGkGkpdddMMMMG
+mMMMpddGGkkkkkkkGGdddMMMMG
+mMMMMpMMMmmmmmmmMMMpMMMMMG
+mMkMMMMMMMMMMMMMMMMMMMMkMG
+mMMMMMMMMMMMMMMMMMMMMMMMMG
+mGGGGGGGGGGGGGGGGGGGGGGGGG
+
+[hatch]
+only dark
+dead 1
+at 25 19
+mmmmmmmmmmmmmmmmmmmmmmmmmG
+mMMMMMMMMMMMMMMMMMMMMMMMMG
+mMkMMMMMMMMMMMMMMMMMMMMkMG
+mMMMMMMMMMMMMMMMMMMMMMMMMG
+mMMGGkkkkkkkkkkkkkkkkkMMMG
+mMMmGkkkkkkkkkkkkkkkkmMMMG
+mMMmGkkkkkkkkkkkkkkkkmMMMG
+mMMyGkkddddddkkkkkkkkmMMMG
+mMMyGkpddddddddkkkkkkmMMMG
+mMMyGkpdhhdhhddkkkkkkmMMMG
+mMMmGkpdhhdhhddkkkkkkmMMMG
+mMMmGkpddddddddkppdddkMMMG
+mMMmGkddddddddkphhdhhdkMMG
+mMMmGkpdddddddkphhdhhddMMG
+mMMmGkpdddddddkpddddpddMMG
+mMMGGpdddmmmmmkdddddpdddMG
+mMMMMpddMMMMMMMMMMMMMdddMG
+mMMMMMpMMMMMMMMMMMMMMMpMMG
+mMMMMMMMMMMMMMMMMMMMMMMMMG
+mMMMMMMMMMMMMMMMMMMMMMMMMG
+mMkMMMMMMMMMMMMMMMMMMMMkMG
+mMMMMMMMMMMMMMMMMMMMMMMMMG
+mGGGGGGGGGGGGGGGGGGGGGGGGG

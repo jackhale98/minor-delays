@@ -37,3 +37,8 @@ K      #0c2830   car, darkest
 V      #8a7431   grab poles
 q      #2a5561   painted steel, in the dark
 Q      #3a6b77   painted steel, its lit side
+j      #1d3f49   painted steel and floors, in the dark
+s      #b3ac97   concrete, lit
+S      #8a8673   concrete, lit, shaded
+e      #86ad5c   leaves: somebody's plants, and nothing else green
+E      #3f7355   leaves, shaded

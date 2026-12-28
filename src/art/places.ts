@@ -1,0 +1,168 @@
+import { hash } from '../rules/random.ts';
+import { type Frame, note, type Palette, type Sheet } from './grids.ts';
+
+// A place is drawn once, as bays that stand side by side, with other drawings on top of them. Each letter has a color for full
+// light, one for the edge of the light and one for the dark, so the same drawing does for a dark station, a lit one, and a dark car
+// with one lamp still going.
+
+/** For each letter: its color in the dark, at the edge of the light, in the light, and what it turns into when it's soaked. */
+export type Shades = Record<string, [string, string, string, string]>;
+export interface Layout {
+	width: number;
+	/** Side by side from the left: the bay, then whatever is on top of it. */
+	bays: string[][];
+	floor: string[];
+	/** The bays whose strip of lights still works in the dark. */
+	working?: number[];
+	also?: { draw: string; x: number; y: number }[];
+	/** What's beyond each end, where nobody can go. The first of each is the nearest. */
+	past?: { left?: string[]; right?: string[] };
+	/** Things that look different at this station, by the drawing they use instead. */
+	looks?: Record<string, string>;
+}
+/** One way for a room to have turned out. Every list is a deck. Each room shuffles it and takes what it needs from the top, so nothing turns up in it twice. */
+export interface Kind {
+	/** The rooms from content/rooms/ it's for. Without this, any that are left. */
+	rooms?: string[];
+	/** The one thing that happened here, and the kind of slot it goes in: "wide+in-window@bay". */
+	events: string[];
+	/** What the other bays can be: two that are the worse for wear, then plain ones. */
+	worn: string[]; plain: string[]; doors: string[];
+	/** Smaller growth, near the event. How many of them depends on how full the train is. */
+	growth?: string[];
+	/** How many of its lights work, out of ten. */
+	works: number;
+	/** What goes over every slot of a kind, such as the mark the tide left. */
+	over?: Record<string, string>;
+	/** For each way round: what's missing from each slot, and what's on the floor because of it. */
+	gaps?: Record<string, string>[]; also?: Layout['also'][];
+}
+/** What a kind of room can be made of. */
+export interface Kit {
+	width: number; floor: string[];
+	/** The slots from left to right. A car with an even number takes the first and one with an odd number the second. */
+	ways: string[][];
+	/** The strip of lights for each kind of slot. */
+	lamps: Record<string, string>;
+	kinds: Record<string, Kind>;
+	/** Rooms laid out by hand, by name. These are the rare ones, so how many are listed is how often they turn up. */
+	finds?: Record<string, Omit<Layout, 'width' | 'floor'>>;
+}
+/** A folder's kit.json. */
+export type Rooms = Record<string, Layout | Kit>;
+export interface Lamp { x: number; y: number; reach: number }
+export interface Composed { width: number; height: number; /** Where its left edge is in the room. Less than 0 if there's something past the left end. */ from: number; /** Four numbers for each pixel. See-through where there's a window. */ pixels: Uint8ClampedArray; lamps: Lamp[] }
+
+export function readShades(text: string): Shades {
+	const shades: Shades = {};
+	for (const line of text.split(/\r?\n/)) {
+		const [letter, ...four] = line.trim().split(/\s+/);
+		if (letter?.length === 1 && letter !== '#' && four.length >= 4 && four.slice(0, 4).every((c) => c.length === 1)) shades[letter] = four.slice(0, 4) as Shades[string];
+	}
+	return shades;
+}
+
+/** How far each row of a pool of light is pulled in from the sides, from the bottom row up. */
+const CORNER = [11, 7, 5, 3, 2, 1, 1];
+/** The dim edge of a strip's light is one seat wide, so it always ends between two seats. */
+const EDGE = 13;
+type Reach = (x: number, y: number) => 0 | 1 | 2;
+/** Light from a strip falls straight down: the same width on the wall, the track and the floor, then a rounded end. */
+function strip(from: number, to: number, down: number, top: number, wall: number): Reach {
+	const within = (x: number, y: number, more: number, low: number) => { const in_ = CORNER[low - 1 - y] ?? 0; return y < low && x >= from - more + in_ && x < to + more - in_; };
+	return (x, y) => (y < top ? 0 : within(x, y, 0, wall + down) ? 2 : y >= top + 6 && within(x, y, EDGE, wall + down + 5) ? 1 : 0);
+}
+/** On a platform it spreads as it falls, and ends in a round pool, so there's no straight edge down the wall and over the tracks. */
+function cone(from: number, to: number, down: number, top: number, wall: number, more: number): Reach {
+	const middle = (from + to) / 2, half = (to - from) / 2, deep = wall + down, widest = wall + down * 0.3;
+	const within = (x: number, y: number, by: number) => Math.abs(x + 0.5 - middle) < (y <= widest ? half + by + more * (y - top) / (widest - top) : (half + by + more) * Math.sqrt(Math.max(0, 1 - ((y - widest) / (deep + by / 2 - widest)) ** 2)));
+	return (x, y) => (y < top ? 0 : within(x, y, 0) ? 2 : y >= top + 4 && within(x, y, 9) ? 1 : 0);
+}
+/** A bulb lights a small round patch of whatever it hangs in front of. It's below the ceiling, so it doesn't light that. */
+function bulb(bx: number, by: number, r: number): Reach {
+	return (x, y) => { if (y < 8) return 0; const d = Math.hypot(x - bx, y - by); return d < r * 0.55 ? 2 : d < r ? 1 : 0; };
+}
+
+export function compose(sheet: Record<string, Frame>, layout: Layout, palette: Palette, shades: Shades, lit: boolean, height: number, wall: number): Composed {
+	const get = (name: string) => { const f = sheet[name]; if (!f) throw new Error(`There's no drawing called ${name}`); return f; };
+	const wide = (names: string[] = []) => names.reduce((sum, name) => sum + get(name).rows[0]!.length, 0);
+	const from = -wide(layout.past?.left), width = layout.width + wide(layout.past?.right) - from, letters = new Array<string>(width * height).fill('.'), owners = new Map<number, [number, number]>(), lamps: Lamp[] = [], reaches: Reach[] = [];
+	const put = (f: Frame, left: number, top: number, least = 0, most = layout.width, middle?: [number, number]) => {
+		if (f.notes.only && f.notes.only[0] !== (lit ? 'lit' : 'dark')) return;
+		f.rows.forEach((row, j) => [...row].forEach((c, i) => {
+			const x = left + i, y = top + j, at = y * width + x - from;
+			if (c === '.' || x < least || x >= most || y < 0 || y >= height) return;
+			if (middle) owners.set(at, middle);
+			letters[at] = c === '~' ? '.' : c === '%' ? shades[letters[at]!]?.[3] ?? letters[at]! : c;
+		}));
+	};
+	/** Bulbs have their own power, so they always work. A strip only works where it says so, and never where something has got into it. */
+	const light = (f: Frame, left: number, top: number, works: boolean) => {
+		if (lit || (f.notes.only && f.notes.only[0] === 'lit')) return;
+		const n = (name: string, i: number) => note(f.notes, name, 0, i);
+		if (works && f.notes.lamp) { const a = left + n('lamp', 0), b = left + n('lamp', 1); reaches.push(n('lamp', 4) ? cone(a, b, n('lamp', 2), n('lamp', 3), wall, n('lamp', 4)) : strip(a, b, n('lamp', 2), n('lamp', 3), wall)); lamps.push({ x: (a + b) / 2, y: wall - 24, reach: (b - a) / 2 + 8 }); }
+		for (let i = 0; i < (f.notes.bulb?.length ?? 0); i += 3) { const x = left + n('bulb', i), y = top + n('bulb', i + 1), r = n('bulb', i + 2); reaches.push(bulb(x, y, r)); lamps.push({ x, y, reach: r }); }
+	};
+	for (let x = 0, i = 0; x < layout.width; i++) { const f = get(layout.floor[i % layout.floor.length]!); put(f, x, note(f.notes, 'at', wall)); x += f.rows[0]!.length; }
+	const lefts = layout.bays.map((_, i) => wide(layout.bays.slice(0, i).map((names) => names[0]!)));
+	layout.bays.forEach((names, i) => put(get(names[0]!), lefts[i]!, 0));
+	layout.bays.forEach((names, i) => {
+		const works = !!layout.working?.includes(i) && !names.some((name) => get(name).notes.dead);
+		names.forEach((name, k) => {
+			const f = get(name), off = !!f.notes.lamp && !works && !lit;
+			// A strip that's off stays dark, even with a bulb beside it.
+			if (k) put(off ? { ...f, rows: f.rows.map((row) => [...row].map((c) => shades[c]?.[0] ?? c).join('')) } : f, lefts[i]! + note(f.notes, 'at', 0), note(f.notes, 'at', 0, 1));
+			light(f, lefts[i]!, 0, works);
+		});
+	});
+	// A sign or a map hangs in front of the wall, so it's lit or it isn't: the edge of the light never crosses one.
+	for (const a of layout.also ?? []) { const f = get(a.draw), w = f.rows[0]!.length, h = f.rows.length; put(f, a.x, a.y, 0, layout.width, a.y + h <= wall ? [a.x + w / 2, a.y + h / 2] : undefined); light(f, a.x, a.y, true); }
+	for (const [names, way] of [[layout.past?.left, -1], [layout.past?.right, 1]] as const) for (let i = 0, x = way < 0 ? 0 : layout.width; i < (names?.length ?? 0); i++) {
+		const f = get(names![i]!), w = f.rows[0]!.length;
+		if (way < 0) x -= w;
+		put(f, x, 0, x, x + w);
+		if (way > 0) x += w;
+	}
+	const pixels = new Uint8ClampedArray(width * height * 4);
+	for (let y = 0; y < height; y++) for (let i = 0; i < width; i++) {
+		const c = letters[y * width + i]!;
+		if (c === '.') continue;
+		const x = i + from, level = lit ? 2 : x < 0 || x >= layout.width ? 0 : reaches.reduce((most, r) => (most === 2 ? 2 : Math.max(most, r(...(owners.get(y * width + i) ?? [x, y] as const)))), 0), color = palette[shades[c]?.[level] ?? c] ?? '#ff00ff', k = (y * width + i) * 4;
+		for (let n = 0; n < 3; n++) pixels[k + n] = parseInt(color.slice(1 + n * 2, 3 + n * 2), 16);
+		pixels[k + 3] = 255;
+	}
+	return { width, height, from, pixels, lamps };
+}
+/** Every drawing in a folder of sheets, by name. */
+export function together(sheets: Sheet[]): Record<string, Frame> {
+	const all: Record<string, Frame> = {};
+	for (const { frames } of sheets) for (const [name, f] of Object.entries(frames)) { if (all[name]) throw new Error(`Two drawings in the same place are called ${name}`); all[name] = f; }
+	return all;
+}
+
+/**
+ * Deals out a room. The same name in the same kind of room always gets the same one, and a piece added later leaves most rooms as
+ * they were. `load`, from 0 to 1, is how full the train is: it only changes how much growth there is.
+ */
+export function deal(kit: Kit, name: string, room: string, load: number): Layout {
+	const found = kit.finds?.[name];
+	if (found) return { width: kit.width, floor: kit.floor, ...found };
+	const roll = (what: string) => hash(`${name}/${what}`), shuffled = <T extends string | number>(what: string, deck: readonly T[]) => [...deck].sort((a, b) => roll(`${what}/${b}`) - roll(`${what}/${a}`));
+	const round = (/^\d+$/.test(name) ? Number(name) : roll('way')) % kit.ways.length, slots = kit.ways[round]!, kind = Object.values(kit.kinds).find((k) => !k.rooms || k.rooms.includes(room))!;
+	const where = (what: string) => slots.flatMap((s, i) => (s === what ? [i] : [])), bays: string[] = [...slots];
+	const [event, slot] = shuffled('event', kind.events)[0]!.split('@') as [string, string], at = shuffled('at', where(slot))[0]!;
+	const worn = shuffled('worn', kind.worn).slice(0, 2), doors = shuffled('doors', kind.doors), used = [event, ...worn].map((d) => d.split('+')[0]!);
+	// Bays that haven't come up yet go first, so the same poster is never up twice.
+	const plain = shuffled('plain', kind.plain).sort((a, b) => Number(used.includes(a)) - Number(used.includes(b)));
+	for (const i of where('door')) bays[i] = doors.shift()!;
+	shuffled('bays', where('bay').filter((i) => i !== at)).forEach((i) => { bays[i] = (worn.length ? worn : plain).shift()!; });
+	bays[at] = event;
+	// It spreads from where it got in, to the nearest bays with room for it.
+	const growth = shuffled('growth', kind.growth ?? []), near = where('bay').filter((i) => i !== at && !bays[i]!.includes('+')).sort((a, b) => Math.abs(a - at) - Math.abs(b - at) || a - b);
+	const spread = Object.fromEntries(near.slice(0, Math.round(load * 2)).map((i) => [i, growth.shift()]));
+	const lit = slots.flatMap((s, i) => (kit.lamps[s] && roll(`lamp/${i}`) % 10 < kind.works ? [i] : []));
+	return {
+		width: kit.width, floor: kit.floor, working: lit, also: kind.also?.[round],
+		bays: bays.map((bay, i) => { const [base, ...more] = bay.split('+'); return [base!, kind.gaps?.[round]?.[i], kit.lamps[slots[i]!], kind.over?.[slots[i]!], ...more, spread[i]].filter((x) => !!x) as string[]; })
+	};
+}
