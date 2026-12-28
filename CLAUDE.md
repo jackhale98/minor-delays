@@ -20,7 +20,8 @@ A pixel-art roguelite on real MBTA trains. Read [docs/PLAN.md](docs/PLAN.md) bef
 - `music/`: the tune, as text, and what each sound is made of. `src/music/`: reads the tune, decides what's played next and makes the notes. `src/play/music.ts` says what it follows.
 - `src/play/`: joins it all: controls, live trains at the platform, saves, sounds and screens. Fights are drawn on a plain canvas, and the menus are Svelte.
 - `src/bots/`: a middling player that finishes thousands of shifts, for spotting content that's far too strong or too weak.
-- `public/`: icons and font licenses, copied to the site as they are.
+- `art/logo.txt`: the logo. `scripts/logo.ts` makes the name on the front page and every icon from it when the site's built.
+- `public/`: font licenses, copied to the site as they are.
 - `tests/`: run on recorded feed data in `tests/recorded/`.
 - `docs/`: the plan, the decision log and the rules for writing.
 

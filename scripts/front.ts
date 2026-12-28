@@ -16,8 +16,8 @@ const CARS = ['0767', '0766', '0745'], HERE = { people: ['track-walker'], weapon
 /** She never does these there. */
 const NEVER = /^(dash|down\d|thrown|braced)$/;
 
-/** A picture for a page, from a drawing. `faded` is how much of its color the sun has had. */
-export function png({ rows }: Pick<Frame, 'rows'>, palette: Palette, faded = 0): string {
+/** A picture file, from a drawing. `faded` is how much of its color the sun has had. */
+export function picture({ rows }: Pick<Frame, 'rows'>, palette: Palette, faded = 0): Buffer {
 	const letters = [...new Set(rows.join(''))], rgb = (c: string) => [1, 3, 5].map((i) => parseInt(palette[c]!.slice(i, i + 2), 16)), sun = rgb('w');
 	// Whatever has moved in since hasn't been in the sun.
 	const ink = letters.map((c) => (c === '.' ? [0, 0, 0] : rgb(c).map((v, i) => ('pPdhk'.includes(c) ? v : Math.round(v + (sun[i]! - v) * faded)))));
@@ -32,9 +32,10 @@ export function png({ rows }: Pick<Frame, 'rows'>, palette: Palette, faded = 0):
 	head.writeUInt32BE(rows[0]!.length, 0);
 	head.writeUInt32BE(rows.length, 4);
 	head.set([8, 3, 0, 0, 0], 8);
-	const file = [Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', head), chunk('PLTE', Buffer.from(ink.flat())), chunk('tRNS', Buffer.from(letters.map((c) => (c === '.' ? 0 : 255)))), chunk('IDAT', deflateSync(Buffer.concat(rows.map((row) => Buffer.from([0, ...[...row].map((c) => letters.indexOf(c))]))), { level: 9 })), chunk('IEND', Buffer.alloc(0))];
-	return `data:image/png;base64,${Buffer.concat(file).toString('base64')}`;
+	return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', head), chunk('PLTE', Buffer.from(ink.flat())), chunk('tRNS', Buffer.from(letters.map((c) => (c === '.' ? 0 : 255)))), chunk('IDAT', deflateSync(Buffer.concat(rows.map((row) => Buffer.from([0, ...[...row].map((c) => letters.indexOf(c))]))), { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
+/** The same, written out where a page would have the picture's address. */
+export const png = (...of: Parameters<typeof picture>) => `data:image/png;base64,${picture(...of).toString('base64')}`;
 
 /** Everything the ride is drawn with. `layout` is all three cars in a row, and `bites` is the end of the notice as it goes, side by side. */
 export interface Drawings { art: Art; layout: Layout; bites: string }

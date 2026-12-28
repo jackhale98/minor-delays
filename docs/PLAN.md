@@ -38,11 +38,12 @@ December 28, 2026. The site opens on the front page, and Play starts the real ga
 
 **This is made, and isn't in the game yet:**
 
-- *Waiting for its turn:* the Orange Line. Its stations, facts and timetable are in the repository, and you can't ride it.
+- *Being finished:* the rooms under Aquarium, something to spend fare cards and tickets on, five new monsters, and home as a headquarters.
+- *Waiting for its turn:* the Orange Line. Its stations, facts and timetable are in the repository, and you can't ride it. Two Green Line streets are drawn.
 
-**Next** is something to spend fare cards and tickets on, then the Orange Line.
+**Next** is the Orange Line.
 
-**Not started:** bosses, survivors with something to say, places beyond the stations, the gallery and sync.
+**Not started:** bosses, survivors with something to say, the gallery and sync.
 
 ## Real trains
 
@@ -139,13 +140,14 @@ Home can move when more lines open. `content/home.json` says where it is, a save
 
 Benches are on the far side of the platform from the tracks, as they are on the T.
 
+**It's a headquarters, made out of a station.** She built it with what was there: a fare collector's booth for a control room, the sides of a train car for walls, cable from the booth to everything that's lit. The booth has a lamp for each station you've brought back. Only the parts she's using are lit, and the people who come back have jobs. It starts bare, and each thing you find has a place it belongs.
+
 It's the platform you set off from, only safe. You walk onto a train, or into the tunnel when nothing is due for 10 minutes. The map and the workbench are there from the start. The shelf, the kettle and the people around it come later.
 
 **To fight while you wait, throw the switch.** It's built, for the owner to try. The lights go out, the growth comes up the tunnel, and holding the platform earns powers. They come back on when you throw it again, or leave.
 
 *Suggested, not agreed:*
 
-- An old fare machine, where you spend your tickets.
 - New people arrive on the train from the station you lit.
 
 ### Getting stronger
@@ -319,6 +321,7 @@ The owner has agreed to all of this:
 - **You leave on a live train, and it doesn't have to be the next one.** A sign down there shows the next few. The longer you stay, the more the growth wakes up.
 - **Going down never costs you an unlock.** A tool is yours from the moment you get it. So are weapons, the doors you've opened, and tapes, which are old recordings of the announcer. A boss you've beaten stays beaten. Otherwise it's the same as going down on a train: you keep half your cards and tickets and lose your powers, and things for home are back where you found them.
 - **Outdoors, you play the street.** 40 Green Line stops have nothing under them, and neither do Jackson Square, Butler and Capen Street. You get off at one and fight your way along to the next, and two stops that are far apart in real life are far apart in the game.
+- **Nobody has looked after the streets for years, and the trolleys kept coming.** Fronts have fallen in and trees grow through roofs. A few people are getting by. Wild plants are straw and bare branches, so anything green is somebody's. Nothing looks like a real disaster, and the best jokes turn up once on a line.
 - **The trolleys on a street are the real ones.** They hit whatever's on the tracks, growth and you alike.
 - **A boss has one strength, for now.** Clearing the streets on the way doesn't weaken it. What you find there is the reason to do them.
 - **Aquarium is built first,** to see if it's fun. It's one stop from home. Light it, and whoever comes home from there has the rubber boots.
@@ -371,7 +374,7 @@ The facts are already in Stand Clear's passport. How each one plays is a proposa
 
 ### Station books
 
-Every lit platform has something to read on it: a bronze plaque at most, and at a few a guidebook left on a chair. Nobody hands it to you. Until you've read it, it catches the light now and then. You walk up and read it, and from then on it's on the shelf at home. It carries that station's facts and opening date from the passport. Finishing a line binds its pages into one book.
+Every lit platform has something to read on it: a bronze plaque at most, and at a few a guidebook left on a chair. Where there's somewhere to go below, the book is down there, and so is the thing to find for home. Nobody hands it to you. Until you've read it, it catches the light now and then. You walk up and read it, and from then on it's on the shelf at home. It carries that station's facts and opening date from the passport. Finishing a line binds its pages into one book.
 
 - **The content exists.** All 274 Boston stations have a note, facts and a source link, and 241 have an opening date. New York has 755 more for later.
 - **They're short**, about 38 words a station. That suits a single page found in a drawer, and it's quick to read between fights.
@@ -418,6 +421,8 @@ Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbt
 
 **Enemies use it as well.** An eel swims in the puddles, a crawler rides the rail to recharge, and a lamp-eater puts the lights out. You can turn each of those against them.
 
+**A monster is made of three things.** The creature decides how it moves and what it does to you. What it's wearing comes from the line, so a new line needs a few small drawings. A twist is one small change in how it fights, and you can always see it. Any of them can have any twist.
+
 **Start with three on the Blue Line:** current in water, breakable panels, and the wire coming down. Riding through Airport then changes the fight halfway through a shift. More only once those are fun.
 
 **Each boss tests one rule and belongs to its place.** Aquarium's punishes standing in water. Orient Heights' is a runaway train that uses the brakes against you. Wonderland's is the fairground itself, and you win by cutting its power.
@@ -428,8 +433,8 @@ Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbt
 
 | Content | Now | Blue Line version |
 | --- | --- | --- |
-| Car layouts | 5 | 12 |
-| Enemies, not counting bosses | 4 | 8 |
+| Car layouts | 13 | 13 |
+| Monsters, not counting bosses | 4 | 9 |
 | Weapons | 2 | 4 |
 | Powers, plus combinations | 10 plus 2 | 24 plus 6 |
 | Bosses | 0 | 3 |
@@ -444,7 +449,7 @@ Claude makes the art, agents who didn't make it review it, and you approve it. N
 - **Color means something.** Amber is safety and working light. Raw pink-red is only ever the growth. Each line adds its own color to one shared palette.
 - **One pixel size everywhere.** No sprite is stretched, rotated or drawn at a different scale. Text and menus follow the same grid.
 - **Light tells the story.** Dark places hold growth, and clearing one visibly brings the lamps back on.
-- **The growth is squatters.** Soft pink things living in old electrical fittings, the way hermit crabs live in shells: insulators, a lamp globe, a power cabinet.
+- **The growth is squatters.** Soft pink things living in old electrical fittings, the way hermit crabs live in shells: insulators, a lamp globe, a power cabinet. They have eyes and no mouths.
 - **Cars come in kinds.** On the Blue Line the ordinary one has growth along its wiring, the dangerous one has had the harbor in it, and now and then you find one somebody lived in.
 - **Real before invented.** Tiles, signs, benches and car interiors start from photos of the real thing, used as reference and never copied.
 
