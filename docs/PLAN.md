@@ -47,7 +47,7 @@ Rides take about a third of the real time, so you usually run ahead of the real 
 
 ## A shift
 
-One run is a shift: pick a dark station on the map, ride toward it, and clear it. At every stop you choose to ride on or get off and fight there. Progress saves at each platform, so a shift can stop and resume on a real commute.
+One run is a shift: pick a dark station on the map, ride toward it, and clear it. At every stop you choose to ride on or get off and fight there. The trip is kept at every lit platform, so a shift can stop and resume on a real commute.
 
 The hour changes how a shift plays, never how much it pays. These are weekday gaps between Blue Line trains at State:
 
@@ -66,7 +66,7 @@ The hour changes how a shift plays, never how much it pays. These are weekday ga
 
 The long goal is to light every station, in whatever order you choose. The Blue Line's 12 come first, then Orange (20), Red (22), Mattapan (8), Green (69), the ferries (13) and Commuter Rail (143).
 
-- **Lit stations stay lit.** Riding past one heals you, so clearing nearby stations makes far ones reachable.
+- **Lit stations stay lit.** Each one heals you once a trip, so clearing nearby stations makes far ones reachable.
 - **Each lit station sends a survivor home.** Each one opens something for good: a weapon, a tool, a better start, a story.
 - **A real alert makes a lit station flicker** until the MBTA clears it. Going back to help pays a bonus, and ignoring it costs nothing.
 
@@ -103,8 +103,8 @@ Playing makes you stronger for good, the way it does in Hades. There's some grin
 - **You're paid for stops, and the ones farther out pay more.**
 - **The board says what each train is carrying,** next to when it's due. A real train carries the same thing for everyone, so which one you catch is worth thinking about.
 - **Ride home and you keep all of it.** Go down and you keep half, and lose your powers. No shift is wasted, and getting home still matters.
-- **You can go either way,** outbound or inbound. *Suggested:* at any station you've lit too, so you can carry on from there or turn back.
-- **Camp saves your trip and lets you leave.** Set one up at any lit station and close the game. Come back whenever you like, and carry on or ride home with whatever trains are running then. You pack it up when you go, so it holds one trip.
+- **You can go either way,** outbound or inbound, from any station you've lit. Carry on from there or turn back.
+- **Camp saves your trip and lets you leave.** It's there at every lit platform without asking. Close the game, come back whenever you like, and carry on or ride home with whatever trains are running then. It holds one trip: the next lit platform takes its place, and it's gone when the trip ends.
 - **Light a station and one power comes home too.** You pick one you're carrying to hang on the workbench, and take one from the bench each time you set off. The station's survivor brings something new as well.
 - **About 20 shifts to light the Blue Line,** with something to buy every two or three.
 
@@ -135,20 +135,74 @@ So it isn't too harsh by day: that's about as long as it takes to pick a weapon 
 
 *Also suggested:*
 
-- **Lit stretches are one ride.** Going out or coming home, you can stay on past every station you've lit, for a minute at most. Or stop at each one and earn a power, as you do now.
-- **Giving up is the same as going down.** Choosing "Go home" from the pause menu keeps half and loses your powers.
-- The game saves at every platform in case your phone dies. Somebody could close it to get out of losing, as they can in Hades, and that's fine in a game you play alone.
+- **Giving up is the same as going down.** Choosing "Give up, go home" from the pause menu keeps half and loses your powers.
+- The game saves at every lit platform in case your phone dies. Somebody could close it to get out of losing, as they can in Hades, and that's fine in a game you play alone.
 
 What should keep it from being a chore, also suggested:
 
-- Farther out pays more and is harder. Today the growth on a train gets tougher with each stop you've made, wherever you are. It has to go by distance from home instead, or a straight ride to the far end would be easy money.
+- Farther out pays more and is harder. A stop gives a power only the first time each trip, so there are usually none on the way home.
 - What you buy changes how you play wherever it can. A second dash is better than 5% more damage.
 - It ends. The Blue Line has a set list of things to buy, and most of it is bought by the time the line is lit. Each new line brings its own list, and growth to match.
 - The bots can count how many shifts it takes. The 20 are for someone middling who spends as they go.
 
-With nothing upgraded, going the whole way from State in one shift, the test bot wins about 85% of the time at three stops, two thirds at five, a third at seven and a fifth at Wonderland. Getting stronger is what should put the far end within reach.
+With nothing upgraded, going the whole way from State in one shift, the test bot lights a station 80 to 90% of the time at three stops, about three in four at five, a third to a half at seven and a quarter at Wonderland. Getting stronger is what should put the far end within reach.
 
 Sources: the MBTA's [Commuter Rail zones](https://www.mbta.com/fares/commuter-rail/zone), and its [trademark filings](https://trademarks.justia.com/owners/massachusetts-bay-transportation-authority-mbta-2450732).
+
+### How hard it gets
+
+**Difficulty belongs to the station, never to the player.** The farther from home, the harder, and it's the same for everyone. Nothing is locked: a train to Wonderland leaves from home on the first night, and anyone can try it. The owner's idea.
+
+With nothing bought, on an ordinary weekday, the test bot lights a station this often with the rivet gun (60 tries each, December 28):
+
+| Stops from State | 1 and 2 | 3, Airport | 5, Orient Heights | 7, Beachmont | 9, Wonderland |
+| --- | --- | --- | --- | --- | --- |
+| Lights it | 100% | 87% | 77% | 30% | 22% |
+
+*Suggested:*
+
+- It's flat and then falls off a cliff after Orient Heights. Smooth that out, and aim for about two in three at the next station you're ready for.
+- Each stretch adds something new to deal with, and not just more health. On the Blue Line that's water and eels under the harbor, the overhead wire from Airport, and growth of its own at the beach.
+- Each line sets its own range. Counting stops wouldn't work on the Green Line, which has 69.
+
+### Choosing a car
+
+The train stops with the gap between two cars at the middle of the platform, and there's a doorway into each. They're the real cars, in their real order. You choose by looking: laundry in the windows, a flood line, wall-to-wall growth. Each one has its own find, so a packed car can be worth it. The same choice comes at every stop when you stay on. The owner agreed to all of this.
+
+**How full each car is comes from the MBTA where it counts people.** On December 28 it did for nearly every Orange Line car, some on the Red Line, and none on the Blue, Green or Mattapan Lines. Where it doesn't, the game deals it out around how full the whole train would be.
+
+*Suggested:*
+
+- You always move on. The car you've just fought through isn't offered again until you've seen the others, or nine stops would be nine fights in one room.
+- The two on offer are never as full as each other, if there's one that isn't.
+- A quiet car has one thing left behind in it, a busy one two and a packed one three.
+
+### Riding past stations you've lit
+
+State to Wonderland takes the real train 18 minutes. As nine fights it takes six, even with the whole line lit. So past lit stations, the real train decides what kind of ride it is. The board already says which kind it is, from the real gap in front of it. The owner agreed to this:
+
+| Train | Past lit stations |
+| --- | --- |
+| Quiet | No fight. You're a passenger for 30 seconds at most, and somebody aboard gives you a power |
+| Busy | One fight, with whatever got on, and one power |
+| Packed | A fight and a power at every stop |
+
+- **On the quiet one, the people you brought home are in the seats.** Lit platforms go by in the windows, with somebody waiting on them.
+- **Real trains pass the other way,** where the feed says you'd meet them. That's about eight on the way to Wonderland at rush hour.
+- **Then the lights stop.** The windows go dark after the last lit station, and the fighting starts.
+- **An alert brings the growth back** to that stretch until the MBTA clears it.
+
+The bots have to say whether the quiet ride leaves you too weak at the far end.
+
+### What you're working toward
+
+**Somebody is still making the announcements,** and still blaming the signals. Nobody has seen them. You're trying to find out who it is, and the last announcement in the game is the first true one: there are no delays. The owner agreed to the announcer.
+
+*Suggested:*
+
+- Tonight, a station. Somebody comes home.
+- This week, a line and its boss. People ride that line again, and the harder settings open.
+- In the end, the announcer.
 
 ### Changing lines
 
@@ -246,6 +300,8 @@ Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbt
 **Start with three on the Blue Line:** current in water, breakable panels, and the wire coming down. Riding through Airport then changes the fight halfway through a shift. More only once those are fun.
 
 **Each boss tests one rule and belongs to its place.** Aquarium's punishes standing in water. Orient Heights' is a runaway train that uses the brakes against you. Wonderland's is the fairground itself, and you win by cutting its power.
+
+*Suggested for later lines:* the Green Line has four branches, so its boss has four heads. An alewife is a fish, so the Red Line's is one, and it's enormous. The smallest line, Mattapan, gets the smallest boss.
 
 | Content | Feel test | Blue Line version |
 | --- | --- | --- |
@@ -375,8 +431,9 @@ Each stage ends with you playing it, and the next one starts only when you say y
 | 1. Groundwork | The structure above, bots, gallery and recorded train days. The feel test is rebuilt on it and put online with live trains | It feels as good as the feel test on your phone, and a new weapon and an Orange Line station go in using files alone |
 | 2. Look | The main character moving and fighting, one enemy, one car, State, Maverick, the map and menus, a landing page, one book page, first sounds | You'd show it to a friend without explaining it |
 | 3. One full shift | State to Aquarium, Maverick and Airport, finished: home, getting stronger, first boss, survivors, books, saves | You lose and want to go straight back in |
-| 4. The Blue Line | All 12 stations, three bosses, alerts, the after-hours shift, tablet and desktop, installing it as an app | Someone who has never seen it plays without help |
-| 5. More lines | Sync by passkey, the first place beyond a station, then the Orange Line and changing at State | The line went in without touching the rules, and you can change to it for a real train |
+| 4. A second line | The Orange Line from State, with plain art at first, and changing between the two | The line went in without touching the rules, and you can change to it for a real train |
+| 5. The Blue Line | All 12 stations, three bosses, alerts, the after-hours shift, tablet and desktop, installing it as an app | Someone who has never seen it plays without help |
+| 6. More lines | Sync by passkey, the first place beyond a station, the Orange Line's own art and bosses, then the Red Line | You have a favorite line |
 
 ## The landing page
 
