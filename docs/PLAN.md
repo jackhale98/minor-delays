@@ -156,8 +156,8 @@ Claude makes the art, agents who didn't make it review it, and you approve it. N
 - **Color means something.** Amber is safety and working light. Raw pink-red is only ever the growth. Each line adds its own color to one shared palette.
 - **One pixel size everywhere.** No sprite is stretched, rotated or drawn at a different scale. Text and menus follow the same grid.
 - **Light tells the story.** Dark places hold growth, and clearing one visibly brings the lamps back on.
-- **The growth is squatters.** Soft pink things living in old electrical fittings, the way hermit crabs live in shells: insulators, a lamp globe, a power cabinet. New kinds of growth move into something new.
-- **Cars come in kinds.** On the Blue Line the ordinary one has growth along its wiring, the dangerous one has had the harbor in it, and now and then you find one somebody lived in. The car's real number decides which, for good.
+- **The growth is squatters.** Soft pink things living in old electrical fittings, the way hermit crabs live in shells: insulators, a lamp globe, a power cabinet.
+- **Cars come in kinds.** On the Blue Line the ordinary one has growth along its wiring, the dangerous one has had the harbor in it, and now and then you find one somebody lived in.
 - **Real before invented.** Tiles, signs, benches and car interiors start from photos of the real thing, used as reference and never copied.
 
 ### Rules for the words
