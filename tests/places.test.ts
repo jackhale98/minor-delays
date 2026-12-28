@@ -130,7 +130,7 @@ describe('trains from the platform', () => {
 			const s = start(), cars = Array.from({ length: count }, (_, i) => `${700 + i}`);
 			f(s).player.x = doors![door]!;
 			f(s).nextWave = 1e6;
-			run(s, 2, { x: 0, y: -1, doors: true });
+			run(s, 2, { x: 0, y: -1, doors: 2 });
 			const who = { trip, direction, cars, loads: s.loads({ trip, cars, load: 'busy' }), station: s.run.at }, stop = drawn.stop(who);
 			s.board({ trip, service: trip, direction, to: stations.at(direction ? -1 : 0)!, load: 'busy', cars }, 90);
 			const at = s.run.train!.at, left = stop.left + (direction ? 1 : -1) * (stop.at - at) * pitch;

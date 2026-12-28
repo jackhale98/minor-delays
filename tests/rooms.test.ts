@@ -20,7 +20,7 @@ describe('cars', () => {
 			const s = start(), [front, back] = atGap(trip, 6, HOME), { doors } = fightContent.rooms[f(s).room]!;
 			f(s).player.x = doors![door]!;
 			f(s).nextWave = 1e6;
-			run(s, 2, { x: 0, y: -1, doors: true });
+			run(s, 2, { x: 0, y: -1, doors: 2 });
 			expect(s.run.phase).toBe('boarding');
 			s.board({ trip, service: trip, direction, to: stations.at(direction ? -1 : 0)!, load: 'busy', cars: SIX }, 90);
 			// Its front is on the right on the way to the end of the line.
@@ -106,6 +106,18 @@ describe('what stands in the way', () => {
 			Object.assign(p, { x, y: from });
 			run(s, 3, (_t) => ({ x: x === 14 ? -0.4 : 0.4, y: Math.sign(124 - p.y) }));
 			expect([p.x, Math.sign(p.y - 124), Math.hypot(p.x - f(s).things[0]!.x, p.y - 124) > 21.9]).toEqual([x, Math.sign(from - 124), true]);
+		}
+	});
+	test('pushing into the corner beside something solid holds her still', () => {
+		for (const [x, way] of [[14, -1], [446, 1]] as const) for (const [y, down] of [[95, 1], [155, -1]] as const) {
+			const s = empty(), p = f(s).player, seen = new Set<string>();
+			f(s).width = 460;
+			thing(s, 'shut-passage', way < 0 ? 32 : 428, 124);
+			Object.assign(p, { x, y });
+			const push = { x: way * 0.7, y: down * 0.7 };
+			run(s, 2, push);
+			run(s, 0.5, () => { seen.add(`${p.x.toFixed(2)} ${p.y.toFixed(2)}`); return push; });
+			expect([...seen]).toHaveLength(1);
 		}
 	});
 	test('nobody walks through something solid', () => {

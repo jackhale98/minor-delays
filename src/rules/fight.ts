@@ -86,13 +86,13 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 		Object.assign(p, { dashing: 0.17, dashWait: 1, charge: armed ? Math.min(1, p.charge + 0.3) : 0, passed: [] });
 		say(s, { type: 'dash', x: p.x, y: p.y });
 	}
-	const inDoor = atPlatform(fight) && input.doors && atDoor(s);
+	const inDoor = atPlatform(fight) && atDoor(s, input);
 	// How far up she can go: through an open door on her own feet, but a hit never knocks her onto a train.
 	const go = (vx: number, vy: number, top = fight.top + (inDoor ? -10 : 4)) => {
-		p.x += vx * dt;
+		// Held at the wall first, or she'd be pushed out of whatever stands beside it and back again.
+		p.x = clamp(p.x + vx * dt, WALL, fight.width - WALL);
 		p.y += vy * dt;
 		keepOut(s, p, 4);
-		p.x = clamp(p.x, WALL, fight.width - WALL);
 		p.y = clamp(p.y, top, fight.bottom - 1);
 	};
 	let walking = false;
@@ -165,8 +165,8 @@ function shorts(s: Sim, dt: number): void {
 	fight.sparks = fight.sparks.filter((spark) => spark.left > 0);
 }
 
-/** Which of the platform's two doorways she's at, from the left, or -1. */
-const doorway = ({ content, fight }: Sim) => (content.rooms[fight.room]!.doors ?? []).findIndex((x) => Math.abs(fight.player.x - x) < 13), atDoor = (s: Sim) => doorway(s) >= 0;
+/** Which of the platform's two doorways she's at, from the left, or -1. A train of one car only has a door at the first. */
+const doorway = ({ content, fight }: Sim) => (content.rooms[fight.room]!.doors ?? []).findIndex((x) => Math.abs(fight.player.x - x) < 13), atDoor = (s: Sim, { doors = 0 }: Input) => doorway(s) >= 0 && doorway(s) < doors;
 function finish(s: Sim, over: Outcome, ending: number): void { s.fight.over = over; s.fight.ending = ending; }
 /** Off the platform: into a tunnel when nothing's due that way, or onto a train. */
 function leave(s: Sim, input: Input): void {
@@ -175,7 +175,7 @@ function leave(s: Sim, input: Input): void {
 	const way = p.dashing > 0 ? p.dx : input.x;
 	if (input.tunnels?.down && p.x < 18 && way < 0) finish(s, 'walked-down', 0);
 	else if (input.tunnels?.up && p.x > fight.width - 18 && way > 0) finish(s, 'walked-up', 0);
-	else if (input.doors && p.y < fight.top + 1 && atDoor(s)) { fight.door = doorway(s); finish(s, 'boarded', 0); }
+	else if (p.y < fight.top + 1 && atDoor(s, input)) { fight.door = doorway(s); finish(s, 'boarded', 0); }
 }
 
 /** How each kind of room goes, and what ends it. */

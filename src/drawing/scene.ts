@@ -1,6 +1,7 @@
 import type { Art } from '../art/check.ts';
 import { note } from '../art/grids.ts';
 import type { FightContent } from '../rules/content.ts';
+import { atGap } from '../rules/cars.ts';
 import { atPlatform, safe, STEP } from '../rules/fight.ts';
 import { clamp } from '../rules/hits.ts';
 import type { Fight, Growth, Run, Shot, ThingHere } from '../rules/state.ts';
@@ -152,14 +153,14 @@ export class Scene {
 
 	/** How far a train reaches ahead of the car she'd board and behind it, in game pixels. */
 	reach(who: TrainId): { ahead: number; behind: number } { return this.#trains?.reach(who) ?? { ahead: 0, behind: 0 }; }
-	/** What a car looks like from outside, for a button. It's `width` pixels across on the screen. */
-	portrait(who: TrainId, car: number): { src: string; width: number } | null { const image = this.#trains?.portrait(who, car); return image ? { src: image.toDataURL(), width: image.width * this.view.scale } : null; }
+	/** What a car looks like from outside, for a button, and how many game pixels across that is. */
+	portrait(who: TrainId, car: number): { src: string; columns: number } | null { const image = this.#trains?.portrait(who, car); return image ? { src: image.toDataURL(), columns: image.width } : null; }
 	#platform(fight: Fight, { train, soon, exits }: Extras, cx: number): void {
 		const g = this.#g, doors = this.content.rooms[fight.room]!.doors ?? [], arrow = this.art.palette[this.#blink(3) ? 'y' : 'Y']!, coming = train?.who ?? soon;
 		if (coming) this.#trains!.prepare(coming);
 		if (train) {
 			this.#trains!.draw(g, train.who, Math.round(train.x), train.doors, cx, cx + this.view.columns);
-			if (train.open) for (const d of doors) for (const [i, w] of [10, 6, 2].entries()) block(g, arrow, d - w / 2, fight.top + 6 - i * 2, w, 2);
+			if (train.open) for (const d of doors.slice(0, atGap(train.who.trip, train.who.loads.length, train.who.station).length)) for (const [i, w] of [10, 6, 2].entries()) block(g, arrow, d - w / 2, fight.top + 6 - i * 2, w, 2);
 		}
 		for (const [open, x, way] of [[exits.down, 12, -1], [exits.up, fight.width - 12, 1]] as const) if (open) for (const [i, h] of [10, 6, 2].entries()) block(g, arrow, x + way * i * 2, (fight.top + fight.bottom) / 2 - h / 2, 2, h);
 	}

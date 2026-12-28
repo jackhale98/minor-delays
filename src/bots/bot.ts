@@ -26,7 +26,7 @@ export class Bot {
 	/** Straight to the nearest door of a train that's already in. */
 	board({ run, content }: Shift): Input {
 		const p = run.fight!.player, door = content.rooms[run.fight!.room]!.doors!.reduce((a, b) => (Math.abs(b - p.x) < Math.abs(a - p.x) ? b : a)), x = door - p.x;
-		return { x: Math.abs(x) < 4 ? 0 : Math.sign(x), y: Math.abs(x) < 13 ? -1 : 0, doors: true };
+		return { x: Math.abs(x) < 4 ? 0 : Math.sign(x), y: Math.abs(x) < 13 ? -1 : 0, doors: 2 };
 	}
 
 	#think({ run, content }: Shift): Input {

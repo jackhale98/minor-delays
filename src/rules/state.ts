@@ -167,8 +167,8 @@ export interface Input {
 	/** The stick, from -1 to 1 each way. */
 	x: number; y: number;
 	dash?: boolean; special?: boolean; bait?: boolean;
-	/** On a platform: a train is standing here with its doors open. */
-	doors?: boolean;
+	/** On a platform: how many doorways, from the left, have a car standing at them with its doors open. */
+	doors?: number;
 	/** On a platform: nothing is due that way for a while, so you can walk off that end into the tunnel. `up` is toward the end of the list of stations. */
 	tunnels?: { down: boolean; up: boolean };
 	/** On a platform: nothing runs until morning. There's no holding out for a train, so nothing comes. */
