@@ -88,26 +88,33 @@ Home can move when more lines open. `content/home.json` says where it is, a save
 
 *Suggested, not agreed:*
 
-- It has the map, a workbench for weapons, the shelf of station books, and the survivors around a kettle. New ones arrive on the train from the station you lit.
+- It has the map, a workbench for weapons, the fuse box, the shelf of station books, and the survivors around a kettle. New ones arrive on the train from the station you lit.
 - It's the platform you already start from, only safe. You set off by walking onto a train, or into the tunnel once the last one has gone. Someone in a hurry still does it in two taps.
 - To fight while you wait, throw the switch. The lights go out, the growth comes up the tunnel, and holding the platform earns powers as it does now. They come back on when you throw it again, or leave.
 
-### Getting it home
+### Getting stronger
 
-The owner's idea: what you pick up on a trip is yours for good once you've ridden home with it. If the wait is too long, set up camp and save your place. It mustn't turn into a grind.
+Every shift leaves you a little stronger for good, win or lose, the way Hades does it. The owner wants some grind in that, as long as it doesn't feel like one. Their idea for how: you have to ride home to keep what you picked up, and you can set up camp to save your place when the wait is too long.
 
 *Suggested, not agreed:*
 
-- **Bring one back for each station you light.** Light a station, ride home, and a power you're carrying goes on the workbench. Light two and it's two. A trip that lights nothing brings nothing back, so there's no point riding out and back to collect them.
-- **You leave home with one power from the workbench.** More on the bench means more ways to start, and the numbers stay the same.
-- **Camp is the save you can see.** Do it at any lit station, and carry on later with whatever trains are running then. You pack it up when you go, so it holds one trip, and nothing can be taken from it twice. The game still saves at every platform in case your phone dies.
-- **Going down** costs the powers you're carrying. Stations you've lit stay lit, and the workbench keeps what's on it.
+- **Two things to collect.** Copper comes out of the growth, and upgrades weapons at the workbench. Fuses come out of nests, and go in the fuse box at home. That's where you get stronger yourself: more health, a second dash, a faster charge, getting up once after you go down.
+- **The board says what each train is carrying.** Copper, fuses or a power, next to where it's going. A real train carries the same thing for everyone, so which one you catch is worth thinking about.
+- **Ride home and you keep all of it.** Go down and you keep half, and lose your powers. No shift is wasted, and getting home still matters.
+- **Light a station and one power comes home too.** You pick one you're carrying to hang on the workbench, and take one from the bench each time you set off. The station's survivor brings something new as well.
+- **Camp is the save you can see.** Do it at any lit station, and carry on later with whatever trains are running then. You pack it up when you go, so it holds one trip. The game still saves at every platform in case your phone dies.
 - **Lit stretches are one ride.** Going out or coming home, you can stay on past every station you've lit, for a minute at most. Or stop at each one and earn a power, as you do now.
 - **After the last train,** camp until morning or walk home.
 
+What keeps it from being a chore:
+
+- Farther out pays more, so going over easy stations again is never the quickest way.
+- There's something to buy every two or three shifts, and it changes how you play wherever it can. A second dash is better than 5% more damage.
+- The bots can count how many shifts it takes. The first target is about 20 to light the Blue Line, for someone middling who spends as they go.
+
 To try both ways: whether you can skip the wait for the train home. If you can, nobody is ever stuck, but the camp matters less. The wait is 4 or 5 minutes at rush hour on a weekday, and up to 13 from Wonderland near midnight.
 
-Going the whole way from State in one shift, the test bot wins about 85% of the time at three stops, two thirds at five, a third at seven and a fifth at Wonderland. Bringing powers home is what should put the far end within reach.
+With nothing upgraded, going the whole way from State in one shift, the test bot wins about 85% of the time at three stops, two thirds at five, a third at seven and a fifth at Wonderland. Getting stronger is what should put the far end within reach.
 
 ### Beyond the stations
 
@@ -313,7 +320,7 @@ Each stage ends with you playing it, and the next one starts only when you say y
 | --- | --- | --- |
 | 1. Groundwork | The structure above, bots, gallery and recorded train days. The feel test is rebuilt on it and put online with live trains | It feels as good as the feel test on your phone, and a new weapon and an Orange Line station go in using files alone |
 | 2. Look | The main character moving and fighting, one enemy, one car, State, Maverick, the map and menus, a landing page, one book page, first sounds | You'd show it to a friend without explaining it |
-| 3. One full shift | State to Aquarium, Maverick and Airport, finished: home, first boss, survivors, books, saves | You lose and want to go straight back in |
+| 3. One full shift | State to Aquarium, Maverick and Airport, finished: home, getting stronger, first boss, survivors, books, saves | You lose and want to go straight back in |
 | 4. The Blue Line | All 12 stations, three bosses, alerts, the after-hours shift, tablet and desktop, installing it as an app | Someone who has never seen it plays without help |
 | 5. More lines | Sync by passkey, the first place beyond a station, then the Orange Line | The line went in without touching the rules |
 

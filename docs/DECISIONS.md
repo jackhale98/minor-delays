@@ -4,6 +4,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 28, 2026 | Shifts make you stronger for good, the way Hades does it | The owner wants some grind to increase power and abilities, and is careful that it doesn't feel like one |
 | Dec 28, 2026 | Home is State, for now. It can move when more lines open | The owner wants the game to grow outward from the middle of the city, and doesn't mind which station as long as it can move. The Blue Line doesn't go to South Station or Downtown Crossing. State has the Blue and Orange lines |
 | Dec 28, 2026 | The map looks like the MBTA's, in our own drawing | The owner's idea. Anyone from Boston knows it at a glance |
 | Dec 28, 2026 | Home is a place you walk around in | It fills up as stations come back, and you can see it happen |
@@ -41,7 +42,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 - The web address people will use. Suggested: `delays.standclear.org`. Settle it before the landing page goes up, because saves and passkeys don't move between addresses.
 - What the surroundings do on the lines after the Blue Line.
 - Home: what's in it, and whether the hold-out starts with a switch. The plan has a suggestion.
-- Riding home to keep what you found, and camps to save your place. The owner's idea, with "careful to not have it feel like a grind". The plan suggests how it could work.
+- How you get stronger: what you collect, what it buys, riding home to keep it, and camps to save your place. The last two are the owner's idea. The plan suggests how it could work.
 - Places beyond the stations: which comes first, and what unlocks what. Suggested: Aquarium, with rubber boots from the survivor who comes home from there.
 - The 12 Blue Line station ideas: which should change?
 - Whether the after-hours shift is in the Blue Line version or comes later.
