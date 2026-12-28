@@ -19,6 +19,29 @@ Four things make it this game and not another one:
 - **Real places.** Every station is recognizable by something that is actually there.
 - **Warm and wry.** Lamplight, survivors making tea, jokes about delays. The city is damaged, not hopeless.
 
+## Where it is now
+
+December 28, 2026. The site opens on the front page, and Play starts the real game. The feel test is still up at `feel-test/`, to compare with.
+
+**You can play this:**
+
+- Home, at State. It starts bare, with a map, a workbench and the light switch. Eleven things to find on the Blue Line fill it, and so do the people you bring back.
+- A cat that rides one real car at a time, and moves in once you've ridden with it on three days.
+- Every Blue Line station, on live trains, or on the timetable when the feed can't be reached. State and Maverick have their own drawings. The other ten share a plain set.
+- Two real cars to choose between, quiet rides past lit stations, a camp at each lit platform, and a real train home.
+- Two weapons, 12 powers, three kinds of growth and their nests.
+- A plaque or a guidebook to find at every station you've lit.
+- Fare cards, zone tickets and skips to find. Only the skips do anything yet.
+
+**This is made, and isn't in the game yet:**
+
+- *Being reviewed, now the owner has said yes:* eight more kinds of car, the big window for quiet rides, taking State back on the first night, and the music.
+- *Waiting for its turn:* the Orange Line. Its stations, facts and timetable are in the repository, and you can't ride it.
+
+**Next** is something to spend fare cards and tickets on, then the Orange Line.
+
+**Not started:** bosses, survivors with something to say, places beyond the stations, the gallery and sync.
+
 ## Real trains
 
 Every feature has to pass one question: would it play the same with made-up trains? If it would, rework it or cut it.
@@ -104,7 +127,7 @@ State, for now, so the game grows outward from the middle of the city. You walk 
 | Wonderland | A fairground bear nobody ever won |
 | Bowdoin | A bell |
 
-- **The cat rides the trains.** *Suggested:* it's always in one real car, and it's the same car for everybody. It moves two or three times a day, when trains come and go. If its car stops by you, it's at a window, and on that car's button. Ride with it on three different days and the next time you get home it comes too. After that it's on the bench, on the rug or by the fish. When the MBTA doesn't give car numbers, it's on about one of the timetable's trains in eight.
+- **The cat rides the trains.** *Suggested:* it's always in one real car, and it's the same car for everybody. It moves a few times a day at most, when trains come and go. If its car stops by you, it's at a window, and on that car's button. Ride with it on three different days and the next time you get home it comes too. After that it's on the bench, on the rug or by the fish. When the MBTA doesn't give car numbers, it's on about one of the timetable's trains in eight.
 - **The shelf turns up with the first page you read.**
 - *Suggested:* most of it is only for living with. The kettle, the blanket and the cat could each do one small thing, such as a cup of tea before you set off.
 
@@ -114,11 +137,14 @@ Home can move when more lines open. `content/home.json` says where it is, a save
 
 Benches are on the far side of the platform from the tracks, as they are on the T.
 
+It's the platform you set off from, only safe. You walk onto a train, or into the tunnel when nothing is due for 10 minutes. The map, a workbench for weapons, the shelf of station books and the people around the kettle are all there.
+
+**To fight while you wait, throw the switch.** It's built, for the owner to try. The lights go out, the growth comes up the tunnel, and holding the platform earns powers. They come back on when you throw it again, or leave.
+
 *Suggested, not agreed:*
 
-- It has the map, a workbench for weapons, an old fare machine, the shelf of station books, and the survivors around a kettle. New ones arrive on the train from the station you lit.
-- It's the platform you already start from, only safe. You set off by walking onto a train, or into the tunnel when nothing is due for 10 minutes.
-- To fight while you wait, throw the switch. It's built, for the owner to try. The lights go out, the growth comes up the tunnel, and holding the platform earns powers as it does now. They come back on when you throw it again, or leave.
+- An old fare machine, where you spend your tickets.
+- New people arrive on the train from the station you lit.
 
 ### Getting stronger
 
@@ -277,16 +303,36 @@ A shift only knows one line today. Before the Orange Line goes in, it has to kno
 
 ### Beyond the stations
 
-A longer-term goal: places off the stations to explore, with things in them to unlock. The time until the next real train is how long you have. Go up the stairs at Aquarium with nine minutes on the board, and nine minutes later your train is there.
+A longer-term goal, and the reason to go back to a station once it's lit: places off it to explore, with things in them to unlock. What you've unlocked at one station gets you farther into another, as in a Metroidvania.
+
+The owner has agreed to all of this:
+
+- **All of it is planned before any of it is built,** for every line and station: what each unlock is, where it is and what it opens. The full plan is drafted, and the owner is marking it up.
+- **A train ride is never locked** on a line you've opened. The locks are inside stations and where lines meet. Anyone can ride to Wonderland on the first night, and getting to its boss takes several unlocks.
+- **Light the station first.** The way down is shut until then.
+- **There are about eight tools for the whole subway.** Each opens one kind of barrier on every line, and changes how you fight too. Rubber boots cross flooded stairs, and live water stops hurting you.
+- **Every tool opens something ahead and something behind,** so there's a reason to go back.
+- **Each place is generated once, and then it's the same for everyone,** the way a car's number always builds the same car. It has to stay put if you're going to remember a locked door.
+- **There are about six themes,** such as flooded, crew and yard, closed platform, and deep. Each line dresses them its own way, and each station adds one room made by hand.
+- **You leave on a live train, and it doesn't have to be the next one.** A sign down there shows the next few. The longer you stay, the more the growth wakes up.
+- **A test proves the whole map can be finished,** so nothing can be locked behind itself.
+
+| Line | Opens with |
+| --- | --- |
+| Blue | Open from the start |
+| Orange | One tool from halfway along Blue, used in State's passage |
+| Red | A tool from the end of Orange, used at Downtown Crossing |
+| Green | Two tools, from the ends of Blue and Red |
+| Mattapan | The end of Red, at Ashmont |
+| Commuter Rail and ferries | Several tools, and zone tickets |
 
 *Suggested, not agreed:*
 
-- The time is fixed when you go up, so a train running early can't strand you.
-- Miss it and you wait for the next one. Miss the last one and you walk home through the tunnel. After that the stairs are shut until morning.
-- What you open stays open. Long gaps get you farther in one visit, and a few short ones at rush hour get you just as far.
-- Survivors give you what you need to get in. Light Aquarium, and the one who comes home from there has the rubber boots for its flooded stairs.
+- Miss the last train and you walk home through the tunnel. After that the stairs are shut until morning.
+- What you open stays open. A few short visits get you as far as one long one.
+- Survivors give you some of the tools. Light Aquarium, and the one who comes home from there has the rubber boots.
 - The map shows a place once you've been to its door.
-- Try one before planning the rest. Aquarium is one stop from home.
+- Build one before the rest, to see if it's fun. Aquarium is one stop from home.
 
 ### What you'd recognize at each Blue Line station
 
@@ -364,12 +410,12 @@ Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbt
 
 *Suggested for later lines:* the Green Line has four branches, so its boss has four heads. An alewife is a fish, so the Red Line's is one, and it's enormous. The smallest line, Mattapan, gets the smallest boss.
 
-| Content | Feel test | Blue Line version |
+| Content | Now | Blue Line version |
 | --- | --- | --- |
 | Car layouts | 5 | 12 |
 | Enemies, not counting bosses | 4 | 8 |
 | Weapons | 2 | 4 |
-| Powers, plus combinations | 9 plus 2 | 24 plus 6 |
+| Powers, plus combinations | 10 plus 2 | 24 plus 6 |
 | Bosses | 0 | 3 |
 | Stations with their own arena | 0 | 12 |
 
@@ -398,7 +444,7 @@ The rules are in [COPY.md](COPY.md). The main one: don't explain. Survivors soun
 
 ### Music
 
-The owner wants background music that's catchy, engaging and interesting. It's being written. Somebody who didn't write it reviews it, and then the owner listens.
+The owner wants background music that's catchy, engaging and interesting, and picked Motor out of three: electric funk, with the bass as a train motor and a broken PA singing the tune. The owner has heard it and said yes. It goes in once its code is reviewed.
 
 ### What makes it look machine-made, and is banned
 
@@ -486,7 +532,7 @@ Agents write, test and review the game. You decide whether it's fun and whether 
 
 ## Stages
 
-Each stage ends with you playing it, and the next one starts only when you say yes.
+Each stage ends with you playing it, and it's done when you say yes. The first three are being built side by side, and none of them is finished. [Where it is now](#where-it-is-now) says what you can play.
 
 | Stage | What gets made | Done when |
 | --- | --- | --- |
@@ -502,7 +548,7 @@ Each stage ends with you playing it, and the next one starts only when you say y
 You scroll along a train car, and she walks with you. Stop, and she fires. The owner picked it from three because it shows the game being played and has jokes about the world.
 
 - **The jokes are the ads, and there are only two or three.** You meet them one at a time as you scroll, and the rest of the car is just a car. They spoof ads you'd know, still running after the city filled up with growth. No station facts, and no real company's name or logo. An ad can play on a famous slogan, but never prints one whole.
-- **One line about the real train** it's showing: its car number, where it is now, and how late. That's one request, sent when you reach it. No choice depends on it, so it's the one exception to that rule. Without an answer the line gives the timetable's next train, and says so.
+- **One line about the real train** it's showing: its car number, where it is now, and how late. That's one request, sent when the page opens. No choice depends on it, so it's the one exception to that rule. Without an answer the line gives the timetable's next train, and says so.
 - **Play opens the game,** and is never off the screen.
 - **It says "Not associated with the MBTA."**
 - **The ads that didn't make it** can go up in the game's own trains and stations.
@@ -511,7 +557,7 @@ You scroll along a train car, and she walks with you. Stop, and she fires. The o
 
 GitHub Pages can host the whole game free, from a public repository. It only serves files, so your other Cloudflare apps aren't affected.
 
-- **Pick the final web address before anyone plays.** The landing page is what brings people in, so it waits for this too. Its Play button opens the new game, once the finished art is in. Saves and passkeys belong to an address and don't move with the game. Everything under `jackhale98.github.io` also shares one storage area.
+- **Pick the final web address before telling people about the game.** The front page is up at the GitHub address for now, because the owner asked for it. Saves and passkeys belong to an address and don't move with the game, so whoever plays before the move starts over. Everything under `jackhale98.github.io` also shares one storage area.
 - **Use a Stand Clear address**, such as `delays.standclear.org`. GitHub Pages supports this, and it lets Stand Clear passkeys work in the game after a small change to Stand Clear's sign-in server.
 - **Sync stays small.** The game saves on the device and sends one save at the end of a shift, so it barely touches the Cloudflare allowance.
 - **Shift reports.** Every finished shift already makes a short report: weapon, powers offered and taken, what cost health, how far it got. The bots make the same ones. Sending them is separate from accounts, so it can start before sync does:
