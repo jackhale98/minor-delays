@@ -161,11 +161,22 @@ export class Scene {
 	#puddle(t: ThingHere, only: 'all' | 'water' | 'live'): HTMLCanvasElement | null {
 		const { frames, notes } = this.art.things[t.kind]!, [size] = Object.keys(frames).map((name) => Number.parseInt(name)).filter((n) => n > 0).sort((a, b) => Math.abs(a - t.size) - Math.abs(b - t.size)), at = Math.round(t.x), flip = at % 4 > 1;
 		if (!size) return null;
-		if (only === 'live') return this.#sprites.still('things', t.kind, `live${size}${this.#blink(12) ? 'a' : 'b'}`).image;
 		const shape = `${size}${at % 2 ? 'a' : 'b'}`, { image } = this.#sprites.still('things', t.kind, shape, flip), name = `${t.kind}/${shape}/${flip}`, made = this.#waters.get(name);
+		if (only === 'live') return this.#bolts(t, size, shape, flip);
 		if (only === 'all' || made) return made && only === 'water' ? made : image;
 		const [c, g] = blank(image.width, image.height), { rows } = frames[shape]!;
 		rows.forEach((row, y) => [...row].forEach((letter, x) => { if (notes.water!.includes(letter)) block(g, this.art.palette[letter]!, flip ? row.length - 1 - x : x, y, 1, 1); }));
+		this.#waters.set(name, c);
+		return c;
+	}
+	/** What the current looks like in one puddle just now. It stops at the water's edge, and puddles side by side never look the same. */
+	#bolts(t: ThingHere, size: number, shape: string, flip: boolean): HTMLCanvasElement {
+		const nth = this.#fight!.things.indexOf(t), turned = Math.round(t.x) % 3 > 1, way = (nth + (this.calm ? 0 : Math.floor(this.#fight!.time * 9 + nth * 0.4))) % 4, name = `${t.kind}/${shape}/${flip}/${way}/${turned}`, made = this.#waters.get(name);
+		if (made) return made;
+		const water = this.#sprites.still('things', t.kind, shape, flip).image, bolt = this.#sprites.still('things', t.kind, `live${size}${'abcd'[way]}`, turned).image, [c, g] = blank(water.width, water.height);
+		g.drawImage(bolt, Math.round((water.width - bolt.width) / 2), Math.round((water.height - bolt.height) / 2));
+		g.globalCompositeOperation = 'destination-in';
+		g.drawImage(water, 0, 0);
 		this.#waters.set(name, c);
 		return c;
 	}
