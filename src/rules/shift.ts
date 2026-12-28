@@ -157,10 +157,12 @@ export class Shift {
 		this.#ride(hops);
 		return true;
 	}
+	/** Whether today's alert is about this station. One that names none is about the whole line. */
+	#trouble(station: string): boolean { const { alert } = this.run; return !!alert && (!alert.stations.length || alert.stations.includes(station)); }
 	/** The lit stations straight ahead, as far as this train goes. Home is always the end of it, and trouble at a station brings the growth back there. */
 	#lights(): number[] {
 		const { run } = this, way = run.direction ? 1 : -1, last = run.stations.indexOf(run.train!.to), ahead: number[] = [];
-		for (let i = run.at + way; run.stations[i] && run.lit.includes(run.stations[i]!) && !run.alert?.stations.includes(run.stations[i]!); i += way) { ahead.push(i); if (i === run.home || i === last) break; }
+		for (let i = run.at + way; run.stations[i] && run.lit.includes(run.stations[i]!) && !this.#trouble(run.stations[i]!); i += way) { ahead.push(i); if (i === run.home || i === last) break; }
 		return ahead;
 	}
 	/** Where a car this full would take her before it stops. */
@@ -216,8 +218,10 @@ export class Shift {
 		for (let i = leftIn(content, run.train?.load ?? null); i > 0; i--) run.found.push(look(content, run));
 		const { most, found } = content.shifts.skips;
 		if (random(run) < found && run.skips < most) run.skips++;
-		// A fuller train has more on it, so it pays more, once.
-		run.more = Math.max(first && run.train ? content.shifts.loads[run.train.load]!.powers : 1, Math.ceil(fresh.length / content.shifts.passing)) + (first && run.alert ? 1 : 0);
+		// A fuller train has more on it, so it pays more, once. Asked to stop, it pays only for the pairs she's been past, or stopping at every one would be worth more than riding on.
+		const { loads, passing } = content.shifts, pairs = fresh.length / passing;
+		run.more = (run.fight!.asked ? Math.floor(pairs) : Math.max(first && run.train ? loads[run.train.load]!.powers : 1, Math.ceil(pairs))) + (first && run.alert ? 1 : 0);
+		if (!run.more) return this.#stopped();
 		this.#offer(run.fight!.calm ? 'aboard' : 'stop', first ? run.train?.voice ?? null : null);
 	}
 	/** Get off or stay on. A train she's only sitting on doesn't stop for her to choose, unless she asked: it goes on into the dark. */

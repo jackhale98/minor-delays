@@ -6,10 +6,12 @@ import { crash, keepOut, place, shockAt, thing, WALL } from './surroundings.ts';
 
 const SHIFT = (s: Sim) => s.content.shifts.kinds[s.run.kind]!;
 
-/** How many stops from home you are, which is what makes growth tougher. Between two stops it's the nearer one that counts, so it's the same going out and coming back. */
+/** How many stops from home you are, which is what makes growth tougher. Between two stops it's the nearer one that counts, and on a ride past several it's the middle of the ride, so it's the same going out and coming back. */
 export function farOut({ run, fight }: Pick<Sim, 'run' | 'fight'>): number {
 	const from = (at: number) => Math.abs(at - run.home);
-	return fight.kind === 'car' || fight.kind === 'tunnel' ? Math.min(from(run.at), from(run.at + (run.direction ? 1 : -1))) : from(run.at);
+	if (fight.kind !== 'car' && fight.kind !== 'tunnel') return from(run.at);
+	const stops = [run.at, ...(run.going.length ? run.going : [run.at + (run.direction ? 1 : -1)])];
+	return stops.slice(1).reduce((sum, at, i) => sum + Math.min(from(stops[i]!), from(at)), 0) / (stops.length - 1);
 }
 
 export function spawn(s: Sim, kind: string, x: number, y: number, more: Partial<Growth> = {}): Growth {

@@ -74,15 +74,18 @@ describe('going back', () => {
 		expect(f(s).kind).toBe('stop');
 	});
 	test('growth is toughest far from home, and eases off on the way back', () => {
-		const far = (at: number, direction: 0 | 1) => { const s = start(); board(s, { direction, to: stations.at(-direction)! }); s.run.at = at; return farOut({ run: s.run, fight: f(s) }); };
+		const far = (at: number, direction: 0 | 1) => { const s = start(); board(s, { direction, to: stations.at(-direction)! }); Object.assign(s.run, { at, going: [] }); return farOut({ run: s.run, fight: f(s) }); };
 		expect([far(HOME, 1), far(HOME + 1, 1), far(HOME + 3, 1), far(HOME + 3, 0), far(HOME + 1, 0)]).toEqual([0, 1, 3, 2, 0]);
 		expect(far(HOME - 2, 0)).toBe(2);
 		// On foot too, whichever way she's walking.
 		const walk = (at: number, direction: 0 | 1) => { const s = start(); Object.assign(s.run, { at, direction }); return farOut({ run: s.run, fight: { ...f(s), kind: 'tunnel' } }); };
 		expect([walk(HOME + 3, 1), walk(HOME + 3, 0), walk(HOME + 1, 0)]).toEqual([3, 2, 0]);
+		// A ride past several is as hard as the middle of it, there and back.
+		const past = (at: number, going: number[]) => { const s = start(); board(s); Object.assign(s.run, { at, going, direction: going[0]! > at ? 1 : 0 }); return farOut({ run: s.run, fight: f(s) }); };
+		expect([past(HOME, [HOME + 1, HOME + 2, HOME + 3]), past(HOME + 3, [HOME + 2, HOME + 1, HOME])]).toEqual([1, 1]);
 	});
 	test('and there\'s more of it out there', () => {
-		const most = (at: number) => { const s = start(); board(s); s.run.at = at; for (let i = 0; i < 40; i++) wave({ content: fightContent, run: s.run, fight: f(s) }, 5); return f(s).coming.length; };
+		const most = (at: number) => { const s = start(); board(s); Object.assign(s.run, { at, going: [] }); for (let i = 0; i < 40; i++) wave({ content: fightContent, run: s.run, fight: f(s) }, 5); return f(s).coming.length; };
 		expect(most(HOME + 6)).toBeGreaterThan(most(HOME) + 5);
 	});
 	test('holding a dark platform pays while trains are still due, tunnels open or not', () => {

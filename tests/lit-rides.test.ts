@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { fightContent } from '../src/content/index.ts';
 import type { Shift } from '../src/rules/shift.ts';
-import { safe } from '../src/rules/fight.ts';
+import { rideLength, safe } from '../src/rules/fight.ts';
 import { board, f, HOME, light, put, RIVET, run, start, stations, STILL } from './rules.ts';
 
 const { loads, sit, passing } = fightContent.shifts, load = (lit: string) => Object.keys(loads).find((id) => loads[id]!.lit === lit)!, [SEAT, ONCE, EACH] = [load('sit'), load('once'), load('each')];
@@ -76,8 +76,9 @@ describe('past stations that are lit', () => {
 			const before = f(s).left;
 			expect(before).toBeCloseTo(sit.each - 1, 1);
 			run(s, before + 0.1);
-			expect(s.run).toMatchObject({ phase: 'choose', at: HOME + 1 + wait, stops: 1, been: Array.from({ length: wait + 2 }, (_, i) => HOME + i) });
-			take(s);
+			expect(s.run).toMatchObject({ at: HOME + 1 + wait, stops: 1, been: Array.from({ length: wait + 2 }, (_, i) => HOME + i) });
+			// Only whole pairs pay here. Otherwise the best way out would be to stop at every one.
+			expect(take(s)).toBe(Math.floor((wait + 1) / passing));
 			expect(s.run).toMatchObject({ phase: 'fight', train: null, fight: { kind: 'stop' } });
 			expect(s.camp()).toMatchObject({ at: stations[HOME + 1 + wait] });
 		}
@@ -99,6 +100,46 @@ describe('past stations that are lit', () => {
 		s.run.train!.loads = s.run.train!.loads.map(() => SEAT);
 		s.ride(120);
 		expect(s.run).toMatchObject({ going: [HOME + 4, HOME + 5], fight: { calm: true } });
+	});
+	test('so does trouble on the whole line, which names no station', () => {
+		const s = lit(5, { alert: { kind: 'live', stations: [] } });
+		board(s, { load: SEAT });
+		expect(s.run).toMatchObject({ going: [HOME + 1], fight: { calm: false } });
+	});
+	test('trouble somewhere else leaves the seat as it is, with the lights on', () => {
+		const dark = Object.keys(fightContent.shifts.alerts).find((id) => fightContent.shifts.alerts[id]!.dark)!, s = lit(3, { alert: { kind: dark, stations: [stations[0]!] } }), plain = lit(3);
+		for (const x of [s, plain]) board(x, { load: SEAT });
+		expect(s.run.fight).toMatchObject({ calm: true, dark: f(plain).dark });
+	});
+	test('home is a stop with lit stations past it too', () => {
+		const s = start(RIVET, { lit: stations.slice(HOME - 1, HOME + 3) });
+		board(s, { load: ONCE }); finish(s); take(s); s.getOff();
+		board(s, { direction: 0, to: stations[0]!, load: ONCE });
+		expect(s.run.going).toEqual([HOME + 1, HOME]);
+	});
+	test('only stations she hasn\'t reached yet count toward a power', () => {
+		const s = lit(4);
+		board(s, { load: ONCE });
+		s.run.been.push(HOME + 1, HOME + 2);
+		finish(s);
+		expect(take(s)).toBe(Math.max(loads[ONCE]!.powers, 1));
+		const t = lit(6);
+		board(t, { load: SEAT });
+		t.run.been.push(HOME + 1, HOME + 2, HOME + 3, HOME + 4);
+		finish(t);
+		expect(take(t)).toBe(1);
+	});
+	test('each ride gets the real time to its own stop', () => {
+		const s = lit(2);
+		board(s, { load: SEAT }, [60, 70, 150, 300] as unknown as number);
+		finish(s); take(s);
+		expect(s.run).toMatchObject({ going: [HOME + 3], hops: [300] });
+		expect(f(s).length).toBeCloseTo(rideLength(150), 5);
+	});
+	test('a busy ride doesn\'t say what it\'s passing', () => {
+		const s = lit(3);
+		board(s, { load: ONCE });
+		expect(s.passing).toBeNull();
 	});
 	test('home is always a stop, and there\'s nothing to earn on the way back', () => {
 		const s = lit(3);

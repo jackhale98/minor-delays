@@ -4,6 +4,8 @@
 	let { game }: { game: Game } = $props();
 	/** The powers on offer, with the voice each one comes from. */
 	const offers = $derived(game.offers.map((id) => { const p = game.content.powers[id]!, level = game.level(id); return { id, text: p.text, name: level ? `${p.name} ${'I'.repeat(level + 1)}` : p.name, voice: game.content.voices[p.voice]! }; }));
+	/** Whether staying on could mean stopping at the very next station. A car that only goes farther says so on its own button. */
+	const stopsNext = $derived(!game.cars.length || game.cars.some((car) => !car.to));
 	const dark = $derived(game.line.stations.length - game.lit.length);
 </script>
 
@@ -43,7 +45,7 @@
 	{:else if game.screen === 'fork'}
 		<section>
 			<h2>{game.here}</h2>
-			<p>{game.hereAlert ? `Alert: ${game.hereAlert.toLowerCase()}.` : game.hereHome ? 'The kettle’s on.' : game.hereLit ? 'The lights are on.' : 'The platform is dark.'}{game.next ? game.ride ? ` Next stop ${game.next}, ${game.ride}.` : '' : ' Last stop.'}{game.arrives ? ` The real train gets there at ${game.arrives}.` : ''}</p>
+			<p>{game.hereAlert ? `Alert: ${game.hereAlert.toLowerCase()}.` : game.hereHome ? 'The kettle’s on.' : game.hereLit ? 'The lights are on.' : 'The platform is dark.'}{game.next ? game.ride && stopsNext ? ` Next stop ${game.next}, ${game.ride}.` : '' : ' Last stop.'}{game.arrives && stopsNext ? ` The real train gets there at ${game.arrives}.` : ''}</p>
 			{#if game.pockets.length}<p>On you: {list(game.pockets)}.</p>{/if}
 			<div class="row">
 				<button class={['go', game.hereLit && !game.hereHome && 'alt']} onclick={() => game.getOff()}>{game.aboard ? 'Get off' : 'Climb up'}{game.hereLit ? '' : ' and fight'}</button>
