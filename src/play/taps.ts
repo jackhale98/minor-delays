@@ -20,7 +20,7 @@ export function anyFinger(node: HTMLElement): () => void {
 		const { button: b, crowded } = down.get(e.pointerId) ?? { button: null, crowded: false };
 		down.delete(e.pointerId);
 		// A touch keeps the target it started on, so this looks at where the finger is now. Sliding off isn't a press.
-		const ours = !!b && crowded && e.pointerType === 'touch' && e.type === 'pointerup' && document.elementFromPoint(e.clientX, e.clientY)?.closest('button') === b;
+		const ours = !!b && (crowded || !e.isPrimary) && e.pointerType === 'touch' && e.type === 'pointerup' && document.elementFromPoint(e.clientX, e.clientY)?.closest('button') === b;
 		last = { id: e.pointerId, button: b, ours };
 		if (ours) (b as HTMLButtonElement).click();
 	};
