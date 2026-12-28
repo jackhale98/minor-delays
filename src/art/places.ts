@@ -228,10 +228,10 @@ export function deal(kit: Kit, name: string, room: string, load: number, rider?:
 		bays: bays.map((bay, i) => { const [base, ...more] = bay.split('+'); return [base!, kind.gaps?.[round]?.[i], kit.lamps[slots[i]!], kind.over?.[slots[i]!], ...more, spread[i]].filter((x) => !!x) as string[]; })
 	}, rider);
 }
-/** Finds whatever is riding in a car somewhere to sit: the emptiest of the bays nobody's done anything to, and the one nearest the middle of those. */
+/** Finds whatever is riding in a car somewhere to sit: the emptiest of the bays nobody's done anything to, then one under a lamp that works, then the nearest to the middle. */
 function seat(kit: Kit, layout: Layout, rider?: string): Layout {
 	if (!rider) return layout;
-	const seats = new Set(Object.values(kit.kinds).flatMap((k) => k.plain)), { bays } = layout, middle = (bays.length - 1) / 2;
-	const at = bays.flatMap((b, i) => (seats.has(b[0]!) ? [i] : [])).sort((a, b) => bays[a]!.length - bays[b]!.length || Math.abs(a - middle) - Math.abs(b - middle))[0];
+	const seats = new Set(Object.values(kit.kinds).flatMap((k) => k.plain)), { bays, working = [] } = layout, middle = (bays.length - 1) / 2;
+	const at = bays.flatMap((b, i) => (seats.has(b[0]!) ? [i] : [])).sort((a, b) => bays[a]!.length - bays[b]!.length || Number(working.includes(b)) - Number(working.includes(a)) || Math.abs(a - middle) - Math.abs(b - middle))[0];
 	return { ...layout, bays: bays.map((b, i) => (i === at ? [...b, `in-${rider}`] : b)) };
 }

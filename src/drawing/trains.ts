@@ -1,6 +1,6 @@
 import type { Art } from '../art/check.ts';
 import { compose, type Kit } from '../art/places.ts';
-import { busiest, type Outfit, outfits } from '../art/trains.ts';
+import { busiest, type Outfit, outfits, type Rider } from '../art/trains.ts';
 import { across, atGap, carsOf } from '../rules/cars.ts';
 import type { FightContent } from '../rules/content.ts';
 import { settled } from '../rules/random.ts';
@@ -78,10 +78,15 @@ export class Trains {
 	#fit(who: TrainId): Map<string, Outfit> | null {
 		if (!this.#out || !this.#kit) return null;
 		const names = carsOf(who), key = this.#train(who);
-		if (!this.#fits.has(key)) this.#fits.set(key, outfits(this.#kit, this.#out, this.#sheet, names, (name) => settled(name, this.#rooms)!, (name) => LOAD[who.loads[names.indexOf(name)]!] ?? 0.6, (name) => who.riders?.find((r) => names[r.at] === name)?.id));
+		if (!this.#fits.has(key)) this.#fits.set(key, outfits(this.#kit, this.#out, this.#sheet, names, (name) => settled(name, this.#rooms)!, (name) => LOAD[who.loads[names.indexOf(name)]!] ?? 0.6, (name) => this.#rider(who, names.indexOf(name))));
 		return this.#fits.get(key)!;
 	}
-	#train(who: TrainId): string { return `${carsOf(who)}/${who.loads}/${(who.riders ?? []).map((r) => r.id + r.at)}`; }
+	#train(who: TrainId): string { return `${carsOf(who)}/${who.loads}/${(who.riders ?? []).map((r) => `${r.id}@${this.#rider(who, r.at)!.x}`)}`; }
+	/** Whatever's riding in a car looks out where she can see it: on the side that stops nearest to her. */
+	#rider(who: TrainId, i: number): Rider | undefined {
+		const it = who.riders?.find((r) => r.at === i), { at, left } = this.stop(who), edge = left + (who.direction ? 1 : -1) * (at - i) * this.#pitch;
+		return it && { id: it.id, x: this.#wide * (edge + this.#wide / 2 < this.width / 2 ? 0.73 : 0.27) };
+	}
 	#key(who: TrainId, name: string): string { return `${name}/${this.#train(who)}`; }
 	#look(who: TrainId, name: string): Car {
 		const key = this.#key(who, name), made = this.#cars.get(key);
@@ -119,9 +124,12 @@ export class Trains {
 		else this.#look(who, next);
 		return true;
 	}
+	/** Where whatever's riding in a car looks out, from its left edge. */
+	lookout(who: TrainId, i: number): number | null { return this.#fit(who)?.get(carsOf(who)[i]!)?.rider ?? null; }
 	/** Part of one car, where the most is looking out. */
 	portrait(who: TrainId, i: number): HTMLCanvasElement {
-		const { image: car, fit } = this.#look(who, carsOf(who)[i]!), [image, g] = blank(PART.w, PART.h), x = busiest((this.#out?.spots.window ?? []).map(([at]) => at), fit?.watched ?? [], GLASS.w + 2, PART.w, this.#wide);
+		const { image: car, fit } = this.#look(who, carsOf(who)[i]!), [image, g] = blank(PART.w, PART.h), its = fit?.rider ?? null;
+		const x = its !== null ? Math.round(Math.min(Math.max(0, its + GLASS.w / 2 - PART.w / 2), this.#wide - PART.w)) : busiest((this.#out?.spots.window ?? []).map(([at]) => at), fit?.watched ?? [], GLASS.w + 2, PART.w, this.#wide);
 		g.drawImage(car, x, PART.y, PART.w, PART.h, 0, 0, PART.w, PART.h);
 		return image;
 	}

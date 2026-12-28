@@ -99,7 +99,7 @@ State, for now, so the game grows outward from the middle of the city. You walk 
 | Suffolk Downs | A horse blanket, for the bench |
 | Aquarium, Orient Heights, Beachmont, Revere Beach, Wonderland, Bowdoin | Not chosen yet |
 
-- **The cat rides the trains.** *Suggested:* it's in one real car, and stays in that car all day for everybody. You might see it in a window as the train pulls in. Ride with it on three different days and it gets off at State with you. When the MBTA doesn't give car numbers, it's on one of the timetable's trains.
+- **The cat rides the trains.** *Suggested:* it's in one real car, and stays in that car all day for everybody. If its car stops by you, it's at a window, and on that car's button. Ride with it on three different days and the next time you get home it comes too. After that it's on the bench, on the rug or by the fish. When the MBTA doesn't give car numbers, it's on about one of the timetable's trains in eight.
 - **The shelf turns up with the first page you read.**
 - *Suggested:* most of it is only for living with. The kettle, the blanket and the cat could each do one small thing, such as a cup of tea before you set off.
 
