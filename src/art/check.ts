@@ -40,5 +40,10 @@ export function checkArt(art: Art, content: FightContent): string[] {
 			if (typeof lantern === 'string' && !art.tools.lantern?.frames[lantern]) say(`art/people/${id} [${name}] carries a lantern "${lantern}", which art/tools/lantern doesn't have.`);
 		}
 	}
+	// Without these a weapon floats beside the hand, or its shots start from the body.
+	const held = new Set(Object.values(art.people).flatMap(({ frames }) => Object.values(frames).map((f) => f.notes.weapon?.[0])));
+	for (const [id, { frames }] of Object.entries(art.weapons)) for (const [name, { notes }] of Object.entries(frames)) if (held.has(name)) for (const point of ['pin', 'muzzle']) {
+		if (notes[point]?.filter((n) => typeof n === 'number').length !== 2) say(`art/weapons/${id} [${name}]: it needs a "${point}" note, a column and a row.`);
+	}
 	return problems;
 }

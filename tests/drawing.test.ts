@@ -18,9 +18,11 @@ describe('the art', () => {
 		delete broken.enemies.eel!.frames.move1;
 		broken.enemies.crawler!.frames.move1!.rows[0] = 'P?';
 		broken.people['track-walker']!.frames.walk1!.notes.weapon![0] = 'sideways';
+		delete broken.weapons['rivet-gun']!.frames.down!.notes.muzzle;
+		broken.weapons['third-rail-coil']!.frames.level!.notes.pin = [3];
 		broken.people['track-walker']!.frames.walk2!.notes.lantern = ['upside-down', 1, 1];
 		const said = checkArt(broken, more).join('\n');
-		for (const text of ['There\'s no art/weapons/hammer.txt', 'art/enemies/eel: it needs a frame called [move1]', 'aren\'t all the same length', '? isn\'t in the palette', 'holds a weapon "sideways"', 'carries a lantern "upside-down"']) expect(said).toContain(text);
+		for (const text of ['There\'s no art/weapons/hammer.txt', 'art/enemies/eel: it needs a frame called [move1]', 'aren\'t all the same length', '? isn\'t in the palette', 'holds a weapon "sideways"', 'carries a lantern "upside-down"', 'art/weapons/rivet-gun [down]: it needs a "muzzle" note', 'art/weapons/third-rail-coil [level]: it needs a "pin" note']) expect(said).toContain(text);
 	});
 	test('a file is notes, then frames with notes of their own', () => {
 		expect(readSheet('# hello\nfeet 24\n\n[a]\nweapon down 3 -4\n.k\nkk\n[b]\nk')).toEqual({ notes: { feet: [24] }, frames: { a: { notes: { weapon: ['down', 3, -4] }, rows: ['.k', 'kk'] }, b: { notes: {}, rows: ['k'] } } });
