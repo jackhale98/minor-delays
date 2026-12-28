@@ -32,7 +32,7 @@ export class Shift {
 			version: 1, seed: from.seed | 0, ids: 1, weapon: from.weapon, powers: {}, health: 5, full: 5, kind: from.kind, alert: from.alert ?? null,
 			at: from.home, home: from.home, last: from.stations.length - 1, lit: [...from.lit],
 			places: from.stations.map((_, i) => { const p = from.places.find((q) => at(q.from) <= i && i <= at(q.to)); if (!p) throw new Error(`No place covers ${from.stations[i]}`); return { open: p.open, madeOf: p.madeOf }; }),
-			train: null, direction: 1, stops: 0, killed: 0, phase: 'fight', offers: [], more: 0, from: null, paid: 0, won: null, fight: null
+			train: null, direction: 1, stops: 0, killed: 0, phase: 'fight', offers: [], more: 0, from: null, paid: 0, won: null, log: { hurtBy: {}, byPlace: 0, specials: 0, baits: 0, choices: [], rooms: [] }, fight: null
 		};
 		const shift = new Shift(content, run), room = shift.#room('platform');
 		enter(content, run, room, run.at, { nextWave: 5 }).fight.player.y = 130;
@@ -130,6 +130,7 @@ export class Shift {
 		const { run } = this;
 		if (run.phase !== 'choose' || !run.offers.includes(power)) return;
 		run.powers[power] = (run.powers[power] ?? 0) + 1;
+		run.log.choices.push({ offered: [...run.offers], took: power });
 		const health = this.content.powers[power]!.gives.health ?? 0;
 		run.full += health;
 		run.health = clamp(run.health + health, 0, run.full);

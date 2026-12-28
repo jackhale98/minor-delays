@@ -1,12 +1,13 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { Bot, play } from '../src/bots/bot.ts';
-import { checkFight, checkPlaces } from '../src/content/fight.ts';
+import { balanceOf, checkFight, checkPlaces } from '../src/content/fight.ts';
 import { fightContent, lines } from '../src/content/index.ts';
 import { GIFTS, type FightContent } from '../src/rules/content.ts';
 import { STEP } from '../src/rules/fight.ts';
 import { BEHAVIORS } from '../src/rules/growth.ts';
 import { settled } from '../src/rules/random.ts';
+import { report } from '../src/rules/report.ts';
 import { Shift } from '../src/rules/shift.ts';
 import type { Growth, Happened, Input, Run } from '../src/rules/state.ts';
 import { WEAPON_PARTS } from '../src/rules/weapons.ts';
@@ -273,6 +274,33 @@ describe('content is files', () => {
 		run(s, 0.5);
 		expect(e.health).toBeLessThan(50);
 		expect(play(start('lantern', {}, content), HOME + 1, new Bot(1)).stuck).toBe(false);
+	});
+});
+
+describe('what a shift leaves behind', () => {
+	const finished = (seed: number, weapon = RIVET) => { const s = start(weapon, { seed }); play(s, HOME + 2, new Bot(seed)); return s; };
+	test('adds up', () => {
+		for (let seed = 0; seed < 6; seed++) {
+			const s = finished(seed, seed % 2 ? COIL : RIVET), r = report(s.run, stations, 'x'), lost = Object.values(r.hurtBy).reduce((a, b) => a + b, 0);
+			expect(r).toMatchObject({ from: 'place-mvbcl', stops: s.run.stops, end: s.run.won ? 'lit' : 'down', load: 'busy' });
+			expect(r.rooms.reduce((sum, room) => sum + room.lost, 0)).toBe(lost);
+			expect(r.choices).toHaveLength(Object.values(s.run.powers).reduce((a, b) => a + b, 0));
+			for (const c of r.choices) expect(c.offered).toContain(c.took);
+			for (const by of Object.keys(r.hurtBy)) expect([...Object.keys(fightContent.enemies), ...Object.keys(fightContent.things), 'wire', 'short']).toContain(by);
+			expect(JSON.stringify(r).length).toBeLessThan(4000);
+		}
+	});
+	test('says nothing about who played or which train', () => {
+		const r = report(finished(1).run, stations, 'x');
+		expect(Object.keys(r).sort()).toEqual(['alert', 'baits', 'balance', 'byPlace', 'choices', 'end', 'from', 'health', 'hurtBy', 'killed', 'kind', 'load', 'rooms', 'specials', 'stops', 'to', 'version', 'weapon']);
+		expect(JSON.stringify(r)).not.toContain('bot-1');
+	});
+	test('names the numbers it was played with, not the wording', () => {
+		const now = balanceOf(fightContent, places), reworded = structuredClone(fightContent), stronger = structuredClone(fightContent);
+		reworded.weapons[RIVET]!.text = 'Something else.';
+		stronger.weapons[RIVET]!.special.wait = 7;
+		expect(balanceOf(reworded, places)).toBe(now);
+		expect(balanceOf(stronger, places)).not.toBe(now);
 	});
 });
 

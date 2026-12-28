@@ -73,7 +73,7 @@ export class Bot {
 	}
 }
 
-export interface Result { won: boolean; stuck: boolean; stops: number; health: number; seconds: number }
+export interface Result { won: boolean; stuck: boolean; stops: number; health: number; seconds: number; hurtBy: Record<string, number> }
 
 /** Plays a shift from the first ride to the end of it. */
 export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load = 'busy', onFoot = false): Result {
@@ -86,5 +86,5 @@ export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load
 		else if (run.phase === 'fork') { if (run.at === target) shift.getOff(); else shift.ride(seconds); }
 		else shift.step(run.fight!.kind === 'platform' ? { x: direction ? 1 : -1, y: 0, tunnels: true } : bot.input(shift));
 	}
-	return { won: run.won === true, stuck: run.phase !== 'over', stops: run.stops, health: run.health, seconds: steps / 60 };
+	return { won: run.won === true, stuck: run.phase !== 'over', stops: run.stops, health: run.health, seconds: steps / 60, hurtBy: run.log.hurtBy };
 }

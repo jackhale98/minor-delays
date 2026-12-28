@@ -124,6 +124,7 @@ export function standing(s: Sim, dt: number): void {
 export function special(s: Sim): void {
 	const p = s.fight.player, { wait, parts } = weapon(s).special;
 	if (p.specialWait > 0) return;
+	s.run.log.specials++;
 	p.specialWait = wait * Math.max(0.2, 1 - gift(s, 'specialSooner'));
 	run(s, parts);
 	say(s, { type: 'special', x: p.x, y: p.y });
@@ -156,6 +157,7 @@ export function throwBait(s: Sim): void {
 	const { fight } = s, p = fight.player;
 	if (p.baitWait > 0) return;
 	p.baitWait = BAIT.wait;
+	s.run.log.baits++;
 	fight.bait = { x: Math.min(fight.width - 16, Math.max(16, p.x + p.dx * 46)), y: Math.min(fight.bottom - 4, Math.max(fight.top + 6, p.y + p.dy * 34)), left: BAIT.lasts };
 	say(s, { type: 'bait', x: fight.bait.x, y: fight.bait.y });
 }

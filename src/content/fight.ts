@@ -1,4 +1,5 @@
 import type { FightContent, Place } from '../rules/content.ts';
+import { hash } from '../rules/random.ts';
 
 // Every file in these folders is a weapon, a power and so on, and its name is its id. Adding a file adds it to the game.
 const folder = <T>(files: Record<string, unknown>) => Object.fromEntries(Object.entries(files).map(([path, file]) => [path.slice(path.lastIndexOf('/') + 1, -5), file as T]).sort(([a], [b]) => (a! < b! ? -1 : 1))) as Record<string, T>;
@@ -13,6 +14,9 @@ export const fightContent: FightContent = {
 	voices: only(import.meta.glob('/content/voices.json', { eager: true, import: 'default' })),
 	shifts: only(import.meta.glob('/content/shifts.json', { eager: true, import: 'default' }))
 };
+
+/** Names the numbers the game is played with. It changes when a number does, and stays the same when only the wording does. */
+export const balanceOf = (content: FightContent, places: Place[]) => hash(JSON.stringify([content, places], (key, value) => (['name', 'text', 'color'].includes(key) ? undefined : value))).toString(36);
 
 const TEXT = 60;
 

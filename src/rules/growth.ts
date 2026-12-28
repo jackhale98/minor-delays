@@ -109,7 +109,7 @@ const BEHAVE: { [K in Behavior['do']]: (s: Sim, e: Growth, b: Extract<Behavior, 
 };
 export const BEHAVIORS = Object.keys(BEHAVE) as Behavior['do'][];
 
-const spit = (s: Sim, e: Growth, angle: number, speed: number) => void s.fight.spits.push({ x: e.x, y: e.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, left: 4 });
+const spit = (s: Sim, e: Growth, angle: number, speed: number) => void s.fight.spits.push({ x: e.x, y: e.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, left: 4, by: e.kind });
 
 export function spits(s: Sim, dt: number): void {
 	const { fight } = s, p = fight.player, walls = fight.things.filter((t) => thing(s, t).stops?.includes('spit'));
@@ -118,7 +118,7 @@ export function spits(s: Sim, dt: number): void {
 		o.y += o.vy * dt;
 		o.left -= dt;
 		if (o.x < 10 || o.x > fight.width - 10 || o.y < fight.top - 4 || o.y > fight.bottom + 8 || walls.some((t) => apart(o, t) < t.size)) o.left = 0;
-		else if (apart(o, p) < 7 && p.dashing <= 0) { hurt(s, o); o.left = 0; }
+		else if (apart(o, p) < 7 && p.dashing <= 0) { hurt(s, o, o.by); o.left = 0; }
 	}
 	fight.spits = fight.spits.filter((o) => o.left > 0);
 }
@@ -161,7 +161,7 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	e.x = clamp(e.x, 14, fight.width - 14);
 	e.y = clamp(e.y, fight.top + 3, fight.bottom);
 	if (x !== e.x && fast) { if (fight.lurch > 0 || e.thrown) slam(s, e); e.vx *= -0.2; }
-	if (e.health > 0 && e.stun <= 0 && apart(e, p) < size + 4) hurt(s, e);
+	if (e.health > 0 && e.stun <= 0 && apart(e, p) < size + 4) hurt(s, e, e.kind);
 }
 function slam(s: Sim, e: Growth): void {
 	hit(s, e, 2 + gift(s, 'slam'), { touch: 'strike' });

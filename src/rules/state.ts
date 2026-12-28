@@ -52,7 +52,7 @@ export interface ThingHere {
 /** A live wire swinging from where it broke. */
 export interface Wire { x: number; y: number; tipX: number; tipY: number; swing: number; damage: number; age: number; left: number; touched: { id: number; wait: number }[] }
 export interface Shot { x: number; y: number; vx: number; vy: number; left: number; damage: number; heavy: boolean; through: number; passed: number[] }
-export interface Spit { x: number; y: number; vx: number; vy: number; left: number }
+export interface Spit { x: number; y: number; vx: number; vy: number; left: number; /** The kind of growth that spat it. */ by: string }
 
 /** What just happened, for drawing, sound and shaking the phone. The rules never read it. */
 export type Happened =
@@ -122,7 +122,19 @@ export interface Run {
 	/** Rewards already given for holding the platform. */
 	paid: number;
 	won: boolean | null;
+	log: Log;
 	fight: Fight | null;
+}
+
+/** What a shift leaves behind for balancing. See report.ts. */
+export interface Log {
+	/** Health lost to each kind of growth, thing, wire or short. */
+	hurtBy: Record<string, number>;
+	/** Growth finished off by the surroundings and not by you. */
+	byPlace: number;
+	specials: number; baits: number;
+	choices: { offered: string[]; took: string }[];
+	rooms: { room: string; seconds: number; lost: number }[];
 }
 
 export interface Input {

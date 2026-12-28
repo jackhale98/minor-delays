@@ -28,6 +28,7 @@ export function enter(content: FightContent, run: Run, room: string, where: numb
 		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, nests: 0, over: null, ending: 0, happened: [], pressed: { dash: false, special: false, bait: false }, ...more
 	};
 	run.fight = fight;
+	run.log.rooms.push({ room, seconds: 0, lost: 0 });
 	const s: Sim = { content, run, fight };
 	for (const spot of r.things) {
 		const kind = spot.thing ?? madeOf[spot.role!];
@@ -39,6 +40,7 @@ export function enter(content: FightContent, run: Run, room: string, where: numb
 export function step(s: Sim, input: Input): void {
 	const { fight } = s, dt = STEP;
 	fight.happened = [];
+	s.run.log.rooms.at(-1)!.seconds += dt;
 	const { pressed } = fight;
 	for (const button of BUTTONS) pressed[button] ||= !!input[button];
 	// Everything freezes for a moment on a big hit. A button pressed then still counts.
@@ -145,7 +147,7 @@ function shorts(s: Sim, dt: number): void {
 		spark.left -= dt;
 		if (spark.left >= 1.5) continue;
 		if (!spark.hit) { spark.hit = true; shockAt(s, spark.x, spark.y); }
-		if (Math.hypot(p.x - spark.x, (p.y - spark.y) * 1.5) < 18) hurt(s, spark);
+		if (Math.hypot(p.x - spark.x, (p.y - spark.y) * 1.5) < 18) hurt(s, spark, 'short');
 		for (const e of [...fight.growth]) if (apart(e, spark) < 18) hit(s, e, 0.1, { place: true });
 	}
 	fight.sparks = fight.sparks.filter((spark) => spark.left > 0);

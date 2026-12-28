@@ -58,7 +58,9 @@ export function hit(s: Sim, e: Growth, damage: number, how: Hit = {}): void {
 			from = next;
 		}
 	}
-	if (e.health <= 0) die(s, e);
+	if (e.health > 0) return;
+	if (how.place) s.run.log.byPlace++;
+	die(s, e);
 }
 
 export function die(s: Sim, e: Growth): void {
@@ -78,10 +80,12 @@ export function die(s: Sim, e: Growth): void {
 }
 
 /** Something hurts you. A dash passes through anything, and there's a moment's grace after each hit. */
-export function hurt(s: Sim, from: { x: number; y: number }): void {
+export function hurt(s: Sim, from: { x: number; y: number }, by: string): void {
 	const { run, fight } = s, p = fight.player;
 	if (p.safe > 0 || p.dashing > 0 || fight.over) return;
 	run.health--;
+	run.log.hurtBy[by] = (run.log.hurtBy[by] ?? 0) + 1;
+	run.log.rooms.at(-1)!.lost++;
 	p.safe = 1.1;
 	fight.pause = 0.07;
 	const d = apart(p, from) || 1;
