@@ -392,7 +392,8 @@ export class Game {
 	}
 	/** A car as it's called on screen. Without a number it's where it is in the train. */
 	#car({ at, number, load }: Pick<Step, 'at' | 'number' | 'load'>): Car { return { at, name: `Car ${number ?? at + 1}`, load: fightContent.shifts.loads[load]!.name }; }
-	#left(service: string, load: string): string { return count(leftIn(fightContent, load), fightContent.finds[cargo(fightContent, service)]!.one); }
+	/** What there is to find in a car, such as 1 ticket and 2 cards. */
+	#left(service: string, load: string): string { const all = leftIn(fightContent, service, load); return list([...new Set(all)].map((find) => count(all.filter((f) => f === find).length, fightContent.finds[find]!.one))); }
 	/** The two cars at the doorways, from left to right. */
 	#two(row: BoardRow): Car[] { const { trip, direction, cars, loads, station } = this.#who(row); return across(atGap(trip, loads.length, station), direction).map((at) => this.#car({ at, number: cars[at] ?? null, load: loads[at]! })); }
 	/** The train at the platform, and the next one if it isn't far off. */
@@ -674,10 +675,12 @@ export class Game {
 		this.skips = run.skips;
 		return got.length ? `${this.#finding(got)}${skip ? ', and a skip' : ''}.` : '';
 	}
-	/** What turned up at a stop. It's all of one kind, as a train only carries one. */
+	/** What turned up at a stop, one kind after the other. */
 	#finding(got: Found[]): string {
-		const f = fightContent.finds[got[0]!.find]!, words = got.length > 1 ? f.many.replace('{n}', `${got.length}`).replace('{worth}', list(this.#haul(got))) : f.text.replace('{worth}', f.worth.do === 'cents' ? money(got[0]!.worth) : `Zone ${f.worth.zones[got[0]!.worth]}`);
-		return words[0]!.toUpperCase() + words.slice(1);
+		return list([...new Set(got.map((g) => g.find))].map((find, i) => {
+			const f = fightContent.finds[find]!, all = got.filter((g) => g.find === find), words = all.length > 1 ? f.many.replace('{n}', `${all.length}`).replace('{worth}', list(this.#haul(all))) : f.text.replace('{worth}', f.worth.do === 'cents' ? money(all[0]!.worth) : `Zone ${f.worth.zones[all[0]!.worth]}`);
+			return (i ? words[0]!.toLowerCase() : words[0]!.toUpperCase()) + words.slice(1);
+		}));
 	}
 	/** What's riding a train, and in which car. */
 	#aboard(service: string, cars: string[]): { id: string; at: number }[] {

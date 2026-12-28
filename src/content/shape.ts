@@ -13,6 +13,8 @@ const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.is
 export const maybe = (check: Check): Maybe => ({ maybe: check });
 /** Zero or more. */
 export const amount = expected('a number, zero or more', (v) => isNumber(v) && v >= 0);
+/** One or more, with nothing left over. */
+export const whole = expected('a whole number, one or more', (v) => Number.isSafeInteger(v) && (v as number) > 0);
 export const more = expected('a number above zero', (v) => isNumber(v) && v > 0);
 /** From nothing to all of it. */
 export const share = expected('from 0 to 1', (v) => isNumber(v) && v >= 0 && v <= 1);

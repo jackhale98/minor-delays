@@ -1395,22 +1395,29 @@ describe('out and back', () => {
 		expect(b).toEqual(a);
 		expect(await reads('Hud', await open(NOON))).toContain(Object.values(a)[0]);
 	});
-	test('you\'re told what you found, what\'s on you and what you have, and home adds it all up once', async () => {
+	test.each(['zone', 'cents'])('you\'re told what you found, what\'s on you and what you have, and home adds it all up once: %s', async (kind) => {
 		near({ purse: { cents: 100, tickets: { 3: 2 } } });
 		const game = await open(NOON), services = new Map(due(at).map((d) => [d.trip, d.service]));
 		await ride(game);
 		// It has what the board said it had.
 		expect(peek(game).train!.service).toBe(services.get(peek(game).train!.trip));
+		// Whatever it was, now it's a full one with tickets, or with cards.
+		const all = Array.from({ length: 200 }, (_, i) => `t${i}`);
+		Object.assign(peek(game).train!, { load: 'packed', service: all.find((s) => fightContent.finds[cargo(fightContent, s)]!.worth.do === kind)! });
 		const fight = peek(game).fight!;
 		heal(game);
 		Object.assign(fight, { growth: [], nextWave: 1e6, jolt: null, left: 0.1 });
 		await until(() => game.screen === 'choose', 15);
-		const got = [...peek(game).found], { worth } = fightContent.finds[got[0]!.find]!, sum = got.reduce((all, g) => all + g.worth, 0), zones = worth.do === 'zone' ? got.map((g) => worth.zones[g.worth]!) : [];
+		const got = [...peek(game).found], cards = got.filter((g) => fightContent.finds[g.find]!.worth.do === 'cents'), sum = cards.reduce((n, g) => n + g.worth, 0), zones = got.flatMap((g) => { const { worth } = fightContent.finds[g.find]!; return worth.do === 'zone' ? [worth.zones[g.worth]!] : []; });
+		expect([zones.length, cards.length]).toEqual(kind === 'zone' ? [1, 2] : [0, 3]);
 		expect(got).toHaveLength(fightContent.shifts.loads[peek(game).train!.load]!.finds);
 		const said = await reads('Between', game);
-		if (zones.length) for (const z of zones) expect(said).toContain(`Zone ${z} ticket`);
-		else expect(said).toContain(got.length > 1 ? `${got.length} fare cards with ${money(sum)} on them.` : `A fare card with ${money(sum)} on it.`);
+		expect(said).toContain(`${zones.map((z) => `A Zone ${z} ticket and `).join('')}${cards.length} fare cards with ${money(sum)} on them`);
 		for (let i = 0; i < 6 && game.screen === 'choose'; i++) { await wait(0.5); game.choose(game.offers[0]!); }
+		// The next cars say what's in them, and it's what she'd get.
+		const name = (load: string) => Object.values(fightContent.shifts.loads).find((l) => l.name === load)!.finds, says = kind === 'zone' ? ['1 ticket', '1 ticket and 1 card', '1 ticket and 2 cards'] : ['1 card', '2 cards', '3 cards'];
+		expect(game.cars.length).toBeGreaterThan(0);
+		for (const car of game.cars) expect(car.finds).toBe(says[name(car.load) - 1]);
 		expect(await reads('Between', game)).toMatch(new RegExp(`On you: .*${zones.length ? `Zone ${zones[0]} ticket` : money(sum).replace('$', '\\$')}`));
 		await wait(0.5);
 		game.getOff();
@@ -1419,7 +1426,7 @@ describe('out and back', () => {
 		Object.assign(peek(game), { at: peek(game).home, phase: 'fork' });
 		game.getOff();
 		const purse = () => JSON.parse(kept.get('minor-delays.save')!).purse, after = purse();
-		expect(after).toEqual(zones.length ? { cents: 100, tickets: zones.reduce<Record<string, number>>((t, z) => ({ ...t, [z]: (t[z] ?? 0) + 1 }), { 3: 2 }) } : { cents: 100 + sum, tickets: { 3: 2 } });
+		expect(after).toEqual({ cents: 100 + sum, tickets: zones.reduce<Record<string, number>>((t, z) => ({ ...t, [z]: (t[z] ?? 0) + 1 }), { 3: 2 }) });
 		// A second tap, or anything else that ends it again, isn't paid.
 		game.getOff(); game.giveUp();
 		expect(purse()).toEqual(after);

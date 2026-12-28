@@ -192,6 +192,10 @@ export interface Find {
 	worth: Worth;
 	/** What there is to find when you walk. */
 	onFoot?: boolean;
+	/** How many trains carry it, next to the others. Without this it's 1. */
+	trains?: number;
+	/** The most of these at one stop. Whatever else is in the car is what you'd find on foot. */
+	most?: number;
 	/** Retired. It's kept for old saves and reports, and never turns up again. */
 	hidden?: boolean;
 }
