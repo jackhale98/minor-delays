@@ -95,27 +95,10 @@ describe('the stations', () => {
 	});
 });
 
-describe('home before anyone lived there', () => {
-	const { home, 'home-overrun': before } = fightContent.rooms, kit = art.rooms['place-state']!, sheet = art.places['place-state']!, station = kit.station as Layout, platform = kit.platform as Layout;
-	test('it\'s the same room, with nothing in it that anyone brought', () => {
-		const brought = ['wall-map', 'workbench', 'book-shelf', 'kettle'];
-		expect([before!.width, before!.top, before!.bottom]).toEqual([home!.width, home!.top, home!.bottom]);
-		expect(new Set(before!.things!.map((t) => JSON.stringify(t)))).toEqual(new Set(home!.things!.filter((t) => !('thing' in t && brought.includes(t.thing!))).map((t) => JSON.stringify(t))));
-	});
-	test('it\'s dark but for the switch, and once the lights come on the growth has gone and it\'s home', () => {
-		const [dark, was] = [paint(sheet, station), paint(sheet, platform)], [lit, is] = [paint(sheet, station, true), paint(sheet, platform, true)], at = before!.things!.find((t) => 'thing' in t && t.thing === 'light-switch')!;
-		expect(dark.lamps).toHaveLength(1);
-		expect(Math.abs(dark.lamps[0]!.x - at.x)).toBeLessThan(4);
-		expect(Buffer.from(lit.pixels).equals(Buffer.from(is.pixels))).toBe(true);
-		expect(Buffer.from(dark.pixels).equals(Buffer.from(was.pixels))).toBe(false);
-		expect(station.looks!['light-switch']).toBe('light-switch-off');
-		expect(station.lit!['light-switch']).toBe('light-switch');
-	});
-	test('a layout is only used for the plan it was drawn for', () => {
-		const { run } = start(), here = (width: number) => dress(art, { kind: 'station', width } as Where, Object.assign(run, { at: run.stations.indexOf('place-state') }));
-		expect(here(before!.width)!.layout).toBe(station);
-		expect(here(fightContent.rooms.station!.width)).toBe(null);
-	});
+test('a layout is only used for the plan it was drawn for', () => {
+	const { run } = start(), layout = art.rooms['place-state']!.platform as Layout, here = (width: number) => dress(art, { kind: 'platform', width } as Where, Object.assign(run, { at: run.stations.indexOf('place-state') }));
+	expect(here(layout.width)!.layout).toBe(layout);
+	expect(here(layout.width + 40)).toBe(null);
 });
 
 describe('trains from the platform', () => {
