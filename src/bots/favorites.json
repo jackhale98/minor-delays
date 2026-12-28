@@ -1,0 +1,4 @@
+{
+	"rivet-gun": ["corrode", "loose-bolts", "arc-weld", "live-wire", "riptide", "undertow", "deep-lungs", "quick-charge", "storm-surge", "galvanic-rot", "hard-braking", "rubber-boots"],
+	"third-rail-coil": ["rubber-boots", "deep-lungs", "hard-braking", "arc-weld", "galvanic-rot", "loose-bolts", "storm-surge", "riptide", "corrode", "live-wire", "undertow", "quick-charge"]
+}

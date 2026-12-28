@@ -161,13 +161,15 @@ With nothing bought, on an ordinary weekday, two test bots light a station this 
 | Stops from State | 1 | 3, Airport | 5, Orient Heights | 7, Beachmont | 9, Wonderland |
 | --- | --- | --- | --- | --- | --- |
 | Rivet gun, middling | 100% | 78% | 38% | 2% | 2% |
-| Rivet gun, middling, lit | 100% | 73% | 40% | 7% | 0% |
-| Rivet gun, practiced | 100% | 97% | 83% | 60% | 27% |
-| Rivet gun, practiced, lit | 100% | 100% | 77% | 47% | 28% |
+| Rivet gun, middling, lit | 100% | 75% | 37% | 10% | 0% |
+| Rivet gun, practiced | 100% | 97% | 83% | 58% | 27% |
+| Rivet gun, practiced, lit | 100% | 98% | 83% | 38% | 28% |
 | Coil, middling | 100% | 73% | 17% | 2% | 0% |
-| Coil, middling, lit | 100% | 72% | 55% | 15% | 15% |
-| Coil, practiced | 100% | 82% | 60% | 33% | 10% |
-| Coil, practiced, lit | 100% | 90% | 72% | 58% | 45% |
+| Coil, middling, lit | 100% | 77% | 48% | 13% | 10% |
+| Coil, practiced | 100% | 82% | 63% | 32% | 12% |
+| Coil, practiced, lit | 100% | 93% | 73% | 55% | 33% |
+
+`npm run far` measures it again.
 
 *Suggested:*
 

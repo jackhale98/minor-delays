@@ -46,6 +46,7 @@ npm run check    # types
 npm test
 npm run build
 npm run bots               # win rates for every weapon
+npm run far                # how often two bots light a station, by how far out it is
 npm run line -- Blue content/lines/blue    # rebuild a line's stations and timetable from the MBTA
 ```
 
