@@ -4,6 +4,12 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 28, 2026 | The Orange Line comes in once one full Blue Line trip works, with plain art at first. Blue's later stations and bosses come after | The owner asked for it, and a second line shows early what the game can't do yet. State is on both |
+| Dec 28, 2026 | Past stations you've lit, the real train decides the ride: Quiet is a passenger ride of about 30 seconds, Busy is one fight, and Packed is one at every stop | The owner asked what those rides should look like on live train data. Nine easy fights to reach the hard part would be a chore, and this makes the board matter more |
+| Dec 28, 2026 | She chooses between two real cars, on the platform and at each stop | The owner's idea. You choose by looking at the outsides, and it only works with real trains |
+| Dec 28, 2026 | Somebody is still making the announcements. Finding out who is what the whole game leads to | The owner asked what players are working toward, and agreed to this. The joke in the name turns out to be the story |
+| Dec 28, 2026 | Difficulty belongs to the station and grows with distance from home. It never follows the player, and nothing is locked | The owner's idea. Getting stronger has to feel like it, and the far end is there to try on the first night |
+| Dec 28, 2026 | The drawings of the trains' outsides go in | The owner said yes to the pictures |
 | Dec 28, 2026 | The game gets background music. It should be catchy, engaging and interesting. Somebody who didn't make it reviews it, then the owner listens | The owner asked for it |
 | Dec 28, 2026 | The landing page says "Not associated with the MBTA." | The owner asked for it. The game uses the MBTA's public data |
 | Dec 28, 2026 | The signs already drawn that aren't on the landing page can be used elsewhere in the game | The owner's idea. Taken to mean the spare ads, in the trains and stations |
