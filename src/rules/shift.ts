@@ -1,9 +1,9 @@
 import type { FightContent, Place, Use } from './content.ts';
-import { atPlatform, enter, rideLength, step } from './fight.ts';
+import { atPlatform, enter, rideLength, safe, step } from './fight.ts';
 import { farOut, mix, spawn } from './growth.ts';
 import { clamp } from './hits.ts';
 import { between, pick, random, settled } from './random.ts';
-import type { Camp, Input, Run, Sim } from './state.ts';
+import type { Camp, Input, Log, Run, Sim } from './state.ts';
 
 /** A train as the rules need to know it. */
 export interface Boarding { trip: string; direction: 0 | 1; /** The id of the last station it goes to. Not every train runs to the end of the line. */ to: string; load: string; /** The numbers of its cars, or an empty list if the feed doesn't say. */ cars: string[] }
@@ -42,19 +42,22 @@ export class Shift {
 		return shift;
 	}
 
-	/** What to keep to go on from here later, or null anywhere but a lit platform away from home. */
+	/** What to keep to go on from here later, or null anywhere but a lit platform away from home. The lights count from the moment they come on. */
 	camp(): Camp | null {
-		const { run } = this, id = (i: number) => run.stations[i]!;
-		if (run.fight?.kind !== 'stop' || run.phase !== 'fight') return null;
-		const { version, seed, ids, weapon, powers, health, full, line, stops, killed, paid, log, cleared } = run;
+		const { run } = this, { fight } = run, id = (i: number) => run.stations[i]!, now = fight?.kind === 'station' && fight.over === 'lit';
+		if (run.phase !== 'fight' || (fight?.kind !== 'stop' && !now)) return null;
+		const { version, seed, ids, weapon, powers, health, full, line, stops, killed, paid, log } = run, cleared = now ? [...run.cleared, this.here] : run.cleared;
 		return structuredClone({ version, seed, ids, weapon, powers, health, full, line, stops, killed, paid, log, cleared, at: this.here, home: id(run.home), been: run.been.map(id) });
 	}
-	/** Goes on from a camp. The hour, the alert and the lit stations are today's. Null if the camp doesn't fit the game any more. */
+	/** Goes on from a camp. The hour, the alert and the lit stations are today's. A camp comes from a save, so it could hold anything: null if it's damaged or doesn't fit the game any more. */
 	static wake(content: FightContent, camp: Camp, now: Omit<Start, 'seed' | 'weapon' | 'home'>): Shift | null {
-		const known = [camp.at, camp.home, ...camp.been].every((id) => now.stations.includes(id));
-		if (camp.version !== 1 || camp.line !== now.line || !known || !now.lit.includes(camp.at) || camp.at === camp.home || !content.weapons[camp.weapon] || !(camp.health > 0)) return null;
-		const shift = Shift.start(content, { ...now, seed: camp.seed, weapon: camp.weapon, home: camp.home }), { run } = shift, { ids, stops, killed, paid, full, cleared, log } = structuredClone(camp), at = (id: string) => run.stations.indexOf(id);
-		const powers = Object.fromEntries(Object.entries(camp.powers).filter(([id]) => content.powers[id]));
+		const whole = (n: unknown, least = 0) => Number.isSafeInteger(n) && (n as number) >= least, known = (v: unknown) => Array.isArray(v) && v.every((id) => now.stations.includes(id));
+		if (camp.version !== 1 || camp.line !== now.line || !known([camp.at, camp.home]) || !known(camp.been) || !known(camp.cleared) || !now.lit.includes(camp.at) || camp.at === camp.home || !content.weapons[camp.weapon]) return null;
+		if (![camp.stops, camp.killed, camp.paid].every((n) => whole(n)) || !whole(camp.ids, 1) || !whole(camp.full, 1) || !Number.isFinite(camp.health) || camp.health <= 0) return null;
+		const shift = Shift.start(content, { ...now, seed: camp.seed, weapon: camp.weapon, home: camp.home }), { run } = shift, { ids, stops, killed, paid, full, cleared } = structuredClone(camp), at = (id: string) => run.stations.indexOf(id);
+		const powers = Object.fromEntries(Object.entries(camp.powers ?? {}).filter(([id, level]) => content.powers[id] && whole(level, 1)));
+		// Balancing can do without part of the log, and the game can't do with half of one.
+		const shape = (v: unknown) => (v === null ? 'null' : Array.isArray(v) ? 'list' : typeof v), log = Object.fromEntries(Object.entries(run.log).map(([key, empty]) => { const v = (camp.log ?? {})[key as keyof Log]; return [key, shape(v) === shape(empty) || (key === 'load' && typeof v === 'string') ? structuredClone(v) : empty]; }));
 		Object.assign(run, { ids, stops, killed, paid, cleared, log, powers, full, health: Math.min(full, camp.health), at: at(camp.at), been: camp.been.map(at) });
 		shift.#rest();
 		return shift;
@@ -98,10 +101,11 @@ export class Shift {
 		// What's at home stays put. What the growth left behind goes with it.
 		run.fight!.things = things.filter((t) => t.left === null);
 	}
-	/** Takes another weapon, or hears about a new alert. Only at home. */
+	/** Takes another weapon, at home, or hears about a new alert, wherever the lights are on. */
 	getReady(more: { weapon?: string; alert?: Run['alert'] }): void {
-		if (this.run.fight?.kind !== 'home') return;
-		if (more.weapon && this.content.weapons[more.weapon]) this.run.weapon = more.weapon;
+		const { fight } = this.run;
+		if (!fight || !safe(fight)) return;
+		if (more.weapon && fight.kind === 'home' && this.content.weapons[more.weapon]) this.run.weapon = more.weapon;
 		if (more.alert !== undefined) this.run.alert = more.alert;
 	}
 
@@ -168,10 +172,11 @@ export class Shift {
 		const { run, content } = this;
 		run.at = this.#next;
 		run.stops++;
-		if (run.lit.includes(this.here)) run.health = Math.min(run.full, run.health + 1);
 		run.from = null;
 		run.more = 0;
 		if (run.been.includes(run.at)) { run.phase = 'fork'; return; }
+		// Somebody there has the kettle on, the first time.
+		if (run.lit.includes(this.here)) run.health = Math.min(run.full, run.health + 1);
 		run.been.push(run.at);
 		// A fuller train has more on it, so it pays more, once.
 		const first = run.been.length === 2, count = (first && run.train ? content.shifts.loads[run.train.load]!.powers : 1) + (first && run.alert ? 1 : 0);

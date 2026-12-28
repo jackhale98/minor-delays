@@ -164,6 +164,8 @@ export interface Input {
 	doors?: boolean;
 	/** On a platform: nothing is due that way for a while, so you can walk off that end into the tunnel. `up` is toward the end of the list of stations. */
 	tunnels?: { down: boolean; up: boolean };
+	/** On a platform: nothing runs until morning. There's no holding out for a train, so nothing comes. */
+	closed?: boolean;
 }
 
 /** Everything a rule needs: the content, the shift, and the fight going on. */

@@ -39,4 +39,5 @@ export function load(store: Pick<Store, 'getItem'>): Save {
 	} catch { /* unreadable, so start again */ }
 	return save;
 }
-export function keep(store: Store, save: Save): void { try { store.setItem(KEY, JSON.stringify(save)); } catch { /* no room, or not allowed: play on without */ } }
+/** Says whether it's still there once the page is closed. Without room, or permission, you play on without. */
+export function keep(store: Store, save: Save): boolean { try { store.setItem(KEY, JSON.stringify(save)); return store === localStorage; } catch { return false; } }

@@ -194,7 +194,7 @@ const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> =
 	platform(s, input, dt) {
 		const { fight } = s;
 		leave(s, input);
-		if (input.tunnels?.up && input.tunnels.down) return;
+		if (input.closed) return;
 		fight.waited += dt;
 		if ((fight.nextWave -= dt) < 0) { fight.nextWave = 7.5; wave(s, 1 + Math.min(4, Math.floor(fight.waited / 25))); }
 	},

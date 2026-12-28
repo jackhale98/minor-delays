@@ -26,7 +26,7 @@
 			<div class="row">
 				<button class="go" onclick={() => game.resume()}>Carry on</button>
 				<button class="go alt" onclick={() => game.hush()}>Sound {game.save.quiet ? 'on' : 'off'}</button>
-				{#if game.begun}<button class="go alt" onclick={() => game.quit()}>{game.away ? 'Give up and go home' : 'Start over'}</button>{/if}
+				{#if game.begun}<button class="go alt" onclick={() => game.quit()}>{game.away ? 'Give up, go home' : 'Start over'}</button>{/if}
 			</div>
 		</section>
 	{:else if game.screen === 'choose'}
@@ -57,7 +57,7 @@
 	{:else if game.screen === 'camp'}
 		<section>
 			<h2>Camp</h2>
-			<p>You can close the game. The tent will still be here.</p>
+			<p>{game.kept ? 'You can close the game. The tent will still be here.' : 'Your browser won\'t save this. Leave the page open.'}</p>
 			<div class="row"><button class="go" onclick={() => game.resume()}>Carry on</button></div>
 		</section>
 	{:else if game.screen === 'end'}

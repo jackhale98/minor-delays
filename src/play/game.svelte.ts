@@ -12,7 +12,7 @@ import type { ShiftKind } from '../trains/shift.ts';
 import { TimetableStore } from '../trains/timetable-store.ts';
 import type { BoardRow, StopTimes } from '../trains/types.ts';
 import { type Choice, Controls } from './controls.ts';
-import { PlatformTrains } from './platform.ts';
+import { PlatformTrains, twins } from './platform.ts';
 import { type Dot, dots, type FeedState, Railway } from './railway.ts';
 import { deviceStore, keep, load } from './save.ts';
 import { Sounds } from './sound.ts';
@@ -29,6 +29,8 @@ const SETTLE = 400;
 const SOON = 3 * 6e4;
 /** With nothing due your way for this long, in milliseconds, the tunnel that way is open. */
 const LONG = 10 * 6e4;
+/** Past this the board gives the hour it comes and not how long it'll be, in milliseconds. */
+const HOUR = 60 * 6e4;
 /** Hints are shown until they've done their job, then never again. */
 const HINTS = {
 	move: 'Left thumb to move.',
@@ -81,6 +83,8 @@ export class Game {
 	/** Whether the menu has been up long enough to press. */
 	settled = $state(true);
 	save = $state(load(this.#store));
+	/** Whether the last save will still be there tomorrow. */
+	kept = $state(true);
 	/** What the map shows, brought up to date every second. */
 	feed = $state<FeedState>('looking'); kind = $state<ShiftKind>('day'); time = $state(''); dots = $state<Dot[]>([]); alert = $state<LiveAlert | null>(null);
 	/** What's on screen during a fight. */
@@ -136,8 +140,8 @@ export class Game {
 		// On the platform that includes a menu, for as long as it holds the trains.
 		const choosing = this.screen === 'map' || (this.#waiting && (this.screen === 'play' || (this.screen !== 'end' && this.#clock.holding(this.#now)))) || (this.screen === 'fork' && this.#coming);
 		if (this.screen === 'fork') this.#tell();
-		if (choosing && !document.hidden && !this.#moved) { void this.#railway.look(Date.now()); if (this.#home) void this.#railway.lookForAlerts(Date.now()); }
-		if (!this.#home) return;
+		if (choosing && !document.hidden && !this.#moved) { void this.#railway.look(Date.now()); if (this.#resting) void this.#railway.lookForAlerts(Date.now()); }
+		if (!this.#resting) return;
 		// Alerts are only ever the ones the MBTA has posted now.
 		this.alert = this.#live ? this.#railway.alerts[0] ?? null : null;
 		this.#shift!.getReady({ alert: this.#trouble });
@@ -151,6 +155,8 @@ export class Game {
 	/** Whether she's at home, lights on or off, and whether they're on. */
 	get #waiting(): boolean { const f = this.#shift?.run.fight; return !!f && atPlatform(f); }
 	get #home(): boolean { return this.#shift?.run.fight?.kind === 'home'; }
+	/** Somewhere with the lights on. */
+	get #resting(): boolean { return this.#home || this.#camping; }
 	get #camping(): boolean { return this.#shift?.run.fight?.kind === 'stop'; }
 	/** The alert, as the rules want it. */
 	get #trouble() { return this.alert && { kind: this.alert.kind, stations: this.alert.stations.map((i) => this.#stations[i]!) }; }
@@ -171,7 +177,7 @@ export class Game {
 
 	/** Takes a weapon from the workbench. */
 	pick(weapon: string): void { this.save.weapon = weapon; this.#keep(); this.#shift?.getReady({ weapon }); if (this.screen === 'weapons') this.resume(); }
-	#keep(): void { keep(this.#store, $state.snapshot(this.save)); }
+	#keep(): void { this.kept = keep(this.#store, $state.snapshot(this.save)); }
 
 	/** What a shift needs to know about today, at a station. */
 	#today(at: number) {
@@ -231,6 +237,7 @@ export class Game {
 			this.#platform();
 			input.tunnels = this.#exits;
 			input.doors = this.#trains.open;
+			input.closed = this.closed;
 		}
 		if (this.#message > 0 && (this.#message -= STEP) <= 0) this.message = '';
 		shift.step(input);
@@ -242,7 +249,7 @@ export class Game {
 			if (h.type === 'brake') this.#learned('brake');
 			if (h.type === 'hit') this.#learned('stop');
 			// Kept straight away, in case the page is closed during the celebration.
-			if (h.type === 'lit') this.#light(shift.here);
+			if (h.type === 'lit') { this.save.lit = [...new Set([...this.save.lit, shift.here])]; this.save.camp = shift.camp(); this.#keep(); }
 		}
 		if (this.#shown === 'move' && fight.time > 4 && fight.player.x !== fight.width / 2) this.#learned('move');
 		if (run.phase === 'fight') { if (fight !== before) { this.#entered(); if (before.over === 'lit') this.#cleared(); } }
@@ -273,12 +280,14 @@ export class Game {
 		if (hint === 'stop' && !this.hint && this.#shift?.run.fight?.kind === 'car') this.#teach('brake');
 	}
 
+	/** Whether it's the train she just got off, which has another name if the feed has come or gone since. */
+	#rode(r: BoardRow): boolean { const was = this.#riding; return !!was && (r.trip === was.trip || twins(was, this.#stops?.get(this.#at), r)); }
 	/** The real trains, coming and going while you hold the platform. */
 	#platform(): void {
 		const now = this.#platformNow, trains = this.#trains, { run } = this.#shift!;
 		if (Math.abs(now - this.#rowsAt) > 1000) {
 			this.#rowsAt = now;
-			const all = this.#railway.board(this.#at, now, this.#live, this.#now).filter((r) => r.trip !== this.#riding?.trip), kind = this.#railway.kind(all, now);
+			const all = this.#railway.board(this.#at, now, this.#live, this.#now).filter((r) => !this.#rode(r)), kind = this.#railway.kind(all, now);
 			this.#rows = all.filter((r) => !trains.came(r));
 			const here = trains.row ? [trains.row] : trains.waiting, first = this.#rows[0];
 			// The last train goes while you're standing here, or the first one has been.
@@ -291,16 +300,16 @@ export class Game {
 			// Down toward the start of the line and up toward the end of it, wherever there's another station that way.
 			const long = (way: 0 | 1) => !!this.#stations[run.at + (way ? 1 : -1)] && (this.closed || ![...here, ...this.#rows].some((r) => r.direction === way && r.at - now < LONG));
 			this.#exits = { down: long(0), up: long(1) };
-			if (this.#exits.down || this.#exits.up) this.#teach('tunnel');
+			if (this.#exits.down || this.#exits.up) this.#teach('tunnel'); else if (this.#shown === 'tunnel') this.#forget();
 			const list = this.closed ? [] : trains.row ? here : [...here, ...this.#rows].slice(0, 3);
 			// Far enough ahead, the feed runs out and it's the timetable again.
 			this.feed = list.length && !list[0]!.live ? 'timetable' : this.#state;
-			this.board = list.map((r) => ({ trip: r.trip, to: this.line.stations[r.to]!.name, when: r === trains.row ? 'Boarding' : r.at - now < 1e3 ? 'Arriving' : nextTime(r.at - now), load: fightContent.shifts.loads[r.load]!.name, here: r === trains.row }));
+			this.board = list.map((r) => ({ trip: r.trip, to: this.line.stations[r.to]!.name, when: r === trains.row && !trains.coming ? 'Boarding' : r === trains.row || r.at - now < 1e3 ? 'Arriving' : r.at - now > HOUR ? clockTime(r.at, this.line.timezone) : nextTime(r.at - now), load: fightContent.shifts.loads[r.load]!.name, here: r === trains.row }));
 			this.skippable = !this.#camping && !this.closed && !here.length && !!first && first.at - now > 12e3;
 			if (!this.closed && first && first.at - now < 45e3 && !this.#moved) void this.#railway.lookAtTrains(Date.now());
 		}
 		const what = trains.step(STEP, now, this.#rows);
-		if (what === 'open') { this.#sounds.play('doors'); this.#say(`${this.line.stations[trains.row!.to]!.name} train`, 1.6); this.#teach('doors'); }
+		if (what === 'open') { this.#rowsAt = -Infinity; this.#sounds.play('doors'); this.#say(`${this.line.stations[trains.row!.to]!.name} train`, 1.6); this.#teach('doors'); }
 		if (what === 'closing') { this.#sounds.play('doors'); this.message = ''; }
 		if (trains.closes < 4 && this.message !== 'Doors closing') this.#say('Doors closing', 4);
 	}
@@ -446,9 +455,7 @@ export class Game {
 	/** The lights have just come on somewhere. */
 	#cleared(): void {
 		const { here } = this.#shift!;
-		this.#light(here);
 		Object.assign(this, { here: this.#name(here), opened: lines.get(LINE)!.stations[here]?.opened ?? '' });
 		this.#stop('lit');
 	}
-	#light(id: string): void { if (!this.lit.includes(id)) { this.save.lit = [...this.save.lit, id]; this.#keep(); } }
 }
