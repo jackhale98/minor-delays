@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { HOME } from '../src/bots/balance.ts';
-import { checkHome, checkLine } from '../src/content/check.ts';
+import { checkHome, checkLine, checkShared } from '../src/content/check.ts';
 import { contentProblems, home, lines } from '../src/content/index.ts';
 import type { LineFolder } from '../src/content/types.ts';
 
@@ -34,3 +34,26 @@ test.each<[string, (f: LineFolder) => void, RegExp]>([
 ])('the check catches %s', (_, change, expected) => expect(broken(change)).toMatch(expected));
 
 test('a line can have a day with no trains, as some ferries do', () => expect(broken((f) => { f.timetable.days.saturday = []; })).toBe(''));
+
+/** Two lines that share a station, with something changed in the second one's folder. */
+const shared = (change: (folder: LineFolder, id: string) => void) => {
+	const one = structuredClone([...lines.values()][0]!), two = structuredClone(one), { id } = one.line.stations[2]!;
+	Object.assign(two.line, { id: 'Mauve', name: 'Mauve Line', stations: two.line.stations.filter((s) => s.id === id) });
+	change(two, id);
+	return checkShared(new Map([one, two].map((f) => [f.line.id, f])));
+};
+test('a station on two lines is the same in both folders', () => expect(shared((f) => { f.line.stations[0]!.platforms.reverse(); })).toEqual([]));
+test('a trolley line has platforms of its own at a station it shares with a subway', () => expect(shared((f) => { f.line.stations[0]!.platforms = ['99998', '99999']; })).toEqual([]));
+test.each<[string, (f: LineFolder, id: string) => void, RegExp]>([
+	['another name', (f) => { f.line.stations[0]!.name = 'Elsewhere'; }, /and the Mauve Line have different names/],
+	['a platform missing', (f) => { f.line.stations[0]!.platforms.pop(); }, /different platforms/],
+	['a platform of its own', (f) => { f.line.stations[0]!.platforms.push('99999'); }, /different platforms/],
+	['another note', (f, id) => { f.stations[id]!.note += ' Or so they say.'; }, /different pages/],
+	['a fact changed', (f, id) => { f.stations[id]!.facts[0] = 'It never opened.'; }, /different pages/],
+	['another source', (f, id) => { f.stations[id]!.source += '#History'; }, /different pages/],
+	['no page', (f, id) => { delete f.stations[id]; }, /different pages/]
+])('a station on two lines is caught with %s in one of them', (_, change, expected) => {
+	const problems = shared(change);
+	expect(problems).toHaveLength(1);
+	expect(problems[0]).toMatch(expected);
+});

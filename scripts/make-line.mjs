@@ -1,18 +1,28 @@
 // Builds a line's folder from the MBTA's own data: its stations, their platforms and the timetable for the next two weeks.
 //   npm run line -- Blue content/lines/blue
-// Add --timetable to write only the timetable, which is what the weekly refresh does. It makes one request for each date plus
-// two, inside the keyless limit of 20 a minute. It never touches stations.json, which is written by hand.
+// Add --timetable to write only the timetable, which is what the weekly refresh does. That's one request for each date, and a whole
+// line takes two more. The limit without a key is 20 a minute, so a second line straight after the first has to wait for part of it.
+// It never touches stations.json, which is written by hand.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { serviceDay } from '../src/trains/clock.ts';
 
 const [route, folder, only] = process.argv.slice(2);
 if (!folder) throw new Error('Usage: npm run line -- <route> <folder> [--timetable]');
 const DAYS = 14, TIMEZONE = 'America/New_York';
-const api = async (path, tries = 3) => {
-  const r = await fetch('https://api-v3.mbta.com' + path);
-  if (r.status === 429 && tries > 1) { await new Promise((done) => setTimeout(done, 61e3)); return api(path, tries - 1); }
-  if (!r.ok) throw new Error(`${r.status} for ${path}`);
-  return r.json();
+/** One answer from the MBTA. It asks up to four times if the connection drops, the MBTA has a fault or it's too many requests. */
+const api = async (path, tries = 4) => {
+  let trouble, pause = 10;
+  try {
+    const r = await fetch('https://api-v3.mbta.com' + path, { signal: AbortSignal.timeout(30e3) });
+    if (r.ok) return await r.json();
+    trouble = r.status;
+    if (r.status === 429) pause = 61;
+    else if (r.status < 500) tries = 1;
+  } catch (e) { trouble = e.cause?.code ?? e.message; }
+  if (tries === 1) throw new Error(`${trouble} for ${path}`);
+  console.warn(`${trouble} for ${path}. Asking again in ${pause} seconds`);
+  await new Promise((done) => setTimeout(done, pause * 1e3));
+  return api(path, tries - 1);
 };
 
 const now = Date.now(), days14 = Array.from({ length: DAYS }, (_, i) => serviceDay(now, TIMEZONE, i));

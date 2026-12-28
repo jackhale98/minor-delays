@@ -38,6 +38,22 @@ export function checkLine({ line, timetable, stations }: LineFolder): string[] {
 	return [...problems, ...checkTimetable(line, timetable)];
 }
 
+/** Where two folders disagree about a station they share. Each line has its own copy, so one can be changed and the other forgotten. */
+export function checkShared(all: Map<string, LineFolder>): string[] {
+	const problems: string[] = [], first = new Map<string, LineFolder>();
+	for (const folder of all.values()) for (const station of folder.line.stations) {
+		const other = first.get(station.id);
+		if (!other) { first.set(station.id, folder); continue; }
+		const twin = other.line.stations.find((s) => s.id === station.id)!, differ = (what: string) => problems.push(`${twin.name}: the ${other.line.name} and the ${folder.line.name} have different ${what} for it.`);
+		if (station.name !== twin.name) differ('names');
+		// Each folder has only the platforms for its own kind of train, so a subway line and a trolley line may have none in common.
+		if (station.platforms.some((p) => twin.platforms.includes(p)) && [...station.platforms].sort().join() !== [...twin.platforms].sort().join()) differ('platforms');
+		const page = ({ stations }: LineFolder) => { const { opened, note, facts, source } = stations[station.id] ?? {}; return JSON.stringify([opened, note, facts, source]); };
+		if (page(folder) !== page(other)) differ('pages');
+	}
+	return problems;
+}
+
 /** What is wrong with a timetable. A phone runs this on each one it downloads, too, before trusting it. */
 export function checkTimetable(line: Line, timetable: Timetable): string[] {
 	const problems: string[] = [];

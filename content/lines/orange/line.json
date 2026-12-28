@@ -1,0 +1,178 @@
+{
+  "id": "Orange",
+  "name": "Orange Line",
+  "color": "#ED8B00",
+  "ends": [
+    "Forest Hills",
+    "Oak Grove"
+  ],
+  "timezone": "America/New_York",
+  "stations": [
+    {
+      "id": "place-forhl",
+      "name": "Forest Hills",
+      "platforms": [
+        "70001",
+        "Forest Hills-01",
+        "Forest Hills-02"
+      ]
+    },
+    {
+      "id": "place-grnst",
+      "name": "Green Street",
+      "platforms": [
+        "70002",
+        "70003"
+      ]
+    },
+    {
+      "id": "place-sbmnl",
+      "name": "Stony Brook",
+      "platforms": [
+        "70004",
+        "70005"
+      ]
+    },
+    {
+      "id": "place-jaksn",
+      "name": "Jackson Square",
+      "platforms": [
+        "70006",
+        "70007"
+      ]
+    },
+    {
+      "id": "place-rcmnl",
+      "name": "Roxbury Crossing",
+      "platforms": [
+        "70008",
+        "70009"
+      ]
+    },
+    {
+      "id": "place-rugg",
+      "name": "Ruggles",
+      "platforms": [
+        "70010",
+        "70011"
+      ]
+    },
+    {
+      "id": "place-masta",
+      "name": "Massachusetts Avenue",
+      "platforms": [
+        "70012",
+        "70013"
+      ]
+    },
+    {
+      "id": "place-bbsta",
+      "name": "Back Bay",
+      "platforms": [
+        "70014",
+        "70015"
+      ]
+    },
+    {
+      "id": "place-tumnl",
+      "name": "Tufts Medical Center",
+      "platforms": [
+        "70016",
+        "70017"
+      ]
+    },
+    {
+      "id": "place-chncl",
+      "name": "Chinatown",
+      "platforms": [
+        "70018",
+        "70019"
+      ]
+    },
+    {
+      "id": "place-dwnxg",
+      "name": "Downtown Crossing",
+      "platforms": [
+        "70020",
+        "70021",
+        "70077",
+        "70078"
+      ]
+    },
+    {
+      "id": "place-state",
+      "name": "State",
+      "platforms": [
+        "70022",
+        "70023",
+        "70041",
+        "70042"
+      ]
+    },
+    {
+      "id": "place-haecl",
+      "name": "Haymarket",
+      "platforms": [
+        "70024",
+        "70025"
+      ]
+    },
+    {
+      "id": "place-north",
+      "name": "North Station",
+      "platforms": [
+        "70026",
+        "70027"
+      ]
+    },
+    {
+      "id": "place-ccmnl",
+      "name": "Community College",
+      "platforms": [
+        "70028",
+        "70029"
+      ]
+    },
+    {
+      "id": "place-sull",
+      "name": "Sullivan Square",
+      "platforms": [
+        "70030",
+        "70031"
+      ]
+    },
+    {
+      "id": "place-astao",
+      "name": "Assembly",
+      "platforms": [
+        "70278",
+        "70279"
+      ]
+    },
+    {
+      "id": "place-welln",
+      "name": "Wellington",
+      "platforms": [
+        "70032",
+        "70033"
+      ]
+    },
+    {
+      "id": "place-mlmnl",
+      "name": "Malden Center",
+      "platforms": [
+        "70034",
+        "70035"
+      ]
+    },
+    {
+      "id": "place-ogmnl",
+      "name": "Oak Grove",
+      "platforms": [
+        "70036",
+        "Oak Grove-01",
+        "Oak Grove-02"
+      ]
+    }
+  ]
+}
