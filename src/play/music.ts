@@ -13,6 +13,8 @@ export interface Going {
 	run: Run; shifts: FightContent['shifts'];
 	/** The next stop's id. */
 	next: string | null;
+	/** She's sitting on a train with its lights on, and it stops at the next station. */
+	stops: boolean;
 	/** Seconds until the next train's doors open here, 0 while they are, or null if nobody knows or a menu is holding it. */
 	doors: number | null;
 	/** How full that train is. */
@@ -21,23 +23,27 @@ export interface Going {
 	ended: boolean;
 }
 /** The moment, as the music wants it. `left` is seconds from now. */
-export type Moment = Pick<Scene, 'where' | 'level' | 'late' | 'homeward'> & { left?: number };
+export type Moment = Omit<Scene, 'lands' | 'trains' | 'stations'> & { left?: number };
 
 /** At home with the lights on it plays its own tune until a train is this close, in seconds, unless it's already too close to say so. */
 const NEAR = 18, TOO_NEAR = 8;
 /** How full the music gets with nothing to fight and with each growth that's awake. Usually there's one. Five is a bad day. */
 const CALM = 22, EACH = 16;
+/** How much each lit station adds as she rides by it. */
+const PAST = 20;
 /** How fast it empties again, a second. Otherwise it would come and go with every kill. */
 const EMPTIES = 7;
 
 /** What to play. `was` is what's playing now. */
-export function moment({ run, shifts, next, doors, load, ended }: Going, was: Scene['where'] | null): Moment | null {
+export function moment({ run, shifts, next, stops, doors, load, ended }: Going, was: Scene['where'] | null): Moment | null {
 	const f = run.fight;
 	if (!f) return null;
 	const full = Object.keys(shifts.loads).sort((a, b) => shifts.loads[a]!.growth - shifts.loads[b]!.growth), as = (id: string | undefined) => (id === undefined ? 1 : Math.min(2, Math.max(0, full.indexOf(id))) as Scene['late']);
 	const awake = f.growth.filter((e) => !e.dead && !e.nest && !e.asleep).length, all = f.growth.filter((e) => !e.dead && !e.nest).length, fight = f.over ? 0 : Math.min(100, CALM + EACH * awake), late = as(run.train?.load), wait = { late: as(load), ...(doors === null ? {} : { left: doors }) };
 	if (ended ? run.end !== 'home' : f.over === 'down') return { where: 'down', level: 0, late };
 	if (ended) return { where: 'home', level: lit(run), late };
+	// Once it's there it goes on as it was, for as long as she takes to choose.
+	if (f.calm) return { where: 'sit', level: PAST * Math.floor((1 - Math.max(0, f.left) / f.length) * run.going.length + 0.01), late, ...(f.over ? {} : { left: f.left, every: f.length / run.going.length, stops }) };
 	if (f.kind === 'car') return { where: 'ride', level: fight, late, left: f.left, homeward: (run.phase === 'fight' ? next : run.stations[run.at]) === run.stations[run.home] };
 	if (f.kind === 'tunnel') return { where: 'tunnel', level: all ? 100 * awake / all : 0, late };
 	if (!atPlatform(f)) return { where: 'nests', level: fight, late };

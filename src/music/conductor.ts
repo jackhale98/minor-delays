@@ -5,12 +5,13 @@ import type { Piece, Pitch, Sounds, Strike, Tune } from './read.ts';
 //
 // Real trains steer it. On a platform it counts back from the moment the doors open, so the music arrives when the train does. A ride is as
 // long as the real one makes it, so it picks the phrases that fit and pulls in on the last of them. The hook's last note is as late as the train.
+// Past stations with their lights on there's a phrase to a station.
 
-export type Where = 'home' | 'platform' | 'ride' | 'tunnel' | 'nests' | 'lit' | 'down';
+export type Where = 'home' | 'platform' | 'ride' | 'sit' | 'tunnel' | 'nests' | 'lit' | 'down';
 /** What the game can tell the music. */
 export interface Scene {
 	where: Where;
-	/** 0 to 100: how bad the fight is, how much of the growth is awake, or at home how many people have moved in. */
+	/** 0 to 100: how bad the fight is, how much of the growth is awake, how many lit stations have gone by, or at home how many people have moved in. */
 	level: number;
 	/** When the doors open, or when the ride pulls in, on the same clock as the music. On a platform, leave it out if nobody knows. */
 	lands?: number;
@@ -18,6 +19,8 @@ export interface Scene {
 	late: 0 | 1 | 2;
 	/** The ride ends at home. */
 	homeward?: boolean;
+	/** With nothing to fight, how many seconds there are to a station, and whether it stops at the next one. */
+	every?: number; stops?: boolean;
 	/** Where the trains on this line are now: 0 is one end and `stations - 1` the other. */
 	trains: { at: number; direction: 0 | 1 }[];
 	stations: number;
@@ -41,6 +44,8 @@ export class Conductor {
 	#began = 0; #lands: number | undefined; #late: 0 | 1 | 2 = 1;
 	#in = new Set<string>();
 	#line = 0;
+	/** How many phrases this ride has, and how many before it had as many, for the ones that take turns. */
+	#phrases = 0; #before = new Map<number, number>();
 
 	constructor(readonly tune: Tune, readonly sounds: Sounds) {}
 	#p(name: string): Piece { const p = name === 'silence' ? this.#silence : this.tune.pieces[name]; if (!p) throw new Error(`There's no piece called [${name}]`); return p; }
@@ -55,6 +60,8 @@ export class Conductor {
 		this.#lands = other.#lands;
 		this.#next = { piece: other.#piece, step: alike ? step : Math.floor(step / (other.tune.beat * other.tune.bar)) * beat * bar, left: alike ? other.#list.length || other.#left : 0 };
 		this.#line = other.#line;
+		this.#phrases = other.#phrases;
+		this.#before = new Map(other.#before);
 		this.#joining = true;
 	}
 	#next: { piece: string; step: number; left: number } | null = null; #joining = false;
@@ -70,10 +77,13 @@ export class Conductor {
 		}
 		// The real length can come in just after the doors close, and it carries on from as far through as it was. Once it has pulled in, it's the next ride.
 		else if (scene.where === 'ride' && moved && scene.lands! > at + 3) { this.#joining = this.#lands! > at; this.#enter(scene, at); }
+		// It has been somewhere and waited, and now it's off again.
+		else if (scene.where === 'sit' && this.#lands === undefined && scene.lands !== undefined) this.#enter(scene, at);
 		this.#lands = scene.lands;
 		let lasts = 60 / this.tune.speed;
 		if (scene.where === 'platform' || scene.where === 'lit') lasts = this.#wait(scene, at);
 		else if (scene.where === 'ride') lasts = this.#ride(scene, at);
+		else if (scene.where === 'sit') lasts = this.#sit(scene, at);
 		else lasts = this.#long(this.#piece);
 		return this.#emit(scene, at, lasts);
 	}
@@ -86,8 +96,11 @@ export class Conductor {
 		this.#left = 0;
 		this.#in.clear();
 		if (!same) this.#began = at;
-		this.#start(scene.where === 'platform' || scene.where === 'lit' ? '' : scene.where, scene);
-		if (scene.where === 'ride') this.#plan(scene, at);
+		this.#start(scene.where === 'platform' || scene.where === 'lit' ? '' : scene.where === 'sit' ? 'sit-in' : scene.where, scene);
+		if (scene.where === 'ride') {
+			if (!same) this.#before.set(this.#phrases, (this.#before.get(this.#phrases) ?? 0) + 1);
+			this.#plan(scene, at);
+		}
 		const next = this.#next;
 		this.#next = null;
 		if (!next) return;
@@ -136,14 +149,14 @@ export class Conductor {
 	#plan(scene: Scene, at: number): void {
 		const { bar, rides } = this.tune, from = this.#began;
 		if (scene.lands === undefined || scene.lands <= at) return;
-		const out = this.#p('ride').bars, end = scene.homeward ? 'end-home' : 'end', sizes = Object.keys(rides).map(Number).sort((a, b) => a - b), first = rides[sizes[0]!]![0]!.replace('+', ''), phrase = this.#p(first).bars;
+		const out = this.#p('ride').bars, end = scene.homeward ? 'end-home' : 'end', sizes = Object.keys(rides).map(Number).sort((a, b) => a - b), first = rides[sizes[0]!]![0]![0]!.replace('+', ''), phrase = this.#p(first).bars;
 		const total = scene.lands - from, bars = Math.max(1, Math.round(total / (this.#long(first) * bar))), spare = bars - this.#p(end).bars;
 		// Pulling out takes up the slack, so any number of bars comes out even.
 		let phrases = Math.max(0, Math.floor((spare - 1) / phrase)), lead = spare - phrases * phrase;
 		while (lead > out && phrases < 99) { phrases++; lead -= phrase; }
 		lead = Math.min(out, Math.max(0, lead));
-		const longest = sizes.at(-1)!, order: string[] = [];
-		for (let need = phrases; need > 0;) { const size = Math.min(need, longest), fits = sizes.filter((s) => s <= size).at(-1); if (fits === undefined) { order.push(...rides[sizes[0]!]!.slice(0, need)); break; } order.push(...rides[fits]!); need -= fits; }
+		const order: string[] = [], turn = this.#before.get(this.#phrases = phrases) ?? 0;
+		for (let need = phrases; need > 0;) { const size = sizes.filter((s) => s <= need).at(-1) ?? sizes[0]!, orders = rides[size]!; order.push(...orders[turn % orders.length]!.slice(0, need)); need -= size; }
 		const add = (name: string, skip = 0) => { const plus = name.endsWith('+'), piece = name.replace(/\+$/, ''); for (let b = skip * bar; b < this.#beats(piece); b++) this.#list.push({ piece, plus, beat: b }); };
 		if (lead > 0) add('ride', out - lead);
 		for (const p of order) add(p);
@@ -164,6 +177,21 @@ export class Conductor {
 		const held = scene.homeward ? 'held-home' : 'held';
 		if (this.#piece !== held) this.#start(held, scene);
 		return this.#long(held);
+	}
+
+	/**
+	 * Riding past lit stations with nothing to do. Phrases are counted back from where it's going, as many beats to each as makes one end as
+	 * every station goes by. So when it's asked to stop at the next, that's where the phrase was going to end anyway.
+	 */
+	#sit(scene: Scene, at: number): number {
+		const { beat } = this.tune, whole = this.#beats('sit-end'), long = this.#long('sit');
+		if (this.#piece !== 'sit' && this.#round) this.#start('sit', scene);
+		if (scene.lands === undefined) return long;
+		const share = (scene.every ?? 0) / whole, each = share / Math.max(1, Math.round(share / long)), pace = Math.abs(each / long - 1) < 0.2 ? each : long, phrase = whole * pace;
+		const left = scene.lands - at, last = left > pace / 2 && left < phrase + pace / 2, ends = left - phrase * Math.floor((left - pace / 2) / phrase), beats = Math.min(whole, Math.max(1, Math.round(ends / pace)));
+		if (last && scene.stops && this.#piece !== 'sit-end') this.#start('sit-end', scene);
+		this.#step = (Math.floor(this.#step / beat / whole) * whole + whole - beats) * beat;
+		return ends / beats;
 	}
 
 	/** Whether a part is playing. Parts join on the next beat, and leave at the end of a phrase. */

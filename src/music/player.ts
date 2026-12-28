@@ -194,7 +194,7 @@ export class Music {
 
 /** The pieces that can play in a place. */
 export function piecesFor(tune: Tune, where: Where): string[] {
-	return ({ home: ['home', 'back'], platform: ['wait', 'coming', 'open'], lit: ['lit', 'coming', 'open'], ride: ['ride', ...new Set(Object.values(tune.rides).flat().map((p) => p.replace(/\+$/, ''))), 'end', 'end-home', 'held', 'held-home'], tunnel: ['tunnel'], nests: ['nests'], down: ['down'] })[where];
+	return ({ home: ['home', 'back'], platform: ['wait', 'coming', 'open'], lit: ['lit', 'coming', 'open'], ride: ['ride', ...new Set(Object.values(tune.rides).flat(2).map((p) => p.replace(/\+$/, ''))), 'end', 'end-home', 'held', 'held-home'], sit: ['sit-in', 'sit', 'sit-end'], tunnel: ['tunnel'], nests: ['nests'], down: ['down'] })[where];
 }
 export interface Needed { sound: string; pitches: Pitch[]; lasts: number }
 /** Every note some pieces can call for, and the longest each is held, in seconds. */

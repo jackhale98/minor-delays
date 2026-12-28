@@ -324,7 +324,7 @@ export class Game {
 	get #going(): Going | null {
 		const shift = this.#shift, row = this.#trains.row ?? this.#rows[0];
 		if (!shift) return null;
-		return { run: shift.run, shifts: fightContent.shifts, next: shift.next, doors: this.#waiting && !this.closed && this.screen === 'play' ? this.#trains.opens(this.#platformNow, this.#rows) : null, load: row?.load, ended: this.screen === 'end' };
+		return { run: shift.run, shifts: fightContent.shifts, next: shift.next, stops: !!shift.passing?.stops, doors: this.#waiting && !this.closed && this.screen === 'play' ? this.#trains.opens(this.#platformNow, this.#rows) : null, load: row?.load, ended: this.screen === 'end' };
 	}
 	/** The trains out now, from what's known already. It never asks the MBTA. */
 	get #outNow(): Dot[] {
@@ -333,7 +333,10 @@ export class Game {
 		return this.#out;
 	}
 	/** Whether there's anything to hear: not with the sound off, a pause up, or the page out of sight. */
-	#listen(): void { this.#speaker.want(!this.save.quiet && this.screen !== 'paused' && !document.hidden); }
+	#listen(): void { this.#speaker.want(!this.save.quiet && this.screen !== 'paused' && !this.#upright && !document.hidden); }
+	#upright = false;
+	/** The phone's being held upright, so all there is to see is that it wants turning. */
+	hold(upright: boolean): void { this.#upright = upright; if (upright) this.pause(); this.#listen(); }
 	get #pad(): Gamepad | null { return navigator.getGamepads?.().find((p) => p?.connected) ?? null; }
 	#step(): void {
 		const shift = this.#shift!, { run } = shift, pad = this.#pad;
@@ -552,7 +555,7 @@ export class Game {
 	use(): void {
 		this.#look();
 		if (this.screen !== 'play' || !this.near) return;
-		if (this.#shift!.passing) { this.#shift!.request(); this.#say('Stop requested', 1.6); this.#pass(); this.#look(); return; }
+		if (this.#shift!.passing) { this.#shift!.request(); this.#sounds.play('choose'); this.#say('Stop requested', 1.6); this.#pass(); this.#look(); return; }
 		const { does } = this.#shift!.near!;
 		if (does === 'read') return this.open(this.#shift!.here);
 		if (does === 'books') return this.browse();

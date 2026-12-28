@@ -7,7 +7,9 @@ import Workshop from './notes.ts?worker';
 // The tune and everything that plays it. It's big, so it comes on its own after the page.
 
 /** The order the rest of the notes are made in, once wherever she is has been seen to. */
-const PLACES = ['home', 'platform', 'ride', 'down', 'tunnel', 'nests', 'lit'] as const;
+const PLACES = ['home', 'platform', 'ride', 'sit', 'down', 'tunnel', 'nests', 'lit'] as const;
+/** How long it's quiet after the lights go, in seconds, when a train runs on past the last lit station. */
+const DARK = 0.9;
 
 export class Band {
 	readonly #tune = Object.values(tunes)[0]!;
@@ -23,6 +25,7 @@ export class Band {
 		if (!this.#playing) return;
 		this.#music.tell(scene);
 		if (scene.where === 'down' && was !== 'down') this.#music.powerCut();
+		if (scene.where === 'ride' && was === 'sit') this.#music.powerCut(DARK);
 		this.#music.step();
 	}
 	async #start(music: Music, { where }: Scene): Promise<void> {

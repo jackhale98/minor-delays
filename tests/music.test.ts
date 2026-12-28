@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
+import { fightContent } from '../src/content/index.ts';
 import { checkMusic } from '../src/music/check.ts';
 import { type Beat, Conductor, type Scene } from '../src/music/conductor.ts';
 import { sounds, tunes } from '../src/music/index.ts';
@@ -22,12 +23,13 @@ describe('the music', () => {
 		const broken = structuredClone(tunes), id = TUNES[0]!, tune = broken[id]!;
 		delete tune.pieces.down;
 		tune.band.hook!.sound = 'kazoo';
-		tune.rides[2]!.push('t9');
+		tune.rides[2]![0]!.push('t9');
+		tune.pieces['sit-in']!.bars = 3;
 		tune.pieces.coming!.rows.hook!.at(-1)!.lasts += 20;
 		tune.pieces.nests!.from.tuba = 10;
 		tune.pieces.nests!.chords[0] = 'Q';
 		const said = checkMusic(broken, sounds).join('\n');
-		for (const text of ['it needs a piece called [down]', 'hook plays kazoo', 'a ride of 2 phrases has 3', 'calls for [t9]', 'the last beat has to be empty', 'says how tuba plays', 'the chord Q']) expect(said).toContain(text);
+		for (const text of ['it needs a piece called [down]', 'hook plays kazoo', 'a ride of 2 phrases has 3', 'calls for [t9]', 'the last beat has to be empty', 'says how tuba plays', 'the chord Q', '[sit-in] and [sit-end] have to be a phrase each']) expect(said).toContain(text);
 		for (const [text, says] of [['[a]\ntune | C5 . . |', '[a] tune: bar 1 has 3 steps, and it needs 16'], ['bar 1\nbeat 2\n[a]\ntune | . - |', 'there\'s nothing to hold at step 2'], ['bar 1\nbeat 1\n[a]\ntune | H |', '"H" isn\'t a note'], ['bar 1\nbeat 1\n[a]\ntune | C5 |\nbass | C2 | C2 |', 'this has 1 bars where the rows beside it have 2'], ['[a]\n[a]', 'Two parts are called [a]']] as const) expect(() => readTune(text)).toThrow(says);
 	});
 	test('a row is notes, holds, silences, slides and a late note', () => {
@@ -83,6 +85,60 @@ describe.each(TUNES)('%s and the trains', (tune) => {
 			expect([beats[next]!.piece, beats.at(-1)!.piece]).toEqual(['ride', 'end']);
 			expect(beats.slice(next).map((b) => b.piece).filter((p, i, all) => /^[tb]\d$/.test(p) && p !== all[i - 1])[0]).toBe('t1');
 		}
+	});
+	describe('past stations that are lit', () => {
+		const { sit } = fightContent.shifts, whole = pieces['sit-end']!.bars * bar, length = (n: number) => Math.min(sit.most, Math.max(sit.least, sit.each * n));
+		/** Sits past so many stations, from however long after the doors shut. She can ask it to stop at some moment, and then choose for a while. */
+		const ride = (n: number, after: number, asks = Infinity, chooses = 6) => {
+			const every = length(n) / n, lands = asks === Infinity ? length(n) : Math.ceil(asks / every) * every, c = new Conductor(tunes[tune]!, sounds), beats: (Beat & { at: number })[] = [];
+			for (let at = after; at < lands + chooses;) {
+				// It hears of things a little before they're played.
+				const now = at - 0.28, b = c.beat(scene({ where: 'sit', level: 60, late: 0, every, ...(now > lands ? {} : { lands: now < asks ? length(n) : lands, stops: now > asks }) }), at);
+				beats.push({ ...b, at });
+				at = b.until;
+			}
+			return { every, lands, beats, starts: beats.filter((b) => b.notes.some((note) => note.part === 'clean' && note.slides.length)) };
+		};
+		test('the last word lands as each one goes by, and never late', () => {
+			for (const n of [1, 2, 3, 4, 5, 6, 7]) for (const after of [0.28, 0.5, 0.83]) {
+				const { every, lands, beats, starts } = ride(n, after);
+				for (let at = every; at < lands + 0.1; at += every) expect(starts.some((b) => Math.abs(b.at - at) < 0.02), `${n} ${after} ${at}`).toBe(true);
+				expect(beats[0]!.piece).toBe('sit-in');
+				for (const b of beats) expect(Math.abs((b.until - b.at) / (60 / pieces.sit!.speed) - 1), `${n} ${after}`).toBeLessThan(0.2);
+			}
+		});
+		test('asked to stop, it ends right there, and it doesn\'t skip a beat to do it', () => {
+			for (let n = 1; n < 10; n++) for (let asks = 0.9; asks < length(n) - 0.1; asks += 0.37) {
+				const { lands, beats } = ride(n, 0.5, asks), there = beats.findIndex((b) => Math.abs(b.at - lands) < 0.05), said = `${n} ${asks}`;
+				// Up to seven to a ride, a phrase ends at each station already. Past that they go by quicker than it can say so, and it needs a couple of beats.
+				if (n < 8 || lands - asks > 1.3) expect(there, said).toBeGreaterThan(0);
+				if (lands - asks > 1.3) expect([beats[there - 1]!.piece, beats[there]!.piece, beats[there]!.bar], said).toEqual(['sit-end', 'sit', 0]);
+				if (n < 8) beats.slice(1, there).forEach((b, i) => expect(Math.abs((b.until - b.at) - (beats[i]!.until - beats[i]!.at)), said).toBeLessThan(0.05));
+			}
+		});
+		test('it carries on while she chooses, and starts again on the next one', () => {
+			const { lands, beats } = ride(3, 0.5, Infinity, 90), on = beats.filter((b) => b.at > lands - 0.1);
+			on.forEach((b, i) => expect(b.bar % (whole / bar)).toBe(Math.floor(i / bar) % (whole / bar)));
+			const twice = listen(tune, 30, (at) => scene({ where: 'sit', every: 5, ...(at < 10 ? { lands: 10 } : at < 17 ? {} : { lands: 27 }) }));
+			expect(twice.filter((b, i) => b.piece === 'sit-in' && twice[i - 1]?.piece !== 'sit-in').length).toBe(2);
+		});
+		test('it\'s a rest: none of what a fight has is in it', () => {
+			for (const piece of ['sit-in', 'sit', 'sit-end']) for (const part of ['hook', 'air', 'rail', 'crackle', 'wire']) expect(pieces[piece]!.rows[part], `${piece} ${part}`).toBeUndefined();
+			expect(pieces.sit!.speed).toBeLessThan(tunes[tune]!.speed);
+		});
+	});
+	test('rides that are the same length take turns, and hearing the real length late doesn\'t use one up', () => {
+		let from = 0;
+		const c = new Conductor(tunes[tune]!, sounds), heard = [40, 40, 25, 40, 40].map((long, i) => {
+			const order: string[] = [];
+			for (let at = from; at < from + long;) { const b = c.beat(scene({ where: 'ride', lands: from + (i === 1 && at < from + 1 ? 30 : long) }), at); if (/^[tb]\d$/.test(b.piece) && order.at(-1) !== b.piece) order.push(b.piece); at = b.until; }
+			from += long + 5;
+			c.beat(scene({ where: 'platform' }), from - 4);
+			return order.join(' ');
+		});
+		expect(heard[1]).not.toBe(heard[0]);
+		expect([heard[3], heard[4]]).toEqual([heard[0], heard[1]]);
+		expect([...heard[1]!.split(' ')].sort()).toEqual([...heard[0]!.split(' ')].sort());
 	});
 	test('with no train to wait for it goes round as it is, and picks up the next one it hears of', () => {
 		const beats = listen(tune, 130, (at) => scene({ where: 'platform', ...(at < 100 ? {} : { lands: 125 }) })), before = beats.filter((b) => b.at < 100);
@@ -146,7 +202,7 @@ describe.each(TUNES)('%s and the trains', (tune) => {
 	});
 	test('another version takes over on the very next beat, wherever it is', () => {
 		const other = { ...tunes[tune]! };
-		for (const s of [scene({ where: 'home' }), scene({ where: 'platform', lands: 70 }), scene({ where: 'platform', lands: 9 }), scene({ where: 'ride', lands: 40 }), scene({ where: 'ride', lands: 3 }), scene({ where: 'tunnel' }), scene({ where: 'nests', level: 50 })]) for (const after of [7, 11, 26, 45, 78]) {
+		for (const s of [scene({ where: 'home' }), scene({ where: 'platform', lands: 70 }), scene({ where: 'platform', lands: 9 }), scene({ where: 'ride', lands: 40 }), scene({ where: 'ride', lands: 3 }), scene({ where: 'tunnel' }), scene({ where: 'nests', level: 50 }), scene({ where: 'sit', lands: 20, every: 5 }), scene({ where: 'sit', lands: 10, every: 5, stops: true })]) for (const after of [7, 11, 26, 45, 78]) {
 			const one = new Conductor(tunes[tune]!, sounds), two = new Conductor(other, sounds), place = (b: Beat) => `${b.piece} ${b.bar} ${b.notes.map((n) => `${n.part} ${n.pitches} ${n.at.toFixed(3)}`)}`;
 			let at = 0;
 			for (let i = 0; i < after; i++) at = one.beat(s, at).until;
@@ -171,7 +227,7 @@ describe.each(TUNES)('%s and the trains', (tune) => {
 	});
 	test('every note it plays was made ready first, at the length it needs', () => {
 		const ready = new Map(needed(tunes[tune]!, sounds, Object.keys(pieces)).map((n) => [`${n.sound} ${n.pitches}`, n.lasts])), trains = Array.from({ length: 12 }, (_, at) => [{ at, direction: 0 as const }, { at, direction: 1 as const }]).flat();
-		for (const where of ['home', 'platform', 'ride', 'tunnel', 'nests', 'lit', 'down'] as const) for (const late of [0, 2] as const) for (const n of listen(tune, 90, scene({ where, level: 100, late, trains, lands: 55 })).flatMap((b) => b.notes)) {
+		for (const where of ['home', 'platform', 'ride', 'sit', 'tunnel', 'nests', 'lit', 'down'] as const) for (const late of [0, 2] as const) for (const n of listen(tune, 90, scene({ where, level: 100, late, trains, lands: 55 })).flatMap((b) => b.notes)) {
 			const { pitches, up } = from(sounds[n.sound], n.pitches);
 			expect(ready.get(`${n.sound} ${pitches}`) ?? 0, `${where} ${n.sound} ${n.pitches}`).toBeGreaterThan(n.lasts * 0.98 * 2 ** (up / 12));
 		}

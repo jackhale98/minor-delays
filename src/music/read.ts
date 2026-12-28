@@ -12,7 +12,7 @@
 //   C     E4 G4 C5
 //
 //   [rides]                how many phrases a ride has room for, and which they are. A + lets in the rows marked +
-//   3  t1 t2 t4+
+//   3  t1 t2 t4+            two lines with the same number take turns
 //
 //   [t1]                   a piece
 //   from 40 brush          the brush joins when things reach 40 out of 100
@@ -53,7 +53,7 @@ export interface Piece {
 	trains: number;
 	notes: Record<string, (string | number)[]>;
 }
-export interface Tune { speed: number; beat: number; bar: number; band: Record<string, Player>; chords: Record<string, Pitch[]>; rides: Record<number, string[]>; pieces: Record<string, Piece>; notes: Record<string, (string | number)[]> }
+export interface Tune { speed: number; beat: number; bar: number; band: Record<string, Player>; chords: Record<string, Pitch[]>; rides: Record<number, string[][]>; pieces: Record<string, Piece>; notes: Record<string, (string | number)[]> }
 /** What each sound is made of: what kind of thing it is, then its settings. */
 export type Sounds = Record<string, { is: string } & Record<string, number[] | string>>;
 
@@ -155,7 +155,7 @@ export function readTune(text: string, line = ''): Tune {
 	const tune: Tune = { speed: number(about, 'speed', 100), beat: number(about, 'beat', 4), bar: number(about, 'bar', 4), band: {}, chords: {}, rides: {}, pieces: {}, notes: about };
 	for (const [name, [sound, loud, side, room]] of Object.entries({ ...notes(find(own.blocks, 'band')), ...notes(find(theirs.blocks, 'band')) })) tune.band[name] = { sound: String(sound), loud: Number(loud ?? 50), side: Number(side ?? 0), room: Number(room ?? 0) };
 	for (const [name, tones] of Object.entries({ ...notes(find(own.blocks, 'chords')), ...notes(find(theirs.blocks, 'chords')) })) tune.chords[name] = tones.map((t) => pitch(String(t)) ?? NaN);
-	for (const [size, order] of Object.entries(notes(find(all, 'rides')))) tune.rides[Number(size)] = order.map(String);
+	for (const line of find(all, 'rides')) if (line.trim()) { const [size, ...order] = words(line); (tune.rides[Number(size)] ??= []).push(order); }
 	for (const block of all) if (!['band', 'chords', 'rides'].includes(block.name)) tune.pieces[block.name] = readPiece(block, tune);
 	return tune;
 }

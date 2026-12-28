@@ -8,7 +8,7 @@ import type { BoardRow } from '../src/trains/types.ts';
 
 // What the music is told as the real game goes on, and when there's any sound at all. The band is a pretend one that writes down what it hears.
 
-const NOON = '2026-12-29T17:00:00Z', NIGHT = '2026-12-29T08:30:00Z', stations = lines.get(home.line)!.line.stations;
+const NOON = '2026-12-29T17:00:00Z', EVENING = '2026-12-30T02:00:00Z', NIGHT = '2026-12-29T08:30:00Z', stations = lines.get(home.line)!.line.stations;
 let heard: Scene[], room: number[], speakers: Pretend[], asked: number, loaded: number, hidden: boolean, kept: Map<string, string>;
 
 /** A phone's sound: its clock only goes while it's running, and a call can stop it. */
@@ -28,7 +28,7 @@ class Pretend {
 	#node() { const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} }), node: Record<string, unknown> = { connect: (to: unknown) => to, start() { asked++; }, stop() {} }; for (const k of ['gain', 'frequency', 'threshold', 'knee', 'ratio', 'attack', 'release']) node[k] = param(); return node; }
 	createGain() { return this.#node(); } createOscillator() { return this.#node(); } createDynamicsCompressor() { return this.#node(); }
 }
-const canvas = () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: (_, name) => (/Gradient/.test(String(name)) ? () => ({ addColorStop() {} }) : /ImageData/.test(String(name)) ? (...a: number[]) => ({ data: new Uint8ClampedArray((a.at(-2) || 1) * (a.at(-1) || 1) * 4) }) : () => {}), set: () => true }) });
+const canvas = () => ({ width: 0, height: 0, toDataURL: () => '', getContext: () => new Proxy({}, { get: (_, name) => (/Gradient/.test(String(name)) ? () => ({ addColorStop() {} }) : /ImageData/.test(String(name)) ? (...a: number[]) => ({ data: new Uint8ClampedArray((a.at(-2) || 1) * (a.at(-1) || 1) * 4) }) : () => {}), set: () => true }) });
 beforeEach(() => {
 	heard = []; room = []; speakers = []; asked = 0; loaded = 0; hidden = false; kept = new Map();
 	vi.resetModules();
@@ -66,6 +66,8 @@ const heal = (game: Game) => { if (game.run) game.run.health = game.run.full; };
 const until = async (game: Game, what: () => boolean, seconds = 400) => { for (let t = 0; t < seconds && !what(); t += 0.25) { heal(game); if (game.screen === 'choose') { game.settled = true; game.choose(game.offers[0]!); } await wait(0.25); } expect(what()).toBe(true); };
 async function board(game: Game): Promise<void> {
 	await until(game, () => game.message.endsWith(' train'));
+	const { player, room } = game.run!.fight!;
+	player.x = game.content.rooms[room]!.doors![0]!;
 	game.controls.key('KeyW', true);
 	await until(game, () => game.title.startsWith('Next stop'), 15);
 	game.controls.key('KeyW', false);
@@ -191,6 +193,93 @@ describe('what the music follows', () => {
 		}
 		expect(room.every((s) => s > 1.6)).toBe(true);
 	});
+	describe('past stations that are lit', () => {
+		const at = stations.findIndex((s) => s.id === home.station), quiet = fightContent.shifts.loads.quiet!.name;
+		/** Three lit stations ahead, and a quiet car to walk onto. */
+		async function sit(): Promise<Game> {
+			kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: stations.slice(at, at + 4).map((s) => s.id), weapon: '', seen: [], quiet: false, skips: 0 }));
+			const game = await open(EVENING);
+			game.touched();
+			await until(game, () => game.message === `${stations.at(-1)!.name} train` && game.cars.some((c) => c.load === quiet), 1800);
+			const { player, room } = game.run!.fight!;
+			player.x = game.content.rooms[room]!.doors![game.cars.findIndex((c) => c.load === quiet)]!;
+			game.controls.key('KeyW', true);
+			await until(game, () => game.run!.fight!.kind === 'car', 30);
+			game.controls.key('KeyW', false);
+			await wait(0.2);
+			expect(game.run!.fight!.calm).toBe(true);
+			return game;
+		}
+		const clock = () => speakers.at(-1)!.currentTime;
+		test('it rests, and starts on the dark when the lights stop', async () => {
+			const game = await sit(), { fight } = game.run!, lands = now().lands!, levels = new Set<number>();
+			expect(now()).toMatchObject({ where: 'sit', level: 0, late: 0, stops: false, every: fight!.length / 3 });
+			while (game.screen === 'play') { levels.add(now().level); expect(now().where).toBe('sit'); await wait(0.05); }
+			expect(Math.abs(clock() - lands)).toBeLessThan(0.15);
+			expect([...levels].slice(0, 3)).toEqual([0, 20, 40]);
+			// She can take as long as she likes to choose.
+			await wait(20);
+			expect(now()).toMatchObject({ where: 'sit', level: 60 });
+			expect(now().lands).toBeUndefined();
+			while (game.screen === 'choose') { game.settled = true; game.choose(game.offers[0]!); }
+			await wait(0.2);
+			expect(game.safe).toBe(false);
+			expect(now().where).toBe('ride');
+			expect(now().lands! - clock()).toBeCloseTo(game.run!.fight!.left, 0);
+		});
+		test('asked to stop, it\'s told right away where that is', async () => {
+			for (const after of [0.1, 3, 6.6, 9.4]) {
+				const game = await sit(), was = now().lands!, { every } = now();
+				await wait(after);
+				expect(game.near).toBe('Request stop');
+				asked = 0;
+				game.use();
+				expect(asked).toBeGreaterThan(0);
+				await wait(0.15);
+				const { lands, stops } = now();
+				expect(stops).toBe(true);
+				expect(((was - lands!) / every! + 0.01) % 1, `${after}`).toBeLessThan(0.03);
+				await until(game, () => game.run!.fight!.kind === 'stop' || game.screen !== 'play', 10);
+				expect(Math.abs(clock() - lands!), `${after}`).toBeLessThan(0.3);
+				await until(game, () => game.run!.fight!.kind === 'stop', 10);
+				await wait(0.2);
+				expect(now().where).toBe('lit');
+			}
+		});
+	});
+	test('whatever she opens at home, it plays on without the train, and is back with it after', async () => {
+		const game = await open(), id = home.station;
+		game.touched();
+		await wait(1);
+		const opens: [string, () => void, () => void][] = [
+			['read', () => game.open(id), () => game.putBack()],
+			['books', () => game.browse(), () => game.resume()],
+			['read', () => { game.browse(); game.open(id); }, () => { game.putBack(); game.resume(); }],
+			['map', () => { game.near = 'Map'; game.screen = 'map'; }, () => { game.settled = true; game.stepBack(); }],
+			['version', () => { game.screen = 'version'; }, () => game.later()]
+		];
+		for (const [screen, up, back] of opens) {
+			await until(game, () => now().where === 'platform' && now().lands! - speakers[0]!.currentTime > 12);
+			up();
+			expect(game.screen).toBe(screen);
+			const was = heard.length;
+			await wait(2);
+			expect([speakers[0]!.state, heard.length > was + 10, now().where, now().lands]).toEqual(['running', true, 'home', undefined]);
+			// Out of sight, or held upright, there's nothing to play to.
+			for (const [away, here] of [[() => { hidden = true; game.seen(); }, () => { hidden = false; game.seen(); }], [() => game.hold(true), () => game.hold(false)]] as const) {
+				away();
+				await wait(0.5);
+				expect([game.screen, speakers[0]!.state]).toEqual([screen, 'suspended']);
+				here();
+				await wait(0.5);
+				expect([game.screen, speakers[0]!.state]).toEqual([screen, 'running']);
+			}
+			back();
+			await wait(0.3);
+			expect([game.screen, speakers[0]!.state]).toEqual(['play', 'running']);
+		}
+		await until(game, () => now().where === 'platform');
+	});
 	test('a menu on the platform leaves the train out of it, and after the last train there isn\'t one', async () => {
 		const game = await open();
 		game.touched();
@@ -223,12 +312,20 @@ describe('what the music follows', () => {
 
 describe('the moment', () => {
 	const growth = (n: number, asleep = 0, nests = 0) => Array.from({ length: n + asleep + nests }, (_, i) => ({ dead: false, asleep: i >= n && i < n + asleep, nest: i >= n + asleep }));
-	const going = (fight: object, more: object = {}, run: object = {}): Going => ({ run: { fight: { time: 60, over: null, growth: [], left: 0, ...fight }, stations: ['a', 'b', 'c', 'd', 'e'], lit: ['b'], at: 1, home: 1, phase: 'fight', end: null, train: null, ...run }, shifts: fightContent.shifts, next: 'c', doors: null, load: undefined, ended: false, ...more }) as unknown as Going;
+	const going = (fight: object, more: object = {}, run: object = {}): Going => ({ run: { fight: { time: 60, over: null, growth: [], left: 0, length: 20, calm: false, ...fight }, stations: ['a', 'b', 'c', 'd', 'e'], lit: ['b'], at: 1, home: 1, going: [2], phase: 'fight', end: null, train: null, ...run }, shifts: fightContent.shifts, next: 'c', stops: false, doors: null, load: undefined, ended: false, ...more }) as unknown as Going;
 	test('each place has its music', () => {
 		for (const [kind, where] of [['home', 'home'], ['platform', 'platform'], ['stop', 'lit'], ['station', 'nests'], ['tunnel', 'tunnel'], ['car', 'ride']]) expect(moment(going({ kind }), null)!.where, kind).toBe(where);
 		expect(moment(going({ kind: 'car', over: 'down' }), 'ride')!.where).toBe('down');
 		expect(moment(going({ kind: 'car' }, { ended: true }, { end: 'gave-up' }), 'ride')!.where).toBe('down');
 		expect(moment(going({ kind: 'car' }, { ended: true }, { end: 'home' }), 'ride')!.where).toBe('home');
+	});
+	test('a train with its lights on isn\'t a fight, and every station adds something', () => {
+		const calm = (left: number, more: object = {}, over: string | null = null) => moment(going({ kind: 'car', calm: true, left, over }, more, { going: [2, 3, 4, 5], train: { load: 'quiet' } }), 'sit')!;
+		expect(calm(20)).toEqual({ where: 'sit', level: 0, late: 0, left: 20, every: 5, stops: false });
+		expect([calm(15.1), calm(15), calm(4.9), calm(-0.01, {}, 'arrived')].map((m) => m.level)).toEqual([0, 20, 60, 80]);
+		expect(calm(4, { stops: true }).stops).toBe(true);
+		expect(calm(0, {}, 'arrived')).not.toHaveProperty('left');
+		expect(calm(4, { ended: true }).where).toBe('down');
 	});
 	test('more growth is more music, and at home more lights are', () => {
 		const at = (n: number, kind = 'car') => moment(going({ kind, growth: growth(n) }), null)!.level;
