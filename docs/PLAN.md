@@ -77,7 +77,7 @@ The map looks like the T's: thick colored lines, white stops, the branches where
 *Being drawn now, so this may change:*
 
 - Every subway line is on it from the first day, dark until it can be played. You open one line at a time.
-- Home is in the middle and the dark lines run out from it. Its bulbs are the trains running now, like the real map made of light bulbs at Maverick. One request covers every subway line, sent only while the map is open. There were 100 trains out when this was tried on a Monday morning.
+- Home is in the middle and the dark lines run out from it. The map's bulbs are the trains running now, like the real map made of light bulbs at Maverick. One request covers every subway line, sent only while the map is open. There were 100 trains out when this was tried on a Monday morning.
 - Menus are made of things from a station. Tickets are for choosing, paper is for reading, and the amber board only ever shows train times.
 
 ### Home
@@ -98,13 +98,16 @@ The owner's idea: what you pick up on a trip is yours for good once you've ridde
 
 *Suggested, not agreed:*
 
-- **Home.** Ride back with your powers and one of them goes on the workbench. Every shift starts with one from the workbench, so trips home give you more ways to start while the numbers stay the same.
-- **Camp.** Set one up at any station you've lit. It keeps your powers, your health and your place, and you carry on with whatever trains are running that night or next week. It's free, and you have one at a time.
-- **Going down** costs the powers you're carrying. Stations stay lit, the workbench keeps what's on it, and the camp stays where it is.
-- **You never have to clear the same stretch twice.** A shift can start from your camp as well as from home.
-- **The way back is one ride,** a minute at most from anywhere on the line. You need a real train for it. On a weekday that's 4 or 5 minutes away at rush hour and up to 13 from Wonderland near midnight. Hold the platform until it comes, or camp.
+- **Bring one back for each station you light.** Light a station, ride home, and a power you're carrying goes on the workbench. Light two and it's two. A trip that lights nothing brings nothing back, so there's no point riding out and back to collect them.
+- **You leave home with one power from the workbench.** More on the bench means more ways to start, and the numbers stay the same.
+- **Camp is the save you can see.** Do it at any lit station, and carry on later with whatever trains are running then. You pack it up when you go, so it holds one trip, and nothing can be taken from it twice. The game still saves at every platform in case your phone dies.
+- **Going down** costs the powers you're carrying. Stations you've lit stay lit, and the workbench keeps what's on it.
+- **Lit stretches are one ride.** Going out or coming home, you can stay on past every station you've lit, for a minute at most. Or stop at each one and earn a power, as you do now.
+- **After the last train,** camp until morning or walk home.
 
-Going the whole way from State in one shift, the test bot wins about 85% of the time at three stops, two thirds at five, a third at seven and a fifth at Wonderland. Camps are what should bring the far end within reach.
+To try both ways: whether you can skip the wait for the train home. If you can, nobody is ever stuck, but the camp matters less. The wait is 4 or 5 minutes at rush hour on a weekday, and up to 13 from Wonderland near midnight.
+
+Going the whole way from State in one shift, the test bot wins about 85% of the time at three stops, two thirds at five, a third at seven and a fifth at Wonderland. Bringing powers home is what should put the far end within reach.
 
 ### Beyond the stations
 
@@ -310,7 +313,7 @@ Each stage ends with you playing it, and the next one starts only when you say y
 | --- | --- | --- |
 | 1. Groundwork | The structure above, bots, gallery and recorded train days. The feel test is rebuilt on it and put online with live trains | It feels as good as the feel test on your phone, and a new weapon and an Orange Line station go in using files alone |
 | 2. Look | The main character moving and fighting, one enemy, one car, State, Maverick, the map and menus, a landing page, one book page, first sounds | You'd show it to a friend without explaining it |
-| 3. One full shift | State to Aquarium and Maverick, finished: home, camps, first boss, survivors, books, saves | You lose and want to go straight back in |
+| 3. One full shift | State to Aquarium, Maverick and Airport, finished: home, first boss, survivors, books, saves | You lose and want to go straight back in |
 | 4. The Blue Line | All 12 stations, three bosses, alerts, the after-hours shift, tablet and desktop, installing it as an app | Someone who has never seen it plays without help |
 | 5. More lines | Sync by passkey, the first place beyond a station, then the Orange Line | The line went in without touching the rules |
 

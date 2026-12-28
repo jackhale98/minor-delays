@@ -332,6 +332,7 @@ describe('the device', () => {
 		kept.set('minor-delays.save', JSON.stringify({ version: 1, lit: { [LINE]: old }, weapon: '', seen: [], quiet: false }));
 		const game = await open(NOON);
 		expect(game.lit).toEqual([...old, HOME]);
+		expect(game.homeName).toBe(stations[at]!.name);
 	});
 	test('a full one doesn\'t stop the game', async () => {
 		const game = await open(NOON);
