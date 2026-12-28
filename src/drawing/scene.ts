@@ -299,7 +299,7 @@ export class Scene {
 	}
 	#thing(run: Run, fight: Fight, t: ThingHere): void {
 		const g = this.#g, { health } = this.content.things[t.kind]!, drawing = this.#dressed?.layout.looks?.[t.kind] ?? t.kind, how = frameOf(t.health, health, this.#unread && !this.calm && !!this.art.things[drawing]!.frames.glint, fight.time), worn = selling(this.art.things[drawing]!.frames, this.#sold, this.#enough) ?? (how === 'whole' ? this.#way(drawing, t) : how), s = this.#sprites.still('things', drawing, worn);
-		if (!this.art.things[t.kind]!.notes.rise) this.#shadow(t.x, t.y + 1, t.size * 2 + 4);
+		if (!this.art.things[t.kind]!.notes.rise) this.#shadow(t.x, t.y + note(this.art.things[drawing]!.notes, 'shadow', 1), t.size * 2 + 4);
 		// Anything fixed is as dark as the wall behind it, until a lamp reaches it or the station comes back on.
 		const bright = !this.#dressed || this.#dressed.bright || !!this.#dressed.layout.light?.bright || this.#room!.lamps.some((l) => Math.abs(l.x - t.x) < l.reach && (t.y < fight.top + 36 || Math.hypot(l.x - t.x, l.y - t.y) <= l.reach));
 		// Some things aren't the same afterwards: the switch is up, and nothing is holding the gate.
@@ -332,7 +332,7 @@ export class Scene {
 			g.globalAlpha /= 0.6;
 			this.#put(this.#sprites.still('enemies', e.kind, name, this.#growing.left(e), 'soft'), x, y);
 		};
-		if (deep) wading(g, x, y, Math.round(s.image.height * (e.asleep ? 0.25 : 0.4)), s.image.width - 4, this.#wet(deep), palette, fight.time, this.calm, it);
+		if (deep) wading(g, x, y, Math.round(s.image.height * (e.asleep ? 0.25 : 0.4)) + 3, s.image.width - 4, this.#wet(deep), palette, fight.time, this.calm, it);
 		else { this.#shadow(x, y, rooted ? size * 2.6 : usual.width - 3); it(); }
 		g.globalAlpha = 1;
 		if (e.asleep) { const z = (fight.time + e.phase) % 2; if (z < 1.3) block(g, '#cfe0d8', x + 4 + z * 2, y - s.image.height - 2 - z * 5, 2, 1); }

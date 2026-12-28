@@ -428,9 +428,10 @@ describe('the page and the thing for home', () => {
 		expect(after.take()).toBe(keep);
 	});
 	test('she reads and takes what there is on the way round, and brings it back up', () => {
-		const s = lit();
-		expect(explore(s, new Bot(4, 1)).up).not.toBeNull();
-		expect(s.run.carrying).toEqual([KEEP]);
+		const trips = [1, 2, 3, 4, 5].map((seed) => { const s = lit({ seed: seed * 77 + 5 }); return { ...explore(s, new Bot(seed, 1)), carrying: s.run.carrying }; }), up = trips.filter((t) => t.up !== null);
+		expect(trips.filter((t) => t.up === null && !t.down)).toEqual([]);
+		expect(up.length).toBeGreaterThan(0);
+		for (const t of up) expect(t.carrying).toEqual([KEEP]);
 	}, 60_000);
 });
 

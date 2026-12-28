@@ -7,13 +7,13 @@
   "flooded-bunks": {
     "width": 360, "floor": ["floor"],
     "bays": [["brick"], ["bunks"], ["bunks"], ["brick-two"], ["brick"], ["brick-two"]],
-    "also": [{"draw": "blue-car/kettle", "x": 8, "y": 16}, {"draw": "bulb", "x": 284, "y": 9}],
+    "also": [{"draw": "blue-car/kettle", "x": 8, "y": 16}, {"draw": "bulb", "x": 270, "y": 9}, {"draw": "bulb", "x": 332, "y": 9}],
     "looks": {"guidebook": "guidebook-desk"}
   },
   "flooded-pumps": {
     "width": 440, "floor": ["floor"],
     "bays": [["gauges"], ["pipes"], ["pipes"], ["gauges"], ["pipes"], ["brick"], ["pipes"]],
-    "also": [{"draw": "bulb", "x": 24, "y": 9}, {"draw": "bulb", "x": 326, "y": 9}, {"draw": "damp", "x": 250, "y": 130}]
+    "also": [{"draw": "bulb", "x": 24, "y": 9}, {"draw": "bulb", "x": 326, "y": 9}, {"draw": "bulb", "x": 404, "y": 9}, {"draw": "damp", "x": 250, "y": 130}]
   },
   "flooded-tank": {
     "width": 380, "floor": ["floor"],
@@ -33,7 +33,7 @@
   },
   "flooded-boat": {
     "width": 420, "floor": ["floor"],
-    "bays": [["arch"], ["brick"], ["brick-two"], ["arch"], ["brick"], ["arch"]],
+    "bays": [["arch"], ["brick"], ["brick-two"], ["arch"], ["brick"], ["brick-two"]],
     "also": [{"draw": "blue-car/weed-long", "x": 72, "y": 0}, {"draw": "blue-car/mussels", "x": 150, "y": 0}, {"draw": "blue-car/weed", "x": 250, "y": 0}, {"draw": "bulb", "x": 206, "y": 9}, {"draw": "bulb", "x": 384, "y": 9}]
   },
   "flooded-arches": {
