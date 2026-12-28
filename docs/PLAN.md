@@ -166,7 +166,7 @@ The owner's idea, to try: **the train home is a real one, and you wait for it.**
 
 *Suggested, not agreed:*
 
-- **You get one or the other at a stop,** depending on what your train was carrying. The growth itself pays nothing, so there's nothing to farm on a platform.
+- **What you get at a stop depends on what your train was carrying.** One train in three has a ticket on it, and there's only ever one at a stop. The rest is cards. The owner found tickets too common when half the trains had up to three. The growth itself pays nothing, so there's nothing to farm on a platform.
 - **Fare cards are spent at the workbench.** Everybody in Boston has one in a drawer. One might have 35 cents on it and the next $6.10, and there's more on the ones farther out.
 - **Tickets are spent at an old fare machine,** at home. People were carrying them when they left. The real zones run from 1A to 10, and the farther out you find one, the higher its zone. They buy things like more health, a second dash, a faster charge, getting up once after you go down. The best ones need a high zone.
 

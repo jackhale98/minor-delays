@@ -11,16 +11,16 @@ export interface Purse { cents: number; /** How many tickets for each zone, by i
 
 const every = (content: FightContent, ok: (f: Find) => boolean = () => true) => Object.keys(content.finds).filter((id) => { const f = content.finds[id]!; return !f.hidden && ok(f); });
 /** What's being carried, by the service a train runs. The same one carries the same thing for everyone, on the feed or the timetable. On foot it's whatever's lying in the tunnels. */
-export const cargo = (content: FightContent, service: string | null): string => (service === null ? settled('', every(content, (f) => !!f.onFoot)) : settled(service, every(content)))!;
+export const cargo = (content: FightContent, service: string | null): string => (service === null ? settled('', every(content, (f) => !!f.onFoot)) : settled(service, every(content).flatMap((id) => Array.from({ length: content.finds[id]!.trains ?? 1 }, (_, i) => `${id}/${i}`)))!.split('/')[0])!;
 /** Whether something from a save is really a find. */
 export function isFind(content: FightContent, f: unknown): f is Found {
 	const { find, worth } = (f ?? {}) as Partial<Found>, w = typeof find === 'string' ? content.finds[find]?.worth : undefined;
 	return !!w && Number.isSafeInteger(worth) && worth! >= 0 && (w.do !== 'zone' || worth! < w.zones.length);
 }
 
-/** Finds something at the stop you've just come to. There's more to find farther from home. */
-export function look(content: FightContent, run: Run): Found {
-	const find = cargo(content, run.train?.service ?? null), { worth } = content.finds[find]!, far = run.out[run.at]!;
+/** Finds something at the stop you've just come to, after `had` other things there. There's more to find farther from home. */
+export function look(content: FightContent, run: Run, had = 0): Found {
+	const best = cargo(content, run.train?.service ?? null), find = had < (content.finds[best]!.most ?? Infinity) ? best : cargo(content, null), { worth } = content.finds[find]!, far = run.out[run.at]!;
 	if (worth.do === 'cents') return { find, worth: Math.round(between(run, worth.from, worth.to + far * worth.perMinute) / 5) * 5 };
 	return { find, worth: Math.min(worth.zones.length - 1, Math.floor(far / worth.every) + (random(run) < worth.luck ? 1 : 0)) };
 }

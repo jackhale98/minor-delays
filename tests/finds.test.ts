@@ -16,10 +16,10 @@ const finds = (find: string, minutes: number) => Array.from({ length: 200 }, (_,
 const mean = (all: number[]) => all.reduce((a, b) => a + b, 0) / all.length;
 
 describe('what a train carries', () => {
-	test('is the same for everyone, and about as often one as the other', () => {
+	test('is the same for everyone, and one in three has tickets', () => {
 		const all = trips.map((t) => cargo(fightContent, t));
 		expect(trips.map((t) => cargo(fightContent, t))).toEqual(all);
-		for (const find of [CARD, TICKET]) expect(all.filter((c) => c === find).length / all.length).toBeCloseTo(0.5, 0);
+		expect(all.filter((c) => c === TICKET).length / all.length).toBeCloseTo(1 / 3, 1);
 	});
 	test('there\'s something to find on foot', () => expect(cargo(fightContent, null)).toBe(CARD));
 	test('is worth more farther out', () => {
@@ -47,6 +47,8 @@ describe('a trip', () => {
 		const loads = Object.keys(fightContent.shifts.loads), amounts = loads.map((load) => { const s = start(); board(s, { service: tripWith(TICKET), load }); arrive(s); return s.run.found.length; });
 		expect(amounts).toEqual(loads.map((l) => fightContent.shifts.loads[l]!.finds));
 		expect(amounts).toEqual([1, 2, 3]);
+		// However full it is, there's only ever one ticket.
+		for (const [i, load] of loads.entries()) { const s = start(); board(s, { service: tripWith(TICKET), load }); arrive(s); expect(s.run.found.map((x) => x.find)).toEqual([TICKET, ...Array(i).fill(CARD)]); }
 		for (const pick of [0, 1]) {
 			const s = start();
 			board(s, { loads: ['quiet', 'busy', 'packed', 'quiet', 'busy', 'packed'], cars: ['1', '2', '3', '4', '5', '6'] });
