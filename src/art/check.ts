@@ -4,14 +4,14 @@ import { calls, type Camp, type Rooms, type Shades } from './places.ts';
 import { type Outside, pieces } from './trains.ts';
 
 export type Folder = Record<string, Sheet>;
-export interface Art { palette: Palette; people: Folder; weapons: Folder; tools: Folder; enemies: Folder; things: Folder; /** The colors of every letter in a place, each place's drawings by name, and how they're strung together. */ shades: Shades; places: Record<string, Record<string, Frame>>; rooms: Record<string, Rooms>; /** How each line's cars look from the platform. */ trains: Record<string, Outside>; /** What people have brought to whichever station is home. */ home: { sheet: Record<string, Frame>; camp: Camp } }
+export interface Art { palette: Palette; people: Folder; weapons: Folder; tools: Folder; enemies: Folder; things: Folder; /** What's marked on the map at home, and the drawings taped to it. */ map: Folder; notes: Folder; /** The colors of every letter in a place, each place's drawings by name, and how they're strung together. */ shades: Shades; places: Record<string, Record<string, Frame>>; rooms: Record<string, Rooms>; /** How each line's cars look from the platform. */ trains: Record<string, Outside>; /** What people have brought to whichever station is home. */ home: { sheet: Record<string, Frame>; camp: Camp } }
 
 /** The frames each kind of art can't do without. */
-const NEEDS = { people: ['stand1', 'walk1'], weapons: ['down', 'level', 'kick'], enemies: ['move1'], things: ['whole'] } as const;
-const TOOLS = { lantern: ['low', 'some', 'more', 'full'], cell: ['whole', 'lit'] };
+const NEEDS = { people: ['stand1', 'walk1'], weapons: ['down', 'level', 'kick'], enemies: ['move1'], things: ['whole'], notes: ['whole'] } as const;
+const TOOLS = { lantern: ['low', 'some', 'more', 'full'], cell: ['whole', 'lit'] }, MARKS = { home: ['far', 'near'], camp: ['whole'], trouble: ['whole'] };
 
-/** Everything wrong with the art, as sentences. */
-export function checkArt(art: Art, content: FightContent): string[] {
+/** Everything wrong with the art, as sentences. `notes` are the ones on the map. */
+export function checkArt(art: Art, content: FightContent, notes: readonly string[] = []): string[] {
 	const problems: string[] = [], say = (text: string) => void problems.push(text);
 	const { palette, shades, places, rooms, trains, home, ...folders } = art;
 	for (const [letter, all] of Object.entries(shades)) for (const c of all) if (!palette[c] && !shades[c]) say(`art/shades: ${letter} turns into ${c}, which isn't in the palette.`);
@@ -50,6 +50,8 @@ export function checkArt(art: Art, content: FightContent): string[] {
 		if (t.wet && art.things[id] && !art.things[id].notes.water?.every((letter) => palette[letter])) say(`art/things/${id}: something wet needs a "water" note with two letters from the palette.`);
 	}
 	for (const [id, names] of Object.entries(TOOLS)) need('tools', id, names);
+	for (const [id, names] of Object.entries(MARKS)) need('map', id, names);
+	for (const id of notes) need('notes', id, NEEDS.notes);
 	for (const [id, { notes, frames }] of Object.entries(art.people)) {
 		need('people', id, NEEDS.people);
 		if (typeof notes.feet?.[0] !== 'number') say(`art/people/${id}: it needs a "feet" note, the column between the feet.`);

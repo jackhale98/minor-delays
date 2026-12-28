@@ -1,0 +1,10 @@
+# A barrier, at a station with a real alert.
+
+[whole]
+kkkkkkkkkkkkk
+kyyykkkyyykkk
+kyykkkyyykkyk
+kykkkyyykkyyk
+kkkkkkkkkkkkk
+.k.........k.
+kkk.......kkk

@@ -1,7 +1,7 @@
 import type { Direction, Line, Timetable } from '../content/types.ts';
 import { board, remember } from '../trains/board.ts';
 import type { LiveAlert } from '../trains/alerts.ts';
-import type { MbtaFeed } from '../trains/mbta.ts';
+import type { MbtaFeed, Route, Spot } from '../trains/mbta.ts';
 import { type ShiftKind, shiftKind } from '../trains/shift.ts';
 import { runningTime, scheduled } from '../trains/timetable.ts';
 import type { TimetableStore } from '../trains/timetable-store.ts';
@@ -29,27 +29,49 @@ export function dots(line: Line, timetable: Timetable, now: number, live: LiveTr
 export type FeedState = 'looking' | 'live' | 'timetable';
 /** How old an answer can be and still count as live. */
 const FRESH = 75e3;
+/** How long to leave between two requests for where the trains are, whichever they're for. */
+const APART = 2e4;
+/** Whether to ask again now, with `last` the latest request of either kind. One whose own answer is too old to show doesn't wait its turn. */
+export const due = (one: { asked: number }, last: number, real: number): boolean => real - last >= APART || real - one.asked >= FRESH;
+
+/** Every train on the map at once, in one request. Lines that aren't open have no timetable, so without an answer nobody knows where their trains are. */
+export class Subway {
+	#spots: Spot[] = [];
+	asked = -Infinity; #answered = -Infinity;
+	constructor(private routes: Route[], private feed: MbtaFeed) {}
+	spots(real: number): Spot[] | null { return real - this.#answered < FRESH ? this.#spots : null; }
+	async look(real: number): Promise<void> {
+		this.asked = real;
+		try { this.#spots = await this.feed.spots(this.routes); this.#answered = Date.now(); } catch { /* they're left off */ }
+	}
+}
 
 /** One line, as it really is right now. It asks the MBTA only when told to, and always has the timetable to fall back on. */
 export class Railway {
 	#trips: LiveTrip[] | null = null;
-	#asked = -Infinity; #answered = -Infinity;
+	asked = -Infinity; #answered = -Infinity;
+	/** Whether it's asking now, and heard back the time before. */
+	#asking = false;
 	#trains: Train[] = []; #trainsAt = -Infinity;
 	alerts: LiveAlert[] = []; #alertsAt = -Infinity;
 	#tried = false;
 	constructor(readonly line: Line, private feed: MbtaFeed, private store: TimetableStore) {}
 
 	get timetable(): Timetable { return this.store.current(); }
-	state(real: number): FeedState { return real - this.#answered < FRESH ? 'live' : this.#tried ? 'timetable' : 'looking'; }
+	/** While a new answer's on its way, one that's a little too old still counts, so the board doesn't change twice in a second. */
+	state(real: number): FeedState { return real - this.#answered < FRESH * (this.#asking ? 3 : 1) ? 'live' : this.#tried ? 'timetable' : 'looking'; }
 	/** What the feed last said, if it's recent enough to go by. */
 	live(real: number): LiveTrip[] | null { return this.state(real) === 'live' ? this.#trips : null; }
 
 	/** Asks where the trains are, at most once in `every` milliseconds. */
-	async look(real: number, every = 2e4): Promise<void> {
-		if (real - this.#asked < every) return;
-		this.#asked = real;
+	async look(real: number, every = APART): Promise<void> {
+		if (real - this.asked < every) return;
+		// Only if it answered last time. With no connection it would seem to come back at every try.
+		this.#asking = this.#answered >= this.asked;
+		this.asked = real;
 		try { this.#trips = remember(this.#trips ?? [], await this.feed.trips(), real); this.#answered = Date.now(); } catch { /* the timetable carries on */ }
 		this.#tried = true;
+		this.#asking = false;
 	}
 	/** Alerts change slowly, so once a minute is plenty. */
 	async lookForAlerts(real: number): Promise<void> {

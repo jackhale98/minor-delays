@@ -1,7 +1,8 @@
 import type { Input } from '../rules/state.ts';
 
 type Button = 'dash' | 'special' | 'bait' | 'use';
-export type Choice = 'back' | 'choose' | 'next' | 'last';
+export type Choice = 'back' | 'choose' | 'left' | 'right' | 'up' | 'down';
+type Pad = Pick<Gamepad, 'buttons'> & { axes?: readonly number[] };
 const MOVES: Record<string, [number, number]> = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
 const KEYS: Record<string, Button> = { Space: 'dash', KeyJ: 'dash', KeyK: 'special', KeyE: 'special', KeyL: 'bait', KeyQ: 'bait', KeyF: 'use', Enter: 'use' };
 /** On a controller: A dashes, X or the right trigger is the power, B or the left trigger is bait, and Y uses what's in reach. */
@@ -41,22 +42,23 @@ export class Controls {
 	letGo(): void { this.stick = null; this.#pressed.clear(); this.#keys.clear(); }
 	mustLetGo(): void { this.#mustLetGo = true; }
 
-	/** The controller's buttons that have just gone down. */
-	#fresh(pad: Pick<Gamepad, 'buttons'> | null | undefined): number[] {
-		const on = new Set(pad?.buttons.flatMap((b, i) => (b.pressed ? [i] : [])) ?? []), fresh = [...on].filter((i) => !this.#padWas.has(i));
+	/** The controller's buttons that have just gone down. Pushing the stick well over counts as its arrows, 12 to 15. */
+	#fresh(pad: Pad | null | undefined): number[] {
+		const [x = 0, y = 0] = pad?.axes ?? [], arrows = [y < -0.6, y > 0.6, x < -0.6, x > 0.6].flatMap((on, i) => (on ? [12 + i] : []));
+		const on = new Set([...(pad?.buttons.flatMap((b, i) => (b.pressed ? [i] : [])) ?? []), ...arrows]), fresh = [...on].filter((i) => !this.#padWas.has(i));
 		this.#padWas = on;
 		return fresh;
 	}
 	/** Reads any controller during a fight. Returns whether its menu button was just pressed. */
-	pad(pad: Pick<Gamepad, 'buttons'> | null | undefined): boolean {
+	pad(pad: Pad | null | undefined): boolean {
 		const fresh = this.#fresh(pad);
 		for (const i of fresh) if (PAD[i]) this.press(PAD[i]);
 		return fresh.includes(9);
 	}
-	/** Reads any controller while a menu is up: back, choose, or move along by one. */
-	menu(pad: Pick<Gamepad, 'buttons'> | null | undefined): Choice | null {
+	/** Reads any controller while a menu is up. A chooses, and B or the menu button goes back. */
+	menu(pad: Pad | null | undefined): Choice | null {
 		const fresh = this.#fresh(pad), any = (...of: number[]) => of.some((i) => fresh.includes(i));
-		return any(9) ? 'back' : any(0) ? 'choose' : any(13, 15) ? 'next' : any(12, 14) ? 'last' : null;
+		return any(1, 9) ? 'back' : any(0) ? 'choose' : any(12) ? 'up' : any(13) ? 'down' : any(14) ? 'left' : any(15) ? 'right' : null;
 	}
 	/** What's being asked for now. Buttons are handed over once. */
 	read(axes: readonly number[] = []): Input & { use?: boolean } {

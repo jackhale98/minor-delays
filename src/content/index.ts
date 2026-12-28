@@ -5,6 +5,7 @@ import type { Load } from '../trains/types.ts';
 import where from '../../content/home.json' with { type: 'json' };
 import { checkHome, checkLine, checkShared } from './check.ts';
 import { checkFight, checkPlaces, fightContent } from './fight.ts';
+import { checkMap, drawn, ground, notes, system } from './map.ts';
 import type { Home, Line, LineFolder, StationFacts, Timetable } from './types.ts';
 
 // Every folder in content/lines is a line. Adding one adds it to the game: nothing here names any of them.
@@ -28,6 +29,11 @@ function readLines(): Map<string, LineFolder> {
 
 export const lines = readLines();
 export const home: Home = where;
+/** The lines you can ride, which are the ones the map opens. Trips only start from home, so a line with nothing but a folder has to wait. */
+export const ridden = (all: Map<string, LineFolder>): Map<string, LineFolder> => new Map([...all].filter(([id]) => id === home.line));
+export const rideable = ridden(lines);
+/** The map on the wall at home: every line there is, and the ones you can ride. */
+export const map = system(drawn, rideable, notes);
 
 /** Everything real trains can bring, which content/shifts.json has to cover. The compiler keeps these complete. */
 const KINDS: Record<ShiftKind, true> = { rush: true, day: true, late: true, owl: true }, LOADS: Record<Load, true> = { quiet: true, busy: true, packed: true }, ALERTS: Record<AlertKind, true> = { dark: true, held: true, live: true };
@@ -38,6 +44,7 @@ export const contentProblems = (): string[] => [
 	...checkHome(home, lines),
 	...checkShared(lines),
 	...[...lines.values()].flatMap((folder) => [...checkLine(folder), ...checkPlaces(fightContent, folder.line.name, folder.line.stations.map((s) => s.id), folder.places)]),
-	...checkFight(fightContent, REAL)
+	...checkFight(fightContent, REAL),
+	...checkMap(drawn, rideable, notes, ground)
 ];
 export { fightContent };

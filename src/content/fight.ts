@@ -3,7 +3,7 @@ import { hash } from '../rules/random.ts';
 import { amount, color, each, fields, flag, list, maybe, more, number, oneOf, parts, share, word } from './shape.ts';
 
 // Every file in these folders is a weapon, a power and so on, and its name is its id. Adding a file adds it to the game.
-const folder = <T>(files: Record<string, unknown>) => Object.fromEntries(Object.entries(files).map(([path, file]) => [path.slice(path.lastIndexOf('/') + 1, -5), file as T]).sort(([a], [b]) => (a! < b! ? -1 : 1))) as Record<string, T>;
+export const folder = <T>(files: Record<string, unknown>) => Object.fromEntries(Object.entries(files).map(([path, file]) => [path.slice(path.lastIndexOf('/') + 1, -5), file as T]).sort(([a], [b]) => (a! < b! ? -1 : 1))) as Record<string, T>;
 const only = <T>(files: Record<string, unknown>) => Object.values(files)[0] as T;
 
 export const fightContent: FightContent = {

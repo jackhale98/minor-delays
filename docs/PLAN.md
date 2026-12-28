@@ -383,7 +383,8 @@ New content is added on the left, and the rules stay put.
 | A car layout | One layout file | Every car number that draws it |
 | A station's own arena | One folder: landmark, arena, enemies, book page | The map, the board and the books |
 | A place beyond a station | One folder: its rooms, what's in them, what you need to get in | That station's stairs, and the map |
-| A line | One folder: colors, a standard station, standard cars, enemies, what its places are made of | Every station on that line, at once |
+| A line | One folder: colors, a standard station, standard cars, enemies, what its places are made of. Its shape on the map is already there | Every station on that line, at once |
+| A note on the map | One data file and its drawing | The map, up close, and that station's card |
 | A city | Its feed, its lines and its timetable | The same game |
 
 **Every station works before it's special.** A station with no folder of its own uses its line's standard one, with its real name, passport picture and book page. So a whole line can open early, and stations grow in three steps: standard, then one landmark feature, then a full arena.

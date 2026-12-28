@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { HOME } from '../src/bots/balance.ts';
 import { checkHome, checkLine, checkShared } from '../src/content/check.ts';
@@ -7,6 +8,12 @@ import type { LineFolder } from '../src/content/types.ts';
 test('all the content is sound', () => {
 	expect(lines.size).toBeGreaterThan(0);
 	expect(contentProblems()).toEqual([]);
+});
+
+test('CLAUDE.md only names folders and files there are', () => {
+	const named = [...readFileSync('CLAUDE.md', 'utf8').matchAll(/`((?:art|content|docs|feel-test|play|public|src|tests)\/[\w./-]*)`/g)].map((m) => m[1]!);
+	expect(named.length).toBeGreaterThan(10);
+	expect(named.filter((path) => !existsSync(path))).toEqual([]);
 });
 
 test('home has to be a station on a line there is', () => {

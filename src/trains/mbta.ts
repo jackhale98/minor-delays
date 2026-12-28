@@ -10,7 +10,7 @@ export interface Answer<A, I = unknown> { data: Row<A>[]; included?: Row<I>[] }
 
 const related = (row: Row<unknown>, name: string) => row.relationships?.[name]?.data?.id ?? null;
 const moment = (text: string | null | undefined) => (text ? Date.parse(text) : null);
-const stationOf = (line: Line, platform: string | null) => line.stations.findIndex((s) => platform !== null && (s.id === platform || s.platforms.includes(platform)));
+const stationOf = (line: Pick<Line, 'stations'>, platform: string | null) => line.stations.findIndex((s) => platform !== null && (s.id === platform || s.platforms.includes(platform)));
 
 /** Every train on the line, with the stations still ahead of it. Canceled trains have no times, so they drop out. */
 export function readTrips(line: Line, { data, included = [] }: Answer<Prediction, Times>): LiveTrip[] {
@@ -30,14 +30,29 @@ export function readTrips(line: Line, { data, included = [] }: Answer<Prediction
 /** What the MBTA says about a car, and what that is here. Anything else, such as NO_DATA_AVAILABLE, is nothing. */
 const CROWDS: Record<string, Load> = { EMPTY: 'quiet', MANY_SEATS_AVAILABLE: 'quiet', FEW_SEATS_AVAILABLE: 'busy', STANDING_ROOM_ONLY: 'packed', CRUSHED_STANDING_ROOM_ONLY: 'packed', FULL: 'packed' };
 
+/** How far off its next station a train is, in stations. */
+const away = (status: string) => (status === 'STOPPED_AT' ? 0 : status === 'INCOMING_AT' ? 0.2 : 0.5);
 /** Where the line's trains are, the numbers of their cars, and how full those are if it says. */
 export function readTrains(line: Line, { data }: Answer<Vehicle>): Train[] {
 	return data.flatMap((row) => {
 		const route = related(row, 'route'), station = stationOf(line, related(row, 'stop')), { current_status: status, direction_id: direction, carriages } = row.attributes;
 		if ((route !== null && route !== line.id) || station < 0) return [];
-		const away = status === 'STOPPED_AT' ? 0 : status === 'INCOMING_AT' ? 0.2 : 0.5;
 		const cars = (carriages ?? []).filter((c) => c.label);
-		return [{ trip: related(row, 'trip'), direction, station, away, cars: cars.map((c) => c.label), crowds: cars.map((c) => CROWDS[c.occupancy_status ?? ''] ?? null) }];
+		return [{ trip: related(row, 'trip'), direction, station, away: away(status), cars: cars.map((c) => c.label), crowds: cars.map((c) => CROWDS[c.occupancy_status ?? ''] ?? null) }];
+	});
+}
+
+/** A route and the stations its trains call at. A line's branches are routes of their own here, even where the MBTA gives them one id. */
+export type Route = Pick<Line, 'id' | 'stations'>;
+/** Where a train is on one of several routes, counted in stations: 2.5 is halfway between the third and the fourth. */
+export interface Spot { route: number; at: number; direction: Direction }
+/** Where every train is, on any of these routes. Where branches share a track it doesn't matter which one a train's on, so the first has it. */
+export function readSpots(routes: Route[], { data }: Answer<Vehicle>): Spot[] {
+	return data.flatMap((row) => {
+		const id = related(row, 'route'), platform = related(row, 'stop'), route = routes.findIndex((r) => r.id === id && stationOf(r, platform) >= 0);
+		if (route < 0) return [];
+		const { current_status: status, direction_id: direction } = row.attributes, station = stationOf(routes[route]!, platform);
+		return [{ route, direction, at: Math.min(routes[route]!.stations.length - 1, Math.max(0, station - (direction ? 1 : -1) * away(status))) }];
 	});
 }
 
@@ -78,6 +93,10 @@ export class MbtaFeed {
 	}
 	async trains(): Promise<Train[]> {
 		return readTrains(this.line, await this.#get(`/vehicles?filter[route]=${this.line.id}&fields[vehicle]=current_status,direction_id,carriages`));
+	}
+	/** Every train on all of these routes, in one request. */
+	async spots(routes: Route[]): Promise<Spot[]> {
+		return readSpots(routes, await this.#get(`/vehicles?filter[route]=${[...new Set(routes.map((r) => r.id))].join(',')}&fields[vehicle]=current_status,direction_id`));
 	}
 	async alerts(): Promise<LiveAlert[]> {
 		// Without activity=ALL the MBTA leaves out elevators and escalators.

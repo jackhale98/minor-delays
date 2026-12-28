@@ -1,5 +1,5 @@
 import { art } from '../art/index.ts';
-import { fightContent, home, lines } from '../content/index.ts';
+import { fightContent, home, lines, map } from '../content/index.ts';
 import { Scene, type TrainHere } from '../drawing/scene.ts';
 import type { TrainId } from '../drawing/trains.ts';
 import { across, atGap } from '../rules/cars.ts';
@@ -16,9 +16,11 @@ import { TimetableStore } from '../trains/timetable-store.ts';
 import type { BoardRow, StopTimes } from '../trains/types.ts';
 import { type Choice, Controls } from './controls.ts';
 import { PlatformTrains, twins } from './platform.ts';
-import { type Dot, dots, type FeedState, Railway } from './railway.ts';
+import { dots, due, type FeedState, Railway, Subway } from './railway.ts';
 import { deviceStore, keep, load } from './save.ts';
 import { Sounds } from './sound.ts';
+import { WallMap } from './wall-map.svelte.ts';
+import type { OnMap } from '../map/paint.ts';
 
 export type Screen = 'map' | 'weapons' | 'camp' | 'lit' | 'skip' | 'play' | 'paused' | 'choose' | 'fork' | 'end';
 /** What the button by something on a lit platform says. */
@@ -65,6 +67,9 @@ export class Game {
 	readonly #store = deviceStore();
 	readonly #stations = this.line.stations.map((s) => s.id);
 	readonly #railway: Railway;
+	/** The lines the map has asked about, home's among them, and all of them together. */
+	readonly #railways = new Map<string, Railway>();
+	readonly #subway = new Subway(map.runs.map((r) => ({ id: r.route, stations: r.stations })), new MbtaFeed(this.line));
 	readonly #clock = new PlatformClock();
 	readonly #sounds = new Sounds();
 	#scene: Scene | null = null;
@@ -98,8 +103,10 @@ export class Game {
 	save = $state(load(this.#store));
 	/** Whether the last save will still be there tomorrow. */
 	kept = $state(true);
-	/** What the map shows, brought up to date every second. */
-	feed = $state<FeedState>('looking'); kind = $state<ShiftKind>('day'); time = $state(''); dots = $state<Dot[]>([]); alert = $state<LiveAlert | null>(null);
+	feed = $state<FeedState>('looking'); kind = $state<ShiftKind>('day'); alert = $state<LiveAlert | null>(null);
+	/** The map at home, and what's on it: the trains, and the next one each way from here. They're brought up to date every second. */
+	readonly map = new WallMap(map, HOME);
+	dots = $state<OnMap[]>([]); ways = $state<{ to: string; when: string }[]>([]);
 	/** What's on screen during a fight. */
 	title = $state(''); progress = $state(0); message = $state(''); hint = $state(''); board = $state<BoardLine[]>([]); /** The two cars at the doorways, or the ones to choose from at a stop, from left to right. */ cars = $state<Car[]>([]); closed = $state(false); first = $state('');
 	/** The next train each way, if she can skip to it, and how many skips she has. */
@@ -112,12 +119,20 @@ export class Game {
 	found = $state(''); pockets = $state<string[]>([]); purse = $derived(this.#says(this.save.purse));
 
 	constructor() {
-		const { timetable } = lines.get(LINE)!, store = new TimetableStore(this.line, timetable, this.#store, undefined, '../');
-		this.#railway = new Railway(this.line, new MbtaFeed(this.line), store);
+		this.#railway = this.#on(LINE);
 		if (!fightContent.weapons[this.save.weapon] || fightContent.weapons[this.save.weapon]!.hidden) this.save.weapon = this.weapons[0]![0];
 		if (!this.lit.includes(HOME)) this.save.lit = [...this.save.lit, HOME];
 		this.#sounds.quiet = this.save.quiet;
+	}
+
+	/** A line's trains, from the first time anyone looks. */
+	#on(id: string): Railway {
+		const known = this.#railways.get(id);
+		if (known) return known;
+		const { line, timetable } = lines.get(id)!, store = new TimetableStore(line, timetable, this.#store, undefined, '../'), railway = new Railway(line, new MbtaFeed(line), store);
+		this.#railways.set(id, railway);
 		void store.refresh(Date.now());
+		return railway;
 	}
 
 	/** The shift as the rules have it. The screens don't need it, but tests do. */
@@ -136,6 +151,7 @@ export class Game {
 
 	/** Starts drawing. `calm` is for people who ask their device for less movement. */
 	start(canvas: HTMLCanvasElement, calm: boolean): () => void {
+		this.map.calm = calm;
 		this.#scene = new Scene(canvas, art, fightContent, calm);
 		let frame = 0;
 		const go = (t: number) => { this.#frame(t); frame = requestAnimationFrame(go); };
@@ -154,21 +170,51 @@ export class Game {
 
 	/** Once a second: the map, and a look at the feed while a choice depends on it. */
 	#second(): void {
-		// On the platform that includes a menu, for as long as it holds the trains.
-		const choosing = this.screen === 'map' || (this.#waiting && (this.screen === 'play' || (this.screen !== 'end' && this.#clock.holding(this.#now)))) || (this.screen === 'fork' && this.#coming);
 		if (this.screen === 'fork') this.#tell();
-		if (choosing && !document.hidden && !this.#moved) { void this.#railway.look(Date.now()); if (this.#resting) void this.#railway.lookForAlerts(Date.now()); }
+		this.#ask();
 		if (!this.#resting) return;
 		// Alerts are only ever the ones the MBTA has posted now.
-		this.alert = this.#live ? this.#railway.alerts[0] ?? null : null;
+		this.alert = this.#live || this.#seen ? this.#railway.alerts[0] ?? null : null;
 		this.#shift!.getReady({ alert: this.#trouble });
-		if (this.screen !== 'map') return;
-		const now = this.#now, rows = this.#railway.board(this.#at, now, this.#live);
-		this.feed = this.#state;
-		this.kind = this.#railway.kind(rows, now);
-		this.time = clockTime(now, this.line.timezone);
-		this.dots = dots(this.line, this.#railway.timetable, now, this.#live);
+		this.#chart();
 	}
+	/**
+	 * Asks where the trains are, while a choice depends on it. With the whole map in view that's one request for every line on it, in
+	 * place of the line's own. They take turns, so looking at the map asks no more often than standing on the platform.
+	 */
+	#ask(): void {
+		// On the platform that includes a menu, for as long as it holds the trains.
+		const choosing = this.screen === 'map' || (this.#waiting && (this.screen === 'play' || (this.screen !== 'end' && this.#clock.holding(this.#now)))) || (this.screen === 'fork' && this.#coming);
+		if (!choosing || document.hidden || this.#moved) return;
+		const real = Date.now(), one = this.screen !== 'map' ? this.#railway : this.map.up ? this.#on(this.map.up) : this.#subway;
+		if (due(one, Math.max(this.#subway.asked, ...[...this.#railways.values()].map((r) => r.asked)), real)) void one.look(real).then(() => this.#chart());
+		if (this.#resting) void this.#railway.lookForAlerts(real);
+	}
+	/** Every train on the map, if that's what it last asked for. */
+	get #seen() { return this.screen === 'map' && !this.map.up && !this.#moved ? this.#subway.spots(Date.now()) : null; }
+	/** What the map says. */
+	#chart(): void {
+		if (this.screen !== 'map') return;
+		const { up } = this.map, seen = this.#seen, now = this.#now, on = up ? this.#on(up) : this.#railway;
+		this.feed = seen ? 'live' : this.#moved ? 'timetable' : on.state(Date.now());
+		this.dots = seen ? seen.map(({ route, at, direction }) => ({ run: route, at, direction })) : map.runs.flatMap(({ line: { id }, open, stations }, run) => {
+			if (!open || (up && up !== id)) return [];
+			// Counted along the run and not the line, whose list can have other branches in it.
+			const railway = this.#on(id), at = (n: number) => stations.findIndex((s) => s.id === open.line.stations[n]!.id);
+			return dots(railway.line, railway.timetable, now, this.#moved ? null : railway.live(Date.now())).flatMap((d) => {
+				const a = at(Math.floor(d.at)), b = at(Math.ceil(d.at));
+				return a < 0 || b < 0 ? [] : [{ run, direction: d.direction, at: a + (b - a) * (d.at % 1) }];
+			});
+		});
+		// The board is the platform's, so it agrees with the one she goes back to: its clock, and any train that's in.
+		const held = this.#platformNow, trains = this.#trains, here = trains.row ? [trains.row] : trains.waiting, all = this.#due(held), coming = all.filter((r) => !trains.came(r)), first = coming[0];
+		this.kind = this.#railway.kind(all, held);
+		this.closed = this.kind === 'owl' && !here.length && !(first && first.at - held < SOON);
+		this.first = this.closed && first ? clockTime(first.at, this.line.timezone) : '';
+		this.ways = this.closed ? [] : ([1, 0] as const).flatMap((way) => { const r = [...here, ...coming].find((r) => r.direction === way); return r ? [{ to: this.line.stations[r.to]!.name, when: this.#when(r, held) }] : []; });
+	}
+	/** When a train's due, as a board says it. */
+	#when(row: BoardRow, now: number): string { const here = row === this.#trains.row; return here && !this.#trains.coming ? 'Boarding' : here || row.at - now < 1e3 ? 'Arriving' : row.at - now > HOUR ? clockTime(row.at, this.line.timezone) : nextTime(row.at - now); }
 	/** Whether she's at home, lights on or off, and whether they're on. */
 	get #waiting(): boolean { const f = this.#shift?.run.fight; return !!f && atPlatform(f); }
 	get #home(): boolean { return this.#shift?.run.fight?.kind === 'home'; }
@@ -341,7 +387,7 @@ export class Game {
 			const list = this.closed ? [] : trains.row ? here : [...here, ...this.#rows].slice(0, 3);
 			// Far enough ahead, the feed runs out and it's the timetable again.
 			this.feed = list.length && !list[0]!.live ? 'timetable' : this.#state;
-			const line = (r: BoardRow): BoardLine => ({ trip: r.trip, to: this.line.stations[r.to]!.name, when: r === trains.row && !trains.coming ? 'Boarding' : r === trains.row || r.at - now < 1e3 ? 'Arriving' : r.at - now > HOUR ? clockTime(r.at, this.line.timezone) : nextTime(r.at - now), load: fightContent.shifts.loads[r.load]!.name, cargo: fightContent.finds[cargo(fightContent, r.service)]!.board, here: r === trains.row });
+			const line = (r: BoardRow): BoardLine => ({ trip: r.trip, to: this.line.stations[r.to]!.name, when: this.#when(r, now), load: fightContent.shifts.loads[r.load]!.name, cargo: fightContent.finds[cargo(fightContent, r.service)]!.board, here: r === trains.row });
 			this.board = list.map(line);
 			const sooner = ([1, 0] as const).flatMap((way) => this.#rows.find((r) => r.direction === way) ?? []).filter((r) => r.at - now > 12e3 && r.at - now < FAR).sort((a, b) => a.at - b.at);
 			this.skippable = run.skips && !this.closed && !here.length ? sooner.map(line) : [];
@@ -427,7 +473,7 @@ export class Game {
 		this.#look();
 		if (this.screen !== 'play' || !this.near) return;
 		const { does } = this.#shift!.near!;
-		if (does !== 'lights') { this.#stop(does); this.#second(); return; }
+		if (does !== 'lights') { this.map.open(); this.#stop(does); this.#second(); return; }
 		this.#shift!.throwSwitch();
 		this.#sounds.play('choose');
 		this.#look();
@@ -451,13 +497,24 @@ export class Game {
 		if (this.#waiting) this.#clock.open(this.#now);
 		this.controls.letGo();
 		this.screen = screen;
+		this.#settle();
+		this.#draw();
+	}
+	/** Something new is up, so a press meant for what was there before does nothing. */
+	#settle(): void {
 		this.settled = false;
 		clearTimeout(this.#settling);
 		this.#settling = setTimeout(() => (this.settled = true), SETTLE);
-		this.#draw();
 	}
 	pause(): void { if (this.screen === 'play') this.#stop('paused'); }
-	resume(): void { this.#sounds.wake(); this.#clock.close(this.#now); this.#owed = 0; this.screen = 'play'; }
+	resume(): void { this.#sounds.wake(); this.#clock.close(this.#now); this.#owed = 0; this.screen = 'play'; this.#ask(); }
+	/** Looks at the map another way. */
+	look(at: () => void): void { const { up } = this.map; at(); if (this.map.up !== up) this.#settle(); this.#second(); }
+	/** Steps back from a line to the whole map, or from that to the platform. One button does both, so a double tap only does the first. */
+	stepBack(): void {
+		if (this.screen !== 'map' || !this.settled) return;
+		if (this.map.up) this.look(() => this.map.back()); else this.resume();
+	}
 	get onPlatform(): boolean { return this.#waiting && !this.closed; }
 	/** Phones only allow sound after a touch. */
 	touched(): void { this.#sounds.wake(); }
