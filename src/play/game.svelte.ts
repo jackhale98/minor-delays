@@ -21,6 +21,8 @@ export type Screen = 'map' | 'play' | 'paused' | 'choose' | 'fork' | 'end';
 export interface BoardLine { trip: string; to: string; when: string; load: string; here: boolean }
 
 const HOME = 'place-mvbcl', LINE = 'Blue';
+/** How long a new menu ignores presses, in milliseconds. A thumb may still be on its way to a button from the fight. */
+const SETTLE = 400;
 /** Close enough to the day's first train to wait for it, in milliseconds. */
 const SOON = 3 * 6e4;
 /** Hints are shown until they've done their job, then never again. */
@@ -55,6 +57,9 @@ export class Game {
 	#rows: BoardRow[] = [];
 	#rowsAt = -Infinity;
 	#stops: StopTimes | null = null;
+	/** The train you're on, as the board had it. */
+	#riding: BoardRow | null = null;
+	#settling: ReturnType<typeof setTimeout> | undefined;
 	#message = 0;
 	#before = 0; #owed = 0;
 	/** Milliseconds added to the platform's time by skipping the wait, and to the real time when trying another hour. */
@@ -62,6 +67,8 @@ export class Game {
 	#shown: Hint | null = null;
 
 	screen = $state<Screen>('map');
+	/** Whether the menu has been up long enough to press. */
+	settled = $state(true);
 	save = $state(load(this.#store));
 	/** What the map shows, brought up to date every second. */
 	feed = $state<FeedState>('looking'); kind = $state<ShiftKind>('day'); time = $state(''); dots = $state<Dot[]>([]); alert = $state<LiveAlert | null>(null);
@@ -112,7 +119,7 @@ export class Game {
 	/** Once a second: the map, and a look at the feed while a choice depends on it. */
 	#second(): void {
 		// On the platform that includes a menu, for as long as it holds the trains.
-		const choosing = this.screen === 'map' || (this.#shift?.run.fight?.kind === 'platform' && (this.screen === 'play' || (this.screen !== 'end' && this.#clock.holding(this.#now)))) || (this.screen === 'fork' && !!this.#shift?.run.train);
+		const choosing = this.screen === 'map' || (this.#shift?.run.fight?.kind === 'platform' && (this.screen === 'play' || (this.screen !== 'end' && this.#clock.holding(this.#now)))) || (this.screen === 'fork' && this.#coming);
 		if (this.screen === 'fork') this.#tell();
 		if (choosing && !document.hidden && !this.#moved) { void this.#railway.look(Date.now()); if (this.screen === 'map') void this.#railway.lookForAlerts(Date.now()); }
 		if (this.screen !== 'map') return;
@@ -123,6 +130,11 @@ export class Game {
 		this.dots = dots(this.line, this.#railway.timetable, now, this.#live);
 		// Alerts are only ever the ones the MBTA has posted now.
 		this.alert = this.#live ? this.#railway.alerts[0] ?? null : null;
+	}
+	/** Whether the real train you're on still has the next stop ahead of it, give or take a minute. */
+	get #coming(): boolean {
+		const { run, next } = this.#shift!;
+		return !!run.train && !!this.#riding?.live && !!next && (this.#stops?.get(this.#stations.indexOf(next)) ?? 0) > Date.now() - 6e4;
 	}
 	/** For testing: the game at another hour, by the timetable. Null goes back to now. */
 	pretend(kind: ShiftKind | null): void {
@@ -244,6 +256,7 @@ export class Game {
 
 	#board(): void {
 		const shift = this.#shift!, row = this.#trains.row!, { run } = shift, at = run.at, next = at + (row.direction ? 1 : -1);
+		this.#riding = row;
 		this.#stops = this.#railway.stops(row.trip, row.stops);
 		const aboard = shift.board({ trip: row.trip, direction: row.direction, to: this.#stations[row.to]!, load: row.load, cars: this.#railway.cars(row.trip) }, this.#railway.seconds(at, next, this.#stops, row.at));
 		if (!aboard) return this.controls.mustLetGo();
@@ -288,6 +301,9 @@ export class Game {
 		if (this.#shift?.run.fight?.kind === 'platform') this.#clock.open(this.#now);
 		this.controls.letGo();
 		this.screen = screen;
+		this.settled = false;
+		clearTimeout(this.#settling);
+		this.#settling = setTimeout(() => (this.settled = true), SETTLE);
 		this.#draw();
 	}
 	pause(): void { if (this.screen === 'play') this.#stop('paused'); }
@@ -305,6 +321,7 @@ export class Game {
 	}
 	level(power: string): number { return this.#shift?.run.powers[power] ?? 0; }
 	choose(power: string): void {
+		if (!this.settled) return;
 		const shift = this.#shift!;
 		shift.choose(power);
 		this.#sounds.play('choose');

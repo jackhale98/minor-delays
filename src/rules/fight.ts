@@ -79,12 +79,13 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 		say(s, { type: 'dash', x: p.x, y: p.y });
 	}
 	const doorway = fight.kind === 'platform' && input.doors && atDoor(s);
-	const go = (vx: number, vy: number) => {
+	// How far up she can go: through an open door on her own feet, but a hit never knocks her onto a train.
+	const go = (vx: number, vy: number, top = fight.top + (doorway ? -10 : 4)) => {
 		p.x += vx * dt;
 		p.y += vy * dt;
 		keepOut(s, p, 4);
 		p.x = clamp(p.x, 14, fight.width - 14);
-		p.y = clamp(p.y, fight.top + (doorway ? -10 : 4), fight.bottom - 1);
+		p.y = clamp(p.y, top, fight.bottom - 1);
 	};
 	let walking = false;
 	if (p.dashing > 0) {
@@ -101,7 +102,7 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 	}
 	p.vx *= Math.exp(-7 * dt);
 	p.vy *= Math.exp(-7 * dt);
-	if (Math.abs(p.vx) + Math.abs(p.vy) > 3) go(p.vx, p.vy);
+	if (Math.abs(p.vx) + Math.abs(p.vy) > 3) go(p.vx, p.vy, Math.min(p.y, fight.top + 4));
 	if (walking) {
 		const before = p.charge;
 		p.still = 0;
@@ -172,7 +173,13 @@ const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> =
 	},
 	platform(s, input, dt) {
 		const { fight } = s, p = fight.player;
-		if (input.tunnels) { if (p.x < 18 || p.x > fight.width - 18) finish(s, p.x < 18 ? 'walked-down' : 'walked-up', 0); return; }
+		if (input.tunnels) {
+			// The same goes for the tunnels: only if she's heading that way herself.
+			const way = p.dashing > 0 ? p.dx : input.x;
+			if (p.x < 18 && way < 0) finish(s, 'walked-down', 0);
+			if (p.x > fight.width - 18 && way > 0) finish(s, 'walked-up', 0);
+			return;
+		}
 		fight.waited += dt;
 		if ((fight.nextWave -= dt) < 0) { fight.nextWave = 7.5; wave(s, 1 + Math.min(4, Math.floor(fight.waited / 25))); }
 		if (input.doors && p.y < fight.top + 1 && atDoor(s)) finish(s, 'boarded', 0);

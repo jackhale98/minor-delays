@@ -7,7 +7,7 @@
 	const dark = $derived(game.line.stations.length - game.lit.length);
 </script>
 
-<div class="over">
+<div class="over" inert={!game.settled}>
 	{#if game.screen === 'paused'}
 		<section>
 			<h2>Paused</h2>
