@@ -91,6 +91,13 @@ describe('what she owns', () => {
 		board(s);
 		s.getReady({ owns: [] });
 		expect(s.run.owns).toEqual(['thing']);
+		// A lit stop is as safe as home, and still isn't home.
+		Object.assign(s.run, { phase: 'fork', at: HOME + 1 });
+		s.run.lit.push(stations[HOME + 1]!);
+		s.getOff();
+		expect(f(s).kind).toBe('stop');
+		s.getReady({ owns: [] });
+		expect(s.run.owns).toEqual(['thing']);
 	});
 	test('how hard a station is doesn\'t depend on it', () => {
 		const all = Object.keys(fightContent.upgrades), fights = [[], all].map((owns) => { const s = start(RIVET, { owns }); board(s); return JSON.stringify([f(s).growth.map((e) => [e.kind, e.health]), f(s).length, f(s).load, f(s).nextWave]); });
@@ -149,6 +156,7 @@ describe('what each thing does', () => {
 			expect(f(having).over).toBeNull();
 			expect(f(having).player.safe).toBeGreaterThan(1.5);
 			expect(f(having).growth[0]!.x - f(having).player.x).toBeGreaterThan(12);
+			expect(f(having).growth[0]!.stun).toBeGreaterThan(0.3);
 			// The second time is the end of it.
 			f(having).growth = [];
 			expect(did(down(having), 'down')).toBe(1);
@@ -171,13 +179,13 @@ describe('what each thing does', () => {
 	describe('for the rivet gun', () => {
 		const fire = (s: Shift) => { f(s).player.charge = 1; Object.assign(f(s).player, { still: 0, moved: 1 }); return run(s, 0.8); };
 		test('loaded rivets carry on into the next one, with less behind them', () => {
-			const hurt = both({ pierce: 0.5 }).map((s) => { const { x, y } = f(s).player, all = [30, 60, 90].map((far) => put(s, 'crawler', x + far, y)); fire(s); return all.map((e) => 50 - e.health); });
-			expect(hurt[0]![1]).toBe(0);
-			expect(hurt[1]![0]).toBeCloseTo(hurt[0]![0]!, 0);
-			expect(hurt[1]![1]).toBeGreaterThan(3);
-			expect(hurt[1]![1]).toBeLessThan(hurt[1]![0]!);
-			// A stray one can still start with the second.
-			expect(hurt[1]![2]).toBeLessThan(hurt[1]![1]! / 3);
+			const [plain, half, whole] = [both({ pierce: 0.5 }), both({ pierce: 1 }).slice(1)].flat().map((s) => { const { x, y } = f(s).player, all = [30, 60, 90].map((far) => put(s, 'crawler', x + far, y)); fire(s); return all.map((e) => 50 - e.health); });
+			expect(plain![1]).toBe(0);
+			expect(half![0]).toBeCloseTo(plain![0]!, 0);
+			expect(half![1]).toBeGreaterThan(3);
+			// A stray one can miss the first and start with the second, at full strength.
+			expect(half![1]! / whole![1]!).toBeLessThan(0.7);
+			expect(half![2]).toBeLessThan(half![1]! / 3);
 		});
 		test('rivets knock spit out of the air', () => {
 			const left = both({ swats: 8 }).map((s) => { const { x, y } = f(s).player; put(s, 'crawler', x + 120, y); for (let i = 0; i < 4; i++) f(s).spits.push({ x: x + 80 + i * 8, y: y + 5, vx: -1, vy: 0, left: 4, by: 'crawler' }); fire(s); return f(s).spits.length; });

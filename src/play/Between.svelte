@@ -6,6 +6,8 @@
 	const offers = $derived(game.offers.map((id) => { const p = game.content.powers[id]!, level = game.level(id); return { id, text: p.text, name: level ? `${p.name} ${'I'.repeat(level + 1)}` : p.name, voice: game.content.voices[p.voice]! }; }));
 	/** Whether staying on could mean stopping at the very next station. A car that only goes farther says so on its own button. */
 	const stopsNext = $derived(!game.cars.length || game.cars.some((car) => !car.to));
+	/** What a weapon costs, until it's hers. The card stays the same one, so buying it doesn't lose anybody's place. */
+	const unpaid = (id: string) => (game.hers(id) ? undefined : game.wares.find((w) => w.id === id));
 	const dark = $derived(game.line.stations.length - game.lit.length);
 </script>
 
@@ -25,8 +27,7 @@
 			<header><h2>Workbench</h2><b>{game.cash}</b><button class="go alt" onclick={() => game.resume()}>Back</button></header>
 			<div class="cards two">
 				{#each game.weapons as [id, w] (id)}
-					{#if game.hers(id)}<button class="ware" aria-pressed={game.save.weapon === id} onclick={() => game.pick(id)}><h3>{w.name}</h3>{w.text}</button>
-					{:else}{@render wares(game.wares.filter((s) => s.id === id))}{/if}
+					<button class="ware" aria-label={unpaid(id)?.says} aria-disabled={unpaid(id)?.enough === false} aria-pressed={game.hers(id) ? game.save.weapon === id : undefined} onclick={() => (game.hers(id) ? game.pick(id) : game.buy(id))}><h3>{w.name}</h3>{w.text}{#if unpaid(id)}{@render price(unpaid(id)!)}{/if}</button>
 				{/each}
 			</div>
 			<div class="cards">{@render wares(game.wares.filter((w) => w.weapon === game.save.weapon))}</div>
@@ -51,7 +52,7 @@
 		<section>
 			<h2>{game.from === 'wait' ? 'You held the platform' : game.from === 'aboard' ? 'On board' : game.here}</h2>
 			<p>{game.found} Take a power.</p>
-			<div class="cards">
+			<div class={{ cards: true, four: offers.length > 3 }}>
 				{#each offers as { id, name, text, voice } (id)}
 					<button style:--v={voice.color} onclick={() => game.choose(id)}><small>{voice.name}</small><h3>{name}</h3>{text}</button>
 				{/each}
@@ -148,6 +149,8 @@
 	.car span{display:flex;justify-content:space-between;align-items:baseline;gap:1em}
 	.car small{font-weight:400}
 	.cards h3{font-size:1.2em;margin:.15em 0 .3em}
+	.four button{padding:.8em .6em .7em}
+	.cards.four h3{font-size:1em}
 	.cards button:hover,.cards button:focus-visible{background:#11414d}
 	@media (pointer:coarse){.keys{display:none}}
 </style>
