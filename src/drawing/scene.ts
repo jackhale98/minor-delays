@@ -18,8 +18,8 @@ export interface Station { name: string; color: string }
 export interface Extras { train: TrainHere | null; /** Nothing is running, so the ends of the platform are ways out. */ exits: boolean; /** Behind a menu nothing moves, so the picture mustn't be caught mid-shake. */ still?: boolean; stick: { x: number; y: number; pushX: number; pushY: number } | null }
 
 const PERSON = 'track-walker';
-/** Shots leave the muzzle and sink to the height of the growth. */
-const FLIGHT = { from: 10, to: 5, over: 26 };
+/** Shots leave the tip of the tool and sink to the height of the growth, over this many pixels. */
+const FLIGHT = { to: 5, over: 26 };
 const GLOW = 0.26;
 
 function glow(color: string, r: number): HTMLCanvasElement {
@@ -37,7 +37,8 @@ export class Scene {
 	readonly #g: CanvasRenderingContext2D;
 	readonly #sprites: Sprites;
 	readonly #glows = new Map<string, HTMLCanvasElement>();
-	readonly #from = new WeakMap<Shot, { x: number; y: number }>();
+	/** Where each shot set out, and how far from there it was drawn. */
+	readonly #from = new WeakMap<Shot, { x: number; y: number; offX: number; offY: number }>();
 	#shade = blank(1, 1);
 	#clear = { left: 0, right: 0, top: 0 };
 	#fight: Fight | null = null;
@@ -79,8 +80,13 @@ export class Scene {
 		const { fight } = run;
 		if (!fight) return;
 		if (fight !== this.#fight) this.#enter(run, here);
+		const p = fight.player, { x, y } = this.#who;
 		watch(this.#who, fight, STEP);
-		for (const h of fight.happened) this.#effects.happen(h);
+		for (const h of fight.happened) {
+			// Lightning that starts where she stands comes from what she's holding, unless she's dashing past. Chain goes off before she takes her step.
+			const hers = h.type === 'arc' && p.dashing <= 0 && ((h.x === p.x && h.y === p.y) || (h.x === x && h.y === y));
+			this.#effects.happen(h, hers ? this.#tip(run, fight) : null);
+		}
 		this.#effects.step(STEP);
 		const braking = fight.stopping || fight.lurch > 0;
 		this.#speed += ((braking ? 0 : 130) - this.#speed) * STEP * (braking ? 5 : 0.9);
@@ -107,7 +113,7 @@ export class Scene {
 		if (fight.kind === 'platform') this.#platform(fight, extras);
 		this.#floor(fight);
 		this.#standing(run, fight);
-		this.#air(fight);
+		this.#air(run, fight);
 		this.#dark(fight, extras, cx, cy);
 		this.#glowing(fight);
 		g.setTransform(1, 0, 0, 1, 0, 0);
@@ -115,6 +121,11 @@ export class Scene {
 		if (extras.stick) this.#stick(extras.stick);
 	}
 
+	/** The tip of the tool, in the room. Standing, firing brings it up, whatever frame she was in a moment ago. Walking, it stays where it is. */
+	#tip(run: Run, fight: Fight): { x: number; y: number } | null {
+		const p = fight.player, how = pose(this.#who, fight), at = this.#sprites.tip(PERSON, run.weapon, p.still > 0 ? { ...how, frames: ['fire1', ...how.frames], left: p.face < 0 } : how);
+		return at && { x: p.x + at.x, y: p.y + at.y };
+	}
 	#put(s: Sprite, x: number, y: number): void { this.#g.drawImage(s.image, Math.round(x) + s.x, Math.round(y) + s.y); }
 	#shadow(x: number, y: number, width: number): void { const g = this.#g; g.globalAlpha = 0.4; oval(g, '#04161b', x, y, width / 2, 1.5); g.globalAlpha = 1; }
 	#blink(times: number, now = this.#fight!.time): boolean { return !this.calm && Math.floor(now * times) % 2 === 1; }
@@ -205,8 +216,14 @@ export class Scene {
 		else if (e.nest || (e.health < e.full && e.full > 6)) { const w = e.nest ? 32 : 16, y = e.y - s.image.height - 5; block(g, '#04161b', e.x - w / 2 - 1, y - 1, w + 2, 4); block(g, palette.P!, e.x - w / 2, y, Math.ceil(w * clamp(e.health / e.full, 0, 1)), 2); }
 	}
 
+	/** A shot seen for the first time. One that carries on through growth is fired all round, so it doesn't come from the tip. */
+	#set(run: Run, fight: Fight, s: Shot): { x: number; y: number; offX: number; offY: number } {
+		const back = 0.85 - s.left, x = s.x - s.vx * back, y = s.y - s.vy * back, tip = s.through ? null : this.#tip(run, fight), at = { x, y, offX: tip ? tip.x - x : 0, offY: tip ? tip.y + FLIGHT.to - y : 0 };
+		this.#from.set(s, at);
+		return at;
+	}
 	/** Shots, spit, wires and sparks. */
-	#air(fight: Fight): void {
+	#air(run: Run, fight: Fight): void {
 		const g = this.#g, { palette } = this.art;
 		for (const w of fight.wires) {
 			g.fillStyle = '#10181c';
@@ -214,11 +231,10 @@ export class Scene {
 			if (w.age > 0.4) { ring(g, this.#blink(20) ? '#ffffff' : '#59b8ff', w.tipX, w.tipY, 3, 2); if (!this.calm) for (let i = 0; i < 3; i++) block(g, '#d8f6ff', w.tipX + (Math.random() - 0.5) * 12, w.tipY - Math.random() * 8, 1, 1); }
 		}
 		for (const s of fight.shots) {
-			const at = this.#from.get(s) ?? { x: s.x, y: s.y };
-			this.#from.set(s, at);
-			const up = FLIGHT.to + (FLIGHT.from - FLIGHT.to) * Math.exp(-Math.hypot(s.x - at.x, s.y - at.y) / FLIGHT.over);
+			const at = this.#from.get(s) ?? this.#set(run, fight, s), gone = Math.hypot(s.x - at.x, s.y - at.y), off = Math.exp(-gone / FLIGHT.over), tail = 0.026 * Math.min(1, gone / 7);
+			const x = s.x + at.offX * off, y = s.y - FLIGHT.to + at.offY * off;
 			g.fillStyle = s.heavy ? '#ffffff' : '#ffe9ad';
-			line(s.x, s.y - up, s.x - s.vx * 0.026, s.y - up - s.vy * 0.026, (x, y) => g.fillRect(x, y, 1, s.heavy ? 2 : 1));
+			line(x, y, x - s.vx * tail, y - s.vy * tail, (x, y) => g.fillRect(x, y, 1, s.heavy ? 2 : 1));
 		}
 		for (const o of fight.spits) {
 			this.#shadow(o.x, o.y + 3, 5);

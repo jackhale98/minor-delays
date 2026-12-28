@@ -43,9 +43,20 @@ export class Sprites {
 			return stack([{ rows, x: -Math.floor(rows[0]!.length / 2), y: foot - rows.length }]);
 		}, left, look);
 	}
+	#frame(id: string, pose: Pose): string {
+		const { frames } = this.art.people[id]!;
+		return pose.frames.find((f) => frames[f]) ?? Object.keys(frames)[0]!;
+	}
+	/** Where the tip of someone's tool is, from the spot they stand on. Null when their hands are empty. */
+	tip(id: string, weapon: string, pose: Pose): { x: number; y: number } | null {
+		const sheet = this.art.people[id]!, frame = sheet.frames[this.#frame(id, pose)]!, held = frame.notes.weapon, drawing = held && this.art.weapons[weapon]!.frames[held[0]!];
+		if (!drawing?.notes.muzzle) return null;
+		const x = Number(held![1]) - note(drawing.notes, 'pin', 0) + note(drawing.notes, 'muzzle', 0) - note(sheet.notes, 'feet', 0);
+		return { x: pose.left ? -1 - x : x, y: Number(held![2]) - note(drawing.notes, 'pin', 0, 1) + note(drawing.notes, 'muzzle', 0, 1) - frame.rows.length };
+	}
 	/** Someone, with whatever is in their hands: the weapon behind them, the lantern in front, and one dark outline round it all. */
 	person(id: string, weapon: string, pose: Pose, look: Look = 'plain'): Sprite {
-		const sheet = this.art.people[id]!, name = pose.frames.find((f) => sheet.frames[f]) ?? Object.keys(sheet.frames)[0]!, frame = sheet.frames[name]!;
+		const sheet = this.art.people[id]!, name = this.#frame(id, pose), frame = sheet.frames[name]!;
 		return this.#make(`people/${id}/${name}/${weapon}/${pose.light}/${pose.flash}`, () => {
 			const feet = note(sheet.notes, 'feet', 0), floor = frame.rows.length, layers: Layer[] = [], held = frame.notes.weapon, lantern = frame.notes.lantern;
 			const pin = (f: Frame, x: number, y: number, name = 'pin'): Layer => ({ rows: f.rows, x: x - note(f.notes, name, 0), y: y - note(f.notes, name, 0, 1) });

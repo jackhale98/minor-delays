@@ -53,6 +53,22 @@ describe('the view', () => {
 	});
 });
 
+test('shots and lightning start at the tip of the tool, on the side she faces', () => {
+	// The browser's part isn't needed to work out where something is.
+	const sprites = new Sprites(art);
+	for (const weapon of Object.keys(art.weapons)) for (const frame of ['fire1', 'fire2', 'fire3']) {
+		const at = (left: boolean) => sprites.tip('track-walker', weapon, { frames: [frame], left, light: 'low', flash: false })!, right = at(false);
+		// In front of her, below her chin and above her boots, and mirrored when she turns.
+		expect(right.x, `${weapon} ${frame}`).toBeGreaterThan(8);
+		expect(right.y).toBeLessThan(-5);
+		expect(right.y).toBeGreaterThan(-15);
+		expect(at(true)).toEqual({ x: -1 - right.x, y: right.y });
+	}
+	const bare = structuredClone(art);
+	delete bare.people['track-walker']!.frames.fire1!.notes.weapon;
+	expect(new Sprites(bare).tip('track-walker', RIVET, { frames: ['fire1'], left: false, light: 'low', flash: false })).toBeNull();
+});
+
 describe('which frame she\'s in', () => {
 	const watching = (weapon = RIVET, s = empty(weapon)) => {
 		const m = remember();
