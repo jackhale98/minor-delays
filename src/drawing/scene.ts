@@ -1,7 +1,7 @@
 import type { Art } from '../art/check.ts';
 import { note } from '../art/grids.ts';
 import type { FightContent } from '../rules/content.ts';
-import { STEP } from '../rules/fight.ts';
+import { atPlatform, STEP } from '../rules/fight.ts';
 import { clamp } from '../rules/hits.ts';
 import type { Fight, Growth, Run, Shot, ThingHere } from '../rules/state.ts';
 import { Effects } from './effects.ts';
@@ -69,7 +69,7 @@ export class Scene {
 		const where: Where = { kind: fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, doors: room.doors ?? [] };
 		this.#fight = fight;
 		this.#room = paintRoom(where, this.art.palette);
-		this.#train = fight.kind === 'platform' ? paintTrain(where, this.art.palette) : null;
+		this.#train = atPlatform(fight) ? paintTrain(where, this.art.palette) : null;
 		this.#effects = new Effects(this.art);
 		this.#who = Object.assign(remember(), { x: fight.player.x, y: fight.player.y });
 		this.#speed = this.#gone = this.#lit = 0;
@@ -110,14 +110,14 @@ export class Scene {
 		block(g, room.below, 0, ROOM, fight.width, 60);
 		g.drawImage(room.image, 0, 0);
 		if (this.#lit > 0 && room.lit) { g.globalAlpha = this.#lit; g.drawImage(room.lit, 0, 0); g.globalAlpha = 1; }
-		if (fight.kind === 'platform') this.#platform(fight, extras);
+		if (atPlatform(fight)) this.#platform(fight, extras);
 		this.#floor(fight);
 		this.#standing(run, fight);
 		this.#air(run, fight);
 		this.#dark(fight, extras, cx, cy);
 		this.#glowing(fight);
 		g.setTransform(1, 0, 0, 1, 0, 0);
-		this.#health(run);
+		if (fight.kind !== 'home' || run.health < run.full) this.#health(run);
 		if (extras.stick) this.#stick(extras.stick);
 	}
 
@@ -168,7 +168,7 @@ export class Scene {
 			block(g, color, m.x - 1, m.y - 1, 3, 2);
 		}
 		for (const at of p.trail) block(g, !this.calm && Math.random() < 0.3 ? '#ffffff' : p.charge >= 1 ? palette.y! : '#59b8ff', at.x - 1, at.y - 1, 3, 2);
-		if (!fight.over) for (let i = 0, n = 16; i < n; i++) {
+		if (!fight.over && fight.kind !== 'home') for (let i = 0, n = 16; i < n; i++) {
 			const a = -Math.PI / 2 + i / n * Math.PI * 2, on = i < Math.round(p.charge * n);
 			g.globalAlpha = on ? 1 : 0.35;
 			block(g, on ? palette[p.charge >= 1 ? 'l' : 'y']! : '#04161b', Math.round(p.x + Math.cos(a) * 12), Math.round(p.y + Math.sin(a) * 6), 2, 1);

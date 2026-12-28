@@ -244,7 +244,7 @@ describe('content is files', () => {
 		const names = [...Object.values(fightContent.weapons), ...Object.values(fightContent.powers)].map((x) => x.name);
 		for (const file of readdirSync('src/rules')) {
 			const code = readFileSync(`src/rules/${file}`, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '');
-			for (const id of ids) if (new RegExp(`['"\`]${id}['"\`]`).test(code) && !['platform', 'tunnel', 'station'].includes(id)) expect.fail(`${file} mentions "${id}"`);
+			for (const id of ids) if (new RegExp(`['"\`]${id}['"\`]`).test(code) && !['platform', 'tunnel', 'station', 'home'].includes(id)) expect.fail(`${file} mentions "${id}"`);
 			for (const name of names) expect(code, file).not.toContain(name);
 		}
 	});

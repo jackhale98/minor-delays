@@ -32,10 +32,7 @@
 		<p class="key"><span>{game.lit.length} of {stations.length} lit. {count(game.dots.length, 'train')} out</span><span>{kind.name}. {kind.text}</span></p>
 	</div>
 	{#if testing}<p class="test">Test at another hour: {#each hours as [k, name] (name)}<button aria-pressed={hour === k} onclick={() => { hour = k; game.pretend(k); }}>{name}</button>{/each}</p>{/if}
-	<footer>
-		<div class="weapons">{#each game.weapons as [id, w] (id)}<button aria-pressed={game.save.weapon === id} onclick={() => game.pick(id)}>{w.name}<small>{w.text}</small></button>{/each}</div>
-		<button class="go" onclick={() => game.begin()}>Down to the platform</button>
-	</footer>
+	<footer><button class="go" onclick={() => game.resume()}>Back</button></footer>
 </div>
 
 <style>
@@ -64,12 +61,7 @@
 	.test{font-size:max(13px,.85em);color:var(--dim)}
 	.test button{min-height:32px;padding:0 .7em;color:var(--amber)}
 	.test button[aria-pressed=true]{color:var(--tile);box-shadow:inset 0 0 0 2px var(--amber)}
-	footer{display:flex;justify-content:space-between;gap:1em;align-items:center;padding-bottom:4px}
-	footer .go{white-space:nowrap}
-	.weapons{display:flex;gap:.4em}
-	.weapons button{background:#0a2932;padding:.3em .7em;min-height:44px;text-align:left;line-height:1.15;max-width:15em;text-wrap:balance}
-	.weapons button[aria-pressed=true]{background:#174854;box-shadow:inset 0 0 0 3px var(--amber)}
-	.weapons small{display:block;color:#a9c7c3;font-weight:500}
+	footer{display:flex;justify-content:flex-end;padding-bottom:4px}
 	/* A small phone on its side with the browser's bars showing. */
-	@media (max-height:300px){.map{gap:.25em}.weapons small,.alert span{display:none}}
+	@media (max-height:300px){.map{gap:.25em}.alert span{display:none}}
 </style>

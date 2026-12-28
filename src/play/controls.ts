@@ -1,11 +1,11 @@
 import type { Input } from '../rules/state.ts';
 
-type Button = 'dash' | 'special' | 'bait';
+type Button = 'dash' | 'special' | 'bait' | 'use';
 export type Choice = 'back' | 'choose' | 'next' | 'last';
 const MOVES: Record<string, [number, number]> = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
-const KEYS: Record<string, Button> = { Space: 'dash', KeyJ: 'dash', KeyK: 'special', KeyE: 'special', KeyL: 'bait', KeyQ: 'bait' };
-/** On a controller: A dashes, X or the right trigger is the power, B or the left trigger is bait. */
-const PAD: Record<number, Button> = { 0: 'dash', 2: 'special', 7: 'special', 1: 'bait', 6: 'bait' };
+const KEYS: Record<string, Button> = { Space: 'dash', KeyJ: 'dash', KeyK: 'special', KeyE: 'special', KeyL: 'bait', KeyQ: 'bait', KeyF: 'use', Enter: 'use' };
+/** On a controller: A dashes, X or the right trigger is the power, B or the left trigger is bait, and Y uses what's in reach. */
+const PAD: Record<number, Button> = { 0: 'dash', 2: 'special', 7: 'special', 1: 'bait', 6: 'bait', 3: 'use' };
 
 /** Thumbs, keys and controllers, as one input for the rules. */
 export class Controls {
@@ -59,7 +59,7 @@ export class Controls {
 		return any(9) ? 'back' : any(0) ? 'choose' : any(13, 15) ? 'next' : any(12, 14) ? 'last' : null;
 	}
 	/** What's being asked for now. Buttons are handed over once. */
-	read(axes: readonly number[] = []): Input {
+	read(axes: readonly number[] = []): Input & { use?: boolean } {
 		let x = this.stick?.pushX ?? 0, y = this.stick?.pushY ?? 0;
 		if (!this.stick) {
 			for (const k of this.#keys) { x += MOVES[k]![0]; y += MOVES[k]![1]; }
@@ -68,7 +68,7 @@ export class Controls {
 			if (!d && Math.hypot(axes[0] ?? 0, axes[1] ?? 0) > 0.22) { x = axes[0]!; y = axes[1]!; }
 		}
 		if (this.#mustLetGo) { if (Math.hypot(x, y) < 0.22) this.#mustLetGo = false; else x = y = 0; }
-		const input: Input = { x, y };
+		const input: Input & { use?: boolean } = { x, y };
 		for (const b of this.#pressed) input[b] = true;
 		this.#pressed.clear();
 		return input;

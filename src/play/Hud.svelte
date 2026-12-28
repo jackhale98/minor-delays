@@ -1,26 +1,30 @@
 <script lang="ts">
 	import type { Game } from './game.svelte.ts';
 	let { game }: { game: Game } = $props();
-	const pads = $derived([
-		{ button: 'bait', name: 'Bait', wait: game.waits.bait },
-		{ button: 'special', name: game.content.weapons[game.save.weapon]!.special.name, wait: game.waits.special },
-		{ button: 'dash', name: 'Dash', wait: game.waits.dash }
-	] as const);
-	const press = (e: PointerEvent, button: 'bait' | 'special' | 'dash') => { e.preventDefault(); if (game.screen === 'play') game.controls.press(button); };
+	const dash = $derived({ button: 'dash', name: 'Dash', wait: game.waits.dash } as const);
+	/** At home there's nothing to fight, so the weapon's buttons make way for whatever she's standing by. */
+	const pads = $derived(game.safe ? [...(game.near ? [{ button: 'use', name: game.near, wait: 0 } as const] : []), dash] : [
+		{ button: 'bait', name: 'Bait', wait: game.waits.bait } as const,
+		{ button: 'special', name: game.content.weapons[game.save.weapon]!.special.name, wait: game.waits.special } as const,
+		dash
+	]);
+	const where = $derived(game.alert && (game.alert.stations.length ? game.alert.stations.slice(0, 2).map((i) => game.line.stations[i]!.name).join(' and ') : game.line.name));
+	const press = (e: PointerEvent, button: 'bait' | 'special' | 'dash' | 'use') => { e.preventDefault(); if (game.screen === 'play') game.controls.press(button); };
 </script>
 
 <div class="hud">
 	{#if game.closed}
 		<div class="board"><p class="wide">Last train gone.{game.first ? ` First train ${game.first}` : ''}</p></div>
 	{:else if game.board.length}
-		<div class="board">{#if game.feed !== 'live'}<p class="wide source">On the timetable</p>{/if}{#each game.board as row (row.trip)}<p class={{ later: !row.here }}><b>{row.to}</b><span>{row.when}</span><span>{row.load}</span></p>{/each}</div>
+		<div class="board">{#if game.feed !== 'live'}<p class="wide source">On the timetable</p>{/if}{#each game.board as row (row.trip)}<p class={{ later: !row.here }}><b>{row.to}</b><span>{row.when}</span><span>{row.load}</span></p>{/each}{#if game.safe && game.alert}<p class="wide trouble">{where}. {game.content.shifts.alerts[game.alert.kind]!.name}.</p>{/if}</div>
 	{:else if game.title}
 		<div class="top"><p>{game.title}</p><div class="bar"><i style:width="{game.progress * 100}%"></i></div></div>
 	{/if}
 	{#if game.message}<p class="message">{game.message}</p>{/if}
 	{#if game.hint}<p class="hint">{game.hint}</p>{/if}
 	<button class="pause" aria-label="Pause" onclick={() => game.pause()}></button>
-	{#if game.skippable}<button class="skip" onclick={() => game.skip()}>Skip the wait</button>{/if}
+	{#if game.near && !game.safe}<button class="skip" onclick={() => game.use()}>{game.near}</button>
+	{:else if game.skippable}<button class="skip" onclick={() => game.skip()}>Skip the wait</button>{/if}
 	<div class="pads">
 		{#each pads as { button, name, wait } (button)}
 			<button class={['pad', button, !wait && 'ready']} onpointerdown={(e) => press(e, button)}><i style:height="{wait * 100}%"></i><span>{name}</span></button>
@@ -39,6 +43,7 @@
 	.board p{display:contents}
 	.board .wide{display:block;grid-column:1/-1}
 	.board .later>*{opacity:.62}
+	.trouble{white-space:normal;color:#ff9d5c;font-size:max(12px,.85em)}
 	.source{color:#8a9a94;font-size:max(12px,.85em)}
 	.message{position:absolute;inset:35% 0 auto;text-align:center;font:700 1.7em/1.1 "Pixelify Sans",sans-serif;text-shadow:0 3px 0 var(--ink)}
 	.hint{position:absolute;left:1em;right:14.2em;bottom:.8em;width:fit-content;max-width:26em;margin:0 auto;background:#04161bd9;padding:.35em .8em;text-align:center;text-wrap:balance}
@@ -50,6 +55,7 @@
 	.ready{border-color:var(--amber)}
 	.dash{width:5.6em;height:5.6em;right:0;bottom:0}
 	.special{width:4.8em;height:4.8em;right:6.2em;bottom:.3em}
+	.use{width:6em;height:4.8em;right:6.2em;bottom:.3em;border-radius:2.4em;text-align:center}
 	.bait{width:4.5em;height:4.5em;right:1.6em;bottom:6em}
 	.pause{position:absolute;right:.7em;top:.6em;width:44px;height:44px;background:#0d3540c4;display:grid;place-items:center}
 	.pause::before{content:"";width:14px;height:16px;border:solid var(--tile);border-width:0 5px}

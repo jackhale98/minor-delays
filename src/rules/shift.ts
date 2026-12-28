@@ -1,5 +1,5 @@
-import type { FightContent, Place } from './content.ts';
-import { enter, rideLength, step } from './fight.ts';
+import type { FightContent, Place, Use } from './content.ts';
+import { atPlatform, enter, rideLength, step } from './fight.ts';
 import { mix, spawn } from './growth.ts';
 import { clamp } from './hits.ts';
 import { between, pick, random, settled } from './random.ts';
@@ -17,6 +17,8 @@ export interface Start {
 	stations: string[];
 	places: Place[];
 	home: string;
+	/** Whether the lights are on at home, so it's safe there. */
+	lights?: boolean;
 	lit: string[];
 }
 
@@ -35,8 +37,8 @@ export class Shift {
 			places: from.stations.map((_, i) => { const p = from.places.find((q) => at(q.from) <= i && i <= at(q.to)); if (!p) throw new Error(`No place covers ${from.stations[i]}`); return { open: p.open, madeOf: p.madeOf }; }),
 			train: null, direction: 1, stops: 0, killed: 0, phase: 'fight', offers: [], more: 0, from: null, paid: 0, won: null, log: { hurtBy: {}, byPlace: 0, specials: 0, baits: 0, choices: [], rooms: [] }, fight: null
 		};
-		const shift = new Shift(content, run), room = shift.#room('platform');
-		enter(content, run, room, run.at, { nextWave: 5 }).fight.player.y = 130;
+		const shift = new Shift(content, run);
+		enter(content, run, shift.#room(from.lights ? 'home' : 'platform'), run.at, { nextWave: 5 }).fight.player.y = 130;
 		return shift;
 	}
 
@@ -60,7 +62,30 @@ export class Shift {
 	}
 
 	/** The kind of shift changes while you're on the platform, as when the last train goes or the first one is due. */
-	turn(kind: string): void { if (this.run.fight?.kind === 'platform' && this.content.shifts.kinds[kind]) this.run.kind = kind; }
+	turn(kind: string): void { if (this.run.fight && atPlatform(this.run.fight) && this.content.shifts.kinds[kind]) this.run.kind = kind; }
+
+	/** What she can do from where she's standing. In the dark that's only the switch. */
+	get near(): Use | null {
+		const { fight } = this.run;
+		if (!fight || !atPlatform(fight) || fight.over || this.run.phase !== 'fight') return null;
+		const { x, y } = fight.player, uses = this.content.rooms[this.#room('home')]!.uses!.filter((u) => fight.kind === 'home' || u.does === 'lights'), far = (u: Use) => Math.hypot(u.x - x, u.y - y);
+		return uses.filter((u) => far(u) <= u.reach).sort((a, b) => far(a) - far(b))[0] ?? null;
+	}
+	/** Throws the switch at home. In the dark the growth comes, and holding out pays. The time toward the next power starts over. A second tap on the same spot is too soon to be her special. */
+	throwSwitch(): void {
+		const { run } = this, { fight } = run;
+		if (!fight || this.near?.does !== 'lights') return;
+		const on = fight.kind === 'platform', p = fight.player, { things } = fight;
+		enter(this.content, run, this.#room(on ? 'home' : 'platform'), run.at, { nextWave: 5, waited: run.paid * 60, player: { ...p, charge: 0, trail: [], volley: null, specialWait: Math.max(p.specialWait, 0.6) } });
+		// What's at home stays put. What the growth left behind goes with it.
+		run.fight!.things = things.filter((t) => t.left === null);
+	}
+	/** Takes another weapon, or hears about a new alert. Only at home. */
+	getReady(more: { weapon?: string; alert?: Run['alert'] }): void {
+		if (this.run.fight?.kind !== 'home') return;
+		if (more.weapon && this.content.weapons[more.weapon]) this.run.weapon = more.weapon;
+		if (more.alert !== undefined) this.run.alert = more.alert;
+	}
 
 	step(input: Input): void {
 		const { run } = this;
