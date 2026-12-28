@@ -1,7 +1,9 @@
 {
   "name": "Fare cards",
   "board": "Cards",
+  "one": "card",
   "text": "A fare card with {worth} on it",
-  "worth": { "do": "cents", "from": 35, "to": 120, "perStop": 55 },
+  "many": "{n} fare cards with {worth} on them",
+  "worth": { "do": "cents", "from": 20, "to": 60, "perStop": 30 },
   "onFoot": true
 }

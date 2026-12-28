@@ -165,8 +165,12 @@ export interface Find {
 	name: string;
 	/** What the board calls it. */
 	board: string;
+	/** One of them, on a button. */
+	one: string;
 	/** What it's called when it turns up. {worth} is the money or the zone. */
 	text: string;
+	/** When more than one does. {n} is how many, and {worth} is all of it together. */
+	many: string;
 	worth: Worth;
 	/** What there is to find when you walk. */
 	onFoot?: boolean;
@@ -175,7 +179,8 @@ export interface Find {
 }
 
 export interface ShiftKind { name: string; text: string; growth: number; toughness: number; speed: number; charging: number }
-export interface LoadKind { name: string; growth: number; powers: number }
+/** How full a car can be. `finds` is how many things have been left behind in one. */
+export interface LoadKind { name: string; growth: number; powers: number; finds: number }
 export interface AlertEffect { name: string; text: string; dark?: number; ride?: number; shorts?: boolean }
 
 /** A stretch of a line, and what its places are made of. */

@@ -911,10 +911,13 @@ describe('out and back', () => {
 		heal(game);
 		Object.assign(fight, { growth: [], nextWave: 1e6, jolt: null, left: 0.1 });
 		await until(() => game.screen === 'choose', 15);
-		const [it] = peek(game).found, f = fightContent.finds[it!.find]!, worth = f.worth.do === 'cents' ? money(it!.worth) : `Zone ${f.worth.zones[it!.worth]}`;
-		expect(await reads('Between', game)).toContain(f.text.replace('{worth}', worth));
+		const got = [...peek(game).found], { worth } = fightContent.finds[got[0]!.find]!, sum = got.reduce((all, g) => all + g.worth, 0), zones = worth.do === 'zone' ? got.map((g) => worth.zones[g.worth]!) : [];
+		expect(got).toHaveLength(fightContent.shifts.loads[peek(game).train!.load]!.finds);
+		const said = await reads('Between', game);
+		if (zones.length) for (const z of zones) expect(said).toContain(`Zone ${z} ticket`);
+		else expect(said).toContain(got.length > 1 ? `${got.length} fare cards with ${money(sum)} on them.` : `A fare card with ${money(sum)} on it.`);
 		for (let i = 0; i < 6 && game.screen === 'choose'; i++) { await wait(0.5); game.choose(game.offers[0]!); }
-		expect(await reads('Between', game)).toMatch(new RegExp(`On you: .*${worth.replace('$', '\\$')}`));
+		expect(await reads('Between', game)).toMatch(new RegExp(`On you: .*${zones.length ? `Zone ${zones[0]} ticket` : money(sum).replace('$', '\\$')}`));
 		await wait(0.5);
 		game.getOff();
 		await wait(1);
@@ -922,7 +925,7 @@ describe('out and back', () => {
 		Object.assign(peek(game), { at: peek(game).home, phase: 'fork' });
 		game.getOff();
 		const purse = () => JSON.parse(kept.get('minor-delays.save')!).purse, after = purse();
-		expect(after).toEqual(f.worth.do === 'cents' ? { cents: 100 + it!.worth, tickets: { 3: 2 } } : { cents: 100, tickets: { 3: 2, [f.worth.zones[it!.worth]!]: 1 } });
+		expect(after).toEqual(zones.length ? { cents: 100, tickets: zones.reduce<Record<string, number>>((t, z) => ({ ...t, [z]: (t[z] ?? 0) + 1 }), { 3: 2 }) } : { cents: 100 + sum, tickets: { 3: 2 } });
 		// A second tap, or anything else that ends it again, isn't paid.
 		game.getOff(); game.giveUp();
 		expect(purse()).toEqual(after);

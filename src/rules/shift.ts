@@ -1,7 +1,7 @@
 import { across, atGap, carsOf, loadsOf, nextCars } from './cars.ts';
 import type { FightContent, Place, Use } from './content.ts';
 import { atPlatform, enter, rideLength, safe, step } from './fight.ts';
-import { isFind, look } from './finds.ts';
+import { isFind, leftIn, look } from './finds.ts';
 import { farOut, mix, spawn } from './growth.ts';
 import { clamp } from './hits.ts';
 import { between, pick, random, settled } from './random.ts';
@@ -193,12 +193,12 @@ export class Shift {
 		// Somebody there has the kettle on, the first time.
 		if (run.lit.includes(this.here)) run.health = Math.min(run.full, run.health + 1);
 		run.been.push(run.at);
-		run.found.push(look(content, run));
+		for (let i = leftIn(content, run.train?.load ?? null); i > 0; i--) run.found.push(look(content, run));
 		const { most, found } = content.shifts.skips;
 		if (random(run) < found && run.skips < most) run.skips++;
 		// A fuller train has more on it, so it pays more, once.
-		const first = run.been.length === 2, count = (first && run.train ? content.shifts.loads[run.train.load]!.powers : 1) + (first && run.alert ? 1 : 0);
-		run.more = count;
+		const first = run.been.length === 2;
+		run.more = (first && run.train ? content.shifts.loads[run.train.load]!.powers : 1) + (first && run.alert ? 1 : 0);
 		this.#offer('stop', first ? run.train?.voice ?? null : null);
 	}
 	/** Three powers to pick from. The voice on a train's radio offers its own first. */

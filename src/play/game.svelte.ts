@@ -5,9 +5,9 @@ import type { TrainId } from '../drawing/trains.ts';
 import { across, atGap } from '../rules/cars.ts';
 import { atPlatform, safe, STEP } from '../rules/fight.ts';
 import { Shift, type Step } from '../rules/shift.ts';
-import { byZone, cargo, type Found, kept, pocket, type Purse } from '../rules/finds.ts';
+import { byZone, cargo, type Found, kept, leftIn, pocket, type Purse } from '../rules/finds.ts';
 import type { Camp, Run } from '../rules/state.ts';
-import { clockTime, minutes, money, nextTime } from './words.ts';
+import { clockTime, count, list, minutes, money, nextTime } from './words.ts';
 import { MbtaFeed } from '../trains/mbta.ts';
 import { PlatformClock } from '../trains/platform-clock.ts';
 import type { LiveAlert } from '../trains/alerts.ts';
@@ -49,7 +49,7 @@ const HINTS = {
 type Hint = keyof typeof HINTS;
 
 /** A car to choose, as it's shown on screen. The picture's width is in the page's own pixels. */
-export interface Car { at: number; name: string; load: string; picture?: { src: string; width: number } }
+export interface Car { at: number; name: string; load: string; /** What's been left behind in it. */ finds?: string; picture?: { src: string; width: number } }
 /** One game: home, and each trip out from it. It joins the rules, the trains, the drawing and the player. The screens only read it. */
 export class Game {
 	readonly line = lines.get(LINE)!.line;
@@ -288,6 +288,7 @@ export class Game {
 	}
 	/** A car as it's called on screen. Without a number it's where it is in the train. */
 	#car({ at, number, load }: Step): Car { return { at, name: `Car ${number ?? at + 1}`, load: fightContent.shifts.loads[load]!.name }; }
+	#left(service: string, load: string): string { return count(leftIn(fightContent, load), fightContent.finds[cargo(fightContent, service)]!.one); }
 	/** The two cars at the doorways, from left to right. */
 	#two(row: BoardRow): Car[] { const { trip, direction, cars, loads, station } = this.#who(row); return across(atGap(trip, loads.length, station), direction).map((at) => this.#car({ at, number: cars[at] ?? null, load: loads[at]! })); }
 	/** The train at the platform, and the next one if it isn't far off. */
@@ -462,13 +463,18 @@ export class Game {
 
 	#offer(): void {
 		// A stop can pay more than one power, but there's only the one thing to find.
-		const { run } = this.#shift!, last = run.from === 'stop' && run.log.choices.at(-1)?.stop !== run.stops ? run.found.at(-1) : undefined, f = last && fightContent.finds[last.find]!;
-		this.found = f ? `${f.text.replace('{worth}', f.worth.do === 'cents' ? money(last.worth) : `Zone ${f.worth.zones[last.worth]}`)}${run.skips > this.skips ? ', and a skip' : ''}.` : '';
+		const { run } = this.#shift!, got = run.from === 'stop' && run.log.choices.at(-1)?.stop !== run.stops ? run.found.slice(-leftIn(fightContent, run.train?.load ?? null)) : [];
+		this.found = got.length ? `${this.#finding(got)}${run.skips > this.skips ? ', and a skip' : ''}.` : '';
 		this.skips = run.skips;
 		if (run.fight!.kind === 'tunnel') this.#learned('asleep');
 		Object.assign(this, { offers: [...run.offers], from: run.from, here: this.#name(this.#shift!.here), hereLit: run.lit.includes(this.#shift!.here) });
 		this.message = '';
 		this.#stop('choose');
+	}
+	/** What turned up at a stop. It's all of one kind, as a train only carries one. */
+	#finding(got: Found[]): string {
+		const f = fightContent.finds[got[0]!.find]!, words = got.length > 1 ? f.many.replace('{n}', `${got.length}`).replace('{worth}', list(this.#haul(got))) : f.text.replace('{worth}', f.worth.do === 'cents' ? money(got[0]!.worth) : `Zone ${f.worth.zones[got[0]!.worth]}`);
+		return words[0]!.toUpperCase() + words.slice(1);
 	}
 	/** Money and tickets, for a sentence. */
 	#haul(found: Found[]): string[] { return this.#says(pocket(fightContent, { cents: 0, tickets: {} }, found)); }
@@ -486,8 +492,8 @@ export class Game {
 	}
 	#fork(): void {
 		this.#tell();
-		const { steps, run } = this.#shift!, { train, direction, at: station } = run, dots = devicePixelRatio;
-		this.cars = steps.map((step) => { const picture = this.#scene?.portrait({ trip: train!.trip, direction, cars: train!.cars, loads: train!.loads, station }, step.at); return { ...this.#car(step), ...(picture && { picture: { src: picture.src, width: picture.width / dots } }) }; });
+		const { steps, run, next } = this.#shift!, { train, direction, at: station } = run, dots = devicePixelRatio, pays = !!next && !run.been.includes(this.#stations.indexOf(next));
+		this.cars = steps.map((step) => { const picture = this.#scene?.portrait({ trip: train!.trip, direction, cars: train!.cars, loads: train!.loads, station }, step.at); return { ...this.#car(step), ...(pays && { finds: this.#left(train!.service, step.load) }), ...(picture && { picture: { src: picture.src, width: picture.width / dots } }) }; });
 		// Once whatever the clock says: a long pause on the way, or a train running late, and the old time means nothing.
 		if (this.#shift!.run.train && this.#riding?.live && !this.#moved) void this.#railway.look(Date.now());
 		this.#stop('fork');
