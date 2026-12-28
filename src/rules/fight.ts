@@ -1,13 +1,14 @@
-import { live, spawn, spits, wave } from './growth.ts';
+import { farOut, live, spawn, spits, wave } from './growth.ts';
 import { apart, arc, clamp, gift, hit, hurt, say } from './hits.ts';
 import { random } from './random.ts';
 import type { Fight, Input, Outcome, Player, Run, Sim } from './state.ts';
 import { inWater, keepOut, loosen, place, shockAt, surroundings } from './surroundings.ts';
 import { bait, moving, release, shots, special, standing, throwBait } from './weapons.ts';
-import type { FightContent } from './content.ts';
+import type { FightContent, RoomKind } from './content.ts';
 
 /** The rules move in steps of a sixtieth of a second, however fast the screen is. */
 export const STEP = 1 / 60;
+const LIT: readonly RoomKind[] = ['home', 'stop'];
 const BUTTONS = ['dash', 'special', 'bait'] as const;
 const SPEED = { walk: 82, wade: 58, dash: 255 };
 /** How long a trip between stops lasts: a third of the real time, within reason. */
@@ -23,7 +24,7 @@ const player = (x: number, y: number): Player => ({
 
 /** Sets up a room. The place it's in fills the roles in its layout. */
 export function enter(content: FightContent, run: Run, room: string, where: number, more: Partial<Fight> = {}): Sim {
-	const r = content.rooms[room]!, { open, madeOf } = run.places[where]!, alert = run.alert && r.kind !== 'home' ? content.shifts.alerts[run.alert.kind] : undefined;
+	const r = content.rooms[room]!, { open, madeOf } = run.places[where]!, alert = run.alert && !LIT.includes(r.kind) ? content.shifts.alerts[run.alert.kind] : undefined;
 	const dark = r.dark ?? (open ? 0.34 : 0.48);
 	const fight: Fight = {
 		room, kind: r.kind, width: r.width, top: r.top, bottom: r.bottom, open, dark: alert?.dark ?? (open && r.darkOpen !== undefined ? r.darkOpen : dark), shorts: !!(r.shorts || alert?.shorts),
@@ -33,7 +34,7 @@ export function enter(content: FightContent, run: Run, room: string, where: numb
 	run.fight = fight;
 	const at = run.stations[where]!, last = run.log.rooms.at(-1);
 	// Off and on again at the switch is all one wait.
-	if (r.kind !== 'home' && !(r.kind === 'platform' && last?.room === room && last.at === at)) run.log.rooms.push({ room, at, seconds: 0, lost: 0 });
+	if (!LIT.includes(r.kind) && !(r.kind === 'platform' && last?.room === room && last.at === at)) run.log.rooms.push({ room, at, seconds: 0, lost: 0 });
 	const s: Sim = { content, run, fight };
 	for (const spot of r.things) {
 		const kind = spot.thing ?? madeOf[spot.role!];
@@ -45,7 +46,7 @@ export function enter(content: FightContent, run: Run, room: string, where: numb
 export function step(s: Sim, input: Input): void {
 	const { fight } = s, dt = STEP;
 	fight.happened = [];
-	if (fight.kind !== 'home') s.run.log.rooms.at(-1)!.seconds += dt;
+	if (!safe(fight)) s.run.log.rooms.at(-1)!.seconds += dt;
 	const { pressed } = fight;
 	for (const button of BUTTONS) pressed[button] ||= !!input[button];
 	// Everything freezes for a moment on a big hit. A button pressed then still counts.
@@ -71,11 +72,13 @@ export function step(s: Sim, input: Input): void {
 	else ROOMS[fight.kind](s, input, dt);
 }
 
-/** Where trains stop for you: home, or the same platform with the lights off. */
-export const atPlatform = (fight: Fight): boolean => fight.kind === 'platform' || fight.kind === 'home';
+/** Where trains stop for you: a lit platform, or home with the lights off. */
+export const atPlatform = (fight: Fight): boolean => fight.kind === 'platform' || safe(fight);
+/** The lights are on, so nothing grows. */
+export const safe = (fight: Fight): boolean => LIT.includes(fight.kind);
 
 function you(s: Sim, input: Input, push: number, dt: number): void {
-	const { run, fight } = s, p = fight.player, wants = push > 0.22, armed = fight.kind !== 'home';
+	const { run, fight } = s, p = fight.player, wants = push > 0.22, armed = !safe(fight);
 	for (const k of ['safe', 'dashWait', 'specialWait', 'baitWait', 'thrown'] as const) if (p[k] > 0) p[k] -= dt;
 	if (!fight.over && armed) { if (input.special) special(s); if (input.bait) throwBait(s); }
 	if (wants) { const d = Math.hypot(input.x, input.y); p.dx = input.x / d; p.dy = input.y / d; }
@@ -164,15 +167,14 @@ function shorts(s: Sim, dt: number): void {
 
 const atDoor = ({ content, fight }: Sim) => (content.rooms[fight.room]!.doors ?? []).some((x) => Math.abs(fight.player.x - x) < 13);
 function finish(s: Sim, over: Outcome, ending: number): void { s.fight.over = over; s.fight.ending = ending; }
-/** Off the platform: into the tunnel when nothing's running, or onto a train. */
+/** Off the platform: into a tunnel when nothing's due that way, or onto a train. */
 function leave(s: Sim, input: Input): void {
 	const { fight } = s, p = fight.player;
-	if (input.tunnels) {
-		// The same goes for the tunnels: only if she's heading that way herself.
-		const way = p.dashing > 0 ? p.dx : input.x;
-		if (p.x < 18 && way < 0) finish(s, 'walked-down', 0);
-		if (p.x > fight.width - 18 && way > 0) finish(s, 'walked-up', 0);
-	} else if (input.doors && p.y < fight.top + 1 && atDoor(s)) finish(s, 'boarded', 0);
+	// Only if she's heading that way herself, as with the doors.
+	const way = p.dashing > 0 ? p.dx : input.x;
+	if (input.tunnels?.down && p.x < 18 && way < 0) finish(s, 'walked-down', 0);
+	else if (input.tunnels?.up && p.x > fight.width - 18 && way > 0) finish(s, 'walked-up', 0);
+	else if (input.doors && p.y < fight.top + 1 && atDoor(s)) finish(s, 'boarded', 0);
 }
 
 /** How each kind of room goes, and what ends it. */
@@ -181,17 +183,18 @@ const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> =
 		const { run, fight } = s, gone = fight.length - (fight.left -= dt);
 		if (fight.left > 3 && (fight.nextWave -= dt) < 0) {
 			fight.nextWave = 6;
-			wave(s, Math.round((2.6 + run.stops * 0.6) * s.content.shifts.kinds[run.kind]!.growth * fight.load));
+			wave(s, Math.round((2.6 + farOut(s) * 0.6) * s.content.shifts.kinds[run.kind]!.growth * fight.load));
 		}
 		if (fight.jolt !== null && gone > fight.jolt) { fight.jolt = null; warn(s); }
 		if (fight.left < 1 && !fight.stopping) { fight.stopping = true; warn(s); }
 		if (fight.left < -0.6 && !fight.growth.length && !fight.coming.length) finish(s, 'arrived', 0.5);
 	},
 	home: leave,
+	stop: leave,
 	platform(s, input, dt) {
 		const { fight } = s;
 		leave(s, input);
-		if (input.tunnels) return;
+		if (input.closed) return;
 		fight.waited += dt;
 		if ((fight.nextWave -= dt) < 0) { fight.nextWave = 7.5; wave(s, 1 + Math.min(4, Math.floor(fight.waited / 25))); }
 	},

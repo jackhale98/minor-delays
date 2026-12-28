@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { home, lines } from '../src/content/index.ts';
+import { scheduled } from '../src/trains/timetable.ts';
 import type { Game } from '../src/play/game.svelte.ts';
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
 
@@ -82,7 +83,7 @@ describe('from one shift to the next', () => {
 		const game = await open(NIGHT);
 		game.begin();
 		await wait(1);
-		expect(game).toMatchObject({ closed: true, board: [], hint: 'Walk off either end into the tunnel.' });
+		expect(game).toMatchObject({ closed: true, board: [], hint: 'Walk off the end into the tunnel.' });
 		expect(game.first).toMatch(/^5:\d\d AM$/);
 		game.pause(); game.quit();
 		vi.setSystemTime(new Date(NOON));
@@ -277,7 +278,7 @@ describe('real trains', () => {
 		await wait(1.5);
 		expect(game.closed).toBe(false);
 		await until(tend(game, () => { if (game.skippable) game.skip(); return game.closed; }), 240);
-		expect(game).toMatchObject({ closed: true, board: [], hint: 'Walk off either end into the tunnel.' });
+		expect(game).toMatchObject({ closed: true, board: [], hint: 'Walk off the end into the tunnel.' });
 		game.controls.key('KeyA', true);
 		await until(() => game.title.startsWith('Walking to'), 20);
 	});
@@ -506,5 +507,163 @@ describe('menus', () => {
 		drawn = 0;
 		await wait(0.5);
 		expect(drawn).toBe(0);
+	});
+});
+
+describe('out and back', () => {
+	/** Out to the next station by train, and its nests burned out. */
+	const goLight = async (game: Game) => {
+		await ride(game); await finish(game); await wait(0.5); game.getOff(); await wait(0.5);
+		for (const e of peek(game).fight!.growth) Object.assign(e, { health: 0.01, x: peek(game).fight!.player.x + 40, y: peek(game).fight!.player.y });
+		await until(() => { heal(game); return game.screen === 'lit'; }, 30);
+	};
+	const camp = () => JSON.parse(kept.get('minor-delays.save')!).camp;
+	/** The timetable at a station, as the board there would list it. */
+	const due = (station: number, hours = 3) => scheduled(lines.get(LINE)!.line, lines.get(LINE)!.timetable, station, Date.now(), Date.now() + hours * 36e5);
+	/** The timetable as the feed would tell it, with names of its own. */
+	const twin = (station: number) => () => ({ data: due(station, 1).flatMap((d) => [...d.stops].map(([to, when]) => ({ id: `${d.trip}-${to}`, attributes: { arrival_time: new Date(when).toISOString(), departure_time: new Date(when).toISOString(), direction_id: d.direction }, relationships: { trip: { data: { id: `live-${d.trip}` } }, stop: { data: { id: stations[to]!.id } } } }))) });
+	/** Already lit next door, so getting off there is a rest straight away. */
+	const near = (more = {}) => { const next = [at - 1, at + 1].filter((i) => stations[i]); kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME, ...next.map((i) => stations[i]!.id)], weapon: '', seen: [], quiet: false, camp: null, ...more })); };
+	const rest = async (game: Game) => { await ride(game); await finish(game); await wait(0.5); game.getOff(); await wait(1.5); expect(peek(game).fight!.kind).toBe('stop'); };
+	test('the board there is that station\'s, at the real time, however long you were held on the way', async () => {
+		near();
+		const game = await open(NOON);
+		await ride(game);
+		game.pause();
+		await wait(7 * 60);
+		game.resume();
+		await finish(game); await wait(0.5); game.getOff(); await wait(1.5);
+		const { at: where } = peek(game), left = game.board.map((r) => r.trip), want = due(where).filter((d) => left.includes(d.trip));
+		expect(where).not.toBe(at);
+		expect(want).toHaveLength(3);
+		game.board.forEach((r, i) => { const away = (want[i]!.at - Date.now()) / 6e4; if (r.when.endsWith('min')) expect(Math.abs(parseInt(r.when) - away)).toBeLessThan(0.6); else expect(away).toBeLessThan(1); });
+	});
+	test('the train you got off doesn\'t pull in again under its other name', async () => {
+		for (const [first, then] of [[twin(at), null], [null, twin(at)]]) {
+			near();
+			feed = first ?? null;
+			const game = await open(NOON);
+			await ride(game);
+			const { direction, train } = peek(game), was = due(at).find((d) => d.trip === train!.trip.replace('live-', ''))!, there = was.stops.get(peek(game).at + (direction ? 1 : -1))!;
+			expect(train!.trip.startsWith('live-')).toBe(!!first);
+			feed = then ?? null;
+			await finish(game);
+			// Half a minute before it gets there itself, and with the feed's last answer long out of date.
+			vi.setSystemTime(there - 3e4);
+			await wait(1); game.getOff(); await wait(2);
+			expect(game.feed).toBe(then ? 'live' : 'timetable');
+			expect(game.board.length).toBeGreaterThan(0);
+			for (const r of game.board) expect(r.trip.replace('live-', '')).not.toBe(was.trip);
+		}
+	});
+	test('a tunnel opens when nothing\'s due that way for ten minutes, and its hint goes when it shuts', async () => {
+		// Whenever the timetable has a hole that long, one way and not the other.
+		let hole = 0;
+		for (let t = Date.parse(NOON); t < Date.parse(NOON) + 13 * 36e5 && !hole; t += 1e4) {
+			vi.setSystemTime(t);
+			const [a, b] = ([0, 1] as const).map((way) => (due(at, 1).find((d) => d.direction === way)?.at ?? Infinity) - t).sort((a, b) => a - b) as [number, number];
+			if (a > 210e3 && a < 9.5 * 6e4 && b > 10.2 * 6e4 && b < 12 * 6e4) hole = t;
+		}
+		expect(hole).toBeGreaterThan(0);
+		const game = await open(new Date(hole).toISOString());
+		await wait(1.5);
+		expect(game.hint).toMatch(/tunnel/);
+		expect(game.closed).toBe(false);
+		const open_ = due(at).find((d) => d.direction === 1)!.at - Date.now() > 10 * 6e4 ? 'KeyD' : 'KeyA';
+		await wait(3 * 60);
+		expect(game.hint).not.toMatch(/tunnel/);
+		const again = await open(new Date(hole).toISOString());
+		await wait(1.5);
+		again.controls.key(open_, true);
+		await until(() => again.title.startsWith('Walking to'), 15);
+		again.controls.key(open_, false);
+	});
+	test('alerts are looked up there too, and go when the MBTA takes them down', async () => {
+		near();
+		const alert = { id: '1', attributes: { cause: 'POWER_PROBLEM', effect: 'DELAY', header: 'Delays of about 10 minutes due to a power problem.', description: null, informed_entity: [{ route: LINE, stop: HOME }] } };
+		let posted: object[] = [];
+		feed = (url) => (url.includes('/alerts') ? { data: posted } : twin(at)());
+		const game = await open(NOON);
+		await rest(game);
+		posted = [alert];
+		await wait(70);
+		expect(game.alert).not.toBeNull();
+		expect(peek(game).alert).not.toBeNull();
+		posted = [];
+		await wait(70);
+		expect([game.alert, peek(game).alert]).toEqual([null, null]);
+	});
+	test('closing the game while the lights are coming on loses nothing', async () => {
+		const game = await open(EVENING);
+		await ride(game); await finish(game); await wait(0.5); game.getOff(); await wait(0.5);
+		for (const e of peek(game).fight!.growth) Object.assign(e, { health: 0.01, x: peek(game).fight!.player.x + 40, y: peek(game).fight!.player.y });
+		await until(() => { heal(game); return game.lit.length > 1; }, 30);
+		expect(game.screen).toBe('play');
+		const again = await open(EVENING);
+		expect(peek(again)).toMatchObject({ at: peek(game).at, cleared: [stations[peek(game).at]!.id] });
+	});
+	test('it only promises the tent if the tent will be there', async () => {
+		expect((await open(NOON)).kept).toBe(true);
+		blocked = true;
+		const game = await open(NOON);
+		game.hush();
+		expect(game.kept).toBe(false);
+	});
+	test('a train hours off is given by the clock', async () => {
+		const game = await open('2026-12-29T05:40:00Z');
+		await wait(1.5);
+		for (const r of game.board) expect(r.when).toMatch(/^([1-5]?\d (min|sec)|60 min|\d+:\d\d AM|Arriving|Boarding)$/);
+		expect(game.board.some((r) => r.when.endsWith('AM'))).toBe(true);
+	});
+	test('lighting a station leaves you on its platform, with a board of its own', async () => {
+		feed = live();
+		const game = await open(EVENING);
+		await goLight(game);
+		const { here } = game;
+		expect(game.lit).toHaveLength(2);
+		game.resume();
+		await wait(1.5);
+		expect(game).toMatchObject({ screen: 'play', safe: true, away: true, skippable: false });
+		expect(peek(game).fight!.kind).toBe('stop');
+		expect(game.board.length).toBeGreaterThan(0);
+		expect(here).not.toBe(game.homeName);
+	});
+	test('closing the game there and opening it again puts you back', async () => {
+		const game = await open(EVENING);
+		await goLight(game);
+		const { at: where, powers, health } = structuredClone(peek(game));
+		expect(camp()).toMatchObject({ at: stations[where]!.id, health });
+		const again = await open('2026-12-31T17:00:00Z');
+		expect(again).toMatchObject({ screen: 'play', safe: true, away: true });
+		expect(peek(again)).toMatchObject({ at: where, powers, health });
+		again.pause(); again.quit();
+		expect(again).toMatchObject({ away: false, safe: true });
+		expect(camp()).toBeNull();
+	});
+	test('getting off at home ends it, and the camp with it', async () => {
+		const game = await open(EVENING);
+		await goLight(game);
+		const run = peek(game), home = run.home, out = run.at > home;
+		game.resume();
+		await until(() => game.message === `${stations.at(out ? 0 : -1)!.name} train`, 1500);
+		game.controls.key('KeyW', true);
+		await until(() => game.title.startsWith('Next stop'), 20);
+		game.controls.key('KeyW', false);
+		Object.assign(run.fight!, { growth: [], nextWave: 1e6, jolt: null, left: 0.1 });
+		// It's been here before, so there's nothing to choose.
+		await until(() => game.screen === 'fork', 15);
+		expect(game.hereHome).toBe(true);
+		await wait(0.5);
+		game.getOff();
+		expect(game).toMatchObject({ screen: 'end', ended: { home: true, cleared: [stations[home + (out ? 1 : -1)]!.name] } });
+		expect(camp()).toBeNull();
+	}, 20e3);
+	test('a damaged camp opens the game at home', async () => {
+		for (const camp of [{}, { version: 1, at: 'nowhere' }, 7, { version: 1, line: LINE, at: stations[at + 1]!.id, home: HOME, been: null }]) {
+			kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME, stations[at + 1]!.id], weapon: '', seen: [], quiet: false, camp }));
+			const game = await open(NOON);
+			expect(game).toMatchObject({ screen: 'play', safe: true, away: false });
+			expect(game.lit).toHaveLength(2);
+		}
 	});
 });

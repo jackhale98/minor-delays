@@ -4,7 +4,7 @@ import { fightContent, REAL } from '../src/content/index.ts';
 import type { FightContent } from '../src/rules/content.ts';
 import { mix } from '../src/rules/growth.ts';
 import { hit } from '../src/rules/hits.ts';
-import { board, COIL, did, empty, f, HOME, put, RIVET, run, start, stations, thing } from './rules.ts';
+import { board, COIL, did, empty, f, HOME, put, RIVET, run, start, stations, thing, OPEN } from './rules.ts';
 
 describe('cars', () => {
 	test('a real car is the same inside for everyone, whichever train it\'s on', () => {
@@ -125,7 +125,7 @@ describe('growth', () => {
 		run(s, 7);
 		expect(f(s).growth.length + f(s).coming.length + s.run.killed).toBeGreaterThan(0);
 		const owl = start(RIVET, { kind: 'owl' });
-		run(owl, 5, () => ({ x: f(owl).kind === 'platform' ? 1 : 0, y: 0, tunnels: true }));
+		run(owl, 5, () => ({ x: f(owl).kind === 'platform' ? 1 : 0, y: 0, tunnels: OPEN }));
 		expect(f(owl).growth.length).toBeGreaterThanOrEqual(9);
 		expect(f(owl).growth.every((e) => e.asleep)).toBe(true);
 		expect(Math.max(...f(owl).growth.map((e) => e.x)) - Math.min(...f(owl).growth.map((e) => e.x))).toBeGreaterThan(500);
@@ -179,7 +179,7 @@ test('a station is made of its own surroundings, not home\'s', () => {
 });
 
 test('a room can bring growth of its own', () => {
-	const mixIn = (room: string) => { const s = empty(); s.run.stops = 1; f(s).room = room; return new Map(mix({ content: s.content, run: s.run, fight: f(s) })); };
+	const mixIn = (room: string) => { const s = empty(); s.run.home = s.run.at - 1; f(s).room = room; return new Map(mix({ content: s.content, run: s.run, fight: f(s) })); };
 	expect(mixIn('car-benches').get('lamp-eater')).toBe(1);
 	expect(mixIn('car-poles').has('lamp-eater')).toBe(false);
 });

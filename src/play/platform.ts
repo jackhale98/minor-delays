@@ -6,6 +6,9 @@ const COMING = 3, WAITS = 20, GOING = 2.2, AWAY = 640;
 /** One from the timetable and one from the feed this close together, in milliseconds, are the same train. */
 const TWIN = 9e4;
 
+/** Whether these are one train under two names. `at` is when the first one is here. */
+export const twins = (a: BoardRow, at: number | undefined, b: BoardRow): boolean => at !== undefined && a.direction === b.direction && a.live !== b.live && Math.abs(at - b.at) < TWIN;
+
 /**
  * The trains at a platform. Give it the board and the platform's own time, and it brings in each train when it's really due. It only
  * goes by those, so a menu that holds the platform's time holds the trains too.
@@ -24,7 +27,7 @@ export class PlatformTrains {
 	/** Whether a train has already been, or is here now. The feed can still move its time after that. */
 	came(r: BoardRow): boolean {
 		const last = this.#last[r.direction];
-		return this.#done.has(r.trip) || (!!last && last.live !== r.live && Math.abs(last.at - r.at) < TWIN);
+		return this.#done.has(r.trip) || (!!last && twins(last, last.at, r));
 	}
 	/** Moves everything on. Returns what just happened, for the sound and the message. */
 	step(dt: number, now: number, rows: BoardRow[]): 'coming' | 'open' | 'closing' | null {
@@ -45,6 +48,7 @@ export class PlatformTrains {
 		this.row = null;
 		return null;
 	}
+	get coming(): boolean { return !!this.row && this.#stage === 'coming'; }
 	get open(): boolean { return !!this.row && this.#stage === 'open'; }
 	/** Seconds until the doors close, once they're open. */
 	get closes(): number { return this.open ? this.#left : Infinity; }

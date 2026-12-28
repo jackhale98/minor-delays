@@ -21,7 +21,7 @@ declare const __RULES__: string;
 /** Names the numbers the game is played with. It changes when a number or a rule does, and stays the same when only the wording does. */
 export const balanceOf = (content: FightContent, places: Place[], rules = __RULES__) => hash(JSON.stringify([rules, content, places], (key, value) => (['name', 'text', 'color'].includes(key) ? undefined : value))).toString(36);
 
-const WILD: readonly RoomKind[] = ['car', 'platform', 'tunnel', 'station'], ROOMS: readonly RoomKind[] = [...WILD, 'home'], USES = ['map', 'weapons', 'lights'] as const, TOUCHES = oneOf('shock', 'strike');
+const WILD: readonly RoomKind[] = ['car', 'platform', 'tunnel', 'station'], ROOMS: readonly RoomKind[] = [...WILD, 'home', 'stop'], USES = { home: ['map', 'weapons', 'lights'], stop: ['camp'] } as const, TOUCHES = oneOf('shock', 'strike');
 const found = { share: amount, perStop: maybe(amount), stops: maybe(amount), orRide: maybe(amount), wait: maybe(amount) } satisfies Record<keyof Found, unknown>;
 
 const part = parts<WeaponPart>({
@@ -54,7 +54,7 @@ const SHAPES = {
 	things: fields<Thing>({ size: more, solid: maybe(flag), stops: maybe(list(oneOf('shots', 'spit'))), wet: maybe(flag), health: maybe(more), hurtBy: maybe(list(TOUCHES, 1)), loosens: maybe(more), breaks: maybe(list(breaking())) }),
 	rooms: fields<Room>({
 		kind: oneOf(...ROOMS), name: maybe(word), width: more, top: amount, bottom: more, dark: maybe(amount), darkOpen: maybe(amount), shorts: maybe(flag), doors: maybe(list(amount, 1)), hidden: maybe(flag),
-		uses: maybe(list(fields<Use>({ does: oneOf(...USES), x: amount, y: amount, reach: more }))),
+		uses: maybe(list(fields<Use>({ does: oneOf(...USES.home, ...USES.stop), x: amount, y: amount, reach: more }))),
 		things: list(fields<{ x: number; y: number; size?: number; thing?: string; role?: string }>({ x: amount, y: amount, size: maybe(more), thing: maybe(word), role: maybe(word) })),
 		joins: maybe(list(fields<{ enemy: string } & Found>({ enemy: word, ...found }))),
 		nests: maybe(fields<NonNullable<Room['nests']>>({ enemy: word, perStation: amount, perStop: amount }))
@@ -125,13 +125,16 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		known(c.enemies, r.nests?.enemy, `rooms/${id}`, 'enemy');
 		if (r.kind === 'station' && !r.nests) say(`rooms/${id}: a station needs nests, or there's nothing to clear.`);
 		// Nothing stands beside the tracks. It wouldn't in real life, and she'd catch on it walking along the edge.
-		if (r.kind === 'platform' || r.kind === 'home') for (const { thing, y, size } of r.things) if (thing && c.things[thing]?.solid && y - (size ?? c.things[thing]!.size) < r.top + 8) say(`rooms/${id}: its ${thing} is too close to the edge of the platform.`);
-		if ((r.kind === 'platform' || r.kind === 'home') && !r.doors) say(`rooms/${id}: a ${r.kind} needs doors, or nobody can board.`);
-		if (r.kind === 'home') {
-			for (const does of USES) if (r.uses?.filter((u) => u.does === does).length !== 1) say(`rooms/${id}: a home needs exactly one spot for ${does}.`);
-			for (const p of Object.values(c.rooms)) if (p.kind === 'platform' && (['width', 'top', 'bottom'] as const).some((k) => p[k] !== r[k])) say(`rooms/${id}: it has to be the size of the platform, because the switch swaps them under her feet.`);
+		const stops = r.kind === 'platform' || r.kind === 'home' || r.kind === 'stop';
+		if (stops) for (const { thing, y, size } of r.things) if (thing && c.things[thing]?.solid && y - (size ?? c.things[thing]!.size) < r.top + 8) say(`rooms/${id}: its ${thing} is too close to the edge of the platform.`);
+		if (stops && !r.doors) say(`rooms/${id}: a ${r.kind} needs doors, or nobody can board.`);
+		if (r.kind === 'home' || r.kind === 'stop') {
+			const does: readonly string[] = USES[r.kind];
+			for (const d of does) if (r.uses?.filter((u) => u.does === d).length !== 1) say(`rooms/${id}: a ${r.kind} needs exactly one spot for ${d}.`);
+			for (const u of r.uses ?? []) if (!does.includes(u.does)) say(`rooms/${id}: a ${r.kind} has no use for ${u.does}.`);
+			if (r.kind === 'home') for (const p of Object.values(c.rooms)) if (p.kind === 'platform' && (['width', 'top', 'bottom'] as const).some((k) => p[k] !== r[k])) say(`rooms/${id}: it has to be the size of the platform, because the switch swaps them under her feet.`);
 			for (const u of r.uses ?? []) if (u.x > r.width || u.y < r.top || u.y > r.bottom) say(`rooms/${id}: she can't get to its ${u.does}.`);
-		} else if (r.uses) say(`rooms/${id}: only a home has things to do in it.`);
+		} else if (r.uses) say(`rooms/${id}: only a home or a stop has things to do in it.`);
 		if (r.doors?.some((x) => x > r.width)) say(`rooms/${id}: one of its doors is outside the room.`);
 	}
 	for (const kind of ROOMS) if (!Object.values(c.rooms).some((r) => r.kind === kind && !r.hidden)) say(`rooms: there's no ${kind}.`);

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { checkFight } from '../src/content/fight.ts';
 import { fightContent, REAL } from '../src/content/index.ts';
 import { report } from '../src/rules/report.ts';
-import { did, f, run, start, STILL } from './rules.ts';
+import { did, f, run, start, STILL, OPEN } from './rules.ts';
 
 const [ID, HOME] = Object.entries(fightContent.rooms).find(([, r]) => r.kind === 'home')!;
 const at = (does: string) => { const { x, y } = HOME.uses!.find((u) => u.does === does)!; return { x, y }; };
@@ -100,7 +100,7 @@ describe('home', () => {
 		run(boards, 3, { x: 0, y: -1, doors: true });
 		expect(boards.run.phase).toBe('boarding');
 		const walks = home();
-		run(walks, 5, { x: 1, y: 0, tunnels: true });
+		run(walks, 5, { x: 1, y: 0, tunnels: OPEN });
 		expect(f(walks).kind).toBe('tunnel');
 		expect(walks.run.direction).toBe(1);
 	});
@@ -110,7 +110,7 @@ describe('home', () => {
 		expect(s.run.log.rooms).toEqual([]);
 		to(s, 'lights').throwSwitch();
 		run(s, 2);
-		Object.assign(s.run, { health: 0, won: false, phase: 'over' });
+		Object.assign(s.run, { health: 0, end: 'down', phase: 'over' });
 		expect(report(s.run, 'x')).toMatchObject({ direction: null, end: 'down', rooms: [{ room: f(s).room, seconds: 2 }] });
 	});
 	test('nothing happens there that a fight would make a sound for', () => {
@@ -128,5 +128,5 @@ describe('a home is checked', () => {
 	test('it\'s the size of the platform', () => expect(broken((r) => { r.width += 20; })).toContain('size of the platform'));
 	test('you can get to everything', () => expect(broken((r) => { r.uses![0]!.y = 20; })).toContain('can\'t get to its map'));
 	test('nothing stands by the tracks', () => expect(broken((r) => { r.things[0]!.y = 80; })).toContain('too close to the edge'));
-	test('only a home has things to do', () => expect(broken((r) => { r.kind = 'car'; })).toContain('only a home has things to do'));
+	test('only a home has things to do', () => expect(broken((r) => { r.kind = 'car'; })).toContain('only a home or a stop has things to do'));
 });

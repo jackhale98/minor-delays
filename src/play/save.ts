@@ -1,3 +1,4 @@
+import type { Camp } from '../rules/state.ts';
 import type { Store } from '../trains/timetable-store.ts';
 
 /** What's kept on the device between shifts. It will move to the player's account, so it's plain data with a version. */
@@ -9,9 +10,11 @@ export interface Save {
 	/** Hints that have done their job. */
 	seen: string[];
 	quiet: boolean;
+	/** The trip you're on, as it was at the last lit platform. */
+	camp: Camp | null;
 }
 const KEY = 'minor-delays.save';
-const fresh = (): Save => ({ version: 2, lit: [], weapon: '', seen: [], quiet: false });
+const fresh = (): Save => ({ version: 2, lit: [], weapon: '', seen: [], quiet: false, camp: null });
 
 /** The device's storage. Some browsers block it, and then this one forgets everything when the page closes. */
 export function deviceStore(): Store {
@@ -31,7 +34,10 @@ export function load(store: Pick<Store, 'getItem'>): Save {
 		if (typeof old.weapon === 'string') save.weapon = old.weapon;
 		save.seen = words(old.seen);
 		save.quiet = old.quiet === true;
+		// The rules look at it closely before they use it.
+		if (old.camp && typeof old.camp === 'object') save.camp = old.camp;
 	} catch { /* unreadable, so start again */ }
 	return save;
 }
-export function keep(store: Store, save: Save): void { try { store.setItem(KEY, JSON.stringify(save)); } catch { /* no room, or not allowed: play on without */ } }
+/** Says whether it's still there once the page is closed. Without room, or permission, you play on without. */
+export function keep(store: Store, save: Save): boolean { try { store.setItem(KEY, JSON.stringify(save)); return store === localStorage; } catch { return false; } }

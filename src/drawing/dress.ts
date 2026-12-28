@@ -6,21 +6,21 @@ import type { Dress, Where } from './rooms.ts';
 /** How far the growth has got in each kind of train load. */
 const LOAD: Record<string, number> = { quiet: 0.2, busy: 0.6, packed: 1 };
 
-/** Home is its station's platform, with the lights on. */
-const atHome = (where: Where) => where.kind === 'home';
+/** Home is its station's platform with the lights on, and so is anywhere else she's lit. */
+const atHome = (where: Where) => where.kind === 'home', lights = (where: Where) => atHome(where) || where.kind === 'stop';
 const carOf = (run: Run) => `${run.line.toLowerCase()}-car`;
 
 /** Finds what a room is made of. A car is dealt out by its number, for the layout the rules gave it, and a station has a folder with its MBTA id. Without one, the stand-ins are used. */
 export function dress(art: Art, where: Where, run: Run): Dress | null {
-	const here = where.kind === 'car' ? carOf(run) : run.stations[run.at]!, kinds = art.rooms[here], room = kinds?.[where.kind] ?? (atHome(where) ? kinds?.platform : undefined), sheet = art.places[here];
+	const here = where.kind === 'car' ? carOf(run) : run.stations[run.at]!, kinds = art.rooms[here], room = kinds?.[where.kind] ?? (lights(where) ? kinds?.platform : undefined), sheet = art.places[here];
 	if (!room || !sheet) return null;
-	// Home is the only place with its lights always on, until she throws the switch. Then it's a platform like any other, and the people hide.
+	// The lights are always on at home, until she throws the switch. Then it's a platform like any other, and the people hide.
 	if (run.at === run.home && !('kinds' in room) && (atHome(where) || where.kind === 'platform')) {
 		const { sheet: theirs, camp } = art.home;
 		return { sheet: { ...sheet, ...theirs }, shades: art.shades, layout: settle(room, camp, theirs, run.lit.filter((id) => id !== here).length, !atHome(where)), bright: atHome(where) };
 	}
 	const { train } = run, car = train?.cars.length ? train.cars[run.stops % train.cars.length]! : `${train?.trip}/${run.stops}`;
-	return { sheet, shades: art.shades, layout: 'kinds' in room ? deal(room, car, run.fight!.room, LOAD[train?.load ?? ''] ?? 0.6) : room, bright: where.kind === 'platform' && run.lit.includes(here) };
+	return { sheet, shades: art.shades, layout: 'kinds' in room ? deal(room, car, run.fight!.room, LOAD[train?.load ?? ''] ?? 0.6) : room, bright: lights(where) || (where.kind === 'platform' && run.lit.includes(here)) };
 }
 
 /** The outside of the line's trains, with the doors shut and open. */

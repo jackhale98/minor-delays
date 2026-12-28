@@ -160,7 +160,7 @@ export function paintRoom(w: Where, palette: Palette, dress?: Dress | null, scra
 		const [image, g] = blank(w.width, ROOM), roll = dice(w.name + w.kind);
 		if (w.kind === 'car') car(g, w, palette, roll, scraps);
 		else if (w.kind === 'tunnel') tunnel(g, w, palette, roll, scraps);
-		else { station(g, w, palette, roll, scraps, lit || w.kind === 'home'); return ends(image, w, lit); }
+		else { const bright = lit || w.kind === 'home' || w.kind === 'stop'; station(g, w, palette, roll, scraps, bright); return ends(image, w, bright); }
 		return image;
 	};
 	let over: HTMLCanvasElement | null = null;

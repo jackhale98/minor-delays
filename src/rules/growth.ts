@@ -6,8 +6,14 @@ import { crash, keepOut, place, shockAt, thing } from './surroundings.ts';
 
 const SHIFT = (s: Sim) => s.content.shifts.kinds[s.run.kind]!;
 
+/** How many stops from home you are, which is what makes growth tougher. Between two stops it's the nearer one that counts, so it's the same going out and coming back. */
+export function farOut({ run, fight }: Pick<Sim, 'run' | 'fight'>): number {
+	const from = (at: number) => Math.abs(at - run.home);
+	return fight.kind === 'car' || fight.kind === 'tunnel' ? Math.min(from(run.at), from(run.at + (run.direction ? 1 : -1))) : from(run.at);
+}
+
 export function spawn(s: Sim, kind: string, x: number, y: number, more: Partial<Growth> = {}): Growth {
-	const { health, rooted } = s.content.enemies[kind]!, full = health * (1 + s.run.stops * 0.13) * (rooted ? 1 : SHIFT(s).toughness);
+	const { health, rooted } = s.content.enemies[kind]!, full = health * (1 + farOut(s) * 0.13) * (rooted ? 1 : SHIFT(s).toughness);
 	const e: Growth = {
 		id: s.run.ids++, kind, nest: false, dead: false, x, y, vx: 0, vy: 0, health: full, full, face: 1, asleep: false, stun: 0, rust: 0, rusting: 0, thrown: false,
 		stage: 0, timer: 0.6 + random(s.run), second: 3 + random(s.run) * 2, phase: random(s.run) * 9, ax: 0, ay: 0, ...more
@@ -19,8 +25,8 @@ export function spawn(s: Sim, kind: string, x: number, y: number, more: Partial<
 
 /** Which growth could turn up here now, and how likely each is. */
 export function mix(s: Sim): [string, number][] {
-	const { run, fight } = s;
-	const share = (f: Found) => (((f.stops ?? 0) <= run.stops || (f.orRide !== undefined && fight.length > f.orRide)) && (f.wait ?? 0) <= fight.waited ? f.share + (f.perStop ?? 0) * run.stops : 0);
+	const { fight } = s, far = farOut(s);
+	const share = (f: Found) => (((f.stops ?? 0) <= far || (f.orRide !== undefined && fight.length > f.orRide)) && (f.wait ?? 0) <= fight.waited ? f.share + (f.perStop ?? 0) * far : 0);
 	const joins = s.content.rooms[fight.room]!.joins ?? [];
 	return Object.entries(s.content.enemies).flatMap(([id, e]): [string, number][] => {
 		if (e.hidden) return [];
@@ -31,8 +37,8 @@ export function mix(s: Sim): [string, number][] {
 
 /** A wave: each one gives a moment's warning on the floor before it comes up, away from you but not out of sight. */
 export function wave(s: Sim, count: number): void {
-	const { run, fight } = s, options = mix(s);
-	for (let i = 0; i < count && fight.growth.length + fight.coming.length < 9 + run.stops * 1.5; i++) {
+	const { run, fight } = s, options = mix(s), most = 9 + farOut(s) * 1.5;
+	for (let i = 0; i < count && fight.growth.length + fight.coming.length < most; i++) {
 		const kind = pick(run, options);
 		if (!kind) return;
 		let x = 0, y = 0;
@@ -49,7 +55,7 @@ export function wave(s: Sim, count: number): void {
 type Step = [number, number];
 const BEHAVE: { [K in Behavior['do']]: (s: Sim, e: Growth, b: Extract<Behavior, { do: K }>, dt: number, to: { dx: number; dy: number; d: number }) => Step } = {
 	chase(s, e, b, _, { dx, dy, d }) {
-		const speed = (b.speed + s.run.stops * b.perStop) * SHIFT(s).speed, weave = Math.sin(e.phase * 3) * b.weave;
+		const speed = (b.speed + farOut(s) * b.perStop) * SHIFT(s).speed, weave = Math.sin(e.phase * 3) * b.weave;
 		return [(dx / d - dy / d * weave) * speed, (dy / d + dx / d * weave) * speed];
 	},
 	lunge(s, e, b, dt, { dx, dy, d }) {
@@ -96,7 +102,7 @@ const BEHAVE: { [K in Behavior['do']]: (s: Sim, e: Growth, b: Extract<Behavior, 
 		e.second -= dt;
 		if (e.timer < 0) {
 			e.timer = b.every / SHIFT(s).growth;
-			const kind = s.fight.growth.length < b.crowd + s.run.stops ? pick(s.run, mix(s)) : undefined, a = random(s.run) * Math.PI * 2;
+			const kind = s.fight.growth.length < b.crowd + farOut(s) ? pick(s.run, mix(s)) : undefined, a = random(s.run) * Math.PI * 2;
 			// In front of it or beside it, where they can be seen coming out.
 			if (kind) spawn(s, kind, e.x + Math.cos(a) * 18, e.y + Math.abs(Math.sin(a)) * 12, { stun: 0.4 });
 		}

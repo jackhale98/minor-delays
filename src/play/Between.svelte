@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Game } from './game.svelte.ts';
-	import { count } from './words.ts';
+	import { count, list } from './words.ts';
 	let { game }: { game: Game } = $props();
 	/** The powers on offer, with the voice each one comes from. */
 	const offers = $derived(game.offers.map((id) => { const p = game.content.powers[id]!, level = game.level(id); return { id, text: p.text, name: level ? `${p.name} ${'I'.repeat(level + 1)}` : p.name, voice: game.content.voices[p.voice]! }; }));
@@ -26,7 +26,7 @@
 			<div class="row">
 				<button class="go" onclick={() => game.resume()}>Carry on</button>
 				<button class="go alt" onclick={() => game.hush()}>Sound {game.save.quiet ? 'on' : 'off'}</button>
-				{#if game.begun}<button class="go alt" onclick={() => game.quit()}>{game.safe ? 'Start over' : 'Go home'}</button>{/if}
+				{#if game.begun}<button class="go alt" onclick={() => game.quit()}>{game.away ? 'Give up, go home' : 'Start over'}</button>{/if}
 			</div>
 		</section>
 	{:else if game.screen === 'choose'}
@@ -42,16 +42,28 @@
 	{:else if game.screen === 'fork'}
 		<section>
 			<h2>{game.here}</h2>
-			<p>{game.hereAlert ? `Alert: ${game.hereAlert.toLowerCase()}.` : game.hereLit ? 'The kettle’s on.' : 'The platform is dark.'}{game.next ? '' : ' Last stop.'}{game.arrives ? ` The real train gets to ${game.next} at ${game.arrives}.` : ''}</p>
+			<p>{game.hereAlert ? `Alert: ${game.hereAlert.toLowerCase()}.` : game.hereHome ? 'The kettle’s on.' : game.hereLit ? 'The lights are on.' : 'The platform is dark.'}{game.next ? '' : ' Last stop.'}{game.arrives ? ` The real train gets to ${game.next} at ${game.arrives}.` : ''}</p>
 			<div class="row">
-				<button class={['go', game.hereLit && 'alt']} onclick={() => game.getOff()}>{game.hereLit ? 'End the shift here' : game.aboard ? 'Get off and fight' : 'Climb up and fight'}</button>
-				{#if game.next}<button class={['go', !game.hereLit && 'alt']} onclick={() => game.onward()}>{game.ride ? `Ride on to ${game.next}, ${game.ride}` : `Walk on to ${game.next}`}</button>{/if}
+				<button class={['go', game.hereLit && !game.hereHome && 'alt']} onclick={() => game.getOff()}>{game.aboard ? 'Get off' : 'Climb up'}{game.hereLit ? '' : ' and fight'}</button>
+				{#if game.next}<button class={['go', (!game.hereLit || game.hereHome) && 'alt']} onclick={() => game.onward()}>{game.ride ? `Ride on to ${game.next}, ${game.ride}` : `Walk on to ${game.next}`}</button>{/if}
 			</div>
+		</section>
+	{:else if game.screen === 'lit'}
+		<section>
+			<h2>{game.here} is running again</h2>
+			<p>{game.opened ? `Opened ${game.opened}. ` : ''}{dark ? `${dark} still dark.` : `Every station on the ${game.line.name} is lit.`}</p>
+			<div class="row"><button class="go" onclick={() => game.resume()}>Carry on</button></div>
+		</section>
+	{:else if game.screen === 'camp'}
+		<section>
+			<h2>Camp</h2>
+			<p>{game.kept ? 'You can close the game. The tent will still be here.' : 'Your browser won\'t save this. Leave the page open.'}</p>
+			<div class="row"><button class="go" onclick={() => game.resume()}>Carry on</button></div>
 		</section>
 	{:else if game.screen === 'end'}
 		<section>
-			<h2>{game.ended.won ? `${game.ended.station} is running again` : game.ended.trains ? 'The last train brings you home' : 'You walk home by the tracks'}</h2>
-			<p>{game.ended.won ? `${game.ended.opened ? `Opened ${game.ended.opened}. ` : ''}${dark ? `${dark} still dark.` : `Every station on the ${game.line.name} is lit.`}` : `${count(game.ended.stops, 'stop')} out, ${game.ended.killed} burned back.`}</p>
+			<h2>{game.ended.home ? 'Home' : game.ended.trains ? 'The last train brings you home' : 'You walk home by the tracks'}</h2>
+			<p>{game.ended.cleared.length ? `${list(game.ended.cleared)} lit. ` : ''}{count(game.ended.stops, 'stop')}, {game.ended.killed} burned back.</p>
 			<div class="row"><button class="go" onclick={() => game.quit()}>Back to {game.homeName}</button></div>
 		</section>
 	{/if}

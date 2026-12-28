@@ -1,4 +1,4 @@
-// The bot plays shifts and says how often it wins.
+// The bot goes out to light a station and rides home again. This says how often it does each.
 //   npm run bots             every weapon, on an ordinary day
 //   npm run bots -- 200 owl  200 shifts each, after the last train
 import { createServer } from 'vite';

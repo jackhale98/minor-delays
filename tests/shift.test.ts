@@ -3,7 +3,7 @@ import { fightContent } from '../src/content/index.ts';
 import type { FightContent } from '../src/rules/content.ts';
 import { report } from '../src/rules/report.ts';
 import type { Shift } from '../src/rules/shift.ts';
-import { board, did, empty, f, HOME, put, RIVET, run, start, stations, STILL, thing } from './rules.ts';
+import { board, did, empty, f, HOME, put, RIVET, run, start, stations, STILL, thing, OPEN } from './rules.ts';
 
 /** Skips to the next stop: the ride is over and the car is clear. */
 function arrive(s: Shift) { f(s).growth = []; f(s).coming = []; f(s).left = -0.7; f(s).nextWave = 1e6; run(s, 1); }
@@ -24,13 +24,13 @@ describe('the platform', () => {
 		expect(hit(230, 6, 0, -400, { doors: true, y: -1 }).run.phase).toBe('boarding');
 		expect(hit(230, 6, 200, 0, { doors: true, y: -1, x: -1 }).run.phase).toBe('boarding');
 		for (const [x, vx] of [[30, -400], [f(start()).width - 30, 400]] as const) {
-			expect(f(hit(x, 40, vx, 0, { tunnels: true })).kind).toBe('platform');
-			expect(f(hit(x, 40, vx, 0, { tunnels: true, x: -Math.sign(vx) })).kind).toBe('platform');
-			expect(f(hit(x, 40, 0, 0, { tunnels: true, x: Math.sign(vx) })).kind).toBe('tunnel');
+			expect(f(hit(x, 40, vx, 0, { tunnels: OPEN })).kind).toBe('platform');
+			expect(f(hit(x, 40, vx, 0, { tunnels: OPEN, x: -Math.sign(vx) })).kind).toBe('platform');
+			expect(f(hit(x, 40, 0, 0, { tunnels: OPEN, x: Math.sign(vx) })).kind).toBe('tunnel');
 			// A dash carries on after you let go.
 			const s = start();
 			Object.assign(f(s).player, { x: x + Math.sign(vx) * 2, dx: Math.sign(vx), dy: 0, dashing: 0.17 });
-			run(s, 0.3, { ...STILL, tunnels: true });
+			run(s, 0.3, { ...STILL, tunnels: OPEN });
 			expect(f(s).kind).toBe('tunnel');
 		}
 	});
@@ -97,12 +97,6 @@ describe('along the line', () => {
 		arrive(dark);
 		expect(dark.run.health).toBe(3);
 	});
-	test('getting off where it\'s lit ends the shift, neither won nor lost', () => {
-		const s = atFork({ lit: [stations[HOME]!, stations[HOME + 1]!] });
-		s.getOff();
-		expect(s.run).toMatchObject({ phase: 'over', won: null });
-		expect(report(s.run, 'x').end).toBe('home');
-	});
 	test('getting off where it\'s dark means burning out every nest, and then it\'s lit', () => {
 		const s = atFork();
 		s.getOff();
@@ -116,8 +110,9 @@ describe('along the line', () => {
 		f(s).growth.find((e) => e.nest)!.health = 0.1;
 		Object.assign(f(s).growth.find((e) => e.nest)!, { rust: 1, rusting: 1 });
 		run(s, 4);
-		expect(s.run).toMatchObject({ phase: 'over', won: true });
+		expect(s.run).toMatchObject({ phase: 'fight', end: null, cleared: [stations[HOME + 1]] });
 		expect(s.run.lit).toContain(stations[HOME + 1]);
+		expect(f(s)).toMatchObject({ kind: 'stop', growth: [] });
 	});
 	test('growth that breeds but isn\'t a nest doesn\'t count toward lighting a station', () => {
 		const s = atFork();
@@ -186,8 +181,8 @@ describe('how hard it gets', () => {
 		expect([coming('day', 'quiet'), coming('day', 'busy'), coming('day', 'packed')]).toEqual([2, 3, 4]);
 		expect([coming('late', 'busy'), coming('rush', 'packed')]).toEqual([2, 4]);
 	});
-	test('growth is tougher late in the evening, and after each stop', () => {
-		const health = (kind: string, stops: number) => { const s = start(RIVET, { kind }); board(s); s.run.stops = stops; f(s).coming = [{ kind: 'crawler', x: 60, y: 90, left: 0.01 }]; Object.assign(f(s), { nextWave: 1e6 }); run(s, 0.03); return +f(s).growth[0]!.health.toFixed(2); };
+	test('growth is tougher late in the evening, and farther from home', () => {
+		const health = (kind: string, stops: number) => { const s = start(RIVET, { kind }); board(s); s.run.home -= stops; f(s).coming = [{ kind: 'crawler', x: 60, y: 90, left: 0.01 }]; Object.assign(f(s), { nextWave: 1e6 }); run(s, 0.03); return +f(s).growth[0]!.health.toFixed(2); };
 		expect([health('day', 0), health('late', 0), health('day', 2)]).toEqual([3, 4.8, 3.78]);
 	});
 	test('you charge faster in the rush', () => {
@@ -210,7 +205,7 @@ describe('being down', () => {
 		f(s).hearts.push({ x: p.x, y: p.y, left: 9 });
 		const after = run(s, 2, { x: 1, y: 0, dash: true });
 		expect([did(after, 'heal'), did(after, 'dash')]).toEqual([0, 0]);
-		expect(s.run).toMatchObject({ phase: 'over', won: false, health: 0 });
+		expect(s.run).toMatchObject({ phase: 'over', end: 'down', health: 0 });
 	});
 });
 
@@ -225,7 +220,10 @@ describe('a line that isn\'t the Blue Line', () => {
 		expect(f(s).things.some((t) => t.kind === 'crate')).toBe(true);
 		for (const e of f(s).growth) Object.assign(e, { health: 0.1, rust: 1, rusting: 1 });
 		run(s, 4);
-		expect(report(s.run, 'x')).toMatchObject({ line: 'Made-up', from: 'x-2', to: 'x-3', end: 'lit', direction: 1 });
+		board(s, { direction: 0, to: 'x-1' });
+		arrive(s);
+		s.getOff();
+		expect(report(s.run, 'x')).toMatchObject({ line: 'Made-up', from: 'x-2', to: 'x-2', cleared: ['x-3'], end: 'home', direction: 0 });
 	});
 });
 

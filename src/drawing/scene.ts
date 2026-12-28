@@ -1,7 +1,7 @@
 import type { Art } from '../art/check.ts';
 import { note } from '../art/grids.ts';
 import type { FightContent } from '../rules/content.ts';
-import { atPlatform, STEP } from '../rules/fight.ts';
+import { atPlatform, safe, STEP } from '../rules/fight.ts';
 import { clamp } from '../rules/hits.ts';
 import type { Fight, Growth, Run, Shot, ThingHere } from '../rules/state.ts';
 import { dress, dressTrain } from './dress.ts';
@@ -17,7 +17,7 @@ import { camera, fit, ROOM, type View } from './view.ts';
 export interface TrainHere { x: number; open: boolean }
 export interface Station { name: string; color: string }
 /** What the rules don't know, and the picture needs. */
-export interface Extras { train: TrainHere | null; /** Nothing is running, so the ends of the platform are ways out. */ exits: boolean; /** Behind a menu nothing moves, so the picture mustn't be caught mid-shake. */ still?: boolean; stick: { x: number; y: number; pushX: number; pushY: number } | null }
+export interface Extras { train: TrainHere | null; /** Which ends of the platform are ways out, because nothing's due that way. */ exits: { down: boolean; up: boolean }; /** Behind a menu nothing moves, so the picture mustn't be caught mid-shake. */ still?: boolean; stick: { x: number; y: number; pushX: number; pushY: number } | null }
 
 const PERSON = 'track-walker';
 /** Shots leave the tip of the tool and sink to the height of the growth, over this many pixels. */
@@ -154,7 +154,7 @@ export class Scene {
 			g.drawImage(train.open ? this.#train.open : this.#train.shut, Math.round(train.x) + this.#train.from, 6);
 			if (train.open) for (const d of doors) for (const [i, w] of [10, 6, 2].entries()) block(g, arrow, d - w / 2, fight.top + 6 - i * 2, w, 2);
 		}
-		if (exits) for (const [x, way] of [[12, -1], [fight.width - 12, 1]] as const) for (const [i, h] of [10, 6, 2].entries()) block(g, arrow, x + way * i * 2, (fight.top + fight.bottom) / 2 - h / 2, 2, h);
+		for (const [open, x, way] of [[exits.down, 12, -1], [exits.up, fight.width - 12, 1]] as const) if (open) for (const [i, h] of [10, 6, 2].entries()) block(g, arrow, x + way * i * 2, (fight.top + fight.bottom) / 2 - h / 2, 2, h);
 	}
 
 	/** A puddle's outline, or only the water in it, for the size nearest to what the room asked for. Which outline, and which way round, comes from where it is. */
@@ -222,7 +222,7 @@ export class Scene {
 		// A plate in the floor lifts where something is about to climb out.
 		for (const m of fight.coming) this.#put(this.#sprites.still('things', 'coming', (m.left > 0.55 ? 'one' : m.left > 0.25 ? 'two' : 'three') + (this.#blink(12) ? 'b' : '')), m.x + (m.left > 0.55 && this.#blink(20) ? 1 : 0), m.y);
 		for (const at of p.trail) block(g, !this.calm && Math.random() < 0.3 ? '#ffffff' : p.charge >= 1 ? palette.y! : '#59b8ff', at.x - 1, at.y - 1, 3, 2);
-		if (!fight.over && fight.kind !== 'home') for (let i = 0, n = 16; i < n; i++) {
+		if (!fight.over && !safe(fight)) for (let i = 0, n = 16; i < n; i++) {
 			const a = -Math.PI / 2 + i / n * Math.PI * 2, on = i < Math.round(p.charge * n);
 			g.globalAlpha = on ? 1 : 0.35;
 			block(g, on ? palette[p.charge >= 1 ? 'l' : 'y']! : '#04161b', Math.round(p.x + Math.cos(a) * 12), Math.round(p.y + Math.sin(a) * 6), 2, 1);
@@ -348,7 +348,7 @@ export class Scene {
 		if (fight.bait) hole(fight.bait.x, fight.bait.y, 40);
 		for (const l of this.#room!.lamps) hole(l.x, l.y, Math.round(l.reach * 1.9));
 		if (train) for (const d of this.content.rooms[fight.room]!.doors ?? []) hole(train.x + d, 42, 50);
-		if (exits) for (const x of [14, fight.width - 14]) hole(x, (fight.top + fight.bottom) / 2, 40);
+		for (const [open, x] of [[exits.down, 14], [exits.up, fight.width - 14]] as const) if (open) hole(x, (fight.top + fight.bottom) / 2, 40);
 		for (const [x, y, r] of this.#effects.lights()) hole(x, y, r);
 		this.#g.setTransform(1, 0, 0, 1, 0, 0);
 		this.#g.drawImage(canvas, 0, 0);
