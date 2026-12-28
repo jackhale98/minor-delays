@@ -4,6 +4,7 @@
 // line takes two more. The limit without a key is 20 a minute, so a second line straight after the first has to wait for part of it.
 // It never touches stations.json, which is written by hand.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { checkTimetable } from '../src/content/check.ts';
 import { serviceDay } from '../src/trains/clock.ts';
 import { along } from '../src/trains/timetable.ts';
 
@@ -85,8 +86,12 @@ for (const { date, kind, service } of seen) {
   exceptions[date] = names.get(service);
 }
 
+// The game trusts the timetable it's built with, so a bad one stops here and the last good one stays.
+const timetable = { from: days14[0].date, to: days14.at(-1).date, stations: line.stations.map((s) => s.id), dates: exceptions, days }, wrong = checkTimetable(line, timetable);
+if (wrong.length) throw new Error(wrong.join('\n'));
+
 const rows = (o) => JSON.stringify(o, null, 2).replace(/\[\s+([\d.,\s]+?)\s+\]/g, (_, n) => `[${n.replace(/\s+/g, ' ')}]`) + '\n';
 await mkdir(folder, { recursive: true });
 if (only !== '--timetable') await writeFile(`${folder}/line.json`, rows({ ...line, minutes: along(days.weekday, line.stations.length) }));
-await writeFile(`${folder}/timetable.json`, rows({ from: days14[0].date, to: days14.at(-1).date, stations: line.stations.map((s) => s.id), dates: exceptions, days }));
+await writeFile(`${folder}/timetable.json`, rows(timetable));
 console.log(`${line.name}, ${days14[0].date} to ${days14.at(-1).date}: ${Object.entries(days).map(([d, p]) => `${d} ${p.reduce((n, x) => n + x.starts.length, 0)} trips`).join(', ')}. Different: ${Object.entries(exceptions).map((e) => e.join(' runs as ')).join(', ') || 'none'}`);

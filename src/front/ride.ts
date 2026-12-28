@@ -84,10 +84,10 @@ export function ride(sign: () => Sign | null): void {
 	size();
 	/** Where this much scrolling gets her. */
 	const reach = (scroll: number) => { let s = Math.max(0, scroll); for (const [a, b, long] of legs) { if (s <= long) return a + (b - a) * s / long; s -= long; } return TO; };
-	/** Turning a phone hangs the ads somewhere else, so she's put back in the same place between them. A phone's bars sliding away isn't a new size. */
+	/** Turning a phone hangs the ads somewhere else, so she's put back in the same place between them. The browser may have scrolled already, so it goes by where she is. A phone's bars sliding away isn't a new size. */
 	addEventListener('resize', () => {
 		if (now() === seen) return;
-		const marks = () => [from, ...at, TO], old = marks(), x = reach(scrollY), i = Math.max(1, old.findIndex((m) => x <= m)), part = (x - old[i - 1]!) / (old[i]! - old[i - 1]!);
+		const marks = () => [from, ...at, TO], old = marks(), { x } = me, i = Math.max(1, old.findIndex((m) => x <= m)), part = (x - old[i - 1]!) / (old[i]! - old[i - 1]!);
 		size();
 		const to = marks()[i - 1]! + part * (marks()[i]! - marks()[i - 1]!);
 		scrollTo(0, legs.reduce((n, [a, b, long]) => n + long * Math.min(1, Math.max(0, (to - a) / (b - a))), 0));
