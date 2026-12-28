@@ -20,18 +20,18 @@
   },
   "place-sbmnl": {
     "opened": "May 4, 1987",
-    "note": "Named for the Stony Brook, a stream that once ran here and now flows underground.",
+    "note": "There was a real Stony Brook. It was moved to the east side of the tracks in the early 1880s.",
     "facts": [
-      "The land was cleared for a highway that was cancelled and became Southwest Corridor Park.",
+      "No MBTA bus route has stopped here since the 48 ended on July 1, 2012.",
       "Its predecessor, Boylston Street station, served the railroad from about 1849 until 1940."
     ],
     "source": "https://en.wikipedia.org/wiki/Stony_Brook_station_(MBTA)"
   },
   "place-jaksn": {
     "opened": "May 4, 1987",
-    "note": "Interstate 95 was meant to run through here. It was cancelled in 1972, and the land cleared for it became Southwest Corridor Park.",
+    "note": "Interstate 95 was going to run through here. It was canceled in 1972, after the land had been cleared.",
     "facts": [
-      "Before 1987 the trains here ran on a four-track stone embankment, raised in the 1890s with new stations opened on June 1, 1897.",
+      "The railroad had a stop a little to the north, at Heath Street, from around the 1850s.",
       "Five bus routes, the 14, 22, 29, 41 and 44, meet the trains at a busway beside the station.",
       "Murals went up in 2004 and more in December 2007."
     ],
@@ -42,7 +42,7 @@
     "note": "An 1897 rebuild lifted the railroad onto a stone embankment to get rid of dangerous street crossings.",
     "facts": [
       "The old station closed in 1940 for lack of riders.",
-      "Highway plans in the 1960s cleared hundreds of homes here before the highway was cancelled."
+      "In 1867 the railroad got permission to move the station to Ruggles Street. It never did."
     ],
     "source": "https://en.wikipedia.org/wiki/Roxbury_Crossing_station"
   },
@@ -65,20 +65,19 @@
     "source": "https://en.wikipedia.org/wiki/Massachusetts_Avenue_station"
   },
   "place-bbsta": {
-    "opened": "1879 as Columbus Avenue (railroad); current station May 4, 1987",
-    "note": "Serves the Back Bay neighborhood just south of Copley Square.",
+    "opened": "by January 1, 1879 as Columbus Avenue (railroad); current station May 4, 1987",
+    "note": "A carved stone from the old station is set into a brick wall on Columbus Avenue.",
     "facts": [
-      "The first station on the site, Columbus Avenue, dates to 1879.",
-      "A carved stone from the old station is set into the brick wall on Columbus Avenue.",
+      "An earlier station at Columbus Avenue, open by January 1, 1879, was a small building of corrugated iron.",
       "The waiting area has a nine-foot bronze statue of A. Philip Randolph, who organized the Brotherhood of Sleeping Car Porters."
     ],
     "source": "https://en.wikipedia.org/wiki/Back_Bay_station"
   },
   "place-tumnl": {
     "opened": "May 4, 1987 (as New England Medical Center)",
-    "note": "Renamed Tufts Medical Center in 2010 when the hospital above changed its name.",
+    "note": "Renamed Tufts Medical Center in 2010, after the hospital above it changed its name.",
     "facts": [
-      "Its shell was built from 1968 to 1972 for a line in the middle of a highway. The highway was cancelled, and it sat unused for years.",
+      "It was started in 1968 for a line down the middle of a highway. The highway was canceled, and no train came until 1987.",
       "The main entrance is tucked under an overhang of a hospital building."
     ],
     "source": "https://en.wikipedia.org/wiki/Tufts_Medical_Center_station"
@@ -94,7 +93,7 @@
   },
   "place-dwnxg": {
     "opened": "November 30, 1908",
-    "note": "Named for the Downtown Crossing shopping district, renamed from Washington in 1987.",
+    "note": "The Orange Line platforms here were first called Summer and Winter.",
     "facts": [
       "By 1991 its 1914 wooden escalator was reported to be the oldest working escalator in the world.",
       "Buster Simpson's artwork Situations is 31 skewed marble seats along the Red Line platform.",
@@ -113,7 +112,7 @@
   },
   "place-haecl": {
     "opened": "September 3, 1898",
-    "note": "Renamed in 1967 for Haymarket Square, which gave its name to the Friday and Saturday open-air produce market nearby.",
+    "note": "Several early-morning buses end here. They're mainly for station agents, but anyone can ride.",
     "facts": [
       "The Orange Line platforms opened in 1908 as Union and Friend.",
       "The Green and Orange lines run side by side here, joined by a passage at the north end of the platforms."
@@ -131,7 +130,7 @@
   },
   "place-ccmnl": {
     "opened": "April 7, 1975",
-    "note": "Named for Bunker Hill Community College right next door.",
+    "note": "It sits under Interstate 93, which is two decks high here.",
     "facts": [
       "Only the west platform is used; the east track sits idle.",
       "It replaced the City Square and Thompson Square stations on the old elevated line."
@@ -149,7 +148,7 @@
   },
   "place-astao": {
     "opened": "September 2, 2014",
-    "note": "Assembly Square takes its name from a Ford car assembly plant that stood here.",
+    "note": "A Ford assembly plant stood where Assembly Square is now.",
     "facts": [
       "It was the first new MBTA subway station since 1987.",
       "The platform flooded in a rainstorm on its very first day."
@@ -167,20 +166,19 @@
   },
   "place-mlmnl": {
     "opened": "1845 (Boston and Maine Railroad); Orange Line December 27, 1975",
-    "note": "In 1977 it got the MBTA's first high-level commuter rail platform.",
+    "note": "The MBTA's first high-level commuter rail platform was built here. Trains didn't stop at it until 1977.",
     "facts": [
-      "After a 1984 fire at North Station it served as the temporary end of the Haverhill Line.",
-      "The city of Malden owns the air rights above it."
+      "The old depot was sold for $1,000 in 1958 and became a restaurant and banquet hall.",
+      "An elevated line was once planned along Main Street, and the people of Malden stopped it."
     ],
     "source": "https://en.wikipedia.org/wiki/Malden_Center_station"
   },
   "place-ogmnl": {
-    "opened": "by 1859 (Boston and Maine Railroad); Orange Line March 19, 1977",
-    "note": "The northern end of the Orange Line, opened in 1977.",
+    "opened": "by the 1870s (Boston and Maine Railroad); Orange Line March 19, 1977",
+    "note": "The old railroad depot became an antique store before it was torn down.",
     "facts": [
       "Its elevators made it the first accessible Orange Line station.",
-      "The old railroad depot became an antique store before it was torn down.",
-      "After the 1984 North Station fire it served as the end of the Haverhill Line until 1985."
+      "The Orange Line was meant to go on to Reading. In 2013 a sign here still marked the platform for it."
     ],
     "source": "https://en.wikipedia.org/wiki/Oak_Grove_station"
   }

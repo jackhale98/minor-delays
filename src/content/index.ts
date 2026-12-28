@@ -3,7 +3,7 @@ import type { AlertKind } from '../trains/alerts.ts';
 import type { ShiftKind } from '../trains/shift.ts';
 import type { Load } from '../trains/types.ts';
 import where from '../../content/home.json' with { type: 'json' };
-import { checkHome, checkLine } from './check.ts';
+import { checkHome, checkLine, checkShared } from './check.ts';
 import { checkFight, checkPlaces, fightContent } from './fight.ts';
 import type { Home, Line, LineFolder, StationFacts, Timetable } from './types.ts';
 
@@ -36,6 +36,7 @@ export const REAL = { kinds: Object.keys(KINDS), loads: Object.keys(LOADS), aler
 /** Everything wrong with the content, as sentences. Empty when it is all sound. */
 export const contentProblems = (): string[] => [
 	...checkHome(home, lines),
+	...checkShared(lines),
 	...[...lines.values()].flatMap((folder) => [...checkLine(folder), ...checkPlaces(fightContent, folder.line.name, folder.line.stations.map((s) => s.id), folder.places)]),
 	...checkFight(fightContent, REAL)
 ];
