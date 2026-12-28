@@ -1,4 +1,4 @@
 # Water too deep to walk through without boots. src/drawing/beyond.ts fills the end of a room with it.
-# water: the letters for the water and the light on it.
+# water: the letters for the water, the light on it, and how dark it gets.
 
-water t T
+water t T D

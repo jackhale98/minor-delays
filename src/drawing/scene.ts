@@ -8,7 +8,7 @@ import { beaten } from '../rules/beyond.ts';
 import { atPlatform, safe, STEP } from '../rules/fight.ts';
 import { clamp } from '../rules/hits.ts';
 import type { Fight, Growth, Run, Shot, ThingHere } from '../rules/state.ts';
-import { arrows, flood, openings, wading } from './beyond.ts';
+import { arrows, deepAt, flood, openings, wading } from './beyond.ts';
 import { dress, hourOf } from './dress.ts';
 import { Effects } from './effects.ts';
 import { type Dying, gone, Growing } from './growing.ts';
@@ -285,10 +285,10 @@ export class Scene {
 		const p = fight.player, how = pose(this.#who, fight), hurt = this.#who.hurt;
 		if (edge) return this.#put(this.#sprites.person(PERSON, run.weapon, how, 'edge'), p.x, p.y);
 		if (hurt > 0.3 && p.safe > 0 && hurt < 1.1 && !fight.over && this.#blink(16)) return;
+		const deep = deepAt(fight, p), her = () => this.#put(this.#sprites.person(PERSON, run.weapon, how, hurt < 0.07 && !this.calm ? 'white' : 'plain'), p.x, p.y);
+		if (deep) return wading(this.#g, p.x, p.y, 7, 14, this.#wet(deep), this.art.palette, fight.time, this.calm, her);
 		this.#shadow(p.x, p.y - 1, 14);
-		this.#put(this.#sprites.person(PERSON, run.weapon, how, hurt < 0.07 && !this.calm ? 'white' : 'plain'), p.x, p.y);
-		const deep = fight.things.find((t) => t.fills && p.x > t.fills[0] - (t.fills[0] ? -4 : 1) && p.x < t.fills[1] - (t.fills[0] ? -1 : 4));
-		if (deep) wading(this.#g, Math.round(p.x), Math.round(p.y), this.#wet(deep), this.art.palette, fight.time, this.calm);
+		her();
 	}
 	/** A thing drawn more than one way has a "ways" note that lists them, and where it stands decides which it is. */
 	#way(drawing: string, t: ThingHere): string { const { ways } = this.art.things[drawing]!.notes; return ways ? String(ways[(Math.round(t.x) * 7 + Math.round(t.y) * 3) % ways.length]) : 'whole'; }
@@ -324,9 +324,16 @@ export class Scene {
 		const name = this.#growing.frame(e, sheet), s = this.#sprites.still('enemies', e.kind, name, this.#growing.left(e), edge ? 'edge' : this.#effects.flash.has(e.id) ? 'struck' : 'plain'), usual = this.#sprites.still('enemies', e.kind, 'move1').image;
 		const jitter = this.calm || e.asleep ? 0 : e.stun > 0 ? Math.random() * 2 - 1 : poised ? Math.random() - 0.5 : 0, hop = this.calm || !name.includes('move') ? 0 : Math.abs(Math.sin(e.phase * 9)) * note(sheet.notes, 'hop', 0), top = y - Math.max(usual.height, s.image.height);
 		if (edge) return this.#put(s, x, y - hop + (rooted ? 2 : 0));
-		this.#shadow(x, y, rooted ? size * 2.6 : usual.width - 3);
-		if (e.asleep) g.globalAlpha = 0.6;
-		this.#put(s, x + jitter, y - hop + (rooted ? 2 : 0));
+		const deep = rooted ? undefined : deepAt(fight, { x }), it = () => {
+			if (e.asleep) g.globalAlpha *= 0.6;
+			this.#put(s, x + jitter, y - hop + (rooted ? 2 : 0));
+			if (!e.asleep) return;
+			// Its shell is dull, so the soft part of it has to say what it is.
+			g.globalAlpha /= 0.6;
+			this.#put(this.#sprites.still('enemies', e.kind, name, this.#growing.left(e), 'soft'), x, y);
+		};
+		if (deep) wading(g, x, y, Math.round(s.image.height * (e.asleep ? 0.25 : 0.4)), s.image.width - 4, this.#wet(deep), palette, fight.time, this.calm, it);
+		else { this.#shadow(x, y, rooted ? size * 2.6 : usual.width - 3); it(); }
 		g.globalAlpha = 1;
 		if (e.asleep) { const z = (fight.time + e.phase) % 2; if (z < 1.3) block(g, '#cfe0d8', x + 4 + z * 2, y - s.image.height - 2 - z * 5, 2, 1); }
 		else if (e.nest || (e.health < e.full && e.full > 6)) { const w = e.nest ? 32 : 16; block(g, '#04161b', x - w / 2 - 1, top - 6, w + 2, 4); block(g, palette.P!, x - w / 2, top - 5, Math.ceil(w * clamp(e.health / e.full, 0, 1)), 2); }
