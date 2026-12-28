@@ -8,7 +8,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 | Dec 28, 2026 | You're paid for stops by how far out they are. Ride home and you keep all of it, go down and you keep half | The owner said this grind works |
 | Dec 28, 2026 | What you collect belongs to Boston, such as old fare cards or Commuter Rail tickets that are worth different amounts | The owner wanted something more particular to Boston than copper and fuses |
 | Dec 28, 2026 | The landing page is a train car you scroll along, with spoof ads on its walls. No station facts on it | Picked by the owner from three. It shows the game being played, and the jokes are about the world |
-| Dec 28, 2026 | The map is an enamel one on the station wall, with drawings taped to it. Readable comes first | Picked by the owner, who wants the charm balanced against clutter |
+| Dec 28, 2026 | The map is an enamel one on the station wall, with notes taped to it. Readable comes first | Picked by the owner, who wants the charm balanced against clutter |
 | Dec 28, 2026 | Playing makes you stronger for good, the way it does in Hades | The owner wants some grind to increase power and abilities, as long as it doesn't feel like one |
 | Dec 28, 2026 | Home is State, for now. It can move when more lines open | The owner wants the game to grow outward from the middle of the city, and doesn't mind which station as long as it can move. The Blue Line doesn't go to South Station or Downtown Crossing. State has the Blue and Orange lines |
 | Dec 28, 2026 | The map looks like the MBTA's, in our own drawing | The owner's idea. Anyone from Boston knows it at a glance |

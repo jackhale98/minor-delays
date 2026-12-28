@@ -77,7 +77,7 @@ The map looks like the T's: thick colored lines, white stops, the branches where
 - It's dark, and each station you light lights the map around it.
 - Every subway line is on it from the first day, dark until it can be played. You open one line at a time.
 - Home is in the middle and the dark lines run out from it. The bulbs on the lines are the trains running now, like the real map made of light bulbs at Maverick. One request covers every subway line, sent only while the map is open. There were 100 trains out when this was tried on a Monday morning.
-- The notes are drawings of places beyond the stations, one or two at a time.
+- The notes could be drawings of places beyond the stations. Suggested: no more than two at a time.
 - Menus are made of things from a station. Paper is for reading, the amber board is only for trains, and fare cards and tickets are only for spending.
 
 ### Home
@@ -103,7 +103,7 @@ Playing makes you stronger for good, the way it does in Hades. There's some grin
 - **Light a station and one power comes home too.** You pick one you're carrying to hang on the workbench, and take one from the bench each time you set off. The station's survivor brings something new as well.
 - **About 20 shifts to light the Blue Line,** with something to buy every two or three.
 
-The owner's idea, to try: **the train home is a real one, and you can't skip the wait for it.** Camp is there if you can't stay. It's 4 or 5 minutes at rush hour on a weekday, and up to 13 from Wonderland near midnight. If no train is due that way for 20 minutes, as when buses replace them or it's after the last one, you can walk home through the tunnels.
+The owner's idea, to try: **the train home is a real one, and you can't skip the wait for it.** Camp is there if you can't stay. It's 4 or 5 minutes at rush hour on a weekday, and up to 13 from Wonderland near midnight. If no train is due that way for 20 minutes, as when buses replace them or it's after the last one, you can walk home through the tunnels and keep everything, the same as riding.
 
 **What you collect** should belong to Boston. The owner's examples were old CharlieCards, and Commuter Rail tickets that are worth different amounts. *Suggested, not agreed:*
 
@@ -128,7 +128,7 @@ What should keep it from being a chore, also suggested:
 
 With nothing upgraded, going the whole way from State in one shift, the test bot wins about 85% of the time at three stops, two thirds at five, a third at seven and a fifth at Wonderland. Getting stronger is what should put the far end within reach.
 
-Sources: the MBTA's [Commuter Rail zones](https://www.mbta.com/fares/commuter-rail/zone), and its [trademark filings](https://trademark.justia.com/owners/massachusetts-bay-transportation-authority-mbta-2450732).
+Sources: the MBTA's [Commuter Rail zones](https://www.mbta.com/fares/commuter-rail/zone), and its [trademark filings](https://trademarks.justia.com/owners/massachusetts-bay-transportation-authority-mbta-2450732).
 
 ### Changing lines
 
