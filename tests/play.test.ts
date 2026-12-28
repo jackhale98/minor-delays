@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { lines } from '../src/content/index.ts';
 import type { Input } from '../src/rules/state.ts';
 import { Controls } from '../src/play/controls.ts';
@@ -49,6 +49,15 @@ describe('trains at the platform', () => {
 		expect(run(trains, rows, 0, 9)).toEqual([['coming', 7]]);
 		expect(trains.waiting.map((r) => r.trip)).toEqual(['b']);
 		expect(run(trains, rows, 9, 60).map(([what]) => what)).toEqual(['open', 'closing', 'coming', 'open', 'closing']);
+	});
+	test('a train that\'s been doesn\'t come back, whatever the feed says or calls it', () => {
+		const trains = new PlatformTrains(), first = { ...row('a', T0 + 5e3), live: false };
+		expect(trains.came(first)).toBe(false);
+		expect(run(trains, [first], 0, 40)).toHaveLength(3);
+		const moved = { ...first, at: T0 + 80e3 }, renamed = { ...row('real', T0 + 70e3), live: true }, other = { ...row('back', T0 + 70e3, 0), live: true };
+		expect([moved, renamed, other].map((r) => trains.came(r))).toEqual([true, true, false]);
+		expect(run(trains, [moved, renamed], 40, 60)).toEqual([]);
+		expect(trains.came({ ...row('next', T0 + 300e3), live: true })).toBe(false);
 	});
 	test('it stands still while the platform\'s time is held', () => {
 		const trains = new PlatformTrains();
@@ -178,18 +187,21 @@ describe('the line right now', () => {
 		expect(asked.sort()).toEqual(['alerts', 'alerts', 'vehicles', 'vehicles']);
 	});
 	test('a train\'s arrival is real only while the feed has it', async () => {
+		vi.useFakeTimers({ now: T0 });
 		let answer: unknown = late;
 		const r = railway(async () => new Response(JSON.stringify(answer))), now = Date.now(), trip = readTrips(line, late as never).find((t) => t.stops.length > 4)!, { station, at } = trip.stops[3]!;
 		expect(r.arrival(trip.trip, station, now)).toBeNull();
 		await r.look(now);
 		expect(r.arrival(trip.trip, station, now)).toBe(at);
 		expect(r.arrival('2026-12-28-0-1-385', station, now)).toBeNull();
+		expect(r.arrival(trip.trip, trip.stops[0]!.station, trip.stops[0]!.at + 1)).toBeNull();
 		expect(r.arrival(trip.trip, station, now + 90e3)).toBeNull();
 		// Its later times are what a ride goes by.
 		expect(r.stops(trip.trip, new Map([[station, 5], [99, 7]]))).toEqual(new Map([[99, 7], ...trip.stops.map((s) => [s.station, s.at] as const)]));
 		answer = { data: [] };
 		await r.look(now + 21e3);
 		expect(r.arrival(trip.trip, station, now + 22e3)).toBeNull();
+		vi.useRealTimers();
 	});
 	test('the time between stops is the real train\'s if it\'s known', () => {
 		const r = railway(async () => { throw new Error('down'); });
