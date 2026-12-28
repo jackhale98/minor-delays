@@ -20,7 +20,11 @@ export interface Player {
 	fire: number;
 	safe: number; dashing: number; thrown: number;
 	/** Seconds until each can be used again. */
-	dashWait: number; specialWait: number; baitWait: number;
+	specialWait: number; baitWait: number;
+	/** A trail that's gone off and will again. */
+	again: { left: number; damage: number; reach: number; trail: { x: number; y: number }[] } | null;
+	/** Seconds until she has all her dashes back. */
+	dashWait: number;
 	/** Growth already passed in this dash. */
 	passed: number[];
 }
@@ -62,7 +66,7 @@ export interface ThingHere {
 }
 /** A live wire swinging from where it broke. */
 export interface Wire { x: number; y: number; tipX: number; tipY: number; swing: number; damage: number; age: number; left: number; touched: { id: number; wait: number }[] }
-export interface Shot { x: number; y: number; vx: number; vy: number; left: number; damage: number; heavy: boolean; through: number; passed: number[] }
+export interface Shot { x: number; y: number; vx: number; vy: number; left: number; damage: number; heavy: boolean; /** One of a ring of them, fired in every direction. */ around: boolean; /** How many growths it carries on through, and how much of its hit it keeps each time. */ through: number; keeps: number; passed: number[] }
 export interface Spit { x: number; y: number; vx: number; vy: number; left: number; /** The kind of growth that spat it. */ by: string }
 
 /** What just happened, for drawing, sound and shaking the phone. The rules never read it. */
@@ -71,7 +75,7 @@ export type Happened =
 	| { type: 'arc'; x: number; y: number; toX: number; toY: number }
 	| { type: 'ring'; x: number; y: number; reach: number }
 	| { type: 'break' | 'wire' | 'current' | 'splash'; x: number; y: number; size: number }
-	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'down'; x: number; y: number };
+	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'rise' | 'down'; x: number; y: number };
 
 export type Outcome = 'arrived' | 'lit' | 'down' | 'walked-down' | 'walked-up' | 'boarded';
 
@@ -124,6 +128,8 @@ export interface Run {
 	weapon: string;
 	powers: Record<string, number>;
 	health: number; full: number;
+	/** The ids of what she's bought, and how many times she's got up again on this trip. */
+	owns: string[]; risen: number;
 	/** Ids from content/shifts.json, and of the stations the alert is about. */
 	kind: string; alert: { kind: string; stations: string[] } | null;
 	/** The line, and its stations in order as they were when the shift started. A saved shift still makes sense if the list changes. */
@@ -164,7 +170,7 @@ export interface Run {
 }
 
 /** A trip that's stopped for the night, at a lit station. It's all there is to know to go on from there. */
-export type Camp = Pick<Run, 'version' | 'seed' | 'ids' | 'weapon' | 'powers' | 'health' | 'full' | 'line' | 'stops' | 'killed' | 'paid' | 'found' | 'carrying' | 'skips' | 'log'> & Partial<Pick<Run, 'odd'>> & { at: string; home: string; been: string[]; cleared: string[] };
+export type Camp = Pick<Run, 'version' | 'seed' | 'ids' | 'weapon' | 'powers' | 'health' | 'full' | 'line' | 'stops' | 'killed' | 'paid' | 'found' | 'carrying' | 'skips' | 'log'> & Partial<Pick<Run, 'odd' | 'risen'>> & { at: string; home: string; been: string[]; cleared: string[] };
 
 /** What a shift leaves behind for balancing. See report.ts. */
 export interface Log {

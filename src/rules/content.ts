@@ -36,11 +36,18 @@ export interface Weapon {
 	standing?: PartIn<'standing'>[];
 	stop: PartIn<'stop'>[];
 	special: { name: string; wait: number; parts: PartIn<'special'>[] };
-	/** Retired. It's kept for old saves and reports, and never turns up again. */
+	/** What it costs at the workbench, in cents. Without this it's hers from the start. */
+	price?: Price;
+	/** It used to be free, so a save from before anything was sold already has it. */
+	wasFree?: boolean;
+	/** Retired. It's kept for old saves and reports, and never turns up again, but for on the bench of anyone who paid for it. */
 	hidden?: boolean;
 }
 
-/** What powers can change. A power's file says how much of each it gives, for each time it's taken. */
+/** Money, or a number of tickets from this zone or farther out. */
+export type Price = { cents: number; tickets?: undefined; zone?: undefined } | { tickets: number; zone: string; cents?: undefined };
+
+/** What powers and upgrades can change. A file says how much of each it gives, and a power gives it again each time it's taken. */
 export const GIFTS = {
 	jumps: 'how many more growths a hit jumps to',
 	charging: 'how much faster moving charges you',
@@ -56,7 +63,17 @@ export const GIFTS = {
 	trail: 'a longer trail',
 	shoveShock: 'damage from a shove',
 	rustBurst: 'damage around a corroded growth when it dies',
-	boots: 'live water charges you up and can\'t hurt you'
+	boots: 'live water charges you up and can\'t hurt you',
+	dashes: 'more dashes before you have to wait',
+	dashCharge: 'how much more a dash charges you',
+	rises: 'how many times a trip you get up again',
+	mends: 'health back when you light a station',
+	offers: 'more powers to pick from',
+	pierce: 'how much of its hit a loaded shot keeps as it goes on through one growth to the next',
+	baitSooner: 'how much sooner the bait is ready',
+	swats: 'how near a shot has to come to knock spit out of the air',
+	snags: 'how long growth that steps on the trail is stunned, in seconds',
+	again: 'how much of its hit the trail has when it goes off a second time'
 } as const;
 export type Gift = keyof typeof GIFTS;
 
@@ -71,6 +88,18 @@ export interface Power {
 	/** No use on foot. */
 	riding?: boolean;
 	/** Retired. It's kept for old saves and reports, and never turns up again. */
+	hidden?: boolean;
+}
+
+/** Something to buy at home, for good. Money buys things for a weapon, at the workbench, and tickets buy things for her, at the fare machine. */
+export interface Upgrade {
+	name: string;
+	text: string;
+	price: Price;
+	/** The weapon it's for. It's only sold to someone who has that, and only counts while she's carrying it. */
+	weapon?: string;
+	gives: Partial<Record<Gift, number>>;
+	/** Retired. It's not for sale, and whoever has it keeps it. */
 	hidden?: boolean;
 }
 
@@ -135,7 +164,7 @@ export type Spot = { x: number; y: number; size?: number; /** Only there once sh
 /** `home` is the platform you set off from with its lights on, and `stop` is any other platform with its lights on. Nothing grows in either. */
 export type RoomKind = 'car' | 'platform' | 'tunnel' | 'station' | 'home' | 'stop';
 /** Something to do on a lit platform, and where to stand to do it. `reach` is how near is near enough. */
-export interface Use { does: 'map' | 'weapons' | 'lights' | 'camp' | 'read' | 'books' | 'take'; x: number; y: number; reach: number }
+export interface Use { does: 'map' | 'weapons' | 'machine' | 'lights' | 'camp' | 'read' | 'books' | 'take'; x: number; y: number; reach: number }
 export interface Room {
 	kind: RoomKind;
 	name?: string;
@@ -231,6 +260,7 @@ export interface FightContent {
 	fleets: Record<string, Fleet>;
 	weapons: Record<string, Weapon>;
 	powers: Record<string, Power>;
+	upgrades: Record<string, Upgrade>;
 	enemies: Record<string, Enemy>;
 	things: Record<string, Thing>;
 	rooms: Record<string, Room>;

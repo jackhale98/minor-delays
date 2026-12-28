@@ -1,0 +1,7 @@
+{
+  "name": "Long rivets",
+  "text": "Loaded rivets go through one and into the next.",
+  "price": { "cents": 1100 },
+  "weapon": "rivet-gun",
+  "gives": { "pierce": 0.4 }
+}

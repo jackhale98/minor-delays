@@ -113,7 +113,7 @@ test('a layout is only used for the plan it was drawn for', () => {
 describe('home before anyone lived there', () => {
 	const home = Object.values(fightContent.rooms).find((r) => r.kind === 'home')!, before = fightContent.rooms[home.before!], kit = art.rooms['place-state']!, sheet = art.places['place-state']!, station = kit.station as Layout, platform = kit.platform as Layout;
 	test('it\'s the same room, with nothing in it that anyone brought', () => {
-		const brought = ['wall-map', 'workbench', 'book-shelf', 'kettle'];
+		const brought = ['wall-map', 'workbench', 'fare-machine', 'book-shelf', 'kettle'];
 		expect([before!.width, before!.top, before!.bottom]).toEqual([home.width, home.top, home.bottom]);
 		expect(new Set(before!.things!.map((t) => JSON.stringify(t)))).toEqual(new Set(home.things!.filter((t) => t.thing && !t.has && !brought.includes(t.thing)).map((t) => JSON.stringify(t))));
 	});

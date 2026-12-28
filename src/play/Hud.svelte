@@ -27,7 +27,7 @@
 	{:else if game.skippable.length}<button class="skip" aria-label="Skip the wait, {game.skips} left" onclick={() => game.skip()}>Skip the wait{#each { length: game.skips }}<i></i>{/each}</button>{/if}
 	<div class="pads">
 		{#each pads as { button, name, wait } (button)}
-			<button class={['pad', button, !wait && 'ready']} onpointerdown={(e) => press(e, button)}><i style:height="{wait * 100}%"></i><span>{name}</span></button>
+			<button class={['pad', button, !wait && 'ready']} onpointerdown={(e) => press(e, button)}><i style:height="{wait * 100}%"></i><span>{name}{#if button === 'dash' && game.dashes.most > 1}<small>{#each { length: game.dashes.most }, i}<b class={{ left: i < game.dashes.now }}></b>{/each}</small>{/if}</span></button>
 		{/each}
 	</div>
 </div>
@@ -55,6 +55,10 @@
 	.pad{position:absolute;border-radius:50%;background:#0d3540c4;border:3px solid #4d7f86;display:grid;place-items:center;overflow:hidden;font-weight:700;line-height:1;touch-action:none}
 	.pad i{position:absolute;inset:auto 0 0;background:#04161bb8}
 	.pad span{position:relative}
+	/* How many dashes she has left. */
+	.pad small{position:absolute;top:100%;left:0;right:0;display:flex;justify-content:center;gap:4px;padding-top:4px}
+	.pad b{width:6px;height:6px;background:var(--ink)}
+	.pad .left{background:var(--amber)}
 	.ready{border-color:var(--amber)}
 	.dash{width:5.6em;height:5.6em;right:0;bottom:0}
 	.special{width:4.8em;height:4.8em;right:6.2em;bottom:.3em}

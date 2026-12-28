@@ -12,6 +12,7 @@
     { "thing": "workbench", "x": 194, "y": 108 },
     { "thing": "book-shelf", "x": 266, "y": 108 },
     { "thing": "light-switch", "x": 356, "y": 112 },
+    { "thing": "fare-machine", "x": 390, "y": 112 },
     { "role": "page", "x": 112, "y": 152 },
     { "thing": "kettle", "x": 202, "y": 172 },
     { "thing": "bench", "x": 240, "y": 172 },
@@ -20,9 +21,9 @@
     { "thing": "fish", "x": 277, "y": 172, "has": "fish" },
     { "thing": "clock", "x": 160, "y": 113, "has": "clock" },
     { "thing": "bell", "x": 300, "y": 113, "has": "bell" },
-    { "thing": "umbrella", "x": 424, "y": 122, "has": "umbrella" },
-    { "thing": "bear", "x": 396, "y": 130, "has": "bear" },
-    { "thing": "beach-chair", "x": 430, "y": 146, "has": "beach-chair" }
+    { "thing": "umbrella", "x": 430, "y": 122, "has": "umbrella" },
+    { "thing": "bear", "x": 400, "y": 150, "has": "bear" },
+    { "thing": "beach-chair", "x": 436, "y": 146, "has": "beach-chair" }
   ],
   "roams": [
     { "has": ["cat"] },
@@ -33,6 +34,7 @@
     { "does": "map", "x": 88, "y": 112, "reach": 30 },
     { "does": "weapons", "x": 194, "y": 112, "reach": 30 },
     { "does": "lights", "x": 356, "y": 114, "reach": 24 },
+    { "does": "machine", "x": 390, "y": 114, "reach": 24 },
     { "does": "books", "x": 266, "y": 112, "reach": 26 },
     { "does": "read", "x": 112, "y": 156, "reach": 22 }
   ]

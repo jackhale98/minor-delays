@@ -1,4 +1,4 @@
-import { GIFTS, SLOTS, type AlertEffect, type Behavior, type Breaking, type Enemy, type FightContent, type Find, type Fleet, type Found, type Keep, type LoadKind, type Place, type Power, type Room, type RoomKind, type ShiftKind, type Thing, type Use, type Weapon, type WeaponPart, type Worth } from '../rules/content.ts';
+import { GIFTS, SLOTS, type AlertEffect, type Behavior, type Breaking, type Enemy, type FightContent, type Find, type Fleet, type Found, type Keep, type LoadKind, type Place, type Power, type Price, type Room, type RoomKind, type ShiftKind, type Thing, type Upgrade, type Use, type Weapon, type WeaponPart, type Worth } from '../rules/content.ts';
 import { hash } from '../rules/random.ts';
 import { amount, color, each, expected, fields, flag, list, maybe, more, number, oneOf, parts, share, whole, word } from './shape.ts';
 
@@ -12,6 +12,7 @@ export const fightContent: FightContent = {
 	fleets: perLine(import.meta.glob('/content/lines/*/cars.json', { eager: true, import: 'default' })),
 	weapons: folder(import.meta.glob('/content/weapons/*.json', { eager: true, import: 'default' })),
 	powers: folder(import.meta.glob('/content/powers/*.json', { eager: true, import: 'default' })),
+	upgrades: folder(import.meta.glob('/content/upgrades/*.json', { eager: true, import: 'default' })),
 	enemies: folder(import.meta.glob('/content/enemies/*.json', { eager: true, import: 'default' })),
 	things: folder(import.meta.glob('/content/things/*.json', { eager: true, import: 'default' })),
 	finds: folder(import.meta.glob('/content/finds/*.json', { eager: true, import: 'default' })),
@@ -26,7 +27,7 @@ declare const __RULES__: string;
 /** Names the numbers the game is played with. It changes when a number or a rule does, and stays the same when only the wording does. */
 export const balanceOf = (content: FightContent, places: Place[], rules = __RULES__) => hash(JSON.stringify([rules, content, places], (key, value) => (['name', 'text', 'board', 'one', 'many', 'color'].includes(key) ? undefined : value))).toString(36);
 
-const WILD: readonly RoomKind[] = ['car', 'platform', 'tunnel', 'station'], ROOMS: readonly RoomKind[] = [...WILD, 'home', 'stop'], USES = { home: ['map', 'weapons', 'lights', 'books', 'read'], stop: ['camp', 'read', 'take'] } as const, TOUCHES = oneOf('shock', 'strike');
+const WILD: readonly RoomKind[] = ['car', 'platform', 'tunnel', 'station'], ROOMS: readonly RoomKind[] = [...WILD, 'home', 'stop'], USES = { home: ['map', 'weapons', 'machine', 'lights', 'books', 'read'], stop: ['camp', 'read', 'take'] } as const, TOUCHES = oneOf('shock', 'strike');
 const found = { share: amount, perMinute: maybe(amount), minutes: maybe(amount), orRide: maybe(amount), wait: maybe(amount) } satisfies Record<keyof Found, unknown>;
 
 const part = parts<WeaponPart>({
@@ -51,11 +52,14 @@ const breaking = parts<Breaking>({
 });
 const worth = parts<Worth>({ cents: { from: more, to: more, perMinute: amount }, zone: { zones: list(word, 1), every: more, luck: share } });
 
+const price = fields<{ cents?: number; tickets?: number; zone?: string }>({ cents: maybe(whole), tickets: maybe(whole), zone: maybe(word) });
+
 const SHAPES = {
 	weapons: fields<Weapon>({
 		name: word, text: word, moving: maybe(list(part(SLOTS.moving))), standing: maybe(list(part(SLOTS.standing))), stop: list(part(SLOTS.stop), 1),
-		special: fields<Weapon['special']>({ name: word, wait: more, parts: list(part(SLOTS.special), 1) }), hidden: maybe(flag)
+		special: fields<Weapon['special']>({ name: word, wait: more, parts: list(part(SLOTS.special), 1) }), price: maybe(price), wasFree: maybe(flag), hidden: maybe(flag)
 	}),
+	upgrades: fields<Upgrade>({ name: word, text: word, price, weapon: maybe(word), gives: each(more, Object.keys(GIFTS)), hidden: maybe(flag) }),
 	powers: fields<Power>({ name: word, voice: word, text: word, max: more, gives: each(number, Object.keys(GIFTS)), needs: maybe(list(word)), riding: maybe(flag), hidden: maybe(flag) }),
 	enemies: fields<Enemy>({ health: more, size: more, drops: share, swims: maybe(flag), rooted: maybe(flag), behavior: behavior(), found: each(list(fields<Found>(found)), WILD), hidden: maybe(flag) }),
 	things: fields<Thing>({ size: more, solid: maybe(flag), stops: maybe(list(oneOf('shots', 'spit'))), wet: maybe(flag), health: maybe(more), hurtBy: maybe(list(TOUCHES, 1)), loosens: maybe(more), rolls: maybe(fields<NonNullable<Thing['rolls']>>({ speed: more, damage: more })), breaks: maybe(list(breaking())) }),
@@ -83,6 +87,8 @@ const shifts = fields<FightContent['shifts']>({
 });
 
 const TEXT = 60;
+/** The longest name that fits on one line of a thing for sale, and the most tickets. */
+const NAME = 14, STUBS = 3;
 
 /** Whether needing one power leads on to needing another. */
 const reaches = (c: FightContent, from: string, to: string, seen: string[] = []): boolean => from === to || (!seen.includes(from) && (c.powers[from]?.needs ?? []).some((n) => reaches(c, n, to, [...seen, from])));
@@ -118,6 +124,27 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 			if (c.powers[need]?.hidden && !p.hidden) say(`powers/${id}: it can never be offered, because ${need} is hidden.`);
 		}
 		if (!Object.keys(p.gives).length) say(`powers/${id}: it gives nothing.`);
+	}
+	const zones = Object.values(c.finds).flatMap(({ worth }) => (worth.do === 'zone' ? worth.zones : []));
+	/** Money is for weapons and what goes on them, and tickets are for her. */
+	const costs = (where: string, { cents, tickets, zone }: Price, money: boolean) => {
+		if (money ? !cents || tickets || zone : cents || !tickets || !zone) say(`${where}: its price should be ${money ? '"cents", because it\'s for the workbench' : '"tickets" and "zone", because it\'s for the fare machine'}.`);
+		else if (!money && !zones.includes(zone!)) say(`${where}: there's no zone called "${zone}".`);
+		else if (!money && tickets! > STUBS) say(`${where}: it costs ${tickets} tickets, and there's only room for ${STUBS}.`);
+	};
+	if (!Object.values(c.weapons).some((w) => !w.price && !w.hidden)) say('weapons: they all have a price, so she\'d start with nothing to fight with.');
+	for (const [id, w] of Object.entries(c.weapons)) {
+		if (w.price) costs(`weapons/${id}`, w.price, true);
+		else if (w.wasFree) say(`weapons/${id}: it's still free, so there's no "wasFree" about it.`);
+	}
+	for (const [id, u] of Object.entries(c.upgrades)) {
+		text(`upgrades/${id}`, u.text);
+		if (u.name.length > NAME) say(`upgrades/${id}: its name is ${u.name.length} characters, and ${NAME} is the most.`);
+		if (Object.hasOwn(c.weapons, id)) say(`upgrades/${id}: there's a weapon with that id, and a save couldn't tell which she'd bought.`);
+		known(c.weapons, u.weapon, `upgrades/${id}`, 'weapon');
+		costs(`upgrades/${id}`, u.price, !!u.weapon);
+		if (!Object.keys(u.gives).length) say(`upgrades/${id}: it gives nothing.`);
+		if (u.weapon && u.gives.health) say(`upgrades/${id}: health is hers and not a weapon's, or it would come and go at the workbench.`);
 	}
 	for (const [id, e] of Object.entries(c.enemies)) {
 		if (e.behavior.do === 'lunge') known(c.things, e.behavior.leaves, `enemies/${id}`, 'thing');

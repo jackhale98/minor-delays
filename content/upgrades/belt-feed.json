@@ -1,0 +1,7 @@
+{
+  "name": "Belt feed",
+  "text": "A dash loads 75% of your rivets.",
+  "price": { "cents": 400 },
+  "weapon": "rivet-gun",
+  "gives": { "dashCharge": 0.45 }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "Wide heads",
+  "text": "Rivets knock spit out of the air.",
+  "price": { "cents": 700 },
+  "weapon": "rivet-gun",
+  "gives": { "swats": 6 }
+}

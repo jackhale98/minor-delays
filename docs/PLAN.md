@@ -26,7 +26,7 @@ December 28, 2026. The site opens on the front page, and Play starts the real ga
 **You can play this:**
 
 - The first night. A new game starts at State in the dark, and you take it back.
-- Home, at State. It starts bare, with a map, a workbench and the light switch. Eleven things to find on the Blue Line fill it, and so do the people you bring back.
+- Home, at State. It starts bare, with a map, a workbench, an old fare machine and the light switch. Eleven things to find on the Blue Line fill it, and so do the people you bring back.
 - A cat that rides one real car at a time, and moves in once you've ridden with it on three days.
 - Every Blue Line station, on live trains, or on the timetable when the feed can't be reached. State and Maverick have their own drawings. The other ten share a plain set.
 - Thirteen kinds of car. Eight have turned into somewhere, such as a beach, a laundry or a garden, and which real cars they are never changes.
@@ -34,11 +34,11 @@ December 28, 2026. The site opens on the front page, and Play starts the real ga
 - Two weapons, 12 powers, three kinds of growth and their nests.
 - A plaque or a guidebook to find at every station you've lit.
 - Motor, the music. It follows the real trains.
-- Fare cards, zone tickets and skips to find. Only the skips do anything yet.
+- Fare cards, zone tickets and skips to find. Fare cards buy the coil and six improvements at the workbench, and tickets buy seven things at the fare machine.
 
 **This is made, and isn't in the game yet:**
 
-- *Being finished:* the rooms under Aquarium, something to spend fare cards and tickets on, five new monsters, and home as a headquarters.
+- *Being finished:* the rooms under Aquarium, five new monsters, and home as a headquarters.
 - *Waiting for its turn:* the Orange Line. Its stations, facts and timetable are in the repository, and you can't ride it. Two Green Line streets are drawn.
 
 **Next** is the Orange Line.
@@ -142,9 +142,11 @@ Benches are on the far side of the platform from the tracks, as they are on the 
 
 **It's a headquarters, made out of a station.** She built it with what was there: a fare collector's booth for a control room, the sides of a train car for walls, cable from the booth to everything that's lit. The booth has a lamp for each station you've brought back. Only the parts she's using are lit, and the people who come back have jobs. It starts bare, and each thing you find has a place it belongs.
 
-It's the platform you set off from, only safe. You walk onto a train, or into the tunnel when nothing is due for 10 minutes. The map and the workbench are there from the start. The shelf, the kettle and the people around it come later.
+It's the platform you set off from, only safe. You walk onto a train, or into the tunnel when nothing is due for 10 minutes. The map, the workbench and the fare machine are there from the start. The shelf, the kettle and the people around it come later.
 
 **To fight while you wait, throw the switch.** It's built, for the owner to try. The lights go out, the growth comes up the tunnel, and holding the platform earns powers. They come back on when you throw it again, or leave.
+
+**An old fare machine is where you spend your tickets.** The owner said yes to it. It has a light on when there's enough to buy something.
 
 *Suggested, not agreed:*
 
@@ -171,6 +173,34 @@ The owner's idea, to try: **the train home is a real one, and you wait for it.**
 - **What you get at a stop depends on what your train was carrying.** One train in three has a ticket on it, and there's only ever one at a stop. The rest is cards. The owner found tickets too common when half the trains had up to three. The growth itself pays nothing, so there's nothing to farm on a platform.
 - **Fare cards are spent at the workbench.** Everybody in Boston has one in a drawer. One might have 35 cents on it and the next $6.10, and there's more on the ones farther out.
 - **Tickets are spent at an old fare machine,** at home. People were carrying them when they left. The real zones run from 1A to 10, and the farther out you find one, the higher its zone. They buy things like more health, a second dash, a faster charge, getting up once after you go down. The best ones need a high zone.
+
+**What's for sale.** Built, for the owner to try. The list and every price are *suggested*.
+
+| At the workbench | Price | What it does |
+| --- | --- | --- |
+| Third-rail coil | $3 | The second weapon |
+| Belt feed, for the rivet gun | $4 | A dash loads 75% of your rivets, up from 30% |
+| Wide heads, for the rivet gun | $7 | Rivets knock spit out of the air |
+| Long rivets, for the rivet gun | $11 | Loaded rivets go through one and into the next |
+| Spare cable, for the coil | $4 | The trail is 50% longer |
+| Bare patches, for the coil | $7 | Growth that steps on the trail is stunned |
+| Recloser, for the coil | $11 | The trail goes off again, half as hard |
+
+| At the fare machine | Tickets | What it does |
+| --- | --- | --- |
+| Lunch pail | 1, any zone | One more health cell |
+| Coffee | 2, any zone | Moving charges you 20% faster |
+| Thermos | 1, zone 3 or higher | Lighting a station heals 3 |
+| Knee brace | 2, zone 3 or higher | A second dash |
+| Stale donuts | 1, zone 4 or higher | Bait is ready a third sooner |
+| Bifocals | 2, zone 4 or higher | One more power to pick from |
+| Smelling salts | 2, zone 6 or higher | Once a trip, you get back up |
+
+- **A price asks for a zone or higher,** and takes the lowest tickets that will do. The card shows which before you press.
+- **It wants 11 tickets in all, and never one from past zone 6,** so the high ones are left for Commuter Rail.
+- **An improvement belongs to one weapon** and only counts with that one in hand.
+- **Whoever had State lit before anything was sold keeps the coil.** They've been using it.
+- **A camp carries on with what she owns now,** not what she owned when it was made. What she owns is written down in one place, so a camp can't disagree with it, and a camp from before anything was sold still wakes. It rarely matters, because there's nothing to buy until the trip's over.
 
 **Skipping the wait is something you find and use up.** The owner's idea, and they agreed to the numbers below. Whether it's too harsh depends on how long the waits are. At State, from the timetable:
 
@@ -210,24 +240,24 @@ Sources: the MBTA's [Commuter Rail zones](https://www.mbta.com/fares/commuter-ra
 
 **It isn't meant to be easy with nothing.** The owner wants it in the spirit of Hades: a new character loses, brings something home, and gets farther next time. The far end is for a character you've built up.
 
-With nothing bought, on an ordinary weekday, two test bots light a station this often. 60 tries each, December 28. "Lit" is with every station before it lit already.
+On an ordinary weekday, two test bots light a station this often, with nothing bought and then with everything. 60 tries each, December 28. "Lit" is with every station before it lit already.
 
 | Stops from State | 1 | 3, Airport | 5, Orient Heights | 7, Beachmont | 9, Wonderland |
 | --- | --- | --- | --- | --- | --- |
-| Rivet gun, middling | 100% | 78% | 38% | 2% | 2% |
-| Rivet gun, middling, lit | 100% | 75% | 37% | 10% | 0% |
-| Rivet gun, practiced | 100% | 97% | 83% | 58% | 27% |
-| Rivet gun, practiced, lit | 100% | 98% | 83% | 38% | 28% |
-| Coil, middling | 100% | 68% | 35% | 10% | 3% |
-| Coil, middling, lit | 100% | 82% | 57% | 30% | 17% |
-| Coil, practiced | 100% | 83% | 70% | 43% | 33% |
-| Coil, practiced, lit | 100% | 97% | 80% | 52% | 45% |
+| Rivet gun, middling | 100% → 100% | 80% → 100% | 33% → 97% | 7% → 72% | 0% → 52% |
+| Rivet gun, middling, lit | 100% → 100% | 78% → 100% | 42% → 100% | 12% → 77% | 5% → 62% |
+| Rivet gun, practiced | 100% → 100% | 97% → 100% | 87% → 100% | 60% → 100% | 43% → 100% |
+| Rivet gun, practiced, lit | 100% → 100% | 100% → 100% | 82% → 100% | 38% → 100% | 23% → 100% |
+| Coil, middling | 100% → 100% | 73% → 100% | 37% → 77% | 13% → 57% | 3% → 45% |
+| Coil, middling, lit | 100% → 100% | 80% → 98% | 57% → 90% | 25% → 88% | 22% → 68% |
+| Coil, practiced | 100% → 100% | 85% → 97% | 65% → 98% | 55% → 98% | 35% → 100% |
+| Coil, practiced, lit | 100% → 100% | 92% → 100% | 80% → 100% | 58% → 100% | 37% → 93% |
 
-`npm run far` measures it again.
+`npm run far` measures it again, and `npm run far -- 60 '{}' '' 1,3,5,7,9 everything` does it with everything bought.
 
 *Suggested:*
 
-- Aim for these, by who's playing and what they've bought. The top two rows are about right now, and the third waits until there's something to buy:
+- Aim for these, by who's playing and what they've bought. All three are about right now. Nobody has set one for a practiced player with everything, and that bot almost never loses, even at Wonderland:
 
 | | Next to home | Halfway | Wonderland |
 | --- | --- | --- | --- |

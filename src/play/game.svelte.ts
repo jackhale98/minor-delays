@@ -4,9 +4,11 @@ import type { StationFacts } from '../content/types.ts';
 import { Scene, type TrainHere } from '../drawing/scene.ts';
 import type { TrainId } from '../drawing/trains.ts';
 import { across, atGap } from '../rules/cars.ts';
-import { atPlatform, placeAt, safe, STEP, overrun } from '../rules/fight.ts';
+import { atPlatform, dashes, placeAt, safe, STEP, overrun } from '../rules/fight.ts';
+import { gift } from '../rules/hits.ts';
 import { Shift, type Step } from '../rules/shift.ts';
 import { byZone, cargo, type Found, kept, leftIn, pocket, type Purse } from '../rules/finds.ts';
+import { affords, armed, buy, type Sale, shelf, takes } from '../rules/shop.ts';
 import type { Camp, Run } from '../rules/state.ts';
 import { clockTime, count, list, minutes, money, nextTime } from './words.ts';
 import { MbtaFeed } from '../trains/mbta.ts';
@@ -28,9 +30,9 @@ import { Version } from './version.ts';
 import { WallMap } from './wall-map.svelte.ts';
 import type { OnMap } from '../map/paint.ts';
 
-export type Screen = 'map' | 'weapons' | 'camp' | 'read' | 'books' | 'lit' | 'skip' | 'play' | 'paused' | 'choose' | 'fork' | 'end' | 'version';
+export type Screen = 'map' | 'weapons' | 'machine' | 'camp' | 'read' | 'books' | 'lit' | 'skip' | 'play' | 'paused' | 'choose' | 'fork' | 'end' | 'version';
 /** What the button by something on a lit platform says. */
-const USES = { map: 'Map', weapons: 'Workbench', lights: 'Lights off', camp: 'Camp', read: 'Read', books: 'Books', take: 'Take it' } as const;
+const USES = { map: 'Map', weapons: 'Workbench', machine: 'Fare machine', lights: 'Lights off', camp: 'Camp', read: 'Read', books: 'Books', take: 'Take it' } as const;
 export interface BoardLine { trip: string; to: string; when: string; load: string; /** What it's carrying. */ cargo: string; here: boolean }
 
 const { line: LINE, station: HOME } = home;
@@ -64,6 +66,8 @@ const GET = 'Get the lights';
 
 /** A station's page, as it's read. `on` is the thing it's written on, and `shelved` is when it came off the shelf, so that's where it goes back. */
 export interface Page extends StationFacts { name: string; on: string; shelved: boolean }
+/** Something for sale, as its screen shows it. */
+export interface Ware extends Sale { hers: boolean; enough: boolean; /** The zones of the tickets it would take, and a null for each one she's short. */ stubs: (string | null)[]; /** All of it in words, for a screen reader. */ says: string }
 /** How big a car's picture gets on a button. Any bigger and two of them don't fit beside each other on a laptop. */
 const CAR = 3;
 /** A car to choose, as it's shown on screen. The picture's width is in the page's own pixels. */
@@ -73,7 +77,6 @@ export class Game {
 	readonly line = lines.get(LINE)!.line;
 	readonly home = HOME;
 	readonly homeName = this.#name(HOME);
-	readonly weapons = Object.entries(fightContent.weapons).filter(([, w]) => !w.hidden);
 	readonly content = fightContent;
 	readonly controls = new Controls();
 	/** Set by the page, so a controller can work its buttons. */
@@ -135,17 +138,26 @@ export class Game {
 	/** The next train each way, if she can skip to it, and how many skips she has. */
 	skippable = $state<BoardLine[]>([]); skips = $state(0);
 	waits = $state({ dash: 0, special: 0, bait: 0 });
+	/** How many dashes she has now, and how many she could have. */
+	dashes = $state({ now: 1, most: 1 });
 	/** For the screens between fights. */
 	offers = $state<string[]>([]); here = $state(''); hereLit = $state(false); hereHome = $state(false); homely = $state(''); hereAlert = $state(''); next = $state(''); ride = $state(''); aboard = $state(false); arrives = $state(''); from = $state<'stop' | 'wait' | 'aboard' | null>(null);
 	ended = $state({ home: false, left: true, dark: false, trains: true, stops: 0, killed: 0, cleared: [] as string[], kept: [] as string[], lost: false });
 	/** The station page she's holding, and the ones on the shelf, in the line's order. */
 	page = $state<Page | null>(null); shelf = $state<{ id: string; name: string }[]>([]);
 	/** What turned up at this stop, what she has on her, and what's at home. */
-	found = $state(''); pockets = $state<string[]>([]); purse = $derived(this.#says(this.save.purse));
+	found = $state(''); pockets = $state<string[]>([]);
+	/** What there is to spend, and to spend it on, the cheapest first. */
+	cash = $derived(money(this.save.purse.cents)); tickets = $derived(byZone(fightContent, this.save.purse.tickets)); wares = $derived(shelf(fightContent, this.#owns).map((s) => this.#ware(s)));
+	/** The weapons on the bench, hers or not. */
+	weapons = $derived(Object.entries(fightContent.weapons).filter(([id, w]) => !w.hidden || this.#owns.includes(id)));
+	#paying: ReturnType<typeof setTimeout> | undefined;
 
 	constructor() {
 		this.#railway = this.#on(LINE);
-		if (!fightContent.weapons[this.save.weapon] || fightContent.weapons[this.save.weapon]!.hidden) this.save.weapon = this.weapons[0]![0];
+		// Whoever's been playing since before anything was sold keeps what was free then.
+		this.save.owns ??= this.save.lit.length ? Object.keys(fightContent.weapons).filter((id) => fightContent.weapons[id]!.wasFree) : [];
+		if (!this.hers(this.save.weapon)) this.save.weapon = this.weapons.find(([id]) => this.hers(id))![0];
 		this.#listen();
 	}
 
@@ -267,15 +279,36 @@ export class Game {
 		this.#second();
 	}
 
+	get #owns(): string[] { return this.save.owns ?? []; }
+	/** Whether she can take a weapon. */
+	hers(weapon: string): boolean { return armed(fightContent, this.#owns, weapon); }
 	/** Takes a weapon from the workbench. */
-	pick(weapon: string): void { this.save.weapon = weapon; this.#keep(); this.#shift?.getReady({ weapon }); if (this.screen === 'weapons') this.resume(); }
+	pick(weapon: string): void { if (!this.hers(weapon)) return; this.save.weapon = weapon; this.#keep(); this.#shift?.getReady({ weapon }); }
+	#ware(sale: Sale): Ware {
+		const { id, name, text, price } = sale, { purse } = this.save, hers = this.#owns.includes(id), enough = affords(fightContent, purse, price), got = takes(fightContent, purse, price), stubs = Array.from({ length: price.tickets ?? 0 }, (_, i) => got[i] ?? null);
+		const cost = price.cents === undefined ? `${count(price.tickets, 'ticket')}, zone ${price.zone} or higher.${enough ? ` Takes ${list(got.map((zone) => `zone ${zone}`))}.` : ''}` : `${money(price.cents)}.`;
+		return { ...sale, hers, enough, stubs, says: `${name}. ${text} ${hers ? 'Yours.' : cost}` };
+	}
+	/** Buys something, and takes it in hand if it's a weapon. The money and what it bought are written down together, before anything else can happen. */
+	buy(id: string): void {
+		if (!this.settled || this.#paying !== undefined || (this.screen !== 'weapons' && this.screen !== 'machine')) return;
+		const deal = buy(fightContent, { purse: $state.snapshot(this.save.purse), owns: this.#owns }, id), weapon = fightContent.weapons[id] && id;
+		if (!deal) return;
+		Object.assign(this.save, deal, weapon && { weapon });
+		this.#keep();
+		this.#shift?.getReady({ owns: deal.owns, weapon });
+		// A second tap was meant for the first thing, not whatever she can afford next.
+		this.#paying = setTimeout(() => (this.#paying = undefined), SETTLE);
+		this.#sounds.play('choose');
+		if (this.screen === 'machine') this.#scene?.sell();
+	}
 	#keep(): void { this.kept = keep(this.#store, $state.snapshot(this.save)); }
 
 	/** What a shift needs to know about today, at a station. */
 	#today(at: number) {
 		const now = this.#now;
 		this.kind = this.#railway.kind(this.#railway.board(at, now, this.#live), now);
-		return { kind: this.kind, line: this.line.id, stations: this.#stations, minutes: this.line.minutes, places: lines.get(LINE)!.places, lit: [...this.lit], has: [...this.save.has], alert: this.#trouble };
+		return { kind: this.kind, line: this.line.id, stations: this.#stations, minutes: this.line.minutes, places: lines.get(LINE)!.places, lit: [...this.lit], has: [...this.save.has], owns: [...this.#owns], alert: this.#trouble };
 	}
 	/** How much of what she's found has been said. */
 	#told = 0;
@@ -384,7 +417,7 @@ export class Game {
 		const run = this.#shift?.run, scene = this.#scene;
 		if (!run?.fight || !scene) return;
 		const { stick } = this.controls, at = devicePixelRatio / scene.view.scale;
-		scene.draw(run, this.#where(), { ...this.#atPlatform(), name: (id) => this.#name(id), exits: this.#waiting ? this.#exits : { down: false, up: false }, still: this.screen !== 'play', unread: !this.save.read.includes(this.#shift!.here), stick: stick && this.screen === 'play' ? { x: stick.x * at, y: stick.y * at, pushX: stick.pushX, pushY: stick.pushY } : null });
+		scene.draw(run, this.#where(), { ...this.#atPlatform(), name: (id) => this.#name(id), exits: this.#waiting ? this.#exits : { down: false, up: false }, still: this.screen !== 'play', unread: !this.save.read.includes(this.#shift!.here), enough: this.wares.some((w) => w.price.tickets && w.enough && !w.hers), stick: stick && this.screen === 'play' ? { x: stick.x * at, y: stick.y * at, pushX: stick.pushX, pushY: stick.pushY } : null });
 	}
 	#newTrains() { return new PlatformTrains((row) => this.#scene && this.#shift ? this.#scene.reach(this.#who(row)) : { ahead: 0, behind: 0 }); }
 	/** A train by its cars. Once it's coming in they don't change, whatever the feed says next, so the car you walk into is the one you saw. */
@@ -543,7 +576,7 @@ export class Game {
 	}
 	/** Notices whether it's safe here, and what's in reach. */
 	#look(): void {
-		const { run } = this.#shift!, lights = safe(run.fight!), away = run.stops > 0 || !(this.#waiting || run.fight!.kind === 'station'), begun = away || !lights || run.health < run.full || run.paid > 0;
+		const { run } = this.#shift!, lights = safe(run.fight!), away = run.stops > 0 || !(this.#waiting || run.fight!.kind === 'station'), begun = away || !lights || run.health < run.full || run.risen > 0 || run.paid > 0;
 		const does = this.#shift!.near?.does, { passing } = this.#shift!, near = passing ? passing.stops || this.#scene?.late ? '' : 'Request stop' : !does || (does === 'lights' && this.closed && this.#home) ? '' : does === 'lights' && !lights ? 'Lights on' : USES[does];
 		if (this.safe !== lights) this.safe = lights;
 		if (this.away !== away) this.away = away;
@@ -593,8 +626,9 @@ export class Game {
 		if (!run || !f) return;
 		this.#look();
 		const p = f.player, special = this.content.weapons[run.weapon]!.special.wait, part = (v: number, of: number) => Math.round(Math.min(1, Math.max(0, v / of)) * 40) / 40;
-		const waits = { dash: part(p.dashWait, 1), special: part(p.specialWait, special), bait: part(p.baitWait, 13) };
+		const spare = gift({ run, content: this.content }, 'dashes'), now = dashes({ run, fight: f, content: this.content }), waits = { dash: part(p.dashWait - spare, 1), special: part(p.specialWait, special), bait: part(p.baitWait, 13) };
 		if (waits.dash !== this.waits.dash || waits.special !== this.waits.special || waits.bait !== this.waits.bait) this.waits = waits;
+		if (now !== this.dashes.now || spare + 1 !== this.dashes.most) this.dashes = { now, most: spare + 1 };
 		const gone = f.kind === 'car' ? 1 - f.left / f.length : f.kind === 'tunnel' ? (run.direction ? p.x : f.width - p.x) / f.width : f.kind === 'station' ? 1 - f.growth.filter((e) => e.nest).length / f.nests : 0;
 		this.progress = Math.round(Math.min(1, Math.max(0, gone)) * 200) / 200;
 		if (f.kind === 'car' && f.left < -2 && !f.over && !this.message) this.#say('Clear the car', 1);

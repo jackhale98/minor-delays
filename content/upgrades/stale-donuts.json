@@ -1,0 +1,6 @@
+{
+  "name": "Stale donuts",
+  "text": "Bait is ready a third sooner.",
+  "price": { "tickets": 1, "zone": "4" },
+  "gives": { "baitSooner": 0.33 }
+}

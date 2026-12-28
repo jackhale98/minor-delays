@@ -1,6 +1,8 @@
 {
   "name": "Third-rail coil",
   "text": "Moving lays a live trail. Stop to set it off.",
+  "price": { "cents": 300 },
+  "wasFree": true,
   "moving": [
     { "do": "trail", "length": 18, "gap": 7, "burns": 14 }
   ],

@@ -1,5 +1,5 @@
 import type { Growth, Input } from '../rules/state.ts';
-import { atPlatform } from '../rules/fight.ts';
+import { atPlatform, dashes } from '../rules/fight.ts';
 import { random } from '../rules/random.ts';
 import type { Boarding, Shift } from '../rules/shift.ts';
 import { inside } from '../rules/surroundings.ts';
@@ -76,7 +76,7 @@ export class Bot {
 			if (!awake.some((e) => apart(e, p) < 70)) return act;
 		}
 		if (random(this.#chance) < this.skill) {
-			act.dash = close < 22 && p.dashWait <= 0;
+			act.dash = close < 22 && p.dashing <= 0 && dashes({ run, content, fight: f }) > 0;
 			act.special = close < 70 && p.specialWait <= 0;
 			act.bait = f.growth.length > 4 && p.baitWait <= 0;
 		}
@@ -105,18 +105,18 @@ export class Bot {
 
 export interface Result { /** Whether it lit the station it was sent to, and whether it then got home. */ won: boolean; home: boolean; stuck: boolean; stops: number; health: number; seconds: number; hurtBy: Record<string, number> }
 
-/** Plays a shift: out to one station to light it, and home again if `back` is set. */
-export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load = 'busy', onFoot = false, back = false, pick: (offers: string[]) => string = ([first]) => first!): Result {
+/** Plays a shift: out to one station to light it, and home again if `back` is set. If it's lit already, that's only a ride there and back. `service` is the train out, which decides what there is to find on it. */
+export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load = 'busy', onFoot = false, back = false, pick: (offers: string[]) => string = ([first]) => first!, service?: string): Result {
 	const { run } = shift;
-	const out = target > run.home ? 1 : 0;
-	const train = (direction: 0 | 1): Boarding => ({ trip: `bot-${run.seed}-${direction}`, service: `bot-${run.seed}-${direction}`, direction, to: run.stations.at(direction ? -1 : 0)!, load, cars: [] });
+	const out = target > run.home ? 1 : 0, lit = run.lit.includes(run.stations[target]!);
+	const train = (direction: 0 | 1): Boarding => ({ trip: `bot-${run.seed}-${direction}`, service: (direction === out && service) || `bot-${run.seed}-${direction}`, direction, to: run.stations.at(direction ? -1 : 0)!, load, cars: [] });
 	let steps = 0;
 	for (; steps < 60 * 60 * 20 && run.phase !== 'over'; steps++) {
-		const lit = run.cleared.length > 0, direction = lit ? (1 - out) as 0 | 1 : out;
-		if (lit && !back) break;
+		const done = lit ? run.been.includes(target) : run.cleared.length > 0, direction = done ? (1 - out) as 0 | 1 : out;
+		if (done && !back) break;
 		if (run.phase === 'choose') shift.choose(pick(run.offers));
 		else if (run.phase === 'boarding') shift.board(train(direction), seconds);
-		else if (run.phase === 'fork') { if (run.at === (lit ? run.home : target)) shift.getOff(); else { const { steps } = shift; shift.ride(seconds, steps[(run.seed + run.stops) % steps.length]?.at); } }
+		else if (run.phase === 'fork') { if (run.at === target || (done && run.at === run.home)) shift.getOff(); else { const { steps } = shift; shift.ride(seconds, steps[(run.seed + run.stops) % steps.length]?.at); } }
 		else shift.step(!atPlatform(run.fight!) ? bot.input(shift) : onFoot ? { x: direction ? 1 : -1, y: 0, tunnels: { down: true, up: true } } : bot.board(shift));
 	}
 	const won = run.cleared.length > 0;

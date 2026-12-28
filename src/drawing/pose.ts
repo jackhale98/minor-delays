@@ -64,5 +64,16 @@ export function pose(m: Memory, fight: Fight): Pose {
 	return as([`stand${1 + Math.floor(fight.time / LASTS.breath) % 2}`]);
 }
 
+/** How long each frame of something being bought is up, and the last of them, in seconds. */
+const OUT = { each: 0.12, last: 1.2 };
+/** Which frame shows something that sells things: what's been bought is on its way out, or there's enough to buy something. `since` is how long ago she bought it. */
+export function selling(frames: Record<string, unknown>, since: number | null, enough: boolean): string | null {
+	if (since !== null && frames.out1) {
+		const n = Object.keys(frames).filter((name) => /^out\d+$/.test(name)).length;
+		if (since < (n - 1) * OUT.each + OUT.last) return `out${Math.min(n, 1 + Math.floor(since / OUT.each))}`;
+	}
+	return enough && frames.ready ? 'ready' : null;
+}
+
 /** Which frame a thing's in. One she hasn't read yet catches the light now and then. */
 export const frameOf = (health: number | null, full: number | undefined, glints: boolean, time: number): 'worn' | 'glint' | 'whole' => (health !== null && health < (full ?? 0) ? 'worn' : glints && time % 3 < 0.12 ? 'glint' : 'whole');

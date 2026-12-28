@@ -1,0 +1,7 @@
+{
+  "name": "Spare cable",
+  "text": "The trail is 50% longer.",
+  "price": { "cents": 400 },
+  "weapon": "third-rail-coil",
+  "gives": { "trail": 9 }
+}

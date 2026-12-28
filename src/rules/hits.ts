@@ -9,10 +9,11 @@ export const say = (s: Sim, what: Happened) => void s.fight.happened.push(what);
 
 const JUMP = { reach: 52, share: 0.5, atLeast: 0.7 }, RUST = 3, BURST = 34;
 
-/** How much of something the powers you've taken add up to. */
-export function gift(s: Sim, name: Gift): number {
+/** How much of something the powers you've taken and the things you've bought add up to. */
+export function gift({ run, content }: Pick<Sim, 'run' | 'content'>, name: Gift): number {
 	let sum = 0;
-	for (const [id, level] of Object.entries(s.run.powers)) sum += (s.content.powers[id]?.gives[name] ?? 0) * level;
+	for (const [id, level] of Object.entries(run.powers)) sum += (content.powers[id]?.gives[name] ?? 0) * level;
+	for (const id of run.owns) { const u = content.upgrades[id]; if (u && (!u.weapon || u.weapon === run.weapon)) sum += u.gives[name] ?? 0; }
 	return sum;
 }
 
@@ -93,5 +94,33 @@ export function hurt(s: Sim, from: { x: number; y: number }, by: string): void {
 	p.vx += (p.x - from.x) / d * 130;
 	p.vy += (p.y - from.y) / d * 90;
 	say(s, { type: 'hurt', x: p.x, y: p.y });
-	if (run.health <= 0) { fight.over = 'down'; fight.ending = 0.9; say(s, { type: 'down', x: p.x, y: p.y }); }
+	if (run.health > 0) return;
+	if (run.risen < gift(s, 'rises')) return rise(s);
+	fight.over = 'down';
+	fight.ending = 0.9;
+	say(s, { type: 'down', x: p.x, y: p.y });
+}
+
+/** Back on your feet with some of your health, a moment's grace and some room. */
+const RISE = { health: 1 / 3, safe: 2.5, reach: 70, force: 260, stun: 0.9 };
+function rise(s: Sim): void {
+	const { run, fight } = s, p = fight.player;
+	run.risen++;
+	run.health = Math.max(1, Math.round(run.full * RISE.health));
+	Object.assign(p, { safe: RISE.safe, vx: 0, vy: 0 });
+	fight.pause = 0.25;
+	say(s, { type: 'ring', x: p.x, y: p.y, reach: RISE.reach });
+	say(s, { type: 'rise', x: p.x, y: p.y });
+	for (const e of fight.growth) {
+		const d = apart(e, p) || 1;
+		if (d >= RISE.reach + s.content.enemies[e.kind]!.size) continue;
+		wake(s, e);
+		push(s, e, p, RISE.force);
+		e.stun = Math.max(e.stun, RISE.stun);
+	}
+}
+/** Sends growth away from a spot, unless it's rooted. */
+export function push(s: Sim, e: Growth, from: { x: number; y: number }, force: number): void {
+	const d = apart(e, from) || 1;
+	if (!s.content.enemies[e.kind]!.rooted) { e.vx += (e.x - from.x) * force / d; e.vy += (e.y - from.y) * force / d; }
 }

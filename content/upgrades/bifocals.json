@@ -1,0 +1,6 @@
+{
+  "name": "Bifocals",
+  "text": "One more power to pick from.",
+  "price": { "tickets": 2, "zone": "4" },
+  "gives": { "offers": 1 }
+}
