@@ -72,12 +72,12 @@ The long goal is to light every station, in whatever order you choose. The Blue 
 
 ### The map and menus
 
-The map looks like the T's: thick colored lines, white stops, the branches where they belong. It's our own drawing, with no T logo and nothing traced. The menus get redrawn to go with it.
+The map looks like the T's: thick colored lines, white stops, the branches where they belong. It's our own drawing, with no T logo and nothing traced. The owner picked an enamel map on the station wall, with drawings taped to it. It has to stay readable first: charm goes in only where it doesn't get in the way.
 
-*Being drawn now, so this may change:*
-
+- It's dark, and each station you light lights the map around it.
 - Every subway line is on it from the first day, dark until it can be played. You open one line at a time.
-- Home is in the middle and the dark lines run out from it. The map's bulbs are the trains running now, like the real map made of light bulbs at Maverick. One request covers every subway line, sent only while the map is open. There were 100 trains out when this was tried on a Monday morning.
+- Home is in the middle and the dark lines run out from it. The bulbs on the lines are the trains running now, like the real map made of light bulbs at Maverick. One request covers every subway line, sent only while the map is open. There were 100 trains out when this was tried on a Monday morning.
+- The drawings taped on are the places beyond the stations.
 - Menus are made of things from a station. Tickets are for choosing, paper is for reading, and the amber board is only for trains.
 
 ### Home
@@ -88,35 +88,41 @@ Home can move when more lines open. `content/home.json` says where it is, a save
 
 *Suggested, not agreed:*
 
-- It has the map, a workbench for weapons, the fuse box, the shelf of station books, and the survivors around a kettle. New ones arrive on the train from the station you lit.
+- It has the map, a workbench for weapons, an old fare machine, the shelf of station books, and the survivors around a kettle. New ones arrive on the train from the station you lit.
 - It's the platform you already start from, only safe. You set off by walking onto a train, or into the tunnel once the last one has gone. Someone in a hurry still does it in two taps.
 - To fight while you wait, throw the switch. The lights go out, the growth comes up the tunnel, and holding the platform earns powers as it does now. They come back on when you throw it again, or leave.
 
 ### Getting stronger
 
-Playing makes you stronger for good, the way it does in Hades. The owner wants some grind in that, as long as it doesn't feel like one. Their idea for how: you have to ride home to keep what you picked up, and you can set up camp to save your place when the wait is too long.
+Playing makes you stronger for good, the way it does in Hades. There's some grind in that, and it mustn't feel like one. The owner has agreed to this, apart from the two marked parts:
 
-*Suggested, not agreed:*
-
-- **Two things to collect.** Copper upgrades weapons at the workbench. Fuses go in the fuse box at home, and that's where you get stronger yourself: more health, a second dash, a faster charge, getting up once after you go down.
 - **You're paid for stops, by how far out they are.** Growth you burn pays nothing by itself, so there's nothing to farm on a platform, and rush hour pays the same as any other hour.
-- **The board says what each train is carrying.** Copper, fuses or a power, next to when it's due. A real train carries the same thing for everyone, so which one you catch is worth thinking about.
+- **The board says what each train is carrying,** next to when it's due. A real train carries the same thing for everyone, so which one you catch is worth thinking about.
 - **Ride home and you keep all of it.** Go down and you keep half, and lose your powers. No shift is wasted, and getting home still matters.
+- **The train home is a real one,** and there's no skipping the wait for it. It's 4 or 5 minutes at rush hour on a weekday, and up to 13 from Wonderland near midnight.
+- **Camp is how you don't wait.** Set one up at any lit station and you can close the game. Come back whenever you like, and carry on or ride home with whatever trains are running then. You pack it up when you go, so it holds one trip. The game still saves at every platform in case your phone dies. Somebody could close it to get out of losing, as they can in Hades, and that's fine in a game you play alone.
 - **Light a station and one power comes home too.** You pick one you're carrying to hang on the workbench, and take one from the bench each time you set off. The station's survivor brings something new as well.
-- **Camp is the save you can see.** Do it at any lit station, and carry on later with whatever trains are running then. You pack it up when you go, so it holds one trip. The game still saves at every platform in case your phone dies. Somebody could close it to get out of losing, as they can in Hades, and that's fine in a game you play alone.
 - **Lit stretches are one ride.** Going out or coming home, you can stay on past every station you've lit, for a minute at most. Or stop at each one and earn a power, as you do now.
 - **After the last train,** camp until morning or walk home.
 
+**What you collect** should belong to Boston. The owner's examples were old CharlieCards, and Commuter Rail tickets that are worth different amounts. *Suggested, not agreed:*
+
+- **Old fare cards, with whatever's left on them.** Everybody in Boston has one in a drawer. One might have 35 cents on it and the next $6.10, and there's more on the ones farther out. They pay for weapons at the workbench.
+- **Commuter Rail tickets, by zone.** They come out of nests. The real zones run from 1A to 10, and the farther out the station, the higher the zone. They pay for you, at an old fare machine at home: more health, a second dash, a faster charge, getting up once after you go down. The best ones need a high zone.
+- **They're our own cards and tickets.** The game never says CharlieCard or shows Charlie. The MBTA has filed for a trademark on the name.
+
+*Also suggested:* you can still skip the wait at home when you set out. Somebody with five minutes to play shouldn't spend them on the platform.
+
 What keeps it from being a chore:
 
-- Farther out pays more and is harder. Today the growth on a train gets tougher with each stop you've made, wherever you are. It would have to go by distance from home instead, or a straight ride to the far end would be easy money.
+- Farther out pays more and is harder. Today the growth on a train gets tougher with each stop you've made, wherever you are. It has to go by distance from home instead, or a straight ride to the far end would be easy money.
 - There's something to buy every two or three shifts, and it changes how you play wherever it can. A second dash is better than 5% more damage.
 - It ends. The Blue Line has a set list of things to buy, and most of it is bought by the time the line is lit. Each new line brings its own list, and growth to match.
 - The bots can count how many shifts it takes. The first target is about 20 to light the Blue Line, for someone middling who spends as they go.
 
-To try both ways: whether you can skip the wait for the train home. If you can, nobody is ever stuck, but the camp matters less. The wait is 4 or 5 minutes at rush hour on a weekday, and up to 13 from Wonderland near midnight.
-
 With nothing upgraded, going the whole way from State in one shift, the test bot wins about 85% of the time at three stops, two thirds at five, a third at seven and a fifth at Wonderland. Getting stronger is what should put the far end within reach.
+
+Sources: the MBTA's [Commuter Rail zones](https://www.mbta.com/fares/commuter-rail/zone), and its [trademark filings](https://trademark.justia.com/owners/massachusetts-bay-transportation-authority-mbta-2450732).
 
 ### Changing lines
 
@@ -339,6 +345,14 @@ Each stage ends with you playing it, and the next one starts only when you say y
 | 3. One full shift | State to Aquarium, Maverick and Airport, finished: home, getting stronger, first boss, survivors, books, saves | You lose and want to go straight back in |
 | 4. The Blue Line | All 12 stations, three bosses, alerts, the after-hours shift, tablet and desktop, installing it as an app | Someone who has never seen it plays without help |
 | 5. More lines | Sync by passkey, the first place beyond a station, then the Orange Line and changing at State | The line went in without touching the rules, and you can change to it for a real train |
+
+## The landing page
+
+You scroll along a train car, and she walks with you. Stop, and she fires. The owner picked it from three because it shows the game being played and has jokes about the world.
+
+- **The jokes are the ads.** The car's posters spoof the kinds you see on the T, still running after the city filled up with growth. No station facts, no real companies, and nobody's logo or slogan.
+- **One line about the real train** it's showing: its car number, where it is now, and how late.
+- **Play opens the game,** and is never off the screen.
 
 ## Hosting and accounts
 
