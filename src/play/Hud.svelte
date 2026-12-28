@@ -18,7 +18,7 @@
 	{:else if game.board.length}
 		<div class="board">{#if game.feed !== 'live'}<p class="wide source">On the timetable</p>{/if}{#each game.board as row (row.trip)}<p class={{ later: !row.here }}><b>{row.to}</b><span>{row.when}</span><span>{row.here ? '' : row.load}</span><span>{row.cargo}</span></p>{/each}{#if game.cars.length}<p class="wide cars">{#each game.cars as car (car.at)}<span><b>{car.name}</b> {car.load}</span>{/each}</p>{/if}{#if game.safe && game.alert}<p class="wide trouble">{where}. {game.content.shifts.alerts[game.alert.kind]!.name}.</p>{/if}</div>
 	{:else if game.title}
-		<div class={['top', game.safe && 'bright']}><p>{game.title}</p><div class="bar"><i style:width="{game.progress * 100}%"></i></div></div>
+		<div class="top"><p>{game.title}</p><div class="bar"><i style:width="{game.progress * 100}%"></i></div></div>
 	{/if}
 	{#if game.message}<p class="message">{game.message}</p>{/if}
 	{#if game.news || game.hint}<p class="hint">{game.news || game.hint}</p>{/if}
@@ -36,9 +36,9 @@
 	/* The board isn't in the pixel type, where a 5 passes for an 8. */
 	.hud{position:absolute;inset:var(--top) var(--right) var(--bottom) var(--left);pointer-events:none}
 	button{pointer-events:auto}
-	.top{position:absolute;top:.6em;left:10em;right:5em;text-align:center;text-shadow:0 2px 0 var(--ink);font-family:"Pixelify Sans",sans-serif;font-weight:700;line-height:1.1}
-	/* With the lights on, the ceiling is as pale as the words. */
-	.bright p{width:fit-content;margin:0 auto;padding:.1em .6em .2em;background:#04161bd9}
+	.top{position:absolute;top:.6em;left:10em;right:5em;text-align:center;font-family:"Pixelify Sans",sans-serif;font-weight:700;line-height:1.1}
+	/* Some ceilings are as pale as the words, and some cars are pale all over. */
+	.top p{width:fit-content;margin:0 auto;padding:.1em .6em .2em;background:#04161bd9}
 	.bar{width:13em;height:6px;background:var(--ink);margin:.35em auto 0}
 	.bar i{display:block;height:100%;background:var(--line)}
 	.board{position:absolute;top:.5em;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,auto);column-gap:1.1em;width:max-content;background:#0b0d0c;border:3px solid #2b3a3a;padding:.3em .7em;color:var(--amber);font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}
@@ -48,7 +48,7 @@
 	.board .cars{display:flex;justify-content:space-between;gap:1.6em}
 	.trouble{white-space:normal;color:#ff9d5c;font-size:max(12px,.85em)}
 	.source{color:#8a9a94;font-size:max(12px,.85em)}
-	.message{position:absolute;inset:35% 0 auto;text-align:center;font:700 1.7em/1.1 "Pixelify Sans",sans-serif;text-shadow:0 3px 0 var(--ink)}
+	.message{position:absolute;inset:35% 0 auto;width:fit-content;max-width:80%;margin:0 auto;padding:.05em .5em .15em;background:#04161bd9;text-align:center;text-wrap:balance;font:700 1.7em/1.1 "Pixelify Sans",sans-serif}
 	.hint{position:absolute;left:1em;right:14.2em;bottom:.8em;width:fit-content;max-width:26em;margin:0 auto;background:#04161bd9;padding:.35em .8em;text-align:center;text-wrap:balance}
 	/* App.svelte keeps you clear of these, so change BUTTONS there if they reach farther in. */
 	.pads{position:absolute;right:1.1em;bottom:1em;width:12.2em;height:10.4em}

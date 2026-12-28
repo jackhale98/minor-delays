@@ -29,7 +29,8 @@ December 28, 2026. The site opens on the front page, and Play starts the real ga
 - Home, at State. It starts bare, with a map, a workbench and the light switch. Eleven things to find on the Blue Line fill it, and so do the people you bring back.
 - A cat that rides one real car at a time, and moves in once you've ridden with it on three days.
 - Every Blue Line station, on live trains, or on the timetable when the feed can't be reached. State and Maverick have their own drawings. The other ten share a plain set.
-- Two real cars to choose between, quiet rides past lit stations, a camp at each lit platform, and a real train home.
+- Thirteen kinds of car. Eight have turned into somewhere, such as a beach, a laundry or a garden, and which real cars they are never changes.
+- Two real cars to choose between, quiet rides seen from the seats, with the real stations going by outside, a camp at each lit platform, and a real train home.
 - Two weapons, 12 powers, three kinds of growth and their nests.
 - A plaque or a guidebook to find at every station you've lit.
 - Motor, the music. It follows the real trains.
@@ -37,7 +38,6 @@ December 28, 2026. The site opens on the front page, and Play starts the real ga
 
 **This is made, and isn't in the game yet:**
 
-- *Being reviewed, now the owner has said yes:* eight more kinds of car, and the big window for quiet rides.
 - *Waiting for its turn:* the Orange Line. Its stations, facts and timetable are in the repository, and you can't ride it.
 
 **Next** is something to spend fare cards and tickets on, then the Orange Line.
@@ -387,7 +387,7 @@ Most of the fighting happens in train cars, so each car is built from three laye
 | This trip | How packed it is, which enemies, any live alert | With the real train |
 | This shift | Powers offered, rare finds, who you meet | Every time you play |
 
-**Each car has to be somewhere.** The owner finds the insides dull, and they are: ten cars side by side are the same teal box, with a bare dark floor and all the variety in a strip along the wall. So a car's number also decides what kind of place it's become, such as a greenhouse, a kitchen or a workshop. You should know which from its light and its floor before you've read a thing, and each kind puts something on the floor that matters in the fight. The windows show where the train really is, and past Airport what time it is.
+**Each car has to be somewhere.** The owner found the insides dull, so a car's number also decides what kind of place it's become, such as a garden, a laundry or a candlepin lane. You should know which from its light and its floor before you've read a thing, and each kind puts something on the floor that matters in the fight. Eight of the Blue Line's 13 kinds are places like that. They're 24 of its 94 cars, and four more have something of their own in them. The windows show where the train really is, and past Airport what time it is.
 
 The MBTA feed showed 611 different subway and trolley cars in November 2026, 94 of them on the Blue Line. Players can learn, name and trade notes about real cars, and may one day ride in one.
 

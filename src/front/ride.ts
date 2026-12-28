@@ -226,7 +226,7 @@ export function ride(sign: () => Sign | null): void {
 		// Nothing can hurt her here, so there's nothing to say about her health.
 		const { full } = run;
 		run.full = 0;
-		scene.draw(run, here, { train: null, exits: { down: false, up: false }, stick: null });
+		scene.draw(run, here, { train: null, exits: { down: false, up: false }, name: () => '', stick: null });
 		run.full = full;
 		under(dt);
 		lamps(fight.time);

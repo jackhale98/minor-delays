@@ -366,7 +366,8 @@ export class Game {
 		for (const h of fight.happened) {
 			this.#sounds.play(h.type === 'lit' ? 'win' : h.type);
 			if (h.type === 'warning') { this.#music.makeRoom(BRAKES); this.#say(`Brakes! ${run.direction ? '›››' : '‹‹‹'}`, 1.4); }
-			if (h.type === 'brake') this.#learned('brake');
+			// She's learned it only if she'd been told, not from being thrown the first time.
+			if (h.type === 'brake' && this.#shown === 'brake') this.#learned('brake');
 			if (h.type === 'hit' && this.#shown === 'stop' && this.#upFor > 1.5 && moved && fight.player.still > 0) this.#learned('stop');
 			// Kept straight away, in case the page is closed during the celebration.
 			if (h.type === 'lit') { this.save.lit = [...new Set([...this.save.lit, shift.here])]; this.save.camp = shift.camp(); this.#keep(); }
@@ -584,7 +585,7 @@ export class Game {
 		this.#shift!.throwSwitch();
 		this.#sounds.play('choose');
 		this.#look();
-		if (!this.safe) this.#teach('stop'); else if (this.#shown === 'stop') this.#forget();
+		if (!this.safe && !this.#shift!.run.fight!.over) this.#teach('stop'); else if (this.#shown === 'stop') this.#forget();
 	}
 	/** What's on screen while you fight. It changes only when it would look different. */
 	#show(): void {
