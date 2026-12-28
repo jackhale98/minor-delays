@@ -4,7 +4,7 @@
 @font-face{font-family:"Pixelify Sans";font-weight:400 700;font-display:swap;src:url(fonts/pixelify-sans.woff2) format("woff2")}
 :root{color-scheme:dark;--deep:#06222a;--enamel:#0d3540;--line:#2f86ea;--tile:#dcebe2;--amber:#ffb837;--coral:#ff6379;--dim:#8fb3b0}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0;background:#04161b;overflow:hidden;overscroll-behavior:none}
+html,body{position:fixed;inset:0;height:100%;width:100%;margin:0;background:#04161b;overflow:hidden;overscroll-behavior:none}
 body{color:var(--tile);font:600 16px/1.35 "Barlow Semi Condensed","Arial Narrow",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #app{position:fixed;inset:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 #stage{position:absolute;transform-origin:0 0;overflow:hidden;background:var(--deep);touch-action:none}
@@ -88,3 +88,12 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 .tight .wp small,.tight #map i.more{display:none}
 #map i.more{font-style:normal}
 @media (prefers-reduced-motion:reduce){.st.ev b{animation:none;background:var(--amber)}}
+/* held upright */
+#turn{position:fixed;inset:0;z-index:9;display:grid;align-content:center;justify-items:center;gap:.5em;padding:2em;background:var(--deep);text-align:center;font-size:19px}
+#turn h2{font-size:1.7em;margin-top:.7em}
+#turn p{margin:0;max-width:20em}
+#turn .lock{color:var(--dim);font-size:.85em}
+#turn .phone{width:66px;height:114px;border:6px solid var(--tile);background:#0d3540;display:grid;place-items:center;animation:turn 3s steps(6) infinite}
+#turn .phone i{width:18px;height:18px;background:var(--amber)}
+@keyframes turn{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(90deg)}}
+@media (prefers-reduced-motion:reduce){#turn .phone{animation:none;transform:rotate(90deg)}}

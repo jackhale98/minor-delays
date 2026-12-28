@@ -34,7 +34,14 @@ Every feature has to pass one question: would it play the same with made-up trai
 
 **Alerts stay live only.** Players can't switch them on. Track, signal, power, elevator and station-work alerts can become events. Anything involving a person, such as a medical emergency or police activity, never appears.
 
-**A run never breaks when the signal does.** The ride's length and cars are fixed when you board. Pausing stops the fight but not the trains. With no connection, the game uses a built-in timetable and says so on screen.
+**Nobody misses a stop because they were choosing an upgrade.** The game runs on two clocks:
+
+- **On the platform, the real one.** It decides which trains you can catch. Opening a menu or pausing holds the next train for you, for up to two minutes. After that the board goes back to live.
+- **On the train, the game's own.** It plays at about three times life speed, using your actual train's live times, read again at every stop. If the real train gets stuck, so do you. The train then waits at each stop, doors open, until you've chosen your power and decided whether to ride on.
+
+Rides take about a third of the real time, so you usually run ahead of the real train. Falling behind it costs you nothing, and trains can't back up behind you: once you board, the next real train that matters is the one at the next platform you stand on.
+
+**A run never breaks when the signal does.** Each stretch is settled when it starts, so a lost connection can't interrupt it. With no connection, the game uses a built-in timetable and says so on screen.
 
 **No server is needed for this.** The feed answers any web page without a key, up to 20 requests a minute per internet address (checked December 28). People on the same Wi-Fi share that limit, so the game asks only when a choice depends on the answer.
 

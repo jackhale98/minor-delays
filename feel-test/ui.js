@@ -1,18 +1,19 @@
 // ---------- drawing ----------
 const $ = (id) => document.getElementById(id), cv = $('c'), g = cv.getContext('2d');
-let shade, sg, rot = false, box = { x: 0, y: 0, w: 1, h: 1 };
+let shade, sg, upright = false, box = { x: 0, y: 0, w: 1, h: 1 };
 function layout() {
   const app = $('app'), cs = getComputedStyle(app), l = parseFloat(cs.paddingLeft), t = parseFloat(cs.paddingTop), W = app.clientWidth - l - parseFloat(cs.paddingRight), H = app.clientHeight - t - parseFloat(cs.paddingBottom);
-  rot = matchMedia('(pointer: coarse)').matches && W < H && W < 620; // held upright: draw it sideways, so a phone whose screen won't turn can still be turned
-  let w = rot ? H : W, h = rot ? W : H; const fw = w, fh = h;
-  if (w / h < 1.55) h = w / 1.6; if (w / h > 2.35) w = h * 2.35;
-  const s = $('stage'), ox = (fw - w) / 2, oy = (fh - h) / 2;
-  s.style.width = w + 'px'; s.style.height = h + 'px'; s.style.fontSize = clamp(Math.min(h / 23, w / 44), 12, 21) + 'px'; s.classList.toggle('tight', h < 330);
-  s.style.left = (rot ? l + W - oy : l + ox) + 'px'; s.style.top = (rot ? t + ox : t + oy) + 'px'; s.style.transform = rot ? 'rotate(90deg)' : '';
-  box = { x: rot ? l + W - oy : l + ox, y: rot ? t + ox : t + oy, w, h };
+  if (W < 50 || H < 50) return;
+  upright = matchMedia('(pointer: coarse)').matches && W < H && W < 620; $('turn').hidden = !upright; $('stage').style.visibility = upright ? 'hidden' : '';
+  if (upright) { pause(); return; }
+  let w = W, h = H; if (w / h < 1.55) h = w / 1.6; if (w / h > 2.35) w = h * 2.35;
+  const s = $('stage'), x = l + (W - w) / 2, y = t + (H - h) / 2;
+  s.style.width = w + 'px'; s.style.height = h + 'px'; s.style.fontSize = clamp(Math.min(h / 23, w / 44), 12, 21) + 'px'; s.classList.toggle('tight', h < 360);
+  s.style.left = x + 'px'; s.style.top = y + 'px'; box = { x, y, w, h }; scrollTo(0, 0);
   VW = Math.round(VH * w / h); cv.width = VW; cv.height = VH; g.imageSmoothingEnabled = false; [shade, sg] = mk(VW, VH);
+  if (A) A.cam = clamp(P.x - VW / 2, 0, Math.max(0, A.w - VW));
 }
-const toStage = (e) => (rot ? [e.clientY - box.y, box.x - e.clientX] : [e.clientX - box.x, e.clientY - box.y]);
+const toStage = (e) => [e.clientX - box.x, e.clientY - box.y];
 
 const put = (s, x, y, left, white) => g.drawImage(white ? (left ? s.fl : s.fr) : left ? s.l : s.r, Math.round(x - s.w / 2), Math.round(y - s.h));
 const shadow = (x, y, w) => { g.fillStyle = '#04161b66'; g.fillRect(x - w / 2 | 0, y - 1 | 0, w, 2); g.fillRect(x - w / 2 + 1 | 0, y - 2 | 0, w - 2, 4); };
@@ -96,13 +97,14 @@ const keep = () => { try { localStorage.setItem('minor-delays.feel-test', JSON.s
 const isClear = (i) => save.clear.includes(i) && !(G && G.event && G.event.i === i);
 let screen = 'map', paused = true, sample = null;
 const msg = (t) => { $('msg').textContent = t; }, hint = (t) => { $('hint').hidden = !t; $('hint').textContent = t || ''; };
-function show(name, html) { screen = name; paused = name !== 'play'; const s = $('scr'); s.hidden = name === 'play'; s.className = name; s.innerHTML = html || ''; $('hud').hidden = name === 'map'; stick = null; inp.x = inp.y = inp.dash = inp.pow = inp.tool = 0; if (name !== 'play') s.querySelector('button')?.focus({ preventScroll: true }); }
+function show(name, html) { if (A?.kind === 'platform') { if (name !== 'play') openMenu(); else if (menuAt) { const long = Date.now() - menuAt > 4e3; closeMenu(); if (long && held && G.shift !== 'owl') { msg('They held the train for you'); setTimeout(() => msg(''), 1800); } } } screen = name; paused = name !== 'play'; const s = $('scr'); s.hidden = name === 'play'; s.className = name; s.innerHTML = html || ''; $('hud').hidden = name === 'map'; stick = null; inp.x = inp.y = inp.dash = inp.pow = inp.tool = 0; if (name !== 'play') s.querySelector('button')?.focus({ preventScroll: true }); }
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const ends = (dir) => ST[dir ? LAST : 0][0];
 
 const DOORS = [90, 230, 370];
 /** The hub's platform. Real trains come and go; the growth creeps in while you wait. */
 function platform() {
+  letGo();
   arena('platform', 460, 66, 172, stationArt(460, 'Maverick', false, false), { posts: [{ x: 160, y: 112, r: 5, col: 1 }, { x: 300, y: 112, r: 5, col: 1 }], dark: 0.42, train: null, next: 5, held: 0, paid: 0 });
   P.y = 130; const art = trainArt(460, DOORS); let ride = departures().filter((d) => d.t > now() - 5e3), tick = 0; const owl = G.shift === 'owl';
   A.doorIn = (x) => A.train && A.train.open && DOORS.some((d) => Math.abs(x - d) < 13);
@@ -136,7 +138,7 @@ function platform() {
   };
   play();
 }
-function boardTrain(d, times = rideTimes(d)) { G.train = d; G.nos = feed.cars.find((c) => c.trip === d.id)?.nos || null; if (!G.nos?.length) G.nos = null; G.dir = d.dir; G.foot = false; G.first = LOAD[d.load][2]; msg(''); sfx('door'); G.times = null; times.then((t) => { if (!G || G.train !== d) return; G.times = t; if (G.hops === 0 && A?.kind === 'car') A.retime?.(); }); hop(); }
+function boardTrain(d, times = rideTimes(d)) { letGo(); G.train = d; G.nos = feed.cars.find((c) => c.trip === d.id)?.nos || null; if (!G.nos?.length) G.nos = null; G.dir = d.dir; G.foot = false; G.first = LOAD[d.load][2]; msg(''); sfx('door'); G.times = null; times.then((t) => { if (!G || G.train !== d) return; G.times = t; if (G.hops === 0 && A?.kind === 'car') A.retime?.(); }); hop(); }
 const nextStop = () => G.at + (G.dir ? 1 : -1);
 /** One stretch of track, station to station: in the car, or on foot when nothing is running. */
 function hop() {
@@ -169,6 +171,7 @@ function walk(to, open) {
 }
 function arrive(to) {
   G.at = to; G.hops++; const running = isClear(to); if (running && G.hp < G.max) G.hp++;
+  if (G.train?.live) { const d = G.train; rideTimes(d).then((t) => { if (t && G && G.train === d) G.times = { ...G.times, ...t }; }); }
   const say = running ? `The people at ${ST[to][0]} patch you up.` : 'Dark, and something is moving on the platform.';
   let n = G.hops === 1 && G.first ? G.first : 1; const v = G.hops === 1 && G.train ? G.train.voice : null; if (G.event && G.hops === 1) n++;
   const again = () => (--n >= 0 ? choose(ST[to][0], say, v, again) : fork(to, running)); again();
@@ -182,10 +185,10 @@ function choose(title, say, v, then) {
   $('scr').onclick = (e) => { const k = e.target.closest('[data-k]')?.dataset.k; if (!k) return; G.up[k] = has(k) + 1; if (k === 'deep') { G.max++; G.hp = Math.min(G.max, G.hp + 1); } sfx('full'); $('scr').onclick = null; then(); };
 }
 function fork(to, running) {
-  const end = to === 0 || to === LAST, nx = to + (G.dir ? 1 : -1), secs = end ? 0 : Math.round(hopSecs(to, G.dir) / 60);
-  show('fork', `<div class="panel"><h2>${esc(ST[to][0])}</h2><p>${running ? 'Lights on, kettle on. You could stop here.' : G.event?.i === to ? `This is where the alert is. ${esc(KIND[G.event.kind][0])}.` : 'Nobody has stood on this platform in years.'}${end ? ' The line ends here.' : ''}</p><div class="row">
+  const end = to === 0 || to === LAST, nx = to + (G.dir ? 1 : -1), T = !end && !G.foot && G.times, real = T && T[nx] > T[to] ? T : null, mins = end ? 0 : Math.max(1, Math.round((real ? (real[nx] - real[to]) / 1000 : hopSecs(to, G.dir)) / 60));
+  show('fork', `<div class="panel"><h2>${esc(ST[to][0])}</h2><p>${running ? 'Lights on, kettle on. You could stop here.' : G.event?.i === to ? `This is where the alert is. ${esc(KIND[G.event.kind][0])}.` : 'Nobody has stood on this platform in years.'}${end ? ' The line ends here.' : ''}${real ? ` The real train gets to ${esc(ST[nx][0])} at ${clock(real[nx])}.` : ''}</p><div class="row">
   ${running ? '<button class="go alt" id="off">End the shift here</button>' : '<button class="go" id="off">Get off and clear it</button>'}
-  ${end ? '' : `<button class="go ${running ? '' : 'alt'}" id="on">${G.foot ? 'Walk on' : 'Ride on'} to ${esc(ST[nx][0])}, ${secs} min</button>`}</div></div>`);
+  ${end ? '' : `<button class="go ${running ? '' : 'alt'}" id="on">${G.foot ? 'Walk on' : 'Ride on'} to ${esc(ST[nx][0])}, ${mins} min</button>`}</div></div>`);
   $('off').onclick = () => (running ? home() : station(to)); if (!end) $('on').onclick = hop;
 }
 /** Getting off: burn out the nests that feed on the station's power, and the lights come back. */
@@ -209,7 +212,7 @@ function ended(won) {
   show('end', `<div class="panel"><h2>${won ? `${esc(ST[i][0])} is running again` : 'The last train brings you home'}</h2><p>${won ? esc(ST[i][1]) + (G.eventHere ? ' You worked a live alert.' : '') + (left ? ` ${left} still dark.` : ' Every station on the Blue Line is lit.') : `You got ${G.hops} ${G.hops === 1 ? 'stop' : 'stops'} out and burned back ${G.kills}. It is still dark out there.`}</p><div class="row"><button class="go" id="home">Back to Maverick</button></div></div>`);
   $('home').onclick = home;
 }
-function home() { G = null; A = null; msg(''); hint(''); $('board').hidden = $('bSkip').hidden = true; map(); }
+function home() { letGo(); G = null; A = null; msg(''); hint(''); $('board').hidden = $('bSkip').hidden = true; map(); }
 const play = () => { show('play'); };
 
 // ---------- Maverick: the bulb map ----------
@@ -250,7 +253,7 @@ addEventListener('keyup', (e) => { if (KEY[e.code]) { keys[KEY[e.code]] = 0; wal
 function walkKeys() { if (stick) return; const x = (keys.r || 0) - (keys.l || 0), y = (keys.d || 0) - (keys.u || 0), d = Math.hypot(x, y) || 1; inp.x = x / d; inp.y = y / d; }
 function pause() {
   if (screen !== 'play') return;
-  show('pause', `<div class="panel"><h2>Paused</h2><p>The next train won\u2019t wait for you, but this fight will.</p><p>Move: left thumb, or arrow keys. Dash: Space. Power: K. Bait, which draws the growth and then blows: L.</p><div class="row"><button class="go" id="res">Carry on</button><button class="go alt" id="snd">Sound ${mute ? 'on' : 'off'}</button><button class="go alt" id="quit">Go home</button></div></div>`);
+  show('pause', `<div class="panel"><h2>Paused</h2><p>${A?.kind === 'platform' && G.shift !== 'owl' ? 'They\u2019ll hold the next train for you, for two minutes.' : 'Take your time. Nothing moves until you do.'}</p><p>Move: left thumb, or arrow keys. Dash: Space. Power: K. Bait, which draws the growth and then blows: L.</p><div class="row"><button class="go" id="res">Carry on</button><button class="go alt" id="snd">Sound ${mute ? 'on' : 'off'}</button><button class="go alt" id="quit">Go home</button></div></div>`);
   $('res').onclick = play; $('quit').onclick = home; $('snd').onclick = () => { mute = !mute; $('snd').textContent = `Sound ${mute ? 'on' : 'off'}`; };
 }
 $('bPause').onclick = pause; addEventListener('contextmenu', (e) => e.preventDefault());
@@ -266,7 +269,11 @@ function frame(t) {
 }
 let wall;
 function hall() { const [c, q] = mk(414, VH), r = rnd(3); R(q, '#12343d', 0, 0, 414, VH); for (let y = 0; y < VH; y += 9) for (let x = (y / 9) % 2 ? -9 : 0; x < 414; x += 18) R(q, ['#17414c', '#153c47', '#194650'][(r() * 3) | 0], x, y, 17, 8); R(q, '#0c2830', 0, 150, 414, 30); for (let i = 0; i < 16; i++) growth(q, r, r() < 0.5 ? r() * 60 : 350 + r() * 64, 52 + r() * (VH - 52), 34, 1); return c; }
-addEventListener('resize', () => { layout(); if (A) A.cam = clamp(P.x - VW / 2, 0, Math.max(0, A.w - VW)); });
+// An iPhone can report the old size for a moment after it turns, and settles the space around the notch later still. So follow the
+// box itself, padding included, and look again shortly after every turn.
+const relay = () => { layout(); for (const ms of [120, 400, 900]) setTimeout(layout, ms); };
+for (const e of ['resize', 'orientationchange', 'pageshow']) addEventListener(e, relay);
+new ResizeObserver(layout).observe($('app'));
 layout(); wall = hall(); map(); requestAnimationFrame(frame);
 (async () => { await pull(true); if (feed.state === 'trying') await pull(true); pullAlerts(); bulbs(); })();
 setInterval(() => { timer++; bulbs(); if (timer % 20 === 0 && (screen === 'map' || A?.kind === 'platform')) { pull(true); pullAlerts(); } }, 1000);

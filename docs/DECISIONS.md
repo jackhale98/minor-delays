@@ -4,6 +4,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 28, 2026 | A phone held upright shows "Turn your phone sideways". The game is never drawn sideways to fit | Drawing it sideways got cut off as an iPhone Home Screen app |
 | Dec 28, 2026 | The game is called **Minor Delays**. Moderate and Severe Delays are the harder settings | The understatement is the joke. "Expect Delays" was already a board game |
 | Dec 28, 2026 | It has its own public repository and is served by GitHub Pages | It only needs to serve files, and it stays apart from Stand Clear |
 | Dec 28, 2026 | New art, weapons, stations and lines are added as files, not code changes | The game has to stay easy to grow and maintain |
@@ -18,6 +19,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 ## Still open
 
+- Two clocks: menus on the platform hold the next train for up to two minutes. Rides play at about three times life speed, using the real train's live times, read again at every stop. It's in the feel test to try.
 - The web address people will use. Suggested: `delays.standclear.org`. Settle it before anyone but the owner plays, because saves and passkeys don't move between addresses.
 - The three sample lines in the plan: is that the right voice?
 - The 12 Blue Line station ideas: which should change?

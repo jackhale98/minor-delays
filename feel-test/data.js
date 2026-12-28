@@ -24,7 +24,13 @@ const TT = {"wk":[[314,324,329,334,339,344,349,353,358,362,366,371,375,379,384,3
 const API = 'https://api-v3.mbta.com';
 const feed = { state: 'trying', at: 0, preds: [], cars: [], alerts: [], alertsAt: 0, fails: 0 };
 let skip = 0; // test aid: how far the clock has been pushed on to skip a wait
-const now = () => Date.now() + skip;
+// A menu opened on the platform holds the trains: the clock lags by as long as it was open. After HOLD they stop waiting and the board is live again.
+const HOLD = 12e4; let held = 0, menuAt = 0;
+const lag = () => { const m = menuAt ? Date.now() - menuAt : 0; return m > HOLD ? 0 : Math.min(HOLD, held + m); };
+const now = () => Date.now() + skip - lag();
+const openMenu = () => { menuAt ||= Date.now(); };
+const closeMenu = () => { if (menuAt) { held = lag(); menuAt = 0; } };
+const letGo = () => { held = 0; menuAt = 0; };
 
 const nyFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' });
 function nyParts(t) {
@@ -115,9 +121,11 @@ async function pull(cars) {
       get('/predictions?filter[stop]=place-mvbcl&filter[route]=Blue&fields[prediction]=arrival_time,departure_time,direction_id'),
       cars ? get('/vehicles?filter[route]=Blue&fields[vehicle]=label,current_status,direction_id,carriages') : null
     ]);
-    feed.preds = p.data.filter((x) => x.attributes.departure_time).map((x) => ({
+    const fresh = p.data.filter((x) => x.attributes.departure_time).map((x) => ({
       dir: x.attributes.direction_id, t: Date.parse(x.attributes.departure_time), id: x.relationships.trip.data.id, live: true
     }));
+    // The feed drops a train once it has gone. One that is being held for the player hasn't, yet.
+    feed.preds = [...feed.preds.filter((o) => lag() && o.t < Date.now() && o.t > now() - 5e3 && !fresh.some((f) => f.id === o.id)), ...fresh];
     if (v) {
       feed.cars = v.data.map((x) => {
         const i = stopIndex(x.relationships.stop?.data?.id), a = x.attributes, back = a.current_status === 'STOPPED_AT' ? 0 : a.current_status === 'INCOMING_AT' ? 0.2 : 0.5;

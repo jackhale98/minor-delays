@@ -26,7 +26,7 @@ The plan is at **stage 1, Groundwork**.
 - One small task per branch, with a pull request. Say what you checked and what you didn't.
 - Whoever made something doesn't sign it off. Use a separate reviewer for code and for art.
 - Whether it's fun and whether the art is good are the owner's calls. Bring them something to play or look at.
-- Check any screen you touch at phone sizes with the browser's bars showing: 667 x 290 and 568 x 260 sideways, 390 x 660 and 360 x 560 upright. Upright phones get the game drawn sideways. Look for text that overlaps, wraps badly or leaves its box.
+- Check any screen you touch at phone sizes with the browser's bars showing: 667 x 290 and 568 x 260 sideways, and as an iPhone Home Screen app, 852 x 393 with 59 kept clear at each side. Held upright, a phone is asked to turn. Look for text that overlaps, wraps badly or leaves its box.
 - This repository is public. Never commit keys, email addresses or anything personal.
 
 ## Try the feel test
