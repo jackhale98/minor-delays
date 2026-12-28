@@ -1,4 +1,4 @@
-import { carsOf } from './cars.ts';
+import { across, atGap, carsOf, loadsOf, nextCars } from './cars.ts';
 import type { FightContent, Place, Use } from './content.ts';
 import { atPlatform, enter, rideLength, safe, step } from './fight.ts';
 import { isFind, look } from './finds.ts';
@@ -8,7 +8,9 @@ import { between, pick, random, settled } from './random.ts';
 import type { Camp, Input, Log, Run, Sim } from './state.ts';
 
 /** A train as the rules need to know it. */
-export interface Boarding { trip: string; /** What it's known by on the feed and the timetable alike. */ service: string; direction: 0 | 1; /** The id of the last station it goes to. Not every train runs to the end of the line. */ to: string; load: string; /** The numbers of its cars, or an empty list if the feed doesn't say. */ cars: string[] }
+export interface Boarding { trip: string; /** What it's known by on the feed and the timetable alike. */ service: string; direction: 0 | 1; /** The id of the last station it goes to. Not every train runs to the end of the line. */ to: string; load: string; /** The numbers of its cars, or an empty list if the feed doesn't say. */ cars: string[]; /** How full each car is, where the feed says. */ loads?: (string | null)[] }
+/** A car she could step into. `at` counts from the front of the train. */
+export interface Step { at: number; /** Its number, if the feed gave one. */ number: string | null; load: string }
 export interface Start {
 	seed: number;
 	weapon: string;
@@ -80,9 +82,9 @@ export class Shift {
 		if (!room) throw new Error(`No ${kind} in the content`);
 		return room;
 	}
-	/** The layout of the car you'd be in for this stretch. */
-	carRoom(stops = this.run.stops): string {
-		const { names, at } = carsOf(this.run.train!, stops);
+	/** The layout of the car she's in. */
+	carRoom(): string {
+		const { train } = this.run, names = carsOf(train!), { at } = train!;
 		return this.#room('car', names[at]);
 	}
 
@@ -146,9 +148,10 @@ export class Shift {
 			run.phase = 'fight';
 			return false;
 		}
-		run.train = { trip: train.trip, service: train.service, to: train.to, load: train.load, voice: settled(train.trip, Object.keys(this.content.voices))!, cars: [...train.cars] };
+		const names = carsOf(train), gap = across(atGap(train.trip, names.length, run.at), train.direction), at = gap[run.fight!.door ?? 0] ?? gap[0]!, loads = this.loads(train);
+		run.train = { trip: train.trip, service: train.service, to: train.to, voice: settled(train.trip, Object.keys(this.content.voices))!, cars: [...train.cars], loads, load: loads[at]!, at, been: [at] };
 		run.direction = train.direction;
-		if (run.been.length === 1) run.log.load = train.load;
+		if (run.been.length === 1) run.log.load = run.train.load;
 		this.#ride(seconds);
 		return true;
 	}
@@ -229,10 +232,23 @@ export class Shift {
 		else run.phase = 'fork';
 	}
 
-	/** Stay on, or keep walking, which needs no time. */
-	ride(seconds = 0): void {
-		if (this.run.phase !== 'fork' || !this.next) return;
-		if (this.run.train) this.#ride(seconds); else this.#walk();
+	/** How full each car of a train is, front to back. */
+	loads({ trip, cars, load, loads }: Pick<Boarding, 'trip' | 'cars' | 'load' | 'loads'>): string[] { return loadsOf(Object.keys(this.content.shifts.loads), trip, load, carsOf({ trip, cars }).length, loads); }
+	/** The cars she can step into if she stays on, from left to right. */
+	get steps(): Step[] {
+		const { train, phase, direction } = this.run;
+		if (!train || phase !== 'fork' || !this.next) return [];
+		return across(nextCars(train.loads.length, train.at, train.been), direction).map((at) => ({ at, number: train.cars[at] ?? null, load: train.loads[at]! }));
+	}
+	/** Stay on, in one of those cars, or keep walking, which needs no time. */
+	ride(seconds = 0, car?: number): void {
+		const { train, phase } = this.run, { steps } = this;
+		if (phase !== 'fork' || !this.next) return;
+		if (!train) return this.#walk();
+		const { at, load } = steps.find((s) => s.at === car) ?? steps[0]!;
+		Object.assign(train, { at, load });
+		train.been.push(at);
+		this.#ride(seconds);
 	}
 	/** The lights are on, and the platform is somewhere to stand: go on, turn back, or stop for the night. */
 	#light(): void {

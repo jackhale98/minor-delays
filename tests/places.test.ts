@@ -4,7 +4,6 @@ import { compose, deal, type Kit, type Layout } from '../src/art/places.ts';
 import { outfits, pieces } from '../src/art/trains.ts';
 import { fightContent } from '../src/content/index.ts';
 import { dress } from '../src/drawing/dress.ts';
-import { carsOf } from '../src/rules/cars.ts';
 import { settled } from '../src/rules/random.ts';
 import type { Where } from '../src/drawing/rooms.ts';
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
@@ -26,8 +25,8 @@ describe('the cars', () => {
 	});
 	test('the car you board is the one with that number, whatever trip it\'s on', () => {
 		const inside = (trip: string, stops: number) => {
-			const { run } = start(), cars = ['0712', '0713', '0745'], hers = cars[carsOf({ trip, cars }, stops).at]!;
-			Object.assign(run, { stops, train: { trip, cars, load: 'busy' } });
+			const { run } = start(), cars = ['0712', '0713', '0745'], hers = cars[stops % 3]!;
+			Object.assign(run, { stops, train: { trip, cars, load: 'busy', at: stops % 3 } });
 			run.fight!.room = settled(hers, rooms)!;
 			return [hers, dress(art, { kind: 'car' } as Where, run)!.layout] as const;
 		};
@@ -119,16 +118,17 @@ describe('home before anyone lived there', () => {
 });
 
 describe('trains from the platform', () => {
-	const out = art.trains['blue-car']!, sheet = art.places['blue-car']!, whole = (names: string[], load = 0.6) => outfits(car, out, sheet, names, (n) => settled(n, rooms)!, load), at = (n: string, load = 0.6) => whole([n], load).get(n)!, wide = (draw: string) => sheet[draw]!.rows[0]!.length;
+	const out = art.trains['blue-car']!, sheet = art.places['blue-car']!, whole = (names: string[], load = 0.6) => outfits(car, out, sheet, names, (n) => settled(n, rooms)!, () => load), at = (n: string, load = 0.6) => whole([n], load).get(n)!, wide = (draw: string) => sheet[draw]!.rows[0]!.length;
 	/** Real trains, with their cars in order. */
 	const trains = vehicles.data.filter((v) => v.relationships.route.data.id === 'Blue').map((v) => v.attributes.carriages.map((c) => c.label)), growing = new Set([...Object.values(out.styles).flatMap((s) => s.burst ?? []), ...Object.values(car.kinds).flatMap((k) => k.growth ?? []).flatMap((d) => out.shows[d]?.split('@')[0] ?? [])]);
 	/** What was dealt out to a car, leaving out its number, its roof gear, what's looking out and what goes on every window. */
 	const dealtOut = new Set(pieces(out).filter((p) => p.spot && !out.always.includes(`${p.draw}@${p.spot}`)).map((p) => p.draw)), extras = (o: ReturnType<typeof at>) => o.layout.also!.map((a) => a.draw).filter((d) => dealtOut.has(d));
 	test('the doors are where the platform says they are, and every piece stays on its car', () => {
-		const { doors, width } = fightContent.rooms.platform!, middle = (i: number) => out.bays.slice(0, i).reduce((sum, b) => sum + wide(b), 0) + wide(out.bays[i]!) / 2;
+		const { width } = fightContent.rooms.platform!, middle = (i: number) => out.bays.slice(0, i).reduce((sum, b) => sum + wide(b), 0) + wide(out.bays[i]!) / 2, doors = out.bays.flatMap((b, i) => (b === out.door ? [middle(i)] : []));
 		expect(out.width).toBe(width);
 		expect(out.bays.reduce((sum, b) => sum + wide(b), 0)).toBe(width);
-		expect(out.bays.flatMap((b, i) => (b === out.door ? [middle(i)] : []))).toEqual(doors);
+		// The gap between two cars stops in the middle, with the last door of one and the first door of the other at the doorways.
+		for (const room of Object.values(fightContent.rooms).filter((r) => r.doors)) expect([room.doors![0]! + room.doors![1]!, room.doors![1]! - room.doors![0]!]).toEqual([room.width, width - doors.at(-1)! + wide(out.between) + doors[0]!]);
 		for (const n of cars) for (const { draw, x, y } of at(n, 1).layout.also!) { expect([n, draw, x >= 0, x + wide(draw) <= width]).toEqual([n, draw, true, true]); expect(y).toBeGreaterThanOrEqual(0); }
 	});
 	test('the outside agrees with the car you walk into', () => {

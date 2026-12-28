@@ -3,11 +3,33 @@ import { hash } from './random.ts';
 /** How many cars a train has when nobody says. */
 const USUAL = 6;
 
+/** A train's cars by name, front to back. Without numbers they're named after the trip. */
+export const carsOf = ({ trip, cars }: { trip: string; cars: readonly string[] }): readonly string[] => (cars.length ? cars : Array.from({ length: USUAL }, (_, i) => `${trip}/${i}`));
+
+/** The two cars either side of the gap that stops in front of her, counted from the front of the train. The trip settles it, so it's the same two for everyone. */
+export function atGap(trip: string, count: number, station: number): number[] {
+	if (count < 2) return [0];
+	const first = (hash(trip) + station) % (count - 1);
+	return [first, first + 1];
+}
+/** The cars she can step into if she stays on: the two nearest that she hasn't been in, front first. When there aren't two, the growth has had time to get back into the others. */
+export function nextCars(count: number, at: number, been: readonly number[]): number[] {
+	const near = Array.from({ length: count }, (_, i) => i).filter((i) => i !== at).sort((a, b) => Number(been.includes(a)) - Number(been.includes(b)) || Math.abs(a - at) - Math.abs(b - at) || a - b);
+	return near.length ? near.slice(0, 2).sort((a, b) => a - b) : [at];
+}
+/** The same cars from left to right, as they stand at a platform. Trains go right toward the end of the line. */
+export const across = (cars: readonly number[], direction: 0 | 1): number[] => (direction ? [...cars].reverse() : [...cars]);
+
 /**
- * A train's cars by name, front to back, and which of them she's in, counted from the front. The trip settles the first one, the same
- * for everyone, and she moves along one for each stop. Without numbers they're named after the trip.
+ * How full each car is. `levels` go from the emptiest up, and `known` is what the feed says about each car, where it says anything.
+ * The rest are dealt out around how full the train is, and never the same twice in a row, so there's something to choose between.
  */
-export function carsOf({ trip, cars }: { trip: string; cars: readonly string[] }, stops: number): { names: readonly string[]; at: number } {
-	const names = cars.length ? cars : Array.from({ length: USUAL }, (_, i) => `${trip}/${i}`);
-	return { names, at: (hash(trip) + stops) % names.length };
+export function loadsOf(levels: readonly string[], trip: string, load: string, count: number, known: readonly (string | null)[] = []): string[] {
+	const usual = levels.indexOf(load), said = (i: number) => levels.indexOf(known[i] ?? ''), near = [usual - 1, usual, usual + 1].filter((l) => levels[l]);
+	let last = -1;
+	return Array.from({ length: count }, (_, i) => {
+		const other = near.filter((l) => l !== last), best = other.filter((l) => l !== said(i + 1)), open = best.length ? best : other.length ? other : near;
+		last = said(i) >= 0 ? said(i) : open[hash(`${trip}/load/${i}`) % open.length]!;
+		return levels[last]!;
+	});
 }

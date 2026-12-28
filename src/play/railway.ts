@@ -63,7 +63,8 @@ export class Railway {
 		this.#trainsAt = real;
 		try { this.#trains = await this.feed.trains(); } catch { /* the layouts come from the trip instead */ }
 	}
-	cars(trip: string): string[] { return this.#trains.find((t) => t.trip === trip)?.cars ?? []; }
+	/** The numbers of a train's cars, and how full each one is, as far as the feed says. */
+	cars(trip: string): Pick<Train, 'cars' | 'crowds'> { return this.#trains.find((t) => t.trip === trip) ?? { cars: [], crowds: [] }; }
 
 	/** The board at a station. `now` is the platform's time, which runs behind the real one while a menu is open. */
 	board(station: number, now: number, live: LiveTrip[] | null, real = now): BoardRow[] { return board(this.line, this.timetable, station, now, live, 20, real); }

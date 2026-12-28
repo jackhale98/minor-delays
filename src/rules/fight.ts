@@ -29,7 +29,7 @@ export function enter(content: FightContent, run: Run, room: string, where: numb
 	const fight: Fight = {
 		room, kind: r.kind, width: r.width, top: r.top, bottom: r.bottom, open, dark: alert?.dark ?? (open && r.darkOpen !== undefined ? r.darkOpen : dark), shorts: !!(r.shorts || alert?.shorts),
 		time: 0, pause: 0, player: player(r.width / 2, (r.top + r.bottom) / 2), growth: [], coming: [], shots: [], spits: [], things: [], wires: [], hearts: [], bait: null,
-		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, nests: 0, over: null, ending: 0, happened: [], pressed: { dash: false, special: false, bait: false }, ...more
+		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, nests: 0, door: null, over: null, ending: 0, happened: [], pressed: { dash: false, special: false, bait: false }, ...more
 	};
 	run.fight = fight;
 	const at = run.stations[where]!, last = run.log.rooms.at(-1);
@@ -86,9 +86,9 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 		Object.assign(p, { dashing: 0.17, dashWait: 1, charge: armed ? Math.min(1, p.charge + 0.3) : 0, passed: [] });
 		say(s, { type: 'dash', x: p.x, y: p.y });
 	}
-	const doorway = atPlatform(fight) && input.doors && atDoor(s);
+	const inDoor = atPlatform(fight) && input.doors && atDoor(s);
 	// How far up she can go: through an open door on her own feet, but a hit never knocks her onto a train.
-	const go = (vx: number, vy: number, top = fight.top + (doorway ? -10 : 4)) => {
+	const go = (vx: number, vy: number, top = fight.top + (inDoor ? -10 : 4)) => {
 		p.x += vx * dt;
 		p.y += vy * dt;
 		keepOut(s, p, 4);
@@ -165,7 +165,8 @@ function shorts(s: Sim, dt: number): void {
 	fight.sparks = fight.sparks.filter((spark) => spark.left > 0);
 }
 
-const atDoor = ({ content, fight }: Sim) => (content.rooms[fight.room]!.doors ?? []).some((x) => Math.abs(fight.player.x - x) < 13);
+/** Which of the platform's two doorways she's at, from the left, or -1. */
+const doorway = ({ content, fight }: Sim) => (content.rooms[fight.room]!.doors ?? []).findIndex((x) => Math.abs(fight.player.x - x) < 13), atDoor = (s: Sim) => doorway(s) >= 0;
 function finish(s: Sim, over: Outcome, ending: number): void { s.fight.over = over; s.fight.ending = ending; }
 /** Off the platform: into a tunnel when nothing's due that way, or onto a train. */
 function leave(s: Sim, input: Input): void {
@@ -174,7 +175,7 @@ function leave(s: Sim, input: Input): void {
 	const way = p.dashing > 0 ? p.dx : input.x;
 	if (input.tunnels?.down && p.x < 18 && way < 0) finish(s, 'walked-down', 0);
 	else if (input.tunnels?.up && p.x > fight.width - 18 && way > 0) finish(s, 'walked-up', 0);
-	else if (input.doors && p.y < fight.top + 1 && atDoor(s)) finish(s, 'boarded', 0);
+	else if (input.doors && p.y < fight.top + 1 && atDoor(s)) { fight.door = doorway(s); finish(s, 'boarded', 0); }
 }
 
 /** How each kind of room goes, and what ends it. */

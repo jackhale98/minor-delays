@@ -1,11 +1,11 @@
 import type { Direction, Line } from '../content/types.ts';
 import { liveAlert, type LiveAlert, type RawAlert } from './alerts.ts';
-import type { LiveTrip, Train } from './types.ts';
+import type { LiveTrip, Load, Train } from './types.ts';
 
 interface Row<A> { id: string; attributes: A; relationships?: Record<string, { data?: { id: string } | null }> }
 interface Times { arrival_time: string | null; departure_time: string | null }
 interface Prediction extends Times { direction_id: Direction }
-interface Vehicle { current_status: string; direction_id: Direction; carriages?: { label: string }[] | null }
+interface Vehicle { current_status: string; direction_id: Direction; carriages?: { label: string; occupancy_status?: string | null }[] | null }
 export interface Answer<A, I = unknown> { data: Row<A>[]; included?: Row<I>[] }
 
 const related = (row: Row<unknown>, name: string) => row.relationships?.[name]?.data?.id ?? null;
@@ -27,13 +27,17 @@ export function readTrips(line: Line, { data, included = [] }: Answer<Prediction
 	return [...trips.values()];
 }
 
-/** Where the line's trains are, and the numbers of their cars. */
+/** What the MBTA says about a car, and what that is here. Anything else, such as NO_DATA_AVAILABLE, is nothing. */
+const CROWDS: Record<string, Load> = { EMPTY: 'quiet', MANY_SEATS_AVAILABLE: 'quiet', FEW_SEATS_AVAILABLE: 'busy', STANDING_ROOM_ONLY: 'packed', CRUSHED_STANDING_ROOM_ONLY: 'packed', FULL: 'packed' };
+
+/** Where the line's trains are, the numbers of their cars, and how full those are if it says. */
 export function readTrains(line: Line, { data }: Answer<Vehicle>): Train[] {
 	return data.flatMap((row) => {
 		const route = related(row, 'route'), station = stationOf(line, related(row, 'stop')), { current_status: status, direction_id: direction, carriages } = row.attributes;
 		if ((route !== null && route !== line.id) || station < 0) return [];
 		const away = status === 'STOPPED_AT' ? 0 : status === 'INCOMING_AT' ? 0.2 : 0.5;
-		return [{ trip: related(row, 'trip'), direction, station, away, cars: (carriages ?? []).map((c) => c.label).filter(Boolean) }];
+		const cars = (carriages ?? []).filter((c) => c.label);
+		return [{ trip: related(row, 'trip'), direction, station, away, cars: cars.map((c) => c.label), crowds: cars.map((c) => CROWDS[c.occupancy_status ?? ''] ?? null) }];
 	});
 }
 

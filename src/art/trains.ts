@@ -57,12 +57,12 @@ export interface Outfit {
 /** The same thing facing the other way is still the same thing. */
 const sort = (draw: string) => draw.replace(/-(left|right)$/, '');
 
-/** Works out a whole train. `room` gives a car's layout in the rules, and `load` is how far the growth has got, from 0 to 1. It makes no difference which end is the front. */
-export function outfits(kit: Kit, out: Outside, sheet: Record<string, Frame>, names: readonly string[], room: (name: string) => string, load: number): Map<string, Outfit> {
+/** Works out a whole train. `room` gives a car's layout in the rules, and `load` how far the growth has got in it, from 0 to 1. It makes no difference which end is the front. */
+export function outfits(kit: Kit, out: Outside, sheet: Record<string, Frame>, names: readonly string[], room: (name: string) => string, load: (name: string) => number): Map<string, Outfit> {
 	// Cars somebody laid out by hand come first, so they keep everything they have.
 	const order = [...names].sort((a, b) => Number(!!out.styles[b]) - Number(!!out.styles[a]) || (a < b ? -1 : 1)), taken = new Set<string>();
 	// The growth comes last on every car, so a fuller train never moves the rest.
-	return new Map(order.map((name) => [name, outfit(kit, out, sheet, name, room(name), load, taken)] as const).map(([name, finish]) => [name, finish()]));
+	return new Map(order.map((name) => [name, outfit(kit, out, sheet, name, room(name), load(name), taken)] as const).map(([name, finish]) => [name, finish()]));
 }
 /** One car, all but the growth. `taken` is what the rest of its train already has, and what this one gets is added to it. What it returns adds the growth. */
 function outfit(kit: Kit, out: Outside, sheet: Record<string, Frame>, name: string, room: string, load: number, taken: Set<string>): () => Outfit {

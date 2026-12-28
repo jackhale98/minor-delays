@@ -96,7 +96,7 @@ export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load
 		if (lit && !back) break;
 		if (run.phase === 'choose') shift.choose(run.offers[0]!);
 		else if (run.phase === 'boarding') shift.board(train(direction), seconds);
-		else if (run.phase === 'fork') { if (run.at === (lit ? run.home : target)) shift.getOff(); else shift.ride(seconds); }
+		else if (run.phase === 'fork') { if (run.at === (lit ? run.home : target)) shift.getOff(); else { const { steps } = shift; shift.ride(seconds, steps[(run.seed + run.stops) % steps.length]?.at); } }
 		else shift.step(!atPlatform(run.fight!) ? bot.input(shift) : onFoot ? { x: direction ? 1 : -1, y: 0, tunnels: { down: true, up: true } } : bot.board(shift));
 	}
 	const won = run.cleared.length > 0;

@@ -10,7 +10,7 @@
     {"draw": "swag", "x": 355, "y": -16, "lit": 4, "across": true},
     {"draw": "cook", "x": 381, "y": 0, "lit": 5, "across": true},
     {"draw": "swag", "x": 215, "y": -16, "lit": 6, "across": true},
-    {"draw": "chalk", "x": 345, "y": 108, "lit": 6},
+    {"draw": "chalk", "x": 345, "y": 118, "lit": 6},
     {"draw": "waver", "x": 136, "y": 0, "lit": 7, "across": true},
     {"draw": "bunk", "x": 431, "y": 0, "lit": 7, "across": true},
     {"draw": "garden", "x": 262, "y": 0, "lit": 8, "across": true}

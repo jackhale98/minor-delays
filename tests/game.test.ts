@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { home, lines } from '../src/content/index.ts';
+import { fightContent, home, lines } from '../src/content/index.ts';
 import { scheduled } from '../src/trains/timetable.ts';
-import { fightContent } from '../src/content/fight.ts';
 import { cargo } from '../src/rules/finds.ts';
 import { money } from '../src/play/words.ts';
 import type { Game } from '../src/play/game.svelte.ts';
@@ -64,11 +63,14 @@ const until = async (what: () => boolean, seconds = 90) => { for (let t = 0; t <
 const tend = (game: Game, what: () => boolean) => () => { heal(game); if (game.screen === 'choose') game.choose(game.offers[0]!); return what(); };
 /** Skips to the next train, with a skip to spare. */
 const hurry = (game: Game) => { if (!game.skippable.length) return; peek(game).skips = 3; game.skip(); game.settled = true; game.skipTo(game.skippable[0]!.trip); };
+/** Puts her below one of the two doorways. */
+const stand = (game: Game, door = 0) => { const { player, room } = game.run!.fight!; player.x = game.content.rooms[room]!.doors![door]!; };
 /** Waits for a train and walks onto it. */
-async function ride(game: Game): Promise<void> {
+async function ride(game: Game, door = 0): Promise<void> {
 	await wait(1.5);
 	hurry(game);
 	await until(tend(game, () => game.message.endsWith(' train')), 120);
+	stand(game, door);
 	game.controls.key('KeyW', true);
 	await until(tend(game, () => game.title.startsWith('Next stop')), 15);
 	game.controls.key('KeyW', false);
@@ -150,9 +152,36 @@ describe('real trains', () => {
 		expect(asked).toContain('vehicles');
 		answer();
 		await wait(0.5);
+		stand(game);
 		game.controls.key('KeyW', true);
 		await until(tend(game, () => game.title.startsWith('Next stop')), 15);
 		expect(peek(game).train!.cars).toEqual([]);
+	});
+	test('the board names the two cars at the doorways, and each stop offers two more', async () => {
+		const some = vehicles.data.find((v) => v.relationships.route.data.id === LINE)!, real = some.attributes.carriages.map((c) => c.label), data = [...new Set(late.data.map((d) => d.relationships.trip.data.id))].map((id) => { const v = structuredClone(some); v.relationships.trip.data.id = id; return v; });
+		for (const door of [0, 1]) {
+			feed = (url) => (url.includes('/vehicles') ? { data } : live()(url));
+			const game = await open(EVENING);
+			game.begin();
+			await wait(1.5);
+			expect(game.cars).toEqual([]);
+			game.skip();
+			await until(() => game.message.endsWith(' train'), 120);
+			const cars = [...game.cars];
+			expect(cars).toHaveLength(2);
+			expect(cars[0]!.load).not.toBe(cars[1]!.load);
+			await ride(game, door);
+			expect(game.title).toContain(cars[door]!.name);
+			expect(real).toContain(cars[door]!.name.replace('Car ', ''));
+			expect(game.cars).toEqual([]);
+			await finish(game);
+			expect(game.cars).toHaveLength(2);
+			const next = game.cars[door]!;
+			expect(next.name).not.toBe(cars[door]!.name);
+			game.onward(next.at);
+			expect(game.title).toContain(next.name);
+			expect(fightContent.shifts.loads[peek(game).train!.load]!.name).toBe(next.load);
+		}
 	});
 	test('the real arrival is given only while the feed has that train', async () => {
 		feed = live();
@@ -823,6 +852,7 @@ describe('out and back', () => {
 		const run = peek(game), home = run.home, out = run.at > home;
 		game.resume();
 		await until(() => game.message === `${stations.at(out ? 0 : -1)!.name} train`, 1500);
+		stand(game);
 		game.controls.key('KeyW', true);
 		await until(() => game.title.startsWith('Next stop'), 20);
 		game.controls.key('KeyW', false);

@@ -4,7 +4,7 @@ import { fightContent, REAL } from '../src/content/index.ts';
 import type { FightContent } from '../src/rules/content.ts';
 import { mix } from '../src/rules/growth.ts';
 import { hit } from '../src/rules/hits.ts';
-import { carsOf } from '../src/rules/cars.ts';
+import { across, atGap, loadsOf, nextCars } from '../src/rules/cars.ts';
 import { board, COIL, did, empty, f, HOME, put, RIVET, run, start, stations, thing, OPEN } from './rules.ts';
 
 describe('cars', () => {
@@ -14,13 +14,64 @@ describe('cars', () => {
 		expect(cars.map((c) => inside(c, 99, 'b'))).toEqual(rooms);
 		expect(new Set(rooms).size).toBeGreaterThan(3);
 	});
-	test('the trip settles which car you get, and you move along one for each stop', () => {
-		const s = start(), cars = ['0700', '0701', '0702'], { at } = carsOf({ trip: 'a', cars }, 0);
-		board(s, { trip: 'a', cars });
-		const alone = (car: string) => { const t = start(); board(t, { cars: [car] }); return f(t).room; };
-		expect([0, 1, 2, 3].map((stop) => s.carRoom(stop))).toEqual([0, 1, 2, 3].map((stop) => alone(cars[(at + stop) % 3]!)));
-		// Every car of a train gets its turn, whatever it's called.
-		for (const six of [[], ['0', '1', '2', '3', '4', '5']]) expect(new Set(Array.from({ length: 60 }, (_, i) => carsOf({ trip: `8066${2500 + i}`, cars: six }, 0).at)).size).toBe(6);
+	const SIX = ['0700', '0701', '0702', '0703', '0704', '0705'], alone = (car: string) => { const t = start(); board(t, { cars: [car] }); return f(t).room; };
+	test('the doorway you walk through is the car you get, whichever way the train is going', () => {
+		for (const direction of [0, 1] as const) for (const door of [0, 1]) for (const trip of ['a', 'b', 'c']) {
+			const s = start(), [front, back] = atGap(trip, 6, HOME), { doors } = fightContent.rooms[f(s).room]!;
+			f(s).player.x = doors![door]!;
+			f(s).nextWave = 1e6;
+			run(s, 2, { x: 0, y: -1, doors: true });
+			expect(s.run.phase).toBe('boarding');
+			s.board({ trip, service: trip, direction, to: stations.at(direction ? -1 : 0)!, load: 'busy', cars: SIX }, 90);
+			// Its front is on the right on the way to the end of the line.
+			expect(s.run.train!.at).toBe((door === 1) === (direction === 1) ? front : back);
+			expect(f(s).room).toBe(alone(SIX[s.run.train!.at]!));
+		}
+	});
+	test('it\'s the same two cars for everyone, and every car of a train gets its turn', () => {
+		const pairs = Array.from({ length: 60 }, (_, i) => atGap(`8066${2500 + i}`, 6, HOME));
+		expect(new Set(pairs.flat()).size).toBe(6);
+		for (const [a, b] of pairs) expect(b).toBe(a! + 1);
+		expect(atGap('one', 1, 3)).toEqual([0]);
+	});
+	test('at a stop you can step into the nearest cars you haven\'t been in', () => {
+		expect(nextCars(6, 2, [2])).toEqual([1, 3]);
+		expect(nextCars(6, 0, [0])).toEqual([1, 2]);
+		expect(nextCars(6, 3, [2, 3])).toEqual([1, 4]);
+		// The last one she hasn't seen, and then all of them again.
+		expect(nextCars(6, 4, [0, 1, 2, 3, 4])).toEqual([3, 5]);
+		expect(nextCars(6, 5, [0, 1, 2, 3, 4, 5])).toEqual([3, 4]);
+		// Green Line trains have two cars, and the Mattapan Line's have one.
+		expect([nextCars(2, 1, [1]), nextCars(1, 0, [0])]).toEqual([[0], [0]]);
+		expect([across([1, 3], 1), across([1, 3], 0)]).toEqual([[3, 1], [1, 3]]);
+	});
+	test('and the one you pick is the one you get', () => {
+		for (const pick of [0, 1]) {
+			const s = start();
+			board(s, { cars: SIX, loads: ['quiet', 'busy', 'packed', 'quiet', 'busy', 'packed'] });
+			Object.assign(f(s), { left: 0, growth: [], nextWave: 1e6, jolt: null });
+			for (let i = 0; i < 300 && s.run.phase === 'fight'; i++) run(s, 0.1);
+			while (s.run.phase === 'choose') s.choose(s.run.offers[0]!);
+			const { steps } = s, was = s.run.train!.at, car = steps[pick]!;
+			expect(steps.map((c) => c.at)).not.toContain(was);
+			s.ride(90, car.at);
+			expect(s.run.train).toMatchObject({ at: car.at, load: car.load, been: [was, car.at] });
+			expect([car.number, f(s).room, f(s).load]).toEqual([SIX[car.at], alone(SIX[car.at]!), fightContent.shifts.loads[car.load]!.growth]);
+			expect(s.steps).toEqual([]);
+		}
+	});
+	test('the cars are as full as the feed says, and otherwise no two in a row are the same', () => {
+		const levels = Object.keys(fightContent.shifts.loads), deal = (trip: string, load: string, known: (string | null)[] = []) => loadsOf(levels, trip, load, 6, known);
+		expect(deal('x', 'quiet', ['packed', 'packed', 'busy', 'busy', 'quiet', 'quiet'])).toEqual(['packed', 'packed', 'busy', 'busy', 'quiet', 'quiet']);
+		const seen = new Set<string>();
+		for (let i = 0; i < 80; i++) for (const load of levels) {
+			const cars = deal(`t${i}`, load, [null, 'busy']);
+			expect(cars[1]).toBe('busy');
+			cars.forEach((c, k) => { if (k) expect(c).not.toBe(cars[k - 1]); seen.add(`${load}/${c}`); });
+			// A quiet train has no packed cars, unless the feed says it does.
+			expect([load, cars.includes(load === 'quiet' ? 'packed' : load === 'packed' ? 'quiet' : 'nothing')]).toEqual([load, false]);
+		}
+		expect(seen.size).toBe(7);
 	});
 	test('the train brakes once on the way and once at the stop, with a second\'s warning', () => {
 		const s = start(), brakes: number[] = [], warnings: number[] = [];

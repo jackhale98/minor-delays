@@ -8,7 +8,7 @@
   "nests": { "enemy": "nest", "perStation": 5, "perStop": 3 },
   "things": [
     { "thing": "shut-passage", "x": 32, "y": 124 },
-    { "thing": "light-switch", "x": 324, "y": 112 },
+    { "thing": "light-switch", "x": 356, "y": 112 },
     { "thing": "bench", "x": 240, "y": 172 },
     { "thing": "column", "x": 160, "y": 112, "size": 5 },
     { "thing": "column", "x": 300, "y": 112, "size": 5 }

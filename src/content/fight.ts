@@ -139,7 +139,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		// Nothing stands beside the tracks. It wouldn't in real life, and she'd catch on it walking along the edge.
 		const stops = r.kind === 'platform' || r.kind === 'home' || r.kind === 'stop';
 		if (stops) for (const { thing, y, size } of r.things) if (thing && c.things[thing]?.solid && y - (size ?? c.things[thing]!.size) < r.top + 8) say(`rooms/${id}: its ${thing} is too close to the edge of the platform.`);
-		if (stops && !r.doors) say(`rooms/${id}: a ${r.kind} needs doors, or nobody can board.`);
+		if (stops && r.doors?.length !== 2) say(`rooms/${id}: a ${r.kind} needs two doors, one into each car.`);
 		if (r.kind === 'home' || r.kind === 'stop') {
 			const does: readonly string[] = USES[r.kind];
 			for (const d of does) if (r.uses?.filter((u) => u.does === d).length !== 1) say(`rooms/${id}: a ${r.kind} needs exactly one spot for ${d}.`);
