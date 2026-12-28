@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { lines } from '../src/content/index.ts';
+import { home, lines } from '../src/content/index.ts';
 import type { Game } from '../src/play/game.svelte.ts';
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
 
 // The whole game with a pretend clock, feed, screen and device: what's on screen after a player does things in some order.
 
-const NOON = '2026-12-29T17:00:00Z', NIGHT = '2026-12-29T08:30:00Z', EVENING = late.recorded, MAVERICK = 'place-mvbcl';
+const NOON = '2026-12-29T17:00:00Z', NIGHT = '2026-12-29T08:30:00Z', EVENING = late.recorded, { line: LINE, station: HOME } = home;
 type Answer = { data: { id: string; relationships: { trip: { data: { id: string } }; stop: { data: { id: string } } }; attributes: object }[] };
 let feed: ((url: string) => unknown) | null, asked: string[], kept: Map<string, string>, blocked: boolean, drawn: number, pad: { connected: boolean; axes: number[]; buttons: { pressed: boolean }[] } | null, hidden: boolean;
 
@@ -38,8 +38,8 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-/** Maverick, and its platforms, as the feed names them. */
-const here = [MAVERICK, ...lines.get('Blue')!.line.stations.find((s) => s.id === MAVERICK)!.platforms];
+/** Home, and its platforms, as the feed names them. */
+const { stations } = lines.get(LINE)!.line, at = stations.findIndex((s) => s.id === HOME), here = [HOME, ...stations[at]!.platforms];
 const wait = (seconds: number) => vi.advanceTimersByTimeAsync(seconds * 1e3);
 async function open(at: string): Promise<Game> {
 	vi.setSystemTime(new Date(at));
@@ -206,11 +206,12 @@ describe('real trains', () => {
 		expect(game.screen).toBe('play');
 	});
 	test('the first train of the day comes in', async () => {
-		// 5:09 on a weekday morning. The first train is at 5:14.
-		const game = await open('2026-12-29T10:09:00Z');
+		const first = Math.min(...lines.get(LINE)!.timetable.days.weekday.flatMap((p) => (p.stops.includes(at) ? p.starts.map((s) => s + p.minutes[p.stops.indexOf(at)]!) : [])));
+		// Five minutes before it, on a Tuesday.
+		const game = await open(new Date(Date.parse('2026-12-29T05:00:00Z') + (first - 5) * 6e4).toISOString());
 		game.begin();
 		await wait(1.5);
-		expect(game).toMatchObject({ closed: true, first: '5:14 AM' });
+		expect(game).toMatchObject({ closed: true, first: `${Math.floor(first / 60)}:${String(first % 60).padStart(2, '0')} AM` });
 		await until(tend(game, () => !game.closed), 200);
 		expect(game.board[0]!.when).toMatch(/min$/);
 		await ride(game);
@@ -326,6 +327,12 @@ describe('the device', () => {
 		await wait(2);
 		expect(game.board.length).toBe(3);
 	});
+	test('stations stay lit when home moves somewhere else', async () => {
+		const old = stations.map((s) => s.id).filter((id) => id !== HOME).slice(-2);
+		kept.set('minor-delays.save', JSON.stringify({ version: 1, lit: { [LINE]: old }, weapon: '', seen: [], quiet: false }));
+		const game = await open(NOON);
+		expect(game.lit).toEqual([...old, HOME]);
+	});
 	test('a full one doesn\'t stop the game', async () => {
 		const game = await open(NOON);
 		kept.set = () => { throw new Error('QuotaExceeded'); };
@@ -344,11 +351,10 @@ describe('the device', () => {
 		const { growth } = peek(game).fight!;
 		for (const e of growth) if (e.nest) Object.assign(e, { health: 0.01, x: peek(game).fight!.player.x + 40, y: peek(game).fight!.player.y });
 		game.controls.key('KeyD', false);
-		await until(() => JSON.parse(kept.get('minor-delays.save') ?? '{}').lit?.Blue?.length === 2, 25);
+		await until(() => JSON.parse(kept.get('minor-delays.save') ?? '{}').lit?.[LINE]?.length === 2, 25);
 		expect(game.screen).toBe('play');
 		game.pause(); game.quit();
-		expect(game.lit).toContain('place-aport');
-		expect(game.lit).toContain(MAVERICK);
+		expect(game.lit).toEqual([HOME, stations[at + 1]!.id]);
 	});
 });
 

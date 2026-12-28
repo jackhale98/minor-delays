@@ -8,6 +8,7 @@ A pixel-art roguelite on real MBTA trains. Read [docs/PLAN.md](docs/PLAN.md) bef
 - `play/`: the page for the real game, built from `src/play/` and published next to the feel test. Add `?test` to its address to play at another hour.
 - `art/`: every drawing, as rows of letters with notes. `palette.txt` says what each letter is. A weapon, enemy or thing uses the drawing with its own id. A file that says it's a stand-in hasn't been approved.
 - `content/`: what's in the game. A file's name is its id, and adding a file adds it to the game.
+  - `home.json`: the station shifts start from. It can move.
   - `lines/<line>/`: a line's stations (`line.json`), their real facts (`stations.json`), its timetable, and what its cars and tunnels are made of (`places.json`). Adding a folder adds a line.
   - `weapons/`, `powers/`, `enemies/`, `rooms/` and `things/` (what stands, lies or hangs in a room). `shifts.json` has the kinds of shift, train loads and alerts.
 - `src/content/`: loads the content and checks it. `src/trains/`: everything about real trains. It knows nothing of the game's rules or the screen.

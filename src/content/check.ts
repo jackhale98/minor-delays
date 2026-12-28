@@ -1,6 +1,13 @@
-import type { Line, LineFolder, Timetable } from './types.ts';
+import type { Home, Line, LineFolder, Timetable } from './types.ts';
 
 const DAYS = ['weekday', 'saturday', 'sunday'] as const;
+
+/** What is wrong with content/home.json. */
+export function checkHome({ line, station }: Home, all: Map<string, LineFolder>): string[] {
+	const on = all.get(line);
+	if (!on) return [`Home: there's no line called "${line}".`];
+	return on.line.stations.some((s) => s.id === station) ? [] : [`Home: "${station}" isn't on the ${on.line.name}.`];
+}
 
 /** What is wrong with a line's folder, in sentences someone adding content can act on. */
 export function checkLine({ line, timetable, stations }: LineFolder): string[] {

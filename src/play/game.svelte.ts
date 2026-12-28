@@ -1,5 +1,5 @@
 import { art } from '../art/index.ts';
-import { fightContent, lines } from '../content/index.ts';
+import { fightContent, home, lines } from '../content/index.ts';
 import { Scene } from '../drawing/scene.ts';
 import { STEP } from '../rules/fight.ts';
 import { Shift } from '../rules/shift.ts';
@@ -20,7 +20,7 @@ import { Sounds } from './sound.ts';
 export type Screen = 'map' | 'play' | 'paused' | 'choose' | 'fork' | 'end';
 export interface BoardLine { trip: string; to: string; when: string; load: string; here: boolean }
 
-const HOME = 'place-mvbcl', LINE = 'Blue';
+const { line: LINE, station: HOME } = home;
 /** How long a new menu ignores presses, in milliseconds. A thumb may still be on its way to a button from the fight. */
 const SETTLE = 400;
 /** Close enough to the day's first train to wait for it, in milliseconds. */
@@ -40,6 +40,7 @@ type Hint = keyof typeof HINTS;
 export class Game {
 	readonly line = lines.get(LINE)!.line;
 	readonly home = HOME;
+	readonly homeName = this.#name(HOME);
 	readonly weapons = Object.entries(fightContent.weapons).filter(([, w]) => !w.hidden);
 	readonly content = fightContent;
 	readonly controls = new Controls();

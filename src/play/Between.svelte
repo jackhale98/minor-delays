@@ -42,7 +42,7 @@
 		<section>
 			<h2>{game.ended.won ? `${game.ended.station} is running again` : game.ended.trains ? 'The last train brings you home' : 'You walk home by the tracks'}</h2>
 			<p>{game.ended.won ? `${game.ended.opened ? `Opened ${game.ended.opened}. ` : ''}${dark ? `${dark} still dark.` : `Every station on the ${game.line.name} is lit.`}` : `${count(game.ended.stops, 'stop')} out, ${game.ended.killed} burned back.`}</p>
-			<div class="row"><button class="go" onclick={() => game.quit()}>Back to Maverick</button></div>
+			<div class="row"><button class="go" onclick={() => game.quit()}>Back to {game.homeName}</button></div>
 		</section>
 	{/if}
 </div>

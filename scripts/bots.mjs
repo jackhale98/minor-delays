@@ -4,9 +4,11 @@
 import { createServer } from 'vite';
 const [shifts = '60', kind = 'day', load = 'busy'] = process.argv.slice(2);
 const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
-const { tally, HOME } = await vite.ssrLoadModule('/src/bots/balance.ts'), { fightContent } = await vite.ssrLoadModule('/src/content/index.ts');
+const { tally, HOME, LAST } = await vite.ssrLoadModule('/src/bots/balance.ts'), { fightContent } = await vite.ssrLoadModule('/src/content/index.ts');
+// Every other station each way, and both ends.
+const targets = Array.from({ length: LAST + 1 }, (_, i) => i).filter((i) => Math.abs(i - HOME) % 2 === 1 || (i !== HOME && (i === 0 || i === LAST)));
 const start = Date.now(), rows = [];
-for (const weapon of Object.keys(fightContent.weapons)) for (const to of [HOME - 1, HOME + 1, HOME - 4, HOME + 4, HOME + 7]) rows.push(tally(weapon, to, Number(shifts), { kind, load }));
+for (const weapon of Object.keys(fightContent.weapons)) for (const to of targets) rows.push(tally(weapon, to, Number(shifts), { kind, load }));
 console.table(rows);
 console.log(`${rows.length * shifts} shifts in ${((Date.now() - start) / 1000).toFixed(1)} s`);
 await vite.close();

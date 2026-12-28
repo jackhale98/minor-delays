@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { checkLine } from '../src/content/check.ts';
+import { checkHome, checkLine } from '../src/content/check.ts';
 import { contentProblems, lines } from '../src/content/index.ts';
 import type { LineFolder } from '../src/content/types.ts';
 
@@ -8,6 +8,10 @@ test('all the content is sound', () => {
 	expect(contentProblems()).toEqual([]);
 });
 
+test('home has to be a station on a line there is', () => {
+	expect(checkHome({ line: 'Blue', station: 'place-sstat' }, lines).join()).toContain("isn't on the Blue Line");
+	expect(checkHome({ line: 'Mauve', station: 'place-state' }, lines).join()).toContain('Mauve');
+});
 const broken = (change: (folder: LineFolder) => void) => { const folder = structuredClone([...lines.values()][0]!); change(folder); return checkLine(folder).join('\n'); };
 
 test.each<[string, (f: LineFolder) => void, RegExp]>([
