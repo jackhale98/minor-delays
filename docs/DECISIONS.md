@@ -4,6 +4,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 28, 2026 | Commuter Rail tickets are rarer: one train in three carries them, and there's one at a stop | The owner had a pocketful after a few trips. Each one is worth a whole ride out |
 | Dec 28, 2026 | Commuter Rail is lit a zone at a time, and you only get off where there's something to see | The owner agreed. Lighting 143 stations one by one would be a job |
 | Dec 28, 2026 | Catch the real Commuter Rail train and it's free. A zone ticket gets you there any other time, and it's used up. The way back is free and leaves when you're ready | The owner's idea. Trains out there can be hours apart |
 | Dec 28, 2026 | A tool is yours from the moment you get it. Going down never costs you a tool, a weapon, a tape or a door you've opened, and a boss you've beaten stays beaten | The owner's rule for tools, carried over to anything else you unlock |
@@ -86,7 +87,6 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 | Dec 28, 2026 | Service alerts are live events. Players can't switch them on | Keeps the real trains at the center of the game |
 | Dec 28, 2026 | Players choose which stations to go to and work toward clearing them all | Freedom, with a long goal |
 | Dec 28, 2026 | A web app first, played sideways | Quick to try, nothing to install |
-| Dec 28, 2026 | Commuter Rail tickets are rarer: one train in three carries them, and there's one at a stop | The owner had a pocketful after a few trips. Each one is worth a whole ride out |
 
 ## Still open
 
@@ -94,7 +94,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 - The web address people will use. Suggested: `delays.standclear.org`. Settle it before telling people about the game, because saves and passkeys don't move between addresses.
 - What the surroundings do on the lines after the Blue Line.
 - Whether a skip works on the way home too. Suggested: yes. The owner can try it that way first.
-- What else tickets buy, besides a ride to a zone, and whether you get cards or tickets at a stop, never both. The plan has a suggestion.
+- What else tickets buy, besides a ride to a zone. The plan has a suggestion.
 - Whether the light switch at home is the right way to start a fight while you wait. It's built, to try.
 - Changing lines. The owner wants it to be slick. The plan suggests running through the real passage to catch a real train on the other line.
 - The 12 Blue Line station ideas: which should change?

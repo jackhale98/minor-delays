@@ -235,7 +235,7 @@ export class Shift {
 		// Somebody at each lit one has the kettle on, the first time.
 		for (const i of fresh) { run.been.push(i); if (run.lit.includes(run.stations[i]!)) run.health = Math.min(run.full, run.health + 1); }
 		if (!fresh.length) return this.#stopped();
-		for (let i = 0, n = leftIn(content, run.train?.load ?? null); i < n; i++) run.found.push(look(content, run, i));
+		for (const find of leftIn(content, run.train?.service ?? null, run.train?.load ?? null)) run.found.push(look(content, run, find));
 		const { most, found } = content.shifts.skips;
 		if (random(run) < found && run.skips < most) run.skips++;
 		// A fuller train has more on it, so it pays more, once. Lit stations gone past on one that doesn't stop pay in pairs. Ask it to stop and an odd one waits for the next, so it comes to the same however she breaks up the trip.

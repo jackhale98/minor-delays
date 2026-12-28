@@ -1,6 +1,6 @@
 import { GIFTS, SLOTS, type AlertEffect, type Behavior, type Breaking, type Enemy, type FightContent, type Find, type Found, type Keep, type LoadKind, type Place, type Power, type Room, type RoomKind, type ShiftKind, type Thing, type Use, type Weapon, type WeaponPart, type Worth } from '../rules/content.ts';
 import { hash } from '../rules/random.ts';
-import { amount, color, each, fields, flag, list, maybe, more, number, oneOf, parts, share, word } from './shape.ts';
+import { amount, color, each, fields, flag, list, maybe, more, number, oneOf, parts, share, whole, word } from './shape.ts';
 
 // Every file in these folders is a weapon, a power and so on, and its name is its id. Adding a file adds it to the game.
 export const folder = <T>(files: Record<string, unknown>) => Object.fromEntries(Object.entries(files).map(([path, file]) => [path.slice(path.lastIndexOf('/') + 1, -5), file as T]).sort(([a], [b]) => (a! < b! ? -1 : 1))) as Record<string, T>;
@@ -64,7 +64,7 @@ const SHAPES = {
 		joins: maybe(list(fields<{ enemy: string } & Found>({ enemy: word, ...found }))),
 		nests: maybe(fields<NonNullable<Room['nests']>>({ enemy: word, from: list(amount, 1), perMinute: amount, at: maybe(list(fields<{ x: number; y: number }>({ x: amount, y: amount }), 1)) }))
 	}),
-	finds: fields<Find>({ name: word, board: word, one: word, text: word, many: word, worth: worth(), onFoot: maybe(flag), trains: maybe(more), most: maybe(more), hidden: maybe(flag) }),
+	finds: fields<Find>({ name: word, board: word, one: word, text: word, many: word, worth: worth(), onFoot: maybe(flag), trains: maybe(whole), most: maybe(whole), hidden: maybe(flag) }),
 	keeps: fields<Keep>({ name: word, at: maybe(word), thing: maybe(word), rides: maybe(more), says: maybe(word), hidden: maybe(flag) }),
 	voices: fields<FightContent['voices'][string]>({ name: word, color })
 };

@@ -18,15 +18,18 @@ export function isFind(content: FightContent, f: unknown): f is Found {
 	return !!w && Number.isSafeInteger(worth) && worth! >= 0 && (w.do !== 'zone' || worth! < w.zones.length);
 }
 
-/** Finds something at the stop you've just come to, after `had` other things there. There's more to find farther from home. */
-export function look(content: FightContent, run: Run, had = 0): Found {
-	const best = cargo(content, run.train?.service ?? null), find = had < (content.finds[best]!.most ?? Infinity) ? best : cargo(content, null), { worth } = content.finds[find]!, far = run.out[run.at]!;
+/** Finds one of these at the stop you've just come to. There's more to find farther from home. */
+export function look(content: FightContent, run: Run, find: string): Found {
+	const { worth } = content.finds[find]!, far = run.out[run.at]!;
 	if (worth.do === 'cents') return { find, worth: Math.round(between(run, worth.from, worth.to + far * worth.perMinute) / 5) * 5 };
 	return { find, worth: Math.min(worth.zones.length - 1, Math.floor(far / worth.every) + (random(run) < worth.luck ? 1 : 0)) };
 }
 
-/** How many things there are to find at the end of a ride in one car, by how full it is. In the tunnels there's one. */
-export const leftIn = (content: FightContent, load: string | null): number => (load === null ? 1 : content.shifts.loads[load]!.finds);
+/** Everything there is to find at the end of a ride in one car, by how full it is. In the tunnels there's one thing. */
+export function leftIn(content: FightContent, service: string | null, load: string | null): string[] {
+	const best = cargo(content, service), { most = Infinity } = content.finds[best]!;
+	return Array.from({ length: load === null ? 1 : content.shifts.loads[load]!.finds }, (_, i) => (i < most ? best : cargo(content, null)));
+}
 
 /** What's still in your pockets when a trip ends: all of it if you got home, and every other one if you went down or gave up, best first. */
 export function kept(run: Pick<Run, 'found' | 'end'>): Found[] {

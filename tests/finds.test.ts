@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { checkFight, fightContent } from '../src/content/fight.ts';
 import { REAL } from '../src/content/index.ts';
-import { byZone, cargo, type Found, kept, look, pocket } from '../src/rules/finds.ts';
+import { byZone, cargo, type Found, kept, leftIn, look, pocket } from '../src/rules/finds.ts';
 import { report } from '../src/rules/report.ts';
 import { Shift } from '../src/rules/shift.ts';
 import { money } from '../src/play/words.ts';
@@ -12,7 +12,7 @@ const [CARD, TICKET] = (['cents', 'zone'] as const).map((does) => Object.keys(fi
 const trips = Array.from({ length: 400 }, (_, i) => `7${i}4410`), tripWith = (find: string) => trips.find((t) => cargo(fightContent, t) === find)!;
 const arrive = (s: Shift) => { s.run.health = s.run.full; Object.assign(f(s), { growth: [], left: 0.01, jolt: null, nextWave: 1e6 }); run(s, 2); while (s.run.phase === 'choose') s.choose(s.run.offers[0]!); };
 /** What turns up so many minutes from home, many times over. */
-const finds = (find: string, minutes: number) => Array.from({ length: 200 }, (_, seed) => { const s = start(RIVET, { seed }); s.run.train = { service: tripWith(find) } as never; s.run.out[s.run.at = HOME + 1] = minutes; return look(fightContent, s.run).worth; });
+const finds = (find: string, minutes: number) => Array.from({ length: 200 }, (_, seed) => { const s = start(RIVET, { seed }); s.run.train = { service: tripWith(find) } as never; s.run.out[s.run.at = HOME + 1] = minutes; return look(fightContent, s.run, find).worth; });
 const mean = (all: number[]) => all.reduce((a, b) => a + b, 0) / all.length;
 
 describe('what a train carries', () => {
@@ -48,7 +48,7 @@ describe('a trip', () => {
 		expect(amounts).toEqual(loads.map((l) => fightContent.shifts.loads[l]!.finds));
 		expect(amounts).toEqual([1, 2, 3]);
 		// However full it is, there's only ever one ticket.
-		for (const [i, load] of loads.entries()) { const s = start(); board(s, { service: tripWith(TICKET), load }); arrive(s); expect(s.run.found.map((x) => x.find)).toEqual([TICKET, ...Array(i).fill(CARD)]); }
+		for (const [i, load] of loads.entries()) { const s = start(); board(s, { service: tripWith(TICKET), load }); arrive(s); expect(s.run.found.map((x) => x.find)).toEqual([TICKET, ...Array(i).fill(CARD)]); expect(leftIn(fightContent, tripWith(TICKET), load)).toEqual(s.run.found.map((x) => x.find)); }
 		for (const pick of [0, 1]) {
 			const s = start();
 			board(s, { loads: ['quiet', 'busy', 'packed', 'quiet', 'busy', 'packed'], cars: ['1', '2', '3', '4', '5', '6'] });
@@ -169,5 +169,6 @@ describe('finds are checked', () => {
 		expect(broken((c) => { c.shifts.loads.packed!.finds = 0; })).toContain('finds');
 		expect(broken((c) => { c.finds[CARD]!.board = 'Old fare cards'; })).toContain('too long for the board');
 		expect(broken((c) => { delete c.finds[CARD]!.onFoot; })).toContain('nothing to find on foot');
+		for (const bad of [0, 0.5, -1]) for (const key of ['trains', 'most'] as const) expect(broken((c) => { c.finds[TICKET]![key] = bad; }), `${key} ${bad}`).toContain('whole number');
 	});
 });
