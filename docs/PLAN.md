@@ -1,0 +1,245 @@
+# Minor Delays: game plan
+
+Agreed December 28, 2026. This file is the version that counts: change it here when a decision changes, and record why in [DECISIONS.md](DECISIONS.md).
+
+In the sections on art, building and stages, "you" means the project's owner.
+
+## The game in short
+
+You ride real MBTA trains through a dark city, clearing a growth that feeds on electricity, until every station is lit again. It is a pixel-art roguelite for phones held sideways, and it also has to work well on tablets and desktops.
+
+The trains never stopped running. Nobody is driving them, and the growth lives off their power. You are the last maintenance worker with a hard hat and a rivet gun.
+
+The name is the joke. Monsters have eaten the subway, and the official word is "Minor Delays". Moderate Delays and Severe Delays are the harder settings, opened once you've lit a line. Whatever goes wrong, the announcement blames a signal problem.
+
+Four things make it this game and not another one:
+
+- **Stop to attack.** Moving charges your weapon and standing still fires it. The feel test on December 28 was "lots of fun", so this rule is settled.
+- **Real trains.** The departure board is your choice of door, and the trains on it are really running.
+- **Real places.** Every station is recognizable by something that is actually there.
+- **Warm and wry.** Lamplight, survivors making tea, jokes about delays. The city is damaged, not hopeless.
+
+## Real trains
+
+Every feature has to pass one question: would it play the same with made-up trains? If it would, rework it or cut it.
+
+| What the MBTA feed says | What it does in the game |
+| --- | --- |
+| Predicted arrivals | The departure board: which trains you can catch, and when |
+| The gap in front of a train, compared with what is usual at that hour | How full of growth it is: Quiet, Busy or Packed |
+| The numbers of the actual cars | Which cars you fight through, in order. A car number always builds the same car, for every player |
+| Time between stops | How long each ride lasts: a third of the real time, between 18 and 60 seconds |
+| The hour, and the last train | What kind of shift it is |
+| Service alerts | A live event at that station, only while the MBTA has it posted |
+
+**Alerts stay live only.** Players can't switch them on. Track, signal, power, elevator and station-work alerts can become events. Anything involving a person, such as a medical emergency or police activity, never appears.
+
+**A run never breaks when the signal does.** The ride's length and cars are fixed when you board. Pausing stops the fight but not the trains. With no connection, the game uses a built-in timetable and says so on screen.
+
+**No server is needed for this.** The feed answers any web page without a key, up to 20 requests a minute per internet address (checked December 28). People on the same Wi-Fi share that limit, so the game asks only when a choice depends on the answer.
+
+## A shift
+
+One run is a shift: pick a dark station on the map, ride toward it, and clear it. At every stop you choose to ride on or get off and fight there. Progress saves at each platform, so a shift can stop and resume on a real commute.
+
+The hour changes how a shift plays, never how much it pays. These are weekday gaps between Blue Line trains at Maverick:
+
+| Hour | Trains | How it plays |
+| --- | --- | --- |
+| Rush | Every 4 minutes | More growth. You and it both charge faster |
+| Midday and evening | Every 5 to 6 minutes | The standard shift |
+| After 10 pm | Every 9 minutes or so, up to 15 | Fewer enemies, but tougher ones |
+| 12:58 to 5:14 am | None | Walk the tunnels. The growth sleeps unless you run, dash or attack near it |
+
+**Waiting has to pay.** Holding the platform for a minute earns a power, so a long gap is a choice and not dead time. Late trains are scarcer, so the same minute late at night should earn a better one.
+
+**After the last train is its own kind of shift.** The goal is to walk to a station and clear it before the first morning train arrives, on the real clock. Commuter Rail and ferries have long gaps all day, so they'll borrow from this: fewer departures, longer rides, bigger rewards.
+
+## Stations and progress
+
+The long goal is to light every station, in whatever order you choose. The Blue Line's 12 come first, then Orange (20), Red (22), Mattapan (8), Green (69), the ferries (13) and Commuter Rail (143).
+
+- **Lit stations stay lit.** Riding past one heals you, so clearing nearby stations makes far ones reachable.
+- **Each lit station sends a survivor to Maverick**, your home station. Each one opens something for good: a weapon, a tool, a better start, a story.
+- **A real alert makes a lit station flicker** until the MBTA clears it. Going back to help pays a bonus, and ignoring it costs nothing.
+
+### What you'd recognize at each Blue Line station
+
+The facts are already in Stand Clear's passport. How each one plays is a proposal.
+
+| Station | Real feature | In the fight |
+| --- | --- | --- |
+| Bowdoin | A 1968 entrance designed for a chapel that was never built | One tall shaft of light. Growth avoids it |
+| Government Center | Streetcars once turned on a loop here, under old Scollay Square | A ring of track that enemies circle |
+| State | An entrance in the Old State House basement, and a long passage nicknamed the speedway | A brick cellar, then a corridor chase |
+| Aquarium | 50 feet down, beside the New England Aquarium | Flooded platform, cracked tanks, penguins. First boss |
+| Maverick | A track map made of light bulbs | Home. The bulb map is the game's map |
+| Airport | A 2015 plan for some of the world's longest moving walkways | The walkways got built, and they carry you |
+| Wood Island | Named for a park mostly lost to Logan Airport | The park has come back up through the platform |
+| Orient Heights | Crews report here, and a 1967 map hung until the rebuild | Crew room and workshop. Second boss, in the yard |
+| Suffolk Downs | A racetrack station with sloping castle walls | Enemies run laps, and you can time them |
+| Beachmont | A rival stop called Ocean Pier stood up the line | Boardwalk planks that give way |
+| Revere Beach | An open trench by the beach | Sand, and a tide that comes in and out |
+| Wonderland | An amusement park stood here from 1906 to 1911 | A dark fairground. Final boss of the line |
+
+### Station books
+
+Clearing a station turns up something printed: a guidebook page, a timetable, a postcard, a conductor's notebook. It carries that station's facts, opening date and picture from the passport. Finishing a line binds its pages into one book on a shelf at Maverick.
+
+- **The content exists.** All 274 Boston stations have a note, facts and a source link, and 241 have an opening date. New York has 755 more for later.
+- **They're short**, about 38 words a station. That suits a single page found in a drawer, and it's quick to read between fights.
+- **True and made-up stay apart.** Books hold only sourced facts, with the "Read more" link kept. Jokes and story belong to the survivors.
+
+## Train cars and variety
+
+Most of the fighting happens in train cars, so each car is built from three layers. Handmade pieces keep it interesting, and the mix keeps it fresh.
+
+| Layer | Decides | Changes |
+| --- | --- | --- |
+| The car's number | Its layout, what is broken in it, what someone left behind | Never. Car 0706 is the same place for everyone, always |
+| This trip | How packed it is, which enemies, any live alert | With the real train |
+| This shift | Powers offered, rare finds, who you meet | Every time you play |
+
+The MBTA feed showed 611 different subway and trolley cars in November 2026, 94 of them on the Blue Line. Players can learn, name and trade notes about real cars, and may one day ride in one.
+
+**Not every car is a fight.** Some have survivors with a kettle on, a locked toolbox, or a choice with a cost. About one in five feels right to start with.
+
+**Each weapon must change what moving and stopping mean.** The rivet gun loads as you move and fires when you stop. The third-rail coil lays a trail and sets it off when you stop. Two more to try: a signal lantern whose light grows while you hold still, and a track hammer that slams down where a dash ends.
+
+**Each boss tests one rule and belongs to its place.** Aquarium's punishes standing in water. Orient Heights' is a runaway train that uses the brakes against you. Wonderland's is the fairground itself, and you win by cutting its power.
+
+| Content | Feel test | Blue Line version |
+| --- | --- | --- |
+| Car layouts | 5 | 12 |
+| Enemies, not counting bosses | 4 | 8 |
+| Weapons | 2 | 4 |
+| Powers, plus combinations | 9 plus 2 | 24 plus 6 |
+| Bosses | 0 | 3 |
+| Stations with their own arena | 0 | 12 |
+
+## Look and tone
+
+Claude makes the art, agents who didn't make it review it, and you approve it. Nothing goes in the game without your yes.
+
+### Rules for the look
+
+- **Color means something.** Amber is safety and working light. Raw pink-red is only ever the growth. Each line adds its own color to one shared palette.
+- **One pixel size everywhere.** No sprite is stretched, rotated or drawn at a different scale. Text and menus follow the same grid.
+- **Light tells the story.** Dark places hold growth, and clearing one visibly brings the lamps back on.
+- **Real before invented.** Tiles, signs, benches and car interiors start from photos of the real thing, used as reference and never copied.
+
+### Rules for the words
+
+Survivors sound like tired, kind Bostonians. Announcements sound like a transit agency that has seen worse. Three samples to react to:
+
+> "Kettle's on. So is the third rail. Don't mix them up."
+
+> "The 5:14 is on time. Nobody knows what to do with themselves."
+
+> "We apologize for the inconvenience, and for the thing in car three."
+
+### What makes it look machine-made, and is banned
+
+- Glows, gradients or particles that carry no information
+- Vague fantasy words such as "ancient", "corrupted" and "essence"
+- Detail sprinkled evenly instead of placed where you should look
+- Two pieces that look like different artists made them
+- A station you couldn't tell from the next one with its sign removed
+
+### How each piece gets made
+
+1. **Gather.** Collect references and name the three things a player must recognize.
+2. **Rough.** Draw three versions with different ideas, not different colors.
+3. **Blind look.** A reviewer who gets no explanation says what they see at phone size. If they can't name it, it fails.
+4. **Rule check.** A second reviewer compares it with the approved art and the rules above.
+5. **Revise.** Three rounds at most, then it comes to you with the reviews attached.
+6. **Approve.** You accept it, mark it up or drop it. Approved pieces become the reference for the next ones.
+
+**The risk is people and movement.** Claude draws sprites pixel by pixel in code, which suits rooms, trains and machines better than faces and walk cycles. The Look stage tests that first, with the main character, so you'll know early whether it's good enough.
+
+## Built to grow
+
+Adding a weapon, an enemy, a car or a station means adding files, not changing the game's code. That is what keeps year two as easy as month two.
+
+```mermaid
+flowchart LR
+  trains["<b>Trains</b><br>Live feed, built-in timetable,<br>or a recorded day for testing"] --> rules
+  content["<b>Content</b><br>Lines, stations, cars, enemies,<br>weapons, powers, books"] --> rules
+  rules["<b>Rules</b><br>Movement, fights, shifts, progress.<br>Knows nothing of screens or networks.<br>The same start always plays out the same way"]
+  rules --> drawing["<b>Drawing and sound</b><br>Phone, tablet, desktop.<br>Touch, keys, controller"]
+  rules --> bots["<b>Test bots</b><br>Play thousands of shifts to<br>check every new piece"]
+  rules --> saves["<b>Saves</b><br>On the device first, then<br>synced with a passkey"]
+```
+
+New content is added on the left, and the rules stay put.
+
+| To add | You write | It then works in |
+| --- | --- | --- |
+| A weapon or power | One data file, its art and its sound | Offers, the workshop, bot tests, the gallery |
+| An enemy | One data file and its art | Any car or station that lists it |
+| A car layout | One layout file | Every car number that draws it |
+| A station's own arena | One folder: landmark, arena, enemies, book page | The map, the board and the books |
+| A line | One folder: colors, a standard station, standard cars, enemies | Every station on that line, at once |
+| A city | Its feed, its lines and its timetable | The same game |
+
+**Every station works before it's special.** A station with no folder of its own uses its line's standard one, with its real name, passport picture and book page. So a whole line can open early, and stations grow in three steps: standard, then one landmark feature, then a full arena.
+
+**Weapons are built from shared parts**, such as "when you stop", "leaves a trail" or "hits everything nearby". A new idea adds a part, and every later weapon can use it.
+
+**Five rules protect all this:**
+
+1. The rules code never mentions a particular weapon, enemy or station by name. A check enforces it.
+2. Every content file is checked when it's added. Missing art, missing text or a fact with no source stops the build.
+3. IDs never change. Stations use the MBTA's own, and retired content is hidden, not deleted, so old saves keep working.
+4. Saves carry a version and upgrade themselves. Old saves are kept as tests.
+5. A gallery page shows every sprite, car, weapon and station, with a test room to try any weapon against any enemy in any car. You review new work there, on your phone.
+
+## How agents build it
+
+Agents write, test and review the game. You decide whether it's fun and whether it looks right, because agents can't judge either.
+
+| Question | Who answers | When |
+| --- | --- | --- |
+| Does it work, and do old saves still load? | Automatic checks | Every change |
+| Can it be won, and is it too easy? | Bots playing thousands of shifts | Every change to fights or content |
+| Does it look right on a phone, a tablet and a desktop? | Saved screenshots compared before and after | Every change to a screen |
+| Is the code sound and simple? | An agent that didn't write it | Every pull request |
+| Is the art recognizable and consistent? | Two reviewing agents, then you | Every piece |
+| Is it fun? | You, playing | The end of every stage, and any change to how fighting feels |
+
+**Working rules**
+
+- One short instructions file in the repository tells every session how the game is built and what "done" means. A decision log records what you chose and why, so nothing gets argued twice.
+- One task at a time, small enough to review in a sitting, each on its own branch.
+- The agent that made something never signs it off.
+- Tests run on recorded days of real train data: a rush hour, a last train, a day with alerts and a feed that's down. They never wait on the live feed.
+- No new feature until the current one has been played.
+
+**First targets for the bots.** An average bot should win a neighboring station about 95% of the time and the far end of the line about 25%, with every weapon within 10 points of the others. In the feel test the rivet gun managed 100% and 25%. The coil managed only 56% and 0%, so it needs work, though the bot may also be playing it badly.
+
+**Tools.** TypeScript, Vite and Vitest, as in Stand Clear, with a plain canvas for the fights and Svelte for the menus. The station facts and passkey sign-in can then be reused.
+
+## Stages
+
+Each stage ends with you playing it, and the next one starts only when you say yes.
+
+| Stage | What gets made | Done when |
+| --- | --- | --- |
+| 1. Groundwork | The structure above, bots, gallery and recorded train days. The feel test is rebuilt on it and put online with live trains | It feels as good as the feel test on your phone, and a new weapon and an Orange Line station go in using files alone |
+| 2. Look | The main character moving and fighting, one enemy, one car, Maverick, one book page, first sounds | You'd show it to a friend without explaining it |
+| 3. One full shift | Maverick to Aquarium and Airport, finished: first boss, survivors, books, saves | You lose and want to go straight back in |
+| 4. The Blue Line | All 12 stations, three bosses, alerts, the after-hours shift, tablet and desktop, installing it as an app | Someone who has never seen it plays without help |
+| 5. More lines | Sync by passkey, then the Orange Line | The line went in without touching the rules |
+
+## Hosting and accounts
+
+GitHub Pages can host the whole game free, from a public repository. It only serves files, so your other Cloudflare apps aren't affected.
+
+- **Pick the final web address before anyone plays.** Saves and passkeys belong to an address and don't move with the game. Everything under `jackhale98.github.io` also shares one storage area.
+- **Use a Stand Clear address**, such as `delays.standclear.org`. GitHub Pages supports this, and it lets Stand Clear passkeys work in the game after a small change to Stand Clear's sign-in server.
+- **Sync stays small.** The game saves on the device and sends one save at the end of a shift, so it barely touches the Cloudflare allowance.
+- **Limits.** Pages allows about [100 GB of traffic a month](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). With the game kept under 2 MB, that's roughly 50,000 first visits. Pages also isn't meant for running a business, so a paid version would move to Cloudflare.
+
+## Decisions still open
+
+Listed in [DECISIONS.md](DECISIONS.md#still-open).

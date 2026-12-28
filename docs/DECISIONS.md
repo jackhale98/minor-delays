@@ -1,0 +1,25 @@
+# Decisions
+
+What the owner chose, and why. Newest first. Don't reopen one without a new reason; add a line here when something changes.
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| Dec 28, 2026 | The game is called **Minor Delays**. Moderate and Severe Delays are the harder settings | The understatement is the joke. "Expect Delays" was already a board game |
+| Dec 28, 2026 | It has its own public repository and is served by GitHub Pages | It only needs to serve files, and it stays apart from Stand Clear |
+| Dec 28, 2026 | New art, weapons, stations and lines are added as files, not code changes | The game has to stay easy to grow and maintain |
+| Dec 28, 2026 | Claude makes the art. Independent agents review it, then the owner approves it | Nothing ships that only its maker has looked at |
+| Dec 28, 2026 | The tone is warm and wry | It suits survivors who still put the kettle on |
+| Dec 28, 2026 | Every station has a feature you'd recognize. Clearing it turns up a page of real facts | The facts are already in Stand Clear's station passport |
+| Dec 28, 2026 | Attack by standing still | The owner played the feel test and called the fight "lots of fun" |
+| Dec 28, 2026 | The full game works well on phones, tablets and desktops. Accounts sync with passkeys | The feel test only has to work on phones |
+| Dec 28, 2026 | Service alerts are live events. Players can't switch them on | Keeps the real trains at the center of the game |
+| Dec 28, 2026 | Players choose which stations to go to and work toward clearing them all | Freedom, with a long goal |
+| Dec 28, 2026 | A web app first, played sideways | Quick to try, nothing to install |
+
+## Still open
+
+- The web address people will use. Suggested: `delays.standclear.org`. Settle it before anyone but the owner plays, because saves and passkeys don't move between addresses.
+- The three sample lines in the plan: is that the right voice?
+- The 12 Blue Line station ideas: which should change?
+- Whether the after-hours shift is in the Blue Line version or comes later.
+- A trademark check on the name before release.

@@ -1,0 +1,38 @@
+# Minor Delays
+
+A pixel-art roguelite on real MBTA trains. Read [docs/PLAN.md](docs/PLAN.md) before designing or building anything, and [docs/DECISIONS.md](docs/DECISIONS.md) before suggesting a change of direction.
+
+## Where things are
+
+- `feel-test/`: the throwaway demo that proved the fight is fun. Plain HTML and JavaScript with no build step. It's the reference for how the game should feel. Fix what's broken, but don't build the real game on it.
+- `docs/`: the plan and the decision log.
+- `index.html`: sends visitors to the feel test until the real game takes its place.
+
+The plan is at **stage 1, Groundwork**.
+
+## Rules that don't bend
+
+- **Real trains matter.** Before adding a feature, ask whether it would play the same with made-up trains. If it would, rework it or drop it.
+- **Content is files.** The rules code never names a particular weapon, enemy, car or station.
+- **Rules know nothing of screens, clocks or networks.** They take a seed and inputs, and the same start always plays out the same way.
+- **Alerts involving people never appear in the game**: medical, police, someone on the tracks. When unsure, leave the alert out.
+- **Station facts need a source.** Never invent one. Jokes and story belong to characters.
+- **IDs never change.** Stations use the MBTA's own. Retired content is hidden, not deleted.
+- **The MBTA allows 20 requests a minute per internet address** without a key, and people on the same Wi-Fi share that. Fetch only when a choice depends on it. Always have the timetable to fall back on, and say so on screen.
+- **Tests never use the live feed.** Use recorded days.
+
+## Working here
+
+- One small task per branch, with a pull request. Say what you checked and what you didn't.
+- Whoever made something doesn't sign it off. Use a separate reviewer for code and for art.
+- Whether it's fun and whether the art is good are the owner's calls. Bring them something to play or look at.
+- Check any screen you touch at phone sizes with the browser's bars showing: 667 x 290 and 568 x 260 sideways, 390 x 660 and 360 x 560 upright. Upright phones get the game drawn sideways. Look for text that overlaps, wraps badly or leaves its box.
+- This repository is public. Never commit keys, email addresses or anything personal.
+
+## Try the feel test
+
+```
+python3 -m http.server 8000
+```
+
+Then open `http://localhost:8000/feel-test/`. The map screen says whether it reached live trains or is on the timetable.
