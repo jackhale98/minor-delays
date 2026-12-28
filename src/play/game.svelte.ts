@@ -58,6 +58,8 @@ const HINTS = {
 	asleep: 'Dashing wakes the growth.'
 } as const;
 type Hint = keyof typeof HINTS;
+/** What's left to do at home once the nests are gone. */
+const GET = 'Get the lights';
 
 /** A station's page, as it's read. `on` is the thing it's written on, and `shelved` is when it came off the shelf, so that's where it goes back. */
 export interface Page extends StationFacts { name: string; on: string; shelved: boolean }
@@ -108,6 +110,8 @@ export class Game {
 	/** Milliseconds added to the platform's time by skipping the wait, and to the real time when trying another hour. */
 	#skipped = 0; #moved = $state(0);
 	#shown: Hint | null = null;
+	/** How long that's been up, in seconds of the fight. */
+	#upFor = 0;
 
 	screen = $state<Screen>('play');
 	/** The lights are on, so there's nothing to fight. And what she could use from here, as its button says it. */
@@ -356,16 +360,17 @@ export class Game {
 		shift.step(input);
 		const fight = run.fight!;
 		this.#scene?.step(run, this.#where());
+		// Walking counts only if it's since the hint went up, and so does stopping.
+		const moved = fight.player.still < (this.#upFor += STEP);
 		for (const h of fight.happened) {
 			this.#sounds.play(h.type === 'lit' ? 'win' : h.type);
 			if (h.type === 'warning') { this.#music.makeRoom(BRAKES); this.#say(`Brakes! ${run.direction ? '›››' : '‹‹‹'}`, 1.4); }
 			if (h.type === 'brake') this.#learned('brake');
-			// Her first shots go off before she's moved at all, which teaches nobody to stop.
-			if (h.type === 'hit' && this.#shown !== 'move') this.#learned('stop');
+			if (h.type === 'hit' && this.#shown === 'stop' && this.#upFor > 1.5 && moved && fight.player.still > 0) this.#learned('stop');
 			// Kept straight away, in case the page is closed during the celebration.
 			if (h.type === 'lit') { this.save.lit = [...new Set([...this.save.lit, shift.here])]; this.save.camp = shift.camp(); this.#keep(); }
 		}
-		if (this.#shown === 'move' && fight.time > 4 && fight.player.x !== fight.width / 2) this.#learned('move');
+		if (this.#shown === 'move' && this.#upFor > 4 && moved) this.#learned('move');
 		if (fight.calm) this.#pass();
 		if (run.phase === 'fight') { if (fight !== before) { this.#entered(); if (before.over === 'lit') this.#cleared(); } }
 		else if (run.phase === 'boarding') this.#board();
@@ -403,6 +408,7 @@ export class Game {
 	#teach(hint: Hint): void {
 		if (this.save.seen.includes(hint)) return;
 		this.#shown = hint;
+		this.#upFor = 0;
 		this.hint = HINTS[hint === 'move' && matchMedia('(pointer: fine)').matches ? 'keys' : hint];
 	}
 	#learned(hint: Hint): void {
@@ -589,7 +595,7 @@ export class Game {
 		const gone = f.kind === 'car' ? 1 - f.left / f.length : f.kind === 'tunnel' ? (run.direction ? p.x : f.width - p.x) / f.width : f.kind === 'station' ? 1 - f.growth.filter((e) => e.nest).length / f.nests : 0;
 		this.progress = Math.round(Math.min(1, Math.max(0, gone)) * 200) / 200;
 		if (f.kind === 'car' && f.left < -2 && !f.over && !this.message) this.#say('Clear the car', 1);
-		if (f.kind === 'station' && !f.over && !overrun(f)) this.title = 'Get the lights';
+		if (f.kind === 'station' && !overrun(f)) { if (!f.over) this.title = GET; else if (this.title === GET) this.title = ''; }
 	}
 
 	/** Puts a menu up over the fight. */
@@ -609,6 +615,8 @@ export class Game {
 		this.#settling = setTimeout(() => (this.settled = true), SETTLE);
 	}
 	pause(): void { if (this.screen === 'play') this.#stop('paused'); }
+	/** Whether there's nothing to get ready for: she's at home, or the fight's hardly begun. */
+	get easy(): boolean { return this.safe || this.#shift!.run.fight!.time < 1; }
 	resume(): void { this.#clock.close(this.#now); this.#owed = 0; this.screen = 'play'; this.#listen(); this.#ask(); this.#offerNew(); }
 	/** Looks at the map another way. */
 	look(at: () => void): void { const { up } = this.map; at(); if (this.map.up !== up) this.#settle(); this.#second(); }

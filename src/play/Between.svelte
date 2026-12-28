@@ -25,7 +25,7 @@
 		<section>
 			<h2>Paused</h2>
 			{#if game.onPlatform}<p>The next train will wait two minutes.</p>{/if}
-			<p class="keys">{game.safe ? 'Arrow keys to move, Space to dash, F to use things.' : `Arrow keys to move, Space to dash, K for ${game.content.weapons[game.save.weapon]!.special.name}, L for bait.`}</p>
+			<p class="keys">{game.safe ? 'Arrow keys to move, Space to dash, F to use things.' : `Arrow keys to move, Space to dash, K for ${game.content.weapons[game.save.weapon]!.special.name}, L for bait, F to use things.`}</p>
 			<div class="row">
 				<button class="go" onclick={() => game.resume()}>Carry on</button>
 				<button class="go alt" onclick={() => game.hush()}>Sound {game.save.quiet ? 'on' : 'off'}</button>

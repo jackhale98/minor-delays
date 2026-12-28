@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { checkFight } from '../src/content/fight.ts';
 import { fightContent } from '../src/content/index.ts';
 import { overrun, STEP } from '../src/rules/fight.ts';
+import { report } from '../src/rules/report.ts';
 import { did, f, HOME, light, put, RIVET, run, start, stations, STILL } from './rules.ts';
 
 // A new game: home is dark, and she takes it back.
@@ -66,6 +67,8 @@ describe('the first night', () => {
 		put(s, 'crawler', f(s).player.x + 4, f(s).player.y, { stun: 0, timer: 0 });
 		run(s, 20);
 		expect([s.run.phase, s.run.end, s.run.lit]).toEqual(['over', 'down', []]);
+		// She never left home, so she wasn't going either way.
+		expect(report(s.run, 'test').direction).toBeNull();
 	});
 	test('any other station still lights itself when its last nest goes', () => {
 		const s = start(RIVET, { lights: true });
@@ -91,6 +94,10 @@ test('what home was before has to be a room she could turn back into it', () => 
 	expect(says((c) => { c.rooms[id]!.before = 'gone'; })).not.toEqual([]);
 	expect(says((c) => { delete c.rooms[was]!.hidden; })).not.toEqual([]);
 	expect(says((c) => { c.rooms[was]!.nests!.at!.pop(); })).not.toEqual([]);
+	for (const outside of [{ x: 9999 }, { y: 0 }, { y: 9999 }]) {
+		expect(says((c) => { Object.assign(c.rooms[was]!.nests!.at![0]!, outside); })).not.toEqual([]);
+		expect(says((c) => { Object.assign(c.rooms[was]!.start!, outside); })).not.toEqual([]);
+	}
 	// Out of reach of anyone, a switch in a station does nothing.
 	expect(says((c) => { delete c.rooms[id]!.before; })).not.toEqual([]);
 });

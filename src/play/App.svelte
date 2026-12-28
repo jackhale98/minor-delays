@@ -18,8 +18,8 @@
 		const { clientWidth: width, clientHeight: height } = screen, dots = devicePixelRatio || 1, notch = getComputedStyle(probe);
 		if (width < 50 || height < 50) return;
 		upright = matchMedia('(pointer: coarse)').matches && width < height && width < 620;
-		if (upright) turned ||= game.screen === 'play' && game.safe;
-		// At home there's nothing to be ready for, so she's just there again when the phone's turned back.
+		if (upright) turned ||= game.screen === 'play' && game.easy;
+		// With nothing to be ready for, she's just there again when the phone's turned back.
 		else if (turned) { turned = false; if (game.screen === 'paused') game.resume(); }
 		game.hold(upright);
 		letters = Math.min(21, Math.max(12, Math.min(height / 23, width / 44)));

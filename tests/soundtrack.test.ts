@@ -14,7 +14,7 @@ let heard: Scene[], room: number[], loaded: number, hidden: boolean, kept: Map<s
 
 const canvas = () => ({ width: 0, height: 0, toDataURL: () => '', getContext: () => new Proxy({}, { get: (_, name) => (/Gradient/.test(String(name)) ? () => ({ addColorStop() {} }) : /ImageData/.test(String(name)) ? (...a: number[]) => ({ data: new Uint8ClampedArray((a.at(-2) || 1) * (a.at(-1) || 1) * 4) }) : () => {}), set: () => true }) });
 beforeEach(() => {
-	heard = []; room = []; Phone.made = []; Phone.breaks = null; loaded = 0; hidden = false; kept = new Map();
+	heard = []; room = []; Phone.made = []; Phone.breaks = null; loaded = 0; hidden = false; kept = new Map([['minor-delays.save', JSON.stringify({ version: 2, lit: [home.station] })]]);
 	vi.resetModules();
 	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date', 'performance'] });
 	let random = 7919;
