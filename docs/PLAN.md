@@ -27,7 +27,7 @@ Every feature has to pass one question: would it play the same with made-up trai
 | --- | --- |
 | Predicted arrivals | The departure board: which trains you can catch, and when |
 | The gap in front of a train, compared with what is usual at that hour | How full of growth it is: Quiet, Busy or Packed |
-| The numbers of the actual cars | Which cars you fight through, in order. A car number always builds the same car, for every player |
+| The numbers of the actual cars | Which cars you fight through, in order. A car number always builds the same car, for every player, and looks the same from the platform |
 | Time between stops | How long each ride lasts: a third of the real time, between 18 and 60 seconds |
 | The day, the hour and the last train | What kind of shift it is. Weekends and holidays run their own trains, so they have no rush hour |
 | Service alerts | A live event at that station, only while the MBTA has it posted |
@@ -86,6 +86,10 @@ State, for now, so the game grows outward from the middle of the city. You walk 
 
 Home can move when more lines open. `content/home.json` says where it is, a save keeps its lit stations when it changes, and nothing in the workbench, the map or the people belongs to State.
 
+**The first thing you do is take it back.** A new game starts at State in the dark, with growth in the walls. Clear the platform, throw the switch, and it's home. That's also how you learn to move and fight, before any train comes. Nobody needs an account to start, and signing in on a second phone brings your home with you.
+
+Nothing stands beside the tracks. Benches are against the wall, as they are on the T, and the rest of the furniture is in the middle of the platform.
+
 *Suggested, not agreed:*
 
 - It has the map, a workbench for weapons, an old fare machine, the shelf of station books, and the survivors around a kettle. New ones arrive on the train from the station you lit.
@@ -99,11 +103,12 @@ Playing makes you stronger for good, the way it does in Hades. There's some grin
 - **You're paid for stops, and the ones farther out pay more.**
 - **The board says what each train is carrying,** next to when it's due. A real train carries the same thing for everyone, so which one you catch is worth thinking about.
 - **Ride home and you keep all of it.** Go down and you keep half, and lose your powers. No shift is wasted, and getting home still matters.
+- **You can go either way.** Home has trains in both directions, and so should every station you've cleared: carry on or turn back. So far a trip only goes one way and ends at the first station you light. Turning back comes in with riding home.
 - **Camp saves your trip and lets you leave.** Set one up at any lit station and close the game. Come back whenever you like, and carry on or ride home with whatever trains are running then. You pack it up when you go, so it holds one trip.
 - **Light a station and one power comes home too.** You pick one you're carrying to hang on the workbench, and take one from the bench each time you set off. The station's survivor brings something new as well.
 - **About 20 shifts to light the Blue Line,** with something to buy every two or three.
 
-The owner's idea, to try: **the train home is a real one, and you can't skip the wait for it.** Camp is there if you can't stay. It's 4 or 5 minutes at rush hour on a weekday, and up to 13 from Wonderland near midnight. If no train is due that way for 20 minutes, as when buses replace them or it's after the last one, you can walk home through the tunnels and keep everything, the same as riding.
+The owner's idea, to try: **the train home is a real one, and you can't skip the wait for it.** Camp is there if you can't stay, and so is a favor, if you have one (below). It's 4 or 5 minutes at rush hour on a weekday, and up to 13 from Wonderland near midnight. If no train is due that way for 20 minutes, as when buses replace them or it's after the last one, you can walk home through the tunnels and keep everything, the same as riding.
 
 **What you collect** should belong to Boston. The owner's examples were old CharlieCards, and Commuter Rail tickets that are worth different amounts. *Suggested, not agreed:*
 
@@ -112,9 +117,22 @@ The owner's idea, to try: **the train home is a real one, and you can't skip the
 - **Commuter Rail tickets, by zone.** People were carrying them when they left. The real zones run from 1A to 10, and the farther out you find one, the higher its zone. They pay for you, at an old fare machine at home: more health, a second dash, a faster charge, getting up once after you go down. The best ones need a high zone.
 - **They're our own cards and tickets.** The game never says CharlieCard or shows Charlie. The MBTA has filed for a trademark on the name.
 
+**Skipping the wait could be something you find and use up.** That's the owner's idea, and whether it's too harsh depends on how long the waits are. At State, from the timetable:
+
+| | Next train, either way | Next train, one way |
+|---|---|---|
+| Weekday rush | 1 minute on average, 3 at most | 2, up to 5 |
+| Weekday midday | 2, up to 5 | 3, up to 7 |
+| Weekend midday | 2, up to 5 | 4, up to 8 |
+| Weekday after 10 pm | 3, up to 12 | 5, up to 14 |
+
+So it isn't too harsh by day: that's about as long as it takes to pick a weapon and look at the map. Late at night it would be. *Suggested, not agreed:*
+
+- **It's a favor from Dispatch,** and the next train comes early. You start with two, can hold three, and find more at stops and in the places beyond stations. It works on the way home too.
+- **Nobody gets stuck without one.** If the next train your way is more than 10 minutes off, the tunnel is open and you can walk.
+
 *Also suggested:*
 
-- **You can still skip the wait at home,** once each time you set out. Somebody with five minutes to play shouldn't spend them on the platform. More than once, and you could flick through trains until one carried what you wanted.
 - **Lit stretches are one ride.** Going out or coming home, you can stay on past every station you've lit, for a minute at most. Or stop at each one and earn a power, as you do now.
 - **Giving up is the same as going down.** Choosing "Go home" from the pause menu keeps half and loses your powers.
 - The game saves at every platform in case your phone dies. Somebody could close it to get out of losing, as they can in Hades, and that's fine in a game you play alone.

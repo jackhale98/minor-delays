@@ -4,6 +4,10 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 28, 2026 | A new game starts with State dark and overrun. You take it back, and then it's home | The owner's idea. It teaches the fight and makes the place yours |
+| Dec 28, 2026 | You can travel either way from any station you've cleared | The owner asked for it. Riding home needs it too |
+| Dec 28, 2026 | The outsides of the trains get as much care as the insides. The real car's number decides how each one looks | The owner wants them more charming. A train you recognize is worth waiting for |
+| Dec 28, 2026 | Benches go against the wall, and nothing stands beside the tracks | The owner pointed it out. It's how the T is |
 | Dec 28, 2026 | The train home is a real one. Try it with no skipping the wait. Camp is how you save and leave | The owner's idea. If you can always save and go, waiting for the real train is a choice |
 | Dec 28, 2026 | You're paid for stops by how far out they are. Ride home and you keep all of it, go down and you keep half | The owner said this grind works |
 | Dec 28, 2026 | What you collect belongs to Boston, such as old fare cards or Commuter Rail tickets that are worth different amounts | The owner wanted something more particular to Boston than copper and fuses |
@@ -48,7 +52,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 - What the surroundings do on the lines after the Blue Line.
 - Home: what's in it, and whether the hold-out starts with a switch. The plan has a suggestion.
 - What the two things you collect are, exactly. Suggested: old fare cards with whatever's left on them for weapons, and Commuter Rail tickets by zone for you. The name CharlieCard stays out, because the MBTA has filed for a trademark on it.
-- Whether you can still skip the wait at home when you set out. Suggested: yes, once a trip.
+- Whether skipping the wait is something you find and use up. The owner's idea. Suggested: yes. Start with two, hold three, and the tunnel opens when a train is more than 10 minutes off.
 - Changing lines. The owner wants it to be slick. The plan suggests running through the real passage to catch a real train on the other line.
 - Places beyond the stations: which comes first, and what unlocks what. Suggested: Aquarium, with rubber boots from the survivor who comes home from there.
 - The 12 Blue Line station ideas: which should change?
