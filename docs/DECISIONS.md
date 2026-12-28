@@ -4,6 +4,8 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 28, 2026 | Commuter Rail is lit a zone at a time, and you only get off where there's something to see | The owner agreed. Lighting 143 stations one by one would be a job |
+| Dec 28, 2026 | Catch the real Commuter Rail train and it's free. A zone ticket gets you there any other time, and it's used up. The way back is free and leaves when you're ready | The owner's idea. Trains out there can be hours apart |
 | Dec 28, 2026 | A tool is yours from the moment you get it. Going down never costs you a tool, a weapon, a tape or a door you've opened, and a boss you've beaten stays beaten | The owner's rule for tools, carried over to anything else you unlock |
 | Dec 28, 2026 | Outdoor stops have a street to explore in place of a way down: 40 on the Green Line, and Jackson Square, Butler and Capen Street | The owner's idea. They had nothing under them |
 | Dec 28, 2026 | On a street, a real trolley hurts you if you're in its way | The owner's choice |
@@ -94,7 +96,6 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 - What tickets buy, and whether you get cards or tickets at a stop, never both. The plan has a suggestion.
 - Whether the light switch at home is the right way to start a fight while you wait. It's built, to try.
 - Changing lines. The owner wants it to be slick. The plan suggests running through the real passage to catch a real train on the other line.
-- What there is to explore on Commuter Rail and at the ferry docks. Trains there can be hours apart.
 - The 12 Blue Line station ideas: which should change?
 - Whether the after-hours shift is in the Blue Line version or comes later.
 - Collecting shift reports from players, to balance the game as it grows. Suggested: anonymous, kept apart from accounts, with a switch to turn it off. The plan says how.
