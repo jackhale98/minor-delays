@@ -70,33 +70,38 @@ The long goal is to light every station, in whatever order you choose. The Blue 
 - **Each lit station sends a survivor to Maverick**, your home station. Each one opens something for good: a weapon, a tool, a better start, a story.
 - **A real alert makes a lit station flicker** until the MBTA clears it. Going back to help pays a bonus, and ignoring it costs nothing.
 
-### The map
+### The map and menus
 
-It looks like the T's map: thick colored lines, white stops, the branches where they belong. It's our own drawing, with no T logo and nothing traced.
+The map looks like the T's: thick colored lines, white stops, the branches where they belong. It's our own drawing, with no T logo and nothing traced. The menus get redrawn to go with it.
 
-- **Every subway line is on it from the first day**, dark until it can be played.
-- **The trains on it are real.** One request to the MBTA covers every subway line at once. There were 100 trains out when this was tried on a Monday morning.
-- **It's too big for a phone**, so you see the whole system first and open one line at a time.
+*Being drawn now, so this may change:*
+
+- Every subway line is on it from the first day, dark until it can be played. You open one line at a time.
+- At Maverick it hangs where the real map made of light bulbs does, and its bulbs are the trains running now. One request covers every subway line, sent only while the map is open. There were 100 trains out when this was tried on a Monday morning.
+- Menus are made of things from a station. Tickets are for choosing, paper is for reading, and the amber board only ever shows train times.
 
 ### Home
 
-Maverick once it's lit, and it fills up as stations come back. What's there: the map on the wall, a workbench for weapons, the shelf of station books, and the survivors around a kettle.
+Maverick, and you walk around it with the same thumbs as in a fight. It fills up as stations come back.
 
-You walk around it with the same thumbs as in a fight. The board over the platform is the real one, and survivors arrive on the train from the station you lit. Someone in a hurry still sets off in two taps.
+*Suggested, not agreed:*
 
-*Suggested, not agreed:* home is the platform you already start from, only safe. You set off by walking onto a train. If you'd rather fight while you wait, throw the switch: the lights go out, the growth comes up the tunnel, and holding the platform earns powers as it does now.
+- It has the map, a workbench for weapons, the shelf of station books, and the survivors around a kettle. New ones arrive on the train from the station you lit.
+- It's the platform you already start from, only safe. You set off by walking onto a train. Someone in a hurry still does it in two taps.
+- To fight while you wait, throw the switch. The lights go out, the growth comes up the tunnel, and holding the platform earns powers as it does now.
 
 ### Beyond the stations
 
-A longer-term goal: places off the stations to explore, with things in them to unlock.
+A longer-term goal: places off the stations to explore, with things in them to unlock. The time until the next real train is how long you have. Go up the stairs at Aquarium with nine minutes on the board, and nine minutes later your train is there.
 
-- **The gap between real trains is how long you have.** Go up the stairs at Aquarium with nine minutes on the board, and nine minutes later your train is there. Miss it and you wait for the next. That gives late nights, ferries and Commuter Rail, with their long gaps, the deepest places.
+*Suggested, not agreed:*
 
-Suggested, not agreed:
-
-- **What you find in one place gets you into another.** Rubber boots are how you get through the flooded Aquarium.
-- **They're found, not listed.** The map shows a place once you've been to its door.
-- **Try one before planning the rest.** Aquarium is one stop from home and has the first boss.
+- The time is fixed when you go up, so a train running early can't strand you.
+- Miss it and you wait for the next one. Miss the last one and you walk home through the tunnel. After that the stairs are shut until morning.
+- What you open stays open. Long gaps get you farther in one visit, and a few short ones at rush hour get you just as far.
+- Survivors give you what you need to get in. Light Aquarium, and the one who comes home from there has the rubber boots for its flooded stairs.
+- The map shows a place once you've been to its door.
+- Try one before planning the rest. Aquarium is one stop from home.
 
 ### What you'd recognize at each Blue Line station
 
@@ -108,7 +113,7 @@ The facts are already in Stand Clear's passport. How each one plays is a proposa
 | Government Center | Streetcars once turned on a loop here, under old Scollay Square | A ring of track that enemies circle |
 | State | An entrance in the Old State House basement, and a long passage nicknamed the speedway | A brick cellar, then a corridor chase |
 | Aquarium | 50 feet down, beside the New England Aquarium | Flooded platform, cracked tanks, penguins. First boss |
-| Maverick | A track map made of light bulbs | Home. The bulb map is the game's map |
+| Maverick | A track map made of light bulbs | Home. The game's map hangs in its place |
 | Airport | A 2015 plan for some of the world's longest moving walkways | The walkways got built, and they carry you |
 | Wood Island | Named for a park mostly lost to Logan Airport | The park has come back up through the platform |
 | Orient Heights | Crews report here, and a 1967 map hung until the rebuild | Crew room and workshop. Second boss, in the yard |
@@ -290,14 +295,14 @@ Each stage ends with you playing it, and the next one starts only when you say y
 | 1. Groundwork | The structure above, bots, gallery and recorded train days. The feel test is rebuilt on it and put online with live trains | It feels as good as the feel test on your phone, and a new weapon and an Orange Line station go in using files alone |
 | 2. Look | The main character moving and fighting, one enemy, one car, Maverick, the map and menus, a landing page, one book page, first sounds | You'd show it to a friend without explaining it |
 | 3. One full shift | Maverick to Aquarium and Airport, finished: home, first boss, survivors, books, saves | You lose and want to go straight back in |
-| 4. The Blue Line | All 12 stations, three bosses, alerts, the after-hours shift, one place beyond a station, tablet and desktop, installing it as an app | Someone who has never seen it plays without help |
-| 5. More lines | Sync by passkey, then the Orange Line | The line went in without touching the rules |
+| 4. The Blue Line | All 12 stations, three bosses, alerts, the after-hours shift, tablet and desktop, installing it as an app | Someone who has never seen it plays without help |
+| 5. More lines | Sync by passkey, the first place beyond a station, then the Orange Line | The line went in without touching the rules |
 
 ## Hosting and accounts
 
 GitHub Pages can host the whole game free, from a public repository. It only serves files, so your other Cloudflare apps aren't affected.
 
-- **Pick the final web address before anyone plays.** Saves and passkeys belong to an address and don't move with the game. Everything under `jackhale98.github.io` also shares one storage area.
+- **Pick the final web address before anyone plays.** The landing page is what brings people in, so it waits for this too. Saves and passkeys belong to an address and don't move with the game. Everything under `jackhale98.github.io` also shares one storage area.
 - **Use a Stand Clear address**, such as `delays.standclear.org`. GitHub Pages supports this, and it lets Stand Clear passkeys work in the game after a small change to Stand Clear's sign-in server.
 - **Sync stays small.** The game saves on the device and sends one save at the end of a shift, so it barely touches the Cloudflare allowance.
 - **Shift reports.** Every finished shift already makes a short report: weapon, powers offered and taken, what cost health, how far it got. The bots make the same ones. Sending them is separate from accounts, so it can start before sync does:

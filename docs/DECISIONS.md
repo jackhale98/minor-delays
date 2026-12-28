@@ -37,9 +37,10 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 ## Still open
 
 - Two clocks: menus on the platform hold the next train for up to two minutes. Rides play at about three times life speed, using the real train's live times, read again at every stop. It's in the feel test to try.
-- The web address people will use. Suggested: `delays.standclear.org`. Settle it before anyone but the owner plays, because saves and passkeys don't move between addresses.
+- The web address people will use. Suggested: `delays.standclear.org`. Settle it before the landing page goes up, because saves and passkeys don't move between addresses.
 - What the surroundings do on the lines after the Blue Line.
-- Places beyond the stations: which comes first, and what unlocks what. Suggested: Aquarium, and rubber boots to get through it.
+- Home: what's in it, and whether the hold-out starts with a switch. The plan has a suggestion.
+- Places beyond the stations: which comes first, and what unlocks what. Suggested: Aquarium, with rubber boots from the survivor who comes home from there.
 - The 12 Blue Line station ideas: which should change?
 - Whether the after-hours shift is in the Blue Line version or comes later.
 - Collecting shift reports from players, to balance the game as it grows. Suggested: anonymous, kept apart from accounts, with a switch to turn it off. The plan says how.
