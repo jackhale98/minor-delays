@@ -1,0 +1,23 @@
+# The crew room's clock, hung on a column.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot -36
+
+[whole]
+.....kkkkkkk.....
+...kkccccccckk...
+..kccCCCCCCCBBk..
+.kcCCkkkkkkkCCBk.
+.kcCkwwwkwwwkCBk.
+kcCkwwwwwwwwwkCBk
+kcCkwwwwwwwwwkCBk
+kcCkwwwwwwwwwkCBk
+kcCkkwwwkkkkkkCBk
+kcCkwwwwwkwwwkCBk
+kcCkwwwwwwkwwkCBk
+kcCkMwwwwwwwMkCBk
+.kcCkMwwkwwMkCBk.
+.kcCCkkkkkkkCCBk.
+..kCBBBBBBBBBBk..
+...kkbbbbbbbkk...
+.....kkkkkkk.....

@@ -1,26 +1,34 @@
 {
   "pieces": [
-    {"draw": "rug", "x": 188, "y": 122, "lit": 1},
+    {"draw": "rug", "x": 188, "y": 122, "has": "rug"},
     {"draw": "tent", "x": 101, "y": 0, "lit": 1, "across": true},
-    {"draw": "garden", "x": 78, "y": 0, "lit": 2, "across": true},
+    {"draw": "garden", "x": 78, "y": 0, "has": "flower-boxes", "across": true},
     {"draw": "wash", "x": 151, "y": -7, "lit": 2, "across": true},
     {"draw": "reader", "x": 196, "y": 0, "lit": 3, "across": true},
-    {"draw": "swag", "x": 75, "y": -16, "lit": 3, "across": true},
+    {"draw": "swag", "x": 75, "y": -16, "has": "bulbs", "across": true},
     {"draw": "tent-blue", "x": 344, "y": 0, "lit": 4, "across": true},
-    {"draw": "swag", "x": 355, "y": -16, "lit": 4, "across": true},
+    {"draw": "swag", "x": 355, "y": -16, "has": "bulbs", "lit": 4, "across": true},
     {"draw": "cook", "x": 381, "y": 0, "lit": 5, "across": true},
-    {"draw": "swag", "x": 215, "y": -16, "lit": 6, "across": true},
+    {"draw": "swag", "x": 215, "y": -16, "has": "bulbs", "lit": 6, "across": true},
     {"draw": "chalk", "x": 345, "y": 118, "lit": 6},
     {"draw": "waver", "x": 136, "y": 0, "lit": 7, "across": true},
     {"draw": "bunk", "x": 431, "y": 0, "lit": 7, "across": true},
-    {"draw": "garden", "x": 262, "y": 0, "lit": 8, "across": true}
+    {"draw": "garden", "x": 262, "y": 0, "has": "flower-boxes", "across": true}
   ],
   "looks": [
-    {"thing": "bench", "draw": "bench-home", "lit": 2},
-    {"thing": "kettle", "draw": "kettle-home", "lit": 2},
+    {"thing": "bench", "draw": "bench-blanket", "has": "blanket"},
+    {"thing": "kettle", "draw": "crate"},
+    {"thing": "kettle", "draw": "kettle", "has": "kettle"},
+    {"thing": "kettle", "draw": "kettle-home", "has": "kettle", "lit": 2},
+    {"thing": "book-shelf", "draw": "book-shelf-empty"},
+    {"thing": "book-shelf", "draw": "book-shelf", "lit": 1},
     {"thing": "book-shelf", "draw": "book-shelf-full", "lit": 5},
+    {"thing": "workbench", "draw": "workbench-bare"},
+    {"thing": "workbench", "draw": "workbench", "lit": 1},
     {"thing": "workbench", "draw": "workbench-full", "lit": 5},
-    {"thing": "wall-map", "draw": "wall-map-lit", "lit": 6},
+    {"thing": "wall-map", "draw": "wall-map-paper"},
+    {"thing": "wall-map", "draw": "wall-map", "has": "bulbs"},
+    {"thing": "wall-map", "draw": "wall-map-lit", "has": "bulbs", "lit": 6},
     {"thing": "light-switch", "draw": "light-switch-off", "lit": 0, "dark": true}
   ]
 }

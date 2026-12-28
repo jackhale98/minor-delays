@@ -15,7 +15,13 @@
     { "thing": "kettle", "x": 202, "y": 172 },
     { "thing": "bench", "x": 240, "y": 172 },
     { "thing": "column", "x": 160, "y": 112, "size": 5 },
-    { "thing": "column", "x": 300, "y": 112, "size": 5 }
+    { "thing": "column", "x": 300, "y": 112, "size": 5 },
+    { "thing": "fish", "x": 277, "y": 172, "has": "fish" },
+    { "thing": "clock", "x": 160, "y": 113, "has": "clock" },
+    { "thing": "bell", "x": 300, "y": 113, "has": "bell" },
+    { "thing": "umbrella", "x": 424, "y": 122, "has": "umbrella" },
+    { "thing": "bear", "x": 396, "y": 130, "has": "bear" },
+    { "thing": "beach-chair", "x": 430, "y": 146, "has": "beach-chair" }
   ],
   "uses": [
     { "does": "map", "x": 88, "y": 112, "reach": 30 },

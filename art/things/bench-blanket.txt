@@ -1,0 +1,34 @@
+# Home's bench with the horse blanket over the back. "bench-home" is this one with the cat on it too.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 1
+hides 22
+
+[whole]
+...kkkkkkkkkkkkkkkk...........................
+kkkcccNNNwwwNNNcccnkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kgkcccNNNwwwNNNcccnkcccccccccccccccccccccckgGk
+kgkNNNwwwNNNcccNNNnkBBBBBBBBBBBBBBBBBBBBBBkgGk
+kkkNNNwwwNNNcccNNNnkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kkkNNNwwwNNNcccNNNnkkgGqkccccccccckgGqkccccckk
+kkkwwwNNNcccNNNwwwMkkgGqkCCBBBBBBBkgGqkCCCCCkk
+kkkwwwNNNcccNNNwwwMkkgkqkBBBBBBBBBkgkqkBBBBBkk
+kkkwwwNNNcccNNNwwwMkkgGqkkkkkkkkkkkgGqkkkkkkkk
+kkkNNNcccNNNwwwNNNnkkgGqkkkkkkkkkkkgGqkkkkkkkk
+.kkNNNcccNNNwwwNNNnkkgGqkccccccccckgGqkccccck.
+.kkNNNcccNNNwwwNNNnkkgGqkCCCCCCCCBkgGqkCCCCCk.
+.kkcccNNNwwwNNNcccCkkgkqkBBBBBBBBBkgkqkBBBBBk.
+.kkcccNNNwwwNNNcccCkkgGqkkkkkkkkkkkgGqkkkkkkk.
+.kknnnnnnnnnnnnnnnnkkgGqkkkkkkkkkkkgGqkkkkkkk.
+.kckckkgkqkkckckkckckgGqkccccccccckgGqkccccck.
+.kCCCBkgGqkBCCCCCCCCkgGqkCCCCBBBBBkgGqkCCCCCk.
+.kBBBBkgkqkBBBBBBBBBkgkqkBBBBBBBBBkgkqkBBBBBk.
+.kkkkkkgGqkkkkkkkkkkkgGqkkkkkkkkkkkgGqkkkkkkk.
+....kkkgGqkkkkkkkkkkkgGqkkkkkkkkkkkgGqkkkk....
+....kkkgGqkkkkkkkkkkkgGqkkkkkkkkkkkgGqkkkk....
+....kkkgGqkkkkkkkkkkkgGqkkkkkkkkkkkgGqkkkk....
+......kgGqk.........kgGqk.........kgGqk.......
+......kgGqk.........kgGqk.........kgGqk.......
+....kkkkkkkkk.....kkkkkkkkk.....kkkkkkkkk.....
+....kgggGGGGk.....kgggGGGGk.....kgggGGGGk.....
+....kkkkkkkkk.....kkkkkkkkk.....kkkkkkkkk.....

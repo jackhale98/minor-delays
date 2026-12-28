@@ -1,0 +1,38 @@
+# A goldfish in a pickle jar, on a stool, at home and wherever it's found.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 1
+hides 8
+
+[whole]
+.....kkkkkkkkk.....
+.....kgwggggGk.....
+.....kGGGGGGGk.....
+....kkkkkkkkkkk....
+...kwgNNNNNNNgGk...
+..kwTTTTTTTTTTTgk..
+..kwtttttttttttgk..
+..kwttttttttttEgk..
+..kwtootttooottgk..
+..kwtoOoooowkoEgk..
+..kwttOoooooottgk..
+..kwtOOttOOOttEgk..
+..kgtttttttttEEgk..
+..kgcCccCcccCcCgk..
+...kggggggggggGk...
+....kkkkkkkkkkk....
+kkkkkkkkkkkkkkkkkkk
+kccccccccccccccccBk
+kCCCCCCCCCCCCCCCCBk
+kkkkkkkkkkkkkkkkkkk
+..kcCk.......kcCk..
+..kcCk.......kcCk..
+..kcCkkkkkkkkkcCk..
+..kcCcccccccccCCk..
+.kcCkBBBBBBBBBkcCk.
+.kcCkkkkkkkkkkkcCk.
+.kcCk.........kcCk.
+.kcCk.........kcCk.
+kcCk...........kcCk
+kcCk...........kcCk
+kkkk...........kkkk

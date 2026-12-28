@@ -1,0 +1,25 @@
+# What the kettle will stand on, until there is one.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 1
+hides 11
+
+[whole]
+.kkkkkkkkkkkkkkkkkkkkkkkkk.
+.kccccccccccccccccccccccck.
+.kkkkkkkkkkkkkkkkkkkkkkkkk.
+.kcCCkcccccccccccccccccCCk.
+.kcCCkCCCCCCCCCCCCCCCCcCCk.
+.kcCCkCCCCCCCCCCCCCCCCcCCk.
+.kcCCkBBBBBBBBBBBBBBBBcCCk.
+.kcCCkBBBBBBBBBBBBBBBBcCCk.
+.kcCCkcccccccccccccccccCCk.
+.kcCCkCCCCCCCCCCCCCCCCcCCk.
+.kcCCkCCCCCCCCCCCCCCCCcCCk.
+.kcCCkBBBBBBBBBBBBBBBBcCCk.
+.kcCCkBBBBBBBBBBBBBBBBcCCk.
+.kcCCkcccccccccccccccccCCk.
+.kcCCkCCCCCCCCCCCCCCCCcCCk.
+.kcCCkCCCCCCCCCCCCCCCCcCCk.
+.kkkkkkkkkkkkkkkkkkkkkkkkk.
+...........................

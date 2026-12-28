@@ -1,0 +1,33 @@
+# A beach chair, at home and wherever it's found.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 1
+hides 10
+
+[whole]
+..kkkkkkkkkkkkkkkkkkkk..
+.kgGGGGGGGGGGGGGGGGGGqk.
+.kgkkkkkkkkkkkkkkkkkkqk.
+.kgkoowwoowwoowwoowwkqk.
+.kgkoowwoowwoowwoowwkqk.
+.kgkOOOOOOOOOOOOOOOOkqk.
+.kgkoowwoowwoowwoowwkqk.
+.kgkoowwoowwoowwoowwkqk.
+.kgkOOOOOOOOOOOOOOOOkqk.
+.kgkoowwoowwoowwoowwkqk.
+.kgkoowwoowwoowwoowwkqk.
+.kgkOOOOOOOOOOOOOOOOkqk.
+kkkkkoowwoowwoowwookkkkk
+kccckoowwoowwoowwookccck
+kkkkkOOOOOOOOOOOOOOkkkkk
+.kgkkkkkkkkkkkkkkkkkkqk.
+.kgkoowwoowwoowwoowwkqk.
+.kgkOOMMOOMMOOMMOOMMkqk.
+.kgkkkkkkkkkkkkkkkkkkqk.
+.kgGGGGGGGGGGGGGGGGGGqk.
+.kkkkkkkkkkkkkkkkkkkkkk.
+..kgk..............kqk..
+..kgk..............kqk..
+..kgk..............kqk..
+.kgGGGGGGGGGGGGGGGGGGqk.
+.kkkkkkkkkkkkkkkkkkkkkk.

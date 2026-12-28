@@ -1,0 +1,36 @@
+# A beach chair, folded up, with a strap round it. It stands on a platform until somebody takes it home.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 1
+hides 8
+
+[whole]
+....kkkkkkkkkkkk....
+...kgGGGGGGGGGGqk...
+..kgkkkkkkkkkkkkqk..
+..kgkoowwoowwookqk..
+..kgkoowwoowwookqk..
+..kgkOOOOOOOOOOkqk..
+..kgkoowwoowwookqk..
+..kgkoowwoowwookqk..
+..kgkOOOOOOOOOOkqk..
+kkkkkoowwoowwookkkkk
+kccckoowwoowwookccBk
+kkkkkOOOOOOOOOOkkkkk
+..kgkoowwoowwookqk..
+..kgkoowwoowwookqk..
+..kgkkkkkkkkkkkkqk..
+..kNNNNNNNNNNNNNnk..
+..knnnnnnnnnnnnnnk..
+..kkkkkkkkkkkkkkkk..
+..kgkoowwoowwookqk..
+..kgkoowwoowwookqk..
+..kgkOOOOOOOOOOkqk..
+..kgkoowwoowwookqk..
+..kgkoowwoowwookqk..
+..kgkkkkkkkkkkkkqk..
+..kgGGGGGGGGGGGGqk..
+..kkkkkkkkkkkkkkkk..
+...kgk........kqk...
+...kgk........kqk...
+...kkk........kkk...
