@@ -33,14 +33,15 @@ export class Effects {
 	/** The growth's own color, from its art. */
 	#color(kind: string): string { return this.#art.palette[String(this.#art.enemies[kind]?.notes.glow?.[0] ?? 'P')]!; }
 
-	happen(h: Happened): void {
+	/** `tip` is where a tool's lightning starts, if this is a tool's. */
+	happen(h: Happened, tip: { x: number; y: number } | null = null): void {
 		const { palette } = this.#art, amber = palette.y!, shock = '#59b8ff';
 		switch (h.type) {
 			case 'hit': this.flash.set(h.id, 0.07); this.#burst(h.x, h.y - 5, this.#color(h.kind), 2, 50); break;
 			case 'die': this.#burst(h.x, h.y - 5, this.#color(h.kind), 14); this.shake = Math.max(this.shake, 1.5); break;
 			case 'spawn': this.#burst(h.x, h.y, palette.d!, 6, 40); break;
 			case 'slam': this.#burst(h.x, h.y - 4, '#ffffff', 8, 90); this.shake = Math.max(this.shake, 3); break;
-			case 'arc': this.#arc(h.x, h.y - 7, h.toX, h.toY - 5); break;
+			case 'arc': this.#arc(tip?.x ?? h.x, tip?.y ?? h.y - 7, h.toX, h.toY - 5); break;
 			case 'ring': this.#ring(h.x, h.y - 3, h.reach, amber); break;
 			case 'break': this.#burst(h.x, h.y - 5, palette.C!, 16, 90); this.shake = Math.max(this.shake, 3); break;
 			case 'wire': this.#burst(h.x, h.y, shock, 14, 100); break;
