@@ -211,7 +211,7 @@ describe('how hard it gets', () => {
 			return n;
 		};
 		expect(most('breed', 0, 1)).toBe(crowd);
-		expect(most('breed', 6, 1)).toBe(crowd + 6);
+		expect(most('breed', 6, 0.5)).toBe(crowd + 3);
 		expect(most('crowd', 0, 1)).toBe(9);
 		expect(most('crowd', 6, 1)).toBe(15);
 		expect(most('wave', 10, 0.5) - most('wave', 0, 0.5)).toBeGreaterThanOrEqual(4);
