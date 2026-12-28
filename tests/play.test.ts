@@ -136,6 +136,15 @@ describe('what\'s kept on the device', () => {
 		keep(store as unknown as Storage, save);
 		expect(load(store)).toEqual(save);
 	});
+	test('what she\'s found, opened and bought are kept side by side', () => {
+		const store = memory(), save = { ...load(store), lit: ['place-aqucl'], tools: ['boots', 'long-gone'], tool: 'boots', opened: ['place-aqucl/a+b'], owns: ['coffee', 'long-gone'], purse: { cents: 45, tickets: { 3: 2 } } };
+		for (let i = 0; i < 2; i++) { keep(store as unknown as Storage, save); expect(load(store)).toEqual(save); }
+	});
+	test('a save from before there was anything to buy or anywhere to explore still opens', () => {
+		const store = memory(), old = { version: 2, lit: ['place-aqucl'], weapon: 'rivet-gun', seen: ['move'], quiet: true, camp: null, read: ['place-aqucl'], has: ['fish'], met: {}, purse: { cents: 700, tickets: { 3: 2 } }, skips: 2 };
+		store.setItem('minor-delays.save', JSON.stringify(old));
+		expect(load(store)).toEqual({ ...old, tools: [], tool: null, opened: [], owns: null });
+	});
 	test('a save from when each line had its own list still opens', () => {
 		const store = memory();
 		store.setItem('minor-delays.save', '{"version":1,"lit":{"Blue":["place-mvbcl","place-state"],"Orange":["place-state",7],"Red":"?"},"weapon":"rivet-gun","seen":["move"],"quiet":true}');

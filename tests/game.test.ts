@@ -208,6 +208,36 @@ describe('beyond a station', () => {
 		const real = await open(NOON);
 		expect(peek(real)).toMatchObject({ health: 2, killed: 31, opened: ['a/b+c'], fight: { kind: 'stop' } });
 	});
+	test('a trip from before there was anything to buy or anywhere to explore goes on, and down', async () => {
+		await trip();
+		const { camp, tools: _, opened: __, ...rest } = JSON.parse(kept.get(REAL)!) as Save, { risen: ___, taken: ____, owed: _____, ...old } = camp!;
+		kept.set(REAL, JSON.stringify({ ...rest, camp: old }));
+		vi.stubGlobal('location', { ...location, search: '' });
+		const game = await open(NOON), saved = () => JSON.parse(kept.get(REAL)!) as Save, free = Object.keys(fightContent.weapons).filter((id) => fightContent.weapons[id]!.wasFree);
+		expect(peek(game)).toMatchObject({ killed: 31, health: 2, risen: 0, tools: [], owns: free, fight: { kind: 'stop' } });
+		await by(game, 'down'); game.use(); await wait(0.2);
+		expect(peek(game).fight!.kind).toBe('beyond');
+		game.hush();
+		expect(saved()).toMatchObject({ tools: [], tool: null, opened: [], owns: free, purse: { cents: 700 }, camp: { killed: 31 } });
+	});
+	test('what she\'s bought and what she\'s found are both still hers after a trip down and a reload', async () => {
+		const tools = Object.keys(fightContent.tools).filter((id) => fightContent.tools[id]!.from), owns = ['health', 'dashes'].map((gives) => Object.entries<Upgrade>(fightContent.upgrades).find(([, u]) => gives in u.gives)![0]);
+		await trip();
+		kept.set(REAL, JSON.stringify({ ...JSON.parse(kept.get(REAL)!) as Save, tools, tool: tools[0], owns }));
+		vi.stubGlobal('location', { ...location, search: '' });
+		for (let i = 0; i < 2; i++) {
+			const game = await open(NOON), { full } = peek(game);
+			expect(peek(game)).toMatchObject({ owns, tools, tool: tools[0], fight: { kind: 'stop' } });
+			expect(full).toBeGreaterThan(5);
+			await by(game, 'down'); game.use(); await wait(0.2); still(game); await wait(0.2);
+			expect(peek(game)).toMatchObject({ full, fight: { kind: 'beyond' } });
+			expect(game.dashes).toEqual({ now: 2, most: 2 });
+			await by(game, 'up'); game.use(); await wait(0.2);
+			expect([peek(game).fight!.kind, peek(game).full]).toEqual(['stop', full]);
+			game.hush();
+			expect(JSON.parse(kept.get(REAL)!)).toMatchObject({ owns, tools, tool: tools[0] });
+		}
+	});
 	test('a door she opens is hers from that moment, and it\'s drawn open', async () => {
 		const place = fightContent.beyond[BELOW]!.rooms, [far, way] = Object.entries(place).flatMap(([room, all]) => Object.entries(all).filter(([, d]) => d.to && d.by && fightContent.barriers[d.by]!.door && !d.barred).map(([way]) => [room, way] as const))[0]!;
 		const stepped = vi.spyOn((await import('../src/drawing/scene.ts')).Scene.prototype, 'step'), game = await down(), saved = () => (JSON.parse(kept.get(TRY)!) as { opened: string[] }).opened, { back, front, top, bottom } = rooms[far]!;

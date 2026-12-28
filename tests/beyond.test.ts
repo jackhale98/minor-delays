@@ -6,11 +6,12 @@ import { fightContent, lines } from '../src/content/index.ts';
 import { beaten, passable, spot } from '../src/rules/beyond.ts';
 import type { Door, FightContent, Way } from '../src/rules/content.ts';
 import { kept } from '../src/rules/finds.ts';
-import { placeAt } from '../src/rules/fight.ts';
+import { dashes, placeAt } from '../src/rules/fight.ts';
+import { gift, hurt } from '../src/rules/hits.ts';
 import { lay, OTHER, reach } from '../src/rules/layout.ts';
 import { Shift } from '../src/rules/shift.ts';
 import type { Input } from '../src/rules/state.ts';
-import { did, f, line, places, put, RIVET, run, start, stations, STILL, thing } from './rules.ts';
+import { board, did, f, line, places, put, RIVET, run, start, stations, STILL, thing } from './rules.ts';
 
 const all = Object.entries(fightContent.beyond), ids = [...lines.values()].flatMap((l) => l.line.stations.map((s) => s.id)), { every, wakes } = fightContent.shifts.beyond;
 /** Every tool that can be had so far, and the one among them that keeps her feet dry. */
@@ -334,6 +335,72 @@ describe('leaving, saving and going down', () => {
 		expect(s.near?.does).not.toBe('down');
 		s.goDown();
 		expect(f(s).kind).toBe('stop');
+	});
+});
+
+describe('what she\'s bought', () => {
+	const sale = (gives: string) => Object.entries(fightContent.upgrades).find(([, u]) => gives in u.gives && !u.weapon)![0], sim = (s: Shift) => ({ content: fightContent, run: s.run, fight: f(s) });
+	const today = (owns: string[]) => ({ kind: 'day' as const, line: line.id, stations, minutes: line.minutes, places, lit: [ID], tools: [BOOTS], tool: BOOTS, owns });
+	/** Up the stairs, from the room they come down to. */
+	const up = (s: Shift) => { to(s, PLACE.in); const use = fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'up')!; Object.assign(f(s).player, { x: use.x, y: use.y + 8 }); s.goUp(); };
+	/** Hit once, with one cell left. */
+	const fall = (s: Shift) => { s.run.health = 1; Object.assign(f(s).player, { safe: 0, dashing: 0 }); f(s).calm = false; hurt(sim(s), { x: f(s).player.x - 9, y: f(s).player.y }, 'crawler'); };
+
+	test('getting back up is once a trip, whether it was down there or up here', () => {
+		const owns = [sale('rises')], s = below([BOOTS], END, { owns });
+		calm(s);
+		fall(s);
+		expect([s.run.risen, f(s).over, f(s).kind]).toEqual([1, null, 'beyond']);
+		expect(s.run.health).toBeGreaterThan(0);
+		up(s);
+		expect([f(s).kind, s.run.risen]).toEqual(['stop', 1]);
+		// It's still used up in the next room down there, after a night's sleep, and on the next train.
+		const camped = JSON.parse(JSON.stringify(s.camp())), woke = Shift.wake(fightContent, camped, today(owns))!;
+		expect(woke.run.risen).toBe(1);
+		for (const [trip, where] of [[s, 'beyond'], [woke, 'car']] as const) {
+			if (where === 'car') board(trip); else { const down = fightContent.rooms[f(trip).room]!.uses!.find((u) => u.does === 'down')!; Object.assign(f(trip).player, { x: down.x, y: down.y + 8 }); trip.goDown(); }
+			expect(f(trip).kind).toBe(where);
+			fall(trip);
+			expect([trip.run.risen, f(trip).over]).toEqual([1, 'down']);
+		}
+		expect(start(RIVET, { owns }).run.risen).toBe(0);
+	});
+	test('one used on the way there is used up below too', () => {
+		const owns = [sale('rises')], s = Shift.wake(fightContent, Object.assign({}, camp(ID), { risen: 1 }), today(owns))!, down = fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!;
+		Object.assign(f(s).player, { x: down.x, y: down.y + 8 });
+		s.goDown();
+		fall(s);
+		expect([s.run.risen, f(s).over]).toEqual([1, 'down']);
+	});
+	test('another cell and another dash go down with her, and come back up', () => {
+		const owns = [sale('health'), sale('dashes')], s = below([BOOTS], undefined, { owns }), full = 5 + fightContent.upgrades[owns[0]!]!.gives.health!, has = () => [s.run.full, 1 + gift(sim(s), 'dashes'), s.run.tool];
+		expect(has()).toEqual([full, 2, BOOTS]);
+		s.run.health = full;
+		s.step({ x: 1, y: 0, dash: true });
+		expect(dashes(sim(s))).toBe(1);
+		run(s, 0.3);
+		// The one she's used is still coming back in the next room, and the other's still there.
+		const [way, door] = ways(PLACE.in).find(([, d]) => d.to && passable(sim(s), d))!;
+		f(s).player.dashWait = 0.9;
+		out(s, way);
+		expect(f(s).room).toBe(door.to);
+		expect([dashes(sim(s)), has()]).toEqual([1, [full, 2, BOOTS]]);
+		s.run.health = full - 1;
+		up(s);
+		expect([...has(), s.run.health]).toEqual([full, 2, BOOTS, full - 1]);
+		run(s, 2);
+		expect(dashes(sim(s))).toBe(2);
+		const woke = Shift.wake(fightContent, JSON.parse(JSON.stringify(s.camp())), today(owns))!;
+		expect([woke.run.full, woke.run.health, 1 + gift(sim(woke), 'dashes'), woke.run.tool]).toEqual([full, full - 1, 2, BOOTS]);
+	});
+	test('clearing the end fills the cell she bought too, and offers her as many powers as anywhere', () => {
+		const owns = [sale('health'), sale('offers')], s = below([BOOTS], END, { owns });
+		s.run.health = 2;
+		Object.assign(f(s), { nests: 1, growth: [] });
+		put(s, 'nest', 200, 130, { nest: true, health: 0.1, rust: 1, rusting: 1 });
+		run(s, 6);
+		expect([s.run.phase, s.run.health, s.run.full]).toEqual(['choose', 5 + fightContent.upgrades[owns[0]!]!.gives.health!, 5 + fightContent.upgrades[owns[0]!]!.gives.health!]);
+		expect(s.run.offers).toHaveLength(3 + fightContent.upgrades[owns[1]!]!.gives.offers!);
 	});
 });
 

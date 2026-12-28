@@ -39,7 +39,7 @@ December 28, 2026. The site opens on the front page, and Play starts the real ga
 
 **This is made, and isn't in the game yet:**
 
-- *Being finished:* the rooms under Aquarium, five new monsters, and home as a headquarters.
+- *Being finished:* five new monsters, and home as a headquarters.
 - *Waiting for its turn:* the Orange Line. Its stations, facts and timetable are in the repository, and you can't ride it. Two Green Line streets are drawn.
 
 **Next** is the Orange Line.
