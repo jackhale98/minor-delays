@@ -1,0 +1,7 @@
+{
+  "name": "Quick charge",
+  "voice": "sparks",
+  "text": "Moving charges your weapon 40% faster.",
+  "max": 2,
+  "gives": { "charging": 0.4 }
+}

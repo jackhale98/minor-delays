@@ -1,0 +1,121 @@
+import type { Touch } from './content.ts';
+import { apart, arc, clamp, hit, hurt, say } from './hits.ts';
+import type { Growth, Sim, ThingHere } from './state.ts';
+
+// What happens when a hit meets the place it lands in:
+//
+//             something wet                    something breakable
+//   shock     current spreads through it all   damages it, if it lists "shock"
+//   strike    nothing                          damages it, if it lists "strike"
+//
+// Weapons, growth, brakes, bait and falling wires all go through here, so each of them works with every kind of thing. New kinds of
+// surroundings start as a property on a thing and a cell in this table.
+
+/** Current takes a moment to build, so anyone standing in the water has time to get out. */
+const CURRENT = { builds: 0.35, damage: 4, stun: 0.4, rests: 1.2 };
+/** Floors are seen at an angle, so puddles are wider than they're tall. */
+const TILT = 1.7;
+const WIRE = { falls: 0.5, length: 58, reach: 6, again: 0.6 };
+
+export const thing = (s: Sim, t: ThingHere) => s.content.things[t.kind]!;
+export const inside = (t: ThingHere, at: { x: number; y: number }) => Math.hypot(at.x - t.x, (at.y - t.y) * TILT) < t.size;
+export const inWater = (s: Sim, at: { x: number; y: number }) => s.fight.things.some((t) => thing(s, t).wet && inside(t, at));
+
+export function place(s: Sim, kind: string, x: number, y: number, size?: number, left: number | null = null): void {
+	const { size: usual, health } = s.content.things[kind]!;
+	s.fight.things.push({ id: s.run.ids++, kind, x, y, size: size ?? usual, health: health ?? null, left, live: null, spent: 0 });
+}
+
+/** Current reaches the floor here. If it's wet, all the water touching this water goes live. */
+export function shockAt(s: Sim, x: number, y: number): void {
+	const water = s.fight.things.filter((t) => thing(s, t).wet), reached = water.filter((t) => inside(t, { x, y }));
+	for (const t of reached) {
+		if (t.live !== null || t.spent > 0) continue;
+		t.live = CURRENT.builds;
+		say(s, { type: 'splash', x: t.x, y: t.y, size: t.size });
+		for (const next of water) if (!reached.includes(next) && Math.hypot(next.x - t.x, (next.y - t.y) * TILT) < next.size + t.size) reached.push(next);
+	}
+}
+
+/** Something hits a thing. Returns whether that broke it. */
+export function strikeThing(s: Sim, t: ThingHere, touch: Touch, damage: number): boolean {
+	if (t.health === null || t.health <= 0 || !thing(s, t).hurtBy?.includes(touch)) return false;
+	t.health -= damage;
+	if (t.health > 0) return false;
+	say(s, { type: 'break', x: t.x, y: t.y, size: t.size });
+	for (const b of thing(s, t).breaks ?? []) {
+		if (b.do === 'splinter') { for (const e of [...s.fight.growth]) if (apart(e, t) < b.reach + s.content.enemies[e.kind]!.size) hit(s, e, b.damage, { place: true }); }
+		else {
+			s.fight.wires.push({ x: t.x, y: t.y, tipX: t.x, tipY: t.y, swing: b.swing, damage: b.damage, age: 0, left: b.lasts, touched: [] });
+			say(s, { type: 'wire', x: t.x, y: t.y, size: b.swing });
+		}
+	}
+	return true;
+}
+
+/** A blast hits everything near it both ways. */
+export function blastThings(s: Sim, x: number, y: number, reach: number, damage: number): void {
+	for (const t of [...s.fight.things]) if (apart(t, { x, y }) < reach + t.size) { if (!strikeThing(s, t, 'strike', damage)) strikeThing(s, t, 'shock', damage); }
+	shockAt(s, x, y);
+}
+
+/** Someone thrown hard into something breakable goes through it. */
+export function crash(s: Sim, e: Growth): boolean {
+	const size = s.content.enemies[e.kind]!.size;
+	return s.fight.things.some((t) => t.health !== null && thing(s, t).solid && apart(t, e) < t.size + size + 2 && strikeThing(s, t, 'strike', 9));
+}
+
+/** Keeps someone out of whatever is solid. */
+export function keepOut(s: Sim, who: { x: number; y: number }, size: number): void {
+	for (const t of s.fight.things) {
+		if (!thing(s, t).solid) continue;
+		const d = apart(who, t), room = t.size + size;
+		if (d < room && d > 0) { who.x = t.x + (who.x - t.x) / d * room; who.y = t.y + (who.y - t.y) / d * room; }
+	}
+}
+
+export function loosen(s: Sim): void {
+	for (const t of [...s.fight.things]) { const by = thing(s, t).loosens; if (by) strikeThing(s, t, 'strike', by); }
+}
+
+function nearLine(p: { x: number; y: number }, w: { x: number; y: number; tipX: number; tipY: number }): number {
+	const dx = w.tipX - w.x, dy = w.tipY - w.y, along = clamp(((p.x - w.x) * dx + (p.y - w.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+	return Math.hypot(p.x - w.x - dx * along, p.y - w.y - dy * along);
+}
+
+export function surroundings(s: Sim, dt: number): void {
+	const { fight } = s, { player } = fight, off: ThingHere[] = [];
+	for (const t of fight.things) {
+		if (t.left !== null) t.left -= dt;
+		if (t.spent > 0) t.spent -= dt;
+		if (t.live !== null && (t.live -= dt) <= 0) { t.live = null; t.spent = CURRENT.rests; off.push(t); say(s, { type: 'current', x: t.x, y: t.y, size: t.size }); }
+	}
+	if (off.length) {
+		for (const e of [...fight.growth]) {
+			if (s.content.enemies[e.kind]!.swims || !off.some((t) => inside(t, e))) continue;
+			e.stun = Math.max(e.stun, CURRENT.stun);
+			hit(s, e, CURRENT.damage, { place: true });
+		}
+		const under = off.find((t) => inside(t, player));
+		if (under) hurt(s, under);
+	}
+	for (const w of fight.wires) {
+		w.age += dt;
+		w.left -= dt;
+		const fallen = Math.min(1, w.age / WIRE.falls), swing = Math.sin((w.age - WIRE.falls) * 1.7) * fallen;
+		w.tipX = clamp(w.x + swing * w.swing, 10, fight.width - 10);
+		w.tipY = Math.min(fight.bottom - 4, w.y + fallen * (WIRE.length - 12 * Math.abs(swing)));
+		if (fallen < 1) continue;
+		for (const t of w.touched) t.wait -= dt;
+		w.touched = w.touched.filter((t) => t.wait > 0);
+		shockAt(s, w.tipX, w.tipY);
+		for (const e of [...fight.growth]) if (nearLine(e, w) < WIRE.reach + s.content.enemies[e.kind]!.size && !w.touched.some((t) => t.id === e.id)) {
+			w.touched.push({ id: e.id, wait: WIRE.again });
+			arc(s, { x: w.x, y: w.y }, e);
+			hit(s, e, w.damage, { touch: 'shock', place: true });
+		}
+		if (nearLine(player, w) < WIRE.reach) hurt(s, { x: w.tipX, y: player.y });
+	}
+	fight.wires = fight.wires.filter((w) => w.left > 0);
+	fight.things = fight.things.filter((t) => (t.left === null || t.left > 0) && (t.health === null || t.health > 0));
+}

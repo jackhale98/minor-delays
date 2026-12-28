@@ -1,0 +1,8 @@
+{
+  "name": "Hard braking",
+  "voice": "old-rust",
+  "text": "Growth thrown by the brakes takes triple damage.",
+  "max": 1,
+  "gives": { "slam": 4, "brakeHit": 2 },
+  "riding": true
+}

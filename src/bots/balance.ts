@@ -1,0 +1,18 @@
+import { fightContent, lines } from '../content/index.ts';
+import type { FightContent } from '../rules/content.ts';
+import { Shift } from '../rules/shift.ts';
+import { Bot, play, type Result } from './bot.ts';
+
+const folder = lines.get('Blue')!, stations = folder.line.stations.map((s) => s.id);
+export const HOME = stations.indexOf('place-mvbcl');
+
+export interface Tally { weapon: string; kind: string; to: string; stops: number; wins: number; health: number; minutes: number; stuck: number }
+/** How the bot does with a weapon, going from home to one station, over some number of shifts. */
+export function tally(weapon: string, target: number, shifts: number, { kind = 'day', load = 'busy', content = fightContent as FightContent, places = folder.places } = {}): Tally {
+	const results: Result[] = Array.from({ length: shifts }, (_, i) => {
+		const seed = 1000 * target + i;
+		return play(Shift.start(content, { seed, weapon, kind, stations, places, home: HOME, lit: [HOME] }), target, new Bot(seed + 7), 120, load, kind === 'owl');
+	});
+	const mean = (of: (r: Result) => number) => results.reduce((sum, r) => sum + of(r), 0) / shifts;
+	return { weapon, kind, to: folder.line.stations[target]!.name, stops: Math.abs(target - HOME), wins: Math.round(100 * mean((r) => +r.won)), health: +mean((r) => r.health).toFixed(1), minutes: +mean((r) => r.seconds / 60).toFixed(1), stuck: results.filter((r) => r.stuck).length };
+}

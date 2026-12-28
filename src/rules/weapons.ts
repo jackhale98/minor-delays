@@ -1,0 +1,169 @@
+import type { WeaponPart } from './content.ts';
+import { apart, arc, gift, hit, nearest, say } from './hits.ts';
+import { random } from './random.ts';
+import type { Growth, Sim } from './state.ts';
+import { blastThings, shockAt, strikeThing, thing } from './surroundings.ts';
+
+type Part<K extends WeaponPart['do']> = Extract<WeaponPart, { do: K }>;
+/** How charged the release is, and how much harder it hits. */
+interface Release { charge: number; harder: number }
+
+const SHOVE = { from: 0.35, reach: 46, each: 14, force: 190 };
+
+const aim = (s: Sim, e: Growth) => Math.atan2(e.y - s.fight.player.y, e.x - s.fight.player.x);
+function shoot(s: Sim, angle: number, damage: number, heavy = false, through = 0): void {
+	const { player, shots } = s.fight, x = Math.cos(angle), y = Math.sin(angle);
+	shots.push({ x: player.x + x * 7, y: player.y + y * 5, vx: x * 270, vy: y * 270, left: 0.85, damage, heavy, through, passed: [] });
+}
+const face = (s: Sim, e: Growth) => { s.fight.player.face = e.x > s.fight.player.x ? 1 : -1; };
+
+/** What each part does. The parts in a weapon's file are run in order. */
+const DO: { [K in WeaponPart['do']]: (s: Sim, part: Part<K>, release: Release, index: number) => void } = {
+	shoot(s, part) {
+		const p = s.fight.player, e = nearest(s, p, part.range);
+		if (p.fire > 0 || !e) return;
+		p.fire = part.every - part.settling * Math.min(1, p.still / 2.5);
+		shoot(s, aim(s, e), part.damage);
+		face(s, e);
+		say(s, { type: 'shoot', x: p.x, y: p.y });
+	},
+	volley(s, part, { charge, harder }, index) {
+		s.fight.player.volley = { part: index, left: Math.round(charge * part.shots) + (charge > 0.3 ? gift(s, 'shots') : 0), next: 0.02, harder };
+	},
+	around(s, part) {
+		for (let i = 0; i < part.shots; i++) shoot(s, i / part.shots * Math.PI * 2, part.damage, true, part.through);
+	},
+	zap(s, part) {
+		const p = s.fight.player, e = nearest(s, p, part.range);
+		if (p.fire > 0 || !e) return;
+		p.fire = part.every;
+		arc(s, p, e);
+		hit(s, e, part.damage, { touch: 'shock' });
+		face(s, e);
+		say(s, { type: 'shoot', x: p.x, y: p.y });
+	},
+	trail(s, part) {
+		const { x, y, trail } = s.fight.player, last = trail.at(-1);
+		if (!last || apart(last, { x, y }) > part.gap) trail.push({ x, y });
+		while (trail.length > part.length + gift(s, 'trail')) trail.shift();
+	},
+	'set-off'(s, part, { charge, harder }) {
+		const p = s.fight.player, { trail } = p, damage = (part.damage + part.charged * charge) * harder, seen: number[] = [];
+		p.trail = [];
+		if (trail.length < 3) return;
+		p.fire = 0.4;
+		trail.forEach((at, i) => { if (i) arc(s, trail[i - 1]!, at); });
+		for (const at of trail) {
+			shockAt(s, at.x, at.y);
+			for (const t of [...s.fight.things]) if (t.health !== null && apart(t, at) < part.reach + t.size && !seen.includes(t.id)) { seen.push(t.id); strikeThing(s, t, 'shock', damage); }
+			for (const e of [...s.fight.growth]) if (!seen.includes(e.id) && apart(e, at) < part.reach + s.content.enemies[e.kind]!.size) { seen.push(e.id); hit(s, e, damage, { touch: 'shock' }); }
+		}
+		say(s, { type: 'volley', x: p.x, y: p.y });
+	},
+	chain(s, part) {
+		const p = s.fight.player, passed: number[] = [];
+		let from: { x: number; y: number } = p;
+		for (let i = 0; i < part.hits; i++) {
+			const e = nearest(s, from, i ? part.next : part.first, passed);
+			if (!e) break;
+			arc(s, from, e);
+			hit(s, e, part.damage, { touch: 'shock' });
+			e.stun = part.stun;
+			passed.push(e.id);
+			from = e;
+		}
+		if (!passed.length) p.specialWait = 0.6; // nothing in reach, so it isn't wasted
+	}
+};
+export const WEAPON_PARTS = Object.keys(DO) as WeaponPart['do'][];
+
+function run(s: Sim, parts: WeaponPart[] | undefined, release: Release = { charge: 0, harder: 1 }): void {
+	parts?.forEach((part, i) => (DO[part.do] as (s: Sim, part: WeaponPart, release: Release, index: number) => void)(s, part, release, i));
+}
+const weapon = (s: Sim) => s.content.weapons[s.run.weapon]!;
+
+export const moving = (s: Sim) => run(s, weapon(s).moving);
+
+/** Stopping: everything stored by moving goes off at once. */
+export function release(s: Sim): void {
+	const p = s.fight.player, { charge } = p, shove = gift(s, 'shove'), shock = gift(s, 'shoveShock');
+	run(s, weapon(s).stop, { charge, harder: 1 + gift(s, 'release') });
+	if (shove && charge > SHOVE.from) {
+		const reach = SHOVE.reach + SHOVE.each * shove;
+		say(s, { type: 'ring', x: p.x, y: p.y, reach });
+		for (const e of [...s.fight.growth]) {
+			const d = apart(e, p), kind = s.content.enemies[e.kind]!;
+			if (d >= reach + kind.size) continue;
+			if (!kind.rooted) { e.vx += (e.x - p.x) * SHOVE.force / (d || 1); e.vy += (e.y - p.y) * SHOVE.force / (d || 1); }
+			if (shock) { arc(s, p, e); hit(s, e, shock, { touch: 'shock', second: true }); }
+		}
+	}
+	p.charge = 0;
+}
+
+/** Standing still: the rest of a release, then steady fire. */
+export function standing(s: Sim, dt: number): void {
+	const p = s.fight.player;
+	if (p.still < 0.05 || p.thrown > 0) return;
+	const v = p.volley, part = v && weapon(s).stop?.[v.part];
+	if (v && part?.do === 'volley' && v.left > 0) {
+		if ((v.next -= dt) > 0) return;
+		const e = nearest(s, p, part.range);
+		v.next = part.every;
+		v.left--;
+		if (e) face(s, e);
+		shoot(s, (e ? aim(s, e) : p.face > 0 ? 0 : Math.PI) + (random(s.run) - 0.5) * part.spread, part.damage * v.harder, true);
+		say(s, { type: 'volley', x: p.x, y: p.y });
+		return;
+	}
+	p.volley = null;
+	p.fire -= dt;
+	run(s, weapon(s).standing);
+}
+
+export function special(s: Sim): void {
+	const p = s.fight.player, { wait, parts } = weapon(s).special;
+	if (p.specialWait > 0) return;
+	p.specialWait = wait * Math.max(0.2, 1 - gift(s, 'specialSooner'));
+	run(s, parts);
+	say(s, { type: 'special', x: p.x, y: p.y });
+}
+
+/** Shots in the air. They hit growth, and whatever in the room is in the way. One that breaks something carries on through it. */
+export function shots(s: Sim, dt: number): void {
+	const { fight } = s;
+	for (const shot of fight.shots) {
+		shot.x += shot.vx * dt;
+		shot.y += shot.vy * dt;
+		shot.left -= dt;
+		if (shot.x < 8 || shot.x > fight.width - 8 || shot.y < fight.top - 10 || shot.y > fight.bottom + 10) shot.left = 0;
+		for (const t of [...fight.things]) {
+			if (shot.left <= 0 || (t.health !== null && t.health <= 0) || !thing(s, t).stops?.includes('shots') || apart(shot, t) >= t.size + 2) continue;
+			if (!strikeThing(s, t, 'strike', shot.damage)) shot.left = 0;
+		}
+		for (const e of [...fight.growth]) {
+			if (shot.left <= 0 || e.health <= 0 || shot.passed.includes(e.id) || apart(shot, e) >= s.content.enemies[e.kind]!.size + 3) continue;
+			hit(s, e, shot.damage, { touch: 'strike', pushX: shot.vx * 0.13, pushY: shot.vy * 0.1 });
+			if (shot.through-- > 0) shot.passed.push(e.id); else shot.left = 0;
+		}
+	}
+	fight.shots = fight.shots.filter((shot) => shot.left > 0);
+}
+
+/** Bait: the growth goes for it, then it blows. */
+const BAIT = { wait: 13, lasts: 3.4, reach: 44, damage: 6 };
+export function throwBait(s: Sim): void {
+	const { fight } = s, p = fight.player;
+	if (p.baitWait > 0) return;
+	p.baitWait = BAIT.wait;
+	fight.bait = { x: Math.min(fight.width - 16, Math.max(16, p.x + p.dx * 46)), y: Math.min(fight.bottom - 4, Math.max(fight.top + 6, p.y + p.dy * 34)), left: BAIT.lasts };
+	say(s, { type: 'bait', x: fight.bait.x, y: fight.bait.y });
+}
+export function bait(s: Sim, dt: number): void {
+	const { bait: b } = s.fight;
+	if (!b || (b.left -= dt) > 0) return;
+	s.fight.bait = null;
+	say(s, { type: 'blast', x: b.x, y: b.y });
+	for (const e of [...s.fight.growth]) if (apart(e, b) < BAIT.reach + s.content.enemies[e.kind]!.size) hit(s, e, BAIT.damage);
+	blastThings(s, b.x, b.y, BAIT.reach, BAIT.damage);
+}

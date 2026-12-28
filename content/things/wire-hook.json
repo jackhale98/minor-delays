@@ -1,0 +1,15 @@
+{
+  "size": 6,
+  "stops": [
+    "shots"
+  ],
+  "health": 4,
+  "hurtBy": [
+    "strike",
+    "shock"
+  ],
+  "loosens": 1,
+  "breaks": [
+    { "do": "drop-wire", "lasts": 6, "swing": 70, "damage": 5 }
+  ]
+}

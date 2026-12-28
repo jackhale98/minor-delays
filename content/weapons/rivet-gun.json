@@ -1,0 +1,17 @@
+{
+  "name": "Rivet gun",
+  "text": "Moving loads rivets. Stop to fire them.",
+  "standing": [
+    { "do": "shoot", "damage": 1, "range": 190, "every": 0.46, "settling": 0.24 }
+  ],
+  "stop": [
+    { "do": "volley", "shots": 8, "damage": 1.5, "range": 200, "every": 0.055, "spread": 0.16 }
+  ],
+  "special": {
+    "name": "Ring",
+    "wait": 8,
+    "parts": [
+      { "do": "around", "shots": 18, "damage": 2.6, "through": 2 }
+    ]
+  }
+}

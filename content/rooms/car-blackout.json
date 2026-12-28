@@ -1,0 +1,17 @@
+{
+  "kind": "car",
+  "width": 448,
+  "top": 66,
+  "bottom": 159,
+  "name": "blackout",
+  "things": [
+    { "thing": "pole", "x": 118, "y": 112 },
+    { "thing": "pole", "x": 224, "y": 112 },
+    { "thing": "pole", "x": 330, "y": 112 },
+    { "role": "low-spot", "x": 280, "y": 92, "size": 20 },
+    { "role": "panel", "x": 170, "y": 142 },
+    { "role": "panel", "x": 278, "y": 142 },
+    { "role": "ceiling", "x": 330, "y": 88 }
+  ],
+  "dark": 0.86
+}

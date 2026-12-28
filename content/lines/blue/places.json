@@ -1,0 +1,16 @@
+[
+  {
+    "id": "tunnel",
+    "from": "place-bomnl",
+    "to": "place-mvbcl",
+    "open": false,
+    "madeOf": { "low-spot": "puddle" }
+  },
+  {
+    "id": "seaside",
+    "from": "place-aport",
+    "to": "place-wondl",
+    "open": true,
+    "madeOf": { "panel": "rotten-panel", "ceiling": "wire-hook" }
+  }
+]

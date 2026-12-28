@@ -1,0 +1,11 @@
+{
+  "name": "Galvanic rot",
+  "voice": "sparks",
+  "text": "With Arc weld and Corrode: corroded growth bursts.",
+  "max": 1,
+  "gives": { "rustBurst": 3 },
+  "needs": [
+    "arc-weld",
+    "corrode"
+  ]
+}

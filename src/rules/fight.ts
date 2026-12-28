@@ -1,0 +1,189 @@
+import { live, spawn, spits, wave } from './growth.ts';
+import { apart, arc, clamp, gift, hit, hurt, say } from './hits.ts';
+import { random } from './random.ts';
+import type { Fight, Input, Outcome, Player, Run, Sim } from './state.ts';
+import { inWater, keepOut, loosen, place, shockAt, surroundings } from './surroundings.ts';
+import { bait, moving, release, shots, special, standing, throwBait } from './weapons.ts';
+import type { FightContent } from './content.ts';
+
+/** The rules move in steps of a sixtieth of a second, however fast the screen is. */
+export const STEP = 1 / 60;
+const BUTTONS = ['dash', 'special', 'bait'] as const;
+const SPEED = { walk: 82, wade: 58, dash: 255 };
+/** How long a trip between stops lasts: a third of the real time, within reason. */
+export const rideLength = (seconds: number) => clamp(seconds / 3, 18, 60);
+
+const player = (x: number, y: number): Player => ({
+	x, y, vx: 0, vy: 0, dx: 1, dy: 0, face: 1, still: 9, moved: 0, charge: 0, trail: [], volley: null, fire: 0.4,
+	safe: 1, dashing: 0, thrown: 0, dashWait: 0, specialWait: 0, baitWait: 0, passed: []
+});
+
+/** Sets up a room. The place it's in fills the roles in its layout. */
+export function enter(content: FightContent, run: Run, room: string, where: number, more: Partial<Fight> = {}): Sim {
+	const r = content.rooms[room]!, { open, madeOf } = run.places[where]!, alert = run.alert ? content.shifts.alerts[run.alert.kind] : undefined;
+	const dark = r.dark ?? (open ? 0.34 : 0.48);
+	const fight: Fight = {
+		room, kind: r.kind, width: r.width, top: r.top, bottom: r.bottom, open, dark: alert?.dark ?? (open && r.darkOpen !== undefined ? r.darkOpen : dark), shorts: !!(r.shorts || alert?.shorts),
+		time: 0, pause: 0, player: player(r.width / 2, (r.top + r.bottom) / 2), growth: [], coming: [], shots: [], spits: [], things: [], wires: [], hearts: [], bait: null,
+		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, nests: 0, over: null, ending: 0, happened: [], pressed: { dash: false, special: false, bait: false }, ...more
+	};
+	run.fight = fight;
+	const s: Sim = { content, run, fight };
+	for (const spot of r.things) {
+		const kind = spot.thing ?? madeOf[spot.role!];
+		if (kind) place(s, kind, spot.x, spot.y, spot.size);
+	}
+	return s;
+}
+
+export function step(s: Sim, input: Input): void {
+	const { fight } = s, dt = STEP;
+	fight.happened = [];
+	const { pressed } = fight;
+	for (const button of BUTTONS) pressed[button] ||= !!input[button];
+	// Everything freezes for a moment on a big hit. A button pressed then still counts.
+	if (fight.pause > 0) { fight.pause -= dt; return; }
+	fight.time += dt;
+	const push = Math.min(1, Math.hypot(input.x, input.y));
+	you(s, { ...input, ...pressed }, push, dt);
+	for (const button of BUTTONS) pressed[button] = false;
+	for (const e of [...fight.growth]) if (e.health > 0) live(s, e, dt, push);
+	shots(s, dt);
+	spits(s, dt);
+	surroundings(s, dt);
+	bait(s, dt);
+	if (fight.shorts && !fight.over) shorts(s, dt);
+	fight.growth = fight.growth.filter((e) => e.health > 0);
+	for (const h of fight.hearts) h.left -= dt;
+	fight.hearts = fight.hearts.filter((h) => h.left > 0);
+	for (const m of fight.coming) if ((m.left -= dt) <= 0) spawn(s, m.kind, m.x, m.y, { stun: 0.25 });
+	fight.coming = fight.coming.filter((m) => m.left > 0);
+	if (fight.braking > 0 && (fight.braking -= dt) <= 0) brake(s);
+	if (fight.lurch > 0) fight.lurch -= dt;
+	if (fight.over) fight.ending -= dt;
+	else ROOMS[fight.kind](s, input, dt);
+}
+
+function you(s: Sim, input: Input, push: number, dt: number): void {
+	const { run, fight } = s, p = fight.player, wants = push > 0.22;
+	for (const k of ['safe', 'dashWait', 'specialWait', 'baitWait', 'thrown'] as const) if (p[k] > 0) p[k] -= dt;
+	if (!fight.over) { if (input.special) special(s); if (input.bait) throwBait(s); }
+	if (wants) { const d = Math.hypot(input.x, input.y); p.dx = input.x / d; p.dy = input.y / d; }
+	if (input.dash && p.dashWait <= 0 && p.thrown <= 0) {
+		Object.assign(p, { dashing: 0.17, dashWait: 1, charge: Math.min(1, p.charge + 0.3), passed: [] });
+		say(s, { type: 'dash', x: p.x, y: p.y });
+	}
+	const doorway = fight.kind === 'platform' && input.doors && atDoor(s);
+	const go = (vx: number, vy: number) => {
+		p.x += vx * dt;
+		p.y += vy * dt;
+		keepOut(s, p, 4);
+		p.x = clamp(p.x, 14, fight.width - 14);
+		p.y = clamp(p.y, fight.top + (doorway ? -10 : 4), fight.bottom - 1);
+	};
+	let walking = false;
+	if (p.dashing > 0) {
+		p.dashing -= dt;
+		walking = true;
+		go(p.dx * SPEED.dash, p.dy * SPEED.dash * 0.84);
+		const shock = gift(s, 'dashShock');
+		if (shock) for (const e of [...fight.growth]) if (!p.passed.includes(e.id) && apart(e, p) < 18 + s.content.enemies[e.kind]!.size) { p.passed.push(e.id); arc(s, p, e); hit(s, e, shock, { touch: 'shock' }); }
+	} else if (p.thrown <= 0 && wants && !fight.over) {
+		const speed = (inWater(s, p) ? SPEED.wade : SPEED.walk) * push;
+		walking = true;
+		go(p.dx * speed, p.dy * speed * 0.86);
+		if (Math.abs(p.dx) > 0.2) p.face = p.dx > 0 ? 1 : -1;
+	}
+	p.vx *= Math.exp(-7 * dt);
+	p.vy *= Math.exp(-7 * dt);
+	if (Math.abs(p.vx) + Math.abs(p.vy) > 3) go(p.vx, p.vy);
+	if (walking) {
+		const before = p.charge;
+		p.still = 0;
+		p.moved += dt;
+		p.volley = null;
+		p.charge = Math.min(1, p.charge + dt / 1.15 * s.content.shifts.kinds[run.kind]!.charging * (1 + gift(s, 'charging')));
+		if (p.charge >= 1 && before < 1) say(s, { type: 'full', x: p.x, y: p.y });
+		moving(s);
+	} else {
+		if (p.still === 0 && p.moved > 0.1) release(s);
+		p.still += dt;
+		p.moved = 0;
+	}
+	if (!fight.over) standing(s, dt);
+	for (const h of fight.hearts) if (apart(h, p) < 13) {
+		h.left = 0;
+		run.health = Math.min(run.full, run.health + 1);
+		say(s, { type: 'heal', x: h.x, y: h.y });
+	}
+}
+
+/** The driverless train brakes. Stand still and you're braced. On the move, you go with it, like everything else. */
+function brake(s: Sim): void {
+	const { run, fight } = s, p = fight.player, way = run.direction ? 1 : -1, damage = gift(s, 'brakeHit');
+	fight.lurch = 0.6;
+	say(s, { type: 'brake', x: p.x, y: p.y });
+	for (const e of [...fight.growth]) {
+		e.vx += way * 330;
+		e.stun = Math.max(e.stun, 0.6);
+		e.thrown = true;
+		if (damage) hit(s, e, damage, { second: true });
+	}
+	loosen(s);
+	if (p.still < 0.12 && p.dashing <= 0) { p.vx += way * 300; p.thrown = 0.5; p.charge = 0; p.trail = []; } else p.charge = 1;
+}
+const warn = (s: Sim) => { s.fight.braking = 1; say(s, { type: 'warning', x: s.fight.player.x, y: s.fight.player.y }); };
+
+/** Patches of live floor: a warning, then a second and a half of current. */
+function shorts(s: Sim, dt: number): void {
+	const { run, fight } = s, p = fight.player;
+	if ((fight.nextSpark -= dt) < 0) {
+		fight.nextSpark = 2.4;
+		fight.sparks.push({ x: clamp(p.x + (random(run) - 0.5) * 120, 24, fight.width - 24), y: fight.top + 10 + random(run) * (fight.bottom - fight.top - 18), left: 2.6, hit: false });
+	}
+	for (const spark of fight.sparks) {
+		spark.left -= dt;
+		if (spark.left >= 1.5) continue;
+		if (!spark.hit) { spark.hit = true; shockAt(s, spark.x, spark.y); }
+		if (Math.hypot(p.x - spark.x, (p.y - spark.y) * 1.5) < 18) hurt(s, spark);
+		for (const e of [...fight.growth]) if (apart(e, spark) < 18) hit(s, e, 0.1, { place: true });
+	}
+	fight.sparks = fight.sparks.filter((spark) => spark.left > 0);
+}
+
+const atDoor = ({ content, fight }: Sim) => (content.rooms[fight.room]!.doors ?? []).some((x) => Math.abs(fight.player.x - x) < 13);
+function finish(s: Sim, over: Outcome, ending: number): void { s.fight.over = over; s.fight.ending = ending; }
+
+/** How each kind of room goes, and what ends it. */
+const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> = {
+	car(s, _, dt) {
+		const { run, fight } = s, gone = fight.length - (fight.left -= dt);
+		if (fight.left > 3 && (fight.nextWave -= dt) < 0) {
+			fight.nextWave = 6;
+			wave(s, Math.round((2.6 + run.stops * 0.6) * s.content.shifts.kinds[run.kind]!.growth * fight.load));
+		}
+		if (fight.jolt !== null && gone > fight.jolt) { fight.jolt = null; warn(s); }
+		if (fight.left < 1 && !fight.stopping) { fight.stopping = true; warn(s); }
+		if (fight.left < -0.6 && !fight.growth.length && !fight.coming.length) finish(s, 'arrived', 0.5);
+	},
+	platform(s, input, dt) {
+		const { fight } = s, p = fight.player;
+		if (input.tunnels) { if (p.x < 18 || p.x > fight.width - 18) finish(s, p.x < 18 ? 'walked-down' : 'walked-up', 0); return; }
+		fight.waited += dt;
+		if ((fight.nextWave -= dt) < 0) { fight.nextWave = 7.5; wave(s, 1 + Math.min(4, Math.floor(fight.waited / 25))); }
+		if (input.doors && p.y < fight.top + 1 && atDoor(s)) finish(s, 'boarded', 0);
+	},
+	tunnel(s) {
+		const { run, fight } = s, along = fight.player.x / fight.width;
+		if ((run.direction ? along : 1 - along) > 0.975) finish(s, 'arrived', 0.3);
+	},
+	station(s) {
+		const { fight } = s;
+		if (fight.nests > 0) return;
+		for (const e of fight.growth) say(s, { type: 'die', id: e.id, kind: e.kind, x: e.x, y: e.y });
+		Object.assign(fight, { growth: [], spits: [], coming: [], wires: [] });
+		fight.player.safe = 99;
+		say(s, { type: 'lit', x: fight.player.x, y: fight.player.y });
+		finish(s, 'lit', 3);
+	}
+};

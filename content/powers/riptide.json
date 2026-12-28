@@ -1,0 +1,7 @@
+{
+  "name": "Riptide",
+  "voice": "harbormaster",
+  "text": "Your Power button is ready 33% sooner.",
+  "max": 2,
+  "gives": { "specialSooner": 0.33 }
+}

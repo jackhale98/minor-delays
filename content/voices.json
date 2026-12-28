@@ -1,0 +1,5 @@
+{
+  "sparks": { "name": "Sparks", "color": "#ffd23f" },
+  "harbormaster": { "name": "Harbormaster", "color": "#54d6d0" },
+  "old-rust": { "name": "Old Rust", "color": "#ff9a5c" }
+}

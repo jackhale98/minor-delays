@@ -1,0 +1,7 @@
+{
+  "name": "Undertow",
+  "voice": "harbormaster",
+  "text": "Each release shoves the growth back.",
+  "max": 2,
+  "gives": { "shove": 1 }
+}

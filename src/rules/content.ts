@@ -1,0 +1,150 @@
+// What the files in content/ look like, as far as the fight is concerned. Weapons, powers, enemies and places are built from the
+// parts below. A new idea adds a part here, and from then on any file can use it.
+
+/** How a hit lands, which decides what it does to the place it lands in. Surroundings has the table. */
+export type Touch = 'shock' | 'strike';
+
+export type WeaponPart =
+	/** Fires at the nearest growth. Speeds up by `settling` seconds a shot as you stay put. */
+	| { do: 'shoot'; damage: number; range: number; every: number; settling: number }
+	/** Fires off everything you've loaded, as many shots as you're charged for. */
+	| { do: 'volley'; shots: number; damage: number; range: number; every: number; spread: number }
+	/** Fires in every direction. Each shot carries on through this many growths. */
+	| { do: 'around'; shots: number; damage: number; through: number }
+	/** Shocks the nearest growth. */
+	| { do: 'zap'; damage: number; range: number; every: number }
+	/** Lays a trail where you walk, for `set-off` to use. */
+	| { do: 'trail'; length: number; gap: number }
+	/** Sets the trail off, harder the more you're charged. */
+	| { do: 'set-off'; damage: number; charged: number; reach: number }
+	/** Jumps from growth to growth, stunning each. */
+	| { do: 'chain'; damage: number; hits: number; first: number; next: number; stun: number };
+
+export interface Weapon {
+	name: string;
+	text: string;
+	moving?: WeaponPart[];
+	standing?: WeaponPart[];
+	stop?: WeaponPart[];
+	special: { name: string; wait: number; parts: WeaponPart[] };
+}
+
+/** What powers can change. A power's file says how much of each it gives, for each time it's taken. */
+export const GIFTS = {
+	jumps: 'how many more growths a hit jumps to',
+	charging: 'how much faster moving charges you',
+	dashShock: 'damage from dashing past',
+	shove: 'pushes growth back on release, further each time',
+	health: 'more health',
+	specialSooner: 'how much sooner the Power button is ready',
+	rust: 'damage a second for three seconds after a hit',
+	slam: 'more damage to growth the brakes throw into something',
+	brakeHit: 'damage to all growth when the train brakes',
+	release: 'how much harder a release hits',
+	shots: 'more shots in a release',
+	trail: 'a longer trail',
+	shoveShock: 'damage from a shove',
+	rustBurst: 'damage around a corroded growth when it dies'
+} as const;
+export type Gift = keyof typeof GIFTS;
+
+export interface Power {
+	name: string;
+	voice: string;
+	text: string;
+	max: number;
+	gives: Partial<Record<Gift, number>>;
+	/** Only offered once you have all of these. */
+	needs?: string[];
+	/** No use on foot. */
+	riding?: boolean;
+}
+
+export type Behavior =
+	/** Comes straight for you, weaving. */
+	| { do: 'chase'; speed: number; perStop: number; weave: number }
+	/** Creeps up, winds up, then rushes. Can leave something behind it, and can shock the place it rushes from. */
+	| { do: 'lunge'; speed: number; range: number; windup: number; rush: number; lasts: number; rest: number; leaves?: string; shocks?: boolean }
+	/** Keeps its distance and spits. Fans its shots at someone who has stood still for a while. */
+	| { do: 'spit'; near: number; far: number; speed: number; strafe: number; windup: number; every: number; spitSpeed: number; fan: number; fanAfter: number }
+	/** Stays put, brings up more growth, and throws out rings. */
+	| { do: 'breed'; every: number; crowd: number; ring: number; ringEvery: number; ringRange: number; spitSpeed: number };
+
+/** How common it is somewhere, out of all the growth found there, once every condition holds. */
+export interface Found { share: number; perStop?: number; stops?: number; orRide?: number; wait?: number }
+
+export interface Enemy {
+	health: number;
+	size: number;
+	/** The chance of leaving health behind. */
+	drops: number;
+	/** Current in the water doesn't hurt it. */
+	swims?: boolean;
+	/** Can't be pushed. */
+	rooted?: boolean;
+	behavior: Behavior;
+	found: Partial<Record<RoomKind, Found[]>>;
+}
+
+export type Breaking =
+	/** Flies apart, striking growth nearby. */
+	| { do: 'splinter'; damage: number; reach: number }
+	/** Lets a live wire down, which swings across the floor. */
+	| { do: 'drop-wire'; lasts: number; swing: number; damage: number };
+
+/** Something in a room. What it does in a fight follows from these properties and nothing else. */
+export interface Thing {
+	size: number;
+	/** Nobody can walk through it. */
+	solid?: boolean;
+	/** What it stops in the air. */
+	stops?: ('shots' | 'spit')[];
+	/** Carries current, and slows you down. */
+	wet?: boolean;
+	/** Breaks after taking this much. Without it, it can't be broken. */
+	health?: number;
+	hurtBy?: Touch[];
+	/** How much each braking takes off its health. */
+	loosens?: number;
+	breaks?: Breaking[];
+}
+
+/** Where a thing goes. A `role`, such as "panel", is filled by whatever the line says its places are made of, or left out. */
+export type Spot = { x: number; y: number; size?: number } & ({ thing: string; role?: undefined } | { role: string; thing?: undefined });
+
+export type RoomKind = 'car' | 'platform' | 'tunnel' | 'station';
+export interface Room {
+	kind: RoomKind;
+	name?: string;
+	width: number;
+	top: number;
+	bottom: number;
+	things: Spot[];
+	dark?: number;
+	darkOpen?: number;
+	/** Patches of floor turn live. */
+	shorts?: boolean;
+	/** Growth that's more common in this one. */
+	joins?: ({ enemy: string } & Found)[];
+	/** The growth to burn out in a station. */
+	nests?: string;
+	/** Where a train's doors line up with a platform. */
+	doors?: number[];
+}
+
+export interface ShiftKind { name: string; text: string; growth: number; toughness: number; speed: number; charging: number }
+export interface LoadKind { name: string; growth: number; powers: number }
+export interface AlertEffect { name: string; text: string; dark?: number; ride?: number; shorts?: boolean }
+
+/** A stretch of a line, and what its places are made of. */
+export interface Place { id: string; from: string; to: string; open: boolean; madeOf: Record<string, string> }
+
+export interface FightContent {
+	weapons: Record<string, Weapon>;
+	powers: Record<string, Power>;
+	enemies: Record<string, Enemy>;
+	things: Record<string, Thing>;
+	rooms: Record<string, Room>;
+	voices: Record<string, { name: string; color: string }>;
+	shifts: { kinds: Record<string, ShiftKind>; loads: Record<string, LoadKind>; alerts: Record<string, AlertEffect> };
+}

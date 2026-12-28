@@ -5,8 +5,9 @@
   "engines": { "node": ">=22.18" },
   "scripts": {
     "check": "tsc --noEmit",
-    "test": "vitest run",
-    "line": "node scripts/make-line.mjs"
+    "test": "vitest run --dir tests",
+    "line": "node scripts/make-line.mjs",
+    "bots": "node scripts/bots.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
