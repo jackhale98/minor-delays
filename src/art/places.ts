@@ -19,6 +19,15 @@ export interface Layout {
 	past?: { left?: string[]; right?: string[] };
 	/** Things that look different at this station, by the drawing they use instead. */
 	looks?: Record<string, string>;
+	/** The row where the floor of the platform across the tracks starts, if there is one. */
+	across?: number;
+}
+/** What people bring with them, whichever station is home. Each piece turns up once enough stations are lit. */
+export interface Camp {
+	/** With `across`, it stands on the far platform, and `y` is counted from there. A station without one goes without the piece. */
+	pieces: { draw: string; x: number; y: number; lit: number; across?: boolean }[];
+	/** What the things there look like by then. The last that fits is used. With `dark`, only while the lights are out. */
+	looks: { thing: string; draw: string; lit: number; dark?: boolean }[];
 }
 /** One way for a room to have turned out. Every list is a deck. Each room shuffles it and takes what it needs from the top, so nothing turns up in it twice. */
 export interface Kind {
@@ -172,6 +181,14 @@ export function calls(room: Layout | Kit): string[] {
 	// Every bay and door is dealt out, so those two are kinds of slot and not drawings.
 	const slots = room.ways.flat().filter((s) => s !== 'bay' && s !== 'door'), finds = Object.values(room.finds ?? {}).flatMap((f) => calls({ width: room.width, floor: [], ...f }));
 	return [...new Set([...room.floor, ...slots, ...Object.values(room.lamps), ...kinds.flatMap((names) => names.split('+')), ...finds])];
+}
+/** A station with people living in it. */
+export function settle(layout: Layout, camp: Camp, sheet: Record<string, Frame>, lit: number, dark = false): Layout {
+	const here = camp.pieces.filter((p) => p.lit <= lit && (!p.across || layout.across !== undefined));
+	return {
+		...layout, looks: { ...layout.looks, ...Object.fromEntries(camp.looks.filter((l) => l.lit <= lit && (dark || !l.dark)).map((l) => [l.thing, l.draw])) },
+		also: [...(layout.also ?? []), ...here.map(({ draw, x, y, across }) => ({ draw, x, y: across ? layout.across! - sheet[draw]!.rows.length + y : y }))]
+	};
 }
 /** Every drawing in a folder of sheets, by name. */
 export function together(sheets: Sheet[]): Record<string, Frame> {

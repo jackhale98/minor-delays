@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { art } from '../src/art/index.ts';
 import { compose, deal, type Kit, type Layout } from '../src/art/places.ts';
 import { fightContent } from '../src/content/index.ts';
-import { dress } from '../src/drawing/dress.ts';
+import { dress, dressTrain } from '../src/drawing/dress.ts';
 import { settled } from '../src/rules/random.ts';
 import type { Where } from '../src/drawing/rooms.ts';
 import { start } from './rules.ts';
@@ -66,10 +66,36 @@ describe('the stations', () => {
 			for (const id of Object.values(layout.looks ?? {})) expect(Object.keys(art.things)).toContain(id);
 		}
 	});
+	const { run } = start(), from = run.stations.filter((_, i) => i !== run.home), at = (id: string, kind = 'platform') => { run.at = run.stations.indexOf(id); return dress(art, { kind } as Where, run); };
 	test('a platform is dressed by the station it\'s at, and one without drawings is a plain one', () => {
-		const { run } = start(), where = { kind: 'platform' } as Where;
-		for (const at of run.stations) { run.at = run.stations.indexOf(at); expect(dress(art, where, run)?.sheet).toBe(art.rooms[at] ? art.places[at] : undefined); }
-		run.at = run.stations.indexOf('place-state');
-		expect(dress(art, where, run)).toBeNull();
+		for (const id of from) expect(at(id)?.sheet).toBe(art.rooms[id] ? art.places[id] : undefined);
+		expect(at(run.stations.find((id) => !art.rooms[id])!)).toBeNull();
+	});
+	test('people move in wherever home is, more of them as stations come back, and stay put when the lights go out', () => {
+		const { home, lit } = run;
+		for (const id of Object.keys(art.rooms).filter((id) => run.stations.includes(id))) {
+			run.home = run.stations.indexOf(id);
+			let before = art.rooms[id]!.platform as Layout;
+			for (let n = 0; n < run.stations.length; n++) {
+				run.lit = run.stations.filter((other) => other !== id).slice(0, n);
+				const on = at(id, 'home')!, off = at(id)!;
+				expect(on.layout.also!.slice(0, before.also?.length)).toEqual(before.also ?? []);
+				expect([on.bright, off.bright, off.layout.also, off.layout.bays]).toEqual([true, false, on.layout.also, on.layout.bays]);
+				for (const { draw, y } of on.layout.also!) expect(y + on.sheet[draw]!.rows.length).toBeLessThanOrEqual(180);
+				before = on.layout;
+			}
+			// Only a station with a platform across the tracks has anybody on it.
+			expect(before.also!.some((p) => p.draw === 'tent')).toBe(before.across !== undefined);
+		}
+		Object.assign(run, { home, lit });
+	});
+	test('a train\'s doors are where the platform says they are, open or shut', () => {
+		const doors = fightContent.rooms.platform!.doors, trains = dressTrain(art, run)!;
+		for (const { layout, sheet } of trains) {
+			const wide = layout.bays.map(([bay]) => sheet[bay!]!.rows[0]!.length), middle = (i: number) => wide.slice(0, i).reduce((sum, w) => sum + w, 0) + wide[i]! / 2;
+			expect(wide.reduce((sum, w) => sum + w, 0)).toBe(fightContent.rooms.platform!.width);
+			expect(doors!.every((d) => wide.some((_, i) => middle(i) === d))).toBe(true);
+		}
+		expect(trains[0]!.layout.bays.flatMap((bay, i) => (bay[0] === trains[1]!.layout.bays[i]![0] ? [] : [i]))).toHaveLength(doors!.length);
 	});
 });

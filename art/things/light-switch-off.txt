@@ -1,0 +1,53 @@
+# The same switch with its handle down.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 2
+hides 13
+
+[whole]
+.............kk.............
+............kaak............
+...........kawwak...........
+.........kkkaaaakkk.........
+.........kkkkkkkkkk.........
+.kkkkkkkkkkkkkkkkkkkkkkkkkk.
+.kykkkkyyyykkkkyyyykkkkyyyk.
+.kyykkkkyyyykkkkyyyykkkkyyk.
+.kyyykkkkyyyykkkkyyyykkkkyk.
+.kyyykkkkkkkkkkkkkkkkkkkkkk.
+.kkyykmmmmmmmmmmmmmmmmkkkkk.
+.kkkykmgggggggggggggGGkykkk.
+.kkkkkmgggggggggggggGGkyykk.
+.kkkkkmgkkkkkggkkkkkGGkyyyk.
+.kykkkmgkccckggkccckGGkyyyk.
+.kyykkmgkccckggkccckGGkkyyk.
+.kyyykmgkccckggkccckGGkkkyk.
+.kyyykmgkkkkkggkkkkkGGkkkkk.
+.kkyykmgggggggggggggGGkkkkk.
+.kkkykmgggggggggggggGGkykkk.
+.kkkkkmgggggggggggggGGkyykk.
+.kkkkkmgggggggggggggGGkyyyk.
+.kykkkmgggggggggggggGGkyyyk.
+.kyykkmgggggggggggggGGkkyyk.
+.kyyykmgggggggggggggGGkkkyk.
+.kyyykmgggggggggggggGGkkkkk.
+.kkyykmgggggggggggggGGkkkkk.
+.kkkykmgkkkkkggkkkkkGGkykkk.
+.kkkkkmgkccckggkccckGGkyykk.
+.kkkkkmgkkOkkggkkOkkGGkyyyk.
+.kykkkmgkkOkkggkkOkkGGkyyyk.
+.kyykkmgkkOkkggkkOkkGGkkyyk.
+.kyyykGGGkOkGGGGkOkGGGkkkyk.
+.kyyykkkkkkkkkkkkkkkkkkkkkk.
+.kkyykooooooooooooooookkkkk.
+.kkkykOoooooooooOOOOOOkykkk.
+.kkkkkOOOOOOOOOOOOOOOOkyykk.
+.kkkkkOOOOOOOOOOOOOOOOkkkkk.
+.....kkkkkkkkkkkkkkkkkk.....
+............kGGk............
+............kGGk............
+............kGGk............
+............kGGk............
+........kggggggggggk........
+........kGGGGGGGGGGk........
+........kkkkkkkkkkkk........

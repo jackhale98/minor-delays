@@ -1,0 +1,53 @@
+# The workbench at home with everything on it.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 2
+hides 22
+
+[whole]
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.
+.kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk.
+.kccCcccCcccCcccCcccCcccCcccCcccCcccCcccCcccCCk.
+.kccccccccccccccccccckkkkcccckkkkkkkkccccccccCk.
+.kcccckkkkkkkcccccckkccckkccckgggGGGkcckkckkcCk.
+.kccckgggggGGkkkcckccCkkCckcckGGGGGGkckgkcgkcCk.
+.kccckgMMMMMGGGgkckcCkcckCckckkkCCkkkckggggkcCk.
+.kccckGGGGGGGkkkcckcCkcckCckccckcCkcccckGGkccCk.
+.kcccckYYkGGkccccckccCkkCckcccckcCkcccckgGkccCk.
+.kcccckYYkckccccccckkccckkccccckcCkcccckgGkccCk.
+.kccckYYkccccccccccckNnkkcccccckcCkcccckgGkccCk.
+.kccckkkkccccccccccckNnkccccccckcCkcccckkkkccCk.
+.kcccccccccccccccccckNnkccccccckkkkccccccccccCk.
+.kcccccccccccccccccckkkkcccccccccccccccccccccCk.
+.kcccccccccccccccccccccccccccccccccccccccccccCk.
+.kcccccccccccccccccccccccccccccccccccccccccccCk.
+.kcccckcccccckcccccckcccccckcccccckccccccccccCk.
+.kccckkkcccckkkcccckkkcccckkkcccckkkcccccccccCk.
+.kcckgggkcckgggkcckgggkcckgggkcckgggkccccccccCk.
+.kcckyyYkcckTTtkcckuuUkcckwwMkcckooOkckkkkkkkCk.
+.kcckyYYkcckTttkcckuUUkcckwMMkcckoOOkkggGkgGGkk.
+.kcckkkkkcckkkkkcckkkkkcckkkkkcckkkkkkGGGkGGGkkk
+.kcccccccccccccccccccccccccccccccccccckGGkGGkGgk
+.kcccccccccccccccccccccccccccccccccccckkGGGkkkkk
+.kccCcccCcccCcccCcccCcccCcccCcccCcccCcckGGkcCCk.
+.kcccccccccccccccccccccccccccccccccccckkkkkkcCk.
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkGGGGGGkkkk
+kcccccccccccccccccccccccccccccccccccccccccccccck
+kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCk
+kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCk
+kBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+..kCBBBBBBBBBBBBkkkkkkkkkkkkkkkkCBBBBBBBBBBBBk..
+..kCcccccccccccBkKKKKKKKKKKKKKKkCcccccccccccBk..
+..kCCCCkkkkCCCCBkKKKKKKKKKKkkkkkCCCCkkkkCCCCBk..
+..kCCCCCCCCCCCCBkKKKKKKKKKKkNnkkCCCCCCCCCCCCBk..
+..kCCCCCCCCCCCCBkKKKKkkkKKKkNnkkCCCCCCCCCCCCBk..
+..kCBBBBBBBBBBBBkKkkkkkkkkkkNnkkCBBBBBBBBBBBBk..
+..kCBBBBBBBBBBBBkKkoooooookkNnkkCBBBBBBBBBBBBk..
+..kCcccccccccccBkKkOOOOOOOkkNnkkCcccccccccccBk..
+..kCCCCkkkkCCCCBkKkOOOOOOOkkNnkkCCCCkkkkCCCCBk..
+..kCCCCCCCCCCCCBkKkOOOOOOOkkNnkkCCCCCCCCCCCCBk..
+..kCCCCCCCCCCCCBkKkkkkkkkkkkkkkkCCCCCCCCCCCCBk..
+..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..
+..kkkk....................................kkkk..
+..kkkk....................................kkkk..
