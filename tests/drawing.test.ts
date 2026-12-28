@@ -17,8 +17,9 @@ describe('the art', () => {
 		delete broken.enemies.eel!.frames.move1;
 		broken.enemies.crawler!.frames.move1!.rows[0] = 'P?';
 		broken.people['track-walker']!.frames.walk1!.notes.weapon![0] = 'sideways';
+		broken.people['track-walker']!.frames.walk2!.notes.lantern = ['upside-down', 1, 1];
 		const said = checkArt(broken, more).join('\n');
-		for (const text of ['There\'s no art/weapons/hammer.txt', 'art/enemies/eel: it needs a frame called [move1]', 'aren\'t all the same length', '? isn\'t in the palette', 'holds a weapon "sideways"']) expect(said).toContain(text);
+		for (const text of ['There\'s no art/weapons/hammer.txt', 'art/enemies/eel: it needs a frame called [move1]', 'aren\'t all the same length', '? isn\'t in the palette', 'holds a weapon "sideways"', 'carries a lantern "upside-down"']) expect(said).toContain(text);
 	});
 	test('a file is notes, then frames with notes of their own', () => {
 		expect(readSheet('# hello\nfeet 24\n\n[a]\nweapon down 3 -4\n.k\nkk\n[b]\nk')).toEqual({ notes: { feet: [24] }, frames: { a: { notes: { weapon: ['down', 3, -4] }, rows: ['.k', 'kk'] }, b: { notes: {}, rows: ['k'] } } });
@@ -81,6 +82,20 @@ describe('which frame she\'s in', () => {
 		expect([...lights]).toEqual(['full', 'more', 'some', 'low']);
 		expect(frames).toContain('fire2');
 		expect(frames).toContain('fire3');
+	});
+	test('the weapon comes up before the first shot and goes down after the last', () => {
+		const { s, go, p } = watching(), seen: string[] = [];
+		put(s, 'crawler', p.x + 100, p.y, { health: 1e6, full: 1e6 });
+		const look = (steps: number) => { for (let i = 0; i < steps; i++) { const [name] = go(STEP / 2).frames; if (seen.at(-1) !== name) seen.push(name!); } };
+		go(1.3, { x: 1, y: 0 });
+		look(12);
+		expect(seen.slice(0, 2)).toEqual(['raise', 'fire2']);
+		f(s).growth = [];
+		look(150);
+		const last = seen.lastIndexOf('raise');
+		expect(seen.slice(last - 1, last + 2)).toEqual([expect.stringMatching(/^fire/), 'raise', expect.stringMatching(/^stand/)]);
+		// Never between shots.
+		expect(seen.filter((name) => name === 'raise')).toHaveLength(2);
 	});
 	test('a hit knocks her back, facing what hit her, and doesn\'t touch the lantern', () => {
 		for (const side of [1, -1]) {

@@ -57,7 +57,9 @@ export class Sprites {
 			layers.push({ rows: frame.rows, x: 0, y: 0 });
 			if (lantern) {
 				const { frames, notes } = this.art.tools.lantern!;
-				layers.push({ rows: frames[pose.light]!.rows, x: Number(lantern[0]) - note(notes, 'pin', 0), y: Number(lantern[1]) - note(notes, 'pin', 0, 1) });
+				// A frame can ask for its own drawing of the lantern, such as one that's flying. Otherwise it shows the charge.
+				const own = typeof lantern[0] === 'string' ? frames[lantern[0]] : undefined, [x, y] = own ? lantern.slice(1) : lantern, f = own ?? frames[pose.light]!, at = f.notes.pin ? f.notes : notes;
+				layers.push({ rows: f.rows, x: Number(x) - note(at, 'pin', 0), y: Number(y) - note(at, 'pin', 0, 1) });
 			}
 			return stack(layers.map((l) => ({ ...l, x: l.x - feet, y: l.y - floor })), 'k');
 		}, pose.left, look);
