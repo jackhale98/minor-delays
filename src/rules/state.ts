@@ -62,7 +62,7 @@ export interface Growth {
 	/** Something's sent it flying: what it does to itself when it lands, and to anything rooted it lands on. */
 	flung?: { damage: number; harm: number };
 	/** Running laps: how far round it is, its health a moment ago, and for how many seconds. `loose` is how many more seconds it isn't, and goes for her instead. */
-	lap?: { far: number; health: number; ran: number }; loose?: number;
+	lap?: { far: number; health: number; ran: number }; loose?: number; /** It's gone over, and hasn't got up yet. */ down?: boolean;
 	/** Going around whatever held it up: which thing it's at the edge of now, which way around, how close it has to get before that counts as past it, and for how long so far. `over` is climbing over it instead, because there was no way around. */
 	round?: { thing: number; way: 1 | -1; within: number; spent: number; over: boolean };
 }

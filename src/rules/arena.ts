@@ -101,6 +101,7 @@ function sideOf(c: Course, far: number, at: At): number { const on = c.at(far), 
 export function stride(s: Sim, e: Growth, dt: number): [number, number] | null {
 	const here = track(s.fight), { rooted, size } = s.content.enemies[e.kind]!, p = s.fight.player;
 	if (!here || rooted || e.stage > 0) return null;
+	e.down = false;
 	if (e.loose && (e.loose -= dt) > 0) return null;
 	const { part } = here, c = Course.of(part.around), { far, off } = c.near(e), room = part.wide / 2 - size / 2;
 	let pace = part.speed * RUN.joins, side = ((e.id * 7) % 5 - 2) / 2 * room;
@@ -118,7 +119,7 @@ export function stride(s: Sim, e: Growth, dt: number): [number, number] | null {
 /** Over it goes, and slides. It's in the way until it's up. */
 function fall(s: Sim, e: Growth, part: Part<'laps'>): void {
 	const on = Course.of(part.around).at(e.lap!.far);
-	Object.assign(e, { lap: undefined, loose: 0, stun: Math.max(e.stun, part.down), vx: on.dx * part.way * part.speed, vy: on.dy * part.way * part.speed });
+	Object.assign(e, { lap: undefined, loose: 0, down: true, stun: Math.max(e.stun, part.down), vx: on.dx * part.way * part.speed, vy: on.dy * part.way * part.speed });
 	say(s, { type: 'slam', id: e.id, kind: e.kind, x: e.x, y: e.y });
 	hit(s, e, part.damage, { place: true });
 }

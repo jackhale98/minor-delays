@@ -2,7 +2,7 @@ import type { Art } from '../art/check.ts';
 import { note, type Palette, type Sheet } from '../art/grids.ts';
 import { beside, Course, rider } from '../rules/arena.ts';
 import type { ArenaPart } from '../rules/content.ts';
-import type { ArenaHere, Fight } from '../rules/state.ts';
+import type { ArenaHere, Fight, Growth } from '../rules/state.ts';
 import { TILT } from '../rules/surroundings.ts';
 import { block, type Canvas, dice } from './paint.ts';
 import { blank } from './sprites.ts';
@@ -106,9 +106,14 @@ export class Arena {
 			g.globalAlpha = 1;
 		}
 	}
+	/** Three sparks going round over something that's gone over. */
+	#dazed(e: Growth, time: number): void {
+		for (let i = 0; i < 3; i++) { const turn = (this.calm ? 0 : time * 5) + i * Math.PI * 2 / 3, x = e.x + Math.cos(turn) * 10, y = e.y - 9 + Math.sin(turn) * 3; block(this.g, this.art.palette.k!, x - 1, y - 1, 4, 4); block(this.g, this.art.palette[i ? 'w' : 'y']!, x, y, 2, 2); }
+	}
 	/** What stands on the floor, and how far down the room it is. */
 	standing(fight: Fight): [number, () => void][] {
 		return fight.arena.flatMap((here): [number, () => void][] => {
+			if (is(here, 'laps')) return fight.growth.filter((e) => e.down && e.stun > 0).map((e) => [e.y + 0.5, () => this.#dazed(e, fight.time)]);
 			if (!is(here, 'circles')) return [];
 			const { x, y, dx, dy } = rider(here), turn = Math.round(Math.atan2(dy, dx) / Math.PI / 2 * TURNS + TURNS) % TURNS, name = `${here.part.thing}/${turn}`;
 			return [[y, () => {

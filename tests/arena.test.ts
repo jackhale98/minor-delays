@@ -209,7 +209,7 @@ describe('growth that runs laps', () => {
 		const happened = run(s, 0.8, busy);
 		expect(did(happened, 'slam')).toBe(3);
 		expect(pack.map((e) => 50 - e.health)).toEqual([part.damage + 1, part.damage, part.damage]);
-		expect(pack.every((e) => e.stun > 0)).toBe(true);
+		expect(pack.every((e) => e.stun > 0 && e.down)).toBe(true);
 	});
 	test('and it gets up and runs again', () => {
 		const all = alone(), { s, here } = all, e = runner(all, 60);
@@ -219,6 +219,7 @@ describe('growth that runs laps', () => {
 		expect(e.lap).toBeUndefined();
 		run(s, here.part.down + 0.5, busy);
 		expect(e.lap).toBeDefined();
+		expect(e.down).toBe(false);
 	});
 	test('nothing trips it before it\'s got going again, or a heap would never clear', () => {
 		const all = alone(), { s, here } = all, e = runner(all, 60, { lap: undefined });
