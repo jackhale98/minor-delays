@@ -4,6 +4,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 29, 2026 | Every station is one platform with a track along the top of the screen and another along the bottom. This replaces a platform for each direction | The owner's idea after trying the rough version, where you crossed through a tunnel. It's like a real platform with trains on both sides, and nothing has to be split between two places |
 | Dec 29, 2026 | Old saves don't have to keep working until the game launches | The owner won't share it before then. It means the save can still change shape for sync, and nothing has to be carried to the new address |
 | Dec 29, 2026 | Standing Water sets the dry floor on fire, so the puddles are the only safe place. Its arms go off the edges of the screen, and they're what hits you | The owner's notes. Everyone who reaches it is wearing the boots, so live water was no threat, and the arms hitting you didn't look like its own. The owner chose fire over current because then it's obvious that the water saves you |
 | Dec 29, 2026 | Standing Water is in the game. Its arms, the flames and the marks on the floor are approved | The owner saw pictures of all three and said they can go in, and had already played the fight and found it fun. The rest of it stays as it was |
