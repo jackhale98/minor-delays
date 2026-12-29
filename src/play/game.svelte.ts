@@ -48,7 +48,7 @@ export type Screen = 'notice' | 'map' | 'weapons' | 'machine' | 'camp' | 'read' 
 const USES = { map: 'Map', weapons: 'Workbench', machine: 'Fare machine', lights: 'Lights off', camp: 'Camp', read: 'Read', books: 'Books', take: 'Take home', tool: 'Pick up', down: 'Go down', up: 'Go up', open: 'Open', build: 'Build', fix: 'Clear it' } as const;
 /** Whether the address has ?test on it. */
 export const testing = (): boolean => typeof location !== 'undefined' && new URLSearchParams(location.search).has('test');
-export interface BoardLine { trip: string; to: string; when: string; load: string; /** What it's carrying. */ cargo: string; here: boolean; /** Which way it leaves on the screen, and on the strip. If it's to the right, it's at the bottom edge, and otherwise at the top. */ right: boolean; /** Whether it's going toward home. */ homeward: boolean }
+export interface BoardLine { trip: string; to: string; when: string; load: string; /** What it's carrying. */ cargo: string; /** The number on the front, once it's in, if she's looked after it at the switchboard. */ number?: string; here: boolean; /** Which way it leaves on the screen, and on the strip. If it's to the right, it's at the bottom edge, and otherwise at the top. */ right: boolean; /** Whether it's going toward home. */ homeward: boolean }
 /** One edge of the platform, and what comes in there: the top, where everything goes left, and then the bottom, where it goes right. */
 interface Side { way: 0 | 1; trains: PlatformTrains; /** The trains still to come to it. */ rows: BoardRow[]; /** The two cars at the doorways. */ cars: Car[] }
 /** The cars of a train that's come in. */
@@ -768,7 +768,7 @@ export class Game extends Made {
 	/** The board at this platform at some moment, without the train she came on. */
 	#due(now: number): BoardRow[] { const { ways } = platformOf(this.#shift!.run); return this.#railway.board(this.#at, now, this.#live, this.#now).filter((r) => ways.includes(r.direction) && !this.#rode(r)); }
 	/** A train as the board has it. */
-	#line(now: number) { return (r: BoardRow): BoardLine => ({ trip: r.trip, to: this.line.stations[r.to]!.name, when: this.#when(r, now), load: this.content.shifts.loads[r.load]!.name, cargo: this.content.finds[cargo(this.content, r.service)]!.board, here: r === this.#sideOf(r.direction).trains.row, right: r.direction === 1, homeward: this.#homeward(r.direction) }); }
+	#line(now: number) { return (r: BoardRow): BoardLine => { const here = r === this.#sideOf(r.direction).trains.row; return { trip: r.trip, to: this.line.stations[r.to]!.name, when: this.#when(r, now), load: this.content.shifts.loads[r.load]!.name, cargo: this.content.finds[cargo(this.content, r.service)]!.board, number: here ? this.#switches?.numbers[r.service] : undefined, here, right: r.direction === 1, homeward: this.#homeward(r.direction) }; }; }
 	/** Whether a train from here goes toward home, or toward where she'd change for it. */
 	#homeward(way: 0 | 1): boolean { const { run } = this.#shift!, next = this.#beside(way); return !!next && run.out[next]! < run.out[run.at.station]!; }
 	/** How much later it could be on the platform, in milliseconds, with the next train still to come in. */
@@ -896,6 +896,7 @@ export class Game extends Made {
 	#newBoard(was?: Wait): void {
 		this.clean = { now: 0, best: 0, ...this.save.rows?.[this.line.id] };
 		this.#switches = new Switches(this.line, this.#at, Math.floor(Math.random() * 2 ** 31), boardFor(this.world.switchboards, this.world.lines.get(this.line.id)!.switchboard), this.clean.now, was?.board);
+		this.#switches.numbers = { ...was?.numbers };
 		this.#paid = was?.paid ?? 0;
 		this.#owes();
 	}
@@ -958,7 +959,7 @@ export class Game extends Made {
 		const all = [...here, ...due.filter((r) => !this.#came(r)).map((r) => ({ row: r, left: (r.at - now) / 1e3, when: this.#when(r, now) }))].sort((a, b) => a.left - b.left), rows = all.map((a) => a.row), of = (r: BoardRow) => all.find((a) => a.row === r)!;
 		const picked = this.#picked && rows.find((r) => r.service === s.mine), first = soonest(rows), next = picked && !first.includes(picked) ? [...first.slice(0, -1), picked].sort((a, b) => of(a).left - of(b).left) : first;
 		// Once the last one's gone there's nothing to wait for, only what's still on its way in.
-		s.see(this.#railway.timetable, now, this.#live, this.closed ? [] : rows);
+		s.see(this.#railway.timetable, now, this.#live, this.closed ? [] : rows, this.#live ? (trip) => this.#railway.front(trip, Date.now()) : undefined);
 		if (!next.some((r) => r.service === s.mine)) this.#picked = false;
 		// The one she's been asked to see in is hers, though another may turn out to be a moment sooner.
 		if (!this.#picked) { const { job } = s.state, last = job?.last && next.find((r) => r.service === job.train); s.mine = this.closed ? null : (last || next[0])?.service ?? null; }
@@ -995,7 +996,7 @@ export class Game extends Made {
 				this.#owes();
 			}
 			// Kept as it happens. A phone can drop the page any time it's out of sight.
-			if (KEEPS.has(h.type)) { this.save.wait = { at: this.#shift!.here, when: Date.now(), paid: this.#paid, board: this.#switches!.kept }; this.#keep(); }
+			if (KEEPS.has(h.type)) { this.save.wait = { at: this.#shift!.here, when: Date.now(), paid: this.#paid, board: this.#switches!.kept, numbers: { ...this.#switches!.numbers } }; this.#keep(); }
 		}
 	}
 	/** Something's turned up on the platform. At home it's put away with the rest, and out on a trip it's in her pocket. */

@@ -350,9 +350,11 @@ describe('with real trains', () => {
 	test('a wait that\'s kept is all there or not at all, and a save without one has nothing about it', () => {
 		const read = (wait: unknown) => load({ getItem: () => JSON.stringify({ version: 2, lit: [], wait }) }), s = begin(1, ROW.length);
 		Object.assign(s, { jobs: 3, heat: 2, turned: 1, met: ['plain'], picks: ['tie'], offers: ['roll', 'cool'], trains: { one: { now: 0, was: 2, plow: 1 }, two: { now: 1, was: 1, plow: 0 } } });
-		const wait = { at: 'here', when: 5, paid: 1, board: keeps(s) };
+		const wait = { at: 'here', when: 5, paid: 1, board: keeps(s), numbers: { one: '0738' } };
 		expect(read(wait).wait).toEqual({ ...wait, board: { jobs: 3, heat: 2, turned: 1, met: ['plain'], picks: ['tie'], offers: ['roll', 'cool'], trains: { one: { now: 0, was: 2 } } } });
 		expect(begin(1, ROW.length, 4, read(wait).wait!.board)).toMatchObject({ row: 4, jobs: 3, picks: ['tie'], offers: ['roll', 'cool'], trains: { one: { now: 0, was: 2, plow: 0 } } });
+		expect(read({ ...wait, numbers: { one: '0738', two: 7 } }).wait!.numbers).toEqual({ one: '0738' });
+		expect(read({ ...wait, numbers: undefined }).wait!.numbers).toEqual({});
 		for (const bad of [undefined, 7, {}, { ...wait, at: 3 }, { ...wait, paid: -1 }, { ...wait, board: null }, { ...wait, board: { ...wait.board, picks: 'tie' } }, { ...wait, board: { ...wait.board, trains: { one: null } } }]) expect('wait' in read(bad)).toBe(false);
 	});
 });

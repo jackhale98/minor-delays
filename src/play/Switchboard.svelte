@@ -7,6 +7,7 @@
 	import Dots from './Dots.svelte';
 	import type { Game } from './game.svelte.ts';
 	import type { Lamp } from './switches.ts';
+	import { keepClean } from './words.ts';
 
 	// A rough one, in plain shapes and the monsters she already knows. It answers three things at a glance. The train to look after is
 	// green, and so are its way, its flag and its line at the top. The next trains to where she's standing are on the sign that stands
@@ -15,7 +16,7 @@
 	const { board, stations, here, lit, dot, wears, art } = untrack(() => ({ board: game.switches!, stations: game.line.stations, here: game.line.stations.findIndex((s) => s.id === game.run!.at.station), lit: new Set(game.save.lit), dot: Math.max(1, game.dot), wears: game.world.lines.get(game.line.id)!.places[0]?.wears ?? {}, art: game.art }));
 	const count = board.line.length, C = art.palette, KETTLE = art.map.home!.frames.far!.rows.slice(0, 12), house = stations.findIndex((s) => s.id === game.home), wardrobe = new Wardrobe(art), sprites = new Sprites(art), JOB = '#5fe08c', WAY = '#2c8a55';
 	/** What's asked of her now: which train, where it's going and how long that takes. */
-	interface Goal { n: number; to: number; left: number; last: boolean; worth: number }
+	interface Goal { n: number; /** What's painted on its front, or nothing if nobody's said. */ name: string; to: number; left: number; last: boolean; worth: number }
 	let page: HTMLElement, canvas: HTMLCanvasElement, slots = $state<HTMLElement>(), sign = $state<HTMLElement>(), box = $state({ x: 0, y: 0, w: 0, h: 0, width: 0, height: 0 }), at = $state(here < count ? here : count - 1), keys = $state(false), fuses = $state(3), dark = $state<boolean[]>([]), goal = $state<Goal | null>(null), roads = $state<{ n: number; to: number; left: number; worth: number }[]>([]), over = $state<'kept' | 'missed' | null>(null);
 
 	/** Everything's measured in the game's own pixels, which are `dot` of the page's. */
@@ -186,8 +187,8 @@
 		if (Math.floor(state.fuses) !== fuses) fuses = Math.floor(state.fuses);
 		if (state.dark.some((d, i) => d > 0 !== !!dark[i])) dark = state.dark.map((d) => d > 0);
 		// Hers ticks along with the sign.
-		const left = job ? Math.max(0, Math.ceil((job.last && game.awaited.find((a) => a.mine)?.left) || job.left)) : 0, now = job && { n: number.get(job.train) ?? 0, to: job.last ? here : job.to, left, last: job.last, worth: job.worth };
-		if (!now ? goal : goal?.to !== now.to || goal.left !== left || goal.n !== now.n) goal = now;
+		const left = job ? Math.max(0, Math.ceil((job.last && game.awaited.find((a) => a.mine)?.left) || job.left)) : 0, now = job && { n: number.get(job.train) ?? 0, name: board.numbers[job.train] ?? '', to: job.last ? here : job.to, left, last: job.last, worth: job.worth };
+		if (!now ? goal : goal?.to !== now.to || goal.left !== left || goal.n !== now.n || goal.name !== now.name) goal = now;
 		if (state.roads.length !== roads.length || state.roads.some((j, i) => Math.ceil(j.left) !== roads[i]!.left)) roads = state.roads.map((j) => ({ n: number.get(j.train) ?? 0, to: j.to, left: Math.ceil(j.left), worth: j.worth }));
 	}
 
@@ -232,7 +233,7 @@
 		</div>
 		<div class={['job', !goal && how, !goal && !how && !asked && 'none']}>
 			{#if goal}
-				<p>{#if goal.last}Keep your train clean to{:else if goal.n}Keep train {goal.n} clean to{:else}Keep the green train clean to{/if}</p>
+				<p>{keepClean(goal)}</p>
 				<p class="big"><b>{stations[goal.to]!.name}</b><span class={{ nearly: goal.last && goal.left <= 10 }}>{clock(goal.left)}</span></p>
 				<p class={{ tip }}>{tip ? game.tip(tip) : earns}</p>
 			{:else if game.result}<p class="big"><b>{stations[here]!.name}</b><span class="nearly">{clock(0)}</span></p>

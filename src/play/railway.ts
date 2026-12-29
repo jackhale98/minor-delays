@@ -31,6 +31,8 @@ export type FeedState = 'looking' | 'live' | 'timetable';
 const FRESH = 75e3;
 /** How long to leave between two requests for where the trains are, whichever they're for. */
 const APART = 2e4;
+/** How long what it said about a train's cars holds, which is more than it takes to get to the end of a line. */
+const LATELY = 60 * 6e4;
 /** Whether to ask again now, with `last` the latest request of either kind. One whose own answer is too old to show doesn't wait its turn. */
 export const due = (one: { asked: number }, last: number, real: number): boolean => real - last >= APART || real - one.asked >= FRESH;
 
@@ -52,7 +54,7 @@ export class Railway {
 	asked = -Infinity; #answered = -Infinity;
 	/** Whether it's asking now, and heard back the time before. */
 	#asking = false;
-	#trains: Train[] = []; #trainsAt = -Infinity;
+	#trains: Train[] = []; #trainsAt = -Infinity; /** When it last said. */ #carsAt = -Infinity;
 	alerts: LiveAlert[] = []; /** The ids of any posted now that have no place in a game. */ unfit: string[] = []; #alertsAt = -Infinity;
 	#tried = false;
 	constructor(readonly line: Line, private feed: MbtaFeed, private store: TimetableStore) {}
@@ -83,12 +85,20 @@ export class Railway {
 	async lookAtTrains(real: number): Promise<void> {
 		if (real - this.#trainsAt < 6e4) return;
 		this.#trainsAt = real;
-		try { this.#trains = await this.feed.trains(); } catch { /* the layouts come from the trip instead */ }
+		try { this.#trains = await this.feed.trains(); this.#carsAt = Date.now(); } catch { /* the layouts come from the trip instead */ }
 	}
 	/** The numbers of every car out on the line, as far as the feed says. None once it's stopped answering. */
 	running(real: number): string[] { return this.state(real) === 'live' ? this.#trains.flatMap((t) => t.cars) : []; }
 	/** The numbers of a train's cars, and how full each one is, as far as the feed says. */
 	cars(trip: string): Pick<Train, 'cars' | 'crowds'> { return this.#trains.find((t) => t.trip === trip) ?? { cars: [], crowds: [] }; }
+	/**
+	 * The number on the front of a train, if the feed's said lately: tomorrow the same trip has other cars. For its first stop or so
+	 * after turning around, a train can still have them the old way round, so until it's past that nobody can say.
+	 */
+	front(trip: string, real: number): string | undefined {
+		const train = this.#trains.find((t) => t.trip === trip), last = this.line.stations.length - 1;
+		return train && real - this.#carsAt < LATELY && (train.direction ? train.station : last - train.station) > 1 ? train.cars[0] : undefined;
+	}
 
 	/** The board at a station. `now` is the platform's time, which runs behind the real one while a menu is open. */
 	board(station: number, now: number, live: LiveTrip[] | null, real = now): BoardRow[] { return board(this.line, this.timetable, station, now, live, 20, real); }

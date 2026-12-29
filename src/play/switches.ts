@@ -49,8 +49,8 @@ export function since(line: Line, out: readonly Lamp[]): number[] {
 	return stretches(line).map(([a, b]) => Math.min(AGES, ...out.filter((l) => !l.parked && (l.direction ? l.on >= b : l.on < a)).map((l) => (l.direction ? along(l) - minutes[b]! : minutes[a]! - along(l)))));
 }
 
-/** The wait she's on, as it's kept on the device: at which station, when that was, how much she's been given there, and the board. */
-export interface Wait { at: string; when: number; paid: number; board: Kept }
+/** The wait she's on, as it's kept on the device: at which station, when that was, how much she's been given there, the board, and the numbers of the trains she's looked after. */
+export interface Wait { at: string; when: number; paid: number; board: Kept; numbers: Record<string, string> }
 
 /** The switchboard while she's at one platform. It's put away and taken out again as it was, and the trains move on meanwhile. */
 export class Switches {
@@ -68,9 +68,12 @@ export class Switches {
 	#known = new Map<string, string>();
 	/** How full each train is, once anyone's asked. It doesn't change. */
 	#full = new Map<string, BoardRow['load']>();
+	/** The number on the front of each train she's looked after, if anyone's said. It's the same one from then on, whatever's said later. */
+	numbers: Record<string, string> = {};
+	#front: (trip: string) => string | undefined = () => undefined;
 	constructor(private on: Line, private here: number, seed: number, readonly board: Board, row = 0, was?: Kept) { this.line = stretches(on); this.state = begin(seed, this.line.length, row, was); }
-	/** Where the trains are now. */
-	see(timetable: Timetable, now: number, live: LiveTrip[] | null, rows: readonly BoardRow[]): void {
+	/** Where the trains are now, and what the `front` of each has on it. */
+	see(timetable: Timetable, now: number, live: LiveTrip[] | null, rows: readonly BoardRow[], front: (trip: string) => string | undefined = () => undefined): void {
 		const { on } = this, last = on.stations.length - 1;
 		this.lamps = lamps(on, timetable, now, live, rows, this.here, (trip, next) => {
 			const was = this.#full.get(trip);
@@ -82,6 +85,7 @@ export class Switches {
 		});
 		for (const l of this.lamps) if (l.row) this.#known.set(l.trip, l.id); else l.id = this.#known.get(l.trip) ?? l.id;
 		this.since = since(on, this.lamps);
+		this.#front = front;
 	}
 	cut(on: number): void { this.#cuts.push(on); }
 	choose(which: number): void { this.#choose = which; }
@@ -90,6 +94,8 @@ export class Switches {
 		this.left -= dt;
 		this.#choose = undefined;
 		this.#news.push(...this.state.happened);
+		const id = this.state.job?.train;
+		if (id && !this.numbers[id]) { const l = this.lamps.find((l) => l.id === id), number = l && this.#front(l.trip); if (number) this.numbers[id] = number; }
 		return this.state.happened;
 	}
 	/** Everything there is to draw since the last time, once each. */

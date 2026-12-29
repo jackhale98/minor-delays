@@ -5,11 +5,12 @@ import { Controls } from '../src/play/controls.ts';
 import { PlatformTrains } from '../src/play/platform.ts';
 import { dots, Railway } from '../src/play/railway.ts';
 import { keep, load } from '../src/play/save.ts';
-import { count, nextTime } from '../src/play/words.ts';
+import { count, keepClean, nextTime } from '../src/play/words.ts';
 import { MbtaFeed, readTrips, RequestBudget } from '../src/trains/mbta.ts';
 import { TimetableStore } from '../src/trains/timetable-store.ts';
 import type { BoardRow } from '../src/trains/types.ts';
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
+import vehicles from './recorded/vehicles.json' with { type: 'json' };
 
 const { line, timetable } = lines.get('Blue')!, T0 = Date.parse(late.recorded);
 const memory = () => { const kept = new Map<string, string>(); return { kept, getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) }; };
@@ -240,6 +241,17 @@ describe('the line right now', () => {
 		await r.look(T0 + 21e3);
 		expect(r.stops(trip.trip, now)).toEqual(now);
 	});
+	test('the number on the front of a train is the one the feed has first, for an hour, and not for one that\'s just turned around', async () => {
+		vi.useFakeTimers({ now: T0 });
+		const r = railway(async () => new Response(JSON.stringify(vehicles)));
+		expect(r.front('80662559', T0)).toBeUndefined();
+		await r.lookAtTrains(T0);
+		expect(['80662559', '80662564', 'nobody'].map((trip) => r.front(trip, T0))).toEqual(['0786', '0784', undefined]);
+		// At Wonderland and about to leave.
+		expect([r.cars('80662570').cars.length, r.front('80662570', T0)]).toEqual([6, undefined]);
+		expect(r.front('80662559', T0 + 61 * 6e4)).toBeUndefined();
+		vi.useRealTimers();
+	});
 	test('the time between stops is the real train\'s if it\'s known', () => {
 		const r = railway(async () => { throw new Error('down'); });
 		expect(r.seconds(4, 5, new Map([[4, T0], [5, T0 + 200e3]]), T0)).toBe(200);
@@ -247,6 +259,10 @@ describe('the line right now', () => {
 	});
 });
 
+test('at the switchboard a train goes by its real number, or by what\'s on the board if nobody\'s said', () => {
+	expect(([['0738', 2], ['0738', 0], ['', 2], ['', 0]] as const).map(([name, n]) => keepClean({ last: false, name, n }))).toEqual(['Keep train 0738 clean to', 'Keep train 0738 clean to', 'Keep train 2 clean to', 'Keep the green train clean to']);
+	expect(['0738', ''].map((name) => keepClean({ last: true, name, n: 1 }))).toEqual(['Keep your train 0738 clean to', 'Keep your train clean to']);
+});
 test('times read like a departure board', () => {
 	expect([nextTime(54e3), nextTime(400), nextTime(61e3), nextTime(170e3)]).toEqual(['54 sec', '1 sec', '1 min', '3 min']);
 	expect([count(1, 'stop'), count(2, 'stop'), count(0, 'stop')]).toEqual(['1 stop', '2 stops', '0 stops']);
