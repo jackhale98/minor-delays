@@ -57,12 +57,15 @@
 	{:else if game.screen === 'choose'}
 		<section>
 			<h2>{game.from === 'wait' ? 'You held the platform' : game.from === 'aboard' ? 'On board' : game.here}</h2>
-			<p>{game.found} Take a power.</p>
-			<div class={{ cards: true, four: offers.length > 3 }}>
-				{#each offers as { id, name, text, voice } (id)}
-					<button style:--v={voice.color} onclick={() => game.choose(id)}><small>{voice.name}</small><h3>{name}</h3>{text}</button>
-				{/each}
-			</div>
+			<p>{#if game.took}Got {game.took}. Take {game.more > 1 ? game.more : 'one'} more.{:else}{game.found} Take {game.more > 1 ? `${game.more} powers` : 'a power'}.{/if}</p>
+			<!-- A new set comes in, so it doesn't look as if nothing happened. -->
+			{#key game.more}
+				<div class={{ cards: true, four: offers.length > 3, next: game.took }}>
+					{#each offers as { id, name, text, voice } (id)}
+						<button style:--v={voice.color} onclick={() => game.choose(id)}><small>{voice.name}</small><h3>{name}</h3>{text}</button>
+					{/each}
+				</div>
+			{/key}
 		</section>
 	{:else if game.screen === 'fork'}
 		<section>
@@ -149,6 +152,9 @@
 	.price .stub,.stub{background:var(--amber);border-color:var(--amber);color:var(--ink)}
 	.cards [aria-pressed=true]{outline:3px solid var(--amber)}
 	.cards button{background:#0a2932;text-align:left;padding:.8em .8em .7em;min-height:7em;box-shadow:inset 0 5px 0 var(--v);display:flex;flex-direction:column}
+	.next{animation:next .3s ease-out}
+	@keyframes next{from{opacity:0;transform:translateX(2em)}}
+	@media (prefers-reduced-motion:reduce){.next{animation:none}}
 	.cards .ware{--v:var(--edge);min-height:0;padding:.6em .6em .5em;line-height:1.2;text-wrap:balance}
 	.cards .ware[aria-pressed=true],.cards .ware:has(.enough){--v:var(--amber)}
 	.cards .ware h3{font-size:1.05em}

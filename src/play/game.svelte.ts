@@ -169,6 +169,8 @@ export class Game {
 	page = $state<Page | null>(null); shelf = $state<{ id: string; name: string }[]>([]);
 	/** The tool she's just picked up, and whether what it does goes on the left of her or the right. */
 	got = $state<{ name: string; text: string; thing: string; left: boolean } | null>(null);
+	/** How many powers she's still to take here, and the one she's just taken. */
+	more = $state(1); took = $state('');
 	/** What turned up at this stop, what she has on her, and what's at home. */
 	found = $state(''); pockets = $state<string[]>([]);
 	/** What there is to spend, and to spend it on, the cheapest first. */
@@ -895,8 +897,10 @@ export class Game {
 	/** Leaves a trip where it is, which costs as much as going down. */
 	giveUp(): void { this.#shift!.giveUp(); this.#end(); }
 
-	#offer(): void {
+	#offer(took = ''): void {
 		const { run } = this.#shift!;
+		this.took = took;
+		this.more = run.from === 'wait' ? 1 : run.more;
 		this.found = this.#news();
 		if (run.fight!.kind === 'tunnel') this.#learned('asleep');
 		Object.assign(this, { offers: [...run.offers], from: run.from, here: this.#name(this.#shift!.here), hereLit: run.lit.includes(this.#shift!.here) });
@@ -949,7 +953,7 @@ export class Game {
 		shift.choose(power);
 		this.#sounds.play('choose');
 		const { phase } = shift.run;
-		if (phase === 'choose') this.#offer(); else if (phase === 'fork') this.#fork(); else if (phase === 'over') this.#end();
+		if (phase === 'choose') this.#offer(this.content.powers[power]!.name); else if (phase === 'fork') this.#fork(); else if (phase === 'over') this.#end();
 		// A train she was sitting on has gone on into the dark, or stopped to let her off.
 		else if (shift.run.fight !== fight) this.#go(); else { if (this.#beyond || this.#camping) this.#camp(); this.resume(); }
 	}
