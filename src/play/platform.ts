@@ -60,6 +60,8 @@ export class PlatformTrains {
 		this.row = null;
 		return null;
 	}
+	/** Whatever was here, or held outside, left while nobody was looking. */
+	left(): void { this.row = null; this.waiting = []; }
 	get coming(): boolean { return !!this.row && this.#stage === 'coming'; }
 	get open(): boolean { return !!this.row && this.#stage === 'open'; }
 	/** Seconds until the next train's doors open, 0 while one's are, or null with nothing due. */

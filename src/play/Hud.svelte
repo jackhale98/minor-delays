@@ -8,6 +8,8 @@
 		{ button: 'special', name: game.content.weapons[game.save.weapon]!.special.name, wait: game.waits.special } as const,
 		dash
 	]);
+	/** Where the times come from. After a skip they're live, and they aren't now. */
+	const source = $derived(game.feed !== 'live' ? 'On the timetable' : game.ahead ? '' : 'Live');
 	const where = $derived(game.alert && (game.alert.stations.length ? game.alert.stations.slice(0, 2).map((i) => game.line.stations[i]!.name).join(' and ') : game.line.name));
 	const press = (e: PointerEvent, button: 'bait' | 'special' | 'dash' | 'use') => { e.preventDefault(); if (game.screen === 'play') game.controls.press(button); };
 </script>
@@ -16,7 +18,7 @@
 	{#if game.closed}
 		<div class="board"><p class="wide">Last train gone.{game.first ? ` First train ${game.first}` : ''}</p></div>
 	{:else if game.board.length}
-		<div class="board">{#if game.feed !== 'live'}<p class="wide source">On the timetable</p>{/if}{#each game.board as row (row.trip)}<p class={{ later: !row.here }}><b>{row.to}</b><span>{row.when}</span><span>{row.here ? '' : row.load}</span><span>{row.cargo}</span></p>{/each}{#if game.cars.length}<p class="wide cars">{#each game.cars as car (car.at)}<span><b>{car.name}</b> {car.load}</span>{/each}</p>{/if}{#if game.safe && game.alert}<p class="wide trouble">{where}. {game.content.shifts.alerts[game.alert.kind]!.name}.</p>{/if}</div>
+		<div class="board">{#if source}<p class="wide source">{source}</p>{/if}{#each game.board as row (row.trip)}<p class={{ later: !row.here }}><b>{row.to}</b><span>{row.when}</span><span>{row.here ? '' : row.load}</span><span>{row.cargo}</span></p>{/each}{#if game.cars.length}<p class="wide cars">{#each game.cars as car (car.at)}<span><b>{car.name}</b> {car.load}</span>{/each}</p>{/if}{#if game.safe && game.alert}<p class="wide trouble">{where}. {game.content.shifts.alerts[game.alert.kind]!.name}.</p>{/if}</div>
 	{:else if game.title}
 		<div class="top"><p>{game.title}</p><div class="bar"><i style:width="{game.progress * 100}%"></i></div></div>
 	{/if}

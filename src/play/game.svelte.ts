@@ -13,7 +13,7 @@ import type { Camp, Run } from '../rules/state.ts';
 import { clockTime, count, list, minutes, money, nextTime } from './words.ts';
 import { MbtaFeed } from '../trains/mbta.ts';
 import { sky } from '../trains/daylight.ts';
-import { PlatformClock } from '../trains/platform-clock.ts';
+import { HOLD, PlatformClock } from '../trains/platform-clock.ts';
 import type { LiveAlert } from '../trains/alerts.ts';
 import type { ShiftKind } from '../trains/shift.ts';
 import { TimetableStore } from '../trains/timetable-store.ts';
@@ -43,6 +43,8 @@ const { line: LINE, station: HOME } = home;
 const SETTLE = 400;
 /** Close enough to the day's first train to wait for it, in milliseconds. */
 const SOON = 3 * 6e4;
+/** A train this close, in milliseconds, is let in before the platform's time jumps ahead. */
+const PULLING_IN = 1e4;
 /** With nothing due your way for this long, in milliseconds, the tunnel that way is open. */
 const LONG = 10 * 6e4;
 /** Past this the board gives the hour it comes and not how long it'll be, in milliseconds. */
@@ -136,6 +138,8 @@ export class Game {
 	save = $state(this.#saved());
 	/** Whether the last save will still be there tomorrow. */
 	kept = $state(true);
+	/** Whether the platform's running ahead of the real trains, after a skip. */
+	ahead = $state(false);
 	feed = $state<FeedState>('looking'); kind = $state<ShiftKind>('day'); alert = $state<LiveAlert | null>(null);
 	/** The map at home, and what's on it: the trains, and the next one each way from here. They're brought up to date every second. */
 	readonly map = new WallMap(map, HOME);
@@ -517,11 +521,18 @@ export class Game {
 	#due(now: number): BoardRow[] { return this.#railway.board(this.#at, now, this.#live, this.#now).filter((r) => !this.#rode(r)); }
 	/** A train as the board has it. */
 	#line(now: number) { return (r: BoardRow): BoardLine => ({ trip: r.trip, to: this.line.stations[r.to]!.name, when: this.#when(r, now), load: fightContent.shifts.loads[r.load]!.name, cargo: fightContent.finds[cargo(fightContent, r.service)]!.board, here: r === this.#trains.row }); }
+	/** A menu only holds a train that was due while it was up. With none, or once it's been and gone, the platform is back on real time. */
+	#catchUp(): void {
+		const lag = this.#clock.lag(this.#now), now = this.#platformNow, trains = this.#trains;
+		if (lag && !trains.row && !trains.waiting.length && !this.#due(now).some((r) => !trains.came(r) && r.at - now < lag + PULLING_IN)) this.#clock.reset();
+	}
 	/** The real trains, coming and going while you hold the platform. */
 	#platform(): void {
-		const now = this.#platformNow, trains = this.#trains, { run } = this.#shift!;
+		let now = this.#platformNow;
+		const trains = this.#trains, { run } = this.#shift!;
 		if (Math.abs(now - this.#rowsAt) > 1000) {
-			this.#rowsAt = now;
+			this.#catchUp();
+			this.#rowsAt = now = this.#platformNow;
 			const all = this.#due(now), kind = this.#railway.kind(all, now);
 			this.#rows = all.filter((r) => !trains.came(r));
 			const here = trains.row ? [trains.row] : trains.waiting, first = this.#rows[0];
@@ -539,6 +550,7 @@ export class Game {
 			const list = this.closed ? [] : trains.row ? here : [...here, ...this.#rows].slice(0, 3);
 			// Far enough ahead, the feed runs out and it's the timetable again.
 			this.feed = list.length && !list[0]!.live ? 'timetable' : this.#state;
+			this.ahead = this.#skipped > 0;
 			const line = this.#line(now);
 			this.board = list.map(line);
 			const sooner = ([1, 0] as const).flatMap((way) => this.#rows.find((r) => r.direction === way) ?? []).filter((r) => r.at - now > 12e3 && r.at - now < FAR).sort((a, b) => a.at - b.at);
@@ -554,6 +566,7 @@ export class Game {
 	}
 	/** Beyond a station, for the sign by the way up: the next few trains. Returns whether one is going over this moment. */
 	#under(): boolean {
+		if (Math.abs(this.#platformNow - this.#rowsAt) > 1000) this.#catchUp();
 		const now = this.#platformNow, { run } = this.#shift!, up = fightContent.rooms[run.fight!.room]!.uses?.find((u) => u.does === 'up'), sign = !!up && Math.abs(run.fight!.player.x - up.x) < 90;
 		if (Math.abs(now - this.#rowsAt) <= 1000 && sign === this.#reading) return false;
 		this.#reading = sign;
@@ -564,6 +577,7 @@ export class Game {
 		this.closed = sign && kind === 'owl' && !(all[0] && all[0].at - now < SOON);
 		this.first = this.closed && all[0] ? clockTime(all[0].at, this.line.timezone) : '';
 		this.feed = all[0] && !all[0].live ? 'timetable' : this.#state;
+		this.ahead = this.#skipped > 0;
 		this.board = sign && !this.closed ? all.slice(0, 3).map(line) : [];
 		this.#overhead = { at: now, rows: all };
 		// One that went while a menu was open is long gone.
@@ -644,7 +658,7 @@ export class Game {
 		this.news = this.#news();
 		this.#newsLeft = 5;
 		// A real platform has the real time, however long the ride here took.
-		if (f.kind === 'stop') { if (!this.#climbed) { this.#clock.reset(); this.#skipped = 0; } this.#climbed = false; }
+		if (f.kind === 'stop') { if (!this.#climbed) this.#letGo(); this.#climbed = false; }
 		if (f.kind === 'stop' || f.kind === 'beyond') this.#camp();
 	}
 	/** She's come back up, so it's the same platform with the same trains. */
@@ -773,8 +787,31 @@ export class Game {
 	get onPlatform(): boolean { return this.#waiting && !this.closed; }
 	/** Any touch or key, on any screen. Phones only allow sound after one, and can stop it at any time. */
 	touched(): void { this.#listen(); this.#speaker.touch(); }
-	/** The page has gone out of sight, or come back. */
-	seen(): void { if (document.hidden) this.pause(); else this.returned(); this.#listen(); }
+	/** When the page went out of sight. */
+	#leftAt: number | null = null;
+	/** Puts the platform on real time, whatever was held or skipped. */
+	#letGo(): void { this.#clock.reset(); this.#skipped = 0; }
+	/**
+	 * The page has gone out of sight, or come back. A menu holds the trains, and going away doesn't: they've carried on, as real ones
+	 * do. Only one that's already in waits a little, in case it was a phone call.
+	 */
+	seen(): void {
+		const now = Date.now(), trains = this.#trains, platform = this.#waiting || this.#beyond;
+		if (document.hidden) {
+			this.pause();
+			this.#leftAt = now;
+			if (platform && !trains.row) this.#letGo();
+		} else {
+			if (platform && trains.row && this.#leftAt !== null && now - this.#leftAt > HOLD) { trains.left(); this.cars = []; this.message = ''; this.#letGo(); }
+			this.#leftAt = null;
+			// There's a menu up now, so from here on it's like any other.
+			if (platform && this.screen !== 'play') this.#clock.open(this.#now);
+			this.#rowsAt = -Infinity;
+			this.#second();
+			this.returned();
+		}
+		this.#listen();
+	}
 	hush(): void { this.save.quiet = !this.save.quiet; this.#keep(); this.#listen(); if (!this.save.quiet) this.#music.load(); }
 	/** Back home with nothing started. */
 	quit(): void { this.begin(); this.#second(); this.#offerNew(); }

@@ -339,6 +339,18 @@ describe('beyond a station', () => {
 		expect(peek(game).fight!.growth[0]!.asleep).toBe(true);
 		await until(() => { heal(game); return !peek(game).fight!.growth[0]?.asleep; }, 12);
 	});
+	test('leaving the game from down there doesn\'t hold the trains, and a menu only holds one that was due', async () => {
+		const seconds = (game: Game) => (/^\d+ sec$/.test(game.board[0]?.when ?? '') ? parseInt(game.board[0]!.when) : Infinity), game = await down();
+		await by(game, 'up');
+		const soon = async (s: number) => { await until(() => { still(game); return seconds(game) <= s && seconds(game) > s - 3; }, 1500); return game.board[0]!.trip; };
+		const gone = await soon(50);
+		hidden = true; game.seen(); await wait(80); hidden = false; game.seen(); game.resume(); await wait(1.2);
+		expect(game.board.map((r) => r.trip)).not.toContain(gone);
+		const held = await soon(40);
+		game.pause(); await wait(60); game.resume(); await wait(1.2);
+		expect(game.board[0]!.trip).toBe(held);
+		expect(seconds(game)).toBeGreaterThan(30);
+	});
 	test('closing the page down there opens it on the platform, with the door she opened still open', async () => {
 		const game = await down(), door = `${BELOW}/a+b`, { room } = peek(game).fight!, [way] = Object.entries(fightContent.beyond[BELOW]!.rooms[room]!).find(([, d]) => d.to && !d.by)!, key = way === 'left' ? 'KeyA' : 'KeyD';
 		peek(game).opened.push(door);
@@ -735,7 +747,8 @@ describe('home', () => {
 		await until(() => /^5\d sec$/.test(game.board[0]!.when), 400);
 		game.use();
 		expect(game.screen).toBe('map');
-		await wait(40);
+		// Long enough that it would have gone.
+		await wait(65);
 		expect(game.dots.length).toBeGreaterThan(0);
 		game.resume();
 		await wait(1.2);
@@ -934,6 +947,92 @@ describe('home', () => {
 		game.pause(); game.quit();
 		expect(game).toMatchObject({ screen: 'play', safe: true, title: '' });
 		expect(peek(game)).toMatchObject({ stops: 0, powers: {}, train: null });
+	});
+});
+
+describe('the platform\'s time', () => {
+	/** The page goes behind something else and comes back, as App.svelte tells it. */
+	const away = async (game: Game, seconds: number) => { hidden = true; game.seen(); await wait(seconds); hidden = false; game.seen(); await wait(0.5); game.resume(); await wait(1.2); };
+	const menu = async (game: Game, seconds: number) => { game.pause(); await wait(seconds); game.resume(); await wait(1.2); };
+	/** What the sign says at this moment to somebody who's only just opened the game. */
+	const fresh = async () => { const now = Date.now(), game = await open(new Date(now - 1500).toISOString()); vi.setSystemTime(now); return game.board; };
+	const next = async (game: Game, when: RegExp) => { await until(tend(game, () => !!game.board[0] && !game.board[0].here && when.test(game.board[0].when)), 1500); return game.board[0]!.trip; };
+	/** The next train is the real one, and it's coming when that one is. In seconds, because a minute behind can look the same in minutes. */
+	const right = async (game: Game) => {
+		const trip = await next(game, /^[2-4]\d sec$/), [real] = await fresh();
+		expect(real!.trip).toBe(trip);
+		expect(Math.abs(parseInt(real!.when) - parseInt(game.board[0]!.when))).toBeLessThanOrEqual(2);
+	};
+
+	test.each([[50, false], [110, false], [600, false], [50, true], [110, true]])('leaving the game for %i seconds doesn\'t hold the trains (live: %s)', async (seconds, isLive) => {
+		if (isLive) feed = live();
+		const game = await open(isLive ? EVENING : NOON), trip = await next(game, /^40 sec$/);
+		await away(game, seconds);
+		expect(game.board.map((r) => r.trip)).not.toContain(trip);
+		await right(game);
+	});
+	test('a menu that no train was due in costs nothing', async () => {
+		const game = await open(NOON);
+		await next(game, /^[3-9] min$/);
+		await menu(game, 60);
+		await right(game);
+	});
+	test('a menu holds a train that was due, and once that\'s gone the sign is right again', async () => {
+		const game = await open(NOON), trip = await next(game, /^40 sec$/);
+		await menu(game, 60);
+		expect(game.board[0]).toMatchObject({ trip, when: expect.stringMatching(/^\d+ sec$/) });
+		await until(tend(game, () => game.message.endsWith(' train')), 60);
+		expect(game.board[0]).toMatchObject({ trip, here: true });
+		await until(tend(game, () => !game.board[0]?.here), 60);
+		await right(game);
+	});
+	test.each([[60, true], [600, false]])('a train that\'s in when you\'re called away for %i seconds is still there: %s', async (seconds, waits) => {
+		const game = await open(NOON);
+		await until(tend(game, () => game.message.endsWith(' train')), 1500);
+		const { trip } = game.board[0]!;
+		await away(game, seconds);
+		if (waits) { expect(game.board[0]).toMatchObject({ trip, here: true }); expect(game.cars).toHaveLength(2); }
+		else { expect(game.board.map((r) => r.trip)).not.toContain(trip); expect(game).toMatchObject({ cars: [], message: '' }); }
+		await right(game);
+	});
+	test('after a skip, leaving puts it back on the real trains', async () => {
+		const game = await open(NOON);
+		hurry(game);
+		await until(tend(game, () => game.message.endsWith(' train')), 60);
+		await until(tend(game, () => !game.board[0]?.here), 60);
+		await away(game, 30);
+		await right(game);
+	});
+	test('leaving with a menu up doesn\'t hold them either', async () => {
+		const game = await open(NOON);
+		await next(game, /^40 sec$/);
+		game.pause();
+		await wait(20);
+		await away(game, 60);
+		await right(game);
+	});
+	test('leaving on the ride changes nothing', async () => {
+		const game = await open(NOON);
+		await ride(game);
+		const { screen, title, cars, message } = game;
+		await away(game, 600);
+		expect(game).toMatchObject({ screen, title, cars, message });
+		expect(peek(game).train).not.toBeNull();
+	});
+	test('the sign says when it\'s live', async () => {
+		feed = live();
+		const game = await open(EVENING);
+		expect(await reads('Hud', game)).toMatch(/^\s*Live /);
+		feed = null;
+		await until(tend(game, () => game.feed !== 'live'), 400);
+		expect(await reads('Hud', game)).toMatch(/^\s*On the timetable /);
+		// After a skip they're still the real ones, but not now.
+		feed = live();
+		const ahead = await open(EVENING);
+		hurry(ahead);
+		await wait(1.5);
+		expect(ahead.feed).toBe('live');
+		expect(await reads('Hud', ahead)).not.toMatch(/Live|timetable/);
 	});
 });
 
