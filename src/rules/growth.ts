@@ -205,12 +205,13 @@ function around(s: Sim, e: Growth, [x, y]: Step, dt: number, { dx, dy }: { dx: n
 	const pace = Math.hypot(x, y) / (Math.hypot(ox, oy) || 1) * round.way;
 	return [-oy * pace, ox * pace];
 }
-/** Sets off around something. For a wall that's by whichever end of it is the shorter way, out of the ones that aren't shut. */
+/** Sets off around something. For a wall that's by whichever end of it is the shorter way, out of the ones that aren't shut. Something at the foot of a wall that's in the way too is only the start of it, so that goes by the wall's ends as well. */
 function goRound(s: Sim, e: Growth, t: ThingHere, dx: number, dy: number): NonNullable<Growth['round']> {
-	const at = edge(t, e), ox = e.x - at.x, oy = e.y - at.y, { fight } = s;
+	const { fight } = s, room = girth(s, e), wall = t.box ? t : fight.things.find((w) => w.box && thing(s, w).solid && beside(w, t, t.size + room * 2) && crosses(w.box, e, dx, dy, room - 0.5));
+	const at = edge(wall ?? t, e), ox = e.x - at.x, oy = e.y - at.y;
 	let way: 1 | -1 = ox * dy - oy * dx >= 0 ? 1 : -1;
-	if (t.box) {
-		const [left, top, right, bottom] = t.box, long = (w: 1 | -1) => {
+	if (wall) {
+		const [left, top, right, bottom] = wall.box!, long = (w: 1 | -1) => {
 			const x = oy ? (-oy * w > 0 ? right : left) : at.x, y = oy ? at.y : ox * w > 0 ? bottom : top;
 			return x < WALL || x > fight.width - WALL || y < fight.top + 3 || y > fight.bottom ? Infinity : apart(e, { x, y }) + apart({ x, y }, { x: e.x + dx, y: e.y + dy });
 		};

@@ -81,6 +81,50 @@ describe('growth and a wall', () => {
 			expect(there).toBeGreaterThan(0);
 		}
 	});
+	/** Something round at the foot of a wall, like the kettle at home. */
+	const foot = (s: Shift, x: number, y: number, size = 4) => void f(s).things.push({ id: s.run.ids++, kind: 'column', x, y, size, health: null, left: null, live: null, spent: 0 });
+	/** She stays put and never fires, so nothing is knocked off its way. */
+	const waits = (s: Shift, x: number, y: number) => { Object.assign(f(s).player, { x, y, charge: 0 }); f(s).shots = []; };
+	/** How long one takes to get to her, out of 40 seconds. */
+	const reaches = (s: Shift, kind: string, x: number, y: number) => {
+		const e = put(s, kind, x, y, awake), { x: px, y: py } = f(s).player;
+		let there = 40;
+		run(s, 40, (t) => { waits(s, px, py); if (there === 40 && Math.hypot(e.x - px, e.y - py) < 16) there = t; return STILL; });
+		return there;
+	};
+	const line = Object.entries(content.enemies).find(([, e]) => (e.comes ?? 1) > 2)![0];
+	/** How far it ever gets from where it set out, each way, in its first seconds. */
+	const wanders = (kind: string, box: Box, [x, y]: readonly [number, number], [px, py]: readonly [number, number]) => {
+		const s = walled(RIVET, [box]), e = put(s, kind, x, y, awake), off = { left: 0, right: 0, up: 0 };
+		her(s, px, py);
+		run(s, 2.5, () => {
+			waits(s, px, py);
+			for (const [way, by] of [['left', x - e.x], ['right', e.x - x], ['up', y - e.y]] as const) off[way] = Math.max(off[way], by);
+			return STILL;
+		});
+		return off;
+	};
+	test.each(['crawler', line])('a %s goes by the nearer end, even if that\'s away from her at first', (kind) => {
+		expect(wanders(kind, [160, 100, 300, 116], [200, 124], [205, 78]).right).toBeLessThan(12);
+		expect(wanders(kind, [160, 100, 300, 116], [260, 124], [255, 78]).left).toBeLessThan(12);
+	});
+	test.each(['crawler', line])('a %s doesn\'t try an end that\'s shut', (kind) => {
+		expect(wanders(kind, [0, 100, 121, 116], [50, 124], [45, 78]).left).toBeLessThan(12);
+		expect(wanders(kind, [343, 100, 460, 116], [410, 124], [415, 78]).right).toBeLessThan(12);
+		expect(wanders(kind, MIDDLE, [156, 96], [320, 72]).up).toBeLessThan(6);
+	});
+	test.each(['crawler', line])('a %s that meets something at the foot of one still goes the shorter way', (kind) => {
+		// The booth at home: the fare machine and the kettle at its foot, and a column at each corner.
+		const cluttered = () => { const s = walled(); for (const [x, y, size] of [[185, 111, 4], [285, 113, 4], [160, 112, 5], [300, 112, 5]] as const) foot(s, x, y, size); return s; };
+		for (const [x, y, px, py] of [[30, 160, 318, 85], [60, 130, 318, 82], [130, 122, 330, 80], [430, 140, 140, 82], [380, 122, 137, 85], [330, 122, 145, 80]] as const) {
+			const bare = walled(), full = cluttered();
+			her(bare, px, py);
+			her(full, px, py);
+			const quick = reaches(bare, kind, x, y);
+			expect(quick, `${x}, ${y} with nothing there`).toBeLessThan(12);
+			expect(reaches(full, kind, x, y), `${x}, ${y}`).toBeLessThan(quick + 4);
+		}
+	});
 	test('it never climbs over one, however long it\'s shut in, and climbs what it can', () => {
 		const s = walled(), e = put(s, 'crawler', 140, 80, awake);
 		// The gap is stopped up with something round.
@@ -98,7 +142,20 @@ describe('growth and a wall', () => {
 			her(s, 140, 80);
 			wave(sim(s), 8);
 			expect(f(s).coming.length).toBeGreaterThan(3);
-			for (const m of f(s).coming) expect(into(m, [...ALL, [343, 0, 460, 108]]), `${seed}`).toBeLessThanOrEqual(-6);
+			// Any closer and it was put in one, and then pushed out to its foot with all the others.
+			for (const m of f(s).coming) expect(into(m, [...ALL, [343, 0, 460, 108]]), `${seed}`).toBeLessThan(-10.001);
+		}
+	});
+	test('nor when there\'s hardly any floor left to come up on', () => {
+		const wide: Box = [0, 0, 460, 150];
+		for (let seed = 1; seed < 40; seed++) {
+			const s = start(RIVET, { seed }, content);
+			Object.assign(f(s), { things: [], growth: [], coming: [] });
+			wall(s, wide);
+			her(s, 230, 165);
+			wave(sim(s), 8);
+			expect(f(s).coming.length).toBeGreaterThan(3);
+			for (const m of f(s).coming) expect(into(m, [wide]), `${seed}`).toBeLessThan(-9.99);
 		}
 	});
 	test('and what would have is put beside it, on the side there\'s room', () => {
