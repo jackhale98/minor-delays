@@ -19,8 +19,10 @@
 	const letters = $derived(written(em, FONT)), signs = $derived(written(big, SIGNS));
 	const trouble = $derived(troubled(game.line, game.alerts));
 	const showing = $derived<Showing>({ up: map.up, home: game.home, lit: new Set(game.save.lit), camp: game.save.camp?.at.station ?? null, trouble });
+	/** On the whole map the alerts are pinned over the board, when it's there. */
+	const raised = $derived(!map.up && game.feed !== 'live' ? board : 0);
 	/** What the names and the signs keep clear of. */
-	const busy = $derived.by((): Box[] => { const { dot } = screen; return [{ x: 0, y: 0, w: screen.left + 4 + button.width / dot, h: screen.top + 4 + button.height / dot }, ...(game.posted.length ? [{ x: screen.width - screen.right - 11 - pin.width / dot, y: screen.height - screen.bottom - 13 - pin.height / dot, w: 11 + pin.width / dot, h: 13 + pin.height / dot }] : [])]; });
+	const busy = $derived.by((): Box[] => { const { dot } = screen; return [{ x: 0, y: 0, w: screen.left + 4 + button.width / dot, h: screen.top + 4 + button.height / dot }, ...(game.posted.length ? [{ x: screen.width - screen.right - 11 - pin.width / dot, y: screen.height - screen.bottom - 13 - (raised + pin.height) / dot, w: 11 + pin.width / dot, h: 13 + (raised + pin.height) / dot }] : [])]; });
 	const shape = $derived(map.up ? close(system, screen, map.up, letters, game.home, screen.height - screen.bottom - (board ? board / screen.dot + 4 : 0), slide, trouble) : whole(system, screen));
 	const layout = $derived(arrange(system, screen, shape, showing, letters, art, busy));
 
@@ -133,7 +135,7 @@
 		</div>
 	{/if}
 	<div class={['card', layout.card === null && 'high']} aria-live="polite" style:left={layout.card === null ? null : `${Math.round(layout.card * screen.dot)}px`} style:max-width={layout.card === null ? `${Math.round(beside(layout, screen) * screen.dot)}px` : null}>{#if card}<h2 class="enamel" style={colors(map.picked)}>{card.name}</h2>{#if card.text}<p class={['paper', card.pays && 'pays']}>{card.text}{#if card.pays}<span class="pay"><Dots rows={art.things['pay-card']!.frames.whole!.rows} /><b>{card.pays}</b></span>{/if}</p>{/if}{/if}</div>
-	{#if pinned && !sheet}<button class="pin" bind:offsetWidth={pin.width} bind:offsetHeight={pin.height} style={colors(game.home)} onclick={() => (sheet = true)}><i></i><b>{game.line.name}</b><span>Service alerts</span></button>{/if}
+	{#if pinned && !sheet}<button class="pin" bind:offsetWidth={pin.width} bind:offsetHeight={pin.height} style="{colors(game.home)};--raised:{raised}px" onclick={() => (sheet = true)}><i></i><b>{game.line.name}</b><span>Service alerts</span></button>{/if}
 	{#if sheet}<NoticeSheet {art} dot={screen.dot} line={{ ...game.line, colors: system.runs.find((r) => r.line.id === game.line.id)!.line.colors }} posted={game.posted} recorded={game.recorded} find={(id) => { find(id); wall.focus({ preventScroll: true }); }} close={() => (sheet = false)} />{/if}
 </div>
 
@@ -172,7 +174,7 @@
 	.pay{position:relative;flex:none;line-height:0;width:calc(var(--px)*46)}
 	.pay :global(svg){width:100%;height:auto}
 	.pay b{position:absolute;inset:calc(var(--px)*11) 0 calc(var(--px)*3);display:grid;place-items:center;font-size:calc(var(--px)*12);line-height:1;color:#123c70}
-	.pin{position:absolute;right:calc(var(--right) + var(--px)*9);bottom:calc(var(--bottom) + var(--px)*8);width:calc(var(--px)*92);background:#fff6d6;color:var(--ink);text-align:left;line-height:1.15;font-size:max(13px,.92em);font-weight:700;box-shadow:inset calc(var(--px)*-1) calc(var(--px)*-1) 0 #a7b0ae,0 0 0 var(--px) var(--ink),calc(var(--px)*2) calc(var(--px)*2) 0 var(--px) #0c2830}
+	.pin{position:absolute;right:calc(var(--right) + var(--px)*9);bottom:calc(var(--bottom) + var(--px)*8 + var(--raised));width:calc(var(--px)*92);background:#fff6d6;color:var(--ink);text-align:left;line-height:1.15;font-size:max(13px,.92em);font-weight:700;box-shadow:inset calc(var(--px)*-1) calc(var(--px)*-1) 0 #a7b0ae,0 0 0 var(--px) var(--ink),calc(var(--px)*2) calc(var(--px)*2) 0 var(--px) #0c2830}
 	.pin i{position:absolute;left:38%;top:calc(var(--px)*-5);width:calc(var(--px)*22);height:calc(var(--px)*8);background:#d0a870;box-shadow:inset 0 calc(var(--px)*-1) 0 #94693c}
 	.pin b{display:block;padding:calc(var(--px)*4) calc(var(--px)*5) calc(var(--px)*3);background:var(--a);color:#fff;font:700 1.15em/1 "Pixelify Sans",sans-serif}
 	.pin span{display:block;padding:calc(var(--px)*4) calc(var(--px)*5) calc(var(--px)*5)}
