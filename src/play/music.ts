@@ -45,8 +45,9 @@ export function moment({ run, shifts, next, stops, doors, load, ended }: Going, 
 	if (ended) return { where: 'home', level: lit(run), late };
 	// Once it's there it goes on as it was, for as long as she takes to choose.
 	if (f.calm) return { where: 'sit', level: PAST * Math.floor((1 - Math.max(0, f.left) / f.length) * run.going.length + 0.01), late, ...(f.over ? {} : { left: f.left, every: f.length / run.going.length, stops }) };
-	if (f.kind === 'car' || f.kind === 'bus') return { where: 'ride', level: fight, late, left: f.left, homeward: (run.phase === 'fight' ? next : run.at.station) === run.home };
+	if (f.kind === 'car' || f.kind === 'bus') return { where: 'ride', level: fight, late, left: f.left, homeward: run.homes.includes((run.phase === 'fight' ? next : run.at.station) ?? '') };
 	if (f.kind === 'tunnel') return { where: 'tunnel', level: all ? 100 * awake / all : 0, late };
+	if (f.kind === 'passage') return { where: 'home', level: lit(run), late: 1 };
 	if (!atPlatform(f)) return { where: 'nests', level: fight, late };
 	if (!safe(f)) return { where: 'platform', level: fight, ...wait };
 	if (f.kind !== 'home') return { where: 'lit', level: 0, ...wait };

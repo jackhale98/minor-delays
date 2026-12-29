@@ -1,5 +1,5 @@
-# The long planter, knocked together out of boards. The bean poles stand where the tree will go. A stand-in: the owner hasn't seen it.
-# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+# The long planter, knocked together out of boards. The bean poles stand where the tree will go. foot: rows below the spot it stands on.
+# hides: how far to each side it covers whoever is behind it, who then shows as an outline.
 
 foot 2
 hides 47

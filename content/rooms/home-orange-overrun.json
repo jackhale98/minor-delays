@@ -1,0 +1,16 @@
+{
+  "kind": "station",
+  "hidden": true,
+  "theme": "state-orange",
+  "width": 460,
+  "top": 66,
+  "bottom": 172,
+  "dark": 0.52,
+  "start": { "x": 22, "y": 126 },
+  "nests": { "enemy": "nest", "from": [0, 0], "perMinute": 4, "at": [{ "x": 214, "y": 138 }, { "x": 344, "y": 124 }] },
+  "things": [
+    { "thing": "painted-arch", "x": 22, "y": 106, "box": [1, 86, 43, 108] },
+    { "thing": "column-orange", "x": 160, "y": 82 },
+    { "thing": "column-orange", "x": 300, "y": 82 }
+  ]
+}

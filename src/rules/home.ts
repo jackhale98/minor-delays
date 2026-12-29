@@ -1,0 +1,98 @@
+import { leaves, settle } from './boss.ts';
+import { comes } from './builds.ts';
+import type { FightContent, Way } from './content.ts';
+import { enter } from './fight.ts';
+import { nest } from './growth.ts';
+import { clamp } from './hits.ts';
+import type { Input, Player, Run, Sim } from './state.ts';
+import { WALL } from './surroundings.ts';
+import { stand } from './track.ts';
+
+// Home can be more than one platform: a room for each line she's brought home, with passages between them. Which rooms there are is in
+// content/rooms, and so is where each passage goes, so nothing here names a line, a station or a room. A new game has one, for home's
+// own line. The rest are on the far side of a passage that has to be opened, and each has to be taken back, the way the first was.
+
+/** How near the middle of an arch counts as in it, and how near its foot she has to be, in game pixels. */
+const ARCH = { half: 13, near: 7 };
+/** How far out of an arch she is when she's come through it. */
+const OUT = 12;
+
+type Content = Pick<FightContent, 'rooms'>;
+type At = Pick<Sim, 'content' | 'run'>;
+/** An arch from the side she's on: where its foot is, which way she goes through it, what's on the other side, and which end of a passage that is. */
+interface Arch { x: number; y: number; way: Way; to: string; by: Way | null }
+
+/** Every room at home there is, whether or not it's hers yet. */
+export const homeRooms = ({ rooms }: Content): string[] => Object.keys(rooms).filter((id) => rooms[id]!.kind === 'home' && !rooms[id]!.hidden).sort();
+/** The room at home where a line's trains stop. */
+export function roomFor(content: Content, line: string): string {
+	const all = homeRooms(content), room = all.find((id) => content.rooms[id]!.line === line) ?? all[0];
+	if (!room) throw new Error('No home in the content');
+	return room;
+}
+/** The stations that are home, once these rooms are hers. Getting off at any of them, on any line, is coming home. */
+export const homesOf = ({ rooms }: Content, home: string, won: readonly string[]): string[] => [...new Set([home, ...won.flatMap((id) => rooms[id]?.at ?? [])])];
+/** The passages that go to or from a room at home. */
+export const passagesOf = ({ rooms }: Content, room: string): string[] => Object.keys(rooms).filter((id) => Object.values(rooms[id]!.leads ?? {}).some((l) => l.room === room));
+/** The rooms on the far side of a passage. */
+export const leadsOn = ({ rooms }: Content, passage: string, from: string): string[] => Object.values(rooms[passage]!.leads ?? {}).flatMap((l) => (l.room === from ? [] : [l.room]));
+
+/** Opens a passage for good. Whatever she opens it with, this is how, and she's standing by it. */
+export function openPassage(s: Sim, id: string): boolean {
+	const { content, run } = s;
+	if (content.rooms[id]?.kind !== 'passage' || run.opened.includes(id)) return false;
+	run.opened.push(id);
+	comes(s, id);
+	return true;
+}
+/** She's taken this room back, so it's hers from now on. */
+export function win({ content, run }: At, room: string): void {
+	if (!run.won.includes(room)) run.won.push(room);
+	run.homes = homesOf(content, run.home, run.won);
+}
+
+/** Every arch she could walk through from where she is. */
+function arches({ content, run, fight }: Sim): Arch[] {
+	const { rooms } = content, room = rooms[fight.room]!;
+	if (fight.kind === 'passage') return Object.entries(room.leads!).map(([way, { room: to }]) => ({ x: way === 'back' ? room.back! : way === 'left' ? 0 : fight.width, y: way === 'back' ? fight.top : (fight.top + fight.bottom) / 2, way: way as Way, to, by: null }));
+	if (fight.kind !== 'home' && fight.kind !== 'platform' && fight.kind !== 'station') return [];
+	// With the lights off it's another room to the rules, and the same one to her.
+	const here = roomFor(content, run.at.line);
+	if (fight.kind !== 'platform' && fight.room !== here && fight.room !== rooms[here]!.before) return [];
+	return passagesOf(content, here).filter((id) => run.opened.includes(id)).flatMap((id) => Object.entries(rooms[id]!.leads!).flatMap(([by, l]) => (l.room === here ? [{ x: l.x, y: l.y, way: 'back' as const, to: id, by: by as Way }] : [])));
+}
+/** Whether she's in the doorway in a passage's back wall, which lets her go a little past the edge of the floor. */
+export const inDoorway = (s: Sim): boolean => s.fight.kind === 'passage' && arches(s).some((a) => a.way === 'back' && Math.abs(a.x - s.fight.player.x) < ARCH.half);
+
+/** She walks through an arch if she's heading that way herself, as with a train's doors. */
+export function walkThrough(s: Sim, input: Input, dt: number): void {
+	const { fight } = s, all = arches(s);
+	if (!all.length) return;
+	const p = fight.player, x = p.dashing > 0 ? p.dx : input.x, y = p.dashing > 0 ? p.dy : input.y, up = y < 0 && Math.abs(y) >= Math.abs(x) * 0.5;
+	const found = all.find((a) => (a.way === 'left' ? x < 0 && p.x < WALL + 6 : a.way === 'right' ? x > 0 && p.x > fight.width - WALL - 6 : up && Math.abs(p.x - a.x) < ARCH.half && p.y < a.y + (fight.kind === 'passage' ? 1 : ARCH.near)));
+	if (leaves(fight, !!found, dt)) Object.assign(fight, { arch: { to: found!.to, by: found!.by }, held: found!.way, over: 'crossed', ending: 0 });
+}
+/** An arch can lead straight to another in the same wall, so a stick that's still held would only take her back. It does nothing until she's let go. */
+export function steady({ fight }: Pick<Sim, 'fight'>, input: Input): Input {
+	const { held } = fight, along = held === 'back' ? -input.y : held === 'left' ? -input.x : input.x;
+	if (!held) return input;
+	if (along < 0.2) { delete fight.held; return input; }
+	return held === 'back' ? { ...input, y: 0 } : { ...input, x: 0 };
+}
+
+/** Out of one room at home and into the next. One that isn't hers yet is as the growth left it, every time she comes in. */
+export function cross(content: FightContent, run: Run): void {
+	const { arch, held, player: was, room: from } = run.fight!, { rooms } = content, to = rooms[arch!.to]!, kept: Partial<Player> = { dashWait: was.dashWait, specialWait: was.specialWait, baitWait: was.baitWait, still: 0, safe: 0.8 };
+	if (to.kind === 'passage') {
+		// It doesn't follow her out of there, and she gets her breath back.
+		if (rooms[from]!.kind === 'station') run.health = run.full;
+		const { fight } = enter(content, run, arch!.to, run.at.station, { held }), { by } = arch!;
+		Object.assign(fight.player, kept, by === 'back' ? { x: to.back!, y: fight.top + OUT, face: -1 } : { x: by === 'left' ? WALL + OUT : fight.width - WALL - OUT, y: clamp(was.y, fight.top + 6, fight.bottom - 4), face: by === 'left' ? 1 : -1 });
+		return;
+	}
+	const { x, y } = Object.values(rooms[from]!.leads!).find((l) => l.room === arch!.to)!, lit = run.won.includes(arch!.to);
+	run.at = stand(run.lines, to.line!, to.at ?? run.home);
+	const s = enter(content, run, lit ? arch!.to : to.before!, run.at.station, { held, ...(lit && { nextWave: 5 }) });
+	Object.assign(s.fight.player, kept, { x, y: y + OUT, face: x < s.fight.width / 2 ? 1 : -1 });
+	if (!lit) { nest(s); settle(s); }
+}

@@ -1,5 +1,5 @@
-# The long table: boards on trestles, with an oilcloth over them. A stand-in: the owner hasn't seen it.
-# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+# The long table: boards on trestles, with an oilcloth over them. foot: rows below the spot it stands on. hides: how far to each side it
+# covers whoever is behind it, who then shows as an outline.
 
 foot 2
 hides 58

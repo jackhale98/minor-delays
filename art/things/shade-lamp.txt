@@ -1,5 +1,5 @@
-# The lamp hung over each corner once it is built: an orange shade on a long wire. A stand-in: the owner hasn't seen it.
-# foot: rows below the spot it stands on. rise: it has no shadow of its own.
+# The lamp hung over each corner once it is built: an orange shade on a long wire. foot: rows below the spot it stands on. rise: it has no
+# shadow of its own.
 
 foot -60
 rise 0

@@ -1,11 +1,8 @@
-# What hangs in the passage from home to the Orange Line's room, painted into the wall. Drawn lit: art/shades.txt says what's left of
-# each letter in the dark.
-# rail: there from the first night, with a hook for everything, so an empty place looks meant.
-# The rest is found: the Reading sign at Oak Grove, the drawings at Tufts Medical Center, the painting at Green Street, the hubcaps at
-# Community College, the crossing light at Roxbury Crossing, the panel at Jackson Square, the yoke at North Station and the whistle at
-# Chinatown.
-# The panel and the painting are made up. Neither is anybody's real work.
-# Nothing in the game leads here yet. A stand-in: the owner hasn't seen it.
+# What hangs in the passage from home to the Orange Line's room, painted into the wall. Drawn lit: art/shades.txt says what's left of each
+# letter in the dark. rail: there from the first night, with a hook for everything, so an empty place looks meant. The rest is found: the
+# Reading sign at Oak Grove, the drawings at Tufts Medical Center, the painting at Green Street, the hubcaps at Community College, the
+# crossing light at Roxbury Crossing, the panel at Jackson Square, the yoke at North Station and the whistle at Chinatown. The panel and the
+# painting are made up. Neither is anybody's real work.
 
 [rail]
 cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc

@@ -1,5 +1,5 @@
-# An upright piano, facing us, with music on its stand. A stand-in: the owner hasn't seen it.
-# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+# An upright piano, facing us, with music on its stand. foot: rows below the spot it stands on. hides: how far to each side it covers whoever
+# is behind it, who then shows as an outline.
 
 foot 1
 hides 28

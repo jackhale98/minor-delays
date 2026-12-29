@@ -1,10 +1,8 @@
 # The Orange Line's room at State when it's part of home: the far wall, the floor, and what we look over at the bottom. Drawn lit:
-# art/shades.txt says what's left of each letter in the dark.
-# Must be recognized: the same station as the Blue side, in cream and orange tile over brown brick.
-# Drawn from "Southbound Orange Line platform at State Street station" (May 2024) and "Northbound Orange Line platform at State Street
-# station" (May 2024), on Wikimedia Commons. The orange columns are really on the northbound side.
-# name: the middle of the station's name on the sign, and its top row. The game writes it.
-# Nothing in the game leads here yet. A stand-in: the owner hasn't seen it.
+# art/shades.txt says what's left of each letter in the dark. Must be recognized: the same station as the Blue side, in cream and orange tile
+# over brown brick. Drawn from "Southbound Orange Line platform at State Street station" (May 2024) and "Northbound Orange Line platform at
+# State Street station" (May 2024), on Wikimedia Commons. The orange columns are really on the northbound side. name: the middle of the
+# station's name on the sign, and its top row. The game writes it.
 
 [wall]
 jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj

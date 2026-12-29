@@ -71,7 +71,7 @@ if (isMainThread) {
 		const to = Math.max(0, Math.min(stations.length - 1, i + (way ? 3 : -3)));
 		if (to !== i) job(`${id.toLowerCase()} ${at} ${way ? 'out' : 'in'}`, (watch) => {
 			const shift = Shift.start(content, { ...from(i * 2 + way), kind: pick(kinds.filter((k) => k !== 'owl'), i) }), { run } = shift;
-			Object.assign(run, { at: stand(run.lines, id, at, way), phase: 'boarding', home: at, lit: [at], been: [at] });
+			Object.assign(run, { at: stand(run.lines, id, at, way), phase: 'boarding', home: at, homes: [at], lit: [at], been: [at] });
 			play(watch(shift), to, new Bot(i + 50 * way), 110, pick(loads, i + way), false, false);
 		});
 	}

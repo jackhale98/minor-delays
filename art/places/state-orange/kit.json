@@ -1,0 +1,31 @@
+{
+  "home-orange": {
+    "width": 460,
+    "floor": ["floor"],
+    "past": {"left": ["past-left"], "right": ["past-right"]},
+    "bays": [["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"]],
+    "working": [1, 5],
+    "also": [{"draw": "sign", "x": 88, "y": 14}, {"draw": "sign", "x": 318, "y": 14}],
+    "stands": [{"draw": "chalk-table", "x": 230, "y": 102}, {"draw": "chalk-music", "x": 84, "y": 92}, {"draw": "chalk-garden", "x": 386, "y": 110}]
+  },
+  "home-orange-overrun": {
+    "width": 460,
+    "floor": ["floor"],
+    "past": {"left": ["past-left"], "right": ["past-right"]},
+    "bays": [["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"]],
+    "also": [
+      {"draw": "sign", "x": 88, "y": 14},
+      {"draw": "sign", "x": 318, "y": 14},
+      {"draw": "place-state/g-eyes", "x": 24, "y": 9},
+      {"draw": "place-state/g-ceiling", "x": 181, "y": 8},
+      {"draw": "place-state/g-panel", "x": 121, "y": 17},
+      {"draw": "place-state/g-light", "x": 178, "y": 4},
+      {"draw": "place-state/g-waiting", "x": 356, "y": 21},
+      {"draw": "place-state/g-big", "x": 175, "y": 13},
+      {"draw": "place-state/g-floor-left", "x": 1, "y": 85},
+      {"draw": "place-state/g-floor-middle", "x": 168, "y": 66},
+      {"draw": "place-state/g-floor-right", "x": 400, "y": 90},
+      {"draw": "place-state/g-posts", "x": 134, "y": 111}
+    ]
+  }
+}

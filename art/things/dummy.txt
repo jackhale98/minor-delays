@@ -1,5 +1,5 @@
-# A crash test dummy from behind, in a bus seat. Only what shows over the back of the seat. A stand-in: the owner hasn't seen it.
-# foot: rows below the spot it stands on. rise: it has no shadow of its own.
+# A crash test dummy from behind, in a bus seat. Only what shows over the back of the seat. foot: rows below the spot it stands on. rise: it
+# has no shadow of its own.
 
 foot -23
 rise 0

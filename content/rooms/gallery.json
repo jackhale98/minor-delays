@@ -1,0 +1,14 @@
+{
+  "kind": "passage",
+  "theme": "speedway",
+  "width": 528,
+  "top": 66,
+  "bottom": 172,
+  "dark": 0,
+  "back": 500,
+  "leads": {
+    "left": { "room": "home", "x": 32, "y": 110 },
+    "back": { "room": "home-orange", "x": 22, "y": 108 }
+  },
+  "things": []
+}

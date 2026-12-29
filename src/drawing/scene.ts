@@ -9,6 +9,7 @@ import { beaten, turned } from '../rules/beyond.ts';
 import { bossIn, isBoss } from '../rules/boss.ts';
 import { pieces, plans } from '../rules/builds.ts';
 import { atPlatform, safe, STEP } from '../rules/fight.ts';
+import { roomFor } from '../rules/home.ts';
 import { clamp } from '../rules/hits.ts';
 import { unseen } from '../rules/surroundings.ts';
 import type { Fight, Growth, Run, Shot, ThingHere } from '../rules/state.ts';
@@ -133,7 +134,7 @@ export class Scene {
 
 	#enter(run: Run, here: Station): void {
 		const fight = run.fight!, room = this.content.rooms[fight.room]!;
-		const where: Where = { kind: fight.kind === 'station' && room.kind === 'stop' ? 'stop' : fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, doors: room.doors ?? [], read: here.read, rider: here.rider, ...(fight.kind === 'beyond' && { theme: room.theme, ways: openings(this.content, run), turned: turned({ content: this.content, run }), end: room.fits === 'end', lights: fight.lights, boss: bossIn(this.content, run.beyond!.place, fight.room) }) }, over = fight.kind === 'beyond' ? skyOver(this.art, room.theme!, fight.room) : undefined, hour = over ? over.hours[here.sky ?? 'night'] ?? null : fight.kind === 'beyond' ? null : hourOf(this.art, run.at.line, fight.open, here.sky), car = fight.kind === 'car', id = over ? room.theme! : carOf(run.at.line), view = over ?? this.art.views[id];
+		const where: Where = { kind: fight.kind === 'station' && room.kind === 'stop' ? 'stop' : fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, doors: room.doors ?? [], read: here.read, rider: here.rider, ...(room.theme && { theme: room.theme, then: Object.keys(this.content.rooms).find((id) => this.content.rooms[id]!.before === fight.room) }), ...(fight.kind === 'beyond' && { ways: openings(this.content, run), turned: turned({ content: this.content, run }), end: room.fits === 'end', lights: fight.lights }), boss: bossIn(this.content, run.beyond?.place, fight.room) }, over = fight.kind === 'beyond' ? skyOver(this.art, room.theme!, fight.room) : undefined, hour = over ? over.hours[here.sky ?? 'night'] ?? null : fight.kind === 'beyond' ? null : hourOf(this.art, run.at.line, fight.open, here.sky), car = fight.kind === 'car', id = over ? room.theme! : carOf(run.at.line), view = over ?? this.art.views[id];
 		this.#leave(fight);
 		this.#fight = fight;
 		this.#where = where;
@@ -286,7 +287,7 @@ export class Scene {
 		if (this.#holds) this.#found(run, fight, this.#holds, cx, cy);
 		g.setTransform(1, 0, 0, 1, 0, 0);
 		if (this.#was && this.#fades > 0) { g.globalAlpha = this.#fades; g.drawImage(this.#was, 0, 0); g.globalAlpha = 1; } else this.#was = null;
-		if (!this.#holds && (fight.kind !== 'home' || run.health < run.full)) this.#health(run);
+		if (!this.#holds && ((fight.kind !== 'home' && fight.kind !== 'passage') || run.health < run.full)) this.#health(run);
 		if (extras.stick) this.#stick(extras.stick);
 		if (this.#climbs !== null) { g.globalAlpha = clamp((this.#climbs - 1) / CLIMB.dark * CLIMB.lasts + 1, 0, 1); block(g, '#04161b', 0, 0, columns, rows); g.globalAlpha = 1; }
 	}
@@ -476,7 +477,7 @@ export class Scene {
 	get across(): number { return this.#fight ? (this.#fight.player.x - this.#camera) / this.view.columns : 0.5; }
 
 	/** What she's marked out at home, with the lights on or off. */
-	#plans(run: Run, fight: Fight): Build[] { return run.at.station === run.home && atPlatform(fight) ? plans(Object.values(this.content.rooms).find((r) => r.builds && !r.hidden), run) : []; }
+	#plans(run: Run, fight: Fight): Build[] { return run.homes.includes(run.at.station) && (fight.kind === 'home' || fight.kind === 'platform') ? plans(this.content.rooms[roomFor(this.content, run.at.line)], run) : []; }
 	/** Everything that stands up, from the back of the room to the front. */
 	#standing(run: Run, fight: Fight): void {
 		const p = fight.player, all: [number, () => void][] = this.#climbs === null ? [[p.y, () => this.#you(run, fight)]] : [];

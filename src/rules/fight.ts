@@ -1,5 +1,6 @@
 import { doorway as wayOut, explore, hold } from './beyond.ts';
-import { hammer, settleDown, stands } from './builds.ts';
+import { rid } from './boss.ts';
+import { hammer, settleDown, stands, upNow } from './builds.ts';
 import { bring, live, spits, swell, wave } from './growth.ts';
 import { spill } from './habits.ts';
 import { apart, arc, clamp, gift, hit, hurt, say, STAYS } from './hits.ts';
@@ -12,6 +13,7 @@ import { random } from './random.ts';
 import type { Fight, Input, Outcome, Player, Run, Sim, Trouble } from './state.ts';
 import { clearOf, flash, inWater, keepOut, place, shockAt, surroundings, WALL } from './surroundings.ts';
 import { fixing } from './finds.ts';
+import { inDoorway, steady, walkThrough } from './home.ts';
 import { trackOf } from './track.ts';
 import { again, bait, moving, release, shots, special, standing, throwBait } from './weapons.ts';
 import type { FightContent, RoomKind } from './content.ts';
@@ -40,7 +42,7 @@ function along({ fleets }: FightContent, { at: { line }, train }: Run, what: 'do
 }
 
 /** The trouble there is at any of these stops. Some that names no station is along the whole line. */
-export const trouble = ({ alerts, home }: Run, stops: readonly string[]): Trouble[] => alerts.filter((a) => !a.stations.length || stops.some((id) => id !== home && a.stations.includes(id)));
+export const trouble = ({ alerts, homes }: Run, stops: readonly string[]): Trouble[] => alerts.filter((a) => !a.stations.length || stops.some((id) => !homes.includes(id) && a.stations.includes(id)));
 /** The trouble at one station, and not only along the whole line. */
 export const troubleAt = (run: Run, id: string): Trouble[] => trouble(run, [id]).filter((a) => a.stations.length);
 /** Takes the trouble at a station away. What's at others too is still there. */
@@ -48,7 +50,7 @@ export function fix(run: Run, id: string): void { run.alerts = run.alerts.flatMa
 
 /** Sets up a room. The place that station is in fills the roles in its layout. */
 export function enter(content: FightContent, run: Run, room: string, station: string, more: Partial<Fight> = {}): Sim {
-	const r = content.rooms[room]!, ride = r.kind === 'car' || r.kind === 'tunnel', bus = r.kind === 'bus', { open, madeOf, wears, twists, does } = trackOf(run).places[station]!, quiet = more.calm || more.lights === 'on', alerts = LIT.includes(r.kind) || bus || quiet || (!ride && run.at.station === run.home) ? [] : trouble(run, ride ? run.going : [run.at.station]).map((a) => content.shifts.alerts[a.kind]!);
+	const r = content.rooms[room]!, ride = r.kind === 'car' || r.kind === 'tunnel', bus = r.kind === 'bus', { open, madeOf, wears, twists, does } = trackOf(run).places[station]!, quiet = more.calm || more.lights === 'on', alerts = LIT.includes(r.kind) || bus || quiet || (!ride && run.homes.includes(run.at.station)) ? [] : trouble(run, ride ? run.going : [run.at.station]).map((a) => content.shifts.alerts[a.kind]!);
 	const dark = quiet ? 0 : r.dark ?? (open ? 0.34 : 0.48);
 	const fight: Fight = {
 		room, kind: r.kind, lights: null, width: r.width, top: r.top, bottom: r.bottom, open, dark: Math.max(0, ...alerts.map((a) => a.dark ?? 0)) || (open && r.darkOpen !== undefined && !quiet ? r.darkOpen : dark), shorts: !quiet && !!(r.shorts || alerts.some((a) => a.shorts)),
@@ -64,7 +66,7 @@ export function enter(content: FightContent, run: Run, room: string, station: st
 	const s: Sim = { content, run, fight };
 	for (const spot of r.things) {
 		const kind = spot.thing ?? madeOf[spot.role!];
-		if (kind && (!spot.has || run.has.includes(spot.has)) && stands(spot, run.built)) place(s, kind, spot.x, spot.y, spot.size, null, spot.box, spot.fills);
+		if (kind && (!spot.has || run.has.includes(spot.has)) && stands(spot, upNow(run))) place(s, kind, spot.x, spot.y, spot.size, null, spot.box, spot.fills);
 	}
 	// Up on the wall, over the edge of the floor.
 	if (r.kind === 'car' && madeOf.screen) for (const x of along(content, run, 'screens')) place(s, madeOf.screen, x, r.top + 2);
@@ -84,6 +86,7 @@ export function step(s: Sim, input: Input): void {
 	fight.time += dt;
 	// Her hands are full.
 	if (fight.raising) { fight.pressed = { dash: false, special: false, bait: false }; return hammer(s, dt); }
+	input = steady(s, input);
 	const push = Math.min(1, Math.hypot(input.x, input.y));
 	you(s, { ...input, ...pressed }, push, dt);
 	pickUp(s);
@@ -107,13 +110,14 @@ export function step(s: Sim, input: Input): void {
 	if (fight.lurch > 0) fight.lurch -= dt;
 	if (fight.over) fight.ending -= dt;
 	else ROOMS[fight.kind](s, input, dt);
+	if (!fight.over) walkThrough(s, input, dt);
 	if (!fight.over) parts(s, dt);
 }
 
 /** Where trains stop for you: a lit platform, or home with the lights off. */
 export const atPlatform = (fight: Fight): boolean => fight.kind === 'platform' || LIT.includes(fight.kind);
 /** The lights are on, so nothing grows. */
-export const safe = (fight: Fight): boolean => LIT.includes(fight.kind) || fight.calm || fight.lights === 'on';
+export const safe = (fight: Fight): boolean => LIT.includes(fight.kind) || fight.kind === 'passage' || fight.calm || fight.lights === 'on';
 
 /** How many dashes she has now. They come back one at a time, a second each. */
 export const dashes = (s: Pick<Sim, 'content' | 'run' | 'fight'>): number => Math.floor(1 + gift(s, 'dashes') - Math.max(0, s.fight.player.dashWait));
@@ -140,7 +144,7 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 		Object.assign(p, { dashing: 0.17, dashWait: Math.max(0, p.dashWait) + 1, charge: armed ? Math.min(1, p.charge + 0.3 + gift(s, 'dashCharge')) : 0, passed: [] });
 		say(s, { type: 'dash', x: p.x, y: p.y });
 	}
-	const heading = Math.abs(p.dy) >= Math.abs(p.dx) * BOARDS, door = atPlatform(fight) && heading ? atDoor(s, input) : null, way = wayOut(s);
+	const heading = Math.abs(p.dy) >= Math.abs(p.dx) * BOARDS, door = atPlatform(fight) && heading ? atDoor(s, input) : null, way = inDoorway(s) ? 'back' : wayOut(s);
 	// How far up and down she can go: through an open door on her own feet, but a hit never knocks her onto a train. Nor does walking past one.
 	const go = (vx: number, vy: number, top = fight.top + (door?.top || way === 'back' ? -10 : 4), bottom = fight.bottom + (door?.bottom || way === 'front' ? 8 : -1)) => {
 		// Held at the wall first, or she'd be pushed out of whatever stands beside it and back again.
@@ -279,6 +283,7 @@ const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> =
 		if (fight.left < -0.6 && !fight.growth.length && !fight.coming.length) { for (const h of fight.hearts) { say(s, { type: 'take', x: h.x, y: h.y, toX: fight.player.x, toY: fight.player.y }); heals(s, h); } finish(s, 'arrived', 0.5); }
 	},
 	home: leave,
+	passage() {},
 	stop: leave,
 	beyond(s, input, dt) { if (s.fight.lights === 'off') { if (!overrun(s.fight)) relight(s); } else explore(s, input, dt); },
 	platform(s, input, dt) {
@@ -292,9 +297,9 @@ const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> =
 		const { run, fight } = s, along = fight.player.x / fight.width;
 		if ((run.direction ? along : 1 - along) > 0.975) finish(s, 'arrived', 0.3);
 	},
-	station(s) {
+	station(s, _, dt) {
 		// Where there's a switch, the lights are for her to put on, and where the nests are somewhere else they'll come on there. They're on already where the growth has only come back.
-		if (!overrun(s.fight) && (s.fight.back || !s.content.rooms[s.fight.room]!.uses || s.fight.switched)) relight(s);
+		if (!overrun(s.fight) && (s.fight.back || !s.content.rooms[s.fight.room]!.uses || s.fight.switched) && rid(s, dt)) relight(s);
 	}
 };
 /** Nests are still alive in here. */

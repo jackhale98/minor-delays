@@ -1,0 +1,18 @@
+{
+  "kind": "home",
+  "line": "Orange",
+  "theme": "state-orange",
+  "before": "home-orange-overrun",
+  "width": 460,
+  "top": 66,
+  "bottom": 172,
+  "dark": 0,
+  "doors": [137, 323],
+  "toTheTracks": true,
+  "start": { "x": 205, "y": 146 },
+  "things": [
+    { "thing": "painted-arch", "x": 22, "y": 106, "box": [1, 86, 43, 108] },
+    { "thing": "column-orange", "x": 160, "y": 82 },
+    { "thing": "column-orange", "x": 300, "y": 82 }
+  ]
+}

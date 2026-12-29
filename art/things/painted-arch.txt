@@ -1,6 +1,5 @@
-# The way back to the passage: a doorway in cream tile, with a blue sign over it and the painted wall going away behind. A stand-in:
-# the owner hasn't seen it.
-# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+# The way back to the passage: a doorway in cream tile, with a blue sign over it and the painted wall going away behind. foot: rows below the
+# spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
 
 foot 2
 hides 23

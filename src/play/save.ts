@@ -22,6 +22,8 @@ export interface Save {
 	has: string[];
 	/** The pieces of home she's put up, or null in a save from when they were all there to begin with. They're home's and not the station's, so they come along if it moves. */
 	built: string[] | null;
+	/** The rooms at home she's taken back, besides the first, which is hers once home is lit. The passages to them are in `opened`. */
+	won: string[];
 	/** The days she's ridden with something that isn't home yet, such as 2026-12-28. */
 	met: Record<string, string[]>;
 	/** The tools she has, the one she brings along, and the doors she's opened beyond the stations. Nothing ever takes these away. */
@@ -41,7 +43,7 @@ export interface Save {
 const KEY = 'minor-delays.save';
 /** Where the ?test page keeps its own, so it never touches the real one. */
 export const TRY = `${KEY}.try`;
-const fresh = (): Save => ({ version: 2, lit: [], weapon: '', seen: [], quiet: false, reports: !(globalThis.navigator as { globalPrivacyControl?: boolean } | undefined)?.globalPrivacyControl, camp: null, read: [], has: [], built: null, met: {}, tools: [], tool: null, opened: [], purse: { cents: 0, tickets: {} }, owns: null, skips: null, alerts: { told: [], fixed: [] } });
+const fresh = (): Save => ({ version: 2, lit: [], weapon: '', seen: [], quiet: false, reports: !(globalThis.navigator as { globalPrivacyControl?: boolean } | undefined)?.globalPrivacyControl, camp: null, read: [], has: [], built: null, won: [], met: {}, tools: [], tool: null, opened: [], purse: { cents: 0, tickets: {} }, owns: null, skips: null, alerts: { told: [], fixed: [] } });
 
 /** The device's storage. Some browsers block it, and then this one forgets everything when the page closes. */
 export function deviceStore(): Store { try { localStorage.getItem(`${KEY}.test`); return localStorage; } catch { return forgets(); } }
@@ -69,6 +71,7 @@ export function load(store: Pick<Store, 'getItem'>, key = KEY): Save {
 		save.read = [...new Set(words(old.read))];
 		save.has = [...new Set(words(old.has))];
 		if (Array.isArray(old.built)) save.built = [...new Set(words(old.built))];
+		save.won = [...new Set(words(old.won))];
 		if (old.met && typeof old.met === 'object') for (const [id, days] of Object.entries(old.met)) { const them = [...new Set(words(days))]; if (them.length) save.met[id] = them; }
 		save.tools = [...new Set(words(old.tools))];
 		save.opened = [...new Set(words(old.opened))];

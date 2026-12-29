@@ -259,8 +259,8 @@ export interface Thing {
 
 /** A rectangle of floor: its left, top, right and bottom edges, in the room. */
 export type Box = [left: number, top: number, right: number, bottom: number];
-/** At home: only there once she's put this piece up, or only until she has. Both are the ids of `builds`. */
-export interface Standing { up?: string; until?: string }
+/** At home: only there once she's put this piece up, or only until she has, or any one of these. They're the ids of `builds`, and of the passages that lead from here, which count from when they're open. */
+export interface Standing { up?: string; until?: string | string[] }
 /** A piece of home, for her to put up. She pays for it, or it's free once she's done something. */
 export interface Build {
 	/** What the save calls it. It belongs to home and not to the station, so it never changes. */
@@ -284,15 +284,19 @@ export interface Build {
 /** Where a thing goes. A `role`, such as "panel", is filled by whatever the line says its places are made of, or left out. */
 export type Spot = { x: number; y: number; size?: number; /** A wall: the floor it takes up, if it's solid and isn't round. */ box?: Box; /** It covers the whole floor from here to here, as deep water does. */ fills?: [number, number]; /** Only there once she's brought this home, from keeps/. */ has?: string } & Standing & ({ thing: string; role?: undefined } | { role: string; thing?: undefined });
 
-/** `home` is the platform you set off from with its lights on, and `stop` is any other platform with its lights on. Nothing grows in either. `beyond` is one of the rooms of a place off a station, such as under it. A `bus` is what runs in place of the trains, up on the street. */
-export type RoomKind = 'car' | 'platform' | 'tunnel' | 'station' | 'home' | 'stop' | 'beyond' | 'bus';
+/** `home` is the platform you set off from with its lights on, and `stop` is any other platform with its lights on. Nothing grows in either, or in a `passage`, which goes from one of home's platforms to another. `beyond` is one of the rooms of a place off a station, such as under it. A `bus` is what runs in place of the trains, up on the street. */
+export type RoomKind = 'car' | 'platform' | 'tunnel' | 'station' | 'home' | 'passage' | 'stop' | 'beyond' | 'bus';
 /** Something to do, and where to stand to do it. `down` and `up` are the way to a place off this station and back, `bus` is the way up to the street while there's a bus there, and `open` is any door that isn't yet. `reach` is how near is near enough. */
 export interface Use { does: 'map' | 'weapons' | 'machine' | 'lights' | 'camp' | 'read' | 'books' | 'take' | 'tool' | 'down' | 'up' | 'open' | 'build' | 'fix' | 'bus'; x: number; y: number; reach: number; /** For `bus`, what shows the way, from things/, and where it stands. It's only there while the bus is. With no box, it's past the end of the room. */ way?: { thing: string; x: number; y: number; box?: Box }; /** For `build`, which piece. */ build?: string }
 export interface Room {
 	kind: RoomKind;
 	name?: string;
-	/** The one station it's for, by its id. Every other station gets one of those that don't say. */
+	/** The one station it's for, by its id. Every other station gets one of those that don't say. For a room at home, it's where that is if it isn't at home's own station. */
 	at?: string;
+	/** At home: the line whose trains stop in it. A new game starts in the one for home's own line, and the rest are hers once she's been through a passage and taken them back. */
+	line?: string;
+	/** In a passage: which of its ways goes to which room at home, and where in that room she walks in, at the foot of the arch. See home.ts. */
+	leads?: Partial<Record<Way, { room: string; x: number; y: number }>>;
 	width: number;
 	top: number;
 	bottom: number;
@@ -303,7 +307,7 @@ export interface Room {
 	before?: string;
 	/** Where she comes in, if it isn't by the left end, or in the middle of a platform. */
 	start?: { x: number; y: number };
-	/** Where she wakes, if she camped here. */
+	/** Where she wakes, if she camped here. At home, it's by her tent, for when she's gone down in the next room. */
 	wakes?: { x: number; y: number };
 	/** Where something at home that won't stay put might be. It's in one of these each time she's there, out of the ones where she has everything it needs. One with no thing is for the drawings to show. */
 	roams?: ({ has: string[]; thing?: string; x?: number; y?: number } & Standing)[];
@@ -329,11 +333,13 @@ export interface Room {
 	uses?: (Use & Standing)[];
 	/** At home: what there is to put up, in the order she'd think of it. */
 	builds?: Build[];
-	/** For a room beyond a station: which places it can be part of, and which part. She comes in at an `in`, a `dry` is this side of the water and an `on` is past it, and an `end` is what she came for. */
+	/** The folder in art/places that its drawings are in, for a room that isn't drawn by its station. For one beyond a station it's also which places it can be part of, and `fits` is which part. She comes in at an `in`, a `dry` is this side of the water and an `on` is past it, and an `end` is what she came for. */
 	theme?: string; fits?: 'in' | 'dry' | 'on' | 'end';
 	/** Where there's room for a doorway in its back wall, and for steps at the front. There can always be a way out at either end. */
 	back?: number; front?: number;
-	/** In an `end`: where a boss would be rooted. The place's own file says which one it has, if any. */
+	/** What's holding a room at home until she takes it back, from content/enemies. It wakes once the nests are gone, and the lights come on when it's dead. It's rooted at the `lair`. */
+	boss?: string;
+	/** Where a boss is rooted: the one the room names, or in an `end`, the one its place's own file does, if any. */
 	lair?: { x: number; y: number };
 	/** Who's always asleep in it and where, for a room laid out by hand. Any it `holds` are as well as these. With `once`, they aren't there again when she comes back to a place that has turned. */
 	sleeps?: { kind: string; x: number; y: number; once?: boolean }[];

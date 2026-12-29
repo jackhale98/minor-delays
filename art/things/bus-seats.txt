@@ -1,5 +1,5 @@
-# A row of three seats out of a bus, from behind. They face the piano. A stand-in: the owner hasn't seen it.
-# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+# A row of three seats out of a bus, from behind. They face the piano. foot: rows below the spot it stands on. hides: how far to each side it
+# covers whoever is behind it, who then shows as an outline.
 
 foot 1
 hides 33

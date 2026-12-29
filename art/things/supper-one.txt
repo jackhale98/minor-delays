@@ -1,5 +1,5 @@
-# Somebody at supper, across the table with their arms on it, in a knit cap. A stand-in: the owner hasn't seen it.
-# foot: rows below the spot it stands on. rise: it has no shadow of its own.
+# Somebody at supper, across the table with their arms on it, in a knit cap. foot: rows below the spot it stands on. rise: it has no shadow of
+# its own.
 
 foot -31
 rise 0

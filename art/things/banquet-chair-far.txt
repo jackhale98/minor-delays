@@ -1,5 +1,5 @@
-# The same chair on the far side of the table, from the front. Only its back shows. A stand-in: the owner hasn't seen it.
-# foot: rows below the spot it stands on. rise: it has no shadow of its own.
+# The same chair on the far side of the table, from the front. Only its back shows. foot: rows below the spot it stands on. rise: it has no
+# shadow of its own.
 
 foot -15
 rise 0

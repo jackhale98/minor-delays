@@ -1,5 +1,5 @@
-# The crash test dummy on the piano stool, from behind, until it has a seat to watch from. A stand-in: the owner hasn't seen it.
-# foot: rows below the spot it stands on. rise: it has no shadow of its own.
+# The crash test dummy on the piano stool, from behind, until it has a seat to watch from. foot: rows below the spot it stands on. rise: it
+# has no shadow of its own.
 
 foot -4
 rise 0

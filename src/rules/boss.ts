@@ -64,10 +64,10 @@ const its = (s: Sim, boss: Boss) => s.content.enemies[boss.kind]!.behavior as It
 export const bossMark = (place: string, kind: string): string => `${place}/${kind}`;
 /** The one a place has. One that isn't in the game yet doesn't count. */
 export function bossOf({ beyond, enemies }: FightContent, place: string): string | undefined { const kind = beyond[place]?.boss; return kind && !enemies[kind]!.hidden ? kind : undefined; }
-/** What's in this room of a place, and where. With `still` it isn't in the game yet, so it's only a drawing on the wall. */
-export function bossIn(content: FightContent, place: string, room: string): { kind: string; x: number; y: number; still: boolean } | undefined {
-	const kind = content.beyond[place]?.boss, { fits, lair } = content.rooms[room]!;
-	return kind && fits === 'end' && lair ? { kind, ...lair, still: !bossOf(content, place) } : undefined;
+/** What's in this room, and where: the one its place has, or the one it names itself. With `still` it isn't in the game yet, so it's only a drawing on the wall. */
+export function bossIn({ beyond, enemies, rooms }: FightContent, place: string | undefined, room: string): { kind: string; x: number; y: number; still: boolean } | undefined {
+	const { fits, lair, boss } = rooms[room]!, kind = boss ?? (fits === 'end' ? beyond[place ?? '']?.boss : undefined);
+	return kind && lair ? { kind, ...lair, still: !!enemies[kind]!.hidden } : undefined;
 }
 /** What clearing the end of a place is worth, with whatever its boss adds. */
 export function worth(content: FightContent, place: string) { const { powers, ...rest } = content.beyond[place]!.pays ?? { powers: 0, finds: 0, skips: 0 }, more = content.enemies[bossOf(content, place) ?? '']?.pays; return { ...rest, powers: powers + (more?.powers ?? 0), also: more?.also ?? [] }; }
@@ -86,7 +86,7 @@ export function vigor(fight: Fight): number {
 
 /** Puts it where it sleeps. */
 export function settle(s: Sim): void {
-	const at = bossIn(s.content, s.run.beyond!.place, s.fight.room);
+	const at = bossIn(s.content, s.run.beyond?.place, s.fight.room);
 	if (at && !at.still) s.fight.boss = { kind: at.kind, x: at.x, y: at.y, wakes: null, id: null, stage: 0, turn: -1, since: 0, done: 0, taken: 0, doing: 'rests', left: FIRST, marks: [], leaving: 0, taught: false, alone: false };
 }
 /** It wakes. Whatever else is alive in here goes into it. */
@@ -112,6 +112,12 @@ export function leaves({ boss }: Fight, pushing: boolean, dt: number): boolean {
 	return boss.leaving >= LEAVES;
 }
 
+/** One that's holding a room at home. It wakes as the last nest goes, wherever she is. Returns whether she's rid of it, or there never was one. */
+export function rid(s: Sim, dt: number): boolean {
+	if (!s.fight.boss) return true;
+	if (!awake(s.fight)) stir(s);
+	return loom(s, true, false, dt);
+}
 /** Everything about it besides its turns. `ready` is whether the nests are gone, and `overhead` whether a train goes over this moment. Returns whether it has just died. */
 export function loom(s: Sim, ready: boolean, overhead: boolean, dt: number): boolean {
 	const { fight } = s, { boss, player: p } = fight;

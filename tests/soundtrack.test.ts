@@ -367,9 +367,9 @@ describe('what the music follows', () => {
 
 describe('the moment', () => {
 	const growth = (n: number, asleep = 0, nests = 0) => Array.from({ length: n + asleep + nests }, (_, i) => ({ dead: false, asleep: i >= n && i < n + asleep, nest: i >= n + asleep }));
-	const going = (fight: object, more: object = {}, run: object = {}): Going => ({ run: { fight: { time: 60, over: null, growth: [], left: 0, length: 20, calm: false, ...fight }, lines: { Made: { stations: ['a', 'b', 'c', 'd', 'e'] } }, lit: ['b'], at: { line: 'Made', station: 'b' }, home: 'b', going: ['c'], phase: 'fight', end: null, train: null, ...run }, shifts: fightContent.shifts, next: 'c', stops: false, doors: null, load: undefined, ended: false, ...more }) as unknown as Going;
+	const going = (fight: object, more: object = {}, run: object = {}): Going => ({ run: { fight: { time: 60, over: null, growth: [], left: 0, length: 20, calm: false, ...fight }, lines: { Made: { stations: ['a', 'b', 'c', 'd', 'e'] } }, lit: ['b'], at: { line: 'Made', station: 'b' }, home: 'b', homes: ['b'], going: ['c'], phase: 'fight', end: null, train: null, ...run }, shifts: fightContent.shifts, next: 'c', stops: false, doors: null, load: undefined, ended: false, ...more }) as unknown as Going;
 	test('each place has its music', () => {
-		for (const [kind, where] of [['home', 'home'], ['platform', 'platform'], ['stop', 'lit'], ['station', 'nests'], ['tunnel', 'tunnel'], ['car', 'ride']]) expect(moment(going({ kind }), null)!.where, kind).toBe(where);
+		for (const [kind, where] of [['home', 'home'], ['passage', 'home'], ['platform', 'platform'], ['stop', 'lit'], ['station', 'nests'], ['tunnel', 'tunnel'], ['car', 'ride']]) expect(moment(going({ kind }), null)!.where, kind).toBe(where);
 		expect(moment(going({ kind: 'car', over: 'down' }), 'ride')!.where).toBe('down');
 		expect(moment(going({ kind: 'car' }, { ended: true }, { end: 'gave-up' }), 'ride')!.where).toBe('down');
 		expect(moment(going({ kind: 'car' }, { ended: true }, { end: 'home' }), 'ride')!.where).toBe('home');

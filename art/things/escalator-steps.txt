@@ -1,6 +1,5 @@
-# Three steps from the wooden escalator, used as a stand for plants: ridged treads, a yellow line on each edge, steel down the sides.
-# A stand-in: the owner hasn't seen it.
-# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+# Three steps from the wooden escalator, used as a stand for plants: ridged treads, a yellow line on each edge, steel down the sides. foot:
+# rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
 
 foot 2
 hides 21

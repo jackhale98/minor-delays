@@ -150,7 +150,7 @@ export type Happened =
 	/** A part of the room makes a sound of its own, from content/sounds/. */
 	| { type: 'sound'; sound: string; x: number; y: number };
 
-export type Outcome = 'arrived' | 'lit' | 'steady' | 'down' | 'walked-down' | 'walked-up' | 'boarded' | 'through' | 'cleared';
+export type Outcome = 'arrived' | 'lit' | 'steady' | 'down' | 'walked-down' | 'walked-up' | 'boarded' | 'through' | 'crossed' | 'cleared';
 
 /** What a stretch of the line is like: what its rooms are made of, what each kind of growth has on, and how often each twist turns up. */
 export interface Here { open: boolean; madeOf: Record<string, string>; wears: Record<string, string | Worn>; twists: Record<string, number>; /** What its cars do of their own accord. */ does: Part[] }
@@ -204,6 +204,10 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	below?: true;
 	/** Beyond a station: which way out she took, and seconds until she can be told again that something's in the way. */
 	way: Way | null; told: number;
+	/** At home: the arch she's walked through, by the room on the other side, and which end of it she comes in by if that's a passage. */
+	arch?: { to: string; by: Way | null };
+	/** The way she was heading when she came in through one. Until she lets go, it doesn't take her anywhere. */
+	held?: Way;
 	/** How long she's been pushing at a way out that's grown over, in seconds. */
 	pushed?: number;
 	/** Seconds until the place turns, once she's picked up what was in it. */
@@ -253,8 +257,10 @@ export interface Run {
 	buses: string[][];
 	/** The lines, by id, as they were when the shift started. A saved shift still makes sense if one changes. */
 	lines: Record<string, Track>;
-	/** Where she is, and the station that's home. */
+	/** Where she is, and the station that's home, which is where how hard the rest are is counted from. */
 	at: Position; home: string;
+	/** The rooms at home that are hers, and every station that has one. They're all home. */
+	won: string[]; homes: string[];
 	/** How many minutes from home each station is by train, which is what makes it hard. */
 	out: Record<string, number>;
 	/** The ids of the stations that are lit. */

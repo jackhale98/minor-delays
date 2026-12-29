@@ -1,5 +1,4 @@
-# The long table with a pot on it and two mugs. A stand-in: the owner hasn't seen it.
-# foot: rows below the spot it stands on. rise: it has no shadow of its own.
+# The long table with a pot on it and two mugs. foot: rows below the spot it stands on. rise: it has no shadow of its own.
 
 foot -21
 rise 0
