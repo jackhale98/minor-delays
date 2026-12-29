@@ -23,6 +23,24 @@ describe('a lit platform', () => {
 		expect(f(s)).toMatchObject({ growth: [], coming: [] });
 		expect(s.run).toMatchObject({ phase: 'fight', powers, paid });
 	});
+	test('is the same place as it was in the dark, and she stays where she is', () => {
+		const { width, top, bottom, things } = fightContent.rooms['lit-platform']!, solid = things.filter((t) => t.thing && fightContent.things[t.thing]!.solid);
+		for (let x = 20; x <= width - 20; x += 26) for (const y of [top + 6, top + 40, (top + bottom) / 2, bottom - 4]) for (const face of [1, -1] as const) {
+			const s = start();
+			board(s); arrive(s); s.getOff();
+			for (const e of f(s).growth) Object.assign(e, { health: 0.1, rust: 1, rusting: 1 });
+			for (let i = 0; i < 300 && f(s).over !== 'lit'; i++) run(s, 0.1);
+			Object.assign(f(s).player, { x, y, face });
+			const was = f(s), kept = { ...was.player };
+			for (let i = 0; i < 300 && f(s) === was; i++) { Object.assign(kept, { x: was.player.x, y: was.player.y, face: was.player.face }); s.step(STILL); }
+			const { player } = f(s), clear = solid.every((t) => Math.hypot(t.x - kept.x, t.y - kept.y) >= (t.size ?? fightContent.things[t.thing!]!.size) + 4);
+			expect([f(s).kind, f(s).width, player.face]).toEqual(['stop', was.width, kept.face]);
+			// At most she's moved out of her own way to where a tent has gone up.
+			expect(Math.hypot(player.x - kept.x, player.y - kept.y), `${x} ${y}`).toBeLessThan(clear ? 0.01 : 18);
+			s.step(STILL);
+			expect(Math.hypot(f(s).player.x - player.x, f(s).player.y - player.y)).toBeLessThan(0.01);
+		}
+	});
 	test('has trains both ways', () => {
 		for (const direction of [0, 1] as const) {
 			const s = lit();
@@ -31,7 +49,7 @@ describe('a lit platform', () => {
 		}
 	});
 	test('has a tunnel only where nothing\'s coming, and never off the end of the line', () => {
-		const walks = (x: number, tunnels: { down: boolean; up: boolean }) => { const s = lit(); run(s, 6, { x, y: 0, tunnels }); return f(s).kind; };
+		const walks = (x: number, tunnels: { down: boolean; up: boolean }) => { const s = lit(); run(s, 8, { x, y: 0, tunnels }); return f(s).kind; };
 		expect([walks(1, { down: true, up: false }), walks(1, { down: false, up: true }), walks(-1, { down: true, up: false }), walks(-1, { down: false, up: true })]).toEqual(['stop', 'tunnel', 'tunnel', 'stop']);
 		const end = start(RIVET, { home: stations.at(-1)!, lit: [stations.at(-1)!], lights: true });
 		run(end, 6, { x: 1, y: 0, tunnels: OPEN });

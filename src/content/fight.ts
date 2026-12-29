@@ -275,6 +275,12 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		if (stops) for (const door of r.doors ?? []) for (const edge of [r.top + 4, r.bottom - 1]) for (const u of [...(r.uses ?? []), ...(r.builds ?? []).map((b) => ({ ...b, does: `spot for the ${b.id}` }))]) {
 			if (Math.hypot(Math.max(0, Math.abs(u.x - door) - 13), u.y - edge) <= u.reach) say(`rooms/${id}: its ${u.does} is where she'd board at ${door}.`);
 		}
+		// It's the same platform with its lights on, and she's standing in it when they come on.
+		if (r.kind === 'stop' && !r.hidden) for (const [was, d] of Object.entries(c.rooms)) {
+			if (d.kind !== 'station' || d.hidden || d.at !== r.at) continue;
+			if ((['width', 'top', 'bottom'] as const).some((k) => d[k] !== r[k])) say(`rooms/${id}: it has to be the same size as ${was}, because she's standing in it when the lights come on.`);
+			for (const { thing, x, y, size } of d.things) if (thing && c.things[thing]?.solid && !r.things.some((t) => t.thing === thing && t.x === x && t.y === y && t.size === size)) say(`rooms/${id}: ${was} has a ${thing} at ${x}, ${y}, and it would be gone when the lights come on.`);
+		}
 		if (stops && r.doors?.length !== 2) say(`rooms/${id}: a ${r.kind} needs two doors, one into each car.`);
 		if (r.kind === 'home' || r.kind === 'stop') {
 			// Once a station has a place to explore, everything to find there is down in it.

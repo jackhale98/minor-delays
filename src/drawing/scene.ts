@@ -37,6 +37,8 @@ export interface Extras { /** Whether there's something here she hasn't read, or
 const PERSON = 'track-walker';
 /** Shots leave the tip of the tool and sink to the height of the growth, over this many pixels. */
 const FLIGHT = { to: 5, over: 26 };
+/** Seconds it takes a place in the dark to turn into the same place with its lights on. */
+const FADES = 0.8;
 /** How long spit lasts in the rules, and how fast it sinks to the height it's really at. */
 const SPIT = { left: 4, sinks: 5 };
 const GLOW = 0.26;
@@ -79,6 +81,8 @@ export class Scene {
 	#where: Where | null = null;
 	#speed = 0; #gone = 0; #lit = 0; #camera = 0;
 	#unread = false; #enough = false;
+	/** The same place as it was in the dark, and how much of it still shows. */
+	#was: HTMLCanvasElement | null = null; #fades = 0;
 	/** What tools look like, by the thing each one is. They lie in a case. */
 	readonly #tools: ReadonlySet<string>;
 	/** The one she's holding up. */
@@ -109,6 +113,7 @@ export class Scene {
 	#enter(run: Run, here: Station): void {
 		const fight = run.fight!, room = this.content.rooms[fight.room]!;
 		const where: Where = { kind: fight.kind === 'station' && room.kind === 'stop' ? 'stop' : fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, doors: room.doors ?? [], read: here.read, rider: here.rider, ...(fight.kind === 'beyond' && { theme: room.theme, ways: openings(this.content, run), end: room.fits === 'end', boss: bossIn(this.content, run.beyond!.place, fight.room) }) }, hour = fight.kind === 'beyond' ? null : hourOf(this.art, run.at.line, fight.open, here.sky), car = fight.kind === 'car', id = carOf(run.at.line), view = this.art.views[id];
+		this.#leave(fight);
 		this.#fight = fight;
 		this.#where = where;
 		this.#ride = fight.calm && Ride.drawn(this.art, run.at.line) ? new Ride(this.art, this.content, run, here.color, this.calm, here.sky, here.rider) : null;
@@ -169,6 +174,7 @@ export class Scene {
 			this.#monsters.happen(h);
 		}
 		if (this.#sold !== null) this.#sold += STEP;
+		if (this.#fades > 0) this.#fades -= STEP / FADES;
 		this.#effects.step(STEP, p.x);
 		this.#growing.step(fight, STEP);
 		this.#monsters.step(fight, STEP);
@@ -222,8 +228,20 @@ export class Scene {
 		this.#monsters.cords(fight, (e) => this.#growing.place(e));
 		if (this.#holds) this.#found(run, fight, this.#holds, cx, cy);
 		g.setTransform(1, 0, 0, 1, 0, 0);
+		if (this.#was && this.#fades > 0) { g.globalAlpha = this.#fades; g.drawImage(this.#was, 0, 0); g.globalAlpha = 1; } else this.#was = null;
 		if (!this.#holds && (fight.kind !== 'home' || run.health < run.full)) this.#health(run);
 		if (extras.stick) this.#stick(extras.stick);
+	}
+
+	/** When the lights come on it's the same place, and she hasn't moved. So the last picture of it fades into the first of the new one. */
+	#leave(next: Fight): void {
+		const { width, height } = this.canvas;
+		this.#was = null;
+		if (this.#fight?.over !== 'lit' || !safe(next)) return;
+		const [image, g] = blank(width, height);
+		g.drawImage(this.canvas, 0, 0);
+		this.#was = image;
+		this.#fades = 1;
 	}
 
 	/** What covers one end of the room. Whatever's in the air is in front of anybody in it. */
