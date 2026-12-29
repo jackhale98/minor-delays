@@ -1718,6 +1718,16 @@ describe('the device', () => {
 });
 
 describe('menus', () => {
+	test('a power about the weapon\'s own button calls it what the button says', async () => {
+		const game = await open(NOON), [id] = Object.entries(game.content.powers).find(([, p]) => p.text.includes('{special}'))!;
+		for (const [weapon, w] of game.weapons) {
+			game.save.weapon = weapon;
+			Object.assign(game, { screen: 'choose', offers: [id] });
+			const said = await reads('Between', game);
+			expect(said).toContain(`${w.special.name} is ready`);
+			expect(said).not.toContain('{');
+		}
+	});
 	test('with more than one power to take, it says how many, and then what she got and how many are left', async () => {
 		const game = await open(NOON);
 		await ride(game);

@@ -5,8 +5,9 @@
 	import { count, list, money } from './words.ts';
 	let { game }: { game: Game } = $props();
 	const KETTLE = art.map.home!.frames.far!.rows.slice(0, 12);
-	/** The powers on offer, with the voice each one comes from. */
-	const offers = $derived(game.offers.map((id) => { const p = game.content.powers[id]!, level = game.level(id); return { id, text: p.text, name: level ? `${p.name} ${'I'.repeat(level + 1)}` : p.name, voice: game.content.voices[p.voice]! }; }));
+	const special = $derived(game.content.weapons[game.save.weapon]!.special.name);
+	/** The powers on offer, with the voice each one comes from. A {special} in the text is what her weapon's own button says. */
+	const offers = $derived(game.offers.map((id) => { const p = game.content.powers[id]!, level = game.level(id); return { id, text: p.text.replace('{special}', special), name: level ? `${p.name} ${'I'.repeat(level + 1)}` : p.name, voice: game.content.voices[p.voice]! }; }));
 	/** Whether staying on could mean stopping at the very next station. A car that only goes farther says so on its own button. */
 	const stopsNext = $derived(!game.cars.length || game.cars.some((car) => !car.to));
 	/** What a weapon costs, until it's hers. The card stays the same one, so buying it doesn't lose anybody's place. */
@@ -47,7 +48,7 @@
 		<section>
 			<h2>Paused</h2>
 			{#if game.onPlatform}<p>The next train will wait two minutes.</p>{/if}
-			<p class="keys">{game.safe ? 'Arrow keys to move, Space to dash, F to use things.' : `Arrow keys to move, Space to dash, K for ${game.content.weapons[game.save.weapon]!.special.name}, L for bait, F to use things.`}</p>
+			<p class="keys">{game.safe ? 'Arrow keys to move, Space to dash, F to use things.' : `Arrow keys to move, Space to dash, K for ${special}, L for bait, F to use things.`}</p>
 			<div class="row">
 				<button class="go" onclick={() => game.resume()}>Carry on</button>
 				<button class="go alt" onclick={() => game.hush()}>Sound {game.save.quiet ? 'on' : 'off'}</button>
