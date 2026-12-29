@@ -54,7 +54,7 @@ export const GIFTS = {
 	dashShock: 'damage from dashing past',
 	shove: 'pushes growth back on release, further each time',
 	health: 'more health',
-	specialSooner: 'how much sooner the Power button is ready',
+	specialSooner: 'how much sooner the weapon\'s own button is ready',
 	rust: 'damage a second for three seconds after a hit',
 	slam: 'more damage to growth the brakes throw into something',
 	brakeHit: 'damage to all growth when the train brakes',
