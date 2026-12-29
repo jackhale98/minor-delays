@@ -13,6 +13,8 @@
 <link rel="stylesheet" href="/src/front/style.css">
 <!-- The size of this screen's own pixels, so the first thing drawn is already the right size. The stylesheet guesses it without this. -->
 <script>document.documentElement.style.setProperty('--one', 1 / devicePixelRatio + 'px')</script>
+<!-- As long as the ride from the start, so scrolling before it's ready isn't lost. If it never comes, the ads are under the picture as they are without a script. -->
+<script>matchMedia('(prefers-reduced-motion: reduce)').matches || (document.documentElement.classList.add('riding'), late = setTimeout(() => document.documentElement.classList.remove('riding'), 9e3))</script>
 </head>
 <body>
 <main>

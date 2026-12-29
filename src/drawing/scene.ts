@@ -1,5 +1,5 @@
 import type { Art } from '../art/check.ts';
-import { note } from '../art/grids.ts';
+import { note, type Notes, type Palette } from '../art/grids.ts';
 import { carOf, type Lamp } from '../art/places.ts';
 import type { Hour } from '../art/views.ts';
 import { Wardrobe } from '../art/wear.ts';
@@ -40,6 +40,10 @@ const FLIGHT = { to: 5, over: 26 };
 /** How long spit lasts in the rules, and how fast it sinks to the height it's really at. */
 const SPIT = { left: 4, sinks: 5 };
 const GLOW = 0.26;
+/** How far the glow goes round spit, and round her once she's charged. */
+const LAMP = { spit: 11, charged: 26 };
+/** The color a kind of growth glows, and how far. */
+const shine = (notes: Notes, palette: Palette): [string, number] => [palette[String(notes.glow?.[0] ?? 'P')]!, note(notes, 'glow', 14, 1)];
 /** How far to her right the boards are, when she's in place to put something up. */
 const BOARDS = 20;
 
@@ -47,7 +51,6 @@ const BOARDS = 20;
 export class Scene {
 	view: View = fit(852, 393);
 	readonly #g: CanvasRenderingContext2D;
-	readonly #sprites: Sprites;
 	readonly #wardrobe: Wardrobe;
 	/** Where each shot set out, and how far from there it was drawn. */
 	readonly #from = new WeakMap<Shot, { x: number; y: number; offX: number; offY: number }>();
@@ -83,16 +86,15 @@ export class Scene {
 	/** How long ago she bought something, in seconds. */
 	#sold: number | null = null;
 
-	constructor(readonly canvas: HTMLCanvasElement, readonly art: Art, readonly content: FightContent, /** Less movement, for people who ask their phone for that. */ readonly calm = false) {
+	constructor(readonly canvas: HTMLCanvasElement, readonly art: Art, readonly content: FightContent, /** Less movement, for people who ask their phone for that. */ readonly calm = false, /** Another scene's drawings, to share. */ readonly sprites = new Sprites(art)) {
 		this.#g = canvas.getContext('2d', { alpha: false })!;
-		this.#sprites = new Sprites(art);
 		this.#tools = new Set(Object.values(content.tools).flatMap((t) => t.thing ?? []));
 		this.#wardrobe = new Wardrobe(art);
 		this.#effects = new Effects(art);
 		this.#growing = new Growing(content, (t) => this.#tall(t));
 		this.#monsters = this.#habits();
 	}
-	#habits(): Monsters { return new Monsters(this.#g, this.#sprites, this.#wardrobe, this.content, this.art.palette, this.calm, (e) => this.#worn(e)); }
+	#habits(): Monsters { return new Monsters(this.#g, this.sprites, this.#wardrobe, this.content, this.art.palette, this.calm, (e) => this.#worn(e)); }
 
 	/** The size of the screen in its own pixels, how much of each side a notch covers, and how much the buttons at the right do. */
 	resize(width: number, height: number, clear = { left: 0, right: 0, top: 0, buttons: 0 }): View {
@@ -130,6 +132,16 @@ export class Scene {
 		this.#lit = where.end && beaten(this.content, run) ? 1 : 0;
 	}
 
+	/** Paints the room before anybody's looking. */
+	ready(run: Run, here: Station): void { if (run.fight !== this.#fight) this.#enter(run, here); }
+	/** Makes every drawing of whoever could be in here, one each time it's asked, so none has to be made in the middle of things. */
+	*everyone(run: Run): Generator<void> {
+		const { palette } = this.art, growth = Object.keys(this.content.enemies).map((kind) => this.#worn({ kind }));
+		yield* this.sprites.all(PERSON, run.weapon, growth);
+		glow(palette.p!, LAMP.spit);
+		glow(palette.a!, LAMP.charged);
+		for (const { sheet: { notes } } of growth) glow(...shine(notes, palette));
+	}
 	/** Something's been bought. It comes out once she's back from the menu. */
 	sell(): void { this.#sold = 0; }
 	#sunny(dress: Dress | null, hour: Hour | null): Dress | null { return dress && hour?.sun ? { ...dress, sun: hour.sun } : dress; }
@@ -196,7 +208,7 @@ export class Scene {
 		this.#monsters.doors(fight, room.image);
 		if (this.#boss) { const screen = { x: cx, y: cy, width: columns, height: rows }; Object.assign(this.#boss, { at: p, screen }); this.#fire!.screen = screen; this.#fire!.draw(fight); this.#boss.draw(fight, this.#lit, this.#effects.flash.has(fight.boss?.id ?? -1)); }
 		if (atPlatform(fight)) this.#platform(fight, extras, cx);
-		for (const { id, chalk } of this.#plans(run, fight)) if (chalk) this.#put(this.#sprites.still('things', chalk.thing, 'whole', false, run.ready.includes(id) ? 'plain' : 'dim'), chalk.x, chalk.y);
+		for (const { id, chalk } of this.#plans(run, fight)) if (chalk) this.#put(this.sprites.still('things', chalk.thing, 'whole', false, run.ready.includes(id) ? 'plain' : 'dim'), chalk.x, chalk.y);
 		this.#fills(fight, 'floor');
 		this.#water(fight, cx, cy);
 		if (fight.kind === 'beyond') arrows(g, openings(this.content, run), this.art.palette[this.#blink(1.5) ? 'y' : 'Y']!);
@@ -220,7 +232,7 @@ export class Scene {
 			const { water, fills } = this.art.things[t.kind]!.notes, air = fills?.[0] === 'air';
 			if (air !== (where === 'air')) continue;
 			if (water) flood(this.#g, t, fight.width, fight.top, fight.time, this.art.palette, this.#wet(t), this.calm);
-			else fill(this.#g, t, fight.width, fight.top, this.#sprites.still('things', t.kind, 'whole').image, air, fight.time, this.calm);
+			else fill(this.#g, t, fight.width, fight.top, this.sprites.still('things', t.kind, 'whole').image, air, fight.time, this.calm);
 		}
 	}
 	/** The water somebody's up to the waist in, if they are. */
@@ -229,7 +241,7 @@ export class Scene {
 	#wet(t: ThingHere): string[] { return this.art.things[t.kind]!.notes.water!.map(String); }
 	/** The tip of the tool, in the room. Standing, firing brings it up, whatever frame she was in a moment ago. Walking, it stays where it is. */
 	#tip(run: Run, fight: Fight): { x: number; y: number } | null {
-		const p = fight.player, how = pose(this.#who, fight), at = this.#sprites.tip(PERSON, run.weapon, p.still > 0 ? { ...how, frames: ['fire1', ...how.frames], left: p.face < 0 } : how);
+		const p = fight.player, how = pose(this.#who, fight), at = this.sprites.tip(PERSON, run.weapon, p.still > 0 ? { ...how, frames: ['fire1', ...how.frames], left: p.face < 0 } : how);
 		return at && { x: p.x + at.x, y: p.y + at.y };
 	}
 	#put(s: Sprite, x: number, y: number): void { this.#g.drawImage(s.image, Math.round(x) + s.x, Math.round(y) + s.y); }
@@ -267,7 +279,7 @@ export class Scene {
 	#puddle(t: ThingHere, only: 'all' | 'water' | 'live'): HTMLCanvasElement | null {
 		const { frames, notes } = this.art.things[t.kind]!, [size] = Object.keys(frames).map((name) => Number.parseInt(name)).filter((n) => n > 0).sort((a, b) => Math.abs(a - t.size) - Math.abs(b - t.size)), at = Math.round(t.x), flip = at % 4 > 1;
 		if (!size) return null;
-		const shape = `${size}${at % 2 ? 'a' : 'b'}`, { image } = this.#sprites.still('things', t.kind, shape, flip), name = `${t.kind}/${shape}/${flip}`, made = this.#waters.get(name);
+		const shape = `${size}${at % 2 ? 'a' : 'b'}`, { image } = this.sprites.still('things', t.kind, shape, flip), name = `${t.kind}/${shape}/${flip}`, made = this.#waters.get(name);
 		if (only === 'live') return this.#bolts(t, size, shape, flip);
 		if (only === 'all' || made) return made && only === 'water' ? made : image;
 		const [c, g] = blank(image.width, image.height), { rows } = frames[shape]!;
@@ -279,7 +291,7 @@ export class Scene {
 	#bolts(t: ThingHere, size: number, shape: string, flip: boolean): HTMLCanvasElement {
 		const nth = this.#fight!.things.indexOf(t), turned = Math.round(t.x) % 3 > 1, way = (nth + (this.calm ? 0 : Math.floor(this.#fight!.time * 9 + nth * 0.4))) % 4, name = `${t.kind}/${shape}/${flip}/${way}/${turned}`, made = this.#waters.get(name);
 		if (made) return made;
-		const water = this.#sprites.still('things', t.kind, shape, flip).image, bolt = this.#sprites.still('things', t.kind, `live${size}${'abcd'[way]}`, turned).image, [c, g] = blank(water.width, water.height);
+		const water = this.sprites.still('things', t.kind, shape, flip).image, bolt = this.sprites.still('things', t.kind, `live${size}${'abcd'[way]}`, turned).image, [c, g] = blank(water.width, water.height);
 		g.drawImage(bolt, Math.round((water.width - bolt.width) / 2), Math.round((water.height - bolt.height) / 2));
 		g.globalCompositeOperation = 'destination-in';
 		g.drawImage(water, 0, 0);
@@ -328,7 +340,7 @@ export class Scene {
 		this.#boss?.marks(fight);
 		// A plate in the floor lifts where something is about to climb out.
 		this.#monsters.floor(fight);
-		for (const m of fight.coming) if (!this.#monsters.comes(m)) this.#put(this.#sprites.still('things', 'coming', (m.left > 0.55 ? 'one' : m.left > 0.25 ? 'two' : 'three') + (this.#blink(12) ? 'b' : '')), m.x + (m.left > 0.55 && this.#blink(20) ? 1 : 0), m.y);
+		for (const m of fight.coming) if (!this.#monsters.comes(m)) this.#put(this.sprites.still('things', 'coming', (m.left > 0.55 ? 'one' : m.left > 0.25 ? 'two' : 'three') + (this.#blink(12) ? 'b' : '')), m.x + (m.left > 0.55 && this.#blink(20) ? 1 : 0), m.y);
 		// One that's about to go off again is still there, and dimmer.
 		for (const { trail } of p.again) for (const at of trail) block(g, '#2f6f9f', at.x - 1, at.y - 1, 3, 2);
 		for (const at of p.trail) block(g, !this.calm && Math.random() < 0.3 ? '#ffffff' : p.charge >= 1 ? palette.y! : '#59b8ff', at.x - 1, at.y - 1, 3, 2);
@@ -344,14 +356,14 @@ export class Scene {
 	#stands(): ThingHere[] { return (this.#dressed?.layout.stands ?? []).map(({ draw, x, y }) => ({ id: 0, kind: draw, x, y, size: this.content.things[draw]?.size ?? 8, health: null, left: null, live: null, spent: 0 })); }
 	/** She holds up what she's found, and everything else goes dark. */
 	#found(run: Run, fight: Fight, tool: string, cx: number, cy: number): void {
-		const g = this.#g, p = fight.player, how = this.#pose(fight), at = this.#sprites.holds(PERSON, how), { notes, frames } = this.art.things[tool]!, tall = frames.whole!.rows.length, x = p.x + at.x, y = p.y + at.y;
+		const g = this.#g, p = fight.player, how = this.#pose(fight), at = this.sprites.holds(PERSON, how), { notes, frames } = this.art.things[tool]!, tall = frames.whole!.rows.length, x = p.x + at.x, y = p.y + at.y;
 		g.globalAlpha = 0.62;
 		block(g, '#04161b', cx, cy, this.view.columns, this.view.rows);
 		g.globalCompositeOperation = 'lighter';
 		for (const r of [26, 46]) g.drawImage(glow(this.art.palette.a!, r), Math.round(x) - r, Math.round(y - tall / 2) - r);
 		g.globalCompositeOperation = 'source-over';
 		g.globalAlpha = 1;
-		this.#put(this.#sprites.still('things', tool, 'whole', how.left), x, y + 1 - note(notes, 'foot', 0));
+		this.#put(this.sprites.still('things', tool, 'whole', how.left), x, y + 1 - note(notes, 'foot', 0));
 		this.#you(run, fight);
 	}
 	/** How far across the screen she is, from 0 to 1. */
@@ -364,26 +376,26 @@ export class Scene {
 		const p = fight.player, all: [number, () => void][] = [[p.y, () => this.#you(run, fight)]];
 		for (const t of fight.things) if (!t.fills && !this.art.things[t.kind]!.notes.water) all.push([t.y, () => this.#thing(run, fight, t)]);
 		// What she needs to build with is by whatever she could build now, and never by anything else.
-		for (const { id, x, y } of this.#plans(run, fight)) if (run.ready.includes(id)) all.push([y - 1, () => { this.#shadow(x + BOARDS, y, 26); this.#put(this.#sprites.still('things', 'to-build', 'whole'), x + BOARDS, y); }]);
+		for (const { id, x, y } of this.#plans(run, fight)) if (run.ready.includes(id)) all.push([y - 1, () => { this.#shadow(x + BOARDS, y, 26); this.#put(this.sprites.still('things', 'to-build', 'whole'), x + BOARDS, y); }]);
 		for (const t of this.#stands()) all.push([t.y, () => this.#thing(run, fight, t)]);
 		for (const e of fight.growth) if (!isBoss(this.content, e.kind)) { const at = this.#growing.place(e); all.push([at.depth, () => this.#growth(fight, e, at.x, at.y)]); }
 		if (this.#boss) all.push(...this.#boss.arms(fight));
 		// It's in there, and it stays there until she goes for it.
 		const { back } = fight, kind = this.content.rooms[fight.room]!.nests?.enemy;
-		if (back && kind && fight.kind === 'stop') all.push([back.y, () => { this.#shadow(back.x, back.y, this.content.enemies[kind]!.size * 2.6); this.#put(this.#sprites.growth(this.#worn({ kind }), `move${this.#blink(0.8) ? 2 : 1}`), back.x, back.y + 2); }]);
+		if (back && kind && fight.kind === 'stop') all.push([back.y, () => { this.#shadow(back.x, back.y, this.content.enemies[kind]!.size * 2.6); this.#put(this.sprites.growth(this.#worn({ kind }), `move${this.#blink(0.8) ? 2 : 1}`), back.x, back.y + 2); }]);
 		// What's left of a rooted one still stands. The rest is on the floor, under everything alive.
 		for (const d of this.#growing.dying) if (d.onto || this.content.enemies[d.kind]!.rooted) all.push([d.onto ?? d.y, () => this.#remains(d)]); else this.#remains(d);
-		for (const h of fight.hearts) if (h.left > 2 || !this.#blink(8, h.left)) all.push([h.y, () => { this.#shadow(h.x, h.y, 6); this.#put(this.#sprites.still('tools', 'cell', 'whole'), h.x, h.y - 2 + (this.calm ? 0 : Math.sin(fight.time * 5) * 1.5)); }]);
+		for (const h of fight.hearts) if (h.left > 2 || !this.#blink(8, h.left)) all.push([h.y, () => { this.#shadow(h.x, h.y, 6); this.#put(this.sprites.still('tools', 'cell', 'whole'), h.x, h.y - 2 + (this.calm ? 0 : Math.sin(fight.time * 5) * 1.5)); }]);
 		const { bait } = fight;
-		if (bait) all.push([bait.y, () => { this.#shadow(bait.x, bait.y, 8); this.#put(this.#sprites.still('tools', 'cell', Math.floor(bait.left * (6 + (3.4 - bait.left) * 4)) % 2 ? 'lit' : 'whole'), bait.x, bait.y - (bait.by === undefined ? 0 : 15)); }]);
+		if (bait) all.push([bait.y, () => { this.#shadow(bait.x, bait.y, 8); this.#put(this.sprites.still('tools', 'cell', Math.floor(bait.left * (6 + (3.4 - bait.left) * 4)) % 2 ? 'lit' : 'whole'), bait.x, bait.y - (bait.by === undefined ? 0 : 15)); }]);
 		for (const [, draw] of all.sort((a, b) => a[0] - b[0])) draw();
 	}
 	#pose(fight: Fight): Pose { const how = pose(this.#who, fight); return this.#holds ? { ...how, frames: ['found', 'stand1'], left: fight.player.face < 0, flash: false } : how; }
 	#you(run: Run, fight: Fight, edge = false): void {
 		const p = fight.player, how = this.#pose(fight), hurt = this.#holds ? 9 : this.#who.hurt;
-		if (edge) return this.#put(this.#sprites.person(PERSON, run.weapon, how, 'edge'), p.x, p.y);
+		if (edge) return this.#put(this.sprites.person(PERSON, run.weapon, how, 'edge'), p.x, p.y);
 		if (hurt > 0.3 && p.safe > 0 && hurt < 1.1 && !fight.over && this.#blink(16)) return;
-		const deep = this.#deep(fight, p), her = () => this.#put(this.#sprites.person(PERSON, run.weapon, how, hurt < 0.07 && !this.calm ? 'white' : 'plain'), p.x, p.y);
+		const deep = this.#deep(fight, p), her = () => this.#put(this.sprites.person(PERSON, run.weapon, how, hurt < 0.07 && !this.calm ? 'white' : 'plain'), p.x, p.y);
 		if (deep) return wading(this.#g, p.x, p.y, 7, 14, this.#wet(deep), this.art.palette, fight.time, this.calm, her);
 		this.#shadow(p.x, p.y - 1, 14);
 		her();
@@ -417,18 +429,18 @@ export class Scene {
 	#thing(run: Run, fight: Fight, t: ThingHere): void {
 		if (this.#tools.has(t.kind)) {
 			// It has its own lamp, so it's as bright as it gets in any room.
-			const s = this.#sprites.cased(t.kind, this.#lamp);
+			const s = this.sprites.cased(t.kind, this.#lamp);
 			this.#shadow(t.x, t.y + 1, s.image.width + 2);
 			this.#put(s, t.x, t.y);
 			return this.#behind(run, fight, t, s, note(this.art.tools.case!.notes, 'hides', 0));
 		}
-		const g = this.#g, { health } = this.content.things[t.kind] ?? {}, drawing = this.#dressed?.layout.looks?.[t.kind] ?? t.kind, how = frameOf(t.health, health, this.#unread && !this.calm && !!this.art.things[drawing]!.frames.glint, fight.time), worn = selling(this.art.things[drawing]!.frames, this.#sold, this.#enough) ?? (how === 'whole' ? this.#way(drawing, t) : how), s = this.#sprites.still('things', drawing, worn);
+		const g = this.#g, { health } = this.content.things[t.kind] ?? {}, drawing = this.#dressed?.layout.looks?.[t.kind] ?? t.kind, how = frameOf(t.health, health, this.#unread && !this.calm && !!this.art.things[drawing]!.frames.glint, fight.time), worn = selling(this.art.things[drawing]!.frames, this.#sold, this.#enough) ?? (how === 'whole' ? this.#way(drawing, t) : how), s = this.sprites.still('things', drawing, worn);
 		if (!this.art.things[drawing]!.notes.rise) this.#shadow(t.x, t.y + note(this.art.things[drawing]!.notes, 'shadow', 1), t.size * 2 + 4);
 		// Anything fixed is as dark as the wall behind it, until a lamp reaches it or the station comes back on.
 		const bright = !this.#dressed || this.#dressed.bright || !!this.#dressed.layout.light?.bright || this.#under(this.#room!.lamps, t);
 		// Some things aren't the same afterwards: the switch is up, and nothing is holding the gate.
-		const then = this.#lit > 0 ? this.#dressed?.layout.lit?.[t.kind] : undefined, after = then ? this.#sprites.still('things', then, worn) : s;
-		if (!then || this.#lit < 1) this.#put(bright ? s : this.#sprites.still('things', drawing, worn, false, 'dim'), t.x, t.y);
+		const then = this.#lit > 0 ? this.#dressed?.layout.lit?.[t.kind] : undefined, after = then ? this.sprites.still('things', then, worn) : s;
+		if (!then || this.#lit < 1) this.#put(bright ? s : this.sprites.still('things', drawing, worn, false, 'dim'), t.x, t.y);
 		if (this.#lit > 0 && (then || (!bright && (!this.#room!.then || this.#under(this.#room!.then, t))))) { g.globalAlpha = this.#lit; this.#put(after, t.x, t.y); g.globalAlpha = 1; }
 		const { lamps } = this.art.things[drawing]!.notes;
 		if (lamps) this.#board(run, lamps.map(Number), Math.round(t.x) + s.x, Math.round(t.y) + s.y);
@@ -452,17 +464,17 @@ export class Scene {
 		const g = this.#g, { palette } = this.art, worn = this.#worn(e), { sheet } = worn, { behavior, rooted, size } = this.content.enemies[e.kind]!, poised = e.stage === 1 && !e.asleep;
 		// A rush shows where it's going, and turns white when it can't be changed any more.
 		if (behavior.do === 'lunge' && poised && !edge) { const set = e.timer < 0.3; for (let i = 8; i < 120; i += set ? 5 : 8) block(g, set ? '#ffffff' : palette.P!, e.x + e.ax * i, e.y - 3 + e.ay * i, 2, 2); }
-		const name = this.#growing.frame(e, sheet), s = this.#sprites.growth(worn, name, this.#growing.left(e), edge ? 'edge' : this.#effects.flash.has(e.id) ? 'struck' : 'plain'), usual = this.#sprites.growth(worn, 'move1').image;
+		const name = this.#growing.frame(e, sheet), s = this.sprites.growth(worn, name, this.#growing.left(e), edge ? 'edge' : this.#effects.flash.has(e.id) ? 'struck' : 'plain'), usual = this.sprites.growth(worn, 'move1').image;
 		const jitter = this.calm || e.asleep ? 0 : e.stun > 0 ? Math.random() * 2 - 1 : poised ? Math.random() - 0.5 : 0, hop = this.calm || !/move|loot/.test(name) ? 0 : Math.abs(Math.sin(e.phase * 9)) * note(sheet.notes, 'hop', 0), top = y - Math.max(usual.height, s.image.height);
 		if (edge) return this.#put(s, x, y - hop + (rooted ? 2 : 0));
 		const deep = rooted ? undefined : this.#deep(fight, { x, y }), it = () => {
 			if (e.asleep) g.globalAlpha *= 0.6;
 			this.#put(s, x + jitter, y - hop + (rooted ? 2 : 0));
-			if (this.#monsters.fed(fight, e)) this.#put(this.#sprites.growth(worn, name, this.#growing.left(e), 'fed'), x + jitter, y - hop);
+			if (this.#monsters.fed(fight, e)) this.#put(this.sprites.growth(worn, name, this.#growing.left(e), 'fed'), x + jitter, y - hop);
 			if (!e.asleep) return;
 			// Its shell is dull, so the soft part of it has to say what it is.
 			g.globalAlpha /= 0.6;
-			this.#put(this.#sprites.growth(worn, name, this.#growing.left(e), 'soft'), x, y);
+			this.#put(this.sprites.growth(worn, name, this.#growing.left(e), 'soft'), x, y);
 		};
 		if (deep) wading(g, x, y, Math.round(s.image.height * (e.asleep ? 0.25 : 0.4)) + 3, s.image.width - 4, this.#wet(deep), palette, fight.time, this.calm, it);
 		else { this.#shadow(x, y, rooted ? size * 2.6 : usual.width - 3); it(); }
@@ -475,7 +487,7 @@ export class Scene {
 		const worn = this.#worn(d), { sheet } = worn, name = this.#growing.last(d);
 		if (!sheet.frames[name]) return;
 		this.#g.globalAlpha = clamp((gone(sheet.notes) - d.age) / 0.15, 0, 1);
-		this.#put(this.#sprites.growth(worn, name, d.left), d.x, d.y + (this.content.enemies[d.kind]!.rooted ? 2 : 0));
+		this.#put(this.sprites.growth(worn, name, d.left), d.x, d.y + (this.content.enemies[d.kind]!.rooted ? 2 : 0));
 		this.#g.globalAlpha = 1;
 	}
 
@@ -548,7 +560,7 @@ export class Scene {
 			// The track ahead of it, so you see one coming before it's here.
 			if (lamp !== null) { const way = train.who.direction ? 1 : -1; hole(lamp, down + 40, 26); hole(lamp + way * 34, down + 44, 44); }
 			// Whatever stands in front of a window keeps its own shade.
-			const posts = down ? [] : [...fight.things, ...this.#stands()].map((t) => ({ x: t.x, s: this.#sprites.still('things', this.#dressed?.layout.looks?.[t.kind] ?? t.kind, 'whole'), y: t.y })).filter(({ y, s }) => !!s && y + s.y < 40 && y + s.y + s.image.height > 40).map(({ x, s }) => [Math.round(x + s.x), s.image.width] as const);
+			const posts = down ? [] : [...fight.things, ...this.#stands()].map((t) => ({ x: t.x, s: this.sprites.still('things', this.#dressed?.layout.looks?.[t.kind] ?? t.kind, 'whole'), y: t.y })).filter(({ y, s }) => !!s && y + s.y < 40 && y + s.y + s.image.height > 40).map(({ x, s }) => [Math.round(x + s.x), s.image.width] as const);
 			for (const [px, py, w, h] of panes) for (let from = px; from < px + w;) {
 				const post = posts.find(([left, wide]) => left < px + w && left + wide > from), to = post && post[0] > from ? post[0] : post ? from : px + w;
 				if (to > from) g.fillRect(from - cx, down + py - cy, to - from, h);
@@ -567,11 +579,11 @@ export class Scene {
 		const g = this.#g, { palette } = this.art, p = fight.player, lamp = (color: string, x: number, y: number, r: number) => g.drawImage(glow(color, r), Math.round(x - r), Math.round(y - r));
 		g.globalCompositeOperation = 'lighter';
 		g.globalAlpha = GLOW;
-		for (const e of fight.growth) if (!e.asleep && !isBoss(this.content, e.kind) && !this.#growing.spent(e)) { const { notes } = this.#worn(e).sheet, at = this.#growing.place(e); lamp(palette[String(notes.glow?.[0] ?? 'P')]!, at.x, at.y - note(notes, 'glow', 5, 2) + (this.#monsters.hangs(e) ? 0 : note(notes, 'high', 0)), note(notes, 'glow', 14, 1)); }
-		for (const o of fight.spits) lamp(palette.p!, o.x, this.#rise(o) - 2, 11);
+		for (const e of fight.growth) if (!e.asleep && !isBoss(this.content, e.kind) && !this.#growing.spent(e)) { const { notes } = this.#worn(e).sheet, at = this.#growing.place(e), [color, r] = shine(notes, palette); lamp(color, at.x, at.y - note(notes, 'glow', 5, 2) + (this.#monsters.hangs(e) ? 0 : note(notes, 'high', 0)), r); }
+		for (const o of fight.spits) lamp(palette.p!, o.x, this.#rise(o) - 2, LAMP.spit);
 		// A lit tank or a lamp over the plants, for as long as it lasts.
 		for (const t of fight.things) { const light = this.#light(t); if (light?.[2]) lamp(palette[String(light[2])]!, t.x, t.y - Number(light[1]), Number(light[0])); }
-		if (p.charge >= 1 && !fight.over) lamp(palette.a!, p.x + p.face * 9, p.y - 26, 26);
+		if (p.charge >= 1 && !fight.over) lamp(palette.a!, p.x + p.face * 9, p.y - 26, LAMP.charged);
 		if (fight.bait) lamp(palette.y!, fight.bait.x, fight.bait.y, 34);
 		g.globalAlpha = 1;
 		g.globalCompositeOperation = 'source-over';

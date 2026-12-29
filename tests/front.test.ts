@@ -130,19 +130,48 @@ describe('the page itself', () => {
 		const palette = readPalette(readFileSync('art/palette.txt', 'utf8')), style = readFileSync('src/front/style.css', 'utf8');
 		for (const [, letter, color] of style.matchAll(/--(\w):(#\w+)/g)) expect([letter, color!.length < 7 ? color!.replace(/\w/g, '$&$&') : color]).toEqual([letter, palette[letter!]!.toLowerCase()]);
 	});
-	test('it can be drawn all the way down with only the drawings the page has', () => {
+	/** Counts the canvases that get made, on a page with nothing to look at. */
+	const blind = () => {
 		const pen: unknown = new Proxy({}, { get: (_, name) => (name === 'createRadialGradient' || name === 'createLinearGradient' ? () => ({ addColorStop() {} }) : name === 'measureText' ? () => ({ width: 9 }) : /ImageData$/.test(String(name)) ? (...size: number[]) => ({ data: new Uint8ClampedArray(size.at(-1)! * size.at(-2)! * 4) }) : () => {}), set: () => true });
-		const canvas = () => ({ width: 0, height: 0, getContext: () => pen, toDataURL: () => 'data:,' }) as unknown as HTMLCanvasElement;
+		const seen = { made: 0 }, canvas = () => { seen.made++; return { width: 0, height: 0, getContext: () => pen, toDataURL: () => 'data:,' } as unknown as HTMLCanvasElement; };
 		vi.stubGlobal('document', { createElement: canvas });
+		return { seen, canvas };
+	};
+	const bare = { train: null, exits: { down: false, up: false }, name: () => '', stick: null };
+	test('it can be drawn all the way down with only the drawings the page has', () => {
+		const { canvas } = blind();
 		const { run, shift, sim: { fight } } = aboard(), here = { name: '', color: line.color }, scenes = [true, false].map((bright) => shows(canvas(), bright));
 		for (const scene of scenes) scene.resize(1136, 520);
 		for (let i = 0; i < 60 * 40; i++) {
 			run.health = run.full;
 			fight.left = 1e6;
 			shift.step({ x: i < 60 * 25 ? 1 : 0, y: 0 });
-			for (const scene of scenes) { scene.step(run, here); if (i % 10 === 0) scene.draw(run, here, { train: null, exits: { down: false, up: false }, name: () => '', stick: null }); }
+			for (const scene of scenes) { scene.step(run, here); if (i % 10 === 0) scene.draw(run, here, bare); }
 		}
 		expect(fight.player.x).toBeGreaterThan(600);
+		vi.unstubAllGlobals();
+	});
+	test('nothing\'s left to draw for the first time once she\'s off, going down or coming back, or when the lights come on', () => {
+		const { seen, canvas } = blind(), { run, shift, sim: { fight }, nest } = aboard(), here = { name: '', color: line.color }, dark = shows(canvas(), false), bright = shows(canvas(), true, dark);
+		for (const scene of [dark, bright]) { scene.ready(run, here); scene.resize(1136, 520); }
+		for (const drawing of dark.everyone(run)) expect(drawing).toBeUndefined();
+		const go = (scene: typeof dark, x: number, seconds: number) => {
+			for (let i = 0; i < 60 * seconds; i++) {
+				run.health = run.full;
+				fight.left = 1e6;
+				shift.step({ x, y: 0 });
+				scene.step(run, here);
+				if (i % 4 === 0) scene.draw(run, here, bare);
+			}
+		};
+		for (const scene of [dark, bright]) go(scene, 0, 0.1);
+		seen.made = 0;
+		go(dark, 1, 12);
+		go(dark, 0, 3);
+		nest.health = 0;
+		go(bright, 0, 1);
+		go(bright, -1, 12);
+		expect(seen.made).toBe(0);
 		vi.unstubAllGlobals();
 	});
 	test('the train has a drawing for everything in it', () => {

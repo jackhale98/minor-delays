@@ -1,12 +1,14 @@
 import type { Art } from '../art/check.ts';
 import { type Frame, type Layer, note, type Palette, type Picture, type Sheet, stack } from '../art/grids.ts';
 import type { Shades } from '../art/places.ts';
-import type { Pose } from './pose.ts';
+import type { Light, Pose } from './pose.ts';
 
 /** A drawing ready to put on screen. `x` and `y` are where its top left goes, from the spot it stands on. */
 export interface Sprite { image: HTMLCanvasElement; x: number; y: number }
 /** `struck` is white all over but keeps its ink, so an outline and a dark inside stay dark. `edge` is only the outline, for whoever is behind something, and `fed` is the same in the color of a feeder's cord. `soft` is only the growth in it, none of it bright, for one that's asleep. */
 type Look = 'plain' | 'white' | 'struck' | 'dim' | 'edge' | 'fed' | 'soft';
+
+const LIGHTS: readonly Light[] = ['low', 'some', 'more', 'full'];
 
 export function blank(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
 	const c = document.createElement('canvas');
@@ -28,28 +30,43 @@ export function glow(color: string, r: number): HTMLCanvasElement {
 	glows.set(color + r, c);
 	return c;
 }
-/** Colors in a picture. Everything is drawn facing right and mirrored for left, around the spot it stands on. */
+const inks = new Map<string, readonly number[]>();
+/** A color as three numbers. */
+function ink(color: string): readonly number[] {
+	let made = inks.get(color);
+	if (!made) { const all = color.length < 7 ? color.replace(/\w/g, '$&$&') : color; inks.set(color, made = [1, 3, 5].map((i) => parseInt(all.slice(i, i + 2), 16))); }
+	return made;
+}
+/** Colors in a picture. Everything is drawn facing right and mirrored for left, around the spot it stands on. Its pixels go in all at once, because one at a time holds a phone up in the middle of a fight. */
 function paint(p: Picture, palette: Palette, shades: Shades, left: boolean, look: Look): Sprite {
-	const [image, g] = blank(p.width, p.height);
-	for (const [k, letter] of p.at) {
-		const [x, y] = k.split(',').map(Number) as [number, number], i = x - p.x;
-		if ((look === 'edge' || look === 'fed') && [[0, 1], [0, -1], [1, 0], [-1, 0]].every(([a, b]) => p.at.has(`${x + a!},${y + b!}`))) continue;
-		if (look === 'soft' && !'pPh'.includes(letter)) continue;
-		g.fillStyle = look === 'soft' ? palette.p! : look === 'white' || (look === 'struck' && letter !== 'k') ? '#fff' : look === 'edge' ? '#cfe0d8' : look === 'fed' ? palette.o! : palette[look === 'dim' ? shades[letter]?.[1] ?? letter : letter] ?? '#f0f';
-		g.fillRect(left ? p.width - 1 - i : i, y - p.y, 1, 1);
-	}
+	const [image, g] = blank(p.width, p.height), all = g.createImageData(image.width, image.height);
+	const inside = (i: number, j: number) => i >= 0 && i < p.width && !!p.at[j * p.width + i];
+	p.at.forEach((letter, k) => {
+		if (!letter) return;
+		const i = k % p.width, j = (k - i) / p.width;
+		if ((look === 'edge' || look === 'fed') && inside(i, j + 1) && inside(i, j - 1) && inside(i + 1, j) && inside(i - 1, j)) return;
+		if (look === 'soft' && !'pPh'.includes(letter)) return;
+		const color = look === 'soft' ? palette.p! : look === 'white' || (look === 'struck' && letter !== 'k') ? '#fff' : look === 'edge' ? '#cfe0d8' : look === 'fed' ? palette.o! : palette[look === 'dim' ? shades[letter]?.[1] ?? letter : letter] ?? '#f0f', [red, green, blue] = ink(color), to = (j * image.width + (left ? p.width - 1 - i : i)) * 4;
+		all.data[to] = red!; all.data[to + 1] = green!; all.data[to + 2] = blue!; all.data[to + 3] = 255;
+	});
+	g.putImageData(all, 0, 0);
 	return { image, x: left ? -(p.x + p.width) : p.x, y: p.y };
 }
 
 /** Makes each drawing once, the first time it's needed. */
 export class Sprites {
 	readonly #made = new Map<string, Sprite>();
+	/** The last one worked out. It's often wanted again straight away, facing the other way or in another color. */
+	#last: { key: string; picture: Picture } | null = null;
 	constructor(readonly art: Art) {}
 
 	#make(key: string, picture: () => Picture, left: boolean, look: Look): Sprite {
 		const name = `${key}/${left}/${look}`;
 		let made = this.#made.get(name);
-		if (!made) this.#made.set(name, made = paint(picture(), this.art.palette, this.art.shades, left, look));
+		if (!made) {
+			if (this.#last?.key !== key) this.#last = { key, picture: picture() };
+			this.#made.set(name, made = paint(this.#last.picture, this.art.palette, this.art.shades, left, look));
+		}
 		return made;
 	}
 	/** Things and tools. */
@@ -71,6 +88,18 @@ export class Sprites {
 			const rows = [...Array<string>(rise).fill(f.rows[0]!), ...f.rows];
 			return stack([{ rows, x: -Math.floor(rows[0]!.length / 2), y: foot - rows.length }], sheet.notes.outline ? String(sheet.notes.outline[0]) : undefined);
 		}, left, look);
+	}
+	/** Every drawing someone and some growth could need, facing both ways, so none has to be made in the middle of things. It stops for breath after each one. */
+	*all(id: string, weapon: string, growth: readonly { id: string; sheet: Sheet }[]): Generator<void> {
+		const { frames } = this.art.people[id]!;
+		for (const g of growth) for (const name of Object.keys(g.sheet.frames)) for (const left of [false, true]) for (const look of ['plain', 'struck'] as const) { this.growth(g, name, left, look); yield; }
+		for (const [name, { notes }] of Object.entries(frames)) for (const light of notes.lantern ? LIGHTS : LIGHTS.slice(0, 1)) for (const left of [false, true]) {
+			// She's only ever in the middle of a shot with the flash showing, and goes white for a moment when she's hit.
+			const pose = { frames: [name], left, light, flash: name === 'fire2' };
+			this.person(id, weapon, pose);
+			yield;
+			if (name === 'hurt' || name === 'thrown') { this.person(id, weapon, pose, 'white'); yield; }
+		}
 	}
 	#frame(id: string, pose: Pose): string {
 		const { frames } = this.art.people[id]!;

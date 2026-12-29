@@ -23,14 +23,25 @@ function tell(): void {
 }
 void asked.ready.then(() => { tell(); setInterval(tell, 1000); });
 
-/** Anyone who's asked for less motion keeps the still picture, and so does anyone who's already reading what's under it. */
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches, top = () => scrollY < 24;
+/**
+ * Anyone who's asked for less motion keeps the still picture. For everyone else the page is as long as the ride from the start, so
+ * scrolling before it's ready counts. If it takes too long the page gives up on it, and then it waits for whoever's reading what's under the picture to come back.
+ */
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches, top = () => root.classList.contains('riding') || scrollY < 24;
 if (!still) {
 	history.scrollRestoration = 'manual';
+	/** Leaves the picture on its own, with the ads under it. */
+	const alone = () => root.classList.remove('riding');
 	// The train has the ads drawn into it, so they have to be ready.
 	void Promise.all([import('./ride.ts'), ...[...document.querySelectorAll<HTMLImageElement>('.ads img')].map((ad) => ad.decode().catch(() => {}))]).then(([{ ride }]) => {
-		const go = () => { if (!top()) return; removeEventListener('scroll', go); root.classList.add('riding'); ride(() => now); };
+		const go = () => {
+			if (!top()) return;
+			removeEventListener('scroll', go);
+			clearTimeout((window as { late?: number }).late);
+			root.classList.add('riding');
+			ride(() => now).catch(alone);
+		};
 		addEventListener('scroll', go, { passive: true });
 		go();
-	});
+	}).catch(alone);
 }
