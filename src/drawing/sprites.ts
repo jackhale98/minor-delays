@@ -1,5 +1,5 @@
 import type { Art } from '../art/check.ts';
-import { type Frame, type Layer, note, type Palette, type Picture, stack } from '../art/grids.ts';
+import { type Frame, type Layer, note, type Palette, type Picture, type Sheet, stack } from '../art/grids.ts';
 import type { Shades } from '../art/places.ts';
 import type { Pose } from './pose.ts';
 
@@ -52,10 +52,14 @@ export class Sprites {
 		if (!made) this.#made.set(name, made = paint(picture(), this.art.palette, this.art.shades, left, look));
 		return made;
 	}
-	/** Growth, things and tools: they stand on the middle of their bottom row. */
-	still(kind: 'enemies' | 'things' | 'tools', id: string, frame: string, left = false, look: Look = 'plain'): Sprite {
-		return this.#make(`${kind}/${id}/${frame}`, () => {
-			const sheet = this.art[kind][id]!, f = sheet.frames[frame] ?? Object.values(sheet.frames)[0]!, rise = note(sheet.notes, 'rise', 0), foot = note(sheet.notes, 'foot', 0);
+	/** Things and tools. */
+	still(kind: 'things' | 'tools', id: string, frame: string, left = false, look: Look = 'plain'): Sprite { return this.#stands(`${kind}/${id}`, this.art[kind][id]!, frame, left, look); }
+	/** Growth, in whatever it's wearing. */
+	growth({ id, sheet }: { id: string; sheet: Sheet }, frame: string, left = false, look: Look = 'plain'): Sprite { return this.#stands(`enemies/${id}`, sheet, frame, left, look); }
+	/** They stand on the middle of their bottom row. */
+	#stands(key: string, sheet: Sheet, frame: string, left: boolean, look: Look): Sprite {
+		return this.#make(`${key}/${frame}`, () => {
+			const f = sheet.frames[frame] ?? Object.values(sheet.frames)[0]!, rise = note(sheet.notes, 'rise', 0), foot = note(sheet.notes, 'foot', 0);
 			const rows = [...Array<string>(rise).fill(f.rows[0]!), ...f.rows];
 			return stack([{ rows, x: -Math.floor(rows[0]!.length / 2), y: foot - rows.length }], sheet.notes.outline ? String(sheet.notes.outline[0]) : undefined);
 		}, left, look);

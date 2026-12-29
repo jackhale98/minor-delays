@@ -1,4 +1,4 @@
-import type { FightContent, RoomKind, Touch, Way } from './content.ts';
+import type { FightContent, RoomKind, Touch, Way, Worn } from './content.ts';
 import type { Found } from './finds.ts';
 
 // The whole state of a shift is plain data, so it can be saved at any moment, sent anywhere and picked up exactly where it was.
@@ -31,6 +31,8 @@ export interface Player {
 
 export interface Growth {
 	id: number; kind: string;
+	/** What's different about this one, from twists/. */
+	twist?: string;
 	/** One of the growths a station has to be cleared of. */
 	nest: boolean;
 	/** Already counted as killed. */
@@ -86,7 +88,10 @@ export type Happened =
 
 export type Outcome = 'arrived' | 'lit' | 'down' | 'walked-down' | 'walked-up' | 'boarded' | 'through' | 'cleared';
 
-export interface Fight {
+/** What a stretch of the line is like: what its rooms are made of, what each kind of growth has on, and how often each twist turns up. */
+export interface Here { open: boolean; madeOf: Record<string, string>; wears: Record<string, string | Worn>; twists: Record<string, number> }
+
+export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	room: string; kind: RoomKind;
 	width: number; top: number; bottom: number;
 	open: boolean; dark: number; shorts: boolean;
@@ -160,7 +165,7 @@ export interface Run {
 	/** The place off the station she's at, once she's been into it: how long she's spent there, what she's picked up, and the growth she's left behind in each room. */
 	beyond: { place: string; seconds: number; taken: string[]; rooms: Record<string, Resting[]> } | null;
 	/** The place each station belongs to. */
-	places: { open: boolean; madeOf: Record<string, string> }[];
+	places: Here[];
 	/** The train, or null on foot. `to` is the id of the last station it goes to. */
 	train: { trip: string; service: string; to: string; voice: string; /** The numbers of its cars, or an empty list. */ cars: string[]; /** How full each car is, and the one she's in. */ loads: string[]; load: string; /** Which car she's in, counted from the front, and all the ones she's been in. */ at: number; been: number[] } | null;
 	direction: 0 | 1;

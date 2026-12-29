@@ -144,6 +144,22 @@ export interface Enemy {
 	hidden?: boolean;
 }
 
+export type TwistPart =
+	/** Leaves something on the floor behind it, every so many seconds. */
+	| { do: 'leave'; leaves: string; size: number; lasts: number; every: number }
+	/** Where it dies, the floor goes live for a moment, with a warning first. */
+	| { do: 'short' }
+	/** There are two in there. When it dies the other climbs out, with this much of its health. */
+	| { do: 'let-out'; health: number };
+/** One small change to some of the growth. It's drawn sticking out of what they wear, so it can be seen before it matters. */
+export interface Twist {
+	does: TwistPart[];
+	/** Only when her car is this full. */
+	loads?: string[];
+	/** Retired. It's kept for old reports, and never turns up again. */
+	hidden?: boolean;
+}
+
 export type Breaking =
 	/** Flies apart, striking growth nearby. */
 	| { do: 'splinter'; damage: number; reach: number }
@@ -260,7 +276,9 @@ export interface LoadKind { name: string; growth: number; powers: number; finds:
 export interface AlertEffect { name: string; text: string; dark?: number; ride?: number; shorts?: boolean }
 
 /** A stretch of a line, and what its places are made of. `but` is what's different at a station. */
-export interface Place { id: string; from: string; to: string; open: boolean; madeOf: Record<string, string>; but?: Record<string, Record<string, string>> }
+export interface Place { id: string; from: string; to: string; open: boolean; madeOf: Record<string, string>; but?: Record<string, Record<string, string>>; /** What each kind of growth has on here, from art/shells/. Whatever it leaves out is as on the line's first stretch. */ wears?: Record<string, string | Worn>; /** How many out of each one of the growth that wears something has each twist, from twists/. */ twists?: Record<string, number> }
+/** A shell, and what some of its letters turn into. It only changes how growth looks, so the rules pass it on without reading it. */
+export interface Worn { shell: string; tone?: Record<string, string> }
 
 /** A line's real cars. It's all written down, so that a car stays the car people know, whatever is added later. */
 export interface Fleet {
@@ -311,6 +329,7 @@ export interface FightContent {
 	powers: Record<string, Power>;
 	upgrades: Record<string, Upgrade>;
 	enemies: Record<string, Enemy>;
+	twists: Record<string, Twist>;
 	things: Record<string, Thing>;
 	rooms: Record<string, Room>;
 	finds: Record<string, Find>;

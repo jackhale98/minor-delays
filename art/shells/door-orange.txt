@@ -1,0 +1,73 @@
+# A door off one of the Orange Line's new cars. They light up when they open and shut, and this one still does.
+# Approved.
+
+[front]
+pin 7 21
+.....ayya.....
+.mmmmmmmmmmmm.
+mMMMMMMMMMMMMG
+mMkkkkkkkkkkMG
+mMk........kMG
+mMkw.......kMG
+mMk........kMG
+mMk........kMG
+mMk........kMG
+mMk........kMG
+mMk........kMG
+mMk........kMG
+mMk........kMG
+mMk........kMG
+mMkkkkkkkkkkMG
+mMMMMMMMMMMMMG
+moooooooooooOO
+moooooooooooOO
+mOOOOOOOOOOOOO
+mMMMMMMMMMMMMG
+mMMMMMMMMMMMMG
+GGGGGGGGGGGGGG
+
+[over]
+pin 12 8
+..mmmmmmmmmmmmmmmmmmmm.
+.mMMkkkkkkkkkkkkMMooOMG
+amMkjjjjjjjjqqqqkMooOMG
+ymMkjjjjjjjqqqqjkMooOMG
+ymMkjjjjjjqqqqjjkMooOMG
+amMkjjjjjqqqqjjjkMooOMG
+.mMMkkkkkkkkkkkkMMooOMG
+.GMMMMMMMMMMMMMMMMooOGG
+..GGGGGGGGGGGGGGGGGGGG.
+
+[off]
+pin 6 21
+..........ayya.....
+.......mmmmmmmmmm..
+......mMMMMMMMMMMG.
+......mMkkkkkkkkMG.
+......mMkjjjjqqkMG.
+......mMkjjjqqjkMG.
+.....mMkjjjqqjkMG..
+.....mMkjjqqjjkMG..
+.....mMkjqqjjjkMG..
+.....mMkqqjjjjkMG..
+....mMkqqjjjjkMG...
+....mMkqjjjjjkMG...
+....mMkjjjjjjkMG...
+...mMkjjjjjjkMG....
+...mMkkkkkkkkMG....
+...mMMMMMMMMMMG....
+..moooooooooOO.....
+..moooooooooOO.....
+..mOOOOOOOOOOO.....
+.mMMMMMMMMMMG......
+.mMMMMMMMMMMG......
+GGGGGGGGGGGG.......
+
+[down]
+pin 11 5
+...GGGGGGGGGGGGGGGGGG.
+..GqkkkkkkkkkkqqOObqqG
+.GqkjkkkkkqjkkqOObqqG.
+.GkkkkkkkkkkkqqOObqqG.
+GGGGGGGGGGGGGGOObGGG..
+qqqqqqqqqqqqqqbbbqqq..

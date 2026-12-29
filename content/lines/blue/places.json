@@ -5,7 +5,11 @@
     "to": "place-mvbcl",
     "open": false,
     "madeOf": { "low-spot": "puddle", "page": "plaque" },
-    "but": { "place-state": { "page": "guidebook" }, "place-aqucl": { "page": "guidebook" } }
+    "but": { "place-state": { "page": "guidebook" }, "place-aqucl": { "page": "guidebook" } },
+    "wears": {
+      "crawler": "insulator",
+      "lamp-eater": "tunnel-lamp"
+    }
   },
   {
     "id": "seaside",

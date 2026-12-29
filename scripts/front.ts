@@ -6,6 +6,8 @@ import type { Art } from '../src/art/check.ts';
 import { type Frame, note, type Palette, readPalette, readSheet, type Sheet } from '../src/art/grids.ts';
 import { calls, deal, type Kit, type Layout, readShades, together } from '../src/art/places.ts';
 import type { Riders } from '../src/art/ride.ts';
+import { worn } from '../src/art/wear.ts';
+import type { Place } from '../src/rules/content.ts';
 
 // The front page is the first thing anyone loads, so it gets only the drawings it shows. They still come from art/.
 
@@ -42,6 +44,8 @@ export interface Drawings { art: Art; layout: Layout; bites: string }
 export function drawings(root: string): Drawings {
 	const text = (file: string) => readFileSync(join(root, 'art', file), 'utf8'), json = (file: string) => JSON.parse(text(file)), sheet = (file: string) => readSheet(text(file)), palette = readPalette(text('palette.txt'));
 	const folder = (name: keyof typeof HERE) => Object.fromEntries(HERE[name].map((id): [string, Sheet] => { const { notes, frames } = sheet(`${name}/${id}.txt`); return [id, { notes, frames: Object.fromEntries(Object.entries(frames).filter(([f]) => name !== 'people' || !NEVER.test(f))) }]; }));
+	// What they have on is up to the line, as it is in the game.
+	const { wears }: Place = JSON.parse(readFileSync(join(root, 'content/lines/blue/places.json'), 'utf8'))[0], shells = Object.fromEntries(HERE.enemies.flatMap((id): [string, Sheet][] => { const on = wears?.[id]; return on ? [[worn(on).shell, sheet(`shells/${worn(on).shell}.txt`)]] : []; }));
 	const all = together(readdirSync(join(root, 'art/places/blue-car')).filter((f) => f.endsWith('.txt')).map((f) => sheet(`places/blue-car/${f}`))), kit: Kit = json('places/blue-car/kit.json').car;
 	// The growth stays out of the walls here. It's all on the floor, where she can get at it.
 	const cars = CARS.map((number) => deal(kit, number, '', 0)).map((l) => ({ ...l, bays: l.bays.map((bay) => bay.filter((name) => !name.startsWith('in-'))) }));
@@ -54,7 +58,7 @@ export function drawings(root: string): Drawings {
 	return {
 		art: {
 			palette, shades: readShades(text('shades.txt')), places: { 'blue-car': Object.fromEntries([...new Set(calls(layout))].map((name) => [name, all[name]!])) }, rooms: {}, trains: {}, home: { sheet: {}, camp: { pieces: [], looks: [], riders: NOBODY } }, pages: {}, map: {}, notes: {}, views: {}, rides: {},
-			people: folder('people'), weapons: folder('weapons'), tools: folder('tools'), enemies: folder('enemies'), things: folder('things')
+			people: folder('people'), weapons: folder('weapons'), tools: folder('tools'), enemies: folder('enemies'), shells, twists: {}, things: folder('things')
 		},
 		layout, bites: png({ rows: bites[0]!.map((_, y) => bites.map((b) => b[y]).join('')) }, palette)
 	};
@@ -70,7 +74,7 @@ export const front: Plugin = {
 	resolveId: (id) => (id === ID ? `\0${ID}` : undefined),
 	load(id) {
 		if (id !== `\0${ID}`) return;
-		for (const file of readdirSync(join(import.meta.dirname, '../art'), { recursive: true, encoding: 'utf8' })) if (/^(front|places\/blue-car|people|weapons|tools|enemies|things)\/.*\.|^\w+\.txt$/.test(file)) this.addWatchFile(join(import.meta.dirname, '../art', file));
+		for (const file of readdirSync(join(import.meta.dirname, '../art'), { recursive: true, encoding: 'utf8' })) if (/^(front|places\/blue-car|people|weapons|tools|enemies|shells|things)\/.*\.|^\w+\.txt$/.test(file)) this.addWatchFile(join(import.meta.dirname, '../art', file));
 		return `export const { art, layout, bites } = JSON.parse(${JSON.stringify(JSON.stringify(drawings(join(import.meta.dirname, '..')), pack))}, ${UNPACK});`;
 	},
 	transformIndexHtml: {

@@ -1,0 +1,84 @@
+# A screen that says where the train is. The Orange Line's new cars have them, and they still work.
+# Must be recognized: a sheet of dark glass, wider than it's tall, with lines of amber letters. The whole glass lights before it spits.
+# Approved.
+
+[up]
+pin 7 10
+.ggggggggggggg.
+gkkkkkkkkkkkkkG
+gkjjkkkkkkkkkkG
+gkaaaakaakaakkG
+gkkkkkkkkkkkkkG
+gkaakaaaaakkkkG
+gkkkkkkkkkkkkkG
+gkaaakaakaaakkG
+gkkkkkkkkkkkjkG
+gGGGGGGGGGGGGGG
+.....kkkkk.....
+
+[bright]
+pin 7 10
+.ggggggggggggg.
+gyyyyyyyyyyyyyG
+gylllllllllllyG
+gylllllllllllyG
+gylllllllllllyG
+gylllllllllllyG
+gylllllllllllyG
+gylllllllllllyG
+gyyyyyyyyyyyyyG
+gGGGGGGGGGGGGGG
+.....kkkkk.....
+
+[spit]
+pin 8 11
+...........ggg...
+.......ggggkkkG..
+...ggggkkkkkkkG..
+.ggkkkkkkkkkkkkG.
+.gkkkkkkkkkkAAkG.
+..gkkAAAkkAAkkkG.
+..gkkkkkAAkkkkkkG
+...gkkAAkkkkkkkGG
+...gkkkkkkkkGGGG.
+....gkkkkGGGG....
+....GGGGG........
+.......k.........
+
+[off]
+pin 8 11
+..ggg............
+.gkkkgggg........
+.gkaakkkkgggg....
+gkkkkaaakkkkkgg..
+gkkakkkkkaaakkG..
+gkkkaaakkkkkkkG..
+.gkkkkkaaakkkkG..
+.gkaakkkkkaakkG..
+..gkkkaakkkkkkG..
+..GGGGkkkkkkkGG..
+......GGGGGGGG...
+........kkk......
+
+[out]
+pin 7 10
+.ggggggggggggg.
+gkkkkkkkkkkkkkG
+gkjjkkkkkkkkkkG
+gkjkkkkkkkqkkkG
+gkkkkkkkkqkkkkG
+gkkkkkkkkkkkkkG
+gkkkqkkkkkkkkkG
+gkkqkkkkkkkkjkG
+gkkkkkkkkkkjjkG
+gGGGGGGGGGGGGGG
+.....kkkkk.....
+
+[down]
+pin 8 5
+......GGGGGGGGG..
+..GGGGkkkkkkkkGq.
+.GkkkkkkkkkkkkGq.
+GkkkkAAkkkkkkGq..
+GGGGGGGGGGGGGqq..
+qqqqqqqqqqqqq....

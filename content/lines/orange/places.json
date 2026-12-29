@@ -4,7 +4,11 @@
     "from": "place-forhl",
     "to": "place-masta",
     "open": true,
-    "madeOf": { "page": "plaque" }
+    "madeOf": { "page": "plaque" },
+    "wears": {
+      "crawler": "camera",
+      "lamp-eater": "screen"
+    }
   },
   {
     "id": "downtown",

@@ -2,7 +2,7 @@ import { doorway as wayOut, explore, hold } from './beyond.ts';
 import { farOut, live, spawn, spits, wave } from './growth.ts';
 import { apart, arc, clamp, gift, hit, hurt, say } from './hits.ts';
 import { random } from './random.ts';
-import type { Fight, Input, Outcome, Player, Run, Sim } from './state.ts';
+import type { Fight, Here, Input, Outcome, Player, Run, Sim } from './state.ts';
 import { inWater, keepOut, loosen, place, roll, shockAt, surroundings, WALL } from './surroundings.ts';
 import { again, bait, moving, release, shots, special, standing, throwBait } from './weapons.ts';
 import type { FightContent, Place, RoomKind } from './content.ts';
@@ -23,21 +23,21 @@ const player = (x: number, y: number): Player => ({
 	safe: 1, dashing: 0, thrown: 0, dashWait: 0, specialWait: 0, baitWait: 0, passed: []
 });
 
-/** What a station's rooms are made of: whatever its stretch of the line is, but for what's different there. */
-export function placeAt(places: readonly Place[], stations: readonly string[], i: number): { open: boolean; madeOf: Record<string, string> } {
+/** What a station's rooms are made of: whatever its stretch of the line is, but for what's different there. And what the growth there has on. */
+export function placeAt(places: readonly Place[], stations: readonly string[], i: number): Here {
 	const p = places.find((q) => stations.indexOf(q.from) <= i && i <= stations.indexOf(q.to));
 	if (!p) throw new Error(`No place covers ${stations[i]}`);
-	return { open: p.open, madeOf: { ...p.madeOf, ...p.but?.[stations[i]!] } };
+	return { open: p.open, madeOf: { ...p.madeOf, ...p.but?.[stations[i]!] }, wears: { ...places[0]!.wears, ...p.wears }, twists: p.twists ?? {} };
 }
 
 /** Sets up a room. The place it's in fills the roles in its layout. */
 export function enter(content: FightContent, run: Run, room: string, where: number, more: Partial<Fight> = {}): Sim {
-	const r = content.rooms[room]!, { open, madeOf } = run.places[where]!, alert = run.alert && !LIT.includes(r.kind) && !more.calm ? content.shifts.alerts[run.alert.kind] : undefined;
+	const r = content.rooms[room]!, { open, madeOf, wears, twists } = run.places[where]!, alert = run.alert && !LIT.includes(r.kind) && !more.calm ? content.shifts.alerts[run.alert.kind] : undefined;
 	const dark = more.calm ? 0 : r.dark ?? (open ? 0.34 : 0.48);
 	const fight: Fight = {
 		room, kind: r.kind, width: r.width, top: r.top, bottom: r.bottom, open, dark: alert?.dark ?? (open && r.darkOpen !== undefined && !more.calm ? r.darkOpen : dark), shorts: !more.calm && !!(r.shorts || alert?.shorts),
 		time: 0, pause: 0, player: player(r.width / 2, (r.top + r.bottom) / 2), growth: [], coming: [], shots: [], spits: [], things: [], wires: [], hearts: [], bait: null,
-		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, switched: false, roam: null, nests: 0, door: null, way: null, told: 0, calm: false, asked: false, over: null, ending: 0, happened: [], since: [], pressed: { dash: false, special: false, bait: false }, ...more
+		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, switched: false, roam: null, nests: 0, door: null, way: null, told: 0, calm: false, asked: false, over: null, ending: 0, happened: [], since: [], pressed: { dash: false, special: false, bait: false }, wears, twists, ...more
 	};
 	run.fight = fight;
 	const at = run.stations[where]!, last = run.log.rooms.at(-1);

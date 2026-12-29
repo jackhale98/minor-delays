@@ -1,0 +1,20 @@
+# It's been in the harbor, and it still leaks. It leaves puddles behind it.
+# Approved.
+
+[top1]
+pin 3 5
+.T...T.
+T.TwT.T
+..TtT..
+t..t..t
+...t...
+...t...
+
+[top2]
+pin 3 5
+..T.T..
+.T.w.T.
+T.TtT.T
+...t...
+t..t..t
+...t...

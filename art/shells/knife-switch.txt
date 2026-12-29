@@ -1,0 +1,56 @@
+# A knife switch from a tunnel wall: a bare copper blade between two steel jaws. It drops into the far one when it's feeding.
+# Must be recognized: a flat board, a jaw shut on one end of a copper blade, and an open jaw waiting for the other. More prongs than that and it's a comb.
+# Approved.
+
+[off]
+pin 7 11
+...........co..
+..........cooO.
+.........cooO..
+........cooO...
+.......cooO....
+......cooO.....
+.....cooO.g...G
+.gggcooO..gk.kG
+gggGooOG..gkkkG
+gGGGGGGG..ggGGG
+QQQQQQQQQQQQQQQ
+qqqqqqqqqqqqqqj
+
+[on]
+pin 7 9
+..y..........y..
+.y.y........y.y.
+..y..........y..
+..........g...G.
+.gggccccccgcccGc
+gggGoooooogoooGo
+gGGGOOOOOOgOOOGO
+gGGGG.....ggGGG.
+QQQQQQQQQQQQQQQ.
+qqqqqqqqqqqqqqj.
+
+[askew]
+pin 6 11
+...........co..
+..........cooO.
+.........cooO..
+........cooO...
+.......cooO....
+.gg...cooO.....
+gggGgcooO..g..G
+QgGGGooOG.gk.kG
+qQQQGGGG..gkkG.
+.qqqQQQQQ.ggGG.
+.....qqqqQQQQQ.
+.........qqqqj.
+
+[down]
+pin 7 6
+...........CO..
+.........CCOO..
+.GGG...CCOO....
+GGqqGCCOO.G...G
+GqqqqqOOG.GkkkG
+QQQQQQQQQQQQQQQ
+jqqqqqqqqqqqqqj

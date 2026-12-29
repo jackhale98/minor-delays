@@ -1,0 +1,94 @@
+# The insulator the third rail sits on.
+# pin: the column and row that goes where the creature says.
+# Approved.
+
+[lean]
+pin 4 6
+..gG.....
+wggggG...
+.GGGG....
+wgggggGG.
+.GGGGGG..
+.wgggggGG
+.kkkkkkkk
+
+[ready]
+pin 4 6
+...ggG..
+.wggggG.
+.kGGGGk.
+.wggggG.
+.kGGGGk.
+.wggggG.
+wgggggGG
+
+[poised]
+pin 3 5
+..ggG..
+.wgggG.
+.kGGGk.
+wgggggG
+kGGGGGk
+wgggggG
+
+[slam]
+pin 5 6
+....ggG....
+..wggggGG..
+..kGGGGGk..
+.wggggggGG.
+.kGGGGGGGk.
+wggggggggGG
+kkkkkkkkkkk
+
+[knocked]
+pin 6 7
+.gG..........
+.gGG.........
+..GgggG......
+wgggGGGk.....
+.kkGGGggggG..
+..wggggGGGk..
+...kkGGGggggG
+....wgggg....
+
+[popped]
+pin 4 6
+.gg......
+gggGwg...
+GGGwggG..
+.GwggGkkG
+.ggGGkkkG
+..GGgkkkG
+...GGkkG.
+
+[sinking]
+pin 4 7
+.GG......
+GGqGG....
+qqGGqGGG.
+.GGqqkkkq
+.qqqGkkkq
+..qqqkkkq
+....qqqq.
+.....qq..
+
+[fallen]
+pin 5 6
+.....G.GG..
+.GG.GqGkkq.
+GqGGqGkkkkq
+GqqGqGkkkkq
+qqqqqqkkkkq
+.qq.qqqkkq.
+.......qq..
+
+[asleep]
+pin 4 6
+...ggG...
+.wggggGG.
+.kGGGGGk.
+.wggggGG.
+.kGGGGGk.
+wggggggGG
+kkkkkkkkk

@@ -1,0 +1,73 @@
+# A folding door off a trolley, half open. One eye to a pane, and square at the bottom like any door.
+# Approved.
+
+[front]
+pin 7 21
+mmmmm....MMMMG
+mMMMMmGMMMMMMG
+mMMMMMmGMMMMMG
+mMMMMMmGMMMMMG
+mMkkkkGMkkkkMG
+mMk...GM...kMG
+mMk...GM...kMG
+mMk...GM...kMG
+mMk...GM...kMG
+mMk...GM...kMG
+mMk...GM...kMG
+mMk...GM...kMG
+mMk...GM...kMG
+mMkkkkGMkkkkMG
+mMMMMMGMMMMMMG
+FFFFFFJffffffJ
+FFFFFFJffffffJ
+FFFFFFJffffffJ
+FFFFFFJffffffJ
+ffffffJffffffJ
+ffffffJffffffJ
+JJJJJJJJJJJJJJ
+
+[over]
+pin 11 8
+.mmmmmmmmmmmmmmmmmmmm.
+mMkkkkkkkkkkkkMFFFFFfJ
+mMkjjjqqjjjqqkMFFFFFfJ
+mMkkkkkkkkkkkkMFFFFFfJ
+GGGGGGGGGGGGGGGJJJJJJJ
+mMkkkkkkkkkkkkMffffffJ
+mMkjqqjjjqqjjkMffffffJ
+mMkkkkkkkkkkkkMffffffJ
+.GGGGGGGGGGGGGGJJJJJJ.
+
+[off]
+pin 6 20
+......mmmmmGmmmmmG
+......mMMMMGMMMMMG
+.....mMkkkkGMkkkkG
+.....mMkjqkGMkjqkG
+.....mMkjqkGMkjqkG
+.....mMkqjkGMkqjkG
+....mMkjqkGMkjqkG.
+....mMkjqkGMkjqkG.
+....mMkqjkGMkqjkG.
+....mMkjjkGMkjjkG.
+...mMkkkkGMkkkkG..
+...mMMMMMGMMMMMG..
+...mMMMMMGMMMMMG..
+..FFFFFFJfffffJ...
+..FFFFFFJfffffJ...
+..FFFFFFJfffffJ...
+..FFFFFFJfffffJ...
+.ffffffJfffffJ....
+.ffffffJfffffJ....
+.ffffffJfffffJ....
+JJJJJJJJJJJJJ.....
+
+[down]
+pin 11 6
+...GGGGGGGGGGGGGGGGGG.
+..GqkkkkkkkkkkqfffffJ.
+..GqkkkkkkkkkkqfffffJ.
+.GGGGGGGGGGGGGGJJJJJ..
+.GqkkkkkkkkkkqfffffJ..
+GGGGGGGGGGGGGGfffffJ..
+qqqqqqqqqqqqqqJJJJJ...

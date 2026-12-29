@@ -1,0 +1,17 @@
+# Two to a shell. When the first one goes, the other climbs out and carries on.
+# Approved.
+
+[top1]
+pin 3 4
+..PPP..
+.hPPPp.
+.PkPkp.
+PPPPPpp
+p.PPp.p
+
+[top2]
+pin 3 3
+.hPPPp.
+.PkPkp.
+PPPPPpp
+p.PPp.p

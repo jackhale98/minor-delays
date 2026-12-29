@@ -1,0 +1,45 @@
+# A glass fuse, the size of a finger.
+# Approved.
+
+[lit]
+pin 2 5
+.gGG.
+.gGG.
+waayG
+waylG
+waayG
+.gGG.
+
+[unlit]
+pin 2 5
+.gGG.
+.gGG.
+wAAAG
+wAAAG
+wAAAG
+.gGG.
+
+[bright]
+pin 2 6
+.gGG.
+.gGG.
+yllly
+yllly
+yllly
+yllly
+.gGG.
+
+[out]
+pin 2 5
+.gG....
+.gGkk..
+..kAAk.
+..wkAAk
+...AAGG
+....gG.
+
+[down]
+pin 4 2
+.GGqkkqGG
+GqqkAkqqq
+.qqqkkqqq
