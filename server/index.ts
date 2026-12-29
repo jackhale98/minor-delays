@@ -4,12 +4,13 @@ import { LONGEST, read } from './reports.ts';
 
 /** What Cloudflare hands it. See wrangler.jsonc. A branch's own link has none of these, so its trips aren't kept. */
 interface Env {
-	REPORTS?: { prepare(sql: string): { bind(...values: string[]): { run(): Promise<unknown> } } };
+	REPORTS?: { prepare(sql: string): Ask; batch(all: Ask[]): Promise<unknown> };
 	EACH?: Limit; ALL?: Limit;
 }
+interface Ask { bind(...values: string[]): Ask }
 interface Limit { limit(by: { key: string }): Promise<{ success: boolean }> }
-/** The most it keeps in a day, so nobody can fill the database. */
-export const DAY = 5000;
+/** The most it takes in a day, and the most it ever keeps. That's about 200 MB, and 800 if every one was as long as it can be. */
+export const DAY = 2000, MOST = 100000;
 const say = (status: number): Response => new Response(null, { status });
 
 export default {
@@ -27,7 +28,11 @@ export default {
 		if (!sent) return say(400);
 		// The day, and not the time.
 		const day = new Date().toISOString().slice(0, 10);
-		await REPORTS.prepare(`INSERT OR IGNORE INTO reports (id, day, balance, report) SELECT ?, ?, ?, ? WHERE (SELECT count(*) FROM reports WHERE day = ?) < ${DAY}`).bind(sent.id, day, sent.report.balance, JSON.stringify(sent.report), day).run();
+		await REPORTS.batch([
+			REPORTS.prepare(`INSERT OR IGNORE INTO reports (id, day, balance, report) SELECT ?, ?, ?, ? WHERE (SELECT count(*) FROM reports WHERE day = ?) < ${DAY}`).bind(sent.id, day, sent.report.balance, JSON.stringify(sent.report), day),
+			// The oldest make room.
+			REPORTS.prepare(`DELETE FROM reports WHERE n <= (SELECT max(n) FROM reports) - ${MOST}`)
+		]);
 		return say(204);
 	}
 };

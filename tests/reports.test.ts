@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import worker, { DAY } from '../server/index.ts';
+import worker, { DAY, MOST } from '../server/index.ts';
 import { LONGEST, read } from '../server/reports.ts';
 import { Bot, play } from '../src/bots/bot.ts';
 import { Reports } from '../src/play/reports.ts';
@@ -30,7 +30,8 @@ describe('what the server takes', () => {
 describe('the server', () => {
 	let db: DatabaseSync;
 	// D1 is SQLite, so this is the real table and the real question.
-	const REPORTS = { prepare: (sql: string) => ({ bind: (...v: string[]) => ({ run: async () => db.prepare(sql).run(...v) }) }) }, kept = () => db.prepare('SELECT id, day, balance, report FROM reports').all().map((row) => ({ ...row })), AT = 'https://delays.standclear.org/api/reports';
+	interface Ask { sql: string; values: string[]; bind(...values: string[]): Ask }
+	const ask = (sql: string, values: string[] = []): Ask => ({ sql, values, bind: (...v) => ask(sql, v) }), REPORTS = { prepare: (sql: string) => ask(sql), batch: async (all: unknown[]) => { for (const { sql, values } of all as Ask[]) db.prepare(sql).run(...values); } }, kept = () => db.prepare('SELECT id, day, balance, report FROM reports').all().map((row) => ({ ...row })), AT = 'https://delays.standclear.org/api/reports';
 	const post = (body: string, env: object = { REPORTS }, headers: Record<string, string> = { origin: 'https://delays.standclear.org' }, at = AT, method = 'POST') => worker.fetch(new Request(at, { method, headers, body: method === 'POST' ? body : null }), env).then((r) => r.status);
 	beforeEach(() => { db = new DatabaseSync(':memory:'); db.exec(readFileSync('server/reports.sql', 'utf8')); });
 	const today = new Date().toISOString().slice(0, 10);
@@ -40,10 +41,15 @@ describe('the server', () => {
 		expect(kept()).toEqual([{ id: ID, day: today, balance: 'abc123', report: JSON.stringify(r) }]);
 	});
 	test('stops for the day before the database fills up', async () => {
-		db.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${DAY - 1}) INSERT INTO reports SELECT 'x' || i, '${today}', 'b', '{}' FROM n`);
+		db.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${DAY - 1}) INSERT INTO reports (id, day, balance, report) SELECT 'x' || i, '${today}', 'b', '{}' FROM n`);
 		const r = trip(3);
 		await post(send(r)); await post(send(r, ID.replaceAll('0', '1')));
 		expect(kept()).toHaveLength(DAY);
+	});
+	test('drops the oldest once it has as many as it keeps', async () => {
+		db.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${MOST}) INSERT INTO reports (id, day, balance, report) SELECT 'x' || i, '2026-01-01', 'b', '{}' FROM n`);
+		for (const c of 'abc') await post(send(trip(3), c.repeat(32)));
+		expect(db.prepare('SELECT count(*) AS all_, min(n) AS first, max(n) AS last FROM reports').get()).toEqual({ all_: MOST, first: 4, last: MOST + 3 });
 	});
 	test('keeps nothing from a branch\'s link, another site or anywhere else', async () => {
 		const body = send(trip(3));
