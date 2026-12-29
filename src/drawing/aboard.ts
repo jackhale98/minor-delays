@@ -26,9 +26,13 @@ const LEAF = { in: 2, top: 16, wide: 15, tall: 41 }, LAMP = { half: 5, top: 13, 
 const ARMS = { thick: 21, thin: 17, high: 12, falls: 0.15, lies: 0.32, pulls: 0.45 };
 /** Its hand: where the wrist is, and how far below what it hits its longest claw comes. */
 const HAND = { x: 35, claws: 13 };
-/** Seconds: a door sliding, what's left of it going back in once it's dead, a car's lights coming on after the one before, and how long they flicker. */
-const LASTS = { slides: 0.22, sinks: 1.3, apart: 0.5, flickers: 0.35, shuts: 0.7 };
+/** Once it's dead: how long it only shudders for, as a share of all that, how far up it's gone by the end, and how long before each window's empty, one after another. */
+const ENDS = { shudders: 0.3, up: 170, first: 0.5, each: 0.16 };
+/** Seconds: a door sliding, what's left of it being dragged off once it's dead, a car's lights coming on after the one before, and how long they flicker. */
+const LASTS = { slides: 0.22, sinks: 1.5, apart: 0.5, flickers: 0.35, shuts: 0.7 };
 const COILS = ['a', 'b', 'c'];
+/** What comes down off the ceiling: how much, how long each takes, and how far. */
+const DUST = { many: 16, takes: 1.5, falls: 172 };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 interface Job { mark: Blow; after: number }
@@ -120,23 +124,25 @@ export class Aboard {
 			for (const x of this.#inside.doors) this.#door(x, this.#open.get(x) ?? 0, !!out && out.opens > 0 && (out.wide ? this.#out.includes(x) : out.x === x) ? out.opens : null, time);
 		});
 	}
+	/** Whether a car's lights are on, or flickering on. The one at the far end's first. */
+	#on(car: number): boolean { const on = this.#gone - (this.#leaves?.lights ?? Infinity) - car * LASTS.apart; return on > LASTS.flickers || (on > 0 && !this.calm && Math.floor(on * 22) % 3 === 0); }
 	/** The lights come on, a car at a time, and then it's a train like any other. */
 	#lights(width: number): void {
 		const { g, screen } = this, since = this.#gone - this.#leaves!.lights, x = this.#away, right = screen.x + screen.width, seam = width / 2;
 		if (since > this.#carsOn) return this.#trains.draw(g, this.#lit, x, this.#shut, screen.x, right);
 		for (const [i, [from, to]] of ([[seam, right], [screen.x, seam]] as const).entries()) {
-			const on = since - i * LASTS.apart, lit = on > LASTS.flickers || (on > 0 && !this.calm && Math.floor(on * 22) % 3 === 0);
+			const lit = this.#on(i);
 			this.#clipped(from, 0, to - from, 66, () => { this.#trains.draw(g, lit ? this.#lit : this.#dead, 0, 1, from, to); if (!lit) for (const d of this.#inside.doors) if (!(this.#open.get(d) ?? 0)) this.#door(d, 0, null, 0); });
 		}
 	}
 	/** Its eyes at one window, or on their way to the next, and the rest of it behind the others. */
 	#windows(time: number): void {
-		const { g, boss } = this, { windows } = this.#inside, { x, y, w, h } = AT.window, away = isOut({ boss }), full = boss.wakes !== null && !this.#gone, near = boss.stage ? Infinity : 110;
-		if (this.#gone) return;
+		const { g, boss } = this, { windows } = this.#inside, { x, y, w, h } = AT.window, away = isOut({ boss }), full = boss.wakes !== null, near = boss.stage ? Infinity : 110;
 		windows.forEach((at, i) => {
+			if (this.#gone > ENDS.first + i * ENDS.each) return;
 			const coil = full && Math.abs(at - this.#eyes) < near && (away || Math.abs(at - this.#eyes) >= w);
 			if (coil) g.drawImage(this.#piece(`window-coil-${COILS[(i * 2 + (this.calm ? 0 : Math.floor(time * 2.5 + i * 0.6))) % 3]}`), at + x, y);
-			if (!away && Math.abs(at - this.#eyes) < w) this.#clipped(at + x, y, w, h, () => g.drawImage(this.#piece('window-face'), Math.round(this.#eyes) + x, y));
+			if (!away && !this.#gone && Math.abs(at - this.#eyes) < w) this.#clipped(at + x, y, w, h, () => g.drawImage(this.#piece('window-face'), Math.round(this.#eyes) + x, y));
 		});
 	}
 	/** One pair of its doors. When they're about to open, the lamps over them are on, and there's light round the edges. */
@@ -170,16 +176,16 @@ export class Aboard {
 	}
 	/** It leans out of a door, or in the end out of all of them. */
 	#leaning(fight: Fight): void {
-		const { g, boss, calm } = this, { x, wide } = this.#last!, far = 1 - (1 - this.#far) ** 2, tired = boss.doing === 'slumps', dead = this.#gone > 0, bob = calm ? 0 : Math.round(Math.sin(fight.time * (tired ? 1.6 : 2.6)) * (tired ? 1.5 : 1)) + (tired ? 3 : 0);
-		const { x: dx, y } = wide ? AT.whole : AT.lean, name = wide ? 'whole-of-it' : 'lean', image = this.#piece(name), left = x + dx, up = Math.round((1 - far) * (wide ? 70 : 46)), top = y + bob - up, half = mix(16, image.width / 2 + 2, far);
+		const { g, boss, calm } = this, { x, wide } = this.#last!, far = 1 - (1 - this.#far) ** 2, tired = boss.doing === 'slumps', dead = this.#gone > 0, bob = calm ? 0 : dead ? (Math.floor(fight.time * 30) % 2) * 2 : Math.round(Math.sin(fight.time * (tired ? 1.6 : 2.6)) * (tired ? 1.5 : 1)) + (tired ? 3 : 0);
+		const { x: dx, y } = wide ? AT.whole : AT.lean, name = wide ? 'whole-of-it' : 'lean', image = this.#piece(name), left = x + dx, pulled = dead ? clamp((1 - this.#far - ENDS.shudders) / (1 - ENDS.shudders), 0, 1) ** 2 : 0, up = Math.round(dead ? pulled * ENDS.up : (1 - far) * (wide ? 70 : 46)), top = y + bob - up, half = mix(16, image.width / 2 + 2, far);
 		const draw = () => {
 			g.drawImage(image, left, top);
 			if (this.#hurt > 0 && !dead) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.45; g.drawImage(image, left, top); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
 			if (dead ? this.#gone > 0.5 : tired && !calm && Math.floor(fight.time * 1.4) % 5 === 0) return;
 			g.drawImage(this.#piece(wide ? 'whole-eyes' : 'lean-eyes'), wide ? x + AT.wholeEyes : left, top);
 		};
-		// Out of the doors first, and then over the train.
-		if (far < 1) for (const d of wide ? this.#out : [x]) this.#clipped(wide && far > 0.4 ? x - half : d - half, AT.door.x + 30, (wide && far > 0.4 ? half : half) * 2, 200, draw); else draw();
+		// Out of the doors first, and then over the train. Once it's dead, whatever has hold of the rest of it takes all of it at once.
+		if (dead) draw(); else if (far < 1) for (const d of wide ? this.#out : [x]) this.#clipped(wide && far > 0.4 ? x - half : d - half, AT.door.x + 30, (wide && far > 0.4 ? half : half) * 2, 200, draw); else draw();
 	}
 	/** An arm out of a door, up, over and down. It holds its hand over the mark, brings it down, and takes it back. */
 	#strikes({ after }: Job, m: Extract<Mark, { do: 'strike' }>): void {
@@ -198,10 +204,19 @@ export class Aboard {
 	}
 	#print(): void { this.#ink?.onto(this.g, this.screen.x, this.screen.y, this.#colors); }
 
+	/** Bits of the ceiling, while it's rocking the train. */
+	#dust(time: number): void {
+		const { g, screen } = this;
+		if (!this.#stage().rocks || this.calm) return;
+		g.globalAlpha = 0.55;
+		for (let i = 0; i < DUST.many; i++) { const falls = time / (DUST.takes + (i % 5) * 0.3) + i * 0.37, at = Math.floor(falls), far = falls - at; block(g, this.art.palette[i % 3 ? 's' : 'd']!, screen.x + ((i * 97 + at * 53) % screen.width), Math.round(far * far * DUST.falls), 1, 2); }
+		g.globalAlpha = 1;
+	}
 	/** After the dark: its eyes, wherever they are, and the lamps over the doors. */
 	glowing({ time }: Fight): void {
 		const { g, boss } = this, { palette } = this.art, { out } = boss.within!, { x, y, w, h } = AT.window;
 		if (this.#gone) return;
+		this.#dust(time);
 		if (!isOut({ boss })) this.#clipped(this.screen.x, -60, this.screen.width, 126, () => { for (const at of this.#inside.windows) if (Math.abs(at - this.#eyes) < w) this.#clipped(at + x, y, w, h, () => g.drawImage(this.#piece('window-eyes'), Math.round(this.#eyes) + x, y + (this.#eyes < 230 ? -1 : 1) * this.#rock(time))); });
 		if (!out || out.opens <= 0) return;
 		g.globalCompositeOperation = 'lighter';
@@ -224,6 +239,7 @@ export class Aboard {
 		for (const { mark: m, after } of this.#jobs) if (m.do === 'strike' && (m.left < ARMS.falls || after)) holes.push([m.x, m.y - 30, 44], [m.x, 50, 40]);
 		// The train's own light, on the floor in front of it. It goes along with it.
 		if (this.train) for (const at of this.#inside.windows) for (const car of [-1, 0, 1, 2, 3]) { const x = at + this.#away + car * this.#trains.pitch; if (x > -80 && x < fight.width + 80) holes.push([x, 60, 62], [x, 104, 44]); }
+		if (!this.train) for (const at of this.#inside.windows) if (this.#on(at < fight.width / 2 ? 1 : 0)) holes.push([at, 24, 40], [at, 60, 56], [at, 100, 40]);
 		return holes;
 	}
 }

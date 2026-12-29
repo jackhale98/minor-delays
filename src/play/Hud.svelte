@@ -24,8 +24,8 @@
 		<div class="board"><p class="wide">Last train gone.{game.first ? ` First train ${game.first}` : ''}</p></div>
 	{:else if game.board.length}
 		<div class="board" bind:offsetHeight={board} bind:offsetWidth={wide}><p class={['wide source', prizes.length && 'two']}><span>{#if prizes.length}<b class="won">{#each prizes as p (p.mark)}<b role="img" aria-label={p.says}>{#if p.growth}<i></i>{/if}{p.mark}</b>{/each}</b>{/if}{game.source}</span><Strip {game} /></p>{#each game.board as row (row.trip)}<p class={{ later: !row.here }}><b class="to"><b class={['track', row.right ? 'below' : 'above']}><i class={{ way: true, right: row.right }}></i></b>{row.to}{#if row.homeward}<Dots rows={KETTLE} label="Toward home" />{/if}</b><span>{row.when}</span><span>{row.here ? (row.number ? `Train ${row.number}` : '') : row.load}</span><span>{row.cargo}</span></p>{#if row.trip === game.beside}<p class="wide cars">{#each game.cars as car (car.at)}<span><b>{car.name}</b> {car.load}</span>{/each}</p>{/if}{/each}{#if game.safe && game.warning}<p class="wide trouble">{game.warning}</p>{/if}</div>
-	{:else if game.title}
-		<div class={['top', game.boss && 'boss']}><p class={{ voice: game.voice || game.stuck }} aria-live="polite">{game.voice || game.stuck || game.title}</p><div class={['bar', game.stuck && 'stuck']}><i style:width="{game.progress * 100}%"></i></div></div>
+	{:else if game.title || (game.atWindows && game.voice)}
+		<div class={['top', game.boss && 'boss', game.atWindows && 'under']}><p class={{ voice: game.voice || game.stuck }} aria-live="polite">{game.voice || game.stuck || game.title}</p>{#if game.title}<div class={['bar', game.stuck && 'stuck']}><i style:width="{game.progress * 100}%"></i></div>{/if}</div>
 	{/if}
 	{#if game.door}<i class={['doors', game.door.side, game.door.open && 'open', game.door.held && 'held']} aria-hidden="true"></i>{/if}
 	<!-- Never over the last thing on the board. -->
@@ -60,6 +60,8 @@
 	/* A boss is behind its own name, so that's on a plate with its health. */
 	.boss p{width:14em;padding:.1em 0 1em;background:#04161b}
 	.boss .bar{margin-top:-.8em;background:#2b3a3a}
+	.top.under{top:auto;bottom:.6em;left:0;right:0}
+	.under p{width:fit-content;min-width:14em;white-space:nowrap}
 	.board{position:absolute;top:.5em;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,auto);column-gap:1.1em;width:max-content;background:#0b0d0c;border:3px solid #2b3a3a;padding:.3em .7em;color:var(--amber);font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}
 	.board p{display:contents}
 	.board .wide{display:block;grid-column:1/-1}
