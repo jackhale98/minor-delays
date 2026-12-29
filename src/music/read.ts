@@ -19,6 +19,7 @@
 //   until 30 low           and the low one stops at 30
 //   round 1 3 of 4 tune    going round and round, the tune plays the first and third time in every four
 //   loud 48 keys           in this piece the keys are this loud
+//   runs 7 bass            the bass starts 7 keys up and runs down to its note by the end of the piece. With -7 it runs up
 //   trains 1               each station gets one step, and a train that's there now plays a note
 //   chords | C           | Am7         |
 //   tune   | E5 -  D5 .  | (  .  A5 -  |
@@ -27,6 +28,15 @@
 // ( is where the next note was due. It's written where it lands if the train is a little late, and an on-time train puts it back.
 // x strikes, o is a soft one and X a loud one. With chords, x plays the whole chord and 1 2 3 are its notes from the bottom.
 // Rows that belong together have no blank line between them. After one, the piece goes on.
+//
+// [to home] is how the band gets home from anywhere faster, and [down to home] is how it gets there from one place. It's played between the two
+// tunes, and only the end of it if there isn't time for it all. With no chords of its own, it stays on the one it's leaving.
+//
+//   takes 2                it ends on the old tune's next half bar, so it's two beats at the most
+//   eases 3                the new tune takes three more beats to settle into its own speed
+//   keeps hook keys        they play on in the old tune until it's over. Everyone else stops
+//   speed 84               it has a speed of its own, and doesn't slow down from the last one
+//   now                    it starts right away, not on the next beat
 
 /** A pitch as a number: 69 is the A that tuning forks play, and one more is one key higher on a piano. */
 export type Pitch = number;
@@ -47,7 +57,7 @@ export interface Piece {
 	extra: string[];
 	/** The chord at each step. */
 	chords: string[];
-	from: Record<string, number>; until: Record<string, number>; loud: Record<string, number>;
+	from: Record<string, number>; until: Record<string, number>; loud: Record<string, number>; runs: Record<string, number>;
 	rounds: Record<string, { of: number; on: number[] }>;
 	/** Steps for each station, or 0. */
 	trains: number;
@@ -109,7 +119,7 @@ function readRow(cells: string[][], where: string): Strike[] {
 
 function readPiece({ name, lines }: Block, tune: Tune): Piece {
 	const bar = tune.beat * tune.bar, about: string[] = [], rows: Record<string, string[][]> = {}, extra: string[] = [], chords: string[] = [];
-	const piece: Piece = { bars: 0, steps: 0, speed: tune.speed, rows: {}, extra, chords, from: {}, until: {}, loud: {}, rounds: {}, trains: 0, notes: {} };
+	const piece: Piece = { bars: 0, steps: 0, speed: tune.speed, rows: {}, extra, chords, from: {}, until: {}, loud: {}, runs: {}, rounds: {}, trains: 0, notes: {} };
 	let system: Record<string, string[][]> = {};
 	const close = () => {
 		const bars = Math.max(0, ...Object.values(system).map((r) => r.length));
@@ -135,7 +145,7 @@ function readPiece({ name, lines }: Block, tune: Tune): Piece {
 	close();
 	for (const line of about) {
 		const [key, ...rest] = words(line);
-		if (key === 'from' || key === 'until' || key === 'loud') for (const part of rest.slice(1)) piece[key][part] = Number(rest[0]);
+		if (key === 'from' || key === 'until' || key === 'loud' || key === 'runs') for (const part of rest.slice(1)) piece[key][part] = Number(rest[0]);
 		else if (key === 'round') { const of = rest.indexOf('of'); for (const part of rest.slice(of + 2)) piece.rounds[part] = { of: Number(rest[of + 1]), on: rest.slice(0, of).map(Number) }; }
 		else piece.notes[key!] = rest.map(value);
 	}
@@ -145,6 +155,9 @@ function readPiece({ name, lines }: Block, tune: Tune): Piece {
 	for (const [row, cells] of Object.entries(rows)) piece.rows[row] = readRow(cells, `[${name}] ${row}`);
 	return piece;
 }
+
+/** The places a piece goes between, if it's called something like [to home] or [down to home]. */
+export function between(piece: string): { from: string | null; to: string } | null { const [, from, to] = /^(?:(\S+) )?to (\S+)$/.exec(piece) ?? []; return to ? { from: from ?? null, to } : null; }
 
 /** Reads a tune. Anything in `line` replaces the part with the same name, so a subway line can bring its own sounds or its own way of playing one piece. */
 export function readTune(text: string, line = ''): Tune {

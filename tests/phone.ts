@@ -1,7 +1,7 @@
 /** Something a phone's sound can be asked to make. */
 type Part = Record<string, unknown> & { to: Part[] };
-/** A note as it was asked for: when, by whose clock, how loud the loudest bit is, and whether it comes out of the speaker. */
-export interface Started { at: number; asked: number; loudest: number; heard: boolean }
+/** A note as it was asked for: when, by whose clock, how loud the loudest bit is, and whether it comes out of the speaker. Then when it stops, and every time it's told to fade. */
+export interface Started { at: number; asked: number; loudest: number; heard: boolean; ends: number; fades: { at: number; over: number }[] }
 
 /** A phone's sound: its clock only goes while it's running, and a call can stop it. It writes down what it's asked to play. */
 export class Phone {
@@ -29,7 +29,10 @@ export class Phone {
 	#part(what: string, turns: string[]): Part {
 		this.#may(what);
 		const part: Part = { to: [], connect: (to: Part) => { part.to.push(to); return to; } };
-		for (const name of turns) part[name] = { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} };
+		for (const name of turns) {
+			const fades: Started['fades'] = [];
+			part[name] = { value: 0, fades, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime(to: number, at: number, over: number) { if (!to) fades.push({ at, over }); }, cancelScheduledValues(at: number) { fades.splice(0, fades.length, ...fades.filter((f) => f.at < at)); } };
+		}
 		return part;
 	}
 	#heard(from: Part, seen = new Set<Part>()): boolean { if (from === this.destination) return true; if (seen.has(from)) return false; seen.add(from); return from.to.some((p) => this.#heard(p, seen)); }
@@ -46,6 +49,7 @@ export class Phone {
 	}
 	createBufferSource() {
 		const part = this.#part('createBufferSource', ['playbackRate']);
-		return Object.assign(part, { stop() {}, start: (at: number) => { this.#may('start'); this.notes.push({ at, asked: this.currentTime, loudest: (part.buffer as ReturnType<Phone['createBuffer']>).getChannelData(0).reduce((a, v) => Math.max(a, Math.abs(v)), 0), heard: this.#heard(part) }); } });
+		let note: Started | undefined;
+		return Object.assign(part, { stop: (at: number) => { if (note) note.ends = at; }, start: (at: number) => { this.#may('start'); this.notes.push(note = { at, asked: this.currentTime, loudest: (part.buffer as ReturnType<Phone['createBuffer']>).getChannelData(0).reduce((a, v) => Math.max(a, Math.abs(v)), 0), heard: this.#heard(part), ends: Infinity, fades: (part.to[0]!.gain as { fades: Started['fades'] }).fades }); } });
 	}
 }

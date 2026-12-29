@@ -1,6 +1,6 @@
-import { type Beat, Conductor, type Note, type Scene, type Where } from './conductor.ts';
+import { type Beat, Conductor, type Lets, type Note, type Scene, type Where } from './conductor.ts';
 import { from, rateOf, rings, struck } from './make.ts';
-import type { Pitch, Sounds, Tune } from './read.ts';
+import { between, type Pitch, type Sounds, type Tune } from './read.ts';
 
 // Turns what the conductor says into sound. Every note is worked out once, off to the side, and kept, so playing one costs next to nothing.
 
@@ -13,7 +13,7 @@ const VOICES = 22;
 /** How long a blown or bowed note takes to stop, and how long one that rings is left to. */
 const STOP = 0.07, RING = 0.35;
 
-interface Voice { source: AudioBufferSourceNode; gain: GainNode; part: string; ends: number; loud: number; from: number; long: boolean; gone?: boolean }
+interface Voice { source: AudioBufferSourceNode; gain: GainNode; part: string; pitches: Pitch[]; ends: number; loud: number; from: number; long: boolean; gone?: boolean }
 interface Bus { in: GainNode; send: GainNode }
 
 /** The sound of a tiled room: a few early bounces, then a tail that loses its top as it goes. */
@@ -97,13 +97,24 @@ export class Music {
 		return bus;
 	}
 
-	/** Tells it what's going on. It takes this in on the next beat. */
+	/** Tells it what's going on. It takes this in on the next beat, or if she's been waiting in the dark, right away. */
 	tell(scene: Scene): void {
-		if (scene.where !== this.#scene?.where) this.#settle(this.#next, 0.1);
+		const now = this.context.currentTime, soon = now + 0.06;
 		this.#scene = scene;
+		if (this.#next < now || !this.#conductor?.now(scene, soon)) return;
+		for (const v of this.#voices) if (v.from >= soon) this.#drop(v, now);
+		this.#next = soon;
 	}
-	/** Lets go of whatever's still being held, so one place doesn't hang over the next. */
-	#settle(at: number, over: number): void { for (const v of this.#voices) if (v.from < at && v.ends > at + over && v.long) this.#end(v, at, over); }
+	/** Lets go of whatever's still being held, so one place doesn't hang over the next. A ringing note is left to ring, unless it's wrong for what's coming. */
+	#settle(at: number, { over, keeps, chord }: Lets): void {
+		for (const v of this.#voices) {
+			if (v.from >= at || keeps?.includes(v.part)) continue;
+			const wrong = !!chord?.length && v.pitches.some((p) => !chord.some((c) => (c - p) % 12 === 0)), takes = wrong ? Math.min(over, 0.1) : over;
+			if ((v.long || wrong) && v.ends > at + takes) this.#end(v, at, takes);
+		}
+	}
+	/** One that hasn't started never does. */
+	#drop(v: Voice, at: number): void { try { v.source.stop(at); } catch { /* it had already gone */ } v.ends = at; }
 	#end(v: Voice, at: number, over: number): void {
 		// One that's already on its way out is left alone, or it would never get there.
 		if (v.ends <= at + over * 2.5) return;
@@ -124,6 +135,7 @@ export class Music {
 		this.#voices = this.#voices.filter((v) => v.ends > now);
 		while (this.#next < until) {
 			const at = this.#next, beat = this.#conductor.beat(this.#scene, at);
+			if (beat.lets) this.#settle(at, beat.lets);
 			this.#wet.gain.setTargetAtTime(0.5 * beat.room, at, 0.1);
 			this.#echoes.gain.setTargetAtTime(beat.echo, at, 0.1);
 			for (const n of [...beat.notes].sort((a, b) => a.at - b.at)) this.#play(n);
@@ -145,12 +157,17 @@ export class Music {
 			if (!quiet || quiet.loud > n.loud) return;
 			this.#end(quiet, n.at, 0.02);
 		}
-		const source = context.createBufferSource(), gain = context.createGain(), ends = Math.min(n.at + buffer.duration / quicker, n.at + n.lasts + (long ? STOP : RING) * 2.5);
+		// One that starts higher than it ends goes through its recording quicker.
+		const { runs } = n, swift = quicker * (runs && runs.by > 0 ? 2 ** (runs.by / 24) : 1);
+		const source = context.createBufferSource(), gain = context.createGain(), ends = Math.min(n.at + buffer.duration / swift, n.at + n.lasts + (long ? STOP : RING) * 2.5);
 		source.buffer = buffer;
 		gain.gain.setValueAtTime(n.loud, n.at);
-		if (n.lasts < buffer.duration / quicker - 0.02) gain.gain.setTargetAtTime(0, n.at + n.lasts * (long ? 0.96 : 1), (long ? STOP : RING) / 3);
+		if (n.lasts < buffer.duration / swift - 0.02) gain.gain.setTargetAtTime(0, n.at + n.lasts * (long ? 0.96 : 1), (long ? STOP : RING) / 3);
+		// One that slides down gets through its recording slower, so it can be stopped before the end of it, and has to be faded out by then.
+		else if (n.slides.length || runs) gain.gain.setTargetAtTime(0, ends - 0.05, 0.01);
 		let speed = quicker;
 		source.playbackRate.value = speed;
+		if (runs) { source.playbackRate.setValueAtTime(quicker * 2 ** (runs.by / 12), n.at); source.playbackRate.exponentialRampToValueAtTime(speed, Math.max(n.at + 0.01, runs.till)); }
 		for (const s of n.slides) {
 			const at = n.at + s.after - 0.05;
 			source.playbackRate.setValueAtTime(speed, at);
@@ -159,7 +176,7 @@ export class Music {
 		source.connect(gain).connect(this.#bus(tune, n.part, n.side, tune.band[n.part]?.room ?? 0).in);
 		source.start(n.at);
 		source.stop(ends);
-		this.#voices.push({ source, gain, part: n.part, ends, loud: n.loud, from: n.at, long });
+		this.#voices.push({ source, gain, part: n.part, pitches: n.pitches, ends, loud: n.loud, from: n.at, long });
 		this.count.most = Math.max(this.count.most, this.#voices.filter((v) => v.ends > n.at && v.from <= n.at && !v.gone).length);
 	}
 
@@ -174,7 +191,7 @@ export class Music {
 	powerCut(quiet = 1.5, at = this.context.currentTime): number {
 		for (const v of this.#voices) {
 			if (v.ends <= at) continue;
-			if (v.from > at + 0.05) { try { v.source.stop(at); } catch { /* it had already gone */ } v.ends = at; continue; }
+			if (v.from > at + 0.05) { this.#drop(v, at); continue; }
 			v.source.playbackRate.cancelScheduledValues(at);
 			v.source.playbackRate.setTargetAtTime(0.35, at, 0.28);
 			v.gain.gain.cancelScheduledValues(at);
@@ -183,38 +200,42 @@ export class Music {
 			v.ends = at + 1.4;
 		}
 		this.#next = at + quiet;
+		// Whatever's next, it's in the new place already. She could be gone again before there's a note.
+		if (this.#scene) this.#conductor?.go(this.#scene, this.#next);
 		return this.#next;
 	}
 	/** Stops everything, quickly and without a click. */
-	stop(): void { const at = this.context.currentTime; for (const v of this.#voices) { if (v.from > at) { try { v.source.stop(at); } catch { /* it had already gone */ } } else this.#end(v, at, 0.05); } this.#voices = []; this.#next = 0; }
+	stop(): void { const at = this.context.currentTime; for (const v of this.#voices) { if (v.from > at) this.#drop(v, at); else this.#end(v, at, 0.05); } this.#voices = []; this.#next = 0; }
 }
 
-/** The pieces that can play in a place. */
+/** The pieces that can play in a place, and on the way there. */
 export function piecesFor(tune: Tune, where: Where): string[] {
-	return ({ home: ['home', 'back'], platform: ['wait', 'coming', 'open'], lit: ['lit', 'coming', 'open'], ride: ['ride', ...new Set(Object.values(tune.rides).flat(2).map((p) => p.replace(/\+$/, ''))), 'end', 'end-home', 'held', 'held-home'], sit: ['sit-in', 'sit', 'sit-end'], tunnel: ['tunnel'], nests: ['nests'], down: ['down'] })[where];
+	const there = { home: ['home', 'back'], platform: ['wait', 'coming', 'open'], lit: ['lit', 'coming', 'open'], ride: ['ride', ...new Set(Object.values(tune.rides).flat(2).map((p) => p.replace(/\+$/, ''))), 'end', 'end-home', 'held', 'held-home'], sit: ['sit-in', 'sit', 'sit-end'], tunnel: ['tunnel'], nests: ['nests'], down: ['down', 'hum'] }[where];
+	return [...there, ...Object.keys(tune.pieces).filter((p) => between(p)?.to === where)];
 }
 export interface Needed { sound: string; pitches: Pitch[]; lasts: number }
 /** Every note some pieces can call for, and the longest each is held, in seconds. */
 export function needed(tune: Tune, sounds: Sounds, pieces: string[]): Needed[] {
-	const found = new Map<string, Needed>();
+	const found = new Map<string, Needed>(), slowest = Math.min(...Object.values(tune.pieces).map((p) => p.speed));
 	for (const name of pieces) {
 		const piece = tune.pieces[name];
 		if (!piece) continue;
-		// A little over, because a beat can stretch to meet a train.
-		const step = 60 / piece.speed / tune.beat * 1.1, want = (sound: string, played: Pitch[], steps: number) => {
+		// A little over, because a beat can stretch to meet a train. On the way somewhere it could be as slow as anything.
+		const way = !!between(name), step = 60 / (way ? slowest : piece.speed) / tune.beat * 1.1, want = (sound: string, played: Pitch[], steps: number) => {
 			const { pitches, up } = from(sounds[sound], played), key = `${sound} ${pitches.join(' ')}`, known = found.get(key), lasts = steps * step * 2 ** (up / 12);
 			if (known) known.lasts = Math.max(known.lasts, lasts); else found.set(key, { sound, pitches, lasts });
 		};
 		for (const [part, row] of Object.entries(piece.rows)) {
 			const { sound } = tune.band[part]!;
 			for (const s of row) {
-				const long = s.lasts + (s.due === undefined ? 0 : s.step - s.due);
+				const long = (s.lasts + (s.due === undefined ? 0 : s.step - s.due)) * 2 ** (Math.max(0, piece.runs[part] ?? 0) / 24);
 				if (struck(sounds[sound])) want(sound, [], long);
 				else if (typeof s.what === 'number') want(sound, [s.what], long);
 				else { const of = tune.chords[piece.chords[s.step] ?? ''] ?? [], { what } = s; if (of.length) want(sound, what === null ? of : [of[(what.nth - 1) % of.length]! + 12 * Math.floor((what.nth - 1) / of.length)], long); }
 			}
 		}
-		if (piece.trains && tune.band.trains) for (const chord of new Set(piece.chords)) for (const p of tune.chords[chord] ?? []) for (const up of [-12, 0, 12]) if (p + up >= 60 || up >= 0) want(tune.band.trains.sound, [p + up], 4);
+		// With no chords of its own, it's on whichever one it left.
+		if (piece.trains && tune.band.trains) for (const chord of piece.chords.length ? new Set(piece.chords) : Object.keys(tune.chords)) for (const p of tune.chords[chord] ?? []) for (const up of [-12, 0, 12]) if (p + up >= 60 || up >= 0) want(tune.band.trains.sound, [p + up], 4);
 	}
 	return [...found.values()];
 }

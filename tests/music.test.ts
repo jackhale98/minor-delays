@@ -5,8 +5,9 @@ import { checkMusic } from '../src/music/check.ts';
 import { type Beat, Conductor, type Scene } from '../src/music/conductor.ts';
 import { sounds, tunes } from '../src/music/index.ts';
 import { from, make } from '../src/music/make.ts';
-import { needed } from '../src/music/player.ts';
+import { Music, needed, piecesFor } from '../src/music/player.ts';
 import { pitch, readTune } from '../src/music/read.ts';
+import { Phone } from './phone.ts';
 
 const scene = (s: Partial<Scene>): Scene => ({ where: 'home', level: 0, late: 1, trains: [], stations: 12, ...s });
 /** Plays until a time, and gives back every beat. `now` can change its mind on the way. */
@@ -28,8 +29,11 @@ describe('the music', () => {
 		tune.pieces.coming!.rows.hook!.at(-1)!.lasts += 20;
 		tune.pieces.nests!.from.tuba = 10;
 		tune.pieces.nests!.chords[0] = 'Q';
+		const way = tune.pieces['to home']!, to = (name: string, change: Partial<typeof way>) => { tune.pieces[name] = { ...structuredClone(way), ...change }; };
+		to('to work', {}); to('to ride', {}); to('sit to home', { notes: { takes: [3], keeps: ['tuba'] } }); to('lit to home', { runs: { tuba: 7 }, notes: { takes: [4] } });
+		tune.pieces.home!.runs.low = 7;
 		const said = checkMusic(broken, sounds).join('\n');
-		for (const text of ['it needs a piece called [down]', 'hook plays kazoo', 'a ride of 2 phrases has 3', 'calls for [t9]', 'the last beat has to be empty', 'says how tuba plays', 'the chord Q', '[sit-in] and [sit-end] have to be a phrase each']) expect(said).toContain(text);
+		for (const text of ['it needs a piece called [down]', 'hook plays kazoo', 'a ride of 2 phrases has 3', 'calls for [t9]', 'the last beat has to be empty', 'says how tuba plays', 'the chord Q', '[sit-in] and [sit-end] have to be a phrase each', '[to work] is about work', '[to ride] would keep ride waiting', '[sit to home] keeps tuba', '[sit to home] takes 3 beats', '[lit to home] says how tuba plays', '[lit to home] takes 2.7 seconds', '[home] has someone running']) expect(said).toContain(text);
 		for (const [text, says] of [['[a]\ntune | C5 . . |', '[a] tune: bar 1 has 3 steps, and it needs 16'], ['bar 1\nbeat 2\n[a]\ntune | . - |', 'there\'s nothing to hold at step 2'], ['bar 1\nbeat 1\n[a]\ntune | H |', '"H" isn\'t a note'], ['bar 1\nbeat 1\n[a]\ntune | C5 |\nbass | C2 | C2 |', 'this has 1 bars where the rows beside it have 2'], ['[a]\n[a]', 'Two parts are called [a]']] as const) expect(() => readTune(text)).toThrow(says);
 	});
 	test('a row is notes, holds, silences, slides and a late note', () => {
@@ -183,10 +187,14 @@ describe.each(TUNES)('%s and the trains', (tune) => {
 		expect(beats.filter((b) => b.at >= phrase.at && loud(b))).toEqual([]);
 		expect(phrase.at - 16).toBeLessThan(2 * bar * 60 / pieces.nests!.speed + 0.1);
 	});
-	test('going down plays three notes and stops', () => {
-		const lead = listen(tune, 30, scene({ where: 'down' })).flatMap((b) => b.notes).filter((n) => n.part === 'hook');
-		expect(lead.length).toBe(3);
-		expect(listen(tune, 30, scene({ where: 'down' })).filter((b) => b.at > 16).flatMap((b) => b.notes)).toEqual([]);
+	test('going down plays three notes, and then something hums for as long as she takes', () => {
+		const beats = listen(tune, 60, scene({ where: 'down' })), notes = beats.flatMap((b) => b.notes), said = notes.filter((n) => n.part === 'hook');
+		expect(said.length).toBe(3);
+		let until = 0;
+		for (const n of notes) { expect(n.at - until, `${n.at}`).toBeLessThan(0.5); until = Math.max(until, n.at + n.lasts); }
+		// It's a hum, and not a tune.
+		const hum = beats.filter((b) => b.piece === 'hum').flatMap((b) => b.notes);
+		expect([hum.length > 0, Math.max(...hum.map((n) => n.loud)) < said[0]!.loud / 1.5]).toEqual([true, true]);
 	});
 	test('on most rides nothing comes round twice', () => {
 		// Real hops are mostly under 41 seconds.
@@ -213,6 +221,8 @@ describe.each(TUNES)('%s and the trains', (tune) => {
 	test('the fourth note is waiting at home', () => {
 		const beats = listen(tune, 40, (at) => scene({ where: at < 15 ? 'down' : 'home' })), home = beats.findIndex((b) => b.piece === 'back');
 		expect(beats[home]!.notes.some((n) => n.loud > 0.3 && n.pitches[0]! % 12 === 4)).toBe(true);
+		// She has only just tapped, so the PA tries again first.
+		expect(beats.filter((b) => b.piece === 'down to home').flatMap((b) => b.notes).filter((n) => n.part === 'hook').length).toBe(3);
 		expect(beats.slice(home).map((b) => b.piece)).toEqual([...Array(pieces.back!.bars * bar).fill('back'), ...Array(beats.length - home - pieces.back!.bars * bar).fill('home')]);
 	});
 	test('every note it plays was made ready first, at the length it needs', () => {
@@ -221,5 +231,154 @@ describe.each(TUNES)('%s and the trains', (tune) => {
 			const { pitches, up } = from(sounds[n.sound], n.pitches);
 			expect(ready.get(`${n.sound} ${pitches}`) ?? 0, `${where} ${n.sound} ${n.pitches}`).toBeGreaterThan(n.lasts * 0.98 * 2 ** (up / 12));
 		}
+	});
+});
+
+/** Every way it slows down in the game: where from, where to, and how it is when she gets there. */
+const SLOWS: [name: string, from: Partial<Scene>, to: (at: number) => Partial<Scene>][] = [
+	['onto a quiet train', { where: 'platform', lands: 6 }, (at) => ({ where: 'sit', every: 5, lands: at + 15 })],
+	['a fight over, and the next ride quiet', { where: 'ride', lands: 6 }, (at) => ({ where: 'sit', every: 5, lands: at + 15 })],
+	['a fight over, and the lights on', { where: 'ride', lands: 6 }, () => ({ where: 'lit' })],
+	['pulling in at home', { where: 'ride', lands: 6, homeward: true }, () => ({ where: 'home' })],
+	['the nests burned out, and the lights on', { where: 'nests', level: 45 }, (at) => ({ where: 'lit', lands: at + 90 })],
+	['the nests burned out at home', { where: 'nests', level: 45 }, () => ({ where: 'home' })],
+	['a train gone from home', { where: 'platform', lands: 6 }, () => ({ where: 'home' })],
+	['into a tunnel', { where: 'lit' }, () => ({ where: 'tunnel' })],
+	['into a tunnel from home', { where: 'home' }, () => ({ where: 'tunnel' })],
+	['home from a quiet train', { where: 'sit' }, () => ({ where: 'home' })],
+];
+/** From one place to another at some moment, from just before it hears to well after. `change` is the first beat that has heard. */
+function cross(tune: string, from: Partial<Scene>, to: (at: number) => Partial<Scene>, when: number, more = 20) {
+	const beats = listen(tune, when + more, (at) => scene(at < when ? from : { level: 40, ...to(when) })), change = beats.findIndex((b) => b.at >= when), long = beats.map((b) => b.until - b.at);
+	const start = beats.findIndex((b, i) => i >= change && !b.piece.includes('to '));
+	return { beats, change, long, start };
+}
+const WHENS = Array.from({ length: 23 }, (_, i) => 12 + i * 0.37);
+
+describe.each(TUNES)('%s, from one place to another', (tune) => {
+	const { bar, pieces } = tunes[tune]!;
+
+	test.each(SLOWS)('%s: it slows down a little at a time, and it\'s there within two seconds', (_, from, to) => {
+		for (const when of WHENS) {
+			const { beats, change, long, start } = cross(tune, from, to, when);
+			for (let i = change; i < change + 12; i++) expect(Math.abs(long[i]! / long[i - 1]! - 1), `${when} beat ${i - change}`).toBeLessThan(0.095);
+			expect(start, `${when}`).toBeGreaterThan(change);
+			expect(beats[start]!.at - beats[change]!.at, `${when}`).toBeLessThan(1.6);
+		}
+	});
+	test.each(SLOWS)('%s: the new tune starts on a strong beat of the old one, and it can be heard', (_, from, to) => {
+		for (const when of WHENS) {
+			const { beats, change, start } = cross(tune, from, to, when), first = beats[start]!, before = beats[change - 1]!;
+			// How far the old tune would have got.
+			const top = beats.findLastIndex((b, i) => i < change && b.piece === before.piece && b.bar !== beats[i - 1]?.bar);
+			expect((start - top) % (bar / 2), `${when}`).toBe(0);
+			expect(first.notes.some((n) => ['bass', 'low'].includes(n.part) && Math.abs(n.at - first.at) < 0.01), `${when}`).toBe(true);
+		}
+	});
+	test.each(SLOWS)('%s: the drums stop, and somebody plays on until it\'s there', (_, from, to) => {
+		let on = 0;
+		for (const when of WHENS) {
+			const { beats, change, start } = cross(tune, from, to, when), way = beats.slice(change, start), { rows, notes: { keeps } } = pieces[way[0]!.piece]!;
+			for (const n of way.flatMap((b) => b.notes)) { expect(!!rows[n.part] || n.part === 'trains' || keeps!.includes(n.part), `${when} ${n.part}`).toBe(true); if (!rows[n.part]) on++; }
+			expect(way.every((b) => b.notes.length > 0), `${when}`).toBe(true);
+			expect([way[0]!.lets?.keeps, !!beats[start]!.lets?.chord?.length]).toEqual([keeps, true]);
+		}
+		expect(on).toBeGreaterThan(0);
+	});
+	test('a fight doesn\'t wait for any of that, even halfway through getting somewhere else', () => {
+		for (const from of ['home', 'platform', 'ride', 'sit', 'lit', 'tunnel', 'down'] as const) for (const to of ['ride', 'nests', 'down'] as const) if (from !== to) for (const when of [12, 12.4, 13.1]) {
+			const { beats, change } = cross(tune, { where: from }, () => ({ where: to, lands: when + 30 }), when);
+			expect(beats[change]!.piece, `${from} ${to}`).toBe(to);
+		}
+		const beats = listen(tune, 20, (at) => scene({ where: at < 10 ? 'ride' : at < 10.5 ? 'home' : 'nests' })), heard = beats.findIndex((b) => b.at >= 10.5);
+		expect([beats[heard - 1]!.piece, beats[heard]!.piece]).toEqual(['to home', 'nests']);
+	});
+	test('the doors still open on a downbeat, however soon the train comes after the lights', () => {
+		for (let soon = 1; soon < 40; soon += 0.83) {
+			const { beats, change } = cross(tune, { where: 'nests' }, (at) => ({ where: 'lit', lands: at + soon }), 12, 45), doors = beats.find((b) => b.piece === 'open')!;
+			expect([Math.abs(doors.at - 12 - soon) < 0.06, doors.bar], `${soon}`).toEqual([true, 0]);
+			// With a train about to pull in there's no time for anything else.
+			if (soon < 4) expect(beats[change]!.piece, `${soon}`).not.toContain('to ');
+		}
+	});
+	test('the last word still lands at each station after the band has slowed down for it', () => {
+		for (const when of WHENS) for (const n of [1, 2, 3, 6]) {
+			const every = n === 1 ? 10 : 5, { beats } = cross(tune, { where: 'platform', lands: 6 }, (at) => ({ where: 'sit', every, lands: at + every * n }), when, every * n + 3);
+			for (let i = 1; i <= n; i++) expect(beats.some((b) => Math.abs(b.at - when - i * every) < 0.02 && b.notes.some((note) => note.part === 'clean')), `${when} ${n} ${i}`).toBe(true);
+		}
+	});
+	test('however soon she taps, or late, the way back up starts at once and ends on the last note at home', () => {
+		for (const taps of [0, 0.3, 1.1, 2.5, 4, 9, 33.3]) {
+			const c = new Conductor(tunes[tune]!, sounds), down = scene({ where: 'down' }), home = scene({}), beats: Beat[] = [];
+			let at = 0;
+			c.go(down, 0);
+			while (at < taps) at = c.beat(down, at).until;
+			expect([c.now(down, at), c.now(home, at)]).toEqual([false, true]);
+			const from = at;
+			for (let i = 0; i < 6; i++) { const b = c.beat(home, at); beats.push(b); at = b.until; }
+			const land = beats.findIndex((b) => b.piece === 'back'), run = beats.slice(0, land).flatMap((b) => b.notes).filter((n) => n.runs);
+			expect([land > 0, beats[land - 1]!.until - from < 1.6, beats[0]!.notes.some((n) => n.at === from)], `${taps}`).toEqual([true, true, true]);
+			// It ran down when the power went, so it runs up, and it's all in tune when it gets there.
+			expect(run.length).toBeGreaterThan(3);
+			for (const n of run) expect([n.runs!.by < 0, n.runs!.till], `${taps}`).toEqual([true, expect.closeTo(beats[land - 1]!.until, 5)]);
+			expect(Math.min(...run.map((n) => n.runs!.by))).toBeLessThan(-10);
+		}
+		// Only she can hurry it. Everything else keeps to the beat.
+		for (const from of ['ride', 'platform', 'lit', 'sit', 'nests'] as const) { const c = new Conductor(tunes[tune]!, sounds); c.beat(scene({ where: from }), 0); expect(c.now(scene({}), 1), from).toBe(false); }
+	});
+	test('a tune that doesn\'t say how to get somewhere goes straight there', () => {
+		const plain = structuredClone(tunes[tune]!);
+		for (const p of Object.keys(plain.pieces)) if (p.includes('to ') || p === 'hum') delete plain.pieces[p];
+		expect(checkMusic({ plain }, sounds)).toEqual([]);
+		const c = new Conductor(plain, sounds);
+		let at = 0;
+		while (at < 5) at = c.beat(scene({ where: 'ride' }), at).until;
+		expect([c.beat(scene({}), at).piece, c.beat(scene({ where: 'down' }), at + 1).piece, c.beat(scene({}), at + 2).piece]).toEqual(['home', 'down', 'back']);
+	});
+	test('every note on the way was made ready with the place it leads to, or the one it leaves, for as long as it\'s heard', () => {
+		const long = new Map(needed(tunes[tune]!, sounds, Object.keys(pieces)).map((n) => [`${n.sound} ${n.pitches}`, n.lasts])), trains = Array.from({ length: 12 }, (_, at) => [{ at, direction: 0 as const }, { at, direction: 1 as const }]).flat();
+		for (const [name, was, to] of [...SLOWS, ['down', { where: 'down' }, () => ({ where: 'home' })] as (typeof SLOWS)[number]]) {
+			const made = new Set([was.where!, to(0).where!].flatMap((w) => needed(tunes[tune]!, sounds, piecesFor(tunes[tune]!, w)).map((n) => `${n.sound} ${n.pitches}`)));
+			for (const when of WHENS) {
+				const { beats, change, start } = cross(tune, { ...was, trains, level: 100 }, (at) => ({ ...to(at), trains, level: 100 }), when), there = beats[start]!.at + 0.4;
+				for (const n of beats.slice(change, start).flatMap((b) => b.notes)) {
+					const { pitches, up } = from(sounds[n.sound], n.pitches), key = `${n.sound} ${pitches}`;
+					expect(made.has(key), `${name} ${key}`).toBe(true);
+					expect(long.get(key)! / 2 ** (up / 12), `${name} ${key}`).toBeGreaterThan(Math.min(n.lasts, there - n.at) * 0.98);
+				}
+			}
+		}
+	});
+});
+
+describe('letting go of a note', () => {
+	/** A bar of one tune and then another, on a phone that writes it all down. */
+	const STUDY = 'bar 4\nbeat 4\nspeed 120\n[band]\nbass cellar 50\nchoir glow 50\nair glow 50\n[chords]\nC C4 E4 G4\nF F4 A4 C5\n';
+	const row = (cells: string) => [...cells.split(' '), ...Array(16).fill('-')].slice(0, 16).join(' '), piece = (name: string, about: string, rows: Record<string, string>) => `[${name}]\n${about}\n${Object.entries(rows).map(([p, r]) => `${p} | ${row(r)} |`).join('\n')}\n`;
+	async function hear(tuneText: string, from: Partial<Scene>, to: Partial<Scene>, when = 1, breath = 9): Promise<{ phone: Phone; there: number }> {
+		const phone = new Phone(), tune = readTune(STUDY + tuneText);
+		await phone.resume();
+		let now = 0, there = Infinity;
+		Object.defineProperty(phone, 'currentTime', { get: () => now });
+		// An instrument can run out of breath.
+		const music = new Music(phone as unknown as AudioContext, sounds, async (_, __, rate, seconds) => new Float32Array(Math.ceil(rate * Math.min(seconds, breath))).fill(0.5), phone.destination as unknown as AudioNode);
+		await music.prepare(tune, Object.keys(tune.pieces));
+		music.tell(scene(from)); music.play(tune);
+		for (; now < 8; now += 0.05) { music.tell(scene(now < when ? from : to)); music.step(); there = Math.min(there, ...music.beats.filter((b) => b.piece === to.where).map((b) => b.at)); }
+		return { phone, there };
+	}
+	test('one that\'s wrong for the new chord goes at once, and one that belongs is let go gently', async () => {
+		// The B is a step below the C it's changing to, and the E is in the chord.
+		const { phone, there } = await hear(`${piece('nests', 'speed 60\n', { choir: 'B4', air: 'E4' })}${piece('home', 'speed 50\n', { chords: 'C', bass: 'C2' })}${piece('to home', 'takes 2\nkeeps choir air', { bass: '. . . . . . . . C2' })}`, { where: 'nests' }, { where: 'home' }, 0.5);
+		const [wrong, right] = phone.notes.slice(0, 2).map((n) => n.ends - there);
+		expect([wrong! > 0, wrong! < 0.3, right! > 0.8, right! < 1.1], `${wrong} ${right}`).toEqual([true, true, true, true]);
+	});
+	test('one that slides down is faded out before it\'s cut off', async () => {
+		const { phone } = await hear(piece('home', '', { choir: 'A4 - - - ~D4' }), {}, { where: 'home' }, 1, 2);
+		for (const n of phone.notes.filter((n) => n.ends < 8)) expect(n.fades.some((f) => f.at + 4 * f.over <= n.ends + 1e-6), `${n.at}`).toBe(true);
+	});
+	test('on the way somewhere slow, notes are made long enough for how slow it gets', () => {
+		const tune = readTune(STUDY + piece('home', 'speed 50\n', { bass: 'C2 -' }) + piece('to home', '', { bass: 'D2' })), long = needed(tune, sounds, ['to home'])[0]!;
+		expect(long.lasts).toBeGreaterThan(4 * 60 / 50);
 	});
 });

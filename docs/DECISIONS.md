@@ -4,6 +4,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 29, 2026 | When the music goes somewhere slower, the band slows down over a couple of beats and the new tune starts on a strong one. A fight still cuts straight in. After you go down something hums until you tap, and then it all runs back up to home | The owner said it didn't change cleanly from fast to slow, like boarding a train and standing on it, or going home after dying |
 | Dec 29, 2026 | Rides stay about three times life speed, and trains reach a platform when the real ones do. Between stops it gives the next ride's length as it's played, and no longer when the real train gets there | The owner's call, after finding they were ten minutes ahead. A whole line at life speed is 16 minutes of fighting. The old line gave the real time for a ride a third as long, and then invited you to compare |
 | Dec 29, 2026 | A train at the bottom shows its wheels, standing on the rail. Under the bottom edge there's the side of the platform and then the track, and no wall or fence in front of it | The owner saw the first version and it didn't look like the train was riding on tracks |
 | Dec 29, 2026 | Every line's hazards ask one question about standing still: where, when, what's rolling at you, can you see, which way will you slide, who's hungry, when does it tip back | The owner wanted hazards for all the lines, so the game feels like one thing. You only attack standing still, so that's what ties them together |

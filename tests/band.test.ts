@@ -43,3 +43,26 @@ test('if the worker that makes its notes gets lost, they\'re made here', async (
 	await play(4, {});
 	expect(phone.notes.length).toBeGreaterThan(5);
 });
+test('a tap in the dark starts the lights coming back at once, however long she waited, and nothing goes missing on the way', async () => {
+	for (const waits of [0.9, 1.4, 2.6, 4, 12]) {
+		await play(30, { where: 'nests' });
+		await play(waits, { where: 'down' });
+		const tap = phone.currentTime, { length } = phone.notes;
+		await play(4, {});
+		const after = phone.notes.slice(length).map((n) => n.at), all = phone.notes.filter((n) => n.at > tap - waits + 1.4 && n.at < tap + 4 && n.ends > n.at).sort((a, b) => a.at - b.at);
+		expect(Math.min(...after) - tap, `${waits}`).toBeLessThan(0.2);
+		// What was lined up for the dark is dropped.
+		expect(phone.notes.slice(0, length).filter((n) => n.at > tap + 0.1 && n.ends > n.at), `${waits}`).toEqual([]);
+		let until = tap - waits + 1.7;
+		for (const n of all) { expect(n.at - until, `${waits} ${n.at - tap}`).toBeLessThan(0.5); until = Math.max(until, n.ends); }
+	}
+});
+test('tapping fast from place to place never plays more at once than a phone is allowed, and it never stops', async () => {
+	const trains = Array.from({ length: 12 }, (_, at) => [{ at, direction: 0 as const }, { at, direction: 1 as const }]).flat(), places = ['ride', 'sit', 'lit', 'nests', 'home', 'platform', 'tunnel', 'down'] as const;
+	await play(20, {});
+	const { length } = phone.notes, from = phone.currentTime;
+	for (let i = 0; i < 90; i++) await play([0.1, 0.4, 0.2, 1.1, 0.7][i % 5]!, { where: places[(i * 3 + (i >> 3)) % 8]!, level: 100, trains, lands: phone.currentTime + [20, 3, 9][i % 3]! });
+	const notes = phone.notes.slice(length), at = [...new Set(notes.map((n) => n.at))].sort((a, b) => a - b);
+	for (const t of at) expect(phone.notes.filter((n) => n.at <= t && n.ends > t && !n.fades.some((f) => f.over < 0.01 && f.at <= t)).length, `${t - from}`).toBeLessThanOrEqual(22);
+	at.forEach((t, i) => { if (i) expect(t - at[i - 1]!, `${t - from}`).toBeLessThan(2.6); });
+});
