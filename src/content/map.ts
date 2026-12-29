@@ -12,7 +12,7 @@ export type Side = 'below' | 'below right' | 'above right';
 export interface DrawnRun {
 	/** The MBTA's id for the route, as its feed has it. */
 	route: string;
-	/** Its stations, so that 1 runs toward the end, as on every line. A line you can ride can leave them out, since its folder has them. */
+	/** Its stations, so that 1 runs toward the end, as on every line. A line with a folder can leave them out, since that has them. */
 	stops?: string[];
 	/** The ones along its path that aren't given a place are spaced evenly between those that are. */
 	path: Bend[];
@@ -28,7 +28,7 @@ export interface DrawnLine {
 	/** A pale stripe along the middle, to tell it from another line of the same color. */
 	stripe?: boolean;
 	runs: DrawnRun[];
-	/** Its stations, until you can ride it and its folder says what they are. */
+	/** Its stations, until it has a folder that says what they are. */
 	stations?: Record<string, Omit<Station, 'id'>>;
 	/** How it's laid out up close. Without this it's level all the way, and slides sideways if it's too long for the screen. */
 	close?: {
@@ -58,11 +58,13 @@ export const ground: Ground = wall;
 export const drawn = folder<DrawnLine>(import.meta.glob('/content/map/lines/*.json', { eager: true, import: 'default' }));
 export const notes = folder<Note>(import.meta.glob('/content/map/notes/*.json', { eager: true, import: 'default' }));
 
-/** Puts the map together. `lines` are the folders of the ones you can ride: they go on top, and say what their stations are. */
-export function system(from: Record<string, DrawnLine>, lines: Map<string, LineFolder>, pinned: Record<string, Note> = {}, on = ground): System {
+/** Puts the map together. `lines` are the folders of the ones you can ride, which go on top. `folders` are all there are, and they know what their stations are called whether you can ride them or not. */
+export function system(from: Record<string, DrawnLine>, lines: Map<string, LineFolder>, pinned: Record<string, Note> = {}, on = ground, folders = lines): System {
 	const runs = Object.values(from).flatMap((line) => line.runs.map((run): Run => {
-		const open = lines.get(line.id) ?? null, known = new Map(open?.line.stations.map((s) => [s.id, s]));
-		const stations = (run.stops ?? [...known.keys()]).map((id) => ({ ...(known.get(id) ?? { id, name: id, platforms: [], ...line.stations?.[id] }), ...(run.platforms?.[id] && { platforms: run.platforms[id] }) }));
+		const open = lines.get(line.id) ?? null, known = new Map((open ?? folders.get(line.id))?.line.stations.map((s) => [s.id, s]));
+		// Until you can ride it, what's written with its drawing comes first.
+		for (const [id, station] of Object.entries(line.stations ?? {})) if (!open || !known.has(id)) known.set(id, { id, ...station });
+		const stations = (run.stops ?? [...known.keys()]).map((id) => ({ ...(known.get(id) ?? { id, name: id, platforms: [] }), ...(run.platforms?.[id] && { platforms: run.platforms[id] }) }));
 		return { line, open, route: run.route, stations, path: run.path };
 	}));
 	const all = [...runs.filter((r) => !r.open), ...runs.filter((r) => r.open)];
@@ -81,8 +83,8 @@ const GROUND: Fields<Ground> = { size: list(more, 2), middle: list(amount, 2), s
 /** Any more than this many drawings at once and the names are hard to find. */
 const NOTES = 2;
 
-/** Everything wrong with the map, as sentences. `lines` are the ones you can ride. */
-export function checkMap(from: Record<string, DrawnLine>, lines: Map<string, LineFolder>, pinned: Record<string, Note>, on: Ground): string[] {
+/** Everything wrong with the map, as sentences. `lines` are the ones you can ride, and `folders` all there are. */
+export function checkMap(from: Record<string, DrawnLine>, lines: Map<string, LineFolder>, pinned: Record<string, Note>, on: Ground, folders = lines): string[] {
 	const problems: string[] = [], say = (text: string) => void problems.push(text);
 	fields(GROUND)(on, 'content/map/ground', say);
 	for (const [file, line] of Object.entries(from)) fields(LINE)(line, `content/map/lines/${file}`, say);
@@ -90,7 +92,7 @@ export function checkMap(from: Record<string, DrawnLine>, lines: Map<string, Lin
 	if (problems.length) return problems;
 
 	for (const { line } of lines.values()) if (!Object.values(from).some((d) => d.id === line.id)) say(`The map: the ${line.name} needs a file in content/map/lines, so it can be drawn.`);
-	const all = system(from, lines, pinned, on), places = new Map<string, [number, number]>(), ids = new Set<string>();
+	const all = system(from, lines, pinned, on, folders), places = new Map<string, [number, number]>(), ids = new Set<string>();
 	for (const [file, line] of Object.entries(from)) {
 		const where = `content/map/lines/${file}`, open = lines.get(line.id), runs = all.runs.filter((r) => r.line === line), on = new Set(runs.flatMap((r) => r.stations.map((s) => s.id)));
 		if (ids.has(line.id)) say(`${where}: another file is the ${line.id} line too.`);
