@@ -159,6 +159,23 @@ describe('along the line', () => {
 		const fork = atFork();
 		expect(() => fork.ride(NaN)).toThrow(/real time/);
 	});
+	test('an alert about a station only matters there and on the ride to it, and never at home', () => {
+		const [house, next, later] = [HOME, HOME + 1, HOME + 2].map((i) => stations[i]!);
+		for (const kind of Object.keys(fightContent.shifts.alerts)) {
+			const made = (stations: string[] | null) => {
+				const s = start(RIVET, { alert: stations && { kind, stations } });
+				board(s, { cars: ['0700'] }, 90);
+				const { length, shorts, dark } = s.run.fight!;
+				arrive(s);
+				return { length, shorts, dark, more: s.run.more };
+			};
+			const none = made(null);
+			expect(made([later!]), kind).toEqual(none);
+			expect(made([house!]), kind).toEqual(none);
+			expect(made([next!]), kind).toEqual(made([]));
+			expect(made([next!]), kind).not.toEqual(none);
+		}
+	});
 	test('alerts: held makes rides longer, live makes the floor short out, dark turns the lights off', () => {
 		const ride = (kind: string | null) => { const s = start(RIVET, { alert: kind ? { kind, stations: [] } : null }); board(s, { cars: ['0700'] }, 90); return s; };
 		expect([f(ride(null)).length, f(ride('held')).length]).toEqual([30, 45]);

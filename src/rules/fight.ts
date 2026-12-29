@@ -38,9 +38,12 @@ function exits({ fleets }: FightContent, { line, train }: Run): number[] {
 	return doors?.length && car ? [...doors[wayRound(car, doors.length)]!] : [];
 }
 
+/** Whether today's alert is about any of these stops. One that names no station is about the whole line. */
+export const trouble = ({ alert, stations, home }: Run, stops: number[]): boolean => !!alert && (!alert.stations.length || stops.some((i) => i !== home && alert.stations.includes(stations[i]!)));
+
 /** Sets up a room. The place it's in fills the roles in its layout. */
 export function enter(content: FightContent, run: Run, room: string, where: number, more: Partial<Fight> = {}): Sim {
-	const r = content.rooms[room]!, { open, madeOf, wears, twists } = run.places[where]!, alert = run.alert && !LIT.includes(r.kind) && !more.calm ? content.shifts.alerts[run.alert.kind] : undefined;
+	const r = content.rooms[room]!, ride = r.kind === 'car' || r.kind === 'tunnel', { open, madeOf, wears, twists } = run.places[where]!, alert = run.alert && !LIT.includes(r.kind) && !more.calm && (ride || run.at !== run.home) && trouble(run, ride ? run.going : [run.at]) ? content.shifts.alerts[run.alert.kind] : undefined;
 	const dark = more.calm ? 0 : r.dark ?? (open ? 0.34 : 0.48);
 	const fight: Fight = {
 		room, kind: r.kind, width: r.width, top: r.top, bottom: r.bottom, open, dark: alert?.dark ?? (open && r.darkOpen !== undefined && !more.calm ? r.darkOpen : dark), shorts: !more.calm && !!(r.shorts || alert?.shorts),

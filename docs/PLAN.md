@@ -56,7 +56,7 @@ Every feature has to pass one question: would it play the same with made-up trai
 | The numbers of the actual cars | Which cars you choose between, in their real order. A car number always builds the same car, for every player |
 | Time between stops | How long each ride lasts: a third of the real time, between 18 and 60 seconds |
 | The day, the hour and the last train | What kind of shift it is. Weekends and holidays run their own trains, so they have no rush hour |
-| Service alerts | A live event at that station, only while the MBTA has it posted |
+| Service alerts | A live event at that station and on the ride to it, only while the MBTA has it posted. Never at home |
 
 **Alerts stay live only.** Players can't switch them on. Track, signal, power, elevator and station-work alerts can become events. Anything involving a person, such as a medical emergency or police activity, never appears.
 

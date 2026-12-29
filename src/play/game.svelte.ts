@@ -145,14 +145,14 @@ export class Game {
 	readonly map = new WallMap(map, HOME);
 	dots = $state<OnMap[]>([]); ways = $state<{ to: string; when: string }[]>([]);
 	/** What's on screen during a fight. */
-	title = $state(''); progress = $state(0); message = $state(''); hint = $state(''); /** What she's just found, where there's no other screen to say it on. */ news = $state(''); board = $state<BoardLine[]>([]); /** The two cars at the doorways, or the ones to choose from at a stop, from left to right. */ cars = $state<Car[]>([]); closed = $state(false); first = $state('');
+	title = $state(''); progress = $state(0); /** Trouble at this station, or on the whole line, for the sign. */ warning = $state(''); message = $state(''); hint = $state(''); /** What she's just found, where there's no other screen to say it on. */ news = $state(''); board = $state<BoardLine[]>([]); /** The two cars at the doorways, or the ones to choose from at a stop, from left to right. */ cars = $state<Car[]>([]); closed = $state(false); first = $state('');
 	/** The next train each way, if she can skip to it, and how many skips she has. */
 	skippable = $state<BoardLine[]>([]); skips = $state(0);
 	waits = $state({ dash: 0, special: 0, bait: 0 });
 	/** How many dashes she has now, and how many she could have. */
 	dashes = $state({ now: 1, most: 1 });
 	/** For the screens between fights. */
-	offers = $state<string[]>([]); here = $state(''); hereLit = $state(false); hereHome = $state(false); homely = $state(''); hereAlert = $state(''); next = $state(''); ride = $state(''); aboard = $state(false); arrives = $state(''); from = $state<Run['from']>(null);
+	offers = $state<string[]>([]); here = $state(''); hereLit = $state(false); hereHome = $state(false); homely = $state(''); hereAlert = $state(''); nextAlert = $state(''); next = $state(''); ride = $state(''); aboard = $state(false); arrives = $state(''); from = $state<Run['from']>(null);
 	ended = $state({ home: false, left: true, dark: false, trains: true, stops: 0, killed: 0, cleared: [] as string[], kept: [] as string[], lost: false });
 	/** The station page she's holding, and the ones on the shelf, in the line's order. */
 	page = $state<Page | null>(null); shelf = $state<{ id: string; name: string }[]>([]);
@@ -224,7 +224,7 @@ export class Game {
 		this.#ask();
 		if (!this.#resting) return;
 		// Alerts are only ever the ones the MBTA has posted now.
-		this.alert = this.#live || this.#seen ? this.#railway.alerts[0] ?? null : null;
+		this.alert = this.#live || this.#seen ? this.#worst : null;
 		this.#shift!.getReady({ alert: this.#trouble });
 		this.#chart();
 	}
@@ -273,6 +273,18 @@ export class Game {
 	/** Somewhere with the lights on. */
 	get #resting(): boolean { return this.#home || this.#camping; }
 	get #camping(): boolean { return this.#shift?.run.fight?.kind === 'stop'; }
+	/** The alert that matters most here: one about the whole line, or else the nearest. None of it reaches home, so one that's only about home doesn't count. */
+	get #worst(): LiveAlert | null {
+		const house = this.#stations.indexOf(HOME), far = (a: LiveAlert) => (a.stations.length ? Math.min(...a.stations.map((i) => Math.abs(i - this.#at))) : 0);
+		return this.#railway.alerts.map((a) => ({ ...a, stations: a.stations.filter((i) => i !== house), all: !a.stations.length })).filter((a) => a.all || a.stations.length).sort((a, b) => far(a) - far(b))[0] ?? null;
+	}
+	/** What a station's alert is called, if there's one there. */
+	#alertAt(i: number): string { const { alert } = this; return alert?.stations.includes(i) ? fightContent.shifts.alerts[alert.kind]!.name : ''; }
+	/** The alert, in words, before she gets to it: on the whole line, a stop away, or down the stairs here. Trouble farther off is on the map. */
+	get #warning(): string {
+		const { alert } = this, at = this.#at, near = [at - 1, at, at + 1].filter((i) => this.#alertAt(i) && (i !== at || fightContent.beyond[this.#stations[at]!]));
+		return !alert || (alert.stations.length && !near.length) ? '' : `${near.length ? list(near.map((i) => this.line.stations[i]!.name)) : this.line.name}. ${fightContent.shifts.alerts[alert.kind]!.name}.`;
+	}
 	/** The alert, as the rules want it. */
 	get #trouble() { return this.alert && { kind: this.alert.kind, stations: this.alert.stations.map((i) => this.#stations[i]!) }; }
 	/** Whether the real train you're on still has the next stop ahead of it, give or take a minute. */
@@ -562,6 +574,7 @@ export class Game {
 			// Far enough ahead, the feed runs out and it's the timetable again.
 			this.feed = list.length && !list[0]!.live ? 'timetable' : this.#state;
 			this.adrift = this.#off;
+			this.warning = this.#warning;
 			const line = this.#line(now);
 			this.board = list.map(line);
 			const sooner = ([1, 0] as const).flatMap((way) => this.#rows.find((r) => r.direction === way) ?? []).filter((r) => r.at - now > 12e3 && r.at - now < FAR).sort((a, b) => a.at - b.at);
@@ -908,7 +921,7 @@ export class Game {
 		const shift = this.#shift!, { run } = shift, { next } = shift, from = run.at, to = next ? this.#stations.indexOf(next) : -1;
 		if (run.train && this.#stops) this.#stops = this.#railway.stops(run.train.trip, this.#stops);
 		const seconds = next ? this.#railway.seconds(from, to, this.#stops, this.#now) : 0, real = next && run.train && !this.#moved ? this.#railway.arrival(run.train.trip, to, Date.now()) : null;
-		Object.assign(this, { pockets: [...this.#haul(run.found), ...this.#things(run.carrying)], here: this.#name(shift.here), hereLit: run.lit.includes(shift.here), hereHome: run.at === run.home, homely: this.save.has.map((id) => fightContent.keeps[id]?.says).find(Boolean) ?? '', hereAlert: run.alert?.stations.includes(shift.here) ? fightContent.shifts.alerts[run.alert.kind]!.name : '', next: next ? this.#name(next) : '', ride: next && run.train ? minutes(seconds) : '', aboard: !!run.train, arrives: real === null ? '' : clockTime(real, this.line.timezone) });
+		Object.assign(this, { pockets: [...this.#haul(run.found), ...this.#things(run.carrying)], here: this.#name(shift.here), hereLit: run.lit.includes(shift.here), hereHome: run.at === run.home, homely: this.save.has.map((id) => fightContent.keeps[id]?.says).find(Boolean) ?? '', hereAlert: run.alert?.stations.includes(shift.here) ? fightContent.shifts.alerts[run.alert.kind]!.name : '', next: next ? this.#name(next) : '', nextAlert: next && run.alert?.stations.includes(next) ? fightContent.shifts.alerts[run.alert.kind]!.name : '', ride: next && run.train ? minutes(seconds) : '', aboard: !!run.train, arrives: real === null ? '' : clockTime(real, this.line.timezone) });
 	}
 	/** Rides or walks on to the next stop. */
 	onward(car?: number): void {

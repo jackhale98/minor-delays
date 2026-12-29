@@ -1175,7 +1175,8 @@ describe('the map at home', () => {
 		feed = morning;
 		const game = await atMap(), feeds = new Set<string>();
 		await wait(100);
-		expect(game).toMatchObject({ feed: 'live', alert: { stations: [6] } });
+		// That morning had a broken lift at one station and a signal problem on the whole line. The line's comes first.
+		expect(game).toMatchObject({ feed: 'live', alert: { kind: 'held', stations: [] } });
 		game.resume();
 		for (let i = 0; i < 40; i++) { await wait(0.1); feeds.add(game.feed); }
 		expect([...feeds]).toEqual(['live']);
@@ -1863,9 +1864,24 @@ describe('out and back', () => {
 		await until(() => again.title.startsWith('Walking to'), 15);
 		again.controls.key(open_, false);
 	});
+	const [NEAR, MID, FAR] = ['place-aqucl', 'place-mvbcl', 'place-aport'];
+	test.each([
+		[HOME, [HOME], ''], [HOME, [FAR], ''], [HOME, [NEAR], NEAR], [HOME, [], LINE], [MID, [FAR], FAR], [FAR, [], LINE],
+		// There's nothing at a lit station for it to touch, except below.
+		[FAR, [FAR], ''], [NEAR, [NEAR], NEAR],
+		// The nearest, whichever the MBTA lists first.
+		[MID, ['place-wondl', FAR], FAR], [FAR, ['place-wondl', HOME], '']
+	])('the sign warns about trouble on the whole line or a stop away: at %s, about %j', async (at, about, says) => {
+		const { name } = fightContent.shifts.alerts.live!, data = (about.length ? about : ['']).map((stop, i) => ({ id: `${i}`, attributes: { cause: 'MAINTENANCE', effect: 'ESCALATOR_CLOSURE', header: 'An escalator is unavailable.', description: null, informed_entity: [{ route: LINE, ...(stop && { stop }) }] } }));
+		feed = (url) => (url.includes('/alerts') ? { data } : live()(url));
+		const game = await open(EVENING);
+		if (at !== HOME) game.visit(at, []);
+		await wait(3);
+		expect(game.warning).toBe(says && `${says === LINE ? lines.get(LINE)!.line.name : stations.find((x) => x.id === says)!.name}. ${name}.`);
+	});
 	test('alerts are looked up there too, and go when the MBTA takes them down', async () => {
 		near();
-		const alert = { id: '1', attributes: { cause: 'POWER_PROBLEM', effect: 'DELAY', header: 'Delays of about 10 minutes due to a power problem.', description: null, informed_entity: [{ route: LINE, stop: HOME }] } };
+		const alert = { id: '1', attributes: { cause: 'POWER_PROBLEM', effect: 'DELAY', header: 'Delays of about 10 minutes due to a power problem.', description: null, informed_entity: [{ route: LINE, stop: 'place-aport' }] } };
 		let posted: object[] = [];
 		feed = (url) => (url.includes('/alerts') ? { data: posted } : twin(at)());
 		const game = await open(NOON);
