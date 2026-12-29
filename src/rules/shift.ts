@@ -13,8 +13,10 @@ import type { Camp, From, Input, Log, Run, Sim } from './state.ts';
 
 /** How many cells of health she has before any powers, and before anything she's bought. */
 const HEALTH = 5;
+/** The most a switchboard takes off the growth in one ride. */
+const LESS = 0.25;
 /** A train as the rules need to know it. */
-export interface Boarding { trip: string; /** What it's known by on the feed and the timetable alike. */ service: string; direction: 0 | 1; /** The id of the last station it goes to. Not every train runs to the end of the line. */ to: string; load: string; /** The numbers of its cars, or an empty list if the feed doesn't say. */ cars: string[]; /** How full each car is, where the feed says. */ loads?: (string | null)[] }
+export interface Boarding { trip: string; /** What it's known by on the feed and the timetable alike. */ service: string; direction: 0 | 1; /** The id of the last station it goes to. Not every train runs to the end of the line. */ to: string; load: string; /** The numbers of its cars, or an empty list if the feed doesn't say. */ cars: string[]; /** How full each car is, where the feed says. */ loads?: (string | null)[]; /** How much of the growth on it she got off at the switchboard, from 0 to 1. */ cleared?: number }
 /** A car she could step into. `at` counts from the front of the train. */
 export interface Step { at: number; /** Its number, if the feed gave one. */ number: string | null; load: string; /** The id of the station it takes her to before it stops, and whether there's anything to find on the way that she hasn't had. */ to: string; pays: boolean }
 /** Seconds the real train takes to the next stop, and to each one after it. One number is the same for all of them. */
@@ -234,23 +236,30 @@ export class Shift {
 		run.train = { trip: train.trip, service: train.service, to: train.to, voice: settled(train.trip, Object.keys(this.content.voices))!, cars: [...train.cars], loads, load: loads[at]!, at, been: [at] };
 		run.direction = train.direction;
 		if (run.been.length === 1) run.log.load = run.train.load;
-		this.#ride(hops);
+		this.#ride(hops, train.cleared);
 		return true;
 	}
 	/** How much longer an alert makes the ride she's on. */
 	get #slow(): number { const { run, content } = this; return (run.alert && trouble(run, run.going) && content.shifts.alerts[run.alert.kind]!.ride) || 1; }
 	/** The lit stations straight ahead, as far as this train goes. Home is always the end of it, and trouble at a station brings the growth back there. */
-	#lights(): number[] {
-		const { run } = this, way = run.direction ? 1 : -1, last = run.stations.indexOf(run.train!.to), ahead: number[] = [];
+	#lights({ direction, to }: Pick<Boarding, 'direction' | 'to'> = { direction: this.run.direction, to: this.run.train!.to }): number[] {
+		const { run } = this, way = direction ? 1 : -1, last = run.stations.indexOf(to), ahead: number[] = [];
 		for (let i = run.at + way; run.stations[i] && run.lit.includes(run.stations[i]!) && !trouble(run, [i]); i += way) { ahead.push(i); if (i === run.home || i === last) break; }
 		return ahead;
 	}
 	/** Where a car this full would take her before it stops. */
 	#going(load: string): number[] { const ahead = this.content.shifts.loads[load]!.lit === 'each' ? [] : this.#lights(); return ahead.length ? ahead : [this.#next]; }
-	#ride(hops: Hops): void {
+	/** What clearing a train at the switchboard gets her in a car this full: less growth, or one more thing left in it if she'd only be sitting there. */
+	prize(train: Pick<Boarding, 'direction' | 'to' | 'service' | 'load'>, cleared: number): { less: number; find: string | null } {
+		const sits = this.content.shifts.loads[train.load]!.lit === 'sit' && this.#lights(train).length > 0;
+		return sits ? { less: 0, find: cleared >= 1 ? leftIn(this.content, train.service, train.load, 1).at(-1)! : null } : { less: Math.round(cleared * LESS * 20) / 20, find: null };
+	}
+	#ride(hops: Hops, cleared = 0): void {
 		this.run.beyond = null;
 		const { run, content } = this, { loads, sit } = content.shifts, load = loads[run.train!.load]!, stretch = Math.min(run.at, this.#next), going = this.#going(run.train!.load);
 		const each = going.map((_, i) => (typeof hops === 'number' ? hops : hops[i] ?? hops.at(-1) ?? NaN));
+		const prize = this.prize({ ...run.train!, direction: run.direction }, cleared);
+		if (prize.find) run.found.push(look(content, run, prize.find));
 		run.phase = 'fight';
 		run.going = going;
 		run.hops = typeof hops === 'number' ? [hops] : hops.slice(Math.min(going.length, hops.length - 1));
@@ -260,7 +269,7 @@ export class Shift {
 			return;
 		}
 		const length = rideLength(each.reduce((sum, s) => sum + s, 0)) * this.#slow;
-		enter(content, run, this.carRoom(), stretch, { length, left: length, nextWave: 1.2, load: load.growth, jolt: length * between(run, 0.35, 0.6) });
+		enter(content, run, this.carRoom(), stretch, { length, left: length, nextWave: 1.2, load: load.growth * (1 - prize.less), jolt: length * between(run, 0.35, 0.6) });
 	}
 	/** The live feed answered just after the doors closed: the ride gets its real length. Ignored once it's under way. */
 	retime(seconds: number): void {

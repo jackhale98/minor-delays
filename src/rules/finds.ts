@@ -25,10 +25,10 @@ export function look(content: FightContent, run: Run, find: string): Found {
 	return { find, worth: Math.min(worth.zones.length - 1, Math.floor(far / worth.every) + (random(run) < worth.luck ? 1 : 0)) };
 }
 
-/** Everything there is to find at the end of a ride in one car, by how full it is. In the tunnels there's one thing. */
-export function leftIn(content: FightContent, service: string | null, load: string | null): string[] {
+/** Everything there is to find at the end of a ride in one car, by how full it is, and `more` if there's a reason for it. In the tunnels there's one thing. */
+export function leftIn(content: FightContent, service: string | null, load: string | null, more = 0): string[] {
 	const best = cargo(content, service), { most = Infinity } = content.finds[best]!;
-	return Array.from({ length: load === null ? 1 : content.shifts.loads[load]!.finds }, (_, i) => (i < most ? best : cargo(content, null)));
+	return Array.from({ length: load === null ? 1 : content.shifts.loads[load]!.finds + more }, (_, i) => (i < most ? best : cargo(content, null)));
 }
 
 /** What's still in your pockets when a trip ends: all of it if you got home, and every other one if you went down or gave up, best first. */

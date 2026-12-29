@@ -98,6 +98,8 @@
 
 	/** For testing at any hour: add ?test to the address. */
 	const testing = trying();
+	/** Somewhere well out along the line, to try the switchboard on the way back. */
+	const OUT = $derived(game.line.stations[(game.line.stations.length - 1) >> 1]!);
 	let hour = $state<'rush' | 'late' | 'owl' | null>(null);
 	const hours = [[null, 'Now'], ['rush', 'Rush'], ['late', 'Late'], ['owl', 'No trains']] as const;
 </script>
@@ -111,7 +113,7 @@
 	<!-- It's always here, or a screen reader wouldn't notice what's put in it. -->
 	<div class="tags" aria-live="polite">{#if sign}<span class="enamel tag" style="{colors(sign.id)};left:{Math.round(sign.x * screen.dot)}px;top:{Math.round(sign.y * screen.dot)}px">{sign.name}</span>{/if}</div>
 	<div class="top"><button class="steel" bind:offsetWidth={button.width} bind:offsetHeight={button.height} onclick={back}>{map.up ? 'Whole map' : 'Close'}</button>
-		{#if testing}{#each hours as [k, name] (name)}<button class="steel" aria-pressed={hour === k} onclick={() => { hour = k; game.pretend(k); }}>{name}</button>{/each}<button class="steel" onclick={() => game.tryOut()}>Monsters</button>
+		{#if testing}{#each hours as [k, name] (name)}<button class="steel" aria-pressed={hour === k} onclick={() => { hour = k; game.pretend(k); }}>{name}</button>{/each}<button class="steel" onclick={() => game.tryOut()}>Monsters</button><button class="steel" onclick={() => game.switchAt(game.home)}>Switchboard</button><button class="steel" onclick={() => game.switchAt(OUT.id)}>Switchboard, {OUT.name}</button>
 			{#each game.places as { id, name, boss } (id)}<button class="steel" onclick={() => game.visit(id, [])}>{name}</button><button class="steel" onclick={() => game.visit(id, game.gifts)}>{name}, {game.gifts.map((t) => game.content.tools[t]!.name.toLowerCase()).join(', ')}</button>{#if boss}<button class="steel" onclick={() => game.visit(id, game.gifts, true)}>{name} boss</button>{/if}{/each}{/if}</div>
 	{#if map.up || game.feed !== 'live'}
 		<div class={['board', !map.up && 'far']} bind:offsetHeight={board}>
