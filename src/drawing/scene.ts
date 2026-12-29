@@ -14,6 +14,7 @@ import type { Fight, Growth, Run, Shot, ThingHere } from '../rules/state.ts';
 import { ahead, trackOf } from '../rules/track.ts';
 import { Looming } from './boss.ts';
 import { Blaze } from './fire.ts';
+import { Arena } from './arena.ts';
 import { arrows, fill, filledAt, flood, openings, wading } from './beyond.ts';
 import { dress, hourOf } from './dress.ts';
 import { Effects } from './effects.ts';
@@ -72,6 +73,7 @@ export class Scene {
 	#effects: Effects;
 	#growing: Growing;
 	#monsters: Monsters;
+	#arena: Arena;
 	#who: Memory = remember();
 	/** Finds the drawings for a room, if its place has any. */
 	dress: (where: Where, run: Run) => Dress | null = (where, run) => dress(this.art, where, run);
@@ -97,6 +99,7 @@ export class Scene {
 		this.#effects = new Effects(art);
 		this.#growing = new Growing(content, (t) => this.#tall(t));
 		this.#monsters = this.#habits();
+		this.#arena = new Arena(this.#g, this.art, this.calm);
 	}
 	#habits(): Monsters { return new Monsters(this.#g, this.sprites, this.#wardrobe, this.content, this.art.palette, this.calm, (e) => this.#worn(e)); }
 
@@ -216,6 +219,7 @@ export class Scene {
 		if (this.#boss) { const screen = { x: cx, y: cy, width: columns, height: rows }; Object.assign(this.#boss, { at: p, screen }); this.#fire!.screen = screen; this.#fire!.draw(fight); this.#boss.draw(fight, this.#lit, this.#effects.flash.has(fight.boss?.id ?? -1)); }
 		if (atPlatform(fight)) this.#platform(fight, extras, cx);
 		for (const { id, chalk } of this.#plans(run, fight)) if (chalk) this.#put(this.sprites.still('things', chalk.thing, 'whole', false, run.ready.includes(id) ? 'plain' : 'dim'), chalk.x, chalk.y);
+		this.#arena.floor(fight);
 		this.#fills(fight, 'floor');
 		this.#water(fight, cx, cy);
 		if (fight.kind === 'beyond') arrows(g, openings(this.content, run), this.art.palette[this.#blink(1.5) ? 'y' : 'Y']!);
@@ -399,6 +403,7 @@ export class Scene {
 		for (const t of this.#stands()) all.push([t.y, () => this.#thing(run, fight, t)]);
 		for (const e of fight.growth) if (!isBoss(this.content, e.kind)) { const at = this.#growing.place(e); all.push([at.depth, () => this.#growth(fight, e, at.x, at.y)]); }
 		if (this.#boss) all.push(...this.#boss.arms(fight));
+		all.push(...this.#arena.standing(fight));
 		// It's in there, and it stays there until she goes for it.
 		const { back } = fight, kind = this.content.rooms[fight.room]!.nests?.enemy;
 		if (back && kind && fight.kind === 'stop') all.push([back.y, () => { this.#shadow(back.x, back.y, this.content.enemies[kind]!.size * 2.6); this.#put(this.sprites.growth(this.#worn({ kind }), `move${this.#blink(0.8) ? 2 : 1}`), back.x, back.y + 2); }]);
@@ -558,7 +563,7 @@ export class Scene {
 		hole(p.x, p.y - 8, 66 + Math.round(p.charge * 22));
 		hole(p.x + p.dx * 34, p.y - 6 + p.dy * 26, 56);
 		for (const e of fight.growth) if (!e.asleep && !isBoss(this.content, e.kind)) hole(e.x, e.y - 6, note(this.#worn(e).sheet.notes, 'see', 13));
-		for (const [x, y, r] of [...this.#monsters.lights(fight), ...(this.#boss?.lights(fight) ?? [])]) hole(x, y, r);
+		for (const [x, y, r] of [...this.#monsters.lights(fight), ...(this.#boss?.lights(fight) ?? []), ...this.#arena.lights(fight)]) hole(x, y, r);
 		for (const o of [...fight.spits, ...fight.shots]) hole(o.x, o.y, 14);
 		for (const m of fight.coming) hole(m.x, m.y - 3, 24);
 		for (const h of fight.hearts) hole(h.x, h.y, 16);

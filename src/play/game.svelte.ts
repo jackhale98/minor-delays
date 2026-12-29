@@ -38,7 +38,7 @@ import { canKeep, deviceStore, keep, load, type Save, TRY } from './save.ts';
 import { type Sound, Sounds } from './sound.ts';
 import { soonest, Switches, type Wait } from './switches.ts';
 import { Speaker } from './speaker.ts';
-import { kindsIn, type Picks, shellsFor, toEnd, Trial, twistsIn, withBosses } from './trial.ts';
+import { arenasIn, getOffAt, kindsIn, type Picks, shellsFor, toEnd, Trial, twistsIn, withArenas, withBosses } from './trial.ts';
 import { Version } from './version.ts';
 import { WallMap } from './wall-map.svelte.ts';
 import type { OnMap } from '../map/paint.ts';
@@ -127,7 +127,7 @@ class Made {
 /** One game: home, and each trip out from it. It joins the rules, the trains, the drawing and the player. The screens only read it. */
 export class Game extends Made {
 	readonly home = this.world.home.station;
-	readonly content = testing() ? withBosses(this.world.content) : this.world.content;
+	readonly content = testing() ? withArenas(withBosses(this.world.content)) : this.world.content;
 	/** The line she's on. It's home's, until a trip takes her to another. */
 	line = $state.raw(this.world.lines.get(this.world.home.line)!.line);
 	/** Every line, as the rules want them. */
@@ -486,6 +486,20 @@ export class Game extends Made {
 		if (end) { toEnd(this.#shift!); this.#entered(); }
 		this.#keep();
 		this.#second();
+	}
+
+	/** For testing: the stations with a fight of their own, by the station's id. */
+	readonly arenas = arenasIn(this.content).map((id) => ({ id, name: this.#name(id) }));
+	/** For testing: off a train at one of them in the dark, with no line lit on the way. */
+	getOffAt(station: string): void {
+		this.#moved = 0;
+		const { weapon, seen, quiet, built, owns, purse } = this.save;
+		this.save = { ...load({ getItem: () => null }), weapon, seen, quiet, built, owns, purse, lit: [this.home] };
+		this.#keep();
+		const line = this.world.home.line, shift = Shift.start(this.content, { ...this.#today(line, station), alerts: [], seed: Math.floor(Math.random() * 2 ** 31), weapon, line, home: this.home });
+		getOffAt(shift, station);
+		this.#fresh(shift);
+		this.#go();
 	}
 
 	/** For testing: a few seconds before there's a train at each edge at once, by the timetable. Each time it's another platform: home, then the ones with a look of their own, then the ones with somewhere to go down to. */

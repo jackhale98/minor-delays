@@ -1,8 +1,10 @@
-import { GIFTS, SLOTS, type AlertEffect, type Attack, type Barrier, type Behavior, type Beyond, type Box, type Breaking, type Build, type Door, type Enemy, type FightContent, type Find, type Fleet, type Found, type Keep, type LoadKind, type Place, type Power, type Price, type Recipe, type Room, type RoomKind, type ShiftKind, type Stage, type Standing, type Thing, type Tool, type Twist, type TwistPart, type Upgrade, type Use, type Weapon, type WeaponPart, type Worn, type Worth } from '../rules/content.ts';
+import { GIFTS, SLOTS, type AlertEffect, type ArenaPart, type Attack, type Barrier, type Behavior, type Beyond, type Box, type Breaking, type Build, type Door, type Enemy, type FightContent, type Find, type Fleet, type Found, type Keep, type LoadKind, type Place, type Power, type Price, type Recipe, type Room, type RoomKind, type ShiftKind, type Stage, type Standing, type Thing, type Tool, type Twist, type TwistPart, type Upgrade, type Use, type Weapon, type WeaponPart, type Worn, type Worth } from '../rules/content.ts';
 import { dodges, rushes } from '../rules/boss.ts';
 import { stands, together } from '../rules/builds.ts';
 import { isFind } from '../rules/finds.ts';
 import { WAYS } from '../rules/layout.ts';
+import { Course } from '../rules/arena.ts';
+import { TILT } from '../rules/surroundings.ts';
 import { hash } from '../rules/random.ts';
 import { amount, color, each, expected, fields, flag, list, maybe, more, number, oneOf, parts, share, some, whole, word } from './shape.ts';
 
@@ -71,6 +73,10 @@ const breaking = parts<Breaking>({
 	'drop-wire': { lasts: more, swing: amount, damage: more },
 	spill: { leaves: word, size: more }
 });
+const way = expected('1 or -1', (v) => v === 1 || v === -1), box = list(amount, 4);
+const arena = parts<ArenaPart>({
+	circles: { thing: word, around: box, way, speed: more, long: more, wide: more, warns: more, damage: more, flings: more, harm: more, slows: some }
+});
 const twisting = parts<TwistPart>({ leave: { leaves: word, size: more, lasts: more, every: more }, short: {}, 'let-out': { health: share } });
 const worth = parts<Worth>({ cents: { from: more, to: more, perMinute: amount }, zone: { zones: list(word, 1), every: more, luck: share } });
 
@@ -104,7 +110,8 @@ const SHAPES = {
 		things: list(fields<{ x: number; y: number; size?: number; box?: number[]; has?: string; thing?: string; role?: string } & Standing>({ x: amount, y: amount, size: maybe(more), box: maybe(list(amount, 4)), has: maybe(word), up: maybe(word), until: maybe(word), thing: maybe(word), role: maybe(word) })),
 		roams: maybe(list(fields<NonNullable<Room['roams']>[number]>({ has: list(word), up: maybe(word), until: maybe(word), thing: maybe(word), x: maybe(amount), y: maybe(amount) }))),
 		joins: maybe(list(fields<{ enemy: string } & Found>({ enemy: word, ...found }))),
-		nests: maybe(fields<NonNullable<Room['nests']>>({ enemy: word, from: list(amount, 1), perMinute: amount, at: maybe(list(fields<{ x: number; y: number }>({ x: amount, y: amount }), 1)), or: maybe(fields<{ x: number; y: number }>({ x: amount, y: amount })) }))
+		nests: maybe(fields<NonNullable<Room['nests']>>({ enemy: word, from: list(amount, 1), perMinute: amount, every: maybe(more), at: maybe(list(fields<{ x: number; y: number }>({ x: amount, y: amount }), 1)), or: maybe(fields<{ x: number; y: number }>({ x: amount, y: amount })) })),
+		arena: maybe(list(arena(), 1))
 	}),
 	finds: fields<Find>({ name: word, board: word, one: word, text: word, many: word, worth: worth(), onFoot: maybe(flag), trains: maybe(whole), most: maybe(whole), thing: maybe(word), hidden: maybe(flag) }),
 	keeps: fields<Keep>({ name: word, at: maybe(word), thing: maybe(word), rides: maybe(more), says: maybe(word), hidden: maybe(flag) }),
@@ -135,6 +142,16 @@ const everyWay = ({ builds = [] }: Room): string[][] => builds.reduce<string[][]
 
 /** Whether needing one power leads on to needing another. */
 const reaches = (c: FightContent, from: string, to: string, seen: string[] = []): boolean => from === to || (!seen.includes(from) && (c.powers[from]?.needs ?? []).some((n) => reaches(c, n, to, [...seen, from])));
+
+/** What's wrong with one part of what a place does of its own accord. */
+function arenaProblems(r: Room, part: ArenaPart): string[] {
+	const [left, top, right, bottom] = part.around, deep = part.wide / 2 / TILT, clear = 8, there = [...(r.start ? [{ ...r.start, what: 'where she starts' }] : []), ...(r.nests?.at ?? []).map((n) => ({ ...n, what: 'a nest' }))];
+	if (left >= right || top >= bottom) return [`the way round its ${part.thing} takes is left, top, right and bottom, in that order.`];
+	return [
+		...(left < part.wide / 2 || right > r.width - part.wide / 2 || top - deep < r.top || bottom + deep > r.bottom ? [`its ${part.thing} runs off the floor.`] : []),
+		...there.filter((at) => Course.of(part.around).near(at).off < part.wide / 2 + clear).map(({ what }) => `${what} is in the way of its ${part.thing}.`)
+	];
+}
 
 /** What is wrong with the fight's content, in sentences someone adding a file can act on. `real` is what the trains can bring. */
 export function checkFight(c: FightContent, real: { kinds: string[]; loads: string[]; alerts: string[] }): string[] {
@@ -318,6 +335,8 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 			for (const t of r.things) if (!t.box && t.thing && c.things[t.thing]?.solid && Math.hypot(t.x - b.x, t.y - b.y) < (t.size ?? c.things[t.thing]!.size) + 4) say(`${where}: she'd be standing in its ${t.thing} to build it.`);
 			if (!r.things.some((t) => t.up === b.id)) say(`${where}: nothing in the room comes with it.`);
 		}
+		if (r.arena && r.kind !== 'station') say(`rooms/${id}: only a dark station does anything of its own accord. This is a ${r.kind}.`);
+		for (const part of r.arena ?? []) arenaProblems(r, part).forEach((problem) => say(`rooms/${id}: ${problem}`));
 		if (r.nests?.at && (r.nests.at.length !== r.nests.from.length || r.nests.at.some((n) => n.x > r.width || n.y < r.top || n.y > r.bottom))) say(`rooms/${id}: every one of its nests needs a spot inside the room.`);
 		if (r.start && (r.start.x > r.width || r.start.y < r.top || r.start.y > r.bottom)) say(`rooms/${id}: she'd start outside it.`);
 		if (r.doors?.some((x) => x > r.width)) say(`rooms/${id}: one of its doors is outside the room.`);

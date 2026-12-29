@@ -1,3 +1,4 @@
+import { pace } from './arena.ts';
 import { turns } from './boss.ts';
 import type { Behavior, FightContent, Found } from './content.ts';
 import { aloft, HABITS, named, overhead, seeks, turn, twistStep } from './habits.ts';
@@ -143,7 +144,7 @@ const BEHAVE: { [K in Exclude<Behavior['do'], keyof typeof HABITS>]: (s: Sim, e:
 		e.timer -= dt;
 		e.second -= dt;
 		if (e.timer < 0) {
-			e.timer = b.every / SHIFT(s).growth;
+			e.timer = (s.content.rooms[s.fight.room]!.nests?.every ?? b.every) / SHIFT(s).growth;
 			// The rest of a line that's still coming up has its place already.
 			const kind = crowd(s, [...s.fight.growth, ...s.fight.coming.filter((c) => c.after !== undefined)]) < b.crowd + farOut(s) * s.content.shifts.far.breed ? pick(s.run, mix(s)) : undefined, a = random(s.run) * Math.PI * 2;
 			// In front of it or beside it, where they can be seen coming out.
@@ -270,6 +271,8 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 		walk = ({ ...BEHAVE, ...HABITS }[behavior.do] as (s: Sim, e: Growth, b: Behavior, dt: number, to: { dx: number; dy: number; d: number }) => Step)(s, e, behavior, dt, { dx, dy, d: was || 1 });
 		if (!rooted) {
 			walk = around(s, e, walk, dt, { dx, dy });
+			const at = pace(s, e);
+			if (at !== 1) walk = [walk[0] * at, walk[1] * at];
 			e.x += walk[0] * dt;
 			e.y += walk[1] * dt;
 			for (const other of fight.growth) if (other !== e && !other.asleep && !aloft(s, other)) {
@@ -285,7 +288,7 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	e.x = clamp(e.x, WALL, fight.width - WALL);
 	e.y = clamp(e.y, fight.top + 3, fight.bottom);
 	if (!rooted) heldUp(s, e, walk, dt, to, was, at, x !== e.x || y !== e.y);
-	if (x !== e.x && fast) { if (fight.lurch > 0 || e.thrown) slam(s, e); e.vx *= -0.2; }
+	if (x !== e.x && fast) { if (fight.lurch > 0 || e.thrown || e.flung) slam(s, e); e.vx *= -0.2; }
 	if (e.health > 0 && e.stun <= 0 && !harmless && apart(e, p) < size + 4) hurt(s, e, named(e));
 }
 function slam(s: Sim, e: Growth): void {

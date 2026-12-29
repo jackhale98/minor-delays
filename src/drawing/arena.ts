@@ -1,0 +1,96 @@
+import type { Art } from '../art/check.ts';
+import { note, type Palette, type Sheet } from '../art/grids.ts';
+import { Course, rider } from '../rules/arena.ts';
+import type { ArenaPart } from '../rules/content.ts';
+import type { ArenaHere, Fight } from '../rules/state.ts';
+import { TILT } from '../rules/surroundings.ts';
+import { block, type Canvas } from './paint.ts';
+import { blank } from './sprites.ts';
+import { ROOM } from './view.ts';
+
+// What a station does of its own accord, on screen. Stand-ins, all of it: clear before finished.
+
+type Part<K extends ArenaPart['do']> = Extract<ArenaPart, { do: K }>;
+const is = <K extends ArenaPart['do']>(here: ArenaHere, kind: K): here is ArenaHere & { part: Part<K> } => here.part.do === kind;
+/** How far each rail is from the middle of the track, on the floor. */
+const GAUGE = 8;
+/** How many ways round something is drawn. */
+const TURNS = 64;
+
+/** A drawing that's a stack of slices, turned to point some way. Its middle at floor level is at `x`, `y` in the picture. */
+function turned({ frames }: Sheet, palette: Palette, angle: number): { image: HTMLCanvasElement; x: number; y: number } {
+	const slices = Object.values(frames).flatMap((f) => Array<string[]>(note(f.notes, 'high', 1)).fill(f.rows)), wide = slices[0]![0]!.length, deep = slices[0]!.length, reach = Math.ceil(Math.hypot(wide, deep) / 2) + 2, down = Math.ceil(reach / TILT) + 1, width = reach * 2, height = down * 2 + slices.length, at = Array<string>(width * height).fill('');
+	const cos = Math.cos(angle), sin = Math.sin(angle);
+	slices.forEach((rows, z) => {
+		for (let y = 0; y < down * 2; y++) for (let x = 0; x < width; x++) {
+			const fx = x + 0.5 - reach, fy = (y + 0.5 - down) * TILT, letter = rows[Math.floor(-fx * sin + fy * cos + deep / 2)]?.[Math.floor(fx * cos + fy * sin + wide / 2)];
+			if (letter && letter !== '.') at[(y + slices.length - z) * width + x] = letter;
+		}
+	});
+	const [image, g] = blank(width, height);
+	at.forEach((letter, k) => {
+		const edge = !letter && [k - 1, k + 1, k - width, k + width].some((n) => at[n]);
+		if (letter || edge) block(g, palette[letter || 'k']!, k % width, Math.floor(k / width), 1, 1);
+	});
+	return { image, x: reach, y: down + slices.length };
+}
+
+export class Arena {
+	#laid = new WeakMap<ArenaPart, HTMLCanvasElement>();
+	#ways = new Map<string, ReturnType<typeof turned>>();
+	constructor(private g: Canvas, private art: Art, private calm: boolean) {}
+
+	/** Rails set in the floor, and as much of it as whatever's on them takes up. */
+	#rails(fight: Fight, part: Part<'circles'>): HTMLCanvasElement {
+		let image = this.#laid.get(part);
+		if (image) return image;
+		const made = blank(fight.width, ROOM), [, g] = made, c = Course.of(part.around), { palette } = this.art;
+		[image] = made;
+		for (let far = 0; far < c.length; far += 0.4) for (let off = -part.wide / 2 - 1; off <= part.wide / 2 + 1; off += 0.8) { const { x, y } = this.#beside(c, far, off); block(g, palette[Math.abs(off) > part.wide / 2 ? 'K' : 'j']!, x, y, 1, 1); }
+		for (const side of [-GAUGE, GAUGE]) for (const [down, color] of [[1, 'k'], [0, 'G']] as const) for (let far = 0; far < c.length; far += 0.4) { const { x, y } = this.#beside(c, far, side); block(g, palette[color]!, x, y + down, 1, 1); }
+		this.#laid.set(part, image);
+		return image;
+	}
+	/** Somewhere to one side of the middle of a way round. */
+	#beside(c: Course, far: number, off: number): { x: number; y: number } {
+		const { x, y, dx, dy } = c.at(far), d = Math.hypot(dx, dy * TILT) || 1;
+		return { x: x - dy * TILT / d * off, y: y + dx / d * off / TILT };
+	}
+
+	/** Flat on the floor. */
+	floor(fight: Fight): void {
+		const { g, art: { palette } } = this;
+		for (const here of fight.arena) if (is(here, 'circles')) {
+			const { part } = here, c = Course.of(part.around), ahead = part.speed * part.warns;
+			g.drawImage(this.#rails(fight, part), 0, 0);
+			// Its lamp on the rails, as far ahead as it warns. They blink if she's on them.
+			const on = !here.told || this.calm || Math.floor(fight.time * 10) % 2 === 0;
+			for (let far = part.long / 2; far < ahead; far += 0.5) for (const side of [-GAUGE, GAUGE]) {
+				const { x, y } = this.#beside(c, here.at + far * part.way, side);
+				g.globalAlpha = 1 - 0.65 * far / ahead;
+				block(g, palette[on ? 'a' : 'w']!, x, y, 1, here.told ? 2 : 1);
+			}
+			g.globalAlpha = 1;
+		}
+	}
+	/** What stands on the floor, and how far down the room it is. */
+	standing(fight: Fight): [number, () => void][] {
+		return fight.arena.flatMap((here): [number, () => void][] => {
+			if (!is(here, 'circles')) return [];
+			const { x, y, dx, dy } = rider(here), turn = Math.round(Math.atan2(dy, dx) / Math.PI / 2 * TURNS + TURNS) % TURNS, name = `${here.part.thing}/${turn}`;
+			return [[y, () => {
+				let made = this.#ways.get(name);
+				if (!made) this.#ways.set(name, (made = turned(this.art.things[here.part.thing]!, this.art.palette, turn / TURNS * Math.PI * 2)));
+				this.g.drawImage(made.image, Math.round(x) - made.x, Math.round(y) - made.y);
+			}]];
+		});
+	}
+	/** Holes in the dark: a spot, and how far. */
+	lights(fight: Fight): [number, number, number][] {
+		return fight.arena.flatMap((here): [number, number, number][] => {
+			if (!is(here, 'circles')) return [];
+			const { part, at } = here, c = Course.of(part.around), { x, y } = rider(here), ahead = part.speed * part.warns;
+			return [[x, y - 14, 46], ...Array.from({ length: 9 }, (_, i) => c.at(at + (part.long / 2 + i * (ahead - part.long / 2) / 8) * part.way)).map((o, i): [number, number, number] => [o.x, o.y, 40 - i * 2])];
+		});
+	}
+}

@@ -69,6 +69,8 @@ export class Sounds {
 		burn: () => { this.#tone(210, 45, 0.7, 'sawtooth', 0.08); this.#tone(95, 30, 0.8, 'triangle', 0.13); for (let i = 0; i < 6; i++) this.#tone(700 + Math.random() * 700, 120, 0.05, 'sawtooth', 0.02, 0.1 + i * 0.1); },
 		// A train coming in on the far side of the platform: a rumble, and its brakes.
 		across: () => { for (let i = 0; i < 7; i++) this.#tone(66 + (i % 2) * 14, 40, 0.32, 'triangle', 0.08 * Math.sin((i + 1) / 8 * Math.PI), i * 0.28); this.#tone(1500, 900, 1.1, 'sawtooth', 0.008, 1.3); },
+		// Two strokes on a gong under the floor of it.
+		gong: () => { for (const t of [0, 0.26]) { this.#tone(1180, 1170, 0.5, 'triangle', 0.09, t); this.#tone(2790, 2760, 0.22, 'triangle', 0.035, t); } },
 		win: () => this.#notes([390, 520, 660, 780])
 	};
 	/** One going at the switchboard, a step higher for each before it. */

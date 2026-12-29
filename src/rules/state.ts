@@ -1,4 +1,4 @@
-import type { Box, FightContent, RoomKind, Touch, Way, Worn } from './content.ts';
+import type { ArenaPart, Box, FightContent, RoomKind, Touch, Way, Worn } from './content.ts';
 import type { Found } from './finds.ts';
 
 // The whole state of a shift is plain data, so it can be saved at any moment, sent anywhere and picked up exactly where it was.
@@ -59,6 +59,8 @@ export interface Growth {
 	wait?: number; drip?: number;
 	/** Seconds it's been pushing at something solid and getting no closer. */
 	held: number;
+	/** Something's sent it flying: what it does to itself when it lands, and to anything rooted it lands on. */
+	flung?: { damage: number; harm: number };
 	/** Going around whatever held it up: which thing it's at the edge of now, which way around, how close it has to get before that counts as past it, and for how long so far. `over` is climbing over it instead, because there was no way around. */
 	round?: { thing: number; way: 1 | -1; within: number; spent: number; over: boolean };
 }
@@ -121,12 +123,17 @@ export type Happened =
 	| { type: 'shut'; barrier: string; x: number; y: number }
 	/** She's putting something up at home: one blow of the hammer, and then it's there. */
 	| { type: 'knock' | 'built'; build: string; x: number; y: number }
-	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'steady' | 'rise' | 'down' | 'found' | 'open' | 'overhead'; x: number; y: number };
+	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'steady' | 'rise' | 'down' | 'found' | 'open' | 'overhead'
+		/** Something on rails says it's coming. */
+		| 'gong'; x: number; y: number };
 
 export type Outcome = 'arrived' | 'lit' | 'steady' | 'down' | 'walked-down' | 'walked-up' | 'boarded' | 'through' | 'cleared';
 
 /** What a stretch of the line is like: what its rooms are made of, what each kind of growth has on, and how often each twist turns up. */
 export interface Here { open: boolean; madeOf: Record<string, string>; wears: Record<string, string | Worn>; twists: Record<string, number> }
+
+/** One part of what a place does of its own accord: how far along it is, what it hit a moment ago, and whether she's been told it's coming. */
+export interface ArenaHere { part: ArenaPart; at: number; hit: { id: number; wait: number }[]; told: boolean }
 
 export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	room: string; kind: RoomKind;
@@ -140,7 +147,7 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	/** Growth about to come up, with a warning on the floor. `more` is how many come up behind it, and `after` the one it follows. */
 	coming: { kind: string; x: number; y: number; left: number; more?: number; after?: number }[];
 	shots: Shot[]; spits: Spit[];
-	things: ThingHere[]; wires: Wire[];
+	things: ThingHere[]; wires: Wire[]; arena: ArenaHere[];
 	hearts: { x: number; y: number; left: number }[];
 	/** `by` is whatever has run off with it. */
 	bait: { x: number; y: number; left: number; by?: number } | null;
