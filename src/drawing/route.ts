@@ -1,5 +1,6 @@
 import { clamp } from '../rules/hits.ts';
 import type { Run } from '../rules/state.ts';
+import { ahead, trackOf } from '../rules/track.ts';
 
 // Where everything is on a quiet ride. The rules only say how long it takes and that the stations are the same time apart. This puts
 // their platforms along the track so that each one is outside while the rules say she's passing it. It knows nothing of the screen.
@@ -15,19 +16,19 @@ const AFTER = 3.2, MOST = 0.62;
 /** A platform is 460 long, unless the next one is too close. */
 const HALF = { most: 230, least: 90, between: 140 };
 
-export interface Platform { /** Which station, counted along the line. */ station: number; /** Its middle, from the middle of the one she left. */ x: number; half: number; lit: boolean; open: boolean }
+export interface Platform { /** Which station, by its id. */ station: string; /** Its middle, from the middle of the one she left. */ x: number; half: number; lit: boolean; open: boolean }
 
 /** Whether the train stops at the last station of this ride, as the rules see it. If not, it's going on into the dark. */
 export function stopping(run: Run): boolean {
 	const at = run.going.at(-1)!;
-	return run.fight!.asked || at === run.home || run.stations[at] === run.train?.to || !run.stations[at + (run.direction ? 1 : -1)];
+	return run.fight!.asked || at === run.home || !ahead(trackOf(run), at, run.direction, run.train?.to).length;
 }
 
 export class Route {
 	/** The one she left, then each one ahead. */
 	readonly platforms: Platform[];
 	/** What's in the air along the way, the station after the last one included, though it never gets there. */
-	readonly outdoors: { station: number; x: number }[];
+	readonly outdoors: { station: string; x: number }[];
 	/** From here on no lamp works, or null if the lights go on past the end. */
 	readonly deadFrom: number | null;
 	/** Whether the line goes in or out of the air at each of these. `open` is what it is past there. */
@@ -39,15 +40,16 @@ export class Route {
 	dark: number | null = null; rest = 0;
 
 	constructor(run: Run) {
-		const { going, places, direction } = run, fight = run.fight!, n = going.length, each = fight.length / n, on = !stopping(run);
+		const { going, direction } = run, track = trackOf(run), { places } = track, fight = run.fight!, n = going.length, each = fight.length / n, on = !stopping(run);
 		this.way = direction ? 1 : -1;
 		const x = going.map((_, i) => PACE * ((i + 1) * each - (on && i === n - 1 ? Math.min(AFTER, each * MOST) : IN / 2) - OUT / 2)), all = [0, ...x];
-		this.platforms = [run.at, ...going].map((station, i) => ({
-			station, x: all[i]!, lit: run.lit.includes(run.stations[station]!), open: places[station]!.open,
+		this.platforms = [run.at.station, ...going].map((station, i) => ({
+			station, x: all[i]!, lit: run.lit.includes(station), open: places[station]!.open,
 			half: Math.round(clamp((Math.min(...[all[i - 1], all[i + 1]].filter((v) => v !== undefined).map((v) => Math.abs(v - all[i]!))) - HALF.between) / 2, HALF.least, HALF.most))
 		}));
-		const last = this.platforms.at(-1)!, next = places[last.station + this.way];
-		this.outdoors = [...this.platforms, ...(next ? [{ station: last.station + this.way, x: last.x + PACE * each, open: next.open }] : [])].filter((p) => p.open).map(({ station, x }) => ({ station, x }));
+		// A train that ends there still has more line past it.
+		const last = this.platforms.at(-1)!, [after] = [run.train?.to, undefined].flatMap((to) => ahead(track, last.station, direction, to)), next = after === undefined ? undefined : places[after];
+		this.outdoors = [...this.platforms, ...(next ? [{ station: after!, x: last.x + PACE * each, open: next.open }] : [])].filter((p) => p.open).map(({ station, x }) => ({ station, x }));
 		this.deadFrom = on ? last.x + last.half : null;
 		this.platforms.forEach((p, i) => {
 			const after = this.platforms[i + 1];

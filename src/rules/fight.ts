@@ -4,10 +4,11 @@ import { aloft } from './habits.ts';
 import { apart, arc, clamp, gift, hit, hurt, say } from './hits.ts';
 import { carsOf, wayRound } from './cars.ts';
 import { random } from './random.ts';
-import type { Fight, Here, Input, Outcome, Player, Run, Sim } from './state.ts';
+import type { Fight, Input, Outcome, Player, Run, Sim } from './state.ts';
 import { clearOf, inWater, keepOut, loosen, place, roll, shockAt, surroundings, WALL } from './surroundings.ts';
+import { trackOf } from './track.ts';
 import { again, bait, moving, release, shots, special, standing, throwBait } from './weapons.ts';
-import type { FightContent, Place, RoomKind } from './content.ts';
+import type { FightContent, RoomKind } from './content.ts';
 
 /** The rules move in steps of a sixtieth of a second, however fast the screen is. */
 export const STEP = 1 / 60;
@@ -26,25 +27,18 @@ const player = (x: number, y: number): Player => ({
 	safe: 1, dashing: 0, thrown: 0, dashWait: 0, specialWait: 0, baitWait: 0, passed: []
 });
 
-/** What a station's rooms are made of: whatever its stretch of the line is, but for what's different there. And what the growth there has on. */
-export function placeAt(places: readonly Place[], stations: readonly string[], i: number): Here {
-	const p = places.find((q) => stations.indexOf(q.from) <= i && i <= stations.indexOf(q.to));
-	if (!p) throw new Error(`No place covers ${stations[i]}`);
-	return { open: p.open, madeOf: { ...p.madeOf, ...p.but?.[stations[i]!] }, wears: { ...places[0]!.wears, ...p.wears }, twists: p.twists ?? {} };
-}
-
 /** Where the side doors are in the car she's in, if its line says. */
-function exits({ fleets }: FightContent, { line, train }: Run): number[] {
+function exits({ fleets }: FightContent, { at: { line }, train }: Run): number[] {
 	const doors = fleets[line]?.doors, car = train && carsOf(train)[train.at];
 	return doors?.length && car ? [...doors[wayRound(car, doors.length)]!] : [];
 }
 
 /** Whether today's alert is about any of these stops. One that names no station is about the whole line. */
-export const trouble = ({ alert, stations, home }: Run, stops: number[]): boolean => !!alert && (!alert.stations.length || stops.some((i) => i !== home && alert.stations.includes(stations[i]!)));
+export const trouble = ({ alert, home }: Run, stops: readonly string[]): boolean => !!alert && (!alert.stations.length || stops.some((id) => id !== home && alert.stations.includes(id)));
 
-/** Sets up a room. The place it's in fills the roles in its layout. */
-export function enter(content: FightContent, run: Run, room: string, where: number, more: Partial<Fight> = {}): Sim {
-	const r = content.rooms[room]!, ride = r.kind === 'car' || r.kind === 'tunnel', { open, madeOf, wears, twists } = run.places[where]!, alert = run.alert && !LIT.includes(r.kind) && !more.calm && (ride || run.at !== run.home) && trouble(run, ride ? run.going : [run.at]) ? content.shifts.alerts[run.alert.kind] : undefined;
+/** Sets up a room. The place that station is in fills the roles in its layout. */
+export function enter(content: FightContent, run: Run, room: string, station: string, more: Partial<Fight> = {}): Sim {
+	const r = content.rooms[room]!, ride = r.kind === 'car' || r.kind === 'tunnel', { open, madeOf, wears, twists } = trackOf(run).places[station]!, alert = run.alert && !LIT.includes(r.kind) && !more.calm && (ride || run.at.station !== run.home) && trouble(run, ride ? run.going : [run.at.station]) ? content.shifts.alerts[run.alert.kind] : undefined;
 	const dark = more.calm ? 0 : r.dark ?? (open ? 0.34 : 0.48);
 	const fight: Fight = {
 		room, kind: r.kind, width: r.width, top: r.top, bottom: r.bottom, open, dark: alert?.dark ?? (open && r.darkOpen !== undefined && !more.calm ? r.darkOpen : dark), shorts: !more.calm && !!(r.shorts || alert?.shorts),
@@ -52,9 +46,9 @@ export function enter(content: FightContent, run: Run, room: string, where: numb
 		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, switched: false, roam: null, exits: r.kind === 'car' ? exits(content, run) : [], nests: 0, door: null, way: null, told: 0, boss: null, calm: false, asked: false, over: null, ending: 0, happened: [], since: [], pressed: { dash: false, special: false, bait: false }, wears, twists, ...more
 	};
 	run.fight = fight;
-	const at = run.stations[where]!, last = run.log.rooms.at(-1);
+	const last = run.log.rooms.at(-1);
 	// Off and on again at the switch is all one wait.
-	if (!safe(fight) && !(r.kind === 'platform' && last?.room === room && last.at === at)) run.log.rooms.push({ room, at, seconds: 0, lost: 0 });
+	if (!safe(fight) && !(r.kind === 'platform' && last?.room === room && last.at === station)) run.log.rooms.push({ room, at: station, seconds: 0, lost: 0 });
 	const s: Sim = { content, run, fight };
 	for (const spot of r.things) {
 		const kind = spot.thing ?? madeOf[spot.role!];

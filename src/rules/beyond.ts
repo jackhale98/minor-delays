@@ -40,14 +40,14 @@ export function spot({ content, fight }: Pick<Sim, 'content' | 'fight'>, way: Wa
 }
 
 /** What's at the station she's at to take home, if she hasn't already. */
-export const toTake = (content: FightContent, run: Run): string | undefined => Object.keys(content.keeps).find((id) => { const k = content.keeps[id]!; return k.at === run.stations[run.at] && !k.hidden && !run.has.includes(id) && !run.carrying.includes(id); });
+export const toTake = (content: FightContent, run: Run): string | undefined => Object.keys(content.keeps).find((id) => { const k = content.keeps[id]!; return k.at === run.at.station && !k.hidden && !run.has.includes(id) && !run.carrying.includes(id); });
 
 /** The tool that's at the station she's at, if she hasn't found it. */
-export const toFind = (content: FightContent, run: Run): string | undefined => Object.keys(content.tools).find((id) => { const t = content.tools[id]!; return t.from === run.stations[run.at] && !t.hidden && !run.tools.includes(id); });
+export const toFind = (content: FightContent, run: Run): string | undefined => Object.keys(content.tools).find((id) => { const t = content.tools[id]!; return t.from === run.at.station && !t.hidden && !run.tools.includes(id); });
 
 /** Into one of its rooms. `by` is the way she comes in by, and without one it's down from the station. */
 export function goIn(content: FightContent, run: Run, room: string, by: Way | null, was?: Player): Sim {
-	const before = run.beyond!.rooms[room], r = content.rooms[room]!, s = enter(content, run, room, run.at, { nextWave: content.shifts.beyond.every }), { fight } = s, p = fight.player;
+	const before = run.beyond!.rooms[room], r = content.rooms[room]!, s = enter(content, run, room, run.at.station, { nextWave: content.shifts.beyond.every }), { fight } = s, p = fight.player;
 	for (const [way, door] of doors(s)) {
 		const b = barrier(s, door);
 		if (b?.fills) { place(s, b.fills.thing, way === 'left' ? 0 : fight.width, spot(s, way).y); fight.things.at(-1)!.fills = way === 'left' ? [0, b.fills.reach] : [fight.width - b.fills.reach, fight.width]; }

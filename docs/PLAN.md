@@ -44,9 +44,8 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 
 **Next, in this order:**
 
-1. A trip that knows its line, station and platform. Today it only knows one line.
-2. Two platforms at each station.
-3. The Orange Line. Home gets split at the same time, so you can change there.
+1. Two platforms at each station. A trip already knows which one you're on.
+2. The Orange Line. Home gets split at the same time, so you can change there.
 
 **Not started:** the other bosses, survivors with something to say, places under the other stations, the gallery and sync.
 
@@ -359,7 +358,7 @@ The owner wants changing lines to be slick. *Suggested, not agreed:*
 - **Changing at home is still coming home.** The trip ends there and so do its powers. You keep what you've earned, and set off again on the other line.
 - **A station is lit once,** for every line it's on. Saves already work this way.
 
-A trip only knows one line today. Before the Orange Line goes in, it has to know its line, station and platform, and count how far you are from home across every line. One request to the MBTA can cover both lines.
+A trip knows its line, station and platform, and a station is as hard as it is far from home, by the quickest way over every line. Changing lines counts as 3 more minutes, and crossing over as none. When the Orange Line goes in, one request to the MBTA can cover both lines.
 
 ### Beyond the stations
 
@@ -573,7 +572,7 @@ New content is added on the left, and the rules stay put.
 | A car layout | One layout file | Every car number that draws it |
 | A station's own arena | One folder: landmark, arena, enemies, book page | The map, the board and the books |
 | A place beyond a station | One folder: its rooms, what's in them, what you need to get in | That station's stairs, and the map |
-| A line | One folder: colors, a standard station, standard cars, enemies, what its places are made of. Its shape on the map is already there | Every station on that line, at once |
+| A line | One folder: colors, a standard station, standard cars, enemies, what its places are made of, and which way its branches go if it forks. Its shape on the map is already there | Every station on that line, at once |
 | A note on the map | One data file and its drawing | The map, up close, and that station's card |
 | A city | Its feed, its lines and its timetable | The same game |
 

@@ -39,8 +39,8 @@ const ROOM = 'front', content = {
 
 /** Puts her in the car, with the last of the growth at the far end of it. */
 export function aboard() {
-	const { run } = Shift.start({ ...content, rooms: { ...content.rooms, platform: { ...content.rooms[ROOM]!, kind: 'platform' } } }, { seed: 3, weapon: 'rivet-gun', kind: 'day', line: line.id, stations, minutes: line.minutes, places, home: home.station, lit: [] });
-	const sim = enter(content, run, ROOM, run.at, { length: 1e6, left: 1e6, nextWave: 1e6, dark: 0.3 });
+	const { run } = Shift.start({ ...content, rooms: { ...content.rooms, platform: { ...content.rooms[ROOM]!, kind: 'platform' } } }, { seed: 3, weapon: 'rivet-gun', kind: 'day', lines: { [line.id]: { stations, minutes: line.minutes, places } }, line: line.id, home: home.station, lit: [] });
+	const sim = enter(content, run, ROOM, run.at.station, { length: 1e6, left: 1e6, nextWave: 1e6, dark: 0.3 });
 	return { run, shift: new Shift(content, run), sim, nest: spawn(sim, 'nest', WIDE - 46, 104, { nest: true, health: 36, full: 36, face: -1, timer: 4 }) };
 }
 

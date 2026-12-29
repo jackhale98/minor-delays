@@ -9,7 +9,7 @@
 
 	// A rough one, in plain shapes, to find out whether it's fun.
 	let { game }: { game: Game } = $props();
-	const { board, stations, here, lit, dot } = untrack(() => ({ board: game.switches!, stations: game.line.stations, here: game.run!.at, lit: new Set(game.save.lit), dot: Math.max(1, game.dot) })), count = board.line.length, C = art.palette, KETTLE = art.map.home!.frames.far!.rows.slice(0, 12), house = stations.findIndex((s) => s.id === game.home);
+	const { board, stations, here, lit, dot } = untrack(() => ({ board: game.switches!, stations: game.line.stations, here: game.line.stations.findIndex((s) => s.id === game.run!.at.station), lit: new Set(game.save.lit), dot: Math.max(1, game.dot) })), count = board.line.length, C = art.palette, KETTLE = art.map.home!.frames.far!.rows.slice(0, 12), house = stations.findIndex((s) => s.id === game.home);
 	let page: HTMLElement, canvas: HTMLCanvasElement, box = $state({ x: 0, y: 0, w: 0, h: 0, width: 0, height: 0 }), at = $state(here < count ? here : count - 1), keys = $state(false), fuses = $state(3), dark = $state<boolean[]>([]);
 
 	/** Everything's measured in the game's own pixels, which are `dot` of the page's. */

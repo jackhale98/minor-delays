@@ -11,7 +11,7 @@ import { load } from '../src/play/save.ts';
 import type { FightContent } from '../src/rules/content.ts';
 import { Shift } from '../src/rules/shift.ts';
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
-import { f, HOME, light, line, board, places, RIVET, run, start, stations } from './rules.ts';
+import { f, HOME, light, board, RIVET, run, start, stations, LINES } from './rules.ts';
 
 // Two made-up things to bring home, whatever the real ones are.
 const THERE = stations[HOME + 1]!, NEXT = stations[HOME + 2]!;
@@ -59,7 +59,7 @@ describe('things to bring home', () => {
 	test('come along when she camps, and only the ones that exist', () => {
 		const s = reach(out(begin()));
 		s.take();
-		const camp = s.camp()!, now = { kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [...s.run.lit] }, wake = (carrying: unknown, has: string[] = []) => Shift.wake(content, { ...camp, carrying: carrying as string[] }, { ...now, has })!.run.carrying;
+		const camp = s.camp()!, now = { kind: 'day', lines: LINES, lit: [...s.run.lit] }, wake = (carrying: unknown, has: string[] = []) => Shift.wake(content, { ...camp, carrying: carrying as string[] }, { ...now, has })!.run.carrying;
 		expect(wake(camp.carrying)).toEqual(['clock']);
 		expect(kinds(Shift.wake(content, camp, now)!)).not.toContain('parcel');
 		expect(wake(['gone', 7, 'radio', 'radio'])).toEqual(['radio']);

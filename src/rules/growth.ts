@@ -5,14 +5,15 @@ import { apart, arc, clamp, die, gift, hit, hurt, say, wake } from './hits.ts';
 import { between, hash, pick, random } from './random.ts';
 import type { Growth, Sim, ThingHere } from './state.ts';
 import { beside, clearOf, crash, crosses, edge, keepOut, place, shockAt, thing, WALL } from './surroundings.ts';
+import { ahead, trackOf } from './track.ts';
 
 const SHIFT = (s: Sim) => s.content.shifts.kinds[s.run.kind]!;
 
 /** How many minutes from home you are by train, which is what makes growth tougher. Between two stops it's the nearer one that counts, and on a ride past several it's the middle of the ride, so it's the same going out and coming back. */
 export function farOut({ run, fight }: Pick<Sim, 'run' | 'fight'>): number {
-	const from = (at: number) => run.out[at] ?? Infinity;
-	if (fight.kind !== 'car' && fight.kind !== 'tunnel') return from(run.at);
-	const stops = [run.at, ...(run.going.length ? run.going : [run.at + (run.direction ? 1 : -1)])];
+	const from = (id: string | null) => (id === null ? Infinity : run.out[id] ?? Infinity), here = run.at.station;
+	if (fight.kind !== 'car' && fight.kind !== 'tunnel') return from(here);
+	const stops = [here, ...(run.going.length ? run.going : [ahead(trackOf(run), here, run.direction)[0] ?? null])];
 	return stops.slice(1).reduce((sum, at, i) => sum + Math.min(from(stops[i]!), from(at)), 0) / (stops.length - 1);
 }
 

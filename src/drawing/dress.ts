@@ -33,7 +33,7 @@ const borrowed = (art: Art, names: string[]) => Object.fromEntries(names.filter(
 /** Finds what a room is made of. A car is dealt out by its number, for the layout the rules gave it, and a station has a folder with its MBTA id. Without one, the stand-ins are used. */
 export function dress(art: Art, where: Where, run: Run): Dress | null {
 	if (where.kind === 'beyond') return under(art, where, run.fight!.room);
-	const here = where.kind === 'car' ? carOf(run.line) : run.stations[run.at]!, kinds = art.rooms[here], lived = run.at === run.home && (atHome(where) || where.kind === 'platform' || where.kind === 'station'), room = (lived && where.kind !== 'station' ? kinds?.home : undefined) ?? kinds?.[where.kind] ?? (lights(where) ? kinds?.platform : undefined), sheet = art.places[here];
+	const here = where.kind === 'car' ? carOf(run.at.line) : run.at.station, kinds = art.rooms[here], lived = run.at.station === run.home && (atHome(where) || where.kind === 'platform' || where.kind === 'station'), room = (lived && where.kind !== 'station' ? kinds?.home : undefined) ?? kinds?.[where.kind] ?? (lights(where) ? kinds?.platform : undefined), sheet = art.places[here];
 	// A layout is for one plan of a room. If the rules have another in mind, it doesn't fit.
 	if (!room || !sheet || (!('kinds' in room) && room.width !== where.width)) return null;
 	// The lights are always on at home, until she throws the switch. Then the people hide. On the first night they aren't on yet.

@@ -8,7 +8,7 @@ import { hurt } from '../src/rules/hits.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import type { Growth, Input, Sim } from '../src/rules/state.ts';
 import { inside } from '../src/rules/surroundings.ts';
-import { board, COIL, did, empty, f, HOME, OPEN, put, RIVET, run, start, stations, STILL } from './rules.ts';
+import { board, COIL, did, empty, f, HOME, OPEN, put, RIVET, run, start, stations, STILL, away } from './rules.ts';
 
 // Where the odder growth meets what's under the stations, and what she's bought.
 
@@ -20,7 +20,7 @@ const awake = (s: Shift, kind: string, x: number, y: number, more: Partial<Growt
 function below(room: string, held: string[] = [], out = 1): Shift {
 	const s = start(RIVET, { home: PLACE!, lit: [PLACE!], tools: held, tool: held[0] ?? null });
 	s.run.beyond = { place: PLACE!, seconds: 0, taken: [], rooms: {} };
-	s.run.out.fill(out);
+	away(s, out);
 	goIn(s.content, s.run, room, null);
 	Object.assign(f(s), { growth: [], coming: [], nests: 0, nextWave: 1e6 });
 	return s;
@@ -86,7 +86,7 @@ describe('under a station', () => {
 
 describe('on platforms, in tunnels and at the nests', () => {
 	/** As far out as it gets, on the way up the line. */
-	const far = (weapon = RIVET, more = {}) => { const s = start(weapon, { kind: 'owl', ...more }); s.run.out.fill(16); return s; };
+	const far = (weapon = RIVET, more = {}) => { const s = start(weapon, { kind: 'owl', ...more }); away(s, 16); return s; };
 	const into = (s: Shift) => { run(s, 6, () => ({ x: f(s).kind === 'platform' ? 1 : 0, y: 0, tunnels: OPEN })); expect(f(s).kind).toBe('tunnel'); return s; };
 	const here = (kind: 'platform' | 'tunnel' | 'station') => ODD.filter((id) => enemies[id]!.found[kind]?.length);
 	test('only those that need neither a car\'s door nor its rail do turn up there', () => {
@@ -124,14 +124,14 @@ describe('on platforms, in tunnels and at the nests', () => {
 	});
 	test.each(here('station'))('the lights come on with a %s still up', (kind) => {
 		const s = start(RIVET, {}), target = HOME + 1, phase = (): string => s.run.phase;
-		s.run.out.fill(16);
+		away(s, 16);
 		s.run.phase = 'boarding';
 		s.board({ trip: 'test', service: 'test', direction: 1, to: stations.at(-1)!, load: 'busy', cars: [] }, 1);
 		for (let t = 0; t < 60 && phase() === 'fight' && f(s).kind === 'car'; t++) { s.run.health = s.run.full; f(s).growth = []; run(s, 1); }
 		while (phase() === 'choose') s.choose(s.run.offers[0]!);
 		if (phase() === 'fork') s.getOff();
 		while (phase() === 'choose') s.choose(s.run.offers[0]!);
-		expect([s.run.at, f(s).kind]).toEqual([target, 'station']);
+		expect([s.here, f(s).kind]).toEqual([stations[target], 'station']);
 		for (const x of [150, 260]) bring(sim(s), kind, x, 110);
 		for (const e of f(s).growth) if (e.nest) Object.assign(e, { health: 0.1, rust: 1, rusting: 1 });
 		expect(did(run(s, 5, () => { s.run.health = s.run.full; return STILL; }), 'lit')).toBe(1);

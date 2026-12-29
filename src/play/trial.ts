@@ -6,6 +6,7 @@ import { apart } from '../rules/hits.ts';
 import { between, pick } from '../rules/random.ts';
 import { Shift } from '../rules/shift.ts';
 import type { Run } from '../rules/state.ts';
+import { stand, trackOf } from '../rules/track.ts';
 
 // For testing, behind ?test: a car that never arrives, with whatever growth somebody wants a look at. Nothing in it is saved.
 
@@ -39,7 +40,7 @@ export function toEnd({ content, run }: Shift): void {
 	// The same as when she chooses one that comes with a cell.
 	run.full += Object.keys(run.powers).reduce((sum, id) => sum + (content.powers[id]!.gives.health ?? 0), 0);
 	run.health = run.full;
-	const place = run.stations[run.at]!, { rooms } = content.beyond[place]!, end = Object.keys(rooms).find((id) => content.rooms[id]!.fits === 'end')!, [way] = Object.entries(rooms[end]!).find(([, d]) => d.to && !d.by)! as [Way, Door];
+	const place = run.at.station, { rooms } = content.beyond[place]!, end = Object.keys(rooms).find((id) => content.rooms[id]!.fits === 'end')!, [way] = Object.entries(rooms[end]!).find(([, d]) => d.to && !d.by)! as [Way, Door];
 	run.beyond = { place, seconds: 0, taken: [], rooms: {} };
 	goIn(content, run, end, way);
 	for (const e of run.fight!.growth) if (e.nest) e.health = 0.5;
@@ -54,11 +55,11 @@ export class Trial {
 	#wait = 0;
 	constructor(readonly content: FightContent, from: Parameters<typeof Shift.start>[1], readonly picks: Picks, choice: Choice | undefined) {
 		this.shift = Shift.start(content, { ...from, alert: null, lit: [from.home], lights: false });
-		const { run } = this.shift, { found } = content.enemies[picks.kind]!, soonest = Math.min(...(found.car ?? [{ share: 1 }]).map((f) => f.minutes ?? 0)), there = run.out.findIndex((out, i) => i >= run.home && out >= soonest);
-		run.at = Math.min(there < 0 ? Infinity : there, run.stations.length - 2);
+		const { run } = this.shift, { stations } = trackOf(run), { found } = content.enemies[picks.kind]!, soonest = Math.min(...(found.car ?? [{ share: 1 }]).map((f) => f.minutes ?? 0)), there = stations.findIndex((id, i) => i >= stations.indexOf(run.home) && run.out[id]! >= soonest);
+		run.at = stand(run.lines, run.at.line, stations[Math.min(there < 0 ? Infinity : there, stations.length - 2)]!);
 		run.phase = 'boarding';
 		// Packed, or there'd be no roommates.
-		this.shift.board({ trip: `trial-${run.seed}`, service: 'trial', direction: 1, to: run.stations.at(-1)!, load: 'packed', loads: Array<string>(6).fill('packed'), cars: [] }, 120);
+		this.shift.board({ trip: `trial-${run.seed}`, service: 'trial', direction: 1, to: stations.at(-1)!, load: 'packed', loads: Array<string>(6).fill('packed'), cars: [] }, 120);
 		const f = run.fight!;
 		Object.assign(f, { left: 1e6, length: 1e6, nextWave: 1e9, jolt: null, twists: picks.twist ? { [picks.twist]: 1 } : {}, wears: { ...f.wears, ...(choice && { [picks.kind]: choice.wears }) } });
 	}

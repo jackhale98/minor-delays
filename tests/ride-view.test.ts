@@ -13,7 +13,7 @@ import { roomOf } from '../src/rules/cars.ts';
 import { STEP } from '../src/rules/fight.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
-import { board, f, line, places, RIVET, start, stations, STILL } from './rules.ts';
+import { board, f, line, places, RIVET, start, stations, STILL, where } from './rules.ts';
 
 /** What rides the trains, from content/keeps/. */
 const riders = Object.keys(fightContent.keeps).filter((id) => fightContent.keeps[id]!.rides && !fightContent.keeps[id]!.hidden);
@@ -23,7 +23,7 @@ const real = vehicles.data.filter((v) => v.relationships.route.data.id === 'Blue
 /** On a quiet train at `from`, with the next few stations lit. */
 function sit(from: number, direction: 0 | 1, ahead: number, more: { to?: number; home?: number; kind?: string; cars?: string[] } = {}): Shift {
 	const way = direction ? 1 : -1, lit = Array.from({ length: ahead + 1 }, (_, i) => stations[from + i * way]!), home = more.home ?? from, s = start(RIVET, { home: stations[home]!, lit: [...new Set([...lit, stations[home]!])], kind: more.kind ?? 'day' });
-	s.run.at = from;
+	s.run.at = where(from);
 	board(s, { load: SEAT, direction, to: stations[more.to ?? (direction ? END : 0)]!, cars: more.cars ?? real[0]! });
 	return s;
 }
@@ -40,14 +40,14 @@ function along(s: Shift, each: (route: Route, t: number) => void = () => {}): Ro
 describe('where everything is on a quiet ride', () => {
 	test('the platform outside is the one the rules say she\'s passing, wherever she got on', () => {
 		for (const [from, direction, ahead] of all) {
-			const s = sit(from, direction, ahead), seen: number[] = [], label = `${stations[from]} ${direction} ${ahead}`;
+			const s = sit(from, direction, ahead), seen: string[] = [], label = `${stations[from]} ${direction} ${ahead}`;
 			expect(f(s).calm, label).toBe(true);
 			const { going } = s.run;
 			along(s, ({ beside }) => {
-				if (!beside || beside.station === from) return;
+				if (!beside || beside.station === stations[from]) return;
 				if (beside.station !== seen.at(-1)) seen.push(beside.station);
 				// The step the ride ends on isn't passing anything.
-				if (s.passing) expect(s.passing.station, label).toBe(stations[beside.station]);
+				if (s.passing) expect(s.passing.station, label).toBe(beside.station);
 			});
 			expect(seen, label).toEqual(going);
 		}
@@ -55,13 +55,13 @@ describe('where everything is on a quiet ride', () => {
 	test('it comes to rest at the last one, or goes on past it into the dark', () => {
 		for (const [from, direction, ahead] of all) {
 			const s = sit(from, direction, ahead), label = `${stations[from]} ${direction} ${ahead}`, stops = stopping(s.run), last = s.run.going.at(-1)!, route = along(s), end = route.platforms.at(-1)!;
-			expect(stops, label).toBe(last === (direction ? END : 0));
+			expect(stops, label).toBe(last === stations[direction ? END : 0]);
 			if (stops) { expect(route.dark, label).toBeNull(); expect(Math.abs(route.gone - end.x), label).toBeLessThan(12); expect(route.speed, label).toBeLessThan(20); }
 			else { expect(route.dark, label).toBeGreaterThan(0.9); expect(route.gone, label).toBeGreaterThan(end.x + end.half); }
 		}
 	});
 	test('home and this train\'s last stop are stops, though there\'s more line after them', () => {
-		for (const more of [{ home: 6 }, { to: 6 }]) { const s = sit(3, 1, 3, more), route = along(s); expect(route.deadFrom).toBeNull(); expect(route.beside?.station).toBe(6); }
+		for (const more of [{ home: 6 }, { to: 6 }]) { const s = sit(3, 1, 3, more), route = along(s); expect(route.deadFrom).toBeNull(); expect(route.beside?.station).toBe(stations[6]); }
 	});
 	test('asked at any time that it can be, it stops at that station', () => {
 		for (const [from, direction, ahead] of [[1, 1, 4], [8, 0, 6], [5, 1, 1], [3, 1, 2]] as const) for (let at = 0.2; at < 30; at += 0.35) {
@@ -76,7 +76,7 @@ describe('where everything is on a quiet ride', () => {
 			});
 			if (asked === 'too late') continue;
 			// Asked at the very last moment, its end is still in the glass.
-			const stop = route.platforms.find((p) => stations[p.station] === asked)!;
+			const stop = route.platforms.find((p) => p.station === asked)!;
 			expect([at, asked, Math.abs(route.gone - stop.x) < stop.half + 20]).toEqual([at, asked, true]);
 			expect(route.dark).toBeNull();
 			// It takes half a second to pull up from full speed.
@@ -87,7 +87,7 @@ describe('where everything is on a quiet ride', () => {
 		const airport = stations.indexOf('place-aport'), out = new Route(sit(1, 1, 6).run), back = new Route(sit(8, 0, 6).run);
 		for (const r of [out, back]) {
 			expect(r.mouths).toHaveLength(1);
-			for (const p of r.platforms) { expect(p.open).toBe(p.station >= airport); expect(r.openAt(p.x)).toBe(p.open); }
+			for (const p of r.platforms) { expect(p.open).toBe(stations.indexOf(p.station) >= airport); expect(r.openAt(p.x)).toBe(p.open); }
 		}
 	});
 	test('the lights go twice and then for good, never fast enough to hurt anybody', () => {

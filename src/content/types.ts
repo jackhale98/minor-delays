@@ -19,7 +19,9 @@ export interface Line {
 	ends: [string, string];
 	timezone: string;
 	stations: Station[];
-	/** How many minutes along the line each station is, by the real timetable on a weekday. It's kept here because a station has to stay as hard as it is, whatever this week's trains do. */
+	/** The ids of the stations along each way its trains go, if it forks, in the same order as the list. A branch is one of its own, and has the stations it shares too. The one that's listed first is the one a tunnel leads into. */
+	runs?: string[][];
+	/** How many minutes along the line each station is, by the real timetable on a weekday. On a branch that's still counted from the start of the line. It's kept here because a station has to stay as hard as it is, whatever this week's trains do. */
 	minutes: number[];
 }
 

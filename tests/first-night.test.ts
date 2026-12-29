@@ -3,7 +3,7 @@ import { checkFight } from '../src/content/fight.ts';
 import { fightContent } from '../src/content/index.ts';
 import { overrun, STEP } from '../src/rules/fight.ts';
 import { report } from '../src/rules/report.ts';
-import { did, f, HOME, light, put, RIVET, run, start, stations, STILL } from './rules.ts';
+import { did, f, HOME, light, put, RIVET, run, start, stations, STILL, where } from './rules.ts';
 
 // A new game: home is dark, and she takes it back.
 
@@ -72,7 +72,7 @@ describe('the first night', () => {
 	});
 	test('any other station still lights itself when its last nest goes', () => {
 		const s = start(RIVET, { lights: true });
-		s.run.at = HOME + 1;
+		s.run.at = where(HOME + 1);
 		s.run.phase = 'fork';
 		s.getOff();
 		expect(f(s).kind).toBe('station');

@@ -16,7 +16,7 @@
 	const written = (size: number, family: string): Letters => { fonts; const { dot } = screen, font = `700 ${size}px ${family}`; return { size: size / dot, wide: (text) => { pen.font = font; return pen.measureText(text).width / dot; } }; };
 	const letters = $derived(written(em, FONT)), signs = $derived(written(big, SIGNS));
 	const alert = $derived(game.alert && game.content.shifts.alerts[game.alert.kind]!), trouble = $derived(troubled(game.line, game.alert));
-	const showing = $derived<Showing>({ up: map.up, home: game.home, lit: new Set(game.save.lit), camp: game.save.camp?.at ?? null, trouble });
+	const showing = $derived<Showing>({ up: map.up, home: game.home, lit: new Set(game.save.lit), camp: game.save.camp?.at.station ?? null, trouble });
 	/** What the names keep clear of. */
 	const busy = $derived.by((): Box[] => { const { dot } = screen; return [{ x: 0, y: 0, w: screen.left + 4 + button.width / dot, h: screen.top + 4 + button.height / dot }]; });
 	const shape = $derived(map.up ? close(system, screen, map.up, letters, game.home, screen.height - screen.bottom - (board ? board / screen.dot + 4 : 0), slide) : whole(system, screen));

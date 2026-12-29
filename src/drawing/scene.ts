@@ -10,6 +10,7 @@ import { bossIn, isBoss } from '../rules/boss.ts';
 import { atPlatform, safe, STEP } from '../rules/fight.ts';
 import { clamp } from '../rules/hits.ts';
 import type { Fight, Growth, Run, Shot, ThingHere } from '../rules/state.ts';
+import { ahead, trackOf } from '../rules/track.ts';
 import { Looming } from './boss.ts';
 import { Blaze } from './fire.ts';
 import { arrows, fill, filledAt, flood, openings, wading } from './beyond.ts';
@@ -99,17 +100,17 @@ export class Scene {
 
 	#enter(run: Run, here: Station): void {
 		const fight = run.fight!, room = this.content.rooms[fight.room]!;
-		const where: Where = { kind: fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, doors: room.doors ?? [], read: here.read, rider: here.rider, ...(fight.kind === 'beyond' && { theme: room.theme, ways: openings(this.content, run), end: room.fits === 'end', boss: bossIn(this.content, run.beyond!.place, fight.room) }) }, hour = fight.kind === 'car' ? hourOf(this.art, run.line, fight.open, here.sky) : null;
+		const where: Where = { kind: fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, doors: room.doors ?? [], read: here.read, rider: here.rider, ...(fight.kind === 'beyond' && { theme: room.theme, ways: openings(this.content, run), end: room.fits === 'end', boss: bossIn(this.content, run.beyond!.place, fight.room) }) }, hour = fight.kind === 'car' ? hourOf(this.art, run.at.line, fight.open, here.sky) : null;
 		this.#fight = fight;
 		this.#where = where;
-		this.#ride = fight.calm && Ride.drawn(this.art, run.line) ? new Ride(this.art, this.content, run, here.color, this.calm, here.sky, here.rider) : null;
+		this.#ride = fight.calm && Ride.drawn(this.art, run.at.line) ? new Ride(this.art, this.content, run, here.color, this.calm, here.sky, here.rider) : null;
 		this.#meets = [];
 		if (this.#ride) return;
 		this.#room = paintRoom(where, this.art.palette, this.#dressed = this.#sunny(this.dress(where, run), hour), this.art.things.scraps?.frames);
-		const id = carOf(run.line), view = fight.kind === 'car' ? this.art.views[id] : undefined;
-		this.#passing = view ? new Passing(this.art.palette, this.art.shades, this.art.places[id]!, view, hour, run.stations[run.at + (run.direction ? 1 : -1)] ?? '') : null;
+		const id = carOf(run.at.line), view = fight.kind === 'car' ? this.art.views[id] : undefined;
+		this.#passing = view ? new Passing(this.art.palette, this.art.shades, this.art.places[id]!, view, hour, ahead(trackOf(run), run.at.station, run.direction)[0] ?? '') : null;
 		this.#dim = hour?.dark ?? 1;
-		if (atPlatform(fight) && (this.#trains?.line !== run.line || this.#trains.width !== fight.width)) this.#trains = new Trains(this.art, this.content, run.line, here.color, fight.width, where.doors);
+		if (atPlatform(fight) && (this.#trains?.line !== run.at.line || this.#trains.width !== fight.width)) this.#trains = new Trains(this.art, this.content, run.at.line, here.color, fight.width, where.doors);
 		this.#trains?.clear();
 		this.#effects = new Effects(this.art);
 		this.#growing = new Growing(this.content, (t) => this.#tall(t));
@@ -366,7 +367,7 @@ export class Scene {
 	}
 	/** One lamp for each station on the line, lit for each one that is. When she's thrown the switch at home, its own is out. */
 	#board(run: Run, [left, top, wide]: number[], x: number, y: number): void {
-		const { sheet } = this.art.home, all = run.stations.length, on = run.stations.filter((id, i) => run.lit.includes(id) && (i !== run.home || this.#fight!.kind === 'home')).length, few = all <= 13, pitch = few ? 5 : 3, across = all > 22 ? Math.ceil(all / 2) : all;
+		const { sheet } = this.art.home, { stations } = trackOf(run), all = stations.length, on = stations.filter((id) => run.lit.includes(id) && (id !== run.home || this.#fight!.kind === 'home')).length, few = all <= 13, pitch = few ? 5 : 3, across = all > 22 ? Math.ceil(all / 2) : all;
 		const from = x + left! + Math.floor((wide! - across * pitch + (few ? 1 : 0)) / 2), down = y + top!;
 		if (!few) block(this.#g, '#04161b', from - 1, all > 22 ? down - 1 : down, across * pitch + 1, all > 22 ? 7 : 4);
 		for (let i = 0; i < all; i++) sheet[`booth-lamp-${i < on ? 'on' : 'off'}${few ? '' : '-small'}`]!.rows.forEach((row, j) => [...row].forEach((c, k) => block(this.#g, this.art.palette[c]!, from + (i % across) * pitch + k, down + (few ? 0 : all > 22 ? Math.floor(i / across) * 3 : 1) + j, 1, 1)));

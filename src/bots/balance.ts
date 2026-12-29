@@ -1,4 +1,4 @@
-import { fightContent, home, lines } from '../content/index.ts';
+import { fightContent, home, lines, rails } from '../content/index.ts';
 import type { FightContent } from '../rules/content.ts';
 import { Shift } from '../rules/shift.ts';
 import { type Sale, shelf } from '../rules/shop.ts';
@@ -24,7 +24,7 @@ export interface Tally { weapon: string; kind: string; to: string; stops: number
 export function tally(weapon: string, target: number, shifts: number, { kind = 'day', load = 'busy', bought = 'nothing', content = fightContent as FightContent, places = folder.places } = {}): Tally {
 	const owns = owned(content, bought, weapon), results: Result[] = Array.from({ length: shifts }, (_, i) => {
 		const seed = 1000 * target + i;
-		return play(Shift.start(content, { seed, weapon, kind, line: folder.line.id, stations, minutes: folder.line.minutes, places, home: stations[HOME]!, lit: [stations[HOME]!], owns }), target, new Bot(seed + 7), 120, load, kind === 'owl', true);
+		return play(Shift.start(content, { seed, weapon, kind, lines: { [folder.line.id]: { ...rails(folder), places } }, line: folder.line.id, home: stations[HOME]!, lit: [stations[HOME]!], owns }), target, new Bot(seed + 7), 120, load, kind === 'owl', true);
 	});
 	const hurtBy: Record<string, number> = {};
 	for (const r of results) for (const [by, n] of Object.entries(r.hurtBy)) hurtBy[by] = (hurtBy[by] ?? 0) + n;
