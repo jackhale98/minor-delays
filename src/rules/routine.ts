@@ -2,7 +2,7 @@ import type { RoutinePart } from './content.ts';
 import { climbIn } from './growth.ts';
 import { aloft } from './habits.ts';
 import { apart, die, gift, hit, say } from './hits.ts';
-import type { Doorway, Growth, Sim } from './state.ts';
+import type { Alongside, Doorway, Growth, Sim } from './state.ts';
 import { loosen, roll } from './surroundings.ts';
 
 // What a car does of its own accord, whoever's aboard: its doors open, and trains go by on the next track. Which of it happens, how often
@@ -11,8 +11,8 @@ import { loosen, roll } from './surroundings.ts';
 
 /** How far to each side of its middle an open doorway goes. What's lost its footing this near it is drawn out by this much, and how close to the wall it's gone. Then how fast counts as knocked off its feet. */
 export const DOORWAY = { half: 17, beside: 14, deep: 38, pull: 900, gone: 6, knocked: 45 };
-/** How near something has to be to go and stand in a doorway, how near counts as standing in it, how long the doors take to close once it isn't, and how many times longer the rest take to squeeze by it. */
-const HOLD = { near: 60, at: 9, closes: 1, slows: 4 };
+/** How near something has to be to go and stand in a doorway, how near counts as standing in it, and how long the doors take to close once it isn't. How many seconds of it they put up with, and how many times longer the rest take to squeeze by. */
+const HOLD = { near: 60, at: 9, closes: 1, most: 9, slows: 4 };
 /** Nothing new starts, or climbs in, this close to the end of a ride. */
 const LAST = 3;
 /** How long a train takes to go by. */
@@ -25,7 +25,7 @@ export const atDoorway = ({ fight: { doorway: d, top } }: Pick<Sim, 'fight'>, at
 /** The doorway it would rather stand in than go after her. */
 export function post(s: Sim, e: Growth): { x: number; y: number; at: boolean } | null {
 	const d = s.fight.doorway;
-	if (!d || d.warns > 0 || !s.content.enemies[e.kind]!.holds || (d.by !== undefined && d.by !== e.id)) return null;
+	if (!d || d.warns > 0 || d.holds <= 0 || !s.content.enemies[e.kind]!.holds || (d.by !== undefined && d.by !== e.id)) return null;
 	const spot = inside(s, d), far = apart(e, spot);
 	return far < HOLD.near ? { ...spot, at: far < HOLD.at } : null;
 }
@@ -47,38 +47,52 @@ export function lurch(s: Sim, way: 1 | -1, braced: (e: Growth) => boolean = () =
 
 type Part<K extends RoutinePart['do']> = Extract<RoutinePart, { do: K }>;
 type Clock = Sim['fight']['routine'][number];
-/** How each part starts, when it's time. */
-const START: { [K in RoutinePart['do']]: (s: Sim, part: Part<K>, clock: Clock, i: number) => void } = {
-	// From the front of the train to the back, so whoever's seen one knows which is next.
-	doors({ run, fight }, part, { turn }, i) {
-		const n = fight.exits.length, at = turn % n;
-		fight.doorway = { x: fight.exits[run.direction ? n - 1 - at : at]!, warns: part.warns, left: part.open, next: 0.25, part: i };
+/** What each part is: whether it's still at it, whether she's only been warned of it so far, how it starts when it's time, and what it does from then until it's over. A new one goes here and in RoutinePart. */
+const PARTS: { [K in RoutinePart['do']]: { busy: (s: Sim) => boolean; coming: (s: Sim) => boolean; start: (s: Sim, part: Part<K>, clock: Clock, i: number) => void; step: (s: Sim, dt: number) => void } } = {
+	doors: {
+		busy: ({ fight }) => !fight.exits.length || !!fight.doorway,
+		coming: ({ fight }) => !!fight.doorway && fight.doorway.warns > 0,
+		// From the front of the train to the back, so whoever's seen one knows which is next.
+		start(s, part, { turn }, i) {
+			const { run, fight } = s, n = fight.exits.length, at = turn % n, x = fight.exits[run.direction ? n - 1 - at : at]!;
+			fight.doorway = { x, warns: part.warns, left: part.open, next: 0.25, came: 0, holds: HOLD.most, part: i };
+			say(s, { type: 'chime', x, y: fight.top });
+		},
+		step(s, dt) { if (s.fight.doorway) doorway(s, s.fight.doorway, dt); }
 	},
-	// The first comes the other way, and the next from behind.
-	passes(s, part, { turn }) {
-		const ahead = s.run.direction ? 1 : -1, way = turn % 2 ? ahead : -ahead as 1 | -1;
-		s.fight.alongside = { way: way as 1 | -1, left: part.warns, of: part.warns };
-		say(s, { type: 'nears', way: way as 1 | -1, x: s.fight.player.x, y: s.fight.player.y });
+	passes: {
+		busy: ({ fight }) => !!fight.alongside,
+		coming: ({ fight }) => !!fight.alongside && fight.alongside.left > 0,
+		// The first comes the other way, and the next from behind.
+		start(s, part, { turn }) {
+			const ahead = s.run.direction ? 1 : -1, way = turn % 2 ? ahead : -ahead as 1 | -1;
+			s.fight.alongside = { way, left: part.warns, of: part.warns };
+			say(s, { type: 'nears', way, x: s.fight.player.x, y: s.fight.player.y });
+		},
+		step(s, dt) { if (s.fight.alongside) alongside(s, s.fight.alongside, dt); }
 	}
 };
 const speak = (s: Sim, says: string) => say(s, { type: 'voice', says, x: s.fight.player.x, y: s.fight.player.y });
 
+/** Whether there's a warning up. She's only ever told about one thing at a time. */
+export const warned = (s: Sim): boolean => s.fight.braking > 0 || s.fight.routine.some((c) => PARTS[c.part.do].coming(s));
+
 export function routine(s: Sim, dt: number): void {
 	const { fight } = s;
 	fight.routine.forEach((clock, i) => {
-		const { part } = clock, busy = part.do === 'doors' ? !fight.exits.length || !!fight.doorway : !!fight.alongside;
-		// Counted from when the last one was over. It waits for the brakes, or there'd be two warnings at once.
-		if (busy || (clock.wait -= dt) > 0 || fight.braking > 0 || fight.left < LAST + part.warns) return;
-		(START[part.do] as (s: Sim, part: RoutinePart, clock: Clock, i: number) => void)(s, part, clock, i);
+		const { part } = clock, { busy, start } = PARTS[part.do] as { busy: (s: Sim) => boolean; start: (s: Sim, part: RoutinePart, clock: Clock, i: number) => void };
+		// Counted from when the last one was over.
+		if (busy(s) || (clock.wait -= dt) > 0 || warned(s) || fight.left < LAST + part.warns) return;
+		start(s, part, clock, i);
 		clock.wait = part.every;
 		clock.turn++;
 		speak(s, part.says);
-		if (fight.doorway && part.do === 'doors') say(s, { type: 'chime', x: fight.doorway.x, y: fight.top });
 	});
-	if (fight.doorway) doorway(s, fight.doorway, dt);
-	const a = fight.alongside;
-	if (!a) return;
-	const before = a.left;
+	for (const what of new Set(fight.routine.map((c) => c.part.do))) PARTS[what].step(s, dt);
+}
+
+function alongside(s: Sim, a: Alongside, dt: number): void {
+	const { fight } = s, before = a.left;
 	a.left -= dt;
 	if (before > 0 && a.left <= 0) {
 		say(s, { type: 'passes', way: a.way, x: fight.player.x, y: fight.player.y });
@@ -90,12 +104,18 @@ export function routine(s: Sim, dt: number): void {
 function doorway(s: Sim, d: Doorway, dt: number): void {
 	const { fight, content } = s, part = fight.routine[d.part]!.part as Part<'doors'>;
 	if (d.warns > 0) { if ((d.warns -= dt) <= 0) say(s, { type: 'opens', x: d.x, y: fight.top }); return; }
-	const spot = inside(s, d), holder = fight.growth.filter((e) => content.enemies[e.kind]!.holds && e.health > 0 && !e.asleep && e.stun <= 0 && apart(e, spot) < HOLD.at).sort((a, b) => apart(a, spot) - apart(b, spot))[0];
-	if (holder && !d.asked) { d.asked = true; speak(s, part.held); }
+	const spot = inside(s, d), holder = d.holds <= 0 ? undefined : fight.growth.filter((e) => content.enemies[e.kind]!.holds && e.health > 0 && !e.asleep && e.stun <= 0 && apart(e, spot) < HOLD.at).sort((a, b) => apart(a, spot) - apart(b, spot))[0];
+	if (holder) {
+		// It's the first of the lot to get in, and nobody gets by it straight away. That's her chance.
+		if (!d.asked && !warned(s)) { d.asked = true; speak(s, part.held); }
+		if (d.holds === HOLD.most) d.next = Math.max(d.next, part.comes * HOLD.slows);
+		// It lets go in the end, and comes after her with the rest.
+		d.holds -= dt;
+		d.left = Math.max(d.left, HOLD.closes);
+	}
 	d.by = holder?.id;
 	d.left -= dt;
-	if (holder) d.left = Math.max(d.left, HOLD.closes);
-	if ((d.next -= dt) <= 0 && fight.left > LAST) { d.next = part.comes * (holder ? HOLD.slows : 1); climbIn(s, d.x, fight.top + 7, part.joins); }
+	if ((d.next -= dt) <= 0 && d.holds > 0 && fight.left > LAST) { d.next = part.comes * (holder ? HOLD.slows : 1); climbIn(s, d.x, fight.top + 7, part.joins, !d.came++, !!holder); }
 	for (const e of [...fight.growth]) {
 		if (e.health <= 0 || e.asleep || content.enemies[e.kind]!.rooted || aloft(s, e) || (e.stun <= 0 && (Math.hypot(e.vx, e.vy) < DOORWAY.knocked || e.vy > DOORWAY.knocked))) continue;
 		const off = Math.abs(e.x - d.x), deep = e.y - fight.top;

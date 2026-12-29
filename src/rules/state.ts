@@ -96,7 +96,7 @@ export interface ThingHere {
 	left: number | null;
 	/** Water only: seconds until the current in it goes off, and until it can carry it again. */
 	live: number | null; spent: number;
-	/** Lit things only: whether the train has said to leave it alone. */
+	/** Lit things only: this is the one the train has said to leave alone. It says so once a ride. */
 	asked?: boolean;
 	/** Lit things only: the growth feeding from it, and for how many seconds so far. While it's dark, `spent` is how long until it isn't. */
 	by?: number; fed?: number;
@@ -140,8 +140,8 @@ export type Outcome = 'arrived' | 'lit' | 'steady' | 'down' | 'walked-down' | 'w
 /** What a stretch of the line is like: what its rooms are made of, what each kind of growth has on, and how often each twist turns up. */
 export interface Here { open: boolean; madeOf: Record<string, string>; wears: Record<string, string | Worn>; twists: Record<string, number>; /** What its cars do of their own accord. */ routine: RoutinePart[] }
 
-/** A pair of side doors that's about to open, or has. `warns` is how long until it does, `left` how long until it closes, `next` until something else climbs in, and `by` the growth that's holding it. */
-export interface Doorway { x: number; warns: number; left: number; next: number; part: number; by?: number; /** The train has asked it to move. */ asked?: boolean }
+/** A pair of side doors that's about to open, or has. `warns` is how long until it does, `left` how long until it closes, `next` until something else climbs in, `came` how many times something has, `by` the growth that's holding it, and `holds` how long anything still can. */
+export interface Doorway { x: number; warns: number; left: number; next: number; came: number; holds: number; part: number; by?: number; /** The train has asked it to move. */ asked?: boolean }
 /** A train on the next track: which way it's going, and how long until it's beside her. Less than nothing is how long it's been going by. */
 export interface Alongside { way: 1 | -1; left: number; of: number }
 

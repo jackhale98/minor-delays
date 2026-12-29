@@ -42,11 +42,37 @@ describe('the doors', () => {
 		expect([p.thrown, s.run.health]).toEqual([0, health]);
 	});
 	test('whatever holds a doorway keeps it open, and the train only asks it once', () => {
-		const s = open(), holder = put(s, 'door-holder', f(s).doorway!.x + 6, f(s).top + 14, { stun: 0 }), all = run(s, 9);
+		const s = open(), holder = put(s, 'door-holder', f(s).doorway!.x + 6, f(s).top + 14, { stun: 0 }), all = run(s, 6);
 		expect([did(all, 'shuts'), all.filter((h) => h.type === 'voice' && h.says === 'Move.').length, f(s).doorway!.by]).toEqual([0, 1, holder.id]);
 		holder.health = 0;
 		f(s).growth = [];
 		expect(did(run(s, 1.5), 'shuts')).toBe(1);
+	});
+	test('it lets go in the end, and then they shut and it comes after her', () => {
+		const s = open(), holder = put(s, 'door-holder', f(s).doorway!.x, f(s).top + 8, { stun: 0 });
+		f(s).player.safe = 1e6;
+		expect(did(run(s, 14, (t) => ({ x: Math.sin(t * 9), y: 0 })), 'shuts')).toBe(1);
+		expect(f(s).growth).toContain(holder);
+		expect(holder.y).toBeGreaterThan(f(s).top + 30);
+	});
+	test('go for it as soon as it\'s there, from anywhere in the car, and no more than two others are in', () => {
+		for (const part of [...lines.values()].flatMap((l) => l.places.flatMap((p) => p.routine ?? []))) for (const from of [[14, 0.98], [14, 0.1], [434, 0.98], [434, 0.1]] as const) for (let turn = 0; turn < 3; turn++) {
+			if (part.do !== 'doors') continue;
+			const s = car(part), { top, bottom } = f(s);
+			f(s).routine[0]!.turn = turn;
+			run(s, part.first + 0.1, (t) => ({ x: Math.sin(t * 9), y: 0 }));
+			Object.assign(f(s).player, { x: from[0], y: top + (bottom - top) * from[1] });
+			while (f(s).doorway!.warns > 0) run(s, 1 / 60, { x: 0.01, y: 0 });
+			// It's always the first in, if it's coming at all.
+			f(s).growth = [];
+			f(s).coming = [];
+			f(s).doorway!.came = 1;
+			const holder = put(s, 'door-holder', f(s).doorway!.x, top + 8, { stun: 0, health: 1e6 }), inside: number[] = [];
+			f(s).player.safe = 1e6;
+			for (let i = 0; i < 60 * 9 && Math.hypot(holder.x - f(s).player.x, holder.y + 40 - f(s).player.y) > 12; i++) for (const h of run(s, 1 / 60, () => { const p = f(s).player, dx = holder.x - p.x, dy = holder.y + 40 - p.y, d = Math.hypot(dx, dy); return { x: dx / d, y: dy / d }; })) if (h.type === 'spawn' && h.id !== holder.id && Math.abs(h.x - holder.x) < 20) inside.push(h.id);
+			expect(f(s).doorway?.by).toBe(holder.id);
+			expect(inside.length).toBeLessThanOrEqual(2);
+		}
 	});
 });
 
@@ -79,6 +105,30 @@ describe('a screen', () => {
 		expect(did(all, 'flash')).toBe(1);
 		expect(e.fed).toBeUndefined();
 	});
+});
+
+test('the train only says to leave the screens alone once a ride', () => {
+	const s = car(), says = () => { const e = put(s, 'crawler', 190, f(s).top + 12, { stun: 0 }), all = run(s, 3, (t) => ({ x: Math.sin(t * 9), y: 0 })); f(s).growth = []; for (const t of f(s).things) t.spent = 0; return [did(all, 'fed'), did(all, 'voice'), e.fed! > 1]; };
+	thing(s, 'screen', 200, f(s).top + 2);
+	thing(s, 'screen', 420, f(s).top + 2);
+	Object.assign(f(s).player, { x: 40, y: f(s).bottom - 6 });
+	expect([says(), says()]).toEqual([[1, 1, true], [1, 0, true]]);
+});
+
+test('she\'s only ever warned of one thing at a time', () => {
+	for (let first = 0.5; first < 6; first += 0.5) {
+		const s = car({ ...DOORS, first: 1 }, { ...PASSES, first }), { exits } = f(s);
+		expect(exits.length).toBeGreaterThan(1);
+		for (let i = 0; i < 60 * 20; i++) { run(s, 1 / 60); expect(+(f(s).doorway !== null && f(s).doorway!.warns > 0) + +(f(s).alongside !== null && f(s).alongside!.left > 0) + +(f(s).braking > 0)).toBeLessThan(2); }
+	}
+});
+
+test('the brakes on the way wait until she\'s been told about the doors', () => {
+	const s = car({ ...DOORS, comes: 1e6 });
+	run(s, 1.2);
+	f(s).jolt = -1;
+	expect([f(s).doorway!.warns > 0, did(run(s, 0.4), 'warning')]).toEqual([true, 0]);
+	expect(did(run(s, 1), 'warning')).toBe(1);
 });
 
 describe('a train on the next track', () => {

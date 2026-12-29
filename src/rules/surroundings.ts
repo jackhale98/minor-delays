@@ -1,6 +1,7 @@
 import type { Box, Touch } from './content.ts';
 import { aloft } from './habits.ts';
 import { apart, arc, clamp, gift, hit, hurt, say, wake } from './hits.ts';
+import { warned } from './routine.ts';
 import type { Growth, Sim, ThingHere } from './state.ts';
 
 // What happens when a hit meets the place it lands in:
@@ -48,7 +49,7 @@ export function flash(s: Sim, at: { x: number; y: number }, reach = 0): void {
 	for (const t of s.fight.things) {
 		const { flashes } = thing(s, t);
 		if (!flashes || t.spent > 0 || apart(t, at) >= flashes.near + reach) continue;
-		Object.assign(t, { spent: flashes.rests, by: undefined, fed: undefined, asked: false });
+		Object.assign(t, { spent: flashes.rests, by: undefined, fed: undefined });
 		say(s, { type: 'flash', x: t.x, y: t.y, size: flashes.reach });
 		for (const e of s.fight.growth) if (e.health > 0 && !aloft(s, e) && apart(e, t) < flashes.reach + s.content.enemies[e.kind]!.size) { wake(s, e); e.stun = Math.max(e.stun, flashes.stun); }
 	}
@@ -72,11 +73,11 @@ function feedOn(s: Sim, t: ThingHere, dt: number): void {
 		return;
 	}
 	if (apart(at, under(t)) >= FEED.at) { t.fed = undefined; return; }
-	if (!t.asked) { t.asked = true; say(s, { type: 'voice', says: feeds.says, x: t.x, y: t.y }); }
+	if (!things.some((o) => o.asked) && !warned(s)) { t.asked = true; say(s, { type: 'voice', says: feeds.says, x: t.x, y: t.y }); }
 	if ((t.fed = (t.fed ?? 0) + dt) < feeds.takes) return;
 	const more = at.full * feeds.health;
 	Object.assign(at, { fed: feeds.speed, full: at.full + more, health: at.health + more });
-	Object.assign(t, { spent: flashes?.rests ?? 10, by: undefined, fed: undefined, asked: false });
+	Object.assign(t, { spent: flashes?.rests ?? 10, by: undefined, fed: undefined });
 	say(s, { type: 'fed', id: at.id, kind: at.kind, x: at.x, y: at.y });
 }
 

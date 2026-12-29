@@ -100,11 +100,11 @@ export function wave(s: Sim, count: number): void {
 	}
 }
 
-/** One climbs in through an open door. Nothing that hangs from the rail does, and never two that would hold it open. */
-export function climbIn(s: Sim, x: number, y: number, more: readonly ({ enemy: string } & Found)[] = []): void {
-	const { enemies } = s.content, held = [...s.fight.growth, ...s.fight.coming].some((e) => enemies[e.kind]!.holds);
+/** One climbs in through an open door. Nothing that hangs from the rail does. Something that would hold it open only does if it `can`, and never while there's another about. The small ones come one at a time if it's a `squeeze`. */
+export function climbIn(s: Sim, x: number, y: number, more: readonly ({ enemy: string } & Found)[] = [], can = true, squeeze = false): void {
+	const { enemies } = s.content, held = !can || [...s.fight.growth, ...s.fight.coming].some((e) => enemies[e.kind]!.holds);
 	const kind = roomy(s) ? pick(s.run, mix(s, more).filter(([id]) => enemies[id]!.needs !== 'rail' && !(held && enemies[id]!.holds))) : undefined;
-	if (kind) s.fight.coming.push({ kind, x: x + between(s.run, -6, 6), y, left: 0.35, ...((enemies[kind]!.comes ?? 1) > 1 && { more: enemies[kind]!.comes! - 1 }) });
+	if (kind) s.fight.coming.push({ kind, x: x + between(s.run, -6, 6), y, left: 0.35, ...(!squeeze && (enemies[kind]!.comes ?? 1) > 1 && { more: enemies[kind]!.comes! - 1 }) });
 }
 
 /** What each behavior does in a moment: it returns the way it wants to walk, at what speed. */

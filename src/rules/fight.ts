@@ -4,7 +4,7 @@ import { bring, live, spits, swell, wave } from './growth.ts';
 import { apart, arc, clamp, gift, hit, hurt, say } from './hits.ts';
 import { carsOf, wayRound } from './cars.ts';
 import { random } from './random.ts';
-import { atDoorway, lurch, routine } from './routine.ts';
+import { atDoorway, lurch, routine, warned } from './routine.ts';
 import type { Fight, Input, Outcome, Player, Run, Sim, Trouble } from './state.ts';
 import { clearOf, flash, inWater, keepOut, place, shockAt, surroundings, WALL } from './surroundings.ts';
 import { fixing } from './finds.ts';
@@ -228,8 +228,8 @@ const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> =
 			const doors = fight.routine.find((c) => c.part.do === 'doors')?.part;
 			wave(s, swell(s, doors?.do === 'doors' ? doors.inside : 1));
 		}
-		// Where trains go by, that's jolt enough.
-		if (fight.jolt !== null && gone > fight.jolt) { fight.jolt = null; if (!fight.routine.some((c) => c.part.do === 'passes')) warn(s); }
+		// Where trains go by, that's jolt enough. It waits its turn if she's being warned of something else.
+		if (fight.jolt !== null && gone > fight.jolt && !warned(s)) { fight.jolt = null; if (!fight.routine.some((c) => c.part.do === 'passes')) warn(s); }
 		routine(s, dt);
 		if (fight.left < 1 && !fight.stopping) { fight.stopping = true; warn(s); }
 		if (fight.left < -0.6 && !fight.growth.length && !fight.coming.length) finish(s, 'arrived', 0.5);
