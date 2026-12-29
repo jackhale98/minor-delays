@@ -1,0 +1,33 @@
+{
+  "car": {
+    "width": 448,
+    "floor": ["floor-new"],
+    "ways": [
+      ["end-left", "bay", "door", "bay", "door", "bay", "door", "cab", "end-right"],
+      ["end-left", "cab-left", "door", "bay", "door", "bay", "door", "bay", "end-right"]
+    ],
+    "lamps": {"bay": "lamp", "cab": "lamp", "cab-left": "lamp", "door": "lamp-door"},
+    "kinds": {
+      "blackout": {
+        "rooms": ["car-blackout"],
+        "events": ["screen+in-screen-low@bay", "screen-right+in-screen-right@bay", "door-held+in-door@door"],
+        "worn": ["screen+in-screen", "screen-right+in-screen-hand", "wide", "folded+in-box", "folded"],
+        "plain": ["wide", "screen", "screen-right"],
+        "doors": ["door", "door-sticker", "door-plain"],
+        "growth": ["in-dome", "in-heater", "in-dome-two", "in-seat"],
+        "also": [[{"draw": "sign", "x": 248, "y": 2}], [{"draw": "sign", "x": 128, "y": 2}]],
+        "works": 1
+      },
+      "ordinary": {
+        "events": ["screen+in-screen-low@bay", "screen-right+in-screen-right@bay", "door-held+in-door@door"],
+        "worn": ["screen+in-screen", "screen-right+in-screen-hand", "wide", "folded+in-box", "folded"],
+        "plain": ["wide", "screen", "screen-right"],
+        "doors": ["door", "door-sticker", "door-plain"],
+        "growth": ["in-dome", "in-heater", "in-dome-two", "in-seat"],
+        "also": [[{"draw": "sign", "x": 248, "y": 2}], [{"draw": "sign", "x": 128, "y": 2}]],
+        "works": 10,
+        "light": {"bright": true}
+      }
+    }
+  }
+}

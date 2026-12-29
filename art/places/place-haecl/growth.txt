@@ -1,0 +1,59 @@
+# Haymarket before the lights come on. The growth is in whatever has power, or a gap to look out of. All of it goes when she lights
+# the station. A stand-in: the owner hasn't seen it.
+
+[g-crowd]
+only dark
+...ddddd....
+..ddddddd...
+.ddhhdhhdd..
+.ddhhdhhdd..
+.ddddddddd..
+.dddddddddd.
+.ddddddddddd
+
+[g-gap]
+only dark
+................
+.....pddddd.....
+...pddddddddd...
+..pddddddddddd..
+..pddhhdddhhdd..
+.ppddhhdddhhddd.
+.pdddddddddddddd
+.pdddddddddddddd
+pddddddddddddddd
+pdd.dddddddd.pdd
+pdd..........pdd
+pdd...........pd
+.pd...........pd
+.p............p.
+
+[g-gap-shy]
+only dark
+...............
+...............
+...............
+...............
+...............
+........hh..hh.
+........hh..hh.
+
+[g-sign]
+only dark
+......pdddddd.............
+...pdddddddddddddd........
+.pdddddddddddddddddddd....
+pddddkkkddddkkkddddddddddd
+pddddddddddddddddddddddddd
+.pdd..pddd....pdd....pddd.
+..pd...pd......p......pd..
+..p....p...............p..
+
+[g-speaker]
+only dark
+..ddddd..
+.dhhdhhd.
+.dhhdhhd.
+.ddddddd.
+..pd.pd..
+..p...p..
