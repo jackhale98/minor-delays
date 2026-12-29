@@ -79,7 +79,7 @@ export function everywhere(part: (room: Room) => Part): void {
 					Object.assign(fight, { growth: [], coming: [] });
 					// The first time she's home there's a switch to throw.
 					if (kind === 'station' && lights) { Object.assign(fight.player, { x: lights.x, y: lights.y }); s.throwSwitch(); }
-					s.step(ride || kind === 'station' ? paces(t) : kind === 'tunnel' ? { x: s.run.direction ? 1 : -1, y: 0 } : { x: 0, y: -1, doors: 2 });
+					s.step(ride || kind === 'station' ? paces(t) : kind === 'tunnel' ? { x: s.run.direction ? 1 : -1, y: 0 } : kind === 'passage' ? { x: fightContent.rooms[room]!.leads!.left ? -1 : 1, y: 0 } : { x: 0, y: -1, doors: 2 });
 				}
 				expect([room, fight.over !== null, fight.over === 'down']).toEqual([room, true, false]);
 				if (ride) expect(t, room).toBeLessThan(25);

@@ -4491,3 +4491,71 @@ describe('shuttle buses', () => {
 		expect(await reads('Hud', game)).not.toMatch(SAID);
 	});
 });
+
+describe('a room for another line', () => {
+	const hers = () => JSON.parse(kept.get('minor-delays.save')!) as Save;
+	/** Holds up at the foot of an arch until she's somewhere else. */
+	const into = async (game: Game, { x, y }: { x: number; y: number }) => {
+		const { fight } = game.run!, { room } = fight!;
+		Object.assign(fight!.player, { x, y: y + 12 });
+		game.controls.key('KeyW', true);
+		await until(() => game.run!.fight!.room !== room, 3);
+		game.controls.key('KeyW', false);
+		await wait(0.2);
+	};
+	/** Through the first passage there is, to the room at the other end. */
+	const across = async (game: Game) => {
+		const { id } = game.passages[0]!, { back, leads } = game.content.rooms[id]!, first = game.run!.fight!.room;
+		await into(game, Object.values(leads!).find((l) => l.room === first)!);
+		expect([game.run!.fight!.room, game.safe, game.away, game.begun, game.board, game.switchable]).toEqual([id, true, false, false, [], false]);
+		await into(game, { x: back!, y: game.run!.fight!.top });
+	};
+	test('it\'s shut in the game itself, until something opens the way', async () => {
+		const game = await open(NOON), { id } = game.passages[0]!;
+		expect([game.run!.opened, hers().won ?? []]).toEqual([[], []]);
+		game.unlock(id);
+		expect([game.run!.opened, hers().opened]).toEqual([[id], [id]]);
+		await across(game);
+		expect(game.run!.fight!.kind).toBe('station');
+	});
+	test('going down in there costs nothing, and she comes to by her tent', async () => {
+		const game = await open(NOON), owns = () => { const { lit, purse, has, tools, owns: bought, read } = hers(); return structuredClone({ lit, purse, has, tools, bought, read, skips: game.skips }); };
+		Object.assign(game.save, { purse: { cents: 275, tickets: { 2: 1 } }, has: Object.keys(game.content.keeps).slice(0, 2), tools: Object.keys(game.content.tools).slice(0, 1) });
+		game.goThrough(game.passages[0]!.id);
+		const was = owns();
+		expect(was).toMatchObject({ purse: { cents: 275 }, tools: [expect.any(String)] });
+		await across(game);
+		expect([game.title, game.board, game.away, game.line.id === LINE]).toEqual(['Nests', [], false, false]);
+		Object.assign(game.run!.fight!, { over: 'down', ending: 0 });
+		await until(() => game.screen === 'end', 5);
+		expect(await reads('Between', game)).toMatch(`The ${game.line.name} is still dark`);
+		game.settled = true; game.quit();
+		const { player, room } = game.run!.fight!, { wakes } = game.content.rooms[room]!;
+		expect([game.line.id, game.safe, game.run!.health, { x: player.x, y: player.y }]).toEqual([LINE, true, game.run!.full, wakes]);
+		expect(owns()).toEqual(was);
+	});
+	test('it\'s hers as soon as the lights are on, its trains come there, and coming home on one brings her back to it', async () => {
+		const game = await open(NOON);
+		game.goThrough(game.passages[0]!.id);
+		await across(game);
+		game.run!.fight!.growth = [];
+		await until(() => !!hers().won?.length, 6);
+		await until(() => game.screen === 'lit', 6);
+		game.settled = true; game.resume();
+		await wait(1);
+		const { room } = game.run!.fight!, line = lines.get(game.line.id)!.line, ends = [line.stations[0]!.name, line.stations.at(-1)!.name];
+		expect([game.safe, line.id === LINE, hers().won]).toEqual([true, false, [room]]);
+		expect(game.board.length).toBeGreaterThan(0);
+		for (const { to } of game.board) expect(ends).toContain(to);
+		await ride(game);
+		await finish(game);
+		Object.assign(game.run!, { phase: 'over', end: 'home', at: { ...game.run!.at, station: HOME } });
+		game.resume();
+		await until(() => game.screen === 'end', 3);
+		game.settled = true; game.quit();
+		expect([game.run!.fight!.room, game.line.id]).toEqual([room, line.id]);
+		// Another day starts in the first room, and this one's still hers.
+		const again = await open(NOON);
+		expect([again.line.id, again.run!.won]).toEqual([LINE, expect.arrayContaining([room])]);
+	});
+});
