@@ -68,6 +68,8 @@ describe('the server', () => {
 	});
 	test('counts up each day once it\'s over, and keeps the counts when the trips have gone', async () => {
 		const trips = Array.from({ length: 12 }, (_, i) => ({ ...trip(i, i % 2 ? COIL : RIVET), lit: i % 3 })), put = db.prepare('INSERT INTO reports (id, day, balance, report) VALUES (?, ?, ?, ?)');
+		const eased = trips[0]!.rooms.find((r) => r.lost > 0) ?? trips[0]!.rooms[0]!;
+		eased.less = 0.25;
 		trips.forEach((r, i) => put.run(`y${i}`, '2026-01-01', 'old', JSON.stringify(r)));
 		put.run('t', today, 'new', JSON.stringify(trips[0]));
 		db.exec("INSERT INTO versions (balance, since, made) VALUES ('old', '2026-01-01', 'a'), ('older', '2025-01-01', 'b')");
@@ -83,6 +85,8 @@ describe('the server', () => {
 			for (const { which, trips: n } of count(what)) expect(n).toBe(all.filter((id) => id === which).length);
 		}
 		expect(sum(count('hurt').map((c) => c['amount'] as number))).toBeCloseTo(sum(trips.flatMap((r) => Object.values(r.hurtBy))), 0);
+		expect(count('room').find((c) => c['which'] === `${eased.room}/switched`)).toMatchObject({ trips: 1, amount: Math.round(eased.lost * 10) / 10 });
+		expect(count('room').find((c) => c['which'] === eased.room)?.['trips'] ?? 0).toBe(trips.flatMap((r) => r.rooms).filter((r) => r.room === eased.room).length - 1);
 		const before = db.prepare('SELECT * FROM summaries').all();
 		db.exec("DELETE FROM reports WHERE day = '2026-01-01'");
 		await worker.scheduled(null, { REPORTS, SITE: SITE('new') });

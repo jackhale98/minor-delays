@@ -302,6 +302,7 @@ export class Shift {
 		}
 		const length = this.lasts(each.reduce((sum, s) => sum + s, 0));
 		enter(content, run, this.carRoom(), stretch, { length, left: length, nextWave: 1.2, load: load.growth * (1 - prize.less), jolt: length * between(run, 0.35, 0.6) });
+		if (prize.less) run.log.rooms.at(-1)!.less = prize.less;
 	}
 	/** The live feed answered just after the doors closed: the ride gets its real length. Ignored once it's under way. */
 	retime(seconds: number): void {

@@ -185,6 +185,10 @@ describe('along the line', () => {
 		expect(f(ride('live')).shorts).toBe(true);
 		expect(f(ride('dark')).dark).toBe(0.9);
 	});
+	test('a car she\'s made easier at the switchboard is written down as one', () => {
+		const rode = (cleared: number) => { const s = start(RIVET); board(s, { load: 'packed', cleared }); return s.run.log.rooms.at(-1)!; };
+		expect([rode(0).less, rode(0.5).less, rode(1).less]).toEqual([undefined, 0.15, 0.25]);
+	});
 	test('a floor that shorts out warns you first, then hurts', () => {
 		const s = empty();
 		Object.assign(f(s), { shorts: true, nextSpark: 1e6 });

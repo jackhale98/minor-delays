@@ -85,7 +85,7 @@ export function goIn(content: FightContent, run: Run, room: string, by: Way | nu
 		}
 	}
 	fight.nests = fight.growth.filter((e) => e.nest).length;
-	if (r.fits === 'end' && burnt(run)) calm(s);
+	if (burnt(run)) calm(s);
 	if (r.fits !== 'end' || beaten(content, run)) lie(s); else settle(s);
 	return s;
 }

@@ -17,8 +17,8 @@ const COUNTS: Record<string, { which: string; amount?: string; from?: string }> 
 	// A lit station where she sorted out a real alert.
 	fixed: { which: 'e.value', from: each('fixed') },
 	offered: { which: 'o.value', from: `${each('choices')}, json_each(e.value, '$.offered') AS o` }, took: { which: "json_extract(e.value, '$.took')", from: each('choices') },
-	// Health lost.
-	hurt: { which: 'e.key', amount: 'e.value', from: each('hurtBy') }, room: { which: "json_extract(e.value, '$.room')", amount: "json_extract(e.value, '$.lost')", from: each('rooms') }
+	// Health lost. A car she'd made easier at the switchboard is counted by itself.
+	hurt: { which: 'e.key', amount: 'e.value', from: each('hurtBy') }, room: { which: "json_extract(e.value, '$.room') || iif(json_extract(e.value, '$.less'), '/switched', '')", amount: "json_extract(e.value, '$.lost')", from: each('rooms') }
 };
 
 /** The most of one kind it counts in a day, commonest first, so made-up reports can't fill it with names that don't exist. */

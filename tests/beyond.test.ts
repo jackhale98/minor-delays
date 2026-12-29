@@ -737,6 +737,9 @@ describe('a place that turns once the tool in it is found', () => {
 				run(later, every * 2);
 				expect([f(later).growth.length, later.run.phase, later.run.found.length, later.run.health]).toEqual([0, 'fight', 0, later.run.full]);
 			}
+			// And so is all the rest of it down there.
+			const live = (opened: string[]) => own.filter((room) => f(below([tool], room, { opened }, HERE)).things.some((t) => content.things[t.kind]!.live && !t.still));
+			expect([live([]).length > 1, live([HERE])]).toEqual([true, []]);
 		});
 	});
 	test('what sleeps in the high grass can\'t be seen or shot at till it wakes', () => {
