@@ -17,11 +17,12 @@
 <link vite-ignore rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
 <link vite-ignore rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <!-- While a new version's going up, this page can ask for a file that isn't there yet, or that's just gone. It tries again, and waits longer each time. After that it's up to her.
-     Only the game's own script and its styles count, and only if they really didn't come. A browser can say so about a file it was fetching early, with the game already running. -->
+     Only the game's own script and its styles count, and only if they really didn't come. Cloudflare puts a script of its own in this page, and
+     anything that blocks trackers stops it, so one that's missing can have nothing to do with the game. -->
 <script>
 addEventListener('error', ({ target }) => {
 	const up = () => (target.tagName === 'SCRIPT' ? document.getElementById('app')?.childElementCount : target.sheet);
-	if (window.missing || (target.tagName !== 'SCRIPT' && target.rel !== 'stylesheet') || up()) return;
+	if (window.missing || !(target.tagName === 'SCRIPT' ? target.src : target.rel === 'stylesheet' && target.href)?.startsWith?.(new URL('../assets/', location.href).href) || up()) return;
 	window.missing = true;
 	let tries = 9;
 	try { tries = +sessionStorage.again || 0; sessionStorage.again = tries + 1; } catch { tries = 9; /* storage is blocked, and it might go on forever */ }
