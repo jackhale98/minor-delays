@@ -98,7 +98,7 @@ const SHAPES = {
 		uses: maybe(list(fields<Use & Standing>({ does: oneOf(...USES.home, ...USES.stop, ...USES.beyond), x: amount, y: amount, reach: more, up: maybe(word), until: maybe(word), build: maybe(word) }))),
 		builds: maybe(list(fields<Build>({
 			id: word, name: word, price: maybe(price), needs: maybe(list(fields<NonNullable<Build['needs']>[number]>({ cents: maybe(whole), tickets: maybe(whole), read: maybe(whole), tools: maybe(whole) }), 1)), wants: maybe(word), button: maybe(word), after: maybe(amount),
-			x: amount, y: amount, reach: more, chalk: maybe(fields<NonNullable<Build['chalk']>>({ thing: word, x: amount, y: amount }))
+			x: amount, y: amount, reach: more, chalk: maybe(fields<NonNullable<Build['chalk']>>({ thing: word, x: amount, y: amount, floor: list(amount, 4) }))
 		}))),
 		theme: maybe(word), fits: maybe(oneOf('in', 'dry', 'on', 'end')), back: maybe(more), front: maybe(more), lair: maybe(fields<NonNullable<Room['lair']>>({ x: amount, y: amount })), holds: maybe(amount), lying: maybe(list(fields<NonNullable<Room['lying']>[number]>({ x: amount, y: amount, heals: maybe(flag) }))),
 		things: list(fields<{ x: number; y: number; size?: number; box?: number[]; has?: string; thing?: string; role?: string } & Standing>({ x: amount, y: amount, size: maybe(more), box: maybe(list(amount, 4)), has: maybe(word), up: maybe(word), until: maybe(word), thing: maybe(word), role: maybe(word) })),
@@ -302,6 +302,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 			if (b.needs?.some((n) => !Object.keys(n).length)) say(`${where}: one of its "needs" asks for nothing.`);
 			if (b.x > r.width || b.y < r.top || b.y > r.bottom) say(`${where}: she'd be standing outside the room to build it.`);
 			known(c.things, b.chalk?.thing, where, 'thing');
+			if (b.chalk && (b.chalk.floor[0] >= b.chalk.floor[2] || b.chalk.floor[1] >= b.chalk.floor[3])) say(`${where}: its "floor" is left, top, right and bottom, in that order.`);
 			for (const t of r.things) if (!t.box && t.thing && c.things[t.thing]?.solid && Math.hypot(t.x - b.x, t.y - b.y) < (t.size ?? c.things[t.thing]!.size) + 4) say(`${where}: she'd be standing in its ${t.thing} to build it.`);
 			if (!r.things.some((t) => t.up === b.id)) say(`${where}: nothing in the room comes with it.`);
 		}

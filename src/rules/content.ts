@@ -262,8 +262,8 @@ export interface Build {
 	after?: number;
 	/** Where she stands to put it up, and how near is near enough. */
 	x: number; y: number; reach: number;
-	/** What's chalked on the floor, from things/, and where. One that's been there all along needs no chalk. */
-	chalk?: { thing: string; x: number; y: number };
+	/** What's chalked on the floor, from things/, and where. Standing anywhere on `floor`, which goes all round it, says what's going there and what it takes. One that's been there all along needs no chalk. */
+	chalk?: { thing: string; x: number; y: number; floor: Box };
 }
 /** Where a thing goes. A `role`, such as "panel", is filled by whatever the line says its places are made of, or left out. */
 export type Spot = { x: number; y: number; size?: number; /** A wall: the floor it takes up, if it's solid and isn't round. */ box?: Box; /** Only there once she's brought this home, from keeps/. */ has?: string } & Standing & ({ thing: string; role?: undefined } | { role: string; thing?: undefined });

@@ -18,6 +18,8 @@ const RAISE = 1.25, STEPS = 0.2, BLOWS = 4;
 export const pieces = (content: FightContent): Build[] => Object.values(content.rooms).flatMap((r) => (r.hidden ? [] : r.builds ?? []));
 /** Whether something at home is there, by what's been built. */
 export const stands = ({ up, until }: Standing, built: readonly string[]): boolean => (up === undefined || built.includes(up)) && (until === undefined || !built.includes(until));
+/** Whether she's standing on a piece's outline. */
+export const on = ({ chalk }: Build, { x, y }: { x: number; y: number }): boolean => { const [left, top, right, bottom] = chalk?.floor ?? [0, 0, -1, -1]; return x >= left && x <= right && y >= top && y <= bottom; };
 /** Whether two things are ever there at the same time. */
 export const together = (a: Standing, b: Standing): boolean => !(a.up !== undefined && a.up === b.until) && !(b.up !== undefined && b.up === a.until);
 

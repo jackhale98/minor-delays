@@ -46,11 +46,11 @@
     { "does": "books", "x": 436, "y": 115, "reach": 24, "up": "shelf" }
   ],
   "builds": [
-    { "id": "workbench", "name": "Workbench", "needs": [{ "cents": 1 }, { "tools": 1 }], "wants": "Needs a fare card.", "x": 395, "y": 118, "reach": 24, "chalk": { "thing": "chalk-bench", "x": 395, "y": 111 } },
+    { "id": "workbench", "name": "Workbench", "needs": [{ "cents": 1 }, { "tools": 1 }], "wants": "Needs a fare card.", "x": 395, "y": 118, "reach": 24, "chalk": { "thing": "chalk-bench", "x": 395, "y": 111, "floor": [369, 91, 421, 122] } },
     { "id": "machine", "name": "Fare machine", "needs": [{ "tickets": 1 }], "wants": "Needs a ticket.", "button": "Fix", "x": 185, "y": 121, "reach": 22 },
-    { "id": "booth", "name": "Booth", "price": { "cents": 400 }, "x": 240, "y": 122, "reach": 28, "chalk": { "thing": "chalk-booth", "x": 240, "y": 115 } },
-    { "id": "shelf", "name": "Shelf", "needs": [{ "read": 1 }], "wants": "Needs something to read.", "after": 1, "x": 428, "y": 119, "reach": 18, "chalk": { "thing": "chalk-shelf", "x": 437, "y": 111 } },
-    { "id": "map-room", "name": "Map room", "price": { "cents": 600 }, "after": 2, "x": 90, "y": 124, "reach": 28, "chalk": { "thing": "chalk-map", "x": 61, "y": 129 } },
-    { "id": "workshop", "name": "Workshop", "price": { "cents": 900 }, "after": 3, "x": 401, "y": 138, "reach": 15, "chalk": { "thing": "chalk-shop", "x": 401, "y": 130 } }
+    { "id": "booth", "name": "Booth", "price": { "cents": 400 }, "x": 240, "y": 122, "reach": 28, "chalk": { "thing": "chalk-booth", "x": 240, "y": 115, "floor": [203, 91, 277, 126] } },
+    { "id": "shelf", "name": "Shelf", "needs": [{ "read": 1 }], "wants": "Needs something to read.", "after": 1, "x": 428, "y": 119, "reach": 18, "chalk": { "thing": "chalk-shelf", "x": 437, "y": 111, "floor": [420, 92, 454, 122] } },
+    { "id": "map-room", "name": "Map room", "price": { "cents": 600 }, "after": 2, "x": 90, "y": 124, "reach": 28, "chalk": { "thing": "chalk-map", "x": 61, "y": 129, "floor": [1, 69, 121, 140] } },
+    { "id": "workshop", "name": "Workshop", "price": { "cents": 900 }, "after": 3, "x": 401, "y": 138, "reach": 15, "chalk": { "thing": "chalk-shop", "x": 401, "y": 130, "floor": [342, 68, 460, 141] } }
   ]
 }

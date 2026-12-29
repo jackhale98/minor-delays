@@ -1,10 +1,13 @@
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { art } from '../src/art/index.ts';
 import { checkFight } from '../src/content/fight.ts';
 import { fightContent, REAL } from '../src/content/index.ts';
-import { build, type Means, pieces, plans, ready, stands } from '../src/rules/builds.ts';
+import { Scene } from '../src/drawing/scene.ts';
+import { Sprites } from '../src/drawing/sprites.ts';
+import { build, type Means, on, pieces, plans, ready, stands } from '../src/rules/builds.ts';
 import { affords, shelf } from '../src/rules/shop.ts';
 import { load } from '../src/play/save.ts';
-import { did, f, run, start } from './rules.ts';
+import { did, f, run, start, stations, where } from './rules.ts';
 
 const [ID, HOME] = Object.entries(fightContent.rooms).find(([, r]) => r.builds)!, PIECES = pieces(fightContent), ALL = PIECES.map((b) => b.id), RICH: Means = { purse: { cents: 9999, tickets: { '8': 9 } }, read: 9, tools: 1 };
 const free = PIECES.filter((b) => !b.price), paid = PIECES.filter((b) => b.price), POOR: Means = { purse: { cents: 0, tickets: {} }, read: 0, tools: 0 };
@@ -92,6 +95,22 @@ describe('building home', () => {
 			expect(p.y, name).toBeGreaterThan(HOME.bottom - 12);
 		}
 	});
+	test('anywhere on an outline says what\'s going there and what it takes, even beside something she can use', () => {
+		for (const built of ways) for (const can of [[], ALL]) {
+			const s = home(built, { ready: can }), { player: p, things } = f(s), solid = ({ x, y }: { x: number; y: number }) => things.some((t) => fightContent.things[t.kind]!.solid && (t.box ? x > t.box[0] && x < t.box[2] && y > t.box[1] && y < t.box[3] : Math.hypot(x - t.x, y - t.y) < t.size));
+			for (const b of s.plans) if (b.chalk) for (let x = b.chalk.floor[0] + 1; x < b.chalk.floor[2]; x += 9) for (let y = Math.max(HOME.top, b.chalk.floor[1]) + 1; y < b.chalk.floor[3]; y += 7) if (!solid({ x, y })) {
+				Object.assign(p, { x, y });
+				// Some outlines overlap, and then it's one of them.
+				expect(s.plans.filter((other) => on(other, p) || other.id === s.near?.build), `${b.id} at ${x}, ${y} after ${built.join()}`).toContain(s.plan);
+			}
+		}
+	});
+	test('that\'s all of the outline as it\'s drawn', () => {
+		for (const { id, chalk } of PIECES) if (chalk) {
+			const { frames, notes } = art.things[chalk.thing]!, { rows } = frames.whole!, left = chalk.x - Math.floor(rows[0]!.length / 2), bottom = chalk.y + Number(notes.foot?.[0] ?? 0), [l, t, r, b] = chalk.floor;
+			expect([l <= left, t <= bottom - rows.length, r >= left + rows[0]!.length, b >= bottom], id).toEqual([true, true, true, true]);
+		}
+	});
 	test('nobody builds in the dark, or anywhere but home', () => {
 		const b = PIECES[0]!, s = home([]);
 		const { x, y } = HOME.uses!.find((u) => u.does === 'lights')!;
@@ -106,6 +125,38 @@ describe('building home', () => {
 		expect(read([])).toEqual([]);
 		// The game works out what somebody had before there was anything to build.
 		for (const nothing of [null, 7, 'a', undefined]) expect(read(nothing)).toBeNull();
+	});
+});
+
+describe('home on screen', () => {
+	afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+	/** Which of the things that say where a piece is going get drawn. */
+	const drawn = (s: ReturnType<typeof home>) => {
+		const pen: unknown = new Proxy({}, { get: (_, name) => (/^create.*Gradient$/.test(String(name)) ? () => ({ addColorStop() {} }) : name === 'measureText' ? () => ({ width: 6 }) : /^(create|get)ImageData$/.test(String(name)) ? (...n: number[]) => ({ data: new Uint8ClampedArray(n.at(-1)! * n.at(-2)! * 4) }) : () => {}), set: () => true }), canvas = () => ({ width: 0, height: 0, getContext: () => pen }) as unknown as HTMLCanvasElement;
+		vi.stubGlobal('document', { createElement: canvas });
+		const still = vi.spyOn(Sprites.prototype, 'still'), scene = new Scene(canvas(), art, fightContent), chalks = PIECES.map((b) => b.chalk?.thing);
+		scene.resize(1136, 520);
+		scene.draw(s.run, { name: '', color: '#000', read: 0 }, { train: null, stick: null, exits: { down: false, up: false }, name: (id) => id });
+		const all = still.mock.calls.map(([, id]) => id);
+		still.mockRestore();
+		return { chalk: all.filter((id) => chalks.includes(id)).sort(), boards: all.filter((id) => id === 'to-build').length };
+	};
+	const marks = (some: typeof PIECES) => some.flatMap((b) => b.chalk?.thing ?? []).sort();
+	test('every piece she\'s marked out has its outline, and boards if she can put it up', () => {
+		for (const built of ways) for (const can of [[], ALL]) {
+			const s = home(built, { ready: can }), marked = plans(HOME, { built, ready: can });
+			expect(s.plans, built.join()).toEqual(marked);
+			expect(drawn(s), built.join()).toEqual({ chalk: marks(marked), boards: can.length ? marked.length : 0 });
+		}
+	});
+	test('they\'re still there with the lights off, and nowhere but home', () => {
+		const s = home([]), { x, y } = HOME.uses!.find((u) => u.does === 'lights')!, chalk = marks(plans(HOME, s.run));
+		expect(chalk.length).toBeGreaterThan(0);
+		Object.assign(f(s).player, { x, y });
+		s.throwSwitch();
+		expect([f(s).kind, drawn(s).chalk]).toEqual(['platform', chalk]);
+		s.run.at = where(stations.indexOf(s.run.home) + 1);
+		expect(drawn(s)).toEqual({ chalk: [], boards: 0 });
 	});
 });
 

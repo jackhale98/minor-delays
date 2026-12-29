@@ -61,7 +61,7 @@ export function madeUp({ forks = false } = {}): { world: World; art: Art } {
 	// Another piece of home to put up, which brings something of its own.
 	const chalk = first(things, (id) => Object.values(rooms).some((r) => r.builds?.some((b) => b.chalk?.thing === id)));
 	copy(things, chalk, {}, PIECE); copy(art.things, chalk, {}, PIECE);
-	for (const r of Object.values(rooms)) if (r.builds) { r.builds.push({ id: MADE, name: 'Made piece', price: { cents: 100 }, x: 200, y: 150, reach: 14, chalk: { thing: PIECE, x: 200, y: 150 } }); r.things.push({ thing: PIECE, x: 200, y: 158, up: MADE }); }
+	for (const r of Object.values(rooms)) if (r.builds) { r.builds.push({ id: MADE, name: 'Made piece', price: { cents: 100 }, x: 200, y: 150, reach: 14, chalk: { thing: PIECE, x: 200, y: 150, floor: [180, 136, 220, 160] } }); r.things.push({ thing: PIECE, x: 200, y: 158, up: MADE }); }
 
 	// A tool, and what it gets her past: a door, something on the floor and something in the air.
 	for (const id of ['made-tool', DEEPER]) { copy(things, dug, {}, id); copy(art.things, dug, {}, id); }

@@ -1,5 +1,5 @@
 import { worth } from './boss.ts';
-import { plans, stands, start as raise } from './builds.ts';
+import { on, plans, stands, start as raise } from './builds.ts';
 import { across, atGap, carsOf, loadsOf, nextCars, roomOf } from './cars.ts';
 import type { Build, FightContent, Standing, Use } from './content.ts';
 import { goIn, leaveRoom, open, openable, spot, through, toFind, toTake } from './beyond.ts';
@@ -131,13 +131,13 @@ export class Shift {
 	}
 	/** The pieces of home she's marked out on the floor. */
 	get plans(): Build[] { const { fight } = this.run; return fight?.kind === 'home' ? plans(this.content.rooms[fight.room], this.run) : []; }
-	/** The one she's standing on, whether or not she can put it up yet. */
+	/** The one she's standing on or by, whether or not she can put it up yet. */
 	get plan(): Build | null {
-		const { player: p, raising } = this.run.fight!, far = (b: Build) => Math.hypot(b.x - p.x, b.y - p.y);
+		const { player: p, raising } = this.run.fight!, { near, plans } = this, far = (b: Build) => Math.hypot(b.x - p.x, b.y - p.y);
 		if (raising) return null;
-		// If the button's for something that's up already, that's what she's standing at.
-		const { near } = this, on = this.plans.filter((b) => far(b) <= b.reach).sort((a, b) => far(a) - far(b))[0];
-		return !on || (near && near.does !== 'build') ? null : near ? this.plans.find((b) => b.id === near.build)! : on;
+		if (near?.does === 'build') return plans.find((b) => b.id === near.build)!;
+		// Some go round things that are up already. On the outline she's told what it is whatever the button's for, and short of it the button comes first.
+		return plans.filter((b) => on(b, p) || (!near && far(b) <= b.reach)).sort((a, b) => Number(on(b, p)) - Number(on(a, p)) || far(a) - far(b))[0] ?? null;
 	}
 	/** Starts putting up the piece she's standing on. Whoever has the money has already paid for it. */
 	raise(): string | null {
