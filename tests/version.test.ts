@@ -37,13 +37,13 @@ test('anything the game is made of is', () => {
 
 describe('a page whose files have gone', () => {
 	/** Runs what's written into the game's page, with only as much of a browser as it needs, and says what it does when a file's missing. */
-	const page = (kept: Record<string, unknown>) => {
+	const page = (kept: Record<string, unknown>, playing = 0) => {
 		let missed = (_: unknown) => {};
 		const did = { waits: [] as number[], says: [] as string[], loads: 0, press: () => {} };
 		const element = () => ({ style: {}, set textContent(t: string) { did.says.push(t); }, set onclick(f: () => void) { did.press = f; }, append() {}, appendChild: (e: unknown) => e });
 		new Function('addEventListener', 'sessionStorage', 'setTimeout', 'location', 'window', 'document', /<script>([^]+?)<\/script>/.exec(readFileSync('play/index.html', 'utf8'))![1]!)(
-			(_: string, f: typeof missed) => { missed = f; }, kept, (f: () => void, wait: number) => { did.waits.push(wait); f(); }, { reload: () => { did.loads++; } }, {}, { body: element(), createElement: element });
-		return (...files: [string, string?][]) => { for (const [tagName, rel = ''] of files) missed({ target: { tagName, rel } }); return did; };
+			(_: string, f: typeof missed) => { missed = f; }, kept, (f: () => void, wait: number) => { did.waits.push(wait); f(); }, { href: 'https://here/play/?test', reload: () => { did.loads++; } }, {}, { body: element(), createElement: element, getElementById: () => ({ childElementCount: playing }) });
+		return (...files: [string, string?, string?][]) => { for (const [tagName, rel = '', from = 'https://here/assets/a'] of files) missed({ target: tagName === 'SCRIPT' ? { tagName, src: from } : { tagName, rel, href: from } }); return did; };
 	};
 	const blocked = () => new Proxy({}, { get() { throw new Error('blocked'); } });
 	test('it tries again for most of a minute, waiting longer each time, and then leaves it to her', () => {
@@ -58,6 +58,14 @@ describe('a page whose files have gone', () => {
 		expect(all.at(-1)!.loads).toBe(1);
 	});
 	test('two files missing at once is still one try', () => expect(page({})(['LINK', 'stylesheet'], ['SCRIPT']).loads).toBe(1));
+	test('a game that\'s running is left alone, whatever the browser says', () => {
+		for (const file of [['LINK', 'modulepreload'], ['SCRIPT']] as [string, string?][]) expect(page({ again: 3 }, 1)(file), file[0]).toMatchObject({ loads: 0, waits: [], says: [] });
+		expect(page({})(['LINK', 'modulepreload'])).toMatchObject({ loads: 0, says: [] });
+	});
+	test('a script that isn\'t ours can be blocked, before the game\'s up or after', () => {
+		// Cloudflare adds one that counts visits, and a phone that blocks trackers stops it. That covered the whole game once.
+		for (const kept of [{}, { again: 3 }]) for (const playing of [0, 1]) for (const from of ['https://static.cloudflareinsights.com/beacon.min.js/x', 'https://here/cdn-cgi/x.js']) expect(page(kept, playing)(['SCRIPT', '', from])).toMatchObject({ loads: 0, waits: [], says: [] });
+	});
 	test('it doesn\'t mind about an icon', () => expect(page({})(['LINK', 'icon'])).toMatchObject({ loads: 0, says: [] }));
 	test('it leaves it to her when nothing can be kept', () => expect(page(blocked())(['SCRIPT'])).toMatchObject({ loads: 0, says: { length: 2 } }));
 });

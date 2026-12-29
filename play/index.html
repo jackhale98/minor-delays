@@ -16,15 +16,18 @@
 <link vite-ignore rel="icon" type="image/png" sizes="16x16" href="icon-16.png">
 <link vite-ignore rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
 <link vite-ignore rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<!-- While a new version's going up, this page can ask for a file that isn't there yet, or that's just gone. It tries again, and waits longer each time. After that it's up to her. -->
+<!-- While a new version's going up, this page can ask for a file that isn't there yet, or that's just gone. It tries again, and waits longer each time. After that it's up to her.
+     Only the game's own script and its styles count, and only if they really didn't come. Cloudflare puts a script of its own in this page, and
+     anything that blocks trackers stops it, so one that's missing can have nothing to do with the game. -->
 <script>
-addEventListener('error', ({ target: { tagName, rel } }) => {
-	if (window.missing || (tagName !== 'SCRIPT' && !/stylesheet|modulepreload/.test(rel))) return;
+addEventListener('error', ({ target }) => {
+	const up = () => (target.tagName === 'SCRIPT' ? document.getElementById('app')?.childElementCount : target.sheet);
+	if (window.missing || !(target.tagName === 'SCRIPT' ? target.src : target.rel === 'stylesheet' && target.href)?.startsWith?.(new URL('../assets/', location.href).href) || up()) return;
 	window.missing = true;
 	let tries = 9;
 	try { tries = +sessionStorage.again || 0; sessionStorage.again = tries + 1; } catch { tries = 9; /* storage is blocked, and it might go on forever */ }
 	const wait = [1500, 3000, 6000, 12000, 24000][tries];
-	if (wait) setTimeout(() => location.reload(), wait);
+	if (wait) setTimeout(() => up() || location.reload(), wait);
 	const say = () => {
 		const box = document.body.appendChild(document.createElement('div')), button = document.createElement('button');
 		box.style.cssText = 'position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:1em;padding:1em;background:#04161b;color:#dcebe2;font:600 18px/1.35 "Barlow Semi Condensed","Arial Narrow",sans-serif;text-align:center';
