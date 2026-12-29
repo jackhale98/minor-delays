@@ -131,7 +131,7 @@ State, for now, so the game grows outward from the middle of the city. You walk 
 | Bowdoin | A bell |
 
 - **The cat rides the trains.** *Suggested:* it's always in one real car, and it's the same car for everybody. It moves a few times a day at most, when trains come and go. If its car stops by you, it's at a window, and on that car's button. Ride with it on three different days and the next time you get home it comes too. After that it's on the bench, on the rug or by the fish. When the MBTA doesn't give car numbers, it's on about one of the timetable's trains in eight.
-- **The shelf turns up with the first page you read.**
+- **The shelf is there from the first night,** with one book on it, and fills as you read.
 - *Suggested:* most of it is only for living with. The kettle, the blanket and the cat could each do one small thing, such as a cup of tea before you set off.
 
 Home can move when more lines open. `content/home.json` says where it is, a save keeps its lit stations when it changes, and nothing in the workbench, the map or the people belongs to State. The walls are cut from a Blue Line car, so home on another line needs its own drawing of them.

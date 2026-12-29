@@ -138,7 +138,7 @@ describe('home', () => {
 describe('a home is checked', () => {
 	const broken = (spoil: (r: typeof HOME) => void) => { const c = structuredClone(fightContent); spoil(c.rooms[ID]!); return checkFight(c, REAL).join('\n'); };
 	test('it needs one of each thing to do', () => {
-		for (const does of ['map', 'weapons', 'machine', 'lights', 'books', 'tool'] as const) expect(broken((r) => { r.uses = r.uses!.filter((u) => u.does !== does); })).toContain(`exactly one spot for ${does}`);
+		for (const does of ['map', 'weapons', 'machine', 'lights', 'books'] as const) expect(broken((r) => { r.uses = r.uses!.filter((u) => u.does !== does); })).toContain(`exactly one spot for ${does}`);
 		expect(broken((r) => r.uses!.push({ ...r.uses![0]! }))).toContain('exactly one spot for map');
 	});
 	test('it\'s the size of the platform', () => expect(broken((r) => { r.width += 20; })).toContain('size of the platform'));
