@@ -113,3 +113,14 @@ footer{position:fixed;left:0;right:0;bottom:0;padding:0 calc(var(--px)*3 + 4px +
 @media (min-width:1160px) and (min-height:692px) and (orientation:landscape),(min-width:584px) and (min-height:1120px) and (orientation:portrait){
 	.board span::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(var(--px) - var(--one)),var(--k) calc(var(--px) - var(--one)) var(--px)),repeating-linear-gradient(transparent 0 calc(var(--px) - var(--one)),var(--k) calc(var(--px) - var(--one)) var(--px))}
 }
+/* In the hand, the body does the scrolling, so the browser's bars stay put. ride.ts asks the same question. What's pinned to the screen is part of what scrolls, or a swipe that starts on it wouldn't go anywhere. */
+@media (pointer:coarse){
+	.riding{overflow:hidden;--below:calc(100lvh - 100dvh)}
+	.riding body{position:fixed;inset:0;overflow:hidden scroll;overscroll-behavior:none}
+	.riding footer{position:absolute;bottom:var(--below)}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:439px){
+	.riding footer{position:static}
+	.riding .push{position:absolute;bottom:calc(9px + var(--bottom) + var(--below))}
+	.riding .fine{position:absolute}
+}
