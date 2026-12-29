@@ -5,6 +5,7 @@ import { outfits } from '../src/art/trains.ts';
 import { checkFight, checkKeeps } from '../src/content/fight.ts';
 import { fightContent, lines } from '../src/content/index.ts';
 import { Trains } from '../src/drawing/trains.ts';
+import { pieces, stands } from '../src/rules/builds.ts';
 import { atGap, roomOf } from '../src/rules/cars.ts';
 import { aboard, dayOut } from '../src/play/rider.ts';
 import { load } from '../src/play/save.ts';
@@ -160,13 +161,13 @@ describe('what rides the trains', () => {
 		}
 	});
 	test('has the run of home once it lives there, and stays put while the lights are off', () => {
-		const spots = fightContent.rooms.home!.roams!, at = (has: string[]) => { const s = start(RIVET, { lights: true, has }, fightContent); return s; };
+		const spots = fightContent.rooms.home!.roams!, all = pieces(fightContent).map((b) => b.id), at = (has: string[]) => { const s = start(RIVET, { lights: true, has }, fightContent); return s; };
 		expect(f(at([])).roam).toBeNull();
 		expect(f(at(['rug', 'fish'])).roam).toBeNull();
-		const where = (has: string[]) => new Set(Array.from({ length: 60 }, (_, seed) => { const s = start(RIVET, { lights: true, has, seed }, fightContent); return f(s).roam!; }));
-		for (const has of [['cat'], ['cat', 'rug'], ['cat', 'rug', 'fish']]) expect(where(has)).toEqual(new Set(spots.flatMap((r, i) => (r.has.every((h) => has.includes(h)) ? [i] : []))));
+		const where = (has: string[], built: string[]) => new Set(Array.from({ length: 60 }, (_, seed) => { const s = start(RIVET, { lights: true, has, built, seed }, fightContent); return f(s).roam!; }));
+		for (const built of [[], all]) for (const has of [['cat'], ['cat', 'rug'], ['cat', 'rug', 'fish']]) expect(where(has, built)).toEqual(new Set(spots.flatMap((r, i) => (r.has.every((h) => has.includes(h)) && stands(r, built) ? [i] : []))));
 		for (let seed = 0; seed < 9; seed++) {
-			const s = start(RIVET, { lights: true, has: ['cat', 'rug', 'fish'], seed }, fightContent), { roam } = f(s), cats = () => kinds(s).filter((k) => k.startsWith('cat-')).length;
+			const s = start(RIVET, { lights: true, has: ['cat', 'rug', 'fish'], built: all, seed }, fightContent), { roam } = f(s), cats = () => kinds(s).filter((k) => k.startsWith('cat-')).length;
 			expect(cats()).toBe(spots[roam!]!.thing ? 1 : 0);
 			const { x, y } = fightContent.rooms.home!.uses!.find((u) => u.does === 'lights')!;
 			Object.assign(f(s).player, { x, y });

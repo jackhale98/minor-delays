@@ -32,6 +32,11 @@ export class Effects {
 		for (let i = 1; i < n; i++) points.push([x + (toX - x) * i / n + (Math.random() - 0.5) * 9, y + (toY - y) * i / n + (Math.random() - 0.5) * 9]);
 		this.arcs.push({ points: [...points, [toX, toY]], left: 0.13 });
 	}
+	/** Sawdust along the foot of something that's just gone up, from one side of it to the other. */
+	dust(x: number, y: number, wide: number): void {
+		for (let at = x - wide / 2; at <= x + wide / 2; at += 9) this.#burst(at, y - 3, this.#art.palette[at % 2 < 1 ? 's' : 'c']!, 5, 55);
+		this.shake = Math.max(this.shake, 3);
+	}
 	#ring(x: number, y: number, reach: number, color: string, lasts = 0.35): void { this.rings.push({ x, y, reach, left: lasts, lasts, color }); }
 
 	/** The growth's own color, from its art. */
@@ -75,6 +80,7 @@ export class Effects {
 			case 'overhead': case 'stir': this.#over = 3; if (h.type === 'stir') this.shake = Math.max(this.shake, 7); break;
 			case 'drink': this.shake = Math.max(this.shake, 8); for (const way of [-1, 1]) this.#arc(h.x + way * 125, 14, h.x + way * 30, h.y - 30); this.#ring(h.x, h.y, 260, '#ffffff', 0.7); break;
 			case 'found': this.#burst(h.x, h.y - 4, palette.w!, 8, 50); break;
+			case 'knock': this.#burst(h.x + 17, h.y - 13, palette.c!, 5, 60); break;
 			case 'open': this.#burst(h.x, h.y - 4, palette.m!, 18, 80); this.shake = Math.max(this.shake, 4); break;
 		}
 	}

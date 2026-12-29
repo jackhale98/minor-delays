@@ -3,10 +3,11 @@ import { note } from '../art/grids.ts';
 import { carOf, type Lamp } from '../art/places.ts';
 import type { Hour } from '../art/views.ts';
 import { Wardrobe } from '../art/wear.ts';
-import type { FightContent } from '../rules/content.ts';
+import type { Build, FightContent } from '../rules/content.ts';
 import { atGap } from '../rules/cars.ts';
 import { beaten } from '../rules/beyond.ts';
 import { bossIn, isBoss } from '../rules/boss.ts';
+import { pieces, plans } from '../rules/builds.ts';
 import { atPlatform, safe, STEP } from '../rules/fight.ts';
 import { clamp } from '../rules/hits.ts';
 import type { Fight, Growth, Run, Shot, ThingHere } from '../rules/state.ts';
@@ -38,6 +39,8 @@ const FLIGHT = { to: 5, over: 26 };
 /** How long spit lasts in the rules, and how fast it sinks to the height it's really at. */
 const SPIT = { left: 4, sinks: 5 };
 const GLOW = 0.26;
+/** How far to her right the boards are, when she's in place to put something up. */
+const BOARDS = 20;
 
 /** Draws one shift. Call `step` after every step of the rules and `draw` for every frame on screen. */
 export class Scene {
@@ -140,6 +143,11 @@ export class Scene {
 			// Lightning that starts where she stands comes from what she's holding, unless she's dashing past. Chain goes off before she takes her step.
 			const hers = h.type === 'arc' && p.dashing <= 0 && ((h.x === p.x && h.y === p.y) || (h.x === x && h.y === y));
 			if (h.type === 'open') this.#room = paintRoom(Object.assign(this.#where!, { ways: openings(this.content, run) }), this.art.palette, this.#dressed = this.dress(this.#where!, run));
+			if (h.type === 'built') {
+				const { chalk, x, y } = pieces(this.content).find((b) => b.id === h.build)!;
+				this.#room = paintRoom(this.#where!, this.art.palette, this.#dressed = this.dress(this.#where!, run));
+				this.#effects.dust(chalk?.x ?? x, chalk?.y ?? y - 6, chalk ? this.art.things[chalk.thing]!.frames.whole!.rows[0]!.length : 40);
+			}
 			this.#effects.happen(this.#growing.happen(h, fight), hers ? this.#tip(run, fight) : null);
 			this.#monsters.happen(h);
 		}
@@ -184,6 +192,7 @@ export class Scene {
 		this.#monsters.doors(fight, room.image);
 		if (this.#boss) { const screen = { x: cx, y: cy, width: columns, height: rows }; Object.assign(this.#boss, { at: p, screen }); this.#fire!.screen = screen; this.#fire!.draw(fight); this.#boss.draw(fight, this.#lit, this.#effects.flash.has(fight.boss?.id ?? -1)); }
 		if (atPlatform(fight)) this.#platform(fight, extras, cx);
+		for (const { id, chalk } of this.#plans(run, fight)) if (chalk) this.#put(this.#sprites.still('things', chalk.thing, 'whole', false, run.ready.includes(id) ? 'plain' : 'dim'), chalk.x, chalk.y);
 		this.#fills(fight, 'floor');
 		this.#water(fight, cx, cy);
 		if (fight.kind === 'beyond') arrows(g, openings(this.content, run), this.art.palette[this.#blink(1.5) ? 'y' : 'Y']!);
@@ -333,10 +342,14 @@ export class Scene {
 	/** How far across the screen she is, from 0 to 1. */
 	get across(): number { return this.#fight ? (this.#fight.player.x - this.#camera) / this.view.columns : 0.5; }
 
+	/** What she's marked out at home, with the lights on or off. */
+	#plans(run: Run, fight: Fight): Build[] { return run.at.station === run.home && atPlatform(fight) ? plans(Object.values(this.content.rooms).find((r) => r.builds && !r.hidden), run) : []; }
 	/** Everything that stands up, from the back of the room to the front. */
 	#standing(run: Run, fight: Fight): void {
 		const p = fight.player, all: [number, () => void][] = [[p.y, () => this.#you(run, fight)]];
 		for (const t of fight.things) if (!t.fills && !this.art.things[t.kind]!.notes.water) all.push([t.y, () => this.#thing(run, fight, t)]);
+		// What she needs to build with is by whatever she could build now, and never by anything else.
+		for (const { id, x, y } of this.#plans(run, fight)) if (run.ready.includes(id)) all.push([y - 1, () => { this.#shadow(x + BOARDS, y, 26); this.#put(this.#sprites.still('things', 'to-build', 'whole'), x + BOARDS, y); }]);
 		for (const t of this.#stands()) all.push([t.y, () => this.#thing(run, fight, t)]);
 		for (const e of fight.growth) if (!isBoss(this.content, e.kind)) { const at = this.#growing.place(e); all.push([at.depth, () => this.#growth(fight, e, at.x, at.y)]); }
 		if (this.#boss) all.push(...this.#boss.arms(fight));
@@ -365,12 +378,17 @@ export class Scene {
 		const { notes, frames } = this.art.things[t.kind]!, { rows } = frames[this.#way(t.kind, t)] ?? Object.values(frames)[0]!, first = rows.findIndex((r) => r.replaceAll('.', '').length > r.length * 0.4);
 		return note(notes, 'top', rows.length - first - note(notes, 'foot', 0));
 	}
-	/** One lamp for each station on the line, lit for each one that is. When she's thrown the switch at home, its own is out. */
+	/** One lamp for each station on the line, in its order, lit for each one that is. A tag hangs under it while there's still something to find there. When she's thrown the switch at home, its own is out. */
 	#board(run: Run, [left, top, wide]: number[], x: number, y: number): void {
-		const { sheet } = this.art.home, { stations } = trackOf(run), all = stations.length, on = stations.filter((id) => run.lit.includes(id) && (id !== run.home || this.#fight!.kind === 'home')).length, few = all <= 13, pitch = few ? 5 : 3, across = all > 22 ? Math.ceil(all / 2) : all;
+		const { sheet } = this.art.home, { stations } = trackOf(run), all = stations.length, { keeps, tools } = this.content, few = all <= 13, pitch = few ? 5 : 3, across = all > 22 ? Math.ceil(all / 2) : all;
 		const from = x + left! + Math.floor((wide! - across * pitch + (few ? 1 : 0)) / 2), down = y + top!;
 		if (!few) block(this.#g, '#04161b', from - 1, all > 22 ? down - 1 : down, across * pitch + 1, all > 22 ? 7 : 4);
-		for (let i = 0; i < all; i++) sheet[`booth-lamp-${i < on ? 'on' : 'off'}${few ? '' : '-small'}`]!.rows.forEach((row, j) => [...row].forEach((c, k) => block(this.#g, this.art.palette[c]!, from + (i % across) * pitch + k, down + (few ? 0 : all > 22 ? Math.floor(i / across) * 3 : 1) + j, 1, 1)));
+		const draw = (name: string, i: number, under = 0) => sheet[`booth-lamp-${name}${few ? '' : '-small'}`]!.rows.forEach((row, j) => [...row].forEach((c, k) => { if (c !== '.') block(this.#g, this.art.palette[c]!, from + (i % across) * pitch + k, down + (few ? 0 : all > 22 ? Math.floor(i / across) * 3 : 1) + under + j, 1, 1); }));
+		for (const [i, id] of stations.entries()) {
+			const lit = run.lit.includes(id), left = Object.entries(keeps).some(([k, { at, hidden }]) => at === id && !hidden && !run.has.includes(k)) || Object.entries(tools).some(([k, { from, hidden }]) => from === id && !hidden && !run.tools.includes(k));
+			draw(lit && (id !== run.home || this.#fight!.kind === 'home') ? 'on' : 'off', i);
+			if (lit && left) draw('tag', i, few ? 4 : 2);
+		}
 	}
 	/** Whether a lamp reaches something that's fixed in place. */
 	#under(lamps: Lamp[], t: { x: number; y: number }): boolean { return lamps.some((l) => Math.abs(l.x - t.x) < l.reach && (t.y < this.#fight!.top + 36 || Math.hypot(l.x - t.x, l.y - t.y) <= l.reach)); }

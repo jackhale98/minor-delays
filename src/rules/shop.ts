@@ -35,11 +35,16 @@ export function takes(content: FightContent, { tickets }: Purse, { tickets: n = 
 }
 export const affords = (content: FightContent, purse: Purse, price: Price): boolean => (price.cents === undefined ? takes(content, purse, price).length === price.tickets : purse.cents >= price.cents);
 
+/** What's left once something's been paid for. */
+export function pay(content: FightContent, purse: Purse, price: Price): Purse {
+	const tickets = { ...purse.tickets };
+	for (const zone of takes(content, purse, price)) if (!--tickets[zone]!) delete tickets[zone];
+	return { cents: purse.cents - (price.cents ?? 0), tickets };
+}
+
 /** Buys something, or null if she can't: it's not for sale, she has it, it's for a weapon she hasn't got, or it costs too much. What's left and what she owns come back together, so they're kept together. */
 export function buy(content: FightContent, { purse, owns }: Means, id: string): { purse: Purse; owns: string[] } | null {
 	const sale = shelf(content, []).find((s) => s.id === id);
 	if (!sale || owns.includes(id) || (sale.weapon && !armed(content, owns, sale.weapon)) || !affords(content, purse, sale.price)) return null;
-	const tickets = { ...purse.tickets };
-	for (const zone of takes(content, purse, sale.price)) if (!--tickets[zone]!) delete tickets[zone];
-	return { purse: { cents: purse.cents - (sale.price.cents ?? 0), tickets }, owns: [...owns, id] };
+	return { purse: pay(content, purse, sale.price), owns: [...owns, id] };
 }

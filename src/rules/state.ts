@@ -119,6 +119,8 @@ export type Happened =
 	| { type: 'smolder' | 'burn'; x: number; y: number }
 	/** She's come up against something she can't get by. */
 	| { type: 'shut'; barrier: string; x: number; y: number }
+	/** She's putting something up at home: one blow of the hammer, and then it's there. */
+	| { type: 'knock' | 'built'; build: string; x: number; y: number }
 	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'rise' | 'down' | 'found' | 'open' | 'overhead'; x: number; y: number };
 
 export type Outcome = 'arrived' | 'lit' | 'down' | 'walked-down' | 'walked-up' | 'boarded' | 'through' | 'cleared';
@@ -157,6 +159,8 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	switched: boolean;
 	/** At home: which of the room's `roams` it is this time, or null. */
 	roam: number | null;
+	/** At home: what she's putting up, how many seconds it has to go, and where she was when she started. */
+	raising: { id: string; left: number; x: number; y: number } | null;
 	/** In a car: where the side doors are. */
 	exits: number[];
 	/** In a station: how many nests there were at the start. */
@@ -214,6 +218,8 @@ export interface Run {
 	lit: string[];
 	/** What's already at home, and what she's carrying there. */
 	has: string[]; carrying: string[];
+	/** The pieces of home she's put up, and the ones she could put up now. */
+	built: string[]; ready: string[];
 	/** The tools she has, the one she's brought along, and the doors she's opened and the ends she's cleared beyond the stations. Nothing takes these away. */
 	tools: string[]; tool: string | null; opened: string[];
 	/** The place off the station she's at, once she's been into it: how long she's spent there, what she's picked up, and the growth she's left behind in each room. */

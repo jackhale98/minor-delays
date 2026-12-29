@@ -26,7 +26,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 **You can play this:**
 
 - The first night. A new game starts at State in the dark, and you take it back.
-- Home, at State: a headquarters made out of the station. It has a fare collector's booth with a lamp for every station, and rooms walled with the sides of an old train car. It starts bare and half dark, with a map, a workbench, an old fare machine, a shelf with one book on it and the light switch. More light comes back with the stations, and so do the people. Eleven things to find on the Blue Line fill the rest.
+- Home, at State: a headquarters she makes out of the station. The first night it's an empty platform with a paper map, her tent, the light switch and a fare machine under a sheet. She puts up the workbench, a shelf, a fare collector's booth and two rooms walled with the sides of an old train car. More light comes back with the stations, and so do the people. Eleven things to find on the Blue Line fill the rest.
 - A cat that rides one real car at a time, and moves in once you've ridden with it on three days.
 - Every Blue Line station, on live trains, or on the timetable when the feed can't be reached. State and Maverick have their own drawings. The other ten share a plain set.
 - Thirteen kinds of car. Eight have turned into somewhere, such as a beach, a laundry or a garden, and which real cars they are never changes.
@@ -34,7 +34,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - Two weapons, 12 powers, and eight kinds of growth and their nests. The further out, the more kinds there are. Each line dresses them its own way, and some have [a twist](MONSTERS.md).
 - A plaque or a guidebook to find at every station you've lit.
 - Motor, the music. It follows the real trains.
-- Fare cards, zone tickets and skips to find. Fare cards buy the coil and six improvements at the workbench, and tickets buy seven things at the fare machine.
+- Fare cards, zone tickets and skips to find. Fare cards buy the coil and six improvements at the workbench, and the bigger pieces of home. Tickets buy seven things at the fare machine.
 - The first place to explore, eight rooms under Aquarium. Rubber boots get you through the deep water, and the first boss, Standing Water, is at the end.
 
 **This is made, and isn't in the game yet:**
@@ -115,9 +115,25 @@ The map looks like the T's: thick colored lines, white stops, the branches where
 
 State, for now, so the game grows outward from the middle of the city. You walk around it with the same thumbs as in a fight, and it fills up as stations come back.
 
-**It starts bare, and you furnish it with what you find.** The owner's idea. The night you take it back there's a platform, a bench, the switch, a paper map and a workbench with nothing on it. Everything that makes it somewhere to live turns up out on the lines, and you carry it home.
+**It starts bare, and you furnish it with what you find.** The owner's idea. The night you take it back there's a platform, her tent, the switch and a paper map. Everything that makes it somewhere to live turns up out on the lines, and you carry it home. Until its real place is built, it's by the tent.
 
-**She builds the rest herself, as she goes.** The owner's idea, being built. Winning the station back gives her a platform, lights and a paper map on the wall. Chalk on the floor shows where the next piece goes. What she can't do without is free: the workbench, the fare machine and the shelf come with the first cards, ticket and paper. The booth, the map room and the workshop cost fare cards, about what an upgrade does, so money brought home is a choice. Trips don't pay any more for it. What's found out on the line is always free.
+**She builds the rest herself, as she goes.** The owner's idea, and it's built. Winning the station back gives her a platform, lights and a paper map taped to the shut passage. Chalk on the floor shows where the next few pieces go. The bigger rooms aren't marked out until there are two or three pieces up. One she can put up has boards and a hammer beside it. She presses once, hammers for a second, and it's there.
+
+| Piece | What it takes | What it's for |
+| --- | --- | --- |
+| Workbench | Free, with her first fare card or tool | Weapons, and what they need |
+| Fare machine | Free, with her first ticket. It's there already, under a sheet | What tickets buy |
+| Shelf | Free, once she's read something out on the line | What she's read |
+| Booth | $4 | A lamp for each station, in the line's order. A tag hangs under one that's lit and still has something to find |
+| Map room | $6 | The map, on a wall. *Suggested:* it marks the trains farther along that are carrying tickets |
+| Workshop | $9 | *Suggested:* she never sets out with fewer than one skip |
+
+- **Nothing she needs costs anything,** and it's ready the moment she needs it. What's found out on the line is always free too.
+- **What costs money is priced like an upgrade,** so money brought home is a choice. Trips don't pay any more for it.
+- **Building first is slower.** With 50 test players each, the line takes 17 trips to light for somebody who gets stronger first, 19 for somebody who takes whatever's cheapest, and 21 for somebody who builds everything before buying anything. The owner is fine with that.
+- **Nothing takes a piece away,** and they're home's, not State's, so they come along if home moves. Going down doesn't touch them.
+
+The rest turns up:
 
 - **People come home when their station's lit,** with their tents and their washing. That's how it works now, and it stays.
 - **Things are found, one at each station.** Light it and there's something to pick up: on the platform, or in the place below it once there is one. Ride home and it's in its place at State. Go down first and it's back where you found it, so nothing's ever lost for good.
@@ -138,7 +154,7 @@ State, for now, so the game grows outward from the middle of the city. You walk 
 | Bowdoin | A bell |
 
 - **The cat rides the trains.** *Suggested:* it's always in one real car, and it's the same car for everybody. It moves a few times a day at most, when trains come and go. If its car stops by you, it's at a window, and on that car's button. Ride with it on three different days and the next time you get home it comes too. After that it's on the bench, on the rug or by the fish. When the MBTA doesn't give car numbers, it's on about one of the timetable's trains in eight.
-- **The shelf is there from the first night,** with one book on it, and fills as you read.
+- **The shelf goes up once you've read something,** and fills as you read.
 - *Suggested:* most of it is only for living with. The kettle, the blanket and the cat could each do one small thing, such as a cup of tea before you set off.
 
 Home can move when more lines open. `content/home.json` says where it is, a save keeps its lit stations when it changes, and nothing in the workbench, the map or the people belongs to State. The walls are cut from a Blue Line car, so home on another line needs its own drawing of them.
@@ -147,9 +163,9 @@ Home can move when more lines open. `content/home.json` says where it is, a save
 
 Benches are on the far side of the platform from the tracks, as they are on the T.
 
-**It's a headquarters, made out of a station.** She built it with what was there: a fare collector's booth for a control room, the sides of a train car for walls, cable from the booth to everything that's lit. The booth has a lamp for each station you've brought back. Only the parts she's using are lit, and the people who come back have jobs. It starts bare, and each thing you find has a place it belongs.
+**It's a headquarters, made out of a station.** She built it with what was there: a fare collector's booth for a control room, the sides of a train car for walls, cable from the booth to everything that's lit. The booth has a lamp for each station on the line. Only the parts she's using are lit, and the people who come back have jobs. It starts bare, and each thing you find has a place it belongs.
 
-It's the platform you set off from, only safe. You walk onto a train, or into the tunnel when nothing is due for 10 minutes. The map, the workbench, the fare machine and a shelf with one book on it are there from the start. The kettle and the people around it come later.
+It's the platform you set off from, only safe. You walk onto a train, or into the tunnel when nothing is due for 10 minutes. The map and the switch are there from the start. The rest she builds or finds.
 
 **To fight while you wait, throw the switch.** It's built, for the owner to try. The lights go out, the growth comes up the tunnel, and holding the platform earns powers. They come back on when you throw it again, or leave.
 

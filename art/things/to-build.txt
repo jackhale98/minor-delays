@@ -1,0 +1,18 @@
+# Two boards, a hammer and a can of nails, by whatever she could build now.
+# foot: rows below the spot it stands on.
+
+foot 1
+
+[whole]
+...................kkkk.....
+..kkkkk...........kgMGGk....
+.kgGGGGk...kkkkkkkkgGGGk....
+.kGkkkGCCCCcccccccckkkkk....
+..k.kkkkkkkkkkkkkkkgMGGkkkk.
+.kkccccccccccccccckgGGGkcccB
+kccccccccBcccccccckkkkkkcBBB
+kCCCCCCCCCCCCCCCCCCCCCCCCCBk
+kkkkkkkkkkkkkkkkkkkkkkkkkkk.
+..kccccccccccccccBccccccckk.
+..kCCCCCCCCCCCCCCCCCCCCCCBk.
+..kkkkkkkkkkkkkkkkkkkkkkkkk.

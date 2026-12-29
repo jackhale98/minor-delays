@@ -17,6 +17,8 @@ export const RIDDEN = 'Mauve', OTHER = 'Teal', HOME = 'made-cross';
 export const TOOL_AT = 'made-quay', BELOW = 'made-mill', ARENA = 'made-hill', FAR = 'made-end', ACROSS = 'made-fen', BRANCH = 'made-moor';
 /** The id of the new weapon, power, monster, twist, keep, tool and door, and of what there is to buy for the weapon. */
 export const MADE = 'made', PART = 'made-part';
+/** What comes with the new piece of home. */
+export const PIECE = 'made-piece';
 /** The tool that's down in the place, past what the other one opens. It opens the way on the other line. */
 export const DEEPER = 'made-deeper';
 
@@ -56,6 +58,10 @@ export function madeUp({ forks = false } = {}): { world: World; art: Art } {
 	copy(art.things, kept);
 	content.keeps[MADE] = { name: 'the made thing', at: BELOW, thing: MADE };
 	for (const r of Object.values(rooms)) if (r.kind === 'home') r.things.push({ thing: MADE, x: 230, y: 160, has: MADE });
+	// Another piece of home to put up, which brings something of its own.
+	const chalk = first(things, (id) => Object.values(rooms).some((r) => r.builds?.some((b) => b.chalk?.thing === id)));
+	copy(things, chalk, {}, PIECE); copy(art.things, chalk, {}, PIECE);
+	for (const r of Object.values(rooms)) if (r.builds) { r.builds.push({ id: MADE, name: 'Made piece', price: { cents: 100 }, x: 200, y: 150, reach: 14, chalk: { thing: PIECE, x: 200, y: 150, floor: [180, 136, 220, 160] } }); r.things.push({ thing: PIECE, x: 200, y: 158, up: MADE }); }
 
 	// A tool, and what it gets her past: a door, something on the floor and something in the air.
 	for (const id of ['made-tool', DEEPER]) { copy(things, dug, {}, id); copy(art.things, dug, {}, id); }

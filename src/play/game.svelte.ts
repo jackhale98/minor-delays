@@ -5,6 +5,7 @@ import type { StationFacts } from '../content/types.ts';
 import { Scene, type TrainHere } from '../drawing/scene.ts';
 import type { TrainId } from '../drawing/trains.ts';
 import { bossOf, seen, vigor } from '../rules/boss.ts';
+import { build, pieces, ready } from '../rules/builds.ts';
 import { fromWater } from '../rules/surroundings.ts';
 import { across, atGap } from '../rules/cars.ts';
 import { atPlatform, dashes, leaving, safe, STEP, overrun } from '../rules/fight.ts';
@@ -40,7 +41,7 @@ import type { OnMap } from '../map/paint.ts';
 
 export type Screen = 'map' | 'weapons' | 'machine' | 'camp' | 'read' | 'books' | 'lit' | 'skip' | 'play' | 'got' | 'paused' | 'choose' | 'fork' | 'walk' | 'end' | 'version' | 'trial' | 'switchboard';
 /** What the button by something on a lit platform says. */
-const USES = { map: 'Map', weapons: 'Workbench', machine: 'Fare machine', lights: 'Lights off', camp: 'Camp', read: 'Read', books: 'Books', take: 'Take home', tool: 'Pick up', down: 'Go down', up: 'Go up', open: 'Open' } as const;
+const USES = { map: 'Map', weapons: 'Workbench', machine: 'Fare machine', lights: 'Lights off', camp: 'Camp', read: 'Read', books: 'Books', take: 'Take home', tool: 'Pick up', down: 'Go down', up: 'Go up', open: 'Open', build: 'Build' } as const;
 /** Whether the address has ?test on it. */
 export const testing = (): boolean => typeof location !== 'undefined' && new URLSearchParams(location.search).has('test');
 export interface BoardLine { trip: string; to: string; when: string; load: string; /** What it's carrying. */ cargo: string; here: boolean; /** Which way it leaves on the screen, and on the strip. */ right: boolean; /** Whether it's going toward home. */ homeward: boolean }
@@ -203,6 +204,8 @@ export class Game extends Made {
 	found = $state(''); pockets = $state<string[]>([]);
 	/** What there is to spend, and to spend it on, the cheapest first. */
 	cash = $derived(money(this.save.purse.cents)); tickets = $derived(byZone(this.content, this.save.purse.tickets)); wares = $derived(shelf(this.content, this.#owns).map((s) => this.#ware(s)));
+	/** The piece of home she's standing where she'd put, what it costs, and whether she can have it. */
+	plan = $state<{ id: string; name: string; cost: string; wants: string; ready: boolean } | null>(null);
 	/** The weapons on the bench, hers or not. */
 	weapons = $derived(Object.entries(this.content.weapons).filter(([id, w]) => !w.hidden || this.#owns.includes(id)));
 	#paying: ReturnType<typeof setTimeout> | undefined;
@@ -370,13 +373,26 @@ export class Game extends Made {
 	/** For testing: on a station's platform with the lights on, with these tools and nothing opened yet. With `end`, at the end of the place off it. `moved` keeps a pretend hour. */
 	visit(station: string, tools: string[], end = false, moved = 0): void {
 		this.#moved = moved;
-		const { weapon, seen, quiet, owns, purse } = this.save, line = this.world.home.line, camp = Shift.start(this.content, { ...this.#today(line, station), seed: Math.floor(Math.random() * 2 ** 31), weapon, line, home: this.home }).run;
-		this.save = { ...load({ getItem: () => null }), weapon, seen, quiet, owns, purse, lit: [this.home, station], tools, tool: tools[0] ?? null };
+		const { weapon, seen, quiet, built, owns, purse } = this.save, line = this.world.home.line, camp = Shift.start(this.content, { ...this.#today(line, station), seed: Math.floor(Math.random() * 2 ** 31), weapon, line, home: this.home }).run;
+		this.save = { ...load({ getItem: () => null }), weapon, seen, quiet, built, owns, purse, lit: [this.home, station], tools, tool: tools[0] ?? null };
 		this.save.camp = { version: camp.version, seed: camp.seed, ids: 1, weapon, powers: {}, health: camp.full, full: camp.full, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: camp.skips, log: camp.log, cleared: [], at: stand(camp.lines, line, station), home: this.home, been: [this.home, station] };
 		this.#wake();
 		if (end) { toEnd(this.#shift!); this.#entered(); }
 		this.#keep();
 		this.#second();
+	}
+
+	/** For testing: home on her first night, back from her first trip, a few pieces in, or with all there is. */
+	settle(so: 'first' | 'trip' | 'some' | 'all'): void {
+		const { weapon, seen, quiet } = this.save, all = so === 'all', house = this.#stations.indexOf(this.home), many = { first: 1, trip: 2, some: 4, all: Infinity }[so];
+		const lit = this.#stations.toSorted((a, b) => Math.abs(this.#stations.indexOf(a) - house) - Math.abs(this.#stations.indexOf(b) - house)).slice(0, many), { keeps } = this.content;
+		this.#moved = 0;
+		this.save = {
+			...load({ getItem: () => null }), weapon, seen, quiet, owns: [], lit, read: lit.slice(1), built: pieces(this.content).map((b) => b.id).slice(0, { first: 0, trip: 0, some: 3, all: Infinity }[so]),
+			has: so === 'trip' ? [] : Object.keys(keeps).filter((id) => all || lit.includes(keeps[id]!.at ?? '')), tools: all ? this.gifts : [], purse: so === 'first' ? { cents: 0, tickets: {} } : { cents: so === 'trip' ? 215 : 700, tickets: { '1A': 1 } }
+		};
+		this.#keep();
+		this.quit();
 	}
 
 	/** For testing: a car with whatever growth somebody wants a look at, and what's in it now. */
@@ -396,6 +412,10 @@ export class Game extends Made {
 	}
 
 
+	/** What there is to build with. */
+	get #means() { return { purse: $state.snapshot(this.save.purse), read: this.save.read.length, tools: this.save.tools.length }; }
+	get #ready(): string[] { return ready(this.content, this.#built, this.#means); }
+	get #built(): string[] { return this.save.built ?? []; }
 	get #owns(): string[] { return this.save.owns ?? []; }
 	/** Whether she can take a weapon. */
 	hers(weapon: string): boolean { return armed(this.content, this.#owns, weapon); }
@@ -415,7 +435,7 @@ export class Game extends Made {
 		if (!deal) return;
 		Object.assign(this.save, deal, weapon && { weapon });
 		this.#keep();
-		this.#shift?.getReady({ owns: deal.owns, weapon });
+		this.#shift?.getReady({ owns: deal.owns, weapon, ready: this.#ready });
 		// A second tap was meant for the first thing, not whatever she can afford next.
 		this.#paying = setTimeout(() => (this.#paying = undefined), SETTLE);
 		this.#sounds.play('choose');
@@ -424,6 +444,8 @@ export class Game extends Made {
 	/** What's kept on the device, made ready for the game as it is now. A try starts with the lights on at home, where the map with its buttons is. */
 	#saved(): Save {
 		const save = load(this.#store, this.#slot), { weapons } = this.content;
+		// Whoever lit home when all of it was there from the start keeps all of it.
+		save.built ??= save.lit.includes(this.home) ? pieces(this.content).map((b) => b.id) : [];
 		if (this.#slot && !save.lit.includes(this.home)) save.lit.push(this.home);
 		// Whoever's been playing since before anything was sold keeps what was free then.
 		const owns = (save.owns ??= save.lit.length ? Object.keys(weapons).filter((id) => weapons[id]!.wasFree) : []);
@@ -436,7 +458,7 @@ export class Game extends Made {
 	#today(line = this.world.home.line, station = this.home) {
 		const now = this.#now, railway = this.#on(line);
 		this.kind = railway.kind(railway.board(this.#rails[line]!.stations.indexOf(station), now, this.#moved ? null : railway.live(Date.now())), now);
-		return { kind: this.kind, lines: this.#rails, lit: this.save.lit.filter((id) => Object.values(this.#rails).some((l) => l.stations.includes(id))), has: [...this.save.has], owns: [...this.#owns], tools: [...this.save.tools], tool: this.save.tool, opened: [...this.save.opened], alert: this.#trouble };
+		return { kind: this.kind, lines: this.#rails, lit: this.save.lit.filter((id) => Object.values(this.#rails).some((l) => l.stations.includes(id))), has: [...this.save.has], built: [...this.#built], ready: this.#ready, owns: [...this.#owns], tools: [...this.save.tools], tool: this.save.tool, opened: [...this.save.opened], alert: this.#trouble };
 	}
 	/** How much of what she's found has been said. */
 	#told = 0;
@@ -852,11 +874,13 @@ export class Game extends Made {
 	/** Notices whether it's safe here, and what's in reach. */
 	#look(): void {
 		const { run } = this.#shift!, lights = safe(run.fight!), away = run.stops > 0 || !(this.#waiting || run.fight!.kind === 'station'), begun = away || !lights || run.health < run.full || run.risen > 0 || run.paid > 0;
-		const does = this.#shift!.near?.does, { passing } = this.#shift!, near = passing ? passing.stops || this.#scene?.late ? '' : 'Request stop' : !does || (does === 'lights' && this.closed && this.#home) ? '' : does === 'lights' && !lights ? 'Lights on' : USES[does];
+		const does = this.#shift!.near?.does, { passing } = this.#shift!, near = passing ? passing.stops || this.#scene?.late ? '' : 'Request stop' : !does || (does === 'lights' && this.closed && this.#home) ? '' : does === 'lights' && !lights ? 'Lights on' : does === 'build' ? pieces(this.content).find((b) => b.id === this.#shift!.near!.build)!.button ?? USES.build : USES[does];
+		const plan = this.#shift!.plan, can = !!plan && run.ready.includes(plan.id);
 		if (this.safe !== lights) this.safe = lights;
 		if (this.away !== away) this.away = away;
 		if (this.begun !== begun) this.begun = begun;
 		if (near !== this.near) this.near = near;
+		if (plan?.id !== this.plan?.id || can !== this.plan?.ready) this.plan = plan && { id: plan.id, name: plan.name, cost: plan.price ? money(plan.price.cents!) : '', wants: can ? '' : plan.wants ?? '', ready: can };
 	}
 	/** Reads a station's page. The first time, it goes on the shelf at home. */
 	open(id: string): void {
@@ -891,6 +915,16 @@ export class Game extends Made {
 			this.got = { name, text, thing: thing!, left: false };
 			this.#sounds.play('tool');
 			return this.#stop('got');
+		}
+		if (does === 'build') {
+			// Paid for and written down before the first blow, so closing the page in the middle loses nothing.
+			const deal = build(this.content, this.#built, this.#means, this.#shift!.near!.build!);
+			if (!deal) return;
+			Object.assign(this.save, deal);
+			this.#keep();
+			this.#shift!.raise();
+			this.#shift!.getReady({ ready: this.#ready });
+			return this.#look();
 		}
 		if (does === 'open') { this.#shift!.open(); this.#camp(); return this.#look(); }
 		if (does === 'down' || does === 'up') { this.#climbed = does === 'up'; this.#overhead = null; this.#rowsAt = 0; if (does === 'down') this.#shift!.goDown(); else this.#shift!.goUp(); this.#sounds.play('choose'); return this.#entered(); }

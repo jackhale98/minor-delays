@@ -7,17 +7,21 @@
   "dark": 0,
   "doors": [137, 323],
   "toTheTracks": true,
+  "start": { "x": 205, "y": 146 },
   "things": [
-    { "thing": "map-wall", "x": 89, "y": 104, "box": [0, 0, 121, 108] },
-    { "thing": "booth", "x": 240, "y": 112, "box": [166, 0, 306, 114] },
-    { "thing": "shop-wall", "x": 401, "y": 104, "box": [343, 0, 460, 108] },
-    { "thing": "shut-passage", "x": 32, "y": 108, "size": 4 },
-    { "thing": "wall-map", "x": 89, "y": 105, "size": 4 },
+    { "thing": "map-wall", "x": 89, "y": 104, "box": [0, 0, 121, 108], "up": "map-room" },
+    { "thing": "booth", "x": 240, "y": 112, "box": [166, 0, 306, 114], "up": "booth" },
+    { "thing": "shop-wall", "x": 401, "y": 104, "box": [343, 0, 460, 108], "up": "workshop" },
+    { "thing": "shut-passage", "x": 32, "y": 108, "box": [9, 88, 55, 110] },
+    { "thing": "map-taped", "x": 32, "y": 109, "until": "map-room" },
+    { "thing": "wall-map", "x": 89, "y": 105, "size": 4, "up": "map-room" },
+    { "thing": "tent", "x": 88, "y": 106, "until": "map-room" },
     { "thing": "light-switch", "x": 358, "y": 109, "size": 2 },
-    { "thing": "workbench", "x": 395, "y": 107, "size": 4 },
-    { "thing": "book-shelf", "x": 436, "y": 107, "size": 4 },
-    { "thing": "fare-machine", "x": 185, "y": 111, "size": 4 },
-    { "thing": "kettle", "x": 285, "y": 113, "size": 4 },
+    { "thing": "workbench", "x": 395, "y": 107, "box": [371, 92, 419, 110], "up": "workbench" },
+    { "thing": "book-shelf", "x": 436, "y": 107, "box": [420, 92, 453, 110], "up": "shelf" },
+    { "thing": "sheeted-machine", "x": 185, "y": 111, "box": [168, 96, 202, 113], "until": "machine" },
+    { "thing": "fare-machine", "x": 185, "y": 111, "box": [168, 96, 202, 113], "up": "machine" },
+    { "thing": "kettle", "x": 285, "y": 113, "size": 4, "has": "kettle" },
     { "thing": "column", "x": 160, "y": 112, "size": 5 },
     { "thing": "column", "x": 300, "y": 112, "size": 5 },
     { "thing": "clock", "x": 160, "y": 113, "has": "clock" },
@@ -27,16 +31,26 @@
     { "thing": "umbrella", "x": 80, "y": 165, "has": "umbrella" }
   ],
   "roams": [
-    { "has": ["cat"] },
+    { "has": ["cat"], "up": "map-room" },
     { "has": ["cat", "rug"], "thing": "cat-rug", "x": 240, "y": 150 },
-    { "has": ["cat", "fish"], "thing": "cat-fish", "x": 282, "y": 124 },
-    { "has": ["cat", "beach-chair"], "thing": "cat-chair", "x": 56, "y": 164 }
+    { "has": ["cat", "fish"], "thing": "cat-fish", "x": 282, "y": 124, "up": "booth" },
+    { "has": ["cat", "beach-chair"], "thing": "cat-chair", "x": 56, "y": 164 },
+    { "has": ["cat"], "thing": "cat-rug", "x": 62, "y": 126, "until": "map-room" }
   ],
   "uses": [
-    { "does": "map", "x": 86, "y": 115, "reach": 30 },
-    { "does": "weapons", "x": 395, "y": 115, "reach": 26 },
-    { "does": "machine", "x": 185, "y": 120, "reach": 26 },
+    { "does": "map", "x": 32, "y": 118, "reach": 24, "until": "map-room" },
+    { "does": "map", "x": 86, "y": 115, "reach": 30, "up": "map-room" },
+    { "does": "weapons", "x": 395, "y": 115, "reach": 26, "up": "workbench" },
+    { "does": "machine", "x": 185, "y": 120, "reach": 26, "up": "machine" },
     { "does": "lights", "x": 358, "y": 115, "reach": 20 },
-    { "does": "books", "x": 436, "y": 115, "reach": 24 }
+    { "does": "books", "x": 436, "y": 115, "reach": 24, "up": "shelf" }
+  ],
+  "builds": [
+    { "id": "workbench", "name": "Workbench", "needs": [{ "cents": 1 }, { "tools": 1 }], "wants": "Needs a fare card.", "x": 395, "y": 118, "reach": 24, "chalk": { "thing": "chalk-bench", "x": 395, "y": 111, "floor": [369, 91, 421, 122] } },
+    { "id": "machine", "name": "Fare machine", "needs": [{ "tickets": 1 }], "wants": "Needs a ticket.", "button": "Fix", "x": 185, "y": 121, "reach": 22 },
+    { "id": "booth", "name": "Booth", "price": { "cents": 400 }, "x": 240, "y": 122, "reach": 28, "chalk": { "thing": "chalk-booth", "x": 240, "y": 115, "floor": [203, 91, 277, 126] } },
+    { "id": "shelf", "name": "Shelf", "needs": [{ "read": 1 }], "wants": "Needs something to read.", "after": 1, "x": 428, "y": 119, "reach": 18, "chalk": { "thing": "chalk-shelf", "x": 437, "y": 111, "floor": [420, 92, 454, 122] } },
+    { "id": "map-room", "name": "Map room", "price": { "cents": 600 }, "after": 2, "x": 90, "y": 124, "reach": 28, "chalk": { "thing": "chalk-map", "x": 61, "y": 129, "floor": [1, 69, 121, 140] } },
+    { "id": "workshop", "name": "Workshop", "price": { "cents": 900 }, "after": 3, "x": 401, "y": 138, "reach": 15, "chalk": { "thing": "chalk-shop", "x": 401, "y": 130, "floor": [342, 68, 460, 141] } }
   ]
 }
