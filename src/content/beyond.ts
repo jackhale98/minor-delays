@@ -16,6 +16,7 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 		if (t.text.length > 60) say(`tools/${id}: its text is ${t.text.length} characters, and 60 is the most. See docs/COPY.md.`);
 		known(c.things, t.thing, `tools/${id}`, 'thing');
 		if (t.from !== undefined && !t.thing) say(`tools/${id}: it's lying somewhere, so it needs a "thing" to look like.`);
+		if (t.thing && Object.hasOwn(c.things, t.thing) && !c.things[t.thing]!.solid) say(`tools/${id}: it lies in a case that stands on the floor, so things/${t.thing} has to be "solid".`);
 		if (t.from !== undefined && !stations.includes(t.from)) say(`tools/${id}: there's no station called "${t.from}".`);
 		if (t.from !== undefined && Object.entries(c.tools).some(([other, o]) => other !== id && o.from === t.from)) say(`tools/${id}: there's another tool at ${t.from}, and only room for one.`);
 	}

@@ -130,7 +130,7 @@ export class Shift {
 	}
 	/** The tool at this station, if she hasn't got it. */
 	get #tool(): string | undefined { return toFind(this.content, this.run); }
-	/** Puts it on. It comes along from now on, until she picks another. Whatever was asleep around it isn't any more. */
+	/** Puts it on. It comes along from now on, until she picks another. Whatever was asleep around it isn't any more, and she gets a moment before it can touch her, the same as when she comes in somewhere. */
 	takeTool(): string | null {
 		const { run, content } = this, id = this.#tool, fight = run.fight!;
 		if (this.near?.does !== 'tool' || !id) return null;
@@ -138,6 +138,7 @@ export class Shift {
 		run.tool = id;
 		fight.things = fight.things.filter((t) => t.kind !== content.tools[id]!.thing);
 		for (const e of fight.growth) wake(this.#sim, e);
+		fight.player.safe = Math.max(fight.player.safe, 1);
 		return id;
 	}
 	/** Down to the place off this station, back up to the platform, or through a door that wasn't open. */

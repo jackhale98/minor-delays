@@ -4,6 +4,9 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 29, 2026 | Standing Water makes the dry floor go live instead of the water, so the puddles are the only safe place. Its arms go off the edges of the screen, and they're what hits you | The owner's notes. Everyone who reaches it is wearing the boots, so live water was no threat, and the arms hitting you didn't look like its own. It has to be clear that this is current you aren't safe from |
+| Dec 29, 2026 | When a station gets its place to explore, everything to find there moves into it and is part of how it's built | The owner asked for it to be remembered. Items on a platform are only there until then |
+| Dec 29, 2026 | The crew case for tools, the cardboard signs on things for home, and her holding up a tool she's found go in | The owner said yes after seeing them. A tool and something for home have to be told apart from across a platform |
 | Dec 29, 2026 | The game asks before you walk into a tunnel | The owner asked. Stepping off the end of the platform was enough to set you off, and it's easy to do by accident |
 | Dec 29, 2026 | Aquarium's boss is called Standing Water | The owner chose it over Ground Fault and The Sump |
 | Dec 29, 2026 | Each station gets a platform for each direction, with a quick way across. Changing lines works the same way. Home is split when the Orange Line comes | The owner's idea. With one track, two trains due together have to take turns, and at Aquarium that's a lot of them |

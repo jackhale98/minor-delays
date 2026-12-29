@@ -1,0 +1,54 @@
+# The crew case. Every tool lies in one, at every station and on every line, so that anybody who's found one tool knows the next from across a platform.
+# Only tools do. Its lamp flashes twice and rests, and nothing else in the game does that.
+#
+# It's drawn from the back to the front: "back", the tool's own drawing from art/things, then "front". "lit" goes over the top of "back" while the lamp is on.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+# top: how high the lid is, for growth that climbs over it.
+# sunk: how many rows of the tool are down behind the front. inside: the widest and the tallest a tool's drawing can be, to fit.
+# light: how far the lamp reaches, how high up it is, and its color. see: how far round the case the dark is held off, lamp or no lamp, and how high up the middle of that is.
+
+foot 1
+hides 13
+top 21
+sunk 2
+inside 20 17
+light 34 24 a
+see 22 11
+
+[back]
+..........kkkkkk..........
+.........kAAAAAAk.........
+.........kAAAAAAk.........
+.........kAAAAAAk.........
+........kkggggGGkk........
+...kkkkkkkkkkkkkkkkkkkk...
+..koooooooooooooooooooOk..
+.kooOOOOOOOOOOOOOOOOOOOOk.
+.koOKKKKKKKKKKKKKKKKKKOOk.
+.koKKKKKKKKKKKKKKKKKKKKOk.
+.koKKKKKKKKKKKKKKKKKKKKOk.
+.koKKKKKKKKKKKKKKKKKKKKOk.
+.koKKKKKKKKKKKKKKKKKKKKOk.
+.koKKKKKKKKKKKKKKKKKKKKOk.
+.koKKKKKKKKKKKKKKKKKKKKOk.
+.koKKKKKKKKKKKKKKKKKKKKOk.
+.koKKKKKKKKKKKKKKKKKKKKOk.
+.koKKKKKKKKKKKKKKKKKKKKOk.
+.koKKKKKKKKKKKKKKKKKKKKOk.
+.koKKKKKKKKKKKKKKKKKKKKOk.
+
+[lit]
+..........kkkkkk..........
+.........kaallaak.........
+.........kallllak.........
+.........kaallaak.........
+........kkggggGGkk........
+
+[front]
+kkkkkkkkkkkkkkkkkkkkkkkkkk
+koooooooooooooooooooooooOk
+kooogGooooooooooooogGoooOk
+kwwwgGwwwwwwwwwwwwwgGwwwgk
+kggggggggggggggggggggggGGk
+kOOOOOOOOOOOOOOOOOOOOOOOOk
+kkkkkkkkkkkkkkkkkkkkkkkkkk

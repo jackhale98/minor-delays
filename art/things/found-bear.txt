@@ -3,6 +3,7 @@
 
 foot 1
 hides 10
+sign FREE
 
 [whole]
 ....kkkk.........kkkk....

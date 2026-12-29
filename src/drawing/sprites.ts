@@ -56,6 +56,14 @@ export class Sprites {
 	still(kind: 'things' | 'tools', id: string, frame: string, left = false, look: Look = 'plain'): Sprite { return this.#stands(`${kind}/${id}`, this.art[kind][id]!, frame, left, look); }
 	/** Growth, in whatever it's wearing. */
 	growth({ id, sheet }: { id: string; sheet: Sheet }, frame: string, left = false, look: Look = 'plain'): Sprite { return this.#stands(`enemies/${id}`, sheet, frame, left, look); }
+	/** A tool in the case they all lie in, with its lamp on or off. */
+	cased(tool: string, lit: boolean): Sprite {
+		return this.#make(`case/${tool}/${lit}`, () => {
+			const { notes, frames } = this.art.tools.case!, { back, front } = frames as Record<string, Frame>, foot = note(notes, 'foot', 0), floor = foot - front!.rows.length;
+			const on = (rows: string[], y: number): Layer => ({ rows, x: -Math.floor(rows[0]!.length / 2), y: y - rows.length });
+			return stack([on(back!.rows, floor), ...(lit ? [on(frames.lit!.rows, floor - back!.rows.length + frames.lit!.rows.length)] : []), on(this.art.things[tool]!.frames.whole!.rows, floor + note(notes, 'sunk', 0)), on(front!.rows, foot)]);
+		}, false, 'plain');
+	}
 	/** They stand on the middle of their bottom row. */
 	#stands(key: string, sheet: Sheet, frame: string, left: boolean, look: Look): Sprite {
 		return this.#make(`${key}/${frame}`, () => {
@@ -67,6 +75,11 @@ export class Sprites {
 	#frame(id: string, pose: Pose): string {
 		const { frames } = this.art.people[id]!;
 		return pose.frames.find((f) => frames[f]) ?? Object.keys(frames)[0]!;
+	}
+	/** Where the middle of the bottom of something she holds up goes, from the spot she stands on. */
+	holds(id: string, pose: Pose): { x: number; y: number } {
+		const sheet = this.art.people[id]!, frame = sheet.frames[this.#frame(id, pose)]!, x = note(frame.notes, 'holds', 0) - note(sheet.notes, 'feet', 0);
+		return { x: pose.left ? -1 - x : x, y: note(frame.notes, 'holds', 0, 1) - frame.rows.length };
 	}
 	/** Where the tip of someone's tool is, from the spot they stand on. Null when their hands are empty. */
 	tip(id: string, weapon: string, pose: Pose): { x: number; y: number } | null {

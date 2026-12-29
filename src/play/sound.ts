@@ -3,7 +3,7 @@ import type { Speaker } from './speaker.ts';
 
 // Stand-in sounds from the feel test, made as they're needed. The real ones come in the Look stage.
 
-export type Sound = Happened['type'] | 'doors' | 'choose' | 'win';
+export type Sound = Happened['type'] | 'doors' | 'choose' | 'win' | 'tool';
 
 export class Sounds {
 	#last = new Map<Sound, number>();
@@ -54,6 +54,7 @@ export class Sounds {
 		// Louder than the rest, because they open on the band's loudest beat.
 		doors: () => this.#notes([660, 520], 0.08),
 		choose: () => this.#notes([520, 660]),
+		tool: () => this.#notes([520, 660, 780, 1040]),
 		found: () => this.#notes([660, 880]),
 		open: () => { this.#tone(110, 50, 0.4, 'square', 0.06); this.#tone(300, 180, 0.3, 'triangle', 0.08, 0.2); },
 		shut: () => this.#tone(130, 60, 0.12, 'square', 0.05),

@@ -11,9 +11,11 @@ export type Folder = Record<string, Sheet>;
 export interface Art { palette: Palette; people: Folder; weapons: Folder; tools: Folder; enemies: Folder; /** What growth wears, and what's different about some of it. See wear.ts. */ shells: Folder; twists: Folder; things: Folder; /** What can be read, up close. Each goes by the id of the thing it's found on. */ pages: Folder; /** What's marked on the map at home, and the drawings taped to it. */ map: Folder; notes: Folder; /** The colors of every letter in a place, each place's drawings by name, and how they're strung together. */ shades: Shades; places: Record<string, Record<string, Frame>>; rooms: Record<string, Rooms>; /** How each line's cars look from the platform. */ trains: Record<string, Outside>; /** What goes by outside each line's cars. */ views: Record<string, Windows>; /** What each line's cars are like on a quiet ride. */ rides: Record<string, Ride>; /** What people have brought to whichever station is home. */ home: { sheet: Record<string, Frame>; camp: Camp } }
 
 /** The frames each kind of art can't do without. */
-const NEEDS = { people: ['stand1', 'walk1'], weapons: ['down', 'level', 'kick'], enemies: ['move1'], things: ['whole'], pages: ['whole'], notes: ['whole'] } as const;
-const TOOLS = { lantern: ['low', 'some', 'more', 'full'], cell: ['whole', 'lit'], hands: ['left', 'right', 'lamp'] }, MARKS = { home: ['far', 'near'], camp: ['whole'], trouble: ['whole'] };
+const NEEDS = { people: ['stand1', 'walk1', 'found'], weapons: ['down', 'level', 'kick'], enemies: ['move1'], things: ['whole'], pages: ['whole'], notes: ['whole'] } as const;
+const TOOLS = { lantern: ['low', 'some', 'more', 'full'], cell: ['whole', 'lit'], hands: ['left', 'right', 'lamp'], case: ['back', 'lit', 'front'] }, MARKS = { home: ['far', 'near'], camp: ['whole'], trouble: ['whole'] };
 
+/** The most different signs there can be on things for home. */
+const SIGNS = 4;
 /** Everything wrong with the art, as sentences. `notes` are the ones on the map. */
 export function checkArt(art: Art, content: FightContent, notes: readonly string[] = []): string[] {
 	const problems: string[] = [], say = (text: string) => void problems.push(text);
@@ -79,6 +81,16 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 		if (t.wet && art.things[id] && !art.things[id].notes.water?.every((letter) => palette[letter])) say(`art/things/${id}: something wet needs a "water" note with two letters from the palette.`);
 	}
 	for (const [id, names] of Object.entries(TOOLS)) need('tools', id, names);
+	// What's for home has a sign on it and what opens the way lies in a case, so nobody takes one for the other.
+	const out = Object.values(content.keeps).flatMap((k) => k.thing ?? []), looks = Object.values(rooms).flatMap((kinds) => Object.values(kinds)).flatMap((r) => ('kinds' in r ? [] : out.flatMap((id) => r.looks?.[id] ?? [])));
+	const signs = new Set([...out, ...looks].filter((id) => folders.things[id]).map((id) => { const { sign } = folders.things[id]!.notes; if (!sign) say(`art/things/${id}: it's something for home, so it needs a cardboard sign, and a "sign" note with what's on it.`); return sign?.join(' '); }).filter((says) => says));
+	if (signs.size > SIGNS) say(`art/things: there are ${signs.size} different signs on things for home, and ${SIGNS} is the most: ${[...signs].join(', ')}.`);
+	const [wide = 0, tall = 0] = (folders.tools.case?.notes.inside ?? []).map(Number);
+	for (const { thing } of Object.values(content.tools)) {
+		const rows = thing ? folders.things[thing]?.frames.whole?.rows : undefined;
+		if (rows && (rows.length > tall || rows[0]!.length > wide)) say(`art/things/${thing}: it's ${rows[0]!.length} by ${rows.length}, and the case tools lie in only has room for ${wide} by ${tall}.`);
+		if (thing && folders.things[thing]?.notes.sign) say(`art/things/${thing}: only something for home has a sign on it, and this is a tool.`);
+	}
 	for (const [id, names] of Object.entries(MARKS)) need('map', id, names);
 	for (const id of notes) need('notes', id, NEEDS.notes);
 	for (const [id, { frames }] of Object.entries(art.pages)) {
@@ -95,6 +107,7 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 	for (const [id, { notes, frames }] of Object.entries(art.people)) {
 		need('people', id, NEEDS.people);
 		if (typeof notes.feet?.[0] !== 'number') say(`art/people/${id}: it needs a "feet" note, the column between the feet.`);
+		if (frames.found && frames.found.notes.holds?.length !== 2) say(`art/people/${id} [found]: it needs a "holds" note, the column and row for the bottom of what's held up.`);
 		for (const [name, f] of Object.entries(frames)) {
 			const pose = f.notes.weapon?.[0];
 			if (pose !== undefined) for (const [weapon, sheet] of Object.entries(art.weapons)) if (!sheet.frames[pose]) say(`art/people/${id} [${name}] holds a weapon "${pose}", which art/weapons/${weapon} doesn't have.`);

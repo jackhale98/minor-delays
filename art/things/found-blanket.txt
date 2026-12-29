@@ -3,6 +3,7 @@
 
 foot 1
 hides 18
+sign NO BUGS
 
 [whole]
 .......kkkkkkkkkkkkkkkk....................
@@ -16,13 +17,13 @@ kkkkkkkNNNwwwNNNcccNNNnkkkkkkkkkkkkkkkkkkkk
 ...kcCkwwwNNNcccNNNwwwMk........kcCkcCBk...
 ...kcCkNNNcccNNNwwwNNNnk........kcCkcCBk...
 ...kcCkNNNcccNNNwwwNNNnk........kcCkcCBk...
-..kcCBkNNNcccNNNwwwNNNnk.......kcCk.kcCBk..
-..kcCBkcccNNNwwwNNNcccCkkkkkkkkkcCkkkcCBk..
-..kcCBkcccNNNwwwNNNcccCkCCCCCCCCcCCCCcCBk..
-.kcCBkknnnnnnnnnnnnnnnnkBBBBBBBkcCkBBkcCBk.
-.kcCBkkCkCCCkCkCkCkCkCkkkkkkkkkkcCkkkkcCBk.
-.kcCBk....kCBk...............kcCk....kcCBk.
-kcCBk.....kCBk...............kcCk.....kcCBk
-kcCBk......kCBk.............kcCk......kcCBk
-kcCBk......kCBk.............kcCk......kcCBk
+..kcCBkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkcCBk..
+..kcCBkkcccccccccccccccccccccccccccckcCBk..
+..kcCBkkckcckckkkccckkcckckckkkckkkckcCBk..
+.kcCBkkkckkckckckccckckckckckccckccckkcCBk.
+.kcCBkkkckckkckckccckkcckckckckckkkckkcCBk.
+.kcCBk.kckcckckckccckckckckckckccckckkcCBk.
+kcCBk..kckcckckkkccckkcckkkckkkckkkck.kcCBk
+kcCBk..kCCCCCCCCCCCCCCCCCCCCCCCCCCCCk.kcCBk
+kcCBk..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.kcCBk
 kkkkk......kkkkk...........kkkkk......kkkkk

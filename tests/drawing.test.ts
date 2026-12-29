@@ -4,7 +4,7 @@ import { checkArt } from '../src/art/check.ts';
 import { readPalette, readSheet, stack } from '../src/art/grids.ts';
 import { fightContent } from '../src/content/index.ts';
 import { holding, lay, spread } from '../src/drawing/pages.ts';
-import { frameOf, pose, remember, selling, watch } from '../src/drawing/pose.ts';
+import { flashes, frameOf, pose, remember, selling, watch } from '../src/drawing/pose.ts';
 import { Sprites } from '../src/drawing/sprites.ts';
 import { Trains } from '../src/drawing/trains.ts';
 import { camera, fit } from '../src/drawing/view.ts';
@@ -40,6 +40,26 @@ describe('the art', () => {
 			[({ notes }) => { notes.clear = [1, 2]; }, 'it needs "wide"'],
 			[({ notes }) => { delete notes.wide; }, 'it needs "wide"']
 		] as [Parameters<typeof wrong>[0], string][]) expect(wrong(change)).toContain(said);
+	});
+	test('something for home without a sign is refused, and so are a fifth sign and a tool that doesn\'t fit the case', () => {
+		const keeps = Object.values(fightContent.keeps).flatMap((k) => k.thing ?? []), [tool] = Object.values(fightContent.tools).flatMap((t) => t.thing ?? []), wrong = (change: (own: typeof art) => void) => { const own = structuredClone(art); change(own); return checkArt(own, fightContent).join('\n'); };
+		expect(wrong((own) => { delete own.things[keeps[0]!]!.notes.sign; })).toContain(`art/things/${keeps[0]}: it's something for home, so it needs a cardboard sign`);
+		// The one a place draws its own way too.
+		expect(wrong((own) => { delete own.things['found-fish-stool']!.notes.sign; })).toContain('art/things/found-fish-stool: it\'s something for home');
+		expect(wrong((own) => { keeps.slice(0, 5).forEach((id, i) => { own.things[id]!.notes.sign = [`SIGN${i}`]; }); })).toMatch(/there are \d different signs on things for home, and 4 is the most/);
+		expect(wrong((own) => { own.things[tool!]!.notes.sign = ['FREE']; })).toContain(`art/things/${tool}: only something for home has a sign on it`);
+		for (const grow of [(rows: string[]) => rows.map((r) => r.padEnd(21, 'k')), (rows: string[]) => [...rows, ...Array<string>(9).fill(rows[0]!)]]) expect(wrong((own) => { const { whole } = own.things[tool!]!.frames; whole!.rows = grow(whole!.rows); })).toContain('and the case tools lie in only has room for 20 by 17');
+		expect(wrong((own) => { delete own.tools.case; })).toContain('There\'s no art/tools/case.txt');
+		expect(wrong((own) => { delete own.people['track-walker']!.frames.found!.notes.holds; })).toContain('it needs a "holds" note');
+	});
+	test('a sign says what its note says it does', () => {
+		const LETTERS: Record<string, string> = { F: 'kkk kcc kkc kcc kcc', R: 'kkc kck kkc kck kck', E: 'kkk kcc kkc kcc kkk', W: 'kccck kccck kckck kckck ckckc', O: 'kkk kck kck kck kkk', K: 'kck kck kkc kck kck', S: 'kkk kcc kkk cck kkk', N: 'kcck kkck kckk kcck kcck', B: 'kkc kck kkc kck kkc', U: 'kck kck kck kck kkk', G: 'kkk kcc kck kck kkk', ' ': 'c c c c c' };
+		const signed = Object.entries(art.things).filter(([, { notes }]) => notes.sign);
+		expect(signed.length).toBeGreaterThan(11);
+		for (const [id, { notes, frames }] of signed) {
+			const letters = [...notes.sign!.join(' ')].map((c) => LETTERS[c]!.split(' ')), word = Array.from({ length: 5 }, (_, y) => letters.map((l) => l[y]).join('c')), { rows } = frames.whole!;
+			expect(rows.some((_, y) => [...rows[0]!].some((_, x) => word.every((r, j) => rows[y + j]?.startsWith(r, x)))), id).toBe(true);
+		}
 	});
 	test('a file is notes, then frames with notes of their own', () => {
 		expect(readSheet('# hello\nfeet 24\n\n[a]\nweapon down 3 -4\n.k\nkk\n[b]\nk')).toEqual({ notes: { feet: [24] }, frames: { a: { notes: { weapon: ['down', 3, -4] }, rows: ['.k', 'kk'] }, b: { notes: {}, rows: ['k'] } } });
@@ -201,6 +221,28 @@ describe('a thing in the room', () => {
 		// Long enough to see what it is.
 		expect(shown.filter((s) => s === 'out4').length / 50).toBeGreaterThan(1);
 		expect(selling(art.things.workbench!.frames, 0, true)).toBeNull();
+	});
+});
+
+describe('a tool and something for home', () => {
+	/** When something's on over a minute, and for how long each time. */
+	const runs = (on: (t: number) => boolean) => { const all: { at: number; lasts: number }[] = []; for (let i = 0, was = false; i < 6000; i++) { const is = on(i / 100); if (is && !was) all.push({ at: i / 100, lasts: 0 }); if (is) all.at(-1)!.lasts += 0.01; was = is; } return all; };
+	test('the lamp on a tool\'s case flashes twice and rests, which nothing else does', () => {
+		const lamp = runs(flashes), gaps = (all: { at: number }[]) => all.slice(1).map((r, i) => Math.round((r.at - all[i]!.at) * 10) / 10);
+		expect(gaps(lamp).slice(0, 40).map((s) => (s < 0.5 ? 'again' : s > 0.9 ? 'rest' : s))).toEqual(Array.from({ length: 40 }, (_, i) => (i % 2 ? 'rest' : 'again')));
+		// A page to read catches the light once and rests, so its gaps are all alike.
+		expect(new Set(gaps(runs((t) => frameOf(null, undefined, true, t) === 'glint'))).size).toBe(1);
+		// Three flashes in any one second is where it starts to be a danger to some people.
+		expect(lamp.every((r) => lamp.filter((o) => o.at >= r.at && o.at < r.at + 1).length < 3)).toBe(true);
+	});
+	test('every tool lies in the same case', () => {
+		vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect() {} }) }) });
+		const own = structuredClone(art), sprites = new Sprites(own), { back, front } = own.tools.case!.frames, [tool] = Object.values(fightContent.tools).flatMap((t) => t.thing ?? []), size = (s: { image: { width: number; height: number }; x: number; y: number }) => [s.image.width, s.image.height, s.x, s.y];
+		own.things.key = { notes: {}, frames: { whole: { rows: ['g'.repeat(20), 'g'.repeat(20)], notes: {} } } };
+		expect(size(sprites.cased(tool!, false))).toEqual([26, back!.rows.length + front!.rows.length, -13, 1 - back!.rows.length - front!.rows.length]);
+		for (const lit of [true, false]) expect(size(sprites.cased('key', lit))).toEqual(size(sprites.cased(tool!, !lit)));
+		expect(sprites.cased(tool!, true)).not.toBe(sprites.cased(tool!, false));
+		vi.unstubAllGlobals();
 	});
 });
 
