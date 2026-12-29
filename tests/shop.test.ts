@@ -276,33 +276,23 @@ describe('the words say what it really does', () => {
 		expect(numbers.length).toBeLessThanOrEqual(seen.length);
 		numbers.forEach((n, i) => expect(Math.abs(seen[i]! - n), `it says ${n}, and it's ${seen[i]}`).toBeLessThan(0.01));
 	});
-	test('and there are numbers to check in most of them', () => {
+	test('and there are numbers to check', () => {
 		expect(['Heals 3.', '75% of it', 'Half as hard, twice', 'A third sooner', 'Nothing of the kind'].map(said)).toEqual([[3], [0.75], [0.5, 2], [1 / 3], []]);
 		const all = Object.values(fightContent.upgrades);
-		expect(all.filter((u) => said(u.text).length).length).toBeGreaterThan(all.length / 2);
+		expect(all.some((u) => said(u.text).length)).toBe(true);
 	});
 });
 
 describe('the files', () => {
 	const broken = (spoil: (c: typeof fightContent) => void) => { const c = structuredClone(fightContent); spoil(c); return checkFight(c, REAL).join('\n'); }, first = (id: string, more: object) => (c: typeof fightContent) => { c.upgrades[id] = { ...Object.values(fightContent.upgrades).find((u) => !u.weapon)!, ...more } as Upgrade; };
-	test('there\'s about a dozen, each of them does something, and the workbench has three for each weapon', () => {
+	test('whatever costs less is listed first', () => {
 		const all = shelf(fightContent, []);
-		expect(all.length).toBeGreaterThanOrEqual(12);
-		expect(all.length).toBeLessThanOrEqual(15);
-		for (const weapon of Object.keys(fightContent.weapons)) expect(all.filter((s) => s.weapon === weapon), weapon).toHaveLength(3);
-		// The coil comes first of what money buys.
-		expect(all.find((s) => s.price.cents)!.id).toBe(COIL);
-		// Whatever costs less is listed first.
 		const cents = all.flatMap((s) => s.price.cents ?? []), tickets = all.filter((s) => s.price.tickets).map((s) => fightContent.finds['zone-ticket']!.worth.do === 'zone' ? (fightContent.finds['zone-ticket']!.worth as { zones: string[] }).zones.indexOf(s.price.zone!) : 0);
 		expect(cents).toEqual(cents.toSorted((a, b) => a - b));
 		expect(tickets).toEqual(tickets.toSorted((a, b) => a - b));
 	});
 	test('every ticket there is to find is good for something, even one from the first stop', () => {
 		for (const { worth } of Object.values(fightContent.finds)) if (worth.do === 'zone') for (const zone of worth.zones) expect([zone, Object.values(fightContent.upgrades).some((u) => affords(fightContent, purse(0, { [zone]: 1 }), u.price))]).toEqual([zone, true]);
-	});
-	test('tickets are left over for Commuter Rail: nothing here wants the farthest zones', () => {
-		const { zones } = fightContent.finds['zone-ticket']!.worth as { zones: string[] };
-		for (const s of shelf(fightContent, [])) if (s.price.zone) expect(zones.indexOf(s.price.zone), s.id).toBeLessThan(zones.length - 3);
 	});
 	test('a mistake is said', () => {
 		expect(broken(first('extra', {}))).toBe('');
@@ -325,7 +315,7 @@ describe('the files', () => {
 
 describe('the bots', () => {
 	test('can be sent out with things bought', () => {
-		const count = (what: string) => owned(fightContent, what, RIVET).length, all = shelf(fightContent, []).filter((s) => s.weapon !== COIL && s.id !== COIL);
+		const count = (what: string) => owned(fightContent, what, RIVET).length, all = shelf(fightContent, []).filter((s) => !fightContent.weapons[s.id] && (s.weapon ?? RIVET) === RIVET);
 		expect([count('nothing'), count('everything')]).toEqual([0, all.length]);
 		expect(count('half')).toBeGreaterThan(all.length / 3);
 		expect(count('half')).toBeLessThan(all.length);

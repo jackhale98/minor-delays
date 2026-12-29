@@ -1,10 +1,9 @@
 <script lang="ts">
-	import { art } from '../art/index.ts';
 	import Dots from './Dots.svelte';
 	import type { Game } from './game.svelte.ts';
 	import Strip from './Strip.svelte';
 	let { game }: { game: Game } = $props();
-	const KETTLE = art.map.home!.frames.far!.rows.slice(0, 12);
+	const KETTLE = $derived(game.art.map.home!.frames.far!.rows.slice(0, 12));
 	const dash = $derived({ button: 'dash', name: 'Dash', wait: game.waits.dash } as const);
 	/** At home there's nothing to fight, so the weapon's buttons make way for whatever she's standing by. */
 	const pads = $derived(game.safe ? [...(game.near ? [{ button: 'use', name: game.near, wait: 0 } as const] : []), dash] : [

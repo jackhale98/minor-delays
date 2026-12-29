@@ -1,4 +1,4 @@
-import type { Place } from '../rules/content.ts';
+import type { FightContent, Place } from '../rules/content.ts';
 import type { AlertKind } from '../trains/alerts.ts';
 import type { ShiftKind } from '../trains/shift.ts';
 import type { Load } from '../trains/types.ts';
@@ -6,7 +6,7 @@ import where from '../../content/home.json' with { type: 'json' };
 import { checkHome, checkLine, checkShared } from './check.ts';
 import { checkBeyond } from './beyond.ts';
 import { checkCars, checkFight, checkKeeps, checkPlaces, fightContent } from './fight.ts';
-import { checkMap, drawn, ground, notes, system } from './map.ts';
+import { checkMap, type DrawnLine, drawn, ground, type Note, notes, system } from './map.ts';
 import type { Home, Line, LineFolder, StationFacts, Timetable } from './types.ts';
 
 // Every folder in content/lines is a line. Adding one adds it to the game: nothing here names any of them.
@@ -30,25 +30,33 @@ function readLines(): Map<string, LineFolder> {
 
 export const lines = readLines();
 export const home: Home = where;
+/** Everything a game is made of, apart from the drawings. */
+export interface World { home: Home; lines: Map<string, LineFolder>; content: FightContent; /** The lines on the map at home, and what's pinned to it. */ drawn: Record<string, DrawnLine>; notes: Record<string, Note> }
+/** What's in content/, which is what people play. */
+export const published: World = { home, lines, content: fightContent, drawn, notes };
 /** The lines you can ride, which are the ones the map opens. Trips only start from home, so a line with nothing but a folder has to wait. */
-export const ridden = (all: Map<string, LineFolder>): Map<string, LineFolder> => new Map([...all].filter(([id]) => id === home.line));
+export const ridden = (all: Map<string, LineFolder>, from = home): Map<string, LineFolder> => new Map([...all].filter(([id]) => id === from.line));
 export const rideable = ridden(lines);
 /** The map on the wall at home: every line there is, and the ones you can ride. */
-export const map = system(drawn, rideable, notes);
+export const mapOf = ({ home, lines, drawn, notes }: World) => system(drawn, ridden(lines, home), notes);
+export const map = mapOf(published);
 
 /** Everything real trains can bring, which content/shifts.json has to cover. The compiler keeps these complete. */
 const KINDS: Record<ShiftKind, true> = { rush: true, day: true, late: true, owl: true }, LOADS: Record<Load, true> = { quiet: true, busy: true, packed: true }, ALERTS: Record<AlertKind, true> = { dark: true, held: true, live: true };
 export const REAL = { kinds: Object.keys(KINDS), loads: Object.keys(LOADS), alerts: Object.keys(ALERTS) };
 
 /** Everything wrong with the content, as sentences. Empty when it is all sound. */
-export const contentProblems = (): string[] => [
-	...checkHome(home, lines),
-	...checkShared(lines),
-	...[...lines.values()].flatMap((folder) => [...checkLine(folder), ...checkPlaces(fightContent, folder.line.name, folder.line.stations.map((s) => s.id), folder.places)]),
-	...checkFight(fightContent, REAL),
-	...checkKeeps(fightContent, [...lines.values()].flatMap((folder) => folder.line.stations.map((s) => s.id))),
-	...checkCars(fightContent, [...lines.keys()]),
-	...checkBeyond(fightContent, [...lines.values()].flatMap((folder) => folder.line.stations.map((s) => s.id))),
-	...checkMap(drawn, rideable, notes, ground)
-];
+export function contentProblems({ home, lines, content, drawn, notes }: World = published): string[] {
+	const stations = [...lines.values()].flatMap((folder) => folder.line.stations.map((s) => s.id));
+	return [
+		...checkHome(home, lines),
+		...checkShared(lines),
+		...[...lines.values()].flatMap((folder) => [...checkLine(folder), ...checkPlaces(content, folder.line.name, folder.line.stations.map((s) => s.id), folder.places)]),
+		...checkFight(content, REAL),
+		...checkKeeps(content, stations),
+		...checkCars(content, [...lines.keys()]),
+		...checkBeyond(content, stations),
+		...checkMap(drawn, ridden(lines, home), notes, ground)
+	];
+}
 export { fightContent };

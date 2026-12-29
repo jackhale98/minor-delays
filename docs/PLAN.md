@@ -567,13 +567,13 @@ New content is added on the left, and the rules stay put.
 | A note on the map | One data file and its drawing | The map, up close, and that station's card |
 | A city | Its feed, its lines and its timetable | The same game |
 
-**Every station works before it's special.** A station with no folder of its own uses its line's standard one, with its real name, passport picture and book page. So a whole line can open early, and stations grow in three steps: standard, then one landmark feature, then a full arena.
+**Every station works before it's special.** A station with no folder of its own uses its line's standard one, with its real name, passport picture and book page. So a whole line can open early, and stations grow in three steps: standard, then one landmark feature, then a full arena. A room with a station's id as its `at` is only ever used there.
 
 **Weapons are built from shared parts**, such as "when you stop", "leaves a trail" or "hits everything nearby". A new idea adds a part, and every later weapon can use it.
 
 **Every piece is built for the finished game,** with all its lines, eight tools, a boss for each line and many more weapons. A stand-in uses the same files and goes through the same code as the real thing, so swapping it is only a new drawing or a new number.
 
-**A test that adds one of everything** is being built. It makes up two lines that share a station, one of them with a fork, and a boss, a tool, a weapon and the rest. It plays them, then does it again with every drawing half as big again. What doesn't fit yet is listed there as a known gap, and closing a gap means turning it on.
+**A test adds one of everything.** `tests/grows.test.ts` makes up a game with two more lines that meet at home, and a new tool, weapon, monster and the rest. It checks it, plays it and draws every room, then does it again with every drawing half as big again. What doesn't fit yet is in there as an expected failure, and whoever builds it takes the mark off. The numbers that are only choices, such as how much there is to buy, are in `tests/choices.test.ts`.
 
 Nothing in the code is shaped for these yet: streets with trolleys, Commuter Rail zones, ferries, finishing a line, the last door, survivors with jobs, harder settings and sync.
 

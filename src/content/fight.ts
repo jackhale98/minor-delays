@@ -91,7 +91,7 @@ const SHAPES = {
 	twists: fields<Twist>({ does: list(twisting(), 1), loads: maybe(list(word, 1)), hidden: maybe(flag) }),
 	things: fields<Thing>({ size: more, solid: maybe(flag), stops: maybe(list(oneOf('shots', 'spit'))), wet: maybe(flag), health: maybe(more), hurtBy: maybe(list(TOUCHES, 1)), loosens: maybe(more), rolls: maybe(fields<NonNullable<Thing['rolls']>>({ speed: more, damage: more })), breaks: maybe(list(breaking())) }),
 	rooms: fields<Room>({
-		kind: oneOf(...ROOMS), name: maybe(word), width: more, top: amount, bottom: more, dark: maybe(amount), darkOpen: maybe(amount), shorts: maybe(flag), doors: maybe(list(amount, 1)), rail: maybe(flag), hidden: maybe(flag), toTheTracks: maybe(flag),
+		kind: oneOf(...ROOMS), name: maybe(word), at: maybe(word), width: more, top: amount, bottom: more, dark: maybe(amount), darkOpen: maybe(amount), shorts: maybe(flag), doors: maybe(list(amount, 1)), rail: maybe(flag), hidden: maybe(flag), toTheTracks: maybe(flag),
 		before: maybe(word), start: maybe(fields<NonNullable<Room['start']>>({ x: amount, y: amount })),
 		uses: maybe(list(fields<Use>({ does: oneOf(...USES.home, ...USES.stop, ...USES.beyond), x: amount, y: amount, reach: more }))),
 		theme: maybe(word), fits: maybe(oneOf('in', 'dry', 'on', 'end')), back: maybe(more), front: maybe(more), lair: maybe(fields<NonNullable<Room['lair']>>({ x: amount, y: amount })), holds: maybe(amount), lying: maybe(list(fields<NonNullable<Room['lying']>[number]>({ x: amount, y: amount, heals: maybe(flag) }))),
@@ -237,6 +237,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		}
 		for (const j of r.joins ?? []) known(c.enemies, j.enemy, `rooms/${id}`, 'enemy');
 		known(c.enemies, r.nests?.enemy, `rooms/${id}`, 'enemy');
+		if (r.at !== undefined && r.kind !== 'station' && r.kind !== 'stop') say(`rooms/${id}: only a station, dark or lit, can be for one place. This is a ${r.kind}.`);
 		if (r.kind === 'station' && !r.nests) say(`rooms/${id}: a station needs nests, or there's nothing to clear.`);
 		// Nothing stands beside the tracks. It wouldn't in real life, and she'd catch on it walking along the edge.
 		const stops = r.kind === 'platform' || r.kind === 'home' || r.kind === 'stop';
@@ -271,7 +272,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		if (r.start && (r.start.x > r.width || r.start.y < r.top || r.start.y > r.bottom)) say(`rooms/${id}: she'd start outside it.`);
 		if (r.doors?.some((x) => x > r.width)) say(`rooms/${id}: one of its doors is outside the room.`);
 	}
-	for (const kind of ROOMS) if (!Object.values(c.rooms).some((r) => r.kind === kind && !r.hidden)) say(`rooms: there's no ${kind}.`);
+	for (const kind of ROOMS) if (!Object.values(c.rooms).some((r) => r.kind === kind && !r.hidden && r.at === undefined)) say(`rooms: there's no ${kind}${kind === 'station' || kind === 'stop' ? ' for a station with none of its own' : ''}.`);
 	return problems;
 }
 

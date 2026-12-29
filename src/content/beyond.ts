@@ -5,7 +5,7 @@ import { lay, OTHER, reach, WAYS } from '../rules/layout.ts';
 /** The most a barrier can say. It comes up in the middle of a fight. */
 const SAYS = 26;
 
-/** What is wrong with the places off the stations, and with what opens them. `stations` are all the ones there are. */
+/** What is wrong with the places off the stations, with what opens them, and with rooms made for one station. `stations` are all the ones there are. */
 export function checkBeyond(c: FightContent, stations: readonly string[]): string[] {
 	const problems: string[] = [], say = (text: string) => void problems.push(text);
 	/** The tools there's a way to get. */
@@ -29,6 +29,7 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 	}
 	for (const [id, r] of Object.entries(c.rooms)) {
 		const where = `rooms/${id}`;
+		if (r.at !== undefined && !stations.includes(r.at)) say(`${where}: there's no station called "${r.at}".`);
 		if (r.kind !== 'beyond') { if (r.theme || r.fits || r.lying) say(`${where}: only a room beyond a station has a theme, a fit or anything lying about.`); continue; }
 		if (!r.theme || !r.fits) say(`${where}: a room beyond a station needs a "theme" and what it "fits".`);
 		if (r.fits === 'end' && !r.nests) say(`${where}: an end needs nests, or there's nothing to clear.`);

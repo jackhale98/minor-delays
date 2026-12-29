@@ -1,12 +1,11 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { art } from '../art/index.ts';
 	import { holding, lay, show } from '../drawing/pages.ts';
 	import type { Game, Page } from './game.svelte.ts';
 
 	let { game, page }: { game: Game; page: Page } = $props();
-	const { palette } = art, drawing = $derived(art.pages[page.on]!.frames.whole!), twice = $derived(drawing.notes.page!.length > 4);
-	const ink = (name: string) => palette[String(drawing.notes[name]![0])];
+	const { art } = $derived(game), drawing = $derived(art.pages[page.on]!.frames.whole!), twice = $derived(drawing.notes.page!.length > 4);
+	const ink = (name: string) => art.palette[String(drawing.notes[name]![0])];
 	let over: HTMLElement, side: HTMLElement, words = $state<HTMLElement[]>([]), paper: HTMLCanvasElement, held = $state<HTMLCanvasElement[]>([]);
 	const holds = $derived(Object.keys(art.tools.hands!.frames).filter((name) => drawing.notes[name]));
 
@@ -18,7 +17,7 @@
 		do made = lay(drawing, room, (widths) => words.map((e, i) => { Object.assign(e.style, { width: `${widths[i]! * dot}px`, height: 'auto', fontSize: `${size}px` }); return Math.ceil(e.offsetHeight / dot); }));
 		while (!made.fits && (size -= 0.5) >= 12);
 		const { rows, boxes } = made, [up, , down, near] = drawing.notes.clear as number[], width = rows[0]!.length, x = Math.max(Math.ceil(left + near!), Math.min(Math.round((all - width) / 2), Math.floor(left + room.width - (drawing.notes.clear![1] as number) - width))), y = Math.floor(top + up! + Math.max(0, room.height - up! - down! - rows.length) / 2);
-		const put = (canvas: HTMLCanvasElement, of: string[], at: number, from: number) => { show(canvas, of, palette); Object.assign(canvas.style, { left: `${at * dot}px`, top: `${from * dot}px`, width: `${of[0]!.length * dot}px`, height: `${of.length * dot}px` }); };
+		const put = (canvas: HTMLCanvasElement, of: string[], at: number, from: number) => { show(canvas, of, art.palette); Object.assign(canvas.style, { left: `${at * dot}px`, top: `${from * dot}px`, width: `${of[0]!.length * dot}px`, height: `${of.length * dot}px` }); };
 		put(paper, rows, x, y);
 		words.forEach((e, i) => { const b = boxes[i]!, free = twice ? 0 : Math.max(0, b.h * dot - e.offsetHeight) / 2; Object.assign(e.style, { left: `${(x + b.x) * dot}px`, top: `${(y + b.y) * dot + free}px`, ...(!made.fits && { height: `${b.h * dot}px` }) }); });
 		holding(drawing.notes, art.tools.hands!.frames, { width, height: rows.length }).forEach((h, i) => put(held[i]!, h.rows, x + h.x, y + h.y));

@@ -1,10 +1,9 @@
 <script lang="ts">
-	import { art } from '../art/index.ts';
 	import Dots from './Dots.svelte';
 	import type { Game, Ware } from './game.svelte.ts';
 	import { count, list, money } from './words.ts';
 	let { game }: { game: Game } = $props();
-	const KETTLE = art.map.home!.frames.far!.rows.slice(0, 12);
+	const KETTLE = $derived(game.art.map.home!.frames.far!.rows.slice(0, 12));
 	const special = $derived(game.content.weapons[game.save.weapon]!.special.name);
 	/** The powers on offer, with the voice each one comes from. A {special} in the text is what her weapon's own button says. */
 	const offers = $derived(game.offers.map((id) => { const p = game.content.powers[id]!, level = game.level(id); return { id, text: p.text.replace('{special}', special), name: level ? `${p.name} ${'I'.repeat(level + 1)}` : p.name, voice: game.content.voices[p.voice]! }; }));

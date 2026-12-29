@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { art } from '../src/art/index.ts';
 import { checkArt } from '../src/art/check.ts';
+import type { Layout } from '../src/art/places.ts';
 import { readPalette, readSheet, stack } from '../src/art/grids.ts';
 import { fightContent } from '../src/content/index.ts';
 import { holding, lay, spread } from '../src/drawing/pages.ts';
@@ -28,6 +29,27 @@ describe('the art', () => {
 		for (const kinds of Object.values(broken.rooms)) for (const room of Object.values(kinds)) if ('kinds' in room) Object.values(room.kinds)[0]!.worn.push('wide+ghost'); else { room.bays[0]!.push('gohst'); room.looks = { column: 'collumn' }; }
 		const said = checkArt(broken, more).join('\n');
 		for (const text of ['There\'s no art/weapons/hammer.txt', 'art/enemies/eel: it needs a frame called [move1]', 'aren\'t all the same length', '? isn\'t in the palette', 'holds a weapon "sideways"', 'carries a lantern "upside-down"', 'art/weapons/rivet-gun [down]: it needs a "muzzle" note', 'art/weapons/third-rail-coil [level]: it needs a "pin" note', 'art/weapons/rivet-gun [flash]: it needs a "pin" note', 'calls for ghost, and', 'calls for gohst, and', 'calls for art/things/collumn.txt']) expect(said).toContain(text);
+	});
+	test('so is a layout that wouldn\'t fit its room, or wouldn\'t reach the end of it', () => {
+		const layouts = Object.entries(art.rooms).flatMap(([place, kinds]) => Object.entries(kinds).filter(([, r]) => !('kinds' in r)).map(([kind]) => [place, kind] as const));
+		for (const [place, kind] of layouts) {
+			const wrong = (change: (room: Layout) => void) => { const broken = structuredClone(art), room = broken.rooms[place]![kind] as Layout; change(room); return checkArt(broken, fightContent).join('\n'); }, where = `art/places/${place}/kit.json: ${kind} is`;
+			expect(wrong((r) => { r.width += 40; r.bays.push(r.bays[0]!); })).toContain(`${where} ${(art.rooms[place]![kind] as Layout).width + 40} wide, and the room's`);
+			expect(wrong((r) => { r.bays = r.bays.slice(1); })).toContain('wide, and its bays only reach');
+		}
+		const lost = structuredClone(art);
+		lost.rooms[layouts[0]![0]]!.attic = structuredClone(lost.rooms[layouts[0]![0]]![layouts[0]![1]]!);
+		expect(checkArt(lost, fightContent).join()).toContain('attic is for a room there isn\'t');
+		const cars = structuredClone(art), [car] = Object.keys(cars.rooms).filter((id) => cars.rooms[id]!.car);
+		cars.rooms[car!]!.car!.width += 10;
+		expect(checkArt(cars, fightContent).join()).toContain(`art/places/${car}/kit.json: car is`);
+	});
+	test('so is something that fills the end of a room and doesn\'t say how', () => {
+		const id = Object.values(fightContent.barriers).find((b) => b.fills)!.fills!.thing, says = (notes: Record<string, (string | number)[]>) => { const broken = structuredClone(art); Object.assign(broken.things[id]!, { notes }); return checkArt(broken, fightContent).join('\n'); }, needs = `art/things/${id}: it fills one end of a room, so it needs a "fills" note`;
+		expect(says({})).toContain(needs);
+		expect(says({ fills: ['sideways'] })).toContain(needs);
+		expect(says({ water: ['t', 'T'] })).toContain(needs);
+		expect(says({ fills: ['air'] })).not.toContain(needs);
 	});
 	test('so is a page that can\'t be written on', () => {
 		const wrong = (change: (whole: { notes: Record<string, (string | number)[]> }, pages: typeof art.pages) => void) => { const broken = structuredClone(art); change(broken.pages.plaque!.frames.whole!, broken.pages); return checkArt(broken, fightContent).join('\n'); };
