@@ -3,8 +3,10 @@ import { hammer, settleDown, stands } from './builds.ts';
 import { bring, live, spits, swell, wave } from './growth.ts';
 import { apart, arc, clamp, gift, hit, hurt, say } from './hits.ts';
 import { carsOf, wayRound } from './cars.ts';
+import { lurch } from './jolt.ts';
+import { begin, jolts, parts, warned } from './parts.ts';
+import { atDoorway, stuck } from './parts/doors.ts';
 import { random } from './random.ts';
-import { atDoorway, lurch, routine, stuck, warned } from './routine.ts';
 import type { Fight, Input, Outcome, Player, Run, Sim, Trouble } from './state.ts';
 import { clearOf, flash, inWater, keepOut, place, shockAt, surroundings, WALL } from './surroundings.ts';
 import { fixing } from './finds.ts';
@@ -44,14 +46,16 @@ export function fix(run: Run, id: string): void { run.alerts = run.alerts.flatMa
 
 /** Sets up a room. The place that station is in fills the roles in its layout. */
 export function enter(content: FightContent, run: Run, room: string, station: string, more: Partial<Fight> = {}): Sim {
-	const r = content.rooms[room]!, ride = r.kind === 'car' || r.kind === 'tunnel', { open, madeOf, wears, twists, routine } = trackOf(run).places[station]!, alerts = LIT.includes(r.kind) || more.calm || (!ride && run.at.station === run.home) ? [] : trouble(run, ride ? run.going : [run.at.station]).map((a) => content.shifts.alerts[a.kind]!);
+	const r = content.rooms[room]!, ride = r.kind === 'car' || r.kind === 'tunnel', { open, madeOf, wears, twists, does } = trackOf(run).places[station]!, alerts = LIT.includes(r.kind) || more.calm || (!ride && run.at.station === run.home) ? [] : trouble(run, ride ? run.going : [run.at.station]).map((a) => content.shifts.alerts[a.kind]!);
 	const dark = more.calm ? 0 : r.dark ?? (open ? 0.34 : 0.48);
 	const fight: Fight = {
 		room, kind: r.kind, width: r.width, top: r.top, bottom: r.bottom, open, dark: Math.max(0, ...alerts.map((a) => a.dark ?? 0)) || (open && r.darkOpen !== undefined && !more.calm ? r.darkOpen : dark), shorts: !more.calm && !!(r.shorts || alerts.some((a) => a.shorts)),
 		time: 0, pause: 0, player: player(r.width / 2, (r.top + r.bottom) / 2), growth: [], coming: [], shots: [], spits: [], things: [], wires: [], hearts: [], bait: null,
-		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, switched: false, roam: null, raising: null, back: null, exits: r.kind === 'car' ? along(content, run, 'doors') : [], routine: r.kind === 'car' && !more.calm ? routine.map((part) => ({ part, wait: part.first, turn: 0 })) : [], doorway: null, alongside: null, nests: 0, door: null, way: null, told: 0, boss: null, calm: false, asked: false, over: null, ending: 0, happened: [], since: [], pressed: { dash: false, special: false, bait: false }, wears, twists, ...more
+		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, switched: false, roam: null, raising: null, back: null, exits: [], does: more.calm ? [] : begin([...r.does ?? [], ...r.kind === 'car' ? does : []]), nests: 0, door: null, way: null, told: 0, boss: null, calm: false, asked: false, over: null, ending: 0, happened: [], since: [], pressed: { dash: false, special: false, bait: false }, wears, twists, ...more
 	};
 	run.fight = fight;
+	const sides = r.kind === 'car' ? along(content, run, 'doors') : [];
+	fight.exits = sides.length ? sides : fight.does.flatMap(({ part }) => (part.do === 'doors' && part.at) || []);
 	const last = run.log.rooms.at(-1);
 	// Off and on again at the switch is all one wait.
 	if (!safe(fight) && !(r.kind === 'platform' && last?.room === room && last.at === station)) run.log.rooms.push({ room, at: station, seconds: 0, lost: 0 });
@@ -98,6 +102,7 @@ export function step(s: Sim, input: Input): void {
 	if (fight.lurch > 0) fight.lurch -= dt;
 	if (fight.over) fight.ending -= dt;
 	else ROOMS[fight.kind](s, input, dt);
+	if (!fight.over) parts(s, dt);
 }
 
 /** Where trains stop for you: a lit platform, or home with the lights off. */
@@ -222,17 +227,12 @@ const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> =
 	car(s, _, dt) {
 		const { fight } = s, stands = stuck(fight), on = stands ? 0 : dt, gone = fight.length - (fight.left -= on);
 		if (fight.calm) { if (fight.left <= 0) finish(s, 'arrived', 0); return; }
-		if (fight.left > 3 && (fight.nextWave -= on) < 0) {
-			fight.nextWave = 6;
-			// Fewer turn up inside when more are going to climb in.
-			const doors = fight.routine.find((c) => c.part.do === 'doors')?.part;
-			wave(s, swell(s, doors?.do === 'doors' ? doors.inside : 1));
-		}
+		// Fewer turn up inside when more are going to climb in.
+		if (fight.left > 3 && (fight.nextWave -= on) < 0) { fight.nextWave = 6; wave(s, swell(s, Math.min(1, ...fight.does.map(({ part }) => part.inside ?? 1)))); }
 		// It can't brake if it isn't moving. If she's been warned, she's warned again once it is.
 		if (stands && fight.braking > 0) { fight.braking = 0; fight.jolt = gone; }
-		// Where trains go by, that's jolt enough. It waits its turn if she's being warned of something else.
-		if (fight.jolt !== null && !stands && gone > fight.jolt && !warned(s)) { fight.jolt = null; if (!fight.routine.some((c) => c.part.do === 'passes')) warn(s); }
-		routine(s, dt);
+		// Where something else jolts it, that's enough. It waits its turn if she's being warned of something.
+		if (fight.jolt !== null && !stands && gone > fight.jolt && !warned(fight)) { fight.jolt = null; if (!jolts(fight)) warn(s); }
 		if (fight.left < 1 && !fight.stopping) { fight.stopping = true; warn(s); }
 		if (fight.left < -0.6 && !fight.growth.length && !fight.coming.length) finish(s, 'arrived', 0.5);
 	},

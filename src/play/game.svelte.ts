@@ -13,7 +13,7 @@ import { across, atGap } from '../rules/cars.ts';
 import { atPlatform, dashes, leaving, safe, STEP, overrun } from '../rules/fight.ts';
 import { gift } from '../rules/hits.ts';
 import { report } from '../rules/report.ts';
-import { stuck } from '../rules/routine.ts';
+import { doorways, stuck } from '../rules/parts/doors.ts';
 import { Shift, type Step } from '../rules/shift.ts';
 import type { Clack, Pick as Extra } from '../rules/switchboard.ts';
 import { byZone, cargo, fixing, type Found, kept, leftIn, pocket, type Purse } from '../rules/finds.ts';
@@ -1252,11 +1252,10 @@ export class Game extends Made {
 		const big = f.over !== 'cleared' && seen(f) ? this.content.enemies[f.boss!.kind]! : null, gone = big ? vigor(f) : f.kind === 'car' ? 1 - f.left / f.length : f.kind === 'tunnel' ? (run.direction ? p.x : f.width - p.x) / f.width : f.nests ? 1 - f.growth.filter((e) => e.nest).length / f.nests : 0;
 		this.progress = Math.round(Math.min(1, Math.max(0, gone)) * 200) / 200;
 		this.boss = !!big;
-		this.sided = f.routine.some((c) => c.part.do === 'doors');
-		const held = stuck(f) && f.routine[f.doorway!.part]?.part;
-		this.stuck = held && held.do === 'doors' ? held.held : '';
+		this.sided = f.does.some(({ part }) => part.do === 'doors');
+		this.stuck = stuck(f) ?? '';
 		this.sweeping = !!f.boss?.marks.some((m) => m.do !== 'strike');
-		const d = f.doorway, side = d && !f.over ? this.#scene!.hides(d.x) : null, door = d && side ? { side, open: d.warns <= 0, held: d.by !== undefined } : null;
+		const [d] = doorways(f), side = d && !f.over ? this.#scene!.hides(d.now.x) : null, door = d && side ? { side, open: d.left <= 0, held: d.now.by !== undefined } : null;
 		if (door?.side !== this.door?.side || door?.open !== this.door?.open || door?.held !== this.door?.held) this.door = door;
 		if (f.kind === 'car' && f.left < -2 && !f.over && !this.message) this.#say('Clear the car', 1);
 		if (f.kind === 'station' && !f.back && !overrun(f)) { if (!f.over) this.title = GET; else if (this.title === GET) this.title = ''; }

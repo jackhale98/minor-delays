@@ -1,7 +1,7 @@
 import type { Box, Touch } from './content.ts';
 import { aloft } from './habits.ts';
 import { apart, arc, clamp, gift, hit, hurt, say, wake } from './hits.ts';
-import { warned } from './routine.ts';
+import { warned } from './parts.ts';
 import type { Growth, Sim, ThingHere } from './state.ts';
 
 // What happens when a hit meets the place it lands in:
@@ -13,7 +13,7 @@ import type { Growth, Sim, ThingHere } from './state.ts';
 //   a jolt    nothing                          damages it, if it `loosens`             nothing
 //
 // A jolt also sends off whatever `rolls`. An open doorway isn't a thing but a hole in the wall: growth that's lost its footing beside one
-// is gone, however it came to lose it. That's in routine.ts.
+// is gone, however it came to lose it. That's in parts/doors.ts.
 //
 // Weapons, growth, brakes, bait and falling wires all go through here, so each of them works with every kind of thing. New kinds of
 // surroundings start as a property on a thing and a cell in this table.
@@ -77,7 +77,7 @@ function feedOn(s: Sim, t: ThingHere, dt: number): void {
 		return;
 	}
 	if (apart(at, under(t)) >= FEED.at) { t.fed = undefined; return; }
-	if (!things.some((o) => o.asked) && !warned(s)) { t.asked = true; say(s, { type: 'voice', says: feeds.says, x: t.x, y: t.y }); }
+	if (!things.some((o) => o.asked) && !warned(s.fight)) { t.asked = true; say(s, { type: 'voice', says: feeds.says, x: t.x, y: t.y }); }
 	if ((t.fed = (t.fed ?? 0) + dt) < feeds.takes) return;
 	const more = at.full * feeds.health;
 	Object.assign(at, { fed: feeds.speed, full: at.full + more, health: at.health + more });

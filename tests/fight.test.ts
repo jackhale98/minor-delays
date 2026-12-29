@@ -238,21 +238,22 @@ describe('after the last train', () => {
 	});
 });
 
+const rules = (readdirSync('src/rules', { recursive: true }) as string[]).filter((file) => file.endsWith('.ts'));
 describe('content is files', () => {
 	test('the rules never name any of it', () => {
 		const ids = ['weapons', 'powers', 'enemies', 'things', 'rooms', 'tools', 'barriers', 'beyond'].flatMap((k) => Object.keys(fightContent[k as keyof FightContent])).concat(stations, ['Blue']);
 		const names = [...Object.values(fightContent.weapons), ...Object.values(fightContent.powers), ...Object.values(fightContent.enemies)].flatMap((x) => x.name ?? []);
-		for (const file of readdirSync('src/rules')) {
+		for (const file of rules) {
 			const code = readFileSync(`src/rules/${file}`, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '');
 			for (const id of ids) if (new RegExp(`['"\`]${id}['"\`]`).test(code) && !['platform', 'tunnel', 'station', 'home'].includes(id)) expect.fail(`${file} mentions "${id}"`);
 			for (const name of names) expect(code, file).not.toContain(name);
 		}
 	});
 	test('the rules know nothing of screens, clocks, networks or chance', () => {
-		for (const file of readdirSync('src/rules')) {
+		for (const file of rules) {
 			const code = readFileSync(`src/rules/${file}`, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '');
 			expect(code, file).not.toMatch(/Math\.random|\bDate\b|performance|setTimeout|setInterval|document|window|navigator|fetch\(|localStorage/);
-			for (const [, from] of code.matchAll(/from '([^']+)'/g)) expect(from, file).toMatch(/^\.\/[a-z]+\.ts$/);
+			for (const [, from] of code.matchAll(/from '([^']+)'/g)) expect(from, file).toMatch(/^(\.|\.\.|\.\/parts)\/[a-z]+\.ts$|\/content\/shape\.ts$/);
 		}
 	});
 	test('mistakes in a file are caught, in words', () => {

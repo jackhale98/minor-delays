@@ -3,9 +3,10 @@ import type { Wardrobe } from '../art/wear.ts';
 import type { Behavior, FightContent } from '../rules/content.ts';
 import { aloft, plug } from '../rules/habits.ts';
 import { clamp } from '../rules/hits.ts';
-import { atDoorway } from '../rules/routine.ts';
+import { atDoorway, doorways } from '../rules/parts/doors.ts';
 import type { Fight, Growth, Happened } from '../rules/state.ts';
 import { block, type Canvas, line, oval, ring } from './paint.ts';
+import { type Painted, SILL } from './rooms.ts';
 import type { Sprites } from './sprites.ts';
 
 // What some growth does that no drawing of it can show by itself: a cord to somebody across the room, arms up to a rail, the shadow
@@ -29,7 +30,7 @@ interface Flying { x: number; y: number; toX: number; toY: number; left: number 
 
 export class Monsters {
 	/** The doors that opened last of their own accord, which show what's outside until they're shut. */
-	#routine = -1;
+	#own = -1;
 	#open: number[] = []; #leaving: { kind: string; twist?: string; x: number; y: number; left: boolean; age: number; /** Gone out into the dark, and this is which way the train leaves it behind. */ out?: number }[] = [];
 	#taken: Flying[] = []; #cut: Flying[] = [];
 	constructor(private g: Canvas, private sprites: Sprites, private wardrobe: Wardrobe, private content: FightContent, private palette: Palette, private calm: boolean, private worn: (e: { kind: string; twist?: string }) => Dressed) {}
@@ -40,13 +41,13 @@ export class Monsters {
 		if (h.type === 'cut') this.#cut.push({ x: h.x, y: h.y - 8, toX: h.toX, toY: h.toY - 8, left: LASTS.frays });
 	}
 	step(fight: Fight, dt: number, back = -1): void {
-		if (fight.doorway) this.#routine = fight.doorway.x;
+		const doors = doorways(fight);
+		for (const { now } of doors) this.#own = now.x;
 		for (const h of fight.happened) if (h.type === 'out') this.#leaving.push({ kind: h.kind, x: h.x, y: h.y, left: back > 0, age: 0, out: back });
 		const here = (x: number) => (o: { x: number }) => Math.abs(o.x - x) < DOOR.half;
 		this.#open = fight.exits.map((x, i) => {
-			const d = fight.doorway;
 			// They stay all the way open for whatever's holding them. Nothing ever closes on anybody.
-			if (d?.x === x && d.warns <= 0) return clamp((this.#open[i] ?? 0) + dt / DOOR.slides, 0, 1);
+			if (doors.some(({ left, now }) => now.x === x && left <= 0)) return clamp((this.#open[i] ?? 0) + dt / DOOR.slides, 0, 1);
 			const open = fight.growth.some((e) => busy(this.#does(e), e) === 'loot' && Math.hypot(e.x - x, e.y - fight.top) < DOOR.sees) || this.#leaving.some(here(x));
 			return clamp((this.#open[i] ?? 0) + (open ? dt : -dt) / DOOR.slides, 0, 1);
 		});
@@ -60,14 +61,14 @@ export class Monsters {
 	/** Up out of reach, so it's drawn in here. */
 	hangs(e: Growth): boolean { return aloft({ content: this.content }, e); }
 
-	/** The car's side doors, with their two halves apart as far as they've got, and whoever has just gone out or is on the way in. `beyond` draws what's outside, over this much of the car. */
-	doors(fight: Fight, room: HTMLCanvasElement, beyond: (x: number, y: number, wide: number, high: number) => void = () => {}): void {
-		const { g } = this, { half, top, bottom } = DOOR, high = bottom - top;
+	/** The side doors, with their two halves apart as far as they've got, and whoever has just gone out or is on the way in. `beyond` draws what's outside, over this much of the room. */
+	doors(fight: Fight, { image: room, from }: Pick<Painted, 'image' | 'from'>, beyond: (x: number, y: number, wide: number, high: number) => void = () => {}): void {
+		const { g } = this, { half, bottom } = DOOR, high = bottom - DOOR.top, top = DOOR.top + fight.top - SILL;
 		this.#open.forEach((open, i) => {
 			const x = Math.round(fight.exits[i]!), apart = Math.round(open * (half - 3));
 			if (!apart) return;
 			block(g, this.palette.K!, x - half, top, half * 2, high);
-			if (this.#routine === fight.exits[i]) { beyond(x - half, top, half * 2, high); this.#climbing(fight, x, apart, top, high); }
+			if (this.#own === fight.exits[i]) { beyond(x - half, top, half * 2, high); this.#climbing(fight, x, apart, top, high); }
 			for (const l of this.#leaving) if (Math.abs(l.x - x) < half) {
 				g.save();
 				g.beginPath();
@@ -78,8 +79,8 @@ export class Monsters {
 				g.drawImage(s.image, Math.round(l.x + (l.out ?? 0) * l.age * l.age * 900) + s.x, Math.round(l.y - l.age * (l.out === undefined ? 30 : 70)) + s.y);
 				g.restore();
 			}
-			g.drawImage(room, x - half + apart, top, half - apart, high, x - half, top, half - apart, high);
-			g.drawImage(room, x, top, half - apart, high, x + apart, top, half - apart, high);
+			g.drawImage(room, x - half + apart - from, top, half - apart, high, x - half, top, half - apart, high);
+			g.drawImage(room, x - from, top, half - apart, high, x + apart, top, half - apart, high);
 			for (const side of [-1, 1]) block(g, this.palette.k!, x + side * apart - (side < 0 ? 1 : 0), top, 1, high);
 		});
 	}

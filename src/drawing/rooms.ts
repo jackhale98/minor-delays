@@ -2,7 +2,7 @@ import type { Frame, Palette } from '../art/grids.ts';
 import { compose, type Composed, type Lamp, type Layout, type Shades, type Sun } from '../art/places.ts';
 import type { Hour, Layer, Windows } from '../art/views.ts';
 import type { RoomKind } from '../rules/content.ts';
-import { PASSING } from '../rules/routine.ts';
+import { PASSING } from '../rules/parts/passes.ts';
 import type { Opening } from './beyond.ts';
 import { block, type Canvas, dice, letter, stamp } from './paint.ts';
 import { blank } from './sprites.ts';
@@ -186,7 +186,7 @@ function outdoors(image: HTMLCanvasElement, behind: Passing, ground: number): vo
 /** By day the power's still off, so a dark platform is in the shade of its own roof. There's none over the track. */
 const SHADE = { day: 0.45, dusk: 0.62 }, SUN = { day: 0.3, dusk: 0.1 };
 /** The row a car's windows are cut off at, which is where the floor starts in most rooms. */
-const SILL = 66;
+export const SILL = 66;
 
 /** All its pixels at once. One at a time takes long enough on a phone to stop the game. */
 export function picture({ pixels, width, height }: Composed): [HTMLCanvasElement, Canvas] {

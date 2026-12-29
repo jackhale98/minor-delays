@@ -51,7 +51,7 @@ describe('the music', () => {
 			expect([name, x.every(Number.isFinite), peak > 0.1, peak < 1, Math.abs(x[0]!) < 0.02, Math.abs(x.at(-1)!) < 0.01]).toEqual([name, true, true, true, true, true]);
 		}
 	});
-	test('the rules know nothing about it', () => { for (const file of readdirSync('src/rules')) expect(readFileSync(`src/rules/${file}`, 'utf8')).not.toMatch(/music/i); });
+	test('the rules know nothing about it', () => { for (const file of (readdirSync('src/rules', { recursive: true }) as string[]).filter((f) => f.endsWith('.ts'))) expect(readFileSync(`src/rules/${file}`, 'utf8')).not.toMatch(/music/i); });
 });
 
 describe.each(TUNES)('%s and the trains', (tune) => {

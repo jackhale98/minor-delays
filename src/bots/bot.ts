@@ -3,6 +3,8 @@ import { body, FLAT, walk } from '../rules/boss.ts';
 import { atPlatform, dashes } from '../rules/fight.ts';
 import { aloft, guarded } from '../rules/habits.ts';
 import { clamp, gift } from '../rules/hits.ts';
+import { soon } from '../rules/parts.ts';
+import { holding } from '../rules/parts/doors.ts';
 import { random } from '../rules/random.ts';
 import type { Boarding, Shift } from '../rules/shift.ts';
 import { edge, fromWater, inside, nearLine, parted, rim } from '../rules/surroundings.ts';
@@ -100,13 +102,13 @@ export class Bot {
 		x += (f.width / 2 - p.x) * 0.12;
 		y += (middle - p.y) * 0.4;
 		// Whatever's holding the doors gets shot first, from out in the car.
-		const held = f.doorway && f.growth.find((e) => e.id === f.doorway!.by);
+		const held = f.growth.find((e) => holding(f, e));
 		if (held) { x += clamp(held.x - p.x, -40, 40) * 0.6; y += clamp(held.y + 50 - p.y, -30, 30) * 0.6; }
 		// A screen's worth a dash when growth is feeding from it, or there are two close enough to stun.
 		const lit = f.things.flatMap((t) => { const { flashes } = content.things[t.kind]!, close = flashes && t.spent <= 0 ? awake.filter((e) => !above(e) && apart(e, t) < flashes.reach).length : 0; return close > 1 || (flashes && t.fed) ? [t] : []; }).filter((t) => apart(t, p) < 90).sort((a, b) => apart(a, p) - apart(b, p))[0], charge = lit && this.skill > 0 && p.dashing <= 0 && dashes({ run, content, fight: f }) > 0 ? lit : null;
 		if (charge) { x += clamp(charge.x - p.x, -40, 40) * 0.9; if (Math.abs(charge.x - p.x) < 40) y += (charge.y - p.y) * 0.5; }
 		const danger = Math.hypot(x, y);
-		if ((f.braking > 0 && f.braking < 0.3) || (f.alongside && f.alongside.left > 0 && f.alongside.left < 0.3)) return act;
+		if ((f.braking > 0 && f.braking < 0.3) || soon({ content, run, fight: f }, p).some(({ left, still }) => still && left > 0 && left < 0.3)) return act;
 		const roomy = f.kind === 'station' || f.kind === 'beyond';
 		if (roomy) {
 			const nest = awake.filter((e) => content.enemies[e.kind]!.rooted).sort((a, b) => apart(a, p) - apart(b, p))[0];

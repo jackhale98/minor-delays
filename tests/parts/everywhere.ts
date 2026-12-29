@@ -1,0 +1,88 @@
+import { describe, expect, test } from 'vitest';
+import { Bot } from '../../src/bots/bot.ts';
+import { explore } from '../../src/bots/explorer.ts';
+import { fightContent, home, lines, rails, REAL } from '../../src/content/index.ts';
+import { checkFight } from '../../src/content/fight.ts';
+import { fits, roomsIn, stage } from '../../src/play/look.ts';
+import type { FightContent, Room } from '../../src/rules/content.ts';
+import { atPlatform, SPEED, STEP } from '../../src/rules/fight.ts';
+import { begin, type Part, soon } from '../../src/rules/parts.ts';
+import type { Doing, Passing } from '../../src/rules/parts/passes.ts';
+import { Shift } from '../../src/rules/shift.ts';
+import type { Input } from '../../src/rules/state.ts';
+import { stand } from '../../src/rules/track.ts';
+import { empty, f } from '../rules.ts';
+
+/** A car with nothing in it, that does these of its own accord. */
+export const car = (...parts: Part[]) => { const s = empty(); f(s).does = begin(parts); f(s).growth = []; return s; };
+/** The train that's going by, or about to. */
+export const train = (s: Shift) => f(s).does.find((h): h is Doing & { now: Passing } => h.part.do === 'passes' && !!h.now);
+
+const every = Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)])), rooms = roomsIn(fightContent, lines, home.station).flatMap((k) => k.rooms.map((r) => r.id));
+const from = { seed: 3, weapon: 'rivet-gun', kind: 'day', lines: every, lit: [home.station], tools: Object.keys(fightContent.tools) };
+/** Pacing back and forth, so she's neither standing still nor getting anywhere. */
+const paces = (t: number): Input => ({ x: Math.sin(t * 4), y: 0 });
+
+/** What has to be true of any part, in every room there is. Each part's tests ask this of theirs, as `part` has it for a room. */
+export function everywhere(part: (room: Room) => Part): void {
+	/** The game with it in these rooms. */
+	const having = (...ids: string[]): FightContent => ({ ...fightContent, rooms: { ...fightContent.rooms, ...Object.fromEntries(ids.map((id) => [id, { ...fightContent.rooms[id]!, does: [part(fightContent.rooms[id]!)] }])) } });
+	const go = (room: string, content = having(room)) => { const s = stage(content, from, { line: home.line, station: home.station }, fits(content, lines, home.station, { room, at: '', hour: '', weapon: '', growth: '' })); s.run.health = s.run.full = 1e3; return s; };
+	/** Whoever's in there, for some seconds or until it's over. She paces where there's nothing to fight. */
+	const live = (s: Shift, seconds: number, each: (t: number) => void = () => {}, bot = new Bot(5)) => { const fight = f(s); for (let t = 0; t < seconds && s.run.fight === fight && !fight.over; t += STEP) { s.step(atPlatform(fight) ? paces(t) : bot.input(s)); each(t); } };
+
+	describe('in every room there is', () => {
+		test('its file can say so', () => { for (const room of rooms) expect(checkFight(having(room), REAL), room).toEqual([]); });
+		test('it comes and goes, she\'s never held, and there\'s always somewhere safe to stand that she can get to in time', () => {
+			for (const room of rooms) {
+				const s = go(room), { does: [here], player: p, width, top, bottom } = f(s), seen = new Set<string>();
+				let held = 0, longest = 0;
+				live(s, 12, (t) => {
+					if (!here!.now) seen.add('over'); else seen.add(here!.left > 0 ? 'told' : 'on');
+					held = p.thrown > 0 ? held + STEP : 0;
+					longest = Math.max(longest, held);
+					if (Math.round(t / STEP) % 15 || !here!.now) return;
+					const spots = Array.from({ length: Math.floor(width / 24) }, (_, i) => 12 + i * 24).flatMap((x) => [0.1, 0.35, 0.6, 0.85].map((y) => ({ x, y: top + (bottom - top) * y }))), sim = { content: s.content, run: s.run, fight: f(s) };
+					expect([p, ...spots].some((at) => { const walk = Math.hypot(at.x - p.x, at.y - p.y) / SPEED.walk; return soon(sim, at).every(({ left, still }) => still || left > walk + 1); }), `${room} at ${t.toFixed(1)} s`).toBe(true);
+				});
+				expect([room, [...seen].sort()]).toEqual([room, ['on', 'over', 'told']]);
+				expect(longest, room).toBeLessThan(1);
+				expect([p.x, p.y, s.run.health, ...f(s).growth.flatMap((e) => [e.x, e.y, e.health])].every(Number.isFinite), room).toBe(true);
+			}
+		});
+		test('it goes on from where it was in a save', () => {
+			for (const room of rooms) for (const seconds of [1.4, 2.4, 6]) {
+				const s = go(room);
+				live(s, seconds);
+				const again = new Shift(s.content, JSON.parse(JSON.stringify(s.run)));
+				for (const one of [s, again]) live(one, 5);
+				expect(JSON.stringify(again.run), `${room} after ${seconds} s`).toBe(JSON.stringify(s.run));
+			}
+		});
+		test('she can always get to the end', () => {
+			for (const room of rooms) {
+				const s = go(room), fight = f(s), { kind } = fight, { doors = [], uses = [] } = fightContent.rooms[room]!, lights = uses.find((u) => u.does === 'lights');
+				if (kind === 'beyond') continue;
+				if (kind === 'car') Object.assign(fight, { length: 20, left: 20 });
+				if (atPlatform(fight)) Object.assign(fight.player, { x: doors[0], y: fight.top + 20 });
+				let t = 0;
+				for (; t < 60 && !fight.over; t += STEP) {
+					Object.assign(fight, { growth: [], coming: [] });
+					// The first time she's home there's a switch to throw.
+					if (kind === 'station' && lights) { Object.assign(fight.player, { x: lights.x, y: lights.y }); s.throwSwitch(); }
+					s.step(kind === 'car' || kind === 'station' ? paces(t) : kind === 'tunnel' ? { x: s.run.direction ? 1 : -1, y: 0 } : { x: 0, y: -1, doors: 2 });
+				}
+				expect([room, fight.over !== null, fight.over === 'down']).toEqual([room, true, false]);
+				if (kind === 'car') expect(t, room).toBeLessThan(25);
+			}
+			// Below a station that's all the way round it and back up.
+			for (const [place, { rooms: its }] of Object.entries(fightContent.beyond)) {
+				const content = having(...Object.keys(its)), line = Object.keys(every).find((id) => every[id]!.stations.includes(place))!, s = Shift.start(content, { ...from, line: home.line, home: home.station, lit: [home.station, place] });
+				Object.assign(s.run, { at: stand(s.run.lines, line, place), phase: 'fork' });
+				s.getOff();
+				s.run.health = s.run.full = 1e3;
+				expect([place, explore(s, new Bot(3), { most: 400 }).up !== null]).toEqual([place, true]);
+			}
+		});
+	});
+}
