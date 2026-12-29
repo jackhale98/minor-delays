@@ -1,4 +1,4 @@
-import type { Attack, Behavior, FightContent, Room, Stage } from './content.ts';
+import type { Attack, Behavior, FightContent, Stage } from './content.ts';
 import { SPEED } from './fight.ts';
 import { spawn } from './growth.ts';
 import { apart, arc, clamp, hurt, say } from './hits.ts';
@@ -6,7 +6,7 @@ import { between, pick } from './random.ts';
 import type { Boss, Fight, Growth, Mark, Run, Sim } from './state.ts';
 import { inWater, shockAt, thing, WALL } from './surroundings.ts';
 
-// The big one at the end of a place. Its room says which it is and where it's rooted, and its file in content/enemies/ says how it
+// The big one at the end of a place. The place says which it is, the room says where it's rooted, and its file in content/enemies/ says how it
 // fights: a few stages, each a list of turns, each made of attacks. Every attack marks the floor first, and what's marked is what it hits.
 
 type Spot = { x: number; y: number };
@@ -20,8 +20,8 @@ export const FLAT = 0.6;
 export const FRONT = 8;
 /** How long after it's landed an arm is still lying there. It does nothing any more. */
 export const LIES = 0.3;
-/** What she can't walk into, as a share of its size: how far it reaches to each side, and out onto the floor. */
-const BODY = { wide: 2, deep: 0.4 };
+/** As shares of its size: how far what she can't walk into reaches to each side, and out onto the floor, and about how far out its hands are. */
+const BODY = { wide: 2, deep: 0.4, hands: 2.3 };
 /** How long she has to push at a way out while it's awake, in seconds. */
 const LEAVES = 0.5;
 /** How long before it's up its eyes are open, and it has a name. */
@@ -42,9 +42,13 @@ export const isBoss = ({ enemies }: FightContent, kind: string): boolean => enem
 const its = (s: Sim, boss: Boss) => s.content.enemies[boss.kind]!.behavior as Its;
 /** What she's done with, in a save. */
 export const bossMark = (place: string, kind: string): string => `${place}/${kind}`;
-/** The one in this room. One that isn't in the game yet is only a drawing on the wall. */
-export function bossIn({ rooms, enemies }: FightContent, room: string): Room['boss'] { const at = rooms[room]!.boss; return at && !enemies[at.enemy]!.hidden ? at : undefined; }
-export const bossOf = (content: FightContent, place: string): string | undefined => Object.keys(content.beyond[place]?.rooms ?? {}).map((r) => bossIn(content, r)?.enemy).find((id) => id !== undefined);
+/** The one a place has. One that isn't in the game yet doesn't count. */
+export function bossOf({ beyond, enemies }: FightContent, place: string): string | undefined { const kind = beyond[place]?.boss; return kind && !enemies[kind]!.hidden ? kind : undefined; }
+/** What's in this room of a place, and where. With `still` it isn't in the game yet, so it's only a drawing on the wall. */
+export function bossIn(content: FightContent, place: string, room: string): { kind: string; x: number; y: number; still: boolean } | undefined {
+	const kind = content.beyond[place]?.boss, { fits, lair } = content.rooms[room]!;
+	return kind && fits === 'end' && lair ? { kind, ...lair, still: !bossOf(content, place) } : undefined;
+}
 /** What clearing the end of a place is worth, with whatever its boss adds. */
 export function worth(content: FightContent, place: string) { const { powers, ...rest } = content.beyond[place]!.pays, more = content.enemies[bossOf(content, place) ?? '']?.pays; return { ...rest, powers: powers + (more?.powers ?? 0), also: more?.also ?? [] }; }
 /** Its growth, once it's up. */
@@ -62,8 +66,8 @@ export function vigor(fight: Fight): number {
 
 /** Puts it where it sleeps. */
 export function settle(s: Sim): void {
-	const at = bossIn(s.content, s.fight.room);
-	if (at) s.fight.boss = { kind: at.enemy, x: at.x, y: at.y, wakes: null, id: null, stage: 0, turn: -1, since: 0, done: 0, taken: 0, doing: 'rests', left: FIRST, marks: [], leaving: 0 };
+	const at = bossIn(s.content, s.run.beyond!.place, s.fight.room);
+	if (at && !at.still) s.fight.boss = { kind: at.kind, x: at.x, y: at.y, wakes: null, id: null, stage: 0, turn: -1, since: 0, done: 0, taken: 0, doing: 'rests', left: FIRST, marks: [], leaving: 0 };
 }
 /** It wakes. Whatever else is alive in here goes into it. */
 export function stir(s: Sim): void {
@@ -107,7 +111,8 @@ export function loom(s: Sim, ready: boolean, overhead: boolean, dt: number): boo
 function feed(s: Sim, boss: Boss): void {
 	const { feeds } = its(s, boss);
 	Object.assign(boss, { doing: 'feeds', left: feeds, taken: 0, marks: boss.marks.filter((m) => m.left <= 0) });
-	for (const off of [-1, 1]) arc(s, { x: boss.x + off * 60, y: 0 }, { x: boss.x + off * 60, y: 14 });
+	const far = Math.round(s.content.enemies[boss.kind]!.size * BODY.hands);
+	for (const x of [boss.x - far, boss.x + far]) arc(s, { x, y: 0 }, { x, y: 14 });
 }
 
 /** One of its marks, a moment on. It hits her once: after that there's the usual grace. */

@@ -6,11 +6,12 @@ import { checkFight } from '../src/content/fight.ts';
 import { fightContent as published, REAL } from '../src/content/index.ts';
 import { withBosses } from '../src/play/trial.ts';
 import { beaten, burnt, goIn, leaveRoom, spot } from '../src/rules/beyond.ts';
-import { awake, body, bossMark, bossOf, seen, vigor, worth } from '../src/rules/boss.ts';
+import { awake, body, bossIn, bossMark, bossOf, seen, vigor, worth } from '../src/rules/boss.ts';
+import { checkGrowth } from '../src/art/check.ts';
 import { art } from '../src/art/index.ts';
 import { dress } from '../src/drawing/dress.ts';
 import type { Where } from '../src/drawing/rooms.ts';
-import type { Behavior, Door, FightContent, Room, Way } from '../src/rules/content.ts';
+import type { Behavior, Beyond, Door, FightContent, Room, Way } from '../src/rules/content.ts';
 import { Shift } from '../src/rules/shift.ts';
 import { inside } from '../src/rules/surroundings.ts';
 import { Careful } from './careful.ts';
@@ -229,19 +230,26 @@ describe('leaving it', () => {
 });
 
 describe('the check catches', () => {
-	const say = (change: (c: FightContent, it: typeof IT, room: Room) => void) => { const c = structuredClone(fightContent) as FightContent; change(c, c.enemies[KIND]!.behavior as typeof IT, c.rooms[END]!); return checkFight(c, REAL).join('\n'); };
+	const say = (change: (c: FightContent, it: typeof IT, room: Room, place: Beyond) => void) => { const c = structuredClone(fightContent) as FightContent; change(c, c.enemies[KIND]!.behavior as typeof IT, c.rooms[END]!, c.beyond[ID]!); return [...checkFight(c, REAL), ...checkBeyond(c, stations)].join('\n'); };
 	test.each<[string, Parameters<typeof say>[0], string]>([
 		['a warning nobody could act on', (_, it) => { (it.stages[0]!.turns[0]![0] as { warns: number }).warns = 0.3; }, 'needs a longer warning'],
 		['one with no name', (c) => { delete (c.enemies[KIND] as { name?: string }).name; }, 'needs a name'],
 		['a name that\'s too long', (c) => { c.enemies[KIND]!.name = 'x'.repeat(19); }, '18 is the most'],
 		['stages the wrong way round', (_, it) => { it.stages.reverse(); }, 'its stages start from 1'],
 		['one in a room with no nests', (_, __, room) => { delete room.nests; }, 'a boss sleeps until the nests are gone'],
-		['one nobody would ever meet', (_, __, room) => { delete room.boss; }, 'never found anywhere'],
-		['something small where a boss should be', (_, __, room) => { room.boss!.enemy = 'crawler'; }, 'isn\'t a boss'],
+		['one nobody would ever meet', (_, __, ___, place) => { delete place.boss; }, 'never found anywhere'],
+		['something small where a boss should be', (_, __, ___, place) => { place.boss = 'crawler'; }, 'isn\'t a boss'],
+		['one there\'s no file for', (_, __, ___, place) => { place.boss = 'nobody'; }, 'no enemy called "nobody"'],
+		['one with nowhere to be', (_, __, room) => { delete room.lair; }, 'needs a "lair"'],
+		['one that\'s off the floor', (_, __, room) => { room.lair!.x = room.width + 1; }, 'its lair is outside it'],
 		['pay that isn\'t anything', (c) => { c.enemies[KIND]!.pays!.also = [{ find: 'nothing-like-it', worth: 1 }]; }, 'nothing-like-it'],
 		['pay for something small', (c) => { c.enemies.crawler!.pays = { powers: 1, also: [] }; }, 'only a boss']
 	])('%s', (_, change, expected) => expect(say(change)).toContain(expected));
 });
+
+/** How the end of a place is drawn: what of its boss is on the wall, and what's part of the fight. */
+const drawn = (content: FightContent, place = ID, all = art) => dress(all, { kind: 'beyond', theme: content.rooms[END]!.theme, ways: [], boss: bossIn(content, place, END) } as unknown as Where, there().run)!;
+const walls = (content: FightContent, place = ID) => drawn(content, place).layout.also!.filter((a) => [KIND, content.beyond[place]!.boss].includes(a.draw)).length, looms = (content: FightContent, place = ID, all = art) => drawn(content, place, all).boss;
 
 describe('until it\'s in the game', () => {
 	/** The same content with it hidden, or not, whatever its file says today. */
@@ -280,8 +288,47 @@ describe('until it\'s in the game', () => {
 	});
 	test('either way the content is sound', () => { for (const c of [off, on]) expect([...checkFight(c, REAL), ...checkBeyond(c, stations)]).toEqual([]); });
 	test('the wall has it as a drawing until then, and after that it\'s only drawn while it\'s alive', () => {
-		const wall = (still: boolean) => { const s = there(); return dress(art, { kind: 'beyond', theme: fightContent.rooms[END]!.theme, ways: [], still } as unknown as Where, s.run)!.layout; }, { draw } = wall(true).boss!;
-		expect(wall(true).also!.filter((a) => a.draw === draw)).toHaveLength(1);
-		expect(wall(false).also!.filter((a) => a.draw === draw)).toHaveLength(0);
+		expect([walls(off), looms(off)]).toEqual([1, undefined]);
+		expect(walls(on)).toBe(0);
+		expect(looms(on)).toMatchObject({ draw: KIND });
+	});
+});
+
+describe('a boss is its place\'s, and not its room\'s', () => {
+	const OTHER = stations.find((id) => id !== ID && !fightContent.beyond[id])!, NEXT = 'another-boss';
+	/** Another station with the very same rooms under it, and this in the end of them. */
+	const also = (boss?: string): FightContent => ({
+		...fightContent, enemies: { ...fightContent.enemies, [NEXT]: { ...fightContent.enemies[KIND]!, name: 'Another', pays: { powers: 2, also: [] } } },
+		beyond: { ...fightContent.beyond, [OTHER]: { ...PLACE, boss } }
+	});
+	const at = (content: FightContent, place: string) => {
+		const s = there({ lit: [ID, OTHER] }, undefined, content);
+		s.run.at = stations.indexOf(place);
+		s.run.beyond = { place, seconds: 0, taken: [], rooms: {} };
+		goIn(content, s.run, END, WAY);
+		return s;
+	};
+	test('two stations with the same rooms each have their own, with its own pay', () => {
+		const c = also(NEXT);
+		expect([at(c, ID), at(c, OTHER)].map((s) => f(s).boss!.kind)).toEqual([KIND, NEXT]);
+		expect([worth(c, ID).powers, worth(c, OTHER).powers]).toEqual([PLACE.pays.powers + 1, PLACE.pays.powers + 2]);
+	});
+	test('and one with none has only its nests, with nothing on the wall that looks like more', () => {
+		const c = also(), s = at(c, OTHER);
+		expect([bossOf(c, OTHER), f(s).boss, bossOf(c, ID)]).toEqual([undefined, null, KIND]);
+		expect([walls(c, OTHER), looms(c, OTHER)]).toEqual([0, undefined]);
+		f(s).growth = f(s).growth.filter((e) => e.nest);
+		f(s).nextWave = 1e6;
+		expect(did(burn(s), 'lit')).toBe(1);
+		expect(s.run.opened).toEqual([OTHER]);
+	});
+	test('each stands on the room\'s spot by its own drawing\'s notes', () => {
+		const c = also(NEXT), theme = fightContent.rooms[END]!.theme!, lair = fightContent.rooms[END]!.lair!, theirs = { rows: ['kk', 'kk'], notes: { root: [1, 2], eyes: [0, 0], hands: [0, 1, 1, 1], foot: [2], see: [40, 1, 1] } };
+		expect([...checkGrowth(art, c, {})].join()).toContain(`[${NEXT}]: it's the boss at ${OTHER}, and there's no drawing of it`);
+		const drawn = { ...art, places: { ...art.places, [theme]: { ...art.places[theme]!, [NEXT]: theirs } } };
+		expect(checkGrowth(drawn, c, {})).toEqual([]);
+		expect(looms(c, OTHER, drawn)).toEqual({ draw: NEXT, x: lair.x - 1, y: lair.y - 2 });
+		const { hands: _, ...rest } = theirs.notes;
+		expect(checkGrowth({ ...drawn, places: { ...drawn.places, [theme]: { ...drawn.places[theme]!, [NEXT]: { ...theirs, notes: rest } } } }, c, {}).join()).toContain('needs a "hands" note');
 	});
 });

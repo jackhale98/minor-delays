@@ -93,7 +93,7 @@ export class Scene {
 
 	#enter(run: Run, here: Station): void {
 		const fight = run.fight!, room = this.content.rooms[fight.room]!;
-		const where: Where = { kind: fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, doors: room.doors ?? [], read: here.read, rider: here.rider, ...(fight.kind === 'beyond' && { theme: room.theme, ways: openings(this.content, run), end: room.fits === 'end', still: !bossIn(this.content, fight.room) }) }, hour = fight.kind === 'car' ? hourOf(this.art, run.line, fight.open, here.sky) : null;
+		const where: Where = { kind: fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, doors: room.doors ?? [], read: here.read, rider: here.rider, ...(fight.kind === 'beyond' && { theme: room.theme, ways: openings(this.content, run), end: room.fits === 'end', boss: bossIn(this.content, run.beyond!.place, fight.room) }) }, hour = fight.kind === 'car' ? hourOf(this.art, run.line, fight.open, here.sky) : null;
 		this.#fight = fight;
 		this.#where = where;
 		this.#ride = fight.calm && Ride.drawn(this.art, run.line) ? new Ride(this.art, this.content, run, here.color, this.calm, here.sky, here.rider) : null;
@@ -110,7 +110,7 @@ export class Scene {
 		this.#monsters = this.#habits();
 		this.#who = Object.assign(remember(), { x: fight.player.x, y: fight.player.y });
 		this.#speed = this.#gone = 0;
-		this.#boss = fight.boss && this.#dressed?.layout.boss ? new Looming(this.#g, this.art.palette, this.#dressed, this.calm) : null;
+		this.#boss = fight.boss && this.#dressed?.boss ? new Looming(this.#g, this.art.palette, this.#dressed, this.calm) : null;
 		// Once the end of a place is clear, its lights stay on.
 		this.#lit = where.end && beaten(this.content, run) ? 1 : 0;
 	}

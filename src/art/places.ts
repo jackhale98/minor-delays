@@ -17,8 +17,6 @@ export interface Layout {
 	/** The bays whose strip of lights still works in the dark. */
 	working?: number[];
 	also?: { draw: string; x: number; y: number }[];
-	/** The big one at the back of the room, the drawing it is, and the middle of each of its eyes, counted from the drawing's corner. It's drawn as part of the fight and not of the wall, and only until it's dead. */
-	boss?: { draw: string; x: number; y: number; eyes: [number, number][] };
 	/** What's beyond each end, where nobody can go. The first of each is the nearest. */
 	past?: { left?: string[]; right?: string[] };
 	/** Things that look different at this station, by the drawing they use instead. */
@@ -226,7 +224,7 @@ export function compose(sheet: Record<string, Frame>, layout: Layout, palette: P
 }
 /** Every drawing a room could call for. */
 export function calls(room: Layout | Kit): string[] {
-	if (!('kinds' in room)) return [...room.floor, ...room.bays.flat(), ...(room.also ?? []).map((a) => a.draw), ...(room.boss ? [room.boss.draw] : []), ...(room.past?.left ?? []), ...(room.past?.right ?? [])];
+	if (!('kinds' in room)) return [...room.floor, ...room.bays.flat(), ...(room.also ?? []).map((a) => a.draw), ...(room.past?.left ?? []), ...(room.past?.right ?? [])];
 	const kinds = Object.values(room.kinds).flatMap((k) => [
 		...(k.floor ?? []), ...k.events.map((e) => e.split('@')[0]!), ...k.worn, ...k.plain, ...k.doors, ...(k.growth ?? []), ...Object.values(k.over ?? {}), ...(k.gaps ?? []).flatMap((g) => Object.values(g)), ...(k.also ?? []).flatMap((all) => (all ?? []).map((a) => a.draw))
 	]);

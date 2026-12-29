@@ -115,10 +115,13 @@ const POSES = ['move', 'poised', 'hurt', 'dying1', 'dying2', 'dying3'], ALSO: { 
 /** Everything wrong with how growth is drawn, and with what each line has it wear. `places` are the stretches of each line. */
 export function checkGrowth(art: Art, content: FightContent, places: Record<string, Place[]>): string[] {
 	const problems = new Set<string>(), say = (text: string) => void problems.add(text), kinds = Object.entries(content.enemies).filter(([id, e]) => !e.hidden && art.enemies[id] && !isBoss(content, id));
-	// A boss is part of the room it's in, so its place's folder has it.
-	for (const [id, { boss, theme }] of Object.entries(content.rooms)) if (boss) {
-		const room = art.rooms[theme!]?.[id];
-		if (!room || 'kinds' in room || !room.boss) say(`art/places/${theme}/kit.json: ${id} has a boss in it, and nothing says which drawing that is.`);
+	// A boss is drawn as part of the room it's in, so its place's folder has it.
+	for (const [id, { boss, rooms }] of Object.entries(content.beyond)) for (const { fits, theme } of Object.keys(rooms).map((r) => content.rooms[r]!)) if (boss && fits === 'end') {
+		const drawing = art.places[theme!]?.[boss], where = `art/places/${theme} [${boss}]`;
+		if (!drawing) { say(`${where}: it's the boss at ${id}, and there's no drawing of it.`); continue; }
+		const many = (name: string) => (drawing.notes[name] ?? []).filter((n) => typeof n === 'number').length;
+		for (const name of ['eyes', 'hands']) if (!many(name) || many(name) % 2) say(`${where}: it needs a "${name}" note, a column and a row for each.`);
+		for (const [name, n, what] of [['root', 2, 'a column and a row'], ['foot', 1, 'a row'], ['see', 3, 'how far, a column and a row']] as const) if (many(name) !== n) say(`${where}: it needs a "${name}" note, ${what}.`);
 	}
 	for (const [id, { behavior, rooted }] of kinds) for (const pose of [...POSES, ...(rooted ? [] : ['asleep']), ...(ALSO[behavior.do] ?? [])]) {
 		const { frames } = art.enemies[id]!;

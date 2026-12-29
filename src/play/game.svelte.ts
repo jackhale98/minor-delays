@@ -150,9 +150,9 @@ export class Game {
 	readonly map = new WallMap(map, HOME);
 	dots = $state<OnMap[]>([]); ways = $state<{ to: string; when: string }[]>([]);
 	/** What's on screen during a fight. */
+	title = $state(''); progress = $state(0); /** Trouble at this station, or on the whole line, for the sign. */ warning = $state(''); message = $state(''); hint = $state(''); /** What she's just found, where there's no other screen to say it on. */ news = $state(''); board = $state<BoardLine[]>([]); /** The two cars at the doorways, or the ones to choose from at a stop, from left to right. */ cars = $state<Car[]>([]); closed = $state(false); first = $state('');
 	/** Whether the title is a boss's name, and whether current is about to run along the floor, which the buttons would be in the way of. */
 	boss = $state(false); sweeping = $state(false);
-	title = $state(''); progress = $state(0); /** Trouble at this station, or on the whole line, for the sign. */ warning = $state(''); message = $state(''); hint = $state(''); /** What she's just found, where there's no other screen to say it on. */ news = $state(''); board = $state<BoardLine[]>([]); /** The two cars at the doorways, or the ones to choose from at a stop, from left to right. */ cars = $state<Car[]>([]); closed = $state(false); first = $state('');
 	/** The next train each way, if she can skip to it, and how many skips she has. */
 	skippable = $state<BoardLine[]>([]); skips = $state(0);
 	waits = $state({ dash: 0, special: 0, bait: 0 });

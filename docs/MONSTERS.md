@@ -99,13 +99,13 @@ The parts are in `src/rules/habits.ts`, and any monster can use them. `src/drawi
 
 ## Bosses
 
-A boss is a file in `content/enemies/` like any other, with `"do": "boss"`. A room says which one sleeps in it and where:
+A boss is a file in `content/enemies/` like any other, with `"do": "boss"`. A place says which one sleeps at the end of it, in its file in `content/beyond/`:
 
 ```json
-"boss": { "enemy": "sleeper", "x": 245, "y": 78 }
+"boss": "sleeper"
 ```
 
-The room has to be the end of a place, with nests in it. The last nest wakes it, and nothing is cleared or paid until it's dead. It sleeps again with all its health if you leave, and the nests stay gone. `src/rules/boss.ts` has the rest.
+Rooms are shared, so stations with the same rooms each have their own boss, or none. The room at the end only says where one would be rooted, as its `lair`, and it needs nests. The last nest wakes it, and nothing is cleared or paid until it's dead. It sleeps again with all its health if you leave, and the nests stay gone. `src/rules/boss.ts` has the rest.
 
 **Stages** go by how much health is left. Each has its own turns, and says how long it rests between them, how many it takes before it slumps, how long that lasts, how dark the room gets, and how many cells it drops when it starts.
 
@@ -122,7 +122,7 @@ All of them are marked on the floor first, and the mark is exactly what gets hit
 
 **One that isn't in the game yet** has `"hidden": true`. Only the test page wakes it. For everyone else it's a drawing on the wall, and the nests are the end of the place. To put it in the game, take that line out. Whoever has cleared the place already gets it when they go back.
 
-The drawing comes from the room's own art, named in its `kit.json` with where the eyes go. `src/drawing/boss.ts` opens them, and draws the arms and the marks. Those are stand-ins.
+The drawing is in the folder of the place's theme, under the boss's id. Its notes say where it's rooted, where its eyes and hands are, where the floor starts in front of it, and how far it lights the dark. `src/drawing/boss.ts` opens the eyes, and draws the arms and the marks. Those are stand-ins.
 
 To try one, add `?test`, open the map and choose the station's **boss** button. It starts with the boots, five powers, and the nests one hit from gone.
 

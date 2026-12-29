@@ -135,7 +135,7 @@ export type Behavior =
 	| { do: 'mend'; speed: number; cord: number; mends: number; again: number; range: number; windup: number; rest: number }
 	/** Hangs out of reach. Once she's been still for `still` seconds it drops something on her, comes down for it, stays `down` seconds and climbs back. After `patience` seconds it drops it anyway. */
 	| { do: 'hang'; speed: number; still: number; windup: number; reach: number; damage: number; climbs: number; down: number; rest: number; patience: number }
-	/** The big one at the end of a place, named by its room. It takes `wakes` seconds to get up. When a train goes over it reaches up for the current for `feeds` seconds and does nothing else. */
+	/** The big one at the end of a place, named in the place's file. It takes `wakes` seconds to get up. When a train goes over it reaches up for the current for `feeds` seconds and does nothing else. */
 	| { do: 'boss'; wakes: number; feeds: number; stages: Stage[] };
 
 /** How a boss fights once its health is down to `from`, out of 1. It never takes the same turn twice running. */
@@ -281,8 +281,8 @@ export interface Room {
 	theme?: string; fits?: 'in' | 'dry' | 'on' | 'end';
 	/** Where there's room for a doorway in its back wall, and for steps at the front. There can always be a way out at either end. */
 	back?: number; front?: number;
-	/** The big one asleep in an `end`. It wakes once the nests are gone, and until it's dead there's nothing to be had here. `x` and `y` are where it's rooted. */
-	boss?: { enemy: string; x: number; y: number };
+	/** In an `end`: where a boss would be rooted. The place's own file says which one it has, if any. */
+	lair?: { x: number; y: number };
 	/** How many growths live in it, and where there's something people left behind. */
 	holds?: number; lying?: { x: number; y: number; /** A cell for the lantern, and not a find. */ heals?: boolean }[];
 	/** Retired. It's kept for old saves and reports, and never turns up again. */
@@ -377,6 +377,8 @@ export interface Beyond {
 	recipe: Recipe;
 	/** What the way down looks like on the platform, from things/. */
 	door: string;
+	/** The big one asleep at the end of it, from enemies/. It wakes once the nests are gone, and until it's dead there's nothing to be had there. */
+	boss?: string;
 	/** What there is for clearing the end of it, once. */
 	pays: { powers: number; finds: number; skips: number };
 	/** The room she comes in at, and every room by its id in rooms/, with the ways out of it. */

@@ -215,7 +215,7 @@ describe('beyond a station', () => {
 		await trip();
 		vi.stubGlobal('location', { ...location, search: '' });
 		kept.set(REAL, JSON.stringify({ ...(JSON.parse(kept.get(REAL)!) as object), tools: ['rubber-boots'], tool: 'rubber-boots', opened: [] }));
-		const game = await open(NOON), END = Object.keys(place).find((r) => rooms[r]!.fits === 'end')!, { boss } = rooms[END]!, saved = () => JSON.parse(kept.get(REAL)!) as { opened: string[] };
+		const game = await open(NOON), END = Object.keys(place).find((r) => rooms[r]!.fits === 'end')!, { boss } = fightContent.beyond[BELOW]!, saved = () => JSON.parse(kept.get(REAL)!) as { opened: string[] };
 		expect(game.places.some((p) => p.boss)).toBe(false);
 		await by(game, 'down'); game.use(); await wait(0.2); still(game);
 		await walk(game, END);
@@ -227,7 +227,7 @@ describe('beyond a station', () => {
 		expect([...titles].filter(Boolean)).toEqual(['Nests']);
 		expect(peek(game).more).toBe(fightContent.beyond[BELOW]!.pays.powers);
 		expect(saved().opened).toEqual([BELOW]);
-		expect(JSON.stringify(saved())).not.toContain(boss!.enemy);
+		expect(JSON.stringify(saved())).not.toContain(boss);
 	});
 	test.each<[string, string | undefined]>([['nothing tried yet', undefined], ['a try that was left', ''], ['a try still open', 'open']])('the test page never reads, changes or loses the real trip: %s', async (_, left) => {
 		await trip();

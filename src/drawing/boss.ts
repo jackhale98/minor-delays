@@ -1,29 +1,32 @@
-import type { Palette } from '../art/grids.ts';
-import { compose, type Layout } from '../art/places.ts';
+import { note, type Notes, type Palette } from '../art/grids.ts';
+import { compose } from '../art/places.ts';
 import { awake, body, FLAT, FRONT, LIES } from '../rules/boss.ts';
 import { clamp } from '../rules/hits.ts';
 import type { Boss, Fight } from '../rules/state.ts';
 import { block, type Canvas, line, oval, ring } from './paint.ts';
 import { type Dress, picture } from './rooms.ts';
 
-// The big one at the end of a place. It's a drawing from the room's own folder, and what's done to it here is a stand-in, for finding
-// out whether the fight is any good: eyes that open, an arm for each blow, and marks on the floor. The marks are exactly what gets hit.
+// The big one at the end of a place. It's a drawing from the room's own folder, whose notes say where its eyes and hands are. What's done
+// to it here is a stand-in, for finding out whether the fight is any good: eyes that open, an arm for each blow, and marks on the floor. The marks are exactly what gets hit.
 
-/** How long each eye takes to open, how long before it lands an arm is on its way down, how long it takes to die, and where the floor starts in front of it. */
-const LASTS = { opens: 0.25, falls: 0.16, dies: 1.1, peeks: 0.9 }, FOOT = 80;
+/** How long each eye takes to open, how long before it lands an arm is on its way down, and how long it takes to die. */
+const LASTS = { opens: 0.25, falls: 0.16, dies: 1.1, peeks: 0.9 };
 /** Waking, in seconds from when it stirs: when the lights go, and when each eye opens. They come back once it's up. */
 const WAKES = { dark: 0.35, eyes: [0.95, 1.3, 1.5] };
-/** Where its two hands are on the drawing, in from either side. */
-const HAND = { in: 11, down: 4 };
+/** The spots a note lists, a column and a row for each. */
+const spots = (notes: Notes, name: string): [number, number][] => Array.from({ length: (notes[name]?.length ?? 0) >> 1 }, (_, i) => [note(notes, name, 0, i * 2), note(notes, name, 0, i * 2 + 1)]);
 
 export class Looming {
 	readonly #dim: HTMLCanvasElement; readonly #bright: HTMLCanvasElement;
-	readonly #at: NonNullable<Layout['boss']>;
+	readonly #at: NonNullable<Dress['boss']>; readonly #notes: Notes; readonly #eyes: [number, number][]; readonly #hands: [number, number][];
 	/** Whether it's up, how long it's been waking or awake, how long it's been dead, and how much longer it's peeking, which it does when a nest goes. */
 	#ready = false; #up = 0; #dead = 0; #peeks = 0; #nests = 0;
-	constructor(private g: Canvas, private palette: Palette, { sheet, shades, layout }: Dress, private calm: boolean) {
-		this.#at = layout.boss!;
-		const { rows } = sheet[this.#at.draw]!, paint = (bright: boolean) => picture(compose(sheet, { width: rows[0]!.length, floor: [], bays: [[this.#at.draw]], light: { bright } }, palette, shades, false, rows.length, rows.length))[0];
+	constructor(private g: Canvas, private palette: Palette, { sheet, shades, boss }: Dress, private calm: boolean) {
+		this.#at = boss!;
+		const { rows, notes } = sheet[this.#at.draw]!, paint = (bright: boolean) => picture(compose(sheet, { width: rows[0]!.length, floor: [], bays: [[this.#at.draw]], light: { bright } }, palette, shades, false, rows.length, rows.length))[0];
+		this.#notes = notes;
+		this.#eyes = spots(notes, 'eyes');
+		this.#hands = spots(notes, 'hands');
 		this.#dim = paint(false);
 		this.#bright = paint(true);
 	}
@@ -50,7 +53,7 @@ export class Looming {
 		const left = x + (shakes ? Math.round(Math.random() * 2 - 1) : 0), top = y + Math.round(gone * gone * 60) + (this.calm || boss.wakes === null || boss.doing === 'slumps' ? 0 : Math.round(Math.sin(time * 1.8) * 0.8)) + (boss.doing === 'slumps' ? 2 : 0);
 		g.save();
 		g.beginPath();
-		g.rect(x - 4, -60, this.#dim.width + 8, 60 + FOOT);
+		g.rect(x - 4, -60, this.#dim.width + 8, 60 + y + note(this.#notes, 'foot', this.#dim.height));
 		g.clip();
 		g.globalAlpha = 1 - lit;
 		g.drawImage(this.#dim, left, top);
@@ -59,13 +62,13 @@ export class Looming {
 		g.globalAlpha = (1 - lit) * (struck ? 1 : glows);
 		if (g.globalAlpha) g.drawImage(this.#bright, left, top);
 		g.globalAlpha = 1 - lit;
-		if (boss.doing === 'feeds' && !this.calm) for (const hx of [HAND.in, this.#dim.width - HAND.in]) this.#spark(left + hx, -8, left + hx, top + HAND.down + 4);
+		if (boss.doing === 'feeds' && !this.calm) for (const [hx, hy] of this.#hands) this.#spark(left + hx, -8, left + hx, top + hy + 4);
 		g.restore();
 		this.eyes(boss, left - x, top - y, gone, time);
 	}
 	/** Its eyes, which are also the only thing to see of it in the dark. */
 	eyes(boss: Boss, offX = 0, offY = 0, gone = 0, time = 0): void {
-		const { x, y, eyes } = this.#at, n = eyes.length;
+		const { x, y } = this.#at, eyes = this.#eyes, n = eyes.length;
 		if (this.#dead >= LASTS.dies) return;
 		eyes.forEach(([ex, ey], i) => {
 			const wide = !awake({ boss } as Fight) ? (i === 0 ? clamp(Math.min(this.#peeks, LASTS.peeks - this.#peeks) / 0.15, 0, 0.6) : 0) : clamp((this.#up - (WAKES.eyes[i] ?? WAKES.eyes.at(-1)!)) / LASTS.opens, 0, 1);
@@ -123,9 +126,9 @@ export class Looming {
 	arms({ boss }: Fight): [number, () => void][] {
 		return (boss?.marks ?? []).flatMap((m): [number, () => void][] => (m.do === 'strike' && m.left < LASTS.falls ? [[m.y, () => this.#arm(m.x, m.y, m.left > 0 ? 1 - m.left / LASTS.falls : 1, m.left > 0 ? 1 : 1 + m.left / LIES)]] : []));
 	}
-	/** Up out of its hand, over the top and straight down. `far` is how much of the way it's got, and `there` how much of it is left. */
+	/** Up out of the hand nearest to where it lands, over the top and straight down. `far` is how much of the way it's got, and `there` how much of it is left. */
 	#arm(x: number, y: number, far: number, there: number): void {
-		const { g, palette } = this, { width } = this.#dim, hand = { x: this.#at.x + (x < this.#at.x + width / 2 ? HAND.in : width - HAND.in), y: this.#at.y + HAND.down }, n = 14, at = (t: number) => ({ x: hand.x + (x - hand.x) * (1 - (1 - t) ** 2), y: hand.y * (1 - t) ** 2 - 90 * t * (1 - t) + y * t * t });
+		const { g, palette } = this, off = ([hx]: [number, number]) => Math.abs(this.#at.x + hx - x), [hx, hy] = this.#hands.reduce((best, h) => (off(h) <= off(best) ? h : best)), hand = { x: this.#at.x + hx, y: this.#at.y + hy }, n = 14, at = (t: number) => ({ x: hand.x + (x - hand.x) * (1 - (1 - t) ** 2), y: hand.y * (1 - t) ** 2 - 90 * t * (1 - t) + y * t * t });
 		g.globalAlpha = there;
 		for (const [color, wide] of [[palette.k!, 11], [palette.d!, 9], [palette.p!, 3]] as const) {
 			g.fillStyle = color;
@@ -138,8 +141,8 @@ export class Looming {
 	lights(fight: Fight): [number, number, number][] {
 		const { boss, width } = fight;
 		if (!boss || !this.#ready) return [];
-		const holes: [number, number, number][] = [];
-		if (body(fight)) holes.push([boss.x, boss.y - 34, boss.doing === 'slumps' ? 60 : 84]);
+		const holes: [number, number, number][] = [], [far, x, y] = [0, 1, 2].map((i) => note(this.#notes, 'see', 0, i)) as [number, number, number];
+		if (body(fight)) holes.push([this.#at.x + x, this.#at.y + y, boss.doing === 'slumps' ? Math.round(far * 5 / 7) : far]);
 		for (const m of boss.marks) if (m.do === 'strike') holes.push([m.x, m.y, m.reach + 14]); else for (let i = 0; i < width; i += 34) holes.push([i, m.y, m.deep]);
 		return holes;
 	}
