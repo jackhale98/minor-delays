@@ -39,7 +39,8 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 
 **This is made, and isn't in the game yet:**
 
-- *Being tried:* a [switchboard to play while you wait for a train](#the-switchboard). It's rough, and only the test page has it.
+- *Being tried:* a [switchboard to play while you wait for a train](#the-switchboard). It has the real trains' numbers, and only the test page has it.
+- *On branches, for the owner to play:* what's under Wood Island, the Orange Line's hazards, the Green Line's curves, music that slows down more smoothly, and fights of their own for Government Center, Airport and Suffolk Downs.
 - *Waiting for its turn:* the Orange Line. Its stations, facts and timetable are in the repository, and what each stop does is [in this plan](#what-youd-recognize-at-each-orange-line-station). You can't ride it. Two Green Line streets are drawn.
 
 **Next:** the Orange Line. Home gets a platform for it at the same time, so you can change there.

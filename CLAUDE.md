@@ -49,7 +49,7 @@ The first three stages of the plan are being built side by side. [Where it is no
 npm ci
 npm run dev      # the front page is at /, and the game at /play/
 npm run check    # types
-npm test
+npm test                   # GitHub runs the same tests in parts, with scripts/checks.sh
 npm run build
 npm run site               # the whole site in _site, as it's published
 npm run bots               # win rates for every weapon
