@@ -5,8 +5,10 @@
 	let { game }: { game: Game } = $props();
 	const KETTLE = $derived(game.art.map.home!.frames.far!.rows.slice(0, 12));
 	const dash = $derived({ button: 'dash', name: 'Dash', wait: game.waits.dash } as const);
-	/** At home there's nothing to fight, so the weapon's buttons make way for whatever she's standing by. */
-	const pads = $derived(game.safe ? [...(game.near ? [{ button: 'use', name: game.near, wait: 0 } as const] : []), dash] : [
+	/** Whatever she's standing by has a button beside the others, wherever she is. With nothing to fight, it takes the place of the weapon's. */
+	const use = $derived(game.near ? [{ button: 'use', name: game.near, wait: 0 } as const] : []);
+	const pads = $derived(game.safe ? [...use, dash] : [
+		...use,
 		{ button: 'bait', name: 'Bait', wait: game.waits.bait } as const,
 		{ button: 'special', name: game.content.weapons[game.save.weapon]!.special.name, wait: game.waits.special } as const,
 		dash
@@ -27,12 +29,11 @@
 	{#if game.message}<p class="message">{game.message}</p>{/if}
 	{#if game.news || game.hint}<p class="hint">{game.news || game.hint}</p>{/if}
 	<button class="pause" aria-label="Pause" onclick={() => game.pause()}></button>
-	{#if game.near && !game.safe}<button class="skip" onclick={() => game.use()}>{game.near}</button>
-	{:else if game.skippable.length}<button class="skip" aria-label="Skip the wait, {game.skips} left" onclick={() => game.skip()}>Skip the wait{#each { length: game.skips }}<i></i>{/each}</button>{/if}
+	{#if game.skippable.length}<button class="skip" aria-label="Skip the wait, {game.skips} left" onclick={() => game.skip()}>Skip the wait{#each { length: game.skips }}<i></i>{/each}</button>{/if}
 	{#if game.switchable}<button class="skip board-out" onclick={() => game.takeOut()}>Switchboard</button>{/if}
 	<div class={['pads', game.sweeping && 'clear']}>
 		{#each pads as { button, name, wait } (button)}
-			<button class={['pad', button, !wait && 'ready']} onpointerdown={(e) => press(e, button)}><i style:height="{wait * 100}%"></i><span>{name}{#if button === 'dash' && game.dashes.most > 1}<small>{#each { length: game.dashes.most }, i}<b class={{ left: i < game.dashes.now }}></b>{/each}</small>{/if}</span></button>
+			<button class={['pad', button, !wait && 'ready', button === 'use' && !game.safe && 'above']} onpointerdown={(e) => press(e, button)}><i style:height="{wait * 100}%"></i><span>{name}{#if button === 'dash' && game.dashes.most > 1}<small>{#each { length: game.dashes.most }, i}<b class={{ left: i < game.dashes.now }}></b>{/each}</small>{/if}</span></button>
 		{/each}
 	</div>
 </div>
@@ -81,7 +82,11 @@
 	.ready{border-color:var(--amber)}
 	.dash{width:5.6em;height:5.6em;right:0;bottom:0}
 	.special{width:4.8em;height:4.8em;right:6.2em;bottom:.3em}
-	.use{width:6em;height:4.8em;right:6.2em;bottom:.3em;border-radius:2.4em;padding:0 .8em;text-align:center}
+	/* The only one that's filled in, because it comes and goes. */
+	.use{width:6em;height:4.8em;right:6.2em;bottom:.3em;border-radius:2.4em;padding:0 .8em;text-align:center;background:var(--amber);color:var(--ink);animation:up .18s steps(3)}
+	.use.above{width:5.5em;height:4.4em;right:6.1em;bottom:5.6em}
+	@keyframes up{from{transform:scale(.4)}}
+	@media (prefers-reduced-motion:reduce){.use{animation:none}}
 	.bait{width:4.5em;height:4.5em;right:1.6em;bottom:6em}
 	.pause{position:absolute;right:.7em;top:.6em;width:44px;height:44px;background:#0d3540c4;display:grid;place-items:center}
 	.pause::before{content:"";width:14px;height:16px;border:solid var(--tile);border-width:0 5px}
