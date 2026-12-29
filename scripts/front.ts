@@ -39,8 +39,8 @@ export function picture({ rows }: Pick<Frame, 'rows'>, palette: Palette, faded =
 /** The same, written out where a page would have the picture's address. */
 export const png = (...of: Parameters<typeof picture>) => `data:image/png;base64,${picture(...of).toString('base64')}`;
 
-/** Everything the ride is drawn with. `layout` is all three cars in a row, and `bites` is the end of the notice as it goes, side by side. */
-export interface Drawings { art: Art; layout: Layout; bites: string }
+/** Everything the ride is drawn with. `layout` is all three cars in a row. */
+export interface Drawings { art: Art; layout: Layout }
 export function drawings(root: string): Drawings {
 	const text = (file: string) => readFileSync(join(root, 'art', file), 'utf8'), json = (file: string) => JSON.parse(text(file)), sheet = (file: string) => readSheet(text(file)), palette = readPalette(text('palette.txt'));
 	const folder = (name: keyof typeof HERE) => Object.fromEntries(HERE[name].map((id): [string, Sheet] => { const { notes, frames } = sheet(`${name}/${id}.txt`); return [id, { notes, frames: Object.fromEntries(Object.entries(frames).filter(([f]) => name !== 'people' || !NEVER.test(f))) }]; }));
@@ -54,13 +54,12 @@ export function drawings(root: string): Drawings {
 		working: cars.flatMap((l, k) => (l.working ?? []).map((i) => i + cars.slice(0, k).reduce((n, c) => n + c.bays.length, 0))),
 		also: cars.flatMap((l, k) => (l.also ?? []).map((a) => ({ ...a, x: a.x + k * kit.width })))
 	};
-	const { frames } = sheet('front/notice.txt'), bites = [0, 1, 2, 3].map((n) => frames[`bite${n}`]!.rows);
 	return {
 		art: {
 			palette, shades: readShades(text('shades.txt')), places: { 'blue-car': Object.fromEntries([...new Set(calls(layout))].map((name) => [name, all[name]!])) }, rooms: {}, trains: {}, home: { sheet: {}, camp: { pieces: [], looks: [], stands: [], lights: [], pools: [], riders: NOBODY } }, pages: {}, map: {}, notes: {}, views: {}, rides: {},
 			people: folder('people'), weapons: folder('weapons'), tools: folder('tools'), enemies: folder('enemies'), shells, twists: {}, things: folder('things')
 		},
-		layout, bites: png({ rows: bites[0]!.map((_, y) => bites.map((b) => b[y]).join('')) }, palette)
+		layout
 	};
 }
 
@@ -75,7 +74,7 @@ export const front: Plugin = {
 	load(id) {
 		if (id !== `\0${ID}`) return;
 		for (const file of readdirSync(join(import.meta.dirname, '../art'), { recursive: true, encoding: 'utf8' })) if (/^(front|places\/blue-car|people|weapons|tools|enemies|shells|things)\/.*\.|^\w+\.txt$/.test(file)) this.addWatchFile(join(import.meta.dirname, '../art', file));
-		return `export const { art, layout, bites } = JSON.parse(${JSON.stringify(JSON.stringify(drawings(join(import.meta.dirname, '..')), pack))}, ${UNPACK});`;
+		return `export const { art, layout } = JSON.parse(${JSON.stringify(JSON.stringify(drawings(join(import.meta.dirname, '..')), pack))}, ${UNPACK});`;
 	},
 	transformIndexHtml: {
 		order: 'pre',
