@@ -5,6 +5,7 @@
   "bottom": 172,
   "dark": 0,
   "doors": [137, 323],
+  "nests": { "enemy": "nest", "from": [0], "perMinute": 4, "at": [{ "x": 62, "y": 116 }], "or": { "x": 420, "y": 116 } },
   "things": [
     { "thing": "column", "x": 160, "y": 112, "size": 5 },
     { "thing": "column", "x": 300, "y": 112, "size": 5 },

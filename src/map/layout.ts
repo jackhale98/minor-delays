@@ -14,7 +14,7 @@ export interface Page extends Edges { width: number; height: number; dot: number
 /** The lettering: how tall it is, and how wide a name comes out. */
 export interface Letters { size: number; wide: (text: string) => number }
 /** What there is to show. `up` is the line that's up close, or null for the whole map. */
-export interface Showing { up: string | null; home: string; lit: ReadonlySet<string>; camp: string | null; trouble: ReadonlySet<string> }
+export interface Showing { up: string | null; home: string; lit: ReadonlySet<string>; camp: string | null; /** The stations with trouble, and the sign for it in alert-signs.txt. */ trouble: ReadonlyMap<string, string> }
 
 /** Where the lines go. The same lines have the same number of points in every shape, so one can turn into another. */
 export interface Shape {
@@ -24,7 +24,7 @@ export interface Shape {
 }
 export interface Stop { id: string; x: number; y: number; /** One for each line, where they run side by side. */ places: At[]; lines: Set<string>; open: boolean }
 export interface Name extends Box { id: string; lines: string[]; lit: boolean; side: Side | 'right' | 'loose' }
-export interface Mark extends Box { kind: 'home' | 'camp' | 'trouble'; station: string; rows: string[] }
+export interface Mark extends Box { kind: 'home' | 'camp' | 'trouble'; station: string; rows: string[]; /** From its stop to the sign, for trouble. */ thread?: At[] }
 export interface Taped extends Box { station: string; rows: string[]; thread: At[] }
 export interface Layout { shape: Shape; stops: Map<string, Stop>; names: Name[]; marks: Mark[]; notes: Taped[]; /** The left edge of the room for a card at the bottom right. Null if the line's in the way, so it goes at the top. */ card: number | null }
 
@@ -76,15 +76,17 @@ export function whole(system: System, { width, height, left, right, top, bottom 
 const SPREAD = 2.2;
 /** Up close: how far a name is from its stop, going across or down, and the least there is between two stops. */
 const ASIDE = 16, UNDER = 9, LEAST = 36;
+/** Up close: how much more room there is over the last stop if there's a sign to hang by it. */
+const SIGNED = 20;
 /** Up close: what's left clear between a name and the side of the screen. The buttons are on the left, so it's the right that looks cramped. */
 const CLEAR = { left: 4, right: 6 };
 
 /**
  * One line, as far apart as its names need: level, then a step up for each stop to the end if its file says it climbs. The other lines
  * keep to the ways they leave the stations they share with it. `foot` is how far down there's room, and `slide` is for a line that's
- * too long for the screen.
+ * too long for the screen. `trouble` at the last stop needs room over it for its sign.
  */
-export function close(system: System, screen: Page, up: string, { size, wide }: Letters, home: string, foot = screen.height - screen.bottom, slide = 0): Shape {
+export function close(system: System, screen: Page, up: string, { size, wide }: Letters, home: string, foot = screen.height - screen.bottom, slide = 0, trouble: Showing['trouble'] = new Map()): Shape {
 	const far = whole(system, screen), lead = system.runs.findIndex((r) => r.line.id === up), { line, stations } = system.runs[lead]!, { climbs, shore, names = {} } = line.close ?? {};
 	const ids = stations.map((s) => s.id), last = ids.length - 1, crossed = shared(system, up), room = screen.width - screen.right - screen.left;
 	const width = (id: string) => Math.max(...(names[id]?.lines ?? [nameOf(system, id)]).map(wide)), side = (id: string): Side => names[id]?.at ?? (crossed.has(id) ? 'below right' : 'below');
@@ -101,7 +103,7 @@ export function close(system: System, screen: Page, up: string, { size, wide }: 
 	const level = ids.slice(0, turn + 1).map(needs), across = [Math.max(level[0]!.over[0], level[0]!.under[0]) + CLEAR.left];
 	for (let i = 1; i <= turn; i++) across.push(across[i - 1]! + Math.max(LEAST, 5 + Math.max(level[i - 1]!.over[1] + level[i]!.over[0], level[i - 1]!.under[1] + level[i]!.under[0])));
 	const climbing = ids.slice(turn + 1).map((id, k) => ({ k: k + 1, right: across[turn]! + 5 + ASIDE + width(id) + CLEAR.right }));
-	const step = Math.max(least, Math.min(Math.floor(high / Math.max(1, steps)), ...climbing.map((c) => Math.floor((room - c.right) / c.k))));
+	const step = Math.max(least, Math.min(Math.floor((high - (trouble.has(ids[last]!) ? SIGNED : 0)) / Math.max(1, steps)), ...climbing.map((c) => Math.floor((room - c.right) / c.k))));
 	const length = Math.max(across[turn]! + Math.max(level[turn]!.over[1], level[turn]!.under[1]) + CLEAR.right, ...climbing.map((c) => c.right + c.k * step)), spare = Math.max(0, room - length) / Math.max(1, turn), reach = Math.max(0, length - room);
 	const xs = across.map((x, i) => Math.round(screen.left + x + spare * i - Math.min(reach, Math.max(0, slide)))), bend: At = [xs[turn]! + 5, y];
 
@@ -186,8 +188,11 @@ export const WIDTHS = { whole: { line: 7, other: 5, stop: 9, change: 11 }, close
 /** How far apart the marks of two stations should be, so it's plain which one each belongs to. Where there's no room they only have to be clear of each other. */
 const APART = 8;
 
-/** Everything that goes on the lines. `busy` is what's already on the screen, for the loose names of the whole map to keep clear of. */
-export function arrange(system: System, screen: Page, shape: Shape, { up, home, lit, camp, trouble }: Showing, { size, wide }: Letters, art: Pick<Art, 'map' | 'notes'>, busy: Box[] = []): Layout {
+/** Where a sign can hang: the way its thread goes, how far past the stop, and which end of the sign it's tied to. The first that's clear is the one. */
+const HANGS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 21, 24, 28, 33, 39].flatMap((far) => [[0, -1, 0], [-1, -1, 0], [1, -1, 0], [0, -1, -0.5], [0, -1, 0.5], [0, -1, -1], [0, -1, 1], [-1, 0, 0], [1, 0, 0], [-1, 0, -1], [1, 0, -1], [0, 1, 0], [-1, 1, 0], [1, 1, 0], [0, 1, -1], [0, 1, 1]].map(([dx, dy, along]) => [dx!, dy!, far, along!] as const));
+
+/** Everything that goes on the lines. `busy` is what's already on the screen, for signs, and the loose names of the whole map, to keep clear of. */
+export function arrange(system: System, screen: Page, shape: Shape, { up, home, lit, camp, trouble }: Showing, { size, wide }: Letters, art: Pick<Art, 'map' | 'notes' | 'things'>, busy: Box[] = []): Layout {
 	const stops = stopsOn(system, shape), names: Name[] = [], marks: Mark[] = [], over = up ? 7 : 5, right = screen.width - screen.right;
 	const near = system.runs[shape.lead], hints = near?.line.close?.names ?? {};
 	for (const [id, side] of shape.sides) {
@@ -199,37 +204,33 @@ export function arrange(system: System, screen: Page, shape: Shape, { up, home, 
 	/** Which side of a stop its line is on, going up: 1 for the right, -1 for the left, and 0 where it's level or upright. */
 	const slope = (id: string) => { const n = system.runs.findLastIndex((r) => r.stations.some((s) => s.id === id)), run = system.runs[n]!, i = run.stations.findIndex((s) => s.id === id), { dx, dy } = along(shape.runs[n]!, i === run.stations.length - 1 ? i - 0.01 : i + 0.01); return -Math.sign(Math.round(dx * 9) * Math.round(dy * 9)); };
 	/** Marks a station in the first of some spots that's clear, or the first of all if none is. They're where its top left would go, from the stop. */
-	const mark = (kind: Mark['kind'], station: string, frame: string, lean: number, first: (w: number, h: number, s: Stop) => At[] = () => []) => {
+	const mark = (kind: Mark['kind'], station: string, frame: string, lean: number) => {
 		const s = stops.get(station), rows = art.map[kind]?.frames[frame]?.rows;
 		if (!s || !rows) return;
-		const w = rows[0]!.length, h = rows.length, spots: At[] = [...first(w, h, s), [-(w >> 1) - slope(station) * lean, -over - h], ...[0, 12, 24, 36].map((far): At => [-12 - w - far, Math.max(screen.top + 1 - s.y, 4 - h)])];
+		const w = rows[0]!.length, h = rows.length, spots: At[] = [[-(w >> 1) - slope(station) * lean, -over - h], ...[0, 12, 24, 36].map((far): At => [-12 - w - far, Math.max(screen.top + 1 - s.y, 4 - h)])];
 		const boxes = spots.map(([x, y]) => ({ x: Math.round(s.x + x), y: Math.round(s.y + y), w, h })), clear = (apart: number) => (b: Box) => b.x > screen.left && b.x + w < right && b.y >= screen.top + 1 && !names.some((o) => touch(b, o, 1)) && !marks.some((o) => touch(b, o, o.station === station ? 1 : apart));
 		marks.push({ kind, station, rows, ...(boxes.find(clear(APART)) ?? boxes.find(clear(1)) ?? boxes[0]!) });
 	};
 	// Home and camp stand on their stops. Where the line climbs past, they lean away from it.
 	mark('home', home, up ? 'near' : 'far', 3);
 	if (camp && camp !== home) mark('camp', camp, 'whole', 8);
-	for (const id of trouble) mark('trouble', id, 'whole', 0, (w, h, s) => {
-		const name = names.find((n) => n.id === id && n.side === 'right'), there = marks.find((m) => m.station === id), corner: At = [-over - 1 - w, -3 - h];
-		// After the name where the line climbs, beside the kettle or the tent, or over the stop. On the whole map it's at the corner of it.
-		return [...(name ? [[name.x + name.w + 7 - s.x, -4] as At] : []), ...(there ? [there.x - 2 - w, there.x + there.w + 2].map((x): At => [x - s.x, there.y + there.h - h - s.y]) : []), ...(up && !name ? [] : [corner, [over + 1, corner[1]] as At])];
-	});
-
-	if (!up) for (const [i, id] of [...new Set([home, ...system.runs.filter((r) => r.open).flatMap((r) => [r.stations[0]!.id, r.stations.at(-1)!.id])])].entries()) {
-		const s = stops.get(id), text = nameOf(system, id), d = 8;
-		if (!s) continue;
+	/** Puts a name by a stop on the whole map, where it's clearest. */
+	const loose = (id: string) => {
+		const s = stops.get(id), text = nameOf(system, id), d = 8, end = id !== home;
+		if (!s) return;
 		// On one line if there's room, or on two if its file says how. The ends of a line are named above it if they can be, and home can go over its own sign.
 		const forms = [[text], ...system.runs.flatMap((r) => r.line.close?.names?.[id]?.lines ? [r.line.close.names[id].lines] : [])], sign = marks.find((m) => m.kind === 'home')?.y ?? 0;
 		const spots = forms.flatMap((lines) => {
 			const w = Math.max(...lines.map(wide)), h = size * lines.length, under = s.y + d, above = s.y - d - h, low = [[9, under], [-9 - w, under]], high = [[7 - w, above], [-7, above]], sides = [[9, above], [-9 - w, above]];
-			return (i ? [...high, ...low, ...sides] : [...low, ...sides, ...high, [-w / 2, sign - 3 - h]]).map(([x, y]) => ({ lines, x: s.x + x!, y: y!, w, h }));
+			return (end ? [...high, ...low, ...sides] : [...low, ...sides, ...high, [-w / 2, sign - 3 - h]]).map(([x, y]) => ({ lines, x: s.x + x!, y: y!, w, h }));
 		});
-		const hits = (b: Box) => +(b.x < screen.left + 3) + +(b.x + b.w > right - 3) + +(b.y < screen.top + 2) + +(b.y + b.h > screen.height - screen.bottom - 2) + [...busy, ...marks, ...names].filter((o) => touch(b, o, 2)).length
+		const hits = (b: Box) => +(b.x < screen.left + 3) + +(b.x + b.w > right - 3) + +(b.y < screen.top + 2) + +(b.y + b.h > screen.height - screen.bottom - 2) + [...busy, ...marks, ...names].filter((o) => touch(b, o, 2)).length + marks.filter((m) => m.thread && through(b, { points: m.thread, stops: [] }, 5)).length
 			+ shape.runs.filter((r, n) => through(b, r, (system.runs[n]!.open ? WIDTHS.whole.line : WIDTHS.whole.other) + 2)).length + [...stops.values()].filter((o) => o.lines.size > 1 && touch(b, { x: o.x - 7, y: o.y - 7, w: 14, h: 14 })).length;
 		const best = spots.map((b) => [b, hits(b)] as const).reduce((a, b) => (b[1] < a[1] ? b : a));
 		// Home always has its name. Another that can't sit clear is left off.
-		if (!i || !best[1]) names.push({ id, ...best[0], lit: lit.has(id), side: 'loose' });
-	}
+		if (!end || !best[1]) names.push({ id, ...best[0], lit: lit.has(id), side: 'loose' });
+	};
+	if (!up) loose(home);
 
 	const notes: Taped[] = [];
 	if (up) for (const [id, { station }] of system.notes) {
@@ -239,6 +240,33 @@ export function arrange(system: System, screen: Page, shape: Shape, { up, home, 
 		const w = rows[0]!.length + 10, h = rows.length + 10, x = Math.round(s.x), y = Math.round(s.y), before = notes.at(-1), k = climbing ? Math.max(7, Math.min(17, x - w / 2 - (before ? before.x + before.w + 8 : 0))) : 0, rise = climbing ? 33 : 27;
 		notes.push({ station, rows, x: Math.round(x - k - w / 2), y: y - rise + 1 - h, w, h, thread: [[x, y], ...(k ? [[x - k, y - k] as At] : []), [x - k, y - rise]] });
 	}
+	// Trouble hangs its sign from its own station by a thread, as near as there's room for: over it if it can, or off to the side the line isn't on.
+	const lines = shape.runs.flatMap((r, n) => (up ? n === shape.lead : system.runs[n]!.open) ? [r] : []), others = shape.runs.filter((r) => !lines.includes(r)), width = up ? WIDTHS.close : WIDTHS.whole;
+	for (const [id, sign] of trouble) {
+		const s = stops.get(id), rows = art.things['alert-signs']?.frames[sign]?.rows;
+		if (!s || !rows) continue;
+		const x = Math.round(s.x), y = Math.round(s.y), w = rows[0]!.length, h = rows.length, near = (b: Box, o: Stop) => Math.hypot(Math.max(b.x - o.x, 0, o.x - b.x - b.w), Math.max(b.y - o.y, 0, o.y - b.y - b.h));
+		const spots = HANGS.map(([dx, dy, far, along]) => {
+			// How far the end of the thread is, and then the sign goes on from there.
+			const k = far + (dx && dy ? Math.ceil(over * 0.7) : over), at: At = [x + dx * k, y + dy * k];
+			return { x: dx < 0 ? at[0] - w + 1 : dx ? at[0] : at[0] - (w >> 1) + along * (w >> 1), y: dy < 0 ? at[1] - h + 1 : dy ? at[1] : at[1] - (h >> 1) + along * (h >> 1), w, h, thread: [[x, y], at] as At[] };
+		});
+		const [drawn, threads, rest] = [[...busy, ...names, ...marks, ...notes], [...marks, ...notes].flatMap((m) => (m.thread ? [{ points: m.thread, stops: [] }] : [])), [...stops.values()].filter((o) => o !== s && (up || o.open))];
+		/** What's in the way of one, the worst first: the edge of the screen, then anything it would cover, then going behind something else, then a stop that's nearer than its own. It can cross a line nobody rides if it has to. */
+		const hits = (b: Box & { thread: At[] }, least: number) => {
+			const own = near(b, s), tied = { points: b.thread, stops: [] };
+			let n = 50 * (+(b.x < screen.left + 2) + +(b.x + w > right - 2) + +(b.y < screen.top + 2) + +(b.y + h > screen.height - screen.bottom - 2)) + 5 * +rest.some((o) => near(b, o) <= own);
+			if (n < least) n += 20 * drawn.filter((o) => touch(b, o, 2)).length + 7 * [...marks, ...notes].filter((o) => o.station !== id && through(o, tied, 1)).length;
+			if (n < least) n += 20 * (threads.filter((t) => through(b, t, 5)).length + names.filter((o) => through(o, tied, 3)).length + lines.filter((r) => through(b, r, width.line)).length + rest.filter((o) => through({ x: o.x - 4, y: o.y - 4, w: 8, h: 8 }, tied, 1)).length);
+			return n < least ? n + others.filter((r) => through(b, r, width.other)).length : n;
+		};
+		let best = spots[0]!, least = Infinity;
+		for (const b of spots) { const n = hits(b, least); if (n < least) { best = b; least = n; } if (!n) break; }
+		marks.push({ kind: 'trouble', station: id, rows, ...best });
+	}
+	// The ends of the lines you can ride are named too, around everything else.
+	if (!up) for (const id of new Set(system.runs.filter((r) => r.open).flatMap((r) => [r.stations[0]!.id, r.stations.at(-1)!.id]))) if (id !== home) loose(id);
+
 	const flat = names.filter((n) => n.side !== 'right'), climbs = names.some((n) => n.side === 'right');
 	return { shape, stops, names, marks, notes, card: up && climbs ? Math.max(...flat.filter((n) => n.side !== 'above right').map((n) => n.x + n.w)) + 6 : null };
 }
@@ -259,8 +287,10 @@ export function held({ x, y }: Pick<Stop, 'x' | 'y'>, name: string, on: Page, wi
 	return { x: at(by ? by.x + by.w + half : x), y: over };
 }
 
-/** The stop you'd mean by touching the map at a spot. Up close its name counts too. */
-export function touched({ stops, names, shape }: Layout, x: number, y: number): string | null {
+/** The stop you'd mean by touching the map at a spot. The sign for what's wrong there counts, and up close so does its name. */
+export function touched({ stops, names, marks, shape }: Layout, x: number, y: number): string | null {
+	const hung = marks.find((m) => m.kind === 'trouble' && touch(m, { x, y, w: 0, h: 0 }, 2));
+	if (hung) return hung.station;
 	const near = shape.lead >= 0 && names.find((n) => x > n.x - 3 && x < n.x + n.w + 3 && y > n.y - 1 && y < n.y + n.h + 1);
 	if (near) return near.id;
 	let best: string | null = null, least = 24;

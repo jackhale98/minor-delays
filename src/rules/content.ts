@@ -271,7 +271,7 @@ export type Spot = { x: number; y: number; size?: number; /** A wall: the floor 
 /** `home` is the platform you set off from with its lights on, and `stop` is any other platform with its lights on. Nothing grows in either. `beyond` is one of the rooms of a place off a station, such as under it. */
 export type RoomKind = 'car' | 'platform' | 'tunnel' | 'station' | 'home' | 'stop' | 'beyond';
 /** Something to do, and where to stand to do it. `down` and `up` are the way to a place off this station and back, and `open` is any door that isn't yet. `reach` is how near is near enough. */
-export interface Use { does: 'map' | 'weapons' | 'machine' | 'lights' | 'camp' | 'read' | 'books' | 'take' | 'tool' | 'down' | 'up' | 'open' | 'build'; x: number; y: number; reach: number; /** For `build`, which piece. */ build?: string }
+export interface Use { does: 'map' | 'weapons' | 'machine' | 'lights' | 'camp' | 'read' | 'books' | 'take' | 'tool' | 'down' | 'up' | 'open' | 'build' | 'fix'; x: number; y: number; reach: number; /** For `build`, which piece. */ build?: string }
 export interface Room {
 	kind: RoomKind;
 	name?: string;
@@ -296,7 +296,7 @@ export interface Room {
 	/** Growth that's more common in this one. */
 	joins?: ({ enemy: string } & Found)[];
 	/** The growth to burn out in a station. There's one for each number in `from` that you're at least that many minutes from home, and they get tougher with each minute. */
-	nests?: { enemy: string; from: number[]; perMinute: number; /** Where they are, if they aren't just spread along the room. */ at?: { x: number; y: number }[] };
+	nests?: { enemy: string; from: number[]; perMinute: number; /** Where they are, if they aren't just spread along the room. */ at?: { x: number; y: number }[]; /** Where the first one is instead, if the way down is where it would be. */ or?: { x: number; y: number } };
 	/** Where a train's doors line up with a platform. */
 	doors?: number[];
 	/** There's a rail along the ceiling, and it holds. */
@@ -430,5 +430,5 @@ export interface FightContent {
 	barriers: Record<string, Barrier>;
 	beyond: Record<string, Beyond>;
 	voices: Record<string, { name: string; color: string }>;
-	shifts: { /** What each minute from home adds: to growth's health, as a share of it, to how many come in a wave, to the most there can be at once, to the most a nest adds to, and to how many are asleep in a tunnel. `change` is how many more minutes away it makes everything past there to have to change lines. */ far: { health: number; wave: number; crowd: number; breed: number; tunnel: number; change: number }; kinds: Record<string, ShiftKind>; loads: Record<string, LoadKind>; alerts: Record<string, AlertEffect>; /** Waits you can skip: how many you start with, the most you can hold, and the chance of one at each new stop. */ skips: { start: number; most: number; found: number }; /** How long she gets to sit, in seconds: for each lit station, and the least and the most. */ sit: { each: number; least: number; most: number }; /** Without stopping at them, there's a power for every so many lit stations, sitting down or not. */ passing: number; /** Beyond a station, in seconds: how long until all the growth is awake, and how often more of it stirs. */ beyond: { wakes: number; every: number } };
+	shifts: { /** What each minute from home adds: to growth's health, as a share of it, to how many come in a wave, to the most there can be at once, to the most a nest adds to, and to how many are asleep in a tunnel. `change` is how many more minutes away it makes everything past there to have to change lines. */ far: { health: number; wave: number; crowd: number; breed: number; tunnel: number; change: number }; kinds: Record<string, ShiftKind>; loads: Record<string, LoadKind>; alerts: Record<string, AlertEffect>; /** What she gets for clearing the growth out of a lit station with trouble there: one of these finds, worth about this `many` good ones from that far out, to the `nearest` so many cents. */ fixing: { find: string; many: number; nearest: number }; /** Waits you can skip: how many you start with, the most you can hold, and the chance of one at each new stop. */ skips: { start: number; most: number; found: number }; /** How long she gets to sit, in seconds: for each lit station, and the least and the most. */ sit: { each: number; least: number; most: number }; /** Without stopping at them, there's a power for every so many lit stations, sitting down or not. */ passing: number; /** Beyond a station, in seconds: how long until all the growth is awake, and how often more of it stirs. */ beyond: { wakes: number; every: number } };
 }

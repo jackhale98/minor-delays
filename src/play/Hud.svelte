@@ -3,6 +3,7 @@
 	import type { Game } from './game.svelte.ts';
 	import Strip from './Strip.svelte';
 	let { game }: { game: Game } = $props();
+	let board = $state(0);
 	const KETTLE = $derived(game.art.map.home!.frames.far!.rows.slice(0, 12));
 	const dash = $derived({ button: 'dash', name: 'Dash', wait: game.waits.dash } as const);
 	/** Whatever she's standing by has a button beside the others, wherever she is. With nothing to fight, it takes the place of the weapon's. */
@@ -22,11 +23,12 @@
 	{#if game.closed}
 		<div class="board"><p class="wide">Last train gone.{game.first ? ` First train ${game.first}` : ''}</p></div>
 	{:else if game.board.length}
-		<div class="board"><p class={['wide source', prizes.length && 'two']}><span>{#if prizes.length}<b class="won">{#each prizes as p (p.mark)}<b role="img" aria-label={p.says}>{#if p.growth}<i></i>{/if}{p.mark}</b>{/each}</b>{/if}{game.source}</span><Strip {game} /></p>{#each game.board as row (row.trip)}<p class={{ later: !row.here }}><b class="to"><i class={{ way: true, right: row.right }}></i>{row.to}{#if row.homeward}<Dots rows={KETTLE} label="Toward home" />{/if}</b><span>{row.when}</span><span>{row.here ? '' : row.load}</span><span>{row.cargo}</span></p>{/each}{#if game.cars.length}<p class="wide cars">{#each game.cars as car (car.at)}<span><b>{car.name}</b> {car.load}</span>{/each}</p>{/if}{#if game.safe && game.warning}<p class="wide trouble">{game.warning}</p>{/if}</div>
+		<div class="board" bind:offsetHeight={board}><p class={['wide source', prizes.length && 'two']}><span>{#if prizes.length}<b class="won">{#each prizes as p (p.mark)}<b role="img" aria-label={p.says}>{#if p.growth}<i></i>{/if}{p.mark}</b>{/each}</b>{/if}{game.source}</span><Strip {game} /></p>{#each game.board as row (row.trip)}<p class={{ later: !row.here }}><b class="to"><i class={{ way: true, right: row.right }}></i>{row.to}{#if row.homeward}<Dots rows={KETTLE} label="Toward home" />{/if}</b><span>{row.when}</span><span>{row.here ? '' : row.load}</span><span>{row.cargo}</span></p>{/each}{#if game.cars.length}<p class="wide cars">{#each game.cars as car (car.at)}<span><b>{car.name}</b> {car.load}</span>{/each}</p>{/if}{#if game.safe && game.warning}<p class="wide trouble">{game.warning}</p>{/if}</div>
 	{:else if game.title}
 		<div class={['top', game.boss && 'boss']}><p>{game.title}</p><div class="bar"><i style:width="{game.progress * 100}%"></i></div></div>
 	{/if}
-	{#if game.message}<p class="message">{game.message}</p>{/if}
+	<!-- Never over the last thing on the board. -->
+	{#if game.message}<p class="message" style:top={game.board.length ? `max(35%,${board + 12}px)` : null}>{game.message}</p>{/if}
 	{#if game.plan && !game.news}<p class="hint plan">{game.plan.name}{#if game.plan.cost}<b class={{ enough: game.plan.ready }}>{game.plan.cost}</b>{:else if game.plan.wants}<span>{game.plan.wants}</span>{/if}</p>
 	{:else if game.news || game.hint}<p class="hint">{game.news || game.hint}</p>{/if}
 	<button class="pause" aria-label="Pause" onclick={() => game.pause()}></button>

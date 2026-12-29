@@ -17,6 +17,7 @@ import { Blaze } from './fire.ts';
 import { arrows, fill, filledAt, flood, openings, wading } from './beyond.ts';
 import { dress, hourOf } from './dress.ts';
 import { Effects } from './effects.ts';
+import { DIM, lamps } from './flicker.ts';
 import { type Dying, gone, Growing } from './growing.ts';
 import { Monsters } from './monsters.ts';
 import { block, line, oval, ring } from './paint.ts';
@@ -103,7 +104,7 @@ export class Scene {
 
 	#enter(run: Run, here: Station): void {
 		const fight = run.fight!, room = this.content.rooms[fight.room]!;
-		const where: Where = { kind: fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, doors: room.doors ?? [], read: here.read, rider: here.rider, ...(fight.kind === 'beyond' && { theme: room.theme, ways: openings(this.content, run), end: room.fits === 'end', boss: bossIn(this.content, run.beyond!.place, fight.room) }) }, hour = fight.kind === 'car' ? hourOf(this.art, run.at.line, fight.open, here.sky) : null;
+		const where: Where = { kind: fight.kind === 'station' && room.kind === 'stop' ? 'stop' : fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, doors: room.doors ?? [], read: here.read, rider: here.rider, ...(fight.kind === 'beyond' && { theme: room.theme, ways: openings(this.content, run), end: room.fits === 'end', boss: bossIn(this.content, run.beyond!.place, fight.room) }) }, hour = fight.kind === 'car' ? hourOf(this.art, run.at.line, fight.open, here.sky) : null;
 		this.#fight = fight;
 		this.#where = where;
 		this.#ride = fight.calm && Ride.drawn(this.art, run.at.line) ? new Ride(this.art, this.content, run, here.color, this.calm, here.sky, here.rider) : null;
@@ -129,8 +130,8 @@ export class Scene {
 	/** Something's been bought. It comes out once she's back from the menu. */
 	sell(): void { this.#sold = 0; }
 	#sunny(dress: Dress | null, hour: Hour | null): Dress | null { return dress && hour?.sun ? { ...dress, sun: hour.sun } : dress; }
-	/** Growth in what this stretch of the line gives it to wear. */
-	#worn(e: { kind: string; twist?: string }) { return this.#wardrobe.of(e.kind, this.#fight?.wears[e.kind], e.twist); }
+	/** Growth in what this stretch of the line gives it to wear. A nest that's back at a lit station is in whatever's broken there. */
+	#worn(e: { kind: string; twist?: string }) { const into = this.content.enemies[e.kind]!.rooted && this.#fight?.back?.thing; return into ? this.#wardrobe.into(into, this.art.things[into]!) : this.#wardrobe.of(e.kind, this.#fight?.wears[e.kind], e.twist); }
 	/** After each step of the rules. */
 	step(run: Run, here: Station): void {
 		const { fight } = run;
@@ -161,7 +162,7 @@ export class Scene {
 		const braking = fight.stopping || fight.lurch > 0;
 		this.#speed += ((braking ? 0 : 130) - this.#speed) * STEP * (braking ? 5 : 0.9);
 		this.#gone += this.#speed * STEP * (run.direction ? 1 : -1);
-		if ((fight.over === 'lit' || fight.over === 'cleared') && !this.#boss?.dying) this.#lit = Math.min(1, this.#lit + STEP * 0.8);
+		if ((fight.over === 'lit' || fight.over === 'steady' || fight.over === 'cleared') && !this.#boss?.dying) this.#lit = Math.min(1, this.#lit + STEP * 0.8);
 	}
 
 	draw(run: Run, here: Station, extras: Extras): void {
@@ -353,6 +354,9 @@ export class Scene {
 		for (const t of this.#stands()) all.push([t.y, () => this.#thing(run, fight, t)]);
 		for (const e of fight.growth) if (!isBoss(this.content, e.kind)) { const at = this.#growing.place(e); all.push([at.depth, () => this.#growth(fight, e, at.x, at.y)]); }
 		if (this.#boss) all.push(...this.#boss.arms(fight));
+		// It's in there, and it stays there until she goes for it.
+		const { back } = fight, kind = this.content.rooms[fight.room]!.nests?.enemy;
+		if (back && kind && fight.kind === 'stop') all.push([back.y, () => { this.#shadow(back.x, back.y, this.content.enemies[kind]!.size * 2.6); this.#put(this.#sprites.growth(this.#worn({ kind }), `move${this.#blink(0.8) ? 2 : 1}`), back.x, back.y + 2); }]);
 		// What's left of a rooted one still stands. The rest is on the floor, under everything alive.
 		for (const d of this.#growing.dying) if (d.onto || this.content.enemies[d.kind]!.rooted) all.push([d.onto ?? d.y, () => this.#remains(d)]); else this.#remains(d);
 		for (const h of fight.hearts) if (h.left > 2 || !this.#blink(8, h.left)) all.push([h.y, () => { this.#shadow(h.x, h.y, 6); this.#put(this.#sprites.still('tools', 'cell', 'whole'), h.x, h.y - 2 + (this.calm ? 0 : Math.sin(fight.time * 5) * 1.5)); }]);
@@ -495,7 +499,7 @@ export class Scene {
 
 	/** The dark, with holes in it wherever there's light. Hers is wider the more charged the lantern is. */
 	#dark(run: Run, fight: Fight, { train, exits }: Extras, cx: number, cy: number): void {
-		const gloom = this.#boss?.gloom ?? 0, dark = (fight.dark + (0.97 - fight.dark) * gloom) * (1 - this.#lit) * this.#dim * (1 - (this.#fire?.glow ?? 0) * 0.7), [red, green, blue] = [1, 3, 5].map((i) => parseInt((this.#room!.night ?? '#031118').slice(i, i + 2), 16));
+		const gloom = this.#boss?.gloom ?? 0, { back } = fight, dark = back ? DIM * (1 - this.#lit) : (fight.dark + (0.97 - fight.dark) * gloom) * (1 - this.#lit) * this.#dim * (1 - (this.#fire?.glow ?? 0) * 0.7), [red, green, blue] = [1, 3, 5].map((i) => parseInt((this.#room!.night ?? '#031118').slice(i, i + 2), 16));
 		if (dark < 0.02) return;
 		const [canvas, g] = this.#shade, { width, height } = canvas, p = fight.player;
 		g.globalCompositeOperation = 'source-over';
@@ -504,6 +508,8 @@ export class Scene {
 		g.fillRect(0, 0, width, height);
 		g.globalCompositeOperation = 'destination-out';
 		const light = glow('#000000', 64), hole = (x: number, y: number, r: number) => g.drawImage(light, Math.round(x - cx - r), Math.round(y - cy - r), r * 2, r * 2);
+		// Each lamp lights the platform from the wall to the edge under it.
+		if (back) for (const { x, on } of lamps(fight.width, back.x, fight.time, this.calm)) { g.globalAlpha = on; for (const y of [16, 60, 104, 148]) hole(x, y, 62); g.globalAlpha = 1; }
 		hole(p.x, p.y - 8, 66 + Math.round(p.charge * 22));
 		hole(p.x + p.dx * 34, p.y - 6 + p.dy * 26, 56);
 		for (const e of fight.growth) if (!e.asleep && !isBoss(this.content, e.kind)) hole(e.x, e.y - 6, note(this.#worn(e).sheet.notes, 'see', 13));

@@ -121,9 +121,9 @@ export type Happened =
 	| { type: 'shut'; barrier: string; x: number; y: number }
 	/** She's putting something up at home: one blow of the hammer, and then it's there. */
 	| { type: 'knock' | 'built'; build: string; x: number; y: number }
-	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'rise' | 'down' | 'found' | 'open' | 'overhead'; x: number; y: number };
+	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'steady' | 'rise' | 'down' | 'found' | 'open' | 'overhead'; x: number; y: number };
 
-export type Outcome = 'arrived' | 'lit' | 'down' | 'walked-down' | 'walked-up' | 'boarded' | 'through' | 'cleared';
+export type Outcome = 'arrived' | 'lit' | 'steady' | 'down' | 'walked-down' | 'walked-up' | 'boarded' | 'through' | 'cleared';
 
 /** What a stretch of the line is like: what its rooms are made of, what each kind of growth has on, and how often each twist turns up. */
 export interface Here { open: boolean; madeOf: Record<string, string>; wears: Record<string, string | Worn>; twists: Record<string, number> }
@@ -161,6 +161,8 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	roam: number | null;
 	/** At home: what she's putting up, how many seconds it has to go, and where she was when she started. */
 	raising: { id: string; left: number; x: number; y: number } | null;
+	/** At a lit station the growth is back in: where, and what it's got into. She's still to face it on a `stop`, and is facing it in a `station`. */
+	back: { x: number; y: number; thing: string | null } | null;
 	/** In a car: where the side doors are. */
 	exits: number[];
 	/** In a station: how many nests there were at the start. */
@@ -198,6 +200,8 @@ export interface Track {
 	/** The platforms at each station, and the place it belongs to. */
 	platforms: Record<string, Platform[]>; places: Record<string, Here>;
 }
+/** Trouble on the railway: its id in content/shifts.json, and the stations it's at, by theirs. Without any, it's the whole line. `thing` is what the growth has got into there, if anybody's said, from content/things/. */
+export interface Trouble { kind: string; stations: string[]; thing?: string }
 export interface Run {
 	version: 2;
 	seed: number; ids: number;
@@ -206,8 +210,8 @@ export interface Run {
 	health: number; full: number;
 	/** The ids of what she's bought, and how many times she's got up again on this trip. */
 	owns: string[]; risen: number;
-	/** Ids from content/shifts.json, and of the stations the alert is about. */
-	kind: string; alert: { kind: string; stations: string[] } | null;
+	/** Its id in content/shifts.json, and the trouble there is, the worst first. */
+	kind: string; alerts: Trouble[];
 	/** The lines, by id, as they were when the shift started. A saved shift still makes sense if one changes. */
 	lines: Record<string, Track>;
 	/** Where she is, and the station that's home. */
@@ -261,6 +265,8 @@ export interface Log {
 	specials: number; baits: number;
 	/** Waits skipped. */
 	skipped: number;
+	/** The stations that were lit already, where she sorted out trouble on the railway. */
+	fixed: string[];
 	/** Lit stations gone past without stopping, sitting down or not. */
 	passed: number;
 	/** How full the first train was, or null if there wasn't one. */

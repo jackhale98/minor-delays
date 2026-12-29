@@ -16,7 +16,7 @@ export interface Art { palette: Palette; people: Folder; weapons: Folder; tools:
 const FILLS = ['floor', 'air'];
 /** The frames each kind of art can't do without. */
 const NEEDS = { people: ['stand1', 'walk1', 'found'], weapons: ['down', 'level', 'kick'], enemies: ['move1'], things: ['whole'], pages: ['whole'], notes: ['whole'] } as const;
-const TOOLS = { lantern: ['low', 'some', 'more', 'full'], cell: ['whole', 'lit'], hands: ['left', 'right', 'lamp'], case: ['back', 'lit', 'front'] }, MARKS = { home: ['far', 'near'], camp: ['whole'], trouble: ['whole'] };
+const TOOLS = { lantern: ['low', 'some', 'more', 'full'], cell: ['whole', 'lit'], hands: ['left', 'right', 'lamp'], case: ['back', 'lit', 'front'] }, MARKS = { home: ['far', 'near'], camp: ['whole'] };
 
 /** The most different signs there can be on things for home. */
 const SIGNS = 4;

@@ -33,7 +33,7 @@ export function nest(s: Sim): void {
 	const { fight } = s, { nests } = s.content.rooms[fight.room]!, far = farOut(s);
 	if (!nests) throw new Error(`${fight.room} has no nests to clear`);
 	const count = fight.nests = nests.from.filter((m) => m <= far).length, health = s.content.enemies[nests.enemy]!.health + far * nests.perMinute;
-	for (let i = 0; i < count; i++) spawn(s, nests.enemy, nests.at?.[i]?.x ?? fight.width * (0.36 + (i + 0.5) / count * 0.59), nests.at?.[i]?.y ?? (i % 2 ? fight.bottom - 22 : fight.top + 26), { nest: true, health, full: health, timer: 1.5 + i });
+	for (let i = 0; i < count; i++) spawn(s, nests.enemy, fight.back?.x ?? nests.at?.[i]?.x ?? fight.width * (0.36 + (i + 0.5) / count * 0.59), fight.back?.y ?? nests.at?.[i]?.y ?? (i % 2 ? fight.bottom - 22 : fight.top + 26), { nest: true, health, full: health, timer: 1.5 + i });
 }
 /** Which twist one of these has, if any. It only goes by what's already settled, so it never changes what the dice come up with. */
 function twistOf(s: Sim, kind: string, id: number): string | undefined {
@@ -73,6 +73,8 @@ export function mix(s: Sim): [string, number][] {
 	});
 }
 
+/** How many come up together on a ride. */
+export const swell = (s: Sim): number => Math.round((2.6 + farOut(s) * s.content.shifts.far.wave) * SHIFT(s).growth * s.fight.load);
 /** A wave: each one gives a moment's warning on the floor before it comes up, away from you but not out of sight. */
 export function wave(s: Sim, count: number): void {
 	const { run, fight } = s, walls = fight.things.filter((t) => t.box), most = 9 + farOut(s) * s.content.shifts.far.crowd;

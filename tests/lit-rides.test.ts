@@ -88,7 +88,7 @@ describe('past stations that are lit', () => {
 		expect([f(long).length, f(short).length]).toEqual([sit.most, sit.least]);
 	});
 	test('trouble at a station brings the growth back there', () => {
-		const alert = { kind: 'live', stations: [stations[HOME + 3]!] }, s = lit(5, { alert });
+		const alerts = [{ kind: 'live', stations: [stations[HOME + 3]!] }], s = lit(5, { alerts });
 		board(s, { load: SEAT });
 		expect(s.run.going).toEqual(ids(HOME + 1, HOME + 2));
 		finish(s); take(s);
@@ -101,12 +101,12 @@ describe('past stations that are lit', () => {
 		expect(s.run).toMatchObject({ going: ids(HOME + 4, HOME + 5), fight: { calm: true } });
 	});
 	test('so does trouble on the whole line, which names no station', () => {
-		const s = lit(5, { alert: { kind: 'live', stations: [] } });
+		const s = lit(5, { alerts: [{ kind: 'live', stations: [] }] });
 		board(s, { load: SEAT });
 		expect(s.run).toMatchObject({ going: ids(HOME + 1), fight: { calm: false } });
 	});
 	test('trouble somewhere else leaves the seat as it is, with the lights on', () => {
-		const dark = Object.keys(fightContent.shifts.alerts).find((id) => fightContent.shifts.alerts[id]!.dark)!, s = lit(3, { alert: { kind: dark, stations: [stations[0]!] } }), plain = lit(3);
+		const dark = Object.keys(fightContent.shifts.alerts).find((id) => fightContent.shifts.alerts[id]!.dark)!, s = lit(3, { alerts: [{ kind: dark, stations: [stations[0]!] }] }), plain = lit(3);
 		for (const x of [s, plain]) board(x, { load: SEAT });
 		expect(s.run.fight).toMatchObject({ calm: true, dark: f(plain).dark });
 	});

@@ -1,12 +1,13 @@
 import { doorway as wayOut, explore, hold } from './beyond.ts';
 import { hammer, settleDown, stands } from './builds.ts';
-import { bring, farOut, live, spits, wave } from './growth.ts';
+import { bring, live, spits, swell, wave } from './growth.ts';
 import { aloft } from './habits.ts';
 import { apart, arc, clamp, gift, hit, hurt, say } from './hits.ts';
 import { carsOf, wayRound } from './cars.ts';
 import { random } from './random.ts';
-import type { Fight, Input, Outcome, Player, Run, Sim } from './state.ts';
+import type { Fight, Input, Outcome, Player, Run, Sim, Trouble } from './state.ts';
 import { clearOf, inWater, keepOut, loosen, place, roll, shockAt, surroundings, WALL } from './surroundings.ts';
+import { fixing } from './finds.ts';
 import { trackOf } from './track.ts';
 import { again, bait, moving, release, shots, special, standing, throwBait } from './weapons.ts';
 import type { FightContent, RoomKind } from './content.ts';
@@ -34,17 +35,21 @@ function exits({ fleets }: FightContent, { at: { line }, train }: Run): number[]
 	return doors?.length && car ? [...doors[wayRound(car, doors.length)]!] : [];
 }
 
-/** Whether today's alert is about any of these stops. One that names no station is about the whole line. */
-export const trouble = ({ alert, home }: Run, stops: readonly string[]): boolean => !!alert && (!alert.stations.length || stops.some((id) => id !== home && alert.stations.includes(id)));
+/** The trouble there is at any of these stops. Some that names no station is along the whole line. */
+export const trouble = ({ alerts, home }: Run, stops: readonly string[]): Trouble[] => alerts.filter((a) => !a.stations.length || stops.some((id) => id !== home && a.stations.includes(id)));
+/** The trouble at one station, and not only along the whole line. */
+export const troubleAt = (run: Run, id: string): Trouble[] => trouble(run, [id]).filter((a) => a.stations.length);
+/** Takes the trouble at a station away. What's at others too is still there. */
+export function fix(run: Run, id: string): void { run.alerts = run.alerts.flatMap((a) => { const stations = a.stations.filter((s) => s !== id); return a.stations.length && !stations.length ? [] : [{ ...a, stations }]; }); }
 
 /** Sets up a room. The place that station is in fills the roles in its layout. */
 export function enter(content: FightContent, run: Run, room: string, station: string, more: Partial<Fight> = {}): Sim {
-	const r = content.rooms[room]!, ride = r.kind === 'car' || r.kind === 'tunnel', { open, madeOf, wears, twists } = trackOf(run).places[station]!, alert = run.alert && !LIT.includes(r.kind) && !more.calm && (ride || run.at.station !== run.home) && trouble(run, ride ? run.going : [run.at.station]) ? content.shifts.alerts[run.alert.kind] : undefined;
+	const r = content.rooms[room]!, ride = r.kind === 'car' || r.kind === 'tunnel', { open, madeOf, wears, twists } = trackOf(run).places[station]!, alerts = LIT.includes(r.kind) || more.calm || (!ride && run.at.station === run.home) ? [] : trouble(run, ride ? run.going : [run.at.station]).map((a) => content.shifts.alerts[a.kind]!);
 	const dark = more.calm ? 0 : r.dark ?? (open ? 0.34 : 0.48);
 	const fight: Fight = {
-		room, kind: r.kind, width: r.width, top: r.top, bottom: r.bottom, open, dark: alert?.dark ?? (open && r.darkOpen !== undefined && !more.calm ? r.darkOpen : dark), shorts: !more.calm && !!(r.shorts || alert?.shorts),
+		room, kind: r.kind, width: r.width, top: r.top, bottom: r.bottom, open, dark: Math.max(0, ...alerts.map((a) => a.dark ?? 0)) || (open && r.darkOpen !== undefined && !more.calm ? r.darkOpen : dark), shorts: !more.calm && !!(r.shorts || alerts.some((a) => a.shorts)),
 		time: 0, pause: 0, player: player(r.width / 2, (r.top + r.bottom) / 2), growth: [], coming: [], shots: [], spits: [], things: [], wires: [], hearts: [], bait: null,
-		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, switched: false, roam: null, raising: null, exits: r.kind === 'car' ? exits(content, run) : [], nests: 0, door: null, way: null, told: 0, boss: null, calm: false, asked: false, over: null, ending: 0, happened: [], since: [], pressed: { dash: false, special: false, bait: false }, wears, twists, ...more
+		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, switched: false, roam: null, raising: null, back: null, exits: r.kind === 'car' ? exits(content, run) : [], nests: 0, door: null, way: null, told: 0, boss: null, calm: false, asked: false, over: null, ending: 0, happened: [], since: [], pressed: { dash: false, special: false, bait: false }, wears, twists, ...more
 	};
 	run.fight = fight;
 	const last = run.log.rooms.at(-1);
@@ -210,11 +215,11 @@ function leave(s: Sim, input: Input): void {
 /** How each kind of room goes, and what ends it. */
 const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> = {
 	car(s, _, dt) {
-		const { run, fight } = s, gone = fight.length - (fight.left -= dt);
+		const { fight } = s, gone = fight.length - (fight.left -= dt);
 		if (fight.calm) { if (fight.left <= 0) finish(s, 'arrived', 0); return; }
 		if (fight.left > 3 && (fight.nextWave -= dt) < 0) {
 			fight.nextWave = 6;
-			wave(s, Math.round((2.6 + farOut(s) * s.content.shifts.far.wave) * s.content.shifts.kinds[run.kind]!.growth * fight.load));
+			wave(s, swell(s));
 		}
 		if (fight.jolt !== null && gone > fight.jolt) { fight.jolt = null; warn(s); }
 		if (fight.left < 1 && !fight.stopping) { fight.stopping = true; warn(s); }
@@ -235,15 +240,21 @@ const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> =
 		if ((run.direction ? along : 1 - along) > 0.975) finish(s, 'arrived', 0.3);
 	},
 	station(s) {
-		const { run, fight } = s, mends = gift(s, 'mends');
-		// Where there's a switch, the lights are for her to put on.
-		if (overrun(fight) || (s.content.rooms[fight.room]!.uses && !fight.switched)) return;
+		const { run, fight } = s, mends = gift(s, 'mends'), { back } = fight;
+		// Where there's a switch, the lights are for her to put on. They're on already where the growth has only come back.
+		if (overrun(fight) || (!back && s.content.rooms[fight.room]!.uses && !fight.switched)) return;
 		for (const e of fight.growth) say(s, { type: 'die', id: e.id, kind: e.kind, x: e.x, y: e.y });
 		Object.assign(fight, { growth: [], spits: [], coming: [], wires: [] });
 		fight.player.safe = 99;
-		say(s, { type: 'lit', x: fight.player.x, y: fight.player.y });
+		if (back) {
+			// Whatever was posted here, it's all been the one nest.
+			fix(run, run.at.station);
+			run.log.fixed.push(run.at.station);
+			run.found.push(fixing(s.content, run.out[run.at.station]!));
+		}
+		say(s, { type: back ? 'steady' : 'lit', x: fight.player.x, y: fight.player.y });
 		if (mends && run.health < run.full) { run.health = Math.min(run.full, run.health + mends); say(s, { type: 'heal', x: fight.player.x, y: fight.player.y }); }
-		finish(s, 'lit', 3);
+		if (back) finish(s, 'steady', 2); else finish(s, 'lit', 3);
 	}
 };
 /** Nests are still alive in here. */

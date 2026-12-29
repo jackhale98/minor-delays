@@ -8,10 +8,10 @@ import { checkMap, type DrawnLine, drawn, ground, type Note, notes, system } fro
 import type { LineFolder } from '../src/content/types.ts';
 import { along, arrange, beside, type Box, close, type Edges, held, type Layout, lettering, type Letters, type Page, page, type Showing, sign, signing, through, touch, touched, toward, turning, WIDTHS, whole } from '../src/map/layout.ts';
 import { paint } from '../src/map/paint.ts';
-import { everywhere, says, troubled, WallMap } from '../src/play/wall-map.svelte.ts';
+import { says, troubled, WallMap } from '../src/play/wall-map.svelte.ts';
 import { readSpots } from '../src/trains/mbta.ts';
 import { liveAlert, type RawAlert } from '../src/trains/alerts.ts';
-import alerts from './recorded/alerts-blue.json' with { type: 'json' };
+import alerts from './recorded/alerts-blue-new-and-old.json' with { type: 'json' };
 import official from './recorded/stations.json' with { type: 'json' };
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
 
@@ -22,15 +22,18 @@ const letters = (on: Page): Letters => { const size = lettering(on) / on.dot; re
 /** The signs' font, the same way. Most of its letters are one width. */
 const SIGNS: Record<string, number> = { I: 426, J: 603, M: 779, W: 779, a: 692, i: 249, j: 515, l: 249, m: 779, t: 692, v: 593, w: 779, '/': 548, '.': 249, '\'': 293, ' ': 200 };
 const signs = (on: Page) => { const size = signing(on) / on.dot; return (text: string) => [...text].reduce((sum, c) => sum + (SIGNS[c] ?? 603), 0) * size / 1000; };
+const SIGNED = Object.keys(art.things['alert-signs']!.frames);
 const none: Edges = { left: 0, right: 0, top: 0, bottom: 0 };
 /** Phones with the browser's bars showing, a phone's Home Screen app, a tablet, and a desktop. */
 const SCREENS: [string, Page][] = [['568 x 260', page(568, 260, 2)], ['667 x 290', page(667, 290, 2)], ['852 x 393', page(852, 393, 3, { ...none, left: 59, right: 59, bottom: 21 })], ['1180 x 820', page(1180, 820, 2)], ['1440 x 900', page(1440, 900, 1)]];
 /** How tall the board is up close, in CSS pixels, measured in a browser: two trains, and those with the line that says it's on the timetable. */
 const BOARDS: Record<string, [number, number]> = { '568 x 260': [47, 63], '667 x 290': [47, 63], '852 x 393': [57, 74], '1180 x 820': [69, 91], '1440 x 900': [74, 96] };
-const showing = (change: Partial<Showing> = {}): Showing => ({ up: null, home: home.station, lit: new Set([home.station]), camp: null, trouble: new Set(), ...change });
-const upClose = (on: Page, change: Partial<Showing> = {}, board = 47, from = map, slide = 0, drawings: Pick<Art, 'map' | 'notes'> = art) => {
+const showing = (change: Partial<Showing> = {}): Showing => ({ up: null, home: home.station, lit: new Set([home.station]), camp: null, trouble: new Map(), ...change });
+/** Trouble at some stations, each with a different sign. */
+const troubles = (...at: string[]) => new Map(at.map((id, i) => [id, SIGNED[i % SIGNED.length]!]));
+const upClose = (on: Page, change: Partial<Showing> = {}, board = 47, from = map, slide = 0, drawings: Pick<Art, 'map' | 'notes' | 'things'> = art) => {
 	const show = showing({ up: LINE, ...change }), type = letters(on), foot = on.height - on.bottom - board / on.dot - 4;
-	return { foot, layout: arrange(from, on, close(from, on, show.up!, type, show.home, foot, slide), show, type, drawings) };
+	return { foot, layout: arrange(from, on, close(from, on, show.up!, type, show.home, foot, slide, show.trouble), show, type, drawings) };
 };
 /** The button in the corner. */
 const corner = (on: Page): Box => ({ x: 0, y: 0, w: on.left + 60 / on.dot, h: 56 / on.dot });
@@ -52,6 +55,22 @@ function tangles({ names, marks, stops, shape, notes }: Layout, on: Page, foot =
 	return said;
 }
 
+/** Whatever could keep someone from seeing a sign for trouble, or knowing which station it's for. */
+function hidden({ marks, names, notes, stops, shape }: Layout, on: Page, ridden: (n: number) => boolean, busy: Box[] = []): string[] {
+	const wide = shape.lead < 0 ? WIDTHS.whole : WIDTHS.close, said: string[] = [], away = (b: Box, o: { x: number; y: number }) => Math.hypot(Math.max(b.x - o.x, 0, o.x - b.x - b.w), Math.max(b.y - o.y, 0, o.y - b.y - b.h));
+	for (const m of marks.filter((m) => m.kind === 'trouble')) {
+		const say = (what: string) => said.push(`the sign at ${m.station} ${what}`), s = stops.get(m.station)!, thread = { points: m.thread!, stops: [] }, [from, to] = [m.thread![0]!, m.thread!.at(-1)!];
+		if (!inside({ x: m.x - 1, y: m.y - 1, w: m.w + 2, h: m.h + 2 }, on)) say('is off the edge');
+		for (const [what, all] of [['a name', names], ['a drawing', [...marks, ...notes].filter((o) => o !== m)], ['a button', busy]] as [string, Box[]][]) for (const o of all) if (touch(m, o, 1) || (what === 'a name' && through(o, thread, 1))) say(`touches ${what}`);
+		for (const o of [...marks, ...notes]) if (o !== m && o.thread && through(m, { points: o.thread, stops: [] }, 3)) say('is over another thread');
+		// The trains keep to the width of the line.
+		shape.runs.forEach((r, n) => { if (ridden(n) && through(m, r, wide.line)) say('is on a line'); });
+		if (Math.hypot(from[0] - s.x, from[1] - s.y) > 1 || !touch(m, { x: to[0], y: to[1], w: 0, h: 0 }, 1)) say('isn\'t tied to its stop');
+		for (const o of stops.values()) if (o !== s && (shape.lead >= 0 || o.open)) { if (away(m, o) <= away(m, s)) say(`is nearer ${o.id}`); if (through({ x: o.x - 3, y: o.y - 3, w: 6, h: 6 }, thread, 1)) say(`has its thread over ${o.id}`); }
+	}
+	return said;
+}
+
 /** On the whole map there's only that line, in the bottom right corner: how wide and tall it is. */
 const CORNER: Record<string, [number, number]> = { '568 x 260': [102, 27], '667 x 290': [102, 27], '852 x 393': [119, 34], '1180 x 820': [146, 41], '1440 x 900': [153, 46] };
 /** Trouble along the whole line goes there instead, and stays there up close. */
@@ -69,8 +88,8 @@ describe.each(SCREENS)('the map at %s', (name, on) => {
 		expect(layout.shape.reach).toBe(0);
 	});
 	test('that\'s so wherever home, the camp and the trouble are', () => {
-		for (const [i, station] of ids.entries()) for (const camp of [null, ids[(i + 1) % ids.length]!]) for (const trouble of [[], [station], [camp ?? station], [ids[(i + 2) % ids.length]!]]) {
-			const { layout, foot } = upClose(on, { home: station, camp, trouble: new Set(trouble), lit: new Set(ids) }, timetable);
+		for (const [i, station] of ids.entries()) for (const camp of [null, ids[(i + 1) % ids.length]!]) for (const trouble of [[], ...(camp && station === home.station ? [[camp]] : []), ...(!camp || station === home.station ? [[ids[(i + 2) % ids.length]!]] : [])]) {
+			const { layout, foot } = upClose(on, { home: station, camp, trouble: troubles(...trouble), lit: new Set(ids) }, timetable);
 			expect(tangles(layout, on, foot), `home at ${station}, trouble at ${trouble}`).toEqual([]);
 			for (const m of layout.marks) expect(inside(m, on), `the ${m.kind} at ${m.station}`).toBe(true);
 		}
@@ -111,16 +130,26 @@ describe.each(SCREENS)('the map at %s', (name, on) => {
 			expect(touch({ x: at.x - half, y: at.y - tall / 2, w: half * 2, h: tall }, corner(on)), `${name} is behind the button`).toBe(false);
 		}
 	});
-	test('a barrier isn\'t mistaken for one at the next station', () => {
-		for (const show of [(c: Partial<Showing>) => atWhole(on, c), (c: Partial<Showing>) => upClose(on, c).layout]) for (const id of ids.filter((id) => id !== home.station)) {
-			const { marks } = show({ trouble: new Set([id]) }), [kettle, barrier] = marks;
-			expect(marks.map((m) => m.station)).toEqual([home.station, id]);
-			expect(touch(kettle!, barrier!, 8), id).toBe(false);
+	test('a sign for trouble hangs by its own station, in plain sight, wherever that is', () => {
+		const ridden = (l: Layout) => (n: number) => (l.shape.lead < 0 ? !!map.runs[n]!.open : n === l.shape.lead), next = (i: number) => [ids[i - 1], ids[i + 1]].filter((id) => id !== undefined);
+		for (const [i, id] of ids.entries()) for (const station of new Set([home.station, ...next(i)].filter((h) => h !== id))) for (const camp of new Set([null, id, ...next(i)].filter((c) => c !== station))) for (const lit of [[station], ids]) {
+			const change = { home: station, camp, trouble: troubles(id), lit: new Set(lit) }, far = atWhole(on, change), { layout } = upClose(on, change, live), said = hidden(layout, on, ridden(layout), [corner(on)]);
+			expect(hidden(far, on, ridden(far), [corner(on)]), `home at ${station}, camp at ${camp}`).toEqual([]);
+			// Up close on a phone the stops are close together. With the tent next door it can only be on a longer thread, and with home next door it might have to touch something.
+			expect(said.filter((s) => (station !== home.station ? s.endsWith('off the edge') : !camp || !s.includes('is nearer'))), `home at ${station}, camp at ${camp}`).toEqual([]);
+		}
+	});
+	test('so do several at once', () => {
+		for (const some of [ids.filter((id) => id !== home.station), ids.filter((id, i) => i % 2 && id !== home.station)]) for (const layout of [atWhole(on, { trouble: troubles(...some) }), upClose(on, { trouble: troubles(...some) }, live).layout]) {
+			const signs = layout.marks.filter((m) => m.kind === 'trouble');
+			expect(signs.map((m) => m.station)).toEqual(some);
+			for (const m of signs) { expect(inside(m, on), m.station).toBe(true); expect(m.rows).toBe(art.things['alert-signs']!.frames[troubles(...some).get(m.station)!]!.rows); }
+			if (some.length < 7) for (const [a, b] of pairs(layout.marks)) expect(touch(a, b), `${a.station} and ${b.station}`).toBe(false);
 		}
 	});
 	test('two drawings fit too', () => {
 		const pinned: Record<string, Note> = { 'one-place': { station: ids[3]!, text: 'Bring a hat.' }, 'another-place': { station: ids[5]!, text: 'Hold the rail.' } }, drawing = (w: number, h: number) => ({ notes: {}, frames: { whole: { notes: {}, rows: Array.from({ length: h }, () => 'k'.repeat(w)) } } });
-		const { layout, foot } = upClose(on, { lit: new Set(ids) }, timetable, system(drawn, rideable, pinned), 0, { map: art.map, notes: { 'one-place': drawing(20, 20), 'another-place': drawing(26, 12) } });
+		const { layout, foot } = upClose(on, { lit: new Set(ids) }, timetable, system(drawn, rideable, pinned), 0, { ...art, notes: { 'one-place': drawing(20, 20), 'another-place': drawing(26, 12) } });
 		expect(layout.notes.map((n) => n.station)).toEqual([ids[3], ids[5]]);
 		expect(tangles(layout, on, foot)).toEqual([]);
 	});
@@ -195,47 +224,43 @@ describe('what it shows', () => {
 	test('home, the camp and trouble are where they\'re said to be, and nowhere else', () => {
 		for (const show of [(c: Partial<Showing>) => atWhole(on, c), (c: Partial<Showing>) => upClose(on, c).layout]) {
 			expect(show({}).marks.map((m) => [m.kind, m.station])).toEqual([['home', home.station]]);
-			const layout = show({ camp: ids[4]!, trouble: new Set([ids[6]!, home.station]) });
+			const layout = show({ camp: ids[4]!, trouble: troubles(ids[6]!, home.station) });
 			expect(marksAt('camp', layout)).toEqual([ids[4]]);
 			expect(marksAt('trouble', layout).sort()).toEqual([ids[6]!, home.station].sort());
 		}
 	});
 	test('trouble is only ever at a station a real alert names, and never about a person', () => {
-		const { line } = lines.get(LINE)!, raw = (alerts as unknown as { data: RawAlert[] }).data, about = (a: RawAlert) => new Set((a.attributes.informed_entity ?? []).map((e) => e.stop)), shown = raw.map((a) => [a, troubled(line, liveAlert(line, a))] as const);
+		const { line } = lines.get(LINE)!, raw = (alerts as unknown as { data: RawAlert[] }).data, about = (a: RawAlert) => new Set((a.attributes.informed_entity ?? []).map((e) => e.stop)), shown = raw.map((a) => [a, troubled(line, [liveAlert(line, a) ?? []].flat())] as const);
 		expect(shown.some(([, at]) => at.size)).toBe(true);
-		for (const [a, at] of shown) for (const id of at) { const { platforms } = stations.find((s) => s.id === id)!; expect([id, ...platforms].some((p) => about(a).has(p)), `${a.id} at ${id}`).toBe(true); }
+		// With the sign the notice has.
+		expect(new Set(shown.flatMap(([, at]) => [...at.values()]))).toEqual(new Set(['lift']));
+		for (const [a, at] of shown) for (const id of at.keys()) { const { platforms } = stations.find((s) => s.id === id)!; expect([id, ...platforms].some((p) => about(a).has(p)), `${a.id} at ${id}`).toBe(true); }
 		const [named] = shown.find(([, at]) => at.size)!, change = (more: Partial<RawAlert['attributes']>): RawAlert => ({ ...named, attributes: { ...named.attributes, ...more } });
-		expect(troubled(line, liveAlert(line, change({ header: 'Delays due to a medical emergency' })))).toEqual(new Set());
-		expect(troubled(line, liveAlert(line, change({ cause: 'POLICE_ACTIVITY' })))).toEqual(new Set());
+		expect(troubled(line, [liveAlert(line, change({ header: 'Delays due to a medical emergency' })) ?? []].flat())).toEqual(new Map());
+		expect(troubled(line, [liveAlert(line, change({ cause: 'POLICE_ACTIVITY' })) ?? []].flat())).toEqual(new Map());
 		// One about the whole line is somewhere on it, but nobody says where.
 		expect(liveAlert(line, change({ cause: 'SIGNAL_PROBLEM', effect: 'DELAY', informed_entity: [{ route: LINE }] }))).toMatchObject({ stations: [] });
-		expect(troubled(line, liveAlert(line, change({ cause: 'SIGNAL_PROBLEM', effect: 'DELAY', informed_entity: [{ route: LINE }] })))).toEqual(new Set());
-		expect(troubled(line, null)).toEqual(new Set());
-	});
-	test('trouble along the whole line is said once, in words, and trouble at a station isn\'t', () => {
-		const { line } = lines.get(LINE)!, kinds = fightContent.shifts.alerts, alert = { id: 'x', kind: 'held', header: '' } as const;
-		expect(everywhere(line, { ...alert, stations: [] }, kinds)).toBe(`${line.name}. ${kinds.held!.name}. ${kinds.held!.text}`);
-		expect(everywhere(line, { ...alert, stations: [3] }, kinds)).toBe('');
-		expect(everywhere(line, null, kinds)).toBe('');
+		expect(troubled(line, [liveAlert(line, change({ cause: 'SIGNAL_PROBLEM', effect: 'DELAY', informed_entity: [{ route: LINE }] })) ?? []].flat())).toEqual(new Map());
+		expect(troubled(line, [])).toEqual(new Map());
 	});
 	test('it changes in jumps, or all at once with nothing flickering for someone who\'s asked for less movement', () => {
 		const view = new WallMap(map, home.station), lit = new Set([ids[3]!]), jumps = () => new Set(Array.from({ length: 60 }, (_, i) => view.turned(i * 10)));
 		expect(jumps().size).toBeGreaterThan(5);
 		expect(view.turned(0)).toBe(0);
 		expect(view.turned(1000)).toBeNull();
-		expect(view.flickers(lit, new Set([ids[3]!]))).toBe(true);
-		expect(view.flickers(lit, new Set([ids[4]!]))).toBe(false);
+		expect(view.flickers(lit, troubles(ids[3]!))).toBe(true);
+		expect(view.flickers(lit, troubles(ids[4]!))).toBe(false);
 		view.calm = true;
 		expect([...jumps()]).toEqual([null]);
-		expect(view.flickers(lit, new Set([ids[3]!]))).toBe(false);
+		expect(view.flickers(lit, troubles(ids[3]!))).toBe(false);
 	});
 	test('a card says one thing: trouble, then a note, then a fact, and only the name of a dark one', () => {
-		const id = ids[3]!, fact = lines.get(LINE)!.stations[id]!.note, trouble = fightContent.shifts.alerts.live!, noted = system(drawn, rideable, { boots: { station: id, text: 'Bring boots.' } });
-		expect(says({ system: noted, id, lit: true, trouble })).toBe(`${trouble.name}. ${trouble.text}`);
-		expect(says({ system: noted, id, lit: true, trouble: null })).toBe('Bring boots.');
-		expect(says({ system: map, id, lit: true, trouble: null })).toBe(fact);
-		expect(says({ system: map, id, lit: false, trouble: null })).toBe('');
-		expect(says({ system: map, id: map.runs[0]!.stations[1]!.id, lit: true, trouble: null })).toBe('');
+		const id = ids[3]!, fact = lines.get(LINE)!.stations[id]!.note, trouble = 'Elevator 890 is occupied.', noted = system(drawn, rideable, { boots: { station: id, text: 'Bring boots.' } });
+		expect(says({ system: noted, id, lit: true, trouble })).toBe(trouble);
+		expect(says({ system: noted, id, lit: true, trouble: '' })).toBe('Bring boots.');
+		expect(says({ system: map, id, lit: true, trouble: '' })).toBe(fact);
+		expect(says({ system: map, id, lit: false, trouble: '' })).toBe('');
+		expect(says({ system: map, id: map.runs[0]!.stations[1]!.id, lit: true, trouble: '' })).toBe('');
 	});
 	test('the tent stands out from a lit wall', () => {
 		const light = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i]!, 0);
@@ -246,7 +271,7 @@ describe('what it shows', () => {
 	});
 	test('it paints at every size, and halfway between', () => {
 		for (const [, on] of SCREENS) {
-			const show = showing({ lit: new Set(ids.slice(1, 7)), camp: ids[4]!, trouble: new Set([ids[6]!]) }), look = { ...show, trains: [{ run: 0, at: 1.5, direction: 1 as const }, { run: map.runs.length - 1, at: 3, direction: 0 as const }], picked: ids[3]!, reading: true, flicker: false, moving: false };
+			const show = showing({ lit: new Set(ids.slice(1, 7)), camp: ids[4]!, trouble: troubles(ids[6]!) }), look = { ...show, trains: [{ run: 0, at: 1.5, direction: 1 as const }, { run: map.runs.length - 1, at: 3, direction: 0 as const }], picked: ids[3]!, reading: true, flicker: false, moving: false };
 			const far = atWhole(on, show), near = upClose(on, { ...show, up: LINE }).layout, between = arrange(map, on, turning(far.shape, near.shape, 0.5), show, letters(on), art);
 			for (const [layout, up, moving] of [[far, null, false], [near, LINE, false], [between, LINE, true]] as const) {
 				const p = paint(map, on, layout, { ...look, up, moving }, art.palette);
@@ -286,6 +311,12 @@ describe('getting around', () => {
 			for (const s of layout.stops.values()) expect(touched(layout, s.x, s.y)).toBe(s.id);
 			for (const n of layout.names) expect(touched(layout, n.x + n.w / 2, n.y + n.h / 2)).toBe(n.id);
 			for (const s of atWhole(on).stops.values()) if (s.open) expect(touched(atWhole(on), s.x, s.y)).toBe(s.id);
+			// Its sign means it too, all of it, and doesn't get in the way of any other.
+			for (const id of ids.filter((id) => id !== home.station)) for (const layout of [atWhole(on, { trouble: troubles(id) }), upClose(on, { trouble: troubles(id) }).layout]) {
+				const { x, y, w, h } = layout.marks.find((m) => m.kind === 'trouble')!;
+				for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1], [0.5, 0.5]] as const) expect(touched(layout, x + w * i, y + h * j)).toBe(id);
+				for (const s of layout.stops.values()) if (s.open) expect(touched(layout, s.x, s.y)).toBe(s.id);
+			}
 		}
 	});
 	test('picking a stop brings its line up close, and back steps out once', () => {
@@ -305,6 +336,8 @@ describe('getting around', () => {
 		expect(view.back()).toBe(true);
 		expect(view).toMatchObject({ up: null, reading: false });
 		expect(view.back()).toBe(false);
+		view.show(LINE, ids[6]!);
+		expect(view).toMatchObject({ up: LINE, picked: ids[6], reading: true });
 	});
 });
 

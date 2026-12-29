@@ -1,0 +1,18 @@
+{
+  "swaps": [
+    { "find": "\\bpending {work}", "say": "pending hatching" },
+    { "find": "\\bdue to {problem}", "say": "due to a growth" },
+    { "find": "\\b(due to|for) (?:{work}|{weather})", "say": "$1 nesting" },
+    { "find": "\\b(is|are) (?:currently |temporarily )?(?:unavailable|out of service|closed)(?=[.;]|$| (?:until|now|at this time)\\b)", "say": "$1 occupied" }
+  ],
+  "plain": {
+    "station": "Part of the station is occupied.",
+    "held": "Delays due to a growth.",
+    "dark": "No service due to nesting.",
+    "live": "Parts of the line are occupied."
+  },
+  "about": [
+    { "find": "\\belevators?\\b", "sign": "lift", "thing": "elevator" },
+    { "find": "\\bescalators?\\b", "sign": "escalator" }
+  ]
+}

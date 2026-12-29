@@ -71,7 +71,7 @@
 	{:else if game.screen === 'fork'}
 		<section>
 			<h2>{game.here}</h2>
-			<p>{game.hereAlert ? `Alert: ${game.hereAlert.toLowerCase()}.` : game.hereHome && game.homely ? game.homely : game.hereLit ? 'The lights are on.' : 'The platform is dark.'}{game.next ? game.ride && stopsNext ? ` Next stop ${game.next}, ${game.ride}.${game.nextAlert ? ` ${game.nextAlert} there.` : ''}` : '' : ' Last stop.'}{game.arrives && stopsNext ? ` The real train gets there at ${game.arrives}.` : ''}</p>
+			<p>{game.hereAlert ? game.hereAlert : game.hereHome && game.homely ? game.homely : game.hereLit ? 'The lights are on.' : 'The platform is dark.'}{game.next ? game.ride && stopsNext ? ` Next stop ${game.next}, ${game.ride}.${game.nextAlert ? ` ${game.nextAlert}` : ''}` : '' : ' Last stop.'}{game.arrives && stopsNext ? ` The real train gets there at ${game.arrives}.` : ''}</p>
 			{#if game.pockets.length}<p>On you: {list(game.pockets)}.</p>{/if}
 			<div class="row">
 				<button class={['go', game.hereLit && !game.hereHome && 'alt']} onclick={() => game.getOff()}>{game.aboard ? 'Get off' : 'Climb up'}{game.hereLit ? '' : ' and fight'}</button>

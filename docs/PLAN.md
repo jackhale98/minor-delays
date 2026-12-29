@@ -60,9 +60,9 @@ Every feature has to pass one question: would it play the same with made-up trai
 | The numbers of the actual cars | Which cars you choose between, in their real order. A car number always builds the same car, for every player |
 | Time between stops | How long each ride lasts: a third of the real time, between 18 and 60 seconds |
 | The day, the hour and the last train | What kind of shift it is. Weekends and holidays run their own trains, so they have no rush hour |
-| Service alerts | A live event at that station and on the ride to it, only while the MBTA has it posted. Never at home |
+| Service alerts | A live event at that station and on the ride to it, only while the MBTA has it posted, or until she's back from a trip she'd already set off on. An outage, such as an elevator's, only counts while the MBTA calls it new. Never at home |
 
-**Alerts stay live only.** Players can't switch them on. Track, signal, power, elevator and station-work alerts can become events. Anything involving a person, such as a medical emergency or police activity, never appears.
+**Alerts stay live only.** Players can't switch them on. Track, signal, power, elevator and station-work alerts can become events. Anything involving a person, such as a medical emergency or police activity, never appears. The MBTA keeps those general, so its own words for them keep one out, and so does any reason that isn't one of the railway's own: that alert doesn't exist in the game. If the MBTA changes one to something like that, it's gone at once.
 
 **Nobody misses a stop because they were choosing an upgrade.** The game runs on two clocks:
 
@@ -99,7 +99,8 @@ The long goal is to light every station, in whatever order you choose. Part of t
 
 - **Lit stations stay lit.** Each one heals you once a trip, so clearing nearby stations makes far ones reachable.
 - **Each lit station sends a survivor home.** Each one opens something for good: a weapon, a better start, a story.
-- **A real alert makes a lit station flicker** until the MBTA clears it. It stays yours, going back to help pays a bonus, and nothing you've earned is lost if you don't.
+- **A real alert makes a lit station flicker**, with one nest back in it and as much growth as comes up on a ride there, until you burn it out or the MBTA takes the alert down. You get off onto a lit platform, the same as ever, and nothing comes up until you go to it, so you can always leave it alone. It stays yours, sorting it out pays about two good fare cards from there, and nothing you've earned is lost if you don't. One visit sorts out everything posted there, for good, until there's a different alert. The game never says the elevator's mended.
+- **Somebody tells you.** When the game opens or you change lines, whoever's in the booth at home reads out what's new on that line, once you're standing still somewhere lit. Until the booth's built there's nobody to, so it's only the loudspeaker. It waits for a train to go, for her to put the hammer down or the switchboard away, and, when she's just turned some lights on, for her to have a look round. It's only ever stations you've lit, then the whole line, and each alert is read out once, ever. If there's nothing new, the game just opens. Nobody asks you to go. The sheet on the map has them all to read again. The same small sign hangs by the station on the map, for as long as it's something to clear: tap it, or the station, or the alert on the sheet, and the card says what's wrong and what it pays. Trouble on a whole line is only on the sheet. Trouble on a whole line can't be fixed. It's what riding is like today.
 
 ### The map and menus
 
@@ -329,7 +330,7 @@ State to Wonderland takes the real train 16 minutes. As nine fights it takes six
 - **On the quiet one, you sit among the people you brought home, looking out of a big window.** Lit platforms go by in the glass, with somebody waiting on them. The owner picked that over a view of the whole car and one from beside the train.
 - **Real trains pass the other way,** where the feed says you'd meet them. That's about eight on the way to Wonderland at rush hour.
 - **Then the lights stop.** The windows go dark after the last lit station, and the fighting starts.
-- **An alert brings the growth back** to that stretch until the MBTA clears it. The stations stay lit.
+- **An alert brings the growth back** to that stretch until you've sorted it out there or the MBTA takes it down. The stations stay lit.
 
 *Suggested:* each station gives its power once a trip, so the ride home doesn't give any. That's how stops work now.
 

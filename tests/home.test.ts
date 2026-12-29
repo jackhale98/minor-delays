@@ -22,9 +22,9 @@ describe('home', () => {
 		expect(f(s).player).toMatchObject({ charge: 0, trail: [] });
 	});
 	test('an alert doesn\'t reach it', () => {
-		for (const kind of Object.keys(fightContent.shifts.alerts)) expect(f(start(undefined, { lights: true, alert: { kind, stations: [] } })), kind).toMatchObject({ shorts: false, dark: HOME.dark });
+		for (const kind of Object.keys(fightContent.shifts.alerts)) expect(f(start(undefined, { lights: true, alerts: [{ kind, stations: [] }] })), kind).toMatchObject({ shorts: false, dark: HOME.dark });
 		// Nor on the first night, or with the lights off.
-		for (const kind of Object.keys(fightContent.shifts.alerts)) expect(f(start(undefined, { alert: { kind, stations: [] } })), kind).toMatchObject({ shorts: false, dark: f(start()).dark });
+		for (const kind of Object.keys(fightContent.shifts.alerts)) expect(f(start(undefined, { alerts: [{ kind, stations: [] }] })), kind).toMatchObject({ shorts: false, dark: f(start()).dark });
 	});
 	test('you can use what you\'re standing by', () => {
 		const s = home();

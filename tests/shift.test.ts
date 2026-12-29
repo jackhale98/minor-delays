@@ -73,7 +73,7 @@ describe('the platform', () => {
 
 describe('along the line', () => {
 	test('a packed train pays two powers at the first stop, a quiet one pays one, and an alert adds one', () => {
-		const paid = (load: string, alert: { kind: string; stations: string[] } | null = null) => { const s = start(RIVET, { alert }); board(s, { load }); arrive(s); return takeAll(s); };
+		const paid = (load: string, alert: { kind: string; stations: string[] } | null = null) => { const s = start(RIVET, { alerts: alert ? [alert] : [] }); board(s, { load }); arrive(s); return takeAll(s); };
 		expect([paid('quiet'), paid('busy'), paid('packed'), paid('packed', { kind: 'held', stations: [] })]).toEqual([1, 1, 2, 3]);
 	});
 	test('and one at each stop after that', () => {
@@ -163,7 +163,7 @@ describe('along the line', () => {
 		const [house, next, later] = [HOME, HOME + 1, HOME + 2].map((i) => stations[i]!);
 		for (const kind of Object.keys(fightContent.shifts.alerts)) {
 			const made = (stations: string[] | null) => {
-				const s = start(RIVET, { alert: stations && { kind, stations } });
+				const s = start(RIVET, { alerts: stations ? [{ kind, stations }] : [] });
 				board(s, { cars: ['0700'] }, 90);
 				const { length, shorts, dark } = s.run.fight!;
 				arrive(s);
@@ -177,7 +177,7 @@ describe('along the line', () => {
 		}
 	});
 	test('alerts: held makes rides longer, live makes the floor short out, dark turns the lights off', () => {
-		const ride = (kind: string | null) => { const s = start(RIVET, { alert: kind ? { kind, stations: [] } : null }); board(s, { cars: ['0700'] }, 90); return s; };
+		const ride = (kind: string | null) => { const s = start(RIVET, { alerts: kind ? [{ kind, stations: [] }] : [] }); board(s, { cars: ['0700'] }, 90); return s; };
 		expect([f(ride(null)).length, f(ride('held')).length]).toEqual([30, 45]);
 		const held = ride('held');
 		held.retime(60);
