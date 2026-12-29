@@ -637,13 +637,12 @@ You scroll along a train car, and she walks with you. Stop, and she fires. The o
 
 ## Hosting and accounts
 
-The game is moving to `delays.standclear.org`. Cloudflare publishes it straight from this repository, the way it does Stand Clear (`wrangler.jsonc`, `npm run site`). The site is only files, and Cloudflare doesn't count those toward the account's daily allowance.
+The game is at `delays.standclear.org`. Cloudflare publishes it straight from this repository, the way it does Stand Clear (`wrangler.jsonc`, `npm run site`). The site is only files, and Cloudflare doesn't count those toward the account's daily allowance.
 
-- **Once it works, the GitHub address sends people to the new one.** Saves belong to an address, so whoever has played starts over. That's fine before launch.
-- **Don't tell people about the game until it has moved.**
+- **The first address sends people on.** GitHub Pages keeps up one page at `jackhale98.github.io/minor-delays` for that, from `moved/`. Saves belong to an address, so whoever had played there starts over. That's fine before launch.
 - **Every branch gets its own link to try,** so the owner can play something before it goes in. Anyone with the link can open it.
 - **Stand Clear's passkeys can work in the game,** because it's under the same domain. Stand Clear's sign-in server needs a small change first.
-- **Timetables are refreshed whenever main is published.** GitHub still does it every Monday too. Cloudflare needs a build link for GitHub to call on Mondays before the GitHub address goes.
+- **Timetables are refreshed whenever main is published,** and early every Monday, when GitHub asks Cloudflare to build it again (`.github/workflows/timetables.yml`). That needs a link from Cloudflare, saved in the repository as the secret `CLOUDFLARE_BUILD_LINK`.
 - **Sync stays small.** The game saves on the device and sends one save at the end of a shift, so it barely touches the Cloudflare allowance.
 - **Saves go in D1,** in a database of the game's own, as Stand Clear does it. KV can hand back an old save for a minute after a new one, and it includes a fiftieth of the writes. A finished Blue Line is about 4 KB, and all 300 stations would be about 27 KB, or 4 KB zipped.
 - **Playing on two devices never loses anything.** What's lit, read, found and opened only ever grows, so two saves can be added together. Money can't be, so before sync the purse has to keep what was earned and what was spent, and not only what's left.

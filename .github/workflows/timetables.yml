@@ -1,0 +1,24 @@
+# Phones fetch their line's timetable once a week, and it has two weeks in it. Cloudflare gets a new one from the MBTA whenever it builds
+# main, so this has it build early on Monday in Boston, in case nothing else has.
+name: Monday's timetables
+
+on:
+  schedule:
+    - cron: '23 8 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask Cloudflare to build main
+        env:
+          BUILD_LINK: ${{ secrets.CLOUDFLARE_BUILD_LINK }}
+        run: |
+          if [ -z "$BUILD_LINK" ]; then
+            echo "::error::There's no CLOUDFLARE_BUILD_LINK. Make a deploy hook for main in Cloudflare, under the minor-delays Worker's build settings, and save it here as a secret."
+            exit 1
+          fi
+          curl --fail --silent --show-error --output /dev/null --retry 4 --request POST "$BUILD_LINK"

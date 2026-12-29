@@ -58,7 +58,7 @@ npm run far                # how often two bots light a station, by how far out 
 npm run line -- Blue content/lines/blue    # rebuild a line's stations and timetable from the MBTA
 ```
 
-Pushing to `main` publishes the site (`scripts/site.mjs` puts it together, and `wrangler.jsonc` is for Cloudflare). It's also rebuilt every Monday with fresh timetables, and phones fetch their line's file from `timetables/` once a week. A game that's open notices a new version of its page (`scripts/version.ts`) and asks to reload. New timetables or docs don't count as one.
+Pushing to `main` publishes the site: Cloudflare builds it with `scripts/site.mjs` and puts it at delays.standclear.org (`wrangler.jsonc`), and every other branch gets a link of its own. The first address, on GitHub Pages, only sends people there (`moved/`). The site's also rebuilt every Monday with fresh timetables, and phones fetch their line's file from `timetables/` once a week. A game that's open notices a new version of its page (`scripts/version.ts`) and asks to reload. New timetables or docs don't count as one.
 
 ## Working here
 

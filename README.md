@@ -4,7 +4,7 @@ Something is eating the subway. The official word is "Minor Delays".
 
 A pixel-art roguelite played on real Boston trains. The departure board shows trains that are running right now. Pick one, fight your way down the line, and get off to bring a dark station's lights back on.
 
-**[Play it](https://jackhale98.github.io/minor-delays/)** in a browser, on a phone held sideways, a tablet or a computer. It isn't finished. You can ride the whole Blue Line, and [the plan](docs/PLAN.md#where-it-is-now) says what's in and what's next.
+**[Play it](https://delays.standclear.org/)** in a browser, on a phone held sideways, a tablet or a computer. It isn't finished. You can ride the whole Blue Line, and [the plan](docs/PLAN.md#where-it-is-now) says what's in and what's next.
 
 ## Run it yourself
 
