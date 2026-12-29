@@ -270,6 +270,7 @@ export class Ride {
 		const paint = (hour: Hour) => {
 			const { day } = hour, sky = this.#piece([hour.sky], hour.lit, this.#sheet, hour.tone), pick = (of: keyof Beside) => (i: number, x: number) => { const all = this.#beside(nearest(x).station)[of]; return this.#piece(all[wrap(i, all.length)]!, day); }, first = this.#beside(outdoors[0]!.station);
 			for (let x = 0; x < columns; x += sky.width) g.drawImage(sky, x, y);
+			if (hour.moon) g.drawImage(this.#piece([hour.moon.draw], hour.lit), hour.moon.x, y + hour.moon.y);
 			this.#tiles(g, columns, middle, y - 7, gone, FAR, wide(first.far[0]!), pick('far'));
 			this.#tiles(g, columns, middle, y + 30, gone, NEAR, wide(first.near[0]!), pick('near'));
 			for (const [draw, row] of [[air.fence, 29], [air.rails, 43], [air.wires, 2]] as const) this.#tiles(g, columns, middle, y + row, gone, 1, wide([draw]), () => this.#piece([draw], day));

@@ -108,15 +108,16 @@ export class Scene {
 
 	#enter(run: Run, here: Station): void {
 		const fight = run.fight!, room = this.content.rooms[fight.room]!;
-		const where: Where = { kind: fight.kind === 'station' && room.kind === 'stop' ? 'stop' : fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, doors: room.doors ?? [], read: here.read, rider: here.rider, ...(fight.kind === 'beyond' && { theme: room.theme, ways: openings(this.content, run), end: room.fits === 'end', boss: bossIn(this.content, run.beyond!.place, fight.room) }) }, hour = fight.kind === 'car' ? hourOf(this.art, run.at.line, fight.open, here.sky) : null;
+		const where: Where = { kind: fight.kind === 'station' && room.kind === 'stop' ? 'stop' : fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, doors: room.doors ?? [], read: here.read, rider: here.rider, ...(fight.kind === 'beyond' && { theme: room.theme, ways: openings(this.content, run), end: room.fits === 'end', boss: bossIn(this.content, run.beyond!.place, fight.room) }) }, hour = fight.kind === 'beyond' ? null : hourOf(this.art, run.at.line, fight.open, here.sky), car = fight.kind === 'car', id = carOf(run.at.line), view = this.art.views[id];
 		this.#fight = fight;
 		this.#where = where;
 		this.#ride = fight.calm && Ride.drawn(this.art, run.at.line) ? new Ride(this.art, this.content, run, here.color, this.calm, here.sky, here.rider) : null;
 		this.#meets = [];
 		if (this.#ride) return;
-		this.#room = paintRoom(where, this.art.palette, this.#dressed = this.#sunny(this.dress(where, run), hour), this.art.things.scraps?.frames);
-		const id = carOf(run.at.line), view = fight.kind === 'car' ? this.art.views[id] : undefined;
-		this.#passing = view ? new Passing(this.art.palette, this.art.shades, this.art.places[id]!, view, hour, ahead(trackOf(run), run.at.station, run.direction)[0] ?? '') : null;
+		const outside = view && (car || hour) ? new Passing(this.art.palette, this.art.shades, this.art.places[id]!, view, hour, (car || fight.kind === 'tunnel' ? ahead(trackOf(run), run.at.station, run.direction)[0] : run.at.station) ?? '') : null;
+		this.#passing = car ? outside : null;
+		if (!car) where.behind = outside;
+		this.#room = paintRoom(where, this.art.palette, this.#dressed = this.#sunny(this.dress(where, run), car ? hour : null), this.art.things.scraps?.frames);
 		this.#dim = hour?.dark ?? 1;
 		if (atPlatform(fight) && (this.#trains?.line !== run.at.line || this.#trains.width !== fight.width)) [this.#trains, this.#lower] = [0, 1].map(() => new Trains(this.art, this.content, run.at.line, here.color, fight.width, where.doors)) as [Trains, Trains];
 		this.#trains?.clear();

@@ -6,11 +6,13 @@ import { lookOf, shown } from '../src/art/ride.ts';
 import { passing } from '../src/art/views.ts';
 import { fightContent } from '../src/content/index.ts';
 import { type Meeting, Ride } from '../src/drawing/ride.ts';
+import { Passing } from '../src/drawing/rooms.ts';
 import { power, Route, stopping } from '../src/drawing/route.ts';
+import { Scene } from '../src/drawing/scene.ts';
 import { Trains } from '../src/drawing/trains.ts';
 import { fit } from '../src/drawing/view.ts';
 import { roomOf } from '../src/rules/cars.ts';
-import { STEP } from '../src/rules/fight.ts';
+import { enter, STEP } from '../src/rules/fight.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
 import { board, f, line, places, RIVET, start, stations, STILL, where } from './rules.ts';
@@ -213,6 +215,23 @@ describe('drawing it', () => {
 		const steady = structuredClone(art);
 		steady.rides['blue-car']!.air.goesDark = false;
 		expect(['day', 'dusk', 'night'].map((sky) => seen(sky, steady))).toEqual([['day'], ['dusk'], ['night']]);
+	});
+	test('a platform in the open looks out at its own station, under the same sky, and one underground doesn\'t', () => {
+		const still = vi.spyOn(Passing.prototype, 'still').mockImplementation(() => {});
+		let open = 0;
+		for (const kind of ['station', 'tunnel', 'stop']) for (const [i, id] of stations.entries()) for (const sky of ['day', 'dusk', 'night']) {
+			const s = start(RIVET, { home: stations[0]!, lit: [stations[0]!] }), { rooms } = fightContent, room = Object.keys(rooms).find((r) => rooms[r]!.kind === kind && !rooms[r]!.at && !rooms[r]!.hidden)!;
+			s.run.at = where(i);
+			const { fight } = enter(fightContent, s.run, room, id), scene = new Scene(canvas() as unknown as HTMLCanvasElement, art, fightContent), own = !!art.rooms[id];
+			if (fight.open) open++;
+			still.mockClear();
+			scene.resize(1136, 520);
+			scene.draw(s.run, { name: '', color: '#123456', sky }, { train: null, exits: { down: false, up: false }, name: () => '', stick: null });
+			const seen = still.mock.contexts.map((c) => [(c as Passing).hour, (c as Passing).station]), out = kind === 'tunnel' ? stations[i + s.run.direction * 2 - 1] ?? '' : id;
+			expect(seen, `${kind} ${id} ${sky}`).toEqual(fight.open && !own ? Array.from({ length: kind === 'station' ? 2 : 1 }, () => [outside.hours[sky], out]) : []);
+		}
+		expect(open).toBeGreaterThan(0);
+		still.mockRestore();
 	});
 	test('no train goes by unless it was handed one that\'s coming the other way', () => {
 		for (const calm of [false, true]) {
