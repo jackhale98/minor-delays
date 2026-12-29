@@ -488,8 +488,8 @@ export class Game extends Made {
 		this.#second();
 	}
 
-	/** For testing: the stations with a fight of their own, by the station's id. */
-	readonly arenas = arenasIn(this.content).map((id) => ({ id, name: this.#name(id) }));
+	/** For testing: the stations with a fight of their own, in order along the line. */
+	readonly arenas = this.line.stations.map((s) => s.id).filter((id) => arenasIn(this.content).includes(id)).map((id) => ({ id, name: this.#name(id) }));
 	/** For testing: off a train at one of them in the dark, with no line lit on the way. */
 	getOffAt(station: string): void {
 		this.#moved = 0;

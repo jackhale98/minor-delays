@@ -3360,6 +3360,35 @@ describe('trying out a monster, behind ?test', () => {
 		expect([game.screen, game.run!.fight!.kind]).toEqual(['play', 'car']);
 	});
 });
+describe('a station with a fight of its own, behind ?test', () => {
+	const REAL = 'minor-delays.save', trying = (search = '?test') => vi.stubGlobal('location', { ...location, search }), OWN = stations.filter((s) => Object.values(fightContent.rooms).some((r) => r.arena && r.at === s.id));
+	test('each has a button, which gets off a train there in the dark, and leaves the real save alone', async () => {
+		trying('');
+		await open(NOON);
+		const before = kept.get(REAL);
+		trying();
+		const game = await open(NOON), text = await reads('WallMap', game);
+		expect(game.arenas.map((a) => a.name)).toEqual(OWN.map((s) => s.name));
+		for (const { id, name } of game.arenas) {
+			expect(text).toContain(`${name} (rough)`);
+			game.getOffAt(id);
+			await wait(0.5);
+			expect(game.screen).toBe('play');
+			const { at, fight, powers } = peek(game);
+			expect([at.station, fight!.kind, game.content.rooms[fight!.room]!.at, fight!.arena.length > 0]).toEqual([id, 'station', id, true]);
+			expect(Object.keys(powers).length).toBeGreaterThan(0);
+		}
+		expect(kept.get(REAL)).toBe(before);
+	});
+	test('without ?test there are none, and those stations are like the rest', async () => {
+		trying('');
+		const game = await open(NOON);
+		expect(game.arenas).toEqual([]);
+		expect(await reads('WallMap', game)).not.toContain('(rough)');
+		expect(game.content.rooms).toEqual(fightContent.rooms);
+	});
+});
+
 describe('the switchboard', () => {
 	const OUT = stations[(stations.length - 1) >> 1]!.id, trying = () => vi.stubGlobal('location', { ...location, search: '?test' });
 	// The trains and the trips were recorded an hour apart, so each train's on a trip going its way. Any at Wonderland have only just turned around.
