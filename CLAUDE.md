@@ -36,7 +36,7 @@ The first three stages of the plan are being built side by side. [Where it is no
 - **Real trains matter.** Before adding a feature, ask whether it would play the same with made-up trains. If it would, rework it or drop it.
 - **Content is files.** The rules code never names a particular weapon, enemy, car or station.
 - **Rules know nothing of screens, clocks or networks.** They take a seed and inputs, and the same start always plays out the same way.
-- **Alerts involving people never appear in the game**: medical, police, someone on the tracks. When unsure, leave the alert out. So one only gets in if any reason it gives is on the short list in `src/trains/harmless.ts`, and every word in its header is one that's known there.
+- **Alerts involving people never appear in the game**: medical, police, someone on the tracks. When unsure, leave the alert out. The words that keep one out are in `src/trains/harmless.ts`, with the short list of the railway's own reasons. One that gives any other reason is left out too.
 - **Station facts need a source.** Never invent one. Jokes and story belong to characters.
 - **Don't explain.** Read [docs/COPY.md](docs/COPY.md) before writing anything a player sees.
 - **IDs never change.** Stations use the MBTA's own. Retired content is hidden, not deleted.

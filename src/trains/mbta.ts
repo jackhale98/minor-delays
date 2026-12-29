@@ -108,6 +108,6 @@ export class MbtaFeed {
 	async alerts(): Promise<{ alerts: LiveAlert[]; unfit: string[] }> {
 		// Without activity=ALL the MBTA leaves out elevators and escalators.
 		const { data } = await this.#get<RawAlert['attributes']>(`/alerts?filter[route]=${this.line.id}&filter[datetime]=NOW&filter[activity]=ALL&fields[alert]=cause,effect,header,lifecycle,description,informed_entity`);
-		return { alerts: data.flatMap((row) => liveAlert(this.line, row) ?? []), unfit: data.filter((row) => !fit(this.line, row.attributes)).map((row) => row.id) };
+		return { alerts: data.flatMap((row) => liveAlert(this.line, row) ?? []), unfit: data.filter((row) => !fit(row.attributes)).map((row) => row.id) };
 	}
 }

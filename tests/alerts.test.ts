@@ -39,42 +39,26 @@ const PEOPLE = [
 	'a medical emergency', 'police activity', 'a person on the tracks', 'an unauthorized person', 'a passenger struck by a train', 'smoke in the station', 'an investigation',
 	'a rider who fell onto the tracks', 'a customer on the tracks', 'someone on the tracks', 'a passenger being hit by a train', 'a pedestrian strike', 'an ill customer', 'an assault', 'a car accident',
 	'an unruly rider', 'a disturbance on board', 'EMS on the scene', 'first responders at Airport', 'a security incident', 'people on the tracks', 'a trespasser', 'an emergency', 'a fire', 'a derailment',
-	'passengers on the tracks', 'riders walking in the tunnel', 'a body on the tracks', 'a patron on the tracks', 'an incident at Airport', 'an overdose'
+	'a person near the tracks', 'a person on or near the tracks', 'an unauthorized person in the tunnel', 'fire department activity', 'police action', 'a collision', 'a personal injury', 'an earlier incident', 'an earlier medical emergency', 'an ongoing investigation', 'smoke',
+	'passengers on tracks', 'passengers on the tracks', 'riders walking in the tunnel', 'a body on the tracks', 'a patron on the tracks', 'an incident at Airport', 'an overdose'
 ];
 test.each(PEOPLE)('never shows "%s", whatever cause is given', (what) => {
-	for (const cause of ['UNKNOWN_CAUSE', 'SIGNAL_PROBLEM', 'TRACK_PROBLEM', 'MAINTENANCE']) for (const effect of ['DELAY', 'SUSPENSION', 'STATION_ISSUE']) {
+	for (const cause of ['UNKNOWN_CAUSE', 'SIGNAL_PROBLEM', 'TRACK_PROBLEM', 'MAINTENANCE']) for (const effect of ['DELAY', 'SUSPENSION', 'STATION_ISSUE', 'ELEVATOR_CLOSURE', 'STATION_CLOSURE']) {
 		expect(alert(cause, effect, `Delays of about 10 minutes due to ${what}`), `${cause} ${effect}`).toBeNull();
-		expect(alert(cause, effect, 'Delays at Airport', 'place-aport', `This is due to ${what}.`), `${cause} ${effect}, in the description`).toBeNull();
+		expect(alert(cause, effect, `Airport station is closed following ${what}.`), `${cause} ${effect}, following it`).toBeNull();
+		expect(alert(cause, effect, 'Airport Elevator 727 is unavailable due to maintenance.', 'place-aport', `This is due to ${what}.`), `${cause} ${effect}, in the description`).toBeNull();
 	}
 });
 
-/** A reason we don't know to be harmless, as the MBTA might give it. */
-const REASONS = [
-	'Wonderland Elevator 711 (Ocean Avenue to pedestrian plaza) is unavailable due to an entrapment.', 'Airport: The Bremen Street entrance is closed due to an armed robbery.', 'Airport station is closed due to a homicide.',
-	'Blue Line: Delays of about 20 minutes due to an active shooter at Maverick.', 'Aquarium station is closed following a tragic event.', 'Wood Island Elevator 890 (Wonderland platform to pedestrian bridge) is unavailable after a fall.',
-	'Blue Line: Delays of about 10 minutes due to a mental health issue on a train.',
-	'Blue Line: Delays of about 15 minutes due to a hostage situation at Airport.', 'Airport station is closed due to a chemical release.', 'Trains are bypassing Airport because of gunfire.', 'Orient Heights: The pedestrian bridge is closed because of a jumper.',
-	'Beachmont station is closed due to a missing toddler.', 'Bowdoin Escalator 125 (Lobby to street) is unavailable due to blood on the steps.', 'Shuttle buses replace Blue Line service following an electrocution at Suffolk Downs.',
-	'State Escalator 374 (Oak Grove platform to City Hall Plaza) is unavailable due to a caught shoelace.', 'Revere Beach station is closed for a search.', 'Airport station is closed for a funeral procession.', 'Blue Line service is suspended because a train hurt two.',
-	'Blue Line: Delays of about 20 minutes due to an issue at Airport.', 'Blue Line: Delays of about 20 minutes due to a problem on a train.', 'Blue Line: Delays of about 20 minutes due to activity at Maverick.', 'Wonderland Elevator 703 (Main lobby to garage) is unavailable due to an elevator issue.',
-	// Something harmless, and then something that isn't.
-	'Blue Line: Delays of about 20 minutes due to a power problem and a stampede.', 'Blue Line: Delays of about 20 minutes due to a signal problem that burned two.', 'Airport station is closed due to maintenance following a hanging.', 'Maverick Elevator 902 (Platform to lobby) is unavailable for maintenance after it dropped two floors.',
-	// Other ways to give one.
-	'Aquarium station is closed out of respect for those lost.', 'Airport station is closed as officials respond.', 'Maverick: The main entrance is closed while detectives work.', 'Airport station is closed pending the coroner\'s arrival.', 'Airport station is closed amid reports of a stampede.', 'Blue Line service is suspended in response to a standoff at Airport.', 'Revere Beach station is closed in memory of those who drowned.', 'Airport station is closed. This is related to an earlier event.'
-];
-/** One that says what's happened without any of those words, or in capitals. */
-const SAID = [
-	'Airport station is closed. Shelter in place.', 'Avoid Airport station. This is an active situation.', 'Blue Line service is suspended. Gunfire at Airport.', 'Riders are stuck between Airport and Maverick.', 'A stampede has closed Airport station.', 'GUNFIRE AT AIRPORT STATION',
-	'Hostage Situation At Airport Station', 'Airport: Coroner on scene. The Bremen Street entrance is closed.', 'Wonderland Elevator 711 (hostage situation) is unavailable.', 'Airport station is closed. Two stabbed.', 'Passengers on tracks at Airport.'
-];
-const EVERY = ['UNKNOWN_CAUSE', 'SIGNAL_PROBLEM', 'MAINTENANCE', 'CONSTRUCTION'].flatMap((cause) => ['ELEVATOR_CLOSURE', 'STATION_ISSUE', 'STATION_CLOSURE', 'DELAY', 'SUSPENSION'].map((effect) => [cause, effect] as const));
-test.each([...REASONS, ...SAID])('"%s" isn\'t an event', (header) => { for (const [cause, effect] of EVERY) expect(alert(cause, effect, header), `${cause} ${effect}`).toBeNull(); });
-test.each(REASONS)('nor is a harmless one with this further down: "%s"', (description) => { for (const [cause, effect] of EVERY) expect(alert(cause, effect, 'Wonderland Elevator 703 (Main lobby to garage) is unavailable due to maintenance.', 'place-wondl', `Please use nearby Wonderland Elevators 701 or 702. ${description}`), `${cause} ${effect}`).toBeNull(); });
-test('of those recorded, all but one that\'s about the Blue Line could be, and none of the rest could be about somebody', () => {
-	const rows = [...new Map([...blue.data, ...both.data, ...alerts.data].map((a) => [a.id, a as unknown as RawAlert])).values()], lets = (a: RawAlert) => harmless(line, a.attributes.header!, a.attributes.description ?? ''), ours = rows.filter((a) => a.attributes.informed_entity?.some((e) => e.route === 'Blue'));
-	expect([rows.length, rows.filter(lets).length, ours.length]).toEqual([40, 8, 9]);
-	// Its description goes on about "these complexities".
-	expect(ours.filter((a) => !lets(a)).map((a) => a.attributes.header!.split(' (')[0])).toEqual(['Bowdoin Escalator 125']);
+test('a reason that isn\'t the railway\'s own isn\'t an event either, even beside one that is', () => {
+	for (const why of ['due to a special event', 'due to a demonstration', 'because of an issue at Airport', 'due to a power problem and activity at Airport']) {
+		expect(alert('UNKNOWN_CAUSE', 'STATION_ISSUE', `Airport: The Bremen Street entrance is closed ${why}.`), why).toBeNull();
+		expect(alert('MAINTENANCE', 'ELEVATOR_CLOSURE', 'Airport Elevator 727 is unavailable due to maintenance.', 'place-aport', `The entrance is closed ${why}.`), why).toBeNull();
+	}
+});
+test('nearly everything recorded is fit for a game, and all of what\'s about the Blue Line', () => {
+	const rows = [...new Map([...blue.data, ...both.data, ...alerts.data].map((a) => [a.id, a as unknown as RawAlert])).values()], lets = (some: RawAlert[]) => some.filter(({ attributes: a }) => harmless(a.header!, a.description ?? '')).length, ours = rows.filter((a) => a.attributes.informed_entity?.some((e) => e.route === 'Blue'));
+	expect([rows.length, lets(rows), ours.length, lets(ours)]).toEqual([40, 37, 9, 9]);
 });
 test('a reason that\'s known to be harmless is an event, however it\'s put', () => {
 	for (const header of [

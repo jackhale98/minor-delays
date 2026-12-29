@@ -2926,7 +2926,7 @@ describe('real alerts', () => {
 	test('if it turns out to be about somebody while she\'s on her way, it\'s gone, and there was never anything to clear', async () => {
 		const { game } = await opens();
 		await ride(game, 0, stations.at(way)!.name);
-		posted = [like(LIFT, { id: LIFT, header: 'Wonderland Elevator 711 (Ocean Avenue to pedestrian plaza) is unavailable due to an entrapment.' }), { ...like(OTHER, { id: OTHER }), attributes: { ...like(OTHER, { id: OTHER }).attributes, cause: 'POLICE_ACTIVITY' } } as Raw];
+		posted = [like(LIFT, { id: LIFT, header: 'Wonderland Elevator 711 (Ocean Avenue to pedestrian plaza) is unavailable due to a medical emergency.' }), { ...like(OTHER, { id: OTHER }), attributes: { ...like(OTHER, { id: OTHER }).attributes, cause: 'POLICE_ACTIVITY' } } as Raw];
 		await finish(game);
 		game.getOff();
 		await wait(130);

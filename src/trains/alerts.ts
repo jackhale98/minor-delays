@@ -27,11 +27,11 @@ const KINDS: Record<string, AlertKind> = {
 const RAILWAY = /^(CONSTRUCTION|MAINTENANCE|ELECTRICAL_WORK|SIGNAL_(PROBLEM|ISSUE)|SWITCH_(PROBLEM|ISSUE)|TRACK_(PROBLEM|WORK)|POWER_PROBLEM|MECHANICAL_(PROBLEM|ISSUE)|DISABLED_TRAIN|TECHNICAL_PROBLEM|TIE_REPLACEMENT|RAIL_DEFECT|SINGLE_TRACKING|SPEED_RESTRICTION|(SEVERE_)?WEATHER|SNOW|HIGH_WINDS|SLIPPERY_RAIL)$/;
 
 /** Whether it could ever be in a game. What the MBTA says about one can change, and one that isn't fit any more goes at once, even if she's on her way to it. */
-export const fit = (line: Line, { cause, effect, header, description }: RawAlert['attributes']): boolean => (RAILWAY.test(cause) || (KINDS[effect] === 'live' && cause === 'UNKNOWN_CAUSE')) && harmless(line, header ?? '', description ?? '');
+export const fit = ({ cause, effect, header, description }: RawAlert['attributes']): boolean => (RAILWAY.test(cause) || (KINDS[effect] === 'live' && cause === 'UNKNOWN_CAUSE')) && harmless(header ?? '', description ?? '');
 /** The alert as something to deal with in the game, or null if it isn't about this line or has no place in a game. */
 export function liveAlert(line: Line, { id, attributes: a }: RawAlert): LiveAlert | null {
 	const kind = KINDS[a.effect], about = (a.informed_entity ?? []).filter((e) => !e.route || e.route === line.id);
-	if (!kind || !fit(line, a)) return null;
+	if (!kind || !fit(a)) return null;
 	const stops = new Set(about.map((e) => e.stop));
 	const stations = line.stations.flatMap((s, i) => (stops.has(s.id) || s.platforms.some((p) => stops.has(p)) ? [i] : []));
 	if (!stations.length && !about.some((e) => e.route === line.id && !e.stop)) return null;

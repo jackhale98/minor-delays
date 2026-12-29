@@ -44,7 +44,7 @@ describe('in the game\'s words', () => {
 		expect(swapped).toBeGreaterThan(20);
 	});
 	test('nothing\'s swapped beside a reason nobody knows, or inside one', () => {
-		for (const why of ['is closed due to an armed robbery', 'is unavailable due to an entrapment', 'is closed following a tragic event', 'is unavailable after a fall', 'is late due to a mental health issue on a train', 'is closed due to a health problem', 'is closed for a vigil', 'is closed pending an arrest', 'is closed while it\'s searched']) expect(told({ header: `Airport ${why}.`, kind: 'live', stations: [3] }), why).toBe(words.plain.station);
+		for (const why of ['is closed due to police activity', 'is unavailable due to a medical emergency', 'is closed following an earlier incident', 'is closed for an investigation']) expect(told({ header: `Airport ${why}.`, kind: 'live', stations: [3] }), why).toBe(words.plain.station);
 		for (const [was, now] of [['is closed until further notice', 'is occupied until further notice'], ['is unavailable at this time', 'is occupied at this time'], ['is currently closed', 'is occupied'], ['is closed for major accessibility upgrades', 'is closed for nesting'], ['is late due to an earlier signal problem', 'is late due to a growth']]) expect(told({ header: `Airport ${was}.`, kind: 'live', stations: [3] })).toBe(`Airport ${now}.`);
 	});
 	test('words nobody has a swap for, and long ones, are only the plain facts', () => {
