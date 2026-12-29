@@ -1,4 +1,4 @@
-import type { FightContent, RoomKind, Touch, Way, Worn } from './content.ts';
+import type { Box, FightContent, RoomKind, Touch, Way, Worn } from './content.ts';
 import type { Found } from './finds.ts';
 
 // The whole state of a shift is plain data, so it can be saved at any moment, sent anywhere and picked up exactly where it was.
@@ -78,6 +78,8 @@ export interface ThingHere {
 	rolling?: { speed: number; hit: number[] };
 	/** In place of a size: it covers the whole floor from here to here. */
 	fills?: [number, number];
+	/** In place of a size: the rectangle a wall takes up. */
+	box?: Box;
 }
 /** A live wire swinging from where it broke. */
 export interface Wire { x: number; y: number; tipX: number; tipY: number; swing: number; damage: number; age: number; left: number; touched: { id: number; wait: number }[] }
