@@ -3,6 +3,7 @@
 
 foot 1
 hides 11
+sign WORKS
 
 [whole]
 ..kkkkkkkkkkkkkkkkkkkkk..

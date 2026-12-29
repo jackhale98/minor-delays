@@ -7,7 +7,7 @@ import { beaten, burnt, passable, spot } from '../src/rules/beyond.ts';
 import { body, worth } from '../src/rules/boss.ts';
 import type { Door, FightContent, Way } from '../src/rules/content.ts';
 import { kept } from '../src/rules/finds.ts';
-import { dashes, placeAt } from '../src/rules/fight.ts';
+import { dashes, placeAt, STEP } from '../src/rules/fight.ts';
 import { gift, hurt } from '../src/rules/hits.ts';
 import { lay, OTHER, reach } from '../src/rules/layout.ts';
 import { Shift } from '../src/rules/shift.ts';
@@ -192,6 +192,23 @@ describe('the boots', () => {
 		expect(s.takeTool()).toBe(tool);
 		expect(f(s).growth.map((e) => e.asleep)).toEqual([false, false]);
 	});
+	test('nothing touches her for half a second after she picks one up, however close it is', () => {
+		const biting = (take: boolean) => {
+			const c = structuredClone(fightContent), room = [...reach(PLACE, c.barriers, [])].find((r) => r !== PLACE.in)!;
+			Object.assign(c.tools[Object.keys(c.tools).find((id) => id !== BOOTS)!]!, { from: ID, thing: KIND });
+			c.rooms[room]!.uses = [...(c.rooms[room]!.uses ?? []), { does: 'tool', x: 150, y: 112, reach: 24 }];
+			const s = below([], room, {}, ID, c), p = f(s).player;
+			Object.assign(p, { x: 150, y: 130, safe: 0 });
+			for (const x of [147, 153]) put(s, 'crawler', x, 131, { asleep: true, stun: 0 });
+			if (take) expect(s.takeTool()).not.toBeNull(); else for (const e of f(s).growth) e.asleep = false;
+			const full = s.run.health;
+			for (let t = 0; t < 3; t += STEP) { s.step(STILL); if (s.run.health < full) return t; }
+			return Infinity;
+		};
+		expect(biting(false)).toBeLessThan(0.5);
+		expect(biting(true)).toBeGreaterThan(0.5);
+		expect(biting(true)).toBeLessThan(3);
+	});
 	test('one that\'s found where it\'s needed is refused, and so is one with nowhere to be', () => {
 		const wrong = (change: (c: FightContent) => void) => { const c = structuredClone(fightContent); change(c); return checkBeyond(c, stations).join('\n'); }, use = { does: 'tool' as const, x: 60, y: 112, reach: 24 }, room = [...reach(PLACE, fightContent.barriers, [])].find((r) => r !== PLACE.in)!;
 		const at = (c: FightContent, r: string) => { c.rooms[r]!.uses = [...(c.rooms[r]!.uses ?? []), use]; };
@@ -199,6 +216,7 @@ describe('the boots', () => {
 		expect(wrong((c) => { c.tools[BOOTS]!.from = ID; at(c, room); })).toContain('is found here, so nothing here can need it');
 		expect(wrong((c) => { c.tools[BOOTS]!.from = ID; })).toContain('exactly one of its rooms needs a "tool" spot, and 0 have one');
 		expect(wrong((c) => { Object.assign(c.tools[Object.keys(c.tools).find((id) => id !== BOOTS)!]!, { from: FROM, thing: KIND }); })).toContain('only room for one');
+		expect(wrong((c) => { delete c.things[KIND]!.solid; })).toContain(`things/${KIND} has to be "solid"`);
 	});
 	test('she brings one, picked at home, and it only counts if she has it', () => {
 		const here = stations.find((x) => x !== ID)!, s = home([here], [BOOTS]);

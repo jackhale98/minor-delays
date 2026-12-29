@@ -288,7 +288,8 @@ describe('walls are checked', () => {
 	test('they\'re thick enough that nothing gets through, and the right way round', () => {
 		expect(broken(ID, (r) => { r.things.push(at([200, 140, 260, 146])); })).toContain('too thin');
 		expect(broken(ID, (r) => { r.things.push(at([260, 130, 200, 150])); })).toContain('too thin');
-		expect(broken(ID, (r) => { r.things.push({ ...at([200, 130, 260, 150]), thing: 'rubber-boots' }); })).toContain('isn\'t solid');
+		const soft = Object.keys(fightContent.things).find((id) => !fightContent.things[id]!.solid)!;
+		expect(broken(ID, (r) => { r.things.push({ ...at([200, 130, 260, 150]), thing: soft }); })).toContain('isn\'t solid');
 	});
 	test('home before she took it back has the same ones, or she could be left standing in one', () => {
 		expect(broken(was, (r) => { r.things = r.things.filter((t) => !t.box); })).toContain('walls');

@@ -3,6 +3,7 @@
 
 foot 1
 hides 11
+sign WORKS
 
 [whole]
 .........kkkkkkkkk.........
@@ -25,15 +26,15 @@ hides 11
 .kccccccccccccccccccccccck.
 .kkkkkkkkkkkkkkkkkkkkkkkkk.
 .kcCCkcccccccccccccccccCCk.
-.kcCCkCCCCCCCCCCCCCCCCcCCk.
-.kcCCkCCCCCCCCCCCCCCCCcCCk.
-.kcCCkBBBBBBBBBBBBBBBBcCCk.
-.kcCCkBBBBBBBBBBBBBBBBcCCk.
-.kcCCkcccccccccccccccccCCk.
-.kcCCkCCCCCCCCCCCCCCCCcCCk.
-.kcCCkCCCCCCCCCCCCCCCCcCCk.
-.kcCCkBBBBBBBBBBBBBBBBcCCk.
-.kcCCkBBBBBBBBBBBBBBBBcCCk.
+.kkkkkkkkkkkkkkkkkkkkkkkkk.
+.kccccccccccccccccccccccck.
+.kckccckckkkckkcckckckkkck.
+.kckccckckckckckckckckccck.
+.kckckckckckckkcckkcckkkck.
+.kckckckckckckckckckccckck.
+.kcckckcckkkckckckckckkkck.
+.kCCCCCCCCCCCCCCCCCCCCCCCk.
+.kkkkkkkkkkkkkkkkkkkkkkkkk.
 .kcCCkcccccccccccccccccCCk.
 .kcCCkCCCCCCCCCCCCCCCCcCCk.
 .kcCCkCCCCCCCCCCCCCCCCcCCk.

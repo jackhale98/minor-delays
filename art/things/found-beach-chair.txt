@@ -3,6 +3,7 @@
 
 foot 1
 hides 8
+sign FREE
 
 [whole]
 ....kkkkkkkkkkkk....
@@ -23,14 +24,14 @@ kkkkkOOOOOOOOOOkkkkk
 ..kNNNNNNNNNNNNNnk..
 ..knnnnnnnnnnnnnnk..
 ..kkkkkkkkkkkkkkkk..
-..kgkoowwoowwookqk..
-..kgkoowwoowwookqk..
-..kgkOOOOOOOOOOkqk..
-..kgkoowwoowwookqk..
-..kgkoowwoowwookqk..
-..kgkkkkkkkkkkkkqk..
-..kgGGGGGGGGGGGGqk..
-..kkkkkkkkkkkkkkkk..
-...kgk........kqk...
+kkkkkkkkkkkkkkkkkkk.
+kccccccccccccccccck.
+kckkkckkcckkkckkkck.
+kckccckckckccckccck.
+kckkcckkcckkcckkcck.
+kckccckckckccckccck.
+kckccckckckkkckkkck.
+kCCCCCCCCCCCCCCCCCk.
+kkkkkkkkkkkkkkkkkkk.
 ...kgk........kqk...
 ...kkk........kkk...

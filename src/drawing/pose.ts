@@ -75,5 +75,8 @@ export function selling(frames: Record<string, unknown>, since: number | null, e
 	return enough && frames.ready ? 'ready' : null;
 }
 
+/** Whether the lamp on a tool's case is on. It flashes twice and rests, in seconds, and nothing else does that. */
+export const flashes = (time: number): boolean => { const at = time % 1.4; return at < 0.2 || (at > 0.36 && at < 0.56); };
+
 /** Which frame a thing's in. One she hasn't read yet catches the light now and then. */
 export const frameOf = (health: number | null, full: number | undefined, glints: boolean, time: number): 'worn' | 'glint' | 'whole' => (health !== null && health < (full ?? 0) ? 'worn' : glints && time % 3 < 0.12 ? 'glint' : 'whole');

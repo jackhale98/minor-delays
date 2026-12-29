@@ -3,6 +3,7 @@
 
 foot 1
 hides 13
+sign FREE
 
 [whole]
 ...........kkkkkkkkkk.................

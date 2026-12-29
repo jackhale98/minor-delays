@@ -5,9 +5,12 @@ import { scheduled } from '../src/trains/timetable.ts';
 import { cargo } from '../src/rules/finds.ts';
 import { money } from '../src/play/words.ts';
 import { aboard, dayOut } from '../src/play/rider.ts';
+import type { Art } from '../src/art/check.ts';
 import type { Game } from '../src/play/game.svelte.ts';
 import type { Save } from '../src/play/save.ts';
-import type { Upgrade, Weapon } from '../src/rules/content.ts';
+import type { FightContent, Upgrade, Weapon } from '../src/rules/content.ts';
+import { Shift } from '../src/rules/shift.ts';
+import type { Fight } from '../src/rules/state.ts';
 import alerts from './recorded/alerts-blue.json' with { type: 'json' };
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
@@ -57,9 +60,9 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-type View = 'Between' | 'Hud' | 'Reading' | 'WallMap';
+type View = 'Between' | 'Hud' | 'Reading' | 'WallMap' | 'Got';
 async function page(screen: View, game: Game): Promise<string> {
-	const [{ render }, { default: view }] = await Promise.all([import('svelte/server'), screen === 'Hud' ? import('../src/play/Hud.svelte') : screen === 'WallMap' ? import('../src/play/WallMap.svelte') : screen === 'Reading' ? import('../src/play/Reading.svelte') : import('../src/play/Between.svelte')]);
+	const [{ render }, { default: view }] = await Promise.all([import('svelte/server'), screen === 'Hud' ? import('../src/play/Hud.svelte') : screen === 'WallMap' ? import('../src/play/WallMap.svelte') : screen === 'Reading' ? import('../src/play/Reading.svelte') : screen === 'Got' ? import('../src/play/Got.svelte') : import('../src/play/Between.svelte')]);
 	return render(view, { props: { game, page: game.page! } }).body.replace(/<!--[\s\S]*?-->/g, '');
 }
 /** What a screen says, as a player would read it. */
@@ -479,10 +482,11 @@ describe('beyond a station', () => {
 		await by(game, 'down'); game.use(); await wait(0.2);
 		await walk(game, spots('take'));
 		await by(game, 'take');
-		expect(game.near).toBe('Take it');
+		expect(game.near).toBe('Take home');
 		game.use();
 		await wait(0.2);
-		expect(game).toMatchObject({ near: '', message: `Got ${fightContent.keeps[keep]!.name}` });
+		// A small message, and the game goes on.
+		expect(game).toMatchObject({ screen: 'play', got: null, near: '', message: `Got ${fightContent.keeps[keep]!.name}` });
 		expect(saved().camp.carrying).toEqual([keep]);
 		game = await open(NOON);
 		await wait(0.5);
@@ -504,8 +508,9 @@ describe('beyond a station', () => {
 		expect(game.near).toBe('Pick up');
 		game.use();
 		await wait(0.3);
-		expect(game).toMatchObject({ message: `Got the ${name.toLowerCase()}`, near: '' });
+		expect(game).toMatchObject({ screen: 'got', got: { name }, near: '' });
 		expect(JSON.parse(kept.get(TRY)!)).toMatchObject({ tools: [boots], tool: boots });
+		game.resume();
 		// Giving up straight after doesn't cost them.
 		game.pause(); game.giveUp();
 		expect(JSON.parse(kept.get(TRY)!)).toMatchObject({ tools: [boots], tool: boots, camp: null });
@@ -516,6 +521,139 @@ describe('beyond a station', () => {
 		expect(await page('Between', game)).toMatch(new RegExp(`aria-pressed="true"[^>]*><h3[^>]*>${name}`));
 	});
 
+	/** Every tool there is, on a platform and in a place below one, and the way in to that place. */
+	const TOOLS = Object.keys(fightContent.tools).flatMap((id) => [[id, 'on a platform'], [id, 'below one']] as const), LOOK = Object.values(fightContent.tools).find((t) => t.thing)!.thing!, IN = fightContent.beyond[BELOW]!.in;
+	/** A station with something for home still on its platform. */
+	const { at: ABOVE, thing: SPARE } = Object.values(fightContent.keeps).find((k) => k.at !== HOME && !k.hidden && !fightContent.beyond[k.at!] && stations.some((s) => s.id === k.at))! as { at: string; thing: string };
+	/** Leaves one tool at a station, and no others anywhere. One that hasn't been drawn yet gets a copy of another's drawing. */
+	const leave = (c: FightContent, art: Art, id: string, from: string) => {
+		const thing = c.tools[id]!.thing ?? `any-${id}`;
+		for (const t of Object.values(c.tools)) delete t.from;
+		Object.assign(c.tools[id]!, { from, thing });
+		c.things[thing] ??= c.things[LOOK]!;
+		art.things[thing] ??= art.things[LOOK]!;
+		if (!c.beyond[from]) return;
+		for (const r of Object.keys(c.beyond[from].rooms)) c.rooms[r]!.uses = c.rooms[r]!.uses?.filter((u) => u.does !== 'tool');
+		c.rooms[IN]!.uses!.push({ does: 'tool', x: 200, y: 120, reach: 24 });
+	};
+	const near = ({ player, room }: Fight, c: FightContent) => { const { x, y } = c.rooms[room]!.uses!.find((u) => u.does === 'tool')!; Object.assign(player, { x, y: y + 8 }); };
+	/** Right by a tool. */
+	const beside = async (id = TOOLS[0]![0], where: (typeof TOOLS)[number][1] = 'on a platform', when = NOON) => {
+		trying();
+		const from = where === 'below one' ? BELOW : ABOVE;
+		leave((await import('../src/content/index.ts')).fightContent, (await import('../src/art/index.ts')).art, id, from);
+		const game = await open(when);
+		game.visit(from, []);
+		await wait(3);
+		if (from === BELOW) { await by(game, 'down'); game.use(); await wait(0.2); still(game); }
+		near(peek(game).fight!, game.content);
+		await wait(0.2);
+		expect(game.near).toBe('Pick up');
+		return game;
+	};
+	/** What the picture was last asked for. */
+	type Shown = { holds?: string | null; still?: boolean; train: { open: boolean } | null };
+	const watching = async () => { const draw = vi.spyOn((await import('../src/drawing/scene.ts')).Scene.prototype, 'draw'); return () => draw.mock.lastCall![2] as unknown as Shown; };
+	test.each(TOOLS)('picking up the %s %s stops the game while she holds them up, with their name, their line and one button', async (id, where) => {
+		const shown = await watching(), game = await beside(id, where), { name, text, thing } = game.content.tools[id]!;
+		expect(shown().holds).toBeNull();
+		game.use();
+		const before = peek(game).fight!.time;
+		await wait(0.1);
+		// A tap that was meant for the fight does nothing.
+		expect([game.settled, shown().holds]).toEqual([false, thing]);
+		await wait(5);
+		expect([game.screen, game.settled, peek(game).fight!.time, shown().still]).toEqual(['got', true, before, true]);
+		expect((await reads('Got', game)).trim()).toBe(`${name} ${text} Carry on`);
+		expect((await page('Got', game)).match(/<button/g)).toHaveLength(1);
+		game.resume();
+		await wait(0.5);
+		expect([game.screen, shown().holds, game.message]).toEqual(['play', null, '']);
+		expect(peek(game).fight!.time).toBeGreaterThan(before);
+		expect(peek(game)).toMatchObject({ tools: [id], tool: id });
+	});
+	test('its words go on the side of her with more room', async () => {
+		for (const left of [false, true]) {
+			const game = await beside(), f = peek(game).fight!, x = left ? f.width - 40 : 40;
+			game.content.rooms[f.room]!.uses!.find((u) => u.does === 'tool')!.x = x;
+			f.player.x = x;
+			await wait(0.2);
+			game.use();
+			expect(game.got).toMatchObject({ left });
+		}
+	});
+	test('in a fight, nothing hits her while she holds it up or for half a second after', async () => {
+		const game = await beside(undefined, 'below one'), f = peek(game).fight!, full = peek(game).health, crawler = { kind: 'crawler', nest: false, dead: false, vx: 0, vy: 0, health: 99, full: 99, face: 1, asleep: true, stun: 0, rust: 0, rusting: 0, thrown: false, stage: 0, timer: 0, phase: 0, ax: 0, ay: 0 };
+		f.player.safe = 0;
+		f.growth = [-4, 4].map((x, i) => ({ ...crawler, id: 900 + i, x: f.player.x + x, y: f.player.y + 1 })) as unknown as typeof f.growth;
+		game.use();
+		expect([game.screen, f.growth.map((e) => e.asleep)]).toEqual(['got', [false, false]]);
+		await wait(30);
+		expect(peek(game).health).toBe(full);
+		game.resume();
+		await wait(0.55);
+		expect(peek(game).health).toBe(full);
+		await wait(2);
+		expect(peek(game).health).toBeLessThan(full);
+	});
+	test('a train that was due while she held it up comes in after', async () => {
+		const shown = await watching(), game = await beside();
+		await until(() => { near(peek(game).fight!, game.content); return /^[12]\d sec$/.test(game.board[0]!.when); }, 900);
+		const { trip } = game.board[0]!;
+		expect(shown().train).toBeNull();
+		game.use();
+		await wait(100);
+		expect([game.screen, shown().train, game.board[0]!.trip]).toEqual(['got', null, trip]);
+		game.resume();
+		await until(() => !!shown().train?.open, 40);
+		expect(game.board[0]).toMatchObject({ trip, here: true });
+	});
+	test('below a station, it\'s as far off after she\'s held it up as it was before', async () => {
+		const game = await beside(undefined, 'below one'), seconds = () => (/^\d+ sec$/.test(game.board[0]?.when ?? '') ? parseInt(game.board[0]!.when) : NaN);
+		await by(game, 'up');
+		await until(() => { still(game); return seconds() <= 40 && seconds() > 37; }, 1500);
+		const { trip } = game.board[0]!;
+		near(peek(game).fight!, game.content);
+		await wait(0.1);
+		game.use();
+		await wait(100);
+		expect(game.screen).toBe('got');
+		game.resume();
+		await by(game, 'up');
+		await wait(1.2);
+		expect(game.board[0]!.trip).toBe(trip);
+		expect(seconds()).toBeGreaterThan(30);
+	});
+	test('any tool, on any line, lies in the same case and is held up the same way', async () => {
+		const { Scene } = await import('../src/drawing/scene.ts'), { Sprites } = await import('../src/drawing/sprites.ts'), { art } = await import('../src/art/index.ts'), cased = vi.spyOn(Sprites.prototype, 'cased'), drawn = vi.spyOn(Sprites.prototype, 'still'), of = (thing: string) => drawn.mock.calls.filter(([, id]) => id === thing).length;
+		for (const { line, places } of lines.values()) for (const [id, where] of TOOLS) {
+			const c = structuredClone(fightContent), ids = line.stations.map((s) => s.id), here = ids.find((s) => s !== HOME && !c.beyond[s])!, on = `${id} ${where}, ${line.id}`;
+			if (where === 'below one') c.beyond[here] = c.beyond[BELOW]!;
+			leave(c, art, id, here);
+			const camp = { version: 1, seed: 3, ids: 1, weapon: Object.keys(c.weapons)[0], powers: {}, health: 5, full: 5, line: line.id, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: 1, log: {}, at: here, home: ids.find((s) => s !== here), been: [here], cleared: [] };
+			const s = Shift.wake(c, camp as never, { kind: 'day', line: line.id, stations: ids, minutes: line.minutes, places, lit: [here], tools: [], tool: null })!, f = () => s.run.fight!, scene = new Scene(canvas() as unknown as HTMLCanvasElement, art, c), { thing } = c.tools[id]!;
+			const draw = (holds: string | null = null) => { cased.mockClear(); drawn.mockClear(); scene.draw(s.run, { name: '', color: '#000' }, { train: null, exits: { down: false, up: false }, name: () => '', stick: null, holds }); return [cased.mock.calls.length, of(thing!)]; };
+			scene.resize(1136, 520);
+			if (where === 'below one') { const stairs = c.rooms[f().room]!.uses!.find((u) => u.does === 'down')!; Object.assign(f().player, { x: stairs.x, y: stairs.y + 8 }); s.goDown(); }
+			near(f(), c);
+			expect([f().kind, s.near?.does, draw()], on).toEqual([where === 'below one' ? 'beyond' : 'stop', 'tool', [1, 0]]);
+			expect(cased.mock.calls[0]![0], on).toBe(thing);
+			expect([s.takeTool(), draw(thing), draw()], on).toEqual([id, [0, 1], [0, 0]]);
+		}
+	});
+	test('a tool lies in its case, with the lamp steady for anybody who\'s asked for less movement', async () => {
+		const { Scene } = await import('../src/drawing/scene.ts'), { art } = await import('../src/art/index.ts'), cased = vi.spyOn((await import('../src/drawing/sprites.ts')).Sprites.prototype, 'cased'), drawn = vi.spyOn((await import('../src/drawing/sprites.ts')).Sprites.prototype, 'still'), game = await beside(), run = peek(game), { thing } = game.content.tools[TOOLS[0]![0]]!;
+		expect(new Set(cased.mock.calls.map(String))).toEqual(new Set([`${thing},true`]));
+		cased.mockClear();
+		const scene = new Scene(canvas() as unknown as HTMLCanvasElement, art, game.content), here = { name: '', color: '#000' };
+		scene.resize(1136, 520);
+		drawn.mockClear();
+		for (let t = 0; t < 1.4; t += 0.1) { run.fight!.time = t; scene.draw(run, here, { train: null, exits: { down: false, up: false }, name: () => '', stick: null }); }
+		expect(cased.mock.calls.map(([, lit]) => lit).filter((lit, i, all) => lit !== all[i - 1])).toEqual([true, false, true, false]);
+		// It's never out of it, and what's for home is never in one.
+		expect(drawn.mock.calls.map(([, id]) => id)).not.toContain(thing);
+		expect(drawn.mock.calls.map(([, id]) => id)).toContain(SPARE);
+	});
 });
 
 describe('from one shift to the next', () => {
