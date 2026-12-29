@@ -1,7 +1,9 @@
 {
   "numbers": [["1400", "1551"]],
   "source": "https://cptdb.ca/topic/19511-mbta-crrc-14-orange-line-fleet-notes-and-updates1400-1551-and-12-orange-line-fleet/",
-  "ordinary": ["car-benches", "car-blackout", "car-flooded", "car-live-floor", "car-poles"],
+  "ordinary": ["car-benches", "car-blackout", "car-live-floor", "car-poles"],
+  "doors": [[101, 224, 347], [101, 224, 347]],
+  "screens": [[148, 299], [148, 299]],
   "each": 3,
   "special": {},
   "own": {}

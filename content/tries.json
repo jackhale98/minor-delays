@@ -1,0 +1,4 @@
+[
+  { "name": "Orange car, downtown", "line": "Orange", "from": "place-tumnl", "way": 0 },
+  { "name": "Orange car, beside the tracks", "line": "Orange", "from": "place-ccmnl", "way": 1 }
+]

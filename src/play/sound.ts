@@ -60,6 +60,26 @@ export class Sounds {
 		tool: () => this.#notes([520, 660, 780, 1040]),
 		found: () => this.#notes([660, 880]),
 		open: () => { this.#tone(110, 50, 0.4, 'square', 0.06); this.#tone(300, 180, 0.3, 'triangle', 0.08, 0.2); },
+		// Two notes down, twice.
+		chime: () => { for (const [i, f] of [880, 698, 880, 698].entries()) this.#tone(f, f * 0.995, 0.3, 'triangle', 0.09, i * 0.2 + (i > 1 ? 0.25 : 0)); },
+		opens: () => { this.#tone(210, 90, 0.28, 'sawtooth', 0.035); this.#tone(1500, 260, 0.5, 'sawtooth', 0.012, 0.05); },
+		shuts: () => { this.#tone(120, 200, 0.2, 'sawtooth', 0.03); this.#tone(130, 60, 0.12, 'square', 0.06, 0.2); },
+		// Its motors run down until it's standing, and up again as it pulls away.
+		stops: () => { this.#tone(420, 70, 0.95, 'sawtooth', 0.045); this.#tone(210, 38, 1, 'triangle', 0.12); this.#tone(1700, 900, 0.35, 'sawtooth', 0.01, 0.6); },
+		starts: () => { this.#tone(70, 420, 1.5, 'sawtooth', 0.03, 0.15); this.#tone(40, 200, 1.5, 'triangle', 0.1, 0.15); },
+		flash: () => { this.#tone(2600, 300, 0.2, 'square', 0.05); this.#tone(160, 40, 0.24, 'triangle', 0.13); },
+		fed: () => this.#notes([330, 494, 740], 0.045),
+		out: () => this.#tone(700, 110, 0.35, 'triangle', 0.07),
+		// A rumble, with its wheels on the joints over it, because a phone's speaker has nothing as low as the rumble.
+		nears: () => {
+			for (let i = 0; i < 9; i++) {
+				this.#tone(46 + i * 3, 34, 0.34, 'triangle', 0.03 + i * 0.016, i * 0.24);
+				this.#tone(300 + i * 24, 260, 0.13, 'triangle', 0.045 + i * 0.006, i * 0.24);
+				this.#tone(520 + i * 30, 300, 0.05, 'square', 0.012 + i * 0.002, i * 0.24 + 0.07);
+			}
+			this.#tone(330, 420, 0.7, 'sawtooth', 0.03, 1.1);
+		},
+		passes: () => { this.#tone(420, 190, 1.3, 'sawtooth', 0.05); this.#tone(150, 32, 0.35, 'square', 0.1); for (let i = 0; i < 10; i++) this.#tone(i % 2 ? 90 : 74, 40, 0.09, 'triangle', 0.12 * (1 - i / 12), 0.1 + i * 0.13); },
 		shut: () => this.#tone(130, 60, 0.12, 'square', 0.05),
 		overhead: () => { for (let i = 0; i < 9; i++) this.#tone(58 + (i % 2) * 14, 34, 0.32, 'triangle', 0.14 * Math.sin((i + 1) / 10 * Math.PI), i * 0.28); },
 		// Something very big, turning over.

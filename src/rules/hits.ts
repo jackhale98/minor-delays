@@ -2,7 +2,7 @@ import type { Beyond, FightContent, Gift } from './content.ts';
 import { aloft, gone, guarded } from './habits.ts';
 import { random } from './random.ts';
 import type { Growth, Happened, Hit, Sim } from './state.ts';
-import { parted, shockAt, unseen } from './surroundings.ts';
+import { flash, parted, shockAt, unseen } from './surroundings.ts';
 
 export const clamp = (v: number, low: number, high: number) => (v < low ? low : v > high ? high : v);
 export const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -36,7 +36,7 @@ export function nearest(s: Sim, from: { x: number; y: number }, reach: number, s
 	let best: Growth | null = null, closest = reach, behind: Growth | null = null, nearly = reach;
 	for (const e of s.fight.growth) {
 		if (e.health <= 0 || skip.includes(e.id) || aloft(s, e) || unseen(s, e)) continue;
-		const d = apart(from, e) - s.content.enemies[e.kind]!.size + (e.asleep ? 60 : 0);
+		const d = apart(from, e) - s.content.enemies[e.kind]!.size + (e.asleep ? 60 : 0) - (e.id === s.fight.doorway?.by && apart(from, e) < 70 && !guarded(s, e, from) ? 40 : 0);
 		if (d >= Math.max(closest, nearly) || parted(s, from, e)) continue;
 		if (guarded(s, e, from)) { if (d < nearly) { nearly = d; behind = e; } } else if (d < closest) { closest = d; best = e; }
 	}
@@ -61,6 +61,7 @@ export function hit(s: Sim, e: Growth, damage: number, how: Hit = {}): boolean {
 	say(s, { type: 'hit', id: e.id, kind: e.kind, x: e.x, y: e.y });
 	if (!s.content.enemies[e.kind]!.rooted) { e.vx += how.pushX ?? 0; e.vy += how.pushY ?? 0; }
 	if (how.touch === 'shock') shockAt(s, e.x, e.y);
+	else if (how.touch || s.fight.things.some((t) => t.fed && t.by === e.id)) flash(s, e);
 	const rust = how.place ? 0 : gift(s, 'rust');
 	if (rust) { e.rust = rust; e.rusting = RUST; }
 	if (!how.place && !how.second) {
@@ -79,15 +80,16 @@ export function hit(s: Sim, e: Growth, damage: number, how: Hit = {}): boolean {
 	return true;
 }
 
-export function die(s: Sim, e: Growth, byPlace = false): void {
+/** `how` is `out` for something that's gone through a door and isn't there to be seen. */
+export function die(s: Sim, e: Growth, byPlace = false, how: 'die' | 'out' = 'die'): void {
 	// A hit can jump to something that bursts and kills the one it came from, which gets here twice.
 	if (e.dead) return;
-	e.dead = true;
+	Object.assign(e, { dead: true, health: Math.min(0, e.health) });
 	const { run, fight, content } = s, kind = content.enemies[e.kind]!, burst = gift(s, 'rustBurst');
 	run.killed++;
 	if (byPlace) run.log.byPlace++;
 	fight.player.specialWait = Math.max(0, fight.player.specialWait - 0.35);
-	say(s, { type: 'die', id: e.id, kind: e.kind, x: e.x, y: e.y });
+	say(s, { type: how, id: e.id, kind: e.kind, x: e.x, y: e.y });
 	if (burst && e.rusting > 0) {
 		say(s, { type: 'ring', x: e.x, y: e.y, reach: BURST });
 		for (const other of [...fight.growth]) if (other !== e && other.health > 0 && apart(other, e) < BURST) hit(s, other, burst, { second: true });

@@ -25,10 +25,11 @@
 	{:else if game.board.length}
 		<div class="board" bind:offsetHeight={board} bind:offsetWidth={wide}><p class={['wide source', prizes.length && 'two']}><span>{#if prizes.length}<b class="won">{#each prizes as p (p.mark)}<b role="img" aria-label={p.says}>{#if p.growth}<i></i>{/if}{p.mark}</b>{/each}</b>{/if}{game.source}</span><Strip {game} /></p>{#each game.board as row (row.trip)}<p class={{ later: !row.here }}><b class="to"><b class={['track', row.right ? 'below' : 'above']}><i class={{ way: true, right: row.right }}></i></b>{row.to}{#if row.homeward}<Dots rows={KETTLE} label="Toward home" />{/if}</b><span>{row.when}</span><span>{row.here ? (row.number ? `Train ${row.number}` : '') : row.load}</span><span>{row.cargo}</span></p>{#if row.trip === game.beside}<p class="wide cars">{#each game.cars as car (car.at)}<span><b>{car.name}</b> {car.load}</span>{/each}</p>{/if}{/each}{#if game.safe && game.warning}<p class="wide trouble">{game.warning}</p>{/if}</div>
 	{:else if game.title}
-		<div class={['top', game.boss && 'boss']}><p>{game.title}</p><div class="bar"><i style:width="{game.progress * 100}%"></i></div></div>
+		<div class={['top', game.boss && 'boss']}><p class={{ voice: game.voice || game.stuck }} aria-live="polite">{game.voice || game.stuck || game.title}</p><div class={['bar', game.stuck && 'stuck']}><i style:width="{game.progress * 100}%"></i></div></div>
 	{/if}
+	{#if game.door}<i class={['doors', game.door.side, game.door.open && 'open', game.door.held && 'held']} aria-hidden="true"></i>{/if}
 	<!-- Never over the last thing on the board. -->
-	{#if game.message}<p class="message" style:top={game.board.length ? `max(35%,${board + 12}px)` : null}>{game.message}</p>{/if}
+	{#if game.message}<p class={['message', game.sided && 'under']} style:top={game.board.length ? `max(35%,${board + 12}px)` : null}>{game.message}</p>{/if}
 	{#if game.plan && !game.news}<p class="hint plan">{game.plan.name}{#if game.plan.cost}<b class={{ enough: game.plan.ready }}>{game.plan.cost}</b>{:else if game.plan.wants}<span>{game.plan.wants}</span>{/if}</p>
 	{:else if game.news || game.hint}<p class="hint">{game.news || game.hint}</p>{/if}
 	<button class="pause" aria-label="Pause" onclick={() => game.pause()}></button>
@@ -50,6 +51,12 @@
 	.top p{width:fit-content;margin:0 auto;padding:.1em .6em .2em;background:#04161bd9}
 	.bar{width:13em;height:6px;background:var(--ink);margin:.35em auto 0}
 	.bar i{display:block;height:100%;background:var(--line)}
+	/* Going nowhere, with a light at the end of it like a train's at a signal. */
+	.stuck{background:#3a2a10}
+	.stuck i{position:relative;background:var(--amber)}
+	.stuck i::after{content:"";position:absolute;right:-6px;top:-3px;width:6px;height:12px;background:var(--amber);animation:waits .28s steps(2,jump-none) infinite alternate}
+	/* Whatever the train has to say goes up on the sign. */
+	.top .voice{background:#0b0d0c;color:var(--amber)}
 	/* A boss is behind its own name, so that's on a plate with its health. */
 	.boss p{width:14em;padding:.1em 0 1em;background:#04161b}
 	.boss .bar{margin-top:-.8em;background:#2b3a3a}
@@ -74,12 +81,25 @@
 	.won{display:flex;gap:.7em;color:var(--tile);font-weight:600}
 	.won i{display:inline-block;width:.55em;height:.55em;margin-right:.3em;background:var(--coral)}
 	.message{position:absolute;inset:35% 0 auto;width:fit-content;max-width:80%;margin:0 auto;padding:.05em .5em .15em;background:#04161bd9;text-align:center;text-wrap:balance;font:700 1.7em/1.1 "Pixelify Sans",sans-serif}
+	/* Doors that open are across the middle, and so is whatever's in them. This is at the front of the floor, over the hint. */
+	.under{inset:auto calc(14.2em/1.7) calc(3.1em/1.7) calc(1em/1.7);max-width:none}
 	.hint{position:absolute;left:1em;right:14.2em;bottom:.8em;width:fit-content;max-width:26em;margin:0 auto;background:#04161bd9;padding:.35em .8em;text-align:center;text-wrap:balance}
 	/* It would be over the train and its doors, so it goes by her health, clear of the sign. */
 	.low .hint{top:3.2em;right:auto;bottom:auto;left:.5em;margin:0;max-width:clamp(6em,50% - var(--sign) / 2 - 1em,11em);text-align:left}
 	.plan{display:flex;align-items:baseline;gap:.7em}
 	.plan b,.plan span{color:var(--dim)}
 	.plan .enough{color:var(--amber)}
+	/* Doors she can't see, at the edge they're past: two leaves and the lamp over them, and whatever's in the way. */
+	.doors{position:absolute;top:28%;width:28px;height:28px;border:3px solid var(--ink);border-top:6px solid var(--amber);background:linear-gradient(90deg,var(--tile) 9px,var(--ink) 0 10px,var(--ink) 12px,var(--tile) 0);box-shadow:0 0 0 2px var(--ink);animation:lamp .28s steps(2,jump-none) infinite alternate}
+	.doors.left{left:14px}
+	.doors.right{right:14px}
+	.doors::before{content:"";position:absolute;top:4px;width:8px;height:14px;background:var(--amber)}
+	.doors.left::before{right:calc(100% + 5px);clip-path:polygon(100% 0,100% 100%,0 50%)}
+	.doors.right::before{left:calc(100% + 5px);clip-path:polygon(0 0,100% 50%,0 100%)}
+	.doors.open{background:linear-gradient(90deg,var(--tile) 3px,var(--ink) 0 19px,var(--tile) 0);animation:none}
+	.doors.held::after{content:"";position:absolute;left:6px;bottom:0;width:10px;height:14px;background:var(--coral)}
+	@keyframes lamp{from{border-top-color:#8a5a1a}}
+	@keyframes waits{from{background:#8a5a1a}}
 	/* App.svelte keeps you clear of these, so change BUTTONS there if they reach farther in. */
 	.pads{position:absolute;right:1.1em;bottom:1em;width:12.2em;height:10.4em}
 	.pad{position:absolute;border-radius:50%;background:#0d3540c4;border:3px solid #4d7f86;display:grid;place-items:center;overflow:hidden;font-weight:700;line-height:1;touch-action:none}
@@ -100,7 +120,7 @@
 	.use{width:6em;height:4.8em;right:6.2em;bottom:.3em;border-radius:2.4em;padding:0 .8em;text-align:center;background:var(--amber);color:var(--ink);animation:up .18s steps(3)}
 	.use.above{width:5.5em;height:4.4em;right:6.1em;bottom:5.6em}
 	@keyframes up{from{transform:scale(.4)}}
-	@media (prefers-reduced-motion:reduce){.use{animation:none}}
+	@media (prefers-reduced-motion:reduce){.use,.doors,.stuck i::after{animation:none}}
 	.bait{width:4.5em;height:4.5em;right:1.6em;bottom:6em}
 	.pause{position:absolute;right:.7em;top:.6em;width:44px;height:44px;background:#0d3540c4;display:grid;place-items:center}
 	.pause::before{content:"";width:14px;height:16px;border:solid var(--tile);border-width:0 5px}

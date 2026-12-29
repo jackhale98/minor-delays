@@ -1,4 +1,4 @@
-import type { Box, FightContent, RoomKind, Touch, Way, Worn } from './content.ts';
+import type { Box, FightContent, RoomKind, RoutinePart, Touch, Way, Worn } from './content.ts';
 import type { Found } from './finds.ts';
 
 // The whole state of a shift is plain data, so it can be saved at any moment, sent anywhere and picked up exactly where it was.
@@ -57,6 +57,8 @@ export interface Growth {
 	on?: number;
 	/** Seconds of patience it has left, and until its twist does something again. */
 	wait?: number; drip?: number;
+	/** It has fed from something that was lit, and goes this many times as fast. */
+	fed?: number;
 	/** Seconds it's been pushing at something solid and getting no closer. */
 	held: number;
 	/** Going around whatever held it up: which thing it's at the edge of now, which way around, how close it has to get before that counts as past it, and for how long so far. `over` is climbing over it instead, because there was no way around. */
@@ -94,6 +96,10 @@ export interface ThingHere {
 	left: number | null;
 	/** Water only: seconds until the current in it goes off, and until it can carry it again. */
 	live: number | null; spent: number;
+	/** Lit things only: this is the one the train has said to leave alone. It says so once a ride. */
+	asked?: boolean;
+	/** Lit things only: the growth feeding from it, and for how many seconds so far. While it's dark, `spent` is how long until it isn't. */
+	by?: number; fed?: number;
 	/** Rolling: how fast, and what it has hit so far. */
 	rolling?: { speed: number; hit: number[] };
 	/** In place of a size: it covers the whole floor from here to here. */
@@ -120,7 +126,15 @@ export type Happened =
 	/** What grew over a way out has nothing to live on. */
 	| { type: 'wither'; x: number; y: number; size: number }
 	| { type: 'ring'; x: number; y: number; reach: number }
-	| { type: 'break' | 'wire' | 'current' | 'splash' | 'land'; x: number; y: number; size: number }
+	| { type: 'break' | 'wire' | 'current' | 'splash' | 'land' | 'flash'; x: number; y: number; size: number }
+	/** Growth has gone out of an open door, or come away from something it fed on. */
+	| { type: 'out' | 'fed'; id: number; kind: string; x: number; y: number }
+	/** The train comes to a stand because something's holding its doors, and pulls away once they've shut. */
+	| { type: 'stops' | 'starts'; x: number; y: number }
+	/** The train says something. */
+	| { type: 'voice'; says: string; x: number; y: number }
+	/** Something's coming the other way, and then it's beside her. `way` is the way it's going. */
+	| { type: 'nears' | 'passes'; way: 1 | -1; x: number; y: number }
 	/** The big one stirs, or drinks what light there is. */
 	| { type: 'stir' | 'drink'; x: number; y: number }
 	/** The dry floor smolders, and then it burns. */
@@ -129,12 +143,17 @@ export type Happened =
 	| { type: 'shut'; barrier: string; x: number; y: number }
 	/** She's putting something up at home: one blow of the hammer, and then it's there. */
 	| { type: 'knock' | 'built'; build: string; x: number; y: number }
-	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'steady' | 'rise' | 'down' | 'found' | 'open' | 'overhead'; x: number; y: number };
+	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'steady' | 'rise' | 'down' | 'found' | 'open' | 'overhead' | 'chime' | 'opens' | 'shuts'; x: number; y: number };
 
 export type Outcome = 'arrived' | 'lit' | 'steady' | 'down' | 'walked-down' | 'walked-up' | 'boarded' | 'through' | 'cleared';
 
 /** What a stretch of the line is like: what its rooms are made of, what each kind of growth has on, and how often each twist turns up. */
-export interface Here { open: boolean; madeOf: Record<string, string>; wears: Record<string, string | Worn>; twists: Record<string, number> }
+export interface Here { open: boolean; madeOf: Record<string, string>; wears: Record<string, string | Worn>; twists: Record<string, number>; /** What its cars do of their own accord. */ routine: RoutinePart[] }
+
+/** A pair of side doors that's about to open, or has. `warns` is how long until it does, `left` how long until it closes, `next` until something else climbs in, `came` how many times something has, `by` the growth that's holding it, and `holds` how long anything still can. */
+export interface Doorway { x: number; warns: number; left: number; next: number; came: number; holds: number; part: number; by?: number; /** The train has asked it to move. */ asked?: boolean; /** What it holds the doors with has this much health when it can't any more. */ falls?: number; /** How much it had a moment ago. */ had?: number; /** Something's held it, so the train's standing until they've shut. */ stands?: true; /** She's making for it, going by how far off she's been. */ sought?: boolean; been?: number; /** How many are waiting outside. */ outside?: number; /** That's been dealt with, so they're shutting. */ clears?: boolean }
+/** A train on the next track: which way it's going, and how long until it's beside her. Less than nothing is how long it's been going by. */
+export interface Alongside { way: 1 | -1; left: number; of: number }
 
 export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	room: string; kind: RoomKind;
@@ -173,6 +192,9 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	back: { x: number; y: number; thing: string | null } | null;
 	/** In a car: where the side doors are. */
 	exits: number[];
+	/** In a car: what it does of its own accord. For each part, how long until it does it next and how many times it has. */
+	routine: { part: RoutinePart; wait: number; turn: number }[];
+	doorway: Doorway | null; alongside: Alongside | null;
 	/** In a station: how many nests there were at the start. */
 	nests: number;
 	/** On a platform: which doorway she went through, counted from the left. */

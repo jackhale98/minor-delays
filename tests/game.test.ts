@@ -198,6 +198,69 @@ describe('beyond a station', () => {
 		vi.stubGlobal('location', { ...location, search: '' });
 		expect((await open(NOON)).save.tools).toEqual([]);
 	});
+	test('the test page\'s rides start with a power for each stop on the way there, and no more health', async () => {
+		trying();
+		const game = await open(NOON), before = kept.get(REAL), { full } = peek(game);
+		expect(game.tries.length).toBeGreaterThan(0);
+		for (const ride of game.tries) {
+			game.hop(ride);
+			const all = lines.get(ride.line)!.line.stations.map((s) => s.id), run = peek(game), fight = run.fight!, had = Object.keys(run.powers);
+			expect(run).toMatchObject({ at: { line: ride.line, station: ride.from }, health: full, full, tools: [] });
+			expect(Object.values(run.powers).reduce((a, b) => a + b, 0)).toBe(Math.abs(all.indexOf(ride.from) - all.indexOf(HOME)));
+			expect(had.filter((id) => { const { gives, hidden, needs } = fightContent.powers[id]!; return gives.health || hidden || needs; })).toEqual([]);
+			expect([fight.kind, fight.routine.length > 0]).toEqual(['car', true]);
+		}
+		expect(kept.get(REAL)).toBe(before);
+	});
+	test('doors she can\'t see are marked at that side, and not once she can', async () => {
+		trying();
+		const game = await open(NOON), mark = async () => /class="(doors[^"]*?)( s-\S+| svelte-\S+)?"/.exec(await page('Hud', game))?.[1] ?? null;
+		const size = (width: number) => game.resize(width, 520, { left: 0, right: 0, top: 0, buttons: 330 });
+		size(1136);
+		game.hop(game.tries[0]!);
+		const fight = peek(game).fight!, { exits } = fight, doors = async (x: number, at: number, warns: number) => {
+			for (const c of fight.routine) c.wait = 1e6;
+			Object.assign(fight, { growth: [], coming: [], nextWave: 1e6 });
+			Object.assign(fight.player, { x: at, safe: 1e6 });
+			fight.doorway = { x, warns, left: 1e6, next: 1e6, came: 1, holds: 9, part: 0 };
+			await wait(1.2);
+			return mark();
+		};
+		const [first, last] = [exits[0]!, exits.at(-1)!];
+		expect(await doors(last, 30, 1e6)).toBe(null);
+		size(900);
+		expect(await doors(last, 30, 1e6)).toBe('doors right');
+		expect(await doors(last, 30, 0)).toBe('doors right open');
+		expect(await doors(first, fight.width - 30, 0)).toBe('doors left open');
+		expect(await doors(last, last, 0)).toBe(null);
+	});
+	test('while a door\'s held the train stands, and its bar and its sign say so, and the big words keep off the doors', async () => {
+		trying();
+		const game = await open(NOON);
+		expect(game.sided).toBe(false);
+		game.hop(game.tries[0]!);
+		const run = peek(game), fight = run.fight!, x = fight.exits[1]!, hud = () => page('Hud', game);
+		for (const c of fight.routine) c.wait = 1e6;
+		Object.assign(fight, { growth: [], coming: [], nextWave: 1e6, jolt: 0 });
+		Object.assign(fight.player, { x: 30, safe: 1e6 });
+		await wait(0.2);
+		expect([game.sided, game.message.startsWith('Brakes!')]).toEqual([true, true]);
+		expect(await hud()).toMatch(/class="message under/);
+		// She's been told to stand still for brakes that aren't coming now.
+		Object.assign(fight, { doorway: { x, warns: 0, left: 5, next: 1e6, came: 1, holds: 9, part: 0 }, coming: [{ kind: 'door-holder', x, y: fight.top + 7, left: 0.01 }] });
+		await until(() => !!game.stuck, 1.1);
+		expect(game.message).toBe('');
+		const { progress } = game, { left } = fight;
+		expect(await hud()).toMatch(/class="bar stuck/);
+		await wait(3);
+		expect([game.progress, fight.left, fight.braking]).toEqual([progress, left, 0]);
+		expect(await hud()).toContain(game.stuck);
+		// The doors only put up with it for so long.
+		await until(() => !fight.doorway, 12);
+		await wait(0.5);
+		expect([game.stuck, fight.left < left]).toEqual(['', true]);
+		expect(await hud()).not.toMatch(/class="bar stuck/);
+	});
 	test('the test page can start at the end of it, where what\'s asleep has its name and its health on screen once it wakes', async () => {
 		trying();
 		const game = await open(NOON), { boss } = game.places[0]!, saved = () => (JSON.parse(kept.get(TRY)!) as { opened: string[] }).opened;

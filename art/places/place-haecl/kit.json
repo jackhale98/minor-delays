@@ -1,0 +1,105 @@
+{
+  "platform": {
+    "width": 460,
+    "across": 36,
+    "floor": ["floor"],
+    "past": {"left": ["past-left"], "right": ["past-right"]},
+    "looks": {"column": "column-steel"},
+    "bays": [
+      ["brick", "lamp"],
+      ["photograph", "lamp"],
+      ["between", "lamp"],
+      ["between", "lamp"],
+      ["brick", "lamp"],
+      ["brick-two", "lamp"],
+      ["brick", "lamp"]
+    ],
+    "also": [
+      {"draw": "sign", "x": 176, "y": 14},
+      {"draw": "speaker", "x": 96, "y": 0},
+      {"draw": "speaker", "x": 251, "y": 0},
+      {"draw": "speaker", "x": 402, "y": 0},
+      {"draw": "shine", "x": 52, "y": 72},
+      {"draw": "shine-short", "x": 196, "y": 70},
+      {"draw": "shine", "x": 330, "y": 71},
+      {"draw": "shine-short", "x": 424, "y": 82},
+      {"draw": "shine-short", "x": 118, "y": 88},
+      {"draw": "chipped", "x": 91, "y": 139},
+      {"draw": "chipped", "x": 371, "y": 101},
+      {"draw": "gum", "x": 262, "y": 127},
+      {"draw": "gum", "x": 55, "y": 111},
+      {"draw": "gum", "x": 404, "y": 153}
+    ]
+  },
+  "home": {
+    "width": 460,
+    "across": 36,
+    "floor": ["floor"],
+    "past": {"left": ["past-left"], "right": ["past-right"]},
+    "looks": {"column": "column-steel"},
+    "bays": [
+      ["brick", "lamp"],
+      ["photograph", "lamp"],
+      ["between", "lamp"],
+      ["between", "lamp"],
+      ["brick", "lamp"],
+      ["brick-two", "lamp"],
+      ["brick", "lamp"]
+    ],
+    "also": [
+      {"draw": "sign", "x": 176, "y": 14},
+      {"draw": "speaker", "x": 96, "y": 0},
+      {"draw": "speaker", "x": 251, "y": 0},
+      {"draw": "speaker", "x": 402, "y": 0},
+      {"draw": "shine", "x": 52, "y": 72},
+      {"draw": "shine-short", "x": 196, "y": 70},
+      {"draw": "shine", "x": 330, "y": 71},
+      {"draw": "shine-short", "x": 424, "y": 82},
+      {"draw": "shine-short", "x": 118, "y": 88},
+      {"draw": "chipped", "x": 91, "y": 139},
+      {"draw": "chipped", "x": 371, "y": 101},
+      {"draw": "gum", "x": 262, "y": 127},
+      {"draw": "gum", "x": 55, "y": 111},
+      {"draw": "gum", "x": 404, "y": 153}
+    ]
+  },
+  "station": {
+    "width": 560,
+    "across": 36,
+    "floor": ["floor"],
+    "past": {"left": ["past-left"], "right": ["past-right"]},
+    "looks": {"column": "column-steel"},
+    "bays": [
+      ["brick", "lamp"],
+      ["photograph", "lamp"],
+      ["between", "lamp"],
+      ["between", "lamp"],
+      ["brick-two", "lamp"],
+      ["brick", "lamp"],
+      ["photograph", "lamp"],
+      ["brick", "lamp"]
+    ],
+    "also": [
+      {"draw": "sign", "x": 181, "y": 14},
+      {"draw": "speaker", "x": 66, "y": 0},
+      {"draw": "speaker", "x": 168, "y": 0},
+      {"draw": "speaker", "x": 318, "y": 0},
+      {"draw": "speaker", "x": 490, "y": 0},
+      {"draw": "shine", "x": 52, "y": 72},
+      {"draw": "shine-short", "x": 196, "y": 70},
+      {"draw": "shine", "x": 352, "y": 71},
+      {"draw": "shine-short", "x": 504, "y": 82},
+      {"draw": "shine-short", "x": 118, "y": 88},
+      {"draw": "chipped", "x": 91, "y": 139},
+      {"draw": "chipped", "x": 371, "y": 101},
+      {"draw": "gum", "x": 262, "y": 127},
+      {"draw": "gum", "x": 455, "y": 111},
+      {"draw": "g-crowd", "x": 101, "y": 25},
+      {"draw": "g-gap", "x": 256, "y": 23},
+      {"draw": "g-gap-shy", "x": 147, "y": 22},
+      {"draw": "g-sign", "x": 190, "y": 8},
+      {"draw": "g-speaker", "x": 320, "y": 3}
+    ],
+    "working": [4, 7]
+  }
+}
