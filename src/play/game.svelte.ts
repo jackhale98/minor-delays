@@ -36,13 +36,15 @@ export type Screen = 'map' | 'weapons' | 'machine' | 'camp' | 'read' | 'books' |
 const USES = { map: 'Map', weapons: 'Workbench', machine: 'Fare machine', lights: 'Lights off', camp: 'Camp', read: 'Read', books: 'Books', take: 'Take it', tool: 'Pick up', down: 'Go down', up: 'Go up', open: 'Open' } as const;
 /** Whether the address has ?test on it. */
 export const testing = (): boolean => typeof location !== 'undefined' && new URLSearchParams(location.search).has('test');
-export interface BoardLine { trip: string; to: string; when: string; load: string; /** What it's carrying. */ cargo: string; here: boolean }
+export interface BoardLine { trip: string; to: string; when: string; load: string; /** What it's carrying. */ cargo: string; here: boolean; /** Which way it leaves on the screen, and on the strip. */ right: boolean; /** Whether it's going toward home. */ homeward: boolean }
 
 const { line: LINE, station: HOME } = home;
 /** How long a new menu ignores presses, in milliseconds. A thumb may still be on its way to a button from the fight. */
 const SETTLE = 400;
 /** Close enough to the day's first train to wait for it, in milliseconds. */
 const SOON = 3 * 6e4;
+/** A train due this soon after one that's in comes in right behind it, in milliseconds. */
+const BEHIND = 25e3;
 /** What's left on the sign before a train that a menu held comes in, in milliseconds. */
 const GRACE = 2e3;
 /** With nothing due your way for this long, in milliseconds, the tunnel that way is open. */
@@ -82,6 +84,8 @@ export class Game {
 	readonly line = lines.get(LINE)!.line;
 	readonly home = HOME;
 	readonly homeName = this.#name(HOME);
+	/** The station she's at, by its id. */
+	standing = $state<string>(HOME);
 	/** The tools she has, to pick one from. */
 	tools = $derived(Object.entries(fightContent.tools).filter(([id]) => this.save.tools.includes(id)));
 	readonly content = fightContent;
@@ -264,7 +268,7 @@ export class Game {
 		this.ways = this.closed ? [] : ([1, 0] as const).flatMap((way) => { const r = [...here, ...coming].find((r) => r.direction === way); return r ? [{ to: this.line.stations[r.to]!.name, when: this.#when(r, held) }] : []; });
 	}
 	/** When a train's due, as a board says it. */
-	#when(row: BoardRow, now: number): string { const here = row === this.#trains.row; return here && !this.#trains.coming ? 'Boarding' : here || row.at - now < 1e3 ? 'Arriving' : row.at - now > HOUR ? clockTime(row.at, this.line.timezone) : nextTime(row.at - now); }
+	#when(row: BoardRow, now: number): string { const here = row === this.#trains.row; return here && !this.#trains.coming ? 'Boarding' : this.#trains.row && this.#trains.waiting.includes(row) ? 'Next' : here || row.at - now < 1e3 ? 'Arriving' : row.at - now > HOUR ? clockTime(row.at, this.line.timezone) : nextTime(row.at - now); }
 	/** Whether she's at home, lights on or off, and whether they're on. */
 	get #waiting(): boolean { const f = this.#shift?.run.fight; return !!f && atPlatform(f); }
 	get #home(): boolean { return this.#shift?.run.fight?.kind === 'home'; }
@@ -533,7 +537,9 @@ export class Game {
 	/** The board here at some moment, without the train she came on. */
 	#due(now: number): BoardRow[] { return this.#railway.board(this.#at, now, this.#live, this.#now).filter((r) => !this.#rode(r)); }
 	/** A train as the board has it. */
-	#line(now: number) { return (r: BoardRow): BoardLine => ({ trip: r.trip, to: this.line.stations[r.to]!.name, when: this.#when(r, now), load: fightContent.shifts.loads[r.load]!.name, cargo: fightContent.finds[cargo(fightContent, r.service)]!.board, here: r === this.#trains.row }); }
+	#line(now: number) { return (r: BoardRow): BoardLine => ({ trip: r.trip, to: this.line.stations[r.to]!.name, when: this.#when(r, now), load: fightContent.shifts.loads[r.load]!.name, cargo: fightContent.finds[cargo(fightContent, r.service)]!.board, here: r === this.#trains.row, right: r.direction === 1, homeward: this.#homeward(r) }); }
+	/** Whether a train from here goes toward home. On a line that doesn't go there, none do. */
+	#homeward(r: BoardRow): boolean { const house = this.#stations.indexOf(HOME); return house >= 0 && house !== this.#at && r.direction === (house > this.#at ? 1 : 0); }
 	/** How much later it could be on the platform, in milliseconds, with the next train still to come in. */
 	#spare(): number {
 		const trains = this.#trains, now = this.#platformNow, next = trains.busy ? null : this.#due(now).find((r) => !trains.came(r));
@@ -570,11 +576,14 @@ export class Game {
 			const long = (way: 0 | 1) => !!this.#stations[run.at + (way ? 1 : -1)] && (this.closed || ![...here, ...this.#rows].some((r) => r.direction === way && r.at - now < LONG));
 			this.#exits = { down: long(0), up: long(1) };
 			if (this.#exits.down || this.#exits.up) this.#teach('tunnel'); else if (this.#shown === 'tunnel') this.#forget();
-			const list = this.closed ? [] : trains.row ? here : [...here, ...this.#rows].slice(0, 3);
+			// With one in, the one right behind it is on the sign too. It's held outside until the platform's clear.
+			const behind = trains.waiting[0] ?? this.#rows.find((r) => r.at - now < BEHIND);
+			const list = this.closed ? [] : trains.row ? [...here, ...(behind ? [behind] : [])] : [...here, ...this.#rows].slice(0, 3);
 			// Far enough ahead, the feed runs out and it's the timetable again.
 			this.feed = list.length && !list[0]!.live ? 'timetable' : this.#state;
 			this.adrift = this.#off;
 			this.warning = this.#warning;
+			this.standing = this.#stations[this.#at]!;
 			const line = this.#line(now);
 			this.board = list.map(line);
 			const sooner = ([1, 0] as const).flatMap((way) => this.#rows.find((r) => r.direction === way) ?? []).filter((r) => r.at - now > 12e3 && r.at - now < FAR).sort((a, b) => a.at - b.at);
@@ -602,6 +611,7 @@ export class Game {
 		this.first = this.closed && all[0] ? clockTime(all[0].at, this.line.timezone) : '';
 		this.feed = all[0] && !all[0].live ? 'timetable' : this.#state;
 		this.adrift = this.#off;
+		this.standing = this.#stations[this.#at]!;
 		this.board = sign && !this.closed ? all.slice(0, 3).map(line) : [];
 		this.#overhead = { at: now, rows: all };
 		// One that went while a menu was open is long gone.

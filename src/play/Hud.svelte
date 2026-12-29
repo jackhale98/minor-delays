@@ -1,6 +1,10 @@
 <script lang="ts">
+	import { art } from '../art/index.ts';
+	import Dots from './Dots.svelte';
 	import type { Game } from './game.svelte.ts';
+	import Strip from './Strip.svelte';
 	let { game }: { game: Game } = $props();
+	const KETTLE = art.map.home!.frames.far!.rows.slice(0, 12);
 	const dash = $derived({ button: 'dash', name: 'Dash', wait: game.waits.dash } as const);
 	/** At home there's nothing to fight, so the weapon's buttons make way for whatever she's standing by. */
 	const pads = $derived(game.safe ? [...(game.near ? [{ button: 'use', name: game.near, wait: 0 } as const] : []), dash] : [
@@ -17,7 +21,7 @@
 	{#if game.closed}
 		<div class="board"><p class="wide">Last train gone.{game.first ? ` First train ${game.first}` : ''}</p></div>
 	{:else if game.board.length}
-		<div class="board">{#if source}<p class="wide source">{source}</p>{/if}{#each game.board as row (row.trip)}<p class={{ later: !row.here }}><b>{row.to}</b><span>{row.when}</span><span>{row.here ? '' : row.load}</span><span>{row.cargo}</span></p>{/each}{#if game.cars.length}<p class="wide cars">{#each game.cars as car (car.at)}<span><b>{car.name}</b> {car.load}</span>{/each}</p>{/if}{#if game.safe && game.warning}<p class="wide trouble">{game.warning}</p>{/if}</div>
+		<div class="board"><p class="wide source"><span>{source}</span><Strip {game} /></p>{#each game.board as row (row.trip)}<p class={{ later: !row.here }}><b class="to"><i class={{ way: true, right: row.right }}></i>{row.to}{#if row.homeward}<Dots rows={KETTLE} label="Toward home" />{/if}</b><span>{row.when}</span><span>{row.here ? '' : row.load}</span><span>{row.cargo}</span></p>{/each}{#if game.cars.length}<p class="wide cars">{#each game.cars as car (car.at)}<span><b>{car.name}</b> {car.load}</span>{/each}</p>{/if}{#if game.safe && game.warning}<p class="wide trouble">{game.warning}</p>{/if}</div>
 	{:else if game.title}
 		<div class="top"><p>{game.title}</p><div class="bar"><i style:width="{game.progress * 100}%"></i></div></div>
 	{/if}
@@ -45,10 +49,13 @@
 	.board{position:absolute;top:.5em;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,auto);column-gap:1.1em;width:max-content;background:#0b0d0c;border:3px solid #2b3a3a;padding:.3em .7em;color:var(--amber);font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}
 	.board p{display:contents}
 	.board .wide{display:block;grid-column:1/-1}
-	.board .later>*{opacity:.62}
+	.board .later>*{color:#a27727}
 	.board .cars{display:flex;justify-content:space-between;gap:1.6em}
 	.trouble{white-space:normal;color:#ff9d5c;font-size:max(12px,.85em)}
-	.source{color:#8a9a94;font-size:max(12px,.85em)}
+	.board .source{display:flex;justify-content:space-between;align-items:end;gap:1.2em;color:#8a9a94;font-size:max(12px,.85em)}
+	.board .to{display:flex;align-items:center;gap:.4em}
+	.way{width:.45em;height:.75em;background:currentColor;clip-path:polygon(100% 0,100% 100%,0 50%)}
+	.way.right{clip-path:polygon(0 0,100% 50%,0 100%)}
 	.message{position:absolute;inset:35% 0 auto;width:fit-content;max-width:80%;margin:0 auto;padding:.05em .5em .15em;background:#04161bd9;text-align:center;text-wrap:balance;font:700 1.7em/1.1 "Pixelify Sans",sans-serif}
 	.hint{position:absolute;left:1em;right:14.2em;bottom:.8em;width:fit-content;max-width:26em;margin:0 auto;background:#04161bd9;padding:.35em .8em;text-align:center;text-wrap:balance}
 	/* App.svelte keeps you clear of these, so change BUTTONS there if they reach farther in. */
