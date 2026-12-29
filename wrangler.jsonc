@@ -3,7 +3,7 @@
 {
 	"name": "minor-delays",
 	"compatibility_date": "2026-12-01",
-	"routes": [{ "pattern": "delay.standclear.org", "custom_domain": true }],
+	"routes": [{ "pattern": "delays.standclear.org", "custom_domain": true }],
 	"assets": { "directory": "./_site" },
 	"workers_dev": false,
 	"preview_urls": true,

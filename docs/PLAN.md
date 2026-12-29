@@ -637,7 +637,7 @@ You scroll along a train car, and she walks with you. Stop, and she fires. The o
 
 ## Hosting and accounts
 
-The game is moving to `delay.standclear.org`. Cloudflare publishes it straight from this repository, the way it does Stand Clear (`wrangler.jsonc`, `npm run site`). The site is only files, and Cloudflare doesn't count those toward the account's daily allowance.
+The game is moving to `delays.standclear.org`. Cloudflare publishes it straight from this repository, the way it does Stand Clear (`wrangler.jsonc`, `npm run site`). The site is only files, and Cloudflare doesn't count those toward the account's daily allowance.
 
 - **Once it works, the GitHub address sends people to the new one.** Saves belong to an address, so whoever has played starts over. That's fine before launch.
 - **Don't tell people about the game until it has moved.**
