@@ -113,7 +113,7 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 | Orange Line hazards in `main` | Done |
 | Rough fights for Government Center, Airport and Suffolk Downs | In rooms of their own, on `claude/station-fights`, for the owner to play. They stay rough until step 1 has moved them over |
 | Rough shuttle bus | Being built, on `claude/shuttle-bus` |
-| 1. One system for parts | Next |
+| 1. One system for parts | Being built, on `claude/parts` |
 | 2. A page for looking at rooms | The page and the pictures are done. The bots come with step 1 |
 | 3. Smaller files | Not started |
 | 4. Cheaper drawings | Not started |
