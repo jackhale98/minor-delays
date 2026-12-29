@@ -4,6 +4,8 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 29, 2026 | Home is at State, Downtown Crossing and Park Street, joined on foot: four rooms, two passages and a kitchen in an old trolley. Getting off at any of the three is coming home | The owner agreed to the plan. They're where the four lines really meet, so changing lines at home works as it does on the T |
+| Dec 29, 2026 | Every Blue Line station gets a fight of its own, built from something real about it | The owner asked whether each one had something unique, and agreed to the list in the plan |
 | Dec 29, 2026 | Home grows a room at a time as lines open, and each line's things go in its own room | The owner's idea. The Blue Line's eleven things already fill State's platform, and home needs somewhere to change lines anyway |
 | Dec 29, 2026 | A room at home is designed finished, then taken apart, so it looks arranged at every step | The owner: what players find shouldn't look thrown in. It should build up into an attractive place |
 | Dec 29, 2026 | The Orange Line's station ideas are in: a fight and something for home at each stop, the Reading Express as the boss, and what the line adds to buy | The owner likes them. They're in the plan, and none are built |

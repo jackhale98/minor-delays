@@ -171,7 +171,7 @@ One room holds what the Blue Line sends home, and it's full. So home grows as sh
 - **Tools, weapons, tapes and pages don't take up floor.** Tools hang over the workbench on outlines painted there from the start, tapes share a crate, and pages are on the shelf.
 - **Each room has one thing to use.** The list says what.
 
-A room for each line is agreed, and so is what each Orange Line stop sends home. The rest is *suggested, not agreed.* Home is at State, Downtown Crossing and Park Street, joined on foot, so you change lines where the real trains do. Get off at any of the three and you're home. A trip starts from the room its line runs through, on that station's real trains. Tapping a room on the wall map takes you there. A new platform has to be won first, like State on the first night. The MBTA once [looked into](https://en.wikipedia.org/wiki/Downtown_Crossing_station) a walkway from State to Downtown Crossing, so she digs it. The Winter Street Concourse to Park Street is real.
+The owner agreed to all of it. Home is at State, Downtown Crossing and Park Street, joined on foot, so you change lines where the real trains do. Get off at any of the three and you're home. A trip starts from the room its line runs through, on that station's real trains. Tapping a room on the wall map takes you there. A new platform has to be won first, like State on the first night. The MBTA once [looked into](https://en.wikipedia.org/wiki/Downtown_Crossing_station) a walkway from State to Downtown Crossing, so she digs it. The Winter Street Concourse to Park Street is real.
 
 | Room | Corner | Starts with | What's found finishes it |
 | --- | --- | --- | --- |
@@ -470,22 +470,23 @@ The owner has agreed to all of this:
 
 ### What you'd recognize at each Blue Line station
 
-The facts are already in Stand Clear's passport. How each one plays is a proposal.
+The owner agreed to these. None are built, so the fights are still nearly the same at every stop. What each stop sends home is in the game.
+
+State is home, and its fight is the first night. Its passage leads to the Orange Line.
 
 | Station | Real feature | In the fight |
 | --- | --- | --- |
-| Bowdoin | A 1968 entrance designed for a chapel that was never built | One tall shaft of light. Growth avoids it |
-| Government Center | Streetcars once turned on a loop here, under old Scollay Square | A ring of track that enemies circle |
-| State | An entrance in the Old State House basement, and a long passage nicknamed the speedway | Home for now, in a brick cellar. The speedway leads to the Orange Line, so it opens when that does |
-| Aquarium | 50 feet down, beside the New England Aquarium | Flooded platform, cracked tanks, penguins. First boss |
-| Maverick | A track map made of light bulbs | The bulbs light up where the growth will come up next |
-| Airport | A 2015 plan for some of the world's longest moving walkways | The walkways got built, and they carry you |
-| Wood Island | Named for a park mostly lost to Logan Airport | The park has come back up through the platform. The rubber boots are in the groundskeeper's shed |
-| Orient Heights | Crews report here, and a 1967 map hung until the rebuild | Crew room and workshop. Second boss, in the yard |
-| Suffolk Downs | A racetrack station with sloping castle walls | Enemies run laps, and you can time them |
-| Beachmont | The line once had a stop called Ocean Pier just up the track, probably to compete with a rival railroad | Boardwalk planks that give way |
-| Revere Beach | An open trench by the beach | Sand, and a tide that comes in and out |
-| Wonderland | An amusement park stood here from 1906 to 1911 | A dark fairground. Final boss of the line |
+| Bowdoin | [Its 1968 entrance was designed for a chapel that was never built](https://en.wikipedia.org/wiki/Bowdoin_station) | One tall shaft of light, moving slowly along the platform. Growth won’t step in it. |
+| Government Center | [Streetcars turned around on a loop here until 1952](https://en.wikipedia.org/wiki/Government_Center_station_(MBTA)) | One’s still going around. It hits whatever’s on the track, and that includes you. |
+| Aquarium | [At 50 feet down, it’s the second-deepest station on the MBTA](https://en.wikipedia.org/wiki/Aquarium_station_(MBTA)) | Cracked fish tanks. Break one and you’ve made a puddle, and puddles carry the shock. The first boss is down below. |
+| Maverick | [A track map made of light bulbs shows where the trains are](https://en.wikipedia.org/wiki/Maverick_station) | Now it shows where the growth’s coming up next. |
+| Airport | [A 2015 plan called for some of the longest moving walkways in the world](https://en.wikipedia.org/wiki/Airport_station_(MBTA)) | They got built. They carry you, and everything that’s after you. |
+| Wood Island | [Named for a park mostly lost to Logan Airport in the 1960s](https://en.wikipedia.org/wiki/Wood_Island_station) | The park’s come back up through the platform. You can’t see what’s in the long grass until it moves. The rubber boots are in the groundskeeper's shed. |
+| Orient Heights | [Crews report to work here. The line’s main yard is next door](https://en.wikipedia.org/wiki/Orient_Heights_station) | A row of crew lockers. One’s got a battery in it. The others don’t. The second boss is in the yard. |
+| Suffolk Downs | [At first it was only open in racing season](https://en.wikipedia.org/wiki/Suffolk_Downs_station) | The growth runs laps. Learn the lap, and you know where to stand. |
+| Beachmont | [In the 1880s there was another stop just up the track, called Ocean Pier](https://en.wikipedia.org/wiki/Beachmont_station) | The platform’s a boardwalk. The planks go behind you as you dash, so don’t dash back. |
+| Revere Beach | [The old railroad ran right beside the beach](https://en.wikipedia.org/wiki/Revere_Beach_station) | The tide comes in, and goes out, about once a minute. |
+| Wonderland | [An amusement park stood here from 1906 to 1911](https://en.wikipedia.org/wiki/Wonderland_station) | The rides are running. The carousel takes whatever’s nearest. The line's last boss is the fairground itself. |
 
 ### What you'd recognize at each Orange Line station
 
