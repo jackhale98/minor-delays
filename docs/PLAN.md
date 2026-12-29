@@ -659,7 +659,7 @@ The owner suggested *T: An MBTA Musical* as a guide to what's known to be wrong 
 | What's real | In the game | When |
 | --- | --- | --- |
 | [Shuttle buses](https://www.netheatregeek.com/?p=330) | [A ride on one](#real-trains), while the MBTA's running them | Being built, to try |
-| [Nobody thinks about the Blue Line](https://www.netheatregeek.com/?p=2584) | People from other lines are surprised it's still going. To the people who live there, that's the best thing about it | With the first survivors from another line |
+| [Nobody thinks about the Blue Line](https://www.netheatregeek.com/?p=2584) | People from other lines are surprised it's still going | With the first survivors from another line |
 | [New Green Line track was laid too narrow](https://www.cbsnews.com/boston/news/mbta-green-line-extension-track-to-narrow), and trains [crawled at 3 mph](https://www.cbsnews.com/amp/boston/news/green-line-extension-trains-slow-zone-mbta) | The trolley slows to a crawl, and growth on foot catches up and climbs on | With the Green Line's northern end |
 | [Kenmore when there's a game at Fenway](https://www.thecrimson.com/article/2021/11/30/t-mbta-musical-review/) | Packed trolleys, and growth in caps and foam fingers | With Kenmore |
 | The Mattapan Line's snow is cleared by [Snowzilla](https://makezine.com/article/science/energy/snowzilla-in-mattapan), a jet engine on rails | You drive it at the boss | With Mattapan |
