@@ -3,7 +3,8 @@ export const HOLD = 12e4;
 
 /**
  * The time on the platform. It's the real time, except that a menu holds the trains while it's open, so nobody misses one by
- * choosing an upgrade. Past two minutes they stop waiting, and the platform is back on real time.
+ * choosing an upgrade. Past two minutes they stop waiting, and the platform is back on real time. Once it's closed, whoever knows
+ * the trains says how much of that can be made up without losing one.
  */
 export class PlatformClock {
 	#held = 0;
@@ -23,6 +24,8 @@ export class PlatformClock {
 		this.#held = this.lag(real);
 		this.#opened = null;
 	}
+	/** Makes up some of the time a menu held. */
+	give(ms: number): void { if (this.#opened === null) this.#held = Math.max(0, this.#held - ms); }
 	/** Once aboard, or on a new platform, nothing is being held. */
 	reset(): void { this.#held = 0; this.#opened = null; }
 }

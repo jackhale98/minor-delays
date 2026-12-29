@@ -27,7 +27,8 @@ export class PlatformTrains {
 	constructor(readonly reach: (row: BoardRow) => { ahead: number; behind: number } = () => ({ ahead: 0, behind: 0 })) {}
 	/** How long a train takes to come in, in seconds. */
 	takes(row: BoardRow): number { return COMING * Math.sqrt((AWAY + this.reach(row).ahead) / AWAY); }
-	#done = new Set<string>();
+	/** The trains that have been, and when each was due. */
+	#done = new Map<string, number>();
 	/** The last train each way, to know it again when the feed comes back and gives it another name. */
 	#last: BoardRow[] = [];
 	/** Trains that are due while another is at the platform. They're held outside until it's gone. */
@@ -44,7 +45,7 @@ export class PlatformTrains {
 			// They're in order, so once one is far off the rest are too.
 			if (r.at - now > SOON) break;
 			if (r.at - now > (this.takes(r) + 0.2) * 1e3) continue;
-			if (!this.came(r)) { this.#done.add(r.trip); this.#last[r.direction] = r; this.waiting.push(r); }
+			if (!this.came(r)) { this.#done.set(r.trip, r.at); this.#last[r.direction] = r; this.waiting.push(r); }
 		}
 		if (!this.row) {
 			this.row = this.waiting.shift() ?? null;
@@ -59,6 +60,15 @@ export class PlatformTrains {
 		if (this.#stage === 'open') { this.#stage = 'going'; this.#far = AWAY + this.reach(this.row).behind; this.#left = this.#time = GOING * Math.sqrt(this.#far / AWAY); return 'closing'; }
 		this.row = null;
 		return null;
+	}
+	/** Whether one's here, or held outside. */
+	get busy(): boolean { return !!this.row || this.waiting.length > 0; }
+	/** Whatever was here, or held outside, left while nobody was looking. */
+	left(): void { this.row = null; this.waiting = []; }
+	/** The platform's time has gone back to `now`, after a skip. Trains that came since then haven't yet. */
+	forget(now: number): void {
+		for (const [trip, at] of this.#done) if (at > now) this.#done.delete(trip);
+		this.#last.forEach((r, way) => { if (r.at > now) delete this.#last[way]; });
 	}
 	get coming(): boolean { return !!this.row && this.#stage === 'coming'; }
 	get open(): boolean { return !!this.row && this.#stage === 'open'; }

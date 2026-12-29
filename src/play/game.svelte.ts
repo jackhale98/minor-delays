@@ -13,7 +13,7 @@ import type { Camp, Run } from '../rules/state.ts';
 import { clockTime, count, list, minutes, money, nextTime } from './words.ts';
 import { MbtaFeed } from '../trains/mbta.ts';
 import { sky } from '../trains/daylight.ts';
-import { PlatformClock } from '../trains/platform-clock.ts';
+import { HOLD, PlatformClock } from '../trains/platform-clock.ts';
 import type { LiveAlert } from '../trains/alerts.ts';
 import type { ShiftKind } from '../trains/shift.ts';
 import { TimetableStore } from '../trains/timetable-store.ts';
@@ -43,6 +43,8 @@ const { line: LINE, station: HOME } = home;
 const SETTLE = 400;
 /** Close enough to the day's first train to wait for it, in milliseconds. */
 const SOON = 3 * 6e4;
+/** What's left on the sign before a train that a menu held comes in, in milliseconds. */
+const GRACE = 2e3;
 /** With nothing due your way for this long, in milliseconds, the tunnel that way is open. */
 const LONG = 10 * 6e4;
 /** Past this the board gives the hour it comes and not how long it'll be, in milliseconds. */
@@ -136,6 +138,8 @@ export class Game {
 	save = $state(this.#saved());
 	/** Whether the last save will still be there tomorrow. */
 	kept = $state(true);
+	/** Whether the platform's ahead of the real trains or behind them, after a skip or a menu. */
+	adrift = $state(false);
 	feed = $state<FeedState>('looking'); kind = $state<ShiftKind>('day'); alert = $state<LiveAlert | null>(null);
 	/** The map at home, and what's on it: the trains, and the next one each way from here. They're brought up to date every second. */
 	readonly map = new WallMap(map, HOME);
@@ -216,6 +220,7 @@ export class Game {
 	/** Once a second: the map, and a look at the feed while a choice depends on it. */
 	#second(): void {
 		if (this.screen === 'fork') this.#tell();
+		if (this.screen === 'skip') { const now = this.#after, all = this.#due(now); this.skippable = this.skippable.map((t) => { const r = all.find((r) => r.trip === t.trip); return r ? { ...t, when: this.#when(r, now) } : t; }); }
 		this.#ask();
 		if (!this.#resting) return;
 		// Alerts are only ever the ones the MBTA has posted now.
@@ -252,7 +257,7 @@ export class Game {
 			});
 		});
 		// The board is the platform's, so it agrees with the one she goes back to: its clock, and any train that's in.
-		const held = this.#platformNow, trains = this.#trains, here = trains.row ? [trains.row] : trains.waiting, all = this.#due(held), coming = all.filter((r) => !trains.came(r)), first = coming[0];
+		const held = this.#after, trains = this.#trains, here = trains.row ? [trains.row] : trains.waiting, all = this.#due(held), coming = all.filter((r) => !trains.came(r)), first = coming[0];
 		this.kind = this.#railway.kind(all, held);
 		this.closed = this.kind === 'owl' && !here.length && !(first && first.at - held < SOON);
 		this.first = this.closed && first ? clockTime(first.at, this.line.timezone) : '';
@@ -517,11 +522,28 @@ export class Game {
 	#due(now: number): BoardRow[] { return this.#railway.board(this.#at, now, this.#live, this.#now).filter((r) => !this.#rode(r)); }
 	/** A train as the board has it. */
 	#line(now: number) { return (r: BoardRow): BoardLine => ({ trip: r.trip, to: this.line.stations[r.to]!.name, when: this.#when(r, now), load: fightContent.shifts.loads[r.load]!.name, cargo: fightContent.finds[cargo(fightContent, r.service)]!.board, here: r === this.#trains.row }); }
+	/** How much later it could be on the platform, in milliseconds, with the next train still to come in. */
+	#spare(): number {
+		const trains = this.#trains, now = this.#platformNow, next = trains.busy ? null : this.#due(now).find((r) => !trains.came(r));
+		return trains.busy ? 0 : next ? Math.max(0, next.at - now - trains.takes(next) * 1e3 - GRACE) : Infinity;
+	}
+	/** Makes up the time a menu held, as far as it can without losing a train that was due while it was up. */
+	#catchUp(): void {
+		if (this.#clock.lag(this.#now) && !(this.#beyond && this.#due(this.#platformNow).some((r) => r.trip === this.#promised))) this.#clock.give(this.#spare());
+	}
+	/** The last train a menu held while she was beyond a station. Up to that one they stay as far off as they were, because she still has to climb up. */
+	#promised: string | null = null;
+	/** What time it'll be on the platform once the menu that's up is closed. */
+	get #after(): number { return this.#platformNow + Math.min(this.#clock.lag(this.#now), this.#spare()); }
+	/** Whether the platform isn't on real time, after a skip or a menu. */
+	get #off(): boolean { return this.#skipped > 0 || this.#clock.lag(this.#now) > 1e3; }
 	/** The real trains, coming and going while you hold the platform. */
 	#platform(): void {
-		const now = this.#platformNow, trains = this.#trains, { run } = this.#shift!;
+		let now = this.#platformNow;
+		const trains = this.#trains, { run } = this.#shift!;
 		if (Math.abs(now - this.#rowsAt) > 1000) {
-			this.#rowsAt = now;
+			this.#catchUp();
+			this.#rowsAt = now = this.#platformNow;
 			const all = this.#due(now), kind = this.#railway.kind(all, now);
 			this.#rows = all.filter((r) => !trains.came(r));
 			const here = trains.row ? [trains.row] : trains.waiting, first = this.#rows[0];
@@ -539,6 +561,7 @@ export class Game {
 			const list = this.closed ? [] : trains.row ? here : [...here, ...this.#rows].slice(0, 3);
 			// Far enough ahead, the feed runs out and it's the timetable again.
 			this.feed = list.length && !list[0]!.live ? 'timetable' : this.#state;
+			this.adrift = this.#off;
 			const line = this.#line(now);
 			this.board = list.map(line);
 			const sooner = ([1, 0] as const).flatMap((way) => this.#rows.find((r) => r.direction === way) ?? []).filter((r) => r.at - now > 12e3 && r.at - now < FAR).sort((a, b) => a.at - b.at);
@@ -554,6 +577,7 @@ export class Game {
 	}
 	/** Beyond a station, for the sign by the way up: the next few trains. Returns whether one is going over this moment. */
 	#under(): boolean {
+		if (Math.abs(this.#platformNow - this.#rowsAt) > 1000) this.#catchUp();
 		const now = this.#platformNow, { run } = this.#shift!, up = fightContent.rooms[run.fight!.room]!.uses?.find((u) => u.does === 'up'), sign = !!up && Math.abs(run.fight!.player.x - up.x) < 90;
 		if (Math.abs(now - this.#rowsAt) <= 1000 && sign === this.#reading) return false;
 		this.#reading = sign;
@@ -564,6 +588,7 @@ export class Game {
 		this.closed = sign && kind === 'owl' && !(all[0] && all[0].at - now < SOON);
 		this.first = this.closed && all[0] ? clockTime(all[0].at, this.line.timezone) : '';
 		this.feed = all[0] && !all[0].live ? 'timetable' : this.#state;
+		this.adrift = this.#off;
 		this.board = sign && !this.closed ? all.slice(0, 3).map(line) : [];
 		this.#overhead = { at: now, rows: all };
 		// One that went while a menu was open is long gone.
@@ -644,7 +669,7 @@ export class Game {
 		this.news = this.#news();
 		this.#newsLeft = 5;
 		// A real platform has the real time, however long the ride here took.
-		if (f.kind === 'stop') { if (!this.#climbed) { this.#clock.reset(); this.#skipped = 0; } this.#climbed = false; }
+		if (f.kind === 'stop') { if (!this.#climbed) this.#letGo(); this.#climbed = false; }
 		if (f.kind === 'stop' || f.kind === 'beyond') this.#camp();
 	}
 	/** She's come back up, so it's the same platform with the same trains. */
@@ -739,7 +764,14 @@ export class Game {
 	pause(): void { if (this.screen === 'play') this.#stop(this.#trial ? 'trial' : 'paused'); }
 	/** Whether there's nothing to get ready for: she's at home, or the fight's hardly begun. */
 	get easy(): boolean { return this.safe || this.#shift!.run.fight!.time < 1; }
-	resume(): void { this.#clock.close(this.#now); this.#owed = 0; this.screen = 'play'; this.#listen(); this.#ask(); this.#offerNew(); }
+	resume(): void {
+		this.#clock.close(this.#now);
+		const now = this.#platformNow, lag = this.#clock.lag(this.#now);
+		this.#promised = (this.#beyond && this.#due(now).findLast((r) => r.at - now < lag)?.trip) || null;
+		// So the sign has the new times at once.
+		this.#rowsAt = -Infinity;
+		this.#owed = 0; this.screen = 'play'; this.#listen(); this.#ask(); this.#offerNew();
+	}
 	/** Looks at the map another way. */
 	look(at: () => void): void { const { up } = this.map; at(); if (this.map.up !== up) this.#settle(); this.#second(); }
 	/** Steps back from a line to the whole map, or from that to the platform. One button does both, so a double tap only does the first. */
@@ -773,8 +805,31 @@ export class Game {
 	get onPlatform(): boolean { return this.#waiting && !this.closed; }
 	/** Any touch or key, on any screen. Phones only allow sound after one, and can stop it at any time. */
 	touched(): void { this.#listen(); this.#speaker.touch(); }
-	/** The page has gone out of sight, or come back. */
-	seen(): void { if (document.hidden) this.pause(); else this.returned(); this.#listen(); }
+	/** When the page went out of sight. */
+	#leftAt: number | null = null;
+	/** Puts the platform on real time, whatever was held or skipped. */
+	#letGo(): void { this.#clock.reset(); this.#skipped = 0; this.#trains.forget(this.#now); }
+	/**
+	 * The page has gone out of sight, or come back. A menu holds the trains, and going away doesn't: they've carried on, as real ones
+	 * do. Only one that's already in waits a little, in case it was a phone call.
+	 */
+	seen(): void {
+		const now = Date.now(), trains = this.#trains, platform = this.#waiting || this.#beyond;
+		if (document.hidden) {
+			this.pause();
+			this.#leftAt = now;
+			if (platform && !trains.busy) this.#letGo();
+		} else {
+			if (platform && trains.busy && this.#leftAt !== null && now - this.#leftAt > HOLD) { trains.left(); this.cars = []; this.message = ''; this.#letGo(); }
+			this.#leftAt = null;
+			// There's a menu up now, so from here on it's like any other.
+			if (platform && this.screen !== 'play') this.#clock.open(this.#now);
+			this.#rowsAt = -Infinity;
+			this.#second();
+			this.returned();
+		}
+		this.#listen();
+	}
 	hush(): void { this.save.quiet = !this.save.quiet; this.#keep(); this.#listen(); if (!this.save.quiet) this.#music.load(); }
 	/** Back home with nothing started. */
 	quit(): void { this.begin(); this.#second(); this.#offerNew(); }

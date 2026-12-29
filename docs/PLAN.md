@@ -63,7 +63,7 @@ Every feature has to pass one question: would it play the same with made-up trai
 
 **Nobody misses a stop because they were choosing an upgrade.** The game runs on two clocks:
 
-- **On the platform, the real one.** It decides which trains you can catch. Opening a menu or pausing holds the next train for you, for up to two minutes. After that the board goes back to live.
+- **On the platform, the real one.** It decides which trains you can catch. A menu holds a train that comes while it's open, for up to two minutes. Then the platform catches up as fast as it can without losing you a train. Below a station, a held train stays as far off as it was, so there's time to climb up. Leaving the game doesn't hold anything, unless a train's already in.
 - **On the train, the game's own.** It plays at about three times life speed, using your actual train's live times, read again at every stop. If the real train gets stuck, so do you. The train then waits at each stop, doors open, until you've chosen your power and decided whether to ride on.
 
 Rides take about a third of the real time, so you usually run ahead of the real train. Falling behind it costs you nothing, and trains can't back up behind you: once you board, the next real train that matters is the one at the next platform you stand on.
@@ -579,7 +579,8 @@ Agents write, test and review the game. You decide whether it's fun and whether 
 
 - One short instructions file in the repository tells every session how the game is built and what "done" means. A decision log records what you chose and why, so nothing gets argued twice.
 - One task at a time, small enough to review in a sitting, each on its own branch.
-- The agent that made something never signs it off.
+- The agent that made something never signs it off, except small changes such as wording, spacing and one-line fixes. Those only need testing.
+- Reviews start with what the player should see and feel. They play it before they read the code.
 - Tests run on recorded days of real train data: a rush hour, a last train, a day with alerts and a feed that's down. They never wait on the live feed.
 - No new feature until the current one has been played.
 
