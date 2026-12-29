@@ -4,6 +4,11 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 29, 2026 | Home is at State, Downtown Crossing and Park Street, joined on foot: four rooms, two passages and a kitchen in an old trolley. Getting off at any of the three is coming home | The owner agreed to the plan. They're where the four lines really meet, so changing lines at home works as it does on the T |
+| Dec 29, 2026 | Every Blue Line station gets a fight of its own, built from something real about it | The owner asked whether each one had something unique, and agreed to the list in the plan |
+| Dec 29, 2026 | Home grows a room at a time as lines open, and each line's things go in its own room | The owner's idea. The Blue Line's eleven things already fill State's platform, and home needs somewhere to change lines anyway |
+| Dec 29, 2026 | A room at home is designed finished, then taken apart, so it looks arranged at every step | The owner: what players find shouldn't look thrown in. It should build up into an attractive place |
+| Dec 29, 2026 | The Orange Line's station ideas are in: a fight and something for home at each stop, the Reading Express as the boss, and what the line adds to buy | The owner likes them. They're in the plan, and none are built |
 | Dec 29, 2026 | Every station is one platform with a track along the top of the screen and another along the bottom. This replaces a platform for each direction | The owner's idea after trying the rough version, where you crossed through a tunnel. It's like a real platform with trains on both sides, and nothing has to be split between two places |
 | Dec 29, 2026 | A real alert is on the map, by its station, with the same small sign it has on the notice and the sheet | The owner's idea, so players can find it later. The striped barrier it had didn't say what was wrong, and on the whole map it looked like it was for the stop before |
 | Dec 29, 2026 | The alerts are approved: whoever's on the radio in the booth, the loudspeaker, the signs, the pay card and the elevator | The owner tried them and said they look good |
