@@ -32,9 +32,9 @@
       {"thing": "column-orange", "x": 160, "y": 82},
       {"thing": "column-orange", "x": 300, "y": 82},
       {"thing": "painted-arch", "x": 22, "y": 106},
-      {"thing": "chalk-table", "x": 230, "y": 134},
-      {"thing": "chalk-music", "x": 84, "y": 132},
-      {"thing": "chalk-garden", "x": 386, "y": 132}
+      {"thing": "chalk-table", "x": 230, "y": 102},
+      {"thing": "chalk-music", "x": 84, "y": 92},
+      {"thing": "chalk-garden", "x": 386, "y": 110}
     ]
   },
   "built": {

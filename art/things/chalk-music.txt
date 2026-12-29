@@ -1,8 +1,8 @@
-# Chalk on the floor of the Orange Line's room: where the low platform for the piano is going. It's flat, so everything stands on top
-# of it. A stand-in: the owner hasn't seen it.
+# Chalk on the floor of the Orange Line's room: where the low platform for the piano is going. It's flat, so its spot is its top edge,
+# and everybody inside it stands on it. A stand-in: the owner hasn't seen it.
 # foot: rows below the spot it stands on. rise: it has no shadow of its own.
 
-foot 0
+foot 40
 rise 0
 
 [whole]
