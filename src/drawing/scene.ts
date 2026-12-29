@@ -13,6 +13,7 @@ import { clamp } from '../rules/hits.ts';
 import type { Fight, Growth, Run, Shot, ThingHere } from '../rules/state.ts';
 import { ahead, trackOf } from '../rules/track.ts';
 import { Looming } from './boss.ts';
+import { Routine } from './routine.ts';
 import { Blaze } from './fire.ts';
 import { arrows, fill, filledAt, flood, openings, wading } from './beyond.ts';
 import { dress, hourOf } from './dress.ts';
@@ -67,6 +68,7 @@ export class Scene {
 	#effects: Effects;
 	#growing: Growing;
 	#monsters: Monsters;
+	#routine: Routine;
 	#who: Memory = remember();
 	/** Finds the drawings for a room, if its place has any. */
 	dress: (where: Where, run: Run) => Dress | null = (where, run) => dress(this.art, where, run);
@@ -91,6 +93,7 @@ export class Scene {
 		this.#effects = new Effects(art);
 		this.#growing = new Growing(content, (t) => this.#tall(t));
 		this.#monsters = this.#habits();
+		this.#routine = new Routine(this.#g, art, this.#sprites, content, calm);
 	}
 	#habits(): Monsters { return new Monsters(this.#g, this.#sprites, this.#wardrobe, this.content, this.art.palette, this.calm, (e) => this.#worn(e)); }
 
@@ -122,6 +125,7 @@ export class Scene {
 		this.#effects = new Effects(this.art);
 		this.#growing = new Growing(this.content, (t) => this.#tall(t));
 		this.#monsters = this.#habits();
+		this.#routine = new Routine(this.#g, this.art, this.#sprites, this.content, this.calm);
 		this.#who = Object.assign(remember(), { x: fight.player.x, y: fight.player.y });
 		this.#speed = this.#gone = 0;
 		this.#boss = fight.boss && this.#dressed?.boss ? new Looming(this.#g, this.art.palette, this.#dressed, this.calm) : null;
@@ -154,11 +158,13 @@ export class Scene {
 			}
 			this.#effects.happen(this.#growing.happen(h, fight), hers ? this.#tip(run, fight) : null);
 			this.#monsters.happen(h);
+			this.#routine.happen(h);
 		}
 		if (this.#sold !== null) this.#sold += STEP;
 		this.#effects.step(STEP, p.x);
 		this.#growing.step(fight, STEP);
-		this.#monsters.step(fight, STEP);
+		this.#monsters.step(fight, STEP, run.direction ? -1 : 1);
+		this.#routine.step(STEP);
 		this.#boss?.step(fight, STEP);
 		this.#fire?.step(fight, STEP);
 		this.#growing.dying = this.#growing.dying.filter((d) => d.age < gone(this.#worn(d).sheet.notes));
@@ -184,7 +190,8 @@ export class Scene {
 		const cx = this.#camera + Math.round((Math.random() - 0.5) * shake), tall = room.image.height, cy = (tall > ROOM ? tilt(p.y, fight.bottom, rows, tall) : -drop) + Math.round((Math.random() - 0.5) * shake) + rumble;
 		g.setTransform(1, 0, 0, 1, 0, 0);
 		block(g, '#04161b', 0, 0, columns, rows);
-		if (fight.kind === 'car') { g.setTransform(1, 0, 0, 1, 0, -cy); if (this.#passing) this.#passing.draw(g, columns, this.#gone); else outside(g, columns, fight.open, this.#gone, this.#speed); }
+		const beside = Routine.alongside(fight.alongside), out = () => { if (this.#passing) this.#passing.draw(g, columns, this.#gone, beside); else outside(g, columns, fight.open, this.#gone, this.#speed); };
+		if (fight.kind === 'car') { g.setTransform(1, 0, 0, 1, 0, -cy); out(); }
 		g.setTransform(1, 0, 0, 1, -cx, -cy);
 		block(g, room.above, 0, -60, fight.width, 60);
 		block(g, room.below, 0, tall, fight.width, 60);
@@ -193,7 +200,16 @@ export class Scene {
 		if (this.#dressed) edges(room.image);
 		g.drawImage(room.image, room.from, 0);
 		if (this.#lit > 0 && room.lit) { g.globalAlpha = this.#lit; g.drawImage(room.lit, room.from, 0); if (this.#dressed) edges(room.lit); g.globalAlpha = 1; }
-		this.#monsters.doors(fight, room.image);
+		this.#monsters.doors(fight, room.image, (x, y, wide, high) => {
+			g.save();
+			g.beginPath();
+			g.rect(x, y, wide, high);
+			g.clip();
+			g.setTransform(1, 0, 0, 1, 0, -cy);
+			out();
+			g.restore();
+		});
+		this.#routine.walls(fight, (e) => this.#growing.place(e));
 		if (this.#boss) { const screen = { x: cx, y: cy, width: columns, height: rows }; Object.assign(this.#boss, { at: p, screen }); this.#fire!.screen = screen; this.#fire!.draw(fight); this.#boss.draw(fight, this.#lit, this.#effects.flash.has(fight.boss?.id ?? -1)); }
 		if (atPlatform(fight)) this.#platform(fight, extras, cx);
 		for (const { id, chalk } of this.#plans(run, fight)) if (chalk) this.#put(this.#sprites.still('things', chalk.thing, 'whole', false, run.ready.includes(id) ? 'plain' : 'dim'), chalk.x, chalk.y);
@@ -201,11 +217,13 @@ export class Scene {
 		this.#water(fight, cx, cy);
 		if (fight.kind === 'beyond') arrows(g, openings(this.content, run), this.art.palette[this.#blink(1.5) ? 'y' : 'Y']!);
 		this.#floor(fight);
+		this.#routine.floor(fight);
 		this.#standing(run, fight);
 		this.#fills(fight, 'air');
 		this.#air(run, fight);
 		this.#dark(run, fight, extras, cx, cy);
 		this.#glowing(fight);
+		this.#routine.glow(fight);
 		this.#monsters.cords(fight, (e) => this.#growing.place(e));
 		if (this.#holds) this.#found(run, fight, this.#holds, cx, cy);
 		g.setTransform(1, 0, 0, 1, 0, 0);
@@ -328,7 +346,7 @@ export class Scene {
 		this.#boss?.marks(fight);
 		// A plate in the floor lifts where something is about to climb out.
 		this.#monsters.floor(fight);
-		for (const m of fight.coming) if (!this.#monsters.comes(m)) this.#put(this.#sprites.still('things', 'coming', (m.left > 0.55 ? 'one' : m.left > 0.25 ? 'two' : 'three') + (this.#blink(12) ? 'b' : '')), m.x + (m.left > 0.55 && this.#blink(20) ? 1 : 0), m.y);
+		for (const m of fight.coming) if (!this.#monsters.comes(fight, m)) this.#put(this.#sprites.still('things', 'coming', (m.left > 0.55 ? 'one' : m.left > 0.25 ? 'two' : 'three') + (this.#blink(12) ? 'b' : '')), m.x + (m.left > 0.55 && this.#blink(20) ? 1 : 0), m.y);
 		// One that's about to go off again is still there, and dimmer.
 		for (const { trail } of p.again) for (const at of trail) block(g, '#2f6f9f', at.x - 1, at.y - 1, 3, 2);
 		for (const at of p.trail) block(g, !this.calm && Math.random() < 0.3 ? '#ffffff' : p.charge >= 1 ? palette.y! : '#59b8ff', at.x - 1, at.y - 1, 3, 2);
@@ -362,7 +380,7 @@ export class Scene {
 	/** Everything that stands up, from the back of the room to the front. */
 	#standing(run: Run, fight: Fight): void {
 		const p = fight.player, all: [number, () => void][] = [[p.y, () => this.#you(run, fight)]];
-		for (const t of fight.things) if (!t.fills && !this.art.things[t.kind]!.notes.water) all.push([t.y, () => this.#thing(run, fight, t)]);
+		for (const t of fight.things) if (!t.fills && !this.#routine.hung(t) && !this.art.things[t.kind]!.notes.water) all.push([t.y, () => this.#thing(run, fight, t)]);
 		// What she needs to build with is by whatever she could build now, and never by anything else.
 		for (const { id, x, y } of this.#plans(run, fight)) if (run.ready.includes(id)) all.push([y - 1, () => { this.#shadow(x + BOARDS, y, 26); this.#put(this.#sprites.still('things', 'to-build', 'whole'), x + BOARDS, y); }]);
 		for (const t of this.#stands()) all.push([t.y, () => this.#thing(run, fight, t)]);
@@ -458,6 +476,8 @@ export class Scene {
 		const deep = rooted ? undefined : this.#deep(fight, { x, y }), it = () => {
 			if (e.asleep) g.globalAlpha *= 0.6;
 			this.#put(s, x + jitter, y - hop + (rooted ? 2 : 0));
+			// One that's had its fill still has some of the light in it.
+			if (e.fed) this.#put(this.#sprites.growth(worn, name, this.#growing.left(e), 'lit'), x + jitter, y - hop);
 			if (this.#monsters.fed(fight, e)) this.#put(this.#sprites.growth(worn, name, this.#growing.left(e), 'fed'), x + jitter, y - hop);
 			if (!e.asleep) return;
 			// Its shell is dull, so the soft part of it has to say what it is.
@@ -527,7 +547,7 @@ export class Scene {
 		hole(p.x, p.y - 8, 66 + Math.round(p.charge * 22));
 		hole(p.x + p.dx * 34, p.y - 6 + p.dy * 26, 56);
 		for (const e of fight.growth) if (!e.asleep && !isBoss(this.content, e.kind)) hole(e.x, e.y - 6, note(this.#worn(e).sheet.notes, 'see', 13));
-		for (const [x, y, r] of [...this.#monsters.lights(fight), ...(this.#boss?.lights(fight) ?? [])]) hole(x, y, r);
+		for (const [x, y, r] of [...this.#monsters.lights(fight), ...this.#routine.lights(fight), ...(this.#boss?.lights(fight) ?? [])]) hole(x, y, r);
 		for (const o of [...fight.spits, ...fight.shots]) hole(o.x, o.y, 14);
 		for (const m of fight.coming) hole(m.x, m.y - 3, 24);
 		for (const h of fight.hearts) hole(h.x, h.y, 16);

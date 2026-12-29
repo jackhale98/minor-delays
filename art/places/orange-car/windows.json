@@ -1,1 +1,28 @@
-{"tunnel": [{"strips": [["view-tunnel", "view-tunnel-light"], ["view-tunnel"]], "row": 12, "speed": 1.8}], "open": [], "beside": {}, "hours": {}}
+{
+  "tunnel": [{"strips": [["view-tunnel", "view-tunnel-light"], ["view-tunnel"]], "row": 12, "speed": 1.8}],
+  "open": [
+    {"strips": "far", "row": -4, "speed": 0.21},
+    {"strips": "near", "row": 35, "speed": 1.6}
+  ],
+  "alongside": {"strips": [["view-train"]], "row": 19, "speed": 1},
+  "beside": {
+    "place-forhl": {"far": [["view-homes", "view-homes-lights"]], "near": [["view-rails"]]},
+    "place-grnst": {"far": [["view-homes", "view-homes-lights"]], "near": [["view-rails"]]},
+    "place-sbmnl": {"far": [["view-homes", "view-homes-lights"]], "near": [["view-rails"]]},
+    "place-jaksn": {"far": [["view-homes", "view-homes-lights"]], "near": [["view-rails"]]},
+    "place-rcmnl": {"far": [["view-homes", "view-homes-lights"]], "near": [["view-rails"]]},
+    "place-rugg": {"far": [["view-homes", "view-homes-lights"]], "near": [["view-rails"]]},
+    "place-masta": {"far": [["view-homes", "view-homes-lights"]], "near": [["view-rails"]]},
+    "place-ccmnl": {"far": [["view-flat", "view-flat-lights"]], "near": [["view-rails"]]},
+    "place-sull": {"far": [["view-flat", "view-flat-lights"]], "near": [["view-rails"]]},
+    "place-astao": {"far": [["view-flat", "view-flat-lights"]], "near": [["view-rails"]]},
+    "place-welln": {"far": [["view-flat", "view-flat-lights"]], "near": [["view-rails"]]},
+    "place-mlmnl": {"far": [["view-homes", "view-homes-lights"]], "near": [["view-rails"]]},
+    "place-ogmnl": {"far": [["view-homes", "view-homes-lights"]], "near": [["view-rails"]]}
+  },
+  "hours": {
+    "day": {"sky": "view-sky", "row": 13, "lit": true, "day": true, "dark": 0},
+    "dusk": {"sky": "view-sky", "row": 13, "lit": true, "day": false, "tone": {"N": "O", "g": "a", "m": "a", "M": "o"}, "dark": 0.7},
+    "night": {"sky": "view-stars", "row": 13, "lit": false, "day": false}
+  }
+}

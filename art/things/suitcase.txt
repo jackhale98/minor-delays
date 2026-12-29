@@ -1,0 +1,20 @@
+# A hard case on wheels, left standing. A stand-in: the owner hasn't seen it.
+
+outline k
+foot 2
+
+[whole]
+...GGGGG...
+...G...G...
+...G...G...
+.NNNNNNNNn.
+NNnNNnNNnNn
+NNnNNnNNnNn
+NNnNNnwwnNn
+NNnNNnwwnNn
+NNnNNnNNnNn
+NNnNNnNNnNn
+NNnNNnNNnNn
+nnnnnnnnnnn
+.nnnnnnnnn.
+.KK.....KK.

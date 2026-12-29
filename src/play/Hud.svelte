@@ -25,7 +25,7 @@
 	{:else if game.board.length}
 		<div class="board" bind:offsetHeight={board} bind:offsetWidth={wide}><p class={['wide source', prizes.length && 'two']}><span>{#if prizes.length}<b class="won">{#each prizes as p (p.mark)}<b role="img" aria-label={p.says}>{#if p.growth}<i></i>{/if}{p.mark}</b>{/each}</b>{/if}{game.source}</span><Strip {game} /></p>{#each game.board as row (row.trip)}<p class={{ later: !row.here }}><b class="to"><b class={['track', row.right ? 'below' : 'above']}><i class={{ way: true, right: row.right }}></i></b>{row.to}{#if row.homeward}<Dots rows={KETTLE} label="Toward home" />{/if}</b><span>{row.when}</span><span>{row.here ? '' : row.load}</span><span>{row.cargo}</span></p>{#if row.trip === game.beside}<p class="wide cars">{#each game.cars as car (car.at)}<span><b>{car.name}</b> {car.load}</span>{/each}</p>{/if}{/each}{#if game.safe && game.warning}<p class="wide trouble">{game.warning}</p>{/if}</div>
 	{:else if game.title}
-		<div class={['top', game.boss && 'boss']}><p>{game.title}</p><div class="bar"><i style:width="{game.progress * 100}%"></i></div></div>
+		<div class={['top', game.boss && 'boss']}><p class={{ voice: game.voice }} aria-live="polite">{game.voice || game.title}</p><div class="bar"><i style:width="{game.progress * 100}%"></i></div></div>
 	{/if}
 	<!-- Never over the last thing on the board. -->
 	{#if game.message}<p class="message" style:top={game.board.length ? `max(35%,${board + 12}px)` : null}>{game.message}</p>{/if}
@@ -50,6 +50,8 @@
 	.top p{width:fit-content;margin:0 auto;padding:.1em .6em .2em;background:#04161bd9}
 	.bar{width:13em;height:6px;background:var(--ink);margin:.35em auto 0}
 	.bar i{display:block;height:100%;background:var(--line)}
+	/* Whatever the train has to say goes up on the sign. */
+	.top .voice{background:#0b0d0c;color:var(--amber)}
 	/* A boss is behind its own name, so that's on a plate with its health. */
 	.boss p{width:14em;padding:.1em 0 1em;background:#04161b}
 	.boss .bar{margin-top:-.8em;background:#2b3a3a}

@@ -3,8 +3,9 @@ import type { Behavior, FightContent, Found } from './content.ts';
 import { aloft, HABITS, named, overhead, seeks, turn, twistStep } from './habits.ts';
 import { apart, arc, clamp, die, gift, hit, hurt, say, wake } from './hits.ts';
 import { between, hash, pick, random } from './random.ts';
+import { post } from './routine.ts';
 import type { Growth, Sim, ThingHere } from './state.ts';
-import { beside, clearOf, crash, crosses, edge, keepOut, place, shockAt, thing, WALL } from './surroundings.ts';
+import { beside, clearOf, crash, crosses, edge, keepOut, place, shockAt, thing, under, WALL } from './surroundings.ts';
 import { ahead, trackOf } from './track.ts';
 
 const SHIFT = (s: Sim) => s.content.shifts.kinds[s.run.kind]!;
@@ -61,24 +62,30 @@ const hundredths = (n: number) => Math.round(n * 100) / 100;
 /** How full the room is. A small one doesn't take up a whole place. */
 const crowd = (s: Sim, of: readonly { kind: string; more?: number }[]) => hundredths(of.reduce((sum, { kind, more = 0 }) => sum + (s.content.enemies[kind]!.counts ?? 1) * (1 + more), 0));
 
-/** Which growth could turn up here now, and how likely each is. */
-export function mix(s: Sim): [string, number][] {
+/** Whether there's room for more to turn up. */
+const roomy = (s: Sim) => crowd(s, [...s.fight.growth, ...s.fight.coming]) < 9 + farOut(s) * s.content.shifts.far.crowd;
+
+/** Which growth could turn up here now, and how likely each is. `more` are kinds that turn up here as well as anywhere they usually would. */
+export function mix(s: Sim, more: readonly ({ enemy: string } & Found)[] = []): [string, number][] {
 	const { fight } = s, far = farOut(s);
 	const share = (f: Found) => (((f.minutes ?? 0) <= far || (f.orRide !== undefined && fight.length > f.orRide)) && (f.wait ?? 0) <= fight.waited ? f.share + (f.perMinute ?? 0) * far : 0);
 	const { joins = [], rail } = s.content.rooms[fight.room]!, has = { door: fight.exits.length > 0, rail: !!rail };
 	return Object.entries(s.content.enemies).flatMap(([id, e]): [string, number][] => {
 		if (e.hidden || (e.needs && !has[e.needs]) || (e.most !== undefined && [...fight.growth, ...fight.coming].filter((o) => o.kind === id).length >= e.most)) return [];
-		const weight = [...(e.found[fight.kind] ?? []), ...joins.filter((j) => j.enemy === id)].reduce((sum, f) => sum + share(f), 0);
+		const weight = [...(e.found[fight.kind] ?? []), ...[...joins, ...more].filter((j) => j.enemy === id)].reduce((sum, f) => sum + share(f), 0);
 		return weight > 0 ? [[id, weight]] : [];
 	});
 }
 
-/** How many come up together on a ride. */
-export const swell = (s: Sim): number => Math.round((2.6 + farOut(s) * s.content.shifts.far.wave) * SHIFT(s).growth * s.fight.load);
+/** How many come up together on a ride. If only a share of them do, part of one is a chance of one. */
+export function swell(s: Sim, share = 1): number {
+	const many = (2.6 + farOut(s) * s.content.shifts.far.wave) * SHIFT(s).growth * s.fight.load;
+	return share === 1 ? Math.round(many) : Math.floor(many * share + random(s.run));
+}
 /** A wave: each one gives a moment's warning on the floor before it comes up, away from you but not out of sight. */
 export function wave(s: Sim, count: number): void {
-	const { run, fight } = s, walls = fight.things.filter((t) => t.box), most = 9 + farOut(s) * s.content.shifts.far.crowd;
-	for (let left = count; left > 0 && crowd(s, [...fight.growth, ...fight.coming]) < most;) {
+	const { run, fight } = s, walls = fight.things.filter((t) => t.box);
+	for (let left = count; left > 0 && roomy(s);) {
 		const kind = pick(run, mix(s));
 		if (!kind) return;
 		const { comes = 1, counts = 1 } = s.content.enemies[kind]!;
@@ -91,6 +98,13 @@ export function wave(s: Sim, count: number): void {
 		}
 		fight.coming.push(clearOf(s, { kind, x, y, left: 0.8, ...(comes > 1 && { more: comes - 1 }) }, 10));
 	}
+}
+
+/** One climbs in through an open door. Nothing that hangs from the rail does, and never two that would hold it open. */
+export function climbIn(s: Sim, x: number, y: number, more: readonly ({ enemy: string } & Found)[] = []): void {
+	const { enemies } = s.content, held = [...s.fight.growth, ...s.fight.coming].some((e) => enemies[e.kind]!.holds);
+	const kind = roomy(s) ? pick(s.run, mix(s, more).filter(([id]) => enemies[id]!.needs !== 'rail' && !(held && enemies[id]!.holds))) : undefined;
+	if (kind) s.fight.coming.push({ kind, x: x + between(s.run, -6, 6), y, left: 0.35, ...((enemies[kind]!.comes ?? 1) > 1 && { more: enemies[kind]!.comes! - 1 }) });
 }
 
 /** What each behavior does in a moment: it returns the way it wants to walk, at what speed. */
@@ -260,14 +274,19 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	e.y += e.vy * dt;
 	e.vx *= slow;
 	e.vy *= slow;
-	const to = seeks(s, e) ?? (fight.bait && apart(e, fight.bait) < 170 ? fight.bait : p);
+	// A doorway to hold or something lit to feed on comes before her. In the doorway it still hits whoever's near.
+	const held = post(s, e), lit = fight.things.find((t) => t.by === e.id), spot = held?.at ? null : held ?? (lit && under(lit));
+	const to = spot ?? seeks(s, e) ?? (fight.bait && apart(e, fight.bait) < 170 ? fight.bait : p);
 	let walk: Step = [0, 0], was = 0;
 	if (e.stun > 0) e.stun -= dt;
 	else {
 		const dx = to.x - e.x, dy = to.y - e.y;
 		if (!rushing) turn(s, e, dx, dt);
 		was = Math.hypot(dx, dy);
-		walk = ({ ...BEHAVE, ...HABITS }[behavior.do] as (s: Sim, e: Growth, b: Behavior, dt: number, to: { dx: number; dy: number; d: number }) => Step)(s, e, behavior, dt, { dx, dy, d: was || 1 });
+		if (spot) { const pace = was < 2 ? 0 : ('speed' in behavior ? behavior.speed : 0) * SHIFT(s).speed / was; walk = [dx * pace, dy * pace]; }
+		else walk = ({ ...BEHAVE, ...HABITS }[behavior.do] as (s: Sim, e: Growth, b: Behavior, dt: number, to: { dx: number; dy: number; d: number }) => Step)(s, e, behavior, dt, { dx, dy, d: was || 1 });
+		if (held?.at) walk = [0, 0];
+		if (e.fed) walk = [walk[0] * e.fed, walk[1] * e.fed];
 		if (!rooted) {
 			walk = around(s, e, walk, dt, { dx, dy });
 			e.x += walk[0] * dt;

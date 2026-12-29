@@ -3,7 +3,7 @@ import { art } from '../art/index.ts';
 import { lives } from '../art/places.ts';
 import { mapOf, numbersOf, published, rails, type World } from '../content/index.ts';
 import { boardFor } from '../content/switchboard.ts';
-import type { StationFacts } from '../content/types.ts';
+import type { StationFacts, Try } from '../content/types.ts';
 import { Scene, type TrainHere } from '../drawing/scene.ts';
 import type { TrainId } from '../drawing/trains.ts';
 import { bossOf, seen, vigor } from '../rules/boss.ts';
@@ -89,7 +89,8 @@ const HINTS = {
 	brake: 'Stand still when the train brakes.',
 	tunnel: 'Walk off the end into the tunnel.',
 	asleep: 'Dashing wakes the growth.',
-	fire: 'Get in the water.'
+	fire: 'Get in the water.',
+	screen: 'Dash into the screens.'
 } as const;
 type Hint = keyof typeof HINTS;
 /** What's left to do at home once the nests are gone. */
@@ -161,7 +162,7 @@ export class Game extends Made {
 	/** Where she'd be walking to, and when a train goes that way instead. */
 	walk = $state<{ way: 0 | 1; to: string; homeward: boolean; when: string } | null>(null);
 	#settling: ReturnType<typeof setTimeout> | undefined;
-	#message = 0; #newsLeft = 0;
+	#message = 0; #newsLeft = 0; #voiceLeft = 0;
 	#switches: Switches | null = null;
 	#before = 0; #owed = 0;
 	/** Milliseconds added to the platform's time by skipping the wait, and to the real time when trying another hour. */
@@ -197,7 +198,7 @@ export class Game extends Made {
 	readonly map = new WallMap(this.#lines, this.home);
 	dots = $state<OnMap[]>([]); ways = $state<{ to: string; when: string }[]>([]);
 	/** What's on screen during a fight. */
-	title = $state(''); progress = $state(0); /** Trouble at this station, or on the whole line, for the sign. */ warning = $state(''); message = $state(''); hint = $state(''); /** What she's just found, where there's no other screen to say it on. */ news = $state(''); board = $state<BoardLine[]>([]); /** The two cars at the doorways, or the ones to choose from at a stop, from left to right. */ cars = $state<Car[]>([]); closed = $state(false); first = $state('');
+	title = $state(''); /** What the train has to say. */ voice = $state(''); progress = $state(0); /** Trouble at this station, or on the whole line, for the sign. */ warning = $state(''); message = $state(''); hint = $state(''); /** What she's just found, where there's no other screen to say it on. */ news = $state(''); board = $state<BoardLine[]>([]); /** The two cars at the doorways, or the ones to choose from at a stop, from left to right. */ cars = $state<Car[]>([]); closed = $state(false); first = $state('');
 	/** Whether the title is a boss's name, and whether what's about to hit runs all along the floor, which the buttons would be in the way of. */
 	boss = $state(false); sweeping = $state(false);
 	/** The next train each way, if she can skip to it, and how many skips she has. */
@@ -477,6 +478,19 @@ export class Game extends Made {
 	}
 	#pairs = 0;
 
+	/** For testing: straight onto a train somewhere that only goes one stop. */
+	readonly tries = this.world.tries ?? [];
+	hop({ line, from, way }: Try): void {
+		const { weapon } = this.save, { numbers } = this.content.fleets[line]!, [first, last] = numbers.at(-1)!.map(Number) as [number, number], car = first + Math.floor(Math.random() * ((last - first) / 2 - 3)) * 2, seed = Math.floor(Math.random() * 2 ** 31);
+		this.#moved = 0;
+		const shift = Shift.start(this.content, { ...this.#today(line, from), seed, weapon, line: this.world.home.line, home: this.home, lit: [this.home], alerts: [], lights: false }), { run } = shift;
+		run.at = stand(run.lines, line, from, way);
+		run.phase = 'boarding';
+		this.#fresh(shift);
+		const to = this.#stations[this.#stations.indexOf(from) + (way ? 1 : -1)]!, trip = `try-${seed}`;
+		shift.board({ trip, service: trip, direction: way, to, load: 'busy', loads: Array<string>(6).fill('busy'), cars: Array.from({ length: 6 }, (_, i) => `${car + i}`) }, this.#hops(way, this.#now, to));
+		this.#go();
+	}
 	/** For testing: home on her first night, back from her first trip, a few pieces in, or with all there is. */
 	settle(so: 'first' | 'trip' | 'some' | 'all'): void {
 		const { weapon, seen, quiet } = this.save, all = so === 'all', house = this.#stations.indexOf(this.home), many = { first: 1, trip: 2, some: 4, all: Infinity }[so];
@@ -648,6 +662,7 @@ export class Game extends Made {
 		} else if (this.#beyond) input.overhead = this.#under();
 		if (this.#message > 0 && (this.#message -= STEP) <= 0) this.message = '';
 		if (this.#newsLeft > 0 && (this.#newsLeft -= STEP) <= 0) this.news = '';
+		if (this.#voiceLeft > 0 && (this.#voiceLeft -= STEP) <= 0) this.voice = '';
 		shift.step(input);
 		this.#trial?.step(STEP);
 		const fight = run.fight!;
@@ -657,8 +672,12 @@ export class Game extends Made {
 		for (const h of fight.happened) {
 			this.#sounds.play(h.type === 'lit' || h.type === 'steady' ? 'win' : h.type);
 			if (h.type === 'warning') { this.#music.makeRoom(BRAKES); this.#say(`Brakes! ${run.direction ? '›››' : '‹‹‹'}`, 1.4); }
+			if (h.type === 'voice') { this.voice = h.says; this.#voiceLeft = 3; }
+			if (h.type === 'nears') this.#music.makeRoom(BRAKES);
 			// She's learned it only if she'd been told, not from being thrown the first time.
-			if (h.type === 'brake' && this.#shown === 'brake') this.#learned('brake');
+			if ((h.type === 'brake' || h.type === 'nears') && this.#shown === 'brake') this.#learned('brake');
+			if (h.type === 'fed' && !this.#shown) this.#teach('screen');
+			if (h.type === 'flash' && this.#shown === 'screen' && fight.player.dashing > 0) this.#learned('screen');
 			if (h.type === 'burn' && this.#shown === 'fire' && fromWater({ content: this.content, fight }, fight.player) <= 0) this.#learned('fire');
 			if (h.type === 'hit' && this.#shown === 'stop' && this.#upFor > 1.5 && moved && fight.player.still > 0) this.#learned('stop');
 			// Kept straight away, in case the page is closed during the celebration.
@@ -991,7 +1010,7 @@ export class Game extends Made {
 		this.#rowsAt = -Infinity;
 		this.#rest = 0;
 		this.#exits = { down: false, up: false };
-		Object.assign(this, { board: [], cars: [], beside: '', closed: false, first: '', title: '', message: '', news: '', skippable: [], progress: 0 });
+		Object.assign(this, { board: [], cars: [], beside: '', closed: false, first: '', title: '', voice: '', message: '', news: '', skippable: [], progress: 0 });
 		this.#forget();
 	}
 	#forget(): void { this.hint = ''; this.#shown = null; }

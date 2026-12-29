@@ -1,7 +1,6 @@
-# What goes by the windows under downtown: black riveted steel, braced at the top, and the other track. A stand-in: the owner hasn't
-# seen it.
-# Drawn from "Downtown Crossing Northbound MBTA Orange Line Platform, August 2025" on Wikimedia Commons. What goes by where the line
-# is in the open isn't drawn yet.
+# What goes by the windows under downtown: black riveted steel, braced at the top, and the other track.
+# Drawn from "Downtown Crossing Northbound MBTA Orange Line Platform, August 2025" on Wikimedia Commons. Where the line is in the
+# open, it's open.txt.
 
 [view-tunnel]
 jjjjjjjjjjqjjjjjkjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjqjjjjjkjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj

@@ -2,6 +2,7 @@ import type { Frame, Palette } from '../art/grids.ts';
 import { compose, type Composed, type Lamp, type Layout, type Shades, type Sun } from '../art/places.ts';
 import type { Hour, Layer, Windows } from '../art/views.ts';
 import type { RoomKind } from '../rules/content.ts';
+import { PASSING } from '../rules/routine.ts';
 import type { Opening } from './beyond.ts';
 import { block, type Canvas, dice, letter, stamp } from './paint.ts';
 import { blank } from './sprites.ts';
@@ -198,6 +199,8 @@ export function paintRoom(w: Where, palette: Palette, dress?: Dress | null, scra
 	return { image: make(false), lit: w.kind === 'station' ? make(true) : null, above: w.kind === 'car' ? '#0f303a' : outside ? '#0a2b3a' : '#12343d', below: w.kind === 'car' ? DARK.deep : w.kind === 'tunnel' ? '#17303a' : '#1d3f49', lamps: [], from, over };
 }
 
+/** How many cars of the other train go by, and how long they all take. */
+const OTHER = { cars: 5, lasts: PASSING };
 /** What goes by a car's windows. Each piece is painted once for the hour it is, and then only moved along. */
 export class Passing {
 	readonly #pieces = new Map<string, HTMLCanvasElement>();
@@ -212,7 +215,7 @@ export class Passing {
 	/** Its top row carries on up to the ceiling. */
 	#put(g: Canvas, image: HTMLCanvasElement, x: number, y: number, up: boolean): void { if (up && y > 0) g.drawImage(image, 0, 0, image.width, 1, x, 0, image.width, y); g.drawImage(image, x, y); }
 	/** `gone` is how far the train has come. */
-	draw(g: Canvas, columns: number, gone: number): void {
+	draw(g: Canvas, columns: number, gone: number, beside: number | null = null): void {
 		const { hour, windows } = this;
 		g.save();
 		g.beginPath();
@@ -223,7 +226,16 @@ export class Passing {
 			const all = typeof strips === 'string' ? (windows.beside[this.station] ?? Object.values(windows.beside)[0]!)[strips] : strips, images = all.map((names) => this.#piece(names, hour ? hour.day : true)), wide = images[0]!.width + apart, off = Math.round(gone * speed);
 			for (let i = Math.floor(off / wide); i * wide < off + columns; i++) this.#put(g, images[((i % images.length) + images.length) % images.length]!, i * wide - off, row, !hour);
 		}
+		if (beside !== null) this.#beside(g, columns, beside);
 		g.restore();
+	}
+	/** A train on the next track, and `gone` is how many seconds it's been going by, less than nothing if it's going left. It has a first car and a last. */
+	#beside(g: Canvas, columns: number, gone: number): void {
+		const { alongside: layer } = this.windows;
+		if (!layer || typeof layer.strips === 'string') return;
+		// As light inside as it ever is, so it looks the same at any hour.
+		const cars = layer.strips.map((names) => this.#piece(names, true)), wide = cars[0]!.width, long = OTHER.cars * wide, x = -long + Math.abs(gone) / OTHER.lasts * (columns + long);
+		for (let i = 0; i < OTHER.cars; i++) { const at = Math.round(x + i * wide); if (at > -wide && at < columns) g.drawImage(cars[i % cars.length]!, gone > 0 ? at : columns - at - wide, layer.row); }
 	}
 }
 

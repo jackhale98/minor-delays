@@ -16,6 +16,6 @@ export interface Hour {
 /** What's a long way off, and what's just past the fence. Each is a list of drawings on top of each other. */
 export interface Beside { far: string[][]; near: string[][] }
 /** A line's windows.json. Layers go from the farthest to the nearest. */
-export interface Windows { tunnel: Layer[]; open: Layer[]; /** What's beside the tracks nearest to each station. A quiet ride goes by it too. */ beside: Record<string, Beside>; hours: Record<string, Hour> }
+export interface Windows { tunnel: Layer[]; open: Layer[]; /** A train going by on the next track. */ alongside?: Layer; /** What's beside the tracks nearest to each station. A quiet ride goes by it too. */ beside: Record<string, Beside>; hours: Record<string, Hour> }
 /** Every drawing it could call for. */
-export const passing = (w: Windows): string[] => [...[...w.tunnel, ...w.open].flatMap(({ strips }) => (typeof strips === 'string' ? [] : strips.flat())), ...Object.values(w.beside).flatMap((b) => [...b.far, ...b.near].flat()), ...Object.values(w.hours).map((h) => h.sky)];
+export const passing = (w: Windows): string[] => [...[...w.tunnel, ...w.open, ...(w.alongside ? [w.alongside] : [])].flatMap(({ strips }) => (typeof strips === 'string' ? [] : strips.flat())), ...Object.values(w.beside).flatMap((b) => [...b.far, ...b.near].flat()), ...Object.values(w.hours).map((h) => h.sky)];
