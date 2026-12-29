@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "site": "node scripts/site.mjs",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test": "vitest run --dir tests --testTimeout 60000",
     "line": "node scripts/make-line.mjs",

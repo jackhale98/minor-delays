@@ -4,6 +4,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 29, 2026 | The game moves to `delay.standclear.org`, and Cloudflare publishes it from the repository | The owner's idea. It works the way Stand Clear does, passkeys can be shared, and there's a link to try for each branch. The GitHub address stays until saves can move across |
 | Dec 29, 2026 | Standing Water makes the dry floor go live instead of the water, so the puddles are the only safe place. Its arms go off the edges of the screen, and they're what hits you | The owner's notes. Everyone who reaches it is wearing the boots, so live water was no threat, and the arms hitting you didn't look like its own. It has to be clear that this is current you aren't safe from |
 | Dec 29, 2026 | When a station gets its place to explore, everything to find there moves into it and is part of how it's built | The owner asked for it to be remembered. Items on a platform are only there until then |
 | Dec 29, 2026 | The crew case for tools, the cardboard signs on things for home, and her holding up a tool she's found go in | The owner said yes after seeing them. A tool and something for home have to be told apart from across a platform |
@@ -112,7 +113,6 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 ## Still open
 
 - Two clocks: menus on the platform hold the next train for up to two minutes. Rides play at about three times life speed, using the real train's live times, read again at every stop. It's in the feel test to try.
-- The web address people will use. Suggested: `delays.standclear.org`. Settle it before telling people about the game, because saves and passkeys don't move between addresses.
 - What the surroundings do on the lines after the Blue Line.
 - Whether a skip works on the way home too. Suggested: yes. The owner can try it that way first.
 - What else tickets buy, besides a ride to a zone. The plan has a suggestion.

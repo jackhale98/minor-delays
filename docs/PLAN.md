@@ -637,10 +637,13 @@ You scroll along a train car, and she walks with you. Stop, and she fires. The o
 
 ## Hosting and accounts
 
-GitHub Pages can host the whole game free, from a public repository. It only serves files, so your other Cloudflare apps aren't affected.
+The game is moving to `delay.standclear.org`. Cloudflare publishes it straight from this repository, the way it does Stand Clear (`wrangler.jsonc`, `npm run site`). The site is only files, and Cloudflare doesn't count those toward the account's daily allowance.
 
-- **Pick the final web address before telling people about the game.** The front page is up at the GitHub address for now, because the owner asked for it. Saves and passkeys belong to an address and don't move with the game, so whoever plays before the move starts over. Everything under `jackhale98.github.io` also shares one storage area.
-- **Use a Stand Clear address**, such as `delays.standclear.org`. GitHub Pages supports this, and it lets Stand Clear passkeys work in the game after a small change to Stand Clear's sign-in server.
+- **The GitHub address stays up until saves can move.** Saves belong to an address. The old page has to hand its save to the new one before it sends anybody there. A game on a Home Screen keeps its own save, so it needs a short code to copy across.
+- **Don't tell people about the game until it has moved.**
+- **Every branch gets its own link to try,** so the owner can play something before it goes in. Anyone with the link can open it.
+- **Stand Clear's passkeys can work in the game,** because it's under the same domain. Stand Clear's sign-in server needs a small change first.
+- **Timetables are refreshed whenever main is published.** GitHub still does it every Monday too. Cloudflare needs a build link for GitHub to call on Mondays before the GitHub address goes.
 - **Sync stays small.** The game saves on the device and sends one save at the end of a shift, so it barely touches the Cloudflare allowance.
 - **Shift reports.** Every finished shift already makes a short report: weapon, powers offered and taken, what cost health, how far it got. The bots make the same ones. Sending them is separate from accounts, so it can start before sync does:
   - One report per shift, with no account, name, device or exact time in it, and a switch in the settings to turn it off.
