@@ -275,6 +275,16 @@ describe('a belt in the floor', () => {
 	const beside = ({ s, here }: ReturnType<typeof at<'carries'>>) => { const { x } = middle(here), y = [...Array(200).keys()].map((n) => n / 2 + f(s).top + 4).find((y) => f(s).arena.every(({ part }) => part.do !== 'carries' || y < part.box[1] || y > part.box[3]))!; return { x, y }; };
 	/** With nothing else about, but a nest a long way off, so it isn't over. */
 	const alone = () => { const all = at('carries'); for (const e of f(all.s).growth) Object.assign(e, { x: 20, y: f(all.s).top + 4, health: 1e6 }); all.s.run.health = all.s.run.full; return all; };
+	test('it carries her all the way, whichever part of it she stands on, and nothing in the room stops her', () => {
+		const { s } = at('carries');
+		light(s);
+		for (const { part } of f(s).arena) if (part.do === 'carries') for (let y = part.box[1] + 1; y < part.box[3]; y += 3) {
+			const [l, , r] = part.box;
+			place(s, part.way > 0 ? l + 2 : r - 2, y);
+			run(s, (r - l) / part.speed + 0.5);
+			expect(part.way > 0 ? f(s).player.x - r : l - f(s).player.x).toBeGreaterThan(-1);
+		}
+	});
 	test('there\'s one each way', () => expect(at('carries').room.arena!.map((p) => p.do === 'carries' && p.way).sort()).toEqual([-1, 1]));
 	test('carries her along at its own speed, and lets her stand still', () => {
 		const all = alone(), { s, here } = all, { part } = here, on = middle(here);
@@ -456,7 +466,8 @@ describe('what\'s wrong with a file', () => {
 	test.each<[string, Partial<Room>, string]>([
 		['a belt that runs into the wall', { arena: [{ ...belt, box: [10, belt.box[1], belt.box[2], belt.box[3]] }] }, 'past each end'],
 		['a nest on a belt', { nests: { ...other.nests!, at: other.nests!.at!.map(() => ({ x: belt.box[0] + 40, y: belt.box[1] + 9 })) } }, 'a nest is on its belt'],
-		['something solid on a belt', { things: [{ thing: SOLID, x: belt.box[0] + 90, y: belt.box[1] + 9 }] }, 'in the way of its belt']
+		['something solid on a belt', { things: [{ thing: SOLID, x: belt.box[0] + 90, y: belt.box[1] + 9 }] }, 'in the way of its belt'],
+		['something solid near enough to a belt to stop her on it', { things: [{ thing: SOLID, x: belt.box[0] + 90, y: belt.box[3] + fightContent.things[SOLID]!.size + 3 }] }, 'in the way of its belt']
 	])('%s', (_, more, says) => expect(checkBelt(more).join('\n')).toContain(says));
 	const [far, oval] = Object.entries(fightContent.rooms).find(([, r]) => r.arena?.some((p) => p.do === 'laps' && p.gate))!, laps = oval.arena!.find((p) => p.do === 'laps') as Part<'laps'>;
 	test.each<[string, Partial<Part<'laps'>['gate']>, string]>([

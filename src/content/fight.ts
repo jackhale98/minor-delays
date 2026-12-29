@@ -157,7 +157,8 @@ function arenaProblems(c: FightContent, r: Room, part: ArenaPart): string[] {
 			// Growth and she both need somewhere to get off.
 			...(left < BESIDE || right > r.width - BESIDE || top < r.top || bottom > r.bottom ? [`its belt needs ${BESIDE} pixels of floor past each end.`] : []),
 			...there.filter((at) => on(at, at.what === 'a nest' ? clear : 0)).map(({ what }) => `${what} is on its belt.`),
-			...r.things.filter((t) => !t.box && t.thing && c.things[t.thing]?.solid && on(t, t.size ?? c.things[t.thing]!.size)).map((t) => `its ${t.thing} is in the way of its belt.`)
+			// Nor may it carry her up against anything, and hold her there.
+			...r.things.filter((t) => !t.box && t.thing && c.things[t.thing]?.solid && on(t, (t.size ?? c.things[t.thing]!.size) + clear)).map((t) => `its ${t.thing} is in the way of its belt.`)
 		];
 	}
 	// It's drawn from the front, so the way through it has to come toward you.
