@@ -1,4 +1,4 @@
-import { isBoss } from '../rules/boss.ts';
+import { inTime, isBoss, toWater } from '../rules/boss.ts';
 import type { FightContent, Use } from '../rules/content.ts';
 import { lay, OTHER, reach, WAYS } from '../rules/layout.ts';
 
@@ -78,6 +78,9 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 		if (place.boss && known(c.enemies, place.boss, where, 'enemy')) {
 			if (!isBoss(c, place.boss)) say(`${where}: ${place.boss} isn't a boss.`);
 			for (const r of ends) if (!c.rooms[r]!.lair) say(`${where}: its boss has nowhere to be. ${r} needs a "lair".`);
+			// Fire leaves only the water to stand in, so there has to be some, and near enough.
+			const b = c.enemies[place.boss]!.behavior, fires = b.do === 'boss' ? b.stages.flatMap(({ turns }) => turns.flat()).filter((part) => part.do === 'fire') : [];
+			for (const r of ends) if (fires.length) { const far = toWater(c, c.rooms[r]!); if (far === Infinity) say(`${where}: its boss sets the floor on fire, and ${r} has no water to stand in.`); else if (fires.some((part) => !inTime(c, c.rooms[r]!, part))) say(`${where}: it's ${far.toFixed(1)} seconds to the water from the far end of ${r}, so its boss's fire needs a longer warning.`); }
 		}
 		const all = reach(place, c.barriers, got);
 		for (const r of ids) if (!all.has(r)) say(`${where}: she could never get to ${r}, with every tool there's a way to get.`);

@@ -49,6 +49,6 @@
   "flooded-well": {
     "width": 520, "floor": ["floor"],
     "bays": [["arch"], ["brick"], ["shaft"], ["arch"], ["brick-two"], ["arch"]],
-    "also": [{"draw": "bulb", "x": 116, "y": 9}, {"draw": "bulb", "x": 478, "y": 9}]
+    "also": [{"draw": "cut-wires", "x": 62, "y": 0}, {"draw": "cut-wires", "x": 372, "y": 0}, {"draw": "bulb", "x": 116, "y": 9}, {"draw": "bulb", "x": 478, "y": 9}]
   }
 }

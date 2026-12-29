@@ -6,14 +6,19 @@ import { checkFight } from '../src/content/fight.ts';
 import { fightContent as published, REAL } from '../src/content/index.ts';
 import { withBosses } from '../src/play/trial.ts';
 import { beaten, burnt, goIn, leaveRoom, spot } from '../src/rules/beyond.ts';
-import { awake, body, bossIn, bossMark, bossOf, seen, vigor, worth } from '../src/rules/boss.ts';
+import { awake, body, bossIn, bossMark, bossOf, seen, vigor, walk, worth } from '../src/rules/boss.ts';
 import { checkGrowth } from '../src/art/check.ts';
 import { art } from '../src/art/index.ts';
 import { dress } from '../src/drawing/dress.ts';
 import type { Where } from '../src/drawing/rooms.ts';
+import { armsOf, type Arm } from '../src/art/arms.ts';
+import type { Notes } from '../src/art/grids.ts';
+import { type Pose, reach, STILL as AT_REST } from '../src/drawing/arms.ts';
+import { armFor, type Blow, under } from '../src/drawing/boss.ts';
+import { toEnd } from '../src/play/trial.ts';
 import type { Behavior, Beyond, Door, FightContent, Room, Way } from '../src/rules/content.ts';
 import { Shift } from '../src/rules/shift.ts';
-import { inside } from '../src/rules/surroundings.ts';
+import { fromWater, inside, rim } from '../src/rules/surroundings.ts';
 import { Careful } from './careful.ts';
 import { did, f, line, places, run, start, stations, STILL } from './rules.ts';
 
@@ -21,6 +26,8 @@ import { did, f, line, places, run, start, stations, STILL } from './rules.ts';
 const fightContent = withBosses(published);
 const [ID, PLACE] = Object.entries(fightContent.beyond).find(([id]) => bossOf(fightContent, id))!, END = Object.keys(PLACE.rooms).find((r) => fightContent.rooms[r]!.fits === 'end')!, KIND = bossOf(fightContent, ID)!, MARK = bossMark(ID, KIND);
 const { behavior, health: FULL } = fightContent.enemies[KIND]!, IT = behavior as Extract<Behavior, { do: 'boss' }>, STAGES = IT.stages.map((_, i) => i);
+/** Each stage with a fire in it, and the turn it's in. */
+const FIRES = STAGES.flatMap((stage) => IT.stages[stage]!.turns.flatMap((turn, n) => { const fire = turn.find((part) => part.do === 'fire'); return fire ? [{ stage, n, turn, fire }] : []; }));
 const had = Object.keys(fightContent.tools).filter((id) => fightContent.tools[id]!.from), BOOTS = had.find((id) => fightContent.tools[id]!.gives.boots)!, TOOLS = [null, ...Object.keys(fightContent.tools).filter((id) => !fightContent.tools[id]!.hidden)];
 const [WAY] = Object.entries(PLACE.rooms[END]!).find(([, d]) => d.to && !d.by)! as [Way, Door], PUSH = { x: WAY === 'left' ? -1 : 1, y: 0 };
 
@@ -96,7 +103,8 @@ describe('waking it', () => {
 
 describe('fighting it', () => {
 	const hits = (s: Shift, seconds: number) => { const c = new Careful(0.3); let n = 0; for (let t = 0; t < seconds * 60; t++) { body(f(s))!.health = FULL * (IT.stages[f(s).boss!.stage]!.from - 0.001); s.run.health = s.run.full; s.step(c.input(s)); n += did(f(s).happened, 'hurt'); } return n; };
-	test.each(STAGES.flatMap((stage) => [BOOTS, null].map((tool) => [stage + 1, tool ? 'the boots' : 'nothing', stage, tool] as const)))('someone who only walks can get out of the way of everything in stage %i, with %s', (_, __, stage, tool) => {
+	// Once its water goes live, there's nowhere to be without the boots.
+	test.each(STAGES.flatMap((stage) => [BOOTS, ...(IT.stages[stage]!.turns.flat().some((part) => part.do === 'surge') ? [] : [null])].map((tool) => [stage + 1, tool ? 'the boots' : 'nothing', stage, tool] as const)))('someone who only walks can get out of the way of everything in stage %i, with %s', (_, __, stage, tool) => {
 		const s = up(stage, { tool });
 		run(s, 0.1);
 		expect(f(s).boss!.stage).toBe(stage);
@@ -138,12 +146,13 @@ describe('fighting it', () => {
 	}, 60_000);
 	test('live water charges her with the boots on, and hurts without', () => {
 		const wet = (tool: string | null) => {
-			const s = up(0, { tool }), pool = f(s).things.find((t) => fightContent.things[t.kind]!.wet)!;
-			Object.assign(f(s), { boss: { ...f(s).boss!, doing: 'turn', turn: IT.stages[0]!.turns.findIndex((t) => t[0]!.do === 'surge'), since: 0, done: 0 } });
+			const [stage, turn] = STAGES.flatMap((i) => IT.stages[i]!.turns.flatMap((t, n): [number, number][] => (t.some((part) => part.do === 'surge') ? [[i, n]] : [])))[0]!, s = up(0, { tool }), pool = f(s).things.find((t) => fightContent.things[t.kind]!.wet)!;
+			body(f(s))!.health = FULL * IT.stages[stage]!.from;
+			Object.assign(f(s), { boss: { ...f(s).boss!, stage, doing: 'turn', turn, since: 0, done: 0 } });
 			Object.assign(f(s).player, { x: pool.x, y: pool.y, charge: 0, safe: 0 });
 			expect(inside(pool, f(s).player)).toBe(true);
 			let hurt = 0, charged = false;
-			for (let i = 0; i < 60 * 2 && !hurt; i++) { Object.assign(f(s).player, { x: pool.x, y: pool.y }); s.step(STILL); hurt = s.run.log.hurtBy[pool.kind] ?? 0; charged ||= f(s).player.charge === 1; }
+			for (let i = 0; i < 60 * 5 && !hurt; i++) { Object.assign(f(s).player, { x: pool.x, y: pool.y }); s.step(STILL); hurt = s.run.log.hurtBy[pool.kind] ?? 0; charged ||= f(s).player.charge === 1; }
 			return [hurt > 0, charged];
 		};
 		expect(wet(BOOTS)[1]).toBe(true);
@@ -185,7 +194,131 @@ describe('fighting it', () => {
 	});
 });
 
+describe('its fire', () => {
+	/** Up, with a fire just starting, and her somewhere. */
+	const lit = ({ stage, n }: typeof FIRES[number], at: { x: number; y: number }, more: More = {}) => {
+		const s = up(0, more);
+		body(f(s))!.health = FULL * IT.stages[stage]!.from;
+		Object.assign(f(s).boss!, { stage, doing: 'turn', turn: n, since: 0, done: 0, marks: [], alone: false });
+		Object.assign(f(s).player, { ...at, safe: 0 });
+		return s;
+	};
+	const burning = (s: Shift) => f(s).boss!.marks.some((m) => m.do === 'fire' && m.left <= 0), dry = (s: Shift, at = f(s).player) => fromWater({ content: fightContent, fight: f(s) }, at) > 0;
+	const spots = Array.from({ length: 11 }, (_, i) => 16 + i * 48).flatMap((x) => [72, 92, 112, 132, 152, 170].map((y) => ({ x, y })));
+	test('burns wherever it\'s dry, up to the edge of the water and no further', () => {
+		const got = { hurt: 0, safe: 0 };
+		for (const at of [...spots, ...f(up()).things.filter((t) => fightContent.things[t.kind]!.wet).flatMap((t) => [...rim(t), ...rim({ ...t, size: t.size + 4 })].filter((_, i) => i % 6 === 0))].filter(({ y }) => y > 71 && y < 171)) {
+			const s = lit(FIRES[0]!, at);
+			for (let i = 0; i < 60 * 5 && !burning(s); i++) { Object.assign(f(s).player, { ...at, safe: 1 }); s.step(STILL); }
+			Object.assign(f(s).player, { ...at, safe: 0 });
+			s.step(STILL);
+			const { player } = f(s);
+			// She's been kept out of whatever's solid, so it goes by where she really is.
+			expect([at, did(f(s).happened, 'hurt')]).toEqual([at, dry(s, player) ? 1 : 0]);
+			expect(s.run.log.hurtBy).toEqual(dry(s, player) ? { [`${KIND}/fire`]: 1 } : {});
+			got[dry(s, player) ? 'hurt' : 'safe']++;
+		}
+		expect(Math.min(got.hurt, got.safe)).toBeGreaterThan(20);
+	}, 60_000);
+	test('she can walk to the water from anywhere in the room, however late in the fight it is', () => {
+		const soonest = FIRES.reduce((a, b) => (b.fire.warns < a.fire.warns ? b : a));
+		for (const at of spots) {
+			const s = lit(soonest, at), pool = f(s).things.filter((t) => fightContent.things[t.kind]!.wet).flatMap((t) => rim({ ...t, size: t.size - 2 }));
+			// It takes her a moment to see it, and then she goes straight there.
+			for (let i = 0; i < 60 * (soonest.fire.warns + soonest.fire.burns); i++) {
+				const p = f(s).player, to = pool.reduce((a, b) => (walk(p, b) < walk(p, a) ? b : a)), d = Math.hypot(to.x - p.x, to.y - p.y) || 1;
+				s.step(i < 20 || !dry(s) ? STILL : { x: (to.x - p.x) / d, y: (to.y - p.y) / d });
+				expect([at, s.run.log.hurtBy]).toEqual([at, {}]);
+			}
+		}
+	}, 60_000);
+	test.each(FIRES.map((fire) => [fire.stage + 1, fire] as const))('from any puddle, she can get out of the way of what comes after it in stage %i', (_, fire) => {
+		for (const t of f(up()).things.filter((t) => fightContent.things[t.kind]!.wet)) {
+			const s = lit(fire, t), c = new Careful(0.3);
+			for (let i = 0; i < 60 * 8 && f(s).boss!.doing === 'turn'; i++) s.step(c.input(s));
+			expect([t.x, s.run.log.hurtBy]).toEqual([t.x, {}]);
+		}
+	}, 60_000);
+	test('the first in a fight has a longer warning, with nothing else going on', () => {
+		for (const stage of new Set(FIRES.map((fire) => fire.stage))) {
+			const s = up(stage), all = FIRES.filter((fire) => fire.stage === stage);
+			const next = () => { for (let i = 0; i < 60 * 90; i++) { body(f(s))!.health = FULL * (IT.stages[stage]!.from - 0.001); f(s).player.safe = 1e6; s.step(STILL); const mark = f(s).boss!.marks.find((m) => m.do === 'fire'); if (mark) return mark; } throw new Error('It never lit one.'); };
+			const first = next(), { warns, first: longer } = all[0]!.fire;
+			expect(first.of).toBe(longer);
+			expect(longer).toBeGreaterThan(warns + 0.5);
+			// Whatever the last blow set off is over in a moment.
+			let live = false;
+			for (let i = 0; i < 60 * 10 && f(s).boss!.doing === 'turn'; i++) { s.step(STILL); live ||= i > 30 && f(s).things.some((t) => t.live !== null); expect(f(s).boss!.marks.filter((m) => m.do !== 'fire')).toEqual([]); }
+			expect(live).toBe(false);
+			expect(next().of).toBe(warns);
+		}
+	}, 60_000);
+	test('it\'s only fire in the first stage, and after that the water goes live a good while later', () => {
+		expect(FIRES.map((fire) => fire.stage)).toEqual(STAGES);
+		expect(FIRES[0]!.turn).toHaveLength(1);
+		for (const { turn, fire } of FIRES.slice(1)) for (const part of turn) if (part.do === 'surge') expect(part.at + part.warns).toBeGreaterThan(fire.at + fire.warns + 0.9);
+	});
+	test('it burns growth too, unless that\'s in the water', () => {
+		const s = lit(FIRES[0]!, { x: 100, y: 150 }), pool = f(s).things.find((t) => fightContent.things[t.kind]!.wet)!, kind = Object.keys(fightContent.enemies).find((id) => fightContent.enemies[id]!.behavior.do === 'spit')!, from = f(s).growth[0]!;
+		const [wet, not] = [{ x: pool.x, y: pool.y }, { x: 440, y: 150 }].map((at, i) => ({ ...structuredClone(from), id: 9000 + i, kind, ...at, health: 50, full: 50 }));
+		f(s).growth.push(wet!, not!);
+		for (let i = 0; i < 60 * 5 && !burning(s); i++) { f(s).player.safe = 1e6; f(s).shots = []; Object.assign(wet!, { x: pool.x, y: pool.y, stun: 1, health: 50 }); Object.assign(not!, { x: 440, y: 150, stun: 1, health: 50 }); s.step(STILL); }
+		expect([wet!.health, not!.health < 50]).toEqual([50, true]);
+	});
+});
+
+describe('its arms', () => {
+	const { notes, rows } = art.places[fightContent.rooms[END]!.theme!]![KIND]!, arms = armsOf(notes), room = fightContent.rooms[END]!, at = { x: room.lair!.x - Number(notes.root![0]), y: room.lair!.y - Number(notes.root![1]) };
+	const strike = (x: number): Blow => ({ do: 'strike', x, y: 140, reach: 28, left: 0.9, of: 0.9 }), sweep = (speed: number): Blow => ({ do: 'sweep', x: speed > 0 ? 0 : room.width, y: 140, deep: 40, speed, left: 0.9, of: 0.9 });
+	test('go off the edge of any screen there is, at rest and while they\'re busy', () => {
+		const poses: Pose[] = [AT_REST, { ...AT_REST, back: 1 }, { ...AT_REST, flung: 1 }, { ...AT_REST, aim: { x: 30, y: 150 }, flung: 1 }, { ...AT_REST, aim: { x: 490, y: 150 }, back: 1 }];
+		// A small phone, the tallest there is, and the widest.
+		for (const [width, height] of [[379, 174], [426, 196], [512, 384], [640, 180], [1280, 180]] as const) for (const x of [0, Math.max(0, room.width - width), (room.width - width) / 2]) for (const arm of arms) for (const pose of poses) {
+			const screen = { x, y: (180 - height) / 2, width, height }, end = reach(arm, at, room.width, screen, pose)[3], { thick } = arm;
+			expect(arm.off === 'top' ? end.y < screen.y - thick : arm.off === 'left' ? end.x < Math.min(0, screen.x) - thick : end.x > Math.max(room.width, screen.x + width) + thick).toBe(true);
+		}
+	});
+	test('leave its body from where it\'s drawn', () => { for (const { x, y } of arms) expect(rows[y]!.slice(x - 2, x + 3)).toMatch(/[^.]/); });
+	test('each do one thing at a time, and a sweep is the arm on the side it comes from', () => {
+		const busy: number[] = [];
+		for (const x of [300, 310, 100, 290]) busy.push(armFor(strike(x), arms, at.x, busy));
+		expect(new Set(busy).size).toBe(4);
+		expect(busy.every((i) => arms[i]!.off === 'top')).toBe(true);
+		expect([sweep(300), sweep(-300)].map((m) => arms[armFor(m, arms, at.x, busy)]!.off)).toEqual(['left', 'right']);
+	});
+	test('mark only what they hit, and the lowest sweep leaves nothing under it that looks like a way out', () => {
+		const at = (y: number) => under({ ...sweep(300), y } as Extract<Blow, { do: 'sweep' }>, room.bottom);
+		expect(at(140)).toBe(160);
+		expect(at(room.bottom - 21)).toBe(room.bottom - 1);
+		expect(at(room.bottom - 20)).toBeGreaterThan(230);
+	});
+	test.each([2, 8])('work for one with %i of them', (n) => {
+		const some: Arm[] = Array.from({ length: n }, (_, i) => ({ x: i, y: 1, off: 'top', at: i * 30, thick: 8 })), busy: number[] = [];
+		for (const m of [strike(100), strike(110), sweep(300), sweep(-300)]) { const i = armFor(m, some, 0, busy); expect(some[i]).toBeDefined(); busy.push(i); }
+		expect(new Set(busy).size).toBe(Math.min(n, 4));
+	});
+});
+
 describe('leaving it', () => {
+	test('isn\'t something she does with her last health gone, on the very step she\'d have been through', () => {
+		const s = up(), at = spot({ content: fightContent, fight: f(s) }, WAY);
+		Object.assign(f(s).player, { x: at.x, y: 150, safe: 0 });
+		Object.assign(f(s).boss!, { leaving: 10, marks: [{ do: 'strike', x: at.x, y: 150, reach: 60, left: 0.001, of: 1 }] });
+		s.run.health = 1;
+		s.step(PUSH);
+		expect([s.run.health, f(s).over]).toEqual([0, 'down']);
+	});
+	test('and the test page\'s way there gives whatever comes with its powers', () => {
+		const cells = (id: string) => fightContent.powers[id]!.gives.health ?? 0, extra = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((seed) => {
+			const s = start(Object.keys(fightContent.weapons)[0]!, { home: stations.find((id) => id !== ID)!, lit: [ID], tools: had, tool: BOOTS, seed }, fightContent), { full } = s.run;
+			s.run.at = stations.indexOf(ID);
+			toEnd(s);
+			const more = Object.keys(s.run.powers).reduce((sum, id) => sum + cells(id), 0);
+			expect([s.run.full, s.run.health]).toEqual([full + more, full + more]);
+			return more;
+		});
+		expect(Math.max(...extra)).toBeGreaterThan(0);
+	});
 	test('takes half a second\'s push at the way out', () => {
 		const s = up(), at = spot({ content: fightContent, fight: f(s) }, WAY), way = { x: at.x, y: 150, safe: 1e6 };
 		Object.assign(f(s).player, way);
@@ -233,6 +366,11 @@ describe('the check catches', () => {
 	const say = (change: (c: FightContent, it: typeof IT, room: Room, place: Beyond) => void) => { const c = structuredClone(fightContent) as FightContent; change(c, c.enemies[KIND]!.behavior as typeof IT, c.rooms[END]!, c.beyond[ID]!); return [...checkFight(c, REAL), ...checkBeyond(c, stations)].join('\n'); };
 	test.each<[string, Parameters<typeof say>[0], string]>([
 		['a warning nobody could act on', (_, it) => { (it.stages[0]!.turns[0]![0] as { warns: number }).warns = 0.3; }, 'needs a longer warning'],
+		['a fire she couldn\'t get to the water in time for', (_, it) => { for (const t of it.stages[0]!.turns.flat()) if (t.do === 'fire') t.warns = 2; }, 'needs a longer warning'],
+		['a first one that\'s shorter than the rest', (_, it) => { for (const t of it.stages[0]!.turns.flat()) if (t.do === 'fire') t.first = t.warns - 0.1; }, 'and not a shorter one'],
+		['a fire with no water to stand in', (_, __, room) => { room.things = room.things.filter((t) => !fightContent.things[t.thing!]?.wet); }, 'has no water to stand in'],
+		['an arm that lands while she can\'t leave the water', (_, it) => { it.stages[0]!.turns.find((t) => t[0]!.do === 'fire')!.push({ do: 'strike', at: 2.4, warns: 0.9, reach: 28 }); }, 'with the floor on fire all round her'],
+		['water that goes live as the floor catches', (_, it) => { it.stages[0]!.turns.find((t) => t[0]!.do === 'fire')!.push({ do: 'surge', at: 2.7, warns: 0.6 }); }, 'too soon after the floor catches fire'],
 		['one with no name', (c) => { delete (c.enemies[KIND] as { name?: string }).name; }, 'needs a name'],
 		['a name that\'s too long', (c) => { c.enemies[KIND]!.name = 'x'.repeat(19); }, '18 is the most'],
 		['stages the wrong way round', (_, it) => { it.stages.reverse(); }, 'its stages start from 1'],
@@ -323,12 +461,14 @@ describe('a boss is its place\'s, and not its room\'s', () => {
 		expect(s.run.opened).toEqual([OTHER]);
 	});
 	test('each stands on the room\'s spot by its own drawing\'s notes', () => {
-		const c = also(NEXT), theme = fightContent.rooms[END]!.theme!, lair = fightContent.rooms[END]!.lair!, theirs = { rows: ['kk', 'kk'], notes: { root: [1, 2], eyes: [0, 0], hands: [0, 1, 1, 1], foot: [2], see: [40, 1, 1] } };
+		const c = also(NEXT), theme = fightContent.rooms[END]!.theme!, lair = fightContent.rooms[END]!.lair!, theirs = { rows: ['kk', 'kk'], notes: { root: [1, 2], eyes: [0, 0], arm1: [0, 1, 'top', -3, 4], arm2: [1, 1, 'right', 2, 4], skin: ['k', 'd', 'p'], foot: [2], see: [40, 1, 1] } };
 		expect([...checkGrowth(art, c, {})].join()).toContain(`[${NEXT}]: it's the boss at ${OTHER}, and there's no drawing of it`);
 		const drawn = { ...art, places: { ...art.places, [theme]: { ...art.places[theme]!, [NEXT]: theirs } } };
 		expect(checkGrowth(drawn, c, {})).toEqual([]);
 		expect(looms(c, OTHER, drawn)).toEqual({ draw: NEXT, x: lair.x - 1, y: lair.y - 2 });
-		const { hands: _, ...rest } = theirs.notes;
-		expect(checkGrowth({ ...drawn, places: { ...drawn.places, [theme]: { ...drawn.places[theme]!, [NEXT]: { ...theirs, notes: rest } } } }, c, {}).join()).toContain('needs a "hands" note');
+		const noted = (notes: Notes) => checkGrowth({ ...drawn, places: { ...drawn.places, [theme]: { ...drawn.places[theme]!, [NEXT]: { ...theirs, notes } } } }, c, {}).join(), { arm1, arm2: _, ...rest } = theirs.notes;
+		expect(noted(rest)).toContain('needs an "arm1" note');
+		for (const arm of [['top', 1, 1, 2, 4], [0, 1, 'under', 2, 4], [0, 1, 'top', 2]]) expect(noted({ ...rest, arm1: arm })).toContain('arm1 is a column and a row');
+		expect(noted({ ...rest, arm1 })).toBe('');
 	});
 });

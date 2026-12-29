@@ -1,5 +1,6 @@
 import { isBoss } from '../rules/boss.ts';
 import type { Behavior, FightContent, Place } from '../rules/content.ts';
+import { armsIn, EDGES, skin } from './arms.ts';
 import type { Frame, Palette, Sheet } from './grids.ts';
 import { calls, type Camp, carOf, type Kit, type Rooms, type Shades } from './places.ts';
 import { aboard, type Ride, shown } from './ride.ts';
@@ -152,7 +153,11 @@ export function checkGrowth(art: Art, content: FightContent, places: Record<stri
 		const drawing = art.places[theme!]?.[boss], where = `art/places/${theme} [${boss}]`;
 		if (!drawing) { say(`${where}: it's the boss at ${id}, and there's no drawing of it.`); continue; }
 		const many = (name: string) => (drawing.notes[name] ?? []).filter((n) => typeof n === 'number').length;
-		for (const name of ['eyes', 'hands']) if (!many(name) || many(name) % 2) say(`${where}: it needs a "${name}" note, a column and a row for each.`);
+		if (!many('eyes') || many('eyes') % 2) say(`${where}: it needs an "eyes" note, a column and a row for each.`);
+		const arms = armsIn(drawing.notes);
+		if (!arms.length) say(`${where}: it needs an "arm1" note, or there's nothing for it to hit with.`);
+		for (const [name, [x, y, edge, at, thick, ...more]] of arms) if (more.length || [x, y, at, thick].some((n) => typeof n !== 'number') || !EDGES.some((e) => e === edge)) say(`${where}: ${name} is a column and a row, one of ${EDGES.join(', ')}, where it goes off that edge, and how thick it is.`);
+		if (skin(drawing.notes).length !== 3 || skin(drawing.notes).some((c) => !art.palette[c])) say(`${where}: its "skin" is three letters from the palette.`);
 		for (const [name, n, what] of [['root', 2, 'a column and a row'], ['foot', 1, 'a row'], ['see', 3, 'how far, a column and a row']] as const) if (many(name) !== n) say(`${where}: it needs a "${name}" note, ${what}.`);
 	}
 	for (const [id, { behavior, rooted }] of kinds) for (const pose of [...POSES, ...(rooted ? [] : ['asleep']), ...(ALSO[behavior.do] ?? [])]) {

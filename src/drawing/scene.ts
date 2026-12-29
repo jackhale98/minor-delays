@@ -11,6 +11,7 @@ import { atPlatform, safe, STEP } from '../rules/fight.ts';
 import { clamp } from '../rules/hits.ts';
 import type { Fight, Growth, Run, Shot, ThingHere } from '../rules/state.ts';
 import { Looming } from './boss.ts';
+import { Blaze } from './fire.ts';
 import { arrows, fill, filledAt, flood, openings, wading } from './beyond.ts';
 import { dress, hourOf } from './dress.ts';
 import { Effects } from './effects.ts';
@@ -64,7 +65,7 @@ export class Scene {
 	dress: (where: Where, run: Run) => Dress | null = (where, run) => dress(this.art, where, run);
 	#dressed: Dress | null = null;
 	/** The big one in here, if there is one. */
-	#boss: Looming | null = null;
+	#boss: Looming | null = null; #fire: Blaze | null = null;
 	#where: Where | null = null;
 	#speed = 0; #gone = 0; #lit = 0; #camera = 0;
 	#unread = false; #enough = false;
@@ -116,6 +117,7 @@ export class Scene {
 		this.#who = Object.assign(remember(), { x: fight.player.x, y: fight.player.y });
 		this.#speed = this.#gone = 0;
 		this.#boss = fight.boss && this.#dressed?.boss ? new Looming(this.#g, this.art.palette, this.#dressed, this.calm) : null;
+		this.#fire = this.#boss && new Blaze(this.#g, this.art, this.content, this.#dressed!, this.calm);
 		// Once the end of a place is clear, its lights stay on.
 		this.#lit = where.end && beaten(this.content, run) ? 1 : 0;
 	}
@@ -145,6 +147,7 @@ export class Scene {
 		this.#growing.step(fight, STEP);
 		this.#monsters.step(fight, STEP);
 		this.#boss?.step(fight, STEP);
+		this.#fire?.step(fight, STEP);
 		this.#growing.dying = this.#growing.dying.filter((d) => d.age < gone(this.#worn(d).sheet.notes));
 		const braking = fight.stopping || fight.lurch > 0;
 		this.#speed += ((braking ? 0 : 130) - this.#speed) * STEP * (braking ? 5 : 0.9);
@@ -178,7 +181,7 @@ export class Scene {
 		g.drawImage(room.image, room.from, 0);
 		if (this.#lit > 0 && room.lit) { g.globalAlpha = this.#lit; g.drawImage(room.lit, room.from, 0); if (this.#dressed) edges(room.lit); g.globalAlpha = 1; }
 		this.#monsters.doors(fight, room.image);
-		if (this.#boss) { this.#boss.at = p; this.#boss.draw(fight, this.#lit, this.#effects.flash.has(fight.boss?.id ?? -1)); }
+		if (this.#boss) { const screen = { x: cx, y: cy, width: columns, height: rows }; Object.assign(this.#boss, { at: p, screen }); this.#fire!.screen = screen; this.#fire!.draw(fight); this.#boss.draw(fight, this.#lit, this.#effects.flash.has(fight.boss?.id ?? -1)); }
 		if (atPlatform(fight)) this.#platform(fight, extras, cx);
 		this.#fills(fight, 'floor');
 		this.#water(fight, cx, cy);
@@ -473,7 +476,7 @@ export class Scene {
 
 	/** The dark, with holes in it wherever there's light. Hers is wider the more charged the lantern is. */
 	#dark(run: Run, fight: Fight, { train, exits }: Extras, cx: number, cy: number): void {
-		const gloom = this.#boss?.gloom ?? 0, dark = (fight.dark + (0.97 - fight.dark) * gloom) * (1 - this.#lit) * this.#dim, [red, green, blue] = [1, 3, 5].map((i) => parseInt((this.#room!.night ?? '#031118').slice(i, i + 2), 16));
+		const gloom = this.#boss?.gloom ?? 0, dark = (fight.dark + (0.97 - fight.dark) * gloom) * (1 - this.#lit) * this.#dim * (1 - (this.#fire?.glow ?? 0) * 0.7), [red, green, blue] = [1, 3, 5].map((i) => parseInt((this.#room!.night ?? '#031118').slice(i, i + 2), 16));
 		if (dark < 0.02) return;
 		const [canvas, g] = this.#shade, { width, height } = canvas, p = fight.player;
 		g.globalCompositeOperation = 'source-over';

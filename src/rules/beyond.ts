@@ -138,6 +138,8 @@ export function explore(s: Sim, input: Input, dt: number): void {
 		stir(s);
 	}
 	if (loom(s, quiet, !!input.overhead, dt)) { run.opened.push(bossMark(here.place, fight.boss!.kind)); return clear(s); }
+	// That can be the end of her, and then she isn't going anywhere.
+	if (fight.over) return;
 	const x = p.dashing > 0 ? p.dx : input.x, y = p.dashing > 0 ? p.dy : input.y, half = DOOR.half;
 	let pushing = false;
 	for (const [way, door] of doors(s)) {

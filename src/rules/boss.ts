@@ -1,10 +1,11 @@
-import type { Attack, Behavior, FightContent, Stage } from './content.ts';
+import type { Attack, Behavior, FightContent, Room, Stage } from './content.ts';
 import { SPEED } from './fight.ts';
 import { spawn } from './growth.ts';
-import { apart, arc, clamp, hurt, say } from './hits.ts';
+import { aloft } from './habits.ts';
+import { apart, arc, clamp, hit, hurt, say } from './hits.ts';
 import { between, pick } from './random.ts';
 import type { Boss, Fight, Growth, Mark, Run, Sim } from './state.ts';
-import { inWater, shockAt, thing, WALL } from './surroundings.ts';
+import { fromWater, inWater, past, rim, shockAt, thing, WALL } from './surroundings.ts';
 
 // The big one at the end of a place. The place says which it is, the room says where it's rooted, and its file in content/enemies/ says how it
 // fights: a few stages, each a list of turns, each made of attacks. Every attack marks the floor first, and what's marked is what it hits.
@@ -31,13 +32,32 @@ const FIRST = 0.9, BETWEEN = 1.6;
 /** How long it takes anybody to notice, in seconds. */
 const REACTS = 0.35;
 /** How far apart patches of live floor are, and how far from it. */
-const PATCH = { apart: 46, clear: 44, tries: 20 };
+const PATCH = { apart: 46, clear: 44, tries: 20, far: 12, warns: 1.1 };
+/** What a fire does to growth, how long after it catches before the water can go live, and how much longer than she needs she has to get out of the water again. */
+const FIRE = { damage: 4, gap: 0.3, spare: 0.1 };
 
-/** Whether anybody could get out of the way of it, up to her knees in water and half asleep. The shortest way out is always toward her or away from her, and never along the room. */
-export function dodges(part: Attack): boolean {
-	const far = part.do === 'strike' ? part.reach * FLAT : part.do === 'sweep' ? part.deep / 2 : 0;
-	return !far || !('warns' in part) || part.warns >= REACTS + far / (SPEED.wade * SPEED.deep);
+/** How long it takes to get out of the way of it, up to her knees in water. The shortest way out is always toward her or away from her, and never along the room. */
+const out = (part: Attack) => (part.do === 'strike' ? part.reach * FLAT : part.do === 'sweep' ? part.deep / 2 : part.do === 'shorts' ? PATCH.far : 0) / (SPEED.wade * SPEED.deep);
+/** Whether anybody could, half asleep. */
+export const dodges = (part: Attack): boolean => !out(part) || !('warns' in part) || part.warns >= REACTS + out(part);
+/** What else in a turn comes too soon for its fire. She can't leave the water until that's out, and puddles are small, so nothing can land before she's had time to. Water that goes live waits until it's plain that the floor's what was coming. */
+export function rushes(turn: Attack[]): Attack[] {
+	return turn.flatMap((fire) => (fire.do !== 'fire' ? [] : turn.filter((part) => {
+		const lands = part.at + ('warns' in part ? part.warns : PATCH.warns), burning = fire.at + fire.warns;
+		return part.do === 'surge' ? part.at < burning + FIRE.gap : part !== fire && lands < burning + fire.burns + out(part) + FIRE.spare;
+	})));
 }
+/** How long it takes to walk from one spot to another, in seconds. */
+export const walk = (from: Spot, to: Spot): number => Math.hypot(to.x - from.x, (to.y - from.y) / SPEED.deep) / SPEED.walk;
+/** The longest it takes to walk to water from anywhere in a room, in seconds. */
+export function toWater({ things }: FightContent, { width, top, bottom, things: here = [] }: Room): number {
+	const water = here.flatMap(({ thing: kind, x, y, size }) => (kind && things[kind]!.wet ? [{ x, y, size: size ?? things[kind]!.size }] : [])), edges = water.flatMap(rim);
+	let longest = 0;
+	for (let x = WALL; x <= width - WALL; x += 6) for (let y = top + 4; y < bottom; y += 6) if (!water.some((t) => past(t, { x, y }) < 0)) longest = Math.max(longest, Math.min(Infinity, ...edges.map((e) => walk({ x, y }, e))));
+	return longest;
+}
+/** Whether she'd make it from there, once she's noticed. */
+export const inTime = (content: FightContent, room: Room, part: Attack): boolean => part.do !== 'fire' || Math.min(part.warns, part.first ?? Infinity) >= REACTS + toWater(content, room);
 export const isBoss = ({ enemies }: FightContent, kind: string): boolean => enemies[kind]!.behavior.do === 'boss';
 const its = (s: Sim, boss: Boss) => s.content.enemies[boss.kind]!.behavior as Its;
 /** What she's done with, in a save. */
@@ -67,7 +87,7 @@ export function vigor(fight: Fight): number {
 /** Puts it where it sleeps. */
 export function settle(s: Sim): void {
 	const at = bossIn(s.content, s.run.beyond!.place, s.fight.room);
-	if (at && !at.still) s.fight.boss = { kind: at.kind, x: at.x, y: at.y, wakes: null, id: null, stage: 0, turn: -1, since: 0, done: 0, taken: 0, doing: 'rests', left: FIRST, marks: [], leaving: 0 };
+	if (at && !at.still) s.fight.boss = { kind: at.kind, x: at.x, y: at.y, wakes: null, id: null, stage: 0, turn: -1, since: 0, done: 0, taken: 0, doing: 'rests', left: FIRST, marks: [], leaving: 0, taught: false, alone: false };
 }
 /** It wakes. Whatever else is alive in here goes into it. */
 export function stir(s: Sim): void {
@@ -104,7 +124,7 @@ export function loom(s: Sim, ready: boolean, overhead: boolean, dt: number): boo
 	if (!body(fight)) { boss.marks = []; return true; }
 	if (overhead) feed(s, boss);
 	for (const m of boss.marks) land(s, boss, m, dt);
-	boss.marks = boss.marks.filter((m) => (m.do === 'strike' ? m.left > -LIES : m.left > 0 || (m.x > 0 && m.x < fight.width)));
+	boss.marks = boss.marks.filter((m) => (m.do === 'strike' ? m.left > -LIES : m.do === 'fire' ? m.left > -m.burns : m.left > 0 || (m.x > 0 && m.x < fight.width)));
 	return false;
 }
 /** There's more to be had up there than down here. */
@@ -127,6 +147,16 @@ function land(s: Sim, boss: Boss, m: Mark, dt: number): void {
 		shockAt(s, m.x, m.y);
 		return;
 	}
+	if (m.do === 'fire') {
+		if (before > 0) {
+			boss.taught = true;
+			say(s, { type: 'burn', x: m.x, y: m.y });
+			for (const e of [...fight.growth]) if (e.id !== boss.id && !aloft(s, e) && fromWater(s, e) > 0) hit(s, e, FIRE.damage, { place: true });
+		}
+		// It's all round her, so it doesn't push her any way in particular.
+		if (fromWater(s, p) > 0) hurt(s, p, by);
+		return;
+	}
 	if (before > 0) say(s, { type: 'dash', x: m.x, y: m.y });
 	m.x += m.speed * dt;
 	if (inWater(s, m)) shockAt(s, m.x, m.y);
@@ -141,17 +171,21 @@ export function turns(s: Sim, e: Growth, b: Its, dt: number, to: Spot): void {
 	if (next > boss.stage) { boss.stage = next; return drink(s, boss, stage); }
 	if (boss.doing !== 'turn') {
 		if ((boss.left -= dt) > 0) return;
-		const { turn } = boss, all = stage.turns.map((_, i): [string, number] => [`${i}`, i === turn && stage.turns.length > 1 ? 0 : 1]);
-		Object.assign(boss, { doing: 'turn', turn: Number(pick(s.run, all.filter(([, share]) => share))), since: 0, done: 0 });
+		const { turn } = boss, all = stage.turns.map((_, i): [string, number] => [`${i}`, i === turn && stage.turns.length > 1 ? 0 : 1]), next = Number(pick(s.run, all.filter(([, share]) => share)));
+		Object.assign(boss, { doing: 'turn', turn: next, since: 0, done: 0, alone: !boss.taught && lesson(stage.turns[next]!).length > 0 });
 	}
-	const parts = stage.turns[boss.turn]!;
+	const parts = boss.alone ? lesson(stage.turns[boss.turn]!) : stage.turns[boss.turn]!;
+	// A fire waits until there's nothing else on the floor, so there's only one thing to get away from.
+	if (!boss.done && parts[0]!.do === 'fire' && boss.marks.length) return;
 	boss.since += dt;
 	while (boss.done < parts.length && parts[boss.done]!.at <= boss.since) begin(s, boss, parts[boss.done++]!, to);
 	// It isn't over until everything it started has landed.
-	if (boss.done < parts.length || boss.since < Math.max(...parts.map((part) => part.at + ('warns' in part ? part.warns : 0))) || boss.marks.some((m) => m.left > 0)) return;
+	if (boss.done < parts.length || boss.since < Math.max(...parts.map((part) => part.at + ('warns' in part ? part.warns : 0))) || boss.marks.some((m) => m.left > 0 || m.do === 'fire')) return;
 	const tired = ++boss.taken >= stage.tires;
 	Object.assign(boss, tired ? { doing: 'slumps', left: stage.slumps, taken: 0 } : { doing: 'rests', left: stage.rest });
 }
+/** What the first one of these in a fight is. */
+const lesson = (turn: Attack[]): Attack[] => turn.flatMap((part) => (part.do === 'fire' && part.first ? [{ ...part, at: 0, warns: part.first }] : []));
 /** On to its next stage: it stops whatever it was doing, and drinks what light there is. */
 function drink(s: Sim, boss: Boss, { dark, drops = 0 }: Stage): void {
 	const { fight } = s;
@@ -170,6 +204,10 @@ const DO: { [K in Attack['do']]: (s: Sim, boss: Boss, part: Extract<Attack, { do
 	sweep({ fight }, boss, { warns, deep, speed, back }, to) {
 		const right = to.x < fight.width / 2 !== !!back;
 		boss.marks.push({ do: 'sweep', x: right ? fight.width : 0, y: clamp(to.y, fight.top + deep / 2, fight.bottom - deep / 2), deep, speed: right ? -speed : speed, left: warns, of: warns });
+	},
+	fire(s, boss, { warns, burns }) {
+		boss.marks.push({ do: 'fire', x: boss.x, y: boss.y, burns, left: warns, of: warns });
+		say(s, { type: 'smolder', x: boss.x, y: boss.y });
 	},
 	surge(s, _, { warns }) {
 		for (const t of s.fight.things) if (thing(s, t).wet && t.live === null) { t.live = warns; say(s, { type: 'splash', x: t.x, y: t.y, size: t.size }); }

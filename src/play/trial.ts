@@ -36,6 +36,9 @@ const POWERS = 5;
 export function toEnd({ content, run }: Shift): void {
 	const can = Object.entries(content.powers).filter(([, { hidden, needs, riding }]) => !hidden && !needs && !riding).map(([id]): [string, number] => [id, 1]);
 	for (let i = 0; i < POWERS; i++) run.powers[can.splice(can.findIndex(([id]) => id === pick(run, can)), 1)[0]![0]] = 1;
+	// The same as when she chooses one that comes with a cell.
+	run.full += Object.keys(run.powers).reduce((sum, id) => sum + (content.powers[id]!.gives.health ?? 0), 0);
+	run.health = run.full;
 	const place = run.stations[run.at]!, { rooms } = content.beyond[place]!, end = Object.keys(rooms).find((id) => content.rooms[id]!.fits === 'end')!, [way] = Object.entries(rooms[end]!).find(([, d]) => d.to && !d.by)! as [Way, Door];
 	run.beyond = { place, seconds: 0, taken: [], rooms: {} };
 	goIn(content, run, end, way);

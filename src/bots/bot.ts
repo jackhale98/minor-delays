@@ -1,10 +1,10 @@
 import type { Growth, Input } from '../rules/state.ts';
-import { body, FLAT } from '../rules/boss.ts';
+import { body, FLAT, walk } from '../rules/boss.ts';
 import { atPlatform, dashes } from '../rules/fight.ts';
 import { aloft, guarded } from '../rules/habits.ts';
 import { random } from '../rules/random.ts';
 import type { Boarding, Shift } from '../rules/shift.ts';
-import { edge, inside, nearLine, parted } from '../rules/surroundings.ts';
+import { edge, fromWater, inside, nearLine, parted, rim } from '../rules/surroundings.ts';
 
 const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -38,7 +38,13 @@ export class Bot {
 		return { x: Math.abs(x) < 4 ? 0 : Math.sign(x), y: Math.abs(x) < 13 ? -1 : 0, doors: 2 };
 	}
 
-	#think({ run, content }: Shift): Input {
+	#think(shift: Shift): Input {
+		const act = this.#want(shift), { run: { fight }, content } = shift, f = fight!, p = f.player, d = Math.hypot(act.x, act.y);
+		// Whatever else it wants, it doesn't walk out of the water into a fire.
+		if (!d || !f.boss?.marks.some((m) => m.do === 'fire' && m.of - m.left > 0.45) || fromWater({ content, fight: f }, p) > 0 || fromWater({ content, fight: f }, { x: p.x + act.x / d * 5, y: p.y + act.y / d * 5 }) <= 0) return act;
+		return { ...act, x: 0, y: 0, dash: false };
+	}
+	#want({ run, content }: Shift): Input {
 		const above = (e: Growth) => aloft({ content }, e);
 		const boots = !!(run.tool && content.tools[run.tool]?.gives.boots) || Object.keys(run.powers).some((id) => content.powers[id]?.gives.boots);
 		const f = run.fight!, p = f.player, size = (kind: string) => content.enemies[kind]!.size;
@@ -69,6 +75,12 @@ export class Bot {
 		for (const m of f.boss?.marks ?? []) {
 			// It takes a moment to notice.
 			if (m.of - m.left < (this.skill >= 1 ? 0.25 : 0.45)) continue;
+			// Fire is everywhere but the water, so that's where it goes, a little way in, and stays there.
+			if (m.do === 'fire') {
+				const pool = f.things.filter((t) => content.things[t.kind]!.wet && !t.fills).flatMap((t) => rim({ ...t, size: t.size - 6 })).sort((a, b) => walk(p, a) - walk(p, b))[0];
+				if (pool && fromWater({ content, fight: f }, p) > -4) { const d = apart(pool, p) || 1; x += (pool.x - p.x) / d * 400; y += (pool.y - p.y) / d * 400; dropping = true; }
+				continue;
+			}
 			const dx = p.x - m.x, dy = p.y - m.y, up = m.do === 'sweep' ? dy < 0 ? p.y - f.top > m.deep / 2 + 8 : f.bottom - p.y < m.deep / 2 + 8 - dy : false;
 			if (m.do === 'strike' ? m.left > 0 && Math.hypot(dx, dy / FLAT) < m.reach + 5 : Math.abs(dy) < m.deep / 2 + 4 && (m.speed > 0 ? dx > -10 : dx < 10)) {
 				dropping = true;

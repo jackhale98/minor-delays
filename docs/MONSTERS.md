@@ -112,17 +112,20 @@ Rooms are shared, so stations with the same rooms each have their own boss, or n
 **A turn** is a list of attacks, each starting `at` so many seconds in:
 
 - `strike`: an arm comes down on you, or with `ahead`, on where you'll be in that many seconds.
-- `sweep`: current runs the length of the room, along a band as `deep` as it says. It comes from the end that's farther from you, or with `back`, the nearer one.
-- `surge`: all the water goes live.
+- `sweep`: an arm comes in from the side and runs the length of the room, along a band as `deep` as it says. It comes from the end that's farther from you, or with `back`, the nearer one.
+- `fire`: the dry floor smolders, then burns for as long as `burns` says. The water's the only place to be, so the room has to have some. The first one in a fight can have a longer warning, `first`, and comes on its own whatever else is in its turn.
+- `surge`: all the water goes live. After a fire it waits until it's plain that the floor was what was coming. Anybody with the boots gets a charge out of it.
 - `shorts`: patches of floor go live, one of them yours.
 
-All of them are marked on the floor first, and the mark is exactly what gets hit. The checks stop the build if a warning is too short for someone wading to walk out of. `tests/boss.test.ts` has someone who never dashes walk out of every turn.
+All of them are marked on the floor first, and the mark is exactly what gets hit. A sweep along the very bottom is marked right off the screen, because there's no way under it. The checks stop the build if a warning is too short for someone wading to walk out of. `tests/boss.test.ts` has someone who never dashes walk out of every turn. After a fire nothing can land until she's had time to leave the water, because an arm covers a whole puddle, and it has to be possible to walk to the water in time from anywhere in the room.
 
 **What a boss pays** is in its own file, under `pays`, and comes on top of what its place pays.
 
 **One that isn't in the game yet** has `"hidden": true`. Only the test page wakes it. For everyone else it's a drawing on the wall, and the nests are the end of the place. To put it in the game, take that line out. Whoever has cleared the place already gets it when they go back.
 
-The drawing is in the folder of the place's theme, under the boss's id. Its notes say where it's rooted, where its eyes and hands are, where the floor starts in front of it, and how far it lights the dark. `src/drawing/boss.ts` opens the eyes, and draws the arms and the marks. Those are stand-ins.
+The drawing is in the folder of the place's theme, under the boss's id. Its notes say where it's rooted, where its eyes are, where the floor starts in front of it, and how far it lights the dark. It has no arms of its own, only notes for them, `arm1` and on: where each leaves the body, which edge of the screen it goes off (`top`, `left` or `right`) and where along it, and how thick it is. `skin` is their outline, their color and the shine on them.
+
+`src/drawing/boss.ts` opens the eyes and draws the arms. Every blow is one of them, and two at once are two arms. A strike is one that goes off the top, and a sweep is one that goes off the side it comes from. With too few, one arm does more than one job. `src/drawing/fire.ts` draws the fire, from the same sum that decides what it burns. Its sparks come from anything in the room with a `sparks` note, a column and a row for each. The arms, the marks on the floor and the flames in `art/things/flame.txt` are approved.
 
 To try one, add `?test`, open the map and choose the station's **boss** button. It starts with the boots, five powers, and the nests one hit from gone.
 

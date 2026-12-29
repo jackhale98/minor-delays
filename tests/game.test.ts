@@ -222,7 +222,8 @@ describe('beyond a station', () => {
 		kept.delete(TRY);
 		kept.set(REAL, JSON.stringify({ version: 2, lit: [HOME, BELOW], weapon: Object.keys(fightContent.weapons)[1], seen: ['move'], quiet: true, tools: [], opened: ['a/b+c'], purse: { cents: 700, tickets: {} }, skips: 2, camp: { ...camp, health: 2, killed: 31 } }));
 	};
-	test.runIf(Object.values(fightContent.enemies).some((e) => e.behavior.do === 'boss' && e.hidden))('on the real page, a boss that isn\'t in the game yet stays a drawing: the nests are the end of it, and nothing of it is saved', async () => {
+	const KIND = fightContent.beyond[BELOW]!.boss!, waiting = !!fightContent.enemies[KIND]!.hidden;
+	test.runIf(waiting)('on the real page, a boss that isn\'t in the game yet stays a drawing: the nests are the end of it, and nothing of it is saved', async () => {
 		await trip();
 		vi.stubGlobal('location', { ...location, search: '' });
 		kept.set(REAL, JSON.stringify({ ...(JSON.parse(kept.get(REAL)!) as object), tools: ['rubber-boots'], tool: 'rubber-boots', opened: [] }));
@@ -239,6 +240,108 @@ describe('beyond a station', () => {
 		expect(peek(game).more).toBe(fightContent.beyond[BELOW]!.pays.powers);
 		expect(saved().opened).toEqual([BELOW]);
 		expect(JSON.stringify(saved())).not.toContain(boss);
+	});
+	/** The real page, where a trip's under way and she has the boots. */
+	const real = async (opened: string[] = []) => {
+		await trip();
+		vi.stubGlobal('location', { ...location, search: '' });
+		kept.set(REAL, JSON.stringify({ ...(JSON.parse(kept.get(REAL)!) as object), tools: ['rubber-boots'], tool: 'rubber-boots', opened }));
+	};
+	const END = Object.keys(place).find((r) => rooms[r]!.fits === 'end')!, START = Object.keys(place).find((r) => rooms[r]!.uses?.some((u) => u.does === 'up'))!, saved = () => JSON.parse(kept.get(REAL)!) as Save;
+	const toEnd = async (game: Game) => { await by(game, 'down'); game.use(); await wait(0.2); still(game); await walk(game, END); };
+	/** Up from the end, through the door that only opens from there. */
+	const climb = async (game: Game) => {
+		const f = peek(game).fight!;
+		Object.assign(f.player, { x: rooms[END]!.front!, y: f.bottom - 8 });
+		await wait(0.2);
+		if (game.near === 'Open') game.use();
+		await walk(game, START); await by(game, 'up'); game.use(); await wait(0.2);
+		expect(peek(game).fight!.kind).toBe('stop');
+	};
+	/** With the nests gone, it wakes when she comes close. */
+	const rouse = async (game: Game) => { const f = peek(game).fight!; Object.assign(f.player, { x: f.boss!.x, y: f.boss!.y + 30 }); await until(() => safe(game) && f.boss!.wakes !== null, 3); };
+	const safe = (game: Game) => { heal(game); peek(game).fight!.player.safe = 1; return true; };
+	const burnOut = async (game: Game) => { for (const e of peek(game).fight!.growth.filter((e) => e.nest)) Object.assign(e, { health: 0.01, rust: 1, rusting: 1 }); await until(() => safe(game) && peek(game).fight!.boss!.wakes !== null, 3); };
+	const beat = async (game: Game) => { const f = peek(game).fight!; await until(() => safe(game) && f.boss!.id !== null, 5); Object.assign(f.growth.find((e) => e.id === f.boss!.id)!, { health: 0, dead: true }); await until(() => safe(game) && f.over === 'cleared', 2); };
+	test.skipIf(waiting)('on the real page, a boss can be left asleep or left fighting, and once it\'s beaten it\'s beaten for good', async () => {
+		await real();
+		const powers = fightContent.beyond[BELOW]!.pays.powers;
+		// Asleep, and she goes back up.
+		let game = await open(NOON);
+		await toEnd(game);
+		expect([game.title, peek(game).fight!.boss!.wakes]).toEqual(['Nests', null]);
+		await climb(game);
+		expect(saved().opened).not.toContain(BELOW);
+		// Awake, and the page is closed. The nests stay gone.
+		await toEnd(game);
+		await burnOut(game);
+		game.hush();
+		expect(saved().opened).toContain(BELOW);
+		expect(saved().opened).not.toContain(`${BELOW}/${KIND}`);
+		game = await open(NOON);
+		expect(peek(game).fight!.kind).toBe('stop');
+		await toEnd(game);
+		expect(peek(game).fight!.growth.filter((e) => e.nest)).toEqual([]);
+		await rouse(game);
+		await until(() => safe(game) && game.title === fightContent.enemies[KIND]!.name, 6);
+		await beat(game);
+		expect(saved().opened).toContain(`${BELOW}/${KIND}`);
+		// Closed before she's had what it pays, which is waiting for her up top.
+		game.hush();
+		game = await open(NOON);
+		await until(() => game.screen === 'choose', 5);
+		const had = Object.values(peek(game).powers).reduce((a, b) => a + b, 0);
+		for (let i = 0; i < 9 && game.screen === 'choose'; i++) { await wait(0.8); game.choose(game.offers[0]!); }
+		expect(Object.values(peek(game).powers).reduce((a, b) => a + b, 0) - had).toBeGreaterThanOrEqual(powers);
+		// And it's not there again.
+		await toEnd(game);
+		await wait(6);
+		expect([peek(game).fight!.boss, game.title]).toEqual([null, '']);
+		expect(game.screen).toBe('play');
+		await climb(game);
+	});
+	test.skipIf(waiting)('someone who\'d cleared the place before its boss was in the game finds it there when she goes back', async () => {
+		await real([BELOW]);
+		const game = await open(NOON);
+		await toEnd(game);
+		await rouse(game);
+		await beat(game);
+		expect(saved().opened).toEqual([BELOW, `${BELOW}/${KIND}`]);
+		await until(() => game.screen === 'choose', 5);
+	});
+	test('she\'s told to get in the water until she is, and isn\'t told again once it\'s kept the fire off her', async () => {
+		trying();
+		const game = await open(NOON), f = () => peek(game).fight!, seen = () => (JSON.parse(kept.get(TRY)!) as Save).seen;
+		game.visit(BELOW, game.gifts, true);
+		await wait(0.2);
+		still(game);
+		await burnOut(game);
+		// The biggest puddle's middle, and a corner of the room that's dry.
+		const puddle = f().things.filter((t) => fightContent.things[t.kind]!.wet).sort((a, b) => b.size - a.size)[0]!, stand = async (wet: boolean) => { Object.assign(f().player, wet ? { x: puddle.x, y: puddle.y } : { x: 20, y: f().bottom - 4 }); await wait(0.1); safe(game); };
+		const fire = (left: boolean) => !!f().boss!.marks.some((m) => m.do === 'fire' && (left ? m.left > 0 : m.left <= 0)), next = async () => { await until(() => safe(game) && !fire(true) && !fire(false), 10); await until(() => safe(game) && fire(true), 60); };
+		const said: string[] = [];
+		await stand(false);
+		await until(() => safe(game) && fire(true), 60);
+		for (const wet of [false, true, false, true]) { await stand(wet); said.push(game.hint); }
+		expect(said).toEqual(['Get in the water.', '', 'Get in the water.', '']);
+		expect(seen()).not.toContain('fire');
+		await until(() => safe(game) && fire(false), 5);
+		await wait(0.2);
+		expect([game.hint, seen().includes('fire')]).toEqual(['', true]);
+		await stand(false);
+		await next();
+		await wait(0.3);
+		expect(game.hint).toBe('');
+	});
+	test('a button doesn\'t light up until it\'s ready, or she\'d press it for nothing', async () => {
+		const game = await down(), { player } = peek(game).fight!, seen = new Set<string>();
+		Object.assign(player, { specialWait: 0.3, baitWait: 0.4 });
+		for (let i = 0; i < 12; i++) {
+			await wait(0.05);
+			still(game);
+			for (const [wait, is] of [[player.specialWait, game.waits.special], [player.baitWait, game.waits.bait]] as const) { expect(is > 0).toBe(wait > 0); seen.add(`${is > 0}`); }
+		}
+		expect(seen.size).toBe(2);
 	});
 	test.each<[string, string | undefined]>([['nothing tried yet', undefined], ['a try that was left', ''], ['a try still open', 'open']])('the test page never reads, changes or loses the real trip: %s', async (_, left) => {
 		await trip();
