@@ -1,7 +1,7 @@
 import { across, atGap, carsOf, loadsOf, nextCars, roomOf } from './cars.ts';
 import type { FightContent, Place, Use } from './content.ts';
 import { goIn, leaveRoom, open, openable, spot, through, toFind, toTake } from './beyond.ts';
-import { atPlatform, enter, overrun, placeAt, rideLength, safe, step } from './fight.ts';
+import { atPlatform, enter, overrun, placeAt, rideLength, safe, step, trouble } from './fight.ts';
 import { isFind, leftIn, look } from './finds.ts';
 import { bring, farOut, mix, nest } from './growth.ts';
 import { clamp, gift, wake } from './hits.ts';
@@ -234,19 +234,19 @@ export class Shift {
 		this.#ride(hops);
 		return true;
 	}
-	/** Whether today's alert is about this station. One that names none is about the whole line. */
-	#trouble(station: string): boolean { const { alert } = this.run; return !!alert && (!alert.stations.length || alert.stations.includes(station)); }
+	/** How much longer an alert makes the ride she's on. */
+	get #slow(): number { const { run, content } = this; return (run.alert && trouble(run, run.going) && content.shifts.alerts[run.alert.kind]!.ride) || 1; }
 	/** The lit stations straight ahead, as far as this train goes. Home is always the end of it, and trouble at a station brings the growth back there. */
 	#lights(): number[] {
 		const { run } = this, way = run.direction ? 1 : -1, last = run.stations.indexOf(run.train!.to), ahead: number[] = [];
-		for (let i = run.at + way; run.stations[i] && run.lit.includes(run.stations[i]!) && !this.#trouble(run.stations[i]!); i += way) { ahead.push(i); if (i === run.home || i === last) break; }
+		for (let i = run.at + way; run.stations[i] && run.lit.includes(run.stations[i]!) && !trouble(run, [i]); i += way) { ahead.push(i); if (i === run.home || i === last) break; }
 		return ahead;
 	}
 	/** Where a car this full would take her before it stops. */
 	#going(load: string): number[] { const ahead = this.content.shifts.loads[load]!.lit === 'each' ? [] : this.#lights(); return ahead.length ? ahead : [this.#next]; }
 	#ride(hops: Hops): void {
 		this.run.beyond = null;
-		const { run, content } = this, { loads, alerts, sit } = content.shifts, load = loads[run.train!.load]!, stretch = Math.min(run.at, this.#next), going = this.#going(run.train!.load);
+		const { run, content } = this, { loads, sit } = content.shifts, load = loads[run.train!.load]!, stretch = Math.min(run.at, this.#next), going = this.#going(run.train!.load);
 		const each = going.map((_, i) => (typeof hops === 'number' ? hops : hops[i] ?? hops.at(-1) ?? NaN));
 		run.phase = 'fight';
 		run.going = going;
@@ -256,14 +256,14 @@ export class Shift {
 			enter(content, run, this.carRoom(), stretch, { calm: true, length, left: length });
 			return;
 		}
-		const length = rideLength(each.reduce((sum, s) => sum + s, 0)) * ((run.alert && alerts[run.alert.kind]!.ride) ?? 1);
+		const length = rideLength(each.reduce((sum, s) => sum + s, 0)) * this.#slow;
 		enter(content, run, this.carRoom(), stretch, { length, left: length, nextWave: 1.2, load: load.growth, jolt: length * between(run, 0.35, 0.6) });
 	}
 	/** The live feed answered just after the doors closed: the ride gets its real length. Ignored once it's under way. */
 	retime(seconds: number): void {
-		const { fight } = this.run, alert = this.run.alert && this.content.shifts.alerts[this.run.alert.kind];
+		const { fight } = this.run;
 		if (fight?.kind !== 'car' || this.run.going.length > 1 || fight.time > 4 || fight.jolt === null || !(seconds > 0)) return;
-		const length = rideLength(seconds) * (alert?.ride ?? 1);
+		const length = rideLength(seconds) * this.#slow;
 		fight.jolt *= length / fight.length;
 		fight.left += length - fight.length;
 		fight.length = length;
@@ -298,7 +298,7 @@ export class Shift {
 		if (random(run) < found && run.skips < most) run.skips++;
 		// A fuller train has more on it, so it pays more, once. Lit stations gone past on one that doesn't stop pay in pairs. Ask it to stop and an odd one waits for the next, so it comes to the same however she breaks up the trip.
 		const { loads, passing } = content.shifts, load = run.train && loads[run.train.load]!, past = load && load.lit !== 'each' ? fresh.filter((i) => run.lit.includes(run.stations[i]!)).length : 0, pairs = (run.odd + past) / passing;
-		run.more = (run.fight!.asked ? Math.floor(pairs) : Math.max(first && load ? load.powers : 1, Math.ceil(pairs) + (past ? 0 : 1))) + (first && run.alert ? 1 : 0);
+		run.more = (run.fight!.asked ? Math.floor(pairs) : Math.max(first && load ? load.powers : 1, Math.ceil(pairs) + (past ? 0 : 1))) + (first && trouble(run, [run.at]) ? 1 : 0);
 		run.odd = run.fight!.asked ? (run.odd + past) % passing : 0;
 		if (!run.more) return this.#stopped();
 		this.#offer(run.fight!.calm ? 'aboard' : 'stop', first ? run.train?.voice ?? null : null);
