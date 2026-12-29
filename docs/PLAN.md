@@ -637,11 +637,17 @@ You scroll along a train car, and she walks with you. Stop, and she fires. The o
 
 ## Hosting and accounts
 
-GitHub Pages can host the whole game free, from a public repository. It only serves files, so your other Cloudflare apps aren't affected.
+The game is moving to `delay.standclear.org`. Cloudflare publishes it straight from this repository, the way it does Stand Clear (`wrangler.jsonc`, `npm run site`). The site is only files, and Cloudflare doesn't count those toward the account's daily allowance.
 
-- **Pick the final web address before telling people about the game.** The front page is up at the GitHub address for now, because the owner asked for it. Saves and passkeys belong to an address and don't move with the game, so whoever plays before the move starts over. Everything under `jackhale98.github.io` also shares one storage area.
-- **Use a Stand Clear address**, such as `delays.standclear.org`. GitHub Pages supports this, and it lets Stand Clear passkeys work in the game after a small change to Stand Clear's sign-in server.
+- **Once it works, the GitHub address sends people to the new one.** Saves belong to an address, so whoever has played starts over. That's fine before launch.
+- **Don't tell people about the game until it has moved.**
+- **Every branch gets its own link to try,** so the owner can play something before it goes in. Anyone with the link can open it.
+- **Stand Clear's passkeys can work in the game,** because it's under the same domain. Stand Clear's sign-in server needs a small change first.
+- **Timetables are refreshed whenever main is published.** GitHub still does it every Monday too. Cloudflare needs a build link for GitHub to call on Mondays before the GitHub address goes.
 - **Sync stays small.** The game saves on the device and sends one save at the end of a shift, so it barely touches the Cloudflare allowance.
+- **Saves go in D1,** in a database of the game's own, as Stand Clear does it. KV can hand back an old save for a minute after a new one, and it includes a fiftieth of the writes. A finished Blue Line is about 4 KB, and all 300 stations would be about 27 KB, or 4 KB zipped.
+- **Playing on two devices never loses anything.** What's lit, read, found and opened only ever grows, so two saves can be added together. Money can't be, so before sync the purse has to keep what was earned and what was spent, and not only what's left.
+- **Until launch, saves can change shape freely.** From launch on, an old save always opens.
 - **Shift reports.** Every finished shift already makes a short report: weapon, powers offered and taken, what cost health, how far it got. The bots make the same ones. Sending them is separate from accounts, so it can start before sync does:
   - One report per shift, with no account, name, device or exact time in it, and a switch in the settings to turn it off.
   - A Worker stores it in Cloudflare's Analytics Engine, which [includes 100,000 a day free](https://developers.cloudflare.com/analytics/analytics-engine/pricing/) and doesn't use the database allowance. It [keeps three months](https://developers.cloudflare.com/analytics/analytics-engine/limits/), so save a summary for each version of the numbers.

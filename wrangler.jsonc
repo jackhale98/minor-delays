@@ -1,0 +1,11 @@
+// The site on Cloudflare. It's only files, so no request to it counts toward the account's daily allowance.
+// Cloudflare is connected to this repository: main is published, and every other branch gets a link of its own to try.
+{
+	"name": "minor-delays",
+	"compatibility_date": "2026-12-01",
+	"routes": [{ "pattern": "delay.standclear.org", "custom_domain": true }],
+	"assets": { "directory": "./_site" },
+	"workers_dev": false,
+	"preview_urls": true,
+	"previews": {}
+}
