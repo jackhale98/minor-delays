@@ -494,6 +494,19 @@ describe('from one shift to the next', () => {
 });
 
 describe('real trains', () => {
+	test('with a train in, the sign still has the one right behind it, and then that one comes in', async () => {
+		const { line, timetable } = lines.get(LINE)!, at = stations.findIndex((x) => x.id === 'place-aqucl'), due = board(line, timetable, at, Date.parse(NOON), null, 6), pair = due.findIndex((r, i) => due[i + 1]!.at === r.at && due[i + 1]!.direction !== r.direction);
+		expect(pair).toBeGreaterThan(-1);
+		const game = await open(new Date(due[pair]!.at - 4e4).toISOString());
+		game.visit('place-aqucl', []);
+		await until(() => game.message.endsWith(' train'), 60);
+		await wait(1.2);
+		const [first, second, ...more] = game.board;
+		expect([first, second]).toMatchObject([{ here: true, when: 'Boarding' }, { here: false, when: 'Next' }]);
+		expect(more).toEqual([]);
+		expect(second!.to).not.toBe(first!.to);
+		await until(() => game.board[0]!.trip === second!.trip && game.board[0]!.here, 40);
+	});
 	test('skipping the wait brings the same live train, only sooner', async () => {
 		feed = live();
 		const game = await open(EVENING);
@@ -969,6 +982,34 @@ describe('home', () => {
 		game.pause(); game.quit();
 		expect(game).toMatchObject({ screen: 'play', safe: true, title: '' });
 		expect(peek(game)).toMatchObject({ stops: 0, powers: {}, train: null });
+	});
+});
+
+describe('which way is home', () => {
+	test('the sign marks the trains going toward home, from every station there is', async () => {
+		const start = [...kept];
+		for (const [i, { id, name }] of stations.entries()) {
+			kept = new Map(start);
+			const game = await open(NOON);
+			if (id !== HOME) { game.visit(id, []); await wait(1.5); }
+			const ways = new Set<string>();
+			await until(tend(game, () => { for (const r of game.board) { ways.add(r.to); expect(r).toMatchObject({ right: r.to === stations.at(-1)!.name, homeward: id !== HOME && (r.to === stations[0]!.name) === (i > at) }); } return ways.size === (i && i < stations.length - 1 ? 2 : 1); }), 1500);
+			const sign = await page('Hud', game), off = Math.abs(i - at);
+			expect(sign).toContain(`aria-label="${name}${off ? `, ${off} from home` : ''}"`);
+			expect(sign.split('Toward home').length - 1).toBe(game.board.filter((r) => r.homeward).length);
+		}
+	});
+	test('and so does the menu for skipping the wait', async () => {
+		const game = await open(NOON), last = stations.at(-1)!;
+		game.visit(stations[at + 2]!.id, []);
+		await wait(1.5);
+		peek(game).skips = 2;
+		await until(tend(game, () => game.skippable.length === 2), 300);
+		game.skip();
+		const text = await page('Between', game);
+		expect(text.split('Toward home')).toHaveLength(2);
+		expect(text.indexOf('Toward home')).toBeGreaterThan(text.indexOf(`${stations[0]!.name}, `));
+		expect(text).toContain(`${last.name}, `);
 	});
 });
 

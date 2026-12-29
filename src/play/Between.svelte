@@ -1,7 +1,10 @@
 <script lang="ts">
+	import { art } from '../art/index.ts';
+	import Dots from './Dots.svelte';
 	import type { Game, Ware } from './game.svelte.ts';
 	import { count, list, money } from './words.ts';
 	let { game }: { game: Game } = $props();
+	const KETTLE = art.map.home!.frames.far!.rows.slice(0, 12);
 	/** The powers on offer, with the voice each one comes from. */
 	const offers = $derived(game.offers.map((id) => { const p = game.content.powers[id]!, level = game.level(id); return { id, text: p.text, name: level ? `${p.name} ${'I'.repeat(level + 1)}` : p.name, voice: game.content.voices[p.voice]! }; }));
 	/** Whether staying on could mean stopping at the very next station. A car that only goes farther says so on its own button. */
@@ -91,7 +94,7 @@
 			<h2>Skip the wait</h2>
 			<p>{game.skips} left.</p>
 			<div class="row">
-				{#each game.skippable as t (t.trip)}<button class="go" onclick={() => game.skipTo(t.trip)}>{t.to}, {t.when}</button>{/each}
+				{#each game.skippable as t (t.trip)}<button class="go" onclick={() => game.skipTo(t.trip)}>{t.to}, {t.when}{#if t.homeward} <Dots rows={KETTLE} label="Toward home" />{/if}</button>{/each}
 				<button class="go alt" onclick={() => game.resume()}>Back</button>
 			</div>
 		</section>
