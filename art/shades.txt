@@ -47,5 +47,9 @@ v     j    q    q   j        a seam in it
 W     G    G    M   q        where feet have polished it
 ;     q    q    c   j        dead grass
 :     j    j    C   j        dead grass, shaded
-L     b    B    O   b        dead leaves
-H     B    O    o   B        dead leaves, where they catch the light
+^     b    B    O   b        dead leaves
+*     B    O    o   B        dead leaves, where they catch the light
+=     A    C    c   A        cream tile, on the Orange Line's side of State
+X     b    B    C   b        a joint in it
++     b    B    C   b        floor brick there
+-     j    b    B   b        a joint in that

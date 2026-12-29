@@ -1,0 +1,32 @@
+# A banquet chair from behind: a round back in orange, on a gold frame. A stand-in: the owner hasn't seen it.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 1
+hides 9
+
+[whole]
+....kkkkkkkkkk....
+...kYYYYYYYYYYk...
+..kYoooooooooOYk..
+.kYoooooooooooOYk.
+kYoooooooooooooOYk
+kYooooooooooooOOYk
+kYoooooooooooOOOYk
+kYoooooooooooOOOYk
+kYoooooooooooOOOYk
+kYoooooooooooOOOYk
+kYooooooooooOOOOYk
+kYOoooooooooOOOOYk
+.kYOoooooooOOOOYk.
+.kYOOOOOOOOOOOOYk.
+..kYYYYYYYYYYYYk..
+..kVkkkkkkkkkkVk..
+.kOOOOOOOOOOOOOOk.
+.kObbbbbbbbbbbbOk.
+.kYbbbbbbbbbbbbYk.
+.kYkkkkkkkkkkkkYk.
+.kYk..........kYk.
+.kVk..........kVk.
+.kVk..........kVk.
+.kVk..........kVk.
+..k............k..
