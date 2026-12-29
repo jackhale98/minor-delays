@@ -66,10 +66,10 @@ const crowd = (s: Sim, of: readonly { kind: string; more?: number }[]) => hundre
 export function mix(s: Sim): [string, number][] {
 	const { fight } = s, far = farOut(s);
 	const share = (f: Found) => (((f.minutes ?? 0) <= far || (f.orRide !== undefined && fight.length > f.orRide)) && (f.wait ?? 0) <= fight.waited ? f.share + (f.perMinute ?? 0) * far : 0);
-	const { joins = [], rail } = s.content.rooms[fight.room]!, has = { door: fight.exits.length > 0, rail: !!rail };
+	const { joins = [], without = [], rail } = s.content.rooms[fight.room]!, has = { door: fight.exits.length > 0, rail: !!rail };
 	return Object.entries(s.content.enemies).flatMap(([id, e]): [string, number][] => {
-		if (e.hidden || (e.needs && !has[e.needs]) || (e.most !== undefined && [...fight.growth, ...fight.coming].filter((o) => o.kind === id).length >= e.most)) return [];
-		const weight = [...(e.found[fight.kind] ?? []), ...joins.filter((j) => j.enemy === id)].reduce((sum, f) => sum + share(f), 0);
+		if (e.hidden || without.includes(id) || (e.needs && !has[e.needs]) || (e.most !== undefined && [...fight.growth, ...fight.coming].filter((o) => o.kind === id).length >= e.most)) return [];
+		const weight = [...(e.found[fight.lights ? 'station' : fight.kind] ?? []), ...joins.filter((j) => j.enemy === id)].reduce((sum, f) => sum + share(f), 0);
 		return weight > 0 ? [[id, weight]] : [];
 	});
 }

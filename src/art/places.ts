@@ -28,6 +28,8 @@ export interface Layout {
 	/** The row where the floor of the platform across the tracks starts, if there is one. */
 	across?: number;
 	light?: Light;
+	/** `open` is out of doors, under whatever the line has for the hour it is. It shows wherever the drawings leave a hole. */
+	sky?: 'open';
 	/** Lamps nearer the floor, for a room lit in patches. */
 	pools?: Pool[];
 	/** What stands in the room only to be looked at, from art/things. The rules know nothing of it. */

@@ -74,7 +74,8 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 		if (problems.length) continue;
 		if (c.rooms[place.in]!.fits !== 'in') say(`${where}: she comes in at ${place.in}, which has no way up.`);
 		const ends = ids.filter((r) => c.rooms[r]!.fits === 'end');
-		if (!ends.length) say(`${where}: it has no end.`);
+		if (!ends.length && !place.lights) say(`${where}: it has no end.`);
+		if (place.lights && !c.rooms[place.in]!.nests) say(`${where}: ${place.in} keeps the station dark, so it needs nests, or she could never light it.`);
 		if (place.boss && known(c.enemies, place.boss, where, 'enemy')) {
 			if (!isBoss(c, place.boss)) say(`${where}: ${place.boss} isn't a boss.`);
 			for (const r of ends) if (!c.rooms[r]!.lair) say(`${where}: its boss has nowhere to be. ${r} needs a "lair".`);
@@ -95,7 +96,7 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 		if (found && ids.some((r) => WAYS.some((way) => c.barriers[place.rooms[r]![way]?.by ?? '']?.needs.includes(found)))) say(`${where}: ${found} is found here, so nothing here can need it.`);
 		if (keep && spots('take').length !== 1) say(`${where}: ${c.keeps[keep]!.name} is down there, so exactly one of its rooms needs a "take" spot, and ${spots('take').length} have one.`);
 		// It says what it was made from, so it can be made again. Rooms added since don't count.
-		try {
+		if (place.recipe) try {
 			const again = lay(place.recipe, Object.fromEntries(ids.map((r) => [r, c.rooms[r]!])));
 			if (Object.keys(again.rooms).length !== ids.length) say(`${where}: its recipe makes ${Object.keys(again.rooms).length} rooms, and it has ${ids.length}.`);
 		} catch (e) { say(`${where}: ${(e as Error).message}`); }

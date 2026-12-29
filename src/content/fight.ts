@@ -73,9 +73,9 @@ const breaking = parts<Breaking>({
 	'drop-wire': { lasts: more, swing: amount, damage: more },
 	spill: { leaves: word, size: more }
 });
-const way = expected('1 or -1', (v) => v === 1 || v === -1), box = list(amount, 4);
+const way = expected('1 or -1', (v) => v === 1 || v === -1), box = list(amount, 4), course = list(number, 4);
 const arena = parts<ArenaPart>({
-	circles: { thing: word, around: box, way, speed: more, long: more, wide: more, warns: more, damage: more, flings: more, harm: more, slows: some },
+	circles: { thing: word, around: course, way, speed: more, long: more, wide: more, warns: more, damage: more, flings: more, harm: more, heels: amount, slows: some },
 	carries: { box, way, speed: more, trips: more },
 	laps: { around: box, way, speed: more, wide: more, warns: more, damage: more, down: more, peels: more, loose: more }
 });
@@ -94,8 +94,8 @@ const SHAPES = {
 	tools: fields<Tool>({ name: word, text: word, gives: each(number, Object.keys(GIFTS)), thing: maybe(word), from: maybe(word), hidden: maybe(flag) }),
 	barriers: fields<Barrier>({ needs: list(word), says: word, fills: maybe(fields<NonNullable<Barrier['fills']>>({ thing: word, reach: more })), door: maybe(word) }),
 	beyond: fields<Beyond>({
-		recipe: fields<Recipe>({ seed: word, theme: word, dry: amount, path: more, spurs: amount, water: word, shortcut: word, locked: word }), door: word, boss: maybe(word),
-		pays: fields<Beyond['pays']>({ powers: amount, finds: amount, skips: amount }), in: word, rooms: each(each(fields<Door>({ to: maybe(word), by: maybe(word), barred: maybe(flag) }), WAYS))
+		recipe: maybe(fields<Recipe>({ seed: word, theme: word, dry: amount, path: more, spurs: amount, water: word, shortcut: word, locked: word })), door: word, goes: maybe(fields<NonNullable<Beyond['goes']>>({ in: word, out: word })), lights: maybe(flag), boss: maybe(word), hidden: maybe(flag),
+		pays: maybe(fields<NonNullable<Beyond['pays']>>({ powers: amount, finds: amount, skips: amount })), in: word, rooms: each(each(fields<Door>({ to: maybe(word), by: maybe(word), barred: maybe(flag) }), WAYS))
 	}),
 	enemies: fields<Enemy>({ name: maybe(word), pays: maybe(fields<NonNullable<Enemy['pays']>>({ powers: amount, also: list(fields<{ find: string; worth: number }>({ find: word, worth: amount })) })), health: more, size: more, drops: share, swims: maybe(flag), rooted: maybe(flag), harmless: maybe(flag), steady: maybe(flag), comes: maybe(more), counts: maybe(some), most: maybe(more), needs: maybe(oneOf('door', 'rail')), plain: maybe(flag), guard: maybe(fields<NonNullable<Enemy['guard']>>({ turns: more })), behavior: behavior(), found: each(list(fields<Found>(found)), WILD), hidden: maybe(flag) }),
 	twists: fields<Twist>({ does: list(twisting(), 1), loads: maybe(list(word, 1)), hidden: maybe(flag) }),
@@ -111,7 +111,7 @@ const SHAPES = {
 		theme: maybe(word), fits: maybe(oneOf('in', 'dry', 'on', 'end')), back: maybe(more), front: maybe(more), lair: maybe(fields<NonNullable<Room['lair']>>({ x: amount, y: amount })), holds: maybe(amount), lying: maybe(list(fields<NonNullable<Room['lying']>[number]>({ x: amount, y: amount, heals: maybe(flag) }))),
 		things: list(fields<{ x: number; y: number; size?: number; box?: number[]; has?: string; thing?: string; role?: string } & Standing>({ x: amount, y: amount, size: maybe(more), box: maybe(list(amount, 4)), has: maybe(word), up: maybe(word), until: maybe(word), thing: maybe(word), role: maybe(word) })),
 		roams: maybe(list(fields<NonNullable<Room['roams']>[number]>({ has: list(word), up: maybe(word), until: maybe(word), thing: maybe(word), x: maybe(amount), y: maybe(amount) }))),
-		joins: maybe(list(fields<{ enemy: string } & Found>({ enemy: word, ...found }))),
+		joins: maybe(list(fields<{ enemy: string } & Found>({ enemy: word, ...found }))), without: maybe(list(word, 1)),
 		nests: maybe(fields<NonNullable<Room['nests']>>({ enemy: word, from: list(amount, 1), perMinute: amount, every: maybe(more), at: maybe(list(fields<{ x: number; y: number }>({ x: amount, y: amount }), 1)), or: maybe(fields<{ x: number; y: number }>({ x: amount, y: amount })) })),
 		arena: maybe(list(arena(), 1))
 	}),
@@ -149,7 +149,7 @@ const reaches = (c: FightContent, from: string, to: string, seen: string[] = [])
 const BESIDE = 40;
 /** What's wrong with one part of what a place does of its own accord. */
 function arenaProblems(c: FightContent, r: Room, part: ArenaPart): string[] {
-	const [left, top, right, bottom] = part.do === 'carries' ? part.box : part.around, what = part.do === 'circles' ? part.thing : 'track', clear = 8, there = [...(r.start ? [{ ...r.start, what: 'where she starts' }] : []), ...(r.nests?.at ?? []).map((n) => ({ ...n, what: 'a nest' }))];
+	const [left, top, right, bottom] = part.do === 'carries' ? part.box : part.around, what = part.do === 'circles' ? part.thing : 'track', clear = 8, start = r.start ?? r.uses?.find((u) => u.does === 'up'), there = [...(start ? [{ ...start, what: 'where she starts' }] : []), ...(r.nests?.at ?? []).map((n) => ({ ...n, what: 'a nest' }))];
 	if (left >= right || top >= bottom) return [`${part.do === 'carries' ? 'its belt' : `the way round its ${what} takes`} is left, top, right and bottom, in that order.`];
 	if (part.do === 'carries') {
 		const on = (at: { x: number; y: number }, size = 0) => at.x > left - size && at.x < right + size && at.y > top - size && at.y < bottom + size;
@@ -160,9 +160,11 @@ function arenaProblems(c: FightContent, r: Room, part: ArenaPart): string[] {
 			...r.things.filter((t) => !t.box && t.thing && c.things[t.thing]?.solid && on(t, t.size ?? c.things[t.thing]!.size)).map((t) => `its ${t.thing} is in the way of its belt.`)
 		];
 	}
-	const deep = part.wide / 2 / TILT;
+	const deep = part.wide / 2 / TILT, turns = (bottom - top) / 2 * TILT;
+	// It can go out one end of the room, round behind the back wall and in at the other. It has to be going straight for as long as any of it's in here.
+	const round = part.do === 'circles' && r.kind === 'beyond' && top + deep < r.top, past = round ? part.long / 2 : 0;
 	return [
-		...(left < part.wide / 2 || right > r.width - part.wide / 2 || top - deep < r.top || bottom + deep > r.bottom ? [`its ${what} runs off the floor.`] : []),
+		...((round ? left + turns > -past || right - turns < r.width + past : left < part.wide / 2 || right > r.width - part.wide / 2 || top - deep < r.top) || bottom + deep > r.bottom ? [`its ${what} runs off the floor.`] : []),
 		...there.filter((at) => Course.of(part.around).near(at).off < part.wide / 2 + clear).map((at) => `${at.what} is in the way of its ${what}.`)
 	];
 }
@@ -284,7 +286,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		for (const j of r.joins ?? []) known(c.enemies, j.enemy, `rooms/${id}`, 'enemy');
 		known(c.enemies, r.nests?.enemy, `rooms/${id}`, 'enemy');
 		if (r.at !== undefined && r.kind !== 'station' && r.kind !== 'stop') say(`rooms/${id}: only a station, dark or lit, can be for one place. This is a ${r.kind}.`);
-		if (r.kind === 'station' && !r.nests) say(`rooms/${id}: a station needs nests, or there's nothing to clear.`);
+		if (r.kind === 'station' && !r.nests && !Object.values(c.rooms).some((h) => h.kind === 'stop' && h.before === id)) say(`rooms/${id}: a station needs nests, or there's nothing to clear.`);
 		if (r.kind === 'stop' && r.nests?.at?.length !== 1) say(`rooms/${id}: a lit platform needs "nests" with one spot, for when the growth's back.`);
 		// Nothing stands beside the tracks. It wouldn't in real life, and she'd catch on it walking along the edge.
 		const stops = r.kind === 'platform' || r.kind === 'home' || r.kind === 'stop';
@@ -328,11 +330,13 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 			for (const u of r.uses ?? []) if (u.x > r.width || u.y < r.top || u.y > r.bottom) say(`rooms/${id}: she can't get to its ${u.does}.`);
 			known(c.rooms, r.before, `rooms/${id}`, 'room');
 			const was = r.before === undefined ? undefined : c.rooms[r.before];
-			if (was && (r.kind !== 'home' || was.kind !== 'station' || !was.hidden)) say(`rooms/${id}: what it was before has to be a hidden station, and only home has one.`);
+			if (was && (was.kind !== 'station' || !was.hidden)) say(`rooms/${id}: what it was before has to be a hidden station.`);
 			if (was && (['width', 'top', 'bottom'] as const).some((k) => was[k] !== r[k])) say(`rooms/${id}: ${r.before} has to be the same size, because she's standing in it when the lights come on.`);
 			const boxes = (of: Room) => JSON.stringify(of.things.flatMap((t) => (t.box && stands(t, []) ? [t.box] : [])));
 			if (was && boxes(was) !== boxes(r)) say(`rooms/${id}: ${r.before} has to have the same walls, or she could be standing in one when the lights come on.`);
-			if (was && (was.uses?.length !== 1 || was.uses[0]!.does !== 'lights')) say(`rooms/${r.before}: it needs a switch to throw, and nothing else.`);
+			const only = r.kind === 'home' ? 'lights' : 'down', to = (of: Room) => { const u = of.uses?.find((u) => u.does === only); return JSON.stringify([u?.x, u?.y]); };
+			if (was && (was.uses?.length !== 1 || was.uses[0]!.does !== only)) say(`rooms/${r.before}: it needs ${r.kind === 'home' ? 'a switch to throw' : 'a way in to its nests'}, and nothing else.`);
+			if (was && r.kind === 'stop' && (was.nests || to(was) !== to(r))) say(`rooms/${r.before}: it's quiet, so it can't have nests, and its way in has to be where it is on ${id}.`);
 		} else if (r.uses && r.kind !== 'beyond' && !Object.values(c.rooms).some((h) => h.before === id)) say(`rooms/${id}: only a home or a stop has things to do in it.`);
 		if (r.builds && r.kind !== 'home') say(`rooms/${id}: only home has anything to build in it.`);
 		for (const spot of [...r.things, ...(r.uses ?? []), ...(r.roams ?? [])]) for (const piece of [spot.up, spot.until]) if (piece !== undefined && !r.builds?.some((b) => b.id === piece)) say(`rooms/${id}: something waits for "${piece}", and that isn't one of its "builds".`);
@@ -349,7 +353,8 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 			for (const t of r.things) if (!t.box && t.thing && c.things[t.thing]?.solid && Math.hypot(t.x - b.x, t.y - b.y) < (t.size ?? c.things[t.thing]!.size) + 4) say(`${where}: she'd be standing in its ${t.thing} to build it.`);
 			if (!r.things.some((t) => t.up === b.id)) say(`${where}: nothing in the room comes with it.`);
 		}
-		if (r.arena && r.kind !== 'station') say(`rooms/${id}: only a dark station does anything of its own accord. This is a ${r.kind}.`);
+		for (const kind of r.without ?? []) known(c.enemies, kind, `rooms/${id}`, 'enemy');
+		if (r.arena && r.kind !== 'station' && !Object.values(c.beyond).some((b) => b.lights && b.in === id)) say(`rooms/${id}: only a dark station does anything of its own accord, or the room its nests are in. This is a ${r.kind}.`);
 		for (const part of r.arena ?? []) arenaProblems(c, r, part).forEach((problem) => say(`rooms/${id}: ${problem}`));
 		if (r.nests?.at && (r.nests.at.length !== r.nests.from.length || r.nests.at.some((n) => n.x > r.width || n.y < r.top || n.y > r.bottom))) say(`rooms/${id}: every one of its nests needs a spot inside the room.`);
 		if (r.start && (r.start.x > r.width || r.start.y < r.top || r.start.y > r.bottom)) say(`rooms/${id}: she'd start outside it.`);

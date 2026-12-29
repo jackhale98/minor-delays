@@ -137,10 +137,12 @@ export type Outcome = 'arrived' | 'lit' | 'steady' | 'down' | 'walked-down' | 'w
 export interface Here { open: boolean; madeOf: Record<string, string>; wears: Record<string, string | Worn>; twists: Record<string, number> }
 
 /** One part of what a place does of its own accord: how far along it is, or how long until it does the next thing, what it hit a moment ago, and whether she's been told it's coming. */
-export interface ArenaHere { part: ArenaPart; at: number; hit: { id: number; wait: number }[]; told: boolean }
+export interface ArenaHere { part: ArenaPart; at: number; hit: { id: number; wait: number }[]; told: boolean; /** How much of its speed it has. It runs down once the nests are gone. */ going: number }
 
 export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	room: string; kind: RoomKind;
+	/** In the room of a place whose nests keep its station dark: whether the lights are on yet. */
+	lights: 'off' | 'on' | null;
 	width: number; top: number; bottom: number;
 	open: boolean; dark: number; shorts: boolean;
 	time: number;

@@ -5,7 +5,7 @@ import { checkBeyond } from '../src/content/beyond.ts';
 import { checkFight } from '../src/content/fight.ts';
 import { fightContent as published, REAL } from '../src/content/index.ts';
 import { withBosses } from '../src/play/trial.ts';
-import { beaten, burnt, goIn, leaveRoom, spot } from '../src/rules/beyond.ts';
+import { beaten, beyondAt, burnt, goIn, leaveRoom, spot } from '../src/rules/beyond.ts';
 import { awake, body, bossIn, bossMark, bossOf, seen, vigor, walk, worth } from '../src/rules/boss.ts';
 import { checkGrowth } from '../src/art/check.ts';
 import { art } from '../src/art/index.ts';
@@ -77,8 +77,8 @@ describe('waking it', () => {
 		Object.assign(body(f(s))!, { health: 0.1, rust: 1, rusting: 1 });
 		expect(did(run(s, 1), 'lit')).toBe(1);
 		expect(f(s).over).toBe('cleared');
-		expect(s.run).toMatchObject({ health: s.run.full, skips: skips + PLACE.pays.skips, opened: [ID, MARK] });
-		expect(s.run.found).toHaveLength(found.length + PLACE.pays.finds + fightContent.enemies[KIND]!.pays!.also.length);
+		expect(s.run).toMatchObject({ health: s.run.full, skips: skips + PLACE.pays!.skips, opened: [ID, MARK] });
+		expect(s.run.found).toHaveLength(found.length + PLACE.pays!.finds + fightContent.enemies[KIND]!.pays!.also.length);
 	});
 	test('it has a name before it\'s up, and all its health by the time it is', () => {
 		const s = there({ opened: [ID] });
@@ -401,7 +401,7 @@ describe('until it\'s in the game', () => {
 		return { s, happened, got: { found: s.run.found.length - had.found, skips: s.run.skips - had.skips } };
 	};
 	test('the nests are the end of it: it pays what the place pays, and saves only the place', () => {
-		const { s, happened, got } = finish(off), { powers, finds, skips } = PLACE.pays;
+		const { s, happened, got } = finish(off), { powers, finds, skips } = PLACE.pays!;
 		expect([did(happened, 'stir'), did(happened, 'lit'), f(s).over, f(s).boss]).toEqual([0, 1, 'cleared', null]);
 		expect(got).toEqual({ found: finds, skips });
 		expect(s.run.opened).toEqual([ID]);
@@ -421,7 +421,7 @@ describe('until it\'s in the game', () => {
 		const { s, happened, got } = finish(on), { pays } = on.enemies[KIND]!;
 		expect([did(happened, 'stir'), did(happened, 'lit'), f(s).over, awake(f(s))]).toEqual([1, 0, null, true]);
 		expect(got).toEqual({ found: 0, skips: 0 });
-		expect(worth(on, ID)).toEqual({ ...PLACE.pays, powers: PLACE.pays.powers + pays!.powers, also: pays!.also });
+		expect(worth(on, ID)).toEqual({ ...PLACE.pays!, powers: PLACE.pays!.powers + pays!.powers, also: pays!.also });
 		expect(f(there({ opened: [ID] }, undefined, on)).boss).toMatchObject({ kind: KIND, wakes: null });
 	});
 	test('either way the content is sound', () => { for (const c of [off, on]) expect([...checkFight(c, REAL), ...checkBeyond(c, stations)]).toEqual([]); });
@@ -433,7 +433,7 @@ describe('until it\'s in the game', () => {
 });
 
 describe('a boss is its place\'s, and not its room\'s', () => {
-	const OTHER = stations.find((id) => id !== ID && !fightContent.beyond[id])!, NEXT = 'another-boss';
+	const OTHER = stations.find((id) => id !== ID && !beyondAt(fightContent, id))!, NEXT = 'another-boss';
 	/** Another station with the very same rooms under it, and this in the end of them. */
 	const also = (boss?: string): FightContent => ({
 		...fightContent, enemies: { ...fightContent.enemies, [NEXT]: { ...fightContent.enemies[KIND]!, name: 'Another', pays: { powers: 2, also: [] } } },
@@ -449,7 +449,7 @@ describe('a boss is its place\'s, and not its room\'s', () => {
 	test('two stations with the same rooms each have their own, with its own pay', () => {
 		const c = also(NEXT);
 		expect([at(c, ID), at(c, OTHER)].map((s) => f(s).boss!.kind)).toEqual([KIND, NEXT]);
-		expect([worth(c, ID).powers, worth(c, OTHER).powers]).toEqual([PLACE.pays.powers + 1, PLACE.pays.powers + 2]);
+		expect([worth(c, ID).powers, worth(c, OTHER).powers]).toEqual([PLACE.pays!.powers + 1, PLACE.pays!.powers + 2]);
 	});
 	test('and one with none has only its nests, with nothing on the wall that looks like more', () => {
 		const c = also(), s = at(c, OTHER);

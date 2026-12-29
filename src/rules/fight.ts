@@ -45,11 +45,11 @@ export function fix(run: Run, id: string): void { run.alerts = run.alerts.flatMa
 
 /** Sets up a room. The place that station is in fills the roles in its layout. */
 export function enter(content: FightContent, run: Run, room: string, station: string, more: Partial<Fight> = {}): Sim {
-	const r = content.rooms[room]!, ride = r.kind === 'car' || r.kind === 'tunnel', { open, madeOf, wears, twists } = trackOf(run).places[station]!, alerts = LIT.includes(r.kind) || more.calm || (!ride && run.at.station === run.home) ? [] : trouble(run, ride ? run.going : [run.at.station]).map((a) => content.shifts.alerts[a.kind]!);
-	const dark = more.calm ? 0 : r.dark ?? (open ? 0.34 : 0.48);
+	const r = content.rooms[room]!, ride = r.kind === 'car' || r.kind === 'tunnel', { open, madeOf, wears, twists } = trackOf(run).places[station]!, quiet = more.calm || more.lights === 'on', alerts = LIT.includes(r.kind) || quiet || (!ride && run.at.station === run.home) ? [] : trouble(run, ride ? run.going : [run.at.station]).map((a) => content.shifts.alerts[a.kind]!);
+	const dark = quiet ? 0 : r.dark ?? (open ? 0.34 : 0.48);
 	const fight: Fight = {
-		room, kind: r.kind, width: r.width, top: r.top, bottom: r.bottom, open, dark: Math.max(0, ...alerts.map((a) => a.dark ?? 0)) || (open && r.darkOpen !== undefined && !more.calm ? r.darkOpen : dark), shorts: !more.calm && !!(r.shorts || alerts.some((a) => a.shorts)),
-		time: 0, pause: 0, player: player(r.width / 2, (r.top + r.bottom) / 2), growth: [], coming: [], shots: [], spits: [], things: [], wires: [], arena: begin(r.arena), hearts: [], bait: null,
+		room, kind: r.kind, lights: null, width: r.width, top: r.top, bottom: r.bottom, open, dark: Math.max(0, ...alerts.map((a) => a.dark ?? 0)) || (open && r.darkOpen !== undefined && !quiet ? r.darkOpen : dark), shorts: !quiet && !!(r.shorts || alerts.some((a) => a.shorts)),
+		time: 0, pause: 0, player: player(r.width / 2, (r.top + r.bottom) / 2), growth: [], coming: [], shots: [], spits: [], things: [], wires: [], arena: begin(r.arena, more.lights === 'on'), hearts: [], bait: null,
 		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, switched: false, roam: null, raising: null, back: null, exits: r.kind === 'car' ? exits(content, run) : [], nests: 0, door: null, way: null, told: 0, boss: null, calm: false, asked: false, over: null, ending: 0, happened: [], since: [], pressed: { dash: false, special: false, bait: false }, wears, twists, ...more
 	};
 	run.fight = fight;
@@ -103,7 +103,7 @@ export function step(s: Sim, input: Input): void {
 /** Where trains stop for you: a lit platform, or home with the lights off. */
 export const atPlatform = (fight: Fight): boolean => fight.kind === 'platform' || LIT.includes(fight.kind);
 /** The lights are on, so nothing grows. */
-export const safe = (fight: Fight): boolean => LIT.includes(fight.kind) || fight.calm;
+export const safe = (fight: Fight): boolean => LIT.includes(fight.kind) || fight.calm || fight.lights === 'on';
 
 /** How many dashes she has now. They come back one at a time, a second each. */
 export const dashes = (s: Pick<Sim, 'content' | 'run' | 'fight'>): number => Math.floor(1 + gift(s, 'dashes') - Math.max(0, s.fight.player.dashWait));
@@ -224,6 +224,22 @@ function leave(s: Sim, input: Input): void {
 	}
 }
 
+/** The last nest has gone, and the rest of the growth goes with it. The lights come on, here and all over the station. */
+function relight(s: Sim): void {
+	const { run, fight } = s, mends = gift(s, 'mends'), { back } = fight;
+	for (const e of fight.growth) say(s, { type: 'die', id: e.id, kind: e.kind, x: e.x, y: e.y });
+	Object.assign(fight, { growth: [], spits: [], coming: [], wires: [] });
+	fight.player.safe = 99;
+	if (back) {
+		// Whatever was posted here, it's all been the one nest.
+		fix(run, run.at.station);
+		run.log.fixed.push(run.at.station);
+		run.found.push(fixing(s.content, run.out[run.at.station]!));
+	}
+	say(s, { type: back ? 'steady' : 'lit', x: fight.player.x, y: fight.player.y });
+	if (mends && run.health < run.full) { run.health = Math.min(run.full, run.health + mends); say(s, { type: 'heal', x: fight.player.x, y: fight.player.y }); }
+	if (back) finish(s, 'steady', 2); else finish(s, 'lit', 3);
+}
 /** How each kind of room goes, and what ends it. */
 const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> = {
 	car(s, _, dt) {
@@ -239,7 +255,7 @@ const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> =
 	},
 	home: leave,
 	stop: leave,
-	beyond: explore,
+	beyond(s, input, dt) { if (s.fight.lights === 'off') { if (!overrun(s.fight)) relight(s); } else explore(s, input, dt); },
 	platform(s, input, dt) {
 		const { fight } = s;
 		leave(s, input);
@@ -252,21 +268,8 @@ const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> =
 		if ((run.direction ? along : 1 - along) > 0.975) finish(s, 'arrived', 0.3);
 	},
 	station(s) {
-		const { run, fight } = s, mends = gift(s, 'mends'), { back } = fight;
-		// Where there's a switch, the lights are for her to put on. They're on already where the growth has only come back.
-		if (overrun(fight) || (!back && s.content.rooms[fight.room]!.uses && !fight.switched)) return;
-		for (const e of fight.growth) say(s, { type: 'die', id: e.id, kind: e.kind, x: e.x, y: e.y });
-		Object.assign(fight, { growth: [], spits: [], coming: [], wires: [] });
-		fight.player.safe = 99;
-		if (back) {
-			// Whatever was posted here, it's all been the one nest.
-			fix(run, run.at.station);
-			run.log.fixed.push(run.at.station);
-			run.found.push(fixing(s.content, run.out[run.at.station]!));
-		}
-		say(s, { type: back ? 'steady' : 'lit', x: fight.player.x, y: fight.player.y });
-		if (mends && run.health < run.full) { run.health = Math.min(run.full, run.health + mends); say(s, { type: 'heal', x: fight.player.x, y: fight.player.y }); }
-		if (back) finish(s, 'steady', 2); else finish(s, 'lit', 3);
+		// Where there's a switch, the lights are for her to put on, and where the nests are somewhere else they'll come on there. They're on already where the growth has only come back.
+		if (!overrun(s.fight) && (s.fight.back || !s.content.rooms[s.fight.room]!.uses || s.fight.switched)) relight(s);
 	}
 };
 /** Nests are still alive in here. */

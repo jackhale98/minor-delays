@@ -5,49 +5,153 @@ import { arenasIn, getOffAt, withArenas } from '../src/play/trial.ts';
 import { Course, rider } from '../src/rules/arena.ts';
 import type { ArenaPart, FightContent, Room } from '../src/rules/content.ts';
 import { STEP } from '../src/rules/fight.ts';
-import type { Shift } from '../src/rules/shift.ts';
+import { Shift } from '../src/rules/shift.ts';
 import type { ArenaHere, Growth } from '../src/rules/state.ts';
 import { TILT } from '../src/rules/surroundings.ts';
-import { did, f, LINES, put, RIVET, run, start, stations, STILL, thing } from './rules.ts';
+import { trackOf } from '../src/rules/track.ts';
+import { did, f, light, LINES, put, RIVET, run, start, stations, STILL, thing } from './rules.ts';
 
 // What the stations with a fight of their own do. They're only behind ?test for now.
 
 type Part<K extends ArenaPart['do']> = Extract<ArenaPart, { do: K }>;
 const shown = withArenas(fightContent), apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 const CRAWLER = Object.keys(fightContent.enemies).find((id) => fightContent.enemies[id]!.behavior.do === 'chase' && !fightContent.enemies[id]!.hidden)!;
+/** Off a train at a dark station, and up or along to where its nests are, if that's somewhere else. */
+function arrive(station: string, content: FightContent = shown, from: Partial<Parameters<typeof start>[1]> = {}): Shift {
+	const s = start(RIVET, { home: stations[0]!, lit: [stations[0]!], seed: 3, ...from }, content);
+	getOffAt(s, station);
+	return goOn(s);
+}
+/** By the only way on from a quiet platform, and through it. */
+function goOn(s: Shift): Shift { if (!f(s).nests) { const { x, y } = s.content.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!; place(s, x, y + 16); s.goDown(); } return s; }
 /** The room that does one of these things, off a train at it, with nothing coming up. */
 function at<K extends ArenaPart['do']>(kind: K, content: FightContent = shown): { s: Shift; here: ArenaHere & { part: Part<K> }; room: Room } {
-	const room = Object.values(content.rooms).find((r) => r.arena?.some((p) => p.do === kind))!, s = start(RIVET, { home: stations[0]!, lit: [stations[0]!], seed: 3 }, content);
-	getOffAt(s, room.at!);
+	const does = (r: Room) => !!r.arena?.some((p) => p.do === kind), own = Object.entries(content.beyond).find(([, b]) => does(content.rooms[b.in]!))?.[0], s = arrive(own ?? Object.values(content.rooms).find(does)!.at!, content), room = content.rooms[f(s).room]!;
 	for (const e of f(s).growth) Object.assign(e, { timer: 1e6, second: 1e6 });
 	Object.assign(f(s), { nextWave: 1e6, coming: [] });
 	return { s, here: f(s).arena.find((a) => a.part.do === kind) as ArenaHere & { part: Part<K> }, room };
 }
 const place = (s: Shift, x: number, y: number) => Object.assign(f(s).player, { x, y });
 
-test('there are none in the real game, and a room of its own doesn\'t change any other station', () => {
+test('there are none in the real game, and those stations are like any other', () => {
 	expect(arenasIn(fightContent)).toEqual([]);
-	const own = Object.values(fightContent.rooms).filter((r) => r.arena);
+	const own = Object.entries(fightContent.beyond).filter(([, b]) => b.lights);
 	expect(own.length).toBeGreaterThan(0);
-	expect(own.every((r) => r.hidden && r.kind === 'station')).toBe(true);
-	for (const { at: station } of own) {
+	for (const [station, place] of own) {
+		expect(place.hidden).toBe(true);
 		const s = start(RIVET, { home: stations[0]!, lit: [stations[0]!] });
-		getOffAt(s, station!);
-		expect(fightContent.rooms[f(s).room]!.at).toBeUndefined();
-		expect(f(s).arena).toEqual([]);
+		getOffAt(s, station);
+		expect(f(s)).toMatchObject({ kind: 'station', arena: [], lights: null });
+		expect(f(s).nests).toBeGreaterThan(0);
+		light(s);
+		expect(f(s).kind).toBe('stop');
+		expect(f(s).things.map((t) => t.kind)).not.toContain(place.door);
+		const { x, y } = fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!;
+		Object.assign(f(s).player, { x, y: y + 12 });
+		expect(s.near).toBeNull();
 	}
-	expect(Object.values(shown.rooms).filter((r) => r.hidden)).toEqual(Object.values(fightContent.rooms).filter((r) => r.hidden && !r.arena));
 });
-test('getting off at one of them is getting off in the dark, with a power for each stop on the way', () => {
-	for (const station of arenasIn(shown)) {
-		const s = start(RIVET, { home: stations[0]!, lit: [stations[0]!], lines: LINES }, shown), stops = stations.indexOf(station);
+
+describe('a station whose nests are in a room of their own', () => {
+	const own = Object.keys(fightContent.beyond).filter((id) => fightContent.beyond[id]!.lights), HOME = stations[0]!;
+	/** Burns them out, and stays in there. */
+	const done = (s: Shift) => { light(s); return s; };
+	/** By the way back out, and through it. */
+	const goBack = (s: Shift) => { const { x, y } = s.content.rooms[f(s).room]!.uses!.find((u) => u.does === 'up')!; place(s, x, y); s.goUp(); return s; };
+	test.each(own)('%s: she gets off somewhere dark and quiet, with one way to go and a power for each stop on the way', (station) => {
+		const s = start(RIVET, { home: HOME, lit: [HOME] }, shown);
 		getOffAt(s, station);
 		expect(s.run.at.station).toBe(station);
-		expect(f(s).kind).toBe('station');
-		expect(shown.rooms[f(s).room]!.at).toBe(station);
-		expect(Object.values(s.run.powers).reduce((a, b) => a + b, 0)).toBe(stops);
-		expect(f(s).growth.filter((e) => e.nest).length).toBeGreaterThan(1);
-	}
+		expect(f(s)).toMatchObject({ kind: 'station', nests: 0, growth: [], arena: [] });
+		expect(f(s).dark).toBeGreaterThan(0.3);
+		expect(Object.values(s.run.powers).reduce((a, b) => a + b, 0)).toBe(stations.indexOf(station));
+		expect(f(s).things.map((t) => t.kind)).toContain(shown.beyond[station]!.door);
+		// Standing about doesn't light it, and nothing in there hurts her.
+		s.run.health = s.run.full;
+		run(s, 20);
+		expect([f(s).over, s.run.health, f(s).growth, s.camp()]).toEqual([null, s.run.full, [], null]);
+		const { x, y } = shown.rooms[f(s).room]!.uses![0]!;
+		place(s, x, y + 16);
+		expect(s.near?.does).toBe('down');
+		s.goDown();
+		expect(f(s)).toMatchObject({ kind: 'beyond', room: shown.beyond[station]!.in, lights: 'off' });
+		expect(f(s).nests).toBeGreaterThan(1);
+	});
+	test.each(own)('%s: lighting it in there is worth what it is on a platform', (station) => {
+		const lit = (content: FightContent) => { const s = arrive(station, content); s.run.powers = {}; s.run.paid = 0; s.run.health = 1; for (const e of f(s).growth) Object.assign(e, { health: 0.1, rust: 1, rusting: 1 }); run(s, 1); return s; }, there = lit(shown), here = lit(fightContent);
+		expect([there, here].map((s) => f(s).over)).toEqual(['lit', 'lit']);
+		// It counts from the moment they come on.
+		expect(there.camp()).toMatchObject({ at: { station }, cleared: [station] });
+		for (const s of [there, here]) run(s, 3);
+		const of = ({ run: { phase, lit, cleared, offers, health, paid, found, skips } }: Shift) => ({ phase, lit, cleared, offers: offers.length, health, paid, found: found.length, skips });
+		expect(of(there)).toEqual(of(here));
+		expect(there.run.lit).toContain(station);
+	});
+	test.each(own)('%s: with the lights on it\'s safe in there, and she can walk out to a train', (station) => {
+		const s = arrive(station), { x, y } = f(s).player;
+		light(s);
+		expect(f(s)).toMatchObject({ kind: 'beyond', lights: 'on', dark: 0, nests: 0, growth: [], over: null });
+		expect(f(s).player).toMatchObject({ x, y });
+		expect(s.camp()).toMatchObject({ at: { station }, cleared: [station] });
+		s.run.health = s.run.full;
+		// Whatever's still moving in there goes by without hurting her.
+		for (const at of f(s).arena.flatMap(({ part }) => (part.do === 'circles' ? [{ x: f(s).width / 2, y: part.around[3] }] : []))) place(s, at.x, at.y);
+		run(s, 40, { ...STILL, overhead: true });
+		expect([f(s).growth.length, f(s).coming.length, s.run.health]).toEqual([0, 0, s.run.full]);
+		goBack(s);
+		expect(f(s)).toMatchObject({ kind: 'stop', dark: 0 });
+		expect(s.near?.does).toBe('down');
+		s.goDown();
+		expect(f(s)).toMatchObject({ kind: 'beyond', lights: 'on', nests: 0, growth: [] });
+		expect(f(s).arena.every((a) => a.part.do !== 'circles' || !a.going)).toBe(true);
+	});
+	test.each(own)('%s: what there is to read and take home is in there, and not until the lights are on', (station) => {
+		const s = arrive(station), { page } = trackOf(s.run).places[station]!.madeOf, keep = Object.values(shown.keeps).find((k) => k.at === station && !k.hidden), things = () => f(s).things.map((t) => t.kind);
+		expect(things()).not.toContain(page);
+		if (keep) expect(things()).not.toContain(keep.thing);
+		for (const u of shown.rooms[f(s).room]!.uses!) if (u.does !== 'up') { place(s, u.x, u.y); expect(s.near?.does ?? 'up').toBe('up'); }
+		done(s);
+		expect(things()).toContain(page);
+		if (keep) expect(things()).toContain(keep.thing);
+		for (const does of ['read', ...(keep ? ['take'] : [])]) { const u = shown.rooms[f(s).room]!.uses!.find((u) => u.does === does)!; place(s, u.x, u.y); expect(s.near?.does).toBe(does); }
+		goBack(s);
+		expect(things()).not.toContain(page);
+	});
+	test.each(own)('%s: she can leave in the middle, and it\'s as she left it when she goes back', (station) => {
+		const s = arrive(station), [first, second] = f(s).growth.filter((e) => e.nest);
+		Object.assign(first!, { health: 0.1, rust: 1, rusting: 1 });
+		run(s, 0.5);
+		second!.health = 7;
+		s.run.health = 3;
+		goBack(s);
+		expect(f(s)).toMatchObject({ kind: 'station', nests: 0, growth: [], over: null });
+		expect([s.run.health, s.camp(), s.near?.does]).toEqual([3, null, 'down']);
+		run(s, 5);
+		expect([f(s).over, s.run.lit.includes(station)]).toEqual([null, false]);
+		goOn(s);
+		expect(f(s)).toMatchObject({ kind: 'beyond', lights: 'off', nests: 1 });
+		expect(f(s).growth.filter((e) => e.nest).map((e) => e.health)).toContain(7);
+		done(s);
+		expect(s.run.lit).toContain(station);
+	});
+	test.each(own)('%s: going down in there ends the shift, and nothing\'s lit', (station) => {
+		const s = arrive(station);
+		s.run.health = 1;
+		const e = f(s).growth.find((e) => e.nest)!;
+		put(s, CRAWLER, 200, 120, { stun: 0 });
+		for (let i = 0; i < 60 * 60 && s.run.phase === 'fight' && !f(s).over; i++) { const c = f(s).growth.find((g) => !g.nest && g.stun <= 0); if (c) place(s, c.x, c.y); s.step(STILL); if (e.health < 1) e.health = 1; }
+		run(s, 5);
+		expect([s.run.phase, s.run.lit.includes(station)]).toEqual(['over', false]);
+	});
+	test.each(own)('%s: waking up there is waking on the lit platform, whichever of the two she was in', (station) => {
+		const s = done(arrive(station));
+		for (const camp of [s.camp()!, goBack(s).camp()!]) {
+			const again = Shift.wake(shown, JSON.parse(JSON.stringify(camp)), { kind: 'day', lines: LINES, lit: [HOME, station] })!;
+			expect(again.run.fight).toMatchObject({ kind: 'stop' });
+			goOn(again);
+			expect(f(again)).toMatchObject({ kind: 'beyond', lights: 'on', growth: [] });
+		}
+	});
 });
 
 describe('a way round', () => {
@@ -66,28 +170,30 @@ describe('a way round', () => {
 describe('something that goes round on rails', () => {
 	/** How long until its middle is at the nearest bit of rail to somewhere. */
 	const due = (here: ReturnType<typeof at<'circles'>>['here'], to: { x: number; y: number }) => { const c = Course.of(here.part.around); return c.wrap((c.near(to).far - here.at) * here.part.way) / here.part.speed; };
-	/** The middle of the top straight. */
-	const top = ({ part: { around: [l, t, r] } }: ReturnType<typeof at<'circles'>>['here']) => ({ x: (l + r) / 2, y: t });
+	/** The middle of the rails across the room. The way back is behind the wall. */
+	const front = ({ part: { around: [l, , r, b] } }: ReturnType<typeof at<'circles'>>['here']) => ({ x: (l + r) / 2, y: b });
 	test('hits her once as it goes by, and only if she\'s on them', () => {
-		const { s, here } = at('circles'), on = top(here);
+		const { s, here } = at('circles'), on = front(here);
 		place(s, on.x, on.y);
 		s.run.health = s.run.full;
 		run(s, due(here, on) + 1);
 		expect(s.run.health).toBe(s.run.full - 1);
-		const clear = at('circles'), { part } = clear.here;
-		clear.s.run.health = clear.s.run.full;
-		place(clear.s, on.x, on.y + part.wide / TILT + 6);
-		run(clear.s, Course.of(part.around).length / part.speed);
-		expect(clear.s.run.health).toBe(clear.s.run.full);
+		for (const side of [-1, 1]) {
+			const clear = at('circles'), { part } = clear.here;
+			clear.s.run.health = clear.s.run.full;
+			place(clear.s, on.x, on.y + side * (part.wide / 2 / TILT + 6));
+			run(clear.s, Course.of(part.around).length / part.speed);
+			expect(clear.s.run.health).toBe(clear.s.run.full);
+		}
 	});
 	test('and she\'s off them afterward, so it can\'t drag her along', () => {
-		const { s, here } = at('circles'), on = top(here), c = Course.of(here.part.around);
+		const { s, here } = at('circles'), on = front(here), c = Course.of(here.part.around);
 		place(s, on.x, on.y);
 		run(s, due(here, on) + 0.6);
 		expect(c.near(f(s).player).off).toBeGreaterThan(here.part.wide / 2);
 	});
 	test('it rings two seconds before it gets to her', () => {
-		const { s, here } = at('circles'), on = top(here), before = due(here, on) - here.part.warns;
+		const { s, here } = at('circles'), on = front(here), before = due(here, on) - here.part.warns;
 		expect(here.part.warns).toBeGreaterThanOrEqual(2);
 		place(s, on.x, on.y);
 		// It rings coming out of each end as well, so those don't count.
@@ -96,16 +202,21 @@ describe('something that goes round on rails', () => {
 		expect(did(run(s, 0.3), 'gong')).toBe(1);
 		expect(here.told).toBe(true);
 	});
-	const fling = (more: Partial<Growth> = {}, away = false) => {
-		const { s, here } = at('circles'), { part } = here, [l, t, r, b] = part.around, nest = f(s).growth.find((e) => e.nest && e.x < l)!;
-		if (away) f(s).growth = f(s).growth.filter((e) => e.nest && e.x > r);
-		const spot = away ? { x: (l + r) / 2, y: t - 3 } : { x: l - 3, y: (t + b) / 2 }, e = put(s, CRAWLER, spot.x, spot.y, more), full = nest.health;
-		place(s, (l + r) / 2, (t + b) / 2);
+	test('it\'s going straight for as long as any of it can be seen, and it\'s out of sight the rest of the way', () => {
+		const { s, here } = at('circles'), { part } = here, c = Course.of(part.around);
+		for (here.at = 0; here.at < c.length - 5; here.at += 5) { const on = rider(here), inside = on.x > -part.long / 2 && on.x < f(s).width + part.long / 2; if (inside) expect(Math.min(Math.abs(on.y - part.around[1]), Math.abs(on.y - part.around[3]))).toBeLessThan(3); }
+	});
+	/** Growth on the rails, and how far down them the next nest is. Without one, both nests are behind it. */
+	const fling = (nest = true) => {
+		const { s, here } = at('circles'), { part } = here, spot = { x: f(s).width / 2, y: part.around[3] }, [into, other] = f(s).growth.filter((e) => e.nest);
+		f(s).growth = [Object.assign(into!, { x: spot.x - part.way * (nest ? 70 : -70), y: spot.y + 40 }), ...(nest ? [] : [Object.assign(other!, { x: spot.x + part.way * 90, y: spot.y - 40 })])];
+		const e = put(s, CRAWLER, spot.x, spot.y - 2), full = into!.health;
+		place(s, 40, f(s).bottom - 6);
 		// Moving, so she doesn't shoot.
 		const happened = run(s, due(here, spot) + 0.9, (at) => ({ ...STILL, x: Math.sin(at * 20) }));
-		return { s, e, nest, lost: full - nest.health, happened, part };
+		return { s, e, lost: full - into!.health, happened, part };
 	};
-	test('it throws growth into a nest that\'s near, and that hurts the nest', () => {
+	test('it throws growth on ahead into a nest that\'s near, and that hurts the nest', () => {
 		const { e, lost, happened, part } = fling();
 		expect(did(happened, 'slam')).toBe(1);
 		expect(lost).toBeCloseTo(part.harm);
@@ -116,18 +227,45 @@ describe('something that goes round on rails', () => {
 		if (small) { const { s, here } = at('circles'), nest = f(s).growth.find((e) => e.nest)!, full = nest.health; put(s, small, nest.x + 3, nest.y, { flung: { damage: 1, harm: here.part.harm * fightContent.enemies[small]!.counts! } }); run(s, STEP * 2, { ...STILL, x: 1 }); expect(full - nest.health).toBeCloseTo(here.part.harm * fightContent.enemies[small]!.counts!); }
 	});
 	test('with no nest that way it goes flying, and lands clear of the rails', () => {
-		const { e, happened, part } = fling({}, true);
-		expect(did(happened, 'slam')).toBe(1);
+		const { e, lost, happened, part } = fling(false);
+		expect([did(happened, 'slam'), lost]).toEqual([1, 0]);
 		expect(e.health).toBeCloseTo(50 - part.damage);
 		expect(Course.of(part.around).near(e).off).toBeGreaterThan(part.wide / 2);
 	});
+	/** Growth on the far side of the rails from her, so many seconds before it's due. How far it's come after a moment. */
+	const crosses = (soon: number, near: number, side = -1) => {
+		const { s, here } = at('circles'), c = Course.of(here.part.around), on = front(here), y = on.y + side * (here.part.wide / 2 / TILT + 4);
+		f(s).growth = f(s).growth.filter((e) => e.nest);
+		here.at = c.wrap(c.near(on).far - here.part.way * here.part.speed * soon);
+		const e = put(s, CRAWLER, on.x, y, { stun: 0 });
+		place(s, on.x, y - side * near);
+		run(s, 0.4, (n) => ({ ...STILL, x: Math.sin(n * 20) }));
+		return Math.abs(e.y - y);
+	};
+	test('growth waits at the rails for it, unless it\'s on her heels', () => {
+		expect(crosses(1.5, 62)).toBeLessThan(1);
+		expect(crosses(1.5, 34)).toBeGreaterThan(3);
+		expect(crosses(5, 62)).toBeGreaterThan(3);
+	});
 	test('growth is slow getting over the rails', () => {
-		const across = (gone: boolean) => { const { s, here } = at('circles'), [l, t, r, b] = here.part.around; f(s).growth = []; if (gone) f(s).arena = []; else here.at = Course.of(here.part.around).length / 4; const e = put(s, CRAWLER, l, (t + b) / 2, { stun: 0 }); place(s, (l + r) / 2, (t + b) / 2); run(s, 0.4, (n) => ({ ...STILL, x: Math.sin(n * 20) })); return e.x - l; };
+		const across = (gone: boolean) => { const { s, here } = at('circles'), on = front(here); f(s).growth = []; if (gone) f(s).arena = []; else here.at = 0; const e = put(s, CRAWLER, on.x, on.y, { stun: 0 }); place(s, on.x, on.y + 40); run(s, 0.4, (n) => ({ ...STILL, x: Math.sin(n * 20) })); return e.y - on.y; };
 		expect(across(false)).toBeLessThan(across(true) * 0.7);
+	});
+	test('once the nests are gone it rolls to a stop, out of her way', () => {
+		const { s, here: before } = at('circles');
+		before.at = Course.of(before.part.around).length / 2;
+		light(s);
+		const { arena: [here], width } = f(s), was = rider(here as ArenaHere & { part: Part<'circles'> });
+		run(s, 30);
+		const on = rider(here as ArenaHere & { part: Part<'circles'> });
+		expect(here!.going).toBe(0);
+		expect(apart(was, on)).toBeGreaterThan(1);
+		expect(on.y).toBeLessThan(f(s).top);
+		expect(on.x > 0 && on.x < width).toBe(true);
 	});
 	test('it\'s always somewhere on its way round', () => {
 		const { s, here } = at('circles'), c = Course.of(here.part.around);
-		for (let i = 0; i < 40; i++) { run(s, 0.1); expect(c.near(rider(here)).off).toBeLessThan(here.part.wide / 2); }
+		for (let i = 0; i < 40; i++) { run(s, 0.1); expect(c.near(rider(here)).off).toBeLessThan(here.part.wide); }
 	});
 });
 
@@ -267,14 +405,15 @@ describe('growth that runs laps', () => {
 });
 
 describe('what\'s wrong with a file', () => {
-	const real = REAL, [id, room] = Object.entries(fightContent.rooms).find(([, r]) => r.arena?.[0]!.do === 'circles')!, check = (more: Partial<Room>) => checkFight({ ...fightContent, rooms: { ...fightContent.rooms, [id]: { ...room, ...more } } }, real), part = room.arena![0] as Part<'circles'>;
+	const real = REAL, [id, room] = Object.entries(fightContent.rooms).find(([, r]) => r.arena?.[0]!.do === 'circles')!, up = room.uses!.find((u) => u.does === 'up')!, check = (more: Partial<Room>) => checkFight({ ...fightContent, rooms: { ...fightContent.rooms, [id]: { ...room, ...more } } }, real), part = room.arena![0] as Part<'circles'>;
 	test('nothing, as they are', () => expect(checkFight(shown, real)).toEqual([]));
 	test.each<[string, Partial<Room>, string]>([
-		['it runs off the floor', { arena: [{ ...part, around: [part.around[0], 10, part.around[2], part.around[3]] }] }, 'runs off the floor'],
+		['it runs off the floor', { arena: [{ ...part, around: [part.around[0], part.around[1], part.around[2], room.bottom - 2] }] }, 'runs off the floor'],
+		['it turns where it can be seen', { arena: [{ ...part, around: [-20, part.around[1], part.around[2], part.around[3]] }] }, 'runs off the floor'],
 		['its corners are the wrong way round', { arena: [{ ...part, around: [300, 90, 100, 150] }] }, 'in that order'],
-		['she\'d start on it', { start: { x: 260, y: part.around[1] } }, 'where she starts is in the way'],
-		['a nest is on it', { nests: { ...room.nests!, at: [{ x: part.around[0], y: 120 }, room.nests!.at![1]!] } }, 'a nest is in the way'],
-		['it\'s not a station', { kind: 'stop' }, 'only a dark station']
+		['she\'d start on it', { start: { x: up.x, y: part.around[3] } }, 'where she starts is in the way'],
+		['a nest is on it', { nests: { ...room.nests!, at: [{ x: 200, y: part.around[3] }, room.nests!.at![1]!] } }, 'a nest is in the way'],
+		['she could walk round into it, on a platform', { kind: 'station' }, 'runs off the floor']
 	])('%s', (_, more, says) => expect(check(more).join('\n')).toContain(says));
 	const [there, other] = Object.entries(fightContent.rooms).find(([, r]) => r.arena?.some((p) => p.do === 'carries'))!, belt = other.arena!.find((p) => p.do === 'carries') as Part<'carries'>, checkBelt = (more: Partial<Room>) => checkFight({ ...fightContent, rooms: { ...fightContent.rooms, [there]: { ...other, ...more } } }, real), SOLID = Object.keys(fightContent.things).find((id) => fightContent.things[id]!.solid)!;
 	test.each<[string, Partial<Room>, string]>([

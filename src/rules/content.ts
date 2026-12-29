@@ -283,7 +283,7 @@ export interface Room {
 	things: Spot[];
 	/** Its walls run right up to the track along the top, so the only way to that edge is at the doors. That's only for home, where she built the place around them. Anywhere else, nothing solid stands beside the tracks. */
 	toTheTracks?: boolean;
-	/** At home: what it was like before she took it back. A new game starts there. */
+	/** What it was like before the lights came on. At home a new game starts there. On a platform it's where she gets off if the nests are in a room of their own, off it. */
 	before?: string;
 	/** Where she comes in, if it isn't by the left end, or in the middle of a platform. */
 	start?: { x: number; y: number };
@@ -293,8 +293,8 @@ export interface Room {
 	darkOpen?: number;
 	/** Patches of floor turn live. */
 	shorts?: boolean;
-	/** Growth that's more common in this one. */
-	joins?: ({ enemy: string } & Found)[];
+	/** Growth that's more common in this one, and what's never found here. */
+	joins?: ({ enemy: string } & Found)[]; without?: string[];
 	/** The growth to burn out in a station. There's one for each number in `from` that you're at least that many minutes from home, and they get tougher with each minute. */
 	nests?: { enemy: string; from: number[]; perMinute: number; /** Seconds between what comes out of one, if it isn't the usual. */ every?: number; /** Where they are, if they aren't just spread along the room. */ at?: { x: number; y: number }[]; /** Where the first one is instead, if the way down is where it would be. */ or?: { x: number; y: number } };
 	/** Where a train's doors line up with a platform. There's a track along each edge: trains toward the start of the line come to the top, and the rest to the bottom. */
@@ -321,8 +321,8 @@ export interface Room {
 
 /** What makes one station's fight different from another's. Each part does the same to the growth as it does to her. A closed way round, `around`, is a box with its ends rounded off, going right along the top when `way` is 1. */
 export type ArenaPart =
-	/** Something on rails set in the floor goes round and round, and hits whatever's on them. It lights the rails up for `warns` seconds ahead of it, and rings if she's on them. `long` and `wide` are the floor it takes up, seen from right above. Growth it hits is flung off to the side, into a nest if there's one that way within `flings`, and does the nest `harm`. Getting over the rails takes growth a while, at `slows` of its pace. */
-	| { do: 'circles'; thing: string; around: Box; way: 1 | -1; speed: number; long: number; wide: number; warns: number; damage: number; flings: number; harm: number; slows: number }
+	/** Something on rails set in the floor goes round and round, and hits whatever's on them. The way round can go out through the ends of the room and behind its back wall. It lights the rails up for `warns` seconds ahead of it, and rings if she's on them. `long` and `wide` are the floor it takes up, seen from right above. Growth it hits is flung ahead of it, into a nest if there's one that way within `flings`, and does the nest `harm`. Growth waits at the rails for it to go by, unless it's within `heels` of her, and then it doesn't look. Getting over the rails takes it a while, at `slows` of its pace. */
+	| { do: 'circles'; thing: string; around: Box; way: 1 | -1; speed: number; long: number; wide: number; warns: number; damage: number; flings: number; harm: number; heels: number; slows: number }
 	/** A belt in the floor carries whatever's on it to one end, right when `way` is 1. She can stand still on it, so she can fire. Growth that comes off the end needs `trips` seconds to find its feet. */
 	| { do: 'carries'; box: Box; way: 1 | -1; speed: number; trips: number }
 	/** Growth runs laps on a track `wide` across, in a pack, and not at her. Whatever's in the way trips it, and it's in the way of the ones behind: that does `damage`, and it's `down` for so many seconds. A hit trips it too. Every `peels` seconds one that's passing her leaves the track, and goes for her for `loose` seconds. She can hear them `warns` seconds off, if she's on it. */
@@ -411,18 +411,25 @@ export interface Barrier {
 export interface Door { to?: string; by?: string; barred?: boolean }
 /** What a place is made from. How many rooms are on this side of the water, how many it takes to get to the end past it, and how many lead nowhere. Then what's in the way: at the water, on the short cut back from the end, and on the door that stays shut. */
 export interface Recipe { seed: string; theme: string; dry: number; path: number; spurs: number; water: string; shortcut: string; locked: string }
-/** A place off a station, by the station's id. It was made once from its recipe, by `npm run beyond`, and it's the same for everybody from then on. */
+/** A place off a station, by the station's id. It's the same for everybody. */
 export interface Beyond {
-	recipe: Recipe;
-	/** What the way down looks like on the platform, from things/. */
+	/** What it was made from, once, by `npm run beyond`. One laid out by hand has none. */
+	recipe?: Recipe;
+	/** What the way in looks like on the platform, from things/. */
 	door: string;
+	/** What the buttons for going in and coming back out say, if it isn't down and up. */
+	goes?: { in: string; out: string };
+	/** The nests in its first room keep the whole station dark. She gets off onto a quiet platform and goes in, and until they're gone that's the only room that's open. Without this, the fight for the station is on its platform. */
+	lights?: boolean;
 	/** The big one asleep at the end of it, from enemies/. It wakes once the nests are gone, and until it's dead there's nothing to be had there. */
 	boss?: string;
 	/** What there is for clearing the end of it, once. */
-	pays: { powers: number; finds: number; skips: number };
+	pays?: { powers: number; finds: number; skips: number };
 	/** The room she comes in at, and every room by its id in rooms/, with the ways out of it. */
 	in: string;
 	rooms: Record<string, Partial<Record<Way, Door>>>;
+	/** Not in the game yet, so the station is like any other. */
+	hidden?: boolean;
 }
 
 export interface FightContent {

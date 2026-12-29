@@ -6,6 +6,7 @@ import { boardFor } from '../content/switchboard.ts';
 import type { StationFacts } from '../content/types.ts';
 import { Scene, type TrainHere } from '../drawing/scene.ts';
 import type { TrainId } from '../drawing/trains.ts';
+import { beyondAt } from '../rules/beyond.ts';
 import { bossOf, seen, vigor } from '../rules/boss.ts';
 import { build, pieces, ready } from '../rules/builds.ts';
 import { fromWater } from '../rules/surroundings.ts';
@@ -368,7 +369,9 @@ export class Game extends Made {
 	get #waiting(): boolean { const f = this.#shift?.run.fight; return !!f && atPlatform(f); }
 	get #home(): boolean { return this.#shift?.run.fight?.kind === 'home'; }
 	/** In a place off a station. The trains still come and go overhead. */
-	get #beyond(): boolean { return this.#shift?.run.fight?.kind === 'beyond'; }
+	get #beyond(): boolean { const f = this.#shift?.run.fight; return f?.kind === 'beyond' && f.lights !== 'off'; }
+	/** In a room of its own that keeps its station dark. No train stops until it's lit. */
+	get #unlit(): boolean { return this.#shift?.run.fight?.lights === 'off'; }
 	/** Somewhere with the lights on. */
 	get #resting(): boolean { return this.#home || this.#camping; }
 	get #camping(): boolean { return this.#shift?.run.fight?.kind === 'stop'; }
@@ -434,7 +437,7 @@ export class Game extends Made {
 	}
 	/** The trouble, in words, before she gets to it: a stop away, or down the stairs here, or on the whole line. Anything farther off is on the map. */
 	get #warning(): string {
-		const { here, run } = this.#shift!, near = [this.#beside(0), here, this.#beside(1)].flatMap((id) => { const words = id && (id !== here || run.fight!.back || this.content.beyond[here]) ? this.#troubleAt(id) : ''; return words ? [{ name: this.#name(id!), words }] : []; });
+		const { here, run } = this.#shift!, near = [this.#beside(0), here, this.#beside(1)].flatMap((id) => { const words = id && (id !== here || run.fight!.back || beyondAt(this.content, here)) ? this.#troubleAt(id) : ''; return words ? [{ name: this.#name(id!), words }] : []; });
 		const [whole] = this.alerts, says = [...new Set(near.map((n) => n.words))].map((words) => `${list(near.filter((n) => n.words === words).map((n) => n.name))}. ${words}`);
 		return says.length ? says.join(' ') : whole && !whole.stations.length ? `${this.line.name}. ${this.content.shifts.alerts[whole.kind]!.name}.` : '';
 	}
@@ -472,8 +475,8 @@ export class Game extends Made {
 		this.#second();
 	}
 
-	/** For testing: the places off this line's stations, by the station's id. */
-	readonly places = Object.keys(this.content.beyond).filter((id) => this.#stations.includes(id)).map((id) => ({ id, name: this.#name(id), boss: !!bossOf(this.content, id) }));
+	/** For testing: the places off this line's stations that have an end to get to, by the station's id. */
+	readonly places = Object.entries(this.content.beyond).filter(([id, { rooms }]) => this.#stations.includes(id) && beyondAt(this.content, id) && Object.keys(rooms).some((r) => this.content.rooms[r]!.fits === 'end')).map(([id]) => id).map((id) => ({ id, name: this.#name(id), boss: !!bossOf(this.content, id) }));
 	/** For testing: every tool there's a way to get. */
 	readonly gifts = Object.keys(this.content.tools).filter((id) => this.content.tools[id]!.from && !this.content.tools[id]!.hidden);
 	/** For testing: on a station's platform with the lights on, with these tools and nothing opened yet. With `end`, at the end of the place off it. `moved` keeps a pretend hour. */
@@ -709,7 +712,7 @@ export class Game extends Made {
 		if (this.#shown === 'fire') this.hint = dry ? HINTS.fire : '';
 		if (fight.calm) this.#pass();
 		if (run.phase === 'fight' && fight === before) this.#tellHer();
-		if (run.phase === 'fight') { if (fight !== before) { this.#entered(before.over === 'steady'); if (before.over === 'lit') { this.#rest = -Infinity; this.#sinks = SINKS; } } else if (this.#sinks > 0 && (this.#sinks -= STEP) <= 0) this.#cleared(); }
+		if (run.phase === 'fight') { if (fight !== before) { this.#entered(before.over === 'steady'); if (before.over === 'lit') { this.#relit = this.#beyond; this.#rest = -Infinity; this.#sinks = SINKS; } } else if (this.#sinks > 0 && (this.#sinks -= STEP) <= 0) this.#cleared(); }
 		else if (run.phase === 'boarding') this.#board();
 		else if (run.phase === 'choose') this.#offer();
 		else if (run.phase === 'fork') this.#fork();
@@ -763,7 +766,7 @@ export class Game extends Made {
 		return { ...top!, below };
 	}
 	/** The station you're at or the one you're heading for, for the signs. */
-	#where() { const { run } = this.#shift!, f = run.fight!; return { name: this.#name(this.#waiting || this.#beyond || f.kind === 'station' ? this.#shift!.here : this.#shift!.next ?? this.#shift!.here), color: this.line.color, read: this.save.read.length, rider: f.kind === 'car' ? this.#rider : undefined, sky: sky(this.#now) }; }
+	#where() { const { run } = this.#shift!, f = run.fight!; return { name: this.#name(this.#waiting || f.kind === 'beyond' || f.kind === 'station' ? this.#shift!.here : this.#shift!.next ?? this.#shift!.here), color: this.line.color, read: this.save.read.length, rider: f.kind === 'car' ? this.#rider : undefined, sky: sky(this.#now) }; }
 
 	#say(text: string, seconds: number): void { this.message = text; this.#message = seconds; }
 	#teach(hint: Hint): void {
@@ -1110,23 +1113,23 @@ export class Game extends Made {
 		if (f.kind === 'tunnel' && this.#shown === 'tunnel') this.#learned('tunnel');
 		this.#clean();
 		const stop = f.kind === 'car' || f.kind === 'tunnel' ? this.#name(run.going.at(-1)!) : '';
-		this.title = f.back && f.nests ? 'Nest' : f.kind === 'station' || f.nests ? 'Nests' : f.kind === 'tunnel' ? `Walking to ${stop}` : f.kind === 'car' ? `Next stop ${stop}${this.#inCar()}` : '';
+		this.title = f.back && f.nests ? 'Nest' : f.nests ? 'Nests' : f.kind === 'tunnel' ? `Walking to ${stop}` : f.kind === 'car' ? `Next stop ${stop}${this.#inCar()}` : '';
 		if (f.calm) this.#pass();
 		if (f.kind === 'car') this.#meet();
 		if (f.kind === 'car' || f.kind === 'tunnel' || f.kind === 'station') this.#promises = this.alerts.filter((a) => a.stations.length);
 		if (f.kind === 'tunnel') this.#teach('asleep');
 		else if (f.kind === 'car' && !f.calm) { if (this.save.seen.includes('stop')) this.#teach('brake'); else this.#teach('stop'); }
-		if (f.kind === 'station') this.#say(f.back ? 'Burn out the nest' : 'Burn out the nests', 1.8);
+		if (f.nests && (f.kind === 'station' || this.#unlit)) this.#say(f.back ? 'Burn out the nest' : 'Burn out the nests', 1.8);
 		if (steadied) this.#say('The lights are steady', 2.5);
 		// A stop that doesn't pay a power has no screen of its own to say it on.
 		this.news = this.#news();
 		this.#newsLeft = 5;
 		// A real platform has the real time, however long the ride here took.
 		if (f.kind === 'stop') { if (this.#climbed) this.#sameWait(); else { this.#letGo(); delete this.save.wait; } this.#climbed = false; }
-		if (f.kind === 'stop' || f.kind === 'beyond') this.#camp();
+		if (f.kind === 'stop' || this.#beyond) this.#camp();
 	}
-	/** She's come back up, so it's the same platform with the same trains. */
-	#climbed = false;
+	/** She's come back up, so it's the same platform with the same trains. She's never waited on one that was dark when she left it. */
+	#climbed = false; #relit = false;
 	#inCar(): string { const { train } = this.#shift!.run, car = train?.cars[train.at]; return car ? `. Car ${car}` : ''; }
 	/** Names the lit station she's about to go by, or stop at. */
 	#pass(): void {
@@ -1136,7 +1139,7 @@ export class Game extends Made {
 	/** Notices whether it's safe here, and what's in reach. */
 	#look(): void {
 		const { run } = this.#shift!, lights = safe(run.fight!), away = run.stops > 0 || !(this.#waiting || run.fight!.kind === 'station'), begun = away || !lights || run.health < run.full || run.risen > 0 || run.paid > 0;
-		const does = this.#shift!.near?.does, { passing } = this.#shift!, near = passing ? passing.stops || this.#scene?.late ? '' : 'Request stop' : !does || (does === 'lights' && this.closed && this.#home) ? '' : does === 'lights' && !lights ? 'Lights on' : does === 'build' ? pieces(this.content).find((b) => b.id === this.#shift!.near!.build)!.button ?? USES.build : USES[does];
+		const does = this.#shift!.near?.does, { passing } = this.#shift!, near = passing ? passing.stops || this.#scene?.late ? '' : 'Request stop' : !does || (does === 'lights' && this.closed && this.#home) ? '' : does === 'lights' && !lights ? 'Lights on' : does === 'build' ? pieces(this.content).find((b) => b.id === this.#shift!.near!.build)!.button ?? USES.build : (does === 'down' || does === 'up' ? beyondAt(this.content, this.#shift!.here)?.goes?.[does === 'down' ? 'in' : 'out'] : undefined) ?? USES[does];
 		const plan = this.#shift!.plan, can = !!plan && run.ready.includes(plan.id);
 		if (this.safe !== lights) this.safe = lights;
 		const low = this.#waiting && !!this.#sideOf(1).trains.row;
@@ -1192,7 +1195,7 @@ export class Game extends Made {
 		}
 		if (does === 'fix') { this.#shift!.fix(); this.#sounds.play('choose'); return this.#entered(); }
 		if (does === 'open') { this.#shift!.open(); this.#camp(); return this.#look(); }
-		if (does === 'down' || does === 'up') { this.#climbed = does === 'up'; this.#overhead = null; this.#rowsAt = 0; if (does === 'down') this.#shift!.goDown(); else this.#shift!.goUp(); this.#sounds.play('choose'); return this.#entered(); }
+		if (does === 'down' || does === 'up') { this.#climbed = does === 'up' && !this.#relit; this.#relit = false; this.#overhead = null; this.#rowsAt = 0; if (does === 'down') this.#shift!.goDown(); else this.#shift!.goUp(); this.#sounds.play('choose'); return this.#entered(); }
 		if (does === 'take') {
 			const id = this.#shift!.take()!;
 			this.save.camp = this.#shift!.camp();
@@ -1221,7 +1224,7 @@ export class Game extends Made {
 		this.boss = !!big;
 		this.sweeping = !!f.boss?.marks.some((m) => m.do !== 'strike');
 		if (f.kind === 'car' && f.left < -2 && !f.over && !this.message) this.#say('Clear the car', 1);
-		if (f.kind === 'station' && !f.back && !overrun(f)) { if (!f.over) this.title = GET; else if (this.title === GET) this.title = ''; }
+		if (f.kind === 'station' && f.nests && !f.back && !overrun(f)) { if (!f.over) this.title = GET; else if (this.title === GET) this.title = ''; }
 		if (f.kind === 'beyond' && !f.nests && this.title !== (big?.name ?? '')) this.title = big?.name ?? '';
 	}
 

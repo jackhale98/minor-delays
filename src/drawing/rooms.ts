@@ -10,7 +10,7 @@ import { ROOM } from './view.ts';
 // These rooms are stand-ins from the feel test. The real cars and stations come in the Look stage, from photos of the real ones.
 
 /** What a room needs to know about where it is. */
-export interface Where { kind: RoomKind; width: number; top: number; bottom: number; open: boolean; /** What's behind it, if it's in the open and the line says what's there. */ behind?: Passing | null; /** The station's name, for its sign. */ name: string; /** The line's color. */ color: string; doors: number[]; /** How many stations' pages she's read, which are on the shelf at home. */ read?: number; /** In a car: what's riding in it, from keeps/. */ rider?: string; /** Beyond a station: what its rooms are made of, and the ways out of this one. `end` is the room at the end of it. */ theme?: string; ways?: Opening[]; end?: boolean; /** The boss in here. With `still` it's only part of the wall. */ boss?: { kind: string; x: number; y: number; still: boolean } }
+export interface Where { kind: RoomKind; width: number; top: number; bottom: number; open: boolean; /** What's behind it, if it's in the open and the line says what's there. */ behind?: Passing | null; /** The station's name, for its sign. */ name: string; /** The line's color. */ color: string; doors: number[]; /** How many stations' pages she's read, which are on the shelf at home. */ read?: number; /** In a car: what's riding in it, from keeps/. */ rider?: string; /** Beyond a station: what its rooms are made of, and the ways out of this one. `end` is the room at the end of it. */ theme?: string; ways?: Opening[]; end?: boolean; /** Its nests keep the station dark, or it's the room that did. */ lights?: 'off' | 'on' | null; /** The boss in here. With `still` it's only part of the wall. */ boss?: { kind: string; x: number; y: number; still: boolean } }
 /** Drawings from art/things/scraps.txt, by name. */
 export type Scraps = Record<string, Frame>;
 export interface Painted { image: HTMLCanvasElement; /** How it looks once the station runs again. */ lit: HTMLCanvasElement | null; /** The lamps there are by then, if it isn't lit all over. */ then?: Lamp[] | null; above: string; below: string; /** Lamps that still work in the dark. */ lamps: Lamp[]; /** What stands clear of the water on the floor: the track in a tunnel. */ over: HTMLCanvasElement | null; /** Where its left edge is in the room. */ from: number; /** The color of the dark, if it isn't the usual one. */ night?: string }
@@ -192,17 +192,20 @@ export function picture({ pixels, width, height }: Composed): [HTMLCanvasElement
 	g.putImageData(all, 0, 0);
 	return [image, g];
 }
+/** How many rows the picture of a room off a station has. A floor that comes further down than most is a taller one, and the view follows her down it. */
+export const tallest = (bottom: number): number => Math.max(ROOM, bottom + 10);
 /** A room strung together from its place's own drawings. It's painted while you're playing, so it makes only the pictures it needs. */
 function dressed(w: Where, palette: Palette, dress: Dress): Painted {
 	const make = ({ sheet, layout, shades, sun }: Dress, lit: boolean) => {
-		const c = compose(sheet, layout, palette, shades, lit, ROOM, w.top, sun), [image, g] = picture(c), name = sheet.sign?.notes.name;
+		const c = compose(sheet, layout, palette, shades, lit, w.kind === 'beyond' ? tallest(w.bottom) : ROOM, w.top, sun), [image, g] = picture(c), name = sheet.sign?.notes.name;
 		if (name) for (const s of layout.also ?? []) if (s.draw === 'sign') letter(g, w.name, s.x - c.from + Number(name[0]), s.y + Number(name[1]), palette[lit ? 'w' : 'M']!);
 		// Whatever hangs over the track at the top stays there.
 		if (TRACKS.includes(w.kind)) return { image: second(image, picture(compose(sheet, { ...layout, also: [] }, palette, shades, lit, w.top, w.top, sun))[0], w, lit), lamps: c.lamps, from: c.from };
+		if (w.kind === 'beyond' && w.behind) outdoors(image, w.behind, w.top - 8);
 		return { image, lamps: c.lamps, from: c.from };
 	};
-	const { layout, bright, then } = dress, { image, lamps, from } = make(dress, !!bright), later = w.kind === 'station' || w.end ? make(then ?? dress, !then || !!then.bright) : null;
-	return { image, lit: later?.image ?? null, then: then && !then.bright ? later?.lamps : null, lamps, over: null, from, night: palette[layout.light?.night ?? ''], above: w.kind === 'car' ? palette.j! : palette.K!, below: w.kind === 'car' ? palette.K! : palette.j! };
+	const { layout, bright, then } = dress, { image, lamps, from } = make(dress, !!bright), later = w.kind === 'station' || w.end || w.lights === 'off' ? make(then ?? dress, !then || !!then.bright) : null;
+	return { image, lit: later?.image ?? null, then: then && !then.bright ? later?.lamps : null, lamps, over: null, from, night: palette[layout.light?.night ?? ''], above: w.kind === 'car' ? palette.j! : (w.kind === 'beyond' && w.behind?.above) || palette.K!, below: w.kind === 'car' ? palette.K! : palette.j! };
 }
 
 export function paintRoom(w: Where, palette: Palette, dress?: Dress | null, scraps: Scraps = {}): Painted {

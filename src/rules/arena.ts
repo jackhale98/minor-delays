@@ -15,6 +15,8 @@ const ROUND = 24, courses = new WeakMap<Box, Course>();
 /** A closed way round: along the top to the right, round half an oval, back along the bottom, and round the other. It's measured in pixels on the screen. */
 export class Course {
 	readonly length: number;
+	/** How long it goes straight, along the top and along the bottom. */
+	readonly straight: number;
 	#at: number[] = [0];
 	#spots: At[];
 	private constructor([left, top, right, bottom]: Box) {
@@ -24,6 +26,7 @@ export class Course {
 		this.#spots = [this.#spots.at(-1)!, ...this.#spots];
 		for (let i = 1; i < this.#spots.length; i++) this.#at.push(this.#at[i - 1]! + Math.hypot(this.#spots[i]!.x - this.#spots[i - 1]!.x, this.#spots[i]!.y - this.#spots[i - 1]!.y));
 		this.length = this.#at.at(-1)!;
+		this.straight = right - left - wide * 2;
 	}
 	static of(box: Box): Course { let c = courses.get(box); if (!c) courses.set(box, (c = new Course(box))); return c; }
 	/** Any distance will do. It goes round as often as it takes. */
@@ -70,10 +73,10 @@ const inBox = ([l, t, r, b]: Box, { x, y }: At): boolean => x >= l && x <= r && 
 const AGAIN = 1.2;
 /** How fast growth that's been hit flies, and how slow it is by the time it's landed. */
 const FLUNG = { speed: 620, lands: 95 };
-/** Sends growth flying outward, as it's always going round a bend or about to, or into something rooted that's near enough that way. */
-function fling(s: Sim, e: Growth, part: Part<'circles'>, on: Bend): void {
-	const { fight, content } = s, side = -part.way, to = { x: -on.dy * side + on.dx * 0.6, y: (on.dx * side + on.dy * 0.6) / TILT };
-	const into = fight.growth.filter((o) => o !== e && content.enemies[o.kind]!.rooted && apart(o, e) < part.flings && (o.x - e.x) * to.x + (o.y - e.y) * to.y > 0).sort((a, b) => apart(a, e) - apart(b, e))[0];
+/** Sends growth flying on ahead and off to the side it was on, or into something rooted that's near enough and not behind it. */
+function fling(s: Sim, e: Growth, part: Part<'circles'>, on: Bend, aside: number): void {
+	const { fight, content } = s, side = Math.sign(aside || 1), to = { x: -on.dy * side + on.dx, y: (on.dx * side + on.dy) / TILT };
+	const into = fight.growth.filter((o) => o !== e && content.enemies[o.kind]!.rooted && apart(o, e) < part.flings && (o.x - e.x) * on.dx + (o.y - e.y) * TILT * on.dy > -part.wide).sort((a, b) => apart(a, e) - apart(b, e))[0];
 	const x = into ? into.x - e.x : to.x, y = into ? into.y - e.y : to.y, d = Math.hypot(x, y) || 1;
 	Object.assign(e, { vx: x / d * FLUNG.speed, vy: y / d * FLUNG.speed, stun: Math.max(e.stun, 0.9), flung: { damage: part.damage, harm: part.harm * (content.enemies[e.kind]!.counts ?? 1) } });
 }
@@ -124,19 +127,33 @@ function fall(s: Sim, e: Growth, part: Part<'laps'>): void {
 	hit(s, e, part.damage, { place: true });
 }
 
+/** How long it takes something on rails to roll to a stop, once there's nothing keeping it going. It does that a quarter of the way along the back, out of her way. */
+const ROLLS = 2.4, parks = (c: Course) => c.straight / 4;
+/** How long before it's due growth stops for something on rails, and how far from the edge of them. */
+const WAITS = { soon: 1.7, near: 13 };
 /** What each part does in a moment. */
 const PARTS: { [K in ArenaPart['do']]: (s: Sim, here: Here<K>, dt: number) => void } = {
 	circles(s, here, dt) {
 		const { part } = here, { fight } = s, p = fight.player, c = Course.of(part.around), was = here.at;
+		if (fight.over === 'lit' || fight.lights === 'on') {
+			const left = c.wrap((parks(c) - was) * part.way), side = struck(part, rider(here), p, 4);
+			here.going = !here.going || left < 1 ? 0 : clamp(Math.sqrt(left * 2 / (part.speed * ROLLS)), 0.05, 0.9);
+			here.at = c.wrap(was + part.speed * here.going * part.way * dt);
+			here.told = false;
+			// It can't hurt her any more, and she can't walk through it.
+			if (side !== null) p.y += (Math.sign(side || 1) * (part.wide / 2 + 5) - side) * rider(here).dx / TILT;
+			return;
+		}
 		here.at = c.wrap(was + part.speed * part.way * dt);
 		for (const t of here.hit) t.wait -= dt;
 		here.hit = here.hit.filter((t) => t.wait > 0);
 		const on = rider(here), aside = (side: number) => ({ x: -on.dy * Math.sign(side || 1), y: on.dx * Math.sign(side || 1) / TILT });
 		for (const e of [...fight.growth]) {
 			if (e.asleep || e.flung || aloft(s, e) || here.hit.some((t) => t.id === e.id)) continue;
-			if (struck(part, on, e, s.content.enemies[e.kind]!.size) === null) continue;
+			const aside = struck(part, on, e, s.content.enemies[e.kind]!.size);
+			if (aside === null) continue;
 			here.hit.push({ id: e.id, wait: AGAIN });
-			if (s.content.enemies[e.kind]!.rooted) hit(s, e, part.damage, { place: true }); else fling(s, e, part, on);
+			if (s.content.enemies[e.kind]!.rooted) hit(s, e, part.damage, { place: true }); else fling(s, e, part, on, aside);
 		}
 		const side = struck(part, on, p, 4), to = aside(side ?? 0);
 		// Off to whichever side she's on, and never along in front of it.
@@ -185,11 +202,15 @@ export function arena(s: Sim, dt: number): void {
 	land(s);
 	for (const here of s.fight.arena) (PARTS[here.part.do] as (s: Sim, here: ArenaHere, dt: number) => void)(s, here, dt);
 }
-/** The parts of a room, as it's when she comes in. */
-export const begin = (parts: readonly ArenaPart[] = []): ArenaHere[] => parts.map((part) => ({ part, at: part.do === 'circles' ? Course.of(part.around).length / 2 : part.do === 'laps' ? part.peels : 0, hit: [], told: false }));
-/** How much of its pace growth has where it is. */
+/** The parts of a room, as it's when she comes in. With the lights on, whatever goes round on rails has stopped. */
+export const begin = (parts: readonly ArenaPart[] = [], lit = false): ArenaHere[] => parts.map((part) => ({ part, at: part.do === 'circles' ? (lit ? parks(Course.of(part.around)) : 0) : part.do === 'laps' ? part.peels : 0, hit: [], told: false, going: lit ? 0 : 1 }));
+/** How much of its pace growth has where it is: less on the rails, and none by the side of them with something coming, unless it's after her or some bait and too close to look. */
 export function pace({ fight }: Pick<Sim, 'fight'>, e: At): number {
 	let share = 1;
-	for (const { part } of fight.arena) if (part.do === 'circles' && Course.of(part.around).near(e).off < part.wide / 2) share *= part.slows;
+	for (const { part, at, going } of fight.arena) if (part.do === 'circles') {
+		const c = Course.of(part.around), { far, off } = c.near(e), to = fight.bait ?? fight.player;
+		if (off < part.wide / 2) share *= part.slows;
+		else if (off < part.wide / 2 + WAITS.near * TILT && going && apart(e, to) > part.heels && sideOf(c, far, to) * sideOf(c, far, e) < 0) { const left = c.wrap((far - at) * part.way); if (left < part.speed * WAITS.soon + part.long / 2 || left > c.length - part.long) return 0; }
+	}
 	return share;
 }

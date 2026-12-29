@@ -3,9 +3,9 @@ import { Bot } from '../src/bots/bot.ts';
 import { explore } from '../src/bots/explorer.ts';
 import { checkBeyond } from '../src/content/beyond.ts';
 import { fightContent, lines } from '../src/content/index.ts';
-import { beaten, burnt, passable, spot } from '../src/rules/beyond.ts';
+import { beaten, beyondAt, burnt, passable, spot } from '../src/rules/beyond.ts';
 import { body, worth } from '../src/rules/boss.ts';
-import type { Door, FightContent, Way } from '../src/rules/content.ts';
+import type { Beyond, Door, FightContent, Recipe, Way } from '../src/rules/content.ts';
 import { kept } from '../src/rules/finds.ts';
 import { dashes, STEP } from '../src/rules/fight.ts';
 import { placeAt } from '../src/rules/track.ts';
@@ -15,12 +15,12 @@ import { Shift } from '../src/rules/shift.ts';
 import type { Input } from '../src/rules/state.ts';
 import { board, did, f, line, places, put, RIVET, run, start, stations, STILL, thing, LINES } from './rules.ts';
 
-const all = Object.entries(fightContent.beyond), ids = [...lines.values()].flatMap((l) => l.line.stations.map((s) => s.id)), { every, wakes } = fightContent.shifts.beyond;
+const all = Object.entries(fightContent.beyond).filter((all): all is [string, typeof all[1] & { recipe: Recipe }] => !!all[1].recipe), ids = [...lines.values()].flatMap((l) => l.line.stations.map((s) => s.id)), { every, wakes } = fightContent.shifts.beyond;
 /** Every tool that can be had so far, and the one among them that keeps her feet dry. */
 const had = Object.keys(fightContent.tools).filter((id) => fightContent.tools[id]!.from), BOOTS = had.find((id) => fightContent.tools[id]!.gives.boots)!;
 const [ID, PLACE] = all[0]!, END = Object.keys(PLACE.rooms).find((r) => fightContent.rooms[r]!.fits === 'end')!;
 const PUSH: Record<Way, Input> = { left: { x: -1, y: 0 }, right: { x: 1, y: 0 }, back: { x: 0, y: -1 }, front: { x: 0, y: 1 } };
-const ways = (room: string, place = PLACE) => Object.entries(place.rooms[room]!) as [Way, Door][];
+const ways = (room: string, place: Beyond = PLACE) => Object.entries(place.rooms[room]!) as [Way, Door][];
 
 /** On the platform above, with the lights on. */
 const above = (tools: string[] = [], more: Partial<Parameters<typeof start>[1]> = {}, id = ID) => start(RIVET, { home: id, lit: [id], tools, tool: tools[0] ?? null, ...more });
@@ -389,7 +389,7 @@ describe('leaving, saving and going down', () => {
 		expect(s.camp()).toBeNull();
 	});
 	test('she can only go down where there\'s somewhere to go', () => {
-		const other = stations.find((id) => !fightContent.beyond[id])!;
+		const other = stations.find((id) => !beyondAt(fightContent, id))!;
 		expect(f(above([], { lights: true })).things.some((t) => t.kind === PLACE.door)).toBe(false);
 		const s = Shift.wake(fightContent, camp(other), { ...today, lit: [other] })!, down = fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'down');
 		expect(f(s).things.some((t) => t.kind === PLACE.door)).toBe(false);
