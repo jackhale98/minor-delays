@@ -1,12 +1,10 @@
 <script lang="ts">
-	import { art } from '../art/index.ts';
-	import { home, map } from '../content/index.ts';
 	import Dots from './Dots.svelte';
 	import type { Game } from './game.svelte.ts';
 	/** The line she's on, end to end: where she is, where home is, what's lit and where there's trouble. It runs the way the trains do on the screen. */
 	let { game }: { game: Game } = $props();
-	const { stations } = $derived(game.line), color = $derived(map.runs.find((r) => r.route === game.line.id)!.line.colors[0]!), at = $derived(stations.findIndex((s) => s.id === game.standing)), house = $derived(stations.findIndex((s) => s.id === home.station));
-	const kettle = art.map.home!.frames.far!.rows, TOP = 16;
+	const { stations } = $derived(game.line), color = $derived(game.map.system.runs.find((r) => r.route === game.line.id)!.line.colors[0]!), at = $derived(stations.findIndex((s) => s.id === game.standing)), house = $derived(stations.findIndex((s) => s.id === game.home));
+	const kettle = $derived(game.art.map.home!.frames.far!.rows), TOP = 16;
 	/** A long line's stations stand closer together. */
 	const step = $derived(stations.length > 16 ? 7 : 9), x = (i: number) => 8 + i * step;
 	const wide = $derived(16 + (stations.length - 1) * step);

@@ -10,6 +10,8 @@ import { misfits, wear, wears, worn } from './wear.ts';
 export type Folder = Record<string, Sheet>;
 export interface Art { palette: Palette; people: Folder; weapons: Folder; tools: Folder; enemies: Folder; /** What growth wears, and what's different about some of it. See wear.ts. */ shells: Folder; twists: Folder; things: Folder; /** What can be read, up close. Each goes by the id of the thing it's found on. */ pages: Folder; /** What's marked on the map at home, and the drawings taped to it. */ map: Folder; notes: Folder; /** The colors of every letter in a place, each place's drawings by name, and how they're strung together. */ shades: Shades; places: Record<string, Record<string, Frame>>; rooms: Record<string, Rooms>; /** How each line's cars look from the platform. */ trains: Record<string, Outside>; /** What goes by outside each line's cars. */ views: Record<string, Windows>; /** What each line's cars are like on a quiet ride. */ rides: Record<string, Ride>; /** What people have brought to whichever station is home. */ home: { sheet: Record<string, Frame>; camp: Camp } }
 
+/** Where a drawing that fills one end of a room goes: under whoever's there, or in front of them. */
+const FILLS = ['floor', 'air'];
 /** The frames each kind of art can't do without. */
 const NEEDS = { people: ['stand1', 'walk1', 'found'], weapons: ['down', 'level', 'kick'], enemies: ['move1'], things: ['whole'], pages: ['whole'], notes: ['whole'] } as const;
 const TOOLS = { lantern: ['low', 'some', 'more', 'full'], cell: ['whole', 'lit'], hands: ['left', 'right', 'lamp'], case: ['back', 'lit', 'front'] }, MARKS = { home: ['far', 'near'], camp: ['whole'], trouble: ['whole'] };
@@ -26,9 +28,22 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 		const strange = [...new Set(rows.join(''))].filter((c) => !'.~%'.includes(c) && !shades[c] && !palette[c]);
 		if (strange.length) say(`art/${place} [${name}]: ${strange.join(' and ')} isn't in the palette or the shades.`);
 	}
+	/** One of a place's drawings, or one it borrows by saying whose it is first. */
+	const drawing = (place: string, name: string): Frame | undefined => { const [from, draw] = name.includes('/') ? name.split('/') as [string, string] : [place, name]; return places[from]?.[draw]; };
 	for (const [place, kinds] of Object.entries(rooms)) for (const [kind, room] of Object.entries(kinds)) {
-		for (const name of calls(room)) if (!(name.includes('/') ? places[name.split('/')[0]!]?.[name.split('/')[1]!] : places[place]?.[name])) say(`art/places/${place}/kit.json: ${kind} calls for ${name}, and there's no drawing called that.`);
+		for (const name of calls(room)) if (!drawing(place, name)) say(`art/places/${place}/kit.json: ${kind} calls for ${name}, and there's no drawing called that.`);
 		if (!('kinds' in room)) for (const id of [...Object.values(room.looks ?? {}), ...Object.values(room.lit ?? {})]) if (!folders.things[id]) say(`art/places/${place}/kit.json: ${kind} calls for art/things/${id}.txt, which isn't there.`);
+	}
+	// A layout is drawn for a room of its own width. In any other, the game would leave it out and nobody would be told.
+	for (const [place, kinds] of Object.entries(rooms)) for (const [kind, room] of Object.entries(kinds)) {
+		const where = `art/places/${place}/kit.json: ${kind}`, all = Object.values(content.rooms), fleet = Object.entries(content.fleets).find(([line]) => carOf(line) === place)?.[1];
+		const of = (kind: string) => { const some = all.filter((r) => r.kind === kind && (r.at ?? place) === place), own = some.filter((r) => r.at); return own.length ? own : some; };
+		if ('kinds' in room) { for (const id of fleet ? [...fleet.ordinary, ...Object.keys(fleet.special), ...Object.values(fleet.own)] : []) if (content.rooms[id] && content.rooms[id].width !== room.width) say(`${where} is ${room.width} wide, and content/rooms/${id}.json is ${content.rooms[id].width}.`); continue; }
+		// A platform's does for home and for a lit one, unless they've got their own.
+		const uses = content.rooms[kind]?.theme === place ? [[content.rooms[kind]]] : [kind, ...(kind === 'platform' ? ['stop', 'home'].filter((k) => !kinds[k]) : [])].map(of);
+		for (const some of uses) if (!some.some((r) => r.width === room.width)) say(some[0] ? `${where} is ${room.width} wide, and the room's ${some[0].width}, so it would never be seen.` : `${where} is for a room there isn't.`);
+		const wide = room.bays.reduce((sum, [bay]) => sum + (drawing(place, bay ?? '')?.rows[0]?.length ?? 0), 0);
+		if (wide < room.width) say(`${where} is ${room.width} wide, and its bays only reach ${wide}.`);
 	}
 	for (const [id, out] of Object.entries(trains)) {
 		for (const { draw, spot } of pieces(out)) {
@@ -79,6 +94,10 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 	for (const [id, t] of Object.entries(content.things)) {
 		need('things', id, t.wet ? [] : NEEDS.things);
 		if (t.wet && art.things[id] && !art.things[id].notes.water?.every((letter) => palette[letter])) say(`art/things/${id}: something wet needs a "water" note with two letters from the palette.`);
+	}
+	for (const id of new Set(Object.values(content.barriers).flatMap((b) => b.fills?.thing ?? []))) {
+		const { water, fills } = art.things[id]?.notes ?? {};
+		if (art.things[id] && (water ? water.length !== 3 : !FILLS.includes(String(fills?.[0])))) say(`art/things/${id}: it fills one end of a room, so it needs a "fills" note, which is ${FILLS.join(' or ')}. For water, that's a "water" note with three letters.`);
 	}
 	for (const [id, names] of Object.entries(TOOLS)) need('tools', id, names);
 	// What's for home has a sign on it and what opens the way lies in a case, so nobody takes one for the other.

@@ -251,6 +251,8 @@ export interface Use { does: 'map' | 'weapons' | 'machine' | 'lights' | 'camp' |
 export interface Room {
 	kind: RoomKind;
 	name?: string;
+	/** The one station it's for, by its id. Every other station gets one of those that don't say. */
+	at?: string;
 	width: number;
 	top: number;
 	bottom: number;
@@ -363,7 +365,7 @@ export interface Barrier {
 	needs: string[];
 	/** What she's told when she can't get by. */
 	says: string;
-	/** It covers the floor this far in from the way, in both rooms, and she has to cross it each time. Without this it's a door. */
+	/** It covers the floor this far in from the way, in both rooms, and she has to cross it each time. Its drawing says whether it's water, something else on the floor, or in the air. Without this it's a door. */
 	fills?: { thing: string; reach: number };
 	/** A door, from things/. Once it's been opened it stays open. */
 	door?: string;

@@ -1,7 +1,5 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { art } from '../art/index.ts';
-	import { home } from '../content/index.ts';
 	import { arrange, beside, type Box, close, held, type Letters, lettering, type Page, page, type Shape, type Showing, sign as signed, signing, touched, turning, whole } from '../map/layout.ts';
 	import { paint } from '../map/paint.ts';
 	import type { Choice } from './controls.ts';
@@ -9,7 +7,7 @@
 	import { everywhere, says, troubled } from './wall-map.svelte.ts';
 
 	let { game }: { game: Game } = $props();
-	const { map } = $derived(game), { system } = $derived(map);
+	const { map, art } = $derived(game), { system } = $derived(map);
 	const FONT = '"Barlow Semi Condensed"', SIGNS = '"Pixelify Sans"', pen = document.createElement('canvas').getContext('2d')!;
 	let wall: HTMLElement, canvas: HTMLCanvasElement;
 	let screen = $state<Page>(page(568, 260, 1)), fonts = $state(0), board = $state(0), button = $state({ width: 0, height: 0 }), slide = $state(0), finger = $state(false), flicker = $state(false);
@@ -118,7 +116,7 @@
 	{#if map.up || game.feed !== 'live'}
 		<div class={['board', !map.up && 'far']} bind:offsetHeight={board}>
 			{#if game.feed !== 'live'}<p class="wide source">On the timetable</p>{/if}
-			{#if map.up === home.line}
+			{#if map.up === game.line.id}
 				{#if game.closed}<p class="wide">Last train gone.{game.first ? ` First train ${game.first}` : ''}</p>{/if}
 				{#each game.ways as { to, when } (to)}<p><b>{to}</b><span>{when}</span></p>{/each}
 			{/if}

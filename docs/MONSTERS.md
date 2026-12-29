@@ -59,7 +59,7 @@ One monster has one at most. Eels, nests, small fry, pickpockets and straphanger
 
 ### What stays the same
 
-- **The four there were first.** The crawler and the lamp-eater were split into creature and shell. `tests/monsters.test.ts` checks that they still match the old drawings to the pixel, and `tests/first-four.test.ts` that all four still play the same.
+- **The four there were first.** The crawler and the lamp-eater were split into creature and shell. `tests/first-four.test.ts` checks that all four still play the same.
 - **Saves.** Ids don't change. The shell is worked out from the line and place, so it's never saved. Saves are made at a lit platform with no growth in it, so a twist isn't either.
 - **Reports.** A twist is counted beside its kind in `hurtBy`, such as `crawler/leaky`, so balancing can see both.
 - **Asleep, hurt and dying.** The creature's drawing says where its shell goes in each pose and how it's held. Asleep, it's pulled down over them. Hurt, it's knocked loose. Dying, it comes off and is left on the floor.

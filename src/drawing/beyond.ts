@@ -6,7 +6,7 @@ import { block, type Canvas, line } from './paint.ts';
 import { blank } from './sprites.ts';
 import { ROOM } from './view.ts';
 
-// What only the places off the stations have: water that fills the end of a room, and the ways between rooms.
+// What only the places off the stations have: whatever fills the end of a room, and the ways between rooms.
 
 export interface Opening { way: Way; x: number; y: number; /** Whether she can go through as things are. */ clear: boolean; to: boolean; barrier: Barrier | undefined }
 /** Every way out of the room she's in. */
@@ -30,7 +30,7 @@ const PAST = 150;
 const bank = (y: number) => Math.round(3 * Math.sin(y / 9) + 2 * Math.sin(y / 4 + 1));
 /** Water from wall to wall, up to a bank. The left end is drawn, and the right one is the same turned round. */
 function pool(reach: number, top: number, [water, light, dark]: string[]): HTMLCanvasElement {
-	const name = `${reach}/${top}`, was = made.get(name);
+	const name = `${reach}/${top}/${water}${light}${dark}`, was = made.get(name);
 	if (was) return was;
 	const [c, g] = blank(PAST + reach + 8, ROOM - top);
 	for (let y = 0; y < ROOM - top; y++) {
@@ -45,14 +45,31 @@ function pool(reach: number, top: number, [water, light, dark]: string[]): HTMLC
 	made.set(name, c);
 	return c;
 }
-/** Draws what fills an end of the room. */
-export function flood(g: Canvas, t: ThingHere, wide: number, top: number, time: number, palette: Palette, letters: string[], calm: boolean): void {
-	const [from, to] = t.fills!, left = from === 0, reach = to - from, colors = letters.map((l) => palette[l]!), image = pool(reach, top - 6, colors), x = (n: number) => Math.round(left ? n : wide - n);
+/** Puts what was made for the left end of a room at whichever end it's at. */
+function end(g: Canvas, image: HTMLCanvasElement, left: boolean, wide: number, top: number, alpha: number, off = 0): void {
 	g.save();
 	if (!left) { g.translate(wide, 0); g.scale(-1, 1); }
-	g.globalAlpha = 0.86;
-	g.drawImage(image, -PAST, top - 6);
+	g.globalAlpha = alpha;
+	g.drawImage(image, off - PAST, top);
 	g.restore();
+}
+/** How far above the floor's edge something in the air starts. It's higher than anybody standing there. */
+const RISE = 40;
+/** Draws what isn't water: one drawing laid side by side, on the floor or in the air. The near edge is uneven, and what's in the air sways. */
+export function fill(g: Canvas, t: ThingHere, wide: number, top: number, tile: HTMLCanvasElement, air: boolean, time: number, calm: boolean): void {
+	const [from, to] = t.fills!, reach = to - from, start = top - (air ? RISE : 6), name = `${t.kind}/${reach}/${start}`;
+	let image = made.get(name);
+	if (!image) {
+		const [c, h] = blank(PAST + reach + 8, ROOM - start);
+		for (let y = 0; y < c.height; y++) for (let x = 0, edge = PAST + reach + bank(y); x < edge; x += tile.width) { const w = Math.min(tile.width, edge - x); h.drawImage(tile, 0, y % tile.height, w, 1, x, y, w, 1); }
+		made.set(name, image = c);
+	}
+	end(g, image, from === 0, wide, start, air ? 0.8 : 1, air && !calm ? Math.round(3 * Math.sin(time * 0.7)) : 0);
+}
+/** Draws water that fills an end of the room. */
+export function flood(g: Canvas, t: ThingHere, wide: number, top: number, time: number, palette: Palette, letters: string[], calm: boolean): void {
+	const [from, to] = t.fills!, left = from === 0, reach = to - from, colors = letters.map((l) => palette[l]!), image = pool(reach, top - 6, colors), x = (n: number) => Math.round(left ? n : wide - n);
+	end(g, image, left, wide, top - 6, 0.86);
 	// Light on it, drifting toward the bank.
 	const drift = calm ? 0 : time * 5;
 	for (let i = 0; i < reach / 5; i++) { const y = top + (i * 37) % (ROOM - top - 4), at = ((i * 53 + drift) % (reach - 6)), w = 4 + (i * 7) % 9; block(g, colors[i % 3 ? 0 : 1]!, x(at) - (left ? 0 : w), y, w, 1); }
@@ -62,8 +79,8 @@ export function flood(g: Canvas, t: ThingHere, wide: number, top: number, time: 
 		line(x(a), y, x(a + 6 + roll() * 10), y + (roll() - 0.5) * 18, (px, py) => g.fillRect(px, py, 1, 1));
 	}
 }
-/** The deep water somebody's standing in, if they are. */
-export const deepAt = (fight: Fight, { x }: { x: number }): ThingHere | undefined => fight.things.find((t) => t.fills && x > t.fills[0] - (t.fills[0] ? -4 : 1) && x < t.fills[1] - (t.fills[0] ? -1 : 4));
+/** What somebody's standing in that fills that end of the room, if they are. */
+export const filledAt = (fight: Fight, { x }: { x: number }): ThingHere | undefined => fight.things.find((t) => t.fills && x > t.fills[0] - (t.fills[0] ? -4 : 1) && x < t.fills[1] - (t.fills[0] ? -1 : 4));
 /** Draws somebody up to their waist in it. What's under shows through a little. */
 export function wading(g: Canvas, x: number, y: number, up: number, wide: number, [, light]: string[], palette: Palette, time: number, calm: boolean, draw: () => void): void {
 	const line = Math.round(y - up), clip = (top: number, tall: number, alpha: number) => { g.save(); g.beginPath(); g.rect(Math.round(x) - 60, top, 120, tall); g.clip(); g.globalAlpha *= alpha; draw(); g.restore(); };

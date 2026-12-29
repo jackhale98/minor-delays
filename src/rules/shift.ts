@@ -96,9 +96,10 @@ export class Shift {
 	/** The next stop, or null at the end of the line or the last stop of this train. */
 	get next(): string | null { return this.run.train?.to === this.here ? null : this.run.stations[this.#next] ?? null; }
 
-	/** Rooms of a kind. A name, such as a station's, always gets the same one. */
+	/** Rooms of a kind. A name, such as a station's, always gets the same one, and a station with a room of its own gets that. */
 	#room(kind: string, name = ''): string {
-		const room = settled(name, Object.keys(this.content.rooms).filter((id) => { const r = this.content.rooms[id]!; return r.kind === kind && !r.hidden; }));
+		const { rooms } = this.content, all = Object.keys(rooms).filter((id) => rooms[id]!.kind === kind && !rooms[id]!.hidden), own = all.filter((id) => rooms[id]!.at === name);
+		const room = settled(name, own.length ? own : all.filter((id) => rooms[id]!.at === undefined));
 		if (!room) throw new Error(`No ${kind} in the content`);
 		return room;
 	}

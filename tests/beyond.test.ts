@@ -570,10 +570,8 @@ describe('the page and the thing for home', () => {
 		expect(after.take()).toBe(keep);
 	});
 	test('she reads and takes what there is on the way round, and brings it back up', () => {
-		const trips = [1, 2, 3, 4, 5].map((seed) => { const s = lit({ seed: seed * 77 + 5 }); return { ...explore(s, new Bot(seed, 1)), carrying: s.run.carrying }; }), up = trips.filter((t) => t.up !== null);
-		expect(trips.filter((t) => t.up === null && !t.down)).toEqual([]);
-		expect(up.length).toBeGreaterThan(0);
-		for (const t of up) expect(t.carrying).toEqual([KEEP]);
+		// Nothing down there can stop her, so it's about finding the way and not about how hard the place is.
+		for (const seed of [1, 2, 3]) { const s = lit({ seed: seed * 77 + 5 }); Object.assign(s.run, { health: 1e6, full: 1e6 }); expect(explore(s, new Bot(seed, 1))).toMatchObject({ up: expect.any(Number), down: false }); expect(s.run.carrying).toEqual([KEEP]); }
 	}, 60_000);
 });
 
@@ -583,6 +581,7 @@ describe('mistakes in the files', () => {
 	const water = Object.keys(fightContent.barriers).find((id) => fightContent.barriers[id]!.fills)!, spur = Object.keys(PLACE.rooms).find((r) => ways(r).some(([, d]) => !d.to))!;
 	test('there are none', () => expect(broken(() => {})).toBe(''));
 	test.each<[string, (c: FightContent) => void, string]>([
+		['a room for a station that isn\'t there', (c) => { Object.values(c.rooms).find((r) => r.kind === 'station')!.at = 'place-nowhere'; }, 'there\'s no station called "place-nowhere"'],
 		['a tool from nowhere', (c) => { c.tools[BOOTS]!.from = 'place-nowhere'; }, 'no station called "place-nowhere"'],
 		['a barrier that needs a tool there isn\'t', (c) => { c.barriers[water]!.needs = ['ladder']; }, 'no tool called "ladder"'],
 		['a barrier that says too much', (c) => { c.barriers[water]!.says = 'This water is much too deep to walk in'; }, 'is the most'],

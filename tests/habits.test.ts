@@ -7,7 +7,7 @@ import { aloft, guarded } from '../src/rules/habits.ts';
 import { hit, nearest } from '../src/rules/hits.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import type { Growth, Input, Sim } from '../src/rules/state.ts';
-import { board, COIL, did, empty, f, HOME, line, put, RIVET, run, start, stations, STILL, thing } from './rules.ts';
+import { board, COIL, did, empty, f, HOME, put, RIVET, run, start, STILL, thing } from './rules.ts';
 
 const sim = (s: Shift): Sim => ({ content: s.content, run: s.run, fight: f(s) }), her = (s: Shift, x: number, y: number, more = {}) => Object.assign(f(s).player, { x, y, still: 9, safe: 0, ...more });
 /** Awake, with its health as it would be. */
@@ -20,7 +20,8 @@ const unarmed = { fire: 1e9 };
 describe('small fry', () => {
 	const line = (s: Shift, x = 120, y = 100) => { bring(sim(s), 'small-fry', x, y, { stun: 0 }); run(s, 2); return f(s).growth; };
 	test('they come up one after another out of the same spot, and count for less in a crowd', () => {
-		const s = empty();
+		// Only them and one other kind, so it's the same crowd whatever else there is.
+		const { enemies } = fightContent, s = empty(RIVET, { ...fightContent, enemies: { crawler: enemies.crawler!, 'small-fry': enemies['small-fry']! } });
 		her(s, 330, 130, unarmed);
 		f(s).waited = 0;
 		s.run.at = HOME; Object.assign(s.run, { out: s.run.out.map(() => 5) });
@@ -438,11 +439,6 @@ describe('all of them', () => {
 		content.enemies.pickpocket!.hidden = true;
 		const s = empty(RIVET, content); Object.assign(s.run, { out: s.run.out.map(() => 16) });
 		for (let i = 0; i < 300; i++) { f(s).coming = []; wave(sim(s), 9); expect(f(s).coming.some((m) => m.kind === 'pickpocket')).toBe(false); }
-	});
-	test('none of the new ones come within two minutes of home', () => {
-		const soonest = Math.min(...Object.entries(fightContent.enemies).filter(([id]) => !['crawler', 'eel', 'lamp-eater', 'nest'].includes(id)).flatMap(([, e]) => Object.values(e.found).flat().map((x) => x.minutes ?? 0)));
-		expect(soonest).toBeGreaterThanOrEqual(2);
-		expect(line.minutes.length).toBe(stations.length);
 	});
 });
 

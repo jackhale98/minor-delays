@@ -1,5 +1,6 @@
+import type { Art } from '../art/check.ts';
 import { art } from '../art/index.ts';
-import { fightContent, home, lines, map } from '../content/index.ts';
+import { mapOf, published, type World } from '../content/index.ts';
 import type { StationFacts } from '../content/types.ts';
 import { Scene, type TrainHere } from '../drawing/scene.ts';
 import type { TrainId } from '../drawing/trains.ts';
@@ -39,7 +40,6 @@ const USES = { map: 'Map', weapons: 'Workbench', machine: 'Fare machine', lights
 export const testing = (): boolean => typeof location !== 'undefined' && new URLSearchParams(location.search).has('test');
 export interface BoardLine { trip: string; to: string; when: string; load: string; /** What it's carrying. */ cargo: string; here: boolean; /** Which way it leaves on the screen, and on the strip. */ right: boolean; /** Whether it's going toward home. */ homeward: boolean }
 
-const { line: LINE, station: HOME } = home;
 /** How long a new menu ignores presses, in milliseconds. A thumb may still be on its way to a button from the fight. */
 const SETTLE = 400;
 /** Close enough to the day's first train to wait for it, in milliseconds. */
@@ -80,16 +80,23 @@ export interface Ware extends Sale { hers: boolean; enough: boolean; /** The zon
 const CAR = 3;
 /** A car to choose, as it's shown on screen. The picture's width is in the page's own pixels. */
 export interface Car { at: number; name: string; load: string; /** What's been left behind in it. */ finds?: string; /** Where it stops, if that isn't the next station. */ to?: string; picture?: { src: string; width: number } }
+/** What a game is made of. All the rest is worked out from these, so they come before anything in `Game`. */
+class Made {
+	readonly world: World; readonly art: Art;
+	constructor(world: World, art: Art) { this.world = world; this.art = art; }
+}
 /** One game: home, and each trip out from it. It joins the rules, the trains, the drawing and the player. The screens only read it. */
-export class Game {
-	readonly line = lines.get(LINE)!.line;
-	readonly home = HOME;
-	readonly homeName = this.#name(HOME);
+export class Game extends Made {
+	readonly home = this.world.home.station;
+	readonly content = testing() ? withBosses(this.world.content) : this.world.content;
+	/** The line home is on, which is the one she rides. */
+	readonly #folder = this.world.lines.get(this.world.home.line)!;
+	readonly line = this.#folder.line;
+	readonly homeName = this.#name(this.home);
 	/** The station she's at, by its id. */
-	standing = $state<string>(HOME);
+	standing = $state<string>(this.home);
 	/** The tools she has, to pick one from. */
-	tools = $derived(Object.entries(fightContent.tools).filter(([id]) => this.save.tools.includes(id)));
-	readonly content = testing() ? withBosses(fightContent) : fightContent;
+	tools = $derived(Object.entries(this.content.tools).filter(([id]) => this.save.tools.includes(id)));
 	readonly controls = new Controls();
 	/** Set by the page, so a controller can work its buttons. */
 	onmenu: ((choice: Choice) => void) | null = null;
@@ -98,7 +105,8 @@ export class Game {
 	readonly #railway: Railway;
 	/** The lines the map has asked about, home's among them, and all of them together. */
 	readonly #railways = new Map<string, Railway>();
-	readonly #subway = new Subway(map.runs.map((r) => ({ id: r.route, stations: r.stations })), new MbtaFeed(this.line));
+	readonly #lines = mapOf(this.world);
+	readonly #subway = new Subway(this.#lines.runs.map((r) => ({ id: r.route, stations: r.stations })), new MbtaFeed(this.line));
 	readonly #clock = new PlatformClock();
 	readonly #speaker = new Speaker();
 	readonly #sounds = new Sounds(this.#speaker);
@@ -151,7 +159,7 @@ export class Game {
 	adrift = $state(false);
 	feed = $state<FeedState>('looking'); kind = $state<ShiftKind>('day'); alert = $state<LiveAlert | null>(null);
 	/** The map at home, and what's on it: the trains, and the next one each way from here. They're brought up to date every second. */
-	readonly map = new WallMap(map, HOME);
+	readonly map = new WallMap(this.#lines, this.home);
 	dots = $state<OnMap[]>([]); ways = $state<{ to: string; when: string }[]>([]);
 	/** What's on screen during a fight. */
 	title = $state(''); progress = $state(0); /** Trouble at this station, or on the whole line, for the sign. */ warning = $state(''); message = $state(''); hint = $state(''); /** What she's just found, where there's no other screen to say it on. */ news = $state(''); board = $state<BoardLine[]>([]); /** The two cars at the doorways, or the ones to choose from at a stop, from left to right. */ cars = $state<Car[]>([]); closed = $state(false); first = $state('');
@@ -174,13 +182,15 @@ export class Game {
 	/** What turned up at this stop, what she has on her, and what's at home. */
 	found = $state(''); pockets = $state<string[]>([]);
 	/** What there is to spend, and to spend it on, the cheapest first. */
-	cash = $derived(money(this.save.purse.cents)); tickets = $derived(byZone(fightContent, this.save.purse.tickets)); wares = $derived(shelf(fightContent, this.#owns).map((s) => this.#ware(s)));
+	cash = $derived(money(this.save.purse.cents)); tickets = $derived(byZone(this.content, this.save.purse.tickets)); wares = $derived(shelf(this.content, this.#owns).map((s) => this.#ware(s)));
 	/** The weapons on the bench, hers or not. */
-	weapons = $derived(Object.entries(fightContent.weapons).filter(([id, w]) => !w.hidden || this.#owns.includes(id)));
+	weapons = $derived(Object.entries(this.content.weapons).filter(([id, w]) => !w.hidden || this.#owns.includes(id)));
 	#paying: ReturnType<typeof setTimeout> | undefined;
 
-	constructor() {
-		this.#railway = this.#on(LINE);
+	/** `world` and `drawings` are the published ones, unless a test has made its own. */
+	constructor(world: World = published, drawings: Art = art) {
+		super(world, drawings);
+		this.#railway = this.#on(this.line.id);
 		this.#listen();
 	}
 
@@ -188,7 +198,7 @@ export class Game {
 	#on(id: string): Railway {
 		const known = this.#railways.get(id);
 		if (known) return known;
-		const { line, timetable } = lines.get(id)!, store = new TimetableStore(line, timetable, this.#store, undefined, '../'), railway = new Railway(line, new MbtaFeed(line), store);
+		const { line, timetable } = this.world.lines.get(id)!, store = new TimetableStore(line, timetable, this.#store, undefined, '../'), railway = new Railway(line, new MbtaFeed(line), store);
 		this.#railways.set(id, railway);
 		void store.refresh(Date.now());
 		return railway;
@@ -199,19 +209,20 @@ export class Game {
 	/** The stations on this line that are lit. */
 	get lit(): string[] { return this.#stations.filter((id) => this.save.lit.includes(id)); }
 	/** The station you're at, or home, by its place in the list. */
-	get #at(): number { return this.#shift?.run.at ?? this.#stations.indexOf(HOME); }
+	get #at(): number { return this.#shift?.run.at ?? this.#stations.indexOf(this.home); }
 	get #now(): number { return Date.now() + this.#moved; }
 	/** The platform's time: the real one, less however long a menu has held it. */
 	get #platformNow(): number { return this.#clock.time(this.#now) + this.#skipped; }
 	/** Live trains, unless it's pretending to be another hour. After skipping the wait they're still the real ones, only sooner. */
 	get #live() { return this.#moved ? null : this.#railway.live(Date.now()); }
 	get #state(): FeedState { return this.#moved ? 'timetable' : this.#railway.state(Date.now()); }
-	#name(id: string): string { return this.line.stations.find((s) => s.id === id)!.name; }
+	/** Any station's name, whichever line it's on. */
+	#name(id: string): string { return [...this.world.lines.values()].flatMap((l) => l.line.stations).find((s) => s.id === id)!.name; }
 
 	/** Starts drawing. `calm` is for people who ask their device for less movement. */
 	start(canvas: HTMLCanvasElement, calm: boolean): () => void {
 		this.map.calm = calm;
-		this.#scene = new Scene(canvas, art, this.content, calm);
+		this.#scene = new Scene(canvas, this.art, this.content, calm);
 		let frame = 0;
 		const go = (t: number) => { this.#frame(t); frame = requestAnimationFrame(go); };
 		frame = requestAnimationFrame(go);
@@ -263,7 +274,7 @@ export class Game {
 		if (this.screen !== 'map') return;
 		const { up } = this.map, seen = this.#seen, now = this.#now, on = up ? this.#on(up) : this.#railway;
 		this.feed = seen ? 'live' : this.#moved ? 'timetable' : on.state(Date.now());
-		this.dots = seen ? seen.map(({ route, at, direction }) => ({ run: route, at, direction })) : map.runs.flatMap(({ line: { id }, open, stations }, run) => {
+		this.dots = seen ? seen.map(({ route, at, direction }) => ({ run: route, at, direction })) : this.#lines.runs.flatMap(({ line: { id }, open, stations }, run) => {
 			if (!open || (up && up !== id)) return [];
 			// Counted along the run and not the line, whose list can have other branches in it.
 			const railway = this.#on(id), at = (n: number) => stations.findIndex((s) => s.id === open.line.stations[n]!.id);
@@ -291,15 +302,15 @@ export class Game {
 	get #camping(): boolean { return this.#shift?.run.fight?.kind === 'stop'; }
 	/** The alert that matters most here: one about the whole line, or else the nearest. None of it reaches home, so one that's only about home doesn't count. */
 	get #worst(): LiveAlert | null {
-		const house = this.#stations.indexOf(HOME), far = (a: LiveAlert) => (a.stations.length ? Math.min(...a.stations.map((i) => Math.abs(i - this.#at))) : 0);
+		const house = this.#stations.indexOf(this.home), far = (a: LiveAlert) => (a.stations.length ? Math.min(...a.stations.map((i) => Math.abs(i - this.#at))) : 0);
 		return this.#railway.alerts.map((a) => ({ ...a, stations: a.stations.filter((i) => i !== house), all: !a.stations.length })).filter((a) => a.all || a.stations.length).sort((a, b) => far(a) - far(b))[0] ?? null;
 	}
 	/** What a station's alert is called, if there's one there. */
-	#alertAt(i: number): string { const { alert } = this; return alert?.stations.includes(i) ? fightContent.shifts.alerts[alert.kind]!.name : ''; }
+	#alertAt(i: number): string { const { alert } = this; return alert?.stations.includes(i) ? this.content.shifts.alerts[alert.kind]!.name : ''; }
 	/** The alert, in words, before she gets to it: on the whole line, a stop away, or down the stairs here. Trouble farther off is on the map. */
 	get #warning(): string {
-		const { alert } = this, at = this.#at, near = [at - 1, at, at + 1].filter((i) => this.#alertAt(i) && (i !== at || fightContent.beyond[this.#stations[at]!]));
-		return !alert || (alert.stations.length && !near.length) ? '' : `${near.length ? list(near.map((i) => this.line.stations[i]!.name)) : this.line.name}. ${fightContent.shifts.alerts[alert.kind]!.name}.`;
+		const { alert } = this, at = this.#at, near = [at - 1, at, at + 1].filter((i) => this.#alertAt(i) && (i !== at || this.content.beyond[this.#stations[at]!]));
+		return !alert || (alert.stations.length && !near.length) ? '' : `${near.length ? list(near.map((i) => this.line.stations[i]!.name)) : this.line.name}. ${this.content.shifts.alerts[alert.kind]!.name}.`;
 	}
 	/** The alert, as the rules want it. */
 	get #trouble() { return this.alert && { kind: this.alert.kind, stations: this.alert.stations.map((i) => this.#stations[i]!) }; }
@@ -318,16 +329,16 @@ export class Game {
 		this.#second();
 	}
 
-	/** For testing: the places off the stations, by the station's id. */
-	readonly places = Object.keys(fightContent.beyond).map((id) => ({ id, name: this.#name(id), boss: !!bossOf(this.content, id) }));
+	/** For testing: the places off this line's stations, by the station's id. */
+	readonly places = Object.keys(this.content.beyond).filter((id) => this.#stations.includes(id)).map((id) => ({ id, name: this.#name(id), boss: !!bossOf(this.content, id) }));
 	/** For testing: every tool there's a way to get. */
-	readonly gifts = Object.keys(fightContent.tools).filter((id) => fightContent.tools[id]!.from && !fightContent.tools[id]!.hidden);
+	readonly gifts = Object.keys(this.content.tools).filter((id) => this.content.tools[id]!.from && !this.content.tools[id]!.hidden);
 	/** For testing: on a station's platform with the lights on, with these tools and nothing opened yet. With `end`, at the end of the place off it. */
 	visit(station: string, tools: string[], end = false): void {
 		this.#moved = 0;
-		const { weapon, seen, quiet, owns, purse } = this.save, camp = Shift.start(this.content, { ...this.#today(this.#stations.indexOf(station)), seed: Math.floor(Math.random() * 2 ** 31), weapon, home: HOME }).run;
-		this.save = { ...load({ getItem: () => null }), weapon, seen, quiet, owns, purse, lit: [HOME, station], tools, tool: tools[0] ?? null };
-		this.save.camp = { version: 1, seed: camp.seed, ids: 1, weapon, powers: {}, health: camp.full, full: camp.full, line: camp.line, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: camp.skips, log: camp.log, cleared: [], at: station, home: HOME, been: [HOME, station] };
+		const { weapon, seen, quiet, owns, purse } = this.save, camp = Shift.start(this.content, { ...this.#today(this.#stations.indexOf(station)), seed: Math.floor(Math.random() * 2 ** 31), weapon, home: this.home }).run;
+		this.save = { ...load({ getItem: () => null }), weapon, seen, quiet, owns, purse, lit: [this.home, station], tools, tool: tools[0] ?? null };
+		this.save.camp = { version: 1, seed: camp.seed, ids: 1, weapon, powers: {}, health: camp.full, full: camp.full, line: camp.line, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: camp.skips, log: camp.log, cleared: [], at: station, home: this.home, been: [this.home, station] };
 		this.#wake();
 		if (end) { toEnd(this.#shift!); this.#entered(); }
 		this.#keep();
@@ -336,13 +347,13 @@ export class Game {
 
 	/** For testing: a car with whatever growth somebody wants a look at, and what's in it now. */
 	#trial: Trial | null = null; trying = $state<Picks | null>(null);
-	readonly kinds = kindsIn(fightContent);
-	shellsFor(kind: string) { return shellsFor(art, [...lines.values()], kind); }
-	twistsFor(kind: string) { return twistsIn(fightContent, art, kind); }
+	readonly kinds = kindsIn(this.content);
+	shellsFor(kind: string) { return shellsFor(this.art, [...this.world.lines.values()], kind); }
+	twistsFor(kind: string) { return twistsIn(this.content, this.art, kind); }
 	tryOut(change: Partial<Picks> = {}): void {
 		const picks = { ...(this.trying ?? { kind: this.kinds[0]!.id, wears: 0, twist: null, count: 1, crowd: false }), ...change };
 		this.trying = picks;
-		this.#trial = new Trial(fightContent, { ...this.#today(this.#stations.indexOf(HOME)), seed: Math.floor(Math.random() * 2 ** 31), weapon: this.save.weapon, home: HOME }, picks, this.shellsFor(picks.kind)[picks.wears]);
+		this.#trial = new Trial(this.content, { ...this.#today(this.#stations.indexOf(this.home)), seed: Math.floor(Math.random() * 2 ** 31), weapon: this.save.weapon, home: this.home }, picks, this.shellsFor(picks.kind)[picks.wears]);
 		this.#fresh(this.#trial.shift);
 		this.title = this.kinds.find((k) => k.id === picks.kind)!.name;
 		// Choosing isn't something to wait out.
@@ -353,20 +364,20 @@ export class Game {
 
 	get #owns(): string[] { return this.save.owns ?? []; }
 	/** Whether she can take a weapon. */
-	hers(weapon: string): boolean { return armed(fightContent, this.#owns, weapon); }
+	hers(weapon: string): boolean { return armed(this.content, this.#owns, weapon); }
 	/** Takes a weapon from the workbench. */
 	pick(weapon: string): void { if (!this.hers(weapon)) return; this.save.weapon = weapon; this.#keep(); this.#shift?.getReady({ weapon }); }
 	/** Takes a tool to bring along. */
 	bring(tool: string): void { this.save.tool = tool; this.#keep(); this.#shift?.getReady({ tool }); }
 	#ware(sale: Sale): Ware {
-		const { id, name, text, price } = sale, { purse } = this.save, hers = this.#owns.includes(id), enough = affords(fightContent, purse, price), got = takes(fightContent, purse, price), stubs = Array.from({ length: price.tickets ?? 0 }, (_, i) => got[i] ?? null);
+		const { id, name, text, price } = sale, { purse } = this.save, hers = this.#owns.includes(id), enough = affords(this.content, purse, price), got = takes(this.content, purse, price), stubs = Array.from({ length: price.tickets ?? 0 }, (_, i) => got[i] ?? null);
 		const cost = price.cents === undefined ? `${count(price.tickets, 'ticket')}, zone ${price.zone} or higher.${enough ? ` Takes ${list(got.map((zone) => `zone ${zone}`))}.` : ''}` : `${money(price.cents)}.`;
 		return { ...sale, hers, enough, stubs, says: `${name}. ${text} ${hers ? 'Yours.' : cost}` };
 	}
 	/** Buys something, and takes it in hand if it's a weapon. The money and what it bought are written down together, before anything else can happen. */
 	buy(id: string): void {
 		if (!this.settled || this.#paying !== undefined || (this.screen !== 'weapons' && this.screen !== 'machine')) return;
-		const deal = buy(fightContent, { purse: $state.snapshot(this.save.purse), owns: this.#owns }, id), weapon = fightContent.weapons[id] && id;
+		const deal = buy(this.content, { purse: $state.snapshot(this.save.purse), owns: this.#owns }, id), weapon = this.content.weapons[id] && id;
 		if (!deal) return;
 		Object.assign(this.save, deal, weapon && { weapon });
 		this.#keep();
@@ -378,11 +389,11 @@ export class Game {
 	}
 	/** What's kept on the device, made ready for the game as it is now. A try starts with the lights on at home, where the map with its buttons is. */
 	#saved(): Save {
-		const save = load(this.#store, this.#slot), { weapons } = fightContent;
-		if (this.#slot && !save.lit.includes(HOME)) save.lit.push(HOME);
+		const save = load(this.#store, this.#slot), { weapons } = this.content;
+		if (this.#slot && !save.lit.includes(this.home)) save.lit.push(this.home);
 		// Whoever's been playing since before anything was sold keeps what was free then.
 		const owns = (save.owns ??= save.lit.length ? Object.keys(weapons).filter((id) => weapons[id]!.wasFree) : []);
-		if (!armed(fightContent, owns, save.weapon)) save.weapon = Object.keys(weapons).find((id) => armed(fightContent, owns, id))!;
+		if (!armed(this.content, owns, save.weapon)) save.weapon = Object.keys(weapons).find((id) => armed(this.content, owns, id))!;
 		return save;
 	}
 	#keep(): void { this.kept = keep(this.#store, $state.snapshot(this.save), this.#slot); }
@@ -391,7 +402,7 @@ export class Game {
 	#today(at: number) {
 		const now = this.#now;
 		this.kind = this.#railway.kind(this.#railway.board(at, now, this.#live), now);
-		return { kind: this.kind, line: this.line.id, stations: this.#stations, minutes: this.line.minutes, places: lines.get(LINE)!.places, lit: [...this.lit], has: [...this.save.has], owns: [...this.#owns], tools: [...this.save.tools], tool: this.save.tool, opened: [...this.save.opened], alert: this.#trouble };
+		return { kind: this.kind, line: this.line.id, stations: this.#stations, minutes: this.line.minutes, places: this.#folder.places, lit: [...this.lit], has: [...this.save.has], owns: [...this.#owns], tools: [...this.save.tools], tool: this.save.tool, opened: [...this.save.opened], alert: this.#trouble };
 	}
 	/** How much of what she's found has been said. */
 	#told = 0;
@@ -420,8 +431,8 @@ export class Game {
 	/** Home, with nothing started yet. */
 	begin(): void {
 		if (this.save.camp) { this.save.camp = null; this.#keep(); }
-		const from = this.#stations.indexOf(HOME);
-		this.#fresh(Shift.start(this.content, { ...this.#today(from), seed: Math.floor(Math.random() * 2 ** 31), weapon: this.save.weapon, home: HOME, lights: true, skips: this.save.skips ?? undefined }));
+		const from = this.#stations.indexOf(this.home);
+		this.#fresh(Shift.start(this.content, { ...this.#today(from), seed: Math.floor(Math.random() * 2 ** 31), weapon: this.save.weapon, home: this.home, lights: true, skips: this.save.skips ?? undefined }));
 		// The first night. It's dark, and it isn't hers yet.
 		if (!this.safe) this.#entered();
 		this.#teach(this.kind === 'owl' && this.safe ? 'tunnel' : 'move');
@@ -447,7 +458,7 @@ export class Game {
 	get #going(): Going | null {
 		const shift = this.#shift, row = this.#trains.row ?? this.#rows[0];
 		if (!shift) return null;
-		return { run: shift.run, shifts: fightContent.shifts, next: shift.next, stops: !!shift.passing?.stops, doors: this.#waiting && !this.closed && this.screen === 'play' ? this.#trains.opens(this.#platformNow, this.#rows) : null, load: row?.load, ended: this.screen === 'end' };
+		return { run: shift.run, shifts: this.content.shifts, next: shift.next, stops: !!shift.passing?.stops, doors: this.#waiting && !this.closed && this.screen === 'play' ? this.#trains.opens(this.#platformNow, this.#rows) : null, load: row?.load, ended: this.screen === 'end' };
 	}
 	/** The trains out now, from what's known already. It never asks the MBTA. */
 	get #outNow(): Dot[] {
@@ -491,7 +502,7 @@ export class Game {
 			if (h.type === 'brake' && this.#shown === 'brake') this.#learned('brake');
 			if (h.type === 'hit' && this.#shown === 'stop' && this.#upFor > 1.5 && moved && fight.player.still > 0) this.#learned('stop');
 			// Kept straight away, in case the page is closed during the celebration.
-			if (h.type === 'shut') this.#say(fightContent.barriers[h.barrier]!.says, 1.6);
+			if (h.type === 'shut') this.#say(this.content.barriers[h.barrier]!.says, 1.6);
 			if (h.type === 'found') { this.news = this.#news(); this.#newsLeft = 4; this.#camp(); }
 			// The nests are gone for good, whatever comes of it.
 			if (h.type === 'stir') this.#camp();
@@ -521,9 +532,9 @@ export class Game {
 		return { trip, direction, cars, riders: known?.riders ?? this.#aboard(row.service, cars), loads: this.#shift!.loads({ trip, cars, load, loads: crowds }), station: this.#shift!.run.at };
 	}
 	/** A car as it's called on screen. Without a number it's where it is in the train. */
-	#car({ at, number, load }: Pick<Step, 'at' | 'number' | 'load'>): Car { return { at, name: `Car ${number ?? at + 1}`, load: fightContent.shifts.loads[load]!.name }; }
+	#car({ at, number, load }: Pick<Step, 'at' | 'number' | 'load'>): Car { return { at, name: `Car ${number ?? at + 1}`, load: this.content.shifts.loads[load]!.name }; }
 	/** What there is to find in a car, such as 1 ticket and 2 cards. */
-	#left(service: string, load: string): string { const all = leftIn(fightContent, service, load); return list([...new Set(all)].map((find) => count(all.filter((f) => f === find).length, fightContent.finds[find]!.one))); }
+	#left(service: string, load: string): string { const all = leftIn(this.content, service, load); return list([...new Set(all)].map((find) => count(all.filter((f) => f === find).length, this.content.finds[find]!.one))); }
 	/** The two cars at the doorways, from left to right. */
 	#two(row: BoardRow): Car[] { const { trip, direction, cars, loads, station } = this.#who(row); return across(atGap(trip, loads.length, station), direction).map((at) => this.#car({ at, number: cars[at] ?? null, load: loads[at]! })); }
 	/** The train at the platform, and the next one if it isn't far off. */
@@ -556,9 +567,9 @@ export class Game {
 	/** The board here at some moment, without the train she came on. */
 	#due(now: number): BoardRow[] { return this.#railway.board(this.#at, now, this.#live, this.#now).filter((r) => !this.#rode(r)); }
 	/** A train as the board has it. */
-	#line(now: number) { return (r: BoardRow): BoardLine => ({ trip: r.trip, to: this.line.stations[r.to]!.name, when: this.#when(r, now), load: fightContent.shifts.loads[r.load]!.name, cargo: fightContent.finds[cargo(fightContent, r.service)]!.board, here: r === this.#trains.row, right: r.direction === 1, homeward: this.#homeward(r.direction) }); }
+	#line(now: number) { return (r: BoardRow): BoardLine => ({ trip: r.trip, to: this.line.stations[r.to]!.name, when: this.#when(r, now), load: this.content.shifts.loads[r.load]!.name, cargo: this.content.finds[cargo(this.content, r.service)]!.board, here: r === this.#trains.row, right: r.direction === 1, homeward: this.#homeward(r.direction) }); }
 	/** Whether a train from here goes toward home. On a line that doesn't go there, none do. */
-	#homeward(way: 0 | 1): boolean { const house = this.#stations.indexOf(HOME); return house >= 0 && house !== this.#at && way === (house > this.#at ? 1 : 0); }
+	#homeward(way: 0 | 1): boolean { const house = this.#stations.indexOf(this.home); return house >= 0 && house !== this.#at && way === (house > this.#at ? 1 : 0); }
 	/** How much later it could be on the platform, in milliseconds, with the next train still to come in. */
 	#spare(): number {
 		const trains = this.#trains, now = this.#platformNow, next = trains.busy ? null : this.#due(now).find((r) => !trains.came(r));
@@ -619,7 +630,7 @@ export class Game {
 	/** Beyond a station, for the sign by the way up: the next few trains. Returns whether one is going over this moment. */
 	#under(): boolean {
 		if (Math.abs(this.#platformNow - this.#rowsAt) > 1000) this.#catchUp();
-		const now = this.#platformNow, { run } = this.#shift!, up = fightContent.rooms[run.fight!.room]!.uses?.find((u) => u.does === 'up'), sign = !!up && Math.abs(run.fight!.player.x - up.x) < 90;
+		const now = this.#platformNow, { run } = this.#shift!, up = this.content.rooms[run.fight!.room]!.uses?.find((u) => u.does === 'up'), sign = !!up && Math.abs(run.fight!.player.x - up.x) < 90;
 		if (Math.abs(now - this.#rowsAt) <= 1000 && sign === this.#reading) return false;
 		this.#reading = sign;
 		const last = this.#overhead, all = this.#due(now), kind = this.#railway.kind(all, now), line = this.#line(now);
@@ -743,9 +754,9 @@ export class Game {
 	}
 	/** Reads a station's page. The first time, it goes on the shelf at home. */
 	open(id: string): void {
-		const facts = lines.get(LINE)!.stations[id];
+		const facts = this.#folder.stations[id];
 		if (!facts) return;
-		this.page = { ...facts, name: this.#name(id), on: placeAt(lines.get(LINE)!.places, this.#stations, this.#stations.indexOf(id)).madeOf.page!, shelved: this.screen === 'books' };
+		this.page = { ...facts, name: this.#name(id), on: placeAt(this.#folder.places, this.#stations, this.#stations.indexOf(id)).madeOf.page!, shelved: this.screen === 'books' };
 		if (!this.save.read.includes(id)) { this.save.read.push(id); this.#keep(); }
 		this.#sounds.play('choose');
 		this.#stop('read');
@@ -765,7 +776,7 @@ export class Game {
 		if (does === 'read') return this.open(this.#shift!.here);
 		if (does === 'books') return this.browse();
 		if (does === 'tool') {
-			const { name, text, thing } = fightContent.tools[this.#shift!.takeTool()!]!;
+			const { name, text, thing } = this.content.tools[this.#shift!.takeTool()!]!;
 			this.#camp();
 			this.#look();
 			this.got = { name, text, thing: thing!, left: false };
@@ -779,7 +790,7 @@ export class Game {
 			this.save.camp = this.#shift!.camp();
 			this.#keep();
 			this.#sounds.play('choose');
-			this.#say(`Got ${fightContent.keeps[id]!.name}`, 1.6);
+			this.#say(`Got ${this.content.keeps[id]!.name}`, 1.6);
 			return this.#look();
 		}
 		if (does !== 'lights') { this.map.open(); this.#stop(does); this.#second(); return; }
@@ -917,14 +928,14 @@ export class Game {
 	/** What turned up at a stop, one kind after the other. */
 	#finding(got: Found[]): string {
 		return list([...new Set(got.map((g) => g.find))].map((find, i) => {
-			const f = fightContent.finds[find]!, all = got.filter((g) => g.find === find), words = all.length > 1 ? f.many.replace('{n}', `${all.length}`).replace('{worth}', list(this.#haul(all))) : f.text.replace('{worth}', f.worth.do === 'cents' ? money(all[0]!.worth) : `Zone ${f.worth.zones[all[0]!.worth]}`);
+			const f = this.content.finds[find]!, all = got.filter((g) => g.find === find), words = all.length > 1 ? f.many.replace('{n}', `${all.length}`).replace('{worth}', list(this.#haul(all))) : f.text.replace('{worth}', f.worth.do === 'cents' ? money(all[0]!.worth) : `Zone ${f.worth.zones[all[0]!.worth]}`);
 			return (i ? words[0]!.toLowerCase() : words[0]!.toUpperCase()) + words.slice(1);
 		}));
 	}
 	/** What's riding a train, and in which car. */
 	#aboard(service: string, cars: string[]): { id: string; at: number }[] {
 		const day = this.#day, running = this.#railway.running(Date.now());
-		return Object.entries(fightContent.keeps).flatMap(([id, keep]) => { const at = keep.rides && !keep.hidden && !this.save.has.includes(id) ? aboard(id, day, { service, cars }, running) : null; return at === null ? [] : [{ id, at }]; });
+		return Object.entries(this.content.keeps).flatMap(([id, keep]) => { const at = keep.rides && !keep.hidden && !this.save.has.includes(id) ? aboard(id, day, { service, cars }, running) : null; return at === null ? [] : [{ id, at }]; });
 	}
 	get #day(): string { return dayOut(this.#now, this.line.timezone); }
 	/** Into a car. If something's riding in it, that's one more day it's seen her. */
@@ -937,14 +948,14 @@ export class Game {
 	/** What comes home with her: what she's carrying, and whatever has ridden with her often enough. */
 	#homecoming(): string[] {
 		const { run, brought } = this.#shift!;
-		return run.end === 'home' ? [...brought, ...Object.entries(fightContent.keeps).filter(([id, { rides, hidden }]) => rides && !hidden && !this.save.has.includes(id) && (this.save.met[id]?.length ?? 0) >= rides).map(([id]) => id)] : [];
+		return run.end === 'home' ? [...brought, ...Object.entries(this.content.keeps).filter(([id, { rides, hidden }]) => rides && !hidden && !this.save.has.includes(id) && (this.save.met[id]?.length ?? 0) >= rides).map(([id]) => id)] : [];
 	}
 	/** Things for home, for a sentence. */
-	#things(ids: readonly string[]): string[] { return ids.map((id) => fightContent.keeps[id]!.name); }
+	#things(ids: readonly string[]): string[] { return ids.map((id) => this.content.keeps[id]!.name); }
 	/** Money and tickets, for a sentence. */
-	#haul(found: Found[]): string[] { return this.#says(pocket(fightContent, { cents: 0, tickets: {} }, found)); }
+	#haul(found: Found[]): string[] { return this.#says(pocket(this.content, { cents: 0, tickets: {} }, found)); }
 	#says({ cents, tickets }: Purse): string[] {
-		return [...(cents ? [money(cents)] : []), ...byZone(fightContent, tickets).map(([zone, n]) => `${n > 1 ? `${n} ` : 'a '}Zone ${zone} ticket${n > 1 ? 's' : ''}`)];
+		return [...(cents ? [money(cents)] : []), ...byZone(this.content, tickets).map(([zone, n]) => `${n > 1 ? `${n} ` : 'a '}Zone ${zone} ticket${n > 1 ? 's' : ''}`)];
 	}
 	level(power: string): number { return this.#shift?.run.powers[power] ?? 0; }
 	choose(power: string): void {
@@ -971,7 +982,7 @@ export class Game {
 		const shift = this.#shift!, { run } = shift, { next } = shift, from = run.at, to = next ? this.#stations.indexOf(next) : -1;
 		if (run.train && this.#stops) this.#stops = this.#railway.stops(run.train.trip, this.#stops);
 		const seconds = next ? this.#railway.seconds(from, to, this.#stops, this.#now) : 0, real = next && run.train && !this.#moved ? this.#railway.arrival(run.train.trip, to, Date.now()) : null;
-		Object.assign(this, { pockets: [...this.#haul(run.found), ...this.#things(run.carrying)], here: this.#name(shift.here), hereLit: run.lit.includes(shift.here), hereHome: run.at === run.home, homely: this.save.has.map((id) => fightContent.keeps[id]?.says).find(Boolean) ?? '', hereAlert: run.alert?.stations.includes(shift.here) ? fightContent.shifts.alerts[run.alert.kind]!.name : '', next: next ? this.#name(next) : '', nextAlert: next && run.alert?.stations.includes(next) ? fightContent.shifts.alerts[run.alert.kind]!.name : '', ride: next && run.train ? minutes(seconds) : '', aboard: !!run.train, arrives: real === null ? '' : clockTime(real, this.line.timezone) });
+		Object.assign(this, { pockets: [...this.#haul(run.found), ...this.#things(run.carrying)], here: this.#name(shift.here), hereLit: run.lit.includes(shift.here), hereHome: run.at === run.home, homely: this.save.has.map((id) => this.content.keeps[id]?.says).find(Boolean) ?? '', hereAlert: run.alert?.stations.includes(shift.here) ? this.content.shifts.alerts[run.alert.kind]!.name : '', next: next ? this.#name(next) : '', nextAlert: next && run.alert?.stations.includes(next) ? this.content.shifts.alerts[run.alert.kind]!.name : '', ride: next && run.train ? minutes(seconds) : '', aboard: !!run.train, arrives: real === null ? '' : clockTime(real, this.line.timezone) });
 	}
 	/** Rides or walks on to the next stop. */
 	onward(car?: number): void {
@@ -990,9 +1001,9 @@ export class Game {
 		this.save.camp = null;
 		this.save.skips = run.skips;
 		this.save.has = [...new Set([...this.save.has, ...home])];
-		this.save.purse = pocket(fightContent, $state.snapshot(this.save.purse), left);
+		this.save.purse = pocket(this.content, $state.snapshot(this.save.purse), left);
 		this.#keep();
-		this.ended = { home: run.end === 'home', left: run.stops > 0 || !(this.#waiting || run.fight!.kind === 'station'), dark: !run.lit.includes(HOME), trains: run.kind !== 'owl' || !!run.train, stops: run.stops, killed: run.killed, cleared: run.cleared.map((id) => this.#name(id)), kept: [...this.#haul(left), ...this.#things(home)], lost: left.length < run.found.length || run.carrying.length > this.#shift!.brought.length };
+		this.ended = { home: run.end === 'home', left: run.stops > 0 || !(this.#waiting || run.fight!.kind === 'station'), dark: !run.lit.includes(this.home), trains: run.kind !== 'owl' || !!run.train, stops: run.stops, killed: run.killed, cleared: run.cleared.map((id) => this.#name(id)), kept: [...this.#haul(left), ...this.#things(home)], lost: left.length < run.found.length || run.carrying.length > this.#shift!.brought.length };
 		this.#stop('end');
 		// In time for when she's back on the platform.
 		this.#lookForNew();

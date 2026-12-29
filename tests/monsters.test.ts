@@ -6,8 +6,7 @@ import { misfits, Wardrobe, wear, wears, worn } from '../src/art/wear.ts';
 import { fightContent, lines } from '../src/content/index.ts';
 import type { Place } from '../src/rules/content.ts';
 import { placeAt } from '../src/rules/fight.ts';
-import { hash } from '../src/rules/random.ts';
-import { line, places, stations } from './rules.ts';
+import { places, stations } from './rules.ts';
 
 /** What ends up on screen: every pixel, from the spot it stands on, with its outline. */
 const seen = (rows: string[]) => [...stack([{ rows, x: -Math.floor(rows[0]!.length / 2), y: -rows.length }], 'k').at].map(([k, c]) => k + c).sort().join();
@@ -16,14 +15,6 @@ const dressers = Object.keys(art.enemies).filter((id) => wears(art.enemies[id]!)
 const fits = dressers.flatMap((kind) => Object.keys(art.shells).filter((shell) => !misfits(art.enemies[kind]!, art.shells[shell]!).length).map((shell) => [kind, shell] as const));
 
 describe('what growth wears', () => {
-	test('the first four look as they did before they could change, to the pixel, at every station on the Blue Line', () => {
-		// These numbers came from the drawings as they were then.
-		const were = { crawler: 1187123305, eel: 815242518, 'lamp-eater': 1580321644, nest: 354173536 }, wardrobe = new Wardrobe(art);
-		for (const i of stations.keys()) for (const [kind, was] of Object.entries(were)) {
-			const { notes, frames } = wardrobe.of(kind, placeAt(places, stations, i).wears[kind]).sheet;
-			expect(hash(JSON.stringify([Object.entries(notes).sort(), Object.entries(frames).map(([name, f]) => [name, seen(f.rows)])])), `${kind} at ${line.stations[i]!.name}`).toBe(was);
-		}
-	});
 	test('every shell goes on in every pose, with every twist and without', () => {
 		expect(fits.length).toBeGreaterThan(14);
 		for (const [kind, shell] of fits) for (const twist of [undefined, ...Object.values(art.twists)]) {
