@@ -154,6 +154,7 @@ describe('at a lit station that has one', () => {
 		expect([did(happened, 'steady'), did(happened, 'lit')]).toEqual([1, 0]);
 		expect(s.run.found.slice(before)).toEqual([{ find: 'fare-card', worth: 300 }]);
 		expect(s.run).toMatchObject({ cleared: [], lit: LIT, alerts: [], log: { fixed: ids(HOME + 1) }, fight: { kind: 'stop', back: null } });
+		expect(f(s).hearts.length).toBeGreaterThanOrEqual(2);
 		// Nothing left to press.
 		s.fix();
 		expect(f(s).kind).toBe('stop');

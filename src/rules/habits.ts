@@ -220,14 +220,14 @@ export function missed({ fight }: Sim, e: Growth): void {
 	for (const o of fight.growth) if (o.after === e.id) Object.assign(o, { after: e.after, path: e.path });
 	if (fight.bait?.by === e.id) fight.bait.by = undefined;
 }
+/** The cells it took, back on the floor. */
+export function spill({ fight }: Sim, { got, x, y }: Growth): void { for (let i = 0; i < (got?.hearts ?? 0); i++) fight.hearts.push({ x: x + (i - (got!.hearts - 1) / 2) * 9, y, left: 9 }); }
 /** What's left once it's dead: whoever was behind it, everything it took, and whatever its twist does. */
 export function gone(s: Sim, e: Growth): void {
 	const { fight } = s, p = fight.player;
 	missed(s, e);
-	if (e.got) {
-		for (let i = 0; i < e.got.hearts; i++) fight.hearts.push({ x: e.x + (i - (e.got.hearts - 1) / 2) * 9, y: e.y, left: 9 });
-		if (e.got.charge) { p.charge = Math.min(1, p.charge + e.got.charge); arc(s, e, p); }
-	}
+	spill(s, e);
+	if (e.got?.charge) { p.charge = Math.min(1, p.charge + e.got.charge); arc(s, e, p); }
 	for (const part of s.content.twists[e.twist!]?.does ?? []) {
 		if (part.do === 'short') fight.sparks.push({ x: e.x, y: e.y, left: 2.6, hit: false, by: named(e) });
 		if (part.do === 'let-out') { const other = bring(s, e.kind, e.x, e.y, { twist: undefined, stun: 0.8, face: e.face }); other.health = other.full *= part.health; }
