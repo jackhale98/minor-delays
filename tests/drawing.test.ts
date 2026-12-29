@@ -158,7 +158,7 @@ describe('which frame she\'s in', () => {
 			const { go, p, m } = watching(), from = p.x, seen: string[] = [];
 			for (let i = 0; i < 60; i++) { const [name] = go(STEP / 2, { x: push, y: 0 }).frames; if (seen.at(-1) !== name) seen.push(name!); }
 			expect(m.walked).toBeCloseTo(p.x - from, 5);
-			expect(Math.abs(seen.length - 1 - (p.x - from) / 6.25)).toBeLessThanOrEqual(1);
+			expect(Math.abs(seen.length - 1 - (p.x - from) / 5.5)).toBeLessThanOrEqual(1);
 		}
 	});
 	test('she kicks with each shot, and the lantern runs down with the release', () => {

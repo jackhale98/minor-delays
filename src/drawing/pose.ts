@@ -19,7 +19,9 @@ export type Light = 'low' | 'some' | 'more' | 'full';
 export interface Pose { frames: string[]; left: boolean; light: Light; flash: boolean }
 
 /** One walking frame for every so many pixels, from the length of a step. */
-const STRIDE = 6.25;
+const STRIDE = 5.5;
+/** How many frames there are before the walk starts over. */
+const STEPS = 8;
 /** How long each lasts, in seconds. */
 const LASTS = { hurt: 0.3, braced: 0.5, kick: 0.04, settle: 0.16, aiming: 0.7, raising: 0.09, blow: 0.11, fall: 0.16, breath: 1.1 };
 
@@ -55,7 +57,7 @@ export function pose(m: Memory, fight: Fight): Pose {
 	if (p.dashing > 0) return as(['dash', 'walk1'], Math.abs(p.dx) > 0.2 ? p.dx < 0 : left);
 	if (m.braked < LASTS.braced && p.still > 0) return as(['braced']);
 	if (fight.raising && p.still > 0) return as([m.blow < LASTS.blow ? 'hammer2' : 'hammer1'], false);
-	const step = 1 + Math.floor(m.walked / STRIDE) % 4;
+	const step = 1 + Math.floor(m.walked / STRIDE) % STEPS;
 	if (p.still === 0) return as([...(p.charge >= 1 ? [`full${step}`] : []), `walk${step}`]);
 	if (m.shot < LASTS.kick) return as(['fire2', 'fire1'], left, true);
 	if (m.shot < LASTS.settle) return as(['fire3', 'fire1']);
