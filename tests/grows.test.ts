@@ -382,6 +382,18 @@ describe('with a track along each edge of a platform', () => {
 		// A train of one car has a door at the first doorway and no other.
 		expect(walk(on(ARENA), 1, 1, { below: 1 }).run.phase).toBe('fight');
 	});
+	test('following the edge past an open door doesn\'t put her on the train, and cutting the corner does', () => {
+		for (const [y, input] of [[-1, { doors: 2 }], [1, { below: 2 }]] as const) for (const x of [-1, 1]) {
+			const past = (slope: number) => {
+				const s = on(ARENA), f = s.run.fight!, d = Math.hypot(1, slope);
+				Object.assign(f, { things: [] });
+				Object.assign(f.player, { x: DOOR[0]! - x * 40, y: y < 0 ? f.top + 5 : f.bottom - 2 });
+				for (let i = 0; i < 80 && s.run.phase === 'fight'; i++) s.step({ x: x / d, y: y * slope / d, ...input });
+				return s.run.phase;
+			};
+			expect([0.2, 0.4, 1].map(past)).toEqual(['fight', 'fight', 'boarding']);
+		}
+	});
 	test('being thrown at an open door never puts her on a train', () => {
 		const s = on(ARENA), { player } = s.run.fight!;
 		Object.assign(player, { x: DOOR[0]!, y: s.run.fight!.bottom - 6, vy: 400 });
