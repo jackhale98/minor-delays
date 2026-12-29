@@ -20,7 +20,7 @@ export interface Rails {
 export function placeAt(places: readonly Place[], stations: readonly string[], i: number): Here {
 	const p = places.find((q) => stations.indexOf(q.from) <= i && i <= stations.indexOf(q.to));
 	if (!p) throw new Error(`No place covers ${stations[i]}`);
-	return { open: p.open, madeOf: { ...p.madeOf, ...p.but?.[stations[i]!] }, wears: { ...places[0]!.wears, ...p.wears }, twists: p.twists ?? {}, routine: p.routine ?? [] };
+	return { open: p.open, madeOf: { ...p.madeOf, ...p.but?.[stations[i]!] }, wears: { ...places[0]!.wears, ...p.wears }, twists: p.twists ?? {}, does: p.does ?? [] };
 }
 /** A line, ready to go along. A station that says nothing about its platforms has one, and trains both ways leave from it. */
 export function lay({ stations, runs = [stations], platforms = {}, places }: Rails): Track {

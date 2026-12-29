@@ -1,6 +1,8 @@
 // What the files in content/ look like, as far as the fight is concerned. Weapons, powers, enemies and places are built from the
 // parts below. A new idea adds a part here, and from then on any file can use it.
 
+import type { Part } from './parts.ts';
+
 /** How a hit lands, which decides what it does to the place it lands in. Surroundings has the table. */
 export type Touch = 'shock' | 'strike';
 
@@ -309,6 +311,8 @@ export interface Room {
 	darkOpen?: number;
 	/** Patches of floor turn live. */
 	shorts?: boolean;
+	/** What it does of its own accord, part by part. See parts.ts. */
+	does?: Part[];
 	/** Growth that's more common in this one. */
 	joins?: ({ enemy: string } & Found)[];
 	/** The growth to burn out in a station. There's one for each number in `from` that you're at least that many minutes from home, and they get tougher with each minute. */
@@ -384,13 +388,7 @@ export interface LoadKind { name: string; growth: number; powers: number; finds:
 export interface AlertEffect { name: string; text: string; dark?: number; ride?: number; shorts?: boolean }
 
 /** A stretch of a line, and what its places are made of. `but` is what's different at a station. */
-export interface Place { id: string; from: string; to: string; open: boolean; madeOf: Record<string, string>; but?: Record<string, Record<string, string>>; /** What each kind of growth has on here, from art/shells/. Whatever it leaves out is as on the line's first stretch. */ wears?: Record<string, string | Worn>; /** How many out of each one of the growth that wears something has each twist, from twists/. */ twists?: Record<string, number>; /** What its cars do of their own accord. */ routine?: RoutinePart[] }
-/** What goes on in a car out there whoever's aboard, over and over. Each part keeps its own time: `first` is how many seconds into a ride it starts, and `every` how long until it does again. `warns` is how long she has, and `says` what the train says then. */
-export type RoutinePart =
-	/** The side doors open, one pair after the other, for this many seconds. One growth climbs in every `comes` seconds until they close, and only this much of the usual lot comes up inside. `joins` are kinds that get in here sooner than they would. `held` is what the train says when something stands in the way. */
-	| { do: 'doors'; first: number; every: number; warns: number; open: number; comes: number; inside: number; joins?: ({ enemy: string } & Found)[]; says: string; held: string }
-	/** Another train goes by on the next track, and the car jolts. `source` is where it says there's a track there. */
-	| { do: 'passes'; first: number; every: number; warns: number; says: string; source: string };
+export interface Place { id: string; from: string; to: string; open: boolean; madeOf: Record<string, string>; but?: Record<string, Record<string, string>>; /** What each kind of growth has on here, from art/shells/. Whatever it leaves out is as on the line's first stretch. */ wears?: Record<string, string | Worn>; /** How many out of each one of the growth that wears something has each twist, from twists/. */ twists?: Record<string, number>; /** What its cars do of their own accord. See parts.ts. */ does?: Part[] }
 /** A shell, and what some of its letters turn into. It only changes how growth looks, so the rules pass it on without reading it. */
 export interface Worn { shell: string; tone?: Record<string, string> }
 

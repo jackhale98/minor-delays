@@ -12,10 +12,9 @@ import { atPlatform, safe, STEP } from '../rules/fight.ts';
 import { clamp } from '../rules/hits.ts';
 import { unseen } from '../rules/surroundings.ts';
 import type { Fight, Growth, Run, Shot, ThingHere } from '../rules/state.ts';
-import { stuck } from '../rules/routine.ts';
+import { stuck } from '../rules/parts/doors.ts';
 import { ahead, trackOf } from '../rules/track.ts';
 import { Looming } from './boss.ts';
-import { Routine } from './routine.ts';
 import { Blaze } from './fire.ts';
 import { arrows, fill, filledAt, flood, openings, wading } from './beyond.ts';
 import { borrowed, dress, hourOf, skyOver } from './dress.ts';
@@ -24,9 +23,11 @@ import { DIM, lamps } from './flicker.ts';
 import { type Dying, gone, Growing } from './growing.ts';
 import { Monsters } from './monsters.ts';
 import { block, line, oval, ring } from './paint.ts';
+import { Parts } from './parts.ts';
 import { type Memory, flashes, frameOf, pose, type Pose, remember, selling, watch } from './pose.ts';
 import { type Dress, outside, type Painted, paintRoom, Passing, UNDER, type Where } from './rooms.ts';
 import { type Meeting, Ride } from './ride.ts';
+import { Screens } from './screens.ts';
 import { blank, glow, type Sprite, Sprites } from './sprites.ts';
 import { type TrainId, Trains } from './trains.ts';
 import { camera, fit, ROOM, tilt, type View } from './view.ts';
@@ -77,7 +78,7 @@ export class Scene {
 	#effects: Effects;
 	#growing: Growing;
 	#monsters: Monsters;
-	#routine: Routine;
+	#screens: Screens; #parts: Parts;
 	#who: Memory = remember();
 	/** Finds the drawings for a room, if its place has any. */
 	dress: (where: Where, run: Run) => Dress | null = (where, run) => dress(this.art, where, run);
@@ -103,7 +104,8 @@ export class Scene {
 		this.#effects = new Effects(art);
 		this.#growing = new Growing(content, (t) => this.#tall(t));
 		this.#monsters = this.#habits();
-		this.#routine = new Routine(this.#g, art, this.sprites, content, calm);
+		this.#screens = new Screens(this.#g, art, this.sprites, content, calm);
+		this.#parts = new Parts({ g: this.#g, art, sprites: this.sprites, calm });
 	}
 	#habits(): Monsters { return new Monsters(this.#g, this.sprites, this.#wardrobe, this.content, this.art.palette, this.calm, (e) => this.#worn(e)); }
 
@@ -137,7 +139,8 @@ export class Scene {
 		this.#effects = new Effects(this.art, !this.#room.above);
 		this.#growing = new Growing(this.content, (t) => this.#tall(t));
 		this.#monsters = this.#habits();
-		this.#routine = new Routine(this.#g, this.art, this.sprites, this.content, this.calm);
+		this.#screens = new Screens(this.#g, this.art, this.sprites, this.content, this.calm);
+		this.#parts = new Parts({ g: this.#g, art: this.art, sprites: this.sprites, calm: this.calm });
 		this.#who = Object.assign(remember(), { x: fight.player.x, y: fight.player.y });
 		this.#speed = this.#gone = 0;
 		this.#boss = fight.boss && this.#dressed?.boss ? new Looming(this.#g, this.art.palette, this.#dressed, this.calm) : null;
@@ -181,14 +184,15 @@ export class Scene {
 			}
 			this.#effects.happen(this.#growing.happen(h, fight), hers ? this.#tip(run, fight) : null);
 			this.#monsters.happen(h);
-			this.#routine.happen(h);
+			this.#screens.happen(h);
+			this.#parts.happen({ fight }, h);
 		}
 		if (this.#sold !== null) this.#sold += STEP;
 		if (this.#fades > 0) this.#fades -= STEP / FADES;
 		this.#effects.step(STEP, p.x);
 		this.#growing.step(fight, STEP);
 		this.#monsters.step(fight, STEP, run.direction ? -1 : 1);
-		this.#routine.step(STEP);
+		this.#screens.step(STEP);
 		this.#boss?.step(fight, STEP);
 		this.#fire?.step(fight, STEP);
 		this.#growing.dying = this.#growing.dying.filter((d) => d.age < gone(this.#worn(d).sheet.notes));
@@ -216,7 +220,7 @@ export class Scene {
 		const cx = this.#camera + Math.round((Math.random() - 0.5) * shake), tall = room.image.height, cy = (tall > ROOM ? tilt(p.y, fight.bottom, rows, tall) : -drop) + Math.round((Math.random() - 0.5) * shake) + rumble;
 		g.setTransform(1, 0, 0, 1, 0, 0);
 		block(g, '#04161b', 0, 0, columns, rows);
-		const beside = Routine.alongside(fight.alongside), out = () => { if (this.#passing) this.#passing.draw(g, columns, this.#gone, { beside }); else outside(g, columns, fight.open, this.#gone, this.#speed); };
+		const s = { content: this.content, run, fight }, beside = this.#parts.beside(s), out = () => { if (this.#passing) this.#passing.draw(g, columns, this.#gone, { beside }); else outside(g, columns, fight.open, this.#gone, this.#speed); };
 		if (fight.kind === 'car') { g.setTransform(1, 0, 0, 1, 0, -cy); out(); }
 		else if (this.#passing) { g.setTransform(1, 0, 0, 1, 0, -cy); this.#passing.draw(g, columns, cx * AMBLE, { wall: fight.top, open: !room.above, time: this.calm ? 0 : now }); }
 		g.setTransform(1, 0, 0, 1, -cx, -cy);
@@ -227,7 +231,7 @@ export class Scene {
 		if (this.#dressed) edges(room.image);
 		g.drawImage(room.image, room.from, 0);
 		if (this.#lit > 0 && room.lit) { g.globalAlpha = this.#lit; g.drawImage(room.lit, room.from, 0); if (this.#dressed) edges(room.lit); g.globalAlpha = 1; }
-		this.#monsters.doors(fight, room.image, (x, y, wide, high) => {
+		this.#monsters.doors(fight, room, (x, y, wide, high) => {
 			g.save();
 			g.beginPath();
 			g.rect(x, y, wide, high);
@@ -236,7 +240,8 @@ export class Scene {
 			out();
 			g.restore();
 		});
-		this.#routine.walls(fight, (e) => this.#growing.place(e));
+		this.#screens.walls(fight, (e) => this.#growing.place(e));
+		this.#parts.draw('wall', s);
 		if (this.#boss) { const screen = { x: cx, y: cy, width: columns, height: rows }; Object.assign(this.#boss, { at: p, screen }); this.#fire!.screen = screen; this.#fire!.draw(fight); this.#boss.draw(fight, this.#lit, this.#effects.flash.has(fight.boss?.id ?? -1)); }
 		if (atPlatform(fight)) this.#platform(fight, extras, cx);
 		for (const { id, chalk } of this.#plans(run, fight)) if (chalk) this.#put(this.sprites.still('things', chalk.thing, 'whole', false, run.ready.includes(id) ? 'plain' : 'dim'), chalk.x, chalk.y);
@@ -244,13 +249,14 @@ export class Scene {
 		this.#water(fight, cx, cy);
 		if (fight.kind === 'beyond') arrows(g, openings(this.content, run), this.art.palette[this.#blink(1.5) ? 'y' : 'Y']!);
 		this.#floor(fight);
-		this.#routine.floor(fight);
+		this.#parts.draw('floor', s);
 		this.#standing(run, fight);
 		this.#fills(fight, 'air');
 		this.#air(run, fight);
 		this.#dark(run, fight, extras, cx, cy);
 		this.#glowing(fight);
-		this.#routine.glow(fight);
+		this.#parts.draw('glow', s);
+		this.#screens.glow();
 		this.#monsters.cords(fight, (e) => this.#growing.place(e));
 		if (this.#holds) this.#found(run, fight, this.#holds, cx, cy);
 		g.setTransform(1, 0, 0, 1, 0, 0);
@@ -424,7 +430,7 @@ export class Scene {
 	/** Everything that stands up, from the back of the room to the front. */
 	#standing(run: Run, fight: Fight): void {
 		const p = fight.player, all: [number, () => void][] = [[p.y, () => this.#you(run, fight)]];
-		for (const t of fight.things) if (!t.fills && !this.#routine.hung(t) && !this.art.things[t.kind]!.notes.water) all.push([t.y, () => (this.content.things[t.kind]!.hides ? this.#cover(fight, t) : this.#thing(run, fight, t))]);
+		for (const t of fight.things) if (!t.fills && !this.#screens.hung(t) && !this.art.things[t.kind]!.notes.water) all.push([t.y, () => (this.content.things[t.kind]!.hides ? this.#cover(fight, t) : this.#thing(run, fight, t))]);
 		// What she needs to build with is by whatever she could build now, and never by anything else.
 		for (const { id, x, y } of this.#plans(run, fight)) if (run.ready.includes(id)) all.push([y - 1, () => { this.#shadow(x + BOARDS, y, 26); this.#put(this.sprites.still('things', 'to-build', 'whole'), x + BOARDS, y); }]);
 		for (const t of this.#stands()) all.push([t.y, () => this.#thing(run, fight, t)]);
@@ -601,7 +607,7 @@ export class Scene {
 		hole(p.x, p.y - 8, 66 + Math.round(p.charge * 22));
 		hole(p.x + p.dx * 34, p.y - 6 + p.dy * 26, 56);
 		for (const e of fight.growth) if (!e.asleep && !isBoss(this.content, e.kind)) hole(e.x, e.y - 6, note(this.#worn(e).sheet.notes, 'see', 13));
-		for (const [x, y, r] of [...this.#monsters.lights(fight), ...this.#routine.lights(fight), ...(this.#boss?.lights(fight) ?? [])]) hole(x, y, r);
+		for (const [x, y, r] of [...this.#monsters.lights(fight), ...this.#screens.lights(fight), ...this.#parts.lights({ content: this.content, run, fight }), ...(this.#boss?.lights(fight) ?? [])]) hole(x, y, r);
 		for (const o of [...fight.spits, ...fight.shots]) hole(o.x, o.y, 14);
 		for (const m of fight.coming) hole(m.x, m.y - 3, 24);
 		for (const h of fight.hearts) hole(h.x, h.y, 16);

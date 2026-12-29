@@ -1,5 +1,6 @@
 import type { Beyond, FightContent, Gift } from './content.ts';
 import { aloft, gone, guarded } from './habits.ts';
+import { doorways } from './parts/doors.ts';
 import { random } from './random.ts';
 import type { Growth, Happened, Hit, Sim } from './state.ts';
 import { flash, parted, shockAt, unseen } from './surroundings.ts';
@@ -34,9 +35,10 @@ export function gift({ run, content }: Pick<Sim, 'run' | 'content'>, name: Gift)
 /** The nearest growth within reach, with no wall in the way. Sleeping growth is only picked if there's nothing else near, and so is any that would only stop it. */
 export function nearest(s: Sim, from: { x: number; y: number }, reach: number, skip: number[] = []): Growth | null {
 	let best: Growth | null = null, closest = reach, behind: Growth | null = null, nearly = reach;
+	const holds = doorways(s.fight).map(({ now }) => now.by);
 	for (const e of s.fight.growth) {
 		if (e.health <= 0 || skip.includes(e.id) || aloft(s, e) || unseen(s, e)) continue;
-		const d = apart(from, e) - s.content.enemies[e.kind]!.size + (e.asleep ? 60 : 0) - (e.id === s.fight.doorway?.by && apart(from, e) < 70 && !guarded(s, e, from) ? 40 : 0);
+		const d = apart(from, e) - s.content.enemies[e.kind]!.size + (e.asleep ? 60 : 0) - (holds.includes(e.id) && apart(from, e) < 70 && !guarded(s, e, from) ? 40 : 0);
 		if (d >= Math.max(closest, nearly) || parted(s, from, e)) continue;
 		if (guarded(s, e, from)) { if (d < nearly) { nearly = d; behind = e; } } else if (d < closest) { closest = d; best = e; }
 	}

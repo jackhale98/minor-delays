@@ -3,7 +3,8 @@ import type { Behavior, FightContent, Found } from './content.ts';
 import { aloft, HABITS, named, overhead, seeks, turn, twistStep } from './habits.ts';
 import { apart, arc, clamp, die, gift, hit, hurt, say, wake } from './hits.ts';
 import { between, hash, pick, random } from './random.ts';
-import { post } from './routine.ts';
+import { bracing } from './parts.ts';
+import { post } from './parts/doors.ts';
 import type { Growth, Sim, ThingHere } from './state.ts';
 import { beside, clearOf, crash, crosses, edge, keepOut, place, shockAt, thing, under, WALL } from './surroundings.ts';
 import { ahead, trackOf } from './track.ts';
@@ -119,7 +120,7 @@ const BEHAVE: { [K in Exclude<Behavior['do'], keyof typeof HABITS>]: (s: Sim, e:
 	lunge(s, e, b, dt, { dx, dy, d }) {
 		e.timer -= dt;
 		if (e.stage === 0) {
-			if (e.timer < 0 && d < b.range && !e.round && !((s.fight.alongside?.left ?? 0) > 0)) Object.assign(e, { stage: 1, timer: b.windup, ax: dx / d, ay: dy / d });
+			if (e.timer < 0 && d < b.range && !e.round && !bracing(s.fight)) Object.assign(e, { stage: 1, timer: b.windup, ax: dx / d, ay: dy / d });
 			return [dx / d * b.speed, dy / d * b.speed];
 		}
 		if (e.stage === 1) {

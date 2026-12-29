@@ -14,6 +14,7 @@
     "line": "node scripts/make-line.mjs",
     "bots": "node scripts/bots.mjs",
     "far": "node scripts/far.mjs",
+    "record": "node scripts/record.mjs",
     "career": "node scripts/career.mjs",
     "beyond": "node scripts/beyond.mjs",
     "switchboard": "node scripts/switchboard.mjs",

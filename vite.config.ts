@@ -8,7 +8,7 @@ import { hash } from './src/rules/random.ts';
 
 /** A name for the rules as they are now, for shift reports. Comments and spacing don't change it. */
 const folder = new URL('./src/rules/', import.meta.url);
-const rules = readdirSync(folder).sort().map((file) => readFileSync(new URL(file, folder), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '').replace(/\s+/g, '')).join('\n');
+const rules = (readdirSync(folder, { recursive: true }) as string[]).filter((file) => file.endsWith('.ts')).sort().map((file) => readFileSync(new URL(file, folder), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '').replace(/\s+/g, '')).join('\n');
 
 /** Says in the game's page which version it is, so one that's open can tell when there's a newer one. The front page doesn't need to know. */
 const stamp: Plugin = {

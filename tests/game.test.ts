@@ -208,7 +208,7 @@ describe('beyond a station', () => {
 			expect(run).toMatchObject({ at: { line: ride.line, station: ride.from }, health: full, full, tools: [] });
 			expect(Object.values(run.powers).reduce((a, b) => a + b, 0)).toBe(Math.abs(all.indexOf(ride.from) - all.indexOf(HOME)));
 			expect(had.filter((id) => { const { gives, hidden, needs } = fightContent.powers[id]!; return gives.health || hidden || needs; })).toEqual([]);
-			expect([fight.kind, fight.routine.length > 0]).toEqual(['car', true]);
+			expect([fight.kind, fight.does.length > 0]).toEqual(['car', true]);
 		}
 		expect(kept.get(REAL)).toBe(before);
 	});
@@ -219,10 +219,10 @@ describe('beyond a station', () => {
 		size(1136);
 		game.hop(game.tries[0]!);
 		const fight = peek(game).fight!, { exits } = fight, doors = async (x: number, at: number, warns: number) => {
-			for (const c of fight.routine) c.wait = 1e6;
+			for (const c of fight.does) c.wait = 1e6;
 			Object.assign(fight, { growth: [], coming: [], nextWave: 1e6 });
 			Object.assign(fight.player, { x: at, safe: 1e6 });
-			fight.doorway = { x, warns, left: 1e6, next: 1e6, came: 1, holds: 9, part: 0 };
+			Object.assign(fight.does[0]!, { left: warns, now: { x, closes: 1e6, next: 1e6, came: 1, holds: 9 } });
 			await wait(1.2);
 			return mark();
 		};
@@ -240,14 +240,15 @@ describe('beyond a station', () => {
 		expect(game.sided).toBe(false);
 		game.hop(game.tries[0]!);
 		const run = peek(game), fight = run.fight!, x = fight.exits[1]!, hud = () => page('Hud', game);
-		for (const c of fight.routine) c.wait = 1e6;
+		for (const c of fight.does) c.wait = 1e6;
 		Object.assign(fight, { growth: [], coming: [], nextWave: 1e6, jolt: 0 });
 		Object.assign(fight.player, { x: 30, safe: 1e6 });
 		await wait(0.2);
 		expect([game.sided, game.message.startsWith('Brakes!')]).toEqual([true, true]);
 		expect(await hud()).toMatch(/class="message under/);
 		// She's been told to stand still for brakes that aren't coming now.
-		Object.assign(fight, { doorway: { x, warns: 0, left: 5, next: 1e6, came: 1, holds: 9, part: 0 }, coming: [{ kind: 'door-holder', x, y: fight.top + 7, left: 0.01 }] });
+		Object.assign(fight.does[0]!, { left: 0, now: { x, closes: 5, next: 1e6, came: 1, holds: 9 } });
+		Object.assign(fight, { coming: [{ kind: 'door-holder', x, y: fight.top + 7, left: 0.01 }] });
 		await until(() => !!game.stuck, 1.1);
 		expect(game.message).toBe('');
 		const { progress } = game, { left } = fight;
@@ -256,7 +257,7 @@ describe('beyond a station', () => {
 		expect([game.progress, fight.left, fight.braking]).toEqual([progress, left, 0]);
 		expect(await hud()).toContain(game.stuck);
 		// The doors only put up with it for so long.
-		await until(() => !fight.doorway, 12);
+		await until(() => !fight.does[0]!.now, 12);
 		await wait(0.5);
 		expect([game.stuck, fight.left < left]).toEqual(['', true]);
 		expect(await hud()).not.toMatch(/class="bar stuck/);
