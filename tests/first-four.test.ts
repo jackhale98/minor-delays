@@ -6,7 +6,7 @@ import { hash } from '../src/rules/random.ts';
 import { COIL, empty, f, put, RIVET, thing } from './rules.ts';
 
 // The crawler, the eel, the lamp-eater and the nest were here before there were any others. These numbers were made with the game as
-// it was then, so they only change if one of the four does. If that's on purpose, put the new number in.
+// it was then, so they only change if one of the four does. If that's on purpose, put the new number in. The rivet gun's two were made again when it began to hit whatever's right on top of her.
 const FOUR = ['crawler', 'eel', 'lamp-eater', 'nest'];
 /** Half a minute with all four in a car, and everything about them boiled down to a number. */
 function plays(weapon: string, seed: number, out: number): number {
@@ -28,5 +28,5 @@ function plays(weapon: string, seed: number, out: number): number {
 	return all;
 }
 test('the first four play as they did before there were more', () => {
-	expect([plays(RIVET, 1, 1), plays(RIVET, 2, 12), plays(COIL, 3, 1), plays(COIL, 4, 12)]).toEqual([1220503660, 2310483581, 2792557192, 3859321825]);
+	expect([plays(RIVET, 1, 1), plays(RIVET, 2, 12), plays(COIL, 3, 1), plays(COIL, 4, 12)]).toEqual([1198171867, 4260011366, 2792557192, 3859321825]);
 });

@@ -2245,6 +2245,20 @@ describe('trying out a monster, behind ?test', () => {
 		expect([game.screen, game.safe]).toEqual(['play', true]);
 		expect(kept.get('minor-delays.save')).toBe(was);
 	}, 60000);
+	test('it has the save for trying things, never the real one, and what she\'s bought there works', async () => {
+		const REAL = 'minor-delays.save', TRY = `${REAL}.try`, owns = ['third-rail-coil', ...Object.keys(fightContent.upgrades)], real = kept.get(REAL)!;
+		kept.set(TRY, JSON.stringify({ version: 2, lit: [HOME], owns, weapon: 'third-rail-coil' }));
+		vi.stubGlobal('location', { ...location, search: '?test' });
+		const game = await open(NOON), was = kept.get(TRY);
+		game.tryOut({ kind: 'door-holder', count: 2 });
+		game.settled = true;
+		game.resume();
+		await wait(6);
+		expect([game.screen, game.run!.weapon, game.run!.owns, game.run!.fight!.kind]).toEqual(['play', 'third-rail-coil', owns, 'car']);
+		game.pause();
+		game.quit();
+		expect([kept.get(REAL), kept.get(TRY)]).toEqual([real, was]);
+	});
 	test('she never goes down, and there are always more', async () => {
 		const game = await open(NOON);
 		game.tryOut({ kind: 'crawler', count: 4, crowd: true });

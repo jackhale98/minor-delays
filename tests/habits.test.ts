@@ -142,6 +142,25 @@ describe('a pickpocket', () => {
 		expect(apart(other, e)).toBeLessThan(before);
 		expect(did(run(s, 2), 'blast')).toBe(1);
 	});
+	test('it won\'t go out with lit bait in its hands, however long it lasts, and goes once it\'s gone off', () => {
+		const s = empty(), e = wakes(s, 'pickpocket', f(s).exits[0]!, f(s).top + 4, { stage: 2, health: 1e6, full: 1e6 });
+		her(s, 420, 150, unarmed);
+		f(s).bait = { x: e.x, y: e.y, left: 5, by: e.id };
+		expect([did(run(s, 4.5), 'leave'), e.stage]).toEqual([0, 3]);
+		const after = run(s, 6);
+		expect([did(after, 'blast'), did(after, 'leave')]).toEqual([1, 1]);
+	});
+	test('with nothing worth taking it gives up and goes, so the ride can end', () => {
+		const s = empty(), { patience } = does('pickpocket', 'steal');
+		// The brakes are over with. Standing through them would give her a charge to take.
+		Object.assign(f(s), { left: 0, length: 1, stopping: true });
+		her(s, 420, 150, unarmed);
+		wakes(s, 'pickpocket', 60, 120);
+		const all = run(s, patience - 1);
+		expect([did(all, 'leave'), did(all, 'take'), f(s).growth.length, f(s).over]).toEqual([0, 0, 1, null]);
+		expect(did(run(s, 8), 'leave')).toBe(1);
+		expect(s.run.fight?.over ?? 'arrived').toBe('arrived');
+	});
 	test('killed with bait, it drops it where it is', () => {
 		const s = empty();
 		her(s, 60, 150, unarmed);
@@ -188,6 +207,12 @@ describe('a door-holder', () => {
 		const all = run(s, 0.8);
 		expect(did(all, 'block')).toBeGreaterThan(0);
 		expect(e.health).toBe(e.full);
+	});
+	test('the coil\'s trail runs along the floor, so setting it off gets under the door', () => {
+		const s = empty(COIL), e = wakes(s, 'door-holder', 200, 110, { face: -1, timer: 9 });
+		her(s, 140, 110, { still: 0, moved: 1, fire: 9, charge: 1, trail: Array.from({ length: 10 }, (_, i) => ({ x: 194 - i * 6, y: 110 })) });
+		const all = run(s, 0.2);
+		expect([did(all, 'volley'), did(all, 'block'), e.health < e.full]).toEqual([1, 0, true]);
 	});
 	test('she aims at anything else in reach first, however much further off it is', () => {
 		const s = empty(), e = wakes(s, 'door-holder', 180, 110, { face: -1 }), other = wakes(s, 'crawler', 300, 120);
@@ -357,7 +382,10 @@ describe('twists', () => {
 		expect(f(s).sparks).toEqual([]);
 	});
 	test('when one of two roommates dies the other climbs out, and that\'s all of them', () => {
-		const s = only(empty(), 'roommates');
+		const s = start();
+		// Packed, so it could have got another two.
+		board(s, { load: 'packed' });
+		Object.assign(only(s, 'roommates').run.fight!, { things: [], nextWave: 1e6, jolt: null, shorts: false });
 		her(s, 60, 150, unarmed);
 		const e = wakes(s, 'lamp-eater', 300, 100, { twist: 'roommates' });
 		hit(sim(s), e, 99);
@@ -415,5 +443,51 @@ describe('all of them', () => {
 		const soonest = Math.min(...Object.entries(fightContent.enemies).filter(([id]) => !['crawler', 'eel', 'lamp-eater', 'nest'].includes(id)).flatMap(([, e]) => Object.values(e.found).flat().map((x) => x.minutes ?? 0)));
 		expect(soonest).toBeGreaterThanOrEqual(2);
 		expect(line.minutes.length).toBe(stations.length);
+	});
+});
+
+describe('what\'s right on top of her', () => {
+	const ALL = Object.keys(fightContent.enemies);
+	test.each([RIVET, COIL])('the %s hits it, whatever it is and wherever it overlaps her', (weapon) => {
+		const missed: string[] = [];
+		for (const kind of ALL) for (const [dx, dy] of [[0, 0], [1, 0], [-3, 0], [0, 2], [-2, -3], [4, 1], [6, 0]] as const) {
+			const s = empty(weapon), low = ALL.indexOf(kind);
+			// Down on the floor and with its door out of the way, and hers to hit with steady fire.
+			her(s, 200, 110, { fire: 0, charge: 0 });
+			const e = put(s, kind, 200 + dx, 110 + dy, { stage: aloft(sim(s), { ...put(s, kind, 0, 0) }) ? 3 : 0, face: dx < 0 ? -1 : 1 });
+			f(s).growth = [e];
+			run(s, 0.6);
+			if (e.health >= e.full) missed.push(`${kind} ${dx},${dy} ${low}`);
+		}
+		expect(missed).toEqual([]);
+	});
+	test.each([RIVET, COIL])('standing still where a straphanger comes down, she hits it with the %s every time', (weapon) => {
+		let hits = 0;
+		for (let seed = 1; seed <= 20; seed++) {
+			const s = empty(weapon), { still, windup, climbs, down } = does('straphanger', 'hang');
+			s.run.seed = seed;
+			s.run.health = s.run.full = 1e6;
+			her(s, 150 + seed * 5, 90 + seed * 3);
+			const e = wakes(s, 'straphanger', 150 + seed * 5 + seed % 7, 92 + seed * 3, { timer: 0, health: 1e6, full: 1e6 });
+			run(s, still + windup + climbs + down);
+			if (e.health < e.full) hits++;
+		}
+		expect(hits).toBe(20);
+	});
+	test('a ring goes off around it, and only the half of it that goes that way hits', () => {
+		for (const dx of [0, 3]) {
+			const s = empty(RIVET), e = put(s, 'crawler', 200 + dx, 110, { health: 1e6, full: 1e6 }), { parts } = fightContent.weapons[RIVET]!.special, [part] = parts;
+			her(s, 200, 110, { fire: 1e9, still: 0 });
+			run(s, 0.3, (t) => ({ x: 0, y: 0, special: t < 0.01 }));
+			if (part!.do !== 'around') throw new Error('It isn\'t a ring any more');
+			const hits = (e.full - e.health) / part!.damage;
+			expect([dx, hits > part!.shots * 0.3, hits < part!.shots * 0.6]).toEqual([dx, true, true]);
+		}
+	});
+	test('nothing behind her is hit by a shot that goes the other way', () => {
+		const s = empty(RIVET), behind = put(s, 'crawler', 195, 110), ahead = put(s, 'crawler', 203, 110);
+		her(s, 200, 110, { fire: 0, charge: 0 });
+		run(s, 0.1);
+		expect([behind.health < behind.full, ahead.health < ahead.full]).toEqual([false, true]);
 	});
 });

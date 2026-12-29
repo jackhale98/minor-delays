@@ -17,6 +17,9 @@
     ],
     "station": [
       { "share": 0.08, "minutes": 7 }
+    ],
+    "beyond": [
+      { "share": 0.12, "minutes": 7 }
     ]
   }
 }

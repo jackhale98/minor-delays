@@ -34,4 +34,5 @@
 	.row:last-child{margin:0}
 	.end{margin-left:auto}
 	@media (pointer:coarse){.row .go{min-height:44px}}
+	@media (max-height:280px){.over{padding-top:calc(var(--top) + 6px);padding-bottom:calc(var(--bottom) + 6px)}section{padding:.35em .6em}.row{gap:3px .35em;margin-bottom:3px}}
 </style>

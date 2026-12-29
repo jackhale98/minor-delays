@@ -273,6 +273,13 @@ describe('content is files', () => {
 		expect(wrong((p) => { p[0].but = { [inside]: { page: 'no-such-thing' } }; })).toContain('is made of "no-such-thing"');
 		expect(wrong((p) => { p[0].but = { [inside]: { hat: first.madeOf.page } }; })).toContain('no room has a "hat"');
 	});
+	test('so are mistakes in the twists a place has', () => {
+		const wrong = (twists: Record<string, number>) => checkPlaces(fightContent, 'Blue', stations, [{ ...places[0]!, twists }, ...places.slice(1)]).join('\n'), [one, other] = Object.keys(fightContent.twists) as [string, string], { id } = places[0]!;
+		expect(wrong({ [one]: 0.5, [other]: 0.5 })).toBe('');
+		expect(wrong({ 'no-such-twist': 0.1 })).toContain(`${id} has the twist "no-such-twist"`);
+		expect(wrong({ [one]: 0.6, [other]: 0.6 })).toContain(`the twists in ${id} add up to more than 1`);
+		expect(wrong({ [one]: 1.5 })).toContain('should be from 0 to 1');
+	});
 	// Each of these used to get through, and gave a ride that never ends, a station that wins itself or a button that does nothing.
 	test.each<[string, (c: any) => void]>([
 		['enemies/crawler: behavior (chase): weave should be a number, zero or more, and it\'s missing', (c) => { delete c.enemies.crawler.behavior.weave; }],
@@ -297,6 +304,7 @@ describe('content is files', () => {
 		['because corrode is hidden', (c) => { c.powers.corrode.hidden = true; }],
 		['its nests are nest, which is hidden', (c) => { c.enemies.nest.hidden = true; }],
 		['its nests need a width of at least 300', (c) => { c.rooms.station.width = 200; }],
+		['enemies/crawler: counts should be above 0, and 1 at most, and it\'s 0', (c) => { c.enemies.crawler.counts = 0; }],
 		['drops should be from 0 to 1', (c) => { c.enemies.eel.drops = 9; }],
 		['braking loosens it with a strike', (c) => { c.things['wire-hook'].hurtBy = ['shock']; }],
 		['Is its bottom below its top?', (c) => { Object.assign(c.rooms.tunnel, { top: 172, bottom: 68 }); }],

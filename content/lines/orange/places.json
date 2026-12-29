@@ -21,27 +21,31 @@
     "from": "place-bbsta",
     "to": "place-haecl",
     "open": false,
-    "madeOf": { "page": "plaque" }
+    "madeOf": { "page": "plaque" },
+    "twists": { "live": 0.2, "roommates": 0.15 }
   },
   {
     "id": "river",
     "from": "place-north",
     "to": "place-north",
     "open": false,
-    "madeOf": { "low-spot": "puddle", "page": "plaque" }
+    "madeOf": { "low-spot": "puddle", "page": "plaque" },
+    "twists": { "live": 0.2, "roommates": 0.15 }
   },
   {
     "id": "third-track",
     "from": "place-ccmnl",
     "to": "place-welln",
     "open": true,
-    "madeOf": { "page": "plaque" }
+    "madeOf": { "page": "plaque" },
+    "twists": { "live": 0.2, "roommates": 0.15 }
   },
   {
     "id": "embankment",
     "from": "place-mlmnl",
     "to": "place-ogmnl",
     "open": true,
-    "madeOf": { "page": "plaque" }
+    "madeOf": { "page": "plaque" },
+    "twists": { "live": 0.2, "roommates": 0.15 }
   }
 ]
