@@ -3,7 +3,7 @@ import type { Barrier, Beyond, Door, FightContent, Way } from './content.ts';
 import { enter } from './fight.ts';
 import { cargo, type Found, look } from './finds.ts';
 import { bring, nest, spawn, mix, wave } from './growth.ts';
-import { apart, clamp, say, wake } from './hits.ts';
+import { apart, clamp, say, STAYS, wake } from './hits.ts';
 import { enough, OTHER } from './layout.ts';
 import { between, pick, random } from './random.ts';
 import type { Fight, Input, Player, Run, Sim } from './state.ts';
@@ -126,7 +126,7 @@ function lie(s: Sim): void {
 	const { content, run, fight } = s, thing = content.finds[cargo(content, null)]!.thing;
 	(content.rooms[fight.room]!.lying ?? []).forEach(({ x, y, heals }, i) => {
 		if (run.beyond!.taken.includes(`${fight.room}/${i}`)) return;
-		if (heals) fight.hearts.push({ x, y, left: 1e9 }); else if (thing) place(s, thing, x, y);
+		if (heals) fight.hearts.push({ x, y, left: STAYS }); else if (thing) place(s, thing, x, y);
 	});
 }
 

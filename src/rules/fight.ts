@@ -1,7 +1,8 @@
 import { doorway as wayOut, explore, hold } from './beyond.ts';
 import { hammer, settleDown, stands } from './builds.ts';
 import { bring, live, spits, swell, wave } from './growth.ts';
-import { apart, arc, clamp, gift, hit, hurt, say } from './hits.ts';
+import { spill } from './habits.ts';
+import { apart, arc, clamp, gift, hit, hurt, say, STAYS } from './hits.ts';
 import { carsOf, wayRound } from './cars.ts';
 import { lurch } from './jolt.ts';
 import { begin, jolts, parts, warned } from './parts.ts';
@@ -84,6 +85,7 @@ export function step(s: Sim, input: Input): void {
 	if (fight.raising) { fight.pressed = { dash: false, special: false, bait: false }; return hammer(s, dt); }
 	const push = Math.min(1, Math.hypot(input.x, input.y));
 	you(s, { ...input, ...pressed }, push, dt);
+	pickUp(s);
 	for (const button of BUTTONS) pressed[button] = false;
 	for (const e of [...fight.growth]) if (e.health > 0) live(s, e, dt, push);
 	shots(s, dt);
@@ -112,6 +114,16 @@ export const safe = (fight: Fight): boolean => LIT.includes(fight.kind) || fight
 
 /** How many dashes she has now. They come back one at a time, a second each. */
 export const dashes = (s: Pick<Sim, 'content' | 'run' | 'fight'>): number => Math.floor(1 + gift(s, 'dashes') - Math.max(0, s.fight.player.dashWait));
+
+/** She walks over a cell and it's hers, wherever she is. */
+function pickUp(s: Sim): void {
+	const { run, fight } = s;
+	if (fight.over !== 'down') for (const h of fight.hearts) if (apart(h, fight.player) < 13) {
+		h.left = 0;
+		run.health = Math.min(run.full, run.health + 1);
+		say(s, { type: 'heal', x: h.x, y: h.y });
+	}
+}
 
 /** How far up or down she has to be heading to go through a train's doors, against how far along. Less than this and she's only following the edge. */
 const BOARDS = 0.5;
@@ -167,11 +179,6 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 		p.moved = 0;
 	}
 	if (!fight.over && armed) standing(s, dt);
-	if (fight.over !== 'down') for (const h of fight.hearts) if (apart(h, p) < 13) {
-		h.left = 0;
-		run.health = Math.min(run.full, run.health + 1);
-		say(s, { type: 'heal', x: h.x, y: h.y });
-	}
 }
 
 /** The driverless train brakes, and everything goes on without it. */
@@ -254,8 +261,10 @@ const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> =
 		const { run, fight } = s, mends = gift(s, 'mends'), { back } = fight;
 		// Where there's a switch, the lights are for her to put on. They're on already where the growth has only come back.
 		if (overrun(fight) || (!back && s.content.rooms[fight.room]!.uses && !fight.switched)) return;
-		for (const e of fight.growth) say(s, { type: 'die', id: e.id, kind: e.kind, x: e.x, y: e.y });
+		for (const e of fight.growth) { say(s, { type: 'die', id: e.id, kind: e.kind, x: e.x, y: e.y }); spill(s, e); }
 		Object.assign(fight, { growth: [], spits: [], coming: [], wires: [] });
+		// The last nest's cells have only just landed, and nothing's in a hurry now.
+		for (const h of fight.hearts) h.left = STAYS;
 		fight.player.safe = 99;
 		if (back) {
 			// Whatever was posted here, it's all been the one nest.

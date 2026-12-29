@@ -82,6 +82,9 @@ export function hit(s: Sim, e: Growth, damage: number, how: Hit = {}): boolean {
 	return true;
 }
 
+/** How long a cell lies there once nothing's going to come for her: for as long as she's about. */
+export const STAYS = 1e9;
+
 /** `how` is `out` for something that's gone through a door and isn't there to be seen. */
 export function die(s: Sim, e: Growth, byPlace = false, how: 'die' | 'out' = 'die'): void {
 	// A hit can jump to something that bursts and kills the one it came from, which gets here twice.

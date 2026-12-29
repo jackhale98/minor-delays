@@ -10,7 +10,7 @@ import { clamp, gift, wake } from './hits.ts';
 import { between, pick, random, settled } from './random.ts';
 import { real } from './shop.ts';
 import { keepOut, place, WALL } from './surroundings.ts';
-import type { Camp, From, Input, Log, Player, Run, Sim, Track } from './state.ts';
+import type { Camp, Fight, From, Input, Log, Player, Run, Sim, Track } from './state.ts';
 import { ahead, lay, minutesFrom, platformOf, type Rails, stand, trackOf } from './track.ts';
 
 /** How many cells of health she has before any powers, and before anything she's bought. */
@@ -434,9 +434,9 @@ export class Shift {
 		run.cleared.push(this.here);
 		// Whatever was posted here went with the rest.
 		fix(run, this.here);
-		const { x, y, face } = run.fight!.player;
-		// It's the same place with the lights on, so she's where she was.
-		if (this.here !== run.home) return this.#rest({ x, y, face });
+		const { player: { x, y, face }, hearts } = run.fight!;
+		// It's the same place with the lights on, so she's where she was, and so is whatever she hasn't picked up.
+		if (this.here !== run.home) return this.#rest({ x, y, face }, hearts);
 		// Home, and hers from now on.
 		run.health = run.full;
 		enter(this.content, run, this.#room('home'), this.here, { nextWave: 5 });
@@ -444,8 +444,8 @@ export class Shift {
 	}
 	/** The growth's out of there, and she's where she was. What it was in is still there, for as long as she is. */
 	#steady(): void {
-		const { x, y, face } = this.run.fight!.player, back = this.run.fight!.back!;
-		this.#rest({ x, y, face });
+		const { player: { x, y, face }, hearts } = this.run.fight!, back = this.run.fight!.back!;
+		this.#rest({ x, y, face }, hearts);
 		if (back.thing) place(this.#sim, back.thing, back.x, back.y);
 		this.run.fight!.player.safe = 1;
 	}
@@ -461,13 +461,13 @@ export class Shift {
 		const { run, content } = this, was = run.fight!;
 		if (was.kind !== 'stop' || !was.back) return;
 		const { x, y, face } = was.player, s = enter(content, run, was.room, this.here, { kind: 'station', back: was.back, nextWave: 5 });
-		s.fight.things = was.things;
+		Object.assign(s.fight, { things: was.things, hearts: was.hearts });
 		nest(s);
 		Object.assign(s.fight.player, { x, y, face, safe: 1 });
 		wave(s, swell(s));
 	}
-	/** Somewhere lit. `from` is where she is, if she's here already, and she's kept clear of whatever wasn't there in the dark. */
-	#rest(from?: Pick<Player, 'x' | 'y' | 'face'>): void {
+	/** Somewhere lit. `from` is where she is, if she's here already, and `hearts` what's lying about. They're all kept clear of whatever wasn't there in the dark. */
+	#rest(from?: Pick<Player, 'x' | 'y' | 'face'>, hearts: Fight['hearts'] = []): void {
 		const { run } = this;
 		run.train = null;
 		run.phase = 'fight';
@@ -481,6 +481,8 @@ export class Shift {
 		}
 		Object.assign(fight.player, from ? { x: clamp(from.x, WALL, fight.width - WALL), y: clamp(from.y, fight.top, fight.bottom), face: from.face } : this.content.rooms[fight.room]!.start);
 		keepOut(s, fight.player, 4);
+		fight.hearts = hearts;
+		for (const h of hearts) keepOut(s, h, 4);
 		this.#back();
 	}
 	/** Leaves it there and goes home, which costs as much as going down. */

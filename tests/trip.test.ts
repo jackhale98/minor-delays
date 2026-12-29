@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { fightContent } from '../src/content/index.ts';
 import { atPlatform, safe } from '../src/rules/fight.ts';
-import { farOut, wave } from '../src/rules/growth.ts';
+import { bring, farOut, wave } from '../src/rules/growth.ts';
 import { report } from '../src/rules/report.ts';
 import { Shift } from '../src/rules/shift.ts';
 import { board, f, HOME, light, OPEN, RIVET, run, start, stations, STILL, LINES, where, ids } from './rules.ts';
@@ -9,6 +9,7 @@ import { board, f, HOME, light, OPEN, RIVET, run, start, stations, STILL, LINES,
 // A trip: out from home to light a station, and back again.
 
 const arrive = (s: Shift) => { Object.assign(f(s), { growth: [], left: 0.01, jolt: null, nextWave: 1e6 }); run(s, 2); while (s.run.phase === 'choose') s.choose(s.run.offers[0]!); };
+const THIEF = Object.keys(fightContent.enemies).find((id) => fightContent.enemies[id]!.behavior.do === 'steal')!;
 const BACK = { trip: 'back', direction: 0 as const, to: stations[0]! };
 /** On the lit platform one stop out. */
 const lit = (more = {}) => { const s = start(RIVET, more); board(s); arrive(s); s.getOff(); light(s); expect(f(s).kind).toBe('stop'); return s; };
@@ -40,6 +41,27 @@ describe('a lit platform', () => {
 			s.step(STILL);
 			expect(Math.hypot(f(s).player.x - player.x, f(s).player.y - player.y)).toBeLessThan(0.01);
 		}
+	});
+	test('still has every cell on the floor that was there in the dark, for as long as she\'s about, and they heal her', () => {
+		const s = start();
+		board(s); arrive(s); s.getOff();
+		const nests = f(s).growth.filter((e) => e.nest), was = f(s);
+		Object.assign(was, { nextWave: 1e6, coming: [], growth: [...nests] });
+		// Somebody's going through her things, and has two of hers on it when the lights come on.
+		bring({ content: fightContent, run: s.run, fight: was }, THIEF, was.width / 2, was.bottom - 10, { got: { hearts: 2, charge: 0 } });
+		for (const e of nests) Object.assign(e, { health: 0.1, rust: 1, rusting: 1 });
+		s.run.health = 1;
+		for (let i = 0; i < 300 && f(s) === was; i++) { Object.assign(was.player, { x: 20, y: was.top + 4, safe: 99 }); s.step(STILL); }
+		const lying = f(s).hearts.length;
+		expect([f(s).kind, lying]).toEqual(['stop', nests.length * 2 + 2]);
+		run(s, 60);
+		expect(f(s).hearts).toHaveLength(lying);
+		// All of them can be got to, and picking one up is all it takes.
+		for (const { x, y } of [...f(s).hearts]) {
+			for (let i = 0; i < 1200 && f(s).hearts.some((h) => h.x === x && h.y === y); i++) { const { player: p } = f(s), d = Math.hypot(x - p.x, y - p.y) || 1, round = i % 90 > 60 ? 1 : 0; s.step({ x: (x - p.x) / d + round, y: (y - p.y) / d - round }); }
+			expect(f(s).hearts.some((h) => h.x === x && h.y === y), `${x} ${y}`).toBe(false);
+		}
+		expect(s.run.health).toBe(Math.min(s.run.full, 1 + lying));
 	});
 	test('has trains both ways', () => {
 		for (const direction of [0, 1] as const) {
