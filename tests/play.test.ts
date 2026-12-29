@@ -143,7 +143,7 @@ describe('what\'s kept on the device', () => {
 	test('a save from before there was anything to buy or anywhere to explore still opens', () => {
 		const store = memory(), old = { version: 2, lit: ['place-aqucl'], weapon: 'rivet-gun', seen: ['move'], quiet: true, camp: null, read: ['place-aqucl'], has: ['fish'], met: {}, purse: { cents: 700, tickets: { 3: 2 } }, skips: 2 };
 		store.setItem('minor-delays.save', JSON.stringify(old));
-		expect(load(store)).toEqual({ ...old, reports: true, tools: [], tool: null, opened: [], owns: null });
+		expect(load(store)).toEqual({ ...old, reports: true, built: null, tools: [], tool: null, opened: [], owns: null });
 	});
 	test('trip reports start off for anyone whose browser asks not to be tracked, and stay how she left them', () => {
 		const store = memory();
@@ -158,12 +158,12 @@ describe('what\'s kept on the device', () => {
 	test('a save from when each line had its own list still opens', () => {
 		const store = memory();
 		store.setItem('minor-delays.save', '{"version":1,"lit":{"Blue":["place-mvbcl","place-state"],"Orange":["place-state",7],"Red":"?"},"weapon":"rivet-gun","seen":["move"],"quiet":true}');
-		expect(load(store)).toEqual({ version: 2, lit: ['place-mvbcl', 'place-state'], weapon: 'rivet-gun', seen: ['move'], quiet: true, reports: true, camp: null, read: [], has: [], met: {}, tools: [], tool: null, opened: [], purse: { cents: 0, tickets: {} }, owns: null, skips: null });
+		expect(load(store)).toEqual({ version: 2, lit: ['place-mvbcl', 'place-state'], weapon: 'rivet-gun', seen: ['move'], quiet: true, reports: true, camp: null, read: [], has: [], built: null, met: {}, tools: [], tool: null, opened: [], purse: { cents: 0, tickets: {} }, owns: null, skips: null });
 	});
 	test('damage costs only the damaged part', () => {
 		const store = memory();
 		store.setItem('minor-delays.save', '{"lit":["place-aport",7],"weapon":3,"seen":null}');
-		expect(load(store)).toEqual({ version: 2, lit: ['place-aport'], weapon: '', seen: [], quiet: false, reports: true, camp: null, read: [], has: [], met: {}, tools: [], tool: null, opened: [], purse: { cents: 0, tickets: {} }, owns: null, skips: null });
+		expect(load(store)).toEqual({ version: 2, lit: ['place-aport'], weapon: '', seen: [], quiet: false, reports: true, camp: null, read: [], has: [], built: null, met: {}, tools: [], tool: null, opened: [], purse: { cents: 0, tickets: {} }, owns: null, skips: null });
 		store.setItem('minor-delays.save', '{"owns":["coffee",3,"coffee","long-gone"],"purse":{"cents":"x","tickets":{"3":2,"4":-1}}}');
 		expect(load(store)).toMatchObject({ owns: ['coffee', 'long-gone'], purse: { cents: 0, tickets: { 3: 2 } } });
 		store.setItem('minor-delays.save', '{"owns":"coffee"}');

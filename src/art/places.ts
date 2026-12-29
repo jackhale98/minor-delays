@@ -1,4 +1,6 @@
 import { wayRound } from '../rules/cars.ts';
+import { stands as holds } from '../rules/builds.ts';
+import type { Standing } from '../rules/content.ts';
 import { hash } from '../rules/random.ts';
 import { type Frame, note, type Palette, type Sheet } from './grids.ts';
 import type { Riders } from './ride.ts';
@@ -48,18 +50,18 @@ export interface Light {
 }
 /** Daylight through the windows: the rows of floor it falls on, how far it slants for each row, and the colors it turns things. */
 export interface Sun { /** By day nothing in here is quite dark. */ day?: boolean; from: number; to: number; slant: number; tone?: Record<string, string> }
-/** What people bring with them, whichever station is home. Each piece turns up once enough stations are lit. */
+/** What people bring with them, whichever station is home. Each piece turns up once enough stations are lit. With `up` or `until`, it's only there with a piece she's built, or without it. */
 export interface Camp {
 	/** With `across`, it stands on the far platform, and `y` is counted from there. A station without one goes without the piece. */
-	pieces: { draw: string; x: number; y: number; lit?: number; /** One of the things to bring home, which has to be there. */ has?: string; across?: boolean }[];
+	pieces: ({ draw: string; x: number; y: number; lit?: number; /** One of the things to bring home, which has to be there. */ has?: string; across?: boolean } & Standing)[];
 	/** What the things there look like by then. The last that fits is used. With `dark`, only while the lights are out. */
-	looks: { thing: string; draw: string; lit?: number; has?: string; /** How many stations' pages she's read. */ read?: number; /** Which of the room's `roams` it has to be. */ roam?: number; dark?: boolean }[];
+	looks: ({ thing: string; draw: string; lit?: number; has?: string; /** How many stations' pages she's read. */ read?: number; /** Which of the room's `roams` it has to be. */ roam?: number; dark?: boolean } & Standing)[];
 	/** The same for what stands in the room for show, in front of the trains. With `every` and `to`, it's repeated along the room. People have an "only lit" note, and hide when she throws the switch. */
-	stands: (Stand & { lit?: number; has?: string; roam?: number; every?: number; to?: number })[];
+	stands: (Stand & Standing & { lit?: number; has?: string; roam?: number; every?: number; to?: number })[];
 	/** How much light there is by then: the bays whose strips work, or all of it. The last that fits is used. */
 	lights: { lit?: number; working?: number[]; bright?: boolean }[];
 	/** Where it's brighter until then. With `always`, it has its own power, so it's still there when she throws the switch. */
-	pools: (Pool & { lit?: number; has?: string; always?: boolean })[];
+	pools: (Pool & Standing & { lit?: number; has?: string; always?: boolean })[];
 	/** Who's in the car on a quiet ride, and who's waiting on the platforms. */
 	riders: Riders;
 }
@@ -232,11 +234,11 @@ export function calls(room: Layout | Kit): string[] {
 	const slots = room.ways.flat().filter((s) => s !== 'bay' && s !== 'door'), finds = Object.values(room.finds ?? {}).flatMap((f) => calls({ width: room.width, floor: [], ...f }));
 	return [...new Set([...room.floor, ...slots, ...Object.values(room.lamps), ...kinds.flatMap((names) => names.split('+')), ...finds])];
 }
-/** How far along home is: how many other stations are lit, what she's brought back, how many pages she's read, and where whatever won't stay put is. */
-export interface Settled { lit?: number; has?: readonly string[]; read?: number; roam?: number | null; dark?: boolean }
+/** How far along home is: how many other stations are lit, what she's brought back, what she's put up, how many pages she's read, and where whatever won't stay put is. */
+export interface Settled { lit?: number; has?: readonly string[]; read?: number; roam?: number | null; dark?: boolean; built?: readonly string[] }
 /** A station with people living in it. */
-export function settle(layout: Layout, camp: Camp, sheet: Record<string, Frame>, { lit = 0, has = [], read = 0, roam = null, dark = false }: Settled): Layout {
-	const there = (p: Partial<Camp['looks'][number]>) => (p.lit ?? 0) <= lit && (p.read ?? 0) <= read && (p.has === undefined || has.includes(p.has)) && (p.roam === undefined || p.roam === roam);
+export function settle(layout: Layout, camp: Camp, sheet: Record<string, Frame>, { lit = 0, has = [], read = 0, roam = null, dark = false, built = [] }: Settled): Layout {
+	const there = (p: Partial<Camp['looks'][number]>) => (p.lit ?? 0) <= lit && (p.read ?? 0) <= read && (p.has === undefined || has.includes(p.has)) && (p.roam === undefined || p.roam === roam) && holds(p, built);
 	const here = camp.pieces.filter((p) => there(p) && (!p.across || layout.across !== undefined)), light = camp.lights.filter(there).at(-1), bright = !dark && !!light?.bright;
 	const stands = camp.stands.filter(there).flatMap(({ draw, x, y, tall, every = 0, to = x }) => Array.from({ length: every ? Math.floor((to - x) / every) + 1 : 1 }, (_, i) => ({ draw, x: x + i * every, y, ...(tall && { tall }) })));
 	return {

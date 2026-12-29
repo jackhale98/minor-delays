@@ -2,12 +2,15 @@ import { describe, expect, test } from 'vitest';
 import { checkFight } from '../src/content/fight.ts';
 import { fightContent, REAL } from '../src/content/index.ts';
 import { report } from '../src/rules/report.ts';
+import { pieces, stands } from '../src/rules/builds.ts';
 import { did, f, run, start, STILL, OPEN } from './rules.ts';
 
 const [ID, HOME] = Object.entries(fightContent.rooms).find(([, r]) => r.kind === 'home')!;
-const at = (does: string) => { const { x, y } = HOME.uses!.find((u) => u.does === does)!; return { x, y }; };
+/** Every piece of it there is, and what she can use with some of them up. */
+const ALL = pieces(fightContent).map((b) => b.id), uses = (built: string[]) => HOME.uses!.filter((u) => stands(u, built));
+const at = (does: string) => { const { x, y } = uses(ALL).find((u) => u.does === does)!; return { x, y }; };
 /** Somebody's home from everywhere that has a tool, so there's one to pick up. */
-const home = (more: { seed?: number; has?: string[] } = {}) => start(undefined, { ...more, lights: true, lit: [start().here, ...Object.values(fightContent.tools).flatMap((t) => t.from ?? [])] });
+const home = (more: { seed?: number; has?: string[]; built?: string[] } = {}) => start(undefined, { built: ALL, ...more, lights: true, lit: [start().here, ...Object.values(fightContent.tools).flatMap((t) => t.from ?? [])] });
 const to = (s: ReturnType<typeof home>, does: string) => { Object.assign(f(s).player, at(does)); return s; };
 
 describe('home', () => {
@@ -26,11 +29,11 @@ describe('home', () => {
 	test('you can use what you\'re standing by', () => {
 		const s = home();
 		expect(s.near).toBeNull();
-		for (const { does } of HOME.uses!) expect(to(s, does).near?.does).toBe(does);
+		for (const { does } of uses(ALL)) expect(to(s, does).near?.does).toBe(does);
 	});
 	test('everything in it can be walked to', () => {
-		for (const { does, x, y } of HOME.uses!) {
-			const s = home(), p = f(s).player;
+		for (const built of [[], ALL]) for (const { does, x, y } of uses(built)) {
+			const s = home({ built }), p = f(s).player;
 			// Around whatever's in the way: along the front of the platform, then up.
 			run(s, 1.5, () => ({ x: 0, y: 1 }));
 			run(s, 8, () => ({ x: Math.abs(x - p.x) < 2 ? 0 : Math.sign(x - p.x), y: 0 }));
@@ -40,7 +43,7 @@ describe('home', () => {
 	});
 	test('and so it can with everything brought back, wherever the cat is', () => {
 		const roams = new Set<number | null>();
-		for (let seed = 1; seed < 14; seed++) for (const { does, x, y } of [...HOME.uses!, ...HOME.doors!.map((x) => ({ does: 'door', x, y: HOME.top + 3 }))]) for (const from of [20, 440]) {
+		for (let seed = 1; seed < 14; seed++) for (const { does, x, y } of [...uses(ALL), ...HOME.doors!.map((x) => ({ does: 'door', x, y: HOME.top + 3 }))]) for (const from of [20, 440]) {
 			const s = home({ seed, has: Object.keys(fightContent.keeps) }), p = f(s).player;
 			roams.add(f(s).roam);
 			Object.assign(p, { x: from, y: 136 });
@@ -48,7 +51,7 @@ describe('home', () => {
 			run(s, 2, () => ({ x: 0, y: Math.abs(y - p.y) < 2 ? 0 : Math.sign(y - p.y) }));
 			if (does === 'door') expect(p.y, `${seed}, ${x}`).toBeLessThan(HOME.top + 6); else expect(s.near?.does, `${seed}, from ${from}`).toBe(does);
 		}
-		expect(roams.size).toBe(HOME.roams!.length);
+		expect(roams.size).toBe(HOME.roams!.filter((r) => stands(r, ALL)).length);
 	});
 	test('the front of the platform is clear from end to end, and so is the edge at the doors', () => {
 		for (const [from, to, y] of [[12, HOME.width - 20, HOME.bottom - 4], [125, 162, HOME.top + 3], [310, 339, HOME.top + 3]] as const) {
@@ -145,6 +148,6 @@ describe('a home is checked', () => {
 	});
 	test('it\'s the size of the platform', () => expect(broken((r) => { r.width += 20; })).toContain('size of the platform'));
 	test('you can get to everything', () => expect(broken((r) => { r.uses![0]!.y = 20; })).toContain('can\'t get to its map'));
-	test('nothing stands by the tracks', () => expect(broken((r) => { r.things.find((t) => t.thing === 'shut-passage')!.y = 70; })).toContain('too close to the edge'));
+	test('nothing stands by the tracks', () => expect(broken((r) => { r.things.find((t) => t.thing === 'column')!.y = 70; })).toContain('too close to the edge'));
 	test('only a home has things to do', () => expect(broken((r) => { r.kind = 'car'; })).toContain('only a home or a stop has things to do'));
 });

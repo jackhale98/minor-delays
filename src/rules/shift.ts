@@ -1,6 +1,7 @@
 import { worth } from './boss.ts';
+import { plans, stands, start as raise } from './builds.ts';
 import { across, atGap, carsOf, loadsOf, nextCars, roomOf } from './cars.ts';
-import type { FightContent, Use } from './content.ts';
+import type { Build, FightContent, Standing, Use } from './content.ts';
 import { goIn, leaveRoom, open, openable, spot, through, toFind, toTake } from './beyond.ts';
 import { atPlatform, enter, overrun, rideLength, safe, step, trouble } from './fight.ts';
 import { isFind, leftIn, look } from './finds.ts';
@@ -36,6 +37,8 @@ export interface Start {
 	lit: string[];
 	/** What she's brought home on other trips, and what she's bought. */
 	has?: string[]; owns?: string[];
+	/** The pieces of home she's put up, and the ones she could put up now. */
+	built?: string[]; ready?: string[];
 	/** The tools she has, the one she's bringing, and the doors she's opened. */
 	tools?: string[]; tool?: string | null; opened?: string[];
 	/** How many waits she can skip. Left out, it's what a new game has. */
@@ -54,14 +57,14 @@ export class Shift {
 		const lines = Object.fromEntries(Object.entries(from.lines).map(([id, rails]) => [id, lay(rails)]));
 		const run: Run = {
 			version: 2, seed: from.seed | 0, ids: 1, weapon: from.weapon, powers: {}, health: HEALTH, full: HEALTH, owns: real(content, from.owns ?? []), risen: 0, kind: from.kind, alert: from.alert ?? null,
-			lines, at: stand(lines, from.line, from.home), home: from.home, out: minutesFrom(from.home, from.lines, content.shifts.far.change), lit: [...from.lit], has: [...(from.has ?? [])], carrying: [], tools: [...(from.tools ?? [])], tool: from.tool && from.tools?.includes(from.tool) ? from.tool : null, opened: [...(from.opened ?? [])], beyond: null,
+			lines, at: stand(lines, from.line, from.home), home: from.home, out: minutesFrom(from.home, from.lines, content.shifts.far.change), lit: [...from.lit], has: [...(from.has ?? [])], carrying: [], built: [...(from.built ?? [])], ready: [...(from.ready ?? [])], tools: [...(from.tools ?? [])], tool: from.tool && from.tools?.includes(from.tool) ? from.tool : null, opened: [...(from.opened ?? [])], beyond: null,
 			train: null, direction: 1, stops: 0, been: [from.home], going: [], hops: [], killed: 0, phase: 'fight', offers: [], more: 0, from: null, odd: 0, paid: 0, cleared: [], found: [], skips: clamp(from.skips ?? content.shifts.skips.start, 0, content.shifts.skips.most), end: null, log: { hurtBy: {}, byPlace: 0, specials: 0, baits: 0, skipped: 0, passed: 0, load: null, choices: [], rooms: [] }, fight: null
 		};
 		run.health = run.full += gift({ content, run }, 'health');
 		const shift = new Shift(content, run);
 		const room = shift.#room(from.lights ? 'home' : 'platform'), { before } = content.rooms[room]!;
 		if (before && !run.lit.includes(from.home)) shift.#fight(before);
-		else enter(content, run, room, from.home, { nextWave: 5 }).fight.player.y = 130;
+		else Object.assign(enter(content, run, room, from.home, { nextWave: 5 }).fight.player, content.rooms[room]!.start ?? { y: 130 });
 		return shift;
 	}
 
@@ -121,9 +124,27 @@ export class Shift {
 	get near(): Use | null {
 		const { fight } = this.run;
 		if (fight?.kind === 'beyond') return this.#nearBeyond;
-		if (!fight || !(atPlatform(fight) || (fight.kind === 'station' && !overrun(fight))) || fight.over || this.run.phase !== 'fight') return null;
-		const { x, y } = fight.player, uses = (this.content.rooms[fight.kind === 'stop' || fight.kind === 'station' ? fight.room : this.#room('home')]!.uses ?? []).filter((u) => (fight.kind !== 'platform' || u.does === 'lights') && (u.does !== 'take' || this.#keep) && (u.does !== 'tool' || this.#tool) && (u.does !== 'down' || this.#below) && !(this.#below && (u.does === 'read' || u.does === 'take' || u.does === 'tool'))), far = (u: Use) => Math.hypot(u.x - x, u.y - y);
+		if (!fight || !(atPlatform(fight) || (fight.kind === 'station' && !overrun(fight))) || fight.over || fight.raising || this.run.phase !== 'fight') return null;
+		const { x, y } = fight.player, { built, ready } = this.run, builds = this.plans.filter((b) => ready.includes(b.id)).map((b): Use & Standing => ({ does: 'build', x: b.x, y: b.y, reach: b.reach, build: b.id }));
+		const uses = [...(this.content.rooms[fight.kind === 'stop' || fight.kind === 'station' ? fight.room : this.#room('home')]!.uses ?? []), ...builds].filter((u) => stands(u, built) && (fight.kind !== 'platform' || u.does === 'lights') && (u.does !== 'take' || this.#keep) && (u.does !== 'tool' || this.#tool) && (u.does !== 'down' || this.#below) && !(this.#below && (u.does === 'read' || u.does === 'take' || u.does === 'tool'))), far = (u: Use) => Math.hypot(u.x - x, u.y - y);
 		return uses.filter((u) => far(u) <= u.reach).sort((a, b) => far(a) - far(b))[0] ?? null;
+	}
+	/** The pieces of home she's marked out on the floor. */
+	get plans(): Build[] { const { fight } = this.run; return fight?.kind === 'home' ? plans(this.content.rooms[fight.room], this.run) : []; }
+	/** The one she's standing on, whether or not she can put it up yet. */
+	get plan(): Build | null {
+		const { player: p, raising } = this.run.fight!, far = (b: Build) => Math.hypot(b.x - p.x, b.y - p.y);
+		if (raising) return null;
+		// If the button's for something that's up already, that's what she's standing at.
+		const { near } = this, on = this.plans.filter((b) => far(b) <= b.reach).sort((a, b) => far(a) - far(b))[0];
+		return !on || (near && near.does !== 'build') ? null : near ? this.plans.find((b) => b.id === near.build)! : on;
+	}
+	/** Starts putting up the piece she's standing on. Whoever has the money has already paid for it. */
+	raise(): string | null {
+		const { near } = this;
+		if (near?.does !== 'build') return null;
+		raise(this.run.fight!, near.build!);
+		return near.build!;
 	}
 	/** Whether there's a place below the platform she's on. If there is, the station's page, what there is to take home and any tool are down there. */
 	get #below(): boolean { const { fight } = this.run; return !!this.content.beyond[this.here] && !!this.content.rooms[fight!.room]!.uses?.some((u) => u.does === 'down'); }
@@ -192,8 +213,8 @@ export class Shift {
 		run.log.skipped++;
 		return true;
 	}
-	/** Takes another weapon or tool, or something she's just bought, at home, or hears about a new alert, wherever the lights are on. */
-	getReady(more: { weapon?: string; tool?: string; owns?: string[]; alert?: Run['alert'] }): void {
+	/** Takes another weapon or tool, or something she's just bought, at home, finds she can put more up or less, or hears about a new alert, wherever the lights are on. */
+	getReady(more: { weapon?: string; tool?: string; owns?: string[]; ready?: string[]; alert?: Run['alert'] }): void {
 		const { run, content } = this, { fight } = run;
 		if (!fight || !safe(fight)) return;
 		if (more.owns && fight.kind === 'home') {
@@ -205,6 +226,7 @@ export class Shift {
 		}
 		if (more.weapon && fight.kind === 'home' && this.content.weapons[more.weapon]) this.run.weapon = more.weapon;
 		if (more.tool && fight.kind === 'home' && this.run.tools.includes(more.tool)) this.run.tool = more.tool;
+		if (more.ready) run.ready = [...more.ready];
 		if (more.alert !== undefined) this.run.alert = more.alert;
 	}
 

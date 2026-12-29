@@ -40,7 +40,7 @@ export function dress(art: Art, where: Where, run: Run): Dress | null {
 	if (lived && !('kinds' in room)) {
 		const { sheet: theirs, camp } = art.home, on = atHome(where), later = kinds?.home;
 		const how = (layout: Layout, dark: boolean): Dress => {
-			const all = settle(layout, camp, theirs, { lit: run.lit.filter((id) => id !== here).length, has: run.has, read: where.read, roam: run.fight!.roam, dark });
+			const all = settle(layout, camp, theirs, { lit: run.lit.filter((id) => id !== here).length, has: run.has, read: where.read, roam: run.fight!.roam, dark, built: run.built });
 			return { sheet: { ...sheet, ...theirs }, shades: art.shades, layout: { ...all, stands: all.stands!.filter(({ draw }) => !dark || art.things[draw]!.notes.only?.[0] !== 'lit') }, bright: !!all.light!.bright };
 		};
 		return { ...how(room, !on), ...(where.kind === 'station' && later && !('kinds' in later) && { then: how(later, false) }) };

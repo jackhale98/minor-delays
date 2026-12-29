@@ -1,0 +1,27 @@
+# The map on her first night at home: a paper one, taped to the gate of the shut passage.
+# foot: how far above the floor it hangs. rise: it hangs, so it has no shadow.
+
+foot -13
+rise 1
+
+[whole]
+.GG........................GG.
+GggkkkkkkkkkkkkkkkkkkkkkkkkggG
+.GgwwwwowwwwwEwwwwMwwwwwwwwgG.
+..kwwwwowwwwwEwwwwMwwwwwUUwk..
+..kwBBwwowwwwEwwwwMwwwwUiwwk..
+..kwwwBBowwwwEwwwwMwwUUiwwwk..
+..kwwwwwBwwwwEwwwwMwUiwwwwwk..
+..kwwwwwoBBwEwwwwwUUiwwwwwwk..
+..kwwwwwwoBBEwwwUUiMwwwwNNNk..
+..kMMMMMMMoMkkUUiMMGMMNNgggk..
+..kwwwwwwwEkkkkiwwwMwNggggGk..
+..kEEEEEEEwUkkBwwwwNNggggggk..
+..kwwwwwwUUiwwoBwwNggggggggk..
+..kwwwwUUiwwwwwoBwNgggggNNgk..
+..kwwUUiwwwwwwwwBNggggggggck..
+..kwUiwwwwwwwwwwoBNgggggcCk...
+..kwiwwwwwwwwwwwowBNggcCCkk...
+.GgwwwwwwwwwwwwwowwBNcCCk.....
+GggkkkkkkkkkkkkkkkkkkkkkgG....
+.GG.....................G.....

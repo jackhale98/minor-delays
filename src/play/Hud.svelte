@@ -27,7 +27,8 @@
 		<div class={['top', game.boss && 'boss']}><p>{game.title}</p><div class="bar"><i style:width="{game.progress * 100}%"></i></div></div>
 	{/if}
 	{#if game.message}<p class="message">{game.message}</p>{/if}
-	{#if game.news || game.hint}<p class="hint">{game.news || game.hint}</p>{/if}
+	{#if game.plan && !game.news}<p class="hint plan">{game.plan.name}{#if game.plan.cost}<b class={{ enough: game.plan.ready }}>{game.plan.cost}</b>{:else if game.plan.wants}<span>{game.plan.wants}</span>{/if}</p>
+	{:else if game.news || game.hint}<p class="hint">{game.news || game.hint}</p>{/if}
 	<button class="pause" aria-label="Pause" onclick={() => game.pause()}></button>
 	{#if game.skippable.length}<button class="skip" aria-label="Skip the wait, {game.skips} left" onclick={() => game.skip()}>Skip the wait{#each { length: game.skips }}<i></i>{/each}</button>{/if}
 	{#if game.switchable}<button class="skip board-out" onclick={() => game.takeOut()}>Switchboard</button>{/if}
@@ -66,6 +67,9 @@
 	.won i{display:inline-block;width:.55em;height:.55em;margin-right:.3em;background:var(--coral)}
 	.message{position:absolute;inset:35% 0 auto;width:fit-content;max-width:80%;margin:0 auto;padding:.05em .5em .15em;background:#04161bd9;text-align:center;text-wrap:balance;font:700 1.7em/1.1 "Pixelify Sans",sans-serif}
 	.hint{position:absolute;left:1em;right:14.2em;bottom:.8em;width:fit-content;max-width:26em;margin:0 auto;background:#04161bd9;padding:.35em .8em;text-align:center;text-wrap:balance}
+	.plan{display:flex;align-items:baseline;gap:.7em}
+	.plan b,.plan span{color:var(--dim)}
+	.plan .enough{color:var(--amber)}
 	/* App.svelte keeps you clear of these, so change BUTTONS there if they reach farther in. */
 	.pads{position:absolute;right:1.1em;bottom:1em;width:12.2em;height:10.4em}
 	.pad{position:absolute;border-radius:50%;background:#0d3540c4;border:3px solid #4d7f86;display:grid;place-items:center;overflow:hidden;font-weight:700;line-height:1;touch-action:none}

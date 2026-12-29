@@ -6,6 +6,7 @@ import { fightContent, home, lines } from '../src/content/index.ts';
 import { dress } from '../src/drawing/dress.ts';
 import { Trains } from '../src/drawing/trains.ts';
 import { placeAt } from '../src/rules/track.ts';
+import { pieces as homes, stands } from '../src/rules/builds.ts';
 import { roomOf } from '../src/rules/cars.ts';
 import type { Where } from '../src/drawing/rooms.ts';
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
@@ -80,6 +81,7 @@ describe('the stations', () => {
 		for (const id of Object.keys(art.rooms).filter((id) => stations.includes(id))) {
 			run.home = id;
 			const plain = (art.rooms[id]!.home ?? art.rooms[id]!.platform) as Layout, people = (l: Layout) => l.stands!.filter((s) => art.things[s.draw]!.notes.only?.[0] === 'lit').length;
+			run.built = homes(fightContent).map((b) => b.id);
 			let before: Layout = { ...plain, stands: [] };
 			const moved: number[] = [];
 			for (let n = 0; n < stations.length; n++) {
@@ -103,7 +105,7 @@ describe('the stations', () => {
 			// Only a station with a platform across the tracks has anybody on it.
 			expect(before.also!.some((p) => p.draw === 'tent')).toBe(before.across !== undefined);
 		}
-		Object.assign(run, { home, lit });
+		Object.assign(run, { home, lit, built: [] });
 	});
 });
 
@@ -123,9 +125,8 @@ test('a layout is only used for the plan it was drawn for', () => {
 describe('home before anyone lived there', () => {
 	const home = Object.values(fightContent.rooms).find((r) => r.kind === 'home')!, before = fightContent.rooms[home.before!], kit = art.rooms['place-state']!, sheet = art.places['place-state']!, station = kit.station as Layout, platform = kit.home as Layout;
 	test('it\'s the same room, with nothing in it that anyone brought', () => {
-		const brought = ['wall-map', 'workbench', 'fare-machine', 'book-shelf', 'kettle'];
 		expect([before!.width, before!.top, before!.bottom]).toEqual([home.width, home.top, home.bottom]);
-		expect(new Set(before!.things!.map((t) => JSON.stringify(t)))).toEqual(new Set(home.things!.filter((t) => t.thing && !t.has && !brought.includes(t.thing)).map((t) => JSON.stringify(t))));
+		expect(new Set(before!.things!.map((t) => JSON.stringify(t)))).toEqual(new Set(home.things!.filter((t) => t.thing && !t.has && !t.up && (!t.until || t.box)).map(({ until: _, ...t }) => JSON.stringify(t))));
 	});
 	test('it\'s dark but for the switch, and once the lights come on the growth has gone and it\'s home', () => {
 		const [dark, was] = [paint(sheet, station), paint(sheet, platform)], [lit, is] = [paint(sheet, station, true), paint(sheet, platform, true)], at = before!.things!.find((t) => 'thing' in t && t.thing === 'light-switch')!;
@@ -150,8 +151,11 @@ describe('home before anyone lived there', () => {
 		const { run } = start();
 		run.at = stand('place-state'); run.home = 'place-state';
 		run.lit = [];
-		const { sheet, layout } = dress(art, { kind: 'home', width: home.width } as Where, run)!, { lamps } = paint(sheet as typeof drawings, layout);
-		for (const u of home.uses!) expect(Math.min(...lamps.map((l) => Math.hypot(l.x - u.x, l.y - u.y) / l.reach)), u.does).toBeLessThan(1);
+		for (const built of [[], homes(fightContent).map((b) => b.id)]) {
+			run.built = built;
+			const { sheet, layout } = dress(art, { kind: 'home', width: home.width } as Where, run)!, { lamps } = paint(sheet as typeof drawings, layout);
+			for (const u of home.uses!.filter((u) => stands(u, built))) expect(Math.min(...lamps.map((l) => Math.hypot(l.x - u.x, l.y - u.y) / l.reach)), `${u.does}, ${built.length} up`).toBeLessThan(1);
+		}
 	});
 	test('a layout is only used for the plan it was drawn for', () => {
 		const { run } = start(), here = (width: number) => dress(art, { kind: 'station', width } as Where, Object.assign(run, { at: stand('place-state') }));

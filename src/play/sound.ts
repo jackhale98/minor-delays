@@ -53,6 +53,9 @@ export class Sounds {
 		brake: () => this.#tone(1300, 500, 0.55, 'sawtooth', 0.045),
 		// Louder than the rest, because they open on the band's loudest beat.
 		doors: () => this.#notes([660, 520], 0.08),
+		// A hammer on a board, and then the whole thing dropping into place.
+		knock: () => { this.#tone(310 + Math.random() * 40, 120, 0.05, 'square', 0.07); this.#tone(150, 60, 0.09, 'triangle', 0.12); },
+		built: () => { this.#tone(120, 38, 0.22, 'triangle', 0.16); this.#notes([390, 520, 780], 0.05); },
 		choose: () => this.#notes([520, 660]),
 		tool: () => this.#notes([520, 660, 780, 1040]),
 		found: () => this.#notes([660, 880]),

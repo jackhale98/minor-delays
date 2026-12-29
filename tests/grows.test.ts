@@ -9,13 +9,14 @@ import { Game } from '../src/play/game.svelte.ts';
 import Hud from '../src/play/Hud.svelte';
 import WallMap from '../src/play/WallMap.svelte';
 import { goIn } from '../src/rules/beyond.ts';
+import { pieces, stands } from '../src/rules/builds.ts';
 import { roomOf } from '../src/rules/cars.ts';
 import type { FightContent, Use } from '../src/rules/content.ts';
 import { enter, STEP } from '../src/rules/fight.ts';
 import { reach } from '../src/rules/layout.ts';
 import { Shift, type Start } from '../src/rules/shift.ts';
 import { minutesFrom, type Rails, stand } from '../src/rules/track.ts';
-import { ACROSS, ARENA, BELOW, bigger, BRANCH, DEEPER, FAR, HOME, MADE, madeUp, OTHER, PART, RIDDEN, TOOL_AT } from './made-up.ts';
+import { ACROSS, ARENA, BELOW, bigger, BRANCH, DEEPER, FAR, HOME, MADE, madeUp, OTHER, PART, PIECE, RIDDEN, TOOL_AT } from './made-up.ts';
 import { board, put, STILL } from './rules.ts';
 
 // Whether the pieces still to come will fit: a game with a second line and one more of everything, in made-up.ts, is checked, played and
@@ -168,8 +169,10 @@ describe('one more of everything', () => {
 			const wait = (seconds: number) => vi.advanceTimersByTimeAsync(seconds * 1e3), until = async (what: () => boolean, seconds = 60) => { for (let t = 0; t < seconds && !what(); t += 0.25) await wait(0.25); expect(what()).toBe(true); };
 			const open = async () => { const game = new Game(world, drawings); game.start(canvas(), true); game.resize(1136, 520, { left: 0, right: 0, top: 0, buttons: 0 }); await wait(1.5); return game; };
 			const calm = (game: Game) => { game.run!.health = game.run!.full; Object.assign(game.run!.fight!, { growth: [], coming: [], nextWave: 1e6, jolt: null }); };
-			const by = async (game: Game, does: string) => { const { player, room } = game.run!.fight!, use = content.rooms[room]!.uses!.find((u) => u.does === does)!; Object.assign(player, { x: use.x, y: use.y + 6 }); await wait(0.2); };
+			const by = async (game: Game, does: string) => { const { player, room } = game.run!.fight!, use = content.rooms[room]!.uses!.find((u) => u.does === does && stands(u, game.save.built!))!; Object.assign(player, { x: use.x, y: use.y + 6 }); await wait(0.2); };
+			const raise = async (game: Game, id: string) => { const b = pieces(content).find((b) => b.id === id)!; Object.assign(game.run!.fight!.player, { x: b.x, y: b.y }); await wait(0.2); expect(game.plan).toMatchObject({ id, ready: true }); game.use(); await wait(1.6); expect(game.run!.built).toContain(id); };
 			const reads = (view: typeof Hud) => render(view, { props: { game } }).body.replace(/<!--[^]*?-->|<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+			localStorage.setItem('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME], built: [], purse: { cents: 150, tickets: {} } }));
 			let game = await open();
 			expect([game.homeName, game.run!.fight!.kind]).toEqual(['Cross', 'home']);
 			await until(() => game.board.length > 1, 5);
@@ -179,6 +182,8 @@ describe('one more of everything', () => {
 			game.look(() => game.map.choose(BELOW));
 			expect(reads(WallMap)).toContain('Mill');
 			game.map.open(); await wait(0.5); game.resume(); await wait(0.5);
+			await raise(game, content.rooms[game.run!.fight!.room]!.uses!.find((u) => u.does === 'weapons')!.up!); await raise(game, MADE);
+			expect([game.save.built!.length, game.save.purse.cents, game.run!.fight!.things.some((t) => t.kind === PIECE)]).toEqual([2, 50, true]);
 			await by(game, 'weapons'); game.use(); await wait(0.5);
 			expect(reads(Between)).toContain('Made weapon');
 			game.resume(); await wait(0.5);

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } fro
 import { fightContent, home, lines, map, rails } from '../src/content/index.ts';
 import { board } from '../src/trains/board.ts';
 import { scheduled } from '../src/trains/timetable.ts';
+import { pieces, stands } from '../src/rules/builds.ts';
 import { cargo } from '../src/rules/finds.ts';
 import { money } from '../src/play/words.ts';
 import { aboard, dayOut } from '../src/play/rider.ts';
@@ -17,6 +18,8 @@ import vehicles from './recorded/vehicles.json' with { type: 'json' };
 
 // The whole game with a pretend clock, feed, screen and device: what's on screen after a player does things in some order.
 
+/** Home with everything up, for the tests that are about something else. */
+const UP = pieces(fightContent).map((b) => b.id);
 const NOON = '2026-12-29T17:00:00Z', NIGHT = '2026-12-29T08:30:00Z', EVENING = late.recorded, { line: LINE, station: HOME } = home;
 type Answer = { data: { id: string; relationships: { trip: { data: { id: string } }; stop: { data: { id: string } } }; attributes: object }[] };
 let feed: ((url: string) => unknown) | null, asked: string[], kept: Map<string, string>, blocked: boolean, drawn: number, pad: { connected: boolean; axes: number[]; buttons: { pressed: boolean }[] } | null, hidden: boolean;
@@ -32,7 +35,7 @@ const canvas = () => {
 	return { width: 0, height: 0, getContext: () => pen, toDataURL: () => 'data:,' };
 };
 beforeEach(() => {
-	feed = null; asked = []; kept = new Map([['minor-delays.save', JSON.stringify({ version: 2, lit: [HOME] })]]); blocked = false; drawn = 0; pad = null; hidden = false;
+	feed = null; asked = []; kept = new Map([['minor-delays.save', JSON.stringify({ version: 2, lit: [HOME], built: UP })]]); blocked = false; drawn = 0; pad = null; hidden = false;
 	running = 'dev'; site = null; tab = new Map(); pages = []; reloads = 0; file = () => new Response('all of it'); files = [];
 	vi.resetModules();
 	vi.useFakeTimers();
@@ -621,6 +624,17 @@ describe('beyond a station', () => {
 		expect(JSON.parse(kept.get(TRY)!)).toMatchObject({ tools: [boots], tool: boots, camp: null });
 		game.settled = true; game.quit();
 		await wait(0.6);
+		// Nothing's been put up at home yet, and with a tool to choose she can put the bench up right away.
+		const bench = pieces(fightContent).find((b) => b.id === rooms[peek(game).fight!.room]!.uses!.find((u) => u.does === 'weapons')!.up)!;
+		Object.assign(peek(game).fight!.player, { x: bench.x, y: bench.y });
+		await wait(0.2);
+		expect([game.near, game.plan]).toEqual(['Build', { id: bench.id, name: bench.name, cost: '', wants: '', ready: true }]);
+		game.use();
+		// It's written down before the first blow.
+		expect(JSON.parse(kept.get(TRY)!).built).toEqual([bench.id]);
+		expect(peek(game).built).toEqual([]);
+		await wait(1.6);
+		expect([peek(game).built, game.near, game.plan]).toEqual([[bench.id], 'Workbench', null]);
 		await by(game, 'weapons');
 		game.use();
 		expect(await page('Between', game)).toMatch(new RegExp(`aria-pressed="true"[^>]*><h3[^>]*>${name}`));
@@ -1092,7 +1106,7 @@ describe('real trains', () => {
 });
 
 /** Puts her in front of something at home. */
-const goTo = async (game: Game, does: string) => { const u = Object.values(game.content.rooms).find((r) => r.kind === 'home')!.uses!.find((u) => u.does === does)!; Object.assign(peek(game).fight!.player, { x: u.x, y: u.y }); await wait(0.2); };
+const goTo = async (game: Game, does: string) => { const u = Object.values(game.content.rooms).find((r) => r.kind === 'home')!.uses!.find((u) => u.does === does && stands(u, game.save.built!))!; Object.assign(peek(game).fight!.player, { x: u.x, y: u.y }); await wait(0.2); };
 describe('home', () => {
 	test('it opens there, and it\'s safe', async () => {
 		feed = live();
@@ -1134,7 +1148,7 @@ describe('home', () => {
 		expect(peek(game).weapon).toBe(other);
 		expect(JSON.parse(kept.get('minor-delays.save')!).weapon).toBe(other);
 	});
-	const saved = () => JSON.parse(kept.get('minor-delays.save')!) as Save, keeps = (more: Partial<Save>) => kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME], ...more }));
+	const saved = () => JSON.parse(kept.get('minor-delays.save')!) as Save, keeps = (more: Partial<Save>) => kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME], built: UP, ...more }));
 	/** Opens a screen at home, and waits until it can be pressed. */
 	const openUp = async (does: 'weapons' | 'machine') => { const game = await open(NOON); await goTo(game, does); game.use(); await wait(0.5); expect(game).toMatchObject({ screen: does, settled: true }); return game; };
 	const sale = (ok: (u: Upgrade) => boolean) => Object.entries<Upgrade>(fightContent.upgrades).filter(([, u]) => ok(u)).sort(([, a], [, b]) => (a.price.cents ?? 0) - (b.price.cents ?? 0))[0]!;
@@ -1157,6 +1171,81 @@ describe('home', () => {
 				game.pick(COIL);
 				expect([game.save.weapon, peek(game).weapon]).toEqual([was, was]);
 			}
+		});
+		test('a piece of home shows what it costs when she stands on it, and is paid for once', async () => {
+			const piece = pieces(fightContent).filter((b) => b.price && !b.after)[0]!, cost = piece.price!.cents!, on = async (game: Game) => { Object.assign(peek(game).fight!.player, { x: piece.x, y: piece.y }); await wait(0.2); };
+			keeps({ built: [], owns: [], purse: { cents: cost - 1, tickets: {} } });
+			const short = await open(NOON);
+			expect(short.plan).toBeNull();
+			await on(short);
+			expect([short.plan, short.near]).toEqual([{ id: piece.id, name: piece.name, cost: money(cost), wants: '', ready: false }, '']);
+			short.use();
+			expect(saved()).toMatchObject({ built: [], purse: { cents: cost - 1 } });
+			short.hush();
+			keeps({ built: [], owns: [], purse: { cents: cost + 45, tickets: {} } });
+			let game = await open(NOON);
+			await on(game);
+			expect([game.plan!.ready, game.near]).toEqual([true, 'Build']);
+			expect(await reads('Hud', game)).toContain(`${piece.name} ${money(cost)}`);
+			game.use(); game.use();
+			// Closed in the middle of the hammering, it's up when she's back.
+			expect(saved()).toMatchObject({ built: [piece.id], purse: { cents: 45, tickets: {} } });
+			game.hush();
+			game = await open(NOON);
+			expect(peek(game).built).toEqual([piece.id]);
+			await on(game);
+			expect(game.plan).toBeNull();
+		});
+		test('whoever lit home when all of it was there from the start keeps all of it, and only them', async () => {
+			const was = { version: 2, weapon: '', seen: [], quiet: false, read: [HOME], has: ['kettle'], purse: { cents: 700, tickets: { 3: 1 } }, owns: [] }, far = stations.at(-1)!.id;
+			for (const [old, up] of [[{ ...was, lit: [HOME, far] }, UP], [{ ...was, lit: { [LINE]: [HOME] } }, UP], [{ ...was, lit: [HOME], built: 'all of it' }, UP], [{ ...was, lit: [HOME], built: [] }, []], [{ ...was, lit: [HOME], built: UP.slice(1, 3) }, UP.slice(1, 3)], [{ ...was, lit: [far] }, []], [{ ...was, lit: [] }, []], [null, []]] as const) {
+				kept = new Map(old ? [['minor-delays.save', JSON.stringify(old)]] : []);
+				let game = await open(NOON);
+				const what = JSON.stringify(old);
+				expect([game.save.built, peek(game).built], what).toEqual([up, up]);
+				if (old) expect([game.save.purse, game.save.has], what).toEqual([was.purse, was.has]);
+				// Nothing to put up, nothing to pay, and it's written down for good.
+				if (up === UP) for (const b of pieces(fightContent)) { Object.assign(peek(game).fight!.player, { x: b.x, y: b.y }); await wait(0.2); expect(game.plan, what).toBeNull(); }
+				game.hush();
+				expect(saved().built, what).toEqual(up);
+				game = await open(NOON);
+				expect(game.save.built, what).toEqual(up);
+			}
+		});
+		test('and so does somebody who was camping out on the line at the time', async () => {
+			const out = Object.values(stations).find((s) => s.id !== HOME && !fightContent.beyond[s.id])!.id;
+			vi.stubGlobal('location', { ...location, search: '?test' });
+			const there = await open(NOON);
+			there.visit(out, []);
+			const { built: _, ...before } = JSON.parse(kept.get('minor-delays.save.try')!) as Save;
+			vi.stubGlobal('location', { ...location, search: '' });
+			kept = new Map([['minor-delays.save', JSON.stringify(before)]]);
+			const game = await open(NOON);
+			expect([peek(game).at.station, peek(game).built, game.save.built]).toEqual([out, UP, UP]);
+		});
+		test('a new game wins back an empty platform, and it\'s still empty when it\'s opened again', async () => {
+			kept = new Map();
+			let game = await open(NOON);
+			await takeBack(game);
+			expect([saved().lit, saved().built, peek(game).built]).toEqual([[HOME], [], []]);
+			game = await open(NOON);
+			expect([game.save.built, peek(game).fight!.kind]).toEqual([[], 'home']);
+		});
+		test('the test page can go to any night at home, and leaves the real one alone', async () => {
+			vi.stubGlobal('location', { ...location, search: '?test' });
+			const game = await open(NOON), was = kept.get('minor-delays.save');
+			for (const [so, up] of [['first', 0], ['trip', 0], ['some', 3], ['all', UP.length]] as const) {
+				game.settle(so);
+				await wait(0.6);
+				expect([peek(game).built.length, peek(game).fight!.kind, game.screen]).toEqual([up, 'home', 'play']);
+			}
+			expect(kept.get('minor-delays.save')).toBe(was);
+			game.map.open();
+			expect(await reads('WallMap', game)).toContain('All of home');
+			vi.stubGlobal('location', { ...location, search: '' });
+			const real = await open(NOON);
+			real.map.open();
+			expect(await reads('WallMap', real)).not.toMatch(/First night|All of home|Monsters/);
 		});
 		test('a weapon is paid for, kept at once and in hand', async () => {
 			keeps({ owns: [], purse: { cents: price + 45, tickets: { 3: 1 } } });
@@ -2129,7 +2218,7 @@ describe('station pages', () => {
 		expect(saved()).toEqual([next.id]);
 	});
 	test('stay on the shelf at home once they\'ve been read', async () => {
-		kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME, next.id], weapon: '', seen: [], quiet: false, read: [next.id, 'place-gone', 7] }));
+		kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME, next.id], built: UP, weapon: '', seen: [], quiet: false, read: [next.id, 'place-gone', 7] }));
 		const game = await open(EVENING);
 		game.begin();
 		await by(game, 'books');

@@ -243,13 +243,35 @@ export interface Thing {
 
 /** A rectangle of floor: its left, top, right and bottom edges, in the room. */
 export type Box = [left: number, top: number, right: number, bottom: number];
+/** At home: only there once she's put this piece up, or only until she has. Both are the ids of `builds`. */
+export interface Standing { up?: string; until?: string }
+/** A piece of home, for her to put up. She pays for it, or it's free once she's done something. */
+export interface Build {
+	/** What the save calls it. It belongs to home and not to the station, so it never changes. */
+	id: string;
+	name: string;
+	/** In fare cards. */
+	price?: Price;
+	/** For one that's free: any of these will do, and each is the least of everything it names. */
+	needs?: { cents?: number; tickets?: number; read?: number; tools?: number }[];
+	/** What's said of it until then. */
+	wants?: string;
+	/** What the button says, if it isn't "Build". */
+	button?: string;
+	/** It's marked out once this many others are up. One that's free is marked out as soon as she can have it, whatever this says. */
+	after?: number;
+	/** Where she stands to put it up, and how near is near enough. */
+	x: number; y: number; reach: number;
+	/** What's chalked on the floor, from things/, and where. One that's been there all along needs no chalk. */
+	chalk?: { thing: string; x: number; y: number };
+}
 /** Where a thing goes. A `role`, such as "panel", is filled by whatever the line says its places are made of, or left out. */
-export type Spot = { x: number; y: number; size?: number; /** A wall: the floor it takes up, if it's solid and isn't round. */ box?: Box; /** Only there once she's brought this home, from keeps/. */ has?: string } & ({ thing: string; role?: undefined } | { role: string; thing?: undefined });
+export type Spot = { x: number; y: number; size?: number; /** A wall: the floor it takes up, if it's solid and isn't round. */ box?: Box; /** Only there once she's brought this home, from keeps/. */ has?: string } & Standing & ({ thing: string; role?: undefined } | { role: string; thing?: undefined });
 
 /** `home` is the platform you set off from with its lights on, and `stop` is any other platform with its lights on. Nothing grows in either. `beyond` is one of the rooms of a place off a station, such as under it. */
 export type RoomKind = 'car' | 'platform' | 'tunnel' | 'station' | 'home' | 'stop' | 'beyond';
 /** Something to do, and where to stand to do it. `down` and `up` are the way to a place off this station and back, and `open` is any door that isn't yet. `reach` is how near is near enough. */
-export interface Use { does: 'map' | 'weapons' | 'machine' | 'lights' | 'camp' | 'read' | 'books' | 'take' | 'tool' | 'down' | 'up' | 'open'; x: number; y: number; reach: number }
+export interface Use { does: 'map' | 'weapons' | 'machine' | 'lights' | 'camp' | 'read' | 'books' | 'take' | 'tool' | 'down' | 'up' | 'open' | 'build'; x: number; y: number; reach: number; /** For `build`, which piece. */ build?: string }
 export interface Room {
 	kind: RoomKind;
 	name?: string;
@@ -263,10 +285,10 @@ export interface Room {
 	toTheTracks?: boolean;
 	/** At home: what it was like before she took it back. A new game starts there. */
 	before?: string;
-	/** Where she comes in, if it isn't by the left end. */
+	/** Where she comes in, if it isn't by the left end, or in the middle of a platform. */
 	start?: { x: number; y: number };
 	/** Where something at home that won't stay put might be. It's in one of these each time she's there, out of the ones where she has everything it needs. One with no thing is for the drawings to show. */
-	roams?: { has: string[]; thing?: string; x?: number; y?: number }[];
+	roams?: ({ has: string[]; thing?: string; x?: number; y?: number } & Standing)[];
 	dark?: number;
 	darkOpen?: number;
 	/** Patches of floor turn live. */
@@ -280,7 +302,9 @@ export interface Room {
 	/** There's a rail along the ceiling, and it holds. */
 	rail?: boolean;
 	/** What there is to do in a home. */
-	uses?: Use[];
+	uses?: (Use & Standing)[];
+	/** At home: what there is to put up, in the order she'd think of it. */
+	builds?: Build[];
 	/** For a room beyond a station: which places it can be part of, and which part. She comes in at an `in`, a `dry` is this side of the water and an `on` is past it, and an `end` is what she came for. */
 	theme?: string; fits?: 'in' | 'dry' | 'on' | 'end';
 	/** Where there's room for a doorway in its back wall, and for steps at the front. There can always be a way out at either end. */

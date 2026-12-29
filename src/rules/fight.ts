@@ -1,4 +1,5 @@
 import { doorway as wayOut, explore, hold } from './beyond.ts';
+import { hammer, settleDown, stands } from './builds.ts';
 import { bring, farOut, live, spits, wave } from './growth.ts';
 import { aloft } from './habits.ts';
 import { apart, arc, clamp, gift, hit, hurt, say } from './hits.ts';
@@ -43,7 +44,7 @@ export function enter(content: FightContent, run: Run, room: string, station: st
 	const fight: Fight = {
 		room, kind: r.kind, width: r.width, top: r.top, bottom: r.bottom, open, dark: alert?.dark ?? (open && r.darkOpen !== undefined && !more.calm ? r.darkOpen : dark), shorts: !more.calm && !!(r.shorts || alert?.shorts),
 		time: 0, pause: 0, player: player(r.width / 2, (r.top + r.bottom) / 2), growth: [], coming: [], shots: [], spits: [], things: [], wires: [], hearts: [], bait: null,
-		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, switched: false, roam: null, exits: r.kind === 'car' ? exits(content, run) : [], nests: 0, door: null, way: null, told: 0, boss: null, calm: false, asked: false, over: null, ending: 0, happened: [], since: [], pressed: { dash: false, special: false, bait: false }, wears, twists, ...more
+		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, switched: false, roam: null, raising: null, exits: r.kind === 'car' ? exits(content, run) : [], nests: 0, door: null, way: null, told: 0, boss: null, calm: false, asked: false, over: null, ending: 0, happened: [], since: [], pressed: { dash: false, special: false, bait: false }, wears, twists, ...more
 	};
 	run.fight = fight;
 	const last = run.log.rooms.at(-1);
@@ -52,12 +53,9 @@ export function enter(content: FightContent, run: Run, room: string, station: st
 	const s: Sim = { content, run, fight };
 	for (const spot of r.things) {
 		const kind = spot.thing ?? madeOf[spot.role!];
-		if (kind && (!spot.has || run.has.includes(spot.has))) place(s, kind, spot.x, spot.y, spot.size, null, spot.box);
+		if (kind && (!spot.has || run.has.includes(spot.has)) && stands(spot, run.built)) place(s, kind, spot.x, spot.y, spot.size, null, spot.box);
 	}
-	const could = (r.roams ?? []).flatMap((spot, i) => (spot.has.every((id) => run.has.includes(id)) ? [i] : []));
-	fight.roam ??= could.length ? could[Math.floor(random(run) * could.length)]! : null;
-	const spot = r.roams?.[fight.roam ?? -1];
-	if (spot?.thing) place(s, spot.thing, spot.x!, spot.y!);
+	settleDown(s, r);
 	return s;
 }
 
@@ -71,6 +69,8 @@ export function step(s: Sim, input: Input): void {
 	// Everything freezes for a moment on a big hit. A button pressed then still counts.
 	if (fight.pause > 0) { fight.pause -= dt; return; }
 	fight.time += dt;
+	// Her hands are full.
+	if (fight.raising) { fight.pressed = { dash: false, special: false, bait: false }; return hammer(s, dt); }
 	const push = Math.min(1, Math.hypot(input.x, input.y));
 	you(s, { ...input, ...pressed }, push, dt);
 	for (const button of BUTTONS) pressed[button] = false;

@@ -1,0 +1,66 @@
+import type { Build, FightContent, Room, Standing } from './content.ts';
+import type { Purse } from './finds.ts';
+import { random } from './random.ts';
+import { affords, pay } from './shop.ts';
+import type { Fight, Run, Sim } from './state.ts';
+import { place } from './surroundings.ts';
+
+// Home starts as an empty platform, and she puts it up piece by piece. Which pieces there are, and what each one takes, is in home's
+// room in content/rooms. A thing in there says which piece it comes with, and so does a use, so nothing here names one.
+
+/** What decides whether she can put something up: what she has to spend, and what she's done. */
+export interface Means { purse: Purse; /** How many stations' pages she's read, and how many tools she has. */ read: number; tools: number }
+
+/** How long it takes to put one up, in seconds, and how many blows that is. The first part of it is getting into place. */
+const RAISE = 1.25, STEPS = 0.2, BLOWS = 4;
+
+/** Every piece of home there is. */
+export const pieces = (content: FightContent): Build[] => Object.values(content.rooms).flatMap((r) => (r.hidden ? [] : r.builds ?? []));
+/** Whether something at home is there, by what's been built. */
+export const stands = ({ up, until }: Standing, built: readonly string[]): boolean => (up === undefined || built.includes(up)) && (until === undefined || !built.includes(until));
+/** Whether two things are ever there at the same time. */
+export const together = (a: Standing, b: Standing): boolean => !(a.up !== undefined && a.up === b.until) && !(b.up !== undefined && b.up === a.until);
+
+const done = ({ needs = [] }: Build, { purse, read, tools }: Means): boolean => {
+	const tickets = Object.values(purse.tickets).reduce((sum, n) => sum + n, 0);
+	return needs.some((n) => purse.cents >= (n.cents ?? 0) && tickets >= (n.tickets ?? 0) && read >= (n.read ?? 0) && tools >= (n.tools ?? 0));
+};
+/** What she could put up now, out of what isn't up yet. */
+export const ready = (content: FightContent, built: readonly string[], means: Means): string[] => pieces(content).filter((b) => !built.includes(b.id) && (b.price ? affords(content, means.purse, b.price) : done(b, means))).map((b) => b.id);
+/** Pays for a piece, or null if she can't have it. What's left and what's up come back together, so they're kept together. */
+export function build(content: FightContent, built: readonly string[], means: Means, id: string): { purse: Purse; built: string[] } | null {
+	const piece = pieces(content).find((b) => b.id === id);
+	if (!piece || !ready(content, built, means).includes(id)) return null;
+	return { purse: piece.price ? pay(content, means.purse, piece.price) : means.purse, built: [...built, id] };
+}
+/** What she's marked out on the floor of a room: the next few, and anything free she can have right now. */
+export const plans = (room: Room | undefined, { built, ready }: Pick<Run, 'built' | 'ready'>): Build[] => (room?.builds ?? []).filter((b) => !built.includes(b.id) && (built.length >= (b.after ?? 0) || (!b.price && ready.includes(b.id))));
+
+/** Whatever won't stay put picks a spot, out of the ones it could be in. */
+export function settleDown(s: Sim, room: Room): void {
+	const { run, fight } = s, could = (room.roams ?? []).flatMap((spot, i) => (spot.has.every((id) => run.has.includes(id)) && stands(spot, run.built) ? [i] : []));
+	fight.roam ??= could.length ? could[Math.floor(random(run) * could.length)]! : null;
+	const spot = room.roams?.[fight.roam ?? -1];
+	if (spot?.thing) place(s, spot.thing, spot.x!, spot.y!);
+}
+
+/** Starts on a piece. She gets herself into place in front of it first, so nothing ever goes up where she's standing. */
+export function start(fight: Fight, id: string): void { fight.raising = { id, left: RAISE, x: fight.player.x, y: fight.player.y }; }
+/** A step of putting something up. */
+export function hammer(s: Sim, dt: number): void {
+	const { fight, run, content } = s, { raising, player: p } = fight, room = content.rooms[fight.room]!, piece = room.builds?.find((b) => b.id === raising!.id);
+	if (!raising || !piece) { fight.raising = null; return; }
+	const was = RAISE - raising.left, now = was + dt, part = Math.min(1, now / STEPS), blow = (t: number) => Math.floor((t - STEPS) / (RAISE - STEPS) * BLOWS);
+	raising.left -= dt;
+	Object.assign(p, { x: raising.x + (piece.x - raising.x) * part, y: raising.y + (piece.y - raising.y) * part, vx: 0, vy: 0, dashing: 0, face: 1, still: part < 1 ? 0 : p.still + dt });
+	if (now >= STEPS && blow(now) > (was < STEPS ? -1 : blow(was)) && raising.left > 0) fight.happened.push({ type: 'knock', build: piece.id, x: p.x, y: p.y });
+	if (raising.left > 0) return;
+	fight.raising = null;
+	run.built.push(piece.id);
+	run.ready = run.ready.filter((id) => id !== piece.id);
+	const gone = [...room.things, ...(room.roams ?? [])].filter((spot) => spot.until === piece.id), roams = room.roams?.[fight.roam ?? -1];
+	fight.things = fight.things.filter((t) => !gone.some((spot) => spot.thing === t.kind && spot.x === t.x && spot.y === t.y));
+	for (const spot of room.things) if (spot.thing && spot.up === piece.id && stands(spot, run.built) && (!spot.has || run.has.includes(spot.has))) place(s, spot.thing, spot.x, spot.y, spot.size, null, spot.box);
+	if (roams?.until === piece.id) { fight.roam = null; settleDown(s, room); }
+	fight.happened.push({ type: 'built', build: piece.id, x: p.x, y: p.y });
+}

@@ -236,7 +236,7 @@ describe('a thing in the room', () => {
 		expect(new Set(seen(true, 1))).toEqual(new Set(['worn']));
 	});
 	test('that sells things has a light on when there\'s enough to buy one, and drops what\'s bought', () => {
-		const uses = fightContent.rooms.home!.uses!.find((u) => u.does === 'machine')!, id = fightContent.rooms.home!.things.find((t) => 'thing' in t && t.x === uses.x)!, { frames } = art.things[(id as { thing: string }).thing]!;
+		const uses = fightContent.rooms.home!.uses!.find((u) => u.does === 'machine')!, id = fightContent.rooms.home!.things.find((t) => 'thing' in t && t.x === uses.x && t.up === uses.up)!, { frames } = art.things[(id as { thing: string }).thing]!;
 		expect([selling(frames, null, false), selling(frames, null, true)]).toEqual([null, 'ready']);
 		const shown = Array.from({ length: 200 }, (_, i) => selling(frames, i / 50, true)!);
 		expect(shown.filter((s, i) => s !== shown[i - 1])).toEqual(['out1', 'out2', 'out3', 'out4', 'ready']);
