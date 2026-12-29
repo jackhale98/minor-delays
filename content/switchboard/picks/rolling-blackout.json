@@ -1,0 +1,8 @@
+{
+  "name": "Rolling blackout",
+  "text": "The dark moves on one stretch, away from the train.",
+  "does": {
+    "do": "roll",
+    "lasts": 2
+  }
+}

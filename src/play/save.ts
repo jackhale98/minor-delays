@@ -26,6 +26,8 @@ export interface Save {
 	purse: Purse;
 	/** What she's bought, by its id, or null in a save from before anything was sold. Kept beside the purse, so nothing's ever paid for and lost. */
 	owns: string[] | null;
+	/** How many trains she's seen in clean in a row at the switchboard, and the most ever, for each line she's played on. */
+	rows?: Record<string, { now: number; best: number }>;
 	/** Waits she can still skip, or null in a new game. */
 	skips: number | null;
 }
@@ -62,6 +64,7 @@ export function load(store: Pick<Store, 'getItem'>, key = KEY): Save {
 		const whole = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) > 0;
 		if (whole(old.purse?.cents)) save.purse.cents = old.purse.cents;
 		for (const [zone, n] of Object.entries(old.purse?.tickets ?? {})) if (whole(n)) save.purse.tickets[zone] = n;
+		if (old.rows && typeof old.rows === 'object') for (const [line, r] of Object.entries(old.rows)) if (whole(r?.best)) (save.rows ??= {})[line] = { now: whole(r.now) ? Math.min(r.now, r.best) : 0, best: r.best };
 		if (Array.isArray(old.owns)) save.owns = [...new Set(words(old.owns))];
 		if (Number.isSafeInteger(old.skips) && old.skips! >= 0) save.skips = old.skips!;
 		// The rules look at it closely before they use it.

@@ -1,0 +1,7 @@
+{
+  "name": "Handle tie",
+  "text": "The switch beside it goes too.",
+  "does": {
+    "do": "tie"
+  }
+}

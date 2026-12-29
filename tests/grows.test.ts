@@ -2,11 +2,13 @@ import { render } from 'svelte/server';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { type Art, checkArt, checkDoors, checkGrowth } from '../src/art/check.ts';
 import { contentProblems, published, rails, ridden, type World } from '../src/content/index.ts';
+import { boardFor } from '../src/content/switchboard.ts';
 import type { LineFolder } from '../src/content/types.ts';
 import { Scene } from '../src/drawing/scene.ts';
 import Between from '../src/play/Between.svelte';
 import { Game } from '../src/play/game.svelte.ts';
 import Hud from '../src/play/Hud.svelte';
+import { Switches } from '../src/play/switches.ts';
 import WallMap from '../src/play/WallMap.svelte';
 import { goIn } from '../src/rules/beyond.ts';
 import { roomOf } from '../src/rules/cars.ts';
@@ -211,6 +213,13 @@ describe('one more of everything', () => {
 	});
 });
 
+test('the switchboard has the line she rides on it, with what\'s new to grow and to pick', () => {
+	const s = new Switches(world.lines.get(RIDDEN)!.line, 2, 1, boardFor(world.switchboards));
+	expect([s.line.length, s.board.order.includes(MADE), !!s.board.picks[MADE]]).toEqual([world.lines.get(RIDDEN)!.line.stations.length - 1, true, true]);
+	const { timetable } = world.lines.get(RIDDEN)!;
+	for (let i = 0; i < 60 / STEP; i++) { if (i % 30 === 0) s.see(timetable, Date.now() + i * STEP * 1e3, null, []); s.step(STEP); }
+	expect(s.state.job ?? s.state.jobs).toBeTruthy();
+});
 describe('where she is on the railway', () => {
 	const forked = madeUp({ forks: true }).world, { change } = content.shifts.far;
 	/** The checks, with something changed on the line that forks. */

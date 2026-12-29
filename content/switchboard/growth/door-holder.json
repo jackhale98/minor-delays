@@ -1,0 +1,9 @@
+{
+  "speed": 3,
+  "counts": 2,
+  "share": 1,
+  "does": {
+    "do": "straddle",
+    "stands": 5
+  }
+}

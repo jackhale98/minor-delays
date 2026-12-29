@@ -1,0 +1,8 @@
+{
+  "name": "Second thoughts",
+  "text": "Growth that turns back takes along any it meets.",
+  "does": {
+    "do": "follow",
+    "near": 0.15
+  }
+}

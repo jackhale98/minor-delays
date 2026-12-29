@@ -66,4 +66,6 @@ export interface LineFolder {
 	timetable: Timetable;
 	places: Place[];
 	stations: Record<string, StationFacts>;
+	/** The growth on its switchboard, in the order it comes along. Without a file, it's every kind there is. */
+	switchboard?: string[];
 }

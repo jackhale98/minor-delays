@@ -8,21 +8,21 @@ import type { TimetableStore } from '../trains/timetable-store.ts';
 import type { BoardRow, LiveTrip, StopTimes, Train } from '../trains/types.ts';
 
 /** Where a train is along the line: 2.5 is halfway between the third station and the fourth. */
-export interface Dot { at: number; direction: Direction; trip: string }
+export interface Dot { at: number; direction: Direction; trip: string; /** The stations it gets to next, and when. */ ahead: { to: number; at: number }[] }
 
 /** Trains out on the line now, from the feed, or from the timetable without one. */
 export function dots(line: Line, timetable: Timetable, now: number, live: LiveTrip[] | null): Dot[] {
-	const last = line.stations.length - 1, dot = (trip: string, direction: Direction, next: number, part: number): Dot => ({ trip, direction, at: Math.min(last, Math.max(0, next - (direction ? 1 : -1) * part)) });
+	const last = line.stations.length - 1, dot = (trip: string, direction: Direction, ahead: Dot['ahead'], next: number, part: number): Dot => ({ trip, direction, ahead: ahead.filter((s) => s.at > now), at: Math.min(last, Math.max(0, next - (direction ? 1 : -1) * part)) });
 	if (live) return live.flatMap((t) => {
 		const next = t.stops.find((s) => (s.leaves ?? s.at) >= now);
 		if (!next) return [];
 		const before = next.station - (t.direction ? 1 : -1), run = before >= 0 && before <= last ? runningTime(line, timetable, before, next.station, now) ?? 120 : 0, away = (next.at - now) / 1000;
 		// One that hasn't set out yet isn't on the line.
-		return run === 0 && away > 60 ? [] : away > run * 3 ? [] : [dot(t.trip, t.direction, next.station, run ? Math.min(1, Math.max(0, away / run)) : 0)];
+		return run === 0 && away > 60 ? [] : away > run * 3 ? [] : [dot(t.trip, t.direction, t.stops.map((s) => ({ to: s.station, at: s.at })), next.station, run ? Math.min(1, Math.max(0, away / run)) : 0)];
 	});
 	return line.stations.flatMap((_, station) => scheduled(line, timetable, station, now - 15 * 6e4, now).flatMap((d) => {
 		const next = [...d.stops].find(([s]) => s !== station);
-		return next && next[1] > now ? [dot(d.trip, d.direction, next[0], (next[1] - now) / (next[1] - d.at))] : [];
+		return next && next[1] > now ? [dot(d.trip, d.direction, [...d.stops].map(([to, at]) => ({ to, at })), next[0], (next[1] - now) / (next[1] - d.at))] : [];
 	}));
 }
 
