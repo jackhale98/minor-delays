@@ -277,10 +277,10 @@ export class Shift {
 	}
 	/** Where a car this full would take her before it stops. */
 	#going(load: string): string[] { const lights = this.content.shifts.loads[load]!.lit === 'each' ? [] : this.#lights(); return lights.length ? lights : [this.next!]; }
-	/** What clearing a train at the switchboard gets her in a car this full: less growth, or one more thing left in it if she'd only be sitting there. */
+	/** What clearing a train at the switchboard gets her in a car this full: less growth, and all there is to get only if it's clean, or one more thing left in it if she'd only be sitting there. */
 	prize(train: Pick<Boarding, 'direction' | 'to' | 'service' | 'load'>, cleared: number): { less: number; find: string | null } {
 		const sits = this.content.shifts.loads[train.load]!.lit === 'sit' && this.#lights(train).length > 0;
-		return sits ? { less: 0, find: cleared >= 1 ? leftIn(this.content, train.service, train.load, 1).at(-1)! : null } : { less: Math.round(cleared * LESS * 20) / 20, find: null };
+		return sits ? { less: 0, find: cleared >= 1 ? leftIn(this.content, train.service, train.load, 1).at(-1)! : null } : { less: Math.min(Math.round(cleared * LESS * 20) / 20, cleared < 1 ? LESS - 0.05 : LESS), find: null };
 	}
 	/** Something small that's turned up while she's waiting, the same sort as what's lying about in the tunnels. */
 	turnsUp(): Found { return look(this.content, this.run, cargo(this.content, null)); }

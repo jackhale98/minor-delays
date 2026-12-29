@@ -834,7 +834,11 @@ export class Game extends Made {
 			// With both in, it's the one she's by.
 			if (trains.closes < 4 && this.message !== 'Doors closing' && (side === near || !near.trains.open)) this.#say('Doors closing', 4);
 		}
-		const { cars } = near.cars.length ? near : this.#sides.find((s) => s.cars.length) ?? near;
+		this.#lists();
+	}
+	/** Puts the cars at the doorways on the sign. */
+	#lists(): void {
+		const near = this.#side, { cars } = near.cars.length ? near : this.#sides.find((s) => s.cars.length) ?? near;
 		if (cars !== this.#listed) { this.cars = this.#listed = cars; this.beside = (cars.length && this.#sides.find((s) => s.cars === cars)!.trains.row?.trip) || ''; }
 	}
 	/** Which of the trains on the sign those are: the one nearer to her. */
@@ -939,7 +943,12 @@ export class Game extends Made {
 	#endsIn = 0;
 	/** What she's got for a train, by name, because there can be another in at the same time. */
 	#earned({ to, prize }: Awaited): string { return prize ? `${to} train: ${prize.says}.` : ''; }
-	#toPlatform(): void { this.choices = []; this.result = null; this.screen = 'play'; this.#owed = this.#rest = 0; this.controls.letGo(); this.#rowsAt = -Infinity; }
+	#toPlatform(): void {
+		// A train that's in may have more or less on it than when it started coming, and the sign says what she gets for it now.
+		for (const s of this.#sides) if (s.cars.length && s.trains.row) s.cars = this.#two(s.trains.row);
+		this.#lists();
+		this.choices = []; this.result = null; this.screen = 'play'; this.#owed = this.#rest = 0; this.controls.letGo(); this.#rowsAt = -Infinity;
+	}
 	/** Says which train she's waiting for. It's put away in time for that one. */
 	awaits(service: string): void { if (!this.#switches) return; this.#switches.mine = service; this.#picked = true; this.#await(); }
 	#picked = false;

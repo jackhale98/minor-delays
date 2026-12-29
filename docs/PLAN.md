@@ -96,7 +96,7 @@ A small game for the wait, at home and at any lit station. You cut the power to 
 
 | Keep clean | What you get |
 | --- | --- |
-| The train you board | Up to 25% less growth on it, by how much of what was aboard you cleared |
+| The train you board | Up to 25% less growth on it, by how much of what was aboard you cleared. Only a clean one gets all of it |
 | The train you board, when it's a quiet one past lit stations | One extra thing to find on it, if it's completely clean. There's no growth to take off |
 | Every third train in a row | A fare card, and at most two in a wait |
 

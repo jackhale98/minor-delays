@@ -228,7 +228,7 @@
 			<p class="where"><b>{stations[here]!.name}</b><span>{game.source}</span></p>
 			{#if game.closed}<p>Last train gone.{game.first ? ` First train ${game.first}` : ''}</p>{/if}
 			{#each game.awaited as a (a.service)}
-				<button class={['train', a.mine && 'mine', a.mine && game.warned && !game.result && 'soon']} aria-pressed={a.mine} onclick={() => game.awaits(a.service)}><i class={['n', goal?.n === a.n && 'now']}>{a.n}</i><span class="to"><i class={{ way: true, right: a.direction }}></i>{a.to}{#if a.homeward}<Dots rows={KETTLE.slice(0, 11)} label="Toward home" />{/if}</span><span>{a.when}</span><small class={{ all: a.prize }}>{(a.prize ?? a.worth)?.mark}</small></button>
+				<button class={['train', a.mine && 'mine', a.mine && game.warned && !game.result && 'soon']} aria-pressed={a.mine} onclick={() => game.awaits(a.service)}><i class={['n', goal?.n === a.n && 'now']}>{a.n}</i><span class="to"><i class={{ way: true, right: a.direction }}></i>{a.to}{#if a.homeward}<Dots rows={KETTLE.slice(0, 11)} label="Toward home" />{/if}</span><span>{a.when}</span><small class={{ all: a.prize }}>{(a.prize ?? (a.mine && game.result ? null : a.worth))?.mark}</small></button>
 			{/each}
 		</div>
 		<div class={['job', !goal && how, !goal && !how && !asked && 'none']}>

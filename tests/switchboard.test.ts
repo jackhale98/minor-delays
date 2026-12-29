@@ -337,6 +337,8 @@ describe('with real trains', () => {
 		expect(cleared({ now: 0, was: 2, plow: 0 })).toBe(1);
 		expect(f(good).load / f(left).load).toBeCloseTo(0.75);
 		expect(f(ride('each', 0.5)).load).toBeGreaterThan(f(good).load);
+		// All of it's only for a clean one, however near the others came.
+		expect(f(ride('each', 0.99)).load / f(left).load).toBeCloseTo(0.8);
 		expect(good.run.found).toEqual(left.run.found);
 		expect(ride('sit', 0.9).run.found).toEqual([]);
 		expect(ride('sit', 1).run.found.map((x) => x.find)).toEqual([leftIn(fightContent, 'test', load('sit'), 1).at(-1)]);

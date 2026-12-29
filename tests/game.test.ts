@@ -3410,6 +3410,42 @@ describe('the switchboard, behind ?test', () => {
 		expect(game.result).toEqual({ to, clean: false, says: `${to} train: 15% less growth.` });
 		expect([state.row, game.save.rows![game.line.id]!.now]).toEqual([0, 0]);
 	});
+	/** Her train as it starts coming in, with this much on it out of 2, and then how much is on it from there. */
+	const comes = async (now: number) => {
+		trying();
+		const game = await open(NOON);
+		await take(game);
+		await last(game);
+		const { to, service } = mine(game), { state } = game.switches!, has = (now: number) => { state.growth = []; state.next = 9; Object.assign(state.trains[service]!, { was: 2, now }); };
+		await until(() => { has(now); return game.cars.length > 0; }, 200);
+		expect([game.screen, state.job?.last]).toEqual(['switchboard', true]);
+		return { game, to, has };
+	};
+	/** The cars on the sign, without what she's got for them, and that. */
+	const signed = (game: Game) => ({ cars: [game.beside, ...game.cars.map(({ at, name, load }) => ({ at, name, load }))], marks: new Set(game.cars.map((c) => c.prize?.mark)) });
+	test.each([['the last of it goes as the train pulls in', 1, 0], ['some gets on as the train pulls in', 0, 1]] as const)('the sign says what the ending said, and that\'s what she gets, when %s', async (_, first, then) => {
+		const { game, to, has } = await comes(first), less = (now: number) => (now ? 15 : 25), was = signed(game);
+		expect(was.marks).toEqual(new Set([`-${less(first)}%`]));
+		await until(() => { has(then); return !!game.result; }, 10);
+		expect(game.result).toEqual({ to, clean: !then, says: `${to} train: ${less(then)}% less growth.` });
+		await until(() => game.screen === 'play', 3);
+		// It's right from the first moment she can see it, and nothing else on it has moved.
+		expect(signed(game)).toEqual({ cars: was.cars, marks: new Set([`-${less(then)}%`]) });
+		await wait(1);
+		expect(signed(game)).toEqual({ cars: was.cars, marks: new Set([`-${less(then)}%`]) });
+		const said = await reads('Hud', game);
+		expect([said.includes(`-${less(then)}%`), said.includes(`-${less(first)}%`)]).toEqual([true, false]);
+		await onTo(game, to);
+		const { fight, train } = peek(game);
+		expect(fight!.load / fightContent.shifts.loads[train!.load]!.growth).toBeCloseTo(1 - less(then) / 100);
+	});
+	test('leaving the page as her train pulls in puts back what the round took off, on the sign too', async () => {
+		const { game } = await comes(0), was = signed(game);
+		game.switches!.state.job!.had = 2;
+		game.pause();
+		expect(game.screen).toBe('play');
+		expect(signed(game)).toEqual({ cars: was.cars, marks: new Set([undefined]) });
+	});
 	test.each([[0.4, false], [1, true], [3, false], [7, true]])('if her train\'s suddenly here, she goes at once, and how it went is said on the platform: %s s off, clean: %s', async (off, clean) => {
 		trying();
 		feed = live();
