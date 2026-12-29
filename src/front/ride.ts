@@ -46,6 +46,13 @@ export function aboard() {
 	return { run, shift: new Shift(content, run), sim, nest: spawn(sim, 'nest', WIDE - 46, 104, { nest: true, health: 36, full: 36, face: -1, timer: 4 }) };
 }
 
+/** Draws the train, dark or lit. */
+export function shows(canvas: HTMLCanvasElement, bright: boolean): Scene {
+	const scene = new Scene(canvas, art, content);
+	scene.dress = () => ({ sheet: art.places['blue-car']!, shades: art.shades, layout, bright });
+	return scene;
+}
+
 /** Sets off. `sign` is what's on the sign now, so the car can brake when the real train does. */
 export function ride(sign: () => Sign | null): void {
 	const $ = <E extends HTMLElement>(q: string) => document.querySelector<E>(q)!;
@@ -59,7 +66,7 @@ export function ride(sign: () => Sign | null): void {
 	$('.rail').prepend(row);
 
 	const { run, shift, sim, nest } = aboard(), { fight } = sim, me = fight.player, here = { name: '', color: line.color };
-	const show = (bright: boolean) => { const s = new Scene(canvas, art, content); s.dress = () => ({ sheet: art.places['blue-car']!, shades: art.shades, layout, bright }); return s; };
+	const show = (bright: boolean) => shows(canvas, bright);
 	let scene = show(false), lit = false;
 
 	let px = 2, columns = 195, rows = 180, from = FROM.tall, at = WHERE.tall, clear = { right: 0, low: 200 }, legs: [number, number, number][] = [], seen = '';

@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { drawings, png } from '../scripts/front.ts';
 import { logo } from '../scripts/logo.ts';
 import { readPalette, readSheet } from '../src/art/grids.ts';
@@ -7,7 +7,7 @@ import { calls } from '../src/art/places.ts';
 import { home, lines } from '../src/content/index.ts';
 import type { Line, Timetable } from '../src/content/types.ts';
 import { Asked } from '../src/front/asked.ts';
-import { aboard } from '../src/front/ride.ts';
+import { aboard, shows } from '../src/front/ride.ts';
 import { type Heard, sign } from '../src/front/sign.ts';
 import { MbtaFeed, RequestBudget } from '../src/trains/mbta.ts';
 import file from '../content/lines/blue/line.json' with { type: 'json' };
@@ -129,6 +129,21 @@ describe('the page itself', () => {
 	test('its colors are the game\'s', () => {
 		const palette = readPalette(readFileSync('art/palette.txt', 'utf8')), style = readFileSync('src/front/style.css', 'utf8');
 		for (const [, letter, color] of style.matchAll(/--(\w):(#\w+)/g)) expect([letter, color!.length < 7 ? color!.replace(/\w/g, '$&$&') : color]).toEqual([letter, palette[letter!]!.toLowerCase()]);
+	});
+	test('it can be drawn all the way down with only the drawings the page has', () => {
+		const pen: unknown = new Proxy({}, { get: (_, name) => (name === 'createRadialGradient' || name === 'createLinearGradient' ? () => ({ addColorStop() {} }) : name === 'measureText' ? () => ({ width: 9 }) : /ImageData$/.test(String(name)) ? (...size: number[]) => ({ data: new Uint8ClampedArray(size.at(-1)! * size.at(-2)! * 4) }) : () => {}), set: () => true });
+		const canvas = () => ({ width: 0, height: 0, getContext: () => pen, toDataURL: () => 'data:,' }) as unknown as HTMLCanvasElement;
+		vi.stubGlobal('document', { createElement: canvas });
+		const { run, shift, sim: { fight } } = aboard(), here = { name: '', color: line.color }, scenes = [true, false].map((bright) => shows(canvas(), bright));
+		for (const scene of scenes) scene.resize(1136, 520);
+		for (let i = 0; i < 60 * 40; i++) {
+			run.health = run.full;
+			fight.left = 1e6;
+			shift.step({ x: i < 60 * 25 ? 1 : 0, y: 0 });
+			for (const scene of scenes) { scene.step(run, here); if (i % 10 === 0) scene.draw(run, here, { train: null, exits: { down: false, up: false }, name: () => '', stick: null }); }
+		}
+		expect(fight.player.x).toBeGreaterThan(600);
+		vi.unstubAllGlobals();
 	});
 	test('the train has a drawing for everything in it', () => {
 		const { art, layout } = drawings('.');

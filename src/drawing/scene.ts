@@ -480,8 +480,8 @@ export class Scene {
 		for (const s of fight.sparks) hole(s.x, s.y, 26);
 		for (const t of fight.things) {
 			if (t.live !== null) { if (t.fills) for (let x = t.fills[0] + 20; x < t.fills[1]; x += 44) { hole(x, fight.top + 26, 44); hole(x, fight.bottom - 20, 44); } else hole(t.x, t.y, t.size + 10); }
-			const light = this.#light(t), { notes } = this.art.tools.case!;
-			if (this.#tools.has(t.kind)) hole(t.x, t.y - note(notes, 'see', 0, 1), note(notes, 'see', 0));
+			const light = this.#light(t);
+			if (this.#tools.has(t.kind)) { const { notes } = this.art.tools.case!; hole(t.x, t.y - note(notes, 'see', 0, 1), note(notes, 'see', 0)); }
 			if (light) hole(t.x, t.y - Number(light[1]), Number(light[0]));
 		}
 		for (const { x, y, way, clear } of openings(this.content, run)) if (clear || way === 'back') hole(way === 'left' ? 14 : way === 'right' ? x - 14 : x, way === 'back' ? y - 14 : way === 'front' ? y - 6 : y, 42);
