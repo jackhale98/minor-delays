@@ -1,4 +1,4 @@
-# An elevator from a platform, for a station with a real alert about one. A stand-in: the owner hasn't seen it.
+# An elevator from a platform, for a station with a real alert about one.
 # foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
 # grown is while somebody's living in it.
 

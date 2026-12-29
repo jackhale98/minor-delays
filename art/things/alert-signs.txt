@@ -1,4 +1,4 @@
-# What an alert's about, the way signs in a station have it. A stand-in: the owner hasn't seen it.
+# What an alert's about, the way signs in a station have it. It's on the notice, on the sheet, and on the map at its station.
 # whole is for the whole line.
 
 [whole]

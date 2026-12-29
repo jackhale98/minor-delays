@@ -2958,7 +2958,11 @@ describe('real alerts', () => {
 	test('the map has what\'s wrong there and what it pays, until it\'s sorted out', async () => {
 		posted = [...all, like(LIFT, { id: 'dark', stop: 'place-bomnl' })];
 		const game = await there();
-		expect(game.trouble(FAR)).toEqual({ text: 'Elevator 711 is unavailable due to nesting.', pays: game.posted[0]!.pays });
+		expect(game.trouble(FAR)).toEqual({ text: 'Elevator 711 is unavailable due to nesting. And 1 more.', pays: game.posted[0]!.pays });
+		expect(game.posted.map((p) => p.at)).toEqual([FAR, FAR, null]);
+		// On the sheet, one that's at a station is a button to go and see it there. The whole line isn't anywhere.
+		const [{ render }, { default: view }] = await Promise.all([import('svelte/server'), import('../src/play/NoticeSheet.svelte')]), rows = render(view, { props: { art: game.art, dot: 2, line: { ...game.line, colors: ['#000', '#000'] }, posted: game.posted, recorded: '', find: () => {}, close: () => {} } }).body.match(/<li[\s\S]*?<\/li>/g)!;
+		expect(rows.map((r) => r.includes('<button'))).toEqual([true, true, false]);
 		// A dark station's is what it'll do to her, as it always was.
 		expect(game.trouble('place-bomnl')).toEqual({ text: `${fightContent.shifts.alerts.live!.name}. ${fightContent.shifts.alerts.live!.text}`, pays: null });
 		expect(game.trouble(HOME)).toBeNull();

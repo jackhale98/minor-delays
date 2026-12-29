@@ -5,7 +5,7 @@ import { REASONS } from '../trains/harmless.ts';
 // Real alerts, in the game's words. They're the MBTA's own, with one thing wrong. What's swapped for what is in content/alerts.json, where {work} and the like are the harmless reasons in trains/harmless.ts.
 
 /** Something that's wrong on the line, as it's told to her. */
-export interface Posted { /** The alert's id, and the station's. */ id: string; /** The alert, with one thing wrong. */ text: string; /** The station it's at, to be picked out in the text. None if it's the whole line. */ station: string | null; /** Its frame in alert-signs.txt. */ sign: string; /** What sorting it out is worth, or null if nobody can, or it's been said already. */ pays: string | null }
+export interface Posted { /** The alert's id, and the station's. */ id: string; /** The alert, with one thing wrong. */ text: string; /** The station it's at, to be picked out in the text, and its id. None if it's the whole line. */ station: string | null; at: string | null; /** Its frame in alert-signs.txt. */ sign: string; /** What sorting it out is worth, or null if nobody can, or it's been said already. */ pays: string | null }
 
 /** The most there's room for, in letters. The booth has the least. */
 const LONG = 130;

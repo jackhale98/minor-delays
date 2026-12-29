@@ -12,16 +12,16 @@
 	const { map, art } = $derived(game), { system } = $derived(map);
 	const FONT = '"Barlow Semi Condensed"', SIGNS = '"Pixelify Sans"', pen = document.createElement('canvas').getContext('2d')!;
 	let wall: HTMLElement, canvas: HTMLCanvasElement;
-	let screen = $state<Page>(page(568, 260, 1)), fonts = $state(0), board = $state(0), button = $state({ width: 0, height: 0 }), slide = $state(0), finger = $state(false), flicker = $state(false);
+	let screen = $state<Page>(page(568, 260, 1)), fonts = $state(0), board = $state(0), button = $state({ width: 0, height: 0 }), pin = $state({ width: 0, height: 0 }), slide = $state(0), finger = $state(false), flicker = $state(false);
 
 	const em = $derived(lettering(screen)), big = $derived(signing(screen));
 	const written = (size: number, family: string): Letters => { fonts; const { dot } = screen, font = `700 ${size}px ${family}`; return { size: size / dot, wide: (text) => { pen.font = font; return pen.measureText(text).width / dot; } }; };
 	const letters = $derived(written(em, FONT)), signs = $derived(written(big, SIGNS));
 	const trouble = $derived(troubled(game.line, game.alerts));
 	const showing = $derived<Showing>({ up: map.up, home: game.home, lit: new Set(game.save.lit), camp: game.save.camp?.at.station ?? null, trouble });
-	/** What the names keep clear of. */
-	const busy = $derived.by((): Box[] => { const { dot } = screen; return [{ x: 0, y: 0, w: screen.left + 4 + button.width / dot, h: screen.top + 4 + button.height / dot }]; });
-	const shape = $derived(map.up ? close(system, screen, map.up, letters, game.home, screen.height - screen.bottom - (board ? board / screen.dot + 4 : 0), slide) : whole(system, screen));
+	/** What the names and the signs keep clear of. */
+	const busy = $derived.by((): Box[] => { const { dot } = screen; return [{ x: 0, y: 0, w: screen.left + 4 + button.width / dot, h: screen.top + 4 + button.height / dot }, ...(game.posted.length ? [{ x: screen.width - screen.right - 11 - pin.width / dot, y: screen.height - screen.bottom - 13 - pin.height / dot, w: 11 + pin.width / dot, h: 13 + pin.height / dot }] : [])]; });
+	const shape = $derived(map.up ? close(system, screen, map.up, letters, game.home, screen.height - screen.bottom - (board ? board / screen.dot + 4 : 0), slide, trouble) : whole(system, screen));
 	const layout = $derived(arrange(system, screen, shape, showing, letters, art, busy));
 
 	/** Stepping from one view to the other. */
@@ -32,8 +32,8 @@
 			const at = map.turned(Math.max(0, now - began));
 			if (at === null || !from || !canvas) { moving = false; return; }
 			const turned = turning(from, shape, at);
-			// A barrier goes by its station's name, and the names aren't up yet.
-			show(arrange(system, screen, turned, { ...showing, trouble: new Set() }, letters, art), true);
+			// A sign keeps clear of the names, and they aren't up yet.
+			show(arrange(system, screen, turned, { ...showing, trouble: new Map() }, letters, art), true);
 			step(began);
 		});
 	}
@@ -60,7 +60,9 @@
 
 	/** Keeps the picked stop on the screen, on a line too long for it. */
 	function follow() { const s = layout.stops.get(map.picked); if (s && shape.reach) slide = Math.min(shape.reach, Math.max(0, s.x + Math.min(slide, shape.reach) - (screen.left + screen.width - screen.right) / 2)); }
-	const choose = (id: string | null) => { game.look(() => map.choose(id)); follow(); };
+	/** Straight to a station with something wrong, and what it is. */
+	const find = (id: string) => { sheet = false; game.look(() => map.show(game.line.id, id)); follow(); };
+	const choose = (id: string | null) => { if (id && !map.up && trouble.has(id)) return find(id); game.look(() => map.choose(id)); follow(); };
 	/** The button stays where it was and says something else, so it gives up the focus. Otherwise the next Enter would be for it. */
 	const back = () => { finger = false; game.stepBack(); if (game.screen === 'map') wall.focus({ preventScroll: true }); };
 	const push = (dx: number, dy: number) => { (document.activeElement as HTMLElement | null)?.blur?.(); map.push(layout, dx, dy); follow(); };
@@ -95,7 +97,7 @@
 	const wrong = $derived(trouble.has(map.picked) ? game.trouble(map.picked) : null), card = $derived(map.reading && !moving ? { name: signed(system.names.get(map.picked)!, beside(layout, screen), signs.wide).join('\n'), text: says({ system, id: map.picked, lit: showing.lit.has(map.picked), trouble: wrong?.text ?? '' }), pays: wrong?.pays } : null);
 	const colors = (id: string) => { const [a, b] = system.runs.findLast((r) => r.stations.some((s) => s.id === id))!.line.colors; return `--a:${a};--b:${b}`; };
 	/** The name of whatever's being pointed at, on a sign that a finger doesn't cover. Up close the names are all there already. */
-	const sign = $derived.by(() => { const s = !moving && map.over && (!map.up || finger) ? layout.stops.get(map.over) : null, name = s && system.names.get(s.id)!; return s && { id: s.id, name: name!, ...held(s, name!, screen, signs.wide, busy) }; });
+	const sign = $derived.by(() => { const s = !moving && map.over && (!map.up || finger) ? layout.stops.get(map.over) : null, name = s && system.names.get(s.id)!; return s && { id: s.id, name: name!, ...held(s, name!, screen, signs.wide, [...busy, ...layout.marks.filter((m) => m.kind === 'trouble')]) }; });
 	/** What's been posted for her line, pinned up small where a card would be. She can take it down to read again. */
 	const pinned = $derived(game.posted.length > 0 && !card && !moving && (!map.up || map.up === game.line.id));
 	let sheet = $state(false);
@@ -131,8 +133,8 @@
 		</div>
 	{/if}
 	<div class={['card', layout.card === null && 'high']} aria-live="polite" style:left={layout.card === null ? null : `${Math.round(layout.card * screen.dot)}px`} style:max-width={layout.card === null ? `${Math.round(beside(layout, screen) * screen.dot)}px` : null}>{#if card}<h2 class="enamel" style={colors(map.picked)}>{card.name}</h2>{#if card.text}<p class={['paper', card.pays && 'pays']}>{card.text}{#if card.pays}<span class="pay"><Dots rows={art.things['pay-card']!.frames.whole!.rows} /><b>{card.pays}</b></span>{/if}</p>{/if}{/if}</div>
-	{#if pinned && !sheet}<button class="pin" style={colors(game.home)} onclick={() => (sheet = true)}><i></i><b>{game.line.name}</b><span>Service alerts</span></button>{/if}
-	{#if sheet}<NoticeSheet {art} dot={screen.dot} line={{ ...game.line, colors: system.runs.find((r) => r.line.id === game.line.id)!.line.colors }} posted={game.posted} recorded={game.recorded} close={() => (sheet = false)} />{/if}
+	{#if pinned && !sheet}<button class="pin" bind:offsetWidth={pin.width} bind:offsetHeight={pin.height} style={colors(game.home)} onclick={() => (sheet = true)}><i></i><b>{game.line.name}</b><span>Service alerts</span></button>{/if}
+	{#if sheet}<NoticeSheet {art} dot={screen.dot} line={{ ...game.line, colors: system.runs.find((r) => r.line.id === game.line.id)!.line.colors }} posted={game.posted} recorded={game.recorded} find={(id) => { find(id); wall.focus({ preventScroll: true }); }} close={() => (sheet = false)} />{/if}
 </div>
 
 <style>

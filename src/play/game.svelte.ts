@@ -375,7 +375,7 @@ export class Game extends Made {
 		const near = (i: number) => Math.abs(i - this.#at), paid = new Set<number>(), one = (a: LiveAlert, at: number | null): Posted => {
 			const first = at !== null && !paid.has(at);
 			if (first) paid.add(at);
-			return { id: at === null ? a.id : this.#mark(a, at), text: told(a), station: at === null ? null : this.line.stations[at]!.name, sign: about(a).sign, pays: first ? money(this.#pays(this.#stations[at]!)!) : null };
+			return { id: at === null ? a.id : this.#mark(a, at), text: told(a), station: at === null ? null : this.line.stations[at]!.name, at: at === null ? null : this.#stations[at]!, sign: about(a).sign, pays: first ? money(this.#pays(this.#stations[at]!)!) : null };
 		};
 		const lit = alerts.flatMap((a) => { const [at] = a.stations.filter((i) => this.save.lit.includes(this.#stations[i]!)).sort((a, b) => near(a) - near(b)); return at === undefined ? [] : [{ a, at }]; }).sort((a, b) => near(a.at) - near(b.at));
 		return [...lit.map(({ a, at }) => one(a, at)), ...alerts.filter((a) => !a.stations.length).map((a) => one(a, null))];
@@ -404,8 +404,10 @@ export class Game extends Made {
 	}
 	/** The card for a station on the map: what's wrong there, and what it's worth to her. */
 	trouble(id: string): { text: string; pays: string | null } | null {
-		const words = this.#troubleAt(id), pays = words ? this.#pays(id) : null, [first] = this.alerts.filter((a) => a.stations.includes(this.#stations.indexOf(id)));
-		return !words ? null : pays === null ? { text: `${words} ${this.content.shifts.alerts[first!.kind]!.text}`, pays } : { text: words, pays: money(pays) };
+		const here = this.alerts.filter((a) => a.stations.includes(this.#stations.indexOf(id))), pays = here.length ? this.#pays(id) : null;
+		if (!here.length) return null;
+		if (pays === null) return { text: `${this.#troubleAt(id)} ${this.content.shifts.alerts[here[0]!.kind]!.text}`, pays };
+		return { text: `${this.#troubleAt(id)}${here.length > 1 ? ` And ${here.length - 1} more.` : ''}`, pays: money(pays) };
 	}
 	/** The trouble, in words, before she gets to it: a stop away, or down the stairs here, or on the whole line. Anything farther off is on the map. */
 	get #warning(): string {

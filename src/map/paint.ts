@@ -112,8 +112,8 @@ export function paint(system: System, screen: Page, layout: Layout, look: Look, 
 	if (!look.moving) {
 		const gap = up ? Math.min(4, Math.max(0, Math.floor(Math.min(...names.filter((n) => n.side === 'right').flatMap((n, i, all) => (i ? [Math.abs(all[i - 1]!.y - n.y) - n.h] : []))) - 3))) : 4;
 		for (const n of names) if (n.lit) {
-			const s = stops.get(n.id)!, beside = n.side === 'right', after = marks.find((m) => m.kind === 'trouble' && m.station === n.id && m.x > n.x + n.w), top = beside ? n.y - 1 : Math.min(n.y - 1, s.y), bottom = beside ? n.y + n.h + 1 : Math.max(n.y + n.h + 2, s.y);
-			p.patch({ x: n.x - 4, y: top, w: (after ? after.x + after.w - n.x : n.w) + 8, h: bottom - top }, beside ? gap : 4);
+			const s = stops.get(n.id)!, beside = n.side === 'right', top = beside ? n.y - 1 : Math.min(n.y - 1, s.y), bottom = beside ? n.y + n.h + 1 : Math.max(n.y + n.h + 2, s.y);
+			p.patch({ x: n.x - 4, y: top, w: n.w + 8, h: bottom - top }, beside ? gap : 4);
 		}
 		for (const n of names) if (!n.lit) p.shade({ x: n.x - 3, y: n.y - 2, w: n.w + 6, h: n.h + 4 });
 	}
@@ -126,7 +126,7 @@ export function paint(system: System, screen: Page, layout: Layout, look: Look, 
 		p.path(points, wide, mine ? ink : up ? p.ink(darker) : p.ink(dark, darker)).path(points, wide - 2, up && !mine ? p.ink(dark, darker) : p.ink(bright, dark));
 		if (line.stripe && !up) p.path(points, 1, p.ink(palette.w!, palette.G!));
 	});
-	if (!look.moving) for (const n of notes) p.path(n.thread, 3, ink).path(n.thread, 1, p.ink(PAPER[0]));
+	for (const { thread } of [...(look.moving ? [] : notes), ...marks]) if (thread) p.path(thread, 3, ink).path(thread, 1, p.ink(PAPER[0]));
 	for (const s of stops.values()) {
 		const change = s.lines.size > 1;
 		if (!s.open) { if (change) p.path(s.places, 7, frame).path(s.places, 5, pale); continue; }

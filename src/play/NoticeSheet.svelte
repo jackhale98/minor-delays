@@ -3,15 +3,18 @@
 	import type { Art } from '../art/check.ts';
 	import { parts, type Posted } from './notice.ts';
 	/** The sheet pinned to the map: one the T would put up, with the pay taped on by somebody else. */
-	let { art, dot, line, posted, recorded, close }: { art: Art; dot: number; line: { id: string; name: string; colors: readonly string[] }; posted: Posted[]; /** The day they were recorded, for testing. */ recorded: string; close: () => void } = $props();
+	let { art, dot, line, posted, recorded, find, close }: { art: Art; dot: number; line: { id: string; name: string; colors: readonly string[] }; posted: Posted[]; /** The day they were recorded, for testing. */ recorded: string; /** Shows her a station on the map. */ find: (station: string) => void; close: () => void } = $props();
 	const signs = $derived(art.things['alert-signs']!.frames), card = $derived(art.things['pay-card']!.frames.whole!.rows), hands = $derived(art.tools.hands!.frames);
 </script>
+
+{#snippet row(p: Posted)}<span class="sign"><Dots rows={signs[p.sign]!.rows} /></span><span class="text">{#each parts(p, line.name) as { words, strong } (words)}{#if strong}<b>{words}</b>{:else}{words}{/if}{/each}</span>{#if p.pays}<span class="pay"><Dots rows={card} /><b>{p.pays}</b></span>{/if}{/snippet}
 
 <div class="over" style:--px="{dot}px" style:--a={line.colors[0]} style:--b={line.colors[1]}>
 	<section>
 		<i class="tape"></i><i class="tape right"></i>
 		<header><h2>{line.name}</h2><span>{recorded ? `Recorded ${recorded}` : 'Service alerts'}</span></header>
-		<ul>{#each posted as p (p.id)}<li><span class="sign"><Dots rows={signs[p.sign]!.rows} /></span><p>{#each parts(p, line.name) as { words, strong } (words)}{#if strong}<b>{words}</b>{:else}{words}{/if}{/each}</p>{#if p.pays}<span class="pay"><Dots rows={card} /><b>{p.pays}</b></span>{/if}</li>{/each}</ul>
+		<!-- One at a station is a button to see it on the map. A finger that's scrolling the sheet doesn't press it. -->
+		<ul>{#each posted as p (p.id)}<li>{#if p.at}<button class="row" onclick={() => find(p.at!)}>{@render row(p)}</button>{:else}<div class="row">{@render row(p)}</div>{/if}</li>{/each}</ul>
 		<a href="https://www.mbta.com/schedules/{line.id}/alerts" target="_blank" rel="noopener">The real ones are on mbta.com</a>
 		<span class="hand"><Dots rows={hands.left!.rows} /></span><span class="hand right"><Dots rows={hands.right!.rows} /></span>
 	</section>
@@ -27,9 +30,12 @@
 	header span{font-weight:700}
 	ul{list-style:none;margin:0;padding:0 calc(var(--px)*13);overflow:auto;touch-action:pan-y}
 	a{padding:.5em calc(var(--px)*13) .7em;color:#1d5fae;font-size:max(13px,.9em);line-height:1.2}
-	li{display:flex;align-items:center;gap:.8em;padding:.55em 0}
+	.row{display:flex;align-items:center;gap:.8em;width:100%;padding:.55em 0;text-align:left;color:inherit}
+	button.row:active{background:#e9dcae}
+	/* The same as the link at the bottom: somewhere to go. */
+	button .text b{color:#1d5fae;text-decoration:underline}
 	li+li{border-top:var(--px) solid #a7b0ae}
-	p{flex:1;font-size:max(13.5px,1.08em);line-height:1.22;text-wrap:balance}
+	.text{flex:1;font-size:max(13.5px,1.08em);line-height:1.22;text-wrap:balance}
 	.sign,.pay{flex:none;line-height:0}
 	.sign{width:calc(var(--px)*17)}
 	.pay{position:relative;width:calc(var(--px)*46);margin:calc(var(--px)*-2) 0}
