@@ -127,7 +127,7 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 | Fights for Government Center, Airport and Suffolk Downs | The owner has played them and says they work. They're made of parts now, and go in the game next |
 | Shuttle bus | Done. Its doors are the `doors` part, with a few settings that only a bus has |
 | 1. One system for parts | Being built. `doors`, `passes` and the three station fights have moved, and the recording is the same. Back Bay's fans are next |
-| 2. A page for looking at rooms | The page and the pictures are done. The bots come with step 1 |
+| 2. A page for looking at rooms | The page and the pictures are done. The bots keep out of the way of a part now. Ignoring it and using it aren't done |
 | 3. Smaller files | Not started |
 | 4. Cheaper drawings | Not started |
 | The other stations | Waiting for steps 1 and 2 |
