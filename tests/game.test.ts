@@ -3391,7 +3391,7 @@ describe('the switchboard, behind ?test', () => {
 		// And she still walks on with time to spare, from the far corner of the platform.
 		const { fight } = peek(game), { player, room } = fight!, doors = game.content.rooms[room]!.doors!;
 		Object.assign(player, { x: fight!.width - 8, y: direction ? fight!.top + 14 : fight!.bottom - 14 });
-		const way = () => { const far = doors.at(-1)! - player.x; for (const k of ['KeyA', 'KeyD']) game.controls.key(k, k === 'KeyA' ? far < -4 : far > 4); game.controls.key(direction ? 'KeyS' : 'KeyW', Math.abs(far) < 8); };
+		const way = () => { const far = doors.at(-1)! - player.x; for (const k of ['KeyA', 'KeyD']) game.controls.key(k, k === 'KeyA' ? far < -10.5 : far > 10.5); game.controls.key(direction ? 'KeyS' : 'KeyW', Math.abs(far) <= 10.5); };
 		await until(tend(game, () => { way(); return game.title.startsWith('Next stop'); }), 15);
 		expect(Date.now() - opened).toBeLessThan(9e3);
 	});
