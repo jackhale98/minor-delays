@@ -1,0 +1,33 @@
+# The same planter with nothing where the tree goes, for when there is one. A stand-in: the owner hasn't seen it.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 2
+hides 47
+
+[whole]
+............k....................k..............................................................
+..........kkekk................kkekk............................................................
+.........keyykek..............keyykek...........................................................
+....k.k...kyyek.........k.k....kyyek..........k.k........................................k.k....
+...kekek.keeEeek.......kekek..keeEeek........kekek......................................kekek...
+..keEeEekeEeEeEek.....keEeEekkeEeEeEek......keEeEek....................................keEeEek..
+.keeEeEeekkeEekk.kk.kkeeEeEeekkkeEyyk.kk.kkkeeEeEeekkk.kk.........................kk.kkeeEeEeek.
+..keooEekkeEEEekkeekeekeEooek.keEEyykkeekeekkeooEekkeekeek.......................keekeekeEooek..
+..kkooekkkkkkkkkeEEeEEekeookkkkkkkkkkeEEeEEekkooekkeEEeEEekkkkkkkkkkkkkkkkkkkkkkkeEEeEEekeookk..
+.kbbbbbbbbbbbbbbbeEEEebbbbbbbbbbbbbbbbeEEEebbbbbbbbbeEEEebbbbbbbbbbbbbbbbbbbbbbbbbeEEEebbbbbbbk.
+.kbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbk.
+kcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccck
+kccBcccccccccccccccccccccccccccccBccccccccccccccccccccccccccccccBcccccccccccccccccccccccccccccBk
+kccBCCCCCCCCCCCCCCCCCCCCCCCCCCCccBCCCCCCCCCCCCCCCCCCCCCCCCCCCCccBCCCCCCCCCCCCCCCCCCCCCCCCCCCccBk
+kccBCCCCCCCCCCCCCCCCCCCCCCCCCCCccBCCCCCCCCCCCCCCCCCCCCCCCCCCCCccBCCCCCCCCCCCCCCCCCCCCCCCCCCCccBk
+kccBCCCCCCCCCCCCCCCCCCCCCCCCCCCccBCCCCCCCCCCCCCCCCCCCCCCCCCCCCccBCCCCCCCCCCCCCCCCCCCCCCCCCCCccBk
+kccBCCCCCCCCCCCCCCCCCCCCCCCCCCCccBCCCCCCCCCCCCCCCCCCCCCCCCCCCCccBCCCCCCCCCCCCCCCCCCCCCCCCCCCccBk
+kccBBBBBBBBBBBBBBBBBBBBBBBBBBBBccBBBBBBBBBBBBBBBBBBBBBBBBBBBBBccBBBBBBBBBBBBBBBBBBBBBBBBBBBBccBk
+kccBCCCCCCCCCCCCCCCCCCCCCCCCCCCccBCCCCCCCCCCCCCCCCCCCCCCCCCCCCccBCCCCCCCCCCCCCCCCCCCCCCCCCCCccBk
+kccBCCCCCCCCCCCCCCCCCCCCCCCCCCCccBCCCCCCCCCCCCCCCCCCCCCCCCCCCCccBCCCCCCCCCCCCCCCCCCCCCCCCCCCccBk
+kccBCCCCCCCCCCCCCCCCCCCCCCCCCCCccBCCCCCCCCCCCCCCCCCCCCCCCCCCCCccBCCCCCCCCCCCCCCCCCCCCCCCCCCCccBk
+kccBCCCCCCCCCCCCCCCCCCCCCCCCCCCccBCCCCCCCCCCCCCCCCCCCCCCCCCCCCccBCCCCCCCCCCCCCCCCCCCCCCCCCCCccBk
+kccBBBBBBBBBBBBBBBBBBBBBBBBBBBBccBBBBBBBBBBBBBBBBBBBBBBBBBBBBBccBBBBBBBBBBBBBBBBBBBBBBBBBBBBccBk
+.kkkkBBBBBBkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkBBBBBBkkk.
+....kBBBBBBk.........................................................................kBBBBBBk...
+.....kkkkkk...........................................................................kkkkkk....
