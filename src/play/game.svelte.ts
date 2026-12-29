@@ -68,6 +68,8 @@ const LONG = 10 * 6e4;
 const HOUR = 60 * 6e4;
 /** How long she stands still with nothing going on before anybody tells her anything, in seconds. */
 const STILL = 0.8;
+/** Seconds between the lights being on and being told so. It's time to see it. */
+const SINKS = 1.2;
 /** A skip won't reach a train later than this, in milliseconds. It's a wait and not a night. */
 const FAR = HOUR;
 /** How long the music makes way for the brakes, from the first beep, in seconds. */
@@ -401,6 +403,8 @@ export class Game extends Made {
 	}
 	/** How long she's stood somewhere lit with nothing going on, in seconds. */
 	#rest = 0;
+	/** How long until she's told what she's done, once the lights are on. */
+	#sinks = 0;
 	/** Anything she hasn't been told about, once she's standing still on a platform with the lights on, no train in and no hammer in her hand. */
 	#tellHer(): void {
 		const { run } = this.#shift!, fight = run.fight!, { told } = this.save.alerts;
@@ -691,7 +695,7 @@ export class Game extends Made {
 		if (this.#shown === 'fire') this.hint = dry ? HINTS.fire : '';
 		if (fight.calm) this.#pass();
 		if (run.phase === 'fight' && fight === before) this.#tellHer();
-		if (run.phase === 'fight') { if (fight !== before) { this.#entered(before.over === 'steady'); if (before.over === 'lit') this.#cleared(); } }
+		if (run.phase === 'fight') { if (fight !== before) { this.#entered(before.over === 'steady'); if (before.over === 'lit') { this.#rest = -Infinity; this.#sinks = SINKS; } } else if (this.#sinks > 0 && (this.#sinks -= STEP) <= 0) this.#cleared(); }
 		else if (run.phase === 'boarding') this.#board();
 		else if (run.phase === 'choose') this.#offer();
 		else if (run.phase === 'fork') this.#fork();
@@ -1078,7 +1082,7 @@ export class Game extends Made {
 		this.#switches = null;
 		this.switchable = false;
 		this.#rowsAt = -Infinity;
-		this.#rest = 0;
+		this.#rest = this.#sinks = 0;
 		this.#exits = { down: false, up: false };
 		Object.assign(this, { board: [], cars: [], beside: '', closed: false, first: '', title: '', message: '', news: '', skippable: [], progress: 0 });
 		this.#forget();
@@ -1407,8 +1411,7 @@ export class Game extends Made {
 	}
 	/** The lights have just come on somewhere. */
 	#cleared(): void {
-		const { here } = this.#shift!;
-		this.here = this.#name(here);
+		this.here = this.#name(this.#shift!.here);
 		this.#stop('lit');
 		// She has a look round first. Nobody tells her anything until she's been somewhere.
 		this.#rest = -Infinity;

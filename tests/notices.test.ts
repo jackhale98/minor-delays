@@ -135,8 +135,9 @@ describe('at a lit station that has one', () => {
 	});
 	test('walking to a train at either edge, right past it, never starts the fight', () => {
 		for (const edge of ['doors', 'below'] as const) {
-			const s = out([lift]), { back } = s.run.fight!, door = fightContent.rooms[s.run.fight!.room]!.doors![0]!;
-			Object.assign(s.run.fight!.player, { x: back!.x - 20, y: back!.y });
+			const s = out([lift]), { back } = s.run.fight!, door = [...fightContent.rooms[s.run.fight!.room]!.doors!].sort((a, b) => Math.abs(a - back!.x) - Math.abs(b - back!.x))[0]!;
+			// From the far side of it, and round the front.
+			Object.assign(s.run.fight!.player, { x: back!.x + Math.sign(back!.x - door) * 20, y: back!.y + 24 });
 			for (let i = 0; i < 600 && s.run.phase === 'fight'; i++) {
 				const p = s.run.fight!.player, across = Math.abs(p.x - door) > 4;
 				expect(s.run.fight!.kind).toBe('stop');

@@ -9,8 +9,8 @@ import { bring, farOut, mix, nest, swell, wave } from './growth.ts';
 import { clamp, gift, wake } from './hits.ts';
 import { between, pick, random, settled } from './random.ts';
 import { real } from './shop.ts';
-import { place } from './surroundings.ts';
-import type { Camp, From, Input, Log, Run, Sim, Track } from './state.ts';
+import { keepOut, place, WALL } from './surroundings.ts';
+import type { Camp, From, Input, Log, Player, Run, Sim, Track } from './state.ts';
 import { ahead, lay, minutesFrom, platformOf, type Rails, stand, trackOf } from './track.ts';
 
 /** How many cells of health she has before any powers, and before anything she's bought. */
@@ -431,19 +431,20 @@ export class Shift {
 		run.cleared.push(this.here);
 		// Whatever was posted here went with the rest.
 		fix(run, this.here);
-		if (this.here !== run.home) return this.#rest();
+		const { x, y, face } = run.fight!.player;
+		// It's the same place with the lights on, so she's where she was.
+		if (this.here !== run.home) return this.#rest({ x, y, face });
 		// Home, and hers from now on.
-		const { x, y } = run.fight!.player;
 		run.health = run.full;
 		enter(this.content, run, this.#room('home'), this.here, { nextWave: 5 });
-		Object.assign(run.fight!.player, { x, y });
+		Object.assign(run.fight!.player, { x, y, face });
 	}
 	/** The growth's out of there, and she's where she was. What it was in is still there, for as long as she is. */
 	#steady(): void {
 		const { x, y, face } = this.run.fight!.player, back = this.run.fight!.back!;
-		this.#rest();
+		this.#rest({ x, y, face });
 		if (back.thing) place(this.#sim, back.thing, back.x, back.y);
-		Object.assign(this.run.fight!.player, { x, y, face, safe: 1 });
+		this.run.fight!.player.safe = 1;
 	}
 	/** On a lit platform: whether the growth's back, and where. Nothing happens until she goes to it. */
 	#back(): void {
@@ -462,7 +463,8 @@ export class Shift {
 		Object.assign(s.fight.player, { x, y, face, safe: 1 });
 		wave(s, swell(s));
 	}
-	#rest(): void {
+	/** Somewhere lit. `from` is where she is, if she's here already, and she's kept clear of whatever wasn't there in the dark. */
+	#rest(from?: Pick<Player, 'x' | 'y' | 'face'>): void {
 		const { run } = this;
 		run.train = null;
 		run.phase = 'fight';
@@ -470,10 +472,12 @@ export class Shift {
 		if (this.#below) {
 			fight.things = fight.things.filter((t) => t.kind !== this.#track.places[this.here]!.madeOf.page);
 			place(s, this.content.beyond[this.here]!.door, down!.x, down!.y);
-			return this.#back();
+		} else {
+			if (keep && spare) place(s, this.content.keeps[keep]!.thing!, spare.x, spare.y);
+			if (tool && lies) place(s, this.content.tools[tool]!.thing!, lies.x, lies.y);
 		}
-		if (keep && spare) place(s, this.content.keeps[keep]!.thing!, spare.x, spare.y);
-		if (tool && lies) place(s, this.content.tools[tool]!.thing!, lies.x, lies.y);
+		Object.assign(fight.player, from ? { x: clamp(from.x, WALL, fight.width - WALL), y: clamp(from.y, fight.top, fight.bottom), face: from.face } : this.content.rooms[fight.room]!.start);
+		keepOut(s, fight.player, 4);
 		this.#back();
 	}
 	/** Leaves it there and goes home, which costs as much as going down. */

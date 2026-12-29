@@ -407,14 +407,14 @@ describe('with a track along each edge of a platform', () => {
 		expect(s.run.fight!.below).toBeUndefined();
 	});
 	test('home leaves the way to every door open, at both edges, with any of its pieces up', () => {
-		const every = pieces(content).reduce<string[][]>((ways, b) => [...ways, ...ways.map((w) => [...w, b.id])], [[]]), step = 4;
+		const every = pieces(content).reduce<string[][]>((ways, b) => [...ways, ...ways.map((w) => [...w, b.id])], [[]]), step = 4, doors = content.rooms.home!.doors!;
 		for (const built of every) for (const lights of [true, false]) {
 			const { fight } = set(RIDDEN, { built, lights }).run, f = fight!;
 			const free = (x: number, y: number) => x >= 10 && x <= f.width - 10 && y >= f.top + 4 && y <= f.bottom - 1 && f.things.every((t) => (t.box ? x < t.box[0] - 4 || x > t.box[2] + 4 || y < t.box[1] - 4 || y > t.box[3] + 4 : !content.things[t.kind]!.solid || Math.hypot(t.x - x, t.y - y) >= t.size + 4));
-			const been = new Set<string>(), next = [[Math.round(DOOR[0]! / step) * step, Math.round((f.bottom - 14) / step) * step] as [number, number]];
+			const been = new Set<string>(), next = [[Math.round(doors[0]! / step) * step, Math.round((f.bottom - 14) / step) * step] as [number, number]];
 			for (let to; (to = next.pop());) { const [x, y] = to; if (been.has(`${x},${y}`) || !free(x, y)) continue; been.add(`${x},${y}`); next.push([x + step, y], [x - step, y], [x, y + step], [x, y - step]); }
 			const gets = (door: number, y: number) => [...been].some((at) => { const [x, py] = at.split(',').map(Number) as [number, number]; return Math.abs(x - door) < 10 && Math.abs(py - y) <= step; });
-			for (const door of DOOR) for (const edge of [f.top + 4, f.bottom - 1]) expect(gets(door, edge), `${built} ${door} ${edge}`).toBe(true);
+			for (const door of doors) for (const edge of [f.top + 4, f.bottom - 1]) expect(gets(door, edge), `${built} ${door} ${edge}`).toBe(true);
 		}
 	});
 
