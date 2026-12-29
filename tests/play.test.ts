@@ -59,6 +59,12 @@ describe('trains at the platform', () => {
 		expect(trains.waiting.map((r) => r.trip)).toEqual(['b']);
 		expect(run(trains, rows, 9, 60).map(([what]) => what)).toEqual(['open', 'closing', 'coming', 'open', 'closing']);
 	});
+	test('how long until one\'s doors open is right for each, held outside or not', () => {
+		const trains = new PlatformTrains(() => ({ ahead: 466, behind: 466 * 2 })), rows = [row('a', T0 + 10e3), row('b', T0 + 12e3), row('c', T0 + 14e3)], said = rows.map((): number[] => []), opened: Record<string, number> = {};
+		for (let t = 0; t < 90; t += 1 / 60) { const now = T0 + t * 1e3, what = trains.step(1 / 60, now, rows.filter((r) => r.at >= now)); if (what === 'open') opened[trains.row!.trip] = t; for (const [i, r] of rows.entries()) if (!(r.trip in opened) && (r === rows[0] || trains.waiting.includes(r) || r === trains.row)) said[i]!.push(t + trains.until(r, now)); }
+		expect(Object.keys(opened)).toEqual(['a', 'b', 'c']);
+		for (const [i, r] of rows.entries()) { expect(said[i]!.length).toBeGreaterThan(300); for (const at of said[i]!) expect(Math.abs(at - opened[r.trip]!)).toBeLessThan(0.3); }
+	});
 	test('a train that\'s been doesn\'t come back, whatever the feed says or calls it', () => {
 		const trains = new PlatformTrains(), first = { ...row('a', T0 + 5e3), live: false };
 		expect(trains.came(first)).toBe(false);

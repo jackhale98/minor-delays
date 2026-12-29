@@ -1,5 +1,5 @@
 import type { Line, Timetable } from '../content/types.ts';
-import { begin, type Board, type Clack, cleared, type Light, putAway, step, type Stretch, type Switchboard } from '../rules/switchboard.ts';
+import { begin, type Board, type Clack, cleared, keeps, type Kept, type Light, putAway, step, type Stretch, type Switchboard } from '../rules/switchboard.ts';
 import { board } from '../trains/board.ts';
 import { scheduled } from '../trains/timetable.ts';
 import type { BoardRow, LiveTrip } from '../trains/types.ts';
@@ -49,19 +49,26 @@ export function since(line: Line, out: readonly Lamp[]): number[] {
 	return stretches(line).map(([a, b]) => Math.min(AGES, ...out.filter((l) => !l.parked && (l.direction ? l.on >= b : l.on < a)).map((l) => (l.direction ? along(l) - minutes[b]! : minutes[a]! - along(l)))));
 }
 
+/** The wait she's on, as it's kept on the device: at which station, when that was, how much she's been given there, and the board. */
+export interface Wait { at: string; when: number; paid: number; board: Kept }
+
 /** The switchboard while she's at one platform. It's put away and taken out again as it was, and the trains move on meanwhile. */
 export class Switches {
 	readonly line: Stretch[];
 	readonly state: Switchboard;
 	lamps: Lamp[] = [];
-	/** What the train she's waiting for is known by, and how long until the board's put away for it. Until she picks one it's whichever comes first. */
+	/** What the train she's waiting for is known by, and how long until its doors open. Until she picks one it's whichever comes first. */
 	mine: string | null = null; left = Infinity;
-	since: number[] = []; #cut: number | undefined; #choose: number | undefined;
+	since: number[] = []; #choose: number | undefined;
+	/** The switches she's tapped, in order. Two fingers can come down at once, and each goes in its turn. */
+	#cuts: number[] = [];
+	/** All that's happened since the screen last looked. A slow phone draws every other step, or fewer, and has to show the ones between too. */
+	#news: Clack[] = [];
 	/** What each train's known by on the board, which goes on after it's been. */
 	#known = new Map<string, string>();
 	/** How full each train is, once anyone's asked. It doesn't change. */
 	#full = new Map<string, BoardRow['load']>();
-	constructor(private on: Line, private here: number, seed: number, readonly board: Board, row = 0) { this.line = stretches(on); this.state = begin(seed, this.line.length, row); }
+	constructor(private on: Line, private here: number, seed: number, readonly board: Board, row = 0, was?: Kept) { this.line = stretches(on); this.state = begin(seed, this.line.length, row, was); }
 	/** Where the trains are now. */
 	see(timetable: Timetable, now: number, live: LiveTrip[] | null, rows: readonly BoardRow[]): void {
 		const { on } = this, last = on.stations.length - 1;
@@ -76,16 +83,20 @@ export class Switches {
 		for (const l of this.lamps) if (l.row) this.#known.set(l.trip, l.id); else l.id = this.#known.get(l.trip) ?? l.id;
 		this.since = since(on, this.lamps);
 	}
-	cut(on: number): void { this.#cut = on; }
+	cut(on: number): void { this.#cuts.push(on); }
 	choose(which: number): void { this.#choose = which; }
 	step(dt: number): Clack[] {
-		step(this.state, this.line, this.board, { mine: this.mine === null ? null : { id: this.mine, left: this.left }, lights: this.lamps, since: this.since, cut: this.#cut, choose: this.#choose }, dt);
+		step(this.state, this.line, this.board, { mine: this.mine === null ? null : { id: this.mine, left: this.left }, lights: this.lamps, since: this.since, cut: this.#cuts.shift(), choose: this.#choose }, dt);
 		this.left -= dt;
-		this.#cut = this.#choose = undefined;
+		this.#choose = undefined;
+		this.#news.push(...this.state.happened);
 		return this.state.happened;
 	}
-	/** Put away, by her, or because her train `comes`. */
-	putAway(comes: boolean): Clack[] { putAway(this.state, this.board, comes); return this.state.happened; }
+	/** Everything there is to draw since the last time, once each. */
+	news(): Clack[] { const all = this.#news; this.#news = []; return all; }
+	putAway(why: Parameters<typeof putAway>[2]): Clack[] { putAway(this.state, this.board, why); this.#cuts = []; this.#news.push(...this.state.happened); return this.state.happened; }
+	/** What there is to keep of it. */
+	get kept(): Kept { return keeps(this.state); }
 	/** How much of the growth on a train she's got off it, from 0 to 1. */
 	cleared(row: BoardRow): number { return cleared(this.state.trains[row.service]); }
 }
