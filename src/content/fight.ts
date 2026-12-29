@@ -76,7 +76,8 @@ const breaking = parts<Breaking>({
 const way = expected('1 or -1', (v) => v === 1 || v === -1), box = list(amount, 4);
 const arena = parts<ArenaPart>({
 	circles: { thing: word, around: box, way, speed: more, long: more, wide: more, warns: more, damage: more, flings: more, harm: more, slows: some },
-	carries: { box, way, speed: more, trips: more }
+	carries: { box, way, speed: more, trips: more },
+	laps: { around: box, way, speed: more, wide: more, warns: more, damage: more, down: more, peels: more, loose: more }
 });
 const twisting = parts<TwistPart>({ leave: { leaves: word, size: more, lasts: more, every: more }, short: {}, 'let-out': { health: share } });
 const worth = parts<Worth>({ cents: { from: more, to: more, perMinute: amount }, zone: { zones: list(word, 1), every: more, luck: share } });
@@ -148,8 +149,8 @@ const reaches = (c: FightContent, from: string, to: string, seen: string[] = [])
 const BESIDE = 40;
 /** What's wrong with one part of what a place does of its own accord. */
 function arenaProblems(c: FightContent, r: Room, part: ArenaPart): string[] {
-	const [left, top, right, bottom] = part.do === 'carries' ? part.box : part.around, clear = 8, there = [...(r.start ? [{ ...r.start, what: 'where she starts' }] : []), ...(r.nests?.at ?? []).map((n) => ({ ...n, what: 'a nest' }))];
-	if (left >= right || top >= bottom) return [`${part.do === 'carries' ? 'its belt' : `the way round its ${part.thing} takes`} is left, top, right and bottom, in that order.`];
+	const [left, top, right, bottom] = part.do === 'carries' ? part.box : part.around, what = part.do === 'circles' ? part.thing : 'track', clear = 8, there = [...(r.start ? [{ ...r.start, what: 'where she starts' }] : []), ...(r.nests?.at ?? []).map((n) => ({ ...n, what: 'a nest' }))];
+	if (left >= right || top >= bottom) return [`${part.do === 'carries' ? 'its belt' : `the way round its ${what} takes`} is left, top, right and bottom, in that order.`];
 	if (part.do === 'carries') {
 		const on = (at: { x: number; y: number }, size = 0) => at.x > left - size && at.x < right + size && at.y > top - size && at.y < bottom + size;
 		return [
@@ -161,8 +162,8 @@ function arenaProblems(c: FightContent, r: Room, part: ArenaPart): string[] {
 	}
 	const deep = part.wide / 2 / TILT;
 	return [
-		...(left < part.wide / 2 || right > r.width - part.wide / 2 || top - deep < r.top || bottom + deep > r.bottom ? [`its ${part.thing} runs off the floor.`] : []),
-		...there.filter((at) => Course.of(part.around).near(at).off < part.wide / 2 + clear).map(({ what }) => `${what} is in the way of its ${part.thing}.`)
+		...(left < part.wide / 2 || right > r.width - part.wide / 2 || top - deep < r.top || bottom + deep > r.bottom ? [`its ${what} runs off the floor.`] : []),
+		...there.filter((at) => Course.of(part.around).near(at).off < part.wide / 2 + clear).map((at) => `${at.what} is in the way of its ${what}.`)
 	];
 }
 

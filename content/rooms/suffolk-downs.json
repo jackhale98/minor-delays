@@ -1,0 +1,15 @@
+{
+  "kind": "station",
+  "at": "place-sdmnl",
+  "hidden": true,
+  "width": 600,
+  "top": 66,
+  "bottom": 174,
+  "dark": 0.52,
+  "start": { "x": 300, "y": 120 },
+  "nests": { "enemy": "nest", "from": [0, 0, 5, 11], "every": 2.6, "perMinute": 5, "at": [{ "x": 30, "y": 120 }, { "x": 570, "y": 120 }, { "x": 200, "y": 120 }, { "x": 400, "y": 120 }] },
+  "arena": [
+    { "do": "laps", "around": [72, 82, 528, 158], "way": 1, "speed": 95, "wide": 24, "warns": 2, "damage": 3, "down": 1.6, "peels": 4, "loose": 5 }
+  ],
+  "things": []
+}

@@ -61,6 +61,8 @@ export interface Growth {
 	held: number;
 	/** Something's sent it flying: what it does to itself when it lands, and to anything rooted it lands on. */
 	flung?: { damage: number; harm: number };
+	/** Running laps: how far round it is, its health a moment ago, and for how many seconds. `loose` is how many more seconds it isn't, and goes for her instead. */
+	lap?: { far: number; health: number; ran: number }; loose?: number;
 	/** Going around whatever held it up: which thing it's at the edge of now, which way around, how close it has to get before that counts as past it, and for how long so far. `over` is climbing over it instead, because there was no way around. */
 	round?: { thing: number; way: 1 | -1; within: number; spent: number; over: boolean };
 }
@@ -125,14 +127,16 @@ export type Happened =
 	| { type: 'knock' | 'built'; build: string; x: number; y: number }
 	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'steady' | 'rise' | 'down' | 'found' | 'open' | 'overhead'
 		/** Something on rails says it's coming. */
-		| 'gong'; x: number; y: number };
+		| 'gong'
+		/** A pack of growth is about to run through where she is. */
+		| 'drum'; x: number; y: number };
 
 export type Outcome = 'arrived' | 'lit' | 'steady' | 'down' | 'walked-down' | 'walked-up' | 'boarded' | 'through' | 'cleared';
 
 /** What a stretch of the line is like: what its rooms are made of, what each kind of growth has on, and how often each twist turns up. */
 export interface Here { open: boolean; madeOf: Record<string, string>; wears: Record<string, string | Worn>; twists: Record<string, number> }
 
-/** One part of what a place does of its own accord: how far along it is, what it hit a moment ago, and whether she's been told it's coming. */
+/** One part of what a place does of its own accord: how far along it is, or how long until it does the next thing, what it hit a moment ago, and whether she's been told it's coming. */
 export interface ArenaHere { part: ArenaPart; at: number; hit: { id: number; wait: number }[]; told: boolean }
 
 export interface Fight extends Pick<Here, 'wears' | 'twists'> {

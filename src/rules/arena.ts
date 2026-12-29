@@ -1,8 +1,8 @@
 import type { ArenaPart, Box } from './content.ts';
 import { aloft } from './habits.ts';
-import { apart, hit, hurt, say } from './hits.ts';
+import { apart, clamp, hit, hurt, say } from './hits.ts';
 import type { ArenaHere, Growth, Sim } from './state.ts';
-import { TILT } from './surroundings.ts';
+import { inside, TILT } from './surroundings.ts';
 
 // What makes one station's fight different from another's. A room's file lists the parts, and whatever a part does to her it does to the
 // growth. A part that comes and goes says how long it `warns`. A new one goes in the table at the end, in ArenaPart, and in what draws them.
@@ -46,6 +46,12 @@ export class Course {
 	}
 }
 
+/** Somewhere to one side of a way round: the right-hand side of it going along the top, so inside it, when `off` is above 0. */
+export function beside(c: Course, far: number, off: number): At {
+	const { x, y, dx, dy } = c.at(far), d = Math.hypot(dx, dy * TILT) || 1;
+	return { x: x - dy * TILT / d * off, y: y + dx / d * off / TILT };
+}
+
 type Part<K extends ArenaPart['do']> = Extract<ArenaPart, { do: K }>;
 type Here<K extends ArenaPart['do']> = ArenaHere & { part: Part<K> };
 
@@ -84,6 +90,39 @@ function land(s: Sim): void {
 	}
 }
 
+/** How growth keeps together on a track: how far apart they like to be, how much quicker one runs that's been left behind, and how much slower the one in front does. */
+const PACK = { apart: 13, near: 34, behind: 1.4, front: 0.8 };
+/** How far ahead of it growth on a track looks, how far off it cuts across to her, how quickly it gets to a track, and how long it has to have been running before anything trips it. Without that, a heap of it would never get up. */
+const RUN = { looks: 20, cuts: 130, joins: 0.8, steady: 0.6 };
+const track = (fight: Sim['fight']) => fight.arena.find((h): h is Here<'laps'> => h.part.do === 'laps');
+/** Which side of the middle of a way round somewhere is, and how far, the way `beside` has it. */
+function sideOf(c: Course, far: number, at: At): number { const on = c.at(far), d = Math.hypot(on.dx, on.dy * TILT) || 1; return (-(at.x - on.x) * on.dy * TILT + (at.y - on.y) * TILT * on.dx) / d; }
+/** Where growth steps if it's running laps, or on its way to. Null if it's doing whatever it usually does. */
+export function stride(s: Sim, e: Growth, dt: number): [number, number] | null {
+	const here = track(s.fight), { rooted, size } = s.content.enemies[e.kind]!, p = s.fight.player;
+	if (!here || rooted || e.stage > 0) return null;
+	if (e.loose && (e.loose -= dt) > 0) return null;
+	const { part } = here, c = Course.of(part.around), { far, off } = c.near(e), room = part.wide / 2 - size / 2;
+	let pace = part.speed * RUN.joins, side = ((e.id * 7) % 5 - 2) / 2 * room;
+	if (off < part.wide / 2 + 3) {
+		e.lap = { far, health: e.lap?.health ?? e.health, ran: (e.lap?.ran ?? 0) + dt };
+		const ahead = Math.min(...s.fight.growth.map((o) => (o !== e && o.lap && o.stun <= 0 ? c.wrap((o.lap.far - far) * part.way) : Infinity)));
+		pace = part.speed * (ahead === Infinity ? 1 : ahead > c.length / 2 ? PACK.front : ahead > PACK.near ? PACK.behind : ahead < PACK.apart ? 0.95 : 1);
+		// She's on the track, and there's time to get to her side of it.
+		const her = c.near(p);
+		if (her.off < part.wide / 2 + 5 && c.wrap((her.far - far) * part.way) < RUN.cuts) side = clamp(sideOf(c, her.far, p), -room, room);
+	} else e.lap = undefined;
+	const to = beside(c, far + RUN.looks * part.way, side), x = to.x - e.x, y = to.y - e.y, d = Math.hypot(x, y * TILT) || 1;
+	return [x / d * pace, y / d * pace];
+}
+/** Over it goes, and slides. It's in the way until it's up. */
+function fall(s: Sim, e: Growth, part: Part<'laps'>): void {
+	const on = Course.of(part.around).at(e.lap!.far);
+	Object.assign(e, { lap: undefined, loose: 0, stun: Math.max(e.stun, part.down), vx: on.dx * part.way * part.speed, vy: on.dy * part.way * part.speed });
+	say(s, { type: 'slam', id: e.id, kind: e.kind, x: e.x, y: e.y });
+	hit(s, e, part.damage, { place: true });
+}
+
 /** What each part does in a moment. */
 const PARTS: { [K in ArenaPart['do']]: (s: Sim, here: Here<K>, dt: number) => void } = {
 	circles(s, here, dt) {
@@ -117,6 +156,26 @@ const PARTS: { [K in ArenaPart['do']]: (s: Sim, here: Here<K>, dt: number) => vo
 			// Off the end of it, onto a floor that isn't moving.
 			if (way > 0 ? e.x > box[2] : e.x < box[0]) e.stun = Math.max(e.stun, trips);
 		}
+	},
+	laps(s, here, dt) {
+		const { part } = here, { fight, content } = s, p = fight.player, c = Course.of(part.around), size = (e: Growth) => content.enemies[e.kind]!.size;
+		for (const e of [...fight.growth]) {
+			if (!e.lap || e.health <= 0) continue;
+			const { far, health, ran } = e.lap, ahead = (o: At) => { const n = c.wrap((c.near(o).far - far) * part.way); return n < c.length / 2; };
+			const over = e.stun > 0 || ran > RUN.steady && (e.health < health
+				|| fight.growth.some((o) => o !== e && o.stun > 0 && !o.lap && !aloft(s, o) && apart(o, e) < (size(o) + size(e)) * 0.9 && ahead(o))
+				|| (fight.bait && apart(fight.bait, e) < size(e) + 4)
+				|| fight.things.some((t) => { const { solid, wet } = content.things[t.kind]!; return (solid ? apart(t, e) < t.size + size(e) + 2 : wet && !content.enemies[e.kind]!.swims && inside(t, e)); }));
+			if (over) fall(s, e, part); else e.lap.health = e.health;
+		}
+		const running = fight.growth.filter((e) => e.lap && e.stun <= 0), her = c.near(p), soon = (e: Growth) => c.wrap((her.far - e.lap!.far) * part.way) / part.speed;
+		if ((here.at -= dt) <= 0) {
+			const e = running.filter((e) => apart(e, p) < 100).sort((a, b) => apart(a, p) - apart(b, p))[0];
+			if (e) { Object.assign(e, { lap: undefined, loose: part.loose }); here.at = part.peels; }
+		}
+		const coming = her.off < part.wide / 2 + 6 && running.some((e) => e.lap && soon(e) < part.warns);
+		if (coming && !here.told) say(s, { type: 'drum', x: p.x, y: p.y });
+		here.told = coming;
 	}
 };
 
@@ -126,7 +185,7 @@ export function arena(s: Sim, dt: number): void {
 	for (const here of s.fight.arena) (PARTS[here.part.do] as (s: Sim, here: ArenaHere, dt: number) => void)(s, here, dt);
 }
 /** The parts of a room, as it's when she comes in. */
-export const begin = (parts: readonly ArenaPart[] = []): ArenaHere[] => parts.map((part) => ({ part, at: part.do === 'circles' ? Course.of(part.around).length / 2 : 0, hit: [], told: false }));
+export const begin = (parts: readonly ArenaPart[] = []): ArenaHere[] => parts.map((part) => ({ part, at: part.do === 'circles' ? Course.of(part.around).length / 2 : part.do === 'laps' ? part.peels : 0, hit: [], told: false }));
 /** How much of its pace growth has where it is. */
 export function pace({ fight }: Pick<Sim, 'fight'>, e: At): number {
 	let share = 1;

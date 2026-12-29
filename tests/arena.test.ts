@@ -8,7 +8,7 @@ import { STEP } from '../src/rules/fight.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import type { ArenaHere, Growth } from '../src/rules/state.ts';
 import { TILT } from '../src/rules/surroundings.ts';
-import { did, f, LINES, put, RIVET, run, start, stations, STILL } from './rules.ts';
+import { did, f, LINES, put, RIVET, run, start, stations, STILL, thing } from './rules.ts';
 
 // What the stations with a fight of their own do. They're only behind ?test for now.
 
@@ -181,6 +181,88 @@ describe('a belt in the floor', () => {
 		for (const o of [f(s).bait!, f(s).hearts[0]!]) expect(Math.abs((o.x - on.x) * part.way - part.speed / 2)).toBeLessThan(2);
 	});
 	test('it ends well before the wall', () => { for (const p of at('carries').room.arena!) if (p.do === 'carries') { expect(p.box[0]).toBeGreaterThanOrEqual(40); expect(at('carries').room.width - p.box[2]).toBeGreaterThanOrEqual(40); } });
+});
+
+describe('growth that runs laps', () => {
+	/** Nothing but nests that can't be hurt, and her well off the track. */
+	const alone = () => { const all = at('laps'), { s, here } = all, [l, t, r, b] = here.part.around; for (const e of f(s).growth) Object.assign(e, { health: 1e6 }); f(s).growth = f(s).growth.filter((e) => e.nest).slice(0, 1); Object.assign(f(s).growth[0]!, { x: 20, y: f(s).top + 4 }); place(s, (l + r) / 2, (t + b) / 2); here.at = 1e6; s.run.health = s.run.full; return { ...all, c: Course.of(here.part.around) }; };
+	/** One that's already running, so far round. */
+	const runner = ({ s, c }: ReturnType<typeof alone>, far: number, more: Partial<Growth> = {}) => { const { x, y } = c.at(far); return put(s, CRAWLER, x, y, { stun: 0, lap: { far, health: more.health ?? 50, ran: 5 }, ...more }); };
+	/** Moving on the spot, so she doesn't shoot. */
+	const busy = (t: number) => ({ ...STILL, x: Math.sin(t * 20) });
+	test('it goes round and round, whichever way it\'s meant to, and doesn\'t come at her', () => {
+		const all = alone(), { s, here, c } = all, e = runner(all, 40);
+		let gone = 0, was = 40;
+		run(s, c.length / here.part.speed * 1.2, (t) => { const { far, off } = c.near(e), by = c.wrap((far - was) * here.part.way); gone += by > c.length / 2 ? by - c.length : by; was = far; expect(off).toBeLessThan(here.part.wide / 2 + 3); return busy(t); });
+		expect(gone).toBeGreaterThan(c.length * 0.9);
+		expect(s.run.health).toBe(s.run.full);
+	});
+	test('growth that\'s just come up goes to the track', () => {
+		const all = alone(), { s, here, c } = all, [l, t, , b] = here.part.around, e = put(s, CRAWLER, l + 90, (t + b) / 2, { stun: 0 });
+		run(s, 2, busy);
+		expect(c.near(e).off).toBeLessThan(here.part.wide / 2 + 3);
+	});
+	test('one that\'s down trips the ones behind it, and they\'re all hurt', () => {
+		const all = alone(), { s, here } = all, { part } = here, pack = [90, 74, 58].map((far) => runner(all, part.way > 0 ? far : 200 - far, { health: 50 }));
+		run(s, 0.1, busy);
+		pack[0]!.health -= 1;
+		const happened = run(s, 0.8, busy);
+		expect(did(happened, 'slam')).toBe(3);
+		expect(pack.map((e) => 50 - e.health)).toEqual([part.damage + 1, part.damage, part.damage]);
+		expect(pack.every((e) => e.stun > 0)).toBe(true);
+	});
+	test('and it gets up and runs again', () => {
+		const all = alone(), { s, here } = all, e = runner(all, 60);
+		run(s, 0.1, busy);
+		e.health -= 1;
+		run(s, 0.1, busy);
+		expect(e.lap).toBeUndefined();
+		run(s, here.part.down + 0.5, busy);
+		expect(e.lap).toBeDefined();
+	});
+	test('nothing trips it before it\'s got going again, or a heap would never clear', () => {
+		const all = alone(), { s, here } = all, e = runner(all, 60, { lap: undefined });
+		run(s, 0.2, busy);
+		e.health -= 1;
+		run(s, 0.1, busy);
+		expect(e.lap).toBeDefined();
+		expect(e.health).toBe(49);
+		expect(here.part.down).toBeGreaterThan(0.6);
+	});
+	const WET = Object.keys(fightContent.things).find((id) => fightContent.things[id]!.wet)!;
+	test.each(['water', 'bait'])('it goes over on %s in the way', (what) => {
+		const all = alone(), { s, here, c } = all, there = c.at(100), e = runner(all, 100 - 40 * here.part.way);
+		if (what === 'bait') f(s).bait = { ...there, left: 20 }; else thing(s, WET, there.x, there.y, 12);
+		expect(did(run(s, 1, busy), 'slam')).toBeGreaterThan(0);
+		expect(e.health).toBeLessThan(50);
+	});
+	test('it hits her if she\'s on the track, and she hears it about two seconds before', () => {
+		const all = alone(), { s, here, c } = all, { part } = here, her = c.at(c.length * 0.1), e = runner(all, c.length * 0.1 - part.speed * 3 * part.way);
+		place(s, her.x, her.y);
+		let heard = 0, hurt = 0;
+		// On the spot, but never still, so she isn't shooting at it.
+		for (let t = 0; t < 5 && !hurt; t += STEP) { const h = run(s, STEP / 2, { ...STILL, x: Math.floor(t * 30) % 2 ? 0.5 : -0.5 }); if (!heard && did(h, 'drum')) heard = t; if (did(h, 'hurt')) hurt = t; }
+		expect(e.health).toBe(50);
+		expect(part.warns).toBeGreaterThanOrEqual(2);
+		expect(hurt - heard).toBeGreaterThan(1.5);
+		expect(hurt - heard).toBeLessThan(2.6);
+	});
+	test('now and then one leaves the track and comes for her, and then goes back', () => {
+		const all = alone(), { s, here, c } = all, { part } = here, mid = (part.around[0] + part.around[2]) / 2, e = runner(all, c.near({ x: mid, y: part.around[1] }).far, { health: 1e4, full: 1e4 });
+		here.at = 0;
+		run(s, 0.1, busy);
+		expect(e.loose).toBeGreaterThan(0);
+		expect(e.lap).toBeUndefined();
+		expect(here.at).toBeGreaterThan(part.peels - 0.2);
+		here.at = 1e6;
+		s.run.health = 1e6;
+		const was = apart(e, f(s).player);
+		run(s, 0.7, busy);
+		expect(apart(e, f(s).player)).toBeLessThan(was);
+		run(s, part.loose + 3, busy);
+		expect(e.lap).toBeDefined();
+	});
+	test('no other station\'s growth does', () => { const { s } = at('carries'), e = put(s, CRAWLER, 200, 120, { stun: 0 }); run(s, 0.5, busy); expect(e.lap).toBeUndefined(); });
 });
 
 describe('what\'s wrong with a file', () => {

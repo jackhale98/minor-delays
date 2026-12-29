@@ -1,10 +1,10 @@
 import type { Art } from '../art/check.ts';
 import { note, type Palette, type Sheet } from '../art/grids.ts';
-import { Course, rider } from '../rules/arena.ts';
+import { beside, Course, rider } from '../rules/arena.ts';
 import type { ArenaPart } from '../rules/content.ts';
 import type { ArenaHere, Fight } from '../rules/state.ts';
 import { TILT } from '../rules/surroundings.ts';
-import { block, type Canvas } from './paint.ts';
+import { block, type Canvas, dice } from './paint.ts';
 import { blank } from './sprites.ts';
 import { ROOM } from './view.ts';
 
@@ -48,15 +48,32 @@ export class Arena {
 		if (image) return image;
 		const made = blank(fight.width, ROOM), [, g] = made, c = Course.of(part.around), { palette } = this.art;
 		[image] = made;
-		for (let far = 0; far < c.length; far += 0.4) for (let off = -part.wide / 2 - 1; off <= part.wide / 2 + 1; off += 0.8) { const { x, y } = this.#beside(c, far, off); block(g, palette[Math.abs(off) > part.wide / 2 ? 'K' : 'j']!, x, y, 1, 1); }
-		for (const side of [-GAUGE, GAUGE]) for (const [down, color] of [[1, 'k'], [0, 'G']] as const) for (let far = 0; far < c.length; far += 0.4) { const { x, y } = this.#beside(c, far, side); block(g, palette[color]!, x, y + down, 1, 1); }
+		for (let far = 0; far < c.length; far += 0.4) for (let off = -part.wide / 2 - 1; off <= part.wide / 2 + 1; off += 0.8) { const { x, y } = beside(c, far, off); block(g, palette[Math.abs(off) > part.wide / 2 ? 'K' : 'j']!, x, y, 1, 1); }
+		for (const side of [-GAUGE, GAUGE]) for (const [down, color] of [[1, 'k'], [0, 'G']] as const) for (let far = 0; far < c.length; far += 0.4) { const { x, y } = beside(c, far, side); block(g, palette[color]!, x, y + down, 1, 1); }
 		this.#laid.set(part, image);
 		return image;
 	}
-	/** Somewhere to one side of the middle of a way round. */
-	#beside(c: Course, far: number, off: number): { x: number; y: number } {
-		const { x, y, dx, dy } = c.at(far), d = Math.hypot(dx, dy * TILT) || 1;
-		return { x: x - dy * TILT / d * off, y: y + dx / d * off / TILT };
+	/** A dirt track, worn into a floor that was never meant for one, with a low white rail around each side of it. */
+	#track(fight: Fight, part: Part<'laps'>): HTMLCanvasElement {
+		let image = this.#laid.get(part);
+		if (image) return image;
+		const made = blank(fight.width, ROOM), [, g] = made, c = Course.of(part.around), { palette } = this.art, roll = dice('track'), half = part.wide / 2 + 3;
+		[image] = made;
+		for (let far = 0; far < c.length; far += 0.4) for (let off = -half; off <= half; off += 0.8) { const { x, y } = beside(c, far, off); block(g, palette[Math.abs(off) > half - 1.5 ? 'k' : 'b']!, x, y, 1, 1); }
+		// Worn along the middle, and scuffed all over.
+		for (let far = 0; far < c.length; far += 1.1) { const { x, y } = beside(c, far, (roll() + roll() - 1) * (half - 4)); block(g, palette[roll() < 0.7 ? 'B' : 'k']!, x, y, roll() < 0.4 ? 2 : 1, 1); }
+		const posts = Math.round(c.length / 18);
+		for (const off of [-half - 2, half + 2]) for (let k = 0; k < posts; k++) { const { x, y } = beside(c, k / posts * c.length, off); block(g, palette.k!, x, y, 2, 1); block(g, palette.M!, x, y - 3, 1, 3); block(g, palette.w!, x, y - 4, 2, 1); }
+		this.#laid.set(part, image);
+		return image;
+	}
+	/** Dirt jumping on the track for as far ahead of a pack as it warns. */
+	#shakes(fight: Fight, { part, told }: ArenaHere & { part: Part<'laps'> }): void {
+		const { g, art: { palette } } = this, c = Course.of(part.around), ahead = part.speed * part.warns, tick = Math.floor(fight.time * 12), roll = dice(`shake${this.calm ? 0 : tick}`);
+		for (const e of fight.growth) if (e.lap && e.stun <= 0) for (let n = 0; n < 7; n++) {
+			const far = roll() ** 1.5 * ahead, { x, y } = beside(c, e.lap.far + (far + 8) * part.way, (roll() - 0.5) * part.wide), high = this.calm ? 0 : roll() * 4 * (1 - far / ahead);
+			block(g, palette[told ? 'a' : 'c']!, x, y - high, 1, 1);
+		}
 	}
 
 	/** A belt: ribs and arrows that move the way it does, as fast as it does, a rail along each side, and a comb where it goes under the floor. */
@@ -75,14 +92,14 @@ export class Arena {
 	/** Flat on the floor. */
 	floor(fight: Fight): void {
 		const { g, art: { palette } } = this;
-		for (const here of fight.arena) if (is(here, 'carries')) this.#belt(here);
+		for (const here of fight.arena) { if (is(here, 'carries')) this.#belt(here); if (is(here, 'laps')) { g.drawImage(this.#track(fight, here.part), 0, 0); this.#shakes(fight, here); } }
 		for (const here of fight.arena) if (is(here, 'circles')) {
 			const { part } = here, c = Course.of(part.around), ahead = part.speed * part.warns;
 			g.drawImage(this.#rails(fight, part), 0, 0);
 			// Its lamp on the rails, as far ahead as it warns. They blink if she's on them.
 			const on = !here.told || this.calm || Math.floor(fight.time * 10) % 2 === 0;
 			for (let far = part.long / 2; far < ahead; far += 0.5) for (const side of [-GAUGE, GAUGE]) {
-				const { x, y } = this.#beside(c, here.at + far * part.way, side);
+				const { x, y } = beside(c, here.at + far * part.way, side);
 				g.globalAlpha = 1 - 0.65 * far / ahead;
 				block(g, palette[on ? 'a' : 'w']!, x, y, 1, here.told ? 2 : 1);
 			}
@@ -105,6 +122,7 @@ export class Arena {
 	lights(fight: Fight): [number, number, number][] {
 		return fight.arena.flatMap((here): [number, number, number][] => {
 			if (is(here, 'carries')) { const [l, t, r, b] = here.part.box, n = Math.ceil((r - l) / 34); return Array.from({ length: n + 1 }, (_, i): [number, number, number] => [l + (r - l) * i / n, (t + b) / 2, i % n ? 27 : 34]); }
+			if (is(here, 'laps')) { const c = Course.of(here.part.around), n = Math.round(c.length / 38); return Array.from({ length: n }, (_, i): [number, number, number] => { const { x, y } = c.at(i / n * c.length); return [x, y, 22]; }); }
 			if (!is(here, 'circles')) return [];
 			const { part, at } = here, c = Course.of(part.around), { x, y } = rider(here), ahead = part.speed * part.warns;
 			return [[x, y - 14, 46], ...Array.from({ length: 9 }, (_, i) => c.at(at + (part.long / 2 + i * (ahead - part.long / 2) / 8) * part.way)).map((o, i): [number, number, number] => [o.x, o.y, 40 - i * 2])];

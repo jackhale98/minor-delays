@@ -1,4 +1,4 @@
-import { pace } from './arena.ts';
+import { pace, stride } from './arena.ts';
 import { turns } from './boss.ts';
 import type { Behavior, FightContent, Found } from './content.ts';
 import { aloft, HABITS, named, overhead, seeks, turn, twistStep } from './habits.ts';
@@ -268,9 +268,10 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 		const dx = to.x - e.x, dy = to.y - e.y;
 		if (!rushing) turn(s, e, dx, dt);
 		was = Math.hypot(dx, dy);
-		walk = ({ ...BEHAVE, ...HABITS }[behavior.do] as (s: Sim, e: Growth, b: Behavior, dt: number, to: { dx: number; dy: number; d: number }) => Step)(s, e, behavior, dt, { dx, dy, d: was || 1 });
+		const lap = stride(s, e, dt);
+		walk = lap ?? ({ ...BEHAVE, ...HABITS }[behavior.do] as (s: Sim, e: Growth, b: Behavior, dt: number, to: { dx: number; dy: number; d: number }) => Step)(s, e, behavior, dt, { dx, dy, d: was || 1 });
 		if (!rooted) {
-			walk = around(s, e, walk, dt, { dx, dy });
+			if (!lap) walk = around(s, e, walk, dt, { dx, dy });
 			const at = pace(s, e);
 			if (at !== 1) walk = [walk[0] * at, walk[1] * at];
 			e.x += walk[0] * dt;
@@ -287,7 +288,7 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	const at = keepOut(s, e, girth(s, e), e.round?.over), { x, y } = e;
 	e.x = clamp(e.x, WALL, fight.width - WALL);
 	e.y = clamp(e.y, fight.top + 3, fight.bottom);
-	if (!rooted) heldUp(s, e, walk, dt, to, was, at, x !== e.x || y !== e.y);
+	if (!rooted && !e.lap) heldUp(s, e, walk, dt, to, was, at, x !== e.x || y !== e.y);
 	if (x !== e.x && fast) { if (fight.lurch > 0 || e.thrown || e.flung) slam(s, e); e.vx *= -0.2; }
 	if (e.health > 0 && e.stun <= 0 && !harmless && apart(e, p) < size + 4) hurt(s, e, named(e));
 }
