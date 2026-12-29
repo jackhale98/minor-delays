@@ -43,7 +43,18 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - *On branches, for the owner to play:* what's under Wood Island, the Orange Line's hazards, the Green Line's curves, music that slows down more smoothly, and fights of their own for Government Center, Airport and Suffolk Downs.
 - *Waiting for its turn:* the Orange Line. Its stations, facts and timetable are in the repository, and what each stop does is [in this plan](#what-youd-recognize-at-each-orange-line-station). You can't ride it. Two Green Line streets are drawn.
 
-**Next:** the Orange Line. Home gets a platform for it at the same time, so you can change there.
+**Waiting for the owner:**
+
+| What | Where to try it | What they're asked |
+| --- | --- | --- |
+| Wood Island's park and shed | [Test page](https://claude-wood-island-shed-minor-delays.fonur.workers.dev/play/?test), "Wood Island, in the dark" | Is it hard enough now, does the path from the station look right, and can the drawings go in? |
+| Music that slows down more smoothly | [The game with it in](https://claude-music-changes-minor-delays.fonur.workers.dev/play/) | Can it go in? |
+| The switchboard | [Test page](https://delays.standclear.org/play/?test), "Switchboard" | Is it good enough for the real game? |
+| The Green Line's curves | [Test page](https://claude-green-curve-minor-delays.fonur.workers.dev/play/?test), "Green Line curves (rough)" | Is sliding fun, or annoying? |
+| Names on posts at platforms in the open | In the game | Do they look right? They're a rough drawing |
+| Where the Orange Line's fights go | [The list](#what-youd-recognize-at-each-orange-line-station) | Does each one make sense there? |
+
+**Next:** [building places from shared parts](PARTS.md), so that stations are quicker to make. Then the rest of the Blue Line's fights, and the Orange Line. Home gets a platform for it at the same time, so you can change there.
 
 **Not started:** the other bosses, survivors with something to say, places under the other stations, the gallery and sync.
 
@@ -783,6 +794,8 @@ New content is added on the left, and the rules stay put.
 | A line | One folder: colors, a standard station, standard cars, enemies, what its places are made of, and which way its branches go if it forks. Its shape on the map is already there | Every station on that line, at once |
 | A note on the map | One data file and its drawing | The map, up close, and that station's card |
 | A city | Its feed, its lines and its timetable | The same game |
+
+**A place's hazards are built from shared parts as well.** That's being done now, and [PARTS.md](PARTS.md) has the steps and how far they've got.
 
 **Every station works before it's special.** A station with no folder of its own uses its line's standard one, with its real name, passport picture and book page. So a whole line can open early, and stations grow in three steps: standard, then one landmark feature, then a full arena. A room with a station's id as its `at` is only ever used there. Once a station has a place to explore, everything to find there is down in it, and nothing's left on the platform. The checks see to that.
 
