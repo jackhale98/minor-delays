@@ -1,9 +1,9 @@
 {
   "swaps": [
-    { "find": "pending \\w+", "say": "pending hatching" },
-    { "find": "\\bdue to (?:an? )?(?:[\\w-]+ ){0,2}(?:problems?|issues?)\\b", "say": "due to a growth" },
-    { "find": "\\bdue to (?:the )?(?:ongoing |planned |emergency )?(?:track |electrical |station )?(?:maintenance|construction|work|repairs?|weather|improvements?)\\b", "say": "due to nesting" },
-    { "find": "\\b(is|are) (?:currently )?(?:unavailable|out of service|closed)\\b", "say": "$1 occupied" }
+    { "find": "\\bpending {work}", "say": "pending hatching" },
+    { "find": "\\bdue to {problem}", "say": "due to a growth" },
+    { "find": "\\b(due to|for) (?:{work}|{weather})", "say": "$1 nesting" },
+    { "find": "\\b(is|are) (?:currently |temporarily )?(?:unavailable|out of service|closed)(?=[.;]|$| (?:until|now|at this time)\\b)", "say": "$1 occupied" }
   ],
   "plain": {
     "station": "Part of the station is occupied.",

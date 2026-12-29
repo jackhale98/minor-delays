@@ -2919,6 +2919,16 @@ describe('real alerts', () => {
 		expect(peek(game).found.length).toBe(before + 1);
 		expect(save().alerts.fixed.toSorted()).toEqual([`${OTHER} ${FAR}`, `${LIFT} ${FAR}`]);
 	});
+	test('if it turns out to be about somebody while she\'s on her way, it\'s gone, and there was never anything to clear', async () => {
+		const { game } = await opens();
+		await ride(game, 0, stations.at(way)!.name);
+		posted = [like(LIFT, { id: LIFT, header: 'Wonderland Elevator 711 (Ocean Avenue to pedestrian plaza) is unavailable due to an entrapment.' }), { ...like(OTHER, { id: OTHER }), attributes: { ...like(OTHER, { id: OTHER }).attributes, cause: 'POLICE_ACTIVITY' } } as Raw];
+		await finish(game);
+		game.getOff();
+		await wait(130);
+		if (game.screen === 'choose') game.choose(game.offers[0]!);
+		expect([game.alerts, game.posted, game.trouble(FAR)]).toEqual([[], [], null]);
+	});
 	test('one taken down before she sets off is gone', async () => {
 		const { game } = await opens();
 		posted = [];

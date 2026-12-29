@@ -14,7 +14,7 @@ A pixel-art roguelite on real MBTA trains. Read [docs/PLAN.md](docs/PLAN.md) bef
   - `map/`: how the wall map is drawn. `ground.json` is the water, and `lines/<line>.json` is a line's shape and colors. A line you can't ride yet has its stations' names in here too.
   - `upgrades/`: what's for sale at home, one file each. A price in cents is for the workbench, and one in tickets for the fare machine.
   - `weapons/`, `powers/`, `enemies/`, `twists/` (a small change to how an enemy plays), `rooms/` and `things/` (what stands, lies or hangs in a room). `finds/` is what people left behind, which is what a trip earns, and `keeps/` what there is to bring home, one at each station. `shifts.json` has the kinds of shift, train loads and alerts. In a room, `box` gives a thing walls, and `toTheTracks` lets them reach the platform's edge.
-  - `alerts.json`: how a real alert is told in the game: what's swapped for what, in the order it's tried, the plain words for one that nothing fits, and what the growth gets into. Which alerts are let in is `src/trains/alerts.ts`.
+  - `alerts.json`: how a real alert is told in the game: what's swapped for what, in the order it's tried, the plain words for one that nothing fits, and what the growth gets into. Which alerts are let in is `src/trains/alerts.ts`, and what makes one harmless is `src/trains/harmless.ts`.
   - `beyond/`: the places to explore under stations, by station id. `tools/` is what she finds down there and keeps, and what each one does. `barriers/` is what blocks the way between rooms, and which tools open it.
 - `src/content/`: loads the content and checks it. `src/trains/`: everything about real trains. It knows nothing of the game's rules or the screen.
 - `src/rules/`: the fight and the shift. `content.ts` says what a content file can hold, `weapons.ts` what each weapon part does, `growth.ts` how enemies behave, `habits.ts` the odder things some of them do, `surroundings.ts` what happens when a hit meets water, panels or wires, `shop.ts` what she can buy and what it takes, and `report.ts` what a finished shift leaves behind for balancing.
@@ -36,7 +36,7 @@ The first three stages of the plan are being built side by side. [Where it is no
 - **Real trains matter.** Before adding a feature, ask whether it would play the same with made-up trains. If it would, rework it or drop it.
 - **Content is files.** The rules code never names a particular weapon, enemy, car or station.
 - **Rules know nothing of screens, clocks or networks.** They take a seed and inputs, and the same start always plays out the same way.
-- **Alerts involving people never appear in the game**: medical, police, someone on the tracks. When unsure, leave the alert out.
+- **Alerts involving people never appear in the game**: medical, police, someone on the tracks. When unsure, leave the alert out. So one only gets in if any reason it gives is on the short list in `src/trains/harmless.ts`, and every word in its header is one that's known there.
 - **Station facts need a source.** Never invent one. Jokes and story belong to characters.
 - **Don't explain.** Read [docs/COPY.md](docs/COPY.md) before writing anything a player sees.
 - **IDs never change.** Stations use the MBTA's own. Retired content is hidden, not deleted.

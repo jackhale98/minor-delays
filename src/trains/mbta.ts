@@ -1,5 +1,5 @@
 import type { Direction, Line } from '../content/types.ts';
-import { liveAlert, type LiveAlert, type RawAlert } from './alerts.ts';
+import { fit, liveAlert, type LiveAlert, type RawAlert } from './alerts.ts';
 import type { LiveTrip, Load, Train } from './types.ts';
 
 interface Row<A> { id: string; type?: string; attributes: A; relationships?: Record<string, { data?: { id: string } | null }> }
@@ -104,9 +104,10 @@ export class MbtaFeed {
 	async spots(routes: Route[]): Promise<Spot[]> {
 		return readSpots(routes, await this.#get(`/vehicles?filter[route]=${[...new Set(routes.map((r) => r.id))].join(',')}&fields[vehicle]=current_status,direction_id`));
 	}
-	async alerts(): Promise<LiveAlert[]> {
+	/** What's posted for this line, and the ids of what's posted that has no place in a game. */
+	async alerts(): Promise<{ alerts: LiveAlert[]; unfit: string[] }> {
 		// Without activity=ALL the MBTA leaves out elevators and escalators.
 		const { data } = await this.#get<RawAlert['attributes']>(`/alerts?filter[route]=${this.line.id}&filter[datetime]=NOW&filter[activity]=ALL&fields[alert]=cause,effect,header,lifecycle,description,informed_entity`);
-		return data.flatMap((row) => liveAlert(this.line, row) ?? []);
+		return { alerts: data.flatMap((row) => liveAlert(this.line, row) ?? []), unfit: data.filter((row) => !fit(this.line, row.attributes)).map((row) => row.id) };
 	}
 }

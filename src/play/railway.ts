@@ -53,7 +53,7 @@ export class Railway {
 	/** Whether it's asking now, and heard back the time before. */
 	#asking = false;
 	#trains: Train[] = []; #trainsAt = -Infinity;
-	alerts: LiveAlert[] = []; #alertsAt = -Infinity;
+	alerts: LiveAlert[] = []; /** The ids of any posted now that have no place in a game. */ unfit: string[] = []; #alertsAt = -Infinity;
 	#tried = false;
 	constructor(readonly line: Line, private feed: MbtaFeed, private store: TimetableStore) {}
 
@@ -77,7 +77,7 @@ export class Railway {
 	async lookForAlerts(real: number): Promise<void> {
 		if (real - this.#alertsAt < 6e4) return;
 		this.#alertsAt = real;
-		try { this.alerts = await this.feed.alerts(); } catch { /* keep what it last said */ }
+		try { Object.assign(this, await this.feed.alerts()); } catch { /* keep what it last said */ }
 	}
 	/** Which cars each train is made of. */
 	async lookAtTrains(real: number): Promise<void> {

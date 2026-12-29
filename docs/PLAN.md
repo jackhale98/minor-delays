@@ -62,7 +62,7 @@ Every feature has to pass one question: would it play the same with made-up trai
 | The day, the hour and the last train | What kind of shift it is. Weekends and holidays run their own trains, so they have no rush hour |
 | Service alerts | A live event at that station and on the ride to it, only while the MBTA has it posted, or until she's back from a trip she'd already set off on. An outage, such as an elevator's, only counts while the MBTA calls it new. Never at home |
 
-**Alerts stay live only.** Players can't switch them on. Track, signal, power, elevator and station-work alerts can become events. Anything involving a person, such as a medical emergency or police activity, never appears.
+**Alerts stay live only.** Players can't switch them on. Track, signal, power, elevator and station-work alerts can become events. Anything involving a person, such as a medical emergency or police activity, never appears. Nobody can list every way of saying that, so it's the other way around: an alert that gives a reason that isn't on a short list of harmless ones doesn't exist in the game, and neither does one with a word in its header that we don't know. If the MBTA changes one to something like that, it's gone at once.
 
 **Nobody misses a stop because they were choosing an upgrade.** The game runs on two clocks:
 

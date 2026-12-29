@@ -3,7 +3,7 @@ import words from '../content/alerts.json' with { type: 'json' };
 import { art } from '../src/art/index.ts';
 import { Bot } from '../src/bots/bot.ts';
 import { fightContent, lines } from '../src/content/index.ts';
-import { about, parts, short, told } from '../src/play/notice.ts';
+import { about, parts, short, SWAPS, told } from '../src/play/notice.ts';
 import { load } from '../src/play/save.ts';
 import { fixing } from '../src/rules/finds.ts';
 import { report } from '../src/rules/report.ts';
@@ -28,7 +28,7 @@ describe('in the game\'s words', () => {
 		['1052938', 'Revere Beach Elevator 884 (Bowdoin platform to lobby) is unavailable due to nesting.'],
 		['1001817', 'Bowdoin Escalator 125 (Lobby to street) is unavailable until further notice, pending hatching.'],
 		['1052949', 'Blue Line: Delays of about 10 minutes due to a growth between Airport and Aquarium. Trains may stand by at stations.']
-	])('alert %s', (id, text) => expect(told(recorded(id))).toBe(text));
+	])('alert %s', (id, text) => expect(told({ kind: 'live', stations: [], header: raw.find((a) => a.id === id)!.attributes.header! })).toBe(text));
 	test('every one recorded, on any line, has exactly one thing wrong, or it\'s only the plain facts, and it always fits', () => {
 		let swapped = 0;
 		for (const header of raw.flatMap((a) => a.attributes.header ?? [])) for (const stations of [[], [3]]) for (const kind of ['held', 'dark', 'live'] as const) {
@@ -37,11 +37,15 @@ describe('in the game\'s words', () => {
 			if (text === plain) continue;
 			swapped++;
 			// The rest of it is the MBTA's own, word for word.
-			const said = words.swaps.map((s) => ({ ...s, find: new RegExp(s.find, 'i') })).find((s) => s.find.test(header) && (header.trim().replace(s.find, s.say) === text || header.trim().replace(s.find, s.say).startsWith(text)));
+			const said = SWAPS.find((s) => s.find.test(header) && (header.trim().replace(s.find, s.say) === text || header.trim().replace(s.find, s.say).startsWith(text)));
 			expect(said, `${header} / ${text}`).toBeDefined();
 			expect(header).not.toContain(text);
 		}
 		expect(swapped).toBeGreaterThan(20);
+	});
+	test('nothing\'s swapped beside a reason nobody knows, or inside one', () => {
+		for (const why of ['is closed due to an armed robbery', 'is unavailable due to an entrapment', 'is closed following a tragic event', 'is unavailable after a fall', 'is late due to a mental health issue on a train', 'is closed due to a health problem', 'is closed for a vigil', 'is closed pending an arrest', 'is closed while it\'s searched']) expect(told({ header: `Airport ${why}.`, kind: 'live', stations: [3] }), why).toBe(words.plain.station);
+		for (const [was, now] of [['is closed until further notice', 'is occupied until further notice'], ['is unavailable at this time', 'is occupied at this time'], ['is currently closed', 'is occupied'], ['is closed for major accessibility upgrades', 'is closed for nesting'], ['is late due to an earlier signal problem', 'is late due to a growth']]) expect(told({ header: `Airport ${was}.`, kind: 'live', stations: [3] })).toBe(`Airport ${now}.`);
 	});
 	test('words nobody has a swap for, and long ones, are only the plain facts', () => {
 		expect(told({ header: 'Something nobody expected.', kind: 'live', stations: [3] })).toBe(words.plain.station);
@@ -59,7 +63,7 @@ describe('in the game\'s words', () => {
 		expect(parts({ text: words.plain.station, station: 'Airport' }, 'Blue Line').map((p) => p.words).join('')).toBe(`Airport: ${words.plain.station}`);
 	});
 	test('everything content/alerts.json names is there', () => {
-		const signs = Object.keys(art.things['alert-signs']!.frames), { swaps, plain, about: kinds } = words;
+		const signs = Object.keys(art.things['alert-signs']!.frames), { plain, about: kinds } = words;
 		expect(signs).toContain(about({ header: '', stations: [] }).sign);
 		for (const a of kinds) {
 			expect(signs, a.find).toContain(a.sign);
@@ -67,7 +71,8 @@ describe('in the game\'s words', () => {
 			expect(Object.keys(fightContent.things), a.find).toContain(a.thing);
 			expect(Object.keys(art.things[a.thing]!.frames), a.thing).toEqual(expect.arrayContaining(['whole', 'grown']));
 		}
-		for (const s of [...swaps, ...kinds]) expect(() => new RegExp(s.find, 'i')).not.toThrow();
+		for (const s of kinds) expect(() => new RegExp(s.find, 'i')).not.toThrow();
+		expect(SWAPS.map((s) => String(s.find)).join()).not.toMatch(/undefined|\{[a-z]/);
 		expect(Object.keys(plain).sort()).toEqual(['station', ...new Set(Object.keys(fightContent.shifts.alerts))].sort());
 		for (const text of Object.values(plain)) expect(text.length).toBeLessThanOrEqual(130);
 	});

@@ -360,9 +360,9 @@ export class Game extends Made {
 	#mark(alert: LiveAlert, i: number): string { return `${alert.id} ${this.#stations[i]!}`; }
 	/** The trouble at stations when she last set off, or went for it. */
 	#promises: LiveAlert[] = [];
-	/** Catches up on the trouble there is. Alerts are only ever the ones posted now, but whatever was at a station when she set off for it is still there, so she never goes for nothing. */
+	/** Catches up on the trouble there is. Alerts are only ever the ones posted now, but whatever was at a station when she set off for it is still there, so she never goes for nothing. If it's turned into something about a person, it was never there. */
 	#hear(): void {
-		const house = this.#stations.indexOf(this.home), said = this.#said, { fixed } = this.save.alerts, still = this.#home ? [] : this.#promises.filter((a) => !said.some((b) => b.id === a.id));
+		const house = this.#stations.indexOf(this.home), said = this.#said, { fixed } = this.save.alerts, still = this.#home ? [] : this.#promises.filter((a) => !said.some((b) => b.id === a.id) && !this.#railway.unfit.includes(a.id));
 		const far = (a: LiveAlert) => (a.stations.length ? Math.min(...a.stations.map((i) => Math.abs(i - this.#at))) : -1);
 		this.alerts = [...said, ...still].map((a) => ({ ...a, stations: a.stations.filter((i) => i !== house && !fixed.includes(this.#mark(a, i))), all: !a.stations.length })).filter((a) => a.all || a.stations.length).sort((a, b) => far(a) - far(b));
 		this.#shift!.getReady({ alerts: this.#trouble });
