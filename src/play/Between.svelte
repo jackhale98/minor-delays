@@ -130,8 +130,8 @@
 </div>
 
 <style>
-	.over{position:absolute;inset:0;padding:calc(var(--top) + .6em) calc(var(--right) + .8em) calc(var(--bottom) + .6em) calc(var(--left) + .8em);display:grid;place-items:center;background:#04161bb0;touch-action:auto}
-	section{background:var(--enamel);box-shadow:0 0 0 3px var(--ink),0 0 0 6px var(--edge);padding:1em 1.2em;width:min(100%,44em);max-height:100%;overflow:auto}
+	.over{position:absolute;inset:0;padding:calc(var(--top) + .6em) calc(var(--right) + .8em) calc(var(--bottom) + .6em) calc(var(--left) + .8em);display:grid;place-items:center;background:#04161bb0}
+	section{background:var(--enamel);box-shadow:0 0 0 3px var(--ink),0 0 0 6px var(--edge);padding:1em 1.2em;width:min(100%,44em);max-height:100%;overflow:auto;touch-action:pan-y}
 	h2{font-size:1.7em;text-wrap:balance}
 	section>p{margin:.35em 0 .7em}
 	.row{display:flex;flex-wrap:wrap;gap:.7em;margin-top:.9em;padding-bottom:4px}

@@ -5,6 +5,7 @@
 	import Got from './Got.svelte';
 	import Hud from './Hud.svelte';
 	import Reading from './Reading.svelte';
+	import { steady } from './steady.ts';
 	import { anyFinger } from './taps.ts';
 	import Trial from './Trial.svelte';
 	import WallMap from './WallMap.svelte';
@@ -30,14 +31,14 @@
 	}
 	onMount(() => {
 		const stop = game.start(canvas, matchMedia('(prefers-reduced-motion: reduce)').matches), again = () => { fit(); for (const ms of [120, 400, 900]) setTimeout(fit, ms); };
-		const seen = new ResizeObserver(fit), fingers = anyFinger(screen), changes = ['resize', 'orientationchange', 'pageshow'] as const, touches = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const, hidden = () => game.seen(), touched = () => game.touched();
+		const seen = new ResizeObserver(fit), fingers = anyFinger(screen), still = steady(), changes = ['resize', 'orientationchange', 'pageshow'] as const, touches = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const, hidden = () => game.seen(), touched = () => game.touched();
 		seen.observe(screen);
 		for (const e of changes) addEventListener(e, again);
 		document.addEventListener('visibilitychange', hidden);
 		// All of them, because each phone counts a different one as a touch. Caught on the way down, so a button can't keep one to itself.
 		for (const e of touches) addEventListener(e, touched, { capture: true, passive: true });
 		fit();
-		return () => { stop(); fingers(); seen.disconnect(); for (const e of changes) removeEventListener(e, again); document.removeEventListener('visibilitychange', hidden); for (const e of touches) removeEventListener(e, touched, true); };
+		return () => { stop(); fingers(); still(); seen.disconnect(); for (const e of changes) removeEventListener(e, again); document.removeEventListener('visibilitychange', hidden); for (const e of touches) removeEventListener(e, touched, true); };
 	});
 
 	const { controls } = game;
@@ -69,7 +70,7 @@
 	}
 </script>
 
-<svelte:window onkeydown={(e) => key(e, true)} onkeyup={(e) => key(e, false)} onblur={() => game.pause()} oncontextmenu={(e) => e.preventDefault()} />
+<svelte:window onkeydown={(e) => key(e, true)} onkeyup={(e) => key(e, false)} onblur={() => game.pause()} />
 
 <main bind:this={screen} style:font-size="{letters}px" class={{ upright }}>
 	<div bind:this={probe} class="probe"></div>

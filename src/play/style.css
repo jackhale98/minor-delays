@@ -5,7 +5,7 @@
 :root{color-scheme:dark;--ink:#04161b;--deep:#06222a;--enamel:#0d3540;--edge:#2a6674;--line:#2f86ea;--tile:#dcebe2;--amber:#ffb837;--coral:#ff6379;--dim:#8fb3b0;
 	--left:env(safe-area-inset-left,0px);--right:env(safe-area-inset-right,0px);--top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{position:fixed;inset:0;margin:0;background:var(--ink);overflow:hidden;overscroll-behavior:none}
+html,body{position:fixed;inset:0;margin:0;background:var(--ink);overflow:hidden;overscroll-behavior:none;touch-action:none}
 body{color:var(--tile);font:600 16px/1.35 "Barlow Semi Condensed","Arial Narrow",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #app{position:fixed;inset:0}
 h1,h2,h3{font-family:"Pixelify Sans","Barlow Semi Condensed",sans-serif;font-weight:700;margin:0;line-height:1.05}
