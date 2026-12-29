@@ -1,12 +1,13 @@
-import type { FightContent } from '../rules/content.ts';
+import type { Behavior, FightContent, Place } from '../rules/content.ts';
 import type { Frame, Palette, Sheet } from './grids.ts';
 import { calls, type Camp, carOf, type Kit, type Rooms, type Shades } from './places.ts';
 import { aboard, type Ride, shown } from './ride.ts';
 import { type Outside, pieces } from './trains.ts';
 import { passing, type Windows } from './views.ts';
+import { misfits, wear, wears, worn } from './wear.ts';
 
 export type Folder = Record<string, Sheet>;
-export interface Art { palette: Palette; people: Folder; weapons: Folder; tools: Folder; enemies: Folder; things: Folder; /** What can be read, up close. Each goes by the id of the thing it's found on. */ pages: Folder; /** What's marked on the map at home, and the drawings taped to it. */ map: Folder; notes: Folder; /** The colors of every letter in a place, each place's drawings by name, and how they're strung together. */ shades: Shades; places: Record<string, Record<string, Frame>>; rooms: Record<string, Rooms>; /** How each line's cars look from the platform. */ trains: Record<string, Outside>; /** What goes by outside each line's cars. */ views: Record<string, Windows>; /** What each line's cars are like on a quiet ride. */ rides: Record<string, Ride>; /** What people have brought to whichever station is home. */ home: { sheet: Record<string, Frame>; camp: Camp } }
+export interface Art { palette: Palette; people: Folder; weapons: Folder; tools: Folder; enemies: Folder; /** What growth wears, and what's different about some of it. See wear.ts. */ shells: Folder; twists: Folder; things: Folder; /** What can be read, up close. Each goes by the id of the thing it's found on. */ pages: Folder; /** What's marked on the map at home, and the drawings taped to it. */ map: Folder; notes: Folder; /** The colors of every letter in a place, each place's drawings by name, and how they're strung together. */ shades: Shades; places: Record<string, Record<string, Frame>>; rooms: Record<string, Rooms>; /** How each line's cars look from the platform. */ trains: Record<string, Outside>; /** What goes by outside each line's cars. */ views: Record<string, Windows>; /** What each line's cars are like on a quiet ride. */ rides: Record<string, Ride>; /** What people have brought to whichever station is home. */ home: { sheet: Record<string, Frame>; camp: Camp } }
 
 /** The frames each kind of art can't do without. */
 const NEEDS = { people: ['stand1', 'walk1'], weapons: ['down', 'level', 'kick'], enemies: ['move1'], things: ['whole'], pages: ['whole'], notes: ['whole'] } as const;
@@ -103,6 +104,49 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 	const held = new Set(Object.values(art.people).flatMap(({ frames }) => Object.values(frames).map((f) => f.notes.weapon?.[0])));
 	for (const [id, { frames }] of Object.entries(art.weapons)) for (const [name, { notes }] of Object.entries(frames)) for (const point of held.has(name) ? ['pin', 'muzzle'] : name === 'flash' ? ['pin'] : []) {
 		if (notes[point]?.filter((n) => typeof n === 'number').length !== 2) say(`art/weapons/${id} [${name}]: it needs a "${point}" note, a column and a row.`);
+	}
+	return problems;
+}
+
+/** The poses growth needs, whatever it does, and the ones only some of it does. A pose in several drawings is numbered from 1. */
+const POSES = ['move', 'poised', 'hurt', 'dying1', 'dying2', 'dying3'], ALSO: { [K in Behavior['do']]?: string[] } = { steal: ['loot'], mend: ['feed'], hang: ['fetch'] };
+/** Everything wrong with how growth is drawn, and with what each line has it wear. `places` are the stretches of each line. */
+export function checkGrowth(art: Art, content: FightContent, places: Record<string, Place[]>): string[] {
+	const problems = new Set<string>(), say = (text: string) => void problems.add(text), kinds = Object.entries(content.enemies).filter(([id, e]) => !e.hidden && art.enemies[id]);
+	for (const [id, { behavior, rooted }] of kinds) for (const pose of [...POSES, ...(rooted ? [] : ['asleep']), ...(ALSO[behavior.do] ?? [])]) {
+		const { frames } = art.enemies[id]!;
+		if (!frames[pose] && !frames[`${pose}1`]) say(`art/enemies/${id}: it needs a frame called [${pose}].`);
+	}
+	for (const [id, { behavior }] of kinds) {
+		const { notes, frames } = art.enemies[id]!;
+		if (behavior.do === 'mend' && frames.feed && frames.feed.notes.cord?.length !== 2) say(`art/enemies/${id} [feed]: it needs a "cord" note, the column and row its cord comes out of.`);
+		if (behavior.do === 'hang') for (const name of ['a "high"', 'an "arms"']) if (typeof notes[name.split('"')[1]!]?.[0] !== 'number') say(`art/enemies/${id}: it needs ${name} note, or it can't hang from anything.`);
+	}
+	for (const id of Object.keys(content.twists)) if (!art.twists[id]) say(`There's no art/twists/${id}.txt.`);
+	for (const [line, stretches] of Object.entries(places)) for (const p of stretches) for (const [id] of kinds) {
+		const kind = art.enemies[id]!, on = p.wears?.[id] ?? stretches[0]!.wears?.[id];
+		if (!wears(kind)) { if (on) say(`${line}: ${p.id} gives ${id} something to wear, and art/enemies/${id} never says how it's held.`); continue; }
+		if (!on) { say(`${line}: nothing says what ${id} wears in ${p.id}. Name a shell for it under "wears" in the line's places.json.`); continue; }
+		const { shell, tone = {} } = worn(on), drawn = art.shells[shell];
+		if (!drawn) { say(`${line}: ${id} wears "${shell}" in ${p.id}, and there's no art/shells/${shell}.txt.`); continue; }
+		for (const c of Object.entries(tone).flat()) if (!art.palette[c]) say(`${line}: ${p.id} paints ${shell} with ${c}, which isn't in the palette.`);
+		for (const [name, f] of Object.entries(drawn.frames)) if (f.notes.pin?.filter((n) => typeof n === 'number').length !== 2) say(`art/shells/${shell} [${name}]: it needs a "pin" note, a column and a row.`);
+		const missing = misfits(kind, drawn);
+		for (const { pose, how } of missing) say(`art/shells/${shell}: ${id} holds it ${how.join(' or ')} in [${pose}], and there's no such drawing.`);
+		if (!missing.length) try { wear(kind, drawn); } catch (e) { say(`art/shells/${shell}, on ${id}: ${(e as Error).message}.`); }
+	}
+	return [...problems];
+}
+
+/** Whether the doors in a line's cars are where the rules have them, whichever way round a car is. */
+export function checkDoors(art: Art, content: FightContent): string[] {
+	const problems: string[] = [];
+	for (const [line, { doors }] of Object.entries(content.fleets)) {
+		const room = art.rooms[carOf(line)]?.car, sheet = art.places[carOf(line)];
+		if (!doors || !room || !sheet || !('kinds' in room)) continue;
+		const wide = (slot: string) => sheet[slot === 'bay' ? 'wide' : slot]!.rows[0]!.length;
+		const drawn = room.ways.map((slots) => slots.flatMap((slot, i) => (slot === 'door' ? [slots.slice(0, i).reduce((x, s) => x + wide(s), 0) + wide(slot) / 2] : [])));
+		if (JSON.stringify(drawn) !== JSON.stringify(doors)) problems.push(`${line}: cars: its doors are drawn at ${JSON.stringify(drawn)}, and "doors" says ${JSON.stringify(doors)}.`);
 	}
 	return problems;
 }

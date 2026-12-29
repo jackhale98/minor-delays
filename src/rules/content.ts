@@ -124,7 +124,17 @@ export type Behavior =
 	/** Keeps its distance and spits. Fans its shots at someone who has stood still for a while. */
 	| { do: 'spit'; near: number; far: number; speed: number; strafe: number; windup: number; every: number; spitSpeed: number; fan: number; fanAfter: number }
 	/** Stays put, brings up more growth, and throws out rings. */
-	| { do: 'breed'; every: number; crowd: number; ring: number; ringEvery: number; ringRange: number; spitSpeed: number };
+	| { do: 'breed'; every: number; crowd: number; ring: number; ringEvery: number; ringRange: number; spitSpeed: number }
+	/** The first in a line walks where she walked, and each of the rest follows the one in front, `gap` behind it. */
+	| { do: 'follow'; speed: number; perMinute: number; gap: number }
+	/** Takes health off the floor, then thrown bait, then her charge, and runs for a door with it. After `patience` seconds with nothing to take, it goes. */
+	| { do: 'steal'; speed: number; flees: number; windup: number; reach: number; rest: number; patience: number }
+	/** Walks up and hits whatever is in front of it. */
+	| { do: 'bash'; speed: number; perMinute: number; range: number; windup: number; reach: number; rest: number }
+	/** Runs a cord, up to `cord` long, to other growth, and gives it `mends` health a second until she dashes through it. It takes `again` seconds to plug in again. With nobody to feed, it swings the plug at her. */
+	| { do: 'mend'; speed: number; cord: number; mends: number; again: number; range: number; windup: number; rest: number }
+	/** Hangs out of reach. Once she's been still for `still` seconds it drops something on her, comes down for it, stays `down` seconds and climbs back. After `patience` seconds it drops it anyway. */
+	| { do: 'hang'; speed: number; still: number; windup: number; reach: number; damage: number; climbs: number; down: number; rest: number; patience: number };
 
 /** How common it is somewhere, out of all the growth found there, once every condition holds. `minutes` is how far from home it starts, and `perMinute` how much commoner it gets with each one. */
 export interface Found { share: number; perMinute?: number; minutes?: number; orRide?: number; wait?: number }
@@ -138,9 +148,41 @@ export interface Enemy {
 	swims?: boolean;
 	/** Can't be pushed or thrown. */
 	rooted?: boolean;
+	/** Bumping into it does nothing. */
+	harmless?: boolean;
+	/** Its health is the same however far from home it is. */
+	steady?: boolean;
+	/** How many come up together, one after the other. */
+	comes?: number;
+	/** How much of a place each one takes up in a crowd, out of 1. */
+	counts?: number;
+	/** The most there can be at once. */
+	most?: number;
+	/** What a room has to have: a door to leave by, or a rail to hang from. */
+	needs?: 'door' | 'rail';
+	/** It never has a twist. */
+	plain?: boolean;
+	/** Nothing gets through from in front of it, except while it's hitting or it's been knocked silly. It takes `turns` seconds to turn round. */
+	guard?: { turns: number };
 	behavior: Behavior;
 	found: Partial<Record<RoomKind, Found[]>>;
 	/** Retired. It's kept for old saves and reports, and never turns up again. */
+	hidden?: boolean;
+}
+
+export type TwistPart =
+	/** Leaves something on the floor behind it, every so many seconds. */
+	| { do: 'leave'; leaves: string; size: number; lasts: number; every: number }
+	/** Where it dies, the floor goes live for a moment, with a warning first. */
+	| { do: 'short' }
+	/** There are two in there. When it dies the other climbs out, with this much of its health. */
+	| { do: 'let-out'; health: number };
+/** One small change to some of the growth. It's drawn sticking out of what they wear, so it can be seen before it matters. */
+export interface Twist {
+	does: TwistPart[];
+	/** Only when her car is this full. */
+	loads?: string[];
+	/** Retired. It's kept for old reports, and never turns up again. */
 	hidden?: boolean;
 }
 
@@ -201,6 +243,8 @@ export interface Room {
 	nests?: { enemy: string; from: number[]; perMinute: number; /** Where they are, if they aren't just spread along the room. */ at?: { x: number; y: number }[] };
 	/** Where a train's doors line up with a platform. */
 	doors?: number[];
+	/** There's a rail along the ceiling, and it holds. */
+	rail?: boolean;
 	/** What there is to do in a home. */
 	uses?: Use[];
 	/** For a room beyond a station: which places it can be part of, and which part. She comes in at an `in`, a `dry` is this side of the water and an `on` is past it, and an `end` is what she came for. */
@@ -260,7 +304,9 @@ export interface LoadKind { name: string; growth: number; powers: number; finds:
 export interface AlertEffect { name: string; text: string; dark?: number; ride?: number; shorts?: boolean }
 
 /** A stretch of a line, and what its places are made of. `but` is what's different at a station. */
-export interface Place { id: string; from: string; to: string; open: boolean; madeOf: Record<string, string>; but?: Record<string, Record<string, string>> }
+export interface Place { id: string; from: string; to: string; open: boolean; madeOf: Record<string, string>; but?: Record<string, Record<string, string>>; /** What each kind of growth has on here, from art/shells/. Whatever it leaves out is as on the line's first stretch. */ wears?: Record<string, string | Worn>; /** How many out of each one of the growth that wears something has each twist, from twists/. */ twists?: Record<string, number> }
+/** A shell, and what some of its letters turn into. It only changes how growth looks, so the rules pass it on without reading it. */
+export interface Worn { shell: string; tone?: Record<string, string> }
 
 /** A line's real cars. It's all written down, so that a car stays the car people know, whatever is added later. */
 export interface Fleet {
@@ -274,6 +320,8 @@ export interface Fleet {
 	special: Record<string, string[]>;
 	/** Cars laid out by hand in the art, and the room each one is. */
 	own: Record<string, string>;
+	/** Where the side doors are, for each way round its cars can be. See `wayRound` in cars.ts. */
+	doors?: number[][];
 }
 /** A way out of a room. The one into the next room is in the matching place, so `right` comes out at its `left`, and `back` at its `front`. */
 export type Way = 'left' | 'right' | 'back' | 'front';
@@ -311,6 +359,7 @@ export interface FightContent {
 	powers: Record<string, Power>;
 	upgrades: Record<string, Upgrade>;
 	enemies: Record<string, Enemy>;
+	twists: Record<string, Twist>;
 	things: Record<string, Thing>;
 	rooms: Record<string, Room>;
 	finds: Record<string, Find>;

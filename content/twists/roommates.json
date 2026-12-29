@@ -1,0 +1,6 @@
+{
+  "does": [
+    { "do": "let-out", "health": 0.6 }
+  ],
+  "loads": ["packed"]
+}

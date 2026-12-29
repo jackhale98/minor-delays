@@ -18,6 +18,8 @@ export const whole = expected('a whole number, one or more', (v) => Number.isSaf
 export const more = expected('a number above zero', (v) => isNumber(v) && v > 0);
 /** From nothing to all of it. */
 export const share = expected('from 0 to 1', (v) => isNumber(v) && v >= 0 && v <= 1);
+/** Some of it, or all of it. */
+export const some = expected('above 0, and 1 at most', (v) => isNumber(v) && v > 0 && v <= 1);
 export const number = expected('a number', isNumber);
 export const flag = expected('true or false', (v) => typeof v === 'boolean');
 export const word = expected('some text', (v) => typeof v === 'string' && v.trim() !== '');

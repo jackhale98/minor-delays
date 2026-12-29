@@ -1,0 +1,25 @@
+{
+  "health": 11,
+  "size": 8,
+  "drops": 0.12,
+  "counts": 0.7,
+  "guard": { "turns": 0.7 },
+  "behavior": { "do": "bash", "speed": 24, "perMinute": 0.4, "range": 26, "windup": 0.8, "reach": 20, "rest": 1.1 },
+  "found": {
+    "car": [
+      { "share": 0.8, "minutes": 7 }
+    ],
+    "platform": [
+      { "share": 0.5, "minutes": 7, "wait": 60 }
+    ],
+    "tunnel": [
+      { "share": 0.05, "minutes": 7 }
+    ],
+    "station": [
+      { "share": 0.08, "minutes": 7 }
+    ],
+    "beyond": [
+      { "share": 0.12, "minutes": 7 }
+    ]
+  }
+}

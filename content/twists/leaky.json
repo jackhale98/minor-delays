@@ -1,0 +1,5 @@
+{
+  "does": [
+    { "do": "leave", "leaves": "puddle", "size": 13, "lasts": 5, "every": 1.8 }
+  ]
+}

@@ -1,0 +1,55 @@
+# A security camera. The Orange Line's new cars have them, and they still work.
+# Must be recognized: a boxy white camera with a round lens, and it's looking at you.
+# Approved.
+
+[lean]
+pin 4 7
+.wmmmmmmmm...
+wmmmmmmmmmkk.
+ooMMMMMMkTTtk
+OOMMMMMMkTwtk
+.MGGGGGGkttk.
+....GkG..kk..
+...GGkGG.....
+kkkkkkkkk....
+
+[up]
+pin 5 7
+..wmmmmmM..
+.wmkkkkkMM.
+.mkkTTtkkM.
+.mkTwtkkkM.
+.mkktkkkkM.
+.mMkkkkkMG.
+..ooooooO..
+..kkkkkkk..
+
+[slam]
+pin 6 6
+...wmmmmmM...
+..wmkkkkkMM..
+..mkkTTtkkM..
+..mkktkkkkM..
+.mmMkkkkkMMG.
+ooooooooooOOO
+.kkkkkkkkkkk.
+
+[off]
+pin 6 7
+...oOw......
+..oommmm....
+..OmmmmMMk..
+...MMMMMkTk.
+....MMMkTtkk
+.....MMkttk.
+......GGkk..
+.......G....
+
+[down]
+pin 5 5
+.GGGGGG.....
+GqGqqqqqkk..
+qqqqqqqkkqk.
+OOqqqqqkqkk.
+.qqqqqqqkk..
+..qq..qq....

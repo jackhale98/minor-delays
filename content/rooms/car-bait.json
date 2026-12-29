@@ -3,6 +3,7 @@
   "width": 448,
   "top": 66,
   "bottom": 159,
+  "rail": true,
   "name": "bait shop",
   "things": [
     {"thing": "bait-tank", "x": 71, "y": 92},

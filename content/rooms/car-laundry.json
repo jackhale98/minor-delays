@@ -3,6 +3,7 @@
   "width": 448,
   "top": 66,
   "bottom": 159,
+  "rail": true,
   "name": "laundry",
   "things": [
     {"thing": "sheet", "x": 67, "y": 104},

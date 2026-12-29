@@ -2,6 +2,7 @@
   "numbers": [["0700", "0793"]],
   "source": "https://en.wikipedia.org/wiki/Blue_Line_(MBTA)#Rolling_stock",
   "ordinary": ["car-benches", "car-blackout", "car-flooded", "car-live-floor", "car-poles"],
+  "doors": [[144, 356], [92, 304]],
   "each": 3,
   "special": {
     "car-bait": ["0708", "0722", "0735", "0779", "0744"],

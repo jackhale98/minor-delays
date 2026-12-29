@@ -1,8 +1,9 @@
 import type { WeaponPart } from './content.ts';
+import { aloft } from './habits.ts';
 import { apart, arc, gift, hit, nearest, push, say } from './hits.ts';
 import { random } from './random.ts';
-import type { Growth, Sim } from './state.ts';
-import { blastThings, shockAt, strikeThing, thing } from './surroundings.ts';
+import type { Fight, Growth, Sim } from './state.ts';
+import { blastThings, nearLine, shockAt, strikeThing, thing } from './surroundings.ts';
 
 type Part<K extends WeaponPart['do']> = Extract<WeaponPart, { do: K }>;
 /** How charged the release is, and how much harder it hits. */
@@ -14,8 +15,19 @@ const AGAIN = 0.8;
 
 const aim = (s: Sim, e: Growth) => Math.atan2(e.y - s.fight.player.y, e.x - s.fight.player.x);
 function shoot(s: Sim, angle: number, damage: number, { heavy = false, around = false, through = 0, keeps = 1 } = {}): void {
-	const { player, shots } = s.fight, x = Math.cos(angle), y = Math.sin(angle);
-	shots.push({ x: player.x + x * 7, y: player.y + y * 5, vx: x * 270, vy: y * 270, left: 0.85, damage, heavy, around, through, keeps, passed: [] });
+	const { player: p, shots } = s.fight, x = Math.cos(angle), y = Math.sin(angle), shot = { x: p.x + x * 7, y: p.y + y * 5, vx: x * 270, vy: y * 270, left: 0.85, damage, heavy, around, through, keeps, passed: [] };
+	shots.push(shot);
+	// It starts a little way off. Whoever's on top of her is already in its way, unless they're behind her. On her very spot, that's to the right, as it is for aiming.
+	into(s, shot, (e) => ((e.x - p.x || 0.01) * x + (e.y - p.y) * y > 0 ? nearLine(e, { x: p.x, y: p.y, tipX: shot.x, tipY: shot.y }) : Infinity));
+}
+/** Hits whatever growth a shot touches. `off` is how far away each one is from it. */
+function into(s: Sim, shot: Fight['shots'][number], off: (e: Growth) => number): void {
+	for (const e of [...s.fight.growth]) {
+		if (shot.left <= 0 || e.health <= 0 || shot.passed.includes(e.id) || aloft(s, e) || off(e) >= s.content.enemies[e.kind]!.size + 3) continue;
+		// It's where it was fired from that says whether anything's in the way.
+		const through = hit(s, e, shot.damage, { touch: 'strike', pushX: shot.vx * 0.13, pushY: shot.vy * 0.1, from: { x: shot.x - shot.vx, y: shot.y - shot.vy } });
+		if (through && shot.through-- > 0) { shot.passed.push(e.id); shot.damage *= shot.keeps; } else shot.left = 0;
+	}
 }
 /** A trail goes off: everything near any of it is hit once. */
 function setOff(s: Sim, trail: { x: number; y: number }[], reach: number, damage: number): void {
@@ -50,7 +62,7 @@ const DO: { [K in WeaponPart['do']]: (s: Sim, part: Part<K>, release: Release) =
 		if (p.fire > 0 || !e) return;
 		p.fire = part.every;
 		arc(s, p, e);
-		hit(s, e, part.damage, { touch: 'shock' });
+		hit(s, e, part.damage, { touch: 'shock', from: p });
 		face(s, e);
 		say(s, { type: 'shoot', x: p.x, y: p.y });
 	},
@@ -60,7 +72,7 @@ const DO: { [K in WeaponPart['do']]: (s: Sim, part: Part<K>, release: Release) =
 		while (trail.length > part.length + gift(s, 'trail')) trail.shift();
 		// Growth that steps on it is stopped, and puts that much of it out.
 		if (snags) for (const e of s.fight.growth) {
-			if (e.asleep || e.stun > 0 || s.content.enemies[e.kind]!.rooted) continue;
+			if (e.asleep || e.stun > 0 || s.content.enemies[e.kind]!.rooted || aloft(s, e)) continue;
 			const on = trail.findIndex((t) => apart(t, e) < s.content.enemies[e.kind]!.size);
 			if (on < 0) continue;
 			arc(s, trail[on]!, e);
@@ -84,8 +96,7 @@ const DO: { [K in WeaponPart['do']]: (s: Sim, part: Part<K>, release: Release) =
 			const e = nearest(s, from, i ? part.next : part.first, passed);
 			if (!e) break;
 			arc(s, from, e);
-			hit(s, e, part.damage * harder, { touch: 'shock' });
-			e.stun = part.stun;
+			if (hit(s, e, part.damage * harder, { touch: 'shock', from: { x: from.x, y: from.y } })) e.stun = part.stun;
 			passed.push(e.id);
 			from = e;
 		}
@@ -109,9 +120,9 @@ export function release(s: Sim): void {
 		const reach = SHOVE.reach + SHOVE.each * shove;
 		say(s, { type: 'ring', x: p.x, y: p.y, reach });
 		for (const e of [...s.fight.growth]) {
-			if (apart(e, p) >= reach + s.content.enemies[e.kind]!.size) continue;
+			if (apart(e, p) >= reach + s.content.enemies[e.kind]!.size || aloft(s, e)) continue;
 			push(s, e, p, SHOVE.force);
-			if (shock) { arc(s, p, e); hit(s, e, shock, { touch: 'shock', second: true }); }
+			if (shock) { arc(s, p, e); hit(s, e, shock, { touch: 'shock', second: true, from: p }); }
 		}
 	}
 	p.charge = 0;
@@ -160,11 +171,7 @@ export function shots(s: Sim, dt: number): void {
 			if (!strikeThing(s, t, 'strike', shot.damage)) shot.left = 0;
 		}
 		if (swats && shot.left > 0) for (const o of fight.spits) if (o.left > 0 && apart(shot, o) < swats) { o.left = 0; arc(s, shot, o); }
-		for (const e of [...fight.growth]) {
-			if (shot.left <= 0 || e.health <= 0 || shot.passed.includes(e.id) || apart(shot, e) >= s.content.enemies[e.kind]!.size + 3) continue;
-			hit(s, e, shot.damage, { touch: 'strike', pushX: shot.vx * 0.13, pushY: shot.vy * 0.1 });
-			if (shot.through-- > 0) { shot.passed.push(e.id); shot.damage *= shot.keeps; } else shot.left = 0;
-		}
+		into(s, shot, (e) => apart(shot, e));
 	}
 	fight.shots = fight.shots.filter((shot) => shot.left > 0);
 }
@@ -177,7 +184,7 @@ export function again(s: Sim, dt: number): void {
 	for (const old of owed) if (old.left <= 0) setOff(s, old.trail, old.reach, old.damage);
 }
 
-/** Bait: the growth goes for it, then it blows. */
+/** Bait: the growth goes for it, then it blows. Whoever has it in their hands gets it twice as hard. */
 const BAIT = { wait: 13, lasts: 3.4, reach: 44, damage: 6 };
 export function throwBait(s: Sim): void {
 	const { fight } = s, p = fight.player;
@@ -192,6 +199,6 @@ export function bait(s: Sim, dt: number): void {
 	if (!b || (b.left -= dt) > 0) return;
 	s.fight.bait = null;
 	say(s, { type: 'blast', x: b.x, y: b.y });
-	for (const e of [...s.fight.growth]) if (apart(e, b) < BAIT.reach + s.content.enemies[e.kind]!.size) hit(s, e, BAIT.damage);
+	for (const e of [...s.fight.growth]) if (apart(e, b) < BAIT.reach + s.content.enemies[e.kind]!.size) hit(s, e, BAIT.damage * (b.by === e.id ? 2 : 1));
 	blastThings(s, b.x, b.y, BAIT.reach, BAIT.damage);
 }

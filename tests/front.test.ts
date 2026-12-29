@@ -94,6 +94,16 @@ describe('the page itself', () => {
 		for (let i = 0; i < 3000 && nest.health > 0; i++) step(0);
 		expect([nest.health <= 0, run.fight === fight, run.phase]).toEqual([true, true, 'fight']);
 	});
+	test('the nest lets out growth there\'s a drawing for, for as long as she stands there', () => {
+		const { run, shift, sim: { fight } } = aboard(), { art } = drawings('.'), seen = new Set<string>();
+		for (let i = 0; i < 60 * 60; i++) {
+			run.health = run.full;
+			fight.left = 1e6;
+			shift.step({ x: 0, y: 0 });
+			for (const e of fight.growth) { seen.add(e.kind); e.health = Math.min(e.health, i % 600 ? e.health : 0.1); expect([Object.keys(art.enemies).includes(e.kind), e.twist]).toEqual([true, undefined]); }
+		}
+		expect(seen.size).toBeGreaterThan(1);
+	});
 	test('it\'s on the line home is on', () => { expect((file as Line).id).toBe(home.line); });
 	test('Play is a plain link to the game, and the small print is there without a script', () => {
 		expect(page).toMatch(/<a class="push" href="play\/">/);

@@ -1,0 +1,84 @@
+# A farebox: a glass top to see the coins through, and a slot. The slot is a hole, and whoever's home looks out of it.
+# Approved.
+
+[box]
+pin 6 13
+.wggggggggG.
+wnNnnnnnnnnG
+wnNnnyynnnnG
+wnyynyyynyyG
+wggggggggggG
+wgkkkkkkkkGG
+wg........GG
+wgkkkkkkkkGG
+wggggggggggG
+wGGGGGGGGGGG
+wggggYYggggG
+wggggYYggggG
+wggggggggggG
+GGGGGGGGGGGG
+
+[leaning]
+pin 5 13
+...wggggggggG
+..wnNnnnnnnnG
+..wnNnnyynnnG
+..wnyynyyynyG
+..wgggggggggG
+.wgkkkkkkkGG.
+.wg.......GG.
+.wgkkkkkkkGG.
+.wgggggggggG.
+.wGGGGGGGGGG.
+wggggYYgggG..
+wggggYYgggG..
+wgggggggggG..
+GGGGGGGGGGG..
+
+[open]
+pin 8 14
+.wG...........
+.gwG..........
+..gwG.........
+...gGG........
+..wnnnnnnnnnnG
+..wnyynyyynyyG
+..wggggggggggG
+..wgkkkkkkkkGG
+..wg........GG
+..wg........GG
+..wgkkkkkkkkGG
+..wggggggggggG
+..wggggYYggggG
+..wggggYYggggG
+..GGGGGGGGGGGG
+
+[burst]
+pin 9 15
+......y.....y.....
+.y.........wG.....
+.....yy...wgG..y..
+...y......gG......
+.........y....yy..
+..y..y............
+...w........n.....
+...wn.....nnnG....
+...wggggggggggG...
+...wgkkkkkkkkGG...
+...wg........GG...
+...wgkkkkkkkkGG...
+...wggggggggggG...
+...wggggYYggggG.y.
+...wggggYYggggG...
+...GGGGGGGGGGGG...
+
+[down]
+pin 7 7
+.GGGGGGGGGGGGG.
+GqqqqqqqGkkkkkq
+GqqqqkkqGkjnjkq
+GqYYqkkqGknjjkq
+GqYYqkkqGkjjnkq
+GqqqqkkqGkjnjkq
+GqqqqqqqGkkkkkq
+.qqqqqqqqqqqqq.

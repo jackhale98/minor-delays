@@ -1,0 +1,103 @@
+# Monsters
+
+How growth is put together, and what each of the newer kinds does. To try any of them in a car, add `?test` to the game's address, open the map and choose **Monsters**.
+
+## How they vary
+
+A monster is up to three things put together:
+
+- **Kind:** the creature. How it moves, how it hurts you, how much it takes, and its body in every pose. `content/enemies/` and `art/enemies/`.
+- **Shell:** what it's wearing. It only changes the look. Each line picks its own. `art/shells/`.
+- **Twist:** one small change to how it plays. It always sticks out of the top of the shell, so you can see it before it matters. `content/twists/` and `art/twists/`.
+
+`src/art/wear.ts` puts them together. What comes out is an ordinary drawing, so the code that draws growth doesn't know there were ever three.
+
+**A shell never changes the fight.** The kind keeps its size and its timing whatever it has on. Shells for one kind also share a job, so you know the creature in any of them: a crawler's caps its back, a lamp-eater's lights up, a door-holder's is a door, and a feeder's shows whether it's feeding.
+
+### A new line
+
+Draw a shell for each kind that should look different, then say who wears what in the line's `places.json`, beside `madeOf`:
+
+```json
+"wears": { "crawler": "camera", "lamp-eater": "screen", "door-holder": "door-orange", "feeder": "battery" },
+"twists": { "live": 0.2 }
+```
+
+The first stretch says what the whole line wears, and a later one only names what's different, so a line can change partway. The Blue Line past Airport only names a feeder's pantograph, which is the Green Line's painted blue. `twists` is the share of growth that has each one. It isn't carried over, so each stretch gives its own.
+
+The checks stop the build if a line leaves out a kind that needs something to wear, if a shell doesn't fit, if a drawing is missing a pose, or if a twist has no file.
+
+To retire a kind or a twist, put `"hidden": true` in its file. Nothing else has to change.
+
+### What each line wears
+
+It comes from how the line is built and powered, as in the plan's [Surroundings](PLAN.md#surroundings).
+
+| | Blue | Orange | Green |
+| --- | --- | --- | --- |
+| Why | Third rail in the tunnel, overhead wire past Airport | New cars with screens and cameras that still work | Overhead wire, trolleys |
+| Crawler | Insulator, as now | Security camera | Hanger off the overhead wire |
+| Lamp-eater | Tunnel lamp, as now | Information screen | Headlight |
+| Door-holder | Sliding door | Sliding door, with its warning light | Folding door |
+| Feeder | Knife switch, then a pantograph | Battery | Pantograph |
+
+A small fry has a fuse on its head, a pickpocket lives in a farebox and a straphanger carries a loudspeaker, on every line so far. The eel and the nest wear nothing. The Green column has its drawings and waits for the line.
+
+Sources: screens, cameras and door warnings on the Orange Line's cars from [Mass Transit](https://masstransitmag.com/rail/vehicles/article/21037765/crrc-debuts-new-orange-line-rail-cars) and [Metro Magazine](https://www.metro-magazine.com/news/mbta-crrc-roll-out-first-pair-of-orange-line-railcars); the Green Line's wire, pantographs and folding doors from Wikipedia's pages on the [line](https://en.wikipedia.org/wiki/Green_Line_(MBTA)) and its [Type 7](https://en.wikipedia.org/wiki/MBTA_Kinki_Sharyo_Type_7) cars. The shells are drawn from what those things usually look like, not from photos of these ones. Check them against photos before they're final.
+
+### Twists
+
+One monster has one at most. Eels, nests, small fry, pickpockets and straphangers never have any.
+
+| Twist | What you see | What it does | Where |
+| --- | --- | --- | --- |
+| Leaky | Water spraying out | Leaves puddles, which carry current | Blue, in the tunnel |
+| Live | A sparking wire | The floor goes live for a moment where it dies, after a ring shows where | Orange |
+| Roommates | A second one looking out of the top | When the first dies, the other climbs out, weaker | Any line, when the real train is packed |
+
+### What stays the same
+
+- **The four there were first.** The crawler and the lamp-eater were split into creature and shell. `tests/monsters.test.ts` checks that they still match the old drawings to the pixel, and `tests/first-four.test.ts` that all four still play the same.
+- **Saves.** Ids don't change. The shell is worked out from the line and place, so it's never saved. Saves are made at a lit platform with no growth in it, so a twist isn't either.
+- **Reports.** A twist is counted beside its kind in `hurtBy`, such as `crawler/leaky`, so balancing can see both.
+- **Asleep, hurt and dying.** The creature's drawing says where its shell goes in each pose and how it's held. Asleep, it's pulled down over them. Hurt, it's knocked loose. Dying, it comes off and is left on the floor.
+
+## The newer five
+
+You only fire standing still, and the rivet gun picks its own target. Each of these makes a different answer the right one. Minutes are from home by train.
+
+| Kind | What it does | What beats it | From |
+| --- | --- | --- | --- |
+| **Small fry** | Five in a line, each holding on to the one in front, walking where you walked. One hit each. | Lead them round, then use Ring | 2 min |
+| **Pickpocket** | Picks cells up off the floor and runs, and carries off Bait. With nothing to take, it takes your charge. Never costs you health. Then it makes for a train door, which slides open for it. What it took falls out if it dies first. | Run it down, or let it steal Bait | 5 min |
+| **Door-holder** | Walks at you behind a train door. Shots at the front bounce off. It lifts the door over its head to hit you, and is open while it does. | Dash past and shoot its back, or turn it round with Bait | 7 min |
+| **Feeder** | Runs a cord to another monster and mends it. With nobody to feed, it swings the plug at you. | Dash through the cord, then kill it first | 9 min |
+| **Straphanger** | Goes hand over hand along the rail, out of reach. Stand still and it stops over you, lets go with one hand and drops a loudspeaker. Its shadow grows where that'll land. Then it climbs down to get it. | Stand still to draw the drop, step away, then fire while it's down | 12 min |
+
+**Which go well together**
+
+- Small fry with a lamp-eater: the line keeps you walking and the spit makes you choose where.
+- A pickpocket with anything that drops cells, so there's something to race it for.
+- A feeder on a door-holder is the hardest pair here.
+- A straphanger with crawlers, which are waiting where you step to.
+
+## Finer points
+
+- **Five small fry take up one place in a wave**, and the others take up less than a whole one, so a wave with them in it has more in it. That makes up for how seldom some of them hurt you: without it, the bots found the far end easier than before. With it, they light Wonderland about as often as they did.
+- **Small fry stay at one health** however far out they are.
+- **A pickpocket never touches** a weapon, a power, a tool or anything in your pocket that you've earned. There's never more than one. It only turns up in a car with doors, which is `doors` in a line's `cars.json`, and the checks compare that with where the doors are drawn. Holding lit Bait, it waits at the door until that goes off, and takes twice the harm. The car's door opens as it gets near, so you can see where it's heading.
+- **The door-holder's door** stops shots, sparks and a shove's shock from the front. The coil's set-off trail runs along the floor and gets under it, and Bait goes round it. The gun aims past a door if anything else is in reach.
+- **A cut cord** stays cut for about two seconds.
+- **A straphanger isn't aimed at** while it's up, and only turns up in a room with `rail`. If you never stand still it gives up waiting after seven seconds and drops anyway.
+- **Under a station**, those two never turn up, since there's neither a car's door nor a rail. The other three can, but not close to home: small fry need two minutes' ride, and Aquarium is one. Twists turn up at any distance. A line of small fry is still a line when you come back to a room. A leaky one leaves no puddles in deep water.
+- **A rivet hits whatever's right on top of you** too, since that's where a straphanger lands.
+- **Every warning** lasts at least as long as the shortest one there was before these.
+
+The parts are in `src/rules/habits.ts`, and any monster can use them. `src/drawing/monsters.ts` draws what goes with them: cords, shadows, arms and doors.
+
+## Not settled
+
+- **Losing things to a pickpocket** could annoy more than it amuses. It needs playing.
+- **Which line gets what first.** The plan was for one kind to turn up sooner on each line: the eel on Blue, the door-holder on Orange, the straphanger on Green. For now they come at the same minutes on every line.
+- **How hard they make it.** The feeder and the straphanger seldom hurt the bots, which always leave a landing spot in time. People may find both harder.
+- The shells are drawn from what those things usually look like, not from photos of these ones.

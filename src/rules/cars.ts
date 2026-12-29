@@ -14,6 +14,9 @@ export function roomOf({ fleets, rooms }: FightContent, line: string, car: strin
 	return room && !rooms[room]!.hidden ? room : settled(car, ordinary.filter((id) => !rooms[id]!.hidden))!;
 }
 
+/** Which way round a car is, out of `ways`. Real cars come in pairs that face away from each other, so it's settled by the number. */
+export const wayRound = (car: string, ways: number): number => (/^\d+$/.test(car) ? Number(car) : hash(`${car}/way`)) % ways;
+
 /** The two cars either side of the gap that stops in front of her, counted from the front of the train. The trip settles it, so it's the same two for everyone. */
 export function atGap(trip: string, count: number, station: number): number[] {
 	if (count < 2) return [0];

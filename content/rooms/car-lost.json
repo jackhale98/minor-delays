@@ -3,6 +3,7 @@
   "width": 448,
   "top": 66,
   "bottom": 159,
+  "rail": true,
   "name": "lost property",
   "things": [
     {"thing": "lost-pile", "x": 31, "y": 88},

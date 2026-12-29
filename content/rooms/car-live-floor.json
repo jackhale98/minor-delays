@@ -3,6 +3,7 @@
   "width": 448,
   "top": 66,
   "bottom": 159,
+  "rail": true,
   "name": "live floor",
   "dark": 0.34,
   "things": [

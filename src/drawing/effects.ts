@@ -7,10 +7,12 @@ import { block, type Canvas, line, ring } from './paint.ts';
 
 interface Bit { x: number; y: number; vx: number; vy: number; left: number; size: number; color: string }
 interface Arc { points: [number, number][]; left: number }
+/** Something bouncing off steel. */
+interface Glint { x: number; y: number; way: number; left: number }
 interface Ring { x: number; y: number; reach: number; left: number; lasts: number; color: string }
 
 export class Effects {
-	bits: Bit[] = []; arcs: Arc[] = []; rings: Ring[] = [];
+	bits: Bit[] = []; arcs: Arc[] = []; rings: Ring[] = []; glints: Glint[] = [];
 	/** Growth hit a moment ago, drawn white: its id, and for how long. */
 	readonly flash = new Map<number, number>();
 	shake = 0;
@@ -42,6 +44,17 @@ export class Effects {
 			case 'hit': this.flash.set(h.id, 0.07); this.#burst(h.x, h.y - 5, this.#color(h.kind), 2, 50); break;
 			case 'die': this.#burst(h.x, h.y - 5, this.#color(h.kind), 14); this.shake = Math.max(this.shake, 1.5); break;
 			case 'spawn': this.#burst(h.x, h.y, palette.d!, 6, 40); break;
+			// Nothing pink in it, and what she fired comes back at her: it's steel, and that isn't the way in.
+			case 'block': {
+				const way = Math.sign(h.fromX - h.x) || 1, x = h.x + way * 9, y = h.y - 11;
+				this.glints.push({ x, y, way, left: 0.12 });
+				this.#burst(x, y, '#ffffff', 3, 60);
+				for (const up of [-120, -40]) this.bits.push({ x, y, vx: way * (90 + Math.random() * 60), vy: up - Math.random() * 40, left: 0.3, size: 2, color: '#ffe9ad' });
+				break;
+			}
+			case 'land': this.#burst(h.x, h.y - 3, palette.g!, 10, 90); this.#ring(h.x, h.y, h.size, '#ffffff', 0.25); this.shake = Math.max(this.shake, 3); break;
+			case 'plug': this.#burst(h.toX, h.toY - 8, amber, 8, 60); break;
+			case 'cut': this.#burst((h.x + h.toX) / 2, (h.y + h.toY) / 2 - 8, amber, 16, 110); this.#ring((h.x + h.toX) / 2, (h.y + h.toY) / 2 - 4, 16, '#ffffff', 0.25); break;
 			case 'slam': this.#burst(h.x, h.y - 4, '#ffffff', 8, 90); this.shake = Math.max(this.shake, 3); break;
 			case 'arc': this.#arc(tip?.x ?? h.x, tip?.y ?? h.y - 7, h.toX, h.toY - 5); break;
 			case 'ring': this.#ring(h.x, h.y - 3, h.reach, amber); break;
@@ -70,15 +83,17 @@ export class Effects {
 			if (Math.random() < 0.5) this.bits.push({ x: at + (Math.random() - 0.5) * 420, y: 10 + Math.random() * 6, vx: 0, vy: 10, left: 0.9 + Math.random() * 0.3, size: Math.random() < 0.3 ? 2 : 1, color: this.#art.palette.m! });
 		}
 		for (const b of this.bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 160 * dt; b.left -= dt; }
-		for (const list of [this.arcs, this.rings]) for (const o of list) o.left -= dt;
+		for (const list of [this.arcs, this.rings, this.glints]) for (const o of list) o.left -= dt;
 		this.bits = this.bits.filter((b) => b.left > 0);
 		this.arcs = this.arcs.filter((a) => a.left > 0);
 		this.rings = this.rings.filter((r) => r.left > 0);
+		this.glints = this.glints.filter((o) => o.left > 0);
 		for (const [id, left] of this.flash) if (left > dt) this.flash.set(id, left - dt); else this.flash.delete(id);
 		this.shake = Math.max(0, this.shake - this.shake * 9 * dt - dt);
 	}
 	draw(g: Canvas): void {
 		for (const b of this.bits) block(g, b.color, b.x, b.y, b.size, b.size);
+		for (const o of this.glints) { block(g, '#ffffff', o.x, o.y - 7, 1, 14); block(g, '#ffffff', o.x - 3, o.y, 7, 1); block(g, this.#art.palette.y!, o.x + o.way * 2, o.y - 4, 1, 8); }
 		for (const r of this.rings) { const at = r.reach * (1 - (r.left / r.lasts) ** 2 * 0.8); ring(g, r.color, r.x, r.y, at, at * 0.6); }
 		for (const a of this.arcs) for (const [color, wide] of [['#59b8ff', 1], ['#ffffff', 0]] as const) for (let i = 1; i < a.points.length; i++) {
 			g.fillStyle = color;

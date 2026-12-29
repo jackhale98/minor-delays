@@ -1,0 +1,72 @@
+# A door off one of the Blue Line's cars.
+# Its window is a hole. Whoever's behind it looks out.
+# Approved.
+
+[front]
+pin 7 20
+.mmmmmmmmmmmm.
+mgggggggggggGG
+mgkkkkkkkkkkgG
+mgk........kgG
+mgkw.......kgG
+mgk........kgG
+mgk........kgG
+mgk........kgG
+mgk........kgG
+mgk........kgG
+mgk........kgG
+mgkkkkkkkkkkgG
+mggggggggggyGG
+mggggggggggyGG
+muuuuuuuuuuuUU
+muuuuuuuuuuuUU
+mUUUUUUUUUUUii
+mgggggggggggGG
+mgggggggggggGG
+mgggggggggggGG
+GGGGGGGGGGGGGG
+
+[over]
+pin 11 8
+.mmmmmmmmmmmmmmmmmmmm.
+mggkkkkkkkkkggguuUgggG
+mgkjjjjjjqqqkgguuUgggG
+mgkjjjjjqqqjkgguuUgggG
+mgkjjjjqqqjjkgguuUgggG
+mgkjjjqqqjjjkgguuUgggG
+mggkkkkkkkkkggyuuUgggG
+GgggggggggggggyuuUgGGG
+.GGGGGGGGGGGGGGGGGGGG.
+
+[off]
+pin 6 20
+......mmmmmmmmmm..
+.....mgggggggggGG.
+.....mgkkkkkkkkgG.
+.....mgkjjjjqqkgG.
+.....mgkjjjqqjkgG.
+....mgkjjjqqjkgG..
+....mgkjjqqjjkgG..
+....mgkjqqjjjkgG..
+....mgkqqjjjjkgG..
+...mgkqqjjjjkgG...
+...mgkqjjjjjkgG...
+...mgkkkkkkkkgG...
+...mggggggggyGG...
+..mggggggggyGG....
+..muuuuuuuuuUU....
+..muuuuuuuuuUU....
+..mUUUUUUUUUii....
+.mgggggggggGG.....
+.mgggggggggGG.....
+.mgggggggggGG.....
+GGGGGGGGGGGG......
+
+[down]
+pin 11 5
+...GGGGGGGGGGGGGGGGGG.
+..GqkkkkkkkkkkqqUUiqqG
+.GqkjkkkkkqjkkqUUiqqG.
+.GkkkkkkkkkkkqqUUiqqG.
+GGGGGGGGGGGGGGUUiGGG..
+qqqqqqqqqqqqqqiiiqqq..

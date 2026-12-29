@@ -1,7 +1,11 @@
 import { expect, test } from 'vitest';
 import { art } from '../src/art/index.ts';
 import { fightContent } from '../src/content/index.ts';
+import type { Wardrobe } from '../src/art/wear.ts';
 import { gone, Growing } from '../src/drawing/growing.ts';
+import { Monsters } from '../src/drawing/monsters.ts';
+import type { Canvas } from '../src/drawing/paint.ts';
+import type { Sprites } from '../src/drawing/sprites.ts';
 import { STEP } from '../src/rules/fight.ts';
 import type { Growth } from '../src/rules/state.ts';
 import { empty, f, put, thing } from './rules.ts';
@@ -93,4 +97,28 @@ test('a nest\'s young never start behind it', () => {
 	for (let i = 0; i < 60 * 90; i++) { s.step({ x: 0, y: 0 }); for (const h of f(s).happened) if (h.type === 'spawn' && Math.abs(h.x - nest.x) < 20) born.push(h.y - nest.y); f(s).growth = [nest]; s.run.health = 1e6; }
 	expect(born.length).toBeGreaterThan(9);
 	expect(Math.min(...born)).toBeGreaterThanOrEqual(0);
+});
+
+test('each habit has a pose of its own, and it changes as the habit does', () => {
+	const { s, g, look } = watching(), at = (kind: string, more: Partial<Growth>) => { f(s).growth = []; const e = put(s, kind, 200, 100, { stun: 0, ...more }); g.step(f(s), STEP); return look(e); };
+	expect(at('pickpocket', { stage: 0 })).toMatch(/^move/);
+	expect([at('pickpocket', { stage: 1 }), at('pickpocket', { stage: 2 }), at('pickpocket', { stage: 3 })]).toEqual(['poised', 'loot', 'loot']);
+	expect([at('door-holder', { stage: 1 }), at('feeder', { on: 5 }), at('feeder', { stage: 2 }), at('straphanger', { stage: 1 }), at('straphanger', { stage: 3 })]).toEqual(['poised', 'feed', 'feed', 'poised', 'fetch']);
+	for (const [kind, { behavior }] of Object.entries(fightContent.enemies)) for (const stage of [0, 1, 2, 3, 4]) expect([kind, behavior.do, Object.keys(art.enemies[kind]!.frames)]).toEqual([kind, behavior.do, expect.arrayContaining([at(kind, { stage })])]);
+});
+test('a car door is open before whoever\'s leaving gets to it, and shuts if they never do', () => {
+	const s = empty(), fight = f(s), [door = 0] = fight.exits, drawn = new Monsters({} as Canvas, {} as Sprites, {} as Wardrobe, fightContent, art.palette, true, () => ({ id: '', sheet: art.enemies.crawler! }));
+	const run = (seconds: number) => { for (let t = 0; t < seconds; t += STEP) { s.step({ x: 0, y: 0 }); drawn.step(fight, STEP); } };
+	/** How far open each door is: an open one lets some light in. */
+	const open = () => fight.exits.map((x) => drawn.lights(fight).some((l) => l[0] === x && l[2] === 46));
+	Object.assign(fight.player, { x: 380, y: 150, fire: 1e9 });
+	const e = put(s, 'pickpocket', door, fight.top + 90, { stun: 0, stage: 2 });
+	drawn.step(fight, STEP);
+	expect(open()).toEqual([false, false]);
+	for (let i = 0; i < 300 && !open()[0]; i++) run(STEP / 2);
+	expect([e.stage, open()]).toEqual([2, [true, false]]);
+	expect(e.y - fight.top).toBeGreaterThan(15);
+	fight.growth = [];
+	run(0.4);
+	expect(open()).toEqual([false, false]);
 });

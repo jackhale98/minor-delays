@@ -1,0 +1,51 @@
+# A battery, with lights to show how full it is.
+# Approved.
+
+[off]
+pin 6 8
+..gg.....gg..
+..GG.....GG..
+mmmmmmmmmmmmM
+mooooooooooOM
+MkkkkkkkkkkkG
+MkakAkAkAkAkG
+MkakAkAkAkAkG
+MkkkkkkkkkkkG
+.GGGGGGGGGGG.
+
+[on]
+pin 6 8
+.ygy.....ygy.
+..GG.....GG..
+mmmmmmmmmmmmM
+mooooooooooOM
+MkkkkkkkkkkkG
+MkykykykykykG
+MkykykykykykG
+MkkkkkkkkkkkG
+.GGGGGGGGGGG.
+
+[askew]
+pin 5 10
+..gg.........
+..GGmm...gg..
+..mmmmmm.GG..
+.mooommmmmm..
+.MkkkooommmM.
+.MkakkkkoooM.
+MkkaAkAkkkkG.
+MkkkkAkAkAkG.
+.GGGkkkkAkG..
+....GGGkkkG..
+.......GGG...
+
+[down]
+pin 6 7
+.GGGGGGGGGGG.
+GqqqqqqqqqqqG
+GkkkkkkkkkkkG
+GkAkqkqkqkqkG
+GkkkkkkkkkkkG
+GOOOOOOOOOObq
+qqqqqqqqqqqqq
+..qq.....qq..

@@ -3,12 +3,13 @@ import type { FightContent } from '../rules/content.ts';
 import { apart } from '../rules/hits.ts';
 import { over } from '../rules/growth.ts';
 import type { Fight, Growth, Happened, ThingHere } from '../rules/state.ts';
+import { busy } from './monsters.ts';
 
 // What growth looks like from moment to moment. The rules say what it's doing, and this remembers the rest: when it was hit, which door it came out of, and what's left of it.
 
-interface Seen { kind: string; x: number; y: number; left: boolean; doing: string; since: number; hurt: number; strike: number; /** Seconds until it's out of the nest, and how far the door is from where the rules have it. */ out: number; doorX: number; doorY: number; /** How high up something solid it has climbed, and how far down the screen it's drawn at once it's on top. */ up: number; onto: number }
+interface Seen { kind: string; twist?: string; x: number; y: number; left: boolean; doing: string; since: number; hurt: number; strike: number; /** Seconds until it's out of the nest, and how far the door is from where the rules have it. */ out: number; doorX: number; doorY: number; /** How high up something solid it has climbed, and how far down the screen it's drawn at once it's on top. */ up: number; onto: number }
 /** Growth that has just died. The rules have forgotten it. */
-export interface Dying { kind: string; x: number; y: number; left: boolean; age: number; /** On top of something, how far down the screen that is. */ onto?: number }
+export interface Dying { kind: string; twist?: string; x: number; y: number; left: boolean; age: number; /** On top of something, how far down the screen that is. */ onto?: number }
 
 /** How long each lasts, in seconds. */
 const LASTS = { frame: 0.12, hurt: 0.2, spit: 0.3, strike: 0.18, loaded: 0.5, warned: 0.3, out: 0.4, dying: 0.13, rests: 0.35 };
@@ -38,7 +39,7 @@ export class Growing {
 	happen(h: Happened, fight: Fight): Happened {
 		if (h.type === 'hit' || h.type === 'die') {
 			const m = this.#seen.get(h.id);
-			if (h.type === 'die') this.dying.push({ kind: h.kind, x: h.x, y: h.y - (m?.up ?? 0), left: m?.left ?? false, age: 0, ...(m?.onto && { onto: m.onto }) });
+			if (h.type === 'die') this.dying.push({ kind: h.kind, twist: m?.twist, x: h.x, y: h.y - (m?.up ?? 0), left: m?.left ?? false, age: 0, ...(m?.onto && { onto: m.onto }) });
 			else if (m) m.hurt = LASTS.hurt;
 			if (m?.up) return { ...h, y: h.y - m.up };
 		} else if (h.type === 'spawn') {
@@ -57,9 +58,9 @@ export class Growing {
 	}
 	/** What hurts by touching her and is ready to, nearest first. */
 	#closest(fight: Fight): Growth[] {
-		return fight.growth.filter((e) => this.content.enemies[e.kind]!.behavior.do === 'chase' && !e.asleep && e.stun <= 0).sort((a, b) => apart(a, fight.player) - apart(b, fight.player));
+		return fight.growth.filter((e) => ['chase', 'follow'].includes(this.content.enemies[e.kind]!.behavior.do) && !e.asleep && e.stun <= 0).sort((a, b) => apart(a, fight.player) - apart(b, fight.player));
 	}
-	#look(e: Growth): Seen { return { kind: e.kind, x: e.x, y: e.y, left: this.left(e), doing: 'move', since: 0, hurt: 0, strike: 0, out: 0, doorX: 0, doorY: 0, up: 0, onto: 0 }; }
+	#look(e: Growth): Seen { return { kind: e.kind, twist: e.twist, x: e.x, y: e.y, left: this.left(e), doing: 'move', since: 0, hurt: 0, strike: 0, out: 0, doorX: 0, doorY: 0, up: 0, onto: 0 }; }
 	/** As high as it should be by now, given how far over things it is. */
 	#climb(e: Growth, m: Seen, fight: Fight, dt: number): void {
 		let up = 0;
@@ -109,6 +110,8 @@ export class Growing {
 		if (m.strike > 0) return 'strike';
 		if ((b.do === 'spit' && e.stage === 0 && e.timer > b.every - LASTS.spit) || (b.do === 'breed' && e.second > b.ringEvery - LASTS.spit)) return 'spit';
 		if (m.hurt > 0) return 'hurt';
+		const pose = busy(b, e);
+		if (pose) return pose;
 		return b.do === 'chase' && e.stun <= 0 && far < NEAR.ready + (m.doing === 'ready' || m.doing === 'poised' ? NEAR.more : 0) ? 'ready' : 'move';
 	}
 

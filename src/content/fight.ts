@@ -1,7 +1,7 @@
-import { GIFTS, SLOTS, type AlertEffect, type Barrier, type Behavior, type Beyond, type Breaking, type Door, type Enemy, type FightContent, type Find, type Fleet, type Found, type Keep, type LoadKind, type Place, type Power, type Price, type Recipe, type Room, type RoomKind, type ShiftKind, type Thing, type Tool, type Upgrade, type Use, type Weapon, type WeaponPart, type Worth } from '../rules/content.ts';
+import { GIFTS, SLOTS, type AlertEffect, type Barrier, type Behavior, type Beyond, type Breaking, type Door, type Enemy, type FightContent, type Find, type Fleet, type Found, type Keep, type LoadKind, type Place, type Power, type Price, type Recipe, type Room, type RoomKind, type ShiftKind, type Thing, type Tool, type Twist, type TwistPart, type Upgrade, type Use, type Weapon, type WeaponPart, type Worn, type Worth } from '../rules/content.ts';
 import { WAYS } from '../rules/layout.ts';
 import { hash } from '../rules/random.ts';
-import { amount, color, each, expected, fields, flag, list, maybe, more, number, oneOf, parts, share, whole, word } from './shape.ts';
+import { amount, color, each, expected, fields, flag, list, maybe, more, number, oneOf, parts, share, some, whole, word } from './shape.ts';
 
 // Every file in these folders is a weapon, a power and so on, and its name is its id. Adding a file adds it to the game.
 export const folder = <T>(files: Record<string, unknown>) => Object.fromEntries(Object.entries(files).map(([path, file]) => [path.slice(path.lastIndexOf('/') + 1, -5), file as T]).sort(([a], [b]) => (a! < b! ? -1 : 1))) as Record<string, T>;
@@ -15,6 +15,7 @@ export const fightContent: FightContent = {
 	powers: folder(import.meta.glob('/content/powers/*.json', { eager: true, import: 'default' })),
 	upgrades: folder(import.meta.glob('/content/upgrades/*.json', { eager: true, import: 'default' })),
 	enemies: folder(import.meta.glob('/content/enemies/*.json', { eager: true, import: 'default' })),
+	twists: folder(import.meta.glob('/content/twists/*.json', { eager: true, import: 'default' })),
 	things: folder(import.meta.glob('/content/things/*.json', { eager: true, import: 'default' })),
 	finds: folder(import.meta.glob('/content/finds/*.json', { eager: true, import: 'default' })),
 	keeps: folder(import.meta.glob('/content/keeps/*.json', { eager: true, import: 'default' })),
@@ -28,8 +29,8 @@ export const fightContent: FightContent = {
 
 /** Set by vite.config.ts from the rules' own code. */
 declare const __RULES__: string;
-/** Names the numbers the game is played with. It changes when a number or a rule does, and stays the same when only the wording does. */
-export const balanceOf = (content: FightContent, places: Place[], rules = __RULES__) => hash(JSON.stringify([rules, content, places], (key, value) => (['name', 'text', 'board', 'one', 'many', 'color'].includes(key) ? undefined : value))).toString(36);
+/** Names the numbers the game is played with. It changes when a number or a rule does, and stays the same when only the wording or the look does. */
+export const balanceOf = (content: FightContent, places: Place[], rules = __RULES__) => hash(JSON.stringify([rules, content, places], (key, value) => (['name', 'text', 'board', 'one', 'many', 'color', 'wears'].includes(key) ? undefined : value))).toString(36);
 
 const WILD: readonly RoomKind[] = ['car', 'platform', 'tunnel', 'station', 'beyond'], ROOMS: readonly RoomKind[] = [...WILD, 'home', 'stop'], USES = { home: ['map', 'weapons', 'machine', 'lights', 'books', 'read', 'tool'], stop: ['camp', 'read', 'take', 'down'], beyond: ['up', 'read', 'take'] } as const, TOUCHES = oneOf('shock', 'strike');
 const found = { share: amount, perMinute: maybe(amount), minutes: maybe(amount), orRide: maybe(amount), wait: maybe(amount) } satisfies Record<keyof Found, unknown>;
@@ -47,13 +48,19 @@ const behavior = parts<Behavior>({
 	chase: { speed: amount, perMinute: amount, weave: amount },
 	lunge: { speed: amount, range: more, windup: amount, rush: more, lasts: more, rest: amount, leaves: maybe(word), shocks: maybe(flag) },
 	spit: { near: amount, far: more, speed: amount, strafe: amount, windup: amount, every: more, spitSpeed: more, fan: amount, fanAfter: amount },
-	breed: { every: more, crowd: more, ring: amount, ringEvery: more, ringRange: amount, spitSpeed: more }
+	breed: { every: more, crowd: more, ring: amount, ringEvery: more, ringRange: amount, spitSpeed: more },
+	follow: { speed: more, perMinute: amount, gap: more },
+	steal: { speed: more, flees: more, windup: more, reach: more, rest: amount, patience: more },
+	bash: { speed: more, perMinute: amount, range: more, windup: more, reach: more, rest: more },
+	mend: { speed: more, cord: more, mends: more, again: more, range: more, windup: more, rest: more },
+	hang: { speed: more, still: more, windup: more, reach: more, damage: more, climbs: more, down: more, rest: amount, patience: more }
 });
 const breaking = parts<Breaking>({
 	splinter: { damage: more, reach: more },
 	'drop-wire': { lasts: more, swing: amount, damage: more },
 	spill: { leaves: word, size: more }
 });
+const twisting = parts<TwistPart>({ leave: { leaves: word, size: more, lasts: more, every: more }, short: {}, 'let-out': { health: share } });
 const worth = parts<Worth>({ cents: { from: more, to: more, perMinute: amount }, zone: { zones: list(word, 1), every: more, luck: share } });
 
 const price = fields<{ cents?: number; tickets?: number; zone?: string }>({ cents: maybe(whole), tickets: maybe(whole), zone: maybe(word) });
@@ -71,10 +78,11 @@ const SHAPES = {
 		recipe: fields<Recipe>({ seed: word, theme: word, dry: amount, path: more, spurs: amount, water: word, shortcut: word, locked: word }), door: word,
 		pays: fields<Beyond['pays']>({ powers: amount, finds: amount, skips: amount }), in: word, rooms: each(each(fields<Door>({ to: maybe(word), by: maybe(word), barred: maybe(flag) }), WAYS))
 	}),
-	enemies: fields<Enemy>({ health: more, size: more, drops: share, swims: maybe(flag), rooted: maybe(flag), behavior: behavior(), found: each(list(fields<Found>(found)), WILD), hidden: maybe(flag) }),
+	enemies: fields<Enemy>({ health: more, size: more, drops: share, swims: maybe(flag), rooted: maybe(flag), harmless: maybe(flag), steady: maybe(flag), comes: maybe(more), counts: maybe(some), most: maybe(more), needs: maybe(oneOf('door', 'rail')), plain: maybe(flag), guard: maybe(fields<NonNullable<Enemy['guard']>>({ turns: more })), behavior: behavior(), found: each(list(fields<Found>(found)), WILD), hidden: maybe(flag) }),
+	twists: fields<Twist>({ does: list(twisting(), 1), loads: maybe(list(word, 1)), hidden: maybe(flag) }),
 	things: fields<Thing>({ size: more, solid: maybe(flag), stops: maybe(list(oneOf('shots', 'spit'))), wet: maybe(flag), health: maybe(more), hurtBy: maybe(list(TOUCHES, 1)), loosens: maybe(more), rolls: maybe(fields<NonNullable<Thing['rolls']>>({ speed: more, damage: more })), breaks: maybe(list(breaking())) }),
 	rooms: fields<Room>({
-		kind: oneOf(...ROOMS), name: maybe(word), width: more, top: amount, bottom: more, dark: maybe(amount), darkOpen: maybe(amount), shorts: maybe(flag), doors: maybe(list(amount, 1)), hidden: maybe(flag),
+		kind: oneOf(...ROOMS), name: maybe(word), width: more, top: amount, bottom: more, dark: maybe(amount), darkOpen: maybe(amount), shorts: maybe(flag), doors: maybe(list(amount, 1)), rail: maybe(flag), hidden: maybe(flag),
 		before: maybe(word), start: maybe(fields<NonNullable<Room['start']>>({ x: amount, y: amount })),
 		uses: maybe(list(fields<Use>({ does: oneOf(...USES.home, ...USES.stop, ...USES.beyond), x: amount, y: amount, reach: more }))),
 		theme: maybe(word), fits: maybe(oneOf('in', 'dry', 'on', 'end')), back: maybe(more), front: maybe(more), holds: maybe(amount), lying: maybe(list(fields<NonNullable<Room['lying']>[number]>({ x: amount, y: amount, heals: maybe(flag) }))),
@@ -162,6 +170,10 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		if (e.behavior.do === 'lunge') known(c.things, e.behavior.leaves, `enemies/${id}`, 'thing');
 		if (!Object.values(e.found).some((f) => f.length) && !Object.values(c.rooms).some((r) => r.nests?.enemy === id || r.joins?.some((j) => j.enemy === id))) say(`enemies/${id}: it's never found anywhere.`);
 	}
+	for (const [id, t] of Object.entries(c.twists)) {
+		for (const part of t.does) if (part.do === 'leave') known(c.things, part.leaves, `twists/${id}`, 'thing');
+		for (const load of t.loads ?? []) known(c.shifts.loads, load, `twists/${id}`, 'train load');
+	}
 	for (const [id, t] of Object.entries(c.things)) {
 		if ((t.health === undefined) !== (t.hurtBy === undefined)) say(`things/${id}: "health" and "hurtBy" need each other.`);
 		if (t.loosens && !t.hurtBy?.includes('strike')) say(`things/${id}: braking loosens it with a strike, so "hurtBy" needs strike.`);
@@ -218,7 +230,8 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 	return problems;
 }
 
-const place = list(fields<Place>({ id: word, from: word, to: word, open: flag, madeOf: each(word), but: maybe(each(each(word))) }));
+const worn = fields<Worn>({ shell: word, tone: maybe(each(word)) });
+const place = list(fields<Place>({ id: word, from: word, to: word, open: flag, madeOf: each(word), but: maybe(each(each(word))), wears: maybe(each((v, where, say) => (typeof v === 'string' ? word : worn)(v, where, say))), twists: maybe(each(share)) }));
 
 /** What is wrong with what there is to bring home. `stations` are all the ones there are. */
 export function checkKeeps(c: FightContent, stations: readonly string[]): string[] {
@@ -235,7 +248,7 @@ export function checkKeeps(c: FightContent, stations: readonly string[]): string
 	return problems;
 }
 
-const fleet = fields<Fleet>({ numbers: list(list(expected('a car number in digits', (v) => typeof v === 'string' && /^\d+$/.test(v)), 2), 1), source: word, ordinary: list(word, 1), each: amount, special: each(list(word)), own: each(word) });
+const fleet = fields<Fleet>({ numbers: list(list(expected('a car number in digits', (v) => typeof v === 'string' && /^\d+$/.test(v)), 2), 1), source: word, ordinary: list(word, 1), each: amount, special: each(list(word)), own: each(word), doors: maybe(list(list(more, 1), 1)) });
 
 /** What is wrong with the cars of the lines, by their ids. */
 export function checkCars(c: FightContent, lines: string[]): string[] {
@@ -270,6 +283,9 @@ export function checkPlaces(c: FightContent, line: string, stations: string[], p
 		for (const end of [p.from, p.to]) if (!stations.includes(end)) problems.push(`${line}: ${p.id} mentions ${end}, which isn't on the line.`);
 		for (const id of Object.keys(p.but ?? {})) if (stations.indexOf(id) < stations.indexOf(p.from) || stations.indexOf(id) > stations.indexOf(p.to)) problems.push(`${line}: ${p.id} says what's different at ${id}, which isn't in it.`);
 		if (!p.madeOf.page) problems.push(`${line}: ${p.id} needs a "page", which is what its stations' facts are written on.`);
+		for (const id of Object.keys(p.wears ?? {})) if (!Object.hasOwn(c.enemies, id)) problems.push(`${line}: ${p.id} says what "${id}" wears, which isn't an enemy.`);
+		for (const id of Object.keys(p.twists ?? {})) if (!Object.hasOwn(c.twists, id)) problems.push(`${line}: ${p.id} has the twist "${id}", and there's no content/twists/${id}.json.`);
+		if (Object.values(p.twists ?? {}).reduce((sum, n) => sum + n, 0) > 1) problems.push(`${line}: the twists in ${p.id} add up to more than 1.`);
 		for (const [role, thing] of [p.madeOf, ...Object.values(p.but ?? {})].flatMap((m) => Object.entries(m))) {
 			if (!Object.hasOwn(c.things, thing)) problems.push(`${line}: ${p.id} is made of "${thing}", which isn't a thing.`);
 			if (!roles.has(role)) problems.push(`${line}: no room has a "${role}" for ${p.id} to fill.`);

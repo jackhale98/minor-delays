@@ -8,6 +8,7 @@ import shifts from '../../content/shifts.json' with { type: 'json' };
 import pole from '../../content/things/pole.json' with { type: 'json' };
 import gun from '../../content/weapons/rivet-gun.json' with { type: 'json' };
 import type { Line } from '../content/types.ts';
+import { Wardrobe } from '../art/wear.ts';
 import { block } from '../drawing/paint.ts';
 import { Scene } from '../drawing/scene.ts';
 import { Sprites } from '../drawing/sprites.ts';
@@ -22,7 +23,9 @@ import type { Sign } from './sign.ts';
 
 // Scrolling walks her down a train, with the game's own rules and drawings. It gets only the content it needs, because this is the first thing anyone loads.
 
-const line = file as Line, places = where as unknown as Place[], stations = line.stations.map((s) => s.id), { palette } = art;
+/** The line's places. Growth has no twists here, because the page hasn't got the drawings for them. */
+const places = (where as unknown as Place[]).map(({ twists: _, ...place }): Place => place);
+const line = file as Line, stations = line.stations.map((s) => s.id), { palette } = art;
 /** The train, in game pixels: how long it is and each car in it, the posts between them, the end of the first where the name hangs, and the rail over the windows with its lips. */
 const WIDE = layout.width, CARS = 3, CAR = WIDE / CARS, POST = 8, NAME = 152, LIP = 4, HIGH = 52, RACK = HIGH + LIP * 2;
 /** Where the three ads hang. They're farther apart than a phone is wide, and there isn't one on the first screen. */
@@ -32,7 +35,7 @@ const FROM = { tall: 52, wide: 145 };
 /** The top of the car that's behind the rail, how far down she walks, and how far she goes for each pixel of scrolling. */
 const DROP = 6, PATH = 112, PACE = 0.9, TO = WIDE - 96;
 const ROOM = 'front', content = {
-	weapons: { 'rivet-gun': gun }, powers: {}, upgrades: {}, enemies: { crawler, 'lamp-eater': eater, nest: mother }, things: { pole }, finds: {}, keeps: {}, tools: {}, barriers: {}, beyond: {}, voices: {}, shifts,
+	weapons: { 'rivet-gun': gun }, powers: {}, upgrades: {}, enemies: { crawler, 'lamp-eater': eater, nest: mother }, things: { pole }, twists: {}, fleets: {}, finds: {}, keeps: {}, tools: {}, barriers: {}, beyond: {}, voices: {}, shifts,
 	rooms: { [ROOM]: { kind: 'car', width: WIDE, top: 66, bottom: 159, things: [118, 330, 566, 778, 1014, 1148].map((x) => ({ thing: 'pole', x, y: 104 })) } }
 } as unknown as FightContent;
 
@@ -137,7 +140,7 @@ export function ride(sign: () => Sign | null): void {
 		size();
 	}
 
-	const sprites = new Sprites(art), g = over.getContext('2d')!;
+	const sprites = new Sprites(art), dressed = new Wardrobe(art).of('crawler', fight.wears.crawler), g = over.getContext('2d')!;
 	let rails: ReturnType<typeof rail> | null = null, hung = '';
 	/** Everything in the rail that isn't an ad: the steel, the frames nobody's bought, the map, and whoever's behind it. */
 	function rack(t: number): void {
@@ -160,7 +163,7 @@ export function ride(sign: () => Sign | null): void {
 		}
 		// The one that ate the end of the sentence, and what it's dropping.
 		if (since[2] != null && !lit) {
-			const [x, y] = ([[116, 4], [112, 10], [106, 24], [102, 36], [112, HIGH - 2]] as const)[eaten]!, s = sprites.still('enemies', 'crawler', eaten === 4 && t % 5 > 3.4 ? 'asleep' : `move${1 + Math.floor(t * (eaten < 4 ? 12 : 5)) % 4}`, true), bit = (t - since[2] - 1.1) % 0.6;
+			const [x, y] = ([[116, 4], [112, 10], [106, 24], [102, 36], [112, HIGH - 2]] as const)[eaten]!, s = sprites.growth(dressed, eaten === 4 && t % 5 > 3.4 ? 'asleep' : `move${1 + Math.floor(t * (eaten < 4 ? 12 : 5)) % 4}`, true), bit = (t - since[2] - 1.1) % 0.6;
 			g.drawImage(s.image, at[2]! + x + s.x - cam, LIP + y + 2 + s.y);
 			if (eaten > 0 && eaten < 4) for (const k of [0, 1, 2]) put('m', at[2]! + x + k * 5 - 4, LIP + y + 2 + Math.round(bit * (40 + k * 22)), 2, 1);
 		}

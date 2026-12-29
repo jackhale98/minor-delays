@@ -3,6 +3,7 @@
   "width": 448,
   "top": 66,
   "bottom": 159,
+  "rail": true,
   "name": "candlepins",
   "things": [
     {"thing": "ball-rack", "x": 44, "y": 94},

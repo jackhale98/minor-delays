@@ -1,0 +1,16 @@
+{
+  "health": 7,
+  "size": 6,
+  "drops": 0.09,
+  "counts": 0.4,
+  "harmless": true,
+  "most": 1,
+  "needs": "door",
+  "plain": true,
+  "behavior": { "do": "steal", "speed": 56, "flees": 64, "windup": 0.6, "reach": 20, "rest": 2.5, "patience": 14 },
+  "found": {
+    "car": [
+      { "share": 0.5, "minutes": 5 }
+    ]
+  }
+}

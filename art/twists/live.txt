@@ -1,0 +1,23 @@
+# It's carrying current: a bare wire out of the top, sparking. Where it dies, the floor goes live.
+# pin: the bottom of it, which goes on the top of the shell.
+# Approved.
+
+[top1]
+pin 3 6
+y...y.
+.y.y.y
+..yy..
+.w.w..
+..o...
+..oo..
+...O..
+
+[top2]
+pin 3 6
+..y..y
+y..y..
+.yy.y.
+..w...
+..o...
+.oo...
+...O..

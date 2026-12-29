@@ -3,6 +3,7 @@
   "width": 448,
   "top": 66,
   "bottom": 159,
+  "rail": true,
   "name": "swallowed",
   "things": [
     {"thing": "heap", "x": 210, "y": 84},

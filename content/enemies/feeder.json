@@ -1,0 +1,24 @@
+{
+  "health": 9,
+  "size": 7,
+  "drops": 0.12,
+  "counts": 0.5,
+  "behavior": { "do": "mend", "speed": 30, "cord": 120, "mends": 1.2, "again": 2.2, "range": 78, "windup": 0.8, "rest": 1.6 },
+  "found": {
+    "car": [
+      { "share": 0.6, "minutes": 9 }
+    ],
+    "platform": [
+      { "share": 0.4, "minutes": 9, "wait": 60 }
+    ],
+    "tunnel": [
+      { "share": 0.04, "minutes": 9 }
+    ],
+    "station": [
+      { "share": 0.06, "minutes": 9 }
+    ],
+    "beyond": [
+      { "share": 0.1, "minutes": 9 }
+    ]
+  }
+}

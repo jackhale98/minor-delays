@@ -1,0 +1,64 @@
+import { misfits, wears, worn } from '../art/wear.ts';
+import type { Sheet } from '../art/grids.ts';
+import type { FightContent, Place, Worn } from '../rules/content.ts';
+import { apart } from '../rules/hits.ts';
+import { between } from '../rules/random.ts';
+import { Shift } from '../rules/shift.ts';
+import type { Run } from '../rules/state.ts';
+
+// For testing, behind ?test: a car that never arrives, with whatever growth somebody wants a look at. Nothing in it is saved.
+
+/** What to put in the car. `crowd` is whether there's anything else in there. */
+export interface Picks { kind: string; wears: number; twist: string | null; count: number; crowd: boolean }
+/** Something for growth to wear, and what to call it. */
+export interface Choice { name: string; wears: string | Worn }
+type Art = { enemies: Record<string, Sheet>; shells: Record<string, Sheet> };
+
+const say = (id: string) => id[0]!.toUpperCase() + id.slice(1).replaceAll('-', ' ');
+/** Everything a kind can wear: what each line gives it, and then whatever else fits. */
+export function shellsFor(art: Art, lines: readonly { line: { name: string }; places: Place[] }[], kind: string): Choice[] {
+	if (!wears(art.enemies[kind]!)) return [];
+	const all = new Map<string, Choice>(), add = (choice: string | Worn, line = '') => { const key = JSON.stringify(worn(choice)); if (!all.has(key)) all.set(key, { name: `${say(worn(choice).shell)}${worn(choice).tone ? `, ${line}` : ''}`, wears: choice }); };
+	for (const { line, places } of lines) for (const p of places) { const on = p.wears?.[kind]; if (on) add(on, line.name); }
+	for (const shell of Object.keys(art.shells)) if (!misfits(art.enemies[kind]!, art.shells[shell]!).length) add(shell);
+	return [...all.values()];
+}
+/** What can be tried, by name. */
+export const kindsIn = ({ enemies }: FightContent) => Object.entries(enemies).filter(([, e]) => !e.hidden).map(([id]) => ({ id, name: say(id) }));
+export const twistsIn = ({ twists, enemies }: FightContent, art: Art, kind: string) => (wears(art.enemies[kind]!) && !enemies[kind]!.plain ? Object.keys(twists).map((id) => ({ id, name: say(id) })) : []);
+
+/** Seconds after the last of them has gone before there are more. */
+const AGAIN = 1.5;
+
+/** One of these cars, somewhere out along the line where the growth in it would first turn up. */
+export class Trial {
+	readonly shift: Shift;
+	#wait = 0;
+	constructor(readonly content: FightContent, from: Parameters<typeof Shift.start>[1], readonly picks: Picks, choice: Choice | undefined) {
+		this.shift = Shift.start(content, { ...from, alert: null, lit: [from.home], lights: false });
+		const { run } = this.shift, { found } = content.enemies[picks.kind]!, soonest = Math.min(...(found.car ?? [{ share: 1 }]).map((f) => f.minutes ?? 0)), there = run.out.findIndex((out, i) => i >= run.home && out >= soonest);
+		run.at = Math.min(there < 0 ? Infinity : there, run.stations.length - 2);
+		run.phase = 'boarding';
+		// Packed, or there'd be no roommates.
+		this.shift.board({ trip: `trial-${run.seed}`, service: 'trial', direction: 1, to: run.stations.at(-1)!, load: 'packed', loads: Array<string>(6).fill('packed'), cars: [] }, 120);
+		const f = run.fight!;
+		Object.assign(f, { left: 1e6, length: 1e6, nextWave: 1e9, jolt: null, twists: picks.twist ? { [picks.twist]: 1 } : {}, wears: { ...f.wears, ...(choice && { [picks.kind]: choice.wears }) } });
+	}
+	/** After each step of the rules. She never goes down, and there's always more. */
+	step(dt: number): void {
+		const { run } = this.shift, f = run.fight!, { picks } = this, here = [...f.growth, ...f.coming].some((e) => e.kind === picks.kind);
+		if (run.health < 2) run.health = run.full;
+		this.#wait = here ? AGAIN : this.#wait - dt;
+		if (here || this.#wait > 0) return;
+		for (let i = 0; i < picks.count; i++) this.#bring(run, picks.kind);
+		// Something to mend, something to hide behind it, and something to get in the way.
+		const others = Object.entries(this.content.enemies).filter(([id, e]) => id !== picks.kind && !e.hidden && ['chase', 'spit'].includes(e.behavior.do)).map(([id]) => id);
+		if (picks.crowd) for (let i = f.growth.length; i < 6; i++) this.#bring(run, others[i % others.length]!);
+	}
+	#bring(run: Run, kind: string): void {
+		const f = run.fight!, { comes = 1 } = this.content.enemies[kind]!;
+		let x = 0, y = 0;
+		for (let k = 0; k < 30; k++) { x = between(run, 20, f.width - 20); y = between(run, f.top + 8, f.bottom - 6); if (apart({ x, y }, f.player) >= 62 && Math.abs(x - f.player.x) < 160) break; }
+		f.coming.push({ kind, x, y, left: 0.8, ...(comes > 1 && { more: comes - 1 }) });
+	}
+}

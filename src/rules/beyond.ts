@@ -1,7 +1,7 @@
 import type { Barrier, Beyond, Door, FightContent, Way } from './content.ts';
 import { enter } from './fight.ts';
 import { cargo, type Found, look } from './finds.ts';
-import { nest, spawn, mix, wave } from './growth.ts';
+import { bring, nest, spawn, mix, wave } from './growth.ts';
 import { apart, clamp, say, wake } from './hits.ts';
 import { enough, OTHER } from './layout.ts';
 import { between, pick, random } from './random.ts';
@@ -52,8 +52,10 @@ export function goIn(content: FightContent, run: Run, room: string, by: Way | nu
 	if (keep && spare) place(s, content.keeps[keep]!.thing!, spare.x, spare.y);
 	const up = r.uses?.find((u) => u.does === 'up'), at = by ? spot(s, by) : up ?? { x: fight.width / 2, y: fight.bottom - 20 };
 	Object.assign(p, was && { face: was.face, charge: was.charge, dashWait: was.dashWait, specialWait: was.specialWait, baitWait: was.baitWait }, { x: clamp(at.x, WALL + 8, fight.width - WALL - 8), y: by === 'left' || by === 'right' ? clamp(was?.y ?? at.y, fight.top + 6, fight.bottom - 4) : by === 'back' ? fight.top + 12 : clamp(at.y, fight.top + 12, fight.bottom - 8), safe: 0.8 });
-	if (before) for (const { nest, ...e } of before) spawn(s, e.kind, e.x, e.y, { ...e, nest, stun: 0.5 });
-	else {
+	if (before) {
+		const back = before.map(({ after: _, ...e }) => spawn(s, e.kind, e.x, e.y, { ...e, stun: 0.5 }));
+		before.forEach(({ after }, i) => { if (after !== undefined) back[i]!.after = back[after]!.id; });
+	} else {
 		if (r.nests && !beaten(run)) nest(s);
 		// It's quieter for someone who's only just come down.
 		const awake = run.beyond!.seconds / content.shifts.beyond.wakes, options = mix(s), count = beaten(run) && r.fits === 'end' ? 0 : Math.round((r.holds ?? 0) * content.shifts.kinds[run.kind]!.growth);
@@ -61,7 +63,7 @@ export function goIn(content: FightContent, run: Run, room: string, by: Way | nu
 			const kind = pick(run, options);
 			let x = 0, y = 0;
 			for (let k = 0; k < 30; k++) { x = between(run, 34, fight.width - 34); y = between(run, fight.top + 12, fight.bottom - 8); if (apart({ x, y }, p) > CLEAR && !fight.things.some((t) => content.things[t.kind]!.solid && apart(t, { x, y }) < t.size + 12)) break; }
-			if (kind) spawn(s, kind, x, y, { asleep: random(run) >= awake });
+			if (kind) bring(s, kind, x, y, { asleep: random(run) >= awake });
 		}
 	}
 	fight.nests = fight.growth.filter((e) => e.nest).length;
@@ -162,7 +164,8 @@ function clear(s: Sim): void {
 /** Leaves a room as it is, for when she's back. Whatever died stays dead. */
 export function leaveRoom(run: Run, fight: Fight): void {
 	if (!run.beyond) return;
-	run.beyond.rooms[fight.room] = fight.growth.filter((e) => e.health > 0).map(({ kind, x, y, health, full, asleep, nest }) => ({ kind, x, y, health, full, asleep, nest }));
+	const left = fight.growth.filter((e) => e.health > 0), place = new Map(left.map((e, i) => [e.id, i]));
+	run.beyond.rooms[fight.room] = left.map(({ kind, x, y, health, full, asleep, nest, twist, after }) => ({ kind, x, y, health, full, asleep, nest, ...(twist && { twist }), ...(place.has(after!) && { after: place.get(after!)! }) }));
 }
 /** Through to the next room. */
 export function through(content: FightContent, run: Run): void {
