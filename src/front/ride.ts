@@ -62,6 +62,12 @@ const FIRST = 60;
 export async function ride(sign: () => Sign | null): Promise<void> {
 	const $ = <E extends HTMLElement>(q: string) => document.querySelector<E>(q)!;
 	const root = document.documentElement, stage = $('.stage'), over = $<HTMLCanvasElement>('.over'), canvas = $<HTMLCanvasElement>('.inside'), header = $('header'), push = $('.push'), fine = $('.fine'), hint = $('.hint'), ads = [...$('.ads').children] as HTMLImageElement[];
+	/**
+	 * What scrolls. On anything held in the hand it's the body, inside a page that never moves, so the browser's bars stay where they
+	 * are: when they slid away and back the screen changed height, and the train jumped. Everywhere else it's the page, so the keys
+	 * work. The stylesheet asks the same question.
+	 */
+	const box = matchMedia('(pointer:coarse)').matches ? document.body : root;
 	const upright = matchMedia('(orientation:portrait)'), widths = ads.map((ad) => Number(ad.getAttribute('width')));
 	const { run, shift, sim, nest } = aboard(), { fight } = sim, me = fight.player, here = { name: '', color: line.color };
 	// The car with its lights on is ready from the start too, or the page would stop for it as she turned back.
@@ -87,7 +93,7 @@ export async function ride(sign: () => Sign | null): Promise<void> {
 		// Whatever she's fighting stays out from behind the button.
 		const button = push.getBoundingClientRect(), floor = canvas.getBoundingClientRect();
 		clear = { right: (button.right - floor.left) / px + 10, low: (button.top - floor.top) / px + DROP - 6 };
-		beside = getComputedStyle(fine).position === 'fixed';
+		beside = getComputedStyle(fine).position !== 'static';
 		root.style.setProperty('--travel', `${Math.round((TO - from) * px * PACE)}px`);
 	}
 	size();
@@ -99,13 +105,13 @@ export async function ride(sign: () => Sign | null): Promise<void> {
 		const marks = () => [from, ...at, TO], old = marks(), { x } = me, i = Math.max(1, old.findIndex((m) => x <= m)), part = (x - old[i - 1]!) / (old[i]! - old[i - 1]!);
 		size();
 		const to = marks()[i - 1]! + part * (marks()[i]! - marks()[i - 1]!);
-		scrollTo(0, (to - from) * px * PACE);
+		box.scrollTo(0, (to - from) * px * PACE);
 		behind = 0;
-		me.x = reach(scrollY);
+		me.x = reach(box.scrollTop);
 	});
 	/** How far the page had gone before the train was ready. She catches up over the next second or so. */
 	let behind = 0;
-	const scrolled = () => scrollY - behind;
+	const scrolled = () => box.scrollTop - behind;
 	const along = () => (reach(scrolled()) - from) / (TO - from), left = () => camera(me.x, WIDE, columns);
 
 	/** When each ad's lamp came on, or null if it's dark. */
@@ -206,11 +212,11 @@ export async function ride(sign: () => Sign | null): Promise<void> {
 	/** Makes a few more drawings, for this long or this many. */
 	const draws = (ms: number, most = Infinity): number => { let n = 0; for (const from = performance.now(); rest && n < most && performance.now() - from < ms; n++) if (rest.next().done) rest = null; return n; };
 	for (let n = 0; rest && n < FIRST; n += draws(SPELL.before, FIRST - n)) await breathe();
-	behind = scrollY;
+	behind = box.scrollTop;
 
 	let walked = false, wide = 0;
 	function hints(t: number): void {
-		walked ||= scrollY > 30;
+		walked ||= box.scrollTop > 30;
 		hint.hidden = walked || t < 5;
 		if (hint.hidden) return;
 		wide ||= hint.offsetWidth;
@@ -262,7 +268,7 @@ export async function ride(sign: () => Sign | null): Promise<void> {
 	let flung = 0;
 	function coast(dt: number): void {
 		if (finger || !flung) return;
-		scrollBy(0, flung * dt);
+		box.scrollBy(0, flung * dt);
 		flung *= Math.exp(-dt * 2.6);
 		if (Math.abs(flung) < 20) flung = 0;
 	}
@@ -292,7 +298,7 @@ export async function ride(sign: () => Sign | null): Promise<void> {
 		if (!finger || e.touches.length > 1) return;
 		const x = finger.x - t.clientX, y = finger.y - t.clientY;
 		if (!finger.ours && Math.abs(x) < Math.abs(y) + 6) return;
-		scrollBy(0, x * PACE);
+		box.scrollBy(0, x * PACE);
 		const speed = x * PACE / Math.max(1, e.timeStamp - finger.at) * 1000;
 		flung = finger.ours ? flung * 0.4 + speed * 0.6 : speed;
 		finger = { x: t.clientX, y: t.clientY, at: e.timeStamp, ours: true };
@@ -301,7 +307,7 @@ export async function ride(sign: () => Sign | null): Promise<void> {
 	addEventListener('touchend', (e) => { if (!finger?.ours || e.timeStamp - finger.at > 60) flung = 0; finger = null; }, { passive: true });
 	// The browser's taken it for a scroll of its own.
 	addEventListener('touchcancel', () => { finger = null; flung = 0; }, { passive: true });
-	addEventListener('keydown', (e) => { const way = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (way && !e.metaKey && !e.altKey && !e.ctrlKey) { e.preventDefault(); scrollBy({ top: way * 60 }); } });
+	addEventListener('keydown', (e) => { const way = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (way && !e.metaKey && !e.altKey && !e.ctrlKey) { e.preventDefault(); box.scrollBy({ top: way * 60 }); } });
 	// The link's back at the start of the train, so that's where Tab goes.
-	fine.addEventListener('focusin', () => { if (beside) scrollTo(0, 0); });
+	fine.addEventListener('focusin', () => { if (beside) box.scrollTo(0, 0); });
 }
