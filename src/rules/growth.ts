@@ -73,6 +73,8 @@ export function mix(s: Sim): [string, number][] {
 	});
 }
 
+/** How many come up together on a ride. */
+export const swell = (s: Sim): number => Math.round((2.6 + farOut(s) * s.content.shifts.far.wave) * SHIFT(s).growth * s.fight.load);
 /** A wave: each one gives a moment's warning on the floor before it comes up, away from you but not out of sight. */
 export function wave(s: Sim, count: number): void {
 	const { run, fight } = s, walls = fight.things.filter((t) => t.box), most = 9 + farOut(s) * s.content.shifts.far.crowd;

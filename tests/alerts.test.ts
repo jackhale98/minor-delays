@@ -22,9 +22,9 @@ test('a real morning of delays: the signal problem covers the whole line', () =>
 
 test('an outage is only an event while it\'s new, even beside an old one at the same station', () => {
 	const rows = both.data as RawAlert[], found = rows.flatMap((a) => liveAlert(line, a) ?? []);
-	expect(found.map((a) => a.header.split(' (')[0])).toEqual(['State Elevator 975', 'Wonderland Elevator 703']);
-	expect(names(found)).toEqual([['State'], ['Wonderland']]);
-	// The others are still up, and some have been for years. Wonderland's other elevator goes to a "pedestrian plaza", which is a harmless one lost.
+	expect(found.map((a) => a.header.split(' (')[0])).toEqual(['State Elevator 975', 'Wonderland Elevator 711', 'Wonderland Elevator 703']);
+	expect(names(found)).toEqual([['State'], ['Wonderland'], ['Wonderland']]);
+	// The others are still up, and some have been for years.
 	expect(rows.filter((a) => a.attributes.lifecycle !== 'NEW').map((a) => [a.attributes.header!.split(' (')[0], a.attributes.lifecycle])).toEqual([['State Escalator 6', 'ONGOING'], ['Bowdoin Escalator 125', 'ONGOING'], ['State Escalator 374', 'ONGOING']]);
 	// Without anything to say how old it is, it's left out.
 	expect(rows.flatMap(({ id, attributes: { lifecycle: _, ...rest } }) => liveAlert(line, { id, attributes: rest }) ?? [])).toEqual([]);
@@ -50,6 +50,17 @@ test.each(PEOPLE)('never shows "%s", whatever cause is given', (what) => {
 test('ordinary railway words don\'t set that off', () => {
 	for (const header of ['Shuttle buses replace service for emergency track repairs. Passengers should allow extra time', 'MBTA personnel will be there to assist passengers', 'Elevator 890 (platform to pedestrian bridge) is unavailable', 'Delays due to fallen trees'])
 		expect(alert('MAINTENANCE', 'SHUTTLE', header), header).not.toBeNull();
+});
+
+test('a pedestrian plaza is a place, and a pedestrian at one never gets in', () => {
+	const real = (both.data as RawAlert[]).find((a) => a.id === '1053243')!, { header, description } = real.attributes;
+	expect(header).toBe('Wonderland Elevator 711 (Ocean Avenue to pedestrian plaza) is unavailable due to maintenance.');
+	expect(description).toContain('from the pedestrian plaza');
+	expect(liveAlert(line, real)).toMatchObject({ kind: 'live', header });
+	for (const what of ['a pedestrian at the plaza', 'a pedestrian on the pedestrian plaza', 'pedestrians in the plaza', 'a pedestrian']) {
+		expect(alert('MAINTENANCE', 'ELEVATOR_CLOSURE', `Elevator 711 (Ocean Avenue to pedestrian plaza) is unavailable due to ${what}.`), what).toBeNull();
+		expect(alert('MAINTENANCE', 'ELEVATOR_CLOSURE', header!, 'place-wondl', `This is due to ${what}.`), `${what}, in the description`).toBeNull();
+	}
 });
 
 test('an unexplained delay, a notice and another line\'s trouble are left out', () => {

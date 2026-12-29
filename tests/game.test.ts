@@ -64,9 +64,9 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-type View = 'Between' | 'Hud' | 'Reading' | 'WallMap' | 'Got';
+type View = 'NoticeBooth' | 'Between' | 'Hud' | 'Reading' | 'WallMap' | 'Got';
 async function page(screen: View, game: Game): Promise<string> {
-	const [{ render }, { default: view }] = await Promise.all([import('svelte/server'), screen === 'Hud' ? import('../src/play/Hud.svelte') : screen === 'WallMap' ? import('../src/play/WallMap.svelte') : screen === 'Reading' ? import('../src/play/Reading.svelte') : screen === 'Got' ? import('../src/play/Got.svelte') : import('../src/play/Between.svelte')]);
+	const [{ render }, { default: view }] = await Promise.all([import('svelte/server'), screen === 'Hud' ? import('../src/play/Hud.svelte') : screen === 'WallMap' ? import('../src/play/WallMap.svelte') : screen === 'Reading' ? import('../src/play/Reading.svelte') : screen === 'Got' ? import('../src/play/Got.svelte') : screen === 'NoticeBooth' ? import('../src/play/NoticeBooth.svelte') : import('../src/play/Between.svelte')]);
 	return render(view, { props: { game, page: game.page! } }).body.replace(/<!--[\s\S]*?-->/g, '');
 }
 /** What a screen says, as a player would read it. */
@@ -2673,9 +2673,9 @@ describe('out and back', () => {
 
 describe('real alerts', () => {
 	type Raw = (typeof outages.data)[number];
-	/** A real morning: a new outage at the far end, one beside two old ones at home, and an old one at a station that's dark. And a delay from the day before. */
+	/** A real morning: two new outages at the far end, one beside two old ones at home, and an old one at a station that's dark. And a delay from the day before. */
 	const delay = { ...alerts.data.find((a) => a.attributes.effect === 'DELAY')! } as unknown as Raw, all = [...(outages.data as Raw[]), delay], one = (id: string) => all.find((a) => a.id === id)!;
-	const FAR = 'place-wondl', LIFT = '1053215', OLD = '1001820', WHOLE = delay.id, ids = stations.map((s) => s.id), end = ids.indexOf(FAR), way = end > at ? -1 : 0;
+	const FAR = 'place-wondl', LIFT = '1053243', OTHER = '1053215', OLD = '1001820', WHOLE = delay.id, ids = stations.map((s) => s.id), end = ids.indexOf(FAR), way = end > at ? -1 : 0;
 	/** What the MBTA has posted. */
 	let posted: Raw[];
 	beforeEach(() => { posted = all; feed = (url) => (url.includes('/alerts') ? { data: posted } : live()(url)); saved(); });
@@ -2684,8 +2684,6 @@ describe('real alerts', () => {
 	const save = (): Save => JSON.parse(kept.get('minor-delays.save')!);
 	/** Another alert like one of the recorded ones. */
 	const like = (id: string, { id: other, stop, ...more }: { id: string; stop?: string; header?: string; lifecycle?: string }): Raw => { const a = one(id); return { id: other, attributes: { ...a.attributes, ...more, ...(stop && { informed_entity: [{ route: LINE, stop }] }) } } as Raw; };
-	/** Two at the same station. */
-	const pair = () => [...all, like(LIFT, { id: 'two' })];
 	/** On the platform at a lit station, as if she'd ridden there. */
 	const there = async (station = FAR) => { const game = await open(EVENING); game.visit(station, []); game.save.lit = [...lit]; await wait(5); heard(game); await wait(0.5); return game; };
 	const win = async (game: Game) => { const fight = peek(game).fight!; for (const e of fight.growth) Object.assign(e, { health: 0.01, x: fight.player.x + 40, y: fight.player.y }); await until(() => { heal(game); return peek(game).fight!.kind === 'stop'; }, 30); };
@@ -2700,20 +2698,23 @@ describe('real alerts', () => {
 		expect([peek(game).fight!.kind, game.title]).toEqual(['station', 'Nest']);
 		await win(game);
 	};
-	const booth = async (game: Game) => { const [{ render }, { default: view }] = await Promise.all([import('svelte/server'), import('../src/play/NoticeBooth.svelte')]); return render(view, { props: { game } }).body.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '); };
+	const booth = (game: Game) => reads('NoticeBooth', game);
+	/** Walks up and down. */
+	const pace = async (game: Game, times = 50) => { for (let i = 0; i < times; i++) { const key = i % 2 ? 'KeyA' : 'KeyD'; game.controls.key(key, true); await wait(1.5); game.controls.key(key, false); } };
 	/** Opens the game and waits a while. Says whether there was a notice. */
 	const opens = async () => { const game = await open(EVENING); await wait(20); const was = game.screen; heard(game); return { game, was }; };
 
 	test('she hears what\'s new once she\'s standing still on a lit platform', async () => {
 		posted = [];
 		const game = await open(EVENING);
-		posted = pair();
-		for (let i = 0; i < 50; i++) { const key = i % 2 ? 'KeyA' : 'KeyD'; game.controls.key(key, true); await wait(1.5); game.controls.key(key, false); }
+		posted = all;
+		await pace(game);
 		expect([game.screen, game.posted.length]).toEqual(['play', 3]);
 		await until(() => game.screen === 'notice', 5);
 		// The station and the line, and one visit does for the other one there.
 		const said = await booth(game);
-		expect(said).toContain('Elevator 703 (Main lobby to garage) is unavailable due to nesting.');
+		expect(said).toContain('Elevator 711 (Ocean Avenue to pedestrian plaza) is unavailable due to nesting.');
+		expect(said).not.toContain('703');
 		expect(said).toContain('Delays of about 10 minutes due to a growth between Airport and Aquarium.');
 		expect(said).toContain('1 more on the map.');
 		expect(said).toMatch(/\$\d+\.\d\d/);
@@ -2725,19 +2726,94 @@ describe('real alerts', () => {
 		await wait(20);
 		expect(game.screen).toBe('play');
 	});
+	test('there\'s somebody reading it out only once the booth\'s up at home, and until then it\'s the loudspeaker', async () => {
+		const needs = pieces(fightContent).map((b) => b.id), seen = async (built: string[], where?: string) => {
+			saved({ built });
+			const game = await open(EVENING);
+			if (where) game.visit(where, []);
+			await until(() => game.screen === 'notice', 10);
+			const html = await page('NoticeBooth', game);
+			expect(/class="speaker/.test(html)).toBe(!/class="window/.test(html));
+			heard(game);
+			game.hush();
+			return html.includes('class="window');
+		};
+		expect(needs).toContain('booth');
+		expect(await seen([])).toBe(false);
+		expect(await seen(needs.filter((id) => id !== 'booth'))).toBe(false);
+		expect(await seen(['booth'])).toBe(true);
+		// She hears the same voice out on the line.
+		expect(await seen([], FAR)).toBe(false);
+		expect(await seen(['booth'], FAR)).toBe(true);
+	});
+	test('on her first night nobody says a thing in the dark, or until she\'s had a look round with the lights on', async () => {
+		saved({ lit: [], built: [] });
+		const game = await open(EVENING);
+		for (let i = 0; i < 10; i++) { heal(game); await wait(1); expect(game.screen).toBe('play'); }
+		await takeBack(game);
+		await wait(30);
+		expect([game.screen, game.posted.map((p) => [p.station, p.pays])]).toEqual(['play', [[null, null]]]);
+		await pace(game, 1);
+		await until(() => game.screen === 'notice', 60);
+		expect(game.fresh).toMatchObject({ rows: [{ station: null }], more: 0, kept: false });
+	});
+	test('one that comes while she\'s hammering waits until it\'s up and she\'s seen it', async () => {
+		const piece = pieces(fightContent).find((b) => b.id === 'booth')!;
+		posted = [];
+		saved({ built: [], owns: [], purse: { cents: piece.price!.cents!, tickets: {} } });
+		const game = await open(EVENING);
+		posted = all;
+		await pace(game);
+		expect([game.screen, game.posted.length]).toEqual(['play', 3]);
+		Object.assign(peek(game).fight!.player, { x: piece.x, y: piece.y, still: 0 });
+		await wait(0.2);
+		expect(game.near).toBe('Build');
+		game.use();
+		for (let up = 0; up < 0.75;) { expect(game.screen).toBe('play'); await wait(0.05); if (!peek(game).fight!.raising) up += 0.05; }
+		expect(peek(game).built).toEqual([piece.id]);
+		// It's the booth that's just gone up, so whoever moves in is the one to say it.
+		await until(() => game.screen === 'notice', 60);
+		expect(game.fresh.kept).toBe(true);
+	});
+	test('one that comes while the switchboard\'s out waits until it\'s put away and her train\'s been', async () => {
+		vi.stubGlobal('location', { ...location, search: '?test' });
+		kept.set('minor-delays.save.try', kept.get('minor-delays.save')!);
+		posted = [];
+		const game = await open(EVENING);
+		await until(() => game.switchable, 300);
+		game.takeOut();
+		posted = all;
+		let heardIt = false;
+		await until(() => { if (game.posted.length) heardIt = true; return game.screen !== 'switchboard'; }, 600);
+		expect([heardIt, game.screen]).toEqual([true, 'play']);
+		// Her train's nearly in. It isn't held up, or talked over.
+		await until(() => { expect(game.screen).toBe('play'); return game.message.endsWith(' train'); }, 15);
+		await until(() => game.screen === 'notice', 60);
+		heard(game);
+	});
+	test('before the map room\'s up, the sheet\'s on the paper map', async () => {
+		saved({ built: [] });
+		const game = await open(EVENING);
+		await until(() => game.screen === 'notice', 10);
+		heard(game);
+		await goTo(game, 'map');
+		expect(game.near).toBe('Map');
+		game.use();
+		expect([game.screen, game.posted.length]).toEqual(['map', 3]);
+	});
 	test('opening the game three times with the same alerts up is one notice', async () => {
 		const first = await open(EVENING);
 		await until(() => first.screen === 'notice', 5);
 		// Even if she shuts the game before she's closed it.
-		for (let i = 0; i < 2; i++) { const { game, was } = await opens(); expect([was, game.posted.length]).toEqual(['play', 2]); }
+		for (let i = 0; i < 2; i++) { const { game, was } = await opens(); expect([was, game.posted.length]).toEqual(['play', 3]); }
 	});
 	test('only what\'s new since she last opened it is read out', async () => {
-		saved({ alerts: { told: [LIFT, WHOLE], fixed: [] } });
+		saved({ alerts: { told: [LIFT, OTHER, WHOLE], fixed: [] } });
 		posted = [...all, like(LIFT, { id: '2000000', stop: 'place-aport' })];
 		const { game, was } = await opens();
 		expect(was).toBe('notice');
 		expect(game.fresh).toMatchObject({ rows: [{ station: 'Airport' }], more: 0 });
-		expect(game.posted).toHaveLength(3);
+		expect(game.posted).toHaveLength(4);
 	});
 	test('an old outage does nothing, anywhere', async () => {
 		posted = all.filter((a) => a.attributes.lifecycle === 'ONGOING');
@@ -2764,12 +2840,12 @@ describe('real alerts', () => {
 		await wait(130);
 		if (game.screen === 'choose') game.choose(game.offers[0]!);
 		expect(asked).toContain('alerts');
-		expect(game.alerts.map((a) => a.id)).toEqual([WHOLE, LIFT]);
+		expect(game.alerts.map((a) => a.id)).toEqual([WHOLE, LIFT, OTHER]);
 		expect((await open(EVENING)).alerts.map((a) => a.id)).toEqual([WHOLE]);
 	});
 	test('only stations that are lit, and never home', async () => {
 		const about = (game: Game) => game.posted.map((p) => p.station);
-		expect(about(await open(EVENING))).toEqual(['Wonderland', null]);
+		expect(about(await open(EVENING))).toEqual(['Wonderland', 'Wonderland', null]);
 		saved({ lit: [HOME] });
 		const alone = await open(EVENING);
 		expect(about(alone)).toEqual([null]);
@@ -2787,17 +2863,16 @@ describe('real alerts', () => {
 		expect(peek(game).fight!.back).toBeNull();
 	});
 	test('clearing it out pays once for all of it, keeps the station, and never says the elevator\'s mended', async () => {
-		posted = pair();
 		const game = await there(), { pays } = game.posted[0]!;
 		expect(game.posted.map((p) => [p.station, p.pays])).toEqual([['Wonderland', pays], ['Wonderland', null], [null, null]]);
 		expect(peek(game).fight!.back).toMatchObject({ thing: 'elevator' });
-		expect(game.warning).toBe('Wonderland. Elevator 703 is unavailable due to nesting.');
+		expect(game.warning).toBe('Wonderland. Elevator 711 is unavailable due to nesting.');
 		await clear(game);
 		const { found } = peek(game);
 		expect(found.map((x) => money(x.worth))).toEqual([pays]);
 		expect(game.message).toBe('The lights are steady');
 		expect(peek(game)).toMatchObject({ cleared: [], log: { fixed: [FAR] }, fight: { back: null } });
-		expect(save()).toMatchObject({ lit, alerts: { fixed: [`${LIFT} ${FAR}`, `two ${FAR}`] }, camp: { found } });
+		expect(save()).toMatchObject({ lit, alerts: { fixed: [`${LIFT} ${FAR}`, `${OTHER} ${FAR}`] }, camp: { found } });
 		expect(game.posted.map((p) => p.id)).toEqual([WHOLE]);
 		await wait(70);
 		expect(peek(game).fight!.back).toBeNull();
@@ -2809,7 +2884,7 @@ describe('real alerts', () => {
 	test('one that comes back with the same id stays sorted out, and a new one doesn\'t', async () => {
 		const game = await there();
 		await clear(game);
-		posted = all.filter((a) => a.id !== LIFT);
+		posted = all.filter((a) => a.id !== LIFT && a.id !== OTHER);
 		await wait(130);
 		posted = all;
 		await wait(130);
@@ -2831,18 +2906,18 @@ describe('real alerts', () => {
 		await wait(130);
 		if (game.screen === 'choose') game.choose(game.offers[0]!);
 		expect(asked).toContain('alerts');
-		expect(game.alerts.map((a) => a.id)).toEqual([LIFT]);
+		expect(game.alerts.map((a) => a.id)).toEqual([LIFT, OTHER]);
 		feed = null;
 		await ride(game, 0, stations.at(way)!.name);
 		for (let i = 0; i < 14; i++) { await finish(game); if (along(game) === end) break; game.onward(); await wait(0.5); }
-		expect([along(game), game.hereAlert]).toEqual([end, 'Elevator 703 is unavailable due to nesting.']);
+		expect([along(game), game.hereAlert]).toEqual([end, 'Elevator 711 is unavailable due to nesting.']);
 		game.getOff();
 		await wait(1);
 		expect(peek(game).fight).toMatchObject({ kind: 'station', back: { thing: 'elevator' } });
 		const before = peek(game).found.length;
 		await win(game);
 		expect(peek(game).found.length).toBe(before + 1);
-		expect(save().alerts.fixed.toSorted()).toEqual([`${LIFT} ${FAR}`]);
+		expect(save().alerts.fixed.toSorted()).toEqual([`${OTHER} ${FAR}`, `${LIFT} ${FAR}`]);
 	});
 	test('one taken down before she sets off is gone', async () => {
 		const { game } = await opens();
@@ -2869,7 +2944,7 @@ describe('real alerts', () => {
 	test('the map has what\'s wrong there and what it pays, until it\'s sorted out', async () => {
 		posted = [...all, like(LIFT, { id: 'dark', stop: 'place-bomnl' })];
 		const game = await there();
-		expect(game.trouble(FAR)).toEqual({ text: 'Elevator 703 is unavailable due to nesting.', pays: game.posted[0]!.pays });
+		expect(game.trouble(FAR)).toEqual({ text: 'Elevator 711 is unavailable due to nesting.', pays: game.posted[0]!.pays });
 		// A dark station's is what it'll do to her, as it always was.
 		expect(game.trouble('place-bomnl')).toEqual({ text: `${fightContent.shifts.alerts.live!.name}. ${fightContent.shifts.alerts.live!.text}`, pays: null });
 		expect(game.trouble(HOME)).toBeNull();
@@ -2885,7 +2960,7 @@ describe('real alerts', () => {
 		asked = [];
 		await game.replay();
 		await until(() => game.screen === 'notice', 5);
-		expect(game.fresh.rows.map((r) => r.station)).toEqual(['Wonderland']);
+		expect(game.fresh.rows.map((r) => r.station)).toEqual(['Wonderland', 'Wonderland']);
 		expect(await booth(game)).toContain('Recorded Dec 29');
 		heard(game);
 		await game.replay(true);

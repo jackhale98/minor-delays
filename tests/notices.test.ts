@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import words from '../content/alerts.json' with { type: 'json' };
 import { art } from '../src/art/index.ts';
+import { Bot } from '../src/bots/bot.ts';
 import { fightContent, lines } from '../src/content/index.ts';
 import { about, parts, short, told } from '../src/play/notice.ts';
 import { load } from '../src/play/save.ts';
@@ -87,6 +88,26 @@ describe('at a lit station that has one', () => {
 		// Afterwards it's just an elevator.
 		win(s);
 		expect(f(s).things.filter((t) => t.kind === 'elevator')).toHaveLength(1);
+	});
+	test('as many come up with it as on a ride there, and more the farther out it is', () => {
+		const up = [HOME + 1, HOME + 4].map((i) => { const s = Shift.start(fightContent, { seed: 1, weapon: RIVET, kind: 'day', lines: LINES, line: 'Blue', home: stations[HOME]!, lit: ids(HOME, i), alerts: [{ kind: KIND, stations: ids(i) }] }); s.run.phase = 'fork'; s.run.at = where(i); s.getOff(); return f(s).coming.reduce((sum, { kind, more = 0 }) => sum + (fightContent.enemies[kind]!.counts ?? 1) * (1 + more), 0); });
+		expect(up[0]).toBeGreaterThanOrEqual(3);
+		expect(up[1]).toBeGreaterThan(up[0]!);
+	});
+	test('it\'s easier than lighting the station was, and it isn\'t nothing', () => {
+		/** Someone middling gets off four stations out with two powers and all her health. How much of it goes, and how often she's done for. */
+		const fight = (dark: boolean) => Array.from({ length: 12 }, (_, seed) => {
+			const i = HOME + 4, s = Shift.start(fightContent, { seed, weapon: RIVET, kind: 'day', lines: LINES, line: 'Blue', home: stations[HOME]!, lit: stations.slice(HOME, dark ? i : i + 1), alerts: dark ? [] : [{ kind: KIND, stations: ids(i) }] }), bot = new Bot(seed + 7), { run: r } = s, was = Object.keys(fightContent.powers);
+			Object.assign(r, { phase: 'fork', at: where(i), powers: { [was[seed % was.length]!]: 1, [was[(seed + 5) % was.length]!]: 1 } });
+			s.getOff();
+			let hurt = 0;
+			for (let n = 0; n < 60 * 200 && f(s).kind === 'station' && r.phase === 'fight'; n++) { const before = r.health; s.step(bot.input(s)); hurt += Math.max(0, before - r.health); }
+			return { hurt, lost: +(r.phase === 'over') };
+		}).reduce((a, b) => ({ hurt: a.hurt + b.hurt, lost: a.lost + b.lost }));
+		const again = fight(false), first = fight(true);
+		expect(again.hurt).toBeGreaterThan(3);
+		expect(again.hurt).toBeLessThan(first.hurt * 0.7);
+		expect(again.lost).toBeLessThan(first.lost);
 	});
 	test('winning pays once and leaves the station as it was', () => {
 		const s = out([lift]), before = s.run.found.length;

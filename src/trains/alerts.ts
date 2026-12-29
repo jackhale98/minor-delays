@@ -31,7 +31,7 @@ const PEOPLE = new RegExp([
 	/\b(?:persons?|people|some(?:one|body)|individuals?|(?:bi)?cyclists?|child(?:ren)?|m[ae]n|wom[ae]n|teens?|teenagers?|juveniles?|students?)\b/,
 	/\b(?:customer|rider|passenger|driver|motorist|operator|employee|worker|patron|body)\b/,
 	/\b(?:customers|riders|passengers|patrons)\b[^.]{0,40}\b(?:on|onto|in|into|along|near) the (?:tracks?|tunnels?|right)/,
-	/\bpedestrians?\b(?! (?:bridge|tunnel|walkway|overpass|underpass|path|ramp|access|entrance))/,
+	/\bpedestrians?\b(?! (?:bridge|plaza|tunnel|walkway|overpass|underpass|path|ramp|access|entrance))/,
 	/medical|paramedic|ambulance|hospital|\bEM[ST]s?\b|responders?|police|security|\bfire|smoke|rescue|evacuat|overdose|incident/,
 	/\b(?:ill|sick|unruly|unconscious|unresponsive|dead|died|deaths?)\b|injur|fatal|suicid/,
 	/\bfell\b|\bfallen\b(?! (?:trees?|branch|branches|limbs?|wires?))|\bhit\b|struck|strikes?\b|collision|collided|crash|accident|derail/,

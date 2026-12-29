@@ -5,7 +5,7 @@ import type { Build, FightContent, Standing, Use } from './content.ts';
 import { goIn, leaveRoom, open, openable, spot, through, toFind, toTake } from './beyond.ts';
 import { atPlatform, enter, fix, overrun, rideLength, safe, step, trouble, troubleAt } from './fight.ts';
 import { cargo, isFind, leftIn, look } from './finds.ts';
-import { bring, farOut, mix, nest } from './growth.ts';
+import { bring, farOut, mix, nest, swell, wave } from './growth.ts';
 import { clamp, gift, wake } from './hits.ts';
 import { between, pick, random, settled } from './random.ts';
 import { real } from './shop.ts';
@@ -450,7 +450,7 @@ export class Shift {
 		const [first] = troubleAt(run, this.here), { at, or } = content.rooms[fight.room]!.nests!, spot = (this.#below && or) || at![0]!;
 		fight.back = first ? { ...spot, thing: fight.back?.thing ?? troubleAt(run, this.here).find((a) => a.thing)?.thing ?? null } : null;
 	}
-	/** Goes for the growth that's back on a lit platform. */
+	/** Goes for the growth that's back on a lit platform. As many come up with it as would on a ride there. */
 	fix(): void {
 		const { run, content } = this, was = run.fight!;
 		if (was.kind !== 'stop' || !was.back) return;
@@ -458,6 +458,7 @@ export class Shift {
 		s.fight.things = was.things;
 		nest(s);
 		Object.assign(s.fight.player, { x, y, face, safe: 1 });
+		wave(s, swell(s));
 	}
 	#rest(): void {
 		const { run } = this;

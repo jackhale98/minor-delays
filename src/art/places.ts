@@ -236,9 +236,13 @@ export function calls(room: Layout | Kit): string[] {
 }
 /** How far along home is: how many other stations are lit, what she's brought back, what she's put up, how many pages she's read, and where whatever won't stay put is. */
 export interface Settled { lit?: number; has?: readonly string[]; read?: number; roam?: number | null; dark?: boolean; built?: readonly string[] }
+/** Whether something's there yet. */
+const by = (p: Partial<Camp['looks'][number]>, { lit = 0, has = [], read = 0, roam = null, built = [] }: Settled): boolean => (p.lit ?? 0) <= lit && (p.read ?? 0) <= read && (p.has === undefined || has.includes(p.has)) && (p.roam === undefined || p.roam === roam) && holds(p, built);
+/** Whether somebody's moved in yet, by the drawing of them. */
+export const lives = (camp: Camp, draw: string, so: Settled): boolean => camp.stands.some((p) => p.draw === draw && by(p, so));
 /** A station with people living in it. */
-export function settle(layout: Layout, camp: Camp, sheet: Record<string, Frame>, { lit = 0, has = [], read = 0, roam = null, dark = false, built = [] }: Settled): Layout {
-	const there = (p: Partial<Camp['looks'][number]>) => (p.lit ?? 0) <= lit && (p.read ?? 0) <= read && (p.has === undefined || has.includes(p.has)) && (p.roam === undefined || p.roam === roam) && holds(p, built);
+export function settle(layout: Layout, camp: Camp, sheet: Record<string, Frame>, so: Settled): Layout {
+	const { dark = false } = so, there = (p: Partial<Camp['looks'][number]>) => by(p, so);
 	const here = camp.pieces.filter((p) => there(p) && (!p.across || layout.across !== undefined)), light = camp.lights.filter(there).at(-1), bright = !dark && !!light?.bright;
 	const stands = camp.stands.filter(there).flatMap(({ draw, x, y, tall, every = 0, to = x }) => Array.from({ length: every ? Math.floor((to - x) / every) + 1 : 1 }, (_, i) => ({ draw, x: x + i * every, y, ...(tall && { tall }) })));
 	return {

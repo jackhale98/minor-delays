@@ -1,6 +1,6 @@
 import { doorway as wayOut, explore, hold } from './beyond.ts';
 import { hammer, settleDown, stands } from './builds.ts';
-import { bring, farOut, live, spits, wave } from './growth.ts';
+import { bring, live, spits, swell, wave } from './growth.ts';
 import { aloft } from './habits.ts';
 import { apart, arc, clamp, gift, hit, hurt, say } from './hits.ts';
 import { carsOf, wayRound } from './cars.ts';
@@ -215,11 +215,11 @@ function leave(s: Sim, input: Input): void {
 /** How each kind of room goes, and what ends it. */
 const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> = {
 	car(s, _, dt) {
-		const { run, fight } = s, gone = fight.length - (fight.left -= dt);
+		const { fight } = s, gone = fight.length - (fight.left -= dt);
 		if (fight.calm) { if (fight.left <= 0) finish(s, 'arrived', 0); return; }
 		if (fight.left > 3 && (fight.nextWave -= dt) < 0) {
 			fight.nextWave = 6;
-			wave(s, Math.round((2.6 + farOut(s) * s.content.shifts.far.wave) * s.content.shifts.kinds[run.kind]!.growth * fight.load));
+			wave(s, swell(s));
 		}
 		if (fight.jolt !== null && gone > fight.jolt) { fight.jolt = null; warn(s); }
 		if (fight.left < 1 && !fight.stopping) { fight.stopping = true; warn(s); }
