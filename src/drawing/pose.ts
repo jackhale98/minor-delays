@@ -63,6 +63,8 @@ export function pose(m: Memory, fight: Fight): Pose {
 	// The weapon comes up before the first shot and goes down after the last.
 	if (m.shot >= LASTS.aiming && (more ? p.still < LASTS.raising : m.shot < LASTS.aiming + LASTS.raising)) return as(['raise', ...aim]);
 	if (m.shot < LASTS.aiming || more) return as(aim);
+	// Nothing to shoot at, so she can see to holding on.
+	if (fight.curve && fight.curve.held) return as(['braced']);
 	return as([`stand${1 + Math.floor(fight.time / LASTS.breath) % 2}`]);
 }
 

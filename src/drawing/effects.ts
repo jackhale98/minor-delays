@@ -88,6 +88,8 @@ export class Effects {
 			case 'fed': this.#ring(h.x, h.y - 3, 26, '#ffffff', 0.4); this.#burst(h.x, h.y - 8, '#ffffff', 8, 70); break;
 			case 'out': this.#burst(h.x, h.y - 6, palette.g!, 8, 90); break;
 			case 'nears': this.#nears = 2; break;
+			case 'leans': this.shake = Math.max(this.shake, 5); break;
+			case 'bump': this.shake = Math.max(this.shake, 6); break;
 			case 'passes': this.#nears = 0; this.shake = 9; break;
 			case 'open': this.#burst(h.x, h.y - 4, palette.m!, 18, 80); this.shake = Math.max(this.shake, 4); break;
 		}

@@ -482,7 +482,7 @@ export class Game extends Made {
 
 	/** For testing: straight onto a train somewhere that only goes one stop, with a power for each stop on the way there, and no more health than she starts with. */
 	readonly tries = this.world.tries ?? [];
-	hop({ line, from, way }: Try): void {
+	hop({ line, from, way, routine, car: only }: Try): void {
 		const { weapon } = this.save, { numbers } = this.content.fleets[line]!, [first, last] = numbers.at(-1)!.map(Number) as [number, number], car = first + Math.floor(Math.random() * ((last - first) / 2 - 3)) * 2, seed = Math.floor(Math.random() * 2 ** 31);
 		this.#moved = 0;
 		const shift = Shift.start(this.content, { ...this.#today(line, from), seed, weapon, line: this.world.home.line, home: this.home, lit: [this.home], alerts: [], lights: false }), { run } = shift;
@@ -491,7 +491,8 @@ export class Game extends Made {
 		this.#fresh(shift);
 		const all = this.#stations, to = all[all.indexOf(from) + (way ? 1 : -1)]!, trip = `try-${seed}`, some = Object.entries(this.content.powers).filter(([, p]) => !p.hidden && !p.needs && !p.gives.health);
 		for (let left = Math.abs(all.indexOf(from) - all.indexOf(this.home)); left > 0; left--) { const [id, { max }] = some[Math.floor(Math.random() * some.length)]!; run.powers[id] = Math.min(max, (run.powers[id] ?? 0) + 1); }
-		shift.board({ trip, service: trip, direction: way, to, load: 'busy', loads: Array<string>(6).fill('busy'), cars: Array.from({ length: 6 }, (_, i) => `${car + i}`) }, this.#hops(way, this.#now, to));
+		shift.board({ trip, service: trip, direction: way, to, load: 'busy', loads: Array<string>(6).fill('busy'), cars: Array.from({ length: 6 }, (_, i) => only ?? `${car + i}`) }, this.#hops(way, this.#now, to));
+		if (routine) run.fight!.routine = routine.map((part) => ({ part, wait: part.first, turn: 0 }));
 		this.#go();
 	}
 	/** For testing: home on her first night, back from her first trip, a few pieces in, or with all there is. */
@@ -676,7 +677,7 @@ export class Game extends Made {
 			this.#sounds.play(h.type === 'lit' || h.type === 'steady' ? 'win' : h.type);
 			if (h.type === 'warning') { this.#music.makeRoom(BRAKES); this.#say(`Brakes! ${run.direction ? '›››' : '‹‹‹'}`, 1.4); }
 			if (h.type === 'voice') { this.voice = h.says; this.#voiceLeft = 3; }
-			if (h.type === 'nears') this.#music.makeRoom(BRAKES);
+			if (h.type === 'nears' || h.type === 'squeals') this.#music.makeRoom(BRAKES);
 			// She's learned it only if she'd been told, not from being thrown the first time.
 			if ((h.type === 'brake' || h.type === 'nears') && this.#shown === 'brake') this.#learned('brake');
 			if (h.type === 'fed' && !this.#shown) this.#teach('screen');

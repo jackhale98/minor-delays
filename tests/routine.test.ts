@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { Bot } from '../src/bots/bot.ts';
 import { contentProblems, fightContent, home, lines, published, rails } from '../src/content/index.ts';
+import type { Try } from '../src/content/types.ts';
 import type { RoutinePart } from '../src/rules/content.ts';
 import { Shift } from '../src/rules/shift.ts';
 import { stand } from '../src/rules/track.ts';
@@ -12,6 +13,30 @@ const PASSES: RoutinePart = { do: 'passes', first: 1, every: 3, warns: 2, says: 
 const car = (...parts: RoutinePart[]) => { const s = empty(); f(s).routine = parts.map((part) => ({ part, wait: part.first, turn: 0 })); f(s).growth = []; return s; };
 /** A car with its first doors open and nothing climbing in. */
 function open() { const s = car({ ...DOORS, comes: 1e6 }); run(s, 1.9); f(s).doorway!.next = 1e6; f(s).player.x = 40; f(s).player.y = f(s).bottom - 6; run(s, 0.2); return s; }
+
+const CURVES: RoutinePart = { do: 'curves', first: 1, every: 9, warns: 1, ways: [1, -1], says: 'Hold on.' };
+describe('a bend in the track', () => {
+	/** A car with one pole in it, up to where the bend's over. */
+	const bend = (set: (s: ReturnType<typeof car>) => void) => { const s = car(CURVES), { player, top, bottom } = f(s); f(s).things = []; thing(s, 'pole', 200, (top + bottom) / 2); Object.assign(player, { x: 60, y: top + 20 }); set(s); const { health } = s.run, all = run(s, 4.2, () => STILL); return { s, all, p: player, lost: health - s.run.health }; };
+	test('she slides to the outside, and it doesn\'t hurt her', () => {
+		const { s, all, p, lost } = bend(() => {});
+		expect([did(all, 'squeals'), did(all, 'leans'), did(all, 'bump'), lost]).toEqual([1, 1, 1, 0]);
+		expect(p.y).toBeGreaterThan(f(s).bottom - 8);
+	});
+	test('with a pole to hold she stays where she is', () => {
+		let y = 0;
+		const { all, p } = bend((s) => { Object.assign(f(s).player, { x: 200, y: (y = (f(s).top + f(s).bottom) / 2 - 10) }); });
+		expect(did(all, 'bump')).toBe(0);
+		expect(Math.abs(p.y - y)).toBeLessThan(4);
+	});
+	test('growth goes into the wall and is stunned, but not what\'s there already', () => {
+		let far = 0, near = 0;
+		const { all } = bend((s) => { far = put(s, 'crawler', 330, f(s).top + 20, { stun: 9 }).id; near = put(s, 'crawler', 380, f(s).bottom - 2, { stun: 9 }).id; });
+		const slammed = all.flatMap((h) => (h.type === 'slam' ? [h.id] : []));
+		expect(slammed).toContain(far);
+		expect(slammed).not.toContain(near);
+	});
+});
 
 describe('the doors', () => {
 	test('there\'s a warning, then they open, then they shut, and the next pair along is next', () => {
@@ -158,12 +183,13 @@ describe('a train on the next track', () => {
 
 describe('the rides on the test page', () => {
 	const all = Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)]));
-	const ride = ({ line, from, way }: { line: string; from: string; way: 0 | 1 }, weapon: string, seed: number, power?: string) => {
+	const ride = ({ line, from, way, routine, car }: Try, weapon: string, seed: number, power?: string) => {
 		const s = Shift.start(fightContent, { seed, weapon, kind: 'day', lines: all, line: home.line, home: home.station, lit: [home.station], lights: false });
 		if (power) s.run.powers[power] = 1;
 		s.run.at = stand(s.run.lines, line, from, way);
 		Object.assign(s.run, { phase: 'boarding' });
-		s.board({ trip: 't', service: 't', direction: way, to: all[line]!.stations.at(way ? -1 : 0)!, load: 'busy', loads: Array<string>(6).fill('busy'), cars: [] }, 110);
+		s.board({ trip: 't', service: 't', direction: way, to: all[line]!.stations.at(way ? -1 : 0)!, load: 'busy', loads: Array<string>(6).fill('busy'), cars: car ? Array<string>(6).fill(car) : [] }, 110);
+		if (routine) f(s).routine = routine.map((part) => ({ part, wait: part.first, turn: 0 }));
 		const bot = new Bot(seed), seen: string[] = [];
 		for (let i = 0; i < 60 * 20 && s.run.phase === 'fight'; i++) { s.step(bot.input(s)); seen.push(...f(s).happened.map((h) => h.type)); }
 		return { s, seen };
@@ -174,7 +200,7 @@ describe('the rides on the test page', () => {
 	test('every weapon and power can be taken on one', () => {
 		for (const at of published.tries!) for (const weapon of [RIVET, COIL]) for (const power of Object.keys(fightContent.powers)) {
 			const { s, seen } = ride(at, weapon, 7, power);
-			expect(seen).toContain('opens');
+			expect(seen).toContain(at.routine ? 'leans' : 'opens');
 			expect(f(s).growth.every((e) => Number.isFinite(e.x + e.y + e.health))).toBe(true);
 		}
 	}, 60_000);

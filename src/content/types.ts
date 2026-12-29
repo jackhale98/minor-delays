@@ -1,4 +1,4 @@
-import type { Place } from '../rules/content.ts';
+import type { Place, RoutinePart } from '../rules/content.ts';
 
 /** The MBTA's own numbers. On every line here, 0 runs toward the start of the station list and 1 toward the end. */
 export type Direction = 0 | 1;
@@ -27,7 +27,7 @@ export interface Line {
 
 /** Where every shift starts. It can move: a save keeps its lit stations wherever home is. */
 /** A ride to try on the ?test page: which line, where from, and which way. 1 is toward the end of the line's list of stations. */
-export interface Try { name: string; line: string; from: string; way: 0 | 1 }
+export interface Try { name: string; line: string; from: string; way: 0 | 1; /** Something the car does that no line has yet, and the number of a car to do it in. */ routine?: RoutinePart[]; car?: string }
 export interface Home { line: string; station: string }
 
 export type DayKind = 'weekday' | 'saturday' | 'sunday';

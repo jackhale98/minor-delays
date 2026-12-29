@@ -1,4 +1,5 @@
 [
   { "name": "Orange car, downtown", "line": "Orange", "from": "place-tumnl", "way": 0 },
-  { "name": "Orange car, beside the tracks", "line": "Orange", "from": "place-ccmnl", "way": 1 }
+  { "name": "Orange car, beside the tracks", "line": "Orange", "from": "place-ccmnl", "way": 1 },
+  { "name": "Green Line curves (rough)", "line": "Blue", "from": "place-wimnl", "way": 1, "car": "0767", "routine": [{ "do": "curves", "first": 5, "every": 4.5, "warns": 2, "ways": [1, -1, -1, 1, 1, -1], "says": "Please hold on." }] }
 ]

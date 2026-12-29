@@ -187,7 +187,7 @@ export class Scene {
 		const p = fight.player, room = this.#room!, shake = this.calm || extras.still ? 0 : this.#effects.shake, now = fight.time;
 		const rumble = fight.kind === 'car' && this.#speed > 40 && !this.calm ? Math.round(Math.sin(now * 23) * 0.5) : 0;
 		this.#camera = camera(p.x, fight.width, columns, this.#clear.left, this.#clear.right, this.#clear.buttons);
-		const cx = this.#camera + Math.round((Math.random() - 0.5) * shake), tall = room.image.height, cy = (tall > ROOM ? tilt(p.y, fight.bottom, rows, tall) : -drop) + Math.round((Math.random() - 0.5) * shake) + rumble;
+		const cx = this.#camera + Math.round((Math.random() - 0.5) * shake), tall = room.image.height, cy = (tall > ROOM ? tilt(p.y, fight.bottom, rows, tall) : -drop) + Math.round((Math.random() - 0.5) * shake) + rumble - (this.calm ? 0 : Math.round(Routine.lean(fight)));
 		g.setTransform(1, 0, 0, 1, 0, 0);
 		block(g, '#04161b', 0, 0, columns, rows);
 		const beside = Routine.alongside(fight.alongside), out = () => { if (this.#passing) this.#passing.draw(g, columns, this.#gone, beside); else outside(g, columns, fight.open, this.#gone, this.#speed); };

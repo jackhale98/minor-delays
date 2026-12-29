@@ -49,7 +49,7 @@ export function enter(content: FightContent, run: Run, room: string, station: st
 	const fight: Fight = {
 		room, kind: r.kind, width: r.width, top: r.top, bottom: r.bottom, open, dark: Math.max(0, ...alerts.map((a) => a.dark ?? 0)) || (open && r.darkOpen !== undefined && !more.calm ? r.darkOpen : dark), shorts: !more.calm && !!(r.shorts || alerts.some((a) => a.shorts)),
 		time: 0, pause: 0, player: player(r.width / 2, (r.top + r.bottom) / 2), growth: [], coming: [], shots: [], spits: [], things: [], wires: [], hearts: [], bait: null,
-		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, switched: false, roam: null, raising: null, back: null, exits: r.kind === 'car' ? along(content, run, 'doors') : [], routine: r.kind === 'car' && !more.calm ? routine.map((part) => ({ part, wait: part.first, turn: 0 })) : [], doorway: null, alongside: null, nests: 0, door: null, way: null, told: 0, boss: null, calm: false, asked: false, over: null, ending: 0, happened: [], since: [], pressed: { dash: false, special: false, bait: false }, wears, twists, ...more
+		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, switched: false, roam: null, raising: null, back: null, exits: r.kind === 'car' ? along(content, run, 'doors') : [], routine: r.kind === 'car' && !more.calm ? routine.map((part) => ({ part, wait: part.first, turn: 0 })) : [], doorway: null, alongside: null, curve: null, nests: 0, door: null, way: null, told: 0, boss: null, calm: false, asked: false, over: null, ending: 0, happened: [], since: [], pressed: { dash: false, special: false, bait: false }, wears, twists, ...more
 	};
 	run.fight = fight;
 	const last = run.log.rooms.at(-1);
@@ -229,7 +229,7 @@ const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> =
 			wave(s, swell(s, doors?.do === 'doors' ? doors.inside : 1));
 		}
 		// Where trains go by, that's jolt enough. It waits its turn if she's being warned of something else.
-		if (fight.jolt !== null && gone > fight.jolt && !warned(s)) { fight.jolt = null; if (!fight.routine.some((c) => c.part.do === 'passes')) warn(s); }
+		if (fight.jolt !== null && gone > fight.jolt && !warned(s)) { fight.jolt = null; if (!fight.routine.some((c) => c.part.do === 'passes' || c.part.do === 'curves')) warn(s); }
 		routine(s, dt);
 		if (fight.left < 1 && !fight.stopping) { fight.stopping = true; warn(s); }
 		if (fight.left < -0.6 && !fight.growth.length && !fight.coming.length) finish(s, 'arrived', 0.5);

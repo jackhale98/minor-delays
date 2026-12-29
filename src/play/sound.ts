@@ -68,6 +68,10 @@ export class Sounds {
 		fed: () => this.#notes([330, 494, 740], 0.045),
 		out: () => this.#tone(700, 110, 0.35, 'triangle', 0.07),
 		nears: () => { for (let i = 0; i < 9; i++) this.#tone(46 + i * 3, 34, 0.34, 'triangle', 0.03 + i * 0.016, i * 0.24); this.#tone(330, 420, 0.7, 'sawtooth', 0.03, 1.1); },
+		// Wheels against the inside of a rail: two high notes that won't agree.
+		squeals: () => { for (let i = 0; i < 13; i++) { const f = 1750 + i * 24 + Math.sin(i * 2.1) * 130; this.#tone(f, f + 90, 0.34, 'sawtooth', 0.004 + i * 0.0011, i * 0.26); this.#tone(f * 1.51, f * 1.49, 0.3, 'sine', 0.004 + i * 0.0012, i * 0.26 + 0.05); } },
+		leans: () => { this.#tone(120, 44, 1.5, 'triangle', 0.12); this.#tone(70, 60, 1.6, 'sawtooth', 0.03); },
+		bump: () => { this.#tone(160, 50, 0.16, 'square', 0.08); },
 		passes: () => { this.#tone(420, 190, 1.3, 'sawtooth', 0.05); this.#tone(150, 32, 0.35, 'square', 0.1); for (let i = 0; i < 10; i++) this.#tone(i % 2 ? 90 : 74, 40, 0.09, 'triangle', 0.12 * (1 - i / 12), 0.1 + i * 0.13); },
 		shut: () => this.#tone(130, 60, 0.12, 'square', 0.05),
 		overhead: () => { for (let i = 0; i < 9; i++) this.#tone(58 + (i % 2) * 14, 34, 0.32, 'triangle', 0.14 * Math.sin((i + 1) / 10 * Math.PI), i * 0.28); },

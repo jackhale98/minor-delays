@@ -1,9 +1,9 @@
 import type { RoutinePart } from './content.ts';
 import { climbIn } from './growth.ts';
 import { aloft } from './habits.ts';
-import { apart, die, gift, hit, say } from './hits.ts';
-import type { Alongside, Doorway, Growth, Sim } from './state.ts';
-import { loosen, roll } from './surroundings.ts';
+import { apart, clamp, die, gift, hit, say } from './hits.ts';
+import type { Alongside, Curve, Doorway, Growth, Sim } from './state.ts';
+import { loosen, roll, thing } from './surroundings.ts';
 
 // What a car does of its own accord, whoever's aboard: its doors open, and trains go by on the next track. Which of it happens, how often
 // and what the train says is up to the stretch of line, in places.json. There's always a warning. None of it hurts her or takes hold of
@@ -17,6 +17,8 @@ const HOLD = { near: 60, at: 9, closes: 1, most: 9, slows: 4 };
 const LAST = 3;
 /** How long a train takes to go by. */
 export const PASSING = 1.6;
+/** How long a bend lasts, how hard it pulls on her and on growth, and how long it takes to get going. How near a pole she can hold it from. How far something has to have slid for the wall to hurt, and how long that stuns it. */
+export const BEND = { lasts: 1.8, her: 520, growth: 560, builds: 0.35, grip: 20, far: 16, stun: 0.9, hit: 0.4 };
 
 /** Where something stands to hold a doorway. */
 const inside = ({ fight }: Pick<Sim, 'fight'>, d: Doorway) => ({ x: d.x, y: fight.top + 8 });
@@ -70,6 +72,16 @@ const PARTS: { [K in RoutinePart['do']]: { busy: (s: Sim) => boolean; coming: (s
 			say(s, { type: 'nears', way, x: s.fight.player.x, y: s.fight.player.y });
 		},
 		step(s, dt) { if (s.fight.alongside) alongside(s, s.fight.alongside, dt); }
+	},
+	curves: {
+		busy: ({ fight }) => !!fight.curve,
+		coming: ({ fight }) => !!fight.curve && fight.curve.left > 0,
+		start(s, part, { turn }) {
+			const way = part.ways[turn % part.ways.length]!;
+			s.fight.curve = { way, left: part.warns, of: part.warns, from: {}, her: 0, held: false, bumped: false };
+			say(s, { type: 'squeals', way, x: s.fight.player.x, y: s.fight.player.y });
+		},
+		step(s, dt) { if (s.fight.curve) curve(s, s.fight.curve, dt); }
 	}
 };
 const speak = (s: Sim, says: string) => say(s, { type: 'voice', says, x: s.fight.player.x, y: s.fight.player.y });
@@ -89,6 +101,36 @@ export function routine(s: Sim, dt: number): void {
 		speak(s, part.says);
 	});
 	for (const what of new Set(fight.routine.map((c) => c.part.do))) PARTS[what].step(s, dt);
+}
+
+/** The poles there are to hold. */
+const poles = (s: Sim) => s.fight.things.filter((t) => thing(s, t).grip);
+/** Everything slides to the outside of the bend. Whoever has a pole stays put, and so does whoever's against that wall already. */
+function curve(s: Sim, c: Curve, dt: number): void {
+	const { fight } = s, p = fight.player, before = c.left, near = c.way > 0 ? fight.bottom : fight.top;
+	c.left -= dt;
+	c.held = p.still > 0 && p.thrown <= 0 && poles(s).some((t) => apart(t, p) < BEND.grip);
+	if (before > 0 && c.left <= 0) { c.her = p.y; for (const e of fight.growth) c.from[e.id] = e.y; say(s, { type: 'leans', way: c.way, x: p.x, y: p.y }); }
+	if (c.left > 0) return;
+	if (c.left < -BEND.lasts) { fight.curve = null; return; }
+	const pull = c.way * Math.min(1, -c.left / BEND.builds) * dt;
+	if (c.held) { c.her = p.y; p.vy = 0; }
+	else {
+		if (p.dashing <= 0) p.vy += BEND.her * pull;
+		// Into the wall: she loses her charge and her footing, and that's all.
+		if (!c.bumped && Math.abs(p.y - near) < 6 && Math.abs(p.y - c.her) > BEND.far) { c.bumped = true; p.thrown = 0.4; p.charge = 0; p.trail = []; say(s, { type: 'bump', x: p.x, y: p.y }); }
+	}
+	for (const e of [...fight.growth]) {
+		if (e.health <= 0 || e.asleep || s.content.enemies[e.kind]!.rooted || aloft(s, e)) continue;
+		e.vy += BEND.growth * pull;
+		const from = c.from[e.id] ??= e.y;
+		if (Math.abs(e.y - near) > 6 || Math.abs(e.y - from) < BEND.far) continue;
+		c.from[e.id] = e.y;
+		hit(s, e, BEND.hit + gift(s, 'slam'), { touch: 'strike' });
+		e.stun = Math.max(e.stun, BEND.stun);
+		say(s, { type: 'slam', id: e.id, kind: e.kind, x: e.x, y: e.y });
+	}
+	for (const t of fight.things) if (thing(s, t).rolls) t.y = clamp(t.y + c.way * 58 * Math.min(1, -c.left / BEND.builds) * dt, fight.top + 6, fight.bottom - 3);
 }
 
 function alongside(s: Sim, a: Alongside, dt: number): void {

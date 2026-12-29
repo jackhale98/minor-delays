@@ -229,6 +229,8 @@ export interface Thing {
 	size: number;
 	/** Nobody can walk through it. */
 	solid?: boolean;
+	/** She can hold on to it when the train goes round a bend. */
+	grip?: boolean;
 	/** What it stops in the air. */
 	stops?: ('shots' | 'spit')[];
 	/** Carries current, and slows you down. */
@@ -376,7 +378,9 @@ export type RoutinePart =
 	/** The side doors open, one pair after the other, for this many seconds. One growth climbs in every `comes` seconds until they close, and only this much of the usual lot comes up inside. `joins` are kinds that get in here sooner than they would. `held` is what the train says when something stands in the way. */
 	| { do: 'doors'; first: number; every: number; warns: number; open: number; comes: number; inside: number; joins?: ({ enemy: string } & Found)[]; says: string; held: string }
 	/** Another train goes by on the next track, and the car jolts. `source` is where it says there's a track there. */
-	| { do: 'passes'; first: number; every: number; warns: number; says: string; source: string };
+	| { do: 'passes'; first: number; every: number; warns: number; says: string; source: string }
+	/** The train goes round a bend, and everything without a pole to hold slides to one side. `ways` is which side each time, over and over. */
+	| { do: 'curves'; first: number; every: number; warns: number; ways: (1 | -1)[]; says: string };
 /** A shell, and what some of its letters turn into. It only changes how growth looks, so the rules pass it on without reading it. */
 export interface Worn { shell: string; tone?: Record<string, string> }
 

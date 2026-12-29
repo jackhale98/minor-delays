@@ -124,7 +124,7 @@ export type Happened =
 	/** The train says something. */
 	| { type: 'voice'; says: string; x: number; y: number }
 	/** Something's coming the other way, and then it's beside her. `way` is the way it's going. */
-	| { type: 'nears' | 'passes'; way: 1 | -1; x: number; y: number }
+	| { type: 'nears' | 'passes' | 'squeals' | 'leans'; way: 1 | -1; x: number; y: number }
 	/** The big one stirs, or drinks what light there is. */
 	| { type: 'stir' | 'drink'; x: number; y: number }
 	/** The dry floor smolders, and then it burns. */
@@ -133,7 +133,7 @@ export type Happened =
 	| { type: 'shut'; barrier: string; x: number; y: number }
 	/** She's putting something up at home: one blow of the hammer, and then it's there. */
 	| { type: 'knock' | 'built'; build: string; x: number; y: number }
-	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'steady' | 'rise' | 'down' | 'found' | 'open' | 'overhead' | 'chime' | 'opens' | 'shuts'; x: number; y: number };
+	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'steady' | 'rise' | 'down' | 'found' | 'open' | 'overhead' | 'chime' | 'opens' | 'shuts' | 'bump'; x: number; y: number };
 
 export type Outcome = 'arrived' | 'lit' | 'steady' | 'down' | 'walked-down' | 'walked-up' | 'boarded' | 'through' | 'cleared';
 
@@ -144,6 +144,8 @@ export interface Here { open: boolean; madeOf: Record<string, string>; wears: Re
 export interface Doorway { x: number; warns: number; left: number; next: number; came: number; holds: number; part: number; by?: number; /** The train has asked it to move. */ asked?: boolean }
 /** A train on the next track: which way it's going, and how long until it's beside her. Less than nothing is how long it's been going by. */
 export interface Alongside { way: 1 | -1; left: number; of: number }
+/** The train's going round a bend. Which side everything goes to, 1 being the near one, and how long until it does. Less than nothing is how long it's been at it. `from` is where each of them was when it started, `her` is where she was, and `held` is whether she has hold of a pole. */
+export interface Curve { way: 1 | -1; left: number; of: number; from: Record<number, number>; her: number; held: boolean; bumped: boolean }
 
 export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	room: string; kind: RoomKind;
@@ -184,7 +186,7 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	exits: number[];
 	/** In a car: what it does of its own accord. For each part, how long until it does it next and how many times it has. */
 	routine: { part: RoutinePart; wait: number; turn: number }[];
-	doorway: Doorway | null; alongside: Alongside | null;
+	doorway: Doorway | null; alongside: Alongside | null; curve: Curve | null;
 	/** In a station: how many nests there were at the start. */
 	nests: number;
 	/** On a platform: which doorway she went through, counted from the left. */

@@ -2,7 +2,7 @@ import type { Art } from '../art/check.ts';
 import { note } from '../art/grids.ts';
 import type { FightContent } from '../rules/content.ts';
 import { clamp } from '../rules/hits.ts';
-import { DOORWAY, PASSING } from '../rules/routine.ts';
+import { BEND, DOORWAY, PASSING } from '../rules/routine.ts';
 import type { Alongside, Fight, Growth, Happened, ThingHere } from '../rules/state.ts';
 import { block, type Canvas, line, ring } from './paint.ts';
 import type { Sprites } from './sprites.ts';
@@ -61,6 +61,7 @@ export class Routine {
 	/** Flat on the floor: the air going out of an open door, from as far off as it takes hold of anything. */
 	floor(fight: Fight): void {
 		const { g, art: { palette } } = this, d = fight.doorway;
+		this.#bend(fight);
 		if (!d || d.warns > 0) return;
 		for (let i = 0; i < 12; i++) {
 			const part = this.calm ? (i % 3 + 0.5) / 3 : (fight.time * 1.7 + i * 0.37) % 1, side = (i / 11 * 2 - 1) * (DOORWAY.half + DOORWAY.beside), x = d.x + side * (1 - part * 0.55), y = fight.top + DOORWAY.deep * (1 - part), long = 2 + part * 4;
@@ -69,6 +70,27 @@ export class Routine {
 		}
 		g.globalAlpha = 1;
 	}
+
+	/** Arrows all along the floor, going the way everything's about to, and a ring round each pole there is to hold. */
+	#bend(fight: Fight): void {
+		const { g, art: { palette } } = this, c = fight.curve;
+		if (!c) return;
+		const on = c.left <= 0, part = on ? 1 : 1 - c.left / c.of, high = fight.bottom - fight.top, run = this.calm ? 0 : (fight.time * (on ? 95 : 34)) % 31;
+		for (let x = 26, i = 0; x < fight.width; x += 53, i++) for (let n = -1; n < 4; n++) {
+			const along = n * 31 + run + (i % 2) * 15;
+			if (along < 3 || along > high - 9) continue;
+			g.globalAlpha = (0.25 + part * 0.6) * Math.min(1, along / 14, (high - 6 - along) / 14);
+			const y = c.way > 0 ? fight.top + along : fight.bottom - along;
+			for (let k = 0; k < 5; k++) for (const side of [-1, 1]) block(g, palette[on ? 'y' : 'Y']!, x + side * (9 - k * 2) - 1, y + k * c.way, 3, 2);
+		}
+		g.globalAlpha = 1;
+		for (const t of fight.things) if (this.content.things[t.kind]!.grip) {
+			const near = Math.hypot(t.x - fight.player.x, t.y - fight.player.y) < BEND.grip;
+			for (let i = near ? 0 : 1; i < 2; i++) ring(g, palette[near ? 'w' : 'a']!, t.x, t.y + i, BEND.grip - 1, (BEND.grip - 1) * 0.6);
+		}
+	}
+	/** How far the car leans, in pixels: a little the other way as the squealing starts, and then over. */
+	static lean({ curve: c }: Fight): number { return !c ? 0 : c.left > 0 ? -c.way * (1 - c.left / c.of) * 1.5 : c.way * 5 * Math.sin(Math.min(1, -c.left / BEND.lasts) * Math.PI); }
 
 	/** How far along the car the other train's headlight is, or null. */
 	#beam(fight: Fight): number | null {

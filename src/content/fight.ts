@@ -91,7 +91,7 @@ const SHAPES = {
 	}),
 	enemies: fields<Enemy>({ name: maybe(word), pays: maybe(fields<NonNullable<Enemy['pays']>>({ powers: amount, also: list(fields<{ find: string; worth: number }>({ find: word, worth: amount })) })), health: more, size: more, drops: share, swims: maybe(flag), rooted: maybe(flag), harmless: maybe(flag), steady: maybe(flag), comes: maybe(more), counts: maybe(some), most: maybe(more), needs: maybe(oneOf('door', 'rail')), plain: maybe(flag), guard: maybe(fields<NonNullable<Enemy['guard']>>({ turns: more })), holds: maybe(flag), behavior: behavior(), found: each(list(fields<Found>(found)), WILD), hidden: maybe(flag) }),
 	twists: fields<Twist>({ does: list(twisting(), 1), loads: maybe(list(word, 1)), hidden: maybe(flag) }),
-	things: fields<Thing>({ size: more, solid: maybe(flag), stops: maybe(list(oneOf('shots', 'spit'))), wet: maybe(flag), health: maybe(more), hurtBy: maybe(list(TOUCHES, 1)), loosens: maybe(more), rolls: maybe(fields<NonNullable<Thing['rolls']>>({ speed: more, damage: more })), breaks: maybe(list(breaking())), flashes: maybe(fields<NonNullable<Thing['flashes']>>({ near: more, reach: more, stun: more, rests: more })), feeds: maybe(fields<NonNullable<Thing['feeds']>>({ takes: more, health: amount, speed: more, says: word })) }),
+	things: fields<Thing>({ size: more, solid: maybe(flag), grip: maybe(flag), stops: maybe(list(oneOf('shots', 'spit'))), wet: maybe(flag), health: maybe(more), hurtBy: maybe(list(TOUCHES, 1)), loosens: maybe(more), rolls: maybe(fields<NonNullable<Thing['rolls']>>({ speed: more, damage: more })), breaks: maybe(list(breaking())), flashes: maybe(fields<NonNullable<Thing['flashes']>>({ near: more, reach: more, stun: more, rests: more })), feeds: maybe(fields<NonNullable<Thing['feeds']>>({ takes: more, health: amount, speed: more, says: word })) }),
 	rooms: fields<Room>({
 		kind: oneOf(...ROOMS), name: maybe(word), at: maybe(word), width: more, top: amount, bottom: more, dark: maybe(amount), darkOpen: maybe(amount), shorts: maybe(flag), doors: maybe(list(amount, 1)), rail: maybe(flag), hidden: maybe(flag), toTheTracks: maybe(flag),
 		before: maybe(word), start: maybe(fields<NonNullable<Room['start']>>({ x: amount, y: amount })),
@@ -321,9 +321,11 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 }
 
 const worn = fields<Worn>({ shell: word, tone: maybe(each(word)) });
+const way = (v: unknown, where: string, say: (problem: string) => void) => { if (v !== 1 && v !== -1) say(`${where}: it's 1 for the near side, or -1 for the far one.`); };
 const routine = parts<RoutinePart>({
 	doors: { first: more, every: more, warns: more, open: more, comes: more, inside: share, joins: maybe(list(fields<{ enemy: string } & Found>({ enemy: word, ...found }))), says: word, held: word },
-	passes: { first: more, every: more, warns: more, says: word, source: word }
+	passes: { first: more, every: more, warns: more, says: word, source: word },
+	curves: { first: more, every: more, warns: more, ways: list(way, 1), says: word }
 });
 const place = list(fields<Place>({ id: word, from: word, to: word, open: flag, madeOf: each(word), but: maybe(each(each(word))), wears: maybe(each((v, where, say) => (typeof v === 'string' ? word : worn)(v, where, say))), twists: maybe(each(share)), routine: maybe(list(routine(), 1)) }));
 
