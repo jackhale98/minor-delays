@@ -1,0 +1,101 @@
+import type { Line } from '../content/types.ts';
+import { goIn } from '../rules/beyond.ts';
+import type { FightContent, Way } from '../rules/content.ts';
+import { enter } from '../rules/fight.ts';
+import { Shift, type Start } from '../rules/shift.ts';
+import { ahead, stand, trackOf } from '../rules/track.ts';
+import { bring, say } from './trial.ts';
+
+// For looking at rooms, behind ?test: any one of them, anywhere it could be, at any hour. What's chosen is in the page's address, so a
+// link opens exactly that. A page opened that way keeps its save to itself, and nothing in it is written down.
+
+export const HOURS = ['day', 'dusk', 'night'] as const;
+/** The room, the station it's at or the one before it, the sky, what she's holding, and what's in there with her. An empty one is as it'd be in the game. */
+export interface Look { room: string; at: string; hour: '' | (typeof HOURS)[number]; weapon: string; growth: string }
+/** Nothing to fight but the nests. */
+export const NONE = 'none';
+
+type Lines = ReadonlyMap<string, { line: Line }>;
+/** Whether it's the way home is before she's lit it for the first time. */
+const overrun = ({ rooms }: FightContent, id: string) => Object.values(rooms).some((r) => r.before === id);
+/** The stations a room can be at, or none if it's always at home. */
+export function stationsFor(content: FightContent, lines: Lines, home: string, room: string): { id: string; name: string }[] {
+	const r = content.rooms[room]!, all = [...lines.values()].flatMap(({ line }) => line.stations.map(({ id, name }) => ({ id, name }))).filter((s, i, of) => of.findIndex((o) => o.id === s.id) === i);
+	if (r.kind === 'home' || r.kind === 'platform' || overrun(content, room)) return [];
+	if (r.kind === 'beyond') { const places = all.filter((s) => content.beyond[s.id]), its = places.filter((s) => content.beyond[s.id]!.rooms[room]); return its.length ? its : places.filter((s) => Object.keys(content.beyond[s.id]!.rooms).some((id) => content.rooms[id]!.theme === r.theme)); }
+	if (r.at) return all.filter((s) => s.id === r.at);
+	// A car or a tunnel is on the way from one to the next, so it can't be at the last.
+	const last = new Set([...lines.values()].map(({ line }) => line.stations.at(-1)!.id));
+	return all.filter((s) => (r.kind === 'car' || r.kind === 'tunnel' ? !last.has(s.id) : s.id !== home));
+}
+/** Every room there's a way to look at, by what kind it is. */
+export function roomsIn(content: FightContent, lines: Lines, home: string): { kind: string; rooms: { id: string; name: string }[] }[] {
+	const all = Object.keys(content.rooms).filter((id) => { const { kind } = content.rooms[id]!; return kind === 'home' || kind === 'platform' || overrun(content, id) || stationsFor(content, lines, home, id).length; });
+	return [...new Set(all.map((id) => content.rooms[id]!.kind))].map((kind) => ({ kind: say(kind), rooms: all.filter((id) => content.rooms[id]!.kind === kind).map((id) => ({ id, name: say(id) })) }));
+}
+
+/** What an address asks to look at, or null if it isn't a room there is. Whatever else it gets wrong is left as it'd be in the game. */
+export function asked(content: FightContent, lines: Lines, home: string, search: string): Look | null {
+	const q = new URLSearchParams(search), room = q.get('room') ?? '', of = <T extends string>(key: string, all: readonly T[]): T | '' => all.find((v) => v === q.get(key)) ?? '';
+	if (!Object.hasOwn(content.rooms, room)) return null;
+	return fits(content, lines, home, { room, at: q.get('at') ?? '', hour: of('hour', HOURS), weapon: of('weapon', Object.keys(content.weapons)), growth: of('growth', [NONE, ...Object.keys(content.enemies)]) });
+}
+/** The same, with a station the room can be at. */
+export function fits(content: FightContent, lines: Lines, home: string, look: Look): Look {
+	const all = stationsFor(content, lines, home, look.room).map((s) => s.id), out = all.indexOf(home);
+	return { ...look, at: all.length ? (all.includes(look.at) ? look.at : all[Math.min(out + 1, all.length - 1)]!) : home };
+}
+/** The end of the address for it. */
+export const addressOf = (look: Look): string => `?test&${new URLSearchParams(Object.entries(look).filter(([, v]) => v)).toString()}`;
+
+/** The content with a room no place has used yet joined to the way in of one that could. */
+const spare = (content: FightContent, { room, at }: Look): FightContent => { const place = content.beyond[at]; return content.rooms[room]!.kind !== 'beyond' || place!.rooms[room] ? content : { ...content, beyond: { ...content.beyond, [at]: { ...place!, rooms: { ...place!.rooms, [room]: { left: { to: place!.in } } } } } }; };
+/** Only this one of its kind, so whatever picks a room picks it. */
+const only = (content: FightContent, room: string): FightContent => ({ ...content, rooms: Object.fromEntries(Object.entries(content.rooms).map(([id, r]) => [id, r.kind !== content.rooms[room]!.kind || overrun(content, id) ? r : { ...r, at: undefined, hidden: id !== room }])) });
+/** Long enough that nobody's looking when it gets there. */
+const FOREVER = 1e6;
+
+/** Puts her in a room the way the game would. */
+export function stage(all: FightContent, from: Omit<Start, 'line' | 'home'>, home: { line: string; station: string }, look: Look): Shift {
+	const whole = spare(all, look), { kind } = whole.rooms[look.room]!, content = kind === 'car' ? whole : only(whole, look.room), first = overrun(whole, look.room), start = { ...from, line: home.line, home: home.station, alerts: [], weapon: look.weapon || from.weapon };
+	const shift = Shift.start(content, { ...start, lights: kind !== 'platform', lit: first ? [] : [home.station] }), { run } = shift;
+	if (first || kind === 'home' || kind === 'platform') return shift;
+	const line = Object.keys(run.lines).find((id) => run.lines[id]!.platforms[look.at])!;
+	run.at = stand(run.lines, line, look.at);
+	run.been.push(look.at);
+	run.train = null;
+	if (kind === 'beyond') {
+		const { rooms } = whole.beyond[look.at]!, doors = rooms[look.room]!, [way] = Object.entries(doors).find(([, d]) => d.to && !d.by) ?? Object.entries(doors)[0]!;
+		run.lit.push(look.at);
+		run.beyond = { place: look.at, seconds: 0, taken: [], rooms: {} };
+		goIn(content, run, look.room, way as Way);
+	} else if (kind === 'car') {
+		const load = 'packed', to = ahead(trackOf(run), look.at, 1).at(-1)!;
+		run.phase = 'boarding';
+		shift.board({ trip: 'look', service: 'look', direction: 1, to, load, loads: Array<string>(6).fill(load), cars: [] }, 120);
+		enter(content, run, look.room, look.at, { length: FOREVER, left: FOREVER, nextWave: 1.2, load: content.shifts.loads[load]!.growth });
+	} else {
+		if (kind === 'stop') run.lit.push(look.at);
+		run.direction = 1;
+		run.phase = 'fork';
+		if (kind === 'tunnel') shift.ride(0); else shift.getOff();
+	}
+	return shift;
+}
+
+/** A room she's looking at. */
+export class Looking {
+	readonly shift: Shift;
+	constructor(readonly content: FightContent, from: Omit<Start, 'line' | 'home'>, home: { line: string; station: string }, readonly look: Look) {
+		this.shift = stage(content, from, home, look);
+		const fight = this.shift.run.fight!;
+		if (look.growth) Object.assign(fight, { growth: fight.growth.filter((e) => e.nest), coming: [], nextWave: FOREVER });
+	}
+	/** After each step of the rules. There's always one more of whatever she asked for. */
+	step(): void {
+		const { run } = this.shift, fight = run.fight, { growth } = this.look;
+		if (!growth || !fight || fight.over) return;
+		fight.nextWave = FOREVER;
+		if (growth !== NONE && ![...fight.growth, ...fight.coming].some((e) => e.kind === growth)) bring(this.content, run, growth);
+	}
+}

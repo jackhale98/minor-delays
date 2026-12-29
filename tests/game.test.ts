@@ -3360,6 +3360,31 @@ describe('trying out a monster, behind ?test', () => {
 		expect([game.screen, game.run!.fight!.kind]).toEqual(['play', 'car']);
 	});
 });
+describe('looking at a room, by its address', () => {
+	test('it opens on that room, the address follows what\'s chosen, and no save is so much as read', async () => {
+		const before = new Map(kept), gone: string[] = [];
+		vi.stubGlobal('location', { ...location, search: '?test&room=flooded-tank&hour=night&growth=none' });
+		vi.stubGlobal('history', { replaceState: (_: unknown, __: string, to: string) => void gone.push(to) });
+		const game = await open(NOON), there = () => game.run!.fight!.room;
+		expect([game.screen, there(), game.looking!.hour]).toEqual(['play', 'flooded-tank', 'night']);
+		game.pause();
+		expect(game.screen).toBe('rooms');
+		game.lookAt({ room: 'car-beach' });
+		// It changes behind the sheet, and a station that suits one room needn't suit the next.
+		expect([game.screen, there()]).toEqual(['rooms', 'car-beach']);
+		expect(gone.at(-1)).toMatch(/^\?test&room=car-beach&at=place-\w+&hour=night&growth=none$/);
+		game.settled = true;
+		game.resume();
+		await wait(30);
+		expect([game.screen, there()]).toEqual(['play', 'car-beach']);
+		expect(kept).toEqual(before);
+	});
+	test('only the test page does it', async () => {
+		vi.stubGlobal('location', { ...location, search: '?room=flooded-tank' });
+		const game = await open(NOON);
+		expect([game.looking, game.run!.fight!.room]).not.toContain('flooded-tank');
+	});
+});
 describe('the switchboard', () => {
 	const OUT = stations[(stations.length - 1) >> 1]!.id, trying = () => vi.stubGlobal('location', { ...location, search: '?test' });
 	// The trains and the trips were recorded an hour apart, so each train's on a trip going its way. Any at Wonderland have only just turned around.

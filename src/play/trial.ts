@@ -16,7 +16,8 @@ export interface Picks { kind: string; wears: number; twist: string | null; coun
 export interface Choice { name: string; wears: string | Worn }
 type Art = { enemies: Record<string, Sheet>; shells: Record<string, Sheet> };
 
-const say = (id: string) => id[0]!.toUpperCase() + id.slice(1).replaceAll('-', ' ');
+/** What to call something by its id. */
+export const say = (id: string) => id[0]!.toUpperCase() + id.slice(1).replaceAll('-', ' ');
 /** Everything a kind can wear: what each line gives it, and then whatever else fits. */
 export function shellsFor(art: Art, lines: readonly { line: { name: string }; places: Place[] }[], kind: string): Choice[] {
 	if (!wears(art.enemies[kind]!)) return [];
@@ -46,6 +47,14 @@ export function toEnd({ content, run }: Shift): void {
 	for (const e of run.fight!.growth) if (e.nest) e.health = 0.5;
 }
 
+/** One more of a kind, on its way in somewhere she can see it and isn't standing. */
+export function bring(content: FightContent, run: Run, kind: string): void {
+	const f = run.fight!, { comes = 1 } = content.enemies[kind]!;
+	let x = 0, y = 0;
+	for (let k = 0; k < 30; k++) { x = between(run, 20, f.width - 20); y = between(run, f.top + 8, f.bottom - 6); if (apart({ x, y }, f.player) >= 62 && Math.abs(x - f.player.x) < 160) break; }
+	f.coming.push({ kind, x, y, left: 0.8, ...(comes > 1 && { more: comes - 1 }) });
+}
+
 /** Seconds after the last of them has gone before there are more. */
 const AGAIN = 1.5;
 
@@ -69,15 +78,9 @@ export class Trial {
 		if (run.health < 2) run.health = run.full;
 		this.#wait = here ? AGAIN : this.#wait - dt;
 		if (here || this.#wait > 0) return;
-		for (let i = 0; i < picks.count; i++) this.#bring(run, picks.kind);
+		for (let i = 0; i < picks.count; i++) bring(this.content, run, picks.kind);
 		// Something to mend, something to hide behind it, and something to get in the way.
 		const others = Object.entries(this.content.enemies).filter(([id, e]) => id !== picks.kind && !e.hidden && ['chase', 'spit'].includes(e.behavior.do)).map(([id]) => id);
-		if (picks.crowd) for (let i = f.growth.length; i < 6; i++) this.#bring(run, others[i % others.length]!);
-	}
-	#bring(run: Run, kind: string): void {
-		const f = run.fight!, { comes = 1 } = this.content.enemies[kind]!;
-		let x = 0, y = 0;
-		for (let k = 0; k < 30; k++) { x = between(run, 20, f.width - 20); y = between(run, f.top + 8, f.bottom - 6); if (apart({ x, y }, f.player) >= 62 && Math.abs(x - f.player.x) < 160) break; }
-		f.coming.push({ kind, x, y, left: 0.8, ...(comes > 1 && { more: comes - 1 }) });
+		if (picks.crowd) for (let i = f.growth.length; i < 6; i++) bring(this.content, run, others[i % others.length]!);
 	}
 }

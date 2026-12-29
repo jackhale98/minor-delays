@@ -76,6 +76,8 @@ This is the gallery [the plan](PLAN.md#built-to-grow) has always had. It has eve
 
 It comes with two commands: one saves a picture of a room, and the other has bots play it. They play three ways: ignoring what the place does, keeping out of its way, and using it. Using it should win.
 
+The page is the test page with a room in its address, such as `/play/?test&room=car-beach`. The pictures come from `npm run look`. The bots wait for step 1, because they need the parts to say where it's dangerous.
+
 *Done when:* the owner opens a link to a room on their phone, and a builder makes a room without writing a script of their own.
 
 ### 3. Smaller files
@@ -112,7 +114,7 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 | Rough fights for Government Center, Airport and Suffolk Downs | Moving to rooms of their own, on `claude/station-fights`. They stay rough until step 1 has moved them over |
 | Rough shuttle bus | Being built, on `claude/shuttle-bus` |
 | 1. One system for parts | Not started |
-| 2. A page for looking at rooms | Not started. It can go on beside step 1 |
+| 2. A page for looking at rooms | The page and the pictures are done. The bots come with step 1 |
 | 3. Smaller files | Not started |
 | 4. Cheaper drawings | Not started |
 | The other stations | Waiting for steps 1 and 2 |

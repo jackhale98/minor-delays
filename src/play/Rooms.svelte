@@ -1,0 +1,33 @@
+<script lang="ts">
+	import type { Game } from './game.svelte.ts';
+	import { HOURS, NONE } from './look.ts';
+	import { say } from './trial.ts';
+	// For looking at rooms: which one, and how. The page's address follows along, so it can be sent to somebody.
+	let { game }: { game: Game } = $props();
+	const look = $derived(game.looking!), stations = $derived(game.stationsOf(look.room));
+</script>
+
+{#snippet pick(name: string, now: string, all: readonly { id: string; name: string }[], choose: (id: string) => void)}
+	<label><span>{name}</span><select value={now} onchange={(e) => choose(e.currentTarget.value)}>{#each all as { id, name } (id)}<option value={id}>{name}</option>{/each}</select></label>
+{/snippet}
+
+<div class="over" inert={!game.settled}>
+	<section>
+		<label><span>Room</span><select value={look.room} onchange={(e) => game.lookAt({ room: e.currentTarget.value })}>{#each game.rooms as { kind, rooms } (kind)}<optgroup label={kind}>{#each rooms as { id, name } (id)}<option value={id}>{name}</option>{/each}</optgroup>{/each}</select></label>
+		{#if stations.length}{@render pick('Station', look.at, stations, (at) => game.lookAt({ at }))}{/if}
+		{@render pick('Sky', look.hour, [{ id: '', name: 'As it is now' }, ...HOURS.map((id) => ({ id, name: say(id) }))], (hour) => game.lookAt({ hour: hour as typeof look.hour }))}
+		{@render pick('Weapon', look.weapon || game.save.weapon, Object.entries(game.content.weapons).map(([id, { name }]) => ({ id, name })), (weapon) => game.lookAt({ weapon }))}
+		{@render pick('Growth', look.growth, [{ id: '', name: 'As in the game' }, { id: NONE, name: 'None' }, ...game.kinds], (growth) => game.lookAt({ growth }))}
+		<div class="row"><button class="go" onclick={() => game.resume()}>Look</button></div>
+	</section>
+</div>
+
+<style>
+	.over{position:absolute;inset:0;padding:calc(var(--top) + .5em) calc(var(--right) + .6em) calc(var(--bottom) + .5em) calc(var(--left) + .6em);display:grid;place-items:center;background:#04161bb0}
+	section{background:var(--enamel);box-shadow:0 0 0 3px var(--ink),0 0 0 6px var(--edge);padding:.6em .8em;width:min(100%,44em);max-height:100%;overflow:auto;touch-action:pan-y;display:grid;grid-template-columns:repeat(2,1fr);gap:.5em 1em}
+	label{display:flex;align-items:center;gap:.5em}
+	label span{width:4.5em}
+	select{flex:1;font:inherit;font-size:max(1em,16px);min-height:44px;padding:0 .5em;background:var(--ink);color:inherit;border:0;border-radius:0}
+	.row{display:flex;justify-content:flex-end;grid-column:-2}
+	@media (max-height:280px){.over{padding-top:calc(var(--top) + 6px);padding-bottom:calc(var(--bottom) + 6px)}section{padding:.35em .6em;gap:4px .8em}}
+</style>
