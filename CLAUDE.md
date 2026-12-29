@@ -6,7 +6,7 @@ A pixel-art roguelite on real MBTA trains. Read [docs/PLAN.md](docs/PLAN.md) bef
 
 - `feel-test/`: the throwaway demo that proved the fight is fun. Plain HTML and JavaScript with no build step. It's the reference for how the game should feel, not for its numbers: the real game is balanced on its own. It's published at `feel-test/`. Fix what's broken, but don't build the real game on it.
 - `index.html` and `src/front/`: the front page, which is what the site opens on. Its Play button goes to the game. `scripts/front.ts` gives it only the drawings it shows. `still.webp` and `still-upright.webp` are pictures of its first screen, so take them again when that car's art changes. No drawing or joke goes on it without the owner's yes.
-- `play/`: the page for the real game, built from `src/play/`. Add `?test` to its address for buttons on the map that change the hour or put any monster in a car.
+- `play/`: the page for the real game, built from `src/play/`. Add `?test` to its address for buttons on the map that change the hour or put any monster in a car. `?test&room=car-beach` opens any one room, and pausing there lets you choose another, the station, the sky, the weapon and the growth. The address follows, so it can be sent to somebody.
 - `art/`: every drawing, as rows of letters with notes. `palette.txt` says what each letter is. A weapon, enemy or thing uses the drawing with its own id. `pages/` has what can be read, up close, under the id of the thing it's found on. `shells/` is what growth wears and `twists/` what sticks out of it: read [docs/MONSTERS.md](docs/MONSTERS.md) before adding one. `art/map/` has the marks for home, camp and trouble. A file that says it's a stand-in hasn't been approved. `home/kit.json` places what's drawn at home that isn't a thing, and how the light comes back with the stations.
 - `content/`: what's in the game. A file's name is its id, and adding a file adds it to the game.
   - `home.json`: the station shifts start from. It can move.
@@ -55,6 +55,7 @@ npm run site               # the whole site in _site, as it's published
 npm run bots               # win rates for every weapon
 npm run bots -- 60 day busy everything     # the same with things bought: nothing, half, everything or ids
 npm run beyond -- place-aqucl              # lay out a place under a station again. Only before anyone has played there: it moves the doors
+npm run look -- car-beach flooded-tank hour=night size=667x290     # pictures of rooms, in pictures/. `all` is every room
 npm run career -- 20       # how many trips it takes to light the line and buy it all
 npm run far                # how often two bots light a station, by how far out it is
 npm run line -- Blue content/lines/blue    # rebuild a line's stations and timetable from the MBTA

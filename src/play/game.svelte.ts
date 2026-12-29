@@ -34,16 +34,17 @@ import { PlatformTrains, twins } from './platform.ts';
 import { type Dot, dots, due, type FeedState, Railway, Subway } from './railway.ts';
 import { aboard, dayOut } from './rider.ts';
 import { Reports } from './reports.ts';
-import { canKeep, deviceStore, keep, load, type Save, TRY } from './save.ts';
+import { canKeep, deviceStore, forgets, keep, load, type Save, TRY } from './save.ts';
 import { type Sound, Sounds } from './sound.ts';
 import { soonest, Switches, type Wait } from './switches.ts';
 import { Speaker } from './speaker.ts';
 import { kindsIn, type Picks, shellsFor, toEnd, Trial, twistsIn, withBosses } from './trial.ts';
+import { addressOf, asked, fits, type Look, Looking, roomsIn, stationsFor } from './look.ts';
 import { Version } from './version.ts';
 import { WallMap } from './wall-map.svelte.ts';
 import type { OnMap } from '../map/paint.ts';
 
-export type Screen = 'notice' | 'map' | 'weapons' | 'machine' | 'camp' | 'read' | 'books' | 'lit' | 'skip' | 'play' | 'got' | 'paused' | 'choose' | 'fork' | 'walk' | 'end' | 'version' | 'trial' | 'switchboard';
+export type Screen = 'notice' | 'map' | 'weapons' | 'machine' | 'camp' | 'read' | 'books' | 'lit' | 'skip' | 'play' | 'got' | 'paused' | 'choose' | 'fork' | 'walk' | 'end' | 'version' | 'trial' | 'rooms' | 'switchboard';
 /** What the button by something on a lit platform says. */
 const USES = { map: 'Map', weapons: 'Workbench', machine: 'Fare machine', lights: 'Lights off', camp: 'Camp', read: 'Read', books: 'Books', take: 'Take home', tool: 'Pick up', down: 'Go down', up: 'Go up', open: 'Open', build: 'Build', fix: 'Clear it' } as const;
 /** Whether the address has ?test on it. */
@@ -140,7 +141,10 @@ export class Game extends Made {
 	readonly controls = new Controls();
 	/** Set by the page, so a controller can work its buttons. */
 	onmenu: ((choice: Choice) => void) | null = null;
-	readonly #store = deviceStore();
+	/** The room this page was opened to look at, if it was. */
+	readonly #asked = testing() ? asked(this.content, this.world.lines, this.home, location.search) : null;
+	/** A page like that never touches a save, not even the test page's. */
+	readonly #store = this.#asked ? forgets() : deviceStore();
 	/** The ?test page sends none. */
 	readonly #reports = testing() ? null : new Reports(this.#store);
 	#stations = this.#rails[this.line.id]!.stations;
@@ -303,7 +307,7 @@ export class Game extends Made {
 		void this.#railway.look(Date.now()).then(() => this.#second());
 		this.#lookForNew();
 		if (this.save.reports) void this.#reports?.send();
-		if (!this.#wake()) this.begin();
+		if (this.#asked) this.lookAt(this.#asked); else if (!this.#wake()) this.begin();
 		this.#second();
 		// The music waits until everything on the first screen is here and drawn.
 		const music = setTimeout(() => { if (!this.save.quiet) this.#music.load(); }, 1500);
@@ -510,7 +514,7 @@ export class Game extends Made {
 	}
 
 	/** For testing: a car with whatever growth somebody wants a look at, and what's in it now. */
-	#trial: Trial | null = null; trying = $state<Picks | null>(null);
+	#trial: Trial | Looking | null = null; trying = $state<Picks | null>(null);
 	readonly kinds = kindsIn(this.content);
 	shellsFor(kind: string) { return shellsFor(this.art, [...this.world.lines.values()], kind); }
 	twistsFor(kind: string) { return twistsIn(this.content, this.art, kind); }
@@ -523,6 +527,19 @@ export class Game extends Made {
 		// Choosing isn't something to wait out.
 		if (this.screen === 'trial') return this.#draw();
 		this.#stop('trial');
+	}
+	/** For testing: the room she's looking at, and what there is to look at. */
+	looking = $state<Look | null>(null);
+	readonly rooms = roomsIn(this.content, this.world.lines, this.home);
+	/** Where to go to start looking. It's another page, so the save on this one is safe. */
+	readonly anyRoom = addressOf({ room: this.rooms.find((k) => k.kind === 'Car')!.rooms[0]!.id, at: '', hour: '', weapon: '', growth: '' });
+	stationsOf(room: string) { return stationsFor(this.content, this.world.lines, this.home, room); }
+	lookAt(change: Partial<Look>): void {
+		const look = this.looking = fits(this.content, this.world.lines, this.home, { room: this.rooms[0]!.rooms[0]!.id, at: '', hour: '', weapon: '', growth: '', ...this.looking, ...change }), { alerts: _, ...today } = this.#today();
+		this.#trial = new Looking(this.content, { ...today, seed: 3, weapon: this.save.weapon, tools: this.gifts }, { line: this.world.home.line, station: this.home }, look);
+		this.#fresh(this.#trial.shift);
+		history.replaceState(null, '', addressOf(look));
+		if (this.screen === 'rooms') this.#draw(); else this.screen = 'play';
 	}
 
 
@@ -749,7 +766,7 @@ export class Game extends Made {
 		return { ...top!, below };
 	}
 	/** The station you're at or the one you're heading for, for the signs. */
-	#where() { const { run } = this.#shift!, f = run.fight!; return { name: this.#name(this.#waiting || this.#beyond || f.kind === 'station' ? this.#shift!.here : this.#shift!.next ?? this.#shift!.here), color: this.line.color, read: this.save.read.length, rider: f.kind === 'car' ? this.#rider : undefined, sky: sky(this.#now) }; }
+	#where() { const { run } = this.#shift!, f = run.fight!; return { name: this.#name(this.#waiting || this.#beyond || f.kind === 'station' ? this.#shift!.here : this.#shift!.next ?? this.#shift!.here), color: this.line.color, read: this.save.read.length, rider: f.kind === 'car' ? this.#rider : undefined, sky: this.looking?.hour || sky(this.#now) }; }
 
 	#say(text: string, seconds: number): void { this.message = text; this.#message = seconds; }
 	#teach(hint: Hint): void {
@@ -1229,7 +1246,7 @@ export class Game extends Made {
 		this.#settling = setTimeout(() => (this.settled = true), SETTLE);
 	}
 	/** Stops for a menu. At the switchboard only the page going away does that, or the phone being turned: whatever she presses there goes to the board. */
-	pause(): void { if (this.screen === 'switchboard') this.putDown(true); else if (this.screen === 'play') this.#stop(this.#trial ? 'trial' : 'paused'); }
+	pause(): void { if (this.screen === 'switchboard') this.putDown(true); else if (this.screen === 'play') this.#stop(this.looking ? 'rooms' : this.#trial ? 'trial' : 'paused'); }
 	/** Whether there's nothing to get ready for: she's at home, or the fight's hardly begun. */
 	get easy(): boolean { return this.safe || this.#shift!.run.fight!.time < 1; }
 	resume(): void {

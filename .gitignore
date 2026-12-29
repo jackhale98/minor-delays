@@ -3,3 +3,4 @@ dist/
 _site/
 .wrangler/
 .DS_Store
+pictures/

@@ -44,11 +44,11 @@ export const TRY = `${KEY}.try`;
 const fresh = (): Save => ({ version: 2, lit: [], weapon: '', seen: [], quiet: false, reports: !(globalThis.navigator as { globalPrivacyControl?: boolean } | undefined)?.globalPrivacyControl, camp: null, read: [], has: [], built: null, met: {}, tools: [], tool: null, opened: [], purse: { cents: 0, tickets: {} }, owns: null, skips: null, alerts: { told: [], fixed: [] } });
 
 /** The device's storage. Some browsers block it, and then this one forgets everything when the page closes. */
-export function deviceStore(): Store {
-	try { localStorage.getItem(`${KEY}.test`); return localStorage; } catch {
-		const kept = new Map<string, string>();
-		return { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => void kept.set(k, v) };
-	}
+export function deviceStore(): Store { try { localStorage.getItem(`${KEY}.test`); return localStorage; } catch { return forgets(); } }
+/** One that's gone when the page is. */
+export function forgets(): Store {
+	const kept = new Map<string, string>();
+	return { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => void kept.set(k, v) };
 }
 /** A wait from a save, or nothing if it's damaged. Losing one costs little, and half of one could do anything. */
 function waited(v: unknown): Wait | undefined {
