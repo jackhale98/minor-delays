@@ -50,7 +50,7 @@ export interface Crawler {
 /** The growth on a train: now, and when it was first seen. And how long until it can knock another off the rail. */
 export interface Aboard { now: number; was: number; plow: number }
 /** A train to see in with nothing on it, where to, and how long that takes. `worth` is how many it counts as. The last is the one she's waiting for, and then the board's put away. */
-export interface Job { train: string; to: number; left: number; whole: number; last: boolean; worth: number }
+export interface Job { train: string; to: number; left: number; whole: number; last: boolean; worth: number; /** When it was marked, by the board's own time, and how much was on the train. */ since: number; had: number }
 export type Clack =
 	| { type: 'cut' | 'back' | 'spent'; on: number }
 	/** `n` is how many have gone in a row. */
@@ -63,6 +63,8 @@ export interface Switchboard {
 	seed: number; ids: number; time: number;
 	/** Seconds until each stretch's power is back, or 0 when it's on, how long it's been out, and until its switch has cooled down enough to throw again. `rolled` ones went dark by themselves. */
 	dark: number[]; out: number[]; hot: number[]; rolled: boolean[];
+	/** How much longer each switch she's thrown a moment too soon still waits to go, in seconds. */
+	early: number[];
 	/** How many cuts are ready. Part of one is on its way. */
 	fuses: number;
 	growth: Crawler[]; next: number;
@@ -81,8 +83,10 @@ export interface Switchboard {
 	/** What's just happened, for the sounds. */
 	happened: Clack[];
 }
+/** What there is to keep of a board when the page is closed: all she's won, and nothing of a round that isn't over. */
+export interface Kept { picks: string[]; offers: string[]; jobs: number; heat: number; met: string[]; turned: number; trains: Record<string, { now: number; was: number }> }
 export interface Hand {
-	/** The train she's waiting for, and how long until the board's put away for it. */
+	/** The train she's waiting for, and how long until its doors open. */
 	mine: { id: string; left: number } | null;
 	lights: readonly Light[];
 	/** How many minutes it's been since a train ran over each stretch. */
@@ -96,6 +100,8 @@ export const RULES = {
 	dark: 3, starve: 1.95,
 	/** How many cuts she can have ready, how long each takes to come back, and how long a switch takes to cool. */
 	most: 3, refill: 8, cool: 5,
+	/** A switch that's thrown this soon before it's ready goes as soon as it is. */
+	early: 0.5,
 	/** How many in one cut give it back, and how many let go of a train that's cut. */
 	free: 3, shake: 1,
 	/** How much of its pace growth keeps in the dark, making for the nearer end. What's near the middle doesn't get there in time. */
@@ -123,6 +129,8 @@ export const RULES = {
 	meets: [0, 3, 5, 7, 9],
 	/** A job takes about this long if there's one that does, in seconds. */
 	least: 12, short: 45, long: 100, longest: 260,
+	/** The very first one's no longer than this, if there's one that isn't. */
+	first: 75,
 	/** How much sooner a train that's wanted is marked than one that isn't, and the same one again. */
 	wanted: 1000, again: 0.4,
 	/** How long to leave for her own train at the end, at least and at most, and how much of a job there has to be before it counts as missed. */
@@ -134,15 +142,20 @@ export const RULES = {
 	/** How much easier the first job is, and how many jobs it takes to wear off. */
 	gentle: 5, gently: 5,
 	/** How long between two jobs, and before anything comes up after one that was missed. */
-	rest: 0.6, ease: 2
+	rest: 0.6, ease: 2,
+	/** Putting the board away is as good as missing the train that's marked, once it's been marked for this long. */
+	mind: 3
 };
 /** The most growth a train can carry. */
 export const FULL = RULES.full;
 
-export const begin = (seed: number, stretches: number, row = 0): Switchboard => {
+/** A board to start on, or `was`, to go on with. */
+export const begin = (seed: number, stretches: number, row = 0, was?: Kept): Switchboard => {
 	const each = <T>(of: T) => Array<T>(stretches).fill(of);
-	return { seed: seed | 0, ids: 1, time: 0, dark: each(0), out: each(0), hot: each(0), rolled: each(false), fuses: RULES.most, growth: [], next: 0, trains: {}, job: null, before: null, rest: 0.4, jobs: 0, row, heat: 0, offers: [], roads: [], picks: [], met: [], turned: 0, chain: 0, linked: 0, happened: [] };
+	return { seed: seed | 0, ids: 1, time: 0, dark: each(0), out: each(0), hot: each(0), rolled: each(false), early: each(0), fuses: RULES.most, growth: [], next: 0, trains: {}, job: null, before: null, rest: 0.4, jobs: 0, row, heat: 0, offers: [], roads: [], picks: [], met: [], turned: 0, chain: 0, linked: 0, happened: [], ...(was && { ...was, trains: Object.fromEntries(Object.entries(was.trains).map(([id, t]) => [id, { ...t, plow: 0 }])) }) };
 };
+/** Between two rounds, with only the trains she's made any difference to. */
+export const keeps = ({ picks, offers, jobs, heat, met, turned, trains }: Switchboard): Kept => ({ picks: [...picks], offers: [...offers], jobs, heat, met: [...met], turned, trains: Object.fromEntries(Object.entries(trains).flatMap(([id, { now, was }]) => (now === was ? [] : [[id, { now, was }]]))) });
 
 /** How far every station is from somewhere on the line, in stretches, by the shortest way. */
 export function ways(line: readonly Stretch[], on: number, at: number): Map<number, number> {
@@ -153,17 +166,17 @@ export function ways(line: readonly Stretch[], on: number, at: number): Map<numb
 
 /** Every train that could be marked now, and to where, with how good a choice each is. */
 function jobs(s: Switchboard, { mine, lights }: Hand): (readonly [Job, number])[] {
-	const left = mine?.left ?? Infinity, room = left - RULES.hers;
+	const left = mine?.left ?? Infinity, room = left - RULES.hers, long = s.jobs ? RULES.long : RULES.first;
 	return lights.filter((l) => !l.parked && l.id !== mine?.id).flatMap((l) => l.next.filter((n) => n.left >= RULES.least && n.left <= Math.min(room, RULES.longest)).map((n) => {
-		const job: Job = { train: l.id, to: n.to, left: n.left, whole: n.left, last: false, worth: 1 };
-		// About the right time, one that's wanted, and not so much left for hers that it drags.
-		return [job, (n.left >= RULES.short && n.left <= RULES.long ? 1 : n.left > RULES.long && n.left <= RULES.long + RULES.farther ? 1e-2 : n.left < RULES.short ? 1e-4 : 1e-5) * (l.wanted ? RULES.wanted : 1) * (l.id === s.before ? RULES.again : 1) * (left - n.left < RULES.drag || left - n.left > RULES.drag + RULES.short ? 1 : 0.3)] as const;
+		const job: Job = { train: l.id, to: n.to, left: n.left, whole: n.left, last: false, worth: 1, since: s.time, had: s.trains[l.id]!.now };
+		// About the right time, one that's wanted if it isn't a long one, and not so much left for hers that it drags.
+		return [job, (n.left >= RULES.short && n.left <= long ? 1 : n.left > long && n.left <= long + RULES.farther ? 1e-2 : n.left < RULES.short ? 1e-4 : 1e-5) * (l.wanted && n.left <= long ? RULES.wanted : 1) * (l.id === s.before ? RULES.again : 1) * (left - n.left < RULES.drag || left - n.left > RULES.drag + RULES.short ? 1 : 0.3)] as const;
 	}));
 }
 /** What's marked next: a train, or two to pick from. */
 function mark(s: Switchboard, hand: Hand): void {
 	const { mine, lights } = hand, hers = mine && lights.find((l) => l.id === mine.id), all = jobs(s, hand), start = (job: Job) => { s.job = job; s.before = job.train; s.roads = []; s.next = Math.max(s.next, 0.3); s.happened.push({ type: 'marked', train: job.train }); };
-	if (hers && (!all.length || mine.left < RULES.hers + RULES.short)) return start({ train: hers.id, to: -1, left: mine.left, whole: mine.left, last: true, worth: 1 });
+	if (hers && (!all.length || mine.left < RULES.hers + RULES.short)) return start({ train: hers.id, to: -1, left: mine.left, whole: mine.left, last: true, worth: 1, since: s.time, had: s.trains[hers.id]!.now });
 	const one = pick(s, all);
 	if (!one) return;
 	// Every other time there's a longer one to take on in its place, if there is one that isn't endless.
@@ -194,7 +207,11 @@ export function step(s: Switchboard, line: readonly Stretch[], board: Board, han
 	// Where the marked train is now, and whether it's in.
 	const due = (job: Job) => (job.last ? (mine?.id === job.train ? mine.left : undefined) : lights.find((l) => l.id === job.train)?.next.find((n) => n.to === job.to)?.left);
 	if (s.job) {
-		const { job } = s, l = lights.find((l) => l.id === job.train), left = due(job);
+		const { job } = s, l = lights.find((l) => l.id === job.train);
+		// When she changes her mind about which is hers, it's as far to where she is as it ever was.
+		if (!job.last) { if (mine?.id === job.train && Math.abs(mine.left - job.left) < RULES.least) Object.assign(job, { last: true, to: -1 }); }
+		else if (l && mine?.id !== job.train) { const n = l.next.toSorted((a, b) => Math.abs(a.left - job.left) - Math.abs(b.left - job.left))[0]; if (n && Math.abs(n.left - job.left) < RULES.least) Object.assign(job, { last: false, to: n.to }); }
+		const left = due(job);
 		// One that's off the board just before it was due has got to the end of the line. Any sooner, and it isn't running, which is nobody's fault.
 		if (l && left !== undefined) job.left = left;
 		else if (job.last || (!l && job.left > 25)) { say({ type: 'off', train: job.train }); done(s, board, false); }
@@ -205,10 +222,11 @@ export function step(s: Switchboard, line: readonly Stretch[], board: Board, han
 		const chosen = choose === undefined ? undefined : s.roads[choose];
 		for (const j of s.roads) j.left = due(j) ?? 0;
 		const left = s.roads.filter((j) => j.left > RULES.fair && (!mine || mine.left - j.left > RULES.hers / 2));
-		if (chosen || left.length < 2) { const job = chosen ?? left[0]; s.roads = []; if (job) { s.job = { ...job, whole: job.left }; s.before = job.train; s.next = Math.max(s.next, 0.3); say({ type: 'marked', train: job.train }); } }
+		if (chosen || left.length < 2) { const job = chosen ?? left[0]; s.roads = []; if (job) { s.job = { ...job, whole: job.left, since: s.time }; s.before = job.train; s.next = Math.max(s.next, 0.3); say({ type: 'marked', train: job.train }); } }
 	} else if ((s.rest -= dt) <= 0) mark(s, hand);
 
 	if (cut !== undefined && line[cut]) throws(cut);
+	s.early.forEach((left, on) => { if (!left || on === cut) return; if (wait(on) <= 0) throws(on); else if (!(s.early[on] = Math.max(0, left - dt))) say({ type: 'spent', on }); });
 	const job = s.job, train = job && lights.find((l) => l.id === job.train), far = train ? ways(line, train.on, train.at) : new Map<number, number>();
 	s.dark.forEach((left, on) => {
 		if (!left) return;
@@ -241,12 +259,18 @@ export function step(s: Switchboard, line: readonly Stretch[], board: Board, han
 		s.out[on] = 0;
 		for (const g of s.growth) { const does = board.kinds[g.kind]!.does; if (does?.do === 'dart' && g.on === on && g.asleep <= 0) { g.dart = does.far; g.age = 0; say({ type: 'dart', on, at: g.at }); } }
 	}
-	/** Throws a switch, and the one beside it if they go together. */
+	/** The switches that go together with this one, and whether that takes a cut. It only does if there's growth drawing on them: shutting an empty stretch is free. */
+	function goes(on: number): { all: number[]; costs: boolean } {
+		const many = (i: number) => s.growth.filter((g) => holds(g, i)).length, tied = knack('tie') && beside(on).filter((i) => !s.dark[i] && !s.hot[i]).sort((a, b) => many(b) - many(a))[0], all = tied === undefined ? [on] : [on, tied];
+		return { all, costs: s.growth.some((g) => all.some((i) => holds(g, i))) };
+	}
+	/** How long until a switch can be thrown, in seconds. */
+	function wait(on: number): number { return Math.max(s.hot[on]!, s.dark[on]!, goes(on).costs ? (1 - s.fuses) * RULES.refill : 0); }
+	/** Throws a switch, and the one beside it if they go together. A moment too soon, and it waits until it can. */
 	function throws(on: number): void {
-		const many = (i: number) => s.growth.filter((g) => holds(g, i)).length, tied = knack('tie') && beside(on).filter((i) => !s.dark[i] && !s.hot[i]).sort((a, b) => many(b) - many(a))[0];
-		// A fuse only goes if there's growth drawing on it. Shutting an empty stretch is free.
-		const all = tied === undefined ? [on] : [on, tied], costs = s.growth.some((g) => all.some((i) => holds(g, i)));
-		if ((costs && s.fuses < 1) || s.hot[on] || s.dark[on]) { say({ type: 'spent', on }); return; }
+		const { all, costs } = goes(on), left = wait(on);
+		s.early[on] = 0;
+		if (left > 0) { if (left <= RULES.early) s.early[on] = RULES.early + 2 * dt; else say({ type: 'spent', on }); return; }
 		if (costs) s.fuses--;
 		for (const i of all) { off(i, RULES.dark); s.hot[i] = RULES.dark + RULES.cool; say({ type: 'cut', on: i }); }
 	}
@@ -350,22 +374,37 @@ export function step(s: Switchboard, line: readonly Stretch[], board: Board, han
 /** The marked train's in. */
 function over(s: Switchboard, board: Board): void {
 	const { train, whole, worth } = s.job!, clean = !s.trains[train]!.now, counts = clean || whole >= RULES.fair;
-	if (clean) { s.row += worth; s.heat += RULES.harder; } else if (counts) { s.row = 0; s.heat = Math.max(0, s.heat - RULES.easier); }
+	if (clean) { s.row += worth; s.heat += RULES.harder; } else if (counts) lost(s);
 	s.happened.push({ type: clean ? 'kept' : 'missed', train });
 	done(s, board, true);
 	s.next = clean ? 0 : RULES.ease;
 }
+function lost(s: Switchboard): void { s.row = 0; s.heat = Math.max(0, s.heat - RULES.easier); }
 function done(s: Switchboard, board: Board, counts: boolean): void {
 	const last = s.job?.last;
-	Object.assign(s, { job: null, roads: [], growth: [], rest: RULES.rest });
+	Object.assign(s, { job: null, roads: [], growth: [], early: s.early.map(() => 0), rest: RULES.rest });
 	if (!counts || last) return;
 	// Something to pick after one, and a train to pick after the next.
 	if (++s.jobs % 2 === 0) return;
 	const left = Object.keys(board.picks).filter((id) => !s.picks.includes(id)), one = pick(s, left.map((id) => [id, 1] as const)), two = pick(s, left.filter((id) => id !== one).map((id) => [id, 1] as const));
 	s.offers = [one, two].filter((id) => id !== undefined);
 }
-/** The board's put away. If that's because her own train's coming in, and it was the one marked, that counts. Whatever else was marked is let go, and costs her nothing. */
-export function putAway(s: Switchboard, board: Board, comes: boolean): void { s.happened = []; if (s.job?.last && comes) over(s, board); else if (s.job || s.roads.length) { if (s.job) s.happened.push({ type: 'off', train: s.job.train }); done(s, board, false); } }
+/**
+ * The board's put away. Her own train's `in`, and if it was the one marked, that's how it went. She's `closed` it, which costs as much
+ * as missing whatever was marked. Or she's `called` away before it was over, which only ever counts if it was going well. Or she's
+ * `left` it, for a message or with the phone in her pocket, and then there never was a round: nothing's lost, and nothing's won.
+ */
+export function putAway(s: Switchboard, board: Board, why: 'in' | 'closed' | 'called' | 'left'): void {
+	const { job } = s;
+	s.happened = [];
+	if (!job) { if (s.roads.length) done(s, board, false); return; }
+	if (job.last && (why === 'in' || (why === 'called' && !s.trains[job.train]!.now))) return over(s, board);
+	const costs = why === 'closed' && s.time - job.since >= RULES.mind;
+	if (costs) lost(s);
+	if (why === 'left') s.trains[job.train]!.now = job.had;
+	s.happened.push({ type: costs ? 'missed' : 'off', train: job.train });
+	done(s, board, false);
+}
 
 /** How much less there is on a train than when it was first seen, from 0 to 1. It's never worse than leaving it alone. */
 export const cleared = (t: Aboard | undefined): number => (t?.was ? Math.max(0, 1 - t.now / t.was) : 0);

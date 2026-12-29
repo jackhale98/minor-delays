@@ -36,7 +36,7 @@ import { aboard, dayOut } from './rider.ts';
 import { Reports } from './reports.ts';
 import { canKeep, deviceStore, keep, load, type Save, TRY } from './save.ts';
 import { type Sound, Sounds } from './sound.ts';
-import { soonest, Switches } from './switches.ts';
+import { soonest, Switches, type Wait } from './switches.ts';
 import { Speaker } from './speaker.ts';
 import { kindsIn, type Picks, shellsFor, toEnd, Trial, twistsIn, withBosses } from './trial.ts';
 import { Version } from './version.ts';
@@ -48,7 +48,7 @@ export type Screen = 'notice' | 'map' | 'weapons' | 'machine' | 'camp' | 'read' 
 const USES = { map: 'Map', weapons: 'Workbench', machine: 'Fare machine', lights: 'Lights off', camp: 'Camp', read: 'Read', books: 'Books', take: 'Take home', tool: 'Pick up', down: 'Go down', up: 'Go up', open: 'Open', build: 'Build', fix: 'Clear it' } as const;
 /** Whether the address has ?test on it. */
 export const testing = (): boolean => typeof location !== 'undefined' && new URLSearchParams(location.search).has('test');
-export interface BoardLine { trip: string; to: string; when: string; load: string; /** What it's carrying. */ cargo: string; here: boolean; /** Which way it leaves on the screen, and on the strip. If it's to the right, it's at the bottom edge, and otherwise at the top. */ right: boolean; /** Whether it's going toward home. */ homeward: boolean }
+export interface BoardLine { trip: string; to: string; when: string; load: string; /** What it's carrying. */ cargo: string; /** The number on the front, once it's in, if she's looked after it at the switchboard. */ number?: string; here: boolean; /** Which way it leaves on the screen, and on the strip. If it's to the right, it's at the bottom edge, and otherwise at the top. */ right: boolean; /** Whether it's going toward home. */ homeward: boolean }
 /** One edge of the platform, and what comes in there: the top, where everything goes left, and then the bottom, where it goes right. */
 interface Side { way: 0 | 1; trains: PlatformTrains; /** The trains still to come to it. */ rows: BoardRow[]; /** The two cars at the doorways. */ cars: Car[] }
 /** The cars of a train that's come in. */
@@ -72,12 +72,20 @@ const STILL = 0.8;
 const FAR = HOUR;
 /** How long the music makes way for the brakes, from the first beep, in seconds. */
 const BRAKES = 1.7;
-/** The switchboard says her train's coming this long before its doors open, and then shuts itself, in seconds. A train's doors stay open for 20 more. */
-const WARN = 20, SHUT = 9;
+/** The switchboard says her train's coming this long before its doors open, and with less than this to go it isn't worth taking out, in seconds. */
+const WARN = 20, LEAST = 13;
+/** How long it's up for once her train's in, to say how that went, in seconds. The doors stay open for 20. */
+const ENDS = 1.6;
+/** A train that's all at once this much nearer than it was, and this near, is one to go and meet. So is any other that's in this long before hers, unless she's said which is hers. All in seconds. */
+const SOONER = 8, NEAR = 9, TOGETHER = 4;
+/** Back within this long, in milliseconds, it's still the same wait. */
+const WAITS = 30 * 6e4;
 /** At the switchboard there's something left out for every so many trains seen in clean in a row, and no more than this for one wait. */
 const PAYS = 3, AT_MOST = 2;
 /** What each thing that happens there sounds like. Any that go in a row have their own. */
 const CLACKS: Partial<Record<Clack['type'], Sound>> = { cut: 'cut', spent: 'shut', turned: 'block', boarded: 'hurt', shaken: 'die', dart: 'arc', marked: 'overhead', kept: 'win', missed: 'down', picked: 'tool' };
+/** What's written down as it happens there, because she'd miss it. */
+const KEEPS: ReadonlySet<Clack['type']> = new Set(['kept', 'missed', 'off', 'picked']);
 /** How often the music looks at where the trains are, in milliseconds. */
 const GLANCE = 5e3;
 /** Hints are shown until they've done their job, then never again. */
@@ -89,7 +97,9 @@ const HINTS = {
 	brake: 'Stand still when the train brakes.',
 	tunnel: 'Walk off the end into the tunnel.',
 	asleep: 'Dashing wakes the growth.',
-	fire: 'Get in the water.'
+	fire: 'Get in the water.',
+	turn: 'Shut the empty one. It\'s free, and they turn back.',
+	rider: 'Each cut takes one off the train.'
 } as const;
 type Hint = keyof typeof HINTS;
 /** What's left to do at home once the nests are gone. */
@@ -207,6 +217,10 @@ export class Game extends Made {
 	awaited = $state<Awaited[]>([]);
 	/** At the switchboard: how many trains she's seen in clean in a row and the most ever, and what she can pick from between two of them. */
 	clean = $state({ now: 0, best: 0 }); choices = $state<Extra[]>([]);
+	/** Her own train's in, and that's how it went: where it goes, whether it was clean, and what she's got for it. */
+	result = $state<{ to: string; clean: boolean; says: string } | null>(null);
+	/** What turns up for her once there have been so many clean in a row, or null once there's been as much of that as there is in one wait. */
+	turnsUp = $state<{ at: number; mark: string } | null>(null);
 	/** Whether there's a switchboard to take out: on a platform with the lights on and no train at it, for now only on the ?test page. */
 	switchable = $state(false);
 	waits = $state({ dash: 0, special: 0, bait: 0 });
@@ -446,6 +460,7 @@ export class Game extends Made {
 		this.#moved = 0;
 		this.#replay = null;
 		this.recorded = '';
+		delete this.save.wait;
 		this.begin();
 		if (kind) { const start = Date.now(); for (let h = 0; h < 24 * 4; h += 0.25) { this.#moved = h * 36e5 + 1; const rows = this.#railway.board(this.#at, start + this.#moved, null); if (this.#railway.kind(rows, start + this.#moved) === kind) break; } }
 		this.begin();
@@ -473,7 +488,7 @@ export class Game extends Made {
 	bothIn(): void {
 		const all = [...new Set([this.home, ...this.#stations.filter((id) => this.art.rooms[id]), ...this.places.map((p) => p.id)])], station = all[this.#pairs++ % all.length]!, now = Date.now(), at = this.#stations.indexOf(station);
 		const rows = this.#railway.board(at, now + 6e4, null), pairs = rows.flatMap((a, i) => { const b = rows[i + 1]; return b && a.direction !== b.direction ? [{ at: a.at, apart: b.at - a.at }] : []; }), next = pairs.find((p) => p.apart < 5e3) ?? pairs.toSorted((a, b) => a.apart - b.apart)[0], moved = next ? next.at - now - 12e3 : 0;
-		if (station === this.home) { this.#moved = moved; this.begin(); } else this.visit(station, [], false, moved);
+		if (station === this.home) { this.#moved = moved; delete this.save.wait; this.begin(); } else this.visit(station, [], false, moved);
 	}
 	#pairs = 0;
 
@@ -577,7 +592,7 @@ export class Game extends Made {
 		if (!camp) return false;
 		try {
 			const shift = Shift.wake(this.content, $state.snapshot(camp) as Camp, this.#today(camp.at.line, camp.at.station));
-			if (shift) { this.#fresh(shift); this.#say(this.#name(shift.here), 2.5); this.screen = 'play'; return true; }
+			if (shift) { this.#fresh(shift); this.#sameWait(); this.#say(this.#name(shift.here), 2.5); this.screen = 'play'; return true; }
 		} catch { /* it's damaged, or from a game that's changed too much */ }
 		return false;
 	}
@@ -587,6 +602,7 @@ export class Game extends Made {
 		this.#fresh(Shift.start(this.content, { ...this.#today(), seed: Math.floor(Math.random() * 2 ** 31), weapon: this.save.weapon, line: this.world.home.line, home: this.home, lights: true, skips: this.save.skips ?? undefined }));
 		// The first night. It's dark, and it isn't hers yet.
 		if (!this.safe) this.#entered();
+		this.#sameWait();
 		this.#teach(this.kind === 'owl' && this.safe ? 'tunnel' : 'move');
 		this.screen = 'play';
 		this.#listen();
@@ -752,7 +768,7 @@ export class Game extends Made {
 	/** The board at this platform at some moment, without the train she came on. */
 	#due(now: number): BoardRow[] { const { ways } = platformOf(this.#shift!.run); return this.#railway.board(this.#at, now, this.#live, this.#now).filter((r) => ways.includes(r.direction) && !this.#rode(r)); }
 	/** A train as the board has it. */
-	#line(now: number) { return (r: BoardRow): BoardLine => ({ trip: r.trip, to: this.line.stations[r.to]!.name, when: this.#when(r, now), load: this.content.shifts.loads[r.load]!.name, cargo: this.content.finds[cargo(this.content, r.service)]!.board, here: r === this.#sideOf(r.direction).trains.row, right: r.direction === 1, homeward: this.#homeward(r.direction) }); }
+	#line(now: number) { return (r: BoardRow): BoardLine => { const here = r === this.#sideOf(r.direction).trains.row; return { trip: r.trip, to: this.line.stations[r.to]!.name, when: this.#when(r, now), load: this.content.shifts.loads[r.load]!.name, cargo: this.content.finds[cargo(this.content, r.service)]!.board, number: here ? this.#switches?.numbers[r.service] : undefined, here, right: r.direction === 1, homeward: this.#homeward(r.direction) }; }; }
 	/** Whether a train from here goes toward home, or toward where she'd change for it. */
 	#homeward(way: 0 | 1): boolean { const { run } = this.#shift!, next = this.#beside(way); return !!next && run.out[next]! < run.out[run.at.station]!; }
 	/** How much later it could be on the platform, in milliseconds, with the next train still to come in. */
@@ -803,21 +819,26 @@ export class Game extends Made {
 			const line = this.#line(now);
 			this.board = list.map(line);
 			const sooner = ([1, 0] as const).flatMap((way) => rows.find((r) => r.direction === way) ?? []).filter((r) => r.at - now > 12e3 && r.at - now < FAR).sort((a, b) => a.at - b.at);
-			this.switchable = testing() && this.safe && !here.length && (this.closed || (!!first && first.at - now > (SHUT + 4) * 1e3));
+			this.switchable = testing() && this.safe && !here.length && (this.closed || (!!first && first.at - now > LEAST * 1e3));
 			this.skippable = run.skips && !this.closed && !here.length ? sooner.map(line) : [];
-			if (!this.closed && first && first.at - now < 45e3 && !this.#moved) void this.#railway.lookAtTrains(Date.now());
+			// How full its cars are is settled as it comes in. She may have been at the map, which asks about something else.
+			if (!this.closed && first && first.at - now < 45e3 && !this.#moved) void this.#railway.look(Date.now(), 6e4);
 		}
 		const near = this.#side;
 		for (const side of this.#sides) {
 			const { trains } = side, what = trains.step(STEP, now, side.rows);
-			if (what === 'coming') { this.#comes(trains.row!); side.cars = this.#two(trains.row!); this.#rowsAt = -Infinity; if (side !== near) this.#sounds.play('across'); }
+			if (what === 'coming') { this.#comes(trains.row!); side.cars = this.#two(trains.row!); this.#rowsAt = this.#awaitedAt = -Infinity; if (side !== near) this.#sounds.play('across'); }
 			if (what === 'closing') side.cars = [];
 			if (what === 'open') { this.#rowsAt = -Infinity; this.#sounds.play('doors'); const says = (s: Side) => `${this.line.stations[s.trains.row!.to]!.name} train`; this.#say(this.#sides.some((s) => s !== side && s.trains.open && this.message === says(s)) ? 'Trains both ways' : says(side), 1.6); this.#teach('doors'); }
 			if (what === 'closing') { this.#sounds.play('doors'); this.message = ''; this.#rowsAt = -Infinity; }
 			// With both in, it's the one she's by.
 			if (trains.closes < 4 && this.message !== 'Doors closing' && (side === near || !near.trains.open)) this.#say('Doors closing', 4);
 		}
-		const { cars } = near.cars.length ? near : this.#sides.find((s) => s.cars.length) ?? near;
+		this.#lists();
+	}
+	/** Puts the cars at the doorways on the sign. */
+	#lists(): void {
+		const near = this.#side, { cars } = near.cars.length ? near : this.#sides.find((s) => s.cars.length) ?? near;
 		if (cars !== this.#listed) { this.cars = this.#listed = cars; this.beside = (cars.length && this.#sides.find((s) => s.cars === cars)!.trains.row?.trip) || ''; }
 	}
 	/** Which of the trains on the sign those are: the one nearer to her. */
@@ -865,9 +886,10 @@ export class Game extends Made {
 	/** Takes out the switchboard. It isn't a menu: the trains go on coming, and the platform carries on behind it. */
 	takeOut(): void {
 		if (this.screen !== 'play' || !this.switchable) return;
-		this.clean = { now: 0, best: 0, ...this.save.rows?.[this.line.id] };
-		if (!this.#switches) { this.#switches = new Switches(this.line, this.#at, Math.floor(Math.random() * 2 ** 31), boardFor(this.world.switchboards, this.world.lines.get(this.line.id)!.switchboard), this.clean.now); this.#paid = 0; }
-		this.#switches.mine = null;
+		if (!this.#switches) this.#newBoard();
+		// How the last one ended has been said.
+		this.#switches!.news();
+		this.#switches!.mine = null;
 		this.#picked = false;
 		this.#await();
 		this.controls.letGo();
@@ -875,8 +897,58 @@ export class Game extends Made {
 		this.screen = 'switchboard';
 		this.#settle();
 	}
-	/** Puts it away. What she's done to a train stays done. It's never held the trains, and nor does leaving the page with it out, so there's no menu to come back to. */
-	putDown(comes = false): void { if (this.screen !== 'switchboard') return; if (this.#switches) this.#clacks(this.#switches.putAway(comes)); this.choices = []; this.screen = 'play'; this.#owed = this.#rest = 0; this.controls.letGo(); this.#rowsAt = -Infinity; }
+	/** A board for this platform, or the one she had. */
+	#newBoard(was?: Wait): void {
+		this.clean = { now: 0, best: 0, ...this.save.rows?.[this.line.id] };
+		this.#switches = new Switches(this.line, this.#at, Math.floor(Math.random() * 2 ** 31), boardFor(this.world.switchboards, this.world.lines.get(this.line.id)!.switchboard), this.clean.now, was?.board);
+		this.#switches.numbers = { ...was?.numbers };
+		this.#paid = was?.paid ?? 0;
+		this.#owes();
+	}
+	/** She's back on the platform she was waiting on, having been under it, or closed the game. What she'd won and picked there is still hers. Anywhere else, or much later, it's another wait. */
+	#sameWait(): void {
+		const wait = $state.snapshot(this.save.wait) as Wait | undefined, { picks } = this.world.switchboards, known = (ids: string[]) => ids.filter((id) => picks[id]);
+		if (!wait) return;
+		if (wait.at === this.#shift!.here && this.#waiting && Math.abs(Date.now() - wait.when) < WAITS) this.#newBoard({ ...wait, board: { ...wait.board, picks: known(wait.board.picks), offers: known(wait.board.offers) } });
+		else { delete this.save.wait; this.#keep(); }
+	}
+	/** Puts it away because she says so. What she's done to a train stays done, but the round's over, the same as if growth had got aboard. Or she's `left` the page, and it's as if that round never began. It's never held the trains, so there's no menu to come back to. */
+	putDown(left = false): void {
+		if (this.screen !== 'switchboard') return;
+		const all = this.#switches?.putAway(left ? 'left' : 'closed') ?? [];
+		this.#clacks(all);
+		if (all.some((h) => h.type === 'missed')) this.#say('Not clean', 1.6);
+		this.#toPlatform();
+	}
+	/** A train's in, or all but, before the round was over. She goes at once, and how it went is said over the platform. */
+	#called(): void {
+		const row = this.awaited.find((a) => a.mine), all = this.#switches!.putAway('called');
+		this.#clacks(all);
+		if (row && all.some((h) => h.type === 'kept')) { this.news = `Clean. ${this.#earned(row)}${this.news && ` ${this.news}`}`; this.#newsLeft = 4; }
+		if (!this.#sides.some((s) => s.trains.open)) this.#say(`${row?.to ?? this.awaited[0]?.to} train is arriving`, 3);
+		this.#toPlatform();
+	}
+	/** Her train's doors are open. That's the end of the round, and there's a moment to see how it went. */
+	#seesIn(): void {
+		const all = this.#switches!.putAway('in'), how = all.find((h) => h.type === 'kept' || h.type === 'missed');
+		this.#clacks(all);
+		this.#picked = true;
+		this.#await(true);
+		const row = this.awaited.find((a) => a.mine);
+		if (!how || !row) return this.#toPlatform();
+		this.result = { to: row.to, clean: how.type === 'kept', says: this.#earned(row) };
+		this.#owed = 0;
+		this.#endsIn = ENDS;
+	}
+	#endsIn = 0;
+	/** What she's got for a train, by name, because there can be another in at the same time. */
+	#earned({ to, prize }: Awaited): string { return prize ? `${to} train: ${prize.says}.` : ''; }
+	#toPlatform(): void {
+		// A train that's in may have more or less on it than when it started coming, and the sign says what she gets for it now.
+		for (const s of this.#sides) if (s.cars.length && s.trains.row) s.cars = this.#two(s.trains.row);
+		this.#lists();
+		this.choices = []; this.result = null; this.screen = 'play'; this.#owed = this.#rest = 0; this.controls.letGo(); this.#rowsAt = -Infinity;
+	}
 	/** Says which train she's waiting for. It's put away in time for that one. */
 	awaits(service: string): void { if (!this.#switches) return; this.#switches.mine = service; this.#picked = true; this.#await(); }
 	#picked = false;
@@ -888,54 +960,71 @@ export class Game extends Made {
 		return find ? { says: `1 more ${this.content.finds[find]!.one}`, mark: `+1 ${this.content.finds[find]!.one}`, growth: false } : null;
 	}
 	#awaitedAt = -Infinity;
-	/** The next few trains here, in the order they'll pull in, and where they all are. */
-	#await(): void {
-		const s = this.#switches!, now = this.#platformNow;
+	/** The next few trains here, in the order they'll pull in, and where they all are. One's still to come until its doors open, and `opened` is for the moment they have. */
+	#await(opened = false): void {
+		const s = this.#switches!, now = this.#platformNow, due = this.#due(now);
 		this.#awaitedAt = now;
-		const rows = this.#due(now).filter((r) => !this.#came(r)), picked = this.#picked && rows.find((r) => r.service === s.mine), first = soonest(rows), next = picked && !first.includes(picked) ? [...first.slice(0, -1), picked].sort((a, b) => a.at - b.at) : first;
+		// One that's coming in, or held outside, has its own time, whatever the feed says now.
+		const here = this.#sides.flatMap(({ trains }) => [...(trains.coming || (opened && trains.open) ? [trains.row!] : []), ...trains.waiting].map((r) => ({ row: due.find((d) => d.service === r.service) ?? r, left: trains.until(r, now), when: this.#when(r, now) })));
+		const all = [...here, ...due.filter((r) => !this.#came(r)).map((r) => ({ row: r, left: (r.at - now) / 1e3, when: this.#when(r, now) }))].sort((a, b) => a.left - b.left), rows = all.map((a) => a.row), of = (r: BoardRow) => all.find((a) => a.row === r)!;
+		const picked = this.#picked && rows.find((r) => r.service === s.mine), first = soonest(rows), next = picked && !first.includes(picked) ? [...first.slice(0, -1), picked].sort((a, b) => of(a).left - of(b).left) : first;
 		// Once the last one's gone there's nothing to wait for, only what's still on its way in.
-		s.see(this.#railway.timetable, now, this.#live, this.closed ? [] : rows);
+		s.see(this.#railway.timetable, now, this.#live, this.closed ? [] : rows, this.#live ? (trip) => this.#railway.front(trip) : undefined);
 		if (!next.some((r) => r.service === s.mine)) this.#picked = false;
-		if (!this.#picked) s.mine = this.closed ? null : next[0]?.service ?? null;
+		// The one she's been asked to see in is hers, though another may turn out to be a moment sooner.
+		if (!this.#picked) { const { job } = s.state, last = job?.last && next.find((r) => r.service === job.train); s.mine = this.closed ? null : (last || next[0])?.service ?? null; }
 		const hers = next.find((r) => r.service === s.mine);
-		s.left = hers ? (hers.at - now) / 1e3 - SHUT : Infinity;
-		this.awaited = this.closed ? [] : next.map((r, i) => ({ n: i + 1, service: r.service, to: this.line.stations[r.to]!.name, when: this.#when(r, now), left: (r.at - now) / 1e3, mine: r.service === s.mine, direction: r.direction, homeward: this.#homeward(r.direction), aboard: s.state.trains[r.service]?.now ?? s.lamps.find((l) => l.id === r.service)?.load ?? 0, prize: this.#prize(r, r.load), worth: this.#prize(r, r.load, 1) }));
+		s.left = hers ? of(hers).left : Infinity;
+		this.awaited = this.closed ? [] : next.map((r, i) => ({ n: i + 1, service: r.service, to: this.line.stations[r.to]!.name, when: of(r).when, left: of(r).left, mine: r.service === s.mine, direction: r.direction, homeward: this.#homeward(r.direction), aboard: s.state.trains[r.service]?.now ?? s.lamps.find((l) => l.id === r.service)?.load ?? 0, prize: this.#prize(r, r.load), worth: this.#prize(r, r.load, 1) }));
 	}
 	#switching(): void {
 		// The platform's still there. Its trains come in, open their doors and go, whoever's looking.
 		this.#platform();
 		const s = this.#switches;
-		if (!s) return this.putDown();
-		// Whatever anyone said about when, one's coming in now. Only a train she's said isn't hers goes by.
-		const row = this.#sides.flatMap((side) => side.trains.row ?? []).find((r) => !this.#picked || r.service === s.mine);
-		if (row) return this.putDown(row.service === s.mine);
+		if (!s) return this.#toPlatform();
+		if (this.result) { if ((this.#endsIn -= STEP) <= 0) this.#toPlatform(); return; }
+		// Her train always comes first. With its doors open that's the end of it, and with no time to finish she goes at once.
+		const { left } = s, open = this.#sides.flatMap(({ trains }) => (trains.open ? trains.row! : []));
+		if (open.some((r) => r.service === s.mine)) return this.#seesIn();
 		if (Math.abs(this.#platformNow - this.#awaitedAt) >= 500) this.#await();
+		if ((left - s.left > SOONER && s.left < NEAR) || (open.length && !this.#picked && s.left > TOGETHER)) return this.#called();
 		if (this.#newsLeft > 0 && (this.#newsLeft -= STEP) <= 0) this.news = '';
 		this.#clacks(s.step(STEP));
 		if (s.state.offers.length !== this.choices.length) this.choices = s.state.offers.map((id) => s.board.picks[id]!);
-		const mine = this.awaited.find((a) => a.mine);
-		// With the last one gone, there may still be others on their way in.
-		if (this.closed ? false : !mine || mine.left < SHUT) { const [first] = this.awaited; this.putDown(!!mine); if (mine) this.#say(first === mine ? `${mine.to} train is arriving` : `${first!.to} train is arriving, then ${mine.to}`, 3); }
 	}
 	/** How many things she's been paid with on this wait. */
 	#paid = 0;
+	#owes(): void { this.turnsUp = this.#paid < AT_MOST ? { at: this.clean.now - (this.clean.now % PAYS) + PAYS, mark: `+1 ${this.content.finds[cargo(this.content, null)]!.one}` } : null; }
 	#clacks(all: Clack[]): void {
 		for (const h of all) {
 			if (h.type === 'gone') this.#sounds.link(h.n); else { const sound = CLACKS[h.type]; if (sound) this.#sounds.play(sound); }
-			if (h.type !== 'kept' && h.type !== 'missed') continue;
-			const now = this.#switches!.state.row, paid = Math.floor(now / PAYS) > Math.floor(this.clean.now / PAYS);
-			this.clean = { now, best: Math.max(this.clean.best, now) };
-			this.save.rows = { ...this.save.rows, [this.line.id]: { ...this.clean } };
-			this.#keep();
-			if (h.type === 'kept' && paid && this.#paid < AT_MOST) { this.#paid++; this.#shift!.earn(); this.news = this.#news(); this.#newsLeft = 4; }
+			if (h.type === 'kept' || h.type === 'missed') {
+				const now = this.#switches!.state.row, paid = Math.floor(now / PAYS) > Math.floor(this.clean.now / PAYS);
+				this.clean = { now, best: Math.max(this.clean.best, now) };
+				this.save.rows = { ...this.save.rows, [this.line.id]: { ...this.clean } };
+				if (h.type === 'kept' && paid && this.#paid < AT_MOST) { this.#paid++; this.#gets(this.#shift!.turnsUp()); }
+				this.#owes();
+			}
+			// Kept as it happens. A phone can drop the page any time it's out of sight.
+			if (KEEPS.has(h.type)) { this.save.wait = { at: this.#shift!.here, when: Date.now(), paid: this.#paid, board: this.#switches!.kept, numbers: { ...this.#switches!.numbers } }; this.#keep(); }
 		}
 	}
+	/** Something's turned up on the platform. At home it's put away with the rest, and out on a trip it's in her pocket. */
+	#gets(found: Found): void {
+		const { run } = this.#shift!;
+		if (this.#home) { this.save.purse = pocket(this.content, $state.snapshot(this.save.purse), [found]); this.#shift!.getReady({ ready: this.#ready }); this.news = `${this.#finding([found])}.`; } else { run.found.push(found); this.save.camp = this.#shift!.camp(); this.news = this.#news(); }
+		this.#newsLeft = 4;
+	}
+	/** A hint at the switchboard, until it's done its job. */
+	tip(hint: 'turn' | 'rider'): string { return this.save.seen.includes(hint) ? '' : HINTS[hint]; }
+	tipped(hint: 'turn' | 'rider'): void { this.#learned(hint); }
 	/** Takes one of the two, between trains. */
 	take(which: number): void { if (this.settled) this.#switches?.choose(which); }
 	/** Whether her train's near enough to say so. */
 	get warned(): boolean { const mine = this.awaited.find((a) => a.mine); return !!mine && mine.left < WARN; }
 	/** For testing: the switchboard at whatever hour it is now, at home or on a lit platform out on the line. */
 	switchAt(station: string): void {
+		delete this.save.wait;
 		if (station === this.home) { this.begin(); if (!this.#moved) this.#second(); } else this.visit(station, [], false, this.#moved);
 		this.#platform();
 		this.takeOut();
@@ -944,7 +1033,7 @@ export class Game extends Made {
 	skip(): void {
 		if (this.screen !== 'play' || !this.skippable.length) return;
 		this.#stop('skip');
-		if (!this.#moved) void this.#railway.lookAtTrains(Date.now());
+		if (!this.#moved) void this.#railway.look(Date.now());
 	}
 	/** Moves the platform's clock on to just before a train, and uses up a skip. The trains in between go by without stopping. */
 	skipTo(trip: string): void {
@@ -1015,7 +1104,7 @@ export class Game extends Made {
 		this.news = this.#news();
 		this.#newsLeft = 5;
 		// A real platform has the real time, however long the ride here took.
-		if (f.kind === 'stop') { if (!this.#climbed) this.#letGo(); this.#climbed = false; }
+		if (f.kind === 'stop') { if (this.#climbed) this.#sameWait(); else { this.#letGo(); delete this.save.wait; } this.#climbed = false; }
 		if (f.kind === 'stop' || f.kind === 'beyond') this.#camp();
 	}
 	/** She's come back up, so it's the same platform with the same trains. */
@@ -1135,7 +1224,8 @@ export class Game extends Made {
 		clearTimeout(this.#settling);
 		this.#settling = setTimeout(() => (this.settled = true), SETTLE);
 	}
-	pause(): void { if (this.screen === 'switchboard') this.putDown(); else if (this.screen === 'play') this.#stop(this.#trial ? 'trial' : 'paused'); }
+	/** Stops for a menu. At the switchboard only the page going away does that, or the phone being turned: whatever she presses there goes to the board. */
+	pause(): void { if (this.screen === 'switchboard') this.putDown(true); else if (this.screen === 'play') this.#stop(this.#trial ? 'trial' : 'paused'); }
 	/** Whether there's nothing to get ready for: she's at home, or the fight's hardly begun. */
 	get easy(): boolean { return this.safe || this.#shift!.run.fight!.time < 1; }
 	resume(): void {
@@ -1304,6 +1394,7 @@ export class Game extends Made {
 		this.#over = this.#shift;
 		const { run } = this.#shift!, left = kept(run), home = this.#homecoming();
 		this.save.camp = null;
+		delete this.save.wait;
 		this.save.skips = run.skips;
 		this.save.has = [...new Set([...this.save.has, ...home])];
 		this.save.purse = pocket(this.content, $state.snapshot(this.save.purse), left);

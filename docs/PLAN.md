@@ -39,7 +39,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 
 **This is made, and isn't in the game yet:**
 
-- *Being tried:* a switchboard to play while you wait for a train. It's rough, and only the test page has it.
+- *Being tried:* a [switchboard to play while you wait for a train](#the-switchboard). It's rough, and only the test page has it.
 - *Waiting for its turn:* the Orange Line. Its stations, facts and timetable are in the repository, and what each stop does is [in this plan](#what-youd-recognize-at-each-orange-line-station). You can't ride it. Two Green Line streets are drawn.
 
 **Next:** the Orange Line. Home gets a platform for it at the same time, so you can change there.
@@ -89,6 +89,23 @@ The hour changes how a shift plays, never how much it pays. These are weekday ga
 **Waiting has to pay.** Holding the platform for a minute earns a power, so a long gap is a choice and not dead time. Late trains are scarcer, so the same minute late at night should earn a better one.
 
 **After the last train is its own kind of shift.** The goal is to walk to a station and clear it before the first morning train arrives, on the real clock. Commuter Rail and ferries have long gaps all day, so they have rules of their own, under "Beyond the stations".
+
+### The switchboard
+
+A small game for the wait, at home and at any lit station. You cut the power to a stretch of track to keep growth off one real train at a time, and the last one is always the train you're waiting for. It's only on the test page.
+
+| Keep clean | What you get |
+| --- | --- |
+| The train you board | Up to 25% less growth on it, by how much of what was aboard you cleared. Only a clean one gets all of it |
+| The train you board, when it's a quiet one past lit stations | One extra thing to find on it, if it's completely clean. There's no growth to take off |
+| Every third train in a row | A fare card, and at most two in a wait |
+
+- **What you earn stays with the train you earned it on.** If two are in at once, each has its own.
+- **Your train always comes first.** The board runs until its doors open and says how it went for a second or two. If the train's suddenly early, you're let go at once.
+- **Closing the board in the middle of a round costs the round,** and with it the row you were on.
+- **Leaving the page doesn't.** A message, a locked phone or one turned upright ends the round as if it never began: it pays nothing, and the row's the same when you're back.
+- **A train goes by the number on its front car,** in what you're asked to do and then on the platform's sign when it's in. It's settled as a round starts, so it never changes halfway. On the timetable, or for a train that's only just turned around, there's no number.
+- **Everything's kept the moment it's won,** so a phone that reloads the page doesn't lose it. A wait lasts until you're at another station, or half an hour.
 
 ## Stations and progress
 

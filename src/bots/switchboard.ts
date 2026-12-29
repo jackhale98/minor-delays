@@ -74,7 +74,7 @@ const seen = new Map<string, { lamps: Lamp[]; since: number[] }>();
 export function sit(from: number, player: Player, seed: number, { minutes = 10, here = 2, live = null as LiveTrip[] | null, line: id = 'Blue', board = boardFor(switchboards, lines.get(id)!.switchboard), looks = 2 } = {}): Sitting | null {
 	const { line, timetable } = lines.get(id)!, rows = rowsAt(line, timetable, here, from, live, 8), hers = rows.find((r) => r.at >= from + minutes * 6e4), chance = { seed: seed * 7919 };
 	if (!hers) return null;
-	const game = new Switches(line, here, seed, board), { state: s } = game, whole = (hers.at - from) / 1e3 - 9, out: Sitting = { kept: 0, missed: 0, row: 0, hers: false, pays: 0, idle: 0, empty: 0, acts: [], chain: 0, each: 0, turned: 0, met: 0, picks: s.picks, jobs: [], wanted: 0, went: [], heat: 0 };
+	const game = new Switches(line, here, seed, board), { state: s } = game, whole = (hers.at - from) / 1e3, out: Sitting = { kept: 0, missed: 0, row: 0, hers: false, pays: 0, idle: 0, empty: 0, acts: [], chain: 0, each: 0, turned: 0, met: 0, picks: s.picks, jobs: [], wanted: 0, went: [], heat: 0 };
 	let next = 0, idle = 0, empty = 0, cuts = 0, gone = 0;
 	game.mine = hers.service;
 	for (let i = 0; i * STEP < whole; i++) {
@@ -107,7 +107,7 @@ export function sit(from: number, player: Player, seed: number, { minutes = 10, 
 		empty = !all || !s.job || s.fuses >= 1 ? 0 : empty + STEP;
 		if (t > 60) { out.idle = Math.max(out.idle, idle); out.empty = Math.max(out.empty, empty); }
 	}
-	for (const h of game.putAway(true)) { if (h.type === 'kept') { out.kept++; out.hers = true; out.went.push(true); } if (h.type === 'missed') { out.missed++; out.went.push(false); } }
+	for (const h of game.putAway('in')) { if (h.type === 'kept') { out.kept++; out.hers = true; out.went.push(true); } if (h.type === 'missed') { out.missed++; out.went.push(false); } }
 	out.row = Math.max(out.row, s.row);
 	Object.assign(out, { met: s.met.length, turned: s.turned, each: gone / Math.max(1, cuts), heat: s.heat });
 	return out;

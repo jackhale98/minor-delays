@@ -5,11 +5,12 @@ import { Controls } from '../src/play/controls.ts';
 import { PlatformTrains } from '../src/play/platform.ts';
 import { dots, Railway } from '../src/play/railway.ts';
 import { keep, load } from '../src/play/save.ts';
-import { count, nextTime } from '../src/play/words.ts';
+import { count, keepClean, nextTime } from '../src/play/words.ts';
 import { MbtaFeed, readTrips, RequestBudget } from '../src/trains/mbta.ts';
 import { TimetableStore } from '../src/trains/timetable-store.ts';
 import type { BoardRow } from '../src/trains/types.ts';
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
+import { whole } from './whole.ts';
 
 const { line, timetable } = lines.get('Blue')!, T0 = Date.parse(late.recorded);
 const memory = () => { const kept = new Map<string, string>(); return { kept, getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) }; };
@@ -58,6 +59,12 @@ describe('trains at the platform', () => {
 		expect(run(trains, rows, 0, 9)).toEqual([['coming', 7]]);
 		expect(trains.waiting.map((r) => r.trip)).toEqual(['b']);
 		expect(run(trains, rows, 9, 60).map(([what]) => what)).toEqual(['open', 'closing', 'coming', 'open', 'closing']);
+	});
+	test('how long until one\'s doors open is right for each, held outside or not', () => {
+		const trains = new PlatformTrains(() => ({ ahead: 466, behind: 466 * 2 })), rows = [row('a', T0 + 10e3), row('b', T0 + 12e3), row('c', T0 + 14e3)], said = rows.map((): number[] => []), opened: Record<string, number> = {};
+		for (let t = 0; t < 90; t += 1 / 60) { const now = T0 + t * 1e3, what = trains.step(1 / 60, now, rows.filter((r) => r.at >= now)); if (what === 'open') opened[trains.row!.trip] = t; for (const [i, r] of rows.entries()) if (!(r.trip in opened) && (r === rows[0] || trains.waiting.includes(r) || r === trains.row)) said[i]!.push(t + trains.until(r, now)); }
+		expect(Object.keys(opened)).toEqual(['a', 'b', 'c']);
+		for (const [i, r] of rows.entries()) { expect(said[i]!.length).toBeGreaterThan(300); for (const at of said[i]!) expect(Math.abs(at - opened[r.trip]!)).toBeLessThan(0.3); }
 	});
 	test('a train that\'s been doesn\'t come back, whatever the feed says or calls it', () => {
 		const trains = new PlatformTrains(), first = { ...row('a', T0 + 5e3), live: false };
@@ -213,15 +220,15 @@ describe('the line right now', () => {
 	});
 	test('when the feed is down there\'s still a board', async () => {
 		const r = railway(async () => { throw new Error('down'); }), at = Date.parse('2026-12-29T22:00:00Z');
-		await r.look(Date.now()); await r.lookForAlerts(Date.now()); await r.lookAtTrains(Date.now());
+		await r.look(Date.now()); await r.lookForAlerts(Date.now());
 		expect(r.state(Date.now())).toBe('timetable');
 		expect(r.alerts).toEqual([]);
 		expect(r.board(maverick, at, null).length).toBeGreaterThan(5);
 	});
-	test('alerts and cars are asked for once a minute at most', async () => {
+	test('alerts are asked for once a minute at most, and the cars come with the trains', async () => {
 		const asked: string[] = [], r = railway(async (...[url]: unknown[]) => { asked.push(/\/(\w+)\?/.exec(String(url))![1]!); return new Response('{"data":[]}'); });
-		for (let t = 0; t < 120e3; t += 1e3) { await r.lookForAlerts(T0 + t); await r.lookAtTrains(T0 + t); }
-		expect(asked.sort()).toEqual(['alerts', 'alerts', 'vehicles', 'vehicles']);
+		for (let t = 0; t < 120e3; t += 1e3) { await r.lookForAlerts(T0 + t); await r.look(T0 + t, 6e4); }
+		expect(asked.sort()).toEqual(['alerts', 'alerts', 'predictions', 'predictions']);
 	});
 	test('a ride goes by the feed\'s times for its train, and by the last known without them', async () => {
 		let answer: unknown = late;
@@ -234,6 +241,19 @@ describe('the line right now', () => {
 		await r.look(T0 + 21e3);
 		expect(r.stops(trip.trip, now)).toEqual(now);
 	});
+	test('the number on the front of a train is the one the feed has first, but not for one that\'s just turned around', async () => {
+		let answer: unknown = whole();
+		const r = railway(async () => new Response(JSON.stringify(answer))), trains = whole().included.filter((v) => v.type === 'vehicle') as unknown as { attributes: { carriages: { label: string }[] }; relationships: { trip: { data: { id: string } }; stop: { data: { id: string } } } }[], of = (platform: string) => trains.find((v) => v.relationships.stop.data.id === platform)!.relationships.trip.data.id;
+		expect(r.front(of('70044'))).toBeUndefined();
+		await r.look(T0);
+		expect([of('70044'), of('70045'), 'nobody'].map((trip) => r.front(trip))).toEqual(['0786', '0784', undefined]);
+		// At Wonderland and about to leave.
+		expect([r.cars(of('70059')).cars.length, r.front(of('70059'))]).toEqual([6, undefined]);
+		// Without an answer it still has what it last heard, which counts for as long as the times do.
+		answer = null;
+		await r.look(T0 + 21e3);
+		expect(r.front(of('70044'))).toBe('0786');
+	});
 	test('the time between stops is the real train\'s if it\'s known', () => {
 		const r = railway(async () => { throw new Error('down'); });
 		expect(r.seconds(4, 5, new Map([[4, T0], [5, T0 + 200e3]]), T0)).toBe(200);
@@ -241,6 +261,10 @@ describe('the line right now', () => {
 	});
 });
 
+test('at the switchboard a train goes by its real number, or by what\'s on the board if nobody\'s said', () => {
+	expect(([['0738', 2], ['0738', 0], ['', 2], ['', 0]] as const).map(([name, n]) => keepClean({ last: false, name, n }))).toEqual(['Keep train 0738 clean to', 'Keep train 0738 clean to', 'Keep train 2 clean to', 'Keep the green train clean to']);
+	expect(['0738', ''].map((name) => keepClean({ last: true, name, n: 1 }))).toEqual(['Keep your train 0738 clean to', 'Keep your train clean to']);
+});
 test('times read like a departure board', () => {
 	expect([nextTime(54e3), nextTime(400), nextTime(61e3), nextTime(170e3)]).toEqual(['54 sec', '1 sec', '1 min', '3 min']);
 	expect([count(1, 'stop'), count(2, 'stop'), count(0, 'stop')]).toEqual(['1 stop', '2 stops', '0 stops']);

@@ -86,15 +86,7 @@ export class MbtaFeed {
 		if (!reply.ok) throw new Error(`The MBTA feed answered ${reply.status}`);
 		return reply.json() as Promise<Answer<A, I>>;
 	}
-	/** One request for the whole line: every station's board, how late each train is, and when it reaches each stop. */
-	async trips(): Promise<LiveTrip[]> {
-		const times = 'arrival_time,departure_time';
-		return readTrips(this.line, await this.#get(`/predictions?filter[route]=${this.line.id}&include=schedule&fields[prediction]=${times},direction_id&fields[schedule]=${times}`));
-	}
-	async trains(): Promise<Train[]> {
-		return readTrains(this.line, await this.#get(`/vehicles?filter[route]=${this.line.id}&fields[vehicle]=current_status,direction_id,carriages`));
-	}
-	/** Both of those in one request, for a page that only ever sends one. */
+	/** One request for the whole line: every station's board, how late each train is and when it reaches each stop, and which cars it has. */
 	async whole(): Promise<{ trips: LiveTrip[]; trains: Train[] }> {
 		const times = 'arrival_time,departure_time';
 		const answer = await this.#get<Prediction, Times | Vehicle>(`/predictions?filter[route]=${this.line.id}&include=schedule,vehicle&fields[prediction]=${times},direction_id&fields[schedule]=${times}&fields[vehicle]=current_status,direction_id,carriages`);

@@ -1,6 +1,7 @@
 import type { Purse } from '../rules/finds.ts';
 import type { Camp } from '../rules/state.ts';
 import type { Store } from '../trains/timetable-store.ts';
+import type { Wait } from './switches.ts';
 
 /** What's kept on the device between shifts. It will move to the player's account, so it's plain data with a version. */
 export interface Save {
@@ -30,6 +31,8 @@ export interface Save {
 	owns: string[] | null;
 	/** How many trains she's seen in clean in a row at the switchboard, and the most ever, for each line she's played on. */
 	rows?: Record<string, { now: number; best: number }>;
+	/** What she's won and picked at the switchboard on the wait she's on. */
+	wait?: Wait;
 	/** Waits she can still skip, or null in a new game. */
 	skips: number | null;
 	/** The real alerts she's been told about, by their ids, and the ones she's sorted out, each with its station's after it. The MBTA posts the same one again after a weekend, so they're never forgotten. */
@@ -46,6 +49,12 @@ export function deviceStore(): Store {
 		const kept = new Map<string, string>();
 		return { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => void kept.set(k, v) };
 	}
+}
+/** A wait from a save, or nothing if it's damaged. Losing one costs little, and half of one could do anything. */
+function waited(v: unknown): Wait | undefined {
+	const { at, when, paid, board, numbers } = (v ?? {}) as Partial<Wait>, { picks, offers, met, jobs, heat, turned, trains } = (board ?? {}) as Partial<Wait['board']>, words = (all: unknown): all is string[] => Array.isArray(all) && all.every((x) => typeof x === 'string'), count = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0;
+	if (typeof at !== 'string' || !words(picks) || !words(offers) || !words(met) || ![when, paid, jobs, heat, turned].every(count) || !trains || typeof trains !== 'object' || !Object.values(trains).every((t) => count(t?.now) && count(t?.was))) return undefined;
+	return { at, when: when!, paid: paid!, numbers: Object.fromEntries(Object.entries(numbers ?? {}).filter(([, n]) => typeof n === 'string')), board: { picks, offers, met, jobs: jobs!, heat: heat!, turned: turned!, trains } };
 }
 /** Reads the save. Anything missing or damaged is replaced, never the lot. */
 export function load(store: Pick<Store, 'getItem'>, key = KEY): Save {
@@ -70,6 +79,8 @@ export function load(store: Pick<Store, 'getItem'>, key = KEY): Save {
 		if (whole(old.purse?.cents)) save.purse.cents = old.purse.cents;
 		for (const [zone, n] of Object.entries(old.purse?.tickets ?? {})) if (whole(n)) save.purse.tickets[zone] = n;
 		if (old.rows && typeof old.rows === 'object') for (const [line, r] of Object.entries(old.rows)) if (whole(r?.best)) (save.rows ??= {})[line] = { now: whole(r.now) ? Math.min(r.now, r.best) : 0, best: r.best };
+		const wait = waited(old.wait);
+		if (wait) save.wait = wait;
 		if (Array.isArray(old.owns)) save.owns = [...new Set(words(old.owns))];
 		if (Number.isSafeInteger(old.skips) && old.skips! >= 0) save.skips = old.skips!;
 		save.alerts = { told: [...new Set(words(old.alerts?.told))], fixed: [...new Set(words(old.alerts?.fixed))] };

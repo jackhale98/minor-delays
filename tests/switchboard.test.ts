@@ -6,7 +6,7 @@ import { load } from '../src/play/save.ts';
 import { lamps, since, soonest, stretches, Switches } from '../src/play/switches.ts';
 import { leftIn } from '../src/rules/finds.ts';
 import { STEP } from '../src/rules/fight.ts';
-import { begin, type Board, type Clack, cleared, type Crawler, hard, type Hand, type Knack, type Light, putAway, RULES, step, type Stretch, type Switchboard } from '../src/rules/switchboard.ts';
+import { begin, type Board, type Clack, cleared, type Crawler, hard, type Hand, keeps, type Knack, type Light, putAway, RULES, step, type Stretch, type Switchboard } from '../src/rules/switchboard.ts';
 import { dots } from '../src/play/railway.ts';
 import { board } from '../src/trains/board.ts';
 import { readTrips } from '../src/trains/mbta.ts';
@@ -33,7 +33,7 @@ const types = (all: Clack[]) => all.map((h) => h.type), once = (on: number) => {
 /** A train marked, some growth wide awake, and nothing else coming up. */
 function lone(line: Stretch[], to: Light, all: Partial<Crawler>[]) {
 	const s = begin(1, line.length);
-	s.job = { train: to.id, to: to.next[0]!.to, left: 100, whole: 100, last: false, worth: 1 };
+	s.job = { train: to.id, to: to.next[0]!.to, left: 100, whole: 100, last: false, worth: 1, since: 0, had: 0 };
 	s.next = 1e6; s.jobs = 2; s.met = Object.keys(BOARD.kinds); s.time = 1;
 	s.growth = all.map((g, i) => ({ id: i + 1, kind: 'plain', on: 0, at: 0.5, asleep: 0, starved: 0, age: 0, dart: 0, back: 0, node: null, ...g }));
 	return s;
@@ -91,6 +91,24 @@ describe('the switchboard', () => {
 		const go = (all: Partial<Crawler>[]) => types(play(lone(FORK, train(0), all), FORK, {}, 0.5, ({ dark }) => dark.findIndex((d) => !d))).filter((t) => t === 'cut');
 		expect(go(FORK.map((_, on) => ({ on, asleep: 5 })))).toHaveLength(RULES.most);
 		expect(go([])).toHaveLength(FORK.length);
+	});
+	test('one thrown a moment too soon goes as soon as it can, whether it\'s the switch that\'s hot or the cut that isn\'t back', () => {
+		const go = (set: (s: Switchboard) => void, all: Partial<Crawler>[] = []) => { const s = lone(ROW, train(0), all); set(s); return { s, first: types(play(s, ROW, {}, STEP / 2, once(2))), then: types(play(s, ROW, {}, 1)).filter((t) => t !== 'turned') }; }, grown = [{ on: 2, asleep: 5 }];
+		expect(go((s) => { s.hot[2] = RULES.early; })).toMatchObject({ first: [], then: ['cut'] });
+		expect(go((s) => { s.hot[2] = RULES.early + 0.1; })).toMatchObject({ first: ['spent'], then: [] });
+		expect(go((s) => { s.fuses = 1 - RULES.early / RULES.refill; }, grown)).toMatchObject({ first: [], then: ['cut'] });
+		expect(go((s) => { s.fuses = 1 - 2 * RULES.early / RULES.refill; }, grown)).toMatchObject({ first: ['spent'], then: [] });
+		// It isn't thrown twice, however often it's tapped, and nor is anything else.
+		const { s } = go((s) => { s.hot[2] = 0.3; });
+		expect(s.dark.map((d) => d > 0)).toEqual([false, false, true, false]);
+		const many = lone(ROW, train(0), []);
+		many.hot[2] = 0.3;
+		expect(types(play(many, ROW, {}, 0.6, () => 2)).filter((t) => t === 'cut')).toHaveLength(1);
+		// If another switch takes the only cut there is, it says so.
+		const two = lone(ROW, train(0), [...grown, { on: 1, asleep: 5 }]);
+		Object.assign(two, { fuses: 1 }); two.hot[2] = 0.3;
+		const left = [2, 1];
+		expect(types(play(two, ROW, {}, 1, () => left.shift()))).toEqual(['cut', 'spent']);
 	});
 });
 
@@ -155,12 +173,51 @@ describe('one train after another', () => {
 		expect(Math.min(...marks(15, 60))).toBeGreaterThan(58);
 		expect(Math.min(...marks(240))).toBeGreaterThan(200);
 	});
-	test('a train that\'s taken off, or a board that\'s put away, costs her nothing', () => {
-		const off = begin(3, ROW.length, 4), closed = begin(3, ROW.length, 4);
-		for (const s of [off, closed]) { play(s, ROW, { lights: at(60) }, 1); s.trains.one!.now = 5; }
+	test('a train that\'s taken off costs her nothing, or a board she only looked at. Once she\'s on a train, putting it away is as good as missing it', () => {
+		const go = (seconds: number) => { const s = begin(3, ROW.length, 4); play(s, ROW, { lights: at(60) }, seconds); s.heat = 6; s.trains.one!.now = 5; return s; }, [off, glance, closed] = [go(9), go(1), go(9)] as const;
 		expect(types(play(off, ROW, { lights: [] }, STEP / 2))).toEqual(['off']);
-		putAway(closed, BOARD, false);
-		for (const s of [off, closed]) expect([s.row, s.job, s.offers]).toEqual([4, null, []]);
+		for (const s of [glance, closed]) putAway(s, BOARD, 'closed');
+		expect([types(glance.happened), types(closed.happened)]).toEqual([['off'], ['missed']]);
+		// And there's nothing to pick for it.
+		expect([off, glance, closed].map((s) => [s.row, s.heat, s.job, s.jobs, s.offers])).toEqual([[4, 6, null, 0, []], [4, 6, null, 0, []], [0, 6 - RULES.easier, null, 0, []]]);
+	});
+	test('if she leaves the page, there never was a round: the row, and what was on the train, are as they were', () => {
+		for (const last of [false, true]) for (const [had, now] of [[2, 0], [2, 1], [1, 4]] as const) {
+			const s = begin(1, ROW.length, 4), lights = [train(3, 0.5, { id: 'it', load: 3, next: [{ to: 2, left: 70 }] })];
+			s.trains.it = { now: had, was: 3, plow: 0 };
+			play(s, ROW, { lights, mine: last ? { id: 'it', left: 70 } : null }, 9);
+			expect(s.job).toMatchObject({ last, had });
+			Object.assign(s, { heat: 6 }); s.trains.it.now = now;
+			putAway(s, BOARD, 'left');
+			expect([types(s.happened), s.row, s.heat, s.job, s.jobs, s.offers, s.trains.it]).toEqual([['off'], 4, 6, null, 0, [], { now: had, was: 3, plow: 0 }]);
+		}
+		// Between two there's nothing to undo, and what she was picking from is still there.
+		const s = begin(1, ROW.length, 4);
+		s.offers = ['tie', 'roll'];
+		putAway(s, BOARD, 'left');
+		expect([s.happened, s.row, s.offers]).toEqual([[], 4, ['tie', 'roll']]);
+	});
+	test('called away before her own train\'s in, it only counts if it was clean', () => {
+		for (const [now, row, type] of [[0, 3, 'kept'], [1, 2, 'off']] as const) {
+			const s = begin(1, ROW.length, 2), lights = [train(3, 0.5, { id: 'hers', load: now, next: [{ to: 2, left: 70 }] })];
+			play(s, ROW, { lights, mine: { id: 'hers', left: 70 } }, 1);
+			putAway(s, BOARD, 'called');
+			expect([types(s.happened), s.row, s.job]).toEqual([[type], row, null]);
+		}
+	});
+	test('if she changes her mind about which is hers, the train she was on is still the one to see in', () => {
+		const s = begin(1, ROW.length, 2), lights = (left: number) => [train(3, 0.5, { id: 'hers', next: [{ to: 2, left }, { to: 1, left: left + 60 }] }), train(0, 0.5, { id: 'another', next: [{ to: 2, left: 200 }] })];
+		play(s, ROW, { lights: lights(70), mine: { id: 'hers', left: 70 } }, 1);
+		expect(s.job).toMatchObject({ train: 'hers', last: true });
+		s.trains.hers!.now = 1;
+		play(s, ROW, { lights: lights(10), mine: { id: 'hers', left: 10 } }, STEP / 2);
+		play(s, ROW, { lights: lights(9), mine: { id: 'another', left: 200 } }, 1);
+		expect(s.job).toMatchObject({ train: 'hers', last: false, to: 2 });
+		play(s, ROW, { lights: lights(8), mine: { id: 'hers', left: 8 } }, STEP / 2);
+		expect(s.job).toMatchObject({ train: 'hers', last: true });
+		play(s, ROW, { lights: lights(7), mine: { id: 'another', left: 200 } }, STEP / 2);
+		expect(types(play(s, ROW, { lights: [train(3, 0.5, { id: 'hers', next: [{ to: 1, left: 60 }] })], mine: { id: 'another', left: 190 } }, STEP / 2))).toEqual(['missed']);
+		expect(s.row).toBe(0);
 	});
 	test('hers is the last, with enough time to do something about it, and it counts when it comes in', () => {
 		for (const [left, last] of [[400, false], [70, true]] as const) for (let seed = 1; seed < 9; seed++) {
@@ -168,12 +225,14 @@ describe('one train after another', () => {
 			play(s, ROW, { lights, mine: { id: 'hers', left } }, 1);
 			expect(s.job).toMatchObject(last ? { train: 'hers', last } : { train: 'one', last });
 			if (!last) continue;
-			putAway(s, BOARD, true);
+			putAway(s, BOARD, 'in');
 			expect([s.row, s.job]).toEqual([0, null]);
 		}
 	});
-	test('one that\'s coming to where she is comes before one that isn\'t', () => {
-		for (let seed = 1; seed < 20; seed++) { const s = begin(seed, ROW.length); play(s, ROW, { lights: [...at(60), train(2, 0.5, { id: 'here', wanted: true, next: [{ to: 2, left: 80 }] })] }, 1); expect(s.job!.train).toBe('here'); }
+	test('one that\'s coming to where she is comes before one that isn\'t, unless it\'s a long way off, and the first is a short one', () => {
+		const share = (jobs: number, left: number) => { let here = 0; for (let seed = 1; seed < 41; seed++) { const s = begin(seed, ROW.length); s.jobs = jobs; play(s, ROW, { lights: [...at(60), train(2, 0.5, { id: 'here', wanted: true, next: [{ to: 2, left }] })] }, 1); here += +(s.job!.train === 'here'); } return here / 40; };
+		expect([share(0, 70), share(1, 70), share(1, 95)]).toEqual([1, 1, 1]);
+		for (const [jobs, left] of [[0, 95], [0, 115], [1, 115]] as const) expect(share(jobs, left)).toBeLessThan(0.1);
 	});
 	test('between two jobs she\'s sometimes got two trains to pick from, and the longer counts as two', () => {
 		const go = (which?: number) => { const s = begin(2, ROW.length), two = (off: number) => [train(1, 0.5, { next: [{ to: 1, left: 60 - off }] }), train(3, 0.5, { id: 'far', next: [{ to: 2, left: 100 - off }] })]; s.jobs = 2; play(s, ROW, { lights: two(0) }, 1); return { s, two, which }; };
@@ -196,7 +255,7 @@ describe('one train after another', () => {
 		const was = hard(s);
 		s.picks = ['tie'];
 		expect(hard(s)).toBeGreaterThan(was);
-		s.heat = 6; s.row = 6; s.job = { train: 'one', to: 1, left: 1, whole: 60, last: false, worth: 1 };
+		s.heat = 6; s.row = 6; s.job = { train: 'one', to: 1, left: 1, whole: 60, last: false, worth: 1, since: 0, had: 0 };
 		s.trains.one = { now: 1, was: 1, plow: 0 };
 		play(s, ROW, { lights: [train(1, 0.5, { next: [{ to: 7, left: 9 }] })] }, STEP / 2);
 		expect([s.row, s.heat, s.picks]).toEqual([0, 6 - RULES.easier, ['tie']]);
@@ -278,6 +337,8 @@ describe('with real trains', () => {
 		expect(cleared({ now: 0, was: 2, plow: 0 })).toBe(1);
 		expect(f(good).load / f(left).load).toBeCloseTo(0.75);
 		expect(f(ride('each', 0.5)).load).toBeGreaterThan(f(good).load);
+		// All of it's only for a clean one, however near the others came.
+		expect(f(ride('each', 0.99)).load / f(left).load).toBeCloseTo(0.8);
 		expect(good.run.found).toEqual(left.run.found);
 		expect(ride('sit', 0.9).run.found).toEqual([]);
 		expect(ride('sit', 1).run.found.map((x) => x.find)).toEqual([leftIn(fightContent, 'test', load('sit'), 1).at(-1)]);
@@ -287,5 +348,15 @@ describe('with real trains', () => {
 		expect(read({ Blue: { now: 3, best: 7 }, Orange: { now: 0, best: 2 } })).toEqual({ Blue: { now: 3, best: 7 }, Orange: { now: 0, best: 2 } });
 		expect(read({ Blue: { now: 9, best: 4 }, Red: null, Green: { best: 'x' } })).toEqual({ Blue: { now: 4, best: 4 } });
 		expect(read(undefined)).toBeUndefined();
+	});
+	test('a wait that\'s kept is all there or not at all, and a save without one has nothing about it', () => {
+		const read = (wait: unknown) => load({ getItem: () => JSON.stringify({ version: 2, lit: [], wait }) }), s = begin(1, ROW.length);
+		Object.assign(s, { jobs: 3, heat: 2, turned: 1, met: ['plain'], picks: ['tie'], offers: ['roll', 'cool'], trains: { one: { now: 0, was: 2, plow: 1 }, two: { now: 1, was: 1, plow: 0 } } });
+		const wait = { at: 'here', when: 5, paid: 1, board: keeps(s), numbers: { one: '0738' } };
+		expect(read(wait).wait).toEqual({ ...wait, board: { jobs: 3, heat: 2, turned: 1, met: ['plain'], picks: ['tie'], offers: ['roll', 'cool'], trains: { one: { now: 0, was: 2 } } } });
+		expect(begin(1, ROW.length, 4, read(wait).wait!.board)).toMatchObject({ row: 4, jobs: 3, picks: ['tie'], offers: ['roll', 'cool'], trains: { one: { now: 0, was: 2, plow: 0 } } });
+		expect(read({ ...wait, numbers: { one: '0738', two: 7 } }).wait!.numbers).toEqual({ one: '0738' });
+		expect(read({ ...wait, numbers: undefined }).wait!.numbers).toEqual({});
+		for (const bad of [undefined, 7, {}, { ...wait, at: 3 }, { ...wait, paid: -1 }, { ...wait, board: null }, { ...wait, board: { ...wait.board, picks: 'tie' } }, { ...wait, board: { ...wait.board, trains: { one: null } } }]) expect('wait' in read(bad)).toBe(false);
 	});
 });

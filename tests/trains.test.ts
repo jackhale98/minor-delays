@@ -7,7 +7,7 @@ import { FeedBusy, MbtaFeed, readTrains, readTrips, RequestBudget, type Answer }
 import { HOLD, PlatformClock } from '../src/trains/platform-clock.ts';
 import { shiftKind } from '../src/trains/shift.ts';
 import { runningTime, scheduled } from '../src/trains/timetable.ts';
-import type { Departure, LiveTrip } from '../src/trains/types.ts';
+import type { Departure, LiveTrip, Train } from '../src/trains/types.ts';
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
 import predictions from './recorded/predictions-maverick.json' with { type: 'json' };
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
@@ -106,6 +106,16 @@ describe('the live feed', () => {
 		}
 	});
 
+	test('a train\'s cars are in the order it\'s going, once it\'s past its first stop', () => {
+		// The same trains in two recordings, hours apart. GTFS says the first car is the one in front.
+		const { line } = lines.get('Orange')!, [before, after] = [vehicles, orange].map((all) => readTrains(line, all as unknown as Parameters<typeof readTrains>[1])), end = line.stations.length - 1, set = (cars: string[]) => cars.toSorted().join(), past = (t: Train) => (t.direction ? t.station : end - t.station) > 1;
+		const pairs = before!.flatMap((a) => { const b = after!.find((b) => set(b.cars) === set(a.cars)); return b ? [[a, b] as const] : []; }), under = pairs.filter((p) => p.every(past)), turning = pairs.filter((p) => !p.every(past)), same = ([a, b]: readonly [Train, Train]) => a.cars.join() === b.cars.join(), turned = ([a, b]: readonly [Train, Train]) => a.cars.join() === b.cars.toReversed().join();
+		expect(under.length).toBeGreaterThan(5);
+		for (const p of under) expect(p[0].direction === p[1].direction ? same(p) : turned(p)).toBe(true);
+		// At either end some have been turned and some haven't yet, whichever way they say they're going.
+		expect(turning.every((p) => same(p) || turned(p))).toBe(true);
+		expect(turning.some((p) => p[0].direction !== p[1].direction && turned(p)) && turning.some((p) => p[0].direction === p[1].direction && turned(p))).toBe(true);
+	});
 	test('and how full each car is, on the lines that count', () => {
 		const { cars, crowds } = readTrains({ ...line, id: 'Orange', stations: [{ id: 'place-any', name: 'Any', platforms: orange.data.map((v) => v.relationships.stop.data.id) }] }, orange as unknown as Parameters<typeof readTrains>[1]).find((t) => t.cars[0] === '1458')!;
 		expect(cars).toEqual(['1458', '1459', '1457', '1456', '1481', '1480']);
@@ -118,21 +128,21 @@ describe('the live feed', () => {
 	test('stops itself well short of the MBTA\'s limit, counting every line together, then carries on a minute later', async () => {
 		let now = 0, sent = 0;
 		const budget = new RequestBudget(3), feed = () => new MbtaFeed(line, () => { sent++; return ok(); }, () => now, budget), [a, b] = [feed(), feed()];
-		await a.trains(); await b.trains(); await a.trains();
-		await expect(b.trains()).rejects.toBeInstanceOf(FeedBusy);
+		await a.whole(); await b.whole(); await a.whole();
+		await expect(b.whole()).rejects.toBeInstanceOf(FeedBusy);
 		expect(sent).toBe(3);
 		now = 60_001;
-		await b.trains();
+		await b.whole();
 		expect(sent).toBe(4);
 	});
 	test('waits a minute when the MBTA says it\'s too many', async () => {
 		let now = 0, sent = 0;
 		const feed = new MbtaFeed(line, async () => { sent++; return new Response('', { status: 429 }); }, () => now, new RequestBudget());
-		await expect(feed.trips()).rejects.toThrow('429');
+		await expect(feed.whole()).rejects.toThrow('429');
 		now = 59_000;
-		await expect(feed.trips()).rejects.toBeInstanceOf(FeedBusy);
+		await expect(feed.whole()).rejects.toBeInstanceOf(FeedBusy);
 		now = 60_001;
-		await expect(feed.trips()).rejects.toThrow('429');
+		await expect(feed.whole()).rejects.toThrow('429');
 		expect(sent).toBe(2);
 	});
 });

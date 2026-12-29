@@ -48,11 +48,10 @@ export class Subway {
 
 /** One line, as it really is right now. It asks the MBTA only when told to, and always has the timetable to fall back on. */
 export class Railway {
-	#trips: LiveTrip[] | null = null;
+	#trips: LiveTrip[] | null = null; #trains: Train[] = [];
 	asked = -Infinity; #answered = -Infinity;
 	/** Whether it's asking now, and heard back the time before. */
 	#asking = false;
-	#trains: Train[] = []; #trainsAt = -Infinity;
 	alerts: LiveAlert[] = []; /** The ids of any posted now that have no place in a game. */ unfit: string[] = []; #alertsAt = -Infinity;
 	#tried = false;
 	constructor(readonly line: Line, private feed: MbtaFeed, private store: TimetableStore) {}
@@ -63,13 +62,13 @@ export class Railway {
 	/** What the feed last said, if it's recent enough to go by. */
 	live(real: number): LiveTrip[] | null { return this.state(real) === 'live' ? this.#trips : null; }
 
-	/** Asks where the trains are, at most once in `every` milliseconds. */
+	/** Asks where the trains are and which cars they have, at most once in `every` milliseconds. */
 	async look(real: number, every = APART): Promise<void> {
 		if (real - this.asked < every) return;
 		// Only if it answered last time. With no connection it would seem to come back at every try.
 		this.#asking = this.#answered >= this.asked;
 		this.asked = real;
-		try { this.#trips = remember(this.#trips ?? [], await this.feed.trips(), real); this.#answered = Date.now(); } catch { /* the timetable carries on */ }
+		try { const { trips, trains } = await this.feed.whole(); this.#trips = remember(this.#trips ?? [], trips, real); this.#trains = trains; this.#answered = Date.now(); } catch { /* the timetable carries on */ }
 		this.#tried = true;
 		this.#asking = false;
 	}
@@ -79,16 +78,18 @@ export class Railway {
 		this.#alertsAt = real;
 		try { Object.assign(this, await this.feed.alerts()); } catch { /* keep what it last said */ }
 	}
-	/** Which cars each train is made of. */
-	async lookAtTrains(real: number): Promise<void> {
-		if (real - this.#trainsAt < 6e4) return;
-		this.#trainsAt = real;
-		try { this.#trains = await this.feed.trains(); } catch { /* the layouts come from the trip instead */ }
-	}
 	/** The numbers of every car out on the line, as far as the feed says. None once it's stopped answering. */
 	running(real: number): string[] { return this.state(real) === 'live' ? this.#trains.flatMap((t) => t.cars) : []; }
 	/** The numbers of a train's cars, and how full each one is, as far as the feed says. */
 	cars(trip: string): Pick<Train, 'cars' | 'crowds'> { return this.#trains.find((t) => t.trip === trip) ?? { cars: [], crowds: [] }; }
+	/**
+	 * The number on the front of a train, if the feed has it. For its first stop or so after turning around, a train can still have its
+	 * cars the old way round, so until it's past that nobody can say.
+	 */
+	front(trip: string): string | undefined {
+		const train = this.#trains.find((t) => t.trip === trip), last = this.line.stations.length - 1;
+		return train && (train.direction ? train.station : last - train.station) > 1 ? train.cars[0] : undefined;
+	}
 
 	/** The board at a station. `now` is the platform's time, which runs behind the real one while a menu is open. */
 	board(station: number, now: number, live: LiveTrip[] | null, real = now): BoardRow[] { return board(this.line, this.timetable, station, now, live, 20, real); }

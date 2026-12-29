@@ -27,6 +27,8 @@ export class PlatformTrains {
 	constructor(readonly reach: (row: BoardRow) => { ahead: number; behind: number } = () => ({ ahead: 0, behind: 0 })) {}
 	/** How long a train takes to come in, in seconds. */
 	takes(row: BoardRow): number { return COMING * Math.sqrt((AWAY + this.reach(row).ahead) / AWAY); }
+	/** And to leave. */
+	#goes(row: BoardRow): number { return GOING * Math.sqrt((AWAY + this.reach(row).behind) / AWAY); }
 	/** The trains that have been, and when each was due. */
 	#done = new Map<string, number>();
 	/** The last train each way, to know it again when the feed comes back and gives it another name. */
@@ -57,7 +59,7 @@ export class PlatformTrains {
 		}
 		if ((this.#left -= dt) > 0) return null;
 		if (this.#stage === 'coming') { this.#stage = 'open'; this.#left = WAITS; return 'open'; }
-		if (this.#stage === 'open') { this.#stage = 'going'; this.#far = AWAY + this.reach(this.row).behind; this.#left = this.#time = GOING * Math.sqrt(this.#far / AWAY); return 'closing'; }
+		if (this.#stage === 'open') { this.#stage = 'going'; this.#far = AWAY + this.reach(this.row).behind; this.#left = this.#time = this.#goes(this.row); return 'closing'; }
 		this.row = null;
 		return null;
 	}
@@ -78,6 +80,14 @@ export class PlatformTrains {
 		if (this.coming) return this.#left;
 		const next = this.waiting.length ? 0 : Math.min(...rows.filter((r) => !this.came(r)).map((r) => (r.at - now) / 1e3 - COMING - 0.2));
 		return Number.isFinite(next) ? Math.max(0, next, this.row ? this.#left : 0) + COMING : null;
+	}
+	/** Seconds until one train's doors open: the one that's coming in, one held outside until the platform's clear, or one that isn't here yet. 0 once they have. */
+	until(r: BoardRow, now: number): number {
+		const { row, waiting } = this, held = waiting.indexOf(r);
+		if (r === row) return this.coming ? this.#left : 0;
+		if (held < 0) return (r.at - now) / 1e3;
+		const clear = row ? this.#left + (this.coming ? WAITS : 0) + (this.coming || this.open ? this.#goes(row) : 0) : 0;
+		return waiting.slice(0, held).reduce((sum, w) => sum + this.takes(w) + WAITS + this.#goes(w), clear) + this.takes(r);
 	}
 	/** Seconds until the doors close, once they're open. */
 	get closes(): number { return this.open ? this.#left : Infinity; }
