@@ -1,0 +1,14 @@
+{
+  "kind": "beyond",
+  "theme": "speedway",
+  "fits": "dry",
+  "width": 528,
+  "top": 66,
+  "bottom": 172,
+  "dark": 0.42,
+  "holds": 4,
+  "things": [
+    { "thing": "puddle", "x": 84, "y": 138, "size": 26 },
+    { "thing": "puddle", "x": 172, "y": 96, "size": 16 }
+  ]
+}

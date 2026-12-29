@@ -14,6 +14,7 @@ w     g    g    w   M        paper, bright marks on a sign
 u     U    U    u   U        Blue Line blue
 U     i    U    U   i        Blue Line blue, shaded
 i     K    i    i   K        Blue Line blue, dark
+L     O    O    L   O        Orange Line orange
 y     V    Y    y   Y        safety yellow
 Y     A    V    Y   V        safety yellow, shaded
 s     q    G    s   S        Maverick's concrete
