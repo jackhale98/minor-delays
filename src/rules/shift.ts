@@ -476,12 +476,12 @@ export class Shift {
 	}
 	/** Leaves it there and goes home, which costs as much as going down. */
 	giveUp(): void { const { run } = this; if (run.phase !== 'over') { run.end = 'gave-up'; run.phase = 'over'; } }
-	/** Get off. Home is the end of the shift. A lit station is a rest, unless the growth's back in it, and a dark one is a fight. */
+	/** Get off. Home is the end of the shift. A lit station is a rest, even if the growth's back in it: that's hers to go for or leave. A dark one is a fight. */
 	getOff(): void {
 		const { run } = this;
 		if (run.phase !== 'fork') return;
 		if (this.here === run.home) { run.end = 'home'; run.phase = 'over'; return; }
-		if (run.lit.includes(this.here)) { this.#rest(); return this.fix(); }
+		if (run.lit.includes(this.here)) return this.#rest();
 		run.phase = 'fight';
 		this.#fight(this.#room('station', this.here));
 	}

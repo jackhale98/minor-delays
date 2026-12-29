@@ -84,10 +84,21 @@ describe('at a lit station that has one', () => {
 	const EACH = Object.keys(fightContent.shifts.loads).find((id) => fightContent.shifts.loads[id]!.lit === 'each')!;
 	/** Rides to the next station, and gets off. */
 	const arrive = (s: Shift) => { board(s, { load: EACH }); Object.assign(f(s), { growth: [], coming: [], left: 0.01, jolt: null, nextWave: 1e6 }); for (let i = 0; i < 60 && s.run.phase === 'fight'; i++) run(s, 0.1); while (s.run.phase === 'choose') s.choose(s.run.offers[0]!); expect(s.run).toMatchObject({ phase: 'fork', at: where(HOME + 1) }); s.getOff(); return s; };
-	const out = (alerts: Trouble[], more: Parameters<typeof start>[1] = {}) => arrive(start(RIVET, { lit: LIT, alerts, ...more }));
+	const out = (alerts: Trouble[], more: Parameters<typeof start>[1] = {}) => arrive(start(RIVET, { lit: LIT, alerts, ...more })), goes = (s: Shift) => { s.fix(); return s; };
 	const win = (s: Shift) => { for (const e of f(s).growth) Object.assign(e, { health: 0.1, rust: 1, rusting: 1 }); s.run.health = s.run.full; return run(s, 4); };
-	test('getting off there is a fight, with one nest, in what\'s broken', () => {
-		const s = out([lift]);
+	test('she gets off onto a lit platform, and it\'s there if she wants it', () => {
+		const s = out([lift]), { health, found } = s.run;
+		expect(f(s)).toMatchObject({ kind: 'stop', growth: [], coming: [], back: { thing: 'elevator' } });
+		run(s, 30);
+		expect(f(s)).toMatchObject({ kind: 'stop', growth: [], coming: [], back: { thing: 'elevator' } });
+		expect(s.run).toMatchObject({ health, found, phase: 'fight', alerts: [lift] });
+		// She can sleep there, or be on the next train.
+		expect(s.camp()).not.toBeNull();
+		board(s, { load: EACH });
+		expect(f(s).kind).toBe('car');
+	});
+	test('going for it is a fight, with one nest, in what\'s broken', () => {
+		const s = goes(out([lift]));
 		expect(f(s)).toMatchObject({ kind: 'station', over: null, back: { thing: 'elevator' } });
 		expect(f(s).growth.filter((e) => e.nest)).toMatchObject([{ x: f(s).back!.x, y: f(s).back!.y }]);
 		// Afterwards it's just an elevator.
@@ -95,7 +106,7 @@ describe('at a lit station that has one', () => {
 		expect(f(s).things.filter((t) => t.kind === 'elevator')).toHaveLength(1);
 	});
 	test('as many come up with it as on a ride there, and more the farther out it is', () => {
-		const up = [HOME + 1, HOME + 4].map((i) => { const s = Shift.start(fightContent, { seed: 1, weapon: RIVET, kind: 'day', lines: LINES, line: 'Blue', home: stations[HOME]!, lit: ids(HOME, i), alerts: [{ kind: KIND, stations: ids(i) }] }); s.run.phase = 'fork'; s.run.at = where(i); s.getOff(); return f(s).coming.reduce((sum, { kind, more = 0 }) => sum + (fightContent.enemies[kind]!.counts ?? 1) * (1 + more), 0); });
+		const up = [HOME + 1, HOME + 4].map((i) => { const s = Shift.start(fightContent, { seed: 1, weapon: RIVET, kind: 'day', lines: LINES, line: 'Blue', home: stations[HOME]!, lit: ids(HOME, i), alerts: [{ kind: KIND, stations: ids(i) }] }); s.run.phase = 'fork'; s.run.at = where(i); s.getOff(); s.fix(); return f(s).coming.reduce((sum, { kind, more = 0 }) => sum + (fightContent.enemies[kind]!.counts ?? 1) * (1 + more), 0); });
 		expect(up[0]).toBeGreaterThanOrEqual(3);
 		expect(up[1]).toBeGreaterThan(up[0]!);
 	});
@@ -105,6 +116,7 @@ describe('at a lit station that has one', () => {
 			const i = HOME + 4, s = Shift.start(fightContent, { seed, weapon: RIVET, kind: 'day', lines: LINES, line: 'Blue', home: stations[HOME]!, lit: stations.slice(HOME, dark ? i : i + 1), alerts: dark ? [] : [{ kind: KIND, stations: ids(i) }] }), bot = new Bot(seed + 7), { run: r } = s, was = Object.keys(fightContent.powers);
 			Object.assign(r, { phase: 'fork', at: where(i), powers: { [was[seed % was.length]!]: 1, [was[(seed + 5) % was.length]!]: 1 } });
 			s.getOff();
+			s.fix();
 			let hurt = 0;
 			for (let n = 0; n < 60 * 200 && f(s).kind === 'station' && r.phase === 'fight'; n++) { const before = r.health; s.step(bot.input(s)); hurt += Math.max(0, before - r.health); }
 			return { hurt, lost: +(r.phase === 'over') };
@@ -115,7 +127,7 @@ describe('at a lit station that has one', () => {
 		expect(again.lost).toBeLessThan(first.lost);
 	});
 	test('winning pays once and leaves the station as it was', () => {
-		const s = out([lift]), before = s.run.found.length;
+		const s = goes(out([lift])), before = s.run.found.length;
 		away(s, 7.6);
 		const happened = win(s);
 		expect([did(happened, 'steady'), did(happened, 'lit')]).toEqual([1, 0]);
@@ -126,7 +138,7 @@ describe('at a lit station that has one', () => {
 		expect(f(s).kind).toBe('stop');
 	});
 	test('however many are posted there, it\'s one visit', () => {
-		const s = out([lift, { kind: KIND, stations: ids(HOME + 1) }, { kind: KIND, stations: ids(HOME + 1, HOME + 2) }]), before = s.run.found.length;
+		const s = goes(out([lift, { kind: KIND, stations: ids(HOME + 1) }, { kind: KIND, stations: ids(HOME + 1, HOME + 2) }])), before = s.run.found.length;
 		win(s);
 		expect(s.run.found).toHaveLength(before + 1);
 		expect(s.run.alerts).toEqual([{ kind: KIND, stations: ids(HOME + 2) }]);
@@ -165,7 +177,7 @@ describe('at a lit station that has one', () => {
 		expect(f(t).back).toBeNull();
 	});
 	test('a camp wakes to today\'s, and a trip that\'s sorted one out has its pay and says so in the report', () => {
-		const s = out([lift]);
+		const s = goes(out([lift]));
 		expect(s.camp()).toBeNull();
 		win(s);
 		const camp = s.camp()!, now = { kind: 'day', lines: LINES, lit: LIT };

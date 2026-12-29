@@ -2911,11 +2911,15 @@ describe('real alerts', () => {
 		await ride(game, 0, stations.at(way)!.name);
 		for (let i = 0; i < 14; i++) { await finish(game); if (along(game) === end) break; game.onward(); await wait(0.5); }
 		expect([along(game), game.hereAlert]).toEqual([end, 'Elevator 711 is unavailable due to nesting.']);
+		// It's the last stop, so she has to get off. She doesn't have to fight.
+		const buttons = await reads('Between', game);
+		expect(buttons).toContain('Last stop. ');
+		expect(buttons).not.toContain('fight');
 		game.getOff();
 		await wait(1);
-		expect(peek(game).fight).toMatchObject({ kind: 'station', back: { thing: 'elevator' } });
+		expect(peek(game).fight).toMatchObject({ kind: 'stop', back: { thing: 'elevator' } });
 		const before = peek(game).found.length;
-		await win(game);
+		await clear(game);
 		expect(peek(game).found.length).toBe(before + 1);
 		expect(save().alerts.fixed.toSorted()).toEqual([`${OTHER} ${FAR}`, `${LIFT} ${FAR}`]);
 	});
