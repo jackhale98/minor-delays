@@ -826,8 +826,13 @@ describe('real trains', () => {
 		expect([first, second]).toMatchObject([{ here: true, when: 'Boarding' }, { here: true, when: 'Boarding' }]);
 		expect([first, second].map((r) => r!.right).sort()).toEqual([false, true]);
 		expect(second!.to).not.toBe(first!.to);
+		// She isn't down by the bottom one, and what the screen says is still kept off its doors.
+		const { player, top, bottom } = peek(game).fight!;
+		expect(player.y).toBeLessThanOrEqual((top + bottom) / 2);
+		expect(game.low).toBe(true);
 		// They go together too, and neither is on the sign again.
 		await until(() => !game.board.some((r) => r.here), 40);
+		await until(() => !game.low, 10);
 		expect(game.board.map((r) => r.trip)).not.toContain(first!.trip);
 		expect(game.board.map((r) => r.trip)).not.toContain(second!.trip);
 	});

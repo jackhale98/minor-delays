@@ -173,7 +173,7 @@ export class Game extends Made {
 	screen = $state<Screen>('play');
 	/** The lights are on, so there's nothing to fight. And what she could use from here, as its button says it. */
 	safe = $state(true); near = $state('');
-	/** She's by a train along the bottom of the screen, so nothing else should be down there. */
+	/** There's a train in along the bottom of the screen, so nothing else should be down there. */
 	low = $state(false);
 	/** She's out on a trip, or something has happened since she was last fresh. Either way there's something to give up. */
 	away = $state(false); begun = $state(false);
@@ -1032,7 +1032,7 @@ export class Game extends Made {
 		const does = this.#shift!.near?.does, { passing } = this.#shift!, near = passing ? passing.stops || this.#scene?.late ? '' : 'Request stop' : !does || (does === 'lights' && this.closed && this.#home) ? '' : does === 'lights' && !lights ? 'Lights on' : does === 'build' ? pieces(this.content).find((b) => b.id === this.#shift!.near!.build)!.button ?? USES.build : USES[does];
 		const plan = this.#shift!.plan, can = !!plan && run.ready.includes(plan.id);
 		if (this.safe !== lights) this.safe = lights;
-		const low = this.#waiting && !!this.#side.way && !!this.#side.trains.row;
+		const low = this.#waiting && !!this.#sideOf(1).trains.row;
 		if (this.low !== low) this.low = low;
 		if (this.away !== away) this.away = away;
 		if (this.begun !== begun) this.begun = begun;
