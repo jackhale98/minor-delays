@@ -1,7 +1,9 @@
 import { FIELDS, type Report } from '../src/rules/report.ts';
 
-/** The longest one it takes, in letters. A long trip's is about 4,000. */
-export const LONGEST = 16000;
+/** The longest one it takes, in letters. A seven-stop trip's is about 2,000. */
+export const LONGEST = 8000;
+/** The most it takes in a day, and the most it keeps whole. That's about 40 MB, and 160 if every one was as long as it can be. */
+export const DAY = 2000, MOST = 20000;
 /** Everything in a report is an id, a number or a yes or no, so there's nowhere to put anything else. */
 const WORD = /^[\w.:/-]{0,60}$/;
 const plain = (v: unknown, deep = 0): boolean => v === null || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && WORD.test(v))

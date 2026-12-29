@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import worker, { DAY } from '../server/index.ts';
-import { LONGEST, read } from '../server/reports.ts';
+import worker, * as server from '../server/index.ts';
+import { DAY, LONGEST, MOST, read } from '../server/reports.ts';
 import { Bot, play } from '../src/bots/bot.ts';
 import { Reports } from '../src/play/reports.ts';
 import { report, type Report } from '../src/rules/report.ts';
@@ -30,9 +30,11 @@ describe('what the server takes', () => {
 describe('the server', () => {
 	let db: DatabaseSync;
 	// D1 is SQLite, so this is the real table and the real question.
-	const REPORTS = { prepare: (sql: string) => ({ bind: (...v: string[]) => ({ run: async () => db.prepare(sql).run(...v) }) }) }, kept = () => db.prepare('SELECT id, day, balance, report FROM reports').all().map((row) => ({ ...row })), AT = 'https://delays.standclear.org/api/reports';
+	interface Ask { sql: string; values: string[]; bind(...values: string[]): Ask; all(): Promise<{ results: unknown[] }> }
+	const ask = (sql: string, values: string[] = []): Ask => ({ sql, values, bind: (...v) => ask(sql, v), all: async () => ({ results: db.prepare(sql).all(...values) }) }), REPORTS = { prepare: (sql: string) => ask(sql), batch: async (all: unknown[]) => { for (const { sql, values } of all as Ask[]) db.prepare(sql).run(...values); } }, kept = () => db.prepare('SELECT id, day, balance, report FROM reports').all().map((row) => ({ ...row })), AT = 'https://delays.standclear.org/api/reports';
 	const post = (body: string, env: object = { REPORTS }, headers: Record<string, string> = { origin: 'https://delays.standclear.org' }, at = AT, method = 'POST') => worker.fetch(new Request(at, { method, headers, body: method === 'POST' ? body : null }), env).then((r) => r.status);
 	beforeEach(() => { db = new DatabaseSync(':memory:'); db.exec(readFileSync('server/reports.sql', 'utf8')); });
+	test('exports nothing Cloudflare can\'t run', () => expect(Object.keys(server)).toEqual(['default']));
 	const today = new Date().toISOString().slice(0, 10);
 	test('keeps the id, the day, the numbers it was played with and the report, once', async () => {
 		const r = trip(3);
@@ -40,10 +42,34 @@ describe('the server', () => {
 		expect(kept()).toEqual([{ id: ID, day: today, balance: 'abc123', report: JSON.stringify(r) }]);
 	});
 	test('stops for the day before the database fills up', async () => {
-		db.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${DAY - 1}) INSERT INTO reports SELECT 'x' || i, '${today}', 'b', '{}' FROM n`);
+		db.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${DAY - 1}) INSERT INTO reports (id, day, balance, report) SELECT 'x' || i, '${today}', 'b', '{}' FROM n`);
 		const r = trip(3);
 		await post(send(r)); await post(send(r, ID.replaceAll('0', '1')));
 		expect(kept()).toHaveLength(DAY);
+	});
+	test('drops the oldest once it has as many as it keeps', async () => {
+		db.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${MOST}) INSERT INTO reports (id, day, balance, report) SELECT 'x' || i, '2026-01-01', 'b', '{}' FROM n`);
+		for (const c of 'abc') await post(send(trip(3), c.repeat(32)));
+		expect(db.prepare('SELECT count(*) AS all_, min(n) AS first, max(n) AS last FROM reports').get()).toEqual({ all_: MOST, first: 4, last: MOST + 3 });
+	});
+	test('counts up each day once it\'s over, and keeps the counts when the trips have gone', async () => {
+		const trips = Array.from({ length: 12 }, (_, i) => ({ ...trip(i, i % 2 ? COIL : RIVET), lit: i % 3 })), put = db.prepare('INSERT INTO reports (id, day, balance, report) VALUES (?, ?, ?, ?)');
+		trips.forEach((r, i) => put.run(`y${i}`, '2026-01-01', 'old', JSON.stringify(r)));
+		put.run('t', today, 'new', JSON.stringify(trips[0]));
+		await worker.scheduled(null, { REPORTS });
+		const count = (what: string) => db.prepare('SELECT which, trips, home, amount FROM summaries WHERE what = ? ORDER BY which').all(what).map((row) => ({ ...row })), home = (some: Report[]) => some.filter((r) => r.end === 'home').length, sum = (all: number[]) => all.reduce((a, b) => a + b, 0);
+		expect(db.prepare('SELECT DISTINCT day, balance FROM summaries').all().map((row) => ({ ...row }))).toEqual([{ day: '2026-01-01', balance: 'old' }]);
+		expect(count('weapon')).toEqual([RIVET, COIL].map((id) => { const mine = trips.filter((r) => r.weapon === id); return { which: id, trips: mine.length, home: home(mine), amount: sum(mine.map((r) => r.stops)) }; }));
+		expect(count('weapon by lit')).toHaveLength(6);
+		for (const [what, all] of [['took', trips.flatMap((r) => r.choices.map((c) => c.took))], ['offered', trips.flatMap((r) => r.choices.flatMap((c) => c.offered))]] as const) {
+			expect(sum(count(what).map((c) => c['trips'] as number))).toBe(all.length);
+			for (const { which, trips: n } of count(what)) expect(n).toBe(all.filter((id) => id === which).length);
+		}
+		expect(sum(count('hurt').map((c) => c['amount'] as number))).toBeCloseTo(sum(trips.flatMap((r) => Object.values(r.hurtBy))), 0);
+		const before = db.prepare('SELECT * FROM summaries').all();
+		db.exec("DELETE FROM reports WHERE day = '2026-01-01'");
+		await worker.scheduled(null, { REPORTS });
+		expect(db.prepare('SELECT * FROM summaries').all()).toEqual(before);
 	});
 	test('keeps nothing from a branch\'s link, another site or anywhere else', async () => {
 		const body = send(trip(3));
