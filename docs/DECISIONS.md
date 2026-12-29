@@ -4,6 +4,8 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 29, 2026 | There's one cat, and it follows her from room to room at home | The owner: a cat in every room would look like different cats. One for each line was the other choice, and it would make winning this one over matter less |
+| Dec 29, 2026 | The Orange Line's room at home and its passage are approved, with people at supper, the cat, and the signal cabin as a panel on a column | The owner saw all three stages and the passage. The cabin wouldn't fit on the floor |
 | Dec 29, 2026 | Every tool follows the same five steps as the boots: its trouble hurts first, the place stops you, you use it to get out, it's good in the next fight, and something opens on the ride home | The owner thinks Aquarium and the boots are good design, and asked to look up how other games do it |
 | Dec 29, 2026 | The wall map marks doors she's walked up to with a picture of what stopped her. It never says what opens one, or that she now can | The owner asked whether marks would make it too easy. Remembering for people who come back days later is fair, and working it out is theirs |
 | Dec 29, 2026 | The Blue Line shows three kinds of lock until the Orange Line opens. The smoke mask gets a passage of its own at South Station, and fumes around Back Bay before it | All eight kinds were on the first line, and the mask was the one tool with nothing to open on the way home |
