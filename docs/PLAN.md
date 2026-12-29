@@ -67,7 +67,7 @@ Every feature has to pass one question: would it play the same with made-up trai
 - **The sign shows the way.** Every platform's sign has the line end to end, with where you are and the kettle for home. An arrow says which way each train goes, and the ones heading home have the kettle too. When there's a second line, the kettle also marks where you change.
 - **On the train, the game's own.** It plays at about three times life speed, using your actual train's live times, read again at every stop. If the real train gets stuck, so do you. The train then waits at each stop, doors open, until you've chosen your power and decided whether to ride on.
 
-Rides take about a third of the real time, so you usually run ahead of the real train. Falling behind it costs you nothing, and trains can't back up behind you: once you board, the next real train that matters is the one at the next platform you stand on.
+Rides take about a third of the real time, so you usually run ahead of the real train, by about ten minutes from State to Wonderland. The owner noticed, and wants it that way: rides are quick, and what comes to a platform is on time. So nothing on a ride mentions the real train's time. Between stops you're told how long the next ride is, as you'll play it. Falling behind costs you nothing, and trains can't back up behind you: once you board, the next real train that matters is the one at the next platform you stand on.
 
 **A run never breaks when the signal does.** Each stretch is settled when it starts, so a lost connection can't interrupt it. With no connection, the game uses a timetable saved on the phone and says so on screen. The phone fetches a new one once a week when the game is opened, covering the exact dates ahead, holidays included.
 

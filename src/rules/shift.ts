@@ -267,8 +267,8 @@ export class Shift {
 		this.#ride(hops, train.cleared);
 		return true;
 	}
-	/** How much longer an alert makes the ride she's on. */
-	get #slow(): number { const { run, content } = this; return Math.max(1, ...trouble(run, run.going).map((a) => content.shifts.alerts[a.kind]!.ride ?? 1)); }
+	/** How long a ride to those stops lasts, in seconds, if it takes the real train this many. An alert can make it longer. */
+	lasts(seconds: number, stops: readonly string[] = this.run.going): number { const { run, content } = this; return rideLength(seconds) * Math.max(1, ...trouble(run, stops).map((a) => content.shifts.alerts[a.kind]!.ride ?? 1)); }
 	/** The lit stations straight ahead, as far as this train goes. Home is always the end of it, and trouble at a station brings the growth back there. */
 	#lights({ direction, to }: Pick<Boarding, 'direction' | 'to'> = { direction: this.run.direction, to: this.run.train!.to }): string[] {
 		const { run } = this, lights: string[] = [];
@@ -298,14 +298,14 @@ export class Shift {
 			enter(content, run, this.carRoom(), stretch, { calm: true, length, left: length });
 			return;
 		}
-		const length = rideLength(each.reduce((sum, s) => sum + s, 0)) * this.#slow;
+		const length = this.lasts(each.reduce((sum, s) => sum + s, 0));
 		enter(content, run, this.carRoom(), stretch, { length, left: length, nextWave: 1.2, load: load.growth * (1 - prize.less), jolt: length * between(run, 0.35, 0.6) });
 	}
 	/** The live feed answered just after the doors closed: the ride gets its real length. Ignored once it's under way. */
 	retime(seconds: number): void {
 		const { fight } = this.run;
 		if (fight?.kind !== 'car' || this.run.going.length > 1 || fight.time > 4 || fight.jolt === null || !(seconds > 0)) return;
-		const length = rideLength(seconds) * this.#slow;
+		const length = this.lasts(seconds);
 		fight.jolt *= length / fight.length;
 		fight.left += length - fight.length;
 		fight.length = length;
