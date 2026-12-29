@@ -1718,6 +1718,27 @@ describe('the device', () => {
 });
 
 describe('menus', () => {
+	test('with more than one power to take, it says how many, and then what she got and how many are left', async () => {
+		const game = await open(NOON);
+		await ride(game);
+		const run = peek(game);
+		run.train!.load = 'packed';
+		run.alert = null;
+		Object.assign(run.fight!, { growth: [], nextWave: 1e6, jolt: null, left: 0.1 });
+		await until(() => game.screen === 'choose', 15);
+		expect(await reads('Between', game)).toMatch(/ Take 2 powers\. /);
+		const [first] = game.offers, { name } = game.content.powers[first!]!;
+		await wait(0.5);
+		game.choose(first!);
+		expect(game).toMatchObject({ screen: 'choose', more: 1, took: name });
+		const said = await reads('Between', game);
+		expect(said).toContain(`Got ${name}. Take one more. `);
+		expect(said).not.toMatch(/Take (a|2) power/);
+		await wait(0.5);
+		game.choose(game.offers[0]!);
+		expect(game.screen).toBe('fork');
+		expect(Object.values(peek(game).powers).reduce((a, b) => a + b, 0)).toBe(2);
+	});
 	test('a controller\'s menu button pauses and the page hears the rest', async () => {
 		const game = await open(NOON), heard: string[] = [], press = async (...on: number[]) => { pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: on.includes(i) })) }; await wait(0.2); pad.buttons.forEach((b) => (b.pressed = false)); await wait(0.2); };
 		game.onmenu = (choice) => heard.push(choice);
