@@ -1,7 +1,7 @@
-import { cpSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { version } from '../scripts/version.ts';
 
 let root: string;
@@ -33,4 +33,21 @@ test('anything the game is made of is', () => {
 	renameSync(join(root, 'art/people/worker.txt'), join(root, 'art/people/driver.txt'));
 	seen.push(version(root));
 	expect(new Set(seen).size).toBe(seen.length);
+});
+
+describe('a page whose files have gone', () => {
+	/** Runs what's written into the game's page, with only as much of a browser as it needs. */
+	const page = (kept: Record<string, unknown>) => {
+		let missed = (_: unknown) => {}, loads = 0;
+		new Function('addEventListener', 'sessionStorage', 'setTimeout', 'location', /<script>([^]+?)<\/script>/.exec(readFileSync('play/index.html', 'utf8'))![1]!)((_: string, f: typeof missed) => { missed = f; }, kept, (f: () => void) => f(), { reload: () => { loads++; } });
+		return (tagName: string, rel = '') => { missed({ target: { tagName, rel } }); return loads; };
+	};
+	test('it tries once more, and only once', () => {
+		const kept = {};
+		expect(page(kept)('SCRIPT')).toBe(1);
+		expect(page(kept)('SCRIPT')).toBe(0);
+		expect(page({})('LINK', 'stylesheet')).toBe(1);
+	});
+	test('it doesn\'t mind about an icon', () => expect(page({})('LINK', 'icon')).toBe(0));
+	test('it stays as it is when nothing can be kept', () => expect(page(Object.freeze({}))('SCRIPT')).toBe(0));
 });
