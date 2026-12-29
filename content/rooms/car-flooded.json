@@ -14,9 +14,7 @@
     { "thing": "puddle", "x": 350, "y": 104, "size": 32 },
     { "role": "panel", "x": 310, "y": 84 },
     { "role": "panel", "x": 310, "y": 142 },
-    { "role": "ceiling", "x": 220, "y": 96 },
-    { "role": "loose", "x": 62, "y": 131 },
-    { "role": "loose", "x": 388, "y": 95 }
+    { "role": "ceiling", "x": 220, "y": 96 }
   ],
   "joins": [
     { "enemy": "eel", "share": 1, "minutes": 0.5 }
