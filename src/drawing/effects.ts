@@ -18,6 +18,8 @@ export class Effects {
 	shake = 0;
 	/** How much longer a train is going over. */
 	#over = 0;
+	/** How much longer one on the next track takes to get here. */
+	#nears = 0;
 	readonly #art: Art;
 	/** `open` is whether there's no ceiling for anything to fall from. */
 	constructor(art: Art, private readonly open = false) { this.#art = art; }
@@ -85,6 +87,12 @@ export class Effects {
 			case 'turned': this.#over = 1.2; this.shake = Math.max(this.shake, 10); break;
 			case 'found': this.#burst(h.x, h.y - 4, palette.w!, 8, 50); break;
 			case 'knock': this.#burst(h.x + 17, h.y - 13, palette.c!, 5, 60); break;
+			case 'opens': this.shake = Math.max(this.shake, 1.5); break;
+			case 'flash': this.#burst(h.x, h.y - 32, '#ffffff', 14, 110); break;
+			case 'fed': this.#ring(h.x, h.y - 3, 26, '#ffffff', 0.4); this.#burst(h.x, h.y - 8, '#ffffff', 8, 70); break;
+			case 'out': this.#burst(h.x, h.y - 6, palette.g!, 8, 90); break;
+			case 'nears': this.#nears = 2; break;
+			case 'passes': this.#nears = 0; this.shake = 9; break;
 			case 'open': this.#burst(h.x, h.y - 4, palette.m!, 18, 80); this.shake = Math.max(this.shake, 4); break;
 		}
 	}
@@ -94,6 +102,7 @@ export class Effects {
 			this.shake = Math.max(this.shake, 2.4 * Math.min(1, this.#over));
 			if (!this.open && Math.random() < 0.5) this.bits.push({ x: at + (Math.random() - 0.5) * 420, y: 10 + Math.random() * 6, vx: 0, vy: 10, left: 0.9 + Math.random() * 0.3, size: Math.random() < 0.3 ? 2 : 1, color: this.#art.palette.m! });
 		}
+		if (this.#nears > 0) { this.#nears -= dt; this.shake = Math.max(this.shake, 2.6 * (1 - this.#nears / 2)); }
 		for (const b of this.bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 160 * dt; b.left -= dt; }
 		for (const list of [this.arcs, this.rings, this.glints]) for (const o of list) o.left -= dt;
 		this.bits = this.bits.filter((b) => b.left > 0);

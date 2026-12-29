@@ -3,7 +3,7 @@ import { art } from '../art/index.ts';
 import { lives } from '../art/places.ts';
 import { mapOf, numbersOf, published, rails, type World } from '../content/index.ts';
 import { boardFor } from '../content/switchboard.ts';
-import type { StationFacts } from '../content/types.ts';
+import type { StationFacts, Try } from '../content/types.ts';
 import { Scene, type TrainHere } from '../drawing/scene.ts';
 import type { TrainId } from '../drawing/trains.ts';
 import { bossOf, seen, vigor } from '../rules/boss.ts';
@@ -13,6 +13,7 @@ import { across, atGap } from '../rules/cars.ts';
 import { atPlatform, dashes, leaving, safe, STEP, overrun } from '../rules/fight.ts';
 import { gift } from '../rules/hits.ts';
 import { report } from '../rules/report.ts';
+import { stuck } from '../rules/routine.ts';
 import { Shift, type Step } from '../rules/shift.ts';
 import type { Clack, Pick as Extra } from '../rules/switchboard.ts';
 import { byZone, cargo, fixing, type Found, kept, leftIn, pocket, type Purse } from '../rules/finds.ts';
@@ -75,6 +76,8 @@ const SINKS = 1.2;
 const FAR = HOUR;
 /** How long the music makes way for the brakes, from the first beep, in seconds. */
 const BRAKES = 1.7;
+/** And for how long when it comes to a stand. */
+const STANDS = 1.2;
 /** The switchboard says her train's coming this long before its doors open, and with less than this to go it isn't worth taking out, in seconds. */
 const WARN = 20, LEAST = 13;
 /** How long it's up for once her train's in, to say how that went, in seconds. The doors stay open for 20. */
@@ -102,7 +105,8 @@ const HINTS = {
 	asleep: 'Dashing wakes the growth.',
 	fire: 'Get in the water.',
 	turn: 'Shut the empty one. It\'s free, and they turn back.',
-	rider: 'Each cut takes one off the train.'
+	rider: 'Each cut takes one off the train.',
+	screen: 'Dash into the screens.'
 } as const;
 type Hint = keyof typeof HINTS;
 /** What's left to do at home once the nests are gone. */
@@ -177,7 +181,7 @@ export class Game extends Made {
 	/** Where she'd be walking to, and when a train goes that way instead. */
 	walk = $state<{ way: 0 | 1; to: string; homeward: boolean; when: string } | null>(null);
 	#settling: ReturnType<typeof setTimeout> | undefined;
-	#message = 0; #newsLeft = 0;
+	#message = 0; #newsLeft = 0; #voiceLeft = 0;
 	#switches: Switches | null = null;
 	#before = 0; #owed = 0;
 	/** Milliseconds added to the platform's time by skipping the wait, and to the real time when trying another hour. */
@@ -190,7 +194,7 @@ export class Game extends Made {
 	/** The lights are on, so there's nothing to fight. And what she could use from here, as its button says it. */
 	safe = $state(true); near = $state('');
 	/** There's a train in along the bottom of the screen, so nothing else should be down there. */
-	low = $state(false);
+	low = $state(false); /** The side doors open in here, so the big words keep clear of them. */ sided = $state(false);
 	/** She's out on a trip, or something has happened since she was last fresh. Either way there's something to give up. */
 	away = $state(false); begun = $state(false);
 	/** Whether the menu has been up long enough to press. */
@@ -213,9 +217,11 @@ export class Game extends Made {
 	readonly map = new WallMap(this.#lines, this.home);
 	dots = $state<OnMap[]>([]); ways = $state<{ to: string; when: string }[]>([]);
 	/** What's on screen during a fight. */
-	title = $state(''); progress = $state(0); /** Trouble at this station, or on the whole line, for the sign. */ warning = $state(''); message = $state(''); hint = $state(''); /** What she's just found, where there's no other screen to say it on. */ news = $state(''); board = $state<BoardLine[]>([]); /** The two cars at the doorways, or the ones to choose from at a stop, from left to right. */ cars = $state<Car[]>([]); closed = $state(false); first = $state('');
+	title = $state(''); /** What the train has to say. */ voice = $state(''); progress = $state(0); /** Something's holding the doors, so it's not getting any nearer, and this is what the train has to say about it. */ stuck = $state(''); /** Trouble at this station, or on the whole line, for the sign. */ warning = $state(''); message = $state(''); hint = $state(''); /** What she's just found, where there's no other screen to say it on. */ news = $state(''); board = $state<BoardLine[]>([]); /** The two cars at the doorways, or the ones to choose from at a stop, from left to right. */ cars = $state<Car[]>([]); closed = $state(false); first = $state('');
 	/** Whether the title is a boss's name, and whether what's about to hit runs all along the floor, which the buttons would be in the way of. */
 	boss = $state(false); sweeping = $state(false);
+	/** A pair of doors that's about to open, or has, where she can't see it: which side it's off, and whether something's holding it. */
+	door = $state<{ side: 'left' | 'right'; open: boolean; held: boolean } | null>(null);
 	/** The next train each way, if she can skip to it, and how many skips she has. */
 	skippable = $state<BoardLine[]>([]); skips = $state(0);
 	/** Where the times come from. After a skip, or a menu that held a train, they're real, and they aren't now. */
@@ -503,6 +509,20 @@ export class Game extends Made {
 	}
 	#pairs = 0;
 
+	/** For testing: straight onto a train somewhere that only goes one stop, with a power for each stop on the way there, and no more health than she starts with. */
+	readonly tries = this.world.tries ?? [];
+	hop({ line, from, way }: Try): void {
+		const { weapon } = this.save, { numbers } = this.content.fleets[line]!, [first, last] = numbers.at(-1)!.map(Number) as [number, number], car = first + Math.floor(Math.random() * ((last - first) / 2 - 3)) * 2, seed = Math.floor(Math.random() * 2 ** 31);
+		this.#moved = 0;
+		const shift = Shift.start(this.content, { ...this.#today(line, from), seed, weapon, line: this.world.home.line, home: this.home, lit: [this.home], alerts: [], lights: false }), { run } = shift;
+		run.at = stand(run.lines, line, from, way);
+		run.phase = 'boarding';
+		this.#fresh(shift);
+		const all = this.#stations, to = all[all.indexOf(from) + (way ? 1 : -1)]!, trip = `try-${seed}`, some = Object.entries(this.content.powers).filter(([, p]) => !p.hidden && !p.needs && !p.gives.health);
+		for (let left = Math.abs(all.indexOf(from) - all.indexOf(this.home)); left > 0; left--) { const [id, { max }] = some[Math.floor(Math.random() * some.length)]!; run.powers[id] = Math.min(max, (run.powers[id] ?? 0) + 1); }
+		shift.board({ trip, service: trip, direction: way, to, load: 'busy', loads: Array<string>(6).fill('busy'), cars: Array.from({ length: 6 }, (_, i) => `${car + i}`) }, this.#hops(way, this.#now, to));
+		this.#go();
+	}
 	/** For testing: home on her first night, back from her first trip, a few pieces in, or with all there is. */
 	settle(so: 'first' | 'trip' | 'some' | 'all'): void {
 		const { weapon, seen, quiet } = this.save, all = so === 'all', house = this.#stations.indexOf(this.home), many = { first: 1, trip: 2, some: 4, all: Infinity }[so];
@@ -688,6 +708,7 @@ export class Game extends Made {
 		} else if (this.#beyond) input.overhead = this.#under();
 		if (this.#message > 0 && (this.#message -= STEP) <= 0) this.message = '';
 		if (this.#newsLeft > 0 && (this.#newsLeft -= STEP) <= 0) this.news = '';
+		if (this.#voiceLeft > 0 && (this.#voiceLeft -= STEP) <= 0) this.voice = '';
 		shift.step(input);
 		this.#trial?.step(STEP);
 		const fight = run.fight!;
@@ -697,8 +718,14 @@ export class Game extends Made {
 		for (const h of fight.happened) {
 			this.#sounds.play(h.type === 'lit' || h.type === 'steady' ? 'win' : h.type);
 			if (h.type === 'warning') { this.#music.makeRoom(BRAKES); this.#say(`Brakes! ${run.direction ? '›››' : '‹‹‹'}`, 1.4); }
+			if (h.type === 'voice') { this.voice = h.says; this.#voiceLeft = 3; }
+			if (h.type === 'nears') this.#music.makeRoom(BRAKES);
+			// It isn't going to brake now.
+			if (h.type === 'stops') { this.#music.makeRoom(STANDS); if (this.message.startsWith('Brakes')) this.message = ''; }
 			// She's learned it only if she'd been told, not from being thrown the first time.
-			if (h.type === 'brake' && this.#shown === 'brake') this.#learned('brake');
+			if ((h.type === 'brake' || h.type === 'nears') && this.#shown === 'brake') this.#learned('brake');
+			if (h.type === 'fed' && !this.#shown) this.#teach('screen');
+			if (h.type === 'flash' && this.#shown === 'screen' && fight.player.dashing > 0) this.#learned('screen');
 			if (h.type === 'burn' && this.#shown === 'fire' && fromWater({ content: this.content, fight }, fight.player) <= 0) this.#learned('fire');
 			if (h.type === 'hit' && this.#shown === 'stop' && this.#upFor > 1.5 && moved && fight.player.still > 0) this.#learned('stop');
 			// Kept straight away, in case the page is closed during the celebration.
@@ -1104,7 +1131,7 @@ export class Game extends Made {
 		this.#rowsAt = -Infinity;
 		this.#rest = this.#sinks = 0;
 		this.#exits = { down: false, up: false };
-		Object.assign(this, { board: [], cars: [], beside: '', closed: false, first: '', title: '', message: '', news: '', skippable: [], progress: 0 });
+		Object.assign(this, { board: [], cars: [], beside: '', closed: false, first: '', title: '', voice: '', door: null, message: '', news: '', skippable: [], progress: 0, stuck: '', sided: false });
 		this.#forget();
 	}
 	#forget(): void { this.hint = ''; this.#shown = null; }
@@ -1225,7 +1252,12 @@ export class Game extends Made {
 		const big = f.over !== 'cleared' && seen(f) ? this.content.enemies[f.boss!.kind]! : null, gone = big ? vigor(f) : f.kind === 'car' ? 1 - f.left / f.length : f.kind === 'tunnel' ? (run.direction ? p.x : f.width - p.x) / f.width : f.nests ? 1 - f.growth.filter((e) => e.nest).length / f.nests : 0;
 		this.progress = Math.round(Math.min(1, Math.max(0, gone)) * 200) / 200;
 		this.boss = !!big;
+		this.sided = f.routine.some((c) => c.part.do === 'doors');
+		const held = stuck(f) && f.routine[f.doorway!.part]?.part;
+		this.stuck = held && held.do === 'doors' ? held.held : '';
 		this.sweeping = !!f.boss?.marks.some((m) => m.do !== 'strike');
+		const d = f.doorway, side = d && !f.over ? this.#scene!.hides(d.x) : null, door = d && side ? { side, open: d.warns <= 0, held: d.by !== undefined } : null;
+		if (door?.side !== this.door?.side || door?.open !== this.door?.open || door?.held !== this.door?.held) this.door = door;
 		if (f.kind === 'car' && f.left < -2 && !f.over && !this.message) this.#say('Clear the car', 1);
 		if (f.kind === 'station' && !f.back && !overrun(f)) { if (!f.over) this.title = GET; else if (this.title === GET) this.title = ''; }
 		if (f.kind === 'beyond' && !f.nests && this.title !== (big?.name ?? '')) this.title = big?.name ?? '';

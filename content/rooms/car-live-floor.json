@@ -11,7 +11,9 @@
     { "thing": "pole", "x": 330, "y": 112 },
     { "role": "low-spot", "x": 224, "y": 112, "size": 26 },
     { "role": "panel", "x": 170, "y": 84 },
-    { "role": "panel", "x": 278, "y": 142 }
+    { "role": "panel", "x": 278, "y": 142 },
+    { "role": "loose", "x": 62, "y": 131 },
+    { "role": "loose", "x": 388, "y": 95 }
   ],
   "shorts": true
 }

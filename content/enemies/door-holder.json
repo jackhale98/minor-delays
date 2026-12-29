@@ -4,6 +4,7 @@
   "drops": 0.12,
   "counts": 0.7,
   "guard": { "turns": 0.7 },
+  "holds": true,
   "behavior": { "do": "bash", "speed": 24, "perMinute": 0.4, "range": 26, "windup": 0.8, "reach": 20, "rest": 1.1 },
   "found": {
     "car": [

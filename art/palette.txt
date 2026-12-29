@@ -36,6 +36,7 @@ i      #123c70   Blue Line blue, dark
 F      #1fa35c   Green Line green
 f      #12703f   Green Line green, shaded
 J      #0b4229   Green Line green, dark
+L      #ed8b13   Orange Line orange
 K      #0c2830   car, darkest
 V      #8a7431   grab poles
 q      #2a5561   painted steel, in the dark
@@ -43,5 +44,8 @@ Q      #3a6b77   painted steel, its lit side
 j      #1d3f49   painted steel and floors, in the dark
 s      #b3ac97   concrete, lit
 S      #8a8673   concrete, lit, shaded
+H      #d6c096   cream floor tile, lit
+Z      #c9b083   cream floor tile, lit, worn
+I      #a48e68   cream floor tile, lit, its joints
 e      #86ad5c   leaves: somebody's plants, and nothing else green
 E      #3f7355   leaves, shaded

@@ -194,6 +194,8 @@ export interface Enemy {
 	plain?: boolean;
 	/** Nothing gets through from in front of it, except while it's hitting or it's been knocked silly. It takes `turns` seconds to turn round. */
 	guard?: { turns: number };
+	/** It stands in a doorway that's open, and it stays open until that's dealt with. */
+	holds?: boolean;
 	behavior: Behavior;
 	found: Partial<Record<RoomKind, Found[]>>;
 	/** Retired, or a boss that isn't in the game yet, which only the test page wakes. It's kept for old saves and reports, and never turns up. */
@@ -247,6 +249,10 @@ export interface Thing {
 	/** Goes rolling off when the train brakes, and hits what's in its way. */
 	rolls?: { speed: number; damage: number };
 	breaks?: Breaking[];
+	/** It's lit. Anything that lands on it or this `near` it sets it off, and growth within `reach` can't move for `stun` seconds. Then it's dark until it's had `rests` seconds. */
+	flashes?: { near: number; reach: number; stun: number; rests: number };
+	/** Growth that gets to it while it's lit feeds from it for this long, and comes away with this much more health and this much faster. Then it's as dark as if it had gone off. `says` is what the train has to say about it. */
+	feeds?: { takes: number; health: number; speed: number; says: string };
 }
 
 /** A rectangle of floor: its left, top, right and bottom edges, in the room. */
@@ -378,7 +384,13 @@ export interface LoadKind { name: string; growth: number; powers: number; finds:
 export interface AlertEffect { name: string; text: string; dark?: number; ride?: number; shorts?: boolean }
 
 /** A stretch of a line, and what its places are made of. `but` is what's different at a station. */
-export interface Place { id: string; from: string; to: string; open: boolean; madeOf: Record<string, string>; but?: Record<string, Record<string, string>>; /** What each kind of growth has on here, from art/shells/. Whatever it leaves out is as on the line's first stretch. */ wears?: Record<string, string | Worn>; /** How many out of each one of the growth that wears something has each twist, from twists/. */ twists?: Record<string, number> }
+export interface Place { id: string; from: string; to: string; open: boolean; madeOf: Record<string, string>; but?: Record<string, Record<string, string>>; /** What each kind of growth has on here, from art/shells/. Whatever it leaves out is as on the line's first stretch. */ wears?: Record<string, string | Worn>; /** How many out of each one of the growth that wears something has each twist, from twists/. */ twists?: Record<string, number>; /** What its cars do of their own accord. */ routine?: RoutinePart[] }
+/** What goes on in a car out there whoever's aboard, over and over. Each part keeps its own time: `first` is how many seconds into a ride it starts, and `every` how long until it does again. `warns` is how long she has, and `says` what the train says then. */
+export type RoutinePart =
+	/** The side doors open, one pair after the other, for this many seconds. One growth climbs in every `comes` seconds until they close, and only this much of the usual lot comes up inside. `joins` are kinds that get in here sooner than they would. `held` is what the train says when something stands in the way. */
+	| { do: 'doors'; first: number; every: number; warns: number; open: number; comes: number; inside: number; joins?: ({ enemy: string } & Found)[]; says: string; held: string }
+	/** Another train goes by on the next track, and the car jolts. `source` is where it says there's a track there. */
+	| { do: 'passes'; first: number; every: number; warns: number; says: string; source: string };
 /** A shell, and what some of its letters turn into. It only changes how growth looks, so the rules pass it on without reading it. */
 export interface Worn { shell: string; tone?: Record<string, string> }
 
@@ -396,6 +408,8 @@ export interface Fleet {
 	own: Record<string, string>;
 	/** Where the side doors are, for each way round its cars can be. See `wayRound` in cars.ts. */
 	doors?: number[][];
+	/** Where the screens on its walls are, in the same way. A place whose "screen" is made of something puts one at each. */
+	screens?: number[][];
 }
 /** A way out of a room. The one into the next room is in the matching place, so `right` comes out at its `left`, and `back` at its `front`. */
 export type Way = 'left' | 'right' | 'back' | 'front';

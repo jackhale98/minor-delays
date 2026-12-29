@@ -3,6 +3,7 @@ import type { Wardrobe } from '../art/wear.ts';
 import type { Behavior, FightContent } from '../rules/content.ts';
 import { aloft, plug } from '../rules/habits.ts';
 import { clamp } from '../rules/hits.ts';
+import { atDoorway } from '../rules/routine.ts';
 import type { Fight, Growth, Happened } from '../rules/state.ts';
 import { block, type Canvas, line, oval, ring } from './paint.ts';
 import type { Sprites } from './sprites.ts';
@@ -27,7 +28,9 @@ interface Dressed { id: string; sheet: Sheet }
 interface Flying { x: number; y: number; toX: number; toY: number; left: number }
 
 export class Monsters {
-	#open: number[] = []; #leaving: { kind: string; x: number; y: number; left: boolean; age: number }[] = [];
+	/** The doors that opened last of their own accord, which show what's outside until they're shut. */
+	#routine = -1;
+	#open: number[] = []; #leaving: { kind: string; twist?: string; x: number; y: number; left: boolean; age: number; /** Gone out into the dark, and this is which way the train leaves it behind. */ out?: number }[] = [];
 	#taken: Flying[] = []; #cut: Flying[] = [];
 	constructor(private g: Canvas, private sprites: Sprites, private wardrobe: Wardrobe, private content: FightContent, private palette: Palette, private calm: boolean, private worn: (e: { kind: string; twist?: string }) => Dressed) {}
 
@@ -36,9 +39,14 @@ export class Monsters {
 		if (h.type === 'take') this.#taken.push({ x: h.x, y: h.y - 4, toX: h.toX, toY: h.toY - 10, left: LASTS.flies });
 		if (h.type === 'cut') this.#cut.push({ x: h.x, y: h.y - 8, toX: h.toX, toY: h.toY - 8, left: LASTS.frays });
 	}
-	step(fight: Fight, dt: number): void {
+	step(fight: Fight, dt: number, back = -1): void {
+		if (fight.doorway) this.#routine = fight.doorway.x;
+		for (const h of fight.happened) if (h.type === 'out') this.#leaving.push({ kind: h.kind, x: h.x, y: h.y, left: back > 0, age: 0, out: back });
 		const here = (x: number) => (o: { x: number }) => Math.abs(o.x - x) < DOOR.half;
 		this.#open = fight.exits.map((x, i) => {
+			const d = fight.doorway;
+			// They stay all the way open for whatever's holding them. Nothing ever closes on anybody.
+			if (d?.x === x && d.warns <= 0) return clamp((this.#open[i] ?? 0) + dt / DOOR.slides, 0, 1);
 			const open = fight.growth.some((e) => busy(this.#does(e), e) === 'loot' && Math.hypot(e.x - x, e.y - fight.top) < DOOR.sees) || this.#leaving.some(here(x));
 			return clamp((this.#open[i] ?? 0) + (open ? dt : -dt) / DOOR.slides, 0, 1);
 		});
@@ -52,21 +60,22 @@ export class Monsters {
 	/** Up out of reach, so it's drawn in here. */
 	hangs(e: Growth): boolean { return aloft({ content: this.content }, e); }
 
-	/** The car's side doors, with their two halves apart as far as they've got, and whoever has just gone out. */
-	doors(fight: Fight, room: HTMLCanvasElement): void {
+	/** The car's side doors, with their two halves apart as far as they've got, and whoever has just gone out or is on the way in. `beyond` draws what's outside, over this much of the car. */
+	doors(fight: Fight, room: HTMLCanvasElement, beyond: (x: number, y: number, wide: number, high: number) => void = () => {}): void {
 		const { g } = this, { half, top, bottom } = DOOR, high = bottom - top;
 		this.#open.forEach((open, i) => {
 			const x = Math.round(fight.exits[i]!), apart = Math.round(open * (half - 3));
 			if (!apart) return;
 			block(g, this.palette.K!, x - half, top, half * 2, high);
+			if (this.#routine === fight.exits[i]) { beyond(x - half, top, half * 2, high); this.#climbing(fight, x, apart, top, high); }
 			for (const l of this.#leaving) if (Math.abs(l.x - x) < half) {
 				g.save();
 				g.beginPath();
 				g.rect(x - apart, top, apart * 2, high);
 				g.clip();
-				g.globalAlpha = 1 - l.age / LASTS.leaves;
-				const s = this.sprites.growth(this.worn(l), 'loot', l.left);
-				g.drawImage(s.image, Math.round(l.x) + s.x, Math.round(l.y - l.age * 30) + s.y);
+				if (l.out === undefined) g.globalAlpha = 1 - l.age / LASTS.leaves;
+				const worn = this.worn(l), s = this.sprites.growth(worn, l.out === undefined ? 'loot' : worn.sheet.frames.hurt ? 'hurt' : 'move1', l.left);
+				g.drawImage(s.image, Math.round(l.x + (l.out ?? 0) * l.age * l.age * 900) + s.x, Math.round(l.y - l.age * (l.out === undefined ? 30 : 70)) + s.y);
 				g.restore();
 			}
 			g.drawImage(room, x - half + apart, top, half - apart, high, x - half, top, half - apart, high);
@@ -75,6 +84,16 @@ export class Monsters {
 		});
 	}
 
+	/** Whoever's about to come in through an open door, up over the sill from outside. */
+	#climbing(fight: Fight, x: number, apart: number, top: number, high: number): void {
+		const { g } = this;
+		g.save();
+		g.beginPath();
+		g.rect(x - apart, top, apart * 2, high);
+		g.clip();
+		for (const m of fight.coming) if (atDoorway({ fight }, m)) { const s = this.sprites.growth(this.worn(m), 'move1', m.x > x); g.drawImage(s.image, Math.round(m.x) + s.x, Math.round(m.y + clamp(m.left / 0.35, 0, 1) * 16) + s.y); }
+		g.restore();
+	}
 	/** Warnings on the floor: where something's about to land, and which way a plug is about to go. */
 	floor(fight: Fight): void {
 		const { g, palette } = this;
@@ -106,7 +125,8 @@ export class Monsters {
 		this.g.drawImage(s.image, Math.round(e.x + (air ? 0 : 7 * e.face)) + s.x, Math.round(e.y - high * air * air) + s.y);
 	}
 	/** One that's on its way in comes down off the rail. */
-	comes(m: { kind: string; x: number; y: number; left: number }): boolean {
+	comes(fight: Fight, m: { kind: string; x: number; y: number; left: number }): boolean {
+		if (atDoorway({ fight }, m)) return true;
 		if (this.#does(m).do !== 'hang') return false;
 		const { g } = this, { sheet } = this.worn(m);
 		g.save();

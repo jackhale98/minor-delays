@@ -215,11 +215,15 @@ export function leave(s: Sim, thing: string, { x, y }: Spot, size: number | unde
 	if (all.length > 24) all[0]!.left = 0;
 	place(s, thing, x, y, size, lasts);
 }
+/** Nothing's behind it any more, or has hold of the bait for it. */
+export function missed({ fight }: Sim, e: Growth): void {
+	for (const o of fight.growth) if (o.after === e.id) Object.assign(o, { after: e.after, path: e.path });
+	if (fight.bait?.by === e.id) fight.bait.by = undefined;
+}
 /** What's left once it's dead: whoever was behind it, everything it took, and whatever its twist does. */
 export function gone(s: Sim, e: Growth): void {
 	const { fight } = s, p = fight.player;
-	for (const o of fight.growth) if (o.after === e.id) Object.assign(o, { after: e.after, path: e.path });
-	if (fight.bait?.by === e.id) fight.bait.by = undefined;
+	missed(s, e);
 	if (e.got) {
 		for (let i = 0; i < e.got.hearts; i++) fight.hearts.push({ x: e.x + (i - (e.got.hearts - 1) / 2) * 9, y: e.y, left: 9 });
 		if (e.got.charge) { p.charge = Math.min(1, p.charge + e.got.charge); arc(s, e, p); }

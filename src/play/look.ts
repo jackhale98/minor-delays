@@ -22,7 +22,7 @@ const overrun = ({ rooms }: FightContent, id: string) => Object.values(rooms).so
 export function stationsFor(content: FightContent, lines: Lines, home: string, room: string): { id: string; name: string }[] {
 	const r = content.rooms[room]!, all = [...lines.values()].flatMap(({ line }) => line.stations.map(({ id, name }) => ({ id, name }))).filter((s, i, of) => of.findIndex((o) => o.id === s.id) === i);
 	if (r.kind === 'home' || r.kind === 'platform' || overrun(content, room)) return [];
-	if (r.kind === 'beyond') { const places = all.filter((s) => content.beyond[s.id]), its = places.filter((s) => content.beyond[s.id]!.rooms[room]); return its.length ? its : places.filter((s) => Object.keys(content.beyond[s.id]!.rooms).some((id) => content.rooms[id]!.theme === r.theme)); }
+	if (r.kind === 'beyond') { const places = all.filter((s) => content.beyond[s.id]), its = places.filter((s) => content.beyond[s.id]!.rooms[room]); const like = places.filter((s) => Object.keys(content.beyond[s.id]!.rooms).some((id) => content.rooms[id]!.theme === r.theme)); return its.length ? its : like.length ? like : places; }
 	if (r.at) return all.filter((s) => s.id === r.at);
 	// A car or a tunnel is on the way from one to the next, so it can't be at the last.
 	const last = new Set([...lines.values()].map(({ line }) => line.stations.at(-1)!.id));

@@ -4,7 +4,7 @@
     "from": "place-forhl",
     "to": "place-masta",
     "open": true,
-    "madeOf": { "page": "plaque" },
+    "madeOf": { "seats": "seat-orange", "screen": "screen", "loose": "suitcase", "page": "plaque" },
     "wears": {
       "crawler": "camera",
       "lamp-eater": "screen",
@@ -14,38 +14,56 @@
       "feeder": "battery",
       "straphanger": "horn"
     },
-    "twists": { "live": 0.2, "roommates": 0.15 }
+    "twists": { "live": 0.2, "roommates": 0.15 },
+    "routine": [
+      { "do": "doors", "first": 5, "every": 8, "warns": 1.6, "open": 3.2, "comes": 0.95, "inside": 1, "joins": [{ "enemy": "door-holder", "share": 6, "minutes": 1 }], "says": "The doors will open on the left.", "held": "Please don't block the doors." },
+      { "do": "passes", "first": 12, "every": 13, "warns": 2.2, "says": "Please hold on. A train is passing.", "source": "https://en.wikipedia.org/wiki/Southwest_Corridor_(Massachusetts)" }
+    ]
   },
   {
     "id": "downtown",
     "from": "place-bbsta",
     "to": "place-haecl",
     "open": false,
-    "madeOf": { "page": "plaque" },
-    "twists": { "live": 0.2, "roommates": 0.15 }
+    "madeOf": { "seats": "seat-orange", "screen": "screen", "loose": "suitcase", "page": "plaque" },
+    "twists": { "live": 0.2, "roommates": 0.15 },
+    "routine": [
+      { "do": "doors", "first": 4, "every": 7, "warns": 1.6, "open": 2.8, "comes": 0.95, "inside": 1, "joins": [{ "enemy": "door-holder", "share": 6, "minutes": 1 }], "says": "The doors will open on the left.", "held": "Please don't block the doors." }
+    ]
   },
   {
     "id": "river",
     "from": "place-north",
     "to": "place-north",
     "open": false,
-    "madeOf": { "low-spot": "puddle", "page": "plaque" },
-    "twists": { "live": 0.2, "roommates": 0.15 }
+    "madeOf": { "seats": "seat-orange", "low-spot": "puddle", "screen": "screen", "loose": "suitcase", "page": "plaque" },
+    "twists": { "live": 0.2, "roommates": 0.15 },
+    "routine": [
+      { "do": "doors", "first": 5, "every": 8, "warns": 1.6, "open": 3.4, "comes": 0.95, "inside": 0.84, "joins": [{ "enemy": "door-holder", "share": 6, "minutes": 1 }], "says": "The doors will open on the left.", "held": "Please don't block the doors." }
+    ]
   },
   {
     "id": "third-track",
     "from": "place-ccmnl",
     "to": "place-welln",
     "open": true,
-    "madeOf": { "page": "plaque" },
-    "twists": { "live": 0.2, "roommates": 0.15 }
+    "madeOf": { "seats": "seat-orange", "screen": "screen", "loose": "suitcase", "page": "plaque" },
+    "twists": { "live": 0.2, "roommates": 0.15 },
+    "routine": [
+      { "do": "doors", "first": 5, "every": 8, "warns": 1.6, "open": 3.2, "comes": 0.95, "inside": 1, "joins": [{ "enemy": "door-holder", "share": 6, "minutes": 1 }], "says": "The doors will open on the left.", "held": "Please don't block the doors." },
+      { "do": "passes", "first": 12, "every": 13, "warns": 2.2, "says": "Please hold on. A train is passing.", "source": "https://en.wikipedia.org/wiki/Orange_Line_(MBTA)" }
+    ]
   },
   {
     "id": "embankment",
     "from": "place-mlmnl",
     "to": "place-ogmnl",
     "open": true,
-    "madeOf": { "page": "plaque" },
-    "twists": { "live": 0.2, "roommates": 0.15 }
+    "madeOf": { "seats": "seat-orange", "screen": "screen", "loose": "suitcase", "page": "plaque" },
+    "twists": { "live": 0.2, "roommates": 0.15 },
+    "routine": [
+      { "do": "doors", "first": 5, "every": 8, "warns": 1.6, "open": 3.2, "comes": 0.95, "inside": 1, "joins": [{ "enemy": "door-holder", "share": 6, "minutes": 1 }], "says": "The doors will open on the left.", "held": "Please don't block the doors." },
+      { "do": "passes", "first": 12, "every": 13, "warns": 2.2, "says": "Please hold on. A train is passing.", "source": "https://en.wikipedia.org/wiki/Haverhill_Line" }
+    ]
   }
 ]

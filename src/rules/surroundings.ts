@@ -1,13 +1,19 @@
 import type { Box, Touch } from './content.ts';
 import { aloft } from './habits.ts';
-import { apart, arc, clamp, gift, hit, hurt, say } from './hits.ts';
+import { apart, arc, clamp, gift, hit, hurt, say, wake } from './hits.ts';
+import { warned } from './routine.ts';
 import type { Growth, Sim, ThingHere } from './state.ts';
 
 // What happens when a hit meets the place it lands in:
 //
-//             something wet                    something breakable
-//   shock     current spreads through it all   damages it, if it lists "shock"
-//   strike    nothing                          damages it, if it lists "strike"
+//             something wet                    something breakable                     something lit
+//   shock     current spreads through it all   damages it, if it lists "shock"         it goes off, and stuns the growth near it
+//   strike    nothing                          damages it, if it lists "strike"        the same
+//   growth    nothing                          goes through it, if it's thrown hard    feeds from it, and it's dark after
+//   a jolt    nothing                          damages it, if it `loosens`             nothing
+//
+// A jolt also sends off whatever `rolls`. An open doorway isn't a thing but a hole in the wall: growth that's lost its footing beside one
+// is gone, however it came to lose it. That's in routine.ts.
 //
 // Weapons, growth, brakes, bait and falling wires all go through here, so each of them works with every kind of thing. New kinds of
 // surroundings start as a property on a thing and a cell in this table.
@@ -42,8 +48,46 @@ export function place(s: Sim, kind: string, x: number, y: number, size?: number,
 	s.fight.things.push({ id: s.run.ids++, kind, x, y, size: size ?? usual, health: health ?? null, left, live: null, spent: 0, ...(box && { box }), ...(fills && { fills: [...fills] }) });
 }
 
+/** Something lands here. Any lit thing on that spot goes off, and then it's dark for a while. `reach` is how big it was, if it was more than a spot. */
+export function flash(s: Sim, at: { x: number; y: number }, reach = 0): void {
+	for (const t of s.fight.things) {
+		const { flashes } = thing(s, t);
+		if (!flashes || t.spent > 0 || apart(t, at) >= flashes.near + reach) continue;
+		Object.assign(t, { spent: flashes.rests, by: undefined, fed: undefined });
+		say(s, { type: 'flash', x: t.x, y: t.y, size: flashes.reach });
+		for (const e of s.fight.growth) if (e.health > 0 && !aloft(s, e) && apart(e, t) < flashes.reach + s.content.enemies[e.kind]!.size) { wake(s, e); e.stun = Math.max(e.stun, flashes.stun); }
+	}
+}
+/** How far off growth can be and still go for something lit, and how close it has to get. */
+const FEED = { sees: 120, at: 7, below: 6 };
+/** Whether it would go for something lit: it's big enough to reach, it isn't in the middle of anything, and it hasn't had any. */
+function hungry(s: Sim, e: Growth, t: ThingHere): boolean {
+	const { counts = 1, harmless, rooted } = s.content.enemies[e.kind]!, { player: p, bait: b } = s.fight, far = apart(e, t);
+	return e.health > 0 && !e.asleep && e.stun <= 0 && !e.fed && !harmless && !rooted && counts > 0.5 && e.stage === 0 && far < FEED.sees && far < apart(e, p) && !(b && apart(e, b) < 170);
+}
+/** Where growth has to stand to feed from it. */
+export const under = (t: ThingHere) => ({ x: t.x, y: t.y + FEED.below });
+/** The nearest hungry one goes for it, and once it's had enough it comes away stronger. */
+function feedOn(s: Sim, t: ThingHere, dt: number): void {
+	const { feeds, flashes } = thing(s, t), { growth, things } = s.fight;
+	if (!feeds || t.spent > 0) return;
+	const taken = (e: Growth) => things.some((o) => o !== t && o.by === e.id), at = growth.find((e) => e.id === t.by);
+	if (!at || !hungry(s, at, t)) {
+		Object.assign(t, { by: growth.filter((e) => hungry(s, e, t) && !taken(e)).sort((a, b) => apart(a, t) - apart(b, t))[0]?.id, fed: undefined });
+		return;
+	}
+	if (apart(at, under(t)) >= FEED.at) { t.fed = undefined; return; }
+	if (!things.some((o) => o.asked) && !warned(s)) { t.asked = true; say(s, { type: 'voice', says: feeds.says, x: t.x, y: t.y }); }
+	if ((t.fed = (t.fed ?? 0) + dt) < feeds.takes) return;
+	const more = at.full * feeds.health;
+	Object.assign(at, { fed: feeds.speed, full: at.full + more, health: at.health + more });
+	Object.assign(t, { spent: flashes?.rests ?? 10, by: undefined, fed: undefined });
+	say(s, { type: 'fed', id: at.id, kind: at.kind, x: at.x, y: at.y });
+}
+
 /** Current reaches the floor here. If it's wet, all the water touching this water goes live. */
 export function shockAt(s: Sim, x: number, y: number): void {
+	flash(s, { x, y });
 	const water = s.fight.things.filter((t) => thing(s, t).wet), reached = water.filter((t) => inside(t, { x, y }));
 	for (const t of reached) {
 		if (t.live !== null || t.spent > 0) continue;
@@ -74,6 +118,7 @@ export function strikeThing(s: Sim, t: ThingHere, touch: Touch | 'both', damage:
 /** A blast is a shock and a strike at once. */
 export function blastThings(s: Sim, x: number, y: number, reach: number, damage: number): void {
 	for (const t of [...s.fight.things]) if (apart(t, { x, y }) < reach + t.size) strikeThing(s, t, 'both', damage);
+	flash(s, { x, y }, reach);
 	shockAt(s, x, y);
 }
 
@@ -178,6 +223,7 @@ export function surroundings(s: Sim, dt: number): void {
 		if (t.rolling) rollOn(s, t, dt);
 		if (t.left !== null) t.left -= dt;
 		if (t.spent > 0) t.spent -= dt;
+		feedOn(s, t, dt);
 		if (t.live !== null && (t.live -= dt) <= 0) { t.live = null; t.spent = CURRENT.rests; off.push(t); say(s, { type: 'current', x: t.fills ? (t.fills[0] + t.fills[1]) / 2 : t.x, y: t.y, size: t.fills ? (t.fills[1] - t.fills[0]) / 2 : t.size }); }
 	}
 	if (off.length) {

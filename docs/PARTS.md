@@ -11,7 +11,7 @@ A room is cheap: a file of 15 to 60 lines that says what stands where. What goes
 | Written for | Where it is | What it can do |
 | --- | --- | --- |
 | Things in a room | `src/rules/surroundings.ts` | Water, panels, wires, whatever breaks, rolls, flashes or feeds growth |
-| Orange Line cars | `routine.ts`, on `claude/orange-hazards` | `doors`, `passes`. A Green Line try adds `curves`, on `claude/green-curve` |
+| Orange Line cars | `routine.ts` | `doors`, `passes`. A Green Line try adds `curves`, on `claude/green-curve` |
 | Station fights | `arena.ts`, on `claude/station-fights` | `circles`, `carries`, `laps` |
 | Wood Island | `hides` and `live`, in `content/things/` | Grass that growth sleeps in, and water with current in it for good |
 | Bosses | `src/rules/boss.ts` | `strike`, `sweep`, `fire`, `surge`, `shorts` |
@@ -110,10 +110,10 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 
 | Step | State |
 | --- | --- |
-| Orange Line hazards in `main` | Last changes being made, in pull request 89 |
-| Rough fights for Government Center, Airport and Suffolk Downs | Moving to rooms of their own, on `claude/station-fights`. They stay rough until step 1 has moved them over |
+| Orange Line hazards in `main` | Done |
+| Rough fights for Government Center, Airport and Suffolk Downs | In rooms of their own, on `claude/station-fights`, for the owner to play. They stay rough until step 1 has moved them over |
 | Rough shuttle bus | Being built, on `claude/shuttle-bus` |
-| 1. One system for parts | Not started |
+| 1. One system for parts | Next |
 | 2. A page for looking at rooms | The page and the pictures are done. The bots come with step 1 |
 | 3. Smaller files | Not started |
 | 4. Cheaper drawings | Not started |

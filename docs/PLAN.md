@@ -41,10 +41,9 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 
 **This is made, and isn't in the game yet:**
 
-- *Going in next:* the Orange Line's hazards. The owner's happy with them.
 - *Waiting for its line:* the Green Line's curves. The owner has played them and they're fine.
 - *On branches, for the owner to play:* fights of their own for Government Center, Airport and Suffolk Downs, and a shuttle bus.
-- *Waiting for its turn:* the Orange Line. Its stations, facts and timetable are in the repository, and what each stop does is [in this plan](#what-youd-recognize-at-each-orange-line-station). You can't ride it. Two Green Line streets are drawn.
+- *Waiting for its turn:* the Orange Line. Its stations, facts, timetable and drawings are in the repository, and what each stop does is [in this plan](#what-youd-recognize-at-each-orange-line-station). You can't ride it, but the test page has two rides on it, to try what its cars do in a fight. Two Green Line streets are drawn.
 
 **Waiting for the owner:**
 
@@ -652,7 +651,7 @@ Weapons and enemies act on the place they're in, and each line is a different ki
 | --- | --- | --- |
 | Blue, Bowdoin to Airport | Third rail, in a tunnel under the harbor | Puddles carry current. Electric hits spread through the water to everything standing in it, you included. Growth feeds along the rail |
 | Blue, Airport to Wonderland | The trains switch to an overhead wire at Airport, because ice would build up on a third rail by the sea | Current comes from above. Knock a wire down and it sweeps the floor. Salt air has rotted the panels, so shots go through them |
-| Orange | A whole fleet built from 2018 to 2025. A third track runs beside part of the line | Doors, lights and screens still work, and both sides can use them. A train going past on the third track shakes the car |
+| Orange | A whole fleet built from 2018 to 2025, with screens in the walls. There's another track in the open beside three stretches of it: the railroad's in the Southwest Corridor, a third one of its own from Community College to Wellington, and the railroad's again north of Malden | The trains think it's a normal day. Doors open for a few seconds, growth climbs in, and what's shoved out is gone. If a door-holder keeps them open, the train comes to a stand and more and more climb in, until you go and put it out. The rest back out as you come. Then the doors shut, whatever's still by them goes too, and the train pulls away. It never brakes while it's standing. A screen that's hit flashes and stuns what's near it, and growth that gets to it first comes away stronger. Where there's another track, a train goes by, the car jolts, and anything on the move slides |
 | Red | Cars about 70 feet long, against under 50 on the Blue Line, and a bridge over the Charles | More room and more loose things to throw. On the bridge, wind comes through the broken windows |
 | Mattapan | Streetcars from 1945 and 1946, whose motors short out in snow | Water kills the power instead of carrying it. Soak something to switch it off |
 | Green | Overhead wire, trolleys, and curves as tight as 33 feet | Every curve slides everyone and everything sideways |
@@ -675,7 +674,7 @@ The owner agreed to these. You can only attack standing still, so each line asks
 - **Growth gets it too.** Every hazard can be turned on them.
 - **Every line after the Blue brings one back,** so what you learned still counts.
 - **They're parts, like the rest of the surroundings.** A line's folder says which it has and how often, so any line can borrow one.
-- **Nothing copies a real accident.** Doors never trap or drag anyone, and trains don't burn.
+- **Nothing copies a real accident.** Doors never trap, drag or hurt anyone, and trains don't burn, in play, in words or in a drawing.
 
 #### What riders complain about
 
@@ -694,11 +693,11 @@ The show also has the Orange Line train that caught fire on a bridge. That stays
 
 The owner has tried the Green Line's curves, and sliding about on a phone is fine. It has 69 stops, though, so try a long ride before building them all. Still to check: where another track runs close beside the Red Line, and the whale limit against a better source.
 
-Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbta-system-description/download) for the Blue Line's power, and Wikipedia's pages on the [Blue](https://en.wikipedia.org/wiki/Blue_Line_(MBTA)), [Orange](https://en.wikipedia.org/wiki/Orange_Line_(MBTA)), [Red](https://en.wikipedia.org/wiki/Red_Line_(MBTA)), [Green](https://en.wikipedia.org/wiki/Green_Line_(MBTA)) and [Mattapan](https://en.wikipedia.org/wiki/Mattapan_Line) lines. Check each fact again before it goes into a station book.
+Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbta-system-description/download) for the Blue Line's power, and Wikipedia's pages on the [Blue](https://en.wikipedia.org/wiki/Blue_Line_(MBTA)), [Orange](https://en.wikipedia.org/wiki/Orange_Line_(MBTA)), [Red](https://en.wikipedia.org/wiki/Red_Line_(MBTA)), [Green](https://en.wikipedia.org/wiki/Green_Line_(MBTA)) and [Mattapan](https://en.wikipedia.org/wiki/Mattapan_Line) lines. The railroad beside the Orange Line is on the pages for the [Southwest Corridor](https://en.wikipedia.org/wiki/Southwest_Corridor_(Massachusetts)) and the [Haverhill Line](https://en.wikipedia.org/wiki/Haverhill_Line), and the screens in its cars are in [CommonWealth Beacon](https://commonwealthbeacon.org/transportation/5-takeaways-from-new-orange-line-car/). Check each fact again before it goes into a station book.
 
 **This is built from parts too.** A thing in a place has properties, such as wet, live, loose, breakable or moving. A weapon or enemy does something, such as shock, shove, soak or light up. One short table says what happens when they meet, and a line's folder says what its places are made of. No weapon knows which line it's on, so a new weapon works on every line, and a new line changes every weapon.
 
-**Enemies use it as well.** An eel swims in the puddles, a crawler rides the rail to recharge, and a lamp-eater puts the lights out. You can turn each of those against them.
+**Enemies use it as well.** An eel swims in the puddles, a crawler rides the rail to recharge, a lamp-eater puts the lights out, and a door-holder stands in the doorway so the doors can't close. You can turn each of those against them.
 
 **A monster is made of three things.** The creature decides how it moves and what it does to you. What it's wearing comes from the line, so a new line needs a few small drawings. A twist is one small change in how it fights, and you can always see it. Any of them can have any twist.
 

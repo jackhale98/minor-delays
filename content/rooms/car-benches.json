@@ -7,14 +7,16 @@
   "name": "benches",
   "dark": 0.3,
   "things": [
-    { "thing": "seat", "x": 92, "y": 94 },
-    { "thing": "seat", "x": 92, "y": 134 },
-    { "thing": "seat", "x": 180, "y": 114 },
-    { "thing": "seat", "x": 268, "y": 94 },
-    { "thing": "seat", "x": 268, "y": 134 },
-    { "thing": "seat", "x": 356, "y": 114 },
+    { "role": "seats", "x": 92, "y": 94 },
+    { "role": "seats", "x": 92, "y": 134 },
+    { "role": "seats", "x": 180, "y": 114 },
+    { "role": "seats", "x": 268, "y": 94 },
+    { "role": "seats", "x": 268, "y": 134 },
+    { "role": "seats", "x": 356, "y": 114 },
     { "role": "low-spot", "x": 224, "y": 146, "size": 20 },
-    { "role": "ceiling", "x": 136, "y": 90 }
+    { "role": "ceiling", "x": 136, "y": 90 },
+    { "role": "loose", "x": 48, "y": 151 },
+    { "role": "loose", "x": 404, "y": 77 }
   ],
   "joins": [
     { "enemy": "lamp-eater", "share": 1, "minutes": 0.5 }

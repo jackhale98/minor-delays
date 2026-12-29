@@ -12,7 +12,9 @@
     { "role": "low-spot", "x": 280, "y": 92, "size": 20 },
     { "role": "panel", "x": 170, "y": 142 },
     { "role": "panel", "x": 278, "y": 142 },
-    { "role": "ceiling", "x": 330, "y": 88 }
+    { "role": "ceiling", "x": 330, "y": 88 },
+    { "role": "loose", "x": 62, "y": 131 },
+    { "role": "loose", "x": 388, "y": 95 }
   ],
   "dark": 0.86
 }
