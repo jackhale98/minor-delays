@@ -49,8 +49,6 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 
 | What | Where to try it | What they're asked |
 | --- | --- | --- |
-| Names on posts at platforms in the open | In the game | Do they look right? They're a rough drawing |
-| Where the Orange Line's fights go | [The list](#what-youd-recognize-at-each-orange-line-station) | Does each one make sense there? |
 | Fights at Government Center, Airport and Suffolk Downs, in rooms of their own | [The branch](https://claude-station-fights-minor-delays.fonur.workers.dev/play/?test). The buttons marked (rough) | Do they make sense there, and are they fun? |
 | The shuttle bus's outside and the stairs up to it | [The branch](https://claude-shuttle-bus-minor-delays.fonur.workers.dev/play/?test) | Can the drawings go in? |
 
@@ -570,7 +568,7 @@ State is home, and its fight is the first night. Its passage leads to the Orange
 
 The owner likes these. None are built. Each fact was read on the page it links to.
 
-The Blue Line's rule holds here too: a fight has to make sense where it is. About half of these do on the platform. *Suggested,* the rest move to where you'd find such a thing:
+The Blue Line's rule holds here too: a fight has to make sense where it is. About half of these do on the platform. The rest move to where you'd find such a thing, and the owner agreed:
 
 - **Malden Center:** the banquet hall next door.
 - **Wellington:** outside, on the heaps.
@@ -587,12 +585,12 @@ The Blue Line's rule holds here too: a fight has to make sense where it is. Abou
 | Station | Real feature | In the fight | Goes home |
 | --- | --- | --- | --- |
 | Oak Grove | [The line was meant to go on to Reading. In 2013 a sign here still marked the platform for it](https://en.wikipedia.org/wiki/Oak_Grove_station) | The sign says the Reading train is due. It’s right about once a fight. | The sign |
-| Malden Center | [The old depot was sold for $1,000 in 1958 and became a banquet hall](https://en.wikipedia.org/wiki/Malden_Center_station) | A banquet’s laid down the middle of the platform. Growth can’t walk past it, so it’s one long line of bait. | Eight banquet chairs |
+| Malden Center | [The old depot was sold for $1,000 in 1958 and became a banquet hall](https://en.wikipedia.org/wiki/Malden_Center_station) | A banquet’s laid down the middle of the hall. Growth can’t walk past it, so it’s one long line of bait. | Eight banquet chairs |
 | Wellington | [Built on the 40-acre site of the old Wellington Dump](https://en.wikipedia.org/wiki/Wellington_station_(MBTA)) | Heaps to hide behind. Shoot one apart and there’s something in it, sometimes growth. | A floor lamp |
 | Assembly | [A Ford plant stood where Assembly Square is now](https://en.wikipedia.org/wiki/Assembly_station) | The assembly line’s running. Growth comes down it in pieces and gets put together at the far end, if you let it. | A car radio, with music on it |
 | Sullivan Square | [The third track here is kept only for testing and maintenance](https://en.wikipedia.org/wiki/Sullivan_Square_station) | They’re still testing. A train goes through flat out and shakes the whole platform. | The crash test dummy who was on it |
 | Community College | [It sits under Interstate 93, which is two decks high here](https://en.wikipedia.org/wiki/Community_College_station) | Things fall off the highway. Watch for the shadow. | Hubcaps for the wall |
-| North Station | [Early trains had to be pulled across Causeway Street by oxen. It was a city rule](https://en.wikipedia.org/wiki/North_Station) | A team of growth is hauling a train car across the platform, very slowly. It’s good cover until it gets there. | The yoke, to hang coats on |
+| North Station | [Early trains had to be pulled across Causeway Street by oxen. It was a city rule](https://en.wikipedia.org/wiki/North_Station) | A team of growth is hauling a train car across Causeway Street, very slowly. It’s good cover until it gets there. | The yoke, to hang coats on |
 | Haymarket | [The Haymarket Pushcart Association goes back to 1820. The market still runs on Fridays and Saturdays](https://en.wikipedia.org/wiki/Haymarket_(Boston)) | Pushcarts. Shove one and it rolls until it hits something. | A pushcart |
 | Downtown Crossing | [By 1991 its 1914 wooden escalator was said to be the oldest still working in the world](https://en.wikipedia.org/wiki/Downtown_Crossing_station) | It’s still working. Growth rides down it until you jam it. | A few of the wooden steps, as a shelf |
 | Chinatown | [A 20,000-pound steam locomotive sculpture, Farewell to Steam, once stood on the platform](https://en.wikipedia.org/wiki/Chinatown_station_(MBTA)) | It’s back, and it’s got steam up. Stand behind it, but not when it whistles. | The whistle |
@@ -600,9 +598,9 @@ The Blue Line's rule holds here too: a fight has to make sense where it is. Abou
 | Back Bay | [Diesel fumes collect here, and fixing the fans has been a job for years](https://en.wikipedia.org/wiki/Back_Bay_station) | The fans have been fixed. When they’re on, rivets and spit all drift the same way. | A fan |
 | Massachusetts Avenue | [The station before it was named for the Chickering piano factory nearby](https://en.wikipedia.org/wiki/Massachusetts_Avenue_station) | There’s a grand piano. Hit a key and the note shoves everything back. | The piano. Somebody at home plays |
 | Ruggles | [The busway was rebuilt in concrete in 1988 because buses had worn out the asphalt](https://en.wikipedia.org/wiki/Ruggles_station) | The floor’s gone soft. Stand in one place too long and it’s got you by the boots. | A row of bus seats |
-| Roxbury Crossing | [In 1897 the railroad was lifted onto stone to get rid of the dangerous street crossings](https://en.wikipedia.org/wiki/Roxbury_Crossing_station) | The crossing gates are back. A bell goes, and they cut the platform in two. | A crossing light |
-| Jackson Square | [Interstate 95 was going to run through here. It was canceled in 1972, after the land had been cleared](https://en.wikipedia.org/wiki/Jackson_Square_station) | The widest platform on the line, with nothing on it. Growth sees you from the far end. | Leftover mural paint, for one wall |
-| Stony Brook | [There was a real Stony Brook. It was moved to the other side of the tracks in the early 1880s](https://en.wikipedia.org/wiki/Stony_Brook_station_(MBTA)) | It’s moved back. It runs across the platform, and not always in the same place. | A frog |
+| Roxbury Crossing | [In 1897 the railroad was lifted onto stone to get rid of the dangerous street crossings](https://en.wikipedia.org/wiki/Roxbury_Crossing_station) | The crossing gates are back. A bell goes, and they cut the street in two. | A crossing light |
+| Jackson Square | [Interstate 95 was going to run through here. It was canceled in 1972, after the land had been cleared](https://en.wikipedia.org/wiki/Jackson_Square_station) | Acres of cleared land, with nothing on it. Growth sees you from the far end. | Leftover mural paint, for one wall |
+| Stony Brook | [There was a real Stony Brook. It was moved to the other side of the tracks in the early 1880s](https://en.wikipedia.org/wiki/Stony_Brook_station_(MBTA)) | It’s moved back. It runs across the floor, and not always in the same place. | A frog |
 | Green Street | [Art galleries have been run inside the station since 1998](https://en.wikipedia.org/wiki/Green_Street_station) | Some of the paintings blink. | A painting that doesn’t |
 | Forest Hills | [The 1987 station was designed to look like a greenhouse](https://en.wikipedia.org/wiki/Forest_Hills_station_(MBTA)) | It’s very much a greenhouse. Hit the glass and a pane comes down on whatever’s under it. | An orange tree |
 

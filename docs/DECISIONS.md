@@ -5,6 +5,8 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 | Date | Decision | Why |
 | --- | --- | --- |
 | Dec 29, 2026 | On phones and tablets the front page's train scrolls inside a page that stays still, so the browser's bars don't move | Safari's address bar sliding away and back made it jerky at the start and in reverse. The owner tried this on their phone and it's fixed |
+| Dec 29, 2026 | Platforms in the open have the station's name on signs between posts, as they're drawn now | The owner said yes to them |
+| Dec 29, 2026 | About half the Orange Line's fights are on the platform. The other half are in the place they come from, such as the banquet hall next door to Malden Center | The owner agreed to the list. A fight has to make sense where it is |
 | Dec 29, 2026 | The switchboard is in the real game, on any lit platform with no train at it. It's as good as it needs to be for now | The owner's call after playing it. It gives you something to do for a long wait |
 | Dec 29, 2026 | What's under Wood Island can go in, drawings and all, and the Green Line keeps its curves | The owner played both and they're fine |
 | Dec 29, 2026 | Winning a platform leaves you where you were standing, and the lights come up around you | The owner noticed they were moved to the middle of it every time |
