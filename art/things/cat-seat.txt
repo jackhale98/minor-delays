@@ -1,0 +1,17 @@
+# The cat on a bus seat, from behind. A stand-in: the owner hasn't seen it.
+# foot: rows below the spot it stands on. rise: it has no shadow of its own.
+
+foot -24
+rise 0
+
+[whole]
+..k....k..
+.kok..kok.
+.kookkoOk.
+.koooooOk.
+.kooooOOk.
+..koooOk..
+.koooooOk.
+.koOoooOOk
+.kooOoooOk
+..kkkkkkk.

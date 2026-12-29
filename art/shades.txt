@@ -14,6 +14,7 @@ w     g    g    w   M        paper, bright marks on a sign
 u     U    U    u   U        Blue Line blue
 U     i    U    U   i        Blue Line blue, shaded
 i     K    i    i   K        Blue Line blue, dark
+L     O    O    L   O        Orange Line orange
 y     V    Y    y   Y        safety yellow
 Y     A    V    Y   V        safety yellow, shaded
 s     q    G    s   S        Maverick's concrete
@@ -41,3 +42,7 @@ x     q    q    Q   j        rubber floor, by the seats
 z     Q    Q    G   q        rubber floor, where people walk
 v     j    q    q   j        a seam in it
 W     G    G    M   q        where feet have polished it
+H     A    C    c   A        cream tile, on the Orange Line's side of State
+X     b    B    C   b        a joint in it
+Z     b    B    C   b        floor brick there
+I     j    b    B   b        a joint in that
