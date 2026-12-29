@@ -1,3 +1,4 @@
+import { isBoss } from '../rules/boss.ts';
 import type { Behavior, FightContent, Place } from '../rules/content.ts';
 import type { Frame, Palette, Sheet } from './grids.ts';
 import { calls, type Camp, carOf, type Kit, type Rooms, type Shades } from './places.ts';
@@ -72,7 +73,7 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 		else for (const name of names) if (!sheet.frames[name]) say(`art/${kind}/${id}: it needs a frame called [${name}].`);
 	};
 	for (const id of Object.keys(content.weapons)) need('weapons', id, NEEDS.weapons);
-	for (const id of Object.keys(content.enemies)) need('enemies', id, NEEDS.enemies);
+	for (const id of Object.keys(content.enemies)) if (!isBoss(content, id)) need('enemies', id, NEEDS.enemies);
 	for (const [id, t] of Object.entries(content.things)) {
 		need('things', id, t.wet ? [] : NEEDS.things);
 		if (t.wet && art.things[id] && !art.things[id].notes.water?.every((letter) => palette[letter])) say(`art/things/${id}: something wet needs a "water" note with two letters from the palette.`);
@@ -113,7 +114,15 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 const POSES = ['move', 'poised', 'hurt', 'dying1', 'dying2', 'dying3'], ALSO: { [K in Behavior['do']]?: string[] } = { steal: ['loot'], mend: ['feed'], hang: ['fetch'] };
 /** Everything wrong with how growth is drawn, and with what each line has it wear. `places` are the stretches of each line. */
 export function checkGrowth(art: Art, content: FightContent, places: Record<string, Place[]>): string[] {
-	const problems = new Set<string>(), say = (text: string) => void problems.add(text), kinds = Object.entries(content.enemies).filter(([id, e]) => !e.hidden && art.enemies[id]);
+	const problems = new Set<string>(), say = (text: string) => void problems.add(text), kinds = Object.entries(content.enemies).filter(([id, e]) => !e.hidden && art.enemies[id] && !isBoss(content, id));
+	// A boss is drawn as part of the room it's in, so its place's folder has it.
+	for (const [id, { boss, rooms }] of Object.entries(content.beyond)) for (const { fits, theme } of Object.keys(rooms).map((r) => content.rooms[r]!)) if (boss && fits === 'end') {
+		const drawing = art.places[theme!]?.[boss], where = `art/places/${theme} [${boss}]`;
+		if (!drawing) { say(`${where}: it's the boss at ${id}, and there's no drawing of it.`); continue; }
+		const many = (name: string) => (drawing.notes[name] ?? []).filter((n) => typeof n === 'number').length;
+		for (const name of ['eyes', 'hands']) if (!many(name) || many(name) % 2) say(`${where}: it needs a "${name}" note, a column and a row for each.`);
+		for (const [name, n, what] of [['root', 2, 'a column and a row'], ['foot', 1, 'a row'], ['see', 3, 'how far, a column and a row']] as const) if (many(name) !== n) say(`${where}: it needs a "${name}" note, ${what}.`);
+	}
 	for (const [id, { behavior, rooted }] of kinds) for (const pose of [...POSES, ...(rooted ? [] : ['asleep']), ...(ALSO[behavior.do] ?? [])]) {
 		const { frames } = art.enemies[id]!;
 		if (!frames[pose] && !frames[`${pose}1`]) say(`art/enemies/${id}: it needs a frame called [${pose}].`);

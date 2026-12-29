@@ -97,7 +97,37 @@ You only fire standing still, and the rivet gun picks its own target. Each of th
 
 The parts are in `src/rules/habits.ts`, and any monster can use them. `src/drawing/monsters.ts` draws what goes with them: cords, shadows, arms and doors.
 
+## Bosses
+
+A boss is a file in `content/enemies/` like any other, with `"do": "boss"`. A place says which one sleeps at the end of it, in its file in `content/beyond/`:
+
+```json
+"boss": "sleeper"
+```
+
+Rooms are shared, so stations with the same rooms each have their own boss, or none. The room at the end only says where one would be rooted, as its `lair`, and it needs nests. The last nest wakes it, and nothing is cleared or paid until it's dead. It sleeps again with all its health if you leave, and the nests stay gone. `src/rules/boss.ts` has the rest.
+
+**Stages** go by how much health is left. Each has its own turns, and says how long it rests between them, how many it takes before it slumps, how long that lasts, how dark the room gets, and how many cells it drops when it starts.
+
+**A turn** is a list of attacks, each starting `at` so many seconds in:
+
+- `strike`: an arm comes down on you, or with `ahead`, on where you'll be in that many seconds.
+- `sweep`: current runs the length of the room, along a band as `deep` as it says. It comes from the end that's farther from you, or with `back`, the nearer one.
+- `surge`: all the water goes live.
+- `shorts`: patches of floor go live, one of them yours.
+
+All of them are marked on the floor first, and the mark is exactly what gets hit. The checks stop the build if a warning is too short for someone wading to walk out of. `tests/boss.test.ts` has someone who never dashes walk out of every turn.
+
+**What a boss pays** is in its own file, under `pays`, and comes on top of what its place pays.
+
+**One that isn't in the game yet** has `"hidden": true`. Only the test page wakes it. For everyone else it's a drawing on the wall, and the nests are the end of the place. To put it in the game, take that line out. Whoever has cleared the place already gets it when they go back.
+
+The drawing is in the folder of the place's theme, under the boss's id. Its notes say where it's rooted, where its eyes and hands are, where the floor starts in front of it, and how far it lights the dark. `src/drawing/boss.ts` opens the eyes, and draws the arms and the marks. Those are stand-ins.
+
+To try one, add `?test`, open the map and choose the station's **boss** button. It starts with the boots, five powers, and the nests one hit from gone.
+
 ## Not settled
+
 
 - **Losing things to a pickpocket** could annoy more than it amuses. It needs playing.
 - **Which line gets what first.** The plan was for one kind to turn up sooner on each line: the eel on Blue, the door-holder on Orange, the straphanger on Green. For now they come at the same minutes on every line.

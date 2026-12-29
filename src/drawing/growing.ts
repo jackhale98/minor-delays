@@ -1,4 +1,5 @@
 import { note, type Notes, type Sheet } from '../art/grids.ts';
+import { isBoss } from '../rules/boss.ts';
 import type { FightContent } from '../rules/content.ts';
 import { apart } from '../rules/hits.ts';
 import { over } from '../rules/growth.ts';
@@ -37,6 +38,8 @@ export class Growing {
 
 	/** Something that happened, moved to where the picture shows it. */
 	happen(h: Happened, fight: Fight): Happened {
+		// What the big one does is drawn in boss.ts.
+		if ('kind' in h && isBoss(this.content, h.kind)) return h;
 		if (h.type === 'hit' || h.type === 'die') {
 			const m = this.#seen.get(h.id);
 			if (h.type === 'die') this.dying.push({ kind: h.kind, twist: m?.twist, x: h.x, y: h.y - (m?.up ?? 0), left: m?.left ?? false, age: 0, ...(m?.onto && { onto: m.onto }) });

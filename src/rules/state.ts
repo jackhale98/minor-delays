@@ -66,6 +66,24 @@ export interface Growth {
 /** Growth in a room she's left, for when she's back. */
 export interface Resting { kind: string; x: number; y: number; health: number; full: number; asleep: boolean; nest: boolean; twist?: string; /** Which of the others it was behind, by its place in the list. */ after?: number }
 
+/** The big one at the end of a place. Its health is on its growth, like anything else's, and the rest is here. */
+export interface Boss {
+	kind: string; x: number; y: number;
+	/** Seconds until it's up, or null while it sleeps. Then the id of its growth, and until there is one there's nothing to hit. */
+	wakes: number | null; id: number | null;
+	/** Which of its stages it's in, which turn it's taking or took last, how many seconds into it, and how many parts of it have started. */
+	stage: number; turn: number; since: number; done: number;
+	/** Turns taken since it last slumped. */
+	taken: number;
+	/** What it's doing when it isn't taking one, and for how much longer. */
+	doing: 'turn' | 'rests' | 'slumps' | 'feeds' | 'drinks'; left: number;
+	marks: Mark[];
+	/** Seconds she's been pushing at a way out. It's too easy to dodge out of the room. */
+	leaving: number;
+}
+/** Where one of its attacks is about to land, or is landing. `left` is the seconds until it does, and `of` what that was to begin with. */
+export type Mark = { x: number; y: number; left: number; of: number } & ({ do: 'strike'; reach: number } | { do: 'sweep'; /** `x` is how far it's got. */ deep: number; speed: number });
+
 export interface ThingHere {
 	id: number; kind: string;
 	x: number; y: number; size: number;
@@ -93,6 +111,8 @@ export type Happened =
 	| { type: 'arc' | 'take' | 'plug' | 'cut'; x: number; y: number; toX: number; toY: number }
 	| { type: 'ring'; x: number; y: number; reach: number }
 	| { type: 'break' | 'wire' | 'current' | 'splash' | 'land'; x: number; y: number; size: number }
+	/** The big one stirs, or drinks what light there is. */
+	| { type: 'stir' | 'drink'; x: number; y: number }
 	/** She's come up against something she can't get by. */
 	| { type: 'shut'; barrier: string; x: number; y: number }
 	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'rise' | 'down' | 'found' | 'open' | 'overhead'; x: number; y: number };
@@ -141,6 +161,8 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	door: number | null;
 	/** Beyond a station: which way out she took, and seconds until she can be told again that something's in the way. */
 	way: Way | null; told: number;
+	/** Beyond a station: the big one in here, asleep or not. */
+	boss: Boss | null;
 	/** Riding past lit stations with the lights on and nothing aboard, and whether she's asked it to stop at the next one. */
 	calm: boolean; asked: boolean;
 	over: Outcome | null; ending: number;

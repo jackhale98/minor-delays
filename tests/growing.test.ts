@@ -104,7 +104,8 @@ test('each habit has a pose of its own, and it changes as the habit does', () =>
 	expect(at('pickpocket', { stage: 0 })).toMatch(/^move/);
 	expect([at('pickpocket', { stage: 1 }), at('pickpocket', { stage: 2 }), at('pickpocket', { stage: 3 })]).toEqual(['poised', 'loot', 'loot']);
 	expect([at('door-holder', { stage: 1 }), at('feeder', { on: 5 }), at('feeder', { stage: 2 }), at('straphanger', { stage: 1 }), at('straphanger', { stage: 3 })]).toEqual(['poised', 'feed', 'feed', 'poised', 'fetch']);
-	for (const [kind, { behavior }] of Object.entries(fightContent.enemies)) for (const stage of [0, 1, 2, 3, 4]) expect([kind, behavior.do, Object.keys(art.enemies[kind]!.frames)]).toEqual([kind, behavior.do, expect.arrayContaining([at(kind, { stage })])]);
+	// A boss is drawn with its room, and has no poses.
+	for (const [kind, { behavior }] of Object.entries(fightContent.enemies)) if (behavior.do !== 'boss') for (const stage of [0, 1, 2, 3, 4]) expect([kind, behavior.do, Object.keys(art.enemies[kind]!.frames)]).toEqual([kind, behavior.do, expect.arrayContaining([at(kind, { stage })])]);
 });
 test('a car door is open before whoever\'s leaving gets to it, and shuts if they never do', () => {
 	const s = empty(), fight = f(s), [door = 0] = fight.exits, drawn = new Monsters({} as Canvas, {} as Sprites, {} as Wardrobe, fightContent, art.palette, true, () => ({ id: '', sheet: art.enemies.crawler! }));

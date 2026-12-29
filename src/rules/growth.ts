@@ -1,3 +1,4 @@
+import { turns } from './boss.ts';
 import type { Behavior, FightContent, Found } from './content.ts';
 import { aloft, HABITS, named, overhead, seeks, turn, twistStep } from './habits.ts';
 import { apart, arc, clamp, die, gift, hit, hurt, say, wake } from './hits.ts';
@@ -152,7 +153,8 @@ const BEHAVE: { [K in Exclude<Behavior['do'], keyof typeof HABITS>]: (s: Sim, e:
 			say(s, { type: 'spit', x: e.x, y: e.y });
 		}
 		return [0, 0];
-	}
+	},
+	boss(s, e, b, dt, { dx, dy }) { turns(s, e, b, dt, { x: e.x + dx, y: e.y + dy }); return [0, 0]; }
 };
 
 const spit = (s: Sim, e: Growth, angle: number, speed: number) => void s.fight.spits.push({ x: e.x, y: e.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, left: 4, by: e.kind });

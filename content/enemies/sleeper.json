@@ -1,0 +1,90 @@
+{
+  "hidden": true,
+  "name": "Standing Water",
+  "pays": { "powers": 1, "also": [{ "find": "zone-ticket", "worth": 6 }, { "find": "zone-ticket", "worth": 6 }] },
+  "health": 640,
+  "size": 26,
+  "drops": 0,
+  "swims": true,
+  "rooted": true,
+  "harmless": true,
+  "steady": true,
+  "plain": true,
+  "behavior": {
+    "do": "boss",
+    "wakes": 2.6,
+    "feeds": 2.6,
+    "stages": [
+      {
+        "from": 1, "rest": 0.6, "tires": 3, "slumps": 2.6,
+        "turns": [
+          [
+            { "do": "strike", "at": 0, "warns": 0.9, "reach": 28 },
+            { "do": "strike", "at": 0.6, "warns": 0.9, "reach": 28, "ahead": 0.6 }
+          ],
+          [
+            { "do": "sweep", "at": 0, "warns": 0.95, "deep": 40, "speed": 300 }
+          ],
+          [
+            { "do": "surge", "at": 0, "warns": 1.3 },
+            { "do": "strike", "at": 0.8, "warns": 0.9, "reach": 28 }
+          ]
+        ]
+      },
+      {
+        "from": 0.67, "rest": 0.4, "tires": 3, "slumps": 2.5, "dark": 0.62, "drops": 2,
+        "turns": [
+          [
+            { "do": "strike", "at": 0, "warns": 0.8, "reach": 30 },
+            { "do": "strike", "at": 0.45, "warns": 0.8, "reach": 30, "ahead": 0.6 },
+            { "do": "strike", "at": 0.9, "warns": 0.8, "reach": 30 }
+          ],
+          [
+            { "do": "sweep", "at": 0, "warns": 0.85, "deep": 44, "speed": 340 },
+            { "do": "strike", "at": 0.5, "warns": 0.8, "reach": 30 }
+          ],
+          [
+            { "do": "surge", "at": 0, "warns": 1.2 },
+            { "do": "strike", "at": 0.4, "warns": 0.8, "reach": 30 },
+            { "do": "strike", "at": 0.8, "warns": 0.8, "reach": 30, "ahead": 0.6 }
+          ],
+          [
+            { "do": "sweep", "at": 0, "warns": 0.85, "deep": 44, "speed": 340 },
+            { "do": "sweep", "at": 0.6, "warns": 0.85, "deep": 44, "speed": 340, "back": true }
+          ]
+        ]
+      },
+      {
+        "from": 0.33, "rest": 0.25, "tires": 3, "slumps": 2.4, "dark": 0.72, "drops": 2,
+        "turns": [
+          [
+            { "do": "strike", "at": 0, "warns": 0.8, "reach": 30 },
+            { "do": "strike", "at": 0.35, "warns": 0.8, "reach": 30, "ahead": 0.6 },
+            { "do": "strike", "at": 0.7, "warns": 0.8, "reach": 30 },
+            { "do": "strike", "at": 1.05, "warns": 0.8, "reach": 30, "ahead": 0.6 },
+            { "do": "strike", "at": 1.4, "warns": 0.8, "reach": 30 },
+            { "do": "strike", "at": 1.75, "warns": 0.8, "reach": 30, "ahead": 0.6 }
+          ],
+          [
+            { "do": "sweep", "at": 0, "warns": 0.8, "deep": 44, "speed": 400 },
+            { "do": "sweep", "at": 0.5, "warns": 0.8, "deep": 44, "speed": 400, "back": true },
+            { "do": "sweep", "at": 1, "warns": 0.8, "deep": 44, "speed": 400 },
+            { "do": "strike", "at": 1.3, "warns": 0.8, "reach": 30 }
+          ],
+          [
+            { "do": "surge", "at": 0, "warns": 1.1 },
+            { "do": "strike", "at": 0.35, "warns": 0.8, "reach": 30 },
+            { "do": "sweep", "at": 0.7, "warns": 0.8, "deep": 44, "speed": 400 },
+            { "do": "strike", "at": 1.1, "warns": 0.8, "reach": 30 }
+          ],
+          [
+            { "do": "shorts", "at": 0, "many": 7 },
+            { "do": "strike", "at": 0.8, "warns": 0.8, "reach": 30 },
+            { "do": "sweep", "at": 1.2, "warns": 0.8, "deep": 44, "speed": 360 }
+          ]
+        ]
+      }
+    ]
+  },
+  "found": {}
+}

@@ -1,4 +1,5 @@
 import type { Growth, Input } from '../rules/state.ts';
+import { body, FLAT } from '../rules/boss.ts';
 import { atPlatform, dashes } from '../rules/fight.ts';
 import { aloft, guarded } from '../rules/habits.ts';
 import { random } from '../rules/random.ts';
@@ -51,7 +52,7 @@ export class Bot {
 		let x = 0, y = 0;
 		const flee = (from: { x: number; y: number }, by: number) => { const d = apart(from, p) || 1; x += (p.x - from.x) / d * by; y += (p.y - from.y) / d * by; };
 		const sidestep = (o: { x: number; y: number }, vx: number, vy: number, by: number) => { const side = Math.sign((p.x - o.x) * vy - (p.y - o.y) * vx) || 1; x += vy * side * by; y -= vx * side * by; };
-		let dropping = false, past: { x: number; y: number } | null = null;
+		let dropping = false, across = false, past: { x: number; y: number } | null = null;
 		for (const e of awake) {
 			const d = apart(e, p), { behavior: b } = content.enemies[e.kind]!;
 			// What's overhead only matters once it has picked a spot, and then she has to be off it.
@@ -64,9 +65,21 @@ export class Bot {
 			const fed = e.on === undefined ? undefined : f.growth.find((o) => o.id === e.on);
 			if (fed) { const line = { x: e.x, y: e.y, tipX: fed.x, tipY: fed.y }; if (nearLine(p, line) < 34) past ??= { x: (e.x + fed.x) / 2, y: (e.y + fed.y) / 2 }; }
 		}
+		// Off what's marked, the shortest way there is. A sweep that's too close to walk away from is one to dash through.
+		for (const m of f.boss?.marks ?? []) {
+			// It takes a moment to notice.
+			if (m.of - m.left < (this.skill >= 1 ? 0.25 : 0.45)) continue;
+			const dx = p.x - m.x, dy = p.y - m.y, up = m.do === 'sweep' ? dy < 0 ? p.y - f.top > m.deep / 2 + 8 : f.bottom - p.y < m.deep / 2 + 8 - dy : false;
+			if (m.do === 'strike' ? m.left > 0 && Math.hypot(dx, dy / FLAT) < m.reach + 5 : Math.abs(dy) < m.deep / 2 + 4 && (m.speed > 0 ? dx > -10 : dx < 10)) {
+				dropping = true;
+				if (m.do === 'strike') { flee(m, 120); y += (dy < 0 ? -1 : 1) * 60; } else { y += (up ? -1 : 1) * 160; if (m.left <= 0 && Math.abs(dx) < 34) across = true; }
+			}
+		}
 		for (const o of f.spits) if (apart(o, p) < 40) sidestep(o, o.vx, o.vy, 0.9);
 		for (const spark of f.sparks) if (apart(spark, p) < 34) flee(spark, 60);
 		if (!boots) for (const t of f.things) if (t.live !== null && inside(t, p)) flee(t, 120);
+		// With something about that makes water live, she stays out of it.
+		if (!boots && body(f)) for (const t of f.things) if (content.things[t.kind]!.wet && inside(t, p)) y += (p.y < t.y ? -1 : 1) * 45;
 		for (const w of f.wires) if (Math.abs(p.x - w.tipX) < 34) { x += (p.x >= w.tipX ? 1 : -1) * 60; }
 		const threat = (!boots && f.things.some((t) => t.live !== null && inside(t, p))) || f.wires.some((w) => Math.abs(p.x - w.tipX) < 20) || dropping;
 		if (this.skill >= 1 && run.health < run.full) { const heart = f.hearts.filter((h) => apart(h, p) < 110).sort((a, b) => apart(a, p) - apart(b, p))[0]; if (heart) { const d = apart(heart, p) || 1; x += (heart.x - p.x) / d * 26; y += (heart.y - p.y) / d * 26; } }
@@ -92,10 +105,10 @@ export class Bot {
 		if (!threat && danger < 40 && f.growth.length && f.growth.every(above) && !f.coming.length) return act;
 		if (random(this.#chance) < this.skill) {
 			const ready = p.dashing <= 0 && dashes({ run, content, fight: f }) > 0;
-			act.dash = close < 22 && ready;
+			act.dash = (close < 22 || across) && ready;
 			if (past && ready && !threat) { const d = apart(past, p) || 1; return { x: (past.x - p.x) / d, y: (past.y - p.y) / d, dash: true }; }
 			act.special = close < 70 && p.specialWait <= 0;
-			act.bait = f.growth.length > 4 && p.baitWait <= 0;
+			act.bait = (f.growth.length > 4 || !!body(f)) && p.baitWait <= 0;
 		}
 		// Pushing at something solid gets it nowhere, so it steps back and out into the open, and tries the other side if that's no better.
 		if (this.#pushed > 10) {

@@ -1,6 +1,7 @@
 {
   "recipe": { "seed": "place-aqucl", "theme": "flooded", "dry": 1, "path": 5, "spurs": 1, "water": "deep-water", "shortcut": "barred-gate", "locked": "flood-door" },
   "door": "stairs-down",
+  "boss": "sleeper",
   "pays": { "powers": 2, "finds": 3, "skips": 1 },
   "in": "flooded-stairs",
   "rooms": {
