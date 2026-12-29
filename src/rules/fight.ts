@@ -106,6 +106,8 @@ export const safe = (fight: Fight): boolean => LIT.includes(fight.kind) || fight
 /** How many dashes she has now. They come back one at a time, a second each. */
 export const dashes = (s: Pick<Sim, 'content' | 'run' | 'fight'>): number => Math.floor(1 + gift(s, 'dashes') - Math.max(0, s.fight.player.dashWait));
 
+/** How far up or down she has to be heading to go through a train's doors, against how far along. Less than this and she's only following the edge. */
+const BOARDS = 0.5;
 function you(s: Sim, input: Input, push: number, dt: number): void {
 	const { run, fight } = s, p = fight.player, wants = push > 0.22, armed = !safe(fight);
 	for (const k of ['safe', 'dashWait', 'specialWait', 'baitWait', 'thrown'] as const) if (p[k] > 0) p[k] -= dt;
@@ -115,9 +117,9 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 		Object.assign(p, { dashing: 0.17, dashWait: Math.max(0, p.dashWait) + 1, charge: armed ? Math.min(1, p.charge + 0.3 + gift(s, 'dashCharge')) : 0, passed: [] });
 		say(s, { type: 'dash', x: p.x, y: p.y });
 	}
-	const inDoor = atPlatform(fight) && atDoor(s, input), way = wayOut(s);
-	// How far up she can go: through an open door on her own feet, but a hit never knocks her onto a train.
-	const go = (vx: number, vy: number, top = fight.top + (inDoor || way === 'back' ? -10 : 4), bottom = fight.bottom + (way === 'front' ? 8 : -1)) => {
+	const heading = Math.abs(p.dy) >= Math.abs(p.dx) * BOARDS, door = atPlatform(fight) && heading ? atDoor(s, input) : null, way = wayOut(s);
+	// How far up and down she can go: through an open door on her own feet, but a hit never knocks her onto a train. Nor does walking past one.
+	const go = (vx: number, vy: number, top = fight.top + (door?.top || way === 'back' ? -10 : 4), bottom = fight.bottom + (door?.bottom || way === 'front' ? 8 : -1)) => {
 		// Held at the wall first, or she'd be pushed out of whatever stands beside it and back again.
 		p.x = clamp(p.x + vx * dt, WALL, fight.width - WALL);
 		p.y += vy * dt;
@@ -198,7 +200,9 @@ function shorts(s: Sim, dt: number): void {
 }
 
 /** Which of the platform's two doorways she's at, from the left, or -1. A train of one car only has a door at the first. */
-const doorway = ({ content, fight }: Sim) => (content.rooms[fight.room]!.doors ?? []).findIndex((x) => Math.abs(fight.player.x - x) < 13), atDoor = (s: Sim, { doors = 0 }: Input) => doorway(s) >= 0 && doorway(s) < doors;
+const doorway = ({ content, fight }: Sim) => (content.rooms[fight.room]!.doors ?? []).findIndex((x) => Math.abs(fight.player.x - x) < 13);
+/** Whether that one's open, at the top edge and at the bottom. */
+const atDoor = (s: Sim, { doors = 0, below = 0 }: Input): { top: boolean; bottom: boolean } => { const n = doorway(s); return { top: n >= 0 && n < doors, bottom: n >= 0 && n < below }; };
 function finish(s: Sim, over: Outcome, ending: number): void { s.fight.over = over; s.fight.ending = ending; }
 /** Which way she's walking off the end of the platform, if she is and that tunnel's open. Only if she's heading that way herself, as with the doors. */
 export function leaving({ player: p, width }: Fight, { x, tunnels }: Input): 0 | 1 | null {
@@ -209,7 +213,13 @@ export function leaving({ player: p, width }: Fight, { x, tunnels }: Input): 0 |
 function leave(s: Sim, input: Input): void {
 	const { fight } = s, p = fight.player, way = leaving(fight, input);
 	if (way !== null) finish(s, way ? 'walked-up' : 'walked-down', 0);
-	else if (p.y < fight.top + 1 && atDoor(s, input)) { fight.door = doorway(s); finish(s, 'boarded', 0); }
+	else if (p.y < fight.top + 1 || p.y > fight.bottom + 2) {
+		const at = atDoor(s, input), up = p.y < fight.top + 1;
+		if (!(up ? at.top : at.bottom)) return;
+		fight.door = doorway(s);
+		if (!up) fight.below = true;
+		finish(s, 'boarded', 0);
+	}
 }
 
 /** How each kind of room goes, and what ends it. */

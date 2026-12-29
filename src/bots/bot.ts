@@ -34,10 +34,10 @@ export class Bot {
 		return (this.#last = this.#think(shift));
 	}
 
-	/** Straight to the nearest door of a train that's already in. */
-	board({ run, content }: Shift): Input {
+	/** Straight to the nearest door of a train that's already in, along the top or along the bottom. */
+	board({ run, content }: Shift, below = false): Input {
 		const p = run.fight!.player, door = content.rooms[run.fight!.room]!.doors!.reduce((a, b) => (Math.abs(b - p.x) < Math.abs(a - p.x) ? b : a)), x = door - p.x;
-		return { x: Math.abs(x) < 4 ? 0 : Math.sign(x), y: Math.abs(x) < 13 ? -1 : 0, doors: 2 };
+		return { x: Math.abs(x) < 4 ? 0 : Math.sign(x), y: Math.abs(x) < 13 ? (below ? 1 : -1) : 0, ...(below ? { below: 2 } : { doors: 2 }) };
 	}
 
 	#think(shift: Shift): Input {
@@ -161,7 +161,7 @@ export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load
 		if (run.phase === 'choose') shift.choose(pick(run.offers));
 		else if (run.phase === 'boarding') shift.board(train(direction), seconds);
 		else if (run.phase === 'fork') { if (shift.here === to || (done && shift.here === run.home)) shift.getOff(); else { const { steps } = shift; shift.ride(seconds, steps[(run.seed + run.stops) % steps.length]?.at); } }
-		else shift.step(!atPlatform(run.fight!) ? bot.input(shift) : onFoot ? { x: direction ? 1 : -1, y: 0, tunnels: { down: true, up: true } } : bot.board(shift));
+		else shift.step(!atPlatform(run.fight!) ? bot.input(shift) : onFoot ? { x: direction ? 1 : -1, y: 0, tunnels: { down: true, up: true } } : bot.board(shift, !!direction));
 	}
 	const won = run.cleared.length > 0;
 	return { won, home: run.end === 'home', stuck: run.phase !== 'over' && !(won && !back), stops: run.stops, health: run.health, seconds: steps / 60, hurtBy: run.log.hurtBy };

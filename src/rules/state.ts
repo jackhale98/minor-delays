@@ -169,6 +169,8 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	nests: number;
 	/** On a platform: which doorway she went through, counted from the left. */
 	door: number | null;
+	/** It was at the bottom edge. */
+	below?: true;
 	/** Beyond a station: which way out she took, and seconds until she can be told again that something's in the way. */
 	way: Way | null; told: number;
 	/** Beyond a station: the big one in here, asleep or not. */
@@ -281,8 +283,10 @@ export interface Input {
 	/** The stick, from -1 to 1 each way. */
 	x: number; y: number;
 	dash?: boolean; special?: boolean; bait?: boolean;
-	/** On a platform: how many doorways, from the left, have a car standing at them with its doors open. */
+	/** On a platform: how many doorways along the top, from the left, have a car standing at them with its doors open. */
 	doors?: number;
+	/** The same along the bottom. */
+	below?: number;
 	/** On a platform: nothing is due that way for a while, so you can walk off that end into the tunnel. `up` is toward the end of the list of stations. */
 	tunnels?: { down: boolean; up: boolean };
 	/** Beyond a station: a train is going over her head this moment. */

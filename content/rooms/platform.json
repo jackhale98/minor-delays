@@ -8,6 +8,6 @@
   "things": [
     { "thing": "column", "x": 160, "y": 112, "size": 5 },
     { "thing": "column", "x": 300, "y": 112, "size": 5 },
-    { "thing": "bench", "x": 240, "y": 172 }
+    { "thing": "bench", "x": 230, "y": 122 }
   ]
 }

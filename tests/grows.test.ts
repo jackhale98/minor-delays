@@ -1,7 +1,7 @@
 import { render } from 'svelte/server';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { type Art, checkArt, checkDoors, checkGrowth } from '../src/art/check.ts';
-import { contentProblems, published, rails, ridden, type World } from '../src/content/index.ts';
+import { contentProblems, mapOf, published, rails, ridden, type World } from '../src/content/index.ts';
 import { boardFor } from '../src/content/switchboard.ts';
 import type { LineFolder } from '../src/content/types.ts';
 import { Scene } from '../src/drawing/scene.ts';
@@ -19,6 +19,7 @@ import { reach } from '../src/rules/layout.ts';
 import { Shift, type Start } from '../src/rules/shift.ts';
 import { minutesFrom, type Rails, stand } from '../src/rules/track.ts';
 import { ACROSS, ARENA, BELOW, bigger, BRANCH, DEEPER, FAR, HOME, MADE, madeUp, OTHER, PART, PIECE, RIDDEN, TOOL_AT } from './made-up.ts';
+import type { Input } from '../src/rules/state.ts';
 import { board, put, STILL } from './rules.ts';
 
 // Whether the pieces still to come will fit: a game with a second line and one more of everything, in made-up.ts, is checked, played and
@@ -250,8 +251,8 @@ describe('where she is on the railway', () => {
 	test('how hard a station is goes by how far it is from home, over every line', () => {
 		// Six minutes to where the lines meet, and five more.
 		const { run } = set(OTHER), far = minutesFrom(TOOL_AT, railsOf(world), change);
-		expect(far).toMatchObject({ [TOOL_AT]: 0, [BELOW]: 3, [HOME]: 6, [ARENA]: 9, [FAR]: 14, 'made-dock': 6 + change + 4, [ACROSS]: 6 + change + 5 });
-		expect(run.out).toMatchObject({ [TOOL_AT]: 6, [BELOW]: 3, [HOME]: 0, [ARENA]: 3, [FAR]: 8, 'made-dock': 4, [ACROSS]: 5 });
+		expect(far).toMatchObject({ [TOOL_AT]: 0, [BELOW]: 3, [HOME]: 6, [ARENA]: 9, [FAR]: 16, 'made-dock': 6 + change + 4, [ACROSS]: 6 + change + 5 });
+		expect(run.out).toMatchObject({ [TOOL_AT]: 6, [BELOW]: 3, [HOME]: 0, [ARENA]: 3, [FAR]: 10, 'made-dock': 4, [ACROSS]: 5 });
 	});
 	test('the quickest way counts, even if that\'s off the line and back on, and somewhere no line goes is never near', () => {
 		const line = (stations: string[], minutes: number[]): Rails => ({ stations, minutes, places: [] }), slow = line(['a', 'b', 'c', 'd'], [0, 10, 20, 30]), quick = line(['a', 'x', 'd'], [0, 1, 2]);
@@ -260,6 +261,17 @@ describe('where she is on the railway', () => {
 	test('on today\'s lines it\'s what it\'s always been, the minutes between the two', () => {
 		const { home, lines } = published, { stations, minutes } = rails(lines.get(home.line)!), far = minutesFrom(home.station, { [home.line]: rails(lines.get(home.line)!) }, 0);
 		expect(stations.map((id) => far[id])).toEqual(minutes.map((m) => Math.abs(m - minutes[stations.indexOf(home.station)]!)));
+	});
+
+	test('home can move to another line, and the map still knows the stations on the old one', () => {
+		// In this world it's moved to one of its own already. Any of the published lines with a folder could have it too.
+		const old = published.lines.get(published.home.line)!.line, moved = [...published.lines.values()].filter(({ line }) => line.id !== old.id).map(({ line: { id, stations } }): World => ({ ...published, home: { line: id, station: stations[0]!.id } }));
+		for (const w of [world, ...moved]) {
+			const { runs } = mapOf(w), was = runs.find((r) => r.line.id === old.id)!;
+			expect([was.open, runs.at(-1)!.open?.line.id]).toEqual([null, w.home.line]);
+			expect(was.stations).toEqual(old.stations);
+			expect(contentProblems(w)).toEqual([]);
+		}
 	});
 
 	test('a line can fork, and a branch can end nearer than the one listed before it', () => {
@@ -304,6 +316,16 @@ describe('where she is on the railway', () => {
 		const lines = railsOf(world), sides = { in: { id: 'in', ways: [0 as const] }, out: { id: 'out', ways: [1 as const] } };
 		lines[RIDDEN]!.platforms = { [BELOW]: [sides.in, sides.out], [ARENA]: [sides.in, sides.out] };
 		const on = (way: 0 | 1) => at(set(RIDDEN, { lines }), BELOW, way);
+		/** The game, left on the platform for trains going this way and opened again. With null there's one platform for both. */
+		const waits = (way: 0 | 1 | null) => {
+			kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME, BELOW], camp: at(set(RIDDEN), BELOW).camp()! }));
+			const game = new Game(world, art);
+			game.start(canvas(), true);
+			game.resize(1136, 520, { left: 0, right: 0, top: 0, buttons: 0 });
+			// No line's files give a station two yet, so it gets them here.
+			if (way !== null) { const { at, lines } = game.run!; lines[RIDDEN]!.platforms[BELOW] = [sides.in, sides.out]; at.platform = way ? 'out' : 'in'; }
+			return game;
+		};
 		test('she can only leave the way the trains at hers go, by train or on foot', () => {
 			for (const way of [0, 1] as const) {
 				const [there, back] = [HOME, TOOL_AT].map((id, i) => ({ direction: (1 - i) as 0 | 1, to: i ? TOOL_AT : FAR, next: id })), [right, other] = way ? [there!, back!] : [back!, there!];
@@ -324,13 +346,11 @@ describe('where she is on the railway', () => {
 			}
 		});
 		test('the sign has only the trains that come to hers', async () => {
-			kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME, BELOW], camp: at(set(RIDDEN), BELOW).camp()! }));
-			const game = new Game(world, art), says = async () => { await vi.advanceTimersByTimeAsync(3000); return new Set(game.board.map((r) => r.to)); };
-			game.start(canvas(), true);
-			game.resize(1136, 520, { left: 0, right: 0, top: 0, buttons: 0 });
-			expect(await says()).toEqual(new Set(['Quay', 'End']));
-			const [platform] = game.run!.lines[RIDDEN]!.platforms[BELOW]!;
-			for (const [way, to] of [[0, 'Quay'], [1, 'End']] as const) { platform!.ways = [way]; expect(await says()).toEqual(new Set([to])); }
+			for (const [way, to] of [[null, ['Quay', 'End']], [0, ['Quay']], [1, ['End']]] as const) {
+				const game = waits(way);
+				await vi.advanceTimersByTimeAsync(3000);
+				expect(new Set(game.board.map((r) => r.to))).toEqual(new Set(to));
+			}
 		});
 		test('a trip that\'s left there is taken up again on the same side', () => {
 			const { kind, lit } = from(RIDDEN), camp = on(0).camp()!;
@@ -342,13 +362,207 @@ describe('where she is on the railway', () => {
 	});
 });
 
+describe('with a track along each edge of a platform', () => {
+	const on = (id: string, way?: 0 | 1) => at(set(RIDDEN), id, way), DOOR = content.rooms[Object.keys(content.rooms).find((id) => content.rooms[id]!.kind === 'stop')!]!.doors!;
+	/** Walks one way for a while with these doors open, from right by the first or second doorway. */
+	const walk = (s: Shift, n: number, y: -1 | 1, input: Partial<Input>) => { const f = s.run.fight!; Object.assign(f.player, { x: DOOR[n]!, y: (f.top + f.bottom) / 2 }); f.things = []; for (let i = 0; i < 180 && s.run.phase === 'fight'; i++) s.step({ x: 0, y, ...input }); return s; };
+
+	test('the checks find anything in the way at either edge', () => {
+		const wrong = (change: (r: FightContent['rooms'][string]) => void) => { const c = structuredClone(content); for (const r of Object.values(c.rooms)) if (r.kind === 'stop') change(r); return contentProblems({ ...world, content: c }).join(' '); }, solid = Object.keys(content.things).find((id) => content.things[id]!.solid)!;
+		expect(wrong((r) => r.things.push({ thing: solid, x: 230, y: r.bottom - 4 }))).toContain('too close to the bottom edge');
+		expect(wrong((r) => { r.uses![0]!.x = r.doors![0]!; r.uses![0]!.y = r.bottom - 10; })).toContain('where she\'d board');
+		expect(wrong((r) => { r.uses![0]!.x = r.doors![1]!; r.uses![0]!.y = r.top + 10; })).toContain('where she\'d board');
+	});
+	test('she boards at whichever edge has its doors open, and only there', () => {
+		for (const n of [0, 1]) {
+			const up = walk(on(ARENA), n, -1, { doors: 2 }), down = walk(on(ARENA), n, 1, { below: 2 });
+			expect([up, down].map((s) => [s.run.phase, s.run.fight!.door, !!s.run.fight!.below])).toEqual([['boarding', n, false], ['boarding', n, true]]);
+		}
+		for (const [y, input] of [[-1, { below: 2 }], [1, { doors: 2 }], [1, {}]] as const) expect(walk(on(ARENA), 0, y, input).run.phase).toBe('fight');
+		// A train of one car has a door at the first doorway and no other.
+		expect(walk(on(ARENA), 1, 1, { below: 1 }).run.phase).toBe('fight');
+	});
+	test('following the edge past an open door doesn\'t put her on the train, and cutting the corner does', () => {
+		for (const [y, input] of [[-1, { doors: 2 }], [1, { below: 2 }]] as const) for (const x of [-1, 1]) {
+			const past = (slope: number) => {
+				const s = on(ARENA), f = s.run.fight!, d = Math.hypot(1, slope);
+				Object.assign(f, { things: [] });
+				Object.assign(f.player, { x: DOOR[0]! - x * 40, y: y < 0 ? f.top + 5 : f.bottom - 2 });
+				for (let i = 0; i < 80 && s.run.phase === 'fight'; i++) s.step({ x: x / d, y: y * slope / d, ...input });
+				return s.run.phase;
+			};
+			expect([0.2, 0.4, 1].map(past)).toEqual(['fight', 'fight', 'boarding']);
+		}
+	});
+	test('being thrown at an open door never puts her on a train', () => {
+		const s = on(ARENA), { player } = s.run.fight!;
+		Object.assign(player, { x: DOOR[0]!, y: s.run.fight!.bottom - 6, vy: 400 });
+		for (let i = 0; i < 60; i++) s.step({ ...STILL, below: 2 });
+		expect(s.run.phase).toBe('fight');
+	});
+	test('one that goes nowhere from here leaves her on the platform, by the edge she tried', () => {
+		const s = walk(on(FAR), 0, 1, { below: 2 }), { bottom } = s.run.fight!;
+		expect(board(s, { direction: 1, to: FAR })).toBe(false);
+		expect(s.run.fight!.player.y).toBeGreaterThan(bottom - 20);
+		expect(s.run.fight!.below).toBeUndefined();
+	});
+	test('home leaves the way to every door open, at both edges, with any of its pieces up', () => {
+		const every = pieces(content).reduce<string[][]>((ways, b) => [...ways, ...ways.map((w) => [...w, b.id])], [[]]), step = 4;
+		for (const built of every) for (const lights of [true, false]) {
+			const { fight } = set(RIDDEN, { built, lights }).run, f = fight!;
+			const free = (x: number, y: number) => x >= 10 && x <= f.width - 10 && y >= f.top + 4 && y <= f.bottom - 1 && f.things.every((t) => (t.box ? x < t.box[0] - 4 || x > t.box[2] + 4 || y < t.box[1] - 4 || y > t.box[3] + 4 : !content.things[t.kind]!.solid || Math.hypot(t.x - x, t.y - y) >= t.size + 4));
+			const been = new Set<string>(), next = [[Math.round(DOOR[0]! / step) * step, Math.round((f.bottom - 14) / step) * step] as [number, number]];
+			for (let to; (to = next.pop());) { const [x, y] = to; if (been.has(`${x},${y}`) || !free(x, y)) continue; been.add(`${x},${y}`); next.push([x + step, y], [x - step, y], [x, y + step], [x, y - step]); }
+			const gets = (door: number, y: number) => [...been].some((at) => { const [x, py] = at.split(',').map(Number) as [number, number]; return Math.abs(x - door) < 10 && Math.abs(py - y) <= step; });
+			for (const door of DOOR) for (const edge of [f.top + 4, f.bottom - 1]) expect(gets(door, edge), `${built} ${door} ${edge}`).toBe(true);
+		}
+	});
+
+	describe('and the trains', () => {
+		/** The game, on a lit platform out on the line. */
+		const waits = (id = BELOW, now = '2026-06-10T16:02:30Z') => {
+			vi.setSystemTime(new Date(now));
+			kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME, id], skips: 3, camp: on(id).camp()! }));
+			const game = new Game(world, art);
+			game.start(canvas(), true);
+			game.resize(1136, 520, { left: 0, right: 0, top: 0, buttons: 0 });
+			return game;
+		};
+		const until = async (done: () => boolean, most = 900) => { for (let i = 0; i < most * 4 && !done(); i++) await vi.advanceTimersByTimeAsync(250); expect(done()).toBe(true); };
+		const boarding = (game: Game) => game.board.filter((r) => r.when === 'Boarding').map((r) => r.to), stand = (game: Game, y: 'top' | 'bottom') => { const f = game.run!.fight!; Object.assign(f.player, { x: DOOR[0]!, y: y === 'top' ? f.top + 8 : f.bottom - 8 }); };
+		test('the next few come up in order, whichever way they go, each with its edge', async () => {
+			const game = waits(ARENA);
+			await vi.advanceTimersByTimeAsync(2000);
+			expect(game.board).toHaveLength(3);
+			expect(new Set(game.board.map((r) => r.to))).toEqual(new Set(['Quay', 'End']));
+			for (const r of game.board) expect(r.right).toBe(r.to === 'End');
+			expect([...render(Hud, { props: { game } }).body.matchAll(/class="track (above|below)/g)].map((m) => m[1])).toEqual(game.board.map((r) => (r.right ? 'below' : 'above')));
+		});
+		test('both are in at once, each on its own time, and the sign has the loads of the one she\'s nearer to', async () => {
+			const game = waits();
+			await until(() => boarding(game).length === 2);
+			expect(new Set(boarding(game))).toEqual(new Set(['Quay', 'End']));
+			stand(game, 'top');
+			await vi.advanceTimersByTimeAsync(100);
+			const top = game.beside;
+			expect(game.board.find((r) => r.trip === top)).toMatchObject({ to: 'Quay', right: false });
+			expect(game.cars.length).toBeGreaterThan(0);
+			stand(game, 'bottom');
+			await vi.advanceTimersByTimeAsync(100);
+			expect(game.board.find((r) => r.trip === game.beside)).toMatchObject({ to: 'End', right: true });
+			expect(render(Hud, { props: { game } }).body.match(/class="[^"]*cars/g)).toHaveLength(1);
+			await until(() => !boarding(game).length, 40);
+			expect(game.cars).toEqual([]);
+		});
+		test('she gets on the one she walks to', async () => {
+			for (const [edge, way] of [['top', 0], ['bottom', 1]] as const) {
+				const game = waits();
+				await until(() => boarding(game).length === 2);
+				stand(game, edge);
+				Object.assign(game.controls, { read: () => ({ x: 0, y: way ? 1 : -1 }) });
+				await until(() => game.run!.fight?.kind === 'car', 5);
+				expect(game.run!.direction).toBe(way);
+				expect(game.run!.going[0]).toBe(way ? HOME : TOOL_AT);
+			}
+		});
+		test('either one can be skipped to', async () => {
+			for (const right of [false, true]) {
+				const game = waits(ARENA);
+				await vi.advanceTimersByTimeAsync(2000);
+				game.skip();
+				const { trip } = game.skippable.find((r) => r.right === right)!;
+				await vi.advanceTimersByTimeAsync(1000);
+				game.skipTo(trip);
+				await vi.advanceTimersByTimeAsync(6000);
+				expect(game.board.find((r) => r.here)).toMatchObject({ trip, right });
+			}
+		});
+	});
+	describe('and whatever else happens on it', () => {
+		const waits = (id = BELOW) => {
+			vi.setSystemTime(new Date('2026-06-10T16:02:30Z'));
+			kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME, id], skips: 3, camp: on(id).camp()! }));
+			const game = new Game(world, art);
+			game.start(canvas(), true);
+			game.resize(1136, 520, { left: 0, right: 0, top: 0, buttons: 0 });
+			return game;
+		};
+		const until = async (done: () => boolean, most = 900) => { for (let i = 0; i < most * 4 && !done(); i++) await vi.advanceTimersByTimeAsync(250); expect(done()).toBe(true); };
+		const boarding = (game: Game) => game.board.filter((r) => r.when === 'Boarding').map((r) => r.trip).sort(), stand = (game: Game, x: number, y: 'top' | 'bottom') => { const f = game.run!.fight!; Object.assign(f.player, { x, y: y === 'top' ? f.top + 8 : f.bottom - 8 }); };
+		test('a menu holds them both, for as long as it\'s up', async () => {
+			const game = waits();
+			await until(() => boarding(game).length === 2);
+			const both = boarding(game);
+			game.pause();
+			await vi.advanceTimersByTimeAsync(5 * 6e4);
+			game.resume();
+			await vi.advanceTimersByTimeAsync(1500);
+			expect(boarding(game)).toEqual(both);
+			stand(game, DOOR[1]!, 'bottom');
+			Object.assign(game.controls, { read: () => ({ x: 0, y: 1 }) });
+			await until(() => game.run!.fight?.kind === 'car', 5);
+			expect(game.run!.direction).toBe(1);
+		});
+		test('a controller\'s stick walks her through the doors at either edge', async () => {
+			for (const [edge, way] of [['top', 0], ['bottom', 1]] as const) {
+				const game = waits(), pad = { connected: true, axes: [0, 0], buttons: [] as { pressed: boolean }[] };
+				vi.stubGlobal('navigator', { getGamepads: () => [pad] });
+				await until(() => boarding(game).length === 2);
+				stand(game, DOOR[0]!, edge);
+				pad.axes = [0, way ? 1 : -1];
+				await until(() => game.run!.fight?.kind === 'car', 5);
+				expect(game.run!.direction).toBe(way);
+			}
+		});
+		test('down in the place below and back up, the trains are where they really are, at both edges', async () => {
+			const game = waits(), stay = waits(), { x, y } = content.rooms[game.run!.fight!.room]!.uses!.find((u) => u.does === 'down')!;
+			// One goes down and comes up again before they're in, and the other never leaves the platform.
+			await until(() => /^2\d sec/.test(stay.board[0]?.when ?? ''));
+			Object.assign(game.run!.fight!.player, { x, y });
+			await vi.advanceTimersByTimeAsync(100);
+			expect(game.near).toBe('Go down');
+			game.use();
+			await vi.advanceTimersByTimeAsync(600);
+			expect(game.run!.fight!.kind).toBe('beyond');
+			const spot = content.rooms[game.run!.fight!.room]!.uses!.find((u) => u.does === 'up')!;
+			Object.assign(game.run!, { health: 40, full: 40 });
+			await vi.advanceTimersByTimeAsync(6000);
+			Object.assign(game.run!.fight!.player, { x: spot.x, y: spot.y });
+			await vi.advanceTimersByTimeAsync(100);
+			game.use();
+			await vi.advanceTimersByTimeAsync(600);
+			expect(game.run!.fight!.kind).toBe('stop');
+			await until(() => boarding(game).length === 2 && boarding(stay).length === 2, 30);
+			expect(boarding(game)).toEqual(boarding(stay));
+		});
+		test('she can walk off either end from either edge, and it goes the way that end does', () => {
+			for (const y of ['top', 'bottom'] as const) for (const way of [0, 1] as const) {
+				const s = on(ARENA), f = s.run.fight!;
+				Object.assign(f.player, { x: way ? f.width - 24 : 24, y: y === 'top' ? f.top + 5 : f.bottom - 2 });
+				for (let i = 0; i < 60 && s.run.fight === f; i++) s.step({ x: way ? 1 : -1, y: 0, tunnels: { down: true, up: true } });
+				expect([s.run.fight!.kind, s.run.direction]).toEqual(['tunnel', way]);
+			}
+		});
+		test('at each end of the line the trains are at the one edge they leave by', async () => {
+			for (const [id, right] of [[TOOL_AT, true], [FAR, false]] as const) {
+				const game = waits(id);
+				await until(() => boarding(game).length > 0);
+				expect(new Set(game.board.map((r) => r.right))).toEqual(new Set([right]));
+			}
+		});
+		test('what she\'s told is out of the way of the train she\'s nearer to', async () => {
+			const game = waits(), low = async (y: 'top' | 'bottom') => { stand(game, 230, y); await vi.advanceTimersByTimeAsync(100); return render(Hud, { props: { game } }).body.includes('hud low'); };
+			expect([await low('top'), await low('bottom')]).toEqual([false, false]);
+			await until(() => boarding(game).length === 2);
+			expect([await low('top'), await low('bottom')]).toEqual([false, true]);
+		});
+	});
+	test('a trip that\'s left on a platform from before goes on as it was', () => {
+		const { kind, lit } = from(RIDDEN), camp = at(set(RIDDEN), ARENA).camp()!;
+		expect(Shift.wake(content, camp, { kind, lines: railsOf(world), lit })!.run.at).toEqual(camp.at);
+	});
+});
+
 describe('what the finished game needs and this one can\'t do yet', () => {
 	test.fails('she can ride every line that meets hers', () => expect([...ridden(world.lines, world.home).keys()]).toEqual([RIDDEN, OTHER]));
-	test.fails('home can move to another line, and the map still knows the stations on the old one', () => expect(contentProblems({ ...world, drawn: { ...world.drawn, ...published.drawn } })).toEqual([]));
-	// What it's called is up to whoever builds it. Home stays one platform until lines can be changed there, and so does the end of a line.
-	test.fails('a station has a platform for each direction, and a way across', () => {
-		const crosses = (s: Shift) => content.rooms[s.run.fight!.room]!.uses!.some((u) => (u.does as string) === 'cross');
-		expect([...[BELOW, ARENA, FAR].map((id) => at(set(RIDDEN), id)), set(RIDDEN, { lights: true })].map(crosses)).toEqual([true, true, false, false]);
-	});
-	test.todo('trains both ways can be in at once, each at its own platform');
 });

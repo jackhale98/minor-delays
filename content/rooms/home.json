@@ -27,14 +27,14 @@
     { "thing": "clock", "x": 160, "y": 113, "has": "clock" },
     { "thing": "bell", "x": 300, "y": 113, "has": "bell" },
     { "thing": "bear", "x": 106, "y": 114, "size": 4, "has": "bear" },
-    { "thing": "beach-chair", "x": 56, "y": 163, "has": "beach-chair" },
-    { "thing": "umbrella", "x": 80, "y": 165, "has": "umbrella" }
+    { "thing": "beach-chair", "x": 56, "y": 152, "has": "beach-chair" },
+    { "thing": "umbrella", "x": 80, "y": 154, "has": "umbrella" }
   ],
   "roams": [
     { "has": ["cat"], "up": "map-room" },
     { "has": ["cat", "rug"], "thing": "cat-rug", "x": 240, "y": 150 },
     { "has": ["cat", "fish"], "thing": "cat-fish", "x": 282, "y": 124, "up": "booth" },
-    { "has": ["cat", "beach-chair"], "thing": "cat-chair", "x": 56, "y": 164 },
+    { "has": ["cat", "beach-chair"], "thing": "cat-chair", "x": 56, "y": 153 },
     { "has": ["cat"], "thing": "cat-rug", "x": 62, "y": 126, "until": "map-room" }
   ],
   "uses": [

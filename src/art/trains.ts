@@ -34,6 +34,8 @@ export interface Outside {
 	spots: Record<string, [number, number][]>;
 	/** Where the car's number is painted, and the plate behind it. The digits are drawings with this name and a digit. */
 	number: { at: [number, number][]; plate: string; digit: string };
+	/** What hangs under a car, and how far along it each piece starts. Only a train at the bottom shows it: at the top, the platform's in the way. Its lowest row stands on the rail. A line that doesn't say gets plain wheels. */
+	under?: [string, number][];
 	/** What every car has on its roof. */
 	always: string[];
 	/** Windows: with no light behind, with something looking out, with as many as will fit, and eyes in the dark. */
@@ -132,7 +134,7 @@ export function busiest(windows: readonly number[], watched: readonly number[], 
 /** Every drawing the outside of a car could call for, and the kind of spot it goes on. */
 export function pieces(out: Outside): { draw: string; spot?: string }[] {
 	const styles = Object.values(out.styles), ends = [out.ends, ...styles.flatMap((s) => s.ends ?? [])], placed = [...out.always, ...out.years, ...Object.values(out.painted), ...Object.values(out.shows), ...styles.flatMap((s) => s.extras ?? [])], body = [
-		...out.bays, out.between, ...ends.flatMap((e) => [...e.front, ...e.back]), out.dark, ...out.one, ...out.many, ...out.eyes, out.number.plate, ...[...'0123456789'].map((d) => out.number.digit + d),
+		...out.bays, out.between, ...ends.flatMap((e) => [...e.front, ...e.back]), out.dark, ...out.one, ...out.many, ...out.eyes, out.number.plate, ...[...'0123456789'].map((d) => out.number.digit + d), ...(out.under ?? []).map(([d]) => d),
 		...styles.flatMap((s) => [s.open, ...Object.values(s.over ?? {}), ...(s.glass ? [s.glass] : [])])
 	];
 	return [...[...new Set(body)].map((draw) => ({ draw })), ...[...new Set([...placed, ...styles.flatMap((s) => (s.burst ?? []).map((b) => `${b}@burst`))])].map((p) => { const [draw, spot] = p.split('@'); return { draw: draw!, spot: spot ?? 'nowhere' }; })];

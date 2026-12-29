@@ -259,6 +259,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		const stops = r.kind === 'platform' || r.kind === 'home' || r.kind === 'stop';
 		const walls = r.things.flatMap(({ thing, box, up, until }) => (box ? [{ thing, box, up, until }] : [])), before = Object.values(c.rooms).some((h) => h.kind === 'home' && h.before === id), inside = ({ x, y }: { x: number; y: number }, [left, top, right, bottom]: Box, by: number) => x > left - by && x < right + by && y > top - by && y < bottom + by;
 		if (stops) for (const { thing, y, size, box } of r.things) if (thing && !box && c.things[thing]?.solid && y - (size ?? c.things[thing]!.size) < r.top + 8) say(`rooms/${id}: its ${thing} is too close to the edge of the platform.`);
+		if (stops) for (const { thing, y, size, box } of r.things) if (thing && c.things[thing]?.solid && (box ? box[3]! : y + (size ?? c.things[thing]!.size)) > r.bottom - 8) say(`rooms/${id}: its ${thing} is too close to the bottom edge of the platform.`);
 		if (r.toTheTracks && r.kind !== 'home' && !before) say(`rooms/${id}: only home can have walls up to the tracks.`);
 		for (const wall of walls) {
 			const { thing, box } = wall;
@@ -266,10 +267,13 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 			// The fastest anything goes is about 9 in one step.
 			if (box.length !== 4 || box[2] - box[0] < 16 || box[3] - box[1] < 16) { say(`rooms/${id}: its ${thing} is too thin to keep anyone out. A box is its left, top, right and bottom.`); continue; }
 			if (r.kind !== 'car' && r.kind !== 'tunnel' && !r.toTheTracks && box[1] < r.top + 8) say(`rooms/${id}: its ${thing} is too close to the edge of the platform.`);
-			for (const x of r.doors ?? []) if (box[0] < x + 16 && box[2] > x - 16 && box[1] < r.top + 40) say(`rooms/${id}: its ${thing} shuts the door at ${x}.`);
+			for (const x of r.doors ?? []) if (box[0] < x + 16 && box[2] > x - 16 && (box[1] < r.top + 40 || box[3] > r.bottom - 14)) say(`rooms/${id}: its ${thing} shuts the door at ${x}.`);
 			for (const u of r.uses ?? []) if (together(u, wall) && inside(u, box, 4)) say(`rooms/${id}: she can't get to its ${u.does}, because its ${thing} is there.`);
 			for (const b of r.builds ?? []) if (inside(b, box, 4)) say(`rooms/${id}: she'd be standing in its ${thing} to build the ${b.id}.`);
 			if ([r.start, ...(r.nests?.at ?? [])].some((at) => at && inside(at, box, 8))) say(`rooms/${id}: its ${thing} is where she starts, or where a nest is.`);
+		}
+		if (stops) for (const door of r.doors ?? []) for (const edge of [r.top + 4, r.bottom - 1]) for (const u of [...(r.uses ?? []), ...(r.builds ?? []).map((b) => ({ ...b, does: `spot for the ${b.id}` }))]) {
+			if (Math.hypot(Math.max(0, Math.abs(u.x - door) - 13), u.y - edge) <= u.reach) say(`rooms/${id}: its ${u.does} is where she'd board at ${door}.`);
 		}
 		if (stops && r.doors?.length !== 2) say(`rooms/${id}: a ${r.kind} needs two doors, one into each car.`);
 		if (r.kind === 'home' || r.kind === 'stop') {

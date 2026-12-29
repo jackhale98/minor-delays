@@ -40,7 +40,7 @@ export const published: World = { home, lines, content: fightContent, drawn, not
 export const ridden = (all: Map<string, LineFolder>, from = home): Map<string, LineFolder> => new Map([...all].filter(([id]) => id === from.line));
 export const rideable = ridden(lines);
 /** The map on the wall at home: every line there is, and the ones you can ride. */
-export const mapOf = ({ home, lines, drawn, notes }: World) => system(drawn, ridden(lines, home), notes);
+export const mapOf = ({ home, lines, drawn, notes }: World) => system(drawn, ridden(lines, home), notes, ground, lines);
 export const map = mapOf(published);
 
 /** Names the numbers the whole game is played with, for trip reports. The build writes the same name in numbers.json. */
@@ -64,7 +64,7 @@ export function contentProblems({ home, lines, content, drawn, notes, switchboar
 		...checkKeeps(content, stations),
 		...checkCars(content, [...lines.keys()]),
 		...checkBeyond(content, stations),
-		...checkMap(drawn, ridden(lines, home), notes, ground),
+		...checkMap(drawn, ridden(lines, home), notes, ground, lines),
 		...checkSwitchboard(switchboards, content.enemies, [...lines.values()].map(({ line, switchboard }) => ({ name: line.name, order: switchboard })))
 	];
 }

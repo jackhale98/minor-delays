@@ -3,7 +3,7 @@
 	import type { Game } from './game.svelte.ts';
 	import Strip from './Strip.svelte';
 	let { game }: { game: Game } = $props();
-	let board = $state(0);
+	let board = $state(0), wide = $state(0);
 	const KETTLE = $derived(game.art.map.home!.frames.far!.rows.slice(0, 12));
 	const dash = $derived({ button: 'dash', name: 'Dash', wait: game.waits.dash } as const);
 	/** Whatever she's standing by has a button beside the others, wherever she is. With nothing to fight, it takes the place of the weapon's. */
@@ -19,11 +19,11 @@
 	const press = (e: PointerEvent, button: 'bait' | 'special' | 'dash' | 'use') => { e.preventDefault(); if (game.screen === 'play') game.controls.press(button); };
 </script>
 
-<div class="hud">
+<div class={['hud', game.low && 'low']} style:--sign="{wide}px">
 	{#if game.closed}
 		<div class="board"><p class="wide">Last train gone.{game.first ? ` First train ${game.first}` : ''}</p></div>
 	{:else if game.board.length}
-		<div class="board" bind:offsetHeight={board}><p class={['wide source', prizes.length && 'two']}><span>{#if prizes.length}<b class="won">{#each prizes as p (p.mark)}<b role="img" aria-label={p.says}>{#if p.growth}<i></i>{/if}{p.mark}</b>{/each}</b>{/if}{game.source}</span><Strip {game} /></p>{#each game.board as row (row.trip)}<p class={{ later: !row.here }}><b class="to"><i class={{ way: true, right: row.right }}></i>{row.to}{#if row.homeward}<Dots rows={KETTLE} label="Toward home" />{/if}</b><span>{row.when}</span><span>{row.here ? '' : row.load}</span><span>{row.cargo}</span></p>{/each}{#if game.cars.length}<p class="wide cars">{#each game.cars as car (car.at)}<span><b>{car.name}</b> {car.load}</span>{/each}</p>{/if}{#if game.safe && game.warning}<p class="wide trouble">{game.warning}</p>{/if}</div>
+		<div class="board" bind:offsetHeight={board} bind:offsetWidth={wide}><p class={['wide source', prizes.length && 'two']}><span>{#if prizes.length}<b class="won">{#each prizes as p (p.mark)}<b role="img" aria-label={p.says}>{#if p.growth}<i></i>{/if}{p.mark}</b>{/each}</b>{/if}{game.source}</span><Strip {game} /></p>{#each game.board as row (row.trip)}<p class={{ later: !row.here }}><b class="to"><b class={['track', row.right ? 'below' : 'above']}><i class={{ way: true, right: row.right }}></i></b>{row.to}{#if row.homeward}<Dots rows={KETTLE} label="Toward home" />{/if}</b><span>{row.when}</span><span>{row.here ? '' : row.load}</span><span>{row.cargo}</span></p>{#if row.trip === game.beside}<p class="wide cars">{#each game.cars as car (car.at)}<span><b>{car.name}</b> {car.load}</span>{/each}</p>{/if}{/each}{#if game.safe && game.warning}<p class="wide trouble">{game.warning}</p>{/if}</div>
 	{:else if game.title}
 		<div class={['top', game.boss && 'boss']}><p>{game.title}</p><div class="bar"><i style:width="{game.progress * 100}%"></i></div></div>
 	{/if}
@@ -62,6 +62,12 @@
 	.board .source{display:flex;justify-content:space-between;align-items:end;gap:1.2em;color:#8a9a94;font-size:max(12px,.85em)}
 	.board .to{display:flex;align-items:center;gap:.4em}
 	.way{width:.45em;height:.75em;background:currentColor;clip-path:polygon(100% 0,100% 100%,0 50%)}
+	/* Which edge it comes to: the platform's yellow line is over the arrow, or under it. */
+	.track{position:relative}
+	.track.above::before,.track.below::before{content:"";position:absolute;left:-.1em;right:-.1em;top:0;height:2px;background:#ffd23f}
+	.track.below::before{top:auto;bottom:0}
+	.track .way{display:block;height:.55em;margin-top:.2em}
+	.track.below .way{margin:0 0 .2em}
 	.way.right{clip-path:polygon(0 0,100% 50%,0 100%)}
 	/* Above where the times come from, in the empty corner by the strip, so the sign stays the size it was. */
 	.board .two{line-height:1.05}
@@ -69,6 +75,8 @@
 	.won i{display:inline-block;width:.55em;height:.55em;margin-right:.3em;background:var(--coral)}
 	.message{position:absolute;inset:35% 0 auto;width:fit-content;max-width:80%;margin:0 auto;padding:.05em .5em .15em;background:#04161bd9;text-align:center;text-wrap:balance;font:700 1.7em/1.1 "Pixelify Sans",sans-serif}
 	.hint{position:absolute;left:1em;right:14.2em;bottom:.8em;width:fit-content;max-width:26em;margin:0 auto;background:#04161bd9;padding:.35em .8em;text-align:center;text-wrap:balance}
+	/* It would be over the train and its doors, so it goes by her health, clear of the sign. */
+	.low .hint{top:3.2em;right:auto;bottom:auto;left:.5em;margin:0;max-width:clamp(6em,50% - var(--sign) / 2 - 1em,11em);text-align:left}
 	.plan{display:flex;align-items:baseline;gap:.7em}
 	.plan b,.plan span{color:var(--dim)}
 	.plan .enough{color:var(--amber)}

@@ -253,8 +253,10 @@ export class Shift {
 		if (run.phase !== 'boarding') return false;
 		if (!platformOf(run).ways.includes(train.direction) || !ahead(this.#track, this.here, train.direction, train.to).length) {
 			// It goes nowhere from this platform, so you're still on the platform.
-			Object.assign(run.fight!, { over: null });
-			run.fight!.player.y = run.fight!.top + 12;
+			const { fight } = run, { top, bottom, below } = fight!;
+			fight!.over = null;
+			fight!.player.y = below ? bottom - 12 : top + 12;
+			delete fight!.below;
 			run.phase = 'fight';
 			return false;
 		}

@@ -57,7 +57,7 @@ export function madeUp({ forks = false } = {}): { world: World; art: Art } {
 	copy(things, kept);
 	copy(art.things, kept);
 	content.keeps[MADE] = { name: 'the made thing', at: BELOW, thing: MADE };
-	for (const r of Object.values(rooms)) if (r.kind === 'home') r.things.push({ thing: MADE, x: 230, y: 160, has: MADE });
+	for (const r of Object.values(rooms)) if (r.kind === 'home') r.things.push({ thing: MADE, x: 230, y: 150, has: MADE });
 	// Another piece of home to put up, which brings something of its own.
 	const chalk = first(things, (id) => Object.values(rooms).some((r) => r.builds?.some((b) => b.chalk?.thing === id)));
 	copy(things, chalk, {}, PIECE); copy(art.things, chalk, {}, PIECE);
@@ -95,7 +95,8 @@ export function madeUp({ forks = false } = {}): { world: World; art: Art } {
 
 	// Two lines that meet at home. The one she rides has its cars drawn, and the other makes do with stand-ins.
 	const place = (from: string, to: string, open: boolean): Place => ({ id: from, from, to, open, madeOf: stretch.madeOf, wears: stretch.wears, twists: { [MADE]: 0.3 } });
-	lines.set(RIDDEN, line(RIDDEN, '#8A5A83', [[TOOL_AT, 0], [BELOW, 3], [HOME, 6], [ARENA, 9], [FAR, 14]], [[0, 1, 2, 3, 4]], [place(TOOL_AT, HOME, false), place(ARENA, FAR, true)]));
+	// The trains at the station with a place below are due in the same minute both ways.
+	lines.set(RIDDEN, line(RIDDEN, '#8A5A83', [[TOOL_AT, 0], [BELOW, 3], [HOME, 6], [ARENA, 9], [FAR, 16]], [[0, 1, 2, 3, 4]], [place(TOOL_AT, HOME, false), place(ARENA, FAR, true)]));
 	const stops: Stop[] = [['made-dock', 0], [HOME, 4], [ACROSS, 9], ...(forks ? [[BRANCH, 7] as Stop] : [])];
 	lines.set(OTHER, line(OTHER, '#1F7A78', stops, forks ? [[0, 1, 2], [0, 1, 3]] : [[0, 1, 2]], [place('made-dock', stops.at(-1)![0], false)]));
 	// Every line says what the new monster wears, as it would for any other.
@@ -105,13 +106,11 @@ export function madeUp({ forks = false } = {}): { world: World; art: Art } {
 	content.fleets[OTHER] = { numbers: [['0001', '0040']], source: fleet.source, ordinary: fleet.ordinary, each: 0, special: {}, own: {} };
 	for (const all of [art.places, art.rooms, art.trains, art.views, art.rides] as Record<string, unknown>[]) if (all[car]) all[carOf(RIDDEN)] = all[car];
 
-	// A line's map can leave its stations out while she rides it. She doesn't ride any of the published ones here, so they need them.
-	const drawn = structuredClone(published.drawn), named = (id: string) => Object.fromEntries(lines.get(id)!.line.stations.map(({ id, name, platforms }) => [id, { name, platforms }]));
-	for (const d of Object.values(drawn)) if (lines.has(d.id)) { d.stations ??= named(d.id); d.runs[0]!.stops ??= Object.keys(d.stations); }
-	const stem: [number, number, string][] = [[120, 100, 'made-dock'], [120, 130, HOME]];
+	// The published lines are still on the map, though she doesn't ride any of them here.
+	const drawn = structuredClone(published.drawn), stem: [number, number, string][] = [[120, 100, 'made-dock'], [120, 130, HOME]];
 	drawn[RIDDEN] = { id: RIDDEN, colors: ['#8a5a83', '#5c3b57', '#3a2537'], runs: [{ route: RIDDEN, path: [[60, 130, TOOL_AT], [120, 130, HOME], [180, 130, FAR]] }] };
 	drawn[OTHER] = {
-		id: OTHER, colors: ['#1f7a78', '#145250', '#0d3534'], stations: named(OTHER),
+		id: OTHER, colors: ['#1f7a78', '#145250', '#0d3534'],
 		runs: [{ route: OTHER, stops: ['made-dock', HOME, ACROSS], path: [...stem, [120, 165, ACROSS]] }, ...(forks ? [{ route: `${OTHER}-2`, stops: ['made-dock', HOME, BRANCH], path: [...stem, [150, 165, BRANCH] as [number, number, string]] }] : [])]
 	};
 	const switchboards = structuredClone(published.switchboards);

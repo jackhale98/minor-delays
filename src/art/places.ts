@@ -35,8 +35,7 @@ export interface Layout {
 }
 /** A long low patch of light on the floor: its middle, how wide the row of lamps over it is, and how far past them it reaches. */
 export interface Pool { x: number; y: number; wide: number; reach: number }
-/** With `tall`, only on a screen that shows more than the room. */
-export interface Stand { draw: string; x: number; y: number; tall?: boolean }
+export interface Stand { draw: string; x: number; y: number }
 /** What the light is like in a room that isn't the usual gray. */
 export interface Light {
 	/** Everything is lit, from one end to the other. */
@@ -244,7 +243,7 @@ export const lives = (camp: Camp, draw: string, so: Settled): boolean => camp.st
 export function settle(layout: Layout, camp: Camp, sheet: Record<string, Frame>, so: Settled): Layout {
 	const { dark = false } = so, there = (p: Partial<Camp['looks'][number]>) => by(p, so);
 	const here = camp.pieces.filter((p) => there(p) && (!p.across || layout.across !== undefined)), light = camp.lights.filter(there).at(-1), bright = !dark && !!light?.bright;
-	const stands = camp.stands.filter(there).flatMap(({ draw, x, y, tall, every = 0, to = x }) => Array.from({ length: every ? Math.floor((to - x) / every) + 1 : 1 }, (_, i) => ({ draw, x: x + i * every, y, ...(tall && { tall }) })));
+	const stands = camp.stands.filter(there).flatMap(({ draw, x, y, every = 0, to = x }) => Array.from({ length: every ? Math.floor((to - x) / every) + 1 : 1 }, (_, i) => ({ draw, x: x + i * every, y })));
 	return {
 		...layout, stands, light: { ...layout.light, on: !dark, bright }, working: dark ? [] : light?.working ?? [], pools: bright ? [] : camp.pools.filter((p) => there(p) && (!dark || p.always)).map(({ x, y, wide, reach }) => ({ x, y, wide, reach })),
 		looks: { ...layout.looks, ...Object.fromEntries(camp.looks.filter((l) => there(l) && (dark || !l.dark)).map((l) => [l.thing, l.draw])) },

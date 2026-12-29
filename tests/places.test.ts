@@ -58,8 +58,11 @@ describe('the cars', () => {
 });
 
 describe('the stations', () => {
-	test('a bench stands against the wall we look from, never by the tracks', () => {
-		for (const { bottom, things } of Object.values(fightContent.rooms)) for (const { thing, y } of things) if (thing === 'bench') expect(bottom - y).toBeLessThan(4);
+	test('a bench is down the middle of a platform, clear of both tracks, and against the wall we look from anywhere else', () => {
+		const benches = (tracks: boolean) => Object.values(fightContent.rooms).filter((r) => ['platform', 'stop', 'home', 'station'].includes(r.kind) === tracks).flatMap(({ top, bottom, things }) => things.filter((t) => t.thing === 'bench').map(({ y }) => [y - top, bottom - y]));
+		expect([benches(true).length, benches(false).length].every(Boolean)).toBe(true);
+		for (const [above, below] of benches(true)) expect(Math.min(above!, below!)).toBeGreaterThan(40);
+		for (const [, below] of benches(false)) expect(below).toBeLessThan(4);
 	});
 	const maverick = art.places['place-mvbcl']!, layouts = Object.values(art.rooms['place-mvbcl']!) as Layout[];
 	test('a station with drawings is lit differently from the dark, and carries on past both ends', () => {
@@ -144,7 +147,10 @@ describe('home before anyone lived there', () => {
 		const first = at('station'), on = at('home');
 		expect(first.then!.layout).toEqual(on.layout);
 		expect([first.bright, first.then!.bright, on.bright]).toEqual([false, false, false]);
-		expect(first.layout.stands!.length).toBeGreaterThan(5);
+		run.lit = [...stations];
+		const all = at('home');
+		expect(all.layout.stands!.length).toBeGreaterThan(on.layout.stands!.length);
+		expect(at('station').then!.layout).toEqual(all.layout);
 		run.lit = lit;
 	});
 	test('nothing she can use at home is in the dark, however few stations are lit', () => {

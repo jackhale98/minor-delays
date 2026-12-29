@@ -1,0 +1,39 @@
+# Lockers, standing on their own in the middle of the platform.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 1
+hides 13
+
+[whole]
+kkkkkkkkkkkkkkkkkkkkkkkkk
+kgggggggggggggggggggggggk
+kGGGGGGGGGGGGGGGGGGGGGGGk
+kkkkkkkkkkkkkkkkkkkkkkkkk
+kggggggggggnkggggggggggnk
+kgNNNNNNNNNnkgNNNNNNNNNnk
+kgNNNNNNNNNnkgNNNNNNNNNnk
+kgNNNNNNNNNnkgNNNNNNNNNnk
+kgNnnnnnnnNnkgNnnnnnnnNnk
+kgNNNNNNNNNnkgNNNNNNNNNnk
+kgNnnnnnnnNnkgNnnnnnnnNnk
+kgNNNNNNNNNnkgNNNNNNNNNnk
+kgNnnnnnnnNnkgNnnnnnnnNnk
+kgNNNNNNNNNnkgNNNNNNNNNnk
+kgNNNNNNNNNnkgNNNNNNNNNnk
+kgNNNNNNNNNnkgNNNNNNNNNnk
+kgNNNNNNNNNnkgNNNNNNNNNnk
+kgNNNNNNNkNnkgNNNNNNNkNnk
+kgNNNNNNNwNnkgNNNNNNNwNnk
+kgNNNNNNNkNnkgNNNNNNNkNnk
+kgNNNNNNNNNnkgNNNNNNNNNnk
+kgNNNNNNNNNnkgNNNNNNNNNnk
+kgNNNNNNNNNnkgNNNNNNNNNnk
+kgNNNNNNNNNnkgNNNNNNNNNnk
+kgNNNNNNNNNnkgNNNNNNNNNnk
+kgNNNNNNNNNnkgNNNNNNNNNnk
+kgNNNNNNNNNnkgNNNNNNNNNnk
+kgNNNNNNNNNnkgNNNNNNNNNnk
+kgNNNNNNNNNnkgNNNNNNNNNnk
+knnnnnnnnnnnknnnnnnnnnnnk
+kkkkkkkkkkkkkkkkkkkkkkkkk
+kk.....................kk

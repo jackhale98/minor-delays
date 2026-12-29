@@ -281,7 +281,7 @@ export interface Room {
 	top: number;
 	bottom: number;
 	things: Spot[];
-	/** Its walls run right up to the tracks, so the only way to the edge is at the doors. That's only for home, where she built the place around them. Anywhere else, nothing solid stands beside the tracks. */
+	/** Its walls run right up to the track along the top, so the only way to that edge is at the doors. That's only for home, where she built the place around them. Anywhere else, nothing solid stands beside the tracks. */
 	toTheTracks?: boolean;
 	/** At home: what it was like before she took it back. A new game starts there. */
 	before?: string;
@@ -297,7 +297,7 @@ export interface Room {
 	joins?: ({ enemy: string } & Found)[];
 	/** The growth to burn out in a station. There's one for each number in `from` that you're at least that many minutes from home, and they get tougher with each minute. */
 	nests?: { enemy: string; from: number[]; perMinute: number; /** Where they are, if they aren't just spread along the room. */ at?: { x: number; y: number }[]; /** Where the first one is instead, if the way down is where it would be. */ or?: { x: number; y: number } };
-	/** Where a train's doors line up with a platform. */
+	/** Where a train's doors line up with a platform. There's a track along each edge: trains toward the start of the line come to the top, and the rest to the bottom. */
 	doors?: number[];
 	/** There's a rail along the ceiling, and it holds. */
 	rail?: boolean;

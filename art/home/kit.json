@@ -16,9 +16,8 @@
     {"draw": "cable-room", "x": 345, "y": 103, "up": "workshop"},
     {"draw": "cable-booth", "x": 262, "y": 111, "up": "booth"},
     {"draw": "cable-tray", "x": -44, "y": 196, "every": 44, "to": 572, "lit": 1},
-    {"draw": "near-pipes", "x": -44, "y": 201, "every": 44, "to": 572, "tall": true},
-    {"draw": "near-crate", "x": 60, "y": 203, "tall": true, "lit": 1},
-    {"draw": "near-crate", "x": 392, "y": 203, "tall": true, "lit": 1},
+    {"draw": "crates", "x": 298, "y": 150, "lit": 1},
+    {"draw": "lockers", "x": 176, "y": 150, "lit": 3},
     {"draw": "bunk-bag", "x": 89, "y": 105, "up": "map-room"},
     {"draw": "bunk-blanket", "x": 90, "y": 106, "has": "blanket", "up": "map-room"},
     {"draw": "cat-bunk", "x": 86, "y": 108, "roam": 0},
@@ -30,11 +29,8 @@
     {"draw": "booth-fish", "x": 261, "y": 113, "has": "fish", "up": "booth"},
     {"draw": "fish", "x": 125, "y": 112, "has": "fish", "until": "booth"},
     {"draw": "cook", "x": 261, "y": 116, "lit": 2, "up": "booth"},
-    {"draw": "near-lockers", "x": 14, "y": 205, "lit": 3, "tall": true},
-    {"draw": "near-lockers", "x": 446, "y": 205, "lit": 3, "tall": true},
     {"draw": "mender", "x": 377, "y": 120, "lit": 4, "up": "workbench"},
-    {"draw": "planner", "x": 66, "y": 120, "lit": 6, "up": "map-room"},
-    {"draw": "near-coats", "x": 122, "y": 205, "lit": 6, "tall": true}
+    {"draw": "planner", "x": 66, "y": 120, "lit": 6, "up": "map-room"}
   ],
   "looks": [
     {"thing": "wall-map", "draw": "map-hung-paper"},
@@ -52,6 +48,7 @@
     {"thing": "workbench", "draw": "workbench-full", "lit": 5},
     {"thing": "cable-tray", "draw": "cable-tray-two", "lit": 3},
     {"thing": "cable-tray", "draw": "cable-tray-three", "lit": 7},
+    {"thing": "lockers", "draw": "lockers-coats", "lit": 6},
     {"thing": "light-switch", "draw": "light-switch-off", "lit": 0, "dark": true}
   ],
   "lights": [
