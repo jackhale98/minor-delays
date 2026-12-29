@@ -4,6 +4,8 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 29, 2026 | Each station gets a platform for each direction, with a quick way across. Changing lines works the same way. Home is split when the Orange Line comes | The owner's idea. With one track, two trains due together have to take turns, and at Aquarium that's a lot of them |
+| Dec 29, 2026 | Every piece is built for the finished game, and a permanent test adds one of everything | The owner asked. A check found that weapons and monsters go in from files alone, and a second line doesn't |
 | Dec 29, 2026 | Small changes don't need a separate reviewer, and reviews start from what the player should see and feel | The owner agreed. Reviewers caught code bugs, but the owner was the one finding what players notice |
 | Dec 29, 2026 | Tools are found, never handed over at home, and each one is at a different station from the first lock it opens. The rubber boots move to Wood Island, three stops past the deep water at Aquarium | The owner's idea. It's a Metroidvania: you see the lock, find the tool later and come back. The whole map can still be finished |
 | Dec 29, 2026 | Leaving the game doesn't hold the trains. A menu holds one that was due, and then the platform catches up as fast as it can without losing you a train. The sign says when it's live | After a break, the platform stayed behind the real trains until you boarded, so a wait could go up instead of down |
