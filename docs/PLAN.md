@@ -40,7 +40,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 **This is made, and isn't in the game yet:**
 
 - *Being tried:* a switchboard to play while you wait for a train. It's rough, and only the test page has it.
-- *Waiting for its turn:* the Orange Line. Its stations, facts and timetable are in the repository, and you can't ride it. Two Green Line streets are drawn.
+- *Waiting for its turn:* the Orange Line. Its stations, facts and timetable are in the repository, and what each stop does is [in this plan](#what-youd-recognize-at-each-orange-line-station). You can't ride it. Two Green Line streets are drawn.
 
 **Next, in this order:**
 
@@ -157,6 +157,43 @@ The rest turns up:
 - **The cat rides the trains.** *Suggested:* it's always in one real car, and it's the same car for everybody. It moves a few times a day at most, when trains come and go. If its car stops by you, it's at a window, and on that car's button. Ride with it on three different days and the next time you get home it comes too. After that it's on the bench, on the rug or by the fish. When the MBTA doesn't give car numbers, it's on about one of the timetable's trains in eight.
 - **The shelf goes up once you've read something,** and fills as you read.
 - *Suggested:* most of it is only for living with. The kettle, the blanket and the cat could each do one small thing, such as a cup of tea before you set off.
+
+#### A room for each line
+
+One room holds what the Blue Line sends home, and it's full. So home grows as she opens lines, and each line's things go in its own room. The owner's idea.
+
+**It has to be somewhere you'd want to be at every step.** The owner's rule: nothing should look as if it's been thrown in.
+
+- **A room is drawn finished, then taken apart.** It's checked empty, about half done and complete, and it has to look arranged each time.
+- **She builds a corner, and what she finds finishes it.** The table is there before the first chairs are. The corner uses the same chalk and price as the pieces above.
+- **At most twelve things to a room.** Flat things hang in the passages, where the hooks and rails are up from the start.
+- **If its room isn't open, a thing waits in its box by the door.** For the Blue Line's, that's by the tent.
+- **Tools, weapons, tapes and pages don't take up floor.** Tools hang over the workbench on outlines painted there from the start, tapes share a crate, and pages are on the shelf.
+- **Each room has one thing to use.** The list says what.
+
+A room for each line is agreed, and so is what each Orange Line stop sends home. The rest is *suggested, not agreed.* Home is at State, Downtown Crossing and Park Street, joined on foot, so you change lines where the real trains do. Get off at any of the three and you're home. A trip starts from the room its line runs through, on that station's real trains. Tapping a room on the wall map takes you there. A new platform has to be won first, like State on the first night. The MBTA once [looked into](https://en.wikipedia.org/wiki/Downtown_Crossing_station) a walkway from State to Downtown Crossing, so she digs it. The Winter Street Concourse to Park Street is real.
+
+| Room | Corner | Starts with | What's found finishes it |
+| --- | --- | --- | --- |
+| **The workplace**. State, Blue Line. Map, workbench, fare machine, shelf and booth. You start every trip here. | The booth |  | Kettle (Government Center), Flower boxes (Wood Island), Fish (Aquarium) |
+|  | The two rooms |  | Horse blanket (Suffolk Downs), Fairground bear (Wonderland), String of bulbs (Maverick) |
+|  | The platform |  | Clock (Orient Heights), Bell (Bowdoin), Rug (Airport), Beach chair (Beachmont), Beach umbrella (Revere Beach), Cat (one of the trains) |
+| **The gallery**. The long passage at State. Hooks and picture rails are up from the start, so the gaps look like they’re waiting. | On the walls |  | Reading sign (Oak Grove), Framed drawings (Tufts Medical Center), Painting (Green Street), Hubcaps (Community College), Crossing light (Roxbury Crossing), Mural (Jackson Square), Ox yoke, for coats (North Station), Steam whistle (Chinatown) |
+| **The living room**. State, Orange Line. The signal cabin. It shows which Orange Line stops are lit, and which still have something to find. | The long table | Boards on trestles | Eight banquet chairs (Malden Center), Pushcart (Haymarket), Floor lamp (Wellington) |
+|  | The music | A carpet | Piano (Massachusetts Avenue), Car radio (Assembly), Bus seats (Ruggles), Crash test dummy (Sullivan Square) |
+|  | The garden | A planter and a work light | Orange tree (Forest Hills), Escalator steps (Downtown Crossing), Frog (Stony Brook), Fan (Back Bay) |
+| **Main street**. Downtown Crossing, Red Line. A coat rack from one of the old stores. Change what she wears. | The shop window | A store window, lit up again | Mushrooms (Broadway), Model of a tower (Charles/MGH), Time capsule (Andrew) |
+|  | The newsstand | A counter and an awning | Out-of-town papers (Harvard), Library cart (JFK/UMass), Bench (Savin Hill), Umbrella stand (Wollaston) |
+|  | The lane | Polished boards, the length of the room | Bowling pins (South Station), Railroad signal (Davis), Track bumper (Braintree) |
+| **The covered walk**. The Winter Street Concourse. | Overhead |  | Neon tubes (Alewife), Chimes (Kendall/MIT), Lanterns (Shawmut) |
+|  | On the walls |  | Lost gloves (Porter), Tiles (Central), The estimate, framed (Ashmont), Two presidents (Quincy Center), Vines (North Quincy), The gate (Quincy Adams) |
+| **The square**. Park Street, Green Line. The control room, with every line on one board. There’s a real backup one at this station. | The yard | A fence and some grass | The cow (Washington Street), Rowboat (Rockport), Windmill (Hull), Piece of footbridge (Longwood) |
+|  | The lounge | A rug and a lamp | Couch (Griggs Street), Hotel trunks (Beaconsfield), Telescope (Summit Avenue) |
+|  | Lost property | A counter under the arch | Baseball caps (Blandford Street), Painted signs (Amory Street), Crate (Museum of Fine Arts), Lion’s head (Gilman Square), Weathervane (Mission Park) |
+| **The kitchen**. An old trolley, parked at Park Street. One thing to eat before you go. It helps for one trip. | The trolley |  | The trolley (Mattapan), Cedar table (Cedar Grove), Freight car door (Butler), Millstone (Milton), Stepladder (Valley Road), Flag (Capen Street) |
+|  | The food |  | Cocoa (Central Avenue), Pot of pho (Fields Corner), Marshmallow (Union Square), Stove (Framingham), Cookies (Whitman), Ice cream freezer (Needham Junction) |
+
+Every Blue, Orange, Red and Mattapan stop you ride to sends one thing home. On the Green Line, Commuter Rail and the ferries, 16 stops do. The others have powers, tickets, tapes and shortcuts, as in [Beyond the stations](#beyond-the-stations).
 
 Home can move when more lines open. `content/home.json` says where it is, a save keeps its lit stations when it changes, and nothing in the workbench, the map or the people belongs to State. The walls are cut from a Blue Line car, so home on another line needs its own drawing of them.
 
@@ -364,7 +401,7 @@ Seven subway stations are on two lines, and State is one of them. The Blue and R
 - **Both trains can be in at once,** on time. With one track they have to take turns.
 - **Every sign shows both directions,** and which side each train is on. It gives where each train's going and the kettle for home, never "inbound" or "outbound".
 - **There's one of everything.** One fight, one tent, one page to read, and one way down.
-- **Home has both tracks too.** Its Orange Line platform is added when that line comes.
+- **Home has both tracks too.** Each line that opens gets [a room of its own](#a-room-for-each-line), with its platform.
 
 The owner wants changing lines to be slick. *Suggested, not agreed:*
 
@@ -449,6 +486,43 @@ The facts are already in Stand Clear's passport. How each one plays is a proposa
 | Beachmont | The line once had a stop called Ocean Pier just up the track, probably to compete with a rival railroad | Boardwalk planks that give way |
 | Revere Beach | An open trench by the beach | Sand, and a tide that comes in and out |
 | Wonderland | An amusement park stood here from 1906 to 1911 | A dark fairground. Final boss of the line |
+
+### What you'd recognize at each Orange Line station
+
+The owner likes these. None are built. Each fact was read on the page it links to.
+
+| Station | Real feature | In the fight | Goes home |
+| --- | --- | --- | --- |
+| Oak Grove | [The line was meant to go on to Reading. In 2013 a sign here still marked the platform for it](https://en.wikipedia.org/wiki/Oak_Grove_station) | The sign says the Reading train is due. It’s right about once a fight. | The sign |
+| Malden Center | [The old depot was sold for $1,000 in 1958 and became a banquet hall](https://en.wikipedia.org/wiki/Malden_Center_station) | A banquet’s laid down the middle of the platform. Growth can’t walk past it, so it’s one long line of bait. | Eight banquet chairs |
+| Wellington | [Built on the 40-acre site of the old Wellington Dump](https://en.wikipedia.org/wiki/Wellington_station_(MBTA)) | Heaps to hide behind. Shoot one apart and there’s something in it, sometimes growth. | A floor lamp |
+| Assembly | [A Ford plant stood where Assembly Square is now](https://en.wikipedia.org/wiki/Assembly_station) | The assembly line’s running. Growth comes down it in pieces and gets put together at the far end, if you let it. | A car radio, with music on it |
+| Sullivan Square | [The third track here is kept only for testing and maintenance](https://en.wikipedia.org/wiki/Sullivan_Square_station) | They’re still testing. A train goes through flat out and shakes the whole platform. | The crash test dummy who was on it |
+| Community College | [It sits under Interstate 93, which is two decks high here](https://en.wikipedia.org/wiki/Community_College_station) | Things fall off the highway. Watch for the shadow. | Hubcaps for the wall |
+| North Station | [Early trains had to be pulled across Causeway Street by oxen. It was a city rule](https://en.wikipedia.org/wiki/North_Station) | A team of growth is hauling a train car across the platform, very slowly. It’s good cover until it gets there. | The yoke, to hang coats on |
+| Haymarket | [The Haymarket Pushcart Association goes back to 1820. The market still runs on Fridays and Saturdays](https://en.wikipedia.org/wiki/Haymarket_(Boston)) | Pushcarts. Shove one and it rolls until it hits something. | A pushcart |
+| Downtown Crossing | [By 1991 its 1914 wooden escalator was said to be the oldest still working in the world](https://en.wikipedia.org/wiki/Downtown_Crossing_station) | It’s still working. Growth rides down it until you jam it. | A few of the wooden steps, as a shelf |
+| Chinatown | [A 20,000-pound steam locomotive sculpture, Farewell to Steam, once stood on the platform](https://en.wikipedia.org/wiki/Chinatown_station_(MBTA)) | It’s back, and it’s got steam up. Stand behind it, but not when it whistles. | The whistle |
+| Tufts Medical Center | [It was started in 1968 for a line down the middle of a highway. No train came until 1987](https://en.wikipedia.org/wiki/Tufts_Medical_Center_station) | Half of it was never wired. Growth’s weaker in there, and you can’t see it. | The drawings, framed |
+| Back Bay | [Diesel fumes collect here, and fixing the fans has been a job for years](https://en.wikipedia.org/wiki/Back_Bay_station) | The fans have been fixed. When they’re on, rivets and spit all drift the same way. | A fan |
+| Massachusetts Avenue | [The station before it was named for the Chickering piano factory nearby](https://en.wikipedia.org/wiki/Massachusetts_Avenue_station) | There’s a grand piano. Hit a key and the note shoves everything back. | The piano. Somebody at home plays |
+| Ruggles | [The busway was rebuilt in concrete in 1988 because buses had worn out the asphalt](https://en.wikipedia.org/wiki/Ruggles_station) | The floor’s gone soft. Stand in one place too long and it’s got you by the boots. | A row of bus seats |
+| Roxbury Crossing | [In 1897 the railroad was lifted onto stone to get rid of the dangerous street crossings](https://en.wikipedia.org/wiki/Roxbury_Crossing_station) | The crossing gates are back. A bell goes, and they cut the platform in two. | A crossing light |
+| Jackson Square | [Interstate 95 was going to run through here. It was canceled in 1972, after the land had been cleared](https://en.wikipedia.org/wiki/Jackson_Square_station) | The widest platform on the line, with nothing on it. Growth sees you from the far end. | Leftover mural paint, for one wall |
+| Stony Brook | [There was a real Stony Brook. It was moved to the other side of the tracks in the early 1880s](https://en.wikipedia.org/wiki/Stony_Brook_station_(MBTA)) | It’s moved back. It runs across the platform, and not always in the same place. | A frog |
+| Green Street | [Art galleries have been run inside the station since 1998](https://en.wikipedia.org/wiki/Green_Street_station) | Some of the paintings blink. | A painting that doesn’t |
+| Forest Hills | [The 1987 station was designed to look like a greenhouse](https://en.wikipedia.org/wiki/Forest_Hills_station_(MBTA)) | It’s very much a greenhouse. Hit the glass and a pane comes down on whatever’s under it. | An orange tree |
+
+**The boss is the Reading Express, at Oak Grove.** Community College has [a whole platform](https://en.wikipedia.org/wiki/Community_College_station) for express trains to Reading that never ran. Now one's running, and it isn't stopping. A polite voice announces what it's about to do, and halfway through it starts lying.
+
+**What the line adds to buy:**
+
+- **Track hammer** (fare cards). A third weapon. It comes down where a dash ends, so you choose where to stop before you set off.
+- **Three improvements for it** (fare cards). A longer handle, a second swing, and one that rings the floor so everything near it stumbles.
+- **Steel toes** (tickets). Nothing shoves you.
+- **Expired monthly pass** (tickets). The first ride of a trip pays one more power.
+- **Second hard hat** (tickets). The first thing dropped on you each ride doesn’t hurt.
+- **Break room and signal cabin** (fare cards). Two more pieces of headquarters, over by the Orange Line platform.
 
 ### Station books
 
