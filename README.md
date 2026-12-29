@@ -6,6 +6,8 @@ A pixel-art roguelite played on real Boston trains. The departure board shows tr
 
 **[Play it](https://delays.standclear.org/)** in a browser, on a phone held sideways, a tablet or a computer. It isn't finished. You can ride the whole Blue Line, and [the plan](docs/PLAN.md#where-it-is-now) says what's in and what's next.
 
+When a trip ends, the game sends a report of how it went, to help balance it: weapon, powers, stops and what did the damage. It doesn't say who played or on what, and there's a switch on the pause screen to turn it off.
+
 ## Run it yourself
 
 It needs Node 22.18 or newer.
@@ -15,7 +17,7 @@ npm ci
 npm run dev
 ```
 
-The front page is at `/` and the game is at `/play/`. [CLAUDE.md](CLAUDE.md) says where everything is, and has the other commands.
+The front page is at `/` and the game is at `/play/`. A copy you run yourself doesn't send trip reports anywhere. [CLAUDE.md](CLAUDE.md) says where everything is, and has the other commands.
 
 ## Read more
 

@@ -657,12 +657,14 @@ The game is at `delays.standclear.org`. Cloudflare publishes it straight from th
 - **Saves go in D1,** in a database of the game's own, as Stand Clear does it. KV can hand back an old save for a minute after a new one, and it includes a fiftieth of the writes. A finished Blue Line is about 4 KB, and all 300 stations would be about 27 KB, or 4 KB zipped.
 - **Playing on two devices never loses anything.** What's lit, read, found and opened only ever grows, so two saves can be added together. Money can't be, so before sync the purse has to keep what was earned and what was spent, and not only what's left.
 - **Until launch, saves can change shape freely.** From launch on, an old save always opens.
-- **Shift reports.** Every finished shift already makes a short report: weapon, powers offered and taken, what cost health, how far it got. The bots make the same ones. Sending them is separate from accounts, so it can start before sync does:
-  - One report per shift, with no account, name, device or exact time in it, and a switch in the settings to turn it off.
-  - A Worker stores it in Cloudflare's Analytics Engine, which [includes 100,000 a day free](https://developers.cloudflare.com/analytics/analytics-engine/pricing/) and doesn't use the database allowance. It [keeps three months](https://developers.cloudflare.com/analytics/analytics-engine/limits/), so save a summary for each version of the numbers.
+- **Trip reports.** When a trip ends, the game sends a short report: weapon, powers offered and taken, what cost health, what was bought, how far it got and how it ended. The bots make the same ones. It has nothing to do with accounts:
+  - One report per trip, with no account, name, device or time of day in it. A switch on the pause screen turns it off, and it starts off for anyone whose browser asks not to be tracked.
+  - A small server (`server/`) checks each one and puts it in a database of its own, `minor-delays-reports`. It turns away anything that isn't an id, a number or a yes or no, and keeps 5,000 a day at most. Cloudflare's Analytics Engine would have been simpler, but it throws everything away after three months.
+  - The test page and a branch's own link never add any. A trip that ends without a signal is sent the next time.
+  - Every change to the numbers has its own name in the reports, so before and after aren't mixed.
   - Compare how often a power is taken when it's offered, not how often it's taken. Compare weapons at the same distance and kind of shift, because better players pick differently.
   - Players show what's too strong. They don't show what's fun, and small numbers of them don't show much.
-- **Limits.** Pages allows about [100 GB of traffic a month](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). With the game kept under 2 MB, that's roughly 50,000 first visits. Pages also isn't meant for running a business, so a paid version would move to Cloudflare.
+- **Limits.** Cloudflare doesn't charge for files or count them, so only reports, and later saves, use the account's allowance. The owner's other apps share it.
 
 ## Decisions still open
 

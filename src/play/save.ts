@@ -11,6 +11,8 @@ export interface Save {
 	/** Hints that have done their job. */
 	seen: string[];
 	quiet: boolean;
+	/** Whether to send a report of each trip. Off to begin with for anyone whose browser says not to. */
+	reports: boolean;
 	/** The trip you're on, as it was at the last lit platform. */
 	camp: Camp | null;
 	/** The stations whose page she's found and read. They're on the shelf at home. */
@@ -30,7 +32,7 @@ export interface Save {
 const KEY = 'minor-delays.save';
 /** Where the ?test page keeps its own, so it never touches the real one. */
 export const TRY = `${KEY}.try`;
-const fresh = (): Save => ({ version: 2, lit: [], weapon: '', seen: [], quiet: false, camp: null, read: [], has: [], met: {}, tools: [], tool: null, opened: [], purse: { cents: 0, tickets: {} }, owns: null, skips: null });
+const fresh = (): Save => ({ version: 2, lit: [], weapon: '', seen: [], quiet: false, reports: !(globalThis.navigator as { globalPrivacyControl?: boolean } | undefined)?.globalPrivacyControl, camp: null, read: [], has: [], met: {}, tools: [], tool: null, opened: [], purse: { cents: 0, tickets: {} }, owns: null, skips: null });
 
 /** The device's storage. Some browsers block it, and then this one forgets everything when the page closes. */
 export function deviceStore(): Store {
@@ -56,6 +58,7 @@ export function load(store: Pick<Store, 'getItem'>, key = KEY): Save {
 		save.opened = [...new Set(words(old.opened))];
 		save.tool = save.tools.find((id) => id === old.tool) ?? null;
 		save.quiet = old.quiet === true;
+		if (typeof old.reports === 'boolean') save.reports = old.reports;
 		const whole = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) > 0;
 		if (whole(old.purse?.cents)) save.purse.cents = old.purse.cents;
 		for (const [zone, n] of Object.entries(old.purse?.tickets ?? {})) if (whole(n)) save.purse.tickets[zone] = n;

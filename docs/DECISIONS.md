@@ -11,6 +11,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 | Dec 29, 2026 | Lines can get harder one after another, and the Blue Line gets harder as other lines are lit. Difficulty still belongs to the station, and is the same for everybody at the same point | The owner's idea. Players will have far more to fight with by then |
 | Dec 29, 2026 | You own everything you buy at the fare machine, and take five things on each trip | The owner agreed. Extra health and the like add up, and every line sells more |
 | Dec 29, 2026 | Headquarters is built piece by piece. The big pieces cost fare cards, priced like upgrades, and trips don't pay any more for it | The owner's idea. It makes more sense in the story than having it all when the lights come on. If money came in fast enough for both, upgrades would be too easy |
+| Dec 29, 2026 | The game sends an anonymous report of each trip, kept in a database of its own | The owner asked, now that the site is on Cloudflare. It shows which weapons and powers are too strong or never picked. A switch turns it off |
 | Dec 29, 2026 | Anything she can use puts a filled-in button beside Dash, in a fight or not | The owner kept missing the small ones in the corner, such as the one for the stairs |
 | Dec 29, 2026 | The game doesn't zoom, and its words can't be highlighted | The owner asked. Both are easy to do by accident in a fight |
 | Dec 29, 2026 | When a station gets its place to explore, everything to find there moves into it and is part of how it's built | The owner asked for it to be remembered. Items on a platform are only there until then |
@@ -127,5 +128,4 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 - Changing lines. The owner wants it to be slick. The plan suggests running through the real passage to catch a real train on the other line.
 - The 12 Blue Line station ideas: which should change?
 - Whether the after-hours shift is in the Blue Line version or comes later.
-- Collecting shift reports from players, to balance the game as it grows. Suggested: anonymous, kept apart from accounts, with a switch to turn it off. The plan says how.
 - A trademark check on the name before release.

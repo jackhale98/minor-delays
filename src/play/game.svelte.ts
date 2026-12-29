@@ -1,5 +1,6 @@
 import type { Art } from '../art/check.ts';
 import { art } from '../art/index.ts';
+import { balanceOf } from '../content/fight.ts';
 import { mapOf, published, type World } from '../content/index.ts';
 import type { StationFacts } from '../content/types.ts';
 import { Scene, type TrainHere } from '../drawing/scene.ts';
@@ -9,6 +10,7 @@ import { fromWater } from '../rules/surroundings.ts';
 import { across, atGap } from '../rules/cars.ts';
 import { atPlatform, dashes, leaving, placeAt, safe, STEP, overrun } from '../rules/fight.ts';
 import { gift } from '../rules/hits.ts';
+import { report } from '../rules/report.ts';
 import { Shift, type Step } from '../rules/shift.ts';
 import { byZone, cargo, type Found, kept, leftIn, pocket, type Purse } from '../rules/finds.ts';
 import { affords, armed, buy, type Sale, shelf, takes } from '../rules/shop.ts';
@@ -26,6 +28,7 @@ import { type Going, Soundtrack } from './music.ts';
 import { PlatformTrains, twins } from './platform.ts';
 import { type Dot, dots, due, type FeedState, Railway, Subway } from './railway.ts';
 import { aboard, dayOut } from './rider.ts';
+import { Reports } from './reports.ts';
 import { canKeep, deviceStore, keep, load, type Save, TRY } from './save.ts';
 import { Sounds } from './sound.ts';
 import { lamps, Switches } from './switches.ts';
@@ -110,6 +113,8 @@ export class Game extends Made {
 	/** Set by the page, so a controller can work its buttons. */
 	onmenu: ((choice: Choice) => void) | null = null;
 	readonly #store = deviceStore();
+	/** The ?test page sends none. */
+	readonly #reports = testing() ? null : new Reports(this.#store);
 	readonly #stations = this.line.stations.map((s) => s.id);
 	readonly #railway: Railway;
 	/** The lines the map has asked about, home's among them, and all of them together. */
@@ -244,6 +249,7 @@ export class Game extends Made {
 		const second = setInterval(() => this.#second(), 1000);
 		void this.#railway.look(Date.now()).then(() => this.#second());
 		this.#lookForNew();
+		if (this.save.reports) void this.#reports?.send();
 		if (!this.#wake()) this.begin();
 		this.#second();
 		// The music waits until everything on the first screen is here and drawn.
@@ -990,6 +996,8 @@ export class Game extends Made {
 		}
 		this.#listen();
 	}
+	/** Whether to send a report of each trip. */
+	tell(): void { this.save.reports = !this.save.reports; this.#keep(); if (!this.save.reports) this.#reports?.forget(); }
 	hush(): void { this.save.quiet = !this.save.quiet; this.#keep(); this.#listen(); if (!this.save.quiet) this.#music.load(); }
 	/** Back home with nothing started. */
 	quit(): void { this.begin(); this.#second(); this.#offerNew(); }
@@ -1091,6 +1099,7 @@ export class Game extends Made {
 		this.save.has = [...new Set([...this.save.has, ...home])];
 		this.save.purse = pocket(this.content, $state.snapshot(this.save.purse), left);
 		this.#keep();
+		if (this.save.reports) this.#reports?.add(report(run, balanceOf(this.content, this.#folder.places)));
 		this.ended = { home: run.end === 'home', left: run.stops > 0 || !(this.#waiting || run.fight!.kind === 'station'), dark: !run.lit.includes(this.home), trains: run.kind !== 'owl' || !!run.train, stops: run.stops, killed: run.killed, cleared: run.cleared.map((id) => this.#name(id)), kept: [...this.#haul(left), ...this.#things(home)], lost: left.length < run.found.length || run.carrying.length > this.#shift!.brought.length };
 		this.#stop('end');
 		// In time for when she's back on the platform.
