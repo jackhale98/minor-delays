@@ -1,5 +1,6 @@
 # The shelf with nothing on it but the guidebook to this station, lying open on top. That one is there from the first night.
 # foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+# glint: the same, at the moment the book catches the light, until she's read it.
 
 foot 2
 hides 16
@@ -13,6 +14,62 @@ hides 16
 ......kUUwMMMMwkwMMMMwUUk.........
 ......kUUwwwwwwkwwwwwwUUk.........
 ......kUUUUUUwwkwwUUUUUUk.........
+......kiiiiiiiUUUiiiiiiik.........
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kcccccccccccccccccccccccccccccccBk
+kcCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCBk
+kcCkkkkkkkkkkkkkkkkkkkkkkkkkkkkCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCccccccccccccccccccccccccccccCBk
+kcCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCBk
+kcCkkkkkkkkkkkkkkkkkkkkkkkkkkkkCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCccccccccccccccccccccccccccccCBk
+kcCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCBk
+kcCkkkkkkkkkkkkkkkkkkkkkkkkkkkkCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCbbbbbbbbbbbbbbbbbbbbbbbbbbbbCBk
+kcCccccccccccccccccccccccccccccCBk
+kcCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCBk
+kcCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCBk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+.kkkk........................kkkk.
+
+[glint]
+...........kkk...kkk..............
+........kkkwwwkkkwwwkkk...........
+......kkUwwwwwwkwwwwwwUkk.........
+......kUUwwwwwwkwwwwwwUUk.........
+......kwwwwwwwwkwwwwwwUUk.........
+......kUUwwwwwwkwwwwwwUUk.........
+......kUUwwwwwwkwwwwwwUUk.........
+......kUUUUUUwwwwwUUUUUwk.........
 ......kiiiiiiiUUUiiiiiiik.........
 kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
 kcccccccccccccccccccccccccccccccBk

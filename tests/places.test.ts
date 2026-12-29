@@ -77,19 +77,27 @@ describe('the stations', () => {
 		const { home, lit } = run;
 		for (const id of Object.keys(art.rooms).filter((id) => run.stations.includes(id))) {
 			run.home = run.stations.indexOf(id);
-			let before = art.rooms[id]!.platform as Layout;
+			const plain = (art.rooms[id]!.home ?? art.rooms[id]!.platform) as Layout, people = (l: Layout) => l.stands!.filter((s) => art.things[s.draw]!.notes.only?.[0] === 'lit').length;
+			let before: Layout = { ...plain, stands: [] };
 			const moved: number[] = [];
 			for (let n = 0; n < run.stations.length; n++) {
 				run.lit = run.stations.filter((other) => other !== id).slice(0, n);
 				const on = at(id, 'home')!, off = at(id)!;
 				expect(on.layout.also!.slice(0, before.also?.length)).toEqual(before.also ?? []);
-				expect([on.bright, off.bright, off.layout.also, off.layout.bays]).toEqual([true, false, on.layout.also, on.layout.bays]);
+				expect([off.bright, off.layout.also, off.layout.bays, off.layout.working]).toEqual([false, on.layout.also, on.layout.bays, []]);
+				expect([on.layout.light!.on, off.layout.light!.on]).toEqual([true, false]);
+				// They turn up one at a time, and hide in the dark.
+				expect([0, 1]).toContain(people(on.layout) - people(before));
+				expect(off.layout.stands).toEqual(on.layout.stands!.filter((s) => art.things[s.draw]!.notes.only?.[0] !== 'lit'));
+				expect(on.bright || on.layout.pools!.length > 1).toBe(true);
 				for (const { draw, y } of on.layout.also!) expect(y + on.sheet[draw]!.rows.length).toBeLessThanOrEqual(180);
 				before = on.layout;
 				moved.push(on.layout.also!.length);
 			}
-			// With no platform across the tracks, all that turns up by itself is what's chalked on the floor. The rest is found.
-			expect(new Set(moved).size).toBeGreaterThan(before.across === undefined ? 1 : 2);
+			expect(people(before)).toBeGreaterThan(3);
+			expect(dress(art, { kind: 'home', width: before.width } as Where, run)!.bright).toBe(true);
+			// Some of it needs a platform across the tracks to be on.
+			expect(new Set(moved).size).toBeGreaterThan(before.across === undefined ? 0 : 2);
 			// Only a station with a platform across the tracks has anybody on it.
 			expect(before.also!.some((p) => p.draw === 'tent')).toBe(before.across !== undefined);
 		}
@@ -111,7 +119,7 @@ test('a layout is only used for the plan it was drawn for', () => {
 });
 
 describe('home before anyone lived there', () => {
-	const home = Object.values(fightContent.rooms).find((r) => r.kind === 'home')!, before = fightContent.rooms[home.before!], kit = art.rooms['place-state']!, sheet = art.places['place-state']!, station = kit.station as Layout, platform = kit.platform as Layout;
+	const home = Object.values(fightContent.rooms).find((r) => r.kind === 'home')!, before = fightContent.rooms[home.before!], kit = art.rooms['place-state']!, sheet = art.places['place-state']!, station = kit.station as Layout, platform = kit.home as Layout;
 	test('it\'s the same room, with nothing in it that anyone brought', () => {
 		const brought = ['wall-map', 'workbench', 'fare-machine', 'book-shelf', 'kettle'];
 		expect([before!.width, before!.top, before!.bottom]).toEqual([home.width, home.top, home.bottom]);
@@ -125,6 +133,23 @@ describe('home before anyone lived there', () => {
 		expect(Buffer.from(dark.pixels).equals(Buffer.from(was.pixels))).toBe(false);
 		expect(station.looks!['light-switch']).toBe('light-switch-off');
 		expect(station.lit!['light-switch']).toBe('light-switch');
+	});
+	test('the lights come on to the room she\'s about to be in', () => {
+		const { run } = start(), at = (kind: string) => dress(art, { kind, width: home.width } as Where, run)!, lit = run.lit;
+		run.at = run.home = run.stations.indexOf('place-state');
+		run.lit = [];
+		const first = at('station'), on = at('home');
+		expect(first.then!.layout).toEqual(on.layout);
+		expect([first.bright, first.then!.bright, on.bright]).toEqual([false, false, false]);
+		expect(first.layout.stands!.length).toBeGreaterThan(5);
+		run.lit = lit;
+	});
+	test('nothing she can use at home is in the dark, however few stations are lit', () => {
+		const { run } = start();
+		run.at = run.home = run.stations.indexOf('place-state');
+		run.lit = [];
+		const { sheet, layout } = dress(art, { kind: 'home', width: home.width } as Where, run)!, { lamps } = paint(sheet as typeof drawings, layout);
+		for (const u of home.uses!) expect(Math.min(...lamps.map((l) => Math.hypot(l.x - u.x, l.y - u.y) / l.reach)), u.does).toBeLessThan(1);
 	});
 	test('a layout is only used for the plan it was drawn for', () => {
 		const { run } = start(), here = (width: number) => dress(art, { kind: 'station', width } as Where, Object.assign(run, { at: run.stations.indexOf('place-state') }));

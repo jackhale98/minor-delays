@@ -1,6 +1,8 @@
 # Whoever is on the radio in the booth, cut off where the counter starts.
 # foot: how far above the floor it is. rise: it has no shadow.
+# only lit: they hide when the lights are out.
 
+only lit
 foot -22
 rise 1
 

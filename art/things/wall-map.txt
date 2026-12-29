@@ -1,4 +1,4 @@
-# The map at home: a board of bulbs on two legs, one for every station. There aren't many lit yet. "wall-map-lit" has more of them on.
+# The map at home: a board of bulbs on two legs, one for every station. There aren't many lit yet.
 # foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
 
 foot 2

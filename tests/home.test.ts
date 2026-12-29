@@ -7,7 +7,7 @@ import { did, f, run, start, STILL, OPEN } from './rules.ts';
 const [ID, HOME] = Object.entries(fightContent.rooms).find(([, r]) => r.kind === 'home')!;
 const at = (does: string) => { const { x, y } = HOME.uses!.find((u) => u.does === does)!; return { x, y }; };
 /** Somebody's home from everywhere that has a tool, so there's one to pick up. */
-const home = () => start(undefined, { lights: true, lit: [start().here, ...Object.values(fightContent.tools).flatMap((t) => t.from ?? [])] });
+const home = (more: { seed?: number; has?: string[] } = {}) => start(undefined, { ...more, lights: true, lit: [start().here, ...Object.values(fightContent.tools).flatMap((t) => t.from ?? [])] });
 const to = (s: ReturnType<typeof home>, does: string) => { Object.assign(f(s).player, at(does)); return s; };
 
 describe('home', () => {
@@ -36,11 +36,26 @@ describe('home', () => {
 			expect(s.near?.does, does).toBe(does);
 		}
 	});
-	test('the edge of the platform is clear from end to end', () => {
-		const s = home();
-		Object.assign(f(s).player, { x: 12, y: HOME.top });
-		run(s, 9, { x: 1, y: 0 });
-		expect(f(s).player.x).toBeGreaterThan(HOME.width - 20);
+	test('and so it can with everything brought back, wherever the cat is', () => {
+		const roams = new Set<number | null>();
+		for (let seed = 1; seed < 14; seed++) for (const { does, x, y } of [...HOME.uses!, ...HOME.doors!.map((x) => ({ does: 'door', x, y: HOME.top + 3 }))]) for (const from of [20, 440]) {
+			const s = home({ seed, has: Object.keys(fightContent.keeps) }), p = f(s).player;
+			roams.add(f(s).roam);
+			Object.assign(p, { x: from, y: 136 });
+			run(s, 7, () => ({ x: Math.abs(x - p.x) < 2 ? 0 : Math.sign(x - p.x), y: 0 }));
+			run(s, 2, () => ({ x: 0, y: Math.abs(y - p.y) < 2 ? 0 : Math.sign(y - p.y) }));
+			if (does === 'door') expect(p.y, `${seed}, ${x}`).toBeLessThan(HOME.top + 6); else expect(s.near?.does, `${seed}, from ${from}`).toBe(does);
+		}
+		expect(roams.size).toBe(HOME.roams!.length);
+	});
+	test('the front of the platform is clear from end to end, and so is the edge at the doors', () => {
+		for (const [from, to, y] of [[12, HOME.width - 20, HOME.bottom - 4], [125, 162, HOME.top + 3], [310, 339, HOME.top + 3]] as const) {
+			const s = home();
+			Object.assign(f(s).player, { x: from, y });
+			run(s, 9, () => ({ x: f(s).player.x < to ? 1 : 0, y: 0 }));
+			expect(f(s).player.x).toBeGreaterThan(to - 1);
+			expect(Math.abs(f(s).player.y - y)).toBeLessThan(2);
+		}
 	});
 	test('the switch leaves her where she is', () => {
 		const s = to(home(), 'lights'), { x, y } = f(s).player;
@@ -123,11 +138,11 @@ describe('home', () => {
 describe('a home is checked', () => {
 	const broken = (spoil: (r: typeof HOME) => void) => { const c = structuredClone(fightContent); spoil(c.rooms[ID]!); return checkFight(c, REAL).join('\n'); };
 	test('it needs one of each thing to do', () => {
-		for (const does of ['map', 'weapons', 'lights', 'books', 'read'] as const) expect(broken((r) => { r.uses = r.uses!.filter((u) => u.does !== does); })).toContain(`exactly one spot for ${does}`);
+		for (const does of ['map', 'weapons', 'machine', 'lights', 'books', 'tool'] as const) expect(broken((r) => { r.uses = r.uses!.filter((u) => u.does !== does); })).toContain(`exactly one spot for ${does}`);
 		expect(broken((r) => r.uses!.push({ ...r.uses![0]! }))).toContain('exactly one spot for map');
 	});
 	test('it\'s the size of the platform', () => expect(broken((r) => { r.width += 20; })).toContain('size of the platform'));
 	test('you can get to everything', () => expect(broken((r) => { r.uses![0]!.y = 20; })).toContain('can\'t get to its map'));
-	test('nothing stands by the tracks', () => expect(broken((r) => { r.things[0]!.y = 80; })).toContain('too close to the edge'));
+	test('nothing stands by the tracks', () => expect(broken((r) => { r.things.find((t) => t.thing === 'shut-passage')!.y = 70; })).toContain('too close to the edge'));
 	test('only a home has things to do', () => expect(broken((r) => { r.kind = 'car'; })).toContain('only a home or a stop has things to do'));
 });

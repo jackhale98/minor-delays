@@ -1,0 +1,18 @@
+# The cat, asleep on her sleeping bag. It is cat-rug.txt, higher up.
+# foot: how far above the floor it is. rise: it lies on something, so it has no shadow.
+
+foot -9
+rise 1
+
+[whole]
+......kkkkkkkk.....
+....kkooOooOookk...
+..kkoOooOooOoooOk..
+.kooooOooOooooOook.
+.kkokkooooooooooOok
+kookoOkkooooooOoook
+koooooookooooookook
+kokkokkokooOookowwk
+.koowwoookkkkoowwk.
+..kkkkkkkooooookk..
+.........kkkkkk....

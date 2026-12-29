@@ -13,9 +13,9 @@ import { ROOM } from './view.ts';
 export interface Where { kind: RoomKind; width: number; top: number; bottom: number; open: boolean; /** The station's name, for its sign. */ name: string; /** The line's color. */ color: string; doors: number[]; /** How many stations' pages she's read, which are on the shelf at home. */ read?: number; /** In a car: what's riding in it, from keeps/. */ rider?: string; /** Beyond a station: what its rooms are made of, and the ways out of this one. `end` is the room at the end of it. */ theme?: string; ways?: Opening[]; end?: boolean }
 /** Drawings from art/things/scraps.txt, by name. */
 export type Scraps = Record<string, Frame>;
-export interface Painted { image: HTMLCanvasElement; /** How it looks once the station runs again. */ lit: HTMLCanvasElement | null; above: string; below: string; /** Lamps that still work in the dark. */ lamps: Lamp[]; /** What stands clear of the water on the floor: the track in a tunnel. */ over: HTMLCanvasElement | null; /** Where its left edge is in the room. */ from: number; /** The color of the dark, if it isn't the usual one. */ night?: string }
+export interface Painted { image: HTMLCanvasElement; /** How it looks once the station runs again. */ lit: HTMLCanvasElement | null; /** The lamps there are by then, if it isn't lit all over. */ then?: Lamp[] | null; above: string; below: string; /** Lamps that still work in the dark. */ lamps: Lamp[]; /** What stands clear of the water on the floor: the track in a tunnel. */ over: HTMLCanvasElement | null; /** Where its left edge is in the room. */ from: number; /** The color of the dark, if it isn't the usual one. */ night?: string }
 /** The drawings a room is made of, and the order they stand in. */
-export interface Dress { sheet: Record<string, Frame>; layout: Layout; shades: Shades; /** The lights are on here already. */ bright?: boolean; /** Daylight, if there is any. */ sun?: Sun | null }
+export interface Dress { sheet: Record<string, Frame>; layout: Layout; shades: Shades; /** The lights are on here already. */ bright?: boolean; /** How it'll be when the lights come on, if that isn't the same room with all of them on. */ then?: Dress; /** Daylight, if there is any. */ sun?: Sun | null }
 
 const DARK = { ink: '#04161b', deep: '#0c2830', wall: '#17414c', edge: '#2a6674', floor: '#20404a', brass: '#d6b24a' };
 
@@ -146,14 +146,14 @@ export function picture({ pixels, width, height }: Composed): [HTMLCanvasElement
 	return [image, g];
 }
 /** A room strung together from its place's own drawings. It's painted while you're playing, so it makes only the pictures it needs. */
-function dressed(w: Where, palette: Palette, { sheet, layout, shades, bright, sun }: Dress): Painted {
-	const make = (lit: boolean) => {
+function dressed(w: Where, palette: Palette, dress: Dress): Painted {
+	const make = ({ sheet, layout, shades, sun }: Dress, lit: boolean) => {
 		const c = compose(sheet, layout, palette, shades, lit, ROOM, w.top, sun), [image, g] = picture(c), name = sheet.sign?.notes.name;
 		if (name) for (const s of layout.also ?? []) if (s.draw === 'sign') letter(g, w.name, s.x - c.from + Number(name[0]), s.y + Number(name[1]), palette[lit ? 'w' : 'M']!);
 		return { image, lamps: c.lamps, from: c.from };
 	};
-	const { image, lamps, from } = make(!!bright);
-	return { image, lit: w.kind === 'station' || w.end ? make(true).image : null, lamps, over: null, from, night: palette[layout.light?.night ?? ''], above: w.kind === 'car' ? palette.j! : palette.K!, below: w.kind === 'car' ? palette.K! : palette.j! };
+	const { layout, bright, then } = dress, { image, lamps, from } = make(dress, !!bright), later = w.kind === 'station' || w.end ? make(then ?? dress, !then || !!then.bright) : null;
+	return { image, lit: later?.image ?? null, then: then && !then.bright ? later?.lamps : null, lamps, over: null, from, night: palette[layout.light?.night ?? ''], above: w.kind === 'car' ? palette.j! : palette.K!, below: w.kind === 'car' ? palette.K! : palette.j! };
 }
 
 export function paintRoom(w: Where, palette: Palette, dress?: Dress | null, scraps: Scraps = {}): Painted {

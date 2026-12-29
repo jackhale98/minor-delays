@@ -81,7 +81,6 @@
 	{:else if game.screen === 'books'}
 		<section>
 			<h2>Books</h2>
-			{#if !game.shelf.length}<p>Nothing on the shelf yet.</p>{/if}
 			<div class="row">
 				{#each game.shelf as { id, name } (id)}<button class="go alt" onclick={() => game.open(id)}>{name}</button>{/each}
 				<button class="go" onclick={() => game.resume()}>Back</button>

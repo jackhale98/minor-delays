@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { Bot } from '../src/bots/bot.ts';
-import { fightContent } from '../src/content/index.ts';
+import { checkFight } from '../src/content/fight.ts';
+import { fightContent, REAL } from '../src/content/index.ts';
 import type { Box } from '../src/rules/content.ts';
 import { STEP } from '../src/rules/fight.ts';
 import { bring, spawn, wave } from '../src/rules/growth.ts';
@@ -208,4 +209,31 @@ test.each([RIVET, COIL])('a bot with a %s fights around walls without getting st
 		}
 		expect(killed, `${seed}`).toBeGreaterThan(6);
 	}
+});
+
+describe('walls are checked', () => {
+	const [ID, HOME] = Object.entries(fightContent.rooms).find(([, r]) => r.kind === 'home')!, STOP = Object.keys(fightContent.rooms).find((id) => fightContent.rooms[id]!.kind === 'stop')!, was = HOME.before!;
+	const broken = (id: string, spoil: (r: typeof HOME) => void) => { const c = structuredClone(content); spoil(c.rooms[id]!); return checkFight(c, REAL).join('\n'); };
+	const at = (box: Box) => ({ thing: 'wall', x: (box[0] + box[2]) / 2, y: box[3] - 2, box });
+	test('they only run up to the tracks at home, and only because its file says so', () => {
+		expect(HOME.toTheTracks).toBe(true);
+		expect(broken(ID, () => {})).toBe('');
+		expect(broken(ID, (r) => { delete r.toTheTracks; })).toContain('too close to the edge of the platform');
+		expect(broken(STOP, (r) => { r.things.push(at([200, 60, 260, 100])); })).toContain('too close to the edge of the platform');
+		expect(broken(STOP, (r) => { r.toTheTracks = true; r.things.push(at([200, 60, 260, 100])); })).toContain('only home can have walls up to the tracks');
+		expect(broken(ID, (r) => { r.things.push({ thing: 'wire-hook', x: 137, y: 80 }, { thing: 'column', x: 320, y: 76 }); })).toContain('its column is too close to the edge');
+	});
+	test('they keep clear of the doors, of what she uses and of each other\'s way out', () => {
+		expect(broken(ID, (r) => { r.things.push(at([100, 66, 140, 90])); })).toContain('shuts the door');
+		const { x, y } = HOME.uses![0]!;
+		expect(broken(ID, (r) => { r.things.push(at([x - 20, y - 20, x + 20, y + 20])); })).toContain(`can't get to its ${HOME.uses![0]!.does}`);
+	});
+	test('they\'re thick enough that nothing gets through, and the right way round', () => {
+		expect(broken(ID, (r) => { r.things.push(at([200, 140, 260, 146])); })).toContain('too thin');
+		expect(broken(ID, (r) => { r.things.push(at([260, 130, 200, 150])); })).toContain('too thin');
+		expect(broken(ID, (r) => { r.things.push({ ...at([200, 130, 260, 150]), thing: 'rubber-boots' }); })).toContain('isn\'t solid');
+	});
+	test('home before she took it back has the same ones, or she could be left standing in one', () => {
+		expect(broken(was, (r) => { r.things = r.things.filter((t) => !t.box); })).toContain('walls');
+	});
 });

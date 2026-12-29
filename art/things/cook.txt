@@ -1,6 +1,8 @@
 # The cook, seeing to the kettle. Faces right.
 # foot: rows below the spot they stand on. They are about as tall as the Track Walker.
+# only lit: they hide when the lights are out.
 
+only lit
 foot 1
 
 [whole]
