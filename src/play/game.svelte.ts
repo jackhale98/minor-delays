@@ -528,7 +528,11 @@ export class Game {
 		return trains.busy ? 0 : next ? Math.max(0, next.at - now - trains.takes(next) * 1e3 - GRACE) : Infinity;
 	}
 	/** Makes up the time a menu held, as far as it can without losing a train that was due while it was up. */
-	#catchUp(): void { if (this.#clock.lag(this.#now)) this.#clock.give(this.#spare()); }
+	#catchUp(): void {
+		if (this.#clock.lag(this.#now) && !(this.#beyond && this.#due(this.#platformNow).some((r) => r.trip === this.#promised))) this.#clock.give(this.#spare());
+	}
+	/** The train a menu held while she was beyond a station. It stays as far off as it was, because she still has to climb up to it. */
+	#promised: string | null = null;
 	/** What time it'll be on the platform once the menu that's up is closed. */
 	get #after(): number { return this.#platformNow + Math.min(this.#clock.lag(this.#now), this.#spare()); }
 	/** Whether the platform isn't on real time, after a skip or a menu. */
@@ -760,7 +764,14 @@ export class Game {
 	pause(): void { if (this.screen === 'play') this.#stop(this.#trial ? 'trial' : 'paused'); }
 	/** Whether there's nothing to get ready for: she's at home, or the fight's hardly begun. */
 	get easy(): boolean { return this.safe || this.#shift!.run.fight!.time < 1; }
-	resume(): void { this.#clock.close(this.#now); this.#owed = 0; this.screen = 'play'; this.#listen(); this.#ask(); this.#offerNew(); }
+	resume(): void {
+		this.#clock.close(this.#now);
+		const now = this.#platformNow, next = this.#beyond ? this.#due(now)[0] : undefined;
+		this.#promised = next && next.at - now < this.#clock.lag(this.#now) ? next.trip : null;
+		// So the sign has the new times at once.
+		this.#rowsAt = -Infinity;
+		this.#owed = 0; this.screen = 'play'; this.#listen(); this.#ask(); this.#offerNew();
+	}
 	/** Looks at the map another way. */
 	look(at: () => void): void { const { up } = this.map; at(); if (this.map.up !== up) this.#settle(); this.#second(); }
 	/** Steps back from a line to the whole map, or from that to the platform. One button does both, so a double tap only does the first. */

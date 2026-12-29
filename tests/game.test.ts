@@ -349,7 +349,11 @@ describe('beyond a station', () => {
 		const held = await soon(40);
 		game.pause(); await wait(60); game.resume(); await wait(1.2);
 		expect(game.board[0]!.trip).toBe(held);
+		// As far off as it was, so there's still time to climb up.
 		expect(seconds(game)).toBeGreaterThan(30);
+		// Once that one's gone, the rest aren't held as well.
+		await until(() => { still(game); return !game.adrift; }, 90);
+		expect(game.board.map((r) => r.trip)).not.toContain(held);
 	});
 	test('closing the page down there opens it on the platform, with the door she opened still open', async () => {
 		const game = await down(), door = `${BELOW}/a+b`, { room } = peek(game).fight!, [way] = Object.entries(fightContent.beyond[BELOW]!.rooms[room]!).find(([, d]) => d.to && !d.by)!, key = way === 'left' ? 'KeyA' : 'KeyD';
@@ -1169,16 +1173,20 @@ describe('the map at home', () => {
 		expect(game.feed).toBe('timetable');
 		expect(game.ways).toHaveLength(2);
 	});
-	test('its board has the next train each way, the same as the platform\'s', async () => {
+	test('its board has the next train each way, the same as on the platform she goes back to', async () => {
 		feed = morning;
 		const game = await open(EVENING);
 		await goTo(game, 'map');
 		await wait(1);
-		const platform = game.board.map(({ to, when }) => ({ to, when }));
 		game.use(); closeUp(game);
-		await wait(60);
-		for (const way of game.ways) expect(platform).toContainEqual(way);
-		expect(new Set(game.ways.map((w) => w.to)).size).toBe(game.ways.length);
+		await wait(50);
+		const { ways } = game;
+		game.resume();
+		await wait(0.1);
+		const platform = game.board.map(({ to, when }) => ({ to, when }));
+		for (const way of ways) expect(platform).toContainEqual(way);
+		expect(ways).toHaveLength(2);
+		expect(new Set(ways.map((w) => w.to)).size).toBe(ways.length);
 	});
 	test('after the last train it says when the first one is', async () => {
 		const game = await atMap(NIGHT);
