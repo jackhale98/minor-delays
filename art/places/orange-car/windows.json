@@ -23,6 +23,6 @@
   "hours": {
     "day": {"sky": "view-sky", "row": 13, "lit": true, "day": true, "dark": 0},
     "dusk": {"sky": "view-sky", "row": 13, "lit": true, "day": false, "tone": {"N": "O", "g": "a", "m": "a", "M": "o"}, "dark": 0.7},
-    "night": {"sky": "view-stars", "row": 13, "lit": false, "day": false}
+    "night": {"sky": "view-stars", "row": 13, "lit": false, "day": false, "moon": {"draw": "view-moon", "x": 149, "y": 5}}
   }
 }
