@@ -120,6 +120,8 @@ State, for now, so the game grows outward from the middle of the city. You walk 
 
 **It starts bare, and you furnish it with what you find.** The owner's idea. The night you take it back there's a platform, a bench, the switch, a paper map and a workbench with nothing on it. Everything that makes it somewhere to live turns up out on the lines, and you carry it home.
 
+**She builds the rest herself, as she goes.** The owner's idea, being built. Winning the station back gives her a platform, lights and a paper map on the wall. Chalk on the floor shows where the next piece goes. What she can't do without is free: the workbench, the fare machine and the shelf come with the first cards, ticket and paper. The booth, the map room and the workshop cost fare cards, about what an upgrade does, so money brought home is a choice. Trips don't pay any more for it. What's found out on the line is always free.
+
 - **People come home when their station's lit,** with their tents and their washing. That's how it works now, and it stays.
 - **Things are found, one at each station.** Light it and there's something to pick up: on the platform, or in the place below it once there is one. Ride home and it's in its place at State. Go down first and it's back where you found it, so nothing's ever lost for good.
 - **It belongs to where it was.** *Suggested,* for the Blue Line:
@@ -236,6 +238,8 @@ What should keep it from being a chore, also suggested:
 - Farther out pays more and is harder. A stop gives a power only the first time each trip, so there are usually none on the way home.
 - What you buy changes how you play wherever it can. A second dash is better than 5% more damage.
 - It ends. The Blue Line has a set list of things to buy, and most of it is bought by the time the line is lit. Each new line brings its own list, and growth to match.
+- **Weapons add choice, and things from the fare machine add up,** so only the second kind has a limit. You keep everything you buy, and take five things from the fare machine on each trip. The owner agreed. It comes in with the Orange Line.
+- *Suggested,* for each new line, more of it the longer the line: a weapon with three upgrades, about $25. Two or three pieces for headquarters, about $20. Two or three things for tickets. Something for home at each station and a tool, both found.
 - The bots can count how many shifts it takes. The 20 are for someone middling who spends as they go.
 
 Getting stronger is what should put the far end within reach.
@@ -245,6 +249,14 @@ Sources: the MBTA's [Commuter Rail zones](https://www.mbta.com/fares/commuter-ra
 ### How hard it gets
 
 **Difficulty belongs to the station, never to the player.** The farther from home, the harder, and it's the same for everyone. No station is locked: a train to Wonderland leaves from home on the first night, and anyone can try it. The owner's idea.
+
+**Lines get harder as you light more of them, and so does the Blue Line.** The owner's idea. By the third line you have far more to fight with than on the first night, and the old one shouldn't be a stroll. *Suggested:*
+
+- **What changes is who turns up.** Growth from a line you've opened spreads to the others, with its twists. That's more fun than the same ones taking longer to go down.
+- **It steps up once for each line you light,** never while you're partway through one, and somebody tells you when you're next home.
+- **It pays more too,** so there's a reason to go back.
+- **Lit stations stay lit and safe.** Nothing you've won is taken back.
+- **It's still the same for everybody at the same point.** Nothing gets harder because you're doing well.
 
 **It isn't meant to be easy with nothing.** The owner wants it in the spirit of Hades: a new character loses, brings something home, and gets farther next time. The far end is for a character you've built up.
 
