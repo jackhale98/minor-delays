@@ -1,6 +1,6 @@
 import type { Art } from '../art/check.ts';
 import { beside, Course } from '../rules/arena.ts';
-import type { ArenaPart } from '../rules/content.ts';
+import type { ArenaPart, Gate } from '../rules/content.ts';
 import type { ArenaHere, Fight, Growth, Run } from '../rules/state.ts';
 import { TILT } from '../rules/surroundings.ts';
 import { block, type Canvas, dice } from './paint.ts';
@@ -81,17 +81,29 @@ export class Arena {
 		// Worn along the middle, and scuffed all over.
 		for (let far = 0; far < c.length; far += 1.1) { const { x, y } = beside(c, far, (roll() + roll() - 1) * (half - 4)); block(g, palette[roll() < 0.7 ? 'B' : 'k']!, x, y, roll() < 0.4 ? 2 : 1, 1); }
 		const posts = Math.round(c.length / 18);
-		for (const off of [-half - 2, half + 2]) for (let k = 0; k < posts; k++) { const { x, y } = beside(c, k / posts * c.length, off); block(g, palette.k!, x, y, 2, 1); block(g, palette.M!, x, y - 3, 1, 3); block(g, palette.w!, x, y - 4, 2, 1); }
+		for (const off of [-half - 2, half + 2]) {
+			for (let far = 0; far < c.length; far += 0.5) { const { x, y } = beside(c, far, off); block(g, palette.k!, x, y - 4, 1, 1); }
+			for (let k = 0; k < posts; k++) { const { x, y } = beside(c, k / posts * c.length, off); block(g, palette.k!, x - 1, y - 4, 3, 5); block(g, palette.M!, x, y - 4, 1, 4); }
+			for (let far = 0; far < c.length; far += 0.5) { const { x, y } = beside(c, far, off); block(g, palette.w!, x, y - 5, 1, 1); }
+		}
 		this.#laid.set(part, image);
 		return image;
 	}
 	/** Dirt jumping on the track for as far ahead of a pack as it warns. */
-	#shakes(fight: Fight, { part, told }: ArenaHere & { part: Part<'laps'> }): void {
-		const { g, art: { palette } } = this, c = Course.of(part.around), ahead = part.speed * part.warns, tick = Math.floor(fight.time * 12), roll = dice(`shake${this.calm ? 0 : tick}`);
-		for (const e of fight.growth) if (e.lap && e.stun <= 0) for (let n = 0; n < 7; n++) {
-			const far = roll() ** 1.5 * ahead, { x, y } = beside(c, e.lap.far + (far + 8) * part.way, (roll() - 0.5) * part.wide), high = this.calm ? 0 : roll() * 4 * (1 - far / ahead);
-			block(g, palette[told ? 'a' : 'c']!, x, y - high, 1, 1);
+	#shakes(fight: Fight, { part, told, gate, going }: ArenaHere & { part: Part<'laps'> }): void {
+		const { g, art: { palette } } = this, c = Course.of(part.around), ahead = part.speed * part.warns, tick = Math.floor(fight.time * 12), roll = dice(`shake${this.calm ? 0 : tick}`), rings = !!part.gate && gate > part.gate.holds - part.warns, shut = part.gate && going && gate < part.gate.holds ? c.near(part.gate).far : null;
+		for (const e of fight.growth) if (e.lap && e.stun <= 0 && (!e.lap.held || rings)) for (let n = 0; n < 7; n++) {
+			const far = roll() ** 1.5 * ahead + 8, { x, y } = beside(c, e.lap.far + far * part.way, (roll() - 0.5) * part.wide), high = this.calm ? 0 : roll() * 4 * (1 - far / ahead);
+			// It only goes as far as a gate that's shut, until that's about to open.
+			if (shut === null || rings || c.wrap((shut - e.lap.far) * part.way) > far) block(g, palette[told ? 'a' : 'c']!, x, y - high, 1, 1);
 		}
+	}
+	/** The gate, and a lamp at each end of it that blinks when it's about to open. */
+	#gate({ gate: { thing, x, y, holds }, warns }: { gate: Gate; warns: number }, { gate, going }: ArenaHere, time: number): HTMLCanvasElement {
+		const { g, art: { palette } } = this, open = going < 1 || gate >= holds, { image } = this.sprites.still('things', thing, open ? 'open' : 'whole', false), left = Math.round(x - image.width / 2), top = Math.round(y) + 3 - image.height, on = open || (gate > holds - warns && (this.calm || Math.floor(time * 6) % 2 === 0));
+		g.drawImage(image, left, top);
+		for (const at of [left + 2, left + image.width - 7]) { block(g, palette.k!, at, top - 6, 5, 7); block(g, palette[on ? 'l' : 'A']!, at + 1, top - 5, 3, 4); if (on) block(g, palette.a!, at + 1, top - 2, 3, 1); }
+		return image;
 	}
 
 	/** A belt: ribs and arrows that move the way it does, as fast as it does, a rail along each side, and a comb where it goes under the floor. */
@@ -144,7 +156,10 @@ export class Arena {
 	/** What stands on the floor, and how far down the room it is. */
 	standing(run: Run, fight: Fight): [number, () => void][] {
 		return fight.arena.flatMap((here): [number, () => void][] => {
-			if (is(here, 'laps')) return fight.growth.filter((e) => e.down && e.stun > 0).map((e) => [e.y + 0.5, () => this.#dazed(e, fight.time)]);
+			if (is(here, 'laps')) {
+				const { gate, warns } = here.part;
+				return [...fight.growth.filter((e) => e.down && e.stun > 0).map((e): [number, () => void] => [e.y + 0.5, () => this.#dazed(e, fight.time)]), ...(gate ? [[gate.y, () => this.behind(run, gate, this.#gate({ gate, warns }, here, fight.time))] as [number, () => void]] : [])];
+			}
 			if (is(here, 'carries')) { const [l, t, r, b] = here.part.box; return [t, b].flatMap((y) => ([[l, 1], [r, -1]] as const).map(([x, into]): [number, () => void] => [y + 1, () => this.#handrail(x, y + 1, into)])); }
 			if (!is(here, 'circles')) return [];
 			const car = this.#runs(here, fight.width).find((r) => r.y > fight.top), y = Math.round(here.part.around[3] + here.part.wide / 2 / TILT), high = this.art.things[here.part.thing]!.frames.whole!.rows.length;
@@ -155,7 +170,7 @@ export class Arena {
 	lights(fight: Fight): [number, number, number][] {
 		return fight.arena.flatMap((here): [number, number, number][] => {
 			if (is(here, 'carries')) { const [l, t, r, b] = here.part.box, n = Math.ceil((r - l) / 34); return Array.from({ length: n + 1 }, (_, i): [number, number, number] => [l + (r - l) * i / n, (t + b) / 2, i % n ? 27 : 34]); }
-			if (is(here, 'laps')) { const c = Course.of(here.part.around), n = Math.round(c.length / 38); return Array.from({ length: n }, (_, i): [number, number, number] => { const { x, y } = c.at(i / n * c.length); return [x, y, 22]; }); }
+			if (is(here, 'laps')) { const c = Course.of(here.part.around), n = Math.round(c.length / 38); return Array.from({ length: n }, (_, i): [number, number, number] => { const { x, y } = c.at(i / n * c.length); return [x, y, 22]; }).concat(here.part.gate ? [[here.part.gate.x, here.part.gate.y - 24, 46]] : []); }
 			if (!is(here, 'circles')) return [];
 			const { part, at } = here, c = Course.of(part.around), ahead = part.speed * part.warns, on = this.#runs(here, fight.width).flatMap(({ x, y }) => [-1, -0.33, 0.33, 1].map((k): [number, number, number] => [x + k * part.long * 0.4, y - 26, 42]));
 			return here.going < 1 ? on : [...on, ...Array.from({ length: 9 }, (_, i) => c.at(at + (part.long / 2 + i * (ahead - part.long / 2) / 8) * part.way)).map((o, i): [number, number, number] => [o.x, o.y, 40 - i * 2])];

@@ -325,8 +325,10 @@ export type ArenaPart =
 	| { do: 'circles'; thing: string; around: Box; way: 1 | -1; speed: number; long: number; wide: number; warns: number; damage: number; flings: number; harm: number; heels: number; slows: number }
 	/** A belt in the floor carries whatever's on it to one end, right when `way` is 1. She can stand still on it, so she can fire. Growth that comes off the end needs `trips` seconds to find its feet. */
 	| { do: 'carries'; box: Box; way: 1 | -1; speed: number; trips: number }
-	/** Growth runs laps on a track `wide` across, in a pack, and not at her. Whatever's in the way trips it, and it's in the way of the ones behind: that does `damage`, and it's `down` for so many seconds. A hit trips it too. Every `peels` seconds one that's passing her leaves the track, and goes for her for `loose` seconds. She can hear them `warns` seconds off, if she's on it. */
-	| { do: 'laps'; around: Box; way: 1 | -1; speed: number; wide: number; warns: number; damage: number; down: number; peels: number; loose: number };
+	/** Growth runs laps on a track `wide` across, in a pack, and not at her. Whatever's in the way trips it, and it's in the way of the ones behind: that does `damage`, and it's `down` for so many seconds. A hit trips it too. One that goes over with a nest straight ahead of it, within `flings`, goes on into it and does the nest `harm`. Every `peels` seconds one that's passing her leaves the track, and goes for her for `loose` seconds. She can hear them `warns` seconds off, if she's on it. */
+	| { do: 'laps'; around: Box; way: 1 | -1; speed: number; wide: number; warns: number; damage: number; down: number; flings: number; harm: number; peels: number; loose: number; gate?: Gate };
+/** Something across a track, seen from the front, so it's where the track comes toward you. Growth stops at it, and once some's been waiting for `holds` seconds it opens for all of it. It rings `warns` seconds before. */
+export interface Gate { thing: string; x: number; y: number; holds: number }
 
 export type Worth =
 	/** Money, in cents. It's from `from` to `to`, and `to` goes up by `perMinute` for each minute from home. */

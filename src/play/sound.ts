@@ -71,6 +71,8 @@ export class Sounds {
 		across: () => { for (let i = 0; i < 7; i++) this.#tone(66 + (i % 2) * 14, 40, 0.32, 'triangle', 0.08 * Math.sin((i + 1) / 8 * Math.PI), i * 0.28); this.#tone(1500, 900, 1.1, 'sawtooth', 0.008, 1.3); },
 		// Two strokes on a gong under the floor of it.
 		gong: () => { for (const t of [0, 0.26]) { this.#tone(1180, 1170, 0.5, 'triangle', 0.09, t); this.#tone(2790, 2760, 0.22, 'triangle', 0.035, t); } },
+		// A row of steel doors, all at once.
+		latch: () => { this.#tone(240, 60, 0.16, 'square', 0.06); this.#tone(900, 260, 0.07, 'sawtooth', 0.03); this.#tone(130, 45, 0.3, 'triangle', 0.13, 0.03); },
 		// Feet on dirt, getting nearer.
 		drum: () => { for (let i = 0; i < 14; i++) this.#tone(92 + (i % 3) * 16, 48, 0.09, 'triangle', 0.04 + i * 0.007, i * 0.11 + (i % 3 === 2 ? 0.04 : 0)); },
 		win: () => this.#notes([390, 520, 660, 780])

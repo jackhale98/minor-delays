@@ -331,7 +331,7 @@ describe('growth that runs laps', () => {
 	test('it goes round and round, whichever way it\'s meant to, and doesn\'t come at her', () => {
 		const all = alone(), { s, here, c } = all, e = runner(all, 40);
 		let gone = 0, was = 40;
-		run(s, c.length / here.part.speed * 1.2, (t) => { const { far, off } = c.near(e), by = c.wrap((far - was) * here.part.way); gone += by > c.length / 2 ? by - c.length : by; was = far; expect(off).toBeLessThan(here.part.wide / 2 + 3); return busy(t); });
+		run(s, c.length / here.part.speed * 1.2 + (here.part.gate?.holds ?? 0), (t) => { const { far, off } = c.near(e), by = c.wrap((far - was) * here.part.way); gone += by > c.length / 2 ? by - c.length : by; was = far; expect(off).toBeLessThan(here.part.wide / 2 + 3); return busy(t); });
 		expect(gone).toBeGreaterThan(c.length * 0.9);
 		expect(s.run.health).toBe(s.run.full);
 	});
@@ -368,10 +368,47 @@ describe('growth that runs laps', () => {
 		expect(e.health).toBe(49);
 		expect(here.part.down).toBeGreaterThan(0.6);
 	});
+	/** A gate that's shut, the only nest somewhere else, and her out of the way. */
+	const gated = () => { const all = alone(), gate = all.here.part.gate!, g = all.c.near(gate).far, before = (n: number) => all.c.wrap(g - n * all.here.part.way); return { ...all, gate, g, before }; };
+	test('growth waits at the gate, it rings two seconds before it opens, and then they\'re all off', () => {
+		const all = gated(), { s, here, c, gate, before } = all, pack = [70, 84, 98, 112].map((n) => runner(all, before(n)));
+		let rang = 0, opened = 0;
+		for (let t = 0; t < 12 && !opened; t += STEP) { const h = run(s, STEP / 2, busy); if (did(h, 'gong')) rang = t; if (did(h, 'latch')) opened = t; if (!opened) for (const e of pack) expect(c.wrap((c.near(gate).far - c.near(e).far) * here.part.way)).toBeLessThan(c.length / 2); }
+		expect(pack.every((e) => e.lap?.held)).toBe(true);
+		expect(opened - rang).toBeCloseTo(here.part.warns, 1);
+		expect(here.part.warns).toBeGreaterThanOrEqual(2);
+		run(s, 1.2, busy);
+		// They're past it, and near enough together to trip each other.
+		const past = pack.map((e) => c.wrap((c.near(e).far - c.near(gate).far) * here.part.way));
+		expect(past.every((n) => n > 0 && n < c.length / 2)).toBe(true);
+		expect(Math.max(...past) - Math.min(...past)).toBeLessThan(90);
+		run(s, 1.5, busy);
+		expect(here.gate).toBe(0);
+	});
+	test('being hit while it waits there doesn\'t trip it', () => {
+		const all = gated(), { s, before } = all, e = runner(all, before(30));
+		run(s, 1, busy);
+		e.health -= 1;
+		expect(did(run(s, 0.3, busy), 'slam')).toBe(0);
+		expect([e.down, e.lap?.held]).toEqual([false, true]);
+	});
+	test('she can\'t stand in the gate, and she can walk round either end of it', () => {
+		const { s, here, gate } = gated();
+		for (const y of [gate.y - 2, gate.y + 2]) { place(s, gate.x, y); run(s, 0.1); expect(Math.abs(f(s).player.y - gate.y)).toBeGreaterThanOrEqual(7); }
+		for (const side of [-1, 1]) { const x = gate.x + side * (here.part.wide / 2 + 8); expect(x > 8 && x < f(s).width - 8).toBe(true); place(s, x, gate.y - 20); run(s, 1, { ...STILL, y: 1 }); expect(f(s).player.y).toBeGreaterThan(gate.y + 20); }
+	});
+	/** One that goes over with a nest this far straight ahead of it, or behind it. */
+	const tumbles = (off: number) => { const all = alone(), { s, here, c } = all, at = c.straight / 2, on = c.at(at), [nest] = f(s).growth, e = runner(all, at); Object.assign(nest!, { x: on.x + here.part.way * off, y: on.y - 4, health: 500 }); run(s, 0.1, busy); e.health -= 1; run(s, 0.6, busy); return { lost: 500 - nest!.health, e, part: here.part }; };
+	test('one that goes over with a nest straight ahead goes on into it', () => {
+		const { lost, e, part } = tumbles(70);
+		expect(lost).toBeCloseTo(part.harm);
+		expect(e.health).toBeCloseTo(49 - part.damage);
+	});
+	test('but not if it\'s behind it, or too far off', () => { for (const off of [-50, 130]) expect(tumbles(off).lost).toBe(0); });
 	const WET = Object.keys(fightContent.things).find((id) => fightContent.things[id]!.wet)!;
 	test.each(['water', 'bait'])('it goes over on %s in the way', (what) => {
 		const all = alone(), { s, here, c } = all, there = c.at(100), e = runner(all, 100 - 40 * here.part.way);
-		if (what === 'bait') f(s).bait = { ...there, left: 20 }; else thing(s, WET, there.x, there.y, 12);
+		if (what === 'bait') f(s).bait = { ...there, left: 20 }; else thing(s, WET, there.x, there.y, here.part.wide / 2);
 		expect(did(run(s, 1, busy), 'slam')).toBeGreaterThan(0);
 		expect(e.health).toBeLessThan(50);
 	});
@@ -421,5 +458,11 @@ describe('what\'s wrong with a file', () => {
 		['a nest on a belt', { nests: { ...other.nests!, at: other.nests!.at!.map(() => ({ x: belt.box[0] + 40, y: belt.box[1] + 9 })) } }, 'a nest is on its belt'],
 		['something solid on a belt', { things: [{ thing: SOLID, x: belt.box[0] + 90, y: belt.box[1] + 9 }] }, 'in the way of its belt']
 	])('%s', (_, more, says) => expect(checkBelt(more).join('\n')).toContain(says));
+	const [far, oval] = Object.entries(fightContent.rooms).find(([, r]) => r.arena?.some((p) => p.do === 'laps' && p.gate))!, laps = oval.arena!.find((p) => p.do === 'laps') as Part<'laps'>;
+	test.each<[string, Partial<Part<'laps'>['gate']>, string]>([
+		['a gate that isn\'t across the track', { x: 300, y: 140 }, 'its gate has to stand'],
+		['one where they\'d come at it from the side', { x: 300, y: laps.around[3] }, 'its gate has to stand'],
+		['one that isn\'t drawn', { thing: 'nothing' }, 'no thing called "nothing"']
+	])('%s', (_, more, says) => expect(checkFight({ ...fightContent, rooms: { ...fightContent.rooms, [far]: { ...oval, arena: [{ ...laps, gate: { ...laps.gate!, ...more } }] } } }, real).join('\n')).toContain(says));
 	test('a shape that\'s wrong', () => expect(check({ arena: [{ ...part, way: 2 } as never] }).join('\n')).toContain('1 or -1'));
 });

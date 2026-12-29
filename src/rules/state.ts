@@ -62,7 +62,7 @@ export interface Growth {
 	/** Something's sent it flying: what it does to itself when it lands, and to anything rooted it lands on. */
 	flung?: { damage: number; harm: number };
 	/** Running laps: how far round it is, its health a moment ago, and for how many seconds. `loose` is how many more seconds it isn't, and goes for her instead. */
-	lap?: { far: number; health: number; ran: number }; loose?: number; /** It's gone over, and hasn't got up yet. */ down?: boolean;
+	lap?: { far: number; health: number; ran: number; /** It's waiting at the gate. */ held?: boolean }; loose?: number; /** It's gone over, and hasn't got up yet. */ down?: boolean;
 	/** Going around whatever held it up: which thing it's at the edge of now, which way around, how close it has to get before that counts as past it, and for how long so far. `over` is climbing over it instead, because there was no way around. */
 	round?: { thing: number; way: 1 | -1; within: number; spent: number; over: boolean };
 }
@@ -128,6 +128,8 @@ export type Happened =
 	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'steady' | 'rise' | 'down' | 'found' | 'open' | 'overhead'
 		/** Something on rails says it's coming. */
 		| 'gong'
+		/** A gate's opened, and whatever was waiting at it is off. */
+		| 'latch'
 		/** A pack of growth is about to run through where she is. */
 		| 'drum'; x: number; y: number };
 
@@ -137,7 +139,7 @@ export type Outcome = 'arrived' | 'lit' | 'steady' | 'down' | 'walked-down' | 'w
 export interface Here { open: boolean; madeOf: Record<string, string>; wears: Record<string, string | Worn>; twists: Record<string, number> }
 
 /** One part of what a place does of its own accord: how far along it is, or how long until it does the next thing, what it hit a moment ago, and whether she's been told it's coming. */
-export interface ArenaHere { part: ArenaPart; at: number; hit: { id: number; wait: number }[]; told: boolean; /** How much of its speed it has. It runs down once the nests are gone. */ going: number }
+export interface ArenaHere { part: ArenaPart; at: number; hit: { id: number; wait: number }[]; told: boolean; /** How much of its speed it has. It runs down once the nests are gone. */ going: number; /** For how many seconds growth's been waiting at its gate. It counts on while that's open, and starts again once it's shut. */ gate: number }
 
 export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	room: string; kind: RoomKind;

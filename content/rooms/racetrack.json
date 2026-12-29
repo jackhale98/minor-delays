@@ -1,0 +1,82 @@
+{
+  "kind": "beyond",
+  "theme": "racetrack",
+  "fits": "in",
+  "width": 660,
+  "top": 72,
+  "bottom": 218,
+  "dark": 0.42,
+  "start": { "x": 236, "y": 152 },
+  "nests": {
+    "enemy": "nest",
+    "from": [0, 0, 5, 11],
+    "every": 2.6,
+    "perMinute": 5,
+    "at": [
+      { "x": 68, "y": 100 },
+      { "x": 592, "y": 202 },
+      { "x": 592, "y": 100 },
+      { "x": 68, "y": 202 }
+    ]
+  },
+  "arena": [
+    {
+      "do": "laps",
+      "around": [84, 98, 576, 204],
+      "way": -1,
+      "speed": 110,
+      "wide": 36,
+      "warns": 2,
+      "damage": 3,
+      "down": 1.6,
+      "flings": 100,
+      "harm": 20,
+      "peels": 4,
+      "loose": 5,
+      "gate": {
+        "thing": "starting-gate",
+        "x": 84,
+        "y": 151,
+        "holds": 4
+      }
+    }
+  ],
+  "uses": [
+    {
+      "does": "up",
+      "x": 198,
+      "y": 150,
+      "reach": 26
+    },
+    {
+      "does": "read",
+      "x": 300,
+      "y": 146,
+      "reach": 26
+    },
+    {
+      "does": "take",
+      "x": 380,
+      "y": 150,
+      "reach": 24
+    },
+    {
+      "does": "tool",
+      "x": 440,
+      "y": 150,
+      "reach": 24
+    }
+  ],
+  "things": [
+    {
+      "thing": "stairs-down",
+      "x": 198,
+      "y": 166
+    },
+    {
+      "role": "page",
+      "x": 300,
+      "y": 142
+    }
+  ]
+}

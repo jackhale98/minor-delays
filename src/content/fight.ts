@@ -1,4 +1,4 @@
-import { GIFTS, SLOTS, type AlertEffect, type ArenaPart, type Attack, type Barrier, type Behavior, type Beyond, type Box, type Breaking, type Build, type Door, type Enemy, type FightContent, type Find, type Fleet, type Found, type Keep, type LoadKind, type Place, type Power, type Price, type Recipe, type Room, type RoomKind, type ShiftKind, type Stage, type Standing, type Thing, type Tool, type Twist, type TwistPart, type Upgrade, type Use, type Weapon, type WeaponPart, type Worn, type Worth } from '../rules/content.ts';
+import { GIFTS, SLOTS, type AlertEffect, type ArenaPart, type Attack, type Barrier, type Behavior, type Beyond, type Box, type Breaking, type Build, type Door, type Enemy, type FightContent, type Find, type Fleet, type Found, type Gate, type Keep, type LoadKind, type Place, type Power, type Price, type Recipe, type Room, type RoomKind, type ShiftKind, type Stage, type Standing, type Thing, type Tool, type Twist, type TwistPart, type Upgrade, type Use, type Weapon, type WeaponPart, type Worn, type Worth } from '../rules/content.ts';
 import { dodges, rushes } from '../rules/boss.ts';
 import { stands, together } from '../rules/builds.ts';
 import { isFind } from '../rules/finds.ts';
@@ -77,7 +77,7 @@ const way = expected('1 or -1', (v) => v === 1 || v === -1), box = list(amount, 
 const arena = parts<ArenaPart>({
 	circles: { thing: word, around: course, way, speed: more, long: more, wide: more, warns: more, damage: more, flings: more, harm: more, heels: amount, slows: some },
 	carries: { box, way, speed: more, trips: more },
-	laps: { around: box, way, speed: more, wide: more, warns: more, damage: more, down: more, peels: more, loose: more }
+	laps: { around: box, way, speed: more, wide: more, warns: more, damage: more, down: more, flings: more, harm: more, peels: more, loose: more, gate: maybe(fields<Gate>({ thing: word, x: amount, y: amount, holds: more })) }
 });
 const twisting = parts<TwistPart>({ leave: { leaves: word, size: more, lasts: more, every: more }, short: {}, 'let-out': { health: share } });
 const worth = parts<Worth>({ cents: { from: more, to: more, perMinute: amount }, zone: { zones: list(word, 1), every: more, luck: share } });
@@ -160,6 +160,8 @@ function arenaProblems(c: FightContent, r: Room, part: ArenaPart): string[] {
 			...r.things.filter((t) => !t.box && t.thing && c.things[t.thing]?.solid && on(t, t.size ?? c.things[t.thing]!.size)).map((t) => `its ${t.thing} is in the way of its belt.`)
 		];
 	}
+	// It's drawn from the front, so the way through it has to come toward you.
+	if (part.do === 'laps' && part.gate) { const c = Course.of(part.around), { far, off } = c.near(part.gate), { dx, dy } = c.at(far); if (off > 3 || dy * part.way < 0.9 || Math.abs(dx) > 0.35) return ['its gate has to stand where the track comes straight toward you.']; }
 	const deep = part.wide / 2 / TILT, turns = (bottom - top) / 2 * TILT;
 	// It can go out one end of the room, round behind the back wall and in at the other. It has to be going straight for as long as any of it's in here.
 	const round = part.do === 'circles' && r.kind === 'beyond' && top + deep < r.top, past = round ? part.long / 2 : 0;
@@ -355,6 +357,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		}
 		for (const kind of r.without ?? []) known(c.enemies, kind, `rooms/${id}`, 'enemy');
 		if (r.arena && r.kind !== 'station' && !Object.values(c.beyond).some((b) => b.lights && b.in === id)) say(`rooms/${id}: only a dark station does anything of its own accord, or the room its nests are in. This is a ${r.kind}.`);
+		for (const part of r.arena ?? []) if (part.do === 'laps' && part.gate) known(c.things, part.gate.thing, `rooms/${id}`, 'thing');
 		for (const part of r.arena ?? []) arenaProblems(c, r, part).forEach((problem) => say(`rooms/${id}: ${problem}`));
 		if (r.nests?.at && (r.nests.at.length !== r.nests.from.length || r.nests.at.some((n) => n.x > r.width || n.y < r.top || n.y > r.bottom))) say(`rooms/${id}: every one of its nests needs a spot inside the room.`);
 		if (r.start && (r.start.x > r.width || r.start.y < r.top || r.start.y > r.bottom)) say(`rooms/${id}: she'd start outside it.`);
