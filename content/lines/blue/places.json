@@ -4,7 +4,7 @@
     "from": "place-bomnl",
     "to": "place-mvbcl",
     "open": false,
-    "madeOf": { "low-spot": "puddle", "page": "plaque" },
+    "madeOf": { "seats": "seat", "low-spot": "puddle", "page": "plaque" },
     "but": { "place-state": { "page": "guidebook" }, "place-aqucl": { "page": "guidebook" } },
     "wears": {
       "crawler": "insulator",
@@ -22,7 +22,7 @@
     "from": "place-aport",
     "to": "place-wondl",
     "open": true,
-    "madeOf": { "panel": "rotten-panel", "ceiling": "wire-hook", "page": "plaque" },
+    "madeOf": { "seats": "seat", "panel": "rotten-panel", "ceiling": "wire-hook", "page": "plaque" },
     "but": { "place-rbmnl": { "page": "guidebook" } },
     "wears": { "feeder": { "shell": "pantograph", "tone": { "F": "u", "f": "U", "J": "i" } } },
     "twists": { "roommates": 0.15 }

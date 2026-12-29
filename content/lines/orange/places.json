@@ -4,7 +4,7 @@
     "from": "place-forhl",
     "to": "place-masta",
     "open": true,
-    "madeOf": { "screen": "screen", "loose": "suitcase", "page": "plaque" },
+    "madeOf": { "seats": "seat-orange", "screen": "screen", "loose": "suitcase", "page": "plaque" },
     "wears": {
       "crawler": "camera",
       "lamp-eater": "screen",
@@ -25,7 +25,7 @@
     "from": "place-bbsta",
     "to": "place-haecl",
     "open": false,
-    "madeOf": { "screen": "screen", "loose": "suitcase", "page": "plaque" },
+    "madeOf": { "seats": "seat-orange", "screen": "screen", "loose": "suitcase", "page": "plaque" },
     "twists": { "live": 0.2, "roommates": 0.15 },
     "routine": [
       { "do": "doors", "first": 5, "every": 10, "warns": 1.6, "open": 3.6, "comes": 0.95, "inside": 0.72, "joins": [{ "enemy": "door-holder", "share": 1, "minutes": 1 }], "says": "The doors will open on the left.", "held": "Please don't block the doors." }
@@ -36,7 +36,7 @@
     "from": "place-north",
     "to": "place-north",
     "open": false,
-    "madeOf": { "low-spot": "puddle", "screen": "screen", "loose": "suitcase", "page": "plaque" },
+    "madeOf": { "seats": "seat-orange", "low-spot": "puddle", "screen": "screen", "loose": "suitcase", "page": "plaque" },
     "twists": { "live": 0.2, "roommates": 0.15 },
     "routine": [
       { "do": "doors", "first": 6, "every": 12, "warns": 1.6, "open": 3.4, "comes": 1, "inside": 0.78, "joins": [{ "enemy": "door-holder", "share": 1, "minutes": 1 }], "says": "The doors will open on the left.", "held": "Please don't block the doors." }
@@ -47,7 +47,7 @@
     "from": "place-ccmnl",
     "to": "place-welln",
     "open": true,
-    "madeOf": { "screen": "screen", "loose": "suitcase", "page": "plaque" },
+    "madeOf": { "seats": "seat-orange", "screen": "screen", "loose": "suitcase", "page": "plaque" },
     "twists": { "live": 0.2, "roommates": 0.15 },
     "routine": [
       { "do": "doors", "first": 6, "every": 16, "warns": 1.6, "open": 3.2, "comes": 1.1, "inside": 0.86, "joins": [{ "enemy": "door-holder", "share": 1, "minutes": 1 }], "says": "The doors will open on the left.", "held": "Please don't block the doors." },
@@ -59,7 +59,7 @@
     "from": "place-mlmnl",
     "to": "place-ogmnl",
     "open": true,
-    "madeOf": { "screen": "screen", "loose": "suitcase", "page": "plaque" },
+    "madeOf": { "seats": "seat-orange", "screen": "screen", "loose": "suitcase", "page": "plaque" },
     "twists": { "live": 0.2, "roommates": 0.15 },
     "routine": [
       { "do": "doors", "first": 6, "every": 16, "warns": 1.6, "open": 3.2, "comes": 1.1, "inside": 0.86, "joins": [{ "enemy": "door-holder", "share": 1, "minutes": 1 }], "says": "The doors will open on the left.", "held": "Please don't block the doors." },

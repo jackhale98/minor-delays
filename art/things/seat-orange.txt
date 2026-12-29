@@ -1,0 +1,27 @@
+# The same pair of seats as seat.txt, in the orange these cars have. A stand-in: the owner hasn't seen it.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 2
+hides 13
+
+[whole]
+......kkkkkk.....kkkkkk......
+....kkLLLLLLkk.kkLLLLLLkk....
+...kLooooooooOkLooooooooOk...
+...kooLooooooOkooLooooooOk...
+...koLoooooooOkoLoooooooOk...
+...koLoooooooOkoLoooooooOk...
+...kooooooooOOkooooooooOOk...
+...koooooooOOOkoooooooOOOk...
+..kkOOOOOOOOOOkOOOOOOOOOOkkkk
+..kmLLLLLLLLLLMLLLLLLLLLLGmMk
+.kmooLLLooooooMoLLLooooooOkMk
+.kmooooooooooOMooooooooooOkMG
+.kmOOOOOOOOOOOMOOOOOOOOOOOGkk
+.kmmmmmmmmmmmmmmmmmmmmmmmMMGk
+.kGGGGGGGGGGGGGGGGGGGGGGGGGGk
+..kkMGkkkkkkkkkkkkkkkkkMGkkk.
+..kMGk.................kMGk..
+.kMGk...................kMk..
+.kMMGk.................kMMGk.
+.kkkkk.................kkkkk.

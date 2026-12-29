@@ -10,6 +10,7 @@
     "unit": [[96, 12], [308, 12]]
   },
   "number": {"at": [[37, 36], [399, 36]], "plate": "out-plate-number", "digit": "out-"},
+  "under": [["out-truck", 26], ["out-under-short", 88], ["out-under-long", 134], ["out-under-short", 215], ["out-under-long", 270], ["out-under-short", 342], ["out-truck", 388]],
   "always": ["out-unit@unit", "out-unit@unit", "out-led@led"],
   "dark": "out-dark",
   "one": ["out-look", "out-look-strap", "out-look-low"],
