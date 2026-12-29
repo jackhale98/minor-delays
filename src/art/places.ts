@@ -25,8 +25,6 @@ export interface Layout {
 	looks?: Record<string, string>;
 	/** What some of those turn into when the lights come on. */
 	lit?: Record<string, string>;
-	/** The wall she'd see over the track along the bottom, from behind. It repeats all the way along. A station that doesn't say gets a stand-in. */
-	front?: string;
 	/** The row where the floor of the platform across the tracks starts, if there is one. */
 	across?: number;
 	light?: Light;
@@ -227,7 +225,7 @@ export function compose(sheet: Record<string, Frame>, layout: Layout, palette: P
 }
 /** Every drawing a room could call for. */
 export function calls(room: Layout | Kit): string[] {
-	if (!('kinds' in room)) return [...(room.front ? [room.front] : []), ...room.floor, ...room.bays.flat(), ...(room.also ?? []).map((a) => a.draw), ...(room.past?.left ?? []), ...(room.past?.right ?? [])];
+	if (!('kinds' in room)) return [...room.floor, ...room.bays.flat(), ...(room.also ?? []).map((a) => a.draw), ...(room.past?.left ?? []), ...(room.past?.right ?? [])];
 	const kinds = Object.values(room.kinds).flatMap((k) => [
 		...(k.floor ?? []), ...k.events.map((e) => e.split('@')[0]!), ...k.worn, ...k.plain, ...k.doors, ...(k.growth ?? []), ...Object.values(k.over ?? {}), ...(k.gaps ?? []).flatMap((g) => Object.values(g)), ...(k.also ?? []).flatMap((all) => (all ?? []).map((a) => a.draw))
 	]);

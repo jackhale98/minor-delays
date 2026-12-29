@@ -18,6 +18,7 @@
     "rail": [[107, 16], [247, 16]]
   },
   "number": {"at": [[49, 36], [389, 36]], "plate": "out-plate-number", "digit": "out-"},
+  "under": [["out-truck", 28], ["out-under-short", 100], ["out-under-long", 170], ["out-under-short", 260], ["out-under-long", 310], ["out-truck", 386]],
   "always": ["out-unit@unit", "out-unit@unit", "out-pantograph@rack"],
   "dark": "out-dark",
   "one": ["out-look", "out-look-down", "out-look-round", "out-look-two"],

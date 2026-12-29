@@ -2,7 +2,6 @@
   "station": {
     "width": 560,
     "floor": ["floor"],
-    "front": "front",
     "past": {"left": ["past-left"], "right": ["past-right"]},
     "looks": {"column": "column-mirror"},
     "bays": [
@@ -37,7 +36,6 @@
   "platform": {
     "width": 460,
     "floor": ["floor-wide"],
-    "front": "front",
     "past": {"left": ["past-left"], "right": ["past-right"]},
     "looks": {"column": "column-mirror"},
     "bays": [["niche", "lamp", "swept"], ["wall", "lamp"], ["screens", "lamp"], ["wall", "lamp"], ["wall", "lamp"], ["wall", "lamp"], ["wall", "lamp"]],

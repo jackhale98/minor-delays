@@ -150,6 +150,7 @@ export class Trains {
 		const right = who.direction === 1;
 		for (const { car, left, i, last } of this.#seen(who, x, from, to)) {
 			g.drawImage(car.image, left, 0);
+			if (below) this.#under(g, left);
 			if (car.fit) {
 				if (i !== (right ? 0 : last)) g.drawImage(this.#piece(this.#out!.between), left + this.#wide, 0);
 				if (i === 0) this.#end(g, car.fit.ends.front, left, right);
@@ -168,6 +169,15 @@ export class Trains {
 		block(g, k!, x - half - 2, WAY.top, half * 2 + 4, WAY.tall);
 		block(g, w!, x - half, WAY.top, half * 2, WAY.tall);
 		block(g, y!, x - half, WAY.top, half * 2, 2);
+	}
+	/** Its wheels, and the shade it stands in. */
+	#under(g: Canvas, left: number): void {
+		const { k, G, M } = this.art.palette;
+		g.globalAlpha = 0.6;
+		block(g, k!, left - 3, TALL, this.#pitch + 3, 8);
+		g.globalAlpha = 1;
+		if (this.#out?.under) for (const [draw, x] of this.#out.under) g.drawImage(this.#piece(draw), left + x, TALL);
+		else for (const truck of [28, this.#wide - 74]) { block(g, k!, left + truck, TALL, 46, 4); for (const wheel of [5, 30]) { block(g, k!, left + truck + wheel - 1, TALL, 13, 9); block(g, G!, left + truck + wheel, TALL, 11, 8); block(g, M!, left + truck + wheel + 3, TALL + 8, 5, 1); } }
 	}
 	/** The inside, and what's left of the two leaves as they slide into the walls. */
 	#open(g: Canvas, { image, fit }: Car, left: number, d: number, open: number): void {

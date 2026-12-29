@@ -4,6 +4,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 29, 2026 | A train at the bottom shows its wheels, standing on the rail. Under the bottom edge there's the side of the platform and then the track, and no wall or fence in front of it | The owner saw the first version and it didn't look like the train was riding on tracks |
 | Dec 29, 2026 | Every line's hazards ask one question about standing still: where, when, what's rolling at you, can you see, which way will you slide, who's hungry, when does it tip back | The owner wanted hazards for all the lines, so the game feels like one thing. You only attack standing still, so that's what ties them together |
 | Dec 29, 2026 | The Orange Line's doors, screens and passing trains are agreed, and go in before anyone can ride the line | The owner agreed to all three. They haven't said how they play yet, and there's time to change them |
 | Dec 29, 2026 | There's one cat, and it follows her from room to room at home | The owner: a cat in every room would look like different cats. One for each line was the other choice, and it would make winning this one over matter less |
