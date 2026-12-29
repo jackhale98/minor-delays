@@ -12,7 +12,7 @@ import { loosen, roll } from './surroundings.ts';
 /** How far to each side of its middle an open doorway goes. What's lost its footing this near it is drawn out by this much, and how close to the wall it's gone. Then how fast counts as knocked off its feet. */
 export const DOORWAY = { half: 17, beside: 14, deep: 38, pull: 900, gone: 6, knocked: 45 };
 /** How near something has to be to go and stand in a doorway, how near counts as standing in it, how long the doors take to close once it isn't, and how many times longer the rest take to squeeze by it. */
-const HOLD = { near: 60, at: 9, closes: 1, slows: 2.4 };
+const HOLD = { near: 60, at: 9, closes: 1, slows: 4 };
 /** Nothing new starts, or climbs in, this close to the end of a ride. */
 const LAST = 3;
 /** How long a train takes to go by. */
