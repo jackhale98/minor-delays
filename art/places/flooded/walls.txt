@@ -1,4 +1,4 @@
-# A stand-in, until the real one is drawn and approved: rooms under a station that the harbor gets into. Drawn lit, in bays, as the
+# Rooms under a station that the harbor gets into. Drawn lit, in bays, as the
 # stations are. art/places/flooded/kit.json puts them together, one room for each in content/rooms/ with this theme.
 # doorway, steps and steps-shut go wherever there's a way out at the back or the front. The gaps and walls are the two ends.
 # bulb: a light that always works. Where it is, and how far it reaches.

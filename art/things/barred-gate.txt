@@ -1,4 +1,4 @@
-# A stand-in, until the real one is drawn and approved: a gate, with a beam across the far side of it.
+# A gate, with a beam across the far side of it.
 # foot: rows below the spot it stands on.
 
 foot 0

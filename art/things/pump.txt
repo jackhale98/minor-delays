@@ -1,4 +1,4 @@
-# A stand-in, until the real one is drawn and approved: a pump that stopped.
+# A pump that stopped.
 # foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it.
 
 foot 3
