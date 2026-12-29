@@ -13,7 +13,7 @@
   "nests": {
     "enemy": "nest",
     "from": [0, 0, 5, 11],
-    "every": 2.6,
+    "every": 1.8,
     "perMinute": 5,
     "at": [
       { "x": 68, "y": 100 },
