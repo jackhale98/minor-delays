@@ -36,18 +36,28 @@ test('anything the game is made of is', () => {
 });
 
 describe('a page whose files have gone', () => {
-	/** Runs what's written into the game's page, with only as much of a browser as it needs. */
+	/** Runs what's written into the game's page, with only as much of a browser as it needs, and says what it does when a file's missing. */
 	const page = (kept: Record<string, unknown>) => {
-		let missed = (_: unknown) => {}, loads = 0;
-		new Function('addEventListener', 'sessionStorage', 'setTimeout', 'location', /<script>([^]+?)<\/script>/.exec(readFileSync('play/index.html', 'utf8'))![1]!)((_: string, f: typeof missed) => { missed = f; }, kept, (f: () => void) => f(), { reload: () => { loads++; } });
-		return (tagName: string, rel = '') => { missed({ target: { tagName, rel } }); return loads; };
+		let missed = (_: unknown) => {};
+		const did = { waits: [] as number[], says: [] as string[], loads: 0, press: () => {} };
+		const element = () => ({ style: {}, set textContent(t: string) { did.says.push(t); }, set onclick(f: () => void) { did.press = f; }, append() {}, appendChild: (e: unknown) => e });
+		new Function('addEventListener', 'sessionStorage', 'setTimeout', 'location', 'window', 'document', /<script>([^]+?)<\/script>/.exec(readFileSync('play/index.html', 'utf8'))![1]!)(
+			(_: string, f: typeof missed) => { missed = f; }, kept, (f: () => void, wait: number) => { did.waits.push(wait); f(); }, { reload: () => { did.loads++; } }, {}, { body: element(), createElement: element });
+		return (...files: [string, string?][]) => { for (const [tagName, rel = ''] of files) missed({ target: { tagName, rel } }); return did; };
 	};
-	test('it tries once more, and only once', () => {
-		const kept = {};
-		expect(page(kept)('SCRIPT')).toBe(1);
-		expect(page(kept)('SCRIPT')).toBe(0);
-		expect(page({})('LINK', 'stylesheet')).toBe(1);
+	const blocked = () => new Proxy({}, { get() { throw new Error('blocked'); } });
+	test('it tries again for most of a minute, waiting longer each time, and then leaves it to her', () => {
+		const kept = {}, all = Array.from({ length: 7 }, () => page(kept)(['SCRIPT']));
+		expect(all.map((d) => d.loads)).toEqual([1, 1, 1, 1, 1, 0, 0]);
+		const waits = all.flatMap((d) => d.waits), total = waits.reduce((a, b) => a + b);
+		expect(waits).toEqual([...waits].sort((a, b) => a - b));
+		expect(total).toBeGreaterThan(40e3);
+		// The first time it's quick, and there's nothing to read.
+		expect(all.map((d) => d.says.length)).toEqual([0, 2, 2, 2, 2, 2, 2]);
+		all.at(-1)!.press();
+		expect(all.at(-1)!.loads).toBe(1);
 	});
-	test('it doesn\'t mind about an icon', () => expect(page({})('LINK', 'icon')).toBe(0));
-	test('it stays as it is when nothing can be kept', () => expect(page(new Proxy({}, { get() { throw new Error('blocked'); } }))('SCRIPT')).toBe(0));
+	test('two files missing at once is still one try', () => expect(page({})(['LINK', 'stylesheet'], ['SCRIPT']).loads).toBe(1));
+	test('it doesn\'t mind about an icon', () => expect(page({})(['LINK', 'icon'])).toMatchObject({ loads: 0, says: [] }));
+	test('it leaves it to her when nothing can be kept', () => expect(page(blocked())(['SCRIPT'])).toMatchObject({ loads: 0, says: { length: 2 } }));
 });
