@@ -21,8 +21,9 @@ import { board, put, STILL } from './rules.ts';
 // mark comes off. Nothing here names anything in content/, so adding to the game or changing it can't break this.
 
 const { world, art } = madeUp(), sizes: [string, Art][] = [['as they are', art], ['half as big again', bigger(art)]], { content } = world;
-const canvas = () => {
-	const pen: unknown = new Proxy({}, { get: (_, name) => (/^create.*Gradient$/.test(String(name)) ? () => ({ addColorStop() {} }) : name === 'measureText' ? (text: string) => ({ width: text.length * 6 }) : /^(create|get)ImageData$/.test(String(name)) ? (...n: number[]) => ({ data: new Uint8ClampedArray(n.at(-1)! * n.at(-2)! * 4) }) : () => {}), set: () => true });
+/** Somewhere to draw. `drew` keeps every picture put on it, in order. */
+const canvas = (drew: unknown[] = []) => {
+	const pen: unknown = new Proxy({}, { get: (_, name) => (name === 'drawImage' ? (image: unknown) => void drew.push(image) : /^create.*Gradient$/.test(String(name)) ? () => ({ addColorStop() {} }) : name === 'measureText' ? (text: string) => ({ width: text.length * 6 }) : /^(create|get)ImageData$/.test(String(name)) ? (...n: number[]) => ({ data: new Uint8ClampedArray(n.at(-1)! * n.at(-2)! * 4) }) : () => {}), set: () => true });
 	return { width: 0, height: 0, getContext: () => pen, toDataURL: () => 'data:,' } as unknown as HTMLCanvasElement;
 };
 let kept: Map<string, string>;
@@ -32,7 +33,7 @@ beforeEach(() => {
 	let random = 7919;
 	vi.spyOn(Math, 'random').mockImplementation(() => (random = (random * 16807) % 2147483647) / 2147483647);
 	for (const [name, it] of Object.entries({
-		document: { createElement: canvas, hidden: false, querySelector: () => null }, location: { href: 'https://example.test/play/', pathname: '/play/', search: '' }, navigator: { getGamepads: () => [] },
+		document: { createElement: () => canvas(), hidden: false, querySelector: () => null }, location: { href: 'https://example.test/play/', pathname: '/play/', search: '' }, navigator: { getGamepads: () => [] },
 		localStorage: { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) }, sessionStorage: { getItem: () => null, setItem() {} }, matchMedia: () => ({ matches: false }), devicePixelRatio: 2,
 		requestAnimationFrame: (go: (t: number) => void) => setTimeout(() => go(Date.now()), 50), cancelAnimationFrame: clearTimeout, fetch: async () => { throw new Error('No connection'); }
 	})) vi.stubGlobal(name, it);
@@ -51,8 +52,14 @@ describe('one more of everything', () => {
 	});
 	test.each(sizes)('nor with its drawings, %s', (_, drawings) => expect(checkArt(drawings, content)).toEqual([]));
 	test('a station with a room of its own is the only one that gets it', () => {
-		const rooms = from(RIDDEN).stations.filter((id) => id !== HOME).map((id) => { const s = set(RIDDEN, { lit: [HOME] }); Object.assign(s.run, { at: s.run.stations.indexOf(id), phase: 'fork' }); s.getOff(); return [id, s.run.fight!.room]; });
-		expect(rooms.filter(([, room]) => content.rooms[room!]!.at)).toEqual([[ARENA, 'made-arena']]);
+		const all = from(RIDDEN).stations.filter((id) => id !== HOME);
+		// It's given to each of them in turn, because one of them could have got it anyway.
+		for (const own of all) {
+			const c = structuredClone(content);
+			c.rooms['made-arena']!.at = own;
+			const gets = all.filter((id) => { const s = set(RIDDEN, { lit: [HOME] }, { ...world, content: c }); Object.assign(s.run, { at: s.run.stations.indexOf(id), phase: 'fork' }); s.getOff(); return s.run.fight!.room === 'made-arena'; });
+			expect(gets).toEqual([own]);
+		}
 	});
 
 	describe('once a station has somewhere to explore, everything to find there is part of it', () => {
@@ -137,6 +144,18 @@ describe('one more of everything', () => {
 			watch(scene, s, place);
 		});
 
+		test('what fills the end of a room is drawn, under her if it\'s on the floor and in front of her if it\'s in the air', () => {
+			const s = set(RIDDEN), drew: unknown[] = [], scene = new Scene(canvas(drew), drawings, content), here = { name: '', color: '#123456', read: 1 };
+			scene.resize(1136, 520);
+			Object.assign(s.run, { at: s.run.stations.indexOf(BELOW), beyond: { place: BELOW, seconds: 0, taken: [], rooms: {} } });
+			const { fight } = goIn(content, s.run, content.beyond[BELOW]!.in, null), filled = { ...fight.things[0]!, fills: [0, 60] as [number, number], live: null };
+			/** The pictures it takes to draw her and nobody else, with an end of the room full of this. */
+			const drawn = (kind?: string) => { Object.assign(fight, { growth: [], coming: [], things: kind ? [{ ...filled, kind }] : [] }); drew.length = 0; scene.draw(s.run, here, { train: null, stick: null, exits: { down: false, up: false }, name: (id) => id }); return [...drew]; };
+			const without = drawn(), at = (kind: string) => { const all = drawn(kind); expect(all.length, kind).toBe(without.length + 1); return all.findIndex((image) => !without.includes(image)); };
+			const kinds = Object.values(content.barriers).flatMap((b) => b.fills?.thing ?? []), air = (kind: string) => drawings.things[kind]!.notes.fills?.[0] === 'air', [over, under] = [kinds.filter(air), kinds.filter((k) => !air(k))].map((some) => some.map(at));
+			expect(Math.min(...over!)).toBeGreaterThan(Math.max(...under!));
+		});
+
 		test('a trip in the real game: a ride, the lights, a night in the tent and the way down', async () => {
 			const wait = (seconds: number) => vi.advanceTimersByTimeAsync(seconds * 1e3), until = async (what: () => boolean, seconds = 60) => { for (let t = 0; t < seconds && !what(); t += 0.25) await wait(0.25); expect(what()).toBe(true); };
 			const open = async () => { const game = new Game(world, drawings); game.start(canvas(), true); game.resize(1136, 520, { left: 0, right: 0, top: 0, buttons: 0 }); await wait(1.5); return game; };
@@ -200,8 +219,15 @@ describe('what the finished game needs and this one can\'t do yet', () => {
 	test.fails('she can ride every line that meets hers', () => expect([...ridden(world.lines, world.home).keys()]).toEqual([RIDDEN, OTHER]));
 	test.fails('home can move to another line, and the map still knows the stations on the old one', () => expect(contentProblems({ ...world, drawn: { ...world.drawn, ...drawn } })).toEqual([]));
 	test.fails('a trip left on another line goes on', () => { const run = woken(HOME); expect(run.stations[run.at]).toBe(ACROSS); });
-	test.fails('and it\'s as hard there as it is far, over both lines', () => { const run = woken(TOOL_AT); expect(run.out[run.at]).toBe(11); });
-	test.fails('a line can fork', () => expect(contentProblems(forked)).toEqual([]));
+	// Six minutes to where the lines meet, and five more. The rules only have the minutes of the line she's on, and home has to be on it.
+	test.fails('how hard a station is goes by how far it is from home, over both lines', () => { const { run } = set(OTHER, { home: TOOL_AT }); expect(run.out[run.stations.indexOf(ACROSS)]).toBe(11); });
+	test('a line can fork', () => expect(contentProblems(forked)).toEqual([]));
+	test.fails('the end of a branch can be nearer than the end of the one listed before it', () => {
+		const near = structuredClone(forked.lines);
+		near.get(OTHER)!.line.minutes[3] = 7;
+		expect(contentProblems({ ...forked, lines: near })).toEqual([]);
+	});
+	test.fails('the end of one branch isn\'t next door to the end of the other', () => { const s = set(OTHER, {}, forked); s.run.at = s.run.stations.indexOf(ACROSS); expect(s.next).toBe(null); });
 	test.fails('a train for the end of a branch goes there', () => { const s = set(OTHER, {}, forked); board(s, { to: BRANCH }); expect(s.run.stations[s.run.going[0]!]).toBe(BRANCH); });
 	// What it's called is up to whoever builds it. Home stays one platform until lines can be changed there, and so does the end of a line.
 	test.fails('a station has a platform for each direction, and a way across', () => {

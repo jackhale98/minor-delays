@@ -90,7 +90,7 @@ export function madeUp({ forks = false } = {}): { world: World; art: Art } {
 	// Two lines that meet at home. The one she rides has its cars drawn, and the other makes do with stand-ins.
 	const place = (from: string, to: string, open: boolean): Place => ({ id: from, from, to, open, madeOf: stretch.madeOf, wears: stretch.wears, twists: { [MADE]: 0.3 } });
 	lines.set(RIDDEN, line(RIDDEN, '#8A5A83', [[TOOL_AT, 0], [BELOW, 3], [HOME, 6], [ARENA, 9], [FAR, 14]], [[0, 1, 2, 3, 4]], [place(TOOL_AT, HOME, false), place(ARENA, FAR, true)]));
-	const stops: Stop[] = [['made-dock', 0], [HOME, 4], [ACROSS, 9], ...(forks ? [[BRANCH, 7] as Stop] : [])];
+	const stops: Stop[] = [['made-dock', 0], [HOME, 4], [ACROSS, 9], ...(forks ? [[BRANCH, 10] as Stop] : [])];
 	lines.set(OTHER, line(OTHER, '#1F7A78', stops, forks ? [[0, 1, 2], [0, 1, 3]] : [[0, 1, 2]], [place('made-dock', stops.at(-1)![0], false)]));
 	// Every line says what the new monster wears, as it would for any other.
 	for (const { places } of lines.values()) for (const p of places) if (p.wears?.[monster]) p.wears = { ...p.wears, [MADE]: p.wears[monster] };
