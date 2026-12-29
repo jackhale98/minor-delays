@@ -97,7 +97,7 @@ const SHAPES = {
 	things: fields<Thing>({ size: more, solid: maybe(flag), stops: maybe(list(oneOf('shots', 'spit'))), wet: maybe(flag), live: maybe(more), hides: maybe(flag), grows: maybe(flag), health: maybe(more), hurtBy: maybe(list(TOUCHES, 1)), loosens: maybe(more), rolls: maybe(fields<NonNullable<Thing['rolls']>>({ speed: more, damage: more })), breaks: maybe(list(breaking())) }),
 	rooms: fields<Room>({
 		kind: oneOf(...ROOMS), name: maybe(word), at: maybe(word), width: more, top: amount, bottom: more, dark: maybe(amount), darkOpen: maybe(amount), shorts: maybe(flag), doors: maybe(list(amount, 1)), rail: maybe(flag), hidden: maybe(flag), toTheTracks: maybe(flag),
-		before: maybe(word), start: maybe(fields<NonNullable<Room['start']>>({ x: amount, y: amount })),
+		before: maybe(word), start: maybe(fields<NonNullable<Room['start']>>({ x: amount, y: amount })), wakes: maybe(fields<NonNullable<Room['wakes']>>({ x: amount, y: amount })),
 		uses: maybe(list(fields<Use & Standing>({ does: oneOf(...USES.home, ...USES.stop, ...USES.beyond), x: amount, y: amount, reach: more, up: maybe(word), until: maybe(word), build: maybe(word) }))),
 		builds: maybe(list(fields<Build>({
 			id: word, name: word, price: maybe(price), needs: maybe(list(fields<NonNullable<Build['needs']>[number]>({ cents: maybe(whole), tickets: maybe(whole), read: maybe(whole), tools: maybe(whole) }), 1)), wants: maybe(word), button: maybe(word), after: maybe(amount),

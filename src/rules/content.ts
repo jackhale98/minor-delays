@@ -295,6 +295,8 @@ export interface Room {
 	before?: string;
 	/** Where she comes in, if it isn't by the left end, or in the middle of a platform. */
 	start?: { x: number; y: number };
+	/** Where she wakes, if she camped here. */
+	wakes?: { x: number; y: number };
 	/** Where something at home that won't stay put might be. It's in one of these each time she's there, out of the ones where she has everything it needs. One with no thing is for the drawings to show. */
 	roams?: ({ has: string[]; thing?: string; x?: number; y?: number } & Standing)[];
 	dark?: number;
