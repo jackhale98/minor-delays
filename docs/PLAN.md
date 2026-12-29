@@ -40,7 +40,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 **This is made, and isn't in the game yet:**
 
 - *Being tried:* a [switchboard to play while you wait for a train](#the-switchboard). It has the real trains' numbers, and only the test page has it.
-- *On branches, for the owner to play:* what's under Wood Island, the Orange Line's hazards, the Green Line's curves, music that slows down more smoothly, and fights of their own for Government Center, Airport and Suffolk Downs.
+- *On branches, for the owner to play:* what's under Wood Island, the Orange Line's hazards, the Green Line's curves, and fights of their own for Government Center, Airport and Suffolk Downs.
 - *Waiting for its turn:* the Orange Line. Its stations, facts and timetable are in the repository, and what each stop does is [in this plan](#what-youd-recognize-at-each-orange-line-station). You can't ride it. Two Green Line streets are drawn.
 
 **Waiting for the owner:**
@@ -48,7 +48,6 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 | What | Where to try it | What they're asked |
 | --- | --- | --- |
 | Wood Island's park and shed | [Test page](https://claude-wood-island-shed-minor-delays.fonur.workers.dev/play/?test), "Wood Island, in the dark" | Is it hard enough now, does the path from the station look right, and can the drawings go in? |
-| Music that slows down more smoothly | [The game with it in](https://claude-music-changes-minor-delays.fonur.workers.dev/play/) | Can it go in? |
 | The switchboard | [Test page](https://delays.standclear.org/play/?test), "Switchboard" | Is it good enough for the real game? |
 | The Green Line's curves | [Test page](https://claude-green-curve-minor-delays.fonur.workers.dev/play/?test), "Green Line curves (rough)" | Is sliding fun, or annoying? |
 | Names on posts at platforms in the open | In the game | Do they look right? They're a rough drawing |
@@ -747,7 +746,11 @@ The rules are in [COPY.md](COPY.md). The main one: don't explain. Survivors soun
 
 The owner wants background music that's catchy, engaging and interesting, and picked Motor out of three: electric funk, with the bass as a train motor and a broken PA singing the tune. The owner has heard it and said yes.
 
-It's the announcement, "minor delays", played by the train's own electricity, and the real trains steer it. It counts down to the real train's doors. A ride's tune ends as you pull in, and its last note is as late as the train is full. When you aren't fighting, every train out on the line is a note. On a quiet ride a phrase ends as each lit station goes by, and when the lights stop, so does the music. The tune is text in `music/`, `src/music/` plays it, and the rules don't know it's there.
+It's the announcement, "minor delays", played by the train's own electricity, and the real trains steer it. It counts down to the real train's doors. A ride's tune ends as you pull in, and its last note is as late as the train is full. When you aren't fighting, every train out on the line is a note. On a quiet ride a phrase ends as each lit station goes by, and when the lights stop, so does the music.
+
+When it goes somewhere slower, the band slows down over a couple of beats and the new tune starts on a strong one. A fight never waits for that. When you go down the power goes, something hums until you tap, and then everything runs back up and the PA gets its last word out at home. The tune says how each of those goes, so another tune can do it its own way.
+
+The tune is text in `music/`, `src/music/` plays it, and the rules don't know it's there.
 
 ### What makes it look machine-made, and is banned
 

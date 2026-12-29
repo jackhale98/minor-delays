@@ -1,8 +1,13 @@
 import { KINDS } from './make.ts';
-import type { Sounds, Tune } from './read.ts';
+import type { Where } from './conductor.ts';
+import { between, type Sounds, type Tune } from './read.ts';
 
 /** The pieces every tune needs. The phrases its rides are made of come on top. */
 const PIECES = ['home', 'wait', 'coming', 'open', 'ride', 'end', 'end-home', 'held', 'held-home', 'sit-in', 'sit', 'sit-end', 'tunnel', 'nests', 'lit', 'down'];
+/** Everywhere a piece can go between, and the ones that can't wait for it. */
+const PLACES: string[] = ['home', 'platform', 'ride', 'sit', 'tunnel', 'nests', 'lit', 'down'] satisfies Where[], AT_ONCE: string[] = ['ride', 'nests', 'down'] satisfies Where[];
+/** The longest it can take to get somewhere, in seconds. Any more and it sounds as if nobody noticed. */
+const LONGEST = 1.75;
 
 /** Everything wrong with the music, as sentences. Empty when it is all sound. */
 export function checkMusic(tunes: Record<string, Tune>, sounds: Sounds): string[] {
@@ -26,9 +31,21 @@ export function checkMusic(tunes: Record<string, Tune>, sounds: Sounds): string[
 		for (const [name, piece] of Object.entries(tune.pieces)) {
 			if (!piece.bars) say(`[${name}] is empty`);
 			for (const part of Object.keys(piece.rows)) if (!tune.band[part]) say(`[${name}] has a row called ${part}, who isn't in the band`);
-			for (const part of [...Object.keys(piece.from), ...Object.keys(piece.until), ...Object.keys(piece.loud), ...Object.keys(piece.rounds)]) if (!piece.rows[part]) say(`[${name}] says how ${part} plays, but there's nothing for it to play`);
+			for (const part of [...Object.keys(piece.from), ...Object.keys(piece.until), ...Object.keys(piece.loud), ...Object.keys(piece.runs), ...Object.keys(piece.rounds)]) if (!piece.rows[part]) say(`[${name}] says how ${part} plays, but there's nothing for it to play`);
 			for (const chord of new Set(piece.chords)) if (chord !== '-' && !tune.chords[chord]) say(`[${name}] calls for the chord ${chord}, and there isn't one`);
 			for (const [part, row] of Object.entries(piece.rows)) for (const s of row) if (s.due !== undefined && s.step - s.due > s.lasts) say(`[${name}] ${part}: the late note in bar ${Math.floor(s.step / bar) + 1} is too short to come any later`);
+		}
+		for (const [name, piece] of Object.entries(tune.pieces)) {
+			const way = between(name), { takes = [tune.bar / 2], eases = [0], keeps = [], speed } = piece.notes, beats = Number(takes[0]);
+			if (!way) { if (Object.keys(piece.runs).length) say(`[${name}] has someone running, and only a piece like [to home] can`); continue; }
+			for (const place of [way.from, way.to]) if (place !== null && !PLACES.includes(place)) say(`[${name}] is about ${place}, which isn't one of ${PLACES.join(', ')}`);
+			if (AT_ONCE.includes(way.to)) say(`[${name}] would keep ${way.to} waiting, and that has to start at once`);
+			for (const part of keeps) if (!tune.band[String(part)]) say(`[${name}] keeps ${part}, who isn't in the band`);
+			for (const [part, row] of Object.entries(piece.rows)) if (piece.runs[part] && row.some((s) => s.slides.length)) say(`[${name}] ${part}: it can't slide and run at once`);
+			if (!Number.isInteger(beats) || beats < 1 || tune.bar % beats || beats > piece.bars * tune.bar) say(`[${name}] takes ${takes[0]} beats, and it has to go evenly into a bar and be no longer than the piece`);
+			if (!Number.isInteger(eases[0]) || Number(eases[0]) < 0) say(`[${name}] eases for ${eases[0]} beats, and that has to be a whole number`);
+			const slow = speed ? piece.speed : (tune.pieces[way.to] ?? piece).speed, long = beats * 60 / slow;
+			if (long > LONGEST) say(`[${name}] takes ${long.toFixed(1)} seconds, and ${LONGEST} is the most anyone should wait`);
 		}
 		const [starts, sits, ends] = ['sit-in', 'sit', 'sit-end'].map((p) => tune.pieces[p]?.bars ?? 0) as [number, number, number];
 		if (ends && (starts !== ends || sits % ends)) say('[sit-in] and [sit-end] have to be a phrase each, and [sit] a few of the same');

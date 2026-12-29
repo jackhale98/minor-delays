@@ -456,7 +456,7 @@ rail    | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | x   
 
 # The stations out there are lit, and the train has its power back. There are two bars to a station, which is the five seconds one takes to
 # go by, so the last word lands as she passes it. It's never late here, and half the time it goes up. The bass walks down underneath, a step a bar.
-# The first beat is empty, because the doors don't wait for the music.
+# It starts partway through these two bars, so that the first word lands at the first station.
 [sit-in]
 loud 44 clean
 loud 52 bass
@@ -469,8 +469,8 @@ trains 1
 chords  | Fmaj9                                                           | G                                                               |
 clean   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   D4  -   .   D4  D4  -   .   .   |
 keys    | .   .   .   .   1   .   2   .   3   .   4   .   .   .   .   .   | .   .   4   .   3   .   .   .   .   .   .   .   .   .   .   .   |
-bass    | .   .   .   .   F2  -   -   -   -   -   .   .   C3  -   .   .   | G2  -   -   -   -   -   .   .   B2  -   -   -   -   -   .   .   |
-glow    | .   .   .   .   x   -   -   -   -   -   -   -   -   -   -   .   | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   |
+bass    | F2  -   -   -   -   -   .   .   F2  -   -   -   C3  -   .   .   | G2  -   -   -   -   -   .   .   B2  -   -   -   -   -   .   .   |
+glow    | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   | x   -   -   -   -   -   -   -   -   -   -   -   -   -   -   .   |
 joint   | .   .   .   .   .   .   .   .   .   .   .   .   o   .   o   .   | .   .   .   .   .   .   .   .   .   .   .   .   o   .   o   .   |
 brush   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   o   .   .   .   .   .   .   .   .   .   .   .   |
 
@@ -683,16 +683,90 @@ stab    | .   .   .   .   .   .   x   .   .   .   .   .   .   .   .   .   | x   
 brush   | .   .   .   .   x   .   .   o   .   .   .   .   x   .   .   .   | .   .   .   .   x   .   .   o   .   .   .   .   .   .   .   .   |
 lid     | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | o   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
 
+# ---- Getting there ----
+
+# From anywhere faster, the band hears where she's going and brings it down together. The wheels and the doors drop out, the motor runs down to
+# the note the next tune starts on, and whoever's in the middle of a word finishes it. There's only time for the last two beats of these, or the last one.
+[to sit]
+takes 2
+eases 3
+keeps hook keys clean choir wire glow
+runs 7 bass
+loud 60 bass
+room 115
+trains 1
+bass    | .   .   .   .   .   .   .   .   F2  -   -   -   -   -   -   -   |
+brush   | .   .   .   .   .   .   .   .   x   .   .   .   x   .   o   .   |
+
+[to lit]
+takes 2
+eases 3
+keeps hook keys clean choir wire glow
+runs 7 bass
+room 115
+trains 1
+bass    | .   .   .   .   .   .   .   .   F2  -   -   -   -   -   -   -   |
+brush   | .   .   .   .   .   .   .   .   x   .   .   .   x   .   o   .   |
+
+[to home]
+takes 2
+eases 3
+keeps hook keys clean choir wire glow
+runs 7 bass
+loud 60 bass
+trains 1
+bass    | .   .   .   .   .   .   .   .   F2  -   -   -   -   -   -   -   |
+brush   | .   .   .   .   .   .   .   .   x   .   .   .   x   .   o   .   |
+
+[to tunnel]
+takes 2
+eases 3
+keeps hook keys clean choir wire glow
+runs 7 bass
+loud 66 bass
+room 140
+echo 30
+trains 1
+bass    | .   .   .   .   .   .   .   .   A2  -   -   -   -   -   -   -   |
+crackle | .   .   .   .   .   .   .   .   .   .   .   .   o   .   .   .   |
+
 # ---- Going down ----
 
 # "Mi-nor de-". Then the speaker gives up.
 [down]
 speed 66
 room 140
+loud 26 glow
 chords  | Am                                                              | Am                                                              |
 hook    | A3  -   -   .   A3  -   A3  -   -   -   -   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
 bass    | .   .   .   .   .   .   .   .   .   .   .   .   F2  -   -   -   | -   -   -   -   -   -   -   .   .   .   .   .   .   .   .   .   |
 crackle | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | x   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   |
+glow    | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   A3  -   -   -   -   -   -   -   -   -   -   -   |
+
+# The power's out. Something's still humming, for as long as she takes.
+[hum]
+loud 26 glow
+speed 66
+room 140
+chords  | Am                                                              | Am                                                              |
+glow    | A3  -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   | A3  -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   |
+drip    | .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   .   | .   .   .   .   .   .   .   .   .   .   .   .   x   .   .   .   |
+
+# Somebody throws the switch. Everything comes back up the way it ran down, and the PA has another go at it.
+[down to home]
+now
+takes 2
+eases 2
+loud 40 glow
+loud 80 bass
+speed 84
+room 135
+runs -12 hook glow bass
+chords  | Am                                                              |
+hook    | .   .   .   .   .   .   .   .   A3  -   .   A3  A3  -   .   .   |
+glow    | .   .   .   .   .   .   .   .   x   -   -   -   -   -   -   -   |
+bass    | .   .   .   .   .   .   .   .   F2  -   -   -   -   -   -   -   |
+crackle | .   .   .   .   .   .   .   .   x   .   .   .   .   .   .   .   |
 
 # Home again, and somebody's got the PA working well enough to finish.
 [back]
