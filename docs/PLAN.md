@@ -36,11 +36,12 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - A [switchboard](#the-switchboard) to play while you wait, with the real trains and their numbers.
 - Motor, the music. It follows the real trains.
 - Fare cards, zone tickets and skips to find. Fare cards buy the coil and six improvements at the workbench, and the bigger pieces of home. Tickets buy seven things at the fare machine.
-- The first place to explore, eight rooms under Aquarium. Rubber boots get you through the deep water, and the first boss, Standing Water, is at the end.
+- Two places to explore. One is eight rooms under Aquarium. Rubber boots get you through the deep water, and the first boss, Standing Water, is at the end.
+- The other is five rooms of the lost park at Wood Island, down the stairs at the end of the platform once it's lit. The boots are in the groundskeeper's shed. Once they're on, the only way out is through live water and past two nests.
 
 **This is made, and isn't in the game yet:**
 
-- *Going in next:* what's under Wood Island, and the Orange Line's hazards. The owner's happy with both.
+- *Going in next:* the Orange Line's hazards. The owner's happy with them.
 - *Waiting for its line:* the Green Line's curves. The owner has played them and they're fine.
 - *On branches, for the owner to play:* fights of their own for Government Center, Airport and Suffolk Downs, and a shuttle bus.
 - *Waiting for its turn:* the Orange Line. Its stations, facts and timetable are in the repository, and what each stop does is [in this plan](#what-youd-recognize-at-each-orange-line-station). You can't ride it. Two Green Line streets are drawn.
@@ -541,7 +542,7 @@ When it has a room, you get off onto an ordinary dark platform and there's one o
 | Aquarium | Down below. It's built, with the boss at the end | The harbor's come in, and the tanks were already full |
 | Maverick | On the platform | The map of light bulbs is on its wall |
 | Airport | In the passage to the terminals | It's an airport. There are always moving walkways |
-| Wood Island | In the park and the shed, being tried | Nobody's cut the grass |
+| Wood Island | On the platform, then in the park and the shed. It's built | Nobody's cut the grass |
 | Orient Heights | In the crew room, by the yard | It's where the lockers are |
 | Suffolk Downs | Outside, at the old racetrack | Something's let them out of the gate |
 | Beachmont | Out on the old pier | Nobody's looked after the planks |

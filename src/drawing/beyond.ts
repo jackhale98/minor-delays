@@ -1,6 +1,6 @@
 import type { Palette } from '../art/grids.ts';
 import { type Barrier, type FightContent, type Way } from '../rules/content.ts';
-import { doors, passable, spot } from '../rules/beyond.ts';
+import { doors, grown, passable, spot } from '../rules/beyond.ts';
 import type { Fight, Run, Sim, ThingHere } from '../rules/state.ts';
 import { block, type Canvas, line } from './paint.ts';
 import { blank } from './sprites.ts';
@@ -8,11 +8,11 @@ import { ROOM } from './view.ts';
 
 // What only the places off the stations have: whatever fills the end of a room, and the ways between rooms.
 
-export interface Opening { way: Way; x: number; y: number; /** Whether she can go through as things are. */ clear: boolean; to: boolean; barrier: Barrier | undefined }
+export interface Opening { way: Way; x: number; y: number; /** Whether she can go through as things are, with nothing grown over it. */ clear: boolean; to: boolean; barrier: Barrier | undefined }
 /** Every way out of the room she's in. */
 export function openings(content: FightContent, run: Run): Opening[] {
 	const s: Sim = { content, run, fight: run.fight! };
-	return s.fight.kind === 'beyond' ? doors(s).map(([way, d]) => ({ way, ...spot(s, way), clear: !!d.to && passable(s, d), to: !!d.to, barrier: d.by ? content.barriers[d.by] : undefined })) : [];
+	return s.fight.kind === 'beyond' ? doors(s).map(([way, d]) => ({ way, ...spot(s, way), clear: !!d.to && passable(s, d) && !grown(s, way), to: !!d.to, barrier: d.by ? content.barriers[d.by] : undefined })) : [];
 }
 
 /** An arrow in each way out she can use, like the ones at the ends of a platform. */
@@ -26,21 +26,24 @@ export function arrows(g: Canvas, ways: Opening[], color: string): void {
 const made = new Map<string, HTMLCanvasElement>();
 /** How far past the end of the room the water carries on. The picture scrolls that far. */
 const PAST = 150;
+/** How far below the room it carries on. On a tall screen there's floor there too. */
+const BELOW = 60;
 /** Where the water's edge is on one row, in from where the rules have it. */
 const bank = (y: number) => Math.round(3 * Math.sin(y / 9) + 2 * Math.sin(y / 4 + 1));
-/** Water from wall to wall, up to a bank. The left end is drawn, and the right one is the same turned round. */
-function pool(reach: number, top: number, [water, light, dark]: string[]): HTMLCanvasElement {
-	const name = `${reach}/${top}/${water}${light}${dark}`, was = made.get(name);
+/** Water from wall to wall, up to a bank. The left end is drawn, and the right one is the same turned round. With `both`, it has a bank on either side. */
+function pool(reach: number, top: number, [water, light, dark]: string[], both = false): HTMLCanvasElement {
+	const name = `${reach}/${top}/${water}${light}${dark}/${both}`, was = made.get(name);
 	if (was) return was;
-	const [c, g] = blank(PAST + reach + 8, ROOM - top);
-	for (let y = 0; y < ROOM - top; y++) {
-		const to = PAST + reach + bank(y);
-		block(g, '#0c2830', 0, y, to + 3, 1);
-		block(g, water!, 0, y, to, 1);
+	const [c, g] = blank(PAST + reach + 8, ROOM - top + BELOW);
+	for (let y = 0; y < c.height; y++) {
+		const to = PAST + reach + bank(y), from = both ? PAST - bank(y + 31) : 0, edge = both ? 1 : 0;
+		block(g, '#0c2830', from - 3 * edge, y, to + 3 - from + 3 * edge, 1);
+		block(g, water!, from, y, to - from, 1);
 		block(g, light!, to - 2, y, 1, 1);
+		if (both) block(g, light!, from + 1, y, 1, 1);
 		// It drops straight off at the bank, and gets darker the further in she goes.
-		block(g, dark!, 0, y, to - 4 + (y % 7 < 3 ? 1 : 0), 1);
-		for (const [i, a] of [0.72, 0.38].entries()) { g.globalAlpha = 0.3; block(g, '#04161b', 0, y, PAST + reach * a + bank(y + i * 13), 1); g.globalAlpha = 1; }
+		block(g, dark!, from + 4 * edge, y, to - 4 + (y % 7 < 3 ? 1 : 0) - from - 4 * edge, 1);
+		for (const [i, a] of [0.72, 0.38].entries()) { const near = both ? PAST + reach * (1 - a) / 2 - bank(y + 7 + i * 13) : 0; g.globalAlpha = 0.3; block(g, '#04161b', near, y, (both ? PAST + reach * (1 + a) / 2 : PAST + reach * a) + bank(y + i * 13) - near, 1); g.globalAlpha = 1; }
 	}
 	made.set(name, c);
 	return c;
@@ -66,21 +69,31 @@ export function fill(g: Canvas, t: ThingHere, wide: number, top: number, tile: H
 	}
 	end(g, image, from === 0, wide, start, air ? 0.8 : 1, air && !calm ? Math.round(3 * Math.sin(time * 0.7)) : 0);
 }
-/** Draws water that fills an end of the room. */
-export function flood(g: Canvas, t: ThingHere, wide: number, top: number, time: number, palette: Palette, letters: string[], calm: boolean): void {
-	const [from, to] = t.fills!, left = from === 0, reach = to - from, colors = letters.map((l) => palette[l]!), image = pool(reach, top - 6, colors), x = (n: number) => Math.round(left ? n : wide - n);
-	end(g, image, left, wide, top - 6, 0.86);
+/** Pictures of water that's still coming in are only made every so many pixels. */
+const STEP = 8;
+/** Draws water that fills an end of the room, or a stretch across the middle of one. `hums` is for water that always has current in it, even between shocks. */
+export function flood(g: Canvas, t: ThingHere, wide: number, top: number, time: number, palette: Palette, letters: string[], calm: boolean, hums = false): void {
+	const [from, far] = t.fills!, both = from > 0 && far < wide, left = from === 0 || both, reach = t.rises ? Math.round((far - from) / STEP) * STEP : far - from, start = both ? from : 0;
+	if (reach < STEP) return;
+	const colors = letters.map((l) => palette[l]!), image = pool(reach, top - 6, colors, both), x = (n: number) => Math.round(left ? start + n : wide - n);
+	end(g, image, left, wide, top - 6, 0.86, start);
+	// On its way in, it's white along the front, and some of it gets there first.
+	if (t.rises) for (let i = 0; i < 90; i++) {
+		const roll = () => (calm ? (i * 0.618) % 1 : Math.random()), y = top - 4 + (calm ? (i * 37) % (ROOM - top) : roll() * (ROOM - top + 20)), ahead = i % 5 ? -26 * roll() ** 2 : roll() * 18, w = i % 5 ? 2 + Math.round(roll() * 6) : 1 + (i % 2);
+		block(g, i % 3 ? '#ffffff' : colors[1]!, x(reach + ahead) - (left ? 0 : w), i % 5 ? y : y - roll() * 14, w, i % 5 ? 1 : 1 + (i % 2));
+	}
 	// Light on it, drifting toward the bank.
 	const drift = calm ? 0 : time * 5;
-	for (let i = 0; i < reach / 5; i++) { const y = top + (i * 37) % (ROOM - top - 4), at = ((i * 53 + drift) % (reach - 6)), w = 4 + (i * 7) % 9; block(g, colors[i % 3 ? 0 : 1]!, x(at) - (left ? 0 : w), y, w, 1); }
-	if (t.live !== null) for (let i = 0; i < reach / 16; i++) {
+	for (let i = 0; i < reach / 5; i++) { const y = top + (i * 37) % (ROOM - top - 4), at = 4 + ((i * 53 + drift) % (reach - 14)), w = Math.min(4 + (i * 7) % 9, reach - at - 3); block(g, colors[i % 3 ? 0 : 1]!, x(at) - (left ? 0 : w), y, w, 1); }
+	// Between shocks there's only a flicker here and there, and that's enough to see it isn't safe.
+	for (let i = 0, n = t.live !== null ? reach / 16 : hums ? (calm ? 2 : Math.random() < 0.3 ? 2 : 0) : 0; i < n; i++) {
 		const roll = () => (calm ? ((i * 0.37) % 1) : Math.random()), a = roll() * (reach - 10), y = top + roll() * (ROOM - top - 14);
 		g.fillStyle = i % 3 ? '#59b8ff' : '#ffffff';
 		line(x(a), y, x(a + 6 + roll() * 10), y + (roll() - 0.5) * 18, (px, py) => g.fillRect(px, py, 1, 1));
 	}
 }
 /** What somebody's standing in that fills that end of the room, if they are. */
-export const filledAt = (fight: Fight, { x }: { x: number }): ThingHere | undefined => fight.things.find((t) => t.fills && x > t.fills[0] - (t.fills[0] ? -4 : 1) && x < t.fills[1] - (t.fills[0] ? -1 : 4));
+export const filledAt = (fight: Fight, { x }: { x: number }): ThingHere | undefined => fight.things.find((t) => t.fills && x > (t.fills[0] === 0 ? -1 : t.fills[0] + 4) && x < (t.fills[1] === fight.width ? t.fills[1] + 1 : t.fills[1] - 4));
 /** Draws somebody up to their waist in it. What's under shows through a little. */
 export function wading(g: Canvas, x: number, y: number, up: number, wide: number, [, light]: string[], palette: Palette, time: number, calm: boolean, draw: () => void): void {
 	const line = Math.round(y - up), clip = (top: number, tall: number, alpha: number) => { g.save(); g.beginPath(); g.rect(Math.round(x) - 60, top, 120, tall); g.clip(); g.globalAlpha *= alpha; draw(); g.restore(); };

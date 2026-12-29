@@ -74,9 +74,9 @@ export function madeUp({ forks = false } = {}): { world: World; art: Art } {
 		barriers[id] = { needs: [needs], says: 'Not without something', fills: { thing: id, reach: 60 } };
 	}
 	// A place below a station on each line, out of rooms there are already, each with a boss of its own.
-	const there = Object.values(beyond).find((place) => place.boss)!, { theme } = there.recipe;
+	const there = Object.values(beyond).find((place) => place.boss)!, { theme } = there.recipe!;
 	for (const [id, water] of [[BELOW, 'made-smoke'], [ACROSS, 'made-gap']] as const) {
-		const recipe = { ...there.recipe, seed: id, water, locked: MADE }, boss = `boss-${id}`;
+		const recipe = { ...there.recipe!, seed: id, water, locked: MADE }, boss = `boss-${id}`;
 		copy(enemies, there.boss!, { hidden: false, name: 'Made Up' }, boss);
 		copy(art.places[theme]!, there.boss!, {}, boss);
 		beyond[id] = { ...there, recipe, boss, ...lay(recipe, rooms) };

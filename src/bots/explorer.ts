@@ -1,5 +1,5 @@
+import { beaten, doors, openable, passable, spot, waysFrom } from '../rules/beyond.ts';
 import type { Door, Way } from '../rules/content.ts';
-import { beaten, openable, passable, spot } from '../rules/beyond.ts';
 import type { Input, Sim } from '../rules/state.ts';
 import type { Shift } from '../rules/shift.ts';
 import type { Bot } from './bot.ts';
@@ -24,10 +24,10 @@ export class Explorer {
 	}
 	/** The first step of the shortest way to a room she wants. */
 	#route(s: Sim, wanted: (room: string) => boolean): Way | null {
-		const rooms = s.content.beyond[s.run.beyond!.place]!.rooms, from = new Map<string, Way | null>([[s.fight.room, null]]);
+		const from = new Map<string, Way | null>([[s.fight.room, null]]);
 		for (const [room, first] of from) {
 			if (room !== s.fight.room && wanted(room)) return first;
-			for (const [way, door] of Object.entries(rooms[room]!) as [Way, Door][]) if (door.to && !from.has(door.to) && passable({ ...s, fight: { ...s.fight, room } }, door)) from.set(door.to, first ?? way);
+			for (const [way, door] of Object.entries(waysFrom(s, room)) as [Way, Door][]) if (door.to && !from.has(door.to) && passable({ ...s, fight: { ...s.fight, room } }, door)) from.set(door.to, first ?? way);
 		}
 		return null;
 	}
@@ -36,12 +36,14 @@ export class Explorer {
 		const { run, content } = shift, f = run.fight!, p = f.player, s: Sim = { content, run, fight: f };
 		this.been.add(f.room);
 		if (f.nests || f.coming.length || f.growth.some((e) => !e.asleep && apart(e, p) < 170)) return this.bot.input(shift);
+		// Something's giving way, so she waits to see what.
+		if (f.turning !== undefined) return { x: 0, y: 0 };
 		if (openable(s)) return { x: 0, y: 0, use: true };
 		const [sleeper] = this.thorough ? f.growth.toSorted((a, b) => apart(a, p) - apart(b, p)) : [];
 		if (sleeper) return apart(sleeper, p) > 52 ? this.#walk(shift, sleeper) : { x: 0, y: 0 };
-		const near = shift.near?.does, spare = content.rooms[f.room]!.uses?.find((u) => (u.does === 'read' && !this.#read) || (u.does === 'take' && f.things.some((t) => Object.values(content.keeps).some((k) => k.thing === t.kind))));
+		const near = shift.near?.does, spare = content.rooms[f.room]!.uses?.find((u) => (u.does === 'read' && !this.#read) || (u.does === 'take' && f.things.some((t) => Object.values(content.keeps).some((k) => k.thing === t.kind)))) ?? content.rooms[f.room]!.uses?.find((u) => u.does === 'tool' && f.things.some((t) => Object.values(content.tools).some((k) => k.thing === t.kind)));
 		if (spare && near === spare.does) { this.#read ||= near === 'read'; return { x: 0, y: 0, use: true }; }
-		const doors = Object.entries(content.beyond[run.beyond!.place]!.rooms[f.room]!) as [Way, Door][], shut = doors.find(([, d]) => d.to && !d.barred && !passable(s, d) && content.barriers[d.by!]!.door && content.barriers[d.by!]!.needs.every((n) => run.tools.includes(n)));
+		const shut = doors(s).find(([, d]) => d.to && !d.barred && !passable(s, d) && content.barriers[d.by!]!.door && content.barriers[d.by!]!.needs.every((n) => run.tools.includes(n)));
 		const next = f.things.find((t) => Object.values(content.finds).some((d) => d.thing === t.kind)) ?? (run.health < run.full ? f.hearts[0] : undefined) ?? spare ?? (shut && spot(s, shut[0]));
 		if (next) return this.#walk(shift, next);
 		const up = content.rooms[f.room]!.uses?.find((u) => u.does === 'up'), way = this.#route(s, (room) => !this.been.has(room)) ?? (up ? null : this.#route(s, (room) => !!content.rooms[room]!.uses?.some((u) => u.does === 'up')));
@@ -68,6 +70,7 @@ export function explore(shift: Shift, bot: Bot, { trains = 180, most = 20 * 60, 
 		if (!use) shift.step({ ...input, overhead: step % Math.round(trains * 60) === Math.round(trains * 30) });
 		else if (shift.near?.does === 'open') shift.open();
 		else if (shift.near?.does === 'take') shift.take();
+		else if (shift.near?.does === 'tool') shift.takeTool();
 		else if (shift.near?.does === 'up') { shift.goUp(); up = seconds; }
 	}
 	return { cleared, up, down: run.phase === 'over', health: run.health, killed: run.killed, rooms, hurtBy: run.log.hurtBy };

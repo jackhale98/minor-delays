@@ -58,7 +58,7 @@ export function enter(content: FightContent, run: Run, room: string, station: st
 	const s: Sim = { content, run, fight };
 	for (const spot of r.things) {
 		const kind = spot.thing ?? madeOf[spot.role!];
-		if (kind && (!spot.has || run.has.includes(spot.has)) && stands(spot, run.built)) place(s, kind, spot.x, spot.y, spot.size, null, spot.box);
+		if (kind && (!spot.has || run.has.includes(spot.has)) && stands(spot, run.built)) place(s, kind, spot.x, spot.y, spot.size, null, spot.box, spot.fills);
 	}
 	settleDown(s, r);
 	return s;

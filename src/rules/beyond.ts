@@ -7,7 +7,7 @@ import { apart, clamp, say, wake } from './hits.ts';
 import { enough, OTHER } from './layout.ts';
 import { between, pick, random } from './random.ts';
 import type { Fight, Input, Player, Run, Sim } from './state.ts';
-import { place, WALL } from './surroundings.ts';
+import { place, RISES, WALL } from './surroundings.ts';
 
 // Going into a place off a station and walking about in it. The place is a file, in content/beyond/. What's in the way is in
 // content/barriers/, and what gets by it in content/tools/.
@@ -16,12 +16,20 @@ import { place, WALL } from './surroundings.ts';
 const DOOR = { half: 13, deep: 10 };
 /** How near something she has to be to pick it up, and how near a door to open it. */
 const REACH = { find: 13, door: 30 };
+/** How near a way out growth has to be to be in it, and how long she has to push to get through, in seconds. */
+const GROWN = { near: 44, takes: 0.9 };
 /** Nothing sleeps this close to where she comes in. */
 const CLEAR = 96;
+/** How long the ground shakes before a place turns, in seconds. */
+const SHAKES = 1.3;
 
 /** The place she's in, and the ways out of this room. */
 export const placeOf = ({ content, run }: Pick<Sim, 'content' | 'run'>): Beyond | undefined => (run.beyond ? content.beyond[run.beyond.place] : undefined);
-export const doors = (s: Sim): [Way, Door][] => Object.entries(placeOf(s)?.rooms[s.fight.room] ?? {}) as [Way, Door][];
+/** Whether the tool that was in a place is hers, and so it has turned. While it's still happening, it hasn't. */
+export const turned = ({ content, run }: Pick<Sim, 'content' | 'run'>): boolean => !!placeOf({ content, run })?.turns && run.fight?.turning === undefined && Object.entries(content.tools).some(([id, { from }]) => from === run.beyond!.place && run.tools.includes(id));
+/** The ways out of one of its rooms, as things are. */
+export const waysFrom = (s: Pick<Sim, 'content' | 'run'>, room: string): Partial<Record<Way, Door>> => { const place = placeOf(s); return (turned(s) ? place!.turns!.rooms[room] : undefined) ?? place?.rooms[room] ?? {}; };
+export const doors = (s: Sim): [Way, Door][] => Object.entries(waysFrom(s, s.fight.room)) as [Way, Door][];
 const barrier = (s: Sim, door: Door): Barrier | undefined => (door.by ? s.content.barriers[door.by] : undefined);
 /** What a door is called in a save: the same from both sides. */
 export const doorName = (place: string, room: string, { to }: Door): string => `${place}/${[room, to ?? 'out'].sort().join('+')}`;
@@ -39,6 +47,11 @@ export function spot({ content, fight }: Pick<Sim, 'content' | 'fight'>, way: Wa
 	return way === 'left' ? { x: 0, y: middle } : way === 'right' ? { x: fight.width, y: middle } : way === 'back' ? { x: room.back!, y: fight.top } : { x: room.front!, y: fight.bottom };
 }
 
+/** Whether the growth has closed over that way out. She can still push through it. */
+export const grown = (s: Pick<Sim, 'content' | 'fight'>, way: Way): boolean => { const at = spot(s, way); return s.fight.things.some((t) => s.content.things[t.kind]!.grows && apart(t, at) < GROWN.near); };
+/** Once the nests are gone, so is whatever grew from them, and the current they put in the water. */
+function calm({ content, fight }: Sim): void { fight.things = fight.things.filter((t) => !content.things[t.kind]!.grows); for (const t of fight.things) if (content.things[t.kind]!.live) t.still = true; }
+
 /** What's at the station she's at to take home, if she hasn't already. */
 export const toTake = (content: FightContent, run: Run): string | undefined => Object.keys(content.keeps).find((id) => { const k = content.keeps[id]!; return k.at === run.at.station && !k.hidden && !run.has.includes(id) && !run.carrying.includes(id); });
 
@@ -48,16 +61,12 @@ export const toFind = (content: FightContent, run: Run): string | undefined => O
 /** Into one of its rooms. `by` is the way she comes in by, and without one it's down from the station. */
 export function goIn(content: FightContent, run: Run, room: string, by: Way | null, was?: Player): Sim {
 	const before = run.beyond!.rooms[room], r = content.rooms[room]!, s = enter(content, run, room, run.at.station, { nextWave: content.shifts.beyond.every }), { fight } = s, p = fight.player;
-	for (const [way, door] of doors(s)) {
-		const b = barrier(s, door);
-		if (b?.fills) { place(s, b.fills.thing, way === 'left' ? 0 : fight.width, spot(s, way).y); fight.things.at(-1)!.fills = way === 'left' ? [0, b.fills.reach] : [fight.width - b.fills.reach, fight.width]; }
-		// From behind, a door is only the top of its frame.
-		else if (b?.door && way === 'back' && !isOpen(s, door)) place(s, b.door, r.back!, fight.top + 1);
-	}
+	for (const [way, door] of doors(s)) bar(s, way, door);
 	const keep = toTake(content, run), spare = r.uses?.find((u) => u.does === 'take');
 	if (keep && spare) place(s, content.keeps[keep]!.thing!, spare.x, spare.y);
 	const tool = toFind(content, run), lies = r.uses?.find((u) => u.does === 'tool');
 	if (tool && lies) place(s, content.tools[tool]!.thing!, lies.x, lies.y);
+	else if (lies) leave(s, lies);
 	const up = r.uses?.find((u) => u.does === 'up'), at = by ? spot(s, by) : up ?? { x: fight.width / 2, y: fight.bottom - 20 };
 	Object.assign(p, was && { face: was.face, charge: was.charge, dashWait: was.dashWait, specialWait: was.specialWait, baitWait: was.baitWait }, { x: clamp(at.x, WALL + 8, fight.width - WALL - 8), y: by === 'left' || by === 'right' ? clamp(was?.y ?? at.y, fight.top + 6, fight.bottom - 4) : by === 'back' ? fight.top + 12 : clamp(at.y, fight.top + 12, fight.bottom - 8), safe: 0.8 });
 	if (before) {
@@ -65,6 +74,7 @@ export function goIn(content: FightContent, run: Run, room: string, by: Way | nu
 		before.forEach(({ after }, i) => { if (after !== undefined) back[i]!.after = back[after]!.id; });
 	} else {
 		if (r.nests && !burnt(run)) nest(s);
+		if (r.fits !== 'end' || !burnt(run)) for (const { kind, x, y, once } of r.sleeps ?? []) if (apart({ x, y }, p) > CLEAR && (!once || !turned(s) || run.beyond!.fresh)) bring(s, kind, x, y, { asleep: true });
 		// It's quieter for someone who's only just come down.
 		const awake = run.beyond!.seconds / content.shifts.beyond.wakes, options = mix(s), count = burnt(run) && r.fits === 'end' ? 0 : Math.round((r.holds ?? 0) * content.shifts.kinds[run.kind]!.growth);
 		for (let i = 0; i < count; i++) {
@@ -75,9 +85,42 @@ export function goIn(content: FightContent, run: Run, room: string, by: Way | nu
 		}
 	}
 	fight.nests = fight.growth.filter((e) => e.nest).length;
+	if (r.fits === 'end' && burnt(run)) calm(s);
 	if (r.fits !== 'end' || beaten(content, run)) lie(s); else settle(s);
 	return s;
 }
+/** Puts what's in the way in one of the ways out. With `rises`, it's only now coming in. */
+function bar(s: Sim, way: Way, door: Door, rises = false): void {
+	const b = barrier(s, door), { fight } = s, { width } = fight;
+	if (b?.fills) { const { thing, reach } = b.fills, far = rises ? 0 : reach; place(s, thing, way === 'left' ? 0 : width, spot(s, way).y, undefined, null, undefined, way === 'left' ? [0, far] : [width - far, width]); if (rises) fight.things.at(-1)!.rises = { to: reach, left: RISES }; }
+	// From behind, a door is only the top of its frame.
+	else if (b?.door && way === 'back' && !isOpen(s, door)) place(s, b.door, s.content.rooms[fight.room]!.back!, fight.top + 1);
+}
+/** What's left where the tool that was here lay. */
+export function leave(s: Sim, { x, y }: { x: number; y: number }): void {
+	const { leaves } = Object.values(s.content.tools).find((t) => t.from === s.run.at.station && t.leaves) ?? {};
+	if (leaves) place(s, leaves, x, y);
+}
+/** She's got what was in here, so it starts. */
+export function stirs(s: Sim): void {
+	const { fight, run } = s;
+	run.beyond!.fresh = true;
+	if (!placeOf(s)?.turns) return;
+	fight.turning = SHAKES;
+	fight.since.push({ type: 'rumble', x: fight.player.x, y: fight.player.y });
+}
+/** It turns. The ways out that are different by now are different from here on. */
+function turn(s: Sim, dt: number): void {
+	const { fight } = s, was = new Map(doors(s));
+	if ((fight.turning! -= dt) > 0) return;
+	delete fight.turning;
+	for (const [way, door] of doors(s)) if (was.get(way)?.by !== door.by) {
+		bar(s, way, door, true);
+		if (!door.to) say(s, { type: 'break', ...spot(s, way), size: 16 });
+	}
+	say(s, { type: 'turned', x: fight.player.x, y: fight.player.y });
+}
+
 /** Puts out whatever's still here to pick up. */
 function lie(s: Sim): void {
 	const { content, run, fight } = s, thing = content.finds[cargo(content, null)]!.thing;
@@ -117,13 +160,14 @@ export function hold(s: Sim, p: { x: number; y: number }): void {
 
 /** What goes on in one of these rooms besides the fight. */
 export function explore(s: Sim, input: Input, dt: number): void {
-	const { content, run, fight } = s, p = fight.player, here = run.beyond!, { wakes, every } = content.shifts.beyond, asleep = () => fight.growth.filter((e) => e.asleep);
-	here.seconds += dt;
+	const { content, run, fight } = s, p = fight.player, here = run.beyond!, { wakes, every } = content.shifts.beyond, asleep = () => fight.growth.filter((e) => e.asleep), room = content.rooms[fight.room]!;
+	if (!room.quiet) here.seconds += dt;
+	if (fight.turning !== undefined) turn(s, dt);
 	if (fight.told > 0) fight.told -= dt;
 	pickUp(s);
 	// A train shakes the whole room.
 	if (input.overhead) { say(s, { type: 'overhead', x: p.x, y: p.y }); for (const e of asleep()) wake(s, e); }
-	const quiet = burnt(run) && content.rooms[fight.room]!.fits === 'end';
+	const quiet = room.quiet || (burnt(run) && room.fits === 'end');
 	if (!quiet && (fight.nextWave -= dt) < 0) {
 		fight.nextWave = every;
 		const some = asleep();
@@ -148,13 +192,14 @@ export function explore(s: Sim, input: Input, dt: number): void {
 		if (!there) continue;
 		pushing = true;
 		if (door.to && passable(s, door)) {
-			if (leaves(fight, true, dt)) Object.assign(fight, { way, over: 'through', ending: 0 });
+			fight.pushed = (fight.pushed ?? 0) + dt;
+			if (leaves(fight, true, dt) && (!grown(s, way) || fight.pushed >= GROWN.takes)) Object.assign(fight, { way, over: 'through', ending: 0 });
 			return;
 		}
 		// Only what's in the way, and not every step of the way.
-		if (b && fight.told <= 0 && !(b.door && openable(s))) { fight.told = 2.5; say(s, { type: 'shut', barrier: door.by!, ...at }); }
+		if (b && fight.told <= 0 && fight.turning === undefined && !(b.door && openable(s))) { fight.told = 2.5; say(s, { type: 'shut', barrier: door.by!, ...at }); }
 	}
-	if (!pushing) leaves(fight, false, dt);
+	if (!pushing) { leaves(fight, false, dt); delete fight.pushed; }
 }
 /** Walks over whatever's lying about, and it's hers. */
 function pickUp(s: Sim): void {
@@ -174,6 +219,8 @@ const find = ({ content, run }: Sim): Found => look(content, { ...run, train: nu
 function clear(s: Sim): void {
 	const { run, fight, content } = s;
 	for (const e of fight.growth) say(s, { type: 'die', id: e.id, kind: e.kind, x: e.x, y: e.y });
+	for (const t of fight.things) if (content.things[t.kind]!.grows) say(s, { type: 'wither', x: t.x, y: t.y, size: t.size });
+	calm(s);
 	Object.assign(fight, { growth: [], spits: [], coming: [], wires: [], nests: 0, over: 'cleared', ending: 2, ...(fight.boss && { sparks: [], ending: 3 }) });
 	fight.player.safe = 99;
 	run.health = run.full;
@@ -193,7 +240,7 @@ export function leaveRoom(run: Run, fight: Fight): void {
 }
 /** Through to the next room. */
 export function through(content: FightContent, run: Run): void {
-	const { fight } = run, way = fight!.way!, { to } = content.beyond[run.beyond!.place]!.rooms[fight!.room]![way]!;
+	const { fight } = run, way = fight!.way!, { to } = waysFrom({ content, run }, fight!.room)[way]!;
 	leaveRoom(run, fight!);
 	goIn(content, run, to!, OTHER[way], fight!.player);
 }

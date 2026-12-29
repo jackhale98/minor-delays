@@ -1,0 +1,4 @@
+# Water with current in it that never goes off for long. src/drawing/beyond.ts draws it.
+# water: the letters for the water, the light on it, and how dark it gets.
+
+water t T D

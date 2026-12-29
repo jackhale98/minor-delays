@@ -1,0 +1,59 @@
+{
+  "kind": "beyond",
+  "theme": "park",
+  "fits": "in",
+  "width": 600,
+  "top": 92,
+  "bottom": 172,
+  "dark": 0.5,
+  "back": 330,
+  "sleeps": [
+    { "kind": "crawler", "x": 214, "y": 122 },
+    { "kind": "crawler", "x": 258, "y": 136, "once": true },
+    { "kind": "crawler", "x": 250, "y": 118, "once": true },
+    { "kind": "crawler", "x": 344, "y": 122, "once": true },
+    { "kind": "crawler", "x": 346, "y": 146, "once": true },
+    { "kind": "lamp-eater", "x": 398, "y": 132, "once": true },
+    { "kind": "crawler", "x": 410, "y": 150 }
+  ],
+  "uses": [
+    { "does": "up", "x": 52, "y": 106, "reach": 44 }
+  ],
+  "lying": [
+    { "x": 300, "y": 122 }
+  ],
+  "things": [
+    { "thing": "high-grass", "x": 214, "y": 108 },
+    { "thing": "high-grass", "x": 194, "y": 114 },
+    { "thing": "high-grass", "x": 238, "y": 117 },
+    { "thing": "high-grass", "x": 232, "y": 128 },
+    { "thing": "high-grass", "x": 214, "y": 129 },
+    { "thing": "high-grass", "x": 183, "y": 131 },
+    { "thing": "high-grass", "x": 264, "y": 136 },
+    { "thing": "high-grass", "x": 219, "y": 139 },
+    { "thing": "high-grass", "x": 180, "y": 143 },
+    { "thing": "high-grass", "x": 236, "y": 144 },
+    { "thing": "high-grass", "x": 257, "y": 147 },
+    { "thing": "high-grass", "x": 198, "y": 150 },
+    { "thing": "high-grass", "x": 225, "y": 155 },
+    { "thing": "high-grass", "x": 366, "y": 104 },
+    { "thing": "high-grass", "x": 387, "y": 115 },
+    { "thing": "high-grass", "x": 358, "y": 116 },
+    { "thing": "high-grass", "x": 422, "y": 119 },
+    { "thing": "high-grass", "x": 337, "y": 120 },
+    { "thing": "high-grass", "x": 404, "y": 124 },
+    { "thing": "high-grass", "x": 437, "y": 126 },
+    { "thing": "high-grass", "x": 342, "y": 138 },
+    { "thing": "high-grass", "x": 394, "y": 138 },
+    { "thing": "high-grass", "x": 369, "y": 139 },
+    { "thing": "high-grass", "x": 411, "y": 140 },
+    { "thing": "high-grass", "x": 429, "y": 141 },
+    { "thing": "high-grass", "x": 335, "y": 148 },
+    { "thing": "high-grass", "x": 404, "y": 149 },
+    { "thing": "high-grass", "x": 420, "y": 150 },
+    { "thing": "high-grass", "x": 380, "y": 151 },
+    { "thing": "high-grass", "x": 357, "y": 153 },
+    { "thing": "high-grass", "x": 393, "y": 161 },
+    { "thing": "bare-tree", "x": 168, "y": 100 }
+  ]
+}

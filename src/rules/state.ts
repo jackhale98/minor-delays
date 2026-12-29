@@ -98,6 +98,10 @@ export interface ThingHere {
 	rolling?: { speed: number; hit: number[] };
 	/** In place of a size: it covers the whole floor from here to here. */
 	fills?: [number, number];
+	/** It's still on its way in: how far it'll reach, and seconds until it's there. */
+	rises?: { to: number; left: number };
+	/** Water with current in it for good: what made it live is gone, and so is the current. */
+	still?: boolean;
 	/** In place of a size: the rectangle a wall takes up. */
 	box?: Box;
 }
@@ -111,6 +115,10 @@ export type Happened =
 	| { type: 'hit' | 'die' | 'spawn' | 'wake' | 'slam' | 'leave'; id: number; kind: string; x: number; y: number }
 	| { type: 'block'; id: number; kind: string; x: number; y: number; fromX: number; fromY: number }
 	| { type: 'arc' | 'take' | 'plug' | 'cut'; x: number; y: number; toX: number; toY: number }
+	/** The ground shakes, and then the way she came is gone and there's another. */
+	| { type: 'rumble' | 'turned'; x: number; y: number }
+	/** What grew over a way out has nothing to live on. */
+	| { type: 'wither'; x: number; y: number; size: number }
 	| { type: 'ring'; x: number; y: number; reach: number }
 	| { type: 'break' | 'wire' | 'current' | 'splash' | 'land'; x: number; y: number; size: number }
 	/** The big one stirs, or drinks what light there is. */
@@ -173,6 +181,10 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	below?: true;
 	/** Beyond a station: which way out she took, and seconds until she can be told again that something's in the way. */
 	way: Way | null; told: number;
+	/** How long she's been pushing at a way out that's grown over, in seconds. */
+	pushed?: number;
+	/** Seconds until the place turns, once she's picked up what was in it. */
+	turning?: number;
 	/** Beyond a station: the big one in here, asleep or not. */
 	boss: Boss | null;
 	/** Riding past lit stations with the lights on and nothing aboard, and whether she's asked it to stop at the next one. */
@@ -229,7 +241,7 @@ export interface Run {
 	/** The tools she has, the one she's brought along, and the doors she's opened and the ends she's cleared beyond the stations. Nothing takes these away. */
 	tools: string[]; tool: string | null; opened: string[];
 	/** The place off the station she's at, once she's been into it: how long she's spent there, what she's picked up, and the growth she's left behind in each room. */
-	beyond: { place: string; seconds: number; taken: string[]; rooms: Record<string, Resting[]> } | null;
+	beyond: { place: string; seconds: number; taken: string[]; rooms: Record<string, Resting[]>; /** She's picked up the tool that's here since she came in, so nobody's been round it since it turned. */ fresh?: boolean } | null;
 	/** The train, or null on foot. `to` is the id of the last station it goes to. */
 	train: { trip: string; service: string; to: string; voice: string; /** The numbers of its cars, or an empty list. */ cars: string[]; /** How full each car is, and the one she's in. */ loads: string[]; load: string; /** Which car she's in, counted from the front, and all the ones she's been in. */ at: number; been: number[] } | null;
 	direction: 0 | 1;

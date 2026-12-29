@@ -3,7 +3,7 @@ import { Bot } from '../src/bots/bot.ts';
 import { explore } from '../src/bots/explorer.ts';
 import { checkBeyond } from '../src/content/beyond.ts';
 import { fightContent, lines } from '../src/content/index.ts';
-import { beaten, burnt, passable, spot } from '../src/rules/beyond.ts';
+import { beaten, burnt, grown, passable, spot, turned, waysFrom } from '../src/rules/beyond.ts';
 import { body, worth } from '../src/rules/boss.ts';
 import type { Door, FightContent, Way } from '../src/rules/content.ts';
 import { kept } from '../src/rules/finds.ts';
@@ -12,13 +12,16 @@ import { placeAt } from '../src/rules/track.ts';
 import { gift, hurt } from '../src/rules/hits.ts';
 import { lay, OTHER, reach } from '../src/rules/layout.ts';
 import { Shift } from '../src/rules/shift.ts';
+import { unseen } from '../src/rules/surroundings.ts';
 import type { Input } from '../src/rules/state.ts';
 import { board, did, f, line, places, put, RIVET, run, start, stations, STILL, thing, LINES } from './rules.ts';
 
 const all = Object.entries(fightContent.beyond), ids = [...lines.values()].flatMap((l) => l.line.stations.map((s) => s.id)), { every, wakes } = fightContent.shifts.beyond;
 /** Every tool that can be had so far, and the one among them that keeps her feet dry. */
 const had = Object.keys(fightContent.tools).filter((id) => fightContent.tools[id]!.from), BOOTS = had.find((id) => fightContent.tools[id]!.gives.boots)!;
-const [ID, PLACE] = all[0]!, END = Object.keys(PLACE.rooms).find((r) => fightContent.rooms[r]!.fits === 'end')!;
+/** The ones made from a recipe. The rest are laid out by hand. */
+const dealt = all.filter(([, place]) => place.recipe);
+const [ID, PLACE] = dealt[0]!, END = Object.keys(PLACE.rooms).find((r) => fightContent.rooms[r]!.fits === 'end')!;
 const PUSH: Record<Way, Input> = { left: { x: -1, y: 0 }, right: { x: 1, y: 0 }, back: { x: 0, y: -1 }, front: { x: 0, y: 1 } };
 const ways = (room: string, place = PLACE) => Object.entries(place.rooms[room]!) as [Way, Door][];
 
@@ -30,7 +33,7 @@ function below(tools: string[] = [], room?: string, more: Partial<Parameters<typ
 	Object.assign(f(s).player, { x: down.x, y: down.y + 8 });
 	s.goDown();
 	calm(s);
-	if (room) to(s, room, id);
+	if (room) to(s, room);
 	return s;
 }
 const camp = (at: string, more = {}) => ({ version: 2, seed: 3, ids: 1, weapon: RIVET, powers: {}, health: 5, full: 5, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: 1, log: {}, at: { line: line.id, station: at, platform: 'both' }, home: stations.find((x) => x !== at)!, been: [stations.find((x) => x !== at)!, at], cleared: [], ...more }) as never;
@@ -48,23 +51,23 @@ function out(s: Shift, way: Way): void {
 	for (let i = 0; i < 240 && f(s).room === was && s.run.phase === 'fight'; i++) s.step(PUSH[way]);
 }
 /** Goes to a room the way anyone would, through every door on the way. */
-function to(s: Shift, room: string, id = ID): void {
-	const place = fightContent.beyond[id]!, from = new Map<string, Way[]>([[f(s).room, []]]);
-	for (const [r, path] of from) for (const [way, d] of ways(r, place)) if (d.to && !from.has(d.to) && (passable({ content: fightContent, run: s.run, fight: { ...f(s), room: r } }, d) || (!d.barred && fightContent.barriers[d.by!]!.door && fightContent.barriers[d.by!]!.needs.every((n) => s.run.tools.includes(n))))) from.set(d.to, [...path, way]);
-	for (const way of from.get(room) ?? []) { calm(s); if (!passable({ content: fightContent, run: s.run, fight: f(s) }, place.rooms[f(s).room]![way]!)) { const at = spot({ content: fightContent, fight: f(s) }, way); Object.assign(f(s).player, { x: at.x, y: at.y + (way === 'back' ? 16 : -16) }); s.open(); } out(s, way); }
+function to(s: Shift, room: string): void {
+	const from = new Map<string, Way[]>([[f(s).room, []]]);
+	for (const [r, path] of from) for (const [way, d] of Object.entries(waysFrom({ content: fightContent, run: s.run }, r)) as [Way, Door][]) if (d.to && !from.has(d.to) && (passable({ content: fightContent, run: s.run, fight: { ...f(s), room: r } }, d) || (!d.barred && fightContent.barriers[d.by!]!.door && fightContent.barriers[d.by!]!.needs.every((n) => s.run.tools.includes(n))))) from.set(d.to, [...path, way]);
+	for (const way of from.get(room) ?? []) { calm(s); if (!passable({ content: fightContent, run: s.run, fight: f(s) }, waysFrom({ content: fightContent, run: s.run }, f(s).room)[way]!)) { const at = spot({ content: fightContent, fight: f(s) }, way); Object.assign(f(s).player, { x: at.x, y: at.y + (way === 'back' ? 16 : -16) }); s.open(); } out(s, way); }
 	calm(s);
 }
 
 describe('how a place is put together', () => {
-	test.each(all)('%s is what its recipe makes, whatever order the rooms come in and whatever is added later', (_, { recipe, in: way, rooms }) => {
+	test.each(dealt)('%s is what its recipe makes, whatever order the rooms come in and whatever is added later', (_, { recipe, in: way, rooms }) => {
 		const made = { in: way, rooms }, used = Object.keys(rooms), back = Object.fromEntries(Object.entries(fightContent.rooms).reverse());
-		expect(lay(recipe, fightContent.rooms)).toEqual(made);
-		expect(lay(recipe, back)).toEqual(made);
+		expect(lay(recipe!, fightContent.rooms)).toEqual(made);
+		expect(lay(recipe!, back)).toEqual(made);
 		// A room nobody picks changes nothing.
-		expect(lay(recipe, { ...fightContent.rooms, zzz: { ...fightContent.rooms[used[0]!]!, theme: 'another' } })).toEqual(made);
+		expect(lay(recipe!, { ...fightContent.rooms, zzz: { ...fightContent.rooms[used[0]!]!, theme: 'another' } })).toEqual(made);
 	});
 	test('another station would get another one, and each can be walked end to end', () => {
-		const made = Array.from({ length: 40 }, (_, i) => lay({ ...PLACE.recipe, seed: `place-${i}` }, fightContent.rooms));
+		const made = Array.from({ length: 40 }, (_, i) => lay({ ...PLACE.recipe!, seed: `place-${i}` }, fightContent.rooms));
 		expect(new Set(made.map((m) => JSON.stringify(m))).size).toBeGreaterThan(30);
 		for (const m of made) {
 			expect(reach({ ...PLACE, ...m }, fightContent.barriers, had).size).toBe(Object.keys(m.rooms).length);
@@ -74,7 +77,7 @@ describe('how a place is put together', () => {
 });
 
 describe('getting about', () => {
-	test.each(all)('%s has 6 to 8 rooms, all of them reached with the right tools, and one or two without', (_, place) => {
+	test.each(dealt)('%s has 6 to 8 rooms, all of them reached with the right tools, and one or two without', (_, place) => {
 		const n = Object.keys(place.rooms).length, dry = reach(place, fightContent.barriers, []).size;
 		expect(n).toBeGreaterThanOrEqual(6);
 		expect(n).toBeLessThanOrEqual(8);
@@ -156,11 +159,11 @@ describe('getting about', () => {
 describe('the boots', () => {
 	const home = (lit: string[], tools: string[] = []) => start(RIVET, { lights: true, home: stations.find((x) => x !== ID)!, lit, tools });
 	const { from: FROM, thing: KIND } = fightContent.tools[BOOTS]! as { from: string; thing: string };
-	/** On the platform they're on, right by them. */
-	const beside = (tools: string[] = [], c = fightContent) => { const s = Shift.wake(c, camp(FROM), { kind: 'day', lines: LINES, lit: [FROM], tools, tool: tools[0] ?? null })!, use = c.rooms[f(s).room]!.uses!.find((u) => u.does === 'tool')!; Object.assign(f(s).player, { x: use.x, y: use.y + 6 }); return s; };
+	/** In the room they're in, right by them. */
+	const beside = (tools: string[] = [], c = fightContent) => { const room = Object.keys(c.beyond[FROM]!.rooms).find((r) => c.rooms[r]!.uses?.some((u) => u.does === 'tool'))!, s = below(tools, room, {}, FROM, c), use = c.rooms[room]!.uses!.find((u) => u.does === 'tool')!; Object.assign(f(s).player, { x: use.x, y: use.y + 6 }); return s; };
 	const there = (s: Shift) => [s.near?.does, f(s).things.some((t) => t.kind === KIND)];
 	test('they\'re at another station than the deep water, and she only finds them once', () => {
-		expect(Object.keys(fightContent.beyond)).not.toContain(FROM);
+		expect(FROM).not.toBe(ID);
 		const s = beside();
 		expect(there(s)).toEqual(['tool', true]);
 		expect(s.takeTool()).toBe(BOOTS);
@@ -606,4 +609,159 @@ describe('mistakes in the files', () => {
 		['somewhere to take it that she can\'t get to', (c) => { c.rooms[spotted('take')]!.uses!.find((u) => u.does === 'take')!.y = 30; }, 'she can\'t get to its take'],
 		['something in a doorway', (c) => { const r = c.rooms[spur]!; r.things.push({ thing: 'column', x: r.back!, y: r.top + 12 }); }, 'in the way of a door']
 	])('%s', (_, change, says) => expect(broken(change)).toContain(says));
+});
+
+describe('a place that turns once the tool in it is found', () => {
+	const turning = all.filter(([, place]) => place.turns), content = fightContent;
+	test('there\'s one', () => expect(turning.length).toBeGreaterThan(0));
+	describe.each(turning)('%s', (HERE, place) => {
+		const [tool, { thing: kind }] = Object.entries(content.tools).find(([, t]) => t.from === HERE)!, own = Object.keys(place.rooms), ROOM = own.find((r) => content.rooms[r]!.uses?.some((u) => u.does === 'tool'))!, use = content.rooms[ROOM]!.uses!.find((u) => u.does === 'tool')!;
+		const state = (s: Shift) => ({ content, run: s.run }), isTurned = (s: Shift) => turned(state(s)), open = (s: Shift, room = f(s).room) => (Object.entries(waysFrom(state(s), room)) as [Way, Door][]).filter(([, d]) => d.to && !d.barred && (!d.by || content.barriers[d.by]!.needs.every((n) => s.run.tools.includes(n))));
+		/** Every room she could walk to from this one. */
+		const from = (s: Shift, room: string) => { const seen = new Set([room]); for (const r of seen) for (const [, d] of open(s, r)) seen.add(d.to!); return seen; };
+		/** Right by the tool, with everything calm. */
+		const by = (more: Partial<Parameters<typeof start>[1]> = {}) => { const s = below([], ROOM, more, HERE); Object.assign(f(s).player, { x: use.x, y: use.y + 8 }); s.step(STILL); return s; };
+		const take = (s: Shift) => { expect(s.takeTool()).toBe(tool); return run(s, 4); };
+
+		test('nobody gets to a room they can\'t get out of, before or after', () => {
+			for (const tools of [[], [tool]]) {
+				const s = below(tools, undefined, {}, HERE), there = from(s, place.in);
+				expect(isTurned(s)).toBe(!!tools.length);
+				expect(there.has(ROOM)).toBe(true);
+				for (const room of there) expect(from(s, room).has(place.in), `${tools.length ? 'after' : 'before'}, ${room}`).toBe(true);
+			}
+			// After it, everything's open, and it's the same place.
+			const s = below([tool], undefined, {}, HERE);
+			expect([...from(s, place.in)].sort()).toEqual([...own].sort());
+		});
+		test('nothing\'s locked until she has it, and then the way she came is gone and the way out takes the tool', () => {
+			const s = by(), before = open(s).map(([, d]) => d.to);
+			expect([isTurned(s), before.length > 0]).toEqual([false, true]);
+			const said = take(s);
+			expect(said.map((h) => h.type)).toEqual(expect.arrayContaining(['rumble', 'turned']));
+			const after = Object.values(waysFrom(state(s), ROOM));
+			expect(after.filter((d) => before.includes(d.to) && !d.by)).toEqual([]);
+			expect(open(s).length).toBeGreaterThan(0);
+			for (const [, d] of open(s)) expect(content.barriers[d.by!]!.needs).toContain(tool);
+			expect(f(s).room).toBe(ROOM);
+			// And it can be walked, all the way back to the stairs.
+			to(s, place.in);
+			expect(f(s).room).toBe(place.in);
+			const up = content.rooms[place.in]!.uses!.find((u) => u.does === 'up')!;
+			Object.assign(f(s).player, { x: up.x, y: up.y + 8 });
+			s.goUp();
+			expect([f(s).kind, s.run.tools]).toEqual(['stop', [tool]]);
+		});
+		test('she\'s never standing in what comes in, and it doesn\'t hurt her when it does', () => {
+			for (let x = 12; x < f(by()).width; x += 24) {
+				const s = by();
+				s.takeTool();
+				Object.assign(f(s).player, { x });
+				run(s, 4);
+				expect([s.run.health, f(s).room], `${x}`).toEqual([s.run.full, ROOM]);
+			}
+		});
+		test('dying in there doesn\'t cost it, and next time it\'s still turned, with the case empty', () => {
+			const s = by();
+			take(s);
+			Object.assign(s.run, { health: 1 }); f(s).player.safe = 0;
+			hurt({ content, run: s.run, fight: f(s) }, { x: 0, y: 0 }, 'crawler');
+			run(s, 3);
+			expect([s.run.phase === 'fight' && f(s).over !== 'down', s.run.tools]).toEqual([false, [tool]]);
+			const again = below([tool], ROOM, {}, HERE);
+			expect([isTurned(again), f(again).things.some((t) => t.kind === kind), f(again).things.some((t) => t.kind === content.tools[tool]!.leaves)]).toEqual([true, false, true]);
+			Object.assign(f(again).player, { x: use.x, y: use.y + 8 });
+			again.step(STILL);
+			expect([again.near, again.takeTool()]).toEqual([null, null]);
+		});
+		test('it can be crossed and got out of by a bot, whether she finds the tool there or has it already', () => {
+			for (const tools of [[], [tool]]) for (let seed = 1; seed < 4; seed++) {
+				const s = Shift.wake(content, { ...(camp(HERE) as object), seed: seed * 77 } as never, { kind: 'day', lines: LINES, lit: [HERE], tools, tool: tools[0] ?? null })!;
+				Object.assign(s.run, { health: 1e6, full: 1e6 });
+				const trip = explore(s, new Bot(seed));
+				expect([trip.up !== null, s.run.tools], `${seed}`).toEqual([true, [tool]]);
+			}
+		});
+		test('nothing\'s woken in a quiet room, however long she stays', () => {
+			const quiet = own.filter((r) => content.rooms[r]!.quiet);
+			expect(quiet).toContain(ROOM);
+			for (const room of quiet) { const s = below([tool], room, {}, HERE); f(s).nextWave = 0; run(s, 40); expect([room, f(s).growth.length, s.run.health]).toEqual([room, 0, s.run.full]); }
+		});
+		const END = own.find((r) => content.rooms[r]!.fits === 'end' && content.rooms[r]!.nests);
+		const after = place.turns!.rooms, sides = END ? (Object.entries(after[END]!) as [Way, Door][]).filter(([, d]) => d.to) : [];
+		/** In the end for the first time, by one of the ways in: from the platform, or from where the tool was if that's the only way that doesn't go through it. */
+		const enter = (way: Way, more: Partial<Parameters<typeof start>[1]> = {}) => {
+			const next = after[END!]![way]!.to!, seen = new Set([place.in]);
+			for (const room of seen) for (const { to } of Object.values(after[room] ?? place.rooms[room]!)) if (to && to !== END) seen.add(to);
+			const s = seen.has(next) ? below([tool], next, more, HERE) : by(more);
+			if (!seen.has(next)) { take(s); to(s, next); }
+			out(s, OTHER[way]);
+			expect(f(s).room).toBe(END);
+			return s;
+		};
+		test.runIf(END)('the nests are only there once she has it, and never keep her in', () => {
+			expect(from(below([], undefined, {}, HERE), place.in).has(END!)).toBe(false);
+			for (const [way] of sides) for (const [on] of sides) {
+				const s = enter(way);
+				expect(f(s).nests).toBeGreaterThan(0);
+				Object.assign(f(s), { growth: f(s).growth.filter((e) => e.nest) });
+				Object.assign(s.run, { health: 1e6 });
+				out(s, on);
+				expect([f(s).room, s.run.phase], `in by the ${way}, out by the ${on}`).toEqual([after[END!]![on]!.to, 'fight']);
+			}
+		});
+		test.runIf(END)('growth over a way out takes a push to get through, until the nests are gone', () => {
+			const over = sides.filter(([way]) => grown({ content, fight: f(enter(way)) }, way));
+			expect(over.length).toBeGreaterThan(0);
+			for (const [way] of over) {
+				const s = enter(way), at = spot({ content, fight: f(s) }, way), long = () => { let t = 0; Object.assign(f(s).player, at); while (f(s).room === END && f(s).over !== 'through' && t < 3) { s.step(PUSH[way]); t += STEP; } return t; };
+				calm(s);
+				expect(long()).toBeGreaterThan(0.6);
+				const free = enter(way);
+				burn(free);
+				expect(grown({ content, fight: f(free) }, way)).toBe(false);
+			}
+		});
+		test.runIf(END)('burning them out pays once, and the water\'s quiet from then on', () => {
+			const s = enter(sides[0]![0]), pays = worth(content, HERE), had_ = s.run.found.length;
+			burn(s);
+			expect([burnt(s.run), s.run.health, s.run.found.length - had_]).toEqual([true, s.run.full, pays.finds]);
+			run(s, 4);
+			for (let i = 0; i < pays.powers; i++) { expect(s.run).toMatchObject({ phase: 'choose', from: 'beyond' }); s.choose(s.run.offers[0]!); }
+			expect(s.run.phase).toBe('fight');
+			for (const [way] of sides) {
+				const later = enter(way, { opened: [...s.run.opened] }), wet = f(later).things.filter((t) => content.things[t.kind]!.live);
+				expect([f(later).nests, f(later).growth.length, f(later).things.some((t) => content.things[t.kind]!.grows)]).toEqual([0, 0, false]);
+				// Stood in the middle of it, for as long as it likes.
+				for (const t of wet) { Object.assign(f(later).player, { x: (t.fills![0] + t.fills![1]) / 2, y: t.y, charge: 0 }); expect(did(run(later, 12), 'current')).toBe(0); }
+				run(later, every * 2);
+				expect([f(later).growth.length, later.run.phase, later.run.found.length, later.run.health]).toEqual([0, 'fight', 0, later.run.full]);
+			}
+		});
+	});
+	test('what sleeps in the high grass can\'t be seen or shot at till it wakes', () => {
+		const covered = (r: { things?: { thing?: string; x: number; y: number }[] }, at: { x: number; y: number }) => !!r.things?.some((t) => t.thing && content.things[t.thing]!.hides && Math.hypot(t.x - at.x, t.y - at.y) < content.things[t.thing]!.size);
+		const [HERE, place] = all.find(([, p]) => content.rooms[p.in]!.sleeps?.some((e) => covered(content.rooms[p.in]!, e)))!, r = content.rooms[place.in]!, s = below([], undefined, {}, HERE);
+		const { kind, x, y } = r.sleeps!.find((e) => covered(r, e))!, e = put(s, kind, x, y, { asleep: true }), sim = { content, run: s.run, fight: f(s) }, full = e.health;
+		expect(unseen(sim, e)).toBe(true);
+		Object.assign(f(s).player, { x: x - 70, y });
+		run(s, 1);
+		expect([e.asleep, e.health]).toEqual([true, full]);
+		e.asleep = false;
+		expect(unseen(sim, e)).toBe(false);
+	});
+	test('water with current in it is live again and again, wherever in the room it is', () => {
+		const wet = Object.keys(content.things).find((id) => content.things[id]!.live)!;
+		for (const fills of [[0, 104], [208, 392]] as const) for (const tools of [[], [BOOTS]]) {
+			const s = below(tools), { width } = f(s);
+			f(s).things = [];
+			thing(s, wet, (fills[0] + fills[1]) / 2, 130, 30);
+			Object.assign(f(s).things[0]!, { fills: [...fills] });
+			Object.assign(f(s).player, { x: (fills[0] + fills[1]) / 2, y: 130, charge: 0, safe: 0 });
+			let shocks = 0;
+			for (let t = 0; t < 9; t += STEP) { s.run.health = 5; shocks += did(run(s, STEP, { x: 0.01, y: 0 }), 'current'); f(s).player.x = (fills[0] + fills[1]) / 2; }
+			expect(width).toBeGreaterThan(104);
+			expect(shocks, `${fills}`).toBeGreaterThan(2);
+		}
+	});
 });

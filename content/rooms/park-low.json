@@ -1,0 +1,49 @@
+{
+  "kind": "beyond",
+  "theme": "park",
+  "fits": "end",
+  "width": 640,
+  "top": 92,
+  "bottom": 172,
+  "dark": 0.5,
+  "back": 550,
+  "sleeps": [
+    { "kind": "eel", "x": 74, "y": 150 },
+    { "kind": "crawler", "x": 196, "y": 146 },
+    { "kind": "crawler", "x": 242, "y": 150 },
+    { "kind": "door-holder", "x": 224, "y": 116 }
+  ],
+  "nests": {
+    "enemy": "nest",
+    "from": [0, 0],
+    "perMinute": 1.5,
+    "near": 200,
+    "at": [
+      { "x": 296, "y": 118 },
+      { "x": 72, "y": 106 }
+    ]
+  },
+  "lying": [
+    { "x": 610, "y": 150 }
+  ],
+  "things": [
+    { "thing": "overgrowth", "x": 10, "y": 102 },
+    { "thing": "overgrowth", "x": 16, "y": 124 },
+    { "thing": "overgrowth", "x": 8, "y": 146 },
+    { "thing": "overgrowth", "x": 14, "y": 168 },
+    { "thing": "live-water", "x": 384, "y": 132, "fills": [288, 480] },
+    { "thing": "high-grass", "x": 202, "y": 105 },
+    { "thing": "high-grass", "x": 224, "y": 113 },
+    { "thing": "high-grass", "x": 250, "y": 116 },
+    { "thing": "high-grass", "x": 190, "y": 117 },
+    { "thing": "high-grass", "x": 173, "y": 124 },
+    { "thing": "high-grass", "x": 257, "y": 127 },
+    { "thing": "high-grass", "x": 189, "y": 132 },
+    { "thing": "high-grass", "x": 241, "y": 132 },
+    { "thing": "high-grass", "x": 213, "y": 138 },
+    { "thing": "high-grass", "x": 252, "y": 142 },
+    { "thing": "high-grass", "x": 172, "y": 147 },
+    { "thing": "high-grass", "x": 194, "y": 148 },
+    { "thing": "high-grass", "x": 232, "y": 152 }
+  ]
+}

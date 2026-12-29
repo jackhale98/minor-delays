@@ -1,0 +1,52 @@
+{
+  "park-path": {
+    "width": 600,
+    "floor": ["trail", "trail-two"],
+    "sky": "open",
+    "ends": {"doorway": "busway-ladder", "wall-left": "platform-past"},
+    "bays": [["brush-low"], ["brush"], ["brush-two"], ["brush-three"], ["brush-bare"]],
+    "also": [{"draw": "platform-end", "x": 0, "y": 0}, {"draw": "busway", "x": 232, "y": 0}, {"draw": "park-bench", "x": 512, "y": 72}]
+  },
+  "park-yard": {
+    "width": 440,
+    "floor": ["trail-two", "trail"],
+    "sky": "open",
+    "ends": {"doorway": "shed-door", "wall-right": "fence-right", "gap-right": "fence-gone"},
+    "bays": [["brush-three"], ["brush-low"], ["brush-two"], ["brush-low"]],
+    "also": [{"draw": "shed", "x": 260, "y": 0}, {"draw": "shed-lamp", "x": 319, "y": 27}, {"draw": "old-tree", "x": 174, "y": -2, "only": "before"}, {"draw": "stump", "x": 221, "y": 77, "only": "after"}]
+  },
+  "park-shed": {
+    "width": 440,
+    "floor": ["boards"],
+    "sky": "windows",
+    "ends": {"wall-left": "shed-wall", "wall-right": "shed-doors", "gap-right": "shed-doors-open", "steps": "shed-mat", "steps-shut": "shed-mat-shut"},
+    "bays": [["planks"], ["planks-two"], ["planks"], ["planks-two"], ["planks"], ["planks-two"], ["planks"]],
+    "looks": {"found-flower-boxes": "found-flower-boxes-bench"},
+    "also": [{"draw": "coats", "x": 9, "y": 24}, {"draw": "prints", "x": 92, "y": 90}, {"draw": "post", "x": 86, "y": 0}, {"draw": "shed-window", "x": 131, "y": 14}, {"draw": "bench", "x": 122, "y": 49}, {"draw": "tool-wall", "x": 196, "y": 10}, {"draw": "bunches", "x": 28, "y": 1}, {"draw": "post", "x": 336, "y": 0}, {"draw": "stove", "x": 382, "y": 0}, {"draw": "lantern", "x": 104, "y": 4}, {"draw": "lantern", "x": 186, "y": 2}, {"draw": "lantern", "x": 352, "y": 4}]
+  },
+  "park-garden": {
+    "width": 620,
+    "floor": ["meadow", "meadow-two"],
+    "sky": "open",
+    "ends": {"gap-left": "shed-side", "wall-right": "garden-right", "steps": "garden-steps"},
+    "bays": [["garden-wall-down"], ["garden-wall"], ["garden-wall-two"], ["garden-wall"], ["garden-wall-bare"]],
+    "also": [{"draw": "shed-flank", "x": 0, "y": 0}, {"draw": "burst-main", "x": 38, "y": 2}, {"draw": "bed-two", "x": 122, "y": 104}, {"draw": "bed", "x": 408, "y": 96}, {"draw": "scarecrow", "x": 146, "y": 30}, {"draw": "glasshouse", "x": 392, "y": 0}, {"draw": "power-pole", "x": 214, "y": 2}]
+  },
+  "park-low": {
+    "width": 640,
+    "floor": ["meadow-two", "meadow"],
+    "sky": "open",
+    "ends": {"gap-left": "low-left", "wall-right": "low-right", "doorway": "low-steps"},
+    "bays": [["bank"], ["culvert"], ["bank-two"], ["bank"], ["bank-two"]],
+    "also": [
+      { "draw": "bank-lamp", "x": 142, "y": 16, "only": "nests" },
+      { "draw": "bank-lamp-on", "x": 142, "y": 16, "only": "cleared" },
+      { "draw": "bank-lamp", "x": 252, "y": 16, "only": "nests" },
+      { "draw": "bank-lamp-on", "x": 252, "y": 16, "only": "cleared" },
+      { "draw": "bank-lamp", "x": 500, "y": 16, "only": "nests" },
+      { "draw": "bank-lamp-on", "x": 500, "y": 16, "only": "cleared" },
+      { "draw": "bank-lamp", "x": 596, "y": 16, "only": "nests" },
+      { "draw": "bank-lamp-on", "x": 596, "y": 16, "only": "cleared" }
+    ]
+  }
+}

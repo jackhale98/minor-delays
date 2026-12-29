@@ -16,6 +16,8 @@ import type { Growth, Sim, ThingHere } from './state.ts';
 const CURRENT = { builds: 0.35, damage: 4, stun: 0.4, rests: 1.2 };
 /** Floors are seen at an angle, so puddles are wider than they're tall. */
 const TILT = 1.7;
+/** How long water takes to come in from the end of a room, in seconds. */
+export const RISES = 0.9;
 const WIRE = { falls: 0.5, length: 58, reach: 6, again: 0.6 };
 
 export const thing = (s: Sim, t: ThingHere) => s.content.things[t.kind]!;
@@ -24,6 +26,8 @@ export const past = (t: Pick<ThingHere, 'x' | 'y' | 'size' | 'fills'>, at: { x: 
 export const inside = (t: ThingHere, at: { x: number; y: number }) => past(t, at) < 0;
 /** Whether two lots of water run together. */
 const meet = (a: ThingHere, b: ThingHere): boolean => (a.fills ? b.x + b.size > a.fills[0] && b.x - b.size < a.fills[1] : b.fills ? meet(b, a) : Math.hypot(b.x - a.x, (b.y - a.y) * TILT) < b.size + a.size);
+/** Whether it's asleep in something high enough to hide it. */
+export const unseen = ({ content, fight }: Pick<Sim, 'content' | 'fight'>, e: Pick<Growth, 'x' | 'y' | 'asleep'>): boolean => e.asleep && fight.things.some((t) => content.things[t.kind]!.hides && apart(t, e) < t.size);
 export const inWater = (s: Sim, at: { x: number; y: number }) => s.fight.things.some((t) => thing(s, t).wet && inside(t, at));
 
 /** Spots all round the edge of a puddle. */
@@ -33,9 +37,9 @@ const BANK = 3;
 /** How far somewhere is from the nearest spot that fire can't get to. In one, it's nothing or less. The fire's drawn from this as well, so it's never anywhere it doesn't burn. */
 export const fromWater = ({ content, fight }: Pick<Sim, 'content' | 'fight'>, at: { x: number; y: number }): number => Math.min(Infinity, ...fight.things.filter((t) => content.things[t.kind]!.wet).map((t) => past(t, at))) - BANK;
 
-export function place(s: Sim, kind: string, x: number, y: number, size?: number, left: number | null = null, box?: Box): void {
+export function place(s: Sim, kind: string, x: number, y: number, size?: number, left: number | null = null, box?: Box, fills?: [number, number]): void {
 	const { size: usual, health } = s.content.things[kind]!;
-	s.fight.things.push({ id: s.run.ids++, kind, x, y, size: size ?? usual, health: health ?? null, left, live: null, spent: 0, ...(box && { box }) });
+	s.fight.things.push({ id: s.run.ids++, kind, x, y, size: size ?? usual, health: health ?? null, left, live: null, spent: 0, ...(box && { box }), ...(fills && { fills: [...fills] }) });
 }
 
 /** Current reaches the floor here. If it's wet, all the water touching this water goes live. */
@@ -155,8 +159,21 @@ export function nearLine(p: { x: number; y: number }, w: { x: number; y: number;
 	return Math.hypot(p.x - w.x - dx * along, p.y - w.y - dy * along);
 }
 
+/** A nest lives off water like that, so it does nothing to one. */
+const drinks = (s: Sim, e: Growth, t: ThingHere): boolean => e.nest && !!thing(s, t).live;
+/** Current that never stops: the moment somebody's in the water, and every so often when nobody is. */
+function humming(s: Sim, t: ThingHere, every: number, dt: number): void {
+	const { fight } = s, on = Math.floor(fight.time / every) > Math.floor((fight.time - dt) / every);
+	if (on || inside(t, fight.player) || fight.growth.some((e) => !e.asleep && !e.nest && !aloft(s, e) && inside(t, e))) shockAt(s, t.fills ? (t.fills[0] + t.fills[1]) / 2 : t.x, t.y);
+}
+
 export function surroundings(s: Sim, dt: number): void {
 	const { fight } = s, { player } = fight, off: ThingHere[] = [];
+	for (const t of fight.things) {
+		if (t.rises) { const { to } = t.rises, left = t.rises.left - dt, far = to * (1 - Math.max(0, left) / RISES), at = t.fills![0] > 0; t.fills = at ? [fight.width - far, fight.width] : [0, far]; if (left > 0) t.rises.left = left; else delete t.rises; }
+		const { live } = thing(s, t);
+		if (live && !t.still && t.live === null && t.spent <= 0) humming(s, t, live, dt);
+	}
 	for (const t of [...fight.things]) {
 		if (t.rolling) rollOn(s, t, dt);
 		if (t.left !== null) t.left -= dt;
@@ -165,7 +182,7 @@ export function surroundings(s: Sim, dt: number): void {
 	}
 	if (off.length) {
 		for (const e of [...fight.growth]) {
-			if (s.content.enemies[e.kind]!.swims || aloft(s, e) || !off.some((t) => inside(t, e))) continue;
+			if (s.content.enemies[e.kind]!.swims || aloft(s, e) || !off.some((t) => inside(t, e) && !drinks(s, e, t))) continue;
 			e.stun = Math.max(e.stun, CURRENT.stun);
 			hit(s, e, CURRENT.damage, { place: true });
 		}

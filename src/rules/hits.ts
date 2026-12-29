@@ -2,7 +2,7 @@ import type { Beyond, FightContent, Gift } from './content.ts';
 import { aloft, gone, guarded } from './habits.ts';
 import { random } from './random.ts';
 import type { Growth, Happened, Hit, Sim } from './state.ts';
-import { parted, shockAt } from './surroundings.ts';
+import { parted, shockAt, unseen } from './surroundings.ts';
 
 export const clamp = (v: number, low: number, high: number) => (v < low ? low : v > high ? high : v);
 export const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -14,7 +14,7 @@ const opens = new WeakMap<Beyond, string[]>();
 /** The tools that open something in a place. */
 function keysTo(content: FightContent, place: Beyond): string[] {
 	let ids = opens.get(place);
-	if (!ids) opens.set(place, (ids = [...new Set(Object.values(place.rooms).flatMap((ways) => Object.values(ways).flatMap((d) => (d?.by ? content.barriers[d.by]?.needs ?? [] : []))))]));
+	if (!ids) opens.set(place, (ids = [...new Set([...Object.values(place.rooms), ...Object.values(place.turns?.rooms ?? {})].flatMap((ways) => Object.values(ways).flatMap((d) => (d?.by ? content.barriers[d.by]?.needs ?? [] : []))))]));
 	return ids;
 }
 /** The tool she's brought. Down below it's also any of hers that opens something there, since she's just come through with it. */
@@ -35,7 +35,7 @@ export function gift({ run, content }: Pick<Sim, 'run' | 'content'>, name: Gift)
 export function nearest(s: Sim, from: { x: number; y: number }, reach: number, skip: number[] = []): Growth | null {
 	let best: Growth | null = null, closest = reach, behind: Growth | null = null, nearly = reach;
 	for (const e of s.fight.growth) {
-		if (e.health <= 0 || skip.includes(e.id) || aloft(s, e)) continue;
+		if (e.health <= 0 || skip.includes(e.id) || aloft(s, e) || unseen(s, e)) continue;
 		const d = apart(from, e) - s.content.enemies[e.kind]!.size + (e.asleep ? 60 : 0);
 		if (d >= Math.max(closest, nearly) || parted(s, from, e)) continue;
 		if (guarded(s, e, from)) { if (d < nearly) { nearly = d; behind = e; } } else if (d < closest) { closest = d; best = e; }

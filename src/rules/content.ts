@@ -86,6 +86,8 @@ export interface Tool {
 	thing?: string;
 	/** The id of the station it's at: somewhere below, or on the platform while there's nothing below. Without one, there's no way to get it yet. */
 	from?: string;
+	/** What's still there once it's hers, from things/. */
+	leaves?: string;
 	/** Retired. Whoever has it keeps it. */
 	hidden?: boolean;
 }
@@ -231,6 +233,12 @@ export interface Thing {
 	stops?: ('shots' | 'spit')[];
 	/** Carries current, and slows you down. */
 	wet?: boolean;
+	/** For water: there's current in it for good. It goes through as soon as anybody's in it, and this often when nobody is, in seconds. */
+	live?: number;
+	/** High enough to hide in, and nobody's kept out of it. What's asleep in there can't be seen, or aimed at. */
+	hides?: boolean;
+	/** It's part of the growth in the end of a place, and goes when the nests there do. In a way out, she has to push through it. */
+	grows?: boolean;
 	/** Breaks after taking this much. Without it, it can't be broken. */
 	health?: number;
 	hurtBy?: Touch[];
@@ -266,7 +274,7 @@ export interface Build {
 	chalk?: { thing: string; x: number; y: number; floor: Box };
 }
 /** Where a thing goes. A `role`, such as "panel", is filled by whatever the line says its places are made of, or left out. */
-export type Spot = { x: number; y: number; size?: number; /** A wall: the floor it takes up, if it's solid and isn't round. */ box?: Box; /** Only there once she's brought this home, from keeps/. */ has?: string } & Standing & ({ thing: string; role?: undefined } | { role: string; thing?: undefined });
+export type Spot = { x: number; y: number; size?: number; /** A wall: the floor it takes up, if it's solid and isn't round. */ box?: Box; /** It covers the whole floor from here to here, as deep water does. */ fills?: [number, number]; /** Only there once she's brought this home, from keeps/. */ has?: string } & Standing & ({ thing: string; role?: undefined } | { role: string; thing?: undefined });
 
 /** `home` is the platform you set off from with its lights on, and `stop` is any other platform with its lights on. Nothing grows in either. `beyond` is one of the rooms of a place off a station, such as under it. */
 export type RoomKind = 'car' | 'platform' | 'tunnel' | 'station' | 'home' | 'stop' | 'beyond';
@@ -296,7 +304,7 @@ export interface Room {
 	/** Growth that's more common in this one. */
 	joins?: ({ enemy: string } & Found)[];
 	/** The growth to burn out in a station. There's one for each number in `from` that you're at least that many minutes from home, and they get tougher with each minute. */
-	nests?: { enemy: string; from: number[]; perMinute: number; /** Where they are, if they aren't just spread along the room. */ at?: { x: number; y: number }[]; /** Where the first one is instead, if the way down is where it would be. */ or?: { x: number; y: number } };
+	nests?: { enemy: string; from: number[]; perMinute: number; /** How near she has to be before one does anything, so she can take them one at a time. */ near?: number; /** Where they are, if they aren't just spread along the room. */ at?: { x: number; y: number }[]; /** Where the first one is instead, if the way down is where it would be. */ or?: { x: number; y: number } };
 	/** Where a train's doors line up with a platform. There's a track along each edge: trains toward the start of the line come to the top, and the rest to the bottom. */
 	doors?: number[];
 	/** There's a rail along the ceiling, and it holds. */
@@ -311,6 +319,10 @@ export interface Room {
 	back?: number; front?: number;
 	/** In an `end`: where a boss would be rooted. The place's own file says which one it has, if any. */
 	lair?: { x: number; y: number };
+	/** Who's always asleep in it and where, for a room laid out by hand. Any it `holds` are as well as these. With `once`, they aren't there again when she comes back to a place that has turned. */
+	sleeps?: { kind: string; x: number; y: number; once?: boolean }[];
+	/** Nothing wakes in here and nothing comes in, however long she stays. */
+	quiet?: boolean;
 	/** How many growths live in it, and where there's something people left behind. */
 	holds?: number; lying?: { x: number; y: number; /** A cell for the lantern, and not a find. */ heals?: boolean }[];
 	/** Retired. It's kept for old saves and reports, and never turns up again. */
@@ -398,20 +410,26 @@ export interface Barrier {
 }
 /** `to` is a room of the same place, and without it nobody has built what's there yet. With `barred`, it can't be opened from this side. */
 export interface Door { to?: string; by?: string; barred?: boolean }
-/** What a place is made from. How many rooms are on this side of the water, how many it takes to get to the end past it, and how many lead nowhere. Then what's in the way: at the water, on the short cut back from the end, and on the door that stays shut. */
+/** What a place is made from, if it wasn't laid out by hand. How many rooms are on this side of the water, how many it takes to get to the end past it, and how many lead nowhere. Then what's in the way: at the water, on the short cut back from the end, and on the door that stays shut. */
 export interface Recipe { seed: string; theme: string; dry: number; path: number; spurs: number; water: string; shortcut: string; locked: string }
-/** A place off a station, by the station's id. It was made once from its recipe, by `npm run beyond`, and it's the same for everybody from then on. */
+/** A place off a station, by the station's id. It was laid out by hand, or made once from its recipe by `npm run beyond`, and it's the same for everybody from then on. */
 export interface Beyond {
-	recipe: Recipe;
+	recipe?: Recipe;
 	/** What the way down looks like on the platform, from things/. */
 	door: string;
 	/** The big one asleep at the end of it, from enemies/. It wakes once the nests are gone, and until it's dead there's nothing to be had there. */
 	boss?: string;
-	/** What there is for clearing the end of it, once. */
-	pays: { powers: number; finds: number; skips: number };
+	/** What there is for clearing the end of it, once. A place without an end pays nothing. */
+	pays?: { powers: number; finds: number; skips: number };
+	/** What people call it. */
+	name?: string;
+	/** What the button on the platform says, and the one on the way back out, if it isn't down some stairs. */
+	goes?: { in: string; out: string };
 	/** The room she comes in at, and every room by its id in rooms/, with the ways out of it. */
 	in: string;
 	rooms: Record<string, Partial<Record<Way, Door>>>;
+	/** What it's like once the tool that's found here is hers: the rooms that have other ways out by then, and all of them. It happens around her when she picks it up, and it's for good. It goes by the tool and nothing else, so there's nothing about it in a save. */
+	turns?: { rooms: Record<string, Partial<Record<Way, Door>>> };
 }
 
 export interface FightContent {

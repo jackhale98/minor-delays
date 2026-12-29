@@ -1,6 +1,6 @@
 import { inTime, isBoss, toWater } from '../rules/boss.ts';
 import type { FightContent, Use } from '../rules/content.ts';
-import { lay, OTHER, reach, WAYS } from '../rules/layout.ts';
+import { after, lay, OTHER, reach, WAYS } from '../rules/layout.ts';
 
 /** The most a barrier can say. It comes up in the middle of a fight. */
 const SAYS = 26;
@@ -22,6 +22,7 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 		if (t.from !== undefined && !t.thing) say(`tools/${id}: it's lying somewhere, so it needs a "thing" to look like.`);
 		if (t.thing && Object.hasOwn(c.things, t.thing) && !c.things[t.thing]!.solid) say(`tools/${id}: it lies in a case that stands on the floor, so things/${t.thing} has to be "solid".`);
 		if (t.from !== undefined && !stations.includes(t.from)) say(`tools/${id}: there's no station called "${t.from}".`);
+		known(c.things, t.leaves, `tools/${id}`, 'thing');
 		if (tools.includes(id) && tools.some((other) => other !== id && c.tools[other]!.from === t.from)) say(`tools/${id}: there's another tool at ${t.from}, and only room for one.`);
 	}
 	for (const [id, b] of Object.entries(c.barriers)) {
@@ -38,6 +39,8 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 		if (!r.theme || !r.fits) say(`${where}: a room beyond a station needs a "theme" and what it "fits".`);
 		if (r.fits === 'end' && !r.nests) say(`${where}: an end needs nests, or there's nothing to clear.`);
 		if (r.fits === 'in' && r.uses?.filter((u) => u.does === 'up').length !== 1) say(`${where}: she comes in here, so it needs exactly one way up.`);
+		for (const { kind, x, y } of r.sleeps ?? []) if (known(c.enemies, kind, where, 'enemy') && (x < 20 || x > r.width - 20 || y < r.top + 6 || y > r.bottom)) say(`${where}: the ${kind} asleep at ${x}, ${y} isn't on the floor.`);
+		for (const { thing, fills } of r.things) if (fills && (!c.things[thing ?? '']?.wet || !(fills[0]! < fills[1]!) || fills[1]! > r.width)) say(`${where}: its ${thing} fills the floor from ${fills.join(' to ')}, so it has to be water, and in the room.`);
 		for (const u of r.uses ?? []) if (u.x < 0 || u.x > r.width || u.y < r.top || u.y > r.bottom) say(`${where}: she can't get to its ${u.does}.`);
 		if (r.uses?.some((u) => u.does === 'read') !== r.things.some((t) => t.role === 'page') && (r.uses || r.things.some((t) => t.role === 'page'))) say(`${where}: somewhere to read and a "page" to read go together.`);
 		for (const x of [r.back, r.front]) if (x !== undefined && (x < 40 || x > r.width - 40)) say(`${where}: its doorway is too close to the corner.`);
@@ -55,18 +58,21 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 		if (!stations.includes(id)) say(`${where}: there's no station called that.`);
 		known(c.things, place.door, where, 'thing');
 		if (!known(place.rooms, place.in, where, 'room in it') || ids.map((r) => known(c.rooms, r, where, 'room')).includes(false)) continue;
-		for (const [r, ways] of Object.entries(place.rooms)) {
-			const room = c.rooms[r]!, at = `${where}: ${r}`;
+		const then = after(place), [tool] = tools.filter((t) => c.tools[t]!.from === id);
+		if (place.turns && !tool) say(`${where}: it turns once she has the tool that's in it, and there isn't one.`);
+		if (Object.keys(place.turns?.rooms ?? {}).map((r) => known(place.rooms, r, `${where}, once it's turned`, 'room in it')).includes(false)) continue;
+		for (const [rooms, r, ways] of [place, ...(place.turns ? [then] : [])].flatMap(({ rooms }) => Object.entries(rooms).map(([r, ways]) => [rooms, r, ways] as const))) {
+			const room = c.rooms[r]!, at = `${where}${rooms === place.rooms ? '' : ", once it's turned"}: ${r}`;
 			if (room.kind !== 'beyond') say(`${at} isn't a room for a place like this.`);
 			for (const way of WAYS) {
 				const door = ways[way], b = door?.by ? c.barriers[door.by] : undefined;
 				if (!door) continue;
-				if (!known(c.barriers, door.by, at, 'barrier') || (door.to !== undefined && !known(place.rooms, door.to, at, 'room in it'))) continue;
+				if (!known(c.barriers, door.by, at, 'barrier') || (door.to !== undefined && !known(rooms, door.to, at, 'room in it'))) continue;
 				if ((way === 'back' || way === 'front') && room[way] === undefined) say(`${at} has nowhere for a way out at the ${way}.`);
 				if (b?.fills && (way === 'back' || way === 'front')) say(`${at}: ${door.by} covers the floor at one end, so it can't be at the ${way}.`);
 				if (b?.door && (way === 'left' || way === 'right')) say(`${at}: ${door.by} is a door, so it has to be in the back wall.`);
 				if (!door.to) { if (!door.by) say(`${at}: its way out at the ${way} goes nowhere, so something has to be in the way.`); continue; }
-				const back = place.rooms[door.to]![OTHER[way]];
+				const back = rooms[door.to]![OTHER[way]];
 				if (back?.to !== r || back.by !== door.by) say(`${at}: going ${way} leads to ${door.to}, and coming back doesn't lead here.`);
 				if (door.barred && back?.barred) say(`${at}: the door to ${door.to} is barred from both sides.`);
 			}
@@ -74,7 +80,7 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 		if (problems.length) continue;
 		if (c.rooms[place.in]!.fits !== 'in') say(`${where}: she comes in at ${place.in}, which has no way up.`);
 		const ends = ids.filter((r) => c.rooms[r]!.fits === 'end');
-		if (!ends.length) say(`${where}: it has no end.`);
+		if (!place.pays !== !ends.length) say(ends.length ? `${where}: it has an end, and nothing says what clearing that pays.` : `${where}: it pays for clearing its end, and it has none.`);
 		if (place.boss && known(c.enemies, place.boss, where, 'enemy')) {
 			if (!isBoss(c, place.boss)) say(`${where}: ${place.boss} isn't a boss.`);
 			for (const r of ends) if (!c.rooms[r]!.lair) say(`${where}: its boss has nowhere to be. ${r} needs a "lair".`);
@@ -82,8 +88,8 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 			const b = c.enemies[place.boss]!.behavior, fires = b.do === 'boss' ? b.stages.flatMap(({ turns }) => turns.flat()).filter((part) => part.do === 'fire') : [];
 			for (const r of ends) if (fires.length) { const far = toWater(c, c.rooms[r]!); if (far === Infinity) say(`${where}: its boss sets the floor on fire, and ${r} has no water to stand in.`); else if (fires.some((part) => !inTime(c, c.rooms[r]!, part))) say(`${where}: it's ${far.toFixed(1)} seconds to the water from the far end of ${r}, so its boss's fire needs a longer warning.`); }
 		}
-		const all = reach(place, c.barriers, got);
-		for (const r of ids) if (!all.has(r)) say(`${where}: she could never get to ${r}, with every tool there's a way to get.`);
+		const all = reach(place, c.barriers, got), turned = place.turns ? reach(then, c.barriers, got) : all;
+		for (const r of ids) if (!all.has(r) && !turned.has(r)) say(`${where}: she could never get to ${r}, with every tool there's a way to get.`);
 		// What's to be read and taken home at a station is in the place below it, once there is one.
 		const spots = (does: Use['does']) => ids.filter((r) => c.rooms[r]!.uses?.some((u) => u.does === does)), dry = reach(place, c.barriers, []), pages = spots('read'), keep = Object.keys(c.keeps).find((k) => c.keeps[k]!.at === id && !c.keeps[k]!.hidden);
 		if (pages.length !== 1) say(`${where}: the station's page is down there, so exactly one of its rooms needs a "read" spot, and ${pages.length} have one.`);
@@ -91,11 +97,16 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 		const [found] = tools.filter((t) => c.tools[t]!.from === id), lies = spots('tool');
 		if (found && lies.length !== 1) say(`${where}: ${found} is down there, so exactly one of its rooms needs a "tool" spot, and ${lies.length} have one.`);
 		else if (found && !got.includes(found)) say(`${where}: she could never get to ${found}, because it's behind something it opens, or another tool she'd need it for.`);
-		// There'd be nothing to come back for.
-		if (found && ids.some((r) => WAYS.some((way) => c.barriers[place.rooms[r]![way]?.by ?? '']?.needs.includes(found)))) say(`${where}: ${found} is found here, so nothing here can need it.`);
+		// There'd be nothing to come back for. Once it's turned, that's how she gets out.
+		const needs = (rooms: typeof place.rooms) => !!found && Object.values(rooms).some((ways) => WAYS.some((way) => c.barriers[ways[way]?.by ?? '']?.needs.includes(found)));
+		if (needs(place.rooms)) say(`${where}: ${found} is found here, so nothing here can need it until she has it.`);
+		if (place.turns && !needs(place.turns.rooms)) say(`${where}: it turns once she has ${found}, and nothing in it needs that by then.`);
+		// Wherever she can be, she can get back to where she came in, with only what she needed to be there.
+		const [lair] = lies, mine = found ? [found] : [];
+		for (const [so, hers, from] of [[place, [], place.in], [place, got, place.in], ...(place.turns ? [[then, mine, place.in], [then, mine, lair], [then, got, place.in]] as const : [])] as const) for (const r of reach(so, c.barriers, hers, from)) if (!reach(so, c.barriers, hers, r).has(place.in)) say(`${where}${so === place ? '' : ", once it's turned"}: she could be stuck in ${r}, with ${hers.join(' and ') || 'no tools'}.`);
 		if (keep && spots('take').length !== 1) say(`${where}: ${c.keeps[keep]!.name} is down there, so exactly one of its rooms needs a "take" spot, and ${spots('take').length} have one.`);
 		// It says what it was made from, so it can be made again. Rooms added since don't count.
-		try {
+		if (place.recipe) try {
 			const again = lay(place.recipe, Object.fromEntries(ids.map((r) => [r, c.rooms[r]!])));
 			if (Object.keys(again.rooms).length !== ids.length) say(`${where}: its recipe makes ${Object.keys(again.rooms).length} rooms, and it has ${ids.length}.`);
 		} catch (e) { say(`${where}: ${(e as Error).message}`); }
