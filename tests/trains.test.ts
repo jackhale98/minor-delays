@@ -128,21 +128,21 @@ describe('the live feed', () => {
 	test('stops itself well short of the MBTA\'s limit, counting every line together, then carries on a minute later', async () => {
 		let now = 0, sent = 0;
 		const budget = new RequestBudget(3), feed = () => new MbtaFeed(line, () => { sent++; return ok(); }, () => now, budget), [a, b] = [feed(), feed()];
-		await a.trains(); await b.trains(); await a.trains();
-		await expect(b.trains()).rejects.toBeInstanceOf(FeedBusy);
+		await a.whole(); await b.whole(); await a.whole();
+		await expect(b.whole()).rejects.toBeInstanceOf(FeedBusy);
 		expect(sent).toBe(3);
 		now = 60_001;
-		await b.trains();
+		await b.whole();
 		expect(sent).toBe(4);
 	});
 	test('waits a minute when the MBTA says it\'s too many', async () => {
 		let now = 0, sent = 0;
 		const feed = new MbtaFeed(line, async () => { sent++; return new Response('', { status: 429 }); }, () => now, new RequestBudget());
-		await expect(feed.trips()).rejects.toThrow('429');
+		await expect(feed.whole()).rejects.toThrow('429');
 		now = 59_000;
-		await expect(feed.trips()).rejects.toBeInstanceOf(FeedBusy);
+		await expect(feed.whole()).rejects.toBeInstanceOf(FeedBusy);
 		now = 60_001;
-		await expect(feed.trips()).rejects.toThrow('429');
+		await expect(feed.whole()).rejects.toThrow('429');
 		expect(sent).toBe(2);
 	});
 });

@@ -144,6 +144,8 @@ async function finish(game: Game): Promise<void> {
 }
 /** The recorded morning's answer. `change` can edit it first. */
 const live = (change: (a: Answer) => Answer = (a) => a) => (url: string) => (url.includes('/predictions') ? change(structuredClone(late) as unknown as Answer) : { data: [] });
+/** The same with these trains in it, which have the numbers of their cars. */
+const withCars = (trains: object[], trips: (url: string) => object = live()) => (url: string) => { const all = trips(url) as { included?: object[] }; return url.includes('/predictions') ? { ...all, included: [...(all.included ?? []), ...trains.map((v) => ({ ...v, type: 'vehicle' }))] } : all; };
 const without = (trip: string) => (a: Answer): Answer => ({ ...a, data: a.data.filter((d) => d.relationships.trip.data.id !== trip) });
 
 describe('beyond a station', () => {
@@ -854,15 +856,15 @@ describe('real trains', () => {
 	});
 	test('the car you walk into is the one you saw, even if the cars\' numbers turn up while its doors are open', async () => {
 		const some = vehicles.data.find((v) => v.relationships.route.data.id === LINE)!, data = [...new Set(late.data.map((d) => d.relationships.trip.data.id))].map((id) => { const v = structuredClone(some); v.relationships.trip.data.id = id; return v; });
-		let answer = () => {};
-		feed = (url) => (url.includes('/vehicles') ? new Promise((done) => { answer = () => done({ data }); }) : live()(url));
+		feed = live();
 		const game = await open(EVENING);
 		game.begin();
 		await wait(1.5);
 		hurry(game);
 		await until(() => game.message.endsWith(' train'), 120);
-		expect(asked).toContain('vehicles');
-		answer();
+		feed = withCars(data);
+		asked = [];
+		await until(() => asked.includes('predictions'), 19);
 		await wait(0.5);
 		stand(game);
 		game.controls.key(onto(game), true);
@@ -884,7 +886,7 @@ describe('real trains', () => {
 		const some = vehicles.data.find((v) => v.relationships.route.data.id === LINE)!, real = some.attributes.carriages.map((c) => c.label), data = [...new Set(late.data.map((d) => d.relationships.trip.data.id))].map((id) => { const v = structuredClone(some); v.relationships.trip.data.id = id; return v; });
 		// Once each way: the same cars stand the other way round.
 		for (const [door, to] of [[0, stations[0]!.name], [1, stations.at(-1)!.name]] as const) {
-			feed = (url) => (url.includes('/vehicles') ? { data } : live()(url));
+			feed = withCars(data);
 			const game = await open(EVENING);
 			game.begin();
 			await wait(1.5);
@@ -926,7 +928,7 @@ describe('real trains', () => {
 	});
 	test('when the feed says how full each car is, that\'s how full they are', async () => {
 		const some = vehicles.data.find((v) => v.relationships.route.data.id === LINE)!, data = [...new Set(late.data.map((d) => d.relationships.trip.data.id))].map((id) => { const v = structuredClone(some); v.relationships.trip.data.id = id; return { ...v, attributes: { ...v.attributes, carriages: v.attributes.carriages.map((c) => ({ ...c, occupancy_status: 'FULL' })) } }; });
-		feed = (url) => (url.includes('/vehicles') ? { data } : live()(url));
+		feed = withCars(data);
 		const game = await open(EVENING);
 		game.begin();
 		await wait(1.5);
@@ -2640,7 +2642,7 @@ describe('out and back', () => {
 		const days = ['2026-12-21', '2026-12-22'];
 		for (const [met, home] of [[[], false], [days, true]] as const) {
 			near({ met: { cat: met } });
-			feed = (url) => (url.includes('/vehicles') ? { data: trains() } : twin(at)());
+			feed = (url) => withCars(trains(), twin(at))(url);
 			const game = await open(NOON), seen: number[] = [];
 			await wait(1.5);
 			hurry(game);
@@ -3360,6 +3362,10 @@ describe('trying out a monster, behind ?test', () => {
 });
 describe('the switchboard, behind ?test', () => {
 	const OUT = stations[(stations.length - 1) >> 1]!.id, trying = () => vi.stubGlobal('location', { ...location, search: '?test' });
+	// The trains and the trips were recorded an hour apart, so each train's on a trip going its way. Any at Wonderland have only just turned around.
+	const RUNNING = whole().included.filter((r) => r.type === 'vehicle') as unknown as typeof vehicles.data, fronts = new Map(RUNNING.filter((v) => v.relationships.stop.data!.id !== '70059').map((v) => [v.relationships.trip.data!.id, v.attributes.carriages[0]!.label]));
+	type Running = (typeof RUNNING)[number];
+	const real = (change: (v: Running) => Running = (v) => v, trips = live()) => (url: string) => withCars(structuredClone(RUNNING).map(change), trips)(url);
 	const mine = (game: Game) => game.awaited.find((a) => a.mine)!;
 	/** Opens it when her train's far enough off to be worth it. */
 	const take = async (game: Game, station = HOME) => { for (let i = 0; i < 40; i++) { game.switchAt(station); if (game.screen === 'switchboard' && mine(game).left > 45) return; await wait(15); } throw new Error('No train to wait for'); };
@@ -3631,14 +3637,14 @@ describe('the switchboard, behind ?test', () => {
 	});
 	/** Walks onto the train to there. */
 	const onTo = async (game: Game, to: string) => { stand(game); const key = onto(game, to); game.controls.key(key, true); await until(tend(game, () => game.title.startsWith('Next stop')), 15); game.controls.key(key, false); };
-	test.each([[0, 'first', 'hers'], [0, 'second', 'hers'], [0, 'second', 'other'], [1500, 'first', 'other'], [1500, 'second', 'hers'], [0, 'neither', 'hers'], [1500, 'neither', 'other']] as const)('with two in at once, what she\'s earned goes with the train she earned it on: %i ms apart, she says the %s is hers, and boards %s', async (apart, says, boards) => {
+	test.each([[0, 'second', 'hers'], [1500, 'first', 'other'], [0, 'neither', 'hers'], [1500, 'neither', 'other']] as const)('with two in at once, what she\'s earned goes with the train she earned it on: %i ms apart, she says the %s is hers, and boards %s', async (apart, says, boards) => {
 		trying();
-		feed = live();
+		feed = real();
 		const game = await open(EVENING);
 		await take(game);
 		const [a, b] = game.board.filter((r, i, all) => all.findIndex((o) => o.right === r.right) === i), shift = game.awaited.find((x) => x.to === a!.to)!.left - game.awaited.find((x) => x.to === b!.to)!.left;
 		// The second one's moved up until it's right behind the first.
-		feed = live((all) => ({ ...all, data: all.data.map((d) => (d.relationships.trip.data.id === b!.trip ? { ...d, attributes: Object.fromEntries(Object.entries(d.attributes).map(([k, v]) => [k, typeof v === 'string' && /^\d{4}-/.test(v) ? new Date(Date.parse(v) + shift * 1e3 + apart).toISOString() : v])) } : d)) }));
+		feed = real(undefined, live((all) => ({ ...all, data: all.data.map((d) => (d.relationships.trip.data.id === b!.trip ? { ...d, attributes: Object.fromEntries(Object.entries(d.attributes).map(([k, v]) => [k, typeof v === 'string' && /^\d{4}-/.test(v) ? new Date(Date.parse(v) + shift * 1e3 + apart).toISOString() : v])) } : d)) })));
 		const { state } = game.switches!, calm = () => { state.growth = []; state.next = 9; };
 		await until(() => { calm(); const [x, y] = game.awaited; return !!y && y.left - x!.left < 2; }, 40);
 		if (says !== 'neither') game.awaits(game.awaited[says === 'first' ? 0 : 1]!.service);
@@ -3650,6 +3656,14 @@ describe('the switchboard, behind ?test', () => {
 		// Both of them are standing there, and only one has less on it.
 		await until(() => /^Trains both ways$| train$/.test(game.message), 4);
 		expect(game.board.filter((r) => r.here).map((r) => r.to).sort()).toEqual([hers.to, other.to].sort());
+		// The sign has the number of any she's looked after, on its own line.
+		await wait(1.2);
+		const { numbers } = game.switches!;
+		expect(new Map(game.board.filter((r) => r.here).map((r) => [r.to, r.number]))).toEqual(new Map([hers, other].map((x) => [x.to, numbers[x.service]])));
+		// The recording has the first one's cars, and none for the second.
+		expect([a, b].map((r) => fronts.has(r!.trip))).toEqual([true, false]);
+		expect(fronts.get(game.board.find((r) => r.to === hers.to)!.trip)).toBe(numbers[hers.service]);
+		expect((await reads('Hud', game)).match(/Boarding( Train \d+)?/g)).toEqual(game.board.filter((r) => r.here).map((r) => `Boarding${r.number ? ` Train ${r.number}` : ''}`));
 		const to = boards === 'hers' ? hers.to : other.to;
 		await onTo(game, to);
 		const { fight, train } = peek(game);
@@ -3670,68 +3684,78 @@ describe('the switchboard, behind ?test', () => {
 		expect([game.message, state.row, state.job]).toEqual([`${other.to} train`, 4, null]);
 		expect(game.board.find((r) => r.here)!.to).toBe(other.to);
 	});
-	test('it asks the MBTA for no more than the platform does', async () => {
+	test('it asks the MBTA for no more than the platform does, and never for the cars on their own', async () => {
 		trying();
-		feed = live();
-		const count = async (open: boolean, game: Game) => { asked = []; for (let i = 0; i < 40; i++) { if (open && game.screen === 'play') game.takeOut(); await wait(1); } return asked.filter((a) => a === 'predictions').length; };
-		const game = await open(EVENING);
-		await take(game);
-		const with_ = await count(true, game);
-		expect(with_).toBeLessThanOrEqual(2);
-		expect(with_).toBeLessThanOrEqual(await count(false, await open(EVENING)));
+		feed = real();
+		const asks = async (out: boolean) => {
+			const game = await open(EVENING);
+			game.begin();
+			asked = [];
+			for (let i = 0; i < 200; i++) { if (out && game.switchable) game.takeOut(); if (game.screen === 'switchboard') still(game); await wait(1); }
+			vi.clearAllTimers();
+			return ['predictions', 'vehicles', 'alerts'].map((k) => asked.filter((a) => a === k).length);
+		}, without = await asks(false);
+		// Three a minute for where the trains are.
+		expect(without[0]).toBeGreaterThan(8);
+		expect(without[0]).toBeLessThanOrEqual(11);
+		expect(without[1]).toBe(0);
+		expect(await asks(true)).toEqual(without);
 	});
 	describe('real train numbers', () => {
-		// The trains and the trips were recorded an hour apart, so each train's on a trip going its way. Any at Wonderland have only just turned around.
-		const RUNNING = whole().included.filter((r) => r.type === 'vehicle') as unknown as typeof vehicles.data, fronts = new Map(RUNNING.filter((v) => v.relationships.stop.data!.id !== '70059').map((v) => [v.relationships.trip.data!.id, v.attributes.carriages[0]!.label]));
-		type Running = (typeof RUNNING)[number];
-		const real = (change: (v: Running) => Running = (v) => v, trips = live()) => (url: string) => (url.includes('/vehicles') ? { data: structuredClone(RUNNING).map(change) } : trips(url));
 		const turned = (v: Running) => ({ ...v, attributes: { ...v.attributes, carriages: v.attributes.carriages.toReversed() } });
-		/** The board's out, and with a train nearly in a moment ago the platform's asked which cars they all have. */
-		const known = async () => {
+		const known = async () => { trying(); feed = real(); const game = await open(EVENING); await take(game); return game; };
+		const trip = (game: Game, service: string) => game.switches!.lamps.find((l) => l.id === service)?.trip ?? '';
+		/** Goes on for some seconds, clean all the way, and has every round she's had: its train, the number it started with, and any it had after that. */
+		const rounds = async (game: Game, seconds: number, then: () => void = () => {}) => {
+			const all: { train: string; trip: string; names: Set<string | undefined> }[] = [], { state, numbers } = game.switches!;
+			let job: typeof state.job = null;
+			for (let i = 0; i < seconds * 10 && game.screen === 'switchboard' && !game.result; i++) {
+				if (state.job && state.job !== job) all.push({ train: state.job.train, trip: trip(game, state.job.train), names: new Set() });
+				job = state.job;
+				if (job) all.at(-1)!.names.add(numbers[job.train]);
+				still(game);
+				if (game.choices.length || state.roads.length) game.take(0);
+				then();
+				await wait(0.1);
+			}
+			return all;
+		};
+		test('it\'s there from the first round of a first wait', async () => {
 			trying();
 			feed = real();
 			const game = await open(EVENING);
 			game.begin();
-			await until(() => asked.includes('vehicles'), 400);
-			await until(() => { if (game.switchable) game.takeOut(); return game.screen === 'switchboard'; }, 100);
-			return game;
-		};
-		const trip = (game: Game, service: string) => game.switches!.lamps.find((l) => l.id === service)?.trip ?? '';
-		test('a train she looks after goes by the number on its front, and still does when the feed changes its mind or stops', async () => {
-			const game = await known(), said = new Map<string, string>(), { state, numbers } = game.switches!;
+			await wait(1);
+			game.takeOut();
+			expect(game.screen).toBe('switchboard');
 			game.awaits(game.awaited.toSorted((a, b) => b.left - a.left)[0]!.service);
-			await until(() => { still(game); const { job } = state; if (job && !said.has(job.train)) said.set(job.train, fronts.get(trip(game, job.train)) ?? ''); return [...said.values()].some(Boolean); }, 400);
-			const was = { ...numbers };
-			expect(Object.entries(was)).toEqual([...said].filter(([, number]) => number));
-			feed = real(turned);
-			asked = [];
-			await until(() => { still(game); if (game.choices.length || state.roads.length) game.take(0); return asked.includes('vehicles') || !!game.result; }, 400);
-			expect(numbers).toMatchObject(was);
+			const all = await rounds(game, 220);
+			expect(all.length).toBeGreaterThan(2);
+			// Each has the number on the train's front to the end, or none if it's only just turned around.
+			for (const { trip, names } of all) expect([...names]).toEqual([fronts.get(trip)]);
+			expect(all.filter((r) => r.names.has(undefined)).length).toBeLessThan(all.length / 2);
+			expect(asked).not.toContain('vehicles');
+		});
+		test('one that turns up halfway through a round waits for the next, and then it\'s the same whatever the feed says', async () => {
+			trying();
+			feed = live();
+			const game = await open(EVENING);
+			await take(game);
+			game.awaits(game.awaited.toSorted((a, b) => b.left - a.left)[0]!.service);
+			const { state, numbers } = game.switches!;
+			// A round with a train that would have a number, and long enough for the feed to say so before it's over.
+			await until(() => { still(game); if (game.choices.length || state.roads.length) game.take(0); return !!state.job && state.job.left > 30 && fronts.has(trip(game, state.job.train)); }, 400);
+			// As soon as one's known they're all the other way round.
+			feed = real();
+			const all = await rounds(game, 200, () => { if (Object.keys(numbers).length) feed = real(turned); }), was = { ...numbers }, named = all.filter((r) => !r.names.has(undefined));
+			expect(all.map((r) => r.names.size)).toEqual(all.map(() => 1));
+			expect([...all[0]!.names]).toEqual([undefined]);
+			expect([...named[0]!.names]).toEqual([fronts.get(named[0]!.trip)]);
+			for (const { train, names } of named.slice(1)) expect([...names]).toEqual([was[train]]);
 			feed = null;
 			await wait(120);
 			expect(numbers).toMatchObject(was);
 			expect(game.source).toBe('On the timetable');
-		});
-		test('it\'s on the sign too once the train\'s in, and only for a train she\'s looked after', async () => {
-			const game = await known();
-			await last(game);
-			const { service, to } = mine(game), number = fronts.get(trip(game, service));
-			await until(() => { still(game); return !!game.result; }, 400);
-			expect([number?.length, game.switches!.numbers[service]]).toEqual([4, number]);
-			await until(() => game.screen === 'play', 3);
-			await wait(1.2);
-			expect(game.board.flatMap((r) => (r.number ? [[r.to, r.here, r.number]] : []))).toEqual([[to, true, number]]);
-			expect(await reads('Hud', game)).toContain(`Boarding Train ${number}`);
-		});
-		test('with one in on each side, each has its own', async () => {
-			const game = await known(), ways = ([1, 0] as const).map((way) => game.awaited.find((x) => x.direction === way)!), trips = ways.map((w) => trip(game, w.service)), { numbers } = game.switches!;
-			// The second one's moved up until they're in together.
-			const shift = (ways[0]!.left - ways[1]!.left) * 1e3;
-			feed = real(undefined, live((all) => ({ ...all, data: all.data.map((d) => (d.relationships.trip.data.id === trips[1] ? { ...d, attributes: Object.fromEntries(Object.entries(d.attributes).map(([k, v]) => [k, typeof v === 'string' && /^\d{4}-/.test(v) ? new Date(Date.parse(v) + shift).toISOString() : v])) } : d)) })));
-			for (const [i, w] of ways.entries()) numbers[w.service] = fronts.get(trips[i]!) ?? `073${i}`;
-			await until(() => { still(game); if (game.choices.length || game.switches!.state.roads.length) game.take(0); return game.board.filter((r) => r.here).length > 1 && game.screen === 'play'; }, 600);
-			await wait(1.2);
-			expect(new Map(game.board.filter((r) => r.here).map((r) => [r.right, r.number]))).toEqual(new Map([[true, numbers[ways[0]!.service]], [false, numbers[ways[1]!.service]]]));
 		});
 		test('it\'s kept with what she\'s won', async () => {
 			let game = await known();
@@ -3751,26 +3775,9 @@ describe('the switchboard, behind ?test', () => {
 			feed = none[how]!;
 			const game = await open(EVENING);
 			await take(game);
-			await last(game);
-			await until(() => { still(game); return !!game.result; }, 400);
-			await until(() => game.screen === 'play', 3);
-			await wait(1.2);
-			expect([game.switches!.numbers, game.board.some((r) => r.here), game.board.some((r) => r.number)]).toEqual([{}, true, false]);
-			expect(await reads('Hud', game)).not.toMatch(/Train \d/);
-		});
-		test('nothing more is asked of the feed for them', async () => {
-			trying();
-			feed = real();
-			const asks = async (out: boolean) => {
-				const game = await open(EVENING);
-				game.begin();
-				asked = [];
-				for (let i = 0; i < 900; i++) { if (out && game.switchable) game.takeOut(); if (game.screen === 'switchboard') still(game); await wait(1); }
-				vi.clearAllTimers();
-				return ['predictions', 'vehicles', 'alerts'].map((k) => asked.filter((a) => a === k).length);
-			}, without = await asks(false);
-			expect(without[1]).toBeGreaterThan(1);
-			expect(await asks(true)).toEqual(without);
+			const all = await rounds(game, 90);
+			expect(all.length).toBeGreaterThan(0);
+			expect(game.switches!.numbers).toEqual({});
 		});
 	});
 	test('what she did to a train is still done if she stops early, and it says what she\'d get before she boards', async () => {

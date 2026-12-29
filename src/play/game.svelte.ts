@@ -821,7 +821,8 @@ export class Game extends Made {
 			const sooner = ([1, 0] as const).flatMap((way) => rows.find((r) => r.direction === way) ?? []).filter((r) => r.at - now > 12e3 && r.at - now < FAR).sort((a, b) => a.at - b.at);
 			this.switchable = testing() && this.safe && !here.length && (this.closed || (!!first && first.at - now > LEAST * 1e3));
 			this.skippable = run.skips && !this.closed && !here.length ? sooner.map(line) : [];
-			if (!this.closed && first && first.at - now < 45e3 && !this.#moved) void this.#railway.lookAtTrains(Date.now());
+			// How full its cars are is settled as it comes in. She may have been at the map, which asks about something else.
+			if (!this.closed && first && first.at - now < 45e3 && !this.#moved) void this.#railway.look(Date.now(), 6e4);
 		}
 		const near = this.#side;
 		for (const side of this.#sides) {
@@ -959,7 +960,7 @@ export class Game extends Made {
 		const all = [...here, ...due.filter((r) => !this.#came(r)).map((r) => ({ row: r, left: (r.at - now) / 1e3, when: this.#when(r, now) }))].sort((a, b) => a.left - b.left), rows = all.map((a) => a.row), of = (r: BoardRow) => all.find((a) => a.row === r)!;
 		const picked = this.#picked && rows.find((r) => r.service === s.mine), first = soonest(rows), next = picked && !first.includes(picked) ? [...first.slice(0, -1), picked].sort((a, b) => of(a).left - of(b).left) : first;
 		// Once the last one's gone there's nothing to wait for, only what's still on its way in.
-		s.see(this.#railway.timetable, now, this.#live, this.closed ? [] : rows, this.#live ? (trip) => this.#railway.front(trip, Date.now()) : undefined);
+		s.see(this.#railway.timetable, now, this.#live, this.closed ? [] : rows, this.#live ? (trip) => this.#railway.front(trip) : undefined);
 		if (!next.some((r) => r.service === s.mine)) this.#picked = false;
 		// The one she's been asked to see in is hers, though another may turn out to be a moment sooner.
 		if (!this.#picked) { const { job } = s.state, last = job?.last && next.find((r) => r.service === job.train); s.mine = this.closed ? null : (last || next[0])?.service ?? null; }
@@ -1023,7 +1024,7 @@ export class Game extends Made {
 	skip(): void {
 		if (this.screen !== 'play' || !this.skippable.length) return;
 		this.#stop('skip');
-		if (!this.#moved) void this.#railway.lookAtTrains(Date.now());
+		if (!this.#moved) void this.#railway.look(Date.now());
 	}
 	/** Moves the platform's clock on to just before a train, and uses up a skip. The trains in between go by without stopping. */
 	skipTo(trip: string): void {

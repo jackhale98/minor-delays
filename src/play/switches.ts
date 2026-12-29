@@ -68,7 +68,7 @@ export class Switches {
 	#known = new Map<string, string>();
 	/** How full each train is, once anyone's asked. It doesn't change. */
 	#full = new Map<string, BoardRow['load']>();
-	/** The number on the front of each train she's looked after, if anyone's said. It's the same one from then on, whatever's said later. */
+	/** The number on the front of each train she's looked after, if it was known when a round with it started. It never turns up halfway through one, or changes. */
 	numbers: Record<string, string> = {};
 	#front: (trip: string) => string | undefined = () => undefined;
 	constructor(private on: Line, private here: number, seed: number, readonly board: Board, row = 0, was?: Kept) { this.line = stretches(on); this.state = begin(seed, this.line.length, row, was); }
@@ -94,8 +94,7 @@ export class Switches {
 		this.left -= dt;
 		this.#choose = undefined;
 		this.#news.push(...this.state.happened);
-		const id = this.state.job?.train;
-		if (id && !this.numbers[id]) { const l = this.lamps.find((l) => l.id === id), number = l && this.#front(l.trip); if (number) this.numbers[id] = number; }
+		for (const h of this.state.happened) if (h.type === 'marked' && !this.numbers[h.train]) { const l = this.lamps.find((l) => l.id === h.train), number = l && this.#front(l.trip); if (number) this.numbers[h.train] = number; }
 		return this.state.happened;
 	}
 	/** Everything there is to draw since the last time, once each. */
