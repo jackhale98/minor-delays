@@ -10,6 +10,8 @@ export interface Layer { strips: string[][] | 'far' | 'near'; row: number; speed
 export interface Hour {
 	/** Its own drawing, and what its colors turn into. `lit` is whether that's by day, and `day` whether everything under it is. */
 	sky: string; row: number; lit: boolean; day: boolean; tone?: Record<string, string>;
+	/** The sky repeats all the way along, and there's only one of these. It's placed from the sky's corner. */
+	moon?: { draw: string; x: number; y: number };
 	/** How much of the usual dark there is inside, and daylight on the floor. */
 	dark?: number; sun?: Sun;
 }
@@ -18,4 +20,4 @@ export interface Beside { far: string[][]; near: string[][] }
 /** A line's windows.json. Layers go from the farthest to the nearest. */
 export interface Windows { tunnel: Layer[]; open: Layer[]; /** What's beside the tracks nearest to each station. A quiet ride goes by it too. */ beside: Record<string, Beside>; hours: Record<string, Hour> }
 /** Every drawing it could call for. */
-export const passing = (w: Windows): string[] => [...[...w.tunnel, ...w.open].flatMap(({ strips }) => (typeof strips === 'string' ? [] : strips.flat())), ...Object.values(w.beside).flatMap((b) => [...b.far, ...b.near].flat()), ...Object.values(w.hours).map((h) => h.sky)];
+export const passing = (w: Windows): string[] => [...[...w.tunnel, ...w.open].flatMap(({ strips }) => (typeof strips === 'string' ? [] : strips.flat())), ...Object.values(w.beside).flatMap((b) => [...b.far, ...b.near].flat()), ...Object.values(w.hours).flatMap((h) => [h.sky, ...(h.moon ? [h.moon.draw] : [])])];

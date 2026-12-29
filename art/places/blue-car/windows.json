@@ -21,6 +21,6 @@
   "hours": {
     "day": {"sky": "view-sky", "row": 13, "lit": true, "day": true, "dark": 0, "sun": {"day": true, "from": 74, "to": 118, "slant": 0.4, "tone": {"K": "j", "j": "q", "q": "G", "Q": "M", "G": "g", "M": "m", "g": "w", "m": "w", "b": "B", "B": "C", "C": "c", "c": "w", "S": "s", "s": "w", "V": "y", "i": "U", "U": "u", "E": "e"}}},
     "dusk": {"sky": "view-sky", "row": 13, "lit": true, "day": false, "tone": {"N": "O", "g": "a", "m": "a", "M": "o"}, "dark": 0.7, "sun": {"from": 74, "to": 140, "slant": 1.1, "tone": {"K": "b", "j": "B", "q": "B", "Q": "C", "G": "c", "M": "c", "g": "a", "m": "w", "b": "B", "B": "C", "C": "c", "c": "a", "S": "c", "s": "a", "V": "y", "i": "n"}}},
-    "night": {"sky": "view-stars", "row": 13, "lit": false, "day": false}
+    "night": {"sky": "view-stars", "row": 13, "lit": false, "day": false, "moon": {"draw": "view-moon", "x": 149, "y": 5}}
   }
 }
