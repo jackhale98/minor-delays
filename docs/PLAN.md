@@ -592,7 +592,27 @@ Weapons and enemies act on the place they're in, and each line is a different ki
 | Mattapan | Streetcars from 1945 and 1946, whose motors short out in snow | Water kills the power instead of carrying it. Soak something to switch it off |
 | Green | Overhead wire, trolleys, and curves as tight as 33 feet | Every curve slides everyone and everything sideways |
 
-Commuter Rail and the ferries come later: diesel engines leave growth very little to eat, and boats roll.
+#### Hazards for every line
+
+The owner agreed to these. You can only attack standing still, so each line asks its own question about standing still. A new hazard has to fit its line's question.
+
+| Line | The question | What happens | Back from an earlier line | What's real |
+| --- | --- | --- | --- | --- |
+| Blue, in the game | Where can you stand? | Live water in the tunnel. Past Airport, the overhead wires come down |  | As above |
+| Orange, built to try | When can you stand? | Doors open and growth climbs in. Screens flash, or feed whatever gets to them first. A train passes and the car jolts | Fumes around Back Bay, still to build, for the smoke mask | As above |
+| Red | What's rolling at you? | Somebody was moving apartments. The cars are long, so by the time the fridge gets to you it's going fast. On the Longfellow Bridge, wind gusts through the broken windows | The passing train | [Cars are about 70 feet long](https://en.wikipedia.org/wiki/Red_Line_(MBTA)) |
+| Mattapan | Can you see? | River water gets in and the power cuts. All that's left is eyes. Growth stops until it's back, so you may want to do it yourself | Water, but it kills the power here. It mustn't look like the Blue Line's live water | [Built in 1945 and 1946, and the motors short out in snow. The line crosses the Neponset twice, and the river flooded it in 1968](https://en.wikipedia.org/wiki/Mattapan_Line) |
+| Green | Which way will you slide? | The wheels squeal, then a curve slides everything sideways, unless it's beside a pole. Growth pulls the stop cord to let more on | Live water from the Muddy River | [Curves as tight as 33 feet](https://en.wikipedia.org/wiki/Green_Line_(MBTA)), [the 1996 flood](https://en.wikipedia.org/wiki/Green_Line_D_branch), and [a gray cable you pull for a stop](https://www.mbta.com/accessibility/subway-guide) |
+| Commuter Rail | Who's hungry? | There's nothing aboard for growth to eat but your weapon. The longer you hold a full charge, the more of it comes | The passing train. Here it's the Acela | [Diesel locomotives, and Amtrak on the Providence Line](https://en.wikipedia.org/wiki/MBTA_Commuter_Rail) |
+| Ferries | When does it tip back? | The deck rolls to a beat you can learn, and growth that goes over the rail is gone. When there's a whale about, the boat slows down and everything's quiet for a minute | Off the edge is gone, as at the Orange Line's doors | [A 10-knot limit for right whales in Broad Sound cut Lynn's ferries in 2025](https://en.wikipedia.org/wiki/MBTA_ferry) |
+
+- **There's always a warning,** one you can see and one you can hear, about two seconds ahead.
+- **Growth gets it too.** Every hazard can be turned on them.
+- **Every line after the Blue brings one back,** so what you learned still counts.
+- **They're parts, like the rest of the surroundings.** A line's folder says which it has and how often, so any line can borrow one.
+- **Nothing copies a real accident.** Doors never trap or drag anyone, and trains don't burn.
+
+Try the Green Line's curves early. Sliding about on a small phone could be annoying, and it has 69 stops. Still to check: where another track runs close beside the Red Line, and the whale limit against a better source.
 
 Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbta-system-description/download) for the Blue Line's power, and Wikipedia's pages on the [Blue](https://en.wikipedia.org/wiki/Blue_Line_(MBTA)), [Orange](https://en.wikipedia.org/wiki/Orange_Line_(MBTA)), [Red](https://en.wikipedia.org/wiki/Red_Line_(MBTA)), [Green](https://en.wikipedia.org/wiki/Green_Line_(MBTA)) and [Mattapan](https://en.wikipedia.org/wiki/Mattapan_Line) lines. Check each fact again before it goes into a station book.
 

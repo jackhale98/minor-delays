@@ -4,6 +4,8 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 29, 2026 | Every line's hazards ask one question about standing still: where, when, what's rolling at you, can you see, which way will you slide, who's hungry, when does it tip back | The owner wanted hazards for all the lines, so the game feels like one thing. You only attack standing still, so that's what ties them together |
+| Dec 29, 2026 | The Orange Line's doors, screens and passing trains are agreed, and go in before anyone can ride the line | The owner agreed to all three. They haven't said how they play yet, and there's time to change them |
 | Dec 29, 2026 | There's one cat, and it follows her from room to room at home | The owner: a cat in every room would look like different cats. One for each line was the other choice, and it would make winning this one over matter less |
 | Dec 29, 2026 | The Orange Line's room at home and its passage are approved, with people at supper, the cat, and the signal cabin as a panel on a column | The owner saw all three stages and the passage. The cabin wouldn't fit on the floor |
 | Dec 29, 2026 | Every tool follows the same five steps as the boots: its trouble hurts first, the place stops you, you use it to get out, it's good in the next fight, and something opens on the ride home | The owner thinks Aquarium and the boots are good design, and asked to look up how other games do it |
@@ -139,7 +141,6 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 ## Still open
 
 - Two clocks: menus on the platform hold the next train for up to two minutes. Rides play at about three times life speed, using the real train's live times, read again at every stop. It's in the feel test to try.
-- What the surroundings do on the lines after the Blue Line.
 - Whether a skip works on the way home too. Suggested: yes. The owner can try it that way first.
 - What else tickets buy, besides a ride to a zone. The plan has a suggestion.
 - Whether the light switch at home is the right way to start a fight while you wait. It's built, to try.
