@@ -252,8 +252,10 @@ describe('what the music follows', () => {
 			kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: stations.slice(at, at + 4).map((s) => s.id), weapon: '', seen: [], quiet: false, skips: 0 }));
 			const game = await open(EVENING);
 			game.touched();
-			await until(game, () => game.message === `${stations.at(-1)!.name} train` && game.cars.some((c) => c.load === quiet), 1800);
-			const { player, room } = game.run!.fight!;
+			const { player, room, bottom } = game.run!.fight!, says = [`${stations.at(-1)!.name} train`, 'Trains both ways'];
+			// On the side they come in at, or the cars she's shown could be the other train's.
+			player.y = bottom - 8;
+			await until(game, () => says.includes(game.message) && game.board.some((r) => r.right && r.trip === game.beside) && game.cars.some((c) => c.load === quiet), 1800);
 			player.x = game.content.rooms[room]!.doors![game.cars.findIndex((c) => c.load === quiet)]!;
 			const key = onto(game);
 			game.controls.key(key, true);
