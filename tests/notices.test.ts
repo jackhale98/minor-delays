@@ -126,6 +126,26 @@ describe('at a lit station that has one', () => {
 		expect(again.hurt).toBeLessThan(first.hurt * 0.7);
 		expect(again.lost).toBeLessThan(first.lost);
 	});
+	test('it\'s on the platform, clear of both tracks and of everything that stands there, and nowhere she\'d board', () => {
+		for (const { nests, things, top, bottom, doors, kind } of Object.values(fightContent.rooms)) if (kind === 'stop') for (const at of [nests!.at![0]!, nests!.or!]) {
+			expect([at.y > top + 30, at.y < bottom - 30]).toEqual([true, true]);
+			for (const t of things) if (t.thing) expect(Math.hypot(t.x - at.x, t.y - at.y)).toBeGreaterThan(40);
+			for (const x of doors!) for (const y of [top, bottom]) expect(Math.hypot(Math.max(0, Math.abs(x - at.x) - 13), y - at.y)).toBeGreaterThan(44);
+		}
+	});
+	test('walking to a train at either edge, right past it, never starts the fight', () => {
+		for (const edge of ['doors', 'below'] as const) {
+			const s = out([lift]), { back } = s.run.fight!, door = fightContent.rooms[s.run.fight!.room]!.doors![0]!;
+			Object.assign(s.run.fight!.player, { x: back!.x - 20, y: back!.y });
+			for (let i = 0; i < 600 && s.run.phase === 'fight'; i++) {
+				const p = s.run.fight!.player, across = Math.abs(p.x - door) > 4;
+				expect(s.run.fight!.kind).toBe('stop');
+				s.step({ x: across ? Math.sign(door - p.x) : 0, y: across ? 0 : edge === 'below' ? 1 : -1, [edge]: 2 });
+			}
+			expect(s.run).toMatchObject({ phase: 'boarding', alerts: [lift] });
+			expect(!!s.run.fight!.below).toBe(edge === 'below');
+		}
+	});
 	test('winning pays once and leaves the station as it was', () => {
 		const s = goes(out([lift])), before = s.run.found.length;
 		away(s, 7.6);

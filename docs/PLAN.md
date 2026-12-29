@@ -28,7 +28,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - The first night. A new game starts at State in the dark, and you take it back.
 - Home, at State: a headquarters she makes out of the station. The first night it's an empty platform with a paper map, her tent, the light switch and a fare machine under a sheet. She puts up the workbench, a shelf, a fare collector's booth and two rooms walled with the sides of an old train car. More light comes back with the stations, and so do the people. Eleven things to find on the Blue Line fill the rest.
 - A cat that rides one real car at a time, and moves in once you've ridden with it on three days.
-- Every Blue Line station, on live trains, or on the timetable when the feed can't be reached. State and Maverick have their own drawings. The other ten share a plain set.
+- Every Blue Line station, on live trains, or on the timetable when the feed can't be reached. Each is one platform with a track on both sides, and trains both ways can be in at once. State and Maverick have their own drawings. The other ten share a plain set. The walls behind the bottom track are stand-ins the owner hasn't seen.
 - Thirteen kinds of car. Eight have turned into somewhere, such as a beach, a laundry or a garden, and which real cars they are never changes.
 - Two real cars to choose between, quiet rides seen from the seats, with the real stations going by outside, a camp at each lit platform, and a real train home.
 - Two weapons, 12 powers, and eight kinds of growth and their nests. The further out, the more kinds there are. Each line dresses them its own way, and some have [a twist](MONSTERS.md).
@@ -42,10 +42,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - *Being tried:* a switchboard to play while you wait for a train. It's rough, and only the test page has it.
 - *Waiting for its turn:* the Orange Line. Its stations, facts and timetable are in the repository, and what each stop does is [in this plan](#what-youd-recognize-at-each-orange-line-station). You can't ride it. Two Green Line streets are drawn.
 
-**Next, in this order:**
-
-1. Tracks on both sides of the platform, so trains both ways can be in at once.
-2. The Orange Line. Home gets a platform for it at the same time, so you can change there.
+**Next:** the Orange Line. Home gets a platform for it at the same time, so you can change there.
 
 **Not started:** the other bosses, survivors with something to say, places under the other stations, the gallery and sync.
 
@@ -401,7 +398,7 @@ Seven subway stations are on two lines, and State is one of them. The Blue and R
 **A station is one platform with a track on each side.** The owner's idea, after trying a tunnel between two platforms. Trains keep to the right, like the real ones, so whatever goes left is along the top of the screen and whatever goes right is along the bottom. She walks to the one she wants. Another line has a platform of its own, through a passage.
 
 - **Both trains can be in at once,** on time. With one track they have to take turns.
-- **Every sign shows both directions,** and which side each train is on. It gives where each train's going and the kettle for home, never "inbound" or "outbound".
+- **Every sign shows both directions,** and which side each train is on. It gives where each train's going and the kettle for home, never "inbound" or "outbound". The two cars listed are the ones on the side she's nearer to.
 - **There's one of everything.** One fight, one tent, one page to read, and one way down.
 - **Home has both tracks too.** Each line that opens gets [a room of its own](#a-room-for-each-line), with its platform.
 

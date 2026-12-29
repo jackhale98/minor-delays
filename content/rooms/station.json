@@ -9,7 +9,7 @@
     { "thing": "column", "x": 150, "y": 116 },
     { "thing": "column", "x": 280, "y": 116 },
     { "thing": "column", "x": 410, "y": 116 },
-    { "thing": "bench", "x": 96, "y": 174 },
+    { "thing": "bench", "x": 96, "y": 124 },
     { "role": "low-spot", "x": 215, "y": 150, "size": 26 },
     { "role": "low-spot", "x": 345, "y": 92, "size": 26 },
     { "role": "panel", "x": 215, "y": 96 },

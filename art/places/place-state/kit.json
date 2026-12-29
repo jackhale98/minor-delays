@@ -3,6 +3,7 @@
     "width": 460,
     "across": 36,
     "floor": ["floor"],
+    "front": "front",
     "past": {"left": ["past-left"], "right": ["past-right"]},
     "looks": {"column": "column-tile", "bench": "bench-wood", "plaque": "plaque-tile"},
     "bays": [["plain", "lamp"], ["panels", "lamp"], ["tile", "lamp"], ["corridor", "lamp"], ["plain", "lamp"], ["tile", "lamp"], ["panels", "lamp"]],
@@ -29,6 +30,7 @@
     "width": 460,
     "across": 36,
     "floor": ["floor"],
+    "front": "front",
     "past": {"left": ["past-left"], "right": ["past-right"]},
     "looks": {"column": "column-tile"},
     "bays": [["plain", "lamp"], ["plain", "lamp"], ["tile", "lamp"], ["corridor", "lamp"], ["plain", "lamp"], ["tile", "lamp"], ["plain", "lamp"]],
@@ -48,6 +50,7 @@
     "width": 460,
     "across": 36,
     "floor": ["floor"],
+    "front": "front",
     "past": {"left": ["past-left"], "right": ["past-right"]},
     "looks": {
       "column": "column-tile",

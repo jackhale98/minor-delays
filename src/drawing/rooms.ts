@@ -138,6 +138,42 @@ function tunnel(g: Canvas, w: Where, palette: Palette, roll: () => number, scrap
 	scatter(g, palette, roll, scraps, 'floor', width, 130, 156, 174);
 }
 
+/** The rooms with a track along each edge. */
+const TRACKS: readonly RoomKind[] = ['platform', 'home', 'stop', 'station'];
+/** How far under a floor's bottom edge the train there starts. */
+export const UNDER = 3;
+/** A train's rows, the row the track's bed starts at along the top, and how much shows of what's in front of the one at the bottom. The view stops there, so it's all the buttons are ever over. */
+const TRAIN = 58, BED = 43, FRONT = 20;
+/** A track along the bottom: the edge and the rails from the top, the other way up, and then what we look over to see it. */
+function second(room: HTMLCanvasElement, edge: HTMLCanvasElement, { top, bottom }: Where, front: (g: Canvas, width: number, bed: number, wall: number) => void): HTMLCanvasElement {
+	const { width } = room, bed = bottom + top - BED, wall = bottom + UNDER + TRAIN, [image, g] = blank(width, wall + FRONT);
+	g.drawImage(room, 0, 0);
+	block(g, DARK.ink, 0, bed, width, wall - bed);
+	for (let i = 0; i < top - BED; i++) g.drawImage(edge, 0, top - 1 - i, width, 1, 0, bottom + i, width, 1);
+	front(g, width, bed, wall);
+	return image;
+}
+/** A stand-in the owner hasn't seen: what's in front of the track at a station without drawings of its own. It's the back of a wall like the one across from it, or in the open, the stones beside the track and a fence. */
+const nearest = ({ open, color, name }: Where, lit: boolean) => (g: Canvas, width: number, bed: number, wall: number): void => {
+	const pick = (on: string, off: string) => (lit ? on : off), roll = dice(`${name} near`);
+	if (open) {
+		block(g, pick('#1b2f36', '#0a1c22'), 0, bed, width, wall - bed);
+		for (let i = 0; i < width * 1.6; i++) block(g, pick(roll() < 0.5 ? '#2b434a' : '#14252b', '#12272e'), roll() * width, bed + 1 + roll() * (wall - bed - 2), 2, 1);
+		block(g, pick('#1f4238', '#0c2a28'), 0, wall, width, FRONT);
+		for (let i = 0; i < width / 2; i++) { const tall = 2 + roll() * 4; block(g, pick(roll() < 0.5 ? '#2a5546' : '#193830', '#103330'), roll() * width, wall + 1 - tall + roll() * 12, 1, tall); }
+		for (const y of [wall + 3, wall + 10]) block(g, pick('#4b6d70', '#1d3f49'), 0, y, width, 1);
+		for (let x = 11; x < width; x += 23) { block(g, pick('#5f8286', '#23474f'), x, wall, 2, 15); block(g, DARK.ink, x + 2, wall + 1, 1, 14); }
+		return;
+	}
+	block(g, pick('#2a5561', DARK.deep), 0, wall, width, FRONT);
+	for (let y = 3; y < FRONT; y += 6) for (let x = y % 12 > 5 ? 0 : -6; x < width; x += 12) { block(g, pick('#234854', '#08222a'), x, wall + y, 12, 1); block(g, pick('#234854', '#08222a'), x, wall + y, 1, 6); }
+	g.globalAlpha = lit ? 0.35 : 0.2;
+	block(g, color, 0, wall + 9, width, 4);
+	g.globalAlpha = 1;
+	block(g, pick('#7f9c9a', '#1d3f49'), 0, wall, width, 2);
+	block(g, DARK.ink, 0, wall + 2, width, 1);
+};
+
 /** All its pixels at once. One at a time takes long enough on a phone to stop the game. */
 export function picture({ pixels, width, height }: Composed): [HTMLCanvasElement, Canvas] {
 	const [image, g] = blank(width, height), all = g.createImageData(width, height);
@@ -150,6 +186,11 @@ function dressed(w: Where, palette: Palette, dress: Dress): Painted {
 	const make = ({ sheet, layout, shades, sun }: Dress, lit: boolean) => {
 		const c = compose(sheet, layout, palette, shades, lit, ROOM, w.top, sun), [image, g] = picture(c), name = sheet.sign?.notes.name;
 		if (name) for (const s of layout.also ?? []) if (s.draw === 'sign') letter(g, w.name, s.x - c.from + Number(name[0]), s.y + Number(name[1]), palette[lit ? 'w' : 'M']!);
+		// Whatever hangs over the track at the top stays there.
+		if (TRACKS.includes(w.kind)) {
+			const { front } = layout, wide = front ? sheet[front]!.rows[0]!.length : 0, near = front ? picture(compose(sheet, { width: wide, floor: [], bays: [[front]], light: layout.light }, palette, shades, lit, FRONT, FRONT))[0] : null;
+			return { image: second(image, picture(compose(sheet, { ...layout, also: [] }, palette, shades, lit, w.top, w.top, sun))[0], w, near ? (g, width, _, wall) => { for (let x = 0; x < width; x += wide) g.drawImage(near, x, wall); } : nearest(w, lit)), lamps: c.lamps, from: c.from };
+		}
 		return { image, lamps: c.lamps, from: c.from };
 	};
 	const { layout, bright, then } = dress, { image, lamps, from } = make(dress, !!bright), later = w.kind === 'station' || w.end ? make(then ?? dress, !then || !!then.bright) : null;
@@ -162,7 +203,7 @@ export function paintRoom(w: Where, palette: Palette, dress?: Dress | null, scra
 		const [image, g] = blank(w.width, ROOM), roll = dice(w.name + w.kind);
 		if (w.kind === 'car') car(g, w, palette, roll, scraps);
 		else if (w.kind === 'tunnel') tunnel(g, w, palette, roll, scraps);
-		else { const bright = lit || w.kind === 'home' || w.kind === 'stop'; station(g, w, palette, roll, scraps, bright); return ends(image, w, bright); }
+		else { const bright = lit || w.kind === 'home' || w.kind === 'stop'; station(g, w, palette, roll, scraps, bright); const all = ends(image, w, bright); return second(all, all, w, nearest(w, bright)); }
 		return image;
 	};
 	let over: HTMLCanvasElement | null = null;

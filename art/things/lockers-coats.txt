@@ -1,0 +1,39 @@
+# The same lockers, with coats on them.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 1
+hides 13
+
+[whole]
+kkkkkkkkkkkkkkkkkkkkkkkkk
+kgggggggggggggggggggggggk
+kGGGGGGGGGGGGGGGGGGGGGGGk
+kkkkkkkkkkkkkkkkkkkkkkkkk
+kggggggggggnkggggggggggnk
+kgNNNNNNNNNnkgNNNNNNNNNnk
+kgNNNNNNNNNnkgNNNNNNNNNnk
+kgNNNNNNNNNnkgNNNNNNNNNnk
+kgNnnwnnnnNnkgNnnnnnnnNnk
+kgNNkkkNNNNnkgNNNNwNNNNnk
+kgkkOOOkknNnkgNnnkkknnNnk
+kkOOOOObbkNnkgNkkVVVkkNnk
+kkOOOOObbkNnkgkVVVVVbbknk
+kkOkOOObkkNnkgkVVVVVbbknk
+kkOkOOObkkNnkgkVkVVVbkknk
+kkkkOOObkNNnkgkVkVVVbkknk
+kkkkOOObkNNnkgkkkVVVbkNnk
+kkkkOOObkkNnkgkkkVVVbkNnk
+kkkkOOObkwNnkgkkkVVVbkNnk
+kkkkOOObkkNnkgkkkVVVbkNnk
+kkkkOOObkNNnkgkkkVVVbkNnk
+kkkkOOObkNNnkgkkkVVVbkNnk
+kkkkOOObkNNnkgkkkVVVbkNnk
+kkkkOOObkNNnkgkkkVVVbkNnk
+kgNkkkkkkNNnkgkkkVVVbkNnk
+kgNNNNNNNNNnkgNNkkkkkkNnk
+kgNNNNNNNNNnkgNNNNNNNNNnk
+kgNNNNNNNNNnkgNNNNNNNNNnk
+kgNNNNNNNNNnkgNNNNNNNNNnk
+knnnnnnnnnnnknnnnnnnnnnnk
+kkkkkkkkkkkkkkkkkkkkkkkkk
+kk.....................kk

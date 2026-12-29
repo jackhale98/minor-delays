@@ -57,7 +57,7 @@ export function madeUp({ forks = false } = {}): { world: World; art: Art } {
 	copy(things, kept);
 	copy(art.things, kept);
 	content.keeps[MADE] = { name: 'the made thing', at: BELOW, thing: MADE };
-	for (const r of Object.values(rooms)) if (r.kind === 'home') r.things.push({ thing: MADE, x: 230, y: 160, has: MADE });
+	for (const r of Object.values(rooms)) if (r.kind === 'home') r.things.push({ thing: MADE, x: 230, y: 150, has: MADE });
 	// Another piece of home to put up, which brings something of its own.
 	const chalk = first(things, (id) => Object.values(rooms).some((r) => r.builds?.some((b) => b.chalk?.thing === id)));
 	copy(things, chalk, {}, PIECE); copy(art.things, chalk, {}, PIECE);

@@ -22,17 +22,17 @@ import { type Dying, gone, Growing } from './growing.ts';
 import { Monsters } from './monsters.ts';
 import { block, line, oval, ring } from './paint.ts';
 import { type Memory, flashes, frameOf, pose, type Pose, remember, selling, watch } from './pose.ts';
-import { type Dress, outside, type Painted, paintRoom, Passing, type Where } from './rooms.ts';
+import { type Dress, outside, type Painted, paintRoom, Passing, UNDER, type Where } from './rooms.ts';
 import { type Meeting, Ride } from './ride.ts';
 import { blank, glow, type Sprite, Sprites } from './sprites.ts';
 import { type TrainId, Trains } from './trains.ts';
-import { camera, fit, ROOM, type View } from './view.ts';
+import { camera, fit, ROOM, tilt, type View } from './view.ts';
 
 /** A train at the platform: how far along it is, in game pixels from where it stops, whether its doors are open, and how far, from 0 to 1. */
 export interface TrainHere { x: number; open: boolean; doors: number; who: TrainId }
 export interface Station { name: string; color: string; /** How many stations' pages she's read. */ read?: number; /** What's riding in her car. */ rider?: string; /** What the sky is like now: one of the hours in a windows.json. */ sky?: string }
 /** What the rules don't know, and the picture needs. */
-export interface Extras { /** Whether there's something here she hasn't read, or below here she hasn't found. It catches the light, or the way down to it does. */ unread?: boolean; /** Whether she can pay for something at whatever's here that sells things. */ enough?: boolean; /** The tool she's just picked up, by the thing it looks like. She holds it up. */ holds?: string | null; train: TrainHere | null; /** The next one due, to get it painted before it's seen. */ soon?: TrainId | null; /** Which ends of the platform are ways out, because nothing's due that way. */ exits: { down: boolean; up: boolean }; /** Behind a menu nothing moves, so the picture mustn't be caught mid-shake. */ still?: boolean; /** What a station is called, by its id. */ name: (station: string) => string; /** The real trains she meets on a quiet ride. Only ones that are really out there. */ meets?: readonly Meeting[]; stick: { x: number; y: number; pushX: number; pushY: number } | null }
+export interface Extras { /** Whether there's something here she hasn't read, or below here she hasn't found. It catches the light, or the way down to it does. */ unread?: boolean; /** Whether she can pay for something at whatever's here that sells things. */ enough?: boolean; /** The tool she's just picked up, by the thing it looks like. She holds it up. */ holds?: string | null; train: TrainHere | null; /** The next one due, to get it painted before it's seen. */ soon?: TrainId | null; /** The same at the bottom edge, where there's a track there too. */ below?: Pick<Extras, 'train' | 'soon'>; /** Which ends of the platform are ways out, because nothing's due that way. */ exits: { down: boolean; up: boolean }; /** Behind a menu nothing moves, so the picture mustn't be caught mid-shake. */ still?: boolean; /** What a station is called, by its id. */ name: (station: string) => string; /** The real trains she meets on a quiet ride. Only ones that are really out there. */ meets?: readonly Meeting[]; stick: { x: number; y: number; pushX: number; pushY: number } | null }
 
 const PERSON = 'track-walker';
 /** Shots leave the tip of the tool and sink to the height of the growth, over this many pixels. */
@@ -60,6 +60,8 @@ export class Scene {
 	/** What goes by the windows, and how much of the usual dark there is inside. */
 	#passing: Passing | null = null; #dim = 1;
 	#trains: Trains | null = null;
+	/** The ones along the bottom. */
+	#lower: Trains | null = null;
 	/** A quiet ride is seen from the seats. */
 	#ride: Ride | null = null; #meets: readonly Meeting[] = [];
 	#effects: Effects;
@@ -114,8 +116,9 @@ export class Scene {
 		const id = carOf(run.at.line), view = fight.kind === 'car' ? this.art.views[id] : undefined;
 		this.#passing = view ? new Passing(this.art.palette, this.art.shades, this.art.places[id]!, view, hour, ahead(trackOf(run), run.at.station, run.direction)[0] ?? '') : null;
 		this.#dim = hour?.dark ?? 1;
-		if (atPlatform(fight) && (this.#trains?.line !== run.at.line || this.#trains.width !== fight.width)) this.#trains = new Trains(this.art, this.content, run.at.line, here.color, fight.width, where.doors);
+		if (atPlatform(fight) && (this.#trains?.line !== run.at.line || this.#trains.width !== fight.width)) [this.#trains, this.#lower] = [0, 1].map(() => new Trains(this.art, this.content, run.at.line, here.color, fight.width, where.doors)) as [Trains, Trains];
 		this.#trains?.clear();
+		this.#lower?.clear();
 		this.#effects = new Effects(this.art);
 		this.#growing = new Growing(this.content, (t) => this.#tall(t));
 		this.#monsters = this.#habits();
@@ -178,15 +181,15 @@ export class Scene {
 		const p = fight.player, room = this.#room!, shake = this.calm || extras.still ? 0 : this.#effects.shake, now = fight.time;
 		const rumble = fight.kind === 'car' && this.#speed > 40 && !this.calm ? Math.round(Math.sin(now * 23) * 0.5) : 0;
 		this.#camera = camera(p.x, fight.width, columns, this.#clear.left, this.#clear.right, this.#clear.buttons);
-		const cx = this.#camera + Math.round((Math.random() - 0.5) * shake), cy = -drop + Math.round((Math.random() - 0.5) * shake) + rumble;
+		const cx = this.#camera + Math.round((Math.random() - 0.5) * shake), tall = room.image.height, cy = (tall > ROOM ? tilt(p.y, fight.bottom, rows, tall) : -drop) + Math.round((Math.random() - 0.5) * shake) + rumble;
 		g.setTransform(1, 0, 0, 1, 0, 0);
 		block(g, '#04161b', 0, 0, columns, rows);
 		if (fight.kind === 'car') { g.setTransform(1, 0, 0, 1, 0, -cy); if (this.#passing) this.#passing.draw(g, columns, this.#gone); else outside(g, columns, fight.open, this.#gone, this.#speed); }
 		g.setTransform(1, 0, 0, 1, -cx, -cy);
 		block(g, room.above, 0, -60, fight.width, 60);
-		block(g, room.below, 0, ROOM, fight.width, 60);
+		block(g, room.below, 0, tall, fight.width, 60);
 		// A tall screen shows more than the room, so its top and bottom rows carry on.
-		const edges = (image: HTMLCanvasElement) => { g.drawImage(image, 0, 0, image.width, 1, room.from, -60, image.width, 60); g.drawImage(image, 0, ROOM - 1, image.width, 1, room.from, ROOM, image.width, 60); };
+		const edges = (image: HTMLCanvasElement) => { g.drawImage(image, 0, 0, image.width, 1, room.from, -60, image.width, 60); g.drawImage(image, 0, tall - 1, image.width, 1, room.from, tall, image.width, 60); };
 		if (this.#dressed) edges(room.image);
 		g.drawImage(room.image, room.from, 0);
 		if (this.#lit > 0 && room.lit) { g.globalAlpha = this.#lit; g.drawImage(room.lit, room.from, 0); if (this.#dressed) edges(room.lit); g.globalAlpha = 1; }
@@ -239,12 +242,23 @@ export class Scene {
 	reach(who: TrainId): { ahead: number; behind: number } { return this.#trains?.reach(who) ?? { ahead: 0, behind: 0 }; }
 	/** What a car looks like from outside, for a button, and how many game pixels across that is. */
 	portrait(who: TrainId, car: number): { src: string; columns: number } | null { const image = this.#trains?.portrait(who, car); return image ? { src: image.toDataURL(), columns: image.width } : null; }
-	#platform(fight: Fight, { train, soon, exits }: Extras, cx: number): void {
+	#platform(fight: Fight, { train, soon, below, exits }: Extras, cx: number): void {
 		const g = this.#g, doors = this.content.rooms[fight.room]!.doors ?? [], arrow = this.art.palette[this.#blink(3) ? 'y' : 'Y']!, coming = train?.who ?? soon;
 		if (coming) this.#trains!.prepare(coming);
 		if (train) {
 			this.#trains!.draw(g, train.who, Math.round(train.x), train.doors, cx, cx + this.view.columns);
 			if (train.open) for (const d of doors.slice(0, atGap(train.who.trip, train.who.loads.length, train.who.station).length)) for (const [i, w] of [10, 6, 2].entries()) block(g, arrow, d - w / 2, fight.top + 6 - i * 2, w, 2);
+		}
+		if (below && this.#lower) {
+			const { train, soon } = below, coming = train?.who ?? soon;
+			if (coming) this.#lower.prepare(coming);
+			if (train) {
+				g.save();
+				g.translate(0, fight.bottom + UNDER);
+				this.#lower.draw(g, train.who, Math.round(train.x), train.doors, cx, cx + this.view.columns, true);
+				g.restore();
+				if (train.open) for (const d of doors.slice(0, atGap(train.who.trip, train.who.loads.length, train.who.station).length)) for (const [i, w] of [10, 6, 2].entries()) block(g, arrow, d - w / 2, fight.bottom - 8 + i * 2, w, 2);
+			}
 		}
 		for (const [open, x, way] of [[exits.down, 12, -1], [exits.up, fight.width - 12, 1]] as const) if (open) for (const [i, h] of [10, 6, 2].entries()) block(g, arrow, x + way * i * 2, (fight.top + fight.bottom) / 2 - h / 2, 2, h);
 	}
@@ -326,8 +340,8 @@ export class Scene {
 		}
 	}
 
-	/** What's there for show, as if it were in the rules. What's along the near edge is left out if there's no room under it. */
-	#stands(): ThingHere[] { return (this.#dressed?.layout.stands ?? []).filter((s) => !s.tall || this.view.drop >= 0).map(({ draw, x, y }) => ({ id: 0, kind: draw, x, y, size: this.content.things[draw]?.size ?? 8, health: null, left: null, live: null, spent: 0 })); }
+	/** What's there for show, as if it were in the rules. */
+	#stands(): ThingHere[] { return (this.#dressed?.layout.stands ?? []).map(({ draw, x, y }) => ({ id: 0, kind: draw, x, y, size: this.content.things[draw]?.size ?? 8, health: null, left: null, live: null, spent: 0 })); }
 	/** She holds up what she's found, and everything else goes dark. */
 	#found(run: Run, fight: Fight, tool: string, cx: number, cy: number): void {
 		const g = this.#g, p = fight.player, how = this.#pose(fight), at = this.#sprites.holds(PERSON, how), { notes, frames } = this.art.things[tool]!, tall = frames.whole!.rows.length, x = p.x + at.x, y = p.y + at.y;
@@ -498,7 +512,7 @@ export class Scene {
 	}
 
 	/** The dark, with holes in it wherever there's light. Hers is wider the more charged the lantern is. */
-	#dark(run: Run, fight: Fight, { train, exits }: Extras, cx: number, cy: number): void {
+	#dark(run: Run, fight: Fight, { train: upper, below, exits }: Extras, cx: number, cy: number): void {
 		const gloom = this.#boss?.gloom ?? 0, { back } = fight, dark = back ? DIM * (1 - this.#lit) : (fight.dark + (0.97 - fight.dark) * gloom) * (1 - this.#lit) * this.#dim * (1 - (this.#fire?.glow ?? 0) * 0.7), [red, green, blue] = [1, 3, 5].map((i) => parseInt((this.#room!.night ?? '#031118').slice(i, i + 2), 16));
 		if (dark < 0.02) return;
 		const [canvas, g] = this.#shade, { width, height } = canvas, p = fight.player;
@@ -508,8 +522,8 @@ export class Scene {
 		g.fillRect(0, 0, width, height);
 		g.globalCompositeOperation = 'destination-out';
 		const light = glow('#000000', 64), hole = (x: number, y: number, r: number) => g.drawImage(light, Math.round(x - cx - r), Math.round(y - cy - r), r * 2, r * 2);
-		// Each lamp lights the platform from the wall to the edge under it.
-		if (back) for (const { x, on } of lamps(fight.width, back.x, fight.time, this.calm)) { g.globalAlpha = on; for (const y of [16, 60, 104, 148]) hole(x, y, 62); g.globalAlpha = 1; }
+		// Each lamp lights everything under it, from one wall across both tracks to the other.
+		if (back) for (const { x, on } of lamps(fight.width, back.x, fight.time, this.calm)) { g.globalAlpha = on; for (let y = 16; y < this.#room!.image.height; y += 44) hole(x, y, 62); g.globalAlpha = 1; }
 		hole(p.x, p.y - 8, 66 + Math.round(p.charge * 22));
 		hole(p.x + p.dx * 34, p.y - 6 + p.dy * 26, 56);
 		for (const e of fight.growth) if (!e.asleep && !isBoss(this.content, e.kind)) hole(e.x, e.y - 6, note(this.#worn(e).sheet.notes, 'see', 13));
@@ -528,16 +542,16 @@ export class Scene {
 		for (const { x, y, way, clear } of openings(this.content, run)) if (clear || way === 'back') hole(way === 'left' ? 14 : way === 'right' ? x - 14 : x, way === 'back' ? y - 14 : way === 'front' ? y - 6 : y, 42);
 		if (fight.bait) hole(fight.bait.x, fight.bait.y, 40);
 		if (gloom < 0.5) for (const l of this.#room!.lamps) hole(l.x, l.y, Math.round(l.reach * 1.9));
-		if (train) {
-			const x = Math.round(train.x), { panes, lamp } = this.#trains!.lights(train.who, x, train.doors, cx, cx + width);
-			if (train.doors > 0) for (const d of (this.content.rooms[fight.room]!.doors ?? []).slice(0, train.who.loads.length)) hole(train.x + d, 52, Math.round(50 * train.doors));
+		for (const [trains, train, down] of [[this.#trains, upper, 0], [this.#lower, below?.train, fight.bottom + UNDER]] as const) if (trains && train) {
+			const x = Math.round(train.x), { panes, lamp } = trains.lights(train.who, x, train.doors, cx, cx + width);
+			if (train.doors > 0) for (const d of (this.content.rooms[fight.room]!.doors ?? []).slice(0, train.who.loads.length)) hole(train.x + d, down ? fight.bottom - 2 : 52, Math.round(50 * train.doors));
 			// The track ahead of it, so you see one coming before it's here.
-			if (lamp !== null) { const way = train.who.direction ? 1 : -1; hole(lamp, 40, 26); hole(lamp + way * 34, 44, 44); }
+			if (lamp !== null) { const way = train.who.direction ? 1 : -1; hole(lamp, down + 40, 26); hole(lamp + way * 34, down + 44, 44); }
 			// Whatever stands in front of a window keeps its own shade.
-			const posts = [...fight.things, ...this.#stands()].map((t) => ({ x: t.x, s: this.#sprites.still('things', this.#dressed?.layout.looks?.[t.kind] ?? t.kind, 'whole'), y: t.y })).filter(({ y, s }) => !!s && y + s.y < 40 && y + s.y + s.image.height > 40).map(({ x, s }) => [Math.round(x + s.x), s.image.width] as const);
+			const posts = down ? [] : [...fight.things, ...this.#stands()].map((t) => ({ x: t.x, s: this.#sprites.still('things', this.#dressed?.layout.looks?.[t.kind] ?? t.kind, 'whole'), y: t.y })).filter(({ y, s }) => !!s && y + s.y < 40 && y + s.y + s.image.height > 40).map(({ x, s }) => [Math.round(x + s.x), s.image.width] as const);
 			for (const [px, py, w, h] of panes) for (let from = px; from < px + w;) {
 				const post = posts.find(([left, wide]) => left < px + w && left + wide > from), to = post && post[0] > from ? post[0] : post ? from : px + w;
-				if (to > from) g.fillRect(from - cx, py - cy, to - from, h);
+				if (to > from) g.fillRect(from - cx, down + py - cy, to - from, h);
 				from = post ? post[0] + post[1] : to;
 			}
 		}

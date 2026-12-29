@@ -48,13 +48,16 @@ async function open(at = NOON): Promise<Game> {
 }
 const heal = (game: Game) => { if (game.run) game.run.health = game.run.full; };
 const until = async (game: Game, what: () => boolean, seconds = 400) => { for (let t = 0; t < seconds && !what(); t += 0.25) { heal(game); if (game.screen === 'choose') { game.settled = true; game.choose(game.offers[0]!); } await wait(0.25); } expect(what()).toBe(true); };
+/** The key that walks her onto the train whose cars are on the sign. */
+const onto = (game: Game) => (game.board.find((r) => r.trip === game.beside)?.right ? 'KeyS' : 'KeyW');
 async function board(game: Game): Promise<void> {
 	await until(game, () => game.message.endsWith(' train'));
 	const { player, room } = game.run!.fight!;
 	player.x = game.content.rooms[room]!.doors![0]!;
-	game.controls.key('KeyW', true);
+	const key = onto(game);
+	game.controls.key(key, true);
 	await until(game, () => game.title.startsWith('Next stop'), 15);
-	game.controls.key('KeyW', false);
+	game.controls.key(key, false);
 }
 
 describe('when there\'s sound', () => {
@@ -252,9 +255,10 @@ describe('what the music follows', () => {
 			await until(game, () => game.message === `${stations.at(-1)!.name} train` && game.cars.some((c) => c.load === quiet), 1800);
 			const { player, room } = game.run!.fight!;
 			player.x = game.content.rooms[room]!.doors![game.cars.findIndex((c) => c.load === quiet)]!;
-			game.controls.key('KeyW', true);
+			const key = onto(game);
+			game.controls.key(key, true);
 			await until(game, () => game.run!.fight!.kind === 'car', 30);
-			game.controls.key('KeyW', false);
+			game.controls.key(key, false);
 			await wait(0.2);
 			expect(game.run!.fight!.calm).toBe(true);
 			return game;

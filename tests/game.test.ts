@@ -91,15 +91,18 @@ const tend = (game: Game, what: () => boolean) => () => { heal(game); if (game.s
 const hurry = (game: Game, to?: string) => { const next = game.skippable.find((r) => !to || r.to === to); if (!next) return; peek(game).skips = 3; game.skip(); game.settled = true; game.skipTo(next.trip); };
 /** Puts her below one of the two doorways. */
 const stand = (game: Game, door = 0) => { const { player, room } = game.run!.fight!; player.x = game.content.rooms[room]!.doors![door]!; };
+/** The key that walks her onto a train to there, or onto the one whose cars are on the sign. */
+const onto = (game: Game, to?: string) => (game.board.find((r) => r.here && (to ? r.to === to : r.trip === game.beside))?.right ? 'KeyS' : 'KeyW');
 /** Waits for a train and walks onto it. */
 async function ride(game: Game, door = 0, to?: string): Promise<void> {
 	await wait(1.5);
 	hurry(game, to);
-	await until(tend(game, () => game.message.endsWith(' train')), 120);
+	await until(tend(game, () => / train$| both ways$/.test(game.message)), 120);
 	stand(game, door);
-	game.controls.key('KeyW', true);
+	const key = onto(game, to);
+	game.controls.key(key, true);
 	await until(tend(game, () => game.title.startsWith('Next stop')), 15);
-	game.controls.key('KeyW', false);
+	game.controls.key(key, false);
 }
 /** Walks into the tunnel at one end of the platform, and says yes when she's asked. */
 async function walkOff(game: Game, key: 'KeyA' | 'KeyD'): Promise<void> {
@@ -812,18 +815,21 @@ describe('from one shift to the next', () => {
 });
 
 describe('real trains', () => {
-	test('with a train in, the sign still has the one right behind it, and then that one comes in', async () => {
+	test('two due together, one each way, are both in at once, and both on the sign', async () => {
 		const { line, timetable } = lines.get(LINE)!, at = stations.findIndex((x) => x.id === 'place-aqucl'), due = board(line, timetable, at, Date.parse(NOON), null, 6), pair = due.findIndex((r, i) => due[i + 1]!.at === r.at && due[i + 1]!.direction !== r.direction);
 		expect(pair).toBeGreaterThan(-1);
 		const game = await open(new Date(due[pair]!.at - 4e4).toISOString());
 		game.visit('place-aqucl', []);
-		await until(() => game.message.endsWith(' train'), 60);
+		await until(() => game.message === 'Trains both ways', 60);
 		await wait(1.2);
-		const [first, second, ...more] = game.board;
-		expect([first, second]).toMatchObject([{ here: true, when: 'Boarding' }, { here: false, when: 'Next' }]);
-		expect(more).toEqual([]);
+		const [first, second] = game.board;
+		expect([first, second]).toMatchObject([{ here: true, when: 'Boarding' }, { here: true, when: 'Boarding' }]);
+		expect([first, second].map((r) => r!.right).sort()).toEqual([false, true]);
 		expect(second!.to).not.toBe(first!.to);
-		await until(() => game.board[0]!.trip === second!.trip && game.board[0]!.here, 40);
+		// They go together too, and neither is on the sign again.
+		await until(() => !game.board.some((r) => r.here), 40);
+		expect(game.board.map((r) => r.trip)).not.toContain(first!.trip);
+		expect(game.board.map((r) => r.trip)).not.toContain(second!.trip);
 	});
 	test('skipping the wait brings the same live train, only sooner', async () => {
 		feed = live();
@@ -852,7 +858,7 @@ describe('real trains', () => {
 		answer();
 		await wait(0.5);
 		stand(game);
-		game.controls.key('KeyW', true);
+		game.controls.key(onto(game), true);
 		await until(tend(game, () => game.title.startsWith('Next stop')), 15);
 		expect(peek(game).train!.cars).toEqual([]);
 	});
@@ -885,9 +891,10 @@ describe('real trains', () => {
 			const [left, right] = cars.map((c) => real.indexOf(c.name.replace('Car ', '')));
 			expect(left! - right!).toBe(door ? 1 : -1);
 			stand(game, door);
-			game.controls.key('KeyW', true);
+			const key = onto(game);
+			game.controls.key(key, true);
 			await until(tend(game, () => game.title.startsWith('Next stop')), 15);
-			game.controls.key('KeyW', false);
+			game.controls.key(key, false);
 			expect(fightContent.shifts.loads[peek(game).train!.load]!.name).toBe(cars[door]!.load);
 			expect(game.title).toContain(cars[door]!.name);
 			expect(real).toContain(cars[door]!.name.replace('Car ', ''));
@@ -1024,7 +1031,7 @@ describe('real trains', () => {
 		await until(tend(game, () => game.board[0]?.when === 'Boarding'), 30);
 		// The real one is running late.
 		feed = live((a) => ({ ...a, data: a.data.map((d) => (d.relationships.trip.data.id === trip ? { ...d, attributes: Object.fromEntries(Object.entries(d.attributes).map(([k, v]) => [k, typeof v === 'string' ? new Date(Date.parse(v) + 90e3).toISOString() : v])) } : d)) }));
-		await until(tend(game, () => game.board[0]?.when !== 'Boarding'), 40);
+		await until(tend(game, () => game.board.every((r) => r.trip !== trip)), 40);
 		for (let i = 0; i < 8; i++) { expect(game.board.map((r) => r.trip)).not.toContain(trip); await wait(5); heal(game); }
 	});
 	test('a train that\'s being held for you is still there when you come back, though the real one has gone', async () => {
@@ -2194,9 +2201,10 @@ describe('station pages', () => {
 		game.begin();
 		await until(tend(game, () => game.message === `${toward.name} train`), 900);
 		stand(game);
-		game.controls.key('KeyW', true);
+		const key = onto(game);
+		game.controls.key(key, true);
 		await until(() => peek(game).fight!.kind === 'car', 30);
-		game.controls.key('KeyW', false);
+		game.controls.key(key, false);
 		await finish(game);
 		await wait(0.5);
 		game.getOff();
@@ -2262,9 +2270,10 @@ describe('past stations that are lit', () => {
 		game.begin();
 		await until(tend(game, () => game.message === out && game.cars.some((c) => c.load === fightContent.shifts.loads.quiet!.name)), 1800);
 		stand(game, game.cars.findIndex((c) => c.load === fightContent.shifts.loads.quiet!.name));
-		game.controls.key('KeyW', true);
+		const key = onto(game);
+		game.controls.key(key, true);
 		await until(() => peek(game).fight!.kind === 'car', 30);
-		game.controls.key('KeyW', false);
+		game.controls.key(key, false);
 		return game;
 	}
 	test('a quiet car goes by them, gives her a few powers, and carries on into the dark', async () => {
@@ -2327,9 +2336,10 @@ describe('past stations that are lit', () => {
 		game.begin();
 		await until(tend(game, () => game.message === out), 900);
 		stand(game);
-		game.controls.key('KeyW', true);
+		const key = onto(game);
+		game.controls.key(key, true);
 		await until(() => peek(game).fight!.kind === 'car', 30);
-		game.controls.key('KeyW', false);
+		game.controls.key(key, false);
 		await finish(game);
 		const packed = fightContent.shifts.loads.packed!.name;
 		// A quiet one goes on past the last of the lights.
@@ -2510,9 +2520,10 @@ describe('out and back', () => {
 		game.resume();
 		await until(() => game.message === `${stations.at(out ? 0 : -1)!.name} train`, 1500);
 		stand(game);
-		game.controls.key('KeyW', true);
+		const key = onto(game);
+		game.controls.key(key, true);
 		await until(() => game.title.startsWith('Next stop'), 20);
-		game.controls.key('KeyW', false);
+		game.controls.key(key, false);
 		Object.assign(run.fight!, { growth: [], nextWave: 1e6, jolt: null, left: 0.1 });
 		// It's been here before, so there's nothing to choose.
 		await until(() => game.screen === 'fork', 15);
@@ -2633,9 +2644,10 @@ describe('out and back', () => {
 			await until(tend(game, () => game.message.endsWith(' train')), 120);
 			const cars = some.attributes.carriages.slice(0, 2).map((c) => c.label), its = aboard('cat', dayOut(Date.now(), lines.get(LINE)!.line.timezone), { service: 'x', cars }, cars)!;
 			stand(game, game.cars.findIndex((c) => c.name === `Car ${cars[its]}`));
-			game.controls.key('KeyW', true);
+			const key = onto(game);
+			game.controls.key(key, true);
 			await until(tend(game, () => game.title.startsWith('Next stop')), 15);
-			game.controls.key('KeyW', false);
+			game.controls.key(key, false);
 			seen.push(saved().met.cat!.length);
 			const portrait = vi.spyOn((await import('../src/drawing/scene.ts')).Scene.prototype, 'portrait');
 			await finish(game);
@@ -2790,6 +2802,20 @@ describe('real alerts', () => {
 		await until(() => { expect(game.screen).toBe('play'); return game.message.endsWith(' train'); }, 15);
 		await until(() => game.screen === 'notice', 60);
 		heard(game);
+	});
+	test.each([['top', false], ['bottom', true]])('one that comes with a train in along the %s waits until it\'s gone', async (_, right) => {
+		posted = [];
+		const game = await open(EVENING), here = () => game.board.filter((r) => r.here);
+		posted = all;
+		await pace(game);
+		// She only stands still once there's one in, at that edge and not the other.
+		for (let i = 0; i < 4000 && !(here().length === 1 && here()[0]!.right === right && here()[0]!.when === 'Boarding'); i++) { const key = i % 2 ? 'KeyA' : 'KeyD'; game.controls.key(key, true); await wait(0.25); game.controls.key(key, false); }
+		expect([game.posted.length, here().map((r) => r.right)]).toEqual([3, [right]]);
+		for (let i = 0; i < 400 && here()[0]?.when === 'Boarding'; i++) { expect(game.screen).toBe('play'); await wait(0.25); }
+		// It's still on its way out.
+		await wait(1.5);
+		expect(game.screen).toBe('play');
+		await until(() => game.screen === 'notice', 60);
 	});
 	test('before the map room\'s up, the sheet\'s on the paper map', async () => {
 		saved({ built: [] });
@@ -3350,7 +3376,7 @@ describe('the switchboard, behind ?test', () => {
 		expect([game.screen, game.message]).toEqual(['play', `${to} train is arriving`]);
 		await until(() => game.message === `${to} train`, 15);
 		stand(game);
-		game.controls.key('KeyW', true);
+		game.controls.key(onto(game, to), true);
 		await until(tend(game, () => game.title.startsWith('Next stop')), 15);
 	});
 	test.each([0.4, 1, 3])('if her train\'s suddenly here, it\'s put away as it comes in: %s s off', async (off) => {
@@ -3414,7 +3440,8 @@ describe('the switchboard, behind ?test', () => {
 		game.awaits(second!.service);
 		await until(() => game.screen === 'play', 400);
 		expect(game.message).toBe(`${first!.to} train is arriving, then ${second!.to}`);
-		await until(() => game.message === `${first!.to} train`, 20);
+		// At the same moment, it's said once.
+		await until(() => game.message === (apart ? `${first!.to} train` : 'Trains both ways'), 20);
 	});
 	test('it asks the MBTA for no more than the platform does', async () => {
 		trying();

@@ -16,6 +16,11 @@ export function fit(width: number, height: number): View {
 	const scale = Math.max(1, Math.floor(Math.min(height / LEAST.rows, width / LEAST.columns))), rows = Math.ceil(height / scale);
 	return { scale, columns: Math.ceil(width / scale), rows, drop: Math.floor((rows - ROOM) / 2) };
 }
+/** Where the top of the screen is, in a room that's taller than it. It shows the top of the room until you're far enough down it, and then it goes with you, so you end up clear of the buttons and the sign. */
+export function tilt(y: number, bottom: number, rows: number, tall: number): number {
+	const most = tall - rows;
+	return most <= 0 ? Math.ceil(most / 2) : Math.round(clamp(y - (bottom - 1 - most), 0, most));
+}
 /**
  * Where the left of the screen is in the room. `left` and `right` are the columns a notch covers, so nobody ends up behind one.
  * `buttons` is how many the buttons cover. You're kept in the middle of the whole screen, but it scrolls that much farther at the right.

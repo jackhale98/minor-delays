@@ -18,6 +18,8 @@ interface Car { image: HTMLCanvasElement; fit: Outfit | null }
 const TALL = 58;
 /** The two leaves of a door, inside its frame. */
 const LEAF = { in: 2, top: 17, wide: 15, tall: 39 };
+/** The gap in the roof over a doorway, in a train she boards from behind. */
+const WAY = { top: 3, tall: 14 };
 const GLASS = { w: 17, h: 15 };
 /** On a line nobody has drawn yet: how far a car's end doors are from its ends, and one car from the next. */
 const END = 90, BETWEEN = 6;
@@ -143,8 +145,8 @@ export class Trains {
 		const names = carsOf(who), way = who.direction ? 1 : -1, stop = this.stop(who);
 		return names.flatMap((name, i) => { const left = stop.left + x + way * (stop.at - i) * this.#pitch; return left - 40 < to && left + this.#pitch + 40 > from ? [{ car: this.#look(who, name), left, i, last: names.length - 1 }] : []; });
 	}
-	/** `open` is how far the doors are, from 0 to 1. */
-	draw(g: Canvas, who: TrainId, x: number, open: number, from: number, to: number): void {
+	/** `open` is how far the doors are, from 0 to 1. One that's `below` stands between her and us, so the two doorways she can use are cut through the roof to where she is. */
+	draw(g: Canvas, who: TrainId, x: number, open: number, from: number, to: number, below = false): void {
 		const right = who.direction === 1;
 		for (const { car, left, i, last } of this.#seen(who, x, from, to)) {
 			g.drawImage(car.image, left, 0);
@@ -153,12 +155,19 @@ export class Trains {
 				if (i === 0) this.#end(g, car.fit.ends.front, left, right);
 				if (i === last) this.#end(g, car.fit.ends.back, left, !right);
 			}
-			if (open > 0) for (const d of this.doors) this.#open(g, car, left, d - 17, open);
+			if (open > 0) for (const d of this.doors) { this.#open(g, car, left, d - 17, open); if (below && this.platform.some((x) => Math.abs(x - left - d) < 4)) this.#way(g, left + d, open); }
 		}
 	}
 	#end(g: Canvas, ends: [string, string], left: number, right: boolean): void {
 		const image = this.#piece(ends[right ? 1 : 0]);
 		g.drawImage(image, right ? left + this.#wide : left - image.width, 0);
+	}
+	/** The way in from the platform behind it: a gap in the roof, as wide as the doors are open. */
+	#way(g: Canvas, x: number, open: number): void {
+		const half = Math.round(LEAF.wide * open), { k, w, y } = this.art.palette;
+		block(g, k!, x - half - 2, WAY.top, half * 2 + 4, WAY.tall);
+		block(g, w!, x - half, WAY.top, half * 2, WAY.tall);
+		block(g, y!, x - half, WAY.top, half * 2, 2);
 	}
 	/** The inside, and what's left of the two leaves as they slide into the walls. */
 	#open(g: Canvas, { image, fit }: Car, left: number, d: number, open: number): void {
