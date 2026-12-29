@@ -3,7 +3,8 @@ import { Bot } from '../src/bots/bot.ts';
 import { explore } from '../src/bots/explorer.ts';
 import { checkBeyond } from '../src/content/beyond.ts';
 import { fightContent, lines } from '../src/content/index.ts';
-import { beaten, passable, spot } from '../src/rules/beyond.ts';
+import { beaten, burnt, passable, spot } from '../src/rules/beyond.ts';
+import { body } from '../src/rules/boss.ts';
 import type { Door, FightContent, Way } from '../src/rules/content.ts';
 import { kept } from '../src/rules/finds.ts';
 import { dashes, placeAt } from '../src/rules/fight.ts';
@@ -33,6 +34,12 @@ function below(tools: string[] = [], room?: string, more: Partial<Parameters<typ
 }
 const camp = (at: string, more = {}) => ({ version: 1, seed: 3, ids: 1, weapon: RIVET, powers: {}, health: 5, full: 5, line: line.id, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: 1, log: {}, at, home: stations.find((x) => x !== at)!, been: [stations.find((x) => x !== at)!, at], cleared: [], ...more }) as never;
 const calm = (s: Shift) => Object.assign(f(s), { growth: [], coming: [], nests: 0, nextWave: 1e6 });
+/** Burns out the nests, and then whatever that wakes. */
+function burn(s: Shift): void {
+	const end = { health: 0.1, rust: 1, rusting: 1 };
+	for (const e of f(s).growth) if (e.nest) Object.assign(e, end);
+	for (let i = 0, up = false; i < 600 && !beaten(fightContent, s.run); i++) { s.run.health = 2; f(s).player.safe = 1; s.step(STILL); if (!up && body(f(s))) { up = true; Object.assign(body(f(s))!, end); } }
+}
 /** Walks out one way, from right by it. */
 function out(s: Shift, way: Way): void {
 	const at = spot({ content: fightContent, fight: f(s) }, way), was = f(s).room, away = { left: [44, 0], right: [-44, 0], back: [0, 24], front: [0, -24] }[way];
@@ -275,18 +282,21 @@ describe('while she\'s down there', () => {
 });
 
 describe('the end of it', () => {
-	const burn = (s: Shift) => { for (const e of f(s).growth) if (e.nest) Object.assign(e, { health: 0.1, rust: 1, rusting: 1 }); s.run.health = 2; return run(s, 0.6); };
 	const [last] = ways(END).filter(([, d]) => d.to && !fightContent.barriers[d.by ?? '']?.door)[0]!;
 	const arrive = () => { const before = PLACE.rooms[END]![last]!.to!, s = below(had, before); out(s, OTHER[last]); return s; };
 	test('clearing it pays once: powers to pick, things to carry, a skip and full health', () => {
 		const s = arrive(), { pays } = PLACE, had_ = s.run.found.length, { skips } = s.run;
-		expect([f(s).room, f(s).nests > 0, beaten(s.run)]).toEqual([END, true, false]);
+		expect([f(s).room, f(s).nests > 0, beaten(fightContent, s.run)]).toEqual([END, true, false]);
 		burn(s);
-		expect([beaten(s.run), s.run.health, s.run.found.length - had_, s.run.skips - skips]).toEqual([true, s.run.full, pays.finds, pays.skips]);
-		run(s, 3);
+		expect([beaten(fightContent, s.run), s.run.health, s.run.found.length - had_, s.run.skips - skips]).toEqual([true, s.run.full, pays.finds + (pays.also?.length ?? 0), pays.skips]);
+		run(s, 4);
 		for (let i = 0; i < pays.powers; i++) { expect(s.run).toMatchObject({ phase: 'choose', from: 'beyond' }); s.choose(s.run.offers[0]!); }
 		expect(s.run.phase).toBe('fight');
 		expect(Object.values(s.run.powers).reduce((a, b) => a + b, 0)).toBe(pays.powers);
+		// It stays dead, and paid for, however long she hangs about.
+		const { found, opened } = structuredClone({ found: s.run.found, opened: s.run.opened });
+		run(s, 5);
+		expect([s.run.phase, s.run.found, s.run.opened]).toEqual(['fight', found, opened]);
 		// Nothing's there the next time, on this trip or any other.
 		const later = below(had, END, { opened: [...s.run.opened] });
 		expect(f(later).nests).toBe(0);
@@ -423,8 +433,9 @@ describe('what she\'s bought', () => {
 		const owns = [sale('health'), sale('offers')], s = below([BOOTS], END, { owns });
 		s.run.health = 2;
 		Object.assign(f(s), { nests: 1, growth: [] });
-		put(s, 'nest', 200, 130, { nest: true, health: 0.1, rust: 1, rusting: 1 });
-		run(s, 6);
+		put(s, 'nest', 200, 130, { nest: true });
+		burn(s);
+		run(s, 4);
 		expect([s.run.phase, s.run.health, s.run.full]).toEqual(['choose', 5 + fightContent.upgrades[owns[0]!]!.gives.health!, 5 + fightContent.upgrades[owns[0]!]!.gives.health!]);
 		expect(s.run.offers).toHaveLength(3 + fightContent.upgrades[owns[1]!]!.gives.offers!);
 	});
@@ -435,11 +446,13 @@ describe('from the stairs to the end and back', () => {
 		const s = Shift.wake(fightContent, { ...(camp(ID) as object), seed: seed * 77 + 5, weapon: 'third-rail-coil' } as never, { kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [ID], tools, tool: tools[0] ?? null })!;
 		return { ...explore(s, new Bot(seed + 1, 0.5), { thorough: true }), run: s.run };
 	};
-	test('a middling player nearly always sees all of it and gets back', () => {
+	test('a middling player nearly always sees all of it, and gets back unless what\'s at the end gets her', () => {
 		const trips = [1, 2, 3, 4, 5].map((seed) => trip(seed, had)), up = trips.filter((t) => t.up !== null);
 		// Anyone who isn't back up went down fighting. Nobody is ever stuck.
 		expect(trips.filter((t) => t.up === null && !t.down)).toEqual([]);
-		expect(up.length).toBeGreaterThanOrEqual(4);
+		expect(trips.filter((t) => burnt(t.run, ID)).length).toBeGreaterThanOrEqual(4);
+		expect(trips.filter((t) => t.down && t.rooms.at(-1)!.room !== END).length).toBeLessThanOrEqual(1);
+		expect(up.length).toBeGreaterThanOrEqual(2);
 		for (const t of up) expect(new Set(t.rooms.map((r) => r.room)).size).toBe(Object.keys(PLACE.rooms).length);
 	}, 60_000);
 	test('the same start always goes the same way', () => expect(trip(2, had)).toEqual(trip(2, had)), 60_000);

@@ -39,7 +39,7 @@ export function moment({ run, shifts, next, stops, doors, load, ended }: Going, 
 	const f = run.fight;
 	if (!f) return null;
 	const full = Object.keys(shifts.loads).sort((a, b) => shifts.loads[a]!.growth - shifts.loads[b]!.growth), as = (id: string | undefined) => (id === undefined ? 1 : Math.min(2, Math.max(0, full.indexOf(id))) as Scene['late']);
-	const awake = f.growth.filter((e) => !e.dead && !e.nest && !e.asleep).length, all = f.growth.filter((e) => !e.dead && !e.nest).length, fight = f.over ? 0 : Math.min(100, CALM + EACH * awake), late = as(run.train?.load), wait = { late: as(load), ...(doors === null ? {} : { left: doors }) };
+	const awake = f.growth.filter((e) => !e.dead && !e.nest && !e.asleep).length, all = f.growth.filter((e) => !e.dead && !e.nest).length, fight = f.over ? 0 : f.boss?.id != null ? 100 : Math.min(100, CALM + EACH * awake), late = as(run.train?.load), wait = { late: as(load), ...(doors === null ? {} : { left: doors }) };
 	if (ended ? run.end !== 'home' : f.over === 'down') return { where: 'down', level: 0, late };
 	if (ended) return { where: 'home', level: lit(run), late };
 	// Once it's there it goes on as it was, for as long as she takes to choose.

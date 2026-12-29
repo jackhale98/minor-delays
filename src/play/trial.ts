@@ -1,8 +1,9 @@
 import { misfits, wears, worn } from '../art/wear.ts';
 import type { Sheet } from '../art/grids.ts';
-import type { FightContent, Place, Worn } from '../rules/content.ts';
+import { goIn } from '../rules/beyond.ts';
+import type { Door, FightContent, Place, Way, Worn } from '../rules/content.ts';
 import { apart } from '../rules/hits.ts';
-import { between } from '../rules/random.ts';
+import { between, pick } from '../rules/random.ts';
 import { Shift } from '../rules/shift.ts';
 import type { Run } from '../rules/state.ts';
 
@@ -24,8 +25,20 @@ export function shellsFor(art: Art, lines: readonly { line: { name: string }; pl
 	return [...all.values()];
 }
 /** What can be tried, by name. */
-export const kindsIn = ({ enemies }: FightContent) => Object.entries(enemies).filter(([, e]) => !e.hidden).map(([id]) => ({ id, name: say(id) }));
+export const kindsIn = ({ enemies }: FightContent) => Object.entries(enemies).filter(([, e]) => !e.hidden && e.behavior.do !== 'boss').map(([id]) => ({ id, name: say(id) }));
 export const twistsIn = ({ twists, enemies }: FightContent, art: Art, kind: string) => (wears(art.enemies[kind]!) && !enemies[kind]!.plain ? Object.keys(twists).map((id) => ({ id, name: say(id) })) : []);
+
+/** About as many powers as someone has by the time she's back for the end of a place. */
+const POWERS = 5;
+/** For testing: straight from the platform to the end of the place off it, with a few powers and each of its nests one hit from gone. */
+export function toEnd({ content, run }: Shift): void {
+	const can = Object.entries(content.powers).filter(([, { hidden, needs, riding }]) => !hidden && !needs && !riding).map(([id]): [string, number] => [id, 1]);
+	for (let i = 0; i < POWERS; i++) run.powers[can.splice(can.findIndex(([id]) => id === pick(run, can)), 1)[0]![0]] = 1;
+	const place = run.stations[run.at]!, { rooms } = content.beyond[place]!, end = Object.keys(rooms).find((id) => content.rooms[id]!.fits === 'end')!, [way] = Object.entries(rooms[end]!).find(([, d]) => d.to && !d.by)! as [Way, Door];
+	run.beyond = { place, seconds: 0, taken: [], rooms: {} };
+	goIn(content, run, end, way);
+	for (const e of run.fight!.growth) if (e.nest) e.health = 0.5;
+}
 
 /** Seconds after the last of them has gone before there are more. */
 const AGAIN = 1.5;

@@ -171,6 +171,39 @@ describe('beyond a station', () => {
 		vi.stubGlobal('location', { ...location, search: '' });
 		expect((await open(NOON)).save.tools).toEqual([]);
 	});
+	test('the test page can start at the end of it, where what\'s asleep has its name and its health on screen once it wakes', async () => {
+		trying();
+		const game = await open(NOON), { boss } = game.places[0]!, saved = () => (JSON.parse(kept.get(TRY)!) as { opened: string[] }).opened;
+		expect(boss).toBe(true);
+		expect(await reads('WallMap', game)).toContain(`${game.places[0]!.name} boss`);
+		game.visit(BELOW, game.gifts, true);
+		await wait(0.2);
+		const f = () => peek(game).fight!, { name } = fightContent.enemies[f().boss!.kind]!, nests = f().growth.filter((e) => e.nest);
+		expect(game).toMatchObject({ screen: 'play', title: 'Nests', progress: 0 });
+		expect([nests.length > 0, nests.every((e) => e.health < 1), peek(game).tool]).toEqual([true, true, game.gifts[0]]);
+		expect(Object.keys(peek(game).powers).length).toBeGreaterThan(2);
+		still(game);
+		for (const e of nests) Object.assign(e, { health: 0.01, rust: 1, rusting: 1 });
+		await until(() => f().boss!.wakes !== null, 3);
+		// The nests are kept straight away, and it says nothing of being clear.
+		expect(saved()).toEqual([BELOW]);
+		expect([game.title, game.message]).toEqual(['', '']);
+		const safe = () => { heal(game); f().player.safe = 1; return true; };
+		await until(() => safe() && game.title === name, 4);
+		expect(game.progress).toBeLessThan(0.2);
+		await until(() => safe() && game.progress === 1, 4);
+		const it = f().growth.find((e) => e.id === f().boss!.id)!;
+		it.health = it.full / 2;
+		await wait(0.1);
+		expect(game.progress).toBeCloseTo(0.5, 1);
+		it.health = 0; it.dead = true;
+		f().growth = [];
+		await wait(0.2);
+		expect([f().over, game.title]).toEqual(['cleared', '']);
+		expect(saved()).toHaveLength(2);
+		await until(() => game.screen === 'choose', 5);
+		expect(game.title).toBe('');
+	});
 	/** A trip under way in the real save, on that station's platform, with things to lose. */
 	const trip = async () => {
 		await down();

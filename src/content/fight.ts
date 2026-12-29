@@ -1,4 +1,5 @@
-import { GIFTS, SLOTS, type AlertEffect, type Barrier, type Behavior, type Beyond, type Box, type Breaking, type Door, type Enemy, type FightContent, type Find, type Fleet, type Found, type Keep, type LoadKind, type Place, type Power, type Price, type Recipe, type Room, type RoomKind, type ShiftKind, type Thing, type Tool, type Twist, type TwistPart, type Upgrade, type Use, type Weapon, type WeaponPart, type Worn, type Worth } from '../rules/content.ts';
+import { GIFTS, SLOTS, type AlertEffect, type Attack, type Barrier, type Behavior, type Beyond, type Box, type Breaking, type Door, type Enemy, type FightContent, type Find, type Fleet, type Found, type Keep, type LoadKind, type Place, type Power, type Price, type Recipe, type Room, type RoomKind, type ShiftKind, type Stage, type Thing, type Tool, type Twist, type TwistPart, type Upgrade, type Use, type Weapon, type WeaponPart, type Worn, type Worth } from '../rules/content.ts';
+import { dodges, isBoss } from '../rules/boss.ts';
 import { WAYS } from '../rules/layout.ts';
 import { hash } from '../rules/random.ts';
 import { amount, color, each, expected, fields, flag, list, maybe, more, number, oneOf, parts, share, some, whole, word } from './shape.ts';
@@ -44,6 +45,12 @@ const part = parts<WeaponPart>({
 	'set-off': { damage: more, charged: amount, reach: more },
 	chain: { damage: more, hits: more, first: more, next: more, stun: amount }
 });
+const attack = parts<Attack>({
+	strike: { at: amount, warns: more, reach: more, ahead: maybe(more) },
+	sweep: { at: amount, warns: more, deep: more, speed: more, back: maybe(flag) },
+	surge: { at: amount, warns: more },
+	shorts: { at: amount, many: whole }
+});
 const behavior = parts<Behavior>({
 	chase: { speed: amount, perMinute: amount, weave: amount },
 	lunge: { speed: amount, range: more, windup: amount, rush: more, lasts: more, rest: amount, leaves: maybe(word), shocks: maybe(flag) },
@@ -53,7 +60,8 @@ const behavior = parts<Behavior>({
 	steal: { speed: more, flees: more, windup: more, reach: more, rest: amount, patience: more },
 	bash: { speed: more, perMinute: amount, range: more, windup: more, reach: more, rest: more },
 	mend: { speed: more, cord: more, mends: more, again: more, range: more, windup: more, rest: more },
-	hang: { speed: more, still: more, windup: more, reach: more, damage: more, climbs: more, down: more, rest: amount, patience: more }
+	hang: { speed: more, still: more, windup: more, reach: more, damage: more, climbs: more, down: more, rest: amount, patience: more },
+	boss: { wakes: more, feeds: more, stages: list(fields<Stage>({ from: some, turns: list(list(attack(), 1), 1), rest: more, tires: whole, slumps: more, dark: maybe(some), drops: maybe(whole) }), 1) }
 });
 const breaking = parts<Breaking>({
 	splinter: { damage: more, reach: more },
@@ -76,16 +84,16 @@ const SHAPES = {
 	barriers: fields<Barrier>({ needs: list(word), says: word, fills: maybe(fields<NonNullable<Barrier['fills']>>({ thing: word, reach: more })), door: maybe(word) }),
 	beyond: fields<Beyond>({
 		recipe: fields<Recipe>({ seed: word, theme: word, dry: amount, path: more, spurs: amount, water: word, shortcut: word, locked: word }), door: word,
-		pays: fields<Beyond['pays']>({ powers: amount, finds: amount, skips: amount }), in: word, rooms: each(each(fields<Door>({ to: maybe(word), by: maybe(word), barred: maybe(flag) }), WAYS))
+		pays: fields<Beyond['pays']>({ powers: amount, finds: amount, skips: amount, also: maybe(list(fields<{ find: string; worth: number }>({ find: word, worth: amount }))) }), in: word, rooms: each(each(fields<Door>({ to: maybe(word), by: maybe(word), barred: maybe(flag) }), WAYS))
 	}),
-	enemies: fields<Enemy>({ health: more, size: more, drops: share, swims: maybe(flag), rooted: maybe(flag), harmless: maybe(flag), steady: maybe(flag), comes: maybe(more), counts: maybe(some), most: maybe(more), needs: maybe(oneOf('door', 'rail')), plain: maybe(flag), guard: maybe(fields<NonNullable<Enemy['guard']>>({ turns: more })), behavior: behavior(), found: each(list(fields<Found>(found)), WILD), hidden: maybe(flag) }),
+	enemies: fields<Enemy>({ name: maybe(word), health: more, size: more, drops: share, swims: maybe(flag), rooted: maybe(flag), harmless: maybe(flag), steady: maybe(flag), comes: maybe(more), counts: maybe(some), most: maybe(more), needs: maybe(oneOf('door', 'rail')), plain: maybe(flag), guard: maybe(fields<NonNullable<Enemy['guard']>>({ turns: more })), behavior: behavior(), found: each(list(fields<Found>(found)), WILD), hidden: maybe(flag) }),
 	twists: fields<Twist>({ does: list(twisting(), 1), loads: maybe(list(word, 1)), hidden: maybe(flag) }),
 	things: fields<Thing>({ size: more, solid: maybe(flag), stops: maybe(list(oneOf('shots', 'spit'))), wet: maybe(flag), health: maybe(more), hurtBy: maybe(list(TOUCHES, 1)), loosens: maybe(more), rolls: maybe(fields<NonNullable<Thing['rolls']>>({ speed: more, damage: more })), breaks: maybe(list(breaking())) }),
 	rooms: fields<Room>({
 		kind: oneOf(...ROOMS), name: maybe(word), width: more, top: amount, bottom: more, dark: maybe(amount), darkOpen: maybe(amount), shorts: maybe(flag), doors: maybe(list(amount, 1)), rail: maybe(flag), hidden: maybe(flag), toTheTracks: maybe(flag),
 		before: maybe(word), start: maybe(fields<NonNullable<Room['start']>>({ x: amount, y: amount })),
 		uses: maybe(list(fields<Use>({ does: oneOf(...USES.home, ...USES.stop, ...USES.beyond), x: amount, y: amount, reach: more }))),
-		theme: maybe(word), fits: maybe(oneOf('in', 'dry', 'on', 'end')), back: maybe(more), front: maybe(more), holds: maybe(amount), lying: maybe(list(fields<NonNullable<Room['lying']>[number]>({ x: amount, y: amount, heals: maybe(flag) }))),
+		theme: maybe(word), fits: maybe(oneOf('in', 'dry', 'on', 'end')), back: maybe(more), front: maybe(more), boss: maybe(fields<NonNullable<Room['boss']>>({ enemy: word, x: amount, y: amount })), holds: maybe(amount), lying: maybe(list(fields<NonNullable<Room['lying']>[number]>({ x: amount, y: amount, heals: maybe(flag) }))),
 		things: list(fields<{ x: number; y: number; size?: number; box?: number[]; has?: string; thing?: string; role?: string }>({ x: amount, y: amount, size: maybe(more), box: maybe(list(amount, 4)), has: maybe(word), thing: maybe(word), role: maybe(word) })),
 		roams: maybe(list(fields<NonNullable<Room['roams']>[number]>({ has: list(word), thing: maybe(word), x: maybe(amount), y: maybe(amount) }))),
 		joins: maybe(list(fields<{ enemy: string } & Found>({ enemy: word, ...found }))),
@@ -109,6 +117,8 @@ const shifts = fields<FightContent['shifts']>({
 const TEXT = 60;
 /** The longest name that fits on one line of a thing for sale, and the most tickets. */
 const NAME = 14, STUBS = 3;
+/** The longest name that fits over a boss's health. */
+const BOSS = 18;
 
 /** Whether needing one power leads on to needing another. */
 const reaches = (c: FightContent, from: string, to: string, seen: string[] = []): boolean => from === to || (!seen.includes(from) && (c.powers[from]?.needs ?? []).some((n) => reaches(c, n, to, [...seen, from])));
@@ -166,8 +176,24 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		if (!Object.keys(u.gives).length) say(`upgrades/${id}: it gives nothing.`);
 		if (u.weapon && u.gives.health) say(`upgrades/${id}: health is hers and not a weapon's, or it would come and go at the workbench.`);
 	}
+	const bossOk = (id: string, e: Enemy, stages: Stage[]) => {
+		const where = `enemies/${id}`;
+		if (!e.name) say(`${where}: a boss needs a name, for over its health.`);
+		else if (e.name.length > BOSS) say(`${where}: its name is ${e.name.length} characters, and ${BOSS} is the most.`);
+		if (!e.rooted || !e.harmless || !e.plain) say(`${where}: a boss is rooted, harmless to touch and plain. What it does is in its turns.`);
+		if (Object.values(e.found).some((f) => f.length)) say(`${where}: a boss is only where a room says it is.`);
+		if (!e.hidden && !Object.values(c.rooms).some((r) => r.boss?.enemy === id)) say(`${where}: it's never found anywhere.`);
+		if (stages[0]!.from !== 1 || stages.some(({ from }, i) => i && from >= stages[i - 1]!.from)) say(`${where}: its stages start from 1, and each comes after the one before.`);
+		stages.forEach(({ turns }, i) => turns.forEach((all, j) => all.forEach((part, k) => {
+			const at = `${where}: stage ${i + 1}, turn ${j + 1}`;
+			if (k && part.at < all[k - 1]!.at) say(`${at}: its parts should be in the order they start.`);
+			if (!dodges(part)) say(`${at}: nobody could get out of the way of its ${part.do}. It needs a longer warning.`);
+		})));
+	};
 	for (const [id, e] of Object.entries(c.enemies)) {
 		if (e.behavior.do === 'lunge') known(c.things, e.behavior.leaves, `enemies/${id}`, 'thing');
+		if (e.behavior.do === 'boss') { bossOk(id, e, e.behavior.stages); continue; }
+		if (e.name) say(`enemies/${id}: only a boss has its name on screen.`);
 		if (!Object.values(e.found).some((f) => f.length) && !Object.values(c.rooms).some((r) => r.nests?.enemy === id || r.joins?.some((j) => j.enemy === id))) say(`enemies/${id}: it's never found anywhere.`);
 	}
 	for (const [id, t] of Object.entries(c.twists)) {
@@ -202,6 +228,12 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 			known(c.keeps, spot.has, `rooms/${id}`, 'thing to bring home');
 			if (!spot.thing === !spot.role) say(`rooms/${id}: the spot at ${spot.x}, ${spot.y} needs either a thing or a role.`);
 			if (spot.x > r.width || spot.y < r.top || spot.y > r.bottom) say(`rooms/${id}: something is outside the room, at ${spot.x}, ${spot.y}.`);
+		}
+		if (r.boss) {
+			known(c.enemies, r.boss.enemy, `rooms/${id}`, 'enemy');
+			if (c.enemies[r.boss.enemy] && !isBoss(c, r.boss.enemy)) say(`rooms/${id}: ${r.boss.enemy} isn't a boss.`);
+			if (r.fits !== 'end' || !r.nests) say(`rooms/${id}: a boss sleeps until the nests are gone, so it needs to be an end with nests in it.`);
+			if (r.boss.x > r.width || r.boss.y < r.top || r.boss.y > r.bottom) say(`rooms/${id}: its boss is outside it.`);
 		}
 		for (const j of r.joins ?? []) known(c.enemies, j.enemy, `rooms/${id}`, 'enemy');
 		known(c.enemies, r.nests?.enemy, `rooms/${id}`, 'enemy');

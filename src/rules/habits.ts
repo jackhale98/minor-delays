@@ -46,6 +46,8 @@ export function turn(s: Sim, e: Growth, dx: number, dt: number): void {
 /** What it's after, when that isn't her or the bait. */
 export function seeks(s: Sim, e: Growth): Spot | null {
 	const { fight } = s, p = fight.player, b = what(s, e).behavior, bait = fight.bait && apart(e, fight.bait) < 170 ? fight.bait : null;
+	// However far off it lands, bait is something else to hit.
+	if (b.do === 'boss') return fight.bait;
 	if (b.do === 'follow') return find(fight, e.after) ?? bait ?? (apart(e, p) < PATH.sees ? p : e.path?.[0] ?? p);
 	if (b.do === 'mend') return find(fight, e.on) ?? (fight.bait === bait && bait ? bait : patient(s, e, b)) ?? null;
 	if (b.do === 'steal') return e.stage >= 2 ? { x: nearestTo(e, fight.exits.map((x) => ({ x, y: e.y })))?.x ?? e.x, y: fight.top + 3 } : e.stage === 1 ? p : nearestTo(e, fight.hearts.filter((h) => h.left > 0.3)) ?? (fight.bait && fight.bait.by === undefined ? fight.bait : p);

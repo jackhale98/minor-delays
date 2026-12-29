@@ -13,7 +13,8 @@ import type { FightContent, Place, RoomKind } from './content.ts';
 export const STEP = 1 / 60;
 const LIT: readonly RoomKind[] = ['home', 'stop'];
 const BUTTONS = ['dash', 'special', 'bait'] as const;
-const SPEED = { walk: 82, wade: 58, dash: 255 };
+/** How fast she goes, in game pixels a second. Toward the back of the room or the front it's `deep` of that. */
+export const SPEED = { walk: 82, wade: 58, dash: 255, deep: 0.86 };
 /** How long a trip between stops lasts: a third of the real time, within reason. */
 export function rideLength(seconds: number): number {
 	if (!(seconds > 0)) throw new RangeError('A ride needs the real time to the next stop, from the train or the timetable.');
@@ -48,7 +49,7 @@ export function enter(content: FightContent, run: Run, room: string, where: numb
 	const fight: Fight = {
 		room, kind: r.kind, width: r.width, top: r.top, bottom: r.bottom, open, dark: alert?.dark ?? (open && r.darkOpen !== undefined && !more.calm ? r.darkOpen : dark), shorts: !more.calm && !!(r.shorts || alert?.shorts),
 		time: 0, pause: 0, player: player(r.width / 2, (r.top + r.bottom) / 2), growth: [], coming: [], shots: [], spits: [], things: [], wires: [], hearts: [], bait: null,
-		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, switched: false, roam: null, exits: r.kind === 'car' ? exits(content, run) : [], nests: 0, door: null, way: null, told: 0, calm: false, asked: false, over: null, ending: 0, happened: [], since: [], pressed: { dash: false, special: false, bait: false }, wears, twists, ...more
+		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, switched: false, roam: null, exits: r.kind === 'car' ? exits(content, run) : [], nests: 0, door: null, way: null, told: 0, boss: null, calm: false, asked: false, over: null, ending: 0, happened: [], since: [], pressed: { dash: false, special: false, bait: false }, wears, twists, ...more
 	};
 	run.fight = fight;
 	const at = run.stations[where]!, last = run.log.rooms.at(-1);
@@ -135,7 +136,7 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 	} else if (p.thrown <= 0 && wants && !fight.over) {
 		const speed = (inWater(s, p) ? SPEED.wade : SPEED.walk) * push;
 		walking = true;
-		go(p.dx * speed, p.dy * speed * 0.86);
+		go(p.dx * speed, p.dy * speed * SPEED.deep);
 		if (Math.abs(p.dx) > 0.2) p.face = p.dx > 0 ? 1 : -1;
 	}
 	p.vx *= Math.exp(-7 * dt);

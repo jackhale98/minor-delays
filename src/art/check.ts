@@ -1,3 +1,4 @@
+import { isBoss } from '../rules/boss.ts';
 import type { Behavior, FightContent, Place } from '../rules/content.ts';
 import type { Frame, Palette, Sheet } from './grids.ts';
 import { calls, type Camp, carOf, type Kit, type Rooms, type Shades } from './places.ts';
@@ -72,7 +73,7 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 		else for (const name of names) if (!sheet.frames[name]) say(`art/${kind}/${id}: it needs a frame called [${name}].`);
 	};
 	for (const id of Object.keys(content.weapons)) need('weapons', id, NEEDS.weapons);
-	for (const id of Object.keys(content.enemies)) need('enemies', id, NEEDS.enemies);
+	for (const id of Object.keys(content.enemies)) if (!isBoss(content, id)) need('enemies', id, NEEDS.enemies);
 	for (const [id, t] of Object.entries(content.things)) {
 		need('things', id, t.wet ? [] : NEEDS.things);
 		if (t.wet && art.things[id] && !art.things[id].notes.water?.every((letter) => palette[letter])) say(`art/things/${id}: something wet needs a "water" note with two letters from the palette.`);
@@ -113,7 +114,12 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 const POSES = ['move', 'poised', 'hurt', 'dying1', 'dying2', 'dying3'], ALSO: { [K in Behavior['do']]?: string[] } = { steal: ['loot'], mend: ['feed'], hang: ['fetch'] };
 /** Everything wrong with how growth is drawn, and with what each line has it wear. `places` are the stretches of each line. */
 export function checkGrowth(art: Art, content: FightContent, places: Record<string, Place[]>): string[] {
-	const problems = new Set<string>(), say = (text: string) => void problems.add(text), kinds = Object.entries(content.enemies).filter(([id, e]) => !e.hidden && art.enemies[id]);
+	const problems = new Set<string>(), say = (text: string) => void problems.add(text), kinds = Object.entries(content.enemies).filter(([id, e]) => !e.hidden && art.enemies[id] && !isBoss(content, id));
+	// A boss is part of the room it's in, so its place's folder has it.
+	for (const [id, { boss, theme }] of Object.entries(content.rooms)) if (boss) {
+		const room = art.rooms[theme!]?.[id];
+		if (!room || 'kinds' in room || !room.boss) say(`art/places/${theme}/kit.json: ${id} has a boss in it, and nothing says which drawing that is.`);
+	}
 	for (const [id, { behavior, rooted }] of kinds) for (const pose of [...POSES, ...(rooted ? [] : ['asleep']), ...(ALSO[behavior.do] ?? [])]) {
 		const { frames } = art.enemies[id]!;
 		if (!frames[pose] && !frames[`${pose}1`]) say(`art/enemies/${id}: it needs a frame called [${pose}].`);

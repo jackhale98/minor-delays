@@ -1,0 +1,47 @@
+import { FLAT, FRONT, keepOff } from '../src/rules/boss.ts';
+import { SPEED } from '../src/rules/fight.ts';
+import { gift } from '../src/rules/hits.ts';
+import type { Shift } from '../src/rules/shift.ts';
+import type { Input } from '../src/rules/state.ts';
+import { inside, WALL } from '../src/rules/surroundings.ts';
+
+/** Someone who only wants not to be hit. She sees a mark `notices` seconds after it's there, thinks a second ahead, and never dashes. */
+export class Careful {
+	#next = 0; #way: [number, number] = [0, 0];
+	constructor(readonly notices = 0.3) {}
+
+	static readonly #ways: [number, number][] = [[0, 0], ...Array.from({ length: 8 }, (_, i): [number, number] => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)])];
+	/** How badly it goes from here: how much of the way she's in trouble, and then how far she ends up from the middle. */
+	#cost(shift: Shift, legs: [number, number][]): number {
+		const f = shift.run.fight!, { content, run } = shift, boots = !!gift({ content, run }, 'boots'), at = { x: f.player.x, y: f.player.y }, dt = 0.05, water = f.things.filter((t) => content.things[t.kind]!.wet), solid = f.things.filter((t) => content.things[t.kind]!.solid);
+		const marks = f.boss!.marks.filter((m) => m.of - m.left >= this.notices || m.left <= 0), sparks = f.sparks.filter((s) => s.left < 2.6 - this.notices);
+		let trouble = 0, t = 0;
+		for (const [i, [dx, dy]] of legs.entries()) for (let n = [5, 6, 13][i]!; n > 0; n--) {
+			const speed = water.some((w) => inside(w, at)) ? SPEED.wade : SPEED.walk, before = t;
+			t += dt;
+			at.x = Math.min(f.width - WALL, Math.max(WALL, at.x + dx * speed * dt));
+			at.y += dy * speed * SPEED.deep * dt;
+			for (const w of solid) if (Math.hypot(at.x - w.x, at.y - w.y) < w.size + 4) { trouble += 0.2; }
+			keepOff({ content, fight: f }, at);
+			at.y = Math.min(f.bottom - 1, Math.max(f.top + 4, at.y));
+			for (const m of marks) {
+				if (m.do === 'strike') { if (m.left > before && m.left <= t && Math.hypot(at.x - m.x, (at.y - m.y) / FLAT) < m.reach + 3) trouble += 50 - 20 * t; continue; }
+				const front = m.x + m.speed * Math.max(0, t - Math.max(0, m.left));
+				if (t > m.left && Math.abs(at.y - m.y) < m.deep / 2 + 2 && Math.abs(at.x - front) < FRONT + Math.abs(m.speed) * dt + 2) trouble += 50 - 20 * t;
+			}
+			for (const s of sparks) if (s.left - t < 1.5 && s.left - t > 0 && Math.hypot(at.x - s.x, (at.y - s.y) * 1.5) < 21) trouble += 50 - 20 * t;
+			if (!boots) for (const w of water) if (inside({ ...w, size: w.size + 3 }, at)) trouble += w.live !== null && w.live > before && w.live <= t ? 50 - 20 * t : 0.05;
+			trouble += dx || dy ? 0.002 : 0;
+		}
+		// Not in a corner, and with somewhere to go.
+		return trouble + Math.abs(at.x - f.width / 2) * 0.0008 + Math.abs(at.y - 132) * 0.001;
+	}
+	input(shift: Shift): Input {
+		if ((this.#next -= 1 / 60) <= 0) {
+			this.#next = 0.1;
+			let best = Infinity;
+			for (const a of Careful.#ways) for (const b of Careful.#ways) for (const c of Careful.#ways) { const cost = this.#cost(shift, [a, b, c]); if (cost < best) { best = cost; this.#way = a; } }
+		}
+		return { x: this.#way[0], y: this.#way[1] };
+	}
+}

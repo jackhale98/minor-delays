@@ -58,6 +58,9 @@ export class Sounds {
 		open: () => { this.#tone(110, 50, 0.4, 'square', 0.06); this.#tone(300, 180, 0.3, 'triangle', 0.08, 0.2); },
 		shut: () => this.#tone(130, 60, 0.12, 'square', 0.05),
 		overhead: () => { for (let i = 0; i < 9; i++) this.#tone(58 + (i % 2) * 14, 34, 0.32, 'triangle', 0.14 * Math.sin((i + 1) / 10 * Math.PI), i * 0.28); },
+		// Something very big, turning over.
+		stir: () => { for (let i = 0; i < 6; i++) this.#tone(70 + i * 9, 28, 0.6, 'sawtooth', 0.05 + i * 0.012, i * 0.3); this.#tone(40, 95, 2, 'triangle', 0.14, 0.2); },
+		drink: () => { this.#tone(520, 40, 0.9, 'sawtooth', 0.07); this.#tone(95, 30, 1, 'triangle', 0.14); this.#zap(6); },
 		win: () => this.#notes([390, 520, 660, 780])
 	};
 	play(sound: Sound): void {

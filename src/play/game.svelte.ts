@@ -3,6 +3,7 @@ import { fightContent, home, lines, map } from '../content/index.ts';
 import type { StationFacts } from '../content/types.ts';
 import { Scene, type TrainHere } from '../drawing/scene.ts';
 import type { TrainId } from '../drawing/trains.ts';
+import { bossOf, seen, vigor } from '../rules/boss.ts';
 import { across, atGap } from '../rules/cars.ts';
 import { atPlatform, dashes, placeAt, safe, STEP, overrun } from '../rules/fight.ts';
 import { gift } from '../rules/hits.ts';
@@ -26,7 +27,7 @@ import { aboard, dayOut } from './rider.ts';
 import { canKeep, deviceStore, keep, load, type Save, TRY } from './save.ts';
 import { Sounds } from './sound.ts';
 import { Speaker } from './speaker.ts';
-import { kindsIn, type Picks, shellsFor, Trial, twistsIn } from './trial.ts';
+import { kindsIn, type Picks, shellsFor, toEnd, Trial, twistsIn } from './trial.ts';
 import { Version } from './version.ts';
 import { WallMap } from './wall-map.svelte.ts';
 import type { OnMap } from '../map/paint.ts';
@@ -307,16 +308,17 @@ export class Game {
 	}
 
 	/** For testing: the places off the stations, by the station's id. */
-	readonly places = Object.keys(fightContent.beyond).map((id) => ({ id, name: this.#name(id) }));
+	readonly places = Object.keys(fightContent.beyond).map((id) => ({ id, name: this.#name(id), boss: !!bossOf(fightContent, id) }));
 	/** For testing: every tool there's a way to get. */
 	readonly gifts = Object.keys(fightContent.tools).filter((id) => fightContent.tools[id]!.from && !fightContent.tools[id]!.hidden);
-	/** For testing: on a station's platform with the lights on, with these tools and nothing opened yet. */
-	visit(station: string, tools: string[]): void {
+	/** For testing: on a station's platform with the lights on, with these tools and nothing opened yet. With `end`, at the end of the place off it. */
+	visit(station: string, tools: string[], end = false): void {
 		this.#moved = 0;
 		const { weapon, seen, quiet, owns, purse } = this.save, camp = Shift.start(fightContent, { ...this.#today(this.#stations.indexOf(station)), seed: Math.floor(Math.random() * 2 ** 31), weapon, home: HOME }).run;
 		this.save = { ...load({ getItem: () => null }), weapon, seen, quiet, owns, purse, lit: [HOME, station], tools, tool: tools[0] ?? null };
 		this.save.camp = { version: 1, seed: camp.seed, ids: 1, weapon, powers: {}, health: camp.full, full: camp.full, line: camp.line, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: camp.skips, log: camp.log, cleared: [], at: station, home: HOME, been: [HOME, station] };
 		this.#wake();
+		if (end) { toEnd(this.#shift!); this.#entered(); }
 		this.#keep();
 		this.#second();
 	}
@@ -477,6 +479,8 @@ export class Game {
 			// Kept straight away, in case the page is closed during the celebration.
 			if (h.type === 'shut') this.#say(fightContent.barriers[h.barrier]!.says, 1.6);
 			if (h.type === 'found') { this.news = this.#news(); this.#newsLeft = 4; this.#camp(); }
+			// The nests are gone for good, whatever comes of it.
+			if (h.type === 'stir') this.#camp();
 			if (h.type === 'lit') { this.save.lit = [...new Set([...this.save.lit, shift.here])]; this.#camp(); }
 		}
 		if (this.#shown === 'move' && this.#upFor > 4 && moved) this.#learned('move');
@@ -761,11 +765,11 @@ export class Game {
 		const spare = gift({ run, content: this.content }, 'dashes'), now = dashes({ run, fight: f, content: this.content }), waits = { dash: part(p.dashWait - spare, 1), special: part(p.specialWait, special), bait: part(p.baitWait, 13) };
 		if (waits.dash !== this.waits.dash || waits.special !== this.waits.special || waits.bait !== this.waits.bait) this.waits = waits;
 		if (now !== this.dashes.now || spare + 1 !== this.dashes.most) this.dashes = { now, most: spare + 1 };
-		const gone = f.kind === 'car' ? 1 - f.left / f.length : f.kind === 'tunnel' ? (run.direction ? p.x : f.width - p.x) / f.width : f.nests ? 1 - f.growth.filter((e) => e.nest).length / f.nests : 0;
+		const big = f.over !== 'cleared' && seen(f) ? this.content.enemies[f.boss!.kind]! : null, gone = big ? vigor(f) : f.kind === 'car' ? 1 - f.left / f.length : f.kind === 'tunnel' ? (run.direction ? p.x : f.width - p.x) / f.width : f.nests ? 1 - f.growth.filter((e) => e.nest).length / f.nests : 0;
 		this.progress = Math.round(Math.min(1, Math.max(0, gone)) * 200) / 200;
 		if (f.kind === 'car' && f.left < -2 && !f.over && !this.message) this.#say('Clear the car', 1);
 		if (f.kind === 'station' && !overrun(f)) { if (!f.over) this.title = GET; else if (this.title === GET) this.title = ''; }
-		if (f.kind === 'beyond' && !f.nests && this.title) this.title = '';
+		if (f.kind === 'beyond' && !f.nests && this.title !== (big?.name ?? '')) this.title = big?.name ?? '';
 	}
 
 	/** Puts a menu up over the fight. */

@@ -71,7 +71,8 @@ export class Effects {
 			case 'rise': this.#burst(h.x, h.y - 4, amber, 24, 110); this.shake = Math.max(this.shake, 6); break;
 			case 'lit': this.#ring(h.x, h.y - 3, 300, amber, 0.9); break;
 			case 'down': this.shake = 8; break;
-			case 'overhead': this.#over = 3; break;
+			case 'overhead': case 'stir': this.#over = 3; if (h.type === 'stir') this.shake = Math.max(this.shake, 7); break;
+			case 'drink': this.shake = Math.max(this.shake, 8); for (const way of [-1, 1]) this.#arc(h.x + way * 125, 14, h.x + way * 30, h.y - 30); this.#ring(h.x, h.y, 260, '#ffffff', 0.7); break;
 			case 'found': this.#burst(h.x, h.y - 4, palette.w!, 8, 50); break;
 			case 'open': this.#burst(h.x, h.y - 4, palette.m!, 18, 80); this.shake = Math.max(this.shake, 4); break;
 		}

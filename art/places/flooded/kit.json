@@ -49,6 +49,7 @@
   "flooded-well": {
     "width": 520, "floor": ["floor"],
     "bays": [["arch"], ["brick"], ["shaft"], ["arch"], ["brick-two"], ["arch"]],
-    "also": [{"draw": "big", "x": 170, "y": 2}, {"draw": "bulb", "x": 116, "y": 9}, {"draw": "bulb", "x": 478, "y": 9}]
+    "boss": {"draw": "big", "x": 170, "y": 2, "eyes": [[60, 56], [76, 56], [91, 56]]},
+    "also": [{"draw": "bulb", "x": 116, "y": 9}, {"draw": "bulb", "x": 478, "y": 9}]
   }
 }

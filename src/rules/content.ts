@@ -134,12 +134,36 @@ export type Behavior =
 	/** Runs a cord, up to `cord` long, to other growth, and gives it `mends` health a second until she dashes through it. It takes `again` seconds to plug in again. With nobody to feed, it swings the plug at her. */
 	| { do: 'mend'; speed: number; cord: number; mends: number; again: number; range: number; windup: number; rest: number }
 	/** Hangs out of reach. Once she's been still for `still` seconds it drops something on her, comes down for it, stays `down` seconds and climbs back. After `patience` seconds it drops it anyway. */
-	| { do: 'hang'; speed: number; still: number; windup: number; reach: number; damage: number; climbs: number; down: number; rest: number; patience: number };
+	| { do: 'hang'; speed: number; still: number; windup: number; reach: number; damage: number; climbs: number; down: number; rest: number; patience: number }
+	/** The big one at the end of a place, named by its room. It takes `wakes` seconds to get up. When a train goes over it reaches up for the current for `feeds` seconds and does nothing else. */
+	| { do: 'boss'; wakes: number; feeds: number; stages: Stage[] };
+
+/** How a boss fights once its health is down to `from`, out of 1. It never takes the same turn twice running. */
+export interface Stage {
+	from: number;
+	turns: Attack[][];
+	/** Seconds between two turns. After every `tires` of them it slumps instead, for longer. */
+	rest: number; tires: number; slumps: number;
+	/** As it starts: how dark the room gets, and how many cells fall out of it. */
+	dark?: number; drops?: number;
+}
+/** Part of a boss's turn. `at` is how many seconds into the turn it starts, and `warns` how long she then has to get out of the way. */
+export type Attack =
+	/** An arm comes down where she is, or on her bait. With `ahead` it's where she'd be in that many seconds, so she has to stop or turn round. Any water it lands in goes live. */
+	| { do: 'strike'; at: number; warns: number; reach: number; ahead?: number }
+	/** Current runs along the floor from one end to the other, in a band as deep as this and level with her. It comes from the end she's farther from, or with `back` from the other one. Water it crosses goes live. */
+	| { do: 'sweep'; at: number; warns: number; deep: number; speed: number; back?: boolean }
+	/** All the water goes live. */
+	| { do: 'surge'; at: number; warns: number }
+	/** This many patches of floor go live, the first of them under her. */
+	| { do: 'shorts'; at: number; many: number };
 
 /** How common it is somewhere, out of all the growth found there, once every condition holds. `minutes` is how far from home it starts, and `perMinute` how much commoner it gets with each one. */
 export interface Found { share: number; perMinute?: number; minutes?: number; orRide?: number; wait?: number }
 
 export interface Enemy {
+	/** What's over its health, for a boss. The rest are never named. */
+	name?: string;
 	health: number;
 	size: number;
 	/** The chance of leaving health behind. */
@@ -255,6 +279,8 @@ export interface Room {
 	theme?: string; fits?: 'in' | 'dry' | 'on' | 'end';
 	/** Where there's room for a doorway in its back wall, and for steps at the front. There can always be a way out at either end. */
 	back?: number; front?: number;
+	/** The big one asleep in an `end`. It wakes once the nests are gone, and until it's dead there's nothing to be had here. `x` and `y` are where it's rooted. */
+	boss?: { enemy: string; x: number; y: number };
 	/** How many growths live in it, and where there's something people left behind. */
 	holds?: number; lying?: { x: number; y: number; /** A cell for the lantern, and not a find. */ heals?: boolean }[];
 	/** Retired. It's kept for old saves and reports, and never turns up again. */
@@ -349,8 +375,8 @@ export interface Beyond {
 	recipe: Recipe;
 	/** What the way down looks like on the platform, from things/. */
 	door: string;
-	/** What there is for clearing the end of it, once. */
-	pays: { powers: number; finds: number; skips: number };
+	/** What there is for clearing the end of it, once. `also` is anything it always has, as well as the finds: `worth` is cents, or a place in the list of zones. */
+	pays: { powers: number; finds: number; skips: number; also?: { find: string; worth: number }[] };
 	/** The room she comes in at, and every room by its id in rooms/, with the ways out of it. */
 	in: string;
 	rooms: Record<string, Partial<Record<Way, Door>>>;

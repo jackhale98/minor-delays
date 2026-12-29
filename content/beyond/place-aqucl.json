@@ -1,7 +1,7 @@
 {
   "recipe": { "seed": "place-aqucl", "theme": "flooded", "dry": 1, "path": 5, "spurs": 1, "water": "deep-water", "shortcut": "barred-gate", "locked": "flood-door" },
   "door": "stairs-down",
-  "pays": { "powers": 2, "finds": 3, "skips": 1 },
+  "pays": { "powers": 3, "finds": 3, "skips": 1, "also": [{ "find": "zone-ticket", "worth": 6 }, { "find": "zone-ticket", "worth": 6 }] },
   "in": "flooded-stairs",
   "rooms": {
     "flooded-stairs": { "left": { "to": "flooded-bunks" }, "right": { "to": "flooded-boat", "by": "deep-water" }, "back": { "to": "flooded-well", "by": "barred-gate", "barred": true } },

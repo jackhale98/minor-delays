@@ -63,7 +63,7 @@ export function explore(shift: Shift, bot: Bot, { trains = 180, most = 20 * 60, 
 		if (run.phase === 'choose') { shift.choose(run.offers[0]!); continue; }
 		const seconds = step / 60, f = run.fight!;
 		if (rooms.at(-1)?.room !== f.room) rooms.push({ room: f.room, at: Math.round(seconds), health: run.health });
-		if (cleared === null && beaten(run)) cleared = seconds;
+		if (cleared === null && beaten(content, run)) cleared = seconds;
 		const { use, ...input } = explorer.input(shift);
 		if (!use) shift.step({ ...input, overhead: step % Math.round(trains * 60) === Math.round(trains * 30) });
 		else if (shift.near?.does === 'open') shift.open();

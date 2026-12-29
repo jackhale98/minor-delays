@@ -241,7 +241,7 @@ describe('after the last train', () => {
 describe('content is files', () => {
 	test('the rules never name any of it', () => {
 		const ids = ['weapons', 'powers', 'enemies', 'things', 'rooms', 'tools', 'barriers', 'beyond'].flatMap((k) => Object.keys(fightContent[k as keyof FightContent])).concat(stations, ['Blue']);
-		const names = [...Object.values(fightContent.weapons), ...Object.values(fightContent.powers)].map((x) => x.name);
+		const names = [...Object.values(fightContent.weapons), ...Object.values(fightContent.powers), ...Object.values(fightContent.enemies)].flatMap((x) => x.name ?? []);
 		for (const file of readdirSync('src/rules')) {
 			const code = readFileSync(`src/rules/${file}`, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '');
 			for (const id of ids) if (new RegExp(`['"\`]${id}['"\`]`).test(code) && !['platform', 'tunnel', 'station', 'home'].includes(id)) expect.fail(`${file} mentions "${id}"`);

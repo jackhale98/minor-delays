@@ -212,7 +212,7 @@ export class Shift {
 		else if (fight.over === 'walked-down' || fight.over === 'walked-up') { run.direction = fight.over === 'walked-up' ? 1 : 0; run.train = null; if (this.next) this.#walk(); else fight.over = null; }
 		else if (fight.over === 'lit') this.#light();
 		else if (fight.over === 'through') through(this.content, run);
-		else if (fight.over === 'cleared') { fight.over = null; fight.player.safe = 1; run.more = this.content.beyond[run.beyond!.place]!.pays.powers; this.#offer('beyond', null); }
+		else if (fight.over === 'cleared') { Object.assign(fight, { over: null, boss: null }); fight.player.safe = 1; run.more = this.content.beyond[run.beyond!.place]!.pays.powers; this.#offer('beyond', null); }
 		else { run.end = 'down'; run.phase = 'over'; }
 	}
 
