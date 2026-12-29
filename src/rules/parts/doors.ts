@@ -47,8 +47,8 @@ export const soon = ({ fight: { top } }: Sim, { left, now }: Doing, at: { x: num
 
 /** Where something stands to hold a doorway. */
 const inside = ({ fight }: Pick<Sim, 'fight'>, d: Doorway) => ({ x: d.x, y: fight.top + 8 });
-/** Whether somewhere is in a doorway that's open now. */
-export const atDoorway = ({ fight }: Pick<Sim, 'fight'>, at: { x: number; y: number }): boolean => at.y < fight.top + 14 && doorways(fight).some(({ left, now }) => left <= 0 && Math.abs(at.x - now.x) < DOORWAY.half);
+/** Whether somewhere is in a doorway that's open now, a boss's among them. */
+export const atDoorway = ({ fight }: Pick<Sim, 'fight'>, at: { x: number; y: number }): boolean => at.y < fight.top + 14 && (doorways(fight).some(({ left, now }) => left <= 0 && Math.abs(at.x - now.x) < DOORWAY.half) || !!fight.boss?.within?.ajar.some(({ x }) => Math.abs(at.x - x) < DOORWAY.half));
 /** Whether it's lost its nerve, and is on its way out past whatever's holding the doors. */
 const scared = (s: Sim, d: Doorway, e: Growth): boolean => d.by !== undefined && d.by !== e.id && !!d.sought && e.stage === 0 && !e.got && loose(s, e);
 /** The doorway it would rather stand in than go after her, or go back out of. */

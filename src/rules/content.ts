@@ -139,8 +139,22 @@ export type Behavior =
 	| { do: 'mend'; speed: number; cord: number; mends: number; again: number; range: number; windup: number; rest: number }
 	/** Hangs out of reach. Once she's been still for `still` seconds it drops something on her, comes down for it, stays `down` seconds and climbs back. After `patience` seconds it drops it anyway. */
 	| { do: 'hang'; speed: number; still: number; windup: number; reach: number; damage: number; climbs: number; down: number; rest: number; patience: number }
-	/** The big one at the end of a place, named in the place's file. It takes `wakes` seconds to get up. When a train goes over it reaches up for the current for `feeds` seconds and does nothing else. */
-	| { do: 'boss'; wakes: number; feeds: number; stages: Stage[] };
+	/** The big one at the end of a place, named in the place's file, or holding a room, named in the room's. It takes `wakes` seconds to get up, and `says` is what the voice has to say about it by then. When a train goes over it reaches up for the current for `feeds` seconds and does nothing else. */
+	| { do: 'boss'; wakes: number; feeds?: number; says?: string; stages: Stage[]; inside?: Inside; leaves?: Leaves };
+
+/** What a boss is inside of, when it isn't rooted: a train standing at the platform, say. Its eyes go from window to window, and it can only be hit while it leans out of a door. Its room's `lair` is the middle of it, and how far out onto the floor it leans. */
+export interface Inside {
+	/** The numbers of the train's cars, front to back. */
+	cars: string[];
+	/** Where its doors are along the room, from the left. It leans out of the ones that are in the room, and reaches out of the rest as well. */
+	doors: number[];
+	/** Where its windows are, which one it's at to begin with, counted from 0, and how many seconds it takes to get to the next. */
+	windows: number[]; waits: number; paces: number;
+	/** How near she can come before it wakes. Before that it's already moved along a window to see her. */
+	near: number;
+}
+/** What happens once one that was inside something is dead, each so many seconds after: the lights come on, a chime goes and the voice `says` something, the doors shut, and it goes. By `gone` it's out of sight, and the room's hers. */
+export interface Leaves { lights: number; chime: number; says: string; shuts: number; goes: number; gone: number }
 
 /** How a boss fights once its health is down to `from`, out of 1. It never takes the same turn twice running. */
 export interface Stage {
@@ -148,21 +162,29 @@ export interface Stage {
 	turns: Attack[][];
 	/** Seconds between two turns. After every `tires` of them it slumps instead, for longer. */
 	rest: number; tires: number; slumps: number;
-	/** As it starts: how dark the room gets, and how many cells fall out of it. */
-	dark?: number; drops?: number;
+	/** As it starts: how dark the room gets, how many cells fall out of it, and what the voice has to say. */
+	dark?: number; drops?: number; says?: string;
+	/** How many powers she picks before it goes on. */
+	picks?: number;
+	/** How far what it's inside of rocks, in pixels. */
+	rocks?: number;
 }
 /** Part of a boss's turn. `at` is how many seconds into the turn it starts, and `warns` how long she then has to get out of the way. */
 export type Attack =
-	/** An arm comes down where she is, or on her bait. With `ahead` it's where she'd be in that many seconds, so she has to stop or turn round. Any water it lands in goes live. */
-	| { do: 'strike'; at: number; warns: number; reach: number; ahead?: number }
-	/** Current runs along the floor from one end to the other, in a band as deep as this and level with her. It comes from the end she's farther from, or with `back` from the other one. Water it crosses goes live. */
-	| { do: 'sweep'; at: number; warns: number; deep: number; speed: number; back?: boolean }
+	/** An arm comes down where she is, or on her bait. With `ahead` it's where she'd be in that many seconds, so she has to stop or turn round. With `on` it goes for a place and not for her: this far along from the boss, toward the far end of the room, and this far down the floor. Any water it lands in goes live. */
+	| { do: 'strike'; at: number; warns: number; reach: number; ahead?: number; on?: [along: number, down: number] }
+	/** Current runs along the floor from one end to the other, in a band as deep as this and level with her. It comes from the end she's farther from, or with `back` from the other one. With `down` its middle is that far down the floor, wherever she is. Water it crosses goes live. */
+	| { do: 'sweep'; at: number; warns: number; deep: number; speed: number; back?: boolean; down?: number }
 	/** The dry floor catches fire and burns for this long, so water's the only place to be. The `first` in a fight can have a longer warning. That one's on its own, whatever else is in its turn. */
 	| { do: 'fire'; at: number; warns: number; burns: number; first?: number }
 	/** All the water goes live. */
 	| { do: 'surge'; at: number; warns: number }
 	/** This many patches of floor go live, the first of them under her. */
-	| { do: 'shorts'; at: number; many: number };
+	| { do: 'shorts'; at: number; many: number }
+	/** For one that's inside something. A chime goes, and `warns` seconds later the door it's by opens and it leans out for this long. With `wide` it comes out of every door in the room at once, and she can get at whatever part of it is nearest, this far to each side of the middle. */
+	| { do: 'lean'; at: number; warns: number; lasts: number; wide?: number }
+	/** For one that's inside something. These climb out of a door it isn't using, one after another, as long as there's this much or less about already. The first of them has a cell. */
+	| { do: 'pour'; at: number; kinds: string[]; most: number };
 
 /** How common it is somewhere, out of all the growth found there, once every condition holds. `minutes` is how far from home it starts, and `perMinute` how much commoner it gets with each one. */
 export interface Found { share: number; perMinute?: number; minutes?: number; orRide?: number; wait?: number }
@@ -329,7 +351,9 @@ export interface Room {
 	theme?: string; fits?: 'in' | 'dry' | 'on' | 'end';
 	/** Where there's room for a doorway in its back wall, and for steps at the front. There can always be a way out at either end. */
 	back?: number; front?: number;
-	/** In an `end`: where a boss would be rooted. The place's own file says which one it has, if any. */
+	/** What's holding a room at home until she takes it back, from content/enemies. It wakes once the nests are gone, and the lights come on when it's dead. It's rooted at the `lair`. */
+	boss?: string;
+	/** Where a boss is rooted: the one the room names, or in an `end`, the one its place's own file does, if any. */
 	lair?: { x: number; y: number };
 	/** Who's always asleep in it and where, for a room laid out by hand. Any it `holds` are as well as these. With `once`, they aren't there again when she comes back to a place that has turned. */
 	sleeps?: { kind: string; x: number; y: number; once?: boolean }[];

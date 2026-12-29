@@ -3,12 +3,14 @@ import { SPEED } from './fight.ts';
 import { spawn } from './growth.ts';
 import { aloft } from './habits.ts';
 import { apart, arc, clamp, hit, hurt, say } from './hits.ts';
+import { begin as within, departs, doors, goIn, hangs, isOut, lean, LEANS, looks, onward, peers, plan, pour, reaches } from './inside.ts';
 import { between, pick } from './random.ts';
 import type { Boss, Fight, Growth, Mark, Run, Sim } from './state.ts';
 import { fromWater, inWater, past, rim, shockAt, thing, WALL } from './surroundings.ts';
 
-// The big one at the end of a place. The place says which it is, the room says where it's rooted, and its file in content/enemies/ says how it
-// fights: a few stages, each a list of turns, each made of attacks. Every attack marks the floor first, and what's marked is what it hits.
+// The big one at the end of a place, or holding a room. The place or the room says which it is, the room says where it's rooted, and its file in
+// content/enemies/ says how it fights: a few stages, each a list of turns, each made of attacks. Every attack marks the floor first, and what's
+// marked is what it hits. One that isn't rooted, but inside something, has more to it in inside.ts.
 
 type Spot = { x: number; y: number };
 type Its = Extract<Behavior, { do: 'boss' }>;
@@ -64,10 +66,10 @@ const its = (s: Sim, boss: Boss) => s.content.enemies[boss.kind]!.behavior as It
 export const bossMark = (place: string, kind: string): string => `${place}/${kind}`;
 /** The one a place has. One that isn't in the game yet doesn't count. */
 export function bossOf({ beyond, enemies }: FightContent, place: string): string | undefined { const kind = beyond[place]?.boss; return kind && !enemies[kind]!.hidden ? kind : undefined; }
-/** What's in this room of a place, and where. With `still` it isn't in the game yet, so it's only a drawing on the wall. */
-export function bossIn(content: FightContent, place: string, room: string): { kind: string; x: number; y: number; still: boolean } | undefined {
-	const kind = content.beyond[place]?.boss, { fits, lair } = content.rooms[room]!;
-	return kind && fits === 'end' && lair ? { kind, ...lair, still: !bossOf(content, place) } : undefined;
+/** What's in this room, and where: the one its place has, or the one it names itself. With `still` it isn't in the game yet, so it's only a drawing on the wall. */
+export function bossIn({ beyond, enemies, rooms }: FightContent, place: string | undefined, room: string): { kind: string; x: number; y: number; still: boolean } | undefined {
+	const { fits, lair, boss } = rooms[room]!, kind = boss ?? (fits === 'end' ? beyond[place ?? '']?.boss : undefined);
+	return kind && lair ? { kind, ...lair, still: !!enemies[kind]!.hidden } : undefined;
 }
 /** What clearing the end of a place is worth, with whatever its boss adds. */
 export function worth(content: FightContent, place: string) { const { powers, ...rest } = content.beyond[place]!.pays ?? { powers: 0, finds: 0, skips: 0 }, more = content.enemies[bossOf(content, place) ?? '']?.pays; return { ...rest, powers: powers + (more?.powers ?? 0), also: more?.also ?? [] }; }
@@ -86,24 +88,28 @@ export function vigor(fight: Fight): number {
 
 /** Puts it where it sleeps. */
 export function settle(s: Sim): void {
-	const at = bossIn(s.content, s.run.beyond!.place, s.fight.room);
-	if (at && !at.still) s.fight.boss = { kind: at.kind, x: at.x, y: at.y, wakes: null, id: null, stage: 0, turn: -1, since: 0, done: 0, taken: 0, doing: 'rests', left: FIRST, marks: [], leaving: 0, taught: false, alone: false };
+	const at = bossIn(s.content, s.run.beyond?.place, s.fight.room);
+	if (!at || at.still) return;
+	const boss: Boss = s.fight.boss = { kind: at.kind, x: at.x, y: at.y, wakes: null, id: null, stage: 0, turn: -1, since: 0, done: 0, taken: 0, doing: 'rests', left: FIRST, marks: [], leaving: 0, taught: false, alone: false }, { inside } = its(s, boss);
+	if (inside) boss.within = within(inside);
 }
 /** It wakes. Whatever else is alive in here goes into it. */
 export function stir(s: Sim): void {
-	const { fight } = s, boss = fight.boss!;
-	boss.wakes = its(s, boss).wakes;
+	const { fight } = s, boss = fight.boss!, { wakes, says, stages } = its(s, boss);
+	boss.wakes = wakes;
+	if (boss.within) plan(s, boss, stages[0]!);
 	for (const e of fight.growth) { say(s, { type: 'die', id: e.id, kind: e.kind, x: e.x, y: e.y }); arc(s, e, boss); }
 	Object.assign(fight, { growth: [], spits: [], coming: [] });
 	say(s, { type: 'stir', x: boss.x, y: boss.y });
+	if (says) say(s, { type: 'voice', says, x: boss.x, y: boss.y });
 }
 
 /** Keeps her from walking into it, asleep or not. */
 export function keepOff({ content, fight }: Pick<Sim, 'content' | 'fight'>, p: Spot): void {
 	const { boss, top } = fight;
-	if (!boss) return;
-	const { size } = content.enemies[boss.kind]!, off = Math.abs(p.x - boss.x) / (size * BODY.wide);
-	if (off < 1) p.y = Math.max(p.y, top + 4 + (boss.y + size * BODY.deep - top - 4) * Math.cos(off * Math.PI / 2));
+	if (!boss || boss.gone !== undefined || (boss.within && !isOut(fight))) return;
+	const { out } = boss.within ?? {}, { size } = content.enemies[boss.kind]!, off = Math.max(0, Math.abs(p.x - boss.x) - (out?.wide ?? 0)) / (size * BODY.wide), far = out ? Math.min(1, out.since / LEANS) : 1;
+	if (off < 1) p.y = Math.max(p.y, top + 4 + (boss.y + size * BODY.deep - top - 4) * Math.cos(off * Math.PI / 2) * far);
 }
 /** Whether she really means to leave. */
 export function leaves({ boss }: Fight, pushing: boolean, dt: number): boolean {
@@ -116,20 +122,25 @@ export function leaves({ boss }: Fight, pushing: boolean, dt: number): boolean {
 export function loom(s: Sim, ready: boolean, overhead: boolean, dt: number): boolean {
 	const { fight } = s, { boss, player: p } = fight;
 	if (!boss) return false;
-	if (boss.wakes === null) { if (ready && (overhead || apart(p, boss) < NEAR)) stir(s); return false; }
+	if (boss.wakes === null) { if (boss.within) peers(s, boss); if (ready && (overhead || apart(p, boss) < (its(s, boss).inside?.near ?? NEAR))) stir(s); return false; }
 	if (boss.id === null) {
+		if (boss.within) looks(s, boss, its(s, boss).stages[0]!.turns, dt);
 		if ((boss.wakes -= dt) <= 0) { boss.id = spawn(s, boss.kind, boss.x, boss.y).id; say(s, { type: 'drink', x: boss.x, y: boss.y }); }
 		return false;
 	}
-	if (!body(fight)) { boss.marks = []; return true; }
+	if (!body(fight)) { const { leaves } = its(s, boss); boss.marks = []; return !leaves || departs(s, boss, leaves, dt); }
 	if (overhead) feed(s, boss);
+	doors(boss, dt);
 	for (const m of boss.marks) land(s, boss, m, dt);
 	boss.marks = boss.marks.filter((m) => (m.do === 'strike' ? m.left > -LIES : m.do === 'fire' ? m.left > -m.burns : m.left > 0 || (m.x > 0 && m.x < fight.width)));
 	return false;
 }
+/** One that's holding a room. If there were nests, it wakes as the last one goes, wherever she is. Returns whether she's rid of it, or there never was one. */
+export const rid = (s: Sim, dt: number): boolean => !s.fight.boss || loom(s, true, s.fight.nests > 0 && !awake(s.fight), dt);
 /** There's more to be had up there than down here. */
 function feed(s: Sim, boss: Boss): void {
 	const { feeds } = its(s, boss);
+	if (!feeds) return;
 	Object.assign(boss, { doing: 'feeds', left: feeds, taken: 0, marks: boss.marks.filter((m) => m.left <= 0) });
 	const far = Math.round(s.content.enemies[boss.kind]!.size * BODY.hands);
 	for (const x of [boss.x - far, boss.x + far]) arc(s, { x, y: 0 }, { x, y: 14 });
@@ -169,9 +180,13 @@ export function turns(s: Sim, e: Growth, b: Its, dt: number, to: Spot): void {
 	if (boss?.id !== e.id || s.fight.over) return;
 	const next = b.stages.findLastIndex(({ from }) => e.health <= e.full * from), stage = b.stages[Math.max(boss.stage, next)]!;
 	if (next > boss.stage) { boss.stage = next; return drink(s, boss, stage); }
+	if (boss.within) { hangs(s, boss, e, dt); looks(s, boss, stage.turns, dt); }
 	if (boss.doing !== 'turn') {
 		if ((boss.left -= dt) > 0) return;
-		const { turn } = boss, all = stage.turns.map((_, i): [string, number] => [`${i}`, i === turn && stage.turns.length > 1 ? 0 : 1]), next = Number(pick(s.run, all.filter(([, share]) => share)));
+		if (boss.doing === 'drinks' && stage.picks) boss.owes = stage.picks;
+		// It has to get to the next door before it can do anything there.
+		if (boss.within && boss.doing !== 'rests') { if (boss.doing === 'slumps') { goIn(s, boss, e); plan(s, boss, stage); } Object.assign(boss, { doing: 'rests', left: stage.rest }); return; }
+		const { turn } = boss, all = stage.turns.map((_, i): [string, number] => [`${i}`, i === turn && stage.turns.length > 1 ? 0 : 1]), next = boss.within?.next ?? Number(pick(s.run, all.filter(([, share]) => share)));
 		Object.assign(boss, { doing: 'turn', turn: next, since: 0, done: 0, alone: !boss.taught && lesson(stage.turns[next]!).length > 0 });
 	}
 	const parts = boss.alone ? lesson(stage.turns[boss.turn]!) : stage.turns[boss.turn]!;
@@ -180,31 +195,40 @@ export function turns(s: Sim, e: Growth, b: Its, dt: number, to: Spot): void {
 	boss.since += dt;
 	while (boss.done < parts.length && parts[boss.done]!.at <= boss.since) begin(s, boss, parts[boss.done++]!, to);
 	// It isn't over until everything it started has landed.
-	if (boss.done < parts.length || boss.since < Math.max(...parts.map((part) => part.at + ('warns' in part ? part.warns : 0))) || boss.marks.some((m) => m.left > 0 || m.do === 'fire')) return;
-	const tired = ++boss.taken >= stage.tires;
+	if (boss.done < parts.length || boss.since < Math.max(...parts.map((part) => part.at + ('warns' in part ? part.warns : 0) + (part.do === 'lean' ? part.lasts : 0))) || boss.marks.some((m) => m.left > 0 || m.do === 'fire')) return;
+	const tired = ++boss.taken >= stage.tires && (!boss.within || isOut(s.fight));
 	Object.assign(boss, tired ? { doing: 'slumps', left: stage.slumps, taken: 0 } : { doing: 'rests', left: stage.rest });
+	if (boss.within && !tired) { goIn(s, boss, e); plan(s, boss, stage); }
 }
 /** What the first one of these in a fight is. */
 const lesson = (turn: Attack[]): Attack[] => turn.flatMap((part) => (part.do === 'fire' && part.first ? [{ ...part, at: 0, warns: part.first }] : []));
 /** On to its next stage: it stops whatever it was doing, and drinks what light there is. */
-function drink(s: Sim, boss: Boss, { dark, drops = 0 }: Stage): void {
-	const { fight } = s;
+function drink(s: Sim, boss: Boss, stage: Stage): void {
+	const { fight } = s, { dark, drops = 0, says } = stage;
 	Object.assign(boss, { doing: 'drinks', left: BETWEEN, turn: -1, taken: 0, marks: [] });
 	fight.pause = 0.15;
 	if (dark !== undefined) fight.dark = Math.max(fight.dark, dark);
 	for (let i = 0; i < drops; i++) fight.hearts.push({ x: boss.x + (i - (drops - 1) / 2) * 16, y: boss.y + 26, left: 14 });
 	say(s, { type: 'drink', x: boss.x, y: boss.y });
+	if (says) say(s, { type: 'voice', says, x: boss.x, y: boss.y });
+	if (boss.within) { goIn(s, boss, body(fight)!); plan(s, boss, stage); }
 }
 
 const DO: { [K in Attack['do']]: (s: Sim, boss: Boss, part: Extract<Attack, { do: K }>, to: Spot) => void } = {
-	strike({ fight }, boss, { warns, reach, ahead = 0 }, to) {
-		const p = fight.player, on = p.still > 0 || to.x !== p.x || to.y !== p.y ? 0 : ahead * SPEED.walk;
-		boss.marks.push({ do: 'strike', x: clamp(to.x + p.dx * on, WALL, fight.width - WALL), y: clamp(to.y + p.dy * on * SPEED.deep, fight.top + 4, fight.bottom), reach, left: warns, of: warns });
+	strike(s, boss, { warns, reach, ahead = 0, on: place }, to) {
+		const { fight } = s, p = fight.player, on = p.still > 0 || to.x !== p.x || to.y !== p.y ? 0 : ahead * SPEED.walk, at = place ? { x: boss.x + place[0] * onward(fight, boss), y: fight.top + place[1] } : { x: to.x + p.dx * on, y: to.y + p.dy * on * SPEED.deep }, x = clamp(at.x, WALL, fight.width - WALL);
+		boss.marks.push({ do: 'strike', x, y: clamp(at.y, fight.top + 4, fight.bottom), reach, left: warns, of: warns, ...(boss.within && { from: reaches(s, boss, x, warns) }) });
 	},
-	sweep({ fight }, boss, { warns, deep, speed, back }, to) {
+	sweep({ fight }, boss, { warns, deep, speed, back, down }, to) {
 		const right = to.x < fight.width / 2 !== !!back;
-		boss.marks.push({ do: 'sweep', x: right ? fight.width : 0, y: clamp(to.y, fight.top + deep / 2, fight.bottom - deep / 2), deep, speed: right ? -speed : speed, left: warns, of: warns });
+		boss.marks.push({ do: 'sweep', x: right ? fight.width : 0, y: clamp(down === undefined ? to.y : fight.top + down, fight.top + deep / 2, fight.bottom - deep / 2), deep, speed: right ? -speed : speed, left: warns, of: warns });
 	},
+	lean(s, boss, part) {
+		const { x, y } = lean(s, boss, part);
+		Object.assign(boss, { x });
+		say(s, { type: 'chime', x, y });
+	},
+	pour(s, boss, part) { pour(s, boss, part); },
 	fire(s, boss, { warns, burns }) {
 		boss.marks.push({ do: 'fire', x: boss.x, y: boss.y, burns, left: warns, of: warns });
 		say(s, { type: 'smolder', x: boss.x, y: boss.y });

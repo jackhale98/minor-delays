@@ -26,9 +26,9 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t, straight = (a:
 export type Blow = Exclude<Mark, { do: 'fire' }>;
 interface Job { mark: Blow; arm: number; after: number }
 /** What it does with an arm. Fire's drawn in fire.ts. */
-const blows = (boss: Boss | null): Blow[] => (boss?.marks ?? []).filter((m): m is Blow => m.do !== 'fire');
+export const blows = (boss: Boss | null): Blow[] => (boss?.marks ?? []).filter((m): m is Blow => m.do !== 'fire');
 /** How long an arm lies where it landed, and how long each takes to go back where it came from. */
-const PULLS = { lies: 0.1, strike: 0.4, sweep: 0.35 };
+export const PULLS = { lies: 0.1, strike: 0.4, sweep: 0.35 };
 /** How much of an arm that's coming down is in the room, from 0 to 1. */
 function landed({ mark: { left }, after }: Job): number {
 	const falls = left < LASTS.falls ? (1 - Math.max(0, left) / LASTS.falls) ** 1.6 : 0;
@@ -43,6 +43,40 @@ export function armFor(mark: Blow, arms: Arm[], x: number, busy: number[]): numb
 
 /** How far down a sweep is marked. There's more floor on screen than she can stand on, so the lowest one is marked right off the bottom, or it'd look as if there were a way under it. */
 export const under = ({ y, deep }: Extract<Mark, { do: 'sweep' }>, bottom: number): number => (y + deep / 2 >= bottom ? ROOM + 60 : y + deep / 2);
+
+/** What's about to be hit, on the floor. It fills as the moment comes, and goes white when it's too late to change your mind. */
+export function marks(g: Canvas, palette: Palette, { boss, width, bottom, time }: Fight, calm: boolean): void {
+	for (const m of blows(boss)) {
+		const part = clamp(1 - m.left / m.of, 0, 1), now = m.left < 0.2, color = now ? '#ffffff' : palette.a!;
+		if (m.do === 'strike') {
+			if (m.left <= 0) continue;
+			g.globalAlpha = 0.3;
+			oval(g, palette.o!, m.x, m.y, m.reach, m.reach * FLAT);
+			g.globalAlpha = 0.55;
+			oval(g, palette.a!, m.x, m.y, m.reach * part, m.reach * FLAT * part);
+			g.globalAlpha = 1;
+			for (const more of [0, 1]) ring(g, color, m.x, m.y, m.reach - more, m.reach * FLAT - more);
+			continue;
+		}
+		const way = Math.sign(m.speed), top = m.y - m.deep / 2, end = under(m, bottom), from = m.left > 0 ? 0 : way > 0 ? m.x : 0, to = m.left > 0 ? width : way > 0 ? width : m.x;
+		g.globalAlpha = 0.22 + part * 0.16;
+		block(g, palette.o!, from, top, to - from, end - top);
+		g.globalAlpha = 1;
+		for (const y of [top, end - 1]) block(g, color, from, y, to - from, 1);
+		// Which way it's coming.
+		const off = calm ? 0 : Math.floor(time * 90) % 40;
+		for (let x = (way > 0 ? off : 40 - off) - 40; x < width; x += 40) if (x > from && x < to) for (let i = 0; i < 5; i++) for (const up of [-1, 1]) block(g, color, x - way * i * 2, m.y + up * i * 2, 2, 2);
+	}
+}
+/** One lying along the floor. Its end is hooked across the whole of what's marked, and that's what hits. */
+export function over(m: Extract<Mark, { do: 'sweep' }>, after: number, thick: number, screen: Window, room: number): Spot[] {
+	if (m.left > 0) return [];
+	const way = Math.sign(m.speed), { x, width } = screen, start = way > 0 ? Math.min(0, x) - 30 : Math.max(room, x + width) + 30, r = thick / 2 + 1, back = m.y - m.deep / 2 + r, near = m.y + m.deep / 2 - r;
+	// On the way back it's only the end of an arm, and it hits nothing.
+	if (after) return walk([straight({ x: start, y: back }, { x: mix(m.x, start, (after / PULLS.sweep) ** 1.5), y: back })]);
+	const neck = { x: m.x - way * 26, y: back }, turn = { x: m.x, y: m.y };
+	return walk([straight({ x: start, y: back }, neck), [neck, { x: m.x - way * 10, y: back }, { x: m.x, y: back + 2 }, turn], [turn, { x: m.x, y: near - 2 }, { x: m.x - way * 6, y: near }, { x: m.x - way * 15, y: near }]]);
+}
 
 export class Looming {
 	readonly #dim: HTMLCanvasElement; readonly #bright: HTMLCanvasElement;
@@ -156,35 +190,11 @@ export class Looming {
 	/** Where she is, for its eyes, and what's on screen. */
 	at = { x: 0, y: 0 }; screen: Window = { x: 0, y: 0, width: 1, height: 1 };
 
-	/** What's about to be hit, on the floor. It fills as the moment comes, and goes white when it's too late to change your mind. */
-	marks({ boss, width, bottom, time }: Fight): void {
-		const { g, palette } = this;
-		for (const m of blows(boss)) {
-			const part = clamp(1 - m.left / m.of, 0, 1), now = m.left < 0.2, color = now ? '#ffffff' : palette.a!;
-			if (m.do === 'strike') {
-				if (m.left <= 0) continue;
-				g.globalAlpha = 0.3;
-				oval(g, palette.o!, m.x, m.y, m.reach, m.reach * FLAT);
-				g.globalAlpha = 0.55;
-				oval(g, palette.a!, m.x, m.y, m.reach * part, m.reach * FLAT * part);
-				g.globalAlpha = 1;
-				for (const more of [0, 1]) ring(g, color, m.x, m.y, m.reach - more, m.reach * FLAT - more);
-				continue;
-			}
-			const way = Math.sign(m.speed), top = m.y - m.deep / 2, end = under(m, bottom), from = m.left > 0 ? 0 : way > 0 ? m.x : 0, to = m.left > 0 ? width : way > 0 ? width : m.x;
-			g.globalAlpha = 0.22 + part * 0.16;
-			block(g, palette.o!, from, top, to - from, end - top);
-			g.globalAlpha = 1;
-			for (const y of [top, end - 1]) block(g, color, from, y, to - from, 1);
-			// Which way it's coming.
-			const off = this.calm ? 0 : Math.floor(time * 90) % 40;
-			for (let x = (way > 0 ? off : 40 - off) - 40; x < width; x += 40) if (x > from && x < to) for (let i = 0; i < 5; i++) for (const up of [-1, 1]) block(g, color, x - way * i * 2, m.y + up * i * 2, 2, 2);
-		}
-	}
+	marks(fight: Fight): void { marks(this.g, this.palette, fight, this.calm); }
 	/** The arms that have come back into the room to hit something, each with how far down the floor it lies. She's always in front of them, so she's never lost behind one. */
 	arms({ player }: Fight): [number, () => void][] {
 		return this.#jobs.flatMap((j): [number, () => void][] => {
-			const { thick } = this.#arms[j.arm]!, spots = j.mark.do === 'strike' ? this.#down(j, j.mark) : this.#over(j, j.mark);
+			const { thick } = this.#arms[j.arm]!, spots = j.mark.do === 'strike' ? this.#down(j, j.mark) : over(j.mark, j.after, thick, this.screen, this.#room);
 			return spots.length ? [[Math.min(j.mark.y, player.y - 0.01), () => { this.#stroke(spots, thick * THIN, thick); this.#print(); }]] : [];
 		});
 	}
@@ -192,15 +202,6 @@ export class Looming {
 	#down(j: Job, { x, y }: Mark): Spot[] {
 		const arm = this.#arms[j.arm]!, exit = this.#at.x + arm.at, from = { x: arm.off === 'top' ? mix(exit, x, 0.6) : x - 40, y: Math.min(0, this.screen.y) - 20 }, way = Math.sign(x - from.x) || 1, down = (t: number) => mix(from.y, y, t);
 		return walk([[from, { x: mix(from.x, x, 0.5), y: down(0.35) }, { x: x - way * 10, y: down(0.7) }, { x: x - way * 6, y: y - 9 }], [{ x: x - way * 6, y: y - 9 }, { x: x - way * 4, y: y + 3 }, { x: x + way * 2, y: y + 1 }, { x: x + way * 15, y: y - 1 }]], landed(j));
-	}
-	/** One lying along the floor. Its end is hooked across the whole of what's marked, and that's what hits. */
-	#over(j: Job, m: Extract<Mark, { do: 'sweep' }>): Spot[] {
-		if (m.left > 0) return [];
-		const way = Math.sign(m.speed), { x, width } = this.screen, start = way > 0 ? Math.min(0, x) - 30 : Math.max(this.#room, x + width) + 30, r = this.#arms[j.arm]!.thick / 2 + 1, back = m.y - m.deep / 2 + r, near = m.y + m.deep / 2 - r;
-		// On the way back it's only the end of an arm, and it hits nothing.
-		if (j.after) return walk([straight({ x: start, y: back }, { x: mix(m.x, start, (j.after / PULLS.sweep) ** 1.5), y: back })]);
-		const neck = { x: m.x - way * 26, y: back }, turn = { x: m.x, y: m.y };
-		return walk([straight({ x: start, y: back }, neck), [neck, { x: m.x - way * 10, y: back }, { x: m.x, y: back + 2 }, turn], [turn, { x: m.x, y: near - 2 }, { x: m.x - way * 6, y: near }, { x: m.x - way * 15, y: near }]]);
 	}
 	/** Draws an arm where it is in the room. */
 	#stroke(spots: Spot[], thick: number, thin: number, tip = 0): void {

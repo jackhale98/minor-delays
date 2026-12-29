@@ -1,0 +1,229 @@
+import type { Art } from '../art/check.ts';
+import type { Frame } from '../art/grids.ts';
+import { compose } from '../art/places.ts';
+import { body } from '../rules/boss.ts';
+import type { Behavior, FightContent, Inside, Leaves } from '../rules/content.ts';
+import { clamp } from '../rules/hits.ts';
+import { isOut, LEANS, outOf } from '../rules/inside.ts';
+import type { Boss, Fight, Mark } from '../rules/state.ts';
+import { Ink, walk, type Window } from './arms.ts';
+import { blows, type Blow, marks, over, PULLS } from './boss.ts';
+import { block, type Canvas } from './paint.ts';
+import { picture } from './rooms.ts';
+import { glow } from './sprites.ts';
+import { DEAD, EMPTY, type TrainId, Trains } from './trains.ts';
+
+// A boss that's inside a train. Until it leans out of a door there's nothing of it to see but its eyes at one window and the rest of it
+// going by behind the others. Its drawings are in its room's folder, in boss.txt, by the names below. The owner approved three pictures of
+// it on Dec 29, 2026, and everything stands where it does in those.
+
+type Spot = { x: number; y: number };
+/** Where its drawings go, from the middle of a door or a window, or for the whole of it from the middle of the room, and how far down the floor it is. */
+const AT = { lean: { x: -88, y: 12, depth: 96 }, whole: { x: -166, y: -10, depth: 100 }, wholeEyes: -150, window: { x: -18, y: 16, w: 36, h: 17 }, door: { x: -17, w: 34, h: 58 } };
+/** A leaf of a door, inside its frame, and the strip of lamp over it. */
+const LEAF = { in: 2, top: 16, wide: 15, tall: 41 }, LAMP = { half: 5, top: 13, tall: 2 };
+/** Its arms: how thick, how high it holds a hand it's about to bring down, how long before it lands that starts, and how long it lies there. */
+const ARMS = { thick: 21, thin: 17, high: 12, falls: 0.15, lies: 0.32, pulls: 0.45 };
+/** Its hand: where the wrist is, and how far below what it hits its longest claw comes. */
+const HAND = { x: 35, claws: 13 };
+/** Seconds: a door sliding, what's left of it going back in once it's dead, a car's lights coming on after the one before, and how long they flicker. */
+const LASTS = { slides: 0.22, sinks: 1.3, apart: 0.5, flickers: 0.35, shuts: 0.7 };
+const COILS = ['a', 'b', 'c'];
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+interface Job { mark: Blow; after: number }
+
+export class Aboard {
+	readonly #its: Extract<Behavior, { do: 'boss' }>; readonly #inside: Inside; readonly #leaves: Leaves | undefined;
+	readonly #trains: Trains; readonly #dead: TrainId; readonly #lit: TrainId;
+	readonly #pieces = new Map<string, HTMLCanvasElement>(); readonly #sheet: Record<string, Frame>;
+	/** The doors that are in the room, how far open each one is, and how many of them there are light to see by. */
+	readonly #out: number[]; readonly #open = new Map<number, number>();
+	#jobs: Job[] = []; #ink: Ink | null = null; #colors: string[];
+	/** Where its eyes are along the train, how far out it is, and where it last was. */
+	#eyes: number; #far = 0; #last: { x: number; wide: number } | null = null;
+	#hurt = 0;
+	/** Where she is, for its eyes, and what's on screen. */
+	at = { x: 0, y: 0 }; screen: Window = { x: 0, y: 0, width: 1, height: 1 };
+	constructor(private g: Canvas, private art: Art, content: FightContent, private boss: Boss, { theme, line, color, width }: { theme: string; line: string; color: string; width: number }, private calm: boolean) {
+		this.#its = content.enemies[boss.kind]!.behavior as Extract<Behavior, { do: 'boss' }>;
+		this.#inside = this.#its.inside!;
+		this.#leaves = this.#its.leaves;
+		this.#sheet = art.places[theme]!;
+		this.#colors = ['k', 'd', 'p'].map((c) => art.palette[c]!);
+		this.#out = outOf(this.#inside, { width });
+		this.#trains = new Trains(art, content, line, color, width, this.#out);
+		const { cars } = this.#inside, who = (load: string): TrainId => ({ trip: 't0', direction: 0, cars, loads: cars.map(() => load), station: 12 });
+		this.#dead = who(DEAD);
+		this.#lit = who(EMPTY);
+		this.#eyes = this.#inside.windows[boss.within!.window]!;
+		this.#trains.draw(g, this.#dead, 0, 0, 0, width);
+	}
+	#piece(name: string): HTMLCanvasElement {
+		const made = this.#pieces.get(name);
+		if (made) return made;
+		const { rows } = this.#sheet[name]!, [image] = picture(compose(this.#sheet, { width: rows[0]!.length, floor: [], bays: [[name]] }, this.art.palette, this.art.shades, true, rows.length, rows.length));
+		this.#pieces.set(name, image);
+		return image;
+	}
+
+	get dying(): boolean { return false; }
+	readonly gloom = 0;
+	/** The train while it's still here, for its light. */
+	get train(): { who: TrainId; x: number; doors: number } | null { return this.#gone > (this.#leaves?.lights ?? Infinity) + this.#carsOn ? { who: this.#lit, x: this.#away, doors: this.#shut } : null; }
+	get trains(): Trains { return this.#trains; }
+	/** Seconds since it died. */
+	get #gone(): number { return this.boss.gone ?? 0; }
+	/** Until all of its cars' lights are on. */
+	get #carsOn(): number { return LASTS.apart * 2 + LASTS.flickers; }
+	/** How far the train has gone, and how far open its doors are. */
+	get #away(): number { const { goes, gone } = this.#leaves ?? { goes: 0, gone: 1 }, t = clamp((this.#gone - goes) / (gone - goes), 0, 1); return -Math.round((this.#trains.reach(this.#lit).behind + this.#trains.pitch + 60) * t * t); }
+	get #shut(): number { return this.#leaves ? 1 - clamp((this.#gone - this.#leaves.shuts) / LASTS.shuts, 0, 1) : 0; }
+	#stage() { return this.#its.stages[this.boss.stage]!; }
+
+	step(fight: Fight, dt: number): void {
+		const { boss } = this, { out, window, ajar } = boss.within!, there = body(fight), wide = out && out.opens <= 0 ? out.wide : 0;
+		const at = this.#inside.windows[window]!, fast = 90 / this.#inside.paces * 0.75 * dt;
+		this.#eyes = Math.abs(at - this.#eyes) < fast ? at : this.#eyes + Math.sign(at - this.#eyes) * fast;
+		for (const x of this.#inside.doors) {
+			const open = ajar.some((d) => d.x === x) || (!!out && out.opens <= 0 && (out.wide ? this.#out.includes(x) : out.x === x)), now = this.#open.get(x) ?? 0;
+			this.#open.set(x, clamp(now + (open ? dt : -dt) / LASTS.slides, 0, 1));
+		}
+		if (out && out.opens <= 0) this.#last = { x: out.x, wide };
+		this.#far = clamp(this.#far + (isOut(fight) && there ? dt / LEANS : -dt / (there ? 0.2 : LASTS.sinks)), 0, 1);
+		const all = blows(boss);
+		for (const j of this.#jobs) if (!all.includes(j.mark)) j.after += dt;
+		this.#jobs = this.#jobs.filter((j) => j.after < (j.mark.do === 'strike' ? ARMS.lies + ARMS.pulls : PULLS.sweep));
+		for (const mark of all) if (!this.#jobs.some((j) => j.mark === mark)) this.#jobs.push({ mark, after: 0 });
+		if (this.#gone > 0) this.#trains.prepare(this.#lit);
+		if (this.#hurt > 0) this.#hurt -= dt;
+	}
+
+	/** How far each half of the train is off the level. */
+	#rock(time: number): number {
+		const { rocks = 0 } = this.#stage(), quiet = 1 - clamp(this.#gone / 1.2, 0, 1);
+		return this.calm ? 0 : Math.round(rocks * Math.sin(time * 2.4) * quiet) + (this.boss.doing === 'drinks' ? Math.round(Math.sin(time * 40)) : 0);
+	}
+	#clipped(x: number, y: number, w: number, h: number, draw: () => void): void { const { g } = this; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); draw(); g.restore(); }
+
+	/** The train, and whatever of it can be seen through the glass. */
+	draw(fight: Fight, _: number, struck: boolean): void {
+		const { g, boss, screen } = this, { width, time } = fight, middle = width / 2, rock = this.#rock(time), { out } = boss.within!;
+		if (struck) this.#hurt = 0.06;
+		if (this.#leaves && this.#gone > this.#leaves.lights) this.#lights(width);
+		const all = this.#leaves && this.#gone > this.#leaves.lights + this.#carsOn;
+		if (!all) for (const [from, wide, y] of [[screen.x - 8, middle - screen.x + 8, -rock], [middle, screen.x + screen.width - middle + 8, rock]] as const) this.#clipped(from, -60, wide, 60 + 66, () => {
+			if (this.#gone > (this.#leaves?.lights ?? Infinity)) return;
+			g.translate(0, y);
+			this.#trains.draw(g, this.#dead, 0, 0, from, from + wide);
+			this.#windows(time);
+			for (const x of this.#inside.doors) this.#door(x, this.#open.get(x) ?? 0, !!out && out.opens > 0 && (out.wide ? this.#out.includes(x) : out.x === x) ? out.opens : null, time);
+		});
+	}
+	/** The lights come on, a car at a time, and then it's a train like any other. */
+	#lights(width: number): void {
+		const { g, screen } = this, since = this.#gone - this.#leaves!.lights, x = this.#away, right = screen.x + screen.width, seam = width / 2;
+		if (since > this.#carsOn) return this.#trains.draw(g, this.#lit, x, this.#shut, screen.x, right);
+		for (const [i, [from, to]] of ([[seam, right], [screen.x, seam]] as const).entries()) {
+			const on = since - i * LASTS.apart, lit = on > LASTS.flickers || (on > 0 && !this.calm && Math.floor(on * 22) % 3 === 0);
+			this.#clipped(from, 0, to - from, 66, () => { this.#trains.draw(g, lit ? this.#lit : this.#dead, 0, 1, from, to); if (!lit) for (const d of this.#inside.doors) if (!(this.#open.get(d) ?? 0)) this.#door(d, 0, null, 0); });
+		}
+	}
+	/** Its eyes at one window, or on their way to the next, and the rest of it behind the others. */
+	#windows(time: number): void {
+		const { g, boss } = this, { windows } = this.#inside, { x, y, w, h } = AT.window, away = isOut({ boss }), full = boss.wakes !== null && !this.#gone, near = boss.stage ? Infinity : 110;
+		if (this.#gone) return;
+		windows.forEach((at, i) => {
+			const coil = full && Math.abs(at - this.#eyes) < near && (away || Math.abs(at - this.#eyes) >= w);
+			if (coil) g.drawImage(this.#piece(`window-coil-${COILS[(i * 2 + (this.calm ? 0 : Math.floor(time * 2.5 + i * 0.6))) % 3]}`), at + x, y);
+			if (!away && Math.abs(at - this.#eyes) < w) this.#clipped(at + x, y, w, h, () => g.drawImage(this.#piece('window-face'), Math.round(this.#eyes) + x, y));
+		});
+	}
+	/** One pair of its doors. When they're about to open, the lamps over them are on, and there's light round the edges. */
+	#door(x: number, open: number, soon: number | null, time: number): void {
+		const { g } = this, { palette } = this.art, left = x + AT.door.x, image = this.#piece('door-dead'), gone = Math.round(LEAF.wide * open), shows = LEAF.wide - gone, a = left + LEAF.in, b = a + LEAF.wide;
+		if (!gone) g.drawImage(image, left, 0);
+		else {
+			g.drawImage(image, 0, 0, AT.door.w, LEAF.top, left, 0, AT.door.w, LEAF.top);
+			block(g, '#04161b', a, LEAF.top, LEAF.wide * 2, LEAF.tall);
+			for (const to of [left, left + AT.door.w - LEAF.in]) block(g, palette.Y!, to, LEAF.top, LEAF.in, LEAF.tall);
+			block(g, palette.Y!, left, LEAF.top + LEAF.tall, AT.door.w, 1);
+			if (shows) { g.drawImage(image, LEAF.in + gone, LEAF.top, shows, LEAF.tall, a, LEAF.top, shows, LEAF.tall); g.drawImage(image, LEAF.in + LEAF.wide, LEAF.top, shows, LEAF.tall, b + gone, LEAF.top, shows, LEAF.tall); }
+		}
+		if (soon === null && !open) return;
+		const on = soon === null || this.calm || Math.floor(time * 8) % 2 === 0;
+		block(g, on ? palette.w! : palette.a!, x - LAMP.half, LAMP.top, LAMP.half * 2, LAMP.tall);
+		if (soon === null) return;
+		for (const at of [left, left + AT.door.w - 1]) block(g, on ? palette.y! : palette.a!, at, LEAF.top, 1, LEAF.tall);
+		block(g, on ? palette.y! : palette.a!, x - 1, LEAF.top, 2, LEAF.tall);
+	}
+
+	marks(fight: Fight): void { marks(this.g, this.art.palette, fight, this.calm); }
+
+	/** What's out on the platform: its head, and its arms. She's always in front of them, so she's never lost behind one. */
+	arms(fight: Fight): [number, () => void][] {
+		const { player } = fight, near = (y: number) => Math.min(y, player.y - 0.01), all: [number, () => void][] = [];
+		if (this.#far > 0 && this.#last) all.push([near(this.#last.wide ? AT.whole.depth : AT.lean.depth), () => this.#leaning(fight)]);
+		for (const j of this.#jobs) if (j.mark.do === 'strike') all.push([near(j.mark.y), () => this.#strikes(j, j.mark as Extract<Mark, { do: 'strike' }>)]);
+			else { const m = j.mark; all.push([near(m.y), () => { this.#stroke(over(m, j.after, ARMS.thick, this.screen, fight.width), ARMS.thin, ARMS.thick); this.#print(); }]); }
+		return all;
+	}
+	/** It leans out of a door, or in the end out of all of them. */
+	#leaning(fight: Fight): void {
+		const { g, boss, calm } = this, { x, wide } = this.#last!, far = 1 - (1 - this.#far) ** 2, tired = boss.doing === 'slumps', dead = this.#gone > 0, bob = calm ? 0 : Math.round(Math.sin(fight.time * (tired ? 1.6 : 2.6)) * (tired ? 1.5 : 1)) + (tired ? 3 : 0);
+		const { x: dx, y } = wide ? AT.whole : AT.lean, name = wide ? 'whole-of-it' : 'lean', image = this.#piece(name), left = x + dx, up = Math.round((1 - far) * (wide ? 70 : 46)), top = y + bob - up, half = mix(16, image.width / 2 + 2, far);
+		const draw = () => {
+			g.drawImage(image, left, top);
+			if (this.#hurt > 0 && !dead) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.45; g.drawImage(image, left, top); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+			if (dead ? this.#gone > 0.5 : tired && !calm && Math.floor(fight.time * 1.4) % 5 === 0) return;
+			g.drawImage(this.#piece(wide ? 'whole-eyes' : 'lean-eyes'), wide ? x + AT.wholeEyes : left, top);
+		};
+		// Out of the doors first, and then over the train.
+		if (far < 1) for (const d of wide ? this.#out : [x]) this.#clipped(wide && far > 0.4 ? x - half : d - half, AT.door.x + 30, (wide && far > 0.4 ? half : half) * 2, 200, draw); else draw();
+	}
+	/** An arm out of a door, up, over and down. It holds its hand over the mark, brings it down, and takes it back. */
+	#strikes({ after }: Job, m: Extract<Mark, { do: 'strike' }>): void {
+		const from = m.from ?? m.x, rises = clamp((m.of - m.left) / 0.45, 0, 1), falls = m.left < ARMS.falls ? (1 - Math.max(0, m.left) / ARMS.falls) ** 2 : 0, back = clamp((after - ARMS.lies) / ARMS.pulls, 0, 1), out = rises * (1 - back), image = this.#piece('hand-wide');
+		const low = m.y + HAND.claws - image.height, hand = { x: mix(from, m.x, Math.min(1, out * 1.3)), y: mix(mix(34, ARMS.high - image.height * 0.55, out), low, falls * (1 - back)) + (falls || this.calm ? 0 : Math.round(Math.random() * 2 - 1) * (m.left < 0.4 ? 1 : 0)) }, way = Math.sign(hand.x - from) || 1, top = -34 * out + 8;
+		if (out < 0.05) return;
+		const start = { x: from, y: 46 }, crest = { x: mix(from, hand.x, 0.5), y: top };
+		this.#stroke(walk([[start, { x: from + way * 4, y: 14 }, { x: mix(from, hand.x, 0.12), y: top }, crest], [crest, { x: mix(from, hand.x, 0.86), y: top }, { x: hand.x, y: mix(top, hand.y, 0.4) }, { x: hand.x, y: hand.y + 6 }]]), ARMS.thick, ARMS.thin);
+		this.#print();
+		this.g.drawImage(image, Math.round(hand.x) - HAND.x, Math.round(hand.y));
+	}
+	#stroke(spots: Spot[], thick: number, thin: number): void {
+		const { x, y, width, height } = this.screen;
+		if (this.#ink?.width !== width || this.#ink.height !== height) this.#ink = new Ink(width, height);
+		this.#ink.arm(spots.map((s) => ({ x: s.x - x, y: s.y - y })), thick, thin);
+	}
+	#print(): void { this.#ink?.onto(this.g, this.screen.x, this.screen.y, this.#colors); }
+
+	/** After the dark: its eyes, wherever they are, and the lamps over the doors. */
+	glowing({ time }: Fight): void {
+		const { g, boss } = this, { palette } = this.art, { out } = boss.within!, { x, y, w, h } = AT.window;
+		if (this.#gone) return;
+		if (!isOut({ boss })) this.#clipped(this.screen.x, -60, this.screen.width, 126, () => { for (const at of this.#inside.windows) if (Math.abs(at - this.#eyes) < w) this.#clipped(at + x, y, w, h, () => g.drawImage(this.#piece('window-eyes'), Math.round(this.#eyes) + x, y + (this.#eyes < 230 ? -1 : 1) * this.#rock(time))); });
+		if (!out || out.opens <= 0) return;
+		g.globalCompositeOperation = 'lighter';
+		g.globalAlpha = this.calm ? 0.5 : 0.35 + 0.25 * (Math.floor(time * 8) % 2);
+		for (const d of out.wide ? this.#out : [out.x]) g.drawImage(glow(palette.a!, 44), d - 44, 30 - 44);
+		g.globalAlpha = 1;
+		g.globalCompositeOperation = 'source-over';
+	}
+	/** Holes in the dark: a spot, and how far. */
+	lights(fight: Fight): [number, number, number][] {
+		const { boss } = this, { out } = boss.within!, holes: [number, number, number][] = [], far = this.#far;
+		if (far > 0 && this.#last) {
+			const { x, wide } = this.#last;
+			if (wide) holes.push([x, 56, 110 * far], [x - 106, 60, 56 * far], [x + 58, 116, 60 * far], [x + 93, 40, 50 * far], [x - 126, 100, 44 * far], [x + 162, 60, 54 * far], [x - 190, 50, 40 * far]);
+			else holes.push([x, 60, 84 * far], [x + 49, 90, 40 * far], [x - 59, 90, 44 * far]);
+		}
+		if (out && out.opens > 0) for (const d of out.wide ? this.#out : [out.x]) holes.push([d, 40, 46]);
+		for (const { x } of boss.within!.ajar) holes.push([x, 30, 46]);
+		for (const m of blows(boss)) if (m.do === 'strike') holes.push([m.x, m.y, m.reach + 10]); else for (let i = 0; i < fight.width; i += 34) holes.push([i, m.y, m.deep]);
+		for (const { mark: m, after } of this.#jobs) if (m.do === 'strike' && (m.left < ARMS.falls || after)) holes.push([m.x, m.y - 30, 44], [m.x, 50, 40]);
+		// The train's own light, on the floor in front of it. It goes along with it.
+		if (this.train) for (const at of this.#inside.windows) for (const car of [-1, 0, 1, 2, 3]) { const x = at + this.#away + car * this.#trains.pitch; if (x > -80 && x < fight.width + 80) holes.push([x, 60, 62], [x, 104, 44]); }
+		return holes;
+	}
+}

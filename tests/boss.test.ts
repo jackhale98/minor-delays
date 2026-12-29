@@ -171,7 +171,7 @@ describe('fighting it', () => {
 		s.step({ ...STILL, overhead: true });
 		expect(f(s).boss).toMatchObject({ doing: 'feeds' });
 		f(s).player.safe = 1e6;
-		for (let i = 0; i < 60 * (IT.feeds - 0.2); i++) { s.step(STILL); expect(f(s).boss!.marks.filter((m) => m.left > 0)).toEqual([]); }
+		for (let i = 0; i < 60 * (IT.feeds! - 0.2); i++) { s.step(STILL); expect(f(s).boss!.marks.filter((m) => m.left > 0)).toEqual([]); }
 	});
 	test('it says when it\'s on to its next stage, and leaves something for her', () => {
 		const s = up();

@@ -32,6 +32,8 @@ export const twistsIn = ({ twists, enemies }: FightContent, art: Art, kind: stri
 
 /** For testing: the content with the bosses that aren't in the game yet. */
 export const withBosses = (content: FightContent): FightContent => ({ ...content, enemies: Object.fromEntries(Object.entries(content.enemies).map(([id, e]) => [id, e.behavior.do === 'boss' ? { ...e, hidden: false } : e])) });
+/** For testing: a boss that holds a room at home, by itself. The room it's in is all there is of home, and it's hers once it's won. */
+export const holding = (content: FightContent, room: string): FightContent => ({ ...withBosses(content), rooms: Object.fromEntries(Object.entries(content.rooms).map(([id, r]) => [id, r.kind === 'home' ? { ...r, hidden: r.before !== room } : r])) });
 /** About as many powers as someone has by the time she's back for the end of a place. */
 const POWERS = 5;
 /** For testing: straight from the platform to the end of the place off it, with a few powers and each of its nests one hit from gone. */

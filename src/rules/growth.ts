@@ -61,7 +61,7 @@ const LINE = 0.28;
 /** Ten fifths are two, and not a hair less. */
 const hundredths = (n: number) => Math.round(n * 100) / 100;
 /** How full the room is. A small one doesn't take up a whole place. */
-const crowd = (s: Sim, of: readonly { kind: string; more?: number }[]) => hundredths(of.reduce((sum, { kind, more = 0 }) => sum + (s.content.enemies[kind]!.counts ?? 1) * (1 + more), 0));
+export const crowd = (s: Sim, of: readonly { kind: string; more?: number }[]) => hundredths(of.reduce((sum, { kind, more = 0 }) => sum + (s.content.enemies[kind]!.counts ?? 1) * (1 + more), 0));
 
 /** Whether there's room for more to turn up, if this many more than usual would do. */
 const roomy = (s: Sim, over = 0) => crowd(s, [...s.fight.growth, ...s.fight.coming]) < 9 + over + farOut(s) * s.content.shifts.far.crowd;
@@ -265,14 +265,15 @@ function heldUp(s: Sim, e: Growth, [x, y]: Step, dt: number, to: { x: number; y:
 export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	const { fight } = s, p = fight.player, { size, behavior, rooted, harmless } = s.content.enemies[e.kind]!;
 	e.phase += dt;
-	if (e.rusting > 0) {
+	const away = aloft(s, e);
+	if (e.rusting > 0 && !(away && rooted)) {
 		e.rusting -= dt;
 		e.health -= e.rust * dt;
 		if (e.health <= 0) return die(s, e);
 	}
 	if (e.asleep) { if (apart(e, p) < noise(s, push)) wake(s, e); return; }
 	if (e.twist) twistStep(s, e, dt);
-	if (aloft(s, e)) return overhead(s, e, dt);
+	if (away && !rooted) return overhead(s, e, dt);
 	const rushing = behavior.do === 'lunge' && e.stage === 2, slow = Math.exp(-(rushing ? 0.6 : 6) * dt);
 	e.x += e.vx * dt;
 	e.y += e.vy * dt;

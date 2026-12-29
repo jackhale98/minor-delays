@@ -59,7 +59,7 @@ export class Monsters {
 	}
 	#does(e: { kind: string }): Behavior { return this.content.enemies[e.kind]!.behavior; }
 	/** Up out of reach, so it's drawn in here. */
-	hangs(e: Growth): boolean { return aloft({ content: this.content }, e); }
+	hangs(e: Growth): boolean { return this.content.enemies[e.kind]!.behavior.do === 'hang' && aloft({ content: this.content }, e); }
 
 	/** The side doors, with their two halves apart as far as they've got, and whoever has just gone out or is on the way in. `beyond` draws what's outside, over this much of the room. */
 	doors(fight: Fight, { image: room, from }: Pick<Painted, 'image' | 'from'>, beyond: (x: number, y: number, wide: number, high: number) => void = () => {}): void {

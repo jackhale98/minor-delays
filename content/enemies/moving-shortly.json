@@ -1,0 +1,99 @@
+{
+  "name": "Moving Shortly",
+  "health": 420,
+  "size": 26,
+  "drops": 0,
+  "hidden": true,
+  "rooted": true,
+  "harmless": true,
+  "steady": true,
+  "plain": true,
+  "behavior": {
+    "do": "boss",
+    "wakes": 2.6,
+    "says": "We will be moving shortly.",
+    "inside": { "cars": ["1424", "1425", "1482", "1483", "1458", "1459"], "doors": [-3, 137, 323, 463], "windows": [42, 92, 193, 267, 368, 418], "waits": 3, "paces": 0.3, "near": 100 },
+    "leaves": { "lights": 2, "chime": 4.2, "says": "Next stop, Downtown Crossing.", "shuts": 5.6, "goes": 7, "gone": 13.5 },
+    "stages": [
+      {
+        "from": 1, "rest": 1.8, "tires": 3, "slumps": 2.6,
+        "turns": [
+          [
+            { "do": "lean", "at": 0, "warns": 1.3, "lasts": 3.4 },
+            { "do": "strike", "at": 0.3, "warns": 1.3, "reach": 30, "on": [122, 44] },
+            { "do": "strike", "at": 0.6, "warns": 1.3, "reach": 30, "on": [150, 82] },
+            { "do": "strike", "at": 1.7, "warns": 1.2, "reach": 30, "on": [106, 70] },
+            { "do": "strike", "at": 2.6, "warns": 1.2, "reach": 30, "on": [-62, 66] },
+            { "do": "strike", "at": 3.1, "warns": 1.2, "reach": 30, "on": [110, 48] }
+          ],
+          [
+            { "do": "lean", "at": 0, "warns": 1.3, "lasts": 3.4 },
+            { "do": "strike", "at": 0.3, "warns": 1.3, "reach": 32, "on": [2, 62] },
+            { "do": "strike", "at": 0.6, "warns": 1.3, "reach": 32, "on": [54, 82] },
+            { "do": "strike", "at": 1.8, "warns": 1.2, "reach": 32, "on": [36, 52] },
+            { "do": "strike", "at": 2.4, "warns": 1.2, "reach": 32, "on": [180, 72] },
+            { "do": "strike", "at": 3.1, "warns": 1.2, "reach": 32, "on": [44, 80] }
+          ]
+        ]
+      },
+      {
+        "from": 0.67, "rest": 1.6, "tires": 3, "slumps": 2.6, "dark": 0.58, "drops": 2, "picks": 1,
+        "turns": [
+          [
+            { "do": "lean", "at": 0, "warns": 1.2, "lasts": 3.7 },
+            { "do": "strike", "at": 0.2, "warns": 1.2, "reach": 32, "on": [112, 50] },
+            { "do": "strike", "at": 0.5, "warns": 1.2, "reach": 32, "on": [140, 84] },
+            { "do": "strike", "at": 2, "warns": 1.05, "reach": 32 },
+            { "do": "strike", "at": 3.5, "warns": 1.05, "reach": 32 }
+          ],
+          [
+            { "do": "lean", "at": 0, "warns": 1.2, "lasts": 3.6 },
+            { "do": "pour", "at": 0.6, "kinds": ["crawler", "small-fry"], "most": 4 },
+            { "do": "sweep", "at": 0.7, "warns": 1.1, "deep": 44, "speed": 340, "down": 82 },
+            { "do": "strike", "at": 2.6, "warns": 1.05, "reach": 32 }
+          ],
+          [
+            { "do": "lean", "at": 0, "warns": 1.2, "lasts": 3.6 },
+            { "do": "strike", "at": 0.2, "warns": 1.2, "reach": 32, "on": [0, 62] },
+            { "do": "strike", "at": 0.45, "warns": 1.2, "reach": 32, "on": [58, 80] },
+            { "do": "pour", "at": 1, "kinds": ["crawler", "crawler"], "most": 4 },
+            { "do": "strike", "at": 2, "warns": 1.05, "reach": 32, "on": [30, 56] },
+            { "do": "strike", "at": 3, "warns": 1.05, "reach": 32 }
+          ]
+        ]
+      },
+      {
+        "from": 0.34, "rest": 1.4, "tires": 2, "slumps": 2.4, "dark": 0.66, "drops": 2, "picks": 1, "rocks": 3,
+        "says": "Thank you for your patience.",
+        "turns": [
+          [
+            { "do": "lean", "at": 0, "warns": 1.2, "lasts": 5.4, "wide": 72 },
+            { "do": "strike", "at": 0.2, "warns": 1.2, "reach": 34, "on": [96, 74] },
+            { "do": "strike", "at": 0.5, "warns": 1.2, "reach": 34, "on": [-96, 74] },
+            { "do": "strike", "at": 1.9, "warns": 1, "reach": 32 },
+            { "do": "strike", "at": 2.7, "warns": 1, "reach": 32, "ahead": 0.5 },
+            { "do": "strike", "at": 4.2, "warns": 1, "reach": 32 },
+            { "do": "strike", "at": 5, "warns": 1, "reach": 32, "ahead": 0.5 }
+          ],
+          [
+            { "do": "lean", "at": 0, "warns": 1.2, "lasts": 5.4, "wide": 72 },
+            { "do": "pour", "at": 0.3, "kinds": ["small-fry"], "most": 3 },
+            { "do": "sweep", "at": 0.5, "warns": 1.1, "deep": 44, "speed": 340, "down": 82 },
+            { "do": "strike", "at": 1.9, "warns": 1, "reach": 32 },
+            { "do": "sweep", "at": 3.2, "warns": 1.1, "deep": 44, "speed": 340, "down": 48, "back": true },
+            { "do": "strike", "at": 4.6, "warns": 1, "reach": 32 }
+          ],
+          [
+            { "do": "lean", "at": 0, "warns": 1.2, "lasts": 5.2, "wide": 72 },
+            { "do": "strike", "at": 0.2, "warns": 1.2, "reach": 34, "on": [0, 74] },
+            { "do": "strike", "at": 0.5, "warns": 1.2, "reach": 34, "on": [58, 60] },
+            { "do": "strike", "at": 1.9, "warns": 1.1, "reach": 34, "on": [-58, 60] },
+            { "do": "strike", "at": 2.9, "warns": 1, "reach": 32 },
+            { "do": "strike", "at": 4.2, "warns": 1, "reach": 32, "ahead": 0.5 }
+          ]
+        ]
+      }
+    ]
+  },
+  "found": {}
+}

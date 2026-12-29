@@ -1,0 +1,18 @@
+{
+  "orange-rough": {
+    "width": 460,
+    "floor": ["floor"],
+    "past": {"left": ["past-left"], "right": ["past-right"]},
+    "bays": [["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"]],
+    "working": [],
+    "also": [{"draw": "sign", "x": 88, "y": 14}, {"draw": "sign", "x": 318, "y": 14}]
+  },
+  "orange-rough-lit": {
+    "width": 460,
+    "floor": ["floor"],
+    "past": {"left": ["past-left"], "right": ["past-right"]},
+    "bays": [["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"]],
+    "working": [1, 5],
+    "also": [{"draw": "sign", "x": 88, "y": 14}, {"draw": "sign", "x": 318, "y": 14}]
+  }
+}

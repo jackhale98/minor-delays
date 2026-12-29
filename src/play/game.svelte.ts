@@ -39,7 +39,7 @@ import { canKeep, deviceStore, forgets, keep, load, type Save, TRY } from './sav
 import { type Sound, Sounds } from './sound.ts';
 import { soonest, Switches, type Wait } from './switches.ts';
 import { Speaker } from './speaker.ts';
-import { kindsIn, type Picks, intoDark, shellsFor, toEnd, Trial, twistsIn, withBosses } from './trial.ts';
+import { kindsIn, type Picks, intoDark, shellsFor, toEnd, Trial, twistsIn, withBosses, holding } from './trial.ts';
 import { addressOf, asked, fits, type Look, Looking, roomsIn, stationsFor } from './look.ts';
 import { Version } from './version.ts';
 import { WallMap } from './wall-map.svelte.ts';
@@ -521,6 +521,12 @@ export class Game extends Made {
 		const all = this.#stations, to = all[all.indexOf(from) + (way ? 1 : -1)]!, trip = `try-${seed}`, some = Object.entries(this.content.powers).filter(([, p]) => !p.hidden && !p.needs && !p.gives.health);
 		for (let left = Math.abs(all.indexOf(from) - all.indexOf(this.home)); left > 0; left--) { const [id, { max }] = some[Math.floor(Math.random() * some.length)]!; run.powers[id] = Math.min(max, (run.powers[id] ?? 0) + 1); }
 		shift.board({ trip, service: trip, direction: way, to, load: 'busy', loads: Array<string>(6).fill('busy'), cars: Array.from({ length: 6 }, (_, i) => `${car + i}`) }, this.#hops(way, this.#now, to));
+		this.#go();
+	}
+	/** For testing: something big that has a room at home, by itself. She walks in on it with no powers, and nothing she's kept changes. */
+	standoff(room: string, line: string): void {
+		this.#moved = 0;
+		this.#fresh(Shift.start(holding(this.content, room), { ...this.#today(line), seed: Math.floor(Math.random() * 2 ** 31), weapon: this.save.weapon, line, home: this.home, lit: [], alerts: [], lights: true }));
 		this.#go();
 	}
 	/** For testing: home on her first night, back from her first trip, a few pieces in, or with all there is. */
@@ -1143,13 +1149,13 @@ export class Game extends Made {
 		if (f.kind === 'tunnel' && this.#shown === 'tunnel') this.#learned('tunnel');
 		this.#clean();
 		const stop = f.kind === 'car' || f.kind === 'tunnel' ? this.#name(run.going.at(-1)!) : '';
-		this.title = f.back && f.nests ? 'Nest' : f.kind === 'station' || f.nests ? 'Nests' : f.kind === 'tunnel' ? `Walking to ${stop}` : f.kind === 'car' ? `Next stop ${stop}${this.#inCar()}` : '';
+		this.title = f.back && f.nests ? 'Nest' : (f.kind === 'station' && !f.boss) || f.nests ? 'Nests' : f.kind === 'tunnel' ? `Walking to ${stop}` : f.kind === 'car' ? `Next stop ${stop}${this.#inCar()}` : '';
 		if (f.calm) this.#pass();
 		if (f.kind === 'car') this.#meet();
 		if (f.kind === 'car' || f.kind === 'tunnel' || f.kind === 'station') this.#promises = this.alerts.filter((a) => a.stations.length);
 		if (f.kind === 'tunnel') this.#teach('asleep');
 		else if (f.kind === 'car' && !f.calm) { if (this.save.seen.includes('stop')) this.#teach('brake'); else this.#teach('stop'); }
-		if (f.kind === 'station') this.#say(f.back ? 'Burn out the nest' : 'Burn out the nests', 1.8);
+		if (f.kind === 'station' && (f.nests || !f.boss)) this.#say(f.back ? 'Burn out the nest' : 'Burn out the nests', 1.8);
 		if (steadied) this.#say('The lights are steady', 2.5);
 		// A stop that doesn't pay a power has no screen of its own to say it on.
 		this.news = this.#news();
@@ -1249,7 +1255,7 @@ export class Game extends Made {
 		const spare = gift({ run, content: this.content }, 'dashes'), now = dashes({ run, fight: f, content: this.content }), waits = { dash: part(p.dashWait - spare, 1), special: part(p.specialWait, special), bait: part(p.baitWait, 13) };
 		if (waits.dash !== this.waits.dash || waits.special !== this.waits.special || waits.bait !== this.waits.bait) this.waits = waits;
 		if (now !== this.dashes.now || spare + 1 !== this.dashes.most) this.dashes = { now, most: spare + 1 };
-		const big = f.over !== 'cleared' && seen(f) ? this.content.enemies[f.boss!.kind]! : null, gone = big ? vigor(f) : f.kind === 'car' ? 1 - f.left / f.length : f.kind === 'tunnel' ? (run.direction ? p.x : f.width - p.x) / f.width : f.nests ? 1 - f.growth.filter((e) => e.nest).length / f.nests : 0;
+		const big = f.over !== 'cleared' && f.boss?.gone === undefined && seen(f) ? this.content.enemies[f.boss!.kind]! : null, gone = big ? vigor(f) : f.kind === 'car' ? 1 - f.left / f.length : f.kind === 'tunnel' ? (run.direction ? p.x : f.width - p.x) / f.width : f.nests ? 1 - f.growth.filter((e) => e.nest).length / f.nests : 0;
 		this.progress = Math.round(Math.min(1, Math.max(0, gone)) * 200) / 200;
 		this.boss = !!big;
 		this.sided = f.does.some(({ part }) => part.do === 'doors');
@@ -1258,7 +1264,8 @@ export class Game extends Made {
 		const [d] = doorways(f), side = d && !f.over ? this.#scene!.hides(d.now.x) : null, door = d && side ? { side, open: d.left <= 0, held: d.now.by !== undefined } : null;
 		if (door?.side !== this.door?.side || door?.open !== this.door?.open || door?.held !== this.door?.held) this.door = door;
 		if (f.kind === 'car' && f.left < -2 && !f.over && !this.message) this.#say('Clear the car', 1);
-		if (f.kind === 'station' && !f.back && !overrun(f)) { if (!f.over) this.title = GET; else if (this.title === GET) this.title = ''; }
+		if (f.kind === 'station' && f.boss) { if (!f.nests && this.title !== (big?.name ?? '')) this.title = big?.name ?? ''; }
+		else if (f.kind === 'station' && !f.back && !overrun(f)) { if (!f.over) this.title = GET; else if (this.title === GET) this.title = ''; }
 		if (f.kind === 'beyond' && !f.nests && this.title !== (big?.name ?? '')) this.title = big?.name ?? '';
 	}
 

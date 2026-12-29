@@ -35,7 +35,7 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 	for (const [id, r] of Object.entries(c.rooms)) {
 		const where = `rooms/${id}`;
 		if (r.at !== undefined && !stations.includes(r.at)) say(`${where}: there's no station called "${r.at}".`);
-		if (r.kind !== 'beyond') { if (r.theme || r.fits || r.lying) say(`${where}: only a room beyond a station has a theme, a fit or anything lying about.`); continue; }
+		if (r.kind !== 'beyond') { if (r.fits || r.lying) say(`${where}: only a room beyond a station has a fit or anything lying about.`); continue; }
 		if (!r.theme || !r.fits) say(`${where}: a room beyond a station needs a "theme" and what it "fits".`);
 		if (r.fits === 'end' && !r.nests) say(`${where}: an end needs nests, or there's nothing to clear.`);
 		if (r.fits === 'in' && r.uses?.filter((u) => u.does === 'up').length !== 1) say(`${where}: she comes in here, so it needs exactly one way up.`);

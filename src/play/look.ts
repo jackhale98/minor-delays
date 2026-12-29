@@ -16,8 +16,9 @@ export interface Look { room: string; at: string; hour: '' | (typeof HOURS)[numb
 export const NONE = 'none';
 
 type Lines = ReadonlyMap<string, { line: Line }>;
-/** Whether it's the way home is before she's lit it for the first time. */
-const overrun = ({ rooms }: FightContent, id: string) => Object.values(rooms).some((r) => r.before === id);
+/** The room it is once she's lit it, if it's the way a room at home is before that. */
+const later = ({ rooms }: FightContent, id: string) => Object.keys(rooms).find((r) => rooms[r]!.before === id);
+const overrun = (content: FightContent, id: string) => later(content, id) !== undefined;
 /** The stations a room can be at, or none if it's always at home. */
 export function stationsFor(content: FightContent, lines: Lines, home: string, room: string): { id: string; name: string }[] {
 	const r = content.rooms[room]!, all = [...lines.values()].flatMap(({ line }) => line.stations.map(({ id, name }) => ({ id, name }))).filter((s, i, of) => of.findIndex((o) => o.id === s.id) === i);
@@ -57,7 +58,7 @@ const FOREVER = 1e6;
 
 /** Puts her in a room the way the game would. */
 export function stage(all: FightContent, from: Omit<Start, 'line' | 'home'>, home: { line: string; station: string }, look: Look): Shift {
-	const whole = spare(all, look), { kind } = whole.rooms[look.room]!, content = kind === 'car' ? whole : only(whole, look.room), first = overrun(whole, look.room), start = { ...from, line: home.line, home: home.station, alerts: [], weapon: look.weapon || from.weapon };
+	const whole = spare(all, look), { kind } = whole.rooms[look.room]!, content = kind === 'car' ? whole : only(whole, later(whole, look.room) ?? look.room), first = overrun(whole, look.room), start = { ...from, line: home.line, home: home.station, alerts: [], weapon: look.weapon || from.weapon };
 	const shift = Shift.start(content, { ...start, lights: kind !== 'platform', lit: first ? [] : [home.station] }), { run } = shift;
 	if (first || kind === 'home' || kind === 'platform') return shift;
 	const line = Object.keys(run.lines).find((id) => run.lines[id]!.platforms[look.at])!;

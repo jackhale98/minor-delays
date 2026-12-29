@@ -153,8 +153,8 @@ export function doorway(s: Sim): 'back' | 'front' | null {
 }
 /** Keeps her out of what she can't cross. She stands at the edge of it. */
 export function hold(s: Sim, p: { x: number; y: number }): void {
-	if (s.fight.kind !== 'beyond') return;
 	keepOff(s, p);
+	if (s.fight.kind !== 'beyond') return;
 	for (const [way, d] of doors(s)) { const b = barrier(s, d); if (b?.fills && !enough(b, s.run.tools)) p.x = way === 'left' ? Math.max(p.x, b.fills.reach + 4) : Math.min(p.x, s.fight.width - b.fills.reach - 4); }
 }
 

@@ -18,7 +18,7 @@ export const car = (...parts: Part[]) => { const s = empty(); f(s).does = begin(
 /** The train that's going by, or about to. */
 export const train = (s: Shift) => f(s).does.find((h): h is Doing & { now: Passing } => h.part.do === 'passes' && !!h.now);
 
-const every = Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)])), rooms = roomsIn(fightContent, lines, home.station).flatMap((k) => k.rooms.map((r) => r.id));
+const every = Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)])), /** One that something big is holding is left to boss.test.ts. */ rooms = roomsIn(fightContent, lines, home.station).flatMap((k) => k.rooms.map((r) => r.id)).filter((id) => !fightContent.rooms[id]!.boss);
 const from = { seed: 3, weapon: 'rivet-gun', kind: 'day', lines: every, lit: [home.station], tools: Object.keys(fightContent.tools) };
 /** Pacing back and forth, so she's neither standing still nor getting anywhere. */
 const paces = (t: number): Input => ({ x: Math.sin(t * 4), y: 0 });

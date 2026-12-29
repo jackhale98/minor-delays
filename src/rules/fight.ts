@@ -1,4 +1,5 @@
 import { doorway as wayOut, explore, hold } from './beyond.ts';
+import { rid } from './boss.ts';
 import { hammer, settleDown, stands } from './builds.ts';
 import { bring, live, spits, swell, wave } from './growth.ts';
 import { spill } from './habits.ts';
@@ -99,7 +100,7 @@ export function step(s: Sim, input: Input): void {
 	fight.hearts = fight.hearts.filter((h) => h.left > 0);
 	const up = fight.coming.filter((m) => (m.left -= dt) <= 0);
 	fight.coming = fight.coming.filter((m) => m.left > 0);
-	for (const m of up) bring(s, m.kind, m.x, m.y, { stun: atDoorway(s, m) ? 0 : 0.25, ...(m.after !== undefined && { after: m.after }) }, m.more);
+	for (const m of up) bring(s, m.kind, m.x, m.y, { stun: atDoorway(s, m) ? 0 : 0.25, ...(m.after !== undefined && { after: m.after }), ...(m.got && { got: m.got }) }, m.more);
 	if (fight.braking > 0 && !stuck(fight) && (fight.braking -= dt) <= 0) brake(s);
 	if (fight.lurch > 0) fight.lurch -= dt;
 	if (fight.over) fight.ending -= dt;
@@ -257,10 +258,10 @@ const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> =
 		const { run, fight } = s, along = fight.player.x / fight.width;
 		if ((run.direction ? along : 1 - along) > 0.975) finish(s, 'arrived', 0.3);
 	},
-	station(s) {
+	station(s, _, dt) {
 		const { run, fight } = s, mends = gift(s, 'mends'), { back } = fight;
 		// Where there's a switch, the lights are for her to put on. They're on already where the growth has only come back.
-		if (overrun(fight) || (!back && s.content.rooms[fight.room]!.uses && !fight.switched)) return;
+		if (overrun(fight) || (!back && s.content.rooms[fight.room]!.uses && !fight.switched) || !rid(s, dt)) return;
 		for (const e of fight.growth) { say(s, { type: 'die', id: e.id, kind: e.kind, x: e.x, y: e.y }); spill(s, e); }
 		Object.assign(fight, { growth: [], spits: [], coming: [], wires: [] });
 		// The last nest's cells have only just landed, and nothing's in a hurry now.
