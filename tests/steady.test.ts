@@ -29,6 +29,15 @@ describe('nothing zooms or gets highlighted by mistake', () => {
 		const does = page(), long = piece('section', main, 'pan-y', 60);
 		for (const at of [piece('button', main, 'manipulation'), piece('h3', piece('button', main)), piece('a', main), piece('p', long)]) expect(does('touchstart', finger(at)), at.is).toBe(false);
 	});
+	test('a list opens when it\'s tapped, and so does its name', () => {
+		const does = page(), label = piece('label', piece('section', main, 'pan-y'));
+		for (const at of [piece('select', label), piece('span', label)]) expect(does('touchstart', finger(at)), at.is).toBe(false);
+	});
+	test('everything on the pages that a finger can work is let through', () => {
+		const used = new Set(readdirSync('src/play').filter((f) => f.endsWith('.svelte')).flatMap((f) => [...readFileSync(`src/play/${f}`, 'utf8').matchAll(/<(button|a|select|input|textarea|summary|video|audio)\b/g)].map(([, tag]) => tag!))), does = page();
+		expect(used.size).toBeGreaterThan(1);
+		for (const tag of used) expect(does('touchstart', finger(piece(tag, main))), tag).toBe(false);
+	});
 	test('two fingers never pinch', () => {
 		const does = page();
 		expect([does('touchstart', finger(piece('p', piece('section', main, 'pan-y', 60)), 2)), does('gesturestart'), does('gesturechange'), does('wheel', { ctrlKey: true }), does('wheel', { ctrlKey: false })]).toEqual([true, true, true, true, false]);
