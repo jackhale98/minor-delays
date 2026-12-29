@@ -193,6 +193,39 @@ describe('beyond a station', () => {
 		vi.stubGlobal('location', { ...location, search: '' });
 		expect((await open(NOON)).save.tools).toEqual([]);
 	});
+	test('the test page\'s rides start with a power for each stop on the way there, and no more health', async () => {
+		trying();
+		const game = await open(NOON), before = kept.get(REAL), { full } = peek(game);
+		expect(game.tries.length).toBeGreaterThan(0);
+		for (const ride of game.tries) {
+			game.hop(ride);
+			const all = lines.get(ride.line)!.line.stations.map((s) => s.id), run = peek(game), fight = run.fight!, had = Object.keys(run.powers);
+			expect(run).toMatchObject({ at: { line: ride.line, station: ride.from }, health: full, full, tools: [] });
+			expect(Object.values(run.powers).reduce((a, b) => a + b, 0)).toBe(Math.abs(all.indexOf(ride.from) - all.indexOf(HOME)));
+			expect(had.filter((id) => { const { gives, hidden, needs } = fightContent.powers[id]!; return gives.health || hidden || needs; })).toEqual([]);
+			expect([fight.kind, fight.routine.length > 0]).toEqual(['car', true]);
+		}
+		expect(kept.get(REAL)).toBe(before);
+	});
+	test('doors she can\'t see are marked at that side, and not once she can', async () => {
+		trying();
+		const game = await open(NOON), mark = async () => /class="(doors[^"]*?)( s-\S+| svelte-\S+)?"/.exec(await page('Hud', game))?.[1] ?? null;
+		game.resize(1136, 520, { left: 0, right: 0, top: 0, buttons: 330, upper: 220 });
+		game.hop(game.tries[0]!);
+		const fight = peek(game).fight!, { exits } = fight, doors = async (x: number, at: number, warns: number) => {
+			for (const c of fight.routine) c.wait = 1e6;
+			Object.assign(fight, { growth: [], coming: [], nextWave: 1e6 });
+			Object.assign(fight.player, { x: at, safe: 1e6 });
+			fight.doorway = { x, warns, left: 1e6, next: 1e6, came: 1, holds: 9, part: 0 };
+			await wait(1.2);
+			return mark();
+		};
+		const [first, last] = [exits[0]!, exits.at(-1)!];
+		expect(await doors(last, 30, 1e6)).toBe('doors right');
+		expect(await doors(last, 30, 0)).toBe('doors right open');
+		expect(await doors(first, fight.width - 30, 0)).toBe('doors left open');
+		expect(await doors(last, last, 0)).toBe(null);
+	});
 	test('the test page can start at the end of it, where what\'s asleep has its name and its health on screen once it wakes', async () => {
 		trying();
 		const game = await open(NOON), { boss } = game.places[0]!, saved = () => (JSON.parse(kept.get(TRY)!) as { opened: string[] }).opened;

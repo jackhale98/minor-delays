@@ -201,6 +201,8 @@ export class Game extends Made {
 	title = $state(''); /** What the train has to say. */ voice = $state(''); progress = $state(0); /** Trouble at this station, or on the whole line, for the sign. */ warning = $state(''); message = $state(''); hint = $state(''); /** What she's just found, where there's no other screen to say it on. */ news = $state(''); board = $state<BoardLine[]>([]); /** The two cars at the doorways, or the ones to choose from at a stop, from left to right. */ cars = $state<Car[]>([]); closed = $state(false); first = $state('');
 	/** Whether the title is a boss's name, and whether what's about to hit runs all along the floor, which the buttons would be in the way of. */
 	boss = $state(false); sweeping = $state(false);
+	/** A pair of doors that's about to open, or has, where she can't see it: which side it's off, and whether something's holding it. */
+	door = $state<{ side: 'left' | 'right'; open: boolean; held: boolean } | null>(null);
 	/** The next train each way, if she can skip to it, and how many skips she has. */
 	skippable = $state<BoardLine[]>([]); skips = $state(0);
 	/** Where the times come from. After a skip, or a menu that held a train, they're real, and they aren't now. */
@@ -296,7 +298,7 @@ export class Game extends Made {
 	}
 	/** How many of the page's own pixels go to one of the game's. */
 	get dot(): number { return (this.#scene?.view.scale ?? 2) / devicePixelRatio; }
-	resize(width: number, height: number, clear: { left: number; right: number; top: number; buttons: number }): { width: number; height: number; scale: number } {
+	resize(width: number, height: number, clear: { left: number; right: number; top: number; buttons: number; upper?: number }): { width: number; height: number; scale: number } {
 		const v = this.#scene!.resize(width, height, clear);
 		this.#draw();
 		return { width: v.columns * v.scale, height: v.rows * v.scale, scale: v.scale };
@@ -478,7 +480,7 @@ export class Game extends Made {
 	}
 	#pairs = 0;
 
-	/** For testing: straight onto a train somewhere that only goes one stop. */
+	/** For testing: straight onto a train somewhere that only goes one stop, with a power for each stop on the way there, and no more health than she starts with. */
 	readonly tries = this.world.tries ?? [];
 	hop({ line, from, way }: Try): void {
 		const { weapon } = this.save, { numbers } = this.content.fleets[line]!, [first, last] = numbers.at(-1)!.map(Number) as [number, number], car = first + Math.floor(Math.random() * ((last - first) / 2 - 3)) * 2, seed = Math.floor(Math.random() * 2 ** 31);
@@ -487,7 +489,8 @@ export class Game extends Made {
 		run.at = stand(run.lines, line, from, way);
 		run.phase = 'boarding';
 		this.#fresh(shift);
-		const to = this.#stations[this.#stations.indexOf(from) + (way ? 1 : -1)]!, trip = `try-${seed}`;
+		const all = this.#stations, to = all[all.indexOf(from) + (way ? 1 : -1)]!, trip = `try-${seed}`, some = Object.entries(this.content.powers).filter(([, p]) => !p.hidden && !p.needs && !p.gives.health);
+		for (let left = Math.abs(all.indexOf(from) - all.indexOf(this.home)); left > 0; left--) { const [id, { max }] = some[Math.floor(Math.random() * some.length)]!; run.powers[id] = Math.min(max, (run.powers[id] ?? 0) + 1); }
 		shift.board({ trip, service: trip, direction: way, to, load: 'busy', loads: Array<string>(6).fill('busy'), cars: Array.from({ length: 6 }, (_, i) => `${car + i}`) }, this.#hops(way, this.#now, to));
 		this.#go();
 	}
@@ -1010,7 +1013,7 @@ export class Game extends Made {
 		this.#rowsAt = -Infinity;
 		this.#rest = 0;
 		this.#exits = { down: false, up: false };
-		Object.assign(this, { board: [], cars: [], beside: '', closed: false, first: '', title: '', voice: '', message: '', news: '', skippable: [], progress: 0 });
+		Object.assign(this, { board: [], cars: [], beside: '', closed: false, first: '', title: '', voice: '', door: null, message: '', news: '', skippable: [], progress: 0 });
 		this.#forget();
 	}
 	#forget(): void { this.hint = ''; this.#shown = null; }
@@ -1132,6 +1135,8 @@ export class Game extends Made {
 		this.progress = Math.round(Math.min(1, Math.max(0, gone)) * 200) / 200;
 		this.boss = !!big;
 		this.sweeping = !!f.boss?.marks.some((m) => m.do !== 'strike');
+		const d = f.doorway, side = d && !f.over ? this.#scene!.hides(d.x) : null, door = d && side ? { side, open: d.warns <= 0, held: d.by !== undefined } : null;
+		if (door?.side !== this.door?.side || door?.open !== this.door?.open || door?.held !== this.door?.held) this.door = door;
 		if (f.kind === 'car' && f.left < -2 && !f.over && !this.message) this.#say('Clear the car', 1);
 		if (f.kind === 'station' && !f.back && !overrun(f)) { if (!f.over) this.title = GET; else if (this.title === GET) this.title = ''; }
 		if (f.kind === 'beyond' && !f.nests && this.title !== (big?.name ?? '')) this.title = big?.name ?? '';

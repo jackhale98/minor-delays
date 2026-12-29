@@ -55,7 +55,7 @@ export class Scene {
 	readonly #waters = new Map<string, HTMLCanvasElement>();
 	#pool = (([canvas, g]) => ({ canvas, g }))(blank(1, 1));
 	#shade = blank(1, 1);
-	#clear = { left: 0, right: 0, top: 0, buttons: 0 };
+	#clear = { left: 0, right: 0, top: 0, buttons: 0, upper: 0 };
 	#fight: Fight | null = null;
 	#room: Painted | null = null;
 	/** What goes by the windows, and how much of the usual dark there is inside. */
@@ -97,13 +97,13 @@ export class Scene {
 	}
 	#habits(): Monsters { return new Monsters(this.#g, this.#sprites, this.#wardrobe, this.content, this.art.palette, this.calm, (e) => this.#worn(e)); }
 
-	/** The size of the screen in its own pixels, how much of each side a notch covers, and how much the buttons at the right do. */
-	resize(width: number, height: number, clear = { left: 0, right: 0, top: 0, buttons: 0 }): View {
+	/** The size of the screen in its own pixels, how much of each side a notch covers, how much the buttons at the right do, and how much of that the upper ones do. */
+	resize(width: number, height: number, clear: { left: number; right: number; top: number; buttons: number; upper?: number } = { left: 0, right: 0, top: 0, buttons: 0 }): View {
 		const v = this.view = fit(width, height), up = (n: number) => Math.ceil(n / v.scale);
 		Object.assign(this.canvas, { width: v.columns, height: v.rows });
 		this.#g.imageSmoothingEnabled = false;
 		this.#shade = blank(v.columns, v.rows);
-		this.#clear = { left: up(clear.left), right: up(clear.right), top: up(clear.top), buttons: up(clear.buttons) };
+		this.#clear = { left: up(clear.left), right: up(clear.right), top: up(clear.top), buttons: up(clear.buttons), upper: up(clear.upper ?? 0) };
 		return v;
 	}
 
@@ -371,6 +371,11 @@ export class Scene {
 		g.globalAlpha = 1;
 		this.#put(this.#sprites.still('things', tool, 'whole', how.left), x, y + 1 - note(notes, 'foot', 0));
 		this.#you(run, fight);
+	}
+	/** Which side something on the far wall is off, or behind the buttons there. Null if she can see it. */
+	hides(x: number): 'left' | 'right' | null {
+		const { left, right, upper } = this.#clear, at = x - this.#camera, enough = 8;
+		return at < left + enough ? 'left' : at > this.view.columns - right - upper - enough ? 'right' : null;
 	}
 	/** How far across the screen she is, from 0 to 1. */
 	get across(): number { return this.#fight ? (this.#fight.player.x - this.#camera) / this.view.columns : 0.5; }

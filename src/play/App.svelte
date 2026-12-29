@@ -16,6 +16,8 @@
 	let canvas: HTMLCanvasElement, screen: HTMLElement, probe: HTMLElement, map = $state<ReturnType<typeof WallMap>>(), switches = $state<ReturnType<typeof Switchboard>>();
 	/** How far in from the right the buttons reach, in letters. Hud.svelte lays them out. */
 	const BUTTONS = 12.6;
+	/** The same for the ones higher up, which can be over a car's doors. */
+	const UPPER = 7.2;
 	let upright = $state(false), turned = false, size = $state({ width: 0, height: 0 }), letters = $state(16);
 
 	/** Fits the picture to the screen. An iPhone can report the old size for a moment after it turns, so this runs again after each turn. */
@@ -28,7 +30,7 @@
 		else if (turned) { turned = false; if (game.screen === 'paused') game.resume(); }
 		game.hold(upright);
 		letters = Math.min(21, Math.max(12, Math.min(height / 23, width / 44)));
-		const px = (v: string) => parseFloat(v) * dots, shown = game.resize(Math.round(width * dots), Math.round(height * dots), { left: px(notch.paddingLeft), right: px(notch.paddingRight), top: px(notch.paddingTop), buttons: BUTTONS * letters * dots });
+		const px = (v: string) => parseFloat(v) * dots, shown = game.resize(Math.round(width * dots), Math.round(height * dots), { left: px(notch.paddingLeft), right: px(notch.paddingRight), top: px(notch.paddingTop), buttons: BUTTONS * letters * dots, upper: UPPER * letters * dots });
 		size = { width: shown.width / dots, height: shown.height / dots };
 	}
 	onMount(() => {

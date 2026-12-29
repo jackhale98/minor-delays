@@ -27,6 +27,7 @@
 	{:else if game.title}
 		<div class={['top', game.boss && 'boss']}><p class={{ voice: game.voice }} aria-live="polite">{game.voice || game.title}</p><div class="bar"><i style:width="{game.progress * 100}%"></i></div></div>
 	{/if}
+	{#if game.door}<i class={['doors', game.door.side, game.door.open && 'open', game.door.held && 'held']} aria-hidden="true"></i>{/if}
 	<!-- Never over the last thing on the board. -->
 	{#if game.message}<p class="message" style:top={game.board.length ? `max(35%,${board + 12}px)` : null}>{game.message}</p>{/if}
 	{#if game.plan && !game.news}<p class="hint plan">{game.plan.name}{#if game.plan.cost}<b class={{ enough: game.plan.ready }}>{game.plan.cost}</b>{:else if game.plan.wants}<span>{game.plan.wants}</span>{/if}</p>
@@ -82,6 +83,16 @@
 	.plan{display:flex;align-items:baseline;gap:.7em}
 	.plan b,.plan span{color:var(--dim)}
 	.plan .enough{color:var(--amber)}
+	/* Doors she can't see, at the edge they're past or beside the buttons they're behind: two leaves and the lamp over them, and whatever's in the way. */
+	.doors{position:absolute;top:28%;width:28px;height:28px;border:3px solid var(--ink);border-top:6px solid var(--amber);background:linear-gradient(90deg,var(--tile) 9px,var(--ink) 0 10px,var(--ink) 12px,var(--tile) 0);box-shadow:0 0 0 2px var(--ink);animation:lamp .28s steps(2,jump-none) infinite alternate}
+	.doors.left{left:14px}
+	.doors.right{right:calc(7.2em + 16px)}
+	.doors::before{content:"";position:absolute;top:4px;width:8px;height:14px;background:var(--amber)}
+	.doors.left::before{right:calc(100% + 5px);clip-path:polygon(100% 0,100% 100%,0 50%)}
+	.doors.right::before{left:calc(100% + 5px);clip-path:polygon(0 0,100% 50%,0 100%)}
+	.doors.open{background:linear-gradient(90deg,var(--tile) 3px,var(--ink) 0 19px,var(--tile) 0);animation:none}
+	.doors.held::after{content:"";position:absolute;left:6px;bottom:0;width:10px;height:14px;background:var(--coral)}
+	@keyframes lamp{from{border-top-color:#8a5a1a}}
 	/* App.svelte keeps you clear of these, so change BUTTONS there if they reach farther in. */
 	.pads{position:absolute;right:1.1em;bottom:1em;width:12.2em;height:10.4em}
 	.pad{position:absolute;border-radius:50%;background:#0d3540c4;border:3px solid #4d7f86;display:grid;place-items:center;overflow:hidden;font-weight:700;line-height:1;touch-action:none}
@@ -102,7 +113,7 @@
 	.use{width:6em;height:4.8em;right:6.2em;bottom:.3em;border-radius:2.4em;padding:0 .8em;text-align:center;background:var(--amber);color:var(--ink);animation:up .18s steps(3)}
 	.use.above{width:5.5em;height:4.4em;right:6.1em;bottom:5.6em}
 	@keyframes up{from{transform:scale(.4)}}
-	@media (prefers-reduced-motion:reduce){.use{animation:none}}
+	@media (prefers-reduced-motion:reduce){.use,.doors{animation:none}}
 	.bait{width:4.5em;height:4.5em;right:1.6em;bottom:6em}
 	.pause{position:absolute;right:.7em;top:.6em;width:44px;height:44px;background:#0d3540c4;display:grid;place-items:center}
 	.pause::before{content:"";width:14px;height:16px;border:solid var(--tile);border-width:0 5px}
