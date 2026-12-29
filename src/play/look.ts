@@ -1,6 +1,6 @@
 import type { Line } from '../content/types.ts';
 import { goIn } from '../rules/beyond.ts';
-import type { FightContent, Way } from '../rules/content.ts';
+import type { FightContent, RoomKind, Way } from '../rules/content.ts';
 import { enter } from '../rules/fight.ts';
 import { Shift, type Start } from '../rules/shift.ts';
 import { ahead, stand, trackOf } from '../rules/track.ts';
@@ -16,13 +16,14 @@ export interface Look { room: string; at: string; hour: '' | (typeof HOURS)[numb
 export const NONE = 'none';
 
 type Lines = ReadonlyMap<string, { line: Line }>;
-/** Whether it's the way home is before she's lit it for the first time. */
-const overrun = ({ rooms }: FightContent, id: string) => Object.values(rooms).some((r) => r.before === id);
+/** Whether it's the way home is before she's lit it for the first time, and whether it's the platform of a station whose nests are in a room off it. */
+const before = ({ rooms }: FightContent, kind: RoomKind, id: string) => Object.values(rooms).some((r) => r.kind === kind && r.before === id), overrun = (content: FightContent, id: string) => before(content, 'home', id), waits = (content: FightContent, id: string) => before(content, 'stop', id);
 /** The stations a room can be at, or none if it's always at home. */
 export function stationsFor(content: FightContent, lines: Lines, home: string, room: string): { id: string; name: string }[] {
 	const r = content.rooms[room]!, all = [...lines.values()].flatMap(({ line }) => line.stations.map(({ id, name }) => ({ id, name }))).filter((s, i, of) => of.findIndex((o) => o.id === s.id) === i);
 	if (r.kind === 'home' || r.kind === 'platform' || overrun(content, room)) return [];
-	if (r.kind === 'beyond') { const places = all.filter((s) => content.beyond[s.id]), its = places.filter((s) => content.beyond[s.id]!.rooms[room]); const like = places.filter((s) => Object.keys(content.beyond[s.id]!.rooms).some((id) => content.rooms[id]!.theme === r.theme)); return its.length ? its : like.length ? like : places; }
+	if (r.kind === 'beyond') { const places = all.filter((s) => content.beyond[s.id] && !content.beyond[s.id]!.lights), its = all.filter((s) => content.beyond[s.id]?.rooms[room]); const like = places.filter((s) => Object.keys(content.beyond[s.id]!.rooms).some((id) => content.rooms[id]!.theme === r.theme)); return its.length ? its : like.length ? like : places; }
+	if (waits(content, room)) return all.filter((s) => content.beyond[s.id]?.lights);
 	if (r.at) return all.filter((s) => s.id === r.at);
 	// A car, a tunnel or a bus is on the way from one to the next, so it can't be at the last.
 	const last = new Set([...lines.values()].map(({ line }) => line.stations.at(-1)!.id));
@@ -50,8 +51,8 @@ export const addressOf = (look: Look): string => `?test&${new URLSearchParams(Ob
 
 /** The content with a room no place has used yet joined to the way in of one that could. */
 const spare = (content: FightContent, { room, at }: Look): FightContent => { const place = content.beyond[at]; return content.rooms[room]!.kind !== 'beyond' || place!.rooms[room] ? content : { ...content, beyond: { ...content.beyond, [at]: { ...place!, rooms: { ...place!.rooms, [room]: { left: { to: place!.in } } } } } }; };
-/** Only this one of its kind, so whatever picks a room picks it. */
-const only = (content: FightContent, room: string): FightContent => ({ ...content, rooms: Object.fromEntries(Object.entries(content.rooms).map(([id, r]) => [id, r.kind !== content.rooms[room]!.kind || overrun(content, id) ? r : { ...r, at: undefined, hidden: id !== room }])) });
+/** Only this one of its kind, so whatever picks a room picks it. A dark platform is the whole fight, unless it's the one that waits for a room off it. */
+const only = (content: FightContent, room: string): FightContent => ({ ...content, beyond: Object.fromEntries(Object.entries(content.beyond).map(([id, b]) => [id, b.lights && content.rooms[room]!.kind === 'station' ? { ...b, hidden: !waits(content, room) } : b])), rooms: Object.fromEntries(Object.entries(content.rooms).map(([id, r]) => [id, r.kind !== content.rooms[room]!.kind || overrun(content, id) || waits(content, id) ? r : { ...r, at: undefined, hidden: id !== room }])) });
 /** Long enough that nobody's looking when it gets there. */
 const FOREVER = 1e6;
 
@@ -65,10 +66,11 @@ export function stage(all: FightContent, from: Omit<Start, 'line' | 'home'>, hom
 	run.been.push(look.at);
 	run.train = null;
 	if (kind === 'beyond') {
-		const { rooms } = whole.beyond[look.at]!, doors = rooms[look.room]!, [way] = Object.entries(doors).find(([, d]) => d.to && !d.by) ?? Object.entries(doors)[0]!;
-		run.lit.push(look.at);
+		const { rooms, lights } = whole.beyond[look.at]!, doors = Object.entries(rooms[look.room]!), [way = null] = doors.find(([, d]) => d.to && !d.by) ?? doors[0] ?? [];
+		// Some keep their station dark until they're clear.
+		if (!lights) run.lit.push(look.at);
 		run.beyond = { place: look.at, seconds: 0, taken: [], rooms: {} };
-		goIn(content, run, look.room, way as Way);
+		goIn(content, run, look.room, way as Way | null);
 	} else if (kind === 'car') {
 		const load = 'packed', to = ahead(trackOf(run), look.at, 1).at(-1)!;
 		run.phase = 'boarding';

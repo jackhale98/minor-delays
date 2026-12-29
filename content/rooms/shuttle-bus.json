@@ -28,7 +28,8 @@
       "stops": [{ "what": "light" }, { "what": "stop", "says": "Room for one more." }, { "what": "jam" }],
       "says": "Back door!",
       "held": "In or out.",
-      "ends": "Everything off, please."
+      "ends": "Everything off, please.",
+      "sounds": { "warns": "doors-chime", "comes": "doors-open", "over": "doors-shut" }
     }
   ],
   "things": [

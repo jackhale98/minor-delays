@@ -1,0 +1,56 @@
+{
+	"racetrack": {
+		"width": 660,
+		"sky": "windows",
+		"floor": [
+			"floor"
+		],
+		"bays": [
+			[
+				"rail"
+			],
+			[
+				"stand"
+			],
+			[
+				"stand-two"
+			],
+			[
+				"stand-three"
+			],
+			[
+				"rail-two"
+			],
+			[
+				"board"
+			]
+		],
+		"also": [
+			{
+				"draw": "crowd",
+				"x": 85,
+				"y": 38
+			},
+			{
+				"draw": "lamp",
+				"x": 245,
+				"y": 20
+			},
+			{
+				"draw": "lamp",
+				"x": 135,
+				"y": 30
+			},
+			{
+				"draw": "lamp",
+				"x": 355,
+				"y": 30
+			},
+			{
+				"draw": "lamp",
+				"x": 575,
+				"y": 30
+			}
+		]
+	}
+}

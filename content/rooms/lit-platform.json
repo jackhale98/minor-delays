@@ -1,5 +1,6 @@
 {
   "kind": "stop",
+  "before": "quiet-platform",
   "width": 560,
   "top": 66,
   "bottom": 174,

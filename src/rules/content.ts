@@ -299,7 +299,7 @@ export interface Room {
 	things: Spot[];
 	/** Its walls run right up to the track along the top, so the only way to that edge is at the doors. That's only for home, where she built the place around them. Anywhere else, nothing solid stands beside the tracks. */
 	toTheTracks?: boolean;
-	/** At home: what it was like before she took it back. A new game starts there. */
+	/** What it was like before the lights came on. At home a new game starts there. On a platform it's where she gets off if the nests are in a room of their own, off it. */
 	before?: string;
 	/** Where she comes in, if it isn't by the left end, or in the middle of a platform. */
 	start?: { x: number; y: number };
@@ -313,10 +313,10 @@ export interface Room {
 	shorts?: boolean;
 	/** What it does of its own accord, part by part. See parts.ts. */
 	does?: Part[];
-	/** Growth that's more common in this one. */
-	joins?: ({ enemy: string } & Found)[];
+	/** Growth that's more common in this one, and what's never found here. */
+	joins?: ({ enemy: string } & Found)[]; without?: string[];
 	/** The growth to burn out in a station. There's one for each number in `from` that you're at least that many minutes from home, and they get tougher with each minute. */
-	nests?: { enemy: string; from: number[]; perMinute: number; /** How near she has to be before one does anything, so she can take them one at a time. */ near?: number; /** Where they are, if they aren't just spread along the room. */ at?: { x: number; y: number }[]; /** Where the first one is instead, if the way down is where it would be. */ or?: { x: number; y: number } };
+	nests?: { enemy: string; from: number[]; perMinute: number; /** How near she has to be before one does anything, so she can take them one at a time. */ near?: number; /** Seconds between what comes out of one, if it isn't the usual. */ every?: number; /** Where they are, if they aren't just spread along the room. */ at?: { x: number; y: number }[]; /** Where the first one is instead, if the way down is where it would be. */ or?: { x: number; y: number } };
 	/** Where a train's doors line up with a platform. There's a track along each edge: trains toward the start of the line come to the top, and the rest to the bottom. */
 	doors?: number[];
 	/** On a bus: how full it always is, by a train's load, and how long it takes next to a train, within reason. */
@@ -344,6 +344,9 @@ export interface Room {
 	/** Retired. It's kept for old saves and reports, and never turns up again. */
 	hidden?: boolean;
 }
+
+/** One note of a sound: it slides from one pitch to another, in hertz, over so many seconds, `after` so many more. */
+export interface Tone { from: number; to: number; lasts: number; loud: number; type?: 'square' | 'triangle' | 'sawtooth' | 'sine'; after?: number }
 
 export type Worth =
 	/** Money, in cents. It's from `from` to `to`, and `to` goes up by `perMinute` for each minute from home. */
@@ -433,8 +436,10 @@ export interface Recipe { seed: string; theme: string; dry: number; path: number
 /** A place off a station, by the station's id. It was laid out by hand, or made once from its recipe by `npm run beyond`, and it's the same for everybody from then on. */
 export interface Beyond {
 	recipe?: Recipe;
-	/** What the way down looks like on the platform, from things/. */
+	/** What the way in looks like on the platform, from things/. */
 	door: string;
+	/** The nests in its first room keep the whole station dark. She gets off onto a quiet platform and goes in, and until they're gone that's the only room that's open. Without this, the fight for the station is on its platform. */
+	lights?: boolean;
 	/** The big one asleep at the end of it, from enemies/. It wakes once the nests are gone, and until it's dead there's nothing to be had there. */
 	boss?: string;
 	/** What there is for clearing the end of it, once. A place without an end pays nothing. */
@@ -448,6 +453,8 @@ export interface Beyond {
 	rooms: Record<string, Partial<Record<Way, Door>>>;
 	/** What it's like once the tool that's found here is hers: the rooms that have other ways out by then, and all of them. It happens around her when she picks it up, and it's for good. It goes by the tool and nothing else, so there's nothing about it in a save. */
 	turns?: { rooms: Record<string, Partial<Record<Way, Door>>> };
+	/** Not in the game yet, so the station is like any other. */
+	hidden?: boolean;
 }
 
 export interface FightContent {
@@ -466,5 +473,7 @@ export interface FightContent {
 	barriers: Record<string, Barrier>;
 	beyond: Record<string, Beyond>;
 	voices: Record<string, { name: string; color: string }>;
+	/** What rooms sound like when they do something of their own accord. */
+	sounds: Record<string, Tone[]>;
 	shifts: { /** What each minute from home adds: to growth's health, as a share of it, to how many come in a wave, to the most there can be at once, to the most a nest adds to, and to how many are asleep in a tunnel. `change` is how many more minutes away it makes everything past there to have to change lines. */ far: { health: number; wave: number; crowd: number; breed: number; tunnel: number; change: number }; kinds: Record<string, ShiftKind>; loads: Record<string, LoadKind>; alerts: Record<string, AlertEffect>; /** What she gets for clearing the growth out of a lit station with trouble there: one of these finds, worth about this `many` good ones from that far out, to the `nearest` so many cents. */ fixing: { find: string; many: number; nearest: number }; /** Waits you can skip: how many you start with, the most you can hold, and the chance of one at each new stop. */ skips: { start: number; most: number; found: number }; /** How long she gets to sit, in seconds: for each lit station, and the least and the most. */ sit: { each: number; least: number; most: number }; /** Without stopping at them, there's a power for every so many lit stations, sitting down or not. */ passing: number; /** Beyond a station, in seconds: how long until all the growth is awake, and how often more of it stirs. */ beyond: { wakes: number; every: number } };
 }

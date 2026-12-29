@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } fro
 import { fightContent, home, lines, map, rails } from '../src/content/index.ts';
 import { board } from '../src/trains/board.ts';
 import { scheduled } from '../src/trains/timetable.ts';
-import { turned, waysFrom } from '../src/rules/beyond.ts';
+import { beyondAt, turned, waysFrom } from '../src/rules/beyond.ts';
 import { pieces, stands } from '../src/rules/builds.ts';
 import { cargo } from '../src/rules/finds.ts';
 import { money, nextTime } from '../src/play/words.ts';
@@ -11,6 +11,7 @@ import type { Art } from '../src/art/check.ts';
 import type { Game } from '../src/play/game.svelte.ts';
 import type { Save } from '../src/play/save.ts';
 import type { FightContent, Upgrade, Weapon } from '../src/rules/content.ts';
+import { beats } from '../src/rules/parts.ts';
 import { Shift } from '../src/rules/shift.ts';
 import type { Fight } from '../src/rules/state.ts';
 import type { Clack } from '../src/rules/switchboard.ts';
@@ -151,7 +152,7 @@ const withCars = (trains: object[], trips: (url: string) => object = live()) => 
 const without = (trip: string) => (a: Answer): Answer => ({ ...a, data: a.data.filter((d) => d.relationships.trip.data.id !== trip) });
 
 describe('beyond a station', () => {
-	const BELOW = Object.keys(fightContent.beyond)[0]!, rooms = fightContent.rooms, REAL = 'minor-delays.save', TRY = `${REAL}.try`, trying = () => vi.stubGlobal('location', { ...location, search: '?test' });
+	const BELOW = Object.keys(fightContent.beyond).find((id) => !fightContent.beyond[id]!.hidden)!, rooms = fightContent.rooms, REAL = 'minor-delays.save', TRY = `${REAL}.try`, trying = () => vi.stubGlobal('location', { ...location, search: '?test' });
 	/** Stands her by something she can use. */
 	const by = async (game: Game, does: string) => { const f = peek(game).fight!, use = rooms[f.room]!.uses!.find((u) => u.does === does)!; Object.assign(f.player, { x: use.x, y: use.y + 8 }); await wait(0.2); };
 	/** Nothing's after her. Nests stay, or the end would be cleared. */
@@ -220,7 +221,7 @@ describe('beyond a station', () => {
 		size(1136);
 		game.hop(game.tries[0]!);
 		const fight = peek(game).fight!, { exits } = fight, doors = async (x: number, at: number, warns: number) => {
-			for (const c of fight.does) c.wait = 1e6;
+			for (const c of fight.does.filter(beats)) c.wait = 1e6;
 			Object.assign(fight, { growth: [], coming: [], nextWave: 1e6 });
 			Object.assign(fight.player, { x: at, safe: 1e6 });
 			Object.assign(fight.does[0]!, { left: warns, now: { x, closes: 1e6, next: 1e6, came: 1, holds: 9 } });
@@ -241,7 +242,7 @@ describe('beyond a station', () => {
 		expect(game.sided).toBe(false);
 		game.hop(game.tries[0]!);
 		const run = peek(game), fight = run.fight!, x = fight.exits[1]!, hud = () => page('Hud', game);
-		for (const c of fight.does) c.wait = 1e6;
+		for (const c of fight.does.filter(beats)) c.wait = 1e6;
 		Object.assign(fight, { growth: [], coming: [], nextWave: 1e6, jolt: 0 });
 		Object.assign(fight.player, { x: 30, safe: 1e6 });
 		await wait(0.2);
@@ -756,7 +757,7 @@ describe('beyond a station', () => {
 	/** Every tool there is, on a platform and in a place below one, and the way in to that place. */
 	const TOOLS = Object.keys(fightContent.tools).flatMap((id) => [[id, 'on a platform'], [id, 'below one']] as const), LOOK = Object.values(fightContent.tools).find((t) => t.thing)!.thing!, IN = fightContent.beyond[BELOW]!.in;
 	/** A station with something for home still on its platform. */
-	const { at: ABOVE, thing: SPARE } = Object.values(fightContent.keeps).find((k) => k.at !== HOME && !k.hidden && !fightContent.beyond[k.at!] && stations.some((s) => s.id === k.at))! as { at: string; thing: string };
+	const { at: ABOVE, thing: SPARE } = Object.values(fightContent.keeps).find((k) => k.at !== HOME && !k.hidden && !beyondAt(fightContent, k.at!) && stations.some((s) => s.id === k.at))! as { at: string; thing: string };
 	/** Leaves one tool at a station, and no others anywhere. One that hasn't been drawn yet gets a copy of another's drawing. */
 	const leave = (c: FightContent, art: Art, id: string, from: string) => {
 		const thing = c.tools[id]!.thing ?? `any-${id}`;
@@ -859,7 +860,7 @@ describe('beyond a station', () => {
 	test('any tool, on any line, lies in the same case and is held up the same way', async () => {
 		const { Scene } = await import('../src/drawing/scene.ts'), { Sprites } = await import('../src/drawing/sprites.ts'), { art } = await import('../src/art/index.ts'), cased = vi.spyOn(Sprites.prototype, 'cased'), drawn = vi.spyOn(Sprites.prototype, 'still'), of = (thing: string) => drawn.mock.calls.filter(([, id]) => id === thing).length;
 		for (const folder of lines.values()) for (const [id, where] of TOOLS) {
-			const c = structuredClone(fightContent), { line } = folder, ids = line.stations.map((s) => s.id), here = ids.find((s) => s !== HOME && !c.beyond[s])!, on = `${id} ${where}, ${line.id}`;
+			const c = structuredClone(fightContent), { line } = folder, ids = line.stations.map((s) => s.id), here = ids.find((s) => s !== HOME && !beyondAt(c, s))!, on = `${id} ${where}, ${line.id}`;
 			if (where === 'below one') c.beyond[here] = c.beyond[BELOW]!;
 			leave(c, art, id, here);
 			const camp = { version: 2, seed: 3, ids: 1, weapon: Object.keys(c.weapons)[0], powers: {}, health: 5, full: 5, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: 1, log: {}, at: { line: line.id, station: here, platform: 'both' }, home: ids.find((s) => s !== here), been: [here], cleared: [] };
@@ -1333,7 +1334,7 @@ describe('home', () => {
 			}
 		});
 		test('and so does somebody who was camping out on the line at the time', async () => {
-			const out = Object.values(stations).find((s) => s.id !== HOME && !fightContent.beyond[s.id])!.id;
+			const out = Object.values(stations).find((s) => s.id !== HOME && !beyondAt(fightContent, s.id))!.id;
 			vi.stubGlobal('location', { ...location, search: '?test' });
 			const there = await open(NOON);
 			there.visit(out, []);
@@ -2308,7 +2309,7 @@ describe('skipping the wait', () => {
 
 describe('station pages', () => {
 	// One stop away, with nothing under it.
-	const [side] = [1, -1].filter((d) => stations[at + d] && !fightContent.beyond[stations[at + d]!.id]) as [1 | -1], next = stations[at + side]!, { [next.id]: page } = lines.get(LINE)!.stations, toward = side > 0 ? stations.at(-1)! : stations[0]!;
+	const [side] = [1, -1].filter((d) => stations[at + d] && !beyondAt(fightContent, stations[at + d]!.id)) as [1 | -1], next = stations[at + side]!, { [next.id]: page } = lines.get(LINE)!.stations, toward = side > 0 ? stations.at(-1)! : stations[0]!;
 	const saved = () => JSON.parse(kept.get('minor-delays.save') ?? '{}').read as string[] | undefined;
 	/** Stands her by something she can use. */
 	const by = async (game: Game, does: string) => { const { player, room } = peek(game).fight!, use = game.content.rooms[room]!.uses!.find((u) => u.does === does)!; Object.assign(player, { x: use.x, y: use.y }); await wait(0.2); };
@@ -2729,7 +2730,7 @@ describe('out and back', () => {
 		near({ has: [had] });
 		let game = await open(NOON);
 		// The way with nothing under its platform, so it's right there.
-		await rest(game, fightContent.beyond[stations[at + 1]!.id] ? stations[0]!.name : stations.at(-1)!.name);
+		await rest(game, beyondAt(fightContent, stations[at + 1]!.id) ? stations[0]!.name : stations.at(-1)!.name);
 		const [id, keep] = Object.entries(fightContent.keeps).find(([, k]) => k.at === peek(game).at.station)!;
 		const spot = game.content.rooms[peek(game).fight!.room]!.uses!.find((u) => u.does === 'take')!;
 		Object.assign(peek(game).fight!.player, { x: spot.x, y: spot.y });
@@ -3497,6 +3498,65 @@ describe('looking at a room, by its address', () => {
 		expect([game.looking, game.run!.fight!.room]).not.toContain('flooded-tank');
 	});
 });
+describe('a station with a fight of its own, behind ?test', () => {
+	/** Puts her by the way in or out. */
+	const stand = async (game: Game, does: 'up' | 'down') => { const { room, player } = peek(game).fight!, { x, y } = game.content.rooms[room]!.uses!.find((u) => u.does === does)!; Object.assign(player, { x, y: does === 'down' ? y + 16 : y - 10, safe: 9 }); await wait(0.1); };
+	const REAL = 'minor-delays.save', trying = (search = '?test') => vi.stubGlobal('location', { ...location, search }), OWN = stations.filter((s) => fightContent.beyond[s.id]?.lights);
+	test('each has a button, which gets off a train there in the dark, and leaves the real save alone', async () => {
+		trying('');
+		await open(NOON);
+		const before = kept.get(REAL);
+		trying();
+		const game = await open(NOON), text = await reads('WallMap', game);
+		const all = game.rough.filter((a) => OWN.some((s) => s.id === a.id));
+		expect(all.map((a) => a.name)).toEqual(OWN.map((s) => s.name));
+		for (const { id, name } of all) {
+			expect(text).toContain(`${name} (rough)`);
+			game.getOffAt(id);
+			await wait(0.5);
+			expect(game.screen).toBe('play');
+			const { at, fight, powers } = peek(game), down = 'down', up = 'up';
+			expect([at.station, fight!.kind, fight!.nests, game.title, game.near]).toEqual([id, 'station', 0, '', '']);
+			expect(Object.keys(powers).length).toBeGreaterThan(0);
+			// In by the only way on, and the nests are there.
+			const { goes, in: room } = game.content.beyond[id]!;
+			await stand(game, down);
+			expect(game.near).toBe(goes!.in);
+			game.use();
+			await wait(0.3);
+			expect([peek(game).fight!.room, peek(game).fight!.does.length > 0, game.title, game.board]).toEqual([room, true, 'Nests', []]);
+			// Out again in the middle of it, and back.
+			await stand(game, up);
+			expect(game.near).toBe(goes!.out);
+			game.use();
+			await wait(0.3);
+			expect([peek(game).fight!.kind, peek(game).fight!.nests, game.title]).toEqual(['station', 0, '']);
+			await stand(game, down);
+			game.use();
+			for (const e of peek(game).fight!.growth) Object.assign(e, { health: 0.01, rust: 1, rusting: 1 });
+			// The lights, the card that says so, and the board for the trains, all without leaving the room.
+			await until(() => { heal(game); return game.screen === 'lit'; }, 8);
+			expect(game.here).toBe(name);
+			game.resume();
+			await until(() => game.board.length > 0, 5);
+			expect([peek(game).fight!.room, peek(game).lit.includes(id), game.title]).toEqual([room, true, '']);
+			await stand(game, up);
+			game.use();
+			await wait(0.3);
+			expect([peek(game).fight!.kind, game.screen]).toEqual(['stop', 'play']);
+			expect(game.board.length).toBeGreaterThan(0);
+		}
+		expect(kept.get(REAL)).toBe(before);
+	});
+	test('without ?test there are none, and those stations are like the rest', async () => {
+		trying('');
+		const game = await open(NOON);
+		expect(game.rough).toEqual([]);
+		expect(await reads('WallMap', game)).not.toContain('(rough)');
+		expect(game.content.rooms).toEqual(fightContent.rooms);
+	});
+});
+
 describe('the switchboard', () => {
 	const OUT = stations[(stations.length - 1) >> 1]!.id, trying = () => vi.stubGlobal('location', { ...location, search: '?test' });
 	// The trains and the trips were recorded an hour apart, so each train's on a trip going its way. Any at Wonderland have only just turned around.
@@ -3773,7 +3833,7 @@ describe('the switchboard', () => {
 	});
 	test('much later, or somewhere else, it\'s another wait. Going under the station and back isn\'t', async () => {
 		trying();
-		const [BELOW] = Object.keys(fightContent.beyond), picked = async (game: Game) => { await until(() => { still(game); if (game.choices.length) game.take(0); return game.switches!.state.picks.length > 0; }, 400); return [...game.switches!.state.picks]; };
+		const BELOW = Object.keys(fightContent.beyond).find((id) => !fightContent.beyond[id]!.hidden)!, picked = async (game: Game) => { await until(() => { still(game); if (game.choices.length) game.take(0); return game.switches!.state.picks.length > 0; }, 400); return [...game.switches!.state.picks]; };
 		let game = await open(NOON);
 		await take(game, BELOW);
 		const picks = await picked(game);

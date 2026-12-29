@@ -62,6 +62,8 @@ export interface Growth {
 	fed?: number;
 	/** Seconds it's been pushing at something solid and getting no closer. */
 	held: number;
+	/** Something's sent it flying: what it does to itself when it lands, and to anything rooted it lands on. */
+	flung?: { damage: number; harm: number };
 	/** Going around whatever held it up: which thing it's at the edge of now, which way around, how close it has to get before that counts as past it, and for how long so far. `over` is climbing over it instead, because there was no way around. */
 	round?: { thing: number; way: 1 | -1; within: number; spent: number; over: boolean };
 }
@@ -144,7 +146,9 @@ export type Happened =
 	| { type: 'shut'; barrier: string; x: number; y: number }
 	/** She's putting something up at home: one blow of the hammer, and then it's there. */
 	| { type: 'knock' | 'built'; build: string; x: number; y: number }
-	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'steady' | 'rise' | 'down' | 'found' | 'open' | 'overhead' | 'chime' | 'opens' | 'shuts'; x: number; y: number };
+	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'steady' | 'rise' | 'down' | 'found' | 'open' | 'overhead' | 'chime' | 'opens' | 'shuts'; x: number; y: number }
+	/** A part of the room makes a sound of its own, from content/sounds/. */
+	| { type: 'sound'; sound: string; x: number; y: number };
 
 export type Outcome = 'arrived' | 'lit' | 'steady' | 'down' | 'walked-down' | 'walked-up' | 'boarded' | 'through' | 'cleared';
 
@@ -153,6 +157,8 @@ export interface Here { open: boolean; madeOf: Record<string, string>; wears: Re
 
 export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	room: string; kind: RoomKind;
+	/** In the room of a place whose nests keep its station dark: whether the lights are on yet. */
+	lights: 'off' | 'on' | null;
 	width: number; top: number; bottom: number;
 	open: boolean; dark: number; shorts: boolean;
 	time: number;
@@ -260,7 +266,7 @@ export interface Run {
 	/** The tools she has, the one she's brought along, and the doors she's opened and the ends she's cleared beyond the stations. Nothing takes these away. */
 	tools: string[]; tool: string | null; opened: string[];
 	/** The place off the station she's at, once she's been into it: how long she's spent there, what she's picked up, and the growth she's left behind in each room. */
-	beyond: { place: string; seconds: number; taken: string[]; rooms: Record<string, Resting[]>; /** She's picked up the tool that's here since she came in, so nobody's been round it since it turned. */ fresh?: boolean } | null;
+	beyond: { place: string; seconds: number; taken: string[]; rooms: Record<string, Resting[]>; /** What's lying about in the room whose nests kept the station dark, now that it's lit. */ hearts?: Fight['hearts']; /** She's picked up the tool that's here since she came in, so nobody's been round it since it turned. */ fresh?: boolean } | null;
 	/** The train, or null on foot. `to` is the id of the last station it goes to. */
 	train: { trip: string; service: string; to: string; voice: string; /** The numbers of its cars, or an empty list. */ cars: string[]; /** How full each car is, and the one she's in. */ loads: string[]; load: string; /** Which car she's in, counted from the front, and all the ones she's been in. */ at: number; been: number[]; /** It's a bus in place of one. */ bus?: true } | null;
 	direction: 0 | 1;

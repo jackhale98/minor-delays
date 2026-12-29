@@ -8,6 +8,8 @@ import { flash, parted, shockAt, unseen } from './surroundings.ts';
 export const clamp = (v: number, low: number, high: number) => (v < low ? low : v > high ? high : v);
 export const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 export const say = (s: Sim, what: Happened) => void s.fight.happened.push(what);
+/** One of the room's own sounds, if its file has one for this. */
+export const noise = (s: Sim, sound: string | undefined, { x, y }: { x: number; y: number }): void => { if (sound) say(s, { type: 'sound', sound, x, y }); };
 
 const JUMP = { reach: 52, share: 0.5, atLeast: 0.7 }, RUST = 3, BURST = 34;
 

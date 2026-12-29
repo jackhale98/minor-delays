@@ -3,9 +3,9 @@ import type { FightContent, Found, Room } from '../content.ts';
 import { safe } from '../fight.ts';
 import { climbIn, CLIMBS } from '../growth.ts';
 import { aloft, missed } from '../habits.ts';
-import { apart, die, say } from '../hits.ts';
+import { apart, die, noise, say } from '../hits.ts';
 import { lurch } from '../jolt.ts';
-import { type Beat, ending, LAST, type On, rides, warned } from '../parts.ts';
+import { type Beat, beats, ending, LAST, type On, rides, warned } from '../parts.ts';
 import type { Fight, Growth, Sim } from '../state.ts';
 
 // Doors that open by themselves. None of it hurts her or takes hold of her: she can't go through an open one, and nothing closes on anyone.
@@ -98,7 +98,7 @@ export function lastStop(s: Sim): void {
 	const { fight } = s, p = fight.player, here = fight.does.find((h): h is Doing => h.part.do === 'doors' && h.part.on !== undefined);
 	if (!here || fight.left >= here.part.warns) return;
 	const { part } = here, at = curb(fight, part), says = part.ends ?? part.says;
-	if (!fight.stopping) { say(s, { type: 'chime', x: at.x, y: fight.top }); if (says) say(s, { type: 'voice', says, x: p.x, y: p.y }); }
+	if (!fight.stopping) { say(s, { type: 'chime', x: at.x, y: fight.top }); noise(s, part.sounds?.warns, p); if (says) say(s, { type: 'voice', says, x: p.x, y: p.y }); }
 	if (!here.now) Object.assign(here, { left: fight.stopping ? 0.01 : Math.max(0.01, fight.left), now: { ...at, stop: LAST_STOP, closes: 1, next: 1, came: 1, holds: 0 } });
 	fight.stopping = true;
 	if (!here.now!.clears) here.now!.closes = 1;
@@ -106,7 +106,7 @@ export function lastStop(s: Sim): void {
 /** The soonest a bus that's asked to can be at a stop, in seconds: once it's done with the one it's at, and with as long a warning as at any other. */
 export function soonest(fight: Fight): number {
 	const open = doorways(fight).map(({ left, now }) => Math.max(0, left) + now.closes);
-	return open.length ? LAST + Math.max(...open) + 0.5 : Math.max(0, ...fight.does.map(({ part }) => part.warns));
+	return open.length ? LAST + Math.max(...open) + 0.5 : Math.max(0, ...fight.does.filter(beats).map(({ part }) => part.warns));
 }
 
 /** Whether it could be sent out through a doorway. */

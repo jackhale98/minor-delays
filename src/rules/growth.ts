@@ -3,7 +3,7 @@ import type { Behavior, FightContent, Found } from './content.ts';
 import { aloft, HABITS, named, overhead, seeks, turn, twistStep } from './habits.ts';
 import { apart, arc, clamp, die, gift, hit, hurt, say, wake } from './hits.ts';
 import { between, hash, pick, random } from './random.ts';
-import { bracing } from './parts.ts';
+import { bracing, led, slows, walks } from './parts.ts';
 import { post } from './parts/doors.ts';
 import type { Growth, Sim, ThingHere } from './state.ts';
 import { beside, clearOf, crash, crosses, edge, keepOut, place, shockAt, thing, under, WALL } from './surroundings.ts';
@@ -70,10 +70,10 @@ const roomy = (s: Sim, over = 0) => crowd(s, [...s.fight.growth, ...s.fight.comi
 export function mix(s: Sim, more: readonly ({ enemy: string } & Found)[] = []): [string, number][] {
 	const { fight } = s, far = farOut(s);
 	const share = (f: Found) => (((f.minutes ?? 0) <= far || (f.orRide !== undefined && fight.length > f.orRide)) && (f.wait ?? 0) <= fight.waited ? f.share + (f.perMinute ?? 0) * far : 0);
-	const { joins = [], rail } = s.content.rooms[fight.room]!, has = { door: fight.exits.length > 0, rail: !!rail };
+	const { joins = [], without = [], rail } = s.content.rooms[fight.room]!, has = { door: fight.exits.length > 0, rail: !!rail };
 	return Object.entries(s.content.enemies).flatMap(([id, e]): [string, number][] => {
-		if (e.hidden || (e.needs && !has[e.needs]) || (e.most !== undefined && [...fight.growth, ...fight.coming].filter((o) => o.kind === id).length >= e.most)) return [];
-		const weight = [...(e.found[fight.kind === 'bus' ? 'car' : fight.kind] ?? []), ...[...joins, ...more].filter((j) => j.enemy === id)].reduce((sum, f) => sum + share(f), 0);
+		if (e.hidden || without.includes(id) || (e.needs && !has[e.needs]) || (e.most !== undefined && [...fight.growth, ...fight.coming].filter((o) => o.kind === id).length >= e.most)) return [];
+		const weight = [...(e.found[fight.lights ? 'station' : fight.kind === 'bus' ? 'car' : fight.kind] ?? []), ...[...joins, ...more].filter((j) => j.enemy === id)].reduce((sum, f) => sum + share(f), 0);
 		return weight > 0 ? [[id, weight]] : [];
 	});
 }
@@ -161,7 +161,7 @@ const BEHAVE: { [K in Exclude<Behavior['do'], keyof typeof HABITS>]: (s: Sim, e:
 		e.timer -= dt;
 		e.second -= dt;
 		if (e.timer < 0) {
-			e.timer = b.every / SHIFT(s).growth;
+			e.timer = (s.content.rooms[s.fight.room]!.nests?.every ?? b.every) / SHIFT(s).growth;
 			// The rest of a line that's still coming up has its place already.
 			const kind = crowd(s, [...s.fight.growth, ...s.fight.coming.filter((c) => c.after !== undefined)]) < b.crowd + farOut(s) * s.content.shifts.far.breed ? pick(s.run, mix(s)) : undefined, a = random(s.run) * Math.PI * 2;
 			// In front of it or beside it, where they can be seen coming out.
@@ -287,12 +287,16 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 		const dx = to.x - e.x, dy = to.y - e.y;
 		if (!rushing) turn(s, e, dx, dt);
 		was = Math.hypot(dx, dy);
-		if (spot) { const pace = was < 2 ? 0 : ('speed' in behavior ? behavior.speed : 0) * SHIFT(s).speed / was; walk = [dx * pace, dy * pace]; }
+		const steps = walks(s, e, dt);
+		if (steps) walk = steps;
+		else if (spot) { const pace = was < 2 ? 0 : ('speed' in behavior ? behavior.speed : 0) * SHIFT(s).speed / was; walk = [dx * pace, dy * pace]; }
 		else walk = ({ ...BEHAVE, ...HABITS }[behavior.do] as (s: Sim, e: Growth, b: Behavior, dt: number, to: { dx: number; dy: number; d: number }) => Step)(s, e, behavior, dt, { dx, dy, d: was || 1 });
 		if (held?.at) walk = [0, 0];
 		if (e.fed) walk = [walk[0] * e.fed, walk[1] * e.fed];
 		if (!rooted) {
-			walk = around(s, e, walk, dt, { dx, dy });
+			if (!steps) walk = around(s, e, walk, dt, { dx, dy });
+			const at = slows(s, e);
+			if (at !== 1) walk = [walk[0] * at, walk[1] * at];
 			e.x += walk[0] * dt;
 			e.y += walk[1] * dt;
 			if (!held?.at) for (const other of fight.growth) if (other !== e && !other.asleep && !aloft(s, other)) {
@@ -307,8 +311,8 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	const at = keepOut(s, e, girth(s, e), e.round?.over), { x, y } = e;
 	e.x = clamp(e.x, WALL, fight.width - WALL);
 	e.y = clamp(e.y, fight.top + 3, fight.bottom);
-	if (!rooted) heldUp(s, e, walk, dt, to, was, at, x !== e.x || y !== e.y);
-	if (x !== e.x && fast) { if (fight.lurch > 0 || e.thrown) slam(s, e); e.vx *= -0.2; }
+	if (!rooted && !led(s, e)) heldUp(s, e, walk, dt, to, was, at, x !== e.x || y !== e.y);
+	if (x !== e.x && fast) { if (fight.lurch > 0 || e.thrown || e.flung) slam(s, e); e.vx *= -0.2; }
 	if (e.health > 0 && e.stun <= 0 && !harmless && apart(e, p) < size + 4) hurt(s, e, named(e));
 }
 function slam(s: Sim, e: Growth): void {

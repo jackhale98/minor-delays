@@ -5,7 +5,7 @@ import type { Hour, Windows } from '../art/views.ts';
 import { carsOf } from '../rules/cars.ts';
 import type { Run } from '../rules/state.ts';
 import { whole } from './arms.ts';
-import type { Dress, Where } from './rooms.ts';
+import { type Dress, tallest, type Where } from './rooms.ts';
 import { BUS } from './street.ts';
 import { ROOM } from './view.ts';
 
@@ -21,16 +21,16 @@ export const hourOf = (art: Art, line: string, open: boolean, sky = 'night'): Ho
 export const skyOver = (art: Art, theme: string, id: string): Windows | undefined => { const room = art.rooms[theme]?.[id]; return room && !('kinds' in room) && room.sky ? art.views[theme] : undefined; };
 
 /** A room beyond a station. Its theme's folder has a layout for each room, and the ways out go on top. */
-function under(art: Art, { theme, ways = [], boss, behind, turned, end }: Where, id: string): Dress | null {
+function under(art: Art, { theme, ways = [], boss, behind, bottom, lights, turned, end }: Where, id: string): Dress | null {
 	const room = art.rooms[theme!]?.[id], sheet = art.places[theme!], hour = behind?.hour;
 	if (!room || !sheet || 'kinds' in room) return null;
 	const its = (name: string) => room.ends?.[name] ?? name, side = (way: string) => its(ways.some((w) => w.way === way) ? `gap-${way}` : `wall-${way}`);
-	const out = ways.flatMap(({ way, x, y, clear }) => { const name = way === 'back' ? 'doorway' : way === 'front' ? (clear ? 'steps' : 'steps-shut') : null; if (!name) return []; const draw = its(name), { rows } = sheet[draw]!; return [{ draw, x: x - rows[0]!.length / 2, y: way === 'back' ? y - rows.length : ROOM - rows.length }]; });
+	const out = ways.flatMap(({ way, x, y, clear }) => { const name = way === 'back' ? 'doorway' : way === 'front' ? (clear ? 'steps' : 'steps-shut') : null; if (!name) return []; const draw = its(name), { rows } = sheet[draw]!; return [{ draw, x: x - rows[0]!.length / 2, y: way === 'back' ? y - rows.length : tallest(bottom) - rows.length }]; });
 	const big = boss && sheet[boss.kind], looms = big && { draw: boss.kind, x: boss.x - note(big.notes, 'root', 0), y: boss.y - note(big.notes, 'root', 0, 1) };
 	// Asleep on the wall, it's one drawing with its arms.
 	const asleep = looms && boss.still ? { [boss.kind]: whole(big, looms, room.width, ROOM) } : null, air = room.sky === 'open' ? hour : null;
 	const now = turned ? 'after' : 'before', all = room.also ?? [], ends = !!end && all.some(({ only }) => only === 'nests' || only === 'cleared');
-	const made = (then: 'nests' | 'cleared'): Dress => ({ ...(air && { bright: air.day }), ...(!air && hour?.sun && { sun: hour.sun }), sheet: { ...sheet, ...borrowed(art, calls(room)), ...asleep }, shades: art.shades, ...(looms && !asleep && { boss: looms }), layout: { ...room, ...(air && { light: { ...room.light, dusk: air.lit } }), also: [...all.filter(({ only }) => !only || only === now || only === then), ...out, ...(asleep ? [{ draw: boss!.kind, x: 0, y: 0 }] : [])], past: { left: [side('left')], right: [side('right')] } } });
+	const made = (then: 'nests' | 'cleared'): Dress => ({ bright: lights === 'on' || !!air?.day, ...(!air && hour?.sun && { sun: hour.sun }), sheet: { ...sheet, ...borrowed(art, calls(room)), ...asleep }, shades: art.shades, ...(looms && !asleep && { boss: looms }), layout: { ...room, ...(air && { light: { ...room.light, dusk: air.lit } }), also: [...all.filter(({ only }) => !only || only === now || only === then), ...out, ...(asleep ? [{ draw: boss!.kind, x: 0, y: 0 }] : [])], past: { left: [side('left')], right: [side('right')] } } });
 	return { ...made('nests'), ...(ends && { then: made('cleared') }) };
 }
 /** Drawings a room takes from another place's folder, which it calls by that place's name first. */

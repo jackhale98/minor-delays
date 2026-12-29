@@ -6,7 +6,7 @@ import { checkFight } from '../../src/content/fight.ts';
 import { fits, roomsIn, stage } from '../../src/play/look.ts';
 import type { FightContent, Room } from '../../src/rules/content.ts';
 import { atPlatform, SPEED, STEP } from '../../src/rules/fight.ts';
-import { begin, type Part, rides, soon } from '../../src/rules/parts.ts';
+import { beats, begin, type Part, rides, soon, wrong } from '../../src/rules/parts.ts';
 import type { Doing, Passing } from '../../src/rules/parts/passes.ts';
 import { Shift } from '../../src/rules/shift.ts';
 import type { Input } from '../../src/rules/state.ts';
@@ -20,6 +20,12 @@ export const train = (s: Shift) => f(s).does.find((h): h is Doing & { now: Passi
 
 const every = Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)])), rooms = roomsIn(fightContent, lines, home.station).flatMap((k) => k.rooms.map((r) => r.id));
 const from = { seed: 3, weapon: 'rivet-gun', kind: 'day', lines: every, lit: [home.station], tools: Object.keys(fightContent.tools) };
+/** A box of the floor in this room where nothing's wrong with a part that needs one, starting with the biggest. */
+export function fitted<P extends Part>(room: Room, make: (left: number, top: number, right: number, bottom: number) => P): P {
+	const { width, top, bottom } = room;
+	for (let high = bottom - top - 20; high >= 14; high -= 4) for (let y = top + 10; y + high <= bottom - 10; y += 4) for (const wide of [width - 90, width * 0.6, width * 0.3, 44]) for (let x = 45; x + wide <= width - 45; x += 20) { const part = make(x, y, x + wide, y + high); if (!wrong(fightContent, part, room).length) return part; }
+	throw new Error(`There's nowhere for it in ${JSON.stringify(room)}`);
+}
 /** Pacing back and forth, so she's neither standing still nor getting anywhere. */
 const paces = (t: number): Input => ({ x: Math.sin(t * 4), y: 0 });
 
@@ -33,19 +39,19 @@ export function everywhere(part: (room: Room) => Part): void {
 
 	describe('in every room there is', () => {
 		test('its file can say so', () => { for (const room of rooms) expect(checkFight(having(room), REAL), room).toEqual([]); });
-		test('it comes and goes, she\'s never held, and there\'s always somewhere safe to stand that she can get to in time', () => {
+		test('it comes and goes or never stops, she\'s never held, and there\'s always somewhere safe to stand that she can get to in time', () => {
 			for (const room of rooms) {
 				const s = go(room), { does: [here], player: p, width, top, bottom } = f(s), seen = new Set<string>();
 				let held = 0, longest = 0;
 				live(s, 12, (t) => {
-					if (!here!.now) seen.add('over'); else seen.add(here!.left > 0 ? 'told' : 'on');
+					seen.add(!here!.now ? 'over' : beats(here!) && here!.left > 0 ? 'told' : 'on');
 					held = p.thrown > 0 ? held + STEP : 0;
 					longest = Math.max(longest, held);
 					if (Math.round(t / STEP) % 15 || !here!.now) return;
 					const spots = Array.from({ length: Math.floor(width / 24) }, (_, i) => 12 + i * 24).flatMap((x) => [0.1, 0.35, 0.6, 0.85].map((y) => ({ x, y: top + (bottom - top) * y }))), sim = { content: s.content, run: s.run, fight: f(s) };
 					expect([p, ...spots].some((at) => { const walk = Math.hypot(at.x - p.x, at.y - p.y) / SPEED.walk; return soon(sim, at).every(({ left, still }) => still || left > walk + 1); }), `${room} at ${t.toFixed(1)} s`).toBe(true);
 				});
-				expect([room, [...seen].sort()]).toEqual([room, ['on', 'over', 'told']]);
+				expect([room, [...seen].sort()]).toEqual([room, beats(here!) ? ['on', 'over', 'told'] : ['on']]);
 				expect(longest, room).toBeLessThan(1);
 				expect([p.x, p.y, s.run.health, ...f(s).growth.flatMap((e) => [e.x, e.y, e.health])].every(Number.isFinite), room).toBe(true);
 			}
@@ -63,6 +69,9 @@ export function everywhere(part: (room: Room) => Part): void {
 			for (const room of rooms) {
 				const s = go(room), fight = f(s), { kind } = fight, ride = rides(fight), { doors = [], uses = [] } = fightContent.rooms[room]!, lights = uses.find((u) => u.does === 'lights');
 				if (kind === 'beyond') continue;
+				// Its nests are in a room off it, so all she has to do is get to that.
+				const way = uses.find((u) => u.does === 'down');
+				if (kind === 'station' && way && !fight.nests) { for (let t = 0; t < 30 && s.near?.does !== 'down'; t += STEP) { const { x, y } = fight.player, d = Math.hypot(way.x - x, way.y + 14 - y) || 1; s.step({ x: (way.x - x) / d, y: (way.y + 14 - y) / d }); } expect(s.near?.does, room).toBe('down'); continue; }
 				if (ride) Object.assign(fight, { length: 20, left: 20 });
 				if (atPlatform(fight)) Object.assign(fight.player, { x: doors[0], y: fight.top + 20 });
 				let t = 0;
@@ -76,7 +85,8 @@ export function everywhere(part: (room: Room) => Part): void {
 				if (ride) expect(t, room).toBeLessThan(25);
 			}
 			// Below a station that's all the way round it and back up.
-			for (const [place, { rooms: its }] of Object.entries(fightContent.beyond)) {
+			for (const [place, { rooms: its, hidden }] of Object.entries(fightContent.beyond)) {
+				if (hidden) continue;
 				const content = having(...Object.keys(its)), line = Object.keys(every).find((id) => every[id]!.stations.includes(place))!, s = Shift.start(content, { ...from, line: home.line, home: home.station, lit: [home.station, place] });
 				Object.assign(s.run, { at: stand(s.run.lines, line, place), phase: 'fork' });
 				s.getOff();

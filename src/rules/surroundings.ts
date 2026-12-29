@@ -21,7 +21,7 @@ import type { Growth, Sim, ThingHere } from './state.ts';
 /** Current takes a moment to build, so anyone standing in the water has time to get out. */
 const CURRENT = { builds: 0.35, damage: 4, stun: 0.4, rests: 1.2 };
 /** Floors are seen at an angle, so puddles are wider than they're tall. */
-const TILT = 1.7;
+export const TILT = 1.7;
 /** How long water takes to come in from the end of a room, in seconds. */
 export const RISES = 0.9;
 const WIRE = { falls: 0.5, length: 58, reach: 6, again: 0.6 };
