@@ -1,3 +1,4 @@
+import { worth } from './boss.ts';
 import { across, atGap, carsOf, loadsOf, nextCars, roomOf } from './cars.ts';
 import type { FightContent, Place, Use } from './content.ts';
 import { goIn, leaveRoom, open, openable, spot, through, toFind, toTake } from './beyond.ts';
@@ -69,7 +70,7 @@ export class Shift {
 		const { run, content } = this, { fight } = run, id = (i: number) => run.stations[i]!, now = fight?.kind === 'station' && fight.over === 'lit' && run.at !== run.home;
 		if (run.phase !== 'fight' || (fight?.kind !== 'stop' && fight?.kind !== 'beyond' && !now)) return null;
 		const { version, seed, ids, weapon, powers, health, full, risen, line, stops, killed, paid, found, carrying, skips, log, odd } = run, cleared = now ? [...run.cleared, this.here] : run.cleared;
-		return structuredClone({ version, seed, ids, weapon, powers, health, full, risen, line, stops, killed, paid, found, carrying, skips, log, odd, cleared, at: this.here, home: id(run.home), been: run.been.map(id), ...(run.beyond && { taken: run.beyond.taken }), ...(fight.over === 'cleared' && { owed: content.beyond[this.here]!.pays.powers }) });
+		return structuredClone({ version, seed, ids, weapon, powers, health, full, risen, line, stops, killed, paid, found, carrying, skips, log, odd, cleared, at: this.here, home: id(run.home), been: run.been.map(id), ...(run.beyond && { taken: run.beyond.taken }), ...(fight.over === 'cleared' && { owed: worth(content, this.here).powers }) });
 	}
 	/** Goes on from a camp. The hour, the alert and the lit stations are today's, and so is what she owns. That's kept once, in the save, so a camp can't say something else, and one from before anything was sold still wakes. A camp comes from a save, so it could hold anything: null if it's damaged or doesn't fit the game any more. */
 	static wake(content: FightContent, camp: Camp, now: Omit<Start, 'seed' | 'weapon' | 'home' | 'skips'>): Shift | null {
@@ -84,7 +85,7 @@ export class Shift {
 		Object.assign(run, { risen: whole(camp.risen) ? camp.risen : 0, odd: whole(camp.odd) && camp.odd! < content.shifts.passing ? camp.odd : 0, ids, stops, killed, paid, cleared, log, powers, full, found: (Array.isArray(found) ? found : []).filter((f) => isFind(content, f)), carrying: Object.keys(content.keeps).filter((id) => Array.isArray(camp.carrying) && camp.carrying.includes(id) && !run.has.includes(id)), health: Math.min(full, camp.health), at: at(camp.at), been: camp.been.map(at) });
 		if (content.beyond[camp.at] && Array.isArray(camp.taken)) run.beyond = { place: camp.at, seconds: 0, taken: camp.taken.filter((t) => typeof t === 'string'), rooms: {} };
 		shift.#rest();
-		if (content.beyond[camp.at] && whole(camp.owed, 1)) { run.more = Math.min(camp.owed!, content.beyond[camp.at]!.pays.powers); shift.#offer('beyond', null); }
+		if (content.beyond[camp.at] && whole(camp.owed, 1)) { run.more = Math.min(camp.owed!, worth(content, camp.at).powers); shift.#offer('beyond', null); }
 		return shift;
 	}
 
@@ -212,7 +213,7 @@ export class Shift {
 		else if (fight.over === 'walked-down' || fight.over === 'walked-up') { run.direction = fight.over === 'walked-up' ? 1 : 0; run.train = null; if (this.next) this.#walk(); else fight.over = null; }
 		else if (fight.over === 'lit') this.#light();
 		else if (fight.over === 'through') through(this.content, run);
-		else if (fight.over === 'cleared') { Object.assign(fight, { over: null, boss: null }); fight.player.safe = 1; run.more = this.content.beyond[run.beyond!.place]!.pays.powers; this.#offer('beyond', null); }
+		else if (fight.over === 'cleared') { Object.assign(fight, { over: null, boss: null }); fight.player.safe = 1; run.more = worth(this.content, run.beyond!.place).powers; this.#offer('beyond', null); }
 		else { run.end = 'down'; run.phase = 'over'; }
 	}
 

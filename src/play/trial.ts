@@ -28,6 +28,8 @@ export function shellsFor(art: Art, lines: readonly { line: { name: string }; pl
 export const kindsIn = ({ enemies }: FightContent) => Object.entries(enemies).filter(([, e]) => !e.hidden && e.behavior.do !== 'boss').map(([id]) => ({ id, name: say(id) }));
 export const twistsIn = ({ twists, enemies }: FightContent, art: Art, kind: string) => (wears(art.enemies[kind]!) && !enemies[kind]!.plain ? Object.keys(twists).map((id) => ({ id, name: say(id) })) : []);
 
+/** For testing: the content with the bosses that aren't in the game yet. */
+export const withBosses = (content: FightContent): FightContent => ({ ...content, enemies: Object.fromEntries(Object.entries(content.enemies).map(([id, e]) => [id, e.behavior.do === 'boss' ? { ...e, hidden: false } : e])) });
 /** About as many powers as someone has by the time she's back for the end of a place. */
 const POWERS = 5;
 /** For testing: straight from the platform to the end of the place off it, with a few powers and each of its nests one hit from gone. */

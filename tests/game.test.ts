@@ -211,6 +211,24 @@ describe('beyond a station', () => {
 		kept.delete(TRY);
 		kept.set(REAL, JSON.stringify({ version: 2, lit: [HOME, BELOW], weapon: Object.keys(fightContent.weapons)[1], seen: ['move'], quiet: true, tools: [], opened: ['a/b+c'], purse: { cents: 700, tickets: {} }, skips: 2, camp: { ...camp, health: 2, killed: 31 } }));
 	};
+	test.runIf(Object.values(fightContent.enemies).some((e) => e.behavior.do === 'boss' && e.hidden))('on the real page, a boss that isn\'t in the game yet stays a drawing: the nests are the end of it, and nothing of it is saved', async () => {
+		await trip();
+		vi.stubGlobal('location', { ...location, search: '' });
+		kept.set(REAL, JSON.stringify({ ...(JSON.parse(kept.get(REAL)!) as object), tools: ['rubber-boots'], tool: 'rubber-boots', opened: [] }));
+		const game = await open(NOON), END = Object.keys(place).find((r) => rooms[r]!.fits === 'end')!, { boss } = rooms[END]!, saved = () => JSON.parse(kept.get(REAL)!) as { opened: string[] };
+		expect(game.places.some((p) => p.boss)).toBe(false);
+		await by(game, 'down'); game.use(); await wait(0.2); still(game);
+		await walk(game, END);
+		const f = peek(game).fight!, titles = new Set<string>();
+		expect([f.room, f.boss, game.title]).toEqual([END, null, 'Nests']);
+		for (const e of f.growth) Object.assign(e, { health: 0.01, rust: 1, rusting: 1 });
+		await until(() => { titles.add(game.title); return heal(game) === undefined && f.over === 'cleared'; }, 3);
+		await until(() => { titles.add(game.title); return game.screen === 'choose'; }, 4);
+		expect([...titles].filter(Boolean)).toEqual(['Nests']);
+		expect(peek(game).more).toBe(fightContent.beyond[BELOW]!.pays.powers);
+		expect(saved().opened).toEqual([BELOW]);
+		expect(JSON.stringify(saved())).not.toContain(boss!.enemy);
+	});
 	test.each<[string, string | undefined]>([['nothing tried yet', undefined], ['a try that was left', ''], ['a try still open', 'open']])('the test page never reads, changes or loses the real trip: %s', async (_, left) => {
 		await trip();
 		const before = kept.get(REAL)!;

@@ -39,7 +39,7 @@ December 28, 2026. The site opens on the front page, and Play starts the real ga
 
 **This is made, and isn't in the game yet:**
 
-- *Being finished:* the first boss, under Aquarium. It's a rough one, to find out whether it's fun, and its final art waits for that.
+- *Being finished:* the first boss, under Aquarium. It's a rough one, to find out whether it's fun, and only the test page wakes it.
 - *Waiting for its turn:* the Orange Line. Its stations, facts and timetable are in the repository, and you can't ride it. Two Green Line streets are drawn.
 
 **Next** is the Orange Line.

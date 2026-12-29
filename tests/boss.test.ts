@@ -3,15 +3,21 @@ import { owned } from '../src/bots/balance.ts';
 import { Bot } from '../src/bots/bot.ts';
 import { checkBeyond } from '../src/content/beyond.ts';
 import { checkFight } from '../src/content/fight.ts';
-import { fightContent, REAL } from '../src/content/index.ts';
+import { fightContent as published, REAL } from '../src/content/index.ts';
+import { withBosses } from '../src/play/trial.ts';
 import { beaten, burnt, goIn, leaveRoom, spot } from '../src/rules/beyond.ts';
-import { awake, body, bossMark, bossOf, seen, vigor } from '../src/rules/boss.ts';
+import { awake, body, bossMark, bossOf, seen, vigor, worth } from '../src/rules/boss.ts';
+import { art } from '../src/art/index.ts';
+import { dress } from '../src/drawing/dress.ts';
+import type { Where } from '../src/drawing/rooms.ts';
 import type { Behavior, Door, FightContent, Room, Way } from '../src/rules/content.ts';
 import { Shift } from '../src/rules/shift.ts';
 import { inside } from '../src/rules/surroundings.ts';
 import { Careful } from './careful.ts';
 import { did, f, line, places, run, start, stations, STILL } from './rules.ts';
 
+// As on the test page, where every boss there is can be woken.
+const fightContent = withBosses(published);
 const [ID, PLACE] = Object.entries(fightContent.beyond).find(([id]) => bossOf(fightContent, id))!, END = Object.keys(PLACE.rooms).find((r) => fightContent.rooms[r]!.fits === 'end')!, KIND = bossOf(fightContent, ID)!, MARK = bossMark(ID, KIND);
 const { behavior, health: FULL } = fightContent.enemies[KIND]!, IT = behavior as Extract<Behavior, { do: 'boss' }>, STAGES = IT.stages.map((_, i) => i);
 const had = Object.keys(fightContent.tools).filter((id) => fightContent.tools[id]!.from), BOOTS = had.find((id) => fightContent.tools[id]!.gives.boots)!, TOOLS = [null, ...Object.keys(fightContent.tools).filter((id) => !fightContent.tools[id]!.hidden)];
@@ -64,7 +70,7 @@ describe('waking it', () => {
 		expect(did(run(s, 1), 'lit')).toBe(1);
 		expect(f(s).over).toBe('cleared');
 		expect(s.run).toMatchObject({ health: s.run.full, skips: skips + PLACE.pays.skips, opened: [ID, MARK] });
-		expect(s.run.found).toHaveLength(found.length + PLACE.pays.finds + PLACE.pays.also!.length);
+		expect(s.run.found).toHaveLength(found.length + PLACE.pays.finds + fightContent.enemies[KIND]!.pays!.also.length);
 	});
 	test('it has a name before it\'s up, and all its health by the time it is', () => {
 		const s = there({ opened: [ID] });
@@ -231,11 +237,51 @@ describe('the check catches', () => {
 		['stages the wrong way round', (_, it) => { it.stages.reverse(); }, 'its stages start from 1'],
 		['one in a room with no nests', (_, __, room) => { delete room.nests; }, 'a boss sleeps until the nests are gone'],
 		['one nobody would ever meet', (_, __, room) => { delete room.boss; }, 'never found anywhere'],
-		['something small where a boss should be', (_, __, room) => { room.boss!.enemy = 'crawler'; }, 'isn\'t a boss']
+		['something small where a boss should be', (_, __, room) => { room.boss!.enemy = 'crawler'; }, 'isn\'t a boss'],
+		['pay that isn\'t anything', (c) => { c.enemies[KIND]!.pays!.also = [{ find: 'nothing-like-it', worth: 1 }]; }, 'nothing-like-it'],
+		['pay for something small', (c) => { c.enemies.crawler!.pays = { powers: 1, also: [] }; }, 'only a boss']
 	])('%s', (_, change, expected) => expect(say(change)).toContain(expected));
-	test('and pay that isn\'t anything', () => {
-		const c = structuredClone(fightContent) as FightContent;
-		c.beyond[ID]!.pays.also = [{ find: 'nothing-like-it', worth: 1 }];
-		expect(JSON.stringify(checkBeyond(c, stations))).toContain('nothing-like-it');
+});
+
+describe('until it\'s in the game', () => {
+	/** The same content with it hidden, or not, whatever its file says today. */
+	const with_ = (hidden: boolean) => ({ ...fightContent, enemies: { ...fightContent.enemies, [KIND]: { ...fightContent.enemies[KIND]!, hidden } } });
+	const off = with_(true), on = with_(false);
+	const here = (s: Shift) => ({ s, had: structuredClone({ found: s.run.found.length, skips: s.run.skips }) });
+	const finish = (content: FightContent) => {
+		const { s, had } = here(there({}, undefined, content));
+		for (const e of nests(s)) Object.assign(e, { health: 0.1, rust: 1, rusting: 1 });
+		const happened = run(s, 1);
+		return { s, happened, got: { found: s.run.found.length - had.found, skips: s.run.skips - had.skips } };
+	};
+	test('the nests are the end of it: it pays what the place pays, and saves only the place', () => {
+		const { s, happened, got } = finish(off), { powers, finds, skips } = PLACE.pays;
+		expect([did(happened, 'stir'), did(happened, 'lit'), f(s).over, f(s).boss]).toEqual([0, 1, 'cleared', null]);
+		expect(got).toEqual({ found: finds, skips });
+		expect(s.run.opened).toEqual([ID]);
+		expect(beaten(off, s.run)).toBe(true);
+		run(s, 2.5);
+		expect(s.run).toMatchObject({ phase: 'choose', more: powers });
+		expect([bossOf(off, ID), worth(off, ID)]).toEqual([undefined, { powers, finds, skips, also: [] }]);
+	});
+	test('and a place that\'s cleared stays cleared, however near she goes and whatever goes over', () => {
+		const s = there({ opened: [ID] }, undefined, off);
+		Object.assign(f(s).player, { x: 300, y: 132 });
+		s.step({ ...STILL, overhead: true });
+		run(s, 6);
+		expect([f(s).boss, f(s).growth, f(s).over, s.run.opened, s.run.found]).toEqual([null, [], null, [ID], []]);
+	});
+	test('once it is, the nests wake it, it adds to the pay, and whoever had cleared the place gets it too', () => {
+		const { s, happened, got } = finish(on), { pays } = on.enemies[KIND]!;
+		expect([did(happened, 'stir'), did(happened, 'lit'), f(s).over, awake(f(s))]).toEqual([1, 0, null, true]);
+		expect(got).toEqual({ found: 0, skips: 0 });
+		expect(worth(on, ID)).toEqual({ ...PLACE.pays, powers: PLACE.pays.powers + pays!.powers, also: pays!.also });
+		expect(f(there({ opened: [ID] }, undefined, on)).boss).toMatchObject({ kind: KIND, wakes: null });
+	});
+	test('either way the content is sound', () => { for (const c of [off, on]) expect([...checkFight(c, REAL), ...checkBeyond(c, stations)]).toEqual([]); });
+	test('the wall has it as a drawing until then, and after that it\'s only drawn while it\'s alive', () => {
+		const wall = (still: boolean) => { const s = there(); return dress(art, { kind: 'beyond', theme: fightContent.rooms[END]!.theme, ways: [], still } as unknown as Where, s.run)!.layout; }, { draw } = wall(true).boss!;
+		expect(wall(true).also!.filter((a) => a.draw === draw)).toHaveLength(1);
+		expect(wall(false).also!.filter((a) => a.draw === draw)).toHaveLength(0);
 	});
 });

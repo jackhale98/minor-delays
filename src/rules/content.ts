@@ -164,6 +164,8 @@ export interface Found { share: number; perMinute?: number; minutes?: number; or
 export interface Enemy {
 	/** What's over its health, for a boss. The rest are never named. */
 	name?: string;
+	/** What a boss adds to what its place pays: powers, and things she always finds. `worth` is cents, or a place in the list of zones. */
+	pays?: { powers: number; also: { find: string; worth: number }[] };
 	health: number;
 	size: number;
 	/** The chance of leaving health behind. */
@@ -190,7 +192,7 @@ export interface Enemy {
 	guard?: { turns: number };
 	behavior: Behavior;
 	found: Partial<Record<RoomKind, Found[]>>;
-	/** Retired. It's kept for old saves and reports, and never turns up again. */
+	/** Retired, or a boss that isn't in the game yet, which only the test page wakes. It's kept for old saves and reports, and never turns up. */
 	hidden?: boolean;
 }
 
@@ -375,8 +377,8 @@ export interface Beyond {
 	recipe: Recipe;
 	/** What the way down looks like on the platform, from things/. */
 	door: string;
-	/** What there is for clearing the end of it, once. `also` is anything it always has, as well as the finds: `worth` is cents, or a place in the list of zones. */
-	pays: { powers: number; finds: number; skips: number; also?: { find: string; worth: number }[] };
+	/** What there is for clearing the end of it, once. */
+	pays: { powers: number; finds: number; skips: number };
 	/** The room she comes in at, and every room by its id in rooms/, with the ways out of it. */
 	in: string;
 	rooms: Record<string, Partial<Record<Way, Door>>>;

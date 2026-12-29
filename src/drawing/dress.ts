@@ -15,12 +15,12 @@ const atHome = (where: Where) => where.kind === 'home', lights = (where: Where) 
 export const hourOf = (art: Art, line: string, open: boolean, sky = 'night'): Hour | null => (open ? art.views[carOf(line)]?.hours[sky] ?? null : null);
 
 /** A room beyond a station. Its theme's folder has a layout for each room, and the ways out go on top. */
-function under(art: Art, { theme, ways = [] }: Where, id: string): Dress | null {
+function under(art: Art, { theme, ways = [], still }: Where, id: string): Dress | null {
 	const room = art.rooms[theme!]?.[id], sheet = art.places[theme!];
 	if (!room || !sheet || 'kinds' in room) return null;
 	const side = (way: string) => (ways.some((w) => w.way === way) ? `gap-${way}` : `wall-${way}`);
 	const out = ways.flatMap(({ way, x, y, clear }) => { const draw = way === 'back' ? 'doorway' : way === 'front' ? (clear ? 'steps' : 'steps-shut') : null; if (!draw) return []; const { rows } = sheet[draw]!; return [{ draw, x: x - rows[0]!.length / 2, y: way === 'back' ? y - rows.length : ROOM - rows.length }]; });
-	return { sheet: { ...sheet, ...borrowed(art, calls(room)) }, shades: art.shades, layout: { ...room, also: [...out, ...(room.also ?? [])], past: { left: [side('left')], right: [side('right')] } } };
+	return { sheet: { ...sheet, ...borrowed(art, calls(room)) }, shades: art.shades, layout: { ...room, also: [...out, ...(still && room.boss ? [room.boss] : []), ...(room.also ?? [])], past: { left: [side('left')], right: [side('right')] } } };
 }
 /** Drawings a room takes from another place's folder, which it calls by that place's name first. */
 const borrowed = (art: Art, names: string[]) => Object.fromEntries(names.filter((n) => n.includes('/')).map((n) => { const [place, draw] = n.split('/') as [string, string]; return [n, art.places[place]![draw]!]; }));

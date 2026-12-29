@@ -1,5 +1,4 @@
 import type { FightContent, Use } from '../rules/content.ts';
-import { isFind } from '../rules/finds.ts';
 import { lay, OTHER, reach, WAYS } from '../rules/layout.ts';
 
 /** The most a barrier can say. It comes up in the middle of a fight. */
@@ -48,7 +47,6 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 		const where = `beyond/${id}`, ids = Object.keys(place.rooms);
 		if (!stations.includes(id)) say(`${where}: there's no station called that.`);
 		known(c.things, place.door, where, 'thing');
-		for (const f of place.pays.also ?? []) { const { find, worth } = f; if (!isFind(c, f)) say(`${where}: it pays a "${find}" worth ${worth}, and there's no such thing to find.`); }
 		if (!known(place.rooms, place.in, where, 'room in it') || ids.map((r) => known(c.rooms, r, where, 'room')).includes(false)) continue;
 		for (const [r, ways] of Object.entries(place.rooms)) {
 			const room = c.rooms[r]!, at = `${where}: ${r}`;

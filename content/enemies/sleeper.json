@@ -1,5 +1,7 @@
 {
+  "hidden": true,
   "name": "Ground Fault",
+  "pays": { "powers": 1, "also": [{ "find": "zone-ticket", "worth": 6 }, { "find": "zone-ticket", "worth": 6 }] },
   "health": 640,
   "size": 26,
   "drops": 0,

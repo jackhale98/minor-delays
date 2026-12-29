@@ -1,5 +1,6 @@
 import { GIFTS, SLOTS, type AlertEffect, type Attack, type Barrier, type Behavior, type Beyond, type Box, type Breaking, type Door, type Enemy, type FightContent, type Find, type Fleet, type Found, type Keep, type LoadKind, type Place, type Power, type Price, type Recipe, type Room, type RoomKind, type ShiftKind, type Stage, type Thing, type Tool, type Twist, type TwistPart, type Upgrade, type Use, type Weapon, type WeaponPart, type Worn, type Worth } from '../rules/content.ts';
 import { dodges, isBoss } from '../rules/boss.ts';
+import { isFind } from '../rules/finds.ts';
 import { WAYS } from '../rules/layout.ts';
 import { hash } from '../rules/random.ts';
 import { amount, color, each, expected, fields, flag, list, maybe, more, number, oneOf, parts, share, some, whole, word } from './shape.ts';
@@ -84,9 +85,9 @@ const SHAPES = {
 	barriers: fields<Barrier>({ needs: list(word), says: word, fills: maybe(fields<NonNullable<Barrier['fills']>>({ thing: word, reach: more })), door: maybe(word) }),
 	beyond: fields<Beyond>({
 		recipe: fields<Recipe>({ seed: word, theme: word, dry: amount, path: more, spurs: amount, water: word, shortcut: word, locked: word }), door: word,
-		pays: fields<Beyond['pays']>({ powers: amount, finds: amount, skips: amount, also: maybe(list(fields<{ find: string; worth: number }>({ find: word, worth: amount }))) }), in: word, rooms: each(each(fields<Door>({ to: maybe(word), by: maybe(word), barred: maybe(flag) }), WAYS))
+		pays: fields<Beyond['pays']>({ powers: amount, finds: amount, skips: amount }), in: word, rooms: each(each(fields<Door>({ to: maybe(word), by: maybe(word), barred: maybe(flag) }), WAYS))
 	}),
-	enemies: fields<Enemy>({ name: maybe(word), health: more, size: more, drops: share, swims: maybe(flag), rooted: maybe(flag), harmless: maybe(flag), steady: maybe(flag), comes: maybe(more), counts: maybe(some), most: maybe(more), needs: maybe(oneOf('door', 'rail')), plain: maybe(flag), guard: maybe(fields<NonNullable<Enemy['guard']>>({ turns: more })), behavior: behavior(), found: each(list(fields<Found>(found)), WILD), hidden: maybe(flag) }),
+	enemies: fields<Enemy>({ name: maybe(word), pays: maybe(fields<NonNullable<Enemy['pays']>>({ powers: amount, also: list(fields<{ find: string; worth: number }>({ find: word, worth: amount })) })), health: more, size: more, drops: share, swims: maybe(flag), rooted: maybe(flag), harmless: maybe(flag), steady: maybe(flag), comes: maybe(more), counts: maybe(some), most: maybe(more), needs: maybe(oneOf('door', 'rail')), plain: maybe(flag), guard: maybe(fields<NonNullable<Enemy['guard']>>({ turns: more })), behavior: behavior(), found: each(list(fields<Found>(found)), WILD), hidden: maybe(flag) }),
 	twists: fields<Twist>({ does: list(twisting(), 1), loads: maybe(list(word, 1)), hidden: maybe(flag) }),
 	things: fields<Thing>({ size: more, solid: maybe(flag), stops: maybe(list(oneOf('shots', 'spit'))), wet: maybe(flag), health: maybe(more), hurtBy: maybe(list(TOUCHES, 1)), loosens: maybe(more), rolls: maybe(fields<NonNullable<Thing['rolls']>>({ speed: more, damage: more })), breaks: maybe(list(breaking())) }),
 	rooms: fields<Room>({
@@ -181,6 +182,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		if (!e.name) say(`${where}: a boss needs a name, for over its health.`);
 		else if (e.name.length > BOSS) say(`${where}: its name is ${e.name.length} characters, and ${BOSS} is the most.`);
 		if (!e.rooted || !e.harmless || !e.plain) say(`${where}: a boss is rooted, harmless to touch and plain. What it does is in its turns.`);
+		for (const f of e.pays?.also ?? []) { const { find, worth } = f; if (!isFind(c, f)) say(`${where}: it pays a "${find}" worth ${worth}, and there's no such thing to find.`); }
 		if (Object.values(e.found).some((f) => f.length)) say(`${where}: a boss is only where a room says it is.`);
 		if (!e.hidden && !Object.values(c.rooms).some((r) => r.boss?.enemy === id)) say(`${where}: it's never found anywhere.`);
 		if (stages[0]!.from !== 1 || stages.some(({ from }, i) => i && from >= stages[i - 1]!.from)) say(`${where}: its stages start from 1, and each comes after the one before.`);
@@ -193,7 +195,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 	for (const [id, e] of Object.entries(c.enemies)) {
 		if (e.behavior.do === 'lunge') known(c.things, e.behavior.leaves, `enemies/${id}`, 'thing');
 		if (e.behavior.do === 'boss') { bossOk(id, e, e.behavior.stages); continue; }
-		if (e.name) say(`enemies/${id}: only a boss has its name on screen.`);
+		if (e.name || e.pays) say(`enemies/${id}: only a boss has its name on screen, or pays anything.`);
 		if (!Object.values(e.found).some((f) => f.length) && !Object.values(c.rooms).some((r) => r.nests?.enemy === id || r.joins?.some((j) => j.enemy === id))) say(`enemies/${id}: it's never found anywhere.`);
 	}
 	for (const [id, t] of Object.entries(c.twists)) {

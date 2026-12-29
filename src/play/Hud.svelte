@@ -23,14 +23,14 @@
 	{:else if game.board.length}
 		<div class="board"><p class="wide source"><span>{source}</span><Strip {game} /></p>{#each game.board as row (row.trip)}<p class={{ later: !row.here }}><b class="to"><i class={{ way: true, right: row.right }}></i>{row.to}{#if row.homeward}<Dots rows={KETTLE} label="Toward home" />{/if}</b><span>{row.when}</span><span>{row.here ? '' : row.load}</span><span>{row.cargo}</span></p>{/each}{#if game.cars.length}<p class="wide cars">{#each game.cars as car (car.at)}<span><b>{car.name}</b> {car.load}</span>{/each}</p>{/if}{#if game.safe && game.warning}<p class="wide trouble">{game.warning}</p>{/if}</div>
 	{:else if game.title}
-		<div class="top"><p>{game.title}</p><div class="bar"><i style:width="{game.progress * 100}%"></i></div></div>
+		<div class={['top', game.boss && 'boss']}><p>{game.title}</p><div class="bar"><i style:width="{game.progress * 100}%"></i></div></div>
 	{/if}
 	{#if game.message}<p class="message">{game.message}</p>{/if}
 	{#if game.news || game.hint}<p class="hint">{game.news || game.hint}</p>{/if}
 	<button class="pause" aria-label="Pause" onclick={() => game.pause()}></button>
 	{#if game.near && !game.safe}<button class="skip" onclick={() => game.use()}>{game.near}</button>
 	{:else if game.skippable.length}<button class="skip" aria-label="Skip the wait, {game.skips} left" onclick={() => game.skip()}>Skip the wait{#each { length: game.skips }}<i></i>{/each}</button>{/if}
-	<div class="pads">
+	<div class={['pads', game.sweeping && 'clear']}>
 		{#each pads as { button, name, wait } (button)}
 			<button class={['pad', button, !wait && 'ready']} onpointerdown={(e) => press(e, button)}><i style:height="{wait * 100}%"></i><span>{name}{#if button === 'dash' && game.dashes.most > 1}<small>{#each { length: game.dashes.most }, i}<b class={{ left: i < game.dashes.now }}></b>{/each}</small>{/if}</span></button>
 		{/each}
@@ -46,6 +46,9 @@
 	.top p{width:fit-content;margin:0 auto;padding:.1em .6em .2em;background:#04161bd9}
 	.bar{width:13em;height:6px;background:var(--ink);margin:.35em auto 0}
 	.bar i{display:block;height:100%;background:var(--line)}
+	/* A boss is behind its own name, so that's on a plate with its health. */
+	.boss p{width:14em;padding:.1em 0 1em;background:#04161b}
+	.boss .bar{margin-top:-.8em;background:#2b3a3a}
 	.board{position:absolute;top:.5em;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,auto);column-gap:1.1em;width:max-content;background:#0b0d0c;border:3px solid #2b3a3a;padding:.3em .7em;color:var(--amber);font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}
 	.board p{display:contents}
 	.board .wide{display:block;grid-column:1/-1}
@@ -63,6 +66,10 @@
 	.pad{position:absolute;border-radius:50%;background:#0d3540c4;border:3px solid #4d7f86;display:grid;place-items:center;overflow:hidden;font-weight:700;line-height:1;touch-action:none}
 	.pad i{position:absolute;inset:auto 0 0;background:#04161bb8}
 	.pad span{position:relative}
+	/* What's running along the floor shows through. */
+	.clear .pad{background:#0d354040}
+	.clear .pad i{background:#04161b40}
+	.clear span{text-shadow:0 0 3px #04161b,0 0 3px #04161b}
 	/* How many dashes she has left. */
 	.pad small{position:absolute;top:100%;left:0;right:0;display:flex;justify-content:center;gap:4px;padding-top:4px}
 	.pad b{width:6px;height:6px;background:var(--ink)}

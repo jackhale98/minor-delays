@@ -27,7 +27,7 @@ import { aboard, dayOut } from './rider.ts';
 import { canKeep, deviceStore, keep, load, type Save, TRY } from './save.ts';
 import { Sounds } from './sound.ts';
 import { Speaker } from './speaker.ts';
-import { kindsIn, type Picks, shellsFor, toEnd, Trial, twistsIn } from './trial.ts';
+import { kindsIn, type Picks, shellsFor, toEnd, Trial, twistsIn, withBosses } from './trial.ts';
 import { Version } from './version.ts';
 import { WallMap } from './wall-map.svelte.ts';
 import type { OnMap } from '../map/paint.ts';
@@ -89,7 +89,7 @@ export class Game {
 	standing = $state<string>(HOME);
 	/** The tools she has, to pick one from. */
 	tools = $derived(Object.entries(fightContent.tools).filter(([id]) => this.save.tools.includes(id)));
-	readonly content = fightContent;
+	readonly content = testing() ? withBosses(fightContent) : fightContent;
 	readonly controls = new Controls();
 	/** Set by the page, so a controller can work its buttons. */
 	onmenu: ((choice: Choice) => void) | null = null;
@@ -150,6 +150,8 @@ export class Game {
 	readonly map = new WallMap(map, HOME);
 	dots = $state<OnMap[]>([]); ways = $state<{ to: string; when: string }[]>([]);
 	/** What's on screen during a fight. */
+	/** Whether the title is a boss's name, and whether current is about to run along the floor, which the buttons would be in the way of. */
+	boss = $state(false); sweeping = $state(false);
 	title = $state(''); progress = $state(0); /** Trouble at this station, or on the whole line, for the sign. */ warning = $state(''); message = $state(''); hint = $state(''); /** What she's just found, where there's no other screen to say it on. */ news = $state(''); board = $state<BoardLine[]>([]); /** The two cars at the doorways, or the ones to choose from at a stop, from left to right. */ cars = $state<Car[]>([]); closed = $state(false); first = $state('');
 	/** The next train each way, if she can skip to it, and how many skips she has. */
 	skippable = $state<BoardLine[]>([]); skips = $state(0);
@@ -201,7 +203,7 @@ export class Game {
 	/** Starts drawing. `calm` is for people who ask their device for less movement. */
 	start(canvas: HTMLCanvasElement, calm: boolean): () => void {
 		this.map.calm = calm;
-		this.#scene = new Scene(canvas, art, fightContent, calm);
+		this.#scene = new Scene(canvas, art, this.content, calm);
 		let frame = 0;
 		const go = (t: number) => { this.#frame(t); frame = requestAnimationFrame(go); };
 		frame = requestAnimationFrame(go);
@@ -308,13 +310,13 @@ export class Game {
 	}
 
 	/** For testing: the places off the stations, by the station's id. */
-	readonly places = Object.keys(fightContent.beyond).map((id) => ({ id, name: this.#name(id), boss: !!bossOf(fightContent, id) }));
+	readonly places = Object.keys(fightContent.beyond).map((id) => ({ id, name: this.#name(id), boss: !!bossOf(this.content, id) }));
 	/** For testing: every tool there's a way to get. */
 	readonly gifts = Object.keys(fightContent.tools).filter((id) => fightContent.tools[id]!.from && !fightContent.tools[id]!.hidden);
 	/** For testing: on a station's platform with the lights on, with these tools and nothing opened yet. With `end`, at the end of the place off it. */
 	visit(station: string, tools: string[], end = false): void {
 		this.#moved = 0;
-		const { weapon, seen, quiet, owns, purse } = this.save, camp = Shift.start(fightContent, { ...this.#today(this.#stations.indexOf(station)), seed: Math.floor(Math.random() * 2 ** 31), weapon, home: HOME }).run;
+		const { weapon, seen, quiet, owns, purse } = this.save, camp = Shift.start(this.content, { ...this.#today(this.#stations.indexOf(station)), seed: Math.floor(Math.random() * 2 ** 31), weapon, home: HOME }).run;
 		this.save = { ...load({ getItem: () => null }), weapon, seen, quiet, owns, purse, lit: [HOME, station], tools, tool: tools[0] ?? null };
 		this.save.camp = { version: 1, seed: camp.seed, ids: 1, weapon, powers: {}, health: camp.full, full: camp.full, line: camp.line, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: camp.skips, log: camp.log, cleared: [], at: station, home: HOME, been: [HOME, station] };
 		this.#wake();
@@ -401,7 +403,7 @@ export class Game {
 		const { camp } = this.save;
 		if (!camp) return false;
 		try {
-			const shift = Shift.wake(fightContent, $state.snapshot(camp) as Camp, this.#today(this.#stations.indexOf(camp.at)));
+			const shift = Shift.wake(this.content, $state.snapshot(camp) as Camp, this.#today(this.#stations.indexOf(camp.at)));
 			if (shift) { this.#fresh(shift); this.#say(this.#name(shift.here), 2.5); this.screen = 'play'; return true; }
 		} catch { /* it's damaged, or from a game that's changed too much */ }
 		return false;
@@ -410,7 +412,7 @@ export class Game {
 	begin(): void {
 		if (this.save.camp) { this.save.camp = null; this.#keep(); }
 		const from = this.#stations.indexOf(HOME);
-		this.#fresh(Shift.start(fightContent, { ...this.#today(from), seed: Math.floor(Math.random() * 2 ** 31), weapon: this.save.weapon, home: HOME, lights: true, skips: this.save.skips ?? undefined }));
+		this.#fresh(Shift.start(this.content, { ...this.#today(from), seed: Math.floor(Math.random() * 2 ** 31), weapon: this.save.weapon, home: HOME, lights: true, skips: this.save.skips ?? undefined }));
 		// The first night. It's dark, and it isn't hers yet.
 		if (!this.safe) this.#entered();
 		this.#teach(this.kind === 'owl' && this.safe ? 'tunnel' : 'move');
@@ -767,6 +769,8 @@ export class Game {
 		if (now !== this.dashes.now || spare + 1 !== this.dashes.most) this.dashes = { now, most: spare + 1 };
 		const big = f.over !== 'cleared' && seen(f) ? this.content.enemies[f.boss!.kind]! : null, gone = big ? vigor(f) : f.kind === 'car' ? 1 - f.left / f.length : f.kind === 'tunnel' ? (run.direction ? p.x : f.width - p.x) / f.width : f.nests ? 1 - f.growth.filter((e) => e.nest).length / f.nests : 0;
 		this.progress = Math.round(Math.min(1, Math.max(0, gone)) * 200) / 200;
+		this.boss = !!big;
+		this.sweeping = !!f.boss?.marks.some((m) => m.do === 'sweep');
 		if (f.kind === 'car' && f.left < -2 && !f.over && !this.message) this.#say('Clear the car', 1);
 		if (f.kind === 'station' && !overrun(f)) { if (!f.over) this.title = GET; else if (this.title === GET) this.title = ''; }
 		if (f.kind === 'beyond' && !f.nests && this.title !== (big?.name ?? '')) this.title = big?.name ?? '';

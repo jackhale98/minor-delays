@@ -1,4 +1,4 @@
-import { bossMark, bossOf, keepOff, leaves, loom, settle, slain, stir } from './boss.ts';
+import { bossMark, bossOf, keepOff, leaves, loom, settle, slain, stir, worth } from './boss.ts';
 import type { Barrier, Beyond, Door, FightContent, Way } from './content.ts';
 import { enter } from './fight.ts';
 import { cargo, type Found, look } from './finds.ts';
@@ -172,10 +172,10 @@ const find = ({ content, run }: Sim): Found => look(content, { ...run, train: nu
 function clear(s: Sim): void {
 	const { run, fight, content } = s;
 	for (const e of fight.growth) say(s, { type: 'die', id: e.id, kind: e.kind, x: e.x, y: e.y });
-	Object.assign(fight, { growth: [], spits: [], coming: [], wires: [], sparks: [], nests: 0, over: 'cleared', ending: fight.boss ? 3 : 2 });
+	Object.assign(fight, { growth: [], spits: [], coming: [], wires: [], nests: 0, over: 'cleared', ending: 2, ...(fight.boss && { sparks: [], ending: 3 }) });
 	fight.player.safe = 99;
 	run.health = run.full;
-	const { finds, skips, also = [] } = placeOf(s)!.pays;
+	const { finds, skips, also } = worth(content, run.beyond!.place);
 	for (let i = 0; i < finds; i++) run.found.push(find(s));
 	run.found.push(...also.map((f) => ({ ...f })));
 	run.skips = Math.min(content.shifts.skips.most, run.skips + skips);

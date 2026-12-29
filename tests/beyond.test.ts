@@ -4,7 +4,7 @@ import { explore } from '../src/bots/explorer.ts';
 import { checkBeyond } from '../src/content/beyond.ts';
 import { fightContent, lines } from '../src/content/index.ts';
 import { beaten, burnt, passable, spot } from '../src/rules/beyond.ts';
-import { body } from '../src/rules/boss.ts';
+import { body, worth } from '../src/rules/boss.ts';
 import type { Door, FightContent, Way } from '../src/rules/content.ts';
 import { kept } from '../src/rules/finds.ts';
 import { dashes, placeAt } from '../src/rules/fight.ts';
@@ -285,10 +285,10 @@ describe('the end of it', () => {
 	const [last] = ways(END).filter(([, d]) => d.to && !fightContent.barriers[d.by ?? '']?.door)[0]!;
 	const arrive = () => { const before = PLACE.rooms[END]![last]!.to!, s = below(had, before); out(s, OTHER[last]); return s; };
 	test('clearing it pays once: powers to pick, things to carry, a skip and full health', () => {
-		const s = arrive(), { pays } = PLACE, had_ = s.run.found.length, { skips } = s.run;
+		const s = arrive(), pays = worth(fightContent, ID), had_ = s.run.found.length, { skips } = s.run;
 		expect([f(s).room, f(s).nests > 0, beaten(fightContent, s.run)]).toEqual([END, true, false]);
 		burn(s);
-		expect([beaten(fightContent, s.run), s.run.health, s.run.found.length - had_, s.run.skips - skips]).toEqual([true, s.run.full, pays.finds + (pays.also?.length ?? 0), pays.skips]);
+		expect([beaten(fightContent, s.run), s.run.health, s.run.found.length - had_, s.run.skips - skips]).toEqual([true, s.run.full, pays.finds + pays.also.length, pays.skips]);
 		run(s, 4);
 		for (let i = 0; i < pays.powers; i++) { expect(s.run).toMatchObject({ phase: 'choose', from: 'beyond' }); s.choose(s.run.offers[0]!); }
 		expect(s.run.phase).toBe('fight');
@@ -307,8 +307,8 @@ describe('the end of it', () => {
 		const s = arrive();
 		burn(s);
 		const again = Shift.wake(fightContent, JSON.parse(JSON.stringify(s.camp())), { kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [ID], tools: had, tool: BOOTS, opened: [...s.run.opened] })!;
-		expect(again.run).toMatchObject({ phase: 'choose', from: 'beyond', more: PLACE.pays.powers });
-		for (let i = 0; i < PLACE.pays.powers; i++) again.choose(again.run.offers[0]!);
+		expect(again.run).toMatchObject({ phase: 'choose', from: 'beyond', more: worth(fightContent, ID).powers });
+		for (let i = 0; i < worth(fightContent, ID).powers; i++) again.choose(again.run.offers[0]!);
 		expect([again.run.phase, f(again).kind]).toEqual(['fight', 'stop']);
 	});
 });
@@ -348,7 +348,7 @@ describe('leaving, saving and going down', () => {
 	});
 	test('a camp that\'s been tampered with doesn\'t break it', () => {
 		for (const taken of [7, null, [3, {}], ['nowhere/9']]) expect(f(Shift.wake(fightContent, camp(ID, { taken, owed: 'lots' }), today)!).kind).toBe('stop');
-		expect(Shift.wake(fightContent, camp(ID, { owed: 900 }), today)!.run.more).toBe(PLACE.pays.powers);
+		expect(Shift.wake(fightContent, camp(ID, { owed: 900 }), today)!.run.more).toBe(worth(fightContent, ID).powers);
 	});
 	test('going down keeps the tools and the doors, and half of what she was carrying', () => {
 		const s = below(had);

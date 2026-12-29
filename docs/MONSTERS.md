@@ -118,7 +118,9 @@ The room has to be the end of a place, with nests in it. The last nest wakes it,
 
 All of them are marked on the floor first, and the mark is exactly what gets hit. The checks stop the build if a warning is too short for someone wading to walk out of. `tests/boss.test.ts` has someone who never dashes walk out of every turn.
 
-**A place that pays more** for its boss lists the extra in `also`, in its file in `content/beyond/`.
+**What a boss pays** is in its own file, under `pays`, and comes on top of what its place pays.
+
+**One that isn't in the game yet** has `"hidden": true`. Only the test page wakes it. For everyone else it's a drawing on the wall, and the nests are the end of the place. To put it in the game, take that line out. Whoever has cleared the place already gets it when they go back.
 
 The drawing comes from the room's own art, named in its `kit.json` with where the eyes go. `src/drawing/boss.ts` opens them, and draws the arms and the marks. Those are stand-ins.
 

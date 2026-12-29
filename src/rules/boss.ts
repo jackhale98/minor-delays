@@ -1,4 +1,4 @@
-import type { Attack, Behavior, FightContent, Stage } from './content.ts';
+import type { Attack, Behavior, FightContent, Room, Stage } from './content.ts';
 import { SPEED } from './fight.ts';
 import { spawn } from './growth.ts';
 import { apart, arc, clamp, hurt, say } from './hits.ts';
@@ -42,7 +42,11 @@ export const isBoss = ({ enemies }: FightContent, kind: string): boolean => enem
 const its = (s: Sim, boss: Boss) => s.content.enemies[boss.kind]!.behavior as Its;
 /** What she's done with, in a save. */
 export const bossMark = (place: string, kind: string): string => `${place}/${kind}`;
-export const bossOf = (content: FightContent, place: string): string | undefined => Object.keys(content.beyond[place]?.rooms ?? {}).map((r) => content.rooms[r]!.boss?.enemy).find((id) => id !== undefined);
+/** The one in this room. One that isn't in the game yet is only a drawing on the wall. */
+export function bossIn({ rooms, enemies }: FightContent, room: string): Room['boss'] { const at = rooms[room]!.boss; return at && !enemies[at.enemy]!.hidden ? at : undefined; }
+export const bossOf = (content: FightContent, place: string): string | undefined => Object.keys(content.beyond[place]?.rooms ?? {}).map((r) => bossIn(content, r)?.enemy).find((id) => id !== undefined);
+/** What clearing the end of a place is worth, with whatever its boss adds. */
+export function worth(content: FightContent, place: string) { const { powers, ...rest } = content.beyond[place]!.pays, more = content.enemies[bossOf(content, place) ?? '']?.pays; return { ...rest, powers: powers + (more?.powers ?? 0), also: more?.also ?? [] }; }
 /** Its growth, once it's up. */
 export const body = ({ boss, growth }: Fight): Growth | undefined => (boss?.id == null ? undefined : growth.find((e) => e.id === boss.id));
 /** Whether it's up, or on its way. */
@@ -58,7 +62,7 @@ export function vigor(fight: Fight): number {
 
 /** Puts it where it sleeps. */
 export function settle(s: Sim): void {
-	const at = s.content.rooms[s.fight.room]!.boss;
+	const at = bossIn(s.content, s.fight.room);
 	if (at) s.fight.boss = { kind: at.enemy, x: at.x, y: at.y, wakes: null, id: null, stage: 0, turn: -1, since: 0, done: 0, taken: 0, doing: 'rests', left: FIRST, marks: [], leaving: 0 };
 }
 /** It wakes. Whatever else is alive in here goes into it. */
