@@ -223,7 +223,7 @@ export class Game extends Made {
 	result = $state<{ to: string; clean: boolean; says: string } | null>(null);
 	/** What turns up for her once there have been so many clean in a row, or null once there's been as much of that as there is in one wait. */
 	turnsUp = $state<{ at: number; mark: string } | null>(null);
-	/** Whether there's a switchboard to take out: on a platform with the lights on and no train at it, for now only on the ?test page. */
+	/** Whether there's a switchboard to take out: on a platform with the lights on and no train at it. */
 	switchable = $state(false);
 	waits = $state({ dash: 0, special: 0, bait: 0 });
 	/** How many dashes she has now, and how many she could have. */
@@ -823,7 +823,7 @@ export class Game extends Made {
 			const line = this.#line(now);
 			this.board = list.map(line);
 			const sooner = ([1, 0] as const).flatMap((way) => rows.find((r) => r.direction === way) ?? []).filter((r) => r.at - now > 12e3 && r.at - now < FAR).sort((a, b) => a.at - b.at);
-			this.switchable = testing() && this.safe && !here.length && (this.closed || (!!first && first.at - now > LEAST * 1e3));
+			this.switchable = this.safe && !here.length && (this.closed || (!!first && first.at - now > LEAST * 1e3));
 			this.skippable = run.skips && !this.closed && !here.length ? sooner.map(line) : [];
 			// How full its cars are is settled as it comes in. She may have been at the map, which asks about something else.
 			if (!this.closed && first && first.at - now < 45e3 && !this.#moved) void this.#railway.look(Date.now(), 6e4);

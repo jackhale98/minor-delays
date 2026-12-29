@@ -33,23 +33,22 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - Two real cars to choose between, quiet rides seen from the seats, with the real stations going by outside, a camp at each lit platform, and a real train home.
 - Two weapons, 12 powers, and eight kinds of growth and their nests. The further out, the more kinds there are. Each line dresses them its own way, and some have [a twist](MONSTERS.md).
 - A plaque or a guidebook to find at every station you've lit.
+- A [switchboard](#the-switchboard) to play while you wait, with the real trains and their numbers.
 - Motor, the music. It follows the real trains.
 - Fare cards, zone tickets and skips to find. Fare cards buy the coil and six improvements at the workbench, and the bigger pieces of home. Tickets buy seven things at the fare machine.
 - The first place to explore, eight rooms under Aquarium. Rubber boots get you through the deep water, and the first boss, Standing Water, is at the end.
 
 **This is made, and isn't in the game yet:**
 
-- *Being tried:* a [switchboard to play while you wait for a train](#the-switchboard). It has the real trains' numbers, and only the test page has it.
-- *On branches, for the owner to play:* what's under Wood Island, the Orange Line's hazards, the Green Line's curves, and fights of their own for Government Center, Airport and Suffolk Downs.
+- *Going in next:* what's under Wood Island, and the Orange Line's hazards. The owner's happy with both.
+- *Waiting for its line:* the Green Line's curves. The owner has played them and they're fine.
+- *On branches, for the owner to play:* fights of their own for Government Center, Airport and Suffolk Downs, and a shuttle bus.
 - *Waiting for its turn:* the Orange Line. Its stations, facts and timetable are in the repository, and what each stop does is [in this plan](#what-youd-recognize-at-each-orange-line-station). You can't ride it. Two Green Line streets are drawn.
 
 **Waiting for the owner:**
 
 | What | Where to try it | What they're asked |
 | --- | --- | --- |
-| Wood Island's park and shed | [Test page](https://claude-wood-island-shed-minor-delays.fonur.workers.dev/play/?test), "Wood Island, in the dark" | Is it hard enough now, does the path from the station look right, and can the drawings go in? |
-| The switchboard | [Test page](https://delays.standclear.org/play/?test), "Switchboard" | Is it good enough for the real game? |
-| The Green Line's curves | [Test page](https://claude-green-curve-minor-delays.fonur.workers.dev/play/?test), "Green Line curves (rough)" | Is sliding fun, or annoying? |
 | Names on posts at platforms in the open | In the game | Do they look right? They're a rough drawing |
 | Where the Orange Line's fights go | [The list](#what-youd-recognize-at-each-orange-line-station) | Does each one make sense there? |
 
@@ -111,7 +110,7 @@ The hour changes how a shift plays, never how much it pays. These are weekday ga
 
 ### The switchboard
 
-A small game for the wait, at home and at any lit station. You cut the power to a stretch of track to keep growth off one real train at a time, and the last one is always the train you're waiting for. It's only on the test page.
+A small game for the wait, at home and at any lit station. You cut the power to a stretch of track to keep growth off one real train at a time, and the last one is always the train you're waiting for.
 
 | Keep clean | What you get |
 | --- | --- |
@@ -692,7 +691,7 @@ The owner suggested *T: An MBTA Musical* as a guide to what's known to be wrong 
 
 The show also has the Orange Line train that caught fire on a bridge. That stays out: nothing copies a real accident. There's nothing here for the Red Line yet.
 
-Try the Green Line's curves early. Sliding about on a small phone could be annoying, and it has 69 stops. Still to check: where another track runs close beside the Red Line, and the whale limit against a better source.
+The owner has tried the Green Line's curves, and sliding about on a phone is fine. It has 69 stops, though, so try a long ride before building them all. Still to check: where another track runs close beside the Red Line, and the whale limit against a better source.
 
 Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbta-system-description/download) for the Blue Line's power, and Wikipedia's pages on the [Blue](https://en.wikipedia.org/wiki/Blue_Line_(MBTA)), [Orange](https://en.wikipedia.org/wiki/Orange_Line_(MBTA)), [Red](https://en.wikipedia.org/wiki/Red_Line_(MBTA)), [Green](https://en.wikipedia.org/wiki/Green_Line_(MBTA)) and [Mattapan](https://en.wikipedia.org/wiki/Mattapan_Line) lines. Check each fact again before it goes into a station book.
 
