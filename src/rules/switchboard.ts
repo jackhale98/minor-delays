@@ -50,7 +50,7 @@ export interface Crawler {
 /** The growth on a train: now, and when it was first seen. And how long until it can knock another off the rail. */
 export interface Aboard { now: number; was: number; plow: number }
 /** A train to see in with nothing on it, where to, and how long that takes. `worth` is how many it counts as. The last is the one she's waiting for, and then the board's put away. */
-export interface Job { train: string; to: number; left: number; whole: number; last: boolean; worth: number; /** When it was marked, by the board's own time. */ since: number }
+export interface Job { train: string; to: number; left: number; whole: number; last: boolean; worth: number; /** When it was marked, by the board's own time, and how much was on the train. */ since: number; had: number }
 export type Clack =
 	| { type: 'cut' | 'back' | 'spent'; on: number }
 	/** `n` is how many have gone in a row. */
@@ -83,7 +83,7 @@ export interface Switchboard {
 	/** What's just happened, for the sounds. */
 	happened: Clack[];
 }
-/** What there is to keep of a board when the page is closed: all she's won or done, and nothing that was on its way. */
+/** What there is to keep of a board when the page is closed: all she's won, and nothing of a round that isn't over. */
 export interface Kept { picks: string[]; offers: string[]; jobs: number; heat: number; met: string[]; turned: number; trains: Record<string, { now: number; was: number }> }
 export interface Hand {
 	/** The train she's waiting for, and how long until its doors open. */
@@ -154,7 +154,7 @@ export const begin = (seed: number, stretches: number, row = 0, was?: Kept): Swi
 	const each = <T>(of: T) => Array<T>(stretches).fill(of);
 	return { seed: seed | 0, ids: 1, time: 0, dark: each(0), out: each(0), hot: each(0), rolled: each(false), early: each(0), fuses: RULES.most, growth: [], next: 0, trains: {}, job: null, before: null, rest: 0.4, jobs: 0, row, heat: 0, offers: [], roads: [], picks: [], met: [], turned: 0, chain: 0, linked: 0, happened: [], ...(was && { ...was, trains: Object.fromEntries(Object.entries(was.trains).map(([id, t]) => [id, { ...t, plow: 0 }])) }) };
 };
-/** Only the trains she's made any difference to. */
+/** Between two rounds, with only the trains she's made any difference to. */
 export const keeps = ({ picks, offers, jobs, heat, met, turned, trains }: Switchboard): Kept => ({ picks: [...picks], offers: [...offers], jobs, heat, met: [...met], turned, trains: Object.fromEntries(Object.entries(trains).flatMap(([id, { now, was }]) => (now === was ? [] : [[id, { now, was }]]))) });
 
 /** How far every station is from somewhere on the line, in stretches, by the shortest way. */
@@ -168,7 +168,7 @@ export function ways(line: readonly Stretch[], on: number, at: number): Map<numb
 function jobs(s: Switchboard, { mine, lights }: Hand): (readonly [Job, number])[] {
 	const left = mine?.left ?? Infinity, room = left - RULES.hers, long = s.jobs ? RULES.long : RULES.first;
 	return lights.filter((l) => !l.parked && l.id !== mine?.id).flatMap((l) => l.next.filter((n) => n.left >= RULES.least && n.left <= Math.min(room, RULES.longest)).map((n) => {
-		const job: Job = { train: l.id, to: n.to, left: n.left, whole: n.left, last: false, worth: 1, since: s.time };
+		const job: Job = { train: l.id, to: n.to, left: n.left, whole: n.left, last: false, worth: 1, since: s.time, had: s.trains[l.id]!.now };
 		// About the right time, one that's wanted if it isn't a long one, and not so much left for hers that it drags.
 		return [job, (n.left >= RULES.short && n.left <= long ? 1 : n.left > long && n.left <= long + RULES.farther ? 1e-2 : n.left < RULES.short ? 1e-4 : 1e-5) * (l.wanted && n.left <= long ? RULES.wanted : 1) * (l.id === s.before ? RULES.again : 1) * (left - n.left < RULES.drag || left - n.left > RULES.drag + RULES.short ? 1 : 0.3)] as const;
 	}));
@@ -176,7 +176,7 @@ function jobs(s: Switchboard, { mine, lights }: Hand): (readonly [Job, number])[
 /** What's marked next: a train, or two to pick from. */
 function mark(s: Switchboard, hand: Hand): void {
 	const { mine, lights } = hand, hers = mine && lights.find((l) => l.id === mine.id), all = jobs(s, hand), start = (job: Job) => { s.job = job; s.before = job.train; s.roads = []; s.next = Math.max(s.next, 0.3); s.happened.push({ type: 'marked', train: job.train }); };
-	if (hers && (!all.length || mine.left < RULES.hers + RULES.short)) return start({ train: hers.id, to: -1, left: mine.left, whole: mine.left, last: true, worth: 1, since: s.time });
+	if (hers && (!all.length || mine.left < RULES.hers + RULES.short)) return start({ train: hers.id, to: -1, left: mine.left, whole: mine.left, last: true, worth: 1, since: s.time, had: s.trains[hers.id]!.now });
 	const one = pick(s, all);
 	if (!one) return;
 	// Every other time there's a longer one to take on in its place, if there is one that isn't endless.
@@ -391,15 +391,17 @@ function done(s: Switchboard, board: Board, counts: boolean): void {
 }
 /**
  * The board's put away. Her own train's `in`, and if it was the one marked, that's how it went. She's `closed` it, which costs as much
- * as missing whatever was marked. Or she's `called` away before it was over, which only ever counts if it was going well.
+ * as missing whatever was marked. Or she's `called` away before it was over, which only ever counts if it was going well. Or she's
+ * `left` it, for a message or with the phone in her pocket, and then there never was a round: nothing's lost, and nothing's won.
  */
-export function putAway(s: Switchboard, board: Board, why: 'in' | 'closed' | 'called'): void {
+export function putAway(s: Switchboard, board: Board, why: 'in' | 'closed' | 'called' | 'left'): void {
 	const { job } = s;
 	s.happened = [];
 	if (!job) { if (s.roads.length) done(s, board, false); return; }
 	if (job.last && (why === 'in' || (why === 'called' && !s.trains[job.train]!.now))) return over(s, board);
 	const costs = why === 'closed' && s.time - job.since >= RULES.mind;
 	if (costs) lost(s);
+	if (why === 'left') s.trains[job.train]!.now = job.had;
 	s.happened.push({ type: costs ? 'missed' : 'off', train: job.train });
 	done(s, board, false);
 }

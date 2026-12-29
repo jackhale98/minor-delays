@@ -33,7 +33,7 @@ const types = (all: Clack[]) => all.map((h) => h.type), once = (on: number) => {
 /** A train marked, some growth wide awake, and nothing else coming up. */
 function lone(line: Stretch[], to: Light, all: Partial<Crawler>[]) {
 	const s = begin(1, line.length);
-	s.job = { train: to.id, to: to.next[0]!.to, left: 100, whole: 100, last: false, worth: 1, since: 0 };
+	s.job = { train: to.id, to: to.next[0]!.to, left: 100, whole: 100, last: false, worth: 1, since: 0, had: 0 };
 	s.next = 1e6; s.jobs = 2; s.met = Object.keys(BOARD.kinds); s.time = 1;
 	s.growth = all.map((g, i) => ({ id: i + 1, kind: 'plain', on: 0, at: 0.5, asleep: 0, starved: 0, age: 0, dart: 0, back: 0, node: null, ...g }));
 	return s;
@@ -181,6 +181,22 @@ describe('one train after another', () => {
 		// And there's nothing to pick for it.
 		expect([off, glance, closed].map((s) => [s.row, s.heat, s.job, s.jobs, s.offers])).toEqual([[4, 6, null, 0, []], [4, 6, null, 0, []], [0, 6 - RULES.easier, null, 0, []]]);
 	});
+	test('if she leaves the page, there never was a round: the row, and what was on the train, are as they were', () => {
+		for (const last of [false, true]) for (const [had, now] of [[2, 0], [2, 1], [1, 4]] as const) {
+			const s = begin(1, ROW.length, 4), lights = [train(3, 0.5, { id: 'it', load: 3, next: [{ to: 2, left: 70 }] })];
+			s.trains.it = { now: had, was: 3, plow: 0 };
+			play(s, ROW, { lights, mine: last ? { id: 'it', left: 70 } : null }, 9);
+			expect(s.job).toMatchObject({ last, had });
+			Object.assign(s, { heat: 6 }); s.trains.it.now = now;
+			putAway(s, BOARD, 'left');
+			expect([types(s.happened), s.row, s.heat, s.job, s.jobs, s.offers, s.trains.it]).toEqual([['off'], 4, 6, null, 0, [], { now: had, was: 3, plow: 0 }]);
+		}
+		// Between two there's nothing to undo, and what she was picking from is still there.
+		const s = begin(1, ROW.length, 4);
+		s.offers = ['tie', 'roll'];
+		putAway(s, BOARD, 'left');
+		expect([s.happened, s.row, s.offers]).toEqual([[], 4, ['tie', 'roll']]);
+	});
 	test('called away before her own train\'s in, it only counts if it was clean', () => {
 		for (const [now, row, type] of [[0, 3, 'kept'], [1, 2, 'off']] as const) {
 			const s = begin(1, ROW.length, 2), lights = [train(3, 0.5, { id: 'hers', load: now, next: [{ to: 2, left: 70 }] })];
@@ -239,7 +255,7 @@ describe('one train after another', () => {
 		const was = hard(s);
 		s.picks = ['tie'];
 		expect(hard(s)).toBeGreaterThan(was);
-		s.heat = 6; s.row = 6; s.job = { train: 'one', to: 1, left: 1, whole: 60, last: false, worth: 1, since: 0 };
+		s.heat = 6; s.row = 6; s.job = { train: 'one', to: 1, left: 1, whole: 60, last: false, worth: 1, since: 0, had: 0 };
 		s.trains.one = { now: 1, was: 1, plow: 0 };
 		play(s, ROW, { lights: [train(1, 0.5, { next: [{ to: 7, left: 9 }] })] }, STEP / 2);
 		expect([s.row, s.heat, s.picks]).toEqual([0, 6 - RULES.easier, ['tie']]);

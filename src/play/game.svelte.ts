@@ -85,7 +85,7 @@ const PAYS = 3, AT_MOST = 2;
 /** What each thing that happens there sounds like. Any that go in a row have their own. */
 const CLACKS: Partial<Record<Clack['type'], Sound>> = { cut: 'cut', spent: 'shut', turned: 'block', boarded: 'hurt', shaken: 'die', dart: 'arc', marked: 'overhead', kept: 'win', missed: 'down', picked: 'tool' };
 /** What's written down as it happens there, because she'd miss it. */
-const KEEPS: ReadonlySet<Clack['type']> = new Set(['kept', 'missed', 'picked', 'shaken', 'boarded']);
+const KEEPS: ReadonlySet<Clack['type']> = new Set(['kept', 'missed', 'off', 'picked']);
 /** How often the music looks at where the trains are, in milliseconds. */
 const GLANCE = 5e3;
 /** Hints are shown until they've done their job, then never again. */
@@ -906,10 +906,10 @@ export class Game extends Made {
 		if (wait.at === this.#shift!.here && this.#waiting && Math.abs(Date.now() - wait.when) < WAITS) this.#newBoard({ ...wait, board: { ...wait.board, picks: known(wait.board.picks), offers: known(wait.board.offers) } });
 		else { delete this.save.wait; this.#keep(); }
 	}
-	/** Puts it away because she says so, or she's left the page. What she's done to a train stays done, but the round's over, the same as if growth had got aboard. It's never held the trains, so there's no menu to come back to. */
-	putDown(): void {
+	/** Puts it away because she says so. What she's done to a train stays done, but the round's over, the same as if growth had got aboard. Or she's `left` the page, and it's as if that round never began. It's never held the trains, so there's no menu to come back to. */
+	putDown(left = false): void {
 		if (this.screen !== 'switchboard') return;
-		const all = this.#switches?.putAway('closed') ?? [];
+		const all = this.#switches?.putAway(left ? 'left' : 'closed') ?? [];
 		this.#clacks(all);
 		if (all.some((h) => h.type === 'missed')) this.#say('Not clean', 1.6);
 		this.#toPlatform();
@@ -1213,7 +1213,8 @@ export class Game extends Made {
 		clearTimeout(this.#settling);
 		this.#settling = setTimeout(() => (this.settled = true), SETTLE);
 	}
-	pause(): void { if (this.screen === 'switchboard') this.putDown(); else if (this.screen === 'play') this.#stop(this.#trial ? 'trial' : 'paused'); }
+	/** Stops for a menu. At the switchboard only the page going away does that, or the phone being turned: whatever she presses there goes to the board. */
+	pause(): void { if (this.screen === 'switchboard') this.putDown(true); else if (this.screen === 'play') this.#stop(this.#trial ? 'trial' : 'paused'); }
 	/** Whether there's nothing to get ready for: she's at home, or the fight's hardly begun. */
 	get easy(): boolean { return this.safe || this.#shift!.run.fight!.time < 1; }
 	resume(): void {

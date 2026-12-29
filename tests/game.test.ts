@@ -3437,7 +3437,7 @@ describe('the switchboard, behind ?test', () => {
 		game.putDown();
 		expect(game.screen).toBe('play');
 	});
-	test('how many she\'s seen in clean is kept. A look costs her none of them, and stopping halfway, or leaving the page, costs the lot', async () => {
+	test('how many she\'s seen in clean is kept. A look costs her none of them, and closing the board halfway costs the lot', async () => {
 		trying();
 		const game = await open(NOON);
 		await take(game);
@@ -3451,14 +3451,54 @@ describe('the switchboard, behind ?test', () => {
 		await again();
 		await until(() => { still(game); return !state.job; }, 400);
 		expect([state.row, game.clean, game.save.rows]).toEqual([5, { now: 5, best: 5 }, { [game.line.id]: { now: 5, best: 5 } }]);
-		for (const go of [() => game.putDown(), () => { hidden = true; game.seen(); hidden = false; game.seen(); }]) {
-			await again();
-			await wait(4);
-			state.row = 5;
-			expect(state.job).not.toBeNull();
-			go();
-			expect([game.screen, state.row, state.job, game.message, game.save.rows]).toEqual(['play', 0, null, 'Not clean', { [game.line.id]: { now: 0, best: 5 } }]);
-		}
+		await again();
+		await wait(4);
+		expect(state.job).not.toBeNull();
+		game.putDown();
+		expect([game.screen, state.row, state.job, game.message, game.save.rows]).toEqual(['play', 0, null, 'Not clean', { [game.line.id]: { now: 0, best: 5 } }]);
+	});
+	/** The page goes, however it goes, and she opens the game again a while later. */
+	const reopen = async (seconds = 5) => { const then = Date.now() + seconds * 1e3; vi.clearAllTimers(); return open(new Date(then).toISOString()); };
+	/** The page is out of sight, and comes back. Some say so twice. A locked phone runs nothing at all meanwhile, and one held upright asks for a menu again and again. */
+	const goes: Record<string, (game: Game) => Promise<void>> = {
+		'leaving the page': async (game) => { game.pause(); hidden = true; game.seen(); await wait(20); hidden = false; game.seen(); },
+		'locking the phone': async (game) => { hidden = true; game.seen(); vi.setSystemTime(Date.now() + 100e3); hidden = false; game.seen(); },
+		'turning it upright': async (game) => { game.hold(true); for (let i = 0; i < 3; i++) { await wait(0.3); game.hold(true); } game.hold(false); }
+	};
+	test.each(Object.keys(goes).flatMap((how) => [[how, 'at home', HOME], [how, 'out on the line', OUT]] as const))('%s in the middle of a round ends it, and it never counts: %s', async (how, _, station) => {
+		trying();
+		let game = await open(NOON);
+		await take(game, station);
+		game.awaits(game.awaited.toSorted((a, b) => b.left - a.left)[0]!.service);
+		const { state } = game.switches!, row = () => [game.clean, game.save.rows, state.row], has = () => [game.save.purse, peek(game).found], load = (now: number) => { for (const t of Object.values(state.trains)) Object.assign(t, { was: 3, now }); };
+		// Four, and then a fifth. The sixth would have paid.
+		await until(() => !!state.job, 5);
+		state.row = 4; game.clean.now = 4;
+		await until(() => { still(game); return !state.job; }, 400);
+		const five = [{ now: 5, best: 5 }, { [game.line.id]: { now: 5, best: 5 } }, 5], had = JSON.parse(JSON.stringify(has()));
+		expect(row()).toEqual(five);
+		await until(() => { load(2); state.growth = []; state.next = 9; if (game.choices.length || state.roads.length) game.take(0); return !!state.job; }, 20);
+		// She's nearly done it.
+		const { train } = state.job!, { picks } = state;
+		await wait(5);
+		state.trains[train]!.now = 0;
+		await goes[how]!(game);
+		if (game.screen === 'paused') game.resume();
+		await wait(0.2);
+		// The platform's there, nothing's said about it, and it's worth what it was before.
+		expect([game.screen, game.news, game.result, state.job]).toEqual(['play', '', null, null]);
+		expect(game.message).not.toMatch(/clean/i);
+		expect([row(), has(), state.trains[train]!.now]).toEqual([five, had, 2]);
+		// She can go on from the same number, whether or not the phone dropped the page as well.
+		await until(() => game.switchable, 60);
+		game.takeOut();
+		await until(() => !!state.job, 5);
+		expect([row(), state.picks]).toEqual([five, picks]);
+		game = await reopen(1);
+		await until(() => game.switchable, 60);
+		game.takeOut();
+		await wait(0.1);
+		expect([game.clean, game.switches!.state.row, game.switches!.state.picks]).toEqual([{ now: 5, best: 5 }, 5, [...picks]]);
 	});
 	test('every single thing that happens is drawn once, at 30 frames a second or at 12', async () => {
 		const kinds = new Set<string>();
@@ -3494,8 +3534,6 @@ describe('the switchboard, behind ?test', () => {
 		await wait(0.1);
 		expect(state.dark.map((d) => d > 0).flatMap((d, i) => (d ? [i] : []))).toEqual([1, 3]);
 	});
-	/** The page goes, however it goes, and she opens the game again a while later. */
-	const reopen = async (seconds = 5) => { const then = Date.now() + seconds * 1e3; vi.clearAllTimers(); return open(new Date(then).toISOString()); };
 	const away_ = [['at home', HOME], ['out on the line', OUT]] as const;
 	test.each(away_)('what turns up is hers the moment it does: %s', async (_, station) => {
 		trying();
@@ -3539,17 +3577,15 @@ describe('the switchboard, behind ?test', () => {
 		await wait(0.1);
 		const { picks } = game.switches!.state;
 		expect(picks.map((id) => game.world.switchboards.picks[id]!.name)).toEqual([two]);
-		await last(game);
-		const { service, to } = mine(game);
-		// The last of it's cut loose a moment before the page goes.
-		Object.assign(game.switches!.state.trains[service]!, { was: 1, now: 1 });
-		game.switches!.cut(game.switches!.lamps.find((l) => l.id === service)!.on);
-		await until(() => !game.switches!.state.trains[service]!.now, 12);
+		// Another round, and by the end of it there's nothing left on the next few trains.
+		const { clean } = game;
+		await until(() => { still(game); for (const { service } of game.awaited) game.switches!.state.trains[service]!.was = 1; if (game.choices.length || game.switches!.state.roads.length) game.take(0); return game.clean !== clean; }, 400);
 		const { jobs } = game.switches!.state;
 		game = await reopen(1);
 		expect([game.screen, game.switches?.state.picks, game.switches?.state.jobs]).toEqual(['play', picks, jobs]);
 		// She needn't take the board out again to have it.
-		await until(() => game.message === `${to} train`, 200);
+		await until(() => / train$| both ways$/.test(game.message), 400);
+		const { to } = game.board.find((r) => r.here)!;
 		expect(game.cars.every((c) => c.prize)).toBe(true);
 		await onTo(game, to);
 		const { fight, train, found } = peek(game), { lit, growth } = fightContent.shifts.loads[train!.load]!;
