@@ -1,4 +1,4 @@
-# A stand-in, until the real one is drawn and approved: lobster traps, stacked. The trap and the gull are the ones from art/places/blue-car/harbor.txt.
+# Lobster traps, stacked. The trap and the gull are the ones from art/places/blue-car/harbor.txt.
 # foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it. ways: the ways it's drawn, one for each place it stands.
 # worn: once it's been hit.
 

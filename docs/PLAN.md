@@ -35,7 +35,7 @@ December 28, 2026. The site opens on the front page, and Play starts the real ga
 - A plaque or a guidebook to find at every station you've lit.
 - Motor, the music. It follows the real trains.
 - Fare cards, zone tickets and skips to find. Fare cards buy the coil and six improvements at the workbench, and tickets buy seven things at the fare machine.
-- The first place to explore, eight rooms under Aquarium. Rubber boots get you through the deep water, and there's a hard fight at the end, where the boss will go. Its drawings are still stand-ins.
+- The first place to explore, eight rooms under Aquarium. Rubber boots get you through the deep water, and there's a hard fight at the end, where the boss will go.
 
 **This is made, and isn't in the game yet:**
 

@@ -4,6 +4,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 28, 2026 | The drawings under Aquarium go in | The owner said yes after seeing them |
 | Dec 28, 2026 | The logo is Held doors: growth in the gap, keeping a train's doors open | The owner agreed. It's the name and the game in one picture |
 | Dec 28, 2026 | Five new monsters: small fry, the pickpocket, the door-holder, the feeder and the straphanger. They have eyes and no mouths | The owner agreed. Each needs a different way to fight it. The owner plays the pickpocket before it's settled |
 | Dec 28, 2026 | A monster is a creature, what it's wearing and sometimes a twist. What it wears changes with the line | The owner wants variety that's easy to add, above all between lines |
