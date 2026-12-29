@@ -144,6 +144,8 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 | Dec 29, 2026 | A station's fight has to make sense where it is. It can be on the platform or in a room of its own, whichever suits the place | The owner's rule: somewhat grounded in reality, though it's science fiction. An old streetcar going around in the middle of a train platform looked very odd |
 | Dec 29, 2026 | When the MBTA runs shuttle buses, you ride one. There's no waiting for it, because the feed has no times for them | The owner's idea, from a musical about the T. Until now an alert like that only put the lights out |
 | Dec 29, 2026 | Five more things riders complain about are in the plan, for the lines they belong to | The owner agreed to the list. We use what's really wrong with the T, not the show's jokes |
+| Dec 29, 2026 | Stop building stations until places are made from shared parts. [The steps are written down](PARTS.md) | The owner asked why stations are so hard to build. Rooms are cheap, and every new hazard has been a system of its own |
+| Dec 29, 2026 | The owner sees a rough picture of a station before its fight is built | One picture would have shown that the streetcar looked wrong on a platform |
 
 ## Still open
 

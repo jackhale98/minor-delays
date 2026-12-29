@@ -1,0 +1,118 @@
+# Building places from shared parts
+
+How we make stations, cars and rooms cheaper to build. The owner agreed to it on December 29, 2026. It comes before any more station fights.
+
+Whoever's working on this keeps the [progress](#progress) table true, in the same pull request as the work.
+
+## Why
+
+A room is cheap: a file of 15 to 60 lines that says what stands where. What goes on in it isn't. Every new hazard has been its own system, with its own rules, drawing, sounds, warnings and tests. The first three station fights took about 50 lines of room files and 450 lines of new code, and nothing they do works anywhere else.
+
+| Written for | Where it is | What it can do |
+| --- | --- | --- |
+| Things in a room | `src/rules/surroundings.ts` | Water, panels, wires, whatever breaks, rolls, flashes or feeds growth |
+| Orange Line cars | `routine.ts`, on `claude/orange-hazards` | `doors`, `passes`. A Green Line try adds `curves`, on `claude/green-curve` |
+| Station fights | `arena.ts`, on `claude/station-fights` | `circles`, `carries`, `laps` |
+| Wood Island | `hides`, on `claude/wood-island-shed` | Grass that growth sleeps in |
+| Bosses | `src/rules/boss.ts` | `strike`, `sweep`, `fire`, `surge`, `shorts` |
+
+Two other things slow us down. Everybody edits the same files: `src/play/game.svelte.ts` was in 30 of the last 60 changes, and three branches open at once all changed the same 11 files. And there's no way to look at a room, so everyone who builds one writes their own.
+
+## What the player should notice
+
+Nothing. The game plays the same after each step as before it. What the owner should notice is that a new station turns up sooner, and that they can open any room on their phone.
+
+## The parts
+
+The 30 station ideas for the Blue and Orange lines come down to eight.
+
+| Part | Such as | Stations that want it | So far |
+| --- | --- | --- | --- |
+| **Goes along a route,** and hits, scares or carries what it meets | A streetcar, a pack running laps, a shaft of light | Bowdoin, Government Center, Suffolk Downs, Wonderland, North Station | `circles`, `laps` |
+| **Moves what's on it** | A walkway, an escalator, a tide, wind from a fan | Airport, Revere Beach, Assembly, Downtown Crossing, Back Bay, Stony Brook. The Green Line's curves, a ferry's deck | `carries`, `curves` |
+| **Comes on a beat** | Doors, a passing train, crossing gates, steam | Oak Grove, Sullivan Square, Chinatown, Roxbury Crossing. Every Orange car | `doors`, `passes` |
+| **Falls** where its shadow is | Bits of highway, a pane of glass | Community College, Forest Hills | The boss's `strike` |
+| **Floor that changes** | Planks that go, soft asphalt, water, fire | Aquarium, Beachmont, Revere Beach, Ruggles | Puddles, `fire`, `shorts` |
+| **Hides** what's in it | Long grass, heaps, the half with no lights | Wood Island, Wellington, Tufts Medical Center | `hides` |
+| **Draws growth** | A battery, a banquet | Orient Heights, Malden Center | Bait, Orange's screens |
+| **Reacts when it's hit** | Fish tanks, pushcarts, a piano | Aquarium, Orient Heights, Wellington, Haymarket, Massachusetts Avenue | Breaking, rolling, flashing |
+
+Maverick needs its map to say where growth is coming up. Green Street's paintings are growth that's asleep, and Jackson Square is an empty room. None of those needs a part.
+
+**Each part answers three questions,** and a room's file gives the answers:
+
+1. **Where?** A box of floor, a route, a doorway, a spot, or wherever she is.
+2. **When?** Always, on a beat, when something's hit, or when somebody steps on it. If it comes and goes, it says how long it warns.
+3. **What does it do to whoever's there?** Push, hurt, throw, trip, soak, burn, hide, let in, take out or attract.
+
+So a walkway is a box that always pushes. The tide is a box that pushes and soaks on a beat. A fan is the same with no water, and it blows shots about too. That's the aim, and not a rule: if two parts come out clumsier as one, leave them as two.
+
+**Every part has to:**
+
+- work in a car, on a platform, and in a room off one, on any line. A room lists its own in `does`, and so can a stretch of line in `places.json`. A room can have several.
+- do the same to growth as it does to her.
+- say where it's about to be dangerous. The warning on screen, the bots and the check that there's always somewhere safe to stand all read that one answer.
+- never trap her, and never stop a trip from ending.
+- keep its place in a save.
+- live in files of its own: one for its rules, one for its drawing, one for its tests. Adding a part touches one list and no other shared file. Its sounds and words are in the room's file.
+
+## The steps
+
+Do them in this order. Each is a pull request of its own or a few small ones, and `main` can always be published.
+
+### 1. One system for parts
+
+Start once the Orange Line's hazards are in `main`. Move `doors` and `passes`, then `circles`, `carries` and `laps`, into the shape above. `routine.ts` and `arena.ts` go. The boss's attacks follow if that comes out simpler, and otherwise they stay.
+
+*Done when:*
+
+- The same start still plays out the same way. Before changing anything, record what happens in a few hundred shifts by the bots, on every kind of car, station and room. Compare it after every step.
+- Any part works in any kind of room. A test puts each of them in all of them.
+- **Back Bay's fans go in as a rough room using files alone.** Whatever makes that need code gets fixed here.
+
+### 2. A page for looking at rooms
+
+This is the gallery [the plan](PLAN.md#built-to-grow) has always had. It has every room, car and place, at any hour, dark or lit, at each phone size, with any weapon and any growth. What you've chosen is in the page's address, so a link opens exactly that. It isn't linked from the game, and it never touches a save.
+
+It comes with two commands: one saves a picture of a room, and the other has bots play it. They play three ways: ignoring what the place does, keeping out of its way, and using it. Using it should win.
+
+*Done when:* the owner opens a link to a room on their phone, and a builder makes a room without writing a script of their own.
+
+### 3. Smaller files
+
+Wait until few branches are open, as this moves a lot of code. It changes nothing else.
+
+- **`game.svelte.ts`** (1,416 lines) splits by job: what the test page can do, real alerts, home and its shop, the trains at the platform, the switchboard. What's left joins them up.
+- **`scene.ts`** (613) asks each part to draw itself, and stops knowing what they are.
+- **`src/content/fight.ts`** (386): each part checks its own room files.
+- **`tests/game.test.ts`** splits the same way, which makes the checks quicker as well.
+- **A button on the test page is a line in `content/tries.json`,** so nobody edits a screen to add one.
+
+*Done when:* two people can build two stations at once without changing the same file, apart from lists.
+
+### 4. Cheaper drawings
+
+*Suggested, and to be tried on one station first.* Drawings are most of what a place takes. The shed at Wood Island needed 7,500 lines of them. A place's walls are already made of panels, so let one place borrow another's and change only its colors and the few panels that make it that station. Five Blue Line stations have a fight outdoors and could share the ground, the fence and the sky.
+
+*Done when:* the owner has seen a station made this way and says it doesn't look like the last one.
+
+## How a station gets made after that
+
+1. **One sentence and one fact.** Why is this happening here? It has to [make sense where it is](PLAN.md#what-youd-recognize-at-each-blue-line-station).
+2. **A rough picture, before anything's built.** The owner says yes or no. A streetcar on a train platform would have ended here.
+3. **A room file made of parts,** and the bots' numbers. The owner plays it.
+4. **Its own drawings and sounds.** The owner says yes.
+5. **In it goes,** with what it sends home and its plaque.
+
+## Progress
+
+| Step | State |
+| --- | --- |
+| Orange Line hazards in `main` | Last changes being made, in pull request 89 |
+| Rough fights for Government Center, Airport and Suffolk Downs | Moving to rooms of their own, on `claude/station-fights`. They stay rough until step 1 has moved them over |
+| Rough shuttle bus | Being built, on `claude/shuttle-bus` |
+| 1. One system for parts | Not started |
+| 2. A page for looking at rooms | Not started. It can go on beside step 1 |
+| 3. Smaller files | Not started |
+| 4. Cheaper drawings | Not started |
+| The other stations | Waiting for steps 1 and 2 |
