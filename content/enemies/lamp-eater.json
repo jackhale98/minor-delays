@@ -26,6 +26,9 @@
     ],
     "station": [
       { "share": 0.115 }
+    ],
+    "beyond": [
+      { "share": 0.22 }
     ]
   }
 }

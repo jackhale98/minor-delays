@@ -1,4 +1,4 @@
-import type { FightContent, RoomKind, Touch } from './content.ts';
+import type { FightContent, RoomKind, Touch, Way } from './content.ts';
 import type { Found } from './finds.ts';
 
 // The whole state of a shift is plain data, so it can be saved at any moment, sent anywhere and picked up exactly where it was.
@@ -53,6 +53,9 @@ export interface Growth {
 	round?: { thing: number; way: 1 | -1; within: number; spent: number; over: boolean };
 }
 
+/** Growth in a room she's left, for when she's back. */
+export interface Resting { kind: string; x: number; y: number; health: number; full: number; asleep: boolean; nest: boolean }
+
 export interface ThingHere {
 	id: number; kind: string;
 	x: number; y: number; size: number;
@@ -63,6 +66,8 @@ export interface ThingHere {
 	live: number | null; spent: number;
 	/** Rolling: how fast, and what it has hit so far. */
 	rolling?: { speed: number; hit: number[] };
+	/** In place of a size: it covers the whole floor from here to here. */
+	fills?: [number, number];
 }
 /** A live wire swinging from where it broke. */
 export interface Wire { x: number; y: number; tipX: number; tipY: number; swing: number; damage: number; age: number; left: number; touched: { id: number; wait: number }[] }
@@ -75,9 +80,11 @@ export type Happened =
 	| { type: 'arc'; x: number; y: number; toX: number; toY: number }
 	| { type: 'ring'; x: number; y: number; reach: number }
 	| { type: 'break' | 'wire' | 'current' | 'splash'; x: number; y: number; size: number }
-	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'rise' | 'down'; x: number; y: number };
+	/** She's come up against something she can't get by. */
+	| { type: 'shut'; barrier: string; x: number; y: number }
+	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'rise' | 'down' | 'found' | 'open' | 'overhead'; x: number; y: number };
 
-export type Outcome = 'arrived' | 'lit' | 'down' | 'walked-down' | 'walked-up' | 'boarded';
+export type Outcome = 'arrived' | 'lit' | 'down' | 'walked-down' | 'walked-up' | 'boarded' | 'through' | 'cleared';
 
 export interface Fight {
 	room: string; kind: RoomKind;
@@ -112,16 +119,22 @@ export interface Fight {
 	nests: number;
 	/** On a platform: which doorway she went through, counted from the left. */
 	door: number | null;
+	/** Beyond a station: which way out she took, and seconds until she can be told again that something's in the way. */
+	way: Way | null; told: number;
 	/** Riding past lit stations with the lights on and nothing aboard, and whether she's asked it to stop at the next one. */
 	calm: boolean; asked: boolean;
 	over: Outcome | null; ending: number;
 	happened: Happened[];
+	/** What she did between two steps, such as opening a door. The next step tells it. */
+	since: Happened[];
 	/** Buttons pressed and not yet acted on. */
 	pressed: { dash: boolean; special: boolean; bait: boolean };
 }
 
 /** boarding: walked through a train's doors, and waiting to be told which train it is. */
 export type Phase = 'fight' | 'boarding' | 'choose' | 'fork' | 'over';
+/** Where a choice of powers came from. */
+export type From = 'stop' | 'wait' | 'aboard' | 'beyond';
 export interface Run {
 	version: 1;
 	seed: number; ids: number;
@@ -142,6 +155,10 @@ export interface Run {
 	lit: string[];
 	/** What's already at home, and what she's carrying there. */
 	has: string[]; carrying: string[];
+	/** The tools she has, the one she's brought along, and the doors she's opened and the ends she's cleared beyond the stations. Nothing takes these away. */
+	tools: string[]; tool: string | null; opened: string[];
+	/** The place off the station she's at, once she's been into it: how long she's spent there, what she's picked up, and the growth she's left behind in each room. */
+	beyond: { place: string; seconds: number; taken: string[]; rooms: Record<string, Resting[]> } | null;
 	/** The place each station belongs to. */
 	places: { open: boolean; madeOf: Record<string, string> }[];
 	/** The train, or null on foot. `to` is the id of the last station it goes to. */
@@ -154,7 +171,7 @@ export interface Run {
 	killed: number;
 	phase: Phase;
 	/** Powers to choose from, and how many more choices come after this one. */
-	offers: string[]; more: number; from: 'stop' | 'wait' | 'aboard' | null;
+	offers: string[]; more: number; from: From | null;
 	/** A lit station she's been past that's still waiting for another to make a pair. A pair is worth a power. */
 	odd: number;
 	/** Rewards already given for holding the platform. */
@@ -170,7 +187,7 @@ export interface Run {
 }
 
 /** A trip that's stopped for the night, at a lit station. It's all there is to know to go on from there. */
-export type Camp = Pick<Run, 'version' | 'seed' | 'ids' | 'weapon' | 'powers' | 'health' | 'full' | 'line' | 'stops' | 'killed' | 'paid' | 'found' | 'carrying' | 'skips' | 'log'> & Partial<Pick<Run, 'odd' | 'risen'>> & { at: string; home: string; been: string[]; cleared: string[] };
+export type Camp = Pick<Run, 'version' | 'seed' | 'ids' | 'weapon' | 'powers' | 'health' | 'full' | 'line' | 'stops' | 'killed' | 'paid' | 'found' | 'carrying' | 'skips' | 'log'> & Partial<Pick<Run, 'odd' | 'risen'>> & { at: string; home: string; been: string[]; cleared: string[]; /** What she's already picked up beyond this station, and how many powers she still has to pick for clearing it. */ taken?: string[]; owed?: number };
 
 /** What a shift leaves behind for balancing. See report.ts. */
 export interface Log {
@@ -186,7 +203,7 @@ export interface Log {
 	/** How full the first train was, or null if there wasn't one. */
 	load: string | null;
 	/** `stop` is how many stops had been made. */
-	choices: { stop: number; from: 'stop' | 'wait' | 'aboard'; offered: string[]; took: string }[];
+	choices: { stop: number; from: From; offered: string[]; took: string }[];
 	/** `at` is the station, or the one nearer the start of the list when it's between two. */
 	rooms: { room: string; at: string; seconds: number; lost: number }[];
 }
@@ -199,6 +216,8 @@ export interface Input {
 	doors?: number;
 	/** On a platform: nothing is due that way for a while, so you can walk off that end into the tunnel. `up` is toward the end of the list of stations. */
 	tunnels?: { down: boolean; up: boolean };
+	/** Beyond a station: a train is going over her head this moment. */
+	overhead?: boolean;
 	/** On a platform: nothing runs until morning. There's no holding out for a train, so nothing comes. */
 	closed?: boolean;
 }

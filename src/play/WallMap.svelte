@@ -5,7 +5,7 @@
 	import { arrange, beside, type Box, close, held, type Letters, lettering, type Page, page, type Shape, type Showing, sign as signed, signing, touched, turning, whole } from '../map/layout.ts';
 	import { paint } from '../map/paint.ts';
 	import type { Choice } from './controls.ts';
-	import type { Game } from './game.svelte.ts';
+	import { type Game, testing as trying } from './game.svelte.ts';
 	import { everywhere, says, troubled } from './wall-map.svelte.ts';
 
 	let { game }: { game: Game } = $props();
@@ -99,7 +99,7 @@
 	const wide = $derived(game.feed === 'live' && !card && (!map.up || map.up === game.line.id) ? everywhere(game.line, game.alert, game.content.shifts.alerts) : '');
 
 	/** For testing at any hour: add ?test to the address. */
-	const testing = new URLSearchParams(location.search).has('test');
+	const testing = trying();
 	let hour = $state<'rush' | 'late' | 'owl' | null>(null);
 	const hours = [[null, 'Now'], ['rush', 'Rush'], ['late', 'Late'], ['owl', 'No trains']] as const;
 </script>
@@ -113,7 +113,8 @@
 	<!-- It's always here, or a screen reader wouldn't notice what's put in it. -->
 	<div class="tags" aria-live="polite">{#if sign}<span class="enamel tag" style="{colors(sign.id)};left:{Math.round(sign.x * screen.dot)}px;top:{Math.round(sign.y * screen.dot)}px">{sign.name}</span>{/if}</div>
 	<div class="top"><button class="steel" bind:offsetWidth={button.width} bind:offsetHeight={button.height} onclick={back}>{map.up ? 'Whole map' : 'Close'}</button>
-		{#if testing}{#each hours as [k, name] (name)}<button class="steel" aria-pressed={hour === k} onclick={() => { hour = k; game.pretend(k); }}>{name}</button>{/each}{/if}</div>
+		{#if testing}{#each hours as [k, name] (name)}<button class="steel" aria-pressed={hour === k} onclick={() => { hour = k; game.pretend(k); }}>{name}</button>{/each}
+			{#each game.places as { id, name } (id)}<button class="steel" onclick={() => game.visit(id, [])}>{name}</button><button class="steel" onclick={() => game.visit(id, game.gifts)}>{name}, {game.gifts.map((t) => game.content.tools[t]!.name.toLowerCase()).join(', ')}</button>{/each}{/if}</div>
 	{#if map.up || game.feed !== 'live'}
 		<div class={['board', !map.up && 'far']} bind:offsetHeight={board}>
 			{#if game.feed !== 'live'}<p class="wide source">On the timetable</p>{/if}
@@ -143,7 +144,8 @@
 		--dot:linear-gradient(var(--ink) 0 0);background:var(--dot) calc(var(--px)*2) calc(var(--px)*3)/var(--px) var(--px) no-repeat,var(--dot) calc(100% - var(--px)*2) calc(var(--px)*3)/var(--px) var(--px) no-repeat,var(--dot) calc(var(--px)*2) calc(100% - var(--px)*4)/var(--px) var(--px) no-repeat,var(--dot) calc(100% - var(--px)*2) calc(100% - var(--px)*4)/var(--px) var(--px) no-repeat,#3a6b77;
 		box-shadow:inset 0 var(--px) 0 #6d868b,inset 0 calc(var(--px)*-2) 0 #2a5561,0 var(--px) 0 var(--ink),0 calc(var(--px)*-1) 0 var(--ink),var(--px) 0 0 var(--ink),calc(var(--px)*-1) 0 0 var(--ink)}
 	.steel:active,.steel[aria-pressed=true]{padding:calc(var(--px)*2) 1em 0;box-shadow:inset 0 calc(var(--px)*3) 0 #2a5561,0 var(--px) 0 var(--ink),0 calc(var(--px)*-1) 0 var(--ink),var(--px) 0 0 var(--ink),calc(var(--px)*-1) 0 0 var(--ink)}
-	.top{position:absolute;left:calc(var(--left) + var(--px)*3);top:calc(var(--top) + var(--px)*3);display:flex}
+	.top{position:absolute;left:calc(var(--left) + var(--px)*3);right:calc(var(--right) + var(--px)*3);top:calc(var(--top) + var(--px)*3);display:flex;flex-wrap:wrap;pointer-events:none}
+	.top>*{pointer-events:auto}
 	/* The same board as the platform's. */
 	.board{position:absolute;left:calc(var(--left) + var(--in));bottom:calc(var(--bottom) + var(--in));display:grid;grid-template-columns:auto auto;column-gap:1em;padding:calc(var(--px)*3) calc(var(--px)*5);background:var(--ink);color:var(--amber);font-variant-numeric:tabular-nums;font-size:max(15px,1em);line-height:1.2;white-space:nowrap;border:var(--px) solid #2a5561;box-shadow:0 0 0 var(--px) #6d868b,0 0 0 calc(var(--px)*2) var(--ink)}
 	/* On the whole map it's out over the water, where there are no stops. */

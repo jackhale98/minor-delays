@@ -11,5 +11,5 @@
     { "role": "page", "x": 188, "y": 150 },
     { "thing": "tent", "x": 372, "y": 116 }
   ],
-  "uses": [{ "does": "camp", "x": 372, "y": 120, "reach": 32 }, { "does": "read", "x": 188, "y": 154, "reach": 26 }, { "does": "take", "x": 254, "y": 150, "reach": 24 }]
+  "uses": [{ "does": "camp", "x": 372, "y": 120, "reach": 32 }, { "does": "read", "x": 188, "y": 154, "reach": 26 }, { "does": "take", "x": 254, "y": 150, "reach": 24 }, { "does": "down", "x": 62, "y": 112, "reach": 34 }]
 }

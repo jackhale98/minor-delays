@@ -27,6 +27,9 @@
     ],
     "station": [
       { "share": 0.18, "perMinute": 0.015 }
+    ],
+    "beyond": [
+      { "share": 0.25 }
     ]
   }
 }

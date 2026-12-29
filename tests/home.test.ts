@@ -6,7 +6,8 @@ import { did, f, run, start, STILL, OPEN } from './rules.ts';
 
 const [ID, HOME] = Object.entries(fightContent.rooms).find(([, r]) => r.kind === 'home')!;
 const at = (does: string) => { const { x, y } = HOME.uses!.find((u) => u.does === does)!; return { x, y }; };
-const home = () => start(undefined, { lights: true });
+/** Somebody's home from everywhere that has a tool, so there's one to pick up. */
+const home = () => start(undefined, { lights: true, lit: [start().here, ...Object.values(fightContent.tools).flatMap((t) => t.from ?? [])] });
 const to = (s: ReturnType<typeof home>, does: string) => { Object.assign(f(s).player, at(does)); return s; };
 
 describe('home', () => {

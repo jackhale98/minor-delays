@@ -77,6 +77,19 @@ export const GIFTS = {
 } as const;
 export type Gift = keyof typeof GIFTS;
 
+/** Something that opens the way, and is hers for good. Every one she has counts at a barrier. The one she brings along also helps in a fight. */
+export interface Tool {
+	name: string;
+	text: string;
+	gives: Partial<Record<Gift, number>>;
+	/** What it looks like when it's waiting for her, from things/. */
+	thing?: string;
+	/** The id of the station whose people have it. Light that, and it's at home. Without one, there's no way to get it yet. */
+	from?: string;
+	/** Retired. Whoever has it keeps it. */
+	hidden?: boolean;
+}
+
 export interface Power {
 	name: string;
 	voice: string;
@@ -161,10 +174,10 @@ export interface Thing {
 /** Where a thing goes. A `role`, such as "panel", is filled by whatever the line says its places are made of, or left out. */
 export type Spot = { x: number; y: number; size?: number; /** Only there once she's brought this home, from keeps/. */ has?: string } & ({ thing: string; role?: undefined } | { role: string; thing?: undefined });
 
-/** `home` is the platform you set off from with its lights on, and `stop` is any other platform with its lights on. Nothing grows in either. */
-export type RoomKind = 'car' | 'platform' | 'tunnel' | 'station' | 'home' | 'stop';
-/** Something to do on a lit platform, and where to stand to do it. `reach` is how near is near enough. */
-export interface Use { does: 'map' | 'weapons' | 'machine' | 'lights' | 'camp' | 'read' | 'books' | 'take'; x: number; y: number; reach: number }
+/** `home` is the platform you set off from with its lights on, and `stop` is any other platform with its lights on. Nothing grows in either. `beyond` is one of the rooms of a place off a station, such as under it. */
+export type RoomKind = 'car' | 'platform' | 'tunnel' | 'station' | 'home' | 'stop' | 'beyond';
+/** Something to do, and where to stand to do it. `down` and `up` are the way to a place off this station and back, and `open` is any door that isn't yet. `reach` is how near is near enough. */
+export interface Use { does: 'map' | 'weapons' | 'machine' | 'lights' | 'camp' | 'read' | 'books' | 'take' | 'tool' | 'down' | 'up' | 'open'; x: number; y: number; reach: number }
 export interface Room {
 	kind: RoomKind;
 	name?: string;
@@ -190,6 +203,12 @@ export interface Room {
 	doors?: number[];
 	/** What there is to do in a home. */
 	uses?: Use[];
+	/** For a room beyond a station: which places it can be part of, and which part. She comes in at an `in`, a `dry` is this side of the water and an `on` is past it, and an `end` is what she came for. */
+	theme?: string; fits?: 'in' | 'dry' | 'on' | 'end';
+	/** Where there's room for a doorway in its back wall, and for steps at the front. There can always be a way out at either end. */
+	back?: number; front?: number;
+	/** How many growths live in it, and where there's something people left behind. */
+	holds?: number; lying?: { x: number; y: number; /** A cell for the lantern, and not a find. */ heals?: boolean }[];
 	/** Retired. It's kept for old saves and reports, and never turns up again. */
 	hidden?: boolean;
 }
@@ -229,6 +248,8 @@ export interface Find {
 	trains?: number;
 	/** The most of these at one stop. Whatever else is in the car is what you'd find on foot. */
 	most?: number;
+	/** What it looks like lying about, from things/. */
+	thing?: string;
 	/** Retired. It's kept for old saves and reports, and never turns up again. */
 	hidden?: boolean;
 }
@@ -254,6 +275,34 @@ export interface Fleet {
 	/** Cars laid out by hand in the art, and the room each one is. */
 	own: Record<string, string>;
 }
+/** A way out of a room. The one into the next room is in the matching place, so `right` comes out at its `left`, and `back` at its `front`. */
+export type Way = 'left' | 'right' | 'back' | 'front';
+/** What stands between two rooms, or has got in. */
+export interface Barrier {
+	/** The tools she has to have, all of them. */
+	needs: string[];
+	/** What she's told when she can't get by. */
+	says: string;
+	/** It covers the floor this far in from the way, in both rooms, and she has to cross it each time. Without this it's a door. */
+	fills?: { thing: string; reach: number };
+	/** A door, from things/. Once it's been opened it stays open. */
+	door?: string;
+}
+/** `to` is a room of the same place, and without it nobody has built what's there yet. With `barred`, it can't be opened from this side. */
+export interface Door { to?: string; by?: string; barred?: boolean }
+/** What a place is made from. How many rooms are on this side of the water, how many it takes to get to the end past it, and how many lead nowhere. Then what's in the way: at the water, on the short cut back from the end, and on the door that stays shut. */
+export interface Recipe { seed: string; theme: string; dry: number; path: number; spurs: number; water: string; shortcut: string; locked: string }
+/** A place off a station, by the station's id. It was made once from its recipe, by `npm run beyond`, and it's the same for everybody from then on. */
+export interface Beyond {
+	recipe: Recipe;
+	/** What the way down looks like on the platform, from things/. */
+	door: string;
+	/** What there is for clearing the end of it, once. */
+	pays: { powers: number; finds: number; skips: number };
+	/** The room she comes in at, and every room by its id in rooms/, with the ways out of it. */
+	in: string;
+	rooms: Record<string, Partial<Record<Way, Door>>>;
+}
 
 export interface FightContent {
 	/** By the id of the line. */
@@ -266,6 +315,9 @@ export interface FightContent {
 	rooms: Record<string, Room>;
 	finds: Record<string, Find>;
 	keeps: Record<string, Keep>;
+	tools: Record<string, Tool>;
+	barriers: Record<string, Barrier>;
+	beyond: Record<string, Beyond>;
 	voices: Record<string, { name: string; color: string }>;
-	shifts: { /** What each minute from home adds: to growth's health, as a share of it, to how many come in a wave, to the most there can be at once, to the most a nest adds to, and to how many are asleep in a tunnel. */ far: { health: number; wave: number; crowd: number; breed: number; tunnel: number }; kinds: Record<string, ShiftKind>; loads: Record<string, LoadKind>; alerts: Record<string, AlertEffect>; /** Waits you can skip: how many you start with, the most you can hold, and the chance of one at each new stop. */ skips: { start: number; most: number; found: number }; /** How long she gets to sit, in seconds: for each lit station, and the least and the most. */ sit: { each: number; least: number; most: number }; /** Without stopping at them, there's a power for every so many lit stations, sitting down or not. */ passing: number };
+	shifts: { /** What each minute from home adds: to growth's health, as a share of it, to how many come in a wave, to the most there can be at once, to the most a nest adds to, and to how many are asleep in a tunnel. */ far: { health: number; wave: number; crowd: number; breed: number; tunnel: number }; kinds: Record<string, ShiftKind>; loads: Record<string, LoadKind>; alerts: Record<string, AlertEffect>; /** Waits you can skip: how many you start with, the most you can hold, and the chance of one at each new stop. */ skips: { start: number; most: number; found: number }; /** How long she gets to sit, in seconds: for each lit station, and the least and the most. */ sit: { each: number; least: number; most: number }; /** Without stopping at them, there's a power for every so many lit stations, sitting down or not. */ passing: number; /** Beyond a station, in seconds: how long until all the growth is awake, and how often more of it stirs. */ beyond: { wakes: number; every: number } };
 }

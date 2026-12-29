@@ -1,0 +1,26 @@
+{
+  "kind": "beyond",
+  "theme": "flooded",
+  "fits": "on",
+  "width": 460,
+  "top": 66,
+  "bottom": 172,
+  "dark": 0.6,
+  "back": 245,
+  "front": 96,
+  "holds": 9,
+  "joins": [
+    { "enemy": "eel", "share": 0.45 }
+  ],
+  "lying": [
+    { "x": 230, "y": 150 }
+  ],
+  "things": [
+    { "thing": "wire-hook", "x": 150, "y": 92 },
+    { "thing": "wire-hook", "x": 306, "y": 92 },
+    { "thing": "puddle", "x": 150, "y": 124, "size": 38 },
+    { "thing": "puddle", "x": 208, "y": 140, "size": 30 },
+    { "thing": "puddle", "x": 306, "y": 122, "size": 38 },
+    { "thing": "puddle", "x": 362, "y": 144, "size": 24 }
+  ]
+}

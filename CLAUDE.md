@@ -14,6 +14,7 @@ A pixel-art roguelite on real MBTA trains. Read [docs/PLAN.md](docs/PLAN.md) bef
   - `map/`: how the wall map is drawn. `ground.json` is the water, and `lines/<line>.json` is a line's shape and colors. A line you can't ride yet has its stations' names in here too.
   - `upgrades/`: what's for sale at home, one file each. A price in cents is for the workbench, and one in tickets for the fare machine.
   - `weapons/`, `powers/`, `enemies/`, `rooms/` and `things/` (what stands, lies or hangs in a room). `finds/` is what people left behind, which is what a trip earns, and `keeps/` what there is to bring home, one at each station. `shifts.json` has the kinds of shift, train loads and alerts.
+  - `beyond/`: the places to explore under stations, by station id. `tools/` is what she's given for good, and what each one does. `barriers/` is what blocks the way between rooms, and which tools open it.
 - `src/content/`: loads the content and checks it. `src/trains/`: everything about real trains. It knows nothing of the game's rules or the screen.
 - `src/rules/`: the fight and the shift. `content.ts` says what a content file can hold, `weapons.ts` what each weapon part does, `growth.ts` how enemies behave, `surroundings.ts` what happens when a hit meets water, panels or wires, `shop.ts` what she can buy and what it takes, and `report.ts` what a finished shift leaves behind for balancing.
 - `src/map/`: the wall map: where everything on it goes, and painting it. It takes its lines, stations and marks from what it's given and names none of them. `src/play/WallMap.svelte` is the page.
@@ -50,6 +51,7 @@ npm test
 npm run build
 npm run bots               # win rates for every weapon
 npm run bots -- 60 day busy everything     # the same with things bought: nothing, half, everything or ids
+npm run beyond -- place-aqucl              # lay out a place under a station again. Only before anyone has played there: it moves the doors
 npm run career -- 20       # how many trips it takes to light the line and buy it all
 npm run far                # how often two bots light a station, by how far out it is
 npm run line -- Blue content/lines/blue    # rebuild a line's stations and timetable from the MBTA

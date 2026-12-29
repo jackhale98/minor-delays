@@ -240,7 +240,7 @@ describe('after the last train', () => {
 
 describe('content is files', () => {
 	test('the rules never name any of it', () => {
-		const ids = ['weapons', 'powers', 'enemies', 'things', 'rooms'].flatMap((k) => Object.keys(fightContent[k as keyof FightContent])).concat(stations, ['Blue']);
+		const ids = ['weapons', 'powers', 'enemies', 'things', 'rooms', 'tools', 'barriers', 'beyond'].flatMap((k) => Object.keys(fightContent[k as keyof FightContent])).concat(stations, ['Blue']);
 		const names = [...Object.values(fightContent.weapons), ...Object.values(fightContent.powers)].map((x) => x.name);
 		for (const file of readdirSync('src/rules')) {
 			const code = readFileSync(`src/rules/${file}`, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '');

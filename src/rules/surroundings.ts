@@ -18,7 +18,9 @@ const TILT = 1.7;
 const WIRE = { falls: 0.5, length: 58, reach: 6, again: 0.6 };
 
 export const thing = (s: Sim, t: ThingHere) => s.content.things[t.kind]!;
-export const inside = (t: ThingHere, at: { x: number; y: number }) => Math.hypot(at.x - t.x, (at.y - t.y) * TILT) < t.size;
+export const inside = (t: ThingHere, at: { x: number; y: number }) => (t.fills ? at.x > t.fills[0] && at.x < t.fills[1] : Math.hypot(at.x - t.x, (at.y - t.y) * TILT) < t.size);
+/** Whether two lots of water run together. */
+const meet = (a: ThingHere, b: ThingHere): boolean => (a.fills ? b.x + b.size > a.fills[0] && b.x - b.size < a.fills[1] : b.fills ? meet(b, a) : Math.hypot(b.x - a.x, (b.y - a.y) * TILT) < b.size + a.size);
 export const inWater = (s: Sim, at: { x: number; y: number }) => s.fight.things.some((t) => thing(s, t).wet && inside(t, at));
 
 export function place(s: Sim, kind: string, x: number, y: number, size?: number, left: number | null = null): void {
@@ -33,7 +35,7 @@ export function shockAt(s: Sim, x: number, y: number): void {
 		if (t.live !== null || t.spent > 0) continue;
 		t.live = CURRENT.builds;
 		say(s, { type: 'splash', x: t.x, y: t.y, size: t.size });
-		for (const next of water) if (!reached.includes(next) && Math.hypot(next.x - t.x, (next.y - t.y) * TILT) < next.size + t.size) reached.push(next);
+		for (const next of water) if (!reached.includes(next) && meet(t, next)) reached.push(next);
 	}
 }
 
@@ -117,7 +119,7 @@ export function surroundings(s: Sim, dt: number): void {
 		if (t.rolling) rollOn(s, t, dt);
 		if (t.left !== null) t.left -= dt;
 		if (t.spent > 0) t.spent -= dt;
-		if (t.live !== null && (t.live -= dt) <= 0) { t.live = null; t.spent = CURRENT.rests; off.push(t); say(s, { type: 'current', x: t.x, y: t.y, size: t.size }); }
+		if (t.live !== null && (t.live -= dt) <= 0) { t.live = null; t.spent = CURRENT.rests; off.push(t); say(s, { type: 'current', x: t.fills ? (t.fills[0] + t.fills[1]) / 2 : t.x, y: t.y, size: t.fills ? (t.fills[1] - t.fills[0]) / 2 : t.size }); }
 	}
 	if (off.length) {
 		for (const e of [...fight.growth]) {

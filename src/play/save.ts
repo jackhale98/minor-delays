@@ -19,6 +19,8 @@ export interface Save {
 	has: string[];
 	/** The days she's ridden with something that isn't home yet, such as 2026-12-28. */
 	met: Record<string, string[]>;
+	/** The tools she has, the one she brings along, and the doors she's opened beyond the stations. Nothing ever takes these away. */
+	tools: string[]; tool: string | null; opened: string[];
 	purse: Purse;
 	/** What she's bought, by its id, or null in a save from before anything was sold. Kept beside the purse, so nothing's ever paid for and lost. */
 	owns: string[] | null;
@@ -26,20 +28,22 @@ export interface Save {
 	skips: number | null;
 }
 const KEY = 'minor-delays.save';
-const fresh = (): Save => ({ version: 2, lit: [], weapon: '', seen: [], quiet: false, camp: null, read: [], has: [], met: {}, purse: { cents: 0, tickets: {} }, owns: null, skips: null });
+/** Where the ?test page keeps its own, so it never touches the real one. */
+export const TRY = `${KEY}.try`;
+const fresh = (): Save => ({ version: 2, lit: [], weapon: '', seen: [], quiet: false, camp: null, read: [], has: [], met: {}, tools: [], tool: null, opened: [], purse: { cents: 0, tickets: {} }, owns: null, skips: null });
 
 /** The device's storage. Some browsers block it, and then this one forgets everything when the page closes. */
 export function deviceStore(): Store {
-	try { localStorage.getItem(KEY); return localStorage; } catch {
+	try { localStorage.getItem(`${KEY}.test`); return localStorage; } catch {
 		const kept = new Map<string, string>();
 		return { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => void kept.set(k, v) };
 	}
 }
 /** Reads the save. Anything missing or damaged is replaced, never the lot. */
-export function load(store: Pick<Store, 'getItem'>): Save {
+export function load(store: Pick<Store, 'getItem'>, key = KEY): Save {
 	const save = fresh();
 	try {
-		const old = JSON.parse(store.getItem(KEY) ?? 'null') as Partial<Omit<Save, 'lit'>> & { lit?: unknown } | null, words = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
+		const old = JSON.parse(store.getItem(key) ?? 'null') as Partial<Omit<Save, 'lit'>> & { lit?: unknown } | null, words = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
 		if (!old || typeof old !== 'object') return save;
 		// Version 1 kept a list for each line.
 		save.lit = [...new Set(old.lit && typeof old.lit === 'object' && !Array.isArray(old.lit) ? Object.values(old.lit).flatMap(words) : words(old.lit))];
@@ -48,6 +52,9 @@ export function load(store: Pick<Store, 'getItem'>): Save {
 		save.read = [...new Set(words(old.read))];
 		save.has = [...new Set(words(old.has))];
 		if (old.met && typeof old.met === 'object') for (const [id, days] of Object.entries(old.met)) { const them = [...new Set(words(days))]; if (them.length) save.met[id] = them; }
+		save.tools = [...new Set(words(old.tools))];
+		save.opened = [...new Set(words(old.opened))];
+		save.tool = save.tools.find((id) => id === old.tool) ?? null;
 		save.quiet = old.quiet === true;
 		const whole = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) > 0;
 		if (whole(old.purse?.cents)) save.purse.cents = old.purse.cents;
@@ -61,6 +68,6 @@ export function load(store: Pick<Store, 'getItem'>): Save {
 }
 function write(store: Store, key: string, text: string): boolean { try { store.setItem(key, text); return store === localStorage; } catch { return false; } }
 /** Says whether it's still there once the page is closed. Without room, or permission, you play on without. */
-export const keep = (store: Store, save: Save): boolean => write(store, KEY, JSON.stringify(save));
+export const keep = (store: Store, save: Save, key = KEY): boolean => write(store, key, JSON.stringify(save));
 /** Whether anything can be kept here. It leaves the save alone, because the game may be open in another tab that's got further. */
 export const canKeep = (store: Store): boolean => write(store, `${KEY}.test`, '');

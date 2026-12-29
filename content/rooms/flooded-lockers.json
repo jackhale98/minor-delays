@@ -1,0 +1,20 @@
+{
+  "kind": "beyond",
+  "theme": "flooded",
+  "fits": "on",
+  "width": 300,
+  "top": 66,
+  "bottom": 172,
+  "dark": 0.62,
+  "back": 210,
+  "front": 76,
+  "holds": 7,
+  "lying": [
+    { "x": 112, "y": 96 },
+    { "x": 150, "y": 92, "heals": true }
+  ],
+  "things": [
+    { "thing": "bench", "x": 150, "y": 172 },
+    { "thing": "puddle", "x": 200, "y": 120, "size": 24 }
+  ]
+}

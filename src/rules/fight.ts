@@ -1,3 +1,4 @@
+import { doorway as wayOut, explore, hold } from './beyond.ts';
 import { farOut, live, spawn, spits, wave } from './growth.ts';
 import { apart, arc, clamp, gift, hit, hurt, say } from './hits.ts';
 import { random } from './random.ts';
@@ -36,7 +37,7 @@ export function enter(content: FightContent, run: Run, room: string, where: numb
 	const fight: Fight = {
 		room, kind: r.kind, width: r.width, top: r.top, bottom: r.bottom, open, dark: alert?.dark ?? (open && r.darkOpen !== undefined && !more.calm ? r.darkOpen : dark), shorts: !more.calm && !!(r.shorts || alert?.shorts),
 		time: 0, pause: 0, player: player(r.width / 2, (r.top + r.bottom) / 2), growth: [], coming: [], shots: [], spits: [], things: [], wires: [], hearts: [], bait: null,
-		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, switched: false, roam: null, nests: 0, door: null, calm: false, asked: false, over: null, ending: 0, happened: [], pressed: { dash: false, special: false, bait: false }, ...more
+		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, switched: false, roam: null, nests: 0, door: null, way: null, told: 0, calm: false, asked: false, over: null, ending: 0, happened: [], since: [], pressed: { dash: false, special: false, bait: false }, ...more
 	};
 	run.fight = fight;
 	const at = run.stations[where]!, last = run.log.rooms.at(-1);
@@ -56,7 +57,8 @@ export function enter(content: FightContent, run: Run, room: string, where: numb
 
 export function step(s: Sim, input: Input): void {
 	const { fight } = s, dt = STEP;
-	fight.happened = [];
+	fight.happened = fight.since;
+	fight.since = [];
 	if (!safe(fight)) s.run.log.rooms.at(-1)!.seconds += dt;
 	const { pressed } = fight;
 	for (const button of BUTTONS) pressed[button] ||= !!input[button];
@@ -101,14 +103,15 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 		Object.assign(p, { dashing: 0.17, dashWait: Math.max(0, p.dashWait) + 1, charge: armed ? Math.min(1, p.charge + 0.3 + gift(s, 'dashCharge')) : 0, passed: [] });
 		say(s, { type: 'dash', x: p.x, y: p.y });
 	}
-	const inDoor = atPlatform(fight) && atDoor(s, input);
+	const inDoor = atPlatform(fight) && atDoor(s, input), way = wayOut(s);
 	// How far up she can go: through an open door on her own feet, but a hit never knocks her onto a train.
-	const go = (vx: number, vy: number, top = fight.top + (inDoor ? -10 : 4)) => {
+	const go = (vx: number, vy: number, top = fight.top + (inDoor || way === 'back' ? -10 : 4), bottom = fight.bottom + (way === 'front' ? 8 : -1)) => {
 		// Held at the wall first, or she'd be pushed out of whatever stands beside it and back again.
 		p.x = clamp(p.x + vx * dt, WALL, fight.width - WALL);
 		p.y += vy * dt;
 		keepOut(s, p, 4);
-		p.y = clamp(p.y, top, fight.bottom - 1);
+		hold(s, p);
+		p.y = clamp(p.y, top, bottom);
 	};
 	let walking = false;
 	if (p.dashing > 0) {
@@ -125,7 +128,7 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 	}
 	p.vx *= Math.exp(-7 * dt);
 	p.vy *= Math.exp(-7 * dt);
-	if (Math.abs(p.vx) + Math.abs(p.vy) > 3) go(p.vx, p.vy, Math.min(p.y, fight.top + 4));
+	if (Math.abs(p.vx) + Math.abs(p.vy) > 3) go(p.vx, p.vy, Math.min(p.y, fight.top + 4), Math.max(p.y, fight.bottom - 1));
 	if (walking) {
 		const before = p.charge;
 		p.still = 0;
@@ -209,6 +212,7 @@ const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> =
 	},
 	home: leave,
 	stop: leave,
+	beyond: explore,
 	platform(s, input, dt) {
 		const { fight } = s;
 		leave(s, input);

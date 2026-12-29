@@ -25,6 +25,14 @@ export function spawn(s: Sim, kind: string, x: number, y: number, more: Partial<
 	return e;
 }
 
+/** The growth that has to be burned out of a room. There's one for each number the room gives that she's at least that many minutes from home, and they're tougher with every minute. */
+export function nest(s: Sim): void {
+	const { fight } = s, { nests } = s.content.rooms[fight.room]!, far = farOut(s);
+	if (!nests) throw new Error(`${fight.room} has no nests to clear`);
+	const count = fight.nests = nests.from.filter((m) => m <= far).length, health = s.content.enemies[nests.enemy]!.health + far * nests.perMinute;
+	for (let i = 0; i < count; i++) spawn(s, nests.enemy, nests.at?.[i]?.x ?? fight.width * (0.36 + (i + 0.5) / count * 0.59), nests.at?.[i]?.y ?? (i % 2 ? fight.bottom - 22 : fight.top + 26), { nest: true, health, full: health, timer: 1.5 + i });
+}
+
 /** Which growth could turn up here now, and how likely each is. */
 export function mix(s: Sim): [string, number][] {
 	const { fight } = s, far = farOut(s);

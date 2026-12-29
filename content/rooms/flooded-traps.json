@@ -1,0 +1,23 @@
+{
+  "kind": "beyond",
+  "theme": "flooded",
+  "fits": "on",
+  "width": 480,
+  "top": 66,
+  "bottom": 172,
+  "dark": 0.55,
+  "back": 245,
+  "front": 284,
+  "holds": 12,
+  "lying": [
+    { "x": 400, "y": 96 }
+  ],
+  "things": [
+    { "thing": "lobster-traps", "x": 132, "y": 96 },
+    { "thing": "lobster-traps", "x": 206, "y": 142 },
+    { "thing": "lobster-traps", "x": 292, "y": 94 },
+    { "thing": "lobster-traps", "x": 360, "y": 146 },
+    { "thing": "puddle", "x": 250, "y": 112, "size": 30 },
+    { "thing": "puddle", "x": 90, "y": 146, "size": 20 }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "kind": "beyond",
+  "theme": "flooded",
+  "fits": "on",
+  "width": 440,
+  "top": 66,
+  "bottom": 172,
+  "dark": 0.55,
+  "back": 360,
+  "front": 92,
+  "holds": 10,
+  "joins": [
+    { "enemy": "eel", "share": 0.45 }
+  ],
+  "lying": [
+    { "x": 186, "y": 88 }
+  ],
+  "things": [
+    { "thing": "pump", "x": 150, "y": 112 },
+    { "thing": "pump", "x": 222, "y": 112 },
+    { "thing": "pump", "x": 294, "y": 112 },
+    { "thing": "puddle", "x": 188, "y": 150, "size": 30 },
+    { "thing": "puddle", "x": 330, "y": 94, "size": 24 },
+    { "thing": "puddle", "x": 104, "y": 140, "size": 20 }
+  ]
+}

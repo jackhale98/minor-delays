@@ -1,4 +1,5 @@
-import { GIFTS, SLOTS, type AlertEffect, type Behavior, type Breaking, type Enemy, type FightContent, type Find, type Fleet, type Found, type Keep, type LoadKind, type Place, type Power, type Price, type Room, type RoomKind, type ShiftKind, type Thing, type Upgrade, type Use, type Weapon, type WeaponPart, type Worth } from '../rules/content.ts';
+import { GIFTS, SLOTS, type AlertEffect, type Barrier, type Behavior, type Beyond, type Breaking, type Door, type Enemy, type FightContent, type Find, type Fleet, type Found, type Keep, type LoadKind, type Place, type Power, type Price, type Recipe, type Room, type RoomKind, type ShiftKind, type Thing, type Tool, type Upgrade, type Use, type Weapon, type WeaponPart, type Worth } from '../rules/content.ts';
+import { WAYS } from '../rules/layout.ts';
 import { hash } from '../rules/random.ts';
 import { amount, color, each, expected, fields, flag, list, maybe, more, number, oneOf, parts, share, whole, word } from './shape.ts';
 
@@ -17,6 +18,9 @@ export const fightContent: FightContent = {
 	things: folder(import.meta.glob('/content/things/*.json', { eager: true, import: 'default' })),
 	finds: folder(import.meta.glob('/content/finds/*.json', { eager: true, import: 'default' })),
 	keeps: folder(import.meta.glob('/content/keeps/*.json', { eager: true, import: 'default' })),
+	tools: folder(import.meta.glob('/content/tools/*.json', { eager: true, import: 'default' })),
+	barriers: folder(import.meta.glob('/content/barriers/*.json', { eager: true, import: 'default' })),
+	beyond: folder(import.meta.glob('/content/beyond/*.json', { eager: true, import: 'default' })),
 	rooms: folder(import.meta.glob('/content/rooms/*.json', { eager: true, import: 'default' })),
 	voices: only(import.meta.glob('/content/voices.json', { eager: true, import: 'default' })),
 	shifts: only(import.meta.glob('/content/shifts.json', { eager: true, import: 'default' }))
@@ -27,7 +31,7 @@ declare const __RULES__: string;
 /** Names the numbers the game is played with. It changes when a number or a rule does, and stays the same when only the wording does. */
 export const balanceOf = (content: FightContent, places: Place[], rules = __RULES__) => hash(JSON.stringify([rules, content, places], (key, value) => (['name', 'text', 'board', 'one', 'many', 'color'].includes(key) ? undefined : value))).toString(36);
 
-const WILD: readonly RoomKind[] = ['car', 'platform', 'tunnel', 'station'], ROOMS: readonly RoomKind[] = [...WILD, 'home', 'stop'], USES = { home: ['map', 'weapons', 'machine', 'lights', 'books', 'read'], stop: ['camp', 'read', 'take'] } as const, TOUCHES = oneOf('shock', 'strike');
+const WILD: readonly RoomKind[] = ['car', 'platform', 'tunnel', 'station', 'beyond'], ROOMS: readonly RoomKind[] = [...WILD, 'home', 'stop'], USES = { home: ['map', 'weapons', 'machine', 'lights', 'books', 'read', 'tool'], stop: ['camp', 'read', 'take', 'down'], beyond: ['up', 'read', 'take'] } as const, TOUCHES = oneOf('shock', 'strike');
 const found = { share: amount, perMinute: maybe(amount), minutes: maybe(amount), orRide: maybe(amount), wait: maybe(amount) } satisfies Record<keyof Found, unknown>;
 
 const part = parts<WeaponPart>({
@@ -61,18 +65,25 @@ const SHAPES = {
 	}),
 	upgrades: fields<Upgrade>({ name: word, text: word, price, weapon: maybe(word), gives: each(more, Object.keys(GIFTS)), hidden: maybe(flag) }),
 	powers: fields<Power>({ name: word, voice: word, text: word, max: more, gives: each(number, Object.keys(GIFTS)), needs: maybe(list(word)), riding: maybe(flag), hidden: maybe(flag) }),
+	tools: fields<Tool>({ name: word, text: word, gives: each(number, Object.keys(GIFTS)), thing: maybe(word), from: maybe(word), hidden: maybe(flag) }),
+	barriers: fields<Barrier>({ needs: list(word), says: word, fills: maybe(fields<NonNullable<Barrier['fills']>>({ thing: word, reach: more })), door: maybe(word) }),
+	beyond: fields<Beyond>({
+		recipe: fields<Recipe>({ seed: word, theme: word, dry: amount, path: more, spurs: amount, water: word, shortcut: word, locked: word }), door: word,
+		pays: fields<Beyond['pays']>({ powers: amount, finds: amount, skips: amount }), in: word, rooms: each(each(fields<Door>({ to: maybe(word), by: maybe(word), barred: maybe(flag) }), WAYS))
+	}),
 	enemies: fields<Enemy>({ health: more, size: more, drops: share, swims: maybe(flag), rooted: maybe(flag), behavior: behavior(), found: each(list(fields<Found>(found)), WILD), hidden: maybe(flag) }),
 	things: fields<Thing>({ size: more, solid: maybe(flag), stops: maybe(list(oneOf('shots', 'spit'))), wet: maybe(flag), health: maybe(more), hurtBy: maybe(list(TOUCHES, 1)), loosens: maybe(more), rolls: maybe(fields<NonNullable<Thing['rolls']>>({ speed: more, damage: more })), breaks: maybe(list(breaking())) }),
 	rooms: fields<Room>({
 		kind: oneOf(...ROOMS), name: maybe(word), width: more, top: amount, bottom: more, dark: maybe(amount), darkOpen: maybe(amount), shorts: maybe(flag), doors: maybe(list(amount, 1)), hidden: maybe(flag),
 		before: maybe(word), start: maybe(fields<NonNullable<Room['start']>>({ x: amount, y: amount })),
-		uses: maybe(list(fields<Use>({ does: oneOf(...USES.home, ...USES.stop), x: amount, y: amount, reach: more }))),
+		uses: maybe(list(fields<Use>({ does: oneOf(...USES.home, ...USES.stop, ...USES.beyond), x: amount, y: amount, reach: more }))),
+		theme: maybe(word), fits: maybe(oneOf('in', 'dry', 'on', 'end')), back: maybe(more), front: maybe(more), holds: maybe(amount), lying: maybe(list(fields<NonNullable<Room['lying']>[number]>({ x: amount, y: amount, heals: maybe(flag) }))),
 		things: list(fields<{ x: number; y: number; size?: number; has?: string; thing?: string; role?: string }>({ x: amount, y: amount, size: maybe(more), has: maybe(word), thing: maybe(word), role: maybe(word) })),
 		roams: maybe(list(fields<NonNullable<Room['roams']>[number]>({ has: list(word), thing: maybe(word), x: maybe(amount), y: maybe(amount) }))),
 		joins: maybe(list(fields<{ enemy: string } & Found>({ enemy: word, ...found }))),
 		nests: maybe(fields<NonNullable<Room['nests']>>({ enemy: word, from: list(amount, 1), perMinute: amount, at: maybe(list(fields<{ x: number; y: number }>({ x: amount, y: amount }), 1)) }))
 	}),
-	finds: fields<Find>({ name: word, board: word, one: word, text: word, many: word, worth: worth(), onFoot: maybe(flag), trains: maybe(whole), most: maybe(whole), hidden: maybe(flag) }),
+	finds: fields<Find>({ name: word, board: word, one: word, text: word, many: word, worth: worth(), onFoot: maybe(flag), trains: maybe(whole), most: maybe(whole), thing: maybe(word), hidden: maybe(flag) }),
 	keeps: fields<Keep>({ name: word, at: maybe(word), thing: maybe(word), rides: maybe(more), says: maybe(word), hidden: maybe(flag) }),
 	voices: fields<FightContent['voices'][string]>({ name: word, color })
 };
@@ -83,7 +94,8 @@ const shifts = fields<FightContent['shifts']>({
 	alerts: each(fields<AlertEffect>({ name: word, text: word, dark: maybe(amount), ride: maybe(more), shorts: maybe(flag) })),
 	skips: fields<FightContent['shifts']['skips']>({ start: amount, most: more, found: share }),
 	sit: fields<FightContent['shifts']['sit']>({ each: more, least: more, most: more }),
-	passing: more
+	passing: more,
+	beyond: fields<FightContent['shifts']['beyond']>({ wakes: more, every: more })
 });
 
 const TEXT = 60;
@@ -158,6 +170,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 	}
 	for (const [id, f] of Object.entries(c.finds)) {
 		text(`finds/${id}`, f.text);
+		known(c.things, f.thing, `finds/${id}`, 'thing');
 		for (const words of ['text', 'many'] as const) if (!f[words].includes('{worth}')) say(`finds/${id}: its ${words} needs {worth}, which is the money or the zone.`);
 		if (f.board.length > 9) say(`finds/${id}: "${f.board}" is too long for the board. 9 letters is the most.`);
 		if (f.worth.do === 'cents' && f.worth.from > f.worth.to) say(`finds/${id}: "from" is more than "to".`);
@@ -196,7 +209,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 			if (was && (r.kind !== 'home' || was.kind !== 'station' || !was.hidden)) say(`rooms/${id}: what it was before has to be a hidden station, and only home has one.`);
 			if (was && (['width', 'top', 'bottom'] as const).some((k) => was[k] !== r[k])) say(`rooms/${id}: ${r.before} has to be the same size, because she's standing in it when the lights come on.`);
 			if (was && (was.uses?.length !== 1 || was.uses[0]!.does !== 'lights')) say(`rooms/${r.before}: it needs a switch to throw, and nothing else.`);
-		} else if (r.uses && !Object.values(c.rooms).some((h) => h.before === id)) say(`rooms/${id}: only a home or a stop has things to do in it.`);
+		} else if (r.uses && r.kind !== 'beyond' && !Object.values(c.rooms).some((h) => h.before === id)) say(`rooms/${id}: only a home or a stop has things to do in it.`);
 		if (r.nests?.at && (r.nests.at.length !== r.nests.from.length || r.nests.at.some((n) => n.x > r.width || n.y < r.top || n.y > r.bottom))) say(`rooms/${id}: every one of its nests needs a spot inside the room.`);
 		if (r.start && (r.start.x > r.width || r.start.y < r.top || r.start.y > r.bottom)) say(`rooms/${id}: she'd start outside it.`);
 		if (r.doors?.some((x) => x > r.width)) say(`rooms/${id}: one of its doors is outside the room.`);

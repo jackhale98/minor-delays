@@ -4,9 +4,11 @@ import { carOf } from '../art/places.ts';
 import type { Hour } from '../art/views.ts';
 import type { FightContent } from '../rules/content.ts';
 import { atGap } from '../rules/cars.ts';
+import { beaten } from '../rules/beyond.ts';
 import { atPlatform, safe, STEP } from '../rules/fight.ts';
 import { clamp } from '../rules/hits.ts';
 import type { Fight, Growth, Run, Shot, ThingHere } from '../rules/state.ts';
+import { arrows, deepAt, flood, openings, wading } from './beyond.ts';
 import { dress, hourOf } from './dress.ts';
 import { Effects } from './effects.ts';
 import { type Dying, gone, Growing } from './growing.ts';
@@ -22,7 +24,7 @@ import { camera, fit, ROOM, type View } from './view.ts';
 export interface TrainHere { x: number; open: boolean; doors: number; who: TrainId }
 export interface Station { name: string; color: string; /** How many stations' pages she's read. */ read?: number; /** What's riding in her car. */ rider?: string; /** What the sky is like now: one of the hours in a windows.json. */ sky?: string }
 /** What the rules don't know, and the picture needs. */
-export interface Extras { /** Whether there's something here she hasn't read. It catches the light. */ unread?: boolean; /** Whether she can pay for something at whatever's here that sells things. */ enough?: boolean; train: TrainHere | null; /** The next one due, to get it painted before it's seen. */ soon?: TrainId | null; /** Which ends of the platform are ways out, because nothing's due that way. */ exits: { down: boolean; up: boolean }; /** Behind a menu nothing moves, so the picture mustn't be caught mid-shake. */ still?: boolean; /** What a station is called, by its id. */ name: (station: string) => string; /** The real trains she meets on a quiet ride. Only ones that are really out there. */ meets?: readonly Meeting[]; stick: { x: number; y: number; pushX: number; pushY: number } | null }
+export interface Extras { /** Whether there's something here she hasn't read, or below here she hasn't found. It catches the light, or the way down to it does. */ unread?: boolean; /** Whether she can pay for something at whatever's here that sells things. */ enough?: boolean; train: TrainHere | null; /** The next one due, to get it painted before it's seen. */ soon?: TrainId | null; /** Which ends of the platform are ways out, because nothing's due that way. */ exits: { down: boolean; up: boolean }; /** Behind a menu nothing moves, so the picture mustn't be caught mid-shake. */ still?: boolean; /** What a station is called, by its id. */ name: (station: string) => string; /** The real trains she meets on a quiet ride. Only ones that are really out there. */ meets?: readonly Meeting[]; stick: { x: number; y: number; pushX: number; pushY: number } | null }
 
 const PERSON = 'track-walker';
 /** Shots leave the tip of the tool and sink to the height of the growth, over this many pixels. */
@@ -80,7 +82,7 @@ export class Scene {
 
 	#enter(run: Run, here: Station): void {
 		const fight = run.fight!, room = this.content.rooms[fight.room]!;
-		const where: Where = { kind: fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, doors: room.doors ?? [], read: here.read, rider: here.rider }, hour = fight.kind === 'car' ? hourOf(this.art, run.line, fight.open, here.sky) : null;
+		const where: Where = { kind: fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, doors: room.doors ?? [], read: here.read, rider: here.rider, ...(fight.kind === 'beyond' && { theme: room.theme, ways: openings(this.content, run), end: room.fits === 'end' }) }, hour = fight.kind === 'car' ? hourOf(this.art, run.line, fight.open, here.sky) : null;
 		this.#fight = fight;
 		this.#where = where;
 		this.#ride = fight.calm && Ride.drawn(this.art, run.line) ? new Ride(this.art, this.content, run, here.color, this.calm, here.sky, here.rider) : null;
@@ -95,7 +97,9 @@ export class Scene {
 		this.#effects = new Effects(this.art);
 		this.#growing = new Growing(this.content, (t) => this.#tall(t));
 		this.#who = Object.assign(remember(), { x: fight.player.x, y: fight.player.y });
-		this.#speed = this.#gone = this.#lit = 0;
+		this.#speed = this.#gone = 0;
+		// Once the end of a place is clear, its lights stay on.
+		this.#lit = where.end && beaten(run) ? 1 : 0;
 	}
 
 	/** Something's been bought. It comes out once she's back from the menu. */
@@ -112,16 +116,17 @@ export class Scene {
 		for (const h of fight.happened) {
 			// Lightning that starts where she stands comes from what she's holding, unless she's dashing past. Chain goes off before she takes her step.
 			const hers = h.type === 'arc' && p.dashing <= 0 && ((h.x === p.x && h.y === p.y) || (h.x === x && h.y === y));
+			if (h.type === 'open') this.#room = paintRoom(Object.assign(this.#where!, { ways: openings(this.content, run) }), this.art.palette, this.#dressed = this.dress(this.#where!, run));
 			this.#effects.happen(this.#growing.happen(h, fight), hers ? this.#tip(run, fight) : null);
 		}
 		if (this.#sold !== null) this.#sold += STEP;
-		this.#effects.step(STEP);
+		this.#effects.step(STEP, p.x);
 		this.#growing.step(fight, STEP);
 		this.#growing.dying = this.#growing.dying.filter((d) => d.age < gone(this.art.enemies[d.kind]!.notes));
 		const braking = fight.stopping || fight.lurch > 0;
 		this.#speed += ((braking ? 0 : 130) - this.#speed) * STEP * (braking ? 5 : 0.9);
 		this.#gone += this.#speed * STEP * (run.direction ? 1 : -1);
-		if (fight.over === 'lit') this.#lit = Math.min(1, this.#lit + STEP * 0.8);
+		if (fight.over === 'lit' || fight.over === 'cleared') this.#lit = Math.min(1, this.#lit + STEP * 0.8);
 	}
 
 	draw(run: Run, here: Station, extras: Extras): void {
@@ -149,17 +154,21 @@ export class Scene {
 		g.drawImage(room.image, room.from, 0);
 		if (this.#lit > 0 && room.lit) { g.globalAlpha = this.#lit; g.drawImage(room.lit, room.from, 0); if (this.#dressed) edges(room.lit); g.globalAlpha = 1; }
 		if (atPlatform(fight)) this.#platform(fight, extras, cx);
+		for (const t of fight.things) if (t.fills) flood(g, t, fight.width, fight.top, now, this.art.palette, this.#wet(t), this.calm);
 		this.#water(fight, cx, cy);
+		if (fight.kind === 'beyond') arrows(g, openings(this.content, run), this.art.palette[this.#blink(1.5) ? 'y' : 'Y']!);
 		this.#floor(fight);
 		this.#standing(run, fight);
 		this.#air(run, fight);
-		this.#dark(fight, extras, cx, cy);
+		this.#dark(run, fight, extras, cx, cy);
 		this.#glowing(fight);
 		g.setTransform(1, 0, 0, 1, 0, 0);
 		if (fight.kind !== 'home' || run.health < run.full) this.#health(run);
 		if (extras.stick) this.#stick(extras.stick);
 	}
 
+	/** The letters for water, and the light on it. */
+	#wet(t: ThingHere): string[] { return this.art.things[t.kind]!.notes.water!.map(String); }
 	/** The tip of the tool, in the room. Standing, firing brings it up, whatever frame she was in a moment ago. Walking, it stays where it is. */
 	#tip(run: Run, fight: Fight): { x: number; y: number } | null {
 		const p = fight.player, how = pose(this.#who, fight), at = this.#sprites.tip(PERSON, run.weapon, p.still > 0 ? { ...how, frames: ['fire1', ...how.frames], left: p.face < 0 } : how);
@@ -233,7 +242,7 @@ export class Scene {
 		const g = this.#g, { palette } = this.art, p = fight.player;
 		for (const t of fight.things) {
 			const wet = this.art.things[t.kind]!.notes.water;
-			if (!wet || this.#puddle(t, 'all')) continue;
+			if (!wet || t.fills || this.#puddle(t, 'all')) continue;
 			const live = t.live !== null, left = t.left === null ? 1 : Math.min(1, t.left), down = t.size / 1.7;
 			g.globalAlpha = 0.8 * left;
 			oval(g, live ? '#d8f6ff' : palette[wet[0]!]!, t.x, t.y, t.size, down);
@@ -276,8 +285,10 @@ export class Scene {
 		const p = fight.player, how = pose(this.#who, fight), hurt = this.#who.hurt;
 		if (edge) return this.#put(this.#sprites.person(PERSON, run.weapon, how, 'edge'), p.x, p.y);
 		if (hurt > 0.3 && p.safe > 0 && hurt < 1.1 && !fight.over && this.#blink(16)) return;
+		const deep = deepAt(fight, p), her = () => this.#put(this.#sprites.person(PERSON, run.weapon, how, hurt < 0.07 && !this.calm ? 'white' : 'plain'), p.x, p.y);
+		if (deep) return wading(this.#g, p.x, p.y, 7, 14, this.#wet(deep), this.art.palette, fight.time, this.calm, her);
 		this.#shadow(p.x, p.y - 1, 14);
-		this.#put(this.#sprites.person(PERSON, run.weapon, how, hurt < 0.07 && !this.calm ? 'white' : 'plain'), p.x, p.y);
+		her();
 	}
 	/** A thing drawn more than one way has a "ways" note that lists them, and where it stands decides which it is. */
 	#way(drawing: string, t: ThingHere): string { const { ways } = this.art.things[drawing]!.notes; return ways ? String(ways[(Math.round(t.x) * 7 + Math.round(t.y) * 3) % ways.length]) : 'whole'; }
@@ -288,7 +299,7 @@ export class Scene {
 	}
 	#thing(run: Run, fight: Fight, t: ThingHere): void {
 		const g = this.#g, { health } = this.content.things[t.kind]!, drawing = this.#dressed?.layout.looks?.[t.kind] ?? t.kind, how = frameOf(t.health, health, this.#unread && !this.calm && !!this.art.things[drawing]!.frames.glint, fight.time), worn = selling(this.art.things[drawing]!.frames, this.#sold, this.#enough) ?? (how === 'whole' ? this.#way(drawing, t) : how), s = this.#sprites.still('things', drawing, worn);
-		if (!this.art.things[t.kind]!.notes.rise) this.#shadow(t.x, t.y + 1, t.size * 2 + 4);
+		if (!this.art.things[t.kind]!.notes.rise) this.#shadow(t.x, t.y + note(this.art.things[drawing]!.notes, 'shadow', 1), t.size * 2 + 4);
 		// Anything fixed is as dark as the wall behind it, until a lamp reaches it or the station comes back on.
 		const bright = !this.#dressed || this.#dressed.bright || !!this.#dressed.layout.light?.bright || this.#room!.lamps.some((l) => Math.abs(l.x - t.x) < l.reach && (t.y < fight.top + 36 || Math.hypot(l.x - t.x, l.y - t.y) <= l.reach));
 		// Some things aren't the same afterwards: the switch is up, and nothing is holding the gate.
@@ -313,9 +324,16 @@ export class Scene {
 		const name = this.#growing.frame(e, sheet), s = this.#sprites.still('enemies', e.kind, name, this.#growing.left(e), edge ? 'edge' : this.#effects.flash.has(e.id) ? 'struck' : 'plain'), usual = this.#sprites.still('enemies', e.kind, 'move1').image;
 		const jitter = this.calm || e.asleep ? 0 : e.stun > 0 ? Math.random() * 2 - 1 : poised ? Math.random() - 0.5 : 0, hop = this.calm || !name.includes('move') ? 0 : Math.abs(Math.sin(e.phase * 9)) * note(sheet.notes, 'hop', 0), top = y - Math.max(usual.height, s.image.height);
 		if (edge) return this.#put(s, x, y - hop + (rooted ? 2 : 0));
-		this.#shadow(x, y, rooted ? size * 2.6 : usual.width - 3);
-		if (e.asleep) g.globalAlpha = 0.6;
-		this.#put(s, x + jitter, y - hop + (rooted ? 2 : 0));
+		const deep = rooted ? undefined : deepAt(fight, { x }), it = () => {
+			if (e.asleep) g.globalAlpha *= 0.6;
+			this.#put(s, x + jitter, y - hop + (rooted ? 2 : 0));
+			if (!e.asleep) return;
+			// Its shell is dull, so the soft part of it has to say what it is.
+			g.globalAlpha /= 0.6;
+			this.#put(this.#sprites.still('enemies', e.kind, name, this.#growing.left(e), 'soft'), x, y);
+		};
+		if (deep) wading(g, x, y, Math.round(s.image.height * (e.asleep ? 0.25 : 0.4)) + 3, s.image.width - 4, this.#wet(deep), palette, fight.time, this.calm, it);
+		else { this.#shadow(x, y, rooted ? size * 2.6 : usual.width - 3); it(); }
 		g.globalAlpha = 1;
 		if (e.asleep) { const z = (fight.time + e.phase) % 2; if (z < 1.3) block(g, '#cfe0d8', x + 4 + z * 2, y - s.image.height - 2 - z * 5, 2, 1); }
 		else if (e.nest || (e.health < e.full && e.full > 6)) { const w = e.nest ? 32 : 16; block(g, '#04161b', x - w / 2 - 1, top - 6, w + 2, 4); block(g, palette.P!, x - w / 2, top - 5, Math.ceil(w * clamp(e.health / e.full, 0, 1)), 2); }
@@ -362,7 +380,7 @@ export class Scene {
 	}
 
 	/** The dark, with holes in it wherever there's light. Hers is wider the more charged the lantern is. */
-	#dark(fight: Fight, { train, exits }: Extras, cx: number, cy: number): void {
+	#dark(run: Run, fight: Fight, { train, exits }: Extras, cx: number, cy: number): void {
 		const dark = fight.dark * (1 - this.#lit) * this.#dim, [red, green, blue] = [1, 3, 5].map((i) => parseInt((this.#room!.night ?? '#031118').slice(i, i + 2), 16));
 		if (dark < 0.02) return;
 		const [canvas, g] = this.#shade, { width, height } = canvas, p = fight.player;
@@ -380,7 +398,12 @@ export class Scene {
 		for (const h of fight.hearts) hole(h.x, h.y, 16);
 		for (const w of fight.wires) hole(w.tipX, w.tipY, 34);
 		for (const s of fight.sparks) hole(s.x, s.y, 26);
-		for (const t of fight.things) { if (t.live !== null) hole(t.x, t.y, t.size + 10); const { light } = this.art.things[t.kind]!.notes; if (light) hole(t.x, t.y - Number(light[1]), Number(light[0])); }
+		for (const t of fight.things) {
+			if (t.live !== null) { if (t.fills) for (let x = t.fills[0] + 20; x < t.fills[1]; x += 44) { hole(x, fight.top + 26, 44); hole(x, fight.bottom - 20, 44); } else hole(t.x, t.y, t.size + 10); }
+			const { light } = this.art.things[t.kind]!.notes;
+			if (light) hole(t.x, t.y - Number(light[1]), Number(light[0]));
+		}
+		for (const { x, y, way, clear } of openings(this.content, run)) if (clear || way === 'back') hole(way === 'left' ? 14 : way === 'right' ? x - 14 : x, way === 'back' ? y - 14 : way === 'front' ? y - 6 : y, 42);
 		if (fight.bait) hole(fight.bait.x, fight.bait.y, 40);
 		for (const l of this.#room!.lamps) hole(l.x, l.y, Math.round(l.reach * 1.9));
 		if (train) {

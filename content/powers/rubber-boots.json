@@ -3,5 +3,6 @@
   "voice": "harbormaster",
   "text": "Live water charges you. It can't hurt you.",
   "max": 1,
-  "gives": { "boots": 1 }
+  "gives": { "boots": 1 },
+  "hidden": true
 }

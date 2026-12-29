@@ -1,0 +1,24 @@
+# A stand-in, until the real one is drawn and approved: the goldfish in its pickle jar, for the stool in art/places/flooded/walls.txt to stand under.
+# foot: rows below the spot it stands on. This one is up on the stool, so it counts the other way.
+# shadow: the same for its shadow, which is under the stool.
+
+foot -31
+shadow -11
+
+[whole]
+.....kkkkkkkkk.....
+.....kgwggggGk.....
+.....kGGGGGGGk.....
+....kkkkkkkkkkk....
+...kwgNNNNNNNgGk...
+..kwTTTTTTTTTTTgk..
+..kwtttttttttttgk..
+..kwttttttttttEgk..
+..kwtootttooottgk..
+..kwtoOoooowkoEgk..
+..kwttOoooooottgk..
+..kwtOOttOOOttEgk..
+..kgtttttttttEEgk..
+..kgcCccCcccCcCgk..
+...kggggggggggGk...
+....kkkkkkkkkkk....

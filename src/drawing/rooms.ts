@@ -2,6 +2,7 @@ import type { Frame, Palette } from '../art/grids.ts';
 import { compose, type Composed, type Lamp, type Layout, type Shades, type Sun } from '../art/places.ts';
 import type { Hour, Layer, Windows } from '../art/views.ts';
 import type { RoomKind } from '../rules/content.ts';
+import type { Opening } from './beyond.ts';
 import { block, type Canvas, dice, letter, stamp } from './paint.ts';
 import { blank } from './sprites.ts';
 import { ROOM } from './view.ts';
@@ -9,7 +10,7 @@ import { ROOM } from './view.ts';
 // These rooms are stand-ins from the feel test. The real cars and stations come in the Look stage, from photos of the real ones.
 
 /** What a room needs to know about where it is. */
-export interface Where { kind: RoomKind; width: number; top: number; bottom: number; open: boolean; /** The station's name, for its sign. */ name: string; /** The line's color. */ color: string; doors: number[]; /** How many stations' pages she's read, which are on the shelf at home. */ read?: number; /** In a car: what's riding in it, from keeps/. */ rider?: string }
+export interface Where { kind: RoomKind; width: number; top: number; bottom: number; open: boolean; /** The station's name, for its sign. */ name: string; /** The line's color. */ color: string; doors: number[]; /** How many stations' pages she's read, which are on the shelf at home. */ read?: number; /** In a car: what's riding in it, from keeps/. */ rider?: string; /** Beyond a station: what its rooms are made of, and the ways out of this one. `end` is the room at the end of it. */ theme?: string; ways?: Opening[]; end?: boolean }
 /** Drawings from art/things/scraps.txt, by name. */
 export type Scraps = Record<string, Frame>;
 export interface Painted { image: HTMLCanvasElement; /** How it looks once the station runs again. */ lit: HTMLCanvasElement | null; above: string; below: string; /** Lamps that still work in the dark. */ lamps: Lamp[]; /** What stands clear of the water on the floor: the track in a tunnel. */ over: HTMLCanvasElement | null; /** Where its left edge is in the room. */ from: number; /** The color of the dark, if it isn't the usual one. */ night?: string }
@@ -152,7 +153,7 @@ function dressed(w: Where, palette: Palette, { sheet, layout, shades, bright, su
 		return { image, lamps: c.lamps, from: c.from };
 	};
 	const { image, lamps, from } = make(!!bright);
-	return { image, lit: w.kind === 'station' ? make(true).image : null, lamps, over: null, from, night: palette[layout.light?.night ?? ''], above: w.kind === 'car' ? palette.j! : palette.K!, below: w.kind === 'car' ? palette.K! : palette.j! };
+	return { image, lit: w.kind === 'station' || w.end ? make(true).image : null, lamps, over: null, from, night: palette[layout.light?.night ?? ''], above: w.kind === 'car' ? palette.j! : palette.K!, below: w.kind === 'car' ? palette.K! : palette.j! };
 }
 
 export function paintRoom(w: Where, palette: Palette, dress?: Dress | null, scraps: Scraps = {}): Painted {
