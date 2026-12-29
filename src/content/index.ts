@@ -6,7 +6,7 @@ import type { Load } from '../trains/types.ts';
 import where from '../../content/home.json' with { type: 'json' };
 import { checkHome, checkLine, checkShared } from './check.ts';
 import { checkBeyond } from './beyond.ts';
-import { checkCars, checkFight, checkKeeps, checkPlaces, fightContent } from './fight.ts';
+import { balanceOf, checkCars, checkFight, checkKeeps, checkPlaces, fightContent } from './fight.ts';
 import { checkMap, type DrawnLine, drawn, ground, type Note, notes, system } from './map.ts';
 import type { Home, Line, LineFolder, StationFacts, Timetable } from './types.ts';
 
@@ -41,6 +41,9 @@ export const rideable = ridden(lines);
 /** The map on the wall at home: every line there is, and the ones you can ride. */
 export const mapOf = ({ home, lines, drawn, notes }: World) => system(drawn, ridden(lines, home), notes);
 export const map = mapOf(published);
+
+/** Names the numbers the whole game is played with, for trip reports. The build writes the same name in numbers.json. */
+export const numbersOf = ({ home, lines, content }: World): string => balanceOf(content, [...ridden(lines, home).values()].flatMap((folder) => folder.places));
 
 /** A line, as the rules want it. */
 export const rails = ({ line: { stations, minutes, runs }, places }: LineFolder): Rails => ({ stations: stations.map((s) => s.id), minutes, ...(runs && { runs }), places });

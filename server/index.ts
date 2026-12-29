@@ -8,14 +8,24 @@ import { SUMMARY, UNCOUNTED } from './summary.ts';
 interface Env {
 	REPORTS?: { prepare(sql: string): Ask; batch(all: Ask[]): Promise<unknown> };
 	EACH?: Limit; ALL?: Limit;
+	/** The site's own files. */
+	SITE?: { fetch(url: URL): Promise<Response> };
 }
 interface Ask { bind(...values: string[]): Ask; all(): Promise<{ results: unknown[] }> }
 interface Limit { limit(by: { key: string }): Promise<{ success: boolean }> }
 const today = (): string => new Date().toISOString().slice(0, 10);
+/** Gives the numbers this game is played with a version, if they're new. They count up from 1, and going back to old numbers goes back to their version. */
+async function version({ REPORTS, SITE }: Env): Promise<Ask[]> {
+	const file = await SITE?.fetch(new URL('https://site/numbers.json')).catch(() => null);
+	if (!file?.ok) return [];
+	const { balance, made } = await file.json() as { balance: string; made: string };
+	return [REPORTS!.prepare('INSERT OR IGNORE INTO versions (balance, since, made) VALUES (?, ?, ?)').bind(balance, today(), made)];
+}
 const say = (status: number): Response => new Response(null, { status });
 
 export default {
-	async fetch(request: Request, { REPORTS, EACH, ALL }: Env): Promise<Response> {
+	async fetch(request: Request, env: Env): Promise<Response> {
+		const { REPORTS, EACH, ALL } = env;
 		const url = new URL(request.url);
 		if (url.pathname !== '/api/reports') return say(404);
 		if (request.method !== 'POST') return say(405);
@@ -30,15 +40,20 @@ export default {
 		// The day, and not the time.
 		const day = today();
 		await REPORTS.batch([
-			REPORTS.prepare(`INSERT OR IGNORE INTO reports (id, day, balance, report) SELECT ?, ?, ?, ? WHERE (SELECT count(*) FROM reports WHERE day = ?) < ${DAY}`).bind(sent.id, day, sent.report.balance, JSON.stringify(sent.report), day),
+			...await version(env),
+			// Numbers this site never had aren't from the game.
+			REPORTS.prepare(`INSERT OR IGNORE INTO reports (id, day, balance, report) SELECT ?, ?, balance, ? FROM versions WHERE balance = ? AND (SELECT count(*) FROM reports WHERE day = ?) < ${DAY}`).bind(sent.id, day, JSON.stringify(sent.report), sent.report.balance, day),
 			// The oldest make room.
 			REPORTS.prepare(`DELETE FROM reports WHERE n <= (SELECT max(n) FROM reports) - ${MOST}`)
 		]);
 		return say(204);
 	},
 	/** Every night, from wrangler.jsonc. */
-	async scheduled(_: unknown, { REPORTS }: Env): Promise<void> {
+	async scheduled(_: unknown, env: Env): Promise<void> {
+		const { REPORTS } = env;
 		if (!REPORTS) return;
+		// Even if nobody's played it yet.
+		await REPORTS.batch(await version(env));
 		for (const { day } of (await REPORTS.prepare(UNCOUNTED).bind(today()).all()).results as { day: string }[]) await REPORTS.batch(SUMMARY.map((sql) => REPORTS.prepare(sql).bind(day)));
 	}
 };

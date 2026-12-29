@@ -1,7 +1,6 @@
 import type { Art } from '../art/check.ts';
 import { art } from '../art/index.ts';
-import { balanceOf } from '../content/fight.ts';
-import { mapOf, published, rails, type World } from '../content/index.ts';
+import { mapOf, numbersOf, published, rails, type World } from '../content/index.ts';
 import type { StationFacts } from '../content/types.ts';
 import { Scene, type TrainHere } from '../drawing/scene.ts';
 import type { TrainId } from '../drawing/trains.ts';
@@ -1115,7 +1114,7 @@ export class Game extends Made {
 		this.save.has = [...new Set([...this.save.has, ...home])];
 		this.save.purse = pocket(this.content, $state.snapshot(this.save.purse), left);
 		this.#keep();
-		if (this.save.reports) this.#reports?.add(report(run, balanceOf(this.content, this.world.lines.get(run.at.line)!.places)));
+		if (this.save.reports) this.#reports?.add(report(run, numbersOf(this.world)));
 		this.ended = { home: run.end === 'home', left: run.stops > 0 || !(this.#waiting || run.fight!.kind === 'station'), dark: !run.lit.includes(this.home), trains: run.kind !== 'owl' || !!run.train, stops: run.stops, killed: run.killed, cleared: run.cleared.map((id) => this.#name(id)), kept: [...this.#haul(left), ...this.#things(home)], lost: left.length < run.found.length || run.carrying.length > this.#shift!.brought.length };
 		this.#stop('end');
 		// In time for when she's back on the platform.

@@ -661,7 +661,7 @@ The game is at `delays.standclear.org`. Cloudflare publishes it straight from th
   - A small server (`server/`) checks each one and puts it in a database of its own, `minor-delays-reports`. It turns away anything that isn't an id, a number or a yes or no, and takes 2,000 a day at most. It keeps the newest 20,000 whole, about 40 MB, and the oldest make room.
   - Every night it counts up the day before, by weapon, power, upgrade, station, what did the damage and how much was lit. Those counts are kept for good and come to a few MB a year. Cloudflare's Analytics Engine would have been simpler, but it throws everything away after three months.
   - The test page and a branch's own link never add any. A trip that ends without a signal is sent the next time.
-  - Every change to the numbers has its own name in the reports, so before and after aren't mixed.
+  - Every change to the numbers gets the next version, by itself, and the counts are kept apart by version. A version also has the day it started and its commit, so it's easy to look up what changed between two. New drawings or wording don't make a new one.
   - Compare how often a power is taken when it's offered, not how often it's taken. Compare weapons at the same distance and kind of shift, because better players pick differently.
   - Players show what's too strong. They don't show what's fun, and small numbers of them don't show much.
 - **Limits.** Cloudflare doesn't charge for files or count them, so only reports, and later saves, use the account's allowance. The owner's other apps share it.
