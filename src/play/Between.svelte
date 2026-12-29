@@ -98,6 +98,13 @@
 				<button class="go alt" onclick={() => game.resume()}>Back</button>
 			</div>
 		</section>
+	{:else if game.screen === 'walk' && game.walk}
+		<section>
+			<h2>Walk to {game.walk.to}?{#if game.walk.homeward} <Dots rows={KETTLE} label="Toward home" />{/if}</h2>
+			{#if game.walk.when}<p>The next train there: {game.walk.when}.</p>{/if}
+			<!-- Walk is second, clear of the thumb that was steering her there. -->
+			<div class="row"><button class="go alt" onclick={() => game.resume()}>Stay</button><button class="go" onclick={() => game.setOff()}>Walk</button></div>
+		</section>
 	{:else if game.screen === 'camp'}
 		<section>
 			<h2>Camp</h2>

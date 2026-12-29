@@ -5,7 +5,7 @@ import { Scene, type TrainHere } from '../drawing/scene.ts';
 import type { TrainId } from '../drawing/trains.ts';
 import { bossOf, seen, vigor } from '../rules/boss.ts';
 import { across, atGap } from '../rules/cars.ts';
-import { atPlatform, dashes, placeAt, safe, STEP, overrun } from '../rules/fight.ts';
+import { atPlatform, dashes, leaving, placeAt, safe, STEP, overrun } from '../rules/fight.ts';
 import { gift } from '../rules/hits.ts';
 import { Shift, type Step } from '../rules/shift.ts';
 import { byZone, cargo, type Found, kept, leftIn, pocket, type Purse } from '../rules/finds.ts';
@@ -32,7 +32,7 @@ import { Version } from './version.ts';
 import { WallMap } from './wall-map.svelte.ts';
 import type { OnMap } from '../map/paint.ts';
 
-export type Screen = 'map' | 'weapons' | 'machine' | 'camp' | 'read' | 'books' | 'lit' | 'skip' | 'play' | 'paused' | 'choose' | 'fork' | 'end' | 'version' | 'trial';
+export type Screen = 'map' | 'weapons' | 'machine' | 'camp' | 'read' | 'books' | 'lit' | 'skip' | 'play' | 'paused' | 'choose' | 'fork' | 'walk' | 'end' | 'version' | 'trial';
 /** What the button by something on a lit platform says. */
 const USES = { map: 'Map', weapons: 'Workbench', machine: 'Fare machine', lights: 'Lights off', camp: 'Camp', read: 'Read', books: 'Books', take: 'Take it', tool: 'Pick up', down: 'Go down', up: 'Go up', open: 'Open' } as const;
 /** Whether the address has ?test on it. */
@@ -120,6 +120,10 @@ export class Game {
 	#riding: BoardRow | null = null;
 	/** The ends of the platform you can walk off. */
 	#exits = { down: false, up: false };
+	/** The tunnel she's pushing toward, so she's asked once each time she heads for it. And the one she's said yes to. */
+	#toward: 0 | 1 | null = null; #sure: 0 | 1 | null = null;
+	/** Where she'd be walking to, and when a train goes that way instead. */
+	walk = $state<{ way: 0 | 1; to: string; homeward: boolean; when: string } | null>(null);
 	#settling: ReturnType<typeof setTimeout> | undefined;
 	#message = 0; #newsLeft = 0;
 	#before = 0; #owed = 0;
@@ -227,6 +231,7 @@ export class Game {
 	/** Once a second: the map, and a look at the feed while a choice depends on it. */
 	#second(): void {
 		if (this.screen === 'fork') this.#tell();
+		if (this.screen === 'walk') this.#walkTo(this.walk!.way);
 		if (this.screen === 'skip') { const now = this.#after, all = this.#due(now); this.skippable = this.skippable.map((t) => { const r = all.find((r) => r.trip === t.trip); return r ? { ...t, when: this.#when(r, now) } : t; }); }
 		this.#ask();
 		if (!this.#resting) return;
@@ -460,7 +465,10 @@ export class Game {
 		const before = run.fight!;
 		if (this.#waiting) {
 			this.#platform();
-			input.tunnels = this.#exits;
+			const way = leaving(before, { ...input, tunnels: this.#exits }), asks = way !== null && this.#toward === null && this.#sure === null;
+			this.#toward = way;
+			if (asks) { this.#walkTo(way); return this.#stop('walk'); }
+			if (this.#sure !== null) { Object.assign(input, { x: this.#sure ? 1 : -1, y: 0, tunnels: { down: !this.#sure, up: !!this.#sure } }); this.#sure = null; }
 			input.doors = this.#trains.open ? this.cars.length : 0;
 			input.closed = this.closed;
 		} else if (this.#beyond) input.overhead = this.#under();
@@ -543,9 +551,9 @@ export class Game {
 	/** The board here at some moment, without the train she came on. */
 	#due(now: number): BoardRow[] { return this.#railway.board(this.#at, now, this.#live, this.#now).filter((r) => !this.#rode(r)); }
 	/** A train as the board has it. */
-	#line(now: number) { return (r: BoardRow): BoardLine => ({ trip: r.trip, to: this.line.stations[r.to]!.name, when: this.#when(r, now), load: fightContent.shifts.loads[r.load]!.name, cargo: fightContent.finds[cargo(fightContent, r.service)]!.board, here: r === this.#trains.row, right: r.direction === 1, homeward: this.#homeward(r) }); }
+	#line(now: number) { return (r: BoardRow): BoardLine => ({ trip: r.trip, to: this.line.stations[r.to]!.name, when: this.#when(r, now), load: fightContent.shifts.loads[r.load]!.name, cargo: fightContent.finds[cargo(fightContent, r.service)]!.board, here: r === this.#trains.row, right: r.direction === 1, homeward: this.#homeward(r.direction) }); }
 	/** Whether a train from here goes toward home. On a line that doesn't go there, none do. */
-	#homeward(r: BoardRow): boolean { const house = this.#stations.indexOf(HOME); return house >= 0 && house !== this.#at && r.direction === (house > this.#at ? 1 : 0); }
+	#homeward(way: 0 | 1): boolean { const house = this.#stations.indexOf(HOME); return house >= 0 && house !== this.#at && way === (house > this.#at ? 1 : 0); }
 	/** How much later it could be on the platform, in milliseconds, with the next train still to come in. */
 	#spare(): number {
 		const trains = this.#trains, now = this.#platformNow, next = trains.busy ? null : this.#due(now).find((r) => !trains.came(r));
@@ -627,6 +635,16 @@ export class Game {
 	#reading = false;
 	/** The trains as they were a second ago. One that was still to come then, and isn't now, is overhead. */
 	#overhead: { at: number; rows: BoardRow[] } | null = null;
+	#walkTo(way: 0 | 1): void {
+		const now = this.#after, row = this.closed ? undefined : this.#due(now).find((r) => r.direction === way);
+		this.walk = { way, to: this.line.stations[this.#at + (way ? 1 : -1)]!.name, homeward: this.#homeward(way), when: row ? this.#when(row, now) : '' };
+	}
+	/** Into the tunnel, now she's said so. */
+	setOff(): void {
+		if (this.screen !== 'walk' || !this.settled) return;
+		this.#sure = this.walk!.way;
+		this.resume();
+	}
 	/** Asks which train to skip to. Which cars it has is settled as it comes in, straight after, so that's the time to find out. */
 	skip(): void {
 		if (this.screen !== 'play' || !this.skippable.length) return;

@@ -201,13 +201,15 @@ function shorts(s: Sim, dt: number): void {
 /** Which of the platform's two doorways she's at, from the left, or -1. A train of one car only has a door at the first. */
 const doorway = ({ content, fight }: Sim) => (content.rooms[fight.room]!.doors ?? []).findIndex((x) => Math.abs(fight.player.x - x) < 13), atDoor = (s: Sim, { doors = 0 }: Input) => doorway(s) >= 0 && doorway(s) < doors;
 function finish(s: Sim, over: Outcome, ending: number): void { s.fight.over = over; s.fight.ending = ending; }
+/** Which way she's walking off the end of the platform, if she is and that tunnel's open. Only if she's heading that way herself, as with the doors. */
+export function leaving({ player: p, width }: Fight, { x, tunnels }: Input): 0 | 1 | null {
+	const way = p.dashing > 0 ? p.dx : x;
+	return tunnels?.down && p.x < 18 && way < 0 ? 0 : tunnels?.up && p.x > width - 18 && way > 0 ? 1 : null;
+}
 /** Off the platform: into a tunnel when nothing's due that way, or onto a train. */
 function leave(s: Sim, input: Input): void {
-	const { fight } = s, p = fight.player;
-	// Only if she's heading that way herself, as with the doors.
-	const way = p.dashing > 0 ? p.dx : input.x;
-	if (input.tunnels?.down && p.x < 18 && way < 0) finish(s, 'walked-down', 0);
-	else if (input.tunnels?.up && p.x > fight.width - 18 && way > 0) finish(s, 'walked-up', 0);
+	const { fight } = s, p = fight.player, way = leaving(fight, input);
+	if (way !== null) finish(s, way ? 'walked-up' : 'walked-down', 0);
 	else if (p.y < fight.top + 1 && atDoor(s, input)) { fight.door = doorway(s); finish(s, 'boarded', 0); }
 }
 

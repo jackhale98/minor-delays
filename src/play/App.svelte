@@ -42,7 +42,7 @@
 	const { controls } = game;
 	/** Closes a menu that can be closed without choosing. */
 	const back = () => { if (game.screen === 'version') game.later();
-		else if (game.screen === 'paused' || game.screen === 'weapons' || game.screen === 'machine' || game.screen === 'camp' || game.screen === 'skip' || game.screen === 'lit' || game.screen === 'books' || game.screen === 'trial') game.resume();
+		else if (game.screen === 'paused' || game.screen === 'weapons' || game.screen === 'machine' || game.screen === 'camp' || game.screen === 'skip' || game.screen === 'walk' || game.screen === 'lit' || game.screen === 'books' || game.screen === 'trial') game.resume();
 		else if (game.screen === 'read') game.putBack(); };
 	/** A controller moves between buttons and presses them. Where a press could cost something, a button has to be picked first. */
 	game.onmenu = (choice) => {
@@ -50,7 +50,7 @@
 		if (map) { map.menu(choice); return; }
 		if (choice === 'back') { back(); return; }
 		const all = [...screen.querySelectorAll<HTMLButtonElement>('.over button:enabled')], at = all.indexOf(document.activeElement as HTMLButtonElement);
-		if (choice === 'choose') (all[at] ?? (game.screen === 'choose' || game.screen === 'fork' || game.screen === 'skip' || game.screen === 'version' ? undefined : all.find((b) => b.matches('.go'))))?.click();
+		if (choice === 'choose') (all[at] ?? (game.screen === 'choose' || game.screen === 'fork' || game.screen === 'skip' || game.screen === 'walk' || game.screen === 'version' ? undefined : all.find((b) => b.matches('.go'))))?.click();
 		else all[at < 0 ? 0 : (at + (choice === 'right' || choice === 'down' ? 1 : all.length - 1)) % all.length]?.focus({ focusVisible: true } as FocusOptions);
 	};
 	function down(e: PointerEvent) {

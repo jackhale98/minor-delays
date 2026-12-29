@@ -222,7 +222,7 @@ The owner's idea, to try: **the train home is a real one, and you wait for it.**
 So it isn't too harsh by day: that's about as long as it takes to pick a weapon and look at the map. Late at night it would be, so nobody gets stuck without one.
 
 - **You start with two, can hold three, and find more by exploring:** at stops for now, and in the places beyond stations once there are some. With trains coming both ways, you pick which one to skip to.
-- **If the next train your way is more than 10 minutes off, the tunnel is open** and you can walk, out or home.
+- **If the next train your way is more than 10 minutes off, the tunnel is open** and you can walk, out or home. The game asks first.
 - *Suggested:* one works on the way home too. The owner can try it that way first.
 
 *Also suggested:*
