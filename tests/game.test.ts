@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { fightContent, home, lines, map } from '../src/content/index.ts';
+import { board } from '../src/trains/board.ts';
 import { scheduled } from '../src/trains/timetable.ts';
 import { cargo } from '../src/rules/finds.ts';
 import { money } from '../src/play/words.ts';
@@ -354,6 +355,22 @@ describe('beyond a station', () => {
 		// Once that one's gone, the rest aren't held as well.
 		await until(() => { still(game); return !game.adrift; }, 90);
 		expect(game.board.map((r) => r.trip)).not.toContain(held);
+	});
+	test('two trains due while a menu is up down there both stay as far off as they were', async () => {
+		// Two of the real timetable's trains, a minute apart.
+		const { line, timetable } = lines.get(LINE)!, due = board(line, timetable, stations.findIndex((x) => x.id === BELOW), Date.parse(NOON), null, 6).map((r) => r.at), pair = due.findIndex((t, i) => due[i + 1]! - t === 6e4 && t !== due[i - 1]);
+		expect(pair).toBeGreaterThan(-1);
+		const game = await down(null, new Date(due[pair]! - 3e4).toISOString()), off = () => (/^\d+ sec$/.test(game.board[0]?.when ?? '') ? parseInt(game.board[0]!.when) : NaN);
+		await by(game, 'up');
+		await until(() => { still(game); return off() <= 20 && off() > 12; }, 30);
+		const [first, second] = game.board.map((r) => r.trip);
+		game.pause(); await wait(90); game.resume(); await wait(1.2);
+		expect(game.board.slice(0, 2).map((r) => r.trip)).toEqual([first, second]);
+		await until(() => { still(game); return game.board[0]!.trip !== first; }, 30);
+		// Under 55 seconds it counts them.
+		await until(() => { still(game); return off() > 0; }, 10);
+		expect(game.board[0]!.trip).toBe(second);
+		expect(off()).toBeGreaterThan(50);
 	});
 	test('closing the page down there opens it on the platform, with the door she opened still open', async () => {
 		const game = await down(), door = `${BELOW}/a+b`, { room } = peek(game).fight!, [way] = Object.entries(fightContent.beyond[BELOW]!.rooms[room]!).find(([, d]) => d.to && !d.by)!, key = way === 'left' ? 'KeyA' : 'KeyD';

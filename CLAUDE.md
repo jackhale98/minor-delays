@@ -62,7 +62,8 @@ Pushing to `main` publishes the site. It's also rebuilt every Monday with fresh 
 ## Working here
 
 - One small task per branch, with a pull request. Say what you checked and what you didn't.
-- Whoever made something doesn't sign it off. Use a separate reviewer for code and for art.
+- Whoever made something doesn't sign it off. Use a separate reviewer for fights, saves, train times and new art. Small changes, such as wording, spacing and one-line fixes, only need testing.
+- Start every brief and review with what the player should see and feel, and play it before reading the code. A review blocks only on what a player would notice, a stuck trip or a lost save.
 - Whether it's fun and whether the art is good are the owner's calls. Bring them something to play or look at.
 - Check any screen you touch at phone sizes with the browser's bars showing: 667 x 290 and 568 x 260 sideways, and as an iPhone Home Screen app, 852 x 393 with 59 kept clear at each side. Held upright, the game asks you to turn your phone, and the front page works as it is. Look for text that overlaps, wraps badly or leaves its box.
 - The front page runs on the game's rules and drawings. Change either, and open the front page as well as the game.

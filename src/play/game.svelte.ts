@@ -531,7 +531,7 @@ export class Game {
 	#catchUp(): void {
 		if (this.#clock.lag(this.#now) && !(this.#beyond && this.#due(this.#platformNow).some((r) => r.trip === this.#promised))) this.#clock.give(this.#spare());
 	}
-	/** The train a menu held while she was beyond a station. It stays as far off as it was, because she still has to climb up to it. */
+	/** The last train a menu held while she was beyond a station. Up to that one they stay as far off as they were, because she still has to climb up. */
 	#promised: string | null = null;
 	/** What time it'll be on the platform once the menu that's up is closed. */
 	get #after(): number { return this.#platformNow + Math.min(this.#clock.lag(this.#now), this.#spare()); }
@@ -766,8 +766,8 @@ export class Game {
 	get easy(): boolean { return this.safe || this.#shift!.run.fight!.time < 1; }
 	resume(): void {
 		this.#clock.close(this.#now);
-		const now = this.#platformNow, next = this.#beyond ? this.#due(now)[0] : undefined;
-		this.#promised = next && next.at - now < this.#clock.lag(this.#now) ? next.trip : null;
+		const now = this.#platformNow, lag = this.#clock.lag(this.#now);
+		this.#promised = (this.#beyond && this.#due(now).findLast((r) => r.at - now < lag)?.trip) || null;
 		// So the sign has the new times at once.
 		this.#rowsAt = -Infinity;
 		this.#owed = 0; this.screen = 'play'; this.#listen(); this.#ask(); this.#offerNew();

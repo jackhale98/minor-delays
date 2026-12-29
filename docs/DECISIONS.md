@@ -4,8 +4,8 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 29, 2026 | Small changes don't need a separate reviewer, and reviews start from what the player should see and feel | The owner agreed. Reviewers caught code bugs, but the owner was the one finding what players notice |
 | Dec 29, 2026 | Tools are found, never handed over at home, and each one is at a different station from the first lock it opens. The rubber boots move to Wood Island, three stops past the deep water at Aquarium | The owner's idea. It's a Metroidvania: you see the lock, find the tool later and come back. The whole map can still be finished |
-| Dec 29, 2026 | Leaving the game doesn't hold the trains, and a menu holds only one that was due. The sign says when it's live | After a break, the platform stayed behind the real trains until you boarded, so a wait could go up instead of down |
 | Dec 29, 2026 | Leaving the game doesn't hold the trains. A menu holds one that was due, and then the platform catches up as fast as it can without losing you a train. The sign says when it's live | After a break, the platform stayed behind the real trains until you boarded, so a wait could go up instead of down |
 | Dec 28, 2026 | The drawings under Aquarium go in | The owner said yes after seeing them |
 | Dec 28, 2026 | The logo is Held doors: growth in the gap, keeping a train's doors open | The owner agreed. It's the name and the game in one picture |

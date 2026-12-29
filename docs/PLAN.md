@@ -579,7 +579,8 @@ Agents write, test and review the game. You decide whether it's fun and whether 
 
 - One short instructions file in the repository tells every session how the game is built and what "done" means. A decision log records what you chose and why, so nothing gets argued twice.
 - One task at a time, small enough to review in a sitting, each on its own branch.
-- The agent that made something never signs it off.
+- The agent that made something never signs it off, except small changes such as wording, spacing and one-line fixes. Those only need testing.
+- Reviews start with what the player should see and feel. They play it before they read the code.
 - Tests run on recorded days of real train data: a rush hour, a last train, a day with alerts and a feed that's down. They never wait on the live feed.
 - No new feature until the current one has been played.
 
