@@ -12,6 +12,8 @@ A monster is up to three things put together:
 
 `src/art/wear.ts` puts them together. What comes out is an ordinary drawing, so the code that draws growth doesn't know there were ever three.
 
+**Growth has eyes and no mouths.** That goes for all of it: the ones that walk, and the ones in the walls, in the windows of a train or behind a gate. What it's doing shows in its eyes, its legs and what it's wearing.
+
 **A shell never changes the fight.** The kind keeps its size and its timing whatever it has on. Shells for one kind also share a job, so you know the creature in any of them: a crawler's caps its back, a lamp-eater's lights up, a door-holder's is a door, and a feeder's shows whether it's feeding.
 
 ### A new line

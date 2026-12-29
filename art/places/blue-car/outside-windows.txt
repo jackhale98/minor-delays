@@ -120,9 +120,9 @@ dddpppddddddddppd
 dddddddppdhhddhhd
 dhddhddddphhddhhd
 dhddhddddpddddddd
-ddddddddddPddddPd
-dPdddPdppddPPPPdd
-dPPPPPdddddddpddd
+ddddddddddddddddd
+dddddddppdddddddd
+dddddddddddddpddd
 pddddddddhdhddddp
 kpppdddddhdhdpppk
 
@@ -189,7 +189,7 @@ at 1 1
 ...pddddddddddd..
 ..pddhhddddhhddd.
 ..pdddddddddddddd
-.pddddddkkddddddd
+.pddddddddddddddd
 .pddddddddddddddd
 ppddpppddddddpppd
 dpppddddpddppdddp

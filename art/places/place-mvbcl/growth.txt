@@ -33,11 +33,11 @@ at 26 19
 ..kkpddddddddkk..
 ..kphhhdddhhhdk..
 ..pdddddddddddd..
-..pdddkkkkkdddd..
-..pddkkkkkkkddd..
-..pddkkkkkkkddd..
-..dddkkpppkkddd..
-.pddddkkkkkddpdd.
+..pdddddddddddd..
+..pdddddddddddd..
+..pdddddddddddd..
+..ddddddddddddd..
+.pdddddddddddpdd.
 .pdddddddddddpdd.
 pddddddddddddpddd
 pdddddddddddddddd
