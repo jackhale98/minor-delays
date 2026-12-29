@@ -1341,6 +1341,62 @@ describe('the platform\'s time', () => {
 		await away(game, 60);
 		await right(game);
 	});
+	describe('with the switchboard out', () => {
+		/** Takes it out with her train a good way off. A hidden page draws nothing, so nothing in it moves. */
+		const out = async (isLive: boolean) => {
+			vi.stubGlobal('location', { ...location, search: '?test' });
+			vi.stubGlobal('requestAnimationFrame', (go: (t: number) => void) => { const next = () => (hidden ? setTimeout(next, 50) : go(Date.now())); return setTimeout(next, 50); });
+			if (isLive) feed = live();
+			const game = await open(isLive ? EVENING : NOON);
+			await next(game, /^[2-4] min$/);
+			game.takeOut();
+			expect(game.screen).toBe('switchboard');
+			return game;
+		};
+		/** The moment her train's due, by the switchboard. If anything's held the trains, it's later than it was. */
+		const due = (game: Game) => Date.now() + game.awaited.find((a) => a.mine)!.left * 1e3, same = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThan(700);
+
+		test.each([false, true])('playing it holds nothing, and her train comes in when it was always going to (live: %s)', async (isLive) => {
+			const game = await out(isLive), at = due(game), { to } = game.awaited.find((a) => a.mine)!;
+			for (let i = 0; i < 20; i++) { game.switches!.cut(i % 11); await wait(3); same(due(game), at); }
+			await until(() => game.screen === 'play', 300);
+			await until(() => game.message === `${to} train`, 15);
+			expect(Math.abs(Date.now() - at)).toBeLessThan(4e3);
+		});
+		test.each([false, true])('closing it holds nothing, however often (live: %s)', async (isLive) => {
+			const game = await out(isLive), at = due(game);
+			for (let i = 0; i < 6; i++) { await wait(7); game.putDown(); expect(game.screen).toBe('play'); await wait(2); game.takeOut(); same(due(game), at); }
+			game.putDown();
+			await right(game);
+		});
+		test.each([[20, false], [90, false], [600, false], [20, true], [90, true]])('leaving the page for %i seconds holds nothing, and there\'s no menu to come back to (live: %s)', async (seconds, isLive) => {
+			const game = await out(isLive);
+			hidden = true; game.seen(); await wait(seconds); hidden = false; game.seen(); await wait(1.2);
+			expect(game.screen).toBe('play');
+			const [real] = await fresh();
+			expect(game.board[0]!.trip).toBe(real!.trip);
+			await right(game);
+		});
+		// Right up to the doors opening, whichever way she leaves it.
+		test.each(['playing', 'closing', 'leaving'])('with her train nearly in, %s doesn\'t make it late', async (how) => {
+			const game = await out(false);
+			await until(() => game.awaited.find((a) => a.mine)!.left < 24, 300);
+			const at = due(game), { to } = game.awaited.find((a) => a.mine)!;
+			if (how === 'closing') for (let i = 0; i < 3; i++) { game.putDown(); await wait(0.2); game.takeOut(); expect(game.screen).toBe('switchboard'); await wait(3); }
+			else if (how === 'leaving') { await wait(5); hidden = true; game.seen(); await wait(8); hidden = false; game.seen(); }
+			else await wait(8);
+			if (how !== 'playing') game.putDown();
+			await until(() => game.message === `${to} train`, 30);
+			expect(Math.abs(Date.now() - at)).toBeLessThan(1500);
+		});
+		test('nor does clicking somewhere else', async () => {
+			const game = await out(false), at = due(game);
+			await wait(5); game.pause(); await wait(20);
+			expect(game.screen).toBe('play');
+			game.takeOut();
+			same(due(game), at);
+		});
+	});
 	test('leaving on the ride changes nothing', async () => {
 		const game = await open(NOON);
 		await ride(game);
@@ -2754,4 +2810,109 @@ describe('trying out a monster, behind ?test', () => {
 		await wait(120);
 		expect([game.screen, game.run!.fight!.kind]).toEqual(['play', 'car']);
 	});
+});
+describe('the switchboard, behind ?test', () => {
+	const OUT = stations[(stations.length - 1) >> 1]!.id, trying = () => vi.stubGlobal('location', { ...location, search: '?test' });
+	const mine = (game: Game) => game.awaited.find((a) => a.mine)!;
+	/** Opens it when her train's far enough off to be worth it. */
+	const take = async (game: Game, station = HOME) => { for (let i = 0; i < 40; i++) { game.switchAt(station); if (game.screen === 'switchboard' && mine(game).left > 45) return; await wait(15); } throw new Error('No train to wait for'); };
+
+	test.each([['now', null, HOME], ['now, out on the line', null, OUT], ['rush', 'rush', HOME], ['late, out on the line', 'late', OUT]] as const)('it warns her, puts itself away, and she gets her train: %s', async (_, hour, station) => {
+		trying();
+		const game = await open(NOON);
+		game.pretend(hour);
+		await take(game, station);
+		const { to } = mine(game);
+		// It has the same trains as the sign, going the same ways.
+		for (const row of game.board) { const same = game.awaited.find((a) => a.to === row.to); expect(same).toMatchObject({ homeward: row.homeward, direction: row.right ? 1 : 0 }); }
+		expect(game.awaited.some((a) => a.homeward)).toBe(station !== HOME);
+		let warned = 0;
+		while (game.screen === 'switchboard') { if (game.warned) warned++; expect(mine(game).left).toBeGreaterThan(8); await wait(0.25); }
+		expect(warned).toBeGreaterThan(20);
+		expect([game.screen, game.message]).toEqual(['play', `${to} train is arriving`]);
+		await until(() => game.message === `${to} train`, 15);
+		stand(game);
+		game.controls.key('KeyW', true);
+		await until(tend(game, () => game.title.startsWith('Next stop')), 15);
+	});
+	test.each([0.4, 1, 3])('if her train\'s suddenly here, it\'s put away as it comes in: %s s off', async (off) => {
+		trying();
+		feed = live();
+		const game = await open(EVENING);
+		await take(game);
+		const { to } = mine(game), first = game.board[0]!.trip, due = Date.now() + mine(game).left * 1e3;
+		// The next time anyone asks, it's here.
+		feed = live((a) => ({ ...a, data: a.data.map((d) => (d.relationships.trip.data.id === first ? { ...d, attributes: Object.fromEntries(Object.entries(d.attributes).map(([k, v]) => [k, typeof v === 'string' && /^\d{4}-/.test(v) ? new Date(Date.parse(v) - due + Date.now() + off * 1e3).toISOString() : v])) } : d)) }));
+		await until(() => game.screen === 'play', 40);
+		await until(() => game.message === `${to} train`, 8);
+	});
+	test('after the last train there\'s nothing to wait for on it, only what\'s still on its way in', async () => {
+		trying();
+		const game = await open(NOON);
+		game.pretend('owl');
+		game.switchAt(HOME);
+		await wait(1);
+		const { state, lamps, mine } = game.switches!;
+		expect([game.screen, game.closed, game.awaited, mine, lamps.filter((l) => l.coming || l.parked)]).toEqual(['switchboard', true, [], null, []]);
+		game.switches!.cut(3);
+		await wait(5);
+		expect([state.time, state.growth, state.dark.some(Boolean)]).toEqual([0, [], false]);
+		game.putDown();
+		expect(game.screen).toBe('play');
+	});
+	test('it asks the MBTA for no more than the platform does', async () => {
+		trying();
+		feed = live();
+		const count = async (open: boolean, game: Game) => { asked = []; for (let i = 0; i < 40; i++) { if (open && game.screen === 'play') game.takeOut(); await wait(1); } return asked.filter((a) => a === 'predictions').length; };
+		const game = await open(EVENING);
+		await take(game);
+		const with_ = await count(true, game);
+		expect(with_).toBeLessThanOrEqual(2);
+		expect(with_).toBeLessThanOrEqual(await count(false, await open(EVENING)));
+	});
+	test('what she did to a train is still done if she stops early, and it says what she\'d get before she boards', async () => {
+		trying();
+		const game = await open(NOON);
+		await take(game);
+		const { service, to } = mine(game), board = game.switches!;
+		await wait(1);
+		Object.assign(board.state.trains[service]!, { now: 0 });
+		board.state.growth = [];
+		await wait(0.6);
+		expect(mine(game).prize).not.toBeNull();
+		game.putDown();
+		game.switchable = true;
+		game.takeOut();
+		expect(board).toBe(game.switches);
+		game.putDown();
+		await until(() => game.cars.length === 2, 400);
+		expect(game.cars.every((c) => c.prize)).toBe(true);
+		expect(await reads('Hud', game)).toContain(game.cars[0]!.prize!.mark);
+		await until(() => game.message === `${to} train`, 10);
+	});
+	test.each([['', false], ['?test', true]])('without ?test there\'s none of it: "%s"', async (search, has) => {
+		vi.stubGlobal('location', { ...location, search });
+		const game = await open(NOON);
+		await until(() => game.board.some((r) => !r.here) && !game.board[0]!.here, 60);
+		await wait(1.2);
+		expect([game.switchable, (await reads('Hud', game)).includes('Switchboard')]).toEqual([has, has]);
+		game.takeOut();
+		expect([game.screen, !!game.switches]).toEqual(has ? ['switchboard', true] : ['play', false]);
+		game.putDown();
+		expect((await reads('WallMap', game)).includes('Switchboard')).toBe(has);
+		if (has) return;
+		await until(() => game.cars.length === 2, 900);
+		const sign = await reads('Hud', game), { cars } = game;
+		expect(cars.map((c) => c.prize)).toEqual([null, null]);
+		expect(sign).not.toMatch(/less|more|%|\+1/);
+		await until(() => game.message.endsWith(' train'), 10);
+		await ride(game);
+		// Exactly as much growth as a car that full has always had, and nothing in her pocket.
+		const { fight, train, found } = peek(game), loads = Object.values(fightContent.shifts.loads);
+		expect(train).not.toBeNull();
+		expect(loads.map((l) => l.growth)).toContain(fight!.load);
+		expect(fight!.load).toBe(fightContent.shifts.loads[train!.load]!.growth);
+		expect(found).toEqual([]);
+	});
+
 });
