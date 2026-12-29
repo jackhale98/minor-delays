@@ -153,6 +153,8 @@ export type Attack =
 	| { do: 'strike'; at: number; warns: number; reach: number; ahead?: number }
 	/** Current runs along the floor from one end to the other, in a band as deep as this and level with her. It comes from the end she's farther from, or with `back` from the other one. Water it crosses goes live. */
 	| { do: 'sweep'; at: number; warns: number; deep: number; speed: number; back?: boolean }
+	/** The dry floor catches fire and burns for this long, so water's the only place to be. The `first` in a fight can have a longer warning. That one's on its own, whatever else is in its turn. */
+	| { do: 'fire'; at: number; warns: number; burns: number; first?: number }
 	/** All the water goes live. */
 	| { do: 'surge'; at: number; warns: number }
 	/** This many patches of floor go live, the first of them under her. */

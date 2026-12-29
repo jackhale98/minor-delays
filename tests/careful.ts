@@ -1,9 +1,9 @@
-import { FLAT, FRONT, keepOff } from '../src/rules/boss.ts';
+import { FLAT, FRONT, keepOff, walk } from '../src/rules/boss.ts';
 import { SPEED } from '../src/rules/fight.ts';
 import { gift } from '../src/rules/hits.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import type { Input } from '../src/rules/state.ts';
-import { inside, WALL } from '../src/rules/surroundings.ts';
+import { fromWater, inside, rim, WALL } from '../src/rules/surroundings.ts';
 
 /** Someone who only wants not to be hit. She sees a mark `notices` seconds after it's there, thinks a second ahead, and never dashes. */
 export class Careful {
@@ -15,6 +15,7 @@ export class Careful {
 	#cost(shift: Shift, legs: [number, number][]): number {
 		const f = shift.run.fight!, { content, run } = shift, boots = !!gift({ content, run }, 'boots'), at = { x: f.player.x, y: f.player.y }, dt = 0.05, water = f.things.filter((t) => content.things[t.kind]!.wet), solid = f.things.filter((t) => content.things[t.kind]!.solid);
 		const marks = f.boss!.marks.filter((m) => m.of - m.left >= this.notices || m.left <= 0), sparks = f.sparks.filter((s) => s.left < 2.6 - this.notices);
+		const edges = marks.some((m) => m.do === 'fire') ? water.flatMap((w) => rim({ ...w, size: w.size - 2 })).filter((_, i) => i % 4 === 0) : [];
 		let trouble = 0, t = 0;
 		for (const [i, [dx, dy]] of legs.entries()) for (let n = [5, 6, 13][i]!; n > 0; n--) {
 			const speed = water.some((w) => inside(w, at)) ? SPEED.wade : SPEED.walk, before = t;
@@ -26,6 +27,7 @@ export class Careful {
 			at.y = Math.min(f.bottom - 1, Math.max(f.top + 4, at.y));
 			for (const m of marks) {
 				if (m.do === 'strike') { if (m.left > before && m.left <= t && Math.hypot(at.x - m.x, (at.y - m.y) / FLAT) < m.reach + 3) trouble += 50 - 20 * t; continue; }
+				if (m.do === 'fire') { if (t > m.left && t < m.left + m.burns + dt && fromWater({ content, fight: f }, at) > -2) trouble += 50 - 20 * t; continue; }
 				const front = m.x + m.speed * Math.max(0, t - Math.max(0, m.left));
 				if (t > m.left && Math.abs(at.y - m.y) < m.deep / 2 + 2 && Math.abs(at.x - front) < FRONT + Math.abs(m.speed) * dt + 2) trouble += 50 - 20 * t;
 			}
@@ -33,6 +35,9 @@ export class Careful {
 			if (!boots) for (const w of water) if (inside({ ...w, size: w.size + 3 }, at)) trouble += w.live !== null && w.live > before && w.live <= t ? 50 - 20 * t : 0.05;
 			trouble += dx || dy ? 0.002 : 0;
 		}
+		// Water's a long walk, so she sets off while there's time.
+		const fire = marks.find((m) => m.do === 'fire' && m.left > t);
+		if (fire && fromWater({ content, fight: f }, at) > -2) { const spare = fire.left - t - Math.min(...edges.map((e) => walk(at, e))); if (spare < 0.5) trouble += 10 * (0.5 - spare); }
 		// Not in a corner, and with somewhere to go.
 		return trouble + Math.abs(at.x - f.width / 2) * 0.0008 + Math.abs(at.y - 132) * 0.001;
 	}

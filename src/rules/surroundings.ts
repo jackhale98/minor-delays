@@ -19,10 +19,19 @@ const TILT = 1.7;
 const WIRE = { falls: 0.5, length: 58, reach: 6, again: 0.6 };
 
 export const thing = (s: Sim, t: ThingHere) => s.content.things[t.kind]!;
-export const inside = (t: ThingHere, at: { x: number; y: number }) => (t.fills ? at.x > t.fills[0] && at.x < t.fills[1] : Math.hypot(at.x - t.x, (at.y - t.y) * TILT) < t.size);
+/** How far outside one of them somewhere is. It's less than nothing inside. */
+export const past = (t: Pick<ThingHere, 'x' | 'y' | 'size' | 'fills'>, at: { x: number; y: number }) => (t.fills ? Math.max(t.fills[0] - at.x, at.x - t.fills[1]) : Math.hypot(at.x - t.x, (at.y - t.y) * TILT) - t.size);
+export const inside = (t: ThingHere, at: { x: number; y: number }) => past(t, at) < 0;
 /** Whether two lots of water run together. */
 const meet = (a: ThingHere, b: ThingHere): boolean => (a.fills ? b.x + b.size > a.fills[0] && b.x - b.size < a.fills[1] : b.fills ? meet(b, a) : Math.hypot(b.x - a.x, (b.y - a.y) * TILT) < b.size + a.size);
 export const inWater = (s: Sim, at: { x: number; y: number }) => s.fight.things.some((t) => thing(s, t).wet && inside(t, at));
+
+/** Spots all round the edge of a puddle. */
+export const rim = (t: Pick<ThingHere, 'x' | 'y' | 'size'>): { x: number; y: number }[] => Array.from({ length: 48 }, (_, i) => i / 24 * Math.PI).map((a) => ({ x: t.x + Math.cos(a) * t.size, y: t.y + Math.sin(a) * t.size / TILT }));
+/** Its banks are wet too, so fire stops this far short of the water. */
+const BANK = 3;
+/** How far somewhere is from the nearest spot that fire can't get to. In one, it's nothing or less. The fire's drawn from this as well, so it's never anywhere it doesn't burn. */
+export const fromWater = ({ content, fight }: Pick<Sim, 'content' | 'fight'>, at: { x: number; y: number }): number => Math.min(Infinity, ...fight.things.filter((t) => content.things[t.kind]!.wet).map((t) => past(t, at))) - BANK;
 
 export function place(s: Sim, kind: string, x: number, y: number, size?: number, left: number | null = null, box?: Box): void {
 	const { size: usual, health } = s.content.things[kind]!;

@@ -5,6 +5,7 @@ import type { StationFacts } from '../content/types.ts';
 import { Scene, type TrainHere } from '../drawing/scene.ts';
 import type { TrainId } from '../drawing/trains.ts';
 import { bossOf, seen, vigor } from '../rules/boss.ts';
+import { fromWater } from '../rules/surroundings.ts';
 import { across, atGap } from '../rules/cars.ts';
 import { atPlatform, dashes, leaving, placeAt, safe, STEP, overrun } from '../rules/fight.ts';
 import { gift } from '../rules/hits.ts';
@@ -69,7 +70,8 @@ const HINTS = {
 	doors: 'Walk through the doors to board.',
 	brake: 'Stand still when the train brakes.',
 	tunnel: 'Walk off the end into the tunnel.',
-	asleep: 'Dashing wakes the growth.'
+	asleep: 'Dashing wakes the growth.',
+	fire: 'Get in the water.'
 } as const;
 type Hint = keyof typeof HINTS;
 /** What's left to do at home once the nests are gone. */
@@ -171,7 +173,7 @@ export class Game extends Made {
 	dots = $state<OnMap[]>([]); ways = $state<{ to: string; when: string }[]>([]);
 	/** What's on screen during a fight. */
 	title = $state(''); progress = $state(0); /** Trouble at this station, or on the whole line, for the sign. */ warning = $state(''); message = $state(''); hint = $state(''); /** What she's just found, where there's no other screen to say it on. */ news = $state(''); board = $state<BoardLine[]>([]); /** The two cars at the doorways, or the ones to choose from at a stop, from left to right. */ cars = $state<Car[]>([]); closed = $state(false); first = $state('');
-	/** Whether the title is a boss's name, and whether current is about to run along the floor, which the buttons would be in the way of. */
+	/** Whether the title is a boss's name, and whether what's about to hit runs all along the floor, which the buttons would be in the way of. */
 	boss = $state(false); sweeping = $state(false);
 	/** The next train each way, if she can skip to it, and how many skips she has. */
 	skippable = $state<BoardLine[]>([]); skips = $state(0);
@@ -518,6 +520,7 @@ export class Game extends Made {
 			if (h.type === 'warning') { this.#music.makeRoom(BRAKES); this.#say(`Brakes! ${run.direction ? '›››' : '‹‹‹'}`, 1.4); }
 			// She's learned it only if she'd been told, not from being thrown the first time.
 			if (h.type === 'brake' && this.#shown === 'brake') this.#learned('brake');
+			if (h.type === 'burn' && this.#shown === 'fire' && fromWater({ content: this.content, fight }, fight.player) <= 0) this.#learned('fire');
 			if (h.type === 'hit' && this.#shown === 'stop' && this.#upFor > 1.5 && moved && fight.player.still > 0) this.#learned('stop');
 			// Kept straight away, in case the page is closed during the celebration.
 			if (h.type === 'shut') this.#say(this.content.barriers[h.barrier]!.says, 1.6);
@@ -527,6 +530,8 @@ export class Game extends Made {
 			if (h.type === 'lit') { this.save.lit = [...new Set([...this.save.lit, shift.here])]; this.#camp(); }
 		}
 		if (this.#shown === 'move' && this.#upFor > 4 && moved) this.#learned('move');
+		const fire = fight.boss?.marks.some((m) => m.do === 'fire' && m.left > 0);
+		if (!fire && this.#shown === 'fire') this.#forget(); else if (fire && this.#shown !== 'fire' && fromWater({ content: this.content, fight }, fight.player) > 0) this.#teach('fire');
 		if (fight.calm) this.#pass();
 		if (run.phase === 'fight') { if (fight !== before) { this.#entered(); if (before.over === 'lit') this.#cleared(); } }
 		else if (run.phase === 'boarding') this.#board();
@@ -892,7 +897,7 @@ export class Game extends Made {
 		const big = f.over !== 'cleared' && seen(f) ? this.content.enemies[f.boss!.kind]! : null, gone = big ? vigor(f) : f.kind === 'car' ? 1 - f.left / f.length : f.kind === 'tunnel' ? (run.direction ? p.x : f.width - p.x) / f.width : f.nests ? 1 - f.growth.filter((e) => e.nest).length / f.nests : 0;
 		this.progress = Math.round(Math.min(1, Math.max(0, gone)) * 200) / 200;
 		this.boss = !!big;
-		this.sweeping = !!f.boss?.marks.some((m) => m.do === 'sweep');
+		this.sweeping = !!f.boss?.marks.some((m) => m.do !== 'strike');
 		if (f.kind === 'car' && f.left < -2 && !f.over && !this.message) this.#say('Clear the car', 1);
 		if (f.kind === 'station' && !overrun(f)) { if (!f.over) this.title = GET; else if (this.title === GET) this.title = ''; }
 		if (f.kind === 'beyond' && !f.nests && this.title !== (big?.name ?? '')) this.title = big?.name ?? '';

@@ -35,20 +35,18 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - A plaque or a guidebook to find at every station you've lit.
 - Motor, the music. It follows the real trains.
 - Fare cards, zone tickets and skips to find. Fare cards buy the coil and six improvements at the workbench, and tickets buy seven things at the fare machine.
-- The first place to explore, eight rooms under Aquarium. Rubber boots get you through the deep water, and there's a hard fight at the end.
+- The first place to explore, eight rooms under Aquarium. Rubber boots get you through the deep water, and the first boss, Standing Water, is at the end.
 
 **This is made, and isn't in the game yet:**
 
-- *Being finished:* the first boss, under Aquarium. It's a rough one, to find out whether it's fun, and only the test page wakes it.
+- *Being tried:* a switchboard to play while you wait for a train. It's rough, and only the test page has it.
 - *Waiting for its turn:* the Orange Line. Its stations, facts and timetable are in the repository, and you can't ride it. Two Green Line streets are drawn.
 
 **Next, in this order:**
 
-1. Aquarium's boss.
-2. The permanent test in [Built to grow](#built-to-grow), and the small gaps it finds.
-3. A trip that knows its line, station and platform. Today it only knows one line.
-4. Two platforms at each station.
-5. The Orange Line. Home gets split at the same time, so you can change there.
+1. A trip that knows its line, station and platform. Today it only knows one line.
+2. Two platforms at each station.
+3. The Orange Line. Home gets split at the same time, so you can change there.
 
 **Not started:** the other bosses, survivors with something to say, places under the other stations, the gallery and sync.
 
@@ -489,7 +487,7 @@ Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbt
 
 **Start with three on the Blue Line:** current in water, breakable panels, and the wire coming down. Riding through Airport then changes the fight halfway through a shift. More only once those are fun.
 
-**Each boss tests one rule and belongs to its place.** Aquarium's punishes standing in water. You need the rubber boots to reach it, and with them on live water charges you, so the best place to stand is also where it strikes. Orient Heights' is a runaway train that uses the brakes against you. Wonderland's is the fairground itself, and you win by cutting its power.
+**Each boss tests one rule and belongs to its place.** Aquarium's sets the dry floor on fire, so the water is the only place to stand, and then its arms come down on you there. You need the rubber boots to reach it, and with them on live water charges you. Orient Heights' is a runaway train that uses the brakes against you. Wonderland's is the fairground itself, and you win by cutting its power.
 
 **The big creature that has State on the first night comes back later as a boss.** The owner agreed. Which line it turns up on isn't settled.
 
@@ -498,10 +496,10 @@ Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbt
 | Content | Now | Blue Line version |
 | --- | --- | --- |
 | Car layouts | 13 | 13 |
-| Monsters, not counting bosses | 4 | 9 |
+| Monsters, not counting bosses | 8 | 9 |
 | Weapons | 2 | 4 |
 | Powers, plus combinations | 10 plus 2 | 24 plus 6 |
-| Bosses | 0 | 3 |
+| Bosses | 1 | 3 |
 | Stations with their own arena | 0 | 12 |
 
 ## Look and tone

@@ -1,5 +1,5 @@
 import { GIFTS, SLOTS, type AlertEffect, type Attack, type Barrier, type Behavior, type Beyond, type Box, type Breaking, type Door, type Enemy, type FightContent, type Find, type Fleet, type Found, type Keep, type LoadKind, type Place, type Power, type Price, type Recipe, type Room, type RoomKind, type ShiftKind, type Stage, type Thing, type Tool, type Twist, type TwistPart, type Upgrade, type Use, type Weapon, type WeaponPart, type Worn, type Worth } from '../rules/content.ts';
-import { dodges } from '../rules/boss.ts';
+import { dodges, rushes } from '../rules/boss.ts';
 import { isFind } from '../rules/finds.ts';
 import { WAYS } from '../rules/layout.ts';
 import { hash } from '../rules/random.ts';
@@ -49,6 +49,7 @@ const part = parts<WeaponPart>({
 const attack = parts<Attack>({
 	strike: { at: amount, warns: more, reach: more, ahead: maybe(more) },
 	sweep: { at: amount, warns: more, deep: more, speed: more, back: maybe(flag) },
+	fire: { at: amount, warns: more, burns: more, first: maybe(more) },
 	surge: { at: amount, warns: more },
 	shorts: { at: amount, many: whole }
 });
@@ -188,6 +189,8 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		if (stages[0]!.from !== 1 || stages.some(({ from }, i) => i && from >= stages[i - 1]!.from)) say(`${where}: its stages start from 1, and each comes after the one before.`);
 		stages.forEach(({ turns }, i) => turns.forEach((all, j) => all.forEach((part, k) => {
 			const at = `${where}: stage ${i + 1}, turn ${j + 1}`;
+			if (rushes(all).includes(part)) say(part.do === 'surge' ? `${at}: its water goes live too soon after the floor catches fire to tell them apart.` : `${at}: she couldn't get out of the way of its ${part.do}, with the floor on fire all round her. It has to land later.`);
+			if (part.do === 'fire' && part.first !== undefined && part.first < part.warns) say(`${at}: its first fire should have a longer warning than the rest, and not a shorter one.`);
 			if (k && part.at < all[k - 1]!.at) say(`${at}: its parts should be in the order they start.`);
 			if (!dodges(part)) say(`${at}: nobody could get out of the way of its ${part.do}. It needs a longer warning.`);
 		})));

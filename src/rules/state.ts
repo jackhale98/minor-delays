@@ -73,6 +73,8 @@ export interface Boss {
 	wakes: number | null; id: number | null;
 	/** Which of its stages it's in, which turn it's taking or took last, how many seconds into it, and how many parts of it have started. */
 	stage: number; turn: number; since: number; done: number;
+	/** Whether she's been through its fire yet, and whether this turn is only that. */
+	taught: boolean; alone: boolean;
 	/** Turns taken since it last slumped. */
 	taken: number;
 	/** What it's doing when it isn't taking one, and for how much longer. */
@@ -82,7 +84,7 @@ export interface Boss {
 	leaving: number;
 }
 /** Where one of its attacks is about to land, or is landing. `left` is the seconds until it does, and `of` what that was to begin with. */
-export type Mark = { x: number; y: number; left: number; of: number } & ({ do: 'strike'; reach: number } | { do: 'sweep'; /** `x` is how far it's got. */ deep: number; speed: number });
+export type Mark = { x: number; y: number; left: number; of: number } & ({ do: 'strike'; reach: number } | { do: 'sweep'; /** `x` is how far it's got. */ deep: number; speed: number } | { do: 'fire'; /** The whole floor, wherever it's dry. */ burns: number });
 
 export interface ThingHere {
 	id: number; kind: string;
@@ -113,6 +115,8 @@ export type Happened =
 	| { type: 'break' | 'wire' | 'current' | 'splash' | 'land'; x: number; y: number; size: number }
 	/** The big one stirs, or drinks what light there is. */
 	| { type: 'stir' | 'drink'; x: number; y: number }
+	/** The dry floor smolders, and then it burns. */
+	| { type: 'smolder' | 'burn'; x: number; y: number }
 	/** She's come up against something she can't get by. */
 	| { type: 'shut'; barrier: string; x: number; y: number }
 	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'rise' | 'down' | 'found' | 'open' | 'overhead'; x: number; y: number };

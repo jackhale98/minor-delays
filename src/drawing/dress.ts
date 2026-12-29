@@ -4,6 +4,7 @@ import { calls, carOf, deal, type Layout, settle } from '../art/places.ts';
 import type { Hour } from '../art/views.ts';
 import { carsOf } from '../rules/cars.ts';
 import type { Run } from '../rules/state.ts';
+import { whole } from './arms.ts';
 import type { Dress, Where } from './rooms.ts';
 import { ROOM } from './view.ts';
 
@@ -22,7 +23,9 @@ function under(art: Art, { theme, ways = [], boss }: Where, id: string): Dress |
 	const side = (way: string) => (ways.some((w) => w.way === way) ? `gap-${way}` : `wall-${way}`);
 	const out = ways.flatMap(({ way, x, y, clear }) => { const draw = way === 'back' ? 'doorway' : way === 'front' ? (clear ? 'steps' : 'steps-shut') : null; if (!draw) return []; const { rows } = sheet[draw]!; return [{ draw, x: x - rows[0]!.length / 2, y: way === 'back' ? y - rows.length : ROOM - rows.length }]; });
 	const big = boss && sheet[boss.kind], looms = big && { draw: boss.kind, x: boss.x - note(big.notes, 'root', 0), y: boss.y - note(big.notes, 'root', 0, 1) };
-	return { sheet: { ...sheet, ...borrowed(art, calls(room)) }, shades: art.shades, ...(looms && !boss.still && { boss: looms }), layout: { ...room, also: [...out, ...(looms && boss.still ? [looms] : []), ...(room.also ?? [])], past: { left: [side('left')], right: [side('right')] } } };
+	// Asleep on the wall, it's one drawing with its arms.
+	const asleep = looms && boss.still ? { [boss.kind]: whole(big, looms, room.width, ROOM) } : null;
+	return { sheet: { ...sheet, ...borrowed(art, calls(room)), ...asleep }, shades: art.shades, ...(looms && !asleep && { boss: looms }), layout: { ...room, also: [...out, ...(asleep ? [{ draw: boss!.kind, x: 0, y: 0 }] : []), ...(room.also ?? [])], past: { left: [side('left')], right: [side('right')] } } };
 }
 /** Drawings a room takes from another place's folder, which it calls by that place's name first. */
 const borrowed = (art: Art, names: string[]) => Object.fromEntries(names.filter((n) => n.includes('/')).map((n) => { const [place, draw] = n.split('/') as [string, string]; return [n, art.places[place]![draw]!]; }));

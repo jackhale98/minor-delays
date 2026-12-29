@@ -62,6 +62,8 @@ export class Sounds {
 		// Something very big, turning over.
 		stir: () => { for (let i = 0; i < 6; i++) this.#tone(70 + i * 9, 28, 0.6, 'sawtooth', 0.05 + i * 0.012, i * 0.3); this.#tone(40, 95, 2, 'triangle', 0.14, 0.2); },
 		drink: () => { this.#tone(520, 40, 0.9, 'sawtooth', 0.07); this.#tone(95, 30, 1, 'triangle', 0.14); this.#zap(6); },
+		smolder: () => { this.#zap(3); for (let i = 0; i < 5; i++) this.#tone(1400 + Math.random() * 900, 200, 0.04, 'sawtooth', 0.02, 0.4 + i * 0.35 + Math.random() * 0.1); },
+		burn: () => { this.#tone(210, 45, 0.7, 'sawtooth', 0.08); this.#tone(95, 30, 0.8, 'triangle', 0.13); for (let i = 0; i < 6; i++) this.#tone(700 + Math.random() * 700, 120, 0.05, 'sawtooth', 0.02, 0.1 + i * 0.1); },
 		win: () => this.#notes([390, 520, 660, 780])
 	};
 	play(sound: Sound): void {
