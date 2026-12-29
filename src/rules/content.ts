@@ -213,8 +213,10 @@ export interface Thing {
 	breaks?: Breaking[];
 }
 
+/** A rectangle of floor: its left, top, right and bottom edges, in the room. */
+export type Box = [left: number, top: number, right: number, bottom: number];
 /** Where a thing goes. A `role`, such as "panel", is filled by whatever the line says its places are made of, or left out. */
-export type Spot = { x: number; y: number; size?: number; /** Only there once she's brought this home, from keeps/. */ has?: string } & ({ thing: string; role?: undefined } | { role: string; thing?: undefined });
+export type Spot = { x: number; y: number; size?: number; /** A wall: the floor it takes up, if it's solid and isn't round. */ box?: Box; /** Only there once she's brought this home, from keeps/. */ has?: string } & ({ thing: string; role?: undefined } | { role: string; thing?: undefined });
 
 /** `home` is the platform you set off from with its lights on, and `stop` is any other platform with its lights on. Nothing grows in either. `beyond` is one of the rooms of a place off a station, such as under it. */
 export type RoomKind = 'car' | 'platform' | 'tunnel' | 'station' | 'home' | 'stop' | 'beyond';
@@ -227,6 +229,8 @@ export interface Room {
 	top: number;
 	bottom: number;
 	things: Spot[];
+	/** Its walls run right up to the tracks, so the only way to the edge is at the doors. That's only for home, where she built the place around them. Anywhere else, nothing solid stands beside the tracks. */
+	toTheTracks?: boolean;
 	/** At home: what it was like before she took it back. A new game starts there. */
 	before?: string;
 	/** Where she comes in, if it isn't by the left end. */

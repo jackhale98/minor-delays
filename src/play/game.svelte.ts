@@ -701,7 +701,7 @@ export class Game {
 	putBack(): void { if (this.page?.shelved) this.browse(); else this.resume(); }
 	/** What's on the shelf at home. */
 	browse(): void {
-		this.shelf = this.line.stations.filter((s) => this.save.read.includes(s.id)).map(({ id, name }) => ({ id, name }));
+		this.shelf = this.line.stations.filter((s) => this.save.read.includes(s.id) || s.id === this.home).map(({ id, name }) => ({ id, name }));
 		this.#stop('books');
 	}
 	/** Uses whatever she's standing by: opens the map or the workbench, makes camp, or throws the switch. */

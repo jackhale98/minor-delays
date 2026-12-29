@@ -1,4 +1,4 @@
-import type { Touch } from './content.ts';
+import type { Box, Touch } from './content.ts';
 import { aloft } from './habits.ts';
 import { apart, arc, clamp, gift, hit, hurt, say } from './hits.ts';
 import type { Growth, Sim, ThingHere } from './state.ts';
@@ -24,9 +24,9 @@ export const inside = (t: ThingHere, at: { x: number; y: number }) => (t.fills ?
 const meet = (a: ThingHere, b: ThingHere): boolean => (a.fills ? b.x + b.size > a.fills[0] && b.x - b.size < a.fills[1] : b.fills ? meet(b, a) : Math.hypot(b.x - a.x, (b.y - a.y) * TILT) < b.size + a.size);
 export const inWater = (s: Sim, at: { x: number; y: number }) => s.fight.things.some((t) => thing(s, t).wet && inside(t, at));
 
-export function place(s: Sim, kind: string, x: number, y: number, size?: number, left: number | null = null): void {
+export function place(s: Sim, kind: string, x: number, y: number, size?: number, left: number | null = null, box?: Box): void {
 	const { size: usual, health } = s.content.things[kind]!;
-	s.fight.things.push({ id: s.run.ids++, kind, x, y, size: size ?? usual, health: health ?? null, left, live: null, spent: 0 });
+	s.fight.things.push({ id: s.run.ids++, kind, x, y, size: size ?? usual, health: health ?? null, left, live: null, spent: 0, ...(box && { box }) });
 }
 
 /** Current reaches the floor here. If it's wet, all the water touching this water goes live. */
@@ -72,11 +72,40 @@ export function crash(s: Sim, e: Growth): boolean {
 
 /** How close anyone gets to either end of a room. */
 export const WALL = 14;
-/** Keeps someone out of whatever is solid. Where there's no room between it and the end wall, they slide past instead of getting stuck behind it. Returns the last thing it kept them out of. */
-export function keepOut(s: Sim, who: { x: number; y: number }, size: number): ThingHere | null {
+type At = { x: number; y: number };
+/** The part of a thing that something beside it is up against: its middle, or for a wall the nearest spot on it. */
+export const edge = (t: ThingHere, at: At): At => (t.box ? { x: clamp(at.x, t.box[0], t.box[2]), y: clamp(at.y, t.box[1], t.box[3]) } : t);
+/** Whether somewhere is within this much of a thing's edge, or inside it. */
+export const beside = (t: ThingHere, at: At, by: number): boolean => { if (!t.box) return apart(at, t) < t.size + by; const d = apart(at, edge(t, at)); return d < by || d === 0; };
+/** Whether the way from one spot to another goes through a wall, or within this much of it. Going along its edge isn't going through it. */
+export function crosses([left, top, right, bottom]: Box, from: At, dx: number, dy: number, by = 0): boolean {
+	let first = 0, last = 1;
+	for (const [at, way, low, high] of [[from.x, dx, left - by, right + by], [from.y, dy, top - by, bottom + by]] as const) {
+		if (!way) { if (at <= low || at >= high) return false; continue; }
+		const [a, b] = [(low - at) / way, (high - at) / way];
+		first = Math.max(first, Math.min(a, b));
+		last = Math.min(last, Math.max(a, b));
+	}
+	return last - first > 1e-9;
+}
+/** Whether there's a wall between two spots, so nothing in the air gets from one to the other. */
+export const parted = (s: Sim, from: At, to: At): boolean => s.fight.things.some((t) => t.box && thing(s, t).stops?.includes('shots') && crosses(t.box, from, to.x - from.x, to.y - from.y));
+/** Puts someone back beside a wall they're in or too close to: straight out, or by the nearest side with floor beside it. */
+function outOf({ fight }: Sim, t: ThingHere, who: At, size: number): boolean {
+	const at = edge(t, who), d = apart(who, at), [left, top, right, bottom] = t.box!;
+	if (d >= size) return false;
+	const { x, y } = who, sides: At[] = d > 0 ? [{ x: at.x + (x - at.x) / d * size, y: at.y + (y - at.y) / d * size }]
+		: [{ x: left - size, y }, { x: right + size, y }, { x, y: top - size }, { x, y: bottom + size }].filter((o) => o.x >= WALL && o.x <= fight.width - WALL && o.y >= fight.top + 3 && o.y <= fight.bottom);
+	Object.assign(who, sides.sort((a, b) => apart(a, who) - apart(b, who))[0]);
+	return true;
+}
+/** Moves a spot out of any wall it's in, for something about to turn up there. */
+export function clearOf<T extends At>(s: Sim, at: T, size: number): T { for (const t of s.fight.things) if (t.box && thing(s, t).solid) outOf(s, t, at, size); return at; }
+/** Keeps someone out of whatever is solid. Where there's no room between it and the end wall, they slide past instead of getting stuck behind it. Returns the last thing it kept them out of. With `climbing` they're only kept out of walls. */
+export function keepOut(s: Sim, who: At, size: number, climbing = false): ThingHere | null {
 	let at: ThingHere | null = null;
 	for (const t of s.fight.things) {
-		if (!thing(s, t).solid) continue;
+		if (!thing(s, t).solid || t.box || climbing) continue;
 		const d = apart(who, t), room = t.size + size;
 		if (d < room && d > 0) {
 			const x = t.x + (who.x - t.x) / d * room, held = clamp(x, WALL, s.fight.width - WALL), across = Math.abs(held - t.x);
@@ -85,6 +114,8 @@ export function keepOut(s: Sim, who: { x: number; y: number }, size: number): Th
 			at = t;
 		}
 	}
+	// Walls last, so nothing else pushes anyone into one. In the corner between the two it's the other thing that's in the way.
+	for (const t of s.fight.things) if (t.box && thing(s, t).solid && outOf(s, t, who, size)) at ??= t;
 	return at;
 }
 

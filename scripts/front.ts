@@ -57,7 +57,7 @@ export function drawings(root: string): Drawings {
 	const { frames } = sheet('front/notice.txt'), bites = [0, 1, 2, 3].map((n) => frames[`bite${n}`]!.rows);
 	return {
 		art: {
-			palette, shades: readShades(text('shades.txt')), places: { 'blue-car': Object.fromEntries([...new Set(calls(layout))].map((name) => [name, all[name]!])) }, rooms: {}, trains: {}, home: { sheet: {}, camp: { pieces: [], looks: [], riders: NOBODY } }, pages: {}, map: {}, notes: {}, views: {}, rides: {},
+			palette, shades: readShades(text('shades.txt')), places: { 'blue-car': Object.fromEntries([...new Set(calls(layout))].map((name) => [name, all[name]!])) }, rooms: {}, trains: {}, home: { sheet: {}, camp: { pieces: [], looks: [], stands: [], lights: [], pools: [], riders: NOBODY } }, pages: {}, map: {}, notes: {}, views: {}, rides: {},
 			people: folder('people'), weapons: folder('weapons'), tools: folder('tools'), enemies: folder('enemies'), shells, twists: {}, things: folder('things')
 		},
 		layout, bites: png({ rows: bites[0]!.map((_, y) => bites.map((b) => b[y]).join('')) }, palette)

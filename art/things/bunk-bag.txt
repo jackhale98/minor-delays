@@ -1,0 +1,20 @@
+# Her sleeping bag, on the seats of the map wall.
+# foot: how far above the floor it lies. rise: it lies on something, so it has no shadow.
+
+foot -5
+rise 1
+
+[whole]
+....................................................
+....................................................
+....................................................
+...kkkkkkkkkk.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+..kwwwwwwwwwMkkNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNk
+..kwwwwwwwwMMkkNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNk
+..kwwwwwwwMMMkkooooooooooooooooooooooooooooooooooook
+..kMMMMMMMMMMkknnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnk
+...kkkkkkkkkk.knnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnk
+..............knnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnk
+..............knnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnk
+..............knnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnk
+..............kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk

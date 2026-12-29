@@ -1,0 +1,23 @@
+# The blanket, once she has it. It goes over the bag, or on the bare seats.
+# foot: how far above the floor it lies. rise: it lies on something, so it has no shadow.
+
+foot -4
+rise 1
+
+[whole]
+..........................................
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kwwwwwNNNNNcccccwwwwwNNNNNcccccwwwwwNNNNNk
+kwwwwwNNNNNcccccwwwwwNNNNNcccccwwwwwNNNNNk
+kwwwwwNNNNNcccccwwwwwNNNNNcccccwwwwwNNNNNk
+kwwwwwNNNNNcccccwwwwwNNNNNcccccwwwwwNNNNNk
+kcccccwwwwwNNNNNcccccwwwwwNNNNNcccccwwwwwk
+kcccccwwwwwNNNNNcccccwwwwwNNNNNcccccwwwwwk
+kcccccwwwwwNNNNNcccccwwwwwNNNNNcccccwwwwwk
+kcccccwwwwwNNNNNcccccwwwwwNNNNNcccccwwwwwk
+kNNNNNcccccwwwwwNNNNNcccccwwwwwNNNNNccccck
+kNNNNNcccccwwwwwNNNNNcccccwwwwwNNNNNccccck
+kNNNNNcccccwwwwwNNNNNcccccwwwwwNNNNNccccck
+kNNNNNcccccwwwwwNNNNNcccccwwwwwNNNNNccccck
+kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk

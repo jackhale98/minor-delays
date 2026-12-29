@@ -3,7 +3,7 @@ import { aloft } from './habits.ts';
 import { apart, arc, gift, hit, nearest, push, say } from './hits.ts';
 import { random } from './random.ts';
 import type { Fight, Growth, Sim } from './state.ts';
-import { blastThings, nearLine, shockAt, strikeThing, thing } from './surroundings.ts';
+import { beside, blastThings, clearOf, nearLine, shockAt, strikeThing, thing } from './surroundings.ts';
 
 type Part<K extends WeaponPart['do']> = Extract<WeaponPart, { do: K }>;
 /** How charged the release is, and how much harder it hits. */
@@ -167,7 +167,7 @@ export function shots(s: Sim, dt: number): void {
 		shot.left -= dt;
 		if (shot.x < 8 || shot.x > fight.width - 8 || shot.y < fight.top - 10 || shot.y > fight.bottom + 10) shot.left = 0;
 		for (const t of [...fight.things]) {
-			if (shot.left <= 0 || (t.health !== null && t.health <= 0) || !thing(s, t).stops?.includes('shots') || apart(shot, t) >= t.size + 2) continue;
+			if (shot.left <= 0 || (t.health !== null && t.health <= 0) || !thing(s, t).stops?.includes('shots') || !beside(t, shot, 2)) continue;
 			if (!strikeThing(s, t, 'strike', shot.damage)) shot.left = 0;
 		}
 		if (swats && shot.left > 0) for (const o of fight.spits) if (o.left > 0 && apart(shot, o) < swats) { o.left = 0; arc(s, shot, o); }
@@ -191,7 +191,7 @@ export function throwBait(s: Sim): void {
 	if (p.baitWait > 0) return;
 	p.baitWait = BAIT.wait * Math.max(0.2, 1 - gift(s, 'baitSooner'));
 	s.run.log.baits++;
-	fight.bait = { x: Math.min(fight.width - 16, Math.max(16, p.x + p.dx * 46)), y: Math.min(fight.bottom - 4, Math.max(fight.top + 6, p.y + p.dy * 34)), left: BAIT.lasts };
+	fight.bait = clearOf(s, { x: Math.min(fight.width - 16, Math.max(16, p.x + p.dx * 46)), y: Math.min(fight.bottom - 4, Math.max(fight.top + 6, p.y + p.dy * 34)), left: BAIT.lasts }, 4);
 	say(s, { type: 'bait', x: fight.bait.x, y: fight.bait.y });
 }
 export function bait(s: Sim, dt: number): void {

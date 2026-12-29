@@ -1,7 +1,7 @@
 # The growth, in the walls of the cars. The same squatters as the ones that walk, but these are hiding: one to a fitting you'd know
 # anywhere, eyes first, with two or three short feet over the edge. They stay where they are and can't hurt you, so they're darker,
 # with no ink outline and none of the bright pink. Nothing hangs, drips or trails.
-# Each one is doing something: staring, looking aside, looking up, peeking, asleep, winking, yawning, caught out, only eyes, or two of them
+# Each one is doing something: staring, looking aside, looking up, peeking, asleep, winking, cross-eyed, caught out, only eyes, or two of them
 # in one gap. No two of the ones in kit.json's growth do the same, and no in- does what they do, so a car never has the same one twice.
 # The ones called in- are the one thing that happened in a car. The rest fit any bay, and are where it has spread to.
 # only dark: a lit place is a cleared one. dead: it has eaten the lights here. at: where the drawing goes in its bay.
@@ -248,12 +248,12 @@ mMMMMMGGkGkGkGkGkGGMMMMMMG
 mMMMMGkkkdddddddkkkGMMMMMG
 mMMMGGkpdddddddddddGGMMMMG
 mMMMGkpdhhhdddhhhddkGMMMMG
+mMMGkpddhhkdddkhhdddkmMMMG
+mMMGkpddhhhdddhhhdddkmMMMG
 mMMGkpddddddddddddddkmMMMG
-mMMGkpddddkkkkkdddddkmMMMG
-mMMGkpdddkkkkkkkddddkmMMMG
-mMMGkddddkkkkkkkddddkmMMMG
-mMMGkddddkkpppkkddddkmMMMG
-mMMMGdddddkkkkkdddddmMMMMG
+mMMGkdddddddddddddddkmMMMG
+mMMGkdddddddddddddddkmMMMG
+mMMMGdddddddddddddddmMMMMG
 mMMMGpdddddddddddpddmMMMMG
 mMMMMpdddddddddddpddMMMMMG
 mMMMpdddkGkGkGkGkpdddMMMMG

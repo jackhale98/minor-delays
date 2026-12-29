@@ -1,0 +1,23 @@
+# The flower boxes she finds, hung under the booth window.
+# foot: how far above the floor it hangs. rise: it has no shadow.
+
+foot -7
+rise 1
+
+[whole]
+........................
+.....B...........B......
+....eB...e......eBe.....
+...eeBE.eEe....eeBEe....
+..eEeBeE.Ee...eEoBeE.e..
+...EoBe.eEo..e.eEBEo.Ee.
+..eeEBEe.Ee..Ee.EBe..eE.
+.eEo.BEoeE...eEeoBEe.E..
+..Ee.BE.Ee....Ee.BE.eEe.
+...EeBe.E......EeBEeE...
+kkkkkkkkkkkkkkkkkkkkkkkk
+kccccccccckkccccccccccck
+kCCCCCCCCCkkCCCCCCCCCCCk
+kccccccccckkccccccccccck
+kBBBBBBBBBkkBBBBBBBBBBBk
+kkkkkkkkkkkkkkkkkkkkkkkk

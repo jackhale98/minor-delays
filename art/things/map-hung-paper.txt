@@ -1,10 +1,11 @@
-# The map at home, before there are any bulbs for it: somebody's paper one.
-# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+# The map at home, hung on the map wall, with nothing lit.
+# foot: how far above the floor it hangs. rise: it hangs, so it has no shadow.
 
-foot 2
-hides 22
+foot -17
+rise 1
 
 [whole]
+................................................
 kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
 kcccccccccccccccccccccccccccccccccccccccccccccBk
 kcCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCBk
@@ -43,8 +44,3 @@ kcCkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkCBk
 kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCBk
 kBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBk
 kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
-.....kcCCkk..........................kcCCkk.....
-.....kcCCkk..........................kcCCkk.....
-.....kcCCkk..........................kcCCkk.....
-.....kcCCkk..........................kcCCkk.....
-....kkkkkkkk........................kkkkkkkk....

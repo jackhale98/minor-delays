@@ -1,0 +1,53 @@
+# Everything the booth feeds, out through its roof.
+# foot: how far above the floor it ends. rise: it goes on up, past the top of a tall screen.
+
+foot -63
+rise 8
+
+[whole]
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+kkkkkkk
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+kkkkkkk
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+kkkkkkk
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+koOUiVk
+kkkkkkk
+koOUiVk
+koOUiVk
+koOUiVk

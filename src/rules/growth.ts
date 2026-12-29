@@ -3,7 +3,7 @@ import { aloft, HABITS, named, overhead, seeks, turn, twistStep } from './habits
 import { apart, arc, clamp, die, gift, hit, hurt, say, wake } from './hits.ts';
 import { between, hash, pick, random } from './random.ts';
 import type { Growth, Sim, ThingHere } from './state.ts';
-import { crash, keepOut, place, shockAt, thing, WALL } from './surroundings.ts';
+import { beside, clearOf, crash, crosses, edge, keepOut, place, shockAt, thing, WALL } from './surroundings.ts';
 
 const SHIFT = (s: Sim) => s.content.shifts.kinds[s.run.kind]!;
 
@@ -21,8 +21,8 @@ export function spawn(s: Sim, kind: string, x: number, y: number, more: Partial<
 		id: s.run.ids++, kind, nest: false, dead: false, x, y, vx: 0, vy: 0, health: full, full, face: 1, asleep: false, stun: 0, rust: 0, rusting: 0, thrown: false,
 		stage: 0, timer: 0.6 + random(s.run), second: 3 + random(s.run) * 2, phase: random(s.run) * 9, ax: 0, ay: 0, held: 0, ...more
 	};
-	s.fight.growth.push(e);
-	say(s, { type: 'spawn', id: e.id, kind, x, y });
+	s.fight.growth.push(clearOf(s, e, girth(s, e)));
+	say(s, { type: 'spawn', id: e.id, kind, x: e.x, y: e.y });
 	return e;
 }
 
@@ -49,7 +49,7 @@ export function bring(s: Sim, kind: string, x: number, y: number, more: Partial<
 	if (e.twist === undefined) delete e.twist;
 	// Asleep, they're already all there, in a row.
 	if (e.asleep) for (let i = 1, last = e.id; i <= behind; i++) last = spawn(s, kind, x + i * 8, y, { ...more, after: last }).id;
-	else if (behind > 0) s.fight.coming.push({ kind, x, y, left: LINE, more: behind - 1, after: e.id });
+	else if (behind > 0) s.fight.coming.push({ kind, x: e.x, y: e.y, left: LINE, more: behind - 1, after: e.id });
 	return e;
 }
 /** How long after one of a line the next comes up. */
@@ -73,7 +73,7 @@ export function mix(s: Sim): [string, number][] {
 
 /** A wave: each one gives a moment's warning on the floor before it comes up, away from you but not out of sight. */
 export function wave(s: Sim, count: number): void {
-	const { run, fight } = s, most = 9 + farOut(s) * s.content.shifts.far.crowd;
+	const { run, fight } = s, walls = fight.things.filter((t) => t.box), most = 9 + farOut(s) * s.content.shifts.far.crowd;
 	for (let left = count; left > 0 && crowd(s, [...fight.growth, ...fight.coming]) < most;) {
 		const kind = pick(run, mix(s));
 		if (!kind) return;
@@ -83,9 +83,9 @@ export function wave(s: Sim, count: number): void {
 		for (let k = 0; k < 30; k++) {
 			x = between(run, 20, fight.width - 20);
 			y = between(run, fight.top + 8, fight.bottom - 6);
-			if (apart({ x, y }, fight.player) >= 62 && Math.abs(x - fight.player.x) <= 240) break;
+			if (apart({ x, y }, fight.player) >= 62 && Math.abs(x - fight.player.x) <= 240 && !walls.some((t) => beside(t, { x, y }, 10))) break;
 		}
-		fight.coming.push({ kind, x, y, left: 0.8, ...(comes > 1 && { more: comes - 1 }) });
+		fight.coming.push(clearOf(s, { kind, x, y, left: 0.8, ...(comes > 1 && { more: comes - 1 }) }, 10));
 	}
 }
 
@@ -164,7 +164,7 @@ export function spits(s: Sim, dt: number): void {
 		o.x += o.vx * dt;
 		o.y += o.vy * dt;
 		o.left -= dt;
-		if (o.x < 10 || o.x > fight.width - 10 || o.y < fight.top - 4 || o.y > fight.bottom + 8 || walls.some((t) => apart(o, t) < t.size)) o.left = 0;
+		if (o.x < 10 || o.x > fight.width - 10 || o.y < fight.top - 4 || o.y > fight.bottom + 8 || walls.some((t) => beside(t, o, 0))) o.left = 0;
 		else {
 			const at = burns ? p.trail.find((t) => apart(o, t) < burns) : undefined;
 			if (at) { arc(s, at, o); o.left = 0; } else if (apart(o, p) < 7 && p.dashing <= 0) { hurt(s, o, o.by); o.left = 0; }
@@ -178,37 +178,56 @@ const noise = (s: Sim, push: number) => { const p = s.fight.player; return p.sti
 
 /** How much room it needs around solid things. It squeezes in a little. */
 const girth = ({ content }: Pick<Sim, 'content'>, e: Growth) => content.enemies[e.kind]!.size * 0.6;
-const blocked = (s: Sim, e: Growth) => s.fight.things.some((t) => thing(s, t).solid && apart(e, t) < t.size + girth(s, e));
+const blocked = (s: Sim, e: Growth) => s.fight.things.some((t) => thing(s, t).solid && !t.box && apart(e, t) < t.size + girth(s, e));
 /** How long it pushes at something solid before it goes around, the least of its pace that counts as getting closer, how much closer it has to be when it comes out the other side, and how long before it climbs over. */
 const AROUND = { after: 0.4, closer: 0.2, gains: 4, climbs: 6 };
 /** Whether nothing solid is between it and there. */
 function clearTo(s: Sim, e: Growth, dx: number, dy: number): boolean {
 	const far = dx * dx + dy * dy || 1;
 	return !s.fight.things.some((t) => {
+		if (t.box) return thing(s, t).solid && crosses(t.box, e, dx, dy, girth(s, e) - 0.5);
 		const along = clamp(((t.x - e.x) * dx + (t.y - e.y) * dy) / far, 0, 1);
 		return along > 0 && thing(s, t).solid && Math.hypot(e.x + dx * along - t.x, e.y + dy * along - t.y) < t.size + girth(s, e);
 	});
 }
 /** How far over something solid it is while it climbs, from 0 at the edge to 1 in the middle. */
-export const over = (content: FightContent, e: Growth, t: ThingHere): number => (e.round?.over && content.things[t.kind]!.solid ? Math.max(0, 1 - apart(e, t) / (t.size + girth({ content }, e))) : 0);
+export const over = (content: FightContent, e: Growth, t: ThingHere): number => (e.round?.over && content.things[t.kind]!.solid && !t.box ? Math.max(0, 1 - apart(e, t) / (t.size + girth({ content }, e))) : 0);
 /** Which way it walks while it's going around something: along the edge, until there's nothing in the way or that's behind it and it's closer than when it was stopped. Shut in, it climbs over everything until there's nothing in the way. */
 function around(s: Sim, e: Growth, [x, y]: Step, dt: number, { dx, dy }: { dx: number; dy: number }): Step {
 	const { round } = e, t = round && s.fight.things.find((o) => o.id === round.thing);
 	if (!round || !(x || y)) return [x, y];
-	const ox = t ? e.x - t.x : 0, oy = t ? e.y - t.y : 0;
-	round.spent += dt;
+	const at = t && edge(t, e), ox = at ? e.x - at.x : 0, oy = at ? e.y - at.y : 0;
+	// Nothing climbs a wall, so going the long way around one doesn't count.
+	if (!t?.box) round.spent += dt;
 	round.over ||= round.spent > AROUND.climbs;
 	if (!t || x * dx + y * dy <= 0 || (round.over ? !blocked(s, e) && clearTo(s, e, dx, dy) : clearTo(s, e, dx, dy) || (ox * dx + oy * dy > 0 && Math.hypot(dx, dy) < round.within))) { e.round = undefined; return [x, y]; }
-	if (round.over) return [x, y];
+	if (round.over && !t.box) return [x, y];
 	const pace = Math.hypot(x, y) / (Math.hypot(ox, oy) || 1) * round.way;
 	return [-oy * pace, ox * pace];
 }
+/** Sets off around something. For a wall that's by whichever end of it is the shorter way, out of the ones that aren't shut. Something at the foot of a wall that's in the way too is only the start of it, so that goes by the wall's ends as well. */
+function goRound(s: Sim, e: Growth, t: ThingHere, dx: number, dy: number): NonNullable<Growth['round']> {
+	const { fight } = s, room = girth(s, e), wall = t.box ? t : fight.things.find((w) => w.box && thing(s, w).solid && beside(w, t, t.size + room * 2) && crosses(w.box, e, dx, dy, room - 0.5));
+	const at = edge(wall ?? t, e), ox = e.x - at.x, oy = e.y - at.y;
+	let way: 1 | -1 = ox * dy - oy * dx >= 0 ? 1 : -1;
+	if (wall) {
+		const [left, top, right, bottom] = wall.box!, long = (w: 1 | -1) => {
+			const x = oy ? (-oy * w > 0 ? right : left) : at.x, y = oy ? at.y : ox * w > 0 ? bottom : top;
+			return x < WALL || x > fight.width - WALL || y < fight.top + 3 || y > fight.bottom ? Infinity : apart(e, { x, y }) + apart({ x, y }, { x: e.x + dx, y: e.y + dy });
+		};
+		if (long(1) !== long(-1)) way = long(1) < long(-1) ? 1 : -1;
+	}
+	return { thing: t.id, way, within: Math.hypot(dx, dy) - AROUND.gains, spent: 0, over: false };
+}
 /** After it has moved: notices when something solid has it stuck, and whatever else it meets on the way around. `was` is how far off it was, and `walls` whether it's up against the edge of the room. */
-function heldUp(e: Growth, [x, y]: Step, dt: number, to: { x: number; y: number }, was: number, at: ThingHere | null, walls: boolean): void {
+function heldUp(s: Sim, e: Growth, [x, y]: Step, dt: number, to: { x: number; y: number }, was: number, at: ThingHere | null, walls: boolean): void {
 	const { round } = e, dx = to.x - e.x, dy = to.y - e.y, d = Math.hypot(dx, dy) || 1, toward = (x * dx + y * dy) / d * dt;
 	if (round) {
+		// It can climb over a thing and not over a wall, so it follows the wall and climbs whatever's beside it.
+		if (at && round.over) { if (at.id !== round.thing) e.round = { ...goRound(s, e, at, dx, dy), over: true }; return; }
+		const side = at && edge(at, e);
 		// Something else beside it is the next part of the same edge. The end of the room isn't, so it tries the other way.
-		if (at && at.id !== round.thing && x * (e.x - at.x) + y * (e.y - at.y) < 0) round.thing = at.id;
+		if (at && side && at.id !== round.thing && x * (e.x - side.x) + y * (e.y - side.y) < 0) round.thing = at.id;
 		else if (walls) round.way = round.way > 0 ? -1 : 1;
 		return;
 	}
@@ -217,7 +236,7 @@ function heldUp(e: Growth, [x, y]: Step, dt: number, to: { x: number; y: number 
 	e.held = Math.max(0, e.held + (at ? 1 - clamp((was - d) / toward, -1, 1) / AROUND.closer : -1) * dt);
 	if (!at || e.held < AROUND.after) return;
 	e.held = 0;
-	e.round = { thing: at.id, way: (e.x - at.x) * dy - (e.y - at.y) * dx >= 0 ? 1 : -1, within: d - AROUND.gains, spent: 0, over: false };
+	e.round = goRound(s, e, at, dx, dy);
 }
 
 export function live(s: Sim, e: Growth, dt: number, push: number): void {
@@ -257,10 +276,10 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	const fast = Math.abs(e.vx) > 90;
 	if (!fast) e.thrown = false;
 	if (fast && crash(s, e)) slam(s, e);
-	const at = e.round?.over ? null : keepOut(s, e, girth(s, e)), { x, y } = e;
+	const at = keepOut(s, e, girth(s, e), e.round?.over), { x, y } = e;
 	e.x = clamp(e.x, WALL, fight.width - WALL);
 	e.y = clamp(e.y, fight.top + 3, fight.bottom);
-	if (!rooted) heldUp(e, walk, dt, to, was, at, x !== e.x || y !== e.y);
+	if (!rooted) heldUp(s, e, walk, dt, to, was, at, x !== e.x || y !== e.y);
 	if (x !== e.x && fast) { if (fight.lurch > 0 || e.thrown) slam(s, e); e.vx *= -0.2; }
 	if (e.health > 0 && e.stun <= 0 && !harmless && apart(e, p) < size + 4) hurt(s, e, named(e));
 }

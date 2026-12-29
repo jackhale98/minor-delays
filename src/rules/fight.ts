@@ -5,7 +5,7 @@ import { apart, arc, clamp, gift, hit, hurt, say } from './hits.ts';
 import { carsOf, wayRound } from './cars.ts';
 import { random } from './random.ts';
 import type { Fight, Here, Input, Outcome, Player, Run, Sim } from './state.ts';
-import { inWater, keepOut, loosen, place, roll, shockAt, surroundings, WALL } from './surroundings.ts';
+import { clearOf, inWater, keepOut, loosen, place, roll, shockAt, surroundings, WALL } from './surroundings.ts';
 import { again, bait, moving, release, shots, special, standing, throwBait } from './weapons.ts';
 import type { FightContent, Place, RoomKind } from './content.ts';
 
@@ -54,7 +54,7 @@ export function enter(content: FightContent, run: Run, room: string, where: numb
 	const s: Sim = { content, run, fight };
 	for (const spot of r.things) {
 		const kind = spot.thing ?? madeOf[spot.role!];
-		if (kind && (!spot.has || run.has.includes(spot.has))) place(s, kind, spot.x, spot.y, spot.size);
+		if (kind && (!spot.has || run.has.includes(spot.has))) place(s, kind, spot.x, spot.y, spot.size, null, spot.box);
 	}
 	const could = (r.roams ?? []).flatMap((spot, i) => (spot.has.every((id) => run.has.includes(id)) ? [i] : []));
 	fight.roam ??= could.length ? could[Math.floor(random(run) * could.length)]! : null;
@@ -182,7 +182,7 @@ function shorts(s: Sim, dt: number): void {
 	const { run, fight } = s, p = fight.player;
 	if (fight.shorts && (fight.nextSpark -= dt) < 0) {
 		fight.nextSpark = 2.4;
-		fight.sparks.push({ x: clamp(p.x + (random(run) - 0.5) * 120, 24, fight.width - 24), y: fight.top + 10 + random(run) * (fight.bottom - fight.top - 18), left: 2.6, hit: false });
+		fight.sparks.push(clearOf(s, { x: clamp(p.x + (random(run) - 0.5) * 120, 24, fight.width - 24), y: fight.top + 10 + random(run) * (fight.bottom - fight.top - 18), left: 2.6, hit: false }, 10));
 	}
 	for (const spark of fight.sparks) {
 		spark.left -= dt;

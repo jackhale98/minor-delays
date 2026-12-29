@@ -26,11 +26,21 @@ export interface Layout {
 	/** The row where the floor of the platform across the tracks starts, if there is one. */
 	across?: number;
 	light?: Light;
+	/** Lamps nearer the floor, for a room lit in patches. */
+	pools?: Pool[];
+	/** What stands in the room only to be looked at, from art/things. The rules know nothing of it. */
+	stands?: Stand[];
 }
+/** A long low patch of light on the floor: its middle, how wide the row of lamps over it is, and how far past them it reaches. */
+export interface Pool { x: number; y: number; wide: number; reach: number }
+/** With `tall`, only on a screen that shows more than the room. */
+export interface Stand { draw: string; x: number; y: number; tall?: boolean }
 /** What the light is like in a room that isn't the usual gray. */
 export interface Light {
 	/** Everything is lit, from one end to the other. */
 	bright?: boolean;
+	/** The power's on, even where it's dim, so whatever is only there with the lights on is there. */
+	on?: boolean;
 	/** The color each color turns into, so lamps of another color need no drawings of their own. */
 	tone?: Record<string, string>;
 	/** The color of the dark, as a letter. */
@@ -44,6 +54,12 @@ export interface Camp {
 	pieces: { draw: string; x: number; y: number; lit?: number; /** One of the things to bring home, which has to be there. */ has?: string; across?: boolean }[];
 	/** What the things there look like by then. The last that fits is used. With `dark`, only while the lights are out. */
 	looks: { thing: string; draw: string; lit?: number; has?: string; /** How many stations' pages she's read. */ read?: number; /** Which of the room's `roams` it has to be. */ roam?: number; dark?: boolean }[];
+	/** The same for what stands in the room for show, in front of the trains. With `every` and `to`, it's repeated along the room. People have an "only lit" note, and hide when she throws the switch. */
+	stands: (Stand & { lit?: number; has?: string; roam?: number; every?: number; to?: number })[];
+	/** How much light there is by then: the bays whose strips work, or all of it. The last that fits is used. */
+	lights: { lit?: number; working?: number[]; bright?: boolean }[];
+	/** Where it's brighter until then. With `always`, it has its own power, so it's still there when she throws the switch. */
+	pools: (Pool & { lit?: number; has?: string; always?: boolean })[];
 	/** Who's in the car on a quiet ride, and who's waiting on the platforms. */
 	riders: Riders;
 }
@@ -114,6 +130,11 @@ function bulb(bx: number, by: number, r: number): Reach {
 	return { at: (x, y) => { if (y < 8) return 0; const d = Math.hypot(x - bx, y - by); return d < r * 0.55 ? 2 : d < r ? 1 : 0; }, left: bx - r, right: bx + r + 1, top: Math.max(8, by - r), bottom: by + r + 1 };
 }
 
+/** A row of bulbs, close enough together to be one patch. */
+function pool({ x: middle, y: down, wide, reach: r }: Pool): Reach {
+	return { at: (x, y) => { if (y < 8) return 0; const d = Math.hypot(Math.max(0, Math.abs(x - middle) - wide / 2), y - down); return d < r * 0.55 ? 2 : d < r ? 1 : 0; }, left: middle - wide / 2 - r, right: middle + wide / 2 + r + 1, top: Math.max(8, down - r), bottom: down + r + 1 };
+}
+
 /** A drawing's letters as numbers. A room is a hundred thousand of them and is built while you're playing, and numbers copy many times faster than text. */
 const numbers = new WeakMap<Frame, Uint16Array>();
 function coded(f: Frame): Uint16Array {
@@ -133,7 +154,7 @@ export function compose(sheet: Record<string, Frame>, layout: Layout, palette: P
 	/** For what's lit all at once: which of them a pixel belongs to, and the middle of each. 0 is none. */
 	const owners = new Uint8Array(width * height), middles: [number, number][] = [[0, 0]];
 	const put = (f: Frame, left: number, top: number, { least = 0, most = layout.width, middle, off = false }: { least?: number; most?: number; middle?: [number, number]; off?: boolean } = {}) => {
-		if (f.notes.only && f.notes.only[0] !== (lit ? 'lit' : 'dark')) return;
+		if (f.notes.only && f.notes.only[0] !== (lit || layout.light?.on ? 'lit' : 'dark')) return;
 		const all = coded(f), w = f.rows[0]!.length, owner = middle ? middles.push(middle) - 1 : 0, first = Math.max(0, least - left), end = Math.min(w, most - left);
 		for (let j = Math.max(0, -top); j < f.rows.length && top + j < height; j++) for (let i = first, at = (top + j) * width + left + i - from; i < end; i++, at++) {
 			const c = all[j * w + i]!;
@@ -144,7 +165,7 @@ export function compose(sheet: Record<string, Frame>, layout: Layout, palette: P
 	};
 	/** Bulbs have their own power, so they always work. A strip only works where it says so, and never where something has got into it. */
 	const light = (f: Frame, left: number, top: number, works: boolean) => {
-		if (f.notes.only && f.notes.only[0] === 'lit') return;
+		if (f.notes.only && f.notes.only[0] === 'lit' && !layout.light?.on) return;
 		const n = (name: string, i: number) => note(f.notes, name, 0, i);
 		if (works && f.notes.lamp) { const a = left + n('lamp', 0), b = left + n('lamp', 1); reaches.push(n('lamp', 4) ? cone(a, b, n('lamp', 2), n('lamp', 3), wall, n('lamp', 4)) : strip(a, b, n('lamp', 2), n('lamp', 3), wall)); lamps.push({ x: (a + b) / 2, y: wall - 24, reach: (b - a) / 2 + 8 }); }
 		for (let i = 0; i < (f.notes.bulb?.length ?? 0); i += 3) { const x = left + n('bulb', i), y = top + n('bulb', i + 1), r = n('bulb', i + 2); reaches.push(bulb(x, y, r)); lamps.push({ x, y, reach: r }); }
@@ -163,6 +184,10 @@ export function compose(sheet: Record<string, Frame>, layout: Layout, palette: P
 	});
 	// A sign or a map hangs in front of the wall, so it's lit or it isn't: the edge of the light never crosses one.
 	for (const a of layout.also ?? []) { const f = get(a.draw), w = f.rows[0]!.length, h = f.rows.length; put(f, a.x, a.y, { middle: a.y + h <= wall ? [a.x + w / 2, a.y + h / 2] : undefined }); light(f, a.x, a.y, true); }
+	for (const p of layout.pools ?? []) {
+		reaches.push(pool(p));
+		for (let i = 0, n = Math.ceil(p.wide / p.reach) || 1; i <= n; i++) lamps.push({ x: p.x - p.wide / 2 + p.wide * i / n, y: p.y, reach: p.reach });
+	}
 	for (const [names, way] of [[layout.past?.left, -1], [layout.past?.right, 1]] as const) for (let i = 0, x = way < 0 ? 0 : layout.width; i < (names?.length ?? 0); i++) {
 		const f = get(names![i]!), w = f.rows[0]!.length;
 		if (way < 0) x -= w;
@@ -212,9 +237,11 @@ export interface Settled { lit?: number; has?: readonly string[]; read?: number;
 /** A station with people living in it. */
 export function settle(layout: Layout, camp: Camp, sheet: Record<string, Frame>, { lit = 0, has = [], read = 0, roam = null, dark = false }: Settled): Layout {
 	const there = (p: Partial<Camp['looks'][number]>) => (p.lit ?? 0) <= lit && (p.read ?? 0) <= read && (p.has === undefined || has.includes(p.has)) && (p.roam === undefined || p.roam === roam);
-	const here = camp.pieces.filter((p) => there(p) && (!p.across || layout.across !== undefined));
+	const here = camp.pieces.filter((p) => there(p) && (!p.across || layout.across !== undefined)), light = camp.lights.filter(there).at(-1), bright = !dark && !!light?.bright;
+	const stands = camp.stands.filter(there).flatMap(({ draw, x, y, tall, every = 0, to = x }) => Array.from({ length: every ? Math.floor((to - x) / every) + 1 : 1 }, (_, i) => ({ draw, x: x + i * every, y, ...(tall && { tall }) })));
 	return {
-		...layout, looks: { ...layout.looks, ...Object.fromEntries(camp.looks.filter((l) => there(l) && (dark || !l.dark)).map((l) => [l.thing, l.draw])) },
+		...layout, stands, light: { ...layout.light, on: !dark, bright }, working: dark ? [] : light?.working ?? [], pools: bright ? [] : camp.pools.filter((p) => there(p) && (!dark || p.always)).map(({ x, y, wide, reach }) => ({ x, y, wide, reach })),
+		looks: { ...layout.looks, ...Object.fromEntries(camp.looks.filter((l) => there(l) && (dark || !l.dark)).map((l) => [l.thing, l.draw])) },
 		also: [...(layout.also ?? []), ...here.map(({ draw, x, y, across }) => ({ draw, x, y: across ? layout.across! - sheet[draw]!.rows.length + y : y }))]
 	};
 }

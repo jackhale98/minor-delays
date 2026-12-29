@@ -26,7 +26,7 @@ December 28, 2026. The site opens on the front page, and Play starts the real ga
 **You can play this:**
 
 - The first night. A new game starts at State in the dark, and you take it back.
-- Home, at State. It starts bare, with a map, a workbench, an old fare machine and the light switch. Eleven things to find on the Blue Line fill it, and so do the people you bring back.
+- Home, at State: a headquarters made out of the station. It has a fare collector's booth with a lamp for every station, and rooms walled with the sides of an old train car. It starts bare and half dark, with a map, a workbench, an old fare machine, a shelf with one book on it and the light switch. More light comes back with the stations, and so do the people. Eleven things to find on the Blue Line fill the rest.
 - A cat that rides one real car at a time, and moves in once you've ridden with it on three days.
 - Every Blue Line station, on live trains, or on the timetable when the feed can't be reached. State and Maverick have their own drawings. The other ten share a plain set.
 - Thirteen kinds of car. Eight have turned into somewhere, such as a beach, a laundry or a garden, and which real cars they are never changes.
@@ -39,7 +39,6 @@ December 28, 2026. The site opens on the front page, and Play starts the real ga
 
 **This is made, and isn't in the game yet:**
 
-- *Being finished:* five new monsters, and home as a headquarters.
 - *Waiting for its turn:* the Orange Line. Its stations, facts and timetable are in the repository, and you can't ride it. Two Green Line streets are drawn.
 
 **Next** is the Orange Line.
@@ -132,10 +131,10 @@ State, for now, so the game grows outward from the middle of the city. You walk 
 | Bowdoin | A bell |
 
 - **The cat rides the trains.** *Suggested:* it's always in one real car, and it's the same car for everybody. It moves a few times a day at most, when trains come and go. If its car stops by you, it's at a window, and on that car's button. Ride with it on three different days and the next time you get home it comes too. After that it's on the bench, on the rug or by the fish. When the MBTA doesn't give car numbers, it's on about one of the timetable's trains in eight.
-- **The shelf turns up with the first page you read.**
+- **The shelf is there from the first night,** with one book on it, and fills as you read.
 - *Suggested:* most of it is only for living with. The kettle, the blanket and the cat could each do one small thing, such as a cup of tea before you set off.
 
-Home can move when more lines open. `content/home.json` says where it is, a save keeps its lit stations when it changes, and nothing in the workbench, the map or the people belongs to State.
+Home can move when more lines open. `content/home.json` says where it is, a save keeps its lit stations when it changes, and nothing in the workbench, the map or the people belongs to State. The walls are cut from a Blue Line car, so home on another line needs its own drawing of them.
 
 **The first thing you do is take it back.** A new game starts at State in the dark, with growth in the walls. Clear the platform, throw the switch, and it's home. That's also how you learn to move and fight, before any train comes. Nobody needs an account to start, and signing in on a second phone brings your home with you.
 
@@ -143,7 +142,7 @@ Benches are on the far side of the platform from the tracks, as they are on the 
 
 **It's a headquarters, made out of a station.** She built it with what was there: a fare collector's booth for a control room, the sides of a train car for walls, cable from the booth to everything that's lit. The booth has a lamp for each station you've brought back. Only the parts she's using are lit, and the people who come back have jobs. It starts bare, and each thing you find has a place it belongs.
 
-It's the platform you set off from, only safe. You walk onto a train, or into the tunnel when nothing is due for 10 minutes. The map, the workbench and the fare machine are there from the start. The shelf, the kettle and the people around it come later.
+It's the platform you set off from, only safe. You walk onto a train, or into the tunnel when nothing is due for 10 minutes. The map, the workbench, the fare machine and a shelf with one book on it are there from the start. The kettle and the people around it come later.
 
 **To fight while you wait, throw the switch.** It's built, for the owner to try. The lights go out, the growth comes up the tunnel, and holding the platform earns powers. They come back on when you throw it again, or leave.
 

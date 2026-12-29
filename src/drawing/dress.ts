@@ -1,5 +1,5 @@
 import type { Art } from '../art/check.ts';
-import { calls, carOf, deal, settle } from '../art/places.ts';
+import { calls, carOf, deal, type Layout, settle } from '../art/places.ts';
 import type { Hour } from '../art/views.ts';
 import { carsOf } from '../rules/cars.ts';
 import type { Run } from '../rules/state.ts';
@@ -28,13 +28,17 @@ const borrowed = (art: Art, names: string[]) => Object.fromEntries(names.filter(
 /** Finds what a room is made of. A car is dealt out by its number, for the layout the rules gave it, and a station has a folder with its MBTA id. Without one, the stand-ins are used. */
 export function dress(art: Art, where: Where, run: Run): Dress | null {
 	if (where.kind === 'beyond') return under(art, where, run.fight!.room);
-	const here = where.kind === 'car' ? carOf(run.line) : run.stations[run.at]!, kinds = art.rooms[here], room = kinds?.[where.kind] ?? (lights(where) ? kinds?.platform : undefined), sheet = art.places[here];
+	const here = where.kind === 'car' ? carOf(run.line) : run.stations[run.at]!, kinds = art.rooms[here], lived = run.at === run.home && (atHome(where) || where.kind === 'platform' || where.kind === 'station'), room = (lived && where.kind !== 'station' ? kinds?.home : undefined) ?? kinds?.[where.kind] ?? (lights(where) ? kinds?.platform : undefined), sheet = art.places[here];
 	// A layout is for one plan of a room. If the rules have another in mind, it doesn't fit.
 	if (!room || !sheet || (!('kinds' in room) && room.width !== where.width)) return null;
-	// The lights are always on at home, until she throws the switch. Then it's a platform like any other, and the people hide.
-	if (run.at === run.home && !('kinds' in room) && (atHome(where) || where.kind === 'platform')) {
-		const { sheet: theirs, camp } = art.home;
-		return { sheet: { ...sheet, ...theirs }, shades: art.shades, layout: settle(room, camp, theirs, { lit: run.lit.filter((id) => id !== here).length, has: run.has, read: where.read, roam: run.fight!.roam, dark: !atHome(where) }), bright: atHome(where) };
+	// The lights are always on at home, until she throws the switch. Then the people hide. On the first night they aren't on yet.
+	if (lived && !('kinds' in room)) {
+		const { sheet: theirs, camp } = art.home, on = atHome(where), later = kinds?.home;
+		const how = (layout: Layout, dark: boolean): Dress => {
+			const all = settle(layout, camp, theirs, { lit: run.lit.filter((id) => id !== here).length, has: run.has, read: where.read, roam: run.fight!.roam, dark });
+			return { sheet: { ...sheet, ...theirs }, shades: art.shades, layout: { ...all, stands: all.stands!.filter(({ draw }) => !dark || art.things[draw]!.notes.only?.[0] !== 'lit') }, bright: !!all.light!.bright };
+		};
+		return { ...how(room, !on), ...(where.kind === 'station' && later && !('kinds' in later) && { then: how(later, false) }) };
 	}
 	const { train } = run, { calm } = run.fight!, name = train ? carsOf(train)[train.at]! : '';
 	const layout = 'kinds' in room ? deal(room, name, run.fight!.room, calm ? 0 : LOAD[train?.load ?? ''] ?? 0.6, where.rider) : room;

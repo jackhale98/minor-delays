@@ -1,0 +1,39 @@
+# Part of the near edge: seen from behind, in the dark, along the front of the room. Only on a screen tall enough to show the room and more.
+# Repeats every 44 columns, the full width of the picture.
+# foot: rows below the spot it stands on, which goes past the bottom of the screen. rise: it has no shadow.
+
+foot 0
+rise 1
+
+[whole]
+............................................
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+QQQQQQQQQQQQQQQQQQQQkjqkQQQQQQQQQQQQQQQQQQQQ
+qqqqqqqqqqqqqqqqqqqqkjqkqqqqqqqqqqqqqqqqqqqq
+qqqqqqqqqqqqqqqqqqqqkjqkqqqqqqqqqqqqqqqqqqqq
+kkkkkkkkkkkkkkkkkkkkkjqkkkkkkkkkkkkkkkkkkkkk
+kkkkkkkkkkkkkkkkkkkkkjqkkkkkkkkkkkkkkkkkkkkk
+qqqqqqqqqqqqqqqqqqqqkjqkqqqqqqqqqqqqqqqqqqqq
+jjjjjjjjjjjjjjjjjjjjkjqkjjjjjjjjjjjjjjjjjjjj
+jjjjjjjjjjjjjjjjjjjjkjqkjjjjjjjjjjjjjjjjjjjj
+kkkkkkkkkkkkkkkkkkkkkjqkkkkkkkkkkkkkkkkkkkkk
+kkkkkkkkkkkkkkkkkkkkkjqkkkkkkkkkkkkkkkkkkkkk
+QQQQQQQQQQQQQQQQQQQQkjqkQQQQQQQQQQQQQQQQQQQQ
+qqqqqqqqqqqqqqqqqqqqkjqkqqqqqqqqqqqqqqqqqqqq
+qqqqqqqqqqqqqqqqqqqqkjqkqqqqqqqqqqqqqqqqqqqq
+kkkkkkkkkkkkkkkkkkkkkjqkkkkkkkkkkkkkkkkkkkkk
+kkkkkkkkkkkkkkkkkkkkkjqkkkkkkkkkkkkkkkkkkkkk
+qqqqqqqqqqqqqqqqqqqqkjqkqqqqqqqqqqqqqqqqqqqq
+jjjjjjjjjjjjjjjjjjjjkjqkjjjjjjjjjjjjjjjjjjjj
+jjjjjjjjjjjjjjjjjjjjkjqkjjjjjjjjjjjjjjjjjjjj
+kkkkkkkkkkkkkkkkkkkkkjqkkkkkkkkkkkkkkkkkkkkk
+kkkkkkkkkkkkkkkkkkkkkjqkkkkkkkkkkkkkkkkkkkkk
+qqqqqqqqqqqqqqqqqqqqkjqkqqqqqqqqqqqqqqqqqqqq
+jjjjjjjjjjjjjjjjjjjjkjqkjjjjjjjjjjjjjjjjjjjj
+jjjjjjjjjjjjjjjjjjjjkjqkjjjjjjjjjjjjjjjjjjjj
+kkkkkkkkkkkkkkkkkkkkkjqkkkkkkkkkkkkkkkkkkkkk
+kkkkkkkkkkkkkkkkkkkkkjqkkkkkkkkkkkkkkkkkkkkk
+qqqqqqqqqqqqqqqqqqqqkjqkqqqqqqqqqqqqqqqqqqqq
+jjjjjjjjjjjjjjjjjjjjkjqkjjjjjjjjjjjjjjjjjjjj
+jjjjjjjjjjjjjjjjjjjjkjqkjjjjjjjjjjjjjjjjjjjj
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk

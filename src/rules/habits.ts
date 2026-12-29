@@ -2,7 +2,7 @@ import type { Behavior, Enemy } from './content.ts';
 import { bring, farOut } from './growth.ts';
 import { apart, arc, clamp, hit, hurt, say } from './hits.ts';
 import type { Fight, Growth, Sim } from './state.ts';
-import { inside, nearLine, place, shockAt, strikeThing, WALL } from './surroundings.ts';
+import { inside, nearLine, parted, place, shockAt, strikeThing, WALL } from './surroundings.ts';
 
 // The habits that take more than walking up to her: keeping in line, stealing, hiding behind a door, mending, and hanging out of reach.
 // growth.ts runs them along with the simpler ones. What a twist does is here too.
@@ -134,7 +134,7 @@ export const HABITS: { [K in Habit]: (s: Sim, e: Growth, b: With<K>, dt: number,
 		if (e.on !== undefined) { e.on = undefined; e.timer = b.again; }
 		if (e.stage === 2) {
 			const tip = plug(e, b), far = e.timer <= CORD.out / 2;
-			if (apart(tip, p) < CORD.hits) hurt(s, tip, named(e));
+			if (apart(tip, p) < CORD.hits && !parted(s, e, p)) hurt(s, tip, named(e));
 			// It's live, so it does to water what anything live does.
 			if (far && e.second > 0) { e.second = 0; shockAt(s, tip.x, tip.y); }
 			if (e.timer < 0) Object.assign(e, { stage: 0, timer: b.rest });
@@ -147,7 +147,7 @@ export const HABITS: { [K in Habit]: (s: Sim, e: Growth, b: With<K>, dt: number,
 		}
 		const next = patient(s, e, b);
 		if (next) {
-			if (e.timer < 0 && apart(next, e) < b.cord) { e.on = next.id; say(s, { type: 'plug', x: e.x, y: e.y, toX: next.x, toY: next.y }); return [0, 0]; }
+			if (e.timer < 0 && apart(next, e) < b.cord && !parted(s, e, next)) { e.on = next.id; say(s, { type: 'plug', x: e.x, y: e.y, toX: next.x, toY: next.y }); return [0, 0]; }
 			return [dx / d * b.speed, dy / d * b.speed];
 		}
 		if (d < b.range * 0.9) { if (e.timer < 0) Object.assign(e, { stage: 1, timer: b.windup, ax: dx / d, ay: dy / d }); return [0, 0]; }

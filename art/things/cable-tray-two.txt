@@ -1,0 +1,23 @@
+# The cable tray overhead, with two cables in it. Repeats every 44 columns.
+# foot: how far above the spot it hangs, so it can be in front of everything. rise: it goes on up, past the top of a tall screen.
+
+foot -185
+rise 16
+
+[whole]
+kQQkqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq
+kQQkjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+kQQkjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+kQQkKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+kQQkKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+kQQkqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq
+kQQkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+OOOk......................................OO
+kQQOOOOOO...........................OOOOOObb
+UUQkbbbbbOOOOOOOOOOOOOOOOOOOOOOOOOOObbbbbb.U
+kQUUUUU..bbbbbbbbbbbbbbbbbbbbbbbbbbb..UUUUUi
+kQQkiiiUUUUUUU.................UUUUUUUiiiii.
+kQQk...iiiiiiiUUUUUUUUUUUUUUUUUiiiiiii......
+..............iiiiiiiiiiiiiiiii.............
+............................................
+............................................

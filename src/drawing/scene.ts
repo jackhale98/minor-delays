@@ -1,6 +1,6 @@
 import type { Art } from '../art/check.ts';
 import { note } from '../art/grids.ts';
-import { carOf } from '../art/places.ts';
+import { carOf, type Lamp } from '../art/places.ts';
 import type { Hour } from '../art/views.ts';
 import { Wardrobe } from '../art/wear.ts';
 import type { FightContent } from '../rules/content.ts';
@@ -284,10 +284,13 @@ export class Scene {
 		}
 	}
 
+	/** What's there for show, as if it were in the rules. What's along the near edge is left out if there's no room under it. */
+	#stands(): ThingHere[] { return (this.#dressed?.layout.stands ?? []).filter((s) => !s.tall || this.view.drop >= 0).map(({ draw, x, y }) => ({ id: 0, kind: draw, x, y, size: this.content.things[draw]?.size ?? 8, health: null, left: null, live: null, spent: 0 })); }
 	/** Everything that stands up, from the back of the room to the front. */
 	#standing(run: Run, fight: Fight): void {
 		const p = fight.player, all: [number, () => void][] = [[p.y, () => this.#you(run, fight)]];
 		for (const t of fight.things) if (!this.art.things[t.kind]!.notes.water) all.push([t.y, () => this.#thing(run, fight, t)]);
+		for (const t of this.#stands()) all.push([t.y, () => this.#thing(run, fight, t)]);
 		for (const e of fight.growth) { const at = this.#growing.place(e); all.push([at.depth, () => this.#growth(fight, e, at.x, at.y)]); }
 		// What's left of a rooted one still stands. The rest is on the floor, under everything alive.
 		for (const d of this.#growing.dying) if (d.onto || this.content.enemies[d.kind]!.rooted) all.push([d.onto ?? d.y, () => this.#remains(d)]); else this.#remains(d);
@@ -312,15 +315,26 @@ export class Scene {
 		const { notes, frames } = this.art.things[t.kind]!, { rows } = frames[this.#way(t.kind, t)] ?? Object.values(frames)[0]!, first = rows.findIndex((r) => r.replaceAll('.', '').length > r.length * 0.4);
 		return note(notes, 'top', rows.length - first - note(notes, 'foot', 0));
 	}
+	/** One lamp for each station on the line, lit for each one that is. When she's thrown the switch at home, its own is out. */
+	#board(run: Run, [left, top, wide]: number[], x: number, y: number): void {
+		const { sheet } = this.art.home, all = run.stations.length, on = run.stations.filter((id, i) => run.lit.includes(id) && (i !== run.home || this.#fight!.kind === 'home')).length, few = all <= 13, pitch = few ? 5 : 3, across = all > 22 ? Math.ceil(all / 2) : all;
+		const from = x + left! + Math.floor((wide! - across * pitch + (few ? 1 : 0)) / 2), down = y + top!;
+		if (!few) block(this.#g, '#04161b', from - 1, all > 22 ? down - 1 : down, across * pitch + 1, all > 22 ? 7 : 4);
+		for (let i = 0; i < all; i++) sheet[`booth-lamp-${i < on ? 'on' : 'off'}${few ? '' : '-small'}`]!.rows.forEach((row, j) => [...row].forEach((c, k) => block(this.#g, this.art.palette[c]!, from + (i % across) * pitch + k, down + (few ? 0 : all > 22 ? Math.floor(i / across) * 3 : 1) + j, 1, 1)));
+	}
+	/** Whether a lamp reaches something that's fixed in place. */
+	#under(lamps: Lamp[], t: { x: number; y: number }): boolean { return lamps.some((l) => Math.abs(l.x - t.x) < l.reach && (t.y < this.#fight!.top + 36 || Math.hypot(l.x - t.x, l.y - t.y) <= l.reach)); }
 	#thing(run: Run, fight: Fight, t: ThingHere): void {
-		const g = this.#g, { health } = this.content.things[t.kind]!, drawing = this.#dressed?.layout.looks?.[t.kind] ?? t.kind, how = frameOf(t.health, health, this.#unread && !this.calm && !!this.art.things[drawing]!.frames.glint, fight.time), worn = selling(this.art.things[drawing]!.frames, this.#sold, this.#enough) ?? (how === 'whole' ? this.#way(drawing, t) : how), s = this.#sprites.still('things', drawing, worn);
-		if (!this.art.things[t.kind]!.notes.rise) this.#shadow(t.x, t.y + note(this.art.things[drawing]!.notes, 'shadow', 1), t.size * 2 + 4);
+		const g = this.#g, { health } = this.content.things[t.kind] ?? {}, drawing = this.#dressed?.layout.looks?.[t.kind] ?? t.kind, how = frameOf(t.health, health, this.#unread && !this.calm && !!this.art.things[drawing]!.frames.glint, fight.time), worn = selling(this.art.things[drawing]!.frames, this.#sold, this.#enough) ?? (how === 'whole' ? this.#way(drawing, t) : how), s = this.#sprites.still('things', drawing, worn);
+		if (!this.art.things[drawing]!.notes.rise) this.#shadow(t.x, t.y + note(this.art.things[drawing]!.notes, 'shadow', 1), t.size * 2 + 4);
 		// Anything fixed is as dark as the wall behind it, until a lamp reaches it or the station comes back on.
-		const bright = !this.#dressed || this.#dressed.bright || !!this.#dressed.layout.light?.bright || this.#room!.lamps.some((l) => Math.abs(l.x - t.x) < l.reach && (t.y < fight.top + 36 || Math.hypot(l.x - t.x, l.y - t.y) <= l.reach));
+		const bright = !this.#dressed || this.#dressed.bright || !!this.#dressed.layout.light?.bright || this.#under(this.#room!.lamps, t);
 		// Some things aren't the same afterwards: the switch is up, and nothing is holding the gate.
 		const then = this.#lit > 0 ? this.#dressed?.layout.lit?.[t.kind] : undefined, after = then ? this.#sprites.still('things', then, worn) : s;
 		if (!then || this.#lit < 1) this.#put(bright ? s : this.#sprites.still('things', drawing, worn, false, 'dim'), t.x, t.y);
-		if (this.#lit > 0 && (then || !bright)) { g.globalAlpha = this.#lit; this.#put(after, t.x, t.y); g.globalAlpha = 1; }
+		if (this.#lit > 0 && (then || (!bright && (!this.#room!.then || this.#under(this.#room!.then, t))))) { g.globalAlpha = this.#lit; this.#put(after, t.x, t.y); g.globalAlpha = 1; }
+		const { lamps } = this.art.things[drawing]!.notes;
+		if (lamps) this.#board(run, lamps.map(Number), Math.round(t.x) + s.x, Math.round(t.y) + s.y);
 		// Whoever is behind it shows through as an outline.
 		const hides = note(this.art.things[drawing]!.notes, 'hides', 0), behind = (e: { x: number; y: number }) => e.y < t.y && t.y - e.y < s.image.height && Math.abs(e.x - t.x) < hides + 9;
 		if (!hides || ![fight.player, ...fight.growth].some(behind)) return;
@@ -430,7 +444,7 @@ export class Scene {
 			// The track ahead of it, so you see one coming before it's here.
 			if (lamp !== null) { const way = train.who.direction ? 1 : -1; hole(lamp, 40, 26); hole(lamp + way * 34, 44, 44); }
 			// Whatever stands in front of a window keeps its own shade.
-			const posts = fight.things.map((t) => ({ x: t.x, s: this.#sprites.still('things', this.#dressed?.layout.looks?.[t.kind] ?? t.kind, 'whole'), y: t.y })).filter(({ y, s }) => !!s && y + s.y < 40).map(({ x, s }) => [Math.round(x + s.x), s.image.width] as const);
+			const posts = [...fight.things, ...this.#stands()].map((t) => ({ x: t.x, s: this.#sprites.still('things', this.#dressed?.layout.looks?.[t.kind] ?? t.kind, 'whole'), y: t.y })).filter(({ y, s }) => !!s && y + s.y < 40 && y + s.y + s.image.height > 40).map(({ x, s }) => [Math.round(x + s.x), s.image.width] as const);
 			for (const [px, py, w, h] of panes) for (let from = px; from < px + w;) {
 				const post = posts.find(([left, wide]) => left < px + w && left + wide > from), to = post && post[0] > from ? post[0] : post ? from : px + w;
 				if (to > from) g.fillRect(from - cx, py - cy, to - from, h);

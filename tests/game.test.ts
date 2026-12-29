@@ -1678,27 +1678,29 @@ describe('station pages', () => {
 		await by(game, 'books');
 		expect(game.near).toBe('Books');
 		game.use();
-		expect(game.shelf).toEqual([{ id: next.id, name: next.name }]);
+		expect(game.shelf.map((s) => s.id)).toEqual(stations.map((s) => s.id).filter((id) => id === HOME || id === next.id));
 		game.open(next.id);
 		expect(game.page).toMatchObject({ name: next.name, shelved: true });
 		game.putBack();
 		expect(game.screen).toBe('books');
-		game.resume();
-		await by(game, 'read');
-		game.use();
-		expect(game.page).toMatchObject({ name: stations[at]!.name, shelved: false });
-		// What's in the room is what she's holding.
-		expect(peek(game).fight!.things.map((t) => t.kind)).toContain(game.page!.on);
-		game.resume();
+		// Home's own is there too, before she's read it.
+		game.open(HOME);
+		expect(game.page).toMatchObject({ name: stations[at]!.name, shelved: true });
 		game.browse();
 		expect(game.shelf.map((s) => s.id)).toEqual(stations.map((s) => s.id).filter((id) => id === HOME || id === next.id));
 	});
-	test('a shelf with nothing on it says so', async () => {
+	test('the shelf at home has home\'s own book on it from the first night', async () => {
 		const game = await open(EVENING);
 		game.begin();
 		game.browse();
-		expect(await reads('Between', game)).toContain('Nothing on the shelf yet.');
+		expect(game.shelf.map((s) => s.id)).toEqual([HOME]);
+		expect(saved() ?? []).toEqual([]);
+		game.open(HOME);
+		expect(saved()).toEqual([HOME]);
+		game.putBack();
+		expect(game.screen).toBe('books');
 	});
+
 });
 
 describe('past stations that are lit', () => {

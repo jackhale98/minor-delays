@@ -89,7 +89,7 @@ describe('things to bring home', () => {
 		expect(checkFight(here, { kinds: [], loads: [], alerts: [] }).join('\n')).toContain('no thing to bring home called "gone"');
 	});
 	test('all have a place at home', () => {
-		const { pieces, looks } = art.home.camp, used = new Set([...pieces, ...looks, ...Object.values(fightContent.rooms).flatMap((r) => r.things)].map((p) => p.has).concat(fightContent.rooms.home!.roams!.flatMap((r) => r.has)));
+		const { pieces, looks, stands } = art.home.camp, used = new Set([...pieces, ...looks, ...stands, ...Object.values(fightContent.rooms).flatMap((r) => r.things)].map((p) => p.has).concat(fightContent.rooms.home!.roams!.flatMap((r) => r.has)));
 		expect(Object.keys(fightContent.keeps).filter((id) => !used.has(id))).toEqual([]);
 	});
 	test('show up at home when she has them, and people when their stations are lit', () => {

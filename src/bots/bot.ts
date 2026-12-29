@@ -3,7 +3,7 @@ import { atPlatform, dashes } from '../rules/fight.ts';
 import { aloft, guarded } from '../rules/habits.ts';
 import { random } from '../rules/random.ts';
 import type { Boarding, Shift } from '../rules/shift.ts';
-import { inside, nearLine } from '../rules/surroundings.ts';
+import { edge, inside, nearLine, parted } from '../rules/surroundings.ts';
 
 const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -44,8 +44,10 @@ export class Bot {
 		const trails = !!content.weapons[run.weapon]!.moving?.some((part) => part.do === 'trail');
 		// With a trail to lay it keeps moving, but a person would also stand and shoot while there's something in range and room to.
 		const range = Math.max(0, ...(content.weapons[run.weapon]!.standing ?? []).map((part) => ('range' in part ? part.range : 0)));
-		const awake = f.growth.filter((e) => !e.asleep), reach = (e: Growth) => apart(e, p) - size(e.kind) + (e.asleep ? 60 : 0), near = f.growth.filter((e) => !above(e)).reduce<Growth | null>((best, e) => (!best || reach(e) < reach(best) ? e : best), null), close = near ? apart(near, p) : 999;
+		const awake = f.growth.filter((e) => !e.asleep), reach = (e: Growth) => apart(e, p) - size(e.kind) + (e.asleep ? 60 : 0), near = f.growth.filter((e) => !above(e) && !parted({ content, run, fight: f }, p, e)).reduce<Growth | null>((best, e) => (!best || reach(e) < reach(best) ? e : best), null), close = near ? apart(near, p) : 999;
 		const act: Input = { x: 0, y: 0 };
+		// The middle of what floor there is, in front of any walls.
+		const middle = (Math.max(f.top, ...f.things.flatMap((t) => (t.box ? [t.box[3]] : []))) + f.bottom) / 2;
 		let x = 0, y = 0;
 		const flee = (from: { x: number; y: number }, by: number) => { const d = apart(from, p) || 1; x += (p.x - from.x) / d * by; y += (p.y - from.y) / d * by; };
 		const sidestep = (o: { x: number; y: number }, vx: number, vy: number, by: number) => { const side = Math.sign((p.x - o.x) * vy - (p.y - o.y) * vx) || 1; x += vy * side * by; y -= vx * side * by; };
@@ -69,7 +71,7 @@ export class Bot {
 		const threat = (!boots && f.things.some((t) => t.live !== null && inside(t, p))) || f.wires.some((w) => Math.abs(p.x - w.tipX) < 20) || dropping;
 		if (this.skill >= 1 && run.health < run.full) { const heart = f.hearts.filter((h) => apart(h, p) < 110).sort((a, b) => apart(a, p) - apart(b, p))[0]; if (heart) { const d = apart(heart, p) || 1; x += (heart.x - p.x) / d * 26; y += (heart.y - p.y) / d * 26; } }
 		x += (f.width / 2 - p.x) * 0.12;
-		y += ((f.top + f.bottom) / 2 - p.y) * 0.4;
+		y += (middle - p.y) * 0.4;
 		const danger = Math.hypot(x, y);
 		if (f.braking > 0 && f.braking < 0.3) return act;
 		const roomy = f.kind === 'station' || f.kind === 'beyond';
@@ -97,12 +99,12 @@ export class Bot {
 		}
 		// Pushing at something solid gets it nowhere, so it steps back and out into the open, and tries the other side if that's no better.
 		if (this.#pushed > 10) {
-			const at = f.things.filter((t) => content.things[t.kind]!.solid).sort((a, b) => apart(a, p) - apart(b, p))[0];
+			const at = f.things.filter((t) => content.things[t.kind]!.solid).map((t) => edge(t, p)).sort((a, b) => apart(a, p) - apart(b, p))[0];
 			this.#side = this.#aside > 0 ? -this.#side : at && p.x < at.x ? -1 : 1;
 			this.#aside = 14;
 			this.#pushed = 0;
 		}
-		if (this.#aside-- > 0 && !threat) return { ...act, x: this.#side * 0.5, y: Math.sign((f.top + f.bottom) / 2 - p.y) * 0.85 };
+		if (this.#aside-- > 0 && !threat) return { ...act, x: this.#side * 0.5, y: Math.sign(middle - p.y) * 0.85 };
 		// In a station there's room to stand and pick things off. On a train the trail does more, as it burns what's spat at her.
 		const still = roomy;
 		const caught = trails ? f.growth.filter((e) => p.trail.some((t) => apart(t, e) < 12 + size(e.kind))).length : 0;
