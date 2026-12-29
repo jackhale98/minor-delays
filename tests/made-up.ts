@@ -13,10 +13,12 @@ import { lay } from '../src/rules/layout.ts';
 
 /** The line she rides, the one that crosses it, and home, where they meet. */
 export const RIDDEN = 'Mauve', OTHER = 'Teal', HOME = 'made-cross';
-/** Stations with something of their own: one with a tool to find at the end of the line, one with a place below, one with a room of its own, the other end, one with a place on the other line, and the end of its branch. */
+/** Stations with something of their own: one with a tool to find at the end of the line, one with a place below and everything there is to find in it, one with a room of its own, the other end, one with a place on the other line, and the end of its branch. */
 export const TOOL_AT = 'made-quay', BELOW = 'made-mill', ARENA = 'made-hill', FAR = 'made-end', ACROSS = 'made-fen', BRANCH = 'made-moor';
 /** The id of the new weapon, power, monster, twist, keep, tool and door, and of what there is to buy for the weapon. */
 export const MADE = 'made', PART = 'made-part';
+/** The tool that's down in the place, past what the other one opens. It opens the way on the other line. */
+export const DEEPER = 'made-deeper';
 
 type Stop = [id: string, minutes: number];
 /** A train each way every ten minutes on every branch. `runs` are the stops of each, by their places in the list. */
@@ -38,7 +40,7 @@ export function madeUp({ forks = false } = {}): { world: World; art: Art } {
 	const art = structuredClone(drawings), content = structuredClone(published.content), lines = structuredClone(published.lines), { rooms, enemies, things, tools, barriers, beyond } = content;
 	const first = (all: object, fits: (id: string) => unknown = () => true) => Object.keys(all).find(fits)!;
 	const copy = <T,>(all: Record<string, T>, of: string, more: Partial<T> = {}, id = MADE) => { all[id] = { ...structuredClone(all[of]!), ...more }; };
-	const was = lines.get(published.home.line)!, stretch = was.places[0]!, small = first(things, (id) => art.things[id]?.frames.whole && !things[id]!.solid && !things[id]!.wet);
+	const was = lines.get(published.home.line)!, stretch = was.places[0]!, kept = Object.values(content.keeps).find((k) => k.thing)!.thing!, dug = Object.values(tools).find((t) => t.from)!.thing!;
 
 	// Something to fight with, to pick, to buy, to fight and to bring home.
 	const weapon = first(content.weapons), twist = first(content.twists), monster = first(enemies, (id) => !enemies[id]!.hidden && enemies[id]!.found.car && enemies[id]!.found.beyond && wears(art.enemies[id]!));
@@ -50,20 +52,20 @@ export function madeUp({ forks = false } = {}): { world: World; art: Art } {
 	copy(art.enemies, monster);
 	copy(content.twists, twist);
 	copy(art.twists, twist);
-	copy(things, small);
-	copy(art.things, small);
+	copy(things, kept);
+	copy(art.things, kept);
 	content.keeps[MADE] = { name: 'the made thing', at: BELOW, thing: MADE };
 	for (const r of Object.values(rooms)) if (r.kind === 'home') r.things.push({ thing: MADE, x: 230, y: 160, has: MADE });
 
 	// A tool, and what it gets her past: a door, something on the floor and something in the air.
-	copy(things, small, {}, 'made-tool');
-	copy(art.things, small, {}, 'made-tool');
+	for (const id of ['made-tool', DEEPER]) { copy(things, dug, {}, id); copy(art.things, dug, {}, id); }
 	tools[MADE] = { name: 'Made tool', text: 'Gets you by.', gives: {}, thing: 'made-tool', from: TOOL_AT };
+	tools[DEEPER] = { name: 'Deeper tool', text: 'Gets you farther.', gives: {}, thing: DEEPER, from: BELOW };
 	copy(barriers, first(barriers, (id) => barriers[id]!.door && barriers[id]!.needs.length), { needs: [MADE] });
-	for (const [id, fills] of [['made-gap', 'floor'], ['made-smoke', 'air']] as const) {
+	for (const [id, fills, needs] of [['made-gap', 'floor', DEEPER], ['made-smoke', 'air', MADE]] as const) {
 		things[id] = { size: 30 };
 		art.things[id] = { notes: { fills: [fills] }, frames: { whole: { notes: {}, rows: ['kKk.', 'KkkK', '.kKk'] } } };
-		barriers[id] = { needs: [MADE], says: 'Not without something', fills: { thing: id, reach: 60 } };
+		barriers[id] = { needs: [needs], says: 'Not without something', fills: { thing: id, reach: 60 } };
 	}
 	// A place below a station on each line, out of rooms there are already, each with a boss of its own.
 	const there = Object.values(beyond).find((place) => place.boss)!, { theme } = there.recipe;
@@ -73,6 +75,10 @@ export function madeUp({ forks = false } = {}): { world: World; art: Art } {
 		copy(art.places[theme]!, there.boss!, {}, boss);
 		beyond[id] = { ...there, recipe, boss, ...lay(recipe, rooms) };
 	}
+
+	// Past the way that takes a tool, where nothing stands on it.
+	const lies = rooms[first(beyond[BELOW]!.rooms, (id) => rooms[id]!.fits === 'on' && rooms[id]!.lying?.length && !rooms[id]!.uses && beyond[ACROSS]!.rooms[id])]!, { x, y } = lies.lying![0]!;
+	lies.uses = [{ does: 'tool', x, y, reach: 24 }];
 
 	// A station that looks like nowhere else, and has a fight of its own in a wider room.
 	const usual = first(rooms, (id) => rooms[id]!.kind === 'station' && !rooms[id]!.hidden && !rooms[id]!.at), landmark = first(art.rooms, (id) => (art.rooms[id]!.station as Layout | undefined)?.width === rooms[usual]!.width);

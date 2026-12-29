@@ -1,13 +1,19 @@
+import { render } from 'svelte/server';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { type Art, checkArt, checkDoors, checkGrowth } from '../src/art/check.ts';
 import { contentProblems, published, ridden, type World } from '../src/content/index.ts';
 import { Scene } from '../src/drawing/scene.ts';
+import Between from '../src/play/Between.svelte';
 import { Game } from '../src/play/game.svelte.ts';
+import Hud from '../src/play/Hud.svelte';
+import WallMap from '../src/play/WallMap.svelte';
 import { goIn } from '../src/rules/beyond.ts';
 import { roomOf } from '../src/rules/cars.ts';
+import type { FightContent, Use } from '../src/rules/content.ts';
 import { enter, STEP } from '../src/rules/fight.ts';
+import { reach } from '../src/rules/layout.ts';
 import { Shift, type Start } from '../src/rules/shift.ts';
-import { ACROSS, ARENA, BELOW, bigger, BRANCH, FAR, HOME, MADE, madeUp, OTHER, PART, RIDDEN, TOOL_AT } from './made-up.ts';
+import { ACROSS, ARENA, BELOW, bigger, BRANCH, DEEPER, FAR, HOME, MADE, madeUp, OTHER, PART, RIDDEN, TOOL_AT } from './made-up.ts';
 import { board, put, STILL } from './rules.ts';
 
 // Whether the pieces still to come will fit: a game with a second line and one more of everything, in made-up.ts, is checked, played and
@@ -34,7 +40,7 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 /** What a trip along one of the lines starts from, with the new weapon, tool and everything else in hand. */
-const from = (id: string, w: World = world): Start => { const { line, places } = w.lines.get(id)!, stations = line.stations.map((s) => s.id); return { seed: 1, weapon: MADE, kind: 'day', line: id, stations, minutes: line.minutes, places, home: HOME, lit: stations, has: [MADE], owns: [MADE, PART], tools: [MADE], tool: MADE }; };
+const from = (id: string, w: World = world): Start => { const { line, places } = w.lines.get(id)!, stations = line.stations.map((s) => s.id); return { seed: 1, weapon: MADE, kind: 'day', line: id, stations, minutes: line.minutes, places, home: HOME, lit: stations, has: [MADE], owns: [MADE, PART], tools: [MADE, DEEPER], tool: MADE }; };
 const set = (id: string, more: Partial<Start> = {}, w = world) => Shift.start(w.content, { ...from(id, w), ...more });
 
 describe('one more of everything', () => {
@@ -47,6 +53,48 @@ describe('one more of everything', () => {
 	test('a station with a room of its own is the only one that gets it', () => {
 		const rooms = from(RIDDEN).stations.filter((id) => id !== HOME).map((id) => { const s = set(RIDDEN, { lit: [HOME] }); Object.assign(s.run, { at: s.run.stations.indexOf(id), phase: 'fork' }); s.getOff(); return [id, s.run.fight!.room]; });
 		expect(rooms.filter(([, room]) => content.rooms[room!]!.at)).toEqual([[ARENA, 'made-arena']]);
+	});
+
+	describe('once a station has somewhere to explore, everything to find there is part of it', () => {
+		const place = content.beyond[BELOW]!, page = world.lines.get(RIDDEN)!.places[0]!.madeOf.page!, ALL: [Use['does'], string][] = [['read', page], ['take', MADE], ['tool', DEEPER]];
+		/** On its lit platform with only the tool that's somewhere else. */
+		const up = () => { const s = set(RIDDEN, { has: [], tools: [MADE] }); Object.assign(s.run, { at: s.run.stations.indexOf(BELOW), phase: 'fork' }); s.getOff(); return s; };
+		const offered = (s: Shift) => content.rooms[s.run.fight!.room]!.uses?.flatMap((u) => { Object.assign(s.run.fight!.player, { x: u.x, y: u.y }); return s.near?.does ?? []; }) ?? [];
+		const wrong = (change: (c: FightContent) => void) => { const c = structuredClone(content); change(c); return contentProblems({ ...world, content: c }).join('\n'); };
+		const own = (c: FightContent, change: (uses: Use[]) => Use[]) => { const top = Object.values(c.rooms).find((r) => r.kind === 'stop' && !r.hidden)!; c.rooms.own = { ...top, at: BELOW, things: top.things.filter((t) => !t.role), uses: change(top.uses!) }; };
+
+		test('none of it is left on the platform', () => {
+			const s = up(), there = offered(s);
+			expect(there).toContain('down');
+			for (const [does, thing] of ALL) expect([does, there.includes(does), s.run.fight!.things.some((t) => t.kind === thing)]).toEqual([does, false, false]);
+			expect(s.hides).toBe(true);
+		});
+		test('she can get to all of it with what she can have by then, and it\'s hers', () => {
+			const s = up(), found: string[] = [];
+			s.run.beyond = { place: BELOW, seconds: 0, taken: [], rooms: {} };
+			for (const room of reach(place, content.barriers, s.run.tools)) {
+				goIn(content, s.run, room, null);
+				Object.assign(s.run.fight!, { growth: [], coming: [] });
+				for (const does of offered(s)) if (does === 'read') found.push(does); else if (does === 'take' || does === 'tool') { const u = content.rooms[room]!.uses!.find((u) => u.does === does)!; Object.assign(s.run.fight!.player, { x: u.x, y: u.y }); found.push((does === 'take' ? s.take() : s.takeTool())!); }
+			}
+			expect(found.sort()).toEqual(['read', MADE, DEEPER].sort());
+		});
+		test('two tools can\'t be locked behind each other, nor one behind itself', () => {
+			expect(wrong((c) => { c.tools[MADE]!.from = ACROSS; })).toContain(`beyond/${BELOW}: she could never get to ${DEEPER},`);
+			expect(wrong((c) => { c.barriers['made-smoke']!.needs = [DEEPER]; })).toContain(`beyond/${BELOW}: she could never get to ${DEEPER},`);
+		});
+		test('one that\'s retired leaves room for another', () => {
+			const more = (hidden: boolean) => wrong((c) => { c.tools.old = { ...c.tools[MADE]!, hidden }; });
+			expect(more(false)).toContain('only room for one');
+			expect(more(true)).toBe('');
+		});
+		test('a platform that still has something to collect is reported', () => {
+			const spots = ALL.map(([does]) => does), without = (...gone: string[]) => (uses: Use[]) => uses.filter((u) => !gone.includes(u.does));
+			expect(wrong((c) => own(c, without(...spots)))).toBe('');
+			for (const does of spots) expect(wrong((c) => own(c, without(...spots.filter((s) => s !== does)))), does).toContain(`everything to find at ${BELOW} is in the place below it`);
+			expect(wrong((c) => { own(c, without(...spots)); c.rooms.own!.things.push({ thing: DEEPER, x: 200, y: 150 }); })).toContain('still has something to collect');
+			expect(wrong((c) => own(c, without(...spots, 'down')))).toContain('needs exactly one spot for down');
+		});
 	});
 
 	describe.each(sizes)('with its drawings %s', (_, drawings) => {
@@ -94,8 +142,19 @@ describe('one more of everything', () => {
 			const open = async () => { const game = new Game(world, drawings); game.start(canvas(), true); game.resize(1136, 520, { left: 0, right: 0, top: 0, buttons: 0 }); await wait(1.5); return game; };
 			const calm = (game: Game) => { game.run!.health = game.run!.full; Object.assign(game.run!.fight!, { growth: [], coming: [], nextWave: 1e6, jolt: null }); };
 			const by = async (game: Game, does: string) => { const { player, room } = game.run!.fight!, use = content.rooms[room]!.uses!.find((u) => u.does === does)!; Object.assign(player, { x: use.x, y: use.y + 6 }); await wait(0.2); };
+			const reads = (view: typeof Hud) => render(view, { props: { game } }).body.replace(/<!--[^]*?-->|<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 			let game = await open();
 			expect([game.homeName, game.run!.fight!.kind]).toEqual(['Cross', 'home']);
+			await until(() => game.board.length > 1, 5);
+			expect(reads(Hud)).toContain('Quay');
+			await by(game, 'map'); game.use(); await wait(0.5);
+			expect(reads(WallMap)).toContain('Cross');
+			game.look(() => game.map.choose(BELOW));
+			expect(reads(WallMap)).toContain('Mill');
+			game.map.open(); await wait(0.5); game.resume(); await wait(0.5);
+			await by(game, 'weapons'); game.use(); await wait(0.5);
+			expect(reads(Between)).toContain('Made weapon');
+			game.resume(); await wait(0.5);
 			game.run!.skips = 3;
 			await until(() => game.skippable.some((t) => t.to === 'Quay'), 5);
 			game.skip(); await wait(1); game.skipTo(game.skippable.find((t) => t.to === 'Quay')!.trip);
@@ -107,8 +166,10 @@ describe('one more of everything', () => {
 			calm(game);
 			game.run!.fight!.left = 0.1;
 			await until(() => game.screen === 'choose', 15);
+			reads(Between);
 			await wait(0.5); game.choose(game.offers[0]!);
 			await until(() => game.screen === 'fork', 5);
+			expect(reads(Between)).toContain('Mill');
 			await wait(0.5); game.getOff();
 			expect([game.here, game.run!.fight!.kind]).toEqual(['Mill', 'station']);
 			calm(game);

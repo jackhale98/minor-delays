@@ -255,7 +255,9 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		}
 		if (stops && r.doors?.length !== 2) say(`rooms/${id}: a ${r.kind} needs two doors, one into each car.`);
 		if (r.kind === 'home' || r.kind === 'stop') {
-			const does: readonly string[] = USES[r.kind];
+			// Once a station has a place to explore, everything to find there is down in it.
+			const below = r.at !== undefined && Object.hasOwn(c.beyond, r.at), does: readonly string[] = below ? ['camp', 'down'] : USES[r.kind], found = [...Object.values(c.keeps), ...Object.values(c.tools)].map((k) => k.thing);
+			if (below && (r.uses?.some((u) => ['read', 'take', 'tool'].includes(u.does)) || r.things.some((t) => t.role === 'page' || (t.thing && found.includes(t.thing))))) say(`rooms/${id}: everything to find at ${r.at} is in the place below it, and this platform still has something to collect.`);
 			for (const d of does) if (r.uses?.filter((u) => u.does === d).length !== 1) say(`rooms/${id}: a ${r.kind} needs exactly one spot for ${d}.`);
 			for (const u of r.uses ?? []) if (!does.includes(u.does)) say(`rooms/${id}: a ${r.kind} has no use for ${u.does}.`);
 			if (r.kind === 'home') for (const p of Object.values(c.rooms)) if (p.kind === 'platform' && (['width', 'top', 'bottom'] as const).some((k) => p[k] !== r[k])) say(`rooms/${id}: it has to be the size of the platform, because the switch swaps them under her feet.`);

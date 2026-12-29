@@ -567,7 +567,7 @@ New content is added on the left, and the rules stay put.
 | A note on the map | One data file and its drawing | The map, up close, and that station's card |
 | A city | Its feed, its lines and its timetable | The same game |
 
-**Every station works before it's special.** A station with no folder of its own uses its line's standard one, with its real name, passport picture and book page. So a whole line can open early, and stations grow in three steps: standard, then one landmark feature, then a full arena. A room with a station's id as its `at` is only ever used there.
+**Every station works before it's special.** A station with no folder of its own uses its line's standard one, with its real name, passport picture and book page. So a whole line can open early, and stations grow in three steps: standard, then one landmark feature, then a full arena. A room with a station's id as its `at` is only ever used there. Once a station has a place to explore, everything to find there is down in it, and nothing's left on the platform. The checks see to that.
 
 **Weapons are built from shared parts**, such as "when you stop", "leaves a trail" or "hits everything nearby". A new idea adds a part, and every later weapon can use it.
 

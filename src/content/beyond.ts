@@ -8,8 +8,12 @@ const SAYS = 26;
 /** What is wrong with the places off the stations, with what opens them, and with rooms made for one station. `stations` are all the ones there are. */
 export function checkBeyond(c: FightContent, stations: readonly string[]): string[] {
 	const problems: string[] = [], say = (text: string) => void problems.push(text);
-	/** The tools there's a way to get. */
-	const tools = Object.keys(c.tools).filter((id) => c.tools[id]!.from && !c.tools[id]!.hidden);
+	/** The tools that are lying somewhere, and those she can get to in some order, starting with none. One that's down in a place takes whatever's needed to reach its room. */
+	const tools = Object.keys(c.tools).filter((id) => c.tools[id]!.from && !c.tools[id]!.hidden), got: string[] = [];
+	for (let was = -1; was < got.length;) {
+		was = got.length;
+		for (const id of tools) { const place = c.beyond[c.tools[id]!.from!]; if (!got.includes(id) && (!place || [...reach(place, c.barriers, got)].some((r) => c.rooms[r]?.uses?.some((u) => u.does === 'tool')))) got.push(id); }
+	}
 	const known = (all: object, id: string | undefined, where: string, what: string): boolean => { const ok = id === undefined || Object.hasOwn(all, id); if (!ok) say(`${where}: there's no ${what} called "${id}".`); return ok; };
 
 	for (const [id, t] of Object.entries(c.tools)) {
@@ -18,7 +22,7 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 		if (t.from !== undefined && !t.thing) say(`tools/${id}: it's lying somewhere, so it needs a "thing" to look like.`);
 		if (t.thing && Object.hasOwn(c.things, t.thing) && !c.things[t.thing]!.solid) say(`tools/${id}: it lies in a case that stands on the floor, so things/${t.thing} has to be "solid".`);
 		if (t.from !== undefined && !stations.includes(t.from)) say(`tools/${id}: there's no station called "${t.from}".`);
-		if (t.from !== undefined && Object.entries(c.tools).some(([other, o]) => other !== id && o.from === t.from)) say(`tools/${id}: there's another tool at ${t.from}, and only room for one.`);
+		if (tools.includes(id) && tools.some((other) => other !== id && c.tools[other]!.from === t.from)) say(`tools/${id}: there's another tool at ${t.from}, and only room for one.`);
 	}
 	for (const [id, b] of Object.entries(c.barriers)) {
 		for (const need of b.needs) known(c.tools, need, `barriers/${id}`, 'tool');
@@ -75,7 +79,7 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 			if (!isBoss(c, place.boss)) say(`${where}: ${place.boss} isn't a boss.`);
 			for (const r of ends) if (!c.rooms[r]!.lair) say(`${where}: its boss has nowhere to be. ${r} needs a "lair".`);
 		}
-		const all = reach(place, c.barriers, tools);
+		const all = reach(place, c.barriers, got);
 		for (const r of ids) if (!all.has(r)) say(`${where}: she could never get to ${r}, with every tool there's a way to get.`);
 		// What's to be read and taken home at a station is in the place below it, once there is one.
 		const spots = (does: Use['does']) => ids.filter((r) => c.rooms[r]!.uses?.some((u) => u.does === does)), dry = reach(place, c.barriers, []), pages = spots('read'), keep = Object.keys(c.keeps).find((k) => c.keeps[k]!.at === id && !c.keeps[k]!.hidden);
@@ -83,6 +87,7 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 		else if (!dry.has(pages[0]!)) say(`${where}: the station's page is in ${pages[0]}, which takes a tool to get to.`);
 		const [found] = tools.filter((t) => c.tools[t]!.from === id), lies = spots('tool');
 		if (found && lies.length !== 1) say(`${where}: ${found} is down there, so exactly one of its rooms needs a "tool" spot, and ${lies.length} have one.`);
+		else if (found && !got.includes(found)) say(`${where}: she could never get to ${found}, because it's behind something it opens, or another tool she'd need it for.`);
 		// There'd be nothing to come back for.
 		if (found && ids.some((r) => WAYS.some((way) => c.barriers[place.rooms[r]![way]?.by ?? '']?.needs.includes(found)))) say(`${where}: ${found} is found here, so nothing here can need it.`);
 		if (keep && spots('take').length !== 1) say(`${where}: ${c.keeps[keep]!.name} is down there, so exactly one of its rooms needs a "take" spot, and ${spots('take').length} have one.`);
