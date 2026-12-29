@@ -13,6 +13,9 @@ import { STEP } from '../src/rules/fight.ts';
 import type { Input } from '../src/rules/state.ts';
 import { board, COIL, empty, f, line, put, RIVET, start, stations } from './rules.ts';
 
+/** A canvas nobody looks at. */
+const page = () => ({ width: 0, height: 0, getContext: () => ({ createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {} }) });
+
 describe('the art', () => {
 	test('there\'s nothing wrong with it', () => expect(checkArt(art, fightContent)).toEqual([]));
 	test('what\'s missing or misdrawn is said', () => {
@@ -90,8 +93,9 @@ describe('the art', () => {
 	});
 	test('an outline goes once round what\'s drawn, and later layers cover earlier ones', () => {
 		const p = stack([{ rows: ['aa'], x: 0, y: 0 }, { rows: ['b'], x: 1, y: 0 }], 'k');
-		expect([p.at.get('0,0'), p.at.get('1,0'), p.at.size]).toEqual(['a', 'b', 8]);
-		expect(p).toMatchObject({ x: -1, y: -1, width: 4, height: 3 });
+		expect(p).toEqual({ x: -1, y: -1, width: 4, height: 3, at: ['', 'k', 'k', '', 'k', 'a', 'b', 'k', '', 'k', 'k', ''] });
+		expect(stack([{ rows: ['...', '..a', '...'], x: 5, y: 5 }])).toEqual({ x: 7, y: 6, width: 1, height: 1, at: ['a'] });
+		expect(stack([{ rows: ['..'], x: 3, y: 3 }], 'k')).toEqual({ x: 0, y: 0, width: 0, height: 0, at: [] });
 	});
 });
 
@@ -188,7 +192,7 @@ describe('which frame she\'s in', () => {
 		expect(go(STEP / 2).frames[0]).toBe('raise');
 	});
 	test('a frame can have its own drawing of the lantern', () => {
-		vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => ({ fillRect() {} }) }) });
+		vi.stubGlobal('document', { createElement: page });
 		const own = structuredClone(art), pose = { frames: ['thrown'], left: false, light: 'low', flash: false } as const, wide = () => new Sprites(own).person('track-walker', RIVET, { ...pose, frames: ['thrown'] }).image.width;
 		own.tools.lantern!.frames.long = { rows: ['k'.repeat(90)], notes: {} };
 		expect(wide()).toBeLessThan(60);
@@ -258,7 +262,7 @@ describe('a tool and something for home', () => {
 		expect(lamp.every((r) => lamp.filter((o) => o.at >= r.at && o.at < r.at + 1).length < 3)).toBe(true);
 	});
 	test('every tool lies in the same case', () => {
-		vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect() {} }) }) });
+		vi.stubGlobal('document', { createElement: page });
 		const own = structuredClone(art), sprites = new Sprites(own), { back, front } = own.tools.case!.frames, [tool] = Object.values(fightContent.tools).flatMap((t) => t.thing ?? []), size = (s: { image: { width: number; height: number }; x: number; y: number }) => [s.image.width, s.image.height, s.x, s.y];
 		own.things.key = { notes: {}, frames: { whole: { rows: ['g'.repeat(20), 'g'.repeat(20)], notes: {} } } };
 		expect(size(sprites.cased(tool!, false))).toEqual([26, back!.rows.length + front!.rows.length, -13, 1 - back!.rows.length - front!.rows.length]);

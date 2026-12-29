@@ -37,13 +37,12 @@ export function wear(kind: Sheet, shell: Sheet, { tone, twist }: { tone?: Record
 		}
 		layers.push({ rows: front, x: 0, y: rows.length - front.length });
 		// It stands on the middle of its bottom row, so what sticks out at one side is matched at the other.
-		const { at } = stack(layers), spots = [...at.keys()].map((k) => k.split(',').map(Number) as [number, number]), wide = rows[0]!.length;
-		const side = Math.max(0, ...spots.map(([x]) => Math.max(-x, x - wide + 1))), up = Math.max(0, ...spots.map(([, y]) => -y));
-		if (spots.some(([, y]) => y >= rows.length)) throw new Error(`Its shell goes through the floor in [${name}]`);
+		const { x, y, width, height, at } = stack(layers), wide = rows[0]!.length, side = Math.max(0, -x, x + width - wide), up = Math.max(0, -y);
+		if (y + height > rows.length) throw new Error(`Its shell goes through the floor in [${name}]`);
 		const cord = numbers(notes.cord);
 		out.frames[name] = {
 			notes: cord.length ? { cord: [cord[0]! + side, cord[1]! + up] } : {},
-			rows: Array.from({ length: rows.length + up }, (_, j) => Array.from({ length: wide + side * 2 }, (_, i) => at.get(`${i - side},${j - up}`) ?? '.').join(''))
+			rows: Array.from({ length: rows.length + up }, (_, j) => Array.from({ length: wide + side * 2 }, (_, i) => (i - side >= x && i - side < x + width && at[(j - up - y) * width + i - side - x]) || '.').join(''))
 		};
 	}
 	return out;

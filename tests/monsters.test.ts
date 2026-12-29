@@ -9,7 +9,7 @@ import { placeAt } from '../src/rules/track.ts';
 import { places, stations } from './rules.ts';
 
 /** What ends up on screen: every pixel, from the spot it stands on, with its outline. */
-const seen = (rows: string[]) => [...stack([{ rows, x: -Math.floor(rows[0]!.length / 2), y: -rows.length }], 'k').at].map(([k, c]) => k + c).sort().join();
+const seen = (rows: string[]) => JSON.stringify(stack([{ rows, x: -Math.floor(rows[0]!.length / 2), y: -rows.length }], 'k'));
 const dressers = Object.keys(art.enemies).filter((id) => wears(art.enemies[id]!)), byLine = (): Record<string, Place[]> => structuredClone(Object.fromEntries([...lines].map(([id, l]) => [id, l.places])));
 /** Every creature in every shell that fits it. */
 const fits = dressers.flatMap((kind) => Object.keys(art.shells).filter((shell) => !misfits(art.enemies[kind]!, art.shells[shell]!).length).map((shell) => [kind, shell] as const));

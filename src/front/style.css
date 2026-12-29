@@ -65,12 +65,16 @@ footer{position:fixed;left:0;right:0;bottom:0;padding:0 calc(var(--px)*3 + 4px +
 .ads{display:flex;flex-wrap:wrap;gap:calc(var(--px)*24);padding:calc(var(--px)*24) calc(var(--px)*4 + var(--right)) calc(var(--px)*48 + var(--foot) + var(--bottom)) calc(var(--px)*4 + var(--left));background:var(--j)}
 .ads img{width:auto;height:calc(var(--px)*52);outline:var(--px) solid var(--k)}
 
-/* Under way: the page scrolls and the train goes past. */
-.riding main{height:calc(100lvh + var(--travel,0px))}
+/* Under way: the page scrolls and the train goes past. It's laid out from the start, and the still picture stays up until the train moves. */
+.riding main{height:calc(100lvh + var(--travel,var(--px)*1076))}
+@media (orientation:landscape){.riding main{height:calc(100lvh + var(--travel,var(--px)*993))}}
 .riding .stage{position:sticky;top:0;height:100lvh}
-.riding .train{background:none}
-.riding .rail{overflow:hidden;background:var(--j)}
-.riding .inside,.riding .over{display:block}
+.riding .train{height:100lvh}
+.moving .train{background:none}
+.riding .rail{overflow:hidden}
+.moving .rail{background:var(--j)}
+.riding .inside,.riding .over{display:block;visibility:hidden}
+.moving .inside,.moving .over{visibility:visible}
 /* The train is one picture with the ads in it. These are where it gets them from, and what a screen reader reads. */
 .riding .ads{display:block;position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
 /* A sideways swipe walks her too, and that's the script's to do. Up and down stay the browser's, so it never waits for anything. */

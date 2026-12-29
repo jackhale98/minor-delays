@@ -53,18 +53,20 @@ export function note(notes: Notes, name: string, or: number, place = 0): number 
 }
 
 export interface Layer { rows: string[]; x: number; y: number }
-/** Pixels by place, as one flat picture. Later layers cover earlier ones. */
-export interface Picture { x: number; y: number; width: number; height: number; at: Map<string, string> }
+/** One flat picture, as big as what's drawn in it. `at` has its letters a row at a time, with nothing where it's empty. */
+export interface Picture { x: number; y: number; width: number; height: number; at: string[] }
 
-/** Puts grids on top of each other. `outline` is the letter for a one-pixel line around the lot. */
+/** Puts grids on top of each other, later ones over earlier ones. `outline` is the letter for a one-pixel line around the lot. */
 export function stack(layers: Layer[], outline?: string): Picture {
-	const at = new Map<string, string>();
-	for (const { rows, x, y } of layers) rows.forEach((row, j) => [...row].forEach((letter, i) => { if (letter !== '.') at.set(`${x + i},${y + j}`, letter); }));
-	const drawn = [...at.keys()].map((k) => k.split(',').map(Number) as [number, number]), filled = [...drawn];
-	if (outline) for (const [x, y] of drawn) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-		const k = `${x + i},${y + j}`;
-		if (!at.has(k)) { at.set(k, outline); filled.push([x + i, y + j]); }
-	}
-	const xs = filled.map(([x]) => x), ys = filled.map(([, y]) => y), left = Math.min(...xs), top = Math.min(...ys);
-	return filled.length ? { x: left, y: top, width: Math.max(...xs) - left + 1, height: Math.max(...ys) - top + 1, at } : { x: 0, y: 0, width: 0, height: 0, at };
+	// Room for all of it and a line round it, and then only as much as has anything in it.
+	const x = Math.min(...layers.map((l) => l.x)) - 1, y = Math.min(...layers.map((l) => l.y)) - 1, wide = Math.max(...layers.map((l) => l.x + Math.max(0, ...l.rows.map((r) => r.length)))) + 1 - x, high = Math.max(...layers.map((l) => l.y + l.rows.length)) + 1 - y;
+	const all = Array<string>(Math.max(0, wide * high) || 0).fill('');
+	for (const l of layers) l.rows.forEach((row, j) => { for (let i = 0, k = (l.y + j - y) * wide + l.x - x; i < row.length; i++, k++) if (row[i] !== '.') all[k] = row[i]!; });
+	if (outline) { const drawn = all.flatMap((letter, k) => (letter ? [k] : [])); for (const k of drawn) for (const next of [k + 1, k - 1, k + wide, k - wide]) all[next] ||= outline; }
+	let left = wide, right = -1, top = high, low = -1;
+	all.forEach((letter, k) => { if (letter) { const i = k % wide, j = (k - i) / wide; left = Math.min(left, i); right = Math.max(right, i); top = Math.min(top, j); low = Math.max(low, j); } });
+	if (right < 0) return { x: 0, y: 0, width: 0, height: 0, at: [] };
+	const width = right - left + 1, at: string[] = [];
+	for (let j = top; j <= low; j++) at.push(...all.slice(j * wide + left, j * wide + left + width));
+	return { x: x + left, y: y + top, width, height: low - top + 1, at };
 }

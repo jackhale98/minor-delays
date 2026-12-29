@@ -45,20 +45,29 @@ export function aboard() {
 }
 
 /** Draws the train, dark or lit. */
-export function shows(canvas: HTMLCanvasElement, bright: boolean): Scene {
-	const scene = new Scene(canvas, art, content);
+export function shows(canvas: HTMLCanvasElement, bright: boolean, like?: Scene): Scene {
+	const scene = new Scene(canvas, art, content, false, like?.sprites);
 	scene.dress = () => ({ sheet: art.places['blue-car']!, shades: art.shades, layout, bright });
 	return scene;
 }
 
-/** Sets off. `sign` is what's on the sign now, so the car can brake when the real train does. */
-export function ride(sign: () => Sign | null): void {
+/** Lets the page get on with anything else it has to do, such as scrolling. */
+const breathe = () => new Promise<void>((done) => { const { port1, port2 } = new MessageChannel(); port1.onmessage = () => { port1.close(); done(); }; port2.postMessage(0); });
+/** How long it can spend on drawings nobody's seen yet: at a time before it sets off, and in each frame after. In milliseconds. */
+const SPELL = { before: 6, after: 1.5 };
+/** How many of them it makes first. That's about what the first few seconds take. */
+const FIRST = 60;
+
+/** Gets everything ready behind the still picture and then sets off. `sign` is what's on the sign now, so the car can brake when the real train does. */
+export async function ride(sign: () => Sign | null): Promise<void> {
 	const $ = <E extends HTMLElement>(q: string) => document.querySelector<E>(q)!;
 	const root = document.documentElement, stage = $('.stage'), over = $<HTMLCanvasElement>('.over'), canvas = $<HTMLCanvasElement>('.inside'), header = $('header'), push = $('.push'), fine = $('.fine'), hint = $('.hint'), ads = [...$('.ads').children] as HTMLImageElement[];
 	const upright = matchMedia('(orientation:portrait)'), widths = ads.map((ad) => Number(ad.getAttribute('width')));
 	const { run, shift, sim, nest } = aboard(), { fight } = sim, me = fight.player, here = { name: '', color: line.color };
-	const show = (bright: boolean) => shows(canvas, bright);
-	let scene = show(false), lit = false;
+	// The car with its lights on is ready from the start too, or the page would stop for it as she turned back.
+	const dark = shows(canvas, false), bright = shows(canvas, true, dark);
+	let scene = dark, lit = false;
+	for (const each of [dark, bright]) { await breathe(); each.ready(run, here); }
 
 	let px = 2, columns = 195, rows = 180, from = FROM.tall, at = WHERE.tall, clear = { right: 0, low: 200 }, beside = false, seen = '';
 	/** What the stylesheet made of this screen. The size of a game pixel is its choice, so nothing moves when this starts. */
@@ -91,9 +100,13 @@ export function ride(sign: () => Sign | null): void {
 		size();
 		const to = marks()[i - 1]! + part * (marks()[i]! - marks()[i - 1]!);
 		scrollTo(0, (to - from) * px * PACE);
+		behind = 0;
 		me.x = reach(scrollY);
 	});
-	const along = () => (reach(scrollY) - from) / (TO - from), left = () => camera(me.x, WIDE, columns);
+	/** How far the page had gone before the train was ready. She catches up over the next second or so. */
+	let behind = 0;
+	const scrolled = () => scrollY - behind;
+	const along = () => (reach(scrolled()) - from) / (TO - from), left = () => camera(me.x, WIDE, columns);
 
 	/** When each ad's lamp came on, or null if it's dark. */
 	const since: (number | null)[] = ads.map(() => null);
@@ -122,7 +135,7 @@ export function ride(sign: () => Sign | null): void {
 		fight.happened.push({ type: 'lit', x: me.x, y: me.y });
 		Object.assign(fight, { growth: [], spits: [], coming: [] });
 		scene.step(run, here);
-		scene = show(true);
+		scene = bright;
 		size();
 	}
 
@@ -186,9 +199,14 @@ export function ride(sign: () => Sign | null): void {
 		scene.step(run, here);
 	}
 	// It's well under way before anyone sees it.
-	Object.assign(me, { x: reach(scrollY), y: PATH, face: 1 });
+	Object.assign(me, { x: reach(0), y: PATH, face: 1 });
 	for (const [kind, x, y] of [['crawler', 62, 92], ['crawler', 78, 126], ['lamp-eater', 74, 84], ['crawler', 98, 108]] as const) spawn(sim, kind, me.x + x, y, { face: -1 });
-	for (let i = 0; i < 50; i++) rules(0);
+	for (let i = 0; i < 50; i++) { rules(0); if (i % 5 === 4) await breathe(); }
+	let rest: Generator<void> | null = scene.everyone(run);
+	/** Makes a few more drawings, for this long or this many. */
+	const draws = (ms: number, most = Infinity): number => { let n = 0; for (const from = performance.now(); rest && n < most && performance.now() - from < ms; n++) if (rest.next().done) rest = null; return n; };
+	for (let n = 0; rest && n < FIRST; n += draws(SPELL.before, FIRST - n)) await breathe();
+	behind = scrollY;
 
 	let walked = false, wide = 0;
 	function hints(t: number): void {
@@ -210,7 +228,8 @@ export function ride(sign: () => Sign | null): void {
 	/** How far she's gone since the rules last moved on. */
 	let gait = 0, aside = '';
 	function tick(steps: number, dt: number): void {
-		const was = me.x, moved = reach(scrollY) - was;
+		if (behind && Math.abs(behind *= Math.exp(-dt * 5)) < 1) behind = 0;
+		const was = me.x, moved = reach(scrolled()) - was;
 		// A fast screen has frames with nothing new in them.
 		if (!steps && !moved && dt) return;
 		gait += moved;
@@ -255,9 +274,13 @@ export function ride(sign: () => Sign | null): void {
 		over60 -= steps;
 		coast(dt);
 		tick(steps, dt);
+		// One at a time while the page is moving, and as many as there's time for when it isn't.
+		draws(SPELL.after, still ? Infinity : 1);
 		requestAnimationFrame(go);
 	};
 	tick(0, 0);
+	root.classList.add('moving');
+	last = performance.now();
 	requestAnimationFrame(go);
 
 	// The car goes sideways, so a sideways swipe and the arrow keys walk her too. The stylesheet leaves sideways swipes to this, so the
