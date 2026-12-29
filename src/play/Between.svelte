@@ -109,6 +109,11 @@
 			<!-- Walk is second, clear of the thumb that was steering her there. -->
 			<div class="row"><button class="go alt" onclick={() => game.resume()}>Stay</button><button class="go" onclick={() => game.setOff()}>Walk</button></div>
 		</section>
+	{:else if game.screen === 'bus'}
+		<section>
+			<h2>Shuttle bus</h2>
+			<div class="row"><button class="go alt" onclick={() => game.resume()}>Stay</button>{#each game.buses as { way, to, homeward } (way)}<button class="go" onclick={() => game.catch(way)}>{to}{#if homeward} <Dots rows={KETTLE} label="Toward home" />{/if}</button>{/each}</div>
+		</section>
 	{:else if game.screen === 'camp'}
 		<section>
 			<h2>Camp</h2>

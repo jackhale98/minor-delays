@@ -24,9 +24,9 @@ export function stationsFor(content: FightContent, lines: Lines, home: string, r
 	if (r.kind === 'home' || r.kind === 'platform' || overrun(content, room)) return [];
 	if (r.kind === 'beyond') { const places = all.filter((s) => content.beyond[s.id]), its = places.filter((s) => content.beyond[s.id]!.rooms[room]); const like = places.filter((s) => Object.keys(content.beyond[s.id]!.rooms).some((id) => content.rooms[id]!.theme === r.theme)); return its.length ? its : like.length ? like : places; }
 	if (r.at) return all.filter((s) => s.id === r.at);
-	// A car or a tunnel is on the way from one to the next, so it can't be at the last.
+	// A car, a tunnel or a bus is on the way from one to the next, so it can't be at the last.
 	const last = new Set([...lines.values()].map(({ line }) => line.stations.at(-1)!.id));
-	return all.filter((s) => (r.kind === 'car' || r.kind === 'tunnel' ? !last.has(s.id) : s.id !== home));
+	return all.filter((s) => (r.kind === 'car' || r.kind === 'tunnel' || r.kind === 'bus' ? !last.has(s.id) : s.id !== home));
 }
 /** Every room there's a way to look at, by what kind it is. */
 export function roomsIn(content: FightContent, lines: Lines, home: string): { kind: string; rooms: { id: string; name: string }[] }[] {
@@ -74,6 +74,14 @@ export function stage(all: FightContent, from: Omit<Start, 'line' | 'home'>, hom
 		run.phase = 'boarding';
 		shift.board({ trip: 'look', service: 'look', direction: 1, to, load, loads: Array<string>(6).fill(load), cars: [] }, 120);
 		enter(content, run, look.room, look.at, { length: FOREVER, left: FOREVER, nextWave: 1.2, load: content.shifts.loads[load]!.growth });
+	} else if (kind === 'bus') {
+		// Up the stairs from the platform, on a line that's all buses.
+		run.buses = [[]];
+		if (look.at !== home.station) { run.lit.push(look.at); run.phase = 'fork'; shift.getOff(); }
+		const { x, y } = content.rooms[run.fight!.room]!.uses!.find((u) => u.does === 'bus')!;
+		Object.assign(run.fight!.player, { x, y });
+		shift.catch(1);
+		Object.assign(run.fight!, { length: FOREVER, left: FOREVER });
 	} else {
 		if (kind === 'stop') run.lit.push(look.at);
 		run.direction = 1;

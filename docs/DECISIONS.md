@@ -6,6 +6,8 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 | --- | --- | --- |
 | Dec 29, 2026 | She plants a foot to turn round, and digs a heel in to stop. Neither one slows her down | The owner asked for both after the new walk, saw them and said they can go in |
 | Dec 29, 2026 | She runs in eight drawings, leaning in, with both feet off the floor between steps | The owner said her walk needed work, saw the two side by side and picked this one. At her speed the old one looked like a stroll on ice |
+| Dec 29, 2026 | The shuttle bus is in the real game, drawings and all, whenever the MBTA says buses are replacing trains | The owner played it and said yes |
+| Dec 29, 2026 | You can pull the cord on a shuttle bus to get off at a station you've lit. It pays for what you rode, and never more than riding on would have | The owner agreed to it. The bus goes past lit stations, so there was no getting off at one |
 | Dec 29, 2026 | On phones and tablets the front page's train scrolls inside a page that stays still, so the browser's bars don't move | Safari's address bar sliding away and back made it jerky at the start and in reverse. The owner tried this on their phone and it's fixed |
 | Dec 29, 2026 | Platforms in the open have the station's name on signs between posts, as they're drawn now | The owner said yes to them |
 | Dec 29, 2026 | About half the Orange Line's fights are on the platform. The other half are in the place they come from, such as the banquet hall next door to Malden Center | The owner agreed to the list. A fight has to make sense where it is |

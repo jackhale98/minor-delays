@@ -46,6 +46,14 @@ export function ahead({ runs }: Track, station: string, way: 0 | 1, to?: string)
 	return [];
 }
 
+/** Whether it's buses and not trains between two stations that are next to each other. They have to be in the same stretch: where one ends and another begins, trains run. */
+export const bused = (buses: Run['buses'], one: string, other: string): boolean => buses.some((stretch) => !stretch.length || (stretch.includes(one) && stretch.includes(other)));
+/** The stations ahead that she can get to without changing between a train and a bus. Trains turn back where the buses start, and buses go no farther than they have to. */
+export function rideable(run: Run, station: string, way: 0 | 1, to?: string, bus = false): string[] {
+	const all = ahead(trackOf(run), station, way, to), end = all.findIndex((id, i) => bused(run.buses, all[i - 1] ?? station, id) !== bus);
+	return end < 0 ? all : all.slice(0, end);
+}
+
 /**
  * How many minutes from home every station is by train, by the quickest way over all the lines. Changing lines takes `change` more, and
  * crossing to the other platform nothing, so both sides of a station are as hard. It goes by the lines' own minutes and never by today's

@@ -7,6 +7,7 @@ import { fightContent } from '../src/content/index.ts';
 import { holding, lay, spread } from '../src/drawing/pages.ts';
 import { flashes, frameOf, pose, remember, selling, watch } from '../src/drawing/pose.ts';
 import { Sprites } from '../src/drawing/sprites.ts';
+import { Street } from '../src/drawing/street.ts';
 import { Trains } from '../src/drawing/trains.ts';
 import { camera, fit } from '../src/drawing/view.ts';
 import { STEP } from '../src/rules/fight.ts';
@@ -121,6 +122,19 @@ describe('the view', () => {
 		// A room that fits stays put until you're past the middle of it.
 		expect([100, 224, 440].map((x) => camera(x, 448, 460, 0, 0, 100))).toEqual([-6, -6, 88]);
 		expect([100, 440].map((x) => camera(x, 448, 600, 0, 0, 100))).toEqual([-76, -52]);
+	});
+	test('the whole bus is on the screen beside the buttons, or the end she\'s nearer to', () => {
+		const street = new Street(art, 'day', false, ''), nose = 16, floor = 276, tail = 15, drawn = { from: -nose, image: { width: nose + floor + tail } } as Parameters<Street['camera']>[2];
+		/** How much of each end is past the edge of the screen, or under the buttons. */
+		const past = (x: number, columns: number, clear: { left: number; right: number; buttons: number }) => { const left = street.camera(x, floor, drawn, columns, clear); return [Math.max(0, left + nose), Math.max(0, floor + tail - left - (columns - clear.right - clear.buttons))]; };
+		for (const columns of [426, 445, 640]) for (const x of [0, 138, 276]) {
+			const [front, back] = past(x, columns, { left: 0, right: 0, buttons: 104 }) as [number, number];
+			expect(front, `${columns}, ${x}`).toBe(0);
+			// The buttons are round, so the bumper can be in the corner of one.
+			expect(back, `${columns}, ${x}`).toBeLessThan(5);
+		}
+		const small = { left: 0, right: 0, buttons: 97 };
+		expect([past(10, 379, small)[0], past(266, 379, small)[1]! < nose]).toEqual([0, true]);
 	});
 });
 

@@ -120,7 +120,7 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 | --- | --- |
 | Orange Line hazards in `main` | Done |
 | Rough fights for Government Center, Airport and Suffolk Downs | In rooms of their own, on `claude/station-fights`, for the owner to play. They stay rough until step 1 has moved them over |
-| Rough shuttle bus | Being built, on `claude/shuttle-bus` |
+| Shuttle bus | Done. Its doors are the `doors` part, with a few settings that only a bus has |
 | 1. One system for parts | Being built, on `claude/parts`. `doors` and `passes` have moved, and the recording is the same. The three station fights are next, and then Back Bay's fans |
 | 2. A page for looking at rooms | The page and the pictures are done. The bots come with step 1 |
 | 3. Smaller files | Not started |

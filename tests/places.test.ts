@@ -160,7 +160,8 @@ describe('home before anyone lived there', () => {
 		for (const built of [[], homes(fightContent).map((b) => b.id)]) {
 			run.built = built;
 			const { sheet, layout } = dress(art, { kind: 'home', width: home.width } as Where, run)!, { lamps } = paint(sheet as typeof drawings, layout);
-			for (const u of home.uses!.filter((u) => stands(u, built))) expect(Math.min(...lamps.map((l) => Math.hypot(l.x - u.x, l.y - u.y) / l.reach)), `${u.does}, ${built.length} up`).toBeLessThan(1);
+			// What shows the way to a bus has a lamp of its own.
+			for (const u of home.uses!.filter((u) => stands(u, built) && !(u.way && art.things[u.way.thing]!.notes.bright))) expect(Math.min(...lamps.map((l) => Math.hypot(l.x - u.x, l.y - u.y) / l.reach)), `${u.does}, ${built.length} up`).toBeLessThan(1);
 		}
 	});
 	test('a layout is only used for the plan it was drawn for', () => {
@@ -203,7 +204,7 @@ describe('trains from the platform', () => {
 		expect(out.width).toBe(width);
 		expect(out.bays.reduce((sum, b) => sum + wide(b), 0)).toBe(width);
 		// The gap between two cars stops in the middle, with the last door of one and the first door of the other at the doorways.
-		for (const room of Object.values(fightContent.rooms).filter((r) => r.doors)) expect([room.doors![0]! + room.doors![1]!, room.doors![1]! - room.doors![0]!]).toEqual([room.width, width - doors.at(-1)! + wide(out.between) + doors[0]!]);
+		for (const room of Object.values(fightContent.rooms).filter((r) => r.doors && r.kind !== 'bus')) expect([room.doors![0]! + room.doors![1]!, room.doors![1]! - room.doors![0]!]).toEqual([room.width, width - doors.at(-1)! + wide(out.between) + doors[0]!]);
 		for (const n of cars) for (const { draw, x, y } of at(n, 1).layout.also!) { expect([n, draw, x >= 0, x + wide(draw) <= width]).toEqual([n, draw, true, true]); expect(y).toBeGreaterThanOrEqual(0); }
 	});
 	test('the outside agrees with the car you walk into', () => {

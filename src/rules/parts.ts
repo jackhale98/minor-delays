@@ -42,6 +42,8 @@ interface Rules<D extends Doing> {
 	start: (s: Sim, here: D) => D['now'];
 	/** It happens. */
 	comes: (s: Sim, here: D) => void;
+	/** What's said this time, if it isn't what it always says. */
+	says?: (here: D) => string | undefined;
 	/** Every step after that. Returns whether it's over. */
 	step: (s: Sim, here: D, dt: number) => boolean;
 	/** Where it's about to be dangerous, and when: the seconds until it is for anybody standing there, less than nothing while it is, and Infinity if it won't be. Whatever warns her, the bots and the tests all go by this. */
@@ -61,9 +63,11 @@ export const wrong = (c: FightContent, part: Part, room: Room | null): string[] 
 /** These parts as she comes in. */
 export const begin = (of: readonly Part[]): Doing[] => of.map((part) => ({ part, wait: part.first, turn: 0, left: 0, now: null }) as Doing);
 
+/** Whether it's a train or a bus on its way somewhere. */
+export const rides = ({ kind }: Pick<Fight, 'kind'>): boolean => kind === 'car' || kind === 'bus';
 /** Nothing new starts, or climbs in, this close to the end of a ride. */
-const LAST = 3;
-export const ending = ({ kind, left }: Pick<Fight, 'kind' | 'left'>, soon = 0): boolean => kind === 'car' && left <= LAST + soon;
+export const LAST = 3;
+export const ending = ({ kind, left }: Pick<Fight, 'kind' | 'left'>, soon = 0): boolean => rides({ kind }) && left <= LAST + soon;
 
 const told = (here: Doing) => !!here.now && here.left > 0;
 /** Whether there's a warning up. She's only ever told about one thing at a time. */
@@ -82,8 +86,9 @@ export function parts(s: Sim, dt: number): void {
 		if (here.now || doors.stuck(fight) || (here.wait -= dt) > 0 || warned(fight) || ending(fight, part.warns)) continue;
 		here.now = rules(part).start(s, here);
 		if (!here.now) continue;
+		const says = rules(part).says?.(here) ?? part.says;
 		Object.assign(here, { wait: part.every, left: part.warns, turn: here.turn + 1 });
-		if (part.says) say(s, { type: 'voice', says: part.says, x: fight.player.x, y: fight.player.y });
+		if (says) say(s, { type: 'voice', says, x: fight.player.x, y: fight.player.y });
 	}
 	for (const here of fight.does) if (here.now) {
 		const before = here.left, { comes, step } = rules(here.part);

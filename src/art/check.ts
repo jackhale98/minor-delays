@@ -89,6 +89,10 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 		if (new Set(rows.map((r) => r.length)).size > 1) say(`${where}: its rows aren't all the same length.`);
 		if (strange.size) say(`${where}: ${[...strange].join(' and ')} ${strange.size > 1 ? "aren't" : "isn't"} in the palette.`);
 	}
+	for (const [id, { notes, frames }] of Object.entries(folders.things)) {
+		if (notes.climbs && (notes.climbs.length !== 4 || !notes.climbs.every((n) => typeof n === 'number') || !frames.rail)) say(`art/things/${id}: stairs need a "climbs" note with four numbers, and a frame called [rail] for what's in front of her on them.`);
+		if (notes.open && !folders.things[String(notes.open[0])]) say(`art/things/${id}: there's no art/things/${notes.open[0]}.txt for it to be in the open.`);
+	}
 	const need = (kind: keyof typeof folders, id: string, names: readonly string[]) => {
 		const sheet = folders[kind][id];
 		if (!sheet) say(`There's no art/${kind}/${id}.txt.`);

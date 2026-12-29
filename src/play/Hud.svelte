@@ -7,7 +7,7 @@
 	const KETTLE = $derived(game.art.map.home!.frames.far!.rows.slice(0, 12));
 	const dash = $derived({ button: 'dash', name: 'Dash', wait: game.waits.dash } as const);
 	/** Whatever she's standing by has a button beside the others, wherever she is. With nothing to fight, it takes the place of the weapon's. */
-	const use = $derived(game.near ? [{ button: 'use', name: game.near, wait: 0 } as const] : []);
+	const use = $derived(game.near ? [{ button: 'use', name: game.near, at: game.pulls, wait: 0 } as const] : []);
 	const pads = $derived(game.safe ? [...use, dash] : [
 		...use,
 		{ button: 'bait', name: 'Bait', wait: game.waits.bait } as const,
@@ -22,8 +22,8 @@
 <div class={['hud', game.low && 'low']} style:--sign="{wide}px">
 	{#if game.closed}
 		<div class="board"><p class="wide">Last train gone.{game.first ? ` First train ${game.first}` : ''}</p></div>
-	{:else if game.board.length}
-		<div class="board" bind:offsetHeight={board} bind:offsetWidth={wide}><p class={['wide source', prizes.length && 'two']}><span>{#if prizes.length}<b class="won">{#each prizes as p (p.mark)}<b role="img" aria-label={p.says}>{#if p.growth}<i></i>{/if}{p.mark}</b>{/each}</b>{/if}{game.source}</span><Strip {game} /></p>{#each game.board as row (row.trip)}<p class={{ later: !row.here }}><b class="to"><b class={['track', row.right ? 'below' : 'above']}><i class={{ way: true, right: row.right }}></i></b>{row.to}{#if row.homeward}<Dots rows={KETTLE} label="Toward home" />{/if}</b><span>{row.when}</span><span>{row.here ? (row.number ? `Train ${row.number}` : '') : row.load}</span><span>{row.cargo}</span></p>{#if row.trip === game.beside}<p class="wide cars">{#each game.cars as car (car.at)}<span><b>{car.name}</b> {car.load}</span>{/each}</p>{/if}{/each}{#if game.safe && game.warning}<p class="wide trouble">{game.warning}</p>{/if}</div>
+	{:else if game.board.length || game.shuttle}
+		<div class="board" bind:offsetHeight={board} bind:offsetWidth={wide}><p class={['wide source', prizes.length && 'two']}><span>{#if prizes.length}<b class="won">{#each prizes as p (p.mark)}<b role="img" aria-label={p.says}>{#if p.growth}<i></i>{/if}{p.mark}</b>{/each}</b>{/if}{game.source}</span><Strip {game} /></p>{#each game.board as row (row.trip)}<p class={{ later: !row.here }}><b class="to"><b class={['track', row.right ? 'below' : 'above']}><i class={{ way: true, right: row.right }}></i></b>{row.to}{#if row.homeward}<Dots rows={KETTLE} label="Toward home" />{/if}</b><span>{row.when}</span><span>{row.here ? (row.number ? `Train ${row.number}` : '') : row.load}</span><span>{row.cargo}</span></p>{#if row.trip === game.beside}<p class="wide cars">{#each game.cars as car (car.at)}<span><b>{car.name}</b> {car.load}</span>{/each}</p>{/if}{/each}{#if game.shuttle}<p class="wide trouble">{game.shuttle}</p>{/if}{#if game.safe && game.warning}<p class="wide trouble">{game.warning}</p>{/if}</div>
 	{:else if game.title}
 		<div class={['top', game.boss && 'boss']}><p class={{ voice: game.voice || game.stuck }} aria-live="polite">{game.voice || game.stuck || game.title}</p><div class={['bar', game.stuck && 'stuck']}><i style:width="{game.progress * 100}%"></i></div></div>
 	{/if}
@@ -36,8 +36,8 @@
 	{#if game.skippable.length}<button class="skip" aria-label="Skip the wait, {game.skips} left" onclick={() => game.skip()}>Skip the wait{#each { length: game.skips }}<i></i>{/each}</button>{/if}
 	{#if game.switchable}<button class="skip board-out" onclick={() => game.takeOut()}>Switchboard</button>{/if}
 	<div class={['pads', game.sweeping && 'clear']}>
-		{#each pads as { button, name, wait } (button)}
-			<button class={['pad', button, !wait && 'ready', button === 'use' && !game.safe && 'above']} onpointerdown={(e) => press(e, button)}><i style:height="{wait * 100}%"></i><span>{name}{#if button === 'dash' && game.dashes.most > 1}<small>{#each { length: game.dashes.most }, i}<b class={{ left: i < game.dashes.now }}></b>{/each}</small>{/if}</span></button>
+		{#each pads as { button, name, wait, ...more } (button)}
+			<button class={['pad', button, !wait && 'ready', button === 'use' && !game.safe && 'above']} onpointerdown={(e) => press(e, button)}><i style:height="{wait * 100}%"></i><span>{name}{#if 'at' in more && more.at}<em>{more.at}</em>{/if}{#if button === 'dash' && game.dashes.most > 1}<small>{#each { length: game.dashes.most }, i}<b class={{ left: i < game.dashes.now }}></b>{/each}</small>{/if}</span></button>
 		{/each}
 	</div>
 </div>
@@ -109,6 +109,8 @@
 	.clear .pad{background:#0d354040}
 	.clear .pad i{background:#04161b40}
 	.clear span{text-shadow:0 0 3px #04161b,0 0 3px #04161b}
+	/* Where that is. */
+	.pad em{display:block;margin:.15em -.7em 0;font-size:.72em;font-style:normal;line-height:1;text-wrap:balance}
 	/* How many dashes she has left. */
 	.pad small{position:absolute;top:100%;left:0;right:0;display:flex;justify-content:center;gap:4px;padding-top:4px}
 	.pad b{width:6px;height:6px;background:var(--ink)}

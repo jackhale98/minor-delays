@@ -23,9 +23,9 @@ export type Light = 'low' | 'some' | 'more' | 'full';
 export interface Pose { frames: string[]; left: boolean; light: Light; flash: boolean }
 
 /** One walking frame for every so many pixels, from the length of a step. */
-const STRIDE = 5.5;
+export const STRIDE = 5.5;
 /** How many frames there are before the walk starts over. */
-const STEPS = 8;
+export const STEPS = 8;
 /** How long each lasts, in seconds. `turn` is for each of its two. A stop is quicker when there's something to shoot. */
 const LASTS = { turn: 0.06, skid: 0.07, stop: 0.16, slide: 0.04, hurt: 0.3, braced: 0.5, kick: 0.04, settle: 0.16, aiming: 0.7, raising: 0.09, blow: 0.11, fall: 0.16, breath: 1.1 };
 

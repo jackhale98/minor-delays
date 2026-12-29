@@ -340,7 +340,7 @@ describe('a straphanger', () => {
 		let most = 0;
 		for (let i = 0; i < 300; i++) { f(s).coming = []; wave(sim(s), 9); most = Math.max(most, f(s).coming.filter((m) => m.kind === 'straphanger').length); }
 		expect(most).toBe(1);
-		for (const [id, r] of Object.entries(fightContent.rooms)) if (r.kind !== 'car') expect([id, r.rail ?? false]).toEqual([id, false]);
+		for (const [id, r] of Object.entries(fightContent.rooms)) if (r.kind !== 'car' && r.kind !== 'bus') expect([id, r.rail ?? false]).toEqual([id, false]);
 	});
 });
 

@@ -99,7 +99,7 @@ export class MbtaFeed {
 	/** What's posted for this line, and the ids of what's posted that has no place in a game. */
 	async alerts(): Promise<{ alerts: LiveAlert[]; unfit: string[] }> {
 		// Without activity=ALL the MBTA leaves out elevators and escalators.
-		const { data } = await this.#get<RawAlert['attributes']>(`/alerts?filter[route]=${this.line.id}&filter[datetime]=NOW&filter[activity]=ALL&fields[alert]=cause,effect,header,lifecycle,description,informed_entity`);
+		const { data } = await this.#get<RawAlert['attributes']>(`/alerts?filter[route]=${this.line.id}&filter[datetime]=NOW&filter[activity]=ALL&fields[alert]=cause,effect,header,lifecycle,description,informed_entity,active_period`);
 		return { alerts: data.flatMap((row) => liveAlert(this.line, row) ?? []), unfit: data.filter((row) => !fit(row.attributes)).map((row) => row.id) };
 	}
 }

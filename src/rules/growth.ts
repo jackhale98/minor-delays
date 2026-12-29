@@ -14,7 +14,7 @@ const SHIFT = (s: Sim) => s.content.shifts.kinds[s.run.kind]!;
 /** How many minutes from home you are by train, which is what makes growth tougher. Between two stops it's the nearer one that counts, and on a ride past several it's the middle of the ride, so it's the same going out and coming back. */
 export function farOut({ run, fight }: Pick<Sim, 'run' | 'fight'>): number {
 	const from = (id: string | null) => (id === null ? Infinity : run.out[id] ?? Infinity), here = run.at.station;
-	if (fight.kind !== 'car' && fight.kind !== 'tunnel') return from(here);
+	if (fight.kind !== 'car' && fight.kind !== 'tunnel' && fight.kind !== 'bus') return from(here);
 	const stops = [here, ...(run.going.length ? run.going : [ahead(trackOf(run), here, run.direction)[0] ?? null])];
 	return stops.slice(1).reduce((sum, at, i) => sum + Math.min(from(stops[i]!), from(at)), 0) / (stops.length - 1);
 }
@@ -44,7 +44,7 @@ function twistOf(s: Sim, kind: string, id: number): string | undefined {
 	let at = hash(`${run.seed}/twist/${id}`) / 4294967296;
 	return Object.entries(fight.twists).find(([twist, chance]) => {
 		const { hidden, loads } = content.twists[twist]!;
-		return !hidden && (!loads || (fight.kind === 'car' && !!run.train && loads.includes(run.train.load))) && (at -= chance) < 0;
+		return !hidden && (!loads || ((fight.kind === 'car' || fight.kind === 'bus') && !!run.train && loads.includes(run.train.load))) && (at -= chance) < 0;
 	})?.[0];
 }
 /** One comes up, with whatever twist it has. If its kind comes in a line, `behind` more are on their way up after it. */
@@ -73,7 +73,7 @@ export function mix(s: Sim, more: readonly ({ enemy: string } & Found)[] = []): 
 	const { joins = [], rail } = s.content.rooms[fight.room]!, has = { door: fight.exits.length > 0, rail: !!rail };
 	return Object.entries(s.content.enemies).flatMap(([id, e]): [string, number][] => {
 		if (e.hidden || (e.needs && !has[e.needs]) || (e.most !== undefined && [...fight.growth, ...fight.coming].filter((o) => o.kind === id).length >= e.most)) return [];
-		const weight = [...(e.found[fight.kind] ?? []), ...[...joins, ...more].filter((j) => j.enemy === id)].reduce((sum, f) => sum + share(f), 0);
+		const weight = [...(e.found[fight.kind === 'bus' ? 'car' : fight.kind] ?? []), ...[...joins, ...more].filter((j) => j.enemy === id)].reduce((sum, f) => sum + share(f), 0);
 		return weight > 0 ? [[id, weight]] : [];
 	});
 }
@@ -103,9 +103,9 @@ export function wave(s: Sim, count: number): void {
 
 /** How long it takes one to climb in. */
 export const CLIMBS = 0.35;
-/** One climbs in through an open door. Nothing that hangs from the rail does. Something that would hold it open only does if it `can`, and never while there's another about. The small ones come one at a time if it's a `squeeze`, and then `over` is how many more than usual there can be. */
-export function climbIn(s: Sim, x: number, y: number, more: readonly ({ enemy: string } & Found)[] = [], can = true, squeeze = false, over = 0): void {
-	const { enemies } = s.content, held = !can || [...s.fight.growth, ...s.fight.coming].some((e) => enemies[e.kind]!.holds);
+/** One climbs in through an open door. Nothing that hangs from the rail does. Something that would hold it open only does if it `can`, and never while there's another about, unless this isn't the one they hold and it's `any`. The small ones come one at a time if it's a `squeeze`, and then `over` is how many more than usual there can be. */
+export function climbIn(s: Sim, x: number, y: number, more: readonly ({ enemy: string } & Found)[] = [], can: boolean | 'any' = true, squeeze = false, over = 0): void {
+	const { enemies } = s.content, held = can !== 'any' && (!can || [...s.fight.growth, ...s.fight.coming].some((e) => enemies[e.kind]!.holds));
 	const kind = roomy(s, over) ? pick(s.run, mix(s, more).filter(([id]) => enemies[id]!.needs !== 'rail' && !(held && enemies[id]!.holds))) : undefined;
 	if (kind) s.fight.coming.push({ kind, x: x + between(s.run, -6, 6), y, left: CLIMBS, ...(!squeeze && (enemies[kind]!.comes ?? 1) > 1 && { more: enemies[kind]!.comes! - 1 }) });
 }

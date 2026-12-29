@@ -9,8 +9,8 @@ const [ID, HOME] = Object.entries(fightContent.rooms).find(([, r]) => r.kind ===
 /** Every piece of it there is, and what she can use with some of them up. */
 const ALL = pieces(fightContent).map((b) => b.id), uses = (built: string[]) => HOME.uses!.filter((u) => stands(u, built));
 const at = (does: string) => { const { x, y } = uses(ALL).find((u) => u.does === does)!; return { x, y }; };
-/** Somebody's home from everywhere that has a tool, so there's one to pick up. */
-const home = (more: { seed?: number; has?: string[]; built?: string[] } = {}) => start(undefined, { built: ALL, ...more, lights: true, lit: [start().here, ...Object.values(fightContent.tools).flatMap((t) => t.from ?? [])] });
+/** Somebody's home from everywhere that has a tool, so there's one to pick up, and there are buses, so there's a way up. */
+const home = (more: { seed?: number; has?: string[]; built?: string[] } = {}) => start(undefined, { built: ALL, ...more, lights: true, buses: [[]], lit: [start().here, ...Object.values(fightContent.tools).flatMap((t) => t.from ?? [])] });
 const to = (s: ReturnType<typeof home>, does: string) => { Object.assign(f(s).player, at(does)); return s; };
 
 describe('home', () => {
@@ -37,9 +37,15 @@ describe('home', () => {
 			// Around whatever's in the way: along the front of the platform, then up.
 			run(s, 1.5, () => ({ x: 0, y: 1 }));
 			run(s, 8, () => ({ x: Math.abs(x - p.x) < 2 ? 0 : Math.sign(x - p.x), y: 0 }));
-			run(s, 3, () => ({ x: 0, y: s.near ? 0 : Math.sign(y - p.y) }));
+			run(s, 3, () => ({ x: 0, y: s.near?.does === does ? 0 : Math.sign(y - p.y) }));
 			expect(s.near?.does, does).toBe(does);
 		}
+	});
+	test('the way up to the buses is offered on its own, wherever she stands', () => {
+		const up = HOME.uses!.find((u) => u.does === 'bus')!;
+		for (const u of [...HOME.uses!.filter((u) => u !== up), ...HOME.builds!]) expect(Math.hypot(u.x - up.x, u.y - up.y), 'does' in u ? u.does : u.id).toBeGreaterThanOrEqual(u.reach + up.reach);
+		// And it stands in front of nothing.
+		expect(up.way!.x).toBeGreaterThan(HOME.width);
 	});
 	test('and so it can with everything brought back, wherever the cat is', () => {
 		const roams = new Set<number | null>();

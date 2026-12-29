@@ -6,7 +6,7 @@ import { apart, arc, clamp, gift, hit, hurt, say, STAYS } from './hits.ts';
 import { carsOf, wayRound } from './cars.ts';
 import { lurch } from './jolt.ts';
 import { begin, jolts, parts, warned } from './parts.ts';
-import { atDoorway, stuck } from './parts/doors.ts';
+import { atDoorway, lastStop, stuck } from './parts/doors.ts';
 import { random } from './random.ts';
 import type { Fight, Input, Outcome, Player, Run, Sim, Trouble } from './state.ts';
 import { clearOf, flash, inWater, keepOut, place, shockAt, surroundings, WALL } from './surroundings.ts';
@@ -47,7 +47,7 @@ export function fix(run: Run, id: string): void { run.alerts = run.alerts.flatMa
 
 /** Sets up a room. The place that station is in fills the roles in its layout. */
 export function enter(content: FightContent, run: Run, room: string, station: string, more: Partial<Fight> = {}): Sim {
-	const r = content.rooms[room]!, ride = r.kind === 'car' || r.kind === 'tunnel', { open, madeOf, wears, twists, does } = trackOf(run).places[station]!, alerts = LIT.includes(r.kind) || more.calm || (!ride && run.at.station === run.home) ? [] : trouble(run, ride ? run.going : [run.at.station]).map((a) => content.shifts.alerts[a.kind]!);
+	const r = content.rooms[room]!, ride = r.kind === 'car' || r.kind === 'tunnel', bus = r.kind === 'bus', { open, madeOf, wears, twists, does } = trackOf(run).places[station]!, alerts = LIT.includes(r.kind) || bus || more.calm || (!ride && run.at.station === run.home) ? [] : trouble(run, ride ? run.going : [run.at.station]).map((a) => content.shifts.alerts[a.kind]!);
 	const dark = more.calm ? 0 : r.dark ?? (open ? 0.34 : 0.48);
 	const fight: Fight = {
 		room, kind: r.kind, width: r.width, top: r.top, bottom: r.bottom, open, dark: Math.max(0, ...alerts.map((a) => a.dark ?? 0)) || (open && r.darkOpen !== undefined && !more.calm ? r.darkOpen : dark), shorts: !more.calm && !!(r.shorts || alerts.some((a) => a.shorts)),
@@ -117,12 +117,13 @@ export const dashes = (s: Pick<Sim, 'content' | 'run' | 'fight'>): number => Mat
 
 /** She walks over a cell and it's hers, wherever she is. */
 function pickUp(s: Sim): void {
-	const { run, fight } = s;
-	if (fight.over !== 'down') for (const h of fight.hearts) if (apart(h, fight.player) < 13) {
-		h.left = 0;
-		run.health = Math.min(run.full, run.health + 1);
-		say(s, { type: 'heal', x: h.x, y: h.y });
-	}
+	const { fight } = s;
+	if (fight.over !== 'down') for (const h of fight.hearts) if (apart(h, fight.player) < 13) heals(s, h);
+}
+function heals(s: Sim, h: Fight['hearts'][number]): void {
+	h.left = 0;
+	s.run.health = Math.min(s.run.full, s.run.health + 1);
+	say(s, { type: 'heal', x: h.x, y: h.y });
 }
 
 /** How far up or down she has to be heading to go through a train's doors, against how far along. Less than this and she's only following the edge. */
@@ -231,19 +232,30 @@ function leave(s: Sim, input: Input): void {
 	}
 }
 
+/** How much of the usual lot turns up by itself on a ride. */
+const inside = ({ does }: Fight): number => Math.min(1, ...does.map(({ part }) => part.inside ?? 1));
 /** How each kind of room goes, and what ends it. */
 const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> = {
 	car(s, _, dt) {
 		const { fight } = s, stands = stuck(fight), on = stands ? 0 : dt, gone = fight.length - (fight.left -= on);
 		if (fight.calm) { if (fight.left <= 0) finish(s, 'arrived', 0); return; }
 		// Fewer turn up inside when more are going to climb in.
-		if (fight.left > 3 && (fight.nextWave -= on) < 0) { fight.nextWave = 6; wave(s, swell(s, Math.min(1, ...fight.does.map(({ part }) => part.inside ?? 1)))); }
+		if (fight.left > 3 && (fight.nextWave -= on) < 0) { fight.nextWave = 6; wave(s, swell(s, inside(fight))); }
 		// It can't brake if it isn't moving. If she's been warned, she's warned again once it is.
 		if (stands && fight.braking > 0) { fight.braking = 0; fight.jolt = gone; }
 		// Where something else jolts it, that's enough. It waits its turn if she's being warned of something.
 		if (fight.jolt !== null && !stands && gone > fight.jolt && !warned(fight)) { fight.jolt = null; if (!jolts(fight)) warn(s); }
 		if (fight.left < 1 && !fight.stopping) { fight.stopping = true; warn(s); }
 		if (fight.left < -0.6 && !fight.growth.length && !fight.coming.length) finish(s, 'arrived', 0.5);
+	},
+	// There's no jolt on the way but for its stops, and she has until the last of them. From then on no cell runs out, and it goes nowhere until the bus is empty. Whatever's still on the floor by then is hers.
+	bus(s, _, dt) {
+		const { fight } = s, on = stuck(fight) ? 0 : dt;
+		fight.left -= on;
+		if (fight.left > 3 && (fight.nextWave -= on) < 0) { fight.nextWave = 6; wave(s, swell(s, inside(fight))); }
+		lastStop(s);
+		if (fight.left <= 0) for (const h of fight.hearts) h.left = STAYS;
+		if (fight.left < -0.6 && !fight.growth.length && !fight.coming.length) { for (const h of fight.hearts) { say(s, { type: 'take', x: h.x, y: h.y, toX: fight.player.x, toY: fight.player.y }); heals(s, h); } finish(s, 'arrived', 0.5); }
 	},
 	home: leave,
 	stop: leave,

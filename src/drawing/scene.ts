@@ -24,11 +24,13 @@ import { type Dying, gone, Growing } from './growing.ts';
 import { Monsters } from './monsters.ts';
 import { block, line, oval, ring } from './paint.ts';
 import { Parts } from './parts.ts';
-import { type Memory, flashes, frameOf, pose, type Pose, remember, selling, watch } from './pose.ts';
+import { type Memory, flashes, frameOf, pose, type Pose, remember, selling, STEPS, STRIDE, watch } from './pose.ts';
 import { type Dress, outside, type Painted, paintRoom, Passing, UNDER, type Where } from './rooms.ts';
 import { type Meeting, Ride } from './ride.ts';
 import { Screens } from './screens.ts';
 import { blank, glow, type Sprite, Sprites } from './sprites.ts';
+import { CLIMB, climbing, leftward, shines } from './stairs.ts';
+import { HEAD, Street } from './street.ts';
 import { type TrainId, Trains } from './trains.ts';
 import { camera, fit, ROOM, tilt, type View } from './view.ts';
 
@@ -36,13 +38,15 @@ import { camera, fit, ROOM, tilt, type View } from './view.ts';
 export interface TrainHere { x: number; open: boolean; doors: number; who: TrainId }
 export interface Station { name: string; color: string; /** How many stations' pages she's read. */ read?: number; /** What's riding in her car. */ rider?: string; /** What the sky is like now: one of the hours in a windows.json. */ sky?: string }
 /** What the rules don't know, and the picture needs. */
-export interface Extras { /** Whether there's something here she hasn't read, or below here she hasn't found. It catches the light, or the way down to it does. */ unread?: boolean; /** Whether she can pay for something at whatever's here that sells things. */ enough?: boolean; /** The tool she's just picked up, by the thing it looks like. She holds it up. */ holds?: string | null; train: TrainHere | null; /** The next one due, to get it painted before it's seen. */ soon?: TrainId | null; /** The same at the bottom edge, where there's a track there too. */ below?: Pick<Extras, 'train' | 'soon'>; /** Which ends of the platform are ways out, because nothing's due that way. */ exits: { down: boolean; up: boolean }; /** Behind a menu nothing moves, so the picture mustn't be caught mid-shake. */ still?: boolean; /** What a station is called, by its id. */ name: (station: string) => string; /** The real trains she meets on a quiet ride. Only ones that are really out there. */ meets?: readonly Meeting[]; stick: { x: number; y: number; pushX: number; pushY: number } | null }
+export interface Extras { /** Whether there's something here she hasn't read, or below here she hasn't found. It catches the light, or the way down to it does. */ unread?: boolean; /** Whether she can pay for something at whatever's here that sells things. */ enough?: boolean; /** The tool she's just picked up, by the thing it looks like. She holds it up. */ holds?: string | null; /** How far she's got, from 0 to 1, if she's on her way up to the street. */ climbs?: number | null; train: TrainHere | null; /** The next one due, to get it painted before it's seen. */ soon?: TrainId | null; /** The same at the bottom edge, where there's a track there too. */ below?: Pick<Extras, 'train' | 'soon'>; /** Which ends of the platform are ways out, because nothing's due that way. */ exits: { down: boolean; up: boolean }; /** Behind a menu nothing moves, so the picture mustn't be caught mid-shake. */ still?: boolean; /** What a station is called, by its id. */ name: (station: string) => string; /** The real trains she meets on a quiet ride. Only ones that are really out there. */ meets?: readonly Meeting[]; stick: { x: number; y: number; pushX: number; pushY: number } | null }
 
 const PERSON = 'track-walker';
 /** Shots leave the tip of the tool and sink to the height of the growth, over this many pixels. */
 const FLIGHT = { to: 5, over: 26 };
 /** Seconds it takes a place in the dark to turn into the same place with its lights on. */
 const FADES = 0.8;
+/** How much is shown past the right end of a room when the way up to the street is out there. */
+const PAST = 100;
 /** How long spit lasts in the rules, and how fast it sinks to the height it's really at. */
 const SPIT = { left: 4, sinks: 5 };
 const GLOW = 0.26;
@@ -70,6 +74,8 @@ export class Scene {
 	#room: Painted | null = null;
 	/** What goes by the windows, and how much of the usual dark there is inside. */
 	#passing: Passing | null = null; #dim = 1;
+	/** What a bus is out on. */
+	#street: Street | null = null;
 	#trains: Trains | null = null;
 	/** The ones along the bottom. */
 	#lower: Trains | null = null;
@@ -90,6 +96,10 @@ export class Scene {
 	#unread = false; #enough = false;
 	/** The same place as it was in the dark, and how much of it still shows. */
 	#was: HTMLCanvasElement | null = null; #fades = 0;
+	/** How far up to the street she's got, if she's on her way. */
+	#climbs: number | null = null;
+	/** What the sky's like now, for the light that comes down from the street. */
+	#sky = 'night';
 	/** What tools look like, by the thing each one is. They lie in a case. */
 	readonly #tools: ReadonlySet<string>;
 	/** The one she's holding up. */
@@ -133,6 +143,7 @@ export class Scene {
 		if (!car) where.behind = outside;
 		this.#room = paintRoom(where, this.art.palette, this.#dressed = this.#sunny(this.dress(where, run), car ? hour : null), this.art.things.scraps?.frames);
 		this.#dim = hour?.dark ?? 1;
+		this.#street = fight.kind === 'bus' ? new Street(this.art, here.sky, this.calm, here.name) : null;
 		if (atPlatform(fight) && (this.#trains?.line !== run.at.line || this.#trains.width !== fight.width)) [this.#trains, this.#lower] = [0, 1].map(() => new Trains(this.art, this.content, run.at.line, here.color, fight.width, where.doors)) as [Trains, Trains];
 		this.#trains?.clear();
 		this.#lower?.clear();
@@ -186,12 +197,14 @@ export class Scene {
 			this.#monsters.happen(h);
 			this.#screens.happen(h);
 			this.#parts.happen({ fight }, h);
+			this.#street?.happen(h, fight);
 		}
 		if (this.#sold !== null) this.#sold += STEP;
 		if (this.#fades > 0) this.#fades -= STEP / FADES;
 		this.#effects.step(STEP, p.x);
 		this.#growing.step(fight, STEP);
-		this.#monsters.step(fight, STEP, run.direction ? -1 : 1);
+		this.#monsters.step(fight, STEP, this.#street ? 0 : run.direction ? -1 : 1);
+		this.#street?.step(fight, STEP);
 		this.#screens.step(STEP);
 		this.#boss?.step(fight, STEP);
 		this.#fire?.step(fight, STEP);
@@ -208,36 +221,41 @@ export class Scene {
 		this.#unread = !!extras.unread;
 		this.#enough = !!extras.enough;
 		this.#holds = extras.holds ?? null;
+		this.#climbs = extras.climbs ?? null;
+		this.#sky = here.sky ?? 'night';
 		const { fight } = run, g = this.#g, { view } = this, { columns, rows, drop } = view;
 		if (!fight) return;
 		if (fight !== this.#fight) this.#enter(run, here);
+		if (this.#street) this.#street.name = here.name;
 		if (this.#ride) { this.#meets = extras.meets ?? []; this.#ride.draw(g, view, run, extras.name, this.#meets); this.#health(run); return; }
 		// She's just read one, and it goes on the shelf.
 		if (here.read !== this.#where!.read) this.#dressed = this.dress(Object.assign(this.#where!, { read: here.read }), run);
 		const p = fight.player, room = this.#room!, shake = this.calm || extras.still ? 0 : this.#effects.shake, now = fight.time;
 		const rumble = fight.kind === 'car' && this.#speed > 40 && !this.calm ? Math.round(Math.sin(now * 23) * 0.5) : 0;
-		this.#camera = camera(p.x, fight.width, columns, this.#clear.left, this.#clear.right, this.#clear.buttons);
-		const cx = this.#camera + Math.round((Math.random() - 0.5) * shake), tall = room.image.height, cy = (tall > ROOM ? tilt(p.y, fight.bottom, rows, tall) : -drop) + Math.round((Math.random() - 0.5) * shake) + rumble;
+		this.#camera = this.#street ? this.#street.camera(p.x, fight.width, room, columns, this.#clear) : camera(p.x, fight.width, columns, this.#clear.left, this.#clear.right, Math.max(this.#clear.buttons, fight.things.some((t) => t.x > fight.width) ? PAST : 0));
+		const cx = this.#camera + Math.round((Math.random() - 0.5) * shake), tall = room.image.height, lean = this.#street?.lean ?? 0, cy = (tall > ROOM ? tilt(p.y, fight.bottom, rows, tall) : -(this.#street ? Math.max(drop, HEAD) : drop)) + Math.round((Math.random() - 0.5) * shake) + rumble - lean;
 		g.setTransform(1, 0, 0, 1, 0, 0);
 		block(g, '#04161b', 0, 0, columns, rows);
 		const s = { content: this.content, run, fight }, beside = this.#parts.beside(s), out = () => { if (this.#passing) this.#passing.draw(g, columns, this.#gone, { beside }); else outside(g, columns, fight.open, this.#gone, this.#speed); };
 		if (fight.kind === 'car') { g.setTransform(1, 0, 0, 1, 0, -cy); out(); }
 		else if (this.#passing) { g.setTransform(1, 0, 0, 1, 0, -cy); this.#passing.draw(g, columns, cx * AMBLE, { wall: fight.top, open: !room.above, time: this.calm ? 0 : now }); }
 		g.setTransform(1, 0, 0, 1, -cx, -cy);
-		if (room.above) block(g, room.above, 0, -60, fight.width, 60);
-		block(g, room.below, 0, tall, fight.width, 60);
+		// The bus leans and the street doesn't.
+		const street = () => { g.setTransform(1, 0, 0, 1, -cx, -cy - lean); this.#street!.draw(g, fight, cx, cy + lean, columns, rows, (kind, x, y, age) => this.#outThere(fight, kind, x, y, age)); g.setTransform(1, 0, 0, 1, -cx, -cy); };
+		if (this.#street) street();
+		else { if (room.above) block(g, room.above, 0, -60, fight.width, 60); block(g, room.below, 0, tall, fight.width, 60); }
 		// A tall screen shows more than the room, so its top and bottom rows carry on.
 		const edges = (image: HTMLCanvasElement) => { if (room.above) g.drawImage(image, 0, 0, image.width, 1, room.from, -60, image.width, 60); g.drawImage(image, 0, tall - 1, image.width, 1, room.from, tall, image.width, 60); };
-		if (this.#dressed) edges(room.image);
+		if (this.#dressed && !this.#street) edges(room.image);
 		g.drawImage(room.image, room.from, 0);
+		this.#street?.over(g, fight);
 		if (this.#lit > 0 && room.lit) { g.globalAlpha = this.#lit; g.drawImage(room.lit, room.from, 0); if (this.#dressed) edges(room.lit); g.globalAlpha = 1; }
 		this.#monsters.doors(fight, room, (x, y, wide, high) => {
 			g.save();
 			g.beginPath();
 			g.rect(x, y, wide, high);
 			g.clip();
-			g.setTransform(1, 0, 0, 1, 0, -cy);
-			out();
+			if (this.#street) street(); else { g.setTransform(1, 0, 0, 1, 0, -cy); out(); }
 			g.restore();
 		});
 		this.#screens.walls(fight, (e) => this.#growing.place(e));
@@ -263,13 +281,22 @@ export class Scene {
 		if (this.#was && this.#fades > 0) { g.globalAlpha = this.#fades; g.drawImage(this.#was, 0, 0); g.globalAlpha = 1; } else this.#was = null;
 		if (!this.#holds && (fight.kind !== 'home' || run.health < run.full)) this.#health(run);
 		if (extras.stick) this.#stick(extras.stick);
+		if (this.#climbs !== null) { g.globalAlpha = clamp((this.#climbs - 1) / CLIMB.dark * CLIMB.lasts + 1, 0, 1); block(g, '#04161b', 0, 0, columns, rows); g.globalAlpha = 1; }
 	}
 
+	/** Growth that's out on the street. The ones that are only waiting are the smallest there are around here. */
+	#outThere(fight: Fight, kind: string, x: number, y: number, age: number): void {
+		const waits = Object.entries(this.content.enemies).find(([, e]) => e.behavior.do === 'chase' && !e.rooted && !e.hidden)?.[0], who = kind || waits;
+		if (!who) return;
+		const worn = this.#worn({ kind: who }), pose = kind && age < 0.4 && worn.sheet.frames.hurt ? 'hurt' : `move${1 + Math.floor(age * 3) % 2}`;
+		this.#put(this.sprites.growth(worn, worn.sheet.frames[pose] ? pose : 'move1', x > fight.width / 2), x, y);
+	}
 	/** When the lights come on it's the same place, and she hasn't moved. So the last picture of it fades into the first of the new one. */
 	#leave(next: Fight): void {
 		const { width, height } = this.canvas;
 		this.#was = null;
-		if (this.#fight?.over !== 'lit' || !safe(next)) return;
+		// Up on the street it's out of the dark at the top of the stairs.
+		if (!(this.#fight?.over === 'lit' && safe(next)) && !(this.#climbs !== null && next.kind === 'bus')) return;
 		const [image, g] = blank(width, height);
 		g.drawImage(this.canvas, 0, 0);
 		this.#was = image;
@@ -429,7 +456,7 @@ export class Scene {
 	#plans(run: Run, fight: Fight): Build[] { return run.at.station === run.home && atPlatform(fight) ? plans(Object.values(this.content.rooms).find((r) => r.builds && !r.hidden), run) : []; }
 	/** Everything that stands up, from the back of the room to the front. */
 	#standing(run: Run, fight: Fight): void {
-		const p = fight.player, all: [number, () => void][] = [[p.y, () => this.#you(run, fight)]];
+		const p = fight.player, all: [number, () => void][] = this.#climbs === null ? [[p.y, () => this.#you(run, fight)]] : [];
 		for (const t of fight.things) if (!t.fills && !this.#screens.hung(t) && !this.art.things[t.kind]!.notes.water) all.push([t.y, () => (this.content.things[t.kind]!.hides ? this.#cover(fight, t) : this.#thing(run, fight, t))]);
 		// What she needs to build with is by whatever she could build now, and never by anything else.
 		for (const { id, x, y } of this.#plans(run, fight)) if (run.ready.includes(id)) all.push([y - 1, () => { this.#shadow(x + BOARDS, y, 26); this.#put(this.sprites.still('things', 'to-build', 'whole'), x + BOARDS, y); }]);
@@ -490,16 +517,17 @@ export class Scene {
 			this.#put(s, t.x, t.y);
 			return this.#behind(run, fight, t, s, note(this.art.tools.case!.notes, 'hides', 0));
 		}
-		const g = this.#g, { health } = this.content.things[t.kind] ?? {}, drawing = this.#dressed?.layout.looks?.[t.kind] ?? t.kind, how = frameOf(t.health, health, this.#unread && !this.calm && !!this.art.things[drawing]!.frames.glint, fight.time), worn = selling(this.art.things[drawing]!.frames, this.#sold, this.#enough) ?? (how === 'whole' ? this.#way(drawing, t) : how), s = this.sprites.still('things', drawing, worn);
+		const g = this.#g, { health } = this.content.things[t.kind] ?? {}, drawing = this.#dressed?.layout.looks?.[t.kind] ?? (this.#where!.open ? this.art.things[t.kind]!.notes.open?.[0]?.toString() : undefined) ?? t.kind, how = frameOf(t.health, health, this.#unread && !this.calm && !!this.art.things[drawing]!.frames.glint, fight.time), worn = selling(this.art.things[drawing]!.frames, this.#sold, this.#enough) ?? (how === 'whole' ? this.#way(drawing, t) : how), s = this.sprites.still('things', drawing, worn);
 		// Growth is never in the dark, and what stands in the water has it round its foot.
 		if (this.content.things[t.kind]?.grows) { const deep = this.#deep(fight, t), it = () => this.#put(s, t.x, t.y); return deep ? wading(g, t.x, t.y, 5, s.image.width - 6, this.#wet(deep), this.art.palette, fight.time, this.calm, it) : it(); }
-		if (!this.art.things[drawing]!.notes.rise) this.#shadow(t.x, t.y + note(this.art.things[drawing]!.notes, 'shadow', 1), t.size * 2 + 4);
+		if (!this.art.things[drawing]!.notes.rise && !this.art.things[drawing]!.notes.climbs) this.#shadow(t.x, t.y + note(this.art.things[drawing]!.notes, 'shadow', 1), t.size * 2 + 4);
 		// Anything fixed is as dark as the wall behind it, until a lamp reaches it or the station comes back on.
-		const bright = !this.#dressed || this.#dressed.bright || !!this.#dressed.layout.light?.bright || this.#under(this.#room!.lamps, t);
+		const bright = !this.#dressed || this.#dressed.bright || !!this.#dressed.layout.light?.bright || !!this.art.things[drawing]!.notes.bright || this.#under(this.#room!.lamps, t);
 		// Some things aren't the same afterwards: the switch is up, and nothing is holding the gate.
 		const then = this.#lit > 0 ? this.#dressed?.layout.lit?.[t.kind] : undefined, after = then ? this.sprites.still('things', then, worn) : s;
 		if (!then || this.#lit < 1) this.#put(bright ? s : this.sprites.still('things', drawing, worn, false, 'dim'), t.x, t.y);
 		if (this.#lit > 0 && (then || (!bright && (!this.#room!.then || this.#under(this.#room!.then, t))))) { g.globalAlpha = this.#lit; this.#put(after, t.x, t.y); g.globalAlpha = 1; }
+		if (this.art.things[drawing]!.notes.climbs) this.#upstairs(run, fight, t, drawing);
 		const { lamps } = this.art.things[drawing]!.notes;
 		if (lamps) this.#board(run, lamps.map(Number), Math.round(t.x) + s.x, Math.round(t.y) + s.y);
 		this.#behind(run, fight, t, s, note(this.art.things[drawing]!.notes, 'hides', 0));
@@ -511,6 +539,15 @@ export class Scene {
 		const bright = !this.#dressed || this.#dressed.bright || this.#under(this.#room!.lamps, t);
 		const s = this.sprites.still('things', t.kind, all.includes(bent) ? bent : name, note(notes, 'turns', 0) > 0 && Math.round(t.x) % 2 > 0, bright ? 'plain' : 'dim'), deep = filledAt(fight, t), it = () => this.#put(s, t.x, t.y);
 		if (deep) wading(this.#g, t.x, t.y, 7, s.image.width - 8, this.#wet(deep), this.art.palette, fight.time, this.calm, it); else it();
+	}
+	/** The light down the stairs, and her on her way up them, with the rail on this side in front of her. */
+	#upstairs(run: Run, fight: Fight, t: ThingHere, drawing: string): void {
+		const { notes } = this.art.things[drawing]!, p = fight.player;
+		shines(this.#g, this.art.palette, t, notes, this.#sky, this.#camera, this.view.columns);
+		if (this.#climbs === null) return;
+		const { x, y, walked } = climbing(t, notes, p, this.#climbs);
+		this.#put(this.sprites.person(PERSON, run.weapon, { ...this.#pose(fight), frames: [`walk${1 + Math.floor(walked / STRIDE) % STEPS}`, 'walk1'], left: leftward(notes), flash: false }, 'plain'), x, y);
+		this.#put(this.sprites.still('things', drawing, 'rail'), t.x, t.y);
 	}
 	/** Whoever is behind something shows through it as an outline. */
 	#behind(run: Run, fight: Fight, t: ThingHere, s: Sprite, hides: number): void {

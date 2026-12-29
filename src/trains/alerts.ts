@@ -10,11 +10,15 @@ export interface LiveAlert {
 	/** The stations it's about, by index. Empty means the whole line. */
 	stations: number[];
 	header: string;
+	/** If there are buses in place of trains: the stations from one end of that to the other, by id, or none for the whole line, and when. Only the ?test page does anything with it. */
+	shuttle?: { stations: string[]; when: { from: number; to: number | null }[] };
 }
+/** Whether an alert's buses are running at some moment. The MBTA posts some of them weeks before. */
+export const underway = ({ shuttle }: LiveAlert, now: number): boolean => !!shuttle && (!shuttle.when.length || shuttle.when.some(({ from, to }) => from <= now && (to === null || now < to)));
 
 export interface RawAlert {
 	id: string;
-	attributes: { cause: string; effect: string; header: string | null; /** NEW for its first few days, and ONGOING after that. */ lifecycle?: string; description?: string | null; informed_entity?: { stop?: string; route?: string }[] | null };
+	attributes: { cause: string; effect: string; header: string | null; /** NEW for its first few days, and ONGOING after that. */ lifecycle?: string; description?: string | null; informed_entity?: { stop?: string; route?: string }[] | null; active_period?: { start: string | null; end: string | null }[] | null };
 }
 
 /** What each kind of trouble becomes. Anything not listed, such as parking, bikes and notices, isn't an event. */
@@ -37,5 +41,6 @@ export function liveAlert(line: Line, { id, attributes: a }: RawAlert): LiveAler
 	if (!stations.length && !about.some((e) => e.route === line.id && !e.stop)) return null;
 	// The MBTA leaves some outages up for years. One's only an event while it's new, and delays and closures are for as long as they're posted.
 	if (kind === 'live' && a.lifecycle !== 'NEW') return null;
-	return { id, kind, stations, header: a.header ?? '' };
+	const when = (a.active_period ?? []).map(({ start, end }) => ({ from: start ? Date.parse(start) : 0, to: end ? Date.parse(end) : null }));
+	return { id, kind, stations, header: a.header ?? '', ...(a.effect === 'SHUTTLE' && { shuttle: { stations: stations.map((i) => line.stations[i]!.id), when } }) };
 }
