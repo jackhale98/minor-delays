@@ -117,7 +117,7 @@ Rooms are shared, so stations with the same rooms each have their own boss, or n
 - `surge`: all the water goes live. After a fire it waits until it's plain that the floor was what was coming. Anybody with the boots gets a charge out of it.
 - `shorts`: patches of floor go live, one of them yours.
 
-All of them are marked on the floor first, and the mark is exactly what gets hit. The checks stop the build if a warning is too short for someone wading to walk out of. `tests/boss.test.ts` has someone who never dashes walk out of every turn. After a fire nothing can land until she's had time to leave the water, because an arm covers a whole puddle, and it has to be possible to walk to the water in time from anywhere in the room.
+All of them are marked on the floor first, and the mark is exactly what gets hit. A sweep along the very bottom is marked right off the screen, because there's no way under it. The checks stop the build if a warning is too short for someone wading to walk out of. `tests/boss.test.ts` has someone who never dashes walk out of every turn. After a fire nothing can land until she's had time to leave the water, because an arm covers a whole puddle, and it has to be possible to walk to the water in time from anywhere in the room.
 
 **What a boss pays** is in its own file, under `pays`, and comes on top of what its place pays.
 
