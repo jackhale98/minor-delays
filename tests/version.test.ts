@@ -49,5 +49,5 @@ describe('a page whose files have gone', () => {
 		expect(page({})('LINK', 'stylesheet')).toBe(1);
 	});
 	test('it doesn\'t mind about an icon', () => expect(page({})('LINK', 'icon')).toBe(0));
-	test('it stays as it is when nothing can be kept', () => expect(page(Object.freeze({}))('SCRIPT')).toBe(0));
+	test('it stays as it is when nothing can be kept', () => expect(page(new Proxy({}, { get() { throw new Error('blocked'); } }))('SCRIPT')).toBe(0));
 });
