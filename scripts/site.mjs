@@ -3,7 +3,8 @@
 // Add --fresh to ask the MBTA for the next two weeks' timetables first. Cloudflare does that by itself when it builds main.
 // If the MBTA doesn't answer, the site goes out with the timetable in the repository.
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'vite';
 
 const SITE = '_site', LINES = 'content/lines', fresh = process.argv.includes('--fresh') || process.env.WORKERS_CI_BRANCH === 'main';
 const node = (...args) => spawnSync(process.execPath, args, { stdio: 'inherit' }).status === 0;
@@ -21,3 +22,9 @@ for (const folder of readdirSync(LINES)) {
 }
 if (!node('node_modules/vite/bin/vite.js', 'build')) process.exit(1);
 cpSync('dist', SITE, { recursive: true });
+// Which numbers this game is played with, and the commit they came from. The server gives each new set a version (server/index.ts).
+const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
+const { numbersOf, published } = await vite.ssrLoadModule('/src/content/index.ts');
+await vite.close();
+const made = process.env.WORKERS_CI_COMMIT_SHA || spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout?.trim() || '';
+writeFileSync(`${SITE}/numbers.json`, JSON.stringify({ balance: numbersOf(published), made: made.slice(0, 10) }));

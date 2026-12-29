@@ -31,8 +31,9 @@ describe('the server', () => {
 	let db: DatabaseSync;
 	// D1 is SQLite, so this is the real table and the real question.
 	interface Ask { sql: string; values: string[]; bind(...values: string[]): Ask; all(): Promise<{ results: unknown[] }> }
-	const ask = (sql: string, values: string[] = []): Ask => ({ sql, values, bind: (...v) => ask(sql, v), all: async () => ({ results: db.prepare(sql).all(...values) }) }), REPORTS = { prepare: (sql: string) => ask(sql), batch: async (all: unknown[]) => { for (const { sql, values } of all as Ask[]) db.prepare(sql).run(...values); } }, kept = () => db.prepare('SELECT id, day, balance, report FROM reports').all().map((row) => ({ ...row })), AT = 'https://delays.standclear.org/api/reports';
-	const post = (body: string, env: object = { REPORTS }, headers: Record<string, string> = { origin: 'https://delays.standclear.org' }, at = AT, method = 'POST') => worker.fetch(new Request(at, { method, headers, body: method === 'POST' ? body : null }), env).then((r) => r.status);
+	const ask = (sql: string, values: string[] = []): Ask => ({ sql, values, bind: (...v) => ask(sql, v), all: async () => ({ results: db.prepare(sql).all(...values) }) }), SITE = (balance = 'abc123', made = 'c0ffee') => ({ fetch: async () => Response.json({ balance, made }) }), REPORTS = { prepare: (sql: string) => ask(sql), batch: async (all: unknown[]) => { for (const { sql, values } of all as Ask[]) db.prepare(sql).run(...values); } }, kept = () => db.prepare('SELECT id, day, balance, report FROM reports').all().map((row) => ({ ...row })), AT = 'https://delays.standclear.org/api/reports';
+	const post = (body: string, env: object = { REPORTS, SITE: SITE() }, headers: Record<string, string> = { origin: 'https://delays.standclear.org' }, at = AT, method = 'POST') => worker.fetch(new Request(at, { method, headers, body: method === 'POST' ? body : null }), env).then((r) => r.status);
+	const versions = () => db.prepare('SELECT * FROM versions').all().map((row) => ({ ...row }));
 	beforeEach(() => { db = new DatabaseSync(':memory:'); db.exec(readFileSync('server/reports.sql', 'utf8')); });
 	test('exports nothing Cloudflare can\'t run', () => expect(Object.keys(server)).toEqual(['default']));
 	const today = new Date().toISOString().slice(0, 10);
@@ -40,6 +41,19 @@ describe('the server', () => {
 		const r = trip(3);
 		expect([await post(send(r)), await post(send(r))]).toEqual([204, 204]);
 		expect(kept()).toEqual([{ id: ID, day: today, balance: 'abc123', report: JSON.stringify(r) }]);
+	});
+	test('gives new numbers the next version, and old ones the one they had', async () => {
+		const from = (balance: string, c: string, now = balance) => post(send({ ...trip(3), balance }, c.repeat(32)), { REPORTS, SITE: SITE(now, `made-${now}`) });
+		for (const [balance, c, now] of [['one', 'a'], ['one', 'b'], ['two', 'c'], ['one', 'd', 'two'], ['one', 'e'], ['three', 'f']] as const) expect(await from(balance, c, now)).toBe(204);
+		expect(versions()).toEqual([['one', 1], ['two', 2], ['three', 3]].map(([balance, version]) => ({ version, balance, since: today, made: `made-${balance}` })));
+		expect(kept().map((row) => row['balance'])).toEqual(['one', 'one', 'two', 'one', 'one', 'three']);
+	});
+	test('keeps nothing played with numbers the site never had, and still works when it can\'t tell what it has now', async () => {
+		await post(send({ ...trip(3), balance: 'made-up' }));
+		expect(kept()).toEqual([]);
+		for (const SITE of [undefined, { fetch: async () => new Response(null, { status: 404 }) }, { fetch: async () => { throw new Error('gone'); } }]) expect(await post(send(trip(3)), { REPORTS, SITE })).toBe(204);
+		expect(kept()).toHaveLength(1);
+		expect(versions()).toHaveLength(1);
 	});
 	test('stops for the day before the database fills up', async () => {
 		db.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${DAY - 1}) INSERT INTO reports (id, day, balance, report) SELECT 'x' || i, '${today}', 'b', '{}' FROM n`);
@@ -56,9 +70,12 @@ describe('the server', () => {
 		const trips = Array.from({ length: 12 }, (_, i) => ({ ...trip(i, i % 2 ? COIL : RIVET), lit: i % 3 })), put = db.prepare('INSERT INTO reports (id, day, balance, report) VALUES (?, ?, ?, ?)');
 		trips.forEach((r, i) => put.run(`y${i}`, '2026-01-01', 'old', JSON.stringify(r)));
 		put.run('t', today, 'new', JSON.stringify(trips[0]));
-		await worker.scheduled(null, { REPORTS });
-		const count = (what: string) => db.prepare('SELECT which, trips, home, amount FROM summaries WHERE what = ? ORDER BY which').all(what).map((row) => ({ ...row })), home = (some: Report[]) => some.filter((r) => r.end === 'home').length, sum = (all: number[]) => all.reduce((a, b) => a + b, 0);
-		expect(db.prepare('SELECT DISTINCT day, balance FROM summaries').all().map((row) => ({ ...row }))).toEqual([{ day: '2026-01-01', balance: 'old' }]);
+		db.exec("INSERT INTO versions (balance, since, made) VALUES ('old', '2026-01-01', 'a'), ('older', '2025-01-01', 'b')");
+		put.run('z', '2026-01-01', 'older', JSON.stringify(trips[0]));
+		await worker.scheduled(null, { REPORTS, SITE: SITE('new') });
+		const count = (what: string) => db.prepare('SELECT which, trips, home, amount FROM summaries WHERE version = 1 AND what = ? ORDER BY which').all(what).map((row) => ({ ...row })), home = (some: Report[]) => some.filter((r) => r.end === 'home').length, sum = (all: number[]) => all.reduce((a, b) => a + b, 0);
+		expect(db.prepare('SELECT DISTINCT day, version FROM summaries ORDER BY version').all().map((row) => ({ ...row }))).toEqual([{ day: '2026-01-01', version: 1 }, { day: '2026-01-01', version: 2 }]);
+		expect(db.prepare("SELECT trips FROM summaries WHERE version = 2 AND what = 'weapon'").get()).toEqual({ trips: 1 });
 		expect(count('weapon')).toEqual([RIVET, COIL].map((id) => { const mine = trips.filter((r) => r.weapon === id); return { which: id, trips: mine.length, home: home(mine), amount: sum(mine.map((r) => r.stops)) }; }));
 		expect(count('weapon by lit')).toHaveLength(6);
 		for (const [what, all] of [['took', trips.flatMap((r) => r.choices.map((c) => c.took))], ['offered', trips.flatMap((r) => r.choices.flatMap((c) => c.offered))]] as const) {
@@ -68,7 +85,7 @@ describe('the server', () => {
 		expect(sum(count('hurt').map((c) => c['amount'] as number))).toBeCloseTo(sum(trips.flatMap((r) => Object.values(r.hurtBy))), 0);
 		const before = db.prepare('SELECT * FROM summaries').all();
 		db.exec("DELETE FROM reports WHERE day = '2026-01-01'");
-		await worker.scheduled(null, { REPORTS });
+		await worker.scheduled(null, { REPORTS, SITE: SITE('new') });
 		expect(db.prepare('SELECT * FROM summaries').all()).toEqual(before);
 	});
 	test('keeps nothing from a branch\'s link, another site or anywhere else', async () => {
