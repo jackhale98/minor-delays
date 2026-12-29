@@ -550,11 +550,11 @@ describe('with a track along each edge of a platform', () => {
 				expect(new Set(game.board.map((r) => r.right))).toEqual(new Set([right]));
 			}
 		});
-		test('what she\'s told is out of the way of the train she\'s nearer to', async () => {
+		test('what she\'s told is out of the way of a train along the bottom, whichever she\'s nearer to', async () => {
 			const game = waits(), low = async (y: 'top' | 'bottom') => { stand(game, 230, y); await vi.advanceTimersByTimeAsync(100); return render(Hud, { props: { game } }).body.includes('hud low'); };
 			expect([await low('top'), await low('bottom')]).toEqual([false, false]);
 			await until(() => boarding(game).length === 2);
-			expect([await low('top'), await low('bottom')]).toEqual([false, true]);
+			expect([await low('top'), await low('bottom')]).toEqual([true, true]);
 		});
 	});
 	test('a trip that\'s left on a platform from before goes on as it was', () => {
