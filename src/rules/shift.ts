@@ -2,7 +2,7 @@ import { worth } from './boss.ts';
 import { on, plans, stands, start as raise } from './builds.ts';
 import { across, atGap, carsOf, loadsOf, nextCars, roomOf } from './cars.ts';
 import type { Build, FightContent, Standing, Use } from './content.ts';
-import { goIn, leaveRoom, open, openable, spot, through, toFind, toTake } from './beyond.ts';
+import { goIn, leave, leaveRoom, open, openable, spot, stirs, through, toFind, toTake } from './beyond.ts';
 import { atPlatform, enter, fix, overrun, rideLength, safe, step, trouble, troubleAt } from './fight.ts';
 import { cargo, type Found, isFind, leftIn, look } from './finds.ts';
 import { bring, farOut, mix, nest, swell, wave } from './growth.ts';
@@ -89,6 +89,7 @@ export class Shift {
 		Object.assign(run, { risen: whole(camp.risen) ? camp.risen : 0, odd: whole(camp.odd) && camp.odd! < content.shifts.passing ? camp.odd : 0, ids, stops, killed, paid, cleared, log, powers, full, found: (Array.isArray(found) ? found : []).filter((f) => isFind(content, f)), carrying: Object.keys(content.keeps).filter((id) => Array.isArray(camp.carrying) && camp.carrying.includes(id) && !run.has.includes(id)), health: Math.min(full, camp.health), at: { line, station, platform }, been });
 		if (content.beyond[station] && Array.isArray(camp.taken)) run.beyond = { place: station, seconds: 0, taken: camp.taken.filter((t) => typeof t === 'string'), rooms: {} };
 		shift.#rest();
+		Object.assign(run.fight!.player, content.rooms[run.fight!.room]!.wakes);
 		if (content.beyond[station] && whole(camp.owed, 1)) { run.more = Math.min(camp.owed!, worth(content, station).powers); shift.#offer('beyond', null); }
 		return shift;
 	}
@@ -164,6 +165,7 @@ export class Shift {
 		run.tools.push(id);
 		run.tool = id;
 		fight.things = fight.things.filter((t) => t.kind !== content.tools[id]!.thing);
+		if (fight.kind === 'beyond') { leave(this.#sim, content.rooms[fight.room]!.uses!.find((u) => u.does === 'tool')!); stirs(this.#sim); }
 		for (const e of fight.growth) wake(this.#sim, e);
 		fight.player.safe = Math.max(fight.player.safe, 1);
 		return id;

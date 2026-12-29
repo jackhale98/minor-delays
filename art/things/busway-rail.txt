@@ -1,0 +1,13 @@
+# The end of the ladder down from the old busway, too high to reach.
+# foot: rows below the spot it stands on, so this one is up in the air.
+
+foot -56
+shadow 1
+
+[whole]
+GGGG..........
+GGGGGG........
+....GGGGGG....
+......GGGGGG..
+........GGGG..
+..........GG..

@@ -64,6 +64,9 @@ export class Sounds {
 		overhead: () => { for (let i = 0; i < 9; i++) this.#tone(58 + (i % 2) * 14, 34, 0.32, 'triangle', 0.14 * Math.sin((i + 1) / 10 * Math.PI), i * 0.28); },
 		// Something very big, turning over.
 		stir: () => { for (let i = 0; i < 6; i++) this.#tone(70 + i * 9, 28, 0.6, 'sawtooth', 0.05 + i * 0.012, i * 0.3); this.#tone(40, 95, 2, 'triangle', 0.14, 0.2); },
+		// Something giving way under the floor, and then all of it at once.
+		rumble: () => { for (let i = 0; i < 6; i++) this.#tone(46 + (i % 2) * 12, 30, 0.34, 'triangle', 0.05 + i * 0.022, i * 0.2); this.#tone(900, 1500, 1.1, 'sawtooth', 0.006, 0.2); },
+		turned: () => { this.#tone(130, 24, 0.9, 'sawtooth', 0.13); this.#tone(70, 26, 1.2, 'triangle', 0.18); for (let i = 0; i < 9; i++) this.#tone(500 + Math.random() * 1400, 160, 0.12, 'sawtooth', 0.018, 0.05 + i * 0.09); this.#tone(210, 60, 0.3, 'square', 0.09, 0.55); this.#tone(95, 30, 0.5, 'triangle', 0.16, 0.6); },
 		drink: () => { this.#tone(520, 40, 0.9, 'sawtooth', 0.07); this.#tone(95, 30, 1, 'triangle', 0.14); this.#zap(6); },
 		smolder: () => { this.#zap(3); for (let i = 0; i < 5; i++) this.#tone(1400 + Math.random() * 900, 200, 0.04, 'sawtooth', 0.02, 0.4 + i * 0.35 + Math.random() * 0.1); },
 		burn: () => { this.#tone(210, 45, 0.7, 'sawtooth', 0.08); this.#tone(95, 30, 0.8, 'triangle', 0.13); for (let i = 0; i < 6; i++) this.#tone(700 + Math.random() * 700, 120, 0.05, 'sawtooth', 0.02, 0.1 + i * 0.1); },

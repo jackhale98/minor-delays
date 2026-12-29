@@ -44,6 +44,7 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 		// A platform's does for home and for a lit one, unless they've got their own. The one she lives at is never just a lit one.
 		const uses = content.rooms[kind]?.theme === place ? [[content.rooms[kind]]] : [kind, ...(kind === 'platform' ? ['stop', 'home'].filter((k) => !kinds[k] && !(k === 'stop' && kinds.home)) : [])].map(of);
 		for (const some of uses) if (!some.some((r) => r.width === room.width)) say(some[0] ? `${where} is ${room.width} wide, and the room's ${some[0].width}, so it would never be seen.` : `${where} is for a room there isn't.`);
+		if (room.sky && !views[place]) say(`${where} shows the sky, and there's no art/places/${place}/windows.json to say what's in it.`);
 		const wide = room.bays.reduce((sum, [bay]) => sum + (drawing(place, bay ?? '')?.rows[0]?.length ?? 0), 0);
 		if (wide < room.width) say(`${where} is ${room.width} wide, and its bays only reach ${wide}.`);
 	}
@@ -66,7 +67,7 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 		for (const n of new Set([...Object.keys(own), ...Object.keys(laid)])) if (!own[n] || !laid[n]) say(`art/places/${id}/kit.json: car ${n} is laid out by hand ${own[n] ? 'in cars.json and not here' : 'here and not in cars.json'}.`);
 		if (ride) for (const n of new Set([...Object.keys(own), ...Object.keys(ride.finds)])) if (!own[n] || !ride.finds[n]) say(`art/places/${id}/ride.json: car ${n} has things of its own ${own[n] ? 'in cars.json and not here' : 'here and not in cars.json'}.`);
 	}
-	for (const [id, w] of Object.entries(views)) for (const draw of passing(w)) if (!places[id]?.[draw]) say(`art/places/${id}/windows.json: it calls for ${draw}, and there's no drawing called that.`);
+	for (const [id, w] of Object.entries(views)) for (const draw of passing(w)) if (!drawing(id, draw)) say(`art/places/${id}/windows.json: it calls for ${draw}, and there's no drawing called that.`);
 	const tones = [...Object.entries(views).flatMap(([id, v]) => Object.entries(v.hours).flatMap(([h, { tone, sun }]) => [tone, sun?.tone].map((t) => [`${id}/windows.json: ${h}`, t] as const))), ...Object.entries(rooms).flatMap(([id, kinds]) => Object.values(kinds).flatMap((r) => ('kinds' in r ? Object.entries(r.kinds).map(([k, { light }]) => [`${id}/kit.json: ${k}`, light?.tone] as const) : [])))];
 	for (const [where, tone] of tones) for (const c of Object.entries(tone ?? {}).flat()) if (!palette[c]) say(`art/places/${where}: ${c} isn't in the palette.`);
 	for (const [id, ride] of Object.entries(rides)) {
@@ -96,7 +97,7 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 	for (const id of Object.keys(content.weapons)) need('weapons', id, NEEDS.weapons);
 	for (const id of Object.keys(content.enemies)) if (!isBoss(content, id)) need('enemies', id, NEEDS.enemies);
 	for (const [id, t] of Object.entries(content.things)) {
-		need('things', id, t.wet ? [] : NEEDS.things);
+		need('things', id, t.wet ? [] : art.things[id]?.notes.ways?.map(String) ?? NEEDS.things);
 		if (t.wet && art.things[id] && !art.things[id].notes.water?.every((letter) => palette[letter])) say(`art/things/${id}: something wet needs a "water" note with two letters from the palette.`);
 	}
 	for (const id of new Set(Object.values(content.barriers).flatMap((b) => b.fills?.thing ?? []))) {

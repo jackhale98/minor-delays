@@ -41,3 +41,7 @@ x     q    q    Q   j        rubber floor, by the seats
 z     Q    Q    G   q        rubber floor, where people walk
 v     j    q    q   j        a seam in it
 W     G    G    M   q        where feet have polished it
+;     q    q    c   j        dead grass
+:     j    j    C   j        dead grass, shaded
+L     b    B    O   b        dead leaves
+H     B    O    o   B        dead leaves, where they catch the light

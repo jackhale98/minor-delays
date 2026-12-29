@@ -1,0 +1,44 @@
+{
+  "kind": "beyond",
+  "theme": "park",
+  "fits": "on",
+  "width": 620,
+  "top": 92,
+  "bottom": 172,
+  "dark": 0.5,
+  "front": 540,
+  "sleeps": [
+    { "kind": "crawler", "x": 258, "y": 116 },
+    { "kind": "crawler", "x": 296, "y": 152 },
+    { "kind": "eel", "x": 342, "y": 142, "once": true },
+    { "kind": "crawler", "x": 338, "y": 116, "once": true },
+    { "kind": "door-holder", "x": 456, "y": 128, "once": true },
+    { "kind": "crawler", "x": 444, "y": 150 },
+    { "kind": "crawler", "x": 486, "y": 138, "once": true },
+    { "kind": "crawler", "x": 474, "y": 112, "once": true },
+    { "kind": "small-fry", "x": 430, "y": 122, "once": true },
+    { "kind": "crawler", "x": 430, "y": 138, "once": true },
+    { "kind": "crawler", "x": 476, "y": 152, "once": true },
+    { "kind": "lamp-eater", "x": 520, "y": 118 }
+  ],
+  "lying": [
+    { "x": 586, "y": 112, "heals": true }
+  ],
+  "things": [
+    { "thing": "live-water", "x": 300, "y": 132, "fills": [208, 392] },
+    { "thing": "high-grass", "x": 150, "y": 125 },
+    { "thing": "high-grass", "x": 170, "y": 141 },
+    { "thing": "high-grass", "x": 141, "y": 143 },
+    { "thing": "high-grass", "x": 140, "y": 154 },
+    { "thing": "high-grass", "x": 167, "y": 157 },
+    { "thing": "high-grass", "x": 452, "y": 110 },
+    { "thing": "high-grass", "x": 455, "y": 121 },
+    { "thing": "high-grass", "x": 435, "y": 122 },
+    { "thing": "high-grass", "x": 484, "y": 131 },
+    { "thing": "high-grass", "x": 433, "y": 134 },
+    { "thing": "high-grass", "x": 494, "y": 140 },
+    { "thing": "high-grass", "x": 477, "y": 145 },
+    { "thing": "high-grass", "x": 450, "y": 145 },
+    { "thing": "high-grass", "x": 457, "y": 155 }
+  ]
+}

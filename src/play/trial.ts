@@ -55,6 +55,9 @@ export function bring(content: FightContent, run: Run, kind: string): void {
 	f.coming.push({ kind, x, y, left: 0.8, ...(comes > 1 && { more: comes - 1 }) });
 }
 
+/** For testing: getting off at the station she's at, before she's ever lit it. */
+export function intoDark(shift: Shift): void { const { run } = shift; run.lit = run.lit.filter((id) => id !== shift.here); run.phase = 'fork'; shift.getOff(); }
+
 /** Seconds after the last of them has gone before there are more. */
 const AGAIN = 1.5;
 

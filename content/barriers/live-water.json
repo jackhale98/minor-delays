@@ -1,0 +1,5 @@
+{
+  "needs": ["rubber-boots"],
+  "says": "Too deep",
+  "fills": { "thing": "live-water", "reach": 104 }
+}

@@ -1,0 +1,34 @@
+# The crew case with nothing in it. It's art/tools/case.txt with its lamp off.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 1
+hides 13
+
+[whole]
+..........kkkkkk..........
+.........kAAAAAAk.........
+.........kAAAAAAk.........
+.........kAAAAAAk.........
+........kkggggGGkk........
+...kkkkkkkkkkkkkkkkkkkk...
+..koooooooooooooooooooOk..
+.kooOOOOOOOOOOOOOOOOOOOOk.
+.koOKKKKKKKKKKKKKKKKKKOOk.
+.koKKKKKKKKKKKKKKKKKKKKOk.
+.koKKKKKKKKKKKKKKKKKKKKOk.
+.koKKKKKKKKKKKKKKKKKKKKOk.
+.koKKKKKKKKKKKKKKKKKKKKOk.
+.koKKKKKKKKKKKKKKKKKKKKOk.
+.koKKKKKKKKKKKKKKKKKKKKOk.
+.koKKKKKKKKKKKKKKKKKKKKOk.
+.koKKKKKKKKKKKKKKKKKKKKOk.
+.koKKKKKKKKKKKKKKKKKKKKOk.
+.koKKKKKKKKKKKKKKKKKKKKOk.
+.koKKKKKKKKKKKKKKKKKKKKOk.
+kkkkkkkkkkkkkkkkkkkkkkkkkk
+koooooooooooooooooooooooOk
+kooogGooooooooooooogGoooOk
+kwwwgGwwwwwwwwwwwwwgGwwwgk
+kggggggggggggggggggggggGGk
+kOOOOOOOOOOOOOOOOOOOOOOOOk
+kkkkkkkkkkkkkkkkkkkkkkkkkk

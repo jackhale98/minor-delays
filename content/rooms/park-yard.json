@@ -1,0 +1,25 @@
+{
+  "kind": "beyond",
+  "theme": "park",
+  "fits": "dry",
+  "width": 440,
+  "top": 92,
+  "bottom": 172,
+  "dark": 0.42,
+  "back": 330,
+  "quiet": true,
+  "things": [
+    { "thing": "high-grass", "x": 77, "y": 135 },
+    { "thing": "high-grass", "x": 41, "y": 140 },
+    { "thing": "high-grass", "x": 77, "y": 147 },
+    { "thing": "high-grass", "x": 93, "y": 152 },
+    { "thing": "high-grass", "x": 47, "y": 152 },
+    { "thing": "high-grass", "x": 71, "y": 157 },
+    { "thing": "high-grass", "x": 59, "y": 165 },
+    { "thing": "high-grass", "x": 399, "y": 149 },
+    { "thing": "high-grass", "x": 377, "y": 158 },
+    { "thing": "high-grass", "x": 416, "y": 158 },
+    { "thing": "high-grass", "x": 388, "y": 167 },
+    { "thing": "wheelbarrow", "x": 214, "y": 112 }
+  ]
+}

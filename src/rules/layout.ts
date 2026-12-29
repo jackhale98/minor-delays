@@ -82,9 +82,11 @@ export function lay(recipe: Recipe, rooms: Record<string, Room>): Pick<Beyond, '
 /** Whether these tools are enough to get by. */
 export const enough = (barrier: Barrier | undefined, tools: readonly string[]): boolean => !barrier || barrier.needs.every((id) => tools.includes(id));
 
+/** How a place is laid out once it has turned. */
+export const after = ({ in: way, rooms, turns }: Beyond): Pick<Beyond, 'in' | 'rooms'> => ({ in: way, rooms: { ...rooms, ...turns?.rooms } });
 /** Every room she can get to with these tools, opening whatever she can on the way. */
-export function reach(place: Beyond, barriers: Record<string, Barrier>, tools: readonly string[]): Set<string> {
-	const been = new Set([place.in]);
+export function reach(place: Pick<Beyond, 'in' | 'rooms'>, barriers: Record<string, Barrier>, tools: readonly string[], from = place.in): Set<string> {
+	const been = new Set([from]);
 	for (const id of been) for (const { to, by, barred } of Object.values(place.rooms[id] ?? {})) if (to && !barred && enough(by ? barriers[by] : undefined, tools)) been.add(to);
 	return been;
 }

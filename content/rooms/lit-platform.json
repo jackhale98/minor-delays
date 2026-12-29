@@ -6,6 +6,7 @@
   "dark": 0,
   "doors": [187, 373],
   "start": { "x": 256, "y": 118 },
+  "wakes": { "x": 430, "y": 112 },
   "nests": { "enemy": "nest", "from": [0], "perMinute": 4, "at": [{ "x": 512, "y": 118 }], "or": { "x": 40, "y": 118 } },
   "things": [
     { "thing": "column", "x": 150, "y": 116 },

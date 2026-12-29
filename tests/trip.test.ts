@@ -133,7 +133,8 @@ describe('camp', () => {
 		const camp = JSON.parse(JSON.stringify(s.camp())), again = Shift.wake(fightContent, camp, today({ kind: 'late' }))!;
 		const { powers, weapon, health, been, cleared, stops, at, log, seed } = s.run;
 		expect(again.run).toMatchObject({ phase: 'fight', kind: 'late', powers, weapon, health, been, cleared, stops, at, log, seed });
-		expect(f(again)).toMatchObject({ kind: 'stop', growth: [] });
+		expect(f(again)).toMatchObject({ kind: 'stop', growth: [], player: fightContent.rooms['lit-platform']!.wakes });
+		expect(f(s).player.x).not.toBe(f(again).player.x);
 		expect(again.camp()).toEqual({ ...camp, ids: expect.any(Number), seed: expect.any(Number) });
 		board(again, BACK);
 		arrive(again);

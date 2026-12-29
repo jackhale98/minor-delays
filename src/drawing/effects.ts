@@ -19,7 +19,8 @@ export class Effects {
 	/** How much longer a train is going over. */
 	#over = 0;
 	readonly #art: Art;
-	constructor(art: Art) { this.#art = art; }
+	/** `open` is whether there's no ceiling for anything to fall from. */
+	constructor(art: Art, private readonly open = false) { this.#art = art; }
 
 	#burst(x: number, y: number, color: string, n: number, speed = 70): void {
 		for (let i = 0; i < n && this.bits.length < 260; i++) {
@@ -64,6 +65,7 @@ export class Effects {
 			case 'arc': this.#arc(tip?.x ?? h.x, tip?.y ?? h.y - 7, h.toX, h.toY - 5); break;
 			case 'ring': this.#ring(h.x, h.y - 3, h.reach, amber); break;
 			case 'break': this.#burst(h.x, h.y - 5, palette.C!, 16, 90); this.shake = Math.max(this.shake, 3); break;
+			case 'wither': this.#burst(h.x, h.y - 24, palette.p!, 26, 90); this.#burst(h.x, h.y - 8, palette.d!, 16, 60); this.shake = Math.max(this.shake, 5); break;
 			case 'wire': this.#burst(h.x, h.y, shock, 14, 100); break;
 			case 'splash': this.#ring(h.x, h.y, h.size, palette.T!, 0.35); break;
 			case 'current': for (let i = 0; i < 5; i++) { const a = Math.random() * 6.3, b = a + 2 + Math.random() * 2; this.#arc(h.x + Math.cos(a) * h.size * 0.9, h.y + Math.sin(a) * h.size * 0.45, h.x + Math.cos(b) * h.size * 0.9, h.y + Math.sin(b) * h.size * 0.45); } break;
@@ -79,6 +81,8 @@ export class Effects {
 			case 'burn': this.shake = Math.max(this.shake, 3); break;
 			case 'overhead': case 'stir': this.#over = 3; if (h.type === 'stir') this.shake = Math.max(this.shake, 7); break;
 			case 'drink': this.shake = Math.max(this.shake, 8); for (const way of [-1, 1]) this.#arc(h.x + way * 125, 14, h.x + way * 30, h.y - 30); this.#ring(h.x, h.y, 260, '#ffffff', 0.7); break;
+			case 'rumble': this.#over = 1.6; break;
+			case 'turned': this.#over = 1.2; this.shake = Math.max(this.shake, 10); break;
 			case 'found': this.#burst(h.x, h.y - 4, palette.w!, 8, 50); break;
 			case 'knock': this.#burst(h.x + 17, h.y - 13, palette.c!, 5, 60); break;
 			case 'open': this.#burst(h.x, h.y - 4, palette.m!, 18, 80); this.shake = Math.max(this.shake, 4); break;
@@ -88,7 +92,7 @@ export class Effects {
 		if (this.#over > 0) {
 			this.#over -= dt;
 			this.shake = Math.max(this.shake, 2.4 * Math.min(1, this.#over));
-			if (Math.random() < 0.5) this.bits.push({ x: at + (Math.random() - 0.5) * 420, y: 10 + Math.random() * 6, vx: 0, vy: 10, left: 0.9 + Math.random() * 0.3, size: Math.random() < 0.3 ? 2 : 1, color: this.#art.palette.m! });
+			if (!this.open && Math.random() < 0.5) this.bits.push({ x: at + (Math.random() - 0.5) * 420, y: 10 + Math.random() * 6, vx: 0, vy: 10, left: 0.9 + Math.random() * 0.3, size: Math.random() < 0.3 ? 2 : 1, color: this.#art.palette.m! });
 		}
 		for (const b of this.bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 160 * dt; b.left -= dt; }
 		for (const list of [this.arcs, this.rings, this.glints]) for (const o of list) o.left -= dt;

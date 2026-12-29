@@ -13,7 +13,7 @@ A room is cheap: a file of 15 to 60 lines that says what stands where. What goes
 | Things in a room | `src/rules/surroundings.ts` | Water, panels, wires, whatever breaks, rolls, flashes or feeds growth |
 | Orange Line cars | `routine.ts`, on `claude/orange-hazards` | `doors`, `passes`. A Green Line try adds `curves`, on `claude/green-curve` |
 | Station fights | `arena.ts`, on `claude/station-fights` | `circles`, `carries`, `laps` |
-| Wood Island | `hides`, on `claude/wood-island-shed` | Grass that growth sleeps in |
+| Wood Island | `hides` and `live`, in `content/things/` | Grass that growth sleeps in, and water with current in it for good |
 | Bosses | `src/rules/boss.ts` | `strike`, `sweep`, `fire`, `surge`, `shorts` |
 
 Two other things slow us down. Everybody edits the same files: `src/play/game.svelte.ts` was in 30 of the last 60 changes, and three branches open at once all changed the same 11 files. And there's no way to look at a room, so everyone who builds one writes their own.

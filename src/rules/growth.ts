@@ -140,6 +140,7 @@ const BEHAVE: { [K in Exclude<Behavior['do'], keyof typeof HABITS>]: (s: Sim, e:
 		return [dx / d * speed - dy / d * side, dy / d * speed + dx / d * side];
 	},
 	breed(s, e, b, dt) {
+		if (e.nest && apart(e, s.fight.player) > (s.content.rooms[s.fight.room]!.nests?.near ?? Infinity)) return [0, 0];
 		e.timer -= dt;
 		e.second -= dt;
 		if (e.timer < 0) {

@@ -18,7 +18,8 @@ export interface Layout {
 	floor: string[];
 	/** The bays whose strip of lights still works in the dark. */
 	working?: number[];
-	also?: { draw: string; x: number; y: number }[];
+	/** On top of all that. In a place that turns, `only` is for what's gone once it has, or what's there from then on. In the end of one, it's for what's there until the nests are gone, or once they are. */
+	also?: { draw: string; x: number; y: number; only?: 'before' | 'after' | 'nests' | 'cleared' }[];
 	/** What's beyond each end, where nobody can go. The first of each is the nearest. */
 	past?: { left?: string[]; right?: string[] };
 	/** Things that look different at this station, by the drawing they use instead. */
@@ -27,6 +28,10 @@ export interface Layout {
 	lit?: Record<string, string>;
 	/** The row where the floor of the platform across the tracks starts, if there is one. */
 	across?: number;
+	/** The sky from its place's windows.json: through the holes in its walls, or over it when it hasn't any. */
+	sky?: 'windows' | 'open';
+	/** Its ends and doorways that look different in this room, by the drawing they use instead. */
+	ends?: Record<string, string>;
 	light?: Light;
 	/** Lamps nearer the floor, for a room lit in patches. */
 	pools?: Pool[];
@@ -40,6 +45,8 @@ export interface Stand { draw: string; x: number; y: number }
 export interface Light {
 	/** Everything is lit, from one end to the other. */
 	bright?: boolean;
+	/** Evening: nothing's darker than it is at the edge of a lamp's light. */
+	dusk?: boolean;
 	/** The power's on, even where it's dim, so whatever is only there with the lights on is there. */
 	on?: boolean;
 	/** The color each color turns into, so lamps of another color need no drawings of their own. */
@@ -196,7 +203,7 @@ export function compose(sheet: Record<string, Frame>, layout: Layout, palette: P
 		if (way > 0) x += w;
 	}
 	// How bright each pixel is. Beyond the ends it's always dark.
-	const all = lit || !!layout.light?.bright, levels = new Uint8Array(width * height).fill(all || sun?.day ? 2 : 0), sunny = new Uint8Array(sun ? width * height : 0);
+	const all = lit || !!layout.light?.bright, levels = new Uint8Array(width * height).fill(all || sun?.day ? 2 : layout.light?.dusk ? 1 : 0), sunny = new Uint8Array(sun ? width * height : 0);
 	if (!all) {
 		for (const r of reaches) for (let y = Math.max(0, Math.floor(r.top)); y < Math.min(height, r.bottom); y++) for (let x = Math.max(0, Math.floor(r.left)); x < Math.min(layout.width, r.right); x++) {
 			const at = y * width + x - from;
@@ -225,7 +232,7 @@ export function compose(sheet: Record<string, Frame>, layout: Layout, palette: P
 }
 /** Every drawing a room could call for. */
 export function calls(room: Layout | Kit): string[] {
-	if (!('kinds' in room)) return [...room.floor, ...room.bays.flat(), ...(room.also ?? []).map((a) => a.draw), ...(room.past?.left ?? []), ...(room.past?.right ?? [])];
+	if (!('kinds' in room)) return [...Object.values(room.ends ?? {}), ...room.floor, ...room.bays.flat(), ...(room.also ?? []).map((a) => a.draw), ...(room.past?.left ?? []), ...(room.past?.right ?? [])];
 	const kinds = Object.values(room.kinds).flatMap((k) => [
 		...(k.floor ?? []), ...k.events.map((e) => e.split('@')[0]!), ...k.worn, ...k.plain, ...k.doors, ...(k.growth ?? []), ...Object.values(k.over ?? {}), ...(k.gaps ?? []).flatMap((g) => Object.values(g)), ...(k.also ?? []).flatMap((all) => (all ?? []).map((a) => a.draw))
 	]);

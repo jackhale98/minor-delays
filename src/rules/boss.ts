@@ -70,7 +70,7 @@ export function bossIn(content: FightContent, place: string, room: string): { ki
 	return kind && fits === 'end' && lair ? { kind, ...lair, still: !bossOf(content, place) } : undefined;
 }
 /** What clearing the end of a place is worth, with whatever its boss adds. */
-export function worth(content: FightContent, place: string) { const { powers, ...rest } = content.beyond[place]!.pays, more = content.enemies[bossOf(content, place) ?? '']?.pays; return { ...rest, powers: powers + (more?.powers ?? 0), also: more?.also ?? [] }; }
+export function worth(content: FightContent, place: string) { const { powers, ...rest } = content.beyond[place]!.pays ?? { powers: 0, finds: 0, skips: 0 }, more = content.enemies[bossOf(content, place) ?? '']?.pays; return { ...rest, powers: powers + (more?.powers ?? 0), also: more?.also ?? [] }; }
 /** Its growth, once it's up. */
 export const body = ({ boss, growth }: Fight): Growth | undefined => (boss?.id == null ? undefined : growth.find((e) => e.id === boss.id));
 /** Whether it's up, or on its way. */

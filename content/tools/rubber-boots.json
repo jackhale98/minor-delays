@@ -3,5 +3,6 @@
   "text": "Cross deep water. Live water charges you.",
   "gives": { "boots": 1 },
   "thing": "rubber-boots",
-  "from": "place-wimnl"
+  "from": "place-wimnl",
+  "leaves": "empty-case"
 }

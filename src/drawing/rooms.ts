@@ -10,7 +10,7 @@ import { ROOM } from './view.ts';
 // These rooms are stand-ins from the feel test. The real cars and stations come in the Look stage, from photos of the real ones.
 
 /** What a room needs to know about where it is. */
-export interface Where { kind: RoomKind; width: number; top: number; bottom: number; open: boolean; /** What's behind it, if it's in the open and the line says what's there. */ behind?: Passing | null; /** The station's name, for its sign. */ name: string; /** The line's color. */ color: string; doors: number[]; /** How many stations' pages she's read, which are on the shelf at home. */ read?: number; /** In a car: what's riding in it, from keeps/. */ rider?: string; /** Beyond a station: what its rooms are made of, and the ways out of this one. `end` is the room at the end of it. */ theme?: string; ways?: Opening[]; end?: boolean; /** The boss in here. With `still` it's only part of the wall. */ boss?: { kind: string; x: number; y: number; still: boolean } }
+export interface Where { kind: RoomKind; width: number; top: number; bottom: number; open: boolean; /** What's behind it, if it's in the open and there's something to say what's there. */ behind?: Passing | null; /** The station's name, for its sign. */ name: string; /** The line's color. */ color: string; doors: number[]; /** How many stations' pages she's read, which are on the shelf at home. */ read?: number; /** In a car: what's riding in it, from keeps/. */ rider?: string; /** Beyond a station: what its rooms are made of, and the ways out of this one. `end` is the room at the end of it. */ theme?: string; ways?: Opening[]; end?: boolean; /** Whether the place has turned. */ turned?: boolean; /** The boss in here. With `still` it's only part of the wall. */ boss?: { kind: string; x: number; y: number; still: boolean } }
 /** Drawings from art/things/scraps.txt, by name. */
 export type Scraps = Record<string, Frame>;
 export interface Painted { image: HTMLCanvasElement; /** How it looks once the station runs again. */ lit: HTMLCanvasElement | null; /** The lamps there are by then, if it isn't lit all over. */ then?: Lamp[] | null; above: string; below: string; /** Lamps that still work in the dark. */ lamps: Lamp[]; /** What stands clear of the water on the floor: the track in a tunnel. */ over: HTMLCanvasElement | null; /** Where its left edge is in the room. */ from: number; /** The color of the dark, if it isn't the usual one. */ night?: string }
@@ -184,6 +184,8 @@ function outdoors(image: HTMLCanvasElement, behind: Passing, ground: number): vo
 }
 /** By day the power's still off, so a dark platform is in the shade of its own roof. There's none over the track. */
 const SHADE = { day: 0.45, dusk: 0.62 }, SUN = { day: 0.3, dusk: 0.1 };
+/** The row a car's windows are cut off at, which is where the floor starts in most rooms. */
+const SILL = 66;
 
 /** All its pixels at once. One at a time takes long enough on a phone to stop the game. */
 export function picture({ pixels, width, height }: Composed): [HTMLCanvasElement, Canvas] {
@@ -202,7 +204,7 @@ function dressed(w: Where, palette: Palette, dress: Dress): Painted {
 		return { image, lamps: c.lamps, from: c.from };
 	};
 	const { layout, bright, then } = dress, { image, lamps, from } = make(dress, !!bright), later = w.kind === 'station' || w.end ? make(then ?? dress, !then || !!then.bright) : null;
-	return { image, lit: later?.image ?? null, then: then && !then.bright ? later?.lamps : null, lamps, over: null, from, night: palette[layout.light?.night ?? ''], above: w.kind === 'car' ? palette.j! : palette.K!, below: w.kind === 'car' ? palette.K! : palette.j! };
+	return { image, lit: later?.image ?? null, then: then && !then.bright ? later?.lamps : null, lamps, over: null, from, night: palette[layout.light?.night ?? ''], above: layout.sky === 'open' ? '' : w.kind === 'car' ? palette.j! : palette.K!, below: w.kind === 'car' ? palette.K! : palette.j! };
 }
 
 export function paintRoom(w: Where, palette: Palette, dress?: Dress | null, scraps: Scraps = {}): Painted {
@@ -255,16 +257,18 @@ export class Passing {
 		this.#sky(on, columns, hour!, hour!.row + up);
 		g.drawImage(sky, 0, 0);
 	}
-	/** `gone` is how far the train has come. */
-	draw(g: Canvas, columns: number, gone: number): void {
-		const { hour, windows } = this;
+	/** `gone` is how far the train has come. In the open there's sky all the way up, and `wall` is the row the floor starts at. */
+	draw(g: Canvas, columns: number, gone: number, { wall = SILL, open = false, time = 0 } = {}): void {
+		const { hour, windows } = this, top = open ? -SILL : 19;
 		g.save();
 		g.beginPath();
-		g.rect(0, 19, columns, 47);
+		g.rect(0, top, columns, wall - top);
 		g.clip();
+		g.translate(0, wall - SILL);
+		if (hour && open) { const sky = this.#piece([hour.sky], hour.lit, hour.tone); for (let x = 0; x < columns; x += sky.width) g.drawImage(sky, 0, 0, sky.width, 1, x, -2 * SILL, sky.width, hour.row + 2 * SILL); }
 		if (hour) this.#sky(g, columns, hour, hour.row);
-		for (const { strips, row, speed, apart = 0 } of this.#layers) {
-			const all = typeof strips === 'string' ? (windows.beside[this.station] ?? Object.values(windows.beside)[0]!)[strips] : strips, images = all.map((names) => this.#piece(names, hour ? hour.day : true)), wide = images[0]!.width + apart, off = Math.round(gone * speed);
+		for (const { strips, row, speed, apart = 0, drifts = 0 } of this.#layers) {
+			const all = typeof strips === 'string' ? (windows.beside[this.station] ?? Object.values(windows.beside)[0]!)[strips] : strips, images = all.map((names) => this.#piece(names, hour ? hour.day : true)), wide = images[0]!.width + apart, off = Math.round(gone * speed + time * drifts);
 			for (let i = Math.floor(off / wide); i * wide < off + columns; i++) this.#put(g, images[((i % images.length) + images.length) % images.length]!, i * wide - off, row, !hour);
 		}
 		g.restore();
