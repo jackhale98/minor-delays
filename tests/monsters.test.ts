@@ -5,7 +5,7 @@ import { art } from '../src/art/index.ts';
 import { misfits, Wardrobe, wear, wears, worn } from '../src/art/wear.ts';
 import { fightContent, lines } from '../src/content/index.ts';
 import type { Place } from '../src/rules/content.ts';
-import { placeAt } from '../src/rules/fight.ts';
+import { placeAt } from '../src/rules/track.ts';
 import { places, stations } from './rules.ts';
 
 /** What ends up on screen: every pixel, from the spot it stands on, with its outline. */

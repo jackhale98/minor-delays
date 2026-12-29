@@ -21,7 +21,7 @@ export const MADE = 'made', PART = 'made-part';
 export const DEEPER = 'made-deeper';
 
 type Stop = [id: string, minutes: number];
-/** A train each way every ten minutes on every branch. `runs` are the stops of each, by their places in the list. */
+/** A train each way every ten minutes on every branch. `runs` are the stops of each, by their places in the list, and the line only says what they are if there's more than one. */
 function line(id: string, color: string, stops: Stop[], runs: number[][], places: Place[]): LineFolder {
 	const title = (stop: string) => stop.replace('made-', '').replace(/^./, (c) => c.toUpperCase());
 	const patterns = runs.flatMap((run, n) => ([1, 0] as const).map((direction): Pattern => {
@@ -29,13 +29,13 @@ function line(id: string, color: string, stops: Stop[], runs: number[][], places
 		return { direction, stops: calls, minutes: calls.map((i) => Math.abs(stops[i]![1] - first)), starts: Array.from({ length: 120 }, (_, i) => 300 + i * 10 + n * 5) };
 	}));
 	return {
-		line: { id, name: `${id} Line`, color, ends: [title(stops[0]![0]), title(stops.at(-1)![0])], timezone: 'America/New_York', stations: stops.map(([stop]) => ({ id: stop, name: title(stop), platforms: [`${stop}-${id}-0`, `${stop}-${id}-1`] })), minutes: stops.map(([, m]) => m) },
+		line: { id, name: `${id} Line`, color, ends: [title(stops[0]![0]), title(stops.at(-1)![0])], timezone: 'America/New_York', stations: stops.map(([stop]) => ({ id: stop, name: title(stop), platforms: [`${stop}-${id}-0`, `${stop}-${id}-1`] })), minutes: stops.map(([, m]) => m), ...(runs.length > 1 && { runs: runs.map((run) => run.map((i) => stops[i]![0])) }) },
 		timetable: { from: '2026-01-01', to: '2026-12-31', stations: stops.map(([stop]) => stop), days: { weekday: patterns, saturday: patterns, sunday: patterns }, dates: {} },
 		places, stations: Object.fromEntries(stops.map(([stop]) => [stop, { note: 'Made up for a test.', facts: ['Nobody has ever been here.'], source: 'https://example.test/' }]))
 	};
 }
 
-/** `forks` gives the other line a branch, which leaves from home. */
+/** `forks` gives the other line a branch, which leaves from home and ends nearer than the rest of it does. */
 export function madeUp({ forks = false } = {}): { world: World; art: Art } {
 	const art = structuredClone(drawings), content = structuredClone(published.content), lines = structuredClone(published.lines), { rooms, enemies, things, tools, barriers, beyond } = content;
 	const first = (all: object, fits: (id: string) => unknown = () => true) => Object.keys(all).find(fits)!;
@@ -90,7 +90,7 @@ export function madeUp({ forks = false } = {}): { world: World; art: Art } {
 	// Two lines that meet at home. The one she rides has its cars drawn, and the other makes do with stand-ins.
 	const place = (from: string, to: string, open: boolean): Place => ({ id: from, from, to, open, madeOf: stretch.madeOf, wears: stretch.wears, twists: { [MADE]: 0.3 } });
 	lines.set(RIDDEN, line(RIDDEN, '#8A5A83', [[TOOL_AT, 0], [BELOW, 3], [HOME, 6], [ARENA, 9], [FAR, 14]], [[0, 1, 2, 3, 4]], [place(TOOL_AT, HOME, false), place(ARENA, FAR, true)]));
-	const stops: Stop[] = [['made-dock', 0], [HOME, 4], [ACROSS, 9], ...(forks ? [[BRANCH, 10] as Stop] : [])];
+	const stops: Stop[] = [['made-dock', 0], [HOME, 4], [ACROSS, 9], ...(forks ? [[BRANCH, 7] as Stop] : [])];
 	lines.set(OTHER, line(OTHER, '#1F7A78', stops, forks ? [[0, 1, 2], [0, 1, 3]] : [[0, 1, 2]], [place('made-dock', stops.at(-1)![0], false)]));
 	// Every line says what the new monster wears, as it would for any other.
 	for (const { places } of lines.values()) for (const p of places) if (p.wears?.[monster]) p.wears = { ...p.wears, [MADE]: p.wears[monster] };

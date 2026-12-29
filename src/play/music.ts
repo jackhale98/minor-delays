@@ -2,6 +2,7 @@ import type { Scene } from '../music/conductor.ts';
 import type { FightContent } from '../rules/content.ts';
 import { atPlatform, safe } from '../rules/fight.ts';
 import type { Run } from '../rules/state.ts';
+import { trackOf } from '../rules/track.ts';
 import type { Band } from './band.ts';
 import type { Dot } from './railway.ts';
 import type { Speaker } from './speaker.ts';
@@ -44,7 +45,7 @@ export function moment({ run, shifts, next, stops, doors, load, ended }: Going, 
 	if (ended) return { where: 'home', level: lit(run), late };
 	// Once it's there it goes on as it was, for as long as she takes to choose.
 	if (f.calm) return { where: 'sit', level: PAST * Math.floor((1 - Math.max(0, f.left) / f.length) * run.going.length + 0.01), late, ...(f.over ? {} : { left: f.left, every: f.length / run.going.length, stops }) };
-	if (f.kind === 'car') return { where: 'ride', level: fight, late, left: f.left, homeward: (run.phase === 'fight' ? next : run.stations[run.at]) === run.stations[run.home] };
+	if (f.kind === 'car') return { where: 'ride', level: fight, late, left: f.left, homeward: (run.phase === 'fight' ? next : run.at.station) === run.home };
 	if (f.kind === 'tunnel') return { where: 'tunnel', level: all ? 100 * awake / all : 0, late };
 	if (!atPlatform(f)) return { where: 'nests', level: fight, late };
 	if (!safe(f)) return { where: 'platform', level: fight, ...wait };
@@ -53,7 +54,7 @@ export function moment({ run, shifts, next, stops, doors, load, ended }: Going, 
 	return coming ? { where: 'platform', level: 0, ...wait } : { where: 'home', level: lit(run), late: 1 };
 }
 /** How much of the line is lit, past home. */
-const lit = ({ lit, stations }: Run): number => 100 * Math.max(0, lit.filter((id) => stations.includes(id)).length - 1) / Math.max(1, stations.length - 1);
+const lit = (run: Run): number => { const { stations } = trackOf(run); return 100 * stations.filter((id) => id !== run.home && run.lit.includes(id)).length / Math.max(1, stations.length - 1); };
 
 /** Keeps the band up with the game. Nothing in it runs by itself: the game calls it as it draws, so when the game stops, it does. */
 export class Soundtrack {

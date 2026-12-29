@@ -5,6 +5,7 @@ import type { Beside, Hour, Windows } from '../art/views.ts';
 import { carsOf } from '../rules/cars.ts';
 import type { FightContent } from '../rules/content.ts';
 import type { Run } from '../rules/state.ts';
+import { trackOf } from '../rules/track.ts';
 import { block, type Canvas, letter } from './paint.ts';
 import { paintRoom, picture } from './rooms.ts';
 import { FULL, type Platform, power, Route } from './route.ts';
@@ -39,7 +40,7 @@ export class Ride {
 	readonly route: Route;
 	readonly #in: Inside; readonly #out: Windows; readonly #hour: Hour; readonly #look: Look; readonly #sheet;
 	readonly #pieces = new Map<string, HTMLCanvasElement>();
-	readonly #stations = new Map<number, Station>();
+	readonly #stations = new Map<string, Station>();
 	readonly #trains: Trains;
 	readonly #name: string;
 	readonly #riders: { who: string; seat: number }[];
@@ -53,7 +54,7 @@ export class Ride {
 	/** Whether anybody has drawn the inside of this line's cars. */
 	static drawn(art: Art, line: string): boolean { return !!art.rides[carOf(line)] && !!art.views[carOf(line)]; }
 	constructor(readonly art: Art, content: FightContent, readonly run: Run, readonly color: string, readonly calm = false, /** Whether it's day, dusk or night. */ sky = 'night', /** What's riding in her car, from keeps/. */ rider?: string) {
-		const here = carOf(run.line), train = run.train!, lit = run.lit.filter((id) => id !== run.stations[run.home]).length;
+		const here = carOf(run.at.line), train = run.train!, lit = run.lit.filter((id) => id !== run.home).length;
 		this.route = new Route(run);
 		this.#in = art.rides[here]!;
 		this.#out = art.views[here]!;
@@ -62,7 +63,7 @@ export class Ride {
 		this.#name = carsOf(train)[train.at]!;
 		this.#look = lookOf(this.#in, this.#name, run.fight!.room);
 		this.#sill = rider && this.#sheet[`ride-${rider}`] ? `ride-${rider}` : null;
-		this.#trains = new Trains(art, content, run.line, color, STRETCH, [0]);
+		this.#trains = new Trains(art, content, run.at.line, color, STRETCH, [0]);
 		this.#riders = [{ who: art.home.camp.riders.her, seat: 0 }, ...art.home.camp.riders.seated.filter((r) => r.lit <= lit)];
 	}
 
@@ -123,7 +124,7 @@ export class Ride {
 	#station(p: Platform, name: (station: string) => string): Station {
 		const made = this.#stations.get(p.station);
 		if (made) return made;
-		const { art, run } = this, { palette, shades } = art, id = run.stations[p.station]!, kinds = art.rooms[id], room = (kinds?.stop ?? kinds?.platform) as Layout | undefined, sheet = art.places[id], sign = name(id);
+		const { art } = this, { palette, shades } = art, id = p.station, kinds = art.rooms[id], room = (kinds?.stop ?? kinds?.platform) as Layout | undefined, sheet = art.places[id], sign = name(id);
 		let view: Station;
 		if (room?.bays && sheet) {
 			const { past: _, ...plain } = room, far = room.across !== undefined, [image, g] = picture(compose(sheet, plain, palette, shades, p.lit, far ? TRACK + 2 : 74, 66)), at = sheet.sign?.notes.name;
@@ -148,7 +149,7 @@ export class Ride {
 		return view;
 	}
 	/** What's beside the tracks at a station that's in the air. */
-	#beside(station: number): Beside { const { beside } = this.#out; return beside[this.run.stations[station]!] ?? Object.values(beside)[0]!; }
+	#beside(station: string): Beside { const { beside } = this.#out; return beside[station] ?? Object.values(beside)[0]!; }
 
 	/** The whole view, with the health and everything else on screen left to the scene. */
 	draw(g: Canvas, view: View, run: Run, name: (station: string) => string, meets: readonly Meeting[] = []): void {
@@ -255,7 +256,7 @@ export class Ride {
 	}
 	/** Somebody's waiting at every station that's lit. The one she's leaving has seen her off already. */
 	#waiting(g: Canvas, p: Platform, left: number, y: number, near: boolean): void {
-		const { riders } = this.art.home.camp, all = near ? riders.near : riders.far, pair = all[p.station % all.length]!, image = this.#person(pair[!this.calm && Math.floor(this.#time * 5) % 2 ? 1 : 0]);
+		const { riders } = this.art.home.camp, all = near ? riders.near : riders.far, pair = all[trackOf(this.run).stations.indexOf(p.station) % all.length]!, image = this.#person(pair[!this.calm && Math.floor(this.#time * 5) % 2 ? 1 : 0]);
 		g.drawImage(image, left + Math.round(p.half * 0.94), y + FEET[near ? 'near' : 'far'] - image.height);
 	}
 	#tunnel(g: Canvas, columns: number, middle: number, y: number, gone: number): void {
@@ -353,7 +354,7 @@ export class Ride {
 	}
 	/** Everyone in the row. They nod with the joints in the rails. Whoever sits beside her has something for her, if there's a power to be had. */
 	#seated(g: Canvas, run: Run, middle: number, top: number, hiding: boolean): void {
-		const { riders: { gives } } = this.art.home.camp, { her } = this.#in.seat, giving = run.going.some((i) => !run.been.includes(i)) && this.#time > Math.max(2, run.fight!.length * 0.35), { gone, speed } = this.route;
+		const { riders: { gives } } = this.art.home.camp, { her } = this.#in.seat, giving = run.going.some((id) => !run.been.includes(id)) && this.#time > Math.max(2, run.fight!.length * 0.35), { gone, speed } = this.route;
 		for (const { who, seat } of [...this.#riders].sort((a, b) => Number(a.who === gives.who) - Number(b.who === gives.who))) {
 			const turned = who === gives.who && giving, image = this.#person(turned ? gives.draw : `behind-${who}`), nod = !this.calm && speed > 60 && wrap(gone - seat * 40, 520) < 24 ? 1 : 0;
 			g.drawImage(image, middle - her + seat * SEAT - 31 - (turned ? gives.reach : 0), top + 98 + nod + (hiding && seat !== 0 && !turned ? 24 : 0));

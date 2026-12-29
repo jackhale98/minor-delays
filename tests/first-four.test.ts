@@ -3,7 +3,7 @@ import { fightContent } from '../src/content/index.ts';
 import { STEP } from '../src/rules/fight.ts';
 import { wave } from '../src/rules/growth.ts';
 import { hash } from '../src/rules/random.ts';
-import { COIL, empty, f, put, RIVET, thing } from './rules.ts';
+import { COIL, empty, f, put, RIVET, thing, away } from './rules.ts';
 
 // The crawler, the eel, the lamp-eater and the nest were here before there were any others. These numbers were made with the game as
 // it was then, so they only change if one of the four does. If that's on purpose, put the new number in. The rivet gun's two were made again when it began to hit whatever's right on top of her.
@@ -13,7 +13,8 @@ function plays(weapon: string, seed: number, out: number): number {
 	const content = structuredClone(fightContent);
 	for (const id of Object.keys(content.enemies)) if (!FOUR.includes(id)) delete content.enemies[id];
 	const s = empty(weapon, content), fight = f(s);
-	Object.assign(s.run, { seed, health: 1e6, full: 1e6, out: s.run.out.map(() => out) });
+	Object.assign(s.run, { seed, health: 1e6, full: 1e6 });
+	away(s, out);
 	Object.assign(fight, { twists: {}, shorts: false, braking: 9 });
 	thing(s, 'pole', 150, 112);
 	thing(s, 'puddle', 260, 120, 20);

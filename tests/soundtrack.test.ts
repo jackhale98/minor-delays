@@ -361,7 +361,7 @@ describe('what the music follows', () => {
 
 describe('the moment', () => {
 	const growth = (n: number, asleep = 0, nests = 0) => Array.from({ length: n + asleep + nests }, (_, i) => ({ dead: false, asleep: i >= n && i < n + asleep, nest: i >= n + asleep }));
-	const going = (fight: object, more: object = {}, run: object = {}): Going => ({ run: { fight: { time: 60, over: null, growth: [], left: 0, length: 20, calm: false, ...fight }, stations: ['a', 'b', 'c', 'd', 'e'], lit: ['b'], at: 1, home: 1, going: [2], phase: 'fight', end: null, train: null, ...run }, shifts: fightContent.shifts, next: 'c', stops: false, doors: null, load: undefined, ended: false, ...more }) as unknown as Going;
+	const going = (fight: object, more: object = {}, run: object = {}): Going => ({ run: { fight: { time: 60, over: null, growth: [], left: 0, length: 20, calm: false, ...fight }, lines: { Made: { stations: ['a', 'b', 'c', 'd', 'e'] } }, lit: ['b'], at: { line: 'Made', station: 'b' }, home: 'b', going: ['c'], phase: 'fight', end: null, train: null, ...run }, shifts: fightContent.shifts, next: 'c', stops: false, doors: null, load: undefined, ended: false, ...more }) as unknown as Going;
 	test('each place has its music', () => {
 		for (const [kind, where] of [['home', 'home'], ['platform', 'platform'], ['stop', 'lit'], ['station', 'nests'], ['tunnel', 'tunnel'], ['car', 'ride']]) expect(moment(going({ kind }), null)!.where, kind).toBe(where);
 		expect(moment(going({ kind: 'car', over: 'down' }), 'ride')!.where).toBe('down');
@@ -369,7 +369,7 @@ describe('the moment', () => {
 		expect(moment(going({ kind: 'car' }, { ended: true }, { end: 'home' }), 'ride')!.where).toBe('home');
 	});
 	test('a train with its lights on isn\'t a fight, and every station adds something', () => {
-		const calm = (left: number, more: object = {}, over: string | null = null) => moment(going({ kind: 'car', calm: true, left, over }, more, { going: [2, 3, 4, 5], train: { load: 'quiet' } }), 'sit')!;
+		const calm = (left: number, more: object = {}, over: string | null = null) => moment(going({ kind: 'car', calm: true, left, over }, more, { going: ['c', 'd', 'e', 'f'], train: { load: 'quiet' } }), 'sit')!;
 		expect(calm(20)).toEqual({ where: 'sit', level: 0, late: 0, left: 20, every: 5, stops: false });
 		expect([calm(15.1), calm(15), calm(4.9), calm(-0.01, {}, 'arrived')].map((m) => m.level)).toEqual([0, 20, 60, 80]);
 		expect(calm(4, { stops: true }).stops).toBe(true);
@@ -387,9 +387,9 @@ describe('the moment', () => {
 	test('a fuller train is a later one, and the way home is known', () => {
 		expect(['quiet', 'busy', 'packed', 'nonsense'].map((load) => moment(going({ kind: 'car' }, {}, { train: { load } }), null)!.late)).toEqual([0, 1, 2, 0]);
 		expect(moment(going({ kind: 'platform' }, { load: 'packed', doors: 40 }), null)).toMatchObject({ late: 2, left: 40 });
-		expect(moment(going({ kind: 'car' }, { next: 'b' }, { at: 2 }), null)!.homeward).toBe(true);
-		expect(moment(going({ kind: 'car' }, { next: 'a' }, { at: 1, phase: 'fork' }), null)!.homeward).toBe(true);
-		expect(moment(going({ kind: 'car' }, { next: 'd' }, { at: 2 }), null)!.homeward).toBe(false);
+		expect(moment(going({ kind: 'car' }, { next: 'b' }, { at: { line: 'Made', station: 'c' } }), null)!.homeward).toBe(true);
+		expect(moment(going({ kind: 'car' }, { next: 'a' }, { phase: 'fork' }), null)!.homeward).toBe(true);
+		expect(moment(going({ kind: 'car' }, { next: 'd' }, { at: { line: 'Made', station: 'c' } }), null)!.homeward).toBe(false);
 	});
 	test('at home it\'s home until a train is nearly here, and it doesn\'t change its mind', () => {
 		const at = (doors: number | null, was: Scene['where'] | null = 'home', time = 60) => moment(going({ kind: 'home', time }, { doors }), was)!.where;

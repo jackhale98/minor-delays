@@ -1,4 +1,5 @@
 import type { FightContent, Place } from '../rules/content.ts';
+import type { Rails } from '../rules/track.ts';
 import type { AlertKind } from '../trains/alerts.ts';
 import type { ShiftKind } from '../trains/shift.ts';
 import type { Load } from '../trains/types.ts';
@@ -40,6 +41,9 @@ export const rideable = ridden(lines);
 /** The map on the wall at home: every line there is, and the ones you can ride. */
 export const mapOf = ({ home, lines, drawn, notes }: World) => system(drawn, ridden(lines, home), notes);
 export const map = mapOf(published);
+
+/** A line, as the rules want it. */
+export const rails = ({ line: { stations, minutes, runs }, places }: LineFolder): Rails => ({ stations: stations.map((s) => s.id), minutes, ...(runs && { runs }), places });
 
 /** Everything real trains can bring, which content/shifts.json has to cover. The compiler keeps these complete. */
 const KINDS: Record<ShiftKind, true> = { rush: true, day: true, late: true, owl: true }, LOADS: Record<Load, true> = { quiet: true, busy: true, packed: true }, ALERTS: Record<AlertKind, true> = { dark: true, held: true, live: true };

@@ -8,7 +8,7 @@ import { hit } from '../src/rules/hits.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import { strikeThing } from '../src/rules/surroundings.ts';
 import { across, atGap, loadsOf, nextCars } from '../src/rules/cars.ts';
-import { board, COIL, did, empty, f, HOME, put, RIVET, run, start, stations, STILL, thing, OPEN } from './rules.ts';
+import { board, COIL, did, empty, f, HOME, put, RIVET, run, start, stations, STILL, thing, OPEN, away } from './rules.ts';
 
 describe('cars', () => {
 	test('a real car is the same inside for everyone, whichever train it\'s on', () => {
@@ -305,7 +305,7 @@ test('a station is made of its own surroundings, not home\'s', () => {
 });
 
 test('a room can bring growth of its own', () => {
-	const mixIn = (room: string) => { const s = empty(); s.run.out.fill(2); f(s).room = room; return new Map(mix({ content: s.content, run: s.run, fight: f(s) })); };
+	const mixIn = (room: string) => { const s = empty(); away(s, 2); f(s).room = room; return new Map(mix({ content: s.content, run: s.run, fight: f(s) })); };
 	expect(mixIn('car-benches').get('lamp-eater')).toBe(1);
 	expect(mixIn('car-poles').has('lamp-eater')).toBe(false);
 });

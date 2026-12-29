@@ -7,7 +7,7 @@ import { aloft, guarded } from '../src/rules/habits.ts';
 import { hit, nearest } from '../src/rules/hits.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import type { Growth, Input, Sim } from '../src/rules/state.ts';
-import { board, COIL, did, empty, f, HOME, put, RIVET, run, start, STILL, thing } from './rules.ts';
+import { board, COIL, did, empty, f, HOME, put, RIVET, run, start, STILL, thing, where, away } from './rules.ts';
 
 const sim = (s: Shift): Sim => ({ content: s.content, run: s.run, fight: f(s) }), her = (s: Shift, x: number, y: number, more = {}) => Object.assign(f(s).player, { x, y, still: 9, safe: 0, ...more });
 /** Awake, with its health as it would be. */
@@ -24,7 +24,7 @@ describe('small fry', () => {
 		const { enemies } = fightContent, s = empty(RIVET, { ...fightContent, enemies: { crawler: enemies.crawler!, 'small-fry': enemies['small-fry']! } });
 		her(s, 330, 130, unarmed);
 		f(s).waited = 0;
-		s.run.at = HOME; Object.assign(s.run, { out: s.run.out.map(() => 5) });
+		s.run.at = where(HOME); away(s, 5);
 		wave(sim(s), 40);
 		const fry = f(s).coming.filter((m) => m.kind === 'small-fry').length, others = f(s).coming.length - fry;
 		expect(fry).toBeGreaterThan(0);
@@ -56,7 +56,7 @@ describe('small fry', () => {
 		const s = empty();
 		her(s, 330, 130, unarmed);
 		const all = line(s);
-		Object.assign(s.run, { out: s.run.out.map(() => 16) });
+		away(s, 16);
 		expect(bring(sim(s), 'small-fry', 60, 80).full).toBe(1);
 		const [first, second] = all, path = first!.path;
 		hit(sim(s), first!, 1);
@@ -185,7 +185,7 @@ describe('a pickpocket', () => {
 	});
 	test('it needs a door, so it stays off platforms and out of cars whose doors nobody has placed', () => {
 		const kinds = (s: Shift) => { const seen = new Set<string>(); for (let i = 0; i < 200; i++) { f(s).coming = []; wave(sim(s), 3); f(s).coming.forEach((m) => seen.add(m.kind)); } return seen; };
-		const s = empty(); Object.assign(s.run, { out: s.run.out.map(() => 15) });
+		const s = empty(); away(s, 15);
 		expect(kinds(s)).toContain('pickpocket');
 		f(s).exits = [];
 		expect(kinds(s)).not.toContain('pickpocket');
@@ -336,7 +336,7 @@ describe('a straphanger', () => {
 		expect(did(run(s, b.patience + b.windup + 3, (t) => ({ x: Math.sin(t * 2), y: 0 })), 'land')).toBeGreaterThan(0);
 	});
 	test('it needs a rail, and there\'s only ever one', () => {
-		const s = empty(); Object.assign(s.run, { out: s.run.out.map(() => 16) });
+		const s = empty(); away(s, 16);
 		let most = 0;
 		for (let i = 0; i < 300; i++) { f(s).coming = []; wave(sim(s), 9); most = Math.max(most, f(s).coming.filter((m) => m.kind === 'straphanger').length); }
 		expect(most).toBe(1);
@@ -437,7 +437,7 @@ describe('all of them', () => {
 	test('retiring one is one line, and it never comes again', () => {
 		const content = structuredClone(fightContent);
 		content.enemies.pickpocket!.hidden = true;
-		const s = empty(RIVET, content); Object.assign(s.run, { out: s.run.out.map(() => 16) });
+		const s = empty(RIVET, content); away(s, 16);
 		for (let i = 0; i < 300; i++) { f(s).coming = []; wave(sim(s), 9); expect(f(s).coming.some((m) => m.kind === 'pickpocket')).toBe(false); }
 	});
 });

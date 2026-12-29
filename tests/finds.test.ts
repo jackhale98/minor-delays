@@ -6,13 +6,13 @@ import { report } from '../src/rules/report.ts';
 import { Shift } from '../src/rules/shift.ts';
 import { money } from '../src/play/words.ts';
 import { load } from '../src/play/save.ts';
-import { board, f, HOME, light, line, places, RIVET, run, start, stations } from './rules.ts';
+import { board, f, HOME, light, RIVET, run, start, stations, LINES, where, away } from './rules.ts';
 
 const [CARD, TICKET] = (['cents', 'zone'] as const).map((does) => Object.keys(fightContent.finds).find((id) => fightContent.finds[id]!.worth.do === does)!) as [string, string];
 const trips = Array.from({ length: 400 }, (_, i) => `7${i}4410`), tripWith = (find: string) => trips.find((t) => cargo(fightContent, t) === find)!;
 const arrive = (s: Shift) => { s.run.health = s.run.full; Object.assign(f(s), { growth: [], left: 0.01, jolt: null, nextWave: 1e6 }); run(s, 2); while (s.run.phase === 'choose') s.choose(s.run.offers[0]!); };
 /** What turns up so many minutes from home, many times over. */
-const finds = (find: string, minutes: number) => Array.from({ length: 200 }, (_, seed) => { const s = start(RIVET, { seed }); s.run.train = { service: tripWith(find) } as never; s.run.out[s.run.at = HOME + 1] = minutes; return look(fightContent, s.run, find).worth; });
+const finds = (find: string, minutes: number) => Array.from({ length: 200 }, (_, seed) => { const s = start(RIVET, { seed }); s.run.train = { service: tripWith(find) } as never; s.run.at = where(HOME + 1); away(s, minutes); return look(fightContent, s.run, find).worth; });
 const mean = (all: number[]) => all.reduce((a, b) => a + b, 0) / all.length;
 
 describe('what a train carries', () => {
@@ -39,7 +39,7 @@ describe('a trip', () => {
 		s.getOff(); light(s);
 		board(s, { service: tripWith(CARD), direction: 0, to: stations[0]! });
 		arrive(s); s.ride(120); arrive(s);
-		expect(s.run).toMatchObject({ at: HOME, found: { length: 2 } });
+		expect(s.run).toMatchObject({ at: where(HOME), found: { length: 2 } });
 		s.getOff();
 		expect(kept(s.run)).toEqual(s.run.found);
 	});
@@ -68,7 +68,7 @@ describe('a trip', () => {
 	test('a camp remembers what\'s in your pockets, and an old one had none', () => {
 		const s = start();
 		board(s); arrive(s); s.getOff(); light(s);
-		const camp = s.camp()!, now = { kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [...s.run.lit] };
+		const camp = s.camp()!, now = { kind: 'day', lines: LINES, lit: [...s.run.lit] };
 		expect(Shift.wake(fightContent, camp, now)!.run.found).toEqual(s.run.found);
 		const { found: _, ...old } = camp;
 		expect(Shift.wake(fightContent, old as never, now)!.run.found).toEqual([]);
@@ -76,7 +76,7 @@ describe('a trip', () => {
 	test('damage to what was found loses only that', () => {
 		const s = start();
 		board(s); arrive(s); s.getOff(); light(s);
-		const camp = s.camp()!, now = { kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [...s.run.lit] }, good = [{ find: CARD, worth: 35 }, { find: TICKET, worth: 0 }], zones = (fightContent.finds[TICKET]!.worth as { zones: string[] }).zones.length;
+		const camp = s.camp()!, now = { kind: 'day', lines: LINES, lit: [...s.run.lit] }, good = [{ find: CARD, worth: 35 }, { find: TICKET, worth: 0 }], zones = (fightContent.finds[TICKET]!.worth as { zones: string[] }).zones.length;
 		const bad = [{ find: 'gone', worth: 1 }, { find: CARD, worth: null }, { find: CARD, worth: -500 }, { find: CARD, worth: 0.5 }, { find: TICKET, worth: zones }, { find: 7, worth: 7 }, { worth: 5 }, null, 'x', []];
 		const wake = (found: unknown) => Shift.wake(fightContent, { ...camp, found } as never, now);
 		expect(wake([bad[0], good[0], ...bad.slice(1), good[1]])!.run).toMatchObject({ found: good, at: s.run.at, cleared: s.run.cleared });
@@ -108,7 +108,7 @@ describe('skips', () => {
 			const s = start(RIVET, { seed });
 			board(s); arrive(s);
 			s.run.skips = 0;
-			s.run.been.push(s.run.at + 1);
+			s.run.been.push(stations[HOME + 2]!);
 			s.ride(120); arrive(s);
 			expect(s.run).toMatchObject({ skips: 0, stops: 2 });
 		}
@@ -126,7 +126,7 @@ describe('skips', () => {
 		const s = start();
 		board(s); arrive(s); s.getOff(); light(s);
 		s.run.skips = 1;
-		const now = { kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [...s.run.lit] };
+		const now = { kind: 'day', lines: LINES, lit: [...s.run.lit] };
 		expect(Shift.wake(fightContent, s.camp()!, now)!.run.skips).toBe(1);
 		// One from before there were any has what a new game has.
 		const { skips: _, ...old } = s.camp()!;

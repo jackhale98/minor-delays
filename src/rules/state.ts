@@ -181,8 +181,21 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 export type Phase = 'fight' | 'boarding' | 'choose' | 'fork' | 'over';
 /** Where a choice of powers came from. */
 export type From = 'stop' | 'wait' | 'aboard' | 'beyond';
+/** Where trains going one way leave from, or both ways. */
+export interface Platform { id: string; ways: (0 | 1)[] }
+/** Somewhere she can stand, all by id: a line, a station on it, and which of that line's platforms there. */
+export interface Position { line: string; station: string; platform: string }
+/** A line, for going along. track.ts says what's next on it. */
+export interface Track {
+	/** Its stations, by id. 1 runs toward the end of the list, as it does everywhere. */
+	stations: string[];
+	/** The stations along each way its trains go, in the same order. A branch has one of its own, with the stations it shares. */
+	runs: string[][];
+	/** The platforms at each station, and the place it belongs to. */
+	platforms: Record<string, Platform[]>; places: Record<string, Here>;
+}
 export interface Run {
-	version: 1;
+	version: 2;
 	seed: number; ids: number;
 	weapon: string;
 	powers: Record<string, number>;
@@ -191,12 +204,12 @@ export interface Run {
 	owns: string[]; risen: number;
 	/** Ids from content/shifts.json, and of the stations the alert is about. */
 	kind: string; alert: { kind: string; stations: string[] } | null;
-	/** The line, and its stations in order as they were when the shift started. A saved shift still makes sense if the list changes. */
-	line: string; stations: string[];
-	/** Which of those stations you're at, and which is home. */
-	at: number; home: number;
-	/** How many minutes from home each of them is by train, which is what makes it hard. */
-	out: number[];
+	/** The lines, by id, as they were when the shift started. A saved shift still makes sense if one changes. */
+	lines: Record<string, Track>;
+	/** Where she is, and the station that's home. */
+	at: Position; home: string;
+	/** How many minutes from home each station is by train, which is what makes it hard. */
+	out: Record<string, number>;
 	/** The ids of the stations that are lit. */
 	lit: string[];
 	/** What's already at home, and what she's carrying there. */
@@ -205,15 +218,13 @@ export interface Run {
 	tools: string[]; tool: string | null; opened: string[];
 	/** The place off the station she's at, once she's been into it: how long she's spent there, what she's picked up, and the growth she's left behind in each room. */
 	beyond: { place: string; seconds: number; taken: string[]; rooms: Record<string, Resting[]> } | null;
-	/** The place each station belongs to. */
-	places: Here[];
 	/** The train, or null on foot. `to` is the id of the last station it goes to. */
 	train: { trip: string; service: string; to: string; voice: string; /** The numbers of its cars, or an empty list. */ cars: string[]; /** How full each car is, and the one she's in. */ loads: string[]; load: string; /** Which car she's in, counted from the front, and all the ones she's been in. */ at: number; been: number[] } | null;
 	direction: 0 | 1;
 	/** Stops made so far, and the stations reached. Each one pays once a trip, so going back and forth gets you nothing. */
-	stops: number; been: number[];
+	stops: number; been: string[];
 	/** The stations this ride goes to, in order. It passes all but the last, which is where it stops. `hops` is how long the real train takes to each one after that, in seconds. */
-	going: number[]; hops: number[];
+	going: string[]; hops: number[];
 	killed: number;
 	phase: Phase;
 	/** Powers to choose from, and how many more choices come after this one. */
@@ -233,7 +244,7 @@ export interface Run {
 }
 
 /** A trip that's stopped for the night, at a lit station. It's all there is to know to go on from there. */
-export type Camp = Pick<Run, 'version' | 'seed' | 'ids' | 'weapon' | 'powers' | 'health' | 'full' | 'line' | 'stops' | 'killed' | 'paid' | 'found' | 'carrying' | 'skips' | 'log'> & Partial<Pick<Run, 'odd' | 'risen'>> & { at: string; home: string; been: string[]; cleared: string[]; /** What she's already picked up beyond this station, and how many powers she still has to pick for clearing it. */ taken?: string[]; owed?: number };
+export type Camp = Pick<Run, 'version' | 'seed' | 'ids' | 'weapon' | 'powers' | 'health' | 'full' | 'at' | 'home' | 'been' | 'cleared' | 'stops' | 'killed' | 'paid' | 'found' | 'carrying' | 'skips' | 'log'> & Partial<Pick<Run, 'odd' | 'risen'>> & { /** What she's already picked up beyond this station, and how many powers she still has to pick for clearing it. */ taken?: string[]; owed?: number };
 
 /** What a shift leaves behind for balancing. See report.ts. */
 export interface Log {

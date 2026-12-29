@@ -20,7 +20,7 @@ export function isFind(content: FightContent, f: unknown): f is Found {
 
 /** Finds one of these at the stop you've just come to. There's more to find farther from home. */
 export function look(content: FightContent, run: Run, find: string): Found {
-	const { worth } = content.finds[find]!, far = run.out[run.at]!;
+	const { worth } = content.finds[find]!, far = run.out[run.at.station]!;
 	if (worth.do === 'cents') return { find, worth: Math.round(between(run, worth.from, worth.to + far * worth.perMinute) / 5) * 5 };
 	return { find, worth: Math.min(worth.zones.length - 1, Math.floor(far / worth.every) + (random(run) < worth.luck ? 1 : 0)) };
 }

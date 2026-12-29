@@ -4,7 +4,7 @@ import { atPlatform, safe } from '../src/rules/fight.ts';
 import { farOut, wave } from '../src/rules/growth.ts';
 import { report } from '../src/rules/report.ts';
 import { Shift } from '../src/rules/shift.ts';
-import { board, f, HOME, light, line, OPEN, places, RIVET, run, start, stations, STILL } from './rules.ts';
+import { board, f, HOME, light, OPEN, RIVET, run, start, stations, STILL, LINES, where, ids } from './rules.ts';
 
 // A trip: out from home to light a station, and back again.
 
@@ -12,7 +12,7 @@ const arrive = (s: Shift) => { Object.assign(f(s), { growth: [], left: 0.01, jol
 const BACK = { trip: 'back', direction: 0 as const, to: stations[0]! };
 /** On the lit platform one stop out. */
 const lit = (more = {}) => { const s = start(RIVET, more); board(s); arrive(s); s.getOff(); light(s); expect(f(s).kind).toBe('stop'); return s; };
-const today = (more = {}) => ({ kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [stations[HOME]!, stations[HOME + 1]!], ...more });
+const today = (more = {}) => ({ kind: 'day', lines: LINES, lit: [stations[HOME]!, stations[HOME + 1]!], ...more });
 
 describe('a lit platform', () => {
 	test('is safe, however long you stay, and pays nothing', () => {
@@ -44,7 +44,7 @@ describe('going back', () => {
 		const s = lit();
 		board(s, BACK);
 		arrive(s);
-		expect(s.run).toMatchObject({ phase: 'fork', at: HOME });
+		expect(s.run).toMatchObject({ phase: 'fork', at: where(HOME) });
 		s.getOff();
 		expect(s.run).toMatchObject({ phase: 'over', end: 'home' });
 		expect(report(s.run, 'x')).toMatchObject({ end: 'home', cleared: [stations[HOME + 1]], from: stations[HOME], to: stations[HOME] });
@@ -74,22 +74,22 @@ describe('going back', () => {
 		expect(f(s).kind).toBe('stop');
 	});
 	test('growth is toughest far from home, and eases off on the way back', () => {
-		const EVEN = { minutes: stations.map((_, i) => i * 2) }, far = (at: number, direction: 0 | 1) => { const s = start(RIVET, EVEN); board(s, { direction, to: stations.at(-direction)! }); Object.assign(s.run, { at, going: [] }); return farOut({ run: s.run, fight: f(s) }); };
+		const timed = (minutes: number[]) => ({ lines: { Blue: { ...LINES.Blue!, minutes } } }), EVEN = timed(stations.map((_, i) => i * 2)), far = (at: number, direction: 0 | 1) => { const s = start(RIVET, EVEN); board(s, { direction, to: stations.at(-direction)! }); Object.assign(s.run, { at: where(at), going: [] }); return farOut({ run: s.run, fight: f(s) }); };
 		expect([far(HOME, 1), far(HOME + 1, 1), far(HOME + 3, 1), far(HOME + 3, 0), far(HOME + 1, 0)]).toEqual([0, 2, 6, 4, 0]);
 		expect(far(HOME - 2, 0)).toBe(4);
 		// On foot too, whichever way she's walking.
-		const walk = (at: number, direction: 0 | 1) => { const s = start(RIVET, EVEN); Object.assign(s.run, { at, direction }); return farOut({ run: s.run, fight: { ...f(s), kind: 'tunnel' } }); };
+		const walk = (at: number, direction: 0 | 1) => { const s = start(RIVET, EVEN); Object.assign(s.run, { at: where(at), direction }); return farOut({ run: s.run, fight: { ...f(s), kind: 'tunnel' } }); };
 		expect([walk(HOME + 3, 1), walk(HOME + 3, 0), walk(HOME + 1, 0)]).toEqual([6, 4, 0]);
 		// A ride past several is as hard as the middle of it, there and back.
-		const past = (at: number, going: number[]) => { const s = start(RIVET, EVEN); board(s); Object.assign(s.run, { at, going, direction: going[0]! > at ? 1 : 0 }); return farOut({ run: s.run, fight: f(s) }); };
+		const past = (at: number, going: number[]) => { const s = start(RIVET, EVEN); board(s); Object.assign(s.run, { at: where(at), going: ids(...going), direction: going[0]! > at ? 1 : 0 }); return farOut({ run: s.run, fight: f(s) }); };
 		expect([past(HOME, [HOME + 1, HOME + 2, HOME + 3]), past(HOME + 3, [HOME + 2, HOME + 1, HOME])]).toEqual([2, 2]);
 	});
 	test('counts real minutes, so a long gap between two stations is harder than a short one', () => {
-		const out = start(RIVET, { minutes: stations.map((_, i) => (i > HOME ? i * 2 + 9 : i * 2)) }).run.out;
-		expect([out[HOME - 1], out[HOME], out[HOME + 1]]).toEqual([2, 0, 11]);
+		const { out } = start(RIVET, { lines: { Blue: { ...LINES.Blue!, minutes: stations.map((_, i) => (i > HOME ? i * 2 + 9 : i * 2)) } } }).run;
+		expect(ids(HOME - 1, HOME, HOME + 1).map((id) => out[id])).toEqual([2, 0, 11]);
 	});
 	test('and there\'s more of it out there', () => {
-		const most = (at: number) => { const s = start(); board(s); Object.assign(s.run, { at, going: [] }); for (let i = 0; i < 40; i++) wave({ content: fightContent, run: s.run, fight: f(s) }, 5); return f(s).coming.length; };
+		const most = (at: number) => { const s = start(); board(s); Object.assign(s.run, { at: where(at), going: [] }); for (let i = 0; i < 40; i++) wave({ content: fightContent, run: s.run, fight: f(s) }, 5); return f(s).coming.length; };
 		expect(most(HOME + 6)).toBeGreaterThan(most(HOME) + 5);
 	});
 	test('holding a dark platform pays while trains are still due, tunnels open or not', () => {
@@ -129,7 +129,7 @@ describe('camp', () => {
 	test('one that doesn\'t fit any more is let go', () => {
 		const camp = lit().camp()!, wakes = (more: object, now = {}) => Shift.wake(fightContent, { ...camp, ...more }, today(now));
 		expect(wakes({})).not.toBeNull();
-		for (const spoiled of [{ weapon: 'constructor' }, { version: 9 }, { line: 'Purple' }, { at: 'place-nowhere' }, { at: stations[HOME] }, { weapon: 'spoon' }, { health: 0 }, { health: 'x' }, { full: undefined }, { full: '5' }, { cleared: 'x' }, { cleared: null }, { cleared: ['nowhere'] }, { been: [7] }, { stops: null }, { killed: -1 }, { paid: 0.5 }, { ids: 0 }]) expect(wakes(spoiled), JSON.stringify(spoiled)).toBeNull();
+		for (const spoiled of [{ weapon: 'constructor' }, { version: 9 }, { version: 1 }, { at: stations[HOME + 1] }, { at: null }, ...[{ line: 'Purple' }, { line: 'constructor' }, { station: 'place-nowhere' }, { station: stations[HOME] }, { platform: 'the-roof' }].map((wrong) => ({ at: { ...camp.at, ...wrong } })), { home: 'place-nowhere' }, { weapon: 'spoon' }, { health: 0 }, { health: 'x' }, { full: undefined }, { full: '5' }, { cleared: 'x' }, { cleared: null }, { cleared: ['nowhere'] }, { been: [7] }, { stops: null }, { killed: -1 }, { paid: 0.5 }, { ids: 0 }]) expect(wakes(spoiled), JSON.stringify(spoiled)).toBeNull();
 		expect(wakes({}, { lit: [stations[HOME]!] })).toBeNull();
 		expect(wakes({ powers: { ...camp.powers, 'long-gone': 2, 'third-hand': -1, constructor: 1 } })!.run.powers).toEqual(camp.powers);
 		expect(wakes({ powers: null })!.run.powers).toEqual({});
@@ -155,7 +155,7 @@ describe('camp', () => {
 		for (let i = 0; i < 300 && f(s).over !== 'lit'; i++) run(s, 0.1);
 		expect(f(s).ending).toBeGreaterThan(0);
 		const again = Shift.wake(fightContent, s.camp()!, today())!;
-		expect(again.run).toMatchObject({ at: HOME + 1, cleared: [stations[HOME + 1]] });
+		expect(again.run).toMatchObject({ at: where(HOME + 1), cleared: [stations[HOME + 1]] });
 		expect(f(again).kind).toBe('stop');
 	});
 });

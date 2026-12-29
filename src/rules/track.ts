@@ -1,0 +1,67 @@
+import type { Place } from './content.ts';
+import type { Here, Platform, Position, Run, Track } from './state.ts';
+
+// Where she is on the railway, which way it goes from there, and how far that is from home. It's all by id. A station can be on several
+// lines and a line can fork, so nothing here counts along a list to find what's next.
+
+/** A line, as its files have it. Every station here is an MBTA id. */
+export interface Rails {
+	/** Its stations in order, and how many minutes along the line each one is by train. */
+	stations: string[]; minutes: number[];
+	/** The stations along each way its trains go, if it forks. Without this they all go along the whole list. */
+	runs?: string[][];
+	/** The platforms at a station, if there's more than one for both ways. */
+	platforms?: Record<string, Platform[]>;
+	/** The places along it. */
+	places: Place[];
+}
+
+/** What a station's rooms are made of: whatever its stretch of the line is, but for what's different there. And what the growth there has on. */
+export function placeAt(places: readonly Place[], stations: readonly string[], i: number): Here {
+	const p = places.find((q) => stations.indexOf(q.from) <= i && i <= stations.indexOf(q.to));
+	if (!p) throw new Error(`No place covers ${stations[i]}`);
+	return { open: p.open, madeOf: { ...p.madeOf, ...p.but?.[stations[i]!] }, wears: { ...places[0]!.wears, ...p.wears }, twists: p.twists ?? {} };
+}
+/** A line, ready to go along. A station that says nothing about its platforms has one, and trains both ways leave from it. */
+export function lay({ stations, runs = [stations], platforms = {}, places }: Rails): Track {
+	const each = <T,>(of: (id: string, i: number) => T): Record<string, T> => Object.fromEntries(stations.map((id, i) => [id, of(id, i)]));
+	return { stations: [...stations], runs: runs.map((r) => [...r]), platforms: each((id) => platforms[id]?.map((p) => ({ ...p, ways: [...p.ways] })) ?? [{ id: 'both', ways: [0, 1] }]), places: each((_, i) => placeAt(places, stations, i)) };
+}
+
+/** The line she's on. */
+export const trackOf = (run: Run): Track => run.lines[run.at.line]!;
+/** The platform she's on. */
+export const platformOf = (run: Run): Platform => trackOf(run).platforms[run.at.station]!.find((p) => p.id === run.at.platform)!;
+/** On the platform where trains going this way leave from, which is the one they come in at too. If there's none, it's the only one there is. */
+export function stand(lines: Record<string, Track>, line: string, station: string, way: 0 | 1 = 1): Position {
+	const all = lines[line]!.platforms[station]!;
+	return { line, station, platform: (all.find((p) => p.ways.includes(way)) ?? all[0]!).id };
+}
+/** The stations after this one, going this way, to the end of the line or only as far as `to`. If the line forks first and there's no `to`, it's along the branch that's listed first. There are none if `to` isn't this way. */
+export function ahead({ runs }: Track, station: string, way: 0 | 1, to?: string): string[] {
+	for (const run of runs) {
+		const from = run.indexOf(station), end = to === undefined ? (way ? run.length - 1 : 0) : run.indexOf(to);
+		if (from >= 0 && end >= 0 && (way ? end > from : end < from)) return way ? run.slice(from + 1, end + 1) : run.slice(end, from).reverse();
+	}
+	return [];
+}
+
+/**
+ * How many minutes from home every station is by train, by the quickest way over all the lines. Changing lines takes `change` more, and
+ * crossing to the other platform nothing, so both sides of a station are as hard. It goes by the lines' own minutes and never by today's
+ * trains, so a station stays as hard as it is.
+ */
+export function minutesFrom(home: string, lines: Record<string, Rails>, change: number): Record<string, number> {
+	const far = new Map<string, number>(), next: { line: string; station: string }[] = [], name = (line: string, station: string) => `${line} ${station}`;
+	// Two ways that come to the same can differ by a hair, and then the first one stands.
+	const reach = (line: string, station: string, minutes: number) => { if (minutes < (far.get(name(line, station)) ?? Infinity) - 1e-9) { far.set(name(line, station), minutes); next.push({ line, station }); } };
+	for (const [id, { stations }] of Object.entries(lines)) if (stations.includes(home)) reach(id, home, 0);
+	for (const { line, station } of next) {
+		const from = far.get(name(line, station))!, { stations, minutes, runs = [stations] } = lines[line]!, at = (id: string) => minutes[stations.indexOf(id)]!;
+		for (const run of runs) if (run.includes(station)) for (const id of run) reach(line, id, from + Math.abs(at(id) - at(station)));
+		for (const [id, other] of Object.entries(lines)) if (id !== line && other.stations.includes(station)) reach(id, station, from + change);
+	}
+	const out: Record<string, number> = {};
+	for (const [line, { stations }] of Object.entries(lines)) for (const id of stations) out[id] = Math.min(out[id] ?? Infinity, far.get(name(line, id)) ?? Infinity);
+	return out;
+}

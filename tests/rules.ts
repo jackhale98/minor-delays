@@ -1,16 +1,22 @@
-import { fightContent, lines } from '../src/content/index.ts';
+import { fightContent, lines, rails } from '../src/content/index.ts';
 import { STEP } from '../src/rules/fight.ts';
 import { type Boarding, Shift } from '../src/rules/shift.ts';
-import type { Growth, Happened, Input } from '../src/rules/state.ts';
+import type { Growth, Happened, Input, Position } from '../src/rules/state.ts';
 
 // These start from Maverick wherever the game's home is, to have a few stations each way.
 export const { line, places } = lines.get('Blue')!, stations = line.stations.map((s) => s.id), HOME = stations.indexOf('place-mvbcl');
+/** The line, as a shift takes it. */
+export const LINES = { [line.id]: rails(lines.get('Blue')!) };
+/** Somewhere on the line, by its place in the list, and the ids of a few of its stations. */
+export const where = (i: number): Position => ({ line: line.id, station: stations[i]!, platform: 'both' }), ids = (...all: number[]) => all.map((i) => stations[i]!);
+/** Makes everywhere this many minutes from home. */
+export const away = (s: Shift, minutes: number): void => { for (const id of Object.keys(s.run.out)) s.run.out[id] = minutes; };
 export const [RIVET, COIL] = ['rivet-gun', 'third-rail-coil'];
 export const STILL: Input = { x: 0, y: 0 };
 /** Nothing's running, so both ends of the platform are open. */
 export const OPEN = { down: true, up: true };
 
-export const start = (weapon = RIVET, more: Partial<Parameters<typeof Shift.start>[1]> = {}, content = fightContent) => Shift.start(content, { seed: 1, weapon, kind: 'day', line: line.id, stations, minutes: line.minutes, places, home: stations[HOME]!, lit: [stations[HOME]!], ...more });
+export const start = (weapon = RIVET, more: Partial<Parameters<typeof Shift.start>[1]> = {}, content = fightContent) => Shift.start(content, { seed: 1, weapon, kind: 'day', lines: LINES, line: line.id, home: stations[HOME]!, lit: [stations[HOME]!], ...more });
 export const TRAIN: Boarding = { trip: 'test', service: 'test', direction: 1, to: stations.at(-1)!, load: 'busy', cars: [] };
 /** Straight onto a train, without the walk. Every car is as full as the train. */
 export function board(s: Shift, more: Partial<Boarding> = {}, seconds = 180) { const train = { ...TRAIN, ...more }; s.run.phase = 'boarding'; return s.board({ loads: Array<string>(Math.max(6, train.cars.length)).fill(train.load), ...train }, seconds); }

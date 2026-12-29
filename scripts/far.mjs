@@ -24,14 +24,14 @@ if (isMainThread) {
 	})));
 	console.table(Object.fromEntries(weapons.flatMap((weapon) => [0.5, 1].flatMap((skill) => [false, true].map((lit) => [`${weapon}, ${skill < 1 ? 'middling' : 'practiced'}${lit ? ', lit' : ''}`, Object.fromEntries(aheads.map((ahead) => [`+${ahead}`, out.get(JSON.stringify({ weapon, skill, lit, ahead }))]))])))));
 } else {
-	const { load } = await boot(), { fightContent, lines, home } = await load('/src/content/index.ts'), { HOME, owned } = await load('/src/bots/balance.ts'), { Bot, play } = await load('/src/bots/bot.ts'), { Shift } = await load('/src/rules/shift.ts');
+	const { load } = await boot(), { fightContent, lines, home, rails } = await load('/src/content/index.ts'), { HOME, owned } = await load('/src/bots/balance.ts'), { Bot, play } = await load('/src/bots/bot.ts'), { Shift } = await load('/src/rules/shift.ts');
 	const merge = (into, from) => { for (const [key, v] of Object.entries(from)) if (v && typeof v === 'object' && !Array.isArray(v) && into[key]) merge(into[key], v); else into[key] = v; return into; };
-	const content = merge(structuredClone(fightContent), workerData.patch), { line, places } = lines.get(home.line), ids = line.stations.map((s) => s.id), favorites = JSON.parse(readFileSync(new URL('../src/bots/favorites.json', import.meta.url), 'utf8'));
+	const content = merge(structuredClone(fightContent), workerData.patch), folder = lines.get(home.line), { line } = folder, ids = line.stations.map((s) => s.id), favorites = JSON.parse(readFileSync(new URL('../src/bots/favorites.json', import.meta.url), 'utf8'));
 	parentPort.on('message', (job) => {
 		const { weapon, skill, lit, ahead } = job, { tries } = workerData, target = HOME + ahead, liking = (id) => { const at = (favorites[weapon] ?? []).indexOf(id); return at < 0 ? 99 : at; };
 		let won = 0, seconds = 0;
 		for (let seed = 0; seed < tries; seed++) {
-			const shift = Shift.start(content, { seed: 1000 * target + seed, weapon, kind: 'day', line: line.id, stations: ids, minutes: line.minutes, places, home: ids[HOME], lit: lit ? ids.slice(HOME, target) : [ids[HOME]], owns: owned(content, workerData.bought, weapon) });
+			const shift = Shift.start(content, { seed: 1000 * target + seed, weapon, kind: 'day', lines: { [line.id]: rails(folder) }, line: line.id, home: ids[HOME], lit: lit ? ids.slice(HOME, target) : [ids[HOME]], owns: owned(content, workerData.bought, weapon) });
 			const went = play(shift, target, new Bot(seed, skill), 120, 'busy', false, false, skill < 1 ? undefined : (offers) => offers.toSorted((a, b) => liking(a) - liking(b))[0]);
 			won += went.won; seconds += went.seconds;
 		}

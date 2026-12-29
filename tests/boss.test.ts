@@ -20,7 +20,7 @@ import type { Behavior, Beyond, Door, FightContent, Room, Way } from '../src/rul
 import { Shift } from '../src/rules/shift.ts';
 import { fromWater, inside, rim } from '../src/rules/surroundings.ts';
 import { Careful } from './careful.ts';
-import { did, f, line, places, run, start, stations, STILL } from './rules.ts';
+import { did, f, run, start, stations, STILL, LINES, where } from './rules.ts';
 
 // As on the test page, where every boss there is can be woken.
 const fightContent = withBosses(published);
@@ -35,8 +35,8 @@ type More = Partial<Parameters<typeof start>[1]>;
 /** Just inside the room it's in, with every nest there and nothing else about. */
 function there(more: More = {}, weapon = Object.keys(fightContent.weapons)[0]!, content = fightContent): Shift {
 	const s = start(weapon, { home: stations.find((id) => id !== ID)!, lit: [ID], tools: had, tool: BOOTS, ...more }, content);
-	s.run.at = stations.indexOf(ID);
-	s.run.been.push(s.run.at);
+	s.run.at = where(stations.indexOf(ID));
+	s.run.been.push(ID);
 	s.run.beyond = { place: ID, seconds: 0, taken: [], rooms: {} };
 	goIn(content, s.run, END, WAY);
 	f(s).growth = f(s).growth.filter((e) => e.nest);
@@ -53,7 +53,7 @@ function up(stage = 0, more: More = {}, weapon?: string): Shift {
 	body(f(s))!.health = FULL * IT.stages[stage]!.from;
 	return s;
 }
-const wake = (s: Shift, opened = s.run.opened) => Shift.wake(fightContent, JSON.parse(JSON.stringify(s.camp())), { kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [ID], tools: had, tool: BOOTS, opened: [...opened] })!;
+const wake = (s: Shift, opened = s.run.opened) => Shift.wake(fightContent, JSON.parse(JSON.stringify(s.camp())), { kind: 'day', lines: LINES, lit: [ID], tools: had, tool: BOOTS, opened: [...opened] })!;
 
 describe('waking it', () => {
 	test('it sleeps while there are nests, whatever goes on around it', () => {
@@ -311,7 +311,7 @@ describe('leaving it', () => {
 	test('and the test page\'s way there gives whatever comes with its powers', () => {
 		const cells = (id: string) => fightContent.powers[id]!.gives.health ?? 0, extra = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((seed) => {
 			const s = start(Object.keys(fightContent.weapons)[0]!, { home: stations.find((id) => id !== ID)!, lit: [ID], tools: had, tool: BOOTS, seed }, fightContent), { full } = s.run;
-			s.run.at = stations.indexOf(ID);
+			s.run.at = where(stations.indexOf(ID));
 			toEnd(s);
 			const more = Object.keys(s.run.powers).reduce((sum, id) => sum + cells(id), 0);
 			expect([s.run.full, s.run.health]).toEqual([full + more, full + more]);
@@ -441,7 +441,7 @@ describe('a boss is its place\'s, and not its room\'s', () => {
 	});
 	const at = (content: FightContent, place: string) => {
 		const s = there({ lit: [ID, OTHER] }, undefined, content);
-		s.run.at = stations.indexOf(place);
+		s.run.at = where(stations.indexOf(place));
 		s.run.beyond = { place, seconds: 0, taken: [], rooms: {} };
 		goIn(content, s.run, END, WAY);
 		return s;

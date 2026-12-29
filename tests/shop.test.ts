@@ -10,7 +10,7 @@ import { report } from '../src/rules/report.ts';
 import { Shift } from '../src/rules/shift.ts';
 import { affords, armed, buy, shelf, takes } from '../src/rules/shop.ts';
 import type { Growth } from '../src/rules/state.ts';
-import { board, COIL, did, f, HOME, line, places, put, RIVET, run, start, stations, STILL } from './rules.ts';
+import { board, COIL, did, f, HOME, put, RIVET, run, start, stations, STILL, LINES, ids, where } from './rules.ts';
 
 /** The game with one thing for sale that gives this, on top of what there is. */
 const selling = (gives: Partial<Record<Gift, number>>, more: Partial<Upgrade> = {}): FightContent => ({ ...fightContent, upgrades: { ...fightContent.upgrades, thing: { name: 'Thing', text: 'Does it.', price: { tickets: 1, zone: '1' }, gives, ...more } } });
@@ -93,7 +93,7 @@ describe('what she owns', () => {
 		s.getReady({ owns: [] });
 		expect(s.run.owns).toEqual(['thing']);
 		// A lit stop is as safe as home, and still isn't home.
-		Object.assign(s.run, { phase: 'fork', at: HOME + 1 });
+		Object.assign(s.run, { phase: 'fork', at: where(HOME + 1) });
 		s.run.lit.push(stations[HOME + 1]!);
 		s.getOff();
 		expect(f(s).kind).toBe('stop');
@@ -105,22 +105,22 @@ describe('what she owns', () => {
 		const to: Record<string, (s: Shift) => void> = {
 			'a car': (s) => board(s),
 			'the tunnel': (s) => { Object.assign(f(s), { over: 'walked-up', ending: 0 }); s.step(STILL); },
-			'the next station': (s) => { Object.assign(s.run, { phase: 'fork', at: HOME + 1 }); s.getOff(); },
-			'the last one': (s) => { Object.assign(s.run, { phase: 'fork', at: end }); s.getOff(); }
+			'the next station': (s) => { Object.assign(s.run, { phase: 'fork', at: where(HOME + 1) }); s.getOff(); },
+			'the last one': (s) => { Object.assign(s.run, { phase: 'fork', at: where(end) }); s.getOff(); }
 		};
-		for (const [where, go] of Object.entries(to)) {
+		for (const [room, go] of Object.entries(to)) {
 			// She stands there and does nothing, so what the growth is and does is all its own.
 			const [nothing, everything] = [[], all].map((owns) => { const s = start(RIVET, { owns }), seen: Growth[] = []; go(s); Object.assign(f(s).player, { safe: 1e6, fire: 1e6 }); for (let i = 0; i < 600; i++) { s.step(STILL); for (const e of f(s).growth) if (!seen.some((o) => o.id === e.id)) seen.push(structuredClone(e)); } return { seen, now: f(s).growth, spits: f(s).spits, length: f(s).length, load: f(s).load }; });
-			expect(nothing!.seen.length, where).toBeGreaterThan(3);
-			expect(everything, where).toEqual(nothing);
+			expect(nothing!.seen.length, room).toBeGreaterThan(3);
+			expect(everything, room).toEqual(nothing);
 		}
 	});
 	test('a report says what she had', () => { const s = start(RIVET, { owns: [COIL] }); Object.assign(s.run, { end: 'down', phase: 'over' }); expect(report(s.run, 'x').owns).toEqual([COIL]); });
 });
 
 describe('a camp', () => {
-	const today = (owns: string[]) => ({ kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: stations.slice(HOME, HOME + 2), owns });
-	const camping = (owns: string[], content: FightContent) => { const s = start(RIVET, { owns }, content); s.run.phase = 'boarding'; board(s); s.run.stops = 1; s.run.at = HOME + 1; s.run.been = [HOME, HOME + 1]; s.run.phase = 'fork'; s.run.lit.push(stations[HOME + 1]!); s.getOff(); return s; };
+	const today = (owns: string[]) => ({ kind: 'day', lines: LINES, lit: stations.slice(HOME, HOME + 2), owns });
+	const camping = (owns: string[], content: FightContent) => { const s = start(RIVET, { owns }, content); s.run.phase = 'boarding'; board(s); s.run.stops = 1; s.run.at = where(HOME + 1); s.run.been = ids(HOME, HOME + 1); s.run.phase = 'fork'; s.run.lit.push(stations[HOME + 1]!); s.getOff(); return s; };
 	test('goes on with what she owns now, health and all', () => {
 		const content = selling({ health: 1 }), camp = JSON.parse(JSON.stringify(camping([], content).camp()));
 		expect([[], ['thing']].map((owns) => Shift.wake(content, camp, today(owns))!.run.full)).toEqual([5, 6]);
@@ -175,7 +175,7 @@ describe('what each thing does', () => {
 		});
 	});
 	test('health back when a station\'s lit, and no more than there\'s room for', () => {
-		const healed = (health: number) => both({ mends: 3 }).map((s) => { Object.assign(s.run, { phase: 'fork', at: HOME + 1 }); s.getOff(); for (const e of f(s).growth) Object.assign(e, { health: 0.1, rust: 1, rusting: 1 }); for (let i = 0; i < 300 && f(s).over !== 'lit'; i++) { s.run.health = health; run(s, 0.05); } return s.run.health - health; });
+		const healed = (health: number) => both({ mends: 3 }).map((s) => { Object.assign(s.run, { phase: 'fork', at: where(HOME + 1) }); s.getOff(); for (const e of f(s).growth) Object.assign(e, { health: 0.1, rust: 1, rusting: 1 }); for (let i = 0; i < 300 && f(s).over !== 'lit'; i++) { s.run.health = health; run(s, 0.05); } return s.run.health - health; });
 		const [without, having] = healed(1);
 		expect(having! - without!).toBe(3);
 		expect(Math.max(...healed(4))).toBeLessThanOrEqual(1);
@@ -259,7 +259,7 @@ describe('the words say what it really does', () => {
 		// Over what walking for that long would have done.
 		dashCharge: (s) => { const { charge } = f(s).player; s.step({ ...RIGHT, dash: true }); const dashed = f(s).player.charge - charge; s.step(RIGHT); return dashed - (f(s).player.charge - charge - dashed); },
 		dashes: (s) => { let done = 0; for (let i = 0; i < 5; i++) { done += did(run(s, 0.02, { ...RIGHT, dash: true }), 'dash'); run(s, 0.18); } return done; },
-		mends: (...both) => { const [a, b] = both.map((s) => { Object.assign(s.run, { phase: 'fork', at: HOME + 1 }); s.getOff(); for (const e of f(s).growth) Object.assign(e, { health: 0.1, rust: 1, rusting: 1 }); for (let i = 0; i < 900 && f(s).over !== 'lit'; i++) { s.run.health = 1; f(s).hearts = []; s.step(STILL); } expect(f(s).over).toBe('lit'); return s.run.health; }); return a! - b!; },
+		mends: (...both) => { const [a, b] = both.map((s) => { Object.assign(s.run, { phase: 'fork', at: where(HOME + 1) }); s.getOff(); for (const e of f(s).growth) Object.assign(e, { health: 0.1, rust: 1, rusting: 1 }); for (let i = 0; i < 900 && f(s).over !== 'lit'; i++) { s.run.health = 1; f(s).hearts = []; s.step(STILL); } expect(f(s).over).toBe('lit'); return s.run.health; }); return a! - b!; },
 		offers: (...both) => { const [a, b] = both.map((s) => { f(s).left = 0.01; run(s, 2); expect(s.run.phase).toBe('choose'); return s.run.offers.length; }); return a! - b!; },
 		baitSooner: (...both) => { const [a, b] = both.map((s) => { let steps = 0, thrown = 0; for (; thrown < 2 && steps < 2000; steps++) { s.step({ ...STILL, bait: true }); thrown += did(f(s).happened, 'bait'); } expect(thrown).toBe(2); return steps; }); return 1 - a! / b!; },
 		// How many a single loaded rivet goes through before one stops it.

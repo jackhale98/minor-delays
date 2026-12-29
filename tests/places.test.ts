@@ -5,11 +5,13 @@ import { busiest, outfits, pieces } from '../src/art/trains.ts';
 import { fightContent, home, lines } from '../src/content/index.ts';
 import { dress } from '../src/drawing/dress.ts';
 import { Trains } from '../src/drawing/trains.ts';
-import { placeAt } from '../src/rules/fight.ts';
+import { placeAt } from '../src/rules/track.ts';
 import { roomOf } from '../src/rules/cars.ts';
 import type { Where } from '../src/drawing/rooms.ts';
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
-import { f, run, start, stations } from './rules.ts';
+import { f, run, start, stations, where as spot } from './rules.ts';
+
+const stand = (id: string) => spot(stations.indexOf(id));
 
 const car = art.rooms['blue-car']!.car as Kit, drawings = art.places['blue-car']!;
 const cars = Array.from({ length: 94 }, (_, i) => `0${700 + i}`), roomFor = (n: string) => roomOf(fightContent, 'Blue', n);
@@ -68,20 +70,20 @@ describe('the stations', () => {
 			for (const id of Object.values(layout.looks ?? {})) expect(Object.keys(art.things)).toContain(id);
 		}
 	});
-	const { run } = start(), from = run.stations.filter((_, i) => i !== run.home), at = (id: string, kind = 'platform') => { run.at = run.stations.indexOf(id); return dress(art, { kind, width: fightContent.rooms[kind]!.width } as Where, run); };
+	const { run } = start(), from = stations.filter((id) => id !== run.home), at = (id: string, kind = 'platform') => { run.at = stand(id); return dress(art, { kind, width: fightContent.rooms[kind]!.width } as Where, run); };
 	test('a platform is dressed by the station it\'s at, and one without drawings is a plain one', () => {
 		for (const id of from) expect(at(id)?.sheet).toBe(art.rooms[id] ? art.places[id] : undefined);
-		expect(at(run.stations.find((id) => !art.rooms[id])!)).toBeNull();
+		expect(at(stations.find((id) => !art.rooms[id])!)).toBeNull();
 	});
 	test('people move in wherever home is, more of them as stations come back, and stay put when the lights go out', () => {
 		const { home, lit } = run;
-		for (const id of Object.keys(art.rooms).filter((id) => run.stations.includes(id))) {
-			run.home = run.stations.indexOf(id);
+		for (const id of Object.keys(art.rooms).filter((id) => stations.includes(id))) {
+			run.home = id;
 			const plain = (art.rooms[id]!.home ?? art.rooms[id]!.platform) as Layout, people = (l: Layout) => l.stands!.filter((s) => art.things[s.draw]!.notes.only?.[0] === 'lit').length;
 			let before: Layout = { ...plain, stands: [] };
 			const moved: number[] = [];
-			for (let n = 0; n < run.stations.length; n++) {
-				run.lit = run.stations.filter((other) => other !== id).slice(0, n);
+			for (let n = 0; n < stations.length; n++) {
+				run.lit = stations.filter((other) => other !== id).slice(0, n);
 				const on = at(id, 'home')!, off = at(id)!;
 				expect(on.layout.also!.slice(0, before.also?.length)).toEqual(before.also ?? []);
 				expect([off.bright, off.layout.also, off.layout.bays, off.layout.working]).toEqual([false, on.layout.also, on.layout.bays, []]);
@@ -113,7 +115,7 @@ test('every station has something to read it on, and there\'s a drawing of that 
 	}
 });
 test('a layout is only used for the plan it was drawn for', () => {
-	const { run } = start(), layout = art.rooms['place-state']!.platform as Layout, here = (width: number) => dress(art, { kind: 'platform', width } as Where, Object.assign(run, { at: run.stations.indexOf('place-state') }));
+	const { run } = start(), layout = art.rooms['place-state']!.platform as Layout, here = (width: number) => dress(art, { kind: 'platform', width } as Where, Object.assign(run, { at: stand('place-state') }));
 	expect(here(layout.width)!.layout).toBe(layout);
 	expect(here(layout.width + 40)).toBe(null);
 });
@@ -136,7 +138,7 @@ describe('home before anyone lived there', () => {
 	});
 	test('the lights come on to the room she\'s about to be in', () => {
 		const { run } = start(), at = (kind: string) => dress(art, { kind, width: home.width } as Where, run)!, lit = run.lit;
-		run.at = run.home = run.stations.indexOf('place-state');
+		run.at = stand('place-state'); run.home = 'place-state';
 		run.lit = [];
 		const first = at('station'), on = at('home');
 		expect(first.then!.layout).toEqual(on.layout);
@@ -146,13 +148,13 @@ describe('home before anyone lived there', () => {
 	});
 	test('nothing she can use at home is in the dark, however few stations are lit', () => {
 		const { run } = start();
-		run.at = run.home = run.stations.indexOf('place-state');
+		run.at = stand('place-state'); run.home = 'place-state';
 		run.lit = [];
 		const { sheet, layout } = dress(art, { kind: 'home', width: home.width } as Where, run)!, { lamps } = paint(sheet as typeof drawings, layout);
 		for (const u of home.uses!) expect(Math.min(...lamps.map((l) => Math.hypot(l.x - u.x, l.y - u.y) / l.reach)), u.does).toBeLessThan(1);
 	});
 	test('a layout is only used for the plan it was drawn for', () => {
-		const { run } = start(), here = (width: number) => dress(art, { kind: 'station', width } as Where, Object.assign(run, { at: run.stations.indexOf('place-state') }));
+		const { run } = start(), here = (width: number) => dress(art, { kind: 'station', width } as Where, Object.assign(run, { at: stand('place-state') }));
 		expect(here(before!.width)!.layout).toBe(station);
 		expect(here(fightContent.rooms.station!.width)).toBe(null);
 	});
@@ -171,7 +173,7 @@ describe('trains from the platform', () => {
 			f(s).player.x = doors![door]!;
 			f(s).nextWave = 1e6;
 			run(s, 2, { x: 0, y: -1, doors: 2 });
-			const who = { trip, direction, cars, loads: s.loads({ trip, cars, load: 'busy' }), station: s.run.at }, stop = drawn.stop(who);
+			const who = { trip, direction, cars, loads: s.loads({ trip, cars, load: 'busy' }), station: stations.indexOf(s.here) }, stop = drawn.stop(who);
 			s.board({ trip, service: trip, direction, to: stations.at(direction ? -1 : 0)!, load: 'busy', cars }, 90);
 			const at = s.run.train!.at, left = stop.left + (direction ? 1 : -1) * (stop.at - at) * pitch;
 			// One of its doors is at that doorway. A train of one car stops with it at the left one.
@@ -195,7 +197,7 @@ describe('trains from the platform', () => {
 		for (const n of cars) for (const { draw, x, y } of at(n, 1).layout.also!) { expect([n, draw, x >= 0, x + wide(draw) <= width]).toEqual([n, draw, true, true]); expect(y).toBeGreaterThanOrEqual(0); }
 	});
 	test('the outside agrees with the car you walk into', () => {
-		const run = (n: string) => { const shift = start(); shift.run.phase = 'boarding'; shift.board({ trip: 'x', service: 'x', direction: 1, to: shift.run.stations.at(-1)!, load: 'busy', cars: [n] }, 90); return shift.run.fight!.room; };
+		const run = (n: string) => { const shift = start(); shift.run.phase = 'boarding'; shift.board({ trip: 'x', service: 'x', direction: 1, to: stations.at(-1)!, load: 'busy', cars: [n] }, 90); return shift.run.fight!.room; };
 		for (const n of cars) {
 			const room = run(n), wet = room === 'car-flooded', { layout, open } = at(n), inside = deal(car, n, room, 0.6).bays.flat();
 			expect(roomFor(n)).toBe(room);

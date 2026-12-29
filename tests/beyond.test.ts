@@ -7,12 +7,13 @@ import { beaten, burnt, passable, spot } from '../src/rules/beyond.ts';
 import { body, worth } from '../src/rules/boss.ts';
 import type { Door, FightContent, Way } from '../src/rules/content.ts';
 import { kept } from '../src/rules/finds.ts';
-import { dashes, placeAt, STEP } from '../src/rules/fight.ts';
+import { dashes, STEP } from '../src/rules/fight.ts';
+import { placeAt } from '../src/rules/track.ts';
 import { gift, hurt } from '../src/rules/hits.ts';
 import { lay, OTHER, reach } from '../src/rules/layout.ts';
 import { Shift } from '../src/rules/shift.ts';
 import type { Input } from '../src/rules/state.ts';
-import { board, did, f, line, places, put, RIVET, run, start, stations, STILL, thing } from './rules.ts';
+import { board, did, f, line, places, put, RIVET, run, start, stations, STILL, thing, LINES } from './rules.ts';
 
 const all = Object.entries(fightContent.beyond), ids = [...lines.values()].flatMap((l) => l.line.stations.map((s) => s.id)), { every, wakes } = fightContent.shifts.beyond;
 /** Every tool that can be had so far, and the one among them that keeps her feet dry. */
@@ -25,14 +26,14 @@ const ways = (room: string, place = PLACE) => Object.entries(place.rooms[room]!)
 const above = (tools: string[] = [], more: Partial<Parameters<typeof start>[1]> = {}, id = ID) => start(RIVET, { home: id, lit: [id], tools, tool: tools[0] ?? null, ...more });
 /** Down in one of its rooms, with nothing growing. She's put by the way in and walks through from the room before, so it's set up as it would be. */
 function below(tools: string[] = [], room?: string, more: Partial<Parameters<typeof start>[1]> = {}, id = ID, c = fightContent): Shift {
-	const s = Shift.wake(c, camp(id), { kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [id], tools, tool: tools[0] ?? null, ...more })!, down = fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!;
+	const s = Shift.wake(c, camp(id), { kind: 'day', lines: LINES, lit: [id], tools, tool: tools[0] ?? null, ...more })!, down = fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!;
 	Object.assign(f(s).player, { x: down.x, y: down.y + 8 });
 	s.goDown();
 	calm(s);
 	if (room) to(s, room, id);
 	return s;
 }
-const camp = (at: string, more = {}) => ({ version: 1, seed: 3, ids: 1, weapon: RIVET, powers: {}, health: 5, full: 5, line: line.id, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: 1, log: {}, at, home: stations.find((x) => x !== at)!, been: [stations.find((x) => x !== at)!, at], cleared: [], ...more }) as never;
+const camp = (at: string, more = {}) => ({ version: 2, seed: 3, ids: 1, weapon: RIVET, powers: {}, health: 5, full: 5, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: 1, log: {}, at: { line: line.id, station: at, platform: 'both' }, home: stations.find((x) => x !== at)!, been: [stations.find((x) => x !== at)!, at], cleared: [], ...more }) as never;
 const calm = (s: Shift) => Object.assign(f(s), { growth: [], coming: [], nests: 0, nextWave: 1e6 });
 /** Burns out the nests, and then whatever that wakes. */
 function burn(s: Shift): void {
@@ -156,7 +157,7 @@ describe('the boots', () => {
 	const home = (lit: string[], tools: string[] = []) => start(RIVET, { lights: true, home: stations.find((x) => x !== ID)!, lit, tools });
 	const { from: FROM, thing: KIND } = fightContent.tools[BOOTS]! as { from: string; thing: string };
 	/** On the platform they're on, right by them. */
-	const beside = (tools: string[] = [], c = fightContent) => { const s = Shift.wake(c, camp(FROM), { kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [FROM], tools, tool: tools[0] ?? null })!, use = c.rooms[f(s).room]!.uses!.find((u) => u.does === 'tool')!; Object.assign(f(s).player, { x: use.x, y: use.y + 6 }); return s; };
+	const beside = (tools: string[] = [], c = fightContent) => { const s = Shift.wake(c, camp(FROM), { kind: 'day', lines: LINES, lit: [FROM], tools, tool: tools[0] ?? null })!, use = c.rooms[f(s).room]!.uses!.find((u) => u.does === 'tool')!; Object.assign(f(s).player, { x: use.x, y: use.y + 6 }); return s; };
 	const there = (s: Shift) => [s.near?.does, f(s).things.some((t) => t.kind === KIND)];
 	test('they\'re at another station than the deep water, and she only finds them once', () => {
 		expect(Object.keys(fightContent.beyond)).not.toContain(FROM);
@@ -183,7 +184,7 @@ describe('the boots', () => {
 		const c = structuredClone(fightContent), room = [...reach(PLACE, c.barriers, [])].find((r) => r !== PLACE.in)!, tool = Object.keys(c.tools).find((id) => id !== BOOTS)!;
 		Object.assign(c.tools[tool]!, { from: ID, thing: KIND });
 		c.rooms[room]!.uses = [...(c.rooms[room]!.uses ?? []), { does: 'tool', x: 60, y: 112, reach: 24 }];
-		const up = Shift.wake(c, camp(ID), { kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [ID], tools: [], tool: null })!;
+		const up = Shift.wake(c, camp(ID), { kind: 'day', lines: LINES, lit: [ID], tools: [], tool: null })!;
 		expect([f(up).things.some((t) => t.kind === KIND), up.hides]).toEqual([false, true]);
 		const s = below([], room, {}, ID, c);
 		Object.assign(f(s).player, { x: 60, y: 118 });
@@ -324,7 +325,7 @@ describe('the end of it', () => {
 	test('closing the page before she\'s picked doesn\'t cost her the powers', () => {
 		const s = arrive();
 		burn(s);
-		const again = Shift.wake(fightContent, JSON.parse(JSON.stringify(s.camp())), { kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [ID], tools: had, tool: BOOTS, opened: [...s.run.opened] })!;
+		const again = Shift.wake(fightContent, JSON.parse(JSON.stringify(s.camp())), { kind: 'day', lines: LINES, lit: [ID], tools: had, tool: BOOTS, opened: [...s.run.opened] })!;
 		expect(again.run).toMatchObject({ phase: 'choose', from: 'beyond', more: worth(fightContent, ID).powers });
 		for (let i = 0; i < worth(fightContent, ID).powers; i++) again.choose(again.run.offers[0]!);
 		expect([again.run.phase, f(again).kind]).toEqual(['fight', 'stop']);
@@ -332,7 +333,7 @@ describe('the end of it', () => {
 });
 
 describe('leaving, saving and going down', () => {
-	const today = { kind: 'day' as const, line: line.id, stations, minutes: line.minutes, places, lit: [ID], tools: had, tool: BOOTS };
+	const today = { kind: 'day' as const, lines: LINES, lit: [ID], tools: had, tool: BOOTS };
 	test('up the stairs is the platform she left, and it\'s all as it was when she goes back', () => {
 		const s = below(had), up = fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'up')!;
 		put(s, 'crawler', 300, 150, { asleep: true });
@@ -394,7 +395,7 @@ describe('leaving, saving and going down', () => {
 
 describe('what she\'s bought', () => {
 	const sale = (gives: string) => Object.entries(fightContent.upgrades).find(([, u]) => gives in u.gives && !u.weapon)![0], sim = (s: Shift) => ({ content: fightContent, run: s.run, fight: f(s) });
-	const today = (owns: string[]) => ({ kind: 'day' as const, line: line.id, stations, minutes: line.minutes, places, lit: [ID], tools: [BOOTS], tool: BOOTS, owns });
+	const today = (owns: string[]) => ({ kind: 'day' as const, lines: LINES, lit: [ID], tools: [BOOTS], tool: BOOTS, owns });
 	/** Up the stairs, from the room they come down to. */
 	const up = (s: Shift) => { to(s, PLACE.in); const use = fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'up')!; Object.assign(f(s).player, { x: use.x, y: use.y + 8 }); s.goUp(); };
 	/** Hit once, with one cell left. */
@@ -461,7 +462,7 @@ describe('what she\'s bought', () => {
 
 describe('from the stairs to the end and back', () => {
 	const trip = (seed: number, tools: string[]) => {
-		const s = Shift.wake(fightContent, { ...(camp(ID) as object), seed: seed * 77 + 5, weapon: 'third-rail-coil' } as never, { kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [ID], tools, tool: tools[0] ?? null })!;
+		const s = Shift.wake(fightContent, { ...(camp(ID) as object), seed: seed * 77 + 5, weapon: 'third-rail-coil' } as never, { kind: 'day', lines: LINES, lit: [ID], tools, tool: tools[0] ?? null })!;
 		return { ...explore(s, new Bot(seed + 1, 0.5), { thorough: true }), run: s.run };
 	};
 	test('a middling player nearly always sees all of it, and gets back unless what\'s at the end gets her', () => {
@@ -486,7 +487,7 @@ describe('the page and the thing for home', () => {
 	const at = (does: 'read' | 'take', place = PLACE, c = fightContent) => Object.keys(place.rooms).filter((r) => c.rooms[r]!.uses?.some((u) => u.does === does)), kinds = (s: Shift) => f(s).things.map((t) => t.kind), page = (id: string) => placeAt(places, stations, stations.indexOf(id)).madeOf.page!;
 	const [KEEP, { thing: KIND }] = Object.entries(fightContent.keeps).find(([, k]) => k.at === ID)! as [string, { thing: string }];
 	/** On that station's platform, with the lights on. */
-	const lit = (more = {}, now = {}, id = ID, c = fightContent) => Shift.wake(c, camp(id, more), { kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [id], tools: had, tool: BOOTS, ...now })!;
+	const lit = (more = {}, now = {}, id = ID, c = fightContent) => Shift.wake(c, camp(id, more), { kind: 'day', lines: LINES, lit: [id], tools: had, tool: BOOTS, ...now })!;
 	/** Stands her by it. */
 	const by = (s: Shift, does: string) => { const { x, y } = s.content.rooms[f(s).room]!.uses!.find((u) => u.does === does)!; Object.assign(f(s).player, { x, y: y + 4 }); return s.near?.does; };
 	test('are in the place below, and the platform only has the way down to them', () => {

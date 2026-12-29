@@ -8,7 +8,7 @@ import { settled } from '../src/rules/random.ts';
 import { report } from '../src/rules/report.ts';
 import { Shift } from '../src/rules/shift.ts';
 import type { Input, Run } from '../src/rules/state.ts';
-import { board, COIL, did, empty, f, HOME, line, places, put, RIVET, run, start, stations, STILL, thing, OPEN } from './rules.ts';
+import { board, COIL, did, empty, f, HOME, line, places, put, RIVET, run, start, stations, STILL, thing, OPEN, where } from './rules.ts';
 
 describe('the same start always plays out the same way', () => {
 	const record = (seed: number) => { const s = start(RIVET, { seed }), r = play(s, HOME + 2, new Bot(3)); return JSON.stringify([r, s.run]); };
@@ -95,7 +95,7 @@ describe('the train', () => {
 		expect(s.run.phase).toBe('fight');
 		e.health = 0;
 		run(s, 1);
-		expect(s.run).toMatchObject({ phase: 'choose', at: HOME + 1, stops: 1 });
+		expect(s.run).toMatchObject({ phase: 'choose', at: where(HOME + 1), stops: 1 });
 	});
 });
 

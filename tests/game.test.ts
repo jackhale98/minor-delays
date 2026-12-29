@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
-import { fightContent, home, lines, map } from '../src/content/index.ts';
+import { fightContent, home, lines, map, rails } from '../src/content/index.ts';
 import { board } from '../src/trains/board.ts';
 import { scheduled } from '../src/trains/timetable.ts';
 import { cargo } from '../src/rules/finds.ts';
@@ -119,6 +119,8 @@ async function takeBack(game: Game): Promise<void> {
 	game.resume();
 }
 const peek = (game: Game) => game.run!;
+/** Where she is along the line, counted from its start. */
+const along = (game: Game) => stations.findIndex((s) => s.id === peek(game).at.station);
 /** Gets to the end of the ride or the tunnel at once, and takes the first power each time. */
 async function finish(game: Game): Promise<void> {
 	const fight = peek(game).fight!;
@@ -547,7 +549,7 @@ describe('beyond a station', () => {
 		await until(() => peek(game).fight!.room !== room, 5);
 		game.controls.key(key, false);
 		const { health } = peek(game), saved = JSON.parse(kept.get(TRY)!);
-		expect(saved).toMatchObject({ tools: game.gifts, opened: [door], camp: { at: BELOW } });
+		expect(saved).toMatchObject({ tools: game.gifts, opened: [door], camp: { at: { station: BELOW } } });
 		const again = await open(NOON);
 		expect(peek(again)).toMatchObject({ health, opened: [door], tools: game.gifts, fight: { kind: 'stop' } });
 	});
@@ -729,12 +731,12 @@ describe('beyond a station', () => {
 	});
 	test('any tool, on any line, lies in the same case and is held up the same way', async () => {
 		const { Scene } = await import('../src/drawing/scene.ts'), { Sprites } = await import('../src/drawing/sprites.ts'), { art } = await import('../src/art/index.ts'), cased = vi.spyOn(Sprites.prototype, 'cased'), drawn = vi.spyOn(Sprites.prototype, 'still'), of = (thing: string) => drawn.mock.calls.filter(([, id]) => id === thing).length;
-		for (const { line, places } of lines.values()) for (const [id, where] of TOOLS) {
-			const c = structuredClone(fightContent), ids = line.stations.map((s) => s.id), here = ids.find((s) => s !== HOME && !c.beyond[s])!, on = `${id} ${where}, ${line.id}`;
+		for (const folder of lines.values()) for (const [id, where] of TOOLS) {
+			const c = structuredClone(fightContent), { line } = folder, ids = line.stations.map((s) => s.id), here = ids.find((s) => s !== HOME && !c.beyond[s])!, on = `${id} ${where}, ${line.id}`;
 			if (where === 'below one') c.beyond[here] = c.beyond[BELOW]!;
 			leave(c, art, id, here);
-			const camp = { version: 1, seed: 3, ids: 1, weapon: Object.keys(c.weapons)[0], powers: {}, health: 5, full: 5, line: line.id, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: 1, log: {}, at: here, home: ids.find((s) => s !== here), been: [here], cleared: [] };
-			const s = Shift.wake(c, camp as never, { kind: 'day', line: line.id, stations: ids, minutes: line.minutes, places, lit: [here], tools: [], tool: null })!, f = () => s.run.fight!, scene = new Scene(canvas() as unknown as HTMLCanvasElement, art, c), { thing } = c.tools[id]!;
+			const camp = { version: 2, seed: 3, ids: 1, weapon: Object.keys(c.weapons)[0], powers: {}, health: 5, full: 5, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: 1, log: {}, at: { line: line.id, station: here, platform: 'both' }, home: ids.find((s) => s !== here), been: [here], cleared: [] };
+			const s = Shift.wake(c, camp as never, { kind: 'day', lines: { [line.id]: rails(folder) }, lit: [here], tools: [], tool: null })!, f = () => s.run.fight!, scene = new Scene(canvas() as unknown as HTMLCanvasElement, art, c), { thing } = c.tools[id]!;
 			const draw = (holds: string | null = null) => { cased.mockClear(); drawn.mockClear(); scene.draw(s.run, { name: '', color: '#000' }, { train: null, exits: { down: false, up: false }, name: () => '', stick: null, holds }); return [cased.mock.calls.length, of(thing!)]; };
 			scene.resize(1136, 520);
 			if (where === 'below one') { const stairs = c.rooms[f().room]!.uses!.find((u) => u.does === 'down')!; Object.assign(f().player, { x: stairs.x, y: stairs.y + 8 }); s.goDown(); }
@@ -1058,7 +1060,7 @@ describe('real trains', () => {
 		expect(game).toMatchObject({ closed: true, board: [], hint: 'Walk off the end into the tunnel.' });
 		game.controls.key('KeyA', true);
 		await until(() => game.screen === 'walk', 20);
-		const to = game.line.stations[peek(game).at - 1]!.name;
+		const to = game.line.stations[along(game) - 1]!.name;
 		expect(game.walk).toMatchObject({ way: 0, to, when: '' });
 		await wait(0.5);
 		game.setOff();
@@ -2204,8 +2206,8 @@ describe('past stations that are lit', () => {
 		await wait(0.5);
 		game.choose(game.offers[0]!);
 		expect(game.screen).toBe('play');
-		expect(peek(game)).toMatchObject({ train: null, fight: { kind: 'stop' }, at: at + 2 });
-		expect(JSON.parse(kept.get('minor-delays.save')!).camp).toMatchObject({ at: stations[at + 2]!.id });
+		expect(peek(game)).toMatchObject({ train: null, fight: { kind: 'stop' }, at: { station: stations[at + 2]!.id } });
+		expect(JSON.parse(kept.get('minor-delays.save')!).camp).toMatchObject({ at: { station: stations[at + 2]!.id } });
 		expect(game.onPlatform).toBe(true);
 	});
 	test.each([['with a skip', true], ['without one', false]])('what she finds is said on the platform when there\'s no power to go with it, %s', async (_, skip) => {
@@ -2273,7 +2275,7 @@ describe('out and back', () => {
 		await wait(7 * 60);
 		game.resume();
 		await finish(game); await wait(0.5); game.getOff(); await wait(1.5);
-		const { at: where } = peek(game), left = game.board.map((r) => r.trip), want = due(where).filter((d) => left.includes(d.trip));
+		const where = along(game), left = game.board.map((r) => r.trip), want = due(where).filter((d) => left.includes(d.trip));
 		expect(where).not.toBe(at);
 		expect(want).toHaveLength(3);
 		game.board.forEach((r, i) => { const away = (want[i]!.at - Date.now()) / 6e4; if (r.when.endsWith('min')) expect(Math.abs(parseInt(r.when) - away)).toBeLessThan(0.6); else expect(away).toBeLessThan(1); });
@@ -2284,7 +2286,7 @@ describe('out and back', () => {
 			feed = first ?? null;
 			const game = await open(NOON);
 			await ride(game);
-			const { direction, train } = peek(game), was = due(at).find((d) => d.trip === train!.trip.replace('live-', ''))!, there = was.stops.get(peek(game).at + (direction ? 1 : -1))!;
+			const { direction, train } = peek(game), was = due(at).find((d) => d.trip === train!.trip.replace('live-', ''))!, there = was.stops.get(along(game) + (direction ? 1 : -1))!;
 			expect(train!.trip.startsWith('live-')).toBe(!!first);
 			feed = then ?? null;
 			await finish(game);
@@ -2360,7 +2362,7 @@ describe('out and back', () => {
 		await until(() => { heal(game); return game.lit.length > 1; }, 30);
 		expect(game.screen).toBe('play');
 		const again = await open(EVENING);
-		expect(peek(again)).toMatchObject({ at: peek(game).at, cleared: [stations[peek(game).at]!.id] });
+		expect(peek(again)).toMatchObject({ at: peek(game).at, cleared: [peek(game).at.station] });
 	});
 	test('it only promises the tent if the tent will be there', async () => {
 		expect((await open(NOON)).kept).toBe(true);
@@ -2398,7 +2400,7 @@ describe('out and back', () => {
 		const game = await open(EVENING);
 		await goLight(game);
 		const { at: where, powers, health } = structuredClone(peek(game));
-		expect(camp()).toMatchObject({ at: stations[where]!.id, health });
+		expect(camp()).toMatchObject({ at: where, health });
 		const again = await open('2026-12-31T17:00:00Z');
 		expect(again).toMatchObject({ screen: 'play', safe: true, away: true });
 		expect(peek(again)).toMatchObject({ at: where, powers, health });
@@ -2412,7 +2414,7 @@ describe('out and back', () => {
 	test('getting off at home ends it, and the camp with it', async () => {
 		const game = await open(EVENING);
 		await goLight(game);
-		const run = peek(game), home = run.home, out = run.at > home;
+		const run = peek(game), home = at, out = along(game) > home;
 		game.resume();
 		await until(() => game.message === `${stations.at(out ? 0 : -1)!.name} train`, 1500);
 		stand(game);
@@ -2487,7 +2489,7 @@ describe('out and back', () => {
 		game.getOff();
 		await wait(1);
 		// Home the short way.
-		Object.assign(peek(game), { at: peek(game).home, phase: 'fork' });
+		Object.assign(peek(game), { at: { ...peek(game).at, station: HOME }, phase: 'fork' });
 		game.getOff();
 		const purse = () => JSON.parse(kept.get('minor-delays.save')!).purse, after = purse();
 		expect(after).toEqual({ cents: 100 + sum, tickets: zones.reduce<Record<string, number>>((t, z) => ({ ...t, [z]: (t[z] ?? 0) + 1 }), { 3: 2 }) });
@@ -2508,7 +2510,7 @@ describe('out and back', () => {
 		let game = await open(NOON);
 		// The way with nothing under its platform, so it's right there.
 		await rest(game, fightContent.beyond[stations[at + 1]!.id] ? stations[0]!.name : stations.at(-1)!.name);
-		const [id, keep] = Object.entries(fightContent.keeps).find(([, k]) => k.at === stations[peek(game).at]!.id)!;
+		const [id, keep] = Object.entries(fightContent.keeps).find(([, k]) => k.at === peek(game).at.station)!;
 		const spot = game.content.rooms[peek(game).fight!.room]!.uses!.find((u) => u.does === 'take')!;
 		Object.assign(peek(game).fight!.player, { x: spot.x, y: spot.y });
 		await wait(0.2);
@@ -2518,7 +2520,7 @@ describe('out and back', () => {
 		expect(saved()).toMatchObject({ has: [had], camp: { carrying: [id] } });
 		game = await open(NOON);
 		expect(peek(game).carrying).toEqual([id]);
-		Object.assign(peek(game), { at: peek(game).home, phase: 'fork' });
+		Object.assign(peek(game), { at: { ...peek(game).at, station: HOME }, phase: 'fork' });
 		game.getOff();
 		expect(game.ended.kept).toContain(keep.name);
 		expect(saved()).toMatchObject({ has: [had, id], camp: null });
@@ -2550,7 +2552,7 @@ describe('out and back', () => {
 			expect(portrait.mock.calls.map(([who]) => who.riders)).toContainEqual([{ id: 'cat', at: its }]);
 			game.getOff();
 			await wait(1);
-			Object.assign(peek(game), { at: peek(game).home, phase: 'fork' });
+			Object.assign(peek(game), { at: { ...peek(game).at, station: HOME }, phase: 'fork' });
 			game.getOff();
 			expect(seen).toEqual([met.length + 1]);
 			expect(game.ended.home).toBe(true);
@@ -2563,12 +2565,13 @@ describe('out and back', () => {
 		const game = await open(NOON);
 		await rest(game);
 		const { at: where, powers } = structuredClone(peek(game));
-		expect(camp()).toMatchObject({ at: stations[where]!.id, powers, cleared: [] });
+		expect(camp()).toMatchObject({ at: where, powers, cleared: [] });
 		expect(peek(await open(NOON))).toMatchObject({ at: where, powers });
 	});
-	test('a damaged camp opens the game at home', async () => {
-		for (const camp of [{}, { version: 1, at: 'nowhere' }, 7, { version: 1, line: LINE, at: stations[at + 1]!.id, home: HOME, been: null }]) {
-			kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME, stations[at + 1]!.id], weapon: '', seen: [], quiet: false, camp }));
+	test('a damaged camp opens the game at home, and so does one from before there were platforms', async () => {
+		const there = stations[at + 1]!.id, old = { version: 1, seed: 3, ids: 1, weapon: Object.keys(fightContent.weapons)[0], powers: {}, health: 5, full: 5, line: LINE, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: 1, log: {}, cleared: [], at: there, home: HOME, been: [HOME, there] };
+		for (const camp of [{}, { version: 2, at: 'nowhere' }, 7, old, { version: 2, at: { line: LINE, station: there, platform: 'both' }, home: HOME, been: null }]) {
+			kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME, there], weapon: '', seen: [], quiet: false, camp }));
 			const game = await open(NOON);
 			expect(game).toMatchObject({ screen: 'play', safe: true, away: false });
 			expect(game.lit).toHaveLength(2);

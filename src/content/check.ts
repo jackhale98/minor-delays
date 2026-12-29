@@ -17,7 +17,18 @@ export function checkLine({ line, timetable, stations }: LineFolder): string[] {
 	if (!/^#[0-9A-F]{6}$/i.test(line.color)) say(`the color "${line.color}" should look like #003DA5.`);
 	if (line.ends.length !== 2 || line.ends.some((end) => !end)) say('it needs a destination for each direction.');
 
-	if (line.minutes?.length !== line.stations.length || line.minutes.some((m, i) => (i ? !(m > line.minutes[i - 1]!) : m !== 0))) say('"minutes" needs a number for each station, starting from 0 and going up.');
+	const list = line.stations.map((s) => s.id), runs = line.runs ?? [list], at = (id: string) => line.minutes?.[list.indexOf(id)] ?? NaN, name = (id: string) => line.stations.find((s) => s.id === id)!.name, trains = Object.values(timetable?.days ?? {}).flat().filter((p) => p.stops.every((i) => list[i])).map((p) => p.stops.map((i) => list[i]!));
+	if (runs.some((run) => run.length < 2 || run.some((id, i) => list.indexOf(id) <= (i ? list.indexOf(run[i - 1]!) : -1)))) say('each of its "runs" needs two or more of its stations, in the same order as the list.');
+	else {
+		for (const id of list) if (!runs.some((run) => run.includes(id))) say(`${name(id)} isn't on any of its "runs".`);
+		if (line.minutes?.length !== list.length || line.minutes[0] !== 0 || runs.some((run) => run.some((id, i) => i > 0 && !(at(id) > at(run[i - 1]!))))) say('"minutes" needs a number for each station, starting from 0 and going up along each way its trains go.');
+		// A train that gets to the second from before the first has gone round it. With the track shut between them, none does.
+		for (const run of runs) for (const [i, b] of run.entries()) {
+			const a = run[i - 1];
+			if (a && !trains.some((t) => t.includes(a) && t.includes(b)) && trains.some((t) => t.includes(b) && t.some((id) => run.slice(0, i - 1).includes(id)))) say(`${name(a)} and ${name(b)} are next to each other, and no train stops at both. If it forks before there, it needs "runs".`);
+		}
+		for (const t of trains) if (!runs.some((run) => t.every((id) => run.includes(id)))) { say(`a train goes from ${name(t[0]!)} to ${name(t.at(-1)!)}, and none of its "runs" has every stop of that.`); break; }
+	}
 
 	const ids = new Set<string>(), platforms = new Map<string, string>();
 	for (const station of line.stations) {
