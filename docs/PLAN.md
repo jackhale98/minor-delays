@@ -452,6 +452,31 @@ The owner has agreed to all of this:
 | Commuter Rail, south side | The smoke mask and the switch iron, used at South Station |
 | Ferries | The rubber boots and the jumper cables, used at Aquarium |
 
+**Every tool works the way the boots and Aquarium do.** The owner's example: Aquarium is one of the first stops, its live water is hard going, and that's what makes the boots matter.
+
+1. **It hurts you first.** You've had the trouble on trains for a while before the tool that ends it turns up.
+2. **The place stops you, not the game.** You can walk up to it and try, and what stops you is plain to see.
+3. **You use it to get out.** The room you find it in has one way out, and it takes the tool.
+4. **It's good in the next fight.** A tool that only opens doors isn't finished.
+5. **Something opens on the ride home,** at a station you've already been to. A test should hold every tool to this.
+
+| Tool | The trouble | The door you've seen | Getting out with it | On the ride home |
+| --- | --- | --- | --- | --- |
+| Rubber boots, Wood Island | Live water on the floor of the cars, from your first few rides. | Aquarium’s stairs, one stop from home. | They’re in the groundskeeper’s shed. You walk in dry. By the time they’re on, the way out has flooded, and it’s live. | Aquarium, and the cellar under State. |
+| Crew key, Orient Heights | Packed cars, with growth coming in at both ends. | The padlocked passage at home. You walk past it every trip. | A crew room with a door at each end and growth at both. Lock one, and fight the other. | The switch room at Airport, then the passage. That’s the Orange Line open. |
+| Hook and line, Wonderland | Straphangers up on the rail, where you can’t reach them. Pickpockets, too. | The busway over the platform at Wood Island. | You’ve won, and you’re at the top of a ride that’s stopped. Swing from one to the next to get down. | Wood Island’s busway. |
+| Pry bar, Forest Hills | Door-holders. Your shots bounce off the door they carry. | The boarded-up loop at Maverick, two stops from home. | The greenhouse is boarded shut with you in it. Pull the panels down, and hold one over your head when the glass falls. | Ruggles, Chinatown and Downtown Crossing. |
+| Jumper cables, Oak Grove | Feeders, plugged into whatever you’ve nearly killed. | The flood door at the bottom of Aquarium. | The Reading Express is beaten and stone dead. Start it, and ride it home. | Wellington, then Downtown Crossing, one stop past home. That’s the Red Line open. |
+| Smoke mask, Broadway | Fumes in the cars around Back Bay. | The fans under Back Bay. | The T trains for emergencies here, with real cars and a panel that makes smoke. Walk through one full of growth, and none of it sees you. | South Station, the next stop. |
+| Switch iron, Alewife | Trains going by on the next track. They throw you across the car. | The old racetrack spur at Suffolk Downs. | There’s a parked train full of growth between you and the stairs. Throw the switch and let it roll. | Park Street. That’s the Green Line open. |
+| Trolley lamp, Mattapan | Lamp-eaters, and the cars they’ve finished with. | A tunnel past the end of the line at Wonderland. It isn’t on any map. | The last trolley of the night has no lights but yours. | Shawmut, all along the tunnel wall. |
+
+- **The Blue Line shows three kinds of lock at first:** deep water, locked gates and high places. The other kinds are there and look like part of the station until the Orange Line is open. Eight at once is too many to remember.
+- **The wall map remembers, and doesn't solve.** It has a small picture of what stopped you, at each door you've walked up to. It doesn't say what opens a door, and nothing on it changes when you find a tool. Working that out is the fun part, and people come back to this days later.
+- **South Station has a smoky passage that takes only the mask,** and fumes get into Orange Line cars around Back Bay. Without those, the mask has nothing to open on the way home and you've never wanted one.
+
+This came from reading about [locked doors](https://www.gamedeveloper.com/design/breaking-down-the-idea-of-the-locked-door), [upgrades that are only keys](https://www.gamedeveloper.com/design/the-foundation-of-metroidvania-design), [how many places to keep open](https://www.gamedeveloper.com/design/making-sense-of-metroidvania-game-design), [Super Metroid](https://www.gamedeveloper.com/design/the-invisible-hand-of-super-metroid) and [Dead Cells](https://mcvuk.com/development-news/when-we-made-dead-cells/).
+
 **Commuter Rail and the ferries have rules of their own,** because the trains can be hours apart.
 
 - **Catch the real train and it's free,** as far as you like.
@@ -464,7 +489,6 @@ The owner has agreed to all of this:
 *Suggested, not agreed:*
 
 - Miss the last train and you walk home through the tunnel. After that the stairs are shut until morning.
-- The map shows a place once you've been to its door.
 - You can get to a station's page without a tool. The way down catches the light while there's something left to read or find. Aquarium is built that way, to try.
 - It's daylight on a street when it's daylight in Boston.
 
