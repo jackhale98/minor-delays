@@ -9,7 +9,7 @@
     "dev": "vite",
     "build": "vite build",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
-    "test": "vitest run --dir tests --testTimeout 20000",
+    "test": "vitest run --dir tests --testTimeout 60000",
     "line": "node scripts/make-line.mjs",
     "bots": "node scripts/bots.mjs",
     "far": "node scripts/far.mjs",

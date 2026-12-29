@@ -4,6 +4,8 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 29, 2026 | The game asks before you walk into a tunnel | The owner asked. Stepping off the end of the platform was enough to set you off, and it's easy to do by accident |
+| Dec 29, 2026 | Aquarium's boss is called Standing Water | The owner chose it over Ground Fault and The Sump |
 | Dec 29, 2026 | Each station gets a platform for each direction, with a quick way across. Changing lines works the same way. Home is split when the Orange Line comes | The owner's idea. With one track, two trains due together have to take turns, and at Aquarium that's a lot of them |
 | Dec 29, 2026 | Every piece is built for the finished game, and a permanent test adds one of everything | The owner asked. A check found that weapons and monsters go in from files alone, and a second line doesn't |
 | Dec 29, 2026 | Small changes don't need a separate reviewer, and reviews start from what the player should see and feel | The owner agreed. Reviewers caught code bugs, but the owner was the one finding what players notice |

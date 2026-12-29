@@ -94,6 +94,14 @@ async function ride(game: Game, door = 0, to?: string): Promise<void> {
 	await until(tend(game, () => game.title.startsWith('Next stop')), 15);
 	game.controls.key('KeyW', false);
 }
+/** Walks into the tunnel at one end of the platform, and says yes when she's asked. */
+async function walkOff(game: Game, key: 'KeyA' | 'KeyD'): Promise<void> {
+	game.controls.key(key, true);
+	await until(() => game.screen === 'walk', 20);
+	await wait(0.5);
+	game.setOff();
+	await until(() => game.title.startsWith('Walking to'), 2);
+}
 const heal = (game: Game) => { if (game.run) game.run.health = game.run.full; };
 /** Burns out the nests at home and throws the switch. */
 async function takeBack(game: Game): Promise<void> {
@@ -535,8 +543,7 @@ describe('from one shift to the next', () => {
 		const game = await open(NIGHT);
 		game.begin();
 		await wait(1);
-		game.controls.key('KeyD', true);
-		await until(() => game.title.startsWith('Walking to'), 20);
+		await walkOff(game, 'KeyD');
 		expect(game.hint).toBe('Dashing wakes the growth.');
 		game.pause(); game.quit(); game.controls.letGo(); game.begin();
 		await wait(1);
@@ -809,7 +816,35 @@ describe('real trains', () => {
 		await until(tend(game, () => { hurry(game); return game.closed; }), 240);
 		expect(game).toMatchObject({ closed: true, board: [], hint: 'Walk off the end into the tunnel.' });
 		game.controls.key('KeyA', true);
-		await until(() => game.title.startsWith('Walking to'), 20);
+		await until(() => game.screen === 'walk', 20);
+		const to = game.line.stations[peek(game).at - 1]!.name;
+		expect(game.walk).toMatchObject({ way: 0, to, when: '' });
+		await wait(0.5);
+		game.setOff();
+		await until(() => game.title.startsWith('Walking to'), 2);
+		expect(peek(game)).toMatchObject({ direction: 0, fight: { kind: 'tunnel' } });
+	});
+	test('saying no keeps her on the platform, and she\'s asked again when she next heads that way', async () => {
+		const game = await open(NIGHT);
+		const { fight } = peek(game), walk = async (key: string) => { game.controls.key(key, true); await until(() => game.screen === 'walk', 20); };
+		await wait(1.5);
+		await walk('KeyD');
+		// Too soon to have been read.
+		game.setOff();
+		expect([game.screen, game.walk!.way]).toEqual(['walk', 1]);
+		await wait(0.5);
+		game.resume();
+		await wait(2);
+		expect([game.screen, peek(game).fight]).toEqual(['play', fight]);
+		await walk('KeyD');
+		game.resume();
+		await wait(0.2);
+		// Dashing at it asks once as well, however long the dash has left.
+		Object.assign(peek(game).fight!.player, { dashing: 0.3, dx: 1 });
+		await until(() => game.screen === 'walk', 2);
+		game.resume();
+		await wait(1);
+		expect([game.screen, peek(game).fight!.over]).toEqual(['play', null]);
 	});
 });
 
@@ -1529,8 +1564,7 @@ describe('the device', () => {
 		const game = await open(NIGHT);
 		game.begin();
 		await wait(0.5);
-		game.controls.key('KeyD', true);
-		await until(() => game.title.startsWith('Walking to'), 20);
+		await walkOff(game, 'KeyD');
 		await finish(game);
 		game.getOff();
 		await wait(1);
@@ -1953,7 +1987,12 @@ describe('out and back', () => {
 		const again = await open(new Date(hole).toISOString());
 		await wait(1.5);
 		again.controls.key(open_, true);
-		await until(() => again.title.startsWith('Walking to'), 15);
+		await until(() => again.screen === 'walk', 15);
+		// It says how long the train there would be.
+		expect(again.walk!.when).toMatch(/^1[01] min$/);
+		await wait(0.5);
+		again.setOff();
+		await until(() => again.title.startsWith('Walking to'), 2);
 		again.controls.key(open_, false);
 	});
 	const [NEAR, MID, FAR] = ['place-aqucl', 'place-mvbcl', 'place-aport'];
