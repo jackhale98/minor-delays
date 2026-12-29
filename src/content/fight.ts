@@ -104,7 +104,7 @@ const SHAPES = {
 		things: list(fields<{ x: number; y: number; size?: number; box?: number[]; has?: string; thing?: string; role?: string } & Standing>({ x: amount, y: amount, size: maybe(more), box: maybe(list(amount, 4)), has: maybe(word), up: maybe(word), until: maybe(word), thing: maybe(word), role: maybe(word) })),
 		roams: maybe(list(fields<NonNullable<Room['roams']>[number]>({ has: list(word), up: maybe(word), until: maybe(word), thing: maybe(word), x: maybe(amount), y: maybe(amount) }))),
 		joins: maybe(list(fields<{ enemy: string } & Found>({ enemy: word, ...found }))),
-		nests: maybe(fields<NonNullable<Room['nests']>>({ enemy: word, from: list(amount, 1), perMinute: amount, at: maybe(list(fields<{ x: number; y: number }>({ x: amount, y: amount }), 1)) }))
+		nests: maybe(fields<NonNullable<Room['nests']>>({ enemy: word, from: list(amount, 1), perMinute: amount, at: maybe(list(fields<{ x: number; y: number }>({ x: amount, y: amount }), 1)), or: maybe(fields<{ x: number; y: number }>({ x: amount, y: amount })) }))
 	}),
 	finds: fields<Find>({ name: word, board: word, one: word, text: word, many: word, worth: worth(), onFoot: maybe(flag), trains: maybe(whole), most: maybe(whole), thing: maybe(word), hidden: maybe(flag) }),
 	keeps: fields<Keep>({ name: word, at: maybe(word), thing: maybe(word), rides: maybe(more), says: maybe(word), hidden: maybe(flag) }),
@@ -115,6 +115,7 @@ const shifts = fields<FightContent['shifts']>({
 	kinds: each(fields<ShiftKind>({ name: word, text: word, growth: more, toughness: more, speed: more, charging: more })),
 	loads: each(fields<LoadKind>({ name: word, growth: more, powers: more, finds: more, lit: oneOf('sit', 'once', 'each') })),
 	alerts: each(fields<AlertEffect>({ name: word, text: word, dark: maybe(amount), ride: maybe(more), shorts: maybe(flag) })),
+	fixing: fields<FightContent['shifts']['fixing']>({ find: word, many: more, nearest: more }),
 	skips: fields<FightContent['shifts']['skips']>({ start: amount, most: more, found: share }),
 	sit: fields<FightContent['shifts']['sit']>({ each: more, least: more, most: more }),
 	passing: more,
@@ -253,6 +254,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		known(c.enemies, r.nests?.enemy, `rooms/${id}`, 'enemy');
 		if (r.at !== undefined && r.kind !== 'station' && r.kind !== 'stop') say(`rooms/${id}: only a station, dark or lit, can be for one place. This is a ${r.kind}.`);
 		if (r.kind === 'station' && !r.nests) say(`rooms/${id}: a station needs nests, or there's nothing to clear.`);
+		if (r.kind === 'stop' && r.nests?.at?.length !== 1) say(`rooms/${id}: a lit platform needs "nests" with one spot, for when the growth's back.`);
 		// Nothing stands beside the tracks. It wouldn't in real life, and she'd catch on it walking along the edge.
 		const stops = r.kind === 'platform' || r.kind === 'home' || r.kind === 'stop';
 		const walls = r.things.flatMap(({ thing, box, up, until }) => (box ? [{ thing, box, up, until }] : [])), before = Object.values(c.rooms).some((h) => h.kind === 'home' && h.before === id), inside = ({ x, y }: { x: number; y: number }, [left, top, right, bottom]: Box, by: number) => x > left - by && x < right + by && y > top - by && y < bottom + by;

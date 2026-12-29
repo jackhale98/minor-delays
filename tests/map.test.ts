@@ -8,10 +8,10 @@ import { checkMap, type DrawnLine, drawn, ground, type Note, notes, system } fro
 import type { LineFolder } from '../src/content/types.ts';
 import { along, arrange, beside, type Box, close, type Edges, held, type Layout, lettering, type Letters, type Page, page, type Showing, sign, signing, through, touch, touched, toward, turning, WIDTHS, whole } from '../src/map/layout.ts';
 import { paint } from '../src/map/paint.ts';
-import { everywhere, says, troubled, WallMap } from '../src/play/wall-map.svelte.ts';
+import { says, troubled, WallMap } from '../src/play/wall-map.svelte.ts';
 import { readSpots } from '../src/trains/mbta.ts';
 import { liveAlert, type RawAlert } from '../src/trains/alerts.ts';
-import alerts from './recorded/alerts-blue.json' with { type: 'json' };
+import alerts from './recorded/alerts-blue-new-and-old.json' with { type: 'json' };
 import official from './recorded/stations.json' with { type: 'json' };
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
 
@@ -201,22 +201,16 @@ describe('what it shows', () => {
 		}
 	});
 	test('trouble is only ever at a station a real alert names, and never about a person', () => {
-		const { line } = lines.get(LINE)!, raw = (alerts as unknown as { data: RawAlert[] }).data, about = (a: RawAlert) => new Set((a.attributes.informed_entity ?? []).map((e) => e.stop)), shown = raw.map((a) => [a, troubled(line, liveAlert(line, a))] as const);
+		const { line } = lines.get(LINE)!, raw = (alerts as unknown as { data: RawAlert[] }).data, about = (a: RawAlert) => new Set((a.attributes.informed_entity ?? []).map((e) => e.stop)), shown = raw.map((a) => [a, troubled(line, [liveAlert(line, a) ?? []].flat())] as const);
 		expect(shown.some(([, at]) => at.size)).toBe(true);
 		for (const [a, at] of shown) for (const id of at) { const { platforms } = stations.find((s) => s.id === id)!; expect([id, ...platforms].some((p) => about(a).has(p)), `${a.id} at ${id}`).toBe(true); }
 		const [named] = shown.find(([, at]) => at.size)!, change = (more: Partial<RawAlert['attributes']>): RawAlert => ({ ...named, attributes: { ...named.attributes, ...more } });
-		expect(troubled(line, liveAlert(line, change({ header: 'Delays due to a medical emergency' })))).toEqual(new Set());
-		expect(troubled(line, liveAlert(line, change({ cause: 'POLICE_ACTIVITY' })))).toEqual(new Set());
+		expect(troubled(line, [liveAlert(line, change({ header: 'Delays due to a medical emergency' })) ?? []].flat())).toEqual(new Set());
+		expect(troubled(line, [liveAlert(line, change({ cause: 'POLICE_ACTIVITY' })) ?? []].flat())).toEqual(new Set());
 		// One about the whole line is somewhere on it, but nobody says where.
 		expect(liveAlert(line, change({ cause: 'SIGNAL_PROBLEM', effect: 'DELAY', informed_entity: [{ route: LINE }] }))).toMatchObject({ stations: [] });
-		expect(troubled(line, liveAlert(line, change({ cause: 'SIGNAL_PROBLEM', effect: 'DELAY', informed_entity: [{ route: LINE }] })))).toEqual(new Set());
-		expect(troubled(line, null)).toEqual(new Set());
-	});
-	test('trouble along the whole line is said once, in words, and trouble at a station isn\'t', () => {
-		const { line } = lines.get(LINE)!, kinds = fightContent.shifts.alerts, alert = { id: 'x', kind: 'held', header: '' } as const;
-		expect(everywhere(line, { ...alert, stations: [] }, kinds)).toBe(`${line.name}. ${kinds.held!.name}. ${kinds.held!.text}`);
-		expect(everywhere(line, { ...alert, stations: [3] }, kinds)).toBe('');
-		expect(everywhere(line, null, kinds)).toBe('');
+		expect(troubled(line, [liveAlert(line, change({ cause: 'SIGNAL_PROBLEM', effect: 'DELAY', informed_entity: [{ route: LINE }] })) ?? []].flat())).toEqual(new Set());
+		expect(troubled(line, [])).toEqual(new Set());
 	});
 	test('it changes in jumps, or all at once with nothing flickering for someone who\'s asked for less movement', () => {
 		const view = new WallMap(map, home.station), lit = new Set([ids[3]!]), jumps = () => new Set(Array.from({ length: 60 }, (_, i) => view.turned(i * 10)));
@@ -230,12 +224,12 @@ describe('what it shows', () => {
 		expect(view.flickers(lit, new Set([ids[3]!]))).toBe(false);
 	});
 	test('a card says one thing: trouble, then a note, then a fact, and only the name of a dark one', () => {
-		const id = ids[3]!, fact = lines.get(LINE)!.stations[id]!.note, trouble = fightContent.shifts.alerts.live!, noted = system(drawn, rideable, { boots: { station: id, text: 'Bring boots.' } });
-		expect(says({ system: noted, id, lit: true, trouble })).toBe(`${trouble.name}. ${trouble.text}`);
-		expect(says({ system: noted, id, lit: true, trouble: null })).toBe('Bring boots.');
-		expect(says({ system: map, id, lit: true, trouble: null })).toBe(fact);
-		expect(says({ system: map, id, lit: false, trouble: null })).toBe('');
-		expect(says({ system: map, id: map.runs[0]!.stations[1]!.id, lit: true, trouble: null })).toBe('');
+		const id = ids[3]!, fact = lines.get(LINE)!.stations[id]!.note, trouble = 'Elevator 890 is occupied.', noted = system(drawn, rideable, { boots: { station: id, text: 'Bring boots.' } });
+		expect(says({ system: noted, id, lit: true, trouble })).toBe(trouble);
+		expect(says({ system: noted, id, lit: true, trouble: '' })).toBe('Bring boots.');
+		expect(says({ system: map, id, lit: true, trouble: '' })).toBe(fact);
+		expect(says({ system: map, id, lit: false, trouble: '' })).toBe('');
+		expect(says({ system: map, id: map.runs[0]!.stations[1]!.id, lit: true, trouble: '' })).toBe('');
 	});
 	test('the tent stands out from a lit wall', () => {
 		const light = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i]!, 0);

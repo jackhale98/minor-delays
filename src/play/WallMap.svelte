@@ -4,7 +4,9 @@
 	import { paint } from '../map/paint.ts';
 	import type { Choice } from './controls.ts';
 	import { type Game, testing as trying } from './game.svelte.ts';
-	import { everywhere, says, troubled } from './wall-map.svelte.ts';
+	import Dots from './Dots.svelte';
+	import NoticeSheet from './NoticeSheet.svelte';
+	import { says, troubled } from './wall-map.svelte.ts';
 
 	let { game }: { game: Game } = $props();
 	const { map, art } = $derived(game), { system } = $derived(map);
@@ -15,7 +17,7 @@
 	const em = $derived(lettering(screen)), big = $derived(signing(screen));
 	const written = (size: number, family: string): Letters => { fonts; const { dot } = screen, font = `700 ${size}px ${family}`; return { size: size / dot, wide: (text) => { pen.font = font; return pen.measureText(text).width / dot; } }; };
 	const letters = $derived(written(em, FONT)), signs = $derived(written(big, SIGNS));
-	const alert = $derived(game.alert && game.content.shifts.alerts[game.alert.kind]!), trouble = $derived(troubled(game.line, game.alert));
+	const trouble = $derived(troubled(game.line, game.alerts));
 	const showing = $derived<Showing>({ up: map.up, home: game.home, lit: new Set(game.save.lit), camp: game.save.camp?.at.station ?? null, trouble });
 	/** What the names keep clear of. */
 	const busy = $derived.by((): Box[] => { const { dot } = screen; return [{ x: 0, y: 0, w: screen.left + 4 + button.width / dot, h: screen.top + 4 + button.height / dot }]; });
@@ -64,6 +66,7 @@
 	const push = (dx: number, dy: number) => { (document.activeElement as HTMLElement | null)?.blur?.(); map.push(layout, dx, dy); follow(); };
 	/** From a controller. */
 	export function menu(choice: Choice) {
+		if (sheet) { if (choice === 'back' || choice === 'choose') sheet = false; return; }
 		if (choice === 'back') back();
 		else if (choice === 'choose') choose(map.over ?? map.picked);
 		else push(choice === 'left' ? -1 : choice === 'right' ? 1 : 0, choice === 'up' ? -1 : choice === 'down' ? 1 : 0);
@@ -89,12 +92,14 @@
 	}
 	function lift(e: PointerEvent) { if (down && !down.dragged) choose(under(e)); down = null; finger = false; }
 
-	const card = $derived(map.reading && !moving ? { name: signed(system.names.get(map.picked)!, beside(layout, screen), signs.wide).join('\n'), text: says({ system, id: map.picked, lit: showing.lit.has(map.picked), trouble: trouble.has(map.picked) ? alert : null }) } : null);
+	const wrong = $derived(trouble.has(map.picked) ? game.trouble(map.picked) : null), card = $derived(map.reading && !moving ? { name: signed(system.names.get(map.picked)!, beside(layout, screen), signs.wide).join('\n'), text: says({ system, id: map.picked, lit: showing.lit.has(map.picked), trouble: wrong?.text ?? '' }), pays: wrong?.pays } : null);
 	const colors = (id: string) => { const [a, b] = system.runs.findLast((r) => r.stations.some((s) => s.id === id))!.line.colors; return `--a:${a};--b:${b}`; };
 	/** The name of whatever's being pointed at, on a sign that a finger doesn't cover. Up close the names are all there already. */
 	const sign = $derived.by(() => { const s = !moving && map.over && (!map.up || finger) ? layout.stops.get(map.over) : null, name = s && system.names.get(s.id)!; return s && { id: s.id, name: name!, ...held(s, name!, screen, signs.wide, busy) }; });
-	/** With the feed gone nobody knows about any trouble, and this is where the board says so. */
-	const wide = $derived(game.feed === 'live' && !card && (!map.up || map.up === game.line.id) ? everywhere(game.line, game.alert, game.content.shifts.alerts) : '');
+	/** What's been posted for her line, pinned up small where a card would be. She can take it down to read again. */
+	const pinned = $derived(game.posted.length > 0 && !card && !moving && (!map.up || map.up === game.line.id));
+	let sheet = $state(false);
+	$effect.pre(() => { if (!game.posted.length) sheet = false; });
 
 	/** For testing at any hour: add ?test to the address. */
 	const testing = trying();
@@ -113,7 +118,7 @@
 	<!-- It's always here, or a screen reader wouldn't notice what's put in it. -->
 	<div class="tags" aria-live="polite">{#if sign}<span class="enamel tag" style="{colors(sign.id)};left:{Math.round(sign.x * screen.dot)}px;top:{Math.round(sign.y * screen.dot)}px">{sign.name}</span>{/if}</div>
 	<div class="top"><button class="steel" bind:offsetWidth={button.width} bind:offsetHeight={button.height} onclick={back}>{map.up ? 'Whole map' : 'Close'}</button>
-		{#if testing}{#each hours as [k, name] (name)}<button class="steel" aria-pressed={hour === k} onclick={() => { hour = k; game.pretend(k); }}>{name}</button>{/each}<button class="steel" onclick={() => game.tryOut()}>Monsters</button><button class="steel" onclick={() => game.switchAt(game.home)}>Switchboard</button><button class="steel" onclick={() => game.switchAt(OUT.id)}>Switchboard, {OUT.name}</button>
+		{#if testing}{#each hours as [k, name] (name)}<button class="steel" aria-pressed={hour === k} onclick={() => { hour = k; game.pretend(k); }}>{name}</button>{/each}<button class="steel" onclick={() => game.replay()}>Recorded alert: notice</button><button class="steel" onclick={() => game.replay(true)}>Recorded alert: station</button><button class="steel" onclick={() => game.tryOut()}>Monsters</button><button class="steel" onclick={() => game.switchAt(game.home)}>Switchboard</button><button class="steel" onclick={() => game.switchAt(OUT.id)}>Switchboard, {OUT.name}</button>
 			{#each [['first', 'First night'], ['trip', 'First trip home'], ['some', 'A few pieces up'], ['all', 'All of home']] as const as [so, name] (so)}<button class="steel" onclick={() => game.settle(so)}>{name}</button>{/each}
 			{#each game.places as { id, name, boss } (id)}<button class="steel" onclick={() => game.visit(id, [])}>{name}</button><button class="steel" onclick={() => game.visit(id, game.gifts)}>{name}, {game.gifts.map((t) => game.content.tools[t]!.name.toLowerCase()).join(', ')}</button>{#if boss}<button class="steel" onclick={() => game.visit(id, game.gifts, true)}>{name} boss</button>{/if}{/each}{/if}</div>
 	{#if map.up || game.feed !== 'live'}
@@ -125,8 +130,9 @@
 			{/if}
 		</div>
 	{/if}
-	<div class={['card', layout.card === null && 'high']} aria-live="polite" style:left={layout.card === null ? null : `${Math.round(layout.card * screen.dot)}px`} style:max-width={layout.card === null ? `${Math.round(beside(layout, screen) * screen.dot)}px` : null}>{#if card}<h2 class="enamel" style={colors(map.picked)}>{card.name}</h2>{#if card.text}<p class="paper">{card.text}</p>{/if}{/if}</div>
-	{#if wide}<p class="paper slip">{wide}</p>{/if}
+	<div class={['card', layout.card === null && 'high']} aria-live="polite" style:left={layout.card === null ? null : `${Math.round(layout.card * screen.dot)}px`} style:max-width={layout.card === null ? `${Math.round(beside(layout, screen) * screen.dot)}px` : null}>{#if card}<h2 class="enamel" style={colors(map.picked)}>{card.name}</h2>{#if card.text}<p class={['paper', card.pays && 'pays']}>{card.text}{#if card.pays}<span class="pay"><Dots rows={art.things['pay-card']!.frames.whole!.rows} /><b>{card.pays}</b></span>{/if}</p>{/if}{/if}</div>
+	{#if pinned && !sheet}<button class="pin" style={colors(game.home)} onclick={() => (sheet = true)}><i></i><b>{game.line.name}</b><span>Service alerts</span></button>{/if}
+	{#if sheet}<NoticeSheet {art} dot={screen.dot} line={{ ...game.line, colors: system.runs.find((r) => r.line.id === game.line.id)!.line.colors }} posted={game.posted} recorded={game.recorded} close={() => (sheet = false)} />{/if}
 </div>
 
 <style>
@@ -160,6 +166,12 @@
 	/* The sign's at the right, away from the names on the slope. */
 	.card h2{position:relative;width:fit-content;margin-left:auto;text-align:center}
 	.paper{position:relative;width:fit-content;max-width:26em;margin:0 var(--in) 0 auto;padding:var(--in) calc(var(--px)*6) calc(var(--px)*5);background:#fff6d6;color:var(--ink);font-size:max(13px,.92em);line-height:1.16;text-wrap:pretty;box-shadow:inset calc(var(--px)*-1) calc(var(--px)*-1) 0 #a7b0ae,var(--px) var(--px) 0 #0c2830}
-	/* Trouble along the whole line, small, where a card would be. */
-	.slip{position:absolute;right:calc(var(--right) + var(--px)*5);bottom:calc(var(--bottom) + var(--px)*5);max-width:14em;margin:0;font-size:max(13px,.8em);pointer-events:none}
+	.pays{display:flex;align-items:center;gap:.7em;text-wrap:balance}
+	.pay{position:relative;flex:none;line-height:0;width:calc(var(--px)*46)}
+	.pay :global(svg){width:100%;height:auto}
+	.pay b{position:absolute;inset:calc(var(--px)*11) 0 calc(var(--px)*3);display:grid;place-items:center;font-size:calc(var(--px)*12);line-height:1;color:#123c70}
+	.pin{position:absolute;right:calc(var(--right) + var(--px)*9);bottom:calc(var(--bottom) + var(--px)*8);width:calc(var(--px)*92);background:#fff6d6;color:var(--ink);text-align:left;line-height:1.15;font-size:max(13px,.92em);font-weight:700;box-shadow:inset calc(var(--px)*-1) calc(var(--px)*-1) 0 #a7b0ae,0 0 0 var(--px) var(--ink),calc(var(--px)*2) calc(var(--px)*2) 0 var(--px) #0c2830}
+	.pin i{position:absolute;left:38%;top:calc(var(--px)*-5);width:calc(var(--px)*22);height:calc(var(--px)*8);background:#d0a870;box-shadow:inset 0 calc(var(--px)*-1) 0 #94693c}
+	.pin b{display:block;padding:calc(var(--px)*4) calc(var(--px)*5) calc(var(--px)*3);background:var(--a);color:#fff;font:700 1.15em/1 "Pixelify Sans",sans-serif}
+	.pin span{display:block;padding:calc(var(--px)*4) calc(var(--px)*5) calc(var(--px)*5)}
 </style>

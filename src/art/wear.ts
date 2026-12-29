@@ -62,6 +62,13 @@ export class Wardrobe {
 		if (!sheet) this.#made.set(id, sheet = wear(bare, this.art.shells[shell]!, { tone, twist: twist === undefined ? undefined : this.art.twists[twist] }));
 		return { id, sheet };
 	}
+	/** A nest in something that's drawn [whole] and [grown]. Once it's dead there's only the thing, which stays. */
+	into(thing: string, { notes, frames }: Sheet): { id: string; sheet: Sheet } {
+		const id = `into/${thing}`, grown = frames.grown!, whole = frames.whole!;
+		let sheet = this.#made.get(id);
+		if (!sheet) this.#made.set(id, sheet = { notes: { see: [58], rests: [9], ...notes, foot: [0] }, frames: { move1: grown, move2: grown, dying1: whole, dying2: whole, dying3: whole } });
+		return { id, sheet };
+	}
 	/** The creature with nothing on. */
 	bare(kind: string): Sheet { return this.art.enemies[kind]!; }
 	/** The shell with nobody in it. */

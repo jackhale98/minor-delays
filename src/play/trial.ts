@@ -54,7 +54,7 @@ export class Trial {
 	readonly shift: Shift;
 	#wait = 0;
 	constructor(readonly content: FightContent, from: Parameters<typeof Shift.start>[1], readonly picks: Picks, choice: Choice | undefined) {
-		this.shift = Shift.start(content, { ...from, alert: null, lit: [from.home], lights: false });
+		this.shift = Shift.start(content, { ...from, alerts: [], lit: [from.home], lights: false });
 		const { run } = this.shift, { stations } = trackOf(run), { found } = content.enemies[picks.kind]!, soonest = Math.min(...(found.car ?? [{ share: 1 }]).map((f) => f.minutes ?? 0)), there = stations.findIndex((id, i) => i >= stations.indexOf(run.home) && run.out[id]! >= soonest);
 		run.at = stand(run.lines, run.at.line, stations[Math.min(there < 0 ? Infinity : there, stations.length - 2)]!);
 		run.phase = 'boarding';

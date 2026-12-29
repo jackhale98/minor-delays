@@ -14,7 +14,7 @@
 	<rect x={x(0)} y={TOP + 1} width={wide - 16} height="3" fill={color} />
 	{#each stations as s, i (s.id)}
 		{#if i === at}<rect x={x(i) - 4} y={TOP - 2} width="9" height="9" fill="#0b0d0c" /><rect x={x(i) - 3} y={TOP - 1} width="7" height="7" fill="#fff6d6" />
-		{:else}<rect x={x(i) - 2} y={TOP} width="5" height="5" fill={color} /><rect x={x(i) - 1} y={TOP + 1} width="3" height="3" fill={game.alert?.stations.includes(i) ? '#ff9d5c' : game.save.lit.includes(s.id) ? '#fff6d6' : '#0b0d0c'} />{/if}
+		{:else}<rect x={x(i) - 2} y={TOP} width="5" height="5" fill={color} /><rect x={x(i) - 1} y={TOP + 1} width="3" height="3" fill={game.alerts.some((a) => a.stations.includes(i)) ? '#ff9d5c' : game.save.lit.includes(s.id) ? '#fff6d6' : '#0b0d0c'} />{/if}
 	{/each}
 	{#if house >= 0}<Dots rows={kettle} x={x(house) - 7} y={0} inside />{/if}
 </svg>

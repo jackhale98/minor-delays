@@ -1,6 +1,5 @@
 import type { System } from '../content/map.ts';
 import type { Line } from '../content/types.ts';
-import type { AlertEffect } from '../rules/content.ts';
 import { type Layout, toward } from '../map/layout.ts';
 import type { LiveAlert } from '../trains/alerts.ts';
 
@@ -49,15 +48,12 @@ export class WallMap {
 	}
 }
 
-/** The stations an alert names. One about the whole line names none of them. */
-export const troubled = (line: Line, alert: LiveAlert | null): Set<string> => new Set(alert?.stations.map((i) => line.stations[i]!.id));
-
-/** Trouble along the whole line, in words. It's nowhere in particular, so no stop shows it. */
-export const everywhere = (line: Line, alert: LiveAlert | null, kinds: Record<string, AlertEffect>): string => (alert && !alert.stations.length ? `${line.name}. ${kinds[alert.kind]!.name}. ${kinds[alert.kind]!.text}` : '');
+/** The stations the alerts name. One about the whole line names none of them. */
+export const troubled = (line: Line, alerts: readonly LiveAlert[]): Set<string> => new Set(alerts.flatMap((a) => a.stations.map((i) => line.stations[i]!.id)));
 
 /** The one thing most worth knowing about a station: trouble there now, then a note, then a fact. Nobody knows much about a dark one. */
-export function says({ system, id, lit, trouble }: { system: System; id: string; lit: boolean; trouble: AlertEffect | null }): string {
-	if (trouble) return `${trouble.name}. ${trouble.text}`;
+export function says({ system, id, lit, trouble }: { system: System; id: string; lit: boolean; trouble: string }): string {
+	if (trouble) return trouble;
 	const note = [...system.notes.values()].find((n) => n.station === id);
 	return note?.text ?? (lit ? system.runs.find((r) => r.open?.stations[id])?.open!.stations[id]!.note ?? '' : '');
 }

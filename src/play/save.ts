@@ -32,11 +32,13 @@ export interface Save {
 	rows?: Record<string, { now: number; best: number }>;
 	/** Waits she can still skip, or null in a new game. */
 	skips: number | null;
+	/** The real alerts she's been told about, by their ids, and the ones she's sorted out, each with its station's after it. The MBTA posts the same one again after a weekend, so they're never forgotten. */
+	alerts: { told: string[]; fixed: string[] };
 }
 const KEY = 'minor-delays.save';
 /** Where the ?test page keeps its own, so it never touches the real one. */
 export const TRY = `${KEY}.try`;
-const fresh = (): Save => ({ version: 2, lit: [], weapon: '', seen: [], quiet: false, reports: !(globalThis.navigator as { globalPrivacyControl?: boolean } | undefined)?.globalPrivacyControl, camp: null, read: [], has: [], built: null, met: {}, tools: [], tool: null, opened: [], purse: { cents: 0, tickets: {} }, owns: null, skips: null });
+const fresh = (): Save => ({ version: 2, lit: [], weapon: '', seen: [], quiet: false, reports: !(globalThis.navigator as { globalPrivacyControl?: boolean } | undefined)?.globalPrivacyControl, camp: null, read: [], has: [], built: null, met: {}, tools: [], tool: null, opened: [], purse: { cents: 0, tickets: {} }, owns: null, skips: null, alerts: { told: [], fixed: [] } });
 
 /** The device's storage. Some browsers block it, and then this one forgets everything when the page closes. */
 export function deviceStore(): Store {
@@ -70,6 +72,7 @@ export function load(store: Pick<Store, 'getItem'>, key = KEY): Save {
 		if (old.rows && typeof old.rows === 'object') for (const [line, r] of Object.entries(old.rows)) if (whole(r?.best)) (save.rows ??= {})[line] = { now: whole(r.now) ? Math.min(r.now, r.best) : 0, best: r.best };
 		if (Array.isArray(old.owns)) save.owns = [...new Set(words(old.owns))];
 		if (Number.isSafeInteger(old.skips) && old.skips! >= 0) save.skips = old.skips!;
+		save.alerts = { told: [...new Set(words(old.alerts?.told))], fixed: [...new Set(words(old.alerts?.fixed))] };
 		// The rules look at it closely before they use it.
 		if (old.camp && typeof old.camp === 'object') save.camp = old.camp;
 	} catch { /* unreadable, so start again */ }

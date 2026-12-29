@@ -13,7 +13,7 @@ export interface LiveAlert {
 
 export interface RawAlert {
 	id: string;
-	attributes: { cause: string; effect: string; header: string | null; description?: string | null; informed_entity?: { stop?: string; route?: string }[] | null };
+	attributes: { cause: string; effect: string; header: string | null; /** NEW for its first few days, and ONGOING after that. */ lifecycle?: string; description?: string | null; informed_entity?: { stop?: string; route?: string }[] | null };
 }
 
 /** What each kind of trouble becomes. Anything not listed, such as parking, bikes and notices, isn't an event. */
@@ -47,5 +47,7 @@ export function liveAlert(line: Line, { id, attributes: a }: RawAlert): LiveAler
 	const stops = new Set(about.map((e) => e.stop));
 	const stations = line.stations.flatMap((s, i) => (stops.has(s.id) || s.platforms.some((p) => stops.has(p)) ? [i] : []));
 	if (!stations.length && !about.some((e) => e.route === line.id && !e.stop)) return null;
+	// The MBTA leaves some outages up for years. One's only an event while it's new, and delays and closures are for as long as they're posted.
+	if (kind === 'live' && a.lifecycle !== 'NEW') return null;
 	return { id, kind, stations, header: a.header ?? '' };
 }

@@ -33,7 +33,7 @@ export function nest(s: Sim): void {
 	const { fight } = s, { nests } = s.content.rooms[fight.room]!, far = farOut(s);
 	if (!nests) throw new Error(`${fight.room} has no nests to clear`);
 	const count = fight.nests = nests.from.filter((m) => m <= far).length, health = s.content.enemies[nests.enemy]!.health + far * nests.perMinute;
-	for (let i = 0; i < count; i++) spawn(s, nests.enemy, nests.at?.[i]?.x ?? fight.width * (0.36 + (i + 0.5) / count * 0.59), nests.at?.[i]?.y ?? (i % 2 ? fight.bottom - 22 : fight.top + 26), { nest: true, health, full: health, timer: 1.5 + i });
+	for (let i = 0; i < count; i++) spawn(s, nests.enemy, fight.back?.x ?? nests.at?.[i]?.x ?? fight.width * (0.36 + (i + 0.5) / count * 0.59), fight.back?.y ?? nests.at?.[i]?.y ?? (i % 2 ? fight.bottom - 22 : fight.top + 26), { nest: true, health, full: health, timer: 1.5 + i });
 }
 /** Which twist one of these has, if any. It only goes by what's already settled, so it never changes what the dice come up with. */
 function twistOf(s: Sim, kind: string, id: number): string | undefined {

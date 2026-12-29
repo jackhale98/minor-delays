@@ -1,0 +1,18 @@
+{
+  "swaps": [
+    { "find": "pending \\w+", "say": "pending hatching" },
+    { "find": "\\bdue to (?:an? )?(?:[\\w-]+ ){0,2}(?:problems?|issues?)\\b", "say": "due to a growth" },
+    { "find": "\\bdue to (?:the )?(?:ongoing |planned |emergency )?(?:track |electrical |station )?(?:maintenance|construction|work|repairs?|weather|improvements?)\\b", "say": "due to nesting" },
+    { "find": "\\b(is|are) (?:currently )?(?:unavailable|out of service|closed)\\b", "say": "$1 occupied" }
+  ],
+  "plain": {
+    "station": "Part of the station is occupied.",
+    "held": "Delays due to a growth.",
+    "dark": "No service due to nesting.",
+    "live": "Parts of the line are occupied."
+  },
+  "about": [
+    { "find": "\\belevators?\\b", "sign": "lift", "thing": "elevator" },
+    { "find": "\\bescalators?\\b", "sign": "escalator" }
+  ]
+}

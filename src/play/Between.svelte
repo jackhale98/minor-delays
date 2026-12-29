@@ -9,6 +9,8 @@
 	const offers = $derived(game.offers.map((id) => { const p = game.content.powers[id]!, level = game.level(id); return { id, text: p.text.replace('{special}', special), name: level ? `${p.name} ${'I'.repeat(level + 1)}` : p.name, voice: game.content.voices[p.voice]! }; }));
 	/** Whether staying on could mean stopping at the very next station. A car that only goes farther says so on its own button. */
 	const stopsNext = $derived(!game.cars.length || game.cars.some((car) => !car.to));
+	/** Whether the platform's somewhere to rest: it's lit, and the growth isn't back in it. */
+	const rests = $derived(game.hereLit && !game.hereAlert);
 	/** What a weapon costs, until it's hers. The card stays the same one, so buying it doesn't lose anybody's place. */
 	const unpaid = (id: string) => (game.hers(id) ? undefined : game.wares.find((w) => w.id === id));
 	const dark = $derived(game.line.stations.length - game.lit.length);
@@ -71,12 +73,12 @@
 	{:else if game.screen === 'fork'}
 		<section>
 			<h2>{game.here}</h2>
-			<p>{game.hereAlert ? `Alert: ${game.hereAlert.toLowerCase()}.` : game.hereHome && game.homely ? game.homely : game.hereLit ? 'The lights are on.' : 'The platform is dark.'}{game.next ? game.ride && stopsNext ? ` Next stop ${game.next}, ${game.ride}.${game.nextAlert ? ` ${game.nextAlert} there.` : ''}` : '' : ' Last stop.'}{game.arrives && stopsNext ? ` The real train gets there at ${game.arrives}.` : ''}</p>
+			<p>{game.hereAlert ? game.hereAlert : game.hereHome && game.homely ? game.homely : game.hereLit ? 'The lights are on.' : 'The platform is dark.'}{game.next ? game.ride && stopsNext ? ` Next stop ${game.next}, ${game.ride}.${game.nextAlert ? ` ${game.nextAlert}` : ''}` : '' : ' Last stop.'}{game.arrives && stopsNext ? ` The real train gets there at ${game.arrives}.` : ''}</p>
 			{#if game.pockets.length}<p>On you: {list(game.pockets)}.</p>{/if}
 			<div class="row">
-				<button class={['go', game.hereLit && !game.hereHome && 'alt']} onclick={() => game.getOff()}>{game.aboard ? 'Get off' : 'Climb up'}{game.hereLit ? '' : ' and fight'}</button>
-				{#each game.cars as car (car.at)}<button class={['go', 'car', (!game.hereLit || game.hereHome) && 'alt']} onclick={() => game.onward(car.at)}>{#if car.picture}<img src={car.picture.src} alt="" style:width="{car.picture.width}px">{/if}<span>{car.name}<small>{car.load}</small></span>{#if car.finds || car.to}<span><small>{car.finds ?? ''}</small>{#if car.to}<small>To {car.to}</small>{/if}</span>{/if}</button>
-				{:else}{#if game.next}<button class={['go', (!game.hereLit || game.hereHome) && 'alt']} onclick={() => game.onward()}>Walk on to {game.next}</button>{/if}{/each}
+				<button class={['go', rests && !game.hereHome && 'alt']} onclick={() => game.getOff()}>{game.aboard ? 'Get off' : 'Climb up'}{rests ? '' : ' and fight'}</button>
+				{#each game.cars as car (car.at)}<button class={['go', 'car', (!rests || game.hereHome) && 'alt']} onclick={() => game.onward(car.at)}>{#if car.picture}<img src={car.picture.src} alt="" style:width="{car.picture.width}px">{/if}<span>{car.name}<small>{car.load}</small></span>{#if car.finds || car.to}<span><small>{car.finds ?? ''}</small>{#if car.to}<small>To {car.to}</small>{/if}</span>{/if}</button>
+				{:else}{#if game.next}<button class={['go', (!rests || game.hereHome) && 'alt']} onclick={() => game.onward()}>Walk on to {game.next}</button>{/if}{/each}
 			</div>
 		</section>
 	{:else if game.screen === 'lit'}

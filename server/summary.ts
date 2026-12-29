@@ -14,6 +14,8 @@ const COUNTS: Record<string, { which: string; amount?: string; from?: string }> 
 	kind: { which: at('kind') }, load: { which: at('load') }, alert: { which: at('alert') }, tool: { which: at('tool') },
 	line: { which: at('line') }, to: { which: at('to') },
 	owns: { which: 'e.value', from: each('owns') }, cleared: { which: 'e.value', from: each('cleared') },
+	// A lit station where she sorted out a real alert.
+	fixed: { which: 'e.value', from: each('fixed') },
 	offered: { which: 'o.value', from: `${each('choices')}, json_each(e.value, '$.offered') AS o` }, took: { which: "json_extract(e.value, '$.took')", from: each('choices') },
 	// Health lost.
 	hurt: { which: 'e.key', amount: 'e.value', from: each('hurtBy') }, room: { which: "json_extract(e.value, '$.room')", amount: "json_extract(e.value, '$.lost')", from: each('rooms') }

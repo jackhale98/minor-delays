@@ -3,9 +3,10 @@ import { lines } from '../src/content/index.ts';
 import { liveAlert, type RawAlert } from '../src/trains/alerts.ts';
 import alerts from './recorded/alerts.json' with { type: 'json' };
 import blue from './recorded/alerts-blue.json' with { type: 'json' };
+import both from './recorded/alerts-blue-new-and-old.json' with { type: 'json' };
 
 const { line } = lines.get('Blue')!;
-const alert = (cause: string, effect: string, header: string, stop: string | undefined = 'place-aport', description = '') => liveAlert(line, { id: 'x', attributes: { cause, effect, header, description, informed_entity: [{ route: 'Blue', ...(stop ? { stop } : {}) }] } });
+const alert = (cause: string, effect: string, header: string, stop: string | undefined = 'place-aport', description = '', lifecycle: string | undefined = 'NEW') => liveAlert(line, { id: 'x', attributes: { cause, effect, header, lifecycle, description, informed_entity: [{ route: 'Blue', ...(stop ? { stop } : {}) }] } });
 
 test('trouble with the railway becomes something to deal with', () => {
 	expect(alert('SIGNAL_PROBLEM', 'DELAY', 'Delays of about 10 minutes due to a signal problem at Airport')).toMatchObject({ kind: 'held', stations: [5] });
@@ -13,11 +14,24 @@ test('trouble with the railway becomes something to deal with', () => {
 	expect(alert('UNKNOWN_CAUSE', 'ELEVATOR_CLOSURE', 'Elevator 902 is unavailable', '70046')).toMatchObject({ kind: 'live', stations: [4] });
 });
 
-test('a real morning of delays: the signal problem covers the whole line, and the lifts have their stations', () => {
+const names = (found: { stations: number[] }[]) => found.map((a) => a.stations.map((i) => line.stations[i]!.name));
+test('a real morning of delays: the signal problem covers the whole line', () => {
 	const found = (blue.data as RawAlert[]).flatMap((a) => liveAlert(line, a) ?? []);
-	expect(found).toHaveLength(blue.data.length);
-	expect(found.filter((a) => a.kind === 'held')).toMatchObject([{ stations: [], header: expect.stringContaining('signal problem between Airport and Aquarium') }]);
-	expect(found.filter((a) => a.kind === 'live').map((a) => a.stations.map((i) => line.stations[i]!.name)).toSorted()).toEqual([['Bowdoin'], ['Revere Beach'], ['State'], ['State'], ['Wood Island']]);
+	expect(found).toMatchObject([{ kind: 'held', stations: [], header: expect.stringContaining('signal problem between Airport and Aquarium') }]);
+});
+
+test('an outage is only an event while it\'s new, even beside an old one at the same station', () => {
+	const rows = both.data as RawAlert[], found = rows.flatMap((a) => liveAlert(line, a) ?? []);
+	expect(found.map((a) => a.header.split(' (')[0])).toEqual(['State Elevator 975', 'Wonderland Elevator 703']);
+	expect(names(found)).toEqual([['State'], ['Wonderland']]);
+	// The others are still up, and some have been for years. Wonderland's other elevator goes to a "pedestrian plaza", which is a harmless one lost.
+	expect(rows.filter((a) => a.attributes.lifecycle !== 'NEW').map((a) => [a.attributes.header!.split(' (')[0], a.attributes.lifecycle])).toEqual([['State Escalator 6', 'ONGOING'], ['Bowdoin Escalator 125', 'ONGOING'], ['State Escalator 374', 'ONGOING']]);
+	// Without anything to say how old it is, it's left out.
+	expect(rows.flatMap(({ id, attributes: { lifecycle: _, ...rest } }) => liveAlert(line, { id, attributes: rest }) ?? [])).toEqual([]);
+});
+test('a delay, a shuttle or a closure counts for as long as it\'s posted', () => {
+	for (const lifecycle of ['NEW', 'ONGOING', 'ONGOING_UPCOMING', undefined]) for (const [effect, kind] of [['DELAY', 'held'], ['SHUTTLE', 'dark'], ['STATION_CLOSURE', 'dark']] as const) expect(alert('MAINTENANCE', effect, 'Work at Airport', 'place-aport', '', lifecycle), `${lifecycle} ${effect}`).toMatchObject({ kind });
+	for (const effect of ['ELEVATOR_CLOSURE', 'ESCALATOR_CLOSURE', 'STATION_ISSUE']) expect(['NEW', 'ONGOING', 'ONGOING_UPCOMING', 'UPCOMING', ''].map((l) => alert('MAINTENANCE', effect, 'Work at Airport', 'place-aport', '', l)?.kind)).toEqual(['live', undefined, undefined, undefined, undefined]);
 });
 
 const PEOPLE = [

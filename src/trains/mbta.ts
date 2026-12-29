@@ -106,7 +106,7 @@ export class MbtaFeed {
 	}
 	async alerts(): Promise<LiveAlert[]> {
 		// Without activity=ALL the MBTA leaves out elevators and escalators.
-		const { data } = await this.#get<RawAlert['attributes']>(`/alerts?filter[route]=${this.line.id}&filter[datetime]=NOW&filter[activity]=ALL&fields[alert]=cause,effect,header,description,informed_entity`);
+		const { data } = await this.#get<RawAlert['attributes']>(`/alerts?filter[route]=${this.line.id}&filter[datetime]=NOW&filter[activity]=ALL&fields[alert]=cause,effect,header,lifecycle,description,informed_entity`);
 		return data.flatMap((row) => liveAlert(this.line, row) ?? []);
 	}
 }

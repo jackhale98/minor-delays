@@ -13,6 +13,7 @@ import type { FightContent, Upgrade, Weapon } from '../src/rules/content.ts';
 import { Shift } from '../src/rules/shift.ts';
 import type { Fight } from '../src/rules/state.ts';
 import alerts from './recorded/alerts-blue.json' with { type: 'json' };
+import outages from './recorded/alerts-blue-new-and-old.json' with { type: 'json' };
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
 
@@ -108,6 +109,8 @@ async function walkOff(game: Game, key: 'KeyA' | 'KeyD'): Promise<void> {
 	game.setOff();
 	await until(() => game.title.startsWith('Walking to'), 2);
 }
+/** She's heard what's been posted, if it's been read out. */
+const heard = (game: Game) => { if (game.screen !== 'notice') return; game.settled = true; game.resume(); };
 const heal = (game: Game) => { if (game.run) game.run.health = game.run.full; };
 /** Burns out the nests at home and throws the switch. */
 async function takeBack(game: Game): Promise<void> {
@@ -1656,6 +1659,8 @@ describe('asking the MBTA', () => {
 describe('the map at home', () => {
 	/** Everything the MBTA had to say that morning. */
 	const morning = (url: string) => (url.includes('/vehicles') ? vehicles : url.includes('/alerts') ? alerts : live()(url));
+	/** She's heard what was posted that morning already. */
+	beforeEach(() => void kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME], alerts: { told: alerts.data.map((a) => a.id), fixed: [] } })));
 	const atMap = async (when = EVENING) => { const game = await open(when); await goTo(game, 'map'); game.use(); await wait(0.5); return game; };
 	const closeUp = (game: Game) => game.look(() => game.map.choose(HOME)), open1 = map.runs.flatMap((r, i) => (r.open ? [i] : []));
 	/** What it asks for over a while, by the name of the request. */
@@ -1690,8 +1695,7 @@ describe('the map at home', () => {
 		feed = morning;
 		const game = await atMap(), feeds = new Set<string>();
 		await wait(100);
-		// That morning had a broken lift at one station and a signal problem on the whole line. The line's comes first.
-		expect(game).toMatchObject({ feed: 'live', alert: { kind: 'held', stations: [] } });
+		expect(game).toMatchObject({ feed: 'live', alerts: [{ kind: 'held', stations: [] }] });
 		game.resume();
 		for (let i = 0; i < 40; i++) { await wait(0.1); feeds.add(game.feed); }
 		expect([...feeds]).toEqual(['live']);
@@ -1701,7 +1705,7 @@ describe('the map at home', () => {
 		expect(game.feed).toBe('timetable');
 		expect(game.dots.length).toBeGreaterThan(0);
 		for (const d of game.dots) expect(open1).toContain(d.run);
-		expect(game.alert).toBeNull();
+		expect(game.alerts).toEqual([]);
 		closeUp(game);
 		expect(game.feed).toBe('timetable');
 		expect(game.ways).toHaveLength(2);
@@ -1773,11 +1777,11 @@ describe('the map at home', () => {
 		expect(said()).toBe(before);
 	});
 	test('trouble along the whole line is on it in one place, in both views, until a card\'s out', async () => {
-		const wide = { data: alerts.data.filter((a) => a.attributes.cause === 'SIGNAL_PROBLEM') }, says = `${lines.get(LINE)!.line.name}. ${fightContent.shifts.alerts.held!.name}.`;
+		const wide = { data: alerts.data.filter((a) => a.attributes.cause === 'SIGNAL_PROBLEM') }, says = 'Service alerts';
 		feed = (url) => (url.includes('/alerts') ? wide : morning(url));
 		const game = await atMap(), times = async () => (await reads('WallMap', game)).split(says).length - 1;
 		await wait(2);
-		expect(game.alert).toMatchObject({ kind: 'held', stations: [] });
+		expect(game.alerts).toMatchObject([{ kind: 'held', stations: [] }]);
 		expect(await times()).toBe(1);
 		closeUp(game);
 		await wait(2);
@@ -1983,7 +1987,7 @@ describe('menus', () => {
 		await ride(game);
 		const run = peek(game);
 		run.train!.load = 'packed';
-		run.alert = null;
+		run.alerts = [];
 		Object.assign(run.fight!, { growth: [], nextWave: 1e6, jolt: null, left: 0.1 });
 		await until(() => game.screen === 'choose', 15);
 		expect(await reads('Between', game)).toMatch(/ Take 2 powers\. /);
@@ -2414,20 +2418,20 @@ describe('out and back', () => {
 		await until(() => again.title.startsWith('Walking to'), 2);
 		again.controls.key(open_, false);
 	});
-	const [NEAR, MID, FAR] = ['place-aqucl', 'place-mvbcl', 'place-aport'];
-	test.each([
+	const [NEAR, MID, FAR] = ['place-aqucl', 'place-mvbcl', 'place-aport'], POSTED = 'An escalator is occupied.';
+	test.each<[string, string[], string, string?]>([
 		[HOME, [HOME], ''], [HOME, [FAR], ''], [HOME, [NEAR], NEAR], [HOME, [], LINE], [MID, [FAR], FAR], [FAR, [], LINE],
-		// There's nothing at a lit station for it to touch, except below.
-		[FAR, [FAR], ''], [NEAR, [NEAR], NEAR],
+		// It's back at a lit station, even with somewhere below.
+		[FAR, [FAR], FAR, POSTED], [NEAR, [NEAR], NEAR, POSTED],
 		// The nearest, whichever the MBTA lists first.
 		[MID, ['place-wondl', FAR], FAR], [FAR, ['place-wondl', HOME], '']
-	])('the sign warns about trouble on the whole line or a stop away: at %s, about %j', async (at, about, says) => {
-		const { name } = fightContent.shifts.alerts.live!, data = (about.length ? about : ['']).map((stop, i) => ({ id: `${i}`, attributes: { cause: 'MAINTENANCE', effect: 'ESCALATOR_CLOSURE', header: 'An escalator is unavailable.', description: null, informed_entity: [{ route: LINE, ...(stop && { stop }) }] } }));
+	])('the sign warns about trouble on the whole line or a stop away: at %s, about %j', async (at, about, says, words = `${fightContent.shifts.alerts.live!.name}.`) => {
+		const data = (about.length ? about : ['']).map((stop, i) => ({ id: `${i}`, attributes: { cause: 'MAINTENANCE', effect: 'ESCALATOR_CLOSURE', header: 'An escalator is unavailable.', lifecycle: 'NEW', description: null, informed_entity: [{ route: LINE, ...(stop && { stop }) }] } }));
 		feed = (url) => (url.includes('/alerts') ? { data } : live()(url));
 		const game = await open(EVENING);
 		if (at !== HOME) game.visit(at, []);
 		await wait(3);
-		expect(game.warning).toBe(says && `${says === LINE ? lines.get(LINE)!.line.name : stations.find((x) => x.id === says)!.name}. ${name}.`);
+		expect(game.warning).toBe(says && `${says === LINE ? lines.get(LINE)!.line.name : stations.find((x) => x.id === says)!.name}. ${words}`);
 	});
 	test('alerts are looked up there too, and go when the MBTA takes them down', async () => {
 		near();
@@ -2438,11 +2442,10 @@ describe('out and back', () => {
 		await rest(game);
 		posted = [alert];
 		await wait(70);
-		expect(game.alert).not.toBeNull();
-		expect(peek(game).alert).not.toBeNull();
+		expect([game.alerts, peek(game).alerts]).toMatchObject([[{}], [{}]]);
 		posted = [];
 		await wait(70);
-		expect([game.alert, peek(game).alert]).toEqual([null, null]);
+		expect([game.alerts, peek(game).alerts]).toEqual([[], []]);
 	});
 	test('closing the game while the lights are coming on loses nothing', async () => {
 		const game = await open(EVENING);
@@ -2668,6 +2671,233 @@ describe('out and back', () => {
 	});
 });
 
+describe('real alerts', () => {
+	type Raw = (typeof outages.data)[number];
+	/** A real morning: a new outage at the far end, one beside two old ones at home, and an old one at a station that's dark. And a delay from the day before. */
+	const delay = { ...alerts.data.find((a) => a.attributes.effect === 'DELAY')! } as unknown as Raw, all = [...(outages.data as Raw[]), delay], one = (id: string) => all.find((a) => a.id === id)!;
+	const FAR = 'place-wondl', LIFT = '1053215', OLD = '1001820', WHOLE = delay.id, ids = stations.map((s) => s.id), end = ids.indexOf(FAR), way = end > at ? -1 : 0;
+	/** What the MBTA has posted. */
+	let posted: Raw[];
+	beforeEach(() => { posted = all; feed = (url) => (url.includes('/alerts') ? { data: posted } : live()(url)); saved(); });
+	/** Lit from home as far as the elevators that are out. */
+	const lit = ids.slice(Math.min(at, end), Math.max(at, end) + 1), saved = (more: object = {}) => kept.set('minor-delays.save', JSON.stringify({ version: 2, lit, quiet: true, ...more }));
+	const save = (): Save => JSON.parse(kept.get('minor-delays.save')!);
+	/** Another alert like one of the recorded ones. */
+	const like = (id: string, { id: other, stop, ...more }: { id: string; stop?: string; header?: string; lifecycle?: string }): Raw => { const a = one(id); return { id: other, attributes: { ...a.attributes, ...more, ...(stop && { informed_entity: [{ route: LINE, stop }] }) } } as Raw; };
+	/** Two at the same station. */
+	const pair = () => [...all, like(LIFT, { id: 'two' })];
+	/** On the platform at a lit station, as if she'd ridden there. */
+	const there = async (station = FAR) => { const game = await open(EVENING); game.visit(station, []); game.save.lit = [...lit]; await wait(5); heard(game); await wait(0.5); return game; };
+	const win = async (game: Game) => { const fight = peek(game).fight!; for (const e of fight.growth) Object.assign(e, { health: 0.01, x: fight.player.x + 40, y: fight.player.y }); await until(() => { heal(game); return peek(game).fight!.kind === 'stop'; }, 30); };
+	/** Goes for it, and wins. */
+	const clear = async (game: Game) => {
+		const { back, player } = peek(game).fight!;
+		Object.assign(player, { x: back!.x + 30, y: back!.y + 8 });
+		await wait(0.2);
+		expect(game.near).toBe('Clear it');
+		game.use();
+		await wait(0.3);
+		expect([peek(game).fight!.kind, game.title]).toEqual(['station', 'Nest']);
+		await win(game);
+	};
+	const booth = async (game: Game) => { const [{ render }, { default: view }] = await Promise.all([import('svelte/server'), import('../src/play/NoticeBooth.svelte')]); return render(view, { props: { game } }).body.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '); };
+	/** Opens the game and waits a while. Says whether there was a notice. */
+	const opens = async () => { const game = await open(EVENING); await wait(20); const was = game.screen; heard(game); return { game, was }; };
+
+	test('she hears what\'s new once she\'s standing still on a lit platform', async () => {
+		posted = [];
+		const game = await open(EVENING);
+		posted = pair();
+		for (let i = 0; i < 50; i++) { const key = i % 2 ? 'KeyA' : 'KeyD'; game.controls.key(key, true); await wait(1.5); game.controls.key(key, false); }
+		expect([game.screen, game.posted.length]).toEqual(['play', 3]);
+		await until(() => game.screen === 'notice', 5);
+		// The station and the line, and one visit does for the other one there.
+		const said = await booth(game);
+		expect(said).toContain('Elevator 703 (Main lobby to garage) is unavailable due to nesting.');
+		expect(said).toContain('Delays of about 10 minutes due to a growth between Airport and Aquarium.');
+		expect(said).toContain('1 more on the map.');
+		expect(said).toMatch(/\$\d+\.\d\d/);
+		// The game's held while she listens.
+		const before = peek(game).fight!.time;
+		await wait(5);
+		expect(peek(game).fight!.time).toBe(before);
+		heard(game);
+		await wait(20);
+		expect(game.screen).toBe('play');
+	});
+	test('opening the game three times with the same alerts up is one notice', async () => {
+		const first = await open(EVENING);
+		await until(() => first.screen === 'notice', 5);
+		// Even if she shuts the game before she's closed it.
+		for (let i = 0; i < 2; i++) { const { game, was } = await opens(); expect([was, game.posted.length]).toEqual(['play', 2]); }
+	});
+	test('only what\'s new since she last opened it is read out', async () => {
+		saved({ alerts: { told: [LIFT, WHOLE], fixed: [] } });
+		posted = [...all, like(LIFT, { id: '2000000', stop: 'place-aport' })];
+		const { game, was } = await opens();
+		expect(was).toBe('notice');
+		expect(game.fresh).toMatchObject({ rows: [{ station: 'Airport' }], more: 0 });
+		expect(game.posted).toHaveLength(3);
+	});
+	test('an old outage does nothing, anywhere', async () => {
+		posted = all.filter((a) => a.attributes.lifecycle === 'ONGOING');
+		expect(posted.length).toBeGreaterThan(2);
+		posted.push(like(OLD, { id: 'old', stop: FAR }), like(OLD, { id: 'dark', stop: 'place-aqucl' }));
+		saved({ lit: [HOME, FAR] });
+		const { game, was } = await opens();
+		expect([was, game.posted, game.alerts, game.warning]).toEqual(['play', [], [], '']);
+		expect([FAR, 'place-aqucl', 'place-bomnl'].map((id) => game.trouble(id))).toEqual([null, null, null]);
+		expect(peek(game).alerts).toEqual([]);
+		game.visit(FAR, []);
+		await wait(5);
+		expect(peek(game).fight!.back).toBeNull();
+	});
+	test('one that\'s new when she sets off is still there after it\'s old, and isn\'t when the game\'s next opened', async () => {
+		const { game } = await opens();
+		await ride(game, 0, stations.at(way)!.name);
+		posted = posted.map((a) => ({ ...a, attributes: { ...a.attributes, lifecycle: 'ONGOING' } }) as Raw);
+		await finish(game);
+		const { station } = peek(game).at;
+		expect([station !== FAR, game.lit.includes(station)]).toEqual([true, true]);
+		game.getOff();
+		asked = [];
+		await wait(130);
+		if (game.screen === 'choose') game.choose(game.offers[0]!);
+		expect(asked).toContain('alerts');
+		expect(game.alerts.map((a) => a.id)).toEqual([WHOLE, LIFT]);
+		expect((await open(EVENING)).alerts.map((a) => a.id)).toEqual([WHOLE]);
+	});
+	test('only stations that are lit, and never home', async () => {
+		const about = (game: Game) => game.posted.map((p) => p.station);
+		expect(about(await open(EVENING))).toEqual(['Wonderland', null]);
+		saved({ lit: [HOME] });
+		const alone = await open(EVENING);
+		expect(about(alone)).toEqual([null]);
+		expect(alone.alerts.flatMap((a) => a.stations)).not.toContain(at);
+		posted = all.filter((a) => a.id !== WHOLE);
+		const { game, was } = await opens();
+		expect([was, game.posted]).toEqual(['play', []]);
+	});
+	test('with nothing posted, the game just opens', async () => {
+		posted = [];
+		const { game, was } = await opens();
+		expect([was, game.posted, game.alerts, game.warning]).toEqual(['play', [], [], '']);
+		game.visit(FAR, []);
+		await wait(3);
+		expect(peek(game).fight!.back).toBeNull();
+	});
+	test('clearing it out pays once for all of it, keeps the station, and never says the elevator\'s mended', async () => {
+		posted = pair();
+		const game = await there(), { pays } = game.posted[0]!;
+		expect(game.posted.map((p) => [p.station, p.pays])).toEqual([['Wonderland', pays], ['Wonderland', null], [null, null]]);
+		expect(peek(game).fight!.back).toMatchObject({ thing: 'elevator' });
+		expect(game.warning).toBe('Wonderland. Elevator 703 is unavailable due to nesting.');
+		await clear(game);
+		const { found } = peek(game);
+		expect(found.map((x) => money(x.worth))).toEqual([pays]);
+		expect(game.message).toBe('The lights are steady');
+		expect(peek(game)).toMatchObject({ cleared: [], log: { fixed: [FAR] }, fight: { back: null } });
+		expect(save()).toMatchObject({ lit, alerts: { fixed: [`${LIFT} ${FAR}`, `two ${FAR}`] }, camp: { found } });
+		expect(game.posted.map((p) => p.id)).toEqual([WHOLE]);
+		await wait(70);
+		expect(peek(game).fight!.back).toBeNull();
+		// Closed and opened again, it's still sorted out, and she still has the pay.
+		const again = await open(EVENING);
+		await wait(3);
+		expect(peek(again)).toMatchObject({ found, fight: { back: null } });
+	});
+	test('one that comes back with the same id stays sorted out, and a new one doesn\'t', async () => {
+		const game = await there();
+		await clear(game);
+		posted = all.filter((a) => a.id !== LIFT);
+		await wait(130);
+		posted = all;
+		await wait(130);
+		expect(game.alerts.map((a) => a.id)).toEqual([WHOLE]);
+		expect(peek(game).fight!.back).toBeNull();
+		posted = [...all, like(LIFT, { id: '2000000' })];
+		await wait(130);
+		expect(peek(game).fight!.back).toMatchObject({ thing: 'elevator' });
+		await until(() => game.screen === 'notice', 5);
+		expect(game.fresh.rows).toMatchObject([{ id: `2000000 ${FAR}`, pays: expect.stringMatching(/^\$/) }]);
+	});
+	test('if it\'s taken down after she sets off, it\'s still there when she arrives, and pays', async () => {
+		const { game } = await opens();
+		await ride(game, 0, stations.at(way)!.name);
+		posted = [];
+		await finish(game);
+		game.getOff();
+		asked = [];
+		await wait(130);
+		if (game.screen === 'choose') game.choose(game.offers[0]!);
+		expect(asked).toContain('alerts');
+		expect(game.alerts.map((a) => a.id)).toEqual([LIFT]);
+		feed = null;
+		await ride(game, 0, stations.at(way)!.name);
+		for (let i = 0; i < 14; i++) { await finish(game); if (along(game) === end) break; game.onward(); await wait(0.5); }
+		expect([along(game), game.hereAlert]).toEqual([end, 'Elevator 703 is unavailable due to nesting.']);
+		game.getOff();
+		await wait(1);
+		expect(peek(game).fight).toMatchObject({ kind: 'station', back: { thing: 'elevator' } });
+		const before = peek(game).found.length;
+		await win(game);
+		expect(peek(game).found.length).toBe(before + 1);
+		expect(save().alerts.fixed.toSorted()).toEqual([`${LIFT} ${FAR}`]);
+	});
+	test('one taken down before she sets off is gone', async () => {
+		const { game } = await opens();
+		posted = [];
+		await wait(130);
+		expect([game.alerts, game.posted]).toEqual([[], []]);
+	});
+	test('nothing about a person ever gets as far as her', async () => {
+		posted = [like(LIFT, { id: 'p', header: 'Wonderland Elevator 703 is unavailable due to a medical emergency.' }), like(WHOLE, { id: 'q', header: 'Blue Line: Delays of about 10 minutes due to police activity at Airport.' })];
+		const { game, was } = await opens();
+		expect([was, game.posted, game.alerts, game.warning]).toEqual(['play', [], [], '']);
+		game.visit(FAR, []);
+		await wait(3);
+		expect(peek(game).fight!.back).toBeNull();
+	});
+	test('it asks the MBTA no more than it did', async () => {
+		const urls: string[] = [], was = feed!;
+		feed = (url) => { urls.push(url); return was(url); };
+		const count = async (what: Raw[]) => { posted = what; saved(); const game = await open(EVENING); asked = []; for (let i = 0; i < 15; i++) { await wait(10); heard(game); } return asked.toSorted(); };
+		expect(await count(all)).toEqual(await count([]));
+		// How old it is comes in the same answer.
+		for (const url of urls.filter((u) => u.includes('/alerts'))) expect(new URL(url).searchParams.get('fields[alert]')!.split(',')).toContain('lifecycle');
+	}, 15e3);
+	test('the map has what\'s wrong there and what it pays, until it\'s sorted out', async () => {
+		posted = [...all, like(LIFT, { id: 'dark', stop: 'place-bomnl' })];
+		const game = await there();
+		expect(game.trouble(FAR)).toEqual({ text: 'Elevator 703 is unavailable due to nesting.', pays: game.posted[0]!.pays });
+		// A dark station's is what it'll do to her, as it always was.
+		expect(game.trouble('place-bomnl')).toEqual({ text: `${fightContent.shifts.alerts.live!.name}. ${fightContent.shifts.alerts.live!.text}`, pays: null });
+		expect(game.trouble(HOME)).toBeNull();
+		await clear(game);
+		expect(game.trouble(FAR)).toBeNull();
+	});
+	test('the buttons behind ?test play a recording, and say so, on the save that\'s only for testing', async () => {
+		const real = kept.get('minor-delays.save');
+		vi.stubGlobal('location', { href: `${PAGE}?test`, pathname: new URL(PAGE).pathname, search: '?test' });
+		feed = null;
+		const game = await open(EVENING);
+		if (!game.lit.includes(HOME)) await takeBack(game);
+		asked = [];
+		await game.replay();
+		await until(() => game.screen === 'notice', 5);
+		expect(game.fresh.rows.map((r) => r.station)).toEqual(['Wonderland']);
+		expect(await booth(game)).toContain('Recorded Dec 29');
+		heard(game);
+		await game.replay(true);
+		await wait(3);
+		expect([peek(game).at.station, peek(game).fight!.back?.thing]).toEqual([FAR, 'elevator']);
+		expect(asked.filter((a) => a === 'alerts').length).toBeLessThanOrEqual(1);
+		expect(kept.get('minor-delays.save')).toBe(real);
+		game.pretend(null);
+		await wait(2);
+		expect([game.alerts, game.recorded]).toEqual([[], '']);
+	});
+});
 describe('a new version', () => {
 	const MINUTES = 60;
 	/** The page goes behind something else for a while and comes back, as App.svelte tells it. */
