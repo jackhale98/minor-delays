@@ -118,7 +118,7 @@ describe('a station whose nests are in a room of their own', () => {
 		expect(things()).not.toContain(page);
 	});
 	test.each(own)('%s: she can leave in the middle, and it\'s as she left it when she goes back', (station) => {
-		const s = arrive(station), [first, second] = f(s).growth.filter((e) => e.nest);
+		const s = arrive(station), { nests } = f(s), [first, second] = f(s).growth.filter((e) => e.nest);
 		Object.assign(first!, { health: 0.1, rust: 1, rusting: 1 });
 		run(s, 0.5);
 		second!.health = 7;
@@ -129,7 +129,7 @@ describe('a station whose nests are in a room of their own', () => {
 		run(s, 5);
 		expect([f(s).over, s.run.lit.includes(station)]).toEqual([null, false]);
 		goOn(s);
-		expect(f(s)).toMatchObject({ kind: 'beyond', lights: 'off', nests: 1 });
+		expect(f(s)).toMatchObject({ kind: 'beyond', lights: 'off', nests: nests - 1 });
 		expect(f(s).growth.filter((e) => e.nest).map((e) => e.health)).toContain(7);
 		done(s);
 		expect(s.run.lit).toContain(station);

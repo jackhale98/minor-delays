@@ -106,6 +106,17 @@ export class Arena {
 		for (const y of [t - 1, b - 1]) { block(g, palette.G!, l - 3, y, r - l + 6, 1); block(g, palette.q!, l - 3, y + 1, r - l + 6, 1); }
 		for (const x of [l - 3, r - 1]) { block(g, palette.a!, x, t + 1, 4, b - t - 2); for (let y = t + 2; y < b - 2; y += 3) block(g, palette.k!, x === l - 3 ? x + 2 : x, y, 2, 1); }
 	}
+	/** The end of a belt's handrail, turning under. The glass that held up the rest of it is long gone. `into` is which way the belt is from there. */
+	#handrail(x: number, y: number, into: number): void {
+		const { g, art: { palette } } = this, at = (from: number, up: number, wide: number, tall: number, color: string) => block(g, palette[color]!, into > 0 ? x + from : x - from - wide, y - up, wide, tall);
+		// What you can see through, and what holds it up.
+		for (const [from, up] of [[6, 11], [5, 9], [14, 8], [13, 6], [21, 10]] as const) at(from, up, 2, 1, 'N');
+		for (const from of [2, 17, 32]) { at(from, 12, 2, 10, 'k'); at(from, 12, 1, 10, 'g'); }
+		at(0, 14, 41, 3, 'k'); at(-2, 13, 3, 2, 'k'); at(-3, 11, 2, 7, 'k'); at(-2, 5, 3, 2, 'k'); at(1, 14, 38, 1, 'Q');
+		// Where it's come off.
+		at(41, 12, 2, 4, 'k'); at(43, 9, 2, 5, 'k'); at(44, 5, 2, 4, 'k');
+		at(-1, 2, 42, 2, 'G'); at(-1, 2, 42, 1, 'g');
+	}
 
 	/** Flat on the floor. */
 	floor(fight: Fight): void {
@@ -134,6 +145,7 @@ export class Arena {
 	standing(run: Run, fight: Fight): [number, () => void][] {
 		return fight.arena.flatMap((here): [number, () => void][] => {
 			if (is(here, 'laps')) return fight.growth.filter((e) => e.down && e.stun > 0).map((e) => [e.y + 0.5, () => this.#dazed(e, fight.time)]);
+			if (is(here, 'carries')) { const [l, t, r, b] = here.part.box; return [t, b].flatMap((y) => ([[l, 1], [r, -1]] as const).map(([x, into]): [number, () => void] => [y + 1, () => this.#handrail(x, y + 1, into)])); }
 			if (!is(here, 'circles')) return [];
 			const car = this.#runs(here, fight.width).find((r) => r.y > fight.top), y = Math.round(here.part.around[3] + here.part.wide / 2 / TILT), high = this.art.things[here.part.thing]!.frames.whole!.rows.length;
 			return [[y - 0.5, () => this.#wire(fight, here, high)], ...(car ? [[y, () => this.behind(run, { x: car.x, y }, this.#car(fight, here, car))] as [number, () => void]] : [])];

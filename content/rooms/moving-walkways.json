@@ -1,0 +1,83 @@
+{
+  "kind": "beyond",
+  "theme": "walkways",
+  "fits": "in",
+  "width": 760,
+  "top": 70,
+  "bottom": 192,
+  "dark": 0.42,
+  "start": { "x": 76, "y": 106 },
+  "without": [
+    "eel"
+  ],
+  "nests": {
+    "enemy": "nest",
+    "from": [0, 0, 5],
+    "every": 2.2,
+    "perMinute": 4,
+    "at": [
+      { "x": 66, "y": 164 },
+      { "x": 712, "y": 94 },
+      { "x": 386, "y": 129 }
+    ]
+  },
+  "arena": [
+    {
+      "do": "carries",
+      "box": [112, 78, 660, 110],
+      "way": 1,
+      "speed": 50,
+      "trips": 1.2
+    },
+    {
+      "do": "carries",
+      "box": [112, 148, 660, 180],
+      "way": -1,
+      "speed": 50,
+      "trips": 1.2
+    }
+  ],
+  "uses": [
+    {
+      "does": "up",
+      "x": 36,
+      "y": 76,
+      "reach": 26
+    },
+    {
+      "does": "read",
+      "x": 480,
+      "y": 122,
+      "reach": 26
+    },
+    {
+      "does": "take",
+      "x": 300,
+      "y": 130,
+      "reach": 24
+    },
+    {
+      "does": "tool",
+      "x": 200,
+      "y": 130,
+      "reach": 24
+    }
+  ],
+  "things": [
+    {
+      "thing": "suitcases",
+      "x": 690,
+      "y": 176
+    },
+    {
+      "thing": "suitcases",
+      "x": 250,
+      "y": 122
+    },
+    {
+      "role": "page",
+      "x": 480,
+      "y": 118
+    }
+  ]
+}
