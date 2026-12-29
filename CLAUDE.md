@@ -58,6 +58,7 @@ npm run beyond -- place-aqucl              # lay out a place under a station aga
 npm run look -- car-beach flooded-tank hour=night size=667x290     # pictures of rooms, in pictures/. `all` is every room
 npm run career -- 20       # how many trips it takes to light the line and buy it all
 npm run far                # how often two bots light a station, by how far out it is
+npm run record -- before   # write down how a few hundred shifts go, in every room. `after before` writes another and says what differs
 npm run line -- Blue content/lines/blue    # rebuild a line's stations and timetable from the MBTA
 ```
 
