@@ -39,6 +39,9 @@ export function spot({ content, fight }: Pick<Sim, 'content' | 'fight'>, way: Wa
 /** What's at the station she's at to take home, if she hasn't already. */
 export const toTake = (content: FightContent, run: Run): string | undefined => Object.keys(content.keeps).find((id) => { const k = content.keeps[id]!; return k.at === run.stations[run.at] && !k.hidden && !run.has.includes(id) && !run.carrying.includes(id); });
 
+/** The tool that's at the station she's at, if she hasn't found it. */
+export const toFind = (content: FightContent, run: Run): string | undefined => Object.keys(content.tools).find((id) => { const t = content.tools[id]!; return t.from === run.stations[run.at] && !t.hidden && !run.tools.includes(id); });
+
 /** Into one of its rooms. `by` is the way she comes in by, and without one it's down from the station. */
 export function goIn(content: FightContent, run: Run, room: string, by: Way | null, was?: Player): Sim {
 	const before = run.beyond!.rooms[room], r = content.rooms[room]!, s = enter(content, run, room, run.at, { nextWave: content.shifts.beyond.every }), { fight } = s, p = fight.player;
@@ -50,6 +53,8 @@ export function goIn(content: FightContent, run: Run, room: string, by: Way | nu
 	}
 	const keep = toTake(content, run), spare = r.uses?.find((u) => u.does === 'take');
 	if (keep && spare) place(s, content.keeps[keep]!.thing!, spare.x, spare.y);
+	const tool = toFind(content, run), lies = r.uses?.find((u) => u.does === 'tool');
+	if (tool && lies) place(s, content.tools[tool]!.thing!, lies.x, lies.y);
 	const up = r.uses?.find((u) => u.does === 'up'), at = by ? spot(s, by) : up ?? { x: fight.width / 2, y: fight.bottom - 20 };
 	Object.assign(p, was && { face: was.face, charge: was.charge, dashWait: was.dashWait, specialWait: was.specialWait, baitWait: was.baitWait }, { x: clamp(at.x, WALL + 8, fight.width - WALL - 8), y: by === 'left' || by === 'right' ? clamp(was?.y ?? at.y, fight.top + 6, fight.bottom - 4) : by === 'back' ? fight.top + 12 : clamp(at.y, fight.top + 12, fight.bottom - 8), safe: 0.8 });
 	if (before) {

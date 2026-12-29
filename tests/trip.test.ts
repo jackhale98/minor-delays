@@ -162,5 +162,5 @@ describe('camp', () => {
 
 describe('a lit platform is checked', () => {
 	const ID = Object.keys(fightContent.rooms).find((id) => fightContent.rooms[id]!.kind === 'stop')!;
-	test('there\'s one, with somewhere to camp, something to read, room for something to take and a way down', () => expect(fightContent.rooms[ID]!.uses!.map((u) => u.does)).toEqual(['camp', 'read', 'take', 'down']));
+	test('there\'s one, with somewhere to camp, something to read, room for something to take and a tool, and a way down', () => expect(fightContent.rooms[ID]!.uses!.map((u) => u.does)).toEqual(['camp', 'read', 'take', 'tool', 'down']));
 });

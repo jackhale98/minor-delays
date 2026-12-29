@@ -82,9 +82,9 @@ export interface Tool {
 	name: string;
 	text: string;
 	gives: Partial<Record<Gift, number>>;
-	/** What it looks like when it's waiting for her, from things/. */
+	/** What it looks like lying there, from things/. */
 	thing?: string;
-	/** The id of the station whose people have it. Light that, and it's at home. Without one, there's no way to get it yet. */
+	/** The id of the station it's at: somewhere below, or on the platform while there's nothing below. Without one, there's no way to get it yet. */
 	from?: string;
 	/** Retired. Whoever has it keeps it. */
 	hidden?: boolean;

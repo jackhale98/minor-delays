@@ -1,10 +1,10 @@
 import { across, atGap, carsOf, loadsOf, nextCars, roomOf } from './cars.ts';
 import type { FightContent, Place, Use } from './content.ts';
-import { goIn, leaveRoom, open, openable, spot, through, toTake } from './beyond.ts';
+import { goIn, leaveRoom, open, openable, spot, through, toFind, toTake } from './beyond.ts';
 import { atPlatform, enter, overrun, placeAt, rideLength, safe, step } from './fight.ts';
 import { isFind, leftIn, look } from './finds.ts';
 import { bring, farOut, mix, nest } from './growth.ts';
-import { clamp, gift } from './hits.ts';
+import { clamp, gift, wake } from './hits.ts';
 import { between, pick, random, settled } from './random.ts';
 import { real } from './shop.ts';
 import { place } from './surroundings.ts';
@@ -61,7 +61,6 @@ export class Shift {
 		const room = shift.#room(from.lights ? 'home' : 'platform'), { before } = content.rooms[room]!;
 		if (before && !run.lit.includes(from.home)) shift.#fight(before);
 		else enter(content, run, room, run.at, { nextWave: 5 }).fight.player.y = 130;
-		shift.#leaveOut();
 		return shift;
 	}
 
@@ -116,32 +115,28 @@ export class Shift {
 		const { fight } = this.run;
 		if (fight?.kind === 'beyond') return this.#nearBeyond;
 		if (!fight || !(atPlatform(fight) || (fight.kind === 'station' && !overrun(fight))) || fight.over || this.run.phase !== 'fight') return null;
-		const { x, y } = fight.player, uses = (this.content.rooms[fight.kind === 'stop' || fight.kind === 'station' ? fight.room : this.#room('home')]!.uses ?? []).filter((u) => (fight.kind !== 'platform' || u.does === 'lights') && (u.does !== 'take' || this.#keep) && (u.does !== 'tool' || this.#gift) && (u.does !== 'down' || this.#below) && !(this.#below && (u.does === 'read' || u.does === 'take'))), far = (u: Use) => Math.hypot(u.x - x, u.y - y);
+		const { x, y } = fight.player, uses = (this.content.rooms[fight.kind === 'stop' || fight.kind === 'station' ? fight.room : this.#room('home')]!.uses ?? []).filter((u) => (fight.kind !== 'platform' || u.does === 'lights') && (u.does !== 'take' || this.#keep) && (u.does !== 'tool' || this.#tool) && (u.does !== 'down' || this.#below) && !(this.#below && (u.does === 'read' || u.does === 'take' || u.does === 'tool'))), far = (u: Use) => Math.hypot(u.x - x, u.y - y);
 		return uses.filter((u) => far(u) <= u.reach).sort((a, b) => far(a) - far(b))[0] ?? null;
 	}
-	/** Whether there's a place below the platform she's on. If there is, the station's page and what there is to take home are down there. */
+	/** Whether there's a place below the platform she's on. If there is, the station's page, what there is to take home and any tool are down there. */
 	get #below(): boolean { const { fight } = this.run; return !!this.content.beyond[this.here] && !!this.content.rooms[fight!.room]!.uses?.some((u) => u.does === 'down'); }
 	/** Whether something to take home is still down there. */
-	get hides(): boolean { return this.run.fight?.kind === 'stop' && this.#below && !!this.#keep; }
+	get hides(): boolean { return this.run.fight?.kind === 'stop' && this.#below && !!(this.#keep || this.#tool); }
 	/** Beyond the station it's a door she can open, something to read or take, or the way back up. */
 	get #nearBeyond(): Use | null {
-		const { fight, phase } = this.run, s = this.#sim, found = openable(s), use = this.content.rooms[fight!.room]!.uses?.find((u) => (u.does !== 'take' || this.#keep) && Math.hypot(u.x - fight!.player.x, u.y - fight!.player.y) <= u.reach);
+		const { fight, phase } = this.run, s = this.#sim, found = openable(s), use = this.content.rooms[fight!.room]!.uses?.find((u) => (u.does !== 'take' || this.#keep) && (u.does !== 'tool' || this.#tool) && Math.hypot(u.x - fight!.player.x, u.y - fight!.player.y) <= u.reach);
 		return fight!.over || phase !== 'fight' ? null : found ? { does: 'open', ...spot(s, found[0]), reach: 0 } : use ?? null;
 	}
-	/** A tool that came home with the people from a station she's lit, and is waiting for her there. */
-	get #gift(): string | undefined { const { run, content } = this; return Object.keys(content.tools).find((id) => { const { from, hidden } = content.tools[id]!; return from && !hidden && run.lit.includes(from) && !run.tools.includes(id); }); }
-	#leaveOut(): void {
-		const { run, content } = this, gift = this.#gift, at = run.fight?.kind === 'home' ? content.rooms[run.fight.room]!.uses?.find((u) => u.does === 'tool') : undefined;
-		if (gift && at) place(this.#sim, content.tools[gift]!.thing!, at.x, at.y);
-	}
-	/** Puts it on. It comes along from now on, until she picks another. */
+	/** The tool at this station, if she hasn't got it. */
+	get #tool(): string | undefined { return toFind(this.content, this.run); }
+	/** Puts it on. It comes along from now on, until she picks another. Whatever was asleep around it isn't any more. */
 	takeTool(): string | null {
-		const { run, content } = this, id = this.#gift;
+		const { run, content } = this, id = this.#tool, fight = run.fight!;
 		if (this.near?.does !== 'tool' || !id) return null;
 		run.tools.push(id);
 		run.tool = id;
-		run.fight!.things = run.fight!.things.filter((t) => t.kind !== content.tools[id]!.thing);
-		this.#leaveOut();
+		fight.things = fight.things.filter((t) => t.kind !== content.tools[id]!.thing);
+		for (const e of fight.growth) wake(this.#sim, e);
 		return id;
 	}
 	/** Down to the place off this station, back up to the platform, or through a door that wasn't open. */
@@ -403,11 +398,14 @@ export class Shift {
 		const { run } = this;
 		run.train = null;
 		run.phase = 'fight';
-		const s = enter(this.content, run, this.#room('stop', this.here), run.at), { fight } = s, keep = this.#keep, to = (does: Use['does']) => this.content.rooms[fight.room]!.uses?.find((u) => u.does === does), [down, spare] = [to('down'), to('take')];
+		const s = enter(this.content, run, this.#room('stop', this.here), run.at), { fight } = s, keep = this.#keep, to = (does: Use['does']) => this.content.rooms[fight.room]!.uses?.find((u) => u.does === does), [down, spare, lies] = [to('down'), to('take'), to('tool')], tool = this.#tool;
 		if (this.#below) {
 			fight.things = fight.things.filter((t) => t.kind !== run.places[run.at]!.madeOf.page);
 			place(s, this.content.beyond[this.here]!.door, down!.x, down!.y);
-		} else if (keep && spare) place(s, this.content.keeps[keep]!.thing!, spare.x, spare.y);
+			return;
+		}
+		if (keep && spare) place(s, this.content.keeps[keep]!.thing!, spare.x, spare.y);
+		if (tool && lies) place(s, this.content.tools[tool]!.thing!, lies.x, lies.y);
 	}
 	/** Leaves it there and goes home, which costs as much as going down. */
 	giveUp(): void { const { run } = this; if (run.phase !== 'over') { run.end = 'gave-up'; run.phase = 'over'; } }

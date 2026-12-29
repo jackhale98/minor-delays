@@ -94,7 +94,7 @@ The hour changes how a shift plays, never how much it pays. These are weekday ga
 The long goal is to light every station, in whatever order you choose. Part of the Blue Line's 12 come first, then Orange (20), the rest of Blue, Red (22), Mattapan (8), Green (69), the ferries (13) and Commuter Rail (143).
 
 - **Lit stations stay lit.** Each one heals you once a trip, so clearing nearby stations makes far ones reachable.
-- **Each lit station sends a survivor home.** Each one opens something for good: a weapon, a tool, a better start, a story.
+- **Each lit station sends a survivor home.** Each one opens something for good: a weapon, a better start, a story.
 - **A real alert makes a lit station flicker** until the MBTA clears it. It stays yours, going back to help pays a bonus, and nothing you've earned is lost if you don't.
 
 ### The map and menus
@@ -356,7 +356,8 @@ The owner has agreed to all of this:
 - **The trolleys on a street are the real ones.** They hit whatever's on the tracks, growth and you alike.
 - **A boss has one strength, for now.** Clearing the streets on the way doesn't weaken it. What you find there is the reason to do them.
 - **The station's page and its thing for home are down there.** The owner's idea. They looked out of place in the middle of a platform, and a room can explain why they're in it. A station with no place yet keeps both on its platform, and they move when it gets one.
-- **Aquarium is built first,** to see if it's fun. It's one stop from home. Light it, and whoever comes home from there has the rubber boots.
+- **Tools are found, not handed over.** The owner's idea. Each one is at a different station from the first lock it opens, so you see the lock, find the tool later and come back. Until a station has somewhere to go below, its tool is on the platform. Down there, picking it up wakes whatever's asleep around it.
+- **Aquarium is built first,** to see if it's fun. It's one stop from home. Its deep water takes the rubber boots, and they're at Wood Island, three stops on.
 - **A test proves the whole map can be finished,** so nothing can be locked behind itself.
 
 | Line | Opens with |
@@ -398,7 +399,7 @@ The facts are already in Stand Clear's passport. How each one plays is a proposa
 | Aquarium | 50 feet down, beside the New England Aquarium | Flooded platform, cracked tanks, penguins. First boss |
 | Maverick | A track map made of light bulbs | The bulbs light up where the growth will come up next |
 | Airport | A 2015 plan for some of the world's longest moving walkways | The walkways got built, and they carry you |
-| Wood Island | Named for a park mostly lost to Logan Airport | The park has come back up through the platform |
+| Wood Island | Named for a park mostly lost to Logan Airport | The park has come back up through the platform. The rubber boots are in the groundskeeper's shed |
 | Orient Heights | Crews report here, and a 1967 map hung until the rebuild | Crew room and workshop. Second boss, in the yard |
 | Suffolk Downs | A racetrack station with sloping castle walls | Enemies run laps, and you can time them |
 | Beachmont | The line once had a stop called Ocean Pier just up the track, probably to compete with a rival railroad | Boardwalk planks that give way |
