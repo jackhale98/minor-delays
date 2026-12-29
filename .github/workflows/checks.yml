@@ -9,9 +9,13 @@ permissions:
   contents: read
 
 jobs:
-  checks:
+  part:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [types, others, game-1, game-2, game-3]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -19,7 +23,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Types
-        run: npm run check
-      - name: Tests
-        run: bash scripts/checks.sh
+      - run: bash scripts/checks.sh ${{ matrix.part }}
+  # Passes only if every part did.
+  checks:
+    runs-on: ubuntu-latest
+    needs: part
+    if: always()
+    steps:
+      - run: test "${{ needs.part.result }}" = success
