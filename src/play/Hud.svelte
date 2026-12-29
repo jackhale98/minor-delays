@@ -8,8 +8,8 @@
 		{ button: 'special', name: game.content.weapons[game.save.weapon]!.special.name, wait: game.waits.special } as const,
 		dash
 	]);
-	/** Where the times come from. After a skip they're live, and they aren't now. */
-	const source = $derived(game.feed !== 'live' ? 'On the timetable' : game.ahead ? '' : 'Live');
+	/** Where the times come from. After a skip, or a menu that held a train, they're real, and they aren't now. */
+	const source = $derived(game.feed !== 'live' ? 'On the timetable' : game.adrift ? '' : 'Live');
 	const where = $derived(game.alert && (game.alert.stations.length ? game.alert.stations.slice(0, 2).map((i) => game.line.stations[i]!.name).join(' and ') : game.line.name));
 	const press = (e: PointerEvent, button: 'bait' | 'special' | 'dash' | 'use') => { e.preventDefault(); if (game.screen === 'play') game.controls.press(button); };
 </script>
