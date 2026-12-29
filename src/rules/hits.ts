@@ -1,4 +1,4 @@
-import type { Gift } from './content.ts';
+import type { Beyond, FightContent, Gift } from './content.ts';
 import { aloft, gone, guarded } from './habits.ts';
 import { random } from './random.ts';
 import type { Growth, Happened, Hit, Sim } from './state.ts';
@@ -10,9 +10,22 @@ export const say = (s: Sim, what: Happened) => void s.fight.happened.push(what);
 
 const JUMP = { reach: 52, share: 0.5, atLeast: 0.7 }, RUST = 3, BURST = 34;
 
-/** How much of something the powers you've taken, the things you've bought and the tool you've brought add up to. */
+const opens = new WeakMap<Beyond, string[]>();
+/** The tools that open something in a place. */
+function keysTo(content: FightContent, place: Beyond): string[] {
+	let ids = opens.get(place);
+	if (!ids) opens.set(place, (ids = [...new Set(Object.values(place.rooms).flatMap((ways) => Object.values(ways).flatMap((d) => (d?.by ? content.barriers[d.by]?.needs ?? [] : []))))]));
+	return ids;
+}
+/** The tool she's brought. Down below it's also any of hers that opens something there, since she's just come through with it. */
+function using({ run, content }: Pick<Sim, 'run' | 'content'>): string[] {
+	const place = run.beyond && content.beyond[run.beyond.place], keys = place ? keysTo(content, place).filter((id) => id !== run.tool && run.tools.includes(id)) : [];
+	return run.tool ? [run.tool, ...keys] : keys;
+}
+
+/** How much of something the powers you've taken, the things you've bought and the tools you're using add up to. */
 export function gift({ run, content }: Pick<Sim, 'run' | 'content'>, name: Gift): number {
-	let sum = (run.tool && content.tools[run.tool]?.gives[name]) || 0;
+	let sum = using({ run, content }).reduce((all, id) => all + (content.tools[id]?.gives[name] ?? 0), 0);
 	for (const [id, level] of Object.entries(run.powers)) sum += (content.powers[id]?.gives[name] ?? 0) * level;
 	for (const id of run.owns) { const u = content.upgrades[id]; if (u && (!u.weapon || u.weapon === run.weapon)) sum += u.gives[name] ?? 0; }
 	return sum;
