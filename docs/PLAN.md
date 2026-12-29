@@ -44,8 +44,8 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 
 **Next, in this order:**
 
-1. Two platforms at each station. A trip already knows which one you're on.
-2. The Orange Line. Home gets split at the same time, so you can change there.
+1. Tracks on both sides of the platform, so trains both ways can be in at once.
+2. The Orange Line. Home gets a platform for it at the same time, so you can change there.
 
 **Not started:** the other bosses, survivors with something to say, places under the other stations, the gallery and sync.
 
@@ -161,7 +161,7 @@ Home can move when more lines open. `content/home.json` says where it is, a save
 
 **The first thing you do is take it back.** A new game starts at State in the dark, with growth in the walls. Clear the platform, throw the switch, and it's home. That's also how you learn to move and fight, before any train comes. Nobody needs an account to start, and signing in on a second phone brings your home with you.
 
-Benches are on the far side of the platform from the tracks, as they are on the T.
+Benches are away from the edge, as they are on the T. With a track on each side, that's down the middle.
 
 **It's a headquarters, made out of a station.** She built it with what was there: a fare collector's booth for a control room, the sides of a train car for walls, cable from the booth to everything that's lit. The booth has a lamp for each station on the line. Only the parts she's using are lit, and the people who come back have jobs. It starts bare, and each thing you find has a place it belongs.
 
@@ -358,13 +358,12 @@ One power for every station is too many: the practiced bot sat all the way to th
 
 Seven subway stations are on two lines, and State is one of them. The Blue and Red lines don't meet anywhere.
 
-**A station is a few platforms joined by passages.** The owner agreed. Most have one for each direction, and the end of a line has one. Another line's platforms join on the same way, so crossing over and changing lines are the same thing.
+**A station is one platform with a track on each side.** The owner's idea, after trying a tunnel between two platforms. Trains keep to the right, like the real ones, so whatever goes left is along the top of the screen and whatever goes right is along the bottom. She walks to the one she wants. Another line has a platform of its own, through a passage.
 
-- **Both trains can be in at once,** on time, each at its own platform. With one track they have to take turns.
-- **Crossing takes a second or two.** The train home is across the way in 30 seconds, so you run for it.
-- **Every sign shows both directions,** with an arrow to the other side. It gives where each train's going and the kettle for home, never "inbound" or "outbound".
-- **You only clear one of them.** The tent, the page, what's been left there and the way down are spread over both.
-- **Home stays as one platform for now.** It gets split when the Orange Line comes, because it has to change for that anyway.
+- **Both trains can be in at once,** on time. With one track they have to take turns.
+- **Every sign shows both directions,** and which side each train is on. It gives where each train's going and the kettle for home, never "inbound" or "outbound".
+- **There's one of everything.** One fight, one tent, one page to read, and one way down.
+- **Home has both tracks too.** Its Orange Line platform is added when that line comes.
 
 The owner wants changing lines to be slick. *Suggested, not agreed:*
 
@@ -374,7 +373,7 @@ The owner wants changing lines to be slick. *Suggested, not agreed:*
 - **Changing at home is still coming home.** The trip ends there and so do its powers. You keep what you've earned, and set off again on the other line.
 - **A station is lit once,** for every line it's on. Saves already work this way.
 
-A trip knows its line, station and platform, and a station is as hard as it is far from home, by the quickest way over every line. Changing lines counts as 3 more minutes, and crossing over as none. When the Orange Line goes in, one request to the MBTA can cover both lines.
+A trip knows its line, station and platform, and a station is as hard as it is far from home, by the quickest way over every line. Changing lines counts as 3 more minutes. When the Orange Line goes in, one request to the MBTA can cover both lines.
 
 ### Beyond the stations
 
