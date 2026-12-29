@@ -114,7 +114,10 @@ export function madeUp({ forks = false } = {}): { world: World; art: Art } {
 		id: OTHER, colors: ['#1f7a78', '#145250', '#0d3534'], stations: named(OTHER),
 		runs: [{ route: OTHER, stops: ['made-dock', HOME, ACROSS], path: [...stem, [120, 165, ACROSS]] }, ...(forks ? [{ route: `${OTHER}-2`, stops: ['made-dock', HOME, BRANCH], path: [...stem, [150, 165, BRANCH] as [number, number, string]] }] : [])]
 	};
-	return { world: { home: { line: RIDDEN, station: HOME }, lines, content, drawn, notes: {} }, art };
+	const switchboards = structuredClone(published.switchboards);
+	switchboards.growth[MADE] = Object.values(switchboards.growth).find((g) => g.does)!;
+	switchboards.picks[MADE] = Object.values(switchboards.picks)[0]!;
+	return { world: { home: { line: RIDDEN, station: HOME }, lines, content, drawn, notes: {}, switchboards }, art };
 }
 
 /** Every drawing half as big again, and every spot its notes point at moved to match. The rooms stay the size they are. */

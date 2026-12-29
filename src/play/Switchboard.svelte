@@ -1,30 +1,42 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import { art } from '../art/index.ts';
-	import { type Clack, FULL, RULES } from '../rules/switchboard.ts';
+	import { Wardrobe } from '../art/wear.ts';
+	import { Sprites } from '../drawing/sprites.ts';
+	import { type Clack, type Crawler, edge, type Job, RULES } from '../rules/switchboard.ts';
 	import type { Choice } from './controls.ts';
 	import Dots from './Dots.svelte';
 	import type { Game } from './game.svelte.ts';
 	import type { Lamp } from './switches.ts';
 
-	// A rough one, in plain shapes, to find out whether it's fun.
+	// A rough one, in plain shapes and the monsters she already knows. It answers three things at a glance. The train to look after is
+	// green, and so are its way, its flag and its line at the top. The next trains to where she's standing are on the sign that stands
+	// there, and each has the same number on the line. Every other train is only a shape.
 	let { game }: { game: Game } = $props();
-	const { board, stations, here, lit, dot } = untrack(() => ({ board: game.switches!, stations: game.line.stations, here: game.line.stations.findIndex((s) => s.id === game.run!.at.station), lit: new Set(game.save.lit), dot: Math.max(1, game.dot) })), count = board.line.length, C = art.palette, KETTLE = art.map.home!.frames.far!.rows.slice(0, 12), house = stations.findIndex((s) => s.id === game.home);
-	let page: HTMLElement, canvas: HTMLCanvasElement, box = $state({ x: 0, y: 0, w: 0, h: 0, width: 0, height: 0 }), at = $state(here < count ? here : count - 1), keys = $state(false), fuses = $state(3), dark = $state<boolean[]>([]);
+	const { board, stations, here, lit, dot, wears, art } = untrack(() => ({ board: game.switches!, stations: game.line.stations, here: game.line.stations.findIndex((s) => s.id === game.run!.at.station), lit: new Set(game.save.lit), dot: Math.max(1, game.dot), wears: game.world.lines.get(game.line.id)!.places[0]?.wears ?? {}, art: game.art }));
+	const count = board.line.length, C = art.palette, KETTLE = art.map.home!.frames.far!.rows.slice(0, 12), house = stations.findIndex((s) => s.id === game.home), wardrobe = new Wardrobe(art), sprites = new Sprites(art), JOB = '#5fe08c', WAY = '#2c8a55';
+	/** What's asked of her now: which train, where it's going and how long that takes. */
+	interface Goal { n: number; to: number; left: number; last: boolean }
+	let page: HTMLElement, canvas: HTMLCanvasElement, slots = $state<HTMLElement>(), sign = $state<HTMLElement>(), box = $state({ x: 0, y: 0, w: 0, h: 0, width: 0, height: 0 }), at = $state(here < count ? here : count - 1), keys = $state(false), fuses = $state(3), dark = $state<boolean[]>([]), goal = $state<Goal | null>(null), roads = $state<{ n: number; to: number; left: number; worth: number }[]>([]), over = $state<'kept' | 'missed' | null>(null);
 
 	/** Everything's measured in the game's own pixels, which are `dot` of the page's. */
-	const wide = $derived(box.w / count), middle = $derived(Math.round(box.y + box.h * 0.36)), low = $derived(Math.round(box.y + box.h - 15));
-	const LANE = 13;
+	const wide = $derived(box.w / count), middle = $derived(box.y + 34), low = $derived(Math.round(box.y + box.h - 14));
+	const LANE = 13, asked = $derived(game.choices.length || roads.length);
 
-	function press(on: number) { if (game.settled && !game.closed) board.cut(on); }
-	const turn = () => { const other = game.awaited.find((a) => !a.mine); if (other) game.awaits(other.service); };
+	function press(on: number) { if (game.settled && !asked) board.cut(on); }
+	const turn = () => { const i = game.awaited.findIndex((a) => a.mine), other = game.awaited[(i + 1) % game.awaited.length]; if (other) game.awaits(other.service); };
+	/** What's been tapped before the two were on screen for long enough to see isn't a choice. */
+	let shown = 0;
+	$effect(() => { if (asked) shown = performance.now(); });
+	const take = (n: number) => { if (performance.now() - shown > 450) game.take(n); };
 	export function menu(choice: Choice) {
 		keys = true;
 		if (choice === 'back') game.putDown();
+		else if (asked) { if (choice === 'choose') take(which); else which = choice === 'right' || choice === 'down' ? 1 : 0; }
 		else if (choice === 'choose') press(at);
 		else if (choice === 'left' || choice === 'right') at = Math.min(count - 1, Math.max(0, at + (choice === 'right' ? 1 : -1)));
 		else turn();
 	}
+	let which = $state(0);
 	const KEYS: Record<string, Choice> = { Escape: 'back', KeyP: 'back', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Enter: 'choose', Space: 'choose', KeyF: 'choose' };
 	export function key({ code, repeat }: KeyboardEvent): boolean {
 		const choice = KEYS[code];
@@ -33,75 +45,140 @@
 		return true;
 	}
 
-	/** Little things that fly off when something happens, and how long each has been going. */
-	let bits: { x: number; y: number; vx: number; vy: number; left: number; color: string }[] = [], seen: Clack[] = [], flash = new Map<string, number>();
+	/** Little things that fly off when something happens, the arcs between two that went in a row, how many that made, and where one's just turned back. */
+	let bits: { x: number; y: number; vx: number; vy: number; left: number; color: string }[] = [], arcs: { from: [number, number]; to: [number, number]; left: number }[] = [], counts: { x: number; n: number; left: number }[] = [], turns: { x: number; left: number }[] = [], seen: Clack[] = [], flash = new Map<string, number>(), ended = 0;
 	const place = (on: number, along: number) => box.x + (on + along) * wide;
-	const lane = (l: Lamp) => middle + (l.direction ? LANE : -LANE);
+	const lane = (l: Lamp) => middle + (l.direction ? LANE : -LANE), body = $derived(Math.min(13, Math.max(8, Math.round(wide * 0.36))));
+	/** Where to draw a train, so its nose gets to a station when it does. */
+	const train = (l: Lamp) => place(l.on, l.at) - body * (l.direction ? l.at : l.at - 1);
 	function burst(x: number, y: number, n: number, color: string, up = 22) { for (let i = 0; i < n; i++) bits.push({ x, y, vx: (i / n - 0.5) * 60, vy: -up * (0.5 + ((i * 7) % 5) / 5), left: 0.5, color }); }
+	/** Numbers three wide and five high. */
+	const DIGITS = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001010010010', '111101111101111', '111101111001111'];
+	const does = (c: { kind: string }) => board.board.kinds[c.kind]!.does?.do;
+	/** Something on the page, in the game's pixels. */
+	const spot = (node?: HTMLElement) => { const { left = 0, top = 0, right = 0, bottom = 0 } = node?.getBoundingClientRect() ?? {}, p = page.getBoundingClientRect(); return { left: (left - p.left) / dot, right: (right - p.left) / dot, top: (top - p.top) / dot, bottom: (bottom - p.top) / dot }; };
+	/** How much room each of the cuts she has left takes. */
+	const LEFT = 10;
 
 	function paint(g: CanvasRenderingContext2D, t: number, dt: number) {
-		const { state, lamps, mine } = board, off = game.closed, beat = game.map.calm ? 0 : Math.floor(t * 5) % 2;
+		const { state, lamps } = board, off = !lamps.some((l) => !l.parked), calm = game.map.calm, beat = calm ? 0 : Math.floor(t * 5) % 2, { job } = state, number = new Map(game.awaited.map((a) => [a.service, a.n]));
 		const block = (color: string, x: number, y: number, w: number, h: number) => { g.fillStyle = color; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
-		if (state.happened !== seen) for (const h of (seen = state.happened)) if (h.type === 'arrived') { flash.set('here', 0.35); burst(place(here, 0), middle, 5, C.P!); } else if ('at' in h) {
-			const x = place(h.on, h.at);
-			if (h.type === 'starved') burst(x, middle, 6, C.h!);
-			if (h.type === 'shaken') burst(x, middle, 6, C.p!, 40);
-			if (h.type === 'boarded') flash.set(h.train!, 0.35);
-			if (h.type === 'taken') burst(x, middle, 4, C.w!);
+		const digits = (n: number, color: string, x: number, y: number, big = 1) => [...String(n)].forEach((d, j) => [...DIGITS[Number(d)]!].forEach((on, i) => { if (on === '1') block(color, x + (j * 4 + (i % 3)) * big, y + Math.floor(i / 3) * big, big, big); }));
+		const held = spot(slots), post = spot(sign), slot = (n: number): [number, number] => [held.left + n * LEFT, held.top];
+		if (state.happened !== seen) for (const h of (seen = state.happened)) {
+			if (h.type === 'kept' || h.type === 'missed') { over = h.type; ended = 1.6; if (h.type === 'missed') flash.set('missed', 0.5); }
+			if (h.type === 'marked') over = null;
+			if (h.type === 'spent' && state.fuses < 1) flash.set('spent', 0.35);
+			if (!('at' in h)) continue;
+			const x = Math.round(place(h.on, h.at)), marked = lamps.find((l) => l.id === job?.train);
+			if (h.type === 'gone') {
+				burst(x, middle, 6 + h.n, h.n > 1 ? C.y! : C.h!, 18 + h.n * 6);
+				if (h.n > 1) { const last = counts.at(-1); if (last && h.n > 2) { arcs.push({ from: [last.x, middle], to: [x, middle], left: 0.25 }); counts.pop(); } counts.push({ x, n: h.n, left: 1.1 }); flash.set('chain', 0.12); }
+				// The third gives the cut back, and it goes back where it's kept.
+				if (h.n % RULES.free === 0) { const [a, b] = slot(Math.min(RULES.most - 1, Math.floor(state.fuses - 0.01))); arcs.push({ from: [x, middle], to: [a + 4, b + 10], left: 0.3 }); flash.set('back', 0.4); }
+			}
+			if (h.type === 'shaken') burst(x, middle + (marked?.direction ? LANE : -LANE), 8, C.p!, 40);
+			if (h.type === 'boarded') { flash.set(h.train, 0.45); burst(x, middle, 4, C.P!); }
+			if (h.type === 'turned') turns.push({ x, left: 0.6 });
+			if (h.type === 'dried') burst(x, middle, 4, C.G!, 10);
 		}
 		block('#06222a', 0, 0, box.width, box.height);
+		/** Where the sign's post comes down to her station, around a corner if the sign's off to one side. */
+		if (sign) { const x = place(here, 0), under = Math.min(post.right - 4, Math.max(post.left + 4, x)); block('#2b3a3a', under - 1, post.bottom - 1, 2, 5); block('#2b3a3a', Math.min(under, x) - 1, post.bottom + 3, Math.abs(under - x) + 2, 2); block('#2b3a3a', x - 1, post.bottom + 3, 2, middle - 26 - post.bottom); }
+		const ends = off ? 0.5 : edge(state, lamps);
 		for (let i = 0; i < count; i++) {
-			const x = place(i, 0), out = off || state.dark[i]! > 0, hot = state.hot[i]!, w = place(i + 1, 0) - x;
-			block(out ? '#081418' : '#123540', x + 1, middle - 24, w - 2, 48);
-			for (const y of [-LANE, LANE]) for (const r of [-3, 3]) block(out ? '#14292f' : C.G!, x + 1, middle + y + r, w - 2, 1);
-			// The third rail, down the middle.
-			block(out ? '#1d3f49' : C.a!, x + 1, middle, w - 2, 1);
-			if (!out) block(C.A!, x + 1, middle + 1, w - 2, 1);
-			// Its switch. The lamp's amber when it's ready, and fills back up while it cools.
-			const cx = Math.round(x + w / 2), ready = !hot && !off && fuses >= 1;
+			const x = place(i, 0), out = off || state.dark[i]! > 0, w = place(i + 1, 0) - x;
+			block(out ? '#030d11' : (flash.get('chain') ?? 0) > 0 && !calm ? '#1d4a57' : '#0d3039', x + 1, middle - 22, w - 2, 44);
+			for (const y of [-LANE, LANE]) for (const r of [-3, 3]) block(out ? '#10242a' : '#3b5a62', x + 1, middle + y + r, w - 2, 1);
+			// The third rail, thicker where there's no getting out of the dark in time.
+			block(out ? '#1d3f49' : C.A!, x + 1, middle, w - 2, 1);
+			block(out ? '#2a5561' : C.Y!, x + w * ends, middle, w * (1 - 2 * ends), 2);
+			// Nothing gets in while it's dark.
+			if (out && !off) for (const e of [x + 2, x + w - 4]) for (let y = -20; y < 20; y += 6) block('#7fa8b0', e, middle + y, 2, 3);
+		}
+		// The way the train she's looking after still has to go, and its flag. With two to pick from, both of them.
+		const ways: (Job & { dim?: boolean })[] = job ? [job] : state.roads;
+		for (const j of ways) {
+			const l = lamps.find((l) => l.id === j.train);
+			if (!l) continue;
+			const y = lane(l), end = j.last ? here : j.to, a = train(l), b = place(end, 0), step = l.direction ? 1 : -1, from = Math.min(a, b), far = Math.abs(b - a);
+			if ((b - a) * step > 0) { block(WAY, from, y - 4, far, 9); for (let x = a + 14 * step + ((calm ? 0 : t * 14) % 8) * step; (b - x) * step > 3; x += 8 * step) for (let k = 0; k < 3; k++) { block(JOB, x + k * step, y - 2 + k, 1, 1); block(JOB, x + k * step, y + 2 - k, 1, 1); } }
+		}
+		for (const [i, s] of stations.entries()) { const x = place(i, 0), mark = i === here; block(C.k!, x - 2, middle - 23, 4, 46); block(mark ? C.a! : lit.has(s.id) ? C.w! : C.G!, x - 1, middle - (mark ? 26 : 22), 2, mark ? 50 : 44); if (mark) block(C.a!, x - 4, middle - 28, 8, 3); }
+		for (const j of ways) { const end = j.last ? here : j.to, b = place(end, 0), side = end === count ? 11 : 0, wave = beat ? 1 : 0; block(C.k!, b - 2, middle - 35, 4, 14); block(C.w!, b - 1, middle - 34, 2, 13); block(C.k!, b - side, middle - 35, 11, 9); block(JOB, b + 1 - side, middle - 34, 9, 7); block(C.k!, b + (side ? -10 : 7), middle - 32 + wave, 3, 3); }
+		// Home, by the same kettle as on the sign and the map.
+		if (house >= 0 && house !== here && !asked) KETTLE.forEach((row, y) => [...row].forEach((c, x) => { if (C[c]) block(C[c], place(house, 0) - Math.floor(row.length / 2) + x, middle + 23 + y, 1, 1); }));
+
+		// Those on the sign that haven't set out are side by side on a siding under the end of the line, out of the way of one that has.
+		const yard = lamps.filter((l) => l.parked).sort((a, b) => (number.get(a.id) ?? 9) - (number.get(b.id) ?? 9)), queue = (l: Lamp) => yard.filter((o) => o.direction === l.direction).indexOf(l) * 11 + ((l.direction ? 0 : count) === house ? 19 : 6);
+		for (const l of yard) for (const r of [-3, 3]) block('#3b5a62', place(l.direction ? 0 : count, 0) + (l.direction ? 0 : -queue(l) - 6), middle + 28 + r, queue(l) + 6, 1);
+		for (const l of lamps.toSorted((a, b) => +ways.some((j) => j.train === a.id) - +ways.some((j) => j.train === b.id) || +!!number.get(a.id) - +!!number.get(b.id))) {
+			const x = Math.round(l.parked ? place(l.direction ? 0 : count, 0) + (l.direction ? 1 : -1) * queue(l) : train(l)), y = l.parked ? middle + 28 : lane(l), its = ways.some((j) => j.train === l.id), n = number.get(l.id), a = state.trains[l.id], out = off || state.dark[l.on]! > 0, way = l.direction ? 1 : -1, long = its ? body : l.parked ? 4 : n ? body - 2 : 5, hit = (flash.get(l.id) ?? 0) > 0;
+			if (its) block(hit ? C.P! : JOB, x - long - 2, y - 7, long * 2 + 4, 14);
+			block(C.k!, x - long - 1, y - 5, long * 2 + 2, 10);
+			block(its ? C.w! : n ? '#5d767b' : '#29464e', x - long, y - 4, long * 2, 8);
+			if (its || (n && !l.parked)) block(hit ? C.P! : its ? JOB : '#8aa3a8', x + way * long - (way > 0 ? 0 : 2), y - 2, 2, 4);
+			if (its) for (const w of n ? [-body + 2, body - 4] : [-body + 2, -2, body - 4]) block(out ? C.k! : C.u!, x + w, y - 2, 3, 3);
+			// The number it has on the sign.
+			if (n) { block(C.k!, x - 4, y - 5, 9, 11); block(its ? JOB : l.parked ? C.Y! : C.a!, x - 3, y - 4, 7, 9); digits(n, C.k!, x - 1, y - 2); }
+			// What's aboard, along the side away from the rail.
+			if (its && a) for (let i = 0; i < Math.max(a.now, a.was); i++) { const bx = x - body + 1 + i * 6, by = l.direction ? y + 8 : y - 13; block(C.k!, bx - 1, by - 1, 7, 7); block(i < a.now ? C.P! : '#1d3f49', bx, by - (i < a.now && beat && i % 2 ? 1 : 0), 5, 5); if (i < a.now) block(C.k!, bx + 1, by + 1, 1, 1); if (i < a.now) block(C.k!, bx + 3, by + 1, 1, 1); }
+		}
+		for (const [id, left] of flash) flash.set(id, left - dt);
+		if ((ended -= dt) <= 0) over = null;
+		const near = (c: Crawler) => { const l = lamps.find((l) => l.id === job?.train); return !l || c.on + c.at <= l.on + l.at ? 1 : -1; };
+		for (const c of state.growth) {
+			const kind = does(c), out = off || state.dark[c.on]! > 0, sheet = wardrobe.of(c.kind, wears[c.kind]), { frames } = sheet.sheet, walks = 1 + (Math.floor(t * 7 + c.id) % (frames.move4 ? 4 : 2)), toward = near(c), left = (c.back > 0 ? -toward : toward) < 0, x = Math.round(place(c.on, c.at));
+			const name = c.asleep > 0 ? (frames.asleep ? 'asleep' : 'move1') : c.dart > 0 ? 'rush1' : c.starved > 0 ? 'hurt' : kind === 'dart' || (kind === 'straddle' && c.node !== null) ? 'poised' : `move${walks}`, s = sprites.growth(sheet, frames[name] ? name : 'move1', left, c.asleep > 0 || out ? 'dim' : 'plain');
+			// Something's coming up here, and the marks close in until it has.
+			if (c.asleep > 0) { const d = 5 + Math.round(Math.min(1, c.asleep / RULES.nap) * 9); for (const s of [-1, 1]) { block(C.P!, x + s * d, middle - 5, 1, 11); block(C.P!, x + s * (d - 1), middle - 5, 1, 1); block(C.P!, x + s * (d - 1), middle + 5, 1, 1); } }
+			// The way an eel's going to go, and how far, if its stretch goes dark.
+			if (kind === 'dart' && !c.asleep && !c.dart) { const far = board.board.kinds[c.kind]!.does as { far: number; lasts: number }, end = x + toward * far.far * wide; for (let i = 10; i < Math.abs(end - x) - 3; i += 5) block(C.T!, x + toward * i, middle - 6, 3, 1); for (let k = 0; k < 4; k++) { block(C.T!, end - toward * k, middle - 6 - k, 1, 1); block(C.T!, end - toward * k, middle - 6 + k, 1, 1); } block(C.k!, x - 9, middle + 8, 18, 3); block(C.T!, x - 8, middle + 9, 16 * (1 - c.age / far.lasts), 1); }
+			// The big one takes current from both sides, for as long as there is any.
+			if (kind === 'straddle' && c.node !== null && !c.asleep) for (const [i, way] of [[c.node - 1, -1], [c.node, 1]] as const) if (i >= 0 && i < count && !state.dark[i]) for (let j = 0; j < 4; j++) block(j % 2 === beat ? C.y! : C.a!, x + way * (8 + j * 3), middle - 1 - (j % 2), 2, 2);
+			g.drawImage(s.image, x + s.x, middle + 5 + s.y - (kind === 'straddle' && c.node !== null ? -2 : 0));
+		}
+		turns = turns.filter((c) => (c.left -= dt) > 0);
+		for (const { x, left } of turns) { block(C.k!, x - 2, middle - 18 - (0.6 - left) * 8, 4, 10); block(C.w!, x - 1, middle - 17 - (0.6 - left) * 8, 2, 5); block(C.w!, x - 1, middle - 11 - (0.6 - left) * 8, 2, 2); }
+		arcs = arcs.filter((a) => (a.left -= dt) > 0);
+		for (const { from: [ax, ay], to: [bx, by] } of arcs) { const n = Math.max(3, Math.round(Math.hypot(bx - ax, by - ay) / 4)); for (let i = 0; i <= n; i++) block(i % 2 ? C.w! : C.y!, ax + ((bx - ax) * i) / n, ay + ((by - ay) * i) / n - 4 + ((i * 5 + Math.floor(t * 30)) % 7) - 3, 3, 2); }
+		bits = bits.filter((b) => (b.left -= dt) > 0);
+		for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 120 * dt; block(b.color, b.x, b.y, 2, 2); }
+		counts = counts.filter((c) => (c.left -= dt) > 0);
+		for (const { x, n, left } of counts) { const big = Math.min(4, 1 + Math.ceil(n / 2)), y = middle - 14 - big * 3 - (1.1 - left) * 10, a = x - String(n).length * 2 * big; digits(n, C.k!, a + 1, y + 1, big); digits(n, n >= RULES.free ? C.w! : C.y!, a, y, big); }
+
+		/** What she'd best do first, until she's done it: cut under the first handful, and then shut the way in front of one with more behind it. */
+		const awake = state.growth.filter((c) => !c.asleep && !does(c) && !c.back), hint = !job || state.dark.some((d) => d > 0) ? -1 : !state.jobs && !state.row && !state.hot.some(Boolean) ? state.growth.map((c) => c.on).sort((a, b) => state.growth.filter((c) => c.on === b).length - state.growth.filter((c) => c.on === a).length)[0] ?? -1 : !state.turned && state.jobs < 4 ? awake.map((c) => ({ on: c.on + near(c), to: near(c) > 0 ? 1 - c.at : c.at })).find(({ on, to }) => to < 0.3 && !state.hot[on] && !state.growth.some((o) => o.on === on))?.on ?? -1 : -1;
+		if (!asked) for (let i = 0; i < count; i++) {
+			// Its switch. The lamp's amber when it's ready, and fills back up while it cools. Shutting an empty stretch doesn't take a cut.
+			const x = place(i, 0), w = place(i + 1, 0) - x, cx = Math.round(x + w / 2), out = off || state.dark[i]! > 0, hot = state.hot[i]!, holds = state.growth.some((c) => (c.node === null ? c.on === i : board.line[i]!.includes(c.node))), ready = !hot && !off && (state.fuses >= 1 || !holds);
+			if (hint === i && Math.floor(t * 3) % 2) block(C.y!, cx - 10, low - 17, 20, 28);
 			block(C.k!, cx - 8, low - 15, 16, 22);
 			block(ready ? C.Q! : C.j!, cx - 7, low - 14, 14, 20);
 			block(C.k!, cx - 2, low - 11, 4, 14);
 			block(ready ? C.w! : C.G!, cx - 4, out ? low - 2 : low - 11, 8, 4);
-			if (hot && !off) { const part = 1 - hot / (RULES.dark + RULES.cool); block(C.k!, cx - 7, low + 8, 14, 2); block(C.o!, cx - 7, low + 8, 14 * part, 2); } else if (!off) block(C.a!, cx - 7, low + 8, 14, 2);
-			if (keys && at === i) { for (const [a, b, c, d] of [[x, middle - 26, w, 1], [x, middle + 25, w, 1], [x, middle - 26, 1, 52], [x + w - 1, middle - 26, 1, 52]] as const) block(C.w!, a, b, c, d); block(C.w!, cx - 9, low - 17, 18, 1); }
+			if (hot && !off) { const part = 1 - Math.min(1, hot / (RULES.dark + RULES.cool)); block(C.k!, cx - 7, low + 8, 14, 2); block(C.o!, cx - 7, low + 8, 14 * part, 2); } else if (!off) block(C.a!, cx - 7, low + 8, 14, 2);
+			if (keys && at === i) { for (const [a, b, c, d] of [[x, middle - 24, w, 1], [x, middle + 23, w, 1], [x, middle - 24, 1, 48], [x + w - 1, middle - 24, 1, 48]] as const) block(C.w!, a, b, c, d); block(C.w!, cx - 9, low - 17, 18, 1); }
 		}
-		for (const [i, s] of stations.entries()) { const x = place(i, 0), mark = i === here; block(C.k!, x - 2, middle - 25, 4, 50); block(mark ? ((flash.get('here') ?? 0) > 0 ? C.P! : C.y!) : lit.has(s.id) ? C.w! : C.G!, x - 1, middle - (mark ? 28 : 24), 2, mark ? 56 : 48); if (mark) block(C.y!, x - 4, middle - 31, 8, 4); }
-		// Home, by the same kettle as on the sign and the map.
-		if (house >= 0) KETTLE.forEach((row, y) => [...row].forEach((c, x) => { if (C[c]) block(C[c], place(house, 0) - Math.floor(row.length / 2) + x, middle + 27 + y, 1, 1); }));
-		for (const l of lamps) {
-			const x = Math.round(place(l.on, l.at)), y = lane(l), its = l.id === mine, t = state.trains[l.id], out = off || state.dark[l.on]! > 0, way = l.direction ? 1 : -1, long = its ? 11 : 8, hit = (flash.get(l.id) ?? 0) > 0;
-			if (t?.pull && !out) for (let i = 0; i < 4; i++) block(C.y!, x - 9 + ((i * 5 + beat * 3) % 18), middle + (l.direction ? 3 : -4) + (i % 2), 1, 2);
-			block(C.k!, x - long - 1, y - 5, long * 2 + 2, 10);
-			block(l.parked ? '#1d3f49' : its ? C.w! : '#6d868b', x - long, y - 4, long * 2, 8);
-			if (its) block(C.u!, x - long, y + 2, long * 2, 2);
-			block(hit ? C.P! : its ? C.w! : '#6d868b', x + way * long - (way > 0 ? 0 : 2), y - 2, 2, 4);
-			for (let i = 0; i < (its ? 4 : 3); i++) block(out ? C.k! : C.a!, x - long + 2 + i * 5, y - 2, 3, 2);
-			// What's aboard, along the side away from the rail.
-			if (l.row && t) for (let i = 0; i < FULL; i++) { const bx = x - 11 + i * 4, by = l.direction ? y + 7 : y - 10; block(i < t.now ? (its ? C.P! : C.p!) : its ? '#1d3f49' : '#0000', bx, by - (i < t.now && beat && i % 2 ? 1 : 0), 3, 3); }
-		}
-		for (const [id, left] of flash) flash.set(id, left - dt);
-		for (const c of state.growth) {
-			const x = Math.round(place(c.on, c.at)), y = middle, still = off || c.asleep > 0, weak = c.starved > 0;
-			if (still) { block(C.d!, x - 2, y - 2, 5, 4); block(C.p!, x - 1, y - 1, 3, 2); continue; }
-			block(C.k!, x - 4, y - 4, 9, 8);
-			block(weak && beat ? C.h! : C.P!, x - 3, y - 3 + (weak ? 1 : 0), 7, weak ? 4 : 6);
-			block(C.d!, x - 3, y + 3, 1, 1 + beat); block(C.d!, x, y + 3, 1, 2 - beat); block(C.d!, x + 3, y + 3, 1, 1 + beat);
-			block(C.k!, x - 1, y - 1, 1, 2); block(C.k!, x + 2, y - 1, 1, 2);
-		}
-		bits = bits.filter((b) => (b.left -= dt) > 0);
-		for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 120 * dt; block(b.color, b.x, b.y, 2, 2); }
-		const n = Math.floor(state.fuses * 8) / 8;
-		if (n !== fuses) fuses = n;
+		// The cuts she has left, as switches that are up. One on its way back climbs until it is.
+		for (let n = 0; n < RULES.most; n++) { const part = Math.min(1, Math.max(0, state.fuses - n)), up = part >= 1, none = (flash.get('spent') ?? 0) > 0, [x, y] = slot(n); block(none ? C.P! : (flash.get('back') ?? 0) > 0 && up ? C.y! : C.k!, x, y, 9, 13); block(up ? C.Q! : '#12333d', x + 1, y + 1, 7, 11); block(C.k!, x + 3, y + 2, 3, 9); block(up ? C.w! : part ? C.o! : C.G!, x + 2, y + 9 - Math.floor(part * 7), 5, 2); }
+
+		if (Math.floor(state.fuses) !== fuses) fuses = Math.floor(state.fuses);
 		if (state.dark.some((d, i) => d > 0 !== !!dark[i])) dark = state.dark.map((d) => d > 0);
+		// Hers says the same as the sign, though the board's put away a little sooner.
+		const left = job ? Math.max(0, Math.ceil((job.last && game.awaited.find((a) => a.mine)?.left) || job.left)) : 0, now = job && { n: number.get(job.train) ?? 0, to: job.last ? here : job.to, left, last: job.last };
+		if (!now ? goal : goal?.to !== now.to || goal.left !== left || goal.n !== now.n) goal = now;
+		if (state.roads.length !== roads.length || state.roads.some((j, i) => Math.ceil(j.left) !== roads[i]!.left)) roads = state.roads.map((j) => ({ n: number.get(j.train) ?? 0, to: j.to, left: Math.ceil(j.left), worth: j.worth }));
 	}
 
 	onMount(() => {
 		const g = canvas.getContext('2d')!, fit = () => {
-			const s = getComputedStyle(page), px = (v: string) => parseFloat(v) || 0, em = px(s.fontSize), left = px(s.paddingLeft) + 14, right = px(s.paddingRight) + 14, top = px(s.paddingTop) + 58 + em * 1.6, bottom = px(s.paddingBottom) + 6;
-			const width = Math.ceil(page.clientWidth / dot), height = Math.ceil(page.clientHeight / dot);
-			box = { x: Math.round(left / dot), y: Math.round(top / dot), w: Math.floor((page.clientWidth - left - right) / dot), h: Math.floor((page.clientHeight - top - bottom) / dot), width, height };
+			const s = getComputedStyle(page), px = (v: string) => parseFloat(v) || 0, em = px(s.fontSize), left = px(s.paddingLeft) + 14, right = px(s.paddingRight) + 14, top = Math.max(px(s.paddingTop) + 72, sign ? spot(sign).bottom * dot : 0) + em * 1.1, bottom = px(s.paddingBottom) + 6;
+			const width = Math.ceil(page.clientWidth / dot), height = Math.ceil(page.clientHeight / dot), h = Math.floor((page.clientHeight - top - bottom) / dot);
+			// Whatever's left over goes above it and between it and the switches.
+			box = { x: Math.round(left / dot), y: Math.round(top / dot) + Math.max(0, Math.floor((h - 84) / 2)), w: Math.floor((page.clientWidth - left - right) / dot), h: h - Math.max(0, Math.floor((h - 84) / 2)), width, height };
 			Object.assign(canvas, { width, height });
+			g.imageSmoothingEnabled = false;
 		};
 		const looks = new ResizeObserver(fit);
 		looks.observe(page);
@@ -110,57 +187,94 @@
 		frame = requestAnimationFrame(go);
 		return () => { looks.disconnect(); cancelAnimationFrame(frame); };
 	});
-	/** Only the ends and where she is have room for their names. */
-	const names = $derived([0, count].filter((i) => Math.abs(i - here) > 1).concat(here).map((i) => ({ i, name: stations[i]!.name, x: (box.x + i * wide) * dot, side: i === 0 ? 'start' : i === count ? 'end' : 'middle' })));
+	const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+	/** About how much room there is between two names, in the page's pixels. */
+	const flags = $derived(goal ? [goal.to] : roads.map((r) => r.to));
+	const long = (i: number) => stations[i]!.name.length * 6.5, from = (i: number) => (box.x + i * wide) * dot - (i === 0 ? 0 : i === count ? 1 : 0.5) * long(i), apart = (i: number, j: number) => Math.max(from(i) - from(j) - long(j), from(j) - from(i) - long(i));
+	/** Where the marked train's going, and then the ends of the line, if there's room for them beside it. Where she is, is on the sign. */
+	const names = $derived([...flags, 0, count].reduce<number[]>((all, i) => (all.some((j) => apart(i, j) < 8) || (i === here && !flags.includes(i)) ? all : [...all, i]), []).map((i) => ({ i, name: stations[i]!.name, x: (box.x + i * wide) * dot, side: i === 0 ? 'start' : i === count ? 'end' : 'middle' })));
 </script>
 
 <div class="page" bind:this={page}>
 	<canvas bind:this={canvas} style:width="{box.width * dot}px" style:height="{box.height * dot}px"></canvas>
-	{#each names as { i, name, x, side } (i)}<span class={['name', side, i === here && 'here']} style:left="{x}px" style:bottom="calc(100% - {(middle - 33) * dot}px)">{name}</span>{/each}
-	{#each { length: count }, i}
-		<button class="stretch" aria-label="{stations[i]!.name} to {stations[i + 1]!.name}{dark[i] ? ', dark' : ''}" tabindex="-1" style:left="{(box.x + i * wide) * dot}px" style:width="{wide * dot}px" style:top="{(middle - 30) * dot}px" onpointerdown={(e) => { e.preventDefault(); keys = false; at = i; press(i); }} onclick={(e) => { if (!e.detail) press(i); }}></button>
-	{/each}
-	<div class="top">
+	{#each names as { i, name, x, side } (i)}<span class={['name', side, flags.includes(i) && 'goal']} style:left="{x}px" style:bottom="calc(100% - {(middle - (flags.includes(i) ? 36 : 26)) * dot}px)">{name}</span>{/each}
+	{#if !asked}{#each { length: count }, i}
+		<button class="stretch" aria-label="{stations[i]!.name} to {stations[i + 1]!.name}{dark[i] ? ', dark' : ''}" tabindex="-1" style:left="{(box.x + i * wide) * dot}px" style:width="{wide * dot}px" style:top="{(middle - 26) * dot}px" onpointerdown={(e) => { e.preventDefault(); keys = false; at = i; press(i); }} onclick={(e) => { if (!e.detail) press(i); }}></button>
+	{/each}{/if}
+	<div class={['top', here * 2 > count && 'turned']}>
 		<button class="close" onclick={() => game.putDown()}>Close</button>
-		{#if game.closed}<p class="train shut">Last train gone.{game.first ? ` First train ${game.first}` : ''}</p>{/if}
-		{#each game.awaited.toSorted((a, b) => a.direction - b.direction) as a (a.direction)}
-			<button class={['train', a.mine && 'mine', a.mine && game.warned && 'soon']} aria-pressed={a.mine} onclick={() => game.awaits(a.service)}>
-				<b class="to"><i class={{ way: true, right: a.direction }}></i>{a.to}{#if a.homeward}<Dots rows={KETTLE} label="Toward home" />{/if}</b><span>{a.when}</span>
-				<small class="got">{a.prize?.says ?? ' '}</small><small class="aboard" aria-label="{a.aboard} aboard">{#each { length: FULL }, n}<i class={{ on: n < a.aboard }}></i>{/each}</small>
-			</button>
-		{/each}
-		{#if !game.closed}<div class="fuses" aria-label="{Math.floor(fuses)} ready">{#each { length: RULES.most }, n}<i><b style:height="{Math.min(1, Math.max(0, fuses - n)) * 100}%" class={{ whole: fuses >= n + 1 }}></b></i>{/each}</div>{/if}
+		<div class="sign" bind:this={sign}>
+			<p class="where"><b>{stations[here]!.name}</b><span>{game.source}</span></p>
+			{#if game.closed}<p>Last train gone.{game.first ? ` First train ${game.first}` : ''}</p>{/if}
+			{#each game.awaited as a (a.service)}
+				<button class={['train', a.mine && 'mine', a.mine && game.warned && 'soon']} aria-pressed={a.mine} onclick={() => game.awaits(a.service)}><i class={['n', goal?.n === a.n && 'now']}>{a.n}</i><span class="to"><i class={{ way: true, right: a.direction }}></i>{a.to}{#if a.homeward}<Dots rows={KETTLE.slice(0, 11)} label="Toward home" />{/if}</span><span>{a.when}</span><small class={{ all: a.prize }}>{(a.prize ?? a.worth)?.mark}</small></button>
+			{/each}
+		</div>
+		<div class={['job', over, !goal && !over && !asked && 'none']}>
+			{#if goal}
+				<p>{#if goal.last}Keep your train clean to{:else if goal.n}Keep train {goal.n} clean to{:else}Keep the green train clean to{/if}</p>
+				<p class="big"><b>{stations[goal.to]!.name}</b><span>{clock(goal.left)}</span></p>
+			{:else if over}<p class="big"><b>{over === 'kept' ? 'Clean' : 'Not clean'}</b></p>{#if game.news}<p>{game.news}</p>{/if}
+			{:else if asked}<p class="big"><b>Pick one</b></p>{/if}
+		</div>
+		<div class="right">
+			<div class="fuses" bind:this={slots} role="img" aria-label="{fuses} of {RULES.most} ready" style:width="{RULES.most * LEFT * dot}px" style:height="{13 * dot}px"></div>
+			<p class={['row', over]}><b>{game.clean.now}</b> in a row</p>
+			{#if game.clean.best}<p class="row">Best {game.clean.best}</p>{/if}
+		</div>
 	</div>
-	{#if game.source && !game.closed}<p class="source">{game.source}</p>{/if}
+	{#if asked}
+		<div class="picks">{#each game.choices as c, i (c.name)}<button class={['pick', keys && which === i && 'at']} onclick={() => take(i)}><b>{c.name}</b><span>{c.text}</span></button>{:else}{#each roads as r, i (i)}<button class={['pick', keys && which === i && 'at']} onclick={() => take(i)}><b class="road">{r.n ? `Train ${r.n} to ` : 'Train to '}{stations[r.to]!.name}<i>{clock(r.left)}</i></b><span>{r.worth > 1 ? `More growth. Counts as ${r.worth}.` : 'Counts as 1.'}</span></button>{/each}{/each}</div>
+	{/if}
 </div>
 
 <style>
 	.page{position:absolute;inset:0;overflow:hidden;background:#06222a;padding:var(--top) var(--right) var(--bottom) var(--left);touch-action:none}
 	canvas{position:absolute;left:0;top:0;image-rendering:pixelated}
 	.stretch{position:absolute;bottom:0;touch-action:none}
-	.top{position:absolute;left:calc(var(--left) + 8px);right:calc(var(--right) + 8px);top:calc(var(--top) + 8px);display:flex;gap:8px;align-items:stretch;height:48px}
-	.close{background:#174854;box-shadow:inset 0 -3px 0 #0a2a32;padding:0 .9em;font-weight:700}
-	.train{display:grid;grid-template-columns:auto auto;align-content:center;justify-content:space-between;column-gap:.9em;flex:1;max-width:17em;padding:0 .7em;background:#0b0d0c;border:3px solid #2b3a3a;color:var(--amber);text-align:left;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;opacity:.62}
-	.train>span{text-align:right}
-	.to{display:flex;align-items:center;gap:.4em}
-	.way{width:.45em;height:.75em;background:currentColor;clip-path:polygon(100% 0,100% 100%,0 50%)}
+	.top{position:absolute;left:calc(var(--left) + 8px);right:calc(var(--right) + 8px);top:calc(var(--top) + 5px);display:flex;gap:9px;align-items:flex-start}
+	.close{background:#174854;box-shadow:inset 0 -3px 0 #0a2a32;padding:0 .6em;font-weight:700;height:44px;flex:none}
+	.sign{flex:none;width:15.2em;background:#0b0d0c;border:2px solid #2b3a3a;padding:1px 4px 2px;color:var(--amber);font-size:max(13px,.9em);line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+	.where{display:flex;justify-content:space-between;align-items:baseline;gap:.6em}
+	.where b{font-weight:700}
+	.where span{color:#8a9a94;font-size:max(11px,.82em);font-weight:500}
+	.train{display:grid;grid-template-columns:auto 1fr auto 2.6em;gap:0 .45em;align-items:center;width:100%;text-align:left;color:#c08a35;line-height:16px;touch-action:manipulation}
+	.n{font-style:normal;font-weight:700;font-size:12px;line-height:14px;width:13px;text-align:center;background:var(--amber);color:var(--ink)}
+	.n.now{background:#5fe08c}
+	.to{display:flex;align-items:center;gap:.35em}
+	.way{flex:none;width:.45em;height:.7em;background:currentColor;clip-path:polygon(100% 0,100% 100%,0 50%)}
 	.way.right{clip-path:polygon(0 0,100% 50%,0 100%)}
-	.mine{opacity:1;border-color:var(--amber)}
-	.shut{display:block;max-width:none;flex:none;align-self:center;line-height:2.2;opacity:1}
+	.train small{font-size:max(11px,.8em);text-align:right;color:#6e7b77}
+	.train .all{color:var(--tile)}
+	.mine{color:#ffd58a;background:#2a2413}
 	.soon{animation:soon 1s steps(2,jump-none) infinite}
 	@keyframes soon{to{background:var(--amber);color:var(--ink)}}
-	.got{color:var(--tile);font-size:max(11px,.78em)}
-	.aboard{display:flex;gap:2px;justify-content:flex-end;align-items:center}
-	.aboard i{width:7px;height:7px;background:#2b3a3a}
-	.aboard .on{background:var(--coral)}
-	.fuses{display:flex;gap:4px;margin-left:auto;align-items:center}
-	.fuses i{position:relative;width:13px;height:30px;background:var(--ink);border:2px solid #2a5561}
-	.fuses b{position:absolute;inset:auto 0 0;background:#6e5a2c}
-	.fuses .whole{background:var(--amber)}
-	.source{position:absolute;right:calc(var(--right) + 8px);top:calc(var(--top) + 58px);color:#8a9a94;font-size:max(12px,.85em);line-height:1.3}
-	.name{position:absolute;font-weight:600;line-height:1;white-space:nowrap;color:#8fb3b0;font-size:max(12px,.85em)}
+	.job{flex:1;min-height:44px;border-left:5px solid #5fe08c;padding:0 0 0 .55em;line-height:1.2;color:#bfe9cd}
+	.job p{white-space:nowrap}
+	.job .big{display:flex;gap:.5em;align-items:baseline;font-size:1.2em;color:#5fe08c;font-variant-numeric:tabular-nums;white-space:normal;line-height:1.05}
+	.big span{font-weight:700;color:var(--tile)}
+	.none{border-color:transparent}
+	.missed{border-color:var(--coral)}
+	.missed .big{color:var(--coral)}
+	.right{flex:none;text-align:right;line-height:1.15}
+	.fuses{margin-left:auto}
+	.row{color:#8fb3b0;font-size:max(12px,.85em);white-space:nowrap}
+	.row b{color:var(--tile)}
+	.row.kept b{color:var(--ink);background:#5fe08c;padding:0 .35em}
+	.row.missed b{color:var(--ink);background:var(--coral);padding:0 .35em}
+	/* On the far half of the line the sign goes on that side too, to be over her station. */
+	.turned .job{order:1}
+	.turned .sign{order:2}
+	.turned .right{order:3}
+	.name{position:absolute;font-weight:600;line-height:1;white-space:nowrap;color:#6c908f;font-size:max(12px,.8em)}
 	.middle{transform:translateX(-50%)}
 	.end{transform:translateX(-100%)}
-	.here{color:#ffd23f;font-weight:700}
+	.goal{color:#5fe08c;font-weight:700;font-size:max(13px,.9em);background:#06222a;padding:0 .2em}
+	.picks{position:absolute;left:calc(var(--left) + 8px);right:calc(var(--right) + 8px);bottom:calc(var(--bottom) + 6px);display:flex;gap:10px;justify-content:center}
+	.pick{flex:1;max-width:19em;min-height:52px;padding:.35em .8em;background:#174854;box-shadow:inset 0 -3px 0 #0a2a32;display:grid;gap:.1em;text-align:left;align-content:center;line-height:1.2}
+	.pick b{color:var(--amber)}
+	.pick .road{color:#5fe08c;display:flex;justify-content:space-between}
+	.road i{font-style:normal;color:var(--tile);font-variant-numeric:tabular-nums}
+	.at{outline:3px solid var(--tile)}
 	@media (prefers-reduced-motion:reduce){.soon{animation:none;background:var(--amber);color:var(--ink)}}
 </style>

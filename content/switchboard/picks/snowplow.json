@@ -1,0 +1,8 @@
+{
+  "name": "Snowplow",
+  "text": "Other trains knock growth off the rail.",
+  "does": {
+    "do": "plow",
+    "every": 7
+  }
+}

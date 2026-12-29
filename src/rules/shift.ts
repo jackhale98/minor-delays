@@ -4,7 +4,7 @@ import { across, atGap, carsOf, loadsOf, nextCars, roomOf } from './cars.ts';
 import type { Build, FightContent, Standing, Use } from './content.ts';
 import { goIn, leaveRoom, open, openable, spot, through, toFind, toTake } from './beyond.ts';
 import { atPlatform, enter, overrun, rideLength, safe, step, trouble } from './fight.ts';
-import { isFind, leftIn, look } from './finds.ts';
+import { cargo, isFind, leftIn, look } from './finds.ts';
 import { bring, farOut, mix, nest } from './growth.ts';
 import { clamp, gift, wake } from './hits.ts';
 import { between, pick, random, settled } from './random.ts';
@@ -279,6 +279,8 @@ export class Shift {
 		const sits = this.content.shifts.loads[train.load]!.lit === 'sit' && this.#lights(train).length > 0;
 		return sits ? { less: 0, find: cleared >= 1 ? leftIn(this.content, train.service, train.load, 1).at(-1)! : null } : { less: Math.round(cleared * LESS * 20) / 20, find: null };
 	}
+	/** Something small that turned up while she was waiting, the same sort as what's lying about in the tunnels. */
+	earn(): void { this.run.found.push(look(this.content, this.run, cargo(this.content, null))); }
 	#ride(hops: Hops, cleared = 0): void {
 		this.run.beyond = null;
 		const { run, content } = this, { loads, sit } = content.shifts, load = loads[run.train!.load]!, stretch = this.#stretch, going = this.#going(run.train!.load);

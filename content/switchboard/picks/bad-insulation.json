@@ -1,0 +1,8 @@
+{
+  "name": "Bad insulation",
+  "text": "3 in one cut also clear the stretches beside it.",
+  "does": {
+    "do": "burst",
+    "of": 3
+  }
+}

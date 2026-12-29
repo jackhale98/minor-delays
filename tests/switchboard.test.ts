@@ -1,102 +1,291 @@
 import { describe, expect, test } from 'vitest';
-import { fightContent, lines } from '../src/content/index.ts';
-import { lamps, since, stretches } from '../src/play/switches.ts';
+import { PLAYERS, sit } from '../src/bots/switchboard.ts';
+import { contentProblems, fightContent, lines } from '../src/content/index.ts';
+import { boardFor, switchboards } from '../src/content/switchboard.ts';
+import { load } from '../src/play/save.ts';
+import { lamps, since, soonest, stretches, Switches } from '../src/play/switches.ts';
 import { leftIn } from '../src/rules/finds.ts';
 import { STEP } from '../src/rules/fight.ts';
-import { begin, cleared, type Hand, type Light, RULES, step, type Stretch, type Switchboard } from '../src/rules/switchboard.ts';
+import { begin, type Board, type Clack, cleared, type Crawler, hard, type Hand, type Knack, type Light, putAway, RULES, step, type Stretch, type Switchboard } from '../src/rules/switchboard.ts';
 import { dots } from '../src/play/railway.ts';
 import { board } from '../src/trains/board.ts';
 import { readTrips } from '../src/trains/mbta.ts';
 import { board as onto, f, HOME, start, stations } from './rules.ts';
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
 
+const { growth, picks } = switchboards;
 /** Five stations in a row, and one with a branch at its third station. */
-const ROW: Stretch[] = [[0, 1], [1, 2], [2, 3], [3, 4]], FORK: Stretch[] = [...ROW, [2, 5], [5, 6]];
-const train = (on: number, at = 0.5, more: Partial<Light> = {}): Light => ({ id: 'hers', on, at, load: 3, coming: true, ...more });
-/** Plays on for some seconds, and collects everything that happened. `cut` is asked ten times a second. */
-function play(s: Switchboard, line: Stretch[], hand: Partial<Hand>, seconds: number, cut: (s: Switchboard) => number | undefined = () => undefined) {
-	const all = [];
-	for (let i = 0; i < seconds / STEP; i++) { step(s, line, { here: 0, mine: 'hers', lights: [train(2)], since: line.map(() => 4), ...hand, cut: i % 6 ? undefined : cut(s) }, STEP); all.push(...s.happened); }
+const ROW: Stretch[] = [[0, 1], [1, 2], [2, 3], [3, 4]], FORK: Stretch[] = [...ROW, [2, 5], [5, 6]], { dark, starve } = RULES;
+const plain = { speed: 1, counts: 1, share: 1 }, knack = (does: Knack) => ({ name: '', text: '', does });
+const BOARD: Board = {
+	order: ['plain'], kinds: { plain, darts: { ...plain, does: { do: 'dart', far: 1.1, lasts: 8 } }, big: { ...plain, counts: 2, speed: 3, does: { do: 'straddle', stands: 5 } } },
+	picks: { tie: knack({ do: 'tie' }), roll: knack({ do: 'roll', lasts: 3 }), burst: knack({ do: 'burst', of: 3 }), cool: knack({ do: 'cool', of: 3 }), follow: knack({ do: 'follow', near: 0.3 }), plow: knack({ do: 'plow', every: 4 }) }
+};
+/** One that's nearly in, so nothing new comes up. */
+const train = (on: number, at = 0.5, more: Partial<Light> = {}): Light => ({ id: 'one', on, at, load: 0, next: [{ to: on, left: 3 }], ...more });
+/** Plays on for some seconds, and collects everything that happened. `cut` is asked at every step. */
+function play(s: Switchboard, line: Stretch[], hand: Partial<Hand>, seconds: number, cut: (s: Switchboard) => number | undefined = () => undefined, on = BOARD) {
+	const all: Clack[] = [];
+	for (let i = 0; i < seconds / STEP; i++) { step(s, line, on, { mine: null, lights: [train(0)], since: line.map(() => 4), ...hand, cut: cut(s) }, STEP); all.push(...s.happened); }
 	return all;
 }
-/** One growth, wide awake, and nothing else coming up. */
-const lone = (line: Stretch[], on: number, at: number) => { const s = begin(1, line.length); s.time = 1; s.next = 1e6; s.growth = [{ id: 1, on, at, asleep: 0, starved: 0 }]; return s; };
+const types = (all: Clack[]) => all.map((h) => h.type), once = (on: number) => { let done = false; return () => { if (done) return undefined; done = true; return on; }; };
+/** A train marked, some growth wide awake, and nothing else coming up. */
+function lone(line: Stretch[], to: Light, all: Partial<Crawler>[]) {
+	const s = begin(1, line.length);
+	s.job = { train: to.id, to: to.next[0]!.to, left: 100, whole: 100, last: false, worth: 1 };
+	s.next = 1e6; s.jobs = 2; s.met = Object.keys(BOARD.kinds); s.time = 1;
+	s.growth = all.map((g, i) => ({ id: i + 1, kind: 'plain', on: 0, at: 0.5, asleep: 0, starved: 0, age: 0, dart: 0, back: 0, node: null, ...g }));
+	return s;
+}
 
 describe('the switchboard', () => {
 	test('the same start, trains and cuts always play out the same way', () => {
-		const go = (seed: number) => { const s = begin(seed, ROW.length); play(s, ROW, {}, 40, ({ time }) => Math.floor(time) % ROW.length); return s; };
+		const go = (seed: number) => { const s = begin(seed, ROW.length); play(s, ROW, { lights: [train(1, 0.5, { next: [{ to: 1, left: 60 }] })] }, 40, ({ time }) => Math.floor(time) % ROW.length); return s; };
 		expect(go(5)).toEqual(go(5));
 		expect(go(5)).not.toEqual(go(6));
 	});
-	test('left alone, growth gets to her platform and onto her train', () => {
-		const s = begin(3, ROW.length), all = play(s, ROW, {}, 60);
-		expect(all.some((h) => h.type === 'arrived')).toBe(true);
-		expect(s.trains.hers!.now).toBe(RULES.full);
-		expect(cleared(s.trains.hers)).toBe(0);
+	test('growth goes for the train that\'s marked, and gets on it', () => {
+		const lights = [train(3), train(0, 0.5, { id: 'other' })], s = lone(ROW, lights[0]!, [{ on: 1 }]), all = play(s, ROW, { lights }, 20);
+		expect(types(all)).toEqual(['boarded']);
+		expect([s.trains.one!.now, s.trains.other!.now]).toEqual([1, 0]);
 	});
-	test('growth starves where it\'s been dark long enough, and gets out if it\'s near the edge', () => {
-		const [middle, edge] = [0.5, 0.05].map((at) => { const s = lone(ROW, 2, at); play(s, ROW, { lights: [] }, RULES.dark, ({ time }) => (time < 1.1 ? 2 : undefined)); return s; });
+	test('it finds its way from a branch, and onto one', () => {
+		for (const [from, to, way] of [[5, 0, [5, 4, 1, 0]], [0, 5, [0, 1, 4, 5]]] as const) {
+			const s = lone(FORK, train(to), [{ on: from }]), been = new Set<number>();
+			for (let i = 0; i < 90 && s.growth.length; i++) { play(s, FORK, { lights: [train(to)] }, 0.5); for (const g of s.growth) been.add(g.on); }
+			expect([...been]).toEqual(way);
+			expect(s.trains.one!.now).toBe(1);
+		}
+	});
+	test('it goes if it\'s in the middle when the power\'s cut, and gets out if it\'s near an end', () => {
+		const [middle, edge] = [0.5, 0.1].map((at) => { const s = lone(ROW, train(0), [{ on: 2, at }]); play(s, ROW, {}, dark - 0.1, once(2)); return s; });
 		expect(middle!.growth).toEqual([]);
 		expect(edge!.growth).toMatchObject([{ on: 1 }]);
 	});
+	test('it turns back from a stretch that\'s dark already, and comes on again', () => {
+		const s = lone(ROW, train(0), [{ on: 2, at: 0.1 }]), all = play(s, ROW, {}, 2, once(1));
+		expect(types(all)).toEqual(['cut', 'turned']);
+		expect(s.growth).toMatchObject([{ on: 2 }]);
+		expect(s.growth[0]!.at).toBeGreaterThan(0.1);
+		expect(types(play(s, ROW, {}, 20))).toEqual(['back', 'boarded']);
+	});
+	test('a few in one cut go one after another, and every third gives it back', () => {
+		const cuts = [1, 2, 3].map((many) => { const s = lone(ROW, train(0), Array.from({ length: many }, (_, i) => ({ on: 2, at: 0.4 + i * 0.1 }))), all = play(s, ROW, {}, starve + 0.6, once(2)); return { fuses: s.fuses, run: all.flatMap((h) => (h.type === 'gone' ? [h.n] : [])) }; });
+		expect(cuts.map((c) => c.run)).toEqual([[1], [1, 2], [1, 2, 3]]);
+		expect(cuts[1]!.fuses).toBe(cuts[0]!.fuses);
+		expect(cuts[2]!.fuses).toBeCloseTo(Math.min(RULES.most, cuts[0]!.fuses + 1));
+	});
 	test('a cut ends by itself, before any real train would have to stop, and never moves one', () => {
-		const s = begin(1, ROW.length), lights = [train(1), train(2, 0.3, { id: 'other', coming: false })], was = structuredClone(lights);
-		s.time = 1; s.next = 1e6;
-		const all = play(s, ROW, { lights }, RULES.dark + 0.1, ({ time }) => (time < 1.1 ? 1 : undefined));
-		expect(all.map((h) => h.type)).toEqual(['cut', 'shaken', 'back']);
+		const lights = [train(1, 0.5, { load: 3 }), train(1, 0.3, { id: 'other', load: 2 })], was = structuredClone(lights), s = lone(ROW, lights[0]!, []), all = play(s, ROW, { lights }, dark + 0.1, once(1));
+		expect(types(all)).toEqual(['cut', 'shaken', 'back']);
 		expect(s.dark).toEqual([0, 0, 0, 0]);
 		expect(lights).toEqual(was);
-		// One's let go of hers, and it's drawing hard now.
-		expect(s.trains.hers).toMatchObject({ now: 2, was: 3 });
-		expect(s.trains.hers!.pull).toBeGreaterThan(0);
+		expect(s.trains.one).toMatchObject({ now: 2, was: 3 });
+		expect(s.trains.other!.now).toBe(2);
 	});
 	test('there are only so many cuts at once, and a switch has to cool', () => {
-		const s = begin(1, ROW.length), all = play(s, ROW, {}, 0.9, () => 0);
-		expect(all.filter((h) => h.type === 'cut')).toHaveLength(1);
-		const t = begin(1, ROW.length), more = play(t, ROW, {}, 0.5, ({ dark }) => dark.findIndex((d) => !d));
-		expect(more.filter((h) => h.type === 'cut')).toHaveLength(RULES.most);
+		const s = lone(ROW, train(0), []);
+		expect(types(play(s, ROW, {}, 0.9, () => 0)).filter((t) => t === 'cut')).toHaveLength(1);
+		// Only the ones with growth on them take one.
+		const go = (all: Partial<Crawler>[]) => types(play(lone(FORK, train(0), all), FORK, {}, 0.5, ({ dark }) => dark.findIndex((d) => !d))).filter((t) => t === 'cut');
+		expect(go(FORK.map((_, on) => ({ on, asleep: 5 })))).toHaveLength(RULES.most);
+		expect(go([])).toHaveLength(FORK.length);
 	});
-	test('growth finds its way from a branch', () => {
-		const s = lone(FORK, 5, 0.9), been = new Set<number>();
-		for (let i = 0; i < 90 && s.growth.length; i++) { play(s, FORK, { lights: [] }, 0.5); for (const g of s.growth) been.add(g.on); }
-		expect([...been]).toEqual([5, 4, 1, 0]);
-		expect(s.growth).toEqual([]);
+});
+
+describe('each kind wants something else of the switches', () => {
+	test('one that darts only moves when its own stretch is cut, and dries up if it\'s left alone', () => {
+		const alone = lone(ROW, train(0), [{ kind: 'darts', on: 2 }]);
+		expect(types(play(alone, ROW, {}, 7, once(3)))).toEqual(['cut', 'back']);
+		expect(alone.growth).toMatchObject([{ on: 2, at: 0.5 }]);
+		expect(types(play(alone, ROW, {}, 1.2))).toEqual(['dried']);
+		const cut = lone(ROW, train(0), [{ kind: 'darts', on: 2 }]);
+		play(cut, ROW, {}, 2, once(2));
+		expect(cut.growth).toMatchObject([{ on: 1 }]);
+		expect(cut.growth[0]!.at).toBeCloseTo(0.4, 1);
 	});
-	test('over a real evening\'s trains, it\'s lost by leaving it and won by keeping the way clear', () => {
-		const { line, timetable } = lines.get('Blue')!, all = stretches(line), here = HOME, now = Date.parse('2026-12-29T17:20:20-05:00'), rows = board(line, timetable, here, now, null), hers = rows.find((r) => r.at - now > 60e3)!;
-		const ends = (seed: number, careful: boolean) => {
-			const s = begin(seed, all.length);
-			for (let i = 0; i < ((hers.at - now) / 1e3 - 10) / STEP; i++) {
-				const at = now + i * STEP * 1e3; if (i % 60 === 0) lights = lamps(line, timetable, at, null, rows.filter((r) => r.at >= at), here);
-				const mine = lights.find((l) => l.id === hers.service)!, near = s.growth.filter((g) => !s.hot[g.on] && g.at > 0.3 && g.at < 0.7 && Math.abs(g.on + g.at - here) < 3), close = s.growth.some((g) => Math.abs(g.on + g.at - mine.on - mine.at) < 1.2);
-				step(s, all, { here, mine: hers.service, lights, since: since(line, lights), cut: !careful || i % 20 || s.fuses < 1 ? undefined : near[0]?.on ?? (s.trains[hers.service]?.now && !close ? mine.on : undefined) }, STEP);
-			}
-			return cleared(s.trains[hers.service]);
-		};
-		let lights = lamps(line, timetable, now, null, rows, here);
-		const mean = (careful: boolean) => [1, 2, 3, 4, 5].reduce((sum, seed) => sum + ends(seed, careful), 0) / 5;
-		expect(mean(false)).toBe(0);
-		expect(mean(true)).toBeGreaterThan(0.6);
+	test('a big one between two stretches only goes with both of them dark at once', () => {
+		const go = (...cuts: number[]) => { const s = lone(FORK, train(0), [{ kind: 'big', on: 2, at: 0, node: 2 }]), left = [...cuts]; play(s, FORK, {}, 2.5, () => left.shift()); return s.growth.length; };
+		expect([go(1), go(2), go(1, 2), go(2, 4), go(1, 3)]).toEqual([1, 1, 0, 0, 1]);
+		// Left alone it goes from station to station, and takes up twice the room.
+		const s = lone(ROW, train(0), [{ kind: 'big', on: 2, at: 0, node: 2 }]);
+		play(s, ROW, {}, 9);
+		expect(s.growth[0]?.node).toBe(1);
+		play(s, ROW, {}, 6.5);
+		expect(s.trains.one!.now).toBe(2);
+	});
+	test('there\'s only one new kind to a job, it\'s the first thing up, and it takes its time waking', () => {
+		const on = { ...BOARD, order: Object.keys(BOARD.kinds) };
+		for (let jobs = 0; jobs < 6; jobs++) {
+			const s = begin(jobs + 1, ROW.length), known = on.order.filter((_, i) => RULES.meets[i]! < jobs), fresh = on.order.find((_, i) => RULES.meets[i] === jobs);
+			Object.assign(s, { jobs, met: [...known] });
+			const lights = [train(0, 0.5, { next: [{ to: 0, left: 100 }] })];
+			play(s, ROW, { lights }, 1.5, undefined, on);
+			if (fresh) { expect(s.growth[0]!.kind).toBe(fresh); expect(s.growth[0]!.asleep).toBeGreaterThan(1); }
+			play(s, ROW, { lights }, 40, undefined, on);
+			expect(s.met.length).toBe(known.length + (fresh ? 1 : 0));
+		}
+	});
+});
+
+describe('one train after another', () => {
+	const at = (left: number, more: Partial<Light> = {}) => [train(1, 0.5, { next: [{ to: 1, left }, { to: 0, left: left + 90 }], ...more })];
+	test('it\'s in when the real one is. Clean, it\'s one more in a row, and with anything on it the row\'s over', () => {
+		for (const [now, row, type] of [[0, 5, 'kept'], [1, 0, 'missed']] as const) {
+			const s = begin(3, ROW.length, 4);
+			play(s, ROW, { lights: at(60) }, 1);
+			expect(s.job).toMatchObject({ train: 'one', last: false });
+			s.trains.one!.now = now; s.growth = [];
+			const { to } = s.job!;
+			expect(types(play(s, ROW, { lights: [train(1, 0.5, { next: [{ to: to === 1 ? 0 : 7, left: 30 }] })] }, STEP / 2))).toContain(type);
+			expect([s.row, s.job, s.growth, s.offers.length, s.heat]).toEqual([row, null, [], 2, now ? 0 : RULES.harder]);
+			// And nothing's marked, and nothing comes up, until she's picked.
+			play(s, ROW, { lights: at(60) }, 20);
+			expect([s.job, s.growth]).toEqual([null, []]);
+			play(s, ROW, { lights: at(60), choose: 1 }, STEP / 2);
+			expect([s.picks.length, s.offers]).toEqual([1, []]);
+			play(s, ROW, { lights: at(60) }, 2);
+			expect(s.job).not.toBeNull();
+		}
+	});
+	test('a long wait for one train is only ever asked of her when there\'s nothing shorter', () => {
+		const marks = (...lefts: number[]) => Array.from({ length: 60 }, (_, seed) => { const s = begin(seed + 1, ROW.length); play(s, ROW, { lights: [train(1, 0.5, { next: lefts.map((left, i) => ({ to: i, left })) })] }, 0.5); return Math.round(s.job!.whole); });
+		expect(Math.max(...marks(60, 240))).toBeLessThan(61);
+		expect(Math.min(...marks(15, 60))).toBeGreaterThan(58);
+		expect(Math.min(...marks(240))).toBeGreaterThan(200);
+	});
+	test('a train that\'s taken off, or a board that\'s put away, costs her nothing', () => {
+		const off = begin(3, ROW.length, 4), closed = begin(3, ROW.length, 4);
+		for (const s of [off, closed]) { play(s, ROW, { lights: at(60) }, 1); s.trains.one!.now = 5; }
+		expect(types(play(off, ROW, { lights: [] }, STEP / 2))).toEqual(['off']);
+		putAway(closed, BOARD, false);
+		for (const s of [off, closed]) expect([s.row, s.job, s.offers]).toEqual([4, null, []]);
+	});
+	test('hers is the last, with enough time to do something about it, and it counts when it comes in', () => {
+		for (const [left, last] of [[400, false], [70, true]] as const) for (let seed = 1; seed < 9; seed++) {
+			const s = begin(seed, ROW.length, 2), lights = [...at(60), train(3, 0.5, { id: 'hers', load: 2, next: [{ to: 3, left: 50 }, { to: 2, left: left + 9 }] })];
+			play(s, ROW, { lights, mine: { id: 'hers', left } }, 1);
+			expect(s.job).toMatchObject(last ? { train: 'hers', last } : { train: 'one', last });
+			if (!last) continue;
+			putAway(s, BOARD, true);
+			expect([s.row, s.job]).toEqual([0, null]);
+		}
+	});
+	test('one that\'s coming to where she is comes before one that isn\'t', () => {
+		for (let seed = 1; seed < 20; seed++) { const s = begin(seed, ROW.length); play(s, ROW, { lights: [...at(60), train(2, 0.5, { id: 'here', wanted: true, next: [{ to: 2, left: 80 }] })] }, 1); expect(s.job!.train).toBe('here'); }
+	});
+	test('between two jobs she\'s sometimes got two trains to pick from, and the longer counts as two', () => {
+		const go = (which?: number) => { const s = begin(2, ROW.length), two = (off: number) => [train(1, 0.5, { next: [{ to: 1, left: 60 - off }] }), train(3, 0.5, { id: 'far', next: [{ to: 2, left: 100 - off }] })]; s.jobs = 2; play(s, ROW, { lights: two(0) }, 1); return { s, two, which }; };
+		const { s, two } = go();
+		expect([s.job, s.roads.map((j) => [j.train, j.worth])]).toEqual([null, [['one', 1], ['far', RULES.worth]]]);
+		play(s, ROW, { lights: two(1), choose: 1 }, STEP / 2);
+		expect([s.job?.train, s.roads]).toEqual(['far', []]);
+		s.growth = [];
+		play(s, ROW, { lights: [train(3, 0.5, { id: 'far', next: [{ to: 1, left: 60 }] })] }, STEP / 2);
+		expect(s.row).toBe(RULES.worth);
+		// The trains don't wait for her to make up her mind.
+		const slow = go();
+		play(slow.s, ROW, { lights: slow.two(31) }, STEP / 2);
+		expect([slow.s.job?.train, slow.s.roads]).toEqual(['far', []]);
+	});
+	test('it gets harder the better she does and the more she\'s picked, and eases off after one she\'s missed', () => {
+		const s = begin(1, ROW.length), jobs = (n: number) => { s.jobs = n; return hard(s); };
+		expect(jobs(0)).toBeLessThan(jobs(1));
+		expect(jobs(1)).toBeLessThan(jobs(2));
+		const was = hard(s);
+		s.picks = ['tie'];
+		expect(hard(s)).toBeGreaterThan(was);
+		s.heat = 6; s.row = 6; s.job = { train: 'one', to: 1, left: 1, whole: 60, last: false, worth: 1 };
+		s.trains.one = { now: 1, was: 1, plow: 0 };
+		play(s, ROW, { lights: [train(1, 0.5, { next: [{ to: 7, left: 9 }] })] }, STEP / 2);
+		expect([s.row, s.heat, s.picks]).toEqual([0, 6 - RULES.easier, ['tie']]);
+	});
+});
+
+describe('every pick changes what a cut does', () => {
+	const three = [0.4, 0.5, 0.6].map((at) => ({ on: 2, at })), go = (id: string, all: Partial<Crawler>[], seconds: number, cut?: number, lights?: Light[]) => { const s = lone(ROW, train(0), all); s.picks = [id].filter(Boolean); const happened = play(s, ROW, lights ? { lights } : {}, seconds, cut === undefined ? undefined : once(cut)); return { s, types: types(happened), cuts: happened.flatMap((h) => (h.type === 'cut' ? [h.on] : [])) }; };
+	test('the switch beside it goes too, the one with more on it', () => {
+		expect(go('tie', [{ on: 3 }], STEP / 2, 2).cuts).toEqual([2, 3]);
+		expect(go('', [{ on: 3 }], STEP / 2, 2).cuts).toEqual([2]);
+	});
+	test('the dark moves on one stretch, away from the train, and only one', () => {
+		expect(go('roll', [], dark + 0.5, 1).s.dark.map((d) => d > 0)).toEqual([false, false, true, false]);
+		expect(go('roll', [], dark * 2 + 0.5, 1).s.dark.map((d) => d > 0)).toEqual([false, false, false, false]);
+	});
+	test('a few in one cut take what\'s beside them, or cool every switch', () => {
+		const beside = [...three, { on: 3, at: 0.9 }];
+		expect([go('burst', beside, starve + 1, 2).s.growth.length, go('', beside, starve + 1, 2).s.growth.length]).toEqual([0, 1]);
+		expect(go('cool', three, starve + 0.6, 2).s.hot[2]).toBeLessThan(dark);
+		expect(go('', three, starve + 0.6, 2).s.hot[2]).toBeGreaterThan(dark);
+	});
+	test('one that turns back takes along what it meets', () => {
+		const all = [{ on: 2, at: 0.05 }, { on: 2, at: 0.3 }];
+		expect([go('follow', all, 1.2, 1).s.turned, go('', all, 1.2, 1).s.turned]).toEqual([2, 1]);
+	});
+	test('another train knocks one off the rail, and not another straight away', () => {
+		const lights = [train(0), train(2, 0.5, { id: 'other' })], all = [{ on: 2, at: 0.5 }, { on: 2, at: 0.52 }];
+		expect(go('plow', all, 0.2, undefined, lights).s.growth.length).toBe(1);
+		expect(go('', all, 0.2, undefined, lights).s.growth.length).toBe(2);
+	});
+	test('it\'s the same ones that are in the game', () => { expect(new Set(Object.values(picks).map((p) => p.does.do))).toEqual(new Set(Object.values(BOARD.picks).map((p) => p.does.do))); });
+});
+
+describe('with real trains', () => {
+	const { line, timetable } = lines.get('Blue')!;
+	test('the content\'s sound, and every line has its own board', () => {
+		expect(contentProblems()).toEqual([]);
+		for (const folder of lines.values()) { const { order, kinds } = boardFor(switchboards, folder.switchboard); expect(order.length).toBeGreaterThan(0); for (const id of order) expect([id, !!kinds[id], !!fightContent.enemies[id]]).toEqual([id, true, true]); }
+		expect(Object.keys(growth).length).toBeGreaterThan(2);
+	});
+	test('while trains are running there\'s always one to mark', () => {
+		for (const day of ['2026-12-29', '2027-01-03']) for (let m = 6 * 60; m < 24 * 60 + 30; m += 7) {
+			const now = Date.parse(`${day}T00:00:00-05:00`) + m * 6e4, all = lamps(line, timetable, now, null, [], HOME), s = begin(m, stretches(line).length);
+			play(s, stretches(line), { lights: all, since: since(line, all) }, 0.5);
+			expect(s.job, new Date(now).toISOString()).not.toBeNull();
+		}
 	});
 	test('the trains on it are the ones on the sign, and hers is never past her before it\'s gone', () => {
-		const { line, timetable } = lines.get('Blue')!, live = readTrips(line, late as never), t0 = Date.parse(late.recorded);
+		const live = readTrips(line, late as never), t0 = Date.parse(late.recorded);
 		let standing = 0;
 		for (let here = 1; here < line.stations.length - 1; here++) for (let now = t0; now < t0 + 6 * 6e4; now += 5e3) {
 			const rows = board(line, timetable, here, now, live), all = lamps(line, timetable, now, live, rows, here), out = dots(line, timetable, now, live);
-			// The first train each way on the sign is always there, and everything else is a train that's really out.
-			for (const way of [0, 1]) { const next = rows.find((r) => r.direction === way); if (next) expect(all.filter((l) => l.row?.trip === next.trip)).toHaveLength(1); }
+			// Those on the sign are always there, with at least one each way, and everything else is a train that's really out.
+			const next = soonest(rows);
+			for (const r of [...next, ...[0, 1].flatMap((way) => rows.find((r) => r.direction === way) ?? [])]) { expect(next).toContain(r); expect(all.filter((l) => l.row?.trip === r.trip)).toHaveLength(1); }
 			expect(all.filter((l) => !l.parked)).toHaveLength(out.length);
 			for (const l of all) if (l.row) { expect(l.direction ? l.on + 1 : -l.on).toBeLessThanOrEqual(l.direction ? here : -here); if (out.some((d) => d.trip === l.row!.trip && d.at === here)) standing++; }
 		}
 		expect(standing).toBeGreaterThan(0);
 	});
+	test('a train\'s still the same one once it\'s been to her station', () => {
+		const now = Date.parse('2026-12-29T12:40:00-05:00'), rows = board(line, timetable, HOME, now, null), s = new Switches(line, HOME, 1, boardFor(switchboards, lines.get('Blue')!.switchboard)), known = new Map<string, string>();
+		for (let t = now; t < now + 12 * 6e4; t += 1e4) { s.see(timetable, t, null, rows.filter((r) => r.at >= t)); for (const l of s.lamps) { expect(known.get(l.trip) ?? l.id).toBe(l.id); known.set(l.trip, l.id); } }
+		expect(known.size).toBeGreaterThan(5);
+	});
+	test('ten minutes of it never goes quiet, gets busier, and is better played well', () => {
+		const at = Date.parse('2026-12-29T22:30:00-05:00'), go = (who: string) => [1, 2, 3, 4, 5, 6].map((seed) => sit(at + seed * 5 * 61e3, PLAYERS[who]!, seed, { here: HOME })!), [good, nearest, middling, careless] = ['good', 'nearest', 'middling', 'careless'].map(go), sum = (all: { kept: number }[]) => all.reduce((n, s) => n + s.kept, 0), acts = (from: number) => middling!.reduce((n, s) => n + s.acts[from]! + s.acts[from + 1]!, 0);
+		for (const s of [...good!, ...middling!]) { expect(s.idle).toBeLessThan(9); expect(s.met).toBe(3); expect(s.pays).toBeLessThanOrEqual(2); }
+		expect(sum(good!)).toBeGreaterThan(sum(nearest!));
+		expect(sum(good!)).toBeGreaterThan(sum(middling!));
+		expect(sum(middling!)).toBeGreaterThan(sum(careless!) * 1.5);
+		expect(sum(careless!)).toBeGreaterThan(0);
+		expect(acts(7)).toBeGreaterThan(acts(0));
+	});
 	test('a good game takes a little off the ride, or leaves one more thing on a quiet one', () => {
 		const { loads } = fightContent.shifts, load = (lit: string) => Object.keys(loads).find((id) => loads[id]!.lit === lit)!, ride = (lit: string, done?: number) => { const s = start(undefined, { lit: stations.slice(HOME, HOME + 3) }); onto(s, { load: load(lit), cleared: done }); return s; };
 		const [left, good] = [ride('each'), ride('each', 1)];
+		expect(cleared({ now: 0, was: 2, plow: 0 })).toBe(1);
 		expect(f(good).load / f(left).load).toBeCloseTo(0.75);
 		expect(f(ride('each', 0.5)).load).toBeGreaterThan(f(good).load);
 		expect(good.run.found).toEqual(left.run.found);
 		expect(ride('sit', 0.9).run.found).toEqual([]);
 		expect(ride('sit', 1).run.found.map((x) => x.find)).toEqual([leftIn(fightContent, 'test', load('sit'), 1).at(-1)]);
+	});
+	test('how many in a row is kept for each line, and a save without any has nothing about it', () => {
+		const read = (rows: unknown) => load({ getItem: () => JSON.stringify({ version: 2, lit: [], rows }) }).rows;
+		expect(read({ Blue: { now: 3, best: 7 }, Orange: { now: 0, best: 2 } })).toEqual({ Blue: { now: 3, best: 7 }, Orange: { now: 0, best: 2 } });
+		expect(read({ Blue: { now: 9, best: 4 }, Red: null, Green: { best: 'x' } })).toEqual({ Blue: { now: 4, best: 4 } });
+		expect(read(undefined)).toBeUndefined();
 	});
 });

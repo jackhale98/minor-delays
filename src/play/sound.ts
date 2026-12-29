@@ -69,6 +69,12 @@ export class Sounds {
 		burn: () => { this.#tone(210, 45, 0.7, 'sawtooth', 0.08); this.#tone(95, 30, 0.8, 'triangle', 0.13); for (let i = 0; i < 6; i++) this.#tone(700 + Math.random() * 700, 120, 0.05, 'sawtooth', 0.02, 0.1 + i * 0.1); },
 		win: () => this.#notes([390, 520, 660, 780])
 	};
+	/** One going at the switchboard, a step higher for each before it. */
+	link(n: number): void {
+		if (!this.speaker.context || !this.speaker.awake) return;
+		const note = 330 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24][Math.min(n, 11) - 1]! / 12);
+		try { this.#tone(note, note, 0.18, 'square', 0.05); this.#tone(note * 2, note / 2, 0.09, 'triangle', 0.06); if (n > 2) this.#zap(2); } catch { /* it goes unheard */ }
+	}
 	play(sound: Sound): void {
 		const out = this.speaker.context, make = this.#make[sound];
 		if (!make || !out || !this.speaker.awake) return;

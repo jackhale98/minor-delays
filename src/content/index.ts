@@ -8,6 +8,7 @@ import { checkHome, checkLine, checkShared } from './check.ts';
 import { checkBeyond } from './beyond.ts';
 import { balanceOf, checkCars, checkFight, checkKeeps, checkPlaces, fightContent } from './fight.ts';
 import { checkMap, type DrawnLine, drawn, ground, type Note, notes, system } from './map.ts';
+import { checkSwitchboard, type Switchboards, switchboards } from './switchboard.ts';
 import type { Home, Line, LineFolder, StationFacts, Timetable } from './types.ts';
 
 // Every folder in content/lines is a line. Adding one adds it to the game: nothing here names any of them.
@@ -22,7 +23,7 @@ function readLines(): Map<string, LineFolder> {
 			if (!found) throw new Error(`${folder} has no ${name}.json`);
 			return found;
 		};
-		const read = { line: file('line') as Line, timetable: file('timetable') as Timetable, places: file('places') as Place[], stations: file('stations') as Record<string, StationFacts> };
+		const read = { line: file('line') as Line, timetable: file('timetable') as Timetable, places: file('places') as Place[], stations: file('stations') as Record<string, StationFacts>, switchboard: files[`${folder}/switchboard.json`] as string[] | undefined };
 		if (lines.has(read.line.id)) throw new Error(`Two folders are both the ${read.line.id} line`);
 		lines.set(read.line.id, read);
 	}
@@ -32,9 +33,9 @@ function readLines(): Map<string, LineFolder> {
 export const lines = readLines();
 export const home: Home = where;
 /** Everything a game is made of, apart from the drawings. */
-export interface World { home: Home; lines: Map<string, LineFolder>; content: FightContent; /** The lines on the map at home, and what's pinned to it. */ drawn: Record<string, DrawnLine>; notes: Record<string, Note> }
+export interface World { home: Home; lines: Map<string, LineFolder>; content: FightContent; /** The lines on the map at home, and what's pinned to it. */ drawn: Record<string, DrawnLine>; notes: Record<string, Note>; /** What grows on a switchboard, and what there is to pick for one. */ switchboards: Switchboards }
 /** What's in content/, which is what people play. */
-export const published: World = { home, lines, content: fightContent, drawn, notes };
+export const published: World = { home, lines, content: fightContent, drawn, notes, switchboards };
 /** The lines you can ride, which are the ones the map opens. Trips only start from home, so a line with nothing but a folder has to wait. */
 export const ridden = (all: Map<string, LineFolder>, from = home): Map<string, LineFolder> => new Map([...all].filter(([id]) => id === from.line));
 export const rideable = ridden(lines);
@@ -53,7 +54,7 @@ const KINDS: Record<ShiftKind, true> = { rush: true, day: true, late: true, owl:
 export const REAL = { kinds: Object.keys(KINDS), loads: Object.keys(LOADS), alerts: Object.keys(ALERTS) };
 
 /** Everything wrong with the content, as sentences. Empty when it is all sound. */
-export function contentProblems({ home, lines, content, drawn, notes }: World = published): string[] {
+export function contentProblems({ home, lines, content, drawn, notes, switchboards }: World = published): string[] {
 	const stations = [...lines.values()].flatMap((folder) => folder.line.stations.map((s) => s.id));
 	return [
 		...checkHome(home, lines),
@@ -63,7 +64,8 @@ export function contentProblems({ home, lines, content, drawn, notes }: World = 
 		...checkKeeps(content, stations),
 		...checkCars(content, [...lines.keys()]),
 		...checkBeyond(content, stations),
-		...checkMap(drawn, ridden(lines, home), notes, ground)
+		...checkMap(drawn, ridden(lines, home), notes, ground),
+		...checkSwitchboard(switchboards, content.enemies, [...lines.values()].map(({ line, switchboard }) => ({ name: line.name, order: switchboard })))
 	];
 }
 export { fightContent };

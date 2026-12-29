@@ -1,0 +1,8 @@
+{
+  "name": "Cold snap",
+  "text": "3 in one cut cool every switch.",
+  "does": {
+    "do": "cool",
+    "of": 3
+  }
+}

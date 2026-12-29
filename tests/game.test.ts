@@ -3041,19 +3041,57 @@ describe('the switchboard, behind ?test', () => {
 		await until(() => game.screen === 'play', 40);
 		await until(() => game.message === `${to} train`, 8);
 	});
-	test('after the last train there\'s nothing to wait for on it, only what\'s still on its way in', async () => {
+	test('after the last train there\'s nothing to wait for on it, only what\'s still on its way in, and then nothing', async () => {
 		trying();
 		const game = await open(NOON);
 		game.pretend('owl');
 		game.switchAt(HOME);
-		await wait(1);
-		const { state, lamps, mine } = game.switches!;
-		expect([game.screen, game.closed, game.awaited, mine, lamps.filter((l) => l.coming || l.parked)]).toEqual(['switchboard', true, [], null, []]);
-		game.switches!.cut(3);
-		await wait(5);
-		expect([state.time, state.growth, state.dark.some(Boolean)]).toEqual([0, [], false]);
+		await wait(3);
+		expect([game.screen, game.closed, game.awaited, game.switches!.mine]).toEqual(['switchboard', true, [], null]);
+		const { state } = game.switches!, out = game.switches!.lamps.filter((l) => !l.parked);
+		expect(!!state.job).toBe(out.some((l) => l.next.some((n) => n.left > 12)));
+		await until(() => { if (game.choices.length || state.roads.length) game.take(0); return !game.switches!.lamps.length; }, 3600);
+		await wait(2);
+		expect([game.screen, state.job, state.growth]).toEqual(['switchboard', null, []]);
 		game.putDown();
 		expect(game.screen).toBe('play');
+	});
+	test('how many she\'s seen in clean is kept, and stopping halfway doesn\'t cost her any', async () => {
+		trying();
+		const game = await open(NOON);
+		await take(game);
+		await until(() => !!game.switches!.state.job, 5);
+		const { state } = game.switches!;
+		state.row = 4;
+		for (const t of Object.values(state.trains)) t.now = 3;
+		game.putDown();
+		expect([state.row, state.job, game.save.rows]).toEqual([4, null, undefined]);
+		game.switchable = true;
+		game.takeOut();
+		await until(() => !!state.job, 5);
+		await until(() => { state.growth = []; state.next = 9; for (const t of Object.values(state.trains)) t.now = 0; return !state.job; }, 400);
+		expect([state.row, game.clean, game.save.rows]).toEqual([5, { now: 5, best: 5 }, { [game.line.id]: { now: 5, best: 5 } }]);
+	});
+	test('each train says what it\'s worth before anything\'s been done to it', async () => {
+		trying();
+		const game = await open(NOON);
+		await take(game);
+		for (const a of game.awaited) expect([a.aboard > 0, a.prize, a.worth?.says]).toEqual([true, null, expect.stringMatching(/^(25% less growth|1 more \w+)$/)]);
+	});
+	test.each([0, 1500])('with two due together, it says which is first, whichever\'s hers: %i ms apart', async (apart) => {
+		trying();
+		feed = live();
+		const game = await open(EVENING);
+		await take(game);
+		const [a, b] = game.board.filter((r, i, all) => all.findIndex((o) => o.right === r.right) === i), shift = game.awaited.find((x) => x.to === a!.to)!.left - game.awaited.find((x) => x.to === b!.to)!.left;
+		// The second one's moved up until it's right behind the first.
+		feed = live((all) => ({ ...all, data: all.data.map((d) => (d.relationships.trip.data.id === b!.trip ? { ...d, attributes: Object.fromEntries(Object.entries(d.attributes).map(([k, v]) => [k, typeof v === 'string' && /^\d{4}-/.test(v) ? new Date(Date.parse(v) + shift * 1e3 + apart).toISOString() : v])) } : d)) }));
+		await until(() => { const [x, y] = game.awaited; return !!y && y.left - x!.left < 2; }, 40);
+		const [first, second] = game.awaited;
+		game.awaits(second!.service);
+		await until(() => game.screen === 'play', 400);
+		expect(game.message).toBe(`${first!.to} train is arriving, then ${second!.to}`);
+		await until(() => game.message === `${first!.to} train`, 20);
 	});
 	test('it asks the MBTA for no more than the platform does', async () => {
 		trying();
