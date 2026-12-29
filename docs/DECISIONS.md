@@ -141,7 +141,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 | Dec 28, 2026 | Players choose which stations to go to and work toward clearing them all | Freedom, with a long goal |
 | Dec 28, 2026 | A web app first, played sideways | Quick to try, nothing to install |
 | Dec 29, 2026 | Platforms in the open have the real sky, like the train's windows | You came down from a starry platform into a park in daylight |
-| Dec 29, 2026 | A station's fight has a room of its own, off the platform. Maverick's stays, because its map is on the wall there | The owner's idea. An old streetcar going around in the middle of a train platform looked very odd |
+| Dec 29, 2026 | A station's fight has to make sense where it is. It can be on the platform or in a room of its own, whichever suits the place | The owner's rule: somewhat grounded in reality, though it's science fiction. An old streetcar going around in the middle of a train platform looked very odd |
 | Dec 29, 2026 | When the MBTA runs shuttle buses, you ride one. There's no waiting for it, because the feed has no times for them | The owner's idea, from a musical about the T. Until now an alert like that only put the lights out |
 | Dec 29, 2026 | Five more things riders complain about are in the plan, for the lines they belong to | The owner agreed to the list. We use what's really wrong with the T, not the show's jokes |
 

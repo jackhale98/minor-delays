@@ -521,22 +521,23 @@ This came from reading about [locked doors](https://www.gamedeveloper.com/design
 
 The owner agreed to these. Three are being tried, and the fights are still nearly the same at every stop. What each stop sends home is in the game.
 
-**The fight has a room of its own, off the platform.** The owner's idea, after seeing an old streetcar going around in the middle of one. You get off onto an ordinary dark platform and there's one obvious way on. What's through it could only be that station, and that's where the nests are. Win, and the lights come on all over. The room is the first of whatever there is to explore there later. *Suggested, by station:*
+**A fight has to make sense where it is.** The owner's rule. It can be on the platform or in a room of its own, whichever suits the place, and it should be somewhat grounded in reality, though this is science fiction. The test is one sentence: could a player say why this is happening here, from what they can see, with nobody explaining it? An old streetcar going around in the middle of a train platform failed it.
 
-| Station | Where its fight is |
-| --- | --- |
-| Bowdoin | Up in the 1968 entrance |
-| Government Center | Upstairs, at the old streetcar loop |
-| Aquarium | Down below. It's built, with the boss at the end |
-| Maverick | On the platform. The map of light bulbs is on its wall |
-| Airport | In the passage to the terminals |
-| Wood Island | In the park and the shed, being tried |
-| Orient Heights | In the crew room, by the yard |
-| Suffolk Downs | Outside, at the old racetrack |
-| Beachmont | On the boardwalk |
-| Revere Beach | On the sand |
-| Wonderland | At the fairground |
+When it has a room, you get off onto an ordinary dark platform and there's one obvious way on. Win in there, and the lights come on all over the station. That room is the first of whatever there is to explore there later. *Suggested, by station:*
 
+| Station | Where its fight is | Why it's there |
+| --- | --- | --- |
+| Bowdoin | Up in the 1968 entrance | It's the only place the light gets in |
+| Government Center | Upstairs, at the old streetcar loop | The rails and the wire are still up, and the growth's got the power back on |
+| Aquarium | Down below. It's built, with the boss at the end | The harbor's come in, and the tanks were already full |
+| Maverick | On the platform | The map of light bulbs is on its wall |
+| Airport | In the passage to the terminals | It's an airport. There are always moving walkways |
+| Wood Island | In the park and the shed, being tried | Nobody's cut the grass |
+| Orient Heights | In the crew room, by the yard | It's where the lockers are |
+| Suffolk Downs | Outside, at the old racetrack | Something's let them out of the gate |
+| Beachmont | Out on the old pier | Nobody's looked after the planks |
+| Revere Beach | On the sand | It's a beach. The tide comes in |
+| Wonderland | At the fairground | The growth's got the rides going |
 
 State is home, and its fight is the first night. Its passage leads to the Orange Line.
 
@@ -557,6 +558,20 @@ State is home, and its fight is the first night. Its passage leads to the Orange
 ### What you'd recognize at each Orange Line station
 
 The owner likes these. None are built. Each fact was read on the page it links to.
+
+The Blue Line's rule holds here too: a fight has to make sense where it is. About half of these do on the platform. *Suggested,* the rest move to where you'd find such a thing:
+
+- **Malden Center:** the banquet hall next door.
+- **Wellington:** outside, on the heaps.
+- **Assembly:** in what's left of the plant.
+- **North Station:** out on Causeway Street.
+- **Haymarket:** up at the market.
+- **Massachusetts Avenue:** the piano factory's showroom.
+- **Ruggles:** the busway.
+- **Roxbury Crossing:** up at the street, where the crossing was.
+- **Jackson Square:** outside, on the cleared land.
+- **Stony Brook:** down where the brook runs.
+- **Forest Hills:** the big glass hall upstairs.
 
 | Station | Real feature | In the fight | Goes home |
 | --- | --- | --- | --- |
