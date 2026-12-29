@@ -27,7 +27,8 @@ void asked.ready.then(() => { tell(); setInterval(tell, 1000); });
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches, top = () => scrollY < 24;
 if (!still) {
 	history.scrollRestoration = 'manual';
-	void import('./ride.ts').then(({ ride }) => {
+	// The train has the ads drawn into it, so they have to be ready.
+	void Promise.all([import('./ride.ts'), ...[...document.querySelectorAll<HTMLImageElement>('.ads img')].map((ad) => ad.decode().catch(() => {}))]).then(([{ ride }]) => {
 		const go = () => { if (!top()) return; removeEventListener('scroll', go); root.classList.add('riding'); ride(() => now); };
 		addEventListener('scroll', go, { passive: true });
 		go();

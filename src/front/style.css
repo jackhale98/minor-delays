@@ -68,14 +68,10 @@ footer{position:fixed;left:0;right:0;bottom:0;padding:0 calc(var(--px)*3 + 4px +
 .riding .train{background:none}
 .riding .rail{overflow:hidden;background:var(--j)}
 .riding .inside,.riding .over{display:block}
-.riding .ads{display:block;position:absolute;left:0;top:0;padding:0;background:none;will-change:transform}
-.riding .ads img{position:absolute;top:calc(var(--px)*4);left:calc(var(--px)*var(--x));outline:0}
-/* What's left of the end of the notice, over the finished picture of it. */
-.bites{position:absolute;top:calc(var(--px)*4);left:calc(var(--px)*var(--x));width:calc(var(--px)*40);height:calc(var(--px)*52);background-size:auto 100%;background-position:calc(var(--px)*-40*var(--eaten,0)) 0;background-repeat:no-repeat;image-rendering:pixelated}
-/* Each ad is dark until she gets to it. Then its lamp starts, the way old tubes do. */
-.riding .off{filter:brightness(.08) saturate(.5)}
-.riding .on{animation:start .7s step-end}
-@keyframes start{0%{filter:brightness(.9)}9%{filter:brightness(.1)}38%{filter:brightness(1.1)}47%{filter:brightness(.35)}62%{filter:none}}
+/* The train is one picture with the ads in it. These are where it gets them from, and what a screen reader reads. */
+.riding .ads{display:block;position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
+/* A sideways swipe walks her too, and that's the script's to do. Up and down stay the browser's, so it never waits for anything. */
+.riding body{touch-action:pan-y pinch-zoom}
 .over{position:absolute;left:0;top:0;pointer-events:none}
 
 /* A short phone: everything over the fight pulls in. */

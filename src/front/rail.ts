@@ -58,7 +58,5 @@ export function rail(palette: Palette, of: { cars: number; car: number; post: nu
 	}
 	for (const y of [0, tall - lip]) { at('k', 'k', 0, y, wide, lip); at('Q', 'g', 0, y + 1, wide, 1); at('q', 'G', 0, y + 2, wide, lip - 3); }
 	for (let k = 0; k <= of.cars; k++) { const x = k * car - post; at('k', 'k', x, 0, post * 2, tall); at('j', 'q', x + 2, 0, post * 2 - 4, tall); at('q', 'Q', x + 2, 0, 1, tall); }
-	// The ads are behind this, so it's open where they hang.
-	for (const [x, w] of of.taken) if (x) g.clearRect(x, lip, w, high);
 	return { image, maps, pitch, eyes };
 }
