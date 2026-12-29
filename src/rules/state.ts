@@ -309,8 +309,8 @@ export interface Log {
 	load: string | null;
 	/** `stop` is how many stops had been made. */
 	choices: { stop: number; from: From; offered: string[]; took: string }[];
-	/** `at` is the station, or the one nearer the start of the list when it's between two. */
-	rooms: { room: string; at: string; seconds: number; lost: number }[];
+	/** `at` is the station, or the one nearer the start of the list when it's between two. `less` is how much of the growth she'd kept out of it at the switchboard. */
+	rooms: { room: string; at: string; seconds: number; lost: number; less?: number }[];
 }
 
 export interface Input {
