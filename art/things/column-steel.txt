@@ -1,5 +1,5 @@
 # One of Haymarket's round columns: bare concrete at the top, steel round the rest, and a dark foot. A platform uses it in place of
-# the plain one by "looks" in its kit.json. A stand-in: the owner hasn't seen it.
+# the plain one by "looks" in its kit.json.
 # The real ones are fatter: this is as wide as it can be without hiding whatever is behind it.
 # foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
 

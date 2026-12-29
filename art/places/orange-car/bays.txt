@@ -1,5 +1,4 @@
-# The inside of an Orange Line car, in bays. Drawn in working light: art/shades.txt says what each letter is without it. A stand-in:
-# the owner hasn't seen it.
+# The inside of an Orange Line car, in bays. Drawn in working light: art/shades.txt says what each letter is without it.
 # Must be recognized: white walls, one long bench of orange with no gaps, big round-cornered windows in black rubber, yellow poles and
 # rails, and a screen by the doors.
 # Drawn from "CRRC number 14 Orange Line car 1420 interior" and "MBTA CRRC Orange Line car 1525 interior April 2025", on Wikimedia

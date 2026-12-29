@@ -19,6 +19,9 @@ y     V    Y    y   Y        safety yellow
 Y     A    V    Y   V        safety yellow, shaded
 s     q    G    s   S        Maverick's concrete
 S     j    q    S   q        Maverick's concrete, shaded
+H     q    S    H   S        cream floor tile
+Z     q    S    Z   S        cream floor tile, worn
+I     j    q    I   q        cream floor tile, its joints
 c     C    C    c   C        canvas, cardboard, cloth
 C     B    B    C   B        canvas, shaded
 B     b    b    B   b        wood, leather

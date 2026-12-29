@@ -1,4 +1,4 @@
-# The cat that rides the trains, drawn the same as on the Blue Line. A stand-in: the owner hasn't seen it on these seats.
+# The cat that rides the trains, drawn the same as on the Blue Line.
 # at: how far in from the corner of the window or the bay.
 
 [out-cat]

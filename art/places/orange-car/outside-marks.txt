@@ -1,6 +1,5 @@
-# What's on the roof of a car and in its windows, seen from the platform. at: how far in from the window's corner. A stand-in: the
-# owner hasn't seen it.
-# out-led is the sign in the side window that says where the train goes.
+# What's on the roof of a car and in its windows, seen from the platform. at: how far in from the window's corner.
+# out-led is the sign in the side window that says where the train goes. It's off: letters this small can't be read.
 
 [out-unit]
 .MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM.
@@ -11,8 +10,8 @@ GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
 [out-led]
 at 1 1
 kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
-kkkakaakakaaakkaakakaakakaaakakkkk
-kkkaaakakaakakkakaakakaaakakaakkkk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
 kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
 
 [out-dark]

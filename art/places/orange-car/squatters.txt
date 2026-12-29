@@ -1,5 +1,5 @@
 # The growth, in the walls of the cars. It hides wherever there's power: in the screens, in the box for calling the driver, under the
-# seats where it's warm. A stand-in: the owner hasn't seen it.
+# seats where it's warm.
 # Eyes and no mouths. Darker than the ones that walk, with no ink outline and none of the bright pink. at: where it goes in its bay.
 
 [in-screen]

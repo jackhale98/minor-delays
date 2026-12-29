@@ -1,5 +1,5 @@
 # The passage at State from the Blue Line's platforms to the Orange Line's southbound one, in bays. Drawn lit: art/shades.txt says
-# what's left of each letter in the dark. A stand-in: the owner hasn't seen it.
+# what's left of each letter in the dark.
 # Must be recognized: white tile with blue uprights at one end, cream tile with a band of orange at the other, and the wall painted in
 # great leaning bands between them.
 # Drawn from "Colorful tunnel at State station" (December 2018, October 2024) and "Sloping passageway at State station" (December

@@ -1,5 +1,4 @@
-# What looks out of a car's windows, seen from the platform. at: how far in from the window's corner. A stand-in: the owner hasn't
-# seen it.
+# What looks out of a car's windows, seen from the platform. at: how far in from the window's corner.
 
 [out-look]
 at 1 1

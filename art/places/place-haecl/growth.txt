@@ -1,5 +1,5 @@
 # Haymarket before the lights come on. The growth is in whatever has power, or a gap to look out of. All of it goes when she lights
-# the station. A stand-in: the owner hasn't seen it.
+# the station.
 
 [g-crowd]
 only dark

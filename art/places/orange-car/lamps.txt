@@ -1,4 +1,4 @@
-# The light along the ceiling. It's one long strip on this line, with no gaps between the tubes. A stand-in: the owner hasn't seen it.
+# The light along the ceiling. It's one long strip on this line, with no gaps between the tubes.
 # lamp: where its light falls from and to, how far over the floor, and the row it starts at.
 
 [lamp]
