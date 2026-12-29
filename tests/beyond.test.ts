@@ -23,8 +23,8 @@ const ways = (room: string, place = PLACE) => Object.entries(place.rooms[room]!)
 /** On the platform above, with the lights on. */
 const above = (tools: string[] = [], more: Partial<Parameters<typeof start>[1]> = {}, id = ID) => start(RIVET, { home: id, lit: [id], tools, tool: tools[0] ?? null, ...more });
 /** Down in one of its rooms, with nothing growing. She's put by the way in and walks through from the room before, so it's set up as it would be. */
-function below(tools: string[] = [], room?: string, more: Partial<Parameters<typeof start>[1]> = {}, id = ID): Shift {
-	const s = Shift.wake(fightContent, camp(id), { kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [id], tools, tool: tools[0] ?? null, ...more })!, down = fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!;
+function below(tools: string[] = [], room?: string, more: Partial<Parameters<typeof start>[1]> = {}, id = ID, c = fightContent): Shift {
+	const s = Shift.wake(c, camp(id), { kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [id], tools, tool: tools[0] ?? null, ...more })!, down = fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!;
 	Object.assign(f(s).player, { x: down.x, y: down.y + 8 });
 	s.goDown();
 	calm(s);
@@ -147,25 +147,51 @@ describe('getting about', () => {
 
 describe('the boots', () => {
 	const home = (lit: string[], tools: string[] = []) => start(RIVET, { lights: true, home: stations.find((x) => x !== ID)!, lit, tools });
-	test('they\'re waiting at home once that station\'s lit, and she only takes them once', () => {
-		const { from } = fightContent.tools[BOOTS]!, use = Object.values(fightContent.rooms).find((r) => r.kind === 'home')!.uses!.find((u) => u.does === 'tool')!, here = stations.find((x) => x !== ID)!;
-		const none = home([here]), s = home([here, from!]), kind = fightContent.tools[BOOTS]!.thing!;
-		for (const shift of [none, s]) Object.assign(f(shift).player, { x: use.x, y: use.y });
-		expect([none.near?.does, f(none).things.some((t) => t.kind === kind)]).toEqual([undefined, false]);
-		expect([s.near?.does, f(s).things.some((t) => t.kind === kind)]).toEqual(['tool', true]);
+	const { from: FROM, thing: KIND } = fightContent.tools[BOOTS]! as { from: string; thing: string };
+	/** On the platform they're on, right by them. */
+	const beside = (tools: string[] = [], c = fightContent) => { const s = Shift.wake(c, camp(FROM), { kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [FROM], tools, tool: tools[0] ?? null })!, use = c.rooms[f(s).room]!.uses!.find((u) => u.does === 'tool')!; Object.assign(f(s).player, { x: use.x, y: use.y + 6 }); return s; };
+	const there = (s: Shift) => [s.near?.does, f(s).things.some((t) => t.kind === KIND)];
+	test('they\'re at another station than the deep water, and she only finds them once', () => {
+		expect(Object.keys(fightContent.beyond)).not.toContain(FROM);
+		const s = beside();
+		expect(there(s)).toEqual(['tool', true]);
 		expect(s.takeTool()).toBe(BOOTS);
 		expect(s.run).toMatchObject({ tools: [BOOTS], tool: BOOTS });
-		expect([s.near?.does, s.takeTool(), f(s).things.some((t) => t.kind === kind)]).toEqual([undefined, null, false]);
-		expect(f(home([here, from!], [BOOTS])).things.some((t) => t.kind === kind)).toBe(false);
+		expect([...there(s), s.takeTool()]).toEqual([undefined, false, null]);
+		expect(there(beside([BOOTS]))).toEqual([undefined, false]);
+	});
+	test('they\'re nowhere else, and nobody hands them to her at home', () => {
+		for (const id of stations.filter((x) => x !== FROM)) expect(f(above([], {}, id)).things.some((t) => t.kind === KIND), id).toBe(false);
+		const s = home(stations);
+		expect([s.run.tools, f(s).things.some((t) => t.kind === KIND)]).toEqual([[], false]);
 	});
 	test('a retired one doesn\'t turn up, and whoever has it keeps it', () => {
-		const c = structuredClone(fightContent), { from, thing: kind } = c.tools[BOOTS]!, use = Object.values(c.rooms).find((r) => r.kind === 'home')!.uses!.find((u) => u.does === 'tool')!, here = stations.find((x) => x !== ID)!;
-		const home = (tools: string[]) => { const s = Shift.start(c, { kind: 'day', line: line.id, stations, minutes: line.minutes, places, seed: 1, weapon: RIVET, lights: true, home: here, lit: [here, from!], tools, tool: tools[0] ?? null }); Object.assign(f(s).player, { x: use.x, y: use.y }); return s; };
-		expect(home([]).near?.does).toBe('tool');
+		const c = structuredClone(fightContent);
 		c.tools[BOOTS]!.hidden = true;
-		const s = home([]);
-		expect([s.near, s.takeTool(), f(s).things.some((t) => t.kind === kind)]).toEqual([null, null, false]);
-		expect(home([BOOTS]).run).toMatchObject({ tools: [BOOTS], tool: BOOTS });
+		const s = beside([], c);
+		expect([...there(s), s.takeTool()]).toEqual([undefined, false, null]);
+		expect(beside([BOOTS], c).run.tools).toEqual([BOOTS]);
+	});
+	test('with somewhere to go below, a tool\'s down there, and picking it up wakes whatever\'s asleep', () => {
+		const c = structuredClone(fightContent), room = [...reach(PLACE, c.barriers, [])].find((r) => r !== PLACE.in)!, tool = Object.keys(c.tools).find((id) => id !== BOOTS)!;
+		Object.assign(c.tools[tool]!, { from: ID, thing: KIND });
+		c.rooms[room]!.uses = [...(c.rooms[room]!.uses ?? []), { does: 'tool', x: 60, y: 112, reach: 24 }];
+		const up = Shift.wake(c, camp(ID), { kind: 'day', line: line.id, stations, minutes: line.minutes, places, lit: [ID], tools: [], tool: null })!;
+		expect([f(up).things.some((t) => t.kind === KIND), up.hides]).toEqual([false, true]);
+		const s = below([], room, {}, ID, c);
+		Object.assign(f(s).player, { x: 60, y: 118 });
+		expect(there(s)).toEqual(['tool', true]);
+		for (const x of [140, 260]) put(s, 'crawler', x, 130, { asleep: true, stun: 0 });
+		expect(s.takeTool()).toBe(tool);
+		expect(f(s).growth.map((e) => e.asleep)).toEqual([false, false]);
+	});
+	test('one that\'s found where it\'s needed is refused, and so is one with nowhere to be', () => {
+		const wrong = (change: (c: FightContent) => void) => { const c = structuredClone(fightContent); change(c); return checkBeyond(c, stations).join('\n'); }, use = { does: 'tool' as const, x: 60, y: 112, reach: 24 }, room = [...reach(PLACE, fightContent.barriers, [])].find((r) => r !== PLACE.in)!;
+		const at = (c: FightContent, r: string) => { c.rooms[r]!.uses = [...(c.rooms[r]!.uses ?? []), use]; };
+		expect(wrong(() => {})).toBe('');
+		expect(wrong((c) => { c.tools[BOOTS]!.from = ID; at(c, room); })).toContain('is found here, so nothing here can need it');
+		expect(wrong((c) => { c.tools[BOOTS]!.from = ID; })).toContain('exactly one of its rooms needs a "tool" spot, and 0 have one');
+		expect(wrong((c) => { Object.assign(c.tools[Object.keys(c.tools).find((id) => id !== BOOTS)!]!, { from: FROM, thing: KIND }); })).toContain('only room for one');
 	});
 	test('she brings one, picked at home, and it only counts if she has it', () => {
 		const here = stations.find((x) => x !== ID)!, s = home([here], [BOOTS]);

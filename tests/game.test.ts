@@ -402,33 +402,28 @@ describe('beyond a station', () => {
 		await by(game, 'take');
 		expect(game.near).toBe('');
 	});
-	test('the boots are on the platform at home, then on the workbench with the weapons', async () => {
-		const [boots] = Object.keys(fightContent.tools).filter((id) => fightContent.tools[id]!.from === BELOW), { name } = fightContent.tools[boots!]!;
-		kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME, BELOW], weapon: '', seen: [], camp: null }));
+	test('the boots are on another station\'s platform, then on the workbench at home with the weapons', async () => {
+		trying();
+		const [boots] = Object.keys(fightContent.tools).filter((id) => fightContent.tools[id]!.gives.boots), { name, from } = fightContent.tools[boots!]!;
 		const game = await open(NOON);
-		game.begin();
-		await wait(0.5);
-		await by(game, 'weapons');
-		game.use();
-		expect(await reads('Between', game)).not.toContain(name);
-		game.resume();
-		await wait(0.6);
+		game.visit(from!, []);
+		await wait(1.5);
 		await by(game, 'tool');
 		expect(game.near).toBe('Pick up');
 		game.use();
 		await wait(0.3);
 		expect(game).toMatchObject({ message: `Got the ${name.toLowerCase()}`, near: '' });
-		expect(JSON.parse(kept.get('minor-delays.save')!)).toMatchObject({ tools: [boots], tool: boots, camp: null });
+		expect(JSON.parse(kept.get(TRY)!)).toMatchObject({ tools: [boots], tool: boots });
+		// Giving up straight after doesn't cost them.
+		game.pause(); game.giveUp();
+		expect(JSON.parse(kept.get(TRY)!)).toMatchObject({ tools: [boots], tool: boots, camp: null });
+		game.settled = true; game.quit();
+		await wait(0.6);
 		await by(game, 'weapons');
 		game.use();
 		expect(await page('Between', game)).toMatch(new RegExp(`aria-pressed="true"[^>]*><h3[^>]*>${name}`));
-		// Going down never costs them.
-		game.resume();
-		await wait(0.6);
-		await ride(game);
-		game.pause(); game.giveUp();
-		expect(JSON.parse(kept.get('minor-delays.save')!)).toMatchObject({ tools: [boots], tool: boots, camp: null });
 	});
+
 });
 
 describe('from one shift to the next', () => {
