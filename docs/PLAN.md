@@ -21,7 +21,7 @@ Four things make it this game and not another one:
 
 ## Where it is now
 
-December 28, 2026. The site opens on the front page, and Play starts the real game. The feel test is still up at `feel-test/`, to compare with.
+December 29, 2026. The site opens on the front page, and Play starts the real game. The feel test is still up at `feel-test/`, to compare with.
 
 **You can play this:**
 
@@ -41,7 +41,13 @@ December 28, 2026. The site opens on the front page, and Play starts the real ga
 
 - *Waiting for its turn:* the Orange Line. Its stations, facts and timetable are in the repository, and you can't ride it. Two Green Line streets are drawn.
 
-**Next** is the Orange Line.
+**Next, in this order:**
+
+1. Aquarium's boss.
+2. The permanent test in [Built to grow](#built-to-grow), and the small gaps it finds.
+3. A trip that knows its line, station and platform. Today it only knows one line.
+4. Two platforms at each station.
+5. The Orange Line. Home gets split at the same time, so you can change there.
 
 **Not started:** bosses, survivors with something to say, places under the other stations, the gallery and sync.
 
@@ -322,11 +328,19 @@ One power for every station is too many: the practiced bot sat all the way to th
 - Tonight, a station. Somebody comes home.
 - This week, a line and its boss. People ride that line again, and the harder settings open.
 
-### Changing lines
+### Platforms and changing lines
 
 Seven subway stations are on two lines, and State is one of them. The Blue and Red lines don't meet anywhere.
 
-The owner wants this to be slick. *Suggested, not agreed:*
+**A station is a few platforms joined by passages.** The owner agreed. Most have one for each direction, and the end of a line has one. Another line's platforms join on the same way, so crossing over and changing lines are the same thing.
+
+- **Both trains can be in at once,** on time, each at its own platform. With one track they have to take turns.
+- **Crossing takes a second or two.** The train home is across the way in 30 seconds, so you run for it.
+- **Every sign shows both directions,** with an arrow to the other side. It gives where each train's going and the kettle for home, never "inbound" or "outbound".
+- **You only clear one of them.** The tent, the page, what's been left there and the way down are spread over both.
+- **Home stays as one platform for now.** It gets split when the Orange Line comes, because it has to change for that anyway.
+
+The owner wants changing lines to be slick. *Suggested, not agreed:*
 
 - **You run for it.** Get off at Government Center and the boards for both lines are up. Walk into the passage and come out on the other platform with everything you were carrying. There's no menu.
 - **The connection is real.** If the board says Riverside in 2 minutes, that's how long you have to get through. Miss it and you hold that platform until the next one.
@@ -334,7 +348,7 @@ The owner wants this to be slick. *Suggested, not agreed:*
 - **Changing at home is still coming home.** The trip ends there and so do its powers. You keep what you've earned, and set off again on the other line.
 - **A station is lit once,** for every line it's on. Saves already work this way.
 
-A shift only knows one line today. Before the Orange Line goes in, it has to know which line each ride is on, and count how far you are from home across all of them. One request to the MBTA can cover both lines.
+A trip only knows one line today. Before the Orange Line goes in, it has to know its line, station and platform, and count how far you are from home across every line. One request to the MBTA can cover both lines.
 
 ### Beyond the stations
 
@@ -552,6 +566,12 @@ New content is added on the left, and the rules stay put.
 **Every station works before it's special.** A station with no folder of its own uses its line's standard one, with its real name, passport picture and book page. So a whole line can open early, and stations grow in three steps: standard, then one landmark feature, then a full arena.
 
 **Weapons are built from shared parts**, such as "when you stop", "leaves a trail" or "hits everything nearby". A new idea adds a part, and every later weapon can use it.
+
+**Every piece is built for the finished game,** with all its lines, eight tools, a boss for each line and many more weapons. A stand-in uses the same files and goes through the same code as the real thing, so swapping it is only a new drawing or a new number.
+
+**A test that adds one of everything** is being built. It makes up two lines that share a station, one of them with a fork, and a boss, a tool, a weapon and the rest. It plays them, then does it again with every drawing half as big again. What doesn't fit yet is listed there as a known gap, and closing a gap means turning it on.
+
+Nothing in the code is shaped for these yet: streets with trolleys, Commuter Rail zones, ferries, finishing a line, the last door, survivors with jobs, harder settings and sync.
 
 **Five rules protect all this:**
 
