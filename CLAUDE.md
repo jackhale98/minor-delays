@@ -23,6 +23,7 @@ A pixel-art roguelite on real MBTA trains. Read [docs/PLAN.md](docs/PLAN.md) bef
 - `src/play/`: joins it all: controls, live trains at the platform, saves, sounds and screens. Fights are drawn on a plain canvas, and the menus are Svelte.
 - `src/bots/`: a middling player that finishes thousands of shifts, for spotting content that's far too strong or too weak. `career.ts` plays one person's trips in a row, spending as they go.
 - `art/logo.txt`: the logo. `scripts/logo.ts` makes the name on the front page and every icon from it when the site's built.
+- `server/`: the only part of the site that isn't a file. It takes trip reports from the game and keeps them in a Cloudflare database. A new field in `src/rules/report.ts` also goes in its `FIELDS`, or the server turns the report away.
 - `public/`: font licenses, copied to the site as they are.
 - `tests/`: run on recorded feed data in `tests/recorded/`.
 - `docs/`: the plan, the decision log and the rules for writing.

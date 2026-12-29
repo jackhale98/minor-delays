@@ -53,6 +53,7 @@
 				<button class="go alt" onclick={() => game.hush()}>Sound {game.save.quiet ? 'on' : 'off'}</button>
 				{#if game.begun}<button class="go alt" onclick={() => (game.away ? game.giveUp() : game.quit())}>{game.away ? 'Give up, go home' : 'Start over'}</button>{/if}
 			</div>
+			<p class="fine">{game.save.reports ? 'The game sends a report of each trip, to help balance it. It never says who played.' : 'The game isn’t sending reports of your trips.'} <button onclick={() => game.tell()}>{game.save.reports ? 'Turn that off' : 'Send them'}</button></p>
 		</section>
 	{:else if game.screen === 'choose'}
 		<section>
@@ -170,5 +171,7 @@
 	.four button{padding:.8em .6em .7em}
 	.cards.four h3{font-size:1em}
 	.cards button:hover,.cards button:focus-visible{background:#11414d}
+	section>.fine{margin:.9em 0 0;color:var(--dim);font-size:max(12px,.8em);line-height:1.35}
+	.fine button{min-height:0;padding:.7em .3em;margin:-.7em 0;background:none;color:var(--tile);font-size:1em;font-weight:400;text-decoration:underline;box-shadow:none}
 	@media (pointer:coarse){.keys{display:none}}
 </style>

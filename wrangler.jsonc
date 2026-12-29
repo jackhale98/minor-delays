@@ -1,11 +1,22 @@
-// The site on Cloudflare. It's only files, so no request to it counts toward the account's daily allowance.
+// The site on Cloudflare. It's all files, which are free, except for /api/, which takes trip reports (server/).
 // Cloudflare is connected to this repository: main is published, and every other branch gets a link of its own to try.
 {
 	"name": "minor-delays",
 	"compatibility_date": "2026-12-01",
+	"main": "./server/index.ts",
 	"routes": [{ "pattern": "delays.standclear.org", "custom_domain": true }],
-	"assets": { "directory": "./_site" },
+	// A page that isn't there is answered without running the server, so only /api/ counts toward the account's allowance.
+	"assets": { "directory": "./_site", "not_found_handling": "404-page", "run_worker_first": ["/api/*"] },
+	"d1_databases": [{ "binding": "REPORTS", "database_name": "minor-delays-reports", "database_id": "53abd40b-a7e8-4750-b4c8-d9cfd5d2185f" }],
+	// A minute's worth from one address, and from everybody. The numbers in quotes only have to be different from any other app's.
+	"ratelimits": [
+		{ "name": "EACH", "namespace_id": "4180", "simple": { "limit": 30, "period": 60 } },
+		{ "name": "ALL", "namespace_id": "4181", "simple": { "limit": 120, "period": 60 } }
+	],
+	// Logs would keep people's addresses.
+	"observability": { "enabled": false },
 	"workers_dev": false,
 	"preview_urls": true,
+	// A branch's link has no database, so trying one out never counts.
 	"previews": {}
 }
