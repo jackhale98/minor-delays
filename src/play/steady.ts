@@ -3,7 +3,7 @@ const scrolls = (node: Element): boolean => node.scrollHeight > node.clientHeigh
 
 /** Whether a touch here has to reach the browser, to press something or to scroll. A button that says `touch-action:none` acts as soon as it's touched, so it doesn't need a click. */
 function needed(at: Element | null): boolean {
-	const press = at?.closest('button,a');
+	const press = at?.closest('button,a,label,select,input');
 	if (press && getComputedStyle(press).touchAction !== 'none') return true;
 	for (let node = at; node; node = node.parentElement) if (scrolls(node)) return true;
 	return false;
