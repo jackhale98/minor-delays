@@ -51,10 +51,12 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 | --- | --- | --- |
 | Names on posts at platforms in the open | In the game | Do they look right? They're a rough drawing |
 | Where the Orange Line's fights go | [The list](#what-youd-recognize-at-each-orange-line-station) | Does each one make sense there? |
+| Fights at Government Center, Airport and Suffolk Downs, in rooms of their own | [The branch](https://claude-station-fights-minor-delays.fonur.workers.dev/play/?test). The buttons marked (rough) | Do they make sense there, and are they fun? |
+| The shuttle bus's outside and the stairs up to it | [The branch](https://claude-shuttle-bus-minor-delays.fonur.workers.dev/play/?test) | Can the drawings go in? |
 
 **Next:** [building places from shared parts](PARTS.md), so that stations are quicker to make. Then the rest of the Blue Line's fights, and the Orange Line. Home gets a platform for it at the same time, so you can change there.
 
-**Not started:** the other bosses, survivors with something to say, places under the other stations, the gallery and sync.
+**Not started:** the other bosses, survivors with something to say, places under the other stations, and sync.
 
 ## Real trains
 
@@ -815,7 +817,7 @@ Nothing in the code is shaped for these yet: streets with trolleys, Commuter Rai
 2. Every content file is checked when it's added. Missing art, missing text or a fact with no source stops the build.
 3. IDs never change. Stations use the MBTA's own, and retired content is hidden, not deleted, so old saves keep working.
 4. Saves carry a version and upgrade themselves. Old saves are kept as tests.
-5. A gallery page shows every sprite, car, weapon and station, with a test room to try any weapon against any enemy in any car. You review new work there, on your phone.
+5. The test page opens any room from a link, with any weapon and any growth in it, at any hour: `/play/?test&room=car-beach`. You review new work there, on your phone.
 
 ## How agents build it
 
