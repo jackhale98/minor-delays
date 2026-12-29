@@ -31,7 +31,7 @@ December 28, 2026. The site opens on the front page, and Play starts the real ga
 - Every Blue Line station, on live trains, or on the timetable when the feed can't be reached. State and Maverick have their own drawings. The other ten share a plain set.
 - Thirteen kinds of car. Eight have turned into somewhere, such as a beach, a laundry or a garden, and which real cars they are never changes.
 - Two real cars to choose between, quiet rides seen from the seats, with the real stations going by outside, a camp at each lit platform, and a real train home.
-- Two weapons, 12 powers, three kinds of growth and their nests.
+- Two weapons, 12 powers, and eight kinds of growth and their nests. The further out, the more kinds there are. Each line dresses them its own way, and some have [a twist](MONSTERS.md).
 - A plaque or a guidebook to find at every station you've lit.
 - Motor, the music. It follows the real trains.
 - Fare cards, zone tickets and skips to find. Fare cards buy the coil and six improvements at the workbench, and tickets buy seven things at the fare machine.

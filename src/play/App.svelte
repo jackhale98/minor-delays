@@ -5,6 +5,7 @@
 	import Hud from './Hud.svelte';
 	import Reading from './Reading.svelte';
 	import { anyFinger } from './taps.ts';
+	import Trial from './Trial.svelte';
 	import WallMap from './WallMap.svelte';
 
 	const game = new Game();
@@ -41,7 +42,7 @@
 	const { controls } = game;
 	/** Closes a menu that can be closed without choosing. */
 	const back = () => { if (game.screen === 'version') game.later();
-		else if (game.screen === 'paused' || game.screen === 'weapons' || game.screen === 'machine' || game.screen === 'camp' || game.screen === 'skip' || game.screen === 'lit' || game.screen === 'books') game.resume();
+		else if (game.screen === 'paused' || game.screen === 'weapons' || game.screen === 'machine' || game.screen === 'camp' || game.screen === 'skip' || game.screen === 'lit' || game.screen === 'books' || game.screen === 'trial') game.resume();
 		else if (game.screen === 'read') game.putBack(); };
 	/** A controller moves between buttons and presses them. Where a press could cost something, a button has to be picked first. */
 	game.onmenu = (choice) => {
@@ -72,7 +73,7 @@
 	<canvas bind:this={canvas} style:width="{size.width}px" style:height="{size.height}px" aria-label="Game view"
 		onpointerdown={down} onpointermove={(e) => controls.move(e.pointerId, e.clientX, e.clientY, screen.clientHeight * 0.105)} onpointerup={(e) => controls.up(e.pointerId)} onpointercancel={(e) => controls.up(e.pointerId)}></canvas>
 	{#if game.screen === 'map'}<WallMap {game} bind:this={map} />{:else}<Hud {game} />{/if}
-	{#if game.screen === 'read' && game.page}{#key game.page}<Reading {game} page={game.page} />{/key}{:else if game.screen !== 'map' && game.screen !== 'play'}<Between {game} />{/if}
+	{#if game.screen === 'read' && game.page}{#key game.page}<Reading {game} page={game.page} />{/key}{:else if game.screen === 'trial'}<Trial {game} />{:else if game.screen !== 'map' && game.screen !== 'play'}<Between {game} />{/if}
 </main>
 {#if upright}
 	<div class="turn"><div class="phone"><i></i></div><h2>Turn your phone sideways</h2><p>This service doesn’t run upright.</p><p class="lock">If the picture won’t turn, switch off your phone’s rotation lock.</p></div>

@@ -26,11 +26,12 @@ import { aboard, dayOut } from './rider.ts';
 import { canKeep, deviceStore, keep, load, type Save, TRY } from './save.ts';
 import { Sounds } from './sound.ts';
 import { Speaker } from './speaker.ts';
+import { kindsIn, type Picks, shellsFor, Trial, twistsIn } from './trial.ts';
 import { Version } from './version.ts';
 import { WallMap } from './wall-map.svelte.ts';
 import type { OnMap } from '../map/paint.ts';
 
-export type Screen = 'map' | 'weapons' | 'machine' | 'camp' | 'read' | 'books' | 'lit' | 'skip' | 'play' | 'paused' | 'choose' | 'fork' | 'end' | 'version';
+export type Screen = 'map' | 'weapons' | 'machine' | 'camp' | 'read' | 'books' | 'lit' | 'skip' | 'play' | 'paused' | 'choose' | 'fork' | 'end' | 'version' | 'trial';
 /** What the button by something on a lit platform says. */
 const USES = { map: 'Map', weapons: 'Workbench', machine: 'Fare machine', lights: 'Lights off', camp: 'Camp', read: 'Read', books: 'Books', take: 'Take it', tool: 'Pick up', down: 'Go down', up: 'Go up', open: 'Open' } as const;
 /** Whether the address has ?test on it. */
@@ -299,6 +300,23 @@ export class Game {
 		this.#second();
 	}
 
+	/** For testing: a car with whatever growth somebody wants a look at, and what's in it now. */
+	#trial: Trial | null = null; trying = $state<Picks | null>(null);
+	readonly kinds = kindsIn(fightContent);
+	shellsFor(kind: string) { return shellsFor(art, [...lines.values()], kind); }
+	twistsFor(kind: string) { return twistsIn(fightContent, art, kind); }
+	tryOut(change: Partial<Picks> = {}): void {
+		const picks = { ...(this.trying ?? { kind: this.kinds[0]!.id, wears: 0, twist: null, count: 1, crowd: false }), ...change };
+		this.trying = picks;
+		this.#trial = new Trial(fightContent, { ...this.#today(this.#stations.indexOf(HOME)), seed: Math.floor(Math.random() * 2 ** 31), weapon: this.save.weapon, home: HOME }, picks, this.shellsFor(picks.kind)[picks.wears]);
+		this.#fresh(this.#trial.shift);
+		this.title = this.kinds.find((k) => k.id === picks.kind)!.name;
+		// Choosing isn't something to wait out.
+		if (this.screen === 'trial') return this.#draw();
+		this.#stop('trial');
+	}
+
+
 	get #owns(): string[] { return this.save.owns ?? []; }
 	/** Whether she can take a weapon. */
 	hers(weapon: string): boolean { return armed(fightContent, this.#owns, weapon); }
@@ -348,6 +366,7 @@ export class Game {
 		this.#skipped = 0;
 		this.#clean();
 		this.#shift = shift;
+		if (shift !== this.#trial?.shift) this.#trial = null;
 		this.#told = shift.run.found.length;
 		this.skips = shift.run.skips;
 		this.#riding = this.#stops = null;
@@ -423,6 +442,7 @@ export class Game {
 		if (this.#message > 0 && (this.#message -= STEP) <= 0) this.message = '';
 		if (this.#newsLeft > 0 && (this.#newsLeft -= STEP) <= 0) this.news = '';
 		shift.step(input);
+		this.#trial?.step(STEP);
 		const fight = run.fight!;
 		this.#scene?.step(run, this.#where());
 		// Walking counts only if it's since the hint went up, and so does stopping.
@@ -716,7 +736,7 @@ export class Game {
 		clearTimeout(this.#settling);
 		this.#settling = setTimeout(() => (this.settled = true), SETTLE);
 	}
-	pause(): void { if (this.screen === 'play') this.#stop('paused'); }
+	pause(): void { if (this.screen === 'play') this.#stop(this.#trial ? 'trial' : 'paused'); }
 	/** Whether there's nothing to get ready for: she's at home, or the fight's hardly begun. */
 	get easy(): boolean { return this.safe || this.#shift!.run.fight!.time < 1; }
 	resume(): void { this.#clock.close(this.#now); this.#owed = 0; this.screen = 'play'; this.#listen(); this.#ask(); this.#offerNew(); }

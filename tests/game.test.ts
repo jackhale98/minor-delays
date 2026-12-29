@@ -2224,3 +2224,39 @@ describe('a new version', () => {
 		expect(full.screen).toBe('play');
 	});
 });
+
+describe('trying out a monster, behind ?test', () => {
+	test('any kind, shell and twist goes in a car, and nothing about it is kept', async () => {
+		const game = await open(NOON), was = kept.get('minor-delays.save');
+		game.tryOut();
+		expect([game.screen, game.trying?.count]).toEqual(['trial', 1]);
+		for (const { id } of game.kinds) for (const [wears] of (game.shellsFor(id).length ? game.shellsFor(id) : [null]).entries()) for (const twist of [null, ...game.twistsFor(id).map((t) => t.id)]) {
+			game.tryOut({ kind: id, wears, twist, crowd: false });
+			game.settled = true;
+			game.resume();
+			await until(() => game.run!.fight!.growth.length > 0, 5);
+			const [e] = game.run!.fight!.growth;
+			expect([e!.kind, e!.twist ?? null, game.run!.fight!.kind]).toEqual([id, twist, 'car']);
+			expect(game.run!.fight!.wears[id]).toEqual(game.shellsFor(id)[wears]?.wears);
+			game.pause();
+			expect(game.screen).toBe('trial');
+		}
+		game.quit();
+		expect([game.screen, game.safe]).toEqual(['play', true]);
+		expect(kept.get('minor-delays.save')).toBe(was);
+	}, 60000);
+	test('she never goes down, and there are always more', async () => {
+		const game = await open(NOON);
+		game.tryOut({ kind: 'crawler', count: 4, crowd: true });
+		game.settled = true;
+		game.resume();
+		await until(() => game.run!.fight!.growth.length >= 6, 5);
+		game.run!.health = 1;
+		await wait(1);
+		expect(game.run!.health).toBeGreaterThan(1);
+		game.run!.fight!.growth = [];
+		await until(() => game.run!.fight!.growth.length >= 4, 5);
+		await wait(120);
+		expect([game.screen, game.run!.fight!.kind]).toEqual(['play', 'car']);
+	});
+});
