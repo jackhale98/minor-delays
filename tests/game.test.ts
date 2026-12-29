@@ -3360,7 +3360,7 @@ describe('trying out a monster, behind ?test', () => {
 		expect([game.screen, game.run!.fight!.kind]).toEqual(['play', 'car']);
 	});
 });
-describe('the switchboard, behind ?test', () => {
+describe('the switchboard', () => {
 	const OUT = stations[(stations.length - 1) >> 1]!.id, trying = () => vi.stubGlobal('location', { ...location, search: '?test' });
 	// The trains and the trips were recorded an hour apart, so each train's on a trip going its way. Any at Wonderland have only just turned around.
 	const RUNNING = whole().included.filter((r) => r.type === 'vehicle') as unknown as typeof vehicles.data, fronts = new Map(RUNNING.filter((v) => v.relationships.stop.data!.id !== '70059').map((v) => [v.relationships.trip.data!.id, v.attributes.carriages[0]!.label]));
@@ -3836,17 +3836,20 @@ describe('the switchboard, behind ?test', () => {
 		expect(await reads('Hud', game)).toContain(game.cars[0]!.prize!.mark);
 		await until(() => game.message === `${to} train`, 10);
 	});
-	test.each([['', false], ['?test', true]])('without ?test there\'s none of it: "%s"', async (search, has) => {
+	test.each([['', false], ['?test', true]])('there\'s one on any lit platform, and one to try at any hour on the test page only: "%s"', async (search, tries) => {
 		vi.stubGlobal('location', { ...location, search });
 		const game = await open(NOON);
 		await until(() => game.board.some((r) => !r.here) && !game.board[0]!.here, 60);
 		await wait(1.2);
-		expect([game.switchable, (await reads('Hud', game)).includes('Switchboard')]).toEqual([has, has]);
+		expect([game.switchable, (await reads('Hud', game)).includes('Switchboard')]).toEqual([true, true]);
 		game.takeOut();
-		expect([game.screen, !!game.switches]).toEqual(has ? ['switchboard', true] : ['play', false]);
+		expect([game.screen, !!game.switches]).toEqual(['switchboard', true]);
 		game.putDown();
-		expect((await reads('WallMap', game)).includes('Switchboard')).toBe(has);
-		if (has) return;
+		expect((await reads('WallMap', game)).includes('Switchboard')).toBe(tries);
+	});
+	test('leave it alone and a ride\'s just as it was', async () => {
+		vi.stubGlobal('location', { ...location, search: '' });
+		const game = await open(NOON);
 		await until(() => game.cars.length === 2, 900);
 		const sign = await reads('Hud', game), { cars } = game;
 		expect(cars.map((c) => c.prize)).toEqual([null, null]);

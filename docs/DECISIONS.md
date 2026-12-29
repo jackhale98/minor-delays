@@ -4,6 +4,9 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 29, 2026 | The switchboard is in the real game, on any lit platform with no train at it. It's as good as it needs to be for now | The owner's call after playing it. It gives you something to do for a long wait |
+| Dec 29, 2026 | What's under Wood Island can go in, drawings and all, and the Green Line keeps its curves | The owner played both and they're fine |
+| Dec 29, 2026 | Winning a platform leaves you where you were standing, and the lights come up around you | The owner noticed they were moved to the middle of it every time |
 | Dec 29, 2026 | When the music goes somewhere slower, the band slows down over a couple of beats and the new tune starts on a strong one. A fight still cuts straight in. After you go down something hums until you tap, and then it all runs back up to home | The owner said it didn't change cleanly from fast to slow, like boarding a train and standing on it, or going home after dying |
 | Dec 29, 2026 | Rides stay about three times life speed, and trains reach a platform when the real ones do. Between stops it gives the next ride's length as it's played, and no longer when the real train gets there | The owner's call, after finding they were ten minutes ahead. A whole line at life speed is 16 minutes of fighting. The old line gave the real time for a ride a third as long, and then invited you to compare |
 | Dec 29, 2026 | A train at the bottom shows its wheels, standing on the rail. Under the bottom edge there's the side of the platform and then the track, and no wall or fence in front of it | The owner saw the first version and it didn't look like the train was riding on tracks |
