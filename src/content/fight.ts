@@ -75,7 +75,8 @@ const breaking = parts<Breaking>({
 });
 const way = expected('1 or -1', (v) => v === 1 || v === -1), box = list(amount, 4);
 const arena = parts<ArenaPart>({
-	circles: { thing: word, around: box, way, speed: more, long: more, wide: more, warns: more, damage: more, flings: more, harm: more, slows: some }
+	circles: { thing: word, around: box, way, speed: more, long: more, wide: more, warns: more, damage: more, flings: more, harm: more, slows: some },
+	carries: { box, way, speed: more, trips: more }
 });
 const twisting = parts<TwistPart>({ leave: { leaves: word, size: more, lasts: more, every: more }, short: {}, 'let-out': { health: share } });
 const worth = parts<Worth>({ cents: { from: more, to: more, perMinute: amount }, zone: { zones: list(word, 1), every: more, luck: share } });
@@ -143,10 +144,22 @@ const everyWay = ({ builds = [] }: Room): string[][] => builds.reduce<string[][]
 /** Whether needing one power leads on to needing another. */
 const reaches = (c: FightContent, from: string, to: string, seen: string[] = []): boolean => from === to || (!seen.includes(from) && (c.powers[from]?.needs ?? []).some((n) => reaches(c, n, to, [...seen, from])));
 
+/** How much floor there is past the end of a belt. */
+const BESIDE = 40;
 /** What's wrong with one part of what a place does of its own accord. */
-function arenaProblems(r: Room, part: ArenaPart): string[] {
-	const [left, top, right, bottom] = part.around, deep = part.wide / 2 / TILT, clear = 8, there = [...(r.start ? [{ ...r.start, what: 'where she starts' }] : []), ...(r.nests?.at ?? []).map((n) => ({ ...n, what: 'a nest' }))];
-	if (left >= right || top >= bottom) return [`the way round its ${part.thing} takes is left, top, right and bottom, in that order.`];
+function arenaProblems(c: FightContent, r: Room, part: ArenaPart): string[] {
+	const [left, top, right, bottom] = part.do === 'carries' ? part.box : part.around, clear = 8, there = [...(r.start ? [{ ...r.start, what: 'where she starts' }] : []), ...(r.nests?.at ?? []).map((n) => ({ ...n, what: 'a nest' }))];
+	if (left >= right || top >= bottom) return [`${part.do === 'carries' ? 'its belt' : `the way round its ${part.thing} takes`} is left, top, right and bottom, in that order.`];
+	if (part.do === 'carries') {
+		const on = (at: { x: number; y: number }, size = 0) => at.x > left - size && at.x < right + size && at.y > top - size && at.y < bottom + size;
+		return [
+			// Growth and she both need somewhere to get off.
+			...(left < BESIDE || right > r.width - BESIDE || top < r.top || bottom > r.bottom ? [`its belt needs ${BESIDE} pixels of floor past each end.`] : []),
+			...there.filter((at) => on(at, at.what === 'a nest' ? clear : 0)).map(({ what }) => `${what} is on its belt.`),
+			...r.things.filter((t) => !t.box && t.thing && c.things[t.thing]?.solid && on(t, t.size ?? c.things[t.thing]!.size)).map((t) => `its ${t.thing} is in the way of its belt.`)
+		];
+	}
+	const deep = part.wide / 2 / TILT;
 	return [
 		...(left < part.wide / 2 || right > r.width - part.wide / 2 || top - deep < r.top || bottom + deep > r.bottom ? [`its ${part.thing} runs off the floor.`] : []),
 		...there.filter((at) => Course.of(part.around).near(at).off < part.wide / 2 + clear).map(({ what }) => `${what} is in the way of its ${part.thing}.`)
@@ -336,7 +349,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 			if (!r.things.some((t) => t.up === b.id)) say(`${where}: nothing in the room comes with it.`);
 		}
 		if (r.arena && r.kind !== 'station') say(`rooms/${id}: only a dark station does anything of its own accord. This is a ${r.kind}.`);
-		for (const part of r.arena ?? []) arenaProblems(r, part).forEach((problem) => say(`rooms/${id}: ${problem}`));
+		for (const part of r.arena ?? []) arenaProblems(c, r, part).forEach((problem) => say(`rooms/${id}: ${problem}`));
 		if (r.nests?.at && (r.nests.at.length !== r.nests.from.length || r.nests.at.some((n) => n.x > r.width || n.y < r.top || n.y > r.bottom))) say(`rooms/${id}: every one of its nests needs a spot inside the room.`);
 		if (r.start && (r.start.x > r.width || r.start.y < r.top || r.start.y > r.bottom)) say(`rooms/${id}: she'd start outside it.`);
 		if (r.doors?.some((x) => x > r.width)) say(`rooms/${id}: one of its doors is outside the room.`);

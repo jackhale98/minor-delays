@@ -322,7 +322,9 @@ export interface Room {
 /** What makes one station's fight different from another's. Each part does the same to the growth as it does to her. A closed way round, `around`, is a box with its ends rounded off, going right along the top when `way` is 1. */
 export type ArenaPart =
 	/** Something on rails set in the floor goes round and round, and hits whatever's on them. It lights the rails up for `warns` seconds ahead of it, and rings if she's on them. `long` and `wide` are the floor it takes up, seen from right above. Growth it hits is flung off to the side, into a nest if there's one that way within `flings`, and does the nest `harm`. Getting over the rails takes growth a while, at `slows` of its pace. */
-	| { do: 'circles'; thing: string; around: Box; way: 1 | -1; speed: number; long: number; wide: number; warns: number; damage: number; flings: number; harm: number; slows: number };
+	| { do: 'circles'; thing: string; around: Box; way: 1 | -1; speed: number; long: number; wide: number; warns: number; damage: number; flings: number; harm: number; slows: number }
+	/** A belt in the floor carries whatever's on it to one end, right when `way` is 1. She can stand still on it, so she can fire. Growth that comes off the end needs `trips` seconds to find its feet. */
+	| { do: 'carries'; box: Box; way: 1 | -1; speed: number; trips: number };
 
 export type Worth =
 	/** Money, in cents. It's from `from` to `to`, and `to` goes up by `perMinute` for each minute from home. */

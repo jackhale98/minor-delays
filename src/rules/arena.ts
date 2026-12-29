@@ -59,6 +59,7 @@ function struck({ long, wide }: Part<'circles'>, on: Bend, who: At, size: number
 	const x = who.x - on.x, y = (who.y - on.y) * TILT, side = -x * on.dy + y * on.dx;
 	return Math.abs(x * on.dx + y * on.dy) < long / 2 + size && Math.abs(side) < wide / 2 + size ? side : null;
 }
+const inBox = ([l, t, r, b]: Box, { x, y }: At): boolean => x >= l && x <= r && y >= t && y <= b;
 /** Seconds after it hits something before it can again. By then it's gone by. */
 const AGAIN = 1.2;
 /** How fast growth that's been hit flies, and how slow it is by the time it's landed. */
@@ -104,6 +105,18 @@ const PARTS: { [K in ArenaPart['do']]: (s: Sim, here: Here<K>, dt: number) => vo
 		// It rings for her, and coming out of each end, so its time round can be learned by ear.
 		if ((inWay && !here.told) || Math.floor(was / (c.length / 2)) !== Math.floor(here.at / (c.length / 2))) say(s, { type: 'gong', x: on.x, y: on.y });
 		here.told = inWay;
+	},
+	// It moves what's on it and never touches how long she's stood still, so she can fire all the way along.
+	carries(s, here, dt) {
+		const { part: { box, way, speed, trips } } = here, { fight } = s, p = fight.player, along = way * speed * dt, lying = fight.things.filter((t) => t.left !== null && !t.box && !s.content.things[t.kind]!.solid);
+		here.at += speed * dt;
+		for (const o of [p, ...p.trail, ...p.again.flatMap((a) => a.trail), ...fight.hearts, ...fight.bait && fight.bait.by === undefined ? [fight.bait] : [], ...fight.coming, ...lying]) if (inBox(box, o)) o.x += along;
+		for (const e of fight.growth) {
+			if (e.asleep || e.flung || s.content.enemies[e.kind]!.rooted || aloft(s, e) || !inBox(box, e)) continue;
+			e.x += along;
+			// Off the end of it, onto a floor that isn't moving.
+			if (way > 0 ? e.x > box[2] : e.x < box[0]) e.stun = Math.max(e.stun, trips);
+		}
 	}
 };
 
