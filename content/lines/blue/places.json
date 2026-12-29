@@ -8,8 +8,14 @@
     "but": { "place-state": { "page": "guidebook" }, "place-aqucl": { "page": "guidebook" } },
     "wears": {
       "crawler": "insulator",
-      "lamp-eater": "tunnel-lamp"
-    }
+      "lamp-eater": "tunnel-lamp",
+      "small-fry": "fuse",
+      "pickpocket": "farebox",
+      "door-holder": "door-blue",
+      "feeder": "knife-switch",
+      "straphanger": "horn"
+    },
+    "twists": { "leaky": 0.15, "roommates": 0.15 }
   },
   {
     "id": "seaside",
@@ -17,6 +23,8 @@
     "to": "place-wondl",
     "open": true,
     "madeOf": { "panel": "rotten-panel", "ceiling": "wire-hook", "page": "plaque" },
-    "but": { "place-rbmnl": { "page": "guidebook" } }
+    "but": { "place-rbmnl": { "page": "guidebook" } },
+    "wears": { "feeder": { "shell": "pantograph", "tone": { "F": "u", "f": "U", "J": "i" } } },
+    "twists": { "roommates": 0.15 }
   }
 ]

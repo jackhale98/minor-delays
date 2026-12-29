@@ -1,3 +1,4 @@
+import { wayRound } from '../rules/cars.ts';
 import { hash } from '../rules/random.ts';
 import { type Frame, note, type Palette, type Sheet } from './grids.ts';
 import type { Riders } from './ride.ts';
@@ -234,7 +235,7 @@ export function deal(kit: Kit, name: string, room: string, load: number, rider?:
 	const found = kit.finds?.[name];
 	if (found) return seat(kit, { width: kit.width, floor: kit.floor, ...found }, rider);
 	const roll = (what: string) => hash(`${name}/${what}`), shuffled = <T extends string | number>(what: string, deck: readonly T[]) => [...deck].sort((a, b) => roll(`${what}/${b}`) - roll(`${what}/${a}`));
-	const round = (/^\d+$/.test(name) ? Number(name) : roll('way')) % kit.ways.length, slots = kit.ways[round]!, kind = Object.values(kit.kinds).find((k) => !k.rooms || k.rooms.includes(room))!;
+	const round = wayRound(name, kit.ways.length), slots = kit.ways[round]!, kind = Object.values(kit.kinds).find((k) => !k.rooms || k.rooms.includes(room))!;
 	const where = (what: string) => slots.flatMap((s, i) => (s === what ? [i] : [])), bays: string[] = [...slots];
 	const [event, slot] = shuffled('event', kind.events)[0]!.split('@') as [string, string], at = shuffled('at', where(slot))[0]!;
 	const worn = shuffled('worn', kind.worn).slice(0, 2), doors = shuffled('doors', kind.doors), used = [event, ...worn].map((d) => d.split('+')[0]!);

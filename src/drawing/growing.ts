@@ -3,6 +3,7 @@ import type { FightContent } from '../rules/content.ts';
 import { apart } from '../rules/hits.ts';
 import { over } from '../rules/growth.ts';
 import type { Fight, Growth, Happened, ThingHere } from '../rules/state.ts';
+import { busy } from './monsters.ts';
 
 // What growth looks like from moment to moment. The rules say what it's doing, and this remembers the rest: when it was hit, which door it came out of, and what's left of it.
 
@@ -57,7 +58,7 @@ export class Growing {
 	}
 	/** What hurts by touching her and is ready to, nearest first. */
 	#closest(fight: Fight): Growth[] {
-		return fight.growth.filter((e) => this.content.enemies[e.kind]!.behavior.do === 'chase' && !e.asleep && e.stun <= 0).sort((a, b) => apart(a, fight.player) - apart(b, fight.player));
+		return fight.growth.filter((e) => ['chase', 'follow'].includes(this.content.enemies[e.kind]!.behavior.do) && !e.asleep && e.stun <= 0).sort((a, b) => apart(a, fight.player) - apart(b, fight.player));
 	}
 	#look(e: Growth): Seen { return { kind: e.kind, twist: e.twist, x: e.x, y: e.y, left: this.left(e), doing: 'move', since: 0, hurt: 0, strike: 0, out: 0, doorX: 0, doorY: 0, up: 0, onto: 0 }; }
 	/** As high as it should be by now, given how far over things it is. */
@@ -109,6 +110,8 @@ export class Growing {
 		if (m.strike > 0) return 'strike';
 		if ((b.do === 'spit' && e.stage === 0 && e.timer > b.every - LASTS.spit) || (b.do === 'breed' && e.second > b.ringEvery - LASTS.spit)) return 'spit';
 		if (m.hurt > 0) return 'hurt';
+		const pose = busy(b, e);
+		if (pose) return pose;
 		return b.do === 'chase' && e.stun <= 0 && far < NEAR.ready + (m.doing === 'ready' || m.doing === 'poised' ? NEAR.more : 0) ? 'ready' : 'move';
 	}
 

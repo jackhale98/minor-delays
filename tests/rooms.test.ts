@@ -354,14 +354,14 @@ test('the last train can go while you\'re on the platform, and nowhere else', ()
 });
 
 describe('getting around what\'s solid', () => {
-	const cars = Object.keys(fightContent.rooms).filter((id) => fightContent.rooms[id]!.kind === 'car'), walkers = Object.keys(fightContent.enemies).filter((id) => !fightContent.enemies[id]!.rooted);
+	const cars = Object.keys(fightContent.rooms).filter((id) => fightContent.rooms[id]!.kind === 'car'), walkers = Object.keys(fightContent.enemies).filter((id) => !fightContent.enemies[id]!.rooted && fightContent.enemies[id]!.behavior.do !== 'hang');
 	/** How long it takes to get to where she's standing, or as near as it likes to be, up to half a minute. */
 	function gets(s: Shift, kind: string, from: readonly [number, number], her: readonly [number, number]): number {
-		const { size, behavior } = fightContent.enemies[kind]!, near = behavior.do === 'spit' ? behavior.far + 5 : size + 8, p = f(s).player;
+		const { size, behavior: b } = fightContent.enemies[kind]!, near = b.do === 'spit' ? b.far + 5 : b.do === 'bash' || b.do === 'mend' ? b.range : b.do === 'steal' ? b.reach : size + 8, p = f(s).player;
 		Object.assign(f(s), { growth: [], spits: [], left: 1e6 });
-		Object.assign(p, { x: her[0], y: her[1], still: 9, fire: 1e9, safe: 1e9 });
+		Object.assign(p, { x: her[0], y: her[1], still: 9, fire: 1e9, safe: 1e9, charge: 1 });
 		const e = put(s, kind, from[0], from[1], { stun: 0, timer: 1, second: 3 });
-		for (let t = 0; t < 30; t += STEP) { s.step(STILL); if (Math.hypot(e.x - p.x, e.y - p.y) < near) return t; }
+		for (let t = 0; t < 30; t += STEP) { p.charge = 1; s.step(STILL); if (Math.hypot(e.x - p.x, e.y - p.y) < near) return t; }
 		return Infinity;
 	}
 	for (const room of cars) test(`nothing gets stuck in ${room}`, () => {

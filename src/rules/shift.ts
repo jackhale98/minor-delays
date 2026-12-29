@@ -3,7 +3,7 @@ import type { FightContent, Place, Use } from './content.ts';
 import { goIn, leaveRoom, open, openable, spot, through, toTake } from './beyond.ts';
 import { atPlatform, enter, overrun, placeAt, rideLength, safe, step } from './fight.ts';
 import { isFind, leftIn, look } from './finds.ts';
-import { farOut, mix, nest, spawn } from './growth.ts';
+import { bring, farOut, mix, nest } from './growth.ts';
 import { clamp, gift } from './hits.ts';
 import { between, pick, random, settled } from './random.ts';
 import { real } from './shop.ts';
@@ -283,7 +283,7 @@ export class Shift {
 		const count = Math.round((11 + farOut(s) * content.shifts.far.tunnel) * content.shifts.kinds[run.kind]!.growth);
 		for (let i = 0; i < count; i++) {
 			const along = 130 + i / count * (w - 260) + random(run) * 40, kind = pick(run, options);
-			if (kind) spawn(s, kind, up ? along : w - along, between(run, fight.top + 10, fight.bottom - 6), { asleep: true });
+			if (kind) bring(s, kind, up ? along : w - along, between(run, fight.top + 10, fight.bottom - 6), { asleep: true });
 		}
 	}
 

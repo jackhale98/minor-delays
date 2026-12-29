@@ -49,6 +49,14 @@ export interface Growth {
 	/** Where it is in what it does: 0 is the start, and each behavior counts on from there. */
 	stage: number; timer: number; second: number; phase: number;
 	ax: number; ay: number;
+	/** The one it's following, and what the first in a line remembers of her way. */
+	after?: number; path?: { x: number; y: number }[];
+	/** What it has taken. It's all given back when it dies. */
+	got?: { hearts: number; charge: number };
+	/** The one it's mending. */
+	on?: number;
+	/** Seconds of patience it has left, and until its twist does something again. */
+	wait?: number; drip?: number;
 	/** Seconds it's been pushing at something solid and getting no closer. */
 	held: number;
 	/** Going around whatever held it up: which thing it's at the edge of now, which way around, how close it has to get before that counts as past it, and for how long so far. `over` is climbing over it instead, because there was no way around. */
@@ -56,7 +64,7 @@ export interface Growth {
 }
 
 /** Growth in a room she's left, for when she's back. */
-export interface Resting { kind: string; x: number; y: number; health: number; full: number; asleep: boolean; nest: boolean }
+export interface Resting { kind: string; x: number; y: number; health: number; full: number; asleep: boolean; nest: boolean; twist?: string; /** Which of the others it was behind, by its place in the list. */ after?: number }
 
 export interface ThingHere {
 	id: number; kind: string;
@@ -78,10 +86,11 @@ export interface Spit { x: number; y: number; vx: number; vy: number; left: numb
 
 /** What just happened, for drawing, sound and shaking the phone. The rules never read it. */
 export type Happened =
-	| { type: 'hit' | 'die' | 'spawn' | 'wake' | 'slam'; id: number; kind: string; x: number; y: number }
-	| { type: 'arc'; x: number; y: number; toX: number; toY: number }
+	| { type: 'hit' | 'die' | 'spawn' | 'wake' | 'slam' | 'leave'; id: number; kind: string; x: number; y: number }
+	| { type: 'block'; id: number; kind: string; x: number; y: number; fromX: number; fromY: number }
+	| { type: 'arc' | 'take' | 'plug' | 'cut'; x: number; y: number; toX: number; toY: number }
 	| { type: 'ring'; x: number; y: number; reach: number }
-	| { type: 'break' | 'wire' | 'current' | 'splash'; x: number; y: number; size: number }
+	| { type: 'break' | 'wire' | 'current' | 'splash' | 'land'; x: number; y: number; size: number }
 	/** She's come up against something she can't get by. */
 	| { type: 'shut'; barrier: string; x: number; y: number }
 	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'rise' | 'down' | 'found' | 'open' | 'overhead'; x: number; y: number };
@@ -100,13 +109,15 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	pause: number;
 	player: Player;
 	growth: Growth[];
-	/** Growth about to come up, with a warning on the floor. */
-	coming: { kind: string; x: number; y: number; left: number }[];
+	/** Growth about to come up, with a warning on the floor. `more` is how many come up behind it, and `after` the one it follows. */
+	coming: { kind: string; x: number; y: number; left: number; more?: number; after?: number }[];
 	shots: Shot[]; spits: Spit[];
 	things: ThingHere[]; wires: Wire[];
 	hearts: { x: number; y: number; left: number }[];
-	bait: { x: number; y: number; left: number } | null;
-	sparks: { x: number; y: number; left: number; hit: boolean }[]; nextSpark: number;
+	/** `by` is whatever has run off with it. */
+	bait: { x: number; y: number; left: number; by?: number } | null;
+	/** `by` is the growth that left it, if it wasn't the floor. */
+	sparks: { x: number; y: number; left: number; hit: boolean; by?: string }[]; nextSpark: number;
 	/** Seconds until the train brakes, and of the lurch after. */
 	braking: number; lurch: number;
 	/** How much more growth comes, from how full the train was. */
@@ -120,6 +131,8 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	switched: boolean;
 	/** At home: which of the room's `roams` it is this time, or null. */
 	roam: number | null;
+	/** In a car: where the side doors are. */
+	exits: number[];
 	/** In a station: how many nests there were at the start. */
 	nests: number;
 	/** On a platform: which doorway she went through, counted from the left. */
@@ -196,7 +209,7 @@ export type Camp = Pick<Run, 'version' | 'seed' | 'ids' | 'weapon' | 'powers' | 
 
 /** What a shift leaves behind for balancing. See report.ts. */
 export interface Log {
-	/** Health lost to each kind of growth, thing, wire or short. */
+	/** Health lost to each kind of growth, thing, wire or short. One with a twist is counted as `kind/twist`. */
 	hurtBy: Record<string, number>;
 	/** Growth finished off by the surroundings and not by you. */
 	byPlace: number;
@@ -236,4 +249,6 @@ export interface Hit {
 	second?: boolean;
 	/** The place did it and not you, so your powers don't add to it. */
 	place?: boolean;
+	/** Where it came from, if something could be in the way. */
+	from?: { x: number; y: number };
 }

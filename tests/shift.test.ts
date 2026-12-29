@@ -191,6 +191,8 @@ describe('how hard it gets', () => {
 	});
 	test('each minute from home adds what shifts.json says: to waves, to how many there can be, to what nests make, and to who\'s asleep', () => {
 		const { crowd } = Object.values(fightContent.enemies).flatMap((e) => (e.behavior.do === 'breed' ? [e.behavior] : []))[0]!;
+		/** How many places they take up. Small ones share. */
+		const places = (all: { kind: string; more?: number }[]) => Math.floor(all.reduce((sum, { kind, more = 0 }) => sum + (fightContent.enemies[kind]!.counts ?? 1) * (1 + more), 1e-6));
 		/** The most there ever is, in a room far from home or by it, with only one of the four turned on. */
 		const most = (what: 'wave' | 'crowd' | 'breed' | 'tunnel', minutes: number, by: number) => {
 			const { shifts } = fightContent, s = start(RIVET, {}, { ...fightContent, shifts: { ...shifts, far: { health: 0, wave: 0, crowd: 0, breed: 0, tunnel: 0, [what]: by } } });
@@ -202,12 +204,12 @@ describe('how hard it gets', () => {
 			if (what === 'breed') {
 				Object.assign(f(s), { nextWave: 1e6, left: 1e6, jolt: null, things: [], growth: [] });
 				for (const [id, e] of Object.entries(fightContent.enemies)) if (e.behavior.do === 'breed') for (let i = 0; i < 3; i++) Object.assign(put(s, id, 60 + i * 150, 80), { stun: 0, timer: 0, second: 1e6, health: 1e6 });
-				watch(200, () => { for (const e of f(s).growth) e.health = 1e6; return f(s).growth.length; });
+				watch(200, () => { for (const e of f(s).growth) e.health = 1e6; return places(f(s).growth); });
 				return n;
 			}
 			Object.assign(f(s), { nextWave: 0.1, left: 1e6, jolt: null });
 			if (what === 'wave') { watch(0.5, () => f(s).coming.length); return n; }
-			watch(120, () => { for (const e of f(s).growth) e.health = 1e6; return f(s).growth.length + f(s).coming.length; });
+			watch(120, () => { for (const e of f(s).growth) e.health = 1e6; return places([...f(s).growth, ...f(s).coming]); });
 			return n;
 		};
 		expect(most('breed', 0, 1)).toBe(crowd);

@@ -327,7 +327,7 @@ describe('what a shift leaves behind', () => {
 			expect(r.rooms.reduce((sum, room) => sum + room.lost, 0)).toBe(lost);
 			expect(r.choices).toHaveLength(Object.values(s.run.powers).reduce((a, b) => a + b, 0));
 			for (const c of r.choices) expect(c.offered).toContain(c.took);
-			for (const by of Object.keys(r.hurtBy)) expect([...Object.keys(fightContent.enemies), ...Object.keys(fightContent.things), 'wire', 'short']).toContain(by);
+			for (const by of Object.keys(r.hurtBy)) expect([...Object.keys(fightContent.enemies), ...Object.keys(fightContent.things), 'wire', 'short']).toContain(by.split('/')[0]);
 			expect(JSON.stringify(r).length).toBeLessThan(4000);
 		}
 	});

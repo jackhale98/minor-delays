@@ -49,7 +49,7 @@ export function wear(kind: Sheet, shell: Sheet, { tone, twist }: { tone?: Record
 	return out;
 }
 
-/** Puts creatures in what they're wearing. Each is made once, the first time it's needed. */
+/** Puts creatures in what they're wearing, and takes them out of it again. Each is made once, the first time it's needed. */
 export class Wardrobe {
 	readonly #made = new Map<string, Sheet>();
 	constructor(private art: { enemies: Record<string, Sheet>; shells: Record<string, Sheet>; twists: Record<string, Sheet> }) {}
@@ -60,6 +60,16 @@ export class Wardrobe {
 		const { shell, tone } = worn(choice), id = [kind, shell, ...Object.entries(tone ?? {}).flat(), twist ?? ''].join('/');
 		let sheet = this.#made.get(id);
 		if (!sheet) this.#made.set(id, sheet = wear(bare, this.art.shells[shell]!, { tone, twist: twist === undefined ? undefined : this.art.twists[twist] }));
+		return { id, sheet };
+	}
+	/** The creature with nothing on. */
+	bare(kind: string): Sheet { return this.art.enemies[kind]!; }
+	/** The shell with nobody in it. */
+	shell(choice?: string | Worn): { id: string; sheet: Sheet } | null {
+		if (!choice) return null;
+		const { shell, tone } = worn(choice), id = ['shell', shell, ...Object.entries(tone ?? {}).flat()].join('/'), drawn = this.art.shells[shell]!;
+		let sheet = this.#made.get(id);
+		if (!sheet) this.#made.set(id, sheet = tone ? { ...drawn, frames: Object.fromEntries(Object.entries(drawn.frames).map(([name, f]) => [name, { ...f, rows: paint(f.rows, tone) }])) } : drawn);
 		return { id, sheet };
 	}
 }

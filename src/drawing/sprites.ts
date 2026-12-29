@@ -5,8 +5,8 @@ import type { Pose } from './pose.ts';
 
 /** A drawing ready to put on screen. `x` and `y` are where its top left goes, from the spot it stands on. */
 export interface Sprite { image: HTMLCanvasElement; x: number; y: number }
-/** `struck` is white all over but keeps its ink, so an outline and a dark inside stay dark. `edge` is only the outline, for whoever is behind something. `soft` is only the growth in it, none of it bright, for one that's asleep. */
-type Look = 'plain' | 'white' | 'struck' | 'dim' | 'edge' | 'soft';
+/** `struck` is white all over but keeps its ink, so an outline and a dark inside stay dark. `edge` is only the outline, for whoever is behind something, and `fed` is the same in the color of a feeder's cord. `soft` is only the growth in it, none of it bright, for one that's asleep. */
+type Look = 'plain' | 'white' | 'struck' | 'dim' | 'edge' | 'fed' | 'soft';
 
 export function blank(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
 	const c = document.createElement('canvas');
@@ -33,9 +33,9 @@ function paint(p: Picture, palette: Palette, shades: Shades, left: boolean, look
 	const [image, g] = blank(p.width, p.height);
 	for (const [k, letter] of p.at) {
 		const [x, y] = k.split(',').map(Number) as [number, number], i = x - p.x;
-		if (look === 'edge' && [[0, 1], [0, -1], [1, 0], [-1, 0]].every(([a, b]) => p.at.has(`${x + a!},${y + b!}`))) continue;
+		if ((look === 'edge' || look === 'fed') && [[0, 1], [0, -1], [1, 0], [-1, 0]].every(([a, b]) => p.at.has(`${x + a!},${y + b!}`))) continue;
 		if (look === 'soft' && !'pPh'.includes(letter)) continue;
-		g.fillStyle = look === 'soft' ? palette.p! : look === 'white' || (look === 'struck' && letter !== 'k') ? '#fff' : look === 'edge' ? '#cfe0d8' : palette[look === 'dim' ? shades[letter]?.[1] ?? letter : letter] ?? '#f0f';
+		g.fillStyle = look === 'soft' ? palette.p! : look === 'white' || (look === 'struck' && letter !== 'k') ? '#fff' : look === 'edge' ? '#cfe0d8' : look === 'fed' ? palette.o! : palette[look === 'dim' ? shades[letter]?.[1] ?? letter : letter] ?? '#f0f';
 		g.fillRect(left ? p.width - 1 - i : i, y - p.y, 1, 1);
 	}
 	return { image, x: left ? -(p.x + p.width) : p.x, y: p.y };

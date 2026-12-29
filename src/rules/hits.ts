@@ -1,4 +1,5 @@
 import type { Gift } from './content.ts';
+import { aloft, gone, guarded } from './habits.ts';
 import { random } from './random.ts';
 import type { Growth, Happened, Hit, Sim } from './state.ts';
 import { shockAt } from './surroundings.ts';
@@ -17,15 +18,15 @@ export function gift({ run, content }: Pick<Sim, 'run' | 'content'>, name: Gift)
 	return sum;
 }
 
-/** The nearest growth within reach. Sleeping growth is only picked if there's nothing else near. */
+/** The nearest growth within reach. Sleeping growth is only picked if there's nothing else near, and so is any that would only stop it. */
 export function nearest(s: Sim, from: { x: number; y: number }, reach: number, skip: number[] = []): Growth | null {
-	let best: Growth | null = null, closest = reach;
+	let best: Growth | null = null, closest = reach, behind: Growth | null = null, nearly = reach;
 	for (const e of s.fight.growth) {
-		if (e.health <= 0 || skip.includes(e.id)) continue;
+		if (e.health <= 0 || skip.includes(e.id) || aloft(s, e)) continue;
 		const d = apart(from, e) - s.content.enemies[e.kind]!.size + (e.asleep ? 60 : 0);
-		if (d < closest) { closest = d; best = e; }
+		if (guarded(s, e, from)) { if (d < nearly) { nearly = d; behind = e; } } else if (d < closest) { closest = d; best = e; }
 	}
-	return best;
+	return best ?? behind;
 }
 
 export function wake(s: Sim, e: Growth): void {
@@ -37,9 +38,10 @@ export function wake(s: Sim, e: Growth): void {
 
 export const arc = (s: Sim, from: { x: number; y: number }, to: { x: number; y: number }) => say(s, { type: 'arc', x: from.x, y: from.y, toX: to.x, toY: to.y });
 
-/** Something hurts a growth. What it touches with decides what else happens there. */
-export function hit(s: Sim, e: Growth, damage: number, how: Hit = {}): void {
-	if (e.health <= 0) return;
+/** Something hurts a growth. What it touches with decides what else happens there. Returns whether it got through. */
+export function hit(s: Sim, e: Growth, damage: number, how: Hit = {}): boolean {
+	if (e.health <= 0 || aloft(s, e)) return false;
+	if (how.from && guarded(s, e, how.from)) { say(s, { type: 'block', id: e.id, kind: e.kind, x: e.x, y: e.y, fromX: how.from.x, fromY: how.from.y }); return false; }
 	wake(s, e);
 	e.health -= damage;
 	say(s, { type: 'hit', id: e.id, kind: e.kind, x: e.x, y: e.y });
@@ -55,11 +57,12 @@ export function hit(s: Sim, e: Growth, damage: number, how: Hit = {}): void {
 			if (!next) break;
 			arc(s, from, next);
 			passed.push(next.id);
-			hit(s, next, Math.max(JUMP.atLeast, damage * JUMP.share), { touch: 'shock', second: true });
+			hit(s, next, Math.max(JUMP.atLeast, damage * JUMP.share), { touch: 'shock', second: true, from: { x: from.x, y: from.y } });
 			from = next;
 		}
 	}
 	if (e.health <= 0) die(s, e, how.place);
+	return true;
 }
 
 export function die(s: Sim, e: Growth, byPlace = false): void {
@@ -79,6 +82,7 @@ export function die(s: Sim, e: Growth, byPlace = false): void {
 		fight.pause = 0.12;
 		for (const side of [-6, 6]) fight.hearts.push({ x: e.x + side, y: e.y + 6, left: 14 });
 	} else if (random(run) < kind.drops) fight.hearts.push({ x: e.x, y: e.y, left: 9 });
+	gone(s, e);
 }
 
 /** Something hurts you. A dash passes through anything, and there's a moment's grace after each hit. */
@@ -113,7 +117,7 @@ function rise(s: Sim): void {
 	say(s, { type: 'rise', x: p.x, y: p.y });
 	for (const e of fight.growth) {
 		const d = apart(e, p) || 1;
-		if (d >= RISE.reach + s.content.enemies[e.kind]!.size) continue;
+		if (d >= RISE.reach + s.content.enemies[e.kind]!.size || aloft(s, e)) continue;
 		wake(s, e);
 		push(s, e, p, RISE.force);
 		e.stun = Math.max(e.stun, RISE.stun);

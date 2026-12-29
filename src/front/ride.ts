@@ -23,7 +23,9 @@ import type { Sign } from './sign.ts';
 
 // Scrolling walks her down a train, with the game's own rules and drawings. It gets only the content it needs, because this is the first thing anyone loads.
 
-const line = file as Line, places = where as unknown as Place[], stations = line.stations.map((s) => s.id), { palette } = art;
+/** The line's places. Growth has no twists here, because the page hasn't got the drawings for them. */
+const places = (where as unknown as Place[]).map(({ twists: _, ...place }): Place => place);
+const line = file as Line, stations = line.stations.map((s) => s.id), { palette } = art;
 /** The train, in game pixels: how long it is and each car in it, the posts between them, the end of the first where the name hangs, and the rail over the windows with its lips. */
 const WIDE = layout.width, CARS = 3, CAR = WIDE / CARS, POST = 8, NAME = 152, LIP = 4, HIGH = 52, RACK = HIGH + LIP * 2;
 /** Where the three ads hang. They're farther apart than a phone is wide, and there isn't one on the first screen. */

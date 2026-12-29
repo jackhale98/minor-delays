@@ -48,7 +48,12 @@ const behavior = parts<Behavior>({
 	chase: { speed: amount, perMinute: amount, weave: amount },
 	lunge: { speed: amount, range: more, windup: amount, rush: more, lasts: more, rest: amount, leaves: maybe(word), shocks: maybe(flag) },
 	spit: { near: amount, far: more, speed: amount, strafe: amount, windup: amount, every: more, spitSpeed: more, fan: amount, fanAfter: amount },
-	breed: { every: more, crowd: more, ring: amount, ringEvery: more, ringRange: amount, spitSpeed: more }
+	breed: { every: more, crowd: more, ring: amount, ringEvery: more, ringRange: amount, spitSpeed: more },
+	follow: { speed: more, perMinute: amount, gap: more },
+	steal: { speed: more, flees: more, windup: more, reach: more, rest: amount, patience: more },
+	bash: { speed: more, perMinute: amount, range: more, windup: more, reach: more, rest: more },
+	mend: { speed: more, cord: more, mends: more, again: more, range: more, windup: more, rest: more },
+	hang: { speed: more, still: more, windup: more, reach: more, damage: more, climbs: more, down: more, rest: amount, patience: more }
 });
 const breaking = parts<Breaking>({
 	splinter: { damage: more, reach: more },
@@ -73,11 +78,11 @@ const SHAPES = {
 		recipe: fields<Recipe>({ seed: word, theme: word, dry: amount, path: more, spurs: amount, water: word, shortcut: word, locked: word }), door: word,
 		pays: fields<Beyond['pays']>({ powers: amount, finds: amount, skips: amount }), in: word, rooms: each(each(fields<Door>({ to: maybe(word), by: maybe(word), barred: maybe(flag) }), WAYS))
 	}),
-	enemies: fields<Enemy>({ health: more, size: more, drops: share, swims: maybe(flag), rooted: maybe(flag), behavior: behavior(), found: each(list(fields<Found>(found)), WILD), hidden: maybe(flag) }),
+	enemies: fields<Enemy>({ health: more, size: more, drops: share, swims: maybe(flag), rooted: maybe(flag), harmless: maybe(flag), steady: maybe(flag), comes: maybe(more), counts: maybe(share), most: maybe(more), needs: maybe(oneOf('door', 'rail')), plain: maybe(flag), guard: maybe(fields<NonNullable<Enemy['guard']>>({ turns: more })), behavior: behavior(), found: each(list(fields<Found>(found)), WILD), hidden: maybe(flag) }),
 	twists: fields<Twist>({ does: list(twisting(), 1), loads: maybe(list(word, 1)), hidden: maybe(flag) }),
 	things: fields<Thing>({ size: more, solid: maybe(flag), stops: maybe(list(oneOf('shots', 'spit'))), wet: maybe(flag), health: maybe(more), hurtBy: maybe(list(TOUCHES, 1)), loosens: maybe(more), rolls: maybe(fields<NonNullable<Thing['rolls']>>({ speed: more, damage: more })), breaks: maybe(list(breaking())) }),
 	rooms: fields<Room>({
-		kind: oneOf(...ROOMS), name: maybe(word), width: more, top: amount, bottom: more, dark: maybe(amount), darkOpen: maybe(amount), shorts: maybe(flag), doors: maybe(list(amount, 1)), hidden: maybe(flag),
+		kind: oneOf(...ROOMS), name: maybe(word), width: more, top: amount, bottom: more, dark: maybe(amount), darkOpen: maybe(amount), shorts: maybe(flag), doors: maybe(list(amount, 1)), rail: maybe(flag), hidden: maybe(flag),
 		before: maybe(word), start: maybe(fields<NonNullable<Room['start']>>({ x: amount, y: amount })),
 		uses: maybe(list(fields<Use>({ does: oneOf(...USES.home, ...USES.stop, ...USES.beyond), x: amount, y: amount, reach: more }))),
 		theme: maybe(word), fits: maybe(oneOf('in', 'dry', 'on', 'end')), back: maybe(more), front: maybe(more), holds: maybe(amount), lying: maybe(list(fields<NonNullable<Room['lying']>[number]>({ x: amount, y: amount, heals: maybe(flag) }))),
@@ -243,7 +248,7 @@ export function checkKeeps(c: FightContent, stations: readonly string[]): string
 	return problems;
 }
 
-const fleet = fields<Fleet>({ numbers: list(list(expected('a car number in digits', (v) => typeof v === 'string' && /^\d+$/.test(v)), 2), 1), source: word, ordinary: list(word, 1), each: amount, special: each(list(word)), own: each(word) });
+const fleet = fields<Fleet>({ numbers: list(list(expected('a car number in digits', (v) => typeof v === 'string' && /^\d+$/.test(v)), 2), 1), source: word, ordinary: list(word, 1), each: amount, special: each(list(word)), own: each(word), doors: maybe(list(list(more, 1), 1)) });
 
 /** What is wrong with the cars of the lines, by their ids. */
 export function checkCars(c: FightContent, lines: string[]): string[] {

@@ -1,4 +1,5 @@
 import type { Touch } from './content.ts';
+import { aloft } from './habits.ts';
 import { apart, arc, clamp, gift, hit, hurt, say } from './hits.ts';
 import type { Growth, Sim, ThingHere } from './state.ts';
 
@@ -98,7 +99,7 @@ export function roll(s: Sim, way: number): void {
 /** It slows as it goes, knocks growth down on the way, and stops at whatever it can't break. */
 function rollOn(s: Sim, t: ThingHere, dt: number): void {
 	const { fight } = s, r = t.rolling!, { damage } = thing(s, t).rolls!, way = Math.sign(r.speed), x = clamp(t.x + r.speed * dt, WALL, fight.width - WALL);
-	for (const e of [...fight.growth]) if (!r.hit.includes(e.id) && Math.abs(e.x - x) < t.size + s.content.enemies[e.kind]!.size && Math.abs(e.y - t.y) < t.size + s.content.enemies[e.kind]!.size) {
+	for (const e of [...fight.growth]) if (!r.hit.includes(e.id) && !aloft(s, e) && Math.abs(e.x - x) < t.size + s.content.enemies[e.kind]!.size && Math.abs(e.y - t.y) < t.size + s.content.enemies[e.kind]!.size) {
 		r.hit.push(e.id);
 		hit(s, e, damage, { place: true, pushX: way * 180 });
 	}
@@ -108,7 +109,8 @@ function rollOn(s: Sim, t: ThingHere, dt: number): void {
 	r.speed *= Math.exp(-0.7 * dt);
 }
 
-function nearLine(p: { x: number; y: number }, w: { x: number; y: number; tipX: number; tipY: number }): number {
+/** How far something is from a wire, or anything else that's stretched between two places. */
+export function nearLine(p: { x: number; y: number }, w: { x: number; y: number; tipX: number; tipY: number }): number {
 	const dx = w.tipX - w.x, dy = w.tipY - w.y, along = clamp(((p.x - w.x) * dx + (p.y - w.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
 	return Math.hypot(p.x - w.x - dx * along, p.y - w.y - dy * along);
 }
@@ -123,7 +125,7 @@ export function surroundings(s: Sim, dt: number): void {
 	}
 	if (off.length) {
 		for (const e of [...fight.growth]) {
-			if (s.content.enemies[e.kind]!.swims || !off.some((t) => inside(t, e))) continue;
+			if (s.content.enemies[e.kind]!.swims || aloft(s, e) || !off.some((t) => inside(t, e))) continue;
 			e.stun = Math.max(e.stun, CURRENT.stun);
 			hit(s, e, CURRENT.damage, { place: true });
 		}
@@ -141,7 +143,7 @@ export function surroundings(s: Sim, dt: number): void {
 		for (const t of w.touched) t.wait -= dt;
 		w.touched = w.touched.filter((t) => t.wait > 0);
 		shockAt(s, w.tipX, w.tipY);
-		for (const e of [...fight.growth]) if (nearLine(e, w) < WIRE.reach + s.content.enemies[e.kind]!.size && !w.touched.some((t) => t.id === e.id)) {
+		for (const e of [...fight.growth]) if (!aloft(s, e) && nearLine(e, w) < WIRE.reach + s.content.enemies[e.kind]!.size && !w.touched.some((t) => t.id === e.id)) {
 			w.touched.push({ id: e.id, wait: WIRE.again });
 			arc(s, { x: w.x, y: w.y }, e);
 			hit(s, e, w.damage, { touch: 'shock', place: true });

@@ -1,0 +1,16 @@
+{
+  "health": 14,
+  "size": 8,
+  "drops": 0.15,
+  "counts": 0.4,
+  "harmless": true,
+  "most": 1,
+  "needs": "rail",
+  "plain": true,
+  "behavior": { "do": "hang", "speed": 48, "still": 0.5, "windup": 0.95, "reach": 17, "damage": 6, "climbs": 0.5, "down": 2.6, "rest": 1.5, "patience": 7 },
+  "found": {
+    "car": [
+      { "share": 0.6, "minutes": 12 }
+    ]
+  }
+}

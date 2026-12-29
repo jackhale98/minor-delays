@@ -1,8 +1,9 @@
 import type { Growth, Input } from '../rules/state.ts';
 import { atPlatform, dashes } from '../rules/fight.ts';
+import { aloft, guarded } from '../rules/habits.ts';
 import { random } from '../rules/random.ts';
 import type { Boarding, Shift } from '../rules/shift.ts';
-import { inside } from '../rules/surroundings.ts';
+import { inside, nearLine } from '../rules/surroundings.ts';
 
 const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -37,26 +38,35 @@ export class Bot {
 	}
 
 	#think({ run, content }: Shift): Input {
+		const above = (e: Growth) => aloft({ content }, e);
 		const boots = !!(run.tool && content.tools[run.tool]?.gives.boots) || Object.keys(run.powers).some((id) => content.powers[id]?.gives.boots);
 		const f = run.fight!, p = f.player, size = (kind: string) => content.enemies[kind]!.size;
 		const trails = !!content.weapons[run.weapon]!.moving?.some((part) => part.do === 'trail');
 		// With a trail to lay it keeps moving, but a person would also stand and shoot while there's something in range and room to.
 		const range = Math.max(0, ...(content.weapons[run.weapon]!.standing ?? []).map((part) => ('range' in part ? part.range : 0)));
-		const awake = f.growth.filter((e) => !e.asleep), reach = (e: Growth) => apart(e, p) - size(e.kind) + (e.asleep ? 60 : 0), near = f.growth.reduce<Growth | null>((best, e) => (!best || reach(e) < reach(best) ? e : best), null), close = near ? apart(near, p) : 999;
+		const awake = f.growth.filter((e) => !e.asleep), reach = (e: Growth) => apart(e, p) - size(e.kind) + (e.asleep ? 60 : 0), near = f.growth.filter((e) => !above(e)).reduce<Growth | null>((best, e) => (!best || reach(e) < reach(best) ? e : best), null), close = near ? apart(near, p) : 999;
 		const act: Input = { x: 0, y: 0 };
 		let x = 0, y = 0;
 		const flee = (from: { x: number; y: number }, by: number) => { const d = apart(from, p) || 1; x += (p.x - from.x) / d * by; y += (p.y - from.y) / d * by; };
 		const sidestep = (o: { x: number; y: number }, vx: number, vy: number, by: number) => { const side = Math.sign((p.x - o.x) * vy - (p.y - o.y) * vx) || 1; x += vy * side * by; y -= vx * side * by; };
+		let dropping = false, past: { x: number; y: number } | null = null;
 		for (const e of awake) {
-			const d = apart(e, p);
+			const d = apart(e, p), { behavior: b } = content.enemies[e.kind]!;
+			// What's overhead only matters once it has picked a spot, and then she has to be off it.
+			if (above(e)) { if (b.do === 'hang' && e.stage === 1 && Math.hypot(e.ax - p.x, e.ay - p.y) < b.reach + 7) { flee({ x: e.ax, y: e.ay }, 160); dropping = true; } continue; }
 			if (d < 60) flee(e, 60 - d);
-			if (content.enemies[e.kind]!.behavior.do === 'lunge' && e.stage > 0 && d < 130) sidestep(e, e.ax, e.ay, 50);
+			if ((b.do === 'lunge' || b.do === 'mend') && e.stage > 0 && d < 130) sidestep(e, e.ax, e.ay, 50);
+			if (b.do === 'bash' && e.stage === 1 && d < b.reach + 24) flee(e, 90);
+			// Past whatever it's hiding behind, or through the cord.
+			if (d < 46 && guarded({ content, run, fight: f }, e, p)) past = e;
+			const fed = e.on === undefined ? undefined : f.growth.find((o) => o.id === e.on);
+			if (fed) { const line = { x: e.x, y: e.y, tipX: fed.x, tipY: fed.y }; if (nearLine(p, line) < 34) past ??= { x: (e.x + fed.x) / 2, y: (e.y + fed.y) / 2 }; }
 		}
 		for (const o of f.spits) if (apart(o, p) < 40) sidestep(o, o.vx, o.vy, 0.9);
 		for (const spark of f.sparks) if (apart(spark, p) < 34) flee(spark, 60);
 		if (!boots) for (const t of f.things) if (t.live !== null && inside(t, p)) flee(t, 120);
 		for (const w of f.wires) if (Math.abs(p.x - w.tipX) < 34) { x += (p.x >= w.tipX ? 1 : -1) * 60; }
-		const threat = (!boots && f.things.some((t) => t.live !== null && inside(t, p))) || f.wires.some((w) => Math.abs(p.x - w.tipX) < 20);
+		const threat = (!boots && f.things.some((t) => t.live !== null && inside(t, p))) || f.wires.some((w) => Math.abs(p.x - w.tipX) < 20) || dropping;
 		if (this.skill >= 1 && run.health < run.full) { const heart = f.hearts.filter((h) => apart(h, p) < 110).sort((a, b) => apart(a, p) - apart(b, p))[0]; if (heart) { const d = apart(heart, p) || 1; x += (heart.x - p.x) / d * 26; y += (heart.y - p.y) / d * 26; } }
 		x += (f.width / 2 - p.x) * 0.12;
 		y += ((f.top + f.bottom) / 2 - p.y) * 0.4;
@@ -76,8 +86,12 @@ export class Bot {
 			if (awake.some((e) => apart(e, p) < 90) && p.still < 0.8 && p.charge > 0.5) return { x: 0, y: 0 };
 			if (!awake.some((e) => apart(e, p) < 70)) return act;
 		}
+		// Standing still is what gets it to come down.
+		if (!threat && danger < 40 && f.growth.length && f.growth.every(above) && !f.coming.length) return act;
 		if (random(this.#chance) < this.skill) {
-			act.dash = close < 22 && p.dashing <= 0 && dashes({ run, content, fight: f }) > 0;
+			const ready = p.dashing <= 0 && dashes({ run, content, fight: f }) > 0;
+			act.dash = close < 22 && ready;
+			if (past && ready && !threat) { const d = apart(past, p) || 1; return { x: (past.x - p.x) / d, y: (past.y - p.y) / d, dash: true }; }
 			act.special = close < 70 && p.specialWait <= 0;
 			act.bait = f.growth.length > 4 && p.baitWait <= 0;
 		}

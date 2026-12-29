@@ -3,6 +3,7 @@
   "width": 448,
   "top": 66,
   "bottom": 159,
+  "rail": true,
   "name": "garden",
   "things": [
     {"thing": "garden-bed", "x": 60, "y": 92},

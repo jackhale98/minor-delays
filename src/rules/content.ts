@@ -124,7 +124,17 @@ export type Behavior =
 	/** Keeps its distance and spits. Fans its shots at someone who has stood still for a while. */
 	| { do: 'spit'; near: number; far: number; speed: number; strafe: number; windup: number; every: number; spitSpeed: number; fan: number; fanAfter: number }
 	/** Stays put, brings up more growth, and throws out rings. */
-	| { do: 'breed'; every: number; crowd: number; ring: number; ringEvery: number; ringRange: number; spitSpeed: number };
+	| { do: 'breed'; every: number; crowd: number; ring: number; ringEvery: number; ringRange: number; spitSpeed: number }
+	/** The first in a line walks where she walked, and each of the rest follows the one in front, `gap` behind it. */
+	| { do: 'follow'; speed: number; perMinute: number; gap: number }
+	/** Takes health off the floor, then thrown bait, then her charge, and runs for a door with it. After `patience` seconds with nothing to take, it goes. */
+	| { do: 'steal'; speed: number; flees: number; windup: number; reach: number; rest: number; patience: number }
+	/** Walks up and hits whatever is in front of it. */
+	| { do: 'bash'; speed: number; perMinute: number; range: number; windup: number; reach: number; rest: number }
+	/** Runs a cord, up to `cord` long, to other growth, and gives it `mends` health a second until she dashes through it. It takes `again` seconds to plug in again. With nobody to feed, it swings the plug at her. */
+	| { do: 'mend'; speed: number; cord: number; mends: number; again: number; range: number; windup: number; rest: number }
+	/** Hangs out of reach. Once she's been still for `still` seconds it drops something on her, comes down for it, stays `down` seconds and climbs back. After `patience` seconds it drops it anyway. */
+	| { do: 'hang'; speed: number; still: number; windup: number; reach: number; damage: number; climbs: number; down: number; rest: number; patience: number };
 
 /** How common it is somewhere, out of all the growth found there, once every condition holds. `minutes` is how far from home it starts, and `perMinute` how much commoner it gets with each one. */
 export interface Found { share: number; perMinute?: number; minutes?: number; orRide?: number; wait?: number }
@@ -138,6 +148,22 @@ export interface Enemy {
 	swims?: boolean;
 	/** Can't be pushed or thrown. */
 	rooted?: boolean;
+	/** Bumping into it does nothing. */
+	harmless?: boolean;
+	/** Its health is the same however far from home it is. */
+	steady?: boolean;
+	/** How many come up together, one after the other. */
+	comes?: number;
+	/** How much of a place each one takes up in a crowd, out of 1. */
+	counts?: number;
+	/** The most there can be at once. */
+	most?: number;
+	/** What a room has to have: a door to leave by, or a rail to hang from. */
+	needs?: 'door' | 'rail';
+	/** It never has a twist. */
+	plain?: boolean;
+	/** Nothing gets through from in front of it, except while it's hitting or it's been knocked silly. It takes `turns` seconds to turn round. */
+	guard?: { turns: number };
 	behavior: Behavior;
 	found: Partial<Record<RoomKind, Found[]>>;
 	/** Retired. It's kept for old saves and reports, and never turns up again. */
@@ -217,6 +243,8 @@ export interface Room {
 	nests?: { enemy: string; from: number[]; perMinute: number; /** Where they are, if they aren't just spread along the room. */ at?: { x: number; y: number }[] };
 	/** Where a train's doors line up with a platform. */
 	doors?: number[];
+	/** There's a rail along the ceiling, and it holds. */
+	rail?: boolean;
 	/** What there is to do in a home. */
 	uses?: Use[];
 	/** For a room beyond a station: which places it can be part of, and which part. She comes in at an `in`, a `dry` is this side of the water and an `on` is past it, and an `end` is what she came for. */
@@ -292,6 +320,8 @@ export interface Fleet {
 	special: Record<string, string[]>;
 	/** Cars laid out by hand in the art, and the room each one is. */
 	own: Record<string, string>;
+	/** Where the side doors are, for each way round its cars can be. See `wayRound` in cars.ts. */
+	doors?: number[][];
 }
 /** A way out of a room. The one into the next room is in the matching place, so `right` comes out at its `left`, and `back` at its `front`. */
 export type Way = 'left' | 'right' | 'back' | 'front';

@@ -1,6 +1,7 @@
 import type { Behavior, FightContent, Found } from './content.ts';
+import { aloft, HABITS, named, overhead, seeks, turn, twistStep } from './habits.ts';
 import { apart, arc, clamp, die, gift, hit, hurt, say, wake } from './hits.ts';
-import { between, pick, random } from './random.ts';
+import { between, hash, pick, random } from './random.ts';
 import type { Growth, Sim, ThingHere } from './state.ts';
 import { crash, keepOut, place, shockAt, thing, WALL } from './surroundings.ts';
 
@@ -15,7 +16,7 @@ export function farOut({ run, fight }: Pick<Sim, 'run' | 'fight'>): number {
 }
 
 export function spawn(s: Sim, kind: string, x: number, y: number, more: Partial<Growth> = {}): Growth {
-	const { health, rooted } = s.content.enemies[kind]!, full = health * (1 + farOut(s) * s.content.shifts.far.health) * (rooted ? 1 : SHIFT(s).toughness);
+	const { health, rooted, steady } = s.content.enemies[kind]!, full = steady ? health : health * (1 + farOut(s) * s.content.shifts.far.health) * (rooted ? 1 : SHIFT(s).toughness);
 	const e: Growth = {
 		id: s.run.ids++, kind, nest: false, dead: false, x, y, vx: 0, vy: 0, health: full, full, face: 1, asleep: false, stun: 0, rust: 0, rusting: 0, thrown: false,
 		stage: 0, timer: 0.6 + random(s.run), second: 3 + random(s.run) * 2, phase: random(s.run) * 9, ax: 0, ay: 0, held: 0, ...more
@@ -32,14 +33,39 @@ export function nest(s: Sim): void {
 	const count = fight.nests = nests.from.filter((m) => m <= far).length, health = s.content.enemies[nests.enemy]!.health + far * nests.perMinute;
 	for (let i = 0; i < count; i++) spawn(s, nests.enemy, nests.at?.[i]?.x ?? fight.width * (0.36 + (i + 0.5) / count * 0.59), nests.at?.[i]?.y ?? (i % 2 ? fight.bottom - 22 : fight.top + 26), { nest: true, health, full: health, timer: 1.5 + i });
 }
+/** Which twist one of these has, if any. It only goes by what's already settled, so it never changes what the dice come up with. */
+function twistOf(s: Sim, kind: string, id: number): string | undefined {
+	const { fight, run, content } = s;
+	if (!fight.wears[kind] || content.enemies[kind]!.plain) return undefined;
+	let at = hash(`${run.seed}/twist/${id}`) / 4294967296;
+	return Object.entries(fight.twists).find(([twist, chance]) => {
+		const { hidden, loads } = content.twists[twist]!;
+		return !hidden && (!loads || (fight.kind === 'car' && !!run.train && loads.includes(run.train.load))) && (at -= chance) < 0;
+	})?.[0];
+}
+/** One comes up, with whatever twist it has. If its kind comes in a line, `behind` more are on their way up after it. */
+export function bring(s: Sim, kind: string, x: number, y: number, more: Partial<Growth> = {}, behind = (s.content.enemies[kind]!.comes ?? 1) - 1): Growth {
+	const e = spawn(s, kind, x, y, { twist: twistOf(s, kind, s.run.ids), ...more });
+	if (e.twist === undefined) delete e.twist;
+	// Asleep, they're already all there, in a row.
+	if (e.asleep) for (let i = 1, last = e.id; i <= behind; i++) last = spawn(s, kind, x + i * 8, y, { ...more, after: last }).id;
+	else if (behind > 0) s.fight.coming.push({ kind, x, y, left: LINE, more: behind - 1, after: e.id });
+	return e;
+}
+/** How long after one of a line the next comes up. */
+const LINE = 0.28;
+/** Ten fifths are two, and not a hair less. */
+const hundredths = (n: number) => Math.round(n * 100) / 100;
+/** How full the room is. A small one doesn't take up a whole place. */
+const crowd = (s: Sim, of: readonly { kind: string; more?: number }[]) => hundredths(of.reduce((sum, { kind, more = 0 }) => sum + (s.content.enemies[kind]!.counts ?? 1) * (1 + more), 0));
 
 /** Which growth could turn up here now, and how likely each is. */
 export function mix(s: Sim): [string, number][] {
 	const { fight } = s, far = farOut(s);
 	const share = (f: Found) => (((f.minutes ?? 0) <= far || (f.orRide !== undefined && fight.length > f.orRide)) && (f.wait ?? 0) <= fight.waited ? f.share + (f.perMinute ?? 0) * far : 0);
-	const joins = s.content.rooms[fight.room]!.joins ?? [];
+	const { joins = [], rail } = s.content.rooms[fight.room]!, has = { door: fight.exits.length > 0, rail: !!rail };
 	return Object.entries(s.content.enemies).flatMap(([id, e]): [string, number][] => {
-		if (e.hidden) return [];
+		if (e.hidden || (e.needs && !has[e.needs]) || (e.most !== undefined && [...fight.growth, ...fight.coming].filter((o) => o.kind === id).length >= e.most)) return [];
 		const weight = [...(e.found[fight.kind] ?? []), ...joins.filter((j) => j.enemy === id)].reduce((sum, f) => sum + share(f), 0);
 		return weight > 0 ? [[id, weight]] : [];
 	});
@@ -47,23 +73,25 @@ export function mix(s: Sim): [string, number][] {
 
 /** A wave: each one gives a moment's warning on the floor before it comes up, away from you but not out of sight. */
 export function wave(s: Sim, count: number): void {
-	const { run, fight } = s, options = mix(s), most = 9 + farOut(s) * s.content.shifts.far.crowd;
-	for (let i = 0; i < count && fight.growth.length + fight.coming.length < most; i++) {
-		const kind = pick(run, options);
+	const { run, fight } = s, most = 9 + farOut(s) * s.content.shifts.far.crowd;
+	for (let left = count; left > 0 && crowd(s, [...fight.growth, ...fight.coming]) < most;) {
+		const kind = pick(run, mix(s));
 		if (!kind) return;
+		const { comes = 1, counts = 1 } = s.content.enemies[kind]!;
+		left -= comes * counts;
 		let x = 0, y = 0;
 		for (let k = 0; k < 30; k++) {
 			x = between(run, 20, fight.width - 20);
 			y = between(run, fight.top + 8, fight.bottom - 6);
 			if (apart({ x, y }, fight.player) >= 62 && Math.abs(x - fight.player.x) <= 240) break;
 		}
-		fight.coming.push({ kind, x, y, left: 0.8 });
+		fight.coming.push({ kind, x, y, left: 0.8, ...(comes > 1 && { more: comes - 1 }) });
 	}
 }
 
 /** What each behavior does in a moment: it returns the way it wants to walk, at what speed. */
 type Step = [number, number];
-const BEHAVE: { [K in Behavior['do']]: (s: Sim, e: Growth, b: Extract<Behavior, { do: K }>, dt: number, to: { dx: number; dy: number; d: number }) => Step } = {
+const BEHAVE: { [K in Exclude<Behavior['do'], keyof typeof HABITS>]: (s: Sim, e: Growth, b: Extract<Behavior, { do: K }>, dt: number, to: { dx: number; dy: number; d: number }) => Step } = {
 	chase(s, e, b, _, { dx, dy, d }) {
 		const speed = (b.speed + farOut(s) * b.perMinute) * SHIFT(s).speed, weave = Math.sin(e.phase * 3) * b.weave;
 		return [(dx / d - dy / d * weave) * speed, (dy / d + dx / d * weave) * speed];
@@ -112,9 +140,10 @@ const BEHAVE: { [K in Behavior['do']]: (s: Sim, e: Growth, b: Extract<Behavior, 
 		e.second -= dt;
 		if (e.timer < 0) {
 			e.timer = b.every / SHIFT(s).growth;
-			const kind = s.fight.growth.length < b.crowd + farOut(s) * s.content.shifts.far.breed ? pick(s.run, mix(s)) : undefined, a = random(s.run) * Math.PI * 2;
+			// The rest of a line that's still coming up has its place already.
+			const kind = crowd(s, [...s.fight.growth, ...s.fight.coming.filter((c) => c.after !== undefined)]) < b.crowd + farOut(s) * s.content.shifts.far.breed ? pick(s.run, mix(s)) : undefined, a = random(s.run) * Math.PI * 2;
 			// In front of it or beside it, where they can be seen coming out.
-			if (kind) spawn(s, kind, e.x + Math.cos(a) * 18, e.y + Math.abs(Math.sin(a)) * 12, { stun: 0.4 });
+			if (kind) bring(s, kind, e.x + Math.cos(a) * 18, e.y + Math.abs(Math.sin(a)) * 12, { stun: 0.4 });
 		}
 		if (e.second < 0 && apart(e, s.fight.player) < b.ringRange) {
 			e.second = b.ringEvery;
@@ -192,7 +221,7 @@ function heldUp(e: Growth, [x, y]: Step, dt: number, to: { x: number; y: number 
 }
 
 export function live(s: Sim, e: Growth, dt: number, push: number): void {
-	const { fight } = s, p = fight.player, { size, behavior, rooted } = s.content.enemies[e.kind]!;
+	const { fight } = s, p = fight.player, { size, behavior, rooted, harmless } = s.content.enemies[e.kind]!;
 	e.phase += dt;
 	if (e.rusting > 0) {
 		e.rusting -= dt;
@@ -200,24 +229,26 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 		if (e.health <= 0) return die(s, e);
 	}
 	if (e.asleep) { if (apart(e, p) < noise(s, push)) wake(s, e); return; }
+	if (e.twist) twistStep(s, e, dt);
+	if (aloft(s, e)) return overhead(s, e, dt);
 	const rushing = behavior.do === 'lunge' && e.stage === 2, slow = Math.exp(-(rushing ? 0.6 : 6) * dt);
 	e.x += e.vx * dt;
 	e.y += e.vy * dt;
 	e.vx *= slow;
 	e.vy *= slow;
-	const to = fight.bait && apart(e, fight.bait) < 170 ? fight.bait : p;
+	const to = seeks(s, e) ?? (fight.bait && apart(e, fight.bait) < 170 ? fight.bait : p);
 	let walk: Step = [0, 0], was = 0;
 	if (e.stun > 0) e.stun -= dt;
 	else {
 		const dx = to.x - e.x, dy = to.y - e.y;
-		if (!rushing) e.face = dx > 0 ? 1 : -1;
+		if (!rushing) turn(s, e, dx, dt);
 		was = Math.hypot(dx, dy);
-		walk = (BEHAVE[behavior.do] as (s: Sim, e: Growth, b: Behavior, dt: number, to: { dx: number; dy: number; d: number }) => Step)(s, e, behavior, dt, { dx, dy, d: was || 1 });
+		walk = ({ ...BEHAVE, ...HABITS }[behavior.do] as (s: Sim, e: Growth, b: Behavior, dt: number, to: { dx: number; dy: number; d: number }) => Step)(s, e, behavior, dt, { dx, dy, d: was || 1 });
 		if (!rooted) {
 			walk = around(s, e, walk, dt, { dx, dy });
 			e.x += walk[0] * dt;
 			e.y += walk[1] * dt;
-			for (const other of fight.growth) if (other !== e && !other.asleep) {
+			for (const other of fight.growth) if (other !== e && !other.asleep && !aloft(s, other)) {
 				const d = apart(e, other);
 				if (d > 0 && d < (size + s.content.enemies[other.kind]!.size) * 0.85) { e.x += (e.x - other.x) / d * 22 * dt; e.y += (e.y - other.y) / d * 22 * dt; }
 			}
@@ -231,7 +262,7 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	e.y = clamp(e.y, fight.top + 3, fight.bottom);
 	if (!rooted) heldUp(e, walk, dt, to, was, at, x !== e.x || y !== e.y);
 	if (x !== e.x && fast) { if (fight.lurch > 0 || e.thrown) slam(s, e); e.vx *= -0.2; }
-	if (e.health > 0 && e.stun <= 0 && apart(e, p) < size + 4) hurt(s, e, e.kind);
+	if (e.health > 0 && e.stun <= 0 && !harmless && apart(e, p) < size + 4) hurt(s, e, named(e));
 }
 function slam(s: Sim, e: Growth): void {
 	hit(s, e, 2 + gift(s, 'slam'), { touch: 'strike' });

@@ -29,6 +29,13 @@ export class Sounds {
 		hit: () => this.#tone(330, 140, 0.05, 'square', 0.02),
 		die: () => this.#tone(260, 50, 0.12, 'triangle', 0.09),
 		slam: () => this.#tone(120, 35, 0.18, 'triangle', 0.14),
+		// Off steel, and nothing like the sound of a hit.
+		block: () => { this.#tone(1900, 1500, 0.09, 'square', 0.035); this.#tone(2870, 2400, 0.14, 'triangle', 0.05); },
+		land: () => { this.#tone(150, 40, 0.16, 'square', 0.08); this.#tone(820, 610, 0.18, 'triangle', 0.05); },
+		take: () => this.#notes([780, 1040], 0.035),
+		leave: () => this.#notes([660, 520], 0.05),
+		plug: () => this.#tone(110, 220, 0.18, 'sawtooth', 0.04),
+		cut: () => { this.#zap(4); this.#tone(420, 60, 0.16, 'square', 0.06); },
 		arc: () => this.#zap(2),
 		current: () => this.#zap(5),
 		wire: () => this.#zap(8),

@@ -109,13 +109,18 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 }
 
 /** The poses growth needs, whatever it does, and the ones only some of it does. A pose in several drawings is numbered from 1. */
-const POSES = ['move', 'poised', 'hurt', 'dying1', 'dying2', 'dying3'], ALSO: { [K in Behavior['do']]?: string[] } = {};
+const POSES = ['move', 'poised', 'hurt', 'dying1', 'dying2', 'dying3'], ALSO: { [K in Behavior['do']]?: string[] } = { steal: ['loot'], mend: ['feed'], hang: ['fetch'] };
 /** Everything wrong with how growth is drawn, and with what each line has it wear. `places` are the stretches of each line. */
 export function checkGrowth(art: Art, content: FightContent, places: Record<string, Place[]>): string[] {
 	const problems = new Set<string>(), say = (text: string) => void problems.add(text), kinds = Object.entries(content.enemies).filter(([id, e]) => !e.hidden && art.enemies[id]);
 	for (const [id, { behavior, rooted }] of kinds) for (const pose of [...POSES, ...(rooted ? [] : ['asleep']), ...(ALSO[behavior.do] ?? [])]) {
 		const { frames } = art.enemies[id]!;
 		if (!frames[pose] && !frames[`${pose}1`]) say(`art/enemies/${id}: it needs a frame called [${pose}].`);
+	}
+	for (const [id, { behavior }] of kinds) {
+		const { notes, frames } = art.enemies[id]!;
+		if (behavior.do === 'mend' && frames.feed && frames.feed.notes.cord?.length !== 2) say(`art/enemies/${id} [feed]: it needs a "cord" note, the column and row its cord comes out of.`);
+		if (behavior.do === 'hang') for (const name of ['a "high"', 'an "arms"']) if (typeof notes[name.split('"')[1]!]?.[0] !== 'number') say(`art/enemies/${id}: it needs ${name} note, or it can't hang from anything.`);
 	}
 	for (const id of Object.keys(content.twists)) if (!art.twists[id]) say(`There's no art/twists/${id}.txt.`);
 	for (const [line, stretches] of Object.entries(places)) for (const p of stretches) for (const [id] of kinds) {
@@ -131,4 +136,17 @@ export function checkGrowth(art: Art, content: FightContent, places: Record<stri
 		if (!missing.length) try { wear(kind, drawn); } catch (e) { say(`art/shells/${shell}, on ${id}: ${(e as Error).message}.`); }
 	}
 	return [...problems];
+}
+
+/** Whether the doors in a line's cars are where the rules have them, whichever way round a car is. */
+export function checkDoors(art: Art, content: FightContent): string[] {
+	const problems: string[] = [];
+	for (const [line, { doors }] of Object.entries(content.fleets)) {
+		const room = art.rooms[carOf(line)]?.car, sheet = art.places[carOf(line)];
+		if (!doors || !room || !sheet || !('kinds' in room)) continue;
+		const wide = (slot: string) => sheet[slot === 'bay' ? 'wide' : slot]!.rows[0]!.length;
+		const drawn = room.ways.map((slots) => slots.flatMap((slot, i) => (slot === 'door' ? [slots.slice(0, i).reduce((x, s) => x + wide(s), 0) + wide(slot) / 2] : [])));
+		if (JSON.stringify(drawn) !== JSON.stringify(doors)) problems.push(`${line}: cars: its doors are drawn at ${JSON.stringify(drawn)}, and "doors" says ${JSON.stringify(doors)}.`);
+	}
+	return problems;
 }

@@ -1,20 +1,23 @@
 # It's been in the harbor, and it still leaks. It leaves puddles behind it.
-# Approved.
+# Must be recognized: a jet of water, pale, so it doesn't sink into a teal floor.
+# Redrawn since the owner approved it, after the art review.
 
 [top1]
-pin 3 5
-.T...T.
-T.TwT.T
-..TtT..
-t..t..t
-...t...
-...t...
+pin 5 6
+.mmm...mmm.
+mmmmm.mmmmm
+mT.mmmmm.Tm
+TT..mmm..TT
+T....mm...T
+.....mT....
+.....mm....
 
 [top2]
-pin 3 5
-..T.T..
-.T.w.T.
-T.TtT.T
-...t...
-t..t..t
-...t...
+pin 5 6
+..mm...mm..
+mmmmm.mmmmm
+mmT.mmm.Tmm
+mT..mmm..Tm
+TT...mT..TT
+.....mm....
+.....mm....

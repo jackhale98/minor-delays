@@ -3,6 +3,7 @@
   "width": 448,
   "top": 66,
   "bottom": 159,
+  "rail": true,
   "name": "blackout",
   "things": [
     { "thing": "pole", "x": 118, "y": 112 },

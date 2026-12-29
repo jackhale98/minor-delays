@@ -7,8 +7,14 @@
     "madeOf": { "page": "plaque" },
     "wears": {
       "crawler": "camera",
-      "lamp-eater": "screen"
-    }
+      "lamp-eater": "screen",
+      "small-fry": "fuse",
+      "pickpocket": "farebox",
+      "door-holder": "door-orange",
+      "feeder": "battery",
+      "straphanger": "horn"
+    },
+    "twists": { "live": 0.2, "roommates": 0.15 }
   },
   {
     "id": "downtown",

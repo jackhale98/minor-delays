@@ -1,0 +1,24 @@
+{
+  "health": 1,
+  "size": 4,
+  "drops": 0.01,
+  "comes": 5,
+  "counts": 0.2,
+  "steady": true,
+  "plain": true,
+  "behavior": { "do": "follow", "speed": 46, "perMinute": 0.7, "gap": 10 },
+  "found": {
+    "car": [
+      { "share": 1.2, "minutes": 2 }
+    ],
+    "platform": [
+      { "share": 0.4, "minutes": 2, "wait": 30 }
+    ],
+    "tunnel": [
+      { "share": 0.06, "minutes": 2 }
+    ],
+    "station": [
+      { "share": 0.1, "minutes": 2 }
+    ]
+  }
+}
