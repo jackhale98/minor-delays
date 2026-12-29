@@ -4,7 +4,7 @@ import { board } from '../src/trains/board.ts';
 import { scheduled } from '../src/trains/timetable.ts';
 import { pieces, stands } from '../src/rules/builds.ts';
 import { cargo } from '../src/rules/finds.ts';
-import { money } from '../src/play/words.ts';
+import { money, nextTime } from '../src/play/words.ts';
 import { aboard, dayOut } from '../src/play/rider.ts';
 import type { Art } from '../src/art/check.ts';
 import type { Game } from '../src/play/game.svelte.ts';
@@ -930,7 +930,7 @@ describe('real trains', () => {
 		const { loads } = peek(game).train!;
 		expect(loads).toEqual(Array(loads.length).fill('packed'));
 	});
-	test('the real arrival is given only while the feed has that train', async () => {
+	test('between stops it says how long the next ride is, and that\'s how long it takes, though its train is canceled on the way', async () => {
 		feed = live();
 		const game = await open(EVENING);
 		game.begin();
@@ -943,10 +943,12 @@ describe('real trains', () => {
 		await finish(game);
 		expect(game.screen).toBe('fork');
 		await wait(1);
-		expect(game.arrives).toBe('');
-		expect(game.ride).toMatch(/min$/);
+		const { ride: said } = game;
+		expect(said).toMatch(/^(1 min|\d\d sec)$/);
+		game.onward(game.cars[0]!.at);
+		expect(nextTime(peek(game).fight!.length * 1e3)).toBe(said);
 	});
-	test('and it is given when it does, even after a long think at the last stop', async () => {
+	test('it keeps looking while you think, until the real train would have been at the next stop', async () => {
 		feed = live();
 		const game = await open(EVENING);
 		game.begin();
@@ -954,15 +956,11 @@ describe('real trains', () => {
 		await ride(game);
 		await finish(game);
 		await wait(0.5);
-		expect(game.arrives).toMatch(/^\d+:\d\d AM$/);
-		// It keeps looking while you think, and stops saying so once the train would have been there.
 		asked = [];
 		await wait(60);
 		expect(asked.length).toBeGreaterThanOrEqual(2);
 		expect(asked.length).toBeLessThanOrEqual(4);
 		await wait(15 * 60);
-		expect(game.arrives).toBe('');
-		// And there's nothing left to ask about.
 		asked = [];
 		await wait(60);
 		expect(asked).toEqual([]);
@@ -982,7 +980,6 @@ describe('real trains', () => {
 		await wait(0.5);
 		await finish(game);
 		await wait(1.5);
-		expect(game.arrives).toMatch(/^\d+:\d\d AM$/);
 		asked = [];
 		await wait(60);
 		expect(asked.length).toBeGreaterThanOrEqual(2);
@@ -996,7 +993,6 @@ describe('real trains', () => {
 		await finish(game);
 		asked = [];
 		await wait(60);
-		expect(game.arrives).toBe('');
 		expect(asked).toEqual([]);
 	});
 	test('the platform says so when it goes back to the timetable', async () => {

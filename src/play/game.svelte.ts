@@ -20,7 +20,7 @@ import { affords, armed, buy, type Sale, shelf, takes } from '../rules/shop.ts';
 import type { Camp, Run, Trouble } from '../rules/state.ts';
 import { ahead, placeAt, platformOf, stand, trackOf } from '../rules/track.ts';
 import { about, type Posted, short, told } from './notice.ts';
-import { clockTime, count, list, minutes, money, nextTime } from './words.ts';
+import { clockTime, count, list, money, nextTime } from './words.ts';
 import { MbtaFeed } from '../trains/mbta.ts';
 import { sky } from '../trains/daylight.ts';
 import { HOLD, PlatformClock } from '../trains/platform-clock.ts';
@@ -213,7 +213,7 @@ export class Game extends Made {
 	/** How many dashes she has now, and how many she could have. */
 	dashes = $state({ now: 1, most: 1 });
 	/** For the screens between fights. */
-	offers = $state<string[]>([]); here = $state(''); hereLit = $state(false); hereHome = $state(false); homely = $state(''); hereAlert = $state(''); nextAlert = $state(''); next = $state(''); ride = $state(''); aboard = $state(false); arrives = $state(''); from = $state<Run['from']>(null);
+	offers = $state<string[]>([]); here = $state(''); hereLit = $state(false); hereHome = $state(false); homely = $state(''); hereAlert = $state(''); nextAlert = $state(''); next = $state(''); ride = $state(''); aboard = $state(false); from = $state<Run['from']>(null);
 	ended = $state({ home: false, left: true, dark: false, trains: true, stops: 0, killed: 0, cleared: [] as string[], kept: [] as string[], lost: false });
 	/** The station page she's holding, and the ones on the shelf, a line at a time in the line's order. */
 	page = $state<Page | null>(null); shelf = $state<{ id: string; name: string }[]>([]);
@@ -1281,12 +1281,13 @@ export class Game extends Made {
 		this.#stop('fork');
 		this.#second();
 	}
-	/** What there is to know before choosing. It's said again every second, because the real train keeps moving. */
+	/** What there is to know before choosing. It's said again every second, because the real train can slow down. */
 	#tell(): void {
 		const shift = this.#shift!, { run } = shift, { next } = shift, from = this.#at, to = next ? this.#stations.indexOf(next) : -1;
 		if (run.train && this.#stops) this.#stops = this.#railway.stops(run.train.trip, this.#stops);
-		const seconds = next ? this.#railway.seconds(from, to, this.#stops, this.#now) : 0, real = next && run.train && !this.#moved ? this.#railway.arrival(run.train.trip, to, Date.now()) : null;
-		Object.assign(this, { pockets: [...this.#haul(run.found), ...this.#things(run.carrying)], here: this.#name(shift.here), hereLit: run.lit.includes(shift.here), hereHome: shift.here === run.home, homely: this.save.has.map((id) => this.content.keeps[id]?.says).find(Boolean) ?? '', hereAlert: this.#troubleAt(shift.here, (name) => `Alert: ${name.toLowerCase()}.`), next: next ? this.#name(next) : '', nextAlert: next ? this.#troubleAt(next, (name) => `${name} there.`) : '', ride: next && run.train ? minutes(seconds) : '', aboard: !!run.train, arrives: real === null ? '' : clockTime(real, this.line.timezone) });
+		// Past a lit station the cars differ, and some don't fight at all.
+		const fights = next && run.train && !run.lit.includes(next) ? shift.lasts(this.#railway.seconds(from, to, this.#stops, this.#now), [next]) : 0;
+		Object.assign(this, { pockets: [...this.#haul(run.found), ...this.#things(run.carrying)], here: this.#name(shift.here), hereLit: run.lit.includes(shift.here), hereHome: shift.here === run.home, homely: this.save.has.map((id) => this.content.keeps[id]?.says).find(Boolean) ?? '', hereAlert: this.#troubleAt(shift.here, (name) => `Alert: ${name.toLowerCase()}.`), next: next ? this.#name(next) : '', nextAlert: next ? this.#troubleAt(next, (name) => `${name} there.`) : '', ride: fights ? nextTime(fights * 1e3) : '', aboard: !!run.train });
 	}
 	/** Rides or walks on to the next stop. */
 	onward(car?: number): void {

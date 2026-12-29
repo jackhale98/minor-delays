@@ -7,7 +7,6 @@ export function clockTime(at: number, timeZone: string): string {
 }
 /** How long until a train, from milliseconds. */
 export const nextTime = (left: number): string => (left < 55e3 ? `${Math.max(1, Math.ceil(left / 1000))} sec` : `${Math.round(left / 6e4)} min`);
-export const minutes = (seconds: number): string => `${Math.max(1, Math.round(seconds / 60))} min`;
 /** One stop, two stops. */
 export const count = (n: number, one: string, more = `${one}s`): string => `${n} ${n === 1 ? one : more}`;
 /** 35 cents, or $6.10. */

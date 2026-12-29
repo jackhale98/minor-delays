@@ -99,8 +99,6 @@ export class Railway {
 		const now = this.#trips?.find((t) => t.trip === trip);
 		return now ? new Map([...known, ...now.stops.map((s) => [s.station, s.at] as const)]) : known;
 	}
-	/** When the real train will get to a station. Null if it's been there, or if the feed doesn't have it now: it's been canceled, renamed or never was live. */
-	arrival(trip: string, station: number, real: number): number | null { return this.live(real)?.find((t) => t.trip === trip)?.stops.find((s) => s.station === station && s.at > real)?.at ?? null; }
 	/** Seconds from one station to the next. */
 	seconds(from: number, to: number, stops: StopTimes | null, around: number): number {
 		const a = stops?.get(from), b = stops?.get(to);

@@ -5,7 +5,7 @@ import { Controls } from '../src/play/controls.ts';
 import { PlatformTrains } from '../src/play/platform.ts';
 import { dots, Railway } from '../src/play/railway.ts';
 import { keep, load } from '../src/play/save.ts';
-import { count, minutes, nextTime } from '../src/play/words.ts';
+import { count, nextTime } from '../src/play/words.ts';
 import { MbtaFeed, readTrips, RequestBudget } from '../src/trains/mbta.ts';
 import { TimetableStore } from '../src/trains/timetable-store.ts';
 import type { BoardRow } from '../src/trains/types.ts';
@@ -223,29 +223,16 @@ describe('the line right now', () => {
 		for (let t = 0; t < 120e3; t += 1e3) { await r.lookForAlerts(T0 + t); await r.lookAtTrains(T0 + t); }
 		expect(asked.sort()).toEqual(['alerts', 'alerts', 'vehicles', 'vehicles']);
 	});
-	test('a train\'s arrival is real only while the feed has it', async () => {
-		vi.useFakeTimers({ now: T0 });
+	test('a ride goes by the feed\'s times for its train, and by the last known without them', async () => {
 		let answer: unknown = late;
-		const r = railway(async () => new Response(JSON.stringify(answer))), now = Date.now(), trip = readTrips(line, late as never).find((t) => t.stops.length > 4)!, { station, at } = trip.stops[3]!;
-		expect(r.arrival(trip.trip, station, now)).toBeNull();
-		await r.look(now);
-		expect(r.arrival(trip.trip, station, now)).toBe(at);
-		expect(r.arrival('2026-12-28-0-1-385', station, now)).toBeNull();
-		expect(r.arrival(trip.trip, station, now + 90e3)).toBeNull();
-		// Its later times are what a ride goes by.
-		expect(r.stops(trip.trip, new Map([[station, 5], [99, 7]]))).toEqual(new Map([[99, 7], ...trip.stops.map((s) => [s.station, s.at] as const)]));
+		const r = railway(async () => new Response(JSON.stringify(answer))), trip = readTrips(line, late as never).find((t) => t.stops.length > 4)!, known = new Map([[trip.stops[3]!.station, 5], [99, 7]]);
+		expect(r.stops(trip.trip, known)).toEqual(known);
+		await r.look(T0);
+		const now = new Map([[99, 7], ...trip.stops.map((s) => [s.station, s.at] as const)]);
+		expect(r.stops(trip.trip, known)).toEqual(now);
 		answer = { data: [] };
-		await r.look(now + 21e3);
-		expect(r.arrival(trip.trip, station, now + 22e3)).toBeNull();
-		vi.useRealTimers();
-	});
-	test('a stop the train has just left isn\'t ahead of it, though the last answer still lists it', async () => {
-		const r = railway(async () => new Response(JSON.stringify(late))), trip = readTrips(line, late as never).find((t) => t.stops.length > 4)!, { station, at } = trip.stops[3]!;
-		vi.useFakeTimers({ now: at - 5e3 });
-		await r.look(at - 5e3);
-		expect(r.arrival(trip.trip, station, at - 1e3)).toBe(at);
-		expect(r.arrival(trip.trip, station, at + 1e3)).toBeNull();
-		vi.useRealTimers();
+		await r.look(T0 + 21e3);
+		expect(r.stops(trip.trip, now)).toEqual(now);
 	});
 	test('the time between stops is the real train\'s if it\'s known', () => {
 		const r = railway(async () => { throw new Error('down'); });
@@ -256,6 +243,5 @@ describe('the line right now', () => {
 
 test('times read like a departure board', () => {
 	expect([nextTime(54e3), nextTime(400), nextTime(61e3), nextTime(170e3)]).toEqual(['54 sec', '1 sec', '1 min', '3 min']);
-	expect([minutes(20), minutes(130)]).toEqual(['1 min', '2 min']);
 	expect([count(1, 'stop'), count(2, 'stop'), count(0, 'stop')]).toEqual(['1 stop', '2 stops', '0 stops']);
 });
