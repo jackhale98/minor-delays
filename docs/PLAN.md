@@ -60,6 +60,14 @@ Every feature has to pass one question: would it play the same with made-up trai
 | The day, the hour and the last train | What kind of shift it is. Weekends and holidays run their own trains, so they have no rush hour |
 | Service alerts | A live event at that station and on the ride to it, only while the MBTA has it posted, or until she's back from a trip she'd already set off on. An outage, such as an elevator's, only counts while the MBTA calls it new. Never at home |
 
+**When the MBTA runs shuttle buses, so does the game.** The owner's idea came from a musical about the T, and this is how it's being built, to try:
+
+- **Only while the MBTA says so.** The alert lists the stations the buses cover. Between those there are no trains, on the sign or at the platform.
+- **The bus is upstairs, waiting.** The feed has no times for shuttles, so there's nothing to wait for and the game doesn't make any up. It leaves once you're on.
+- **It's a fight in a small space.** The whole bus fits on a phone's screen, so there's nowhere to back off to. Every time it stops, more growth gets on at the front, and the back door opens. Whatever's in front of that door can be knocked out into the street.
+- **The trains start again where the MBTA says they do.** You get off there, onto a real platform with real trains.
+- **Any line can have one.** It's one bus, and it isn't the Blue Line's.
+
 **Alerts stay live only.** Players can't switch them on. Track, signal, power, elevator and station-work alerts can become events. Anything involving a person, such as a medical emergency or police activity, never appears. The MBTA keeps those general, so its own words for them keep one out, and so does any reason that isn't one of the railway's own: that alert doesn't exist in the game. If the MBTA changes one to something like that, it's gone at once.
 
 **Nobody misses a stop because they were choosing an upgrade.** The game runs on two clocks:
@@ -511,7 +519,25 @@ This came from reading about [locked doors](https://www.gamedeveloper.com/design
 
 ### What you'd recognize at each Blue Line station
 
-The owner agreed to these. None are built, so the fights are still nearly the same at every stop. What each stop sends home is in the game.
+The owner agreed to these. Three are being tried, and the fights are still nearly the same at every stop. What each stop sends home is in the game.
+
+**A fight has to make sense where it is.** The owner's rule. It can be on the platform or in a room of its own, whichever suits the place, and it should be somewhat grounded in reality, though this is science fiction. The test is one sentence: could a player say why this is happening here, from what they can see, with nobody explaining it? An old streetcar going around in the middle of a train platform failed it.
+
+When it has a room, you get off onto an ordinary dark platform and there's one obvious way on. Win in there, and the lights come on all over the station. That room is the first of whatever there is to explore there later. *Suggested, by station:*
+
+| Station | Where its fight is | Why it's there |
+| --- | --- | --- |
+| Bowdoin | Up in the 1968 entrance | It's the only place the light gets in |
+| Government Center | Upstairs, at the old streetcar loop | The rails and the wire are still up, and the growth's got the power back on |
+| Aquarium | Down below. It's built, with the boss at the end | The harbor's come in, and the tanks were already full |
+| Maverick | On the platform | The map of light bulbs is on its wall |
+| Airport | In the passage to the terminals | It's an airport. There are always moving walkways |
+| Wood Island | In the park and the shed, being tried | Nobody's cut the grass |
+| Orient Heights | In the crew room, by the yard | It's where the lockers are |
+| Suffolk Downs | Outside, at the old racetrack | Something's let them out of the gate |
+| Beachmont | Out on the old pier | Nobody's looked after the planks |
+| Revere Beach | On the sand | It's a beach. The tide comes in |
+| Wonderland | At the fairground | The growth's got the rides going |
 
 State is home, and its fight is the first night. Its passage leads to the Orange Line.
 
@@ -532,6 +558,20 @@ State is home, and its fight is the first night. Its passage leads to the Orange
 ### What you'd recognize at each Orange Line station
 
 The owner likes these. None are built. Each fact was read on the page it links to.
+
+The Blue Line's rule holds here too: a fight has to make sense where it is. About half of these do on the platform. *Suggested,* the rest move to where you'd find such a thing:
+
+- **Malden Center:** the banquet hall next door.
+- **Wellington:** outside, on the heaps.
+- **Assembly:** in what's left of the plant.
+- **North Station:** out on Causeway Street.
+- **Haymarket:** up at the market.
+- **Massachusetts Avenue:** the piano factory's showroom.
+- **Ruggles:** the busway.
+- **Roxbury Crossing:** up at the street, where the crossing was.
+- **Jackson Square:** outside, on the cleared land.
+- **Stony Brook:** down where the brook runs.
+- **Forest Hills:** the big glass hall upstairs.
 
 | Station | Real feature | In the fight | Goes home |
 | --- | --- | --- | --- |
@@ -626,6 +666,21 @@ The owner agreed to these. You can only attack standing still, so each line asks
 - **Every line after the Blue brings one back,** so what you learned still counts.
 - **They're parts, like the rest of the surroundings.** A line's folder says which it has and how often, so any line can borrow one.
 - **Nothing copies a real accident.** Doors never trap or drag anyone, and trains don't burn.
+
+#### What riders complain about
+
+The owner suggested *T: An MBTA Musical* as a guide to what's known to be wrong with each line. We use the problems, never the show's jokes or its songs. The owner agreed to these:
+
+| What's real | In the game | When |
+| --- | --- | --- |
+| [Shuttle buses](https://www.netheatregeek.com/?p=330) | [A ride on one](#real-trains), while the MBTA's running them | Being built, to try |
+| [Nobody thinks about the Blue Line](https://www.netheatregeek.com/?p=2584) | People from other lines are surprised it's still going | With the first survivors from another line |
+| [New Green Line track was laid too narrow](https://www.cbsnews.com/boston/news/mbta-green-line-extension-track-to-narrow), and trains [crawled at 3 mph](https://www.cbsnews.com/amp/boston/news/green-line-extension-trains-slow-zone-mbta) | The trolley slows to a crawl, and growth on foot catches up and climbs on | With the Green Line's northern end |
+| [Kenmore when there's a game at Fenway](https://www.thecrimson.com/article/2021/11/30/t-mbta-musical-review/) | Packed trolleys, and growth in caps and foam fingers | With Kenmore |
+| The Mattapan Line's snow is cleared by [Snowzilla](https://makezine.com/article/science/energy/snowzilla-in-mattapan), a jet engine on rails | You drive it at the boss | With Mattapan |
+| [Card readers that turn your card down](https://www.netheatregeek.com/?p=2584) | Fare gates that shut off part of a station until you find another way through | With places to explore |
+
+The show also has the Orange Line train that caught fire on a bridge. That stays out: nothing copies a real accident. There's nothing here for the Red Line yet.
 
 Try the Green Line's curves early. Sliding about on a small phone could be annoying, and it has 69 stops. Still to check: where another track runs close beside the Red Line, and the whale limit against a better source.
 
