@@ -7,6 +7,7 @@ import type { Boss, Fight, Mark } from '../rules/state.ts';
 import { Ink, type Pose, reach, STILL, THIN, walk, type Window } from './arms.ts';
 import { block, type Canvas, line, oval, ring } from './paint.ts';
 import { type Dress, picture } from './rooms.ts';
+import { ROOM } from './view.ts';
 
 // The big one at the end of a place. It's a drawing from the room's own folder, whose notes say where its eyes are and where its arms go. Its arms are
 // drawn here, and each blow is one of them: it draws back, goes off the screen and comes in again. The marks on the floor are exactly what gets hit.
@@ -39,6 +40,9 @@ export function armFor(mark: Blow, arms: Arm[], x: number, busy: number[]): numb
 	const off = mark.do === 'strike' ? 'top' : mark.speed > 0 ? 'left' : 'right', cost = arms.map(({ off: edge, at }, i) => (busy.includes(i) ? 1e4 : 0) + (edge === off ? 0 : 1e5) + (mark.do === 'strike' ? Math.abs(x + at - mark.x) : 0));
 	return cost.indexOf(Math.min(...cost));
 }
+
+/** How far down a sweep is marked. There's more floor on screen than she can stand on, so the lowest one is marked right off the bottom, or it'd look as if there were a way under it. */
+export const under = ({ y, deep }: Extract<Mark, { do: 'sweep' }>, bottom: number): number => (y + deep / 2 >= bottom ? ROOM + 60 : y + deep / 2);
 
 export class Looming {
 	readonly #dim: HTMLCanvasElement; readonly #bright: HTMLCanvasElement;
@@ -139,9 +143,10 @@ export class Looming {
 		const { g, palette } = this, some = way.filter((_, i) => i % 7 === 0).map(({ x, y }) => ({ x: x + (Math.random() - 0.5) * 9, y }));
 		for (const [color, wide] of [[palette.T!, 3], ['#ffffff', 1]] as const) { g.fillStyle = color; some.slice(1).forEach((to, i) => line(some[i]!.x, some[i]!.y, to.x, to.y, (px, py) => g.fillRect(px - (wide >> 1), py, wide, 1))); }
 	}
+	/** They stay open while an arm of its own is still crossing the room, since that still hits. */
 	#eye(boss: Boss, x: number, y: number, open: number, time: number): void {
 		if (!open) return;
-		const { g, palette } = this, tired = boss.doing === 'slumps', cross = boss.doing === 'turn' || boss.doing === 'drinks', down = (tired ? 1.4 : 4) * open;
+		const { g, palette } = this, tired = boss.doing === 'slumps' && !blows(boss).length, cross = boss.doing === 'turn' || boss.doing === 'drinks', down = (tired ? 1.4 : 4) * open;
 		oval(g, palette.k!, x, y, 6, down + 1);
 		oval(g, palette[cross ? 'w' : 'y']!, x, y, 5, down);
 		if (tired) return;
@@ -152,7 +157,7 @@ export class Looming {
 	at = { x: 0, y: 0 }; screen: Window = { x: 0, y: 0, width: 1, height: 1 };
 
 	/** What's about to be hit, on the floor. It fills as the moment comes, and goes white when it's too late to change your mind. */
-	marks({ boss, width, time }: Fight): void {
+	marks({ boss, width, bottom, time }: Fight): void {
 		const { g, palette } = this;
 		for (const m of blows(boss)) {
 			const part = clamp(1 - m.left / m.of, 0, 1), now = m.left < 0.2, color = now ? '#ffffff' : palette.a!;
@@ -166,11 +171,11 @@ export class Looming {
 				for (const more of [0, 1]) ring(g, color, m.x, m.y, m.reach - more, m.reach * FLAT - more);
 				continue;
 			}
-			const way = Math.sign(m.speed), top = m.y - m.deep / 2, from = m.left > 0 ? 0 : way > 0 ? m.x : 0, to = m.left > 0 ? width : way > 0 ? width : m.x;
+			const way = Math.sign(m.speed), top = m.y - m.deep / 2, end = under(m, bottom), from = m.left > 0 ? 0 : way > 0 ? m.x : 0, to = m.left > 0 ? width : way > 0 ? width : m.x;
 			g.globalAlpha = 0.22 + part * 0.16;
-			block(g, palette.o!, from, top, to - from, m.deep);
+			block(g, palette.o!, from, top, to - from, end - top);
 			g.globalAlpha = 1;
-			for (const y of [top, top + m.deep - 1]) block(g, color, from, y, to - from, 1);
+			for (const y of [top, end - 1]) block(g, color, from, y, to - from, 1);
 			// Which way it's coming.
 			const off = this.calm ? 0 : Math.floor(time * 90) % 40;
 			for (let x = (way > 0 ? off : 40 - off) - 40; x < width; x += 40) if (x > from && x < to) for (let i = 0; i < 5; i++) for (const up of [-1, 1]) block(g, color, x - way * i * 2, m.y + up * i * 2, 2, 2);

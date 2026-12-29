@@ -14,7 +14,7 @@ import type { Where } from '../src/drawing/rooms.ts';
 import { armsOf, type Arm } from '../src/art/arms.ts';
 import type { Notes } from '../src/art/grids.ts';
 import { type Pose, reach, STILL as AT_REST } from '../src/drawing/arms.ts';
-import { armFor, type Blow } from '../src/drawing/boss.ts';
+import { armFor, type Blow, under } from '../src/drawing/boss.ts';
 import { toEnd } from '../src/play/trial.ts';
 import type { Behavior, Beyond, Door, FightContent, Room, Way } from '../src/rules/content.ts';
 import { Shift } from '../src/rules/shift.ts';
@@ -285,6 +285,12 @@ describe('its arms', () => {
 		expect(new Set(busy).size).toBe(4);
 		expect(busy.every((i) => arms[i]!.off === 'top')).toBe(true);
 		expect([sweep(300), sweep(-300)].map((m) => arms[armFor(m, arms, at.x, busy)]!.off)).toEqual(['left', 'right']);
+	});
+	test('mark only what they hit, and the lowest sweep leaves nothing under it that looks like a way out', () => {
+		const at = (y: number) => under({ ...sweep(300), y } as Extract<Blow, { do: 'sweep' }>, room.bottom);
+		expect(at(140)).toBe(160);
+		expect(at(room.bottom - 21)).toBe(room.bottom - 1);
+		expect(at(room.bottom - 20)).toBeGreaterThan(230);
 	});
 	test.each([2, 8])('work for one with %i of them', (n) => {
 		const some: Arm[] = Array.from({ length: n }, (_, i) => ({ x: i, y: 1, off: 'top', at: i * 30, thick: 8 })), busy: number[] = [];

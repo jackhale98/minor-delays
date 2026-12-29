@@ -530,8 +530,10 @@ export class Game extends Made {
 			if (h.type === 'lit') { this.save.lit = [...new Set([...this.save.lit, shift.here])]; this.#camp(); }
 		}
 		if (this.#shown === 'move' && this.#upFor > 4 && moved) this.#learned('move');
-		const fire = fight.boss?.marks.some((m) => m.do === 'fire' && m.left > 0);
-		if (!fire && this.#shown === 'fire') this.#forget(); else if (fire && this.#shown !== 'fire' && fromWater({ content: this.content, fight }, fight.player) > 0) this.#teach('fire');
+		const fire = fight.boss?.marks.some((m) => m.do === 'fire' && m.left > 0), dry = fire && fromWater({ content: this.content, fight }, fight.player) > 0;
+		if (!fire && this.#shown === 'fire') this.#forget(); else if (dry && this.#shown !== 'fire') this.#teach('fire');
+		// Once she's in the water it's out of her way, and it's back if she steps out too soon.
+		if (this.#shown === 'fire') this.hint = dry ? HINTS.fire : '';
 		if (fight.calm) this.#pass();
 		if (run.phase === 'fight') { if (fight !== before) { this.#entered(); if (before.over === 'lit') this.#cleared(); } }
 		else if (run.phase === 'boarding') this.#board();
@@ -890,7 +892,7 @@ export class Game extends Made {
 		const run = this.#shift?.run, f = run?.fight;
 		if (!run || !f) return;
 		this.#look();
-		const p = f.player, special = this.content.weapons[run.weapon]!.special.wait, part = (v: number, of: number) => Math.round(Math.min(1, Math.max(0, v / of)) * 40) / 40;
+		const p = f.player, special = this.content.weapons[run.weapon]!.special.wait, part = (v: number, of: number) => Math.ceil(Math.min(1, Math.max(0, v / of)) * 40) / 40;
 		const spare = gift({ run, content: this.content }, 'dashes'), now = dashes({ run, fight: f, content: this.content }), waits = { dash: part(p.dashWait - spare, 1), special: part(p.specialWait, special), bait: part(p.baitWait, 13) };
 		if (waits.dash !== this.waits.dash || waits.special !== this.waits.special || waits.bait !== this.waits.bait) this.waits = waits;
 		if (now !== this.dashes.now || spare + 1 !== this.dashes.most) this.dashes = { now, most: spare + 1 };
