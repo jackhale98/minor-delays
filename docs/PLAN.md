@@ -658,7 +658,8 @@ The game is at `delays.standclear.org`. Cloudflare publishes it straight from th
 - **Until launch, saves can change shape freely.** From launch on, an old save always opens.
 - **Trip reports.** When a trip ends, the game sends a short report: weapon, powers offered and taken, what cost health, what was bought, how far it got and how it ended. The bots make the same ones. It has nothing to do with accounts:
   - One report per trip, with no account, name, device or time of day in it. A switch on the pause screen turns it off, and it starts off for anyone whose browser asks not to be tracked.
-  - A small server (`server/`) checks each one and puts it in a database of its own, `minor-delays-reports`. It turns away anything that isn't an id, a number or a yes or no, and takes 2,000 a day at most. It keeps the newest 100,000, about 200 MB, and the oldest make room. Cloudflare's Analytics Engine would have been simpler, but it throws everything away after three months.
+  - A small server (`server/`) checks each one and puts it in a database of its own, `minor-delays-reports`. It turns away anything that isn't an id, a number or a yes or no, and takes 2,000 a day at most. It keeps the newest 20,000 whole, about 40 MB, and the oldest make room.
+  - Every night it counts up the day before, by weapon, power, upgrade, station, what did the damage and how much was lit. Those counts are kept for good and come to a few MB a year. Cloudflare's Analytics Engine would have been simpler, but it throws everything away after three months.
   - The test page and a branch's own link never add any. A trip that ends without a signal is sent the next time.
   - Every change to the numbers has its own name in the reports, so before and after aren't mixed.
   - Compare how often a power is taken when it's offered, not how often it's taken. Compare weapons at the same distance and kind of shift, because better players pick differently.

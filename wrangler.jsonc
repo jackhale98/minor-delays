@@ -8,6 +8,8 @@
 	// A page that isn't there is answered without running the server, so only /api/ counts toward the account's allowance.
 	"assets": { "directory": "./_site", "not_found_handling": "404-page", "run_worker_first": ["/api/*"] },
 	"d1_databases": [{ "binding": "REPORTS", "database_name": "minor-delays-reports", "database_id": "53abd40b-a7e8-4750-b4c8-d9cfd5d2185f" }],
+	// Counts up the day before, once it's over everywhere on the T.
+	"triggers": { "crons": ["17 9 * * *"] },
 	// A minute's worth from one address, and from everybody. The numbers in quotes only have to be different from any other app's.
 	"ratelimits": [
 		{ "name": "EACH", "namespace_id": "4180", "simple": { "limit": 30, "period": 60 } },
