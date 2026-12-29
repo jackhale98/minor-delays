@@ -1,5 +1,5 @@
 import { fightContent } from '../../src/content/index.ts';
-import { getOffAt, rough } from '../../src/play/trial.ts';
+import { getOffAt } from '../../src/play/trial.ts';
 import type { FightContent, Room } from '../../src/rules/content.ts';
 import type { Doing, Part } from '../../src/rules/parts.ts';
 import type { Shift } from '../../src/rules/shift.ts';
@@ -8,13 +8,13 @@ import { f, RIVET, start, stations } from '../rules.ts';
 
 // Getting to the stations with a fight of their own, for their tests.
 
-export const shown = rough(fightContent), apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+export const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 export const CRAWLER = Object.keys(fightContent.enemies).find((id) => fightContent.enemies[id]!.behavior.do === 'chase' && !fightContent.enemies[id]!.hidden)!;
 export const place = (s: Shift, x: number, y: number) => Object.assign(f(s).player, { x, y });
 /** By the only way on from a quiet platform, and through it. */
 export function goOn(s: Shift): Shift { if (!f(s).nests) { const { x, y } = s.content.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!; place(s, x, y + 16); s.goDown(); } return s; }
 /** Off a train at a dark station, and up or along to where its nests are, if that's somewhere else. */
-export function arrive(station: string, content: FightContent = shown, from: Partial<Parameters<typeof start>[1]> = {}): Shift {
+export function arrive(station: string, content: FightContent = fightContent, from: Partial<Parameters<typeof start>[1]> = {}): Shift {
 	const s = start(RIVET, { home: stations[0]!, lit: [stations[0]!], seed: 3, ...from }, content);
 	getOffAt(s, station);
 	return goOn(s);
@@ -25,7 +25,7 @@ export const partOf = <K extends Part['do']>(room: Room, kind: K) => room.does!.
 export const hereOf = <K extends Part['do']>(s: Shift, kind: K) => f(s).does.find((h) => h.part.do === kind) as Here<K>;
 /** The room that has one of these, off a train at it, with nothing coming up. */
 export function at<K extends Part['do']>(kind: K): { s: Shift; here: Here<K>; room: Room } {
-	const s = arrive(Object.entries(shown.beyond).find(([, b]) => shown.rooms[b.in]!.does?.some((p) => p.do === kind))![0]), room = shown.rooms[f(s).room]!;
+	const s = arrive(Object.entries(fightContent.beyond).find(([, b]) => fightContent.rooms[b.in]!.does?.some((p) => p.do === kind))![0]), room = fightContent.rooms[f(s).room]!;
 	for (const e of f(s).growth) Object.assign(e, { timer: 1e6, second: 1e6 });
 	Object.assign(f(s), { nextWave: 1e6, coming: [] });
 	return { s, here: hereOf(s, kind), room };

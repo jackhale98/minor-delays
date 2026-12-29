@@ -5,7 +5,6 @@
     "out": "To the platform"
   },
   "lights": true,
-  "hidden": true,
   "in": "moving-walkways",
   "rooms": {
     "moving-walkways": {}

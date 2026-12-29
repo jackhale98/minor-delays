@@ -13,7 +13,7 @@ import { liveAlert, type RawAlert } from '../src/trains/alerts.ts';
 import all from './recorded/alerts.json' with { type: 'json' };
 import both from './recorded/alerts-blue-new-and-old.json' with { type: 'json' };
 import blue from './recorded/alerts-blue.json' with { type: 'json' };
-import { away, board, did, f, HOME, ids, LINES, RIVET, run, start, stations, where } from './rules.ts';
+import { away, board, did, f, HOME, ids, LINES, plain, RIVET, run, start, stations, where } from './rules.ts';
 
 // Real alerts: what she's told, and what happens at a lit station that has one.
 
@@ -113,7 +113,7 @@ describe('at a lit station that has one', () => {
 	test('it\'s easier than lighting the station was, and it isn\'t nothing', () => {
 		/** Someone middling gets off four stations out with two powers and all her health. How much of it goes, and how often she's done for. */
 		const fight = (dark: boolean) => Array.from({ length: 12 }, (_, seed) => {
-			const i = HOME + 4, s = Shift.start(fightContent, { seed, weapon: RIVET, kind: 'day', lines: LINES, line: 'Blue', home: stations[HOME]!, lit: stations.slice(HOME, dark ? i : i + 1), alerts: dark ? [] : [{ kind: KIND, stations: ids(i) }] }), bot = new Bot(seed + 7), { run: r } = s, was = Object.keys(fightContent.powers);
+			const i = HOME + 4, s = Shift.start(plain, { seed, weapon: RIVET, kind: 'day', lines: LINES, line: 'Blue', home: stations[HOME]!, lit: stations.slice(HOME, dark ? i : i + 1), alerts: dark ? [] : [{ kind: KIND, stations: ids(i) }] }), bot = new Bot(seed + 7), { run: r } = s, was = Object.keys(fightContent.powers);
 			Object.assign(r, { phase: 'fork', at: where(i), powers: { [was[seed % was.length]!]: 1, [was[(seed + 5) % was.length]!]: 1 } });
 			s.getOff();
 			s.fix();

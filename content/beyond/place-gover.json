@@ -2,7 +2,6 @@
   "door": "stairs-up",
   "goes": { "in": "Go up", "out": "Go down" },
   "lights": true,
-  "hidden": true,
   "in": "streetcar-loop",
   "rooms": { "streetcar-loop": {} }
 }

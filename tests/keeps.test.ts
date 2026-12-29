@@ -12,11 +12,11 @@ import { load } from '../src/play/save.ts';
 import type { FightContent } from '../src/rules/content.ts';
 import { Shift } from '../src/rules/shift.ts';
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
-import { f, HOME, light, board, RIVET, run, start, stations, LINES } from './rules.ts';
+import { f, HOME, light, board, plain, RIVET, run, start, stations, LINES } from './rules.ts';
 
 // Two made-up things to bring home, whatever the real ones are.
 const THERE = stations[HOME + 1]!, NEXT = stations[HOME + 2]!;
-const content: FightContent = { ...fightContent, things: { ...fightContent.things, parcel: { size: 6, solid: true }, crate: { size: 6 } }, keeps: { clock: { name: 'the clock', at: THERE, thing: 'parcel' }, radio: { name: 'the radio', at: NEXT, thing: 'crate' } } };
+const content: FightContent = { ...plain, things: { ...fightContent.things, parcel: { size: 6, solid: true }, crate: { size: 6 } }, keeps: { clock: { name: 'the clock', at: THERE, thing: 'parcel' }, radio: { name: 'the radio', at: NEXT, thing: 'crate' } } };
 const begin = (more = {}) => start(RIVET, more, content);
 /** Out to the next station, with its lights on by the end of it. */
 function out(s: Shift): Shift {

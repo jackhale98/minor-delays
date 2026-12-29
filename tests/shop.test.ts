@@ -10,10 +10,10 @@ import { report } from '../src/rules/report.ts';
 import { Shift } from '../src/rules/shift.ts';
 import { affords, armed, buy, shelf, takes } from '../src/rules/shop.ts';
 import type { Growth } from '../src/rules/state.ts';
-import { board, COIL, did, f, HOME, put, RIVET, run, start, stations, STILL, LINES, ids, where } from './rules.ts';
+import { board, COIL, did, f, HOME, plain, put, RIVET, run, start, stations, STILL, LINES, ids, where } from './rules.ts';
 
 /** The game with one thing for sale that gives this, on top of what there is. */
-const selling = (gives: Partial<Record<Gift, number>>, more: Partial<Upgrade> = {}): FightContent => ({ ...fightContent, upgrades: { ...fightContent.upgrades, thing: { name: 'Thing', text: 'Does it.', price: { tickets: 1, zone: '1' }, gives, ...more } } });
+const selling = (gives: Partial<Record<Gift, number>>, more: Partial<Upgrade> = {}): FightContent => ({ ...plain, upgrades: { ...fightContent.upgrades, thing: { name: 'Thing', text: 'Does it.', price: { tickets: 1, zone: '1' }, gives, ...more } } });
 /** Two shifts that are the same but for one that has it, in an empty car. */
 const both = (gives: Partial<Record<Gift, number>>, weapon = RIVET): [without: Shift, having: Shift] => { const content = selling(gives); return [[], ['thing']].map((owns) => { const s = start(weapon, { owns }, content); board(s); Object.assign(f(s), { things: [], growth: [], nextWave: 1e6, jolt: null, shorts: false }); f(s).player.safe = 0; return s; }) as [Shift, Shift]; };
 const purse = (cents: number, tickets: Record<string, number> = {}) => ({ cents, tickets });

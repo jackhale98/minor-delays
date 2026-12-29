@@ -41,7 +41,7 @@ import { canKeep, deviceStore, forgets, keep, load, type Save, TRY } from './sav
 import { type Sound, Sounds } from './sound.ts';
 import { soonest, Switches, type Wait } from './switches.ts';
 import { Speaker } from './speaker.ts';
-import { roughIn, getOffAt, kindsIn, type Picks, intoDark, shellsFor, toEnd, Trial, twistsIn, rough, withBosses } from './trial.ts';
+import { kindsIn, type Picks, intoDark, shellsFor, toEnd, Trial, twistsIn, withBosses } from './trial.ts';
 import { addressOf, asked, fits, type Look, Looking, roomsIn, stationsFor } from './look.ts';
 import { Version } from './version.ts';
 import { WallMap } from './wall-map.svelte.ts';
@@ -141,7 +141,7 @@ class Made {
 /** One game: home, and each trip out from it. It joins the rules, the trains, the drawing and the player. The screens only read it. */
 export class Game extends Made {
 	readonly home = this.world.home.station;
-	readonly content = testing() ? rough(withBosses(this.world.content)) : this.world.content;
+	readonly content = testing() ? withBosses(this.world.content) : this.world.content;
 	/** The line she's on. It's home's, until a trip takes her to another. */
 	line = $state.raw(this.world.lines.get(this.world.home.line)!.line);
 	/** Every line, as the rules want them. */
@@ -549,8 +549,8 @@ export class Game extends Made {
 		this.#second();
 	}
 
-	/** For testing: the places off this line's stations that aren't rough, by the station's id. */
-	readonly places = Object.keys(this.content.beyond).filter((id) => this.#stations.includes(id) && !this.content.beyond[id]!.lights).map((id) => ({ id, name: this.#name(id), place: this.content.beyond[id]!.name, boss: !!bossOf(this.content, id) }));
+	/** For testing: the places off this line's stations, by the station's id. */
+	readonly places = Object.keys(this.content.beyond).filter((id) => this.#stations.includes(id)).map((id) => ({ id, name: this.#name(id), place: this.content.beyond[id]!.name, boss: !!bossOf(this.content, id) }));
 	/** For testing: every tool there's a way to get. */
 	readonly gifts = Object.keys(this.content.tools).filter((id) => this.content.tools[id]!.from && !this.content.tools[id]!.hidden);
 	/** For testing: on a station's platform with the lights on, with these tools and nothing opened yet. With `end`, at the end of the place off it. `moved` keeps a pretend hour. With `dark`, she's just off the train and hasn't lit it yet. */
@@ -564,20 +564,6 @@ export class Game extends Made {
 		if (dark) { intoDark(this.#shift!); Object.assign(this.save, { lit: [this.home], camp: null }); this.#entered(); }
 		this.#keep();
 		this.#second();
-	}
-
-	/** For testing: the stations with a fight of their own, in order along the line. */
-	readonly rough = this.line.stations.map((s) => s.id).filter((id) => roughIn(this.content).includes(id)).map((id) => ({ id, name: this.#name(id) }));
-	/** For testing: off a train at one of them in the dark, with no line lit on the way. */
-	getOffAt(station: string): void {
-		this.#moved = 0;
-		const { weapon, seen, quiet, built, owns, purse } = this.save;
-		this.save = { ...load({ getItem: () => null }), weapon, seen, quiet, built, owns, purse, lit: [this.home] };
-		this.#keep();
-		const line = this.world.home.line, shift = Shift.start(this.content, { ...this.#today(line, station), alerts: [], seed: Math.floor(Math.random() * 2 ** 31), weapon, line, home: this.home });
-		getOffAt(shift, station);
-		this.#fresh(shift);
-		this.#go();
 	}
 
 	/** For testing: a few seconds before there's a train at each edge at once, by the timetable. Each time it's another platform: home, then the ones with a look of their own, then the ones with somewhere to go down to. */

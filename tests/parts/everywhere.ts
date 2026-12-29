@@ -85,8 +85,7 @@ export function everywhere(part: (room: Room) => Part): void {
 				if (ride) expect(t, room).toBeLessThan(25);
 			}
 			// Below a station that's all the way round it and back up.
-			for (const [place, { rooms: its, hidden }] of Object.entries(fightContent.beyond)) {
-				if (hidden) continue;
+			for (const [place, { rooms: its }] of Object.entries(fightContent.beyond)) {
 				const content = having(...Object.keys(its)), line = Object.keys(every).find((id) => every[id]!.stations.includes(place))!, s = Shift.start(content, { ...from, line: home.line, home: home.station, lit: [home.station, place] });
 				Object.assign(s.run, { at: stand(s.run.lines, line, place), phase: 'fork' });
 				s.getOff();

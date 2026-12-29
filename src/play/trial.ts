@@ -32,10 +32,6 @@ export const twistsIn = ({ twists, enemies }: FightContent, art: Art, kind: stri
 
 /** For testing: the content with the bosses that aren't in the game yet. */
 export const withBosses = (content: FightContent): FightContent => ({ ...content, enemies: Object.fromEntries(Object.entries(content.enemies).map(([id, e]) => [id, e.behavior.do === 'boss' ? { ...e, hidden: false } : e])) });
-/** For testing: the content with the stations whose own fights aren't in the game yet. */
-export const rough = (content: FightContent): FightContent => ({ ...content, beyond: Object.fromEntries(Object.entries(content.beyond).map(([id, b]) => [id, b.lights ? { ...b, hidden: false } : b])) });
-/** The stations with a fight of their own, by their ids. */
-export const roughIn = ({ beyond }: FightContent): string[] => Object.keys(beyond).filter((id) => beyond[id]!.lights && !beyond[id]!.hidden);
 /** For testing: off a train at a dark station, with a power for each stop on the way there. */
 export function getOffAt(shift: Shift, station: string): void {
 	const { content, run } = shift, { line } = run.at, { stations } = trackOf(run), from = stations.indexOf(run.home), to = stations.indexOf(station), way = to > from ? 1 : 0;

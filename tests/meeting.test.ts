@@ -12,7 +12,7 @@ import { board, COIL, did, empty, f, HOME, OPEN, put, RIVET, run, start, station
 
 // Where the odder growth meets what's under the stations, and what she's bought.
 
-const { enemies, rooms, beyond, upgrades, tools } = fightContent, PLACE = Object.keys(beyond).find((id) => !beyond[id]!.hidden), BELOW = Object.keys(beyond[PLACE!]!.rooms), BOOTS = Object.keys(tools).find((id) => tools[id]!.gives.boots)!;
+const { enemies, rooms, beyond, upgrades, tools } = fightContent, PLACE = Object.keys(beyond).find((id) => !beyond[id]!.lights), BELOW = Object.keys(beyond[PLACE!]!.rooms), BOOTS = Object.keys(tools).find((id) => tools[id]!.gives.boots)!;
 const ODD = Object.entries(enemies).filter(([, { behavior: b }]) => ['follow', 'steal', 'bash', 'mend', 'hang'].includes(b.do)).map(([id]) => id);
 const sim = (s: Shift): Sim => ({ content: s.content, run: s.run, fight: f(s) }), her = (s: Shift, more: object) => Object.assign(f(s).player, more);
 const awake = (s: Shift, kind: string, x: number, y: number, more: Partial<Growth> = {}) => { const { health } = enemies[kind]!; return put(s, kind, x, y, { stun: 0, timer: 0.1, second: 1, health, full: health, ...more }); };
