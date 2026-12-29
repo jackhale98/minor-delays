@@ -16,11 +16,25 @@
 <link vite-ignore rel="icon" type="image/png" sizes="16x16" href="icon-16.png">
 <link vite-ignore rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
 <link vite-ignore rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<!-- A new version can go up between this page and the files it asks for, and then they're gone. It tries once more, a moment later. -->
+<!-- While a new version's going up, this page can ask for a file that isn't there yet, or that's just gone. It tries again, and waits longer each time. After that it's up to her. -->
 <script>
 addEventListener('error', ({ target: { tagName, rel } }) => {
-	if (tagName !== 'SCRIPT' && !/stylesheet|modulepreload/.test(rel)) return;
-	try { if (!sessionStorage.again) { sessionStorage.again = 1; setTimeout(() => location.reload(), 1500); } } catch { /* storage is blocked, and it might go on forever */ }
+	if (window.missing || (tagName !== 'SCRIPT' && !/stylesheet|modulepreload/.test(rel))) return;
+	window.missing = true;
+	let tries = 9;
+	try { tries = +sessionStorage.again || 0; sessionStorage.again = tries + 1; } catch { tries = 9; /* storage is blocked, and it might go on forever */ }
+	const wait = [1500, 3000, 6000, 12000, 24000][tries];
+	if (wait) setTimeout(() => location.reload(), wait);
+	const say = () => {
+		const box = document.body.appendChild(document.createElement('div')), button = document.createElement('button');
+		box.style.cssText = 'position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:1em;padding:1em;background:#04161b;color:#dcebe2;font:600 18px/1.35 "Barlow Semi Condensed","Arial Narrow",sans-serif;text-align:center';
+		box.textContent = 'We are experiencing minor delays.';
+		button.textContent = 'Try again';
+		button.style.cssText = 'min-height:44px;padding:.5em 1.1em;border:0;background:#2f86ea;color:#fff;font:inherit;cursor:pointer';
+		button.onclick = () => location.reload();
+		box.append(button);
+	};
+	if (tries) document.body ? say() : addEventListener('DOMContentLoaded', say);
 }, true);
 </script>
 </head>
