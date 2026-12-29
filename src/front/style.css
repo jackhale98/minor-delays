@@ -19,6 +19,9 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;background:var(--K)}
 body{margin:0;background:var(--K);color:var(--m)}
+/* A thumb that rests on the page isn't picking out words to copy. */
+.riding body{-webkit-user-select:none;user-select:none}
+.riding img{-webkit-touch-callout:none;-webkit-user-drag:none}
 h1,p{margin:0;font:inherit}
 a{color:inherit}
 canvas,img,svg{display:block;image-rendering:pixelated}

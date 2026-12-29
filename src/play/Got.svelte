@@ -11,9 +11,9 @@
 </div>
 
 <style>
-	.over{position:absolute;inset:0;padding:calc(var(--top) + .6em) calc(var(--right) + .8em) calc(var(--bottom) + .6em) calc(var(--left) + .8em);display:grid;align-items:center;justify-items:end;touch-action:auto}
+	.over{position:absolute;inset:0;padding:calc(var(--top) + .6em) calc(var(--right) + .8em) calc(var(--bottom) + .6em) calc(var(--left) + .8em);display:grid;align-items:center;justify-items:end}
 	.left{justify-items:start}
-	section{background:var(--enamel);box-shadow:0 0 0 3px var(--ink),0 0 0 6px var(--amber);padding:1em 1.2em;width:min(50% - 4.4em,20em);max-height:100%;overflow:auto}
+	section{background:var(--enamel);box-shadow:0 0 0 3px var(--ink),0 0 0 6px var(--amber);padding:1em 1.2em;width:min(50% - 4.4em,20em);max-height:100%;overflow:auto;touch-action:pan-y}
 	h2{font-size:1.7em;line-height:1.05;text-wrap:balance}
 	p{margin:.45em 0 .9em;text-wrap:balance}
 	span{display:inline-block}

@@ -45,9 +45,9 @@
 </div>
 
 <style>
-	.over{position:absolute;inset:0;padding:calc(var(--top) + 4px) calc(var(--right) + .8em) calc(var(--bottom) + 4px) calc(var(--left) + 4px);background:#04161bb0;touch-action:auto}
+	.over{position:absolute;inset:0;padding:calc(var(--top) + 4px) calc(var(--right) + .8em) calc(var(--bottom) + 4px) calc(var(--left) + 4px);background:#04161bb0}
 	canvas{position:absolute;image-rendering:pixelated;pointer-events:none}
-	.words{position:absolute;overflow:auto;font-weight:600;line-height:1.3}
+	.words{position:absolute;overflow:auto;touch-action:pan-y;font-weight:600;line-height:1.3}
 	h2{font-size:1.7em;line-height:1;margin:0 0 .3em}
 	p{margin:0 0 .5em;text-wrap:balance}
 	p:last-child{margin:0}

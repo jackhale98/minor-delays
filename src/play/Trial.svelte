@@ -25,8 +25,8 @@
 </div>
 
 <style>
-	.over{position:absolute;inset:0;padding:calc(var(--top) + .5em) calc(var(--right) + .6em) calc(var(--bottom) + .5em) calc(var(--left) + .6em);display:grid;place-items:center;background:#04161bb0;touch-action:auto}
-	section{background:var(--enamel);box-shadow:0 0 0 3px var(--ink),0 0 0 6px var(--edge);padding:.6em .8em;width:min(100%,50em);max-height:100%;overflow:auto}
+	.over{position:absolute;inset:0;padding:calc(var(--top) + .5em) calc(var(--right) + .6em) calc(var(--bottom) + .5em) calc(var(--left) + .6em);display:grid;place-items:center;background:#04161bb0}
+	section{background:var(--enamel);box-shadow:0 0 0 3px var(--ink),0 0 0 6px var(--edge);padding:.6em .8em;width:min(100%,50em);max-height:100%;overflow:auto;touch-action:pan-y}
 	.row{display:flex;flex-wrap:wrap;align-items:center;gap:.4em;margin-bottom:.5em}
 	.row span{width:5em}
 	.row .go{padding:.2em .7em;min-height:36px}
