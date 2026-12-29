@@ -4,6 +4,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 29, 2026 | On phones and tablets the front page's train scrolls inside a page that stays still, so the browser's bars don't move | Safari's address bar sliding away and back made it jerky at the start and in reverse. The owner tried this on their phone and it's fixed |
 | Dec 29, 2026 | The switchboard is in the real game, on any lit platform with no train at it. It's as good as it needs to be for now | The owner's call after playing it. It gives you something to do for a long wait |
 | Dec 29, 2026 | What's under Wood Island can go in, drawings and all, and the Green Line keeps its curves | The owner played both and they're fine |
 | Dec 29, 2026 | Winning a platform leaves you where you were standing, and the lights come up around you | The owner noticed they were moved to the middle of it every time |
