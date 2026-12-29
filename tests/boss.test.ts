@@ -105,7 +105,7 @@ describe('fighting it', () => {
 	const hits = (s: Shift, seconds: number) => { const c = new Careful(0.3); let n = 0; for (let t = 0; t < seconds * 60; t++) { body(f(s))!.health = FULL * (IT.stages[f(s).boss!.stage]!.from - 0.001); s.run.health = s.run.full; s.step(c.input(s)); n += did(f(s).happened, 'hurt'); } return n; };
 	// Once its water goes live, there's nowhere to be without the boots.
 	test.each(STAGES.flatMap((stage) => [BOOTS, ...(IT.stages[stage]!.turns.flat().some((part) => part.do === 'surge') ? [] : [null])].map((tool) => [stage + 1, tool ? 'the boots' : 'nothing', stage, tool] as const)))('someone who only walks can get out of the way of everything in stage %i, with %s', (_, __, stage, tool) => {
-		const s = up(stage, { tool });
+		const s = up(stage, { tool, tools: tool ? had : [] });
 		run(s, 0.1);
 		expect(f(s).boss!.stage).toBe(stage);
 		expect(hits(s, 14)).toBeLessThanOrEqual(1);
@@ -146,7 +146,7 @@ describe('fighting it', () => {
 	}, 60_000);
 	test('live water charges her with the boots on, and hurts without', () => {
 		const wet = (tool: string | null) => {
-			const [stage, turn] = STAGES.flatMap((i) => IT.stages[i]!.turns.flatMap((t, n): [number, number][] => (t.some((part) => part.do === 'surge') ? [[i, n]] : [])))[0]!, s = up(0, { tool }), pool = f(s).things.find((t) => fightContent.things[t.kind]!.wet)!;
+			const [stage, turn] = STAGES.flatMap((i) => IT.stages[i]!.turns.flatMap((t, n): [number, number][] => (t.some((part) => part.do === 'surge') ? [[i, n]] : [])))[0]!, s = up(0, { tool, tools: tool ? had : [] }), pool = f(s).things.find((t) => fightContent.things[t.kind]!.wet)!;
 			body(f(s))!.health = FULL * IT.stages[stage]!.from;
 			Object.assign(f(s), { boss: { ...f(s).boss!, stage, doing: 'turn', turn, since: 0, done: 0 } });
 			Object.assign(f(s).player, { x: pool.x, y: pool.y, charge: 0, safe: 0 });

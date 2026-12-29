@@ -173,6 +173,13 @@ describe('the boots', () => {
 		const s = home(stations);
 		expect([s.run.tools, f(s).things.some((t) => t.kind === KIND)]).toEqual([[], false]);
 	});
+	test('they keep her safe where they open the way, whichever tool she brought, and only if she has them', () => {
+		const other = Object.keys(fightContent.tools).find((id) => id !== BOOTS)!, dry = (s: Shift) => gift({ run: s.run, content: fightContent }, 'boots');
+		expect(dry(below([other, BOOTS]))).toBe(1);
+		expect(dry(below([BOOTS, other]))).toBe(1);
+		expect(dry(below([other]))).toBe(0);
+		expect(dry(above([other, BOOTS]))).toBe(0);
+	});
 	test('a retired one doesn\'t turn up, and whoever has it keeps it', () => {
 		const c = structuredClone(fightContent);
 		c.tools[BOOTS]!.hidden = true;
@@ -228,10 +235,10 @@ describe('the boots', () => {
 		expect(s.run.tool).toBe(BOOTS);
 		expect(start(RIVET, { tools: [], tool: BOOTS }).run.tool).toBeNull();
 	});
-	test('live water charges her when she\'s brought them, and hurts her when she hasn\'t', () => {
+	test('live water charges her when she has them, and hurts her when she doesn\'t', () => {
 		const wet = Object.keys(fightContent.things).find((id) => fightContent.things[id]!.wet && Object.values(fightContent.barriers).every((b) => b.fills?.thing !== id))!;
-		const after = (tool: string | null) => {
-			const s = below([BOOTS], undefined, { tool });
+		const after = (tools: string[]) => {
+			const s = below(tools);
 			f(s).things = [];
 			thing(s, wet, f(s).player.x, f(s).player.y, 30);
 			Object.assign(f(s).player, { charge: 0, safe: 0 });
@@ -239,17 +246,17 @@ describe('the boots', () => {
 			run(s, 0.4, { x: 0.01, y: 0 });
 			return [s.run.health < s.run.full, f(s).player.charge > 0.1];
 		};
-		expect(after(BOOTS)).toEqual([false, true]);
-		expect(after(null)[0]).toBe(true);
+		expect(after([BOOTS])).toEqual([false, true]);
+		expect(after([])[0]).toBe(true);
 	});
 	test('deep water counts as water, and carries a current from end to end', () => {
-		const [way] = ways(PLACE.in).find(([, d]) => d.by && fightContent.barriers[d.by]!.fills)!, s = below([BOOTS], undefined, { tool: null }), deep = f(s).things.find((t) => t.fills)!;
+		const [way] = ways(PLACE.in).find(([, d]) => d.by && fightContent.barriers[d.by]!.fills)!, s = below([BOOTS]), deep = f(s).things.find((t) => t.fills)!;
 		Object.assign(f(s).player, { x: way === 'left' ? 20 : f(s).width - 30, y: f(s).bottom - 8, safe: 0 });
-		run(s, 0.1);
-		expect(s.run.health).toBe(s.run.full);
+		run(s, 0.1, { x: 0.01, y: 0 });
+		expect(f(s).player.charge).toBeLessThan(0.1);
 		deep.live = 0.05;
-		run(s, 0.3);
-		expect(s.run.health).toBeLessThan(s.run.full);
+		run(s, 0.3, { x: 0.01, y: 0 });
+		expect(f(s).player.charge).toBeGreaterThan(0.5);
 	});
 });
 

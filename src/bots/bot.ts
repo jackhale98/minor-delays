@@ -2,6 +2,7 @@ import type { Growth, Input } from '../rules/state.ts';
 import { body, FLAT, walk } from '../rules/boss.ts';
 import { atPlatform, dashes } from '../rules/fight.ts';
 import { aloft, guarded } from '../rules/habits.ts';
+import { gift } from '../rules/hits.ts';
 import { random } from '../rules/random.ts';
 import type { Boarding, Shift } from '../rules/shift.ts';
 import { edge, fromWater, inside, nearLine, parted, rim } from '../rules/surroundings.ts';
@@ -47,7 +48,7 @@ export class Bot {
 	}
 	#want({ run, content }: Shift): Input {
 		const above = (e: Growth) => aloft({ content }, e);
-		const boots = !!(run.tool && content.tools[run.tool]?.gives.boots) || Object.keys(run.powers).some((id) => content.powers[id]?.gives.boots);
+		const boots = !!gift({ run, content }, 'boots');
 		const f = run.fight!, p = f.player, size = (kind: string) => content.enemies[kind]!.size;
 		const trails = !!content.weapons[run.weapon]!.moving?.some((part) => part.do === 'trail');
 		// With a trail to lay it keeps moving, but a person would also stand and shoot while there's something in range and room to.
