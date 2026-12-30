@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import type { Art } from '../src/art/check.ts';
 import { checkArt } from '../src/art/check.ts';
 import { art } from '../src/art/index.ts';
-import { fightContent, home, lines, map, rideable, ridden } from '../src/content/index.ts';
+import { fightContent, home, lines, map, mapOf, published, rideable, ridden } from '../src/content/index.ts';
 import { checkMap, type DrawnLine, drawn, ground, type Note, notes, system } from '../src/content/map.ts';
 import type { LineFolder } from '../src/content/types.ts';
 import { along, arrange, beside, type Box, close, type Edges, held, type Layout, lettering, type Letters, type Page, page, type Showing, sign, signing, through, touch, touched, toward, turning, WIDTHS, whole } from '../src/map/layout.ts';
@@ -155,21 +155,22 @@ describe.each(SCREENS)('the map at %s', (name, on) => {
 	});
 });
 
-/** Another line's folder: the one it has, or one made up from the map. */
+/** Every folder there is, and another line's: the one it has, or one made up from the map. */
 const opened = (id: string): Map<string, LineFolder> => {
 	const from = Object.values(drawn).find((d) => d.id === id)!, folder = lines.get(LINE)!, known = map.runs.find((r) => r.line === from)!.stations;
-	return new Map([...rideable, [id, lines.get(id) ?? { ...folder, line: { ...folder.line, id, name: `${id} Line`, stations: known }, stations: Object.fromEntries(known.map((s) => [s.id, folder.stations[ids[0]!]!])) }]]);
+	return new Map([...lines, [id, lines.get(id) ?? { ...folder, line: { ...folder.line, id, name: `${id} Line`, stations: known }, stations: Object.fromEntries(known.map((s) => [s.id, folder.stations[ids[0]!]!])) }]]);
 };
 describe('a line somebody adds', () => {
-	const others = Object.values(drawn).filter((d) => !rideable.has(d.id));
-	test('you can ride the line home is on', () => expect([...rideable.keys()]).toEqual([LINE]));
+	const others = Object.values(drawn).filter((d) => d.id !== LINE), rooms = Object.values(fightContent.rooms).filter((r) => r.kind === 'home' && !r.hidden).map((r) => r.line!);
+	test('you can ride the line home is on, and any that home has a room for', () => expect([...rideable.keys()].sort()).toEqual([...new Set([LINE, ...rooms])].sort()));
 	test.each(others.map((d) => [d.id]))('with only its folder there, the %s line looks as it does without one', (id) => {
-		expect(system(drawn, ridden(opened(id)), notes)).toEqual(map);
-		expect(checkMap(drawn, ridden(opened(id)), notes, ground)).toEqual([]);
+		const world = { ...published, lines: opened(id) };
+		expect(mapOf(world)).toEqual(map);
+		expect(checkMap(drawn, ridden(world), notes, ground)).toEqual([]);
 	});
 	test.each(others.map((d) => [d.id]))('once you can ride it, the %s line opens up close with nothing but its folder', (id) => {
-		const bigger = system(drawn, opened(id)), run = bigger.runs.find((r) => r.line.id === id)!;
-		expect(checkMap(drawn, opened(id), notes, ground)).toEqual([]);
+		const all = opened(id), open = new Map([LINE, id].map((l) => [l, all.get(l)!])), bigger = system(drawn, open, {}, ground, all), run = bigger.runs.find((r) => r.line.id === id)!;
+		expect(checkMap(drawn, open, notes, ground, all)).toEqual([]);
 		for (const [name, on] of SCREENS) {
 			const seen = new Set<string>(), { layout: { shape: { reach } } } = upClose(on, { up: id }, 47, bigger);
 			for (let slide = 0; ; slide += 40) {
@@ -180,6 +181,38 @@ describe('a line somebody adds', () => {
 			}
 			expect([...seen].sort(), name).toEqual(run.stations.map((s) => s.id).sort());
 		}
+	});
+	test('with every line that home has a room for open at once, their ends are named, and trouble anywhere on them hangs in plain sight', () => {
+		const all = mapOf(published, [...rideable.keys()]), open = all.runs.filter((r) => r.open), stops = [...new Set(open.flatMap((r) => r.stations.map((s) => s.id)))], ends = open.flatMap((r) => [r.stations[0]!.id, r.stations.at(-1)!.id]), ridden = (n: number) => !!all.runs[n]!.open;
+		expect(open.map((r) => r.line.id).sort()).toEqual([...rideable.keys()].sort());
+		for (const [name, on] of SCREENS) {
+			const type = letters(on), at = (trouble: string[]) => arrange(all, on, whole(all, on), showing({ trouble: troubles(...trouble), lit: new Set(stops) }), type, art, [corner(on)]);
+			// One that would be on something else is left off, and there's only room for that at Forest Hills on a big screen.
+			const names = at([]).names.map((n) => n.id);
+			expect([home.station, ...ends], name).toEqual(expect.arrayContaining(names));
+			expect(names.length, name).toBeGreaterThanOrEqual(ends.length + +(on.height * on.dot > 400));
+			// On the smallest phone the stops past Back Bay are so close that a sign can only be tied to its own by the thread.
+			const said = stops.filter((id) => id !== home.station).flatMap((id) => hidden(at([id]), on, ridden, [corner(on)]));
+			expect(on.width > 568 ? said : said.filter((s) => !s.includes('is nearer')), name).toEqual([]);
+		}
+	});
+	test('up close, no other line runs through a name on one of hers, or along behind it', () => {
+		const all = mapOf(published, [...rideable.keys()]);
+		for (const id of rideable.keys()) for (const [name, on] of SCREENS) for (let slide = 0, reach = 0; slide <= reach; slide += 40) {
+			const { layout, foot } = upClose(on, { up: id }, 47, all, slide), { shape } = layout, own = shape.runs[shape.lead]!, stops = new Map(own.stops.map((p, i) => [all.runs[shape.lead]!.stations[i]!.id, own.points[p]!]));
+			reach = shape.reach;
+			expect(tangles({ ...layout, names: layout.names.filter((n) => inside(n, on)) }, on, foot), `${id} at ${name}, ${slide} along`).toEqual([]);
+			// The next stop on another line is off to one side, unless they share that one too.
+			for (const [n, run] of shape.runs.entries()) if (n !== shape.lead) for (const [i, { id: at }] of all.runs[n]!.stations.entries()) if (stops.has(at)) for (const next of [i - 1, i + 1]) {
+				const to = all.runs[n]!.stations[next];
+				if (to && !stops.has(to.id)) expect(Math.abs(run.points[run.stops[next]!]![1] - stops.get(at)![1]), `${all.runs[n]!.route} from ${at} to ${to.name}, with ${id} up`).toBeGreaterThan(5);
+			}
+		}
+	});
+	test('where two of them meet, a tap brings up the one she\'s on', () => {
+		const all = mapOf(published, [...rideable.keys()]), up = (here: string | null, id = home.station) => { const m = new WallMap(all, home.station); m.open(all, here); m.choose(id); return m.up; };
+		for (const id of rideable.keys()) { expect(up(id)).toBe(id); for (const other of rideable.keys()) expect(up(id, all.runs.find((r) => r.line.id === other)!.stations[0]!.id)).toBe(other); }
+		expect(rideable.has(up(null)!)).toBe(true);
 	});
 	test('one with no drawing gets a sentence', () => {
 		const { blue: _, ...rest } = drawn;
@@ -203,11 +236,11 @@ describe('the map\'s files', () => {
 		['a note with nothing to say', (_, n) => { n.boots = { station: ids[3]!, text: '' }; }, /notes\/boots: text should be some text/],
 		['too many notes', (_, n) => { for (const i of [2, 3, 4]) n[`n${i}`] = { station: ids[i]!, text: 'Look.' }; }, /more than 2 notes/],
 		['a station out of order', (d) => { d.orange!.runs[0]!.path.reverse(); }, /start at its first station[^]*out of order/],
-		['a station nobody\'s named', (d) => { delete d.orange!.stations![d.orange!.runs[0]!.stops![4]!]; }, /needs its name and platforms/],
+		['a station nobody\'s named', (d) => { delete d.red!.stations![d.red!.runs[0]!.stops![1]!]; }, /needs its name and platforms/],
 		['lines that don\'t meet', (d) => { for (const b of d.orange!.runs[0]!.path) b[0] += 30; }, /don't meet/],
 		['a shared station with no place of its own', (d) => { const p = d.orange!.runs[0]!.path; p.splice(p.findIndex((b) => b[2] === home.station), 1); }, /is on two lines, so Orange's path has to say where it is/],
 		['a line that isn\'t like its folder', (d) => { d.blue!.runs[0]!.stops = ids.slice(1); }, /same stations as the Blue Line's folder/],
-		['a shared station by another name', (d) => { d.orange!.stations![home.station]!.name = 'Slate'; }, /"Slate" is State on another line/],
+		['a shared station by another name', (d) => { d.red!.stations!['place-dwnxg']!.name = 'Slate'; }, /"(Slate|Downtown Crossing)" is (Slate|Downtown Crossing) on another line/],
 		['something nothing reads', (d) => { (d.blue as unknown as Record<string, number>).size = 3; }, /nothing reads "size"/]
 	])('the check catches %s', (_, change, expected) => expect(broken(change)).toMatch(expected));
 	test('every station is called what the MBTA calls it', () => {

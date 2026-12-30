@@ -10,7 +10,7 @@ import { MbtaFeed, readTrips, RequestBudget } from '../src/trains/mbta.ts';
 import { TimetableStore } from '../src/trains/timetable-store.ts';
 import type { BoardRow } from '../src/trains/types.ts';
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
-import { whole } from './whole.ts';
+import { together, whole } from './whole.ts';
 
 const { line, timetable } = lines.get('Blue')!, T0 = Date.parse(late.recorded);
 const memory = () => { const kept = new Map<string, string>(); return { kept, getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) }; };
@@ -191,7 +191,7 @@ describe('what\'s kept on the device', () => {
 
 describe('the line right now', () => {
 	const maverick = line.stations.findIndex((s) => s.id === 'place-mvbcl');
-	const railway = (answer: () => Promise<Response>, clock = () => T0) => new Railway(line, new MbtaFeed(line, answer as typeof fetch, clock, new RequestBudget()), new TimetableStore(line, timetable, memory() as unknown as Storage));
+	const railway = (answer: () => Promise<Response>, clock = () => T0) => new Railway(line, new MbtaFeed(answer as typeof fetch, clock, new RequestBudget()), new TimetableStore(line, timetable, memory() as unknown as Storage));
 	test('a recorded evening puts trains along the line, going both ways', () => {
 		const out = dots(line, timetable, T0, readTrips(line, late as never));
 		expect(out.length).toBeGreaterThan(2);
@@ -226,6 +226,18 @@ describe('the line right now', () => {
 		expect(r.live(now + 1e3)!.length).toBeGreaterThan(0);
 		expect(r.state(now + 90e3)).toBe('timetable');
 		expect(r.live(now + 90e3)).toBeNull();
+	});
+	test('two lines are one request, each gets its own trains out of it, and neither asks again until it\'s time', async () => {
+		const other = lines.get('Orange')!, urls: URL[] = [], feed = new MbtaFeed((async (url: string) => { urls.push(new URL(url)); return new Response(JSON.stringify(url.includes('/alerts') ? { data: [] } : together(late, line.id, [other.line], T0))); }) as typeof fetch, () => T0, new RequestBudget());
+		const both: Railway[] = [line, other.line].map((l) => new Railway(l, feed, new TimetableStore(l, lines.get(l.id)!.timetable, memory() as unknown as Storage), () => both)), now = Date.now();
+		for (const one of both) { await one.look(now); await one.lookForAlerts(now); }
+		expect(urls.map((u) => [u.pathname, u.searchParams.get('filter[route]')])).toEqual([['/predictions', 'Blue,Orange'], ['/alerts', 'Blue,Orange']]);
+		expect(both.map((r) => r.state(now))).toEqual(['live', 'live']);
+		// The two share every platform number at State, so whose a train is has to come from its route.
+		expect(both[0]!.live(now)).toEqual(readTrips(line, late as never));
+		expect(both[1]!.live(now)!.map((t) => [t.trip, t.stops.length])).toEqual([0, 1].map((way) => [`Orange-${way}`, other.line.stations.length]));
+		await both[1]!.look(now + 5e3); await both[0]!.look(now + 5e3);
+		expect(urls.length).toBe(2);
 	});
 	test('when the feed is down there\'s still a board', async () => {
 		const r = railway(async () => { throw new Error('down'); }), at = Date.parse('2026-12-29T22:00:00Z');

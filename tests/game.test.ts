@@ -5,6 +5,7 @@ import { scheduled } from '../src/trains/timetable.ts';
 import { beyondAt, turned, waysFrom } from '../src/rules/beyond.ts';
 import { pieces, stands } from '../src/rules/builds.ts';
 import { cargo } from '../src/rules/finds.ts';
+import { homeRooms, passagesOf } from '../src/rules/home.ts';
 import { money, nextTime } from '../src/play/words.ts';
 import { aboard, dayOut } from '../src/play/rider.ts';
 import type { Art } from '../src/art/check.ts';
@@ -20,7 +21,7 @@ import outages from './recorded/alerts-blue-new-and-old.json' with { type: 'json
 import shuttles from './recorded/alerts-blue-shuttles.json' with { type: 'json' };
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
-import { whole } from './whole.ts';
+import { together, whole } from './whole.ts';
 
 // The whole game with a pretend clock, feed, screen and device: what's on screen after a player does things in some order.
 
@@ -4554,8 +4555,59 @@ describe('a room for another line', () => {
 		await until(() => game.screen === 'end', 3);
 		game.settled = true; game.quit();
 		expect([game.run!.fight!.room, game.line.id]).toEqual([room, line.id]);
-		// Another day starts in the first room, and this one's still hers.
+		// The next day starts where she left off.
 		const again = await open(NOON);
-		expect([again.line.id, again.run!.won]).toEqual([LINE, expect.arrayContaining([room])]);
+		expect([again.line.id, again.run!.fight!.room, again.run!.won]).toEqual([line.id, room, expect.arrayContaining([room])]);
+	});
+	/** The room at home on another line, and that line. */
+	const next = homeRooms(fightContent).find((id) => fightContent.rooms[id]!.line !== LINE)!, other = fightContent.rooms[next]!.line!;
+	/** It's hers, and the way there's open. She was in `room` when the game was closed. */
+	const hersNow = (more: object = {}) => void kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME], built: UP, won: [next], opened: passagesOf(fightContent, next), ...more }));
+	const routes = () => { const urls: URL[] = [], was = feed!; feed = (url) => { urls.push(new URL(url)); return was(url); }; return () => urls.splice(0).filter((u) => /predictions|alerts/.test(u.pathname)).map((u) => u.searchParams.get('filter[route]')); };
+	test('the MBTA is only asked about lines that are hers', async () => {
+		feed = live();
+		const all = routes();
+		await open(EVENING);
+		expect(new Set(all())).toEqual(new Set([LINE]));
+	});
+	test('two lines are asked about at once, no more often than one', async () => {
+		feed = live((a) => together(a, LINE, [lines.get(other)!.line], Date.parse(EVENING)) as unknown as Answer);
+		const all = routes();
+		hersNow();
+		const game = await open(EVENING);
+		expect(new Set(all())).toEqual(new Set([`${LINE},${other}`]));
+		asked = [];
+		await wait(60);
+		expect(asked.filter((a) => a === 'predictions').length).toBeLessThanOrEqual(3);
+		// Through to the other room and its trains are there already, live, without another request.
+		all(); await across(game); await wait(0.5);
+		expect([game.line.id, game.feed, game.board.length > 0]).toEqual([other, 'live', true]);
+		expect(all().length).toBeLessThanOrEqual(2);
+	});
+	test('she comes back to the room she left, and never to one that isn\'t hers', async () => {
+		const room = async (more: object) => { hersNow(more); const game = await open(NOON); return [game.run!.fight!.room, game.line.id, game.safe]; }, [first] = homeRooms(fightContent);
+		expect(await room({ room: next })).toEqual([next, other, true]);
+		expect(await room({})).toEqual([first, LINE, true]);
+		expect(await room({ room: 'nowhere' })).toEqual([first, LINE, true]);
+		expect(await room({ room: next, won: [] })).toEqual([first, LINE, true]);
+		// A passage isn't somewhere she stays, so it's the last room she was in.
+		hersNow();
+		const game = await open(NOON);
+		await into(game, Object.values(fightContent.rooms[passagesOf(fightContent, next)[0]!]!.leads!).find((l) => l.room === first)!);
+		expect(game.run!.fight!.kind).toBe('passage');
+		expect((await open(NOON)).run!.fight!.room).toBe(first);
+	});
+	test('home on another line is a tap away on the map, but only from home', async () => {
+		hersNow();
+		const game = await open(NOON);
+		await goTo(game, 'map'); game.use(); await wait(0.5);
+		expect(game.map.system.runs.filter((r) => r.open).map((r) => r.line.id).sort()).toEqual([LINE, other].sort());
+		game.settled = true;
+		expect([game.goTo(LINE, HOME), game.goTo(other, stations.find((s) => s.id !== HOME)!.id)]).toEqual([false, false]);
+		expect(game.goTo(other, HOME)).toBe(true);
+		await wait(0.5);
+		expect([game.screen, game.line.id, game.run!.fight!.room]).toEqual(['play', other, next]);
+		await ride(game);
+		expect(game.goTo(LINE, HOME)).toBe(false);
 	});
 });

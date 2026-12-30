@@ -108,8 +108,10 @@ export function close(system: System, screen: Page, up: string, { size, wide }: 
 	const xs = across.map((x, i) => Math.round(screen.left + x + spare * i - Math.min(reach, Math.max(0, slide)))), bend: At = [xs[turn]! + 5, y];
 
 	const points: At[] = [...xs.map((x): At => [x, y]), ...(steps ? [bend] : []), ...climbing.map(({ k }): At => [bend[0] + k * step, y - k * step])], stops = ids.map((_, i) => (i > turn ? i + 1 : i));
-	const fixed = new Map(ids.map((id, i) => [id, points[stops[i]!]!])), was = far.runs[lead]!, pins = ids.flatMap((id, i): At[] => (crossed.has(id) ? [[was.points[was.stops[i]!]![0], fixed.get(id)![0]]] : []));
-	const runs = far.runs.map((run, i) => (i === lead ? { points, stops } : aside(run, system.runs[i]!.stations.map((s) => s.id), fixed, pins, screen.height)));
+	// A line that's upright where the others cross it is lying on its side here, so they're turned along with it. Otherwise they'd run behind it.
+	const was = far.runs[lead]!, ways = ids.flatMap((id, i) => (crossed.has(id) ? [along(was, i)] : [])), rises = ways.reduce((sum, w) => sum + w.dy, 0), lies = Math.abs(rises) > ways.reduce((sum, w) => sum + Math.abs(w.dx), 0), laid = ([x, y]: At): At => (!lies ? [x, y] : rises < 0 ? [-y, x] : [y, -x]);
+	const fixed = new Map(ids.map((id, i) => [id, points[stops[i]!]!])), pins = ids.flatMap((id, i): At[] => (crossed.has(id) ? [[laid(was.points[was.stops[i]!]!)[0], fixed.get(id)![0]]] : []));
+	const runs = far.runs.map((run, i) => { const its = system.runs[i]!.stations.map((s) => s.id); return i === lead ? { points, stops } : aside(its.some((id) => fixed.has(id)) ? { ...run, points: run.points.map(laid) } : run, its, fixed, pins, screen.height); });
 
 	const vast = 2000, end = points.at(-1)!, edge: At = steps ? [end[0] + 90, end[1] - 90] : end, from = shore && fixed.get(shore);
 	const sea: At[] = from ? [[from[0], from[1]], ...(steps ? [bend] : []), edge, [vast, edge[1]], [vast, vast], [from[0], vast]] : far.sea.map(([x, v]) => [x, v + screen.height * 2]);
@@ -221,8 +223,8 @@ export function arrange(system: System, screen: Page, shape: Shape, { up, home, 
 		// On one line if there's room, or on two if its file says how. The ends of a line are named above it if they can be, and home can go over its own sign.
 		const forms = [[text], ...system.runs.flatMap((r) => r.line.close?.names?.[id]?.lines ? [r.line.close.names[id].lines] : [])], sign = marks.find((m) => m.kind === 'home')?.y ?? 0;
 		const spots = forms.flatMap((lines) => {
-			const w = Math.max(...lines.map(wide)), h = size * lines.length, under = s.y + d, above = s.y - d - h, low = [[9, under], [-9 - w, under]], high = [[7 - w, above], [-7, above]], sides = [[9, above], [-9 - w, above]];
-			return (end ? [...high, ...low, ...sides] : [...low, ...sides, ...high, [-w / 2, sign - 3 - h]]).map(([x, y]) => ({ lines, x: s.x + x!, y: y!, w, h }));
+			const w = Math.max(...lines.map(wide)), h = size * lines.length, under = s.y + d, above = s.y - d - h, low = [[9, under], [-9 - w, under]], high = [[7 - w, above], [-7, above]], sides = [[9, above], [-9 - w, above]], level = [[7, s.y - h / 2], [-7 - w, s.y - h / 2]];
+			return (end ? [...high, ...low, ...sides, ...level] : [...low, ...sides, ...high, [-w / 2, sign - 3 - h]]).map(([x, y]) => ({ lines, x: s.x + x!, y: y!, w, h }));
 		});
 		const hits = (b: Box) => +(b.x < screen.left + 3) + +(b.x + b.w > right - 3) + +(b.y < screen.top + 2) + +(b.y + b.h > screen.height - screen.bottom - 2) + [...busy, ...marks, ...names].filter((o) => touch(b, o, 2)).length + marks.filter((m) => m.thread && through(b, { points: m.thread, stops: [] }, 5)).length
 			+ shape.runs.filter((r, n) => through(b, r, (system.runs[n]!.open ? WIDTHS.whole.line : WIDTHS.whole.other) + 2)).length + [...stops.values()].filter((o) => o.lines.size > 1 && touch(b, { x: o.x - 7, y: o.y - 7, w: 14, h: 14 })).length;

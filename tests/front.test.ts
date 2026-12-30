@@ -17,7 +17,7 @@ const { line, timetable } = lines.get('Blue')!, station = line.stations.findInde
 const at = (time: string) => Date.parse(`2026-12-28T${time}-05:00`), says = (now: number, heard: Heard | null, t: Timetable = timetable) => sign(line, t, station, now, heard).says;
 /** Asks for the line with `reply` for an answer, and keeps what was asked for. */
 const ask = async (reply: () => Promise<Response> | Response, now = T0) => {
-	const sent: string[] = [], asked = new Asked(line, new MbtaFeed(line, (async (url: string) => { sent.push(url); return reply(); }) as unknown as typeof fetch, () => now, new RequestBudget()), () => now);
+	const sent: string[] = [], asked = new Asked(line, new MbtaFeed((async (url: string) => { sent.push(url); return reply(); }) as unknown as typeof fetch, () => now, new RequestBudget()), () => now);
 	await asked.ready;
 	return { asked, sent };
 };
