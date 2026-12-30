@@ -33,7 +33,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - Two real cars to choose between, quiet rides seen from the seats, with the real stations going by outside, a camp at each lit platform, and a real train home.
 - Shuttle buses, whenever the MBTA runs them in place of trains. Go up to the street and one's waiting: a packed fight in a small space, past the stations you've lit to the next dark one. The back door is the way to win it, and you can pull the cord to get off early.
 - Two weapons, 12 powers, and eight kinds of growth and their nests. The further out, the more kinds there are. Each line dresses them its own way, and some have [a twist](MONSTERS.md).
-- Three stations with a fight of their own, in a room off a dark platform. An old streetcar is still going round upstairs at Government Center, the walkways to the terminals are still running at Airport, and the growth runs laps at the old racetrack by Suffolk Downs. Their drawings are stand-ins.
+- Three stations with a fight of their own, in a room off a dark platform that has to be cleared first. An old streetcar is still going round upstairs at Government Center, the walkways to the terminals are still running at Airport, and the growth runs laps at the old racetrack by Suffolk Downs. Their drawings are stand-ins.
 - A plaque or a guidebook to find at every station you've lit.
 - A [switchboard](#the-switchboard) to play while you wait, with the real trains and their numbers.
 - Motor, the music. It follows the real trains.
@@ -547,7 +547,7 @@ The owner agreed to these. Three are in the game, and the other fights are still
 
 **A fight has to make sense where it is.** The owner's rule. It can be on the platform or in a room of its own, whichever suits the place, and it should be somewhat grounded in reality, though this is science fiction. The test is one sentence: could a player say why this is happening here, from what they can see, with nobody explaining it? An old streetcar going around in the middle of a train platform failed it.
 
-When it has a room, you get off onto an ordinary dark platform and there's one obvious way on. Win in there, and the lights come on all over the station. That room is the first of whatever there is to explore there later. *Suggested, by station:*
+When it has a room, you get off onto a dark platform with some growth on it, and once that's gone there's one obvious way on. The owner asked for it: there should always be something on the platform. It's five or six of the usual, or whoever's laid out for that station (`platform` in `content/beyond/`). Win in there, and the lights come on all over the station. That room is the first of whatever there is to explore there later. *Suggested, by station:*
 
 | Station | Where its fight is | Why it's there |
 | --- | --- | --- |

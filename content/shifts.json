@@ -1,5 +1,6 @@
 {
   "far": { "health": 0.12, "wave": 0.35, "crowd": 0.75, "breed": 0.55, "tunnel": 1, "change": 3 },
+  "platform": { "many": 5, "perMinute": 0.3 },
   "kinds": {
     "rush": {
       "name": "Rush hour",

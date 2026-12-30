@@ -5,7 +5,7 @@ import type { Build, FightContent, Standing, Use } from './content.ts';
 import { beyondAt, goIn, leave, leaveRoom, open, openable, spot, stirs, through, toFind, toTake } from './beyond.ts';
 import { atPlatform, enter, fix, overrun, rideLength, safe, step, trouble, troubleAt } from './fight.ts';
 import { cargo, type Found, isFind, leftIn, look } from './finds.ts';
-import { bring, farOut, mix, nest, swell, wave } from './growth.ts';
+import { bring, farOut, guard, mix, nest, swell, wave } from './growth.ts';
 import { clamp, gift, wake } from './hits.ts';
 import { lasting } from './parts.ts';
 import { soonest } from './parts/doors.ts';
@@ -141,7 +141,7 @@ export class Shift {
 		if (fight?.kind === 'beyond') return this.#nearBeyond;
 		if (!fight || !(atPlatform(fight) || (fight.kind === 'station' && !overrun(fight))) || fight.over || fight.raising || this.run.phase !== 'fight') return null;
 		const { x, y } = fight.player, { built, ready } = this.run, builds = this.plans.filter((b) => ready.includes(b.id)).map((b): Use & Standing => ({ does: 'build', x: b.x, y: b.y, reach: b.reach, build: b.id }));
-		const uses = [...(fight.back ? [{ does: 'fix' as const, x: fight.back.x, y: fight.back.y, reach: 44 }] : []), ...[...(this.content.rooms[fight.kind === 'stop' || fight.kind === 'station' ? fight.room : this.#room('home')]!.uses ?? []), ...builds].filter((u) => stands(u, built) && (fight.kind !== 'platform' || u.does === 'lights' || u.does === 'bus') && (u.does !== 'bus' || (atPlatform(fight) && !!(this.busTo(0) ?? this.busTo(1)))) && (u.does !== 'take' || this.#keep) && (u.does !== 'tool' || this.#tool) && (u.does !== 'down' || this.#below) && !(this.#below && (u.does === 'read' || u.does === 'take' || u.does === 'tool')))], far = (u: Use) => Math.hypot(u.x - x, u.y - y);
+		const uses = [...(fight.back ? [{ does: 'fix' as const, x: fight.back.x, y: fight.back.y, reach: 44 }] : []), ...[...(this.content.rooms[fight.kind === 'stop' || fight.kind === 'station' ? fight.room : this.#room('home')]!.uses ?? []), ...builds].filter((u) => stands(u, built) && (u.does !== 'down' || fight.kind !== 'station' || !fight.growth.length) && (fight.kind !== 'platform' || u.does === 'lights' || u.does === 'bus') && (u.does !== 'bus' || (atPlatform(fight) && !!(this.busTo(0) ?? this.busTo(1)))) && (u.does !== 'take' || this.#keep) && (u.does !== 'tool' || this.#tool) && (u.does !== 'down' || this.#below) && !(this.#below && (u.does === 'read' || u.does === 'take' || u.does === 'tool')))], far = (u: Use) => Math.hypot(u.x - x, u.y - y);
 		return uses.filter((u) => far(u) <= u.reach).sort((a, b) => far(a) - far(b))[0] ?? null;
 	}
 	/** The pieces of home she's marked out on the floor. */
@@ -574,9 +574,9 @@ export class Shift {
 		if (this.here === run.home) { run.end = 'home'; run.phase = 'over'; return; }
 		if (run.lit.includes(this.here)) return this.#rest();
 		run.phase = 'fight';
-		if (beyondAt(this.content, this.here)?.lights) this.#quiet(); else this.#fight(this.#room('station', this.here));
+		if (beyondAt(this.content, this.here)?.lights) { this.#quiet(); guard(this.#sim); } else this.#fight(this.#room('station', this.here));
 	}
-	/** Onto the platform of a dark station whose nests are in a room of their own. It's the one she'll have once it's lit, and there's nothing on it but the way in. */
+	/** Onto the platform of a dark station whose nests are in a room of their own. It's the one she'll have once it's lit, with the way in on it. Once she's been in, there's nothing else there. */
 	#quiet(): void {
 		const { run, content } = this, room = content.rooms[this.#room('stop', this.here)]!.before!, { start, uses } = content.rooms[room]!, s = enter(content, run, room, this.here), down = uses!.find((u) => u.does === 'down')!;
 		Object.assign(s.fight.player, start);

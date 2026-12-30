@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { art } from '../src/art/index.ts';
 import { Bot, play } from '../src/bots/bot.ts';
+import { checkBeyond } from '../src/content/beyond.ts';
 import { fightContent } from '../src/content/index.ts';
 import { Scene } from '../src/drawing/scene.ts';
 import { getOffAt } from '../src/play/trial.ts';
@@ -8,7 +9,7 @@ import type { FightContent } from '../src/rules/content.ts';
 import type { Round } from '../src/rules/parts/circles.ts';
 import { Shift } from '../src/rules/shift.ts';
 import { trackOf } from '../src/rules/track.ts';
-import { arrive, CRAWLER, goOn, place } from './parts/there.ts';
+import { apart, arrive, clear, CRAWLER, goOn, place } from './parts/there.ts';
 import { f, light, LINES, plain, put, RIVET, run, start, stations, STILL } from './rules.ts';
 
 // The stations whose nests are in a room of their own. What those rooms do is in parts/.
@@ -36,28 +37,56 @@ describe('a station whose nests are in a room of their own', () => {
 	const done = (s: Shift) => { light(s); return s; };
 	/** By the way back out, and through it. */
 	const goBack = (s: Shift) => { const { x, y } = s.content.rooms[f(s).room]!.uses!.find((u) => u.does === 'up')!; place(s, x, y); s.goUp(); return s; };
-	test.each(own)('%s: she gets off somewhere dark and quiet, with one way to go and a power for each stop on the way', (station) => {
+	test.each(own)('%s: she gets off in the dark with growth on the platform, and once that\'s gone there\'s one way to go', (station) => {
 		const s = start(RIVET, { home: HOME, lit: [HOME] }, fightContent);
 		getOffAt(s, station);
 		expect(s.run.at.station).toBe(station);
-		expect(f(s)).toMatchObject({ kind: 'station', nests: 0, growth: [], does: [] });
+		expect(f(s)).toMatchObject({ kind: 'station', nests: 0, does: [] });
+		// Enough to be a fight, none of it asleep, on the floor, and none of it on top of her.
+		expect(f(s).growth.length).toBeGreaterThan(3);
+		for (const e of f(s).growth) { expect(e).toMatchObject({ asleep: false, nest: false }); expect([apart(e, f(s).player) > 100, e.y >= f(s).top, e.y <= f(s).bottom, e.x > 0, e.x < f(s).width]).toEqual(Array(5).fill(true)); }
 		expect(f(s).dark).toBeGreaterThan(0.3);
 		expect(Object.values(s.run.powers).reduce((a, b) => a + b, 0)).toBe(stations.indexOf(station));
 		expect(f(s).things.map((t) => t.kind)).toContain(fightContent.beyond[station]!.door);
-		// Standing about doesn't light it, and nothing in there hurts her.
+		// She can't get by it, and what it drops waits for her.
+		const { x, y } = fightContent.rooms[f(s).room]!.uses![0]!;
+		place(s, x, y + 16);
+		expect(s.near).toBeNull();
+		s.goDown();
+		expect(f(s).kind).toBe('station');
+		clear(s);
+		f(s).hearts.push({ x: 60, y: f(s).bottom - 20, left: 5 });
+		place(s, 300, f(s).top + 30);
+		// Standing about doesn't light it, and nothing else comes.
 		s.run.health = s.run.full;
 		run(s, 20);
-		expect([f(s).over, s.run.health, f(s).growth, s.camp()]).toEqual([null, s.run.full, [], null]);
-		const { x, y } = fightContent.rooms[f(s).room]!.uses![0]!;
+		expect([f(s).over, s.run.health, f(s).growth, f(s).hearts.length, s.camp()]).toEqual([null, s.run.full, [], 1, null]);
 		place(s, x, y + 16);
 		expect(s.near?.does).toBe('down');
 		s.goDown();
 		expect(f(s)).toMatchObject({ kind: 'beyond', room: fightContent.beyond[station]!.in, lights: 'off' });
 		expect(f(s).nests).toBeGreaterThan(1);
+		// Out again in the middle of it, there's nobody new on the platform.
+		goBack(s);
+		expect(f(s)).toMatchObject({ kind: 'station', growth: [], coming: [] });
+	});
+	test('who\'s on the platform can be laid out by hand', () => {
+		const station = own[0]!, content = structuredClone(fightContent) as FightContent, platform = [{ kind: CRAWLER, x: 500, y: 120 }, { kind: CRAWLER, x: 90, y: 150 }];
+		content.beyond[station]!.platform = platform;
+		const s = start(RIVET, { home: HOME, lit: [HOME] }, content);
+		getOffAt(s, station);
+		expect(f(s).growth.map(({ kind, x, y }) => ({ kind, x, y }))).toEqual(platform);
+		const said = () => checkBeyond(content, stations).join('\n');
+		expect(said()).toBe('');
+		content.beyond[station]!.platform = [{ kind: CRAWLER, x: 500, y: 20 }];
+		expect(said()).toContain('isn\'t on the floor');
+		content.beyond[station]!.platform = [{ kind: 'nobody', x: 500, y: 120 }];
+		expect(said()).toContain('no enemy called "nobody"');
 	});
 	test.each(own)('%s: she can go in from anywhere she\'s up against the doorway, behind it too', (station) => {
 		const s = start(RIVET, { home: HOME, lit: [HOME] }, fightContent), { door } = fightContent.beyond[station]!, { frames, notes } = art.things[door]!, rows = frames.whole!.rows, wide = rows[0]!.length / 2;
 		getOffAt(s, station);
+		clear(s);
 		const { x, y } = f(s).things.find((t) => t.kind === door)!, high = rows.length - Number(notes.foot![0]);
 		for (const lit of [false, true]) {
 			if (lit) { place(s, x, y); s.goDown(); light(s); goBack(s); }

@@ -11,8 +11,10 @@ import { f, RIVET, start, stations } from '../rules.ts';
 export const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 export const CRAWLER = Object.keys(fightContent.enemies).find((id) => fightContent.enemies[id]!.behavior.do === 'chase' && !fightContent.enemies[id]!.hidden)!;
 export const place = (s: Shift, x: number, y: number) => Object.assign(f(s).player, { x, y });
-/** By the only way on from a quiet platform, and through it. */
-export function goOn(s: Shift): Shift { if (!f(s).nests) { const { x, y } = s.content.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!; place(s, x, y + 16); s.goDown(); } return s; }
+/** Whatever's on the platform goes. */
+export const clear = (s: Shift): Shift => { Object.assign(f(s), { growth: [], coming: [] }); return s; };
+/** By the only way on from a platform without nests, with nothing left on it, and through it. */
+export function goOn(s: Shift): Shift { if (!f(s).nests) { clear(s); const { x, y } = s.content.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!; place(s, x, y + 16); s.goDown(); } return s; }
 /** Off a train at a dark station, and up or along to where its nests are, if that's somewhere else. */
 export function arrive(station: string, content: FightContent = fightContent, from: Partial<Parameters<typeof start>[1]> = {}): Shift {
 	const s = start(RIVET, { home: stations[0]!, lit: [stations[0]!], seed: 3, ...from }, content);
