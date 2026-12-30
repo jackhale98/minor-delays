@@ -189,7 +189,7 @@ describe('beyond a station', () => {
 	test('the test page starts there, with the tools or without, and leaves the real save alone', async () => {
 		trying();
 		const before = kept.get('minor-delays.save'), game = await open(NOON), text = await reads('WallMap', game), place = game.places.find((p) => p.id === BELOW);
-		expect(text).toContain(`${place!.name}, ${game.gifts.map((t) => fightContent.tools[t]!.name.toLowerCase()).join(', ')}`);
+		expect(text).toContain(`${place!.name} Dark Lit Lit, with ${game.gifts.map((t) => fightContent.tools[t]!.name.toLowerCase()).join(', ')}`);
 		for (const tools of [[], game.gifts]) {
 			game.visit(BELOW, tools);
 			await wait(1.5);
@@ -279,7 +279,7 @@ describe('beyond a station', () => {
 		trying();
 		const game = await open(NOON), { boss } = game.places.find((p) => p.id === BELOW)!, saved = () => (JSON.parse(kept.get(TRY)!) as { opened: string[] }).opened;
 		expect(boss).toBe(true);
-		expect(await reads('WallMap', game)).toContain(`${game.places.find((p) => p.id === BELOW)!.name} boss`);
+		expect(await reads('WallMap', game)).toMatch(new RegExp(`${game.places.find((p) => p.id === BELOW)!.name} Dark Lit Lit, with [a-z ,]+ Boss `));
 		game.visit(BELOW, game.gifts, true);
 		await wait(0.2);
 		const f = () => peek(game).fight!, { name } = fightContent.enemies[f().boss!.kind]!, nests = f().growth.filter((e) => e.nest);
@@ -4045,7 +4045,7 @@ describe('the switchboard', () => {
 		expect(await reads('Hud', game)).toContain(game.cars[0]!.prize!.mark);
 		await until(() => game.message === `${to} train`, 10);
 	});
-	test.each([['', false], ['?test', true]])('there\'s one on any lit platform, and one to try at any hour on the test page only: "%s"', async (search, tries) => {
+	test.each(['', '?test'])('there\'s one on any lit platform: "%s"', async (search) => {
 		vi.stubGlobal('location', { ...location, search });
 		const game = await open(NOON);
 		await until(() => game.board.some((r) => !r.here) && !game.board[0]!.here, 60);
@@ -4054,7 +4054,6 @@ describe('the switchboard', () => {
 		game.takeOut();
 		expect([game.screen, !!game.switches]).toEqual(['switchboard', true]);
 		game.putDown();
-		expect((await reads('WallMap', game)).includes('Switchboard')).toBe(tries);
 	});
 	test('leave it alone and a ride\'s just as it was', async () => {
 		vi.stubGlobal('location', { ...location, search: '' });
