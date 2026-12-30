@@ -1,7 +1,7 @@
 import { turns } from './boss.ts';
 import type { Behavior, FightContent, Found } from './content.ts';
 import { aloft, HABITS, named, overhead, seeks, turn, twistStep } from './habits.ts';
-import { apart, arc, clamp, die, gift, hit, hurt, say, wake } from './hits.ts';
+import { apart, arc, clamp, die, dodged, frozen, gift, hit, hurt, say, wake } from './hits.ts';
 import { between, hash, pick, random } from './random.ts';
 import { bracing, led, slows, walks } from './parts.ts';
 import { post } from './parts/doors.ts';
@@ -208,6 +208,7 @@ const spit = (s: Sim, e: Growth, angle: number, speed: number) => void s.fight.s
 export function spits(s: Sim, dt: number): void {
 	// A trail only burns spit while you walk, or one step and then standing still would keep you safe for good.
 	const { fight } = s, p = fight.player, walls = fight.things.filter((t) => thing(s, t).stops?.includes('spit')), burns = p.still > 0 ? 0 : s.content.weapons[s.run.weapon]!.moving?.find((part) => part.do === 'trail')?.burns ?? 0;
+	if (frozen(fight)) return;
 	for (const o of fight.spits) {
 		o.x += o.vx * dt;
 		o.y += o.vy * dt;
@@ -215,7 +216,7 @@ export function spits(s: Sim, dt: number): void {
 		if (o.x < 10 || o.x > fight.width - 10 || o.y < fight.top - 4 || o.y > fight.bottom + 8 || walls.some((t) => beside(t, o, 0))) o.left = 0;
 		else {
 			const at = burns ? p.trail.find((t) => apart(o, t) < burns) : undefined;
-			if (at) { arc(s, at, o); o.left = 0; } else if (apart(o, p) < 7 && p.dashing <= 0) { hurt(s, o, o.by); o.left = 0; }
+			if (at) { arc(s, at, o); o.left = 0; dodged(s); } else if (apart(o, p) < 7) { hurt(s, o, o.by); if (p.dashing <= 0) o.left = 0; }
 		}
 	}
 	fight.spits = fight.spits.filter((o) => o.left > 0);
@@ -341,11 +342,24 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	e.y = clamp(e.y, fight.top + 3, fight.bottom);
 	if (!rooted && !led(s, e)) heldUp(s, e, walk, dt, to, was, at, x !== e.x || y !== e.y);
 	if (x !== e.x && fast) { if (fight.lurch > 0 || e.thrown || e.flung) slam(s, e); e.vx *= -0.2; }
+	if (e.shoved) shoved(s, e, !!at || x !== e.x || y !== e.y);
 	if (e.health > 0 && e.stun <= 0 && !harmless && apart(e, p) < size + 4) hurt(s, e, named(e));
+}
+/** Going slower than this it only bumps into the wall. */
+const BUMP = 40;
+/** It's still going from her shove. `into` is whether it's just gone into something solid. */
+function shoved(s: Sim, e: Growth, into: boolean): void {
+	const fast = Math.hypot(e.vx, e.vy) > BUMP;
+	if (fast && !into) return;
+	e.shoved = false;
+	if (!fast) return;
+	Object.assign(e, { vx: 0, vy: 0, stun: Math.max(e.stun, 0.5) });
+	hit(s, e, gift(s, 'wall'), { touch: 'strike', second: true });
+	say(s, { type: 'slam', id: e.id, kind: e.kind, x: e.x, y: e.y });
 }
 function slam(s: Sim, e: Growth): void {
 	hit(s, e, 2 + gift(s, 'slam'), { touch: 'strike' });
-	e.stun = 0.7;
+	e.stun = Math.max(e.stun, 0.7);
 	e.thrown = false;
 	say(s, { type: 'slam', id: e.id, kind: e.kind, x: e.x, y: e.y });
 }
