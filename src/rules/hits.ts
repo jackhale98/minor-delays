@@ -76,8 +76,9 @@ export function hit(s: Sim, e: Growth, damage: number, how: Hit = {}): boolean {
 	// What a hit jumps on with has had it already.
 	if (!how.place && !how.second) damage *= harder(s);
 	if (e.soaked && (how.touch === 'shock' || how.current)) damage *= 1 + SOAKED;
-	e.health -= damage * softens(s, e);
-	say(s, { type: 'hit', id: e.id, kind: e.kind, x: e.x, y: e.y });
+	const times = softens(s, e);
+	e.health -= damage * times;
+	say(s, { type: 'hit', id: e.id, kind: e.kind, x: e.x, y: e.y, ...(times > 1 && { weak: true }) });
 	if (!s.content.enemies[e.kind]!.rooted) { e.vx += how.pushX ?? 0; e.vy += how.pushY ?? 0; }
 	if (how.touch === 'shock') shockAt(s, e.x, e.y);
 	else if (how.touch || s.fight.things.some((t) => t.fed && t.by === e.id)) flash(s, e);
@@ -111,7 +112,7 @@ export function die(s: Sim, e: Growth, byPlace = false, how: 'die' | 'out' = 'di
 	run.killed++;
 	if (byPlace) run.log.byPlace++;
 	fight.player.specialWait = Math.max(0, fight.player.specialWait - 0.35);
-	say(s, { type: how, id: e.id, kind: e.kind, x: e.x, y: e.y });
+	say(s, { type: how, id: e.id, kind: e.kind, x: e.x, y: e.y, ...(softens(s, e) > 1 && { weak: true }) });
 	if (burst && e.rusting > 0) {
 		say(s, { type: 'ring', x: e.x, y: e.y, reach: BURST });
 		for (const other of [...fight.growth]) if (other !== e && other.health > 0 && apart(other, e) < BURST) hit(s, other, burst, { second: true });

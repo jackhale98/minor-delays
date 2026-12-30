@@ -3,11 +3,12 @@ import { fightContent } from '../../src/content/index.ts';
 import type { Room } from '../../src/rules/content.ts';
 import { hit } from '../../src/rules/hits.ts';
 import { helps, slows, softens, soon, wants, wrong } from '../../src/rules/parts.ts';
-import type { Starves } from '../../src/rules/parts/starves.ts';
+import { NEAR, type Starves } from '../../src/rules/parts/starves.ts';
 import type { Shift } from '../../src/rules/shift.ts';
+import type { Growth } from '../../src/rules/state.ts';
 import { f, light, put, STILL } from '../rules.ts';
 import { everywhere, fitted } from './everywhere.ts';
-import { arrive, CRAWLER, hereOf, partOf, place, rang } from './there.ts';
+import { arrive, CRAWLER, hereOf, partOf, place } from './there.ts';
 
 const ROOM = Object.values(fightContent.rooms).find((r) => r.kind === 'station' && r.does?.some((p) => p.do === 'starves'))!, PART = partOf(ROOM, 'starves'), AT = ROOM.at as string;
 const sim = (s: Shift) => ({ content: s.content, run: s.run, fight: f(s) });
@@ -18,12 +19,16 @@ describe('the half that was never wired', () => {
 	const still = { health: 200, full: 200, timer: 1e6, second: 1e6 };
 	/** Off the train there, with nothing about. */
 	const alone = () => { const s = arrive(AT); Object.assign(f(s), { growth: f(s).growth.filter((e) => e.nest).map((e) => Object.assign(e, { x: ROOM.width - 20, y: TOP + 24, timer: 1e6, second: 1e6, health: 1e6 })), coming: [], nextWave: 1e6 }); return { s, here: hereOf(s, 'starves') }; };
-	const quiet = (s: Shift, seconds: number) => { let heard = 0; for (let t = 1 / 120; t < seconds; t += 1 / 60) { Object.assign(f(s).player, { fire: 9, safe: 9 }); s.step(STILL); heard += rang(f(s).happened, PART.sounds!.comes!); } return heard; };
+	const quiet = (s: Shift, seconds: number) => { for (let t = 1 / 120; t < seconds; t += 1 / 60) { Object.assign(f(s).player, { fire: 9, safe: 9 }); s.step(STILL); } };
 
 	test('whatever hits growth hurts it more in there, and no more than usual outside', () => {
 		const { s } = alone(), weak = put(s, CRAWLER, IN.x, IN.y, still), usual = put(s, CRAWLER, OUT.x, OUT.y, still);
 		for (const e of [weak, usual]) hit(sim(s), e, 10, { place: true });
 		expect([200 - weak.health, 200 - usual.health]).toEqual([10 * PART.times, 10]);
+	});
+	test('a hit that counts for more says so, and so does what finishes it off', () => {
+		const { s } = alone(), told = (e: Growth, damage: number) => { f(s).happened = []; hit(sim(s), e, damage, { place: true }); return f(s).happened.flatMap((h) => (h.type === 'hit' || h.type === 'die' ? [[h.type, !!h.weak]] : [])); };
+		for (const [at, weak] of [[IN, true], [OUT, false]] as const) { const e = put(s, CRAWLER, at.x, at.y, still); expect([...told(e, 10), ...told(e, 500)]).toEqual([['hit', weak], ['hit', weak], ['die', weak]]); }
 	});
 	test('a nest that grew in there is weaker too', () => {
 		const { s } = alone(), nest = put(s, 'nest', IN.x, IN.y, { ...still, nest: true });
@@ -37,17 +42,6 @@ describe('the half that was never wired', () => {
 	test('whatever\'s overhead has the ceiling to feed on', () => {
 		const { s } = alone(), kind = Object.keys(fightContent.enemies).find((id) => fightContent.enemies[id]!.behavior.do === 'hang')!, up = put(s, kind, IN.x, IN.y, still);
 		expect([softens(sim(s), up), slows(sim(s), up)]).toEqual([1, 1]);
-	});
-	test('it\'s heard once as it goes weak, and again only when it comes back in', () => {
-		const { s, here } = alone(), e = put(s, CRAWLER, OUT.x, OUT.y, still);
-		place(s, OUT.x + 120, OUT.y);
-		expect([quiet(s, 1), here.now.ids]).toEqual([0, []]);
-		e.x = IN.x;
-		expect([quiet(s, 1), here.now.ids]).toEqual([1, [e.id]]);
-		e.x = OUT.x;
-		expect([quiet(s, 0.2), here.now.ids]).toEqual([0, []]);
-		e.x = IN.x;
-		expect(quiet(s, 0.2)).toBe(1);
 	});
 	test('it never does anything to her', () => {
 		const { s } = alone(), was = s.run.health;
@@ -65,6 +59,23 @@ describe('the half that was never wired', () => {
 		expect(s.near).toMatchObject({ does: 'press', says: PART.button });
 		s.press();
 		expect([here.now.out, s.near, s.run.health]).toEqual([0, null, s.run.full]);
+	});
+	test.each([['from a step away', 0.9, 0, true], ['from two steps away', 1.2, 0, false], ['from just in front of it', 0, 0.9, true], ['from well in front of it', 0, 1.2, false]])('%s, she can or can\'t reach it', (_, wide, deep, can) => {
+		const { s } = alone();
+		place(s, PART.plug.x + NEAR.wide * wide, PART.plug.y + NEAR.deep * deep);
+		expect(!!s.near).toBe(can);
+	});
+	test('she can reach it from anywhere behind it', () => {
+		const { s } = alone();
+		place(s, PART.plug.x + 10, TOP + 4);
+		expect(s.near).toMatchObject({ does: 'press' });
+	});
+	test('pulling it says what the dark does', () => {
+		const { s } = alone();
+		place(s, PART.plug.x + 10, PART.plug.y);
+		s.press();
+		s.step(STILL);
+		expect(f(s).happened).toContainEqual(expect.objectContaining({ type: 'hint', of: 'starves', says: PART.hint, once: false }));
 	});
 	test('with it out, growth and nests are weak wherever they are', () => {
 		const { s } = pulled(), e = put(s, CRAWLER, OUT.x + 100, OUT.y, still), nest = put(s, 'nest', OUT.x + 60, OUT.y, { ...still, nest: true });

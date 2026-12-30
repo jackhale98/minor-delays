@@ -18,10 +18,11 @@
       "sees": 56,
       "plug": { "x": 280, "y": 126 },
       "button": "Unplug",
+      "hint": "Growth takes double damage in the dark.",
       "least": 3,
       "most": 12,
       "cools": 4,
-      "sounds": { "comes": "growth-dims", "warns": "plug-out", "over": "plug-in" }
+      "sounds": { "warns": "plug-out", "over": "plug-in" }
     }
   ],
   "things": [

@@ -5,7 +5,7 @@
   "top": 66,
   "bottom": 174,
   "dark": 0.52,
-  "start": { "x": 320, "y": 130 },
+  "start": { "x": 322, "y": 68 },
   "joins": [{ "enemy": "door-holder", "share": 0.2 }, { "enemy": "small-fry", "share": 0.3 }],
   "nests": { "enemy": "nest", "from": [0, 0, 0, 3], "every": 5, "perMinute": 5, "at": [{ "x": 500, "y": 104 }, { "x": 420, "y": 152 }, { "x": 110, "y": 112 }, { "x": 380, "y": 100 }] },
   "does": [
@@ -17,10 +17,11 @@
       "sees": 56,
       "plug": { "x": 280, "y": 126 },
       "button": "Unplug",
+      "hint": "Growth takes double damage in the dark.",
       "least": 3,
       "most": 12,
       "cools": 4,
-      "sounds": { "comes": "growth-dims", "warns": "plug-out", "over": "plug-in" }
+      "sounds": { "warns": "plug-out", "over": "plug-in" }
     }
   ],
   "things": [
