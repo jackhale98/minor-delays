@@ -148,6 +148,9 @@ export class Bot {
 			const ready = p.dashing <= 0 && dashes({ run, content, fight: f }) > 0;
 			act.dash = (close < 22 || across) && ready;
 			if (charge && !threat && Math.abs(charge.x - p.x) < 16 && p.y - f.top < 46) return { x: (charge.x - p.x) / 46, y: -1, dash: true };
+			// Bait that's drawn a few of them in is worth a dash, if that's what sets it off.
+			const { bait } = f;
+			if (bait && ready && !threat && gift({ run, content }, 'fuse') && apart(bait, p) < 40 && awake.filter((e) => apart(e, bait) < 40).length > 1) { const d = apart(bait, p) || 1; return { x: (bait.x - p.x) / d, y: (bait.y - p.y) / d, dash: true }; }
 			if (past && ready && !threat) { const d = apart(past, p) || 1; return { x: (past.x - p.x) / d, y: (past.y - p.y) / d, dash: true }; }
 			act.special = close < 70 && p.specialWait <= 0;
 			act.bait = (f.growth.length > 4 || !!body(f)) && p.baitWait <= 0;

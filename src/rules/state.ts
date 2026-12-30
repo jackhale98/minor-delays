@@ -245,8 +245,8 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	turning?: number;
 	/** Beyond a station: the big one in here, asleep or not. */
 	boss: Boss | null;
-	/** Everything's been stopped once already, to save her. */
-	froze?: boolean;
+	/** When everything that stopped to save her starts again. It only stops once. */
+	froze?: number;
 	/** Riding past lit stations with the lights on and nothing aboard, and whether she's asked it, or a bus, to stop at the next one. */
 	calm: boolean; asked: boolean;
 	over: Outcome | null; ending: number;

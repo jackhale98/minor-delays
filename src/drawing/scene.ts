@@ -55,7 +55,7 @@ const SPIT = { left: 4, sinks: 5 };
 const GLOW = 0.26;
 /** How far the glow goes round spit, and round her once she's charged. */
 /** The ring at her feet while whatever hurt her is about to be sorry. */
-const SORE = { on: '#ff5a4d', off: '#7a1f1f' };
+const SORE = { on: '#ff5a4d', off: '#b3322c' };
 const LAMP = { spit: 11, charged: 26 };
 /** The color a kind of growth glows, and how far. */
 const shine = (notes: Notes, palette: Palette): [string, number] => [palette[String(notes.glow?.[0] ?? 'P')]!, note(notes, 'glow', 14, 1)];
@@ -460,9 +460,9 @@ export class Scene {
 		// It's red while she's angry, white when her next release is a hard one, and fills again as she stands if that's worth something.
 		const stood = p.still > 0 && gift({ run, content: this.content }, 'settle') ? Math.min(1, p.still / SETTLES) : 0;
 		if (!fight.over && !safe(fight)) for (let i = 0, n = 16; i < n; i++) {
-			const a = -Math.PI / 2 + i / n * Math.PI * 2, on = i < Math.round((stood || p.charge) * n);
-			g.globalAlpha = on ? 1 : 0.35;
-			block(g, p.sore > 0 && (p.sore > 1 || this.#blink(8)) ? (on ? SORE.on : SORE.off) : on ? palette[p.primed || stood ? 'w' : p.charge >= 1 ? 'l' : 'y']! : '#04161b', Math.round(p.x + Math.cos(a) * 12), Math.round(p.y + Math.sin(a) * 6), 2, 1);
+			const a = -Math.PI / 2 + i / n * Math.PI * 2, on = i < Math.round((stood || p.charge) * n), sore = p.sore > 0 && (p.sore > 1 || this.#blink(8));
+			g.globalAlpha = on || sore ? 1 : 0.35;
+			block(g, sore ? (on ? SORE.on : SORE.off) : on ? palette[p.primed || stood ? 'w' : p.charge >= 1 ? 'l' : 'y']! : '#04161b', Math.round(p.x + Math.cos(a) * 12), Math.round(p.y + Math.sin(a) * 6), 2, 1);
 			g.globalAlpha = 1;
 		}
 	}
@@ -608,12 +608,15 @@ export class Scene {
 		// A rush shows where it's going, and turns white when it can't be changed any more.
 		if (behavior.do === 'lunge' && poised && !edge) { const set = e.timer < 0.3; for (let i = 8; i < 120; i += set ? 5 : 8) block(g, set ? '#ffffff' : palette.P!, e.x + e.ax * i, e.y - 3 + e.ay * i, 2, 2); }
 		const name = this.#growing.frame(e, sheet), s = this.sprites.growth(worn, name, this.#growing.left(e), edge ? 'edge' : this.#effects.flash.has(e.id) ? 'struck' : 'plain'), usual = this.sprites.growth(worn, 'move1').image;
-		const jitter = this.calm || e.asleep ? 0 : e.stun > 0 ? Math.random() * 2 - 1 : poised ? Math.random() - 0.5 : 0, hop = this.calm || !/move|loot/.test(name) ? 0 : Math.abs(Math.sin(e.phase * 9)) * note(sheet.notes, 'hop', 0), top = y - Math.max(usual.height, s.image.height);
+		// Stopped dead, all at once, and pale with it.
+		const froze = !e.asleep && e.stun > 0 && fight.time < (fight.froze ?? 0);
+		const jitter = this.calm || e.asleep || froze ? 0 : e.stun > 0 ? Math.random() * 2 - 1 : poised ? Math.random() - 0.5 : 0, hop = this.calm || froze || !/move|loot/.test(name) ? 0 : Math.abs(Math.sin(e.phase * 9)) * note(sheet.notes, 'hop', 0), top = y - Math.max(usual.height, s.image.height);
 		if (edge) return this.#put(s, x, y - hop + (rooted ? 2 : 0));
 		if (e.under) return sunk(g, x, y, s.image.height, palette.l!, fight.time, this.calm, () => this.#put(s, x, y + 2));
 		const deep = this.#deep(fight, { x, y }), it = () => {
 			if (e.asleep) g.globalAlpha *= 0.6;
 			this.#put(s, x + jitter, y - hop + (rooted ? 2 : 0));
+			if (froze) { g.globalAlpha *= 0.6; this.#put(this.sprites.growth(worn, name, this.#growing.left(e), 'struck'), x, y - hop + (rooted ? 2 : 0)); g.globalAlpha /= 0.6; }
 			// One that's had its fill still has some of the light in it.
 			if (e.fed) this.#put(this.sprites.growth(worn, name, this.#growing.left(e), 'lit'), x + jitter, y - hop);
 			if (this.#monsters.fed(fight, e)) this.#put(this.sprites.growth(worn, name, this.#growing.left(e), 'fed'), x + jitter, y - hop);

@@ -151,8 +151,8 @@ export function hurt(s: Sim, from: { x: number; y: number }, by: string): void {
 /** Everything stops where it is, once a fight. */
 function freeze(s: Sim): void {
 	const { fight } = s, seconds = gift(s, 'freeze');
-	if (!seconds || fight.froze) return;
-	fight.froze = true;
+	if (!seconds || fight.froze !== undefined) return;
+	fight.froze = fight.time + seconds;
 	for (const e of fight.growth) if (!e.asleep) e.stun = Math.max(e.stun, seconds);
 	say(s, { type: 'freeze', x: fight.player.x, y: fight.player.y });
 }
