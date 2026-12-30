@@ -81,7 +81,7 @@
 		</section>
 	{:else if game.screen === 'lit'}
 		<section>
-			<h2>{game.here} is running again</h2>
+			<h2>{game.content.rooms[game.run?.fight?.room ?? '']?.says ?? `${game.here} is running again`}</h2>
 			<p>{dark ? `${dark} still dark.` : `Every station on the ${game.line.name} is lit.`}</p>
 			<div class="row"><button class="go" onclick={() => game.resume()}>Carry on</button></div>
 		</section>

@@ -305,6 +305,8 @@ export interface Room {
 	toTheTracks?: boolean;
 	/** What it was like before the lights came on. At home a new game starts there. On a platform it's where she gets off if the nests are in a room of their own, off it. */
 	before?: string;
+	/** At home: what's said when she's got it back, if that isn't only that the station's running. */
+	says?: string;
 	/** Where she comes in, if it isn't by the left end, or in the middle of a platform. */
 	start?: { x: number; y: number };
 	/** Where she wakes, if she camped here. At home, it's by her tent, for when she's gone down in the next room. */

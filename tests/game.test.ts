@@ -4542,6 +4542,8 @@ describe('a room for another line', () => {
 		game.run!.fight!.growth = [];
 		await until(() => !!hers().won?.length, 6);
 		await until(() => game.screen === 'lit', 6);
+		// State's been running all along. It's the line that's back.
+		expect(await reads('Between', game)).toMatch(`${game.content.rooms[game.run!.fight!.room]!.says} ${game.line.stations.length - 1} still dark.`);
 		game.settled = true; game.resume();
 		await wait(1);
 		const { room } = game.run!.fight!, line = lines.get(game.line.id)!.line, ends = [line.stations[0]!.name, line.stations.at(-1)!.name];
@@ -4555,6 +4557,9 @@ describe('a room for another line', () => {
 		await until(() => game.screen === 'end', 3);
 		game.settled = true; game.quit();
 		expect([game.run!.fight!.room, game.line.id]).toEqual([room, line.id]);
+		// The trip's sent in as one on her line.
+		const { report } = JSON.parse(kept.get('minor-delays.reports')!).at(-1);
+		expect(report).toMatchObject({ line: line.id, from: HOME, to: HOME, end: 'home' });
 		// The next day starts where she left off.
 		const again = await open(NOON);
 		expect([again.line.id, again.run!.fight!.room, again.run!.won]).toEqual([line.id, room, expect.arrayContaining([room])]);

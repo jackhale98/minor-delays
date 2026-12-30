@@ -3,6 +3,7 @@
   "line": "Orange",
   "theme": "state-orange",
   "before": "home-orange-overrun",
+  "says": "Orange Line service has resumed",
   "width": 460,
   "top": 66,
   "bottom": 172,

@@ -901,7 +901,7 @@ export class Game extends Made {
 	}
 	#newSides(): Side[] { return ([0, 1] as const).map((way) => ({ way, trains: this.#newTrains(), rows: [], cars: [] })); }
 	/** The line's three on the map, for whatever's painted in them. */
-	get #colors(): readonly string[] | undefined { return Object.values(this.world.drawn).find((l) => l.id === this.line.id)?.colors; }
+	get colors(): readonly string[] | undefined { return Object.values(this.world.drawn).find((l) => l.id === this.line.id)?.colors; }
 	/** The one trains going this way come to. */
 	#sideOf(way: 0 | 1): Side { return this.#sides[way]!; }
 	/** The one she's nearer to. */
@@ -934,7 +934,7 @@ export class Game extends Made {
 		return { ...top!, below };
 	}
 	/** The station you're at or the one you're heading for, for the signs. */
-	#where() { const { run } = this.#shift!, f = run.fight!; return { name: this.#name(this.#waiting || f.kind === 'beyond' || f.kind === 'station' ? this.#shift!.here : f.kind === 'bus' ? run.going.at(-1)! : this.#shift!.next ?? this.#shift!.here), color: this.line.color, colors: this.#colors, read: this.save.read.length, rider: f.kind === 'car' ? this.#rider : undefined, sky: this.looking?.hour || sky(this.#now) }; }
+	#where() { const { run } = this.#shift!, f = run.fight!; return { name: this.#name(this.#waiting || f.kind === 'beyond' || f.kind === 'station' ? this.#shift!.here : f.kind === 'bus' ? run.going.at(-1)! : this.#shift!.next ?? this.#shift!.here), color: this.line.color, colors: this.colors, read: this.save.read.length, rider: f.kind === 'car' ? this.#rider : undefined, sky: this.looking?.hour || sky(this.#now) }; }
 
 	#say(text: string, seconds: number): void { this.message = text; this.#message = seconds; }
 	#teach(hint: Hint): void {
