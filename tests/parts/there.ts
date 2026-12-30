@@ -1,12 +1,14 @@
 import { fightContent } from '../../src/content/index.ts';
-import { getOffAt } from '../../src/play/trial.ts';
+import { getOffAt, rough } from '../../src/play/trial.ts';
 import type { FightContent, Room } from '../../src/rules/content.ts';
 import type { Doing, Part } from '../../src/rules/parts.ts';
 import type { Shift } from '../../src/rules/shift.ts';
 import type { Happened } from '../../src/rules/state.ts';
 import { f, RIVET, start, stations } from '../rules.ts';
 
-// Getting to the stations with a fight of their own, for their tests.
+// Getting to the stations with a fight of their own, for their tests. That's the ones that are still rough too.
+
+export const ALL = rough(fightContent);
 
 export const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 export const CRAWLER = Object.keys(fightContent.enemies).find((id) => fightContent.enemies[id]!.behavior.do === 'chase' && !fightContent.enemies[id]!.hidden)!;
@@ -14,7 +16,7 @@ export const place = (s: Shift, x: number, y: number) => Object.assign(f(s).play
 /** By the only way on from a quiet platform, and through it. */
 export function goOn(s: Shift): Shift { if (!f(s).nests) { const { x, y } = s.content.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!; place(s, x, y + 16); s.goDown(); } return s; }
 /** Off a train at a dark station, and up or along to where its nests are, if that's somewhere else. */
-export function arrive(station: string, content: FightContent = fightContent, from: Partial<Parameters<typeof start>[1]> = {}): Shift {
+export function arrive(station: string, content: FightContent = ALL, from: Partial<Parameters<typeof start>[1]> = {}): Shift {
 	const s = start(RIVET, { home: stations[0]!, lit: [stations[0]!], seed: 3, ...from }, content);
 	getOffAt(s, station);
 	return goOn(s);

@@ -44,6 +44,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 **This is made, and isn't in the game yet:**
 
 - *Waiting for its line:* the Green Line's curves. The owner has played them and they're fine.
+- *On a branch, for the owner to play:* Revere Beach, rough. The tide comes in and goes out while she fights on the sand.
 - *Waiting for its turn:* the Orange Line. Its stations, facts, timetable and drawings are in the repository, and what each stop does is [in this plan](#what-youd-recognize-at-each-orange-line-station). You can't ride it, but the test page has two rides on it, to try what its cars do in a fight. Two Green Line streets are drawn.
 
 **Waiting for the owner:**
@@ -567,7 +568,7 @@ When it has a room, you get off onto an ordinary dark platform and there's one o
 | Orient Heights | In the crew room, by the yard | It's where the lockers are |
 | Suffolk Downs | Outside, at the old racetrack. It's built | Something's let them out of the gate |
 | Beachmont | Out on the old pier | Nobody's looked after the planks |
-| Revere Beach | On the sand | It's a beach. The tide comes in |
+| Revere Beach | On the sand. There's a rough one to try | It's a beach. The tide comes in |
 | Wonderland | At the fairground | The growth's got the rides going |
 
 State is home, and its fight is the first night. Its passage leads to the Orange Line.

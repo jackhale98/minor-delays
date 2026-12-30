@@ -4,6 +4,7 @@ import { explore } from '../../src/bots/explorer.ts';
 import { fightContent, home, lines, rails, REAL } from '../../src/content/index.ts';
 import { checkFight } from '../../src/content/fight.ts';
 import { fits, roomsIn, stage } from '../../src/play/look.ts';
+import { rough } from '../../src/play/trial.ts';
 import type { FightContent, Room } from '../../src/rules/content.ts';
 import { atPlatform, SPEED, STEP } from '../../src/rules/fight.ts';
 import { beats, begin, type Part, rides, soon, wrong } from '../../src/rules/parts.ts';
@@ -32,7 +33,7 @@ const paces = (t: number): Input => ({ x: Math.sin(t * 4), y: 0 });
 /** What has to be true of any part, in every room there is. Each part's tests ask this of theirs, as `part` has it for a room. */
 export function everywhere(part: (room: Room) => Part): void {
 	/** The game with it in these rooms. */
-	const having = (...ids: string[]): FightContent => ({ ...fightContent, rooms: { ...fightContent.rooms, ...Object.fromEntries(ids.map((id) => [id, { ...fightContent.rooms[id]!, does: [part(fightContent.rooms[id]!)] }])) } });
+	const having = (...ids: string[]): FightContent => ({ ...rough(fightContent), rooms: { ...fightContent.rooms, ...Object.fromEntries(ids.map((id) => [id, { ...fightContent.rooms[id]!, does: [part(fightContent.rooms[id]!)] }])) } });
 	const go = (room: string, content = having(room)) => { const s = stage(content, from, { line: home.line, station: home.station }, fits(content, lines, home.station, { room, at: '', hour: '', weapon: '', growth: '' })); s.run.health = s.run.full = 1e3; return s; };
 	/** Whoever's in there, for some seconds or until it's over. She paces where there's nothing to fight. */
 	const live = (s: Shift, seconds: number, each: (t: number) => void = () => {}, bot = new Bot(5)) => { const fight = f(s); for (let t = 0; t < seconds && s.run.fight === fight && !fight.over; t += STEP) { s.step(atPlatform(fight) ? paces(t) : bot.input(s)); each(t); } };

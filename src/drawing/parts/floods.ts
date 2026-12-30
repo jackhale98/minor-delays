@@ -75,6 +75,8 @@ export const draw: Draw<Doing> = ({ g, art: { palette, things }, calm, once }) =
 		lights({ fight }, here) {
 			const t = wet(fight, here), live = t?.live != null && !t.still, all: [number, number, number][] = [];
 			for (let y = fight.top + 8; y < fight.bottom; y += 26) { const x = front(fight, here, here.now.at, y); all.push([x, y, 30]); for (let i = 1; i < (live ? 6 : 3); i++) all.push([x - here.part.way * i * 46, y, live ? 44 : 30 - i * 4]); }
+			// The line it's coming to has to show in the dark too.
+			if (!t?.still && ['turning', 'coming'].includes(doing(here))) for (let y = fight.top + 4; y < fight.bottom + 8; y += 13) all.push([front(fight, here, 1, y), y, 16]);
 			return all;
 		}
 	};

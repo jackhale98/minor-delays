@@ -2,6 +2,7 @@ import { amount, fields, list, maybe, more, number, share, some, sounds, way, wh
 import { look } from '../finds.ts';
 import type { FightContent, Room } from '../content.ts';
 import { taken } from '../course.ts';
+import { safe } from '../fight.ts';
 import { apart, gift, noise, say } from '../hits.ts';
 import type { Always, Noises } from '../parts.ts';
 import { between, random } from '../random.ts';
@@ -75,10 +76,13 @@ export function doing({ part: { out, warns, comes, stays }, now: { time } }: Doi
 /** The lights are on, so it's only going out, and there's no current in it. */
 const over = ({ fight }: Pick<Sim, 'fight'>): boolean => fight.over === 'lit' || fight.lights === 'on';
 
+/** Nothing in it can hurt her. That's so on any platform that's lit as well. */
+const calm = (s: Pick<Sim, 'fight'>): boolean => over(s) || safe(s.fight);
+
 /** The water gets there at the pace it comes in. With boots on it doesn't matter. */
 export function soon(s: Sim, { part, now }: Doing, at: At): number {
 	const { out, warns, comes } = part, on = reaches(part, s.fight, { x: at.x - NEAR * part.way, y: at.y }), next = out + warns + on * comes - now.time;
-	if (on >= 1 || over(s) || !s.content.things[part.water]!.live || gift(s, 'boots')) return Infinity;
+	if (on >= 1 || calm(s) || !s.content.things[part.water]!.live || gift(s, 'boots')) return Infinity;
 	if (now.at > on || on <= 0) return -1;
 	return next > 0 ? next : next + all(part);
 }
@@ -102,13 +106,14 @@ export function step(s: Sim, here: Doing, dt: number): void {
 	if (!water) { place(s, part.water, way > 0 ? 0 : fight.width, mid); water = fight.things.at(-1)!; now.water = water.id; water.lean = part.lean; }
 	const x = Math.min(fight.width, Math.max(0, edge(part, fight, now.at, mid)));
 	water.fills = way > 0 ? [0, x] : [x, fight.width];
-	if (over(s)) water.still = true;
+	if (calm(s)) water.still = true;
 	const is = doing(here);
 	if (is !== before && !over(s)) {
 		if (is === 'turning') noise(s, part.sounds?.warns, p);
 		if (is === 'coming') {
 			noise(s, part.sounds?.comes, p);
-			if (brings) for (let n = brings.many - fight.growth.filter((e) => e.kind === brings.enemy).length; n > 0; n--) { const y = between(run, fight.top + 10, fight.bottom - 8), x = edge(part, fight, 0, y) - way * between(run, ...OUT); fight.coming.push({ kind: brings.enemy, x: Math.min(fight.width - WALL, Math.max(WALL, x)), y, left: 0.8 }); }
+			// Nothing gets in where it's safe.
+			if (brings && !safe(fight)) for (let n = brings.many - fight.growth.filter((e) => e.kind === brings.enemy).length; n > 0; n--) { const y = between(run, fight.top + 10, fight.bottom - 8), x = edge(part, fight, 0, y) - way * between(run, ...OUT); fight.coming.push({ kind: brings.enemy, x: Math.min(fight.width - WALL, Math.max(WALL, x)), y, left: 0.8 }); }
 		}
 		if (is === 'going') { noise(s, part.sounds?.over, p); if (leaves) leave(s, here); }
 	}
