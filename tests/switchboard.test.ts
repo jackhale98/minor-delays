@@ -317,6 +317,44 @@ describe('with real trains', () => {
 		}
 		expect(standing).toBeGreaterThan(0);
 	});
+	/** Buses in place of trains on these stretches, and what's on the sign then: nothing that would go that way from here. */
+	const buses = (...of: number[]) => stretches(line).map((_, i) => of.includes(i)), sign = (rows: ReturnType<typeof board>, here: number, closed: boolean[]) => rows.filter((r) => !closed[r.direction ? here : here - 1]);
+	test('where there are buses, the trains turn back on either side of them, and there\'s nothing in between', () => {
+		const live = readTrips(line, late as never), t0 = Date.parse(late.recorded), shut = [4, 5, 6], closed = buses(...shut);
+		let setsOut = 0, turned = 0;
+		for (const feed of [live, null]) for (let here = 0; here < line.stations.length; here++) for (let now = t0; now < t0 + 6 * 6e4; now += 1e4) {
+			const rows = sign(board(line, timetable, here, now, feed), here, closed), all = lamps(line, timetable, now, feed, rows, here, undefined, closed);
+			// None at all where nothing runs, but for the rest of the line.
+			if (here === 5 || here === 6) expect(all.filter((l) => l.row)).toEqual([]);
+			for (const r of soonest(rows)) expect(all.filter((l) => l.row?.trip === r.trip)).toHaveLength(1);
+			for (const l of all) {
+				expect([closed[l.on], l.on + l.at < 4 || l.on + l.at > 7]).toEqual([false, true]);
+				// None of them is ever going to be seen in on the far side.
+				for (const { to } of l.next) { expect(l.on < 4 ? to <= 4 : to >= 7).toBe(true); if (to === 4 && l.direction) turned++; }
+				if (l.row) expect(l.on < 4).toBe(here <= 4);
+				if (l.from !== undefined) { expect([l.parked, l.from, l.direction]).toEqual([true, here <= 4 ? 4 : 7, here <= 4 ? 0 : 1]); setsOut++; }
+			}
+			since(line, all, closed).forEach((ago, i) => { if (closed[i]) expect(ago).toBe(15); });
+		}
+		expect([setsOut > 0, turned > 0]).toEqual([true, true]);
+	});
+	test('without any buses it\'s as it was', () => {
+		const now = Date.parse('2026-12-29T12:40:00-05:00'), rows = board(line, timetable, HOME, now, null), all = lamps(line, timetable, now, null, rows, HOME);
+		expect(lamps(line, timetable, now, null, rows, HOME, undefined, buses())).toEqual(all);
+		expect(since(line, all, buses())).toEqual(since(line, all));
+	});
+	test('buses taking over on the way to where a train was to be seen in costs nothing, and any other round goes on', () => {
+		const now = Date.parse('2026-12-29T12:40:00-05:00');
+		for (const over of [true, false]) {
+			const s = new Switches(line, HOME, 1, boardFor(switchboards, lines.get('Blue')!.switchboard), 3), rows = board(line, timetable, HOME, now, null), see = (closed: boolean[]) => s.see(timetable, now, null, sign(rows, HOME, closed), undefined, closed);
+			see(buses());
+			s.mine = rows.at(-1)!.service; s.left = 900;
+			for (let i = 0; i < 3 / STEP && !s.state.job; i++) s.step(STEP);
+			const { train, to } = s.state.job!, l = s.lamps.find((l) => l.id === train)!, on = l.direction ? to - 1 : to, away = l.direction ? (to < 9 ? 10 : 0) : to > 1 ? 0 : 10;
+			see(buses(over ? on : away));
+			expect([s.state.job?.train, s.state.row]).toEqual([over ? undefined : train, 3]);
+		}
+	});
 	test('a train\'s still the same one once it\'s been to her station', () => {
 		const now = Date.parse('2026-12-29T12:40:00-05:00'), rows = board(line, timetable, HOME, now, null), s = new Switches(line, HOME, 1, boardFor(switchboards, lines.get('Blue')!.switchboard)), known = new Map<string, string>();
 		for (let t = now; t < now + 12 * 6e4; t += 1e4) { s.see(timetable, t, null, rows.filter((r) => r.at >= t)); for (const l of s.lamps) { expect(known.get(l.trip) ?? l.id).toBe(l.id); known.set(l.trip, l.id); } }

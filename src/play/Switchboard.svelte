@@ -102,7 +102,8 @@
 			block(out ? '#030d11' : (flash.get('chain') ?? 0) > 0 && !calm ? '#1d4a57' : '#0d3039', x + 1, middle - 22, w - 2, 44);
 			// The one the train she's looking after is on. It can be drawn half over the next.
 			if (its === i) block(JOB, x + 2, middle + 22, w - 4, 2);
-			for (const y of [-LANE, LANE]) for (const r of [-3, 3]) block(out ? '#10242a' : '#3b5a62', x + 1, middle + y + r, w - 2, 1);
+			// They're only dots where there are buses and no trains.
+			for (const y of [-LANE, LANE]) for (const r of [-3, 3]) for (const [a, long] of board.closed[i] ? Array.from({ length: Math.ceil((w - 4) / 8) }, (_, n) => [n * 8 + 2, 3] as const) : [[0, w - 2] as const]) block(out ? '#10242a' : '#3b5a62', x + 1 + a, middle + y + r, long, 1);
 			// The third rail, thicker where there's no getting out of the dark in time.
 			block(out ? '#1d3f49' : C.A!, x + 1, middle, w - 2, 1);
 			block(out ? '#2a5561' : C.Y!, x + w * ends, middle, w * (1 - 2 * ends), 2);
@@ -122,11 +123,11 @@
 		// Home, by the same kettle as on the sign and the map.
 		if (house >= 0 && house !== here && !asked) KETTLE.forEach((row, y) => [...row].forEach((c, x) => { if (C[c]) block(C[c], place(house, 0) - Math.floor(row.length / 2) + x, middle + 23 + y, 1, 1); }));
 
-		// Those on the sign that haven't set out are side by side on a siding under the end of the line, out of the way of one that has.
-		const yard = lamps.filter((l) => l.parked).sort((a, b) => (number.get(a.id) ?? 9) - (number.get(b.id) ?? 9)), queue = (l: Lamp) => yard.filter((o) => o.direction === l.direction).indexOf(l) * 11 + ((l.direction ? 0 : count) === house ? 19 : 6);
-		for (const l of yard) for (const r of [-3, 3]) block('#3b5a62', place(l.direction ? 0 : count, 0) + (l.direction ? 0 : -queue(l) - 6), middle + 28 + r, queue(l) + 6, 1);
+		// Those on the sign that haven't set out are side by side on a siding under the end of the line, or under where the buses take over, out of the way of one that has.
+		const starts = (l: Lamp) => l.from ?? (l.direction ? 0 : count), yard = lamps.filter((l) => l.parked).sort((a, b) => (number.get(a.id) ?? 9) - (number.get(b.id) ?? 9)), queue = (l: Lamp) => yard.filter((o) => o.direction === l.direction).indexOf(l) * 11 + (starts(l) === house ? 19 : 6);
+		for (const l of yard) for (const r of [-3, 3]) block('#3b5a62', place(starts(l), 0) + (l.direction ? 0 : -queue(l) - 6), middle + 28 + r, queue(l) + 6, 1);
 		for (const l of lamps.toSorted((a, b) => +ways.some((j) => j.train === a.id) - +ways.some((j) => j.train === b.id) || +!!number.get(a.id) - +!!number.get(b.id))) {
-			const x = Math.round(l.parked ? place(l.direction ? 0 : count, 0) + (l.direction ? 1 : -1) * queue(l) : train(l)), y = l.parked ? middle + 28 : lane(l), its = ways.some((j) => j.train === l.id), n = number.get(l.id), a = state.trains[l.id], out = off || state.dark[l.on]! > 0, way = l.direction ? 1 : -1, long = its ? body : l.parked ? 4 : n ? body - 2 : 5, hit = (flash.get(l.id) ?? 0) > 0;
+			const x = Math.round(l.parked ? place(starts(l), 0) + (l.direction ? 1 : -1) * queue(l) : train(l)), y = l.parked ? middle + 28 : lane(l), its = ways.some((j) => j.train === l.id), n = number.get(l.id), a = state.trains[l.id], out = off || state.dark[l.on]! > 0, way = l.direction ? 1 : -1, long = its ? body : l.parked ? 4 : n ? body - 2 : 5, hit = (flash.get(l.id) ?? 0) > 0;
 			if (its) block(hit ? C.P! : JOB, x - long - 2, y - 7, long * 2 + 4, 14);
 			block(C.k!, x - long - 1, y - 5, long * 2 + 2, 10);
 			block(its ? C.w! : n ? '#5d767b' : '#29464e', x - long, y - 4, long * 2, 8);

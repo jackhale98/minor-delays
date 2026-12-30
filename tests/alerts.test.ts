@@ -31,7 +31,7 @@ test('an outage is only an event while it\'s new, even beside an old one at the 
 	expect(rows.flatMap(({ id, attributes: { lifecycle: _, ...rest } }) => liveAlert(line, { id, attributes: rest }) ?? [])).toEqual([]);
 });
 test('a delay, a shuttle or a closure counts for as long as it\'s posted', () => {
-	for (const lifecycle of ['NEW', 'ONGOING', 'ONGOING_UPCOMING', undefined]) for (const [effect, kind] of [['DELAY', 'held'], ['SHUTTLE', 'dark'], ['STATION_CLOSURE', 'dark']] as const) expect(alert('MAINTENANCE', effect, 'Work at Airport', 'place-aport', '', lifecycle), `${lifecycle} ${effect}`).toMatchObject({ kind });
+	for (const lifecycle of ['NEW', 'ONGOING', 'ONGOING_UPCOMING', undefined]) for (const [effect, kind] of [['DELAY', 'held'], ['SHUTTLE', 'dark'], ['STATION_CLOSURE', 'dark']] as const) expect(alert('MAINTENANCE', effect, 'Work at Airport', effect === 'SHUTTLE' ? '' : 'place-aport', '', lifecycle), `${lifecycle} ${effect}`).toMatchObject({ kind });
 	for (const effect of ['ELEVATOR_CLOSURE', 'ESCALATOR_CLOSURE', 'STATION_ISSUE']) expect(['NEW', 'ONGOING', 'ONGOING_UPCOMING', 'UPCOMING', ''].map((l) => alert('MAINTENANCE', effect, 'Work at Airport', 'place-aport', '', l)?.kind)).toEqual(['live', undefined, undefined, undefined, undefined]);
 });
 
@@ -71,7 +71,7 @@ test('a reason that\'s known to be harmless is an event, however it\'s put', () 
 
 test('ordinary railway words don\'t set that off', () => {
 	for (const header of ['Shuttle buses replace service for emergency track repairs. Passengers should allow extra time', 'MBTA personnel will be there to assist passengers', 'Elevator 890 (platform to pedestrian bridge) is unavailable', 'Delays due to fallen trees'])
-		expect(alert('MAINTENANCE', 'SHUTTLE', header), header).not.toBeNull();
+		expect(alert('MAINTENANCE', 'SHUTTLE', header, ''), header).not.toBeNull();
 });
 
 test('a pedestrian plaza is a place, and a pedestrian at one never gets in', () => {

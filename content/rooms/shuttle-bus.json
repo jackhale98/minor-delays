@@ -1,0 +1,39 @@
+{
+  "kind": "bus",
+  "width": 276,
+  "top": 66,
+  "bottom": 146,
+  "dark": 0,
+  "rail": true,
+  "start": { "x": 46, "y": 88 },
+  "load": "packed",
+  "cord": "Stop requested.",
+  "takes": { "times": 1.2, "least": 38, "most": 60 },
+  "joins": [{ "enemy": "crawler", "share": 5 }, { "enemy": "door-holder", "share": 5 }, { "enemy": "small-fry", "share": 2 }],
+  "does": [
+    {
+      "do": "doors",
+      "at": [44, 176],
+      "first": 2,
+      "every": 5,
+      "warns": 2,
+      "open": 4,
+      "comes": 0.6,
+      "inside": 0.5,
+      "joins": [{ "enemy": "crawler", "share": 6 }, { "enemy": "door-holder", "share": 2 }, { "enemy": "small-fry", "share": 3 }],
+      "on": 0,
+      "grows": 0.45,
+      "beside": 2,
+      "kneels": true,
+      "stops": [{ "what": "light" }, { "what": "stop", "says": "Room for one more." }, { "what": "jam" }],
+      "says": "Back door!",
+      "held": "In or out.",
+      "ends": "Everything off, please."
+    }
+  ],
+  "things": [
+    { "thing": "bus-driver", "x": 18, "y": 128, "box": [0, 110, 32, 146] },
+    { "thing": "pole", "x": 108, "y": 109 },
+    { "thing": "pole", "x": 226, "y": 109 }
+  ]
+}

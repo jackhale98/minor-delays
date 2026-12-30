@@ -26,6 +26,12 @@ export function dots(line: Line, timetable: Timetable, now: number, live: LiveTr
 	}));
 }
 
+/** Whether there could be a train there, when buses have taken over between some of the stations. `closed` is whether they have on each stretch from one to the next, in order. One that's at the last station before the buses is still a train. */
+export function trainsAt(at: number, closed: readonly boolean[]): boolean {
+	const on = Math.floor(at), beside = (at % 1 ? [on] : [on - 1, on]).filter((i) => i in closed);
+	return !beside.length || beside.some((i) => !closed[i]);
+}
+
 export type FeedState = 'looking' | 'live' | 'timetable';
 /** How old an answer can be and still count as live. */
 const FRESH = 75e3;
@@ -45,6 +51,8 @@ export class Subway {
 		try { this.#spots = await this.feed.spots(this.routes); this.#answered = Date.now(); } catch { /* they're left off */ }
 	}
 }
+/** How long an alert goes on counting at home after the last answer, in milliseconds. */
+const HEARD = 18e4;
 
 /** One line, as it really is right now. It asks the MBTA only when told to, and always has the timetable to fall back on. */
 export class Railway {
@@ -76,8 +84,11 @@ export class Railway {
 	async lookForAlerts(real: number): Promise<void> {
 		if (real - this.#alertsAt < 6e4) return;
 		this.#alertsAt = real;
-		try { Object.assign(this, await this.feed.alerts()); } catch { /* keep what it last said */ }
+		try { Object.assign(this, await this.feed.alerts()); this.#heardAt = real; } catch { /* keep what it last said */ }
 	}
+	/** Whether what it last said is recent enough to send her up to a bus by, before she sets off. Once she has, the last answer stands until there's a newer one. */
+	heard(real: number): boolean { return real - this.#heardAt < HEARD; }
+	#heardAt = -Infinity;
 	/** The numbers of every car out on the line, as far as the feed says. None once it's stopped answering. */
 	running(real: number): string[] { return this.state(real) === 'live' ? this.#trains.flatMap((t) => t.cars) : []; }
 	/** The numbers of a train's cars, and how full each one is, as far as the feed says. */

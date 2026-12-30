@@ -10,11 +10,15 @@ export interface LiveAlert {
 	/** The stations it's about, by index. Empty means the whole line. */
 	stations: number[];
 	header: string;
+	/** If there are buses in place of trains: every station from one end of that to the other, by id, or none for the whole line, and when. */
+	shuttle?: { stations: string[]; when: { from: number; to: number | null }[] };
 }
+/** Whether an alert's buses are running at some moment. The MBTA posts some of them weeks before. */
+export const underway = ({ shuttle }: LiveAlert, now: number): boolean => !!shuttle && (!shuttle.when.length || shuttle.when.some(({ from, to }) => from <= now && (to === null || now < to)));
 
 export interface RawAlert {
 	id: string;
-	attributes: { cause: string; effect: string; header: string | null; /** NEW for its first few days, and ONGOING after that. */ lifecycle?: string; description?: string | null; informed_entity?: { stop?: string; route?: string }[] | null };
+	attributes: { cause: string; effect: string; header: string | null; /** NEW for its first few days, and ONGOING after that. */ lifecycle?: string; description?: string | null; informed_entity?: { stop?: string; route?: string }[] | null; active_period?: { start: string | null; end: string | null }[] | null };
 }
 
 /** What each kind of trouble becomes. Anything not listed, such as parking, bikes and notices, isn't an event. */
@@ -28,14 +32,27 @@ const RAILWAY = /^(CONSTRUCTION|MAINTENANCE|ELECTRICAL_WORK|SIGNAL_(PROBLEM|ISSU
 
 /** Whether it could ever be in a game. What the MBTA says about one can change, and one that isn't fit any more goes at once, even if she's on her way to it. */
 export const fit = ({ cause, effect, header, description }: RawAlert['attributes']): boolean => (RAILWAY.test(cause) || (KINDS[effect] === 'live' && cause === 'UNKNOWN_CAUSE')) && harmless(header ?? '', description ?? '');
+/** Every station from the first of these to the last, along each way the line goes. The MBTA can list only the ends of a stretch, or miss one out. */
+function through({ stations, runs = [stations.map((s) => s.id)] }: Line, some: readonly number[]): number[] {
+	const all = new Set(some);
+	for (const run of runs) {
+		const at = run.map((id) => stations.findIndex((s) => s.id === id)), on = at.flatMap((i, n) => (some.includes(i) ? [n] : []));
+		if (on.length) for (const i of at.slice(on[0], on.at(-1)! + 1)) all.add(i);
+	}
+	return [...all].sort((a, b) => a - b);
+}
 /** The alert as something to deal with in the game, or null if it isn't about this line or has no place in a game. */
 export function liveAlert(line: Line, { id, attributes: a }: RawAlert): LiveAlert | null {
 	const kind = KINDS[a.effect], about = (a.informed_entity ?? []).filter((e) => !e.route || e.route === line.id);
 	if (!kind || !fit(a)) return null;
-	const stops = new Set(about.map((e) => e.stop));
-	const stations = line.stations.flatMap((s, i) => (stops.has(s.id) || s.platforms.some((p) => stops.has(p)) ? [i] : []));
-	if (!stations.length && !about.some((e) => e.route === line.id && !e.stop)) return null;
+	const stops = new Set(about.map((e) => e.stop)), buses = a.effect === 'SHUTTLE';
+	const listed = line.stations.flatMap((s, i) => (stops.has(s.id) || s.platforms.some((p) => stops.has(p)) ? [i] : []));
+	if (!listed.length && !about.some((e) => e.route === line.id && !e.stop)) return null;
+	// A bus from a station to itself is no bus.
+	if (buses && listed.length === 1) return null;
+	const stations = buses ? through(line, listed) : listed;
 	// The MBTA leaves some outages up for years. One's only an event while it's new, and delays and closures are for as long as they're posted.
 	if (kind === 'live' && a.lifecycle !== 'NEW') return null;
-	return { id, kind, stations, header: a.header ?? '' };
+	const when = (a.active_period ?? []).map(({ start, end }) => ({ from: start ? Date.parse(start) : 0, to: end ? Date.parse(end) : null }));
+	return { id, kind, stations, header: a.header ?? '', ...(buses && { shuttle: { stations: stations.map((i) => line.stations[i]!.id), when } }) };
 }

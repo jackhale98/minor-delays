@@ -36,7 +36,7 @@ declare const __RULES__: string;
 /** Names the numbers the game is played with. It changes when a number or a rule does, and stays the same when only the wording or the look does. */
 export const balanceOf = (content: FightContent, places: Place[], rules = __RULES__) => hash(JSON.stringify([rules, content, places], (key, value) => (['name', 'text', 'board', 'one', 'many', 'color', 'wears', 'wants', 'button', 'chalk', 'says', 'held'].includes(key) ? undefined : value))).toString(36);
 
-const WILD: readonly RoomKind[] = ['car', 'platform', 'tunnel', 'station', 'beyond'], ROOMS: readonly RoomKind[] = [...WILD, 'home', 'stop'], USES = { home: ['map', 'weapons', 'machine', 'lights', 'books'], stop: ['camp', 'read', 'take', 'tool', 'down'], beyond: ['up', 'read', 'take', 'tool'] } as const, TOUCHES = oneOf('shock', 'strike');
+const WILD: readonly RoomKind[] = ['car', 'platform', 'tunnel', 'station', 'beyond'], ROOMS: readonly RoomKind[] = [...WILD, 'home', 'stop', 'bus'], USES = { home: ['map', 'weapons', 'machine', 'lights', 'books', 'bus'], stop: ['camp', 'read', 'take', 'tool', 'down', 'bus'], beyond: ['up', 'read', 'take', 'tool'] } as const, TOUCHES = oneOf('shock', 'strike');
 const found = { share: amount, perMinute: maybe(amount), minutes: maybe(amount), orRide: maybe(amount), wait: maybe(amount) } satisfies Record<keyof Found, unknown>;
 
 const does = maybe(list(parts<Part>(shapes())(), 1));
@@ -98,9 +98,9 @@ const SHAPES = {
 	twists: fields<Twist>({ does: list(twisting(), 1), loads: maybe(list(word, 1)), hidden: maybe(flag) }),
 	things: fields<Thing>({ size: more, solid: maybe(flag), stops: maybe(list(oneOf('shots', 'spit'))), wet: maybe(flag), live: maybe(more), hides: maybe(flag), grows: maybe(flag), health: maybe(more), hurtBy: maybe(list(TOUCHES, 1)), loosens: maybe(more), rolls: maybe(fields<NonNullable<Thing['rolls']>>({ speed: more, damage: more })), breaks: maybe(list(breaking())), flashes: maybe(fields<NonNullable<Thing['flashes']>>({ near: more, reach: more, stun: more, rests: more })), feeds: maybe(fields<NonNullable<Thing['feeds']>>({ takes: more, health: amount, speed: more, says: word })) }),
 	rooms: fields<Room>({
-		kind: oneOf(...ROOMS), name: maybe(word), at: maybe(word), width: more, top: amount, bottom: more, dark: maybe(amount), darkOpen: maybe(amount), shorts: maybe(flag), doors: maybe(list(amount, 1)), rail: maybe(flag), hidden: maybe(flag), toTheTracks: maybe(flag),
+		kind: oneOf(...ROOMS), name: maybe(word), at: maybe(word), width: more, top: amount, bottom: more, dark: maybe(amount), darkOpen: maybe(amount), shorts: maybe(flag), doors: maybe(list(amount, 1)), load: maybe(word), takes: maybe(fields<NonNullable<Room['takes']>>({ times: more, least: more, most: more })), cord: maybe(word), rail: maybe(flag), hidden: maybe(flag), toTheTracks: maybe(flag),
 		before: maybe(word), start: maybe(fields<NonNullable<Room['start']>>({ x: amount, y: amount })), wakes: maybe(fields<NonNullable<Room['wakes']>>({ x: amount, y: amount })),
-		uses: maybe(list(fields<Use & Standing>({ does: oneOf(...USES.home, ...USES.stop, ...USES.beyond), x: amount, y: amount, reach: more, up: maybe(word), until: maybe(word), build: maybe(word) }))),
+		uses: maybe(list(fields<Use & Standing>({ does: oneOf(...USES.home, ...USES.stop, ...USES.beyond), x: amount, y: amount, reach: more, up: maybe(word), until: maybe(word), build: maybe(word), way: maybe(fields<NonNullable<Use['way']>>({ thing: word, x: amount, y: amount, box: maybe(list(amount, 4)) })) }))),
 		builds: maybe(list(fields<Build>({
 			id: word, name: word, price: maybe(price), needs: maybe(list(fields<NonNullable<Build['needs']>[number]>({ cents: maybe(whole), tickets: maybe(whole), read: maybe(whole), tools: maybe(whole) }), 1)), wants: maybe(word), button: maybe(word), after: maybe(amount),
 			x: amount, y: amount, reach: more, chalk: maybe(fields<NonNullable<Build['chalk']>>({ thing: word, x: amount, y: amount, floor: list(amount, 4) }))
@@ -262,7 +262,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		if (r.kind === 'stop' && r.nests?.at?.length !== 1) say(`rooms/${id}: a lit platform needs "nests" with one spot, for when the growth's back.`);
 		// Nothing stands beside the tracks. It wouldn't in real life, and she'd catch on it walking along the edge.
 		const stops = r.kind === 'platform' || r.kind === 'home' || r.kind === 'stop';
-		const walls = r.things.flatMap(({ thing, box, up, until }) => (box ? [{ thing, box, up, until }] : [])), before = Object.values(c.rooms).some((h) => h.kind === 'home' && h.before === id), inside = ({ x, y }: { x: number; y: number }, [left, top, right, bottom]: Box, by: number) => x > left - by && x < right + by && y > top - by && y < bottom + by;
+		const walls = [...r.things, ...(r.uses ?? []).flatMap((u) => u.way ?? [])].flatMap(({ thing, box, up, until }: Partial<Room['things'][number]>) => (box ? [{ thing, box, up, until }] : [])), before = Object.values(c.rooms).some((h) => h.kind === 'home' && h.before === id), inside = ({ x, y }: { x: number; y: number }, [left, top, right, bottom]: Box, by: number) => x > left - by && x < right + by && y > top - by && y < bottom + by;
 		if (stops) for (const { thing, y, size, box } of r.things) if (thing && !box && c.things[thing]?.solid && y - (size ?? c.things[thing]!.size) < r.top + 8) say(`rooms/${id}: its ${thing} is too close to the edge of the platform.`);
 		if (stops) for (const { thing, y, size, box } of r.things) if (thing && c.things[thing]?.solid && (box ? box[3]! : y + (size ?? c.things[thing]!.size)) > r.bottom - 8) say(`rooms/${id}: its ${thing} is too close to the bottom edge of the platform.`);
 		if (r.toTheTracks && r.kind !== 'home' && !before) say(`rooms/${id}: only home can have walls up to the tracks.`);
@@ -271,8 +271,8 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 			if (!thing || !c.things[thing]?.solid) say(`rooms/${id}: its ${thing} has a box, and it isn't solid.`);
 			// The fastest anything goes is about 9 in one step.
 			if (box.length !== 4 || box[2] - box[0] < 16 || box[3] - box[1] < 16) { say(`rooms/${id}: its ${thing} is too thin to keep anyone out. A box is its left, top, right and bottom.`); continue; }
-			if (r.kind !== 'car' && r.kind !== 'tunnel' && !r.toTheTracks && box[1] < r.top + 8) say(`rooms/${id}: its ${thing} is too close to the edge of the platform.`);
-			for (const x of r.doors ?? []) if (box[0] < x + 16 && box[2] > x - 16 && (box[1] < r.top + 40 || box[3] > r.bottom - 14)) say(`rooms/${id}: its ${thing} shuts the door at ${x}.`);
+			if (r.kind !== 'car' && r.kind !== 'tunnel' && r.kind !== 'bus' && !r.toTheTracks && box[1] < r.top + 8) say(`rooms/${id}: its ${thing} is too close to the edge of the platform.`);
+			for (const x of r.doors ?? []) if (box[0] < x + 16 && box[2] > x - 16 && (box[1] < r.top + 40 || (r.kind !== 'bus' && box[3] > r.bottom - 14))) say(`rooms/${id}: its ${thing} shuts the door at ${x}.`);
 			for (const u of r.uses ?? []) if (together(u, wall) && inside(u, box, 4)) say(`rooms/${id}: she can't get to its ${u.does}, because its ${thing} is there.`);
 			for (const b of r.builds ?? []) if (inside(b, box, 4)) say(`rooms/${id}: she'd be standing in its ${thing} to build the ${b.id}.`);
 			if ([r.start, ...(r.nests?.at ?? [])].some((at) => at && inside(at, box, 8))) say(`rooms/${id}: its ${thing} is where she starts, or where a nest is.`);
@@ -280,6 +280,15 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		if (stops) for (const door of r.doors ?? []) for (const edge of [r.top + 4, r.bottom - 1]) for (const u of [...(r.uses ?? []), ...(r.builds ?? []).map((b) => ({ ...b, does: `spot for the ${b.id}` }))]) {
 			if (Math.hypot(Math.max(0, Math.abs(u.x - door) - 13), u.y - edge) <= u.reach) say(`rooms/${id}: its ${u.does} is where she'd board at ${door}.`);
 		}
+		for (const u of r.uses ?? []) {
+			known(c.things, u.way?.thing, `rooms/${id}`, 'thing');
+			if ((u.does === 'bus') !== (u.way !== undefined)) say(`rooms/${id}: only the way to the bus says what shows it, with a "way".`);
+			if (u.way && !u.way.box && u.way.x < r.width + 20) say(`rooms/${id}: its ${u.way.thing} needs a box, or she'd walk through it. Only past the right end can it do without.`);
+		}
+		if (r.kind === 'bus') {
+			known(c.shifts.loads, r.load, `rooms/${id}`, 'train load');
+			if (!r.start || !r.load || !r.takes || !r.cord) say(`rooms/${id}: a bus needs where she gets on, how full it is, how long it takes and what's said when she pulls the cord.`);
+		} else if (r.load || r.takes || r.cord) say(`rooms/${id}: only a bus has a load, a cord or takes its time.`);
 		// It's the same platform with its lights on, and she's standing in it when they come on.
 		if (r.kind === 'stop' && !r.hidden) for (const [was, d] of Object.entries(c.rooms)) {
 			if (d.kind !== 'station' || d.hidden || d.at !== r.at) continue;
@@ -289,7 +298,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		if (stops && r.doors?.length !== 2) say(`rooms/${id}: a ${r.kind} needs two doors, one into each car.`);
 		if (r.kind === 'home' || r.kind === 'stop') {
 			// Once a station has a place to explore, everything to find there is down in it.
-			const below = r.at !== undefined && Object.hasOwn(c.beyond, r.at), does: readonly string[] = below ? ['camp', 'down'] : USES[r.kind], found = [...Object.values(c.keeps), ...Object.values(c.tools)].map((k) => k.thing);
+			const below = r.at !== undefined && Object.hasOwn(c.beyond, r.at), does: readonly string[] = below ? ['camp', 'down', 'bus'] : USES[r.kind], found = [...Object.values(c.keeps), ...Object.values(c.tools)].map((k) => k.thing);
 			if (below && (r.uses?.some((u) => ['read', 'take', 'tool'].includes(u.does)) || r.things.some((t) => t.role === 'page' || (t.thing && found.includes(t.thing))))) say(`rooms/${id}: everything to find at ${r.at} is in the place below it, and this platform still has something to collect.`);
 			for (const d of does) for (const built of r.kind === 'home' ? everyWay(r) : [[]]) {
 				const spots = (r.uses ?? []).filter((u) => u.does === d), n = spots.filter((u) => stands(u, built)).length;

@@ -6,7 +6,7 @@ import { checkFight } from '../../src/content/fight.ts';
 import { fits, roomsIn, stage } from '../../src/play/look.ts';
 import type { FightContent, Room } from '../../src/rules/content.ts';
 import { atPlatform, SPEED, STEP } from '../../src/rules/fight.ts';
-import { begin, type Part, soon } from '../../src/rules/parts.ts';
+import { begin, type Part, rides, soon } from '../../src/rules/parts.ts';
 import type { Doing, Passing } from '../../src/rules/parts/passes.ts';
 import { Shift } from '../../src/rules/shift.ts';
 import type { Input } from '../../src/rules/state.ts';
@@ -61,19 +61,19 @@ export function everywhere(part: (room: Room) => Part): void {
 		});
 		test('she can always get to the end', () => {
 			for (const room of rooms) {
-				const s = go(room), fight = f(s), { kind } = fight, { doors = [], uses = [] } = fightContent.rooms[room]!, lights = uses.find((u) => u.does === 'lights');
+				const s = go(room), fight = f(s), { kind } = fight, ride = rides(fight), { doors = [], uses = [] } = fightContent.rooms[room]!, lights = uses.find((u) => u.does === 'lights');
 				if (kind === 'beyond') continue;
-				if (kind === 'car') Object.assign(fight, { length: 20, left: 20 });
+				if (ride) Object.assign(fight, { length: 20, left: 20 });
 				if (atPlatform(fight)) Object.assign(fight.player, { x: doors[0], y: fight.top + 20 });
 				let t = 0;
 				for (; t < 60 && !fight.over; t += STEP) {
 					Object.assign(fight, { growth: [], coming: [] });
 					// The first time she's home there's a switch to throw.
 					if (kind === 'station' && lights) { Object.assign(fight.player, { x: lights.x, y: lights.y }); s.throwSwitch(); }
-					s.step(kind === 'car' || kind === 'station' ? paces(t) : kind === 'tunnel' ? { x: s.run.direction ? 1 : -1, y: 0 } : { x: 0, y: -1, doors: 2 });
+					s.step(ride || kind === 'station' ? paces(t) : kind === 'tunnel' ? { x: s.run.direction ? 1 : -1, y: 0 } : { x: 0, y: -1, doors: 2 });
 				}
 				expect([room, fight.over !== null, fight.over === 'down']).toEqual([room, true, false]);
-				if (kind === 'car') expect(t, room).toBeLessThan(25);
+				if (ride) expect(t, room).toBeLessThan(25);
 			}
 			// Below a station that's all the way round it and back up.
 			for (const [place, { rooms: its }] of Object.entries(fightContent.beyond)) {

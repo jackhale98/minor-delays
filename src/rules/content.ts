@@ -284,10 +284,10 @@ export interface Build {
 /** Where a thing goes. A `role`, such as "panel", is filled by whatever the line says its places are made of, or left out. */
 export type Spot = { x: number; y: number; size?: number; /** A wall: the floor it takes up, if it's solid and isn't round. */ box?: Box; /** It covers the whole floor from here to here, as deep water does. */ fills?: [number, number]; /** Only there once she's brought this home, from keeps/. */ has?: string } & Standing & ({ thing: string; role?: undefined } | { role: string; thing?: undefined });
 
-/** `home` is the platform you set off from with its lights on, and `stop` is any other platform with its lights on. Nothing grows in either. `beyond` is one of the rooms of a place off a station, such as under it. */
-export type RoomKind = 'car' | 'platform' | 'tunnel' | 'station' | 'home' | 'stop' | 'beyond';
-/** Something to do, and where to stand to do it. `down` and `up` are the way to a place off this station and back, and `open` is any door that isn't yet. `reach` is how near is near enough. */
-export interface Use { does: 'map' | 'weapons' | 'machine' | 'lights' | 'camp' | 'read' | 'books' | 'take' | 'tool' | 'down' | 'up' | 'open' | 'build' | 'fix'; x: number; y: number; reach: number; /** For `build`, which piece. */ build?: string }
+/** `home` is the platform you set off from with its lights on, and `stop` is any other platform with its lights on. Nothing grows in either. `beyond` is one of the rooms of a place off a station, such as under it. A `bus` is what runs in place of the trains, up on the street. */
+export type RoomKind = 'car' | 'platform' | 'tunnel' | 'station' | 'home' | 'stop' | 'beyond' | 'bus';
+/** Something to do, and where to stand to do it. `down` and `up` are the way to a place off this station and back, `bus` is the way up to the street while there's a bus there, and `open` is any door that isn't yet. `reach` is how near is near enough. */
+export interface Use { does: 'map' | 'weapons' | 'machine' | 'lights' | 'camp' | 'read' | 'books' | 'take' | 'tool' | 'down' | 'up' | 'open' | 'build' | 'fix' | 'bus'; x: number; y: number; reach: number; /** For `bus`, what shows the way, from things/, and where it stands. It's only there while the bus is. With no box, it's past the end of the room. */ way?: { thing: string; x: number; y: number; box?: Box }; /** For `build`, which piece. */ build?: string }
 export interface Room {
 	kind: RoomKind;
 	name?: string;
@@ -319,6 +319,10 @@ export interface Room {
 	nests?: { enemy: string; from: number[]; perMinute: number; /** How near she has to be before one does anything, so she can take them one at a time. */ near?: number; /** Where they are, if they aren't just spread along the room. */ at?: { x: number; y: number }[]; /** Where the first one is instead, if the way down is where it would be. */ or?: { x: number; y: number } };
 	/** Where a train's doors line up with a platform. There's a track along each edge: trains toward the start of the line come to the top, and the rest to the bottom. */
 	doors?: number[];
+	/** On a bus: how full it always is, by a train's load, and how long it takes next to a train, within reason. */
+	load?: string; takes?: { times: number; least: number; most: number };
+	/** On a bus: what's said when she pulls the cord. */
+	cord?: string;
 	/** There's a rail along the ceiling, and it holds. */
 	rail?: boolean;
 	/** What there is to do in a home. */

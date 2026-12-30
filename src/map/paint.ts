@@ -2,8 +2,10 @@ import type { Palette } from '../art/grids.ts';
 import type { System } from '../content/map.ts';
 import { along, type At, type Box, type Layout, type Page, type Showing, walk, WIDTHS } from './layout.ts';
 
-/** A train on one of the map's runs, by the run's place in the list. */
-export interface OnMap { run: number; at: number; direction: 0 | 1 }
+/** A train on one of the map's runs, by the run's place in the list. Or it's a stretch of it with buses in place of trains. Nobody knows where those are, so it's in the middle. */
+export interface OnMap { run: number; at: number; direction: 0 | 1; bus?: true }
+/** A bus, with the whole map in view and up close. */
+const BUSES = { whole: ['kkkkkkkkk', 'kwwwwwwwk', 'kwNwNwNwk', 'kwwwwwwwk', 'kkkkkkkkk', '.kk...kk.'], close: ['.kkkkkkkkkkk.', 'kwwwwwwwwwwwk', 'kwNNwNNwNNwNk', 'kwNNwNNwNNwNk', 'kwwwwwwwwwwwk', 'koooooooooook', 'kkkkkkkkkkkkk', '..kk.....kk..'] };
 
 /** The wall and the water, lit and unlit. The rest of the colors are from the palette, or belong to a line. */
 const WALL = ['#e3e6df', '#1d3f49'] as const, FRAME = ['#a7b0ae', '#0c2830'] as const, WATER = ['#b4c6c8', '#0e4b58'] as const;
@@ -92,6 +94,9 @@ export class Painting {
 	}
 }
 
+/** How far apart the dots are where there are buses, in hundredths of the way from one stop to the next. */
+const DOTS = 20;
+
 export interface Look extends Showing {
 	trains: readonly OnMap[];
 	/** The stop being pointed at or picked, if one is. And whether its note is being read. */
@@ -137,6 +142,13 @@ export function paint(system: System, screen: Page, layout: Layout, look: Look, 
 	for (const t of look.trains) {
 		const run = shape.runs[t.run];
 		if (!run) continue;
+		if (t.bus) {
+			// The line's only dots where there are no trains on it.
+			const from = Math.floor(t.at), ends = [along(run, from), along(run, from + 1)] as const, clear = size.stop / 2 + 2, rows = up ? BUSES.close : BUSES.whole, q = along(run, t.at);
+			for (let k = 0; k <= 1; k += 0.01) { const d = along(run, from + k); if (ends.every((e) => Math.hypot(d.x - e.x, d.y - e.y) > clear) && Math.round(k * 100) % DOTS < DOTS / 2) p.dab(Math.round(d.x), Math.round(d.y), up ? 3 : 2, ink); }
+			p.rows(rows, Math.round(q.x - rows[0]!.length / 2), Math.round(q.y - rows.length / 2), palette);
+			continue;
+		}
 		// It keeps to its own track, so two can pass.
 		const q = along(run, t.at), way = t.direction ? 1 : -1, x1 = Math.sign(Math.round(q.dx * 9)) * way, y1 = Math.sign(Math.round(q.dy * 9)) * way, slope = x1 && y1, open = !!system.runs[t.run]!.open, side = !open ? 0 : up && !slope ? 2 : 1;
 		const x = Math.round(q.x - y1 * side), y = Math.round(q.y + x1 * side), back = slope ? 3 : 4;

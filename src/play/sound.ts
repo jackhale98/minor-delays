@@ -3,7 +3,7 @@ import type { Speaker } from './speaker.ts';
 
 // Stand-in sounds from the feel test, made as they're needed. The real ones come in the Look stage.
 
-export type Sound = Happened['type'] | 'doors' | 'choose' | 'win' | 'tool' | 'across';
+export type Sound = Happened['type'] | 'doors' | 'choose' | 'win' | 'tool' | 'across' | 'cord';
 
 export class Sounds {
 	#last = new Map<Sound, number>();
@@ -62,6 +62,8 @@ export class Sounds {
 		open: () => { this.#tone(110, 50, 0.4, 'square', 0.06); this.#tone(300, 180, 0.3, 'triangle', 0.08, 0.2); },
 		// Two notes down, twice.
 		chime: () => { for (const [i, f] of [880, 698, 880, 698].entries()) this.#tone(f, f * 0.995, 0.3, 'triangle', 0.09, i * 0.2 + (i > 1 ? 0.25 : 0)); },
+		// One bell, up by the driver.
+		cord: () => { this.#tone(1568, 1560, 0.7, 'triangle', 0.1); this.#tone(3136, 3120, 0.35, 'triangle', 0.03); },
 		opens: () => { this.#tone(210, 90, 0.28, 'sawtooth', 0.035); this.#tone(1500, 260, 0.5, 'sawtooth', 0.012, 0.05); },
 		shuts: () => { this.#tone(120, 200, 0.2, 'sawtooth', 0.03); this.#tone(130, 60, 0.12, 'square', 0.06, 0.2); },
 		// Its motors run down until it's standing, and up again as it pulls away.

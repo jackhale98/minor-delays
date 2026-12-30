@@ -29,8 +29,8 @@ interface Dressed { id: string; sheet: Sheet }
 interface Flying { x: number; y: number; toX: number; toY: number; left: number }
 
 export class Monsters {
-	/** The doors that opened last of their own accord, which show what's outside until they're shut. */
-	#own = -1;
+	/** The doors that opened last of their own accord, or the two of them, which show what's outside until they're shut. */
+	#own: number[] = [];
 	#open: number[] = []; #leaving: { kind: string; twist?: string; x: number; y: number; left: boolean; age: number; /** Gone out into the dark, and this is which way the train leaves it behind. */ out?: number }[] = [];
 	#taken: Flying[] = []; #cut: Flying[] = [];
 	constructor(private g: Canvas, private sprites: Sprites, private wardrobe: Wardrobe, private content: FightContent, private palette: Palette, private calm: boolean, private worn: (e: { kind: string; twist?: string }) => Dressed) {}
@@ -42,12 +42,12 @@ export class Monsters {
 	}
 	step(fight: Fight, dt: number, back = -1): void {
 		const doors = doorways(fight);
-		for (const { now } of doors) this.#own = now.x;
+		for (const { now } of doors) this.#own = [now.x, now.from ?? now.x];
 		for (const h of fight.happened) if (h.type === 'out') this.#leaving.push({ kind: h.kind, x: h.x, y: h.y, left: back > 0, age: 0, out: back });
 		const here = (x: number) => (o: { x: number }) => Math.abs(o.x - x) < DOOR.half;
 		this.#open = fight.exits.map((x, i) => {
 			// They stay all the way open for whatever's holding them. Nothing ever closes on anybody.
-			if (doors.some(({ left, now }) => now.x === x && left <= 0)) return clamp((this.#open[i] ?? 0) + dt / DOOR.slides, 0, 1);
+			if (doors.some(({ left, now }) => (now.x === x || now.from === x) && left <= 0)) return clamp((this.#open[i] ?? 0) + dt / DOOR.slides, 0, 1);
 			const open = fight.growth.some((e) => busy(this.#does(e), e) === 'loot' && Math.hypot(e.x - x, e.y - fight.top) < DOOR.sees) || this.#leaving.some(here(x));
 			return clamp((this.#open[i] ?? 0) + (open ? dt : -dt) / DOOR.slides, 0, 1);
 		});
@@ -68,7 +68,7 @@ export class Monsters {
 			const x = Math.round(fight.exits[i]!), apart = Math.round(open * (half - 3));
 			if (!apart) return;
 			block(g, this.palette.K!, x - half, top, half * 2, high);
-			if (this.#own === fight.exits[i]) { beyond(x - half, top, half * 2, high); this.#climbing(fight, x, apart, top, high); }
+			if (this.#own.includes(fight.exits[i]!)) { beyond(x - half, top, half * 2, high); this.#climbing(fight, x, apart, top, high); }
 			for (const l of this.#leaving) if (Math.abs(l.x - x) < half) {
 				g.save();
 				g.beginPath();

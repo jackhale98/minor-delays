@@ -33,6 +33,7 @@
     {"draw": "planner", "x": 66, "y": 120, "lit": 6, "up": "map-room"}
   ],
   "looks": [
+    {"thing": "street-stairs", "draw": "street-stairs-home"},
     {"thing": "wall-map", "draw": "map-hung-paper"},
     {"thing": "wall-map", "draw": "map-hung", "has": "bulbs"},
     {"thing": "wall-map", "draw": "map-hung-lit", "has": "bulbs", "lit": 6},

@@ -31,6 +31,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - Every Blue Line station, on live trains, or on the timetable when the feed can't be reached. Each is one platform with a track on both sides, and trains both ways can be in at once. State and Maverick have their own drawings. The other ten share a plain set, and the seven in the open look out at what's beside them, at whatever hour it is in Boston. The walls behind the bottom track are stand-ins the owner hasn't seen.
 - Thirteen kinds of car. Eight have turned into somewhere, such as a beach, a laundry or a garden, and which real cars they are never changes.
 - Two real cars to choose between, quiet rides seen from the seats, with the real stations going by outside, a camp at each lit platform, and a real train home.
+- Shuttle buses, whenever the MBTA runs them in place of trains. Go up to the street and one's waiting: a packed fight in a small space, past the stations you've lit to the next dark one. The back door is the way to win it, and you can pull the cord to get off early.
 - Two weapons, 12 powers, and eight kinds of growth and their nests. The further out, the more kinds there are. Each line dresses them its own way, and some have [a twist](MONSTERS.md).
 - A plaque or a guidebook to find at every station you've lit.
 - A [switchboard](#the-switchboard) to play while you wait, with the real trains and their numbers.
@@ -42,7 +43,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 **This is made, and isn't in the game yet:**
 
 - *Waiting for its line:* the Green Line's curves. The owner has played them and they're fine.
-- *On branches, for the owner to play:* fights of their own for Government Center, Airport and Suffolk Downs, and a shuttle bus.
+- *On branches, for the owner to play:* fights of their own for Government Center, Airport and Suffolk Downs.
 - *Waiting for its turn:* the Orange Line. Its stations, facts, timetable and drawings are in the repository, and what each stop does is [in this plan](#what-youd-recognize-at-each-orange-line-station). You can't ride it, but the test page has two rides on it, to try what its cars do in a fight. Two Green Line streets are drawn.
 
 **Waiting for the owner:**
@@ -50,7 +51,6 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 | What | Where to try it | What they're asked |
 | --- | --- | --- |
 | Fights at Government Center, Airport and Suffolk Downs, in rooms of their own | [The branch](https://claude-station-fights-minor-delays.fonur.workers.dev/play/?test). The buttons marked (rough) | Do they make sense there, and are they fun? |
-| The shuttle bus's outside and the stairs up to it | [The branch](https://claude-shuttle-bus-minor-delays.fonur.workers.dev/play/?test) | Can the drawings go in? |
 
 **Next:** [building places from shared parts](PARTS.md), so that stations are quicker to make. Then the rest of the Blue Line's fights, and the Orange Line. Home gets a platform for it at the same time, so you can change there.
 
@@ -69,11 +69,13 @@ Every feature has to pass one question: would it play the same with made-up trai
 | The day, the hour and the last train | What kind of shift it is. Weekends and holidays run their own trains, so they have no rush hour |
 | Service alerts | A live event at that station and on the ride to it, only while the MBTA has it posted, or until she's back from a trip she'd already set off on. An outage, such as an elevator's, only counts while the MBTA calls it new. Never at home |
 
-**When the MBTA runs shuttle buses, so does the game.** The owner's idea came from a musical about the T, and this is how it's being built, to try:
+**When the MBTA runs shuttle buses, so does the game.** The owner's idea came from a musical about the T, and they've played it and said yes:
 
-- **Only while the MBTA says so.** The alert lists the stations the buses cover. Between those there are no trains, on the sign or at the platform.
+- **Only while the MBTA says so.** The alert lists the stations the buses cover. Between those there are no trains, on the sign or at the platform. If it leaves some out, it's every station from the first to the last. The game asks again at every stop, and if the MBTA doesn't answer, the last answer stands for the rest of the trip.
 - **The bus is upstairs, waiting.** The feed has no times for shuttles, so there's nothing to wait for and the game doesn't make any up. It leaves once you're on.
 - **It's a fight in a small space.** The whole bus fits on a phone's screen, so there's nowhere to back off to. Every time it stops, more growth gets on at the front, and the back door opens. Whatever's in front of that door can be knocked out into the street.
+- **It goes past lit stations.** It's going to the first dark one, home, or wherever the buses end. Pull the cord and it lets you off at the lit one that's next. What's on board still has to be dealt with, and the buses are still there afterward. You're paid for as much of the way as you rode, and breaking up a trip never pays more than riding it through.
+- **Nobody's rushed off it.** The bus waits at its last stop, doors open, until it's empty. From then on the cells on the floor don't run out, and any you haven't walked over by the end are yours anyway. Whatever's still on it after half a minute gets off by itself, so a bus always gets there.
 - **The trains start again where the MBTA says they do.** You get off there, onto a real platform with real trains.
 - **Any line can have one.** It's one bus, and it isn't the Blue Line's.
 
@@ -682,7 +684,7 @@ The owner suggested *T: An MBTA Musical* as a guide to what's known to be wrong 
 
 | What's real | In the game | When |
 | --- | --- | --- |
-| [Shuttle buses](https://www.netheatregeek.com/?p=330) | [A ride on one](#real-trains), while the MBTA's running them | Being built, to try |
+| [Shuttle buses](https://www.netheatregeek.com/?p=330) | [A ride on one](#real-trains), while the MBTA's running them | In the game |
 | [Nobody thinks about the Blue Line](https://www.netheatregeek.com/?p=2584) | People from other lines are surprised it's still going | With the first survivors from another line |
 | [New Green Line track was laid too narrow](https://www.cbsnews.com/boston/news/mbta-green-line-extension-track-to-narrow), and trains [crawled at 3 mph](https://www.cbsnews.com/amp/boston/news/green-line-extension-trains-slow-zone-mbta) | The trolley slows to a crawl, and growth on foot catches up and climbs on | With the Green Line's northern end |
 | [Kenmore when there's a game at Fenway](https://www.thecrimson.com/article/2021/11/30/t-mbta-musical-review/) | Packed trolleys, and growth in caps and foam fingers | With Kenmore |

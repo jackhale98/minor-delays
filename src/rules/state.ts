@@ -204,7 +204,7 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	turning?: number;
 	/** Beyond a station: the big one in here, asleep or not. */
 	boss: Boss | null;
-	/** Riding past lit stations with the lights on and nothing aboard, and whether she's asked it to stop at the next one. */
+	/** Riding past lit stations with the lights on and nothing aboard, and whether she's asked it, or a bus, to stop at the next one. */
 	calm: boolean; asked: boolean;
 	over: Outcome | null; ending: number;
 	happened: Happened[];
@@ -243,6 +243,8 @@ export interface Run {
 	owns: string[]; risen: number;
 	/** Its id in content/shifts.json, and the trouble there is, the worst first. */
 	kind: string; alerts: Trouble[];
+	/** Where buses are running and trains aren't: the stations along each stretch, by id. Without any, it's the whole line. */
+	buses: string[][];
 	/** The lines, by id, as they were when the shift started. A saved shift still makes sense if one changes. */
 	lines: Record<string, Track>;
 	/** Where she is, and the station that's home. */
@@ -260,7 +262,7 @@ export interface Run {
 	/** The place off the station she's at, once she's been into it: how long she's spent there, what she's picked up, and the growth she's left behind in each room. */
 	beyond: { place: string; seconds: number; taken: string[]; rooms: Record<string, Resting[]>; /** She's picked up the tool that's here since she came in, so nobody's been round it since it turned. */ fresh?: boolean } | null;
 	/** The train, or null on foot. `to` is the id of the last station it goes to. */
-	train: { trip: string; service: string; to: string; voice: string; /** The numbers of its cars, or an empty list. */ cars: string[]; /** How full each car is, and the one she's in. */ loads: string[]; load: string; /** Which car she's in, counted from the front, and all the ones she's been in. */ at: number; been: number[] } | null;
+	train: { trip: string; service: string; to: string; voice: string; /** The numbers of its cars, or an empty list. */ cars: string[]; /** How full each car is, and the one she's in. */ loads: string[]; load: string; /** Which car she's in, counted from the front, and all the ones she's been in. */ at: number; been: number[]; /** It's a bus in place of one. */ bus?: true } | null;
 	direction: 0 | 1;
 	/** Stops made so far, and the stations reached. Each one pays once a trip, so going back and forth gets you nothing. */
 	stops: number; been: string[];
@@ -272,6 +274,8 @@ export interface Run {
 	offers: string[]; more: number; from: From | null;
 	/** A lit station she's been past that's still waiting for another to make a pair. A pair is worth a power. */
 	odd: number;
+	/** How many of the things left on a bus she's had for getting off one early. They come out of the next that takes her all the way. */
+	early?: number;
 	/** Rewards already given for holding the platform. */
 	paid: number;
 	/** The ids of the stations lit on this trip, and what's in your pockets. */
@@ -285,7 +289,7 @@ export interface Run {
 }
 
 /** A trip that's stopped for the night, at a lit station. It's all there is to know to go on from there. */
-export type Camp = Pick<Run, 'version' | 'seed' | 'ids' | 'weapon' | 'powers' | 'health' | 'full' | 'at' | 'home' | 'been' | 'cleared' | 'stops' | 'killed' | 'paid' | 'found' | 'carrying' | 'skips' | 'log'> & Partial<Pick<Run, 'odd' | 'risen'>> & { /** What she's already picked up beyond this station, and how many powers she still has to pick for clearing it. */ taken?: string[]; owed?: number };
+export type Camp = Pick<Run, 'version' | 'seed' | 'ids' | 'weapon' | 'powers' | 'health' | 'full' | 'at' | 'home' | 'been' | 'cleared' | 'stops' | 'killed' | 'paid' | 'found' | 'carrying' | 'skips' | 'log'> & Partial<Pick<Run, 'odd' | 'risen' | 'early'>> & { /** What she's already picked up beyond this station, and how many powers she still has to pick for clearing it. */ taken?: string[]; owed?: number };
 
 /** What a shift leaves behind for balancing. See report.ts. */
 export interface Log {
