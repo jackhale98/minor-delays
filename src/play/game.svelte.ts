@@ -74,6 +74,8 @@ const STILL = 0.8;
 const SINKS = 1.2;
 /** A skip won't reach a train later than this, in milliseconds. It's a wait and not a night. */
 const FAR = HOUR;
+/** Nor is it for a train that's this close, in milliseconds. That one's as good as in. */
+const CLOSE = 2e4;
 /** How long the music makes way for the brakes, from the first beep, in seconds. */
 const BRAKES = 1.7;
 /** And for how long when it comes to a stand. */
@@ -869,7 +871,7 @@ export class Game extends Made {
 			this.standing = this.#stations[this.#at]!;
 			const line = this.#line(now);
 			this.board = list.map(line);
-			const sooner = ([1, 0] as const).flatMap((way) => rows.find((r) => r.direction === way) ?? []).filter((r) => r.at - now > 12e3 && r.at - now < FAR).sort((a, b) => a.at - b.at);
+			const sooner = ([1, 0] as const).flatMap((way) => rows.find((r) => r.direction === way) ?? []).filter((r) => r.at - now > CLOSE && r.at - now < FAR).sort((a, b) => a.at - b.at);
 			this.switchable = this.safe && !here.length && (this.closed || (!!first && first.at - now > LEAST * 1e3));
 			this.skippable = run.skips && !this.closed && !here.length ? sooner.map(line) : [];
 			// How full its cars are is settled as it comes in. She may have been at the map, which asks about something else.
