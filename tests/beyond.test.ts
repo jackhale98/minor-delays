@@ -651,6 +651,7 @@ describe('mistakes in the files', () => {
 		['a room for a station that isn\'t there', (c) => { Object.values(c.rooms).find((r) => r.kind === 'station')!.at = 'place-nowhere'; }, 'there\'s no station called "place-nowhere"'],
 		['a tool from nowhere', (c) => { c.tools[BOOTS]!.from = 'place-nowhere'; }, 'no station called "place-nowhere"'],
 		['a barrier that needs a tool there isn\'t', (c) => { c.barriers[water]!.needs = ['ladder']; }, 'no tool called "ladder"'],
+		['a barrier that\'s in the way two ways', (c) => { c.barriers[water]!.door = Object.values(c.barriers).find((b) => b.door)!.door; }, 'it\'s one or the other'],
 		['a barrier that says too much', (c) => { c.barriers[water]!.says = 'This water is much too deep to walk in'; }, 'is the most'],
 		['deep water that takes a tool nobody can get', (c) => { c.barriers[water]!.needs = [Object.keys(c.tools).find((id) => !c.tools[id]!.from)!]; }, 'she could never get to'],
 		['deep water that takes a retired tool', (c) => { c.tools[BOOTS]!.hidden = true; }, 'she could never get to'],
