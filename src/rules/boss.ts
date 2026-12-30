@@ -1,9 +1,10 @@
 import type { Attack, Behavior, FightContent, Room, Stage } from './content.ts';
 import { SPEED } from './fight.ts';
-import { spawn } from './growth.ts';
+import { bring, crowd, spawn } from './growth.ts';
 import { aloft } from './habits.ts';
 import { apart, arc, clamp, frozen, hit, hurt, say } from './hits.ts';
 import { begin as within, departs, doors, goIn, hangs, isOut, lean, LEANS, looks, onward, peers, plan, pour, reaches } from './inside.ts';
+import { begin as powers, run as power, start as starts } from './powered.ts';
 import { between, pick } from './random.ts';
 import type { Boss, Fight, Growth, Mark, Run, Sim } from './state.ts';
 import { fromWater, inWater, past, rim, shockAt, thing, WALL } from './surroundings.ts';
@@ -31,6 +32,10 @@ const LEAVES = 0.5;
 const OPENS = 1.7;
 /** It takes a moment before the first turn, and between two stages. */
 const FIRST = 0.9, BETWEEN = 1.6;
+/** How long what's let go of a ride lies where it landed, in seconds. */
+const LANDS = 0.5;
+/** How hard a ride shoves the growth it hits. */
+const SHOVES = 160;
 /** How long it takes anybody to notice, in seconds. */
 const REACTS = 0.35;
 /** How far apart patches of live floor are, and how far from it. */
@@ -90,8 +95,9 @@ export function vigor(fight: Fight): number {
 export function settle(s: Sim): void {
 	const at = bossIn(s.content, s.run.beyond?.place, s.fight.room);
 	if (!at || at.still) return;
-	const boss: Boss = s.fight.boss = { kind: at.kind, x: at.x, y: at.y, wakes: null, id: null, stage: 0, turn: -1, since: 0, done: 0, taken: 0, doing: 'rests', left: FIRST, marks: [], leaving: 0, taught: false, alone: false }, { inside } = its(s, boss);
+	const boss: Boss = s.fight.boss = { kind: at.kind, x: at.x, y: at.y, wakes: null, id: null, stage: 0, turn: -1, since: 0, done: 0, taken: 0, doing: 'rests', left: FIRST, marks: [], leaving: 0, taught: false, alone: false }, { inside, powered } = its(s, boss);
 	if (inside) boss.within = within(inside);
+	if (powered) boss.power = powers(its(s, boss));
 }
 /** It wakes. Whatever else is alive in here goes into it. */
 export function stir(s: Sim): void {
@@ -124,7 +130,7 @@ export function leaves({ boss }: Fight, pushing: boolean, dt: number): boolean {
 export function loom(s: Sim, ready: boolean, overhead: boolean, dt: number): boolean {
 	const { fight } = s, { boss, player: p } = fight;
 	if (!boss) return false;
-	if (boss.wakes === null) { if (boss.within) peers(s, boss); if (ready && (overhead || apart(p, boss) < (its(s, boss).inside?.near ?? NEAR))) stir(s); return false; }
+	if (boss.wakes === null) { if (boss.within) peers(s, boss); if (ready && (overhead || apart(p, boss) < (its(s, boss).inside?.near ?? its(s, boss).powered?.wakes ?? NEAR))) stir(s); return false; }
 	if (boss.id === null) {
 		if (boss.within) looks(s, boss, its(s, boss).stages[0]!.turns, dt);
 		if ((boss.wakes -= dt) <= 0) { boss.id = spawn(s, boss.kind, boss.x, boss.y).id; say(s, { type: 'drink', x: boss.x, y: boss.y }); }
@@ -134,7 +140,7 @@ export function loom(s: Sim, ready: boolean, overhead: boolean, dt: number): boo
 	if (overhead) feed(s, boss);
 	doors(boss, dt);
 	if (!frozen(fight)) for (const m of boss.marks) land(s, boss, m, dt);
-	boss.marks = boss.marks.filter((m) => (m.do === 'strike' ? m.left > -LIES : m.do === 'fire' ? m.left > -m.burns : m.left > 0 || (m.x > 0 && m.x < fight.width)));
+	boss.marks = boss.marks.filter((m) => (m.do === 'strike' ? m.left > -LIES : m.do === 'fire' ? m.left > -m.burns : m.left > 0 || crossing(fight, m)));
 	return false;
 }
 /** One that's holding a room. If there were nests, it wakes as the last one goes, wherever she is. Returns whether she's rid of it, or there never was one. */
@@ -150,13 +156,14 @@ function feed(s: Sim, boss: Boss): void {
 
 /** One of its marks, a moment on. It hits her once: after that there's the usual grace. */
 function land(s: Sim, boss: Boss, m: Mark, dt: number): void {
-	const { fight } = s, p = fight.player, before = m.left, by = `${boss.kind}/${m.do}`;
+	const { fight } = s, p = fight.player, before = m.left, by = `${boss.kind}/${m.by ?? m.do}`;
 	m.left -= dt;
 	if (m.left > 0) return;
 	if (m.do === 'strike') {
 		if (before <= 0) return;
 		say(s, { type: 'land', x: m.x, y: m.y, size: m.reach });
 		if (Math.hypot(p.x - m.x, (p.y - m.y) / FLAT) < m.reach) hurt(s, m, by);
+		if (m.drops && crowd(s, fight.growth.filter((e) => e.id !== boss.id)) <= (m.most ?? Infinity)) bring(s, m.drops, m.x, m.y, { stun: LANDS });
 		shockAt(s, m.x, m.y);
 		return;
 	}
@@ -173,8 +180,14 @@ function land(s: Sim, boss: Boss, m: Mark, dt: number): void {
 	if (before > 0) say(s, { type: 'dash', x: m.x, y: m.y });
 	m.x += m.speed * dt;
 	if (inWater(s, m)) shockAt(s, m.x, m.y);
-	if (Math.abs(p.x - m.x) < FRONT && Math.abs(p.y - m.y) < m.deep / 2) hurt(s, m, by);
+	const under = (at: Spot, wide = 0) => { const behind = (m.x - at.x) * Math.sign(m.speed); return behind > -FRONT - wide && behind < FRONT + wide + (m.long ?? 0) && Math.abs(at.y - m.y) < m.deep / 2; };
+	if (under(p)) hurt(s, m, by);
+	if (m.harms) for (const e of [...fight.growth]) if (e.id !== boss.id && !m.hit!.includes(e.id) && !aloft(s, e) && under(e, s.content.enemies[e.kind]!.size)) { m.hit!.push(e.id); hit(s, e, m.harms, { place: true, pushX: Math.sign(m.speed) * SHOVES }); }
+	// It swings back the way it came.
+	if (m.returns && !crossing(fight, m)) Object.assign(m, { x: m.speed > 0 ? fight.width : 0, speed: -m.speed, left: m.returns, of: m.returns, returns: undefined, ...(m.hit && { hit: [] }) });
 }
+/** Whether any of it's still in the room. */
+const crossing = ({ width }: Fight, { x, speed, long = 0 }: Extract<Mark, { do: 'sweep' }>): boolean => (speed > 0 ? x - long < width : x + long > 0);
 
 /** Its turns. Growth does this when nothing has stunned it. `to` is where she is, or her bait. */
 export function turns(s: Sim, e: Growth, b: Its, dt: number, to: Spot): void {
@@ -183,6 +196,7 @@ export function turns(s: Sim, e: Growth, b: Its, dt: number, to: Spot): void {
 	const next = b.stages.findLastIndex(({ from }) => e.health <= e.full * from), stage = b.stages[Math.max(boss.stage, next)]!;
 	if (next > boss.stage) { boss.stage = next; return drink(s, boss, stage); }
 	if (boss.within) { hangs(s, boss, e, dt); looks(s, boss, stage.turns, dt); }
+	if (boss.power) return power(s, boss, stage, dt, (part, by) => { const n = boss.marks.length; begin(s, boss, part, to); for (const m of boss.marks.slice(n)) m.by = by; });
 	if (boss.doing !== 'turn') {
 		if ((boss.left -= dt) > 0) return;
 		if (boss.doing === 'drinks' && stage.picks) boss.owes = stage.picks;
@@ -214,16 +228,17 @@ function drink(s: Sim, boss: Boss, stage: Stage): void {
 	say(s, { type: 'drink', x: boss.x, y: boss.y });
 	if (says) say(s, { type: 'voice', says, x: boss.x, y: boss.y });
 	if (boss.within) { goIn(s, boss, body(fight)!); plan(s, boss, stage); }
+	if (boss.power) starts(s, boss, stage);
 }
 
 const DO: { [K in Attack['do']]: (s: Sim, boss: Boss, part: Extract<Attack, { do: K }>, to: Spot) => void } = {
-	strike(s, boss, { warns, reach, ahead = 0, on: place }, to) {
+	strike(s, boss, { warns, reach, ahead = 0, on: place, drops, most }, to) {
 		const { fight } = s, p = fight.player, on = p.still > 0 || to.x !== p.x || to.y !== p.y ? 0 : ahead * SPEED.walk, at = place ? { x: boss.x + place[0] * onward(fight, boss), y: fight.top + place[1] } : { x: to.x + p.dx * on, y: to.y + p.dy * on * SPEED.deep }, x = clamp(at.x, WALL, fight.width - WALL);
-		boss.marks.push({ do: 'strike', x, y: clamp(at.y, fight.top + 4, fight.bottom), reach, left: warns, of: warns, ...(boss.within && { from: reaches(s, boss, x, warns) }) });
+		boss.marks.push({ do: 'strike', x, y: clamp(at.y, fight.top + 4, fight.bottom), reach, left: warns, of: warns, ...(drops && { drops, most }), ...(boss.within && { from: reaches(s, boss, x, warns) }) });
 	},
-	sweep({ fight }, boss, { warns, deep, speed, back, down }, to) {
+	sweep({ fight }, boss, { warns, deep, speed, back, down, returns, long, harms }, to) {
 		const right = to.x < fight.width / 2 !== !!back;
-		boss.marks.push({ do: 'sweep', x: right ? fight.width : 0, y: clamp(down === undefined ? to.y : fight.top + down, fight.top + deep / 2, fight.bottom - deep / 2), deep, speed: right ? -speed : speed, left: warns, of: warns });
+		boss.marks.push({ do: 'sweep', x: right ? fight.width : 0, y: clamp(down === undefined ? to.y : fight.top + down, fight.top + deep / 2, fight.bottom - deep / 2), deep, speed: right ? -speed : speed, left: warns, of: warns, ...(returns && { returns }), ...(long && { long }), ...(harms && { harms, hit: [] }) });
 	},
 	lean(s, boss, part) {
 		const { x, y } = lean(s, boss, part);

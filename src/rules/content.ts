@@ -153,7 +153,7 @@ export type Behavior =
 	/** Hangs out of reach. Once she's been still for `still` seconds it drops something on her, comes down for it, stays `down` seconds and climbs back. After `patience` seconds it drops it anyway. */
 	| { do: 'hang'; speed: number; still: number; windup: number; reach: number; damage: number; climbs: number; down: number; rest: number; patience: number }
 	/** The big one at the end of a place, named in the place's file, or holding a room, named in the room's. It takes `wakes` seconds to get up, and `says` is what the voice has to say about it by then. When a train goes over it reaches up for the current for `feeds` seconds and does nothing else. */
-	| { do: 'boss'; wakes: number; feeds?: number; says?: string; stages: Stage[]; inside?: Inside; leaves?: Leaves };
+	| { do: 'boss'; wakes: number; feeds?: number; says?: string; stages: Stage[]; inside?: Inside; leaves?: Leaves; powered?: Powered };
 
 /** What a boss is inside of, when it isn't rooted: a train standing at the platform, say. Its eyes go from window to window, and it can only be hit while it leans out of a door. Its room's `lair` is the middle of it, and how far out onto the floor it leans. */
 export interface Inside {
@@ -169,10 +169,22 @@ export interface Inside {
 /** What happens once one that was inside something is dead, each so many seconds after: the lights come on, a chime goes and the voice `says` something, the doors shut, and it goes. By `gone` it's out of sight, and the room's hers. */
 export interface Leaves { lights: number; chime: number; says: string; shuts: number; goes: number; gone: number }
 
+/** What feeds a boss that's behind mirrors: the rides round its room. They open once every one that's running has been stopped, and that's the only time it can be hit. */
+export interface Powered {
+	/** Where each ride's switch is in the room, how near she has to stand and for how many seconds, how many the ride then stays off for, and how many the mirrors are open. */
+	switches: Record<string, [x: number, y: number]>; near: number; needs: number; stays: number; opens: number;
+	/** How near she can come before it wakes. */
+	wakes: number;
+	/** What a ride sounds like when it starts and when it's stopped, and the mirrors when they open and shut, from content/sounds/. */
+	sounds?: { starts?: string; stops?: string; opens?: string; shuts?: string };
+}
+
 /** How a boss fights once its health is down to `from`, out of 1. It never takes the same turn twice running. */
 export interface Stage {
 	from: number;
 	turns: Attack[][];
+	/** In place of those, for one that's fed by rides: the ones that are running, what each does, how many seconds in it starts and how many from one turn to the next. */
+	runs?: { ride: string; first: number; every: number; turns: Attack[][] }[];
 	/** Seconds between two turns. After every `tires` of them it slumps instead, for longer. */
 	rest: number; tires: number; slumps: number;
 	/** As it starts: how dark the room gets, how many cells fall out of it, and what the voice has to say. */
@@ -184,10 +196,10 @@ export interface Stage {
 }
 /** Part of a boss's turn. `at` is how many seconds into the turn it starts, and `warns` how long she then has to get out of the way. */
 export type Attack =
-	/** An arm comes down where she is, or on her bait. With `ahead` it's where she'd be in that many seconds, so she has to stop or turn round. With `on` it goes for a place and not for her: this far along from the boss, toward the far end of the room, and this far down the floor. Any water it lands in goes live. */
-	| { do: 'strike'; at: number; warns: number; reach: number; ahead?: number; on?: [along: number, down: number] }
-	/** Current runs along the floor from one end to the other, in a band as deep as this and level with her. It comes from the end she's farther from, or with `back` from the other one. With `down` its middle is that far down the floor, wherever she is. Water it crosses goes live. */
-	| { do: 'sweep'; at: number; warns: number; deep: number; speed: number; back?: boolean; down?: number }
+	/** An arm comes down where she is, or on her bait. With `ahead` it's where she'd be in that many seconds, so she has to stop or turn round. With `on` it goes for a place and not for her: this far along from the boss, toward the far end of the room, and this far down the floor. Any water it lands in goes live. With `drops`, what lands is growth of that kind, and it stays, as long as there's no more than `most` about already. */
+	| { do: 'strike'; at: number; warns: number; reach: number; ahead?: number; on?: [along: number, down: number]; drops?: string; most?: number }
+	/** Current runs along the floor from one end to the other, in a band as deep as this and level with her. It comes from the end she's farther from, or with `back` from the other one. With `down` its middle is that far down the floor, wherever she is. Water it crosses goes live. With `returns` it comes back the way it went, this many seconds after it's gone. With `long` there's this much of it behind the front, and that hits as well. `harms` is what it does to growth. */
+	| { do: 'sweep'; at: number; warns: number; deep: number; speed: number; back?: boolean; down?: number; returns?: number; long?: number; harms?: number }
 	/** The dry floor catches fire and burns for this long, so water's the only place to be. The `first` in a fight can have a longer warning. That one's on its own, whatever else is in its turn. */
 	| { do: 'fire'; at: number; warns: number; burns: number; first?: number }
 	/** All the water goes live. */
@@ -493,7 +505,7 @@ export interface Barrier {
 	door?: string;
 }
 /** `to` is a room of the same place, and without it nobody has built what's there yet. With `barred`, it can't be opened from this side. */
-export interface Door { to?: string; by?: string; barred?: boolean }
+export interface Door { to?: string; by?: string; barred?: boolean; /** It's only there once whatever's at the end of this place is dead. */ won?: boolean }
 /** What a place is made from, if it wasn't laid out by hand. How many rooms are on this side of the water, how many it takes to get to the end past it, and how many lead nowhere. Then what's in the way: at the water, on the short cut back from the end, and on the door that stays shut. */
 export interface Recipe { seed: string; theme: string; dry: number; path: number; spurs: number; water: string; shortcut: string; locked: string }
 /** A place off a station, by the station's id. It was laid out by hand, or made once from its recipe by `npm run beyond`, and it's the same for everybody from then on. */

@@ -1,7 +1,27 @@
 {
 	"door": "midway-gate",
-	"goes": { "in": "Out to the midway", "out": "To the platform" },
+	"goes": {
+		"in": "Out to the midway",
+		"out": "To the platform"
+	},
 	"lights": true,
 	"in": "midway",
-	"rooms": { "midway": {} }
+	"rooms": {
+		"midway": {
+			"right": {
+				"to": "last-stop"
+			}
+		},
+		"last-stop": {
+			"left": {
+				"to": "midway"
+			}
+		}
+	},
+	"boss": "last-stop",
+	"pays": {
+		"powers": 2,
+		"finds": 3,
+		"skips": 1
+	}
 }

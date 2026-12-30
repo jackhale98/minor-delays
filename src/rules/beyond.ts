@@ -34,7 +34,10 @@ export const placeOf = ({ content, run }: Pick<Sim, 'content' | 'run'>): Beyond 
 /** Whether the tool that was in a place is hers, and so it has turned. While it's still happening, it hasn't. */
 export const turned = ({ content, run }: Pick<Sim, 'content' | 'run'>): boolean => !!placeOf({ content, run })?.turns && run.fight?.turning === undefined && Object.entries(content.tools).some(([id, { from }]) => from === run.beyond!.place && run.tools.includes(id));
 /** The ways out of one of its rooms, as things are. */
-export const waysFrom = (s: Pick<Sim, 'content' | 'run'>, room: string): Partial<Record<Way, Door>> => { const place = placeOf(s); return (turned(s) ? place!.turns!.rooms[room] : undefined) ?? place?.rooms[room] ?? {}; };
+export const waysFrom = (s: Pick<Sim, 'content' | 'run'>, room: string): Partial<Record<Way, Door>> => {
+	const place = placeOf(s), all = (turned(s) ? place!.turns!.rooms[room] : undefined) ?? place?.rooms[room] ?? {};
+	return Object.values(all).some((d) => d.won) && !beaten(s.content, s.run) ? Object.fromEntries(Object.entries(all).filter(([, d]) => !d.won)) : all;
+};
 export const doors = (s: Sim): [Way, Door][] => (s.fight.lights === 'off' ? [] : Object.entries(waysFrom(s, s.fight.room)) as [Way, Door][]);
 const barrier = (s: Sim, door: Door): Barrier | undefined => (door.by ? s.content.barriers[door.by] : undefined);
 /** What a door is called in a save: the same from both sides. */
@@ -187,7 +190,7 @@ export function explore(s: Sim, input: Input, dt: number): void {
 	pickUp(s);
 	// A train shakes the whole room. With the lights on there's nothing left in it to wake.
 	if (input.overhead && !fight.lights) { say(s, { type: 'overhead', x: p.x, y: p.y }); for (const e of asleep()) wake(s, e); }
-	const quiet = !!fight.lights || room.quiet || (burnt(run) && room.fits === 'end');
+	const quiet = !!fight.lights || room.quiet || (room.fits === 'end' && (burnt(run) || !room.nests));
 	if (!quiet && (fight.nextWave -= dt) < 0) {
 		fight.nextWave = every;
 		const some = asleep();
@@ -202,7 +205,7 @@ export function explore(s: Sim, input: Input, dt: number): void {
 		stir(s);
 	}
 	if (rushed(fight)) { delete fight.rush; run.opened.push(here.place); return clear(s); }
-	if (loom(s, quiet, !!input.overhead, dt)) { run.opened.push(bossMark(here.place, fight.boss!.kind)); return clear(s); }
+	if (loom(s, quiet, !!input.overhead, dt)) { run.opened.push(...(burnt(run) ? [] : [here.place]), bossMark(here.place, fight.boss!.kind)); return clear(s); }
 	// That can be the end of her, and then she isn't going anywhere.
 	if (fight.over) return;
 	const x = p.dashing > 0 ? p.dx : input.x, y = p.dashing > 0 ? p.dy : input.y, half = DOOR.half;

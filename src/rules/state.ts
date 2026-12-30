@@ -99,6 +99,17 @@ export interface Boss {
 	owes?: number;
 	/** For one that's inside something: where in there it is, and once it's dead, for how many seconds it has been. */
 	within?: Within; gone?: number;
+	/** For one that's fed by rides: how those are doing. */
+	power?: Power;
+}
+/** The rides that feed one, and how each is doing. */
+export interface Power { rides: Ride[] }
+export interface Ride {
+	id: string;
+	/** How far over its switch is, out of 1, and seconds until it starts up again, once it's been stopped. */
+	pulled: number; off: number;
+	/** Which turn it's taking, how many seconds into it, and how many parts of it have started. It's less than nothing until the first. */
+	turn: number; since: number; done: number;
 }
 /** Where one that's inside something is, and what it's about to do. */
 export interface Within {
@@ -112,7 +123,7 @@ export interface Within {
 	ajar: { x: number; left: number }[];
 }
 /** Where one of its attacks is about to land, or is landing. `left` is the seconds until it does, and `of` what that was to begin with. */
-export type Mark = { x: number; y: number; left: number; of: number } & ({ do: 'strike'; reach: number; /** The door the arm comes out of, for one that's inside something. */ from?: number } | { do: 'sweep'; /** `x` is how far it's got. */ deep: number; speed: number } | { do: 'fire'; /** The whole floor, wherever it's dry. */ burns: number });
+export type Mark = { x: number; y: number; left: number; of: number; /** The ride that's doing it, if one is. */ by?: string } & ({ do: 'strike'; reach: number; /** The door the arm comes out of, for one that's inside something. */ from?: number; drops?: string; most?: number } | { do: 'sweep'; /** `x` is how far it's got. */ deep: number; speed: number; long?: number; harms?: number; /** The growth it's hit already. */ hit?: number[]; /** It has still to come back, this many seconds after it's gone. */ returns?: number } | { do: 'fire'; /** The whole floor, wherever it's dry. */ burns: number });
 
 export interface ThingHere {
 	id: number; kind: string;

@@ -1,7 +1,7 @@
 import { carries } from '../rules/key.ts';
 import { byWay, locks } from '../rules/parts/locks.ts';
 import type { Growth, Input, Sim } from '../rules/state.ts';
-import { body, FLAT, walk } from '../rules/boss.ts';
+import { body, FLAT, keepOff, walk } from '../rules/boss.ts';
 import { atPlatform, DASH, dashes, SPEED } from '../rules/fight.ts';
 import { aloft, guarded } from '../rules/habits.ts';
 import { clamp, gift } from '../rules/hits.ts';
@@ -88,7 +88,7 @@ export class Bot {
 		const middle = (Math.max(f.top, ...f.things.flatMap((t) => (t.box && !content.things[t.kind]!.over ? [t.box[3]] : []))) + f.bottom) / 2;
 		let x = 0, y = 0;
 		// Somewhere she'd do well to stay, and whether she's there. Nothing that walks comes in after her, so she needn't step out of its way.
-		const help = this.uses ? helps({ content, run, fight: f }) : [], stay = help.find((h) => h.about), kept = !!stay && apart(stay, p) < 2;
+		const help = helps({ content, run, fight: f }).filter((h) => this.uses || h.must), stay = help.find((h) => h.about), kept = !!stay && apart(stay, p) < 2;
 		const flee = (from: { x: number; y: number }, by: number) => { const d = apart(from, p) || 1; x += (p.x - from.x) / d * by; y += (p.y - from.y) / d * by; };
 		const sidestep = (o: { x: number; y: number }, vx: number, vy: number, by: number) => { const side = Math.sign((p.x - o.x) * vy - (p.y - o.y) * vx) || 1; x += vy * side * by; y -= vx * side * by; };
 		let dropping = false, across = false, past: { x: number; y: number } | null = null;
@@ -106,6 +106,9 @@ export class Bot {
 			if (fed) { const line = { x: e.x, y: e.y, tipX: fed.x, tipY: fed.y }; if (nearLine(p, line) < 34) past ??= { x: (e.x + fed.x) / 2, y: (e.y + fed.y) / 2 }; }
 		}
 		// Off what's marked, the shortest way there is. A sweep that's too close to walk away from is one to dash through.
+		// As far up as she can get here, with what's in the way.
+		const highest = { x: p.x, y: f.top }, busy = this.skill >= 1 && help.some((h) => h.must && apart(h, p) < 10);
+		keepOff({ content, fight: f }, highest);
 		for (const m of f.boss?.marks ?? []) {
 			// It takes a moment to notice.
 			if (m.of - m.left < (this.skill >= 1 ? 0.25 : 0.45)) continue;
@@ -115,10 +118,12 @@ export class Bot {
 				if (pool && fromWater({ content, fight: f }, p) > -4) { const d = apart(pool, p) || 1; x += (pool.x - p.x) / d * 400; y += (pool.y - p.y) / d * 400; dropping = true; }
 				continue;
 			}
-			const dx = p.x - m.x, dy = p.y - m.y, up = m.do === 'sweep' ? dy < 0 ? p.y - f.top > m.deep / 2 + 8 : f.bottom - p.y < m.deep / 2 + 8 - dy : false;
-			if (m.do === 'strike' ? m.left > 0 && Math.hypot(dx, dy / FLAT) < m.reach + 5 : Math.abs(dy) < m.deep / 2 + 4 && (m.speed > 0 ? dx > -10 : dx < 10)) {
+			const dx = p.x - m.x, dy = p.y - m.y, up = m.do === 'sweep' ? dy < 0 ? m.y - m.deep / 2 - 4 > highest.y : f.bottom - p.y < m.deep / 2 + 8 - dy : false;
+			if (m.do === 'strike' ? m.left > 0 && Math.hypot(dx, dy / FLAT) < m.reach + 5 : Math.abs(dy) < m.deep / 2 + 4 && (!!m.returns || dx * Math.sign(m.speed) > -10 - (m.long ?? 0))) {
+				// Somebody practiced finishes what she's doing first, if there's still time to get out from under it.
+				if (busy && m.left > ((m.do === 'strike' ? m.reach + 5 - Math.hypot(dx, dy / FLAT) : m.deep / 2 + 4 + (up ? dy : -dy)) / (SPEED.walk * SPEED.deep)) + SPARE / 2) continue;
 				dropping = true;
-				if (m.do === 'strike') { flee(m, 120); y += (dy < 0 ? -1 : 1) * 60; } else { y += (up ? -1 : 1) * 160; if (m.left <= 0 && Math.abs(dx) < 34) across = true; }
+				if (m.do === 'strike') { flee(m, 120); y += (dy < 0 ? -1 : 1) * 60; } else { y += (up ? -1 : 1) * 160; if (m.left <= 0 && !m.long && Math.abs(dx) < 34) across = true; }
 			}
 		}
 		for (const o of f.spits) if (apart(o, p) < 40) sidestep(o, o.vx, o.vy, 0.9);

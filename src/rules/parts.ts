@@ -19,6 +19,7 @@ import * as poses from './parts/poses.ts';
 import * as queues from './parts/queues.ts';
 import * as shines from './parts/shines.ts';
 import * as sits from './parts/sits.ts';
+import { helps as switches } from './powered.ts';
 import type { Fight, Growth, Sim } from './state.ts';
 
 // What a room does of its own accord, whoever's in it. Its file lists the parts in `does`, and so can a stretch of line in places.json for
@@ -26,8 +27,8 @@ import type { Fight, Growth, Sim } from './state.ts';
 // Whatever a part does to her it does to the growth, unless it spares one of them.
 
 type At = { x: number; y: number };
-/** A good place for her, and the seconds until it's too late to get there. With `about`, anywhere round there does just as well, and this is the nearest of it. With `dash` it's as far as a dash goes, and the dash is what does it. */
-export interface Help extends At { left: number; about?: true; dash?: true }
+/** A good place for her, and the seconds until it's too late to get there. With `about`, anywhere round there does just as well, and this is the nearest of it. With `dash` it's as far as a dash goes, and the dash is what does it. With `must` there's no winning without it. */
+export interface Help extends At { left: number; about?: true; dash?: true; must?: true }
 /** When something that comes and goes does: how many seconds in it starts, and how long from one to the next. `warns` is how long she has once she's been told, and `says` what the train says then. */
 export interface Beat { first: number; every: number; warns: number; says?: string; /** On a ride, only this much of the usual lot comes up in the car, because more gets in some other way. */ inside?: number; sounds?: Noises }
 /** The sounds it makes, from content/sounds/: when she's told of it, when it happens, and when it's over. */
@@ -134,7 +135,7 @@ export const bracing = ({ does }: Fight): boolean => does.some((h) => told(h) &&
 /** Everything that's about to happen to her at a spot, or is happening: the seconds until it does, and whether standing still is enough. */
 export const soon = (s: Sim, at: At): { left: number; still: boolean }[] => s.fight.does.flatMap((h) => { const { spares, jolts } = rules(h.part), left = h.now && !spares ? rules(h.part).soon(s, h, at) : Infinity; return left < Infinity ? [{ left, still: !!jolts }] : []; });
 /** Everywhere she'd do well to be, if she got there in time. */
-export const helps = (s: Sim): Help[] => s.fight.does.flatMap((h) => (h.now && rules(h.part).helps?.(s, h)) || []);
+export const helps = (s: Sim): Help[] => [...switches(s), ...s.fight.does.flatMap((h) => (h.now && rules(h.part).helps?.(s, h)) || [])];
 
 /** Where growth is off to because of what the room does. */
 export const wants = (s: Sim, e: Growth): At | null => { for (const h of s.fight.does) { const to = rules(h.part).wants?.(s, h, e); if (to) return to; } return null; };
