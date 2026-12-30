@@ -53,7 +53,7 @@ export function wrong(c: FightContent, part: Opens, r: Room | null): string[] {
 }
 
 /** Whether they're all shut because there's nothing left to come up, or not yet. Below a station that's once there's nothing left to burn in the room, so she's never kept from going on. */
-export const rests = (fight: Fight): boolean => (fight.kind === 'beyond' && !fight.nests) || fight.over === 'lit' || fight.over === 'steady' || fight.lights === 'on' || fight.kind === 'home' || fight.kind === 'stop' || fight.calm || !!fight.back;
+export const rests = (fight: Fight): boolean => (fight.kind === 'beyond' && !fight.nests) || fight.over === 'lit' || fight.over === 'steady' || fight.lights === 'on' || fight.kind === 'home' || fight.kind === 'stop' || fight.kind === 'passage' || fight.calm || !!fight.back;
 /** Seconds until one of them opens, for as long as the wall shows it. */
 export const due = ({ part, now }: Doing, i: number): number => { const n = now.next.indexOf(i); return n < 0 ? Infinity : now.left + n * part.every; };
 /** She's in no danger from one, only from what comes out of it. */
