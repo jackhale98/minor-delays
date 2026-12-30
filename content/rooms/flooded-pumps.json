@@ -25,7 +25,7 @@
     { "x": 186, "y": 88 }
   ],
   "things": [
-    { "thing": "hose-cabinet", "x": 408, "y": 67 },
+    { "thing": "washer-bay", "x": 408, "y": 67 },
     { "thing": "pump", "x": 150, "y": 112 },
     { "thing": "pump", "x": 222, "y": 112 },
     { "thing": "pump", "x": 294, "y": 112 },

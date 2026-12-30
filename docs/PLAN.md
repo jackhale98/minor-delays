@@ -38,7 +38,7 @@ December 30, 2026. The site opens on the front page, and Play starts the real ga
 - A [switchboard](#the-switchboard) to play while you wait, with the real trains and their numbers.
 - Motor, the music. It follows the real trains.
 - Fare cards, zone tickets and skips to find. Fare cards buy the coil and nine improvements at the workbench, and the bigger pieces of home. Tickets buy seven things at the fare machine.
-- Two places to explore. One is eight rooms under Aquarium. Rubber boots get you through the deep water. The fire hose is in a cabinet in the pump room, and the first boss, Standing Water, is at the end.
+- Two places to explore. One is eight rooms under Aquarium. Rubber boots get you through the deep water. The pressure washer is parked in the pump room, and the first boss, Standing Water, is at the end.
 - The other is five rooms of the lost park at Wood Island, down the stairs at the end of the platform once it's lit. The boots are in the groundskeeper's shed. Once they're on, the only way out is through live water and past two nests.
 
 **This is in the game, behind the padlocked gate by the tent:** the Orange Line. The crew key from Orient Heights opens it. Its room at home and the boss that has it, all 20 stations on live trains, its shuttle buses, and the map and switchboard for it. Eight kinds of its cars have turned into somewhere: a train set, the movies, a supermarket, a waiting room, an office, a department store, a pinball table and a game show. Four stops have fights of their own: the pushcarts up at the market at Haymarket, an old coach being hauled across Causeway Street at North Station, what comes off the highway at Community College, and the test train at Sullivan Square. The owner hasn't played any of those yet. Until she has the key, nothing in the game says the line can be ridden. The test map goes straight there. The owner has said yes to the boss, the room, the map and the stations, which share a plain set for now. What each stop will do is [in this plan](#what-youd-recognize-at-each-orange-line-station).
@@ -278,9 +278,9 @@ The owner's idea, to try: **the train home is a real one, and you wait for it.**
 | Spare cable, for the coil | $4 | The trail is 50% longer |
 | Bare patches, for the coil | $7 | Growth that steps on the trail is stunned |
 | Recloser, for the coil | $11 | The trail goes off again, half as hard |
-| Quick coupler, for the hose | $4 | A dash builds 75% of the pressure, up from 30% |
-| Brass nozzle, for the hose | $7 | Growth shoved into something takes 4 more damage |
-| Booster pump, for the hose | $11 | The jet lasts 50% longer |
+| Quick coupler, for the washer | $4 | A dash builds 75% of the pressure, up from 30% |
+| Brass nozzle, for the washer | $7 | Growth shoved into something takes 4 more damage |
+| Booster pump, for the washer | $11 | The jet lasts 50% longer |
 
 | At the fare machine | Tickets | What it does |
 | --- | --- | --- |
@@ -294,7 +294,7 @@ The owner's idea, to try: **the train home is a real one, and you wait for it.**
 
 - **A price asks for a zone or higher,** and takes the lowest tickets that will do. The card shows which before you press.
 - **It wants 11 tickets in all, and never one from past zone 6,** so the high ones are left for Commuter Rail.
-- **An improvement belongs to one weapon** and only counts with that one in hand. The hose's aren't on the bench until she's found it.
+- **An improvement belongs to one weapon** and only counts with that one in hand. The washer's aren't on the bench until she's found it.
 - **Whoever had State lit before anything was sold keeps the coil.** They've been using it.
 - **A camp carries on with what she owns now,** not what she owned when it was made. What she owns is written down in one place, so a camp can't disagree with it, and a camp from before anything was sold still wakes. It rarely matters, because there's nothing to buy until the trip's over.
 
@@ -815,13 +815,13 @@ The owner wants the outsides of the trains to be more charming and interesting t
 
 **Not every car is a fight.** Some have survivors with a kettle on, a locked toolbox, or a choice with a cost. About one in five feels right to start with.
 
-**Each weapon must change what moving and stopping mean.** The rivet gun loads as you move and fires when you stop. The third-rail coil lays a trail and sets it off when you stop. The fire hose builds pressure as you move and sprays when you stop.
+**Each weapon must change what moving and stopping mean.** The rivet gun loads as you move and fires when you stop. The third-rail coil lays a trail and sets it off when you stop. The pressure washer builds pressure as you move and sprays when you stop.
 
 **After those two, weapons are found, not bought,** like the tools. Fare cards pay for what makes them better. The owner agreed to these. The guitar came with the plan for the stations, and how it plays is only *suggested*:
 
 | Weapon | Where it is | What gets you to it | Moving and stopping |
 | --- | --- | --- | --- |
-| Fire hose | Aquarium, Blue | Rubber boots | Moving builds the pressure. Stop and it pushes everything back and soaks it, so shocks hurt more |
+| Pressure washer | Aquarium, Blue | Rubber boots | Moving builds the pressure. Stop and it pushes everything back and soaks it, so shocks hurt more |
 | Track detonators | The sheds at Orient Heights, Blue | Switch iron | You drop them as you walk. They go off under whatever steps on one |
 | Track hammer | The repair shop at Wellington, Orange | Crew key, pry bar | Slams down where a dash ends, so you choose where to stop before you set off |
 | Bowling ball | The bowling alley that was under South Station, Red | Pry bar | Stop and it goes on rolling the way you were going. Then you have to go and get it |
@@ -832,7 +832,7 @@ The owner wants the outsides of the trains to be more charming and interesting t
 | Foghorn | Buzzards Bay, Commuter Rail | Hook and line, jumper cables | The farther you've walked, the louder it is. It knocks everything flat and uses no electricity, so growth isn't drawn to it |
 | Anchor | Number 278 at Hingham, a ferry dock | Switch iron, jumper cables | Stop and it drops. Nothing can shove you, and the deck can't slide you |
 
-**The fire hose is built.** Hers goes in the cabinet when she takes it, and she can swap back there. Whichever she comes home with, the other's on the rack. Taking it starts the pumps: growth comes out of the pipes, and the pressure never runs out while she's in that room, so that's where she learns it. The jet lasts 1.5 seconds and most of what it does is what it throws growth into. It opens no doors, but it clears whatever's grown over one at once, and it doesn't put out Standing Water's fire.
+**The pressure washer is built.** It rolls along behind her on a short hose, and its wheels drive the pump. You can see how much water there is in its tank. It's only a drawing: it can't be bumped into or hurt, it stays out of her way, and it's never on top of growth, a warning on the floor or something to pick up. It was a fire hose to begin with, so in saves and files it's still `fire-hose`. Hers goes in its bay in the pump room when she takes it, and she can swap back there. Whichever she comes home with, the other's on the rack. Taking it starts the pumps: growth comes out of the pipes, and the pressure never runs out while she's in that room, so that's where she learns it. The jet lasts 1.5 seconds and most of what it does is what it throws growth into. It opens no doors, but it clears whatever's grown over one at once, and it doesn't put out Standing Water's fire.
 
 Most of them answer the question their line asks, as in the table under [Surroundings](#surroundings). Every one of them has to be worth taking on the other lines too.
 

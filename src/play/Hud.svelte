@@ -11,7 +11,7 @@
 	const pads = $derived(game.safe ? [...use, dash] : [
 		...use,
 		{ button: 'bait', name: 'Bait', wait: game.waits.bait } as const,
-		{ button: 'special', name: game.content.weapons[game.save.weapon]!.special.name, wait: game.waits.special } as const,
+		{ button: 'special', name: game.content.weapons[game.looking?.weapon || game.save.weapon]!.special.name, wait: game.waits.special } as const,
 		dash
 	]);
 	/** What she's got for clearing the train that's in, once for both cars if it's the same. */

@@ -1,6 +1,6 @@
-# Fire hose: a brass nozzle, wide where it's joined and narrow at the tip, with the end of the hose still in it.
+# The pressure washer's nozzle: brass, wide where it's joined and narrow at the tip, with the end of the hose still in it.
 # The pin is the grip, which goes in her back hand. The muzzle is the tip, where the water comes out. The rest of the hose is drawn
-# as it goes, from her hands down to the floor and along behind her.
+# as it goes, from her hand to the washer, which is art/tools/washer.txt.
 # down: carried low at her hip, pointing behind her. back: trailing in a dash or a fall.
 # dropped: lying on the floor. raise: halfway to aiming. level: aimed. kick: the moment it fires.
 

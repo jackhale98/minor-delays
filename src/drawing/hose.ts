@@ -3,14 +3,15 @@ import type { WeaponPart } from '../rules/content.ts';
 import { pressure, reaches, spraying } from '../rules/hose.ts';
 import type { Growth, Happened, Sim } from '../rules/state.ts';
 import { block, type Canvas, line, oval, ring } from './paint.ts';
+import { Washer } from './washer.ts';
 
-// A fire hose, and what comes out of it. A length of it trails behind her on the floor, joined to nothing. It's flat until there's water in
-// it, fat once there's plenty, and then it leaks at the joints. The rules only know how much there is and which way it's pointed.
+// A short hose from her hand to the pressure washer she pulls along, and what comes out of the nozzle. It's fat when there's plenty of water
+// in it. The rules only know how much there is and which way it's pointed.
 
-/** How many lengths the hose is in, how long each is, and which of them have a joint. */
-const HOSE = { many: 17, each: 5, joint: 5 };
-/** How wide it is with nothing in it, and how much wider with all it'll hold. How high up her it starts, and how far behind. */
-const WIDE = { flat: 2, more: 3 }, HELD = { up: 9, back: 5 };
+/** How many lengths the hose is in and how long each is. How much more of it is out than there has to be: the rest's wound up in the washer, or there'd be loops of it round her feet. */
+const HOSE = { many: 7, each: 5, slack: 1.12 };
+/** How wide it is with nothing in it, and how much wider with all it'll hold. How much it hangs down when it's slack. How high up her it starts if there's no hand on it. */
+const WIDE = { flat: 1, more: 2 }, HANGS = 26, HELD = 9;
 /** How wide the jet is where it leaves the nozzle, and how much wider at the end. How high above the floor it lands. */
 const JET = { near: 5, far: 7, lands: 7 };
 /** How fast the water in it goes by, and how many bits fly off the end each time it's drawn. */
@@ -33,6 +34,8 @@ export class Hose {
 	#bursts: { x: number; y: number; reach: number; age: number }[] = [];
 	/** Where the jet came out and where it ended when it was last drawn. */
 	#jet: { from: At; to: At; angle: number } | null = null;
+	/** What's on the other end of it, if that's what she has. */
+	washer: Washer | null = null;
 	constructor(private g: Canvas, private palette: Palette, private calm: boolean) {}
 
 	happen(h: Happened, s: Sim, tip: () => At | null): void {
@@ -43,7 +46,7 @@ export class Hose {
 	}
 	#fly({ x, y }: At, way: number, fast: number, up: number): void { if (this.#drops.length < MOST) this.#drops.push({ x, y, vx: Math.cos(way) * fast, vy: Math.sin(way) * fast * 0.6, up, left: 0.25 + Math.random() * 0.25, big: Math.random() < 0.4, white: Math.random() < 0.4 }); }
 
-	step(s: Sim, dt: number, tip: () => At | null): void {
+	step(s: Sim, dt: number, tip: () => At | null, /** Where her hand is on it, from the spot she stands on. */ grip: () => At | null): void {
 		const { fight } = s, p = fight.player, part = jetOf(s);
 		for (const d of this.#drops) { d.x += d.vx * dt; d.y += d.vy * dt; d.vx *= 0.94; d.vy *= 0.94; d.up = Math.max(0, d.up - 34 * dt); d.left -= dt; }
 		this.#drops = this.#drops.filter((d) => d.left > 0);
@@ -52,8 +55,9 @@ export class Hose {
 		for (const d of this.#dribs) { d.age += dt; if (d.age >= DRIB.lasts) for (let i = 0; i < 4; i++) this.#fly(d.to, Math.random() * Math.PI * 2, 40, 3); }
 		this.#dribs = this.#dribs.filter((d) => d.age < DRIB.lasts);
 		this.#jet = null;
-		if (!part) { this.#line = []; return; }
-		this.#drag({ x: p.x - p.face * HELD.back, y: p.y });
+		if (!part) { this.#line = []; this.washer = null; return; }
+		this.washer ??= new Washer();
+		this.#tow(s, this.washer, { x: p.x + (grip()?.x ?? 0), y: p.y - 1 }, dt);
 		if (!spraying(fight)) return;
 		const { angle } = p.jet!, far = reaches(s, p, angle, part.range), from = tip() ?? { x: p.x, y: p.y - 14 }, to = { x: p.x + Math.cos(angle) * far, y: p.y + Math.sin(angle) * far };
 		this.#jet = { from, to, angle };
@@ -61,44 +65,39 @@ export class Hose {
 		if (!this.calm || Math.random() < 0.3) for (let i = 0; i < FLIES; i++) this.#fly({ x: to.x, y: to.y }, angle + Math.PI + (Math.random() - 0.5) * 3.6, 40 + Math.random() * 110, 3 + Math.random() * 12);
 		for (const e of fight.growth) if (e.soaked === part.soaks && Math.random() < 0.35) this.#fly({ x: e.x, y: e.y }, angle + (Math.random() - 0.5) * 2.6, 60 + Math.random() * 80, 4 + Math.random() * 10);
 	}
-	/** Each length goes where the one in front pulls it. */
-	#drag(to: At): void {
-		const all = this.#line, first = all[0];
-		if (!first || Math.hypot(first.x - to.x, first.y - to.y) > 60) { this.#line = Array.from({ length: HOSE.many }, (_, i) => ({ x: to.x + Math.sin(i * 1.3) * Math.min(i, 7), y: to.y + (i % 4) - 1 })); return; }
-		Object.assign(first, to);
-		for (let i = 1; i < all.length; i++) {
-			const a = all[i - 1]!, b = all[i]!, dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
-			if (d > HOSE.each) { b.x = a.x + dx / d * HOSE.each; b.y = a.y + dy / d * HOSE.each; }
+	/** The washer goes where the hose pulls it, and each length of the hose goes where the ones beside it do. Both its ends are held. */
+	#tow(s: Sim, washer: Washer, hand: At, dt: number): void {
+		const { many, each: long, slack } = HOSE, all = this.#line, last = many - 1;
+		washer.step(s, long * last, dt);
+		const { nose } = washer, each = Math.max(2, Math.hypot(nose.x - hand.x, nose.y - hand.y) / last * slack);
+		if (!all[0] || Math.hypot(all[0].x - hand.x, all[0].y - hand.y) > 60) { this.#line = Array.from({ length: many }, (_, i) => ({ x: hand.x + (nose.x - hand.x) * i / last, y: hand.y + (nose.y - hand.y) * i / last })); return; }
+		const pulls = (a: At, b: At) => { const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy); if (d > each) { b.x = a.x + dx / d * each; b.y = a.y + dy / d * each; } };
+		for (let k = 0; k < 4; k++) {
+			Object.assign(all[last]!, nose);
+			for (let i = last; i > 0; i--) pulls(all[i]!, all[i - 1]!);
+			Object.assign(all[0], hand);
+			for (let i = 1; i <= last; i++) pulls(all[i - 1]!, all[i]!);
 		}
+		Object.assign(all[last]!, nose);
+		// It comes down with a bump, and some of what's in it comes out.
+		if (washer.landed) for (let i = 0; i < 5; i++) this.#fly(washer.at!, Math.random() * Math.PI * 2, 30 + Math.random() * 30, 14 + Math.random() * 6);
 	}
 
-	/** The hose itself, flat on the floor. */
-	floor(s: Sim): void {
-		const { g, palette } = this, { fight } = s, p = fight.player, all = this.#line, has = pressure(p), wide = WIDE.flat + Math.round(has * WIDE.more), full = has >= 0.995, on = !!this.#jet;
-		if (!all.length) return;
-		// With water going through it, it won't lie still.
-		const shakes = (i: number) => (this.calm || !(on || full) ? 0 : Math.sin(fight.time * (on ? 38 : 24) - i * 1.1) * (on ? 1.2 : 0.6));
-		const at = all.map(({ x, y }, i) => ({ x, y: y + (i ? shakes(i) : 0) }));
-		const lay = (color: string, w: number, down: number) => { for (let i = 1; i < at.length; i++) line(at[i - 1]!.x, at[i - 1]!.y, at[i]!.x, at[i]!.y, (x, y) => block(g, color, x - w / 2, y - w / 2 + down, w, w)); };
-		lay(palette.k!, wide + 2, 0);
-		lay(palette[has > 0.5 ? 's' : 'S']!, wide, 0);
-		if (wide > 2) lay(palette[has > 0.5 ? 'w' : 's']!, Math.max(1, wide - 3), -1);
-		for (let i = HOSE.joint; i < at.length; i += HOSE.joint) this.#joint(at[i]!, wide);
-		this.#joint(at.at(-1)!, wide + 1);
-		// It leaks where it's joined, higher the more there is in it.
-		if (has > 0.6) for (let i = HOSE.joint; i <= at.length; i += HOSE.joint) {
-			const { x, y } = at[Math.min(i, at.length - 1)]!, high = full ? 9 : 5;
-			for (let k = 0; k < (full ? 5 : 3); k++) { const t = this.calm ? k / 5 : (fight.time * 3.1 + k / 5 + i * 0.37) % 1, way = k % 2 ? 1 : -1; block(g, palette[k % 3 ? 'T' : 'w']!, x + way * t * 6, y - 2 - Math.sin(t * Math.PI) * high, 1, 1); }
-		}
+	/** The hose. It hangs down to the floor between her hand and the washer, and straightens out as it's pulled. */
+	draw(s: Sim, grip: At | null): void {
+		const { washer } = this, all = this.#line, has = pressure(s.fight.player), on = !!this.#jet || has >= 0.995;
+		if (!washer?.at || all.length < 2) return;
+		const a = all[0]!, b = washer.nose, tight = Math.min(1, Math.hypot(a.x - b.x, a.y - b.y) / (HOSE.each * (all.length - 1))), from = -(grip?.y ?? -HELD), hangs = 2 + (1 - tight) * HANGS;
+		// With water going through it, it won't keep still.
+		this.#lay(all.map(({ x, y }, i) => { const t = i / (all.length - 1); return { x, y: y - Math.max(1, from + (b.up - from) * t - Math.sin(t * Math.PI) * hangs) + (this.calm || !on ? 0 : Math.sin(s.fight.time * 38 - i * 1.4) * 0.7) }; }), has);
 	}
-	#joint({ x, y }: At, wide: number): void { const { g, palette } = this, h = wide + 2; block(g, palette.k!, x - 2, y - h / 2 - 1, 5, h + 2); block(g, palette.Y!, x - 1, y - h / 2, 3, h); block(g, palette.y!, x - 1, y - h / 2, 3, 1); }
-
-	/** From her hands down to the floor, behind her. */
-	held(s: Sim): void {
-		const { g, palette } = this, p = s.fight.player, wide = WIDE.flat + Math.round(pressure(p) * WIDE.more) - 1, [first] = this.#line;
-		if (!first || p.dashing > 0) return;
-		for (const [color, w] of [[palette.k!, wide + 2], [palette[pressure(p) > 0.5 ? 's' : 'S']!, wide]] as const) line(p.x - p.face * 2, p.y - HELD.up, first.x, first.y, (x, y) => block(g, color, x - w / 2, y - w / 2, w, w));
+	/** Along these, by how full it is. */
+	#lay(at: At[], has: number): void {
+		const { g, palette } = this, wide = WIDE.flat + Math.round(has * WIDE.more);
+		for (const [color, w, down] of [[palette.k!, wide + 2, 0], [palette[has > 0.5 ? 's' : 'S']!, wide, 0], ...(wide > 2 ? [[palette.w!, 1, -1] as const] : [])] as const) for (let i = 1; i < at.length; i++) line(at[i - 1]!.x, at[i - 1]!.y, at[i]!.x, at[i]!.y, (x, y) => block(g, color, x - Math.floor(w / 2), y - Math.floor(w / 2) + down, w, w));
 	}
+	/** Straight from one place to another, with nothing slack in it. */
+	taut(from: At, to: At, has: number): void { this.#lay([from, to], has); }
 
 	/** Everything that's in the air. */
 	air(s: Sim): void {
