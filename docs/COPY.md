@@ -8,13 +8,14 @@ For every word a player sees: labels, powers, alerts, survivors, books. The owne
 | --- | --- |
 | The wait paid off. Take a power while the next train comes. | Take a power. |
 | When the brakes hit, stand still. Anything moving gets thrown. | Stand still when the train brakes. |
+| Hits eat away twice as fast. Still for 3 seconds. | Hits add 6 damage over 3 seconds. |
 | Kettle's on. So is the third rail. Don't mix them up. | Kettle's on. So is the third rail. |
 | We apologize for the inconvenience, and for the thing in car three. | Blue Line: Delays of about 10 minutes due to a growth in car 3. |
 
 ## By kind
 
 - **Buttons:** what happens, in one to four words. "Ride on to Airport."
-- **Powers and weapons:** what it does, with the number, in 60 characters or fewer. No flavor.
+- **Powers and weapons:** what it does and the number, and nothing else. The second of a power gives the total. 60 characters at most, and most need half that. No flavor.
 - **Hints:** one thing to do, shown when it's needed, then never again.
 - **Announcements:** copy how the MBTA really writes them, and change one thing. `tests/recorded/` has real ones. The announcement never knows it's funny.
 - **Survivors:** people first, jokes second. They talk about their knee, their brother, the Bruins. They get things wrong, trail off, and mostly don't mention the end of the world. Give each one a way of talking that the others don't share. Not everyone is witty.

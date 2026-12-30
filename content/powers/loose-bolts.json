@@ -2,7 +2,7 @@
   "name": "Loose bolts",
   "voice": "old-rust",
   "text": "Releases hit 35% harder.",
-  "again": ["Releases hit 70% harder.", "Releases hit twice as hard."],
+  "again": ["Releases hit 70% harder.", "Releases hit 105% harder."],
   "max": 3,
   "gives": { "release": 0.35, "shots": 1, "trail": 5 }
 }

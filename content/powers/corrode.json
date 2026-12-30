@@ -1,8 +1,8 @@
 {
   "name": "Corrode",
   "voice": "old-rust",
-  "text": "Hits keep eating away for 3 seconds.",
-  "again": ["Hits eat away twice as fast, for 3 seconds.", "Hits eat away three times as fast, for 3 seconds."],
+  "text": "Hits add 3 damage over 3 seconds.",
+  "again": ["Hits add 6 damage over 3 seconds.", "Hits add 9 damage over 3 seconds."],
   "max": 3,
-  "gives": { "rust": 0.9 }
+  "gives": { "rust": 1 }
 }

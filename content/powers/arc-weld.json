@@ -1,8 +1,8 @@
 {
   "name": "Arc weld",
   "voice": "sparks",
-  "text": "Hits jump to one more growth nearby.",
-  "again": ["Hits jump to two more nearby.", "Hits jump to three more nearby."],
+  "text": "Hits jump to 1 more growth.",
+  "again": ["Hits jump to 2 more growth.", "Hits jump to 3 more growth."],
   "max": 3,
   "gives": { "jumps": 1 }
 }

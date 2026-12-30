@@ -2,7 +2,7 @@
   "name": "Live wire",
   "voice": "sparks",
   "text": "Dashing shocks everything you pass.",
-  "again": ["Dashing shocks everything you pass, twice as hard."],
+  "again": ["Dashing shocks twice as hard."],
   "max": 2,
   "gives": { "dashShock": 2.5 }
 }

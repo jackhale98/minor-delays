@@ -1,8 +1,8 @@
 {
   "name": "Deep lungs",
   "voice": "harbormaster",
-  "text": "One more health cell, and one healed.",
-  "again": ["Two more health cells in all, and one healed.", "Three more health cells in all, and one healed."],
+  "text": "1 more health cell. Heals 1.",
+  "again": ["2 more health cells. Heals 1.", "3 more health cells. Heals 1."],
   "max": 3,
   "gives": { "health": 1 }
 }
