@@ -266,10 +266,12 @@ describe('beyond a station', () => {
 			// Lit, it's to try something she needs a tool for.
 			if (place.as === 'lit') { expect([fight.kind, run.tools]).toEqual(['stop', game.gifts]); continue; }
 			expect(run.tools).not.toContain(tool);
-			const { rooms, boss, in: first } = fightContent.beyond[place.at]!, below = place.as === 'tool' || place.as === 'boss';
+			const { rooms, boss, in: first } = fightContent.beyond[place.at]!, below = place.as === 'tool' || place.as === 'swap' || place.as === 'boss';
 			expect([fight.lights, fight.kind]).toEqual([below && fight.room === first ? 'on' : null, below ? 'beyond' : 'station']);
 			if (place.as === 'boss') { expect([Object.keys(rooms).includes(fight.room), fight.boss!.kind]).toEqual([true, boss]); continue; }
 			if (place.as === 'tool') expect(fight.things.map((t) => t.kind)).toContain(fightContent.tools[tool]!.thing);
+			// What's in the cabinet isn't what she has.
+			else if (place.as === 'swap') { await by(game, 'swap'); expect([game.near, fightContent.weapons[run.weapon]!.from === place.at]).toEqual([`Take ${Object.values(fightContent.weapons).find((w) => w.from === place.at)!.name.toLowerCase()}`, false]); }
 			else expect(fight.growth.length).toBeGreaterThan(0);
 		}
 		expect(kept.get(REAL)).toBe(before);
@@ -857,7 +859,12 @@ describe('beyond a station', () => {
 		expect(saved().camp.carrying).toEqual([keep]);
 		game = await open(NOON);
 		await wait(0.5);
-		expect([peek(game).fight!.kind, peek(game).carrying, glints()]).toEqual(['stop', [keep], false]);
+		// All that's left is the weapon in the cabinet.
+		expect([peek(game).fight!.kind, peek(game).carrying, glints()]).toEqual(['stop', [keep], true]);
+		kept.set(TRY, JSON.stringify({ ...saved(), owns: Object.keys(fightContent.weapons).filter((id) => fightContent.weapons[id]!.from === BELOW) }));
+		game = await open(NOON);
+		await wait(0.5);
+		expect([peek(game).carrying, glints()]).toEqual([[keep], false]);
 		// It isn't there twice.
 		await by(game, 'down'); game.use(); await wait(0.2);
 		await walk(game, spots('take'));
