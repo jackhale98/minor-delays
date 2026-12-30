@@ -1,0 +1,7 @@
+{
+  "size": 12,
+  "solid": true,
+  "health": 8,
+  "hurtBy": ["strike"],
+  "breaks": [{"do": "splinter", "damage": 2, "reach": 30}]
+}

@@ -1,0 +1,22 @@
+# Magazines from before the growth.
+
+foot 1
+bright 1
+
+[whole]
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kcccccccccccccccccccccccccccccccccccck
+kCCCCkwwwwwkCCCCCCCCkLLLLLkCCCCCCCCCCk
+kCCCCkwNNNkyyyyykCCCkLwwwLkkUUUUUkCCCk
+kCCCCkwwwwkykkkykCCCkLLLLLkkUwwwUkCCCk
+kCCCCkkkkkkyyyyykCCCkkkkkkkkUUUUUkCCCk
+kBBBBBBBBBkkkkkkkBBBBBBBBBBkkkkkkkBBBk
+kBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBk
+kkkBkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkBkkk
+..kBk............................kBk..
+..kBk............................kBk..
+..kBk............................kBk..
+..kBk............................kBk..
+..kBk............................kBk..
+..kBk............................kBk..
+..kkk............................kkk..

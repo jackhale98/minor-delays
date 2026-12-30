@@ -1,5 +1,5 @@
 import { fightContent, lines, rails } from '../src/content/index.ts';
-import type { FightContent } from '../src/rules/content.ts';
+import type { Box, FightContent } from '../src/rules/content.ts';
 import { STEP } from '../src/rules/fight.ts';
 import { type Boarding, Shift } from '../src/rules/shift.ts';
 import type { Fight, Growth, Happened, Input, Position } from '../src/rules/state.ts';
@@ -40,9 +40,9 @@ export function put(s: Shift, kind: string, x: number, y: number, more: Partial<
 	f(s).growth.push(e);
 	return f(s).growth.at(-1)!;
 }
-export function thing(s: Shift, kind: string, x: number, y: number, size?: number) {
+export function thing(s: Shift, kind: string, x: number, y: number, size?: number, box?: Box) {
 	const t = s.content.things[kind]!;
-	f(s).things.push({ id: s.run.ids++, kind, x, y, size: size ?? t.size, health: t.health ?? null, left: null, live: null, spent: 0 });
+	f(s).things.push({ id: s.run.ids++, kind, x, y, size: size ?? t.size, health: t.health ?? null, left: null, live: null, spent: 0, ...(box && { box }) });
 }
 /** Runs for some seconds and collects everything that happened. */
 export function run(s: Shift, seconds: number, input: Input | ((t: number) => Input) = STILL): Happened[] {

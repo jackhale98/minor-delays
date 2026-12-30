@@ -64,7 +64,7 @@ Tidying that makes the next section quicker comes between sections, when few bra
 | `claude/orient-heights` | The crew room, with the crew key in it for now | In review. The gate at home then needs the key: `"needs": ["crew-key"]` in `content/rooms/gallery.json` |
 | `claude/switch-room` | Airport's switch room, and packed cars on the far half of the Blue Line | Being built |
 | Not started | Schedule Adjustment, the runaway train in the yard at Orient Heights. It has the crew key, and it takes the boots to reach. The owner's seen how it goes and said yes | After the switch room |
-| `claude/orange-cars` | Eight cars only the Orange Line has. The first four are a train set, the movies, a supermarket and a waiting room | The first four are in review |
+| `claude/orange-cars-2` | Four more cars only the Orange Line has: an office, a department store, pinball and the weather map | Being built |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix

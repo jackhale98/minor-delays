@@ -87,8 +87,8 @@ export interface Kind {
 	over?: Record<string, string>;
 	/** For each way round: what's missing from each slot, and what's on the floor because of it. */
 	gaps?: Record<string, string>[]; also?: Layout['also'][];
-	/** Its own floor and its own light, if they aren't the usual ones. */
-	floor?: string[]; light?: Light;
+	/** Its own floor and its own light, if they aren't the usual ones. Things that look different in it, by the drawing they use instead, such as what's on its screens. */
+	floor?: string[]; light?: Light; looks?: Record<string, string>;
 }
 /** What a kind of room can be made of. */
 export interface Kit {
@@ -288,7 +288,7 @@ export function deal(kit: Kit, name: string, room: string, load: number, rider?:
 	const spread = Object.fromEntries(near.slice(0, Math.round(load * 2)).map((i) => [i, growth.shift()]));
 	const lit = slots.flatMap((s, i) => (kit.lamps[s] && roll(`lamp/${i}`) % 10 < kind.works ? [i] : []));
 	return seat(kit, {
-		width: kit.width, floor: kind.floor ?? kit.floor, working: lit, also: kind.also?.[round] ?? kind.also?.[0], ...(kind.light && { light: kind.light }),
+		width: kit.width, floor: kind.floor ?? kit.floor, working: lit, also: kind.also?.[round] ?? kind.also?.[0], ...(kind.light && { light: kind.light }), ...(kind.looks && { looks: kind.looks }),
 		bays: bays.map((bay, i) => { const [base, ...more] = bay.split('+'); return [base!, kind.gaps?.[round]?.[i], kit.lamps[slots[i]!], kind.over?.[slots[i]!], ...more, spread[i]].filter((x) => !!x) as string[]; })
 	}, rider);
 }

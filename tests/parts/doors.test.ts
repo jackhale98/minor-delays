@@ -225,3 +225,38 @@ test('the brakes on the way wait until she\'s been told about the doors', () => 
 	expect([door(s)!.left > 0, did(run(s, 0.4), 'warning')]).toEqual([true, 0]);
 	expect(did(run(s, 1), 'warning')).toBe(1);
 });
+
+describe('doors that open for her', () => {
+	const shop: Doors = { do: 'doors', near: 46, first: 1, every: 3, warns: 0.4, open: 1.5, comes: 1, held: 'Move.' };
+	/** Away from them all, at the bottom of the car. */
+	const away = (s: Shift) => Object.assign(f(s).player, { x: 160, y: f(s).bottom - 4 });
+	const by = (s: Shift, i: number) => Object.assign(f(s).player, { x: f(s).exits[i], y: f(s).top + 20 });
+	test('stay shut until she walks up, and it\'s the ones she\'s by', () => {
+		const s = car(shop);
+		away(s);
+		expect(did(run(s, 5), 'opens')).toBe(0);
+		by(s, 1);
+		expect(did(run(s, 1.8), 'opens')).toBe(1);
+		expect(door(s)!.now.x).toBe(f(s).exits[1]);
+	});
+	test('stay open while she\'s there, and shut soon after she isn\'t', () => {
+		const s = car({ ...shop, comes: 1e6 });
+		for (let i = 0; i < 8; i++) { by(s, 0); expect(did(run(s, 0.5), 'shuts')).toBe(0); }
+		away(s);
+		expect(did(run(s, 0.8), 'shuts')).toBe(1);
+		expect(did(run(s, 4), 'opens')).toBe(0);
+	});
+	test('let growth in, and out, the same as the rest', () => {
+		const s = car({ ...shop, comes: 1e6 });
+		by(s, 0);
+		run(s, 1);
+		const out = put(s, 'crawler', f(s).exits[0]! + 8, f(s).top + 14, { stun: 1 }), all = run(s, 1);
+		expect(all.some((h) => h.type === 'out' && h.id === out.id)).toBe(true);
+	});
+	test('and the line\'s own open in their turn all the same, though never the same pair twice at once', () => {
+		const s = car(shop, DOORS);
+		let both = 0;
+		for (let t = 0; t < 20; t += 0.1) { by(s, 1); f(s).growth = []; f(s).coming = []; run(s, 0.1); const at = doorways(f(s)).map(({ now }) => now.x); expect(new Set(at).size).toBe(at.length); if (at.length > 1) both++; }
+		expect(both).toBeGreaterThan(5);
+	});
+});

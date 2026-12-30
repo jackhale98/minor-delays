@@ -154,6 +154,7 @@ export function sing({ sung, lasts }: Line, { singers, throat, vibrato, pressed,
 			loud = goal; press += (lean - press) * 0.5;
 		}
 	}
+	steady(out, sung, lasts, rate);
 	// Consonants are measured against the voices, so a big part hisses as much as a small one.
 	let power = 0, count = 0;
 	for (let i = 0; i < out.length; i += 7) if (Math.abs(out[i]!) > 1e-4) { power += out[i]! ** 2; count++; }
@@ -167,6 +168,19 @@ export function sing({ sung, lasts }: Line, { singers, throat, vibrato, pressed,
 		for (let i = 0; i < long; i++) { const t = i / rate, shape = Math.min(1, t / rises) * Math.min(1, Math.max(0, (h.lasts + 0.025 - t) / 0.03)); if (start + i >= 0 && start + i < out.length) out[start + i]! += x[i]! * even * shape; }
 	}
 	return out;
+}
+/** How long a note's held before the singer starts to even it out, and by when they have, in seconds. */
+const HELD = 0.8, SET = 1;
+/** Some vowels boom on some notes and are lost on others. On a long note a singer hears that and makes up for it. A short one's gone too soon. */
+function steady(x: Float32Array, sung: Sung[], lasts: number, rate: number): void {
+	const spans = sung.map((s, i) => {
+		const long = (sung[i + 1]?.at ?? lasts) - s.at, from = Math.round((LEAD + s.at) * rate), to = Math.min(x.length, Math.round((LEAD + s.at + long) * rate));
+		let sum = 0; for (let k = from; k < to; k++) sum += x[k]! ** 2;
+		return { from, to, long, loud: s.loud, power: sum / Math.max(1, to - from) / s.loud ** 2, sets: Math.min(1, Math.max(0, (long - HELD) / (SET - HELD))) };
+	});
+	if (!spans.some((s) => s.sets)) return;
+	const usual = spans.reduce((sum, s) => sum + s.power * s.long, 0) / lasts, over = Math.round(rate * 0.06), by = spans.map((s) => (usual / (s.power || usual)) ** (0.45 * s.sets));
+	for (const [i, { from, to }] of spans.entries()) for (let k = i ? from : 0, end = spans[i + 1] ? to : x.length; k < end; k++) x[k]! *= k < from + over ? by[Math.max(0, i - 1)]! + (by[i]! - by[Math.max(0, i - 1)]!) * Math.max(0, k - from) / over : by[i]!;
 }
 /** Keeps what's between two pitches. Twice over, so the edges are steep. */
 function band(x: Float32Array, rate: number, above: number, below: number): void {

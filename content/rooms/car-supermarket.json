@@ -1,0 +1,36 @@
+{
+  "kind": "car",
+  "width": 448,
+  "top": 66,
+  "bottom": 159,
+  "rail": true,
+  "name": "supermarket",
+  "things": [
+    {"thing": "shelf-1", "x": 48, "y": 108, "box": [14, 91, 82, 108]},
+    {"thing": "shelf-2", "x": 159, "y": 108, "box": [122, 91, 196, 108]},
+    {"thing": "shelf-3", "x": 288, "y": 108, "box": [254, 91, 322, 108]},
+    {"thing": "shelf-4", "x": 81, "y": 146, "box": [44, 129, 118, 146]},
+    {"thing": "till", "x": 286, "y": 146, "box": [262, 129, 310, 146]},
+    {"thing": "tins", "x": 172, "y": 141},
+    {"thing": "tins", "x": 366, "y": 118},
+    {"thing": "fruit", "x": 402, "y": 96},
+    {"thing": "tin", "x": 132, "y": 130},
+    {"thing": "tin", "x": 232, "y": 132}
+  ],
+  "does": [
+    {
+      "do": "doors",
+      "near": 46,
+      "first": 2,
+      "every": 5,
+      "warns": 0.4,
+      "open": 1.8,
+      "comes": 1.9,
+      "inside": 0.75,
+      "held": "Please don't block the doors.",
+      "sounds": {"warns": "shop-doors", "over": "doors-shut"}
+    }
+  ],
+  "changes": {"doors": {"says": "Deliveries at these doors."}},
+  "dark": 0.05
+}

@@ -275,7 +275,7 @@ export class Scene {
 			if (this.#street) street(); else { g.setTransform(1, 0, 0, 1, 0, -cy); out(); }
 			g.restore();
 		});
-		this.#screens.walls(fight, (e) => this.#growing.place(e));
+		this.#screens.walls(fight, (e) => this.#growing.place(e), this.#dressed?.layout.looks, this.#parts.shows(s));
 		this.#parts.draw('wall', s);
 		if (this.#boss) { const screen = { x: cx, y: cy, width: columns, height: rows }; Object.assign(this.#boss, { at: p, screen }); if (this.#fire) { this.#fire.screen = screen; this.#fire.draw(fight); } this.#boss.draw(fight, this.#lit, this.#effects.flash.has(fight.boss?.id ?? -1)); }
 		if (atPlatform(fight)) this.#platform(fight, extras, cx);
@@ -619,7 +619,7 @@ export class Scene {
 		const g = this.#g, { palette } = this.art, worn = this.#worn(e), { sheet } = worn, { behavior, rooted, size } = this.content.enemies[e.kind]!, poised = e.stage === 1 && !e.asleep;
 		// A rush shows where it's going, and turns white when it can't be changed any more.
 		if (behavior.do === 'lunge' && poised && !edge) { const set = e.timer < 0.3; for (let i = 8; i < 120; i += set ? 5 : 8) block(g, set ? '#ffffff' : palette.P!, e.x + e.ax * i, e.y - 3 + e.ay * i, 2, 2); }
-		const name = this.#growing.frame(e, sheet), s = this.sprites.growth(worn, name, this.#growing.left(e), edge ? 'edge' : this.#effects.flash.has(e.id) ? 'struck' : 'plain'), usual = this.sprites.growth(worn, 'move1').image;
+		const name = this.#growing.frame(e, sheet), s = this.sprites.growth(worn, name, this.#growing.left(e), edge ? 'edge' : this.#effects.flash.has(e.id) ? 'struck' : this.#parts.looks({ content: this.content, fight }, e) ?? 'plain'), usual = this.sprites.growth(worn, 'move1').image;
 		// Stopped dead, all at once, and pale with it.
 		const froze = !e.asleep && e.stun > 0 && frozen(fight);
 		const jitter = this.calm || e.asleep || froze ? 0 : e.stun > 0 ? Math.random() * 2 - 1 : poised ? Math.random() - 0.5 : 0, hop = this.calm || froze || !/move|loot/.test(name) ? 0 : Math.abs(Math.sin(e.phase * 9)) * note(sheet.notes, 'hop', 0), top = y - Math.max(usual.height, s.image.height);
@@ -702,7 +702,7 @@ export class Scene {
 		if (back) for (const { x, on } of lamps(fight.width, back.x, fight.time, this.calm)) { g.globalAlpha = on; for (let y = 16; y < this.#room!.image.height; y += 44) hole(x, y, 62); g.globalAlpha = 1; }
 		hole(p.x, p.y - 8, 66 + Math.round(p.charge * 22));
 		hole(p.x + p.dx * 34, p.y - 6 + p.dy * 26, 56);
-		for (const e of fight.growth) if (!e.asleep && !isBoss(this.content, e.kind)) hole(e.x, e.y - 6, note(this.#worn(e).sheet.notes, 'see', 13));
+		for (const e of fight.growth) if (!e.asleep && !isBoss(this.content, e.kind) && this.#parts.looks({ content: this.content, fight }, e) !== 'back') hole(e.x, e.y - 6, note(this.#worn(e).sheet.notes, 'see', 13));
 		for (const [x, y, r] of [...this.#monsters.lights(fight), ...this.#screens.lights(fight), ...this.#parts.lights({ content: this.content, run, fight }), ...(this.#boss?.lights(fight) ?? [])]) hole(x, y, r);
 		for (const o of [...fight.spits, ...fight.shots]) hole(o.x, o.y, 14);
 		for (const m of fight.coming) hole(m.x, m.y - 3, 24);

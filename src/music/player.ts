@@ -74,6 +74,9 @@ export class Music {
 			const rate = rateOf(this.sounds[sound], this.context.sampleRate), x = await this.maker(sound, pitches, rate, lasts + (rings(this.sounds[sound]) ? RING : STOP) * 2.5, line), buffer = this.context.createBuffer(1, x.length, rate);
 			buffer.copyToChannel(x as Float32Array<ArrayBuffer>, 0);
 			mine.buffer = buffer;
+			// If something has asked for a longer one since, this one will do until that's ready.
+			const now = this.#made.get(key);
+			if (now) now.buffer ??= buffer;
 		};
 		this.#made.set(key, mine);
 		return (mine.done = order());
@@ -83,10 +86,10 @@ export class Music {
 		if (!all) this.#all.set(tune, all = new Map(needed(tune, this.sounds, Object.keys(tune.pieces)).map((n) => [this.#key(n.sound, n.pitches, n.line), n])));
 		return all;
 	}
-	/** Gets every note a tune can play ready, or only what some of its pieces need. */
-	async prepare(tune: Tune, pieces = Object.keys(tune.pieces)): Promise<void> {
+	/** Gets every note a tune can play ready, or only what some of its pieces need, or whoever's in them by `upTo`. */
+	async prepare(tune: Tune, pieces = Object.keys(tune.pieces), upTo?: number): Promise<void> {
 		const all = this.#needs(tune);
-		await Promise.all(needed(tune, this.sounds, pieces).map((n) => this.#get(all.get(this.#key(n.sound, n.pitches, n.line))!)));
+		await Promise.all(needed(tune, this.sounds, pieces, upTo).map((n) => this.#get(all.get(this.#key(n.sound, n.pitches, n.line))!)));
 	}
 	/** How much memory the notes take, in bytes. */
 	get memory(): number { let sum = 0; for (const { buffer } of this.#made.values()) sum += (buffer?.length ?? 0) * 4; return sum; }
@@ -249,8 +252,8 @@ export function piecesFor(tune: Tune, where: Where): string[] {
 	return [...there, ...Object.keys(tune.pieces).filter((p) => between(p)?.to === where)];
 }
 export interface Needed { sound: string; pitches: Pitch[]; lasts: number; line?: Line }
-/** Every note some pieces can call for, and the longest each is held, in seconds. */
-export function needed(tune: Tune, sounds: Sounds, pieces: string[]): Needed[] {
+/** Every note some pieces can call for, and the longest each is held, in seconds. `upTo` leaves out whoever comes in later than that. */
+export function needed(tune: Tune, sounds: Sounds, pieces: string[], upTo = Infinity): Needed[] {
 	const found = new Map<string, Needed>(), slowest = Math.min(...Object.values(tune.pieces).map((p) => p.speed));
 	for (const name of pieces) {
 		const piece = tune.pieces[name];
@@ -262,6 +265,7 @@ export function needed(tune: Tune, sounds: Sounds, pieces: string[]): Needed[] {
 		};
 		for (const [part, row] of Object.entries(piece.rows)) {
 			const { sound } = tune.band[part]!;
+			if ((piece.from[part] ?? 0) > upTo) continue;
 			for (const s of row) {
 				if (s.sings) { const line = lineOf(s, 60 / piece.speed / tune.beat); found.set(`${sound} ${JSON.stringify(line)}`, { sound, pitches: [], lasts: line.lasts, line }); continue; }
 				const long = (s.lasts + (s.due === undefined ? 0 : s.step - s.due)) * 2 ** (Math.max(0, piece.runs[part] ?? 0) / 24);

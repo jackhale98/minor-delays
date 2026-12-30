@@ -1,0 +1,40 @@
+{
+  "kind": "car",
+  "width": 448,
+  "top": 66,
+  "bottom": 159,
+  "rail": true,
+  "name": "waiting room",
+  "things": [
+    {"thing": "window", "x": 45, "y": 130, "box": [18, 113, 72, 130]},
+    {"thing": "queue-post", "x": 84, "y": 116},
+    {"thing": "queue-post", "x": 125, "y": 116},
+    {"thing": "queue-post", "x": 166, "y": 116},
+    {"thing": "queue-post", "x": 207, "y": 116},
+    {"thing": "queue-post", "x": 84, "y": 139},
+    {"thing": "queue-post", "x": 125, "y": 139},
+    {"thing": "queue-post", "x": 166, "y": 139},
+    {"thing": "queue-post", "x": 207, "y": 139},
+    {"thing": "chairs-1", "x": 289, "y": 108, "box": [256, 91, 323, 108]},
+    {"thing": "chairs-2", "x": 289, "y": 147, "box": [256, 130, 323, 147]},
+    {"thing": "ticket-stand", "x": 222, "y": 108},
+    {"thing": "office-plant", "x": 392, "y": 92},
+    {"thing": "office-plant", "x": 46, "y": 90},
+    {"thing": "magazines", "x": 372, "y": 128}
+  ],
+  "does": [
+    {
+      "do": "queues",
+      "line": [[88, 127], [203, 127]],
+      "each": 19,
+      "most": 7,
+      "calls": 4.5,
+      "posts": "queue-post",
+      "after": 10,
+      "says": "Please wait to be called.",
+      "sounds": {"comes": "now-serving", "over": "posts-fall"}
+    }
+  ],
+  "changes": {"doors": {"says": "Please take a number."}},
+  "dark": 0.08
+}

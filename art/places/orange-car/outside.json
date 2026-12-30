@@ -20,5 +20,40 @@
   "growth": ["in-screen", "in-screen-right", "in-screen-low", "in-box", "in-heater"],
   "years": [],
   "painted": {},
-  "styles": {"ordinary": {"lit": 10, "open": "out-open", "most": 1, "years": 0}, "blackout": {"lit": 1, "open": "out-open-dark", "most": 0, "years": 0}}
+  "styles": {
+    "ordinary": {"lit": 10, "open": "out-open", "most": 1, "years": 0},
+    "blackout": {"lit": 1, "open": "out-open-dark", "most": 0, "years": 0},
+    "train-set": {
+      "lit": 10,
+      "open": "out-open",
+      "over": {"out-side": "out-fairy-side", "out-left": "out-fairy-left", "out-right": "out-fairy-right"},
+      "glass": "out-fairy-pane",
+      "most": 0,
+      "years": 0
+    },
+    "movies": {
+      "lit": 0,
+      "open": "out-open-dark",
+      "over": {"out-side": "out-marquee-side", "out-left": "out-marquee-left", "out-right": "out-marquee-right"},
+      "glass": "out-marquee-pane",
+      "most": 0,
+      "years": 0
+    },
+    "supermarket": {
+      "lit": 10,
+      "open": "out-open",
+      "over": {"out-side": "out-awning-side", "out-left": "out-awning-left", "out-right": "out-awning-right"},
+      "glass": "out-awning-pane",
+      "most": 0,
+      "years": 0
+    },
+    "waiting-room": {
+      "lit": 10,
+      "open": "out-open",
+      "over": {"out-side": "out-next-side", "out-left": "out-next-left", "out-right": "out-next-right"},
+      "glass": "out-next-pane",
+      "most": 0,
+      "years": 0
+    }
+  }
 }

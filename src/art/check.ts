@@ -34,7 +34,7 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 	const drawing = (place: string, name: string): Frame | undefined => { const [from, draw] = name.includes('/') ? name.split('/') as [string, string] : [place, name]; return places[from]?.[draw]; };
 	for (const [place, kinds] of Object.entries(rooms)) for (const [kind, room] of Object.entries(kinds)) {
 		for (const name of calls(room)) if (!drawing(place, name)) say(`art/places/${place}/kit.json: ${kind} calls for ${name}, and there's no drawing called that.`);
-		if (!('kinds' in room)) for (const id of [...Object.values(room.looks ?? {}), ...Object.values(room.lit ?? {})]) if (!folders.things[id]) say(`art/places/${place}/kit.json: ${kind} calls for art/things/${id}.txt, which isn't there.`);
+		for (const id of 'kinds' in room ? Object.values(room.kinds).flatMap((k) => Object.values(k.looks ?? {})) : [...Object.values(room.looks ?? {}), ...Object.values(room.lit ?? {})]) if (!folders.things[id]) say(`art/places/${place}/kit.json: ${kind} calls for art/things/${id}.txt, which isn't there.`);
 	}
 	// A layout is drawn for a room of its own width. In any other, the game would leave it out and nobody would be told.
 	for (const [place, kinds] of Object.entries(rooms)) for (const [kind, room] of Object.entries(kinds)) {
