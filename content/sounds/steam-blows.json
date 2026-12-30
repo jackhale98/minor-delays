@@ -1,5 +1,5 @@
 [
-  {"from": 5600, "to": 900, "lasts": 1.5, "type": "hiss", "loud": 0.068},
-  {"from": 1400, "to": 260, "lasts": 0.5, "type": "hiss", "loud": 0.05},
-  {"from": 120, "to": 60, "lasts": 0.35, "type": "triangle", "loud": 0.032}
+  {"from": 5600, "to": 900, "lasts": 1.5, "type": "hiss", "loud": 0.0605},
+  {"from": 1400, "to": 260, "lasts": 0.5, "type": "hiss", "loud": 0.0445},
+  {"from": 120, "to": 60, "lasts": 0.35, "type": "triangle", "loud": 0.0285}
 ]

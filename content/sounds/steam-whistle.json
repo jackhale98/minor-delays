@@ -1,7 +1,7 @@
 [
-  {"from": 420, "to": 523, "lasts": 0.12, "type": "triangle", "loud": 0.03},
-  {"from": 523, "to": 515, "lasts": 1.5, "type": "triangle", "loud": 0.042, "after": 0.1},
-  {"from": 659, "to": 648, "lasts": 1.5, "type": "triangle", "loud": 0.03, "after": 0.1},
-  {"from": 784, "to": 771, "lasts": 1.4, "type": "square", "loud": 0.007, "after": 0.1},
-  {"from": 5200, "to": 4200, "lasts": 1.5, "type": "hiss", "loud": 0.018, "after": 0.05}
+  {"from": 420, "to": 523, "lasts": 0.12, "type": "triangle", "loud": 0.0279},
+  {"from": 523, "to": 515, "lasts": 1.5, "type": "triangle", "loud": 0.0391, "after": 0.1},
+  {"from": 659, "to": 648, "lasts": 1.5, "type": "triangle", "loud": 0.0279, "after": 0.1},
+  {"from": 784, "to": 771, "lasts": 1.4, "type": "square", "loud": 0.0065, "after": 0.1},
+  {"from": 5200, "to": 4200, "lasts": 1.5, "type": "hiss", "loud": 0.0167, "after": 0.05}
 ]

@@ -264,3 +264,18 @@ describe('trains from the platform', () => {
 		expect(at('80662574/0').layout.also!.some((a) => a.draw === out.number.plate)).toBe(false);
 	});
 });
+
+/** She stops at its box, so anything of it past that she'd be drawn standing on. */
+test('nothing big sticks out along the floor past where she\'s stopped', () => {
+	const LOW = 7, PAST = 4;
+	// These did already, so they may stay as they are and get no worse.
+	const KNOWN: Record<string, number> = { 'toy-hill': 9, 'wooden-escalator': 10 };
+	const out = Object.entries(fightContent.rooms).flatMap(([room, { things }]) => things.flatMap(({ thing, x, y, box }) => {
+		const { frames, notes } = art.things[thing ?? ''] ?? {}, rows = (frames?.whole ?? Object.values(frames ?? {})[0])?.rows;
+		if (!box || !rows) return [];
+		const left = x - Math.floor(rows[0]!.length / 2), bottom = y + Number(notes?.foot?.[0] ?? 0), low = rows.filter((_, i) => { const at = bottom - rows.length + i; return at >= box[3] - LOW && at < box[3]; });
+		const drawn = low.flatMap((row) => [...row].flatMap((letter, i) => (letter === '.' ? [] : [left + i]))), by = drawn.length ? Math.max(box[0] - Math.min(...drawn), Math.max(...drawn) + 1 - box[2]) : 0;
+		return by > (KNOWN[thing!] ?? PAST) ? [`${room}: its ${thing} sticks out ${by}`] : [];
+	}));
+	expect(out).toEqual([]);
+});
