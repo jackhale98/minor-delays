@@ -1,0 +1,45 @@
+{
+  "kind": "car",
+  "width": 448,
+  "top": 66,
+  "bottom": 159,
+  "rail": true,
+  "name": "train set",
+  "things": [
+    {"thing": "toy-house", "x": 64, "y": 120},
+    {"thing": "toy-house", "x": 83, "y": 120},
+    {"thing": "toy-house", "x": 102, "y": 120},
+    {"thing": "toy-house", "x": 318, "y": 119},
+    {"thing": "toy-house", "x": 337, "y": 119},
+    {"thing": "toy-shop", "x": 130, "y": 118},
+    {"thing": "toy-church", "x": 291, "y": 126},
+    {"thing": "toy-pine", "x": 357, "y": 118},
+    {"thing": "toy-pine", "x": 364, "y": 125},
+    {"thing": "toy-pine", "x": 18, "y": 146},
+    {"thing": "toy-pine", "x": 27, "y": 150},
+    {"thing": "toy-pine", "x": 16, "y": 84},
+    {"thing": "toy-lamp", "x": 123, "y": 98},
+    {"thing": "toy-lamp", "x": 193, "y": 104},
+    {"thing": "toy-lamp", "x": 153, "y": 123},
+    {"thing": "toy-lamp", "x": 264, "y": 123},
+    {"thing": "toy-hill", "x": 411, "y": 113, "box": [384, 78, 447, 112]}
+  ],
+  "does": [
+    {
+      "do": "calls",
+      "thing": "toy-train",
+      "cars": 6,
+      "long": 22,
+      "gap": 2,
+      "wide": 14,
+      "around": [33, 84, 420, 139],
+      "pace": 92,
+      "early": 1.6,
+      "trips": {"growth": 1.4, "her": 0.35, "damage": 2, "sounds": {"comes": "toy-bump"}},
+      "other": 152,
+      "sounds": {"warns": "toy-whistle", "comes": "toy-bell"}
+    }
+  ],
+  "changes": {"doors": {"says": "Both trains will open on the left."}},
+  "dark": 0.2
+}

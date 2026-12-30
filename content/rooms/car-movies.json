@@ -1,0 +1,22 @@
+{
+  "kind": "car",
+  "width": 448,
+  "top": 66,
+  "bottom": 159,
+  "rail": true,
+  "name": "movies",
+  "things": [
+    {"thing": "movie-row", "x": 162, "y": 90, "box": [120, 84, 204, 90]},
+    {"thing": "movie-row", "x": 162, "y": 114, "box": [120, 108, 204, 114]},
+    {"thing": "movie-row", "x": 162, "y": 138, "box": [120, 132, 204, 138]},
+    {"thing": "movie-row", "x": 285, "y": 90, "box": [243, 84, 327, 90]},
+    {"thing": "movie-row", "x": 285, "y": 114, "box": [243, 108, 327, 114]},
+    {"thing": "movie-row", "x": 285, "y": 138, "box": [243, 132, 327, 138]},
+    {"thing": "popcorn", "x": 62, "y": 152},
+    {"thing": "popcorn", "x": 334, "y": 128},
+    {"thing": "popcorn", "x": 256, "y": 155}
+  ],
+  "does": [{"do": "sits", "thing": "movie-row", "each": 14, "watches": [7, 12], "turns": 0.8, "sounds": {"warns": "seats-creak"}}],
+  "changes": {"doors": {"says": "Please find your seats."}},
+  "dark": 0.45
+}

@@ -1,7 +1,7 @@
 import type { Box, Touch } from './content.ts';
 import { aloft } from './habits.ts';
 import { apart, arc, clamp, gift, hit, hurt, say, wake } from './hits.ts';
-import { warned } from './parts.ts';
+import { led, warned } from './parts.ts';
 import type { Growth, Sim, ThingHere } from './state.ts';
 
 // What happens when a hit meets the place it lands in:
@@ -62,10 +62,10 @@ export function flash(s: Sim, at: { x: number; y: number }, reach = 0): void {
 }
 /** How far off growth can be and still go for something lit, and how close it has to get. */
 const FEED = { sees: 120, at: 7, below: 6 };
-/** Whether it would go for something lit: it's big enough to reach, it isn't in the middle of anything, and it hasn't had any. */
+/** Whether it would go for something lit: it's big enough to reach, it isn't in the middle of anything or being taken anywhere, and it hasn't had any. */
 function hungry(s: Sim, e: Growth, t: ThingHere): boolean {
 	const { counts = 1, harmless, rooted } = s.content.enemies[e.kind]!, { player: p, bait: b } = s.fight, far = apart(e, t);
-	return e.health > 0 && !e.asleep && e.stun <= 0 && !e.fed && !harmless && !rooted && counts > 0.5 && e.stage === 0 && far < FEED.sees && far < apart(e, p) && !(b && apart(e, b) < 170);
+	return e.health > 0 && !e.asleep && e.stun <= 0 && !e.fed && !harmless && !rooted && counts > 0.5 && e.stage === 0 && far < FEED.sees && !led(s, e) && far < apart(e, p) && !(b && apart(e, b) < 170);
 }
 /** Where growth has to stand to feed from it. */
 export const under = (t: ThingHere) => ({ x: t.x, y: t.y + FEED.below });
@@ -99,6 +99,8 @@ export function shockAt(s: Sim, x: number, y: number): void {
 	}
 }
 
+/** How far apart what something was made of rolls off. */
+const SCATTERS = 4;
 /** Something hits a thing. Returns whether that broke it. */
 export function strikeThing(s: Sim, t: ThingHere, touch: Touch | 'both', damage: number): boolean {
 	const { hurtBy } = thing(s, t);
@@ -109,6 +111,15 @@ export function strikeThing(s: Sim, t: ThingHere, touch: Touch | 'both', damage:
 	for (const b of thing(s, t).breaks ?? []) {
 		if (b.do === 'splinter') { for (const e of [...s.fight.growth]) if (apart(e, t) < b.reach + s.content.enemies[e.kind]!.size) hit(s, e, b.damage, { place: true }); }
 		else if (b.do === 'spill') place(s, b.leaves, t.x, t.y, b.size);
+		else if (b.do === 'scatter') {
+			if (b.says && !warned(s.fight)) say(s, { type: 'voice', says: b.says, x: t.x, y: t.y });
+			for (let i = 0; i < b.many; i++) {
+				const way = i % 2 ? 1 : -1;
+				place(s, b.leaves, clamp(t.x + way * t.size, WALL, s.fight.width - WALL), clamp(t.y + (i - (b.many - 1) / 2) * SCATTERS, s.fight.top + 6, s.fight.bottom - 2));
+				const one = s.fight.things.at(-1)!;
+				one.rolling = { speed: thing(s, one).rolls!.speed * way * (1 - i / b.many / 2), hit: [] };
+			}
+		}
 		else {
 			s.fight.wires.push({ x: t.x, y: t.y, tipX: t.x, tipY: t.y, swing: b.swing, damage: b.damage, age: 0, left: b.lasts, touched: [] });
 			say(s, { type: 'wire', x: t.x, y: t.y, size: b.swing });
@@ -194,7 +205,7 @@ function rollOn(s: Sim, t: ThingHere, dt: number): void {
 		r.hit.push(e.id);
 		hit(s, e, damage, { place: true, pushX: way * 180 });
 	}
-	const stopped = [...fight.things].some((o) => o !== t && thing(s, o).solid && !thing(s, o).rolls && (o.x - t.x) * way > 0 && apart(o, { x, y: t.y }) < o.size + t.size && !strikeThing(s, o, 'strike', damage));
+	const stopped = [...fight.things].some((o) => o !== t && thing(s, o).solid && !thing(s, o).rolls && (o.x - t.x) * way > 0 && beside(o, { x, y: t.y }, t.size) && !strikeThing(s, o, 'strike', damage));
 	if (stopped || x !== t.x + r.speed * dt || Math.abs(r.speed) < 12) t.rolling = undefined;
 	if (!stopped) t.x = x;
 	r.speed *= Math.exp(-0.7 * dt);

@@ -1,0 +1,24 @@
+# One of the posts the ropes hang from.
+
+foot 1
+bright 1
+
+[whole]
+..kkk..
+..kyk..
+..kkk..
+..kYk..
+..kyk..
+..kyk..
+..kYk..
+..kYk..
+..kYk..
+..kYk..
+..kYk..
+..kYk..
+..kYk..
+..kYk..
+..kkk..
+.yyyyy.
+kYYYYYk
+kkkkkkk
