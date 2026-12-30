@@ -1213,6 +1213,19 @@ describe('real trains', () => {
 		await until(() => game.title.startsWith('Walking to'), 2);
 		expect(peek(game)).toMatchObject({ direction: 0, fight: { kind: 'tunnel' } });
 	});
+	test('the lights go back on when the last train\'s gone, and then she can walk', async () => {
+		const game = await open('2026-12-29T05:40:00Z');
+		await wait(1.5);
+		await goTo(game, 'lights');
+		game.use();
+		await until(tend(game, () => { hurry(game); return game.closed; }), 240);
+		expect(game.safe).toBe(false);
+		await goTo(game, 'lights');
+		expect(game.near).toBe('Lights on');
+		game.use();
+		await wait(1.5);
+		expect(game).toMatchObject({ safe: true, near: '', hint: 'Walk off the end into the tunnel.' });
+	});
 	test('saying no keeps her on the platform, and she\'s asked again when she next heads that way', async () => {
 		const game = await open(NIGHT);
 		const { fight } = peek(game), walk = async (key: string) => { game.controls.key(key, true); await until(() => game.screen === 'walk', 20); };
@@ -1461,6 +1474,30 @@ describe('home', () => {
 			expect(game.dashes.now).toBe(0);
 			expect(game.waits.dash).toBeGreaterThan(0.5);
 		});
+	});
+	test('nobody asks while the lights are off, or for brushing the end', async () => {
+		feed = live();
+		const game = await open(EVENING), at = () => peek(game).fight!.player;
+		await wait(1.5);
+		// Letting go just as she gets there.
+		at().x = 18;
+		game.controls.key('KeyA', true);
+		await wait(0.15);
+		game.controls.key('KeyA', false);
+		await wait(1);
+		expect([game.screen, at().x < 18]).toEqual(['play', true]);
+		await goTo(game, 'lights');
+		expect(game.near).toBe('Lights off');
+		game.use();
+		await wait(1.5);
+		expect([game.safe, peek(game).fight!.kind]).toEqual([false, 'platform']);
+		for (const key of ['KeyA', 'KeyD'] as const) {
+			game.controls.key(key, true);
+			await until(() => { heal(game); return key === 'KeyA' ? at().x < 18 : at().x > peek(game).fight!.width - 18; }, 20);
+			for (let i = 0; i < 4; i++) { heal(game); await wait(0.5); }
+			expect(game.screen).toBe('play');
+			game.controls.key(key, false);
+		}
 	});
 	test('the switch puts the lights out and back on, and the trains keep coming', async () => {
 		feed = live();

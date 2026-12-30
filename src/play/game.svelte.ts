@@ -68,6 +68,8 @@ const SOON = 3 * 6e4;
 const BEHIND = 25e3;
 /** What's left on the sign before a train that a menu held comes in, in milliseconds. */
 const GRACE = 2e3;
+/** How long she pushes at the end of the platform before she's asked about walking, in seconds. The map at home is right beside it. */
+const PUSH = 0.2;
 /** With nothing due your way for this long, in milliseconds, she's told she can walk. */
 const LONG = 10 * 6e4;
 /** Past this the board gives the hour it comes and not how long it'll be, in milliseconds. */
@@ -183,12 +185,12 @@ export class Game extends Made {
 	#cars: Known[] = [];
 	/** The train you're on, as the board had it. */
 	#riding: BoardRow | null = null;
-	/** The ends of the platform you can walk off. */
+	/** The ends of the platform you can walk off. There aren't any while the lights are off, or backing away from something would ask her to leave. */
 	#exits = { down: false, up: false };
 	/** Which of those are the way on. She can still walk where there's a bus, but nobody sends her that way. */
 	get #tunnels() { const { down, up } = this.#exits; return { down: down && !this.#idle(0), up: up && !this.#idle(1) }; }
-	/** The tunnel she's pushing toward, so she's asked once each time she heads for it. And the one she's said yes to. */
-	#toward: 0 | 1 | null = null; #sure: 0 | 1 | null = null;
+	/** The tunnel she's pushing toward, and for how long, so she's asked once each time she heads for it. And the one she's said yes to. */
+	#toward: 0 | 1 | null = null; #pushed = 0; #sure: 0 | 1 | null = null;
 	/** Where she'd be walking to, and when a train goes that way instead. */
 	walk = $state<{ way: 0 | 1; to: string; homeward: boolean; when: string } | null>(null);
 	#settling: ReturnType<typeof setTimeout> | undefined;
@@ -764,8 +766,10 @@ export class Game extends Made {
 		const before = run.fight!;
 		if (this.#waiting) {
 			this.#platform();
-			const way = leaving(before, { ...input, tunnels: this.#exits }), asks = way !== null && this.#toward === null && this.#sure === null;
+			const way = leaving(before, { ...input, tunnels: this.#exits }), was = this.#pushed;
+			this.#pushed = way === null ? 0 : way === this.#toward ? was + STEP : STEP;
 			this.#toward = way;
+			const asks = way !== null && was < PUSH && this.#pushed >= PUSH && this.#sure === null;
 			// Where the stairs are past the end, going to them is going up.
 			if (asks && this.#shift!.near?.does === 'bus') return this.use();
 			if (asks) { this.#walkTo(way); return this.#stop('walk'); }
@@ -932,8 +936,8 @@ export class Game extends Made {
 			this.closed = run.kind === 'owl' && !here.length && !(first && first.at - now < SOON);
 			this.first = this.closed && first ? clockTime(first.at, this.line.timezone) : '';
 			// Down toward the start of the line and up toward the end of it, wherever there's another station that way.
-			const long = (way: 0 | 1) => !!this.#shift!.toward(way) && (this.closed || ![...here, ...rows].some((r) => r.direction === way && r.at - now < LONG));
-			this.#exits = { down: !!this.#shift!.toward(0), up: !!this.#shift!.toward(1) };
+			const ends = safe(run.fight!), toward = (way: 0 | 1) => ends && !!this.#shift!.toward(way), long = (way: 0 | 1) => toward(way) && (this.closed || ![...here, ...rows].some((r) => r.direction === way && r.at - now < LONG));
+			this.#exits = { down: toward(0), up: toward(1) };
 			// The way up comes first, but not while there's a train to get on. Once she knows it she's told nothing, because the tunnel isn't the way on.
 			const bused = !!this.buses.length && !this.save.seen.includes('stairs');
 			if (!bused && this.#shown === 'stairs') this.#forget();
@@ -1276,7 +1280,7 @@ export class Game extends Made {
 	/** Notices whether it's safe here, and what's in reach. */
 	#look(): void {
 		const { run } = this.#shift!, lights = safe(run.fight!), away = run.stops > 0 || !(this.#waiting || run.fight!.kind === 'station'), begun = away || !lights || run.health < run.full || run.risen > 0 || run.paid > 0;
-		const does = this.#shift!.near?.does, { passing } = this.#shift!, near = this.#climb ? '' : passing ? passing.stops || this.#scene?.late ? '' : run.train!.bus ? 'Pull the cord' : 'Request stop' : !does || (does === 'lights' && this.closed && this.#home) ? '' : does === 'lights' && !lights ? 'Lights on' : does === 'build' ? pieces(this.content).find((b) => b.id === this.#shift!.near!.build)!.button ?? USES.build : (does === 'down' || does === 'up' ? beyondAt(this.content, this.#shift!.here)?.goes?.[does === 'down' ? 'in' : 'out'] : undefined) ?? USES[does];
+		const does = this.#shift!.near?.does, { passing } = this.#shift!, near = this.#climb ? '' : passing ? passing.stops || this.#scene?.late ? '' : run.train!.bus ? 'Pull the cord' : 'Request stop' : !does || (does === 'lights' && lights && this.closed && this.#home) ? '' : does === 'lights' && !lights ? 'Lights on' : does === 'build' ? pieces(this.content).find((b) => b.id === this.#shift!.near!.build)!.button ?? USES.build : (does === 'down' || does === 'up' ? beyondAt(this.content, this.#shift!.here)?.goes?.[does === 'down' ? 'in' : 'out'] : undefined) ?? USES[does];
 		const plan = this.#shift!.plan, can = !!plan && run.ready.includes(plan.id);
 		if (this.safe !== lights) this.safe = lights;
 		const low = this.#waiting && !!this.#sideOf(1).trains.row;
