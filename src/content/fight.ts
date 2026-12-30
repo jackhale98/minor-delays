@@ -1,4 +1,4 @@
-import { GIFTS, SLOTS, type AlertEffect, type Attack, type Barrier, type Behavior, type Beyond, type Box, type Breaking, type Build, type Door, type Enemy, type FightContent, type Find, type Fleet, type Found, type Inside, type Keep, type Leaves, type LoadKind, type Place, type Power, type Powered, type Price, type Recipe, type Rides, type Room, type RoomKind, type ShiftKind, type Stage, type Standing, type Thing, type Tone, type Tool, type Twist, type TwistPart, type Upgrade, type Use, type Weapon, type WeaponPart, type Worn, type Worth } from '../rules/content.ts';
+import { GIFTS, SLOTS, type AlertEffect, type Attack, type Barrier, type Behavior, type Beyond, type Box, type Breaking, type Build, type Door, type Enemy, type FightContent, type Find, type Fleet, type Found, type Inside, type Keep, type Leaves, type LoadKind, type Place, type Power, type Powered, type Price, type Recipe, type Rides, type Room, type RoomKind, type ShiftKind, type Shoves, type Stage, type Standing, type Thing, type Tone, type Tool, type Twist, type TwistPart, type Upgrade, type Use, type Weapon, type WeaponPart, type Worn, type Worth } from '../rules/content.ts';
 import { dodges, rushes } from '../rules/boss.ts';
 import { leans, outOf } from '../rules/inside.ts';
 import { stands, together } from '../rules/builds.ts';
@@ -7,6 +7,8 @@ import { homeRooms, passagesOf } from '../rules/home.ts';
 import { WAYS } from '../rules/layout.ts';
 import { changed, type Part, shapes, wrong } from '../rules/parts.ts';
 import { hash } from '../rules/random.ts';
+import { BEHIND, clears } from '../rules/runaway.ts';
+import { WALL } from '../rules/surroundings.ts';
 import { housed } from './beyond.ts';
 import { amount, color, each, expected, fields, flag, list, maybe, more, number, oneOf, parts, share, some, whole, word } from './shape.ts';
 
@@ -80,10 +82,10 @@ const behavior = parts<Behavior>({
 	mend: { speed: more, cord: more, mends: more, again: more, range: more, windup: more, rest: more },
 	hang: { speed: more, still: more, windup: more, reach: more, damage: more, climbs: more, down: more, rest: amount, patience: more },
 	boss: {
-		wakes: more, feeds: maybe(more), says: maybe(word), stages: list(fields<Stage>({ from: some, turns: list(list(attack(), 1)), runs: maybe(list(fields<NonNullable<Stage['runs']>[number]>({ ride: word, first: more, every: more, turns: list(list(attack(), 1), 1) }), 1)), rest: more, tires: whole, slumps: more, dark: maybe(some), drops: maybe(whole), says: maybe(word), picks: maybe(whole), rocks: maybe(more) }), 1),
+		wakes: more, feeds: maybe(more), says: maybe(word), stages: list(fields<Stage>({ from: some, turns: list(list(attack(), 1)), runs: maybe(list(fields<NonNullable<Stage['runs']>[number]>({ ride: word, first: more, every: more, turns: list(list(attack(), 1), 1) }), 1)), rest: more, tires: whole, slumps: more, dark: maybe(some), drops: maybe(whole), says: maybe(word), picks: maybe(whole), rocks: maybe(more), shoves: maybe(fields<Shoves>({ warns: more, speed: more })) }), 1),
 		inside: maybe(fields<Inside>({ cars: list(word, 1), doors: list(number, 1), panes: list(number, 1), waits: amount, paces: more, near: more })), leaves: maybe(fields<Leaves>({ lights: more, chime: more, says: word, shuts: more, goes: more, gone: more })),
 		powered: maybe(fields<Powered>({ switches: each(list(more, 2)), near: more, needs: more, stays: more, opens: more, wakes: more, sounds: maybe(fields<NonNullable<Powered['sounds']>>({ starts: maybe(word), stops: maybe(word), opens: maybe(word), shuts: maybe(word) })) })),
-		rides: maybe(fields<Rides>({ pace: more, drum: word, lanes: list(more, 2), opens: more, hit: more, thrown: more, stops: more, says: word }))
+		rides: maybe(fields<Rides>({ pace: more, drum: word, lanes: list(more, 2), rests: more, push: fields<Rides['push']>({ button: word, speed: more, hint: word }), opens: more, hit: more, hard: fields<Rides['hard']>({ opens: more, hit: more }), thrown: more, stops: more, says: word }))
 	}
 });
 const breaking = parts<Breaking>({
@@ -253,7 +255,16 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		if (stages[0]!.from !== 1 || stages.some(({ from }, i) => i && from >= stages[i - 1]!.from)) say(`${where}: its stages start from 1, and each comes after the one before.`);
 		known(c.things, rides?.drum, where, 'thing');
 		if (rides && c.things[rides.drum] && !c.things[rides.drum]!.rolls) say(`${where}: its ${rides.drum} doesn't roll, so nothing would ever get it open.`);
-		if (rides) stages.forEach(({ turns }, i) => { if (!turns.some((all) => all.some((part) => part.do === 'brakes'))) say(`${where}: stage ${i + 1} never brakes, so there's no way to hit it.`); });
+		if (rides) for (const [r, { width, top, bottom }] of Object.entries(c.rooms).filter(([r, room]) => room.lair && Object.values(c.beyond).some((place) => place.boss === id && place.rooms[r]))) {
+			if (rides.rests < WALL + BEHIND.far || rides.rests > width / 2) say(`${where}: its ${rides.drum} rests ${rides.rests} along ${r}, and she needs ${WALL + BEHIND.far} behind it, and half the room in front of it.`);
+			if (rides.lanes.some((lane) => lane > bottom - top)) say(`${where}: one of its lanes isn't in ${r}.`);
+		}
+		stages.forEach(({ turns, shoves }, i) => {
+			if (!rides !== !shoves) say(`${where}: stage ${i + 1}: ${shoves ? 'only a boss that "rides" a train has anything to shove' : `it never shoves its ${rides!.drum} back, so she could only hit it once`}.`);
+			if (!rides || !shoves) return;
+			if (!turns.some((all) => all.some((part) => part.do === 'brakes'))) say(`${where}: stage ${i + 1} never brakes, so nothing ever sends its ${rides.drum} in harder.`);
+			if (c.things[rides.drum] && !clears(shoves, c.things[rides.drum]!.size)) say(`${where}: stage ${i + 1}: nobody could get out of the way of its ${rides.drum}. It needs a longer warning.`);
+		});
 		if (inside) stages.forEach(({ turns }, i) => turns.forEach((all, j) => { if (all[0]?.do !== 'lean' && !leans(all)) say(`${where}: stage ${i + 1}, turn ${j + 1}: it never leans out, so there's no way to hit it.`); }));
 		stages.forEach(({ turns, runs = [] }, i) => [...turns.map((all, j) => ({ all, which: `turn ${j + 1}`, every: Infinity })), ...runs.flatMap(({ ride, every, turns }) => turns.map((all, j) => ({ all, which: `${ride}, turn ${j + 1}`, every })))].forEach(({ all, which, every }) => all.forEach((part, k) => {
 			const at = `${where}: stage ${i + 1}, ${which}`;

@@ -12,7 +12,7 @@ import { helps, offered, soon, worth } from '../rules/parts.ts';
 import { holding } from '../rules/parts/doors.ts';
 import { heads } from '../rules/parts/swings.ts';
 import { random } from '../rules/random.ts';
-import { brakes, drumOf, LANE } from '../rules/runaway.ts';
+import { brakes, drumOf, LANE, pushable, restsAt, shoving } from '../rules/runaway.ts';
 import type { Boarding, Shift } from '../rules/shift.ts';
 import { beside, edge, fromWater, inside, nearLine, parted, rim } from '../rules/surroundings.ts';
 import { trackOf } from '../rules/track.ts';
@@ -41,6 +41,8 @@ function backed(s: Sim, from: { x: number; y: number }, e: Growth): boolean {
 	return s.content.enemies[e.kind]!.rooted === true;
 }
 
+/** How far to one side of the drum's lane it waits for that, and how long before the brakes hit it lets go of it, in seconds. */
+const BESIDE = 21, HOLDS = 0.55;
 /** Which way it's shorter out of a lane, up or down the floor, where there's room for her and nothing else is reaching in. */
 function outOf(f: Fight, p: { y: number }, lane: number, wide: number): 1 | -1 {
 	const near = f.boss!.marks.find((m) => m.do === 'crowds'), top = f.top + 4 + (near?.side === -1 ? near.deep : 0), bottom = f.bottom - 1 - (near?.side === 1 ? near.deep : 0);
@@ -86,9 +88,9 @@ export class Bot {
 	}
 	/** On a train with something heavy loose on it, it doesn't walk back into that one's way until it's gone by. */
 	#past({ run, content }: Shift, act: Input): Input {
-		const f = run.fight!, p = f.player, drum = f.boss?.riding && drumOf({ content, fight: f }), m = brakes(f);
-		if (!drum || !((m?.loose && m.left < 0.7 && m.left > 0) || (f.boss!.riding!.drum === 'rolls' && drum.x < p.x + 14))) return act;
-		const off = p.y - drum.y, wide = drum.size + LANE + 3, to = Math.abs(off) < wide ? outOf(f, p, drum.y, wide) : 0;
+		const f = run.fight!, p = f.player, drum = f.boss?.riding && drumOf({ content, fight: f }), m = f.boss?.marks.find((o) => o.do === 'shoves');
+		if (!drum || !((m && m.left < 0.7) || (f.boss!.riding!.drum === 'back' && drum.x > p.x - 14))) return act;
+		const lane = m?.y ?? drum.y, off = p.y - lane, wide = drum.size + LANE + 3, to = Math.abs(off) < wide ? outOf(f, p, lane, wide) : 0;
 		return to ? { ...act, x: 0, y: to } : Math.abs(off + act.y * 12) < wide ? { ...act, y: 0, dash: false } : act;
 	}
 	/** Out of the way of whatever the room's about to do, to the nearest spots that will still be clear when it gets there, and of those the one most the way it was going. It doesn't walk into it either. */
@@ -154,13 +156,9 @@ export class Bot {
 				if (pool && fromWater({ content, fight: f }, p) > -4) { const d = apart(pool, p) || 1; x += (pool.x - p.x) / d * 400; y += (pool.y - p.y) / d * 400; dropping = true; }
 				continue;
 			}
-			// The drum's going down its lane, so she gets out of that and then stands still for the brakes.
-			if (m.do === 'brakes') {
-				const off = p.y - m.y, wide = m.deep + 8;
-				if (m.left > 0.3 && m.loose && Math.abs(off) < wide) { y += outOf(f, p, m.y, wide) * 170; dropping = true; }
-				else if (m.left > 0 && m.left < 0.3) stands = true;
-				continue;
-			}
+			// She stands still for the brakes, and gets out of the drum's lane before that comes back.
+			if (m.do === 'brakes') { if (m.left > 0 && m.left < 0.3) stands = true; continue; }
+			if (m.do === 'shoves') { const wide = m.deep + 6; if (Math.abs(p.y - m.y) < wide) { y += outOf(f, p, m.y, wide) * 170; dropping = true; } continue; }
 			if (m.do === 'swerves') { if (m.left < 0.3) stands = true; continue; }
 			if (m.do === 'crowds') { const off = Math.abs(p.y - m.y); if (off < m.deep + 8) { y -= m.side * 150; dropping = true; } continue; }
 			const dx = p.x - m.x, dy = p.y - m.y;
@@ -169,7 +167,7 @@ export class Bot {
 				// There's not much of a deck, so it goes up or down it if there's room that way and no drum coming, and along it if not.
 				if (f.boss!.riding) {
 					dropping = true;
-					const drum = f.boss!.riding.drum === 'rolls' ? drumOf({ content, fight: f }) : undefined, wide = m.reach * FLAT + 6, up = outOf(f, p, m.y, wide), to = m.y + up * wide;
+					const drum = shoving(f) ? { size: drumOf({ content, fight: f })!.size, y: f.boss!.marks.find((o) => o.do === 'shoves')?.y ?? drumOf({ content, fight: f })!.y } : undefined, wide = m.reach * FLAT + 6, up = outOf(f, p, m.y, wide), to = m.y + up * wide;
 					if (to > f.top + 2 && to < f.bottom && !(drum && Math.min(Math.abs(to - drum.y), Math.abs(p.y - drum.y)) < drum.size + LANE + 4)) y += up * 200;
 					else x += (Math.abs(dx) > m.reach / 3 ? Math.sign(dx) : p.x > f.width / 2 ? -1 : 1) * 300;
 				}
@@ -231,6 +229,15 @@ export class Bot {
 		// So does one end of a packed car.
 		const [end] = locking && ends(f) ? both(f).toSorted((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x)) : [];
 		if (end && !threat) { const to = { x: Math.abs(end.x - 36), y: doorway(f) }, d = apart(to, p) || 1; x += (to.x - p.x) / d * 70; y += (to.y - p.y) / d * 70; }
+		// Only the drum gets the doors open, so it's behind that before it has stopped, and out of its lane until then.
+		const drum = f.boss?.riding && body(f) && !threat && close > 30 ? drumOf({ content, fight: f }) : undefined, riding = f.boss?.riding;
+		if (drum && riding!.open <= 0 && (riding!.drum === 'rests' || shoving(f))) {
+			const lane = f.boss!.marks.find((m) => m.do === 'shoves')?.y ?? drum.y, side = lane - BESIDE < f.top + 6 ? 1 : lane + BESIDE > f.bottom - 4 ? -1 : p.y < lane ? -1 : 1;
+			const to = { x: (riding!.drum === 'rests' ? drum.x : restsAt({ content, fight: f })) - 14, y: lane + side * BESIDE }, d = apart(to, p);
+			return d < 5 ? act : { ...act, x: (to.x - p.x) / d, y: (to.y - p.y) / d };
+		}
+		// Then it's straight back up the deck, to where what it has gets there.
+		if (drum && riding!.drum !== 'back' && f.width - p.x > (trails ? 80 : jet ? jet.range * 0.75 : range * 0.8)) return { ...act, x: 1, y: Math.sign(middle - p.y) * (Math.abs(middle - p.y) > 14 ? 0.3 : 0), dash: this.uses && p.dashing <= 0 && f.width - p.x > 150 && dashes({ run, content, fight: f }) > 0 };
 		// Standing still is what gets it to come down.
 		if (!threat && danger < 40 && f.growth.length && f.growth.every(above) && !f.coming.length) return act;
 		if (random(this.#chance) < this.skill) {
@@ -289,12 +296,19 @@ export class Bot {
 	}
 }
 
+/** Whether it pushes the drum now. With the lamps on, somebody practiced holds off until the brakes will catch it on its way. */
+export function shovesIt(s: Sim, { uses }: Pick<Bot, 'uses'>): boolean {
+	const { fight } = s, m = brakes(fight);
+	return !!pushable(s) && fight.boss!.riding!.open <= 0 && !(uses && m && m.left > HOLDS);
+}
 /** Presses the button that locks one end of a packed car, if it's in reach and the padlock isn't on anything. One for something the room does, it presses if it uses what a room gives it and that'd do any good. */
 export function buttons(shift: Shift, { uses }: Bot): void {
 	const { run, content } = shift, { fight } = run, does = shift.near?.does;
 	if (does === 'lock' && !fight!.key && ends(fight!)) shift.lock();
+	const s: Sim = { run, content, fight: fight! };
+	if (does === 'press' && shovesIt(s, { uses })) shift.press();
 	if (does !== 'press' || !uses) return;
-	const s: Sim = { run, content, fight: fight! }, button = offered(s);
+	const button = offered(s);
 	if (button && worth(s, button.here)) shift.press();
 }
 

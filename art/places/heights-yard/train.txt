@@ -993,3 +993,15 @@ qqqqqq..........................................................................
 ............q........................q........................q........................q........................q........................q........................q........................q............
 qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq
 ........................................................................................................................................................................................................
+
+[wedge-left]
+....kk
+..kkCk
+kkCCbk
+kkkkkk
+
+[wedge-right]
+kk....
+kCkk..
+kbCCkk
+kkkkkk

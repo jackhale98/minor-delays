@@ -107,6 +107,8 @@ export class Effects {
 			case 'blast': this.#ring(h.x, h.y - 3, 44, amber); this.#burst(h.x, h.y - 5, amber, 24, 130); this.shake = Math.max(this.shake, 6); break;
 			case 'brake': this.shake = 9; break;
 			case 'swerve': this.shake = Math.max(this.shake, 6); break;
+			case 'pushes': case 'shoves': this.#burst(h.x, h.y + 2, palette.c!, 10, 70); this.shake = Math.max(this.shake, h.type === 'shoves' ? 5 : 2.5); break;
+			case 'grips': this.shake = Math.max(this.shake, 2); break;
 			case 'bangs': this.shake = Math.max(this.shake, 9); this.#burst(h.x - 6, h.y - 10, '#ffffff', 14, 150); this.#burst(h.x - 6, h.y - 10, amber, 14, 120); break;
 			case 'freeze': this.#ring(h.x, h.y - 3, 260, '#ffffff', 0.7); this.shake = 9; break;
 			case 'rise': this.#burst(h.x, h.y - 4, amber, 24, 110); this.shake = Math.max(this.shake, 6); break;

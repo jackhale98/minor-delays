@@ -12,7 +12,7 @@ import { beaten, burnt, goIn } from '../src/rules/beyond.ts';
 import { awake, body, bossMark } from '../src/rules/boss.ts';
 import type { Behavior, FightContent, Way } from '../src/rules/content.ts';
 import { wanted } from '../src/rules/parts/loops.ts';
-import { brakes, drumOf, ramp } from '../src/rules/runaway.ts';
+import { BEHIND, brakes, drumOf, ramp } from '../src/rules/runaway.ts';
 import { Shift } from '../src/rules/shift.ts';
 import type { Input } from '../src/rules/state.ts';
 import { WALL } from '../src/rules/surroundings.ts';
@@ -53,7 +53,12 @@ function up(stage = 0, seed = 3): Shift {
 /** It never gets round to its next turn. */
 const idle = (s: Shift): void => { Object.assign(f(s).boss!, { doing: 'rests', left: 1e6, marks: [] }); f(s).coming = []; f(s).growth = f(s).growth.filter((e) => e.id === f(s).boss!.id); };
 /** The brakes come on this soon, as if it had just said so. */
-const brake = (s: Shift, left = 0.5, holds = 1, throws = 100): void => { const t = drumOf({ content: s.content, fight: f(s) })!; f(s).boss!.marks = [{ do: 'brakes', x: t.x, y: lane(s), deep: t.size + 6, loose: riding(s).drum !== 'front', holds, throws, left, of: 2 }]; };
+const brake = (s: Shift, left = 0.5, holds = 1, throws = 100): void => { f(s).boss!.marks = [{ do: 'brakes', x: DECK.width, y: lane(s), holds, throws, left, of: 2 }]; };
+const drum = (s: Shift) => drumOf({ content: s.content, fight: f(s) })!;
+/** Right behind the drum, and pushing it. */
+const push = (s: Shift): boolean => { place(s, RIDES.rests - 25, lane(s)); return s.press(); };
+/** Until something's happened, or it's been this long. Returns everything that has. */
+const until = (s: Shift, done: () => boolean, most = 8, input = STILL) => { const all: ReturnType<typeof run> = []; for (let i = 0; i < 60 * most && !done(); i++) all.push(...run(s, 1 / 60, input)); return all; };
 /** Out of the drum's lane, on the side with more room. */
 const clear = (s: Shift): number => (riding(s).lane ? f(s).top + 6 : f(s).bottom - 3);
 const idleUp = (stage = 0) => { const s = up(stage); idle(s); place(s, 150, clear(s)); run(s, 0.3); return s; };
@@ -76,21 +81,11 @@ describe('getting on', () => {
 });
 
 describe('the brakes', () => {
-	test('nothing gets through the doors until something\'s hit them', () => {
-		const s = idleUp();
-		place(s, 230, 112);
-		run(s, 4, (t) => (t % 1 < 0.1 ? { x: Math.sin(t * 30), y: 0 } : { ...STILL, special: true }));
-		expect(it(s).health).toBe(FULL);
-	});
-	test('the drum rolls down its lane into the front, and that hurts it and gets it open for as long as it says', () => {
-		const s = idleUp();
+	test('on their own they leave the drum where it is', () => {
+		const s = idleUp(), { x, y } = drum(s);
 		brake(s);
-		const all = run(s, 2);
-		expect([did(all, 'brake'), did(all, 'bangs'), did(all, 'opens'), did(all, 'hurt')]).toEqual([1, 1, 1, 0]);
-		expect(it(s).health).toBeLessThanOrEqual(FULL - RIDES.hit);
-		expect(riding(s).open).toBeGreaterThan(0);
-		expect(did(run(s, RIDES.opens), 'shuts')).toBe(1);
-		expect(riding(s).open).toBeLessThanOrEqual(0);
+		const all = run(s, 3);
+		expect([did(all, 'brake'), did(all, 'bangs'), drum(s).x, drum(s).y, riding(s).drum]).toEqual([1, 0, x, y, 'rests']);
 	});
 	test('with everything stopped, it stays open', () => {
 		const s = idleUp(), shut = () => { let t = 0; for (; riding(s).open > 0 && t < 60 * 20; t++) s.step(STILL); return t / 60; };
@@ -100,16 +95,7 @@ describe('the brakes', () => {
 		f(s).froze = f(s).time + 3;
 		expect(shut()).toBeCloseTo(5, 1);
 	});
-	test('and goes back to the far end as it pulls away, over to another lane', () => {
-		const s = idleUp(), was = riding(s).lane;
-		brake(s, 0.2, 1.4);
-		run(s, 1.5);
-		expect(riding(s).drum).toBe('front');
-		run(s, 2.4);
-		const t = drumOf({ content: s.content, fight: f(s) })!;
-		expect([riding(s).drum, riding(s).lane === was, t.y, t.x < 60]).toEqual(['rests', false, lane(s), true]);
-	});
-	test('standing still out of the way of it is all she has to do', () => {
+	test('standing still is all she has to do', () => {
 		const s = idleUp(), { x, y } = f(s).player;
 		brake(s);
 		run(s, 2);
@@ -136,31 +122,201 @@ describe('the brakes', () => {
 		run(s, 1.4, (t) => (t < 0.3 ? { x: 0.4, y: 0 } : STILL));
 		expect(s.run.log.hurtBy).toEqual({ [`${KIND}/brakes`]: 1 });
 	});
-	test('standing on the line gets her run over, once', () => {
-		const s = idleUp();
-		place(s, 150, lane(s));
-		brake(s);
-		run(s, 2);
-		expect(s.run.log.hurtBy).toEqual({ [`${KIND}/drum`]: 1 });
-	});
-	test('it rolls away from anybody who hasn\'t moved since she got on, and doesn\'t hurt her', () => {
-		for (const seed of [1, 2, 3, 4, 5, 6]) {
-			const s = aboard(undefined, undefined, seed), { x, y } = f(s).player, all: ReturnType<typeof run> = [];
-			for (let i = 0; i < 60 * (IT.wakes + 7) && !did(all, 'bangs'); i++) all.push(...run(s, 1 / 60));
-			expect([did(all, 'brake') > 0, did(all, 'bangs'), did(all, 'hurt'), s.run.log.hurtBy], `${seed}`).toEqual([true, 1, 0, {}]);
-			expect([f(s).player.x, f(s).player.y]).toEqual([x, y]);
-		}
+	test('nothing happens to anybody who hasn\'t moved since she got on, and in the end she\'s told what the drum\'s for', () => {
+		const s = aboard(), { x, y } = f(s).player, all = run(s, IT.wakes + 14);
+		expect([did(all, 'brake') > 0, did(all, 'hurt'), all.flatMap((h) => (h.type === 'hint' ? [h.says] : []))]).toEqual([true, 0, [RIDES.push.hint]]);
+		expect([f(s).player.x, f(s).player.y]).toEqual([x, y]);
 	});
 	test('growth that\'s thrown into it gets it open too, for half as long', () => {
 		const s = idleUp();
-		drumOf({ content: s.content, fight: f(s) })!.x = DECK.width - WALL - 4;
-		riding(s).drum = 'front';
 		put(s, CRAWLER, 245, clear(s), { stun: 0, health: 1e4 });
 		brake(s, 0.1, 3);
 		const all = run(s, 0.8);
-		expect(did(all, 'bangs')).toBe(1);
+		expect([did(all, 'bangs'), drum(s).x]).toEqual([1, RIDES.rests]);
 		expect(it(s).health).toBeLessThanOrEqual(FULL - RIDES.thrown);
 		expect(riding(s).open).toBeLessThanOrEqual(RIDES.opens / 2);
+	});
+});
+
+describe('the drum', () => {
+	test('nothing gets through the doors until it\'s hit them', () => {
+		const s = idleUp();
+		place(s, 230, 112);
+		run(s, 4, (t) => (t % 1 < 0.1 ? { x: Math.sin(t * 30), y: 0 } : { ...STILL, special: true }));
+		expect(it(s).health).toBe(FULL);
+	});
+	test('the button comes up anywhere near behind it, in every lane, and nowhere in front of it', () => {
+		const s = idleUp(), { top, bottom } = f(s), size = drum(s).size;
+		for (const [i, down] of RIDES.lanes.entries()) {
+			riding(s).lane = i;
+			drum(s).y = top + down;
+			let spots = 0;
+			for (let x = WALL; x < DECK.width - WALL; x += 4) for (let y = top + 4; y < bottom; y += 4) {
+				if (Math.hypot(x - RIDES.rests, y - top - down) < size + 4) continue;
+				place(s, x, y);
+				const near = x < RIDES.rests && RIDES.rests - x < BEHIND.far && Math.abs(y - top - down) < BEHIND.across;
+				expect(s.near?.does === 'press' ? s.near.says : null, `${x}, ${y}, lane ${i}`).toBe(near ? RIDES.push.button : null);
+				spots += +near;
+			}
+			// More than a thumb's worth of places to stand.
+			expect(spots).toBeGreaterThan(80);
+		}
+	});
+	test('she steps up to it and it rolls into the doors, and that hurts it and gets it open for as long as it says', () => {
+		for (const across of [-20, 0, 20]) {
+			const s = idleUp();
+			place(s, RIDES.rests - BEHIND.far + 3, lane(s) + across);
+			expect(s.press()).toBe(true);
+			const all = until(s, () => riding(s).drum === 'front', 3);
+			expect([did(all, 'pushes'), did(all, 'bangs'), did(all, 'opens'), did(all, 'hurt')]).toEqual([1, 1, 1, 0]);
+			expect(it(s).health).toBeCloseTo(FULL - RIDES.hit, 0);
+			expect(riding(s).open).toBeCloseTo(RIDES.opens, 1);
+			expect(did(run(s, RIDES.opens), 'shuts')).toBe(1);
+			// She was right up against it.
+			expect(RIDES.rests - f(s).player.x).toBeLessThan(drum(s).size + 22);
+		}
+	});
+	test('she can walk away from it, or go on walking once she has pushed it', () => {
+		const s = idleUp();
+		place(s, RIDES.rests - 25, lane(s));
+		run(s, 0.5, { x: -1, y: 0 });
+		expect([s.near, riding(s).drum]).toEqual([null, 'rests']);
+		push(s);
+		run(s, 0.5, { x: 0, y: -1 });
+		expect(f(s).player.y).toBeLessThan(lane(s) - 15);
+		expect(riding(s).drum).toBe('rolls');
+	});
+	test('if the brakes hit while it\'s rolling it goes in harder, and she isn\'t thrown for having pushed it', () => {
+		for (const left of [0.2, 0.35, 0.5]) {
+			const s = idleUp();
+			push(s);
+			brake(s, left, 1, DECK.width);
+			run(s, 1.5);
+			expect(Math.abs(it(s).health - FULL + RIDES.hard.hit), `${left}`).toBeLessThan(12);
+			expect(riding(s).open).toBeGreaterThan(RIDES.opens);
+			expect(s.run.log.hurtBy).toEqual({});
+		}
+		// Too early, or still in her hands, and it's only a push. She isn't thrown for that either.
+		for (const left of [0.08, 1.6]) {
+			const s = idleUp();
+			push(s);
+			brake(s, left, 1, DECK.width);
+			run(s, 2.4);
+			expect(Math.abs(it(s).health - FULL + RIDES.hit), `${left}`).toBeLessThan(12);
+			expect(s.run.log.hurtBy).toEqual({});
+		}
+	});
+	test('the one she pushed never hurts her, wherever she is and whatever the train does', () => {
+		for (let x = WALL + 4; x < DECK.width - WALL; x += 14) for (const across of [-12, 0, 12]) for (const left of [0.2, 0.5, 9]) {
+			const s = idleUp();
+			push(s);
+			run(s, 0.2);
+			// Holding on, or she'd be thrown into the front of it herself.
+			place(s, x, lane(s) + across);
+			f(s).player.still = 1;
+			brake(s, left);
+			until(s, () => riding(s).drum !== 'rolls');
+			expect(s.run.log.hurtBy, `${x}, ${across}, ${left}`).toEqual({});
+		}
+	});
+	/** With the doors open, and about to shut. */
+	const shutting = (stage: number, seed = 3) => { const s = up(stage, seed); idle(s); push(s); until(s, () => riding(s).drum === 'front'); f(s).player.x = 150; f(s).player.y = f(s).top + 6; riding(s).open = IT.stages[stage]!.shoves!.warns + 0.1; return s; };
+	test.each(STAGES)('as the doors shut it\'s shoved back down the lane that was lit, over to where she can push it, in stage %i', (stage) => {
+		const seen = new Set<number>(), { warns } = IT.stages[stage]!.shoves!;
+		for (const seed of [1, 2, 3, 4, 5, 6]) {
+			const s = shutting(stage, seed), was = riding(s).lane;
+			let lit = 0;
+			const all = until(s, () => riding(s).drum === 'back', 4), mark = () => f(s).boss!.marks.find((m) => m.do === 'shoves');
+			expect([did(all, 'grips'), did(all, 'shoves'), riding(s).open <= 0.02]).toEqual([1, 1, true]);
+			const again = shutting(stage, seed);
+			for (; riding(again).drum !== 'back' && lit < 600; lit++) again.step(STILL);
+			expect(lit / 60).toBeGreaterThan(warns - 0.05);
+			expect(mark()).toBeUndefined();
+			const { y } = drum(s);
+			until(s, () => { expect(drum(s).y).toBe(y); return riding(s).drum === 'rests'; }, 3);
+			expect([riding(s).drum, riding(s).lane === was, drum(s).x, drum(s).y]).toEqual(['rests', false, RIDES.rests, lane(s)]);
+			seen.add(riding(s).lane);
+			expect(push(s)).toBe(true);
+		}
+		expect(seen.size).toBeGreaterThan(1);
+	});
+	test('for as long as her weapon does at least, and it gets quicker in each stage', () => {
+		const all = IT.stages.map(({ shoves }) => shoves!), arms = Math.max(...IT.stages.flatMap(({ turns }) => turns.flat()).flatMap((part) => (part.do === 'strike' ? [part.warns] : [])));
+		for (const [i, { warns, speed }] of all.entries()) { expect(warns).toBeGreaterThanOrEqual(arms); if (i) expect(speed).toBeGreaterThan(all[i - 1]!.speed); }
+	});
+	test('standing in its way gets her hit, once, and out of its lane, and never stuck behind it', () => {
+		for (const stage of STAGES) for (let x = WALL + 1; x < DECK.width - WALL - 30; x += 12) for (const across of [-9, 0, 9]) {
+			const s = shutting(stage);
+			until(s, () => !!f(s).boss!.marks.length);
+			const to = lane(s);
+			until(s, () => riding(s).drum === 'back', 3);
+			place(s, x, to + across);
+			until(s, () => riding(s).drum === 'rests', 3);
+			// It stops short of whoever's behind where it rests.
+			expect(s.run.log.hurtBy, `${x}, ${across}`).toEqual(x < RIDES.rests - drum(s).size - 7 ? {} : { [`${KIND}/drum`]: 1 });
+			const was = f(s).player.y, way = was < (f(s).top + f(s).bottom) / 2 ? 1 : -1;
+			run(s, 0.4, { x: 0, y: way });
+			expect(Math.abs(f(s).player.y - was) > 12 || Math.abs(f(s).player.x - x) > 12, `${x}, ${across} stuck`).toBe(true);
+		}
+	});
+	test.each(STAGES)('she can walk out of its way from anywhere on the deck, a quarter of a second late, in stage %i', (stage) => {
+		for (const seed of [1, 2, 3]) for (let x = WALL + 2; x < DECK.width - WALL; x += 20) for (let y = f(aboard()).top + 4; y < DECK.bottom; y += 6) {
+			const s = shutting(stage, seed);
+			until(s, () => !!f(s).boss!.marks.length);
+			place(s, x, y);
+			run(s, 0.25);
+			const to = lane(s), wide = drum(s).size + 8, away = to - wide < f(s).top + 5 ? 1 : to + wide > f(s).bottom - 2 ? -1 : y < to ? -1 : 1;
+			until(s, () => riding(s).drum === 'rests', 5, { x: 0, y: away });
+			expect(s.run.log.hurtBy, `${x}, ${y}, lane ${to}`).toEqual({});
+		}
+	}, 60_000);
+	test('it\'s never on its way back while she has to stand still for the train', () => {
+		for (const stage of STAGES) for (const seed of [1, 2, 3, 4]) {
+			const s = up(stage, seed);
+			f(s).player.safe = 1e6;
+			for (let i = 0; i < 60 * 40; i++) {
+				it(s).health = FULL * IT.stages[stage]!.from - 0.01;
+				if (s.near?.does === 'press') s.press(); else if (riding(s).drum === 'rests') place(s, RIDES.rests - 25, lane(s));
+				s.step(STILL);
+				const on = f(s).boss!.marks.some((m) => m.do === 'brakes' || m.do === 'swerves');
+				expect(on && (riding(s).drum === 'back' || f(s).boss!.marks.some((m) => m.do === 'shoves')), `stage ${stage}, ${i}`).toBe(false);
+			}
+		}
+	});
+	test('wherever it ends up it comes back, so there\'s always a way in', () => {
+		for (const x of [WALL, 60, 150, 200, 260, DECK.width - WALL]) {
+			const s = idleUp();
+			drum(s).x = x;
+			riding(s).drum = 'front';
+			until(s, () => riding(s).drum === 'rests', 5);
+			expect([riding(s).drum, drum(s).x, push(s)], `${x}`).toEqual(['rests', RIDES.rests, true]);
+			until(s, () => riding(s).drum === 'front', 3);
+			expect(riding(s).open).toBeGreaterThan(0);
+		}
+	});
+	test('it can\'t finish it. Somebody whose gun does nothing pushes it as long as she likes, and it\'s still there', () => {
+		const s = up();
+		f(s).player.safe = 1e6;
+		let pushed = 0, least = FULL;
+		for (let i = 0; i < 60 * 400 && !f(s).over; i++) {
+			while (s.run.phase === 'choose') s.choose(s.run.offers[0]!);
+			f(s).growth = f(s).growth.filter((e) => e.id === f(s).boss!.id);
+			if (s.near?.does === 'press') { s.press(); pushed++; } else if (riding(s).drum === 'rests') place(s, RIDES.rests - 25, lane(s));
+			// What she fires never gets there.
+			f(s).shots = [];
+			const { health } = it(s);
+			s.step({ x: 0.3 * (i % 2 ? 1 : -1), y: 0 });
+			if (!did(f(s).happened, 'bangs')) it(s).health = Math.min(health, FULL);
+			least = Math.min(least, it(s).health);
+		}
+		expect(pushed).toBeGreaterThan(25);
+		expect(least).toBeCloseTo(FULL * 0.1, 0);
+	}, 120_000);
+	test('she\'s told what it\'s for if she doesn\'t find out, and not if she does', () => {
+		const told = (s: Shift, seconds: number) => did(until(s, () => false, seconds), 'hint'), s = idleUp(), other = idleUp();
+		expect([told(s, 8), told(s, 4), told(s, 20)]).toEqual([0, 1, 0]);
+		push(other);
+		expect(told(other, 40)).toBe(0);
 	});
 });
 
@@ -295,10 +451,19 @@ describe('the end of it', () => {
 		run(s, 1);
 		expect([marks(), camp().owed, s.run.phase]).toEqual([1, undefined, 'fight']);
 	});
-	test('the drum\'s still at the back of the deck when she gets on again', () => {
+	test('she\'s never behind the drum when she gets on, from wherever she was in the yard', () => {
+		const s = aboard(), { top, bottom } = f(s), was = { ...f(s).player };
+		for (let y = top; y <= bottom; y += 4) for (const way of [WAY, null] as const) for (const lane of RIDES.lanes) {
+			goIn(s.content, s.run, ROOM, way, { ...was, y });
+			drum(s).y = top + lane;
+			// Its rim's 14 to a side, and hers is about 18 with the lantern out.
+			expect(Math.abs(f(s).player.x - drum(s).x), `${way}, ${y}`).toBeGreaterThan(32);
+		}
+	});
+	test('the drum\'s still on its blocks when she gets on again', () => {
 		const s = aboard([BOOTS], [MARK]), drums = () => f(s).things.filter((t) => t.kind === RIDES.drum);
 		expect(drums()).toHaveLength(1);
-		expect(drums()[0]!.x).toBeLessThan(DECK.width / 4);
+		expect(drums()[0]!.x).toBe(RIDES.rests);
 		expect(did(run(s, 3), 'hurt')).toBe(0);
 		expect(drums()).toHaveLength(1);
 	});
@@ -360,6 +525,10 @@ describe('the check catches', () => {
 	test.each<[string, Parameters<typeof say>[0], string]>([
 		['a drum that isn\'t anything', (_, its) => { its.rides!.drum = 'nothing-like-it'; }, 'nothing-like-it'],
 		['a drum that doesn\'t roll', (c) => { delete (c.things[RIDES.drum] as { rolls?: object }).rolls; }, 'doesn\'t roll'],
+		['a stage that never shoves it back', (_, its) => { delete its.stages[1]!.shoves; }, 'stage 2: it never shoves'],
+		['a shove nobody could get out of the way of', (_, its) => { its.stages[2]!.shoves!.warns = 0.4; }, 'needs a longer warning'],
+		['a drum she couldn\'t get behind', (_, its) => { its.rides!.rests = 40; }, 'behind it'],
+		['a shove from something that isn\'t a train', (c) => { const [, boss] = Object.entries(c.enemies).find(([id, e]) => id !== KIND && e.behavior.do === 'boss')!; (boss.behavior as typeof IT).stages[0]!.shoves = { warns: 2, speed: 100 }; }, 'has anything to shove'],
 		['a stage that never brakes', (_, its) => { its.stages[1]!.turns = its.stages[1]!.turns.map((t) => t.filter((part) => part.do !== 'brakes')); }, 'stage 2 never brakes'],
 		['brakes on something that isn\'t a train', (_, its) => { delete its.rides; }, 'only a boss that "rides" a train'],
 		['brakes nobody could stop for', (_, its) => { for (const part of its.stages[0]!.turns.flat()) if (part.do === 'brakes') part.warns = 0.3; }, 'needs a longer warning'],

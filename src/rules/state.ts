@@ -130,8 +130,10 @@ export interface Riding {
 	speed: number; to: number; gone: number; ramp?: number;
 	/** Seconds its front has left to be open. */
 	open: number;
-	/** What the drum's doing and which lane it's in, and whether it's hit her this time. */
-	drum: 'rests' | 'rolls' | 'front' | 'back'; lane: number; got?: boolean;
+	/** What the drum's doing and which lane it's in, whether it's hit her this time, and whether the brakes are sending it in. */
+	drum: 'rests' | 'rolls' | 'front' | 'back'; lane: number; got?: boolean; hard?: boolean;
+	/** Seconds until she's up against it to push it, and how many it's been standing there for if she never has. */
+	steps?: number; lost?: number;
 	/** The brakes have thrown her, and this is how far along the deck she'll land. */
 	flies?: number;
 }
@@ -147,7 +149,7 @@ export interface Within {
 	ajar: { x: number; left: number }[];
 }
 /** Where one of its attacks is about to land, or is landing. `left` is the seconds until it does, and `of` what that was to begin with. */
-export type Mark = { x: number; y: number; left: number; of: number; /** The ride that's doing it, if one is. */ by?: string } & ({ do: 'strike'; reach: number; /** The door the arm comes out of, for one that's inside something. */ from?: number; drops?: string; most?: number } | { do: 'sweep'; /** `x` is how far it's got. */ deep: number; speed: number; long?: number; harms?: number; /** The growth it's hit already. */ hit?: number[]; /** It has still to come back, this many seconds after it's gone. */ returns?: number } | { do: 'fire'; /** The whole floor, wherever it's dry. */ burns: number } | { do: 'brakes'; /** `x` is where the drum is, and `deep` how far to each side of its lane it reaches. With `loose` it's going to roll. */ deep: number; loose: boolean; holds: number; throws: number } | { do: 'swerves'; way: 1 | -1 } | { do: 'crowds'; /** `x` is where the row of them starts, on its way to the back end, and `long` how far past that it goes. */ side: 1 | -1; deep: number; long: number });
+export type Mark = { x: number; y: number; left: number; of: number; /** The ride that's doing it, if one is. */ by?: string } & ({ do: 'strike'; reach: number; /** The door the arm comes out of, for one that's inside something. */ from?: number; drops?: string; most?: number } | { do: 'sweep'; /** `x` is how far it's got. */ deep: number; speed: number; long?: number; harms?: number; /** The growth it's hit already. */ hit?: number[]; /** It has still to come back, this many seconds after it's gone. */ returns?: number } | { do: 'fire'; /** The whole floor, wherever it's dry. */ burns: number } | { do: 'brakes'; holds: number; throws: number } | { do: 'shoves'; /** `x` is where the drum is, `y` the lane it's coming down, and this is how far to each side of that it reaches. */ deep: number } | { do: 'swerves'; way: 1 | -1 } | { do: 'crowds'; /** `x` is where the row of them starts, on its way to the back end, and `long` how far past that it goes. */ side: 1 | -1; deep: number; long: number });
 
 export interface ThingHere {
 	id: number; kind: string;
@@ -217,6 +219,8 @@ export type Happened =
 	/** On a train with a boss at the front: a signal before a switch, the switch, the horn before parked cars, and something heavy hitting its front. */
 	| { type: 'signal' | 'swerve'; way: 1 | -1; x: number; y: number }
 	| { type: 'horn' | 'bangs'; x: number; y: number }
+	/** She pushes the drum. Or the boss gets hold of it, and shoves it back. */
+	| { type: 'pushes' | 'grips' | 'shoves'; x: number; y: number }
 	/** The dry floor smolders, and then it burns. */
 	| { type: 'smolder' | 'burn'; x: number; y: number }
 	/** She's come up against something she can't get by. */

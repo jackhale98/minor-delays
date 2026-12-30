@@ -6,7 +6,7 @@ import { apart, arc, clamp, frozen, hit, hurt, say } from './hits.ts';
 import { begin as within, departs, doors, goIn, hangs, isOut, lean, LEANS, looks, onward, peers, plan, pour, reaches } from './inside.ts';
 import { begin as powers, pulls, run as power, start as starts } from './powered.ts';
 import { between, pick } from './random.ts';
-import { begin as boarded, boards, brake, crowds, lands, LANE, rollsOut, runs, spent, stow, swerve } from './runaway.ts';
+import { begin as boarded, boards, brake, crowds, lands, rollsOut, runs, shoving, spent, stow, swerve } from './runaway.ts';
 import type { Boss, Fight, Growth, Mark, Run, Sim } from './state.ts';
 import { fromWater, inWater, past, rim, shockAt, thing, WALL } from './surroundings.ts';
 
@@ -45,9 +45,9 @@ const PATCH = { apart: 46, clear: 44, tries: 20, far: 12, warns: 1.1 };
 const FIRE = { damage: 4, gap: 0.3, spare: 0.1 };
 
 /** How long it takes to get out of the way of it, up to her knees in water. The shortest way out is always toward her or away from her, and never along the room. */
-const out = (part: Attack) => (part.do === 'strike' ? part.reach * FLAT : part.do === 'sweep' ? part.deep / 2 : part.do === 'shorts' ? PATCH.far : part.do === 'brakes' ? LANE * 3 : part.do === 'crowds' ? part.deep : 0) / (SPEED.wade * SPEED.deep);
+const out = (part: Attack) => (part.do === 'strike' ? part.reach * FLAT : part.do === 'sweep' ? part.deep / 2 : part.do === 'shorts' ? PATCH.far : part.do === 'crowds' ? part.deep : 0) / (SPEED.wade * SPEED.deep);
 /** Whether anybody could, half asleep. */
-export const dodges = (part: Attack): boolean => !out(part) || !('warns' in part) || part.warns >= REACTS + out(part);
+export const dodges = (part: Attack): boolean => !('warns' in part) || (!out(part) && part.do !== 'brakes') || part.warns >= REACTS + out(part);
 /** What else in a turn comes too soon for its fire. She can't leave the water until that's out, and puddles are small, so nothing can land before she's had time to. Water that goes live waits until it's plain that the floor's what was coming. */
 export function rushes(turn: Attack[]): Attack[] {
 	return turn.flatMap((fire) => (fire.do !== 'fire' ? [] : turn.filter((part) => {
@@ -171,7 +171,7 @@ function feed(s: Sim, boss: Boss): void {
 function land(s: Sim, boss: Boss, m: Mark, dt: number): void {
 	const { fight } = s, p = fight.player, before = m.left, by = `${boss.kind}/${m.by ?? m.do}`;
 	m.left -= dt;
-	if (lands(s, boss, m, before) || m.left > 0 || m.do === 'brakes' || m.do === 'swerves' || m.do === 'crowds') return;
+	if (lands(s, boss, m, before) || m.left > 0 || m.do === 'brakes' || m.do === 'swerves' || m.do === 'shoves' || m.do === 'crowds') return;
 	if (m.do === 'strike') {
 		if (before <= 0) return;
 		say(s, { type: 'land', x: m.x, y: m.y, size: m.reach });
@@ -225,10 +225,13 @@ export function turns(s: Sim, e: Growth, b: Its, dt: number, to: Spot): void {
 	const parts = boss.alone ? lesson(stage.turns[boss.turn]!) : stage.turns[boss.turn]!;
 	// A fire waits until there's nothing else on the floor, so there's only one thing to get away from.
 	if (!boss.done && parts[0]!.do === 'fire' && boss.marks.length) return;
+	// She never has to stand still and get out of the drum's way at once.
+	const then = parts[boss.done];
+	if ((then?.do === 'brakes' || then?.do === 'swerves') && then.at <= boss.since + dt && shoving(s.fight)) return;
 	boss.since += dt;
 	while (boss.done < parts.length && parts[boss.done]!.at <= boss.since) begin(s, boss, parts[boss.done++]!, to);
 	// It isn't over until everything it started has landed.
-	if (boss.done < parts.length || boss.since < Math.max(...parts.map((part) => part.at + ('warns' in part ? part.warns : 0) + (part.do === 'lean' ? part.lasts : 0))) || boss.marks.some((m) => m.left > 0 || (m.do !== 'strike' && m.do !== 'sweep'))) return;
+	if (boss.done < parts.length || boss.since < Math.max(...parts.map((part) => part.at + ('warns' in part ? part.warns : 0) + (part.do === 'lean' ? part.lasts : 0))) || boss.marks.some((m) => m.do !== 'shoves' && (m.left > 0 || (m.do !== 'strike' && m.do !== 'sweep')))) return;
 	const tired = ++boss.taken >= stage.tires && (!boss.within || isOut(s.fight));
 	Object.assign(boss, tired ? { doing: 'slumps', left: stage.slumps, taken: 0 } : { doing: 'rests', left: stage.rest });
 	if (boss.within && !tired) { goIn(s, boss, e); plan(s, boss, stage); }
