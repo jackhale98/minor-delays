@@ -61,8 +61,7 @@ Tidying that makes the next section quicker comes between sections, when few bra
 
 | Branch | What it is | Left to do |
 | --- | --- | --- |
-| `claude/fire-hose` | Aquarium's fire hose, in a red cabinet in the pump room, and its cracked fish tanks | Being built |
-| `claude/sullivan-square` | Sullivan Square's test track | Reviewed. Three fixes to make |
+| `claude/fire-hose` | Aquarium's fire hose, in an orange cabinet in the pump room, and its cracked fish tanks | Being reviewed |
 | Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly's being built |
 | Orange to Forest Hills, one branch each | Downtown Crossing, then outward. The pry bar and Forest Hills' own fight come last | Downtown Crossing's being built |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
