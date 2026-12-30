@@ -11,7 +11,7 @@ A room is cheap: a file of 15 to 60 lines that says what stands where. What goes
 | Written for | Where it is | What it can do |
 | --- | --- | --- |
 | Things in a room | `src/rules/surroundings.ts` | Water, panels, wires, whatever breaks, rolls, flashes or feeds growth |
-| Parts | A file each in `src/rules/parts/` | `doors`, `passes`, which every Orange car has, and the station fights' `circles`, `carries`, `laps`, `floods` and `opens`. A Green Line try adds `curves`, on `claude/green-curve` |
+| Parts | A file each in `src/rules/parts/` | `doors`, `passes`, which every Orange car has, the station fights' `circles`, `carries`, `laps`, `floods` and `opens`, and `calls`, `sits` and `queues`, which came with the Orange Line's own cars. A Green Line try adds `curves`, on `claude/green-curve` |
 | Wood Island | `hides` and `live`, in `content/things/` | Grass that growth sleeps in, and water with current in it for good |
 | Bosses | `src/rules/boss.ts` | `strike`, `sweep`, `fire`, `surge`, `shorts` |
 
@@ -27,15 +27,15 @@ The 30 station ideas for the Blue and Orange lines come down to nine.
 
 | Part | Such as | Stations that want it | So far |
 | --- | --- | --- | --- |
-| **Goes along a route,** and hits, scares or carries what it meets | A streetcar, a pack running laps, a shaft of light | Bowdoin, Government Center, Suffolk Downs, Wonderland, North Station | `circles`, `laps` |
+| **Goes along a route,** and hits, scares or carries what it meets | A streetcar, a pack running laps, a shaft of light | Bowdoin, Government Center, Suffolk Downs, Wonderland, North Station | `circles`, `laps`, `calls` |
 | **Moves what's on it** | A walkway, an escalator, a tide, wind from a fan | Airport, Revere Beach, Assembly, Downtown Crossing, Back Bay, Stony Brook. The Green Line's curves, a ferry's deck | `carries`, `curves` |
 | **Comes on a beat** | Doors, a passing train, crossing gates, steam | Oak Grove, Sullivan Square, Chinatown, Roxbury Crossing. Every Orange car | `doors`, `passes` |
 | **Falls** where its shadow is | Bits of highway, a pane of glass | Community College, Forest Hills | The boss's `strike` |
 | **Floor that changes** | Planks that go, soft asphalt, water, fire | Aquarium, Beachmont, Revere Beach, Ruggles | `floods`, puddles, `fire`, `shorts` |
 | **Hides** what's in it | Long grass, heaps, the half with no lights | Wood Island, Wellington, Tufts Medical Center | `hides` |
-| **Draws growth** | A battery, a banquet | Orient Heights, Malden Center | Bait, Orange's screens |
+| **Draws growth** | A battery, a banquet | Orient Heights, Malden Center | Bait, Orange's screens, `sits`, `queues` |
 | **Opens in the floor,** and something on the wall says which is next | Plates with a light bulb over each | Maverick | `opens` |
-| **Reacts when it's hit** | Fish tanks, pushcarts, a piano | Aquarium, Orient Heights, Wellington, Haymarket, Massachusetts Avenue | Breaking, rolling, flashing |
+| **Reacts when it's hit** | Fish tanks, pushcarts, a piano | Aquarium, Orient Heights, Wellington, Haymarket, Massachusetts Avenue | Breaking, rolling, scattering, flashing |
 
 Green Street's paintings are growth that's asleep, and Jackson Square is an empty room. Neither needs a part. We thought Maverick didn't either, but its plates, the order they go in and the bulbs that show it all have to agree, so they're one part.
 
@@ -68,6 +68,12 @@ So a walkway is a box that always pushes. The tide is a box that pushes and soak
 	{ "do": "passes", "first": 5, "every": 13, "warns": 2.2, "says": "Please hold on. A train is passing.", "source": "https://…", "sounds": { "warns": "train-nears", "comes": "train-passes" } },
 	{ "do": "carries", "box": [112, 78, 660, 110], "way": 1, "speed": 50, "trips": 1.2 }
 ]
+```
+
+**A car can have the line's parts its own way.** Its `changes` say what's different, by the part. This is what's said at the movies' doors:
+
+```json
+"changes": { "doors": { "says": "Please find your seats." } }
 ```
 
 ## The steps
@@ -129,7 +135,7 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 | Revere Beach | Done. The owner has played it and says it's good, and it's in the game. Its tide is a part, `floods`, that any room can have |
 | Maverick | Done, and in the game. It's on the platform itself. Its bulbs and plates are a part, `opens`, that any room can have |
 | Shuttle bus | Done. Its doors are the `doors` part, with a few settings that only a bus has |
-| 1. One system for parts | Being built. `doors`, `passes` and the three station fights have moved, and the recording is the same. Back Bay's fans are next |
+| 1. One system for parts | Being built. `doors`, `passes` and the three station fights have moved, and the recording is the same. The Orange Line's cars are the first built from parts from the start. Back Bay's fans are next |
 | 2. A page for looking at rooms | The page and the pictures are done. The bots keep out of the way of a part, and they can use one or ignore it if it says where she'd do well to stand. Only `opens` does so far |
 | 3. Smaller files | Not started |
 | 4. Cheaper drawings | Not started |

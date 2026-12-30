@@ -252,7 +252,9 @@ export type Breaking =
 	/** Lets a live wire down, which swings across the floor. */
 	| { do: 'drop-wire'; lasts: number; swing: number; damage: number }
 	/** Leaves something on the floor, such as the water that was in it. */
-	| { do: 'spill'; leaves: string; size: number };
+	| { do: 'spill'; leaves: string; size: number }
+	/** What it was made of goes rolling off, half of it each way. `says` is what's announced. */
+	| { do: 'scatter'; leaves: string; many: number; says?: string };
 
 /** Something in a room. What it does in a fight follows from these properties and nothing else. */
 export interface Thing {
@@ -347,6 +349,8 @@ export interface Room {
 	shorts?: boolean;
 	/** What it does of its own accord, part by part. See parts.ts. */
 	does?: Part[];
+	/** For a car: what's different in here about what the line does to it, by the part that does it, such as what's said at its doors. */
+	changes?: Partial<Record<Part['do'], object>>;
 	/** Growth that's more common in this one, and what's never found here. */
 	joins?: ({ enemy: string } & Found)[]; without?: string[];
 	/** The growth to burn out in a station. There's one for each number in `from` that you're at least that many minutes from home, and they get tougher with each minute. */

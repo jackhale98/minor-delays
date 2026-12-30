@@ -39,11 +39,12 @@ export function stamp(g: Canvas, palette: Palette, { rows }: Frame, x: number, y
 	rows.forEach((row, j) => [...row].forEach((c, i) => { if (c !== '.') block(g, palette[c] ?? '#f0f', Math.round(x) - Math.floor(row.length / 2) + i, Math.round(y) - rows.length + j, 1, 1); }));
 }
 
-/** A sign-writer's alphabet, five rows high. Each letter is its width, then its pixels. */
+/** A sign-writer's alphabet, five rows high, and figures. Each letter is its width, then its pixels. */
 const ALPHABET: Record<string, string> = {
 	A: '3.#.#.#####.##.#', B: '3##.#.###.#.###.', C: '3.###..#..#...##', D: '3##.#.##.##.###.', E: '3####..##.#..###', F: '3####..##.#..#..', G: '3.###..#.##.#.##', H: '3#.##.#####.##.#', I: '3###.#..#..#.###',
 	J: '3..#..#..##.#.#.', K: '3#.##.###.#.##.#', L: '3#..#..#..#..###', M: '5#...###.###.#.##...##...#', N: '4#..###.##.###..##..#', O: '3.#.#.##.##.#.#.', P: '3##.#.###.#..#..', Q: '3.#.#.##.##.#.##', R: '3##.#.###.#.##.#', S: '3.###...#...###.',
-	T: '3###.#..#..#..#.', U: '3#.##.##.##.####', V: '3#.##.##.##.#.#.', W: '5#...##...##.#.###.###...#', X: '3#.##.#.#.#.##.#', Y: '3#.##.#.#..#..#.', Z: '3###..#.#.#..###', '/': '3..#..#.#.#..#..', '-': '2....##....', "'": '1##...', '.': '1....#', ' ': '2..........'
+	T: '3###.#..#..#..#.', U: '3#.##.##.##.####', V: '3#.##.##.##.#.#.', W: '5#...##...##.#.###.###...#', X: '3#.##.#.#.#.##.#', Y: '3#.##.#.#..#..#.', Z: '3###..#.#.#..###', '/': '3..#..#.#.#..#..', '-': '2....##....', "'": '1##...', '.': '1....#', ' ': '2..........',
+	0: '3####.##.##.####', 1: '3.#.##..#..#.###', 2: '3###..#####..###', 3: '3###..#.##..####', 4: '3#.##.####..#..#', 5: '3####..###..####', 6: '3####..####.####', 7: '3###..#..#.#..#.', 8: '3####.#####.####', 9: '3####.####..####', '!': '1###.#'
 };
 /** Writes a name the way a station does: capitals, centered. Returns how wide it is. */
 export function letter(g: Canvas | null, text: string, x: number, y: number, color: string): number {
@@ -52,4 +53,11 @@ export function letter(g: Canvas | null, text: string, x: number, y: number, col
 	let left = Math.round(x - width / 2);
 	for (const s of shapes) { const w = Number(s[0]); for (let i = 1; i < s.length; i++) if (s[i] === '#') block(g, color, left + (i - 1) % w, y + Math.floor((i - 1) / w), 1, 1); left += w + 1; }
 	return width;
+}
+/** Over somebody who's about to come for her: this is how high up it goes. */
+export function mark(g: Canvas, palette: Record<string, string>, { x, y }: { x: number; y: number }, up = 28): void {
+	const left = Math.round(x) - 1, top = Math.round(y) - up;
+	block(g, palette.k!, left - 1, top - 1, 4, 9);
+	block(g, palette.y!, left, top, 2, 4);
+	block(g, palette.y!, left, top + 5, 2, 2);
 }

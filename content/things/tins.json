@@ -1,0 +1,9 @@
+{
+  "size": 14,
+  "solid": true,
+  "stops": ["spit"],
+  "health": 3,
+  "hurtBy": ["strike"],
+  "loosens": 1.5,
+  "breaks": [{"do": "splinter", "damage": 3, "reach": 30}, {"do": "scatter", "leaves": "tin", "many": 8, "says": "Clean-up in this car."}]
+}

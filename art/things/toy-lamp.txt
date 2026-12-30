@@ -1,0 +1,25 @@
+# A street lamp, knee high. It has a battery in it.
+
+foot 1
+bright 1
+light 20 14
+
+[whole]
+.kkk.
+kkkkk
+kawak
+kaaak
+kkkkk
+..k..
+..k..
+..k..
+..k..
+..k..
+..k..
+..k..
+..k..
+..k..
+..k..
+..k..
+..k..
+.kkk.

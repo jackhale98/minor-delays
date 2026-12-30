@@ -5,8 +5,8 @@ import type { Light, Pose } from './pose.ts';
 
 /** A drawing ready to put on screen. `x` and `y` are where its top left goes, from the spot it stands on. */
 export interface Sprite { image: HTMLCanvasElement; x: number; y: number }
-/** `struck` is white all over but keeps its ink, so an outline and a dark inside stay dark. `edge` is only the outline, for whoever is behind something, `fed` is the same in the color of a feeder's cord, and `lit` in white. `soft` is only the growth in it, none of it bright, for one that's asleep. */
-type Look = 'plain' | 'white' | 'struck' | 'dim' | 'edge' | 'fed' | 'lit' | 'soft';
+/** `struck` is white all over but keeps its ink, so an outline and a dark inside stay dark. `edge` is only the outline, for whoever is behind something, `fed` is the same in the color of a feeder's cord, and `lit` in white. `soft` is only the growth in it, none of it bright, for one that's asleep. `back` is one with its back turned and a light beyond it. */
+export type Look = 'plain' | 'white' | 'struck' | 'dim' | 'edge' | 'fed' | 'lit' | 'soft' | 'back';
 
 const LIGHTS: readonly Light[] = ['low', 'some', 'more', 'full'];
 
@@ -46,7 +46,7 @@ function paint(p: Picture, palette: Palette, shades: Shades, left: boolean, look
 		const i = k % p.width, j = (k - i) / p.width;
 		if ((look === 'edge' || look === 'fed' || look === 'lit') && inside(i, j + 1) && inside(i, j - 1) && inside(i + 1, j) && inside(i - 1, j)) return;
 		if (look === 'soft' && !'pPh'.includes(letter)) return;
-		const color = look === 'soft' ? palette.p! : look === 'white' || (look === 'struck' && letter !== 'k') ? '#fff' : look === 'edge' ? '#cfe0d8' : look === 'fed' ? palette.o! : look === 'lit' ? palette.l! : palette[look === 'dim' ? shades[letter]?.[1] ?? letter : letter] ?? '#f0f', [red, green, blue] = ink(color), to = (j * image.width + (left ? p.width - 1 - i : i)) * 4;
+		const color = look === 'back' ? palette[letter === 'k' ? 'k' : !inside(i, j - 2) ? 'g' : !inside(i, j - 3) ? 'n' : 'pPdh'.includes(letter) ? 'd' : 'K']! : look === 'soft' ? palette.p! : look === 'white' || (look === 'struck' && letter !== 'k') ? '#fff' : look === 'edge' ? '#cfe0d8' : look === 'fed' ? palette.o! : look === 'lit' ? palette.l! : palette[look === 'dim' ? shades[letter]?.[1] ?? letter : letter] ?? '#f0f', [red, green, blue] = ink(color), to = (j * image.width + (left ? p.width - 1 - i : i)) * 4;
 		all.data[to] = red!; all.data[to + 1] = green!; all.data[to + 2] = blue!; all.data[to + 3] = 255;
 	});
 	g.putImageData(all, 0, 0);
