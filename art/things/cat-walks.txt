@@ -1,4 +1,4 @@
-# The cat, following her from room to room at home. A stand-in: the owner hasn't seen it walk. It faces right.
+# The cat, following her from room to room at home. Approved, Dec 29, 2026. It faces right.
 # whole: sitting, which is cat-fish.txt the other way round. walk1 to walk4: one stride. foot: rows below the spot it stands on.
 
 foot 1
