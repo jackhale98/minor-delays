@@ -19,7 +19,8 @@
     { "thing": "dummy-sitting", "x": 62, "y": 148, "has": "dummy" },
     { "thing": "car-radio-crate", "x": 36, "y": 152, "has": "car-radio" },
     { "thing": "escalator-steps", "x": 360, "y": 108, "has": "escalator-steps" },
-    { "thing": "fan", "x": 381, "y": 101, "has": "fan" }
+    { "thing": "fan", "x": 412, "y": 148, "has": "fan" },
+    { "thing": "piano", "x": 84, "y": 103, "has": "piano" }
   ],
   "roams": [{ "has": ["cat"], "thing": "cat-rug", "x": 106, "y": 148 }],
   "uses": [{ "does": "bus", "x": 446, "y": 156, "reach": 18, "way": { "thing": "street-stairs", "x": 534, "y": 168 } }]

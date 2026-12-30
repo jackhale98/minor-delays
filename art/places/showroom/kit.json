@@ -1,0 +1,13 @@
+{
+  "showroom": {
+    "width": 500, "sky": "windows", "floor": ["floor"], "bays": [["wall"]],
+    "also": [
+      {"draw": "rug", "x": 175, "y": 104},
+      {"draw": "chandelier", "x": 138, "y": 0},
+      {"draw": "chandelier", "x": 322, "y": 0},
+      {"draw": "market/creeps", "x": 86, "y": 46, "only": "nests"},
+      {"draw": "market/creeps-two", "x": 392, "y": 6, "only": "nests"},
+      {"draw": "market/creeps-two", "x": 210, "y": 28, "only": "nests"}
+    ]
+  }
+}
