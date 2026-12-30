@@ -11,8 +11,8 @@ export interface Means { purse: Purse; owns: readonly string[] }
 
 /** What a save says she owns that the game knows, once each. What it doesn't know stays in the save, in case it comes back. */
 export const real = (content: FightContent, owns: readonly string[]): string[] => [...new Set(owns)].filter((id) => Object.hasOwn(content.upgrades, id) || Object.hasOwn(content.weapons, id));
-/** Whether she can take a weapon: it never had a price, or she's paid it. Whoever paid for one that's since been retired still has it. */
-export const armed = (content: FightContent, owns: readonly string[], weapon: string): boolean => Object.hasOwn(content.weapons, weapon) && (owns.includes(weapon) || (!content.weapons[weapon]!.price && !content.weapons[weapon]!.hidden));
+/** Whether she can take a weapon: it never had a price, or she's paid it or found it. Whoever paid for one that's since been retired still has it. */
+export const armed = (content: FightContent, owns: readonly string[], weapon: string): boolean => Object.hasOwn(content.weapons, weapon) && (owns.includes(weapon) || (!content.weapons[weapon]!.price && !content.weapons[weapon]!.from && !content.weapons[weapon]!.hidden));
 
 /** The zones of the tickets, nearest first. */
 const zones = (content: FightContent): string[] => Object.values(content.finds).flatMap(({ worth }) => (worth.do === 'zone' ? worth.zones : []));

@@ -4,6 +4,7 @@
 //   speed 108              beats a minute
 //   beat 3                 steps in a beat
 //   bar 4                  beats in a bar
+//   joins glow bass keys   coming from somewhere quieter, they join in this order, one at a time. Anyone who isn't on it is there from the start
 //
 //   [band]                 who plays: a name, a sound from sounds.txt, how loud, how far left or right, how much of the room
 //   hook  announcer  58 0 20
@@ -67,7 +68,7 @@
 //   grows 70               at the bottom everyone's 70% as loud as they are at the top
 //   room 80 130            the room grows with it as well
 //   waits bass men         only these play while she's choosing something
-//   [stage 1 rise]         played on top of the end of a phrase, if there's something new after it
+//   [stage 1 rise]         played on top of the end of a phrase, if there's something new after it. With every 2 it's only every other phrase
 //   [stage 1 hit]          played on top as soon as the boss changes stage
 //   after 4                in [stage 3 starts]: it waits for the end of four bars of whatever's playing
 

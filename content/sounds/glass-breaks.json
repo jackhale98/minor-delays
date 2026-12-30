@@ -1,0 +1,13 @@
+[
+  {"from": 210, "to": 50, "lasts": 0.2, "type": "triangle", "loud": 0.14},
+  {"from": 2100, "to": 1300, "lasts": 0.09, "type": "triangle", "loud": 0.045, "after": 0.01},
+  {"from": 2713, "to": 1611, "lasts": 0.09, "type": "triangle", "loud": 0.045, "after": 0.045},
+  {"from": 3326, "to": 1922, "lasts": 0.09, "type": "triangle", "loud": 0.045, "after": 0.08},
+  {"from": 3939, "to": 1333, "lasts": 0.09, "type": "triangle", "loud": 0.045, "after": 0.115},
+  {"from": 2252, "to": 1644, "lasts": 0.09, "type": "triangle", "loud": 0.045, "after": 0.15},
+  {"from": 2865, "to": 1955, "lasts": 0.09, "type": "triangle", "loud": 0.045, "after": 0.185},
+  {"from": 3478, "to": 1366, "lasts": 0.09, "type": "triangle", "loud": 0.045, "after": 0.22},
+  {"from": 4091, "to": 1677, "lasts": 0.09, "type": "triangle", "loud": 0.045, "after": 0.255},
+  {"from": 900, "to": 220, "lasts": 0.35, "type": "sawtooth", "loud": 0.02, "after": 0.05},
+  {"from": 700, "to": 180, "lasts": 0.4, "type": "sawtooth", "loud": 0.02, "after": 0.14}
+]

@@ -5,7 +5,7 @@ import { type Doors, doorways } from '../src/rules/parts/doors.ts';
 import { Shift } from '../src/rules/shift.ts';
 import { liveAlert, type RawAlert, underway } from '../src/trains/alerts.ts';
 import recorded from './recorded/alerts-blue-shuttles.json' with { type: 'json' };
-import { f, HOME, ids, line, LINES, put, run, start, stations, STILL, TRAIN } from './rules.ts';
+import { f, HOME, ids, line, LINES, put, run, start, stations, STILL, TRAIN, WEAPONS } from './rules.ts';
 
 // The bus that runs when the MBTA says buses replace trains.
 
@@ -173,7 +173,7 @@ describe('on the bus', () => {
 	});
 	test('a ride where she never moves gets there', () => {
 		for (let seed = 1; seed <= 8; seed++) {
-			const s = by(start(Object.keys(fightContent.weapons)[seed % 2], { seed, lights: true, buses: [[]] }));
+			const s = by(start(WEAPONS[seed % WEAPONS.length], { seed, lights: true, buses: [[]] }));
 			s.catch(1, 100);
 			s.run.health = s.run.full = 1e6;
 			// Something can hold the doors for half a minute at each stop, and there are never more than five.

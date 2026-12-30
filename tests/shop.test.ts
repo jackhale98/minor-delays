@@ -267,6 +267,10 @@ describe('the words say what it really does', () => {
 		swats: (...both) => { const [a, b] = both.map((s) => { row(s, 120); for (let i = 0; i < 4; i++) f(s).spits.push({ x: f(s).player.x + 80 + i * 8, y: f(s).player.y, vx: -1, vy: 0, left: 4, by: 'crawler' }); Object.assign(f(s).player, { charge: 1, still: 0, moved: 1 }); run(s, 0.8); return f(s).spits.length; }); return b! - a!; },
 		trail: (...both) => { const [a, b] = both.map((s) => { run(s, 4, (t) => ({ x: t % 2 < 1 ? 1 : -1, y: 0 })); return f(s).player.trail.length; }); return a! / b! - 1; },
 		snags: (...both) => { const [a, b] = both.map((s) => { run(s, 1, RIGHT); const at = f(s).player.trail[4]!, e = put(s, 'crawler', at.x, at.y, { stun: 0 }); s.step(RIGHT); return Math.max(0, e.stun); }); return a! - b!; },
+		// Something that won't budge or die, so it's on until it runs out.
+		pours: (...both) => { const [a, b] = both.map((s) => { put(s, 'nest', f(s).player.x + 60, f(s).player.y, { nest: true }); Object.assign(f(s).player, { charge: 1, still: 0, moved: 1 }); let on = 0; for (let i = 0; i < 300; i++) { const was = f(s).player.jet?.left ?? 0; s.step(STILL); on += Number(f(s).player.jet!.left < was); } return on; }); return a! / b! - 1; },
+		// The most it loses at once is when it gets to the end of the car.
+		wall: (...both) => { const [a, b] = both.map((s) => { Object.assign(f(s).player, { x: f(s).width - 70, charge: 1, still: 0, moved: 1 }); const e = put(s, 'crawler', f(s).width - 40, f(s).player.y); let most = 0; for (let i = 0; i < 90; i++) { const was = e.health; s.step(STILL); most = Math.max(most, was - e.health); } return most; }); return a! - b!; },
 		again: (s) => { const hits = blasts(s); expect(hits).toHaveLength(2); return hits[1]! / hits[0]!; }
 	};
 	test.each(Object.entries(fightContent.upgrades))('%s', (id, { text, weapon = RIVET, gives }) => {

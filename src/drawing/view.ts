@@ -11,6 +11,8 @@ export interface View {
 	/** How far down the room starts. */
 	drop: number;
 }
+/** What's over the edges of the picture: how much of each side a notch covers, and how far in the buttons at the right reach. `stack` is the two that are one above the other: how far in they come, and how far up. */
+export interface Clear { left: number; right: number; top: number; buttons: number; stack?: { wide: number; high: number } }
 /** Fits the game to a screen, given in the screen's own pixels. A bigger screen shows bigger pixels first, then more room. */
 export function fit(width: number, height: number): View {
 	const scale = Math.max(1, Math.floor(Math.min(height / LEAST.rows, width / LEAST.columns))), rows = Math.ceil(height / scale);

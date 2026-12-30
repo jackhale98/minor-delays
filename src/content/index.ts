@@ -1,4 +1,4 @@
-import type { FightContent, Place } from '../rules/content.ts';
+import type { FightContent, Place, Use } from '../rules/content.ts';
 import { homeRooms } from '../rules/home.ts';
 import type { Rails } from '../rules/track.ts';
 import type { AlertKind } from '../trains/alerts.ts';
@@ -57,6 +57,8 @@ const KINDS: Record<ShiftKind, true> = { rush: true, day: true, late: true, owl:
 export const REAL = { kinds: Object.keys(KINDS), loads: Object.keys(LOADS), alerts: Object.keys(ALERTS) };
 
 /** Everything wrong with the content, as sentences. Empty when it is all sound. */
+/** Whether something's to be had in one of the rooms off a station. */
+const offers = (content: FightContent, at: string, does: Use['does']): boolean => Object.keys(content.beyond[at]?.rooms ?? {}).some((room) => content.rooms[room]!.uses?.some((u) => u.does === does));
 export function contentProblems({ home, lines, content, drawn, notes, switchboards, tries = [], visits = [] }: World = published): string[] {
 	const stations = [...lines.values()].flatMap((folder) => folder.line.stations.map((s) => s.id));
 	return [
@@ -69,7 +71,7 @@ export function contentProblems({ home, lines, content, drawn, notes, switchboar
 		...checkBeyond(content, stations),
 		...tries.filter(({ line, from, way }) => { const all = lines.get(line)?.line.stations.map((s) => s.id) ?? []; return !all[all.indexOf(from) + (way ? 1 : -1)] || !all.includes(from); }).map(({ name }) => `tries: "${name}" doesn't go anywhere.`),
 		...tries.filter(({ load, tool }) => (load && !Object.hasOwn(content.shifts.loads, load)) || (tool && !Object.hasOwn(content.tools, tool))).map(({ name }) => `tries: "${name}" is on a train or with a tool there isn't.`),
-		...visits.filter(({ at, as }) => !stations.includes(at) || (as === 'tool' && !(content.beyond[at]?.lights && Object.keys(content.beyond[at].rooms).some((room) => content.rooms[room]!.uses?.some((u) => u.does === 'tool')))) || (as === 'boss' && !content.beyond[at]?.boss)).map(({ name }) => `tries: "${name}" isn't somewhere to go.`),
+		...visits.filter(({ at, as }) => !stations.includes(at) || (as === 'tool' && !(content.beyond[at]?.lights && offers(content, at, 'tool'))) || (as === 'swap' && !offers(content, at, 'swap')) || (as === 'boss' && !content.beyond[at]?.boss)).map(({ name }) => `tries: "${name}" isn't somewhere to go.`),
 		...checkMap(drawn, ridden({ home, lines, content }), notes, ground, lines),
 		...checkSwitchboard(switchboards, content.enemies, [...lines.values()].map(({ line, switchboard }) => ({ name: line.name, order: switchboard })))
 	];

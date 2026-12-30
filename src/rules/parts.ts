@@ -20,6 +20,7 @@ import * as loops from './parts/loops.ts';
 import * as makes from './parts/makes.ts';
 import * as opens from './parts/opens.ts';
 import * as passes from './parts/passes.ts';
+import * as pipes from './parts/pipes.ts';
 import * as poses from './parts/poses.ts';
 import * as queues from './parts/queues.ts';
 import * as sends from './parts/sends.ts';
@@ -78,6 +79,7 @@ export type Doing =
 	| makes.Doing
 	| opens.Doing
 	| passes.Doing
+	| pipes.Doing
 	| poses.Doing
 	| queues.Doing
 	| sends.Doing
@@ -107,6 +109,7 @@ const list = (): List => ({
 	makes,
 	opens,
 	passes,
+	pipes,
 	poses,
 	queues,
 	sends,

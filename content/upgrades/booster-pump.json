@@ -1,0 +1,7 @@
+{
+  "name": "Booster pump",
+  "text": "The jet lasts 50% longer.",
+  "price": { "cents": 1100 },
+  "weapon": "fire-hose",
+  "gives": { "pours": 0.5 }
+}

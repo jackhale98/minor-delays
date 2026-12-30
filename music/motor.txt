@@ -13,6 +13,9 @@ bar 4
 # However late the train is, the last word gets this many steps before it swoops.
 holds 2
 
+# Coming from somewhere quieter, they join in this order, one at a time.
+joins glow clean keys low bass joint hook choir brush rail air stab cable wire lid
+
 [band]
 #        sound      loud side room
 hook     announcer  58   0    20
@@ -579,6 +582,7 @@ brush   | .   .   .   .   o   .   .   .   .   .   .   .   .   .   .   .   | .   
 # ---- A lit station ----
 
 # Somebody's mended the PA. It turns out it could sing.
+# Down below, on the way out of somewhere she's cleared, it's only the lamps, the motor and whoever has the tune. The rest are up on the platform.
 [lit]
 loud 56 clean
 loud 40 choir
@@ -588,6 +592,7 @@ room 115
 trains 1
 round 1 of 2 clean choir
 round 2 of 2 keys
+from 50 choir joint rail air stab
 chords  | F                                                               | G                                                               |
 clean   | C4  -   .   C4  C4  -   .   .   (   .   .   F4! -   -   ~E4 -   | D4  -   .   B3  -   -   -   -   .   .   .   .   .   .   .   .   |
 choir   | A3  -   .   A3  A3  -   .   .   .   .   .   .   .   .   .   .   | G3  -   -   -   -   -   -   -   -   -   -   -   .   .   .   .   |

@@ -122,6 +122,8 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 		// Wherever she can be, she can get back to where she came in, with only what she needed to be there.
 		const [lair] = lies, mine = found ? [found] : [];
 		for (const [so, hers, from] of [[place, [], place.in], [place, got, place.in], ...(place.turns ? [[then, mine, place.in], [then, mine, lair], [then, got, place.in]] as const : [])] as const) for (const r of reach(so, c.barriers, hers, from)) if (!reach(so, c.barriers, hers, r).has(place.in)) say(`${where}${so === place ? '' : ", once it's turned"}: she could be stuck in ${r}, with ${hers.join(' and ') || 'no tools'}.`);
+		const [arms] = Object.keys(c.weapons).filter((w) => c.weapons[w]!.from === id && !c.weapons[w]!.hidden), racks = spots('swap');
+		if (arms ? racks.length !== 1 || !all.has(racks[0]!) : racks.length) say(arms ? `${where}: ${arms} is down there, so exactly one of its rooms needs a "swap" spot, where she can get to it.` : `${where}: there's a "swap" spot in ${racks[0]}, and no weapon is from here.`);
 		if (keep && spots('take').length !== 1) say(`${where}: ${c.keeps[keep]!.name} is down there, so exactly one of its rooms needs a "take" spot, and ${spots('take').length} have one.`);
 		// It says what it was made from, so it can be made again. Rooms added since don't count.
 		if (place.recipe) try {

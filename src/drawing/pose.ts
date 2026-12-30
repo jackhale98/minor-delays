@@ -1,3 +1,4 @@
+import { pressure, spraying } from '../rules/hose.ts';
 import type { Fight } from '../rules/state.ts';
 
 /** What the drawing remembers about someone between steps, because the rules don't need to. */
@@ -49,7 +50,7 @@ export function watch(m: Memory, fight: Fight, dt: number): void {
 	// Walking lowers the weapon, so it has to come up again.
 	if (p.still === 0) m.shot = 9;
 	for (const h of fight.happened) {
-		if (h.type === 'shoot' || h.type === 'volley') m.shot = 0;
+		if (h.type === 'shoot' || h.type === 'volley' || h.type === 'dribble') m.shot = 0;
 		else if (h.type === 'knock') m.blow = 0;
 		else if (h.type === 'hurt') { m.hurt = 0; if (Math.abs(p.vx) > 1) m.knocked = p.vx > 0 ? 1 : -1; }
 		else if (h.type === 'brake') { m.braked = 0; if (Math.abs(p.vx) > 1) m.knocked = p.vx > 0 ? 1 : -1; }
@@ -62,7 +63,7 @@ const light = (charge: number): Light => (charge >= 1 ? 'full' : charge > 0.5 ? 
 
 /** Which frame shows what someone is doing. When several things are going on, the first in this list wins. */
 export function pose(m: Memory, fight: Fight): Pose {
-	const p = fight.player, left = p.face < 0, charge = p.volley && m.release ? p.volley.left / m.release : p.charge;
+	const p = fight.player, left = p.face < 0, charge = p.volley && m.release ? p.volley.left / m.release : pressure(p);
 	const as = (frames: string[], facing = left, flash = false): Pose => ({ frames, left: facing, light: light(charge), flash });
 	if (fight.over === 'down') return as([`down${Math.min(3, 1 + Math.floor(m.down / LASTS.fall))}`, 'down1', 'hurt'], m.knocked > 0);
 	// Thrown or hit, you go backward, so you face the way you came from.
@@ -76,6 +77,8 @@ export function pose(m: Memory, fight: Fight): Pose {
 		const turn = 1 + Math.floor(m.turned / LASTS.turn), kinds = turn < 3 ? [`turn${turn}`, `walk${step}`] : [`walk${step}`];
 		return as([...(p.charge >= 1 ? [turn < 3 ? `fullturn${turn}` : `full${step}`] : []), ...kinds]);
 	}
+	// Water kicks for as long as it's coming out.
+	if (spraying(fight)) return as([Math.floor(fight.time * 14) % 2 ? 'fire3' : 'fire1', 'fire1']);
 	if (m.shot < LASTS.kick) return as(['fire2', 'fire1'], left, true);
 	if (m.shot < LASTS.settle) return as(['fire3', 'fire1']);
 	const more = !!p.volley && p.volley.left > 0, aim = light(charge) === 'full' ? ['fire1'] : ['fire3', 'fire1'];

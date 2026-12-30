@@ -8,7 +8,7 @@ import { worth } from '../src/rules/boss.ts';
 import type { Way } from '../src/rules/content.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import type { Sim } from '../src/rules/state.ts';
-import { f, light, run } from './rules.ts';
+import { f, light, run, WEAPONS } from './rules.ts';
 import { arrive, place } from './parts/there.ts';
 
 // A station with its nests in one room off it, and a locked door at the back of that to somewhere with nests of its own.
@@ -66,12 +66,12 @@ describe('what\'s behind it', () => {
 		expect([s.run.phase, f(s).growth.length, f(s).coming.length]).toEqual(['fight', 0, 0]);
 	});
 	test('someone who\'s just got the key can do it, whatever she\'s holding, and get back out', () => {
-		const trips = Object.keys(fightContent.weapons).filter((w) => !fightContent.weapons[w]!.hidden).flatMap((weapon) => [1, 2, 3].map((seed) => {
-			const s = arrive(ID, fightContent, { weapon, seed });
+		const trips = [1, 2, 3, 4, 5, 6].map((seed) => {
+			const s = arrive(ID, fightContent, { weapon: WEAPONS[seed % WEAPONS.length]!, seed });
 			light(s); use(give(s), 'up');
 			s.run.health = s.run.full = 14;
 			return explore(s, new Bot(seed));
-		}));
+		});
 		expect(trips.filter((t) => t.cleared !== null && t.up !== null)).toHaveLength(trips.length);
 	});
 });

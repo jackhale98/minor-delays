@@ -1,6 +1,7 @@
 import type { WeaponPart } from './content.ts';
 import { aloft } from './habits.ts';
 import { apart, arc, gift, hit, nearest, push, say } from './hits.ts';
+import { bursts, dribbles, pumps, sprays } from './hose.ts';
 import { random } from './random.ts';
 import type { Fight, Growth, Sim } from './state.ts';
 import { beside, blastThings, clearOf, nearLine, shockAt, strikeThing, thing } from './surroundings.ts';
@@ -101,7 +102,10 @@ const DO: { [K in WeaponPart['do']]: (s: Sim, part: Part<K>, release: Release) =
 			from = e;
 		}
 		return passed.length > 0;
-	}
+	},
+	jet(s, part, { charge, harder }) { pumps(s, part, charge, harder); },
+	dribble: dribbles,
+	burst: (s, part, { harder }) => bursts(s, part, harder)
 };
 
 /** Returns whether any of the parts did something. */
@@ -110,7 +114,7 @@ function run(s: Sim, parts: WeaponPart[] = [], release: Release = { charge: 0, h
 }
 const weapon = (s: Sim) => s.content.weapons[s.run.weapon]!;
 
-export const moving = (s: Sim) => run(s, weapon(s).moving);
+export function moving(s: Sim): boolean { delete s.fight.player.jet?.on; return run(s, weapon(s).moving); }
 
 /** Stopping: everything stored by moving goes off at once. */
 export function release(s: Sim): void {
@@ -124,7 +128,7 @@ export function release(s: Sim): void {
 		for (const e of [...s.fight.growth]) {
 			if (apart(e, p) >= reach + s.content.enemies[e.kind]!.size || aloft(s, e)) continue;
 			push(s, e, p, SHOVE.force);
-			e.shoved = wall > 0;
+			e.shoved = wall;
 			if (shock) { arc(s, p, e); hit(s, e, shock, { touch: 'shock', second: true, from: p }); }
 		}
 	}
@@ -147,6 +151,8 @@ export function standing(s: Sim, dt: number): void {
 		return;
 	}
 	p.volley = null;
+	const jet = weapon(s).stop.find((part) => part.do === 'jet');
+	if (jet && sprays(s, jet, dt)) return;
 	p.fire -= dt;
 	run(s, weapon(s).standing);
 }

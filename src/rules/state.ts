@@ -34,6 +34,8 @@ export interface Player {
 	sore: number;
 	/** Her next release hits harder. */
 	primed: boolean;
+	/** With water: how many seconds of pressure she has, and how many is all she can. How hard it hits this time, which way it's pointing, and seconds until it next hurts what's in it. While it's coming out, `on` is whatever it's at. */
+	jet?: { left: number; of: number; harder: number; angle: number; next: number; on?: number };
 }
 
 export interface Growth {
@@ -53,8 +55,10 @@ export interface Growth {
 	rust: number; rusting: number;
 	/** Thrown by the brakes and not stopped yet. */
 	thrown: boolean;
-	/** Shoved by her, and a wall will hurt. */
-	shoved?: boolean;
+	/** Shoved by her, and this is how much a wall will hurt. Then it's a moment before one can again. */
+	shoved?: number; bruised?: number;
+	/** Seconds until it's dry. */
+	soaked?: number;
 	/** Where it is in what it does: 0 is the start, and each behavior counts on from there. */
 	stage: number; timer: number; second: number; phase: number;
 	ax: number; ay: number;
@@ -151,6 +155,8 @@ export interface ThingHere {
 	left: number | null;
 	/** Water only: seconds until the current in it goes off, and until it can carry it again. */
 	live: number | null; spent: number;
+	/** Water only: seconds until whatever's still plugged in there makes it live, which happens once, and how many fish are in it. */
+	shorts?: number; fish?: number;
 	/** Lit things only: this is the one the train has said to leave alone. It says so once a ride. */
 	asked?: boolean;
 	/** Lit things only: the growth feeding from it, and for how many seconds so far. While it's dark, `spent` is how long until it isn't. */
@@ -188,7 +194,9 @@ export type Happened =
 	| { type: 'locks' | 'unlocks' | 'rattles'; x: number; y: number }
 	/** What grew over a way out has nothing to live on. */
 	| { type: 'wither'; x: number; y: number; size: number }
-	| { type: 'ring'; x: number; y: number; reach: number }
+	| { type: 'ring' | 'burst'; x: number; y: number; reach: number }
+	/** Water starts coming out of the hose. */
+	| { type: 'jet'; x: number; y: number }
 	| { type: 'break' | 'wire' | 'switch' | 'current' | 'splash' | 'land' | 'flash'; x: number; y: number; size: number }
 	/** Growth has gone out of an open door, or come away from something it fed on. */
 	| { type: 'out' | 'fed'; id: number; kind: string; x: number; y: number }
@@ -211,6 +219,12 @@ export type Happened =
 	| { type: 'shut'; barrier: string; x: number; y: number }
 	/** She's putting something up at home: one blow of the hammer, and then it's there. */
 	| { type: 'knock' | 'built'; build: string; x: number; y: number }
+	/** Water comes out of the wall and down the room, from `y` to `toY`. */
+	| { type: 'gushes'; x: number; y: number; toY: number; size: number }
+	/** Something plugged in has ended up in water. */
+	| { type: 'shorts'; x: number; y: number; size: number }
+	/** A bit of water from the end of a hose, and what it lands on. */
+	| { type: 'dribble'; x: number; y: number; toX: number; toY: number }
 	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'steady' | 'rise' | 'freeze' | 'down' | 'found' | 'open' | 'overhead' | 'chime' | 'opens' | 'shuts'; x: number; y: number }
 	/** A part of the room makes a sound of its own, from content/sounds/. */
 	| { type: 'sound'; sound: string; x: number; y: number };
@@ -326,7 +340,7 @@ export interface Run {
 	/** What she had when she went in to fight for a room at home. She goes in without, and it's hers again however she comes out. */
 	aside?: Record<string, number>;
 	health: number; full: number;
-	/** The ids of what she's bought, and how many times she's got up again on this trip. */
+	/** The ids of what she's bought, and of the weapons she's found, and how many times she's got up again on this trip. */
 	owns: string[]; risen: number;
 	/** Its id in content/shifts.json, and the trouble there is, the worst first. */
 	kind: string; alerts: Trouble[];
@@ -351,7 +365,7 @@ export interface Run {
 	/** The tools she's found on this trip. */
 	got?: string[];
 	/** The place off the station she's at, once she's been into it: how long she's spent there, what she's picked up, and the growth she's left behind in each room. */
-	beyond: { place: string; seconds: number; taken: string[]; rooms: Record<string, Resting[]>; /** What was lying about on the platform when she went in. */ left?: Fight['hearts']; /** What's lying about in the room whose nests kept the station dark, now that it's lit. */ hearts?: Fight['hearts']; /** She's picked up the tool that's here since she came in, so nobody's been round it since it turned. */ fresh?: boolean } | null;
+	beyond: { place: string; seconds: number; taken: string[]; /** The weapon she's hung in the cabinet. */ hung?: string; rooms: Record<string, Resting[]>; /** What was lying about on the platform when she went in. */ left?: Fight['hearts']; /** What's lying about in the room whose nests kept the station dark, now that it's lit. */ hearts?: Fight['hearts']; /** She's picked up the tool that's here since she came in, so nobody's been round it since it turned. */ fresh?: boolean } | null;
 	/** The train, or null on foot. `to` is the id of the last station it goes to. */
 	train: { trip: string; service: string; to: string; voice: string; /** The numbers of its cars, or an empty list. */ cars: string[]; /** How full each car is, and the one she's in. */ loads: string[]; load: string; /** Which car she's in, counted from the front, and all the ones she's been in. */ at: number; been: number[]; /** It's a bus in place of one. */ bus?: true } | null;
 	direction: 0 | 1;
@@ -380,7 +394,7 @@ export interface Run {
 }
 
 /** A trip that's stopped for the night, at a lit station. It's all there is to know to go on from there. */
-export type Camp = Pick<Run, 'version' | 'seed' | 'ids' | 'weapon' | 'powers' | 'health' | 'full' | 'at' | 'home' | 'been' | 'cleared' | 'stops' | 'killed' | 'paid' | 'found' | 'carrying' | 'skips' | 'log'> & Partial<Pick<Run, 'odd' | 'risen' | 'early' | 'got'>> & { /** What she's already picked up beyond this station, and how many powers she still has to pick for clearing it. */ taken?: string[]; owed?: number };
+export type Camp = Pick<Run, 'version' | 'seed' | 'ids' | 'weapon' | 'powers' | 'health' | 'full' | 'at' | 'home' | 'been' | 'cleared' | 'stops' | 'killed' | 'paid' | 'found' | 'carrying' | 'skips' | 'log'> & Partial<Pick<Run, 'odd' | 'risen' | 'early' | 'got'>> & { /** What she's already picked up beyond this station, what she's hung in the cabinet there, and how many powers she still has to pick for clearing it. */ taken?: string[]; hung?: string; owed?: number };
 
 /** What a shift leaves behind for balancing. See report.ts. */
 export interface Log {
@@ -430,6 +444,8 @@ export interface Hit {
 	second?: boolean;
 	/** The place did it and not you, so your powers don't add to it. */
 	place?: boolean;
+	/** It was standing in live water, which is all wet already. */
+	current?: true;
 	/** Where it came from, if something could be in the way. */
 	from?: { x: number; y: number };
 }

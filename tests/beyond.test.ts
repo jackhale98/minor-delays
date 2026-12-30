@@ -580,10 +580,12 @@ describe('from the stairs to the end and back', () => {
 describe('the page and the thing for home', () => {
 	const at = (does: 'read' | 'take', place = PLACE, c = fightContent) => Object.keys(place.rooms).filter((r) => c.rooms[r]!.uses?.some((u) => u.does === does)), kinds = (s: Shift) => f(s).things.map((t) => t.kind), page = (id: string) => placeAt(places, stations, stations.indexOf(id)).madeOf.page!;
 	const [KEEP, { thing: KIND }] = Object.entries(fightContent.keeps).find(([, k]) => k.at === ID)! as [string, { thing: string }];
+	/** The weapon that's in the cabinet down there, which is something left to find as well. */
+	const [ARMS, FOUND] = Object.entries(fightContent.weapons).find(([, w]) => w.from === ID)!;
 	/** On that station's platform, with the lights on. */
 	const lit = (more = {}, now = {}, id = ID, c = fightContent) => Shift.wake(c, camp(id, more), { kind: 'day', lines: LINES, lit: [id], tools: had, tool: BOOTS, ...now })!;
 	/** Stands her by it. */
-	const by = (s: Shift, does: string) => { const { x, y } = s.content.rooms[f(s).room]!.uses!.find((u) => u.does === does)!; Object.assign(f(s).player, { x, y: y + 4 }); return s.near?.does; };
+	const by = (s: Shift, does: string) => { const use = s.content.rooms[f(s).room]!.uses!.find((u) => u.does === does); if (!use) return undefined; Object.assign(f(s).player, { x: use.x, y: use.y + 4 }); return s.near?.does; };
 	test('are in the place below, and the platform only has the way down to them', () => {
 		const s = below(had, at('take')[0]!);
 		expect(kinds(s)).toContain(KIND);
@@ -621,7 +623,7 @@ describe('the page and the thing for home', () => {
 		expect([f(s).room, kinds(s).includes(KIND)]).toEqual([room, false]);
 		// The same trip, picked up from camp.
 		expect(s.camp()!.carrying).toEqual([KEEP]);
-		const again = lit(s.camp()!);
+		const again = lit(s.camp()!, { owns: [ARMS] });
 		expect([again.run.carrying, kinds(again).includes(KIND), again.hides]).toEqual([[KEEP], false, false]);
 		// She really goes down, and the next trip starts with what this one brought home.
 		s.run.health = 1;
@@ -640,9 +642,11 @@ describe('the page and the thing for home', () => {
 		expect(by(s, 'take')).toBeUndefined();
 	});
 	test('the way down knows while there\'s something left to take home', () => {
-		expect(lit().hides).toBe(true);
-		expect(lit({ carrying: [KEEP] }).hides).toBe(false);
-		expect(lit({}, { has: [KEEP] }).hides).toBe(false);
+		const owns = [ARMS];
+		expect(lit({}, { owns }).hides).toBe(true);
+		expect(lit({ carrying: [KEEP] }).hides).toBe(true);
+		expect(lit({ carrying: [KEEP] }, { owns }).hides).toBe(false);
+		expect(lit({}, { owns, has: [KEEP] }).hides).toBe(false);
 		// Only on the platform. Down there she can see for herself.
 		expect(below(had).hides).toBe(false);
 	});
@@ -650,6 +654,7 @@ describe('the page and the thing for home', () => {
 		const [other, keep] = Object.entries(fightContent.keeps).map(([id, k]) => [k.at, id] as const).find(([where]) => where && !fightContent.beyond[where] && stations.includes(where))! as [string, string], kind = fightContent.keeps[keep]!.thing!;
 		const more = structuredClone(fightContent);
 		more.beyond[other] = structuredClone(PLACE);
+		more.weapons.another = { ...FOUND, from: other };
 		const before = lit({}, {}, other), after = lit({}, {}, other, more);
 		expect(before.hides).toBe(false);
 		for (const does of ['read', 'take']) expect(by(before, does)).toBe(does);

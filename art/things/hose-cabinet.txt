@@ -1,0 +1,90 @@
+# A fire hose in its cabinet on the wall, with a lamp on top. It's orange, because the reds belong to the growth.
+# bare: with the hose out of it. Whatever she's hung up instead goes on the two pegs.
+# foot: rows below the spot it hangs over. rise: it has no shadow. light: how far its lamp shines, how high up it is and its color.
+# arms: where the bottom of what's on the pegs goes, from the middle and up from the bottom row.
+
+foot -5
+rise 0
+bright 1
+light 36 40 a
+arms 0 14
+
+[whole]
+................kkkkkk................
+...............kaawwaak...............
+...............kaaaaaak...............
+...............kkkkkkkk...............
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.
+kooooooooooooooooooooooooooooooooooook
+koOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOk
+koOOOOOOOOOwOwOwwwOwwwOwwwOOOOOOOOOOOk
+koOOOOOOOOOwOwOwOwOwOOOwOOOOOOOOOOOOOk
+koOOOOOOOOOwwwOwOwOwwwOwwOOOOOOOOOOOOk
+koOOOOOOOOOwOwOwOwOOOwOwOOOOOOOOOOOOOk
+koOOOOOOOOOwOwOwwwOwwwOwwwOOOOOOOOOOOk
+koOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOk
+koOkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkOOk
+koOkKKKKKKKwwwwwKKKKKKKKKKKKKKKKKKkOOk
+koOkKKKKKwwkkkkkwsKKKKKKKKKKKKKqKqkOOk
+koOkKKKwwkkssssskkssKKKKKKKwyKqKqKkOOk
+koOkKKwkksswwwwssskksKKKKKKyYKKqKKkOOk
+koOkKKwkswwkkkkksssksKKKKKKyYKqKKKkOOk
+koOkKwkswwkssssskssskSKKKKKyYKKKKKkOOk
+koOkKwkswksssssssksSkSKKKKKyYKKKKKkOOk
+koOkwkswkssskkkssskSSkSKKKyyYYKKKKkOOk
+koOkwkswksskwyyksSkSSkSKKKywYYKKKKkOOk
+koOkwkswksskyyykSSkSSkSKKKyyYYKKKKkOOk
+koOkwkswksskyyYkSSkSSkSKKKOOOOKKKKkOOk
+koOkwksskssskkkSSSkSSkSKKKKsSKKKKKkOOk
+koOkKwkssksssSSSSkSSkSKKKKKsSKKKKKkOOk
+koOkKsksssksSSSSkSSSkSKKKKKsSKKKKKkOOk
+koOkKKskssskkkkkSSSkSKKKKKKsSKKKKKkOOk
+koOkKKskksSSSSSSSSkkSKKKKKKsSKKKKKkOOk
+koOkKKKsskkSSSSSkkSSKKKKKKKsSKKKKKkOOk
+koOkKKKKKSSkkkssssssssssssssKKKKKKkOOk
+koOkKKKKKKKSSSSSSSSSSSSSSSSSKKKKKKkOOk
+koOkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkOOk
+koOOOOOOOOOOOOOOOggggOOOOOOOOOOOOOOOOk
+koOOOOOOOOOOOOOOOggggOOOOOOOOOOOOOOOOk
+kOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOk
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.
+
+[bare]
+................kkkkkk................
+...............kaawwaak...............
+...............kaaaaaak...............
+...............kkkkkkkk...............
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.
+kooooooooooooooooooooooooooooooooooook
+koOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOk
+koOOOOOOOOOwOwOwwwOwwwOwwwOOOOOOOOOOOk
+koOOOOOOOOOwOwOwOwOwOOOwOOOOOOOOOOOOOk
+koOOOOOOOOOwwwOwOwOwwwOwwOOOOOOOOOOOOk
+koOOOOOOOOOwOwOwOwOOOwOwOOOOOOOOOOOOOk
+koOOOOOOOOOwOwOwwwOwwwOwwwOOOOOOOOOOOk
+koOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOk
+koOkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkOOk
+koOkKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKkOOk
+koOkKKKKKKKKKKKKKKKKKKKKKKKKKKKqKqkOOk
+koOkKKKKKKKKKKKKKKKKKKKKKKKKKKqKqKkOOk
+koOkKKKKKKKKKKKKKKKKKKKKKKKKKKKqKKkOOk
+koOkKKKKKKKKKKKKKKKKKKKKKKKKKKqKKKkOOk
+koOkKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKkOOk
+koOkKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKkOOk
+koOkKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKkOOk
+koOkKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKkOOk
+koOkKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKkOOk
+koOkKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKkOOk
+koOkKKKKKKKKggKKKKKKKKKKggKKKKKKKKkOOk
+koOkKKKKKKKKggKKKKKKKKKKggKKKKKKKKkOOk
+koOkKKKKKKKKGGKKKKKKKKKKGGKKKKKKKKkOOk
+koOkKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKkOOk
+koOkKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKkOOk
+koOkKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKkOOk
+koOkKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKkOOk
+koOkKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKkOOk
+koOkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkOOk
+koOOOOOOOOOOOOOOOggggOOOOOOOOOOOOOOOOk
+koOOOOOOOOOOOOOOOggggOOOOOOOOOOOOOOOOk
+kOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOk
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.

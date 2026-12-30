@@ -26,8 +26,8 @@ export const soon = (): number => Infinity;
 
 /** Where they are down the room, out of 1, and how far to each side of that they go. Anything on its way up nearer the end than `deep` is coming through one, as a wave never comes up that near. `steps` is how far in it gets. */
 export const DOOR = { at: 0.45, half: 24, deep: 20, steps: 13 };
-/** How near one she has to be to lock it. */
-export const NEAR = 46;
+/** How near one she has to be to lock it. It's far enough that she sees the button while there's still time to use it. */
+export const NEAR = 84;
 
 export const begins = ({ first }: Ends): Shoved => ({ wait: first, open: false, left: 0, next: 0, told: false, said: false });
 

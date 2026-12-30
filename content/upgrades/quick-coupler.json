@@ -1,0 +1,1 @@
+{ "name": "Quick coupler", "text": "A dash builds 75% of the pressure.", "price": { "cents": 400 }, "weapon": "fire-hose", "gives": { "dashCharge": 0.45 } }
