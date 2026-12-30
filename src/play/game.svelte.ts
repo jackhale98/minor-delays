@@ -598,8 +598,8 @@ export class Game extends Made {
 		this.#second();
 	}
 
-	/** For testing: the places off this line's stations, by the station's id. One that isn't in the game yet says so. */
-	readonly places = this.#stations.filter((id) => id in this.content.beyond).map((id) => ({ id, name: `${this.#name(id)}${this.world.content.beyond[id]!.hidden ? ' (rough)' : ''}`, place: this.content.beyond[id]!.name, boss: !!bossOf(this.content, id) }));
+	/** For testing: this line's stations with a fight of their own, on the platform or in a place off it. One that isn't in the game yet says so. */
+	readonly places = this.#stations.filter((id) => id in this.content.beyond || Object.values(this.content.rooms).some((r) => r.kind === 'station' && r.at === id)).map((id) => ({ id, name: `${this.#name(id)}${this.world.content.beyond[id]?.hidden ? ' (rough)' : ''}`, place: this.content.beyond[id]?.name, boss: !!bossOf(this.content, id) }));
 	/** For testing: every tool there's a way to get. */
 	readonly gifts = Object.keys(this.content.tools).filter((id) => this.content.tools[id]!.from && !this.content.tools[id]!.hidden);
 	/** For testing: on a station's platform with the lights on, with these tools and nothing opened yet. With `end`, at the end of the place off it. `moved` keeps a pretend hour. With `dark`, she's just off the train and hasn't lit it yet. */

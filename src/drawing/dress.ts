@@ -51,11 +51,11 @@ function other(art: Art, { kind, theme, then, boss }: Where, id: string): Dress 
 /** Drawings a room takes from another place's folder, which it calls by that place's name first. */
 export const borrowed = (art: Art, names: string[]) => Object.fromEntries(names.filter((n) => n.includes('/')).map((n) => { const [place, draw] = n.split('/') as [string, string]; return [n, art.places[place]![draw]!]; }));
 
-/** Finds what a room is made of. A car is dealt out by its number, for the layout the rules gave it, and a station has a folder with its MBTA id. Without one, the stand-ins are used. */
+/** Finds what a room is made of. A car is dealt out by its number, for the layout the rules gave it, and a station has a folder with its MBTA id. That can have a layout for one of its rooms, by the room's name. Without a folder, the stand-ins are used. */
 export function dress(art: Art, where: Where, run: Run): Dress | null {
 	if (where.kind === 'beyond') return under(art, where, run.fight!.room);
 	if (where.theme) return other(art, where, run.fight!.room);
-	const here = where.kind === 'car' ? carOf(run.at.line) : where.kind === 'bus' ? BUS : run.at.station, kinds = art.rooms[here], lived = run.at.station === run.home && (atHome(where) || where.kind === 'platform' || where.kind === 'station'), room = (lived && where.kind !== 'station' ? kinds?.home : undefined) ?? kinds?.[where.kind] ?? (lights(where) ? kinds?.platform : undefined), sheet = art.places[here];
+	const here = where.kind === 'car' ? carOf(run.at.line) : where.kind === 'bus' ? BUS : run.at.station, kinds = art.rooms[here], lived = run.at.station === run.home && (atHome(where) || where.kind === 'platform' || where.kind === 'station'), room = (lived && where.kind !== 'station' ? kinds?.home : undefined) ?? (run.fight!.kind === where.kind ? kinds?.[run.fight!.room] : undefined) ?? kinds?.[where.kind] ?? (lights(where) ? kinds?.platform : undefined), sheet = art.places[here];
 	// A layout is for one plan of a room. If the rules have another in mind, it doesn't fit.
 	if (!room || !sheet || (!('kinds' in room) && room.width !== where.width)) return null;
 	// The lights are always on at home, until she throws the switch. Then the people hide. On the first night they aren't on yet.

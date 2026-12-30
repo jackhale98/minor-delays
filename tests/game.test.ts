@@ -3633,6 +3633,21 @@ describe('a station whose nests are in a room of their own', () => {
 	/** Puts her by the way in or out. */
 	const stand = async (game: Game, does: 'up' | 'down') => { const { room, player } = peek(game).fight!, { x, y } = game.content.rooms[room]!.uses!.find((u) => u.does === does)!; Object.assign(player, { x, y: does === 'down' ? y + 16 : y - 10, safe: 9 }); await wait(0.1); };
 	const REAL = 'minor-delays.save', trying = (search = '?test') => vi.stubGlobal('location', { ...location, search }), OWN = stations.filter((s) => fightContent.beyond[s.id]?.lights && !fightContent.beyond[s.id]!.hidden);
+	test('a station with a fight of its own on the platform is on the test page too', async () => {
+		trying();
+		const game = await open(NOON), own = stations.filter(({ id }) => Object.values(fightContent.rooms).some((r) => r.kind === 'station' && r.at === id)), text = await reads('WallMap', game);
+		expect(own.length).toBeGreaterThan(0);
+		for (const { id, name } of own) {
+			expect(text).toContain(`${name} Dark`);
+			game.visit(id, [], false, 0, true);
+			await wait(0.5);
+			const { at, fight } = peek(game);
+			expect([at.station, fight!.kind, fightContent.rooms[fight!.room]!.at, fight!.nests > 0]).toEqual([id, 'station', id, true]);
+			game.visit(id, []);
+			await wait(0.5);
+			expect([game.screen, peek(game).at.station, peek(game).fight!.kind, fightContent.rooms[peek(game).fight!.room]!.at]).toEqual(['play', id, 'stop', id]);
+		}
+	});
 	test('she gets off in the dark, burns them out in there, and the lights come on all over, without leaving the room', async () => {
 		trying('');
 		await open(NOON);

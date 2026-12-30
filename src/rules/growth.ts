@@ -115,6 +115,8 @@ export function wave(s: Sim, count: number): void {
 		fight.coming.push(clearOf(s, { kind, x, y, left: 0.8, ...(comes > 1 && { more: comes - 1 }) }, 10));
 	}
 }
+/** One of these comes up from somewhere it's been shown to be coming, if there's room for it. */
+export function comeUp(s: Sim, kind: string, x: number, y: number): void { if (roomy(s)) bring(s, kind, x + between(s.run, -8, 8), y, { stun: 0.4 }); }
 
 /** How long it takes one to climb in. */
 export const CLIMBS = 0.35;

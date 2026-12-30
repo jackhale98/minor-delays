@@ -60,12 +60,11 @@ Tidying that makes the next section quicker comes between sections, when few bra
 
 | Branch | What it is | Left to do |
 | --- | --- | --- |
-| `claude/maverick`, then Bowdoin | Blue fights | Maverick's passed review. It's being made harder for anyone who doesn't read the map |
+| `claude/bowdoin` | Bowdoin's fight, then Beachmont and Wonderland | Being built |
 | `claude/orient-heights` | The crew room, with the crew key in it for now | In review. The gate at home then needs the key: `"needs": ["crew-key"]` in `content/rooms/gallery.json` |
 | `claude/switch-room` | Airport's switch room, and packed cars on the far half of the Blue Line | Being built |
 | Not started | Schedule Adjustment, the runaway train in the yard at Orient Heights. It has the crew key, and it takes the boots to reach. The owner's seen how it goes and said yes | After the switch room |
-| `claude/boss-music-2` | The bosses' music as one long climb. The owner found the first version busy, not epic | Being built |
-| `claude/orange-cars` | Eight cars only the Orange Line has. The first three are a train set, a cinema and a supermarket | Being built |
+| `claude/orange-cars` | Eight cars only the Orange Line has. The first four are a train set, the movies, a supermarket and a waiting room | The first four are in review |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix
