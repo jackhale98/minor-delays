@@ -2,8 +2,7 @@
 # bandstand past that, and stairs down to the sand. Drawn from photos of the real one.
 # . is a hole. It's the sky, at the hour it really is. The sea isn't here: it moves, so src/drawing/parts/floods.ts draws it. The line
 # of weed is as far as it comes.
-# bulb: a light that always works. Where it is, and how far it reaches. name: where the station's name goes on the sign. A stand-in:
-# the owner hasn't seen it.
+# bulb: a light that always works. Where it is, and how far it reaches. name: where the station's name goes on the sign.
 
 [sea-wall]
 ............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................

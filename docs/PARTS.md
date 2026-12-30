@@ -125,7 +125,7 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 | --- | --- |
 | Orange Line hazards in `main` | Done |
 | Fights for Government Center, Airport and Suffolk Downs | Done. The owner has played them and says they work, and they're in the game |
-| Revere Beach | Rough, on `claude/revere-beach`, for the owner to play. Its tide is a new part, `floods`, that any room can have |
+| Revere Beach | Done. The owner has played it and says it's good, and it's in the game. Its tide is a part, `floods`, that any room can have |
 | Shuttle bus | Done. Its doors are the `doors` part, with a few settings that only a bus has |
 | 1. One system for parts | Being built. `doors`, `passes` and the three station fights have moved, and the recording is the same. Back Bay's fans are next |
 | 2. A page for looking at rooms | The page and the pictures are done. The bots keep out of the way of a part now. Ignoring it and using it aren't done |

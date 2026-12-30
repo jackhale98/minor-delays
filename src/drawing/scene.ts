@@ -541,15 +541,15 @@ export class Scene {
 			this.#put(s, t.x, t.y);
 			return this.#behind(run, fight, t, s, note(this.art.tools.case!.notes, 'hides', 0));
 		}
-		const g = this.#g, { health } = this.content.things[t.kind] ?? {}, drawing = this.#dressed?.layout.looks?.[t.kind] ?? (this.#where!.open ? this.art.things[t.kind]!.notes.open?.[0]?.toString() : undefined) ?? t.kind, how = frameOf(t.health, health, this.#unread && !this.calm && !!this.art.things[drawing]!.frames.glint, fight.time), worn = selling(this.art.things[drawing]!.frames, this.#sold, this.#enough) ?? (how !== 'whole' ? how : this.#quiet(fight) && this.art.things[drawing]!.frames.grown ? 'grown' : this.#way(drawing, t)), s = this.sprites.still('things', drawing, worn);
+		const g = this.#g, { health } = this.content.things[t.kind] ?? {}, drawing = this.#dressed?.layout.looks?.[t.kind] ?? (this.#where!.open ? this.art.things[t.kind]!.notes.open?.[0]?.toString() : undefined) ?? t.kind, how = frameOf(t.health, health, this.#unread && !this.calm && !!this.art.things[drawing]!.frames.glint, fight.time), worn = selling(this.art.things[drawing]!.frames, this.#sold, this.#enough) ?? (how !== 'whole' ? how : this.#quiet(fight) && this.art.things[drawing]!.frames.grown ? 'grown' : this.#way(drawing, t)), still = (id: string, look?: 'dim') => this.sprites.still('things', id, worn, false, look, this.#sky), s = still(drawing);
 		// Growth is never in the dark, and what stands in the water has it round its foot.
 		if (this.content.things[t.kind]?.grows) { const deep = this.#deep(fight, t), it = () => this.#put(s, t.x, t.y); return deep ? wading(g, t.x, t.y, 5, s.image.width - 6, this.#wet(deep), this.art.palette, fight.time, this.calm, it) : it(); }
 		if (!this.art.things[drawing]!.notes.rise && !this.art.things[drawing]!.notes.climbs) this.#shadow(t.x, t.y + note(this.art.things[drawing]!.notes, 'shadow', 1), t.size * 2 + 4);
 		// Anything fixed is as dark as the wall behind it, until a lamp reaches it or the station comes back on.
 		const bright = !this.#dressed || this.#dressed.bright || !!this.#dressed.layout.light?.bright || !!this.art.things[drawing]!.notes.bright || this.#under(this.#room!.lamps, t);
 		// Some things aren't the same afterwards: the switch is up, and nothing is holding the gate.
-		const then = this.#lit > 0 ? this.#dressed?.layout.lit?.[t.kind] : undefined, after = then ? this.sprites.still('things', then, worn) : s;
-		if (!then || this.#lit < 1) this.#put(bright ? s : this.sprites.still('things', drawing, worn, false, 'dim'), t.x, t.y);
+		const then = this.#lit > 0 ? this.#dressed?.layout.lit?.[t.kind] : undefined, after = then ? still(then) : s;
+		if (!then || this.#lit < 1) this.#put(bright ? s : still(drawing, 'dim'), t.x, t.y);
 		if (this.#lit > 0 && (then || (!bright && (!this.#room!.then || this.#under(this.#room!.then, t))))) { g.globalAlpha = this.#lit; this.#put(after, t.x, t.y); g.globalAlpha = 1; }
 		if (this.art.things[drawing]!.notes.climbs) this.#upstairs(run, fight, t, drawing);
 		const { lamps } = this.art.things[drawing]!.notes;

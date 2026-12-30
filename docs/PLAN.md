@@ -33,7 +33,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - Two real cars to choose between, quiet rides seen from the seats, with the real stations going by outside, a camp at each lit platform, and a real train home.
 - Shuttle buses, whenever the MBTA runs them in place of trains. Go up to the street and one's waiting: a packed fight in a small space, past the stations you've lit to the next dark one. The back door is the way to win it, and you can pull the cord to get off early.
 - Two weapons, 12 powers, and eight kinds of growth and their nests. The further out, the more kinds there are. Each line dresses them its own way, and some have [a twist](MONSTERS.md).
-- Three stations with a fight of their own, in a room off a dark platform. An old streetcar is still going round upstairs at Government Center, the walkways to the terminals are still running at Airport, and the growth runs laps at the old racetrack by Suffolk Downs. Their drawings are stand-ins.
+- Four stations with a fight of their own, in a room off a dark platform. An old streetcar is still going round upstairs at Government Center, the walkways to the terminals are still running at Airport, and the growth runs laps at the old racetrack by Suffolk Downs. Those three's drawings are stand-ins. At Revere Beach the tide comes in and goes out while you fight on the sand.
 - A plaque or a guidebook to find at every station you've lit.
 - A [switchboard](#the-switchboard) to play while you wait, with the real trains and their numbers.
 - Motor, the music. It follows the real trains.
@@ -44,7 +44,6 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 **This is made, and isn't in the game yet:**
 
 - *Waiting for its line:* the Green Line's curves. The owner has played them and they're fine.
-- *On a branch, for the owner to play:* Revere Beach, rough. The tide comes in and goes out while she fights on the sand.
 - *Waiting for its turn:* the Orange Line. Its stations, facts, timetable and drawings are in the repository, and what each stop does is [in this plan](#what-youd-recognize-at-each-orange-line-station). You can't ride it, but the test page has two rides on it, to try what its cars do in a fight. Two Green Line streets are drawn.
 
 **Waiting for the owner:**
@@ -52,7 +51,6 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 | What | Where to try it | What they're asked |
 | --- | --- | --- |
 | The boss at the Orange Line's platform, shorter and harder, on the way in from home | [The branch](https://claude-orange-line-joined-minor-delays.fonur.workers.dev/play/?test). The button marked Orange Line (rough), then through the gate by the tent | Is it hard enough, or too hard? |
-| Revere Beach's fight | [The branch](https://claude-revere-beach-minor-delays.fonur.workers.dev/play/?test). The button marked Revere Beach (rough), in the dark | Is it fun, and is it too hard for eight stops out? |
 
 **Next:** Maverick's fight, then Bowdoin's, both from [shared parts](PARTS.md). A list of ideas for the Red Line. The Orange Line from home, with its boss on the way in. Music for the bosses. Then the rest of the Blue Line's fights.
 
@@ -551,7 +549,7 @@ A line can open before all of its places are built, because a station with nothi
 
 ### What you'd recognize at each Blue Line station
 
-The owner agreed to these. Three are in the game, and the other fights are still nearly the same at every stop. What each stop sends home is in the game.
+The owner agreed to these. Four are in the game, and the other fights are still nearly the same at every stop. What each stop sends home is in the game.
 
 **A fight has to make sense where it is.** The owner's rule. It can be on the platform or in a room of its own, whichever suits the place, and it should be somewhat grounded in reality, though this is science fiction. The test is one sentence: could a player say why this is happening here, from what they can see, with nobody explaining it? An old streetcar going around in the middle of a train platform failed it.
 
@@ -568,7 +566,7 @@ When it has a room, you get off onto an ordinary dark platform and there's one o
 | Orient Heights | In the crew room, by the yard | It's where the lockers are |
 | Suffolk Downs | Outside, at the old racetrack. It's built | Something's let them out of the gate |
 | Beachmont | Out on the old pier | Nobody's looked after the planks |
-| Revere Beach | On the sand. There's a rough one to try | It's a beach. The tide comes in |
+| Revere Beach | On the sand. It's built | It's a beach. The tide comes in |
 | Wonderland | At the fairground | The growth's got the rides going |
 
 State is home, and its fight is the first night. Its passage leads to the Orange Line.

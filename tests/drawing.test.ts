@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { art } from '../src/art/index.ts';
 import { checkArt } from '../src/art/check.ts';
 import type { Layout } from '../src/art/places.ts';
-import { readPalette, readSheet, stack } from '../src/art/grids.ts';
+import { atHour, readPalette, readSheet, stack } from '../src/art/grids.ts';
 import { fightContent } from '../src/content/index.ts';
 import { holding, lay, spread } from '../src/drawing/pages.ts';
 import { flashes, frameOf, pose, remember, selling, watch } from '../src/drawing/pose.ts';
@@ -91,6 +91,18 @@ describe('the art', () => {
 		expect(readSheet('# hello\nfeet 24\n\n[a]\nweapon down 3 -4\n.k\nkk\n[b]\nk')).toEqual({ notes: { feet: [24] }, frames: { a: { notes: { weapon: ['down', 3, -4] }, rows: ['.k', 'kk'] }, b: { notes: {}, rows: ['k'] } } });
 		expect(readPalette('# key  color\nk  #10181c  ink')).toEqual({ k: '#10181c' });
 		expect(() => readSheet('[a]\nk\n[a]\nk')).toThrow('Two frames are called a');
+	});
+	test('the view through something is as late as it is outside, and nothing round it changes', () => {
+		expect(atHour(['NNNN', 'NNpN', 'NccN', 'NNNN'], { out: [1, 1, 2, 2], night: ['N', 'K', 'c', 'B'] }, 'night')).toEqual(['NNNN', 'NKpN', 'NBBN', 'NNNN']);
+		const [id, { notes, frames }] = Object.entries(art.things).find(([, t]) => t.notes.out)!, [x, y, wide, high] = notes.out!.map(Number) as [number, number, number, number], wrong = (change: (own: typeof notes) => void) => { const own = structuredClone(art); change(own.things[id]!.notes); return checkArt(own, fightContent).join('\n'); };
+		for (const hour of ['dusk', 'night']) for (const { rows } of Object.values(frames)) {
+			const then = atHour(rows, notes, hour), differ = then.flatMap((row, j) => [...row].flatMap((letter, i) => (letter === rows[j]![i] ? [] : [[i, j]])));
+			expect(differ.length).toBeGreaterThan(wide * high / 2);
+			expect(differ.every(([i, j]) => i! >= x && i! < x + wide && j! >= y && j! < y + high)).toBe(true);
+		}
+		expect(wrong((own) => { delete own.night; })).toContain('needs a "night" note');
+		expect(wrong((own) => { own.dusk = ['N', '?']; })).toContain('needs a "dusk" note');
+		expect(wrong((own) => { own.out = [x, y, 999, high]; })).toContain('a view that\'s inside every frame');
 	});
 	test('an outline goes once round what\'s drawn, and later layers cover earlier ones', () => {
 		const p = stack([{ rows: ['aa'], x: 0, y: 0 }, { rows: ['b'], x: 1, y: 0 }], 'k');
