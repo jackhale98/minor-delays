@@ -739,7 +739,7 @@ export class Game extends Made {
 		const shift = this.#shift, row = this.#sides.find((s) => s.trains.row)?.trains.row ?? this.#rows[0];
 		if (!shift) return null;
 		const soon = this.#sides.flatMap((s) => s.trains.opens(this.#platformNow, s.rows) ?? []);
-		return { run: shift.run, shifts: this.content.shifts, next: shift.next, stops: !!shift.passing?.stops, doors: this.#waiting && !this.closed && this.screen === 'play' && soon.length ? Math.min(...soon) : null, load: row?.load, ended: this.screen === 'end' };
+		return { run: shift.run, content: this.content, next: shift.next, stops: !!shift.passing?.stops, doors: this.#waiting && !this.closed && this.screen === 'play' && soon.length ? Math.min(...soon) : null, load: row?.load, ended: this.screen === 'end' };
 	}
 	/** The trains out now, from what's known already. It never asks the MBTA. */
 	get #outNow(): Dot[] {
