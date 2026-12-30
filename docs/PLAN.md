@@ -932,7 +932,9 @@ It's the announcement, "minor delays", played by the train's own electricity, an
 
 When it goes somewhere slower, the band slows down over a couple of beats and the new tune starts on a strong one. A fight never waits for that. When you go down the power goes, something hums until you tap, and then everything runs back up and the PA gets its last word out at home. The tune says how each of those goes, so another tune can do it its own way.
 
-The bosses get their own: Mox Movebimur, which is Motor's funk with a choir answering the PA in Latin. What they sing is what the T says: we'll be moving soon, stand clear, the doors are closing, thank you for your patience. The owner picked it out of two and asked for "minor delays" in Latin as well. It's being built.
+The bosses get their own: Mox Movebimur, which is Motor's funk with a choir answering the PA in Latin. What they sing is what the T says: we'll be moving soon, stand clear, the doors are closing, thank you for your patience. The owner picked it out of two and asked for "minor delays" in Latin as well, and likes how it sounds. They haven't heard it in a fight yet.
+
+It's nearly silent while the boss sleeps, and it starts the moment the boss is up. Each stage has its own part, bigger than the one before. The whole choir is there for a moment as the boss gets up, and then not again until the last stage. It ends as the lights come on. Its notes are made on the way to the boss and let go of afterwards. A boss gets it with one line in its file, `"tune": "mox-movebimur"`.
 
 The tune is text in `music/`, `src/music/` plays it, and the rules don't know it's there.
 

@@ -1,13 +1,16 @@
 import type { Pitch, Sounds } from './read.ts';
+import { type Line, sing } from './sing.ts';
 
 // Every sound is worked out here with arithmetic. Nothing is recorded. music/sounds.txt says what each one is made of.
 
 type Sound = Sounds[string];
 /** How long the longest note of each kind is, in seconds, unless its file says. */
-const LASTS: Record<string, number> = { string: 1.8, reed: 3.2, bars: 2.4, speaker: 2.2, motor: 1.6, wire: 5, hit: 0.5 };
+const LASTS: Record<string, number> = { string: 1.8, reed: 3.2, bars: 2.4, speaker: 2.2, motor: 1.6, wire: 5, hit: 0.5, voices: 8 };
 export const KINDS = Object.keys(LASTS);
 /** Struck, so it has no pitch. */
 export const struck = (s: Sound | undefined): boolean => s?.is === 'hit';
+/** Sung, so it's worked out a line at a time and not a note at a time. */
+export const sung = (s: Sound | undefined): boolean => s?.is === 'voices';
 /** Whether a note rings on by itself. The others are blown or bowed, and stop when the player does. */
 export const rings = (s: Sound | undefined): boolean => ['string', 'bars', 'hit'].includes(s?.is ?? '');
 
@@ -222,9 +225,18 @@ function level(x: Float32Array, rate: number): void {
 }
 
 /** Works out one note, or several struck together as a chord. `most` is the longest it's ever held for, so nothing's made that isn't heard. */
-export function make(sound: Sound, pitches: Pitch[], rate: number, most = Infinity): Float32Array {
+export function make(sound: Sound, pitches: Pitch[], rate: number, most = Infinity, line?: Line): Float32Array {
 	const of = (name: string, or: number) => { const v = sound[name]; return typeof v === 'object' && Number.isFinite(v[0]) ? v[0]! : or; };
 	const all = (name: string, or: number[]) => { const v = sound[name]; return typeof v === 'object' ? v : or; };
+	if (sung(sound)) {
+		const { sung: said, lasts } = line ??= { sung: [{ at: 0, pitches, says: 'a', loud: 1 }], lasts: 1 }, out = sing(line, { singers: of('singers', 4), throat: of('throat', 1), vibrato: of('vibrato', 30), pressed: of('pressed', 0.5), loose: of('loose', 24) / 1000, front: of('front', 0.5), crisp: of('crisp', 1), seed: of('seed', 3) }, rate);
+		drive(out, of('drive', 0));
+		level(out, rate);
+		// Every note's made as loud as the next, but a line that's sung softly has to stay soft.
+		const all = Math.sqrt(said.reduce((sum, s, i) => sum + s.loud ** 2 * ((said[i + 1]?.at ?? lasts) - s.at), 0) / lasts);
+		for (let i = 0; i < out.length; i++) out[i]! *= all;
+		return out;
+	}
 	const maker = makers[sound.is], seconds = Math.min(most, of('lasts', LASTS[sound.is] ?? 1));
 	if (!maker) throw new Error(`Nothing is made of ${sound.is}`);
 	const spread = of('strum', 0.011), notes = (pitches.length ? pitches : [69]).map((p) => maker(of, all, hz(p), rate, seconds));
