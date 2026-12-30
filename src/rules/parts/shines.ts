@@ -42,7 +42,7 @@ export function wrong(_: FightContent, { at, long, deep, slant, warns, stays, fr
 	const wide = long / 2 + Math.abs(slant) * deep / 2;
 	return [
 		...at.filter(([x, y]) => x - wide < BESIDE || x + wide > r.width - BESIDE || y - deep / 2 < r.top || y + deep / 2 > r.bottom).map(([x, y]) => `the light doesn't all fit on the floor when it's at ${x}, ${y}, or there's no way round it.`),
-		...(left >= right || top >= bottom ? ['its window is left, top, right and bottom, in that order.'] : []),
+		...(left >= right || top >= bottom ? ['its "from" is left, top, right and bottom, in that order.'] : []),
 		...(Math.abs(slant) < LEANS ? [`its sides have to lean by ${LEANS} at least, so growth can get round it.`] : []),
 		...(warns > stays ? ['it can\'t say it\'s leaving before it gets there.'] : [])
 	];
