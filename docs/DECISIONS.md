@@ -4,6 +4,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 29, 2026 | She plants a foot to turn round, and digs a heel in to stop. Neither one slows her down | The owner asked for both after the new walk, saw them and said they can go in |
 | Dec 29, 2026 | She runs in eight drawings, leaning in, with both feet off the floor between steps | The owner said her walk needed work, saw the two side by side and picked this one. At her speed the old one looked like a stroll on ice |
 | Dec 29, 2026 | On phones and tablets the front page's train scrolls inside a page that stays still, so the browser's bars don't move | Safari's address bar sliding away and back made it jerky at the start and in reverse. The owner tried this on their phone and it's fixed |
 | Dec 29, 2026 | Platforms in the open have the station's name on signs between posts, as they're drawn now | The owner said yes to them |
