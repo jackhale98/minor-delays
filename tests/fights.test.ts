@@ -1,0 +1,42 @@
+import { expect, test } from 'vitest';
+import { bouts, fight, judge, kitFor, score } from '../src/bots/fights.ts';
+import { fightContent, home } from '../src/content/index.ts';
+import type { FightContent } from '../src/rules/content.ts';
+
+const all = bouts(), of = (kind: string) => all.filter((b) => b.kind === kind);
+
+test('every station with a fight of its own is in the list, and every boss', () => {
+	const at = of('station').map((b) => b.at), { beyond, enemies } = fightContent;
+	expect(at).toEqual(expect.arrayContaining(Object.keys(beyond).filter((id) => beyond[id]!.lights)));
+	expect(at).not.toContain(home.station);
+	expect(new Set(all.map((b) => b.id)).size).toBe(all.length);
+	const bosses = Object.keys(enemies).filter((id) => enemies[id]!.behavior.do === 'boss' && !enemies[id]!.hidden);
+	expect(of('end').length + of('held').length).toBe(bosses.length);
+});
+test('somebody farther out has more, and nobody goes with a power that does nothing there', () => {
+	const near = of('station').toSorted((a, b) => a.far - b.far), last = near.at(-1)!;
+	expect(kitFor(near[0]!, 'rivet-gun')).toMatchObject({ bought: 'nothing' });
+	expect(kitFor(last, 'rivet-gun').bought).toBe('everything');
+	const { powers } = kitFor(last, 'rivet-gun');
+	expect(Object.keys(powers)).toHaveLength(Math.ceil(last.stops / 2));
+	for (const id of Object.keys(powers)) expect([id, fightContent.powers[id]!.hidden, fightContent.powers[id]!.riding, fightContent.powers[id]!.needs]).toEqual([id, undefined, undefined, undefined]);
+});
+test('the same fight goes the same way twice, and one with half its growth is easier', () => {
+	const b = of('station')[0]!, kit = { weapon: 'rivet-gun', skill: 1, ...kitFor(b, 'rivet-gun') }, soft = structuredClone(fightContent) as FightContent;
+	for (const e of Object.values(soft.enemies)) e.health /= 4;
+	expect(fight(b, 5, kit)).toEqual(fight(b, 5, kit));
+	const seeds = [1, 2, 3, 4], was = seeds.map((seed) => fight(b, seed, kit)), now = seeds.map((seed) => fight(b, seed, kit, soft));
+	expect(judge(now)).toMatchObject({ won: 100 });
+	expect(score(now, was).seconds).toBeLessThan(0);
+});
+test('a ride, the end of a place and a room at home can each be played to the end', () => {
+	for (const b of [of('ride')[0]!, of('end')[0]!, of('held')[0]!]) expect([b.id, fight(b, 3, { weapon: 'third-rail-coil', skill: 1, bought: 'everything', powers: { 'deep-lungs': 1 } }).stuck]).toEqual([b.id, false]);
+});
+test('whatever somebody should look at gets said', () => {
+	const went = (won: boolean, hurt: number, seconds: number, stuck = false) => Array.from({ length: 10 }, () => ({ won, hurt, seconds, stuck, hurtBy: {} }));
+	expect(judge(went(true, 2, 60)).odd).toEqual([]);
+	expect(judge(went(true, 0, 60)).odd).toEqual(['hardly gets touched']);
+	expect(judge(went(false, 6, 60)).odd).toEqual(['never wins']);
+	expect(judge(went(false, 0, 480, true)).odd).toEqual(['never finished 10 of 10', 'never wins']);
+	expect(judge(went(true, 2, 300)).odd).toEqual(['takes 300 seconds']);
+});
