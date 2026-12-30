@@ -90,21 +90,49 @@ describe('a coach that\'s hauled across the street', () => {
 			expect((p.y - from.y) * way, `${dx}, ${dy}`).toBeGreaterThan(10);
 		}
 	});
-	test('she hears it\'s nearly there, and then everybody in it gets out, once', () => {
-		const { s, here, t } = alone(), { part, now } = here, by = part.to - t.x - part.pace * 5;
+	/** This many seconds from the end, with the two of them in the yoke. */
+	const nearly = (seconds: number) => {
+		const all = alone(), { here: { part, now }, t, s } = all, by = part.to - t.x - part.pace * seconds;
 		t.x += by;
 		for (const i of [0, 2]) t.box![i]! += by;
 		for (const [i, e] of f(s).growth.filter((e) => now.team.includes(e.id)).entries()) Object.assign(e, placeIn(t, i));
-		const told = run(s, 2, paces);
+		return all;
+	};
+	test('whoever\'s in there throws themselves at the doors, more and more often the nearer it gets, and never a long way off', () => {
+		const thumps = (from: number) => { const { s, here: { part } } = nearly(from); return rang(run(s, 9, paces), part.sounds!.comes!); };
+		const [far, some, more] = [thumps(60), thumps(38), thumps(10)];
+		expect(far).toBe(0);
+		expect(some).toBeGreaterThan(1);
+		expect(more).toBeGreaterThan(some! * 2);
+	});
+	test('with nobody in the yoke it creaks to a stop, once, and it all goes quiet in there', () => {
+		const { s, here, team } = nearly(12), { part, now } = here;
+		run(s, 1, paces);
+		for (const e of team()) e.health = 0;
+		const all = run(s, part.again - 0.1, paces);
+		expect([rang(all, part.sounds!.stops!), rang(all, part.sounds!.comes!)]).toEqual([1, 0]);
+		expect(now.still).toBeGreaterThan(1);
+	});
+	test('she hears it\'s nearly there, the doors fly open, and then they come out of them one after another', () => {
+		const { s, here, t } = nearly(5), { part, now } = here, told = run(s, 2, paces);
 		expect([rang(told, part.sounds!.warns!), now.near, now.there]).toEqual([1, true, false]);
 		const before = f(s).growth.length, all = run(s, 3.3, paces);
-		expect([rang(all, part.sounds!.over!), now.there, f(s).growth.length - before, left(sim(s), here)]).toEqual([1, true, part.inside, expect.closeTo(0, 1)]);
-		const out = f(s).growth.slice(-part.inside);
-		for (const e of out) expect(e.y < t.box![1] || e.y > t.box![3] || e.x < t.box![0] || e.x > t.box![2]).toBe(true);
+		expect([rang(all, part.sounds!.over!), now.there, f(s).growth.length - before, now.left, left(sim(s), here)]).toEqual([1, true, 0, part.inside, expect.closeTo(0, 1)]);
+		const came: number[] = [];
+		for (let was = f(s).growth.length, n = 0; n < 60 * 4; n++) {
+			run(s, 1 / 60, paces);
+			const { growth } = f(s);
+			if (growth.length > was) { const e = growth.at(-1)!; came.push(n); expect([e.y > t.box![3], Math.abs(e.x - t.x) < 16]).toEqual([true, true]); }
+			was = growth.length;
+		}
+		expect([came.length, now.left]).toEqual([part.inside, 0]);
+		for (const [i, n] of came.slice(1).entries()) expect(n - came[i]!).toBeGreaterThan(15);
 		const { x } = t;
 		run(s, 3, paces);
-		expect([t.x, f(s).growth.length <= before + part.inside]).toEqual([x, true]);
+		expect(t.x).toBe(x);
 	});
+	test('nobody more comes out of it once the lights are on', () => { const { s, here } = nearly(0.5); run(s, 0.8, paces); light(s); const all = f(s).growth.length; run(s, 3); expect([here.now.there, f(s).growth.length]).toEqual([true, all]); });
+	test('bots stand clear of the doors when they\'re about to open', () => { const { s, t } = nearly(2); put(s, 'nest', t.x, 198, { nest: true, timer: 1e6, second: 1e6 }); run(s, 0.1, paces); place(s, t.x + 5, t.box![3] + 14); const [to] = helps(sim(s)); expect(to!.x - t.x).toBeGreaterThan(30); });
 	test('it has nothing to warn her of, and bots know to keep behind it', () => {
 		const { s, t } = alone();
 		put(s, 'nest', t.x, 198, { nest: true, timer: 1e6, second: 1e6 });
