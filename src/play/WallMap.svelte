@@ -6,6 +6,7 @@
 	import { type Game, testing as trying } from './game.svelte.ts';
 	import Dots from './Dots.svelte';
 	import NoticeSheet from './NoticeSheet.svelte';
+	import Tests from './Tests.svelte';
 	import { says, troubled } from './wall-map.svelte.ts';
 
 	let { game }: { game: Game } = $props();
@@ -105,12 +106,8 @@
 	let sheet = $state(false);
 	$effect.pre(() => { if (!game.posted.length) sheet = false; });
 
-	/** For testing at any hour: add ?test to the address. */
+	/** For testing: add ?test to the address. */
 	const testing = trying();
-	/** Somewhere well out along the line, to try the switchboard on the way back. */
-	const OUT = $derived(game.line.stations[(game.line.stations.length - 1) >> 1]!);
-	let hour = $state<'rush' | 'late' | 'owl' | null>(null);
-	const hours = [[null, 'Now'], ['rush', 'Rush'], ['late', 'Late'], ['owl', 'No trains']] as const;
 </script>
 
 <div class="map" style:--px="{screen.dot}px" style:--big="{big}px">
@@ -122,9 +119,7 @@
 	<!-- It's always here, or a screen reader wouldn't notice what's put in it. -->
 	<div class="tags" aria-live="polite">{#if sign}<span class="enamel tag" style="{colors(sign.id)};left:{Math.round(sign.x * screen.dot)}px;top:{Math.round(sign.y * screen.dot)}px">{sign.name}</span>{/if}</div>
 	<div class="top"><button class="steel" bind:offsetWidth={button.width} bind:offsetHeight={button.height} onclick={back}>{map.up ? 'Whole map' : 'Close'}</button>
-		{#if testing}{#each hours as [k, name] (name)}<button class="steel" aria-pressed={hour === k} onclick={() => { hour = k; game.pretend(k); }}>{name}</button>{/each}<button class="steel" onclick={() => game.replay()}>Recorded alert: notice</button><button class="steel" onclick={() => game.replay(true)}>Recorded alert: station</button><button class="steel" onclick={() => game.shuttles()}>Recorded alert: shuttle</button><button class="steel" onclick={() => game.shuttles(true)}>Shuttle bus</button><button class="steel" onclick={() => game.shuttles(true, true)}>Shuttle bus past lit stations</button><button class="steel" onclick={() => game.bothIn()}>Both trains in</button><button class="steel" onclick={() => game.tryOut()}>Monsters</button><button class="steel" onclick={() => location.assign(game.anyRoom)}>Rooms</button>{#each game.tries as t (t.name)}<button class="steel" onclick={() => game.hop(t)}>{t.name}</button>{/each}<button class="steel" onclick={() => game.switchAt(game.home)}>Switchboard</button><button class="steel" onclick={() => game.switchAt(OUT.id)}>Switchboard, {OUT.name}</button>
-			{#each [['first', 'First night'], ['trip', 'First trip home'], ['some', 'A few pieces up'], ['all', 'All of home']] as const as [so, name] (so)}<button class="steel" onclick={() => game.settle(so)}>{name}</button>{/each}
-			{#each game.places as { id, name, place, boss } (id)}<button class="steel" onclick={() => game.visit(id, [])}>{place ? `${name}, ${place}` : name}</button><button class="steel" onclick={() => game.visit(id, [], false, 0, true)}>{name}, in the dark</button><button class="steel" onclick={() => game.visit(id, game.gifts)}>{name}, {game.gifts.map((t) => game.content.tools[t]!.name.toLowerCase()).join(', ')}</button>{#if boss}<button class="steel" onclick={() => game.visit(id, game.gifts, true)}>{name} boss</button>{/if}{/each}{/if}</div>
+		{#if testing}<Tests {game} />{/if}</div>
 	{#if map.up || game.feed !== 'live'}
 		<div class={['board', !map.up && 'far']} bind:offsetHeight={board}>
 			{#if game.feed !== 'live'}<p class="wide source">On the timetable</p>{/if}
@@ -154,7 +149,7 @@
 	.steel{position:relative;min-height:44px;min-width:44px;padding:0 1em calc(var(--px)*2);color:#fff6d6;font-weight:700;white-space:nowrap;margin:var(--px);
 		--dot:linear-gradient(var(--ink) 0 0);background:var(--dot) calc(var(--px)*2) calc(var(--px)*3)/var(--px) var(--px) no-repeat,var(--dot) calc(100% - var(--px)*2) calc(var(--px)*3)/var(--px) var(--px) no-repeat,var(--dot) calc(var(--px)*2) calc(100% - var(--px)*4)/var(--px) var(--px) no-repeat,var(--dot) calc(100% - var(--px)*2) calc(100% - var(--px)*4)/var(--px) var(--px) no-repeat,#3a6b77;
 		box-shadow:inset 0 var(--px) 0 #6d868b,inset 0 calc(var(--px)*-2) 0 #2a5561,0 var(--px) 0 var(--ink),0 calc(var(--px)*-1) 0 var(--ink),var(--px) 0 0 var(--ink),calc(var(--px)*-1) 0 0 var(--ink)}
-	.steel:active,.steel[aria-pressed=true]{padding:calc(var(--px)*2) 1em 0;box-shadow:inset 0 calc(var(--px)*3) 0 #2a5561,0 var(--px) 0 var(--ink),0 calc(var(--px)*-1) 0 var(--ink),var(--px) 0 0 var(--ink),calc(var(--px)*-1) 0 0 var(--ink)}
+	.steel:active{padding:calc(var(--px)*2) 1em 0;box-shadow:inset 0 calc(var(--px)*3) 0 #2a5561,0 var(--px) 0 var(--ink),0 calc(var(--px)*-1) 0 var(--ink),var(--px) 0 0 var(--ink),calc(var(--px)*-1) 0 0 var(--ink)}
 	.top{position:absolute;left:calc(var(--left) + var(--px)*3);right:calc(var(--right) + var(--px)*3);top:calc(var(--top) + var(--px)*3);display:flex;flex-wrap:wrap;pointer-events:none}
 	.top>*{pointer-events:auto}
 	/* The same board as the platform's. */

@@ -550,7 +550,7 @@ export class Game extends Made {
 	}
 
 	/** For testing: the places off this line's stations, by the station's id. */
-	readonly places = Object.keys(this.content.beyond).filter((id) => this.#stations.includes(id)).map((id) => ({ id, name: this.#name(id), place: this.content.beyond[id]!.name, boss: !!bossOf(this.content, id) }));
+	readonly places = this.#stations.filter((id) => id in this.content.beyond).map((id) => ({ id, name: this.#name(id), place: this.content.beyond[id]!.name, boss: !!bossOf(this.content, id) }));
 	/** For testing: every tool there's a way to get. */
 	readonly gifts = Object.keys(this.content.tools).filter((id) => this.content.tools[id]!.from && !this.content.tools[id]!.hidden);
 	/** For testing: on a station's platform with the lights on, with these tools and nothing opened yet. With `end`, at the end of the place off it. `moved` keeps a pretend hour. With `dark`, she's just off the train and hasn't lit it yet. */
@@ -565,14 +565,6 @@ export class Game extends Made {
 		this.#keep();
 		this.#second();
 	}
-
-	/** For testing: a few seconds before there's a train at each edge at once, by the timetable. Each time it's another platform: home, then the ones with a look of their own, then the ones with somewhere to go down to. */
-	bothIn(): void {
-		const all = [...new Set([this.home, ...this.#stations.filter((id) => this.art.rooms[id]), ...this.places.map((p) => p.id)])], station = all[this.#pairs++ % all.length]!, now = Date.now(), at = this.#stations.indexOf(station);
-		const rows = this.#railway.board(at, now + 6e4, null), pairs = rows.flatMap((a, i) => { const b = rows[i + 1]; return b && a.direction !== b.direction ? [{ at: a.at, apart: b.at - a.at }] : []; }), next = pairs.find((p) => p.apart < 5e3) ?? pairs.toSorted((a, b) => a.apart - b.apart)[0], moved = next ? next.at - now - 12e3 : 0;
-		if (station === this.home) { this.#moved = moved; delete this.save.wait; this.begin(); } else this.visit(station, [], false, moved);
-	}
-	#pairs = 0;
 
 	/** For testing: a power for each stop on the way there from home. None of them is more health. */
 	#some(station: string): Record<string, number> {

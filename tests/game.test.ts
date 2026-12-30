@@ -189,7 +189,7 @@ describe('beyond a station', () => {
 	test('the test page starts there, with the tools or without, and leaves the real save alone', async () => {
 		trying();
 		const before = kept.get('minor-delays.save'), game = await open(NOON), text = await reads('WallMap', game), place = game.places.find((p) => p.id === BELOW);
-		expect(text).toContain(`${place!.name}, ${game.gifts.map((t) => fightContent.tools[t]!.name.toLowerCase()).join(', ')}`);
+		expect(text).toContain(`${place!.name} Dark Lit Lit, with ${game.gifts.map((t) => fightContent.tools[t]!.name.toLowerCase()).join(', ')}`);
 		for (const tools of [[], game.gifts]) {
 			game.visit(BELOW, tools);
 			await wait(1.5);
@@ -279,7 +279,7 @@ describe('beyond a station', () => {
 		trying();
 		const game = await open(NOON), { boss } = game.places.find((p) => p.id === BELOW)!, saved = () => (JSON.parse(kept.get(TRY)!) as { opened: string[] }).opened;
 		expect(boss).toBe(true);
-		expect(await reads('WallMap', game)).toContain(`${game.places.find((p) => p.id === BELOW)!.name} boss`);
+		expect(await reads('WallMap', game)).toMatch(new RegExp(`${game.places.find((p) => p.id === BELOW)!.name} Dark Lit Lit, with [a-z ,]+ Boss `));
 		game.visit(BELOW, game.gifts, true);
 		await wait(0.2);
 		const f = () => peek(game).fight!, { name } = fightContent.enemies[f().boss!.kind]!, nests = f().growth.filter((e) => e.nest);
@@ -3526,7 +3526,7 @@ describe('a station whose nests are in a room of their own', () => {
 		const game = await open(NOON), text = await reads('WallMap', game);
 		expect(OWN.length).toBeGreaterThan(0);
 		for (const { id, name } of OWN) {
-			expect(text).toContain(`${name}, in the dark`);
+			expect(text).toContain(`${name} Dark`);
 			game.visit(id, [], false, 0, true);
 			await wait(0.5);
 			expect(game.screen).toBe('play');
@@ -4045,7 +4045,7 @@ describe('the switchboard', () => {
 		expect(await reads('Hud', game)).toContain(game.cars[0]!.prize!.mark);
 		await until(() => game.message === `${to} train`, 10);
 	});
-	test.each([['', false], ['?test', true]])('there\'s one on any lit platform, and one to try at any hour on the test page only: "%s"', async (search, tries) => {
+	test.each(['', '?test'])('there\'s one on any lit platform: "%s"', async (search) => {
 		vi.stubGlobal('location', { ...location, search });
 		const game = await open(NOON);
 		await until(() => game.board.some((r) => !r.here) && !game.board[0]!.here, 60);
@@ -4054,7 +4054,6 @@ describe('the switchboard', () => {
 		game.takeOut();
 		expect([game.screen, !!game.switches]).toEqual(['switchboard', true]);
 		game.putDown();
-		expect((await reads('WallMap', game)).includes('Switchboard')).toBe(tries);
 	});
 	test('leave it alone and a ride\'s just as it was', async () => {
 		vi.stubGlobal('location', { ...location, search: '' });
@@ -4352,8 +4351,8 @@ describe('shuttle buses', () => {
 		await wait(1);
 		expect(peek(game).fight!.kind).not.toBe('bus');
 	});
-	test('she can put the game away on the platform, upstairs and on the bus, and come back after it\'s over', async () => {
-		for (const how of ['platform', 'upstairs', 'bus']) for (const after of [[OUT], []] as Raw[][]) {
+	test.each(['platform', 'upstairs', 'bus'])('she can put the game away and come back after it\'s over: %s', async (how) => {
+		for (const after of [[OUT], []] as Raw[][]) {
 			const game = await at(from, OUT);
 			if (how !== 'platform') await up(game);
 			if (how === 'bus') { game.catch(1); await wait(1.5); }
@@ -4452,7 +4451,7 @@ describe('shuttle buses', () => {
 		const real = kept.get(REAL), game = await open(NOON), said: string[] = [], text = await reads('WallMap', game);
 		feed = null;
 		expect(text).toContain('Shuttle bus past lit stations');
-		expect(text).toContain('Recorded alert: shuttle');
+		expect(text).toContain('Alert: shuttle');
 		await game.shuttles(true);
 		await wait(3);
 		expect([peek(game).at.station, game.buses.map((b) => b.to), game.shuttle]).toEqual([from, [name(start + 1)], 'Shuttle buses replace trains and some riders between Maverick and Orient Heights.']);
@@ -4470,7 +4469,7 @@ describe('shuttle buses', () => {
 		await wait(2);
 		expect([game.buses.length, game.board, game.alerts]).toEqual([2, [], []]);
 		expect(await reads('Hud', game)).toContain(game.shuttle);
-		expect(await reads('WallMap', game)).not.toMatch(/Shuttle bus|Recorded alert/);
+		expect(await reads('WallMap', game)).not.toMatch(/Shuttle bus|Alert: |To try/);
 		expect(await up(game)).toBe('Go upstairs');
 		game.catch(1);
 		await wait(1.5);

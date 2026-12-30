@@ -1,0 +1,39 @@
+<script lang="ts">
+	import type { ShiftKind } from '../trains/shift.ts';
+	import type { Game } from './game.svelte.ts';
+	// For testing: what's on the map with ?test in the address. Whatever's waiting to be tried is always out, and the rest is folded away
+	// by what it's for. A thing leaves once it's in the game and easy to get to.
+	let { game }: { game: Game } = $props();
+	const HOURS: [ShiftKind | null, string][] = [[null, 'Now'], ['rush', 'Rush'], ['late', 'Late'], ['owl', 'No trains']], HOMES = [['first', 'First night'], ['trip', 'First trip home'], ['some', 'A few pieces up'], ['all', 'All of home']] as const;
+	const GROUPS = ['Stations', 'Hours', 'Alerts and buses', 'Home', 'Monsters and rooms'] as const;
+	let open = $state<(typeof GROUPS)[number] | null>(null), hour = $state<ShiftKind | null>(null);
+	const boots = $derived(game.gifts.map((t) => game.content.tools[t]!.name.toLowerCase()).join(', '));
+</script>
+
+<div class="tests">
+	{#if game.tries.length}<div class="row"><b>To try</b>{#each game.tries as t (t.name)}<button class="try" onclick={() => game.hop(t)}>{t.name}</button>{/each}</div>{/if}
+	<div class="row"><b>Tests</b>{#each GROUPS as g (g)}<button aria-expanded={open === g} onclick={() => (open = open === g ? null : g)}>{g}</button>{/each}</div>
+	<div class="group" hidden={open !== 'Stations'}>
+		{#each game.places as { id, name, place, boss } (id)}
+			<div class="row"><b>{name}</b><button onclick={() => game.visit(id, [], false, 0, true)}>Dark</button><button onclick={() => game.visit(id, [])}>Lit</button><button onclick={() => game.visit(id, game.gifts)}>Lit, with {boots}</button>{#if boss}<button onclick={() => game.visit(id, game.gifts, true)}>Boss</button>{/if}{#if place}<i>{place}</i>{/if}</div>
+		{/each}
+	</div>
+	<div class="group row" hidden={open !== 'Hours'}>{#each HOURS as [k, name] (name)}<button aria-pressed={hour === k} onclick={() => { hour = k; game.pretend(k); }}>{name}</button>{/each}</div>
+	<div class="group row" hidden={open !== 'Alerts and buses'}>
+		<button onclick={() => game.replay()}>Alert: notice</button><button onclick={() => game.replay(true)}>Alert: station</button><button onclick={() => game.shuttles()}>Alert: shuttle</button><button onclick={() => game.shuttles(true)}>Shuttle bus</button><button onclick={() => game.shuttles(true, true)}>Shuttle bus past lit stations</button>
+	</div>
+	<div class="group row" hidden={open !== 'Home'}>{#each HOMES as [so, name] (so)}<button onclick={() => game.settle(so)}>{name}</button>{/each}</div>
+	<div class="group row" hidden={open !== 'Monsters and rooms'}><button onclick={() => game.tryOut()}>Monsters in a car</button><button onclick={() => location.assign(game.anyRoom)}>Any room</button></div>
+</div>
+
+<style>
+	.tests{pointer-events:auto;flex-basis:100%;display:grid;gap:var(--px);justify-items:start;max-height:calc(100dvh - var(--top) - var(--bottom) - 44px - var(--px)*12);overflow:auto;touch-action:pan-y}
+	.row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--px) calc(var(--px)*2);padding:var(--px) calc(var(--px)*3);background:#04161bd0}
+	.group{background:#04161bd0}
+	[hidden]{display:none}
+	b{min-width:4em;color:#ffd76a}
+	i{opacity:.75}
+	button{min-height:44px;min-width:44px;padding:0 .8em;color:#fff6d6;font-weight:700;white-space:nowrap;background:#1c4a55;box-shadow:0 0 0 1px #6d868b}
+	button[aria-expanded=true],button[aria-pressed=true]{background:#3a6b77;box-shadow:0 0 0 2px #ffd76a}
+	.try{background:#8a4b12}
+</style>
