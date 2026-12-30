@@ -60,11 +60,13 @@ Tidying that makes the next section quicker comes between sections, when few bra
 
 | Branch | What it is | Left to do |
 | --- | --- | --- |
-| `claude/bowdoin` | Bowdoin's fight, then Beachmont and Wonderland | Being built |
-| `claude/orient-heights` | The crew room, with the crew key in it for now | In review. The gate at home then needs the key: `"needs": ["crew-key"]` in `content/rooms/gallery.json` |
-| `claude/switch-room` | Airport's switch room, and packed cars on the far half of the Blue Line | Being built |
+| `claude/bowdoin` | Bowdoin's fight, in the light from its tall window | In review |
+| `claude/beachmont`, then Wonderland and its boss | Blue fights | Beachmont's being built. How the boss fight goes gets agreed before it's built |
+| `claude/orient-heights` | The crew room, with the crew key in it for now | Fixing what the review found. The gate at home then needs the key |
+| `claude/switch-room` | Airport's switch room, and packed cars on the far half of the Blue Line | After Orient Heights |
 | Not started | Schedule Adjustment, the runaway train in the yard at Orient Heights. It has the crew key, and it takes the boots to reach. The owner's seen how it goes and said yes | After the switch room |
-| `claude/orange-cars-2` | Four more cars only the Orange Line has: an office, a department store, pinball and the weather map | Being built |
+| `claude/orange-cars-2` | Four more cars only the Orange Line has: an office, a department store, pinball and a game show | In review |
+| Orange stations, one branch each | Haymarket, North Station, Community College, Sullivan Square, Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Haymarket's being built |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix
@@ -77,6 +79,9 @@ Do these between bigger ones. Take a line out when it's done.
 - With two tabs open, an old tab can put its save over a newer one.
 - At 568 x 260, "Get in the water." can cover part of a puddle, and the cord button covers a sliver of the bus.
 - Alerts about a private event still get in.
+- "Dash into the screens." stays up for 20 seconds or more. In the movies it's telling her to put the picture out.
+- `npm run fights` only rides in the Orange Line's plain cars, so it can't say whether one of the eight special ones has got harder.
+- Whole trips came out about 4 points harder for the bots once there were ten more powers to be offered. Look again when the owner's played with them.
 - Wonderland trains at State often have no number on the sign if the last switchboard round starts more than 80 seconds out.
 - A platform's sky only changes when you walk into a room.
 - Someone who has the boots but never found Wood Island's page meets it behind live water and two nests.
