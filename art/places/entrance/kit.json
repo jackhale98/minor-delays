@@ -1,0 +1,9 @@
+{
+	"entrance-hall": {
+		"width": 520,
+		"sky": "windows",
+		"floor": ["floor"],
+		"bays": [["hall"]],
+		"also": [{ "draw": "sign", "x": 121, "y": 54 }]
+	}
+}

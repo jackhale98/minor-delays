@@ -4,10 +4,9 @@ import { taken } from '../course.ts';
 import { DASH, SPEED } from '../fight.ts';
 import { aloft } from '../habits.ts';
 import { apart, die, frozen, hurt, noise, say } from '../hits.ts';
-import type { Always, Help, Noises } from '../parts.ts';
+import { type Always, type Help, type Noises, rests } from '../parts.ts';
 import type { Sim } from '../state.ts';
 import { clearOf, keepOut, place } from '../surroundings.ts';
-import { rests } from './opens.ts';
 
 /**
  * This much of the floor is loose, in pieces `wide` and `deep`. When she dashes off one it goes `holds` seconds later, with whatever's on it,

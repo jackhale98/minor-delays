@@ -12,6 +12,7 @@ import * as locks from './parts/locks.ts';
 import * as opens from './parts/opens.ts';
 import * as passes from './parts/passes.ts';
 import * as queues from './parts/queues.ts';
+import * as shines from './parts/shines.ts';
 import * as sits from './parts/sits.ts';
 import type { Fight, Growth, Sim } from './state.ts';
 
@@ -20,6 +21,8 @@ import type { Fight, Growth, Sim } from './state.ts';
 // Whatever a part does to her it does to the growth, unless it spares one of them.
 
 type At = { x: number; y: number };
+/** A good place for her, and the seconds until it's too late to get there. With `about`, anywhere round there does just as well, and this is the nearest of it. With `dash` it's as far as a dash goes, and the dash is what does it. */
+export interface Help extends At { left: number; about?: true; dash?: true }
 /** When something that comes and goes does: how many seconds in it starts, and how long from one to the next. `warns` is how long she has once she's been told, and `says` what the train says then. */
 export interface Beat { first: number; every: number; warns: number; says?: string; /** On a ride, only this much of the usual lot comes up in the car, because more gets in some other way. */ inside?: number; sounds?: Noises }
 /** The sounds it makes, from content/sounds/: when she's told of it, when it happens, and when it's over. */
@@ -38,8 +41,8 @@ export interface On<P extends Beat, N> {
 export interface Always<P, N> { part: P; now: N }
 
 // The list of them. A new part is a file here in parts/, one in drawing/parts/, one in tests/parts/, and a line in each of these two.
-export type Doing = calls.Doing | carries.Doing | circles.Doing | dips.Doing | doors.Doing | floods.Doing | laps.Doing | locks.Doing | opens.Doing | passes.Doing | queues.Doing | sits.Doing;
-const list = (): List => ({ calls, carries, circles, dips, doors, floods, laps, locks, opens, passes, queues, sits });
+export type Doing = calls.Doing | carries.Doing | circles.Doing | dips.Doing | doors.Doing | floods.Doing | laps.Doing | locks.Doing | opens.Doing | passes.Doing | queues.Doing | shines.Doing | sits.Doing;
+const list = (): List => ({ calls, carries, circles, dips, doors, floods, laps, locks, opens, passes, queues, shines, sits });
 
 export type Part = Doing['part'];
 type List = { [K in Part['do']]: Rules<Extract<Doing, { part: { do: K } }>> };
@@ -48,8 +51,6 @@ let made: List | undefined;
 const all = (): List => (made ??= list());
 
 type Beats = Extract<Doing, { part: Beat }>;
-/** Somewhere she'd do well to be. With `dash` it's as far as a dash goes, and the dash is what does it. */
-export type Help = At & { left: number; dash?: true };
 /** What's in the rules of a part. */
 type Rules<D extends Doing> = Any<D> & (D extends Beats ? Comes<D> : Stays<D>);
 interface Any<D extends Doing> {
@@ -104,6 +105,8 @@ const heard = (of: object): string[] => Object.entries(of).flatMap(([name, v]) =
 export const changed = <P extends Part>(part: P, { changes }: Pick<Room, 'changes'>): P => (changes?.[part.do] ? { ...part, ...changes[part.do] } : part);
 /** These parts as she comes in. Where nothing's going to come for her there's only what's always going, and with the lights on that's stopped. */
 export const begin = (of: readonly Part[], quiet = false, lit = false): Doing[] => of.flatMap((part) => { const now = rules(part).begins?.(part, lit); return now ? [{ part, now } as Doing] : quiet ? [] : [{ part, wait: (part as Beats['part']).first, turn: 0, left: 0, now: null } as Doing]; });
+/** Whether there's nothing left here for one that's always going to do. In a room off a station that's once there's nothing left to burn, so she's never kept from going on. */
+export const rests = (fight: Fight): boolean => (fight.kind === 'beyond' && !fight.nests) || fight.over === 'lit' || fight.over === 'steady' || fight.lights === 'on' || fight.kind === 'home' || fight.kind === 'stop' || fight.kind === 'passage' || fight.calm || !!fight.back;
 /** What's still going once the lights are on, as it is now. */
 export const lasting = ({ does }: Fight): Doing[] => does.filter((h) => !beats(h));
 

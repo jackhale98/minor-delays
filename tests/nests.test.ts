@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { art } from '../src/art/index.ts';
 import { Bot, play } from '../src/bots/bot.ts';
 import { checkBeyond } from '../src/content/beyond.ts';
-import { fightContent, lines, rails, rideable } from '../src/content/index.ts';
+import { fightContent, home, lines, rails, rideable } from '../src/content/index.ts';
 import { Scene } from '../src/drawing/scene.ts';
 import { getOffAt } from '../src/play/trial.ts';
 import type { FightContent } from '../src/rules/content.ts';
@@ -14,11 +14,13 @@ import { f, light, LINES, plain, put, RIVET, run, start, stations, STILL } from 
 
 // The stations whose nests are in a room of their own. What those rooms do is in parts/.
 
+const HOME = home.station;
+
 test('one whose room is hidden is like any other', () => {
 	const own = Object.entries(plain.beyond).filter(([, b]) => b.lights);
 	expect(own.length).toBeGreaterThan(0);
 	for (const [station, place] of own) {
-		const s = start(RIVET, { home: stations[0]!, lit: [stations[0]!] });
+		const s = start(RIVET, { home: HOME, lit: [HOME] });
 		getOffAt(s, station);
 		expect(f(s)).toMatchObject({ kind: 'station', does: [], lights: null });
 		expect(f(s).nests).toBeGreaterThan(0);
@@ -32,7 +34,7 @@ test('one whose room is hidden is like any other', () => {
 });
 
 describe('a station whose nests are in a room of their own', () => {
-	const own = Object.keys(fightContent.beyond).filter((id) => fightContent.beyond[id]!.lights && !fightContent.beyond[id]!.hidden), HOME = stations[0]!;
+	const own = Object.keys(fightContent.beyond).filter((id) => fightContent.beyond[id]!.lights && !fightContent.beyond[id]!.hidden);
 	/** Burns them out, and stays in there. */
 	const done = (s: Shift) => { light(s); return s; };
 	/** By the way back out, and through it. */
@@ -46,7 +48,7 @@ describe('a station whose nests are in a room of their own', () => {
 		expect(f(s).growth.length).toBeGreaterThan(2);
 		for (const e of f(s).growth) { expect(e).toMatchObject({ asleep: false, nest: false }); expect([apart(e, f(s).player) > (fightContent.enemies[e.kind]!.holds ? 130 : 160), e.y >= f(s).top, e.y <= f(s).bottom, e.x > 0, e.x < f(s).width]).toEqual(Array(5).fill(true)); }
 		expect(f(s).dark).toBeGreaterThan(0.3);
-		expect(Object.values(s.run.powers).reduce((a, b) => a + b, 0)).toBe(stations.indexOf(station));
+		expect(Object.values(s.run.powers).reduce((a, b) => a + b, 0)).toBe(Math.abs(stations.indexOf(station) - stations.indexOf(HOME)));
 		expect(f(s).things.map((t) => t.kind)).toContain(fightContent.beyond[station]!.door);
 		// She can't get by it, and what it drops waits for her.
 		const { x, y } = fightContent.rooms[f(s).room]!.uses![0]!;
