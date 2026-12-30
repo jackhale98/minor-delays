@@ -46,9 +46,13 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - *Waiting for its line:* the Green Line's curves. The owner has played them and they're fine.
 - *Waiting for its turn:* the Orange Line. Its stations, facts, timetable and drawings are in the repository, and what each stop does is [in this plan](#what-youd-recognize-at-each-orange-line-station). You can't ride it, but the test page has two rides on it, to try what its cars do in a fight. Two Green Line streets are drawn.
 
-**Waiting for the owner:** nothing just now.
+**Waiting for the owner:**
 
-**Next:** [building places from shared parts](PARTS.md), so that stations are quicker to make. Then the rest of the Blue Line's fights, and the Orange Line. Home gets a platform for it at the same time, so you can change there.
+| What | Where to try it | What they're asked |
+| --- | --- | --- |
+| The boss at the Orange Line's platform, shorter and harder | [The branch](https://claude-orange-boss-fight-minor-delays.fonur.workers.dev/play/?test). The button marked Orange Line boss (rough) | Is it hard enough, or too hard? |
+
+**Next:** Revere Beach's fight, then Maverick's and Bowdoin's, all from [shared parts](PARTS.md). The Orange Line from home, with its boss on the way in. Music for the bosses. Then the rest of the Blue Line's fights.
 
 **Not started:** the other bosses, survivors with something to say, places under the other stations, and sync.
 
@@ -128,7 +132,7 @@ A small game for the wait, at home and at any lit station. You cut the power to 
 The long goal is to light every station, in whatever order you choose. Part of the Blue Line's 12 come first, then Orange (20), the rest of Blue, Red (22), Mattapan (8), Green (69), the ferries (13) and Commuter Rail (143).
 
 - **Lit stations stay lit.** Each one heals you once a trip, so clearing nearby stations makes far ones reachable.
-- **Each lit station sends a survivor home.** Each one opens something for good: a weapon, a better start, a story.
+- **Each lit station sends a survivor home.** Each one opens something for good: a better start, a story.
 - **A real alert makes a lit station flicker**, with one nest back in it and as much growth as comes up on a ride there, until you burn it out or the MBTA takes the alert down. You get off onto a lit platform, the same as ever, and nothing comes up until you go to it, so you can always leave it alone. It stays yours, sorting it out pays about two good fare cards from there, and nothing you've earned is lost if you don't. One visit sorts out everything posted there, for good, until there's a different alert. The game never says the elevator's mended.
 - **Somebody tells you.** When the game opens or you change lines, whoever's in the booth at home reads out what's new on that line, once you're standing still somewhere lit. Until the booth's built there's nobody to, so it's only the loudspeaker. It waits for a train to go, for her to put the hammer down or the switchboard away, and, when she's just turned some lights on, for her to have a look round. It's only ever stations you've lit, then the whole line, and each alert is read out once, ever. If there's nothing new, the game just opens. Nobody asks you to go. The sheet on the map has them all to read again. The same small sign hangs by the station on the map, for as long as it's something to clear: tap it, or the station, or the alert on the sheet, and the card says what's wrong and what it pays. Trouble on a whole line is only on the sheet. Trouble on a whole line can't be fixed. It's what riding is like today.
 
@@ -322,7 +326,7 @@ What should keep it from being a chore, also suggested:
 - What you buy changes how you play wherever it can. A second dash is better than 5% more damage.
 - It ends. The Blue Line has a set list of things to buy, and most of it is bought by the time the line is lit. Each new line brings its own list, and growth to match.
 - **Weapons add choice, and things from the fare machine add up,** so only the second kind has a limit. You keep everything you buy, and take five things from the fare machine on each trip. The owner agreed. It comes in with the Orange Line.
-- *Suggested,* for each new line, more of it the longer the line: a weapon with three upgrades, about $25. Two or three pieces for headquarters, about $20. Two or three things for tickets. Something for home at each station and a tool, both found.
+- *Suggested,* for each new line, more of it the longer the line: three improvements for each weapon found on it, about $25 in all. Two or three pieces for headquarters, about $20. Two or three things for tickets. Something for home at each station and a tool, both found.
 - The bots can count how many shifts it takes. The 20 are for someone middling who spends as they go.
 
 Getting stronger is what should put the far end within reach.
@@ -517,7 +521,7 @@ This came from reading about [locked doors](https://www.gamedeveloper.com/design
 - **Or use a zone ticket and go now,** any time of any day. It gets you as far as its zone, and it's used up. On a boat, any ticket will do.
 - **The way back is free,** and it leaves when you're ready.
 - **You light a zone at a time.** Hold the train all the way through one, and every station in it lights as you go past. The subway lights the 11 stations it shares, and the other 132 take 74 rides. *Suggested:* zone 1A lights along with the first zone after it, and a boat lights every dock it stops at.
-- **You get off where there's something to see,** at 29 stations and six docks. Eight of those places make a tool better, and four make a weapon better. No door needs a better tool.
+- **You get off where there's something to see,** at 29 stations and six docks so far. The owner wants every dock and every last stop to be one of them. Eight of those places make a tool better, and four make a weapon better. No door needs a better tool.
 - **Buzzards Bay is past the last zone,** and only has trains on summer weekends. *Suggested:* a zone 8 ticket gets you there the rest of the year.
 
 *Suggested, not agreed:*
@@ -525,6 +529,23 @@ This came from reading about [locked doors](https://www.gamedeveloper.com/design
 - Miss the last train and you walk home through the tunnel. After that the stairs are shut until morning.
 - You can get to a station's page without a tool. The way down catches the light while there's something left to read or find. Aquarium is built that way, to try.
 - It's daylight on a street when it's daylight in Boston.
+
+### How much each station gets
+
+The owner's call. Making every stop by hand would take too long, so the effort goes where people will remember it.
+
+| Where | What it gets |
+| --- | --- |
+| Blue and Orange | An idea of its own at every stop, as listed below. A good number of them are in rooms made for them |
+| Red | The same, once its list is written and the owner's agreed to it. *Suggested:* Mattapan's eight stops are done with it |
+| Green | Mostly streets and platforms put together from the line's own pieces, each with its real name and a real fact. A few famous stops are made by hand |
+| Ferries | A place you'd remember at every dock. They're hard to get to, so getting there has to be worth it |
+| The last stop on each Commuter Rail line | The same as a dock |
+| The rest of Commuter Rail | A zone lights as you ride through it. You get off only where there's something to see |
+
+Six docks have an idea, and so do 15 of the 17 last stops. To think of: Central Wharf, Rowes Wharf, Lovejoy Wharf, Lewis Mall, Logan, Fan Pier, Winthrop and Lynn, then Forge Park/495 and Hyannis.
+
+A line can open before all of its places are built, because a station with nothing of its own uses the line's standard one.
 
 ### What you'd recognize at each Blue Line station
 
@@ -552,16 +573,16 @@ State is home, and its fight is the first night. Its passage leads to the Orange
 
 | Station | Real feature | In the fight |
 | --- | --- | --- |
-| Bowdoin | [Its 1968 entrance was designed for a chapel that was never built](https://en.wikipedia.org/wiki/Bowdoin_station) | One tall shaft of light, moving slowly along the platform. Growth won’t step in it. |
+| Bowdoin | [Its 1968 entrance was designed for a chapel that was never built](https://en.wikipedia.org/wiki/Bowdoin_station) | One tall shaft of light, moving slowly across the floor. The growth won’t step in it, and the dark behind you fills up. It’s moonlight after dark. |
 | Government Center | [Streetcars turned around on a loop here until 1952](https://en.wikipedia.org/wiki/Government_Center_station_(MBTA)) | One’s still going around. It hits whatever’s on the track, and that includes you. |
 | Aquarium | [At 50 feet down, it’s the second-deepest station on the MBTA](https://en.wikipedia.org/wiki/Aquarium_station_(MBTA)) | Cracked fish tanks. Break one and you’ve made a puddle, and puddles carry the shock. The first boss is down below. |
-| Maverick | [A track map made of light bulbs shows where the trains are](https://en.wikipedia.org/wiki/Maverick_station) | Now it shows where the growth’s coming up next. |
+| Maverick | [A track map made of light bulbs shows where the trains are](https://en.wikipedia.org/wiki/Maverick_station) | Now it shows where the growth’s coming up next. Each bulb hangs right over a floor plate, and the brightest one opens first. |
 | Airport | [A 2015 plan called for some of the longest moving walkways in the world](https://en.wikipedia.org/wiki/Airport_station_(MBTA)) | They got built. They carry you, and everything that’s after you. |
 | Wood Island | [Named for a park mostly lost to Logan Airport in the 1960s](https://en.wikipedia.org/wiki/Wood_Island_station) | The park’s come back up through the platform. You can’t see what’s in the long grass until it moves. The rubber boots are in the groundskeeper's shed. |
 | Orient Heights | [Crews report to work here. The line’s main yard is next door](https://en.wikipedia.org/wiki/Orient_Heights_station) | A row of crew lockers. One’s got a battery in it. The others don’t. The second boss is in the yard. |
 | Suffolk Downs | [At first it was only open in racing season](https://en.wikipedia.org/wiki/Suffolk_Downs_station) | The growth runs laps. Learn the lap, and you know where to stand. |
 | Beachmont | [In the 1880s there was another stop just up the track, called Ocean Pier](https://en.wikipedia.org/wiki/Beachmont_station) | The platform’s a boardwalk. The planks go behind you as you dash, so don’t dash back. |
-| Revere Beach | [The old railroad ran right beside the beach](https://en.wikipedia.org/wiki/Revere_Beach_station) | The tide comes in, and goes out, about once a minute. |
+| Revere Beach | [The old railroad ran right beside the beach](https://en.wikipedia.org/wiki/Revere_Beach_station) | The tide comes in, and goes out, about once a minute. It’s live water, and it stops at the seaweed. Low tide leaves things on the sand, and there’s a nest out there. |
 | Wonderland | [An amusement park stood here from 1906 to 1911](https://en.wikipedia.org/wiki/Wonderland_station) | The rides are running. The carousel takes whatever’s nearest. The line's last boss is the fairground itself. |
 
 ### What you'd recognize at each Orange Line station
@@ -608,8 +629,7 @@ The Blue Line's rule holds here too: a fight has to make sense where it is. Abou
 
 **What the line adds to buy:**
 
-- **Track hammer** (fare cards). A third weapon. It comes down where a dash ends, so you choose where to stop before you set off.
-- **Three improvements for it** (fare cards). A longer handle, a second swing, and one that rings the floor so everything near it stumbles.
+- **Three improvements for the track hammer** (fare cards), once you've found it at Wellington. A longer handle, a second swing, and one that rings the floor so everything near it stumbles.
 - **Steel toes** (tickets). Nothing shoves you.
 - **Expired monthly pass** (tickets). The first ride of a trip pays one more power.
 - **Second hard hat** (tickets). The first thing dropped on you each ride doesn’t hurt.
@@ -641,7 +661,24 @@ The owner wants the outsides of the trains to be more charming and interesting t
 
 **Not every car is a fight.** Some have survivors with a kettle on, a locked toolbox, or a choice with a cost. About one in five feels right to start with.
 
-**Each weapon must change what moving and stopping mean.** The rivet gun loads as you move and fires when you stop. The third-rail coil lays a trail and sets it off when you stop. Another to try: a track hammer that slams down where a dash ends.
+**Each weapon must change what moving and stopping mean.** The rivet gun loads as you move and fires when you stop. The third-rail coil lays a trail and sets it off when you stop.
+
+**After those two, weapons are found, not bought,** like the tools. Fare cards pay for what makes them better. The owner agreed to these. The guitar came with the plan for the stations, and how it plays is only *suggested*:
+
+| Weapon | Where it is | What gets you to it | Moving and stopping |
+| --- | --- | --- | --- |
+| Fire hose | Aquarium, Blue | Rubber boots | Moving builds the pressure. Stop and it pushes everything back and soaks it, so shocks hurt more |
+| Track detonators | The sheds at Orient Heights, Blue | Switch iron | You drop them as you walk. They go off under whatever steps on one |
+| Track hammer | The repair shop at Wellington, Orange | Crew key, pry bar | Slams down where a dash ends, so you choose where to stop before you set off |
+| Bowling ball | The bowling alley under South Station, Red | Pry bar | Stop and it goes on rolling the way you were going. Then you have to go and get it |
+| Tunnel fan | The old yard tunnel at Harvard, Red | Pry bar, smoke mask, jumper cables | Takes in spit and scraps while you move, and fires them back when you stop |
+| Trolley pole | The old tunnel past Boylston, Green | Switch iron, trolley lamp, smoke mask | Swings all the way around you when you stop. Sliding on a curve counts as moving |
+| Golf club | The depot at Woodland, Green | Crew key | Stop, and it knocks the nearest growth into the ones behind it |
+| Guitar | A basement show at Harvard Avenue, Green | Jumper cables | *Suggested:* your steps keep the beat. Stop on it and the chord's louder |
+| Foghorn | Buzzards Bay, Commuter Rail | Hook and line, jumper cables | The farther you've walked, the louder it is. It knocks everything flat and uses no electricity, so growth isn't drawn to it |
+| Anchor | Number 278 at Hingham, a ferry dock | Switch iron, jumper cables | Stop and it drops. Nothing can shove you, and the deck can't slide you |
+
+Most of them answer the question their line asks, as in the table under [Surroundings](#surroundings). Every one of them has to be worth taking on the other lines too.
 
 ### Surroundings
 
