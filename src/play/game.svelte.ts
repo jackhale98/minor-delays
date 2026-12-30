@@ -1697,7 +1697,8 @@ export class Game extends Made {
 		shift.choose(power);
 		this.#sounds.play('choose');
 		const { phase } = shift.run;
-		if (phase === 'choose') this.#offer(this.content.powers[power]!.name); else if (phase === 'fork') this.#fork(); else if (phase === 'over') this.#end();
+		// Each one's hers from now on, however many are still to come.
+		if (phase === 'choose') { if (shift.run.from === 'beyond') this.#camp(); this.#offer(this.content.powers[power]!.name); } else if (phase === 'fork') this.#fork(); else if (phase === 'over') this.#end();
 		// A train she was sitting on has gone on into the dark, or stopped to let her off.
 		else if (shift.run.fight !== fight) this.#go(); else { if (this.#beyond || this.#camping) this.#camp(); this.resume(); }
 	}

@@ -4,6 +4,7 @@ import { board } from '../src/trains/board.ts';
 import { scheduled } from '../src/trains/timetable.ts';
 import { beyondAt, turned, waysFrom } from '../src/rules/beyond.ts';
 import { pieces, stands } from '../src/rules/builds.ts';
+import { worth } from '../src/rules/boss.ts';
 import { cargo } from '../src/rules/finds.ts';
 import { homeRooms, passagesOf } from '../src/rules/home.ts';
 import { money, nextTime } from '../src/play/words.ts';
@@ -444,6 +445,25 @@ describe('beyond a station', () => {
 		await beat(game);
 		expect(saved().opened).toEqual([BELOW, `${BELOW}/${KIND}`]);
 		await until(() => game.screen === 'choose', 5);
+	});
+	test.skipIf(waiting)('what a boss pays is paid once, however often the page is closed while she\'s picking', async () => {
+		await real([BELOW]);
+		const { powers } = worth(fightContent, BELOW), count = (game: Game) => Object.values(peek(game).powers).reduce((a, b) => a + b, 0);
+		let game = await open(NOON);
+		const had = count(game);
+		await toEnd(game);
+		await rouse(game);
+		await beat(game);
+		for (let i = 1; i <= powers; i++) {
+			await until(() => game.screen === 'choose', 5);
+			await wait(0.8);
+			game.choose(game.offers[0]!);
+			await wait(0.2);
+			expect(count(game)).toBe(had + i);
+			game.hush();
+			game = await open(NOON);
+			expect([count(game), game.screen]).toEqual([had + i, i < powers ? 'choose' : 'play']);
+		}
 	});
 	test('she\'s told to get in the water until she is, and isn\'t told again once it\'s kept the fire off her', async () => {
 		trying();
