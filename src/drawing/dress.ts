@@ -34,9 +34,9 @@ function under(art: Art, { theme, ways = [], boss, behind, bottom, lights, turne
 	const looms = rooted(sheet, boss);
 	// Asleep on the wall, it's one drawing with its arms.
 	const asleep = looms && boss!.still ? { [boss!.kind]: whole(sheet[boss!.kind]!, looms, room.width, ROOM) } : null, air = room.sky === 'open' ? hour : null;
-	const now = turned ? 'after' : 'before', all = room.also ?? [], ends = !!end && all.some(({ only }) => only === 'nests' || only === 'cleared');
-	const made = (then: 'nests' | 'cleared'): Dress => ({ bright: lights === 'on' || !!air?.day, ...(!air && hour?.sun && { sun: hour.sun }), sheet: { ...sheet, ...borrowed(art, calls(room)), ...asleep }, shades: art.shades, ...(looms && !asleep && { boss: looms }), layout: { ...room, ...(air && { light: { ...room.light, dusk: air.lit } }), also: [...all.filter(({ only }) => !only || only === now || only === then), ...out, ...(asleep ? [{ draw: boss!.kind, x: 0, y: 0 }] : [])], past: { left: [side('left')], right: [side('right')] } } });
-	return { ...made('nests'), ...(ends && { then: made('cleared') }) };
+	const now = turned ? 'after' : 'before', all = room.also ?? [], ends = (!!end || lights === 'off') && all.some(({ only }) => only === 'nests' || only === 'cleared');
+	const made = (then: 'nests' | 'cleared'): Dress => ({ bright: (!!lights && then === 'cleared') || !!air?.day, ...(!air && hour?.sun && { sun: hour.sun }), sheet: { ...sheet, ...borrowed(art, calls(room)), ...asleep }, shades: art.shades, ...(looms && !asleep && { boss: looms }), layout: { ...room, ...(air && { light: { ...room.light, dusk: air.lit } }), also: [...all.filter(({ only }) => !only || only === now || only === then), ...out, ...(asleep ? [{ draw: boss!.kind, x: 0, y: 0 }] : [])], past: { left: [side('left')], right: [side('right')] } } });
+	return { ...made(lights === 'on' ? 'cleared' : 'nests'), ...(ends && { then: made('cleared') }) };
 }
 /** A room at home with drawings of its own, in the folder its file names, or a passage to one. What people bring to the first room isn't for these. */
 function other(art: Art, { kind, theme, then, boss }: Where, id: string): Dress | null {

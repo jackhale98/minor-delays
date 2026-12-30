@@ -1,0 +1,101 @@
+{
+ "kind": "beyond",
+ "theme": "switches",
+ "fits": "end",
+ "width": 560,
+ "top": 78,
+ "bottom": 172,
+ "dark": 0.42,
+ "front": 70,
+ "without": [
+  "eel"
+ ],
+ "nests": {
+  "enemy": "nest",
+  "from": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "every": 2.4,
+  "perMinute": 1,
+  "at": [
+   {
+    "x": 250,
+    "y": 108
+   },
+   {
+    "x": 190,
+    "y": 158
+   },
+   {
+    "x": 418,
+    "y": 108
+   },
+   {
+    "x": 500,
+    "y": 150
+   }
+  ]
+ },
+ "does": [
+  {
+   "do": "switches",
+   "at": 333,
+   "halves": [
+    "floor",
+    "above"
+   ],
+   "every": 2.4,
+   "builds": 1.1,
+   "first": 1.7,
+   "damage": 4,
+   "stuns": 0.5,
+   "heals": 0.08,
+   "swings": 14,
+   "rings": 3.4,
+   "cools": 3,
+   "sounds": {
+    "warns": "switch-rings",
+    "comes": "power-cracks",
+    "over": "switch-over"
+   }
+  }
+ ],
+ "lying": [
+  {
+   "x": 150,
+   "y": 158
+  },
+  {
+   "x": 522,
+   "y": 104
+  }
+ ],
+ "things": [
+  {
+   "thing": "puddle",
+   "x": 214,
+   "y": 146,
+   "size": 24
+  },
+  {
+   "thing": "puddle",
+   "x": 258,
+   "y": 138,
+   "size": 32
+  },
+  {
+   "thing": "puddle",
+   "x": 301,
+   "y": 132,
+   "size": 20
+  },
+  {
+   "thing": "cable-reel",
+   "x": 418,
+   "y": 154
+  }
+ ]
+}

@@ -12,6 +12,7 @@ import { lock, lockable } from './key.ts';
 import { lasting } from './parts.ts';
 import { soonest } from './parts/doors.ts';
 import { letDown } from './parts/locks.ts';
+import { inReach, throwOver } from './parts/switches.ts';
 import { between, pick, random, settled } from './random.ts';
 import { real } from './shop.ts';
 import { keepOut, place, WALL } from './surroundings.ts';
@@ -149,6 +150,8 @@ export class Shift {
 	get near(): Use | null {
 		const { fight } = this.run, takes = fight && this.run.phase === 'fight' ? lockable(this.#sim) : null;
 		if (takes) return { does: 'lock', x: takes.x, y: takes.y, reach: 0 };
+		const lever = fight && this.run.phase === 'fight' ? inReach({ fight }) : undefined;
+		if (lever) return { does: 'throw', x: lever.part.at, y: fight!.top, reach: 0 };
 		if (fight?.kind === 'beyond') return this.#nearBeyond;
 		if (!fight || !(atPlatform(fight) || (fight.kind === 'station' && !overrun(fight))) || fight.over || fight.raising || this.run.phase !== 'fight') return null;
 		// Whatever else is there can wait until it's open.
@@ -223,13 +226,22 @@ export class Shift {
 	open(): boolean { return this.near?.does === 'open' && open(this.#sim); }
 	/** Puts the padlock on whatever's in reach. It's nothing she has to stand still for. */
 	lock(): boolean {
-		const s = this.#sim, { fight } = s, takes = this.near?.does === 'lock' ? lockable(s) : null, { happened } = fight;
-		if (!takes) return false;
-		// A button's pressed between one step and the next, so it's the next one that this is heard in.
+		const s = this.#sim, takes = this.near?.does === 'lock' ? lockable(s) : null;
+		if (takes) this.#pressed(() => lock(s, takes.key));
+		return !!takes;
+	}
+	/** Sends the power to the other half of the room. */
+	throw(): boolean {
+		const s = this.#sim, lever = this.near?.does === 'throw' ? inReach(s) : undefined;
+		if (lever) this.#pressed(() => throwOver(s, lever));
+		return !!lever;
+	}
+	/** A button's pressed between one step and the next, so it's the next one that this is heard in. */
+	#pressed(what: () => void): void {
+		const fight = this.run.fight!, { happened } = fight;
 		fight.happened = fight.since;
-		lock(s, takes.key);
+		what();
 		fight.happened = happened;
-		return true;
 	}
 	/** Takes the bar off the door with the rest of them behind it. */
 	unbar(): boolean { if (this.near?.does !== 'unbar') return false; letDown(this.run.fight!); stirs(this.#sim); return true; }

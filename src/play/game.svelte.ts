@@ -39,7 +39,7 @@ import { PlatformTrains, twins } from './platform.ts';
 import { type Dot, dots, due, type FeedState, Railway, Subway, trainsAt } from './railway.ts';
 import { aboard, dayOut } from './rider.ts';
 import { Reports } from './reports.ts';
-import { anew, canKeep, deviceStore, forgets, keep, load, type Save, TRY } from './save.ts';
+import { anew, canKeep, deviceStore, forgets, load, type Save, Tab, TRY } from './save.ts';
 import { type Sound, Sounds } from './sound.ts';
 import { soonest, Switches, type Wait } from './switches.ts';
 import { Speaker } from './speaker.ts';
@@ -51,7 +51,7 @@ import type { OnMap } from '../map/paint.ts';
 
 export type Screen = 'notice' | 'map' | 'weapons' | 'machine' | 'camp' | 'read' | 'books' | 'lit' | 'skip' | 'play' | 'got' | 'paused' | 'choose' | 'fork' | 'walk' | 'end' | 'version' | 'trial' | 'rooms' | 'switchboard' | 'bus' | 'anew';
 /** What the button by something on a lit platform says. */
-const USES = { map: 'Map', weapons: 'Workbench', machine: 'Fare machine', lights: 'Lights off', camp: 'Camp', read: 'Read', books: 'Books', take: 'Take home', tool: 'Pick up', down: 'Go down', up: 'Go up', open: 'Open', build: 'Build', fix: 'Clear it', bus: 'Go upstairs', lock: 'Lock it', unbar: 'Take the bar off' } as const;
+const USES = { map: 'Map', weapons: 'Workbench', machine: 'Fare machine', lights: 'Lights off', camp: 'Camp', read: 'Read', books: 'Books', take: 'Take home', tool: 'Pick up', down: 'Go down', up: 'Go up', open: 'Open', build: 'Build', fix: 'Clear it', bus: 'Go upstairs', lock: 'Lock it', throw: 'Throw it', unbar: 'Take the bar off' } as const;
 /** Whether the address has ?test on it. */
 export const testing = (): boolean => typeof location !== 'undefined' && new URLSearchParams(location.search).has('test');
 export interface BoardLine { trip: string; to: string; when: string; load: string; /** What it's carrying. */ cargo: string; /** The number on the front, once it's in, if she's looked after it at the switchboard. */ number?: string; here: boolean; /** Which way it leaves on the screen, and on the strip. If it's to the right, it's at the bottom edge, and otherwise at the top. */ right: boolean; /** Whether it's going toward home. */ homeward: boolean }
@@ -229,6 +229,7 @@ export class Game extends Made {
 	reloading = $state(false);
 	/** The ?test page has a save of its own, and never so much as looks at the real one. Whatever's tried there goes on after a reload. */
 	readonly #slot = testing() ? TRY : undefined;
+	readonly #tab = new Tab(this.#store, this.#slot);
 	save = $state(this.#saved());
 	/** Whether the last save will still be there tomorrow. */
 	kept = $state(true);
@@ -643,7 +644,7 @@ export class Game extends Made {
 	/** For testing: one of the places to try, with the tools from the stations on the way there. */
 	readonly visits = (this.world.visits ?? []).filter(({ at }) => this.#stations.includes(at));
 	drop({ at, as }: Visit): void {
-		const all = this.#stations, far = (id: string) => Math.abs(all.indexOf(id) - all.indexOf(this.home)), tools = this.gifts.filter((id) => far(this.content.tools[id]!.from!) < far(at));
+		const all = this.#stations, far = (id: string) => Math.abs(all.indexOf(id) - all.indexOf(this.home)), tools = this.gifts.filter((id) => as === 'lit' || far(this.content.tools[id]!.from!) < far(at));
 		this.visit(at, tools, false, 0, as === 'dark');
 		if (as === 'tool') { toTool(this.#shift!, this.#ridden(at)); this.#entered(); this.#camp(); }
 	}
@@ -740,7 +741,7 @@ export class Game extends Made {
 		if (this.screen === 'machine') this.#scene?.sell();
 	}
 	/** What's kept on the device, made ready for the game as it is now. A try starts with the lights on at home, where the map with its buttons is. */
-	#saved(save = load(this.#store, this.#slot)): Save {
+	#saved(save = this.#tab.load()): Save {
 		const { weapons } = this.content;
 		// Whoever lit home when all of it was there from the start keeps all of it.
 		save.built ??= save.lit.includes(this.home) ? pieces(this.content).map((b) => b.id) : [];
@@ -750,7 +751,28 @@ export class Game extends Made {
 		if (!armed(this.content, owns, save.weapon)) save.weapon = Object.keys(weapons).find((id) => armed(this.content, owns, id))!;
 		return save;
 	}
-	#keep(): void { this.kept = keep(this.#store, $state.snapshot(this.save), this.#slot); }
+	/** What she's switched on or off in another page holds here too, or this one would put it back. */
+	#agree(): void {
+		const { save } = this, liked = this.#tab.liked();
+		if (!liked) return;
+		const { quiet, reports, seen, alerts } = liked, both = (a: string[], b: string[]) => [...new Set([...a, ...b])], sound = save.quiet && !quiet;
+		Object.assign(save, { quiet, reports, seen: both(seen, save.seen) });
+		save.alerts.told = both(alerts.told, save.alerts.told);
+		if (!reports) this.#reports?.forget();
+		if (sound) this.#music.load();
+	}
+	#keep(): void { this.#agree(); this.kept = this.#tab.keep($state.snapshot(this.save)) ?? this.kept; }
+	/** She's on this page now. If she's played on another since, it goes on from there, and says so. */
+	#toThis(): boolean {
+		if (!this.#tab.here()) { this.#agree(); return false; }
+		this.save = this.#saved();
+		if (!this.save.reports) this.#reports?.forget();
+		if (!this.#wake()) this.begin();
+		this.#say('Picking up where you left off', 3);
+		return true;
+	}
+	/** What a controller's pressed on a menu, unless the menu was from before she played somewhere else. */
+	#menu(): void { const choice = this.controls.menu(this.#pad); if (choice && !this.#toThis()) this.onmenu?.(choice); }
 
 	/** The room at home a new game starts in. */
 	get #first(): string { return roomFor(this.content, this.world.home.line); }
@@ -825,14 +847,10 @@ export class Game extends Made {
 			this.#show();
 			this.#draw();
 		} else if (this.screen === 'switchboard') {
-			const choice = this.controls.menu(this.#pad);
-			if (choice) this.onmenu?.(choice);
+			this.#menu();
 			this.#owed += passed;
 			while (this.#owed >= STEP && this.screen === 'switchboard') { this.#owed -= STEP; this.#switching(); }
-		} else {
-			const choice = this.controls.menu(this.#pad);
-			if (choice) this.onmenu?.(choice);
-		}
+		} else this.#menu();
 		this.#music.follow(() => this.#going, () => this.#outNow, this.#stations.length);
 	}
 	/** What's going on, for the music. */
@@ -1450,6 +1468,7 @@ export class Game extends Made {
 		if (does === 'bus') { this.#reroute(); return this.buses.length ? this.#stop('bus') : undefined; }
 		if (does === 'fix') { this.#shift!.fix(); this.#sounds.play('choose'); return this.#entered(); }
 		if (does === 'lock') { this.#shift!.lock(); return this.#look(); }
+		if (does === 'throw') { this.#shift!.throw(); return this.#look(); }
 		if (does === 'unbar') { this.#shift!.unbar(); return this.#look(); }
 		if (does === 'open') { if (passage) this.unlock(passage); else { this.#shift!.open(); this.#camp(); } return this.#look(); }
 		if (does === 'down' || does === 'up') { this.#climbed = does === 'up' && !this.#relit; this.#relit = false; this.#overhead = null; this.#rowsAt = 0; if (does === 'down') this.#shift!.goDown(); else this.#shift!.goUp(); this.#sounds.play('choose'); return this.#entered(); }
@@ -1554,7 +1573,7 @@ export class Game extends Made {
 	later(): void { this.reloading = false; this.#version.later(); this.resume(); }
 	get onPlatform(): boolean { return this.#waiting && !this.closed; }
 	/** Any touch or key, on any screen. Phones only allow sound after one, and can stop it at any time. */
-	touched(): void { this.#listen(); this.#speaker.touch(); }
+	touched(): void { this.#toThis(); this.#listen(); this.#speaker.touch(); }
 	/** When the page went out of sight. */
 	#leftAt: number | null = null;
 	/** Puts the platform on real time, whatever was held or skipped. */
@@ -1564,6 +1583,7 @@ export class Game extends Made {
 	 * do. Only one that's already in waits a little, in case it was a phone call.
 	 */
 	seen(): void {
+		if (!document.hidden) this.#toThis();
 		const now = Date.now(), platform = this.#waiting || this.#beyond, busy = platform && this.#busy;
 		if (document.hidden) {
 			this.pause();
