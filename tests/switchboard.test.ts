@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { PLAYERS, sit } from '../src/bots/switchboard.ts';
-import { contentProblems, fightContent, lines } from '../src/content/index.ts';
+import { contentProblems, fightContent, lines, rideable } from '../src/content/index.ts';
 import { boardFor, switchboards } from '../src/content/switchboard.ts';
+import type { Place } from '../src/rules/content.ts';
 import { load } from '../src/play/save.ts';
 import { lamps, since, soonest, stretches, Switches } from '../src/play/switches.ts';
 import { leftIn } from '../src/rules/finds.ts';
@@ -296,6 +297,16 @@ describe('with real trains', () => {
 		expect(contentProblems()).toEqual([]);
 		for (const folder of lines.values()) { const { order, kinds } = boardFor(switchboards, folder.switchboard); expect(order.length).toBeGreaterThan(0); for (const id of order) expect([id, !!kinds[id], !!fightContent.enemies[id]]).toEqual([id, true, true]); }
 		expect(Object.keys(growth).length).toBeGreaterThan(2);
+	});
+	test('a line she can ride has a board of its own, and whatever wears something on the trains wears that line\'s here', () => {
+		const wearing = ({ places }: { places: Place[] }) => new Set(places.flatMap((p) => Object.keys(p.wears ?? {}))), all = new Set([...lines.values()].flatMap((l) => [...wearing(l)]));
+		for (const [id, folder] of rideable) {
+			const here = wearing(folder), { order } = boardFor(switchboards, folder.switchboard);
+			expect(folder.switchboard, id).toBeDefined();
+			expect(order.filter((k) => all.has(k) && !here.has(k)), id).toEqual([]);
+			// Something plain, something that darts and something that takes two cuts, so each of them asks for something else.
+			expect(order.map((k) => growth[k]!.does?.do ?? null).sort(), id).toEqual([...new Set(order.map((k) => growth[k]!.does?.do ?? null))].sort());
+		}
 	});
 	test('while trains are running there\'s always one to mark', () => {
 		for (const day of ['2026-12-29', '2027-01-03']) for (let m = 6 * 60; m < 24 * 60 + 30; m += 7) {
