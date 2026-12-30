@@ -1,0 +1,2 @@
+# Every branch adds a row at the top of the same table, and both rows are always wanted.
+docs/DECISIONS.md merge=union

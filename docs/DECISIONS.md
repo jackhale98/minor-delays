@@ -4,6 +4,9 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 29, 2026 | Agents build a whole section, review it among themselves and put it in the game. Then the owner plays it and asks for changes. They're only stopped for the decisions listed in [Work under way](WORK.md) | The owner's call. Asking about each picture and each rough version was most of the wait |
+| Dec 29, 2026 | Yes to the Red Line: its stations, how it rides, a giant alewife for a boss with a train that splits in two as the second, and the docks and last stops that had no idea yet | The owner read the list and it looks good |
+| Dec 29, 2026 | A GitHub action refreshes the timetables every Monday by pushing an empty commit to `main`. The link from Cloudflare, and the secret for it, are gone | The owner asked why GitHub couldn't do it by itself. It can, and there's nothing to set up or keep safe |
 | Dec 29, 2026 | Moving Shortly is in, as it plays now: the way in from home, the shorter and harder fight, and its train leaving | The owner played it on their phone, walking in from home, and said the fight is good |
 | Dec 29, 2026 | You can start a new game from the pause menu. It asks first, because there's only one save. The sound and the reports stay the way you had them | The owner found there was no way to without clearing the browser |
 | Dec 29, 2026 | The bosses' music is Mox Movebimur: Motor's funk with a choir singing the T's announcements in Latin. One of them says "minor delays" | The owner asked for funk crossed with epic boss music and a Latin choir, heard two and picked this one |
@@ -176,6 +179,5 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 - What else tickets buy, besides a ride to a zone. The plan has a suggestion.
 - Whether the light switch at home is the right way to start a fight while you wait. It's built, to try.
 - Changing lines. The owner wants it to be slick. The plan suggests running through the real passage to catch a real train on the other line.
-- The 12 Blue Line station ideas: which should change?
 - Whether the after-hours shift is in the Blue Line version or comes later.
 - A trademark check on the name before release.
