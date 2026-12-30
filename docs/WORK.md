@@ -49,10 +49,11 @@ Tidying that makes the next section quicker comes between sections, when few bra
 
 | Branch | What it is | Left to do |
 | --- | --- | --- |
-| `claude/revere-beach`, then `claude/maverick`, then Bowdoin | Blue fights. The owner has played Revere Beach and it's good | The first two are in review |
+| `claude/maverick`, then Bowdoin | Blue fights | Maverick's passed review. It's being made harder for anyone who doesn't read the map |
 | `claude/orient-heights` | The crew room, with the crew key in it for now | In review. The gate at home then needs the key: `"needs": ["crew-key"]` in `content/rooms/gallery.json` |
 | `claude/switch-room` | Airport's switch room, and packed cars on the far half of the Blue Line | Being built |
-| Not started | The runaway train in the yard at Orient Heights. It has the crew key, and it takes the boots to reach | Next for whoever's on the switch room |
+| Not started | Schedule Adjustment, the runaway train in the yard at Orient Heights. It has the crew key, and it takes the boots to reach. The owner's seen how it goes and said yes | After the switch room |
+| `claude/ten-powers` | Ten new powers that change what you do, not only the numbers | Being built |
 | `claude/boss-music-2` | The bosses' music as one long climb. The owner found the first version busy, not epic | Being built |
 | `claude/orange-cars` | Eight cars only the Orange Line has. The first three are a train set, a cinema and a supermarket | Being built |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
@@ -81,7 +82,6 @@ Do these between bigger ones. Take a line out when it's done.
 
 Nothing waits on these. Whoever's building makes the call that's marked, and the owner can change it.
 
-- The Orange Line's doors open while the train's moving. The real new trains were taken out of service in September 2019 after [a door opened during a trip](https://www.wbur.org/news/2021/03/17/mbta-orange-red-line-new-trains-derailment-investigation). *Until they say:* they stay, since growth forces them and nobody's hurt by them.
 - The big creature behind State on the first night: which line does it come back on? *Until they say:* it doesn't.
 - Should packed cars bring growth in at both ends, so the crew key is worth wanting? *Until they say:* yes, on the Blue Line's far half.
 - The name needs a trademark check before launch.
