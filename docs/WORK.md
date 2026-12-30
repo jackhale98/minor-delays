@@ -49,7 +49,7 @@ Everything else, decide, and say what you decided in the pull request.
 | --- | --- | --- | --- |
 | 1 | **The rest of the Blue Line** | Fights at Revere Beach, Orient Heights, Maverick, Bowdoin, Beachmont and Wonderland. The second and third bosses, in the yard at Orient Heights and at the fairground. The crew key, and the hook and line. The switch room at Airport. The fire hose. Growth on the platform at every station with a room | Being built |
 | 2 | **Orange, from home to Oak Grove** | The boss at the platform, the gate, eight cars of its own, the stations from Haymarket out, their finds, the Reading Express, the jumper cables, the track hammer, and what the line adds to buy | Being built |
-| 3 | **Orange, from home to Forest Hills** | The other 11 stations, the pry bar, and the rooms at home they fill | Next |
+| 3 | **Orange, from home to Forest Hills** | The other 11 stations, the pry bar, and the rooms at home they fill | Being built |
 | 4 | **Red** | [The list](PLAN.md#what-youd-recognize-at-each-red-line-station), Main street at home, and both ends of the line. Then Mattapan | Agreed, not started |
 | 5 | **Saves on every device** | Passkeys from Stand Clear, one save per trip. The purse has to keep what was earned and what was spent first | Not started |
 | 6 | **Green** | A generator for streets and stops, and the few made by hand | Two streets and the curves are drawn |
@@ -61,12 +61,10 @@ Tidying that makes the next section quicker comes between sections, when few bra
 
 | Branch | What it is | Left to do |
 | --- | --- | --- |
-| `claude/last-stop` | Last Stop, Wonderland's boss, whose fight is in [the plan](PLAN.md). The way to it from the fairground, the hook and line, and the way down | Reviewed, and what the review found is fixed. Ready for a last look |
-| `claude/schedule-adjustment` | Schedule Adjustment, the runaway train in the yard at Orient Heights. The crew key moves from the crew room to its cab, and it takes the boots to reach | Reviewed. Fixing what the review found |
-| `claude/packed-cars` | Packed cars on the far half of the Blue Line, with growth coming in at both ends | Being reviewed |
-| No branch yet | Aquarium's fire hose, and its cracked fish tanks. The plan has the tanks and nobody built them | After Schedule Adjustment |
-| No branch yet | How hard the Blue Line's fights are, in order. Maverick and Bowdoin are the hardest and they're next to home, and nobody loses at Orient Heights, Suffolk Downs or Revere Beach | Measuring whole trips first |
-| Orange stations, one branch each | Community College, Sullivan Square, Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Community College's being built |
+| A branch to come | Aquarium's fire hose, in a red cabinet in the pump room, and its cracked fish tanks | Being built |
+| Orange stations, one branch each | Sullivan Square, Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Sullivan Square's being built |
+| `claude/small-fixes-2` | The ones below that a player would notice | Being built |
+| Orange to Forest Hills, one branch each | Downtown Crossing first, then outward. The pry bar and Forest Hills' own fight come last | After the small fixes |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix

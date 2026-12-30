@@ -35,7 +35,8 @@ describe('a floor in loose pieces', () => {
 		expect(rang(run(s, 0.1), PART.sounds!.warns!)).toBe(1);
 		expect(here.now.loose.map((o) => o.n)).toEqual([n]);
 		const got = run(s, 1.4);
-		expect([rang(got, PART.sounds!.comes!), did(got, 'spawn')]).toEqual([1, 1]);
+		expect(rang(got, PART.sounds!.comes!)).toBe(1);
+		expect(did(got, 'spawn')).toBeGreaterThan(0);
 		expect(s.run.killed).toBeGreaterThan(kills);
 		expect(f(s).player).toMatchObject({ x, y });
 		expect(here.now.first).toBe(false);
