@@ -97,6 +97,8 @@ export function cross(content: FightContent, run: Run): void {
 		return;
 	}
 	const { x, y } = Object.values(rooms[from]!.leads!).find((l) => l.room === arch!.to)!, lit = run.won.includes(arch!.to);
+	// Buses are for the line she was on. Whoever has the alerts says what there is on this one.
+	if (to.line !== run.at.line) run.buses = [];
 	run.at = stand(run.lines, to.line!, to.at ?? run.home);
 	const s = enter(content, run, lit ? arch!.to : to.before!, run.at.station, { held, ...(lit && { nextWave: 5 }) });
 	Object.assign(s.fight.player, kept, { x, y: y + OUT, face: x < s.fight.width / 2 ? 1 : -1 });

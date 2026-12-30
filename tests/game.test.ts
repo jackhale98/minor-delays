@@ -19,6 +19,7 @@ import type { Clack } from '../src/rules/switchboard.ts';
 import alerts from './recorded/alerts-blue.json' with { type: 'json' };
 import outages from './recorded/alerts-blue-new-and-old.json' with { type: 'json' };
 import shuttles from './recorded/alerts-blue-shuttles.json' with { type: 'json' };
+import orangeShuttles from './recorded/alerts-orange-shuttles.json' with { type: 'json' };
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
 import { together, whole } from './whole.ts';
@@ -4614,5 +4615,89 @@ describe('a room for another line', () => {
 		expect([game.screen, game.line.id, game.run!.fight!.room]).toEqual(['play', other, next]);
 		await ride(game);
 		expect(game.goTo(LINE, HOME)).toBe(false);
+	});
+	/** What's been posted for each line. The MBTA only says so if it's asked about that one, and nobody's trains are live. */
+	const posting = (on: Record<string, object[]>) => { feed = (url) => { if (url.includes('/alerts')) return { data: new URL(url).searchParams.get('filter[route]')!.split(',').flatMap((id) => on[id] ?? []) }; throw new Error('No trains'); }; };
+	const [NEAR, FAR] = orangeShuttles.data, [ITS] = shuttles.data, between = (from: string, to: string) => `Shuttle buses replace trains and some riders between ${from} and ${to}.`, theirs = lines.get(other)!.line.stations, called = (id: string) => theirs.find((s) => s.id === id)!.name;
+	/** The stations either side of home on the other line, going down it and up it. */
+	const [below, above] = [-1, 1].map((by) => theirs[theirs.findIndex((s) => s.id === HOME) + by]!.name) as [string, string];
+	const stairs = (game: Game) => game.run!.fight!.things.some((t) => t.kind === 'street-stairs');
+	test('buses are only on the line they\'re for, and she can ride one from that line\'s room', async () => {
+		posting({ [other]: [NEAR!] });
+		hersNow();
+		const game = await open(NOON);
+		await wait(75); heard(game); await wait(1.5);
+		expect([game.line.id, game.buses, game.shuttle, game.board.length > 0, stairs(game)]).toEqual([LINE, [], '', true, false]);
+		await across(game);
+		await wait(1.5); heard(game);
+		expect([game.line.id, game.buses.map((b) => [b.way, b.to]), game.shuttle, game.board.filter((r) => !r.here), stairs(game)]).toEqual([other, [[1, above], [0, below]], between('Back Bay', 'North Station'), [], true]);
+		const u = game.content.rooms[next]!.uses!.find((u) => u.does === 'bus')!;
+		Object.assign(game.run!.fight!.player, { x: u.x, y: u.y }); await wait(0.3);
+		expect(game.near).toBe('Go upstairs');
+		game.use(); await wait(0.5); game.settled = true;
+		game.catch(1); await wait(1.5);
+		expect([game.run!.fight!.kind, game.title, game.line.id]).toEqual(['bus', `Next stop ${above}`, other]);
+		heal(game); await finish(game); game.settled = true;
+		expect([game.run!.at.line, called(game.run!.at.station), game.cars.map((c) => [c.name, c.to])]).toEqual([other, above, [['Shuttle bus', 'North Station']]]);
+	});
+	test('walking away from the buses leaves them behind', async () => {
+		posting({ [LINE]: [ITS!] });
+		hersNow();
+		const game = await open(NOON);
+		await wait(75); heard(game); await wait(1.5);
+		expect([game.line.id, game.shuttle, stairs(game)]).toEqual([LINE, between('Government Center', 'Airport'), true]);
+		await across(game);
+		await wait(1.5);
+		expect([game.line.id, game.buses, game.shuttle, game.board.length > 0, stairs(game), game.run!.buses]).toEqual([other, [], '', true, false, []]);
+	});
+	test('on the map each line has its own buses, and says so when it\'s up', async () => {
+		posting({ [LINE]: [ITS!], [other]: [FAR!] });
+		hersNow();
+		const game = await open(NOON);
+		await wait(75); heard(game); await wait(1.5);
+		await goTo(game, 'map'); game.use(); await wait(1.5);
+		const { runs } = game.map.system, on = (id: string) => { const n = runs.findIndex((r) => r.line.id === id); return game.dots.filter((d) => d.run === n && d.bus).map((d) => runs[n]!.stations[Math.floor(d.at)]!.id); };
+		const stretch = (id: string, from: string, to: string) => { const all = lines.get(id)!.line.stations.map((s) => s.name); return lines.get(id)!.line.stations.slice(all.indexOf(from), all.indexOf(to)).map((s) => s.id); };
+		expect([on(LINE), on(other)]).toEqual([stretch(LINE, 'Government Center', 'Airport'), stretch(other, 'Sullivan Square', 'Malden Center')]);
+		expect(game.troubles.map((t) => [t.line.id, t.posted.map((p) => p.text)])).toEqual([[LINE, [between('Government Center', 'Airport')]], [other, [between('Sullivan Square', 'Malden Center')]]]);
+		// Up close there's only that line's, and its trains go no farther than they really do.
+		game.map.show(other, HOME); await wait(1.5);
+		expect([on(LINE), on(other).length]).toEqual([[], 3]);
+		expect(game.ways.map((w) => w.to).sort()).toEqual(['Forest Hills', 'Sullivan Square']);
+	});
+	test('on a ride what\'s posted is asked for once, for both lines, at most once a minute', async () => {
+		posting({ [other]: [FAR!] });
+		hersNow({ room: next });
+		const game = await open(NOON), times: number[] = [], was = feed!;
+		await wait(75); heard(game);
+		await ride(game, 0, 'Sullivan Square');
+		const all = routes(), read = feed!;
+		feed = (url) => { if (url.includes('/alerts')) times.push(Date.now()); return read(url); };
+		const seen: string[] = [];
+		for (let i = 0; i < 3 && !game.cars.some((c) => c.name === 'Shuttle bus'); i++) {
+			for (let t = 0; t < 70; t++) { Object.assign(game.run!.fight!, { growth: [], coming: [], nextWave: 1e6, jolt: null, left: Math.max(4, game.run!.fight!.left) }); heal(game); await wait(1); }
+			await finish(game); await wait(1.5);
+			seen.push(called(game.run!.at.station));
+			game.settled = true;
+			if (!game.cars.some((c) => c.name === 'Shuttle bus')) game.onward(0);
+			await wait(1);
+		}
+		feed = was;
+		expect(seen.length).toBeGreaterThan(1);
+		expect(times.length).toBeGreaterThan(1);
+		// Hers first, whichever that is.
+		expect(new Set(all())).toEqual(new Set([`${other},${LINE}`]));
+		expect(Math.min(...times.slice(1).map((t, i) => t - times[i]!))).toBeGreaterThanOrEqual(6e4);
+	});
+	test('the test page has a bus for each line, and on hers that room\'s already won', async () => {
+		vi.stubGlobal('location', { ...location, search: '?test' });
+		feed = null;
+		const game = await open(NOON);
+		expect(game.shuttled.map((s) => s.id)).toEqual([LINE, other]);
+		expect(await reads('WallMap', game)).toContain(`Shuttle bus${game.shuttled[1]!.name}`);
+		await game.shuttles(true, false, other); await wait(3);
+		expect([game.line.id, called(game.run!.at.station), game.buses.map((b) => b.to), game.shuttle, game.run!.homes.includes(HOME), game.run!.won.includes(next)]).toEqual([other, 'Sullivan Square', ['Assembly'], between('Sullivan Square', 'Malden Center'), true, true]);
+		await game.shuttles(false, false, other); await wait(3); heard(game); await wait(1.5);
+		expect([game.line.id, game.run!.fight!.room, game.shuttle]).toEqual([other, next, between('Back Bay', 'North Station')]);
 	});
 });

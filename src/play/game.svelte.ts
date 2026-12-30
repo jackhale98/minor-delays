@@ -101,6 +101,8 @@ const CLACKS: Partial<Record<Clack['type'], Sound>> = { cut: 'cut', spent: 'shut
 const KEEPS: ReadonlySet<Clack['type']> = new Set(['kept', 'missed', 'off', 'picked']);
 /** How often the music looks at where the trains are, in milliseconds. */
 const GLANCE = 5e3;
+/** For testing: shuttle alerts that were recorded once, by the line they're for. */
+const SHUTTLES = Object.fromEntries(Object.entries(import.meta.glob<{ default: { recorded: string; data: RawAlert[] } }>('../../tests/recorded/alerts-*-shuttles.json')).map(([path, open]) => [/alerts-(.+)-shuttles/.exec(path)![1]!, open]));
 /** Where a train's going once buses have taken over from here. */
 const IDLE = 'Not in service';
 /** Hints are shown until they've done their job, then never again. */
@@ -555,20 +557,24 @@ export class Game extends Made {
 	/** For testing: as many powers as the ride from home to there gives her. */
 	#ridden(to: string): Record<string, number> { const all = this.#stations; return Object.fromEntries(Object.keys(this.content.powers).slice(0, Math.floor(Math.abs(all.indexOf(to) - all.indexOf(this.home)) / this.content.shifts.passing)).map((id) => [id, 1])); }
 	/** For testing: shuttle alerts, recorded once, each time the next one: a stretch with home in it, one that hasn't, the whole line, and one that hasn't started. `there` puts her on a platform out along the line where the trains stop and the buses start, with a power for each stop on the way, and `past` has the lights on at every one of its stops but the last. It's as if they'd been posted today, at an hour when there are trains. */
-	async shuttles(there = false, past = false): Promise<void> {
-		const { default: { data, recorded } } = await import('../../tests/recorded/alerts-blue-shuttles.json'), now = Date.now(), all = (data as RawAlert[]).flatMap((a) => liveAlert(this.line, a) ?? []), one = all[there ? 1 : this.#posted++ % all.length]!, start = this.#stations.indexOf(one.shuttle!.stations[0]!);
+	async shuttles(there = false, past = false, id = this.line.id): Promise<void> {
+		const { default: { data, recorded } } = await SHUTTLES[id.toLowerCase()]!(), railway = this.#on(id), { line } = railway, now = Date.now(), all = data.flatMap((a) => liveAlert(line, a) ?? []), one = all[there ? 1 : this.#posted++ % all.length]!, { stations } = one.shuttle!, start = line.stations.findIndex((s) => s.id === stations[0]);
 		let moved = 0;
-		while (moved < 24 && this.#railway.kind(this.#railway.board(start, now + moved * 36e5, null), now + moved * 36e5) === 'owl') moved++;
+		while (moved < 24 && railway.kind(railway.board(start, now + moved * 36e5, null), now + moved * 36e5) === 'owl') moved++;
 		const later = now + moved * 36e5 - Date.parse(`${recorded}T17:00Z`);
-		this.#replay = { line: this.line.id, said: [{ ...one, shuttle: { ...one.shuttle!, when: one.shuttle!.when.map(({ from, to }) => ({ from: from + later, to: to && to + later })) } }] };
+		this.#replay = { line: id, said: [{ ...one, shuttle: { stations, when: one.shuttle!.when.map(({ from, to }) => ({ from: from + later, to: to && to + later })) } }] };
 		this.recorded = new Date(`${recorded}T12:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 		this.alerts = [];
 		this.#moved = moved * 36e5;
 		this.save.alerts = { told: there ? [one.id] : [], fixed: [] };
-		if (there) { this.visit(this.#stations[start]!, [], false, this.#moved); this.save.alerts.told = [one.id]; this.save.camp!.powers = this.#ridden(this.#stations[start]!); if (past) this.save.lit.push(...one.shuttle!.stations.slice(1, -1)); this.#keep(); this.#wake(); } else { delete this.save.wait; this.begin(); this.#keep(); }
+		if (there) { this.visit(stations[0]!, [], false, this.#moved); this.save.alerts.told = [one.id]; this.save.camp!.powers = this.#ridden(stations[0]!); if (past) this.save.lit.push(...stations.slice(1, -1)); this.#keep(); this.#wake(); } else { delete this.save.wait; const { won, opened } = this.#through(id); Object.assign(this.save, { won: [...new Set([...this.save.won, ...won])], opened: [...new Set([...this.save.opened, ...opened])] }); this.begin(id); this.#keep(); }
 		this.#second();
 	}
 	#posted = 0;
+	/** The lines there are any for, home's own first. */
+	readonly shuttled = [...this.world.lines.values()].filter(({ line: { id } }) => SHUTTLES[id.toLowerCase()]).map(({ line: { id, name } }) => ({ id, name: id === this.world.home.line ? '' : `, ${name}` })).sort((a, b) => a.name.length - b.name.length);
+	/** For testing: what she'd have by the time she was out on a line. That's the room at home where its trains stop, and the way to it. */
+	#through(line: string): Pick<Save, 'won' | 'opened'> { const room = roomFor(this.content, line); return room === this.#first ? { won: [], opened: [] } : { won: [room], opened: passagesOf(this.content, room) }; }
 	/** For testing: home at another hour, by the timetable. Null goes back to now. */
 	pretend(kind: ShiftKind | null): void {
 		this.#moved = 0;
@@ -590,7 +596,7 @@ export class Game extends Made {
 	visit(station: string, tools: string[], end = false, moved = 0, dark = false): void {
 		this.#moved = moved;
 		const { weapon, seen, quiet, built, owns, purse } = this.save, line = [this.line.id, ...this.world.lines.keys()].find((id) => this.world.lines.get(id)!.line.stations.some((s) => s.id === station))!, camp = Shift.start(this.content, { ...this.#today(line, station), seed: Math.floor(Math.random() * 2 ** 31), weapon, line, home: this.home }).run;
-		this.save = { ...load({ getItem: () => null }), weapon, seen, quiet, built, owns, purse, lit: [this.home, station], tools, tool: tools[0] ?? null };
+		this.save = { ...load({ getItem: () => null }), weapon, seen, quiet, built, owns, purse, lit: [this.home, station], tools, tool: tools[0] ?? null, ...this.#through(line) };
 		this.save.camp = { version: camp.version, seed: camp.seed, ids: 1, weapon, powers: dark ? this.#ridden(station) : {}, health: camp.full, full: camp.full, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: camp.skips, log: camp.log, cleared: [], at: stand(camp.lines, line, station), home: this.home, been: [this.home, station] };
 		this.#wake();
 		if (end) { toEnd(this.#shift!); this.#entered(); }

@@ -78,7 +78,7 @@ Every feature has to pass one question: would it play the same with made-up trai
 - **It goes past lit stations.** It's going to the first dark one, home, or wherever the buses end. Pull the cord and it lets you off at the lit one that's next. What's on board still has to be dealt with, and the buses are still there afterward. You're paid for as much of the way as you rode, and breaking up a trip never pays more than riding it through.
 - **Nobody's rushed off it.** The bus waits at its last stop, doors open, until it's empty. From then on the cells on the floor don't run out, and any you haven't walked over by the end are yours anyway. Whatever's still on it after half a minute gets off by itself, so a bus always gets there.
 - **The trains start again where the MBTA says they do.** You get off there, onto a real platform with real trains.
-- **Any line can have one.** It's one bus, and it isn't the Blue Line's.
+- **Any line can have one.** It's one bus, and it isn't the Blue Line's. Each of home's rooms has its own way up to the street, for the buses on its own line.
 
 **Alerts stay live only.** Players can't switch them on. Track, signal, power, elevator and station-work alerts can become events. Anything involving a person, such as a medical emergency or police activity, never appears. The MBTA keeps those general, so its own words for them keep one out, and so does any reason that isn't one of the railway's own: that alert doesn't exist in the game. If the MBTA changes one to something like that, it's gone at once.
 
