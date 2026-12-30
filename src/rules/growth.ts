@@ -211,8 +211,8 @@ export function spits(s: Sim, dt: number): void {
 	fight.spits = fight.spits.filter((o) => o.left > 0);
 }
 
-/** How close you can get to sleeping growth: creeping is quieter than walking, and dashing wakes everything. */
-const noise = (s: Sim, push: number) => { const p = s.fight.player; return p.still > 0.3 ? 20 : p.dashing > 0 ? 70 : push < 0.6 ? 26 : 42; };
+/** How close you can get to sleeping growth: creeping is quieter than walking, and dashing wakes everything. In a tunnel it only sleeps soundly once the trains have stopped. */
+const noise = (s: Sim, push: number) => { const p = s.fight.player; return (p.still > 0.3 ? 20 : p.dashing > 0 ? 70 : push < 0.6 ? 26 : 42) * (s.fight.kind === 'tunnel' ? SHIFT(s).hears : 1); };
 
 /** How much room it needs around solid things. It squeezes in a little. */
 const girth = ({ content }: Pick<Sim, 'content'>, e: Growth) => content.enemies[e.kind]!.size * 0.6;
