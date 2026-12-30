@@ -91,7 +91,8 @@ stab    | .    .    .    .    a3   .    .    .    .    .    .    .    a3   .    
 speed 72
 room 160
 echo 40
-loud 30 hook
+loud 40 hook
+loud 18 glow
 from 35 bass joint
 from 50 rail
 from 65 stab
