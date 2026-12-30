@@ -1056,7 +1056,7 @@ Agents write, test and review the game a section at a time, until they think it'
 - Tests run on recorded days of real train data: a rush hour, a last train, a day with alerts and a feed that's down. They never wait on the live feed.
 - What you ask for after playing a section comes before anything new.
 
-**First targets for the bots.** The targets are under [How hard it gets](#how-hard-it-gets), with every weapon within 10 points of the others. The two there are now are within about 25 points everywhere, and which one's ahead depends on how much of the line is lit. The coil's trail burns up spit while you walk, which did more for it than any amount of damage.
+**First targets for the bots.** The targets are under [How hard it gets](#how-hard-it-gets), for whichever weapon's best there. The weapons don't have to come out even. One can be clearly the best at a station or against a boss, and working out which is part of the game. Every one of them can still win in good hands, and none is the best everywhere. The coil's trail burns up spit while you walk, which did more for it than any amount of damage.
 
 **Tools.** TypeScript, Vite and Vitest, as in Stand Clear, with a plain canvas for the fights and Svelte for the menus. The station facts and passkey sign-in can then be reused.
 
