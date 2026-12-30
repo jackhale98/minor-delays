@@ -269,6 +269,8 @@ export interface Run {
 	seed: number; ids: number;
 	weapon: string;
 	powers: Record<string, number>;
+	/** What she had when she went in to fight for a room at home. She goes in without, and it's hers again however she comes out. */
+	aside?: Record<string, number>;
 	health: number; full: number;
 	/** The ids of what she's bought, and how many times she's got up again on this trip. */
 	owns: string[]; risen: number;

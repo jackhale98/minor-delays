@@ -4537,11 +4537,12 @@ describe('a room for another line', () => {
 		game.controls.key('KeyW', false);
 		await wait(0.2);
 	};
-	/** Through the first passage there is, to the room at the other end. */
-	const across = async (game: Game) => {
+	/** Through the first passage there is, to the room at the other end. `more` is what she has with her by then. */
+	const across = async (game: Game, more: Partial<NonNullable<Game['run']>> = {}) => {
 		const { id } = game.passages[0]!, { back, leads } = game.content.rooms[id]!, first = game.run!.fight!.room;
 		await into(game, Object.values(leads!).find((l) => l.room === first)!);
 		expect([game.run!.fight!.room, game.safe, game.away, game.begun, game.board, game.switchable]).toEqual([id, true, false, false, [], false]);
+		Object.assign(game.run!, more);
 		await into(game, { x: back!, y: game.run!.fight!.top });
 	};
 	/** Everything there is to have on home's own line. */
@@ -4619,8 +4620,8 @@ describe('a room for another line', () => {
 		await across(game);
 		beat(game.run!.fight!);
 		// Its train goes first, and nothing's said over that.
-		for (let i = 0; i < 40 && !hers().won?.length; i++) { expect(game.screen).toBe('play'); await wait(0.5); }
-		expect([hers().won, game.board.length > 0]).toEqual([[game.run!.fight!.room], true]);
+		for (let i = 0; i < 40 && !game.safe; i++) { expect([game.screen, game.board]).toEqual(['play', []]); await wait(0.5); }
+		expect([hers().won, game.run!.fight!.room, game.board.length > 0]).toEqual([[next], next, true]);
 		await until(() => game.screen === 'lit', 6);
 		// State's been running all along. It's the line that's back.
 		expect(await reads('Between', game)).toMatch(`${game.content.rooms[game.run!.fight!.room]!.says} ${game.line.stations.length - 1} still dark.`);
@@ -4644,9 +4645,55 @@ describe('a room for another line', () => {
 		const again = await open(NOON);
 		expect([again.line.id, again.run!.fight!.room, again.run!.won]).toEqual([line.id, room, expect.arrayContaining([room])]);
 	});
+	const { boss: big } = fightContent.rooms[fightContent.rooms[next]!.before!]!, does = fightContent.enemies[big!]!.behavior, { gone } = (does as Extract<typeof does, { do: 'boss' }>).leaves!;
+	test.each([0.1, 1, 3, gone - 1, gone + 1])('close the page %s seconds after it\'s dead, or start over, and the room\'s still hers', async (after) => {
+		for (const how of ['closed', 'over'] as const) {
+			kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME] }));
+			const game = await open(NOON);
+			game.goThrough(game.passages[0]!.id);
+			await across(game);
+			expect(hers().won).toEqual([]);
+			beat(game.run!.fight!);
+			await wait(after);
+			expect([game.run!.fight!.kind, game.run!.fight!.boss?.gone]).toEqual(['station', expect.any(Number)]);
+			let now = game;
+			if (how === 'closed') now = await open(NOON); else { game.pause(); game.quit(); }
+			await wait(0.5);
+			expect([now.line.id, now.run!.fight!.room, now.safe, now.run!.fight!.kind, hers().won, now.board.length > 0], how).toEqual([other, next, true, 'home', [next], true]);
+		}
+	});
+	test('she fights in there without the powers she got waiting, and however it goes she has them after, and no more for the same wait', async () => {
+		const [some, more] = Object.keys(fightContent.powers).filter((id) => { const p = fightContent.powers[id]!; return !p.hidden && !p.needs && !p.gives.health; }) as [string, string], had = { [some]: 1 };
+		const go = async () => { kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME] })); const game = await open(NOON); game.goThrough(game.passages[0]!.id); await across(game, { powers: had, paid: 1 }); expect([game.run!.powers, game.safe]).toEqual([{}, false]); return game; }, has = ({ run }: Game) => [run!.fight!.kind, run!.powers, run!.paid, run!.health === run!.full];
+		const down = await go();
+		Object.assign(down.run!.fight!, { over: 'down', ending: 0 });
+		await until(() => down.screen === 'end', 5);
+		down.settled = true; down.quit();
+		expect(has(down)).toEqual(['home', had, 1, true]);
+		const over = await go();
+		over.run!.powers = { [more]: 1 };
+		over.pause(); over.quit();
+		expect(has(over)).toEqual(['home', had, 1, true]);
+		// Out of there it's like anywhere at home: she loses them by starting over, and in a new game.
+		over.pause(); over.quit();
+		expect(has(over)).toEqual(['home', {}, 0, true]);
+		const anew = await go();
+		anew.pause(); anew.askAnew(); anew.settled = true; anew.startAnew();
+		expect([anew.run!.powers, anew.run!.paid]).toEqual([{}, 0]);
+		const won = await go();
+		won.run!.powers = { [more]: 1 };
+		beat(won.run!.fight!);
+		await until(() => won.safe, 25);
+		expect(has(won)).toEqual(['home', { ...had, [more]: 1 }, 1, true]);
+	});
 	/** It's hers, and the way there's open. She was in `room` when the game was closed. */
 	const hersNow = (more: object = {}) => void kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME], built: UP, won: [next], opened: passagesOf(fightContent, next), ...more }));
 	const routes = () => { const urls: URL[] = [], was = feed!; feed = (url) => { urls.push(new URL(url)); return was(url); }; return () => urls.splice(0).filter((u) => /predictions|alerts/.test(u.pathname)).map((u) => u.searchParams.get('filter[route]')); };
+	test('on the test page the map still has it open at another hour', async () => {
+		hersNow();
+		const game = await open(NOON), open_ = () => game.map.system.runs.filter((r) => r.open).map((r) => r.line.id).toSorted();
+		for (const hour of ['late', 'rush', null] as const) { game.pretend(hour); expect([game.screen, open_()], `${hour}`).toEqual(['map', [LINE, other].toSorted()]); }
+	});
 	test('the MBTA is only asked about lines that are hers', async () => {
 		feed = live();
 		const all = routes();

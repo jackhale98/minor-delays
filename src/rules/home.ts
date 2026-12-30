@@ -64,6 +64,26 @@ export function win({ content, run }: At, room: string): void {
 	run.homes = homesOf(content, run.home, run.won);
 }
 
+/** Gives her these powers in place of the ones she has, with the health that comes with them. */
+function carries({ powers }: FightContent, run: Run, more: Run['powers']): void {
+	const cells = (all: Run['powers']) => Object.entries(all).reduce((sum, [id, level]) => sum + (powers[id]!.gives.health ?? 0) * level, 0);
+	run.full += cells(more) - cells(run.powers);
+	run.powers = more;
+	run.health = Math.min(run.health, run.full);
+}
+/** She fights for a room with nothing but what she picks in there. The rest waits for her. */
+function setAside(content: FightContent, run: Run): void {
+	run.aside = run.powers;
+	carries(content, run, {});
+}
+/** She has them back. With `both`, what she picked in there is hers too. */
+export function takeBack(content: FightContent, run: Run, both: boolean): void {
+	const all = { ...run.aside };
+	if (both) for (const [id, level] of Object.entries(run.powers)) all[id] = Math.min(content.powers[id]!.max, (all[id] ?? 0) + level);
+	delete run.aside;
+	carries(content, run, all);
+}
+
 /** Where something following her comes into a room at home, if a way's open. */
 export const wayIn = ({ content: { rooms }, run }: At, room: string): { x: number; y: number } | undefined =>
 	passagesOf({ rooms }, room).filter((id) => run.opened.includes(id)).flatMap((id) => Object.values(rooms[id]!.leads!)).find((l) => l.room === room);
@@ -107,10 +127,7 @@ export function cross(content: FightContent, run: Run): void {
 	const { arch, held, player: was, room: from } = run.fight!, { rooms } = content, to = rooms[arch!.to]!, kept: Partial<Player> = { dashWait: was.dashWait, specialWait: was.specialWait, baitWait: was.baitWait, still: 0, safe: 0.8 };
 	if (to.kind === 'passage') {
 		// It doesn't follow her out of there, and she gets her breath back. What she picked up in there was for that fight.
-		if (rooms[from]!.kind === 'station') {
-			for (const [id, level] of Object.entries(run.powers)) run.full -= (content.powers[id]!.gives.health ?? 0) * level;
-			Object.assign(run, { powers: {}, health: run.full, risen: 0 });
-		}
+		if (rooms[from]!.kind === 'station') { takeBack(content, run, false); Object.assign(run, { health: run.full, risen: 0 }); }
 		const { fight } = enter(content, run, arch!.to, run.at.station, { held }), { by } = arch!;
 		Object.assign(fight.player, kept, by === 'back' ? { x: to.back!, y: fight.top + OUT, face: -1 } : { x: by === 'left' ? WALL + OUT : fight.width - WALL - OUT, y: clamp(was.y, fight.top + 6, fight.bottom - 4), face: by === 'left' ? 1 : -1 });
 		// Out of the dark, whatever follows her has been waiting in here.
@@ -121,6 +138,7 @@ export function cross(content: FightContent, run: Run): void {
 	// Buses are for the line she was on. Whoever has the alerts says what there is on this one.
 	if (to.line !== run.at.line) run.buses = [];
 	run.at = stand(run.lines, to.line!, to.at ?? run.home);
+	if (!lit) setAside(content, run);
 	const s = enter(content, run, lit ? arch!.to : to.before!, run.at.station, { held, ...(lit && { nextWave: 5 }) });
 	Object.assign(s.fight.player, kept, { x, y: y + OUT, face: x < s.fight.width / 2 ? 1 : -1 });
 	if (lit) s.fight.came = { x, y }; else { if (to.before && rooms[to.before]!.nests) nest(s); settle(s); }

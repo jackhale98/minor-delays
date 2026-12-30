@@ -7,7 +7,7 @@ import { atPlatform, enter, fix, overrun, rideLength, safe, step, trouble, troub
 import { cargo, type Found, isFind, leftIn, look } from './finds.ts';
 import { bring, farOut, mix, nest, swell, wave } from './growth.ts';
 import { clamp, gift, wake } from './hits.ts';
-import { cross, gate, homesOf, roomFor, wayIn, win } from './home.ts';
+import { cross, gate, homesOf, roomFor, takeBack, wayIn, win } from './home.ts';
 import { lasting } from './parts.ts';
 import { soonest } from './parts/doors.ts';
 import { between, pick, random, settled } from './random.ts';
@@ -50,6 +50,8 @@ export interface Start {
 	tools?: string[]; tool?: string | null; opened?: string[];
 	/** How many waits she can skip. Left out, it's what a new game has. */
 	skips?: number;
+	/** What she'd been given for holding the platform, and how many times, if she's back from a fight that doesn't cost her any of it. */
+	held?: Pick<Run, 'powers' | 'paid'>;
 }
 
 /**
@@ -63,9 +65,9 @@ export class Shift {
 		if (!from.lines[from.line]?.stations.includes(from.home)) throw new Error(`${from.home} isn't on the ${from.line} line`);
 		const lines = Object.fromEntries(Object.entries(from.lines).map(([id, rails]) => [id, lay(rails)])), won = [...(from.won ?? (from.lit.includes(from.home) ? [roomFor(content, from.line)] : []))];
 		const run: Run = {
-			version: 2, seed: from.seed | 0, ids: 1, weapon: from.weapon, powers: {}, health: HEALTH, full: HEALTH, owns: real(content, from.owns ?? []), risen: 0, kind: from.kind, alerts: from.alerts ?? [], buses: from.buses ?? [],
+			version: 2, seed: from.seed | 0, ids: 1, weapon: from.weapon, powers: { ...from.held?.powers }, health: HEALTH, full: HEALTH, owns: real(content, from.owns ?? []), risen: 0, kind: from.kind, alerts: from.alerts ?? [], buses: from.buses ?? [],
 			lines, at: stand(lines, from.line, from.home), home: from.home, won, homes: homesOf(content, from.home, won), out: minutesFrom(from.home, from.lines, content.shifts.far.change), lit: [...from.lit], has: [...(from.has ?? [])], carrying: [], built: [...(from.built ?? [])], ready: [...(from.ready ?? [])], tools: [...(from.tools ?? [])], tool: from.tool && from.tools?.includes(from.tool) ? from.tool : null, opened: [...(from.opened ?? [])], beyond: null,
-			train: null, direction: 1, stops: 0, been: [from.home], going: [], hops: [], killed: 0, phase: 'fight', offers: [], more: 0, from: null, odd: 0, paid: 0, cleared: [], found: [], skips: clamp(from.skips ?? content.shifts.skips.start, 0, content.shifts.skips.most), end: null, log: { hurtBy: {}, byPlace: 0, specials: 0, baits: 0, skipped: 0, fixed: [], passed: 0, load: null, choices: [], rooms: [] }, fight: null
+			train: null, direction: 1, stops: 0, been: [from.home], going: [], hops: [], killed: 0, phase: 'fight', offers: [], more: 0, from: null, odd: 0, paid: from.held?.paid ?? 0, cleared: [], found: [], skips: clamp(from.skips ?? content.shifts.skips.start, 0, content.shifts.skips.most), end: null, log: { hurtBy: {}, byPlace: 0, specials: 0, baits: 0, skipped: 0, fixed: [], passed: 0, load: null, choices: [], rooms: [] }, fight: null
 		};
 		run.health = run.full += gift({ content, run }, 'health');
 		const shift = new Shift(content, run);
@@ -304,6 +306,8 @@ export class Shift {
 		if (run.phase !== 'fight') return;
 		const s = this.#sim, { fight } = s;
 		step(s, input);
+		// Hers from the moment whatever had it is dead. The rest is only its train going.
+		if (fight.boss?.gone !== undefined && this.content.rooms[this.#home]!.before === fight.room) win(this, this.#home);
 		if (fight.kind === 'platform' && !fight.over && run.paid < 3 && fight.waited > 60 * (run.paid + 1)) { run.paid++; this.#offer('wait', null); return; }
 		if (fight.boss?.owes && !fight.over) { run.more = fight.boss.owes; delete fight.boss.owes; this.#offer('boss', null); return; }
 		if (!fight.over || fight.ending > 0) return;
@@ -529,6 +533,7 @@ export class Shift {
 		if (this.content.rooms[home]!.before !== room) return this.#rest({ x, y, face }, hearts);
 		// Home, and hers from now on. If she's pushing at an arch as the lights come on, she stays to see them.
 		win(this, home);
+		if (run.aside) takeBack(this.content, run, true);
 		run.health = run.full;
 		enter(this.content, run, home, this.here, { nextWave: 5, came: wayIn(this, home), held: 'back' });
 		Object.assign(run.fight!.player, { x, y, face });

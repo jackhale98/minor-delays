@@ -586,6 +586,7 @@ export class Game extends Made {
 		this.begin();
 		if (kind) { const start = Date.now(); for (let h = 0; h < 24 * 4; h += 0.25) { this.#moved = h * 36e5 + 1; const rows = this.#railway.board(this.#at, start + this.#moved, null); if (this.#railway.kind(rows, start + this.#moved) === kind) break; } }
 		this.begin();
+		this.#unfold();
 		this.#stop('map');
 		this.#second();
 	}
@@ -766,10 +767,10 @@ export class Game extends Made {
 		return false;
 	}
 	/** Home, with nothing started yet: in the room for a line, if that's hers, or the first one. Unless it's said which, it's the room she was last in. */
-	begin(from = this.content.rooms[this.save.room ?? '']?.line ?? this.world.home.line): void {
+	begin(from = this.content.rooms[this.save.room ?? '']?.line ?? this.world.home.line, held?: Pick<Run, 'powers' | 'paid'>): void {
 		if (this.save.camp) { this.save.camp = null; this.#keep(); }
 		const line = this.#won.includes(roomFor(this.content, from)) ? from : this.world.home.line;
-		this.#fresh(Shift.start(this.content, { ...this.#today(line), seed: Math.floor(Math.random() * 2 ** 31), weapon: this.save.weapon, line, home: this.home, lights: true, skips: this.save.skips ?? undefined }));
+		this.#fresh(Shift.start(this.content, { ...this.#today(line), seed: Math.floor(Math.random() * 2 ** 31), weapon: this.save.weapon, line, home: this.home, lights: true, skips: this.save.skips ?? undefined, held }));
 		// The first night. It's dark, and it isn't hers yet.
 		if (!this.safe) this.#entered();
 		this.#settleIn();
@@ -877,6 +878,8 @@ export class Game extends Made {
 			if (h.type === 'found') { this.news = this.#news(); this.#newsLeft = 4; this.#camp(); }
 			// The nests are gone for good, whatever comes of it.
 			if (h.type === 'stir') this.#camp();
+			// The room's hers already, and it's where she'll be if the page is closed while the train goes.
+			if (h.type === 'gives' && fight.kind === 'station') { this.save.room = roomFor(this.content, this.line.id); this.#camp(); }
 			if (h.type === 'lit' || h.type === 'steady') { this.#fixed(shift.here); this.save.lit = [...new Set([...this.save.lit, shift.here])]; this.#camp(); }
 		}
 		if (this.#shown === 'move' && this.#upFor > 4 && moved) this.#learned('move');
@@ -1544,8 +1547,9 @@ export class Game extends Made {
 	hush(): void { this.save.quiet = !this.save.quiet; this.#keep(); this.#listen(); if (!this.save.quiet) this.#music.load(); }
 	/** Back home with nothing started: in the room she came in to, or the one she's in, and by her tent if she never made it. */
 	quit(): void {
-		const { end, at, homes, fight } = this.#shift!.run, fell = end === 'down' && fight!.kind === 'station' && homes.includes(at.station);
-		this.begin(end === 'home' || !end ? at.line : undefined);
+		const { end, at, homes, fight, aside, paid } = this.#shift!.run, fell = end === 'down' && fight!.kind === 'station' && homes.includes(at.station);
+		// Fighting for a room costs nothing, so what she had before it is still hers.
+		this.begin(end === 'home' || !end ? at.line : undefined, aside && { powers: aside, paid });
 		const { run } = this.#shift!;
 		if (fell && this.safe) Object.assign(run.fight!.player, this.content.rooms[run.fight!.room]!.wakes);
 		this.#second();
@@ -1559,6 +1563,7 @@ export class Game extends Made {
 		this.save = this.#saved(anew($state.snapshot(this.save) as Save));
 		this.#keep();
 		this.#moved = 0;
+		delete this.#shift!.run.aside;
 		this.quit();
 	}
 	/** Leaves a trip where it is, which costs as much as going down. */

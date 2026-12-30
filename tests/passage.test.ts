@@ -179,6 +179,36 @@ for (const passage of passagesOf(fightContent, FIRST)) {
 			out(s, far);
 			expect([f(s).room, held(s), f(s).boss!.wakes]).toEqual([before, true, null]);
 		});
+		describe('she goes in without the powers she got at home', () => {
+			const { powers: all } = fightContent, [cell] = Object.keys(all).filter((id) => all[id]!.gives.health), [some, other] = Object.keys(all).filter((id) => !all[id]!.gives.health && !all[id]!.needs && !all[id]!.hidden) as [string, string], had = { [cell!]: 1, [some]: 1 }, cells = all[cell!]!.gives.health!;
+			/** In there, from holding the platform twice, with what a few hits left her. */
+			const inside = () => { const s = at(home.line, { opened, held: { powers: had, paid: 2 } }), { full } = s.run; s.run.health = full - 2; into(s, here); expect(s.run.powers).toEqual(had); out(s, far); return { s, full }; };
+			test('and they\'re back if she only has a look', () => {
+				const { s, full } = inside();
+				expect(s.run).toMatchObject({ powers: {}, full: full - cells, health: full - 2 });
+				s.run.powers = { [other]: 1 };
+				Object.assign(f(s).player, { x: there.x, y: there.y + 5 });
+				run(s, 0.7, { x: 0, y: -1 });
+				expect([f(s).room, s.run.powers, s.run.full, s.run.health, s.run.paid, s.run.aside]).toEqual([passage, had, full, full, 2, undefined]);
+				// And in again, the same.
+				run(s, 0.1); out(s, far);
+				expect([f(s).room, s.run.powers, s.run.full]).toEqual([before, {}, full - cells]);
+			});
+			test('and once the room\'s hers she has them and what she chose in there, up to the most there is of each', () => {
+				const { s, full } = inside(), { max } = all[some]!;
+				s.run.powers = { [some]: max, [other]: 1 };
+				light(s);
+				expect([f(s).kind, s.run.powers, s.run.full, s.run.health, s.run.aside]).toEqual(['home', { ...had, [some]: max, [other]: 1 }, full, full, undefined]);
+			});
+			test('and nothing\'s set aside where she has none, or where there\'s nothing to fight', () => {
+				const s = at(home.line, { opened, won, held: { powers: had, paid: 2 } });
+				into(s, here); out(s, far);
+				expect([f(s).kind, s.run.powers, s.run.aside]).toEqual(['home', had, undefined]);
+				const none = across();
+				light(none);
+				expect([f(none).kind, none.run.powers, none.run.aside]).toEqual(['home', {}, undefined]);
+			});
+		});
 		test('with it awake, the wall beside the arch is only a wall, and leaning into the corner isn\'t leaving', () => {
 			const woken = () => { const s = across(); for (let i = 0; i < 60 * 8 && f(s).boss!.wakes === null; i++) run(s, 1 / 60, { x: 1, y: 0 }); return s; };
 			const push = (off: number, x: number, seconds: number) => { const s = woken(); Object.assign(f(s).player, { x: Math.max(14, there.x + off), y: there.y + 6, safe: 99 }); run(s, seconds, { x, y: -Math.sqrt(1 - x * x) }); return s; };
@@ -213,13 +243,17 @@ for (const passage of passagesOf(fightContent, FIRST)) {
 				expect(f(s).room).toBe(passage);
 			}
 		});
-		test('once it\'s dead nothing can hurt her, and she sees it off before the room\'s hers', () => {
+		test('the room\'s hers from the moment it\'s dead, and she sees its train off before the lights come on', () => {
 			const s = across();
+			run(s, 0.1);
+			expect(s.run.won).toEqual([FIRST]);
 			beat(f(s));
+			run(s, 1 / 60);
+			expect([f(s).room, s.run.won]).toEqual([before, won]);
 			run(s, gone - 1, { x: 0, y: -1 });
 			Object.assign(f(s).player, { x: there.x, y: there.y + 5 });
 			run(s, 0.8, { x: 0, y: -1 });
-			expect([f(s).room, s.run.won]).toEqual([before, [FIRST]]);
+			expect([f(s).room, s.run.won]).toEqual([before, won]);
 			run(s, 4);
 			expect([f(s).room, f(s).kind, s.run.won]).toEqual([there.room, 'home', won]);
 		});
