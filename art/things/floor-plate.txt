@@ -1,0 +1,22 @@
+# A plate in the floor that growth comes up through. It lifts the same way as in coming.txt, so this is only how it lies.
+# Must be recognized: the same plate as the one that lifts, lying flat.
+# shut: it could go again. stamped: she has put her boot through it, and nothing's getting past that.
+# foot: rows below the middle of it.
+
+foot 2
+
+[shut]
+...YYkkYYkkYYkkYYkkYY....
+..YqqqqqqqqqqqqqqqqqqY...
+.kqGqqGqqGqqGqqGqqGqqqk..
+YqqqqqqqqqqqqqqqqqqqqqqY.
+YYkkYYkkYYkkYYkkYYkkYYkY.
+.QQQQQQQQQQQQQQQQQQQQQQ..
+
+[stamped]
+...kkkkkkkkkkkkkkkkkkk...
+..kjjjjjjjjjjjjjjjjjjjk..
+.kjjGGjjjjkkkkkjjjjGGjjk.
+.kjjjjjjkkQQQQQkkjjjjjjk.
+.kkkkkkkkkkkkkkkkkkkkkkk.
+..QQQQQQQQQQQQQQQQQQQQQ..

@@ -17,7 +17,7 @@
     {"thing": "queue-post", "x": 207, "y": 139},
     {"thing": "chairs-1", "x": 289, "y": 108, "box": [256, 91, 323, 108]},
     {"thing": "chairs-2", "x": 289, "y": 147, "box": [256, 130, 323, 147]},
-    {"thing": "tickets", "x": 222, "y": 108},
+    {"thing": "ticket-stand", "x": 222, "y": 108},
     {"thing": "office-plant", "x": 392, "y": 92},
     {"thing": "office-plant", "x": 46, "y": 90},
     {"thing": "magazines", "x": 372, "y": 128}

@@ -42,7 +42,7 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 		const of = (kind: string) => { const some = all.filter((r) => r.kind === kind && (r.at ?? place) === place), own = some.filter((r) => r.at); return own.length ? own : some; };
 		if ('kinds' in room) { for (const id of fleet ? [...fleet.ordinary, ...Object.keys(fleet.special), ...Object.values(fleet.own)] : []) if (content.rooms[id] && content.rooms[id].width !== room.width) say(`${where} is ${room.width} wide, and content/rooms/${id}.json is ${content.rooms[id].width}.`); continue; }
 		// A platform's does for home and for a lit one, unless they've got their own. The one she lives at is never just a lit one.
-		const uses = content.rooms[kind]?.theme === place ? [[content.rooms[kind]]] : [kind, ...(kind === 'platform' ? ['stop', 'home'].filter((k) => !kinds[k] && !(k === 'stop' && kinds.home)) : [])].map(of);
+		const uses = content.rooms[kind]?.theme === place || content.rooms[kind]?.at === place ? [[content.rooms[kind]]] : [kind, ...(kind === 'platform' ? ['stop', 'home'].filter((k) => !kinds[k] && !(k === 'stop' && kinds.home)) : [])].map(of);
 		for (const some of uses) if (!some.some((r) => r.width === room.width)) say(some[0] ? `${where} is ${room.width} wide, and the room's ${some[0].width}, so it would never be seen.` : `${where} is for a room there isn't.`);
 		if (room.sky && !views[place]) say(`${where} shows the sky, and there's no art/places/${place}/windows.json to say what's in it.`);
 		const wide = room.bays.reduce((sum, [bay]) => sum + (drawing(place, bay ?? '')?.rows[0]?.length ?? 0), 0);

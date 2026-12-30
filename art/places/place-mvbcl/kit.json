@@ -84,5 +84,39 @@
       {"draw": "sign", "x": 79, "y": 11},
       {"draw": "map", "x": 300, "y": 7}
     ]
+  },
+  "bulb-map": {
+    "width": 560,
+    "floor": ["floor"],
+    "past": {"left": ["past-left"], "right": ["past-right"]},
+    "looks": {"column": "column-mirror"},
+    "bays": [["niche", "lamp", "g-niche", "swept"], ["wall", "lamp"], ["wall", "lamp"], ["wall", "lamp"], ["wall", "lamp"], ["wall", "lamp"], ["wall", "lamp"], ["wall", "lamp"]],
+    "also": [
+      {"draw": "glint-long", "x": 28, "y": 70},
+      {"draw": "glint-short", "x": 235, "y": 69},
+      {"draw": "glint-long", "x": 306, "y": 70},
+      {"draw": "glint-long", "x": 508, "y": 69},
+      {"draw": "scuff", "x": 49, "y": 141},
+      {"draw": "crack", "x": 262, "y": 131},
+      {"draw": "scuff", "x": 498, "y": 88},
+      {"draw": "scuff-long", "x": 336, "y": 163}
+    ]
+  },
+  "bulb-map-lit": {
+    "width": 560,
+    "floor": ["floor"],
+    "past": {"left": ["past-left"], "right": ["past-right"]},
+    "looks": {"column": "column-mirror"},
+    "bays": [["niche", "lamp", "swept"], ["wall", "lamp"], ["wall", "lamp"], ["wall", "lamp"], ["wall", "lamp"], ["wall", "lamp"], ["wall", "lamp"], ["wall", "lamp"]],
+    "also": [
+      {"draw": "glint-long", "x": 28, "y": 70},
+      {"draw": "glint-short", "x": 235, "y": 69},
+      {"draw": "glint-long", "x": 306, "y": 70},
+      {"draw": "glint-long", "x": 508, "y": 69},
+      {"draw": "scuff", "x": 49, "y": 141},
+      {"draw": "crack", "x": 262, "y": 131},
+      {"draw": "scuff", "x": 498, "y": 88},
+      {"draw": "scuff-long", "x": 336, "y": 163}
+    ]
   }
 }

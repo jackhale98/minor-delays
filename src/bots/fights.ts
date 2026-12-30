@@ -1,0 +1,95 @@
+import { fightContent, home, lines, rails } from '../content/index.ts';
+import { toEnd, getOffAt } from '../play/trial.ts';
+import { beaten } from '../rules/beyond.ts';
+import { bossOf } from '../rules/boss.ts';
+import type { FightContent } from '../rules/content.ts';
+import { safe } from '../rules/fight.ts';
+import { pick } from '../rules/random.ts';
+import { Shift } from '../rules/shift.ts';
+import { trackOf } from '../rules/track.ts';
+import { owned } from './balance.ts';
+import { HELD, meet } from './boss.ts';
+import { Bot } from './bot.ts';
+import { Explorer, press } from './explorer.ts';
+import favorites from './favorites.json' with { type: 'json' };
+
+// Every fight in the game on its own, from full health, so one change can be measured against all of them.
+
+/** A dark station, the end of a place off a lit one, a room at home that something's holding, or a ride past some dark stations. */
+export interface Bout { id: string; name: string; kind: 'station' | 'end' | 'held' | 'ride'; line: string; at: string; /** How many stops from home, and how much of the way that is to the end of its line. */ stops: number; far: number }
+export interface Went { won: boolean; seconds: number; /** How many cells it cost her. */ hurt: number; stuck: boolean; hurtBy: Record<string, number> }
+
+/** How many stations a ride goes past, and how long it takes between them. */
+const RIDE = 3, HOP = 120;
+
+/** Every one there is, so a new station's in it from the day its file is. Of the stations that share a room, it's the nearest, the farthest and one in between. */
+export function bouts(content: FightContent = fightContent): Bout[] {
+	const all: Bout[] = [], seen = new Set([home.station]);
+	for (const [line, { line: { name, stations } }] of lines) {
+		const at = stations.findIndex((s) => s.id === home.station);
+		const far = (id: string) => Math.abs(stations.findIndex((s) => s.id === id) - at), most = Math.max(at, stations.length - 1 - at), where = (id: string) => ({ line, at: id, stops: far(id), far: far(id) / most });
+		if (at >= 0 && at + RIDE < stations.length) all.push({ id: `ride-${line}`, name: `${name} ride, ${RIDE} stops`, kind: 'ride', ...where(stations[at + RIDE]!.id) });
+		const own = (id: string) => !!content.beyond[id]?.lights || Object.values(content.rooms).some((r) => r.kind === 'station' && r.at === id);
+		const plain = stations.filter((s) => s.id !== home.station && !own(s.id)).sort((a, b) => far(a.id) - far(b.id)), some = new Set([0, plain.length >> 1, plain.length - 1].map((i) => plain[i]?.id));
+		for (const s of stations) {
+			if (seen.has(s.id) || (!own(s.id) && !some.has(s.id) && !bossOf(content, s.id))) continue;
+			seen.add(s.id);
+			all.push({ id: s.id, name: s.name, kind: 'station', ...where(s.id) });
+			if (bossOf(content, s.id)) all.push({ id: `${s.id}-end`, name: `${s.name}, the end`, kind: 'end', ...where(s.id) });
+		}
+	}
+	for (const [room, line] of Object.entries(HELD)) all.push({ id: room, name: content.enemies[content.rooms[room]!.boss!]?.name ?? room, kind: 'held', line, at: home.station, stops: 0, far: 0.5 });
+	return all;
+}
+
+/** What to send a bot out with. The powers are exactly these: it's given no others on the way. */
+export interface Kit { weapon: string; skill: number; bought: string; powers: Record<string, number> }
+/** What somebody has by the time they're getting that far: what they'd have bought, and a power for every two stops on the way. A room at home is for somebody who's been halfway out. */
+export function kitFor({ stops, far }: Bout, weapon: string, content: FightContent = fightContent): Pick<Kit, 'bought' | 'powers'> {
+	const some = Object.keys(content.powers).filter((id) => !content.powers[id]!.hidden && !content.powers[id]!.needs && !content.powers[id]!.riding), liked = favorites[weapon as keyof typeof favorites] ?? [], at = (id: string) => (liked.includes(id) ? liked.indexOf(id) : 99);
+	return { bought: far < 0.34 ? 'nothing' : far < 0.67 ? 'half' : 'everything', powers: Object.fromEntries(some.toSorted((a, b) => at(a) - at(b)).slice(0, Math.ceil(stops / 2)).map((id) => [id, 1])) };
+}
+
+const everywhere = () => Object.fromEntries([...lines].map(([id, folder]) => [id, { ...rails(folder), places: folder.places }]));
+
+/** One fight, until it's won or she's down. */
+export function fight(b: Bout, seed: number, { weapon, skill, bought, powers }: Kit, content: FightContent = fightContent, most = 480): Went {
+	const owns = owned(content, bought, weapon), bot = new Bot(seed + 7, skill), luck = { seed: seed + 99 };
+	const fresh = () => Shift.start(content, { seed, weapon, kind: 'day', lines: everywhere(), line: b.line, home: home.station, lit: [home.station, ...(b.kind === 'end' ? [b.at] : [])], lights: true, owns });
+	const shift = b.kind === 'held' ? meet(b.id, seed, weapon, bought, content) : fresh(), { run } = shift, explorer = new Explorer(bot);
+	const give = () => { const cells = (all: Record<string, number>) => Object.entries(all).reduce((sum, [id, level]) => sum + (content.powers[id]!.gives.health ?? 0) * level, 0), more = cells(powers) - cells(run.powers); run.powers = { ...powers }; run.full += more; run.health = Math.min(run.full, run.health + Math.max(0, more)); };
+	give();
+	if (b.kind === 'station') getOffAt(shift, b.at, false);
+	else if (b.kind === 'end') { getOffAt(shift, b.at, false); toEnd(shift, false); }
+	const lit = run.lit.includes(b.at);
+	const won = () => b.kind === 'station' ? !lit && run.cleared.length > 0 : b.kind === 'end' ? beaten(content, run, b.at) : b.kind === 'held' ? !!run.fight && safe(run.fight) : run.phase === 'fork' && shift.here === b.at;
+	const { stations } = trackOf(run), way = stations.indexOf(b.at) > stations.indexOf(run.home) ? 1 : 0;
+	let steps = 0;
+	for (; steps < 60 * most && run.phase !== 'over' && !won(); steps++) {
+		// Whatever it picks up on the way doesn't count, or the last station would be a test of eight powers and the first of none.
+		if (run.phase === 'choose') { shift.choose(pick(luck, run.offers.map((id): [string, number] => [id, 1]))!); give(); }
+		else if (run.phase === 'boarding') shift.board({ trip: `bout-${seed}`, service: `bout-${seed}`, direction: way, to: stations.at(way ? -1 : 0)!, load: 'busy', cars: [] }, HOP);
+		else if (run.phase === 'fork') shift.ride(HOP, shift.steps[(seed + run.stops) % shift.steps.length]?.at);
+		else if (b.kind === 'ride' && run.fight!.kind !== 'car') shift.step(bot.board(shift, !!way));
+		else if (b.kind === 'station') { const { use, ...input } = explorer.input(shift); if (use) press(shift); else shift.step(input); }
+		else shift.step(bot.input(shift));
+	}
+	const done = run.phase !== 'over' && won();
+	return { won: done, seconds: steps / 60, hurt: Object.values(run.log.hurtBy).reduce((sum, n) => sum + n, 0), stuck: !done && run.phase !== 'over', hurtBy: run.log.hurtBy };
+}
+
+const middle = (some: number[]) => some.reduce((sum, n) => sum + n, 0) / (some.length || 1);
+/** What a lot of the same fight comes to: how many out of 100 it won, how many cells it cost, how long the ones it won took, and whatever about it somebody should look at. */
+export function judge(went: Went[]): { won: number; hurt: number; seconds: number; odd: string[] } {
+	const wins = went.filter((w) => w.won), won = Math.round(100 * wins.length / went.length), hurt = +middle(went.map((w) => w.hurt)).toFixed(1), seconds = Math.round(middle(wins.map((w) => w.seconds))), stuck = went.filter((w) => w.stuck).length, odd: string[] = [];
+	if (stuck) odd.push(`never finished ${stuck} of ${went.length}`);
+	if (won < 5) odd.push('never wins');
+	if (won > 98 && hurt < 0.5) odd.push('hardly gets touched');
+	if (seconds > 240) odd.push(`takes ${seconds} seconds`);
+	return { won, hurt, seconds, odd };
+}
+/** What something made of the same fights: how many more out of 100 it won, how many more cells they cost, and how many more seconds the ones won both times took. */
+export function score(now: Went[], was: Went[]): { won: number; hurt: number; seconds: number } {
+	const both = now.flatMap((w, i) => (w.won && was[i]!.won ? [w.seconds - was[i]!.seconds] : []));
+	return { won: 100 * middle(now.map((w, i) => +w.won - +was[i]!.won)), hurt: middle(now.map((w, i) => w.hurt - was[i]!.hurt)), seconds: middle(both) };
+}
