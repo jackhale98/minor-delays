@@ -74,7 +74,8 @@ export const archways = (s: Sim): Opening[] => arches(s).filter((a) => a.way ===
 /** She walks through an arch if she's heading that way herself, as with a train's doors. */
 export function walkThrough(s: Sim, input: Input, dt: number): void {
 	const { fight } = s, all = arches(s);
-	if (!all.length) return;
+	// Once it's dead there's its train to see off, and then the room's hers.
+	if (!all.length || fight.boss?.gone !== undefined) return;
 	const p = fight.player, x = p.dashing > 0 ? p.dx : input.x, y = p.dashing > 0 ? p.dy : input.y, up = y < 0 && Math.abs(y) >= Math.abs(x) * 0.5;
 	const found = all.find((a) => (a.way === 'left' ? x < 0 && p.x < WALL + 6 : a.way === 'right' ? x > 0 && p.x > fight.width - WALL - 6 : up && Math.abs(p.x - a.x) < ARCH.half && p.y < a.y + (fight.kind === 'passage' ? 1 : ARCH.near)));
 	if (leaves(fight, !!found, dt)) Object.assign(fight, { arch: { to: found!.to, by: found!.by }, held: found!.way, over: 'crossed', ending: 0 });
@@ -92,8 +93,11 @@ export function steady(s: Sim, input: Input): Input {
 export function cross(content: FightContent, run: Run): void {
 	const { arch, held, player: was, room: from } = run.fight!, { rooms } = content, to = rooms[arch!.to]!, kept: Partial<Player> = { dashWait: was.dashWait, specialWait: was.specialWait, baitWait: was.baitWait, still: 0, safe: 0.8 };
 	if (to.kind === 'passage') {
-		// It doesn't follow her out of there, and she gets her breath back.
-		if (rooms[from]!.kind === 'station') run.health = run.full;
+		// It doesn't follow her out of there, and she gets her breath back. What she picked up in there was for that fight.
+		if (rooms[from]!.kind === 'station') {
+			for (const [id, level] of Object.entries(run.powers)) run.full -= (content.powers[id]!.gives.health ?? 0) * level;
+			Object.assign(run, { powers: {}, health: run.full, risen: 0 });
+		}
 		const { fight } = enter(content, run, arch!.to, run.at.station, { held }), { by } = arch!;
 		Object.assign(fight.player, kept, by === 'back' ? { x: to.back!, y: fight.top + OUT, face: -1 } : { x: by === 'left' ? WALL + OUT : fight.width - WALL - OUT, y: clamp(was.y, fight.top + 6, fight.bottom - 4), face: by === 'left' ? 1 : -1 });
 		// Out of the dark, whatever follows her has been waiting in here.
@@ -106,5 +110,5 @@ export function cross(content: FightContent, run: Run): void {
 	run.at = stand(run.lines, to.line!, to.at ?? run.home);
 	const s = enter(content, run, lit ? arch!.to : to.before!, run.at.station, { held, ...(lit && { nextWave: 5 }) });
 	Object.assign(s.fight.player, kept, { x, y: y + OUT, face: x < s.fight.width / 2 ? 1 : -1 });
-	if (lit) s.fight.came = { x, y }; else { nest(s); settle(s); }
+	if (lit) s.fight.came = { x, y }; else { if (to.before && rooms[to.before]!.nests) nest(s); settle(s); }
 }

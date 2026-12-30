@@ -1,4 +1,4 @@
-import { worth } from './boss.ts';
+import { settle, worth } from './boss.ts';
 import { on, plans, stands, start as raise, upNow } from './builds.ts';
 import { across, atGap, carsOf, loadsOf, nextCars, roomOf } from './cars.ts';
 import type { Build, FightContent, Standing, Use } from './content.ts';
@@ -302,6 +302,7 @@ export class Shift {
 		const s = this.#sim, { fight } = s;
 		step(s, input);
 		if (fight.kind === 'platform' && !fight.over && run.paid < 3 && fight.waited > 60 * (run.paid + 1)) { run.paid++; this.#offer('wait', null); return; }
+		if (fight.boss?.owes && !fight.over) { run.more = fight.boss.owes; delete fight.boss.owes; this.#offer('boss', null); return; }
 		if (!fight.over || fight.ending > 0) return;
 		if (fight.over === 'arrived') this.#arrive();
 		else if (fight.over === 'boarded') run.phase = 'boarding';
@@ -480,7 +481,7 @@ export class Shift {
 		run.offers = [];
 		if (run.from === 'wait') run.phase = 'fight';
 		else if (--run.more > 0) this.#offer(run.from!, run.stops === 1 ? run.train?.voice ?? null : null);
-		else if (run.from === 'beyond') run.phase = 'fight';
+		else if (run.from === 'beyond' || run.from === 'boss') run.phase = 'fight';
 		else this.#stopped();
 	}
 
@@ -590,10 +591,11 @@ export class Shift {
 		Object.assign(s.fight.player, start);
 		place(s, beyondAt(content, this.here)!.door, down.x, down.y);
 	}
-	/** Into a dark station, with nests to burn out. */
+	/** Into a dark station, with nests to burn out, or something bigger. */
 	#fight(room: string): void {
 		const { run, content } = this, s = enter(content, run, room, this.here), { start } = content.rooms[room]!, { fight } = s;
 		Object.assign(fight.player, start ?? { x: 40, y: (fight.top + fight.bottom) / 2 });
-		nest(s);
+		if (content.rooms[room]!.nests) nest(s);
+		settle(s);
 	}
 }

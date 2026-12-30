@@ -7,7 +7,7 @@ import { drawn } from '../src/content/map.ts';
 import { STEP } from '../src/rules/fight.ts';
 import { homeRooms, passagesOf, roomFor } from '../src/rules/home.ts';
 import type { Shift } from '../src/rules/shift.ts';
-import { f, RIVET, start, STILL } from './rules.ts';
+import { f, light, RIVET, start, STILL } from './rules.ts';
 
 const cat = Object.keys(c.keeps).find((id) => c.keeps[id]!.follows)!, rooms = homeRooms(c), first = roomFor(c, home.line), others = rooms.filter((id) => id !== first);
 
@@ -65,8 +65,7 @@ describe('what follows her from room to room', () => {
 			expect(watch(s, 1).every((n) => n.walks)).toBe(true);
 			// Once it's hers, it comes in there too.
 			through(s, id);
-			f(s).growth = []; f(s).coming = [];
-			for (let i = 0; i < 600 && f(s).room !== id; i++) s.step(STILL);
+			light(s);
 			expect(f(s).room).toBe(id);
 			const seen = watch(s, 12);
 			expect([seen[0], seen.at(-1)]).toMatchObject([{ walks: null, rests: false }, { walks: null, rests: true }]);

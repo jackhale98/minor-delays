@@ -15,6 +15,7 @@ import { unseen } from '../rules/surroundings.ts';
 import type { Fight, Growth, Run, Shot, ThingHere } from '../rules/state.ts';
 import { stuck } from '../rules/parts/doors.ts';
 import { ahead, trackOf } from '../rules/track.ts';
+import { Aboard } from './aboard.ts';
 import { Looming } from './boss.ts';
 import { Blaze } from './fire.ts';
 import { arrows, fill, filledAt, flood, openings, wading } from './beyond.ts';
@@ -92,7 +93,7 @@ export class Scene {
 	dress: (where: Where, run: Run) => Dress | null = (where, run) => dress(this.art, where, run);
 	#dressed: Dress | null = null;
 	/** The big one in here, if there is one. */
-	#boss: Looming | null = null; #fire: Blaze | null = null;
+	#boss: Looming | Aboard | null = null; #fire: Blaze | null = null;
 	#where: Where | null = null;
 	/** What comes in after her, and its spot in here, where it isn't until it's got there. */
 	#follows: Follower | null = null; #rests: ReturnType<typeof resting> = null;
@@ -163,8 +164,8 @@ export class Scene {
 		this.#parts = this.#does();
 		this.#who = Object.assign(remember(), { x: fight.player.x, y: fight.player.y });
 		this.#speed = this.#gone = 0;
-		this.#boss = fight.boss && this.#dressed?.boss ? new Looming(this.#g, this.art.palette, this.#dressed, this.calm) : null;
-		this.#fire = this.#boss && new Blaze(this.#g, this.art, this.content, this.#dressed!, this.calm);
+		this.#boss = fight.boss?.within ? new Aboard(this.#g, this.art, this.content, fight.boss, { theme: room.theme!, line: run.at.line, color: here.color, width: fight.width }, this.calm) : fight.boss && this.#dressed?.boss ? new Looming(this.#g, this.art.palette, this.#dressed, this.calm) : null;
+		this.#fire = this.#boss instanceof Looming ? new Blaze(this.#g, this.art, this.content, this.#dressed!, this.calm) : null;
 		// Once the end of a place is clear, its lights stay on.
 		this.#lit = fight.lights === 'on' || (where.end && beaten(this.content, run)) ? 1 : 0;
 	}
@@ -243,7 +244,7 @@ export class Scene {
 		const p = fight.player, room = this.#room!, shake = this.calm || extras.still ? 0 : this.#effects.shake, now = fight.time;
 		const rumble = fight.kind === 'car' && this.#speed > 40 && !this.calm ? Math.round(Math.sin(now * 23) * 0.5) : 0;
 		this.#camera = this.#street ? this.#street.camera(p.x, fight.width, room, columns, this.#clear) : camera(p.x, fight.width, columns, this.#clear.left, this.#clear.right, Math.max(this.#clear.buttons, fight.things.some((t) => t.x > fight.width) ? PAST : 0));
-		const cx = this.#camera + Math.round((Math.random() - 0.5) * shake), tall = room.image.height, lean = this.#street?.lean ?? 0, cy = (tall > ROOM ? tilt(p.y, fight.bottom, rows, tall) : -(this.#street ? Math.max(drop, HEAD) : drop)) + Math.round((Math.random() - 0.5) * shake) + rumble - lean;
+		const cx = this.#camera + Math.round((Math.random() - 0.5) * shake), tall = room.image.height, lean = this.#street?.lean ?? 0, cy = Math.min(this.#boss instanceof Aboard ? this.#boss.lowest : Infinity, tall > ROOM ? tilt(p.y, fight.bottom, rows, tall) : -(this.#street ? Math.max(drop, HEAD) : drop)) + Math.round((Math.random() - 0.5) * shake) + rumble - lean;
 		g.setTransform(1, 0, 0, 1, 0, 0);
 		block(g, '#04161b', 0, 0, columns, rows);
 		const s = { content: this.content, run, fight }, beside = this.#parts.beside(s), out = () => { if (this.#passing) this.#passing.draw(g, columns, this.#gone, { beside }); else outside(g, columns, fight.open, this.#gone, this.#speed); };
@@ -272,7 +273,7 @@ export class Scene {
 		});
 		this.#screens.walls(fight, (e) => this.#growing.place(e));
 		this.#parts.draw('wall', s);
-		if (this.#boss) { const screen = { x: cx, y: cy, width: columns, height: rows }; Object.assign(this.#boss, { at: p, screen }); this.#fire!.screen = screen; this.#fire!.draw(fight); this.#boss.draw(fight, this.#lit, this.#effects.flash.has(fight.boss?.id ?? -1)); }
+		if (this.#boss) { const screen = { x: cx, y: cy, width: columns, height: rows }; Object.assign(this.#boss, { at: p, screen }); if (this.#fire) { this.#fire.screen = screen; this.#fire.draw(fight); } this.#boss.draw(fight, this.#lit, this.#effects.flash.has(fight.boss?.id ?? -1)); }
 		if (atPlatform(fight)) this.#platform(fight, extras, cx);
 		for (const { id, chalk } of this.#plans(run, fight)) if (chalk) this.#put(this.sprites.still('things', chalk.thing, 'whole', false, run.ready.includes(id) ? 'plain' : 'dim'), chalk.x, chalk.y);
 		this.#parts.draw('laid', s);
@@ -286,6 +287,7 @@ export class Scene {
 		this.#fills(fight, 'air');
 		this.#air(run, fight);
 		this.#dark(run, fight, extras, cx, cy);
+		if (this.#boss instanceof Aboard) this.#boss.glowing(fight);
 		this.#glowing(fight);
 		this.#parts.draw('glow', s);
 		this.#screens.glow();
@@ -696,7 +698,7 @@ export class Scene {
 		const on = this.#onward(fight);
 		if (on) hole(on.x, on.y + 14, 18);
 		if (gloom < 0.5) for (const l of this.#room!.lamps) hole(l.x, l.y, Math.round(l.reach * 1.9));
-		for (const [trains, train, down] of [[this.#trains, upper, 0], [this.#lower, below?.train, fight.bottom + UNDER]] as const) if (trains && train) {
+		for (const [trains, train, down] of [[this.#trains, upper, 0], [this.#lower, below?.train, fight.bottom + UNDER], ...(this.#boss instanceof Aboard ? [[this.#boss.trains, this.#boss.train, 0]] as const : [])] as const) if (trains && train) {
 			const x = Math.round(train.x), { panes, lamp } = trains.lights(train.who, x, train.doors, cx, cx + width);
 			if (train.doors > 0) for (const d of (this.content.rooms[fight.room]!.doors ?? []).slice(0, train.who.loads.length)) hole(train.x + d, down ? fight.bottom - 2 : 52, Math.round(50 * train.doors));
 			// The track ahead of it, so you see one coming before it's here.
@@ -715,7 +717,7 @@ export class Scene {
 		this.#g.drawImage(canvas, 0, 0);
 		this.#g.setTransform(1, 0, 0, 1, -cx, -cy);
 		// Somebody's looking at her.
-		if (gloom && fight.boss) this.#boss!.eyes(fight.boss, 0, 0, 0, fight.time);
+		if (gloom && fight.boss && this.#boss instanceof Looming) this.#boss.eyes(fight.boss, 0, 0, 0, fight.time);
 	}
 	#glowing(fight: Fight): void {
 		const g = this.#g, { palette } = this.art, p = fight.player, lamp = (color: string, x: number, y: number, r: number) => g.drawImage(glow(color, r), Math.round(x - r), Math.round(y - r));

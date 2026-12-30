@@ -128,9 +128,9 @@
 	{:else if game.screen === 'end'}
 		<section>
 			<h2>{game.ended.home ? 'Home' : !game.ended.left ? (game.ended.dark ? `${game.ended.dark} is still dark` : 'Somebody gets the lights') : game.ended.trains ? 'The last train brings you home' : 'You walk home by the tracks'}</h2>
-			<p>{game.ended.cleared.length ? `${list(game.ended.cleared)} lit. ` : ''}{game.ended.left ? `${count(game.ended.stops, 'stop')}, ` : ''}{game.ended.killed} burned back.</p>
+			{#if game.ended.left || game.ended.cleared.length || game.ended.killed}<p>{game.ended.cleared.length ? `${list(game.ended.cleared)} lit. ` : ''}{game.ended.left ? `${count(game.ended.stops, 'stop')}, ` : ''}{game.ended.killed} burned back.</p>{/if}
 			{#if game.ended.kept.length}<p>You kept {list(game.ended.kept)}{game.ended.lost ? ', and lost the rest' : ''}.</p>{/if}
-			<div class="row"><button class="go" onclick={() => game.quit()}>{game.ended.dark ? 'Try again' : `Back to ${game.homeName}`}</button></div>
+			<div class="row"><button class="go" onclick={() => game.quit()}>{game.ended.dark === game.homeName ? 'Try again' : game.ended.dark ? 'Back home' : `Back to ${game.homeName}`}</button></div>
 		</section>
 	{/if}
 </div>

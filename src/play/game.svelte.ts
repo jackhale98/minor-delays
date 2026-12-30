@@ -239,6 +239,8 @@ export class Game extends Made {
 	title = $state(''); /** What the train has to say. */ voice = $state(''); progress = $state(0); /** Something's holding the doors, so it's not getting any nearer, and this is what the train has to say about it. */ stuck = $state(''); /** Trouble at this station, or on the whole line, for the sign. */ warning = $state(''); message = $state(''); hint = $state(''); /** What she's just found, where there's no other screen to say it on. */ news = $state(''); board = $state<BoardLine[]>([]); /** The two cars at the doorways, or the ones to choose from at a stop, from left to right. */ cars = $state<Car[]>([]); closed = $state(false); first = $state('');
 	/** Whether the title is a boss's name, and whether what's about to hit runs all along the floor, which the buttons would be in the way of. */
 	boss = $state(false); sweeping = $state(false);
+	/** Whether there's one up at the windows, or there was. Its name goes along the bottom so they can be seen, and so does whatever the train says. */
+	atWindows = $state(false);
 	/** A pair of doors that's about to open, or has, where she can't see it: which side it's off, and whether something's holding it. */
 	door = $state<{ side: 'left' | 'right'; open: boolean; held: boolean } | null>(null);
 	/** The next train each way, if she can skip to it, and how many skips she has. */
@@ -1436,9 +1438,10 @@ export class Game extends Made {
 		const spare = gift({ run, content: this.content }, 'dashes'), now = dashes({ run, fight: f, content: this.content }), waits = { dash: part(p.dashWait - spare, 1), special: part(p.specialWait, special), bait: part(p.baitWait, 13) };
 		if (waits.dash !== this.waits.dash || waits.special !== this.waits.special || waits.bait !== this.waits.bait) this.waits = waits;
 		if (now !== this.dashes.now || spare + 1 !== this.dashes.most) this.dashes = { now, most: spare + 1 };
-		const big = f.over !== 'cleared' && seen(f) ? this.content.enemies[f.boss!.kind]! : null, gone = big ? vigor(f) : f.kind === 'car' || f.kind === 'bus' ? 1 - f.left / f.length : f.kind === 'tunnel' ? (run.direction ? p.x : f.width - p.x) / f.width : f.nests ? 1 - f.growth.filter((e) => e.nest).length / f.nests : 0;
+		const big = f.over !== 'cleared' && f.boss?.gone === undefined && seen(f) ? this.content.enemies[f.boss!.kind]! : null, gone = big ? vigor(f) : f.kind === 'car' || f.kind === 'bus' ? 1 - f.left / f.length : f.kind === 'tunnel' ? (run.direction ? p.x : f.width - p.x) / f.width : f.nests ? 1 - f.growth.filter((e) => e.nest).length / f.nests : 0;
 		this.progress = Math.round(Math.min(1, Math.max(0, gone)) * 200) / 200;
 		this.boss = !!big;
+		this.atWindows = !!f.boss?.within;
 		this.sided = f.does.some(({ part }) => part.do === 'doors');
 		this.stuck = stuck(f) ?? '';
 		this.sweeping = !!f.boss?.marks.some((m) => m.do !== 'strike');
@@ -1446,7 +1449,7 @@ export class Game extends Made {
 		if (door?.side !== this.door?.side || door?.open !== this.door?.open || door?.held !== this.door?.held) this.door = door;
 		if ((f.kind === 'car' || f.kind === 'bus') && f.left < -2 && !f.over && !this.message) this.#say(`Clear the ${f.kind}`, 1);
 		if (f.kind === 'station' && f.nests && !f.back && !overrun(f)) { if (!f.over) this.title = GET; else if (this.title === GET) this.title = ''; }
-		if (f.kind === 'beyond' && !f.nests && this.title !== (big?.name ?? '')) this.title = big?.name ?? '';
+		if ((f.kind === 'beyond' || f.boss) && !f.nests && this.title !== (big?.name ?? '')) this.title = big?.name ?? '';
 	}
 
 	/** Puts a menu up over the fight. */

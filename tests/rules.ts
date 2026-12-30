@@ -2,7 +2,7 @@ import { fightContent, lines, rails } from '../src/content/index.ts';
 import type { FightContent } from '../src/rules/content.ts';
 import { STEP } from '../src/rules/fight.ts';
 import { type Boarding, Shift } from '../src/rules/shift.ts';
-import type { Growth, Happened, Input, Position } from '../src/rules/state.ts';
+import type { Fight, Growth, Happened, Input, Position } from '../src/rules/state.ts';
 
 // These start from Maverick wherever the game's home is, to have a few stations each way.
 export const { line, places } = lines.get('Blue')!, stations = line.stations.map((s) => s.id), HOME = stations.indexOf('place-mvbcl');
@@ -23,8 +23,10 @@ export const start = (weapon = RIVET, more: Partial<Parameters<typeof Shift.star
 export const TRAIN: Boarding = { trip: 'test', service: 'test', direction: 1, to: stations.at(-1)!, load: 'busy', cars: [] };
 /** Straight onto a train, without the walk. Every car is as full as the train. */
 export function board(s: Shift, more: Partial<Boarding> = {}, seconds = 180) { const train = { ...TRAIN, ...more }; s.run.phase = 'boarding'; return s.board({ loads: Array<string>(Math.max(6, train.cars.length)).fill(train.load), ...train }, seconds); }
-/** Burns out every nest, and waits for the lights. */
-export function light(s: Shift): void { for (const e of f(s).growth) Object.assign(e, { health: 0.1, rust: 1, rusting: 1 }); s.run.health = s.run.full; run(s, 4); }
+/** Something big that's holding a platform is dead, however she did it. */
+export const beat = ({ boss }: Fight): void => void Object.assign(boss!, { wakes: 0, id: -1 });
+/** Burns out every nest, or whatever else is holding it, and waits for the lights. */
+export function light(s: Shift): void { if (f(s).boss) beat(f(s)); for (const e of f(s).growth) Object.assign(e, { health: 0.1, rust: 1, rusting: 1 }); s.run.health = s.run.full; run(s, f(s).boss ? 20 : 4); }
 /** A car with nothing in it and nothing coming, to put things in. */
 export function empty(weapon = RIVET, content = plain, at = HOME): Shift {
 	const shift = start(weapon, { home: stations[at]! }, content);

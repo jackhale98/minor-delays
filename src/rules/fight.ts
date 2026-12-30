@@ -105,7 +105,7 @@ export function step(s: Sim, input: Input): void {
 	fight.hearts = fight.hearts.filter((h) => h.left > 0);
 	const up = fight.coming.filter((m) => (m.left -= dt) <= 0);
 	fight.coming = fight.coming.filter((m) => m.left > 0);
-	for (const m of up) bring(s, m.kind, m.x, m.y, { stun: atDoorway(s, m) ? 0 : 0.25, ...(m.after !== undefined && { after: m.after }) }, m.more);
+	for (const m of up) bring(s, m.kind, m.x, m.y, { stun: atDoorway(s, m) ? 0 : 0.25, ...(m.after !== undefined && { after: m.after }), ...(m.got && { got: m.got }) }, m.more);
 	if (fight.braking > 0 && !stuck(fight) && (fight.braking -= dt) <= 0) brake(s);
 	if (fight.lurch > 0) fight.lurch -= dt;
 	if (fight.over) fight.ending -= dt;

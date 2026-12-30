@@ -153,12 +153,17 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 
 /** The poses growth needs, whatever it does, and the ones only some of it does. A pose in several drawings is numbered from 1. */
 const POSES = ['move', 'poised', 'hurt', 'dying1', 'dying2', 'dying3'], ALSO: { [K in Behavior['do']]?: string[] } = { steal: ['loot'], mend: ['feed'], hang: ['fetch'] };
+/** What a boss that's inside a train is drawn with. src/drawing/aboard.ts puts them together. */
+const INSIDE = ['door-dead', 'window-face', 'window-eyes', 'window-coil-a', 'window-coil-b', 'window-coil-c', 'hand-wide', 'lean', 'lean-eyes', 'whole-of-it', 'whole-eyes'];
 /** Everything wrong with how growth is drawn, and with what each line has it wear. `places` are the stretches of each line. */
 export function checkGrowth(art: Art, content: FightContent, places: Record<string, Place[]>): string[] {
 	const problems = new Set<string>(), say = (text: string) => void problems.add(text), kinds = Object.entries(content.enemies).filter(([id, e]) => !e.hidden && art.enemies[id] && !isBoss(content, id));
 	// A boss is drawn as part of the room it's in, so its place's folder has it.
 	const held = [...Object.entries(content.beyond).flatMap(([id, { boss, rooms }]) => Object.keys(rooms).filter((r) => content.rooms[r]!.fits === 'end').map((r) => ({ id, boss, theme: content.rooms[r]!.theme }))), ...Object.entries(content.rooms).map(([id, { boss, theme }]) => ({ id, boss, theme }))];
 	for (const { id, boss, theme } of held) if (boss) {
+		const does = content.enemies[boss]?.behavior;
+		// One that's inside something is in pieces, and so is what it's inside of.
+		if (does?.do === 'boss' && does.inside) { for (const piece of INSIDE) if (!art.places[theme!]?.[piece]) say(`art/places/${theme} [${piece}]: it's part of the boss at ${id}, and there's no drawing of it.`); continue; }
 		const drawing = art.places[theme!]?.[boss], where = `art/places/${theme} [${boss}]`;
 		if (!drawing) { say(`${where}: it's the boss at ${id}, and there's no drawing of it.`); continue; }
 		const many = (name: string) => (drawing.notes[name] ?? []).filter((n) => typeof n === 'number').length;

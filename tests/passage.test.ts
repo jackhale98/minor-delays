@@ -1,17 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import { checkGrowth } from '../src/art/check.ts';
-import { art } from '../src/art/index.ts';
 import { checkFight } from '../src/content/fight.ts';
 import { fightContent, lines, rails, REAL } from '../src/content/index.ts';
 import home from '../content/home.json' with { type: 'json' };
 import type { FightContent, Room } from '../src/rules/content.ts';
-import { dress } from '../src/drawing/dress.ts';
-import { bossIn } from '../src/rules/boss.ts';
 import { overrun } from '../src/rules/fight.ts';
 import { homeRooms, openPassage, passagesOf, roomFor } from '../src/rules/home.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import { load } from '../src/play/save.ts';
-import { board, did, f, light, run, start, STILL } from './rules.ts';
+import { beat, board, f, light, run, start } from './rules.ts';
 
 // Home has a room for each line she's brought home, and passages between them. These go through every passage there is.
 
@@ -22,6 +18,8 @@ const open = (s: Shift, id: string) => openPassage({ content: s.content, run: s.
 const into = (s: Shift, { x, y }: { x: number; y: number }) => { Object.assign(f(s).player, { x, y: y + 14 }); run(s, 1, { x: 0, y: -1 }); run(s, 0.1); };
 /** Out of a passage at one of its ends. */
 const out = (s: Shift, way: string) => { const p = f(s).player, left = way === 'left'; Object.assign(p, way === 'back' ? { x: s.content.rooms[f(s).room]!.back, y: f(s).top + 12 } : { x: left ? 14 : f(s).width - 14 }); run(s, 1, way === 'back' ? { x: 0, y: -1 } : { x: left ? -1 : 1, y: 0 }); run(s, 0.1); };
+/** Whether something still has the place, be it nests or something bigger. */
+const held = (s: Shift) => overrun(f(s)) || !!f(s).boss;
 const change = (id: string, more: Partial<Room>): FightContent => ({ ...fightContent, rooms: { ...fightContent.rooms, [id]: { ...fightContent.rooms[id]!, ...more } } });
 
 for (const passage of passagesOf(fightContent, FIRST)) {
@@ -112,21 +110,21 @@ for (const passage of passagesOf(fightContent, FIRST)) {
 		test('it\'s dark in there until she takes it back, with no trains and no way to be stuck', () => {
 			const s = across();
 			expect(f(s)).toMatchObject({ room: before, kind: 'station', over: null });
-			expect([overrun(f(s)), s.run.at.line, s.run.won]).toEqual([true, line, [FIRST]]);
+			expect([held(s), s.run.at.line, s.run.won]).toEqual([true, line, [FIRST]]);
 			s.run.health = 1;
 			into(s, there);
 			expect([f(s).room, s.run.health]).toEqual([passage, s.run.full]);
 			out(s, far);
-			expect([f(s).room, overrun(f(s))]).toEqual([before, true]);
+			expect([f(s).room, held(s)]).toEqual([before, true]);
 		});
 		test('going down in there loses nothing but the fight', () => {
 			const s = across({ has: ['a'], tools: Object.keys(fightContent.tools).slice(0, 1) }), was = structuredClone({ has: s.run.has, tools: s.run.tools, opened: s.run.opened, skips: s.run.skips, won: s.run.won });
 			s.run.health = 0.1;
-			f(s).player.safe = 0;
+			Object.assign(f(s).player, { x: f(s).width / 2, y: f(s).bottom - 20, safe: 0 });
 			for (let i = 0; i < 400 && s.run.end === null; i++) { for (const e of f(s).growth) if (!e.nest) Object.assign(e, { x: f(s).player.x, y: f(s).player.y, stun: 0 }); f(s).player.safe = 0; run(s, 0.25); }
 			expect(s.run).toMatchObject({ end: 'down', stops: 0, found: [], ...was });
 		});
-		test('once the nests are gone it\'s hers, and it\'s home from then on', () => {
+		test('once it\'s cleared it\'s hers, and it\'s home from then on', () => {
 			const s = across();
 			light(s);
 			expect([f(s).room, f(s).kind, s.run.phase, s.run.end]).toEqual([there.room, 'home', 'fight', null]);
@@ -147,50 +145,49 @@ for (const passage of passagesOf(fightContent, FIRST)) {
 		});
 	});
 
-	describe(`a boss in ${before}`, () => {
-		const kind = Object.keys(fightContent.enemies).find((id) => fightContent.enemies[id]!.behavior.do === 'boss' && !fightContent.enemies[id]!.hidden)!, held = change(before, { boss: kind, lair: { x: 230, y: 74 } });
-		test('naming one in the file is all it takes: it wakes as the last nest goes, and the lights wait for it', () => {
-			const s = across({}, held);
+	const { boss: kind, nests } = fightContent.rooms[before]!, does = kind === undefined ? undefined : fightContent.enemies[kind]!.behavior;
+	describe.runIf(does?.do === 'boss')(`what's in ${before}`, () => {
+		const { gone } = (does as Extract<typeof does, { do: 'boss' }>)?.leaves ?? { gone: 0 };
+		test('it leaves her alone by the arch, and wakes when she goes in, or once any nests are gone', () => {
+			const s = across();
+			run(s, 5);
 			expect(f(s).boss).toMatchObject({ kind, wakes: null });
-			for (const e of f(s).growth) Object.assign(e, { health: 0.1, rust: 1, rusting: 1 });
-			const happened = run(s, 2);
-			expect([did(happened, 'stir'), did(happened, 'lit'), f(s).over]).toEqual([1, 0, null]);
-			for (let i = 0; i < 40 && f(s).boss!.id === null; i++) { s.run.health = s.run.full; run(s, 0.25); }
-			expect(f(s).growth.some((e) => e.id === f(s).boss!.id)).toBe(true);
-			run(s, 3, () => { s.run.health = s.run.full; return STILL; });
-			expect(f(s).over).toBeNull();
-			f(s).growth.find((e) => e.id === f(s).boss!.id)!.health = 0;
-			expect(did(run(s, 5), 'lit')).toBe(1);
-			expect([f(s).room, f(s).kind, s.run.won]).toEqual([there.room, 'home', won]);
-		});
-		test('she can always leave it, if she means to, and it starts over', () => {
-			const s = across({}, held);
+			expect(f(s).growth.length > 0).toBe(!!nests);
 			f(s).growth = [];
-			run(s, 0.2);
+			for (let i = 0; i < 60 * 8 && f(s).boss!.wakes === null; i++) run(s, 1 / 60, { x: 1, y: 0 });
+			expect([f(s).room, f(s).boss!.wakes]).toEqual([before, expect.any(Number)]);
+		});
+		test('she can always leave it, if she means to, and it starts over, without what she chose in there', () => {
+			const s = across(), full = s.run.full, more = Object.keys(fightContent.powers).filter((id) => fightContent.powers[id]!.gives.health).slice(0, 1);
+			for (let i = 0; i < 60 * 8 && f(s).boss!.wakes === null; i++) run(s, 1 / 60, { x: 1, y: 0 });
+			for (const id of more) { s.run.powers[id] = 1; s.run.full += fightContent.powers[id]!.gives.health!; }
 			Object.assign(f(s).player, { x: there.x, y: there.y + 5, safe: 99 });
 			run(s, 0.2, { x: 0, y: -1 });
 			expect(f(s).room).toBe(before);
 			run(s, 0.6, { x: 0, y: -1 });
 			expect(f(s).room).toBe(passage);
+			expect([s.run.powers, s.run.full, s.run.health]).toEqual([{}, full, full]);
 			run(s, 0.1);
 			out(s, far);
-			expect([f(s).room, overrun(f(s)), f(s).boss!.wakes]).toEqual([before, true, null]);
+			expect([f(s).room, held(s), f(s).boss!.wakes]).toEqual([before, true, null]);
 		});
-		test('the checks want somewhere for it to be, and only where it can be', () => {
-			const says = (c: FightContent) => checkFight(c, REAL).join('\n');
-			expect(says(change(before, { boss: 'nobody' }))).toMatch('no enemy called "nobody"');
-			expect(says(change(before, { boss: kind }))).toMatch('needs a "lair"');
-			expect(says(change('station', { boss: kind, lair: { x: 230, y: 74 } }))).toMatch('only a room at home before she takes it back names a boss');
+		test('once it\'s dead nothing can hurt her, and she sees it off before the room\'s hers', () => {
+			const s = across();
+			beat(f(s));
+			run(s, gone - 1, { x: 0, y: -1 });
+			Object.assign(f(s).player, { x: there.x, y: there.y + 5 });
+			run(s, 0.8, { x: 0, y: -1 });
+			expect([f(s).room, s.run.won]).toEqual([before, [FIRST]]);
+			run(s, 4);
+			expect([f(s).room, f(s).kind, s.run.won]).toEqual([there.room, 'home', won]);
 		});
-		test('it needs a drawing in the room\'s own folder, and it\'s drawn as part of the room', () => {
-			const theme = room.theme!, place = Object.values(fightContent.beyond).find((b) => b.boss === kind)!, from = fightContent.rooms[Object.keys(place.rooms).find((r) => fightContent.rooms[r]!.fits === 'end')!]!.theme!;
-			const says = (a: typeof art) => checkGrowth(a, held, {}).filter((p) => p.includes(`${theme} [`));
-			const drawn = { ...art, places: { ...art.places, [theme]: { ...art.places[theme]!, [kind]: art.places[from]![kind]! } } };
-			expect([says(art).length, says(drawn)]).toEqual([1, []]);
-			const s = across({}, held), where = { kind: 'station' as const, width: f(s).width, top: f(s).top, bottom: f(s).bottom, open: false, name: '', color: '', doors: [], theme, then: there.room };
-			expect(dress(drawn, { ...where, boss: bossIn(held, undefined, before) }, s.run)!.boss).toMatchObject({ draw: kind });
-			expect(dress(drawn, { ...where, boss: bossIn(fightContent, undefined, before) }, s.run)!.boss).toBeUndefined();
-		});
+	});
+	test('the checks want somewhere for a boss to be, only one that\'s in the game, and only where it can be', () => {
+		const says = (c: FightContent) => checkFight(c, REAL).join('\n'), big = Object.keys(fightContent.enemies).find((id) => fightContent.enemies[id]!.behavior.do === 'boss')!;
+		expect(says(change(before, { boss: 'nobody' }))).toMatch('no enemy called "nobody"');
+		expect(says(change(before, { boss: big, lair: undefined }))).toMatch('needs a "lair"');
+		expect(says(change('station', { boss: big, lair: { x: 230, y: 74 } }))).toMatch('only a room at home before she takes it back names a boss');
+		expect(says({ ...change(before, { boss: big, nests: undefined }), enemies: { ...fightContent.enemies, [big]: { ...fightContent.enemies[big]!, hidden: true } } })).toMatch('nothing to clear');
 	});
 }
 

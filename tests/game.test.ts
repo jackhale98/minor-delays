@@ -22,6 +22,7 @@ import shuttles from './recorded/alerts-blue-shuttles.json' with { type: 'json' 
 import orangeShuttles from './recorded/alerts-orange-shuttles.json' with { type: 'json' };
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
+import { beat } from './rules.ts';
 import { RIDES, together, whole } from './whole.ts';
 
 // The whole game with a pretend clock, feed, screen and device: what's on screen after a player does things in some order.
@@ -4526,10 +4527,10 @@ describe('a room for another line', () => {
 		const was = owns();
 		expect(was).toMatchObject({ purse: { cents: 275 }, tools: [expect.any(String)] });
 		await across(game);
-		expect([game.title, game.board, game.away, game.line.id === LINE]).toEqual(['Nests', [], false, false]);
+		expect([game.title, game.board, game.away, game.line.id === LINE]).toEqual(['', [], false, false]);
 		Object.assign(game.run!.fight!, { over: 'down', ending: 0 });
 		await until(() => game.screen === 'end', 5);
-		expect(await reads('Between', game)).toMatch(`The ${game.line.name} is still dark`);
+		expect(await reads('Between', game)).toMatch(new RegExp(`The ${game.line.name} is still dark.*Back home`));
 		game.settled = true; game.quit();
 		const { player, room } = game.run!.fight!, { wakes } = game.content.rooms[room]!;
 		expect([game.line.id, game.safe, game.run!.health, { x: player.x, y: player.y }]).toEqual([LINE, true, game.run!.full, wakes]);
@@ -4539,8 +4540,10 @@ describe('a room for another line', () => {
 		const game = await open(NOON);
 		game.goThrough(game.passages[0]!.id);
 		await across(game);
-		game.run!.fight!.growth = [];
-		await until(() => !!hers().won?.length, 6);
+		beat(game.run!.fight!);
+		// Its train goes first, and nothing's said over that.
+		for (let i = 0; i < 40 && !hers().won?.length; i++) { expect(game.screen).toBe('play'); await wait(0.5); }
+		expect([hers().won, game.board.length > 0]).toEqual([[game.run!.fight!.room], true]);
 		await until(() => game.screen === 'lit', 6);
 		// State's been running all along. It's the line that's back.
 		expect(await reads('Between', game)).toMatch(`${game.content.rooms[game.run!.fight!.room]!.says} ${game.line.stations.length - 1} still dark.`);

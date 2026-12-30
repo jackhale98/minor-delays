@@ -87,9 +87,24 @@ export interface Boss {
 	marks: Mark[];
 	/** Seconds she's been pushing at a way out. It's too easy to dodge out of the room. */
 	leaving: number;
+	/** Powers she has to pick before it goes on. */
+	owes?: number;
+	/** For one that's inside something: where in there it is, and once it's dead, for how many seconds it has been. */
+	within?: Within; gone?: number;
+}
+/** Where one that's inside something is, and what it's about to do. */
+export interface Within {
+	/** The window it's at, counted from the left, and seconds until it can be at the next. */
+	pane: number; moves: number;
+	/** Which turn it takes next, and at which of its doors. */
+	next: number; door: number;
+	/** The door it's leaning out of, or about to: seconds until that opens, and since it did. With `wide` it's out of all of them. */
+	out: { x: number; opens: number; since: number; wide: number } | null;
+	/** The other doors that are open, for its arms or for what climbs out, and for how much longer. */
+	ajar: { x: number; left: number }[];
 }
 /** Where one of its attacks is about to land, or is landing. `left` is the seconds until it does, and `of` what that was to begin with. */
-export type Mark = { x: number; y: number; left: number; of: number } & ({ do: 'strike'; reach: number } | { do: 'sweep'; /** `x` is how far it's got. */ deep: number; speed: number } | { do: 'fire'; /** The whole floor, wherever it's dry. */ burns: number });
+export type Mark = { x: number; y: number; left: number; of: number } & ({ do: 'strike'; reach: number; /** The door the arm comes out of, for one that's inside something. */ from?: number } | { do: 'sweep'; /** `x` is how far it's got. */ deep: number; speed: number } | { do: 'fire'; /** The whole floor, wherever it's dry. */ burns: number });
 
 export interface ThingHere {
 	id: number; kind: string;
@@ -138,8 +153,10 @@ export type Happened =
 	| { type: 'voice'; says: string; x: number; y: number }
 	/** Something's coming the other way, and then it's beside her. `way` is the way it's going. */
 	| { type: 'nears' | 'passes'; way: 1 | -1; x: number; y: number }
-	/** The big one stirs, or drinks what light there is. */
-	| { type: 'stir' | 'drink'; x: number; y: number }
+	/** The big one stirs, or drinks what light there is. Or its eyes are at another window. */
+	| { type: 'stir' | 'drink' | 'looks'; x: number; y: number }
+	/** It's dead, and lets go of the train it was in. Then the lights come on in there. */
+	| { type: 'gives' | 'glows'; x: number; y: number }
 	/** The dry floor smolders, and then it burns. */
 	| { type: 'smolder' | 'burn'; x: number; y: number }
 	/** She's come up against something she can't get by. */
@@ -166,8 +183,8 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	pause: number;
 	player: Player;
 	growth: Growth[];
-	/** Growth about to come up, with a warning on the floor. `more` is how many come up behind it, and `after` the one it follows. */
-	coming: { kind: string; x: number; y: number; left: number; more?: number; after?: number }[];
+	/** Growth about to come up, with a warning on the floor. `more` is how many come up behind it, `after` the one it follows, and `got` what it has on it. */
+	coming: { kind: string; x: number; y: number; left: number; more?: number; after?: number; got?: Growth['got'] }[];
 	shots: Shot[]; spits: Spit[];
 	things: ThingHere[]; wires: Wire[];
 	hearts: { x: number; y: number; left: number }[];
@@ -231,7 +248,7 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 /** boarding: walked through a train's doors, and waiting to be told which train it is. */
 export type Phase = 'fight' | 'boarding' | 'choose' | 'fork' | 'over';
 /** Where a choice of powers came from. */
-export type From = 'stop' | 'wait' | 'aboard' | 'beyond';
+export type From = 'stop' | 'wait' | 'aboard' | 'beyond' | 'boss';
 /** Where trains going one way leave from, or both ways. */
 export interface Platform { id: string; ways: (0 | 1)[] }
 /** Somewhere she can stand, all by id: a line, a station on it, and which of that line's platforms there. */
