@@ -32,9 +32,29 @@ export const switchAt = ({ switches }: Powered, id: string): At => { const [x, y
 export const fed = ({ stays }: Powered, { off }: Ride): number => 1 - clamp(off / stays, 0, 1);
 const sound = (s: Sim, boss: Boss, id: string, which: 'starts' | 'stops' | 'opens' | 'shuts') => { const sound = its(s, boss).sounds?.[which]; if (sound) say(s, { type: 'sound', sound, ...(id ? switchAt(its(s, boss), id) : { x: boss.x, y: boss.y }) }); };
 
+/** Its switches go over for as long as she's by them, whatever else is going on, even while everything's stopped. Once they're all off its mirrors open. */
+export function pulls(s: Sim, boss: Boss, dt: number): void {
+	const { rides } = boss.power!, { player: p } = s.fight, powered = its(s, boss), { needs, near, stays, opens } = powered;
+	if (boss.doing === 'slumps') return;
+	for (const r of rides) {
+		if (r.off > 0) continue;
+		const at = switchAt(powered, r.id), by = Math.hypot(p.x - at.x, p.y - at.y) < near && p.thrown <= 0 && p.dashing <= 0;
+		r.pulled = clamp(r.pulled + (by ? dt : -dt / BACK) / needs, 0, 1);
+		if (r.pulled < 1) continue;
+		Object.assign(r, { pulled: 0, off: stays });
+		// Whatever it hadn't got to yet, it doesn't do.
+		boss.marks = boss.marks.filter((m) => m.by !== r.id || m.left <= 0);
+		for (const m of boss.marks) if (m.by === r.id && m.do === 'sweep') delete m.returns;
+		sound(s, boss, r.id, 'stops');
+	}
+	if (!rides.every((r) => r.off > 0)) return;
+	Object.assign(boss, { doing: 'slumps', left: opens });
+	sound(s, boss, '', 'opens');
+}
+
 /** One moment of its rides. `does` starts part of a ride's turn. */
 export function run(s: Sim, boss: Boss, stage: Stage, dt: number, does: (part: Attack, by: string) => void): void {
-	const { fight } = s, { player: p } = fight, { rides } = boss.power!, powered = its(s, boss), { needs, near, stays, opens } = powered;
+	const { rides } = boss.power!;
 	if (boss.doing !== 'turn') {
 		if ((boss.left -= dt) > 0) return;
 		if (boss.doing === 'slumps') { sound(s, boss, '', 'shuts'); start(s, boss, stage); }
@@ -48,30 +68,17 @@ export function run(s: Sim, boss: Boss, stage: Stage, dt: number, does: (part: A
 			sound(s, boss, r.id, 'starts');
 			continue;
 		}
-		const at = switchAt(powered, r.id), by = Math.hypot(p.x - at.x, p.y - at.y) < near && p.thrown <= 0 && p.dashing <= 0;
-		r.pulled = clamp(r.pulled + (by ? dt : -dt / BACK) / needs, 0, 1);
-		if (r.pulled === 1) {
-			Object.assign(r, { pulled: 0, off: stays });
-			// Whatever it hadn't got to yet, it doesn't do.
-			boss.marks = boss.marks.filter((m) => m.by !== r.id || m.left <= 0);
-			for (const m of boss.marks) if (m.by === r.id && m.do === 'sweep') delete m.returns;
-			sound(s, boss, r.id, 'stops');
-			continue;
-		}
 		const { every, turns } = stage.runs!.find((o) => o.ride === r.id)!, parts = turns[r.turn % turns.length]!;
 		r.since += dt;
 		while (r.done < parts.length && parts[r.done]!.at <= r.since) does(parts[r.done++]!, r.id);
 		if (r.since >= every) Object.assign(r, { turn: r.turn + 1, since: 0, done: 0 });
 	}
-	if (!rides.every((r) => r.off > 0)) return;
-	Object.assign(boss, { doing: 'slumps', left: opens });
-	sound(s, boss, '', 'opens');
 }
 
 const far = (a: At, b: At) => Math.hypot(a.x - b.x, (a.y - b.y) / SPEED.deep);
 /** The switch she'd do well to go to: the first of whichever way round the ones that are still running is shortest. It's where anybody has to stand to win. */
 export function helps(s: Sim): Help[] {
-	const { boss, player } = s.fight, left = boss?.power && boss.id !== null && boss.doing === 'turn' ? boss.power.rides.filter((r) => r.off <= 0).map((r) => switchAt(its(s, boss), r.id)) : [];
+	const { boss, player } = s.fight, left = boss?.power && boss.id !== null && boss.doing !== 'slumps' ? boss.power.rides.filter((r) => r.off <= 0).map((r) => switchAt(its(s, boss), r.id)) : [];
 	const round = (from: At, to: At[]): number => (to.length ? Math.min(...to.map((at) => far(from, at) + round(at, to.filter((o) => o !== at)))) : 0);
 	const [next] = left.toSorted((a, b) => far(player, a) + round(a, left.filter((o) => o !== a)) - far(player, b) - round(b, left.filter((o) => o !== b)));
 	return next ? [{ ...next, left: Infinity, must: true }] : [];

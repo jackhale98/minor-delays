@@ -2,7 +2,7 @@
 	"name": "Last Stop",
 	"tune": "mox-movebimur",
 	"pays": { "powers": 1, "also": [{ "find": "zone-ticket", "worth": 8 }, { "find": "zone-ticket", "worth": 8 }] },
-	"health": 140,
+	"health": 170,
 	"size": 26,
 	"drops": 0,
 	"rooted": true,
@@ -33,7 +33,7 @@
 					{
 						"ride": "boats",
 						"first": 1.2,
-						"every": 2.5,
+						"every": 2.9,
 						"turns": [
 							[{ "do": "sweep", "at": 0, "warns": 0.85, "deep": 38, "speed": 420, "long": 46, "returns": 0.7, "harms": 30 }],
 							[{ "do": "sweep", "at": 0, "warns": 0.85, "deep": 38, "speed": 420, "long": 46, "returns": 0.7, "harms": 30, "back": true }]
@@ -52,8 +52,8 @@
 				"runs": [
 					{
 						"ride": "boats",
-						"first": 1.0,
-						"every": 2.5,
+						"first": 0.5,
+						"every": 2.9,
 						"turns": [
 							[{ "do": "sweep", "at": 0, "warns": 0.85, "deep": 38, "speed": 480, "long": 46, "returns": 0.7, "harms": 30 }],
 							[{ "do": "sweep", "at": 0, "warns": 0.85, "deep": 38, "speed": 480, "long": 46, "returns": 0.7, "harms": 30, "back": true }]
@@ -61,7 +61,7 @@
 					},
 					{
 						"ride": "coaster",
-						"first": 2.4,
+						"first": 1.4,
 						"every": 2.7,
 						"turns": [
 							[{ "do": "sweep", "at": 0, "warns": 0.95, "deep": 24, "speed": 460, "long": 96, "down": 60, "harms": 60, "returns": 0.8 }],
@@ -81,8 +81,8 @@
 				"runs": [
 					{
 						"ride": "boats",
-						"first": 1.0,
-						"every": 2.5,
+						"first": 0.5,
+						"every": 2.9,
 						"turns": [
 							[{ "do": "sweep", "at": 0, "warns": 0.85, "deep": 38, "speed": 480, "long": 46, "returns": 0.7, "harms": 30 }],
 							[{ "do": "sweep", "at": 0, "warns": 0.85, "deep": 38, "speed": 480, "long": 46, "returns": 0.7, "harms": 30, "back": true }]
@@ -90,7 +90,7 @@
 					},
 					{
 						"ride": "coaster",
-						"first": 2.4,
+						"first": 1.4,
 						"every": 2.2,
 						"turns": [
 							[{ "do": "sweep", "at": 0, "warns": 0.95, "deep": 24, "speed": 460, "long": 96, "down": 60, "harms": 60, "returns": 0.8 }],
@@ -99,8 +99,8 @@
 					},
 					{
 						"ride": "wheel",
-						"first": 1.8,
-						"every": 2.15,
+						"first": 1.0,
+						"every": 2.1,
 						"turns": [
 							[
 								{ "do": "strike", "at": 0.0, "warns": 0.75, "reach": 28, "drops": "crawler", "most": 6 },

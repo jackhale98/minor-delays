@@ -106,7 +106,7 @@ const SHAPES = {
 	upgrades: fields<Upgrade>({ name: word, text: word, price, weapon: maybe(word), gives: each(more, Object.keys(GIFTS)), hidden: maybe(flag) }),
 	powers: fields<Power>({ name: word, voice: word, text: word, again: maybe(list(word)), max: more, gives: each(number, Object.keys(GIFTS)), needs: maybe(list(word)), riding: maybe(flag), hidden: maybe(flag) }),
 	tools: fields<Tool>({ name: word, text: word, gives: each(number, Object.keys(GIFTS)), thing: maybe(word), from: maybe(word), leaves: maybe(word), hidden: maybe(flag) }),
-	barriers: fields<Barrier>({ needs: list(word), says: word, fills: maybe(fields<NonNullable<Barrier['fills']>>({ thing: word, reach: more })), door: maybe(word) }),
+	barriers: fields<Barrier>({ needs: list(word), says: word, fills: maybe(fields<NonNullable<Barrier['fills']>>({ thing: word, reach: more })), door: maybe(word), climbs: maybe(fields<NonNullable<Barrier['climbs']>>({ high: more, takes: more, sound: word })) }),
 	beyond: fields<Beyond>({
 		recipe: maybe(fields<Recipe>({ seed: word, theme: word, dry: amount, path: more, spurs: amount, water: word, shortcut: word, locked: word })), door: word, box: maybe(list(amount, 4)), lights: maybe(flag), platform: maybe(list(fields<NonNullable<Beyond['platform']>[number]>({ kind: word, x: amount, y: amount }), 1)), boss: maybe(word), hidden: maybe(flag),
 		pays: maybe(fields<NonNullable<Beyond['pays']>>({ powers: amount, finds: amount, skips: amount })), name: maybe(word), goes: maybe(fields<NonNullable<Beyond['goes']>>({ in: word, out: word })), in: word, rooms: each(ways),

@@ -1,4 +1,4 @@
-import { doorway as wayOut, explore, gaps, hold } from './beyond.ts';
+import { climbing, doorway as wayOut, explore, gaps, hold } from './beyond.ts';
 import { rid, underway } from './boss.ts';
 import { hammer, settleDown, stands, upNow } from './builds.ts';
 import { bring, live, spits, swell, wave } from './growth.ts';
@@ -55,8 +55,9 @@ export function fix(run: Run, id: string): void { run.alerts = run.alerts.flatMa
 export function enter(content: FightContent, run: Run, room: string, station: string, more: Partial<Fight> = {}): Sim {
 	const r = content.rooms[room]!, ride = r.kind === 'car' || r.kind === 'tunnel', bus = r.kind === 'bus', { open, madeOf, wears, twists, does } = trackOf(run).places[station]!, quiet = more.calm || more.lights === 'on', alerts = LIT.includes(r.kind) || bus || quiet || (!ride && run.homes.includes(run.at.station)) ? [] : trouble(run, ride ? run.going : [run.at.station]).map((a) => content.shifts.alerts[a.kind]!);
 	const dark = quiet ? 0 : r.dark ?? (open ? 0.34 : 0.48);
+	// Trouble at the station doesn't put live patches in with a boss, which is enough by itself, or in a room that's only a way through.
 	const fight: Fight = {
-		room, kind: r.kind, lights: null, width: r.width, top: r.top, bottom: r.bottom, open, dark: Math.max(0, ...alerts.map((a) => a.dark ?? 0)) || (open && r.darkOpen !== undefined && !quiet ? r.darkOpen : dark), shorts: !quiet && !!(r.shorts || alerts.some((a) => a.shorts)),
+		room, kind: r.kind, lights: null, width: r.width, top: r.top, bottom: r.bottom, open, dark: Math.max(0, ...alerts.map((a) => a.dark ?? 0)) || (open && r.darkOpen !== undefined && !quiet ? r.darkOpen : dark), shorts: !quiet && !!(r.shorts || (!r.quiet && !r.lair && alerts.some((a) => a.shorts))),
 		time: 0, pause: 0, player: player(r.width / 2, (r.top + r.bottom) / 2), growth: [], coming: [], shots: [], spits: [], things: [], wires: [], hearts: [], bait: null,
 		sparks: [], nextSpark: 2, braking: 0, lurch: 0, load: 1, length: 0, left: 0, waited: 0, nextWave: 0, jolt: null, stopping: false, switched: false, roam: null, raising: null, back: null, exits: [], does: begin([...r.does ?? [], ...r.kind === 'car' ? does.filter((part) => fills(part, run.train?.load)).map((part) => changed(part, r)) : []], quiet, more.lights === 'on'), nests: 0, door: null, way: null, told: 0, boss: null, calm: false, asked: false, over: null, ending: 0, happened: [], since: [], pressed: { dash: false, special: false, bait: false }, wears, twists, ...more
 	};
@@ -114,7 +115,7 @@ export function step(s: Sim, input: Input): void {
 	for (const m of up) bring(s, m.kind, m.x, m.y, { stun: atDoorway(s, m) ? 0 : 0.25, ...(m.after !== undefined && { after: m.after }), ...(m.got && { got: m.got }) }, m.more);
 	if (fight.braking > 0 && !stuck(fight) && (fight.braking -= dt) <= 0) brake(s);
 	if (fight.lurch > 0) fight.lurch -= dt;
-	if (fight.over) fight.ending -= dt;
+	if (fight.over) { fight.ending -= dt; if (fight.climbs) Object.assign(fight.player, climbing(fight)); }
 	else ROOMS[fight.kind](s, input, dt);
 	if (!fight.over) walkThrough(s, input, dt);
 	if (!fight.over) parts(s, dt);

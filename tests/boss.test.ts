@@ -23,6 +23,7 @@ import type { Behavior, Beyond, Door, FightContent, Room, Way } from '../src/rul
 import { Shift } from '../src/rules/shift.ts';
 import { fromWater, inside, rim } from '../src/rules/surroundings.ts';
 import { Careful } from './careful.ts';
+import { arrive } from './parts/there.ts';
 import { did, f, run, start, stations, STILL, LINES, where } from './rules.ts';
 
 // As on the test page, where every boss there is can be woken.
@@ -447,6 +448,26 @@ describe('until it\'s in the game', () => {
 		expect(walls(on)).toBe(0);
 		expect(looms(on)).toMatchObject({ draw: KIND });
 	});
+});
+
+describe('trouble at the station', () => {
+	const LIVE = Object.keys(published.shifts.alerts).find((id) => published.shifts.alerts[id]!.shorts)!, all = Object.keys(published.beyond).filter((id) => bossOf(published, id)).flatMap((id) => { const place = published.beyond[id]!; return Object.keys({ ...place.rooms, ...place.turns?.rooms }).map((room) => [id, room] as const); });
+	const calm = ([id, room]: readonly [string, string]) => !!published.rooms[room]!.quiet || !!bossIn(published, id, room), into = (id: string, room: string, opened: string[] = []) => {
+		const s = arrive(id, published, { opened, alerts: [{ kind: LIVE, stations: [id] }] });
+		s.run.beyond ??= { place: id, seconds: 0, taken: [], rooms: {} };
+		goIn(s.content, s.run, room, Object.keys(published.beyond[id]!.rooms[room] ?? {})[0] as Way ?? 'right', f(s).player);
+		return s;
+	};
+	test.each(all.filter(calm))('at %s puts no live patches in %s, before or after', (id, room) => {
+		for (const opened of [[], [id, bossMark(id, bossOf(published, id)!)]]) {
+			const s = into(id, room, opened);
+			Object.assign(f(s), { growth: [], nextWave: 1e6 });
+			s.run.health = s.run.full = 9;
+			expect(f(s).shorts).toBe(false);
+			if (opened.length) { run(s, 70); expect(s.run.health).toBe(9); }
+		}
+	});
+	test.each(all.filter((one) => !calm(one)))('at %s still does in %s', (id, room) => expect(f(into(id, room)).shorts).toBe(true));
 });
 
 describe('a boss is its place\'s, and not its room\'s', () => {

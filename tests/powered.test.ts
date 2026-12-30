@@ -6,7 +6,7 @@ import { goIn } from '../src/rules/beyond.ts';
 import { awake, body, bossOf } from '../src/rules/boss.ts';
 import type { Behavior, FightContent, Way } from '../src/rules/content.ts';
 import { SPEED } from '../src/rules/fight.ts';
-import { hit } from '../src/rules/hits.ts';
+import { frozen, hit } from '../src/rules/hits.ts';
 import { fed, helps, switchAt } from '../src/rules/powered.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import type { Sim } from '../src/rules/state.ts';
@@ -101,6 +101,32 @@ describe('a switch', () => {
 		s.step(STILL);
 		expect(ride.pulled).toBeLessThan(now);
 	});
+	test('counts from when it\'s up, and while it\'s on its way to its next stage', () => {
+		for (const stage of [0, 1]) {
+			const s = up(), { boss } = f(s);
+			if (stage) body(f(s))!.health = FULL * IT.stages[stage]!.from; else Object.assign(boss!, { doing: 'rests', left: 1 });
+			s.step(STILL);
+			expect(boss!.doing).toBe(stage ? 'drinks' : 'rests');
+			stand(s, rides(s)[0]!.id);
+			for (let t = 0; t < 0.8; t += 1 / 60) { f(s).player.safe = 1; s.step(STILL); }
+			expect([boss!.doing, rides(s)[0]!.pulled > 0.6 / POWERED.needs]).toEqual([stage ? 'drinks' : 'rests', true]);
+		}
+	});
+	test('still goes over while everything\'s stopped, and nothing starts up again until it\'s over', () => {
+		const s = up(STAGES.at(-1)), p = f(s).player, freezes = Object.keys(fightContent.powers).find((id) => fightContent.powers[id]!.gives.freeze)!;
+		s.run.powers = { [freezes]: 1 };
+		run(s, 2.2);
+		s.run.health = 2;
+		p.safe = 0;
+		f(s).spits.push({ x: p.x, y: p.y, vx: 0, vy: 0, left: 1, by: 'eel' });
+		s.step(STILL);
+		expect([s.run.health, frozen(f(s))]).toEqual([1, true]);
+		const was = rides(s).map((r) => r.since);
+		for (const id of RIDES.slice(1)) stop(s, id);
+		expect([frozen(f(s)), rides(s).map((r) => [r.since, r.off])]).toEqual([true, was.map((since, i) => [since, rides(s)[i]!.id === RIDES[0] ? 0 : POWERED.stays])]);
+		stop(s, RIDES[0]!);
+		expect([f(s).boss!.doing, strike(s)]).toEqual(['slumps', 10]);
+	});
 	test('starts its ride again after a while, and the lights say how long that is', () => {
 		const s = up(1), [first] = rides(s) as [ReturnType<typeof rides>[0]];
 		stop(s, first.id);
@@ -135,6 +161,15 @@ describe('a switch', () => {
 });
 
 describe('its rides', () => {
+	test('come and go one at a time, so there\'s never a second boat out over the yard', () => {
+		for (const stage of STAGES) {
+			const s = up(stage), boats = IT.stages[stage]!.runs![0]!.ride;
+			let most = 0;
+			Object.assign(f(s).player, { x: width - 14, y: 172 });
+			for (let i = 0; i < 60 * 20; i++) { f(s).player.safe = 1; s.step(STILL); most = Math.max(most, f(s).boss!.marks.filter((m) => m.do === 'sweep' && m.by === boats && m.left <= 0).length); }
+			expect([stage, most]).toEqual([stage, 1]);
+		}
+	});
 	test('wait with everything else when it all stops', () => {
 		const s = up(STAGES.at(-1)), it = body(f(s))!;
 		run(s, 2);

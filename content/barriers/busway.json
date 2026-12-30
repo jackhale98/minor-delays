@@ -1,4 +1,5 @@
 {
   "needs": ["hook-and-line"],
-  "says": "Too high"
+  "says": "Too high",
+  "climbs": { "high": 48, "takes": 0.7, "sound": "line-swings" }
 }

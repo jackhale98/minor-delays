@@ -4,7 +4,7 @@ import { bring, spawn } from './growth.ts';
 import { aloft } from './habits.ts';
 import { apart, arc, clamp, frozen, hit, hurt, say } from './hits.ts';
 import { begin as within, departs, doors, goIn, hangs, isOut, lean, LEANS, looks, onward, peers, plan, pour, reaches } from './inside.ts';
-import { begin as powers, run as power, start as starts } from './powered.ts';
+import { begin as powers, pulls, run as power, start as starts } from './powered.ts';
 import { between, pick } from './random.ts';
 import type { Boss, Fight, Growth, Mark, Run, Sim } from './state.ts';
 import { fromWater, inWater, past, rim, shockAt, thing, WALL } from './surroundings.ts';
@@ -139,6 +139,7 @@ export function loom(s: Sim, ready: boolean, overhead: boolean, dt: number): boo
 	if (!body(fight)) { const { leaves } = its(s, boss); boss.marks = []; return !leaves || departs(s, boss, leaves, dt); }
 	if (overhead) feed(s, boss);
 	doors(boss, dt);
+	if (boss.power) pulls(s, boss, dt);
 	if (!frozen(fight)) for (const m of boss.marks) land(s, boss, m, dt);
 	boss.marks = boss.marks.filter((m) => (m.do === 'strike' ? m.left > -LIES : m.do === 'fire' ? m.left > -m.burns : m.left > 0 || crossing(fight, m)));
 	return false;

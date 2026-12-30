@@ -219,13 +219,23 @@ export function explore(s: Sim, input: Input, dt: number): void {
 		pushing = true;
 		if (door.to && passable(s, door)) {
 			fight.pushed = (fight.pushed ?? 0) + dt;
-			if (leaves(fight, true, dt) && (!grown(s, way) || fight.pushed >= GROWN.takes)) Object.assign(fight, { way, over: 'through', ending: 0 });
+			if (leaves(fight, true, dt) && (!grown(s, way) || fight.pushed >= GROWN.takes)) {
+				Object.assign(fight, { way, over: 'through', ending: 0 });
+				if (way === 'back' && b?.climbs) { const { high, takes, sound } = b.climbs; Object.assign(fight, { ending: takes, climbs: { x: p.x, y: p.y, toX: at.x, toY: fight.top - high, takes } }); say(s, { type: 'sound', sound, ...at }); }
+			}
 			return;
 		}
 		// Only what's in the way, and not every step of the way.
 		if (b && fight.told <= 0 && fight.turning === undefined && !(b.door && openable(s))) { fight.told = 2.5; say(s, { type: 'shut', barrier: door.by!, ...at }); }
 	}
 	if (!pushing) { leaves(fight, false, dt); delete fight.pushed; }
+}
+/** How much of the time up a line is the throw, and how much is gone before it pulls her. She holds it this far over her feet, so that's how far under the top of it she gets. */
+export const THROWS = { flies: 0.35, pulls: 0.5, holds: 17 };
+/** Where she is on the way up one: under it by the time it's caught, and then up, quicker as she goes. */
+export function climbing({ climbs, ending }: Fight): { x: number; y: number; vx: number; vy: number } {
+	const { x, y, toX, toY, takes } = climbs!, gone = 1 - Math.max(0, ending) / takes, up = clamp((gone - THROWS.pulls) / (1 - THROWS.pulls), 0, 1);
+	return { x: x + (toX - x) * clamp(gone / THROWS.pulls, 0, 1), y: y + (toY + THROWS.holds - y) * up * up, vx: 0, vy: 0 };
 }
 /** Walks over whatever's lying about, and it's hers. */
 function pickUp(s: Sim): void {

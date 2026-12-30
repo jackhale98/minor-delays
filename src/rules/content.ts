@@ -506,6 +506,8 @@ export interface Barrier {
 	fills?: { thing: string; reach: number };
 	/** A door, from things/. Once it's been opened it stays open. */
 	door?: string;
+	/** For one in a back wall: with the tools, she throws a line at something this `high` over the floor and goes up it, which takes `takes` seconds. */
+	climbs?: { high: number; takes: number; sound: string };
 }
 /** `to` is a room of the same place, and without it nobody has built what's there yet. With `barred`, it can't be opened from this side. */
 export interface Door { to?: string; by?: string; barred?: boolean; /** It's only there once whatever's at the end of this place is dead. */ won?: boolean }

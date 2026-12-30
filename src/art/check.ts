@@ -178,6 +178,8 @@ export function checkGrowth(art: Art, content: FightContent, places: Record<stri
 			const mirrors = art.places[theme!]!.mirrors, rides = RIDES.length * 2;
 			if (many('root') !== 2) say(`${where}: it needs a "root" note, a column and a row.`);
 			if (mirrors) for (const [name, n, what] of [['root', 2, 'a column and a row'], ['foot', 1, 'a row'], ['lamps', rides, 'a column and a row for each ride'], ['plugs', rides, 'a column and a row for each ride']] as const) if (many(name, mirrors) !== n) say(`art/places/${theme} [mirrors]: it needs a "${name}" note, ${what}.`);
+			const way = art.places[theme!]!.doorway;
+			if (way?.notes.arrow && many('arrow', way) !== 2) say(`art/places/${theme} [doorway]: its "arrow" note is a column and a row.`);
 			continue;
 		}
 		const arms = armsIn(drawing.notes);
