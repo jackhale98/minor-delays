@@ -145,6 +145,14 @@ describe('growth on the rail', () => {
 		expect(here.now.eats).toEqual([]);
 	});
 	test('leaves it if she comes right up', () => { const { s, here } = quiet(), [e] = grubs(s, 300); step(s); expect(here.now.eats).toHaveLength(1); place(s, e!.x + 14, e!.y + 10); step(s); expect(here.now.eats).toEqual([]); });
+	test('gets nothing from it while everything\'s held still, and the train still runs', () => {
+		const { s, here } = sent(), [e] = grubs(s, 300);
+		step(s);
+		f(s).froze = f(s).time + 20;
+		e!.stun = 20;
+		const all = run(s, 2.5);
+		expect([rang(all, part.sounds!.comes!), e!.fed, here.now.eats, e!.health <= 0]).toEqual([1, undefined, [], true]);
+	});
 	test('only so many go at once, and none of them on top of each other', () => {
 		const { s, here } = quiet();
 		grubs(s, ...Array.from({ length: 14 }, (_, i) => 120 + i * 24));
