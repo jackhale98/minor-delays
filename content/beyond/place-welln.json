@@ -3,5 +3,7 @@
   "goes": {"in": "Go up", "out": "Go down"},
   "lights": true,
   "in": "dump",
-  "rooms": {"dump": {}}
+  "rooms": {
+    "dump": {"back": {"by": "shop-door"}}
+  }
 }

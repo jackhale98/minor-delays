@@ -25,7 +25,7 @@ export interface Lobs { do: 'lobs'; who: string; every: number; winds: number; s
 export interface Thrower { id: number; left: number; sees: boolean; holds?: { look: number; left: number } & Spot }
 /** Where one will land, or what'll be in the way there. */
 export interface Spot extends At { on?: number }
-/** In the air: where it's from, where it's going, what's in the way there, how much longer it takes and how long it takes altogether. */
+/** In the air: where it's from, where it's going, what's in the way there, how much longer it takes and how long it takes altogether. It's less than nothing while it's in bits. */
 export interface Lobbed extends Spot { look: number; from: At; left: number; of: number }
 export interface Lobbing { all: Thrower[]; air: Lobbed[]; begun: boolean; /** Which of the room's own have gone, the longest gone first, and the one that's on its way back. */ gone: number[]; tips: { n: number; left: number } | null }
 export type Doing = Always<Lobs, Lobbing>;
@@ -41,6 +41,8 @@ const LEAST = 0.34;
 const VARIES = 0.8;
 /** How long it takes one that's just seen her to let anything out. */
 const LOOKS = 0.6;
+/** How long there's anything to see of one once it's landed. */
+export const BITS = 0.4;
 /** How long growth that gets one is down for. */
 const STUN = 0.8;
 /** How much room she takes up, and how far from her the next one's tipped. */
@@ -51,7 +53,7 @@ const STANDS = { from: 40, to: 150, each: 12, room: 5, about: 26, edge: 10 }, OF
 type Own = Room['things'][number];
 /** Which of the room's own things wear out. */
 export const piles = (c: FightContent, r: Room): Own[] => r.things.filter((t) => { const it = c.things[t.thing ?? '']; return !!t.box && !!it?.health && !!it.stops?.includes('shots'); });
-const own = (s: Sim): Own[] => piles(s.content, s.content.rooms[s.fight.room]!);
+export const own = (s: Sim): Own[] => piles(s.content, s.content.rooms[s.fight.room]!);
 const up = ({ fight }: Sim, o: Own): boolean => fight.things.some((t) => t.kind === o.thing && t.x === o.x && t.y === o.y && t.health! > 0);
 
 export function wrong(c: FightContent, { who, tips, first, winds, reach, speed, sees }: Lobs, r: Room | null): string[] {
@@ -104,8 +106,8 @@ export function step(s: Sim, { part, now }: Doing, dt: number): void {
 			noise(s, part.sounds?.comes, e);
 		} else if (at.sees && !fight.calm && (at.left -= dt) <= 0) { at.holds = { look: Math.floor(random(run) * 1000), left: part.winds, ...goes(s, e) }; noise(s, part.sounds?.warns, e); }
 	}
-	for (const o of now.air) if ((o.left -= dt) <= 0) lands(s, part, o);
-	now.air = now.air.filter(({ left }) => left > 0);
+	for (const o of now.air) { const was = o.left; o.left -= dt; if (was > 0 && o.left <= 0) lands(s, part, o); }
+	now.air = now.air.filter(({ left }) => left > -BITS);
 	tips(s, part, now, dt);
 }
 
@@ -146,7 +148,7 @@ const near = ({ box }: Own, at: At, by: number): boolean => { const [left, top, 
 
 /** What's on its way there, whoever it was for. */
 const falls = (s: Sim, { part, now }: Doing, spot: At): number[] => [
-	...now.air.filter((o) => apart(spot, o) < part.reach + HER + 2 && !s.fight.things.some((t) => t.id === o.on)).map(({ left }) => left),
+	...now.air.filter((o) => o.left > 0 && apart(spot, o) < part.reach + HER + 2 && !s.fight.things.some((t) => t.id === o.on)).map(({ left }) => left),
 	...(now.tips && near(own(s)[now.tips.n]!, spot, HER + 3) ? [now.tips.left] : [])
 ];
 /** Anywhere one that's holding something can see is somewhere it could land. */
