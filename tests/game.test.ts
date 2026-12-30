@@ -892,8 +892,8 @@ describe('beyond a station', () => {
 		await wait(100);
 		expect([game.screen, shown().train, game.board[0]!.trip]).toEqual(['got', null, trip]);
 		game.resume();
-		await until(() => !!shown().train?.open, 40);
-		expect(game.board[0]).toMatchObject({ trip, here: true });
+		// There can be one in the other way before it.
+		await until(() => !!game.board.find((r) => r.trip === trip)?.here, 40);
 	});
 	test('below a station, it\'s as far off after she\'s held it up as it was before', async () => {
 		const game = await beside(undefined, 'below one'), seconds = () => (/^\d+ sec$/.test(game.board[0]?.when ?? '') ? parseInt(game.board[0]!.when) : NaN);
