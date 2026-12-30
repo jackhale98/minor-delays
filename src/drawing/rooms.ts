@@ -264,13 +264,13 @@ export class Passing {
 	}
 	/** `gone` is how far the train has come. In the open there's sky all the way up, and `wall` is the row the floor starts at. `beside` is a train on the next track. */
 	draw(g: Canvas, columns: number, gone: number, { wall = SILL, open = false, time = 0, beside = null as number | null } = {}): void {
-		const { hour, windows } = this, top = open ? -SILL : 19;
+		const { hour, windows } = this, high = wall - SILL, top = open ? -SILL : high > 0 ? -high : 19;
 		g.save();
 		g.beginPath();
 		g.rect(0, top, columns, wall - top);
 		g.clip();
 		g.translate(0, wall - SILL);
-		if (hour && open) { const sky = this.#piece([hour.sky], hour.lit, hour.tone); for (let x = 0; x < columns; x += sky.width) g.drawImage(sky, 0, 0, sky.width, 1, x, -2 * SILL, sky.width, hour.row + 2 * SILL); }
+		if (hour && top <= 0) { const sky = this.#piece([hour.sky], hour.lit, hour.tone); for (let x = 0; x < columns; x += sky.width) g.drawImage(sky, 0, 0, sky.width, 1, x, -2 * SILL, sky.width, hour.row + 2 * SILL); }
 		if (hour) this.#sky(g, columns, hour, hour.row);
 		for (const { strips, row, speed, apart = 0, drifts = 0 } of this.#layers) {
 			const all = typeof strips === 'string' ? (windows.beside[this.station] ?? Object.values(windows.beside)[0]!)[strips] : strips, images = all.map((names) => this.#piece(names, hour ? hour.day : true)), wide = images[0]!.width + apart, off = Math.round(gone * speed + time * drifts);

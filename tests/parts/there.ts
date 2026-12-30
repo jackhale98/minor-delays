@@ -19,7 +19,7 @@ export const clear = (s: Shift): Shift => { Object.assign(f(s), { growth: [], co
 export function goOn(s: Shift): Shift { if (!f(s).nests) { clear(s); const { x, y } = s.content.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!; place(s, x, y + 16); s.goDown(); } return s; }
 /** Off a train at a dark station, and up or along to where its nests are, if that's somewhere else. */
 export function arrive(station: string, content: FightContent = ALL, from: Partial<Parameters<typeof start>[1]> = {}): Shift {
-	const s = start(RIVET, { home: stations[0]!, lit: [stations[0]!], seed: 3, ...from }, content);
+	const home = stations.find((id) => id !== station)!, s = start(RIVET, { home, lit: [home], seed: 3, ...from }, content);
 	getOffAt(s, station);
 	return goOn(s);
 }
