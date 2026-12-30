@@ -11,7 +11,7 @@ A room is cheap: a file of 15 to 60 lines that says what stands where. What goes
 | Written for | Where it is | What it can do |
 | --- | --- | --- |
 | Things in a room | `src/rules/surroundings.ts` | Water, panels, wires, whatever breaks, rolls, flashes or feeds growth |
-| Parts | A file each in `src/rules/parts/` | `doors`, `passes`, which every Orange car has, the station fights' `circles`, `carries`, `laps`, `floods` and `opens`, and `calls`, `sits` and `queues`, which came with the Orange Line's own cars. A Green Line try adds `curves`, on `claude/green-curve` |
+| Parts | A file each in `src/rules/parts/` | `doors`, `passes`, which every Orange car has, the station fights' `circles`, `carries`, `laps`, `floods`, `opens`, `locks` and `switches`, and `calls`, `sits` and `queues`, which came with the Orange Line's own cars. A Green Line try adds `curves`, on `claude/green-curve` |
 | Wood Island | `hides` and `live`, in `content/things/` | Grass that growth sleeps in, and water with current in it for good |
 | Bosses | `src/rules/boss.ts` | `strike`, `sweep`, `fire`, `surge`, `shorts` |
 
@@ -23,7 +23,7 @@ Nothing. The game plays the same after each step as before it. What the owner sh
 
 ## The parts
 
-The 30 station ideas for the Blue and Orange lines come down to nine.
+The 30 station ideas for the Blue and Orange lines come down to these.
 
 | Part | Such as | Stations that want it | So far |
 | --- | --- | --- | --- |
@@ -36,6 +36,7 @@ The 30 station ideas for the Blue and Orange lines come down to nine.
 | **Hides** what's in it | Long grass, heaps, the half with no lights | Wood Island, Wellington, Tufts Medical Center | `hides` |
 | **Draws growth** | A battery, a banquet | Orient Heights, Malden Center | Bait, Orange's screens, `sits`, `queues` |
 | **Opens in the floor,** and something on the wall says which is next | Plates with a light bulb over each | Maverick | `opens` |
+| **One half or the other,** and she can change which | Power from a third rail, or from a wire | Airport's switch room | `switches` |
 | **Reacts when it's hit** | Fish tanks, pushcarts, a piano | Aquarium, Orient Heights, Wellington, Haymarket, Massachusetts Avenue | Breaking, rolling, scattering, flashing |
 
 Green Street's paintings are growth that's asleep, and Jackson Square is an empty room. Neither needs a part. We thought Maverick didn't either, but its plates, the order they go in and the bulbs that show it all have to agree, so they're one part.
@@ -72,6 +73,8 @@ So a walkway is a box that always pushes. The tide is a box that pushes and soak
 ```
 
 **`locks` can happen twice.** Its doors shut when the nests are gone. With a `rush` they're thrown open again once she takes the tool that's in the room, and the place's `pays` is for getting through that. Such a room needs a `tool` spot, and an `unbar` one at a door for anyone who went down first.
+
+**`switches` splits a room in two.** `at` is where, and there's a switch on the wall there. The half that has the power shocks everything on its floor, and gives the nests there their health back. `halves` says where each one's power comes from: rubber boots are good against what comes up out of the floor, and not what comes down from above. It has to ring for long enough that she can walk out from the far end, and the checks say so if it doesn't.
 
 **A car can have the line's parts its own way.** Its `changes` say what's different, by the part. This is what's said at the movies' doors:
 

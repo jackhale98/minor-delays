@@ -227,14 +227,16 @@ describe('beyond a station', () => {
 		}
 		expect(kept.get(REAL)).toBe(before);
 	});
-	test('and its places start dark, or lit with the tool still to pick up, and never touch her own save', async () => {
+	test('and its places start dark, lit, or lit with the tool still to pick up, and never touch her own save', async () => {
 		trying();
 		const game = await open(NOON), before = kept.get(REAL);
 		expect(game.visits.length).toBeGreaterThan(0);
 		for (const place of game.visits) {
 			game.drop(place);
-			const run = peek(game), fight = run.fight!, [tool] = Object.entries(fightContent.tools).find(([, { from }]) => from === place.at)!;
+			const run = peek(game), fight = run.fight!, [tool] = Object.entries(fightContent.tools).find(([, { from }]) => from === place.at) ?? [''];
 			expect(run).toMatchObject({ at: { station: place.at }, health: run.full });
+			// Lit, it's to try something she needs a tool for.
+			if (place.as === 'lit') { expect([fight.kind, run.tools]).toEqual(['stop', game.gifts]); continue; }
 			expect(run.tools).not.toContain(tool);
 			expect([fight.lights, fight.kind]).toEqual(place.as === 'tool' ? ['on', 'beyond'] : [null, 'station']);
 			if (place.as === 'tool') expect(fight.things.map((t) => t.kind)).toContain(fightContent.tools[tool]!.thing);

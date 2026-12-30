@@ -51,7 +51,7 @@ import type { OnMap } from '../map/paint.ts';
 
 export type Screen = 'notice' | 'map' | 'weapons' | 'machine' | 'camp' | 'read' | 'books' | 'lit' | 'skip' | 'play' | 'got' | 'paused' | 'choose' | 'fork' | 'walk' | 'end' | 'version' | 'trial' | 'rooms' | 'switchboard' | 'bus' | 'anew';
 /** What the button by something on a lit platform says. */
-const USES = { map: 'Map', weapons: 'Workbench', machine: 'Fare machine', lights: 'Lights off', camp: 'Camp', read: 'Read', books: 'Books', take: 'Take home', tool: 'Pick up', down: 'Go down', up: 'Go up', open: 'Open', build: 'Build', fix: 'Clear it', bus: 'Go upstairs', lock: 'Lock it', unbar: 'Take the bar off' } as const;
+const USES = { map: 'Map', weapons: 'Workbench', machine: 'Fare machine', lights: 'Lights off', camp: 'Camp', read: 'Read', books: 'Books', take: 'Take home', tool: 'Pick up', down: 'Go down', up: 'Go up', open: 'Open', build: 'Build', fix: 'Clear it', bus: 'Go upstairs', lock: 'Lock it', throw: 'Throw it', unbar: 'Take the bar off' } as const;
 /** Whether the address has ?test on it. */
 export const testing = (): boolean => typeof location !== 'undefined' && new URLSearchParams(location.search).has('test');
 export interface BoardLine { trip: string; to: string; when: string; load: string; /** What it's carrying. */ cargo: string; /** The number on the front, once it's in, if she's looked after it at the switchboard. */ number?: string; here: boolean; /** Which way it leaves on the screen, and on the strip. If it's to the right, it's at the bottom edge, and otherwise at the top. */ right: boolean; /** Whether it's going toward home. */ homeward: boolean }
@@ -643,7 +643,7 @@ export class Game extends Made {
 	/** For testing: one of the places to try, with the tools from the stations on the way there. */
 	readonly visits = (this.world.visits ?? []).filter(({ at }) => this.#stations.includes(at));
 	drop({ at, as }: Visit): void {
-		const all = this.#stations, far = (id: string) => Math.abs(all.indexOf(id) - all.indexOf(this.home)), tools = this.gifts.filter((id) => far(this.content.tools[id]!.from!) < far(at));
+		const all = this.#stations, far = (id: string) => Math.abs(all.indexOf(id) - all.indexOf(this.home)), tools = this.gifts.filter((id) => as === 'lit' || far(this.content.tools[id]!.from!) < far(at));
 		this.visit(at, tools, false, 0, as === 'dark');
 		if (as === 'tool') { toTool(this.#shift!, this.#ridden(at)); this.#entered(); this.#camp(); }
 	}
@@ -1450,6 +1450,7 @@ export class Game extends Made {
 		if (does === 'bus') { this.#reroute(); return this.buses.length ? this.#stop('bus') : undefined; }
 		if (does === 'fix') { this.#shift!.fix(); this.#sounds.play('choose'); return this.#entered(); }
 		if (does === 'lock') { this.#shift!.lock(); return this.#look(); }
+		if (does === 'throw') { this.#shift!.throw(); return this.#look(); }
 		if (does === 'unbar') { this.#shift!.unbar(); return this.#look(); }
 		if (does === 'open') { if (passage) this.unlock(passage); else { this.#shift!.open(); this.#camp(); } return this.#look(); }
 		if (does === 'down' || does === 'up') { this.#climbed = does === 'up' && !this.#relit; this.#relit = false; this.#overhead = null; this.#rowsAt = 0; if (does === 'down') this.#shift!.goDown(); else this.#shift!.goUp(); this.#sounds.play('choose'); return this.#entered(); }

@@ -69,6 +69,7 @@ export class Effects {
 			case 'break': this.#burst(h.x, h.y - 5, palette.C!, 16, 90); this.shake = Math.max(this.shake, 3); break;
 			case 'wither': this.#burst(h.x, h.y - 24, palette.p!, 26, 90); this.#burst(h.x, h.y - 8, palette.d!, 16, 60); this.shake = Math.max(this.shake, 5); break;
 			case 'wire': this.#burst(h.x, h.y, shock, 14, 100); break;
+			case 'switch': this.#burst(h.x, h.y - 26, shock, 10, 80); this.shake = Math.max(this.shake, 2); break;
 			case 'splash': this.#ring(h.x, h.y, h.size, palette.T!, 0.35); break;
 			case 'current': for (let i = 0; i < 5; i++) { const a = Math.random() * 6.3, b = a + 2 + Math.random() * 2; this.#arc(h.x + Math.cos(a) * h.size * 0.9, h.y + Math.sin(a) * h.size * 0.45, h.x + Math.cos(b) * h.size * 0.9, h.y + Math.sin(b) * h.size * 0.45); } break;
 			case 'hurt': this.#burst(h.x, h.y - 8, palette.y!, 12, 90); this.shake = 6; break;
