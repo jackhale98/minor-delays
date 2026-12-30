@@ -50,7 +50,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 
 | What | Where to try it | What they're asked |
 | --- | --- | --- |
-| The fight for the Orange Line's platform at State | [The branch](https://claude-orange-boss-fight-minor-delays.fonur.workers.dev/play/?test). The button marked Orange Line boss (rough) | Is it exciting, and is it fair? |
+| The fight for the Orange Line's platform at State | [The branch](https://claude-orange-boss-fight-minor-delays.fonur.workers.dev/play/?test). The button marked Orange Line boss (rough) | The owner played it and beat it on the first try, so it's now shorter and harder. Does it take a try or two? |
 | Fights at Government Center, Airport and Suffolk Downs, in rooms of their own | [The branch](https://claude-station-fights-minor-delays.fonur.workers.dev/play/?test). The buttons marked (rough) | Do they make sense there, and are they fun? |
 | The shuttle bus's outside and the stairs up to it | [The branch](https://claude-shuttle-bus-minor-delays.fonur.workers.dev/play/?test) | Can the drawings go in? |
 

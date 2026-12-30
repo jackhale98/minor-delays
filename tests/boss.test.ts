@@ -16,6 +16,7 @@ import type { Where } from '../src/drawing/rooms.ts';
 import { armsOf, type Arm } from '../src/art/arms.ts';
 import type { Notes } from '../src/art/grids.ts';
 import { type Pose, reach, STILL as AT_REST } from '../src/drawing/arms.ts';
+import { beside, FACE } from '../src/drawing/aboard.ts';
 import { armFor, type Blow, under } from '../src/drawing/boss.ts';
 import { toEnd } from '../src/play/trial.ts';
 import type { Behavior, Beyond, Door, FightContent, Room, Way } from '../src/rules/content.ts';
@@ -540,6 +541,26 @@ describe.each(Object.entries(HELD))('the one in %s', (room) => {
 			expect([stage, n, x, best > 1.6]).toEqual([stage, n, x, true]);
 		}
 	});
+	test('nothing it marks is on the floor for less than anybody can act on, and where there are more of them at once there\'s time to walk clear of them all', () => {
+		const { width, top, bottom, lair } = fightContent.rooms[room]!, reacts = 0.35;
+		for (const { stage, n, turn } of all) for (const x of leans(turn)!.wide ? [lair!.x] : outOf(inside, { width })) {
+			const way = x < width / 2 ? 1 : -1, marks = turn.flatMap((part) => (part.do === 'strike' || part.do === 'sweep' ? [part] : []));
+			for (const m of marks) expect(m.warns, `${stage} ${n}`).toBeGreaterThanOrEqual(0.9);
+			const hits = (m: (typeof marks)[number], at: { x: number; y: number }) => (m.do === 'sweep' ? Math.abs(at.y - top - m.down!) < m.deep / 2 + 1 : !!m.on && Math.hypot(at.x - (x + m.on[0] * way), (at.y - top - m.on[1]) / FLAT) < m.reach + 1);
+			const floor = Array.from({ length: Math.ceil((width - 20) / 6) }, (_, i) => Array.from({ length: Math.ceil((bottom - top - 5) / 6) }, (_, j) => ({ x: 10 + i * 6, y: top + 4 + j * 6 }))).flat();
+			for (const m of marks) {
+				const lands = m.at + m.warns, same = marks.filter((o) => Math.abs(o.at + o.warns - lands) < 0.3), clear = floor.filter((at) => !same.some((o) => hits(o, at)));
+				for (const at of floor) if (hits(m, at)) expect(Math.min(...clear.map((to) => walk(at, to))) + reacts, `${stage} ${n} ${m.at} ${at.x} ${at.y}`).toBeLessThan(m.warns);
+			}
+		}
+	});
+	test('its arms go round its face and in under its chin, so there\'s always something to shoot at', () => {
+		const { width, lair } = fightContent.rooms[room]!;
+		for (const { turn } of all) for (const x of leans(turn)!.wide ? [lair!.x] : outOf(inside, { width })) for (const from of inside.doors) if (leans(turn)!.wide || from !== x) for (const to of [x - 60, x - 20, x, x + 20, x + 60, x + 120]) {
+			const wide = leans(turn)!.wide ?? 0, { half } = wide ? FACE.whole : FACE.lean, down = beside({ x, wide }, to, from) ?? to;
+			expect(Math.abs(down - x)).toBeGreaterThan(half + 8);
+		}
+	});
 	test('she gets to choose a power after each stage but the last, and it goes on from where it was', () => {
 		const s = facing(), chose: number[] = [];
 		for (const stage of stages.slice(1)) {
@@ -577,7 +598,7 @@ describe.each(Object.entries(HELD))('the one in %s', (room) => {
 	test.each(Object.keys(fightContent.weapons).flatMap((w) => ['nothing', 'everything'].map((owns) => [w, owns] as const)))('it can be beaten with %s and %s from the workbench, and not in a moment', (weapon, owns) => {
 		const won = [1, 2, 3, 4].map((seed) => bout(room, seed, weapon, owns, new Bot(seed, 1))).find((b) => b.won);
 		expect(won).toBeDefined();
-		expect(won!.seconds).toBeGreaterThan(70);
+		expect(won!.seconds).toBeGreaterThan(55);
 	}, 90_000);
 	test.each<[string, (it: typeof IT, room: Room, c: FightContent) => void, string]>([
 		['a turn it never leans out in', (it) => { it.stages[0]!.turns[0]!.shift(); }, 'never leans out'],

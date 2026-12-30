@@ -23,9 +23,16 @@ const AT = { lean: { x: -88, y: 12, depth: 96 }, whole: { x: -166, y: -10, depth
 /** A leaf of a door, inside its frame, and the strip of lamp over it. */
 const LEAF = { in: 2, top: 16, wide: 15, tall: 41 }, LAMP = { half: 5, top: 13, tall: 2 };
 /** Its arms: how thick, how high it holds a hand it's about to bring down, how long before it lands that starts, and how long it lies there. */
-const ARMS = { thick: 21, thin: 17, high: 12, falls: 0.15, lies: 0.32, pulls: 0.45 };
+const ARMS = { thick: 21, thin: 17, high: 12, falls: 0.15, lies: 0.24, pulls: 0.36 };
 /** Its hand: where the wrist is, and how far below what it hits its longest claw comes. */
 const HAND = { x: 35, claws: 13 };
+/** Its face, from the middle: how far it goes to each side, and how far down the floor its chin is. That's where she has to shoot, so an arm that's after something under it goes down beside it, this far out, and in under its chin. */
+export const FACE = { lean: { half: 36, chin: 94 }, whole: { half: 68, chin: 104 }, beside: 17 };
+/** How far along the room an arm from this door goes down, if what it's after is under its face, which is here. Otherwise it's straight down. */
+export function beside({ x: middle, wide }: { x: number; wide: number }, x: number, from: number): number | null {
+	const { half } = wide ? FACE.whole : FACE.lean;
+	return Math.abs(x - middle) < half + ARMS.thick / 2 ? middle + (Math.sign(from - middle) || Math.sign(x - middle) || 1) * (half + FACE.beside) : null;
+}
 /** Once it's dead: how long it only shudders for, as a share of all that, how far up it's gone by the end, and how long before each window's empty, one after another. */
 const ENDS = { shudders: 0.3, up: 170, first: 0.5, each: 0.16 };
 /** Seconds: a door sliding, what's left of it being dragged off once it's dead, a car's lights coming on after the one before, and how long they flicker. */
@@ -191,11 +198,13 @@ export class Aboard {
 	}
 	/** An arm out of a door, up, over and down. It holds its hand over the mark, brings it down, and takes it back. */
 	#strikes({ after }: Job, m: Extract<Mark, { do: 'strike' }>): void {
-		const from = m.from ?? m.x, rises = clamp((m.of - m.left) / 0.45, 0, 1), falls = m.left < ARMS.falls ? (1 - Math.max(0, m.left) / ARMS.falls) ** 2 : 0, back = clamp((after - ARMS.lies) / ARMS.pulls, 0, 1), out = rises * (1 - back), image = this.#piece('hand-wide');
-		const low = m.y + HAND.claws - image.height, hand = { x: mix(from, m.x, Math.min(1, out * 1.3)), y: mix(mix(34, ARMS.high - image.height * 0.55, out), low, falls * (1 - back)) + (falls || this.calm ? 0 : Math.round(Math.random() * 2 - 1) * (m.left < 0.4 ? 1 : 0)) }, way = Math.sign(hand.x - from) || 1, top = -34 * out + 8;
+		const from = m.from ?? m.x, rises = clamp((m.of - m.left) / 0.45, 0, 1), falls = m.left < ARMS.falls ? (1 - Math.max(0, m.left) / ARMS.falls) ** 2 : 0, back = clamp((after - ARMS.lies) / ARMS.pulls, 0, 1), out = rises * (1 - back), down = falls * (1 - back), image = this.#piece('hand-wide');
 		if (out < 0.05) return;
-		const start = { x: from, y: 46 }, crest = { x: mix(from, hand.x, 0.5), y: top };
-		this.#stroke(walk([[start, { x: from + way * 4, y: 14 }, { x: mix(from, hand.x, 0.12), y: top }, crest], [crest, { x: mix(from, hand.x, 0.86), y: top }, { x: hand.x, y: mix(top, hand.y, 0.4) }, { x: hand.x, y: hand.y + 6 }]]), ARMS.thick, ARMS.thin);
+		const past = this.#last && this.#far && !this.#gone ? beside(this.#last, m.x, from) : null, chin = this.#last?.wide ? FACE.whole.chin : FACE.lean.chin, over = past ?? m.x, held = past === null ? ARMS.high - image.height * 0.55 : chin - image.height - 8, shakes = falls || this.calm ? 0 : Math.round(Math.random() * 2 - 1) * (m.left < 0.4 ? 1 : 0);
+		const hand = { x: mix(mix(from, over, Math.min(1, out * 1.3)), m.x, down), y: mix(mix(34, held, out), m.y + HAND.claws - image.height, past === null ? down : Math.sqrt(down)) + shakes }, side = mix(from, over, Math.min(1, out * 1.3)), way = Math.sign(side - from) || 1, top = -34 * out + 8;
+		const start = { x: from, y: 46 }, crest = { x: mix(from, side, 0.5), y: top }, wrist = { x: hand.x, y: hand.y + 6 };
+		const bends = past === null ? [] : [{ x: side, y: Math.min(chin - 20, wrist.y - 10) }], to = bends[0] ?? wrist;
+		this.#stroke(walk([[start, { x: from + way * 4, y: 14 }, { x: mix(from, side, 0.12), y: top }, crest], [crest, { x: mix(from, side, 0.86), y: top }, { x: side, y: mix(top, to.y, 0.4) }, to], ...bends.map((b): [Spot, Spot, Spot, Spot] => [b, { x: b.x, y: mix(b.y, wrist.y, 0.8) }, { x: mix(b.x, wrist.x, 0.4), y: wrist.y }, wrist])]), ARMS.thick, ARMS.thin);
 		this.#print();
 		this.g.drawImage(image, Math.round(hand.x) - HAND.x, Math.round(hand.y));
 	}
