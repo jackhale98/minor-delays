@@ -113,14 +113,14 @@ export class Hose {
 		}
 		for (const d of this.#drops) block(g, d.white ? '#ffffff' : palette.T!, d.x, d.y - d.up, d.big ? 2 : 1, d.big ? 2 : 1);
 	}
-	/** The jet: foam down both sides and a white core, wider the farther it gets, and a lot of it where it lands. */
+	/** The jet: foam down both sides and a white core, wider the farther it gets, and a lot of it where it lands. Each step's 2 long, or one that's nearly straight up and down has gaps in it. */
 	#stream({ from, to }: { from: At; to: At }, time: number): void {
 		const { g, palette } = this, end = { x: to.x, y: to.y - JET.lands }, dx = end.x - from.x, dy = end.y - from.y, long = Math.max(1, Math.hypot(dx, dy)), nx = -dy / long, ny = dx / long, now = this.calm ? 0 : time;
 		for (const [color, less] of [[palette.t!, -1], [palette.T!, 0.6], ['#ffffff', 2.2]] as const) for (let at = 0; at < long; at++) {
 			const far = at / long, sag = Math.sin(far * Math.PI) * -4, sways = Math.sin(at * 0.09 - now * 34) * far * 1.6, ruffles = Math.sin(at * 0.7 - now * RUNS * 0.4) * 0.8 + Math.sin(at * 0.31 - now * 61) * 0.8, half = (JET.near + JET.far * far) / 2 - less + (less < 1 ? ruffles : 0);
 			if (half <= 0.2) continue;
 			const x = from.x + dx * far + nx * sways, y = from.y + dy * far + ny * sways + sag, h = Math.max(1, Math.round(half * 2));
-			block(g, color, x - (Math.abs(ny) < 0.5 ? h / 2 : 0), y - (Math.abs(ny) < 0.5 ? 0 : h / 2), Math.abs(ny) < 0.5 ? h : 1, Math.abs(ny) < 0.5 ? 1 : h);
+			block(g, color, x - (Math.abs(ny) < 0.5 ? h / 2 : 0), y - (Math.abs(ny) < 0.5 ? 0 : h / 2), Math.abs(ny) < 0.5 ? h : 2, Math.abs(ny) < 0.5 ? 2 : h);
 		}
 		// Gaps going by in the core, or it looks like a pole.
 		for (let at = (now * RUNS) % 17; at < long; at += 17) { const far = at / long; block(g, palette.T!, from.x + dx * far, from.y + dy * far - Math.sin(far * Math.PI) * 4, 3, 1); }

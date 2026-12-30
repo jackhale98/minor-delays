@@ -21,7 +21,7 @@ Four things make it this game and not another one:
 
 ## Where it is now
 
-December 29, 2026. The site opens on the front page, and Play starts the real game. The feel test is still up at `feel-test/`, to compare with.
+December 30, 2026. The site opens on the front page, and Play starts the real game. The feel test is still up at `feel-test/`, to compare with.
 
 **You can play this:**
 
@@ -41,7 +41,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - Two places to explore. One is eight rooms under Aquarium. Rubber boots get you through the deep water. The fire hose is in a cabinet in the pump room, and the first boss, Standing Water, is at the end.
 - The other is five rooms of the lost park at Wood Island, down the stairs at the end of the platform once it's lit. The boots are in the groundskeeper's shed. Once they're on, the only way out is through live water and past two nests.
 
-**This is in the game, behind the padlocked gate by the tent:** the Orange Line. The crew key from Orient Heights opens it. Its room at home and the boss that has it, all 20 stations on live trains, its shuttle buses, and the map and switchboard for it. Eight kinds of its cars have turned into somewhere: a train set, the movies, a supermarket, a waiting room, an office, a department store, a pinball table and a game show. Three stops have fights of their own: the pushcarts up at the market at Haymarket, an old coach being hauled across Causeway Street at North Station, and what comes off the highway at Community College. The owner hasn't played any of those yet. Until she has the key, nothing in the game says the line can be ridden. The test map goes straight there. The owner has said yes to the boss, the room, the map and the stations, which share a plain set for now. What each stop will do is [in this plan](#what-youd-recognize-at-each-orange-line-station).
+**This is in the game, behind the padlocked gate by the tent:** the Orange Line. The crew key from Orient Heights opens it. Its room at home and the boss that has it, all 20 stations on live trains, its shuttle buses, and the map and switchboard for it. Eight kinds of its cars have turned into somewhere: a train set, the movies, a supermarket, a waiting room, an office, a department store, a pinball table and a game show. Four stops have fights of their own: the pushcarts up at the market at Haymarket, an old coach being hauled across Causeway Street at North Station, what comes off the highway at Community College, and the test train at Sullivan Square. The owner hasn't played any of those yet. Until she has the key, nothing in the game says the line can be ridden. The test map goes straight there. The owner has said yes to the boss, the room, the map and the stations, which share a plain set for now. What each stop will do is [in this plan](#what-youd-recognize-at-each-orange-line-station).
 
 **This is made, and isn't in the game yet:**
 
@@ -50,7 +50,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 
 **Next:** [Work under way](WORK.md) has the sections in order, and who's on what.
 
-**Not started:** the other bosses, survivors with something to say, places under the other stations, and sync.
+**Not started:** the other lines' bosses, survivors with something to say, places under the other stations, and sync.
 
 ## Real trains
 
@@ -592,7 +592,7 @@ State is home, and its fight is the first night. Its passage leads to the Orange
 
 ### What you'd recognize at each Orange Line station
 
-The owner likes these. Haymarket, North Station and Community College are built, and the rest aren't. Each fact was read on the page it links to.
+The owner likes these. Haymarket, North Station, Community College and Sullivan Square are built, and the rest aren't. Each fact was read on the page it links to.
 
 The Blue Line's rule holds here too: a fight has to make sense where it is. About half of these do on the platform. The rest move to where you'd find such a thing, and the owner agreed:
 
@@ -614,7 +614,7 @@ The Blue Line's rule holds here too: a fight has to make sense where it is. Abou
 | Malden Center | [The old depot was sold for $1,000 in 1958 and became a banquet hall](https://en.wikipedia.org/wiki/Malden_Center_station) | A banquet’s laid down the middle of the hall. Growth can’t walk past it, so it’s one long line of bait. | Eight banquet chairs |
 | Wellington | [Built on the 40-acre site of the old Wellington Dump](https://en.wikipedia.org/wiki/Wellington_station_(MBTA)) | Heaps to hide behind. Shoot one apart and there’s something in it, sometimes growth. | A floor lamp |
 | Assembly | [A Ford plant stood where Assembly Square is now](https://en.wikipedia.org/wiki/Assembly_station) | The assembly line’s running. Growth comes down it in pieces and gets put together at the far end, if you let it. | A car radio, with music on it |
-| Sullivan Square | [The third track here is kept only for testing and maintenance](https://en.wikipedia.org/wiki/Sullivan_Square_station) | They’re still testing. A train goes through flat out and shakes the whole platform. | The crash test dummy who was on it |
+| Sullivan Square | [The third track here is kept only for testing and maintenance](https://en.wikipedia.org/wiki/Sullivan_Square_station) | They’re still testing. A train goes through flat out and shakes the whole platform. Growth goes to its live rail before it comes for you, and leaves stronger. You send the train yourself, by stepping on a big button, so you wait till the rail’s crowded and then clear it. It never comes while you’re on the track. | The crash test dummy who was on it |
 | Community College | [It sits under Interstate 93, which is two decks high here](https://en.wikipedia.org/wiki/Community_College_station) | Things fall off the highway. Watch for the shadow. They’re shop signs, off a truck that’s carrying them badly: a doughnut, a pretzel and a cheese. They’re too big to run out from under, so you stand where the shadow has a hole. Nothing comes off the road itself. That would be too close to a real accident. | Hubcaps for the wall |
 | North Station | [Early trains had to be pulled across Causeway Street by oxen. It was a city rule](https://en.wikipedia.org/wiki/North_Station) | A team of growth is hauling a train car across Causeway Street, very slowly. It’s good cover until it gets there. | The yoke, to hang coats on |
 | Haymarket | [The Haymarket Pushcart Association goes back to 1820. The market still runs on Fridays and Saturdays](https://en.wikipedia.org/wiki/Haymarket_(Boston)) | Pushcarts. Shove one and it rolls until it hits something. | A pushcart |
