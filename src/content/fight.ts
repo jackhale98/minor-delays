@@ -40,7 +40,7 @@ declare const __RULES__: string;
 /** Names the numbers the game is played with. It changes when a number or a rule does, and stays the same when only the wording or the look does. */
 export const balanceOf = (content: FightContent, places: Place[], rules = __RULES__) => hash(JSON.stringify([rules, content, places], (key, value) => (['name', 'text', 'board', 'one', 'many', 'color', 'wears', 'wants', 'button', 'chalk', 'says', 'held', 'sounds'].includes(key) ? undefined : value))).toString(36);
 
-const WILD: readonly RoomKind[] = ['car', 'platform', 'tunnel', 'station', 'beyond'], ROOMS: readonly RoomKind[] = [...WILD, 'home', 'stop', 'passage', 'bus'], USES = { home: ['map', 'weapons', 'machine', 'lights', 'books', 'bus'], stop: ['camp', 'read', 'take', 'tool', 'down', 'bus'], beyond: ['up', 'read', 'take', 'tool', 'unbar', 'board', 'alight'] } as const, TOUCHES = oneOf('shock', 'strike');
+const WILD: readonly RoomKind[] = ['car', 'platform', 'tunnel', 'station', 'beyond'], ROOMS: readonly RoomKind[] = [...WILD, 'home', 'stop', 'passage', 'bus'], USES = { home: ['map', 'weapons', 'machine', 'lights', 'books', 'bus'], stop: ['camp', 'read', 'take', 'tool', 'down', 'bus'], beyond: ['up', 'read', 'take', 'tool', 'unbar', 'board', 'alight', 'swap'] } as const, TOUCHES = oneOf('shock', 'strike');
 const found = { share: amount, perMinute: maybe(amount), minutes: maybe(amount), orRide: maybe(amount), wait: maybe(amount) } satisfies Record<keyof Found, unknown>;
 
 const doing = parts<Part>(shapes())(), does = maybe(list(doing, 1)), braces = expected('a group of fields in braces', (v) => typeof v === 'object' && v !== null && !Array.isArray(v));
@@ -51,7 +51,10 @@ const part = parts<WeaponPart>({
 	zap: { damage: more, range: more, every: more },
 	trail: { length: more, gap: more, burns: maybe(more) },
 	'set-off': { damage: more, charged: amount, reach: more },
-	chain: { damage: more, hits: more, first: more, next: more, stun: amount }
+	chain: { damage: more, hits: more, first: more, next: more, stun: amount },
+	jet: { damage: more, range: more, lasts: more, force: more, slams: more, soaks: more },
+	dribble: { damage: more, range: more, every: more },
+	burst: { damage: more, reach: more, force: more, slams: more, soaks: more }
 });
 const attack = parts<Attack>({
 	strike: { at: amount, warns: more, reach: more, ahead: maybe(more), on: maybe(list(number, 2)), drops: maybe(word), most: maybe(whole) },
@@ -106,7 +109,7 @@ type Lead = NonNullable<NonNullable<Room['leads']>[(typeof WAYS)[number]]>;
 const SHAPES = {
 	weapons: fields<Weapon>({
 		name: word, text: word, moving: maybe(list(part(SLOTS.moving))), standing: maybe(list(part(SLOTS.standing))), stop: list(part(SLOTS.stop), 1),
-		special: fields<Weapon['special']>({ name: word, wait: more, parts: list(part(SLOTS.special), 1) }), price: maybe(price), wasFree: maybe(flag), hidden: maybe(flag)
+		special: fields<Weapon['special']>({ name: word, wait: more, parts: list(part(SLOTS.special), 1) }), price: maybe(price), from: maybe(word), wasFree: maybe(flag), hidden: maybe(flag)
 	}),
 	upgrades: fields<Upgrade>({ name: word, text: word, price, weapon: maybe(word), gives: each(more, Object.keys(GIFTS)), hidden: maybe(flag) }),
 	powers: fields<Power>({ name: word, voice: word, text: word, again: maybe(list(word)), max: more, gives: each(number, Object.keys(GIFTS)), needs: maybe(list(word)), riding: maybe(flag), hidden: maybe(flag) }),
@@ -210,10 +213,12 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		else if (!money && !zones.includes(zone!)) say(`${where}: there's no zone called "${zone}".`);
 		else if (!money && tickets! > STUBS) say(`${where}: it costs ${tickets} tickets, and there's only room for ${STUBS}.`);
 	};
-	if (!Object.values(c.weapons).some((w) => !w.price && !w.hidden)) say('weapons: they all have a price, so she\'d start with nothing to fight with.');
+	if (!Object.values(c.weapons).some((w) => !w.price && !w.from && !w.hidden)) say('weapons: they all have a price or have to be found, so she\'d start with nothing to fight with.');
 	for (const [id, w] of Object.entries(c.weapons)) {
 		if (w.price) costs(`weapons/${id}`, w.price, true);
 		else if (w.wasFree) say(`weapons/${id}: it's still free, so there's no "wasFree" about it.`);
+		if (w.from && w.price) say(`weapons/${id}: it's found at ${w.from}, so it isn't for sale.`);
+		if (w.from && !Object.hasOwn(c.beyond, w.from)) say(`weapons/${id}: it's found at ${w.from}, and there's nowhere off that station to find it.`);
 	}
 	for (const [id, u] of Object.entries(c.upgrades)) {
 		text(`upgrades/${id}`, u.text);

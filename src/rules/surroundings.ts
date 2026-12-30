@@ -261,7 +261,7 @@ export function surroundings(s: Sim, dt: number): void {
 		for (const e of [...fight.growth]) {
 			if (s.content.enemies[e.kind]!.swims || aloft(s, e) || !off.some((t) => inside(t, e) && !drinks(s, e, t))) continue;
 			e.stun = Math.max(e.stun, CURRENT.stun);
-			hit(s, e, CURRENT.damage, { place: true });
+			hit(s, e, CURRENT.damage, { place: true, current: true });
 		}
 		const under = off.find((t) => inside(t, player));
 		if (under && gift(s, 'boots')) player.charge = 1;

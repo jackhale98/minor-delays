@@ -2,6 +2,7 @@ import { turns } from './boss.ts';
 import type { Behavior, FightContent, Found } from './content.ts';
 import { aloft, HABITS, named, overhead, seeks, turn, twistStep } from './habits.ts';
 import { apart, arc, clamp, die, dodged, frozen, gift, hit, hurt, say, wake } from './hits.ts';
+import { BRUISED } from './hose.ts';
 import { between, hash, pick, random } from './random.ts';
 import { shutIn } from './key.ts';
 import { bracing, led, slows, walks, wants } from './parts.ts';
@@ -312,6 +313,8 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	const { fight } = s, p = fight.player, { size, behavior, rooted, harmless } = s.content.enemies[e.kind]!;
 	e.phase += dt;
 	const away = aloft(s, e);
+	if (e.soaked) e.soaked = Math.max(0, e.soaked - dt);
+	if (e.bruised) e.bruised = Math.max(0, e.bruised - dt);
 	// Water doesn't stop it, and shut doors do.
 	if (e.rusting > 0 && (!away || !rooted || e.under)) {
 		e.rusting -= dt;
@@ -361,22 +364,24 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	e.x = clamp(e.x, WALL, fight.width - WALL);
 	e.y = clamp(e.y, fight.top + 3, fight.bottom);
 	if (!rooted && !led(s, e)) heldUp(s, e, walk, dt, to, was, at, x !== e.x || y !== e.y);
+	const going = Math.hypot(e.vx, e.vy);
 	if (x !== e.x && fast) { if (fight.lurch > 0 || e.thrown || e.flung) slam(s, e); e.vx *= -0.2; }
-	if (e.shoved) shoved(s, e, !!at || x !== e.x || y !== e.y);
+	if (e.shoved) shoved(s, e, !!at || x !== e.x || y !== e.y, going);
 	if (e.health > 0 && e.stun <= 0 && !harmless && apart(e, p) < size + 4) hurt(s, e, named(e));
 }
 /** How fast it has to be going to slide out over a gap. It doesn't go that fast by itself. */
 const THROWN = 60;
 /** Going slower than this it only bumps into the wall. */
 const BUMP = 40;
-/** It's still going from her shove. `into` is whether it's just gone into something solid. */
-function shoved(s: Sim, e: Growth, into: boolean): void {
-	const fast = Math.hypot(e.vx, e.vy) > BUMP;
-	if (fast && !into) return;
-	e.shoved = false;
+/** It's still going from her shove. `into` is whether it's just gone into something solid, and `going` how fast. Water sends it into growth that won't budge as well, and that hurts them both. */
+function shoved(s: Sim, e: Growth, into: boolean, going: number): void {
+	const fast = going > BUMP, on = fast && e.soaked ? s.fight.growth.find((o) => o !== e && o.health > 0 && s.content.enemies[o.kind]!.rooted && apart(o, e) < s.content.enemies[o.kind]!.size + s.content.enemies[e.kind]!.size) : undefined, hurts = e.shoved!;
+	if (fast && !into && !on) return;
+	e.shoved = 0;
 	if (!fast) return;
-	Object.assign(e, { vx: 0, vy: 0, stun: Math.max(e.stun, 0.5) });
-	hit(s, e, gift(s, 'wall'), { touch: 'strike', second: true });
+	Object.assign(e, { vx: 0, vy: 0, stun: Math.max(e.stun, 0.5), bruised: BRUISED });
+	if (on) hit(s, on, hurts, { touch: 'strike', second: true });
+	hit(s, e, hurts, { touch: 'strike', second: true });
 	say(s, { type: 'slam', id: e.id, kind: e.kind, x: e.x, y: e.y });
 }
 function slam(s: Sim, e: Growth): void {
