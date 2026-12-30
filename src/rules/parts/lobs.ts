@@ -47,7 +47,7 @@ export const BITS = 0.4;
 const STUN = 0.8;
 /** How much room she takes up, and how far from her the next one's tipped. */
 const HER = 5, CLEAR = 44;
-/** How near one she'd stand to fight it and how far off, how closely she looks for somewhere, how far that can be from where she'd hide, how far from the ends of the room, how long before it lets go she's off, and how near will do for a weapon that's no good standing still. How far off anything solid she keeps, and how far into the shade she goes. */
+/** How near one she'd stand to fight it and how far off, how closely she looks for somewhere, how far that can be from where she'd hide, how far from the ends of the room, how long before it lets go she's off, and how near will do for a weapon that's no good standing still. How far off anything solid she keeps, and how far in she goes or out. */
 const STANDS = { from: 40, to: 100, each: 8, step: 26, edge: 8, goes: 0.8, about: 26 }, OFF = 8, STEPS = [[6, 0], [-6, 0], [0, 6], [0, -6]] as const;
 
 type Own = Room['things'][number];
@@ -169,7 +169,9 @@ function floor(s: Sim, part: Lobs, all: Growth[], key: string): Floor {
 	for (let x = WALL + STANDS.edge; x < fight.width - WALL - STANDS.edge; x += STANDS.each) for (let y = fight.top + 8; y < fight.bottom - 4; y += STANDS.each) {
 		const at = { x, y }, by = all.filter((o) => spots(s, part, o, at));
 		if (by.length > 1 || things.some((t) => content.things[t.kind]!.solid && beside(t, at, OFF)) || all.some((o) => apart(o, at) < content.enemies[o.kind]!.size + OFF)) continue;
-		if (!by[0]) { if (STEPS.every(([dx, dy]) => !all.some((o) => spots(s, part, o, { x: x + dx, y: y + dy })))) hidden.push(at); }
+		// Well in or well out, and not on the line between.
+		if (!STEPS.every(([dx, dy]) => all.every((o) => spots(s, part, o, { x: x + dx, y: y + dy }) === (o === by[0])))) continue;
+		if (!by[0]) hidden.push(at);
 		else if (apart(at, by[0]) > STANDS.from && apart(at, by[0]) < STANDS.to) alone.push({ at, e: by[0] });
 	}
 	return { key, hidden, edges: alone.filter(({ at }) => hidden.some((o) => apart(o, at) < STANDS.step))};
