@@ -38,6 +38,8 @@ const DOORS = { opens: 0.09, shuts: 0.22 };
 const SMOKE = { every: [BEAT * 2, BEAT], lasts: 2.1, rises: 38, falls: 50 } as const;
 /** The posts that have a lamp, and how far it reaches. */
 const LAMPS = { first: 14, apart: 84, many: 4, row: 60, reach: 46 };
+/** How far out over the deck it leans. */
+const LEANS = 40;
 /** How long before it lands an arm is on its way down, how thick it is, and how long the boss takes to die. */
 const ARM = { falls: 0.16, thick: 15, thin: 11 }, DIES = 0.9;
 /** How far her end of the ramp is from the end of the deck. */
@@ -187,10 +189,10 @@ export class Runaway {
 		const out = open > 0.6 || this.#dead > 0, across = Math.round(wide * Math.cos(open * Math.PI / 2));
 		if (out) for (const x of [from - 9, from + wide * 2 - 1]) this.#put('door-open', x, high);
 		if (this.#dead < DIES && boss) {
-			const [bx, by] = this.#body(fight), sinks = Math.round((this.#dead / DIES) ** 2 * 110), leans = out ? 40 : 0, gap = out ? wide : wide - across + apart;
+			const dead = this.#dead / DIES, slides = Math.round(clamp(dead / 0.35, 0, 1) * LEANS), [at, by] = this.#body(fight), bx = at + slides, sinks = Math.round(clamp((dead - 0.2) / 0.8, 0, 1) ** 2 * 110), leans = out ? LEANS - slides : 0, gap = out ? wide : wide - across + apart;
 			g.save();
 			g.beginPath();
-			// It leans out over the deck once they're out of its way.
+			// It leans out over the deck once they're out of its way. When it dies it goes back in through the doorway and down, so none of it's left hanging in the air.
 			g.rect(from + wide - gap - leans, high, gap * 2 + leans + (out ? 14 : 0), low - high);
 			g.clip();
 			this.#put('body', bx, by + sinks);
