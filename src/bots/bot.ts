@@ -3,7 +3,7 @@ import { carries } from '../rules/key.ts';
 import { both, ends, middle as doorway } from '../rules/parts/ends.ts';
 import { byWay, locks } from '../rules/parts/locks.ts';
 import { fed } from '../rules/parts/switches.ts';
-import type { Fight, Growth, Input, Sim } from '../rules/state.ts';
+import type { Fight, Growth, Input, Sim, ThingHere } from '../rules/state.ts';
 import { body, FLAT, keepOff, walk } from '../rules/boss.ts';
 import { atPlatform, DASH, dashes, SPEED } from '../rules/fight.ts';
 import { aloft, guarded, hookable } from '../rules/habits.ts';
@@ -27,6 +27,8 @@ const PATIENCE = 180;
 /** Seconds until something the room does is at a spot. What only wants her to stand still isn't counted. */
 const due = (s: Sim, at: { x: number; y: number }, seems = false) => Math.min(Infinity, ...soon(s, at, seems).flatMap(({ left, still }) => (still ? [] : [left])));
 
+/** Water with current in it, or that's about to have. */
+const sparks = (t: ThingHere): boolean => t.live !== null || t.shorts !== undefined;
 /** How far behind growth something can be and still be what it's sent into. */
 const BACKED = 56;
 /** Whether there's something behind it for water to send it into: the edge of the floor, something solid, or growth that won't budge. */
@@ -185,11 +187,11 @@ export class Bot {
 		}
 		for (const o of f.spits) if (apart(o, p) < 40) sidestep(o, o.vx, o.vy, 0.9);
 		for (const spark of f.sparks) if (apart(spark, p) < 34) flee(spark, 60);
-		if (!boots) for (const t of f.things) if (t.live !== null && inside(t, p)) flee(t, 120);
+		if (!boots) for (const t of f.things) if (sparks(t) && inside(t, p)) flee(t, 120);
 		// With something about that makes water live, she stays out of it.
 		if (!boots && body(f)) for (const t of f.things) if (content.things[t.kind]!.wet && inside(t, p)) y += (p.y < t.y ? -1 : 1) * 45;
 		for (const w of f.wires) if (Math.abs(p.x - w.tipX) < 34) { x += (p.x >= w.tipX ? 1 : -1) * 60; }
-		const threat = (!boots && f.things.some((t) => t.live !== null && inside(t, p))) || f.wires.some((w) => Math.abs(p.x - w.tipX) < 20) || dropping;
+		const threat = (!boots && f.things.some((t) => sparks(t) && inside(t, p))) || f.wires.some((w) => Math.abs(p.x - w.tipX) < 20) || dropping;
 		if (this.skill >= 1 && run.health < run.full) { const heart = f.hearts.filter((h) => apart(h, p) < 110).sort((a, b) => apart(a, p) - apart(b, p))[0]; if (heart) { const d = apart(heart, p) || 1; x += (heart.x - p.x) / d * 26; y += (heart.y - p.y) / d * 26; } }
 		x += (f.width / 2 - p.x) * 0.12;
 		y += (middle - p.y) * 0.4;

@@ -12,8 +12,8 @@
   },
   "flooded-pumps": {
     "width": 440, "floor": ["floor"],
-    "bays": [["gauges"], ["pipes"], ["pipes"], ["gauges"], ["pipes"], ["brick"], ["pipes"]],
-    "also": [{"draw": "bulb", "x": 24, "y": 9}, {"draw": "bulb", "x": 326, "y": 9}, {"draw": "bulb", "x": 404, "y": 9}, {"draw": "damp", "x": 250, "y": 130}]
+    "bays": [["gauges"], ["pipes"], ["pipes"], ["gauges"], ["pipes"], ["brick"], ["brick-two"]],
+    "also": [{"draw": "bulb", "x": 24, "y": 9}, {"draw": "bulb", "x": 326, "y": 9}, {"draw": "damp", "x": 250, "y": 130}]
   },
   "flooded-tank": {
     "width": 380, "floor": ["floor"],

@@ -1,4 +1,4 @@
-import { list, more, sounds, whole } from '../../content/shape.ts';
+import { fields, list, maybe, more, whole, word } from '../../content/shape.ts';
 import type { FightContent, Room } from '../content.ts';
 import { bring, crowd, mix } from '../growth.ts';
 import { noise } from '../hits.ts';
@@ -11,12 +11,12 @@ import { WALL } from '../surroundings.ts';
  * Pipes in the back wall with growth in them. Nothing happens until something starts the pumps. Then one after another they shake for `warns` seconds and out it comes, one from the next pipe `every` so many seconds,
  * `many` in all. While they're running, a hose in here never runs out. They stop once she's left the room.
  */
-export interface Pipes { do: 'pipes'; /** Where each of them is along the wall. */ at: number[]; many: number; every: number; warns: number; sounds?: Noises }
+export interface Pipes { do: 'pipes'; /** Where each of them is along the wall. */ at: number[]; many: number; every: number; warns: number; sounds?: Noises & { starts?: string } }
 /** Whether the pumps are running, how many are still to come, seconds until the next, and which pipe that's out of. */
 export interface Pumping { on: boolean; left: number; next: number; from: number }
 export type Doing = Always<Pipes, Pumping>;
 
-export const shape = { at: list(more, 1), many: whole, every: more, warns: more, sounds };
+export const shape = { at: list(more, 1), many: whole, every: more, warns: more, sounds: maybe(fields<NonNullable<Pipes['sounds']>>({ starts: maybe(word), warns: maybe(word), comes: maybe(word), over: maybe(word) })) };
 export const wrong = (_: FightContent, { at, every, warns }: Pipes, room: Room | null): string[] => [
 	...(room && at.some((x) => x < WALL || x > room.width - WALL) ? ['one of its pipes is past the end of the wall.'] : []),
 	...(warns > every ? ['a pipe would have to shake before the last one\'s done.'] : [])
@@ -33,7 +33,7 @@ const STARTS = 1.4;
 
 export const begins = ({ many }: Pipes): Pumping => ({ on: false, left: many, next: STARTS, from: 0 });
 /** Starts the pumps. */
-export function flows({ fight }: Sim): void { for (const h of fight.does) if (h.part.do === 'pipes') h.now = { ...begins(h.part), on: true }; }
+export function flows(s: Sim): void { for (const h of s.fight.does) if (h.part.do === 'pipes') { h.now = { ...begins(h.part), on: true }; noise(s, h.part.sounds?.starts, s.fight.player); } }
 /** Whether there's water in the pipes, so whatever she has hold of can't run dry. */
 export const running = ({ does }: Pick<Fight, 'does'>): boolean => does.some((h) => h.part.do === 'pipes' && !!(h as Doing).now.on);
 /** The pipe something's about to come out of, and how far on it is, out of 1. */

@@ -305,8 +305,10 @@ export type Breaking =
 	| { do: 'splinter'; damage: number; reach: number }
 	/** Lets a live wire down, which swings across the floor. */
 	| { do: 'drop-wire'; lasts: number; swing: number; damage: number }
-	/** Leaves something on the floor, such as the water that was in it. */
-	| { do: 'spill'; leaves: string; size: number }
+	/** Leaves something on the floor, such as the water that was in it. With `shorts`, whatever kept it going is still plugged in, so that goes live once, this many seconds after. `fish` is how many are swimming round in it, and nothing hurts them. */
+	| { do: 'spill'; leaves: string; size: number; shorts?: number; fish?: number }
+	/** The same, from something in the wall. It ends up along the middle of the floor, in this `many` side by side, and knocks down all the growth on the way there: anything within `reach` to each side. */
+	| { do: 'floods'; leaves: string; size: number; many: number; reach: number; damage: number; stun: number; shorts?: number; fish?: number }
 	/** There's a battery in it. Growth this near goes for that instead of her for as long as it `lasts`, and whatever gets there comes away with this much more health and this much faster. */
 	| { do: 'draws'; lasts: number; reach: number; health: number; speed: number }
 	/** There's growth in it. Without a kind, it's whatever's about. */
@@ -338,6 +340,12 @@ export interface Thing {
 	/** Breaks after taking this much. Without it, it can't be broken. */
 	health?: number;
 	hurtBy?: Touch[];
+	/** It's glass, so its health is how many hits it takes, however hard they are. Something thrown into it goes straight through. */
+	glass?: boolean;
+	/** What it sounds like when that's cracked it, and when it breaks, from content/sounds/. */
+	sounds?: { cracks?: string; breaks?: string };
+	/** Broken, it stays that way for as long as she's down there. What it left on the floor stays as well. */
+	stays?: boolean;
 	/** How much each braking takes off its health. */
 	loosens?: number;
 	/** Goes rolling off when the train brakes, and hits what's in its way. */

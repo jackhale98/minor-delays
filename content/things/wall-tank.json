@@ -1,0 +1,13 @@
+{
+  "size": 8,
+  "solid": true,
+  "stops": ["shots"],
+  "health": 3,
+  "glass": true,
+  "stays": true,
+  "hurtBy": ["strike", "shock"],
+  "sounds": { "cracks": "glass-cracks", "breaks": "tank-goes" },
+  "breaks": [
+    { "do": "floods", "leaves": "puddle", "size": 38, "many": 3, "reach": 90, "damage": 4, "stun": 1.5, "shorts": 1.4, "fish": 4 }
+  ]
+}

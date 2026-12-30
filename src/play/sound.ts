@@ -22,6 +22,50 @@ export class Sounds {
 		o.start(at);
 		o.stop(at + lasts);
 	}
+	#hiss: AudioBuffer | null = null;
+	/** Two seconds of every note at once, which is what water sounds like. */
+	#water(): AudioBufferSourceNode {
+		const out = this.speaker.context!, source = out.createBufferSource();
+		if (!this.#hiss) { this.#hiss = out.createBuffer(1, out.sampleRate * 2, out.sampleRate); const all = this.#hiss.getChannelData(0); for (let i = 0; i < all.length; i++) all[i] = Math.random() * 2 - 1; }
+		source.buffer = this.#hiss;
+		source.loop = true;
+		return source;
+	}
+	/** One splash of it, from this high down to this low. */
+	#splash(from: number, to: number, lasts: number, loud: number, after = 0): void {
+		const out = this.speaker.context!, water = this.#water(), through = out.createBiquadFilter(), g = out.createGain(), at = out.currentTime + after;
+		through.type = 'lowpass';
+		through.frequency.setValueAtTime(from, at);
+		through.frequency.exponentialRampToValueAtTime(to, at + lasts);
+		g.gain.setValueAtTime(loud, at);
+		g.gain.exponentialRampToValueAtTime(0.0001, at + lasts);
+		water.connect(through).connect(g).connect(this.speaker.mix!.effects);
+		water.start(at, Math.random() * 1.5);
+		water.stop(at + lasts);
+	}
+	/** The hose, once it's been heard: how loud the hiss of it is, and the weight under that. */
+	#hose: { loud: GainNode; told: number } | null = null;
+	/** Called for as long as water's coming out of the hose. It dies away by itself soon after nobody does, so nothing has to say it's over. */
+	rush(): void {
+		const out = this.speaker.context;
+		if (!out || !this.speaker.awake) return;
+		try {
+			if (!this.#hose) {
+				const loud = out.createGain(), water = this.#water();
+				loud.gain.value = 0;
+				loud.connect(this.speaker.mix!.effects);
+				for (const [type, at, much] of [['bandpass', 1500, 0.32], ['lowpass', 210, 0.9]] as const) { const through = out.createBiquadFilter(), g = out.createGain(); through.type = type; through.frequency.value = at; through.Q.value = 0.5; g.gain.value = much; water.connect(through).connect(g).connect(loud); }
+				water.start();
+				this.#hose = { loud, told: -1 };
+			}
+			const { loud: { gain }, told } = this.#hose, now = out.currentTime;
+			if (now - told < 0.05) return;
+			this.#hose.told = now;
+			gain.cancelScheduledValues(now);
+			gain.setTargetAtTime(1, now, 0.02);
+			gain.setTargetAtTime(0, now + 0.12, 0.05);
+		} catch { /* it goes unheard */ }
+	}
 	#zap(n: number): void { for (let i = 0; i < n; i++) this.#tone(900 + Math.random() * 900, 90, 0.07, 'sawtooth', 0.03, i * 0.022); }
 	#notes(notes: number[], loud = 0.05): void { notes.forEach((f, i) => this.#tone(f, f, 0.16, 'square', loud, i * 0.11)); }
 
@@ -99,6 +143,13 @@ export class Sounds {
 		signal: () => { for (const t of [0, 0.3]) { this.#tone(988, 980, 0.22, 'triangle', 0.08, t); this.#tone(1976, 1960, 0.1, 'triangle', 0.03, t); } },
 		swerve: () => { this.#tone(2100, 1250, 0.6, 'sawtooth', 0.016); for (const t of [0, 0.1, 0.24, 0.34]) this.#tone(88, 40, 0.1, 'triangle', 0.15, t); this.#tone(300, 160, 0.06, 'square', 0.04, 0.1); },
 		horn: () => { for (const [t, lasts] of [[0, 0.32], [0.42, 0.75]] as const) { this.#tone(233, 230, lasts, 'sawtooth', 0.045, t); this.#tone(294, 291, lasts, 'square', 0.022, t); this.#tone(116, 115, lasts, 'triangle', 0.1, t); } },
+		// All the pressure let go at once, and then the hiss of it, which is in `rush`.
+		jet: () => { this.#splash(5200, 900, 0.22, 0.3); this.#tone(150, 45, 0.2, 'triangle', 0.18); },
+		burst: () => { this.#splash(7000, 300, 0.55, 0.42); this.#tone(130, 30, 0.4, 'triangle', 0.2); },
+		dribble: () => this.#splash(2600, 700, 0.09, 0.09),
+		// Something still plugged in, under water: it fizzes faster and faster.
+		shorts: () => { for (let i = 0; i < 9; i++) { const at = 1.1 * (1 - (1 - i / 9) ** 1.6); this.#tone(1700 + Math.random() * 1500, 240, 0.06, 'sawtooth', 0.026 + i * 0.003, at); } this.#tone(118, 124, 1.1, 'square', 0.022); },
+		floods: () => { this.#splash(2400, 180, 1.1, 0.5); this.#splash(6000, 700, 0.4, 0.3, 0.05); },
 		bangs: () => { this.#tone(105, 27, 0.55, 'triangle', 0.2); this.#tone(1250, 480, 0.2, 'square', 0.045); this.#tone(612, 598, 0.7, 'triangle', 0.06, 0.02); this.#tone(917, 900, 0.45, 'triangle', 0.035, 0.03); },
 		win: () => this.#notes([390, 520, 660, 780])
 	};

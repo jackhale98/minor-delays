@@ -19,6 +19,10 @@
     { "x": 84, "y": 92 }
   ],
   "things": [
+    { "thing": "wall-tank", "x": 140, "y": 67, "box": [78, 52, 202, 68] },
+    { "thing": "fish-tank", "x": 60, "y": 122 },
+    { "thing": "fish-tank", "x": 277, "y": 122 },
+    { "thing": "fish-tank", "x": 344, "y": 134 },
     { "thing": "column", "x": 112, "y": 120 },
     { "thing": "puddle", "x": 180, "y": 124, "size": 38 },
     { "thing": "puddle", "x": 140, "y": 150, "size": 24 },

@@ -12,10 +12,20 @@
   "joins": [
     { "enemy": "eel", "share": 0.45 }
   ],
+  "uses": [
+    { "does": "swap", "x": 408, "y": 78, "reach": 30 }
+  ],
+  "does": [
+    {
+      "do": "pipes", "at": [97, 159, 283], "many": 9, "every": 1.5, "warns": 0.9,
+      "sounds": { "starts": "pumps-start", "warns": "pipe-shakes", "comes": "pipe-gushes", "over": "pumps-settle" }
+    }
+  ],
   "lying": [
     { "x": 186, "y": 88 }
   ],
   "things": [
+    { "thing": "hose-cabinet", "x": 408, "y": 67 },
     { "thing": "pump", "x": 150, "y": 112 },
     { "thing": "pump", "x": 222, "y": 112 },
     { "thing": "pump", "x": 294, "y": 112 },

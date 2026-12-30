@@ -1,7 +1,7 @@
-import type { Box, Touch } from './content.ts';
+import type { Box, Breaking, Touch } from './content.ts';
 import { aloft } from './habits.ts';
 import { letOut } from './growth.ts';
-import { apart, arc, clamp, gift, hit, hurt, say, wake } from './hits.ts';
+import { apart, arc, clamp, gift, hit, hurt, noise, say, wake } from './hits.ts';
 import { led, warned } from './parts.ts';
 import type { Growth, Sim, ThingHere } from './state.ts';
 
@@ -104,16 +104,54 @@ export function shockAt(s: Sim, x: number, y: number): void {
 const BY = 16;
 /** How far apart what something was made of rolls off. */
 const SCATTERS = 4;
+/** Hitting glass this hard goes right through it. */
+const THROUGH = 9;
+/** How she knows something's been broken for good. */
+const broke = (room: string, { kind }: { kind: string }): string => `broke ${room} ${kind}`;
+type Pours = Extract<Breaking, { do: 'spill' | 'floods' }>;
+/** Where the water that was in something ends up. Side by side, they overlap enough to be one. */
+const lands = ({ fight }: Sim, b: Pours, t: At): At[] => (b.do === 'spill' ? [{ x: t.x, y: t.y }] : Array.from({ length: b.many }, (_, i) => ({ x: clamp(t.x + (i - (b.many - 1) / 2) * b.size * 1.2, WALL, fight.width - WALL), y: (fight.top + fight.bottom) / 2 })));
+/** The fish go in the middle one, and so does whatever's still plugged in. */
+function pour(s: Sim, b: Pours, t: At, plugged = true): void {
+	const all = lands(s, b, t), { shorts, fish } = b;
+	for (const [i, { x, y }] of all.entries()) {
+		place(s, b.leaves, x, y, b.size);
+		if (i !== all.length >> 1) continue;
+		Object.assign(s.fight.things.at(-1)!, { ...(shorts && plugged && { shorts }), ...(fish && { fish }) });
+		if (shorts && plugged) say(s, { type: 'shorts', x, y, size: b.size });
+	}
+}
+/** When she comes back, it's still broken, and there's only an ordinary puddle where the water went. */
+export function stillBroken(s: Sim): void {
+	const { fight, run } = s, gone = fight.things.filter((t) => thing(s, t).stays && run.beyond?.taken.includes(broke(fight.room, t)));
+	fight.things = fight.things.filter((t) => !gone.includes(t));
+	for (const t of gone) for (const b of thing(s, t).breaks ?? []) if (b.do === 'spill' || b.do === 'floods') pour(s, b, t, false);
+}
+function floods(s: Sim, b: Extract<Breaking, { do: 'floods' }>, t: ThingHere): void {
+	const { fight } = s;
+	say(s, { type: 'floods', x: t.x, y: t.y, toY: (fight.top + fight.bottom) / 2, size: b.reach });
+	for (const e of [...fight.growth]) {
+		const off = e.x - t.x;
+		if (e.health <= 0 || aloft(s, e) || Math.abs(off) > b.reach) continue;
+		wake(s, e);
+		e.stun = Math.max(e.stun, b.stun);
+		hit(s, e, b.damage, { place: true, pushX: Math.sign(off) * 60, pushY: 170 });
+	}
+	pour(s, b, t);
+}
 /** Something hits a thing. Returns whether that broke it. */
 export function strikeThing(s: Sim, t: ThingHere, touch: Touch | 'both', damage: number): boolean {
-	const { hurtBy } = thing(s, t);
+	const { hurtBy, glass, sounds, stays } = thing(s, t);
 	if (t.health === null || t.health <= 0 || !hurtBy?.length || (touch !== 'both' && !hurtBy.includes(touch))) return false;
-	t.health -= damage;
-	if (t.health > 0) return false;
+	t.health -= glass && damage < THROUGH ? 1 : damage;
+	if (t.health > 0) { noise(s, sounds?.cracks, t); return false; }
 	say(s, { type: 'break', x: t.x, y: t.y, size: t.size });
+	noise(s, sounds?.breaks, t);
+	if (stays) s.run.beyond?.taken.push(broke(s.fight.room, t));
 	for (const b of thing(s, t).breaks ?? []) {
 		if (b.do === 'splinter') { for (const e of [...s.fight.growth]) if (apart(e, t) < b.reach + s.content.enemies[e.kind]!.size) hit(s, e, b.damage, { place: true }); }
-		else if (b.do === 'spill') place(s, b.leaves, t.x, t.y, b.size);
+		else if (b.do === 'spill') pour(s, b, t);
+		else if (b.do === 'floods') floods(s, b, t);
 		else if (b.do === 'draws') s.fight.lure = { x: t.x, y: t.y + BY, left: b.lasts, reach: b.reach, health: b.health, speed: b.speed };
 		else if (b.do === 'lets-out') letOut(s, t, b.enemy);
 		else if (b.do === 'heals') s.fight.hearts.push({ x: t.x, y: t.y + BY, left: 9 });
@@ -155,7 +193,7 @@ export function blastThings(s: Sim, x: number, y: number, reach: number, damage:
 /** Someone thrown hard into something breakable goes through it. */
 export function crash(s: Sim, e: Growth): boolean {
 	const size = s.content.enemies[e.kind]!.size;
-	return s.fight.things.some((t) => t.health !== null && thing(s, t).solid && apart(t, e) < t.size + size + 2 && strikeThing(s, t, 'strike', 9));
+	return s.fight.things.some((t) => t.health !== null && thing(s, t).solid && beside(t, e, size + 2) && strikeThing(s, t, 'strike', THROUGH));
 }
 
 /** How close anyone gets to either end of a room. */
@@ -254,6 +292,7 @@ export function surroundings(s: Sim, dt: number): void {
 		if (t.rolling) rollOn(s, t, dt);
 		if (t.left !== null) t.left -= dt;
 		if (t.spent > 0) t.spent -= dt;
+		if (t.shorts !== undefined && (t.shorts -= dt) <= 0) { delete t.shorts; shockAt(s, t.x, t.y); }
 		feedOn(s, t, dt);
 		if (t.live !== null && (t.live -= dt) <= 0) { t.live = null; t.spent = CURRENT.rests; off.push(t); say(s, { type: 'current', x: t.fills ? (t.fills[0] + t.fills[1]) / 2 : t.x, y: t.y, size: t.fills ? (t.fills[1] - t.fills[0]) / 2 : t.size }); }
 	}

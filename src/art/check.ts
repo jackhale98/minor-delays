@@ -101,7 +101,7 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 		if (!sheet) say(`There's no art/${kind}/${id}.txt.`);
 		else for (const name of names) if (!sheet.frames[name]) say(`art/${kind}/${id}: it needs a frame called [${name}].`);
 	};
-	for (const id of Object.keys(content.weapons)) need('weapons', id, NEEDS.weapons);
+	for (const [id, { from }] of Object.entries(content.weapons)) { need('weapons', id, NEEDS.weapons); if (from) need('things', id, NEEDS.things); }
 	for (const id of Object.keys(content.enemies)) if (!isBoss(content, id)) need('enemies', id, NEEDS.enemies);
 	for (const [id, t] of Object.entries(content.things)) {
 		need('things', id, t.wet ? [] : art.things[id]?.notes.ways?.map(String) ?? NEEDS.things);

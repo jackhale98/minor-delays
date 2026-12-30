@@ -89,7 +89,8 @@ const behavior = parts<Behavior>({
 const breaking = parts<Breaking>({
 	splinter: { damage: more, reach: more },
 	'drop-wire': { lasts: more, swing: amount, damage: more },
-	spill: { leaves: word, size: more },
+	spill: { leaves: word, size: more, shorts: maybe(more), fish: maybe(whole) },
+	floods: { leaves: word, size: more, many: whole, reach: more, damage: more, stun: more, shorts: maybe(more), fish: maybe(whole) },
 	draws: { lasts: more, reach: more, health: amount, speed: more },
 	'lets-out': { enemy: maybe(word) },
 	heals: {},
@@ -122,7 +123,7 @@ const SHAPES = {
 	}),
 	enemies: fields<Enemy>({ name: maybe(word), tune: maybe(word), pays: maybe(fields<NonNullable<Enemy['pays']>>({ powers: amount, also: list(fields<{ find: string; worth: number }>({ find: word, worth: amount })) })), health: more, size: more, drops: share, swims: maybe(flag), rooted: maybe(flag), harmless: maybe(flag), steady: maybe(flag), comes: maybe(more), counts: maybe(some), most: maybe(more), needs: maybe(oneOf('door', 'rail')), plain: maybe(flag), guard: maybe(fields<NonNullable<Enemy['guard']>>({ turns: more })), holds: maybe(flag), behavior: behavior(), found: each(list(fields<Found>(found)), WILD), hidden: maybe(flag) }),
 	twists: fields<Twist>({ does: list(twisting(), 1), loads: maybe(list(word, 1)), hidden: maybe(flag) }),
-	things: fields<Thing>({ size: more, solid: maybe(flag), over: maybe(flag), stops: maybe(list(oneOf('shots', 'spit'))), wet: maybe(flag), live: maybe(more), hides: maybe(flag), grows: maybe(flag), opens: maybe(flag), health: maybe(more), hurtBy: maybe(list(TOUCHES, 1)), loosens: maybe(more), rolls: maybe(fields<NonNullable<Thing['rolls']>>({ speed: more, damage: more })), breaks: maybe(list(breaking())), flashes: maybe(fields<NonNullable<Thing['flashes']>>({ near: more, reach: more, stun: more, rests: more })), feeds: maybe(fields<NonNullable<Thing['feeds']>>({ takes: more, health: amount, speed: more, says: word })) }),
+	things: fields<Thing>({ size: more, solid: maybe(flag), over: maybe(flag), stops: maybe(list(oneOf('shots', 'spit'))), wet: maybe(flag), live: maybe(more), hides: maybe(flag), grows: maybe(flag), opens: maybe(flag), health: maybe(more), glass: maybe(flag), sounds: maybe(fields<NonNullable<Thing['sounds']>>({ cracks: maybe(word), breaks: maybe(word) })), stays: maybe(flag), hurtBy: maybe(list(TOUCHES, 1)), loosens: maybe(more), rolls: maybe(fields<NonNullable<Thing['rolls']>>({ speed: more, damage: more })), breaks: maybe(list(breaking())), flashes: maybe(fields<NonNullable<Thing['flashes']>>({ near: more, reach: more, stun: more, rests: more })), feeds: maybe(fields<NonNullable<Thing['feeds']>>({ takes: more, health: amount, speed: more, says: word })) }),
 	rooms: fields<Room>({
 		kind: oneOf(...ROOMS), name: maybe(word), at: maybe(word), line: maybe(word), leads: maybe(each(fields<Lead>({ room: word, x: amount, y: amount }), WAYS)), needs: maybe(list(word, 1)), width: more, top: amount, bottom: more, dark: maybe(amount), darkOpen: maybe(amount), shorts: maybe(flag), doors: maybe(list(amount, 1)), load: maybe(word), takes: maybe(fields<NonNullable<Room['takes']>>({ times: more, least: more, most: more })), cord: maybe(word), rail: maybe(flag), hidden: maybe(flag), toTheTracks: maybe(flag),
 		before: maybe(word), says: maybe(word), start: maybe(fields<NonNullable<Room['start']>>({ x: amount, y: amount })), wakes: maybe(fields<NonNullable<Room['wakes']>>({ x: amount, y: amount })),
@@ -280,6 +281,9 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		if ((t.health === undefined) !== (t.hurtBy === undefined)) say(`things/${id}: "health" and "hurtBy" need each other.`);
 		if (t.loosens && !t.hurtBy?.includes('strike')) say(`things/${id}: braking loosens it with a strike, so "hurtBy" needs strike.`);
 		for (const b of t.breaks ?? []) if ('leaves' in b) { known(c.things, b.leaves, `things/${id}`, 'thing'); if (b.do === 'scatter' && c.things[b.leaves] && !c.things[b.leaves]!.rolls) say(`things/${id}: it scatters ${b.leaves}, and that doesn't roll.`); }
+		for (const id2 of Object.values(t.sounds ?? {})) known(c.sounds, id2, `things/${id}`, 'sound');
+		if (t.glass && t.health === undefined) say(`things/${id}: it's glass, and nothing can break it.`);
+		for (const b of t.breaks ?? []) if ((b.do === 'spill' || b.do === 'floods') && b.shorts && !c.things[b.leaves]?.wet) say(`things/${id}: it shorts out in ${b.leaves}, and that isn't water.`);
 		if (t.breaks && t.health === undefined) say(`things/${id}: it says what happens when it breaks, but nothing can break it.`);
 	}
 	for (const [id, f] of Object.entries(c.finds)) {

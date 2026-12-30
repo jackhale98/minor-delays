@@ -153,6 +153,8 @@ export interface ThingHere {
 	left: number | null;
 	/** Water only: seconds until the current in it goes off, and until it can carry it again. */
 	live: number | null; spent: number;
+	/** Water only: seconds until whatever's still plugged in there makes it live, which happens once, and how many fish are in it. */
+	shorts?: number; fish?: number;
 	/** Lit things only: this is the one the train has said to leave alone. It says so once a ride. */
 	asked?: boolean;
 	/** Lit things only: the growth feeding from it, and for how many seconds so far. While it's dark, `spent` is how long until it isn't. */
@@ -215,6 +217,12 @@ export type Happened =
 	| { type: 'shut'; barrier: string; x: number; y: number }
 	/** She's putting something up at home: one blow of the hammer, and then it's there. */
 	| { type: 'knock' | 'built'; build: string; x: number; y: number }
+	/** Water comes out of the wall and down the room, from `y` to `toY`. */
+	| { type: 'floods'; x: number; y: number; toY: number; size: number }
+	/** Something plugged in has ended up in water. */
+	| { type: 'shorts'; x: number; y: number; size: number }
+	/** A bit of water from the end of a hose, and what it lands on. */
+	| { type: 'dribble'; x: number; y: number; toX: number; toY: number }
 	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'steady' | 'rise' | 'freeze' | 'down' | 'found' | 'open' | 'overhead' | 'chime' | 'opens' | 'shuts'; x: number; y: number }
 	/** A part of the room makes a sound of its own, from content/sounds/. */
 	| { type: 'sound'; sound: string; x: number; y: number };

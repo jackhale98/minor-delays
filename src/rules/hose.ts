@@ -1,8 +1,8 @@
 import type { Water, WeaponPart } from './content.ts';
 import { aloft } from './habits.ts';
 import { apart, clamp, gift, harder, hit, nearest, say } from './hits.ts';
-import type { Growth, Player, Sim } from './state.ts';
 import { running } from './parts/pipes.ts';
+import type { Fight, Growth, Player, Sim } from './state.ts';
 import { beside, nearLine, strikeThing, thing } from './surroundings.ts';
 
 // Water under pressure. Moving builds it, and stopping lets it out. Not much of what it does is the water: it's whatever that sends the
@@ -28,6 +28,9 @@ const CLOSE = 30;
 
 /** How much pressure she has, out of 1. With anything else in her hands it's how charged she is. */
 export const pressure = ({ charge, jet }: Pick<Player, 'charge' | 'jet'>): number => Math.min(1, charge + (jet ? jet.left / jet.of : 0));
+
+/** Whether it's coming out just now. */
+export const spraying = ({ player: { still, jet }, over }: Pick<Fight, 'player' | 'over'>): boolean => !over && still > 0 && jet?.on !== undefined && jet.left > 0;
 
 /** Sends one growth the way the water's going, and soaks it. `share` is how much of the push it gets this moment. */
 function shove(s: Sim, e: Growth, way: At, { force, slams, soaks }: Water, share: number, much: number): void {
@@ -105,7 +108,7 @@ export function dribbles(s: Sim, { damage, range, every }: Extract<WeaponPart, {
 	if (p.fire > 0 || !e) return;
 	p.fire = every;
 	p.face = e.x > p.x ? 1 : -1;
-	say(s, { type: 'shoot', x: p.x, y: p.y });
+	say(s, { type: 'dribble', x: p.x, y: p.y, toX: e.x, toY: e.y });
 	hit(s, e, damage, { touch: 'strike', from: { x: p.x, y: p.y } });
 }
 

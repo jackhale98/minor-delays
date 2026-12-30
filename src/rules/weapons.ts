@@ -114,7 +114,7 @@ function run(s: Sim, parts: WeaponPart[] = [], release: Release = { charge: 0, h
 }
 const weapon = (s: Sim) => s.content.weapons[s.run.weapon]!;
 
-export const moving = (s: Sim) => run(s, weapon(s).moving);
+export function moving(s: Sim): boolean { delete s.fight.player.jet?.on; return run(s, weapon(s).moving); }
 
 /** Stopping: everything stored by moving goes off at once. */
 export function release(s: Sim): void {

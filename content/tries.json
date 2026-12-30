@@ -1,4 +1,5 @@
 [
+  { "name": "Aquarium, the fire hose", "at": "place-aqucl", "as": "swap" },
   { "name": "Orient Heights in the dark", "at": "place-orhte", "as": "dark" },
   { "name": "Schedule Adjustment", "at": "place-orhte", "as": "boss" },
   { "name": "Orient Heights, the key", "at": "place-orhte", "as": "tool" },

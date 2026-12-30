@@ -1,0 +1,7 @@
+{
+  "name": "Brass nozzle",
+  "text": "Growth shoved into something takes 4 more damage.",
+  "price": { "cents": 700 },
+  "weapon": "fire-hose",
+  "gives": { "wall": 4 }
+}

@@ -16,6 +16,7 @@ import { atPlatform, dashes, leaving, safe, STEP, overrun } from '../rules/fight
 import { gift } from '../rules/hits.ts';
 import { leadsOn, openPassage, passagesOf, roomFor, unlockable } from '../rules/home.ts';
 import { report } from '../rules/report.ts';
+import { spraying } from '../rules/hose.ts';
 import { doorways, stuck } from '../rules/parts/doors.ts';
 import { crowded, ends } from '../rules/parts/ends.ts';
 import { seenTo } from '../rules/parts/locks.ts';
@@ -221,7 +222,7 @@ export class Game extends Made {
 	shuttle = $state('');
 	screen = $state<Screen>('play');
 	/** The lights are on, so there's nothing to fight. And what she could use from here, as its button says it. */
-	safe = $state(true); near = $state(''); /** What else its button says: where pulling the cord would get her off, or what she'd be hanging up. */ pulls = $state('');
+	safe = $state(true); near = $state(''); /** Where pulling the cord would get her off, for its button. */ pulls = $state('');
 	/** There's a train in along the bottom of the screen, so nothing else should be down there. */
 	low = $state(false); /** She's off the platform, so the sign hangs at the right. Every way back is at the left or in the middle, and she'd be behind it. */ off = $state(false); /** The side doors open in here, so the big words keep clear of them. */ sided = $state(false);
 	/** She's out on a trip, or something has happened since she was last fresh. Either way there's something to give up. */
@@ -633,6 +634,9 @@ export class Game extends Made {
 		for (let left = many; left > 0; left--) { const [id, { max }] = some[Math.floor(Math.random() * some.length)]!; powers[id] = Math.min(max, (powers[id] ?? 0) + 1); }
 		return powers;
 	}
+	/** For testing: any weapon there is, wherever she goes next. */
+	readonly arsenal = Object.entries(this.content.weapons).filter(([, w]) => !w.hidden).map(([id, { name }]) => ({ id, name }));
+	give(weapon: string): void { this.save.owns = [...new Set([...this.#owns, weapon])]; this.pick(weapon); }
 	/** For testing: straight onto a train somewhere that only goes one stop, with a power for each stop on the way there, and no more health than she starts with. */
 	readonly tries = this.world.tries ?? [];
 	hop({ line, from, way, load = 'busy', tool }: Try): void {
@@ -651,8 +655,10 @@ export class Game extends Made {
 	readonly visits = (this.world.visits ?? []).filter(({ at }) => this.#stations.includes(at));
 	drop({ at, as }: Visit): void {
 		const all = this.#stations, far = (id: string) => Math.abs(all.indexOf(id) - all.indexOf(this.home)), tools = this.gifts.filter((id) => as === 'lit' || far(this.content.tools[id]!.from!) < far(at));
+		// Whatever's in the cabinet there is still in it.
+		if (as === 'swap') { this.save.owns = this.#owns.filter((id) => this.content.weapons[id]?.from !== at); this.save.weapon = this.weapons.find(([id]) => id === this.save.weapon && this.hers(id))?.[0] ?? this.weapons.find(([id]) => this.hers(id))![0]; }
 		this.visit(at, tools, as === 'boss', 0, as === 'dark');
-		if (as === 'tool') { toTool(this.#shift!, this.#ridden(at)); this.#entered(); this.#camp(); }
+		if (as === 'tool' || as === 'swap') { toTool(this.#shift!, this.#ridden(at), as); this.#entered(); this.#camp(); }
 	}
 	/** The gate at home she has the key to, if she's never opened one: where it is. */
 	get #fits(): { x: number; y: number } | undefined { const { run } = this.#shift!, { rooms } = this.content; return this.save.seen.includes('gate') || !run.fight ? undefined : unlockable({ content: this.content, run, fight: run.fight }).flatMap((id) => Object.values(rooms[id]!.leads!)).find((l) => l.room === run.fight!.room); }
@@ -905,6 +911,7 @@ export class Game extends Made {
 		shift.step(input);
 		this.#trial?.step(STEP);
 		const fight = run.fight!;
+		if (spraying(fight)) this.#sounds.rush();
 		this.#scene?.step(run, this.#where());
 		// Walking counts only if it's since the hint went up, and so does stopping.
 		const moved = fight.player.still < (this.#upFor += STEP);
@@ -1422,7 +1429,7 @@ export class Game extends Made {
 	/** Notices whether it's safe here, and what's in reach. */
 	#look(): void {
 		const { run } = this.#shift!, lights = safe(run.fight!), away = this.#gone(run), begun = away || !lights || run.health < run.full || run.risen > 0 || run.paid > 0;
-		const does = this.#shift!.near?.does, { passing } = this.#shift!, near = this.#climb ? '' : passing ? passing.stops || this.#scene?.late ? '' : run.train!.bus ? 'Pull the cord' : 'Request stop' : !does || (does === 'lights' && lights && this.closed && this.#home) ? '' : does === 'lights' && !lights ? 'Lights on' : does === 'build' ? pieces(this.content).find((b) => b.id === this.#shift!.near!.build)!.button ?? USES.build : (does === 'down' || does === 'up' ? beyondAt(this.content, this.#shift!.here)?.goes?.[does === 'down' ? 'in' : 'out'] : undefined) ?? (does === 'swap' ? `${USES.swap} the ${this.#arm(this.#shift!.hung!)}` : USES[does]);
+		const does = this.#shift!.near?.does, { passing } = this.#shift!, near = this.#climb ? '' : passing ? passing.stops || this.#scene?.late ? '' : run.train!.bus ? 'Pull the cord' : 'Request stop' : !does || (does === 'lights' && lights && this.closed && this.#home) ? '' : does === 'lights' && !lights ? 'Lights on' : does === 'build' ? pieces(this.content).find((b) => b.id === this.#shift!.near!.build)!.button ?? USES.build : (does === 'down' || does === 'up' ? beyondAt(this.content, this.#shift!.here)?.goes?.[does === 'down' ? 'in' : 'out'] : undefined) ?? (does === 'swap' ? `${USES.swap} ${this.#arm(this.#shift!.hung!)}` : USES[does]);
 		const plan = this.#shift!.plan, can = !!plan && run.ready.includes(plan.id);
 		if (this.safe !== lights) this.safe = lights;
 		const low = this.#waiting && !!this.#sideOf(1).trains.row, off = !this.#waiting;
@@ -1431,9 +1438,11 @@ export class Game extends Made {
 		if (this.away !== away) this.away = away;
 		if (this.begun !== begun) this.begun = begun;
 		if (near !== this.near) this.near = near;
-		const pulls = near && passing && run.train!.bus ? this.#name(passing.station) : does === 'swap' ? `You have the ${this.#arm(run.weapon)}` : '';
+		const pulls = near && passing && run.train!.bus ? this.#name(passing.station) : '';
 		if (pulls !== this.pulls) this.pulls = pulls;
-		if (plan?.id !== this.plan?.id || can !== this.plan?.ready) this.plan = plan && { id: plan.id, name: plan.name, cost: plan.price ? money(plan.price.cents!) : '', wants: can ? '' : plan.wants ?? '', ready: can };
+		// A cabinet says what she'd be hanging up in it.
+		if (does === 'swap') { if (this.plan?.id !== run.weapon) this.plan = { id: run.weapon, name: `You have the ${this.#arm(run.weapon)}`, cost: '', wants: '', ready: false }; }
+		else if (plan?.id !== this.plan?.id || can !== this.plan?.ready) this.plan = plan && { id: plan.id, name: plan.name, cost: plan.price ? money(plan.price.cents!) : '', wants: can ? '' : plan.wants ?? '', ready: can };
 	}
 	#arm(weapon: string): string { return this.content.weapons[weapon]!.name.toLowerCase(); }
 	/** Reads a station's page. The first time, it goes on the shelf at home. */
