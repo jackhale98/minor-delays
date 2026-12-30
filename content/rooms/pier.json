@@ -9,9 +9,9 @@
 	"start": { "x": 66, "y": 128 },
 	"without": ["eel"],
 	"joins": [{ "enemy": "door-holder", "share": 0.5 }],
-	"nests": { "enemy": "nest", "from": [0, 0, 0], "every": 1.8, "perMinute": 6, "at": [{ "x": 207, "y": 98 }, { "x": 351, "y": 154 }, { "x": 459, "y": 126 }] },
+	"nests": { "enemy": "nest", "from": [0, 0, 0], "every": 1.8, "perMinute": 5, "at": [{ "x": 207, "y": 98 }, { "x": 351, "y": 154 }, { "x": 459, "y": 126 }] },
 	"does": [
-		{ "do": "dips", "box": [81, 84, 513, 168], "gap": "gap", "wide": 36, "deep": 28, "holds": 0.3, "out": 9, "sounds": { "warns": "boards-creak", "comes": "boards-fall", "over": "boards-back" } }
+		{ "do": "dips", "box": [81, 84, 513, 168], "gap": "gap", "wide": 36, "deep": 28, "holds": 0.3, "out": 9, "first": [171, 126], "sounds": { "warns": "boards-creak", "comes": "boards-fall", "over": "boards-back" } }
 	],
 	"uses": [
 		{ "does": "up", "x": 40, "y": 92, "reach": 26 },

@@ -1,7 +1,8 @@
-import { amount, list, more, sounds, word } from '../../content/shape.ts';
+import { amount, list, maybe, more, number, sounds, word } from '../../content/shape.ts';
 import type { Box, FightContent, Room } from '../content.ts';
 import { taken } from '../course.ts';
 import { DASH, SPEED } from '../fight.ts';
+import { comeAt } from '../growth.ts';
 import { aloft } from '../habits.ts';
 import { apart, die, frozen, hurt, noise, say } from '../hits.ts';
 import { type Always, type Help, type Noises, rests } from '../parts.ts';
@@ -12,18 +13,18 @@ import { clearOf, keepOut, place } from '../surroundings.ts';
  * This much of the floor is loose, in pieces `wide` and `deep`. When she dashes off one it goes `holds` seconds later, with whatever's on it,
  * and it's back up `out` seconds after that. The one she lands on stays. While it's gone there's a `gap` from things/ there, and nobody can
  * walk over that. A dash carries her across if she lands past it. If she doesn't, she goes in as well. A piece with a nest on it, or anything
- * else that's in the way, stays put.
+ * else that's in the way, stays put. The one at `first` goes by itself as she comes in, with something on it, so she's seen it happen.
  */
-export interface Dips { do: 'dips'; box: Box; gap: string; wide: number; deep: number; holds: number; out: number; sounds?: Noises }
+export interface Dips { do: 'dips'; box: Box; gap: string; wide: number; deep: number; holds: number; out: number; first?: [number, number]; sounds?: Noises }
 /** A piece that's come loose: which, the seconds until it goes, or less than nothing for how long it's been gone, and the gap that's there then. */
 export interface Loose { n: number; left: number; gap: number | null }
-/** The piece she was on, or -1 on firm floor, whether she was dashing, and every piece that's going or gone. */
-export interface Boards { on: number; dashed: boolean; loose: Loose[] }
+/** The piece she was on, or -1 on firm floor, whether she was dashing, every piece that's going or gone, and whether the first one's still to go. */
+export interface Boards { on: number; dashed: boolean; loose: Loose[]; first: boolean }
 export type Doing = Always<Dips, Boards>;
 
 type At = { x: number; y: number };
 
-export const shape = { box: list(amount, 4), gap: word, wide: more, deep: more, holds: more, out: more, sounds };
+export const shape = { box: list(amount, 4), gap: word, wide: more, deep: more, holds: more, out: more, first: maybe(list(number, 2)), sounds };
 
 /** How far a dash goes, along the room and up or down it. */
 export const reach = (): [number, number] => [SPEED.dash * DASH.lasts, SPEED.dash * DASH.lasts * DASH.deep];
@@ -31,6 +32,8 @@ export const reach = (): [number, number] => [SPEED.dash * DASH.lasts, SPEED.das
 export const EDGE = 6;
 /** How long it takes her to climb out, and how much firm floor there has to be past each end. */
 const CLIMBS = 0.35, BESIDE = 24;
+/** How long the first one has before it goes. Whatever comes up on it is there for the last bit of that. */
+const FIRST = 1.3;
 
 /** How many pieces there are along it and down it. */
 export const pieces = ({ box: [l, t, r, b], wide, deep }: Dips): [number, number] => [Math.round((r - l) / wide), Math.round((b - t) / deep)];
@@ -50,13 +53,14 @@ export function fixed(c: FightContent, part: Dips, room: Room, n: number): boole
 
 export function wrong(c: FightContent, part: Dips, r: Room | null): string[] {
 	if (!r) return ['a floor that goes is in a room, and not along a stretch of line.'];
-	const { box: [left, top, right, bottom], wide, deep } = part, gap = c.things[part.gap], [along, down] = reach(), [many, rows] = pieces(part);
+	const { box: [left, top, right, bottom], wide, deep, first } = part, gap = c.things[part.gap], [along, down] = reach(), [many, rows] = pieces(part), shows = first && pieceAt(part, { x: first[0], y: first[1] });
 	if (left >= right || top >= bottom) return ['its loose floor is left, top, right and bottom, in that order.'];
 	return [
 		...(gap?.solid && gap.over ? [] : [`its floor leaves "${part.gap}", and that isn't something in content/things/ that's solid and that she can dash over.`]),
 		...(wide > along - EDGE || deep > down - EDGE ? [`its pieces are too big to dash across. They can be ${Math.floor(along - EDGE)} by ${Math.floor(down - EDGE)}.`] : []),
 		...(Math.abs(many * wide - (right - left)) + Math.abs(rows * deep - (bottom - top)) > 0.01 ? ['its loose floor isn\'t a whole number of pieces along and down.'] : []),
 		...(left < BESIDE || right > r.width - BESIDE || top < r.top || bottom > r.bottom ? [`its loose floor needs ${BESIDE} pixels of firm floor past each end.`] : []),
+		...(shows !== undefined && (shows < 0 || fixed(c, part, r, shows)) ? ['the first piece to go isn\'t one that can.'] : []),
 		...[...taken(r).filter((at) => at.what !== 'a nest'), ...(r.uses ?? []).map((u) => ({ ...u, what: `where she'd stand to use "${u.does}"` }))].filter((at) => inBox(part.box, at)).map(({ what }) => `${what} is on its loose floor.`),
 		...r.things.filter((t) => t.box && t.thing && c.things[t.thing]?.solid && t.box[0] < right && t.box[2] > left && t.box[1] < bottom && t.box[3] > top).map((t) => `its ${t.thing} is a wall on its loose floor.`)
 	];
@@ -85,9 +89,16 @@ function firm({ part, now }: Doing, width: number, who: At): At {
 	return [{ x: within(who.x, left - BESIDE, left), y: who.y }, { x: within(who.x, right, Math.min(width, right + BESIDE)), y: who.y }, ...Array.from({ length: along * down }, (_, n) => n).filter((n) => !away.has(n)).map((n) => { const [l, t, r, b] = boxOf(part, n); return { x: within(who.x, l, r), y: within(who.y, t, b) }; })].sort((a, b) => apart(a, who) - apart(b, who))[0]!;
 }
 
-export const begins = (): Boards => ({ on: -1, dashed: false, loose: [] });
+export const begins = ({ first }: Dips): Boards => ({ on: -1, dashed: false, loose: [], first: !!first });
 export function step(s: Sim, here: Doing, dt: number): void {
 	const { part, now } = here, { fight, content } = s, p = fight.player, over = rests(fight), on = pieceAt(part, p), dashing = p.dashing > 0;
+	if (now.first && !over) {
+		const [x, y] = part.first!;
+		now.first = false;
+		now.loose.push({ n: pieceAt(part, { x, y }), left: FIRST, gap: null });
+		comeAt(s, x, y);
+		noise(s, part.sounds?.warns, { x, y });
+	}
 	if (!over && (dashing || now.dashed) && now.on >= 0 && now.on !== on && !now.loose.some((o) => o.n === now.on) && !fixed(content, part, content.rooms[fight.room]!, now.on)) {
 		const [l, t, r, b] = boxOf(part, now.on);
 		now.loose.push({ n: now.on, left: part.holds, gap: null });

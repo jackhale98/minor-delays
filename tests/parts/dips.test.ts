@@ -12,12 +12,13 @@ import { everywhere, fitted } from './everywhere.ts';
 import { apart, arrive, at, CRAWLER, hereOf, partOf, place, rang } from './there.ts';
 
 const [ID, ROOM] = Object.entries(fightContent.rooms).find(([, r]) => r.does?.some((p) => p.do === 'dips'))!, PART = partOf(ROOM, 'dips'), STATION = Object.keys(fightContent.beyond).find((id) => fightContent.beyond[id]!.in === ID)!;
-/** As much loose floor as there's room for, in pieces about as big as the real ones. */
-everywhere((room) => fitted(room, (left, top, right, bottom): Dips => ({ ...PART, box: [left, top, right, bottom], wide: (right - left) / Math.ceil((right - left) / PART.wide), deep: (bottom - top) / Math.ceil((bottom - top) / PART.deep) })));
+const { first: _, ...REST } = PART;
+/** As much loose floor as there's room for, in pieces about as big as the real ones, and none that goes by itself. */
+everywhere((room) => fitted(room, (left, top, right, bottom): Dips => ({ ...REST, box: [left, top, right, bottom], wide: (right - left) / Math.ceil((right - left) / PART.wide), deep: (bottom - top) / Math.ceil((bottom - top) / PART.deep) })));
 
 describe('a floor in loose pieces', () => {
-	/** On the pier with nothing about but the nests, which do nothing and don't die, so it isn't over. */
-	const alone = () => { const all = at('dips'); for (const e of f(all.s).growth) Object.assign(e, { health: 1e6, second: 1e6, timer: 1e6 }); all.s.run.health = all.s.run.full = 1e6; f(all.s).growth = f(all.s).growth.filter((e) => e.nest); return all; };
+	/** On the pier with nothing about but the nests, which do nothing and don't die, so it isn't over, and with nothing going by itself. */
+	const alone = () => { const all = at('dips'); for (const e of f(all.s).growth) Object.assign(e, { health: 1e6, second: 1e6, timer: 1e6 }); all.s.run.health = all.s.run.full = 1e6; f(all.s).growth = f(all.s).growth.filter((e) => e.nest); all.here.now.first = false; return all; };
 	type There = ReturnType<typeof alone>;
 	const [along, down] = pieces(PART), all = Array.from({ length: along * down }, (_, n) => n), middle = (n: number) => { const [l, t, r, b] = boxOf(PART, n); return { x: (l + r) / 2, y: (t + b) / 2 }; };
 	/** A piece with three more like it to its right, and none of them held down. */
@@ -27,6 +28,18 @@ describe('a floor in loose pieces', () => {
 	const off = ({ s }: There) => { const { x, y } = middle(FROM); place(s, x, y); const got = dash(s, 1); return [...got, ...run(s, PART.holds)]; };
 	const sim = ({ s }: There) => ({ content: s.content, run: s.run, fight: f(s) });
 
+	test('the first one goes by itself as she comes in, in front of her, and takes something with it', () => {
+		const { s, here } = at('dips'), n = pieceAt(PART, { x: PART.first![0], y: PART.first![1] }), { x, y } = f(s).player, spot = middle(n), kills = s.run.killed;
+		expect(spot.x - x).toBeGreaterThan(40);
+		expect(Math.abs(spot.x - x)).toBeLessThan(120);
+		expect(rang(run(s, 0.1), PART.sounds!.warns!)).toBe(1);
+		expect(here.now.loose.map((o) => o.n)).toEqual([n]);
+		const got = run(s, 1.4);
+		expect([rang(got, PART.sounds!.comes!), did(got, 'spawn')]).toEqual([1, 1]);
+		expect(s.run.killed).toBeGreaterThan(kills);
+		expect(f(s).player).toMatchObject({ x, y });
+		expect(here.now.first).toBe(false);
+	});
 	test('walking on it never does it any harm', () => {
 		const { s, here } = alone(), { x, y } = middle(FROM);
 		place(s, x, y);
@@ -190,6 +203,8 @@ describe('a floor in loose pieces', () => {
 		expect(says({}, null)).toMatch(/not along a stretch of line/);
 		expect(says({ box: [r, t, l, b] })).toMatch(/in that order/);
 		expect(says({ gap: 'suitcase' })).toMatch(/she can dash over/);
+		expect(says({ first: [ROOM.nests!.at![0]!.x, ROOM.nests!.at![0]!.y] })).toMatch(/isn't one that can/);
+		expect(says({ first: [l - 10, t + 10] })).toMatch(/isn't one that can/);
 		expect(says({ box: [l, t, l + far * 4, b], wide: far })).toMatch(/too big to dash across/);
 		expect(says({ deep, box: [l, t, r, t + deep * 2] })).toMatch(/too big to dash across/);
 		expect(says({ box: [l, t, r - 5, b] })).toMatch(/whole number/);

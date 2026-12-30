@@ -613,7 +613,7 @@ describe('the page and the thing for home', () => {
 		expect(below(had).hides).toBe(false);
 	});
 	test('they move down with a station\'s place as soon as there\'s a file for one, and stay on the platform till then', () => {
-		const [other, keep] = Object.entries(fightContent.keeps).map(([id, k]) => [k.at, id] as const).find(([where]) => where && where !== ID && stations.includes(where))! as [string, string], kind = fightContent.keeps[keep]!.thing!;
+		const [other, keep] = Object.entries(fightContent.keeps).map(([id, k]) => [k.at, id] as const).find(([where]) => where && !fightContent.beyond[where] && stations.includes(where))! as [string, string], kind = fightContent.keeps[keep]!.thing!;
 		const more = structuredClone(fightContent);
 		more.beyond[other] = structuredClone(PLACE);
 		const before = lit({}, {}, other), after = lit({}, {}, other, more);
