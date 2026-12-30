@@ -1,0 +1,42 @@
+# Two drawings of the station that wasn't built, framed, on the gallery wall. It's the drawing the owner said yes to, in
+# art/places/speedway/gallery.txt.
+
+foot -13
+rise 0
+
+[whole]
+..................kkkk..............................kk............
+...............kkk....kkk..........................k..kk..........
+............kkk..........kkk.....................kk.....k.........
+..........kk................kk..................k........k........
+.......kkk....................kkk..............k..........kk......
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk...kkkkkkkkkkkkkkkkkkkkkkk.
+kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCk.kCCCCCCCCCCCCCCCCCCCCCCCk
+kBwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwBk.kBwwwwwwwwwwwwwwwwwwwwwBk
+kBwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwBk.kBwwwwwwwwwwwwwwwwwwwwwBk
+kBwwUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUwwBk.kBwwUUUUUUUUUUUUUUUUUwwBk
+kBwwUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUwwBk.kBwwUUUUUUUUUUUUUUUUUwwBk
+kBwwUUUUUUUUUUUUwwwwwwwwUUUUUUUUUUUUwwBk.kBwwUUUUUUUwwwUUUUUUUwwBk
+kBwwUUUUUUUUUUUUwUUUUUUwUUUUUUUUUUUUwwBk.kBwwUUUUUUUwUwUUUUUUUwwBk
+kBwwUUUUUUUUUUUUwUUUUUUwUUUUUUUUUUUUwwBk.kBwwUUUUUUUwwwUUUUUUUwwBk
+kBwwUUUwwwwwwwwwwwwwwwwwwwwwwwwwwUUUwwBk.kBwwUUUUUUwwwwwwUUUUUwwBk
+kBwwUUUwUUUUUUUUUUUUUUUUUUUUUUUUwUUUwwBk.kBwwUUUUwwUUUUUUwwUUUwwBk
+kBwwUUUwUUwUUUUwUUUUwUUUUwUUUUwUwUUUwwBk.kBwwUUUwwUUUUUUUUwwUUwwBk
+kBwwUUUwUUUUUUUUUUUUUUUUUUUUUUUUwUUUwwBk.kBwwUUUwUUUUUUUUUUwUUwwBk
+kBwwUUUNNNNNNNNNNNNNNNNNNNNNNNNNNUUUwwBk.kBwwUUwUUUUUUUUUUUUwUwwBk
+kBwwUUUwUUUUUUUUUUUUUUUUUUUUUUUUwUUUwwBk.kBwwUUwUUUUUUUUUUUUwUwwBk
+kBwwUUUwUUUUUUUUUUUUUUUUUUUUUUUUwUUUwwBk.kBwwUUwUUUUUUUUUUUUwUwwBk
+kBwwUUUNNNNNNNNNNNNNNNNNNNNNNNNNNUUUwwBk.kBwwUUwUUUUUUUUUUUUwUwwBk
+kBwwUUUwUUUUUUUUUUUUUUUUUUUUUUUUwUUUwwBk.kBwwUwUUUUUUUUUUUUUUwUwBk
+kBwwUUUwUUwUUUUwUUUUwUUUUwUUUUwUwUUUwwBk.kBwwUwUUUUUUUUUUUUUUwUwBk
+kBwwUUUwUUUUUUUUUUUUUUUUUUUUUUUUwUUUwwBk.kBwwUwUUNNNUUUNNNUUUwUwBk
+kBwwUUUwwwwwwwwwwwwwwwwwwwwwwwwwwUUUwwBk.kBwwUwUUNNNUUUNNNUUUwUwBk
+kBwwUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUwwBk.kBwwUwUUNNNUUUNNNUUUwUwBk
+kBwwUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUwwBk.kBwwUwwwwwwwwwwwwwwwwUwBk
+kBwwUUUUUUUUUUUUUUUUUUUUUUNNNNNNNUUUwwBk.kBwwUUUUUUUUUUUUUUUUUUwBk
+kBwwUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUwwBk.kBwwUUUUUUUUUUUUUUUUUUwBk
+kBwwUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUwwBk.kBwwUUUUUUwwwwwwUUUUUwwBk
+kBwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwBk.kBwwwwwwwwwwwwwwwwwwwwwBk
+kBwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwBk.kBwwwwwwwwwwwwwwwwwwwwwBk
+kBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBk.kBBBBBBBBBBBBBBBBBBBBBBBk
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk...kkkkkkkkkkkkkkkkkkkkkkk.
