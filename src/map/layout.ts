@@ -78,6 +78,8 @@ const SPREAD = 2.2;
 const ASIDE = 16, UNDER = 9, LEAST = 36;
 /** Up close: how much more room there is over the last stop if there's a sign to hang by it. */
 const SIGNED = 20;
+/** Up close: the least there is between two names side by side. A line that's too long for the screen anyway leaves enough for the light behind one to end before the next. */
+const GAP = { tight: 5, loose: 9 };
 /** Up close: what's left clear between a name and the side of the screen. The buttons are on the left, so it's the right that looks cramped. */
 const CLEAR = { left: 4, right: 6 };
 
@@ -100,8 +102,8 @@ export function close(system: System, screen: Page, up: string, { size, wide }: 
 		const w = width(id), at = side(id), sign = id === home ? 11 : 7, track = crossed.has(id) ? 6 : 0;
 		return { over: [sign, at === 'above right' ? 14 + w : sign], under: at === 'below' ? [w / 2, w / 2] : [track, at === 'below right' ? UNDER + w : track] };
 	};
-	const level = ids.slice(0, turn + 1).map(needs), across = [Math.max(level[0]!.over[0], level[0]!.under[0]) + CLEAR.left];
-	for (let i = 1; i <= turn; i++) across.push(across[i - 1]! + Math.max(LEAST, 5 + Math.max(level[i - 1]!.over[1] + level[i]!.over[0], level[i - 1]!.under[1] + level[i]!.under[0])));
+	const level = ids.slice(0, turn + 1).map(needs), spread = (gap: number): number[] => { const all = [Math.max(level[0]!.over[0], level[0]!.under[0]) + CLEAR.left]; for (let i = 1; i <= turn; i++) all.push(all[i - 1]! + Math.max(LEAST, 5 + level[i - 1]!.over[1] + level[i]!.over[0], gap + level[i - 1]!.under[1] + level[i]!.under[0])); return all; };
+	const tight = spread(GAP.tight), fits = tight[turn]! + Math.max(level[turn]!.over[1], level[turn]!.under[1]) + CLEAR.right <= room, across = fits ? tight : spread(GAP.loose);
 	const climbing = ids.slice(turn + 1).map((id, k) => ({ k: k + 1, right: across[turn]! + 5 + ASIDE + width(id) + CLEAR.right }));
 	const step = Math.max(least, Math.min(Math.floor((high - (trouble.has(ids[last]!) ? SIGNED : 0)) / Math.max(1, steps)), ...climbing.map((c) => Math.floor((room - c.right) / c.k))));
 	const length = Math.max(across[turn]! + Math.max(level[turn]!.over[1], level[turn]!.under[1]) + CLEAR.right, ...climbing.map((c) => c.right + c.k * step)), spare = Math.max(0, room - length) / Math.max(1, turn), reach = Math.max(0, length - room);

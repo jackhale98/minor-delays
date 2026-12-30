@@ -313,6 +313,21 @@ describe('what it shows', () => {
 			}
 		}
 	});
+	test('the light behind a name ends before the next one, with an edge to it', () => {
+		const every = mapOf(published, [...rideable.keys()]);
+		let seen = 0;
+		for (const [line, { line: { stations } }] of rideable) {
+			for (const [, on] of SCREENS) for (let i = 0; i + 1 < stations.length; i++) {
+				const show = showing({ up: line, lit: new Set([home.station, stations[i]!.id]) }), { reach } = upClose(on, show, 47, every).layout.shape, { layout } = upClose(on, show, 47, every, reach * i / stations.length), p = paint(every, on, layout, { ...show, trains: [], picked: null, reading: false, flicker: false, moving: false }, art.palette);
+				for (const [n, next] of layout.names.flatMap((n, i, names) => { const o = names[i + 1]; return o && n.lit !== o.lit && n.side !== 'right' && o.side !== 'right' && Math.abs(n.y - o.y) < 2 ? [[n, o] as const] : []; })) {
+					const y = Math.round(n.y + 3), levels = [...p.light.slice(y * on.width + Math.max(0, Math.round(n.x)), y * on.width + Math.min(on.width, Math.round(next.x + next.w)))], steps = levels.filter((l, i) => l !== levels[i - 1]);
+					if (steps.length > 1) seen++;
+					expect(steps.every((l, i) => !i || Math.abs(l - steps[i - 1]!) === 1), `${n.lines} and ${next.lines}, ${on.width} wide: ${steps}`).toBe(true);
+				}
+			}
+		}
+		expect(seen).toBeGreaterThan(100);
+	});
 	test('home alone is a small pool of light', () => {
 		const p = paint(map, on, atWhole(on), { ...showing(), trains: [], picked: null, reading: false, flicker: false, moving: false }, art.palette), lit = p.light.filter((l) => l === 2).length / p.light.length;
 		expect(lit).toBeGreaterThan(0.01);
