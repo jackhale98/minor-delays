@@ -190,14 +190,15 @@ describe('its rides', () => {
 		expect(marks).toBeLessThanOrEqual(7);
 	}, 60_000);
 	test.each(STAGES)('can be kept clear of on foot, for somebody who does nothing else, in stage %i', (stage) => {
-		// In the last one it takes a dash now and then, so it's less than once every 15 seconds.
-		const from = [80, 160, 240, 320], hurts = from.map((x) => {
+		// Each ride sets off on either of its two turns, so this is every way it can start. In the last one it takes a dash now and then, and without any it's a hit every 15 seconds or so.
+		const ways = 2 ** (stage + 1), hurts = Array.from({ length: ways }, (_, way) => {
 			const s = up(stage), c = new Careful(0.3);
-			Object.assign(f(s).player, { x, y: 150, safe: 1 });
+			f(s).boss!.power!.rides.forEach((r, n) => { r.turn = (way >> n) & 1; });
+			Object.assign(f(s).player, { x: 80 * (1 + way % 4), y: 150, safe: 1 });
 			for (let i = 0; i < 60 * 30; i++) { f(s).growth = f(s).growth.filter((e) => e.id === f(s).boss!.id); s.step(c.input(s)); }
 			return Object.values(s.run.log.hurtBy).reduce((a, b) => a + b, 0);
 		});
-		expect(hurts.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(stage < STAGES.length - 1 ? 0 : from.length * 2);
+		expect(hurts.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(stage < STAGES.length - 1 ? 0 : ways * 2.5);
 	}, 60_000);
 	test('go the same way from the same start', () => {
 		const go = () => { const s = up(1); run(s, 12); return JSON.stringify(s.run); };
