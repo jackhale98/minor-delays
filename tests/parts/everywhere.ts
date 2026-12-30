@@ -71,7 +71,7 @@ export function everywhere(part: (room: Room) => Part): void {
 				if (kind === 'beyond') continue;
 				// Its nests are in a room off it, so all she has to do is get to that.
 				const way = uses.find((u) => u.does === 'down');
-				if (kind === 'station' && way && !fight.nests) { for (let t = 0; t < 30 && s.near?.does !== 'down'; t += STEP) { const { x, y } = fight.player, d = Math.hypot(way.x - x, way.y + 14 - y) || 1; s.step({ x: (way.x - x) / d, y: (way.y + 14 - y) / d }); } expect(s.near?.does, room).toBe('down'); continue; }
+				if (kind === 'station' && way && !fight.nests) { Object.assign(fight, { growth: [], coming: [] }); for (let t = 0; t < 30 && s.near?.does !== 'down'; t += STEP) { const { x, y } = fight.player, d = Math.hypot(way.x - x, way.y + 14 - y) || 1; s.step({ x: (way.x - x) / d, y: (way.y + 14 - y) / d }); } expect(s.near?.does, room).toBe('down'); continue; }
 				if (ride) Object.assign(fight, { length: 20, left: 20 });
 				if (atPlatform(fight)) Object.assign(fight.player, { x: doors[0], y: fight.top + 20 });
 				let t = 0;
