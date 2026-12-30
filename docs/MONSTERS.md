@@ -1,6 +1,6 @@
 # Monsters
 
-How growth is put together, and what each of the newer kinds does. To try any of them in a car, add `?test` to the game's address, open the map and choose **Monsters**.
+How growth is put together, and what each of the newer kinds does. To try any of them in a car, add `?test` to the game's address, open the map and choose **Monsters and rooms**.
 
 ## How they vary
 
@@ -127,7 +127,7 @@ The drawing is in the folder of the place's theme, under the boss's id. Its note
 
 `src/drawing/boss.ts` opens the eyes and draws the arms. Every blow is one of them, and two at once are two arms. A strike is one that goes off the top, and a sweep is one that goes off the side it comes from. With too few, one arm does more than one job. `src/drawing/fire.ts` draws the fire, from the same sum that decides what it burns. Its sparks come from anything in the room with a `sparks` note, a column and a row for each. The arms, the marks on the floor and the flames in `art/things/flame.txt` are approved.
 
-To try one, add `?test`, open the map and choose the station's **boss** button. It starts with the boots, five powers, and the nests one hit from gone.
+To try one, add `?test`, open the map, choose **Stations**, and press the station's **Boss** button. It starts with the boots, five powers, and the nests one hit from gone.
 
 ## Not settled
 

@@ -101,7 +101,7 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 - **`scene.ts`** (613) asks each part to draw itself, and stops knowing what they are.
 - **`src/content/fight.ts`** (386): each part checks its own room files.
 - **`tests/game.test.ts`** splits the same way, which makes the checks quicker as well.
-- **A button on the test page is a line in `content/tries.json`,** so nobody edits a screen to add one.
+- **A button on the test page is a line in `content/tries.json`,** so nobody edits a screen to add one. It shows under *To try*. Take the line out once the thing is in the game.
 
 *Done when:* two people can build two stations at once without changing the same file, apart from lists.
 

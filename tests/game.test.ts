@@ -3526,7 +3526,7 @@ describe('a station whose nests are in a room of their own', () => {
 		const game = await open(NOON), text = await reads('WallMap', game);
 		expect(OWN.length).toBeGreaterThan(0);
 		for (const { id, name } of OWN) {
-			expect(text).toContain(`${name}, in the dark`);
+			expect(text).toContain(`${name} Dark`);
 			game.visit(id, [], false, 0, true);
 			await wait(0.5);
 			expect(game.screen).toBe('play');
@@ -4452,7 +4452,7 @@ describe('shuttle buses', () => {
 		const real = kept.get(REAL), game = await open(NOON), said: string[] = [], text = await reads('WallMap', game);
 		feed = null;
 		expect(text).toContain('Shuttle bus past lit stations');
-		expect(text).toContain('Recorded alert: shuttle');
+		expect(text).toContain('Alert: shuttle');
 		await game.shuttles(true);
 		await wait(3);
 		expect([peek(game).at.station, game.buses.map((b) => b.to), game.shuttle]).toEqual([from, [name(start + 1)], 'Shuttle buses replace trains and some riders between Maverick and Orient Heights.']);
@@ -4470,7 +4470,7 @@ describe('shuttle buses', () => {
 		await wait(2);
 		expect([game.buses.length, game.board, game.alerts]).toEqual([2, [], []]);
 		expect(await reads('Hud', game)).toContain(game.shuttle);
-		expect(await reads('WallMap', game)).not.toMatch(/Shuttle bus|Recorded alert/);
+		expect(await reads('WallMap', game)).not.toMatch(/Shuttle bus|Alert: |To try/);
 		expect(await up(game)).toBe('Go upstairs');
 		game.catch(1);
 		await wait(1.5);
