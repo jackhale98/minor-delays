@@ -1,3 +1,5 @@
+import { carries } from '../rules/key.ts';
+import { byWay, locks } from '../rules/parts/locks.ts';
 import type { Growth, Input, Sim } from '../rules/state.ts';
 import { body, FLAT, walk } from '../rules/boss.ts';
 import { atPlatform, DASH, dashes, SPEED } from '../rules/fight.ts';
@@ -15,6 +17,8 @@ const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math
 
 /** How many seconds off the bots notice something coming, and how much time they leave to spare. */
 const NOTICES = 0.9, SPARE = 0.4;
+/** How long it'll fight its way along a tunnel before it walks on, in seconds. */
+const PATIENCE = 180;
 /** Seconds until something the room does is at a spot. What only wants her to stand still isn't counted. */
 const due = (s: Sim, at: { x: number; y: number }) => Math.min(Infinity, ...soon(s, at).flatMap(({ left, still }) => (still ? [] : [left])));
 
@@ -144,7 +148,16 @@ export class Bot {
 			if (wall) act.y = p.y >= wall.y ? 1 : -1;
 			else if (asleep) act.y = (p.y > asleep.y ? 1 : -1) * 0.5;
 			if (awake.some((e) => apart(e, p) < 90) && p.still < 0.8 && p.charge > 0.5) return { x: 0, y: 0 };
-			if (!awake.some((e) => apart(e, p) < 70)) return act;
+			// Nobody dances with the same one all night. She walks on past it.
+			if (f.time > PATIENCE || !awake.some((e) => apart(e, p) < 70)) return act;
+		}
+		// Doors that are thrown open get one of them locked before anything else, which only takes standing by it.
+		const open = f.rush && !f.key && carries({ content, run, fight: f }) ? locks(f)?.now.ways.toSorted((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0] : undefined;
+		if (open && !threat) {
+			if (byWay({ fight: f }) && close > 18) return act;
+			const to = { x: open.x + Math.sign(f.width / 2 - open.x) * 34, y: f.top + 26 }, d = apart(to, p) || 1;
+			x += (to.x - p.x) / d * 70;
+			y += (to.y - p.y) / d * 70;
 		}
 		// Standing still is what gets it to come down.
 		if (!threat && danger < 40 && f.growth.length && f.growth.every(above) && !f.coming.length) return act;
@@ -154,6 +167,9 @@ export class Bot {
 			if (leap) { const d = apart(leap, p) || 1; return { x: (leap.x - p.x) / d, y: (leap.y - p.y) / d, dash: true }; }
 			act.dash = (close < 22 || across) && ready;
 			if (charge && !threat && Math.abs(charge.x - p.x) < 16 && p.y - f.top < 46) return { x: (charge.x - p.x) / 46, y: -1, dash: true };
+			// Bait that's drawn a few of them in is worth a dash, if that's what sets it off.
+			const { bait } = f;
+			if (bait && ready && !threat && gift({ run, content }, 'fuse') && apart(bait, p) < 40 && awake.filter((e) => apart(e, bait) < 40).length > 1) { const d = apart(bait, p) || 1; return { x: (bait.x - p.x) / d, y: (bait.y - p.y) / d, dash: true }; }
 			if (past && ready && !threat) { const d = apart(past, p) || 1; return { x: (past.x - p.x) / d, y: (past.y - p.y) / d, dash: true }; }
 			act.special = close < 70 && p.specialWait <= 0;
 			act.bait = (f.growth.length > 4 || !!body(f)) && p.baitWait <= 0;
@@ -187,7 +203,7 @@ export class Bot {
 export interface Result { /** Whether it lit the station it was sent to, and whether it then got home. */ won: boolean; home: boolean; stuck: boolean; stops: number; health: number; seconds: number; hurtBy: Record<string, number> }
 
 /** Whether she's on the platform of a station whose nests are in a room off it, or still in there with the lights on. There's nothing to fight, only somewhere to go. */
-const aside = ({ run: { fight }, content }: Shift): boolean => fight!.lights === 'on' || (fight!.kind === 'station' && !fight!.nests && !fight!.over && !!content.rooms[fight!.room]!.uses?.some((u) => u.does === 'down'));
+const aside = ({ run: { fight }, content }: Shift): boolean => (fight!.lights === 'on' && !fight!.rush) || (fight!.kind === 'station' && !fight!.nests && !fight!.over && !!content.rooms[fight!.room]!.uses?.some((u) => u.does === 'down'));
 /** Plays a shift: out to one station to light it, and home again if `back` is set. If it's lit already, that's only a ride there and back. `service` is the train out, which decides what there is to find on it. */
 export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load = 'busy', onFoot = false, back = false, pick: (offers: string[]) => string = ([first]) => first!, service?: string): Result {
 	const { run } = shift, explorer = new Explorer(bot);

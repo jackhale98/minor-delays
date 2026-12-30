@@ -1,0 +1,9 @@
+{
+  "name": "Grudge",
+  "voice": "old-rust",
+  "text": "After you're hurt, you do double damage for 5 seconds.",
+  "max": 1,
+  "gives": {
+    "anger": 1
+  }
+}

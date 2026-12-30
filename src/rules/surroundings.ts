@@ -1,5 +1,6 @@
 import type { Box, Touch } from './content.ts';
 import { aloft } from './habits.ts';
+import { letOut } from './growth.ts';
 import { apart, arc, clamp, gift, hit, hurt, say, wake } from './hits.ts';
 import { led, warned } from './parts.ts';
 import type { Growth, Sim, ThingHere } from './state.ts';
@@ -99,6 +100,8 @@ export function shockAt(s: Sim, x: number, y: number): void {
 	}
 }
 
+/** How far out from something in the wall what was in it ends up. */
+const BY = 16;
 /** How far apart what something was made of rolls off. */
 const SCATTERS = 4;
 /** Something hits a thing. Returns whether that broke it. */
@@ -111,6 +114,9 @@ export function strikeThing(s: Sim, t: ThingHere, touch: Touch | 'both', damage:
 	for (const b of thing(s, t).breaks ?? []) {
 		if (b.do === 'splinter') { for (const e of [...s.fight.growth]) if (apart(e, t) < b.reach + s.content.enemies[e.kind]!.size) hit(s, e, b.damage, { place: true }); }
 		else if (b.do === 'spill') place(s, b.leaves, t.x, t.y, b.size);
+		else if (b.do === 'draws') s.fight.lure = { x: t.x, y: t.y + BY, left: b.lasts, reach: b.reach, health: b.health, speed: b.speed };
+		else if (b.do === 'lets-out') letOut(s, t, b.enemy);
+		else if (b.do === 'heals') s.fight.hearts.push({ x: t.x, y: t.y + BY, left: 9 });
 		else if (b.do === 'scatter') {
 			if (b.says && !warned(s.fight)) say(s, { type: 'voice', says: b.says, x: t.x, y: t.y });
 			for (let i = 0; i < b.many; i++) {
@@ -127,6 +133,17 @@ export function strikeThing(s: Sim, t: ThingHere, touch: Touch | 'both', damage:
 	}
 	return true;
 }
+
+/** Something in the wall that opens rattles when she's near, every so many seconds. How near, along the wall and out from it, and how long it goes on for. */
+export const RATTLE = { every: 2.4, wide: 20, deep: 40, lasts: 0.4 };
+function rattle(s: Sim, dt: number): void {
+	const { things, player: p } = s.fight, far = (t: ThingHere) => Math.abs(t.x - p.x), [t] = things.filter((o) => thing(s, o).opens && far(o) < RATTLE.wide && p.y - o.y < RATTLE.deep).sort((a, b) => far(a) - far(b));
+	if (!t || (t.rattles = (t.rattles ?? 0) - dt) > 0) return;
+	t.rattles = RATTLE.every;
+	say(s, { type: 'rattles', x: t.x, y: t.y });
+}
+/** Dashing into something in the wall that opens. */
+export function opening(s: Sim, at: At): void { for (const t of [...s.fight.things]) if (thing(s, t).opens && Math.abs(t.x - at.x) < t.size && at.y - t.y < t.size + 8) strikeThing(s, t, 'strike', t.health!); }
 
 /** A blast is a shock and a strike at once. */
 export function blastThings(s: Sim, x: number, y: number, reach: number, damage: number): void {
@@ -227,6 +244,7 @@ function humming(s: Sim, t: ThingHere, every: number, dt: number): void {
 
 export function surroundings(s: Sim, dt: number): void {
 	const { fight } = s, { player } = fight, off: ThingHere[] = [];
+	rattle(s, dt);
 	for (const t of fight.things) {
 		if (t.rises) { const { to } = t.rises, left = t.rises.left - dt, far = to * (1 - Math.max(0, left) / RISES), at = t.fills![0] > 0; t.fills = at ? [fight.width - far, fight.width] : [0, far]; if (left > 0) t.rises.left = left; else delete t.rises; }
 		const { live } = thing(s, t);

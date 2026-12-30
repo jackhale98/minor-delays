@@ -270,7 +270,7 @@ for (const passage of passagesOf(fightContent, FIRST)) {
 test('a gate that needs a tool says so in the passage\'s own file, and only she who has it, standing there, can open it', () => {
 	const id = passagesOf(fightContent, FIRST)[0]!, [tool] = Object.keys(fightContent.tools).filter((t) => fightContent.tools[t]!.from) as [string], shut = change(id, { needs: [tool] }), { x, y } = Object.values(shut.rooms[id]!.leads!).find((l) => l.room === FIRST)!;
 	const by = (tools: string[], more: object = {}, content = shut) => { const s = at(home.line, { tools, ...more }, content); Object.assign(f(s).player, { x, y: y + 8 }); return s; };
-	for (const s of [by([]), by([tool], { opened: [id] }), by([tool], {}, fightContent)]) expect(s.near?.does).not.toBe('open');
+	for (const s of [by([]), by([tool], { opened: [id] }), by([tool], {}, change(id, { needs: undefined }))]) expect(s.near?.does).not.toBe('open');
 	const s = by([tool]);
 	expect(s.near).toMatchObject({ does: 'open', passage: id });
 	f(s).player.x = x + 60;

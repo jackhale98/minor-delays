@@ -1,7 +1,8 @@
-import { beaten, doors, openable, passable, spot, waysFrom } from '../rules/beyond.ts';
+import { beaten, doors, openable, owed, passable, spot, waysFrom } from '../rules/beyond.ts';
 import type { Door, Way } from '../rules/content.ts';
 import type { Input, Sim } from '../rules/state.ts';
 import type { Shift } from '../rules/shift.ts';
+import { edge } from '../rules/surroundings.ts';
 import type { Bot } from './bot.ts';
 
 const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -15,7 +16,7 @@ export class Explorer {
 
 	/** Straight there, round whatever's in the way, and the other way round it if that isn't working. */
 	#walk(shift: Shift, to: { x: number; y: number }): Input {
-		const f = shift.run.fight!, p = f.player, d = apart(to, p) || 1, wall = f.things.find((t) => shift.content.things[t.kind]!.solid && apart(t, p) < t.size + 14 && (t.x - p.x) * (to.x - p.x) + (t.y - p.y) * (to.y - p.y) > 0);
+		const f = shift.run.fight!, p = f.player, d = apart(to, p) || 1, wall = f.things.flatMap((t) => (shift.content.things[t.kind]!.solid ? [{ ...edge(t, p), size: t.box ? 4 : t.size }] : [])).find((t) => apart(t, p) < t.size + 14 && (t.x - p.x) * (to.x - p.x) + (t.y - p.y) * (to.y - p.y) > 0);
 		let x = (to.x - p.x) / d, y = (to.y - p.y) / d;
 		if (wall) { const far = apart(wall, p) || 1, wx = (wall.x - p.x) / far, wy = (wall.y - p.y) / far; [x, y] = [-wy * this.#turn + x * 0.4, wx * this.#turn + y * 0.4]; }
 		if (apart(p, this.#last) > 14) { this.#last = { x: p.x, y: p.y }; this.#stuck = 0; } else if (++this.#stuck > 90) { this.#turn *= -1; this.#stuck = 0; }
@@ -48,7 +49,10 @@ export class Explorer {
 		const near = shift.near?.does, spare = content.rooms[f.room]!.uses?.find((u) => (u.does === 'read' && !this.#read) || (u.does === 'take' && f.things.some((t) => Object.values(content.keeps).some((k) => k.thing === t.kind)))) ?? content.rooms[f.room]!.uses?.find((u) => u.does === 'tool' && f.things.some((t) => Object.values(content.tools).some((k) => k.thing === t.kind)));
 		if (spare && near === spare.does) { this.#read ||= near === 'read'; return { x: 0, y: 0, use: true }; }
 		const shut = doors(s).find(([, d]) => d.to && !d.barred && !passable(s, d) && content.barriers[d.by!]!.door && content.barriers[d.by!]!.needs.every((n) => run.tools.includes(n)));
-		const next = f.things.find((t) => Object.values(content.finds).some((d) => d.thing === t.kind)) ?? (run.health < run.full ? f.hearts[0] : undefined) ?? spare ?? (shut && spot(s, shut[0]));
+		// What's behind the door is still to come, so she lets it in.
+		if (near === 'unbar') return { x: 0, y: 0, use: true };
+		const bar = owed(s) ? content.rooms[f.room]!.uses?.find((u) => u.does === 'unbar') : undefined;
+		const next = f.things.find((t) => Object.values(content.finds).some((d) => d.thing === t.kind)) ?? (run.health < run.full ? f.hearts[0] : undefined) ?? spare ?? bar ?? (shut && spot(s, shut[0]));
 		if (next) return this.#walk(shift, next);
 		const up = content.rooms[f.room]!.uses?.find((u) => u.does === 'up'), way = this.#route(s, (room) => !this.been.has(room)) ?? (up ? null : this.#route(s, (room) => !!content.rooms[room]!.uses?.some((u) => u.does === 'up')));
 		if (!way) return shift.near?.does === 'up' ? { x: 0, y: 0, use: true } : this.#walk(shift, up ?? p);
@@ -60,7 +64,7 @@ export class Explorer {
 /** Does whatever there is to do where she's standing. */
 export function press(shift: Shift): void {
 	const does = shift.near?.does;
-	if (does === 'open') shift.open(); else if (does === 'take') shift.take(); else if (does === 'tool') shift.takeTool(); else if (does === 'down') shift.goDown(); else if (does === 'up') shift.goUp();
+	if (does === 'open') shift.open(); else if (does === 'take') shift.take(); else if (does === 'tool') shift.takeTool(); else if (does === 'down') shift.goDown(); else if (does === 'up') shift.goUp(); else if (does === 'unbar') shift.unbar(); else if (does === 'lock') shift.lock();
 }
 
 export interface Trip { /** Seconds until the end was cleared and until she was back up, or null if that never happened. */ cleared: number | null; up: number | null; down: boolean; health: number; killed: number; rooms: { room: string; at: number; health: number }[]; hurtBy: Record<string, number> }

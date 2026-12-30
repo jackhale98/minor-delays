@@ -10,8 +10,8 @@ import { bring, say } from './trial.ts';
 // link opens exactly that. A page opened that way keeps its save to itself, and nothing in it is written down.
 
 export const HOURS = ['day', 'dusk', 'night'] as const;
-/** The room, the station it's at or the one before it, the sky, what she's holding, and what's in there with her. An empty one is as it'd be in the game. */
-export interface Look { room: string; at: string; hour: '' | (typeof HOURS)[number]; weapon: string; growth: string }
+/** The room, the station it's at or the one before it, the sky, what she's holding, what's in there with her, and a power to try. An empty one is as it'd be in the game. */
+export interface Look { room: string; at: string; hour: '' | (typeof HOURS)[number]; weapon: string; growth: string; power?: string }
 /** Nothing to fight but the nests. */
 export const NONE = 'none';
 
@@ -37,11 +37,15 @@ export function roomsIn(content: FightContent, lines: Lines, home: string): { ki
 	return [...new Set(all.map((id) => content.rooms[id]!.kind))].map((kind) => ({ kind: say(kind), rooms: all.filter((id) => content.rooms[id]!.kind === kind).map((id) => ({ id, name: say(id) })) }));
 }
 
+/** Every power there is to try, by name. */
+export const powersIn = ({ powers }: FightContent): { id: string; name: string }[] => Object.entries(powers).filter(([, p]) => !p.hidden).map(([id, { name }]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
+
 /** What an address asks to look at, or null if it isn't a room there is. Whatever else it gets wrong is left as it'd be in the game. */
 export function asked(content: FightContent, lines: Lines, home: string, search: string): Look | null {
 	const q = new URLSearchParams(search), room = q.get('room') ?? '', of = <T extends string>(key: string, all: readonly T[]): T | '' => all.find((v) => v === q.get(key)) ?? '';
 	if (!Object.hasOwn(content.rooms, room)) return null;
-	return fits(content, lines, home, { room, at: q.get('at') ?? '', hour: of('hour', HOURS), weapon: of('weapon', Object.keys(content.weapons)), growth: of('growth', [NONE, ...Object.keys(content.enemies)]) });
+	const power = of('power', powersIn(content).map(({ id }) => id));
+	return fits(content, lines, home, { room, at: q.get('at') ?? '', hour: of('hour', HOURS), weapon: of('weapon', Object.keys(content.weapons)), growth: of('growth', [NONE, ...Object.keys(content.enemies)]), ...(power && { power }) });
 }
 /** The same, with a station the room can be at. */
 export function fits(content: FightContent, lines: Lines, home: string, look: Look): Look {
@@ -101,7 +105,9 @@ export class Looking {
 	readonly shift: Shift;
 	constructor(readonly content: FightContent, from: Omit<Start, 'line' | 'home'>, home: { line: string; station: string }, readonly look: Look) {
 		this.shift = stage(content, from, home, look);
-		const fight = this.shift.run.fight!;
+		const { run } = this.shift, fight = run.fight!;
+		// Some are no use without another.
+		if (look.power) for (const id of [...content.powers[look.power]!.needs ?? [], look.power]) { const { health = 0 } = content.powers[id]!.gives; run.powers[id] = 1; run.full += health; run.health += health; }
 		if (look.growth) Object.assign(fight, { growth: fight.growth.filter((e) => e.nest), coming: [], nextWave: FOREVER });
 	}
 	/** After each step of the rules. There's always one more of whatever she asked for. */

@@ -28,6 +28,10 @@ export interface Player {
 	dashWait: number;
 	/** Growth already passed in this dash. */
 	passed: number[];
+	/** Seconds until she's over whatever hurt her. */
+	sore: number;
+	/** Her next release hits harder. */
+	primed: boolean;
 }
 
 export interface Growth {
@@ -47,6 +51,8 @@ export interface Growth {
 	rust: number; rusting: number;
 	/** Thrown by the brakes and not stopped yet. */
 	thrown: boolean;
+	/** Shoved by her, and a wall will hurt. */
+	shoved?: boolean;
 	/** Where it is in what it does: 0 is the start, and each behavior counts on from there. */
 	stage: number; timer: number; second: number; phase: number;
 	ax: number; ay: number;
@@ -130,6 +136,8 @@ export interface ThingHere {
 	rises?: { to: number; left: number };
 	/** Water with current in it for good: what made it live is gone, and so is the current. */
 	still?: boolean;
+	/** Something that opens: how many seconds until it rattles again, while she's near. */
+	rattles?: number;
 	/** In place of a size: the rectangle a wall takes up. */
 	box?: Box;
 }
@@ -145,6 +153,8 @@ export type Happened =
 	| { type: 'arc' | 'take' | 'plug' | 'cut'; x: number; y: number; toX: number; toY: number }
 	/** The ground shakes, and then the way she came is gone and there's another. */
 	| { type: 'rumble' | 'turned'; x: number; y: number }
+	/** The padlock goes on something, or comes off it. */
+	| { type: 'locks' | 'unlocks' | 'rattles'; x: number; y: number }
 	/** What grew over a way out has nothing to live on. */
 	| { type: 'wither'; x: number; y: number; size: number }
 	| { type: 'ring'; x: number; y: number; reach: number }
@@ -167,7 +177,7 @@ export type Happened =
 	| { type: 'shut'; barrier: string; x: number; y: number }
 	/** She's putting something up at home: one blow of the hammer, and then it's there. */
 	| { type: 'knock' | 'built'; build: string; x: number; y: number }
-	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'steady' | 'rise' | 'down' | 'found' | 'open' | 'overhead' | 'chime' | 'opens' | 'shuts'; x: number; y: number }
+	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'steady' | 'rise' | 'freeze' | 'down' | 'found' | 'open' | 'overhead' | 'chime' | 'opens' | 'shuts'; x: number; y: number }
 	/** A part of the room makes a sound of its own, from content/sounds/. */
 	| { type: 'sound'; sound: string; x: number; y: number };
 
@@ -194,6 +204,8 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	hearts: { x: number; y: number; left: number }[];
 	/** `by` is whatever has run off with it. */
 	bait: { x: number; y: number; left: number; by?: number } | null;
+	/** Something lit that growth would rather have than her, for a while: how near it notices, and what it comes away with. */
+	lure?: { x: number; y: number; left: number; reach: number; health: number; speed: number };
 	/** `by` is the growth that left it, if it wasn't the floor. */
 	sparks: { x: number; y: number; left: number; hit: boolean; by?: string }[]; nextSpark: number;
 	/** Seconds until the train brakes, and of the lurch after. */
@@ -239,6 +251,8 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	turning?: number;
 	/** Beyond a station: the big one in here, asleep or not. */
 	boss: Boss | null;
+	/** When everything that stopped to save her starts again. It only stops once. */
+	froze?: number;
 	/** Riding past lit stations with the lights on and nothing aboard, and whether she's asked it, or a bus, to stop at the next one. */
 	calm: boolean; asked: boolean;
 	over: Outcome | null; ending: number;
@@ -298,6 +312,8 @@ export interface Run {
 	built: string[]; ready: string[];
 	/** The tools she has, the one she's brought along, and the doors she's opened and the ends she's cleared beyond the stations. Nothing takes these away. */
 	tools: string[]; tool: string | null; opened: string[];
+	/** The tools she's found on this trip. */
+	got?: string[];
 	/** The place off the station she's at, once she's been into it: how long she's spent there, what she's picked up, and the growth she's left behind in each room. */
 	beyond: { place: string; seconds: number; taken: string[]; rooms: Record<string, Resting[]>; /** What was lying about on the platform when she went in. */ left?: Fight['hearts']; /** What's lying about in the room whose nests kept the station dark, now that it's lit. */ hearts?: Fight['hearts']; /** She's picked up the tool that's here since she came in, so nobody's been round it since it turned. */ fresh?: boolean } | null;
 	/** The train, or null on foot. `to` is the id of the last station it goes to. */
@@ -328,7 +344,7 @@ export interface Run {
 }
 
 /** A trip that's stopped for the night, at a lit station. It's all there is to know to go on from there. */
-export type Camp = Pick<Run, 'version' | 'seed' | 'ids' | 'weapon' | 'powers' | 'health' | 'full' | 'at' | 'home' | 'been' | 'cleared' | 'stops' | 'killed' | 'paid' | 'found' | 'carrying' | 'skips' | 'log'> & Partial<Pick<Run, 'odd' | 'risen' | 'early'>> & { /** What she's already picked up beyond this station, and how many powers she still has to pick for clearing it. */ taken?: string[]; owed?: number };
+export type Camp = Pick<Run, 'version' | 'seed' | 'ids' | 'weapon' | 'powers' | 'health' | 'full' | 'at' | 'home' | 'been' | 'cleared' | 'stops' | 'killed' | 'paid' | 'found' | 'carrying' | 'skips' | 'log'> & Partial<Pick<Run, 'odd' | 'risen' | 'early' | 'got'>> & { /** What she's already picked up beyond this station, and how many powers she still has to pick for clearing it. */ taken?: string[]; owed?: number };
 
 /** What a shift leaves behind for balancing. See report.ts. */
 export interface Log {

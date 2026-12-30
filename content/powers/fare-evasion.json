@@ -1,0 +1,9 @@
+{
+  "name": "Fare evasion",
+  "voice": "sparks",
+  "text": "Dash through an attack and you're fully charged.",
+  "max": 1,
+  "gives": {
+    "dodge": 1
+  }
+}

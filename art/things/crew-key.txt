@@ -1,0 +1,32 @@
+# The crew key, on the crews' tag. lock: the padlock it goes with, on whatever she's locked.
+# foot: rows below the spot it stands on.
+
+foot 1
+
+[whole]
+..kkkkk........
+.kywyyYk.......
+kywkkkyYk......
+kykk.kkYkkkkkkk
+kyk...kYyyyyyYk
+kykk.kkYkYkYkYk
+kyYkkkyYkYkYkkk
+.kyyyYk.kkkkk..
+..kkkkk........
+...............
+...............
+
+[lock]
+...kkkkk...
+..kNNNNNk..
+.kNNkkkNNk.
+.kNk...kNk.
+.kNk...kNk.
+kkkkkkkkkkk
+kywyyyyyyYk
+kyyykkkyyYk
+kyyykkkyyYk
+kyyyykyyyYk
+kyyyykyyyYk
+kYYYYYYYYYk
+kkkkkkkkkkk
