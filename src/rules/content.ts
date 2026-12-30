@@ -389,7 +389,7 @@ export interface Find {
 	hidden?: boolean;
 }
 
-export interface ShiftKind { name: string; text: string; growth: number; toughness: number; speed: number; charging: number }
+export interface ShiftKind { name: string; text: string; growth: number; toughness: number; speed: number; charging: number; /** How far off growth in a tunnel notices her. After the last train it's sound asleep, and that's 1. */ hears: number }
 /** How full a car can be. `finds` is how many things have been left behind in one. */
 export interface LoadKind { name: string; growth: number; powers: number; finds: number; /** Past stations that are lit: a seat all the way, one fight on the way, or a fight to each. */ lit: 'sit' | 'once' | 'each' }
 export interface AlertEffect { name: string; text: string; dark?: number; ride?: number; shorts?: boolean }

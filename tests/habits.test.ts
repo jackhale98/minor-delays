@@ -71,6 +71,19 @@ describe('small fry', () => {
 		run(s, 0.1);
 		expect(f(s).growth.some((e) => e.asleep)).toBe(false);
 	});
+	test('by day it hears her coming down the tunnel, and once the trains have stopped it doesn\'t', () => {
+		const notices = (kind: string) => {
+			const s = empty();
+			s.run.kind = kind;
+			f(s).kind = 'tunnel';
+			f(s).nextWave = 1e6;
+			let off = 0;
+			for (let x = 40; x < 400 && !off; x += 4) { bring(sim(s), 'crawler', 380, 100, { asleep: true }); her(s, x, 100); s.step({ x: 1, y: 0 }); if (f(s).growth.some((e) => !e.asleep)) off = 380 - x; f(s).growth = []; }
+			return off;
+		};
+		expect(notices('owl')).toBeLessThan(60);
+		for (const kind of ['rush', 'day', 'late']) expect(notices(kind)).toBeGreaterThan(150);
+	});
 });
 
 describe('a pickpocket', () => {

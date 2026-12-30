@@ -105,7 +105,7 @@ The hour changes how a shift plays, never how much it pays. These are weekday ga
 | Rush | Every 4 to 5 minutes | More growth. You and it both charge faster |
 | Midday and evening | Every 6 minutes or so | The standard shift |
 | After 10 pm | Every 9 minutes or so, up to 15 | Fewer enemies, but tougher ones |
-| 12:54 to 5:18 am | None | Walk the tunnels. The growth sleeps unless you run, dash or attack near it |
+| 12:54 to 5:18 am | None | Only the tunnels. The growth in them is sound asleep unless you run, dash or attack near it |
 
 **Waiting has to pay.** Holding the platform for a minute earns a power, so a long gap is a choice and not dead time. Late trains are scarcer, so the same minute late at night should earn a better one.
 
@@ -122,7 +122,7 @@ A small game for the wait, at home and at any lit station. You cut the power to 
 | Every third train in a row | A fare card, and at most two in a wait |
 
 - **What you earn stays with the train you earned it on.** If two are in at once, each has its own.
-- **Your train always comes first.** The board runs until its doors open and says how it went for a second or two. If the train's suddenly early, you're let go at once.
+- **Your train always comes first.** The board runs until just before it pulls in, says how it went for a second or two, and closes, so you see your train come in. The owner asked for that. If the train's suddenly early, you're let go at once.
 - **Closing the board in the middle of a round costs the round,** and with it the row you were on.
 - **Leaving the page doesn't.** A message, a locked phone or one turned upright ends the round as if it never began: it pays nothing, and the row's the same when you're back.
 - **A train goes by the number on its front car,** in what you're asked to do and then on the platform's sign when it's in. It's settled as a round starts, so it never changes halfway. On the timetable, or for a train that's only just turned around, there's no number.
@@ -240,7 +240,7 @@ Benches are away from the edge, as they are on the T. With a track on each side,
 
 **It's a headquarters, made out of a station.** She built it with what was there: a fare collector's booth for a control room, the sides of a train car for walls, cable from the booth to everything that's lit. The booth has a lamp for each station on the line. Only the parts she's using are lit, and the people who come back have jobs. It starts bare, and each thing you find has a place it belongs.
 
-It's the platform you set off from, only safe. You walk onto a train, or into the tunnel when nothing is due for 10 minutes. The map and the switch are there from the start. The rest she builds or finds.
+It's the platform you set off from, only safe. You walk onto a train, or into the tunnel. The map and the switch are there from the start. The rest she builds or finds.
 
 **To fight while you wait, throw the switch.** It's built, for the owner to try. The lights go out, the growth comes up the tunnel, and holding the platform earns powers. They come back on when you throw it again, or leave.
 
@@ -262,7 +262,7 @@ Playing makes you stronger for good, the way it does in Hades. There's some grin
 - **Light a station and one power comes home too.** You pick one you're carrying to hang on the workbench, and take one from the bench each time you set off. The station's survivor brings something new as well.
 - **About 20 shifts to light the Blue Line,** with something to buy every two or three.
 
-The owner's idea, to try: **the train home is a real one, and you wait for it.** Camp is there if you can't stay. It's 4 or 5 minutes at rush hour on a weekday, and up to 13 from Wonderland near midnight. If no train is due that way for 10 minutes, as when buses replace them or it's after the last one, you can walk home through the tunnels and keep everything, the same as riding.
+The owner's idea, to try: **the train home is a real one, and you wait for it.** Camp is there if you can't stay. It's 4 or 5 minutes at rush hour on a weekday, and up to 13 from Wonderland near midnight. You can always walk home through the tunnels instead and keep everything, the same as riding. It's a fight all the way.
 
 **What you collect** belongs to Boston. The owner's examples were old CharlieCards and Commuter Rail tickets, and they agreed to two: old fare cards with whatever's left on them, which pay for weapons, and Commuter Rail tickets by zone, which pay for you. The game never says CharlieCard or shows Charlie, because the MBTA has filed for a trademark on the name.
 
@@ -312,7 +312,8 @@ The owner's idea, to try: **the train home is a real one, and you wait for it.**
 So it isn't too harsh by day: that's about as long as it takes to pick a weapon and look at the map. Late at night it would be, so nobody gets stuck without one.
 
 - **You start with two, can hold three, and find more by exploring:** at stops for now, and in the places beyond stations once there are some. With trains coming both ways, you pick which one to skip to.
-- **If the next train your way is more than 10 minutes off, the tunnel is open** and you can walk, out or home. The game asks first.
+- **The tunnels are always open,** out and home. The owner's call, because waiting for a gap of 10 minutes meant they were hardly ever open before midnight. The game asks first, and says when a train goes there. By day the growth in them hears you coming, and after the last train it's asleep. With it asleep by day too, a middling bot walked to Wonderland and lit it 40% of the time, against 5% by train. Hearing you from 4.5 times as far, walking and riding come out about the same: 42% and 40% for Orient Heights, 13% and 5% for Wonderland. Walking takes longer, and gets you more powers on the way.
+- **It only tells you about the tunnel when there's nothing due for 10 minutes.**
 - *Suggested:* one works on the way home too. The owner can try it that way first.
 
 *Also suggested:*

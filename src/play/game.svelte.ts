@@ -68,7 +68,7 @@ const SOON = 3 * 6e4;
 const BEHIND = 25e3;
 /** What's left on the sign before a train that a menu held comes in, in milliseconds. */
 const GRACE = 2e3;
-/** With nothing due your way for this long, in milliseconds, the tunnel that way is open. */
+/** With nothing due your way for this long, in milliseconds, she's told she can walk. */
 const LONG = 10 * 6e4;
 /** Past this the board gives the hour it comes and not how long it'll be, in milliseconds. */
 const HOUR = 60 * 6e4;
@@ -84,11 +84,11 @@ const CLOSE = 2e4;
 const BRAKES = 1.7;
 /** And for how long when it comes to a stand. */
 const STANDS = 1.2;
-/** The switchboard says her train's coming this long before its doors open, and with less than this to go it isn't worth taking out, in seconds. */
+/** The switchboard says her train's coming this long before it's put away, and with less than this to go it isn't worth taking out, in seconds. */
 const WARN = 20, LEAST = 13;
-/** How long it's up for once her train's in, to say how that went, in seconds. The doors stay open for 20. */
-const ENDS = 1.6;
-/** A train that's all at once this much nearer than it was, and this near, is one to go and meet. So is any other that's in this long before hers, unless she's said which is hers. All in seconds. */
+/** How long it's up for once the round's over, to say how that went, and how long the platform's back before her train pulls in, in seconds. */
+const ENDS = 1.6, SEES = 0.8;
+/** A train that's all at once this much nearer than it was, and this near to opening its doors, is one to go and meet. So is any other that's in this long before hers, unless she's said which is hers. All in seconds. */
 const SOONER = 8, NEAR = 9, TOGETHER = 4;
 /** Back within this long, in milliseconds, it's still the same wait. */
 const WAITS = 30 * 6e4;
@@ -463,13 +463,15 @@ export class Game extends Made {
 	}
 	/** How long she's stood somewhere lit with nothing going on, in seconds. */
 	#rest = 0;
+	/** The train she's just seen in at the switchboard. */
+	#seeing: string | null = null;
 	/** How long until she's told what she's done, once the lights are on. */
 	#sinks = 0;
-	/** Anything she hasn't been told about, once she's standing still on a platform with the lights on, no train in and no hammer in her hand. */
+	/** Anything she hasn't been told about, once she's standing still on a platform with the lights on, no train in, no hammer in her hand, and none she's just seen in at the switchboard still to come. */
 	#tellHer(): void {
 		const { run } = this.#shift!, fight = run.fight!, { told } = this.save.alerts;
 		if (!fight.player.still) this.#rest = 0;
-		else if (!this.#resting || fight.over || fight.raising || this.#sides.some((s) => s.trains.row) || this.message) this.#rest = Math.min(this.#rest, 0);
+		else if (!this.#resting || fight.over || fight.raising || this.#sides.some(({ trains, rows }) => trains.row || rows.some((r) => r.service === this.#seeing && !trains.came(r))) || this.message) this.#rest = Math.min(this.#rest, 0);
 		else this.#rest += STEP;
 		if (this.#rest < STILL) return;
 		if (this.posted.every((p) => told.includes(p.id.split(' ')[0]!))) return;
@@ -926,16 +928,16 @@ export class Game extends Made {
 			if ((kind === 'owl') !== (run.kind === 'owl') && !here.length) { this.#shift!.turn(kind); this.kind = kind; this.#forget(); }
 			// With the lights on nothing's started, so it's whatever shift the clock says.
 			else if (kind !== run.kind && safe(run.fight!) && !here.length) { this.#shift!.turn(kind); this.kind = kind; }
-			// The first train of the day is still the night's: the tunnels close and it comes in.
+			// The first train of the day is still the night's: the sign's back on and it comes in.
 			this.closed = run.kind === 'owl' && !here.length && !(first && first.at - now < SOON);
 			this.first = this.closed && first ? clockTime(first.at, this.line.timezone) : '';
 			// Down toward the start of the line and up toward the end of it, wherever there's another station that way.
 			const long = (way: 0 | 1) => !!this.#shift!.toward(way) && (this.closed || ![...here, ...rows].some((r) => r.direction === way && r.at - now < LONG));
-			this.#exits = { down: long(0), up: long(1) };
+			this.#exits = { down: !!this.#shift!.toward(0), up: !!this.#shift!.toward(1) };
 			// The way up comes first, but not while there's a train to get on. Once she knows it she's told nothing, because the tunnel isn't the way on.
 			const bused = !!this.buses.length && !this.save.seen.includes('stairs');
 			if (!bused && this.#shown === 'stairs') this.#forget();
-			if (bused) { if (!here.length) this.#teach('stairs'); } else if (!this.buses.length && (this.#exits.down || this.#exits.up)) this.#teach('tunnel'); else if (this.#shown === 'tunnel') this.#forget();
+			if (bused) { if (!here.length) this.#teach('stairs'); } else if (!this.buses.length && (long(0) || long(1))) this.#teach('tunnel'); else if (this.#shown === 'tunnel') this.#forget();
 			// With one in, the one right behind it is on the sign too. It's held outside until the platform's clear.
 			const stands = this.#sides.some((s) => s.trains.row), behind = this.#sides.find((s) => s.trains.row && s.trains.waiting.length)?.trains.waiting[0] ?? rows.find((r) => r.at - now < BEHIND);
 			const list = this.closed ? [] : stands ? [...here, ...(behind ? [behind] : [])] : [...here, ...rows].slice(0, 3);
@@ -947,7 +949,7 @@ export class Game extends Made {
 			const line = this.#line(now);
 			this.board = list.map(line);
 			const sooner = ([1, 0] as const).flatMap((way) => rows.find((r) => r.direction === way) ?? []).filter((r) => r.at - now > CLOSE && r.at - now < FAR).sort((a, b) => a.at - b.at);
-			this.switchable = this.safe && !here.length && (this.closed || (!!first && first.at - now > LEAST * 1e3));
+			this.switchable = this.safe && !here.length && (this.closed || (!!first && first.at - now > (LEAST + this.#early(first)) * 1e3));
 			this.skippable = run.skips && !this.closed && !here.length ? sooner.map(line) : [];
 			// How full its cars are is settled as it comes in. She may have been at the map, which asks about something else.
 			if (!this.closed && first && first.at - now < 45e3 && !this.#moved) void this.#railway.look(Date.now(), 6e4);
@@ -1076,13 +1078,14 @@ export class Game extends Made {
 		if (!this.#sides.some((s) => s.trains.open)) this.#say(`${row?.to ?? this.awaited[0]?.to} train is arriving`, 3);
 		this.#toPlatform();
 	}
-	/** Her train's doors are open. That's the end of the round, and there's a moment to see how it went. */
+	/** Her train's about to pull in. That's the end of the round, and there's a moment to see how it went before she's back to watch it. */
 	#seesIn(): void {
 		const all = this.#switches!.putAway('in'), how = all.find((h) => h.type === 'kept' || h.type === 'missed');
 		this.#clacks(all);
 		this.#picked = true;
 		this.#await(true);
 		const row = this.awaited.find((a) => a.mine);
+		this.#seeing = row?.service ?? null;
 		if (!how || !row) return this.#toPlatform();
 		this.result = { to: row.to, clean: how.type === 'kept', says: this.#earned(row) };
 		this.#owed = 0;
@@ -1107,6 +1110,8 @@ export class Game extends Made {
 		if (less) return { says: `${Math.round(less * 100)}% less growth`, mark: `-${Math.round(less * 100)}%`, growth: true };
 		return find ? { says: `1 more ${this.content.finds[find]!.one}`, mark: `+1 ${this.content.finds[find]!.one}`, growth: false } : null;
 	}
+	/** How long before a train's doors open the board's put away for it, in seconds. */
+	#early(r: BoardRow): number { return this.#sideOf(r.direction).trains.takes(r) + SEES + ENDS; }
 	#awaitedAt = -Infinity;
 	/** The next few trains here, in the order they'll pull in, and where they all are. One's still to come until its doors open, and `opened` is for the moment they have. */
 	#await(opened = false): void {
@@ -1122,7 +1127,7 @@ export class Game extends Made {
 		// The one she's been asked to see in is hers, though another may turn out to be a moment sooner.
 		if (!this.#picked) { const { job } = s.state, last = job?.last && next.find((r) => r.service === job.train); s.mine = this.closed ? null : (last || next[0])?.service ?? null; }
 		const hers = next.find((r) => r.service === s.mine);
-		s.left = hers ? of(hers).left : Infinity;
+		s.left = hers ? of(hers).left - this.#early(hers) : Infinity;
 		this.awaited = this.closed ? [] : next.map((r, i) => ({ n: i + 1, service: r.service, to: this.line.stations[this.#ends(r)]!.name, when: of(r).when, left: of(r).left, mine: r.service === s.mine, direction: r.direction, homeward: this.#homeward(r.direction), aboard: s.state.trains[r.service]?.now ?? s.lamps.find((l) => l.id === r.service)?.load ?? 0, prize: this.#prize(r, r.load), worth: this.#prize(r, r.load, 1) }));
 	}
 	#switching(): void {
@@ -1131,13 +1136,15 @@ export class Game extends Made {
 		const s = this.#switches;
 		if (!s) return this.#toPlatform();
 		if (this.result) { if ((this.#endsIn -= STEP) <= 0) this.#toPlatform(); return; }
-		// Her train always comes first. With its doors open that's the end of it, and with no time to finish she goes at once.
+		// Her train always comes first. Once it's about to pull in that's the end of it, and with no time to finish she goes at once.
 		const { left } = s, open = this.#sides.flatMap(({ trains }) => (trains.open ? trains.row! : []));
 		if (open.some((r) => r.service === s.mine)) return this.#seesIn();
 		if (Math.abs(this.#platformNow - this.#awaitedAt) >= 500) this.#await();
 		// Buses have taken over here, both ways.
 		if (!this.closed && !this.awaited.length && this.buses.length) return this.putDown(true);
-		if ((left - s.left > SOONER && s.left < NEAR) || (open.length && !this.#picked && s.left > TOGETHER)) return this.#called();
+		const doors = this.awaited.find((a) => a.mine)?.left ?? Infinity;
+		if ((left - s.left > SOONER && doors < NEAR) || (open.length && !this.#picked && doors > TOGETHER)) return this.#called();
+		if (s.left <= 0) return this.#seesIn();
 		if (this.#newsLeft > 0 && (this.#newsLeft -= STEP) <= 0) this.news = '';
 		this.#clacks(s.step(STEP));
 		if (s.state.offers.length !== this.choices.length) this.choices = s.state.offers.map((id) => s.board.picks[id]!);
@@ -1171,7 +1178,7 @@ export class Game extends Made {
 	/** Takes one of the two, between trains. */
 	take(which: number): void { if (this.settled) this.#switches?.choose(which); }
 	/** Whether her train's near enough to say so. */
-	get warned(): boolean { const mine = this.awaited.find((a) => a.mine); return !!mine && mine.left < WARN; }
+	get warned(): boolean { const mine = this.awaited.find((a) => a.mine); return !!mine && this.#switches!.left < WARN; }
 	/** For testing: the switchboard at whatever hour it is now, at home or on a lit platform out on the line. */
 	switchAt(station: string): void {
 		delete this.save.wait;
@@ -1246,7 +1253,7 @@ export class Game extends Made {
 		if (this.#shift!.passing) this.#pass();
 		if (f.kind === 'car') this.#meet();
 		if (f.kind === 'car' || f.kind === 'bus' || f.kind === 'tunnel' || f.kind === 'station') this.#promises = this.alerts.filter((a) => a.stations.length);
-		if (f.kind === 'tunnel') this.#teach('asleep');
+		if (f.kind === 'tunnel' && run.kind === 'owl') this.#teach('asleep');
 		else if (f.kind === 'bus') { if (!this.save.seen.includes('stop')) this.#teach('stop'); }
 		else if (f.kind === 'car' && !f.calm) { if (this.save.seen.includes('stop')) this.#teach('brake'); else this.#teach('stop'); }
 		if (f.nests && (f.kind === 'station' || this.#unlit)) this.#say(f.back ? 'Burn out the nest' : 'Burn out the nests', 1.8);

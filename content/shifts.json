@@ -7,17 +7,19 @@
       "growth": 1.25,
       "toughness": 1,
       "speed": 1.12,
-      "charging": 1.3
+      "charging": 1.3,
+      "hears": 4.5
     },
-    "day": { "name": "Daytime", "text": "The usual.", "growth": 1, "toughness": 1, "speed": 1, "charging": 1 },
-    "late": { "name": "Late evening", "text": "Fewer growths, and tougher ones.", "growth": 0.7, "toughness": 1.6, "speed": 1, "charging": 1 },
+    "day": { "name": "Daytime", "text": "The usual.", "growth": 1, "toughness": 1, "speed": 1, "charging": 1, "hears": 4.5 },
+    "late": { "name": "Late evening", "text": "Fewer growths, and tougher ones.", "growth": 0.7, "toughness": 1.6, "speed": 1, "charging": 1, "hears": 4.5 },
     "owl": {
       "name": "After the last train",
       "text": "No trains until morning. The growth is asleep.",
       "growth": 0.9,
       "toughness": 1.15,
       "speed": 1,
-      "charging": 1
+      "charging": 1,
+      "hears": 1
     }
   },
   "loads": {
