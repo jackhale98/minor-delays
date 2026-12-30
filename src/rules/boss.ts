@@ -29,8 +29,8 @@ export const LIES = 0.3;
 const BODY = { wide: 2, deep: 0.4, hands: 2.3 };
 /** How long she has to push at a way out while it's awake, in seconds. */
 const LEAVES = 0.5;
-/** How long before it's up its eyes are open, and it has a name. */
-const OPENS = 1.7;
+/** How long before it's up it has a name, and its health starts to fill. It has been getting up for a third of the time by then. */
+const OPENS = 3.81;
 /** It takes a moment before the first turn, and between two stages. */
 const FIRST = 0.9, BETWEEN = 1.6;
 /** How long what's let go of a ride lies where it landed, in seconds. */
@@ -86,7 +86,9 @@ export const body = ({ boss, growth }: Fight): Growth | undefined => (boss?.id =
 /** Whether it's up, or on its way. */
 export const awake = ({ boss }: Fight): boolean => !!boss && boss.wakes !== null;
 
-/** Whether its eyes are open, so there's something there to have a name and any health. */
+/** How much longer it has no name, in seconds, once it's waking. */
+export const nameless = ({ boss }: Fight): number => (boss?.id == null && boss?.wakes ? Math.max(0, boss.wakes - OPENS) : 0);
+/** Whether there's something there to have a name and any health. */
 export const seen = ({ boss }: Fight): boolean => boss?.id != null || (boss?.wakes ?? Infinity) <= OPENS;
 /** How much of its health it has, out of 1. On the way up, it's how far up it is. */
 export function vigor(fight: Fight): number {
@@ -113,7 +115,7 @@ export function stir(s: Sim): void {
 	const { fight } = s, boss = fight.boss!, { wakes, says, stages } = its(s, boss);
 	boss.wakes = wakes;
 	if (boss.within) plan(s, boss, stages[0]!);
-	for (const e of fight.growth) { say(s, { type: 'die', id: e.id, kind: e.kind, x: e.x, y: e.y }); arc(s, e, boss); }
+	for (const e of fight.growth) say(s, { type: 'die', id: e.id, kind: e.kind, x: e.x, y: e.y, into: { x: boss.x, y: boss.y } });
 	Object.assign(fight, { growth: [], spits: [], coming: [] });
 	say(s, { type: 'stir', x: boss.x, y: boss.y });
 	if (says) say(s, { type: 'voice', says, x: boss.x, y: boss.y });
@@ -140,10 +142,10 @@ export function loom(s: Sim, ready: boolean, overhead: boolean, dt: number): boo
 	const { fight } = s, { boss, player: p } = fight;
 	if (!boss) return false;
 	if (boss.wakes === null) { if (boss.within) peers(s, boss); if (ready && (overhead || boss.riding || apart(p, boss) < (its(s, boss).inside?.near ?? its(s, boss).powered?.wakes ?? NEAR))) stir(s); return false; }
-	if (boss.riding) runs(s, boss, dt);
+	if (boss.riding) runs(s, boss, dt, boss.id === null ? vigor(fight) : 1);
 	if (boss.id === null) {
 		if (boss.within) looks(s, boss, its(s, boss).stages[0]!.turns, dt);
-		if ((boss.wakes -= dt) <= 0) { boss.id = spawn(s, boss.kind, boss.x, boss.y).id; say(s, { type: boss.riding ? 'starts' : 'drink', x: boss.x, y: boss.y }); }
+		if ((boss.wakes -= dt) <= 0) { boss.id = spawn(s, boss.kind, boss.x, boss.y).id; say(s, { type: 'drink', x: boss.x, y: boss.y }); }
 		return false;
 	}
 	if (!body(fight)) { const { leaves } = its(s, boss); boss.marks = []; return boss.riding ? rollsOut(s, boss, dt) : !leaves || departs(s, boss, leaves, dt); }

@@ -12,7 +12,7 @@
   "plain": true,
   "behavior": {
     "do": "boss",
-    "wakes": 2.6,
+    "wakes": 5.714,
     "feeds": 2.6,
     "stages": [
       {

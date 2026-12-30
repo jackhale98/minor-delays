@@ -224,16 +224,19 @@ export class Conductor {
 		while (stage > 1 && !this.tune.pieces[`stage ${stage}`]) stage--;
 		return boss.dead ? 'won' : stage ? `stage ${stage}` : lands !== undefined ? 'wakes' : this.tune.pieces[own] ? own : 'asleep';
 	}
-	/** A boss. While it's getting up the beats are counted back from when it's up, so the first stage starts right there. While she's choosing, the band holds back until the next half bar after she has. */
+	/** A boss. While it's getting up the beats are counted back from when it's up, so it can start at any moment and the first stage starts right there. While she's choosing, the band holds back until the next half bar after she has. */
 	#boss(scene: Scene, at: number): number {
 		const { pieces, beat } = this.tune, due = this.#first(scene), left = (scene.lands ?? 0) - at, now = due === 'wakes' && left < UP ? 'stage 1' : due, starts = pieces[now + STARTS] ? now + STARTS : now, after = Number(pieces[starts]?.notes.after?.[0] ?? 0) * this.tune.bar * beat;
 		if (now !== this.#stage && !(after && this.#stage.startsWith('stage') && this.#step % after)) { this.#stage = now; this.#in.clear(); this.#start(starts, scene); }
 		else if (this.#piece === (scene.boss!.waits ? now : now + WAITS) && pieces[now + WAITS] && this.#step % (beat * this.tune.bar / 2) === 0) { this.#start(scene.boss!.waits ? now + WAITS : now, scene); this.#in.clear(); }
 		this.#goes(scene, after);
 		if (now !== 'wakes') return this.#ease(this.#long(this.#piece));
-		const all = this.#beats(now), long = this.#long(now), beats = Math.min(all, Math.max(1, Math.round(left / long)));
-		this.#step = (all - beats) * beat;
-		return Math.min(left / beats, long * 1.5);
+		const all = this.#beats(now), long = this.#long(now), beats = Math.min(all, Math.max(1, Math.round(left / long))), step = (all - beats) * beat;
+		// If it's no nearer to being up than it was, the game's been stopped, and nobody plays the same beat twice.
+		this.#rests = step < this.#step;
+		this.#step = step;
+		// The first beat takes up the slack, and the rest are as long as they're written.
+		return Math.min(left - (beats - 1) * long, long * 1.5);
 	}
 
 	/** Builds a boss's piece up. It climbs a step with every phrase, as far as this stage goes. When the stage changes it's halfway to the next one at once. */
@@ -346,7 +349,7 @@ export class Conductor {
 
 	/** Whether a part is playing. Parts join on the next beat, and leave at the end of a phrase. */
 	#plays(piece: Piece, part: string, level: number): boolean {
-		if (!this.#turn(piece, part) || (this.#met && !this.#met.has(part) && this.tune.notes.joins!.includes(part)) || (this.#rests && piece.notes.waits && !piece.notes.waits.includes(part))) return false;
+		if (!this.#turn(piece, part) || (this.#met && !this.#met.has(part) && this.tune.notes.joins!.includes(part)) || (this.#rests && !piece.notes.waits?.includes(part))) return false;
 		const from = piece.from[part] ?? 0, until = piece.until[part] ?? Infinity, phrase = this.#step % (this.tune.beat * this.tune.bar * 2) === 0, key = `${part}`;
 		if (level >= from && level <= until) this.#in.add(key);
 		else if (phrase || !this.#in.has(key)) { if (level < from - EASE || level > until + EASE || !this.#in.has(key)) this.#in.delete(key); }

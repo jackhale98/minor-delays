@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { fightContent, home, lines, rails } from '../src/content/index.ts';
+import { fightContent } from '../src/content/index.ts';
 import { type Beat, Conductor, type Scene } from '../src/music/conductor.ts';
 import { bosses, sounds, tunes } from '../src/music/index.ts';
 import { joined } from '../src/music/read.ts';
@@ -9,28 +9,19 @@ import { toEnd } from '../src/play/trial.ts';
 import { beaten, goIn, through } from '../src/rules/beyond.ts';
 import { bossMark, seen, vigor } from '../src/rules/boss.ts';
 import type { Way } from '../src/rules/content.ts';
-import { openPassage, passagesOf, roomFor } from '../src/rules/home.ts';
 import type { Shift } from '../src/rules/shift.ts';
-import { beat, f, run, start } from './rules.ts';
+import { at, tuned, ways } from './bosses.ts';
+import { beat, f, run } from './rules.ts';
 
 // The music on the way in to a boss, and on the way out of anywhere she's done with. The game's own rules say what happens, and what's checked is what
 // would be played.
 
-const LINES = Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)])), { beyond, rooms, enemies } = fightContent, tuned = (kind?: string) => !!kind && !!enemies[kind]!.tune;
-const FIRST = roomFor(fightContent, home.line), lineOf = (station: string) => Object.keys(LINES).find((l) => LINES[l]!.stations.includes(station))!;
+const { beyond, rooms, enemies } = fightContent;
 const told = vi.hoisted(() => ({ scenes: [] as Scene[] }));
 vi.mock('../src/play/band.ts', () => ({ Band: class { play(_: unknown, __: unknown, scene: Scene) { told.scenes.push(scene); } makeRoom() {} } }));
 beforeEach(() => { vi.useFakeTimers({ toFake: ['performance'] }); });
 afterEach(() => { vi.useRealTimers(); });
 
-/** On a station's platform, with its lights on. */
-function at(station: string, opened: string[] = []): Shift {
-	const s = start(undefined, { lights: true, lines: LINES, line: home.line, home: home.station, lit: [home.station, station], tools: Object.keys(fightContent.tools), opened }, fightContent);
-	s.run.at = { line: lineOf(station), station, platform: 'both' };
-	if (s.run.lines[s.run.at.line] === undefined) throw new Error(`Nobody can get to ${station}`);
-	s.run.been.push(station);
-	return s;
-}
 const done = (place: string) => [place, ...(beyond[place]!.boss ? [bossMark(place, beyond[place]!.boss!)] : [])];
 
 /** Everything between the game and the notes, on a clock of its own. */
@@ -58,21 +49,6 @@ async function listen(s: Shift) {
 const sings = (b: Beat) => b.notes.some((n) => n.line || sounds[n.sound]!.is === 'voices');
 
 describe('on the way in', () => {
-	const ways: [string, () => Shift][] = [
-		...Object.entries(beyond).filter(([, b]) => tuned(b.boss)).map(([id, b]): [string, () => Shift] => [enemies[b.boss!]!.name!, () => { const s = at(id); toEnd(s); return s; }]),
-		...passagesOf(fightContent, FIRST).flatMap((id) => Object.entries(rooms[id]!.leads!).filter(([, l]) => tuned(rooms[rooms[l.room]!.before ?? '']?.boss)).map(([way, l]): [string, () => Shift] => [enemies[rooms[rooms[l.room]!.before!]!.boss!]!.name!, () => {
-			const s = at(home.station);
-			openPassage({ content: s.content, run: s.run, fight: f(s) }, id);
-			const { x, y } = Object.values(rooms[id]!.leads!).find((to) => to.room === FIRST)!;
-			Object.assign(f(s).player, { x, y: y + 14 });
-			run(s, 1, { x: 0, y: -1 });
-			run(s, 0.1);
-			Object.assign(f(s).player, { x: way === 'back' ? rooms[id]!.back! : way === 'left' ? 14 : f(s).width - 14, y: way === 'back' ? f(s).top + 12 : f(s).player.y });
-			run(s, 1, way === 'back' ? { x: 0, y: -1 } : { x: way === 'left' ? -1 : 1, y: 0 });
-			run(s, 0.1);
-			return s;
-		}]))
-	];
 	test('there are four of them to check', () => expect(ways.length).toBe(Object.values(enemies).filter((e) => e.tune).length));
 	test.each(ways)('%s: nobody sings until it\'s up and its health is all there to see, and then they do', async (_, there) => {
 		const s = there(), { go, beats, clock } = await listen(s), boss = () => f(s).boss!;
@@ -85,10 +61,18 @@ describe('on the way in', () => {
 		const first = beats.find(sings)!;
 		expect(up).toBeGreaterThan(0);
 		// Its name's been up for a while by then.
-		expect(up - shown).toBeGreaterThan(1);
+		expect(up - shown).toBeGreaterThan(3);
 		expect(first.piece).toBe('stage 1 starts');
 		expect(Math.abs(first.at - up)).toBeLessThan(0.15);
 		expect(vigor(f(s))).toBeGreaterThan(0.9);
+	});
+	test.each(ways)('%s: there\'s more to hear the closer she gets while it sleeps', (_, there) => {
+		const s = there(), boss = f(s).boss!, { x, y } = boss;
+		if (boss.riding) return;
+		f(s).growth = f(s).growth.filter((e) => e.nest);
+		const levels = [400, 280, 200, 120, 60].map((far) => { Object.assign(f(s).player, { x: x + far, y }); return moment({ run: s.run, content: fightContent, next: null, stops: false, doors: null, load: undefined, ended: false }, null)!.level; });
+		expect(levels).toEqual([...levels].sort((a, b) => a - b));
+		expect(levels.at(-1)! - levels[0]!).toBeGreaterThan(10);
 	});
 });
 
