@@ -1,14 +1,15 @@
 import { CLEAR, doorways } from './parts/doors.ts';
+import { byEnd, middle } from './parts/ends.ts';
 import { byWay, locks, NEAR } from './parts/locks.ts';
 import { rides } from './parts.ts';
 import { apart, gift, say } from './hits.ts';
 import type { Growth, Sim } from './state.ts';
 
 // Locking things in a fight: the doors of a room, the side doors of a train, or the cabinet growth has nested in. There's one padlock, so there's one
-// lock at a time, and locking something else lets the first go. A door stays shut until she wants the padlock back. A nest works its way out.
+// lock at a time, and locking something else lets the first go. The door to the next car's one of those too. A door stays shut until she wants the padlock back. A nest works its way out.
 
 /** What the padlock's on. For a door, `x` is where it is, and for a nest `left` is how many seconds it holds. */
-export type Key = { on: 'way' | 'doors'; x: number } | { on: 'cabinet'; id: number; left: number };
+export type Key = { on: 'way' | 'doors' | 'end'; x: number } | { on: 'cabinet'; id: number; left: number };
 declare module './state.ts' {
 	interface Fight {
 		/** What she's locked. */
@@ -32,7 +33,9 @@ export function lockable(s: Sim): { key: Key; x: number; y: number } | null {
 	const nest = fight.growth.filter((e) => s.content.enemies[e.kind]!.behavior.do === 'breed' && e.health > e.full * NEST.from && !shutIn(s, e) && apart(e, p) < REACH.nest).sort((a, b) => apart(a, p) - apart(b, p))[0];
 	if (nest) return { key: { on: 'cabinet', id: nest.id, left: NEST.holds }, x: nest.x, y: nest.y };
 	const door = rides(fight) ? doorways(fight).find(({ part, left, now }) => part.on === undefined && left <= 0 && now.by === undefined && !now.clears && Math.abs(now.x - p.x) < REACH.doors.wide && p.y < fight.top + REACH.doors.deep) : undefined;
-	return door ? { key: { on: 'doors', x: door.now.x }, x: door.now.x, y: fight.top } : null;
+	if (door) return { key: { on: 'doors', x: door.now.x }, x: door.now.x, y: fight.top };
+	const end = byEnd(fight);
+	return end === undefined ? null : { key: { on: 'end', x: end }, x: end, y: middle(fight) };
 }
 /** Lets go of whatever's locked. */
 export function letGo(s: Sim): void {
@@ -40,7 +43,7 @@ export function letGo(s: Sim): void {
 	if (!key) return;
 	delete fight.key;
 	if (key.on === 'doors') fight.exits = [...fight.exits, key.x].sort((a, b) => a - b);
-	const at = key.on === 'cabinet' ? fight.growth.find((e) => e.id === key.id) : { x: key.x, y: fight.top };
+	const at = key.on === 'cabinet' ? fight.growth.find((e) => e.id === key.id) : { x: key.x, y: key.on === 'end' ? middle(fight) : fight.top };
 	if (at) say(s, { type: 'unlocks', x: at.x, y: at.y });
 }
 export function lock(s: Sim, key: Key): void {
@@ -52,7 +55,7 @@ export function lock(s: Sim, key: Key): void {
 		fight.exits = fight.exits.filter((x) => x !== key.x);
 		for (const { now } of doorways(fight)) if (now.x === key.x) Object.assign(now, { clears: true, closes: CLEAR.in });
 	}
-	say(s, { type: 'locks', x: nest?.x ?? (key as { x: number }).x, y: nest?.y ?? fight.top });
+	say(s, { type: 'locks', x: nest?.x ?? (key as { x: number }).x, y: nest?.y ?? (key.on === 'end' ? middle(fight) : fight.top) });
 }
 /** One moment of it. Standing still by one of the room's own doors is all it takes to lock that. */
 export function turnKey(s: Sim, dt: number): void {
