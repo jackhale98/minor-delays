@@ -1,0 +1,10 @@
+# An orange that got away.
+
+[whole]
+..kkk..
+.koook.
+kowoook
+koooook
+koooOok
+.koOOk.
+..kkk..
