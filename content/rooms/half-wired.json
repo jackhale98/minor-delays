@@ -1,0 +1,33 @@
+{
+  "kind": "station",
+  "at": "place-tumnl",
+  "width": 560,
+  "top": 66,
+  "bottom": 174,
+  "dark": 0.52,
+  "start": { "x": 320, "y": 130 },
+  "joins": [{ "enemy": "door-holder", "share": 0.2 }, { "enemy": "small-fry", "share": 0.3 }],
+  "nests": { "enemy": "nest", "from": [0, 0, 0, 3], "every": 5, "perMinute": 5, "at": [{ "x": 500, "y": 104 }, { "x": 420, "y": 152 }, { "x": 110, "y": 112 }, { "x": 380, "y": 100 }] },
+  "does": [
+    {
+      "do": "starves",
+      "where": [0, 66, 260, 174],
+      "times": 2,
+      "pace": 0.7,
+      "sees": 56,
+      "plug": { "x": 280, "y": 126 },
+      "button": "Unplug",
+      "least": 3,
+      "most": 12,
+      "cools": 4,
+      "sounds": { "comes": "growth-dims", "warns": "plug-out", "over": "plug-in" }
+    }
+  ],
+  "things": [
+    { "thing": "column", "x": 150, "y": 116 },
+    { "thing": "column", "x": 280, "y": 116 },
+    { "thing": "column", "x": 410, "y": 116 },
+    { "role": "panel", "x": 330, "y": 92 },
+    { "role": "low-spot", "x": 470, "y": 150, "size": 24 }
+  ]
+}

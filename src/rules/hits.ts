@@ -3,6 +3,7 @@ import { aloft, gone, guarded } from './habits.ts';
 import { SOAKED } from './hose.ts';
 import { mirrored } from './powered.ts';
 import { shutIn } from './key.ts';
+import { softens } from './parts.ts';
 import { doorways } from './parts/doors.ts';
 import { random } from './random.ts';
 import type { Fight, Growth, Happened, Hit, Sim } from './state.ts';
@@ -75,7 +76,7 @@ export function hit(s: Sim, e: Growth, damage: number, how: Hit = {}): boolean {
 	// What a hit jumps on with has had it already.
 	if (!how.place && !how.second) damage *= harder(s);
 	if (e.soaked && (how.touch === 'shock' || how.current)) damage *= 1 + SOAKED;
-	e.health -= damage;
+	e.health -= damage * softens(s, e);
 	say(s, { type: 'hit', id: e.id, kind: e.kind, x: e.x, y: e.y });
 	if (!s.content.enemies[e.kind]!.rooted) { e.vx += how.pushX ?? 0; e.vy += how.pushY ?? 0; }
 	if (how.touch === 'shock') shockAt(s, e.x, e.y);
