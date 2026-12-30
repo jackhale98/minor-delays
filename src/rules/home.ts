@@ -1,4 +1,4 @@
-import { leaves, settle } from './boss.ts';
+import { leaves, settle, underway } from './boss.ts';
 import { comes } from './builds.ts';
 import type { FightContent, Way } from './content.ts';
 import { enter } from './fight.ts';
@@ -14,6 +14,8 @@ import { stand } from './track.ts';
 
 /** How near the middle of an arch counts as in it, and how near its foot she has to be, in game pixels. */
 const ARCH = { half: 13, near: 7 };
+/** How straight at an arch she has to be heading to go through it, up against along. With a boss about, the corner beside one is somewhere to back into, so it takes a good deal more. */
+const STRAIGHT = { walks: 0.5, boss: 1.5 };
 /** How far out of an arch she is when she's come through it, and how far along from one she's walked off. */
 const OUT = 12, OFF = 48;
 
@@ -76,7 +78,7 @@ export function walkThrough(s: Sim, input: Input, dt: number): void {
 	const { fight } = s, all = arches(s);
 	// Once it's dead there's its train to see off, and then the room's hers.
 	if (!all.length || fight.boss?.gone !== undefined) return;
-	const p = fight.player, x = p.dashing > 0 ? p.dx : input.x, y = p.dashing > 0 ? p.dy : input.y, up = y < 0 && Math.abs(y) >= Math.abs(x) * 0.5;
+	const p = fight.player, x = p.dashing > 0 ? p.dx : input.x, y = p.dashing > 0 ? p.dy : input.y, up = y < 0 && Math.abs(y) >= Math.abs(x) * STRAIGHT[underway(fight) ? 'boss' : 'walks'];
 	const found = all.find((a) => (a.way === 'left' ? x < 0 && p.x < WALL + 6 : a.way === 'right' ? x > 0 && p.x > fight.width - WALL - 6 : up && Math.abs(p.x - a.x) < ARCH.half && p.y < a.y + (fight.kind === 'passage' ? 1 : ARCH.near)));
 	if (leaves(fight, !!found, dt)) Object.assign(fight, { arch: { to: found!.to, by: found!.by }, held: found!.way, over: 'crossed', ending: 0 });
 }

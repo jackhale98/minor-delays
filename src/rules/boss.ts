@@ -111,6 +111,8 @@ export function keepOff({ content, fight }: Pick<Sim, 'content' | 'fight'>, p: S
 	const { out } = boss.within ?? {}, { size } = content.enemies[boss.kind]!, off = Math.max(0, Math.abs(p.x - boss.x) - (out?.wide ?? 0)) / (size * BODY.wide), far = out ? Math.min(1, out.since / LEANS) : 1;
 	if (off < 1) p.y = Math.max(p.y, top + 4 + (boss.y + size * BODY.deep - top - 4) * Math.cos(off * Math.PI / 2) * far);
 }
+/** Whether it's coming, up, or not out of there yet, so she has more to think about than a way out. */
+export const underway = (fight: Fight): boolean => awake(fight) && (fight.boss!.id === null || !!body(fight) || fight.boss!.gone !== undefined);
 /** Whether she really means to leave. */
 export function leaves({ boss }: Fight, pushing: boolean, dt: number): boolean {
 	if (!boss || !awake({ boss } as Fight)) return pushing;

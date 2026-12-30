@@ -171,6 +171,35 @@ for (const passage of passagesOf(fightContent, FIRST)) {
 			out(s, far);
 			expect([f(s).room, held(s), f(s).boss!.wakes]).toEqual([before, true, null]);
 		});
+		test('with it awake, the wall beside the arch is only a wall, and leaning into the corner isn\'t leaving', () => {
+			const woken = () => { const s = across(); for (let i = 0; i < 60 * 8 && f(s).boss!.wakes === null; i++) run(s, 1 / 60, { x: 1, y: 0 }); return s; };
+			const push = (off: number, x: number, seconds: number) => { const s = woken(); Object.assign(f(s).player, { x: Math.max(14, there.x + off), y: there.y + 6, safe: 99 }); run(s, seconds, { x, y: -Math.sqrt(1 - x * x) }); return s; };
+			// Straight up beside it never moves her along. Before it wakes, or with nothing in there, it does.
+			for (const off of [15, 20, 25]) expect(f(push(off, 0, 2)), `${off}`).toMatchObject({ room: before, player: { x: there.x + off } });
+			for (const x of [-0.7, 0.7]) expect(f(push(0, x, 2)).room, `${x}`).toBe(before);
+			// In front of it, straight at it, half a second does it, and not a dash or anything shorter.
+			expect(f(push(0, 0, 0.4)).room).toBe(before);
+			expect(f(push(0, 0, 0.7)).room).toBe(passage);
+			const s = woken();
+			Object.assign(f(s).player, { x: there.x, y: there.y + 12, safe: 99 });
+			s.step({ x: 0, y: -1, dash: true });
+			run(s, 0.3, { x: 0, y: -1 });
+			run(s, 0.1);
+			expect(f(s).room).toBe(before);
+		});
+		test('she can\'t leave from the moment it\'s dead until the train has gone, however hard she pushes, and she\'s still there when the lights are on', () => {
+			for (const off of [0, 20]) {
+				const s = across();
+				beat(f(s));
+				Object.assign(f(s).player, { x: there.x + off, y: there.y + 5 });
+				run(s, gone + 5, { x: 0, y: -1 });
+				expect([f(s).room, f(s).kind, s.run.won], `${off}`).toEqual([there.room, 'home', won]);
+				// And then it's an arch like any other.
+				run(s, 0.1);
+				run(s, 1, { x: 0, y: -1 });
+				expect(f(s).room).toBe(passage);
+			}
+		});
 		test('once it\'s dead nothing can hurt her, and she sees it off before the room\'s hers', () => {
 			const s = across();
 			beat(f(s));

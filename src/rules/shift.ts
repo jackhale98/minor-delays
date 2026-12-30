@@ -524,10 +524,10 @@ export class Shift {
 		if (lights) { run.beyond!.hearts = hearts; Object.assign(goIn(this.content, run, room, null, player, { does: lasting(run.fight!) }).fight.player, { x, y, face }); return; }
 		const home = this.#home;
 		if (this.content.rooms[home]!.before !== room) return this.#rest({ x, y, face }, hearts);
-		// Home, and hers from now on.
+		// Home, and hers from now on. If she's pushing at an arch as the lights come on, she stays to see them.
 		win(this, home);
 		run.health = run.full;
-		enter(this.content, run, home, this.here, { nextWave: 5, came: wayIn(this, home) });
+		enter(this.content, run, home, this.here, { nextWave: 5, came: wayIn(this, home), held: 'back' });
 		Object.assign(run.fight!.player, { x, y, face });
 	}
 	/** The growth's out of there, and she's where she was. What it was in is still there, for as long as she is. */
