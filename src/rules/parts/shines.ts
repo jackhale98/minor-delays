@@ -2,7 +2,7 @@ import { list, more, number, sounds, whole } from '../../content/shape.ts';
 import type { Box, FightContent, Room } from '../content.ts';
 import { comeAt } from '../growth.ts';
 import { aloft } from '../habits.ts';
-import { noise } from '../hits.ts';
+import { frozen, noise } from '../hits.ts';
 import { type Always, type Help, type Noises, rests } from '../parts.ts';
 import { random } from '../random.ts';
 import type { Growth, Sim } from '../state.ts';
@@ -10,19 +10,21 @@ import type { Growth, Sim } from '../state.ts';
 /**
  * Light comes in through one window and makes a patch on the floor. Growth won't step in it. Whatever it comes to gets out of the way, and a
  * nest that it's on goes quiet. `at` is the middle of each place it stops, in order and then round again. It's `long` and `deep`, and its
- * sides go `slant` pixels right for each one down. It stops for `stays` seconds and goes at `speed`, and says so `warns` seconds before.
- * When it goes, `fills` of the usual come up in the dark it leaves, or fewer if there are plenty about.
+ * sides go `slant` pixels right for each one down. It stops for `stays` seconds, and says it's going `warns` seconds before. It slides off at
+ * `slides`, slowly enough to walk along with, and then runs on at `speed`, which isn't.
+ * `meets` of the usual come up in the dark between there and the next stop once it's said so, and `fills` where it was once it's gone, or fewer
+ * if there are plenty about.
  * `from` is the window on the wall, and `panes` is how many it has, so there's a bar across the light between each.
  */
-export interface Shines { do: 'shines'; at: [number, number][]; long: number; deep: number; slant: number; stays: number; speed: number; warns: number; fills: number; from: Box; panes: number; sounds?: Noises }
-/** Where its middle is, which of its stops it's at or on its way to, and the seconds until it leaves there. It has none while it's on its way. `dark` is where something's still to come up behind it. */
-export interface Patch { x: number; y: number; to: number; left: number; dark: [number, number][] }
+export interface Shines { do: 'shines'; at: [number, number][]; long: number; deep: number; slant: number; stays: number; slides: number; speed: number; warns: number; fills: number; meets: number; from: Box; panes: number; sounds?: Noises }
+/** Where its middle is, which of its stops it's at or on its way to, and the seconds until it leaves there. It has none while it's on its way, and then `gone` is how long that's been. `dark` is where something's still to come up behind it. */
+export interface Patch { x: number; y: number; to: number; left: number; gone: number; dark: [number, number][] }
 export type Doing = Always<Shines, Patch>;
 
 type At = { x: number; y: number };
 type Shape = Pick<Shines, 'long' | 'deep' | 'slant'>;
 
-export const shape = { at: list(list(number, 2), 2), long: more, deep: more, slant: number, stays: more, speed: more, warns: more, fills: whole, from: list(number, 4), panes: more, sounds };
+export const shape = { at: list(list(number, 2), 2), long: more, deep: more, slant: number, stays: more, slides: more, speed: more, warns: more, fills: whole, meets: whole, from: list(number, 4), panes: more, sounds };
 
 /** How much floor there has to be past each end of it, wherever it stops, so nothing's shut in behind it. */
 const BESIDE = 24;
@@ -30,10 +32,16 @@ const BESIDE = 24;
 const FLEES = 130, EDGE = 8;
 /** The least its sides can lean, or growth would push at one for good. */
 const LEANS = 0.4;
+/** How long it slides for before it runs. */
+const SLIDES = 1;
+/** Whether it's going too quickly to push anything along. It goes over it instead. */
+export const runs = ({ left, gone }: Patch): boolean => left <= 0 && gone >= SLIDES;
+/** Growth that it's going over or pushing along can't do anything, and not for this long after. */
+const DAZZLED = 0.05;
 /** How long a nest takes to get going again. */
 const QUIET = 0.5;
-/** How far off growth keeps, over its own size, so that nothing that walks can touch her anywhere in the light. */
-const CLEAR = 5;
+/** How near growth has to be to touch her, over its own size, and the farthest it walks in one step. */
+const TOUCH = 4, WALKS = 2;
 /** How far inside the edge is well inside, for her. */
 const INSIDE = 12;
 
@@ -70,34 +78,52 @@ function out(s: Sim, part: Shape, on: At, e: Growth, size: number): At {
 /** Where they'll come up once it's gone from here: spread along it, some nearer the back and some nearer the front. */
 const behind = (s: Sim, { fills, long, deep, slant }: Shines, { x, y }: At): [number, number][] => Array.from({ length: fills }, (_, i) => { const down = (random(s.run) - 0.5) * deep * 0.7; return [x + ((i + 0.5) / fills - 0.5) * long + down * slant, y + down]; });
 
+/** Where they'll come up on the way to where it's going, spread over what's dark between the two. */
+function between(s: Sim, { at, meets, long, deep, slant }: Shines, { to }: Patch): [number, number][] {
+	const [[x, y], [tx, ty]] = [at[to]!, at[(to + 1) % at.length]!], way = Math.sign(tx - x), from = x + way * long / 2, reach = Math.max(0, Math.abs(tx - x) - long);
+	return Array.from({ length: meets }, (_, i) => { const on = (i + 0.5) / meets, down = (random(s.run) - 0.5) * deep * 0.9; return [from + way * reach * on + down * slant, y + (ty - y) * on + down]; });
+}
+
 /** It never hurts anybody. */
 export const soon = (): number => Infinity;
-/** In it, and never too late to be. */
-export const helps = ({ fight }: Sim, { part, now }: Doing): Help[] => (rests(fight) ? [] : [{ ...near(part, now, fight.player), left: Infinity, about: true }]);
+/** In it, and never too late to be. Once it's said it's going, that's by the edge it's going to, and then it's wherever that is. */
+export function helps({ fight }: Sim, { part, now }: Doing): Help[] {
+	const [x, y] = part.at[now.left > 0 ? (now.to + 1) % part.at.length : now.to]!, spot = now.left <= 0 ? near(part, { x, y }, fight.player) : near(part, now, now.left <= part.warns ? { x, y } : fight.player);
+	return rests(fight) ? [] : [{ ...spot, left: Infinity, about: true }];
+}
 
-export const begins = ({ at, stays }: Shines): Patch => { const [x, y] = at[0]!; return { x, y, to: 0, left: stays, dark: [] }; };
+export const begins = ({ at, stays }: Shines): Patch => { const [x, y] = at[0]!; return { x, y, to: 0, left: stays, gone: 0, dark: [] }; };
 export function step(s: Sim, { part, now }: Doing, dt: number): void {
 	const { fight } = s, { enemies } = s.content;
+	// It waits with everything else.
+	if (frozen(fight)) return;
 	if (now.left > 0) {
 		// With nothing left to keep away it stays where it's got to.
 		if (rests(fight)) return;
 		const was = now.left;
 		now.left -= dt;
-		if (was > part.warns && now.left <= part.warns) noise(s, part.sounds?.warns, now);
-		if (now.left <= 0) Object.assign(now, { left: 0, to: (now.to + 1) % part.at.length, dark: behind(s, part, now) });
+		if (was > part.warns && now.left <= part.warns) { noise(s, part.sounds?.warns, now); for (const [x, y] of between(s, part, now)) comeAt(s, x, y); }
+		if (now.left <= 0) Object.assign(now, { left: 0, gone: 0, to: (now.to + 1) % part.at.length, dark: behind(s, part, now) });
 	} else {
-		const [x, y] = part.at[now.to]!, d = Math.hypot(x - now.x, y - now.y), go = part.speed * dt;
+		const [x, y] = part.at[now.to]!, d = Math.hypot(x - now.x, y - now.y), go = (now.gone < SLIDES ? part.slides : part.speed) * dt;
+		now.gone += dt;
 		if (d <= go) { Object.assign(now, { x, y, left: part.stays }); noise(s, part.sounds?.over, now); } else { now.x += (x - now.x) / d * go; now.y += (y - now.y) / d * go; }
 	}
 	// The dark fills up as soon as the light's off it.
 	const off = now.dark.filter(([x, y]) => !inside(part, now, { x, y }));
 	if (off.length) { now.dark = now.dark.filter((at) => !off.includes(at)); if (!rests(fight)) for (const [x, y] of off) comeAt(s, x, y); }
 	for (const e of fight.growth) {
-		const { size, rooted, behavior } = enemies[e.kind]!;
+		// However fast it's going, it's kept far enough off that it can't touch her in here by the next time this looks.
+		const { size, rooted, behavior } = enemies[e.kind]!, room = size + TOUCH + WALKS + Math.hypot(e.vx, e.vy) * dt;
 		// A nest it's on is quiet until it's gone by, and she can stand right up against it.
 		if (behavior.do === 'breed' && inside(part, now, e)) e.stun = Math.max(e.stun, QUIET);
-		if (rooted || e.asleep || e.under || e.flung || e.stun > 0 || aloft(s, e) || !inside(part, now, e, size + CLEAR)) continue;
-		const to = out(s, part, now, e, size + CLEAR), d = Math.hypot(to.x - e.x, to.y - e.y), go = d <= EDGE ? 1 : FLEES * dt / d;
+		if (rooted || e.asleep || e.under || e.flung || aloft(s, e) || !inside(part, now, e, room)) continue;
+		if (runs(now)) { e.stun = Math.max(e.stun, DAZZLED); continue; }
+		const to = out(s, part, now, e, room), d = Math.hypot(to.x - e.x, to.y - e.y) || 1, go = d <= EDGE ? 1 : FLEES * dt / d;
+		// A rush stops at the edge.
+		const into = (e.vx * (to.x - e.x) + e.vy * (to.y - e.y)) / d;
+		if (into < 0) { e.vx -= into * (to.x - e.x) / d; e.vy -= into * (to.y - e.y) / d; }
+		if (d > EDGE || now.left <= 0) e.stun = Math.max(e.stun, DAZZLED);
 		e.x += (to.x - e.x) * go;
 		e.y += (to.y - e.y) * go;
 	}

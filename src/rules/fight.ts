@@ -3,7 +3,7 @@ import { rid, underway } from './boss.ts';
 import { hammer, settleDown, stands, upNow } from './builds.ts';
 import { bring, live, spits, swell, wave } from './growth.ts';
 import { spill } from './habits.ts';
-import { apart, arc, clamp, gift, hit, hurt, say, STAYS } from './hits.ts';
+import { apart, arc, clamp, frozen, gift, hit, hurt, say, STAYS } from './hits.ts';
 import { carsOf, wayRound } from './cars.ts';
 import { lurch } from './jolt.ts';
 import { land } from './fling.ts';
@@ -103,7 +103,8 @@ export function step(s: Sim, input: Input): void {
 	fight.growth = fight.growth.filter((e) => e.health > 0);
 	for (const h of fight.hearts) h.left -= dt;
 	fight.hearts = fight.hearts.filter((h) => h.left > 0);
-	const up = fight.coming.filter((m) => (m.left -= dt) <= 0);
+	// Whatever's on its way up waits too, if everything's stopped.
+	const up = frozen(fight) ? [] : fight.coming.filter((m) => (m.left -= dt) <= 0);
 	fight.coming = fight.coming.filter((m) => m.left > 0);
 	for (const m of up) bring(s, m.kind, m.x, m.y, { stun: atDoorway(s, m) ? 0 : 0.25, ...(m.after !== undefined && { after: m.after }), ...(m.got && { got: m.got }) }, m.more);
 	if (fight.braking > 0 && !stuck(fight) && (fight.braking -= dt) <= 0) brake(s);

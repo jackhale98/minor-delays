@@ -11,10 +11,10 @@
 		"enemy": "nest",
 		"from": [0, 0, 0],
 		"every": 1.8,
-		"perMinute": 10,
+		"perMinute": 5,
 		"at": [
 			{ "x": 152, "y": 128 },
-			{ "x": 272, "y": 124 },
+			{ "x": 218, "y": 150 },
 			{ "x": 424, "y": 146 }
 		]
 	},
@@ -26,11 +26,13 @@
 			"deep": 42,
 			"slant": 1.2,
 			"stays": 6,
-			"speed": 42,
+			"slides": 42,
+			"speed": 260,
 			"warns": 1.6,
 			"from": [128, 3, 224, 53],
 			"panes": 5,
-			"fills": 8,
+			"fills": 4,
+			"meets": 2,
 			"sounds": {
 				"warns": "chapel-bell"
 			}

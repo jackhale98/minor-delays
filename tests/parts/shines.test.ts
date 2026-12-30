@@ -7,9 +7,9 @@ import { Shift } from '../../src/rules/shift.ts';
 import type { Growth } from '../../src/rules/state.ts';
 import { did, f, light, put, run } from '../rules.ts';
 import { everywhere } from './everywhere.ts';
-import { ALL, at, CRAWLER, hereOf, partOf, place, rang } from './there.ts';
+import { ALL, arrive, at, CRAWLER, hereOf, partOf, place, rang } from './there.ts';
 
-const ROOM = Object.values(fightContent.rooms).find((r) => r.does?.some((p) => p.do === 'shines'))!, PART = partOf(ROOM, 'shines');
+const ROOM = Object.values(fightContent.rooms).find((r) => r.does?.some((p) => p.do === 'shines'))!, PART = partOf(ROOM, 'shines'), BOWDOIN = Object.entries(fightContent.beyond).find(([, b]) => fightContent.rooms[b.in] === ROOM)![0];
 /** As much of it as there's floor for, from one end of the room to the other and back. */
 everywhere((room): Shines => {
 	const deep = Math.min(PART.deep, room.bottom - room.top - 4), long = Math.min(PART.long, room.width / 4), wide = long / 2 + PART.slant * deep / 2 + 26, y = (room.top + room.bottom) / 2;
@@ -28,7 +28,8 @@ describe('light from a window', () => {
 	const steady = (e: Growth) => Object.assign(e, { vx: 0, vy: 0, stun: 0 });
 	/** Out of the way, and in nobody's light. */
 	const away = ({ s }: There) => place(s, 20, f(s).bottom - 4);
-	const seconds = (from: { x: number; y: number }, to: { x: number; y: number }) => Math.hypot(to.x - from.x, to.y - from.y) / PART.speed;
+	/** It slides for the first of them. */
+	const seconds = (from: { x: number; y: number }, to: { x: number; y: number }) => 1 + (Math.hypot(to.x - from.x, to.y - from.y) - PART.slides) / PART.speed;
 
 	test('it stops at each of its places in turn, for as long as it says, and goes round again', () => {
 		const all = alone(), { s, here } = all, stops: [number, number][] = [];
@@ -37,15 +38,31 @@ describe('light from a window', () => {
 		for (let n = 0; n < 60 * 60; n++) { run(s, 1 / 60); if (here.now.left === PART.stays) stops.push([here.now.x, here.now.y]); }
 		expect(stops.slice(0, PART.at.length + 1)).toEqual([...PART.at.slice(1), ...PART.at.slice(0, 2)]);
 	});
-	test('it tells her before it goes, and it goes slower than she walks', () => {
+	test('it tells her before it goes, slides off slower than she walks, and then runs', () => {
 		const all = alone(), { s, here } = all;
 		away(all);
 		expect(rang(run(s, PART.stays - PART.warns - 0.1), PART.sounds!.warns!)).toBe(0);
 		expect(rang(run(s, 0.2), PART.sounds!.warns!)).toBe(1);
 		expect(here.now).toMatchObject(first);
-		run(s, PART.warns - 0.1 + 1);
-		expect(Math.hypot(here.now.x - first.x, here.now.y - first.y)).toBeCloseTo(PART.speed, -1);
-		expect(PART.speed).toBeLessThan(SPEED.walk * SPEED.deep);
+		run(s, PART.warns - 0.1 + 0.9);
+		expect(Math.hypot(here.now.x - first.x, here.now.y - first.y)).toBeCloseTo(PART.slides * 0.9, -1);
+		expect(PART.slides).toBeLessThan(SPEED.walk * SPEED.deep);
+		expect(PART.speed).toBeGreaterThan(SPEED.walk * 2);
+	});
+	test('walking after it, she\'s in the dark for a moment every time, and for a couple of seconds on the long way back', () => {
+		const all = alone(), { s, here } = all, dark = PART.at.map(() => 0);
+		place(s, first.x, first.y);
+		for (let n = 0, went = 0; went < PART.at.length || here.now.left <= 0 || !is(all, f(s).player); n++) {
+			expect(n).toBeLessThan(60 * 60);
+			const { x, y } = f(s).player, was = here.now.left, d = Math.hypot(here.now.x - x, here.now.y - y) || 1, go = Math.min(1, SPEED.walk / 60 / d);
+			place(s, x + (here.now.x - x) * go, y + (here.now.y - y) * go * SPEED.deep);
+			run(s, 1 / 60);
+			if (was > 0 && here.now.left <= 0) went++;
+			if (!is(all, f(s).player)) dark[here.now.to]! += 1 / 60;
+		}
+		for (const each of dark) expect(each).toBeGreaterThan(0.15);
+		expect(Math.max(...dark)).toBeGreaterThan(1.5);
+		expect(Math.max(...dark)).toBeLessThan(3);
 	});
 	test('growth comes after her as far as the edge, and no farther', () => {
 		const all = alone(), { s } = all, e = comer(all, first.x + 110, first.y);
@@ -62,6 +79,32 @@ describe('light from a window', () => {
 			for (let n = 0; n < 60 * 4; n++) { place(s, spot.x, spot.y); for (const e of f(s).growth) if (!e.nest) steady(e); run(s, 1 / 60); }
 			expect([across, down, s.run.health]).toEqual([across, down, 1e6]);
 		}
+	});
+	/** What moves at all, and how fast it can. */
+	const moves = Object.entries(fightContent.enemies).flatMap(([kind, { behavior, rooted, needs }]) => (rooted || needs || behavior.do === 'boss' ? [] : [{ kind, most: Math.max('rush' in behavior ? behavior.rush : 0, 'speed' in behavior ? behavior.speed : 0) }])).toSorted((a, b) => b.most - a.most);
+	/** Two rounds with three of a kind after her while she stays in the light, wherever in it she is. */
+	const rounds = (kind: string, content = ALL) => {
+		const s = arrive(BOWDOIN, content), here = hereOf(s, 'shines');
+		s.run.health = s.run.full = 1e6;
+		for (const e of f(s).growth) Object.assign(e, { x: 505, y: f(s).top + 4, health: 1e6 });
+		for (let n = 0; n < 60 * 45; n++) {
+			const [across, down] = [Math.sin(n / 97) * (PART.long / 2 - 2), Math.sin(n / 61) * (PART.deep / 2 - 2)];
+			f(s).growth = f(s).growth.filter((e) => e.nest || e.kind === kind);
+			while (f(s).growth.length < 6) put(s, kind, here.now.x + (f(s).growth.length % 2 ? 90 : -90), here.now.y, { health: 1e6, stun: 0 });
+			Object.assign(f(s), { spits: [], coming: [], things: f(s).things.filter((t) => t.left === null) });
+			place(s, here.now.x + across + down * PART.slant, here.now.y + down);
+			run(s, 1 / 60);
+		}
+		return s.run.log.hurtBy;
+	};
+	test('the fastest thing there is can\'t rush in and touch her, whether it\'s stopped, sliding or running', () => {
+		expect(moves[0]!.most).toBeGreaterThan(200);
+		expect(rounds(moves[0]!.kind)).toEqual({});
+	});
+	test('nor could something four times as fast', () => {
+		const { kind } = moves[0]!, enemies = structuredClone(ALL.enemies), b = enemies[kind]!.behavior;
+		if (b.do === 'lunge') b.rush *= 4;
+		expect(rounds(kind, { ...ALL, enemies })).toEqual({});
 	});
 	test('and with her out in the dark, it goes round', () => {
 		const all = alone(), { s } = all, e = comer(all, first.x + 110, first.y);
@@ -87,19 +130,48 @@ describe('light from a window', () => {
 		const all = alone(), { s, here } = all, nest = f(s).growth.find((e) => e.nest)!, before = s.run.health;
 		Object.assign(nest, { ...first, timer: 0.1, second: 0.1 });
 		let quiet = 0;
-		for (; here.now.left > 0; quiet++) { const all = run(s, 1 / 60); place(s, first.x + 12, first.y); expect([did(all, 'spit'), did(all, 'spawn')]).toEqual([0, 0]); }
+		for (; here.now.left > 0; quiet++) { f(s).coming = []; const all = run(s, 1 / 60); place(s, first.x + 12, first.y); expect([did(all, 'spit'), did(all, 'spawn')]).toEqual([0, 0]); }
 		expect(quiet / 60).toBeCloseTo(PART.stays, 0);
 		expect(s.run.health).toBe(before);
 		place(s, 60, first.y);
 		expect(did(run(s, seconds(first, second) + 1), 'spit')).toBeGreaterThan(0);
 	});
-	test('everywhere it stops there\'s a nest for it to quiet', () => { for (const [x, y] of PART.at) expect(ROOM.nests!.at!.some((nest) => inside(PART, { x, y }, nest)), `${x}, ${y}`).toBe(true); });
+	test('it quiets every nest but one, and that\'s on the way from one stop to the next', () => {
+		const dark = ROOM.nests!.at!.filter((nest) => !PART.at.some(([x, y]) => inside(PART, { x, y }, nest)));
+		expect(dark).toHaveLength(1);
+		expect(dark[0]!.x).toBeGreaterThan(first.x);
+		expect(dark[0]!.x).toBeLessThan(second.x);
+	});
+	test('some come up on the way to where it\'s going, as soon as it\'s said so', () => {
+		const all = alone(), { s } = all;
+		away(all);
+		run(s, PART.stays - PART.warns - 0.1);
+		expect(f(s).coming).toEqual([]);
+		run(s, 0.2);
+		expect(f(s).coming).toHaveLength(PART.meets);
+		for (const e of f(s).coming) { expect(is(all, e)).toBe(false); expect(e.x).toBeGreaterThan(first.x); expect(e.x).toBeLessThan(second.x + PART.slant * PART.deep / 2); }
+	});
+	test('it all waits while everything\'s stopped', () => {
+		// Just before the bell, just after it with something on its way up, and while it's running.
+		for (const before of [PART.stays - PART.warns - 0.1, PART.stays - PART.warns + 0.2, PART.stays + 1.1]) {
+			const all = alone(), { s, here } = all;
+			away(all);
+			run(s, before);
+			const was = structuredClone({ now: here.now, coming: f(s).coming });
+			f(s).froze = f(s).time + 3;
+			const happened = run(s, 2.9);
+			expect({ now: here.now, coming: f(s).coming }).toEqual(was);
+			expect([rang(happened, PART.sounds!.warns!), did(happened, 'spawn')]).toEqual([0, 0]);
+			run(s, 0.5);
+			expect(here.now).not.toEqual(was.now);
+		}
+	});
 	test('the dark it leaves fills up behind it, with the same warning as any other growth', () => {
 		const all = alone(), { s, here } = all, came: { x: number; y: number }[] = [];
 		away(all);
 		run(s, PART.stays - 0.1);
-		expect(f(s).coming).toEqual([]);
-		for (let n = 0; n < 60 * (seconds(first, second) + 1); n++) { const had = f(s).coming.length; run(s, 1 / 60); away(all); const last = f(s).coming.at(-1); if (f(s).coming.length > had && last) { came.push(last); expect(is(all, last)).toBe(false); } f(s).growth = f(s).growth.filter((e) => e.nest); }
+		f(s).coming = [];
+		for (let n = 0; n < 60 * (seconds(first, second) + 1); n++) { run(s, 1 / 60); away(all); for (const e of f(s).coming.splice(0)) { came.push(e); expect(is(all, e)).toBe(false); } f(s).growth = f(s).growth.filter((e) => e.nest); }
 		expect(came).toHaveLength(PART.fills);
 		for (const e of came) expect(inside(PART, first, e, 10)).toBe(true);
 		expect(here.now.dark).toEqual([]);
