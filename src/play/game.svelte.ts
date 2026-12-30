@@ -39,7 +39,7 @@ import { PlatformTrains, twins } from './platform.ts';
 import { type Dot, dots, due, type FeedState, Railway, Subway, trainsAt } from './railway.ts';
 import { aboard, dayOut } from './rider.ts';
 import { Reports } from './reports.ts';
-import { anew, canKeep, deviceStore, forgets, keep, load, type Save, TRY } from './save.ts';
+import { anew, canKeep, deviceStore, forgets, load, type Save, Tab, TRY } from './save.ts';
 import { type Sound, Sounds } from './sound.ts';
 import { soonest, Switches, type Wait } from './switches.ts';
 import { Speaker } from './speaker.ts';
@@ -229,6 +229,7 @@ export class Game extends Made {
 	reloading = $state(false);
 	/** The ?test page has a save of its own, and never so much as looks at the real one. Whatever's tried there goes on after a reload. */
 	readonly #slot = testing() ? TRY : undefined;
+	readonly #tab = new Tab(this.#store, this.#slot);
 	save = $state(this.#saved());
 	/** Whether the last save will still be there tomorrow. */
 	kept = $state(true);
@@ -740,7 +741,7 @@ export class Game extends Made {
 		if (this.screen === 'machine') this.#scene?.sell();
 	}
 	/** What's kept on the device, made ready for the game as it is now. A try starts with the lights on at home, where the map with its buttons is. */
-	#saved(save = load(this.#store, this.#slot)): Save {
+	#saved(save = this.#tab.load()): Save {
 		const { weapons } = this.content;
 		// Whoever lit home when all of it was there from the start keeps all of it.
 		save.built ??= save.lit.includes(this.home) ? pieces(this.content).map((b) => b.id) : [];
@@ -750,7 +751,28 @@ export class Game extends Made {
 		if (!armed(this.content, owns, save.weapon)) save.weapon = Object.keys(weapons).find((id) => armed(this.content, owns, id))!;
 		return save;
 	}
-	#keep(): void { this.kept = keep(this.#store, $state.snapshot(this.save), this.#slot); }
+	/** What she's switched on or off in another page holds here too, or this one would put it back. */
+	#agree(): void {
+		const { save } = this, liked = this.#tab.liked();
+		if (!liked) return;
+		const { quiet, reports, seen, alerts } = liked, both = (a: string[], b: string[]) => [...new Set([...a, ...b])], sound = save.quiet && !quiet;
+		Object.assign(save, { quiet, reports, seen: both(seen, save.seen) });
+		save.alerts.told = both(alerts.told, save.alerts.told);
+		if (!reports) this.#reports?.forget();
+		if (sound) this.#music.load();
+	}
+	#keep(): void { this.#agree(); this.kept = this.#tab.keep($state.snapshot(this.save)) ?? this.kept; }
+	/** She's on this page now. If she's played on another since, it goes on from there, and says so. */
+	#toThis(): boolean {
+		if (!this.#tab.here()) { this.#agree(); return false; }
+		this.save = this.#saved();
+		if (!this.save.reports) this.#reports?.forget();
+		if (!this.#wake()) this.begin();
+		this.#say('Picking up where you left off', 3);
+		return true;
+	}
+	/** What a controller's pressed on a menu, unless the menu was from before she played somewhere else. */
+	#menu(): void { const choice = this.controls.menu(this.#pad); if (choice && !this.#toThis()) this.onmenu?.(choice); }
 
 	/** The room at home a new game starts in. */
 	get #first(): string { return roomFor(this.content, this.world.home.line); }
@@ -825,14 +847,10 @@ export class Game extends Made {
 			this.#show();
 			this.#draw();
 		} else if (this.screen === 'switchboard') {
-			const choice = this.controls.menu(this.#pad);
-			if (choice) this.onmenu?.(choice);
+			this.#menu();
 			this.#owed += passed;
 			while (this.#owed >= STEP && this.screen === 'switchboard') { this.#owed -= STEP; this.#switching(); }
-		} else {
-			const choice = this.controls.menu(this.#pad);
-			if (choice) this.onmenu?.(choice);
-		}
+		} else this.#menu();
 		this.#music.follow(() => this.#going, () => this.#outNow, this.#stations.length);
 	}
 	/** What's going on, for the music. */
@@ -1554,7 +1572,7 @@ export class Game extends Made {
 	later(): void { this.reloading = false; this.#version.later(); this.resume(); }
 	get onPlatform(): boolean { return this.#waiting && !this.closed; }
 	/** Any touch or key, on any screen. Phones only allow sound after one, and can stop it at any time. */
-	touched(): void { this.#listen(); this.#speaker.touch(); }
+	touched(): void { this.#toThis(); this.#listen(); this.#speaker.touch(); }
 	/** When the page went out of sight. */
 	#leftAt: number | null = null;
 	/** Puts the platform on real time, whatever was held or skipped. */
@@ -1564,6 +1582,7 @@ export class Game extends Made {
 	 * do. Only one that's already in waits a little, in case it was a phone call.
 	 */
 	seen(): void {
+		if (!document.hidden) this.#toThis();
 		const now = Date.now(), platform = this.#waiting || this.#beyond, busy = platform && this.#busy;
 		if (document.hidden) {
 			this.pause();
