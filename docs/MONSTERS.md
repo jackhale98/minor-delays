@@ -76,6 +76,8 @@ You only fire standing still, and the rivet gun picks its own target. Each of th
 | **Feeder** | Runs a cord to another monster and mends it. With nobody to feed, it swings the plug at you. | Dash through the cord, then kill it first | 9 min |
 | **Straphanger** | Goes hand over hand along the rail, out of reach. Stand still and it stops over you, lets go with one hand and drops a loudspeaker. Its shadow grows where that'll land. Then it climbs down to get it. | Stand still to draw the drop, step away, then fire while it's down | 12 min |
 
+**One that only comes with a room.** The hauler has traffic cones for horns. Two of them in a yoke pull whatever a room says they pull, and they mind nobody while they're in it. Out of it, one puts its horns down, shows where it's going and charges, as an eel does. Nothing about it says a coach or a street, so any room with the part `hauls` can have it, or name another kind. It's at North Station so far.
+
 **Which go well together**
 
 - Small fry with a lamp-eater: the line keeps you walking and the spit makes you choose where.

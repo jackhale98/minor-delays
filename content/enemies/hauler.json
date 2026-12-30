@@ -1,0 +1,15 @@
+{
+  "health": 34,
+  "size": 9,
+  "drops": 0.35,
+  "behavior": {
+    "do": "lunge",
+    "speed": 24,
+    "range": 130,
+    "windup": 0.8,
+    "rush": 230,
+    "lasts": 0.55,
+    "rest": 1.2
+  },
+  "found": {}
+}
