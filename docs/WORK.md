@@ -65,7 +65,6 @@ Tidying that makes the next section quicker comes between sections, when few bra
 | `claude/switch-room` | Airport's switch room, behind a door that takes the crew key | In review |
 | A branch of its own | Schedule Adjustment, the runaway train in the yard at Orient Heights. The crew key moves from the crew room to its cab, and it takes the boots to reach. The owner's seen how it goes and said yes | Being built |
 | No branch yet | Packed cars on the far half of the Blue Line | After Schedule Adjustment |
-| `claude/two-tabs` | The game open in two tabs at once, without one writing over the other | In review |
 | Orange stations, one branch each | Haymarket, North Station, Community College, Sullivan Square, Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Haymarket's had its review, and the carts are being made harder to miss |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
