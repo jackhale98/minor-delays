@@ -9,14 +9,10 @@
   "front": 92,
   "quiet": true,
   "uses": [
-    { "does": "read", "x": 60, "y": 84, "reach": 28 },
-    { "does": "take", "x": 160, "y": 88, "reach": 26 },
     { "does": "tool", "x": 262, "y": 90, "reach": 28 }
   ],
   "lying": [
     { "x": 200, "y": 120, "heals": true }
   ],
-  "things": [
-    { "role": "page", "x": 60, "y": 78 }
-  ]
+  "things": []
 }

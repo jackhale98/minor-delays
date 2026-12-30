@@ -89,6 +89,11 @@ test('an unexplained delay, a notice and another line\'s trouble are left out', 
 	expect(alert('UNKNOWN_CAUSE', 'DELAY', 'Delays of about 20 minutes')).toBeNull();
 	expect(alert('POLICE_ACTIVITY', 'SUSPENSION', 'Service suspended')).toBeNull();
 	expect(alert('CONSTRUCTION', 'PARKING_CLOSURE', 'The garage is closed')).toBeNull();
+	for (const what of ['a private event', 'a private\nfunction', 'filming', 'a film shoot', 'an event']) {
+		expect(alert('UNKNOWN_CAUSE', 'STATION_ISSUE', `The Aquarium lobby is closed for ${what}.`), what).toBeNull();
+		expect(alert('MAINTENANCE', 'ELEVATOR_CLOSURE', 'Elevator 711 is unavailable.', 'place-aqucl', `It's reserved for ${what}.`), `${what}, in the description`).toBeNull();
+	}
+	expect(alert('UNKNOWN_CAUSE', 'STATION_ISSUE', 'The Aquarium lobby is closed.')).toMatchObject({ kind: 'live' });
 	expect(liveAlert(line, { id: 'x', attributes: { cause: 'SIGNAL_PROBLEM', effect: 'DELAY', header: 'Orange Line delays', informed_entity: [{ route: 'Orange' }, { route: 'Orange', stop: 'place-state' }] } })).toBeNull();
 	expect((alerts.data as RawAlert[]).flatMap((a) => liveAlert(line, a) ?? [])).toEqual([]);
 });

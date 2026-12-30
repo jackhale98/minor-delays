@@ -32,7 +32,7 @@
 			"from": [128, 3, 224, 53],
 			"panes": 5,
 			"fills": 4,
-			"meets": 2,
+			"meets": 1,
 			"sounds": {
 				"warns": "chapel-bell"
 			}

@@ -120,7 +120,7 @@ A small game for the wait, at home and at any lit station. You cut the power to 
 - **Your train always comes first.** The board runs until just before it pulls in, says how it went for a second or two, and closes, so you see your train come in. The owner asked for that. If the train's suddenly early, you're let go at once.
 - **Closing the board in the middle of a round costs the round,** and with it the row you were on.
 - **Leaving the page doesn't.** A message, a locked phone or one turned upright ends the round as if it never began: it pays nothing, and the row's the same when you're back.
-- **A train goes by the number on its front car,** in what you're asked to do and then on the platform's sign when it's in. It's settled as a round starts, so it never changes halfway. On the timetable, or for a train that's only just turned around, there's no number.
+- **A train goes by the number on its front car,** in what you're asked to do and then on the platform's sign when it's in. It's settled as a round starts, so it never changes halfway. If yours hadn't set out when its round started, the number's on the platform's sign when it comes in. On the timetable, or for a train that's only just turned around, there's no number.
 - **Everything's kept the moment it's won,** so a phone that reloads the page doesn't lose it. A wait lasts until you're at another station, or half an hour.
 
 ## Stations and progress
@@ -346,20 +346,22 @@ Sources: the MBTA's [Commuter Rail zones](https://www.mbta.com/fares/commuter-ra
 
 **It isn't meant to be easy with nothing.** The owner wants it in the spirit of Hades: a new character loses, brings something home, and gets farther next time. The far end is for a character you've built up.
 
-On an ordinary weekday, two test bots light a station this often, with nothing bought and then with everything. 60 tries each, December 28. "Lit" is with every station before it lit already.
+On an ordinary weekday, two test bots light a station this often, with nothing bought and then with everything. 24 tries each, December 30, after the Blue Line's fights were put in order. "Lit" is with every station before it lit already.
 
-| Stops from State | 1 | 3, Airport | 5, Orient Heights | 7, Beachmont | 9, Wonderland |
-| --- | --- | --- | --- | --- | --- |
-| Rivet gun, middling | 100% → 100% | 80% → 100% | 33% → 97% | 7% → 72% | 0% → 52% |
-| Rivet gun, middling, lit | 100% → 100% | 78% → 100% | 42% → 100% | 12% → 77% | 5% → 62% |
-| Rivet gun, practiced | 100% → 100% | 97% → 100% | 87% → 100% | 60% → 100% | 43% → 100% |
-| Rivet gun, practiced, lit | 100% → 100% | 100% → 100% | 82% → 100% | 38% → 100% | 23% → 100% |
-| Coil, middling | 100% → 100% | 73% → 100% | 37% → 77% | 13% → 57% | 3% → 45% |
-| Coil, middling, lit | 100% → 100% | 80% → 98% | 57% → 90% | 25% → 88% | 22% → 68% |
-| Coil, practiced | 100% → 100% | 85% → 97% | 65% → 98% | 55% → 98% | 35% → 100% |
-| Coil, practiced, lit | 100% → 100% | 92% → 100% | 80% → 100% | 58% → 100% | 37% → 93% |
+| Stops from State | 1, Bowdoin | 2, Maverick | 6, Suffolk Downs | 7, Beachmont | 8, Revere Beach | 9, Wonderland |
+| --- | --- | --- | --- | --- | --- | --- |
+| Rivet gun, middling | 100% → 100% | 67% → 100% | 8% → 92% | 0% → 58% | 0% → 42% | 0% → 42% |
+| Rivet gun, middling, lit | 100% → 100% | 63% → 100% | 4% → 79% | 0% → 79% | 4% → 79% | 0% → 63% |
+| Rivet gun, practiced | 100% → 100% | 100% → 100% | 63% → 100% | 33% → 100% | 25% → 100% | 21% → 100% |
+| Rivet gun, practiced, lit | 100% → 100% | 92% → 100% | 46% → 96% | 33% → 100% | 21% → 96% | 25% → 100% |
+| Coil, middling | 100% → 100% | 71% → 92% | 13% → 54% | 13% → 58% | 8% → 42% | 0% → 46% |
+| Coil, middling, lit | 100% → 100% | 79% → 100% | 42% → 92% | 29% → 46% | 13% → 88% | 13% → 88% |
+| Coil, practiced | 100% → 100% | 96% → 96% | 63% → 92% | 54% → 88% | 38% → 100% | 42% → 83% |
+| Coil, practiced, lit | 100% → 100% | 96% → 96% | 46% → 100% | 42% → 88% | 67% → 100% | 67% → 100% |
 
-Airport and Suffolk Downs have had fights of their own since. With nothing bought, the rivet gun lights Airport less often than it did just before, 72% from 88% for the middling bot and 87% from 97% for the practiced one. The coil does a little better there, and both do a little better at Suffolk Downs.
+Airport and Orient Heights weren't touched. Measured just before, with everything bought, the middling bot with the rivet gun lit them 100% and 92% of the time. Without anything it was 79% and 29%.
+
+The coil finds Beachmont harder than the rivet gun does, because it's all small fry there. A fight on its own says less than the whole trip. The bots almost never lose at Revere Beach if they start it fresh, and still only light it 42% of the time all the way from State.
 
 `npm run far` measures it again, and `npm run far -- 60 '{}' '' 1,3,5,7,9 everything` does it with everything bought.
 
