@@ -143,7 +143,7 @@ describe('the brakes', () => {
 	test('it rolls away from anybody who hasn\'t moved since she got on, and doesn\'t hurt her', () => {
 		for (const seed of [1, 2, 3, 4, 5, 6]) {
 			const s = aboard(undefined, undefined, seed), { x, y } = f(s).player, all: ReturnType<typeof run> = [];
-			for (let i = 0; i < 60 * 9 && !did(all, 'bangs'); i++) all.push(...run(s, 1 / 60));
+			for (let i = 0; i < 60 * (IT.wakes + 7) && !did(all, 'bangs'); i++) all.push(...run(s, 1 / 60));
 			expect([did(all, 'brake') > 0, did(all, 'bangs'), did(all, 'hurt'), s.run.log.hurtBy], `${seed}`).toEqual([true, 1, 0, {}]);
 			expect([f(s).player.x, f(s).player.y]).toEqual([x, y]);
 		}

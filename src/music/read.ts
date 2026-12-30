@@ -54,7 +54,7 @@
 // loud everyone is while it's on, and who's new. Its chords are only the new ones. These are the pieces, and they're made in the order they're written:
 //
 //   [asleep]               until it wakes. [asleep sleeper] is only for the one in content/enemies/sleeper.json
-//   [wakes]                while it gets up. Only as many beats of the end of it are played as there's time for
+//   [wakes]                while it gets up. If there isn't time for it all, only the end of it is played, so it's always over right when the boss is up
 //   [stage 1]              round and round, for as long as that stage lasts. [stage 1 starts] is played once, before it, and [stage 1 waits] goes round
 //                          while she's choosing something. A stage with no piece of its own carries on in the one before
 //   [won]                  once it's dead

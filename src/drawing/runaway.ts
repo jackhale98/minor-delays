@@ -9,6 +9,7 @@ import { Ink, walk, type Window } from './arms.ts';
 import { blows, marks, PULLS } from './boss.ts';
 import { block, type Canvas, oval } from './paint.ts';
 import { blank, glow } from './sprites.ts';
+import { BEAT, type Waking, waking } from './waking.ts';
 
 // Being on the back of a train that's going round its yard: the ground and everything standing on it goes by, and there's a boss in the front
 // or there was. The drawings are in its place's folder. What says where something's about to land goes by the rules' own marks.
@@ -35,6 +36,11 @@ const LAMPS = { first: 14, apart: 84, many: 4, row: 60, reach: 46 };
 const ARM = { falls: 0.16, thick: 15, thin: 11 }, DIES = 0.9;
 /** How far her end of the ramp is from the end of the deck. */
 const RAMP = 10;
+/**
+ * Waking, in beats: how dark it gets while it stands by, and when its eyes open. The lamps along the deck come on before that, one on each beat. Then something
+ * starts banging on the steel. It moves this far each way on the last beat, and in the last bar it comes this far apart as well.
+ */
+const WAKES = { dark: 0.42, fades: 0.3, eyes: 4, bangs: 3, parts: 5 };
 /** The wheels: how far along they are, which row they're in the middle of, and how big. */
 const WHEELS = { deck: [33, 71, 219, 257], motor: [24, 64, 100, 140], row: 168, reach: 5 };
 
@@ -43,8 +49,10 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 export class Runaway {
 	/** Where she is, for its eyes, and what's on screen. */
 	at: Spot = { x: 0, y: 0 }; screen: Window = { x: 0, y: 0, width: 1, height: 1 };
-	/** Nothing goes dark when it wakes. It has the lamps for that. */
-	readonly gloom = 0;
+	/** How far along it is, on its way up. */
+	#wakes: Waking | null = null;
+	/** How dark it is while it wakes, so the lamps are something to see. It's the middle of the day again once it's up. */
+	get gloom(): number { return this.#wakes ? WAKES.dark * clamp(this.#wakes.beats * BEAT / WAKES.fades, 0, 1) : 0; }
 	readonly #sheet: Record<string, Frame>; readonly #kept = new Map<string, HTMLCanvasElement>(); readonly #rides: Rides | null;
 	#jobs: Job[] = []; #signals: (Stands & { way: number })[] = []; #rows: (Stands & Pick<Crowds, 'side' | 'long'>)[] = []; readonly #seen = new WeakSet<Mark>();
 	/** How far the steel is open, from 0 to 1, and how long it's been dead. */
@@ -74,11 +82,14 @@ export class Runaway {
 	get dying(): boolean { return this.#dead > 0 && this.#dead < DIES; }
 	/** Whether the lamps along the deck still work. They go out for the last of it. */
 	#lit({ boss }: Fight): boolean { const b = boss && (this.#content.enemies[boss.kind]!.behavior as Extract<Behavior, { do: 'boss' }>); return !b || boss.gone !== undefined || b.stages[boss.stage]!.dark === undefined; }
+	/** Which of the lamps are on. They come on one at a time as it wakes. */
+	#lamps(fight: Fight): number { return !this.#lit(fight) ? 0 : this.#wakes ? Math.min(LAMPS.many, 1 + Math.floor(this.#wakes.beats)) : LAMPS.many; }
 	#blink(times: number, time: number): boolean { return this.calm || Math.floor(time * times) % 2 === 0; }
 
 	step(fight: Fight, dt: number): void {
 		const { boss } = fight, r = boss?.riding, open = !r || r.open > 0 || boss.gone !== undefined;
 		this.#open = clamp(this.#open + (open ? dt / STEEL.opens : -dt / STEEL.shuts), 0, 1);
+		this.#wakes = waking(boss);
 		if (boss?.gone !== undefined || (!boss && !this.#dead)) this.#dead += boss ? dt : DIES;
 		if (!boss) return;
 		const gone = this.gone(fight), { pace } = this.#rides!, strikes = blows(boss).filter((m): m is Job['mark'] => m.do === 'strike');
@@ -113,7 +124,7 @@ export class Runaway {
 	draw(fight: Fight, _lit: number, struck: boolean): void {
 		const { screen } = this, gone = this.gone(fight);
 		this.#struck = struck;
-		for (let i = 0; i < LAMPS.many; i++) this.#put(this.#lit(fight) ? 'post-lamp-on' : 'post-lamp', LAMPS.first + i * LAMPS.apart - 5, LAMPS.row - 7);
+		for (let i = 0; i < LAMPS.many; i++) this.#put(i < this.#lamps(fight) ? 'post-lamp-on' : 'post-lamp', LAMPS.first + i * LAMPS.apart - 5, LAMPS.row - 7);
 		this.#wheels(fight, gone);
 		// Down to the yard, for as long as it's there.
 		const by = ramp(fight) * (this.#rides?.pace ?? 0);
@@ -142,7 +153,7 @@ export class Runaway {
 		g.beginPath();
 		g.rect(edge, high, 80, low - high);
 		g.clip();
-		const hit = !this.calm && boss?.riding && boss.riding.drum === 'front' && this.#open < 1 ? Math.round(Math.random()) : 0, [sx, sy] = FRONT.steel;
+		const hit = !this.calm && boss?.riding && boss.riding.drum === 'front' && this.#open < 1 ? Math.round(Math.random()) : this.#bangs, [sx, sy] = FRONT.steel;
 		this.#put('plate-top', edge + sx + hit, sy - slid);
 		if (boss && !this.#dead && this.#open < 0.5) this.#peers(fight, edge + sx + hit, sy - slid);
 		this.#put('plate-low', edge + sx + hit, sy + half - 2 + slid);
@@ -152,7 +163,9 @@ export class Runaway {
 		for (const [lx, ly] of FRONT.lamps) this.#put(on ? 'brake-lamp-on' : 'brake-lamp', edge + lx, ly);
 	}
 	#struck = false;
-	#slid(): number { return Math.round(STEEL.goes * this.#open); }
+	#slid(): number { return Math.round(STEEL.goes * this.#open) + (this.#wakes?.bar === 2 && !this.calm ? Math.round(this.#wakes.push * WAKES.parts) : 0); }
+	/** How far the steel's been knocked along, as it wakes. */
+	get #bangs(): number { return this.#wakes?.bar && !this.calm ? Math.round(this.#wakes.way * this.#wakes.push * WAKES.bangs) : 0; }
 	/** Where the top left of what's in there goes. It leans out as the steel opens. */
 	#body({ boss, time }: Fight): [number, number] {
 		const { notes } = this.#sheet.body!, [bx, by] = FRONT.body, out = this.#open * 9, up = this.calm || this.#dead ? 0 : Math.round(Math.sin(time * 2.6) * 1.2), shakes = !this.calm && boss?.riding?.open && boss.riding.open > this.#rides!.opens - 0.35 ? Math.round(Math.random() * 4 - 2) : 0;
@@ -172,7 +185,7 @@ export class Runaway {
 	}
 	/** All there is to see of them through the slot. */
 	#peers({ time, boss }: Fight, x: number, y: number): void {
-		const { g, art: { palette }, at } = this, [sx, sy] = [0, 1].map((i) => note(this.#sheet['plate-top']!.notes, 'slot', 0, i)) as [number, number], up = !awake({ boss } as Fight), blinks = up || (!this.calm && time % 2.9 < 0.12);
+		const { g, art: { palette }, at } = this, [sx, sy] = [0, 1].map((i) => note(this.#sheet['plate-top']!.notes, 'slot', 0, i)) as [number, number], up = !awake({ boss } as Fight) || (!!this.#wakes && this.#wakes.beats < WAKES.eyes), blinks = up || (!this.calm && time % 2.9 < 0.12);
 		for (const way of [-1, 1]) {
 			const ex = x + sx + way * 9, ey = y + sy;
 			if (blinks) { block(g, palette.p!, ex - 4, ey, 8, 1); continue; }
@@ -262,7 +275,7 @@ export class Runaway {
 	/** Holes in the dark: a spot, and how far. What says where to stand always has one. */
 	lights(fight: Fight): [number, number, number][] {
 		const { boss, top, bottom, time } = fight, edge = this.#width, holes: [number, number, number][] = [[edge + 28, 70, this.#open ? 62 : 30]], m = brakes(fight), gone = this.gone(fight), t = drumOf({ content: this.#content, fight });
-		if (this.#lit(fight)) for (let i = 0; i < LAMPS.many; i++) for (const [down, more] of [[4, 0], [44, 12]] as const) holes.push([LAMPS.first + i * LAMPS.apart, LAMPS.row + down, LAMPS.reach + more]);
+		for (let i = 0; i < this.#lamps(fight); i++) for (const [down, more] of [[4, 0], [44, 12]] as const) holes.push([LAMPS.first + i * LAMPS.apart, LAMPS.row + down, LAMPS.reach + more]);
 		if (m && (m.left <= 0 || this.#blink(m.left < 0.5 ? 9 : 5, time))) for (const [x, y] of FRONT.lamps) holes.push([edge + x, y + 6, 70]);
 		if (t) holes.push([t.x, t.y - 8, 26]);
 		for (const { at } of this.#signals) holes.push([at - gone + 12, ROW.signal + 12, 26]);
@@ -282,7 +295,7 @@ export class Runaway {
 	glowing(fight: Fight): void {
 		const { g, art: { palette } } = this, m = brakes(fight), edge = this.#width, lamp = (color: string, x: number, y: number, r: number) => g.drawImage(glow(color, r), Math.round(x - r), Math.round(y - r));
 		g.globalCompositeOperation = 'lighter';
-		if (this.#lit(fight)) { g.globalAlpha = 0.22; for (let i = 0; i < LAMPS.many; i++) lamp(palette.w!, LAMPS.first + i * LAMPS.apart, LAMPS.row - 2, 18); }
+		if (this.#lit(fight)) { g.globalAlpha = 0.22; for (let i = 0; i < this.#lamps(fight); i++) lamp(palette.w!, LAMPS.first + i * LAMPS.apart, LAMPS.row - 2, 18); }
 		if (m && (m.left <= 0 || this.#blink(m.left < 0.5 ? 9 : 5, fight.time))) for (const [x, y] of FRONT.lamps) { g.globalAlpha = 0.5; lamp(palette.a!, edge + x + 8, y + 7, 26); g.globalAlpha = 0.2; lamp(palette.a!, edge + x + 4, y + 7, 60); }
 		g.globalAlpha = 0.3;
 		if (fight.boss?.gone === undefined) for (const c of fight.boss?.marks ?? []) if (c.do === 'crowds' && c.left > 0) lamp(palette.w!, this.#beam(c), c.side < 0 ? 44 : 170, 44);

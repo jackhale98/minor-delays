@@ -4,7 +4,7 @@ import { fightContent } from '../src/content/index.ts';
 import { checkBosses, checkMusic } from '../src/music/check.ts';
 import { type Beat, Conductor, type Scene } from '../src/music/conductor.ts';
 import { bosses, sounds, tunes } from '../src/music/index.ts';
-import { from, make } from '../src/music/make.ts';
+import { from, make, struck } from '../src/music/make.ts';
 import { Music, needed, piecesFor } from '../src/music/player.ts';
 import { joined, pitch, readTune, type Tune } from '../src/music/read.ts';
 import { LEAD, lineOf, sing, spell } from '../src/music/sing.ts';
@@ -519,15 +519,61 @@ describe.each(Object.keys(bosses))('%s, for a boss', (id) => {
 		for (const [name, piece] of Object.entries(main.pieces)) expect(tune.pieces[name]).toBe(piece);
 		for (const [part, player] of Object.entries(main.band)) expect(tune.band[part]).toBe(player);
 	});
-	test('it\'s nearly nothing while it sleeps, and the first stage starts right when it\'s up', () => {
-		for (const stirs of [6, 9.3, 14.71, 21]) for (const takes of [2.6, 1.4]) {
+	test('there\'s little more than its heart while it sleeps, and the first stage starts right when it\'s up', () => {
+		for (const stirs of [6, 9.3, 14.71, 21]) for (const takes of [5.714, 3, 1.4]) {
 			const up = stirs + takes, beats = hear(up + 12, (t) => (t < stirs ? asleep : t < up ? { ...asleep, lands: up } : at(1))), first = beats.find((b) => b.piece === 'stage 1 starts')!, quiet = beats.filter((b) => b.at < stirs);
 			expect(first.at, `${stirs} ${takes}`).toBeCloseTo(up, 5);
 			expect(order(beats).slice(-3)).toEqual(['wakes', 'stage 1 starts', 'stage 1'].slice(0, 3));
 			expect(quiet.every((b) => b.piece.startsWith('asleep'))).toBe(true);
-			expect(quiet.flatMap((b) => b.notes).length / quiet.at(-1)!.until).toBeLessThan(1.5);
+			expect(quiet.flatMap((b) => b.notes).length / quiet.at(-1)!.until).toBeLessThan(2.5);
 			for (const b of beats.filter((x) => x.piece === 'wakes')) expect(b.until - b.at).toBeLessThan(0.8);
 		}
+	});
+	/** It stirs in the middle of a beat, and it's up this much later. */
+	const wakes = 5.714, waking = (stirs: number, end = 1) => {
+		const c = new Conductor(tune, sounds), beats: (Beat & { at: number })[] = [], kind = its[0]![0], at = (t: number) => scene({ where: 'boss', level: t < stirs + wakes ? 22 : 100, boss: { kind, stage: t < stirs + wakes ? 0 : 1 }, ...(t >= stirs && t < stirs + wakes && { lands: stirs + wakes }) });
+		// As it goes in the game: it looks every sixtieth of a second, and doesn't wait for the next beat if there's no need.
+		let next = 0;
+		for (let t = 0; t < stirs + wakes + end; t += 1 / 60) if (t >= next || c.now(at(t), t)) { const b = c.beat(at(t), t >= next ? next : t); beats.push({ ...b, at: t >= next ? next : t }); next = b.until; }
+		return { up: stirs + wakes, all: beats.filter((b) => b.piece === 'wakes'), after: beats.find((b) => b.piece === 'stage 1 starts')! };
+	};
+	test('it builds from the moment it stirs, whenever that is, with no gap until half a beat before it\'s up', () => {
+		for (const stirs of [6, 7.13, 9.3, 14.71, 21.04]) {
+			const { up, all, after } = waking(stirs), long = 60 / own.speed, notes = all.flatMap((b) => b.notes), starts = [...new Set(notes.map((n) => n.at))].sort((a, b) => a - b), bars = [0, 1, 2].map((n) => all.slice(n * bar, (n + 1) * bar).flatMap((b) => b.notes));
+			expect([all.length, after.at], `${stirs}`).toEqual([3 * bar, expect.closeTo(up, 5)]);
+			expect(starts[0]! - stirs).toBeLessThan(0.03);
+			for (const [i, t] of starts.entries()) if (i) expect(t - starts[i - 1]!, `${stirs} ${t - stirs}`).toBeLessThan(long + 0.01);
+			// Only the first beat can be any longer or shorter, so what's on screen can count the same ones.
+			for (const [i, b] of all.entries()) if (i) expect(up - b.at).toBeCloseTo((3 * bar - i) * long, 2);
+			const last = Math.max(...notes.map((n) => (struck(sounds[n.sound]!) ? n.at : n.at + n.lasts)));
+			expect(up - last, `${stirs}`).toBeGreaterThan(0);
+			expect(up - last, `${stirs}`).toBeLessThan(long / 2 + 0.01);
+			// Louder with each bar, and higher.
+			const loud = bars.map((all) => all.reduce((sum, n) => sum + n.loud, 0)), bass = bars.map((all) => { const p = all.filter((n) => n.part === 'bass').flatMap((n) => n.pitches); return p.reduce((a, b) => a + b, 0) / p.length; });
+			for (const each of [loud, bass]) expect(each, `${stirs}`).toEqual([...each].sort((a, b) => a - b));
+			expect(loud[2]).toBeGreaterThan(loud[0]! * 2);
+		}
+	});
+	test('it starts on the bass line and the beat that the fight goes on with', () => {
+		const line = (name: string) => own.pieces[name]!.rows.bass!.filter((s) => s.step < bar * tune.beat).map((s) => [s.step, s.lasts, s.what]);
+		expect(line('wakes')).toEqual(line('stage 1'));
+	});
+	test('if the game stands still halfway, nobody plays the same beat twice, and it goes on from there', () => {
+		const c = new Conductor(tune, sounds), kind = its[0]![0], beats: (Beat & { left: number })[] = [], stops = [2.9, 6.4] as const;
+		// `left` stands still between those two.
+		for (let at = 0; at < 11;) { const left = wakes - (at < stops[0] ? at : at < stops[1] ? stops[0] : at - (stops[1] - stops[0])), b = c.beat(scene({ where: 'boss', boss: { kind, stage: left > 0.1 ? 0 : 1 }, ...(left > 0.1 && { lands: at + left }) }), at); beats.push({ ...b, left }); at = b.until; }
+		const still = beats.filter((b, i) => i && b.piece === 'wakes' && b.left === beats[i - 1]!.left);
+		expect(still.length).toBeGreaterThan(3);
+		expect(still.slice(1).flatMap((b) => b.notes)).toEqual([]);
+		const played = beats.filter((b) => b.piece === 'wakes' && b.notes.length);
+		expect(played.length).toBeGreaterThan(3 * bar - 3);
+		expect(played.length).toBeLessThanOrEqual(3 * bar);
+		expect(order(beats)).toEqual(['wakes', 'stage 1 starts']);
+	});
+	test('its heart is always there to hear while it sleeps, once a bar, and there\'s more of it closer up', () => {
+		const heard = (level: number) => hear(40, () => ({ ...asleep, level })).filter((b) => b.at > 8), parts = (level: number) => new Set(heard(level).flatMap((b) => b.notes.map((n) => n.part)));
+		for (const level of [0, 22, 40]) { const beats = heard(level).flatMap((b) => b.notes).filter((n) => n.part === 'boom').map((n) => n.at); for (const [i, t] of beats.entries()) if (i) expect(t - beats[i - 1]!, `${level}`).toBeCloseTo(bar * 60 / pieces.asleep!.speed, 2); expect(beats.length).toBeGreaterThan(10); }
+		expect(parts(40).size).toBeGreaterThan(parts(22).size);
 	});
 	test('nobody sings until it\'s up, however she gets to it, and then it\'s everybody', () => {
 		const voices = (b: Beat) => b.notes.filter((n) => n.line || sounds[n.sound]!.is === 'voices');
@@ -537,7 +583,7 @@ describe.each(Object.keys(bosses))('%s, for a boss', (id) => {
 			expect(sounds[tune.band[part]!.sound]!.clear, `${name} ${part}`).toBeUndefined();
 		}
 		for (const [kind] of its) for (const from of ['nests', 'home', 'lit', 'platform', 'ride'] as const) for (const stirs of [8, 9.1, 19.7, 43]) for (const level of [22, 54]) {
-			const up = stirs + 2.6, beats = hear(up + 8, (t) => (t < 8 ? { where: from, level, lands: 30 } : t < stirs ? { ...asleep, level } : t < up ? { ...asleep, level, lands: up } : at(1)), kind), first = beats.findIndex((b) => voices(b).length);
+			const up = stirs + wakes, beats = hear(up + 8, (t) => (t < 8 ? { where: from, level, lands: 30 } : t < stirs ? { ...asleep, level } : t < up ? { ...asleep, level, lands: up } : at(1)), kind), first = beats.findIndex((b) => voices(b).length);
 			expect([beats[first]!.at, beats[first]!.piece], `${kind} ${from} ${stirs}`).toEqual([expect.closeTo(up, 5), 'stage 1 starts']);
 			expect(new Set(voices(beats[first]!).map((n) => n.part)).size).toBeGreaterThan(1);
 		}
@@ -630,7 +676,7 @@ describe.each(Object.keys(bosses))('%s, for a boss', (id) => {
 	});
 	test('growth that\'s up while it sleeps gives it something to beat', () => {
 		const loud = (level: number) => hear(20, () => ({ ...asleep, level })).flatMap((b) => b.notes).length;
-		expect(loud(100)).toBeGreaterThan(loud(22) * 3);
+		expect(loud(100)).toBeGreaterThan(loud(22) * 2);
 	});
 	test('everything it plays was made ready with its piece, at the length it needs', () => {
 		for (const [name, piece] of Object.entries(own.pieces)) if (!/^to | (rise|hit)$/.test(name)) {
