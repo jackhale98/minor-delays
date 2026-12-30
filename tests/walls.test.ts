@@ -40,6 +40,13 @@ describe('a wall', () => {
 			run(s, dash ? 0.5 : 1.5, () => { expect(into(f(s).player)).toBeLessThan(-3.5); f(s).player.dashWait = 0; return { ...way, dash }; });
 		}
 	});
+	test('doesn\'t let her out at the front when she dashes into the side of it, right at the back of the room', () => {
+		for (const at of [0, 1, 2, 3, 4]) for (let way = -0.6; way < 0.1; way += 0.03) {
+			const s = walled(RIVET, [[200, 0, 260, 130]]);
+			her(s, 170 + at, f(s).top + 4);
+			run(s, 0.6, (t) => { expect(f(s).player.x).toBeLessThan(200); return { x: Math.cos(way), y: Math.sin(way), dash: t < 0.05 }; });
+		}
+	});
 	test('can\'t be got through by being thrown at it', () => {
 		for (const [x, y] of spots) for (const way of ways) {
 			const s = walled();

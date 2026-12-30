@@ -29,6 +29,10 @@
         "y": 41,
         "only": "nests"
       }
-    ]
+    ],
+    "lit": {
+      "plant-press": "plant-press-lit",
+      "plant-hatch": "plant-hatch-lit"
+    }
   }
 }

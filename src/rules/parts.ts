@@ -161,6 +161,8 @@ interface Any<D extends Doing> {
 	leads?: (e: Growth, here: D) => boolean;
 	/** How much of its pace growth has there. */
 	slows?: (s: Sim, here: D, e: Growth) => number;
+	/** Whether she'd aim at this growth before any that isn't the part's own (1), never (-1), or the way she would at anything (0). */
+	aims?: (s: Sim, here: D, e: Growth) => number;
 	/** Something she could do to it from where she is, and where that is. It's on a button, and `button` in its file is what that says. */
 	offers?: (s: Sim, here: D) => At | null;
 	/** She's pressed it. */
@@ -236,6 +238,8 @@ export const wants = (s: Sim, e: Growth): At | null => { for (const h of s.fight
 /** Where growth steps because of what the room does, whether that's taking it somewhere, and how much of its pace it has where it is. */
 export function walks(s: Sim, e: Growth, dt: number): [number, number] | null { for (const h of s.fight.does) { const to = rules(h.part).walks?.(s, h, e, dt); if (to) return to; } return null; }
 export const led = ({ fight }: Sim, e: Growth): boolean => fight.does.some((h) => rules(h.part).leads?.(e, h));
+/** Whether a part has a say in when she aims at it. */
+export const aimed = (s: Sim, e: Growth): number => { for (const h of s.fight.does) { const n = rules(h.part).aims?.(s, h, e); if (n) return n; } return 0; };
 export const slows = (s: Sim, e: Growth): number => s.fight.does.reduce((share, h) => share * (rules(h.part).slows?.(s, h, e) ?? 1), 1);
 
 /** One moment of whatever's always going, even once it's over. */

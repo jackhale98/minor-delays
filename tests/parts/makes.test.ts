@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { fightContent } from '../../src/content/index.ts';
+import { goIn, leaveRoom } from '../../src/rules/beyond.ts';
 import { apart as off, hit, nearest } from '../../src/rules/hits.ts';
 import { helps, soon, wrong } from '../../src/rules/parts.ts';
 import { along, type Doing, type Makes, missing } from '../../src/rules/parts/makes.ts';
@@ -9,7 +10,7 @@ import type { Growth } from '../../src/rules/state.ts';
 import { WALL } from '../../src/rules/surroundings.ts';
 import { f, light, put, run, STILL } from '../rules.ts';
 import { everywhere } from './everywhere.ts';
-import { at, CRAWLER, partOf, place, rang } from './there.ts';
+import { at, CRAWLER, hereOf, partOf, place, rang } from './there.ts';
 
 const sim = (s: Shift) => ({ content: s.content, run: s.run, fight: f(s) });
 const plant = fightContent.rooms['assembly-line']!, part = partOf(plant, 'makes'), WHOLE = fightContent.enemies[part.whole]!;
@@ -34,7 +35,7 @@ function set() {
 const take = (s: Shift, here: Doing, ...which: number[]) => { for (const i of which) hit(sim(s), f(s).growth.find((e) => e.id === here.now.set!.ids[i])!, 1e3, { place: true }); };
 /** Until the machine's done with what's on the belt, and what came out. */
 const out = (s: Shift, here: Doing) => { const was = new Set(f(s).growth.map((e) => e.id)), all = []; while (here.now.set) all.push(...run(s, 1 / 60)); return { all, made: f(s).growth.filter((e) => !was.has(e.id)) }; };
-const names = part.pieces.map((o) => o.without);
+const names = part.pieces.map((o) => o.without), WEAPONS = Object.keys(fightContent.weapons);
 
 describe('the belt', () => {
 	test('brings one set at a time, in order, and the next only once the machine\'s done with it', () => {
@@ -99,19 +100,51 @@ describe('it never does anything to her', () => {
 });
 
 describe('what she shoots at', () => {
-	test('is whatever\'s coming for her, unless she\'s walked right up to a piece', () => {
-		const { s, here } = set(), e = f(s).growth.find((g) => g.id === here.now.set!.ids[0])!, other = put(s, CRAWLER, e.x - 40, e.y + 60, { stun: 1e6 });
-		expect(nearest(sim(s), { x: e.x, y: e.y + 34 }, 190)).toBe(other);
-		expect(nearest(sim(s), { x: e.x, y: e.y + 16 }, 190)).toBe(e);
+	/** Her with one of the weapons at so far down the room, with all three pieces in reach and a nest that's nearer than any of them. */
+	const armed = (weapon: string, y: number) => {
+		const all = set(), { s, here } = all, lot = here.now.set!;
+		s.run.weapon = weapon;
+		place(s, along(part, lot, 1) + 6, y);
+		const nest = put(s, 'nest', f(s).player.x + 24, y + 16, { health: 1e6, full: 1e6, nest: true, timer: 1e6, second: 1e6 }), pieces = lot.ids.map((id) => f(s).growth.find((e) => e.id === id)!);
+		return { ...all, nest, pieces };
+	};
+	const hurt = (all: readonly Growth[]) => all.some((e) => e.health < e.full);
+	/** Enough walking on the spot to have something to let go of, and then stopping. */
+	const fires = (s: Shift, seconds: number) => { const { x, y } = f(s).player; run(s, 0.8, (t: number) => { place(s, x, y); return { ...STILL, x: t % 0.4 < 0.2 ? 1 : -1 }; }); place(s, x, y); run(s, seconds); };
+	test.each(WEAPONS)('is what\'s on the belt from anywhere over the line, with the %s', (weapon) => {
+		for (const y of [113, 118, part.line - 1]) { const { s, pieces } = armed(weapon, y); expect(pieces).toContain(nearest(sim(s), f(s).player, 90)); fires(s, 0.7); expect([weapon, y, hurt(pieces)]).toEqual([weapon, y, true]); }
 	});
-	test('one off the belt is within reach of somebody standing in front of it, with either weapon, in time for it to count', () => {
-		for (const weapon of ['rivet-gun', 'third-rail-coil']) for (const i of [0, 1, 2]) {
+	test.each(WEAPONS)('is never that from below it, however near they are and with nothing else about, with the %s', (weapon) => {
+		for (const y of [part.line, part.line + 8]) {
+			const { s, pieces, nest } = armed(weapon, y);
+			fires(s, 0.7);
+			expect([weapon, y, hurt(pieces)]).toEqual([weapon, y, false]);
+			expect(nearest(sim(s), f(s).player, 190)).toBe(nest);
+			f(s).growth = f(s).growth.filter((e) => e !== nest);
+			expect(nearest(sim(s), f(s).player, 190)).toBeNull();
+		}
+	});
+	test('changes as she steps over it, water and all', () => {
+		const { s, nest, pieces } = armed('fire-hose', part.line + 1), p = f(s).player;
+		fires(s, 0.3);
+		expect([p.jet!.on === nest.id, hurt(pieces)]).toEqual([true, false]);
+		place(s, p.x, part.line - 6);
+		run(s, 1 / 60);
+		expect(pieces.map((e) => e.id)).toContain(p.jet!.on);
+		place(s, p.x, part.line + 1);
+		run(s, 1 / 60);
+		expect(p.jet!.on).toBe(nest.id);
+	});
+	test('is whatever\'s nearest over there too, once there\'s nothing on the belt in reach', () => { const { s, here, nest } = armed('rivet-gun', 118); here.now.set!.ids.forEach((id) => { f(s).growth = f(s).growth.filter((e) => e.id !== id); }); expect(nearest(sim(s), f(s).player, 190)).toBe(nest); });
+	test('one off the belt is within reach of somebody standing in front of it, with any weapon, in time for it to count', () => {
+		for (const weapon of WEAPONS) for (const i of [0, 1, 2]) {
 			const { s, here } = set();
 			s.run.weapon = weapon;
 			const e = f(s).growth.find((g) => g.id === here.now.set!.ids[i])!;
 			// Up and down beside it, stopping as she gets there, which is how either of them does its worst.
-			for (let t = 0; e.health > 0 && here.now.set?.ids[i] === e.id; t += 1 / 60) { place(s, e.x + (t % 1.4 < 0.7 ? 1 : 0) * Math.sin(t * 9) * 12, e.y + 16); run(s, 1 / 60, t % 1.4 < 0.7 ? { ...STILL, x: 0.2 } : STILL); }
-			expect([weapon, i, missing(sim(s), here.now.set!)]).toEqual([weapon, i, [i]]);
+			for (let t = 0; e.health > 0 && here.now.set?.ids[i] === e.id; t += 1 / 60) { place(s, e.x + (t % 1.4 < 0.7 ? 1 : 0) * Math.sin(t * 9) * 12, part.line - 4); run(s, 1 / 60, t % 1.4 < 0.7 ? { ...STILL, x: 0.2 } : STILL); }
+			// The next one along gets some of it now and then.
+			expect([weapon, missing(sim(s), here.now.set!)]).toEqual([weapon, expect.arrayContaining([i])]);
 		}
 	});
 });
@@ -161,12 +194,56 @@ describe('what comes out', () => {
 	});
 });
 
+describe('going out and coming back', () => {
+	/** Out of the room and straight back into it. */
+	const trip = (s: Shift) => { leaveRoom(s.run, f(s)); goIn(s.content, s.run, 'assembly-line', null); for (const e of f(s).growth) if (e.nest) Object.assign(e, { timer: 1e6, second: 1e6 }); Object.assign(f(s), { nextWave: 1e6, coming: [] }); f(s).player.fire = 1e6; return hereOf(s, 'makes'); };
+	const loose = part.pieces.map((o) => o.enemy);
+	test('leaves nothing standing at the belt but what\'s on it, however often', () => {
+		const { s } = at('makes') as { s: Shift };
+		s.run.health = s.run.full = 1e6;
+		for (let i = 0; i < 6; i++) {
+			const here = trip(s);
+			for (let t = 0; t < 4; t += 1 / 60) { run(s, 1 / 60); expect(f(s).growth.filter((e) => loose.includes(e.kind) && !here.now.set?.ids.includes(e.id))).toEqual([]); }
+		}
+	});
+	test('still knows what it made, so there are never more than there would be', () => {
+		const { s } = at('makes') as { s: Shift }, all = [part.whole, ...names];
+		s.run.health = s.run.full = 1e6;
+		for (let i = 0; i < 9; i++) { trip(s); place(s, 90, 190); run(s, 9); expect(f(s).growth.filter((e) => all.includes(e.kind)).length).toBeLessThanOrEqual(part.most); }
+	});
+	test('and one with no lights still can\'t see her', () => {
+		const { s, here } = set(), i = part.pieces.findIndex((o) => o.blind);
+		take(s, here, i);
+		out(s, here);
+		for (let n = 0; n < 3; n++) {
+			const now = trip(s).now, e = f(s).growth.find((o) => o.kind === names[i])!;
+			run(s, 0.6);
+			const [x, y] = now.made.find((o) => o.id === e.id)!.way!, from = { x: e.x, y: e.y };
+			// Wherever she is, it's off the way it was going.
+			place(s, e.x - x * 60, Math.min(f(s).bottom - 4, Math.max(f(s).top + 40, e.y - y * 60)));
+			run(s, 0.25);
+			expect((e.x - from.x) * x + (e.y - from.y) * y).toBeGreaterThan(5);
+		}
+	});
+});
+
+test('two of what it makes don\'t stand on top of each other', () => {
+	const { s, here, p } = due();
+	for (let i = 0; i < 4; i++) here.now.made.push({ id: put(s, part.whole, 300 + i, 180 + i, { timer: 1e6 }).id });
+	here.now.rests = 1e6;
+	Object.assign(p, { safe: 1e6, fire: 1e6 });
+	place(s, 120, 180);
+	run(s, 3);
+	const all = f(s).growth.filter((e) => e.kind === part.whole);
+	for (const a of all) for (const b of all) if (a !== b) expect(Math.hypot(a.x - b.x, (a.y - b.y) * 2)).toBeGreaterThan(18);
+});
+
 describe('bots', () => {
 	test('stand in front of a piece while they\'re all there, and leave it once one\'s gone', () => {
 		const { s, here } = set();
 		place(s, 380, 150);
 		const [spot] = helps(sim(s));
-		expect(spot).toMatchObject({ x: expect.any(Number), y: part.row + 16 });
+		expect(spot).toMatchObject({ x: expect.any(Number), y: part.row + 10 });
 		expect(spot!.x).toBeGreaterThan(part.to);
 		take(s, here, 1);
 		expect(helps(sim(s))).toEqual([]);
@@ -196,6 +273,7 @@ describe('one that\'s in the wrong place', () => {
 		expect(why({ to: plant.width - 80 })).toMatch(/no room for a belt/);
 		expect(why({ first: plant.width })).toMatch(/past the end/);
 		expect(why({ out: { x: 219, y: part.row - 10 } })).toMatch(/isn't the floor/);
+		expect(why({ line: part.row + 2 })).toMatch(/nowhere to stand/);
 		expect(why({}, null)).toMatch(/goes in a room/);
 	});
 });

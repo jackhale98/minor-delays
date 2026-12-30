@@ -11,6 +11,9 @@ const SLATS = { each: 11, row: 2, deep: 7 };
 /** How many times a second the machine comes down, how long the shutter stays up, and how long it's stopped for with nothing to show for it. */
 const BEATS = 4, OPEN = 1.1, JAMS = 1;
 
+/** How deep the line on the floor is, and how much the floor behind it lights up. */
+const LINE = { deep: 2, glows: 0.16 };
+
 export const draw: Draw<Doing> = ({ g, art: { palette }, sprites, calm }) => {
 	const find = (all: ThingHere[], kind?: string) => all.find((t) => t.kind === kind);
 	const corner = (t: ThingHere, frame = 'whole') => { const { image } = sprites.still('things', t.kind, frame); return { image, x: Math.round(t.x) - Math.floor(image.width / 2), y: Math.round(t.y) - image.height }; };
@@ -20,6 +23,15 @@ export const draw: Draw<Doing> = ({ g, art: { palette }, sprites, calm }) => {
 		return now.last === 'made' && now.ago < OPEN ? 'open' : now.last === 'jammed' && now.ago < JAMS ? 'jams' : 'whole';
 	};
 	return {
+		// The floor on the belt's side of the line comes up while she's on it, which is when she's aiming at the belt.
+		laid({ fight }, { part }) {
+			const press = find(fight.things, part.press), left = press?.box?.[2] ?? part.to, top = part.row + 1, { player: p } = fight;
+			if (rests(fight) || !p || p.y >= part.line || p.x < left) return;
+			g.globalAlpha = LINE.glows;
+			block(g, palette.w!, left, top, fight.width - left, part.line - LINE.deep - top);
+			g.globalAlpha = 1;
+			block(g, palette.y!, left, part.line - LINE.deep, fight.width - left, LINE.deep);
+		},
 		stands({ fight }, here) {
 			const { part, now } = here, belt = find(fight.things, part.belt), press = find(fight.things, part.press), out: [number, () => void][] = [];
 			if (belt) out.push([belt.y + 0.1, () => {

@@ -221,7 +221,7 @@ function outOf({ fight }: Sim, t: ThingHere, who: At, size: number): boolean {
 	const at = edge(t, who), d = apart(who, at), [left, top, right, bottom] = t.box!;
 	if (d >= size) return false;
 	const { x, y } = who, sides: At[] = d > 0 ? [{ x: at.x + (x - at.x) / d * size, y: at.y + (y - at.y) / d * size }]
-		: [{ x: left - size, y }, { x: right + size, y }, { x, y: top - size }, { x, y: bottom + size }].filter((o) => o.x >= WALL && o.x <= fight.width - WALL && o.y >= fight.top + 3 && o.y <= fight.bottom);
+		: [{ x: left - size, y }, { x: right + size, y }, { x, y: top - size }, { x, y: bottom + size }].filter((o) => o.x >= WALL && o.x <= fight.width - WALL && o.y >= Math.min(y, fight.top + 3) && o.y <= fight.bottom);
 	Object.assign(who, sides.sort((a, b) => apart(a, who) - apart(b, who))[0]);
 	return true;
 }
