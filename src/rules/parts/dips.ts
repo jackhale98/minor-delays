@@ -5,7 +5,7 @@ import { DASH, SPEED } from '../fight.ts';
 import { comeAt } from '../growth.ts';
 import { aloft } from '../habits.ts';
 import { apart, die, frozen, hurt, noise, say } from '../hits.ts';
-import { type Always, type Help, type Noises, rests } from '../parts.ts';
+import { type Always, type Help, type Noises, been, rests } from '../parts.ts';
 import type { Sim } from '../state.ts';
 import { place } from '../surroundings.ts';
 
@@ -96,7 +96,7 @@ export function step(s: Sim, here: Doing, dt: number): void {
 		const [x, y] = part.first!;
 		now.first = false;
 		now.loose.push({ n: pieceAt(part, { x, y }), left: FIRST, gap: null });
-		comeAt(s, x, y);
+		if (!been(s)) comeAt(s, x, y);
 		noise(s, part.sounds?.warns, { x, y });
 	}
 	if (!over && (dashing || now.dashed) && now.on >= 0 && now.on !== on && !now.loose.some((o) => o.n === now.on) && !fixed(content, part, content.rooms[fight.room]!, now.on)) {

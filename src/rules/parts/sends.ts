@@ -4,7 +4,7 @@ import { spawn } from '../growth.ts';
 import { aloft } from '../habits.ts';
 import { apart, hit, noise } from '../hits.ts';
 import { lurch, planted } from '../jolt.ts';
-import { type Always, type Help, type Noises, rests } from '../parts.ts';
+import { type Always, type Help, type Noises, been, rests } from '../parts.ts';
 import type { Growth, Sim } from '../state.ts';
 import { WALL } from '../surroundings.ts';
 
@@ -88,7 +88,7 @@ function sweep(s: Sim, here: Doing): void {
 
 export function step(s: Sim, here: Doing, dt: number): void {
 	const { part, now } = here, { fight, content } = s, p = fight.player, edge = edgeOf(s, part), on = p.y < edge + CLEAR, done = rests(fight) || !!fight.over;
-	if (now.first && done) now.first = false;
+	if (now.first && (done || been(s))) now.first = false;
 	if (now.first) {
 		now.first = false;
 		const { enemy, many } = part.first!, from = fight.width / 2 - (many - 1) / 2 * RAIL.each;

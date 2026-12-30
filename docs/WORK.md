@@ -37,6 +37,8 @@ Everything else, decide, and say what you decided in the pull request.
 
 Before a room goes in, play it with every damage in the rivet gun patched to 0. If a bot that only keeps itself safe wins more than now and then, the room's doing her fighting for her. Don't even the weapons out against a room or a boss.
 
+Going out and coming back several times leaves the same growth as staying. `tests/coming-back.test.ts` tries it in every dark room off a platform that has a part, a new one included.
+
 - Run it before and after. If something moved that you didn't mean to move, fix that or say why in the pull request.
 - `npm run fights -- save` once the new numbers are the ones we want, and put the file in the same pull request. If `main` has a newer one, take that and save again.
 - `npm run fights -- powers` says what each power does by itself. One that's far ahead of the rest is the only one worth taking, and one that does nothing for either weapon isn't worth a card.

@@ -7,7 +7,7 @@ import { type Hauls, left, placeIn, pulling } from '../../src/rules/parts/hauls.
 import type { Shift } from '../../src/rules/shift.ts';
 import { did, f, light, put, run, STILL } from '../rules.ts';
 import { everywhere } from './everywhere.ts';
-import { arrive, at, hereOf, partOf, place, rang } from './there.ts';
+import { arrive, at, hereOf, outAndBack, partOf, place, rang } from './there.ts';
 
 const sim = (s: Shift) => ({ content: s.content, run: s.run, fight: f(s) });
 const THING = 'street-barrier', HAULS: Hauls = { do: 'hauls', thing: THING, enemy: 'hauler', to: 0, pace: 10, inside: 2, again: 2 };
@@ -201,4 +201,18 @@ describe('one that\'s in the wrong place', () => {
 	test('has something in its way', () => { expect(why({}, { nests: { ...causeway.nests!, at: [{ x: 345, y: 130 }] } })).toMatch(/is in the way of its/); expect(why({}, { things: [...causeway.things, { thing: 'street-barrier', x: 400, y: 134, box: [380, 118, 420, 134] }] })).toMatch(/street-barrier is in the way/); });
 	test('is nothing the room has, or has nobody to haul it', () => { expect(why({ thing: 'bumper' })).toMatch(/one of the room's things, with a box/); expect(why({ enemy: 'horse' })).toMatch(/horse/); });
 	test('is out on the line', () => expect(wrong(fightContent, part, null).join()).toMatch(/goes in a room/));
+});
+
+test('the same two take it up again when she\'s been out and come back, however often', () => {
+	const { s } = at('hauls');
+	s.run.health = s.run.full = 1e6;
+	run(s, 1);
+	for (let i = 0; i < 5; i++) {
+		const { part, now } = hereOf(outAndBack(s), 'hauls');
+		f(s).player.fire = 1e6;
+		run(s, 2);
+		const them = f(s).growth.filter((e) => e.kind === part.enemy);
+		expect(them.map((e) => e.id).sort()).toEqual([...now.team].sort());
+		expect(them.length).toBe(2);
+	}
 });

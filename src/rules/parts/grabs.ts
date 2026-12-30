@@ -6,7 +6,7 @@ import { lob } from '../fling.ts';
 import { comeAt } from '../growth.ts';
 import { aloft } from '../habits.ts';
 import { apart, frozen, hurt, noise } from '../hits.ts';
-import { type Always, type Help, type Noises, rests } from '../parts.ts';
+import { type Always, type Help, type Noises, been, rests } from '../parts.ts';
 import type { Growth, Sim } from '../state.ts';
 import { TILT } from '../surroundings.ts';
 
@@ -125,7 +125,7 @@ export function step(s: Sim, here: Doing, dt: number): void {
 	const over = rests(fight), wound = over ? 0 : now.aboard.length ? 1 : Math.max(0, 1 - now.left / part.winds);
 	now.round = (now.round + part.turns / 60 * (1 + (WOUND - 1) * wound) * dt) % 1;
 	if (over) { Object.assign(now, { left: part.every, picked: null, aboard: [], mark: null }); return; }
-	if (now.fresh && now.left === part.first) for (const [a, b] of part.shows ?? []) comeAt(s, a, b);
+	if (now.fresh && now.left === part.first && !been(s)) for (const [a, b] of part.shows ?? []) comeAt(s, a, b);
 	now.aboard = now.aboard.filter((o) => {
 		const e = fight.growth.find((g) => g.id === o.id);
 		if (!e || e.health <= 0) return false;

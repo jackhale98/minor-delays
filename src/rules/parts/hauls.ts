@@ -3,7 +3,7 @@ import type { FightContent, Room } from '../content.ts';
 import { taken } from '../course.ts';
 import { spawn } from '../growth.ts';
 import { apart, clamp, noise } from '../hits.ts';
-import { type Always, type Help, type Noises, rests } from '../parts.ts';
+import { type Always, type Help, type Noises, been, rests } from '../parts.ts';
 import type { Growth, Sim, ThingHere } from '../state.ts';
 import { clearOf, WALL } from '../surroundings.ts';
 
@@ -72,7 +72,13 @@ export function step(s: Sim, here: Doing, dt: number): void {
 	const send = (x: number | null) => { now.team = [0, 1].map((i) => { const to = placeIn(t, i); return spawn(s, part.enemy, x ?? to.x, to.y, { face: x === null ? 1 : -1 }).id; }); };
 	// Nobody comes for the yoke when there's nobody else left, or she'd never be done here.
 	const team = fight.growth.some((e) => e.health > 0 && now.team.includes(e.id)), others = fight.coming.length > 0 || fight.growth.some((e) => e.health > 0 && !now.team.includes(e.id));
-	if (!now.begun && others) { now.begun = true; now.next = part.again; send(null); }
+	if (!now.begun && others) {
+		now.begun = true;
+		now.next = part.again;
+		// The ones who had it before are still about, and they take it up again.
+		const had = been(s) ? fight.growth.filter((e) => e.kind === part.enemy && e.health > 0).slice(0, 2) : [];
+		if (had.length) now.team = had.map(({ id }) => id); else send(null);
+	}
 	else if (now.begun && !team && others && (now.next -= dt) <= 0) { now.next = part.again; send(fight.width - WALL); }
 	const by = Math.min(part.pace * pulling(s, here).length / 2 * dt, part.to - t.x);
 	if (by <= 0) { if (!now.still && !team) noise(s, part.sounds?.stops, t); if (now.still || !team) now.still += dt; return; }
