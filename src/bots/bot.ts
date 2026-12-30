@@ -236,8 +236,8 @@ export class Bot {
 
 export interface Result { /** Whether it lit the station it was sent to, and whether it then got home. */ won: boolean; home: boolean; stuck: boolean; stops: number; health: number; seconds: number; hurtBy: Record<string, number> }
 
-/** Whether she's on the platform of a station whose nests are in a room off it, or still in there with the lights on. There's nothing to fight, only somewhere to go. */
-const aside = ({ run: { fight }, content }: Shift): boolean => (fight!.lights === 'on' && !fight!.rush) || (fight!.kind === 'station' && !fight!.nests && !fight!.over && !!content.rooms[fight!.room]!.uses?.some((u) => u.does === 'down'));
+/** Whether she's on the platform of a station whose nests are in a room off it, or in one of its rooms with the lights on or none to put on. Whatever there is to fight in there, she's also got somewhere to go. */
+const aside = ({ run: { fight }, content }: Shift): boolean => (fight!.kind === 'beyond' && fight!.lights !== 'off' && !fight!.rush) || (fight!.kind === 'station' && !fight!.nests && !fight!.over && !!content.rooms[fight!.room]!.uses?.some((u) => u.does === 'down'));
 /** Plays a shift: out to one station to light it, and home again if `back` is set. If it's lit already, that's only a ride there and back. `service` is the train out, which decides what there is to find on it. */
 export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load = 'busy', onFoot = false, back = false, pick: (offers: string[]) => string = ([first]) => first!, service?: string): Result {
 	const { run } = shift, explorer = new Explorer(bot);
