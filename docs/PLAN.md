@@ -517,7 +517,7 @@ This came from reading about [locked doors](https://www.gamedeveloper.com/design
 - **Or use a zone ticket and go now,** any time of any day. It gets you as far as its zone, and it's used up. On a boat, any ticket will do.
 - **The way back is free,** and it leaves when you're ready.
 - **You light a zone at a time.** Hold the train all the way through one, and every station in it lights as you go past. The subway lights the 11 stations it shares, and the other 132 take 74 rides. *Suggested:* zone 1A lights along with the first zone after it, and a boat lights every dock it stops at.
-- **You get off where there's something to see,** at 29 stations and six docks. Eight of those places make a tool better, and four make a weapon better. No door needs a better tool.
+- **You get off where there's something to see,** at 29 stations and six docks so far. The owner wants every dock and every last stop to be one of them. Eight of those places make a tool better, and four make a weapon better. No door needs a better tool.
 - **Buzzards Bay is past the last zone,** and only has trains on summer weekends. *Suggested:* a zone 8 ticket gets you there the rest of the year.
 
 *Suggested, not agreed:*
@@ -525,6 +525,23 @@ This came from reading about [locked doors](https://www.gamedeveloper.com/design
 - Miss the last train and you walk home through the tunnel. After that the stairs are shut until morning.
 - You can get to a station's page without a tool. The way down catches the light while there's something left to read or find. Aquarium is built that way, to try.
 - It's daylight on a street when it's daylight in Boston.
+
+### How much each station gets
+
+The owner's call. Making every stop by hand would take too long, so the effort goes where people will remember it.
+
+| Where | What it gets |
+| --- | --- |
+| Blue and Orange | An idea of its own at every stop, as listed below. A good number of them are in rooms made for them |
+| Red | The same, once its list is written and the owner's agreed to it. *Suggested:* Mattapan's eight stops are done with it |
+| Green | Mostly streets and platforms put together from the line's own pieces, each with its real name and a real fact. A few famous stops are made by hand |
+| Ferries | A place you'd remember at every dock. They're hard to get to, so getting there has to be worth it |
+| The last stop on each Commuter Rail line | The same as a dock |
+| The rest of Commuter Rail | A zone lights as you ride through it. You get off only where there's something to see |
+
+Six docks have an idea, and so do 15 of the 17 last stops. To think of: Central Wharf, Rowes Wharf, Lovejoy Wharf, Lewis Mall, Logan, Fan Pier, Winthrop and Lynn, then Forge Park/495 and Hyannis.
+
+A line can open before all of its places are built, because a station with nothing of its own uses the line's standard one.
 
 ### What you'd recognize at each Blue Line station
 
