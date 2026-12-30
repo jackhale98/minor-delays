@@ -255,7 +255,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		if (e.behavior.do === 'lunge') known(c.things, e.behavior.leaves, `enemies/${id}`, 'thing');
 		if (e.behavior.do === 'boss') { bossOk(id, e, e.behavior.stages); continue; }
 		if (e.name || e.pays) say(`enemies/${id}: only a boss has its name on screen, or pays anything.`);
-		if (!Object.values(e.found).some((f) => f.length) && !Object.values(c.rooms).some((r) => r.nests?.enemy === id || r.joins?.some((j) => j.enemy === id))) say(`enemies/${id}: it's never found anywhere.`);
+		if (!Object.values(e.found).some((f) => f.length) && !Object.values(c.rooms).some((r) => r.nests?.enemy === id || r.joins?.some((j) => j.enemy === id) || r.does?.some((d) => 'enemy' in d && d.enemy === id))) say(`enemies/${id}: it's never found anywhere.`);
 	}
 	for (const [id, t] of Object.entries(c.twists)) {
 		for (const part of t.does) if (part.do === 'leave') known(c.things, part.leaves, `twists/${id}`, 'thing');

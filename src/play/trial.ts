@@ -6,6 +6,7 @@ import type { Door, FightContent, Place, Way, Worn } from '../rules/content.ts';
 import { apart } from '../rules/hits.ts';
 import { between, pick } from '../rules/random.ts';
 import { Shift } from '../rules/shift.ts';
+import { type Sale, shelf } from '../rules/shop.ts';
 import type { Run } from '../rules/state.ts';
 import { stand, trackOf } from '../rules/track.ts';
 
@@ -30,6 +31,21 @@ export function shellsFor(art: Art, lines: readonly { line: { name: string }; pl
 /** What can be tried, by name. */
 export const kindsIn = ({ enemies }: FightContent) => Object.entries(enemies).filter(([, e]) => !e.hidden && e.behavior.do !== 'boss').map(([id]) => ({ id, name: say(id) }));
 export const twistsIn = ({ twists, enemies }: FightContent, art: Art, kind: string) => (wears(art.enemies[kind]!) && !enemies[kind]!.plain ? Object.keys(twists).map((id) => ({ id, name: say(id) })) : []);
+
+/**
+ * For testing: what somebody's bought: nothing, everything, half (the cheaper half of what the money buys and of what the tickets do) or a list
+ * of ids. Only what counts with that weapon in hand.
+ */
+export function owned(content: FightContent, what: string, weapon: string): string[] {
+	const all = shelf(content, []).filter((s) => (s.weapon ? s.weapon === weapon : s.price.tickets)), half = (some: Sale[]) => some.slice(0, Math.ceil(some.length / 2));
+	if (what === 'nothing') return [];
+	if (what === 'everything') return all.map((s) => s.id);
+	if (what === 'half') return [...half(all.filter((s) => s.weapon)), ...half(all.filter((s) => !s.weapon))].map((s) => s.id);
+	return what.split(',').map((id) => { if (!Object.hasOwn(content.upgrades, id)) throw new Error(`There's no content/upgrades/${id}.json`); return id; });
+}
+/** For testing: what somebody has by the time she's going that far, as a share of the way to the end of its line, and how many powers she's picked up after that many stops. */
+export const boughtBy = (far: number): 'nothing' | 'half' | 'everything' => (far < 0.34 ? 'nothing' : far < 0.67 ? 'half' : 'everything');
+export const powersBy = (stops: number): number => Math.ceil(stops / 2);
 
 /** For testing: the content with the bosses that aren't in the game yet. */
 export const withBosses = (content: FightContent): FightContent => ({ ...content, enemies: Object.fromEntries(Object.entries(content.enemies).map(([id, e]) => [id, e.behavior.do === 'boss' ? { ...e, hidden: false } : e])) });
@@ -57,12 +73,15 @@ export function toRoom({ content, run }: Pick<Shift, 'content' | 'run'>, room: s
 
 /** About as many powers as someone has by the time she's back for the end of a place. */
 const POWERS = 5;
-/** For testing: straight from the platform to the end of the place off it, with a few more powers or none, and each of its nests one hit from gone. */
+/** For testing: straight from the platform to the end of the place off it, with a few more powers if she hasn't many, or none, and each of its nests one hit from gone. */
 export function toEnd({ content, run }: Shift, more = true): void {
-	const can = Object.entries(content.powers).filter(([, { hidden, needs, riding }]) => !hidden && !needs && !riding).map(([id]): [string, number] => [id, 1]);
-	if (more) for (let i = 0; i < POWERS; i++) run.powers[can.splice(can.findIndex(([id]) => id === pick(run, can)), 1)[0]![0]] = 1;
-	// The same as when she chooses one that comes with a cell.
-	if (more) run.full += Object.keys(run.powers).reduce((sum, id) => sum + (content.powers[id]!.gives.health ?? 0), 0);
+	const can = Object.entries(content.powers).filter(([id, { hidden, needs, riding }]) => !hidden && !needs && !riding && !run.powers[id]).map(([id]): [string, number] => [id, 1]);
+	if (more) for (let i = Object.keys(run.powers).length; i < POWERS; i++) {
+		const [[id]] = can.splice(can.findIndex(([id]) => id === pick(run, can)), 1) as [[string, number]];
+		run.powers[id] = 1;
+		// The same as when she chooses one that comes with a cell.
+		run.full += content.powers[id]!.gives.health ?? 0;
+	}
 	run.health = run.full;
 	const { rooms } = content.beyond[run.at.station]!, end = Object.keys(rooms).find((id) => content.rooms[id]!.fits === 'end')!, [way] = Object.entries(rooms[end]!).find(([, d]) => d.to && !d.by)! as [Way, Door];
 	toRoom({ content, run }, end, way);

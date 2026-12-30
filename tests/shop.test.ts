@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { checkFight, fightContent } from '../src/content/fight.ts';
 import { REAL } from '../src/content/index.ts';
-import { owned } from '../src/bots/balance.ts';
+import { owned } from '../src/play/trial.ts';
 import { career } from '../src/bots/career.ts';
 import type { FightContent, Gift, Upgrade } from '../src/rules/content.ts';
 import { dashes } from '../src/rules/fight.ts';

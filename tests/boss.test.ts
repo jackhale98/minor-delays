@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { owned } from '../src/bots/balance.ts';
+import { owned } from '../src/play/trial.ts';
 import { bout, HELD, meet } from '../src/bots/boss.ts';
 import { Bot } from '../src/bots/bot.ts';
 import { checkBeyond } from '../src/content/beyond.ts';

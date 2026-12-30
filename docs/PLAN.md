@@ -41,7 +41,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - Two places to explore. One is eight rooms under Aquarium. Rubber boots get you through the deep water, and the first boss, Standing Water, is at the end.
 - The other is five rooms of the lost park at Wood Island, down the stairs at the end of the platform once it's lit. The boots are in the groundskeeper's shed. Once they're on, the only way out is through live water and past two nests.
 
-**This is in the game, behind the padlocked gate by the tent:** the Orange Line. The crew key from Orient Heights opens it. Its room at home and the boss that has it, all 20 stations on live trains, its shuttle buses, and the map and switchboard for it. Eight kinds of its cars have turned into somewhere: a train set, the movies, a supermarket, a waiting room, an office, a department store, a pinball table and a game show. Haymarket has a fight of its own, with the pushcarts up at the market. The owner hasn't played any of those yet. Until she has the key, nothing in the game says the line can be ridden. The test map goes straight there. The owner has said yes to the boss, the room, the map and the stations, which share a plain set for now. What each stop will do is [in this plan](#what-youd-recognize-at-each-orange-line-station).
+**This is in the game, behind the padlocked gate by the tent:** the Orange Line. The crew key from Orient Heights opens it. Its room at home and the boss that has it, all 20 stations on live trains, its shuttle buses, and the map and switchboard for it. Eight kinds of its cars have turned into somewhere: a train set, the movies, a supermarket, a waiting room, an office, a department store, a pinball table and a game show. Two stops have fights of their own: the pushcarts up at the market at Haymarket, and an old coach being hauled across Causeway Street at North Station. The owner hasn't played any of those yet. Until she has the key, nothing in the game says the line can be ridden. The test map goes straight there. The owner has said yes to the boss, the room, the map and the stations, which share a plain set for now. What each stop will do is [in this plan](#what-youd-recognize-at-each-orange-line-station).
 
 **This is made, and isn't in the game yet:**
 
@@ -549,7 +549,7 @@ A line can open before all of its places are built, because a station with nothi
 
 ### What you'd recognize at each Blue Line station
 
-The owner agreed to these. Six are in the game, and the other fights are still nearly the same at every stop. What each stop sends home is in the game.
+The owner agreed to these. They're all in the game except Aquarium's fish tanks and Wonderland's boss. What each stop sends home is in the game.
 
 **A fight has to make sense where it is.** The owner's rule. It can be on the platform or in a room of its own, whichever suits the place, and it should be somewhat grounded in reality, though this is science fiction. The test is one sentence: could a player say why this is happening here, from what they can see, with nobody explaining it? An old streetcar going around in the middle of a train platform failed it.
 
@@ -587,7 +587,7 @@ State is home, and its fight is the first night. Its passage leads to the Orange
 
 ### What you'd recognize at each Orange Line station
 
-The owner likes these. Haymarket is built, and the rest aren't. Each fact was read on the page it links to.
+The owner likes these. Haymarket and North Station are built, and the rest aren't. Each fact was read on the page it links to.
 
 The Blue Line's rule holds here too: a fight has to make sense where it is. About half of these do on the platform. The rest move to where you'd find such a thing, and the owner agreed:
 

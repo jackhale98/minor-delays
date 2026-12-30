@@ -11,6 +11,7 @@ import * as doors from './parts/doors.ts';
 import * as floods from './parts/floods.ts';
 import * as grabs from './parts/grabs.ts';
 import * as guesses from './parts/guesses.ts';
+import * as hauls from './parts/hauls.ts';
 import * as laps from './parts/laps.ts';
 import * as locks from './parts/locks.ts';
 import * as loops from './parts/loops.ts';
@@ -22,6 +23,7 @@ import * as shines from './parts/shines.ts';
 import * as shoves from './parts/shoves.ts';
 import * as sits from './parts/sits.ts';
 import * as switches from './parts/switches.ts';
+import * as tumbles from './parts/tumbles.ts';
 import type { Fight, Growth, Sim } from './state.ts';
 
 // What a room does of its own accord, whoever's in it. Its file lists the parts in `does`, and so can a stretch of line in places.json for
@@ -61,6 +63,7 @@ export type Doing =
 	| floods.Doing
 	| grabs.Doing
 	| guesses.Doing
+	| hauls.Doing
 	| laps.Doing
 	| locks.Doing
 	| loops.Doing
@@ -71,7 +74,8 @@ export type Doing =
 	| shines.Doing
 	| shoves.Doing
 	| sits.Doing
-	| switches.Doing;
+	| switches.Doing
+	| tumbles.Doing;
 const list = (): List => ({
 	bumps,
 	calls,
@@ -83,6 +87,7 @@ const list = (): List => ({
 	floods,
 	grabs,
 	guesses,
+	hauls,
 	laps,
 	locks,
 	loops,
@@ -93,7 +98,8 @@ const list = (): List => ({
 	shines,
 	shoves,
 	sits,
-	switches
+	switches,
+	tumbles
 });
 
 export type Part = Doing['part'];

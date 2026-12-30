@@ -3,7 +3,7 @@ import type { FightContent } from '../rules/content.ts';
 import { safe } from '../rules/fight.ts';
 import { pick } from '../rules/random.ts';
 import { Shift } from '../rules/shift.ts';
-import { owned } from './balance.ts';
+import { owned } from '../play/trial.ts';
 import { Bot } from './bot.ts';
 
 /** The rooms at home that something big is holding, and the line each is on. */

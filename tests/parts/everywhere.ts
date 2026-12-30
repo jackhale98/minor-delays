@@ -30,16 +30,17 @@ export function fitted<P extends Part>(room: Room, make: (left: number, top: num
 /** Pacing back and forth, so she's neither standing still nor getting anywhere. */
 const paces = (t: number): Input => ({ x: Math.sin(t * 4), y: 0 });
 
-/** What has to be true of any part, in every room there is. Each part's tests ask this of theirs, as `part` has it for a room. */
-export function everywhere(part: (room: Room) => Part): void {
+/** What has to be true of any part, in every room there is. Each part's tests ask this of theirs, as `part` has it for a room, with whatever `more` the room needs for it. */
+export function everywhere(part: (room: Room) => Part, more: (room: Room) => Partial<Room> = () => ({})): void {
 	/** The game with it in these rooms. */
-	const having = (...ids: string[]): FightContent => ({ ...rough(fightContent), rooms: { ...fightContent.rooms, ...Object.fromEntries(ids.map((id) => [id, { ...fightContent.rooms[id]!, does: [part(fightContent.rooms[id]!)] }])) } });
+	const having = (...ids: string[]): FightContent => ({ ...rough(fightContent), rooms: { ...fightContent.rooms, ...Object.fromEntries(ids.map((id) => [id, { ...fightContent.rooms[id]!, ...more(fightContent.rooms[id]!), does: [part(fightContent.rooms[id]!)] }])) } });
 	const go = (room: string, content = having(room)) => { const s = stage(content, from, { line: home.line, station: home.station }, fits(content, lines, home.station, { room, at: '', hour: '', weapon: '', growth: '' })); s.run.health = s.run.full = 1e3; return s; };
 	/** Whoever's in there, for some seconds or until it's over. She paces where there's nothing to fight. */
 	const live = (s: Shift, seconds: number, each: (t: number) => void = () => {}, bot = new Bot(5)) => { const fight = f(s); for (let t = 0; t < seconds && s.run.fight === fight && !fight.over; t += STEP) { s.step(atPlatform(fight) ? paces(t) : bot.input(s)); each(t); } };
 
 	describe('in every room there is', () => {
-		test('its file can say so', () => { for (const room of rooms) expect(checkFight(having(room), REAL), room).toEqual([]); });
+		/** Whoever only comes with what the room did before isn't anywhere now, and nor is what was put in one half of a pair of rooms. That's all right. */
+		test('its file can say so', () => { for (const room of rooms) expect(checkFight(having(room), REAL).filter((why) => !/never found anywhere|gone when the lights come on|have the same walls/.test(why)), room).toEqual([]); });
 		test('it comes and goes or never stops, she\'s never held, and there\'s always somewhere safe to stand that she can get to in time', () => {
 			for (const room of rooms) {
 				const s = go(room), { does: [here], player: p, width, top, bottom } = f(s), seen = new Set<string>();

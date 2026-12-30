@@ -228,6 +228,32 @@ describe('beyond a station', () => {
 		}
 		expect(kept.get(REAL)).toBe(before);
 	});
+	test('and its stations start with what somebody would have by then, whatever was bought before', async () => {
+		trying();
+		const game = await open(NOON), all = stations.map((s) => s.id), out = all.filter((id) => id !== HOME).sort((a, b) => Math.abs(all.indexOf(a) - at) - Math.abs(all.indexOf(b) - at)), [near, far] = [out[0]!, out.at(-1)!], had = Object.keys(fightContent.upgrades);
+		for (const dark of [true, false]) for (const [station, bought] of [[far, true], [near, false]] as const) {
+			game.save.owns = [...had, ...Object.keys(fightContent.weapons)];
+			game.visit(station, [], false, 0, dark);
+			const run = peek(game), stops = Math.abs(all.indexOf(station) - at), mine = run.owns.filter((id) => fightContent.upgrades[id]);
+			expect(Object.values(run.powers).reduce((a, b) => a + b, 0), station).toBe(Math.ceil(stops / 2));
+			expect([mine.length > 0, run.health], station).toEqual([bought, run.full]);
+			// None of it's for the weapon she hasn't brought, and she can still change to that one.
+			expect(mine.filter((id) => { const { weapon } = fightContent.upgrades[id]!; return weapon && weapon !== run.weapon; })).toEqual([]);
+			expect(run.owns).toEqual(expect.arrayContaining(Object.keys(fightContent.weapons)));
+		}
+	});
+	test('and it lists every line\'s, and goes there on that line', async () => {
+		trying();
+		const game = await open(NOON), text = await reads('WallMap', game), all = [...lines].flatMap(([id, { line }]) => line.stations.filter((s) => fightContent.beyond[s.id]).map((s) => ({ ...s, line: id }))), other = all.filter((s) => !stations.some(({ id }) => id === s.id));
+		expect(other.length).toBeGreaterThan(0);
+		for (const { name } of all) expect(text).toContain(`${name} Dark`);
+		expect(new Set(game.places.map((p) => p.id)).size).toBe(game.places.length);
+		for (const { id, line } of other) for (const dark of [true, false]) {
+			game.visit(id, [], false, 0, dark);
+			await wait(0.5);
+			expect(peek(game)).toMatchObject({ at: { line, station: id }, fight: { kind: dark ? 'station' : 'stop' } });
+		}
+	});
 	test('and its places start dark, lit, at the boss, or lit with the tool still to pick up, and never touch her own save', async () => {
 		trying();
 		const game = await open(NOON), before = kept.get(REAL);
