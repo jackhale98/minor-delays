@@ -68,7 +68,7 @@ Tidying that makes the next section quicker comes between sections, when few bra
 | --- | --- | --- |
 | `claude/push-wheel` | At Schedule Adjustment you push the drum into it, and it shoves the drum back at you | Being built. The owner tries it before it goes in |
 | Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly's in. Wellington's drawn and playable, and its difficulty is being worked out |
-| Orange to Forest Hills, one branch each | Back Bay, Mass Ave, then outward. The pry bar and Forest Hills' own fight come last | Downtown Crossing, Chinatown and Tufts are in. Back Bay's being built |
+| Orange to Forest Hills, one branch each | Back Bay, Mass Ave, then outward. The pry bar and Forest Hills' boss, Fall Schedule, come last. Pictures before the fight | Downtown Crossing, Chinatown and Tufts are in. Back Bay's being built |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix
@@ -89,5 +89,5 @@ Nothing waits on these. Whoever's building makes the call that's marked, and the
 
 - Is Last Stop a good name for Wonderland's boss? *Until they say:* yes.
 - Should packed cars bring growth in at both ends, so the crew key is worth wanting? *Until they say:* yes, on the Blue Line's far half.
-- Should Forest Hills have a full boss, instead of a fight like the other stations? *Until they say:* it's the last one built on that end.
+- Where do the Green Line's other two bosses go, and do Commuter Rail and the ferries get any? *Until they say:* nothing's built. It's a long way off.
 - The name needs a trademark check before launch.

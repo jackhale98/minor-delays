@@ -632,6 +632,8 @@ The Blue Line's rule holds here too: a fight has to make sense where it is. Abou
 
 **The boss is the Reading Express, at Oak Grove.** Community College has [a whole platform](https://en.wikipedia.org/wiki/Community_College_station) for express trains to Reading that never ran. Now one's running, and it isn't stopping. A polite voice announces what it's about to do, and halfway through it starts lying.
 
+**Forest Hills has one too, called Fall Schedule.** The growth has filled the greenhouse and lives up in the roof. Shoot out the glass over it, and the panes come down on it. It shakes the roof, and they come down on you. Pull a board off the wall and hold it over your head. That's the pry bar, and it's in there with you.
+
 **What the line adds to buy:**
 
 - **Three improvements for the track hammer** (fare cards), once you've found it at Wellington. A longer handle, a second swing, and one that rings the floor so everything near it stumbles.
@@ -747,7 +749,7 @@ Fights that aren't on the platform, because of the rule that a fight has to make
 - Halfway through, it works out that it can push them at you.
 - Beat it and the switch iron's yours. The next train to roll is the one you send.
 
-**The second is a train that can't agree with itself, north of JFK/UMass.** That's [where the line splits](https://en.wikipedia.org/wiki/JFK/UMass_station). One end wants Ashmont and the other wants Braintree. Halfway through it comes apart, and then you've got a short quick one that stops everywhere and a long one that doesn't. The fish is the line's boss, and this is a second one, since the Blue Line has three.
+**The second is a train that can't agree with itself, north of JFK/UMass.** That's [where the line splits](https://en.wikipedia.org/wiki/JFK/UMass_station). One end wants Ashmont and the other wants Braintree. Halfway through it comes apart, and then you've got a short quick one that stops everywhere and a long one that doesn't. The tunnel to the split is full of smoke, so you need the mask from Broadway, two stops back.
 
 **Mattapan has the smallest boss in the game.** It's about the size of a mitten, it's in the trolley shop, and it's under the snow. [Snowzilla weighs 26,000 pounds and burns about 500 gallons a run](https://en.wikipedia.org/wiki/Mattapan_Line). You drive Snowzilla. Blow the snow off to find it, and don't blow it into the next pile.
 
@@ -895,6 +897,21 @@ Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbt
 **A monster is made of three things.** The creature decides how it moves and what it does to you. What it's wearing comes from the line, so a new line needs a few small drawings. A twist is one small change in how it fights, and you can always see it. Any of them can have any twist.
 
 **Start with three on the Blue Line:** current in water, breakable panels, and the wire coming down. Riding through Airport then changes the fight halfway through a shift. More only once those are fun.
+
+**Every boss takes a tool, or has one.** The owner's rule, along with about the same number on each subway line. A new boss has to fit in this table before anyone draws it.
+
+| Line | Boss | What it takes | What it gets you |
+| --- | --- | --- | --- |
+| Blue | Standing Water, under Aquarium. Built | Rubber boots | Powers and tickets |
+| Blue | Schedule Adjustment, Orient Heights. Built | Rubber boots | Crew key |
+| Blue | Last Stop, Wonderland. Built | Crew key, rubber boots | Hook and line |
+| Orange | Moving Shortly, State. Built | Crew key | The Orange Line's room at home |
+| Orange | Reading Express, Oak Grove | | Jumper cables |
+| Orange | Fall Schedule, Forest Hills | | Pry bar |
+| Red | The train that splits in two, north of JFK/UMass | Smoke mask, from Broadway. The tunnel to the split is full of smoke | *Not settled* |
+| Red | The alewife, past Alewife | | Switch iron |
+| Red | The one in the snow, Mattapan | Switch iron, to get on the Mattapan Line | Trolley lamp |
+| Green | *Suggested:* one with four heads, for the four branches | *Not settled* | *Not settled* |
 
 **Each boss tests one rule and belongs to its place.** Aquarium's sets the dry floor on fire, so the water is the only place to stand, and then its arms come down on you there. You need the rubber boots to reach it, and with them on live water charges you. Orient Heights' is a runaway train that uses the brakes against you. You ride on the back of it, get off the line on the deck, and stand still while the brakes throw a cable drum into the doors of the diesel it rides in. That's the only way to get at it. It has the crew key, so nobody gets to the Orange Line without beating it, and you need the boots to cross the yard. Wonderland's is the fairground itself, and you win by cutting its power.
 
