@@ -90,8 +90,8 @@ export function everywhere(part: (room: Room) => Part): void {
 			// Below a station that's all the way round it and back up. A bot that a train throws off its feet every three seconds takes its time over four nests.
 			for (const [place, { rooms: its }] of Object.entries(fightContent.beyond)) {
 				const content = structuredClone(having(...Object.keys(its))), line = Object.keys(every).find((id) => every[id]!.stations.includes(place))!, s = Shift.start(content, { ...from, line: home.line, home: home.station, lit: [home.station, place] });
-				// A bot isn't quick enough for a race between switches with anything else going on, so the first stage is enough of one, with only one to get to.
-				for (const { behavior } of Object.values(content.enemies)) if (behavior.do === 'boss' && behavior.powered) behavior.stages.length = 1;
+				// A bot isn't quick enough for a race between switches with anything else going on, so stopping one ride once is enough here.
+				for (const e of Object.values(content.enemies)) if (e.behavior.do === 'boss' && e.behavior.powered) { e.behavior.stages.length = 1; e.health = 10; }
 				Object.assign(s.run, { at: stand(s.run.lines, line, place), phase: 'fork' });
 				s.getOff();
 				s.run.health = s.run.full = 1e3;
