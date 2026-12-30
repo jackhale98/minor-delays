@@ -54,6 +54,15 @@ describe('light from a window', () => {
 		expect(e.x - first.x).toBeLessThan(PART.long / 2 + PART.slant * PART.deep / 2 + 12);
 		expect(did(f(s).happened, 'hurt')).toBe(0);
 	});
+	test('nothing that walks can touch her anywhere in it, right up to the edge', () => {
+		const wide = PART.long / 2 - 1, high = PART.deep / 2 - 1;
+		for (const [across, down] of [[-wide, 0], [wide, 0], [-wide, -high], [wide, high], [0, high], [0, -high]] as const) {
+			const all = alone(), { s } = all, spot = { x: first.x + across + down * PART.slant, y: first.y + down };
+			for (const [x, y] of [[-70, 0], [70, 0], [0, 30]] as const) comer(all, spot.x + x, Math.min(f(s).bottom - 1, spot.y + y));
+			for (let n = 0; n < 60 * 4; n++) { place(s, spot.x, spot.y); for (const e of f(s).growth) if (!e.nest) steady(e); run(s, 1 / 60); }
+			expect([across, down, s.run.health]).toEqual([across, down, 1e6]);
+		}
+	});
 	test('and with her out in the dark, it goes round', () => {
 		const all = alone(), { s } = all, e = comer(all, first.x + 110, first.y);
 		place(s, 40, first.y);
@@ -84,6 +93,7 @@ describe('light from a window', () => {
 		place(s, 60, first.y);
 		expect(did(run(s, seconds(first, second) + 1), 'spit')).toBeGreaterThan(0);
 	});
+	test('everywhere it stops there\'s a nest for it to quiet', () => { for (const [x, y] of PART.at) expect(ROOM.nests!.at!.some((nest) => inside(PART, { x, y }, nest)), `${x}, ${y}`).toBe(true); });
 	test('the dark it leaves fills up behind it, with the same warning as any other growth', () => {
 		const all = alone(), { s, here } = all, came: { x: number; y: number }[] = [];
 		away(all);

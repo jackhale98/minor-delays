@@ -32,6 +32,8 @@ const FLEES = 130, EDGE = 8;
 const LEANS = 0.4;
 /** How long a nest takes to get going again. */
 const QUIET = 0.5;
+/** How far off growth keeps, over its own size, so that nothing that walks can touch her anywhere in the light. */
+const CLEAR = 5;
 /** How far inside the edge is well inside, for her. */
 const INSIDE = 12;
 
@@ -94,8 +96,8 @@ export function step(s: Sim, { part, now }: Doing, dt: number): void {
 		const { size, rooted, behavior } = enemies[e.kind]!;
 		// A nest it's on is quiet until it's gone by, and she can stand right up against it.
 		if (behavior.do === 'breed' && inside(part, now, e)) e.stun = Math.max(e.stun, QUIET);
-		if (rooted || e.asleep || e.under || e.flung || e.stun > 0 || aloft(s, e) || !inside(part, now, e, size)) continue;
-		const to = out(s, part, now, e, size), d = Math.hypot(to.x - e.x, to.y - e.y), go = d <= EDGE ? 1 : FLEES * dt / d;
+		if (rooted || e.asleep || e.under || e.flung || e.stun > 0 || aloft(s, e) || !inside(part, now, e, size + CLEAR)) continue;
+		const to = out(s, part, now, e, size + CLEAR), d = Math.hypot(to.x - e.x, to.y - e.y), go = d <= EDGE ? 1 : FLEES * dt / d;
 		e.x += (to.x - e.x) * go;
 		e.y += (to.y - e.y) * go;
 	}
