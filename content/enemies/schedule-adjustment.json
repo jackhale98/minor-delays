@@ -3,6 +3,7 @@
   "tune": "mox-movebimur",
   "health": 1150,
   "size": 26,
+  "skin": 3,
   "drops": 0,
   "rooted": true,
   "harmless": true,

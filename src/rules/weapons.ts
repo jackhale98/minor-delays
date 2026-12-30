@@ -21,10 +21,15 @@ function shoot(s: Sim, angle: number, damage: number, { heavy = false, around = 
 	// It starts a little way off. Whoever's on top of her is already in its way, unless they're behind her. On her very spot, that's to the right, as it is for aiming.
 	into(s, shot, (e) => ((e.x - p.x || 0.01) * x + (e.y - p.y) * y > 0 ? nearLine(e, { x: p.x, y: p.y, tipX: shot.x, tipY: shot.y }) : Infinity));
 }
+/** Whether it has got as far as it looks like it should. It's as good as a hit once it's this near, so it lands before it goes past or runs out. */
+function lands(s: Sim, shot: Fight['shots'][number], e: Growth): boolean {
+	const { skin } = s.content.enemies[e.kind]!;
+	return skin === undefined || shot.left < 0.02 || apart(shot, e) < skin || (e.x - shot.x) * shot.vx + (e.y - shot.y) * shot.vy <= 0;
+}
 /** Hits whatever growth a shot touches. `off` is how far away each one is from it. */
 function into(s: Sim, shot: Fight['shots'][number], off: (e: Growth) => number): void {
 	for (const e of [...s.fight.growth]) {
-		if (shot.left <= 0 || e.health <= 0 || shot.passed.includes(e.id) || aloft(s, e) || off(e) >= s.content.enemies[e.kind]!.size + 3) continue;
+		if (shot.left <= 0 || e.health <= 0 || shot.passed.includes(e.id) || aloft(s, e) || off(e) >= s.content.enemies[e.kind]!.size + 3 || !lands(s, shot, e)) continue;
 		// It's where it was fired from that says whether anything's in the way.
 		const through = hit(s, e, shot.damage, { touch: 'strike', pushX: shot.vx * 0.13, pushY: shot.vy * 0.1, from: { x: shot.x - shot.vx, y: shot.y - shot.vy } });
 		if (through && shot.through-- > 0) { shot.passed.push(e.id); shot.damage *= shot.keeps; } else shot.left = 0;

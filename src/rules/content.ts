@@ -282,6 +282,8 @@ export interface Enemy {
 	needs?: 'door' | 'rail';
 	/** It never has a twist. */
 	plain?: boolean;
+	/** How close to its middle a shot gets before it lands, for one that's drawn a good way behind where it stands. Otherwise that's its size. It's hit either way. */
+	skin?: number;
 	/** Nothing gets through from in front of it, except while it's hitting or it's been knocked silly. It takes `turns` seconds to turn round. */
 	guard?: { turns: number };
 	/** It stands in a doorway that's open, and it stays open until that's dealt with. */
