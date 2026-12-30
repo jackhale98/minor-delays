@@ -1,12 +1,12 @@
 {
+  "name": "the switch room",
   "door": "walkway-door",
-  "goes": {
-    "in": "To the terminals",
-    "out": "To the platform"
-  },
+  "goes": { "in": "To the terminals", "out": "To the platform" },
   "lights": true,
+  "pays": { "powers": 1, "finds": 3, "skips": 0 },
   "in": "moving-walkways",
   "rooms": {
-    "moving-walkways": {}
+    "moving-walkways": { "back": { "to": "switch-room", "by": "switch-door" } },
+    "switch-room": { "front": { "to": "moving-walkways", "by": "switch-door" } }
   }
 }

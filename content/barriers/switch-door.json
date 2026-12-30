@@ -1,0 +1,5 @@
+{
+  "needs": ["crew-key"],
+  "says": "Locked",
+  "door": "switch-door"
+}

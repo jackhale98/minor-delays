@@ -17,6 +17,7 @@ import * as poses from './parts/poses.ts';
 import * as queues from './parts/queues.ts';
 import * as shines from './parts/shines.ts';
 import * as sits from './parts/sits.ts';
+import * as switches from './parts/switches.ts';
 import type { Fight, Growth, Sim } from './state.ts';
 
 // What a room does of its own accord, whoever's in it. Its file lists the parts in `does`, and so can a stretch of line in places.json for
@@ -44,8 +45,8 @@ export interface On<P extends Beat, N> {
 export interface Always<P, N> { part: P; now: N }
 
 // The list of them. A new part is a file here in parts/, one in drawing/parts/, one in tests/parts/, and a line in each of these two.
-export type Doing = bumps.Doing | calls.Doing | carries.Doing | circles.Doing | copies.Doing | doors.Doing | floods.Doing | guesses.Doing | laps.Doing | locks.Doing | opens.Doing | passes.Doing | poses.Doing | queues.Doing | shines.Doing | sits.Doing;
-const list = (): List => ({ bumps, calls, carries, circles, copies, doors, floods, guesses, laps, locks, opens, passes, poses, queues, shines, sits });
+export type Doing = bumps.Doing | calls.Doing | carries.Doing | circles.Doing | copies.Doing | doors.Doing | floods.Doing | guesses.Doing | laps.Doing | locks.Doing | opens.Doing | passes.Doing | poses.Doing | queues.Doing | shines.Doing | sits.Doing | switches.Doing;
+const list = (): List => ({ bumps, calls, carries, circles, copies, doors, floods, guesses, laps, locks, opens, passes, poses, queues, shines, sits, switches });
 
 export type Part = Doing['part'];
 type List = { [K in Part['do']]: Rules<Extract<Doing, { part: { do: K } }>> };
