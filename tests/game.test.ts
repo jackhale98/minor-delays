@@ -1098,6 +1098,28 @@ describe('from one shift to the next', () => {
 });
 
 describe('real trains', () => {
+	test.each([['she\'s told about the screens for a few seconds', false], ['she isn\'t told to put one out in front of an audience', true]])('%s', async (_, audience) => {
+		const game = await open(NOON);
+		game.save.seen.push('move', 'stop', 'brake', 'doors');
+		await ride(game);
+		const fight = peek(game).fight!;
+		await until(() => { heal(game); return fight.growth.some((e) => !fightContent.enemies[e.kind]!.rooted && !e.asleep); }, 20);
+		const first = structuredClone(fight.growth.find((e) => !fightContent.enemies[e.kind]!.rooted && !e.asleep)!), kind = Object.keys(fightContent.enemies).find((id) => { const { behavior, rooted, harmless, counts = 1 } = fightContent.enemies[id]!; return behavior.do === 'chase' && !rooted && !harmless && counts >= 1; })!, fed = async () => {
+			const at = fight.width / 2 + 90, one = { ...structuredClone(first), kind, id: 990 + fight.things.length, x: at, y: fight.top + 8, stun: 0, stage: 0, asleep: 0, health: 900, full: 900 };
+			Object.assign(fight, { growth: [one] });
+			fight.things.push({ id: 900 + fight.things.length, kind: 'screen', x: at, y: fight.top + 2, size: 11, health: null, left: null, live: null, spent: 0 });
+			// On the move, or she'd shoot it off there.
+			Object.assign(fight.player, { x: 200, y: fight.bottom - 10 });
+			game.controls.key('KeyA', true);
+			await until(() => { heal(game); Object.assign(fight.player, { x: 200 }); return !!one.fed; }, 6);
+			game.controls.key('KeyA', false);
+		};
+		if (audience) fight.does.push({ part: { do: 'sits', thing: 'movie-row', each: 14, watches: [7, 12], turns: 0.8 }, now: { seats: [], been: [], blocks: 0 } });
+		await fed();
+		expect(game.hint).toBe(audience ? '' : 'Dash into the screens.');
+		for (let i = 0; i < 7; i++) { heal(game); await wait(1); }
+		expect([game.hint, game.save.seen.includes('screen')]).toEqual(['', false]);
+	});
 	test('two due together, one each way, are both in at once, and both on the sign', async () => {
 		const { line, timetable } = lines.get(LINE)!, at = stations.findIndex((x) => x.id === 'place-aqucl'), due = board(line, timetable, at, Date.parse(NOON), null, 6), pair = due.findIndex((r, i) => due[i + 1]!.at === r.at && due[i + 1]!.direction !== r.direction);
 		expect(pair).toBeGreaterThan(-1);
@@ -4353,6 +4375,13 @@ describe('the switchboard', () => {
 		expect([game.message, state.row, state.job]).toEqual([`${other.to} train`, 4, null]);
 		expect(game.board.find((r) => r.here)!.to).toBe(other.to);
 	});
+	test('when it\'s another train she\'s seeing in as hers comes, she\'s told what she\'s got for hers, and it costs her nothing', async () => {
+		const { game, to, has } = await nearly(1), { state, lamps } = game.switches!, other = lamps.find((l) => l.id !== state.job!.train && l.next.some((n) => n.left > 15))!, { to: there, left } = other.next.find((n) => n.left > 15)!;
+		state.row = 4;
+		Object.assign(state.job!, { train: other.id, to: there, left, last: false });
+		await until(() => { has(1); return game.screen === 'play'; }, 10);
+		expect([game.result, game.news, state.row]).toEqual([null, `${to} train: 15% less growth.`, 4]);
+	});
 	test('it asks the MBTA for no more than the platform does, and never for the cars on their own', async () => {
 		trying();
 		feed = real();
@@ -4425,6 +4454,20 @@ describe('the switchboard', () => {
 			await wait(120);
 			expect(numbers).toMatchObject(was);
 			expect(game.source).toBe('On the timetable');
+		});
+		test('one that turns up during her own train\'s round is on the sign when that\'s in', async () => {
+			trying();
+			feed = live();
+			const game = await open(EVENING);
+			await take(game);
+			await last(game);
+			const { state, numbers } = game.switches!, { train } = state.job!, front = fronts.get(trip(game, train));
+			expect([front, numbers[train]]).toEqual([expect.any(String), undefined]);
+			feed = real();
+			await until(() => { still(game); expect(game.result ? front : undefined).toBe(numbers[train]); return !!game.result; }, 200);
+			await until(() => game.board.some((r) => r.here), 6);
+			expect(game.board.find((r) => r.here)!.number).toBe(front);
+			expect(game.save.wait!.numbers[train]).toBe(front);
 		});
 		test('it\'s kept with what she\'s won', async () => {
 			let game = await known();

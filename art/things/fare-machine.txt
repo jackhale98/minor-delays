@@ -3,9 +3,11 @@
 # ready: the bulb by the slot is on, for when she has enough for something. It doesn't blink.
 # out1 to out4: one purchase, about an eighth of a second each. Hold the last for a second or so, then go back. Every frame is as wide as
 # the pedal needs, so nothing jumps.
+# bright: it's in its own colors wherever it stands, and never as dark as the wall behind it.
 
 foot 2
 hides 16
+bright 1
 
 [whole]
 .............kkkkkkkkkkkkkk.............
