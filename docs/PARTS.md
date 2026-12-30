@@ -11,7 +11,7 @@ A room is cheap: a file of 15 to 60 lines that says what stands where. What goes
 | Written for | Where it is | What it can do |
 | --- | --- | --- |
 | Things in a room | `src/rules/surroundings.ts` | Water, panels, wires, whatever breaks, rolls, flashes or feeds growth |
-| Parts | A file each in `src/rules/parts/` | `doors`, `passes`, which every Orange car has, the station fights' `circles`, `carries`, `laps`, `floods`, `opens`, `locks`, `shines`, `shoves` and `switches`, and `calls`, `sits`, `queues`, `copies`, `poses`, `bumps` and `guesses`, which came with the Orange Line's own cars. A Green Line try adds `curves`, on `claude/green-curve` |
+| Parts | A file each in `src/rules/parts/` | Whatever a room does of its own accord. [The table below](#the-parts) says what each one's for. A Green Line try adds `curves`, on `claude/green-curve` |
 | Wood Island | `hides` and `live`, in `content/things/` | Grass that growth sleeps in, and water with current in it for good |
 | Bosses | `src/rules/boss.ts` | `strike`, `sweep`, `fire`, `surge`, `shorts` |
 

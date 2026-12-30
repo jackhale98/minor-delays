@@ -45,9 +45,47 @@ export interface On<P extends Beat, N> {
 /** One that's always going. It has no beat, and what it keeps track of is there from when she comes in. */
 export interface Always<P, N> { part: P; now: N }
 
-// The list of them. A new part is a file here in parts/, one in drawing/parts/, one in tests/parts/, and a line in each of these two.
-export type Doing = bumps.Doing | calls.Doing | carries.Doing | circles.Doing | copies.Doing | doors.Doing | floods.Doing | guesses.Doing | laps.Doing | locks.Doing | opens.Doing | passes.Doing | poses.Doing | queues.Doing | shines.Doing | shoves.Doing | sits.Doing | switches.Doing;
-const list = (): List => ({ bumps, calls, carries, circles, copies, doors, floods, guesses, laps, locks, opens, passes, poses, queues, shines, shoves, sits, switches });
+// The list of them. A new part is a file here in parts/, one in drawing/parts/, one in tests/parts/, and a line in each of these two, in
+// order, so two new ones don't clash.
+export type Doing =
+	| bumps.Doing
+	| calls.Doing
+	| carries.Doing
+	| circles.Doing
+	| copies.Doing
+	| doors.Doing
+	| floods.Doing
+	| guesses.Doing
+	| laps.Doing
+	| locks.Doing
+	| opens.Doing
+	| passes.Doing
+	| poses.Doing
+	| queues.Doing
+	| shines.Doing
+	| shoves.Doing
+	| sits.Doing
+	| switches.Doing;
+const list = (): List => ({
+	bumps,
+	calls,
+	carries,
+	circles,
+	copies,
+	doors,
+	floods,
+	guesses,
+	laps,
+	locks,
+	opens,
+	passes,
+	poses,
+	queues,
+	shines,
+	shoves,
+	sits,
+	switches
+});
 
 export type Part = Doing['part'];
 type List = { [K in Part['do']]: Rules<Extract<Doing, { part: { do: K } }>> };
