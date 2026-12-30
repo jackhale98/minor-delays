@@ -1,9 +1,10 @@
 import type { Palette } from '../art/grids.ts';
 import { type Barrier, type FightContent, type Way } from '../rules/content.ts';
-import { doors, finished, grown, homeward, passable, spot, waysOut } from '../rules/beyond.ts';
+import { doors, finished, grown, homeward, passable, spot, THROWS, waysOut } from '../rules/beyond.ts';
 import type { Fight, Run, Sim, ThingHere } from '../rules/state.ts';
 import { past } from '../rules/surroundings.ts';
 import { block, type Canvas, line } from './paint.ts';
+import type { Dress } from './rooms.ts';
 import { blank } from './sprites.ts';
 import { ROOM } from './view.ts';
 
@@ -24,12 +25,24 @@ export function signs(content: FightContent, run: Run): Pick<Opening, 'way' | 'x
 	const home = new Set(waysOut(s).filter(([, door]) => homeward(s, door)).map(([way]) => way)), up = content.rooms[s.fight.room]!.uses?.find((u) => u.does === 'up');
 	return [...all.filter(({ way }) => home.has(way)), ...(up ? [{ way: 'back' as const, x: up.x, y: s.fight.top }] : [])];
 }
-/** An arrow in each of those, like the ones at the ends of a platform. */
-export function arrows(g: Canvas, ways: Pick<Opening, 'way' | 'x' | 'y'>[], color: string): void {
-	for (const { way, x, y } of ways) for (const [i, w] of [10, 6, 2].entries()) {
-		if (way === 'left' || way === 'right') block(g, color, way === 'left' ? 9 - i * 2 : x - 11 + i * 2, y - w / 2, 2, w);
-		else block(g, color, x - w / 2, way === 'back' ? y + 8 - i * 2 : y - 10 + i * 2, w, 2);
+/** An arrow in each of those, like the ones at the ends of a platform. A doorway with an "arrow" note has it in there, with its middle at that column and row, for one that's easy to miss behind a button. */
+export function arrows(g: Canvas, ways: Pick<Opening, 'way' | 'x' | 'y'>[], color: string, dress: Dress | null): void {
+	const door = dress?.layout.also?.find(({ draw }) => draw === 'doorway'), at = door && dress!.sheet.doorway!.notes.arrow;
+	for (const { way, ...edge } of ways) {
+		const { x, y } = way === 'back' && at ? { x: Math.round(door!.x) + Number(at[0]), y: Math.round(door!.y) + Number(at[1]) - 6 } : edge;
+		for (const [i, w] of [10, 6, 2].entries()) {
+			if (way === 'left' || way === 'right') block(g, color, way === 'left' ? 9 - i * 2 : x - 11 + i * 2, y - w / 2, 2, w);
+			else block(g, color, x - w / 2, way === 'back' ? y + 8 - i * 2 : y - 10 + i * 2, w, 2);
+		}
 	}
+}
+
+/** Her line on the way up to something: out of her hand, caught, and then she's on it. */
+export function climbs(g: Canvas, { climbs, ending, player: p }: Fight, palette: Palette): void {
+	if (!climbs) return;
+	const out = Math.min(1, (1 - Math.max(0, ending) / climbs.takes) / THROWS.flies), x = p.x + (climbs.toX - p.x) * out, y = p.y - THROWS.holds + (climbs.toY - p.y + THROWS.holds) * out;
+	for (const [color, by] of [[palette.k!, 1], [palette.c!, 0]] as const) { g.fillStyle = color; line(p.x, p.y - THROWS.holds, x, y, (a, b) => g.fillRect(a - by, b - by, 1 + by * 2, 1 + by * 2)); }
+	block(g, palette.w!, x - 2, y - 2, 5, 4);
 }
 
 const made = new Map<string, HTMLCanvasElement>();

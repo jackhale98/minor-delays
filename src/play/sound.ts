@@ -38,6 +38,7 @@ export class Sounds {
 		leave: () => this.#notes([660, 520], 0.05),
 		plug: () => this.#tone(110, 220, 0.18, 'sawtooth', 0.04),
 		cut: () => { this.#zap(4); this.#tone(420, 60, 0.16, 'square', 0.06); },
+		hook: () => { this.#tone(300, 900, 0.1, 'sawtooth', 0.03); this.#tone(1500, 1300, 0.08, 'triangle', 0.06, 0.07); this.#tone(130, 50, 0.16, 'triangle', 0.1, 0.09); },
 		arc: () => this.#zap(2),
 		current: () => this.#zap(5),
 		wire: () => this.#zap(8),

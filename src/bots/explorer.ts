@@ -1,5 +1,7 @@
 import { beaten, doors, openable, owed, passable, spot, waysFrom } from '../rules/beyond.ts';
 import { underway } from '../rules/boss.ts';
+import { dashes } from '../rules/fight.ts';
+import { heads } from '../rules/parts/swings.ts';
 import { power, worth } from '../rules/parts/switches.ts';
 import type { Door, Way } from '../rules/content.ts';
 import type { Input, Sim } from '../rules/state.ts';
@@ -21,8 +23,14 @@ export class Explorer {
 	/** `thorough` burns out every room before going on, as someone would who's never been here. */
 	constructor(readonly bot: Bot, readonly thorough = false) {}
 
-	/** Straight there, round whatever's in the way, and the other way round it if that isn't working. */
+	/** Straight there, or over whatever gap there is in between. */
 	#walk(shift: Shift, to: { x: number; y: number }): Input {
+		const { run, content } = shift, s: Sim = { run, content, fight: run.fight! }, way = heads(s, to);
+		if (way) return { ...way, dash: s.fight.player.dashing <= 0 && dashes(s) > 0 };
+		return this.#on(shift, to);
+	}
+	/** Straight there, round whatever's in the way, and the other way round it if that isn't working. */
+	#on(shift: Shift, to: { x: number; y: number }): Input {
 		const f = shift.run.fight!, p = f.player, d = apart(to, p) || 1, wall = f.things.flatMap((t) => (shift.content.things[t.kind]!.solid ? [{ ...edge(t, p), size: t.box ? 4 : t.size }] : [])).find((t) => apart(t, p) < t.size + 14 && (t.x - p.x) * (to.x - p.x) + (t.y - p.y) * (to.y - p.y) > 0);
 		let x = (to.x - p.x) / d, y = (to.y - p.y) / d;
 		if (wall) { const far = apart(wall, p) || 1, wx = (wall.x - p.x) / far, wy = (wall.y - p.y) / far; [x, y] = [-wy * this.#turn + x * 0.4, wx * this.#turn + y * 0.4]; }
@@ -56,6 +64,8 @@ export class Explorer {
 		if (f.nests || f.coming.length || underway(f) || f.growth.some((e) => !e.asleep && apart(e, p) < 170)) return this.bot.input(shift);
 		// Something's giving way, so she waits to see what.
 		if (f.turning !== undefined) return { x: 0, y: 0 };
+		// There's something asleep in here that wakes when somebody comes near, and then she waits for it.
+		if (f.boss) return f.boss.wakes === null ? this.#walk(shift, { x: f.boss.x, y: f.bottom - 14 }) : { x: 0, y: 0 };
 		if (openable(s)) return { x: 0, y: 0, use: true };
 		const [sleeper] = this.thorough ? f.growth.toSorted((a, b) => apart(a, p) - apart(b, p)) : [];
 		if (sleeper) return apart(sleeper, p) > 52 ? this.#walk(shift, sleeper) : { x: 0, y: 0 };

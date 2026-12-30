@@ -1,5 +1,10 @@
 {
   "name": "Hook and line",
-  "text": "Swing across a gap.",
-  "gives": {}
+  "text": "Dash to swing across gaps, or pull growth off the rail.",
+  "gives": {
+    "hooks": 1
+  },
+  "thing": "hook-and-line",
+  "from": "place-wondl",
+  "leaves": "empty-case"
 }

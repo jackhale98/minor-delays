@@ -1,0 +1,22 @@
+# The hook and line: a coil of rope with a steel hook on the end.
+# foot: rows below the spot it stands on.
+
+foot 1
+
+[whole]
+................kk..
+...............kgwk.
+...............kggk.
+...kkBBBkk.....ckkk.
+..kccBBBcck..cckkwk.
+.kcCCBBBCCckck..kwk.
+kcCCkBBBkCCkk...kwk.
+kcCkckkkckCck...kgkk
+kcCck...kcCck...kkwk
+kcCck...kcCck....kwk
+kcCck...kcCckkk..kwk
+kcCkckkkckCckgk.kkwk
+kcCCkccckCCckgkkkgkk
+.kcCCCCCCCckkkgggkk.
+..kccccccck..kkkkk..
+...kkkkkkk..........

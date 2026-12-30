@@ -1,0 +1,34 @@
+{
+	"wheel-top": {
+		"width": 380,
+		"sky": "open",
+		"floor": [],
+		"bays": [
+			[
+				"top"
+			]
+		],
+		"ends": {
+			"wall-left": "top-left",
+			"wall-right": "top-right",
+			"gap-left": "top-left",
+			"gap-right": "top-right"
+		}
+	},
+	"wheel-down": {
+		"width": 460,
+		"sky": "open",
+		"floor": [],
+		"bays": [
+			[
+				"down"
+			]
+		],
+		"ends": {
+			"wall-left": "down-left",
+			"wall-right": "down-right",
+			"gap-left": "down-left",
+			"gap-right": "down-right"
+		}
+	}
+}

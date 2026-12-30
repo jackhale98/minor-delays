@@ -102,8 +102,19 @@ export interface Boss {
 	owes?: number;
 	/** For one that's inside something: where in there it is, and once it's dead, for how many seconds it has been. */
 	within?: Within; gone?: number;
+	/** For one that's fed by rides: how those are doing. */
+	power?: Power;
 	/** For one with a train of its own. */
 	riding?: Riding;
+}
+/** The rides that feed one, and how each is doing. */
+export interface Power { rides: Ride[] }
+export interface Ride {
+	id: string;
+	/** How far over its switch is, out of 1, and seconds until it starts up again, once it's been stopped. */
+	pulled: number; off: number;
+	/** Which turn it's taking, how many seconds into it, and how many parts of it have started. It's less than nothing until the first. */
+	turn: number; since: number; done: number;
 }
 /** How a train she's riding on is going. */
 export interface Riding {
@@ -128,7 +139,7 @@ export interface Within {
 	ajar: { x: number; left: number }[];
 }
 /** Where one of its attacks is about to land, or is landing. `left` is the seconds until it does, and `of` what that was to begin with. */
-export type Mark = { x: number; y: number; left: number; of: number } & ({ do: 'strike'; reach: number; /** The door the arm comes out of, for one that's inside something. */ from?: number } | { do: 'sweep'; /** `x` is how far it's got. */ deep: number; speed: number } | { do: 'fire'; /** The whole floor, wherever it's dry. */ burns: number } | { do: 'brakes'; /** `x` is where the drum is, and `deep` how far to each side of its lane it reaches. With `loose` it's going to roll. */ deep: number; loose: boolean; holds: number; throws: number } | { do: 'swerves'; way: 1 | -1 } | { do: 'crowds'; /** `x` is where the row of them starts, on its way to the back end, and `long` how far past that it goes. */ side: 1 | -1; deep: number; long: number });
+export type Mark = { x: number; y: number; left: number; of: number; /** The ride that's doing it, if one is. */ by?: string } & ({ do: 'strike'; reach: number; /** The door the arm comes out of, for one that's inside something. */ from?: number; drops?: string; most?: number } | { do: 'sweep'; /** `x` is how far it's got. */ deep: number; speed: number; long?: number; harms?: number; /** The growth it's hit already. */ hit?: number[]; /** It has still to come back, this many seconds after it's gone. */ returns?: number } | { do: 'fire'; /** The whole floor, wherever it's dry. */ burns: number } | { do: 'brakes'; /** `x` is where the drum is, and `deep` how far to each side of its lane it reaches. With `loose` it's going to roll. */ deep: number; loose: boolean; holds: number; throws: number } | { do: 'swerves'; way: 1 | -1 } | { do: 'crowds'; /** `x` is where the row of them starts, on its way to the back end, and `long` how far past that it goes. */ side: 1 | -1; deep: number; long: number });
 
 export interface ThingHere {
 	id: number; kind: string;
@@ -168,7 +179,7 @@ export type Happened =
 	/** `on` is the nest it came down on, if it did, and `took` is how much of all its health that cost it. */
 	| { type: 'slam'; id: number; kind: string; x: number; y: number; on?: number; took?: number }
 	| { type: 'block'; id: number; kind: string; x: number; y: number; fromX: number; fromY: number }
-	| { type: 'arc' | 'take' | 'plug' | 'cut'; x: number; y: number; toX: number; toY: number }
+	| { type: 'arc' | 'take' | 'plug' | 'cut' | 'hook'; x: number; y: number; toX: number; toY: number }
 	/** The ground shakes, and then the way she came is gone and there's another. */
 	| { type: 'rumble' | 'turned'; x: number; y: number }
 	/** The padlock goes on something, or comes off it. */
@@ -258,6 +269,8 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	below?: true;
 	/** Beyond a station: which way out she took, and seconds until she can be told again that something's in the way. */
 	way: Way | null; told: number;
+	/** On her way up a line, to the next room: where from, where to, and how long it takes in all. */
+	climbs?: { x: number; y: number; toX: number; toY: number; takes: number };
 	/** At home: the arch she's walked through, by the room on the other side, and which end of it she comes in by if that's a passage. */
 	arch?: { to: string; by: Way | null };
 	/** Where she came into this room, if that was through an arch. Whatever follows her comes in there too, so it isn't in here yet. */

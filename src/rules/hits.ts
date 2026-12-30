@@ -1,5 +1,6 @@
 import type { Beyond, FightContent, Gift } from './content.ts';
 import { aloft, gone, guarded } from './habits.ts';
+import { mirrored } from './powered.ts';
 import { shutIn } from './key.ts';
 import { doorways } from './parts/doors.ts';
 import { random } from './random.ts';
@@ -45,7 +46,7 @@ export function nearest(s: Sim, from: { x: number; y: number }, reach: number, s
 		if (e.health <= 0 || skip.includes(e.id) || aloft(s, e) || unseen(s, e) || shutIn(s, e)) continue;
 		const d = apart(from, e) - s.content.enemies[e.kind]!.size + (e.asleep ? 60 : 0) - (holds.includes(e.id) && apart(from, e) < 70 && !guarded(s, e, from) ? 40 : 0);
 		if (d >= Math.max(closest, nearly) || parted(s, from, e)) continue;
-		if (guarded(s, e, from)) { if (d < nearly) { nearly = d; behind = e; } } else if (d < closest) { closest = d; best = e; }
+		if (guarded(s, e, from) || mirrored(s.fight, e)) { if (d < nearly) { nearly = d; behind = e; } } else if (d < closest) { closest = d; best = e; }
 	}
 	return best ?? behind;
 }
@@ -68,7 +69,7 @@ function harder(s: Sim): number {
 /** Something hurts a growth. What it touches with decides what else happens there. Returns whether it got through. */
 export function hit(s: Sim, e: Growth, damage: number, how: Hit = {}): boolean {
 	if (e.health <= 0 || aloft(s, e)) return false;
-	if (shutIn(s, e) || (how.from && guarded(s, e, how.from))) { const { x, y } = how.from ?? s.fight.player; say(s, { type: 'block', id: e.id, kind: e.kind, x: e.x, y: e.y, fromX: x, fromY: y }); return false; }
+	if (shutIn(s, e) || mirrored(s.fight, e) || (how.from && guarded(s, e, how.from))) { const { x, y } = how.from ?? s.fight.player; say(s, { type: 'block', id: e.id, kind: e.kind, x: e.x, y: e.y, fromX: x, fromY: y }); return false; }
 	wake(s, e);
 	// What a hit jumps on with has had it already.
 	if (!how.place && !how.second) damage *= harder(s);

@@ -1,7 +1,114 @@
 {
-	"door": "midway-gate",
-	"goes": { "in": "Out to the midway", "out": "To the platform" },
-	"lights": true,
-	"in": "midway",
-	"rooms": { "midway": {} }
+  "door": "midway-gate",
+  "goes": {
+    "in": "Out to the midway",
+    "out": "To the platform"
+  },
+  "lights": true,
+  "in": "midway",
+  "rooms": {
+    "midway": {
+      "back": {
+        "to": "mill-dock",
+        "by": "mill-gate"
+      }
+    },
+    "mill-dock": {
+      "front": {
+        "to": "midway",
+        "by": "mill-gate"
+      },
+      "right": {
+        "to": "mill-tunnel",
+        "by": "deep-water"
+      }
+    },
+    "mill-tunnel": {
+      "left": {
+        "to": "mill-dock",
+        "by": "deep-water"
+      },
+      "right": {
+        "to": "last-stop"
+      }
+    },
+    "last-stop": {
+      "left": {
+        "to": "mill-tunnel"
+      },
+      "back": {
+        "to": "wheel-top",
+        "won": true
+      }
+    },
+    "wheel-top": {
+      "front": {
+        "to": "last-stop"
+      }
+    },
+    "wheel-down": {}
+  },
+  "boss": "last-stop",
+  "pays": {
+    "powers": 2,
+    "finds": 3,
+    "skips": 1
+  },
+  "turns": {
+    "rooms": {
+      "midway": {
+        "back": {
+          "to": "mill-dock",
+          "by": "mill-gate"
+        },
+        "right": {
+          "to": "wheel-down"
+        }
+      },
+      "mill-dock": {
+        "front": {
+          "to": "midway",
+          "by": "mill-gate"
+        },
+        "right": {
+          "to": "mill-tunnel",
+          "by": "deep-water"
+        }
+      },
+      "mill-tunnel": {
+        "left": {
+          "to": "mill-dock",
+          "by": "deep-water"
+        },
+        "right": {
+          "to": "last-stop"
+        }
+      },
+      "last-stop": {
+        "left": {
+          "to": "mill-tunnel"
+        },
+        "back": {
+          "by": "stopped-wheel",
+          "won": true
+        }
+      },
+      "wheel-top": {
+        "front": {
+          "by": "stopped-wheel"
+        },
+        "left": {
+          "to": "wheel-down"
+        }
+      },
+      "wheel-down": {
+        "right": {
+          "to": "wheel-top"
+        },
+        "left": {
+          "to": "midway"
+        }
+      }
+    }
+  }
 }

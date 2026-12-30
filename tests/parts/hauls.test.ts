@@ -13,16 +13,16 @@ const sim = (s: Shift) => ({ content: s.content, run: s.run, fight: f(s) });
 const THING = 'street-barrier', HAULS: Hauls = { do: 'hauls', thing: THING, enemy: 'hauler', to: 0, pace: 10, inside: 2, again: 2 };
 type Spot = Room['things'][number];
 const barrier = (x: number, y: number): Spot => ({ thing: THING, x, y, box: [x - 20, y - 16, x + 20, y] });
-/** Wherever in the room there's a bit of floor for it. If there's none, the rest of the room makes way. */
-const fits = (room: Room): { part: Hauls; things: Spot[] } => {
-	for (const things of [room.things, []]) for (let y = room.top + 44; y < room.bottom - 26; y += 2) for (let x = room.width - 130; x >= 70; x -= 20) {
+/** Wherever in the room there's a bit of floor for it. If there's none, the rest of the room makes way, and then a shallow one gets deeper. */
+const fits = (room: Room): { part: Hauls; more: Pick<Room, 'things' | 'top'> } => {
+	for (const [things, top] of [[room.things, room.top], [[], room.top], [[], room.top - 30]] as const) for (let y = top + 44; y < room.bottom - 26; y += 2) for (let x = room.width - 130; x >= 70; x -= 20) {
 			if (room.doors?.some((door) => Math.abs(door - x) < 50)) continue;
 		const all = [...things.filter((t) => t.thing !== THING), barrier(x, y)], part = { ...HAULS, to: x + 40 };
-		if (!wrong(fightContent, part, { ...room, things: all }).length) return { part, things: all };
+		if (!wrong(fightContent, part, { ...room, things: all, top }).length) return { part, more: { things: all, top } };
 	}
 	throw new Error(`There's nowhere for it in ${JSON.stringify(room)}`);
 };
-everywhere((room) => fits(room).part, (room) => ({ things: fits(room).things }));
+everywhere((room) => fits(room).part, (room) => fits(room).more);
 
 describe('a coach that\'s hauled across the street', () => {
 	/** With no barrels and nothing else about, and one nest that won't stop her. */
