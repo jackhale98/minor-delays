@@ -1,7 +1,9 @@
-import type { Line } from '../src/content/types.ts';
+import type { Line, Try } from '../src/content/types.ts';
 import predictions from './recorded/predictions-blue-late.json' with { type: 'json' };
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
 
+/** Two rides like the ones that can be put on the test page: under the city, and beside another track. */
+export const RIDES: [Try, Try] = [{ name: 'Orange car, downtown', line: 'Orange', from: 'place-tumnl', way: 0 }, { name: 'Orange car, beside the tracks', line: 'Orange', from: 'place-ccmnl', way: 1 }];
 /** When the trips were recorded. */
 export const T0 = Date.parse(predictions.recorded);
 const on = (row: { relationships: { route: { data: { id: string } } } }) => row.relationships.route.data.id === 'Blue';

@@ -22,7 +22,7 @@ import shuttles from './recorded/alerts-blue-shuttles.json' with { type: 'json' 
 import orangeShuttles from './recorded/alerts-orange-shuttles.json' with { type: 'json' };
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
-import { together, whole } from './whole.ts';
+import { RIDES, together, whole } from './whole.ts';
 
 // The whole game with a pretend clock, feed, screen and device: what's on screen after a player does things in some order.
 
@@ -216,8 +216,7 @@ describe('beyond a station', () => {
 	test('the test page\'s rides start with a power for each stop on the way there, and no more health', async () => {
 		trying();
 		const game = await open(NOON), before = kept.get(REAL), { full } = peek(game);
-		expect(game.tries.length).toBeGreaterThan(0);
-		for (const ride of game.tries) {
+		for (const ride of RIDES) {
 			game.hop(ride);
 			const all = lines.get(ride.line)!.line.stations.map((s) => s.id), run = peek(game), fight = run.fight!, had = Object.keys(run.powers);
 			expect(run).toMatchObject({ at: { line: ride.line, station: ride.from }, health: full, full, tools: [] });
@@ -232,7 +231,7 @@ describe('beyond a station', () => {
 		const game = await open(NOON), mark = async () => /class="(doors[^"]*?)( s-\S+| svelte-\S+)?"/.exec(await page('Hud', game))?.[1] ?? null;
 		const size = (width: number) => game.resize(width, 520, { left: 0, right: 0, top: 0, buttons: 330 });
 		size(1136);
-		game.hop(game.tries[0]!);
+		game.hop(RIDES[0]);
 		const fight = peek(game).fight!, { exits } = fight, doors = async (x: number, at: number, warns: number) => {
 			for (const c of fight.does.filter(beats)) c.wait = 1e6;
 			Object.assign(fight, { growth: [], coming: [], nextWave: 1e6 });
@@ -253,7 +252,7 @@ describe('beyond a station', () => {
 		trying();
 		const game = await open(NOON);
 		expect(game.sided).toBe(false);
-		game.hop(game.tries[0]!);
+		game.hop(RIDES[0]);
 		const run = peek(game), fight = run.fight!, x = fight.exits[1]!, hud = () => page('Hud', game);
 		for (const c of fight.does.filter(beats)) c.wait = 1e6;
 		Object.assign(fight, { growth: [], coming: [], nextWave: 1e6, jolt: 0 });
@@ -4694,7 +4693,10 @@ describe('a room for another line', () => {
 		feed = null;
 		const game = await open(NOON);
 		expect(game.shuttled.map((s) => s.id)).toEqual([LINE, other]);
-		expect(await reads('WallMap', game)).toContain(`Shuttle bus${game.shuttled[1]!.name}`);
+		// The way to the other line is in the row that's always out, before anything's unfolded.
+		const text = await reads('WallMap', game);
+		for (const { name } of game.shuttled) for (const does of ['Alert: shuttle', 'Shuttle bus', 'Shuttle bus past lit stations']) expect(text).toContain(`${does}${name}`);
+		expect(text).toContain(`To try ${game.passages.map((p) => p.name).join(' ')}`);
 		await game.shuttles(true, false, other); await wait(3);
 		expect([game.line.id, called(game.run!.at.station), game.buses.map((b) => b.to), game.shuttle, game.run!.homes.includes(HOME), game.run!.won.includes(next)]).toEqual([other, 'Sullivan Square', ['Assembly'], between('Sullivan Square', 'Malden Center'), true, true]);
 		await game.shuttles(false, false, other); await wait(3); heard(game); await wait(1.5);
