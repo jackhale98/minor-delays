@@ -5,6 +5,7 @@ import { armsIn, EDGES, skin } from './arms.ts';
 import type { Frame, Palette, Sheet } from './grids.ts';
 import { calls, type Camp, carOf, type Kit, type Rooms, type Shades } from './places.ts';
 import { aboard, type Ride, shown } from './ride.ts';
+import { MIRRORED, RIDES } from './rides.ts';
 import { type Outside, pieces } from './trains.ts';
 import { passing, type Windows } from './views.ts';
 import { misfits, wear, wears, worn } from './wear.ts';
@@ -168,8 +169,17 @@ export function checkGrowth(art: Art, content: FightContent, places: Record<stri
 		if (does?.do === 'boss' && does.inside) { for (const piece of INSIDE) if (!art.places[theme!]?.[piece]) say(`art/places/${theme} [${piece}]: it's part of the boss at ${id}, and there's no drawing of it.`); continue; }
 		const drawing = art.places[theme!]?.[boss], where = `art/places/${theme} [${boss}]`;
 		if (!drawing) { say(`${where}: it's the boss at ${id}, and there's no drawing of it.`); continue; }
-		const many = (name: string) => (drawing.notes[name] ?? []).filter((n) => typeof n === 'number').length;
+		const many = (name: string, of = drawing) => (of.notes[name] ?? []).filter((n) => typeof n === 'number').length;
 		if (!many('eyes') || many('eyes') % 2) say(`${where}: it needs an "eyes" note, a column and a row for each.`);
+		// One behind mirrors has no arms. It has rides.
+		if (does?.do === 'boss' && does.powered) {
+			for (const piece of MIRRORED) if (!art.places[theme!]![piece]) say(`art/places/${theme} [${piece}]: it's part of the boss at ${id}, and there's no drawing of it.`);
+			for (const ride of Object.keys(does.powered.switches)) if (!RIDES.some((r) => r === ride)) say(`${where}: nothing draws a ride called "${ride}".`);
+			const mirrors = art.places[theme!]!.mirrors, rides = RIDES.length * 2;
+			if (many('root') !== 2) say(`${where}: it needs a "root" note, a column and a row.`);
+			if (mirrors) for (const [name, n, what] of [['root', 2, 'a column and a row'], ['foot', 1, 'a row'], ['lamps', rides, 'a column and a row for each ride'], ['plugs', rides, 'a column and a row for each ride']] as const) if (many(name, mirrors) !== n) say(`art/places/${theme} [mirrors]: it needs a "${name}" note, ${what}.`);
+			continue;
+		}
 		const arms = armsIn(drawing.notes);
 		if (!arms.length) say(`${where}: it needs an "arm1" note, or there's nothing for it to hit with.`);
 		for (const [name, [x, y, edge, at, thick, ...more]] of arms) if (more.length || [x, y, at, thick].some((n) => typeof n !== 'number') || !EDGES.some((e) => e === edge)) say(`${where}: ${name} is a column and a row, one of ${EDGES.join(', ')}, where it goes off that edge, and how thick it is.`);

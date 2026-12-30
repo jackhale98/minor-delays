@@ -53,7 +53,7 @@ export function beaten(content: FightContent, run: Run, place = run.beyond?.plac
 /** Where a way out is, in the room. Either end is a way out for its whole height, so that's its middle. */
 export function spot({ content, fight }: Pick<Sim, 'content' | 'fight'>, way: Way): { x: number; y: number } {
 	const room = content.rooms[fight.room]!, middle = (fight.top + fight.bottom) / 2;
-	return way === 'left' ? { x: 0, y: middle } : way === 'right' ? { x: fight.width, y: middle } : way === 'back' ? { x: room.back!, y: fight.top } : { x: room.front!, y: fight.bottom };
+	return way === 'left' ? { x: 0, y: room.sides?.left ?? middle } : way === 'right' ? { x: fight.width, y: room.sides?.right ?? middle } : way === 'back' ? { x: room.back!, y: fight.top } : { x: room.front!, y: fight.bottom };
 }
 
 /** Whether the growth has closed over that way out. She can still push through it. */
@@ -254,6 +254,7 @@ function clear(s: Sim): void {
 	run.skips = Math.min(content.shifts.skips.most, run.skips + skips);
 	lie(s);
 	say(s, { type: 'lit', x: fight.player.x, y: fight.player.y });
+	for (const [way, door] of doors(s)) if (door.won) say(s, { type: 'open', ...spot(s, way) });
 }
 /** Leaves a room as it is, for when she's back. Whatever died stays dead. */
 export function leaveRoom(run: Run, fight: Fight): void {

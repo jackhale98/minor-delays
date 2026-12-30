@@ -1,0 +1,17 @@
+{
+	"last-stop": {
+		"width": 420,
+		"sky": "open",
+		"floor": [
+			"floor"
+		],
+		"bays": [
+			[
+				"back"
+			]
+		],
+		"ends": {
+			"wall-left": "gap-left"
+		}
+	}
+}

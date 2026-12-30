@@ -110,9 +110,9 @@ export function stir(s: Sim): void {
 	if (says) say(s, { type: 'voice', says, x: boss.x, y: boss.y });
 }
 
-/** Keeps her from walking into it, asleep or not. */
-export function keepOff({ content, fight }: Pick<Sim, 'content' | 'fight'>, p: Spot): void {
-	const { boss, top } = fight;
+/** Keeps her from walking into it, asleep or not. Whatever one was behind is still there once it's gone. */
+export function keepOff({ content, fight, run }: Pick<Sim, 'content' | 'fight'> & { run?: Run }, p: Spot): void {
+	const { top } = fight, was = run && !fight.boss ? bossIn(content, run.beyond?.place, fight.room) : undefined, { behavior } = content.enemies[was?.kind ?? ''] ?? {}, boss = fight.boss ?? (behavior?.do === 'boss' && behavior.powered ? { ...was!, gone: undefined, within: undefined } : null);
 	if (!boss || boss.gone !== undefined || (boss.within && !isOut(fight))) return;
 	const { out } = boss.within ?? {}, { size } = content.enemies[boss.kind]!, off = Math.max(0, Math.abs(p.x - boss.x) - (out?.wide ?? 0)) / (size * BODY.wide), far = out ? Math.min(1, out.since / LEANS) : 1;
 	if (off < 1) p.y = Math.max(p.y, top + 4 + (boss.y + size * BODY.deep - top - 4) * Math.cos(off * Math.PI / 2) * far);

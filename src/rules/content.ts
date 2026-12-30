@@ -404,6 +404,8 @@ export interface Room {
 	theme?: string; fits?: 'in' | 'dry' | 'on' | 'end';
 	/** Where there's room for a doorway in its back wall, and for steps at the front. There can always be a way out at either end. */
 	back?: number; front?: number;
+	/** How far down the ways out at either end are, where that isn't the middle of the floor. */
+	sides?: { left?: number; right?: number };
 	/** What's holding a room at home until she takes it back, from content/enemies. It wakes once the nests are gone, and the lights come on when it's dead. It's rooted at the `lair`. */
 	boss?: string;
 	/** Where a boss is rooted: the one the room names, or in an `end`, the one its place's own file does, if any. */

@@ -53,6 +53,7 @@ export function run(s: Sim, boss: Boss, stage: Stage, dt: number, does: (part: A
 			Object.assign(r, { pulled: 0, off: stays });
 			// Whatever it hadn't got to yet, it doesn't do.
 			boss.marks = boss.marks.filter((m) => m.by !== r.id || m.left <= 0);
+			for (const m of boss.marks) if (m.by === r.id && m.do === 'sweep') delete m.returns;
 			sound(s, boss, r.id, 'stops');
 			continue;
 		}
