@@ -144,7 +144,7 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 | Revere Beach | Done. The owner has played it and says it's good, and it's in the game. Its tide is a part, `floods`, that any room can have |
 | Maverick | Done, and in the game. It's on the platform itself. Its bulbs and plates are a part, `opens`, that any room can have |
 | Haymarket | Done, and waiting for the owner to play it. Its pushcarts are a part, `shoves`, that any room can have |
-| North Station | Built, and waiting for its review. The coach is a part, `hauls`: two of any kind of growth pull one of the room's own things along, and its wall goes with it. The barrels are another, `tumbles`, and any wall that stops shots stops those, in any room |
+| North Station | Done, and waiting for the owner to play it. The coach is a part, `hauls`: two of any kind of growth pull one of the room's own things along, and its wall goes with it. The barrels are another, `tumbles`, and any wall that stops shots stops those, in any room |
 | Community College | Built, and waiting for its review. What falls is a part, `drops`: anything flat with holes in it, as big as a room can hold |
 | Bowdoin | Done, and in the game. The light from its window is a part, `shines`, that any room can have |
 | Beachmont | Done, and in the game. The pier's loose planks are a part, `dips`, that any room can have. What it leaves is a thing with `over`, which stops anybody walking and lets a dash across |

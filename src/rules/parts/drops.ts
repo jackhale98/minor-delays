@@ -29,10 +29,11 @@ export const shape = {
 	first: maybe(amount), every: more, warns: more, lies: more, damage: whole, from: maybe(fields<NonNullable<Drops['from']>>({ thing: word, row: more })), sounds
 };
 
-/** How much room she needs in a hole, on each side of her. How near her the middle of the hole is, at the nearest and at the farthest, and how far off the edge is if it can be. How long somebody takes to see it, if they're a bit slow. */
+/** How much room she needs in a hole, on each side of her. */
 const HER = 5;
 /** How far in from the edge of a hole her feet have to be. */
 export const SAFE = 4;
+/** How near her the middle of the hole is, at the nearest and at the farthest, and how far off the edge is if it can be. How long somebody takes to see it, if they're a bit slow. */
 const NEAR = { from: 44, to: 70, edge: 66 }, SEES = 0.75;
 /** The first one lands this long after she comes in. The rest start this long after that. */
 const FIRST = 1.9, REST = 1.4;
