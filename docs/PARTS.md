@@ -54,6 +54,7 @@ So a walkway is a box that always pushes. The tide is a box that pushes and soak
 
 - work in a car, on a platform, and in a room off one, on any line. A room lists its own in `does`, and so can a stretch of line in `places.json`. A room can have several.
 - do the same to growth as it does to her, or say that it spares her. Open doors do, since she'd be left behind.
+- say `waits` if it lets growth in, so Emergency stop holds that up too.
 - say where it's about to be dangerous. The warning on screen, the bots and the check that there's always somewhere safe to stand all read that one answer.
 - warn by how it looks, on a platform. The departure board covers what the train says there. A sound isn't enough, since it might be off.
 - never trap her, and never stop a trip from ending.

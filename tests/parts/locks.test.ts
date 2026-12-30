@@ -53,6 +53,20 @@ describe('coming back in with the key', () => {
 		// The station's hers whatever happens now.
 		expect([f(s).lights, s.run.lit.includes(ID)]).toEqual(['on', true]);
 	});
+	test('with everything stopped nobody else comes, and they don\'t come in together afterwards', () => {
+		const came = (stops: number) => {
+			const s = taken(), all: number[] = [], some = () => { for (let i = 0; i < 60 * 3; i++) { s.step(STILL); f(s).growth = []; } all.push(f(s).rush!.came); };
+			some();
+			f(s).froze = f(s).time + stops;
+			run(s, stops);
+			all.push(f(s).rush!.came);
+			some();
+			return all;
+		};
+		const [first, , then] = came(0) as [number, number, number];
+		expect(then).toBeGreaterThan(first + 2);
+		expect(came(5)).toEqual([first, first, then]);
+	});
 	test('only that does it: she can go out the back and in again without it, read, take what else is there and leave', () => {
 		const s = comes(lit());
 		run(s, 3);

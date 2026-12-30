@@ -39,6 +39,7 @@ export function wrong(c: FightContent, { ways, joins = [], rush }: Locks, room: 
 }
 /** Nothing it does is to her. */
 export const spares = true;
+export const waits = true;
 export const soon = (): number => Infinity;
 
 /** How far to each side of its middle one of them goes. */

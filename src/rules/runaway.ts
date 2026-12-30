@@ -1,6 +1,6 @@
 import type { Attack, Behavior, Rides } from './content.ts';
 import { CLIMBS, crowd } from './growth.ts';
-import { clamp, frozen, hit, hurt, say } from './hits.ts';
+import { clamp, clock, hit, hurt, say } from './hits.ts';
 import { lurch } from './jolt.ts';
 import { between, pick } from './random.ts';
 import type { Boss, Fight, Growth, Mark, Sim } from './state.ts';
@@ -131,7 +131,7 @@ export function runs(s: Sim, boss: Boss, dt: number): void {
 	if (!over) r.speed = r.speed < to ? Math.min(to, r.speed + PACE.starts * dt) : Math.max(to, r.speed - PACE.brakes * dt);
 	r.gone += r.speed * dt;
 	// With everything stopped, it doesn't shut either.
-	if (r.open > 0 && !over && !frozen(fight) && (r.open -= dt) <= 0) say(s, { type: 'shuts', x: fight.width, y: boss.y });
+	if (r.open > 0 && !over && (r.open -= clock(fight, dt)) <= 0) say(s, { type: 'shuts', x: fight.width, y: boss.y });
 	// The brakes have thrown her, and that's what was in the way.
 	if (r.flies !== undefined) {
 		if (p.x > fight.width - WALL - INTO) { hurt(s, { x: fight.width + 20, y: p.y }, `${boss.kind}/brakes`); delete r.flies; }
