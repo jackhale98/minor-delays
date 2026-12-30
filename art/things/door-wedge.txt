@@ -1,0 +1,14 @@
+# What she jams the escalator with.
+
+foot 1
+rise 1
+
+[whole]
+.........kkkk.
+.......kkyyyk.
+.....kkyyyyyk.
+...kkyyyyyyYk.
+.kkyyyyyyyYYk.
+kyyyyyyyYYYYk.
+kYYYYYYYYYYYk.
+kkkkkkkkkkkkk.

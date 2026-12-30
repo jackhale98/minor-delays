@@ -1,4 +1,4 @@
-import { list, more, oneOf, sounds } from '../../content/shape.ts';
+import { list, more, oneOf, sounds, word } from '../../content/shape.ts';
 import type { FightContent, Room } from '../content.ts';
 import { SPEED } from '../fight.ts';
 import { aloft } from '../habits.ts';
@@ -26,6 +26,8 @@ export interface Switches {
 	heals: number;
 	/** Seconds until it swings over by itself, and how many before that it rings and the shocks stop. How long it takes to cool down after she throws it. */
 	swings: number; rings: number; cools: number;
+	/** What's on the button by it. */
+	button: string;
 	/** `warns` is the ringing, `comes` a shock and `over` the switch going over. */
 	sounds?: Noises;
 }
@@ -37,7 +39,7 @@ export type Doing = Always<Switches, Power>;
 type At = { x: number; y: number };
 
 const source = oneOf('floor', 'above');
-export const shape = { at: more, halves: list(source, 2), every: more, builds: more, first: more, damage: more, stuns: more, heals: more, swings: more, rings: more, cools: more, sounds };
+export const shape = { at: more, halves: list(source, 2), every: more, builds: more, first: more, damage: more, stuns: more, heals: more, swings: more, rings: more, cools: more, button: word, sounds };
 
 /** How near it she has to be to throw it, along and down. */
 export const NEAR = { wide: 24, deep: 40 };
@@ -84,12 +86,12 @@ function over(s: Sim, { part, now }: Doing): void {
 	noise(s, part.sounds?.over, at);
 	say(s, { type: 'switch', ...at, size: 14 });
 }
-/** Whether she could throw it from here. */
-export function inReach({ fight }: Pick<Sim, 'fight'>): Doing | undefined {
-	const here = power(fight), { x, y } = fight.player;
-	return here && here.now.cools <= 0 && !rests(fight) && !fight.over && Math.abs(x - here.part.at) < NEAR.wide && y < fight.top + NEAR.deep ? here : undefined;
+/** She can throw it from beside it. */
+export function offers({ fight }: Pick<Sim, 'fight'>, { part, now }: Doing): At | null {
+	const { x, y } = fight.player;
+	return now.cools <= 0 && !rests(fight) && !fight.over && Math.abs(x - part.at) < NEAR.wide && y < fight.top + NEAR.deep ? { x: part.at, y: fight.top } : null;
 }
-export function throwOver(s: Sim, here: Doing): void { over(s, here); here.now.cools = here.part.cools; }
+export function pressed(s: Sim, here: Doing): void { over(s, here); here.now.cools = here.part.cools; }
 
 /** Whether it would do her any good: there's nothing left to burn on this side, or a few of them are right on top of her and would be left behind. */
 export function worth({ fight }: Pick<Sim, 'fight'>, { part, now }: Doing): boolean {

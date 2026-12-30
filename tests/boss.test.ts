@@ -382,7 +382,7 @@ describe('leaving it', () => {
 });
 
 describe('the check catches', () => {
-	const say = (change: (c: FightContent, it: typeof IT, room: Room, place: Beyond) => void) => { const c = structuredClone(fightContent) as FightContent; change(c, c.enemies[KIND]!.behavior as typeof IT, c.rooms[END]!, c.beyond[ID]!); return [...checkFight(c, REAL), ...checkBeyond(c, stations)].join('\n'); };
+	const say = (change: (c: FightContent, it: typeof IT, room: Room, place: Beyond) => void) => { const c = structuredClone(fightContent) as FightContent; change(c, c.enemies[KIND]!.behavior as typeof IT, c.rooms[END]!, c.beyond[ID]!); return [...checkFight(c, REAL), ...checkBeyond(c, [...lines.values()].flatMap(({ line }) => line.stations.map((s) => s.id)))].join('\n'); };
 	test.each<[string, Parameters<typeof say>[0], string]>([
 		['a warning nobody could act on', (_, it) => { (it.stages[0]!.turns[0]![0] as { warns: number }).warns = 0.3; }, 'needs a longer warning'],
 		['a fire she couldn\'t get to the water in time for', (_, it) => { for (const t of it.stages[0]!.turns.flat()) if (t.do === 'fire') t.warns = 2; }, 'needs a longer warning'],

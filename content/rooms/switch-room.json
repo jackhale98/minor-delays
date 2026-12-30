@@ -42,6 +42,7 @@
  "does": [
   {
    "do": "switches",
+   "button": "Throw it",
    "at": 333,
    "halves": [
     "floor",

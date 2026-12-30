@@ -39,8 +39,9 @@ export function everywhere(part: (room: Room) => Part, more: (room: Room) => Par
 	const live = (s: Shift, seconds: number, each: (t: number) => void = () => {}, bot = new Bot(5)) => { const fight = f(s); for (let t = 0; t < seconds && s.run.fight === fight && !fight.over; t += STEP) { s.step(atPlatform(fight) ? paces(t) : bot.input(s)); each(t); } };
 
 	describe('in every room there is', () => {
-		/** Whoever only comes with what the room did before isn't anywhere now, and nor is what was put in one half of a pair of rooms. That's all right. */
-		test('its file can say so', () => { for (const room of rooms) expect(checkFight(having(room), REAL).filter((why) => !/never found anywhere|gone when the lights come on|have the same walls/.test(why)), room).toEqual([]); });
+		/** Whoever only comes with what the room did before isn't anywhere now, and nor is what was put in one half of a pair of rooms. What the room ran itself is only a thing that's in the way now. That's all right. */
+		const ran = (room: string, why: string) => fightContent.rooms[room]!.does?.some((p) => 'thing' in p && why.endsWith(`its ${p.thing} is too close to the edge of the platform.`));
+		test('its file can say so', () => { for (const room of rooms) expect(checkFight(having(room), REAL).filter((why) => !/never found anywhere|gone when the lights come on|have the same walls/.test(why) && !ran(room, why)), room).toEqual([]); });
 		test('it comes and goes or never stops, she\'s never held, and there\'s always somewhere safe to stand that she can get to in time', () => {
 			for (const room of rooms) {
 				const s = go(room), { does: [here], player: p, width, top, bottom } = f(s), seen = new Set<string>();

@@ -28,10 +28,10 @@ The 30 station ideas for the Blue and Orange lines come down to these.
 | Part | Such as | Stations that want it | So far |
 | --- | --- | --- | --- |
 | **Goes along a route,** and hits, scares or carries what it meets | A streetcar, a pack running laps, a shaft of light | Bowdoin, Government Center, Suffolk Downs, Wonderland, North Station, Orient Heights' yard | `circles`, `laps`, `loops`, `shines`, `grabs`, `calls`, `hauls` |
-| **Moves what's on it** | A walkway, an escalator, a tide, wind from a fan | Airport, Revere Beach, Assembly, Downtown Crossing, Back Bay, Stony Brook. The Green Line's curves, a ferry's deck | `carries`, `curves` |
+| **Moves what's on it** | A walkway, a tide, wind from a fan | Airport, Revere Beach, Assembly, Back Bay, Stony Brook. The Green Line's curves, a ferry's deck | `carries`, `curves` |
 | **Comes on a beat** | Doors, a passing train, crossing gates, steam | Oak Grove, Sullivan Square, Chinatown, Roxbury Crossing. Every Orange car | `doors`, `passes`, and `sends`, which she sets off herself |
 | **Comes down the room,** and stops at any wall that stops shots | Barrels off a street that's dug up | North Station | `tumbles` |
-| **Lets growth in** until she's seen to it | Doors at both ends of a room, a gap in a fence, pipes in the wall | Orient Heights, Aquarium's pump room, and packed cars from Airport to Wonderland | `locks`, `ends`, `pipes` |
+| **Lets growth in** until she's seen to it | Doors at both ends of a room, a gap in a fence, pipes in the wall, an escalator | Orient Heights, Downtown Crossing, Aquarium's pump room, and packed cars from Airport to Wonderland | `locks`, `ends`, `pipes`, `escalates` |
 | **Falls** where its shadow is | Shop signs off a truck, a pane of glass | Community College, Forest Hills | `drops`, and the boss's `strike` |
 | **Floor that changes** | Planks that go, soft asphalt, water, fire | Aquarium, Beachmont, Revere Beach, Ruggles | `floods`, `dips`, puddles, `fire`, `shorts` |
 | **Hides** what's in it | Long grass, heaps, the half with no lights | Wood Island, Wellington, Tufts Medical Center | `hides` |
@@ -64,7 +64,7 @@ So a walkway is a box that always pushes. The tide is a box that pushes and soak
 
 **There are two kinds.** One that comes and goes has a beat: `first`, `every` and `warns` say when. One that's always going has none, and it's still there once the lights are on, so it has to stop itself if it should.
 
-**To add one,** copy `passes` if it comes and goes, or `carries` if it never stops. They're the shortest of each. Each has a file in `src/rules/parts/`, `src/drawing/parts/` and `tests/parts/`. Then put it in the list at the top of `src/rules/parts.ts`, which says what each file needs in it. `everywhere`, in its tests, puts it in every room there is and checks most of what's above. `soon` is the one answer about where it's dangerous and when. If there's somewhere she'd do well to stand, `helps` says where and until when, and a practiced bot goes there. If she'd do well to stay there while she fights, it says `about` too.
+**To add one,** copy `passes` if it comes and goes, or `carries` if it never stops. They're the shortest of each. Each has a file in `src/rules/parts/`, `src/drawing/parts/` and `tests/parts/`. Then put it in the list at the top of `src/rules/parts.ts`, which says what each file needs in it. `everywhere`, in its tests, puts it in every room there is and checks most of what's above. `soon` is the one answer about where it's dangerous and when. If there's somewhere she'd do well to stand, `helps` says where and until when, and a practiced bot goes there. If she'd do well to stay there while she fights, it says `about` too. If there's something she can do to it with a button, `offers` says where she can do it from, `pressed` does it, and `button` in the room's file is what the button says. `switches` and `escalates` are the ones that have one.
 
 **To use one,** list it in a room's `does`:
 
@@ -149,13 +149,14 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 | North Station | Done, and waiting for the owner to play it. The coach is a part, `hauls`: two of any kind of growth pull one of the room's own things along, and its wall goes with it. The barrels are another, `tumbles`, and any wall that stops shots stops those, in any room |
 | Community College | Done, and waiting for the owner to play it. What falls is a part, `drops`: anything flat with holes in it, as big as a room can hold |
 | Sullivan Square | Done, and waiting for the owner to play it. The train and its button are a part, `sends`: a track along the top of any room that growth goes to feed at, and something she stands on to clear it |
+| Downtown Crossing | Built, and waiting for its review. The escalator is a part, `escalates`: one of the room's own things that growth comes down in lots, until she jams it |
 | Bowdoin | Done, and in the game. The light from its window is a part, `shines`, that any room can have |
 | Beachmont | Done, and in the game. The pier's loose planks are a part, `dips`, that any room can have. What it leaves is a thing with `over`, which stops anybody walking and lets a dash across |
 | Wonderland | The midway's done, and in the game. Its carousel is a part, `grabs`, that any room can have. Last Stop and the way down are built, and waiting for the owner to play them. The way down is a part, `swings`, that takes a tool. The boss isn't a part: it's `powered` in its own file, which any boss can be |
 | Aquarium | Its fish tanks are things any room can list: `fish-tank` stands on the floor and `wall-tank` is in the wall. What they're made of is in their files. `glass` breaks after so many hits however hard they are, `spill` leaves water that can go live once, and `gushes` pours it down the room. `stays` keeps it broken. The pipes in the pump room are a part, `pipes`, that starts when a weapon's taken from a cabinet (`swap`) |
 | Shuttle bus | Done. Its doors are the `doors` part, with a few settings that only a bus has |
 | 1. One system for parts | Being built. `doors`, `passes` and the three station fights have moved, and the recording is the same. The Orange Line's cars are the first built from parts from the start. Back Bay's fans are next |
-| 2. A page for looking at rooms | The page and the pictures are done. The bots keep out of the way of a part, and they can use one or ignore it if it says where she'd do well to stand. `opens`, `shines`, `shoves`, `dips`, `drops`, `grabs`, `hauls`, `sends`, `copies` and `guesses` do so far. A part can also say what it `seems` to somebody who hasn't worked it out, and a bot that ignores the room goes by that |
+| 2. A page for looking at rooms | The page and the pictures are done. The bots keep out of the way of a part, and they can use one or ignore it if it says where she'd do well to stand. `opens`, `shines`, `shoves`, `dips`, `drops`, `grabs`, `hauls`, `sends`, `escalates`, `copies` and `guesses` do so far. A part can also say what it `seems` to somebody who hasn't worked it out, and a bot that ignores the room goes by that |
 | 3. Smaller files | Not started |
 | 4. Cheaper drawings | Not started |
 | The other stations | Waiting for steps 1 and 2 |
