@@ -1,0 +1,1 @@
+{ "health": 9, "size": 9, "drops": 0.15, "counts": 0.5, "plain": true, "rooted": true, "behavior": { "do": "bash", "speed": 1, "perMinute": 0, "range": 24, "windup": 1, "reach": 20, "rest": 1.6 }, "found": {} }

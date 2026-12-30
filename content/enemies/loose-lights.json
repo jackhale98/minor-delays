@@ -1,0 +1,1 @@
+{ "health": 8, "size": 9, "drops": 0, "steady": true, "counts": 0.1, "plain": true, "rooted": true, "harmless": true, "behavior": { "do": "chase", "speed": 1, "perMinute": 0, "weave": 0 }, "found": {} }

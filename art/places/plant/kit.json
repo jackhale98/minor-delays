@@ -1,0 +1,34 @@
+{
+  "assembly-line": {
+    "width": 560,
+    "sky": "open",
+    "floor": [
+      "floor"
+    ],
+    "bays": [
+      [
+        "wall"
+      ]
+    ],
+    "also": [
+      {
+        "draw": "creeps",
+        "x": 160,
+        "y": 41,
+        "only": "nests"
+      },
+      {
+        "draw": "creeps-two",
+        "x": 42,
+        "y": 41,
+        "only": "nests"
+      },
+      {
+        "draw": "creeps",
+        "x": 430,
+        "y": 41,
+        "only": "nests"
+      }
+    ]
+  }
+}

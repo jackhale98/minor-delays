@@ -38,13 +38,15 @@ export function gift({ run, content }: Pick<Sim, 'run' | 'content'>, name: Gift)
 	return sum;
 }
 
-/** The nearest growth within reach, with no wall in the way. Sleeping growth is only picked if there's nothing else near, and so is any that would only stop it. */
+/** It only lies there, and there's no harm in it, so it comes after whatever's coming for her. */
+export const idle = (s: Pick<Sim, 'content'>, e: Growth): boolean => { const { rooted, harmless } = s.content.enemies[e.kind]!; return !!rooted && !!harmless; };
+/** The nearest growth within reach, with no wall in the way. Sleeping growth is only picked if there's nothing else near, and so is what only lies there, and any that would only stop it. */
 export function nearest(s: Sim, from: { x: number; y: number }, reach: number, skip: number[] = []): Growth | null {
 	let best: Growth | null = null, closest = reach, behind: Growth | null = null, nearly = reach;
 	const holds = doorways(s.fight).map(({ now }) => now.by);
 	for (const e of s.fight.growth) {
 		if (e.health <= 0 || skip.includes(e.id) || aloft(s, e) || unseen(s, e) || shutIn(s, e)) continue;
-		const d = apart(from, e) - s.content.enemies[e.kind]!.size + (e.asleep ? 60 : 0) - (holds.includes(e.id) && apart(from, e) < 70 && !guarded(s, e, from) ? 40 : 0);
+		const d = apart(from, e) - s.content.enemies[e.kind]!.size + (e.asleep || idle(s, e) ? 60 : 0) - (holds.includes(e.id) && apart(from, e) < 70 && !guarded(s, e, from) ? 40 : 0);
 		if (d >= Math.max(closest, nearly) || parted(s, from, e)) continue;
 		if (guarded(s, e, from) || mirrored(s.fight, e)) { if (d < nearly) { nearly = d; behind = e; } } else if (d < closest) { closest = d; best = e; }
 	}
@@ -73,6 +75,7 @@ export function hit(s: Sim, e: Growth, damage: number, how: Hit = {}): boolean {
 	wake(s, e);
 	// What a hit jumps on with has had it already.
 	if (!how.place && !how.second) damage *= harder(s);
+	if (how.touch === 'shock') damage *= s.content.enemies[e.kind]!.rubber ?? 1;
 	e.health -= damage;
 	say(s, { type: 'hit', id: e.id, kind: e.kind, x: e.x, y: e.y });
 	if (!s.content.enemies[e.kind]!.rooted) { e.vx += how.pushX ?? 0; e.vy += how.pushY ?? 0; }

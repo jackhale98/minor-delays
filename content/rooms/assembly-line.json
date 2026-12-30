@@ -1,0 +1,49 @@
+{
+  "kind": "beyond",
+  "theme": "plant",
+  "fits": "in",
+  "width": 560,
+  "top": 84,
+  "bottom": 212,
+  "dark": 0.42,
+  "without": ["eel", "lamp-eater", "door-holder"],
+  "start": {"x": 90, "y": 190},
+  "nests": {"enemy": "nest", "from": [0, 0, 0], "every": 3, "perMinute": 9, "at": [{"x": 312, "y": 196}, {"x": 404, "y": 190}, {"x": 516, "y": 152}]},
+  "does": [
+    {
+      "do": "makes",
+      "pieces": [
+        {"enemy": "loose-door", "without": "jalopy-small"},
+        {"enemy": "loose-wheels", "without": "jalopy-flat"},
+        {"enemy": "loose-lights", "without": "jalopy-blind", "blind": true}
+      ],
+      "whole": "jalopy",
+      "belt": "plant-belt",
+      "press": "plant-press",
+      "to": 270,
+      "out": {"x": 219, "y": 142},
+      "row": 110,
+      "speed": 34,
+      "gap": 46,
+      "takes": 1.6,
+      "every": 2,
+      "most": 5,
+      "first": 330,
+      "rams": 22,
+      "sounds": {"warns": "press-works", "comes": "press-opens", "over": "press-jams"}
+    }
+  ],
+  "uses": [
+    {"does": "up", "x": 50, "y": 190, "reach": 28},
+    {"does": "read", "x": 118, "y": 122, "reach": 22},
+    {"does": "take", "x": 486, "y": 178, "reach": 24},
+    {"does": "tool", "x": 330, "y": 160, "reach": 24}
+  ],
+  "things": [
+    {"thing": "stairs-down", "x": 50, "y": 206},
+    {"role": "page", "x": 118, "y": 86},
+    {"thing": "plant-belt", "x": 427, "y": 108, "box": [262, 84, 560, 108]},
+    {"thing": "plant-press", "x": 226, "y": 126, "box": [184, 84, 262, 126]},
+    {"thing": "car-shell", "x": 486, "y": 208, "box": [434, 188, 538, 208]}
+  ]
+}

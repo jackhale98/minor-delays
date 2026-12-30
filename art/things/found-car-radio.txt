@@ -1,0 +1,22 @@
+# A car radio, still going. It's seen through the windows of the car it was meant for.
+# A stand-in: the owner hasn't seen it.
+
+bright 1
+rise 0
+foot 0
+sign FREE
+
+[whole]
+.....................g
+....................g.
+kkkkkkkkkkkkkkkkkkkgkk
+kggggggggggggggggggggk
+kGGGGGkkkkkkkkkkGGGGGk
+kGkkkGkawaaOaaakGkkkGk
+kkgggkkaaaaOaaakkgggkk
+kkgggkkaaaaOaaakkgggkk
+kGkkkGkkkkkkkkkkGkkkGk
+kGGGGGGGGGGGGGGGGGGGGk
+kGGGGGkGkGkGkGkGGGGGGk
+kjjjjjjjjjjjjjjjjjjjjk
+kkkkkkkkkkkkkkkkkkkkkk
