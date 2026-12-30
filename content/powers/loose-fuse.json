@@ -1,9 +1,9 @@
 {
   "name": "Loose fuse",
   "voice": "harbormaster",
-  "text": "Dash through your bait to set it off for double damage.",
+  "text": "Dash through your bait to set it off for triple damage.",
   "max": 1,
   "gives": {
-    "fuse": 1
+    "fuse": 2
   }
 }

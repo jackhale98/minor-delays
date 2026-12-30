@@ -900,7 +900,7 @@ Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbt
 | Car layouts | 13 | 13 |
 | Monsters, not counting bosses | 8 | 9 |
 | Weapons | 2 | 4 |
-| Powers, plus combinations | 18 plus 3 | 24 plus 6 |
+| Powers, plus combinations | 17 plus 4 | 24 plus 6 |
 | Bosses | 2 | 3 |
 | Stations with their own arena | 5 | 12 |
 
@@ -910,10 +910,10 @@ Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbt
 | --- | --- |
 | Dash | Express, Fare evasion, and Hot rail if you have Corrode and Live wire |
 | Throw bait | Loose fuse |
-| Stop | Close quarters |
+| Stop | Close quarters, if you have Undertow |
 | Stand still | Standing room only |
 | Press your weapon's button | Free transfer |
-| Pick up a cell you don't need | Spare battery |
+| Pick up a cell | Spare battery |
 | Get hurt | Grudge, Emergency stop |
 
 - Most work with any weapon and turn up from the first night.

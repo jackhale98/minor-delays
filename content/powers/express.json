@@ -1,9 +1,9 @@
 {
   "name": "Express",
   "voice": "sparks",
-  "text": "Dash through 3 growth and your dash is ready again.",
+  "text": "Dash through 2 growth and your dash is ready again.",
   "max": 1,
   "gives": {
-    "dashBack": 3
+    "dashBack": 2
   }
 }

@@ -84,7 +84,7 @@ export const GIFTS = {
 	freeze: 'how long growth stops when you\'re down to your last cell, in seconds',
 	dodge: 'dashing through an attack charges you up',
 	settle: 'how much harder you hit for each second you\'ve stood still',
-	spare: 'a cell you don\'t need readies your other two buttons',
+	spare: 'a cell readies your other two buttons',
 	transfer: 'how much harder the first release after your weapon\'s own button hits'
 } as const;
 export type Gift = keyof typeof GIFTS;

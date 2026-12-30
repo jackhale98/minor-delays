@@ -96,7 +96,7 @@ const DO: { [K in WeaponPart['do']]: (s: Sim, part: Part<K>, release: Release) =
 			const e = nearest(s, from, i ? part.next : part.first, passed);
 			if (!e) break;
 			arc(s, from, e);
-			if (hit(s, e, part.damage * harder, { touch: 'shock', from: { x: from.x, y: from.y } })) e.stun = part.stun;
+			if (hit(s, e, part.damage * harder, { touch: 'shock', from: { x: from.x, y: from.y } })) e.stun = Math.max(e.stun, part.stun);
 			passed.push(e.id);
 			from = e;
 		}

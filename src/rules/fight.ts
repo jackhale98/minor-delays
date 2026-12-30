@@ -129,7 +129,7 @@ function pickUp(s: Sim): void {
 }
 function heals(s: Sim, h: Fight['hearts'][number]): void {
 	h.left = 0;
-	if (s.run.health >= s.run.full && gift(s, 'spare')) Object.assign(s.fight.player, { specialWait: 0, baitWait: 0 });
+	if (gift(s, 'spare')) Object.assign(s.fight.player, { specialWait: 0, baitWait: 0 });
 	s.run.health = Math.min(s.run.full, s.run.health + 1);
 	say(s, { type: 'heal', x: h.x, y: h.y });
 }

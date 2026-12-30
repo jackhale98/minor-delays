@@ -2,7 +2,7 @@ import type { Beyond, FightContent, Gift } from './content.ts';
 import { aloft, gone, guarded } from './habits.ts';
 import { doorways } from './parts/doors.ts';
 import { random } from './random.ts';
-import type { Growth, Happened, Hit, Sim } from './state.ts';
+import type { Fight, Growth, Happened, Hit, Sim } from './state.ts';
 import { flash, parted, shockAt, unseen } from './surroundings.ts';
 
 export const clamp = (v: number, low: number, high: number) => (v < low ? low : v > high ? high : v);
@@ -148,7 +148,9 @@ export function hurt(s: Sim, from: { x: number; y: number }, by: string): void {
 	say(s, { type: 'down', x: p.x, y: p.y });
 }
 
-/** Everything stops where it is, once a fight. */
+/** Whether everything's still stopped. */
+export const frozen = (fight: Fight): boolean => fight.time < (fight.froze ?? 0);
+/** Everything stops where it is, and so does whatever it's already started or thrown. Once a fight. */
 function freeze(s: Sim): void {
 	const { fight } = s, seconds = gift(s, 'freeze');
 	if (!seconds || fight.froze !== undefined) return;

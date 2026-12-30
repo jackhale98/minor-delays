@@ -10,7 +10,7 @@ import { bossIn, isBoss } from '../rules/boss.ts';
 import { pieces, plans } from '../rules/builds.ts';
 import { atPlatform, safe, STEP } from '../rules/fight.ts';
 import { roomFor } from '../rules/home.ts';
-import { clamp, gift, SETTLES } from '../rules/hits.ts';
+import { clamp, frozen, gift, SETTLES } from '../rules/hits.ts';
 import { unseen } from '../rules/surroundings.ts';
 import type { Fight, Growth, Run, Shot, ThingHere } from '../rules/state.ts';
 import { stuck } from '../rules/parts/doors.ts';
@@ -55,6 +55,8 @@ const SPIT = { left: 4, sinks: 5 };
 const GLOW = 0.26;
 /** How far the glow goes round spit, and round her once she's charged. */
 /** The ring at her feet while whatever hurt her is about to be sorry. */
+/** The mark over her head, the way it's drawn in comics. */
+const CROSS = [[0, 2, 3, 1], [2, 0, 1, 3], [5, 2, 3, 1], [5, 0, 1, 3], [0, 5, 3, 1], [2, 5, 1, 3], [5, 5, 3, 1], [5, 5, 1, 3]] as const;
 const SORE = { on: '#ff5a4d', off: '#b3322c' };
 const LAMP = { spit: 11, charged: 26 };
 /** The color a kind of growth glows, and how far. */
@@ -457,13 +459,18 @@ export class Scene {
 		// One that's about to go off again is still there, and dimmer.
 		for (const { trail } of p.again) for (const at of trail) block(g, '#2f6f9f', at.x - 1, at.y - 1, 3, 2);
 		for (const at of p.trail) block(g, !this.calm && Math.random() < 0.3 ? '#ffffff' : p.charge >= 1 ? palette.y! : '#59b8ff', at.x - 1, at.y - 1, 3, 2);
-		// It's red while she's angry, white when her next release is a hard one, and fills again as she stands if that's worth something.
+		// It's red while she's angry, and fills again as she stands if that's worth something.
 		const stood = p.still > 0 && gift({ run, content: this.content }, 'settle') ? Math.min(1, p.still / SETTLES) : 0;
 		if (!fight.over && !safe(fight)) for (let i = 0, n = 16; i < n; i++) {
 			const a = -Math.PI / 2 + i / n * Math.PI * 2, on = i < Math.round((stood || p.charge) * n), sore = p.sore > 0 && (p.sore > 1 || this.#blink(8));
 			g.globalAlpha = on || sore ? 1 : 0.35;
-			block(g, sore ? (on ? SORE.on : SORE.off) : on ? palette[p.primed || stood ? 'w' : p.charge >= 1 ? 'l' : 'y']! : '#04161b', Math.round(p.x + Math.cos(a) * 12), Math.round(p.y + Math.sin(a) * 6), 2, 1);
+			block(g, sore ? (on ? SORE.on : SORE.off) : on ? palette[stood ? 'w' : p.charge >= 1 ? 'l' : 'y']! : '#04161b', Math.round(p.x + Math.cos(a) * 12), Math.round(p.y + Math.sin(a) * 6), 2, 1);
 			g.globalAlpha = 1;
+		}
+		// Something going round it says the next release is a hard one.
+		if (p.primed && !fight.over) for (let i = 0; i < 4; i++) for (const back of [0, 1, 2]) {
+			const a = (this.calm ? 0 : fight.time * 5) + i * Math.PI / 2 - back * 0.22;
+			block(g, back === 0 ? '#ffffff' : palette.T!, Math.round(p.x + Math.cos(a) * 18) - 1, Math.round(p.y + Math.sin(a) * 9), back === 2 ? 1 : 2, back === 2 ? 1 : 2);
 		}
 	}
 
@@ -609,7 +616,7 @@ export class Scene {
 		if (behavior.do === 'lunge' && poised && !edge) { const set = e.timer < 0.3; for (let i = 8; i < 120; i += set ? 5 : 8) block(g, set ? '#ffffff' : palette.P!, e.x + e.ax * i, e.y - 3 + e.ay * i, 2, 2); }
 		const name = this.#growing.frame(e, sheet), s = this.sprites.growth(worn, name, this.#growing.left(e), edge ? 'edge' : this.#effects.flash.has(e.id) ? 'struck' : 'plain'), usual = this.sprites.growth(worn, 'move1').image;
 		// Stopped dead, all at once, and pale with it.
-		const froze = !e.asleep && e.stun > 0 && fight.time < (fight.froze ?? 0);
+		const froze = !e.asleep && e.stun > 0 && frozen(fight);
 		const jitter = this.calm || e.asleep || froze ? 0 : e.stun > 0 ? Math.random() * 2 - 1 : poised ? Math.random() - 0.5 : 0, hop = this.calm || froze || !/move|loot/.test(name) ? 0 : Math.abs(Math.sin(e.phase * 9)) * note(sheet.notes, 'hop', 0), top = y - Math.max(usual.height, s.image.height);
 		if (edge) return this.#put(s, x, y - hop + (rooted ? 2 : 0));
 		if (e.under) return sunk(g, x, y, s.image.height, palette.l!, fight.time, this.calm, () => this.#put(s, x, y + 2));
@@ -670,6 +677,9 @@ export class Scene {
 			block(g, palette.h!, o.x - 1, y - 3, 2, 2);
 		}
 		this.#effects.draw(g);
+		// She's angry, over whatever's standing round her.
+		const { player: p } = fight;
+		if (p.sore > 0 && !fight.over && (p.sore > 1 || this.#blink(8))) for (const [x, y, w, h] of CROSS) block(g, SORE.on, Math.round(p.x) + 4 + x, Math.round(p.y) - 33 + y, w, h);
 	}
 
 	/** The dark, with holes in it wherever there's light. Hers is wider the more charged the lantern is. */

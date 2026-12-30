@@ -1,7 +1,7 @@
 import { turns } from './boss.ts';
 import type { Behavior, FightContent, Found } from './content.ts';
 import { aloft, HABITS, named, overhead, seeks, turn, twistStep } from './habits.ts';
-import { apart, arc, clamp, die, dodged, gift, hit, hurt, say, wake } from './hits.ts';
+import { apart, arc, clamp, die, dodged, frozen, gift, hit, hurt, say, wake } from './hits.ts';
 import { between, hash, pick, random } from './random.ts';
 import { bracing, led, slows, walks } from './parts.ts';
 import { post } from './parts/doors.ts';
@@ -198,6 +198,7 @@ const spit = (s: Sim, e: Growth, angle: number, speed: number) => void s.fight.s
 export function spits(s: Sim, dt: number): void {
 	// A trail only burns spit while you walk, or one step and then standing still would keep you safe for good.
 	const { fight } = s, p = fight.player, walls = fight.things.filter((t) => thing(s, t).stops?.includes('spit')), burns = p.still > 0 ? 0 : s.content.weapons[s.run.weapon]!.moving?.find((part) => part.do === 'trail')?.burns ?? 0;
+	if (frozen(fight)) return;
 	for (const o of fight.spits) {
 		o.x += o.vx * dt;
 		o.y += o.vy * dt;
@@ -348,7 +349,7 @@ function shoved(s: Sim, e: Growth, into: boolean): void {
 }
 function slam(s: Sim, e: Growth): void {
 	hit(s, e, 2 + gift(s, 'slam'), { touch: 'strike' });
-	e.stun = 0.7;
+	e.stun = Math.max(e.stun, 0.7);
 	e.thrown = false;
 	say(s, { type: 'slam', id: e.id, kind: e.kind, x: e.x, y: e.y });
 }
