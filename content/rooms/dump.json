@@ -12,7 +12,7 @@
 	"nests": {"enemy": "junk-nest", "from": [0, 0, 0], "every": 3, "perMinute": 6, "at": [{"x": 121, "y": 110}, {"x": 218, "y": 113}, {"x": 288, "y": 171}]},
 	"does": [
 		{
-			"do": "lobs", "who": "junk-nest", "every": 1.8, "winds": 1.5, "speed": 560, "reach": 14, "sees": 215, "damage": 8, "knocks": 6, "first": 2,
+			"do": "lobs", "who": "junk-nest", "every": 1.8, "winds": 1.5, "speed": 560, "reach": 14, "sees": 190, "damage": 8, "knocks": 6, "first": 2,
 			"tips": {"least": 4, "warns": 2.2}, "sounds": { "warns": "scrap-lifted", "comes": "scrap-thrown", "over": "scrap-lands", "tips": "load-tips" }
 		}
 	],
