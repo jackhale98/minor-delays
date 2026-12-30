@@ -62,6 +62,8 @@ export class Parts {
 	beside(s: Pick<Sim, 'fight'>): number | null { for (const here of this.#going(s)) { const at = this.#of(here).beside?.(here); if (at !== undefined && at !== null) return at; } return null; }
 	shows(s: Sim): Shown | null { for (const here of this.#going(s)) { const on = this.#of(here).shows?.(s, here); if (on) return on; } return null; }
 	looks(s: Pick<Sim, 'fight' | 'content'>, e: Growth): Look | Held | null { for (const here of this.#going(s)) { const how = this.#of(here).looks?.(s, here, e); if (how) return how; } return null; }
+	/** Whether any of them draws on the floor, which is where they say what's about to land. */
+	marks(s: Pick<Sim, 'fight'>): boolean { return this.#going(s).some((here) => !!this.#of(here).floor); }
 	draw(what: 'past' | 'wall' | 'laid' | 'floor' | 'glow', s: Sim): void { for (const here of this.#going(s)) this.#of(here)[what]?.(s, here); }
 	stands(s: Sim): [number, () => void][] { return this.#going(s).flatMap((here) => this.#of(here).stands?.(s, here) ?? []); }
 	reads(s: Sim): number | null { for (const here of this.#going(s)) { const top = this.#of(here).reads?.(s, here); if (top !== undefined && top !== null) return top; } return null; }

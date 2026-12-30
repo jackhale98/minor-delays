@@ -2,6 +2,7 @@ import type { Art } from '../art/check.ts';
 import { atHour, type Frame, type Layer, note, type Palette, type Picture, type Sheet, stack } from '../art/grids.ts';
 import type { Shades } from '../art/places.ts';
 import type { Light, Pose } from './pose.ts';
+import { washer } from './washer.ts';
 
 /** A drawing ready to put on screen. `x` and `y` are where its top left goes, from the spot it stands on. */
 export interface Sprite { image: HTMLCanvasElement; x: number; y: number }
@@ -77,6 +78,11 @@ export class Sprites {
 	}
 	/** Things and tools. The hour only matters to a thing with a view through it. */
 	still(kind: 'things' | 'tools', id: string, frame: string, left = false, look: Look = 'plain', hour = 'day'): Sprite { const sheet = this.art[kind][id]!; return this.#stands(`${kind}/${id}`, sheet, frame, left, look, sheet.notes.out && sheet.notes[hour] ? hour : ''); }
+	/** The pressure washer. */
+	washer(way: 'side' | 'front' | 'back', has: number, turn: 1 | 2, shudders: boolean, left: boolean): Sprite {
+		const sheet = this.art.tools.washer!, level = Math.round(has * 12);
+		return this.#make(`washer/${way}/${level}/${turn}/${shudders}`, () => { const rows = washer(sheet, way, level / 12, turn, shudders); return stack([{ rows, x: -Math.floor(rows[0]!.length / 2), y: -rows.length }], 'k'); }, left, 'plain');
+	}
 	/** Growth, in whatever it's wearing. */
 	growth({ id, sheet }: { id: string; sheet: Sheet }, frame: string, left = false, look: Look = 'plain'): Sprite { return this.#stands(`enemies/${id}`, sheet, frame, left, look); }
 	/** A tool in the case they all lie in, with its lamp on or off. */
@@ -117,6 +123,11 @@ export class Sprites {
 	holds(id: string, pose: Pose): { x: number; y: number } {
 		const sheet = this.art.people[id]!, frame = sheet.frames[this.#frame(id, pose)]!, x = note(frame.notes, 'holds', 0) - note(sheet.notes, 'feet', 0);
 		return { x: pose.left ? -1 - x : x, y: note(frame.notes, 'holds', 0, 1) - frame.rows.length };
+	}
+	/** Where the hand that has someone's tool is, from the spot they stand on. Null when they've put it away. */
+	grip(id: string, pose: Pose): { x: number; y: number } | null {
+		const sheet = this.art.people[id]!, frame = sheet.frames[this.#frame(id, pose)]!, held = frame.notes.weapon, x = Number(held?.[1]) - note(sheet.notes, 'feet', 0);
+		return held ? { x: pose.left ? -1 - x : x, y: Number(held[2]) - frame.rows.length } : null;
 	}
 	/** Where the tip of someone's tool is, from the spot they stand on. Null when their hands are empty. */
 	tip(id: string, weapon: string, pose: Pose): { x: number; y: number } | null {

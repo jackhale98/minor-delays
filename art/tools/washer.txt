@@ -1,0 +1,117 @@
+# A pressure washer that rolls along behind her: a drum of water on a cart. It's been thrown about. It's the yellow of her coat, because
+# growth is a warm color under a steel shell, and an orange one looked like that. Its wheels drive the pump, so moving builds the pressure.
+# The water in the drum says how much there is.
+#
+# side: going right. front: coming toward us. back: going away. The middle of the bottom row is the spot it's at.
+# K is the inside of the drum, and fills up from the bottom.
+# leaks: where water gets out of it when there's as much as it'll hold, a column and a row each.
+# The wheels go round, so they're drawings of their own. big and small: the top left corner of each, on the side.
+# tread: the top left corner of each wheel, seen from the end.
+
+[side]
+leaks 7 1 3 8 18 3
+big 3 8
+small 13 10
+nn...................
+.gg....yy............
+..gg.GGYYGGGGGGGG....
+..gGGggggggggggggGyY.
+..gGgKKKKKKKKKKKKgGY.
+..gGKKKKKKKKKKKKKKGY.
+..gGKKKKKKKKKKKKKKGY.
+..gGKKKKKKKKKKKKKKGY.
+..gGGKKKKKKKKKKKKGGY.
+..yyGGGGGGGGGGGGGyyY.
+.yyyyyyyyyyyyyyyyyyY.
+.yYYyyyyyyyYyyyyyyyYy
+.YYYYYYYYYYYYYYYYYYY.
+.....................
+.....................
+
+[front]
+leaks 8 1 2 9 13 9
+tread 0 8 13 8
+................
+.......yy.......
+....GGGYYGGG....
+...GgggggggggG..
+..GgKKKKKKKKgG..
+..GKKKKKKKKKKG..
+..GKKKKKKKKKKG..
+..GKKKKKKKKKKG..
+..GGKKKKKKKKGG..
+..yGGGGGGGGGGy..
+..yyyyyyYyyyyy..
+..yYyyyYYyyYyy..
+..YYYYyyYYYYYY..
+...kYYYYYYYYk...
+....kkkkkkkk....
+
+[back]
+leaks 8 2 2 9 13 9
+tread 0 8 13 8
+...nnnnnnnnnn...
+...g........g...
+...g.GGYYGG.g...
+...gGggggggGg...
+...gKKKKKKKKg...
+...gKKKKKKKKg...
+...gKKKKKKKKg...
+...gKKKKKKKKg...
+...gGKKKKKKGg...
+..yGGGGGGGGGGy..
+..yyyyyyyyyyyy..
+..yykkkkkkkkyy..
+..YYkYkYkYkkYY..
+...kkkkkkkkkk...
+....kkkkkkkk....
+
+[big1]
+.kkkkk.
+kSSSSSk
+kSgkgSk
+kSkgkSk
+kSgkgSk
+kSSSSSk
+.kkkkk.
+
+[big2]
+.kkkkk.
+kSSSSSk
+kSkgkSk
+kSgggSk
+kSkgkSk
+kSSSSSk
+.kkkkk.
+
+[small1]
+.kkk.
+kSgSk
+kgkgk
+kSgSk
+.kkk.
+
+[small2]
+.kkk.
+kgSgk
+kSkSk
+kgSgk
+.kkk.
+
+[tread1]
+kSk
+kkk
+kSk
+kSk
+kkk
+kSk
+kSk
+
+[tread2]
+kSk
+kSk
+kkk
+kSk
+kSk
+kkk
+kSk

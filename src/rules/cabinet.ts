@@ -2,7 +2,7 @@ import type { FightContent } from './content.ts';
 import { flows } from './parts/pipes.ts';
 import type { Run, Sim } from './state.ts';
 
-// Weapons that are found and not bought. Each is in a cabinet somewhere off its station. She has one pair of hands, so hers goes in there
+// Weapons that are found and not bought. Each is kept somewhere off its station, and wherever that is, it's the cabinet here. She has one pair of hands, so hers goes in there
 // for as long as she's down there. Whichever she comes home with, the other's on the rack.
 
 /** What's in the cabinet at the station she's at: the weapon that's found there, or what she hung up when she took it. */

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { checkBeyond } from '../../src/content/beyond.ts';
 import { fightContent, lines } from '../../src/content/index.ts';
+import { load } from '../../src/play/save.ts';
 import { goIn } from '../../src/rules/beyond.ts';
 import { hung } from '../../src/rules/cabinet.ts';
 import { pressure } from '../../src/rules/hose.ts';
@@ -56,6 +57,18 @@ describe('a weapon in a cabinet', () => {
 		const now = { kind: 'day', lines: LINES, lit: [AT], owns: [FOUND] };
 		expect(Shift.wake(fightContent, camp, now)!.run).toMatchObject({ weapon: FOUND, beyond: { hung: RIVET } });
 		for (const bad of [7, 'a spoon', FOUND]) expect(Shift.wake(fightContent, { ...camp, hung: bad }, now)!.run.beyond!.hung).toBeUndefined();
+	});
+	test('a save from when the pressure washer was the fire hose opens with all of it', () => {
+		// What was written then, word for word. It's still what they're called in there.
+		const OLD = 'fire-hose', owns = [OLD, 'quick-coupler', 'brass-nozzle', 'booster-pump'], save = load({ getItem: () => JSON.stringify({ version: 2, lit: [AT], weapon: OLD, owns, purse: { cents: 300 } }) });
+		expect([save.weapon, save.owns]).toEqual([OLD, owns]);
+		expect(fightContent.weapons[save.weapon]!.name).toBe('Pressure washer');
+		for (const id of owns.slice(1)) expect(fightContent.upgrades[id]!.weapon).toBe(OLD);
+		const s = atIt(there());
+		s.swap();
+		const camp = JSON.parse(JSON.stringify(s.camp())), now = { kind: 'day', lines: LINES, lit: [AT], owns: save.owns! };
+		expect(Shift.wake(fightContent, { ...camp, weapon: OLD, hung: RIVET }, now)!.run).toMatchObject({ weapon: OLD, owns, beyond: { hung: RIVET } });
+		expect(Shift.wake(fightContent, { ...camp, weapon: RIVET, hung: OLD }, now)!.run).toMatchObject({ weapon: RIVET, owns, beyond: { hung: OLD } });
 	});
 	test('the check wants somewhere she can get to it', () => {
 		const c = structuredClone(fightContent), stops = [...lines.values()].flatMap((l) => l.line.stations.map((o) => o.id)), room = c.rooms[ROOM]!;

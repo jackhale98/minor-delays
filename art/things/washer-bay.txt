@@ -1,0 +1,109 @@
+# Where the station keeps its pressure washer: a bay in the wall with a sign over it and a lamp on top, and stripes on the floor to say
+# keep it clear. The washer in it is the one from art/tools/washer.txt.
+# bare: with the washer out of it. Whatever she's left instead goes on the two pegs.
+# foot: rows below the spot it stands on. rise: it has no shadow. light: how far its lamp shines, how high up it is and its color.
+# arms: where the bottom of what's on the pegs goes, from the middle and up from the bottom row.
+
+foot 0
+rise 0
+bright 1
+light 36 45 a
+arms 0 13
+
+[whole]
+................kkkkkk................
+...............kaawwaak...............
+...............kaaaaaak...............
+...............kkkkkkkk...............
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.
+kyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyk
+kyykkkykkyykkkykkkykkkykykykkyykkkyyyk
+kyykykykykykyyykyyykyyykykykykykyyyyyk
+kyykkkykkyykkyykkkykkkykykykkyykkyyyyk
+kyykyyykykykyyyyykyyykykykykykykyyyyyk
+kyykyyykykykkkykkkykkkykkkykykykkkyyyk
+kyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyk
+kyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyk
+kyyyyykyyykyykyykkkykykykkkykkyyyyyyyk
+kyyyyykykykykykykyyykykykyyykykyyyyyyk
+kyyyyykykykykkkykkkykkkykkyykkyyyyyyyk
+kyyyyykykykykykyyykykykykyyykykyyyyyyk
+kyyyyyykykyykykykkkykykykkkykykyyyyyyk
+kyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyk
+kYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kgGkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkgGk
+kgGkKKKKKKKKkkkkkkKKKKKKKKKkkkkKKKkgGk
+kgGkKKKKjKKkwwsssskKKKKKKKkyyYYkKKkgGk
+kgGkKKKKKKkwskkkksSkKKKjKKkkYYkkKjkgGk
+kgGkKKKKKKkwkjggKkSkKKKjKKKkyYkKKjkgGk
+kgGkKKKKKKkwkjkkKkSkKKKjKKKkyYkKKjkgGk
+kgGkKKKKKKkskkkkksSkKKKjKKKkwykKKjkgGk
+kgGkjjjjjkkkssSSSSkjjjjjjjjjkkjjjjkgGk
+kgGkKKKKknnkkkkkkkKKKKKjKKKKKKKKKjkgGk
+kgGkKKKKjkggkKkkyykkkkkkkkKKjKKKKKkgGk
+kgGkKKKKjKkggkGGYYGGGGGGGGkkkKKKKKkgGk
+kgGkKKKKjKkgGGggggggggggggGyYkKKKKkgGk
+kgGkKKKKjKkgGgqqqqqqqqqqqqgGYkKKKKkgGk
+kgGkjjjjjjkgGTTTTTTTTTTTTTTGYkjjjjkgGk
+kgGkKKKKjKkgGtTttttttttttttGYkKKKKkgGk
+kgGkKKKKKKkgGtTttttttttttttGYkKKKjkgGk
+kgGkKKKKKKkgGkkkkkttttttttGGYkKKKjkgGk
+kgGkKKKKKKkykSSSSSkGGGGGGGyyYkKKKjkgGk
+kgGkKKKKKkyykSgkgSkyyyykkkyyYkKKKjkgGk
+kgGkjjjjjkyYkSkgkSkyYykSgSkyYykjjjkgGk
+kgGkKKKKKkYYkSgkgSkYYYkgkgkYYkKKKjkgGk
+kgGkqqqqqqkkkSSSSSkkkkkSgSkkkqqqqqkgGk
+kgGkqqqqqqqqkkkkkkkqqqkkkkkqqqqqqqkgGk
+kgGkqqqqqqqqqkkkkkqqqqqkkkqqqqqqqqkgGk
+kgGkkkyyykkkyyykkkyyykkkyyykkkyyykkgGk
+kkkkkyyykkkyyykkkyyykkkyyykkkyyykkkkkk
+
+[bare]
+................kkkkkk................
+...............kaawwaak...............
+...............kaaaaaak...............
+...............kkkkkkkk...............
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.
+kyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyk
+kyykkkykkyykkkykkkykkkykykykkyykkkyyyk
+kyykykykykykyyykyyykyyykykykykykyyyyyk
+kyykkkykkyykkyykkkykkkykykykkyykkyyyyk
+kyykyyykykykyyyyykyyykykykykykykyyyyyk
+kyykyyykykykkkykkkykkkykkkykykykkkyyyk
+kyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyk
+kyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyk
+kyyyyykyyykyykyykkkykykykkkykkyyyyyyyk
+kyyyyykykykykykykyyykykykyyykykyyyyyyk
+kyyyyykykykykkkykkkykkkykkyykkyyyyyyyk
+kyyyyykykykykykyyykykykykyyykykyyyyyyk
+kyyyyyykykyykykykkkykykykkkykykyyyyyyk
+kyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyk
+kYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kgGkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkgGk
+kgGkKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKkgGk
+kgGkKKKKjKKKKKKKKKjKKKKKKKKKjKKKKKkgGk
+kgGkKKKKKKKKKjKKKKKKKKKjKKKKKKKKKjkgGk
+kgGkKKKKKKKKKjKKKKKKKKKjKKKKKKKKKjkgGk
+kgGkKKKKKKKKKjKKKKKKKKKjKKKKKKKKKjkgGk
+kgGkKKKKKKKKKjKKKKKKKKKjKKKKKKKKKjkgGk
+kgGkjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjkgGk
+kgGkKKKKKKKKKjKKKKKKKKKjKKKKKKKKKjkgGk
+kgGkKKKKjKKKKKKKKKjKKKKKKKKKjKKKKKkgGk
+kgGkKKKKjKKKKKKKKKjKKKKKKKKKjKKKKKkgGk
+kgGkKKKKjKKKKKKKKKjKKKKKKKKKjKKKKKkgGk
+kgGkKKKKjKKKkkkkKKjKKKKKkkkkjKKKKKkgGk
+kgGkjjjjjjjjkggkjjjjjjjjkggkjjjjjjkgGk
+kgGkKKKKjKKKkGGkKKjKKKKKkGGkjKKKKKkgGk
+kgGkKKKKKKKKkkkkKKKKKKKjkkkkKKKKKjkgGk
+kgGkKKKKKKKKKjKKKKKKKKKjKKKKKKKKKjkgGk
+kgGkKKKKKKKKKjKKKKKKKKKjKKKKKKKKKjkgGk
+kgGkKKKKKKKKKjKKKKKKKKKjKKKKKKKKKjkgGk
+kgGkjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjkgGk
+kgGkKKKKKKKKKjKKKKKKKKKjKKKKKKKKKjkgGk
+kgGkqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkgGk
+kgGkqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkgGk
+kgGkqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkgGk
+kgGkkkyyykkkyyykkkyyykkkyyykkkyyykkgGk
+kkkkkyyykkkyyykkkyyykkkyyykkkyyykkkkkk
