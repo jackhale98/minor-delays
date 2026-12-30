@@ -90,7 +90,7 @@ const breaking = parts<Breaking>({
 	splinter: { damage: more, reach: more },
 	'drop-wire': { lasts: more, swing: amount, damage: more },
 	spill: { leaves: word, size: more, shorts: maybe(more), fish: maybe(whole) },
-	floods: { leaves: word, size: more, many: whole, reach: more, damage: more, stun: more, shorts: maybe(more), fish: maybe(whole) },
+	gushes: { leaves: word, size: more, many: whole, reach: more, damage: more, stun: more, shorts: maybe(more), fish: maybe(whole) },
 	draws: { lasts: more, reach: more, health: amount, speed: more },
 	'lets-out': { enemy: maybe(word) },
 	heals: {},
@@ -283,7 +283,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		for (const b of t.breaks ?? []) if ('leaves' in b) { known(c.things, b.leaves, `things/${id}`, 'thing'); if (b.do === 'scatter' && c.things[b.leaves] && !c.things[b.leaves]!.rolls) say(`things/${id}: it scatters ${b.leaves}, and that doesn't roll.`); }
 		for (const id2 of Object.values(t.sounds ?? {})) known(c.sounds, id2, `things/${id}`, 'sound');
 		if (t.glass && t.health === undefined) say(`things/${id}: it's glass, and nothing can break it.`);
-		for (const b of t.breaks ?? []) if ((b.do === 'spill' || b.do === 'floods') && b.shorts && !c.things[b.leaves]?.wet) say(`things/${id}: it shorts out in ${b.leaves}, and that isn't water.`);
+		for (const b of t.breaks ?? []) if ((b.do === 'spill' || b.do === 'gushes') && b.shorts && !c.things[b.leaves]?.wet) say(`things/${id}: it shorts out in ${b.leaves}, and that isn't water.`);
 		if (t.breaks && t.health === undefined) say(`things/${id}: it says what happens when it breaks, but nothing can break it.`);
 	}
 	for (const [id, f] of Object.entries(c.finds)) {

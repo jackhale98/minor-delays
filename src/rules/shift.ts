@@ -17,7 +17,7 @@ import { atRamp } from './parts/loops.ts';
 import { inReach, throwOver } from './parts/switches.ts';
 import { between, pick, random, settled } from './random.ts';
 import { real } from './shop.ts';
-import { keepOut, place, WALL } from './surroundings.ts';
+import { keepOut, place, stillBroken, WALL } from './surroundings.ts';
 import type { Camp, Fight, From, Input, Log, Player, Run, Sim, Track } from './state.ts';
 import { ahead, lay, minutesFrom, platformOf, type Rails, rideable, stand, trackOf } from './track.ts';
 
@@ -150,12 +150,13 @@ export class Shift {
 
 	/** What she can do from where she's standing. In the dark that's only the switch, and not until the nests have gone. */
 	get near(): Use | null {
-		const { fight } = this.run, takes = fight && this.run.phase === 'fight' ? lockable(this.#sim) : null;
-		if (takes) return { does: 'lock', x: takes.x, y: takes.y, reach: 0 };
+		const { fight } = this.run, takes = fight && this.run.phase === 'fight' ? lockable(this.#sim) : null, lock: Use | null = takes && { does: 'lock', x: takes.x, y: takes.y, reach: 0 };
+		// The end of a car can be locked from so far off that anything else she's right beside comes first.
+		if (takes && takes.key.on !== 'end') return lock;
 		const lever = fight && this.run.phase === 'fight' ? inReach({ fight }) : undefined;
 		if (lever) return { does: 'throw', x: lever.part.at, y: fight!.top, reach: 0 };
-		if (fight?.kind === 'beyond') return this.#nearBeyond;
-		if (!fight || !(atPlatform(fight) || (fight.kind === 'station' && !overrun(fight))) || fight.over || fight.raising || this.run.phase !== 'fight') return null;
+		if (fight?.kind === 'beyond') return this.#nearBeyond ?? lock;
+		if (!fight || !(atPlatform(fight) || (fight.kind === 'station' && !overrun(fight))) || fight.over || fight.raising || this.run.phase !== 'fight') return lock;
 		// Whatever else is there can wait until it's open.
 		const shut = gate(this.#sim);
 		if (shut) return shut;
@@ -614,7 +615,7 @@ export class Shift {
 		const { run } = this;
 		run.train = null;
 		run.phase = 'fight';
-		const s = enter(this.content, run, this.#room('stop', this.here), this.here), { fight } = s, keep = this.#keep, to = (does: Use['does']) => this.content.rooms[fight.room]!.uses?.find((u) => u.does === does), [down, spare, lies] = [to('down'), to('take'), to('tool')], tool = this.#tool;
+		const was = from && run.fight, s = enter(this.content, run, this.#room('stop', this.here), this.here), { fight } = s, keep = this.#keep, to = (does: Use['does']) => this.content.rooms[fight.room]!.uses?.find((u) => u.does === does), [down, spare, lies] = [to('down'), to('take'), to('tool')], tool = this.#tool;
 		if (this.#below) {
 			fight.things = fight.things.filter((t) => t.kind !== this.#track.places[this.here]!.madeOf.page);
 			this.#door(s, down!);
@@ -622,6 +623,7 @@ export class Shift {
 			if (keep && spare) place(s, this.content.keeps[keep]!.thing!, spare.x, spare.y);
 			if (tool && lies) place(s, this.content.tools[tool]!.thing!, lies.x, lies.y);
 		}
+		if (was) stillBroken(s, was.things);
 		Object.assign(fight.player, from ? { x: clamp(from.x, WALL, fight.width - WALL), y: clamp(from.y, fight.top, fight.bottom), face: from.face } : this.content.rooms[fight.room]!.start);
 		keepOut(s, fight.player, 4);
 		fight.hearts = hearts;

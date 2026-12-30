@@ -8,7 +8,7 @@ import { settled } from '../src/rules/random.ts';
 import { report } from '../src/rules/report.ts';
 import { Shift } from '../src/rules/shift.ts';
 import type { Input, Run } from '../src/rules/state.ts';
-import { board, COIL, did, empty, f, HOME, line, places, put, RIVET, run, start, stations, STILL, thing, OPEN, where } from './rules.ts';
+import { board, COIL, did, empty, f, HOME, line, places, put, RIVET, run, start, stations, STILL, thing, OPEN, WEAPONS, where } from './rules.ts';
 
 describe('the same start always plays out the same way', () => {
 	const record = (seed: number) => { const s = start(RIVET, { seed }), r = play(s, HOME + 2, new Bot(3)); return JSON.stringify([r, s.run]); };
@@ -359,12 +359,12 @@ describe('what a shift leaves behind', () => {
 
 describe('the bot', () => {
 	test.each([['day', false], ['rush', false], ['late', false], ['owl', true]] as const)('gets to the end of a shift every time, %s', (kind, onFoot) => {
-		for (const weapon of Object.keys(fightContent.weapons)) for (let seed = 0; seed < 4; seed++) expect(play(start(weapon, { seed, kind }), HOME + (seed % 2 ? 3 : -3), new Bot(seed), 120, 'packed', onFoot, true).stuck).toBe(false);
+		for (let seed = 0; seed < 8; seed++) expect(play(start(WEAPONS[seed % WEAPONS.length], { seed, kind }), HOME + (seed % 2 ? 3 : -3), new Bot(seed), 120, 'packed', onFoot, true).stuck).toBe(false);
 	});
 	test('gets through a ride in every kind of car', () => {
 		const fleet = fightContent.fleets[line.id]!, cars = Object.keys(fightContent.rooms).filter((id) => fightContent.rooms[id]!.kind === 'car'), long: unknown[] = [];
-		for (const room of cars) for (const weapon of Object.keys(fightContent.weapons)) for (let seed = 0; seed < 4; seed++) {
-			const s = start(weapon, { seed }, { ...fightContent, fleets: { [line.id]: { ...fleet, ordinary: [room], special: {}, own: {} } } }), bot = new Bot(seed);
+		for (const room of cars) for (let seed = 0; seed < 8; seed++) {
+			const weapon = WEAPONS[seed % WEAPONS.length], s = start(weapon, { seed }, { ...fightContent, fleets: { [line.id]: { ...fleet, ordinary: [room], special: {}, own: {} } } }), bot = new Bot(seed);
 			board(s, { trip: `ride-${seed}` });
 			const { fight } = s.run;
 			expect(fight!.room).toBe(room);

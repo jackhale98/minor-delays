@@ -6,13 +6,13 @@
 		{ "do": "dribble", "damage": 1, "range": 55, "every": 0.45 }
 	],
 	"stop": [
-		{ "do": "jet", "damage": 1.5, "range": 130, "lasts": 1.5, "force": 130, "slams": 4, "soaks": 5 }
+		{ "do": "jet", "damage": 1.1, "range": 112, "lasts": 1.5, "force": 115, "slams": 3, "soaks": 5 }
 	],
 	"special": {
 		"name": "Burst",
 		"wait": 8,
 		"parts": [
-			{ "do": "burst", "damage": 3, "reach": 62, "force": 300, "slams": 4, "soaks": 5 }
+			{ "do": "burst", "damage": 3, "reach": 62, "force": 300, "slams": 3, "soaks": 5 }
 		]
 	}
 }

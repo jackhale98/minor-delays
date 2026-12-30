@@ -111,7 +111,7 @@
 	.doors.held::after{content:"";position:absolute;left:6px;bottom:0;width:10px;height:14px;background:var(--coral)}
 	@keyframes lamp{from{border-top-color:#8a5a1a}}
 	@keyframes waits{from{background:#8a5a1a}}
-	/* App.svelte keeps you clear of these, so change BUTTONS there if they reach farther in. */
+	/* App.svelte keeps you clear of these, so change BUTTONS and STACK there if they reach farther. */
 	.pads{position:absolute;right:1.1em;bottom:1em;width:12.2em;height:10.4em}
 	.pad{position:absolute;border-radius:50%;background:#0d3540c4;border:3px solid #4d7f86;display:grid;place-items:center;overflow:hidden;font-weight:700;line-height:1;touch-action:none}
 	.pad i{position:absolute;inset:auto 0 0;background:#04161bb8}

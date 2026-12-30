@@ -13,12 +13,12 @@ type At = { x: number; y: number };
 
 /** Seconds between one time it hurts and the next, and how long it's held before the first, once she's stopped. */
 const EVERY = 0.25;
-/** How far to each side of the middle it reaches, and how fast it swings round from one to the next, in turns of a circle's radius a second. */
+/** How far to each side of the middle it reaches, and how fast it swings round from one to the next, in radians a second. */
 const JET = { wide: 6, swings: 9 };
 /** The size of growth it moves as fast as it can. Anything bigger goes slower. How quickly it gets up to that. */
 const PUSH = { size: 5, grips: 14 };
-/** How much harder it hits growth that won't budge, which gets all of it. */
-const STANDS = 1.6;
+/** Growth that won't budge gets all of it, and the bigger it is the more there is to hit. One this size is hurt twice as much. */
+const STANDS = 21;
 /** How long before it can be hurt again by what it's sent into. */
 export const BRUISED = 0.8;
 /** How much more shocks hurt whatever's soaked. */
@@ -71,6 +71,8 @@ function aims(s: Sim, range: number): Growth | null {
 export function sprays(s: Sim, part: Jet, dt: number): boolean {
 	const { fight } = s, p = fight.player;
 	if (running(fight)) { const of = part.lasts * (1 + gift(s, 'pours')); p.jet = { harder: 1, angle: p.face > 0 ? 0 : Math.PI, next: 0, ...p.jet, left: of, of }; }
+	// Whatever charges her while she's standing there goes straight into it.
+	if (p.charge > 0) { pumps(s, part, p.charge, 1); p.charge = 0; }
 	const { jet } = p;
 	if (!jet || jet.left <= 0) return false;
 	const e = aims(s, part.range), grows = e ? undefined : fight.things.filter((t) => thing(s, t).grows && apart(t, p) < part.range).sort((a, b) => apart(a, p) - apart(b, p))[0], at = e ?? grows;
@@ -86,7 +88,7 @@ export function sprays(s: Sim, part: Jet, dt: number): boolean {
 	if (hurts) jet.next += EVERY;
 	for (const o of [...fight.growth]) {
 		if (o.health <= 0 || aloft(s, o) || (o.x - p.x) * way.x + (o.y - p.y) * way.y < 0 || nearLine(o, line) >= s.content.enemies[o.kind]!.size + JET.wide) continue;
-		if (hurts && !hit(s, o, part.damage * jet.harder * (s.content.enemies[o.kind]!.rooted ? STANDS : 1), { touch: 'strike', from: { x: p.x, y: p.y } })) continue;
+		if (hurts && !hit(s, o, part.damage * jet.harder * (s.content.enemies[o.kind]!.rooted ? 1 + s.content.enemies[o.kind]!.size / STANDS : 1), { touch: 'strike', from: { x: p.x, y: p.y } })) continue;
 		if (o.health > 0 && !o.asleep) shove(s, o, way, part, Math.min(1, PUSH.grips * dt), much);
 	}
 	for (const o of fight.spits) if (nearLine(o, line) < JET.wide) o.left = 0;

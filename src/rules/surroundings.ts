@@ -108,7 +108,7 @@ const SCATTERS = 4;
 const THROUGH = 9;
 /** How she knows something's been broken for good. */
 const broke = (room: string, { kind }: { kind: string }): string => `broke ${room} ${kind}`;
-type Pours = Extract<Breaking, { do: 'spill' | 'floods' }>;
+type Pours = Extract<Breaking, { do: 'spill' | 'gushes' }>;
 /** Where the water that was in something ends up. Side by side, they overlap enough to be one. */
 const lands = ({ fight }: Sim, b: Pours, t: At): At[] => (b.do === 'spill' ? [{ x: t.x, y: t.y }] : Array.from({ length: b.many }, (_, i) => ({ x: clamp(t.x + (i - (b.many - 1) / 2) * b.size * 1.2, WALL, fight.width - WALL), y: (fight.top + fight.bottom) / 2 })));
 /** The fish go in the middle one, and so does whatever's still plugged in. */
@@ -121,15 +121,15 @@ function pour(s: Sim, b: Pours, t: At, plugged = true): void {
 		if (shorts && plugged) say(s, { type: 'shorts', x, y, size: b.size });
 	}
 }
-/** When she comes back, it's still broken, and there's only an ordinary puddle where the water went. */
-export function stillBroken(s: Sim): void {
-	const { fight, run } = s, gone = fight.things.filter((t) => thing(s, t).stays && run.beyond?.taken.includes(broke(fight.room, t)));
+/** Glass she's broken is still broken, and there's only an ordinary puddle where the water went. That's what stays that way in a room she's come back to, or whatever wasn't in one piece on the platform before the lights came on. */
+export function stillBroken(s: Sim, before?: readonly ThingHere[]): void {
+	const { fight, run } = s, gone = fight.things.filter((t) => before ? thing(s, t).glass && !before.some((o) => o.kind === t.kind && o.x === t.x && o.y === t.y) : thing(s, t).stays && run.beyond?.taken.includes(broke(fight.room, t)));
 	fight.things = fight.things.filter((t) => !gone.includes(t));
-	for (const t of gone) for (const b of thing(s, t).breaks ?? []) if (b.do === 'spill' || b.do === 'floods') pour(s, b, t, false);
+	for (const t of gone) for (const b of thing(s, t).breaks ?? []) if (b.do === 'spill' || b.do === 'gushes') pour(s, b, t, false);
 }
-function floods(s: Sim, b: Extract<Breaking, { do: 'floods' }>, t: ThingHere): void {
+function gushes(s: Sim, b: Extract<Breaking, { do: 'gushes' }>, t: ThingHere): void {
 	const { fight } = s;
-	say(s, { type: 'floods', x: t.x, y: t.y, toY: (fight.top + fight.bottom) / 2, size: b.reach });
+	say(s, { type: 'gushes', x: t.x, y: t.y, toY: (fight.top + fight.bottom) / 2, size: b.reach });
 	for (const e of [...fight.growth]) {
 		const off = e.x - t.x;
 		if (e.health <= 0 || aloft(s, e) || Math.abs(off) > b.reach) continue;
@@ -151,7 +151,7 @@ export function strikeThing(s: Sim, t: ThingHere, touch: Touch | 'both', damage:
 	for (const b of thing(s, t).breaks ?? []) {
 		if (b.do === 'splinter') { for (const e of [...s.fight.growth]) if (apart(e, t) < b.reach + s.content.enemies[e.kind]!.size) hit(s, e, b.damage, { place: true }); }
 		else if (b.do === 'spill') pour(s, b, t);
-		else if (b.do === 'floods') floods(s, b, t);
+		else if (b.do === 'gushes') gushes(s, b, t);
 		else if (b.do === 'draws') s.fight.lure = { x: t.x, y: t.y + BY, left: b.lasts, reach: b.reach, health: b.health, speed: b.speed };
 		else if (b.do === 'lets-out') letOut(s, t, b.enemy);
 		else if (b.do === 'heals') s.fight.hearts.push({ x: t.x, y: t.y + BY, left: 9 });

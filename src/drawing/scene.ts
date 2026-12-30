@@ -42,7 +42,7 @@ import { CLIMB, climbing, leftward, shines } from './stairs.ts';
 import { Tanks } from './tanks.ts';
 import { HEAD, Street } from './street.ts';
 import { type TrainId, Trains } from './trains.ts';
-import { camera, fit, ROOM, tilt, type View } from './view.ts';
+import { camera, type Clear, fit, ROOM, tilt, type View } from './view.ts';
 
 /** A train at the platform: how far along it is, in game pixels from where it stops, whether its doors are open, and how far, from 0 to 1. */
 export interface TrainHere { x: number; open: boolean; doors: number; who: TrainId }
@@ -88,7 +88,7 @@ export class Scene {
 	readonly #waters = new Map<string, HTMLCanvasElement>();
 	#pool = (([canvas, g]) => ({ canvas, g }))(blank(1, 1));
 	#shade = blank(1, 1);
-	#clear = { left: 0, right: 0, top: 0, buttons: 0 };
+	#clear = { left: 0, right: 0, top: 0, buttons: 0, stack: { wide: 0, high: 0 } };
 	#fight: Fight | null = null;
 	#room: Painted | null = null;
 	/** What goes by the windows, and how much of the usual dark there is inside. */
@@ -149,13 +149,13 @@ export class Scene {
 	#does(): Parts { return new Parts({ g: this.#g, art: this.art, sprites: this.sprites, calm: this.calm, once: this.#once, hour: () => this.#sky, behind: ({ run, fight }, at, image) => this.#behind(run, fight, at, { image, x: -image.width / 2, y: -image.height }, image.width / 2) }); }
 	#habits(): Monsters { return new Monsters(this.#g, this.sprites, this.#wardrobe, this.content, this.art.palette, this.calm, (e) => this.#worn(e)); }
 
-	/** The size of the screen in its own pixels, how much of each side a notch covers, and how much the buttons at the right do. */
-	resize(width: number, height: number, clear = { left: 0, right: 0, top: 0, buttons: 0 }): View {
+	/** The size of the screen in its own pixels, and what's over the edges of it. */
+	resize(width: number, height: number, clear: Clear = { left: 0, right: 0, top: 0, buttons: 0 }): View {
 		const v = this.view = fit(width, height), up = (n: number) => Math.ceil(n / v.scale);
 		Object.assign(this.canvas, { width: v.columns, height: v.rows });
 		this.#g.imageSmoothingEnabled = false;
 		this.#shade = blank(v.columns, v.rows);
-		this.#clear = { left: up(clear.left), right: up(clear.right), top: up(clear.top), buttons: up(clear.buttons) };
+		this.#clear = { left: up(clear.left), right: up(clear.right), top: up(clear.top), buttons: up(clear.buttons), stack: { wide: up(clear.stack?.wide ?? 0), high: up(clear.stack?.high ?? 0) } };
 		return v;
 	}
 
@@ -545,10 +545,10 @@ export class Scene {
 		this.#put(this.sprites.still('things', tool, 'whole', how.left), x, y + 1 - note(notes, 'foot', 0));
 		this.#you(run, fight);
 	}
-	/** Which side a pair of doors is off, or null if she can see any more of them than a sliver. The buttons are all lower down. */
-	hides(x: number): 'left' | 'right' | null {
-		const { left, right } = this.#clear, at = x - this.#camera, half = 20, sliver = 6;
-		return at + half < left + sliver ? 'left' : at - half > this.view.columns - right - sliver ? 'right' : null;
+	/** Which side a pair of doors is off, or null if she can see any more of them than a sliver. The buttons are all lower down, unless `y` says how far down the room the doors are. */
+	hides(x: number, y = -Infinity): 'left' | 'right' | null {
+		const { left, right, stack } = this.#clear, { columns, rows, drop } = this.view, at = x - this.#camera, half = 20, sliver = 6;
+		return at + half < left + sliver ? 'left' : at - half > columns - right - sliver || (at > columns - right - stack.wide && y + drop > rows - stack.high) ? 'right' : null;
 	}
 	/** How far across the screen she is, from 0 to 1. */
 	get across(): number { return this.#fight ? (this.#fight.player.x - this.#camera) / this.view.columns : 0.5; }

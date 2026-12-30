@@ -3,7 +3,7 @@ import { checkFight } from '../src/content/fight.ts';
 import { fightContent, REAL } from '../src/content/index.ts';
 import { report } from '../src/rules/report.ts';
 import { pieces, stands } from '../src/rules/builds.ts';
-import { did, f, run, start, STILL, OPEN } from './rules.ts';
+import { COIL, did, f, run, start, STILL, OPEN } from './rules.ts';
 
 const [ID, HOME] = Object.entries(fightContent.rooms).find(([, r]) => r.kind === 'home')!;
 /** Every piece of it there is, and what she can use with some of them up. */
@@ -116,7 +116,7 @@ describe('home', () => {
 		expect(s.run).toMatchObject({ phase: 'choose', paid: 2 });
 	});
 	test('a weapon can only be changed there', () => {
-		const other = Object.keys(fightContent.weapons)[1]!, s = home(), dark = start();
+		const other = COIL!, s = home(), dark = start();
 		s.getReady({ weapon: other }); dark.getReady({ weapon: other });
 		expect(s.run.weapon).toBe(other);
 		expect(dark.run.weapon).not.toBe(other);

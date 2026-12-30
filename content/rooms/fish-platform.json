@@ -1,0 +1,20 @@
+{
+  "kind": "station",
+  "at": "place-aqucl",
+  "width": 560,
+  "top": 66,
+  "bottom": 174,
+  "dark": 0.5,
+  "nests": { "enemy": "nest", "from": [0, 0, 0, 5, 11], "perMinute": 4, "at": [{ "x": 258, "y": 94 }, { "x": 388, "y": 150 }, { "x": 476, "y": 94 }, { "x": 516, "y": 152 }, { "x": 296, "y": 160 }] },
+  "joins": [{ "enemy": "eel", "share": 0.4 }],
+  "things": [
+    { "thing": "column", "x": 150, "y": 116 },
+    { "thing": "column", "x": 280, "y": 116 },
+    { "thing": "column", "x": 410, "y": 116 },
+    { "thing": "bench", "x": 96, "y": 124 },
+    { "thing": "fish-tank", "x": 215, "y": 112 },
+    { "thing": "fish-tank", "x": 345, "y": 134 },
+    { "role": "low-spot", "x": 215, "y": 150, "size": 26 },
+    { "role": "low-spot", "x": 345, "y": 92, "size": 26 }
+  ]
+}

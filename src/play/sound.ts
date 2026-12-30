@@ -149,7 +149,7 @@ export class Sounds {
 		dribble: () => this.#splash(2600, 700, 0.09, 0.09),
 		// Something still plugged in, under water: it fizzes faster and faster.
 		shorts: () => { for (let i = 0; i < 9; i++) { const at = 1.1 * (1 - (1 - i / 9) ** 1.6); this.#tone(1700 + Math.random() * 1500, 240, 0.06, 'sawtooth', 0.026 + i * 0.003, at); } this.#tone(118, 124, 1.1, 'square', 0.022); },
-		floods: () => { this.#splash(2400, 180, 1.1, 0.5); this.#splash(6000, 700, 0.4, 0.3, 0.05); },
+		gushes: () => { this.#splash(2400, 180, 1.1, 0.5); this.#splash(6000, 700, 0.4, 0.3, 0.05); },
 		bangs: () => { this.#tone(105, 27, 0.55, 'triangle', 0.2); this.#tone(1250, 480, 0.2, 'square', 0.045); this.#tone(612, 598, 0.7, 'triangle', 0.06, 0.02); this.#tone(917, 900, 0.45, 'triangle', 0.035, 0.03); },
 		win: () => this.#notes([390, 520, 660, 780])
 	};

@@ -16,7 +16,7 @@ const FIZZES = 1.4;
 export class Tanks {
 	#falls: { x: number; y: number; toY: number; size: number; age: number }[] = [];
 	constructor(private g: Canvas, private palette: Palette, private calm: boolean) {}
-	happen(h: Happened): void { if (h.type === 'floods') this.#falls.push({ x: h.x, y: h.y, toY: h.toY, size: h.size, age: 0 }); }
+	happen(h: Happened): void { if (h.type === 'gushes') this.#falls.push({ x: h.x, y: h.y, toY: h.toY, size: h.size, age: 0 }); }
 	step(dt: number): void { for (const f of this.#falls) f.age += dt; this.#falls = this.#falls.filter((f) => f.age < FALLS); }
 
 	/** In the water, and under anybody standing in it. */

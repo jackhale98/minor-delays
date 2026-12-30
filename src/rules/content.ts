@@ -308,7 +308,7 @@ export type Breaking =
 	/** Leaves something on the floor, such as the water that was in it. With `shorts`, whatever kept it going is still plugged in, so that goes live once, this many seconds after. `fish` is how many are swimming round in it, and nothing hurts them. */
 	| { do: 'spill'; leaves: string; size: number; shorts?: number; fish?: number }
 	/** The same, from something in the wall. It ends up along the middle of the floor, in this `many` side by side, and knocks down all the growth on the way there: anything within `reach` to each side. */
-	| { do: 'floods'; leaves: string; size: number; many: number; reach: number; damage: number; stun: number; shorts?: number; fish?: number }
+	| { do: 'gushes'; leaves: string; size: number; many: number; reach: number; damage: number; stun: number; shorts?: number; fish?: number }
 	/** There's a battery in it. Growth this near goes for that instead of her for as long as it `lasts`, and whatever gets there comes away with this much more health and this much faster. */
 	| { do: 'draws'; lasts: number; reach: number; health: number; speed: number }
 	/** There's growth in it. Without a kind, it's whatever's about. */

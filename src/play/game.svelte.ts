@@ -5,6 +5,7 @@ import { mapOf, numbersOf, published, rails, type World } from '../content/index
 import { boardFor } from '../content/switchboard.ts';
 import type { Line, StationFacts, Try, Visit } from '../content/types.ts';
 import { Scene, type TrainHere } from '../drawing/scene.ts';
+import type { Clear } from '../drawing/view.ts';
 import { CLIMB } from '../drawing/stairs.ts';
 import type { TrainId } from '../drawing/trains.ts';
 import { beyondAt } from '../rules/beyond.ts';
@@ -18,7 +19,7 @@ import { leadsOn, openPassage, passagesOf, roomFor, unlockable } from '../rules/
 import { report } from '../rules/report.ts';
 import { spraying } from '../rules/hose.ts';
 import { doorways, stuck } from '../rules/parts/doors.ts';
-import { crowded, ends } from '../rules/parts/ends.ts';
+import { crowded, ends, middle } from '../rules/parts/ends.ts';
 import { seenTo } from '../rules/parts/locks.ts';
 import { Shift, type Step } from '../rules/shift.ts';
 import type { Clack, Pick as Extra } from '../rules/switchboard.ts';
@@ -287,7 +288,7 @@ export class Game extends Made {
 	/** The piece of home she's standing where she'd put, what it costs, and whether she can have it. */
 	plan = $state<{ id: string; name: string; cost: string; wants: string; ready: boolean } | null>(null);
 	/** The weapons on the bench, hers or not. One she has to find isn't there until she has. */
-	weapons = $derived(Object.entries(this.content.weapons).filter(([id, w]) => (!w.hidden && !w.from) || this.#owns.includes(id)));
+	weapons = $derived(Object.entries(this.content.weapons).filter(([id, w]) => (!w.hidden && !w.from) || this.#owns.includes(id)).sort(([, a], [, b]) => Number(!!a.from) - Number(!!b.from)));
 	#paying: ReturnType<typeof setTimeout> | undefined;
 
 	/** `world` and `drawings` are the published ones, unless a test has made its own. */
@@ -363,7 +364,7 @@ export class Game extends Made {
 	}
 	/** How many of the page's own pixels go to one of the game's. */
 	get dot(): number { return (this.#scene?.view.scale ?? 2) / devicePixelRatio; }
-	resize(width: number, height: number, clear: { left: number; right: number; top: number; buttons: number }): { width: number; height: number; scale: number } {
+	resize(width: number, height: number, clear: Clear): { width: number; height: number; scale: number } {
 		const v = this.#scene!.resize(width, height, clear);
 		this.#draw();
 		return { width: v.columns * v.scale, height: v.rows * v.scale, scale: v.scale };
@@ -1537,7 +1538,7 @@ export class Game extends Made {
 		this.sided = f.does.some(({ part }) => part.do === 'doors');
 		this.stuck = stuck(f) ?? '';
 		this.sweeping = !!f.boss?.marks.some((m) => m.do !== 'strike');
-		const [d] = doorways(f), end = ends(f)?.now.open ?? false, doors = f.over ? [] : [...(d ? [{ x: d.now.x, open: d.left <= 0, held: d.now.by !== undefined }] : []), ...crowded(f).map((x) => ({ x, open: end, held: end }))].flatMap(({ x, ...door }) => { const side = this.#scene!.hides(x); return side ? [{ side, ...door }] : []; });
+		const [d] = doorways(f), end = ends(f)?.now.open ?? false, doors = f.over ? [] : [...(d ? [{ x: d.now.x, open: d.left <= 0, held: d.now.by !== undefined }] : []), ...crowded(f).map((x) => ({ x, y: middle(f), open: end, held: end }))].flatMap(({ x, y, ...door }: { x: number; y?: number; open: boolean; held: boolean }) => { const side = this.#scene!.hides(x, y); return side ? [{ side, ...door }] : []; });
 		if (doors.length !== this.doors.length || doors.some(({ side, open, held }, i) => { const was = this.doors[i]!; return side !== was.side || open !== was.open || held !== was.held; })) this.doors = doors;
 		if ((f.kind === 'car' || f.kind === 'bus') && f.left < -2 && !f.over && !this.message) this.#say(`Clear the ${f.kind}`, 1);
 		// She's at the way in, and it's no use to her yet.

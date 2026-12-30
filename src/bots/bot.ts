@@ -1,4 +1,4 @@
-import { pressure } from '../rules/hose.ts';
+import { pressure, reaches } from '../rules/hose.ts';
 import { carries } from '../rules/key.ts';
 import { both, ends, middle as doorway } from '../rules/parts/ends.ts';
 import { byWay, locks } from '../rules/parts/locks.ts';
@@ -271,7 +271,7 @@ export class Bot {
 		const stop = trails ? (caught >= (p.charge > 0.8 ? 1 : 2) && p.charge > 0.4 && close > 15) || (still && close > 40 && close < range && danger < 40) : p.charge > 0.85 && close > 28 && close < 190;
 		// Water's best once there's a good head of it, and better still when what it's aimed at has something behind it. Then it stands there until that's gone, or something else gets to it.
 		if (jet && !threat && near) {
-			const has = pressure(p), others = awake.some((e) => e.id !== p.jet?.on && !above(e) && apart(e, p) < 26 && !content.enemies[e.kind]!.rooted), aims = close < jet.range * 0.85 && !others;
+			const has = pressure(p), others = awake.some((e) => e.id !== p.jet?.on && !above(e) && apart(e, p) < 26 && !content.enemies[e.kind]!.rooted), there = reaches({ content, run, fight: f }, p, Math.atan2(near.y - p.y, near.x - p.x), jet.range) + size(near.kind) + 4 > close, aims = close < jet.range * 0.85 && !others && there;
 			if (aims && (p.still > 0 ? has > 0.04 : has >= (this.skill >= 1 && backed({ content, run, fight: f }, p, near) ? 0.45 : 0.85))) return { ...act, x: 0, y: 0 };
 		}
 		else if (!jet && !threat && (stop || (p.still > 0 && p.still < (!trails ? 0.55 : still && close < range ? 1.3 : 0.12) && close > 24 && danger < 70))) return { ...act, x: 0, y: 0 };

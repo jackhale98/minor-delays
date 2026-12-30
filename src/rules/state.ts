@@ -218,7 +218,7 @@ export type Happened =
 	/** She's putting something up at home: one blow of the hammer, and then it's there. */
 	| { type: 'knock' | 'built'; build: string; x: number; y: number }
 	/** Water comes out of the wall and down the room, from `y` to `toY`. */
-	| { type: 'floods'; x: number; y: number; toY: number; size: number }
+	| { type: 'gushes'; x: number; y: number; toY: number; size: number }
 	/** Something plugged in has ended up in water. */
 	| { type: 'shorts'; x: number; y: number; size: number }
 	/** A bit of water from the end of a hose, and what it lands on. */
