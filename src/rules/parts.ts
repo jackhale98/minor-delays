@@ -99,7 +99,7 @@ const heard = (of: object): string[] => Object.entries(of).flatMap(([name, v]) =
 /** These parts as she comes in. Where nothing's going to come for her there's only what's always going, and with the lights on that's stopped. */
 export const begin = (of: readonly Part[], quiet = false, lit = false): Doing[] => of.flatMap((part) => { const now = rules(part).begins?.(part, lit); return now ? [{ part, now } as Doing] : quiet ? [] : [{ part, wait: (part as Beats['part']).first, turn: 0, left: 0, now: null } as Doing]; });
 /** Whether there's nothing left here for one that's always going to do. In a room off a station that's once there's nothing left to burn, so she's never kept from going on. */
-export const rests = (fight: Fight): boolean => (fight.kind === 'beyond' && !fight.nests) || fight.over === 'lit' || fight.over === 'steady' || fight.lights === 'on' || fight.kind === 'home' || fight.kind === 'stop' || fight.calm || !!fight.back;
+export const rests = (fight: Fight): boolean => (fight.kind === 'beyond' && !fight.nests) || fight.over === 'lit' || fight.over === 'steady' || fight.lights === 'on' || fight.kind === 'home' || fight.kind === 'stop' || fight.kind === 'passage' || fight.calm || !!fight.back;
 /** What's still going once the lights are on, as it is now. */
 export const lasting = ({ does }: Fight): Doing[] => does.filter((h) => !beats(h));
 

@@ -57,6 +57,28 @@ describe('plates in the floor', () => {
 		expect(here.now.out).toBeNull();
 		expect(here.now.shut).toEqual([]);
 	});
+	test('they come one at a time to start with, and then more at once, whether or not she\'s stamped any', () => {
+		const { many, then, after } = PART.brings;
+		expect([many, then > many]).toEqual([1, true]);
+		for (const stamps of [0, 1]) {
+			const all = alone(), { s, here } = all, came: number[] = [];
+			run(s, 1 / 60);
+			for (let n = 0; n < stamps; n++) stamp(all);
+			away(all);
+			for (let gone = stamps; gone < after + 2; gone = here.now.gone) { let up = 0; while (here.now.gone === gone) { up += sorts(run(s, 1 / 60)).length; away(all); f(s).growth = f(s).growth.filter((e) => e.nest); } came.push(up); }
+			// The first of these is before any has opened.
+			expect(came.slice(1)).toEqual(Array.from({ length: after + 1 - stamps }, (_, i) => (i + stamps < after ? many : then)));
+		}
+	});
+	test('the first to get away from her pops its bulb, and only that one', () => {
+		const all = alone(), { s, here } = all, pop = PART.wall.sounds!.comes!;
+		run(s, 1 / 60);
+		expect(rang(stamp(all), pop)).toBe(0);
+		away(all);
+		let pops = 0;
+		for (let n = 0; n < 60 * 12; n++) { pops += rang(run(s, 1 / 60), pop); away(all); if (pops && here.now.missed === 1) expect(here.now.out?.at === undefined || here.now.gone === 2).toBe(true); }
+		expect([pops, here.now.missed > 2]).toEqual([1, true]);
+	});
 	test('if she\'s standing on it she stamps it shut, and nothing comes up through it again', () => {
 		const all = alone(), { s, here } = all;
 		run(s, 1 / 60);

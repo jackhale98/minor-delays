@@ -1,7 +1,16 @@
 import { inTime, isBoss, toWater } from '../rules/boss.ts';
 import type { FightContent, Use } from '../rules/content.ts';
+import { homeRooms } from '../rules/home.ts';
 import { after, lay, OTHER, reach, WAYS } from '../rules/layout.ts';
 
+/** Whether these rooms can hold a boss: it needs somewhere to be, and she needs somewhere to stand. */
+export function housed(c: FightContent, boss: string, rooms: string[], where: string, say: (text: string) => void): void {
+	if (!isBoss(c, boss)) say(`${where}: ${boss} isn't a boss.`);
+	for (const r of rooms) if (!c.rooms[r]!.lair) say(`${where}: its boss has nowhere to be. ${r} needs a "lair".`);
+	// Fire leaves only the water to stand in, so there has to be some, and near enough.
+	const b = c.enemies[boss]!.behavior, fires = b.do === 'boss' ? b.stages.flatMap(({ turns }) => turns.flat()).filter((part) => part.do === 'fire') : [];
+	for (const r of rooms) if (fires.length) { const far = toWater(c, c.rooms[r]!); if (far === Infinity) say(`${where}: its boss sets the floor on fire, and ${r} has no water to stand in.`); else if (fires.some((part) => !inTime(c, c.rooms[r]!, part))) say(`${where}: it's ${far.toFixed(1)} seconds to the water from the far end of ${r}, so its boss's fire needs a longer warning.`); }
+}
 /** The most a barrier can say. It comes up in the middle of a fight. */
 const SAYS = 26;
 
@@ -35,7 +44,11 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 	for (const [id, r] of Object.entries(c.rooms)) {
 		const where = `rooms/${id}`;
 		if (r.at !== undefined && !stations.includes(r.at)) say(`${where}: there's no station called "${r.at}".`);
-		if (r.kind !== 'beyond') { if (r.theme || r.fits || r.lying) say(`${where}: only a room beyond a station has a theme, a fit or anything lying about.`); continue; }
+		if (r.kind !== 'beyond') {
+			if (r.fits || r.lying) say(`${where}: only a room beyond a station has a fit or anything lying about.`);
+			if (r.theme && r.kind !== 'home' && r.kind !== 'passage' && !homeRooms(c).some((home) => c.rooms[home]!.before === id)) say(`${where}: only a room beyond a station or one at home has a "theme". Any other is drawn by its station.`);
+			continue;
+		}
 		if (!r.theme || !r.fits) say(`${where}: a room beyond a station needs a "theme" and what it "fits".`);
 		if (r.fits === 'end' && !r.nests) say(`${where}: an end needs nests, or there's nothing to clear.`);
 		if (r.fits === 'in' && r.uses?.filter((u) => u.does === 'up').length !== 1) say(`${where}: she comes in here, so it needs exactly one way up.`);
@@ -85,11 +98,7 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 		for (const { kind, x, y } of place.platform ?? []) if (known(c.enemies, kind, where, 'enemy')) for (const [room, r] of Object.entries(c.rooms)) if (r.kind === 'station' && r.uses?.some((u) => u.does === 'down') && (x < 20 || x > r.width - 20 || y < r.top + 6 || y > r.bottom)) say(`${where}: the ${kind} at ${x}, ${y} isn't on the floor of ${room}.`);
 		if (place.lights && !c.rooms[place.in]!.nests) say(`${where}: ${place.in} keeps the station dark, so it needs nests, or she could never light it.`);
 		if (place.boss && known(c.enemies, place.boss, where, 'enemy')) {
-			if (!isBoss(c, place.boss)) say(`${where}: ${place.boss} isn't a boss.`);
-			for (const r of ends) if (!c.rooms[r]!.lair) say(`${where}: its boss has nowhere to be. ${r} needs a "lair".`);
-			// Fire leaves only the water to stand in, so there has to be some, and near enough.
-			const b = c.enemies[place.boss]!.behavior, fires = b.do === 'boss' ? b.stages.flatMap(({ turns }) => turns.flat()).filter((part) => part.do === 'fire') : [];
-			for (const r of ends) if (fires.length) { const far = toWater(c, c.rooms[r]!); if (far === Infinity) say(`${where}: its boss sets the floor on fire, and ${r} has no water to stand in.`); else if (fires.some((part) => !inTime(c, c.rooms[r]!, part))) say(`${where}: it's ${far.toFixed(1)} seconds to the water from the far end of ${r}, so its boss's fire needs a longer warning.`); }
+			housed(c, place.boss, ends, where, say);
 		}
 		const all = reach(place, c.barriers, got), turned = place.turns ? reach(then, c.barriers, got) : all;
 		for (const r of ids) if (!all.has(r) && !turned.has(r)) say(`${where}: she could never get to ${r}, with every tool there's a way to get.`);

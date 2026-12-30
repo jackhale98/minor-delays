@@ -1,4 +1,6 @@
 import type { Scene } from '../music/conductor.ts';
+import { beaten } from '../rules/beyond.ts';
+import { body, bossOf } from '../rules/boss.ts';
 import type { FightContent } from '../rules/content.ts';
 import { atPlatform, safe } from '../rules/fight.ts';
 import type { Run } from '../rules/state.ts';
@@ -11,7 +13,7 @@ import type { Speaker } from './speaker.ts';
 
 /** What the game knows that the music could want. */
 export interface Going {
-	run: Run; shifts: FightContent['shifts'];
+	run: Run; content: FightContent;
 	/** The next stop's id. */
 	next: string | null;
 	/** She's sitting on a train with its lights on, and it stops at the next station. */
@@ -36,22 +38,37 @@ const PAST = 20;
 const EMPTIES = 7;
 
 /** What to play. `was` is what's playing now. */
-export function moment({ run, shifts, next, stops, doors, load, ended }: Going, was: Scene['where'] | null): Moment | null {
+export function moment({ run, content, content: { shifts }, next, stops, doors, load, ended }: Going, was: Scene['where'] | null): Moment | null {
 	const f = run.fight;
 	if (!f) return null;
 	const full = Object.keys(shifts.loads).sort((a, b) => shifts.loads[a]!.growth - shifts.loads[b]!.growth), as = (id: string | undefined) => (id === undefined ? 1 : Math.min(2, Math.max(0, full.indexOf(id))) as Scene['late']);
-	const awake = f.growth.filter((e) => !e.dead && !e.nest && !e.asleep).length, all = f.growth.filter((e) => !e.dead && !e.nest).length, fight = f.over ? 0 : f.boss?.id != null ? 100 : Math.min(100, CALM + EACH * awake), late = as(run.train?.load), wait = { late: as(load), ...(doors === null ? {} : { left: doors }) };
+	const awake = f.growth.filter((e) => !e.dead && !e.nest && !e.asleep).length, all = f.growth.filter((e) => !e.dead && !e.nest).length, fight = f.over || f.boss?.gone !== undefined || (f.boss?.within && f.boss.wakes === null) ? 0 : f.boss?.id != null ? 100 : Math.min(100, CALM + EACH * awake), late = as(run.train?.load), wait = { late: as(load), ...(doors === null ? {} : { left: doors }) };
 	if (ended ? run.end !== 'home' : f.over === 'down') return { where: 'down', level: 0, late };
 	if (ended) return { where: 'home', level: lit(run), late };
+	if (f.boss && tuneOf(content, f.boss.kind)) {
+		const { kind, stage, wakes, id } = f.boss;
+		return { where: 'boss', level: fight, late: 1, boss: { kind, stage: id === null ? 0 : stage + 1, dead: id !== null && !body(f), waits: run.phase === 'choose' }, ...(id === null && wakes !== null && { left: wakes }) };
+	}
+	// It's as quiet where one was as on a platform with its lights on.
+	if (content.rooms[f.room]?.lair && beaten(content, run) && tuneOf(content, bossOf(content, run.beyond!.place))) return { where: 'lit', level: 0, ...wait };
 	// Once it's there it goes on as it was, for as long as she takes to choose.
 	if (f.calm) return { where: 'sit', level: PAST * Math.floor((1 - Math.max(0, f.left) / f.length) * run.going.length + 0.01), late, ...(f.over ? {} : { left: f.left, every: f.length / run.going.length, stops }) };
-	if (f.kind === 'car' || f.kind === 'bus') return { where: 'ride', level: fight, late, left: f.left, homeward: (run.phase === 'fight' ? next : run.at.station) === run.home };
+	if (f.kind === 'car' || f.kind === 'bus') return { where: 'ride', level: fight, late, left: f.left, homeward: run.homes.includes((run.phase === 'fight' ? next : run.at.station) ?? '') };
 	if (f.kind === 'tunnel') return { where: 'tunnel', level: all ? 100 * awake / all : 0, late };
+	if (f.kind === 'passage') return { where: 'home', level: lit(run), late: 1 };
 	if (!atPlatform(f)) return { where: 'nests', level: fight, late };
 	if (!safe(f)) return { where: 'platform', level: fight, ...wait };
 	if (f.kind !== 'home') return { where: 'lit', level: 0, ...wait };
 	const coming = doors !== null && doors <= NEAR && (was === 'platform' || (doors > TOO_NEAR && f.time > NEAR - TOO_NEAR));
 	return coming ? { where: 'platform', level: 0, ...wait } : { where: 'home', level: lit(run), late: 1 };
+}
+const tuneOf = ({ enemies }: FightContent, kind: string | undefined): string | undefined => (kind === undefined ? undefined : enemies[kind]!.tune);
+/** The boss in a room that a passage leads to, if she hasn't taken it back yet. */
+const through = ({ rooms }: FightContent, { fight, won }: Run): string | undefined => Object.values(rooms[fight!.room]?.leads ?? {}).flatMap(({ room }) => (won.includes(room) ? [] : rooms[rooms[room]!.before ?? '']?.boss ?? [])).at(0);
+/** The tune of the boss that's in here, or at the end of wherever she is. It's got ready on the way there. */
+export function ahead({ run, content, ended }: Pick<Going, 'run' | 'content' | 'ended'>): string | undefined {
+	if (ended || !run.fight) return undefined;
+	return tuneOf(content, run.fight.boss?.kind ?? (run.beyond && !beaten(content, run) ? bossOf(content, run.beyond.place) : through(content, run)));
 }
 /** How much of the line is lit, past home. */
 const lit = (run: Run): number => { const { stations } = trackOf(run); return 100 * stations.filter((id) => id !== run.home && run.lit.includes(id)).length / Math.max(1, stations.length - 1); };
@@ -88,7 +105,7 @@ export class Soundtrack {
 		this.#level = m.where === this.#where ? Math.max(m.level, this.#level - EMPTIES * passed) : m.level;
 		this.#where = m.where;
 		const { left, ...rest } = m;
-		band.play(speaker.context!, speaker.mix!.music, { ...rest, level: this.#level, trains: trains(), stations, ...(left === undefined ? {} : { lands: speaker.context!.currentTime + left }) });
+		band.play(speaker.context!, speaker.mix!.music, { ...rest, level: this.#level, trains: trains(), stations, ...(left === undefined ? {} : { lands: speaker.context!.currentTime + left }) }, ahead(g));
 	}
 	/** Dips for a warning. */
 	makeRoom(seconds: number): void { if (this.speaker.awake) this.#try((band) => band.makeRoom(seconds)); }

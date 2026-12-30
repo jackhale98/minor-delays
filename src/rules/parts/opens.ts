@@ -13,18 +13,18 @@ import type { Sim } from '../state.ts';
  * Plates in the floor that growth comes up through, one after another. Something on the wall shows which are next: each plate has a bulb
  * straight up from it, and the brightest is the next to go. If she's on a plate as it lifts, she stamps it shut. Nothing gets through it again,
  * and whatever's near is thrown back. `at` is where they are, `first` and `every` are when, and `shows` is how many the wall gives away. A
- * plate lifts for `lifts` seconds and then lets out what it `brings`. The next is never more than `near` pixels from the last if there's
+ * plate lifts for `lifts` seconds and then lets out what it `brings`, which is `many` until `after` of them have gone, and `then` from there on. The next is never more than `near` pixels from the last if there's
  * one closer. `throws` is how far off a slam is felt, how long it stuns for, and how much it hurts. `plate` and `bulb` are what they're drawn
- * as, and `wall` is what the bulbs are on: its middle, its top, and a row of bulbs for the plates nearer the back and another for the rest.
+ * as, and `wall` is what the bulbs are on: its middle, its top, and a row of bulbs for the plates nearer the back and another for the rest. The first time one gets away from her, its bulb pops, so she looks up.
  */
-export interface Opens { do: 'opens'; at: [number, number][]; first: number; every: number; shows: number; lifts: number; brings: { enemy: string; many: number }; near: number; plate: string; bulb: string; throws: { reach: number; stuns: number; damage: number }; wall: { thing: string; x: number; y: number; rows: [number, number] }; sounds?: Noises }
-/** The ones that are next, in order, the seconds until the first of them goes, those she's shut for good, and the one that's open: how long until the next one's out of it, and how many are still down there. */
-export interface Order { next: number[]; left: number; shut: number[]; out: { at: number; left: number; more: number } | null }
+export interface Opens { do: 'opens'; at: [number, number][]; first: number; every: number; shows: number; lifts: number; brings: { enemy: string; many: number; then: number; after: number }; near: number; plate: string; bulb: string; throws: { reach: number; stuns: number; damage: number }; wall: { thing: string; x: number; y: number; rows: [number, number]; sounds?: Noises }; sounds?: Noises }
+/** The ones that are next, in order, the seconds until the first of them goes, those she's shut for good, how many have gone and how many of those got away from her, and the one that's open: how long until the next one's out of it, and how many are still down there. */
+export interface Order { next: number[]; left: number; shut: number[]; gone: number; missed: number; out: { at: number; left: number; more: number } | null }
 export type Doing = Always<Opens, Order>;
 
 type At = { x: number; y: number };
 
-export const shape = { at: list(list(number, 2), 2), first: more, every: more, shows: whole, lifts: more, brings: fields<Opens['brings']>({ enemy: word, many: whole }), near: more, throws: fields<Opens['throws']>({ reach: more, stuns: more, damage: amount }), plate: word, bulb: word, wall: fields<Opens['wall']>({ thing: word, x: number, y: number, rows: list(number, 2) }), sounds };
+export const shape = { at: list(list(number, 2), 2), first: more, every: more, shows: whole, lifts: more, brings: fields<Opens['brings']>({ enemy: word, many: whole, then: whole, after: whole }), near: more, throws: fields<Opens['throws']>({ reach: more, stuns: more, damage: amount }), plate: word, bulb: word, wall: fields<Opens['wall']>({ thing: word, x: number, y: number, rows: list(number, 2), sounds }), sounds };
 /** How near the middle of a plate she has to be to be standing on it, and how near a spot is to be where it opens. */
 const ON = 13, BY = 18;
 /** Seconds between one coming up and the next, and from the last of them until it falls shut. */
@@ -62,7 +62,7 @@ export const helps = (_: Sim, here: Doing): (At & { left: number })[] => here.no
 /** Whether she's standing on it. */
 export const on = (part: Opens, i: number, { x, y }: At): boolean => { const at = spot(part, i); return Math.hypot(x - at.x, (y - at.y) * 1.4) < ON; };
 
-export const begins = ({ first }: Opens): Order => ({ next: [], left: first, shut: [], out: null });
+export const begins = ({ first }: Opens): Order => ({ next: [], left: first, shut: [], gone: 0, missed: 0, out: null });
 
 /** Adds to the ones that are next, so the wall always shows as many as it can. The very first is the nearest to her. */
 function line(s: Sim, { part, now }: Doing): void {
@@ -105,5 +105,10 @@ export function step(s: Sim, here: Doing, dt: number): void {
 	if (!held && now.left > 0) return;
 	now.next.shift();
 	now.left += part.every;
-	if (held) { now.shut.push(first); slam(s, part, at); } else { now.out = { at: first, left: 0, more: part.brings.many }; noise(s, part.sounds?.comes, at); }
+	const { many, then, after } = part.brings, more = now.gone >= after ? then : many;
+	now.gone++;
+	if (held) { now.shut.push(first); slam(s, part, at); return; }
+	now.out = { at: first, left: 0, more };
+	noise(s, part.sounds?.comes, at);
+	if (now.missed++ === 0) noise(s, part.wall.sounds?.comes, at);
 }

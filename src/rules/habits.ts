@@ -28,9 +28,11 @@ const CORD = { out: 0.4, hits: 9, gives: 1.35, cut: 8 };
 
 /** How the plug has gone so far, from the one swinging it. */
 export function plug(e: Growth, b: With<'mend'>): Spot { const out = b.range * (1 - Math.abs(clamp(e.timer / CORD.out, 0, 1) * 2 - 1)); return { x: e.x + e.ax * out, y: e.y + e.ay * out }; }
-/** Up out of reach, or under water. Nothing hits it, and nothing aims at it. */
-export const aloft = (s: Pick<Sim, 'content'>, e: Growth): boolean => !!e.under || (s.content.enemies[e.kind]!.behavior.do === 'hang' && e.stage !== DOWN && !e.asleep);
-const DOWN = 3;
+/** Out of reach: up under the ceiling, inside something or under water. Nothing hits it, and nothing aims at it. */
+export const aloft = (s: Pick<Sim, 'content'>, e: Growth): boolean => { const { behavior: b } = s.content.enemies[e.kind]!; return !!e.under || ((b.do === 'hang' || (b.do === 'boss' && !!b.inside)) && e.stage !== REACHED && !e.asleep); };
+/** The stage at which it can be got at after all. */
+export const REACHED = 3;
+const DOWN = REACHED;
 /** Whether what it's holding is between it and there. While it's lifted to hit her, or it's been knocked silly, it isn't. */
 export function guarded(s: Sim, e: Growth, from: Spot): boolean {
 	return !!what(s, e).guard && !e.asleep && e.stun <= 0 && e.stage !== 1 && (from.x - e.x) * e.face > Math.abs(from.y - e.y) * 0.5;

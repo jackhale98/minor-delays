@@ -63,7 +63,7 @@ const LINE = 0.28;
 /** Ten fifths are two, and not a hair less. */
 const hundredths = (n: number) => Math.round(n * 100) / 100;
 /** How full the room is. A small one doesn't take up a whole place. */
-const crowd = (s: Sim, of: readonly { kind: string; more?: number }[]) => hundredths(of.reduce((sum, { kind, more = 0 }) => sum + (s.content.enemies[kind]!.counts ?? 1) * (1 + more), 0));
+export const crowd = (s: Sim, of: readonly { kind: string; more?: number }[]) => hundredths(of.reduce((sum, { kind, more = 0 }) => sum + (s.content.enemies[kind]!.counts ?? 1) * (1 + more), 0));
 
 /** Whether there's room for more to turn up, if this many more than usual would do. */
 const roomy = (s: Sim, over = 0) => crowd(s, [...s.fight.growth, ...s.fight.coming]) < 9 + over + farOut(s) * s.content.shifts.far.crowd;
@@ -221,8 +221,8 @@ export function spits(s: Sim, dt: number): void {
 	fight.spits = fight.spits.filter((o) => o.left > 0);
 }
 
-/** How close you can get to sleeping growth: creeping is quieter than walking, and dashing wakes everything. */
-const noise = (s: Sim, push: number) => { const p = s.fight.player; return p.still > 0.3 ? 20 : p.dashing > 0 ? 70 : push < 0.6 ? 26 : 42; };
+/** How close you can get to sleeping growth: creeping is quieter than walking, and dashing wakes everything. In a tunnel it only sleeps soundly once the trains have stopped. */
+const noise = (s: Sim, push: number) => { const p = s.fight.player; return (p.still > 0.3 ? 20 : p.dashing > 0 ? 70 : push < 0.6 ? 26 : 42) * (s.fight.kind === 'tunnel' ? SHIFT(s).hears : 1); };
 
 /** How much room it needs around solid things. It squeezes in a little. */
 const girth = ({ content }: Pick<Sim, 'content'>, e: Growth) => content.enemies[e.kind]!.size * 0.6;
@@ -290,7 +290,9 @@ function heldUp(s: Sim, e: Growth, [x, y]: Step, dt: number, to: { x: number; y:
 export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	const { fight } = s, p = fight.player, { size, behavior, rooted, harmless } = s.content.enemies[e.kind]!;
 	e.phase += dt;
-	if (e.rusting > 0) {
+	const away = aloft(s, e);
+	// Water doesn't stop it, and shut doors do.
+	if (e.rusting > 0 && (!away || !rooted || e.under)) {
 		e.rusting -= dt;
 		e.health -= e.rust * dt;
 		if (e.health <= 0) return die(s, e);
@@ -298,7 +300,7 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	if (e.asleep) { if (apart(e, p) < noise(s, push)) wake(s, e); return; }
 	if (e.under) return;
 	if (e.twist) twistStep(s, e, dt);
-	if (aloft(s, e)) return overhead(s, e, dt);
+	if (away && !rooted) return overhead(s, e, dt);
 	const rushing = behavior.do === 'lunge' && e.stage === 2, slow = Math.exp(-(rushing ? 0.6 : 6) * dt);
 	e.x += e.vx * dt;
 	e.y += e.vy * dt;

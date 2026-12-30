@@ -1,7 +1,9 @@
 # The stairs up to the street from home, past the far end of it, where there's a gap in the wall. The sign's one somebody painted.
 # climbs: the steps go up to the right here, so how far along each one is counts backward. The rest is as in street-stairs.
+# lined: the stripe up the wall is the line's, so on another line it's that line's colors.
 
 foot 3
+lined 1
 hides 1
 climbs -52 -16 -8 6
 street 46 34

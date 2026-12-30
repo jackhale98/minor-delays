@@ -16,7 +16,7 @@ export interface Report extends Log {
 	line: string; from: string; to: string; stops: number;
 	/** The stations lit on the way, and what was found. */
 	cleared: string[]; found: Found[];
-	/** Which way you were going at the end, or null if you never left home. */
+	/** Which way you were going at the end, or null if you never left home, or the way between its rooms. */
 	direction: 0 | 1 | null;
 	end: 'home' | 'down' | 'gave-up';
 	health: number; killed: number;
@@ -33,7 +33,7 @@ export function report(run: Run, balance: string): Report {
 	const { log } = run;
 	return {
 		version: 1, balance, weapon: run.weapon, tool: run.tool, owns: [...run.owns], kind: run.kind, alert: run.alerts[0]?.kind ?? null, lit: run.lit.filter((id) => !run.cleared.includes(id)).length, cleared: [...run.cleared], found: structuredClone(run.found),
-		line: run.at.line, from: run.home, to: run.at.station, stops: run.stops, direction: run.stops || (run.fight && !atPlatform(run.fight) && run.fight.kind !== 'station') ? run.direction : null, end: run.end!,
+		line: run.at.line, from: run.home, to: run.at.station, stops: run.stops, direction: run.stops || (run.fight && !atPlatform(run.fight) && run.fight.kind !== 'station' && run.fight.kind !== 'passage') ? run.direction : null, end: run.end!,
 		health: run.health, killed: run.killed, ...structuredClone(log), rooms: log.rooms.map((r) => ({ ...r, seconds: Math.round(r.seconds) }))
 	};
 }

@@ -2,6 +2,7 @@
   "name": "Riptide",
   "voice": "harbormaster",
   "text": "{special} is ready 33% sooner.",
+  "again": ["{special} is ready 66% sooner."],
   "max": 2,
   "gives": { "specialSooner": 0.33 }
 }

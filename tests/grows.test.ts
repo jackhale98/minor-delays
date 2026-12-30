@@ -563,6 +563,4 @@ describe('with a track along each edge of a platform', () => {
 	});
 });
 
-describe('what the finished game needs and this one can\'t do yet', () => {
-	test.fails('she can ride every line that meets hers', () => expect([...ridden(world.lines, world.home).keys()]).toEqual([RIDDEN, OTHER]));
-});
+test('she can ride any line that home has a room for', () => expect([...ridden(world).keys()]).toEqual([RIDDEN, OTHER]));

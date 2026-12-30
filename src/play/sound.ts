@@ -78,6 +78,12 @@ export class Sounds {
 		rumble: () => { for (let i = 0; i < 6; i++) this.#tone(46 + (i % 2) * 12, 30, 0.34, 'triangle', 0.05 + i * 0.022, i * 0.2); this.#tone(900, 1500, 1.1, 'sawtooth', 0.006, 0.2); },
 		turned: () => { this.#tone(130, 24, 0.9, 'sawtooth', 0.13); this.#tone(70, 26, 1.2, 'triangle', 0.18); for (let i = 0; i < 9; i++) this.#tone(500 + Math.random() * 1400, 160, 0.12, 'sawtooth', 0.018, 0.05 + i * 0.09); this.#tone(210, 60, 0.3, 'square', 0.09, 0.55); this.#tone(95, 30, 0.5, 'triangle', 0.16, 0.6); },
 		drink: () => { this.#tone(520, 40, 0.9, 'sawtooth', 0.07); this.#tone(95, 30, 1, 'triangle', 0.14); this.#zap(6); },
+		// Its weight moving along inside a train, behind the panels.
+		looks: () => { this.#tone(96 + Math.random() * 16, 44, 0.2, 'triangle', 0.12); this.#tone(330, 210, 0.16, 'sawtooth', 0.014, 0.03); },
+		// All of that weight going out of it at once.
+		gives: () => { this.#tone(240, 26, 2, 'sawtooth', 0.09); this.#tone(110, 24, 2.2, 'triangle', 0.16); for (let i = 0; i < 6; i++) this.#tone(600 - i * 70, 90, 0.2, 'sawtooth', 0.02, 0.3 + i * 0.2); },
+		// The ballasts catch, one car after the other, and hum.
+		glows: () => { for (const t of [0, 0.08, 0.5, 0.6]) this.#tone(1900, 1500, 0.03, 'square', 0.03, t); for (const t of [0.12, 0.64]) this.#tone(120, 122, 1.8, 'triangle', 0.05, t); this.#tone(60, 240, 1.4, 'sawtooth', 0.012, 0.2); },
 		smolder: () => { this.#zap(3); for (let i = 0; i < 5; i++) this.#tone(1400 + Math.random() * 900, 200, 0.04, 'sawtooth', 0.02, 0.4 + i * 0.35 + Math.random() * 0.1); },
 		burn: () => { this.#tone(210, 45, 0.7, 'sawtooth', 0.08); this.#tone(95, 30, 0.8, 'triangle', 0.13); for (let i = 0; i < 6; i++) this.#tone(700 + Math.random() * 700, 120, 0.05, 'sawtooth', 0.02, 0.1 + i * 0.1); },
 		// A train coming in on the far side of the platform: a rumble, and its brakes.

@@ -41,10 +41,12 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - Two places to explore. One is eight rooms under Aquarium. Rubber boots get you through the deep water, and the first boss, Standing Water, is at the end.
 - The other is five rooms of the lost park at Wood Island, down the stairs at the end of the platform once it's lit. The boots are in the groundskeeper's shed. Once they're on, the only way out is through live water and past two nests.
 
+**This is in the game, behind a gate that's still locked:** the Orange Line. Its room at home and the boss that has it, all 20 stations on live trains, its shuttle buses, and the map and switchboard for it. The gate by the tent stays shut until the crew key from Orient Heights is in, and until then nothing in the game says the line can be ridden. The test map goes straight there. The owner has said yes to the boss, the room, the map and the stations, which share a plain set for now. What each stop will do is [in this plan](#what-youd-recognize-at-each-orange-line-station).
+
 **This is made, and isn't in the game yet:**
 
 - *Waiting for its line:* the Green Line's curves. The owner has played them and they're fine.
-- *Waiting for its turn:* the Orange Line. Its stations, facts, timetable and drawings are in the repository, and what each stop does is [in this plan](#what-youd-recognize-at-each-orange-line-station). You can't ride it, but the test page has two rides on it, to try what its cars do in a fight. Two Green Line streets are drawn.
+- *Waiting for its turn:* two Green Line streets, which are drawn.
 
 **Next:** [Work under way](WORK.md) has the sections in order, and who's on what.
 
@@ -71,7 +73,7 @@ Every feature has to pass one question: would it play the same with made-up trai
 - **It goes past lit stations.** It's going to the first dark one, home, or wherever the buses end. Pull the cord and it lets you off at the lit one that's next. What's on board still has to be dealt with, and the buses are still there afterward. You're paid for as much of the way as you rode, and breaking up a trip never pays more than riding it through.
 - **Nobody's rushed off it.** The bus waits at its last stop, doors open, until it's empty. From then on the cells on the floor don't run out, and any you haven't walked over by the end are yours anyway. Whatever's still on it after half a minute gets off by itself, so a bus always gets there.
 - **The trains start again where the MBTA says they do.** You get off there, onto a real platform with real trains.
-- **Any line can have one.** It's one bus, and it isn't the Blue Line's.
+- **Any line can have one.** It's one bus, and it isn't the Blue Line's. Each of home's rooms has its own way up to the street, for the buses on its own line.
 
 **Alerts stay live only.** Players can't switch them on. Track, signal, power, elevator and station-work alerts can become events. Anything involving a person, such as a medical emergency or police activity, never appears. The MBTA keeps those general, so its own words for them keep one out, and so does any reason that isn't one of the railway's own: that alert doesn't exist in the game. If the MBTA changes one to something like that, it's gone at once.
 
@@ -98,7 +100,7 @@ The hour changes how a shift plays, never how much it pays. These are weekday ga
 | Rush | Every 4 to 5 minutes | More growth. You and it both charge faster |
 | Midday and evening | Every 6 minutes or so | The standard shift |
 | After 10 pm | Every 9 minutes or so, up to 15 | Fewer enemies, but tougher ones |
-| 12:54 to 5:18 am | None | Walk the tunnels. The growth sleeps unless you run, dash or attack near it |
+| 12:54 to 5:18 am | None | Only the tunnels. The growth in them is sound asleep unless you run, dash or attack near it |
 
 **Waiting has to pay.** Holding the platform for a minute earns a power, so a long gap is a choice and not dead time. Late trains are scarcer, so the same minute late at night should earn a better one.
 
@@ -115,7 +117,7 @@ A small game for the wait, at home and at any lit station. You cut the power to 
 | Every third train in a row | A fare card, and at most two in a wait |
 
 - **What you earn stays with the train you earned it on.** If two are in at once, each has its own.
-- **Your train always comes first.** The board runs until its doors open and says how it went for a second or two. If the train's suddenly early, you're let go at once.
+- **Your train always comes first.** The board runs until just before it pulls in, says how it went for a second or two, and closes, so you see your train come in. The owner asked for that. If the train's suddenly early, you're let go at once.
 - **Closing the board in the middle of a round costs the round,** and with it the row you were on.
 - **Leaving the page doesn't.** A message, a locked phone or one turned upright ends the round as if it never began: it pays nothing, and the row's the same when you're back.
 - **A train goes by the number on its front car,** in what you're asked to do and then on the platform's sign when it's in. It's settled as a round starts, so it never changes halfway. On the timetable, or for a train that's only just turned around, there's no number.
@@ -199,7 +201,7 @@ One room holds what the Blue Line sends home, and it's full. So home grows as sh
 - **Tools, weapons, tapes and pages don't take up floor.** Tools hang over the workbench on outlines painted there from the start, tapes share a crate, and pages are on the shelf.
 - **Each room has one thing to use.** The list says what.
 - **There's one cat, and it goes where she goes.** The owner's rule. Walk through to another room and it comes in after her and settles in that room's spot. She never sees it in a room it couldn't have got to. Get off at any of home's stations and it's there. The other animals belong to a room, like the frog and the cow.
-- **The Orange Line's room and its passage are drawn,** at three stages, and the owner said yes. They go in with the line, from `claude/orange-room`. A corner has something standing in until its first find: a plank bench before the chairs, beans before the orange tree.
+- **The Orange Line's room and its passage are drawn,** at three stages, and the owner said yes. She can walk to it from the test map, with "Orange Line (rough)", take the platform back and ride its trains from there. The map has both lines on it, the cat follows her through, the switchboard has the Orange Line's own growth, and the game opens again in the room she was in. So far the room's bare, with only the chalk. In the game itself the passage is still shut. The crew key opens it with two files and no code: its own in `content/tools`, and `"needs": ["crew-key"]` in `content/rooms/gallery.json`. What has the platform is [Moving Shortly](MONSTERS.md#bosses), and there are no nests in there. The room's hers from the moment it's dead, even if you close the game then. The lights come on in its train, car by car, and the train leaves before anything's said. Going down in there costs nothing, and she wakes by her tent. A corner has something standing in until its first find: a plank bench before the chairs, beans before the orange tree.
 
 The owner agreed to all of it. Home is at State, Downtown Crossing and Park Street, joined on foot, so you change lines where the real trains do. Get off at any of the three and you're home. A trip starts from the room its line runs through, on that station's real trains. Tapping a room on the wall map takes you there. A new platform has to be won first, like State on the first night. The MBTA once [looked into](https://en.wikipedia.org/wiki/Downtown_Crossing_station) a walkway from State to Downtown Crossing, so she digs it. The Winter Street Concourse to Park Street is real.
 
@@ -233,7 +235,7 @@ Benches are away from the edge, as they are on the T. With a track on each side,
 
 **It's a headquarters, made out of a station.** She built it with what was there: a fare collector's booth for a control room, the sides of a train car for walls, cable from the booth to everything that's lit. The booth has a lamp for each station on the line. Only the parts she's using are lit, and the people who come back have jobs. It starts bare, and each thing you find has a place it belongs.
 
-It's the platform you set off from, only safe. You walk onto a train, or into the tunnel when nothing is due for 10 minutes. The map and the switch are there from the start. The rest she builds or finds.
+It's the platform you set off from, only safe. You walk onto a train, or into the tunnel. The map and the switch are there from the start. The rest she builds or finds.
 
 **To fight while you wait, throw the switch.** It's built, for the owner to try. The lights go out, the growth comes up the tunnel, and holding the platform earns powers. They come back on when you throw it again, or leave.
 
@@ -255,7 +257,7 @@ Playing makes you stronger for good, the way it does in Hades. There's some grin
 - **Light a station and one power comes home too.** You pick one you're carrying to hang on the workbench, and take one from the bench each time you set off. The station's survivor brings something new as well.
 - **About 20 shifts to light the Blue Line,** with something to buy every two or three.
 
-The owner's idea, to try: **the train home is a real one, and you wait for it.** Camp is there if you can't stay. It's 4 or 5 minutes at rush hour on a weekday, and up to 13 from Wonderland near midnight. If no train is due that way for 10 minutes, as when buses replace them or it's after the last one, you can walk home through the tunnels and keep everything, the same as riding.
+The owner's idea, to try: **the train home is a real one, and you wait for it.** Camp is there if you can't stay. It's 4 or 5 minutes at rush hour on a weekday, and up to 13 from Wonderland near midnight. You can always walk home through the tunnels instead and keep everything, the same as riding. It's a fight all the way.
 
 **What you collect** belongs to Boston. The owner's examples were old CharlieCards and Commuter Rail tickets, and they agreed to two: old fare cards with whatever's left on them, which pay for weapons, and Commuter Rail tickets by zone, which pay for you. The game never says CharlieCard or shows Charlie, because the MBTA has filed for a trademark on the name.
 
@@ -305,11 +307,14 @@ The owner's idea, to try: **the train home is a real one, and you wait for it.**
 So it isn't too harsh by day: that's about as long as it takes to pick a weapon and look at the map. Late at night it would be, so nobody gets stuck without one.
 
 - **You start with two, can hold three, and find more by exploring:** at stops for now, and in the places beyond stations once there are some. With trains coming both ways, you pick which one to skip to.
-- **If the next train your way is more than 10 minutes off, the tunnel is open** and you can walk, out or home. The game asks first.
+- **The tunnels are always open,** out and home. The owner's call, because waiting for a gap of 10 minutes meant they were hardly ever open before midnight. The game asks first, and says when a train goes there. By day the growth in them hears you coming, and after the last train it's asleep. With it asleep by day too, a middling bot walked to Wonderland and lit it 40% of the time, against 5% by train. Hearing you from 4.5 times as far, walking and riding come out about the same: 42% and 40% for Orient Heights, 13% and 5% for Wonderland. Walking takes longer, and gets you more powers on the way.
+- **It only tells you about the tunnel when there's nothing due for 10 minutes.**
 - *Suggested:* one works on the way home too. The owner can try it that way first.
 
 *Also suggested:*
 
+- **The pause screen says what she's got:** what she's found this trip, what's safe at home, her powers and her gear. The owner asked for it. A power taken twice says what the two come to.
+- **Home stands out.** When a train gets there, the screen has an amber edge and the kettle, says what she keeps by getting off, and that's the big button. The owner asked for that too, so nobody rides past by mistake.
 - **Giving up is the same as going down.** Choosing "Give up, go home" from the pause menu keeps half and loses your powers.
 - If you'd found only one thing, you keep it, so giving up after one stop costs nothing. The owner agreed to leave it that way.
 - The game saves at every lit platform in case your phone dies. Somebody could close it to get out of losing, as they can in Hades, and that's fine in a game you play alone.
@@ -440,10 +445,11 @@ The owner wants changing lines to be slick. *Suggested, not agreed:*
 - **You run for it.** Get off at Government Center and the boards for both lines are up. Walk into the passage and come out on the other platform with everything you were carrying. There's no menu.
 - **The connection is real.** If the board says Riverside in 2 minutes, that's how long you have to get through. Miss it and you hold that platform until the next one.
 - **Each passage is a room of its own,** made from the real one. State's speedway leads to the southbound Orange Line platform, so trains to Oak Grove need another way through. The tiles go from blue to orange along the way, and so does what's living there.
+- **She doesn't have to line up with an arch.** Pushing at the wall right beside one takes her along to it and through, and so it is with every doorway below a station. Walking past never does. With a boss awake it's only a wall, because that's where she backs off to, and leaving takes half a second's push straight at the arch.
 - **Changing at home is still coming home.** The trip ends there and so do its powers. You keep what you've earned, and set off again on the other line.
 - **A station is lit once,** for every line it's on. Saves already work this way. Home is the exception: each new platform at State, Downtown Crossing and Park Street has to be won.
 
-A trip knows its line, station and platform, and a station is as hard as it is far from home, by the quickest way over every line. Changing lines counts as 3 more minutes. When the Orange Line goes in, one request to the MBTA can cover both lines.
+A trip knows its line, station and platform, and a station is as hard as it is far from home, by the quickest way over every line. Changing lines counts as 3 more minutes. One request to the MBTA covers every line that's hers.
 
 ### Beyond the stations
 
@@ -476,7 +482,7 @@ The owner has agreed to all of this:
 | Line | Opens with |
 | --- | --- |
 | Blue | Open from the start |
-| Orange | The crew key from Orient Heights, used in State's passage |
+| Orange | The crew key from the boss at Orient Heights, used in State's passage. You need the rubber boots to reach the boss |
 | Red | The jumper cables from Oak Grove, used at Downtown Crossing |
 | Green | The hook and line from Wonderland and the switch iron from Alewife, used at Park Street |
 | Mattapan | The switch iron, used at Ashmont |
@@ -495,7 +501,7 @@ The owner has agreed to all of this:
 | Tool | The trouble | The door you've seen | Getting out with it | On the ride home |
 | --- | --- | --- | --- | --- |
 | Rubber boots, Wood Island | Live water on the floor of the cars, from your first few rides. | Aquarium’s stairs, one stop from home. | They’re in the groundskeeper’s shed. You walk in dry. By the time they’re on, the way out has flooded, and it’s live. | Aquarium, and the cellar under State. |
-| Crew key, Orient Heights | Packed cars, with growth coming in at both ends. | The padlocked passage at home. You walk past it every trip. | A crew room with a door at each end and growth at both. Lock one, and fight the other. | The switch room at Airport, then the passage. That’s the Orange Line open. |
+| Crew key, Orient Heights | Packed cars, with growth coming in at both ends. | The padlocked passage at home. You walk past it every trip. | The runaway train in the yard has it, across a flooded stretch that takes the boots. On the way back in, both doors of the crew room burst open. Lock one, and fight the other. | The switch room at Airport, then the passage. That’s the Orange Line open. |
 | Hook and line, Wonderland | Straphangers up on the rail, where you can’t reach them. Pickpockets, too. | What's left of the old busway, high over Wood Island. | You’ve won, and you’re at the top of a ride that’s stopped. Swing from one to the next to get down. | The piece of busway at Wood Island. |
 | Pry bar, Forest Hills | Door-holders. Your shots bounce off the door they carry. | The boarded-up loop at Maverick, two stops from home. | The greenhouse is boarded shut with you in it. Pull the panels down, and hold one over your head when the glass falls. | Ruggles, Chinatown and Downtown Crossing. |
 | Jumper cables, Oak Grove | Feeders, plugged into whatever you’ve nearly killed. | The flood door at the bottom of Aquarium. | The Reading Express is beaten and stone dead. Start it, and ride it home. | Wellington, then Downtown Crossing, one stop past home. That’s the Red Line open. |
@@ -570,10 +576,10 @@ State is home, and its fight is the first night. Its passage leads to the Orange
 | Bowdoin | [Its 1968 entrance was designed for a chapel that was never built](https://en.wikipedia.org/wiki/Bowdoin_station) | One tall shaft of light, moving slowly across the floor. The growth won’t step in it, and the dark behind you fills up. It’s moonlight after dark. |
 | Government Center | [Streetcars turned around on a loop here until 1952](https://en.wikipedia.org/wiki/Government_Center_station_(MBTA)) | One’s still going around. It hits whatever’s on the track, and that includes you. |
 | Aquarium | [At 50 feet down, it’s the second-deepest station on the MBTA](https://en.wikipedia.org/wiki/Aquarium_station_(MBTA)) | Cracked fish tanks. Break one and you’ve made a puddle, and puddles carry the shock. The first boss is down below. |
-| Maverick | [A track map made of light bulbs shows where the trains are](https://en.wikipedia.org/wiki/Maverick_station) | Now it shows where the growth’s coming up next. Each bulb hangs right over a floor plate, and the brightest one opens first. |
+| Maverick | [A track map made of light bulbs shows where the trains are](https://en.wikipedia.org/wiki/Maverick_station) | Now it shows where the growth’s coming up next. Each bulb hangs right over a floor plate, and the brightest one opens first. The first three let one eel out, and every one after that lets out two. |
 | Airport | [A 2015 plan called for some of the longest moving walkways in the world](https://en.wikipedia.org/wiki/Airport_station_(MBTA)) | They got built. They carry you, and everything that’s after you. |
 | Wood Island | [Named for a park mostly lost to Logan Airport in the 1960s](https://en.wikipedia.org/wiki/Wood_Island_station) | The park’s come back up through the platform. You can’t see what’s in the long grass until it moves. The rubber boots are in the groundskeeper's shed. |
-| Orient Heights | [Crews report to work here. The line’s main yard is next door](https://en.wikipedia.org/wiki/Orient_Heights_station) | A row of crew lockers. One’s got a battery in it. The others don’t. The second boss is in the yard. |
+| Orient Heights | [Crews report to work here. The line’s main yard is next door](https://en.wikipedia.org/wiki/Orient_Heights_station) | A row of crew lockers. One’s got a battery in it. The others don’t. The second boss is in the yard, and it has the crew key. |
 | Suffolk Downs | [At first it was only open in racing season](https://en.wikipedia.org/wiki/Suffolk_Downs_station) | The growth runs laps. Learn the lap, and you know where to stand. |
 | Beachmont | [In the 1880s there was another stop just up the track, called Ocean Pier](https://en.wikipedia.org/wiki/Beachmont_station) | The platform’s a boardwalk. The planks go behind you as you dash, so don’t dash back. |
 | Revere Beach | [The old railroad ran right beside the beach](https://en.wikipedia.org/wiki/Revere_Beach_station) | The tide comes in, and goes out, about once a minute. It’s live water, and it stops at the seaweed. Low tide leaves things on the sand, and there’s a nest out there. |
@@ -883,9 +889,9 @@ Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbt
 
 **Start with three on the Blue Line:** current in water, breakable panels, and the wire coming down. Riding through Airport then changes the fight halfway through a shift. More only once those are fun.
 
-**Each boss tests one rule and belongs to its place.** Aquarium's sets the dry floor on fire, so the water is the only place to stand, and then its arms come down on you there. You need the rubber boots to reach it, and with them on live water charges you. Orient Heights' is a runaway train that uses the brakes against you. Wonderland's is the fairground itself, and you win by cutting its power.
+**Each boss tests one rule and belongs to its place.** Aquarium's sets the dry floor on fire, so the water is the only place to stand, and then its arms come down on you there. You need the rubber boots to reach it, and with them on live water charges you. Orient Heights' is a runaway train that uses the brakes against you. It has the crew key, so nobody gets to the Orange Line without beating it, and you need the boots to cross the yard. Wonderland's is the fairground itself, and you win by cutting its power.
 
-**The big creature that has State on the first night comes back later as a boss.** The owner agreed. Which line it turns up on isn't settled.
+**The big creature that has State on the first night comes back later as a boss.** It's in the dead train at the Orange Line's platform at State, and its name is Moving Shortly. That one tests when you can stand: it can only be hit while it's leaning out of a door, which is when the marks are landing. She comes in with no powers and picks one after each stage. Any she got from holding the platform are hers again when she comes out, whether she's won, lost or only had a look.
 
 *Suggested for later lines:* the Green Line has four branches, so its boss has four heads.
 
@@ -929,7 +935,9 @@ It's the announcement, "minor delays", played by the train's own electricity, an
 
 When it goes somewhere slower, the band slows down over a couple of beats and the new tune starts on a strong one. A fight never waits for that. When you go down the power goes, something hums until you tap, and then everything runs back up and the PA gets its last word out at home. The tune says how each of those goes, so another tune can do it its own way.
 
-The bosses get their own: Mox Movebimur, which is Motor's funk with a choir answering the PA in Latin. What they sing is what the T says: we'll be moving soon, stand clear, the doors are closing, thank you for your patience. The owner picked it out of two and asked for "minor delays" in Latin as well. It's being built.
+The bosses get their own: Mox Movebimur, which is Motor's funk with a choir answering the PA in Latin. What they sing is what the T says: we'll be moving soon, stand clear, the doors are closing, thank you for your patience. The owner picked it out of two and asked for "minor delays" in Latin as well, and likes how it sounds. They haven't heard it in a fight yet.
+
+It's nearly silent while the boss sleeps, and it starts the moment the boss is up. Each stage has its own part, bigger than the one before. The whole choir is there for a moment as the boss gets up, and then not again until the last stage. It ends as the lights come on. Its notes are made on the way to the boss and let go of afterwards. A boss gets it with one line in its file, `"tune": "mox-movebimur"`.
 
 The tune is text in `music/`, `src/music/` plays it, and the rules don't know it's there.
 

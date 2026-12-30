@@ -1,0 +1,10 @@
+{
+  "speed": 1,
+  "counts": 1,
+  "share": 0.8,
+  "does": {
+    "do": "dart",
+    "far": 0.9,
+    "lasts": 7
+  }
+}
