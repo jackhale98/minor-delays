@@ -1,6 +1,6 @@
 import { type Fields, maybe, more, share, sounds, word } from '../content/shape.ts';
 import type { FightContent, Room } from './content.ts';
-import { noise, say } from './hits.ts';
+import { clock, noise, say } from './hits.ts';
 import * as bumps from './parts/bumps.ts';
 import * as calls from './parts/calls.ts';
 import * as carries from './parts/carries.ts';
@@ -15,6 +15,7 @@ import * as guesses from './parts/guesses.ts';
 import * as hauls from './parts/hauls.ts';
 import * as laps from './parts/laps.ts';
 import * as locks from './parts/locks.ts';
+import * as loops from './parts/loops.ts';
 import * as opens from './parts/opens.ts';
 import * as passes from './parts/passes.ts';
 import * as poses from './parts/poses.ts';
@@ -67,6 +68,7 @@ export type Doing =
 	| hauls.Doing
 	| laps.Doing
 	| locks.Doing
+	| loops.Doing
 	| opens.Doing
 	| passes.Doing
 	| poses.Doing
@@ -91,6 +93,7 @@ const list = (): List => ({
 	hauls,
 	laps,
 	locks,
+	loops,
 	opens,
 	passes,
 	poses,
@@ -122,6 +125,8 @@ interface Any<D extends Doing> {
 	helps?: (s: Sim, here: D) => Help[];
 	/** It does nothing to her, only to growth. */
 	spares?: boolean;
+	/** It lets growth in. When everything's stopped it waits too, or it would all come in together afterwards. */
+	waits?: boolean;
 	/** It throws everybody in the room off their feet, but for whoever's standing still. It's instead of the brakes on the way. */
 	jolts?: boolean;
 	/** Where growth is off to because of it, or null if that's wherever it usually goes. It gets there the way it gets anywhere, round what's in the way. */
@@ -199,7 +204,7 @@ export const led = ({ fight }: Sim, e: Growth): boolean => fight.does.some((h) =
 export const slows = (s: Sim, e: Growth): number => s.fight.does.reduce((share, h) => share * (rules(h.part).slows?.(s, h, e) ?? 1), 1);
 
 /** One moment of whatever's always going, even once it's over. */
-export function always(s: Sim, dt: number): void { for (const here of s.fight.does) if (!beats(here)) rules(here.part).step(s, here as never, dt); }
+export function always(s: Sim, dt: number): void { for (const here of s.fight.does) if (!beats(here)) rules(here.part).step(s, here as never, rules(here.part).waits ? clock(s.fight, dt) : dt); }
 /** One moment of whatever comes and goes. */
 export function parts(s: Sim, dt: number): void {
 	const { fight } = s, does = fight.does.filter(beats);

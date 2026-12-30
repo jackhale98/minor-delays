@@ -30,7 +30,7 @@ function under(art: Art, { theme, ways = [], boss, behind, bottom, lights, turne
 	const room = art.rooms[theme!]?.[id], sheet = art.places[theme!], hour = behind?.hour;
 	if (!room || !sheet || 'kinds' in room) return null;
 	const its = (name: string) => room.ends?.[name] ?? name, side = (way: string) => its(ways.some((w) => w.way === way) ? `gap-${way}` : `wall-${way}`);
-	const out = ways.flatMap(({ way, x, y, clear }) => { const name = way === 'back' ? 'doorway' : way === 'front' ? (clear ? 'steps' : 'steps-shut') : null; if (!name) return []; const draw = its(name), { rows } = sheet[draw]!; return [{ draw, x: x - rows[0]!.length / 2, y: way === 'back' ? y - rows.length : tallest(bottom) - rows.length }]; });
+	const out = ways.flatMap(({ way, x, y, clear }) => { const name = way === 'back' ? 'doorway' : way === 'front' ? (clear ? 'steps' : 'steps-shut') : null; const draw = name && its(name); if (!draw) return []; const { rows } = sheet[draw]!; return [{ draw, x: x - rows[0]!.length / 2, y: way === 'back' ? y - rows.length : tallest(bottom) - rows.length }]; });
 	const looms = rooted(sheet, boss);
 	// Asleep on the wall, it's one drawing with its arms.
 	const asleep = looms && boss!.still ? { [boss!.kind]: whole(sheet[boss!.kind]!, looms, room.width, ROOM) } : null, air = room.sky === 'open' ? hour : null;

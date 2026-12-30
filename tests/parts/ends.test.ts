@@ -48,6 +48,12 @@ describe('the doors at both ends of a packed car', () => {
 		const usual = many(car());
 		expect([usual > 400, many(packed()) / usual < 0.5]).toEqual([true, true]);
 	});
+	test.each([['while they\'re thumped on', 2], ['while they\'re open', 3.2]])('with everything stopped %s, nothing comes until it starts again, and it isn\'t all at once', (_, at) => {
+		const came = (stops: number) => { const s = packed(), before = lot(s, at).length; f(s).froze = f(s).time + stops; return { before, meanwhile: lot(s, stops).length, first: lot(s, 1.2).length, rest: lot(s, 3).length }; };
+		const usual = came(0);
+		expect(usual.first + usual.rest + usual.before).toBe(ENDS.each * 2);
+		expect(came(5)).toEqual(usual);
+	});
 	test('nothing new starts when there isn\'t time for it before the station', () => {
 		const s = packed();
 		f(s).left = f(s).length = 4;
