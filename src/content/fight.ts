@@ -221,7 +221,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 			if (!dodges(part)) say(`${at}: nobody could get out of the way of its ${part.do}. It needs a longer warning.`);
 			if (part.do === 'pour') for (const kind of part.kinds) known(c.enemies, kind, at, 'enemy');
 			if (!inside && (part.do === 'lean' || part.do === 'pour')) say(`${at}: only a boss that's "inside" something can ${part.do === 'lean' ? 'lean out of it' : 'let anything out'}.`);
-			for (const [r, room] of inside ? rooms : []) if (part.do === 'strike' && part.on) for (const x of leans(all)?.wide ? [room.lair!.x] : outOf(inside!, room)) for (const way of leans(all)?.wide ? [1, -1] : [x < room.width / 2 ? 1 : -1]) if (x + part.on[0] * way < 0 || x + part.on[0] * way > room.width || part.on[1] < 0 || part.on[1] > room.bottom - room.top) say(`${at}: its strike at ${part.on.join(', ')} is off the floor of ${r}.`);
+			for (const [r, room] of inside ? rooms : []) if (part.do === 'strike' && part.on && room.lair) for (const x of leans(all)?.wide ? [room.lair!.x] : outOf(inside!, room)) for (const way of leans(all)?.wide ? [1, -1] : [x < room.width / 2 ? 1 : -1]) if (x + part.on[0] * way < 0 || x + part.on[0] * way > room.width || part.on[1] < 0 || part.on[1] > room.bottom - room.top) say(`${at}: its strike at ${part.on.join(', ')} is off the floor of ${r}.`);
 		})));
 	};
 	for (const [id, e] of Object.entries(c.enemies)) {

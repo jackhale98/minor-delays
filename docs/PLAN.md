@@ -43,12 +43,14 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 
 - *Waiting for its line:* the Green Line's curves. The owner has played them and they're fine.
 - *On branches, for the owner to play:* fights of their own for Government Center, Airport and Suffolk Downs, and a shuttle bus.
+- *On its branch, rough:* the fight for the Orange Line's platform at State, against [Moving Shortly](MONSTERS.md#bosses). It works by itself from the test map, and goes in the real room once that's in.
 - *Waiting for its turn:* the Orange Line. Its stations, facts, timetable and drawings are in the repository, and what each stop does is [in this plan](#what-youd-recognize-at-each-orange-line-station). You can't ride it, but the test page has two rides on it, to try what its cars do in a fight. Two Green Line streets are drawn.
 
 **Waiting for the owner:**
 
 | What | Where to try it | What they're asked |
 | --- | --- | --- |
+| The fight for the Orange Line's platform at State | [The branch](https://claude-orange-boss-fight-minor-delays.fonur.workers.dev/play/?test). The button marked Orange Line boss (rough) | Is it exciting, and is it fair? |
 | Fights at Government Center, Airport and Suffolk Downs, in rooms of their own | [The branch](https://claude-station-fights-minor-delays.fonur.workers.dev/play/?test). The buttons marked (rough) | Do they make sense there, and are they fun? |
 | The shuttle bus's outside and the stairs up to it | [The branch](https://claude-shuttle-bus-minor-delays.fonur.workers.dev/play/?test) | Can the drawings go in? |
 
@@ -705,7 +707,7 @@ Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbt
 
 **Each boss tests one rule and belongs to its place.** Aquarium's sets the dry floor on fire, so the water is the only place to stand, and then its arms come down on you there. You need the rubber boots to reach it, and with them on live water charges you. Orient Heights' is a runaway train that uses the brakes against you. Wonderland's is the fairground itself, and you win by cutting its power.
 
-**The big creature that has State on the first night comes back later as a boss.** The owner agreed. Which line it turns up on isn't settled.
+**The big creature that has State on the first night comes back later as a boss.** It's in the dead train at the Orange Line's platform at State, and its name is Moving Shortly. That one tests when you can stand: it can only be hit while it's leaning out of a door, which is when the marks are landing. She comes in with no powers and picks one after each stage.
 
 *Suggested for later lines:* the Green Line has four branches, so its boss has four heads. An alewife is a fish, so the Red Line's is one, and it's enormous. The smallest line, Mattapan, gets the smallest boss.
 

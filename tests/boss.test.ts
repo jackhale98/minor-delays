@@ -1,12 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import { owned } from '../src/bots/balance.ts';
+import { bout, HELD, meet } from '../src/bots/boss.ts';
 import { Bot } from '../src/bots/bot.ts';
 import { checkBeyond } from '../src/content/beyond.ts';
 import { checkFight } from '../src/content/fight.ts';
 import { fightContent as published, REAL } from '../src/content/index.ts';
 import { withBosses } from '../src/play/trial.ts';
 import { beaten, burnt, goIn, leaveRoom, spot } from '../src/rules/beyond.ts';
-import { awake, body, bossIn, bossMark, bossOf, seen, vigor, walk, worth } from '../src/rules/boss.ts';
+import { awake, body, bossIn, bossMark, bossOf, FLAT, seen, vigor, walk, worth } from '../src/rules/boss.ts';
+import { by, isOut, leans, outOf } from '../src/rules/inside.ts';
 import { checkGrowth } from '../src/art/check.ts';
 import { art } from '../src/art/index.ts';
 import { dress } from '../src/drawing/dress.ts';
@@ -470,5 +472,125 @@ describe('a boss is its place\'s, and not its room\'s', () => {
 		expect(noted(rest)).toContain('needs an "arm1" note');
 		for (const arm of [['top', 1, 1, 2, 4], [0, 1, 'under', 2, 4], [0, 1, 'top', 2]]) expect(noted({ ...rest, arm1: arm })).toContain('arm1 is a column and a row');
 		expect(noted({ ...rest, arm1 })).toBe('');
+	});
+});
+
+/** One that's holding a room at home, inside a train, as she meets it. */
+describe.each(Object.entries(HELD))('the one in %s', (room) => {
+	const kind = fightContent.rooms[room]!.boss!, { health: full, behavior: does } = fightContent.enemies[kind]!, its = does as typeof IT, inside = its.inside!, stages = its.stages.map((_, i) => i), all = its.stages.flatMap(({ turns }, stage) => turns.map((turn, n) => ({ stage, n, turn })));
+	/** Awake, in the middle of the room, and at the start of this stage. */
+	const facing = (stage = 0, seed = 3) => {
+		const s = meet(room, seed, 'rivet-gun', 'nothing');
+		Object.assign(f(s).player, { x: f(s).width / 2, y: 132, safe: 1e6 });
+		for (let i = 0; i < 600 && !body(f(s)); i++) s.step(STILL);
+		if (stage) { body(f(s))!.health = full * its.stages[stage]!.from - 0.01; while (f(s).boss!.stage !== stage || f(s).boss!.doing === 'drinks') s.step(STILL); while (s.run.phase === 'choose') s.choose(s.run.offers[0]!); }
+		return s;
+	};
+	/** As it is, but no nearer to its end. */
+	const keep = (s: Shift, stage: number) => { body(f(s))!.health = full * its.stages[stage]!.from - 0.01; f(s).growth = f(s).growth.filter((e) => e.id === f(s).boss!.id); };
+	const kill = (s: Shift) => { while (!isOut(f(s))) s.step(STILL); body(f(s))!.health = 0.01; Object.assign(body(f(s))!, { rust: 1, rusting: 1 }); };
+
+	test('it waits at its window until she\'s well in, moves along one when it\'s seen her, and only then wakes', () => {
+		const s = meet(room, 3, 'rivet-gun', 'nothing'), saw: string[] = [];
+		run(s, 3);
+		expect([f(s).boss!.within!.window, awake(f(s)), f(s).over]).toEqual([inside.waits, false, null]);
+		for (let i = 0; i < 600 && !awake(f(s)); i++) { s.step({ x: 1, y: 0 }); saw.push(...f(s).happened.filter((h) => ['looks', 'stir', 'voice'].includes(h.type)).map((h) => h.type)); }
+		expect(saw).toEqual(['looks', 'stir', 'voice']);
+	});
+	test.each(stages)('someone who only walks can get out of the way of everything in stage %i', (stage) => {
+		const s = facing(stage), careful = new Careful(0.3);
+		let n = 0;
+		f(s).player.safe = 0;
+		for (let t = 0; t < 60 * 26; t++) { keep(s, stage); s.run.health = s.run.full; s.step(careful.input(s)); n += did(f(s).happened, 'hurt'); }
+		expect(n).toBeLessThanOrEqual(1);
+	}, 90_000);
+	test('its eyes go one window at a time, and they\'re at the door that opens well before the chime\'s done', () => {
+		const s = facing(), at: number[] = [f(s).boss!.within!.window];
+		let opened = 0, chimed = Infinity;
+		for (let i = 0; i < 60 * 40; i++) {
+			keep(s, 0);
+			s.step(STILL);
+			const { boss, happened } = f(s), w = boss!.within!;
+			if (w.window !== at.at(-1)) at.push(w.window);
+			if (did(happened, 'chime')) { chimed = f(s).time; expect(w.window).toBe(by(inside, w.out!.x)); }
+			if (happened.some((h) => h.type === 'opens')) { opened++; expect(f(s).time - chimed).toBeGreaterThan(1); }
+		}
+		for (const [i, to] of at.entries()) if (i) expect(Math.abs(to - at[i - 1]!)).toBe(1);
+		expect(opened).toBeGreaterThan(3);
+		expect(new Set(at).size).toBeGreaterThan(2);
+	});
+	test('it can only be hurt while it\'s leaning out', () => {
+		const s = facing(), [out, away] = [{ steps: 0, lost: 0 }, { steps: 0, lost: 0 }];
+		for (let i = 0; i < 60 * 30; i++) { const e = body(f(s))!, was = e.health, when = isOut(f(s)) ? out : away; f(s).player.charge = 1; s.step({ x: Math.floor(i / 20) % 4 ? 0 : i % 40 < 20 ? 1 : -1, y: 0, special: true }); when.steps++; when.lost += was - body(f(s))!.health; }
+		expect(away.steps).toBeGreaterThan(300);
+		expect(away.lost).toBe(0);
+		expect(out.lost).toBeGreaterThan(20);
+	});
+	test('it leans out in every turn, and there\'s somewhere clear to stand and hit it from for a good while, away from her thumbs', () => {
+		const { width, top, bottom, lair } = fightContent.rooms[room]!;
+		for (const { stage, n, turn } of all) for (const x of leans(turn)!.wide ? [lair!.x] : outOf(inside, { width })) {
+			const { warns, lasts } = leans(turn)!, way = x < width / 2 ? 1 : -1;
+			let best = 0;
+			for (let px = Math.max(20, x - 110); px <= Math.min(width - 20, x + 110); px += 6) for (let y = top + 34; y < bottom - 4; y += 6) {
+				// Her thumbs have the bottom corners.
+				if (y > bottom - 40 && (px < 110 || px > width - 130)) continue;
+				const lands = turn.flatMap((part) => (part.do === 'strike' && part.on && Math.hypot(px - (x + part.on[0] * way), (y - top - part.on[1]) / FLAT) < part.reach + 4 ? [part.at + part.warns] : part.do === 'sweep' && part.down !== undefined && Math.abs(y - top - part.down) < part.deep / 2 + 4 ? [part.at + part.warns, part.at + part.warns + width / part.speed] : [])).filter((t) => t < warns + lasts).sort((a, b) => a - b), times = [warns, ...lands.filter((t) => t > warns), warns + lasts];
+				best = Math.max(best, ...times.slice(1).map((t, i) => t - times[i]!));
+			}
+			expect([stage, n, x, best > 1.6]).toEqual([stage, n, x, true]);
+		}
+	});
+	test('she gets to choose a power after each stage but the last, and it goes on from where it was', () => {
+		const s = facing(), chose: number[] = [];
+		for (const stage of stages.slice(1)) {
+			body(f(s))!.health = full * its.stages[stage]!.from - 0.01;
+			for (let i = 0; i < 60 * 12 && s.run.phase === 'fight'; i++) s.step(STILL);
+			expect([s.run.phase, f(s).boss!.stage, s.run.offers.length]).toEqual(['choose', stage, 3]);
+			const before = body(f(s))!.health;
+			s.choose(s.run.offers[0]!);
+			expect([s.run.phase, body(f(s))!.health]).toEqual(['fight', before]);
+			chose.push(Object.keys(s.run.powers).length);
+		}
+		expect(chose).toEqual(stages.slice(1).map((_, i) => i + 1));
+	});
+	test('what climbs out is never a crowd, and it brings a cell', () => {
+		const s = facing(1);
+		let most = 0, came = 0;
+		for (let i = 0; i < 60 * 40; i++) { const small = [...f(s).growth.filter((e) => e.id !== f(s).boss!.id), ...f(s).coming]; most = Math.max(most, small.length); came += f(s).coming.some((c) => 'got' in c && c.got) ? 1 : 0; body(f(s))!.health = full * its.stages[1]!.from - 0.01; s.step(STILL); }
+		expect(came).toBeGreaterThan(0);
+		expect(most).toBeLessThanOrEqual(12);
+	});
+	test('once it\'s dead the lights come on, the chime goes, the doors shut, the train leaves, and the room\'s hers', () => {
+		const s = facing(2), saw: string[] = [];
+		kill(s);
+		let dead = 0;
+		for (let i = 0; i < 60 * 25 && f(s).room === room; i++) { s.step(STILL); if (f(s).boss?.gone !== undefined) dead += 1 / 60; saw.push(...f(s).happened.map((h) => h.type).filter((t) => ['gives', 'glows', 'chime', 'shuts', 'starts', 'lit', 'hurt'].includes(t))); }
+		expect(saw).toEqual(['gives', 'glows', 'chime', 'shuts', 'starts', 'lit']);
+		expect(dead).toBeGreaterThan(its.leaves!.gone - 0.1);
+		expect(fightContent.rooms[f(s).room]!.before).toBe(room);
+	});
+	test('it goes on from where it was in a save, and the same start always goes the same way', () => {
+		const s = facing(1), again = new Shift(s.content, JSON.parse(JSON.stringify(s.run)));
+		for (const one of [s, again]) { const bot = new Bot(4, 0.5); for (let i = 0; i < 60 * 20 && one.run.phase === 'fight'; i++) one.step(bot.input(one)); }
+		expect(JSON.stringify(again.run)).toBe(JSON.stringify(s.run));
+	});
+	test.each(Object.keys(fightContent.weapons).flatMap((w) => ['nothing', 'everything'].map((owns) => [w, owns] as const)))('it can be beaten with %s and %s from the workbench, and not in a moment', (weapon, owns) => {
+		const won = [1, 2, 3, 4].map((seed) => bout(room, seed, weapon, owns, new Bot(seed, 1))).find((b) => b.won);
+		expect(won).toBeDefined();
+		expect(won!.seconds).toBeGreaterThan(70);
+	}, 90_000);
+	test.each<[string, (it: typeof IT, room: Room, c: FightContent) => void, string]>([
+		['a turn it never leans out in', (it) => { it.stages[0]!.turns[0]!.shift(); }, 'never leans out'],
+		['an arm that comes down off the floor', (it) => { (it.stages[0]!.turns[0]!.find((p) => p.do === 'strike') as { on: number[] }).on = [0, 400]; }, 'is off the floor'],
+		['a window that isn\'t there', (it) => { it.inside!.waits = 9; }, 'there are only'],
+		['a train that\'s gone before its doors are shut', (it) => { it.leaves!.gone = 1; }, 'in that order'],
+		['one that\'s inside nothing', (it) => { delete it.inside; }, 'only a boss that\'s "inside" something'],
+		['one with nowhere to be', (_, r) => { delete r.lair; }, 'needs a "lair"'],
+		['something small', (_, r) => { r.boss = 'crawler'; }, 'isn\'t a boss']
+	])('the check catches %s', (_, change, expected) => { const c = structuredClone(fightContent) as FightContent; change(c.enemies[kind]!.behavior as typeof IT, c.rooms[room]!, c); expect(checkFight(c, REAL).join('\n')).toContain(expected); });
+	test('and a drawing that\'s missing', () => {
+		const theme = fightContent.rooms[room]!.theme!, { lean: _, ...rest } = art.places[theme]!;
+		expect(checkGrowth(art, fightContent, {}).join()).not.toContain(theme);
+		expect(checkGrowth({ ...art, places: { ...art.places, [theme]: rest } }, fightContent, {}).join()).toContain(`${theme} [lean]`);
 	});
 });

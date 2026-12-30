@@ -7,7 +7,8 @@
 # the wrist in the middle at the top.
 # In the pictures, by their top left corners in the room: window-face 249 16, lean 49 12, arm-out 247 2, whole-of-it 64 -10, whole-
 # eyes 80 -10, arm-left 4 -6, arm-top 251 -35, arm-right 356 -4.
-# Nothing in the game uses these yet. A stand-in: the owner hasn't seen it.
+# src/drawing/aboard.ts puts these together, and draws arms of its own that end in hand-wide. arm-out, arm-left, arm-top, arm-right and
+# hand are only in the pictures. The owner approved those on Dec 29, 2026.
 
 [door-dead]
 ..................................

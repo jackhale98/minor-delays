@@ -105,19 +105,25 @@ A boss is a file in `content/enemies/` like any other, with `"do": "boss"`. A pl
 "boss": "sleeper"
 ```
 
+A room can name one itself instead, with `"boss"` and a `lair` in its own file. That's for one that's holding a platform at home. If the room has nests they come first, and if not, it wakes when she's near.
+
 Rooms are shared, so stations with the same rooms each have their own boss, or none. The room at the end only says where one would be rooted, as its `lair`, and it needs nests. The last nest wakes it, and nothing is cleared or paid until it's dead. It sleeps again with all its health if you leave, and the nests stay gone. `src/rules/boss.ts` has the rest.
 
-**Stages** go by how much health is left. Each has its own turns, and says how long it rests between them, how many it takes before it slumps, how long that lasts, how dark the room gets, and how many cells it drops when it starts.
+**Stages** go by how much health is left. Each has its own turns, and says how long it rests between them, how many it takes before it slumps, how long that lasts, how dark the room gets, and how many cells it drops when it starts. With `picks`, she chooses that many powers before it goes on. With `says`, there's something to hear.
 
 **A turn** is a list of attacks, each starting `at` so many seconds in:
 
-- `strike`: an arm comes down on you, or with `ahead`, on where you'll be in that many seconds.
-- `sweep`: an arm comes in from the side and runs the length of the room, along a band as `deep` as it says. It comes from the end that's farther from you, or with `back`, the nearer one.
+- `strike`: an arm comes down on you, or with `ahead`, on where you'll be in that many seconds. With `on`, it comes down in a spot of its own: how far along from the boss, toward the far end of the room, and how far down the floor.
+- `sweep`: an arm comes in from the side and runs the length of the room, along a band as `deep` as it says. It comes from the end that's farther from you, or with `back`, the nearer one. With `down`, it's that far down the floor wherever you are.
 - `fire`: the dry floor smolders, then burns for as long as `burns` says. The water's the only place to be, so the room has to have some. The first one in a fight can have a longer warning, `first`, and comes on its own whatever else is in its turn.
 - `surge`: all the water goes live. After a fire it waits until it's plain that the floor was what was coming. Anybody with the boots gets a charge out of it.
 - `shorts`: patches of floor go live, one of them yours.
+- `lean`: for one that's inside something. The chime goes, and after its warning the doors open and it's out of them for as long as it `lasts`. With `wide`, it's out of all of them, and that far to each side.
+- `pour`: small growth climbs out of a door it isn't using, unless there are more than `most` about. The first one always has a cell.
 
 All of them are marked on the floor first, and the mark is exactly what gets hit. A sweep along the very bottom is marked right off the screen, because there's no way under it. The checks stop the build if a warning is too short for someone wading to walk out of. `tests/boss.test.ts` has someone who never dashes walk out of every turn. After a fire nothing can land until she's had time to leave the water, because an arm covers a whole puddle, and it has to be possible to walk to the water in time from anywhere in the room.
+
+**One that's inside something** has an `inside`: which cars, where the doors and windows are, which window it waits at, and how fast its eyes go from one to the next. They're always at the door it's going to lean out of before the chime goes. It can only be hit while it's out, so every one of its turns has a `lean`, and every turn leaves somewhere clear to stand and hit it from. The tests look for that spot, and keep it out from under her thumbs. `leaves` is what happens to the train once it's dead: when its lights come on, when it chimes and what it says, and when it shuts its doors, starts, and is gone. The room isn't hers until then. `src/rules/inside.ts` has the rules, and `src/drawing/aboard.ts` the drawing.
 
 **What a boss pays** is in its own file, under `pays`, and comes on top of what its place pays.
 
@@ -127,7 +133,7 @@ The drawing is in the folder of the place's theme, under the boss's id. Its note
 
 `src/drawing/boss.ts` opens the eyes and draws the arms. Every blow is one of them, and two at once are two arms. A strike is one that goes off the top, and a sweep is one that goes off the side it comes from. With too few, one arm does more than one job. `src/drawing/fire.ts` draws the fire, from the same sum that decides what it burns. Its sparks come from anything in the room with a `sparks` note, a column and a row for each. The arms, the marks on the floor and the flames in `art/things/flame.txt` are approved.
 
-To try one, add `?test`, open the map and choose the station's **boss** button. It starts with the boots, five powers, and the nests one hit from gone.
+To try one, add `?test`, open the map and choose the station's **boss** button. It starts with the boots, five powers, and the nests one hit from gone. One at home has a button of its own, starts with no powers, and going down puts you straight back in.
 
 ## Not settled
 
