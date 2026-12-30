@@ -447,6 +447,7 @@ The owner wants changing lines to be slick. *Suggested, not agreed:*
 - **You run for it.** Get off at Government Center and the boards for both lines are up. Walk into the passage and come out on the other platform with everything you were carrying. There's no menu.
 - **The connection is real.** If the board says Riverside in 2 minutes, that's how long you have to get through. Miss it and you hold that platform until the next one.
 - **Each passage is a room of its own,** made from the real one. State's speedway leads to the southbound Orange Line platform, so trains to Oak Grove need another way through. The tiles go from blue to orange along the way, and so does what's living there.
+- **She doesn't have to line up with an arch.** Pushing at the wall right beside one takes her along to it and through, and so it is with every doorway below a station. Walking past never does.
 - **Changing at home is still coming home.** The trip ends there and so do its powers. You keep what you've earned, and set off again on the other line.
 - **A station is lit once,** for every line it's on. Saves already work this way.
 
