@@ -1,0 +1,22 @@
+{
+  "home-orange": {
+    "width": 460,
+    "floor": ["floor"],
+    "past": {"left": ["past-left"], "right": ["past-right"]},
+    "looks": {"street-stairs": "street-stairs-home"},
+    "bays": [["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"]],
+    "working": [1, 5],
+    "also": [{"draw": "sign", "x": 88, "y": 14}, {"draw": "sign", "x": 318, "y": 14}],
+    "stands": [{"draw": "chalk-table", "x": 230, "y": 102}, {"draw": "chalk-music", "x": 84, "y": 92}, {"draw": "chalk-garden", "x": 386, "y": 110}]
+  },
+  "home-orange-overrun": {
+    "width": 460,
+    "floor": ["floor"],
+    "past": {"left": ["past-left"], "right": ["past-right"]},
+    "bays": [["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"]],
+    "also": [
+      {"draw": "sign", "x": 88, "y": 14},
+      {"draw": "sign", "x": 318, "y": 14}
+    ]
+  }
+}

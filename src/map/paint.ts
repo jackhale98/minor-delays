@@ -81,8 +81,8 @@ export class Painting {
 	}
 	/** A pool of light around a spot. */
 	pool(x: number, y: number, r: number): void { const i = Math.round(x), j = Math.round(y); for (const [level, far] of [[1, r + 4], [2, r]] as const) this.#shine(i - far, j - far, i + far, j + far, Math.round(far * 0.58), level); }
-	/** A lit patch behind a name, with `soft` around it. */
-	patch({ x, y, w, h }: Box, soft: number): void { for (const [level, by] of [[1, soft], [2, 0]] as const) this.#shine(Math.round(x - by), Math.round(y - by), Math.round(x + w + by), Math.round(y + h + by), 2, level); }
+	/** A lit patch behind a name, with `soft` around it. It keeps between `from` and `to`, however little room that leaves for the edge. */
+	patch({ x, y, w, h }: Box, soft: number, from = -Infinity, to = Infinity): void { for (const [level, by, edge] of [[1, soft, 0], [2, 0, 2]] as const) this.#shine(Math.max(Math.round(x - by), from + edge), Math.round(y - by), Math.min(Math.round(x + w + by), to - edge), Math.round(y + h + by), 2, level); }
 	shade({ x, y, w, h }: Box): void {
 		for (let j = Math.max(0, Math.floor(y)); j <= Math.min(this.height - 1, y + h); j++) this.light.fill(0, j * this.width + Math.max(0, Math.floor(x)), j * this.width + Math.max(0, Math.min(this.width, Math.ceil(x + w))));
 	}
@@ -118,7 +118,9 @@ export function paint(system: System, screen: Page, layout: Layout, look: Look, 
 		const gap = up ? Math.min(4, Math.max(0, Math.floor(Math.min(...names.filter((n) => n.side === 'right').flatMap((n, i, all) => (i ? [Math.abs(all[i - 1]!.y - n.y) - n.h] : []))) - 3))) : 4;
 		for (const n of names) if (n.lit) {
 			const s = stops.get(n.id)!, beside = n.side === 'right', top = beside ? n.y - 1 : Math.min(n.y - 1, s.y), bottom = beside ? n.y + n.h + 1 : Math.max(n.y + n.h + 2, s.y);
-			p.patch({ x: n.x - 4, y: top, w: n.w + 8, h: bottom - top }, beside ? gap : 4);
+			// The dark ones on either side of it, which it closes before.
+			const dark = names.filter((o) => !o.lit && o.y - 2 < bottom + 4 && o.y + o.h + 2 > top - 4), from = Math.max(...dark.filter((o) => o.x + o.w <= n.x).map((o) => Math.ceil(o.x + o.w + 3) + 1)), to = Math.min(...dark.filter((o) => o.x >= n.x + n.w).map((o) => Math.floor(o.x - 3) - 1));
+			p.patch({ x: n.x - 4, y: top, w: n.w + 8, h: bottom - top }, beside ? gap : 4, from, to);
 		}
 		for (const n of names) if (!n.lit) p.shade({ x: n.x - 3, y: n.y - 2, w: n.w + 6, h: n.h + 4 });
 	}

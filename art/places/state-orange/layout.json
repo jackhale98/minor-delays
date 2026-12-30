@@ -1,0 +1,117 @@
+{
+  "note": "Where everything in the three pictures of this room stands, for whoever builds it. The game doesn't read this file. A y with a fraction only says what's drawn in front.",
+  "room": {
+    "width": 460,
+    "floor": ["floor"],
+    "front": "front",
+    "past": {"left": ["past-left"], "right": ["past-right"]},
+    "bays": [["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"]],
+    "also": [{"draw": "sign", "x": 88, "y": 14}, {"draw": "sign", "x": 318, "y": 14}],
+    "doors": [137, 323]
+  },
+  "sizes": {
+    "long-table": 52,
+    "plank-bench": 40,
+    "pushcart": 20,
+    "floor-lamp": 7,
+    "banquet-chair": 8,
+    "piano": 26,
+    "piano-stool": 9,
+    "bus-seats": 32,
+    "long-planter": 44,
+    "long-planter-tree": 44,
+    "escalator-steps": 20,
+    "frog-tub": 13,
+    "fan": 8,
+    "painted-arch": 21,
+    "column-orange": 6
+  },
+  "bare": {
+    "working": [1, 5],
+    "things": [
+      {"thing": "column-orange", "x": 160, "y": 82},
+      {"thing": "column-orange", "x": 300, "y": 82},
+      {"thing": "painted-arch", "x": 22, "y": 106},
+      {"thing": "chalk-table", "x": 230, "y": 102},
+      {"thing": "chalk-music", "x": 84, "y": 92},
+      {"thing": "chalk-garden", "x": 386, "y": 110}
+    ]
+  },
+  "built": {
+    "pools": [{"x": 84, "y": 120, "wide": 34, "reach": 48}, {"x": 230, "y": 130, "wide": 66, "reach": 58}, {"x": 390, "y": 126, "wide": 40, "reach": 48}],
+    "also": [{"draw": "stage", "x": 42, "y": 92}],
+    "things": [
+      {"thing": "column-orange", "x": 160, "y": 82},
+      {"thing": "column-orange", "x": 300, "y": 82},
+      {"thing": "painted-arch", "x": 22, "y": 106},
+      {"thing": "long-table", "x": 230, "y": 134},
+      {"thing": "table-some", "x": 230, "y": 134.2},
+      {"thing": "plank-bench", "x": 230, "y": 142},
+      {"thing": "long-planter", "x": 386, "y": 132},
+      {"thing": "shade-lamp", "x": 84, "y": 100},
+      {"thing": "shade-lamp", "x": 230, "y": 100},
+      {"thing": "shade-lamp", "x": 408, "y": 100}
+    ]
+  },
+  "half": {
+    "pools": [{"x": 84, "y": 120, "wide": 34, "reach": 48}, {"x": 230, "y": 130, "wide": 66, "reach": 58}, {"x": 390, "y": 126, "wide": 40, "reach": 48}],
+    "also": [{"draw": "stage", "x": 42, "y": 92}],
+    "things": [
+      {"thing": "column-orange", "x": 160, "y": 82},
+      {"thing": "column-orange", "x": 300, "y": 82},
+      {"thing": "painted-arch", "x": 22, "y": 106},
+      {"thing": "long-table", "x": 230, "y": 134},
+      {"thing": "table-some", "x": 230, "y": 134.2},
+      {"thing": "plank-bench", "x": 230, "y": 142},
+      {"thing": "pushcart", "x": 267, "y": 93},
+      {"thing": "supper-one", "x": 191, "y": 134.1},
+      {"thing": "piano", "x": 84, "y": 103},
+      {"thing": "piano-stool", "x": 84, "y": 114},
+      {"thing": "car-radio", "x": 84, "y": 103.2},
+      {"thing": "dummy-playing", "x": 84, "y": 114.5},
+      {"thing": "long-planter", "x": 386, "y": 132},
+      {"thing": "escalator-steps", "x": 360, "y": 108},
+      {"thing": "fan", "x": 381, "y": 101},
+      {"thing": "shade-lamp", "x": 84, "y": 100},
+      {"thing": "shade-lamp", "x": 230, "y": 100},
+      {"thing": "shade-lamp", "x": 408, "y": 100}
+    ]
+  },
+  "finished": {
+    "pools": [{"x": 84, "y": 120, "wide": 34, "reach": 48}, {"x": 230, "y": 130, "wide": 66, "reach": 58}, {"x": 390, "y": 126, "wide": 40, "reach": 48}],
+    "also": [{"draw": "stage", "x": 42, "y": 92}],
+    "things": [
+      {"thing": "column-orange", "x": 160, "y": 82},
+      {"thing": "column-orange", "x": 300, "y": 82},
+      {"thing": "painted-arch", "x": 22, "y": 106},
+      {"thing": "long-table", "x": 230, "y": 134},
+      {"thing": "table-set", "x": 230, "y": 134.2},
+      {"thing": "banquet-chair-far", "x": 191, "y": 115},
+      {"thing": "banquet-chair-far", "x": 217, "y": 115},
+      {"thing": "banquet-chair-far", "x": 243, "y": 115},
+      {"thing": "banquet-chair-far", "x": 269, "y": 115},
+      {"thing": "banquet-chair", "x": 191, "y": 143},
+      {"thing": "banquet-chair", "x": 217, "y": 143},
+      {"thing": "banquet-chair", "x": 243, "y": 143},
+      {"thing": "banquet-chair", "x": 269, "y": 143},
+      {"thing": "pushcart", "x": 267, "y": 93},
+      {"thing": "floor-lamp", "x": 170, "y": 130},
+      {"thing": "supper-one", "x": 191, "y": 134.1},
+      {"thing": "supper-two", "x": 269, "y": 134.1},
+      {"thing": "piano", "x": 84, "y": 103},
+      {"thing": "piano-stool", "x": 84, "y": 114},
+      {"thing": "car-radio", "x": 84, "y": 103.2},
+      {"thing": "bus-seats", "x": 84, "y": 149},
+      {"thing": "dummy", "x": 62, "y": 148.5},
+      {"thing": "cat-seat", "x": 106, "y": 148.5},
+      {"thing": "long-planter-tree", "x": 386, "y": 132},
+      {"thing": "orange-tree", "x": 409, "y": 131},
+      {"thing": "escalator-steps", "x": 360, "y": 108},
+      {"thing": "frog-tub", "x": 357, "y": 152},
+      {"thing": "fan", "x": 381, "y": 101},
+      {"thing": "shade-lamp", "x": 84, "y": 100},
+      {"thing": "shade-lamp", "x": 230, "y": 100},
+      {"thing": "shade-lamp", "x": 408, "y": 100}
+    ]
+  }
+}

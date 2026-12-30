@@ -1,6 +1,6 @@
 import type { Line } from '../content/types.ts';
 import { goIn } from '../rules/beyond.ts';
-import type { FightContent, RoomKind, Way } from '../rules/content.ts';
+import type { FightContent, Way } from '../rules/content.ts';
 import { enter } from '../rules/fight.ts';
 import { Shift, type Start } from '../rules/shift.ts';
 import { ahead, stand, trackOf } from '../rules/track.ts';
@@ -16,12 +16,14 @@ export interface Look { room: string; at: string; hour: '' | (typeof HOURS)[numb
 export const NONE = 'none';
 
 type Lines = ReadonlyMap<string, { line: Line }>;
+/** The room it is once it's hers, for one that's how a room at home was before that. */
+const later = ({ rooms }: FightContent, id: string) => Object.keys(rooms).find((r) => rooms[r]!.kind === 'home' && rooms[r]!.before === id);
 /** Whether it's the way home is before she's lit it for the first time, and whether it's the platform of a station whose nests are in a room off it. */
-const before = ({ rooms }: FightContent, kind: RoomKind, id: string) => Object.values(rooms).some((r) => r.kind === kind && r.before === id), overrun = (content: FightContent, id: string) => before(content, 'home', id), waits = (content: FightContent, id: string) => before(content, 'stop', id);
+const overrun = (content: FightContent, id: string) => later(content, id) !== undefined, waits = ({ rooms }: FightContent, id: string) => Object.values(rooms).some((r) => r.kind === 'stop' && r.before === id);
 /** The stations a room can be at, or none if it's always at home. */
 export function stationsFor(content: FightContent, lines: Lines, home: string, room: string): { id: string; name: string }[] {
 	const r = content.rooms[room]!, all = [...lines.values()].flatMap(({ line }) => line.stations.map(({ id, name }) => ({ id, name }))).filter((s, i, of) => of.findIndex((o) => o.id === s.id) === i);
-	if (r.kind === 'home' || r.kind === 'platform' || overrun(content, room)) return [];
+	if (r.kind === 'home' || r.kind === 'platform' || r.kind === 'passage' || overrun(content, room)) return [];
 	if (r.kind === 'beyond') { const places = all.filter((s) => content.beyond[s.id] && !content.beyond[s.id]!.lights), its = all.filter((s) => content.beyond[s.id]?.rooms[room]); const like = places.filter((s) => Object.keys(content.beyond[s.id]!.rooms).some((id) => content.rooms[id]!.theme === r.theme)); return its.length ? its : like.length ? like : places; }
 	if (waits(content, room)) return all.filter((s) => content.beyond[s.id]?.lights);
 	if (r.at) return all.filter((s) => s.id === r.at);
@@ -31,7 +33,7 @@ export function stationsFor(content: FightContent, lines: Lines, home: string, r
 }
 /** Every room there's a way to look at, by what kind it is. */
 export function roomsIn(content: FightContent, lines: Lines, home: string): { kind: string; rooms: { id: string; name: string }[] }[] {
-	const all = Object.keys(content.rooms).filter((id) => { const { kind } = content.rooms[id]!; return kind === 'home' || kind === 'platform' || overrun(content, id) || stationsFor(content, lines, home, id).length; });
+	const all = Object.keys(content.rooms).filter((id) => { const { kind } = content.rooms[id]!; return kind === 'home' || kind === 'platform' || kind === 'passage' || overrun(content, id) || stationsFor(content, lines, home, id).length; });
 	return [...new Set(all.map((id) => content.rooms[id]!.kind))].map((kind) => ({ kind: say(kind), rooms: all.filter((id) => content.rooms[id]!.kind === kind).map((id) => ({ id, name: say(id) })) }));
 }
 
@@ -58,9 +60,10 @@ const FOREVER = 1e6;
 
 /** Puts her in a room the way the game would. */
 export function stage(all: FightContent, from: Omit<Start, 'line' | 'home'>, home: { line: string; station: string }, look: Look): Shift {
-	const whole = spare(all, look), { kind } = whole.rooms[look.room]!, content = kind === 'car' ? whole : only(whole, look.room), first = overrun(whole, look.room), start = { ...from, line: home.line, home: home.station, alerts: [], weapon: look.weapon || from.weapon };
+	const whole = spare(all, look), { kind } = whole.rooms[look.room]!, content = kind === 'car' ? whole : only(whole, look.room), first = overrun(whole, look.room), its = kind === 'home' ? look.room : later(whole, look.room), start = { ...from, line: (its && whole.rooms[its]!.line) || home.line, home: home.station, won: its && !first ? [its] : undefined, alerts: [], weapon: look.weapon || from.weapon };
 	const shift = Shift.start(content, { ...start, lights: kind !== 'platform', lit: first ? [] : [home.station] }), { run } = shift;
 	if (first || kind === 'home' || kind === 'platform') return shift;
+	if (kind === 'passage') { enter(content, run, look.room, home.station).fight.player.x = 60; return shift; }
 	const line = Object.keys(run.lines).find((id) => run.lines[id]!.platforms[look.at])!;
 	run.at = stand(run.lines, line, look.at);
 	run.been.push(look.at);

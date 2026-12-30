@@ -1,8 +1,10 @@
 # A bronze plaque with a lamp over it, on a short piece of wall. This is the concrete one, which suits Maverick and any station nobody has drawn yet.
 # foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
 # glint: the same, at the moment it catches the light. Show it now and then, for a tenth of a second or so.
+# lined: its blues are the line's, so on another line they're that line's colors.
 
 foot 2
+lined 1
 hides 19
 
 [whole]

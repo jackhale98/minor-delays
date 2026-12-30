@@ -114,6 +114,28 @@ describe('getting about', () => {
 			expect(f(s).room).toBe(room);
 		}
 	});
+	test('pushing at the wall right beside a doorway takes her through it, and walking past doesn\'t', () => {
+		let tried = 0;
+		for (const [id, place] of all) for (const room of Object.keys(place.rooms)) {
+			const s = below(had, room, {}, id);
+			if (f(s).room !== room) continue;
+			for (const [way, d] of Object.entries(waysFrom({ content: fightContent, run: s.run }, room)) as [Way, Door][]) {
+				if ((way !== 'back' && way !== 'front') || !d.to || !passable({ content: fightContent, run: s.run, fight: f(s) }, d)) continue;
+				const at = spot({ content: fightContent, fight: f(s) }, way), y = at.y + (way === 'back' ? 6 : -4), down = way === 'back' ? -1 : 1;
+				for (const off of [-20, 20]) for (const [x, push, goes] of [[off, { x: 0, y: down }, true], [off * 2, { x: 0, y: down }, false], [off, { x: Math.sign(off) * 0.7, y: down * 0.7 }, false], [-off * 2, { x: Math.sign(off) * 0.95, y: down * 0.3 }, false]] as const) {
+					const here = structuredClone(s.run);
+					// Nothing else in the room is what this is about.
+					Object.assign(f(s), { things: f(s).things.filter((t) => !fightContent.things[t.kind]!.solid || t.box), over: null });
+					Object.assign(f(s).player, { x: at.x + x, y });
+					for (let i = 0; i < 40 && f(s).room === room; i++) s.step(push);
+					expect(f(s).room !== room, `${id} ${room} ${way} ${x}`).toBe(goes);
+					Object.assign(s.run, here);
+					tried++;
+				}
+			}
+		}
+		expect(tried).toBeGreaterThan(40);
+	});
 	test('without the boots, deep water stops her at the edge, however she goes at it', () => {
 		const [way] = ways(PLACE.in).find(([, d]) => d.by && fightContent.barriers[d.by]!.fills)!, dry = below(), wet = below(had);
 		const at = spot({ content: fightContent, fight: f(dry) }, way), { reach: deep } = fightContent.barriers[ways(PLACE.in).find(([w]) => w === way)![1].by!]!.fills!;
@@ -476,12 +498,12 @@ describe('from the stairs to the end and back', () => {
 		return { ...explore(s, new Bot(seed + 1, 0.5), { thorough: true }), run: s.run };
 	};
 	test('a middling player nearly always sees all of it, and gets back unless what\'s at the end gets her', () => {
-		const trips = [1, 2, 3, 4, 5].map((seed) => trip(seed, had)), up = trips.filter((t) => t.up !== null);
+		const trips = Array.from({ length: 12 }, (_, i) => trip(i + 1, had)), up = trips.filter((t) => t.up !== null);
 		// Anyone who isn't back up went down fighting. Nobody is ever stuck.
 		expect(trips.filter((t) => t.up === null && !t.down)).toEqual([]);
-		expect(trips.filter((t) => burnt(t.run, ID)).length).toBeGreaterThanOrEqual(4);
-		expect(trips.filter((t) => t.down && t.rooms.at(-1)!.room !== END).length).toBeLessThanOrEqual(1);
-		expect(up.length).toBeGreaterThanOrEqual(2);
+		expect(trips.filter((t) => burnt(t.run, ID)).length).toBeGreaterThanOrEqual(9);
+		expect(trips.filter((t) => t.down && t.rooms.at(-1)!.room !== END).length).toBeLessThanOrEqual(2);
+		expect(up.length).toBeGreaterThanOrEqual(5);
 		for (const t of up) expect(new Set(t.rooms.map((r) => r.room)).size).toBe(Object.keys(PLACE.rooms).length);
 	}, 60_000);
 	test('the same start always goes the same way', () => expect(trip(2, had)).toEqual(trip(2, had)), 60_000);
