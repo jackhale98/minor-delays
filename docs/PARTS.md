@@ -30,6 +30,7 @@ The 30 station ideas for the Blue and Orange lines come down to nine.
 | **Goes along a route,** and hits, scares or carries what it meets | A streetcar, a pack running laps, a shaft of light | Bowdoin, Government Center, Suffolk Downs, Wonderland, North Station | `circles`, `laps`, `calls` |
 | **Moves what's on it** | A walkway, an escalator, a tide, wind from a fan | Airport, Revere Beach, Assembly, Downtown Crossing, Back Bay, Stony Brook. The Green Line's curves, a ferry's deck | `carries`, `curves` |
 | **Comes on a beat** | Doors, a passing train, crossing gates, steam | Oak Grove, Sullivan Square, Chinatown, Roxbury Crossing. Every Orange car | `doors`, `passes` |
+| **Lets growth in** until she's seen to it | Doors at both ends of a room, a gap in a fence | Orient Heights, and packed cars | `locks` |
 | **Falls** where its shadow is | Bits of highway, a pane of glass | Community College, Forest Hills | The boss's `strike` |
 | **Floor that changes** | Planks that go, soft asphalt, water, fire | Aquarium, Beachmont, Revere Beach, Ruggles | `floods`, puddles, `fire`, `shorts` |
 | **Hides** what's in it | Long grass, heaps, the half with no lights | Wood Island, Wellington, Tufts Medical Center | `hides` |
@@ -72,6 +73,8 @@ So a walkway is a box that always pushes. The tide is a box that pushes and soak
 
 Some of the cars' parts don't fit a row. With `poses`, some kinds of growth stand still while she faces them. `guesses` is a round of a game: a star moves from door to door, and she stands by the one she thinks it's at.
 
+**`locks` can happen twice.** Its doors shut when the nests are gone. With a `rush` they're thrown open again once she takes the tool that's in the room, and the place's `pays` is for getting through that. Such a room needs a `tool` spot, and an `unbar` one at a door for anyone who went down first.
+
 **A car can have the line's parts its own way.** Its `changes` say what's different, by the part. This is what's said at the movies' doors:
 
 ```json
@@ -110,7 +113,7 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 - **`scene.ts`** (613) asks each part to draw itself, and stops knowing what they are.
 - **`src/content/fight.ts`** (386): each part checks its own room files.
 - **`tests/game.test.ts`** splits the same way, which makes the checks quicker as well.
-- **A button on the test page is a line in `content/tries.json`,** so nobody edits a screen to add one. It shows under *To try*. Take the line out once the thing is in the game.
+- **A button on the test page is a line in `content/tries.json`,** so nobody edits a screen to add one. One with a `line` is a ride, and one with an `at` is a station: `dark`, or lit with the `tool` still to pick up. It shows under *To try*. Take the line out once the thing is in the game.
 
 *Done when:* two people can build two stations at once without changing the same file, apart from lists.
 

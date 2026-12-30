@@ -2,7 +2,7 @@ import type { Attack, Behavior, FightContent, Room, Stage } from './content.ts';
 import { SPEED } from './fight.ts';
 import { spawn } from './growth.ts';
 import { aloft } from './habits.ts';
-import { apart, arc, clamp, hit, hurt, say } from './hits.ts';
+import { apart, arc, clamp, frozen, hit, hurt, say } from './hits.ts';
 import { begin as within, departs, doors, goIn, hangs, isOut, lean, LEANS, looks, onward, peers, plan, pour, reaches } from './inside.ts';
 import { between, pick } from './random.ts';
 import type { Boss, Fight, Growth, Mark, Run, Sim } from './state.ts';
@@ -133,7 +133,7 @@ export function loom(s: Sim, ready: boolean, overhead: boolean, dt: number): boo
 	if (!body(fight)) { const { leaves } = its(s, boss); boss.marks = []; return !leaves || departs(s, boss, leaves, dt); }
 	if (overhead) feed(s, boss);
 	doors(boss, dt);
-	for (const m of boss.marks) land(s, boss, m, dt);
+	if (!frozen(fight)) for (const m of boss.marks) land(s, boss, m, dt);
 	boss.marks = boss.marks.filter((m) => (m.do === 'strike' ? m.left > -LIES : m.do === 'fire' ? m.left > -m.burns : m.left > 0 || (m.x > 0 && m.x < fight.width)));
 	return false;
 }

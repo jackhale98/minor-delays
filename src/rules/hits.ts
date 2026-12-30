@@ -1,8 +1,9 @@
 import type { Beyond, FightContent, Gift } from './content.ts';
 import { aloft, gone, guarded } from './habits.ts';
+import { shutIn } from './key.ts';
 import { doorways } from './parts/doors.ts';
 import { random } from './random.ts';
-import type { Growth, Happened, Hit, Sim } from './state.ts';
+import type { Fight, Growth, Happened, Hit, Sim } from './state.ts';
 import { flash, parted, shockAt, unseen } from './surroundings.ts';
 
 export const clamp = (v: number, low: number, high: number) => (v < low ? low : v > high ? high : v);
@@ -12,6 +13,8 @@ export const say = (s: Sim, what: Happened) => void s.fight.happened.push(what);
 export const noise = (s: Sim, sound: string | undefined, { x, y }: { x: number; y: number }): void => { if (sound) say(s, { type: 'sound', sound, x, y }); };
 
 const JUMP = { reach: 52, share: 0.5, atLeast: 0.7 }, RUST = 3, BURST = 34;
+/** How long she stays angry, and how long standing still goes on making her hit harder, in seconds. */
+export const ANGRY = 5, SETTLES = 4;
 
 const opens = new WeakMap<Beyond, string[]>();
 /** The tools that open something in a place. */
@@ -39,7 +42,7 @@ export function nearest(s: Sim, from: { x: number; y: number }, reach: number, s
 	let best: Growth | null = null, closest = reach, behind: Growth | null = null, nearly = reach;
 	const holds = doorways(s.fight).map(({ now }) => now.by);
 	for (const e of s.fight.growth) {
-		if (e.health <= 0 || skip.includes(e.id) || aloft(s, e) || unseen(s, e)) continue;
+		if (e.health <= 0 || skip.includes(e.id) || aloft(s, e) || unseen(s, e) || shutIn(s, e)) continue;
 		const d = apart(from, e) - s.content.enemies[e.kind]!.size + (e.asleep ? 60 : 0) - (holds.includes(e.id) && apart(from, e) < 70 && !guarded(s, e, from) ? 40 : 0);
 		if (d >= Math.max(closest, nearly) || parted(s, from, e)) continue;
 		if (guarded(s, e, from)) { if (d < nearly) { nearly = d; behind = e; } } else if (d < closest) { closest = d; best = e; }
@@ -56,11 +59,19 @@ export function wake(s: Sim, e: Growth): void {
 
 export const arc = (s: Sim, from: { x: number; y: number }, to: { x: number; y: number }) => say(s, { type: 'arc', x: from.x, y: from.y, toX: to.x, toY: to.y });
 
+/** How much harder than usual everything she does hits just now. */
+function harder(s: Sim): number {
+	const { sore, still } = s.fight.player;
+	return 1 + (sore > 0 ? gift(s, 'anger') : 0) + (still > 0 ? gift(s, 'settle') * Math.min(SETTLES, still) : 0);
+}
+
 /** Something hurts a growth. What it touches with decides what else happens there. Returns whether it got through. */
 export function hit(s: Sim, e: Growth, damage: number, how: Hit = {}): boolean {
 	if (e.health <= 0 || aloft(s, e)) return false;
-	if (how.from && guarded(s, e, how.from)) { say(s, { type: 'block', id: e.id, kind: e.kind, x: e.x, y: e.y, fromX: how.from.x, fromY: how.from.y }); return false; }
+	if (shutIn(s, e) || (how.from && guarded(s, e, how.from))) { const { x, y } = how.from ?? s.fight.player; say(s, { type: 'block', id: e.id, kind: e.kind, x: e.x, y: e.y, fromX: x, fromY: y }); return false; }
 	wake(s, e);
+	// What a hit jumps on with has had it already.
+	if (!how.place && !how.second) damage *= harder(s);
 	e.health -= damage;
 	say(s, { type: 'hit', id: e.id, kind: e.kind, x: e.x, y: e.y });
 	if (!s.content.enemies[e.kind]!.rooted) { e.vx += how.pushX ?? 0; e.vy += how.pushY ?? 0; }
@@ -108,9 +119,17 @@ export function die(s: Sim, e: Growth, byPlace = false, how: 'die' | 'out' = 'di
 	gone(s, e);
 }
 
+/** Something would have hurt her. If she's dashing it can't, and that may be worth something. */
+export function dodged(s: Sim): void {
+	const { fight } = s, p = fight.player;
+	if (p.dashing <= 0 || p.charge >= 1 || fight.over || fight.calm || !gift(s, 'dodge')) return;
+	p.charge = 1;
+	say(s, { type: 'full', x: p.x, y: p.y });
+}
 /** Something hurts you. A dash passes through anything, and there's a moment's grace after each hit. */
 export function hurt(s: Sim, from: { x: number; y: number }, by: string): void {
 	const { run, fight } = s, p = fight.player;
+	dodged(s);
 	if (p.safe > 0 || p.dashing > 0 || fight.over || fight.calm) return;
 	run.health--;
 	run.log.hurtBy[by] = (run.log.hurtBy[by] ?? 0) + 1;
@@ -121,11 +140,24 @@ export function hurt(s: Sim, from: { x: number; y: number }, by: string): void {
 	p.vx += (p.x - from.x) / d * 130;
 	p.vy += (p.y - from.y) / d * 90;
 	say(s, { type: 'hurt', x: p.x, y: p.y });
+	if (gift(s, 'anger')) p.sore = ANGRY;
+	if (run.health === 1) freeze(s);
 	if (run.health > 0) return;
 	if (run.risen < gift(s, 'rises')) return rise(s);
 	fight.over = 'down';
 	fight.ending = 0.9;
 	say(s, { type: 'down', x: p.x, y: p.y });
+}
+
+/** Whether everything's still stopped. */
+export const frozen = (fight: Fight): boolean => fight.time < (fight.froze ?? 0);
+/** Everything stops where it is, and so does whatever it's already started or thrown. Once a fight. */
+function freeze(s: Sim): void {
+	const { fight } = s, seconds = gift(s, 'freeze');
+	if (!seconds || fight.froze !== undefined) return;
+	fight.froze = fight.time + seconds;
+	for (const e of fight.growth) if (!e.asleep) e.stun = Math.max(e.stun, seconds);
+	say(s, { type: 'freeze', x: fight.player.x, y: fight.player.y });
 }
 
 /** Back on your feet with some of your health, a moment's grace and some room. */

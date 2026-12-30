@@ -96,7 +96,7 @@ const DO: { [K in WeaponPart['do']]: (s: Sim, part: Part<K>, release: Release) =
 			const e = nearest(s, from, i ? part.next : part.first, passed);
 			if (!e) break;
 			arc(s, from, e);
-			if (hit(s, e, part.damage * harder, { touch: 'shock', from: { x: from.x, y: from.y } })) e.stun = part.stun;
+			if (hit(s, e, part.damage * harder, { touch: 'shock', from: { x: from.x, y: from.y } })) e.stun = Math.max(e.stun, part.stun);
 			passed.push(e.id);
 			from = e;
 		}
@@ -114,14 +114,17 @@ export const moving = (s: Sim) => run(s, weapon(s).moving);
 
 /** Stopping: everything stored by moving goes off at once. */
 export function release(s: Sim): void {
-	const p = s.fight.player, { charge } = p, shove = gift(s, 'shove'), shock = gift(s, 'shoveShock');
-	run(s, weapon(s).stop, { charge, harder: 1 + gift(s, 'release') });
+	const p = s.fight.player, { charge } = p, shove = gift(s, 'shove'), shock = gift(s, 'shoveShock'), wall = gift(s, 'wall');
+	const primed = p.primed && charge > SHOVE.from;
+	run(s, weapon(s).stop, { charge, harder: 1 + gift(s, 'release') + (primed ? gift(s, 'transfer') : 0) });
+	if (primed) p.primed = false;
 	if (shove && charge > SHOVE.from) {
 		const reach = SHOVE.reach + SHOVE.each * shove;
 		say(s, { type: 'ring', x: p.x, y: p.y, reach });
 		for (const e of [...s.fight.growth]) {
 			if (apart(e, p) >= reach + s.content.enemies[e.kind]!.size || aloft(s, e)) continue;
 			push(s, e, p, SHOVE.force);
+			e.shoved = wall > 0;
 			if (shock) { arc(s, p, e); hit(s, e, shock, { touch: 'shock', second: true, from: p }); }
 		}
 	}
@@ -154,6 +157,7 @@ export function special(s: Sim): void {
 	// Set first, because kills bring it closer.
 	p.specialWait = wait * Math.max(0.2, 1 - gift(s, 'specialSooner'));
 	if (!run(s, parts)) { p.specialWait = 0.6; return; } // nothing in reach, so it isn't wasted
+	p.primed = gift(s, 'transfer') > 0;
 	s.run.log.specials++;
 	say(s, { type: 'special', x: p.x, y: p.y });
 }
@@ -185,7 +189,7 @@ export function again(s: Sim, dt: number): void {
 }
 
 /** Bait: the growth goes for it, then it blows. Whoever has it in their hands gets it twice as hard. */
-const BAIT = { wait: 13, lasts: 3.4, reach: 44, damage: 6 };
+const BAIT = { wait: 13, lasts: 3.4, reach: 44, damage: 6, trips: 16 };
 export function throwBait(s: Sim): void {
 	const { fight } = s, p = fight.player;
 	if (p.baitWait > 0) return;
@@ -195,11 +199,12 @@ export function throwBait(s: Sim): void {
 	say(s, { type: 'bait', x: fight.bait.x, y: fight.bait.y });
 }
 export function bait(s: Sim, dt: number): void {
-	const { bait: b } = s.fight;
-	if (!b || (b.left -= dt) > 0) return;
+	const { bait: b, player: p } = s.fight, fuse = b && p.dashing > 0 && apart(p, b) < BAIT.trips ? gift(s, 'fuse') : 0;
+	if (!b || ((b.left -= dt) > 0 && !fuse)) return;
+	const damage = BAIT.damage * (1 + fuse);
 	s.fight.bait = null;
 	if (b.copy) return;
 	say(s, { type: 'blast', x: b.x, y: b.y });
-	for (const e of [...s.fight.growth]) if (apart(e, b) < BAIT.reach + s.content.enemies[e.kind]!.size) hit(s, e, BAIT.damage * (b.by === e.id ? 2 : 1));
-	blastThings(s, b.x, b.y, BAIT.reach, BAIT.damage);
+	for (const e of [...s.fight.growth]) if (apart(e, b) < BAIT.reach + s.content.enemies[e.kind]!.size) hit(s, e, damage * (b.by === e.id ? 2 : 1));
+	blastThings(s, b.x, b.y, BAIT.reach, damage);
 }

@@ -6,6 +6,7 @@
   "bottom": 172,
   "dark": 0,
   "back": 500,
+  "needs": ["crew-key"],
   "leads": {
     "left": { "room": "home", "x": 32, "y": 110 },
     "back": { "room": "home-orange", "x": 22, "y": 108 }

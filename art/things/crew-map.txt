@@ -1,0 +1,62 @@
+# The map in the crew room, which nobody's changed in years: four lines, and black at the edges. It's in a frame on the wall, with the
+# station's page on it.
+# glint: the same, at the moment it catches the light.
+# foot: rows below the spot it stands on.
+
+foot -32
+shadow -40
+rise 0
+
+[whole]
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kCCCCCCCCCCCCCCCCCCCCCCCCCCCCk
+kBBBBBBBBBBBBBBBBBBBBBBBBBBBBk
+kBBkkkkkkkkkkkkkkkkkkkkkkkkBBk
+kBBkmmmmmmmmmmoommmmmmmmmmkBBk
+kBBkmkkkkmOmmmoommmmmmmmmmkBBk
+kBBkmmmmmmmOOmoommmmmmmUUUkBBk
+kBBkmmmmmmmmmOoommmmmmUUmmkBBk
+kBBkmmmmmmmmmkkkkmmUUUUmmmkBBk
+kBBkmmmmmmmmmkwwkmUUmmmmmmkBBk
+kBBkmmmmmmmmmkkkkUUmmmmmmmkBBk
+kBBkmmmmmmmmmFUUkkkkmmmmmmkBBk
+kBBkmmmmmFFFUkkkkwwkmmmmmmkBBk
+kBBkFFFFFmmFmkwwkkkkmmmmmmkBBk
+kBBkmmmmmmFmmkkkkOmmmmmmmmkBBk
+kBBkmmmmmFmmmmoomOmmmmmmmmkBBk
+kBBkmmmmFmmmmmoomOmmmmmmmmkBBk
+kBBkmmmFmmmmmmoomOmmkkkkkmkBBk
+kBBkmmFmmmmmmmoommOmmmmmmmkBBk
+kBBkmmmmmmmmmmoommOmkkkkmmkBBk
+kBBkmmmmmmmmmmoommOmmmmmmmkBBk
+kBBkkkkkkkkkkkkkkkkkkkkkkkkBBk
+kBBBBBBBBBBBBBBBBBBBBBBBBBBBBk
+kBBBBBBBBBBBBBBBBBBBBBBBBBBBBk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+
+[glint]
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kCCCCCCCCCCCCCCCCCCCCCCCCCCCCk
+kBBBBBBBBBBBBBBBBBBBBBBBBBBBBk
+kBBkkkkkkkkkkkkkkkkkkkkkkkkBBk
+kBBkmmmmmmmmmmoommmmmmmmmmkBBk
+kBBkmkkkkmOmmmoomwwmmmmmmmkBBk
+kBBkmmmmmmmOOmoowwmmmmmUUUkBBk
+kBBkmmmmmmmmmOowwmmmmmUUmmkBBk
+kBBkmmmmmmmmmkwwkmmUUUUmmmkBBk
+kBBkmmmmmmmmmwwwkmUUmmmmmmkBBk
+kBBkmmmmmmmmwwkkkUUmmmmmmmkBBk
+kBBkmmmmmmmwwFUUkkkkmmmmmmkBBk
+kBBkmmmmmFwwUkkkkwwkmmmmmmkBBk
+kBBkFFFFFwwFmkwwkkkkmmmmmmkBBk
+kBBkmmmmwwFmmkkkkOmmmmmmmmkBBk
+kBBkmmmwwFmmmmoomOmmmmmmmmkBBk
+kBBkmmwwFmmmmmoomOmmmmmmmmkBBk
+kBBkmmmFmmmmmmoomOmmkkkkkmkBBk
+kBBkmmFmmmmmmmoommOmmmmmmmkBBk
+kBBkmmmmmmmmmmoommOmkkkkmmkBBk
+kBBkmmmmmmmmmmoommOmmmmmmmkBBk
+kBBkkkkkkkkkkkkkkkkkkkkkkkkBBk
+kBBBBBBBBBBBBBBBBBBBBBBBBBBBBk
+kBBBBBBBBBBBBBBBBBBBBBBBBBBBBk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk

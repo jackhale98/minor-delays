@@ -1,0 +1,9 @@
+{
+  "name": "Express",
+  "voice": "sparks",
+  "text": "Dash through 2 growth and your dash is ready again.",
+  "max": 1,
+  "gives": {
+    "dashBack": 2
+  }
+}

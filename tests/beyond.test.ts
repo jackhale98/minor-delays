@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { Bot } from '../src/bots/bot.ts';
+import { getOffAt } from '../src/play/trial.ts';
 import { explore } from '../src/bots/explorer.ts';
 import { checkBeyond } from '../src/content/beyond.ts';
 import { fightContent, lines } from '../src/content/index.ts';
@@ -362,6 +363,38 @@ describe('the end of it', () => {
 		for (let i = 0; i < worth(fightContent, ID).powers; i++) again.choose(again.run.offers[0]!);
 		expect([again.run.phase, f(again).kind]).toEqual(['fight', 'stop']);
 	});
+});
+
+describe('a way in that\'s a building', () => {
+	const [AT, { box }] = Object.entries(fightContent.beyond).find(([, b]) => b.box)!, [left, , right, foot] = box!, down = (s: Shift) => fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!;
+	const inside = ({ x, y }: { x: number; y: number }, by = 1) => x > left + by && x < right - by && y < foot - by;
+	/** On its platform, in the dark or once it's lit. */
+	const there = (lit: string[]) => { const s = start(RIVET, { home: ids[0]!, lit: [ids[0]!, ...lit], seed: 3 }, fightContent); getOffAt(s, AT); return s; };
+	test.each([['in the dark', []], ['with the lights on', [AT]]])('nobody walks into its wall, %s, and she can go in at the door', (_, lit) => {
+		const s = there(lit);
+		for (let x = left - 20; x <= right - 10; x += 10) for (const way of [{ x: 0, y: -1 }, { x: 0.7, y: -0.7 }, { x: -0.7, y: -0.7 }]) {
+			Object.assign(f(s), { growth: [], coming: [], nextWave: 1e6 });
+			Object.assign(f(s).player, { x, y: foot + 14, safe: 1e6 });
+			run(s, 0.8, () => { expect(inside(f(s).player), `${x}`).toBe(false); return way; });
+		}
+		Object.assign(f(s), { growth: [], coming: [] });
+		Object.assign(f(s).player, { x: down(s).x, y: foot + 6 });
+		expect(s.near?.does).toBe('down');
+	});
+	test('whoever\'s holding the door is in front of it, and everything else can come round the corner', () => {
+		const s = there([]);
+		for (const e of f(s).growth) expect(inside(e, -fightContent.enemies[e.kind]!.size / 2), e.kind).toBe(false);
+		expect(f(s).growth.some((e) => Math.abs(e.x - down(s).x) < 10 && e.y < foot + 12)).toBe(true);
+		for (const kind of ['crawler', 'small-fry', 'eel']) for (const [from, to] of [[{ x: left - 8, y: 90 }, { x: right - 24, y: foot + 8 }], [{ x: right - 20, y: foot + 10 }, { x: left - 14, y: 78 }]] as const) {
+			const t = there([]); Object.assign(f(t), { growth: [], coming: [], nextWave: 1e6 });
+			t.run.health = t.run.full = 1e6;
+			const e = put(t, kind, from.x, from.y, { stun: 0, timer: 0.1, health: 1e6, full: 1e6 });
+			let near = Infinity;
+			for (let i = 0; i < 60 * 10 && near > 24; i++) { Object.assign(f(t).player, to); f(t).coming = []; t.step(STILL); expect(inside(e)).toBe(false); near = Math.min(near, Math.hypot(e.x - to.x, e.y - to.y)); }
+			expect(near, kind).toBeLessThanOrEqual(24);
+		}
+	});
+	test('waking up beside it is on the floor', () => { const s = Shift.wake(fightContent, camp(AT), { kind: 'day', lines: LINES, lit: [AT] })!; expect(inside(f(s).player)).toBe(false); });
 });
 
 describe('leaving, saving and going down', () => {

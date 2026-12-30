@@ -1,0 +1,13 @@
+{
+  "name": "Hot rail",
+  "voice": "sparks",
+  "text": "Dashing does 8 more damage to corroded growth.",
+  "max": 1,
+  "gives": {
+    "dashRust": 8
+  },
+  "needs": [
+    "corrode",
+    "live-wire"
+  ]
+}

@@ -62,6 +62,16 @@ export function toEnd({ content, run }: Shift, more = true): void {
 	for (const e of run.fight!.growth) if (e.nest) e.health = 0.5;
 }
 
+/** For testing: in the room with a station's tool in it, beside that, with the station lit and as many powers as she'd have. */
+export function toTool({ content, run }: Shift, powers: Record<string, number>): void {
+	const place = run.at.station, { in: room } = content.beyond[place]!, { x, y } = content.rooms[room]!.uses!.find((u) => u.does === 'tool')!;
+	Object.assign(run.powers, powers);
+	run.health = run.full;
+	run.beyond = { place, seconds: 0, taken: [], rooms: {} };
+	goIn(content, run, room, null);
+	Object.assign(run.fight!.player, { x: x + 40, y: y + 14, face: -1 });
+}
+
 /** One more of a kind, on its way in somewhere she can see it and isn't standing. */
 export function bring(content: FightContent, run: Run, kind: string): void {
 	const f = run.fight!, { comes = 1 } = content.enemies[kind]!;

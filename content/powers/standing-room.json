@@ -1,0 +1,9 @@
+{
+  "name": "Standing room only",
+  "voice": "old-rust",
+  "text": "Each second you stand still adds 20% damage, up to 80%.",
+  "max": 1,
+  "gives": {
+    "settle": 0.2
+  }
+}

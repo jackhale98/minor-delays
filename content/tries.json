@@ -1,1 +1,4 @@
-[]
+[
+  { "name": "Orient Heights in the dark", "at": "place-orhte", "as": "dark" },
+  { "name": "Orient Heights, the key", "at": "place-orhte", "as": "tool" }
+]

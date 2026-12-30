@@ -302,6 +302,20 @@ describe('its arms', () => {
 	});
 });
 
+test('an attack it\'s started waits with everything else when she\'s down to her last cell and that stops it all', () => {
+	const s = up(), p = f(s).player, freezes = Object.keys(fightContent.powers).find((id) => fightContent.powers[id]!.gives.freeze)!;
+	s.run.powers = { [freezes]: 1 };
+	s.run.health = 2;
+	Object.assign(p, { safe: 0, fire: 1e6 });
+	const hits = (left: number) => ({ do: 'strike' as const, x: p.x, y: p.y, reach: 30, left, of: 1 });
+	f(s).boss!.marks = [hits(0.01), hits(1.5)];
+	run(s, 4);
+	expect(s.run.health).toBe(1);
+	expect(f(s).boss!.marks).toHaveLength(2);
+	run(s, 3);
+	expect(s.run.health).toBe(0);
+});
+
 describe('leaving it', () => {
 	test('isn\'t something she does with her last health gone, on the very step she\'d have been through', () => {
 		const s = up(), at = spot({ content: fightContent, fight: f(s) }, WAY);

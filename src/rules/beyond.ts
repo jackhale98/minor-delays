@@ -5,6 +5,7 @@ import { cargo, type Found, look } from './finds.ts';
 import { bring, nest, nestsIn, spawn, mix, wave } from './growth.ts';
 import { apart, clamp, say, STAYS, wake } from './hits.ts';
 import { enough, OTHER } from './layout.ts';
+import { locks, rush, rushed } from './parts/locks.ts';
 import { between, pick, random } from './random.ts';
 import type { Fight, Input, Opening, Player, Run, Sim } from './state.ts';
 import { keepOut, place, RISES, WALL } from './surroundings.ts';
@@ -68,6 +69,8 @@ export function goIn(content: FightContent, run: Run, room: string, by: Way | nu
 	const lights = lightsIn(content, run, room), before = lights === 'on' ? [] : run.beyond!.rooms[room], r = content.rooms[room]!, s = enter(content, run, room, run.at.station, { nextWave: content.shifts.beyond.every, lights, ...more }), { fight } = s, p = fight.player;
 	for (const [way, door] of doors(s)) bar(s, way, door);
 	// What there is to read and take home turns up with the lights, as it does on a platform.
+	// Whatever had growth in it, or might have, stands open.
+	if (lights === 'on') fight.things = fight.things.filter((t) => { const { grows, opens } = content.things[t.kind]!; return !grows && !opens; });
 	if (lights === 'off') { const { page } = trackOf(run).places[run.at.station]!.madeOf; fight.things = fight.things.filter((t) => t.kind !== page); }
 	else {
 		const keep = toTake(content, run), spare = r.uses?.find((u) => u.does === 'take');
@@ -113,11 +116,13 @@ export function leave(s: Sim, { x, y }: { x: number; y: number }): void {
 	const { leaves } = Object.values(s.content.tools).find((t) => t.from === s.run.at.station && t.leaves) ?? {};
 	if (leaves) place(s, leaves, x, y);
 }
-/** She's got what was in here, so it starts. */
+/** Whether what's behind the doors in here is still to come, now that she has what was in here. If she went down in the middle of it, or walked out on it, it still is. */
+export const owed = (s: Sim): boolean => s.fight.lights === 'on' && !s.fight.rush && s.fight.turning === undefined && !!locks(s.fight)?.part.rush && !burnt(s.run) && !toFind(s.content, s.run);
+/** She's got what was in here, or she's taken the bar off, so it starts. */
 export function stirs(s: Sim): void {
 	const { fight, run } = s;
 	run.beyond!.fresh = true;
-	if (!placeOf(s)?.turns) return;
+	if (!placeOf(s)?.turns && !owed(s)) return;
 	fight.turning = SHAKES;
 	fight.since.push({ type: 'rumble', x: fight.player.x, y: fight.player.y });
 }
@@ -126,6 +131,7 @@ function turn(s: Sim, dt: number): void {
 	const { fight } = s, was = new Map(doors(s));
 	if ((fight.turning! -= dt) > 0) return;
 	delete fight.turning;
+	if (owed(s)) { rush(s, locks(fight)!); s.run.log.rooms.push({ room: fight.room, at: s.run.at.station, seconds: 0, lost: 0 }); }
 	for (const [way, door] of doors(s)) if (was.get(way)?.by !== door.by) {
 		bar(s, way, door, true);
 		if (!door.to) say(s, { type: 'break', ...spot(s, way), size: 16 });
@@ -195,6 +201,7 @@ export function explore(s: Sim, input: Input, dt: number): void {
 		if (!fight.boss) return clear(s);
 		stir(s);
 	}
+	if (rushed(fight)) { delete fight.rush; run.opened.push(here.place); return clear(s); }
 	if (loom(s, quiet, !!input.overhead, dt)) { run.opened.push(bossMark(here.place, fight.boss!.kind)); return clear(s); }
 	// That can be the end of her, and then she isn't going anywhere.
 	if (fight.over) return;
