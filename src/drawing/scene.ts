@@ -13,7 +13,7 @@ import { atPlatform, safe, STEP } from '../rules/fight.ts';
 import { flight } from '../rules/fling.ts';
 import { roomFor, unlockable } from '../rules/home.ts';
 import { clamp, frozen, gift, SETTLES } from '../rules/hits.ts';
-import { pressure } from '../rules/hose.ts';
+import { pressure, spraying } from '../rules/hose.ts';
 import { RATTLE, unseen } from '../rules/surroundings.ts';
 import type { Fight, Growth, Over, Run, Shot, ThingHere } from '../rules/state.ts';
 import { stuck } from '../rules/parts/doors.ts';
@@ -28,6 +28,7 @@ import { DIM, lamps } from './flicker.ts';
 import { Follower, resting } from './follower.ts';
 import { type Dying, gone, Growing } from './growing.ts';
 import { Hose, jetOf } from './hose.ts';
+import { NOSE, spurts, type Washer } from './washer.ts';
 import { Mirrors } from './mirrors.ts';
 import { Monsters } from './monsters.ts';
 import { block, line, oval, ring, stamp } from './paint.ts';
@@ -257,7 +258,7 @@ export class Scene {
 		this.#monsters.step(fight, STEP, this.#street ? 0 : run.direction ? -1 : 1);
 		this.#street?.step(fight, STEP);
 		this.#screens.step(STEP);
-		this.#hose.step(s, STEP, tip);
+		this.#hose.step(s, STEP, tip, () => this.sprites.grip(PERSON, this.#pose(run, fight)));
 		this.#tanks.step(STEP);
 		this.#boss?.step(fight, STEP);
 		this.#fire?.step(fight, STEP);
@@ -500,6 +501,7 @@ export class Scene {
 			for (const [x, y, w] of [[-0.4, -0.4, 0.5], [0.15, 0.3, 0.35]] as const) block(g, palette[wet[1]!]!, t.x + t.size * x, t.y + down * y, t.size * w, 1);
 			g.globalAlpha = 1;
 		}
+		if (this.#warned(fight)) for (const [, draw] of this.#rolling(run, fight)) draw();
 		for (const s of fight.sparks) {
 			const on = s.left < 1.5;
 			if (on) { g.globalAlpha = 0.4; oval(g, palette.y!, s.x, s.y, 18, 11); g.globalAlpha = 1; }
@@ -514,8 +516,6 @@ export class Scene {
 		for (const { trail } of p.again) for (const at of trail) block(g, '#2f6f9f', at.x - 1, at.y - 1, 3, 2);
 		for (const at of p.trail) block(g, !this.calm && Math.random() < 0.3 ? '#ffffff' : p.charge >= 1 ? palette.y! : '#59b8ff', at.x - 1, at.y - 1, 3, 2);
 		this.#tanks.floor(fight.things, fight.time);
-		// What she's dragging behind her, if it's a hose.
-		this.#hose.floor({ content: this.content, run, fight });
 		// It's red while she's angry, and fills again as she stands if that's worth something.
 		const stood = p.still > 0 && gift({ run, content: this.content }, 'settle') ? Math.min(1, p.still / SETTLES) : 0, has = pressure(p), water = !!jetOf({ content: this.content, run });
 		if (!fight.over && !safe(fight)) for (let i = 0, n = 16; i < n; i++) {
@@ -566,6 +566,7 @@ export class Scene {
 		for (const t of this.#stands()) if (!off(t)) all.push([t.y, () => this.#thing(run, fight, t)]);
 		for (const e of fight.growth) if (!isBoss(this.content, e.kind) && !unseen({ content: this.content, fight }, e)) { const at = this.#growing.place(e); all.push([at.depth, () => this.#growth(fight, e, at.x, at.y)]); }
 		if (this.#boss) all.push(...this.#boss.arms(fight));
+		if (!this.#warned(fight)) all.push(...this.#rolling(run, fight));
 		all.push(...this.#parts.stands({ content: this.content, run, fight }));
 		// It's in there, and it stays there until she goes for it.
 		const { back } = fight, kind = this.content.rooms[fight.room]!.nests?.enemy;
@@ -577,6 +578,28 @@ export class Scene {
 		// A part that puts something else down for growth to go for draws it itself.
 		if (bait && !bait.copy) all.push([bait.y, () => { this.#shadow(bait.x, bait.y, 8); this.#put(this.sprites.still('tools', 'cell', Math.floor(bait.left * (6 + (3.4 - bait.left) * 4)) % 2 ? 'lit' : 'whole'), bait.x, bait.y - (bait.by === undefined ? 0 : 15)); }]);
 		for (const [, draw] of all.sort((a, b) => a[0] - b[0])) draw();
+	}
+	/** Whether there's anything flat on the floor that says to get out of the way, near enough to the pressure washer for that to cover it up. A part's are anywhere. */
+	#warned(fight: Fight): boolean {
+		const at = this.#hose.washer?.at, near = (x: number, y: number, reach = 0) => Math.abs(x - at!.x) < reach + 16 && Math.abs(y - at!.y) < reach + 18;
+		return !!at && (!!fight.boss?.marks.length || this.#parts.marks({ fight }) || fight.sparks.some((s) => near(s.x, s.y, 18)) || fight.coming.some((m) => near(m.x, m.y, 8)) || fight.things.some((t) => t.shorts !== undefined && near(t.x, t.y, t.size)) || fight.growth.some((e) => { const b = this.content.enemies[e.kind]!.behavior; return e.stage === 1 && (b.do === 'mend' || (b.do === 'hang' && near(e.ax, e.ay, b.reach))); }));
+	}
+	/** The pressure washer and the hose to it, and how far down the room they are. It's behind any growth it's in the way of, and anything she could pick up. */
+	#rolling(run: Run, fight: Fight): [number, () => void][] {
+		const { washer } = this.#hose;
+		if (!washer?.at || this.#climbs !== null || this.#holds) return [];
+		const { bait } = fight, deep = washer.depth([...fight.growth.map((e) => this.#growing.place(e)), ...[...fight.hearts, ...(bait ? [bait] : [])].map(({ x, y }) => ({ x, y, depth: y }))]);
+		return [[Math.min(deep, fight.player.y) - 0.1, () => this.#hose.draw({ content: this.content, run, fight }, this.sprites.grip(PERSON, this.#pose(run, fight)))], [deep, () => this.#washer(fight, washer)]];
+	}
+	/** The washer itself, with the water jumping out of it when there's as much as it'll hold. */
+	#washer(fight: Fight, washer: Washer): void {
+		const { x, y } = washer.at!, { way, left, up } = washer, has = pressure(fight.player), full = has >= 0.995, on = spraying(fight), shudders = !this.calm && (full || on) && Math.floor(fight.time * (on ? 26 : 16)) % 2 === 0, s = this.sprites.washer(way, has, washer.turn, shudders, left), deep = this.#deep(fight, { x, y }), it = () => this.#put(s, x, y - up);
+		if (deep) return wading(this.#g, x, y, 6, 22, this.#wet(deep), this.art.palette, fight.time, this.calm, it);
+		this.#shadow(x, y - 1, way === 'side' ? 21 : 16);
+		it();
+		if (!full) return;
+		const { rows, notes } = this.art.tools.washer!.frames[way]!, leaks = notes.leaks!.map(Number);
+		for (let i = 0; i < leaks.length; i += 2) { const col = leaks[i]! - rows[0]!.length / 2; spurts(this.#g, this.art.palette, Math.round(x + (left ? -col : col)), y - up - rows.length + leaks[i + 1]!, fight.time, this.calm); }
 	}
 	#pose(run: Run, fight: Fight): Pose {
 		const how = pose(this.#who, fight);
@@ -591,7 +614,6 @@ export class Scene {
 		const deep = this.#deep(fight, p), her = () => this.#put(this.sprites.person(PERSON, run.weapon, how, hurt < 0.07 && !this.calm ? 'white' : 'plain'), p.x, p.y);
 		if (deep) return wading(this.#g, p.x, p.y, 7, 14, this.#wet(deep), this.art.palette, fight.time, this.calm, her);
 		this.#shadow(p.x, p.y - 1, 14);
-		if (!this.#holds) this.#hose.held({ content: this.content, run, fight });
 		her();
 	}
 	/** A thing drawn more than one way has a "ways" note that lists them, and where it stands decides which it is. One that rolls has a "turns" note: how many drawings there are to once round, and how far it goes for each. */
@@ -659,14 +681,23 @@ export class Scene {
 		const { notes } = this.art.things[drawing]!, p = fight.player;
 		shines(this.#g, this.art.palette, t, notes, this.#sky, this.#camera, this.view.columns);
 		if (this.#climbs === null) return;
-		const { x, y, walked } = climbing(t, notes, p, this.#climbs);
-		this.#put(this.sprites.person(PERSON, run.weapon, { ...this.#pose(run, fight), frames: [`walk${1 + Math.floor(walked / STRIDE) % STEPS}`, 'walk1'], left: leftward(notes), flash: false }, 'plain'), x, y);
+		const { x, y, walked } = climbing(t, notes, p, this.#climbs), left = leftward(notes);
+		this.#hauls(t, notes, fight, { x, y, walked }, left);
+		this.#put(this.sprites.person(PERSON, run.weapon, { ...this.#pose(run, fight), frames: [`walk${1 + Math.floor(walked / STRIDE) % STEPS}`, 'walk1'], left, flash: false }, 'plain'), x, y);
 		this.#put(this.sprites.still('things', drawing, 'rail'), t.x, t.y);
+	}
+	/** The pressure washer comes up the stairs after her, bumping on every step. */
+	#hauls(t: ThingHere, notes: Notes, { player: p }: Fight, { x, y, walked }: { x: number; y: number; walked: number }, left: boolean): void {
+		const from = this.#hose.washer?.at, long = 34, part = Math.min(1, walked / long);
+		if (!from) return;
+		const at = walked > long ? climbing(t, notes, p, this.#climbs! * (walked - long) / walked) : { x: from.x + (p.x - from.x) * part, y: from.y + (p.y - from.y) * part }, bump = !this.calm && Math.floor(walked / 5) % 2 ? 1 : 0, has = pressure(p), way = left ? -1 : 1;
+		this.#hose.taut({ x: x - 8 * way, y: y - 8 }, { x: at.x + NOSE.side * way, y: at.y - 5 - bump }, has);
+		this.#put(this.sprites.washer('side', has, (1 + Math.floor(walked / 4) % 2) as 1 | 2, false, left), at.x, at.y - bump);
 	}
 	/** Whoever is behind something shows through it as an outline. */
 	#behind(run: Run, fight: Fight, t: { x: number; y: number }, s: Pick<Sprite, 'image' | 'x' | 'y'>, hides: number): void {
 		const g = this.#g, behind = (e: { x: number; y: number }) => e.y < t.y && t.y - e.y < s.image.height && Math.abs(e.x - t.x) < hides + 9;
-		const growth = fight.growth.filter((e) => !isBoss(this.content, e.kind) && !unseen({ content: this.content, fight }, e));
+		const growth = fight.growth.filter((e) => !isBoss(this.content, e.kind) && e.rides === undefined && !unseen({ content: this.content, fight }, e));
 		if (!hides || ![fight.player, ...growth].some(behind)) return;
 		g.save();
 		g.beginPath();

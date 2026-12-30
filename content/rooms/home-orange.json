@@ -17,7 +17,8 @@
     { "thing": "column-orange", "x": 300, "y": 82 },
     { "thing": "pushcart", "x": 318, "y": 152, "size": 12, "has": "pushcart" },
     { "thing": "dummy-sitting", "x": 62, "y": 148, "has": "dummy" },
-    { "thing": "car-radio-crate", "x": 36, "y": 152, "has": "car-radio" }
+    { "thing": "car-radio-crate", "x": 36, "y": 152, "has": "car-radio" },
+    { "thing": "escalator-steps", "x": 360, "y": 108, "has": "escalator-steps" }
   ],
   "roams": [{ "has": ["cat"], "thing": "cat-rug", "x": 106, "y": 148 }],
   "uses": [{ "does": "bus", "x": 446, "y": 156, "reach": 18, "way": { "thing": "street-stairs", "x": 534, "y": 168 } }]

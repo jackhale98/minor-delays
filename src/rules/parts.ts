@@ -10,6 +10,7 @@ import * as dips from './parts/dips.ts';
 import * as doors from './parts/doors.ts';
 import * as drops from './parts/drops.ts';
 import * as ends from './parts/ends.ts';
+import * as escalates from './parts/escalates.ts';
 import * as floods from './parts/floods.ts';
 import * as grabs from './parts/grabs.ts';
 import * as guesses from './parts/guesses.ts';
@@ -69,6 +70,7 @@ export type Doing =
 	| doors.Doing
 	| drops.Doing
 	| ends.Doing
+	| escalates.Doing
 	| floods.Doing
 	| grabs.Doing
 	| guesses.Doing
@@ -99,6 +101,7 @@ const list = (): List => ({
 	doors,
 	drops,
 	ends,
+	escalates,
 	floods,
 	grabs,
 	guesses,
@@ -155,6 +158,12 @@ interface Any<D extends Doing> {
 	leads?: (e: Growth, here: D) => boolean;
 	/** How much of its pace growth has there. */
 	slows?: (s: Sim, here: D, e: Growth) => number;
+	/** Something she could do to it from where she is, and where that is. It's on a button, and `button` in its file is what that says. */
+	offers?: (s: Sim, here: D) => At | null;
+	/** She's pressed it. */
+	pressed?: (s: Sim, here: D) => void;
+	/** Whether that'd do her any good now. Only the bots go by this. */
+	worth?: (s: Sim, here: D) => boolean;
 	/** Once everything else has had its moment, for whatever keeps count of what went on in it. */
 	counts?: (s: Sim, here: D) => void;
 }
@@ -213,6 +222,11 @@ export const bracing = ({ does }: Fight): boolean => does.some((h) => told(h) &&
 export const soon = (s: Sim, at: At, seems = false): { left: number; still: boolean }[] => s.fight.does.flatMap((h) => { const { spares, jolts, soon, seems: looks } = rules(h.part), left = h.now && !spares ? (seems && looks ? looks : soon)(s, h, at) : Infinity; return left < Infinity ? [{ left, still: !!jolts }] : []; });
 /** Everywhere she'd do well to be, if she got there in time. */
 export const helps = (s: Sim): Help[] => [...fed(s), ...s.fight.does.flatMap((h) => (h.now && rules(h.part).helps?.(s, h)) || [])];
+
+/** What there is for her to press from where she's standing, and what does it. */
+export const offered = (s: Sim): { here: Doing; at: At; button: string } | undefined => { for (const here of s.fight.does) { const at = rules(here.part).offers?.(s, here), button = 'button' in here.part ? here.part.button : ''; if (at && typeof button === 'string') return { here, at, button }; } return undefined; };
+export const press = (s: Sim, here: Doing): void => rules(here.part).pressed?.(s, here);
+export const worth = (s: Sim, here: Doing): boolean => !!rules(here.part).worth?.(s, here);
 
 /** Where growth is off to because of what the room does. */
 export const wants = (s: Sim, e: Growth): At | null => { for (const h of s.fight.does) { const to = rules(h.part).wants?.(s, h, e); if (to) return to; } return null; };

@@ -340,8 +340,8 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 			// The fastest anything goes is about 9 in one step. Whatever's thrown that hard can go over something low, but not through a wall.
 			const least = c.things[thing!]?.stops ? 16 : 6;
 			if (box.length !== 4 || box[2] - box[0] < least || box[3] - box[1] < least) { say(`rooms/${id}: its ${thing} is too thin to keep anyone out. A box is its left, top, right and bottom.`); continue; }
-			// In a room off a station it can be right up against the back wall, with no way in behind it.
-			if (r.kind !== 'car' && r.kind !== 'tunnel' && r.kind !== 'bus' && !r.toTheTracks && box[1] < r.top + 8 && !(r.kind === 'beyond' && box[1] <= r.top)) say(`rooms/${id}: its ${thing} is too close to the edge of the platform.`);
+			// In a room off a station it can be right up against the back wall, with no way in behind it. So can something the room runs itself, like stairs that growth comes down.
+			if (r.kind !== 'car' && r.kind !== 'tunnel' && r.kind !== 'bus' && !r.toTheTracks && box[1] < r.top + 8 && !((r.kind === 'beyond' || r.does?.some((p) => 'thing' in p && p.thing === thing)) && box[1] <= r.top)) say(`rooms/${id}: its ${thing} is too close to the edge of the platform.`);
 			for (const x of r.doors ?? []) if (box[0] < x + 16 && box[2] > x - 16 && (box[1] < r.top + 40 || (r.kind !== 'bus' && box[3] > r.bottom - 14))) say(`rooms/${id}: its ${thing} shuts the door at ${x}.`);
 			for (const u of r.uses ?? []) if (together(u, wall) && inside(u, box, 4)) say(`rooms/${id}: she can't get to its ${u.does}, because its ${thing} is there.`);
 			for (const b of r.builds ?? []) if (inside(b, box, 4)) say(`rooms/${id}: she'd be standing in its ${thing} to build the ${b.id}.`);

@@ -70,6 +70,8 @@ export interface Growth {
 	on?: number;
 	/** Seconds of patience it has left, and until its twist does something again. */
 	wait?: number; drip?: number;
+	/** How far down a moving staircase it's come. It stands where it is on that, and does nothing, until it's off it. */
+	rides?: number;
 	/** It has fed from something that was lit, and goes this many times as fast. */
 	fed?: number;
 	/** Seconds it's been pushing at something solid and getting no closer. */

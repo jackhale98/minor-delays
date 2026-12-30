@@ -8,7 +8,7 @@ import { body, FLAT, keepOff, walk } from '../rules/boss.ts';
 import { atPlatform, DASH, dashes, SPEED } from '../rules/fight.ts';
 import { aloft, guarded, hookable } from '../rules/habits.ts';
 import { clamp, gift, idle } from '../rules/hits.ts';
-import { helps, soon } from '../rules/parts.ts';
+import { helps, offered, soon, worth } from '../rules/parts.ts';
 import { holding } from '../rules/parts/doors.ts';
 import { heads } from '../rules/parts/swings.ts';
 import { random } from '../rules/random.ts';
@@ -61,7 +61,7 @@ export class Bot {
 	#steps = 0;
 	/** Where it was, how many times running it has pushed at something and got nowhere, how much longer it's walking around it, and which way. */
 	#was = { x: 0, y: 0 }; #pushed = 0; #aside = 0; #side = 1;
-	constructor(seed: number, private skill = 0.5, private uses = skill >= 1) { this.#chance = { seed }; }
+	constructor(seed: number, private skill = 0.5, readonly uses = skill >= 1) { this.#chance = { seed }; }
 
 	input(shift: Shift): Input {
 		// People don't react sixty times a second.
@@ -129,7 +129,8 @@ export class Bot {
 			const d = apart(e, p), { behavior: b } = content.enemies[e.kind]!;
 			// What's overhead only matters once it has picked a spot, and then she has to be off it.
 			if (above(e)) { if (b.do === 'hang' && e.stage === 1 && Math.hypot(e.ax - p.x, e.ay - p.y) < b.reach + 7) { flee({ x: e.ax, y: e.ay }, 160); dropping = true; } continue; }
-			if (kept && !content.enemies[e.kind]!.rooted) continue;
+			// Nor does anything on its way down the stairs, until it's off them.
+			if ((kept && !content.enemies[e.kind]!.rooted) || e.rides !== undefined) continue;
 			if (d < 60) flee(e, 60 - d);
 			if ((b.do === 'lunge' || b.do === 'mend') && e.stage > 0 && d < 130) sidestep(e, e.ax, e.ay, 50);
 			if (b.do === 'bash' && e.stage === 1 && d < b.reach + 24) flee(e, 90);
@@ -287,8 +288,14 @@ export class Bot {
 	}
 }
 
-/** Presses the button that locks one end of a packed car, if it's in reach and the padlock isn't on anything. */
-export const padlock = (shift: Shift): void => { const { fight } = shift.run; if (fight && !fight.key && ends(fight) && shift.near?.does === 'lock') shift.lock(); };
+/** Presses the button that locks one end of a packed car, if it's in reach and the padlock isn't on anything. One for something the room does, it presses if it uses what a room gives it and that'd do any good. */
+export function buttons(shift: Shift, { uses }: Bot): void {
+	const { run, content } = shift, { fight } = run, does = shift.near?.does;
+	if (does === 'lock' && !fight!.key && ends(fight!)) shift.lock();
+	if (does !== 'press' || !uses) return;
+	const s: Sim = { run, content, fight: fight! }, button = offered(s);
+	if (button && worth(s, button.here)) shift.press();
+}
 
 export interface Result { /** Whether it lit the station it was sent to, and whether it then got home. */ won: boolean; home: boolean; stuck: boolean; stops: number; health: number; seconds: number; hurtBy: Record<string, number> }
 
@@ -307,7 +314,7 @@ export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load
 		else if (run.phase === 'boarding') shift.board(train(direction), seconds);
 		else if (run.phase === 'fork') { if (shift.here === to || (done && shift.here === run.home)) shift.getOff(); else { const { steps } = shift; shift.ride(seconds, steps[(run.seed + run.stops) % steps.length]?.at); } }
 		else if (aside(shift)) { const { use, ...input } = explorer.input(shift); if (use) press(shift); else shift.step(input); }
-		else { padlock(shift); shift.step(!atPlatform(run.fight!) ? bot.input(shift) : onFoot ? { x: direction ? 1 : -1, y: 0, tunnels: { down: true, up: true } } : bot.board(shift, !!direction)); }
+		else { buttons(shift, bot); shift.step(!atPlatform(run.fight!) ? bot.input(shift) : onFoot ? { x: direction ? 1 : -1, y: 0, tunnels: { down: true, up: true } } : bot.board(shift, !!direction)); }
 	}
 	const won = run.cleared.length > 0;
 	return { won, home: run.end === 'home', stuck: run.phase !== 'over' && !(won && !back), stops: run.stops, health: run.health, seconds: steps / 60, hurtBy: run.log.hurtBy };

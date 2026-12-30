@@ -27,7 +27,7 @@ export function spawn(s: Sim, kind: string, x: number, y: number, more: Partial<
 		id: s.run.ids++, kind, nest: false, dead: false, x, y, vx: 0, vy: 0, health: full, full, face: 1, asleep: false, stun: 0, rust: 0, rusting: 0, thrown: false,
 		stage: 0, timer: 0.6 + random(s.run), second: 3 + random(s.run) * 2, phase: random(s.run) * 9, ax: 0, ay: 0, held: 0, ...more
 	};
-	s.fight.growth.push(clearOf(s, e, girth(s, e)));
+	s.fight.growth.push(e.rides === undefined ? clearOf(s, e, girth(s, e)) : e);
 	say(s, { type: 'spawn', id: e.id, kind, x: e.x, y: e.y });
 	return e;
 }
@@ -68,7 +68,7 @@ const hundredths = (n: number) => Math.round(n * 100) / 100;
 export const crowd = (s: Sim, of: readonly { kind: string; more?: number }[]) => hundredths(of.reduce((sum, { kind, more = 0 }) => sum + (s.content.enemies[kind]!.counts ?? 1) * (1 + more), 0));
 
 /** Whether there's room for more to turn up, if this many more than usual would do. */
-const roomy = (s: Sim, over = 0) => crowd(s, [...s.fight.growth, ...s.fight.coming]) < 9 + over + farOut(s) * s.content.shifts.far.crowd;
+export const roomy = (s: Sim, over = 0) => crowd(s, [...s.fight.growth, ...s.fight.coming]) < 9 + over + farOut(s) * s.content.shifts.far.crowd;
 
 /** Which growth could turn up here now, and how likely each is. `more` are kinds that turn up here as well as anywhere they usually would. */
 export function mix(s: Sim, more: readonly ({ enemy: string } & Found)[] = []): [string, number][] {
@@ -322,7 +322,7 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 		if (e.health <= 0) return die(s, e);
 	}
 	if (e.asleep) { if (apart(e, p) < noise(s, push)) wake(s, e); return; }
-	if (e.under) return;
+	if (e.under || e.rides !== undefined) return;
 	if (e.twist) twistStep(s, e, dt);
 	if (away && !rooted) return overhead(s, e, dt);
 	const rushing = behavior.do === 'lunge' && e.stage === 2, slow = Math.exp(-(rushing ? 0.6 : 6) * dt);

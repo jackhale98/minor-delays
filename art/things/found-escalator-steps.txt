@@ -1,0 +1,58 @@
+# Three spare steps from the wooden escalator, and a card. They stand on the platform until somebody takes them home.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 2
+hides 21
+sign FREE
+
+[whole]
+............................................
+............................................
+............................................
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.
+kgGBcCccCccCccCccCccCccCccCccCccCcBCccCccGGk
+kgGccCccCccCccCccCccBccCccCccCccCccCccCccGGk
+kgGccCBcCccCccCccCccCccCccCccCccCccCcBCccGGk
+kgGccCccCccCccCccCccCccBccCccCccCccCccCccGGk
+kgGccCccCBcCccCccCccCccCccCccCccCccCccCcBGGk
+kgGccCccCccCccCccCccCccCccBccCccCccCccCccGGk
+kgGYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYGGk
+kgGkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkGGk
+kgGBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBGGk
+kgGBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBGGk
+kgGBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBGGk
+kgGBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBGGk
+kgGBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBGGk
+kgGBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBGGk
+kgGBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBGGk
+kgGBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBGGk
+kgGBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBGGk
+kgGBcCccCccCccCccCccCccCccCccCccCcBCccCccGGk
+kgGccCccCccCccCccCccBccCccCccCccCccCccCccGGk
+kgGccCBcCccCccCccCccCccCccCccCccCccCcBCccGGk
+kgGccCccCccCccCccCccCccBccCccCccCccCccCccGGk
+kgGccCccCBcCccCccCccCccCccCccCccCccCccCcBGGk
+kgGYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYGGk
+kgGkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkGGk
+kgGBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBGGk
+kgGBBbBBbBBbBBkBBbBBbBBbBBbBkbBBbBBbBBbBBGGk
+kgGBBbBBbBBbkkkkkkkkkkkkkkkkkkkBbBBbBBbBBGGk
+kgGBBbBBbBBbkccccccccccccccccckBbBBbBBbBBGGk
+kgGBBbBBbBBbkckkkckkcckkkckkkckBbBBbBBbBBGGk
+kgGBBbBBbBBbkckccckckckccckccckBbBBbBBbBBGGk
+kgGBBbBBbBBbkckkcckkcckkcckkcckBbBBbBBbBBGGk
+kgGBBbBBbBBbkckccckckckccckccckBbBBbBBbBBGGk
+kgGBcCccCccCkckccckckckkkckkkckcCcBCccCccGGk
+kgGccCccCccCkCCCCCCCCCCCCCCCCCkcCccCccCccGGk
+kgGccCBcCccCkkkkkkkkkkkkkkkkkkkcCccCcBCccGGk
+kgGccCccCccCccCccCccCccBccCccCccCccCccCccGGk
+kgGccCccCBcCccCccCccCccCccCccCccCccCccCcBGGk
+kgGYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYGGk
+kgGkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkGGk
+kgGBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBGGk
+kgGBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBGGk
+kgGBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBGGk
+kgGBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBGGk
+kgGBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBGGk
+kgGBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBbBBGGk
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.
