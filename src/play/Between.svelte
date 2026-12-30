@@ -5,13 +5,14 @@
 	let { game }: { game: Game } = $props();
 	const KETTLE = $derived(game.art.map.home!.frames.far!.rows.slice(0, 12));
 	const special = $derived(game.content.weapons[game.save.weapon]!.special.name);
-	/** The powers on offer, with the voice each one comes from. A {special} in the text is what her weapon's own button says. */
-	const offers = $derived(game.offers.map((id) => { const p = game.content.powers[id]!, level = game.level(id); return { id, text: p.text.replace('{special}', special), name: level ? `${p.name} ${'I'.repeat(level + 1)}` : p.name, voice: game.content.voices[p.voice]! }; }));
+	/** The powers on offer, with the voice each one comes from. */
+	const offers = $derived(game.offers.map((id) => game.power(id, game.level(id) + 1)));
 	/** Whether staying on could mean stopping at the very next station. A car that only goes farther says so on its own button. */
 	const stopsNext = $derived(!game.cars.length || game.cars.some((car) => !car.to));
 	/** What a weapon costs, until it's hers. The card stays the same one, so buying it doesn't lose anybody's place. */
 	const unpaid = (id: string) => (game.hers(id) ? undefined : game.wares.find((w) => w.id === id));
 	const dark = $derived(game.line.stations.length - game.lit.length);
+	const bag = $derived(game.screen === 'paused' ? game.bag : { powers: [], found: [], gear: [] });
 </script>
 
 {#snippet price({ price: { cents, zone }, hers, enough, stubs }: Ware)}
@@ -45,15 +46,24 @@
 		</section>
 	{:else if game.screen === 'paused'}
 		<section>
-			<h2>Paused</h2>
-			{#if game.onPlatform}<p>The next train will wait two minutes.</p>{/if}
-			<p class="keys">{game.safe ? 'Arrow keys to move, Space to dash, F to use things.' : `Arrow keys to move, Space to dash, K for ${special}, L for bait, F to use things.`}</p>
-			<div class="row">
+			<header><h2>Paused</h2>
 				<button class="go" onclick={() => game.resume()}>Carry on</button>
 				<button class="go alt" onclick={() => game.hush()}>Sound {game.save.quiet ? 'on' : 'off'}</button>
 				{#if game.begun}<button class="go alt" onclick={() => (game.away ? game.giveUp() : game.quit())}>{game.away ? 'Give up, go home' : 'Try again'}</button>{/if}
 				{#if game.save.lit.length}<button class="go alt" onclick={() => game.askAnew()}>New game</button>{/if}
+			</header>
+			{#if game.onPlatform}<p>The next train will wait two minutes.</p>{/if}
+			<div class="bag">
+				<div>
+					<div class="money">
+						{#if game.away}<div><h3>Found this trip</h3><ul>{#each bag.found as thing (thing)}<li>{thing}</li>{:else}<li>Nothing yet</li>{/each}</ul></div>{/if}
+						<div><h3>{game.away ? 'Safe at home' : 'Yours to spend'}</h3><ul><li>{game.cash}</li>{#if game.tickets.length}<li class="stubs">{#each game.tickets as [zone, n] (zone)}<span aria-label={`${count(n, 'ticket')}, zone ${zone}`}><i class="stub">{zone}</i>{#if n > 1} ×{n}{/if}</span>{/each}</li>{/if}</ul></div>
+					</div>
+					{#if bag.powers.length || game.away}<h3>Powers</h3><ul>{#each bag.powers as { id, name, text, voice } (id)}<li style:--v={voice.color}><b>{name}</b> {text}</li>{:else}<li>None yet</li>{/each}</ul>{/if}
+				</div>
+				<div><h3>Gear</h3><ul>{#each bag.gear as { name, text } (name)}<li><b>{name}</b> {text}</li>{/each}</ul></div>
 			</div>
+			<p class="keys">{game.safe ? 'Arrow keys to move, Space to dash, F to use things.' : `Arrow keys to move, Space to dash, K for ${special}, L for bait, F to use things.`}</p>
 			<p class="fine">{game.save.reports ? 'The game sends a report of each trip, to help balance it. It never says who played.' : 'The game isn’t sending reports of your trips.'} <button onclick={() => game.tell()}>{game.save.reports ? 'Turn that off' : 'Send them'}</button></p>
 		</section>
 	{:else if game.screen === 'anew'}
@@ -76,12 +86,12 @@
 			{/key}
 		</section>
 	{:else if game.screen === 'fork'}
-		<section>
-			<h2>{game.here}</h2>
+		<section class={{ home: game.hereHome }}>
+			<h2>{game.here}{#if game.hereHome}<span class="sign"><Dots rows={KETTLE} label="" /> Home</span>{/if}</h2>
 			<p>{game.hereAlert ? game.hereAlert : game.hereHome && game.homely ? game.homely : game.hereLit ? 'The lights are on.' : 'The platform is dark.'}{game.next ? game.aboard && stopsNext ? ` Next stop ${game.next}${game.ride && `, ${game.ride}`}.${game.nextAlert ? ` ${game.nextAlert}` : ''}` : '' : ' Last stop.'}</p>
-			{#if game.pockets.length}<p>On you: {list(game.pockets)}.</p>{/if}
+			{#if game.pockets.length}<p>{game.hereHome ? `Get off and you keep it all: ${list(game.pockets)}.` : `On you: ${list(game.pockets)}.`}</p>{/if}
 			<div class="row">
-				<button class={['go', game.hereLit && !game.hereHome && 'alt']} onclick={() => game.getOff()}>{game.aboard ? 'Get off' : 'Climb up'}{game.hereLit ? '' : ' and fight'}</button>
+				<button class={['go', game.hereLit && !game.hereHome && 'alt']} onclick={() => game.getOff()}>{game.aboard ? 'Get off' : 'Climb up'}{game.hereLit ? '' : ' and fight'}{game.hereHome ? ', home' : ''}</button>
 				{#each game.cars as car (car.at)}<button class={['go', 'car', (!game.hereLit || game.hereHome) && 'alt']} onclick={() => game.onward(car.at)}>{#if car.picture}<img src={car.picture.src} alt="" style:width="{car.picture.width}px">{/if}<span>{car.name}<small>{car.load}</small></span>{#if car.finds || car.to}<span><small>{car.finds ?? ''}</small>{#if car.to}<small>To {car.to}</small>{/if}</span>{/if}</button>
 				{:else}{#if game.next}<button class={['go', (!game.hereLit || game.hereHome) && 'alt']} onclick={() => game.onward()}>Walk on to {game.next}</button>{/if}{/each}
 			</div>
@@ -147,6 +157,16 @@
 	section{background:var(--enamel);box-shadow:0 0 0 3px var(--ink),0 0 0 6px var(--edge);padding:1em 1.2em;width:min(100%,44em);max-height:100%;overflow:auto;touch-action:pan-y}
 	h2{font-size:1.7em;text-wrap:balance}
 	section>p{margin:.35em 0 .7em}
+	.bag{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7em 1.6em;margin-top:.8em}
+	.bag h3{margin:0 0 .3em;color:var(--dim);font-size:.9em}
+	.money{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7em;margin-bottom:.8em}
+	.bag ul{margin:0;padding:0;list-style:none;line-height:1.3}
+	.bag li+li{margin-top:.35em}
+	.bag b{color:var(--v,var(--amber))}
+	.bag .stubs{justify-content:flex-start}
+	.home{box-shadow:0 0 0 3px var(--ink),0 0 0 6px var(--amber)}
+	.sign{display:inline-flex;align-items:center;gap:.35em;margin-left:.6em;padding:.1em .5em;background:var(--amber);color:var(--ink);font-size:.7em;vertical-align:middle}
+	.home .go:not(.alt){background:var(--amber);color:var(--ink);box-shadow:0 4px 0 #8a5a10;font-size:1.15em;padding-inline:1.6em}
 	.row{display:flex;flex-wrap:wrap;gap:.7em;margin-top:.9em;padding-bottom:4px}
 	.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7em}
 	.two{grid-template-columns:repeat(2,minmax(0,1fr))}

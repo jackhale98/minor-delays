@@ -303,6 +303,7 @@ describe('content is files', () => {
 		['powers/arc-weld: it can never be offered, because it ends up needing itself', (c) => { c.powers['arc-weld'].needs = ['arc-weld']; }],
 		['powers/corrode: it can never be offered, because it ends up needing itself', (c) => { c.powers.corrode.needs = ['galvanic-rot']; }],
 		['because corrode is hidden', (c) => { c.powers.corrode.hidden = true; }],
+		['powers/corrode: she can take 3, so "again" needs 2 to say what they come to', (c) => { c.powers.corrode.again.pop(); }],
 		['its nests are nest, which is hidden', (c) => { c.enemies.nest.hidden = true; }],
 		['its nests need a width of at least 300', (c) => { c.rooms.station.width = 200; }],
 		['enemies/crawler: counts should be above 0, and 1 at most, and it\'s 0', (c) => { c.enemies.crawler.counts = 0; }],

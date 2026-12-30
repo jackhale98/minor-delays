@@ -99,7 +99,7 @@ const SHAPES = {
 		special: fields<Weapon['special']>({ name: word, wait: more, parts: list(part(SLOTS.special), 1) }), price: maybe(price), wasFree: maybe(flag), hidden: maybe(flag)
 	}),
 	upgrades: fields<Upgrade>({ name: word, text: word, price, weapon: maybe(word), gives: each(more, Object.keys(GIFTS)), hidden: maybe(flag) }),
-	powers: fields<Power>({ name: word, voice: word, text: word, max: more, gives: each(number, Object.keys(GIFTS)), needs: maybe(list(word)), riding: maybe(flag), hidden: maybe(flag) }),
+	powers: fields<Power>({ name: word, voice: word, text: word, again: maybe(list(word)), max: more, gives: each(number, Object.keys(GIFTS)), needs: maybe(list(word)), riding: maybe(flag), hidden: maybe(flag) }),
 	tools: fields<Tool>({ name: word, text: word, gives: each(number, Object.keys(GIFTS)), thing: maybe(word), from: maybe(word), leaves: maybe(word), hidden: maybe(flag) }),
 	barriers: fields<Barrier>({ needs: list(word), says: word, fills: maybe(fields<NonNullable<Barrier['fills']>>({ thing: word, reach: more })), door: maybe(word) }),
 	beyond: fields<Beyond>({
@@ -181,7 +181,8 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 	}
 	for (const [id, w] of Object.entries(c.weapons)) if (w.stop.filter((p) => p.do === 'volley').length > 1) say(`weapons/${id}: only its last "volley" would fire.`);
 	for (const [id, p] of Object.entries(c.powers)) {
-		text(`powers/${id}`, p.text);
+		for (const t of [p.text, ...(p.again ?? [])]) text(`powers/${id}`, t);
+		if ((p.again?.length ?? 0) !== p.max - 1) say(`powers/${id}: she can take ${p.max}, so "again" needs ${p.max - 1} to say what they come to.`);
 		known(c.voices, p.voice, `powers/${id}`, 'voice');
 		for (const need of p.needs ?? []) {
 			known(c.powers, need, `powers/${id}`, 'power');

@@ -312,6 +312,8 @@ So it isn't too harsh by day: that's about as long as it takes to pick a weapon 
 
 *Also suggested:*
 
+- **The pause screen says what she's got:** what she's found this trip, what's safe at home, her powers and her gear. The owner asked for it. A power taken twice says what the two come to.
+- **Home stands out.** When a train gets there, the screen has an amber edge and the kettle, says what she keeps by getting off, and that's the big button. The owner asked for that too, so nobody rides past by mistake.
 - **Giving up is the same as going down.** Choosing "Give up, go home" from the pause menu keeps half and loses your powers.
 - If you'd found only one thing, you keep it, so giving up after one stop costs nothing. The owner agreed to leave it that way.
 - The game saves at every lit platform in case your phone dies. Somebody could close it to get out of losing, as they can in Hades, and that's fine in a game you play alone.

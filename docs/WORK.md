@@ -54,7 +54,7 @@ Tidying that makes the next section quicker comes between sections, when few bra
 | `claude/orange-line-joined` | The Orange Line behind its gate, with the boss at the platform. The owner says the fight's good | Go through a whole trip, then it goes in shut |
 | `claude/orange-cars` | Eight cars only the Orange Line has. The first three are a train set, a cinema and a supermarket | Build them |
 | `claude/boss-music` | A quiet start, three stages, a win and a loss | Try it on a phone |
-| `claude/platform-growth` | Growth on the platform where the nests are in a room | In review |
+| `claude/pack-and-home` | A pause screen with what she's carrying, and home standing out when a train gets there | Checks |
 | `claude/tunnels-open` | Tunnels open at all hours. The switchboard closes before your train pulls in | Tests, then review |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 

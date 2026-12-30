@@ -98,6 +98,8 @@ export interface Power {
 	name: string;
 	voice: string;
 	text: string;
+	/** What it says from the second on, for each one she can take: what they come to together. */
+	again?: string[];
 	max: number;
 	gives: Partial<Record<Gift, number>>;
 	/** Only offered once you have all of these. */
