@@ -1,6 +1,6 @@
 import { type Frame, note } from '../../art/grids.ts';
 import { type Doing, due, half, NEAR, ringing } from '../../rules/parts/switches.ts';
-import { rests } from '../../rules/parts/opens.ts';
+import { rests } from '../../rules/parts.ts';
 import type { Fight, Sim } from '../../rules/state.ts';
 import { block, dice, stamp } from '../paint.ts';
 import type { Draw } from '../parts.ts';
@@ -67,10 +67,25 @@ export const draw: Draw<Doing> = ({ g, art, calm, once }) => {
 		glow({ fight, content }, here) {
 			if (rests(fight)) return;
 			const { part, now } = here, { top, bottom, time } = fight, [left, right] = span(here, fight, now.on), wide = right - left, high = bottom + 6 - top, next = due(here), far = Math.max(0, 1 - next / part.builds), ago = now.since < CRACKS && half(part, { x: (left + right) / 2 }) === now.on ? now.since / CRACKS : 1;
-			const over = part.halves[now.on] === 'above', all = spots(here, fight, now.on), roll = dice(`${Math.floor(time * (calm ? 1.5 : 14))}`);
+			const roll = dice(`${Math.floor(time * (calm ? 1.5 : 14))}`);
+			/** Each of these is somewhere it's jumping: down out of the air, or along a rail. `full` is the shock itself, and `high` is how far up it's coming from. */
+			const sparks = (side: 0 | 1, some: { x: number; y: number }[], full: boolean, high: number) => {
+				const [, end] = span(here, fight, side);
+				for (const { x, y } of some) {
+					if (part.halves[side] === 'floor') arc(roll, x, y, Math.min(end, x + STUDS * (full ? 1 : 0.45)), y + (full && roll() < 0.4 ? 14 : 0), 1);
+					else if (full || roll() < 0.4) arc(roll, x + (roll() - 0.5) * 24, full ? 14 : y - 12 - high * 26, x, y, 1);
+					else block(g, CORE, x - 1, y - 2, 2, 2);
+				}
+			};
 			if (ringing(here)) {
-				// It's dying down here, and the other half's marked, all the way round.
-				if (blinks(fight)) { const [l, r] = span(here, fight, now.on ? 0 : 1); g.globalAlpha = 0.85; for (let x = l; x < r; x += 10) { block(g, palette.a!, x, top + 1, 6, 2); block(g, palette.a!, x, bottom + 3, 6, 2); } for (let y = top + 1; y < bottom + 4; y += 10) { block(g, palette.a!, l, y, 2, 6); block(g, palette.a!, r - 2, y, 2, 6); } g.globalAlpha = 1; }
+				// It's dying down here. The other half's marked, all the way round, and the power's starting to come through there.
+				const to = now.on ? 0 : 1, [l, r] = span(here, fight, to), near = 1 - Math.max(0, now.left) / part.rings;
+				g.globalAlpha = 0.04 + 0.12 * near;
+				block(g, SHOCK, l, top, r - l, high);
+				g.globalAlpha = 0.9;
+				sparks(to, spots(here, fight, to).filter(() => roll() < 0.04 + near * 0.16), false, near);
+				if (blinks(fight)) { g.globalAlpha = 0.85; for (let x = l; x < r; x += 10) { block(g, palette.a!, x, top + 1, 6, 2); block(g, palette.a!, x, bottom + 3, 6, 2); } for (let y = top + 1; y < bottom + 4; y += 10) { block(g, palette.a!, l, y, 2, 6); block(g, palette.a!, r - 2, y, 2, 6); } }
+				g.globalAlpha = 1;
 				return;
 			}
 			// It fills up from the back wall to the front of the floor, and when it gets there it goes off.
@@ -80,11 +95,8 @@ export const draw: Draw<Doing> = ({ g, art, calm, once }) => {
 			if (ago < 1) { g.globalAlpha = (calm ? 0.25 : 0.4) * (1 - ago); block(g, '#bfe2ff', left, top, wide, high); }
 			g.globalAlpha = 1;
 			// A few sparks while it waits, and all of them at once when it goes.
-			const some = ago < 1 ? all.filter((_, i) => !over || i % 2 === Math.floor(time * (calm ? 0 : 9)) % 2) : all.filter(() => roll() < 0.06 + far * 0.4);
-			for (const { x, y } of some) {
-				if (over) { if (ago < 1 || roll() < 0.4) arc(roll, x + (roll() - 0.5) * 24, ago < 1 ? 14 : y - 12 - far * 26, x, y, 1); else block(g, CORE, x - 1, y - 2, 2, 2); }
-				else arc(roll, x, y, Math.min(right, x + STUDS * (ago < 1 ? 1 : 0.45)), y + (ago < 1 && roll() < 0.4 ? 14 : 0), 1);
-			}
+			const all = spots(here, fight, now.on), over = part.halves[now.on] === 'above';
+			sparks(now.on, ago < 1 ? all.filter((_, i) => !over || i % 2 === Math.floor(time * (calm ? 0 : 9)) % 2) : all.filter(() => roll() < 0.06 + far * 0.4), ago < 1, far);
 			// It goes up into the nests on this half.
 			for (const e of fight.growth) if (e.nest && half(part, e) === now.on) for (let i = 0; i < 4; i++) { const up = calm ? i / 4 : (time * 1.3 + i / 4 + e.id * 0.3) % 1, side = Math.sin((i + e.id) * 2.4) * (content.enemies[e.kind]!.size + 5); g.globalAlpha = 1 - up; block(g, i % 2 ? CORE : SHOCK, e.x + side, e.y + 4 - up * 34, 2, 3); }
 			g.globalAlpha = 1;

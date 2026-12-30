@@ -3,10 +3,9 @@ import type { FightContent, Room } from '../content.ts';
 import { SPEED } from '../fight.ts';
 import { aloft } from '../habits.ts';
 import { gift, hit, hurt, noise, say } from '../hits.ts';
-import type { Always, Noises } from '../parts.ts';
+import { type Always, type Noises, rests } from '../parts.ts';
 import type { Growth, Sim } from '../state.ts';
 import { shockAt, WALL } from '../surroundings.ts';
-import { rests } from './opens.ts';
 
 /**
  * A switch that sends the power to one half of the room or the other. The half that has it shocks whatever's on its floor, over and over, and

@@ -60,13 +60,13 @@ Tidying that makes the next section quicker comes between sections, when few bra
 
 | Branch | What it is | Left to do |
 | --- | --- | --- |
-| `claude/bowdoin` | Bowdoin's fight, in the light from its tall window | In review |
-| `claude/beachmont`, then Wonderland and its boss | Blue fights | Beachmont's being built. How the boss fight goes gets agreed before it's built |
-| `claude/orient-heights` | The crew room, with the crew key in it for now | Fixing what the review found. The gate at home then needs the key |
-| `claude/switch-room` | Airport's switch room, and packed cars on the far half of the Blue Line | After Orient Heights |
-| Not started | Schedule Adjustment, the runaway train in the yard at Orient Heights. It has the crew key, and it takes the boots to reach. The owner's seen how it goes and said yes | After the switch room |
-| `claude/orange-cars-2` | Four more cars only the Orange Line has: an office, a department store, pinball and a game show | In review |
-| Orange stations, one branch each | Haymarket, North Station, Community College, Sullivan Square, Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Haymarket's being built |
+| `claude/beachmont`, then Wonderland's station, then its boss | Blue fights | Beachmont's being built. How Last Stop goes is in [the plan](PLAN.md). The station with its carousel is one pull request, and the boss and the way down are the next |
+| No branch yet | New drawings for the rooms at Government Center, Airport and Suffolk Downs, which still use stand-ins | After Wonderland |
+| `claude/switch-room` | Airport's switch room, behind a door that takes the crew key | In review |
+| A branch of its own | Schedule Adjustment, the runaway train in the yard at Orient Heights. The crew key moves from the crew room to its cab, and it takes the boots to reach. The owner's seen how it goes and said yes | Being built |
+| No branch yet | Packed cars on the far half of the Blue Line | After Schedule Adjustment |
+| `claude/two-tabs` | The game open in two tabs at once, without one writing over the other | In review |
+| Orange stations, one branch each | Haymarket, North Station, Community College, Sullivan Square, Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Haymarket's had its review, and the carts are being made harder to miss |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix
@@ -96,6 +96,6 @@ Do these between bigger ones. Take a line out when it's done.
 
 Nothing waits on these. Whoever's building makes the call that's marked, and the owner can change it.
 
-- The big creature behind State on the first night: which line does it come back on? *Until they say:* it doesn't.
+- Is Last Stop a good name for Wonderland's boss? *Until they say:* yes.
 - Should packed cars bring growth in at both ends, so the crew key is worth wanting? *Until they say:* yes, on the Blue Line's far half.
 - The name needs a trademark check before launch.

@@ -22,7 +22,7 @@
     {"thing": "toy-lamp", "x": 193, "y": 104},
     {"thing": "toy-lamp", "x": 153, "y": 123},
     {"thing": "toy-lamp", "x": 264, "y": 123},
-    {"thing": "toy-hill", "x": 411, "y": 113, "box": [384, 78, 447, 112]}
+    {"thing": "toy-hill", "x": 411, "y": 116, "box": [384, 81, 447, 115]}
   ],
   "does": [
     {
@@ -32,7 +32,7 @@
       "long": 22,
       "gap": 2,
       "wide": 14,
-      "around": [33, 84, 420, 139],
+      "around": [33, 87, 420, 139],
       "pace": 92,
       "early": 1.6,
       "trips": {"growth": 1.4, "her": 0.35, "damage": 2, "sounds": {"comes": "toy-bump"}},

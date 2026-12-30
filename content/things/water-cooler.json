@@ -1,0 +1,8 @@
+{
+  "size": 7,
+  "solid": true,
+  "stops": ["spit"],
+  "health": 3,
+  "hurtBy": ["strike"],
+  "breaks": [{"do": "spill", "leaves": "puddle", "size": 16}]
+}

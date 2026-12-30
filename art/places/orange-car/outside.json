@@ -54,6 +54,38 @@
       "glass": "out-next-pane",
       "most": 0,
       "years": 0
+    },
+    "office": {
+      "lit": 10,
+      "open": "out-open",
+      "over": {"out-side": "out-notes-side", "out-left": "out-notes-left", "out-right": "out-notes-right"},
+      "glass": "out-notes-pane",
+      "most": 0,
+      "years": 0
+    },
+    "department-store": {
+      "lit": 10,
+      "open": "out-open",
+      "over": {"out-side": "out-last-days-side", "out-left": "out-last-days-left", "out-right": "out-last-days-right"},
+      "glass": "out-last-days-pane",
+      "most": 0,
+      "years": 0
+    },
+    "pinball": {
+      "lit": 5,
+      "open": "out-open",
+      "over": {"out-side": "out-score-side", "out-left": "out-score-left", "out-right": "out-score-right"},
+      "glass": "out-score-pane",
+      "most": 0,
+      "years": 0
+    },
+    "game-show": {
+      "lit": 10,
+      "open": "out-open",
+      "over": {"out-side": "out-numbers-side", "out-left": "out-numbers-left", "out-right": "out-numbers-right"},
+      "glass": "out-numbers-pane",
+      "most": 0,
+      "years": 0
     }
   }
 }

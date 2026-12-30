@@ -203,6 +203,7 @@ export function bait(s: Sim, dt: number): void {
 	if (!b || ((b.left -= dt) > 0 && !fuse)) return;
 	const damage = BAIT.damage * (1 + fuse);
 	s.fight.bait = null;
+	if (b.copy) return;
 	say(s, { type: 'blast', x: b.x, y: b.y });
 	for (const e of [...s.fight.growth]) if (apart(e, b) < BAIT.reach + s.content.enemies[e.kind]!.size) hit(s, e, damage * (b.by === e.id ? 2 : 1));
 	blastThings(s, b.x, b.y, BAIT.reach, damage);

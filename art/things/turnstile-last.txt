@@ -1,0 +1,30 @@
+# The last turnstile in a row, with nothing past it for its arm to reach.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 2
+hides 7
+
+[whole]
+kkkkkkkkkkkkkk
+kmmmmmmmmmmmmk
+kmmmmmmmmmmmmk
+kgggggggggGGGk
+kgggggggggGGGk
+kggkkkkkggGGGk
+kggkkkkkggGGGk
+kggkkkkkggGGGk
+kgggggggggGGGk
+kgggggggggGGGk
+kgggggggggGGGk
+kgggggggggGGGk
+kggGGGGGggGGGk
+kgggggggggGGGk
+kggGGGGGggGGGk
+kgggggggggGGGk
+kgggggggggGGGk
+kgggggggggGGGk
+kgggggggggGGGk
+kgggggggggGGGk
+kgggggggggGGGk
+kgggggggggGGGk
+kkkkkkkkkkkkkk
