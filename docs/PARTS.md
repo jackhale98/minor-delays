@@ -13,7 +13,7 @@ A room is cheap: a file of 15 to 60 lines that says what stands where. What goes
 | Things in a room | `src/rules/surroundings.ts` | Water, panels, wires, whatever breaks, rolls, flashes or feeds growth |
 | Parts | A file each in `src/rules/parts/` | Whatever a room does of its own accord. [The table below](#the-parts) says what each one's for. A Green Line try adds `curves`, on `claude/green-curve` |
 | Wood Island | `hides` and `live`, in `content/things/` | Grass that growth sleeps in, and water with current in it for good |
-| Bosses | `src/rules/boss.ts` | `strike`, `sweep`, `fire`, `surge`, `shorts` |
+| Bosses | `src/rules/boss.ts`, `src/rules/runaway.ts` | `strike`, `sweep`, `fire`, `surge`, `shorts`, `brakes`, `swerves`, `crowds`, `boards` |
 
 Two other things slow us down. Everybody edits the same files: `src/play/game.svelte.ts` was in 30 of the last 60 changes, and three branches open at once all changed the same 11 files. And there's no way to look at a room, so everyone who builds one writes their own.
 
@@ -27,7 +27,7 @@ The 30 station ideas for the Blue and Orange lines come down to these.
 
 | Part | Such as | Stations that want it | So far |
 | --- | --- | --- | --- |
-| **Goes along a route,** and hits, scares or carries what it meets | A streetcar, a pack running laps, a shaft of light | Bowdoin, Government Center, Suffolk Downs, Wonderland, North Station | `circles`, `laps`, `shines`, `grabs`, `calls`, `hauls` |
+| **Goes along a route,** and hits, scares or carries what it meets | A streetcar, a pack running laps, a shaft of light | Bowdoin, Government Center, Suffolk Downs, Wonderland, North Station, Orient Heights' yard | `circles`, `laps`, `loops`, `shines`, `grabs`, `calls`, `hauls` |
 | **Moves what's on it** | A walkway, an escalator, a tide, wind from a fan | Airport, Revere Beach, Assembly, Downtown Crossing, Back Bay, Stony Brook. The Green Line's curves, a ferry's deck | `carries`, `curves` |
 | **Comes on a beat** | Doors, a passing train, crossing gates, steam | Oak Grove, Sullivan Square, Chinatown, Roxbury Crossing. Every Orange car | `doors`, `passes` |
 | **Comes down the room,** and stops at any wall that stops shots | Barrels off a street that's dug up | North Station | `tumbles` |
@@ -54,6 +54,7 @@ So a walkway is a box that always pushes. The tide is a box that pushes and soak
 
 - work in a car, on a platform, and in a room off one, on any line. A room lists its own in `does`, and so can a stretch of line in `places.json`. A room can have several. `ends` has a list of `loads`, and is only in cars that are that full.
 - do the same to growth as it does to her, or say that it spares her. Open doors do, since she'd be left behind.
+- say `waits` if it lets growth in, so Emergency stop holds that up too.
 - say where it's about to be dangerous. The warning on screen, the bots and the check that there's always somewhere safe to stand all read that one answer.
 - warn by how it looks, on a platform. The departure board covers what the train says there. A sound isn't enough, since it might be off.
 - never trap her, and never stop a trip from ending.
@@ -117,7 +118,7 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 - **`scene.ts`** (613) asks each part to draw itself, and stops knowing what they are.
 - **`src/content/fight.ts`** (386): each part checks its own room files.
 - **`tests/game.test.ts`** splits the same way, which makes the checks quicker as well.
-- **A button on the test page is a line in `content/tries.json`,** so nobody edits a screen to add one. One with a `line` is a ride, and one with an `at` is a station: `dark`, or lit with the `tool` still to pick up. It shows under *To try*. Take the line out once the thing is in the game.
+- **A button on the test page is a line in `content/tries.json`,** so nobody edits a screen to add one. One with a `line` is a ride, and one with an `at` is a station: `dark`, lit with the `tool` still to pick up, or straight to its `boss`. It shows under *To try*. Take the line out once the thing is in the game.
 
 *Done when:* two people can build two stations at once without changing the same file, apart from lists.
 

@@ -1,0 +1,17 @@
+{
+	"heights-yard": {
+		"width": 330, "floor": [], "sky": "open",
+		"ends": { "wall-left": "yard-fence", "wall-right": "yard-flooded", "gap-right": "yard-flooded", "steps": "yard-step", "steps-shut": "yard-step-shut" },
+		"bays": [["yard"]],
+		"also": [
+			{ "draw": "parked-two", "x": -5, "y": 4 },
+			{ "draw": "yard-lamp", "x": 232, "y": 10 }
+		]
+	},
+	"flat-car": {
+		"width": 290, "floor": [], "sky": "open", "shows": 92,
+		"ends": { "wall-left": "deck-rear", "gap-left": "deck-rear", "wall-right": "deck-motor" },
+		"bays": [["deck"]],
+		"light": { "bright": true }
+	}
+}

@@ -1,0 +1,16 @@
+{
+  "tunnel": [],
+  "open": [
+    {"strips": [["park/moon"]], "row": -12, "speed": 0.02, "apart": 900},
+    {"strips": [["park/plane", "park/plane-lights"]], "row": -10, "speed": 0.02, "apart": 640, "drifts": -11},
+    {"strips": [["blue-car/view-hill", "blue-car/view-hill-lights"], ["blue-car/view-homes", "blue-car/view-homes-lights"]], "row": -14, "speed": 0.1},
+    {"strips": [["wire"]], "row": -8, "speed": 1},
+    {"strips": [["pole"]], "row": -8, "speed": 1, "apart": 160}
+  ],
+  "beside": {},
+  "hours": {
+    "day": {"sky": "park/sky", "row": -26, "lit": true, "day": true, "dark": 0.12, "sun": {"day": true, "from": 74, "to": 118, "slant": 0.4, "tone": {"K": "j", "j": "q", "q": "G", "Q": "M", "G": "g", "M": "m", "g": "w", "m": "w", "b": "B", "B": "C", "C": "c", "c": "w", "S": "s", "s": "w", "V": "y", "i": "U", "U": "u", "E": "e"}}},
+    "dusk": {"sky": "park/sky", "row": -26, "lit": true, "day": false, "tone": {"N": "O", "g": "a", "m": "a", "M": "o"}, "dark": 0.7, "sun": {"from": 74, "to": 140, "slant": 1.1, "tone": {"K": "b", "j": "B", "q": "B", "Q": "C", "G": "c", "M": "c", "g": "a", "m": "w", "b": "B", "B": "C", "C": "c", "c": "a", "S": "c", "s": "a", "V": "y", "i": "n"}}},
+    "night": {"sky": "park/stars", "row": -26, "lit": false, "day": false}
+  }
+}

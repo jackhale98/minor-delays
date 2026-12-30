@@ -30,11 +30,13 @@ export interface Layout {
 	across?: number;
 	/** The sky from its place's windows.json: through the holes in its walls, or over it when it hasn't any. */
 	sky?: 'windows' | 'open';
-	/** Its ends and doorways that look different in this room, by the drawing they use instead. */
+	/** Its ends and doorways that look different in this room, by the drawing they use instead. It's an empty one for a doorway that something else in the room draws. */
 	ends?: Record<string, string>;
 	light?: Light;
 	/** Lamps nearer the floor, for a room lit in patches. */
 	pools?: Pool[];
+	/** How far past its right end there's something to see, so the picture goes on that far. */
+	shows?: number;
 	/** What stands in the room only to be looked at, from art/things. The rules know nothing of it. */
 	stands?: Stand[];
 }
@@ -232,7 +234,7 @@ export function compose(sheet: Record<string, Frame>, layout: Layout, palette: P
 }
 /** Every drawing a room could call for. */
 export function calls(room: Layout | Kit): string[] {
-	if (!('kinds' in room)) return [...Object.values(room.ends ?? {}), ...room.floor, ...room.bays.flat(), ...(room.also ?? []).map((a) => a.draw), ...(room.past?.left ?? []), ...(room.past?.right ?? [])];
+	if (!('kinds' in room)) return [...Object.values(room.ends ?? {}).filter(Boolean), ...room.floor, ...room.bays.flat(), ...(room.also ?? []).map((a) => a.draw), ...(room.past?.left ?? []), ...(room.past?.right ?? [])];
 	const kinds = Object.values(room.kinds).flatMap((k) => [
 		...(k.floor ?? []), ...k.events.map((e) => e.split('@')[0]!), ...k.worn, ...k.plain, ...k.doors, ...(k.growth ?? []), ...Object.values(k.over ?? {}), ...(k.gaps ?? []).flatMap((g) => Object.values(g)), ...(k.also ?? []).flatMap((all) => (all ?? []).map((a) => a.draw))
 	]);

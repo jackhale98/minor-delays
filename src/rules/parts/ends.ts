@@ -21,6 +21,7 @@ export const wrong = (c: FightContent, { loads = [], first, every, knocks, each,
 ];
 /** Nothing it does is to her. */
 export const spares = true;
+export const waits = true;
 export const soon = (): number => Infinity;
 
 /** Where they are down the room, out of 1, and how far to each side of that they go. Anything on its way up nearer the end than `deep` is coming through one, as a wave never comes up that near. `steps` is how far in it gets. */
