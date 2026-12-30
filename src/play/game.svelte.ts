@@ -752,13 +752,16 @@ export class Game extends Made {
 		return save;
 	}
 	#keep(): void { this.kept = this.#tab.keep($state.snapshot(this.save)) ?? this.kept; }
-	/** She's on this page now. If she's played on another since, it goes on from there. */
-	#toThis(): void {
-		if (!this.#tab.touch() || this.#trial) return;
+	/** She's on this page now. If she's played on another since, it goes on from there, and says so. */
+	#toThis(): boolean {
+		if (!this.#tab.here()) return false;
 		this.save = this.#saved();
 		if (!this.#wake()) this.begin();
-		this.#say('Caught up with your other tab', 3);
+		this.#say('Picking up where you left off', 3);
+		return true;
 	}
+	/** What a controller's pressed on a menu, unless the menu was from before she played somewhere else. */
+	#menu(): void { const choice = this.controls.menu(this.#pad); if (choice && !this.#toThis()) this.onmenu?.(choice); }
 
 	/** The room at home a new game starts in. */
 	get #first(): string { return roomFor(this.content, this.world.home.line); }
@@ -833,14 +836,10 @@ export class Game extends Made {
 			this.#show();
 			this.#draw();
 		} else if (this.screen === 'switchboard') {
-			const choice = this.controls.menu(this.#pad);
-			if (choice) this.onmenu?.(choice);
+			this.#menu();
 			this.#owed += passed;
 			while (this.#owed >= STEP && this.screen === 'switchboard') { this.#owed -= STEP; this.#switching(); }
-		} else {
-			const choice = this.controls.menu(this.#pad);
-			if (choice) this.onmenu?.(choice);
-		}
+		} else this.#menu();
 		this.#music.follow(() => this.#going, () => this.#outNow, this.#stations.length);
 	}
 	/** What's going on, for the music. */

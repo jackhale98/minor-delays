@@ -103,31 +103,36 @@ function write(store: Store, key: string, text: string): boolean { try { store.s
 export const keep = (store: Store, save: Save, key = KEY): boolean => write(store, key, JSON.stringify(save));
 /** Whether anything can be kept here. It leaves the save alone, because the game may be open in another tab that's got further. */
 export const canKeep = (store: Store): boolean => write(store, `${KEY}.test`, '');
+/** Everything she's done, out of a save as it's written. Which hints and alerts she's seen, and how she likes the sound, aren't part of it. */
+function done(text: string | null): string {
+	try {
+		const { quiet: _, reports: __, seen: ___, alerts, ...rest } = JSON.parse(text ?? '{}') as Partial<Save>;
+		return JSON.stringify([...Object.entries(rest).sort(([a], [b]) => (a < b ? -1 : 1)), alerts?.fixed ?? []]);
+	} catch { return ''; }
+}
 /**
  * The save, as one open page has it. The game can be open in two tabs, or a tab and the app, and an old one could write over what she's
- * done since in the other. So the last page she touched is the one that writes, and one she comes back to has to catch up first.
+ * done since in the other. So the last page she was on puts its mark beside the save. Any other one stops writing once there's more in
+ * the save than it knows about, and catches up when she comes back to it.
  */
 export class Tab {
-	readonly #store: Store; readonly #key: string; readonly #open: string;
+	readonly #store: Store; readonly #key: string; readonly #mark: string;
 	readonly #me = crypto.getRandomValues(new Uint32Array(2)).join();
 	/** The save as this page last read or wrote it. */
 	#last: string | null = null;
-	constructor(store: Store, key = KEY) { this.#store = store; this.#key = key; this.#open = `${key}.open`; write(store, this.#open, this.#me); }
+	/** One that's opened behind another hasn't been looked at yet, so it leaves no mark. */
+	constructor(store: Store, key = KEY) { this.#store = store; this.#key = key; this.#mark = `${key}.open`; if (!document.hidden) this.#claim(); }
 	#read(key: string): string | null { try { return this.#store.getItem(key); } catch { return null; } }
-	get #hers(): boolean { return (this.#read(this.#open) ?? this.#me) === this.#me; }
-	get #behind(): boolean { const now = this.#read(this.#key); return now !== null && now !== this.#last; }
+	#claim(): void { if (this.#read(this.#mark) !== this.#me) write(this.#store, this.#mark, this.#me); }
+	get #behind(): boolean { const now = this.#read(this.#key); return now !== null && now !== this.#last && done(now) !== done(this.#last); }
 	load(): Save { this.#last = this.#read(this.#key); return load(this.#store, this.#key); }
-	/** Whether it's still there once the page is closed, or null if she's playing in another one. Then nothing's written. */
+	/** Whether it's still there once the page is closed, or null if she's further on in another one. Then nothing's written. */
 	keep(save: Save): boolean | null {
-		if (!this.#hers && this.#behind) return null;
+		if (this.#read(this.#mark) !== this.#me && this.#behind) return null;
 		const there = keep(this.#store, save, this.#key);
 		this.#last = this.#read(this.#key);
 		return there;
 	}
-	/** She's touched this one. Says whether she's got further in another since. */
-	touch(): boolean {
-		if (this.#hers) return false;
-		write(this.#store, this.#open, this.#me);
-		return this.#behind;
-	}
+	/** She's on this page. Says whether she's got further in another since. */
+	here(): boolean { this.#claim(); return this.#behind; }
 }

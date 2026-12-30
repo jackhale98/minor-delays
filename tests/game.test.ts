@@ -3654,7 +3654,7 @@ describe('the game open in two tabs', () => {
 		expect(saved().purse.cents).toBe(500);
 		const run = old.run;
 		old.touched();
-		expect([old.save.purse.cents, old.save.quiet, old.message, old.run === run]).toEqual([500, true, 'Caught up with your other tab', false]);
+		expect([old.save.purse.cents, old.save.quiet, old.message, old.run === run]).toEqual([500, true, 'Picking up where you left off', false]);
 		// It's this one that writes now, and the other that has to catch up.
 		old.save.purse.cents = 700;
 		old.hush();
@@ -3672,13 +3672,57 @@ describe('the game open in two tabs', () => {
 		expect(old.run!.at.station).toBe(other.run!.at.station);
 		expect(old.run!.at.station).not.toBe(HOME);
 	});
-	test('one she only opened and closed changes nothing, so a ride goes on', async () => {
+	test.each([['opened and closed', () => {}], ['turned the sound off in', (other: Game) => other.hush()], ['was told about an alert in', (other: Game) => { other.save.alerts.told.push('1'); other.save.seen.push('screen'); other.tell(); }]])('one she only %s changes nothing, so a ride goes on', async (_, does) => {
 		const game = await open(NOON);
 		await ride(game);
 		const { run } = game;
-		await open(NOON);
+		does(await open(NOON));
+		back(game);
 		game.touched();
 		expect(game.run).toBe(run);
+		game.save.purse.cents = 300;
+		game.hush();
+		expect(saved().purse.cents).toBe(300);
+	});
+	test('one that opens behind the other hasn\'t been looked at, so it doesn\'t matter that nobody touches the first, as with a controller', async () => {
+		const game = await open(NOON);
+		hidden = true;
+		const behind = await open(NOON);
+		hidden = false;
+		game.save.purse.cents = 400;
+		game.hush();
+		back(behind);
+		expect(behind.save.purse.cents).toBe(400);
+		behind.hush();
+		expect(saved().purse.cents).toBe(400);
+	});
+	test('it still works after the browser\'s been told to forget everything', async () => {
+		const one = await open(NOON), two = await open(NOON);
+		kept.clear();
+		one.touched();
+		one.save.purse.cents = 600;
+		one.hush();
+		two.hush();
+		expect(saved().purse.cents).toBe(600);
+		two.touched();
+		expect(two.save.purse.cents).toBe(600);
+		two.save.purse.cents = 800;
+		two.hush();
+		back(one);
+		expect(one.save.purse.cents).toBe(800);
+	});
+	test('what a controller presses on an old menu isn\'t done to the newer game', async () => {
+		const old = await open(NOON), pressed: string[] = [], press = async () => { pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: i === 0 })) }; await wait(0.2); pad = null; await wait(0.2); };
+		old.onmenu = (choice) => void pressed.push(choice);
+		old.pause();
+		await wait(1);
+		await press();
+		expect(pressed).toEqual(['choose']);
+		const other = await open(NOON);
+		other.save.purse.cents = 500;
+		other.hush();
+		await press();
+		expect([pressed.length, old.screen, old.save.purse.cents]).toEqual([1, 'play', 500]);
 	});
 });
 describe('looking at a room, by its address', () => {
