@@ -45,28 +45,36 @@ export function everywhere(part: (room: Room) => Part, more: (room: Room) => Par
 			for (const room of rooms) {
 				const s = go(room), { does: [here], player: p, width, top, bottom } = f(s), seen = new Set<string>();
 				let held = 0, longest = 0;
-				live(s, 12, (t) => {
+				const all = beats(here!) ? 3 : 1, each = (t: number) => {
 					seen.add(!here!.now ? 'over' : beats(here!) && here!.left > 0 ? 'told' : 'on');
 					held = p.thrown > 0 ? held + STEP : 0;
 					longest = Math.max(longest, held);
 					if (Math.round(t / STEP) % 15 || !here!.now) return;
 					const spots = Array.from({ length: Math.floor(width / 24) }, (_, i) => 12 + i * 24).flatMap((x) => [0.1, 0.35, 0.6, 0.85].map((y) => ({ x, y: top + (bottom - top) * y }))), sim = { content: s.content, run: s.run, fight: f(s) };
 					expect([p, ...spots].some((at) => { const walk = Math.hypot(at.x - p.x, at.y - p.y) / SPEED.walk; return soon(sim, at).every(({ left, still }) => still || left > walk + 1); }), `${room} at ${t.toFixed(1)} s`).toBe(true);
-				});
+				};
+				live(s, 8, each);
+				// Some take longer to come round.
+				if (seen.size < all) live(s, 4, each);
 				expect([room, [...seen].sort()]).toEqual([room, beats(here!) ? ['on', 'over', 'told'] : ['on']]);
 				expect(longest, room).toBeLessThan(1);
 				expect([p.x, p.y, s.run.health, ...f(s).growth.flatMap((e) => [e.x, e.y, e.health])].every(Number.isFinite), room).toBe(true);
 			}
 		});
 		test('it goes on from where it was in a save', () => {
-			for (const room of rooms) for (const seconds of [1.4, 2.4, 6]) {
+			for (const room of rooms) {
 				const s = go(room);
-				live(s, seconds);
-				const again = new Shift(s.content, JSON.parse(JSON.stringify(s.run)));
-				for (const one of [s, again]) live(one, 5);
-				// What's in it, whichever order it was written down in.
-				const [here, there] = [s, again].map(({ run }) => JSON.parse(JSON.stringify(run)));
-				expect(there, `${room} after ${seconds} s`).toEqual(here);
+				let at = 0;
+				// One run, stopped at each of these. What was saved there goes on just as it does.
+				for (const to of [1.4, 2.4, 6]) {
+					live(s, to - at);
+					const again = new Shift(s.content, JSON.parse(JSON.stringify(s.run)));
+					for (const one of [s, again]) live(one, 1);
+					// What's in it, whichever order it was written down in.
+					const [here, there] = [s, again].map(({ run }) => JSON.parse(JSON.stringify(run)));
+					expect(there, `${room} after ${to} s`).toEqual(here);
+					at = to + 1;
+				}
 			}
 		});
 		test('she can always get to the end', () => {

@@ -8,7 +8,7 @@
   "dark": 0.42,
   "without": ["eel", "lamp-eater"],
   "start": {"x": 90, "y": 190},
-  "nests": {"enemy": "nest", "from": [0, 0, 0], "every": 2.8, "perMinute": 15, "at": [{"x": 232, "y": 194}, {"x": 372, "y": 196}, {"x": 436, "y": 150}]},
+  "nests": {"enemy": "nest", "from": [0, 0, 0, 0], "every": 2.8, "perMinute": 13, "at": [{"x": 232, "y": 194}, {"x": 372, "y": 196}, {"x": 436, "y": 150}, {"x": 196, "y": 146}]},
   "does": [
     {
       "do": "sends",
@@ -17,11 +17,11 @@
       "pad": "test-button",
       "signal": {"thing": "test-signal", "x": 300, "row": 84},
       "button": {"x": 300, "y": 146},
-      "feeds": {"takes": 7, "health": 2, "speed": 1.6, "most": 10},
+      "feeds": {"takes": 6.5, "health": 2.5, "speed": 1.6, "most": 10},
       "warns": 0.9,
-      "cools": 3,
+      "cools": 2.5,
       "damage": 60,
-      "shakes": 4,
+      "shakes": 11,
       "first": {"enemy": "crawler", "many": 4},
       "sounds": {"warns": "test-button", "comes": "test-train", "ready": "test-ready", "waits": "test-waits"}
     }

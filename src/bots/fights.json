@@ -38,7 +38,8 @@
 		"place-dwnxg": {"rivet-gun, middling":[100,0.3,22],"rivet-gun, practiced":[100,0.1,22],"third-rail-coil, middling":[100,0.4,23],"third-rail-coil, practiced":[100,0.6,23]},
 		"place-haecl": {"rivet-gun, middling":[63,3.3,94],"rivet-gun, practiced":[100,0.4,24],"third-rail-coil, middling":[83,2.9,71],"third-rail-coil, practiced":[100,0.3,23]},
 		"place-north": {"rivet-gun, middling":[75,3.7,88],"rivet-gun, practiced":[100,1.2,88],"third-rail-coil, middling":[46,5.7,102],"third-rail-coil, practiced":[92,3.8,120]},
-		"place-ccmnl": {"rivet-gun, middling":[71,4.5,43],"rivet-gun, practiced":[96,1.9,50],"third-rail-coil, middling":[67,5.6,44],"third-rail-coil, practiced":[100,1.8,47]},
+		"place-ccmnl": {"rivet-gun, middling":[71,4.3,41],"rivet-gun, practiced":[100,1.4,46],"third-rail-coil, middling":[100,5,41],"third-rail-coil, practiced":[100,1.6,44]},
+		"place-sull": {"rivet-gun, middling":[42,6.3,94],"rivet-gun, practiced":[88,2.6,58],"third-rail-coil, middling":[96,5.5,68],"third-rail-coil, practiced":[100,2,52]},
 		"home-orange-overrun": {"rivet-gun, middling":[100,1.3,100],"rivet-gun, practiced":[100,1.3,101],"third-rail-coil, middling":[100,1.2,100],"third-rail-coil, practiced":[100,0.8,105]}
 	}
 }

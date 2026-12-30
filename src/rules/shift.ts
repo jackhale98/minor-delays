@@ -188,7 +188,7 @@ export class Shift {
 		const { fight, phase } = this.run, s = this.#sim, found = openable(s), use = this.content.rooms[fight!.room]!.uses?.find((u) => (u.does === 'up' || fight!.lights !== 'off') && (u.does !== 'take' || this.#keep) && (u.does !== 'tool' || (this.#tool && !fight!.boss)) && (u.does !== 'unbar' || owed(s)) && (u.does !== 'board' || atRamp(s)) && (u.does !== 'alight' || !fight!.boss) && Math.hypot(u.x - fight!.player.x, u.y - fight!.player.y) <= u.reach);
 		// Nobody walks out in the middle of it.
 		if (fight!.rush || (fight!.lights && fight!.turning !== undefined)) return null;
-		return fight!.over || phase !== 'fight' ? null : found ? { does: 'open', ...spot(s, found[0]), reach: 0 } : use ?? null;
+		return fight!.over || phase !== 'fight' ? null : found ? { does: 'open', ...spot(s, found[0]), reach: 0 } : use?.does === 'up' && fight!.player.knocked && fight!.lights === 'off' ? null : use ?? null;
 	}
 	/** The tool at this station, if she hasn't got it. */
 	get #tool(): string | undefined { return toFind(this.content, this.run); }
@@ -343,11 +343,18 @@ export class Shift {
 		Object.assign(enter(content, run, room, this.#stretch, { length, left: length, nextWave: 1.2, load: content.shifts.loads[load!]!.growth }).fight.player, start);
 	}
 
+	/** A hit can land her on the way back up in the middle of a fight, and that isn't her leaving. She has to walk onto it. */
+	#knocks(): void {
+		const { room, player: p } = this.run.fight!, up = this.content.rooms[room]!.uses?.find((u) => u.does === 'up');
+		if (!up) return;
+		if (Math.abs(p.vx) + Math.abs(p.vy) > 3) p.knocked = true; else if (p.knocked && Math.hypot(up.x - p.x, up.y - p.y) > up.reach) delete p.knocked;
+	}
 	step(input: Input): void {
 		const { run } = this;
 		if (run.phase !== 'fight') return;
 		const s = this.#sim, { fight } = s;
 		step(s, input);
+		this.#knocks();
 		// Hers from the moment whatever had it is dead. The rest is only its train going.
 		if (fight.boss?.gone !== undefined && this.content.rooms[this.#home]!.before === fight.room) win(this, this.#home);
 		if (fight.kind === 'platform' && !fight.over && run.paid < 3 && fight.waited > 60 * (run.paid + 1)) { run.paid++; this.#offer('wait', null); return; }

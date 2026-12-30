@@ -8,7 +8,7 @@
   "dark": 0.42,
   "without": ["eel", "lamp-eater"],
   "start": {"x": 90, "y": 180},
-  "nests": {"enemy": "nest", "from": [0, 0, 0], "every": 3.5, "perMinute": 12, "at": [{"x": 215, "y": 192}, {"x": 350, "y": 112}, {"x": 440, "y": 192}]},
+  "nests": {"enemy": "nest", "from": [0, 0, 0], "every": 3.5, "perMinute": 16, "at": [{"x": 215, "y": 192}, {"x": 350, "y": 112}, {"x": 440, "y": 192}]},
   "does": [
     {
       "do": "drops",
@@ -21,7 +21,7 @@
       "every": 4,
       "warns": 2.8,
       "lies": 0.8,
-      "damage": 8,
+      "damage": 20,
       "from": {"thing": "sign-truck", "row": 43},
       "sounds": {"warns": "truck-comes", "comes": "sign-lands"}
     }

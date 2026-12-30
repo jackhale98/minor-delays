@@ -6,6 +6,7 @@ import { fightContent, home, lines, rails, rideable } from '../src/content/index
 import { Scene } from '../src/drawing/scene.ts';
 import { getOffAt } from '../src/play/trial.ts';
 import type { FightContent } from '../src/rules/content.ts';
+import { hurt } from '../src/rules/hits.ts';
 import type { Round } from '../src/rules/parts/circles.ts';
 import { Shift } from '../src/rules/shift.ts';
 import { trackOf } from '../src/rules/track.ts';
@@ -198,6 +199,27 @@ describe('a station whose nests are in a room of their own', () => {
 		const { from, to } = near(station), s = start(RIVET, from, fightContent);
 		s.run.health = s.run.full = 1e3;
 		expect(play(s, to, new Bot(3), 60, 'busy', false, true)).toMatchObject({ won: true, home: true, stuck: false });
+	});
+	test.each(own)('%s: a hit never knocks her into leaving, and she can still walk out', (station) => {
+		const s = arrive(station), up = s.content.rooms[f(s).room]!.uses!.find((u) => u.does === 'up')!, still = STILL;
+		Object.assign(f(s), { growth: f(s).growth.filter((e) => e.nest), coming: [], does: [] });
+		s.run.health = s.run.full = 1e3;
+		for (const e of f(s).growth) Object.assign(e, { stun: 1e6, timer: 1e6, second: 1e6 });
+		// Hit on the far side of her from the stairs, so that's where she goes.
+		place(s, up.x + up.reach + 6, up.y);
+		f(s).player.safe = 0;
+		hurt({ content: s.content, run: s.run, fight: f(s) }, { x: f(s).player.x + 10, y: up.y }, 'crawler');
+		run(s, 1);
+		expect(Math.hypot(f(s).player.x - up.x, f(s).player.y - up.y)).toBeLessThan(up.reach);
+		expect(s.near).toBeNull();
+		run(s, 2, still);
+		expect(s.near).toBeNull();
+		// Off it, and back on.
+		run(s, 1, { ...still, x: 1 });
+		expect(f(s).player.knocked).toBeUndefined();
+		place(s, up.x + 8, up.y);
+		run(s, 0.1, still);
+		expect(s.near?.does).toBe('up');
 	});
 	test.each(own)('%s: she can leave in the middle, and it\'s as she left it when she goes back', (station) => {
 		const s = arrive(station), { nests } = f(s), [first, second] = f(s).growth.filter((e) => e.nest);
