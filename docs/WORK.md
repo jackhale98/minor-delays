@@ -49,10 +49,11 @@ Tidying that makes the next section quicker comes between sections, when few bra
 
 | Branch | What it is | Left to do |
 | --- | --- | --- |
-| `claude/revere-beach`, then `claude/maverick` | Two Blue fights | Revere Beach is about to go in. The owner has played it and it's good |
-| `claude/orient-heights` | The crew room, the yard boss and the crew key | Being played by touch, then Airport's switch room |
-| `claude/orange-line-joined` | The Orange Line behind its gate, with the boss at the platform. The owner says the fight's good | Go through a whole trip, then it goes in shut |
-| `claude/orange-cars` | Eight cars only the Orange Line has. The first three are a train set, a cinema and a supermarket | Build them |
+| `claude/revere-beach`, then `claude/maverick`, then Bowdoin | Blue fights. The owner has played Revere Beach and it's good | The first two are in review |
+| `claude/orient-heights` | The crew room, the yard boss and the crew key | In review. The gate at home then needs the key: `"needs": ["crew-key"]` in `content/rooms/gallery.json` |
+| `claude/switch-room` | Airport's switch room, and packed cars on the far half of the Blue Line | Being built |
+| `claude/boss-music-2` | The bosses' music as one long climb. The owner found the first version busy, not epic | Being built |
+| `claude/orange-cars` | Eight cars only the Orange Line has. The first three are a train set, a cinema and a supermarket | Being built |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix

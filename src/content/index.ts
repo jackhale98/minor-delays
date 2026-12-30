@@ -1,4 +1,5 @@
 import type { FightContent, Place } from '../rules/content.ts';
+import { homeRooms } from '../rules/home.ts';
 import type { Rails } from '../rules/track.ts';
 import type { AlertKind } from '../trains/alerts.ts';
 import type { ShiftKind } from '../trains/shift.ts';
@@ -38,15 +39,15 @@ export interface World { home: Home; lines: Map<string, LineFolder>; content: Fi
 const toTry = waiting as (Try | Visit)[];
 /** What's in content/, which is what people play. */
 export const published: World = { home, lines, content: fightContent, drawn, notes, switchboards, tries: toTry.filter((t): t is Try => 'line' in t), visits: toTry.filter((t): t is Visit => 'at' in t) };
-/** The lines you can ride, which are the ones the map opens. Trips only start from home, so a line with nothing but a folder has to wait. */
-export const ridden = (all: Map<string, LineFolder>, from = home): Map<string, LineFolder> => new Map([...all].filter(([id]) => id === from.line));
-export const rideable = ridden(lines);
-/** The map on the wall at home: every line there is, and the ones you can ride. */
-export const mapOf = ({ home, lines, drawn, notes }: World) => system(drawn, ridden(lines, home), notes, ground, lines);
+/** The lines she can ever ride: the one home's on, and any that home has a room for. Trips only start from home, so a line with nothing but a folder has to wait. */
+export const ridden = ({ home, lines, content }: Pick<World, 'home' | 'lines' | 'content'>): Map<string, LineFolder> => { const rooms = homeRooms(content).map((id) => content.rooms[id]!.line); return new Map([...lines].filter(([id]) => id === home.line || rooms.includes(id))); };
+export const rideable = ridden(published);
+/** The map on the wall at home: every line there is, and the ones that are open to her. To begin with that's only home's. */
+export const mapOf = ({ home, lines, drawn, notes }: World, open: readonly string[] = [home.line]) => system(drawn, new Map([...lines].filter(([id]) => open.includes(id))), notes, ground, lines);
 export const map = mapOf(published);
 
 /** Names the numbers the whole game is played with, for trip reports. The build writes the same name in numbers.json. */
-export const numbersOf = ({ home, lines, content }: World): string => balanceOf(content, [...ridden(lines, home).values()].flatMap((folder) => folder.places));
+export const numbersOf = (world: World): string => balanceOf(world.content, [...ridden(world).values()].flatMap((folder) => folder.places));
 
 /** A line, as the rules want it. */
 export const rails = ({ line: { stations, minutes, runs }, places }: LineFolder): Rails => ({ stations: stations.map((s) => s.id), minutes, ...(runs && { runs }), places });
@@ -68,7 +69,7 @@ export function contentProblems({ home, lines, content, drawn, notes, switchboar
 		...checkBeyond(content, stations),
 		...tries.filter(({ line, from, way }) => { const all = lines.get(line)?.line.stations.map((s) => s.id) ?? []; return !all[all.indexOf(from) + (way ? 1 : -1)] || !all.includes(from); }).map(({ name }) => `tries: "${name}" doesn't go anywhere.`),
 		...visits.filter(({ at, as }) => !stations.includes(at) || (as === 'tool' && !(content.beyond[at]?.lights && content.rooms[content.beyond[at].in]!.uses?.some((u) => u.does === 'tool')))).map(({ name }) => `tries: "${name}" isn't somewhere to go.`),
-		...checkMap(drawn, ridden(lines, home), notes, ground, lines),
+		...checkMap(drawn, ridden({ home, lines, content }), notes, ground, lines),
 		...checkSwitchboard(switchboards, content.enemies, [...lines.values()].map(({ line, switchboard }) => ({ name: line.name, order: switchboard })))
 	];
 }

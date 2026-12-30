@@ -58,7 +58,7 @@ if (isMainThread) {
 	};
 	globalThis.document = { createElement: canvas };
 	const vite = await createServer({ root, configFile: `${root}/vite.config.ts`, server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } }), load = (path) => vite.ssrLoadModule(path);
-	const { fightContent: content, lines, home, rails } = await load('/src/content/index.ts'), { Bot, play } = await load('/src/bots/bot.ts'), { explore } = await load('/src/bots/explorer.ts'), { Shift } = await load('/src/rules/shift.ts'), { stand } = await load('/src/rules/track.ts'), { STEP } = await load('/src/rules/fight.ts'), { Scene } = await load('/src/drawing/scene.ts'), { art } = await load('/src/art/index.ts'), { Looking, roomsIn, stationsFor } = await load('/src/play/look.ts'), { getOffAt } = await load('/src/play/trial.ts');
+	const { fightContent: content, lines, home, rails } = await load('/src/content/index.ts'), { drawn } = await load('/src/content/map.ts'), { Bot, play } = await load('/src/bots/bot.ts'), { explore } = await load('/src/bots/explorer.ts'), { Shift } = await load('/src/rules/shift.ts'), { stand } = await load('/src/rules/track.ts'), { STEP } = await load('/src/rules/fight.ts'), { Scene } = await load('/src/drawing/scene.ts'), { art } = await load('/src/art/index.ts'), { Looking, roomsIn, stationsFor } = await load('/src/play/look.ts'), { getOffAt } = await load('/src/play/trial.ts');
 	const weapons = Object.keys(content.weapons), kinds = Object.keys(content.shifts.kinds), loads = Object.keys(content.shifts.loads), own = lines.get(home.line).line.stations.map((s) => s.id), HOME = own.indexOf(home.station), every = Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)]));
 	const pick = (all, n) => all[n % all.length], from = (seed) => ({ seed, weapon: pick(weapons, seed), kind: 'day', lines: every, line: home.line, home: home.station, lit: [home.station] });
 
@@ -71,7 +71,7 @@ if (isMainThread) {
 		const to = Math.max(0, Math.min(stations.length - 1, i + (way ? 3 : -3)));
 		if (to !== i) job(`${id.toLowerCase()} ${at} ${way ? 'out' : 'in'}`, (watch) => {
 			const shift = Shift.start(content, { ...from(i * 2 + way), kind: pick(kinds.filter((k) => k !== 'owl'), i) }), { run } = shift;
-			Object.assign(run, { at: stand(run.lines, id, at, way), phase: 'boarding', home: at, lit: [at], been: [at] });
+			Object.assign(run, { at: stand(run.lines, id, at, way), phase: 'boarding', home: at, homes: [at], lit: [at], been: [at] });
 			play(watch(shift), to, new Bot(i + 50 * way), 110, pick(loads, i + way), false, false);
 		});
 	}
@@ -105,6 +105,8 @@ if (isMainThread) {
 	function hardy(run) { run.health = run.full = 60; }
 	function still(watch, look, n) { const looking = new Looking(content, from(n + 11), { line: home.line, station: home.station }, look), shift = watch(looking.shift), bot = new Bot(n + 5); hardy(shift.run); for (let i = 0; i < 30 / STEP && shift.run.phase !== 'over'; i++) { if (shift.run.phase === 'choose') shift.choose(shift.run.offers[0]); else if (shift.run.fight) { shift.step(bot.input(shift)); looking.step(); } else break; } }
 
+	/** Each line's three on the map, for whatever's painted in them. */
+	const colors = Object.fromEntries(Object.values(drawn).map((l) => [l.id, l.colors]));
 	let random = 1;
 	Math.random = () => (random = (random * 16807) % 2147483647) / 2147483647;
 	const sprites = {};
@@ -113,7 +115,7 @@ if (isMainThread) {
 		const plays = mixer(), looks = mixer(), marks = { plays: [], looks: [] }, rooms = new Set();
 		let steps = 0;
 		jobs.get(name)((shift) => {
-			const calm = name.length % 4 === 0, scene = new Scene(canvas(), art, content, calm, sprites.all), here = { name: 'Here', color: '#123456', read: 1, sky: 'day' }, step = shift.step.bind(shift), { add } = plays;
+			const calm = name.length % 4 === 0, scene = new Scene(canvas(), art, content, calm, sprites.all), here = { name: 'Here', color: '#123456', get colors() { return colors[shift.run.at.line]; }, read: 1, sky: 'day' }, step = shift.step.bind(shift), { add } = plays;
 			sprites.all ??= scene.sprites;
 			scene.resize(852, 393);
 			shift.step = (input) => {

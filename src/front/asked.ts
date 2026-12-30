@@ -8,7 +8,7 @@ export class Asked {
 	heard: Heard | null = null;
 	/** Done when it's answered, or it's clear that it won't. */
 	readonly ready: Promise<void>;
-	constructor(line: Line, feed = new MbtaFeed(line), clock: () => number = Date.now) {
-		this.ready = feed.whole().then((all) => { this.heard = { at: clock(), ...all }; }, () => {});
+	constructor(line: Line, feed = new MbtaFeed(), clock: () => number = Date.now) {
+		this.ready = feed.whole([line]).then(([all]) => { this.heard = { at: clock(), ...all! }; }, () => {});
 	}
 }

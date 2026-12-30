@@ -56,8 +56,8 @@ export function since(line: Line, out: readonly Lamp[], closed: readonly boolean
 	return stretches(line).map(([a, b]) => Math.min(AGES, ...out.filter((l) => !l.parked && (l.direction ? l.on >= b : l.on < a) && clear(closed, Math.min(a, l.on), Math.max(b, l.on + 1))).map((l) => (l.direction ? along(l) - minutes[b]! : minutes[a]! - along(l)))));
 }
 
-/** The wait she's on, as it's kept on the device: at which station, when that was, how much she's been given there, the board, and the numbers of the trains she's looked after. */
-export interface Wait { at: string; when: number; paid: number; board: Kept; numbers: Record<string, string> }
+/** The wait she's on, as it's kept on the device: at which station, when that was, how much she's been given there, the board, and the numbers of the trains she's looked after. A station can be on two lines, so there's which of them too. */
+export interface Wait { at: string; line?: string; when: number; paid: number; board: Kept; numbers: Record<string, string> }
 
 /** The switchboard while she's at one platform. It's put away and taken out again as it was, and the trains move on meanwhile. */
 export class Switches {

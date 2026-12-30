@@ -18,7 +18,7 @@ export const car = (...parts: Part[]) => { const s = empty(); f(s).does = begin(
 /** The train that's going by, or about to. */
 export const train = (s: Shift) => f(s).does.find((h): h is Doing & { now: Passing } => h.part.do === 'passes' && !!h.now);
 
-const every = Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)])), rooms = roomsIn(fightContent, lines, home.station).flatMap((k) => k.rooms.map((r) => r.id));
+const every = Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)])), /** One that something big is holding is left to boss.test.ts. */ rooms = roomsIn(fightContent, lines, home.station).flatMap((k) => k.rooms.map((r) => r.id)).filter((id) => !fightContent.rooms[id]!.boss);
 const from = { seed: 3, weapon: 'rivet-gun', kind: 'day', lines: every, lit: [home.station], tools: Object.keys(fightContent.tools) };
 /** A box of the floor in this room where nothing's wrong with a part that needs one, starting with the biggest. */
 export function fitted<P extends Part>(room: Room, make: (left: number, top: number, right: number, bottom: number) => P): P {
@@ -79,7 +79,7 @@ export function everywhere(part: (room: Room) => Part): void {
 					Object.assign(fight, { growth: [], coming: [] });
 					// The first time she's home there's a switch to throw.
 					if (kind === 'station' && lights) { Object.assign(fight.player, { x: lights.x, y: lights.y }); s.throwSwitch(); }
-					s.step(ride || kind === 'station' ? paces(t) : kind === 'tunnel' ? { x: s.run.direction ? 1 : -1, y: 0 } : { x: 0, y: -1, doors: 2 });
+					s.step(ride || kind === 'station' ? paces(t) : kind === 'tunnel' ? { x: s.run.direction ? 1 : -1, y: 0 } : kind === 'passage' ? { x: fightContent.rooms[room]!.leads!.left ? -1 : 1, y: 0 } : { x: 0, y: -1, doors: 2 });
 				}
 				expect([room, fight.over !== null, fight.over === 'down']).toEqual([room, true, false]);
 				if (ride) expect(t, room).toBeLessThan(25);

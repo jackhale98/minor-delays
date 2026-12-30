@@ -12,10 +12,11 @@ const related = (row: Row<unknown>, name: string) => row.relationships?.[name]?.
 const moment = (text: string | null | undefined) => (text ? Date.parse(text) : null);
 const stationOf = (line: Pick<Line, 'stations'>, platform: string | null) => line.stations.findIndex((s) => platform !== null && (s.id === platform || s.platforms.includes(platform)));
 
-/** Every train on the line, with the stations still ahead of it. Canceled trains have no times, so they drop out. */
+/** Every train on the line, with the stations still ahead of it. Canceled trains have no times, so they drop out, and so does another line's train at a platform they share. */
 export function readTrips(line: Line, { data, included = [] }: Answer<Prediction, Times>): LiveTrip[] {
 	const schedule = new Map(included.map((row) => [row.id, row.attributes])), trips = new Map<string, LiveTrip>();
 	for (const row of data) {
+		if ((related(row, 'route') ?? line.id) !== line.id) continue;
 		const trip = related(row, 'trip'), station = stationOf(line, related(row, 'stop')), { arrival_time, departure_time, direction_id: direction } = row.attributes;
 		const leaves = moment(departure_time), at = moment(arrival_time) ?? leaves;
 		if (!trip || station < 0 || at === null) continue;
@@ -75,9 +76,13 @@ export class RequestBudget {
 }
 const shared = new RequestBudget();
 
-/** The live feed. It needs no key. Whatever goes wrong it throws, and the game carries on with the timetable. */
+/** What's posted for a line, and the ids of what's posted that has no place in a game. */
+export interface PostedNow { alerts: LiveAlert[]; unfit: string[] }
+const routesOf = (lines: readonly Pick<Line, 'id'>[]) => [...new Set(lines.map((l) => l.id))].join(',');
+
+/** The live feed. It needs no key. Whatever goes wrong it throws, and the game carries on with the timetable. However many lines it's asked about at once, that's one request, and the answers come in the same order. */
 export class MbtaFeed {
-	constructor(private line: Line, private fetcher: typeof fetch = (...args) => fetch(...args), private clock: () => number = Date.now, private budget = shared) {}
+	constructor(private fetcher: typeof fetch = (...args) => fetch(...args), private clock: () => number = Date.now, private budget = shared) {}
 
 	async #get<A, I = unknown>(path: string): Promise<Answer<A, I>> {
 		this.budget.spend(this.clock());
@@ -86,20 +91,21 @@ export class MbtaFeed {
 		if (!reply.ok) throw new Error(`The MBTA feed answered ${reply.status}`);
 		return reply.json() as Promise<Answer<A, I>>;
 	}
-	/** One request for the whole line: every station's board, how late each train is and when it reaches each stop, and which cars it has. */
-	async whole(): Promise<{ trips: LiveTrip[]; trains: Train[] }> {
+	/** Everything about some lines: every station's board, how late each train is and when it reaches each stop, and which cars it has. */
+	async whole(lines: readonly Line[]): Promise<{ trips: LiveTrip[]; trains: Train[] }[]> {
 		const times = 'arrival_time,departure_time';
-		const answer = await this.#get<Prediction, Times | Vehicle>(`/predictions?filter[route]=${this.line.id}&include=schedule,vehicle&fields[prediction]=${times},direction_id&fields[schedule]=${times}&fields[vehicle]=current_status,direction_id,carriages`);
-		return { trips: readTrips(this.line, answer as Answer<Prediction, Times>), trains: readTrains(this.line, { data: (answer.included ?? []).filter((row) => row.type === 'vehicle') as Row<Vehicle>[] }) };
+		const answer = await this.#get<Prediction, Times | Vehicle>(`/predictions?filter[route]=${routesOf(lines)}&include=schedule,vehicle&fields[prediction]=${times},direction_id&fields[schedule]=${times}&fields[vehicle]=current_status,direction_id,carriages`);
+		const vehicles = { data: (answer.included ?? []).filter((row) => row.type === 'vehicle') as Row<Vehicle>[] };
+		return lines.map((line) => ({ trips: readTrips(line, answer as Answer<Prediction, Times>), trains: readTrains(line, vehicles) }));
 	}
-	/** Every train on all of these routes, in one request. */
+	/** Every train on all of these routes. */
 	async spots(routes: Route[]): Promise<Spot[]> {
-		return readSpots(routes, await this.#get(`/vehicles?filter[route]=${[...new Set(routes.map((r) => r.id))].join(',')}&fields[vehicle]=current_status,direction_id`));
+		return readSpots(routes, await this.#get(`/vehicles?filter[route]=${routesOf(routes)}&fields[vehicle]=current_status,direction_id`));
 	}
-	/** What's posted for this line, and the ids of what's posted that has no place in a game. */
-	async alerts(): Promise<{ alerts: LiveAlert[]; unfit: string[] }> {
+	async alerts(lines: readonly Line[]): Promise<PostedNow[]> {
 		// Without activity=ALL the MBTA leaves out elevators and escalators.
-		const { data } = await this.#get<RawAlert['attributes']>(`/alerts?filter[route]=${this.line.id}&filter[datetime]=NOW&filter[activity]=ALL&fields[alert]=cause,effect,header,lifecycle,description,informed_entity,active_period`);
-		return { alerts: data.flatMap((row) => liveAlert(this.line, row) ?? []), unfit: data.filter((row) => !fit(row.attributes)).map((row) => row.id) };
+		const { data } = await this.#get<RawAlert['attributes']>(`/alerts?filter[route]=${routesOf(lines)}&filter[datetime]=NOW&filter[activity]=ALL&fields[alert]=cause,effect,header,lifecycle,description,informed_entity,active_period`);
+		const unfit = data.filter((row) => !fit(row.attributes)).map((row) => row.id);
+		return lines.map((line) => ({ alerts: data.flatMap((row) => liveAlert(line, row) ?? []), unfit }));
 	}
 }

@@ -11,7 +11,7 @@
 </script>
 
 <div class="tests">
-	{#if game.tries.length || game.visits.length}<div class="row"><b>To try</b>{#each game.tries as t (t.name)}<button class="try" onclick={() => game.hop(t)}>{t.name}</button>{/each}{#each game.visits as v (v.name)}<button class="try" onclick={() => game.drop(v)}>{v.name}</button>{/each}</div>{/if}
+	{#if game.passages.length + game.tries.length + game.visits.length}<div class="row"><b>To try</b>{#each game.passages as { id, name } (id)}<button class="try" onclick={() => game.goThrough(id)}>{name}</button>{/each}{#each game.tries as t (t.name)}<button class="try" onclick={() => game.hop(t)}>{t.name}</button>{/each}{#each game.visits as v (v.name)}<button class="try" onclick={() => game.drop(v)}>{v.name}</button>{/each}</div>{/if}
 	<div class="row"><b>Tests</b>{#each GROUPS as g (g)}<button aria-expanded={open === g} onclick={() => (open = open === g ? null : g)}>{g}</button>{/each}</div>
 	<div class="group" hidden={open !== 'Stations'}>
 		{#each game.places as { id, name, place, boss } (id)}
@@ -20,7 +20,8 @@
 	</div>
 	<div class="group row" hidden={open !== 'Hours'}>{#each HOURS as [k, name] (name)}<button aria-pressed={hour === k} onclick={() => { hour = k; game.pretend(k); }}>{name}</button>{/each}</div>
 	<div class="group row" hidden={open !== 'Alerts and buses'}>
-		<button onclick={() => game.replay()}>Alert: notice</button><button onclick={() => game.replay(true)}>Alert: station</button><button onclick={() => game.shuttles()}>Alert: shuttle</button><button onclick={() => game.shuttles(true)}>Shuttle bus</button><button onclick={() => game.shuttles(true, true)}>Shuttle bus past lit stations</button>
+		<button onclick={() => game.replay()}>Alert: notice</button><button onclick={() => game.replay(true)}>Alert: station</button>
+		{#each game.shuttled as { id, name } (id)}<button onclick={() => game.shuttles(false, false, id)}>Alert: shuttle{name}</button><button onclick={() => game.shuttles(true, false, id)}>Shuttle bus{name}</button><button onclick={() => game.shuttles(true, true, id)}>Shuttle bus past lit stations{name}</button>{/each}
 	</div>
 	<div class="group row" hidden={open !== 'Home'}>{#each HOMES as [so, name] (so)}<button onclick={() => game.settle(so)}>{name}</button>{/each}</div>
 	<div class="group row" hidden={open !== 'Monsters and rooms'}><button onclick={() => game.tryOut()}>Monsters in a car</button><button onclick={() => location.assign(game.anyRoom)}>Any room</button></div>

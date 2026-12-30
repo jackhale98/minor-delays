@@ -62,7 +62,9 @@ export class Railway {
 	#asking = false;
 	alerts: LiveAlert[] = []; /** The ids of any posted now that have no place in a game. */ unfit: string[] = []; #alertsAt = -Infinity;
 	#tried = false;
-	constructor(readonly line: Line, private feed: MbtaFeed, private store: TimetableStore) {}
+	/** `along` are the lines worth asking about in the same request, so that two of them cost no more than one. It can count this one or not. */
+	constructor(readonly line: Line, private feed: MbtaFeed, private store: TimetableStore, private along: () => readonly Railway[] = () => []) {}
+	get #together(): Railway[] { return [...new Set([this, ...this.along()])]; }
 
 	get timetable(): Timetable { return this.store.current(); }
 	/** While a new answer's on its way, one that's a little too old still counts, so the board doesn't change twice in a second. */
@@ -73,18 +75,24 @@ export class Railway {
 	/** Asks where the trains are and which cars they have, at most once in `every` milliseconds. */
 	async look(real: number, every = APART): Promise<void> {
 		if (real - this.asked < every) return;
-		// Only if it answered last time. With no connection it would seem to come back at every try.
-		this.#asking = this.#answered >= this.asked;
-		this.asked = real;
-		try { const { trips, trains } = await this.feed.whole(); this.#trips = remember(this.#trips ?? [], trips, real); this.#trains = trains; this.#answered = Date.now(); } catch { /* the timetable carries on */ }
-		this.#tried = true;
-		this.#asking = false;
+		const all = this.#together;
+		for (const one of all) {
+			// Only if it answered last time. With no connection it would seem to come back at every try.
+			one.#asking = one.#answered >= one.asked;
+			one.asked = real;
+		}
+		try {
+			const said = await this.feed.whole(all.map((one) => one.line)), at = Date.now();
+			all.forEach((one, i) => { const { trips, trains } = said[i]!; one.#trips = remember(one.#trips ?? [], trips, real); one.#trains = trains; one.#answered = at; });
+		} catch { /* the timetable carries on */ }
+		for (const one of all) { one.#tried = true; one.#asking = false; }
 	}
 	/** Alerts change slowly, so once a minute is plenty. */
 	async lookForAlerts(real: number): Promise<void> {
 		if (real - this.#alertsAt < 6e4) return;
-		this.#alertsAt = real;
-		try { Object.assign(this, await this.feed.alerts()); this.#heardAt = real; } catch { /* keep what it last said */ }
+		const all = this.#together;
+		for (const one of all) one.#alertsAt = real;
+		try { const said = await this.feed.alerts(all.map((one) => one.line)); all.forEach((one, i) => { Object.assign(one, said[i]!); one.#heardAt = real; }); } catch { /* keep what they last said */ }
 	}
 	/** Whether what it last said is recent enough to send her up to a bus by, before she sets off. Once she has, the last answer stands until there's a newer one. */
 	heard(real: number): boolean { return real - this.#heardAt < HEARD; }

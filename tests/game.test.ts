@@ -5,6 +5,7 @@ import { scheduled } from '../src/trains/timetable.ts';
 import { beyondAt, turned, waysFrom } from '../src/rules/beyond.ts';
 import { pieces, stands } from '../src/rules/builds.ts';
 import { cargo } from '../src/rules/finds.ts';
+import { homeRooms, passagesOf } from '../src/rules/home.ts';
 import { money, nextTime } from '../src/play/words.ts';
 import { aboard, dayOut } from '../src/play/rider.ts';
 import type { Art } from '../src/art/check.ts';
@@ -18,9 +19,11 @@ import type { Clack } from '../src/rules/switchboard.ts';
 import alerts from './recorded/alerts-blue.json' with { type: 'json' };
 import outages from './recorded/alerts-blue-new-and-old.json' with { type: 'json' };
 import shuttles from './recorded/alerts-blue-shuttles.json' with { type: 'json' };
+import orangeShuttles from './recorded/alerts-orange-shuttles.json' with { type: 'json' };
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
-import { whole } from './whole.ts';
+import { beat } from './rules.ts';
+import { RIDES, together, whole } from './whole.ts';
 
 // The whole game with a pretend clock, feed, screen and device: what's on screen after a player does things in some order.
 
@@ -81,9 +84,9 @@ async function reads(screen: View, game: Game): Promise<string> {
 /** Home, and its platforms, as the feed names them. */
 const { stations } = lines.get(LINE)!.line, at = stations.findIndex((s) => s.id === HOME), here = [HOME, ...stations[at]!.platforms];
 const wait = (seconds: number) => vi.advanceTimersByTimeAsync(seconds * 1e3);
-async function open(at: string): Promise<Game> {
+async function open(at: string, change?: Partial<FightContent>): Promise<Game> {
 	vi.setSystemTime(new Date(at));
-	const game = new (await import('../src/play/game.svelte.ts')).Game();
+	const { published } = await import('../src/content/index.ts'), game = new (await import('../src/play/game.svelte.ts')).Game(change && { ...published, content: { ...published.content, ...change } });
 	game.start(canvas() as unknown as HTMLCanvasElement, true);
 	game.resize(1136, 520, { left: 0, right: 0, top: 0, buttons: 0 });
 	await wait(1.5);
@@ -214,8 +217,7 @@ describe('beyond a station', () => {
 	test('the test page\'s rides start with a power for each stop on the way there, and no more health', async () => {
 		trying();
 		const game = await open(NOON), before = kept.get(REAL), { full } = peek(game);
-		expect(game.tries.length).toBeGreaterThan(0);
-		for (const ride of game.tries) {
+		for (const ride of RIDES) {
 			game.hop(ride);
 			const all = lines.get(ride.line)!.line.stations.map((s) => s.id), run = peek(game), fight = run.fight!, had = Object.keys(run.powers);
 			expect(run).toMatchObject({ at: { line: ride.line, station: ride.from }, health: full, full, tools: [] });
@@ -269,7 +271,7 @@ describe('beyond a station', () => {
 		const game = await open(NOON), mark = async () => /class="(doors[^"]*?)( s-\S+| svelte-\S+)?"/.exec(await page('Hud', game))?.[1] ?? null;
 		const size = (width: number) => game.resize(width, 520, { left: 0, right: 0, top: 0, buttons: 330 });
 		size(1136);
-		game.hop(game.tries[0]!);
+		game.hop(RIDES[0]);
 		const fight = peek(game).fight!, { exits } = fight, doors = async (x: number, at: number, warns: number) => {
 			for (const c of fight.does.filter(beats)) c.wait = 1e6;
 			Object.assign(fight, { growth: [], coming: [], nextWave: 1e6 });
@@ -290,7 +292,7 @@ describe('beyond a station', () => {
 		trying();
 		const game = await open(NOON);
 		expect(game.sided).toBe(false);
-		game.hop(game.tries[0]!);
+		game.hop(RIDES[0]);
 		const run = peek(game), fight = run.fight!, x = fight.exits[1]!, hud = () => page('Hud', game);
 		for (const c of fight.does.filter(beats)) c.wait = 1e6;
 		Object.assign(fight, { growth: [], coming: [], nextWave: 1e6, jolt: 0 });
@@ -4655,5 +4657,332 @@ describe('shuttle buses', () => {
 		heard(game);
 		expect([game.buses, game.shuttle, game.board.length > 0]).toEqual([[], '', true]);
 		expect(await reads('Hud', game)).not.toMatch(SAID);
+	});
+});
+
+describe('a room for another line', () => {
+	/** The room at home on another line, and that line. */
+	const next = homeRooms(fightContent).find((id) => fightContent.rooms[id]!.line !== LINE)!, other = fightContent.rooms[next]!.line!;
+	const hers = () => JSON.parse(kept.get('minor-delays.save')!) as Save;
+	/** Holds up at the foot of an arch until she's somewhere else. */
+	const into = async (game: Game, { x, y }: { x: number; y: number }) => {
+		const { fight } = game.run!, { room } = fight!;
+		Object.assign(fight!.player, { x, y: y + 12 });
+		game.controls.key('KeyW', true);
+		await until(() => game.run!.fight!.room !== room, 3);
+		game.controls.key('KeyW', false);
+		await wait(0.2);
+	};
+	/** Through the first passage there is, to the room at the other end. `more` is what she has with her by then. */
+	const across = async (game: Game, more: Partial<NonNullable<Game['run']>> = {}) => {
+		const { id } = game.passages[0]!, { back, leads } = game.content.rooms[id]!, first = game.run!.fight!.room;
+		await into(game, Object.values(leads!).find((l) => l.room === first)!);
+		expect([game.run!.fight!.room, game.safe, game.away, game.begun, game.board, game.switchable]).toEqual([id, true, false, false, [], false]);
+		Object.assign(game.run!, more);
+		await into(game, { x: back!, y: game.run!.fight!.top });
+	};
+	/** Everything there is to have on home's own line. */
+	const all = () => ({ version: 2, lit: stations.map((s) => s.id), read: stations.map((s) => s.id), built: UP, has: Object.keys(fightContent.keeps), owns: [...Object.keys(fightContent.upgrades), ...Object.keys(fightContent.weapons)], tools: Object.keys(fightContent.tools).filter((id) => fightContent.tools[id]!.from), purse: { cents: 9e4, tickets: { 2: 30 } }, skips: 3 });
+	test.each([['with the home line lit and everything found', all()], ['on the first day', { version: 2, lit: [HOME] }]])('while nothing in the game opens the way, %s there isn\'t one, and nothing says there might be', async (_, save) => {
+		// The MBTA has buses and alerts on the other line, for whoever asks.
+		const asks = [orangeShuttles.data, orangeShuttles.data], urls: string[] = [];
+		feed = (url) => { urls.push(url); if (!url.includes('/alerts')) throw new Error('No trains'); return { data: asks.flat() }; };
+		kept.set('minor-delays.save', JSON.stringify(save));
+		const game = await open(NOON), { id } = game.passages[0]!, { leads } = fightContent.rooms[id]!, first = game.run!.fight!.room, gate = Object.values(leads!).find((l) => l.room === first)!, sees = async () => `${await reads('Hud', game)} ${await reads('WallMap', game)} ${await reads('Between', game)}`;
+		await wait(75); heard(game); await wait(1.5);
+		// However she goes at it.
+		for (const [dx, keys] of [[0, ['KeyW']], [18, ['KeyW']], [-14, ['KeyW', 'KeyD']], [30, ['KeyW', 'KeyA']]] as const) {
+			Object.assign(game.run!.fight!.player, { x: gate.x + dx, y: gate.y + 12 });
+			for (const k of keys) game.controls.key(k, true);
+			await wait(2);
+			expect([game.run!.fight!.room, game.near === 'Open']).toEqual([first, false]);
+			for (const k of keys) game.controls.key(k, false);
+			// The end of the platform is right beside it, so she may be asked about walking.
+			if (game.screen === 'walk') game.resume();
+		}
+		expect([game.run!.opened.filter((o) => o === id), game.run!.homes, game.line.id, game.buses, game.shuttle, game.run!.fight!.things.some((t) => t.kind === 'street-stairs')]).toEqual([[], [HOME], LINE, [], '', false]);
+		await goTo(game, 'map'); game.use(); await wait(1.5);
+		expect(game.screen).toBe('map');
+		game.settled = true;
+		const { map: wall } = game, { runs } = wall.system, its = runs.find((r) => r.line.id === other)!, far = runs.find((r) => !r.open && !lines.has(r.line.id) && !stations.some((s) => s.id === r.stations.at(-1)!.id))!;
+		expect([wall.system.runs.filter((r) => r.open).map((r) => r.line.id), game.troubles.map((t) => [t.line.id, t.posted])]).toEqual([[LINE], [[LINE, []]]]);
+		expect(game.goTo(other, HOME)).toBe(false);
+		// Tapping one of its stops gives its name and nothing else, the same as on a line nobody's started on.
+		const said = async ({ stations: all }: typeof its) => { const { id, name } = all.at(-1)!; wall.choose(id); await wait(0.5); expect(wall.up).toBeNull(); const text = await sees(); expect(text).toContain(name); return text.replaceAll(name, ''); };
+		const text = await said(its);
+		expect(text).toBe(await said(far));
+		expect(text).not.toContain(lines.get(other)!.line.name);
+		expect(urls.filter((u) => /predictions|alerts/.test(u)).map((u) => new URL(u).searchParams.get('filter[route]')).filter((r) => r !== LINE)).toEqual([]);
+	});
+	test('a tool in a file of its own and a line in the passage\'s are all it takes to open one', async () => {
+		const [id] = passagesOf(fightContent, homeRooms(fightContent).find((r) => fightContent.rooms[r]!.line === LINE)!), at = Object.keys(fightContent.tools).find((t) => fightContent.tools[t]!.from)!;
+		const content = { tools: { ...fightContent.tools, 'some-key': { ...fightContent.tools[at]!, name: 'Some key' } }, rooms: { ...fightContent.rooms, [id!]: { ...fightContent.rooms[id!]!, needs: ['some-key'] } } };
+		const by = async (tools: string[], built = UP) => {
+			kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME], built, tools }));
+			const game = await open(NOON, content), { room, player } = game.run!.fight!, gate = Object.values(content.rooms[id!]!.leads!).find((l) => l.room === room)!;
+			Object.assign(player, { x: gate.x + 6, y: gate.y + 9 }); await wait(0.3);
+			return game;
+		};
+		expect((await by([at])).near).toBe('');
+		// The paper map's taped to it, until it's open.
+		expect((await by([at], [])).near).toBe('Map');
+		expect((await by(['some-key'], [])).near).toBe('Open');
+		const game = await by([at, 'some-key']);
+		expect([game.near, game.run!.opened]).toEqual(['Open', []]);
+		game.use(); await wait(0.3);
+		expect([game.screen, game.near, game.run!.opened, hers().opened, hers().tools]).toEqual(['play', '', [id], [id], [at, 'some-key']]);
+		// It's still open the next day, and she walks through.
+		const again = await open(NOON, content);
+		await across(again);
+		expect([again.run!.fight!.kind, again.run!.fight!.boss?.kind]).toEqual(['station', fightContent.rooms[again.run!.fight!.room]!.boss]);
+	});
+	test('going down in there costs nothing, and she comes to by her tent', async () => {
+		const game = await open(NOON), owns = () => { const { lit, purse, has, tools, owns: bought, read } = hers(); return structuredClone({ lit, purse, has, tools, bought, read, skips: game.skips }); };
+		Object.assign(game.save, { purse: { cents: 275, tickets: { 2: 1 } }, has: Object.keys(game.content.keeps).slice(0, 2), tools: Object.keys(game.content.tools).slice(0, 1) });
+		game.goThrough(game.passages[0]!.id);
+		const was = owns();
+		expect(was).toMatchObject({ purse: { cents: 275 }, tools: [expect.any(String)] });
+		await across(game);
+		expect([game.title, game.board, game.away, game.line.id === LINE]).toEqual(['', [], false, false]);
+		Object.assign(game.run!.fight!, { over: 'down', ending: 0 });
+		await until(() => game.screen === 'end', 5);
+		expect(await reads('Between', game)).toMatch(new RegExp(`The ${game.line.name} is still dark.*Back home`));
+		game.settled = true; game.quit();
+		const { player, room } = game.run!.fight!, { wakes } = game.content.rooms[room]!;
+		expect([game.line.id, game.safe, game.run!.health, { x: player.x, y: player.y }]).toEqual([LINE, true, game.run!.full, wakes]);
+		expect(owns()).toEqual(was);
+	});
+	test('it\'s hers as soon as the lights are on, its trains come there, and coming home on one brings her back to it', async () => {
+		const game = await open(NOON);
+		game.goThrough(game.passages[0]!.id);
+		await across(game);
+		beat(game.run!.fight!);
+		// Its train goes first, and nothing's said over that.
+		for (let i = 0; i < 40 && !game.safe; i++) { expect([game.screen, game.board]).toEqual(['play', []]); await wait(0.5); }
+		expect([hers().won, game.run!.fight!.room, game.board.length > 0]).toEqual([[next], next, true]);
+		await until(() => game.screen === 'lit', 6);
+		// State's been running all along. It's the line that's back.
+		expect(await reads('Between', game)).toMatch(`${game.content.rooms[game.run!.fight!.room]!.says} ${game.line.stations.length - 1} still dark.`);
+		game.settled = true; game.resume();
+		await wait(1);
+		const { room } = game.run!.fight!, line = lines.get(game.line.id)!.line, ends = [line.stations[0]!.name, line.stations.at(-1)!.name];
+		expect([game.safe, line.id === LINE, hers().won]).toEqual([true, false, [room]]);
+		expect(game.board.length).toBeGreaterThan(0);
+		for (const { to } of game.board) expect(ends).toContain(to);
+		await ride(game);
+		await finish(game);
+		Object.assign(game.run!, { phase: 'over', end: 'home', at: { ...game.run!.at, station: HOME } });
+		game.resume();
+		await until(() => game.screen === 'end', 3);
+		game.settled = true; game.quit();
+		expect([game.run!.fight!.room, game.line.id]).toEqual([room, line.id]);
+		// The trip's sent in as one on her line.
+		const { report } = JSON.parse(kept.get('minor-delays.reports')!).at(-1);
+		expect(report).toMatchObject({ line: line.id, from: HOME, to: HOME, end: 'home' });
+		// The next day starts where she left off.
+		const again = await open(NOON);
+		expect([again.line.id, again.run!.fight!.room, again.run!.won]).toEqual([line.id, room, expect.arrayContaining([room])]);
+	});
+	const { boss: big } = fightContent.rooms[fightContent.rooms[next]!.before!]!, does = fightContent.enemies[big!]!.behavior, { gone } = (does as Extract<typeof does, { do: 'boss' }>).leaves!;
+	test.each([0.1, 1, 3, gone - 1, gone + 1])('close the page %s seconds after it\'s dead, or start over, and the room\'s still hers', async (after) => {
+		for (const how of ['closed', 'over'] as const) {
+			kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME] }));
+			const game = await open(NOON);
+			game.goThrough(game.passages[0]!.id);
+			await across(game);
+			expect(hers().won).toEqual([]);
+			beat(game.run!.fight!);
+			await wait(after);
+			expect([game.run!.fight!.kind, game.run!.fight!.boss?.gone]).toEqual(['station', expect.any(Number)]);
+			let now = game;
+			if (how === 'closed') now = await open(NOON); else { game.pause(); game.quit(); }
+			await wait(0.5);
+			expect([now.line.id, now.run!.fight!.room, now.safe, now.run!.fight!.kind, hers().won, now.board.length > 0], how).toEqual([other, next, true, 'home', [next], true]);
+		}
+	});
+	test('she fights in there without the powers she got waiting, and however it goes she has them after, and no more for the same wait', async () => {
+		const [some, more] = Object.keys(fightContent.powers).filter((id) => { const p = fightContent.powers[id]!; return !p.hidden && !p.needs && !p.gives.health; }) as [string, string], had = { [some]: 1 };
+		const go = async () => { kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME] })); const game = await open(NOON); game.goThrough(game.passages[0]!.id); await across(game, { powers: had, paid: 1 }); expect([game.run!.powers, game.safe]).toEqual([{}, false]); return game; }, has = ({ run }: Game) => [run!.fight!.kind, run!.powers, run!.paid, run!.health === run!.full];
+		const down = await go();
+		Object.assign(down.run!.fight!, { over: 'down', ending: 0 });
+		await until(() => down.screen === 'end', 5);
+		down.settled = true; down.quit();
+		expect(has(down)).toEqual(['home', had, 1, true]);
+		const over = await go();
+		over.run!.powers = { [more]: 1 };
+		over.pause(); over.quit();
+		expect(has(over)).toEqual(['home', had, 1, true]);
+		// Out of there it's like anywhere at home: she loses them by starting over, and in a new game.
+		over.pause(); over.quit();
+		expect(has(over)).toEqual(['home', {}, 0, true]);
+		const anew = await go();
+		anew.pause(); anew.askAnew(); anew.settled = true; anew.startAnew();
+		expect([anew.run!.powers, anew.run!.paid]).toEqual([{}, 0]);
+		const won = await go();
+		won.run!.powers = { [more]: 1 };
+		beat(won.run!.fight!);
+		await until(() => won.safe, 25);
+		expect(has(won)).toEqual(['home', { ...had, [more]: 1 }, 1, true]);
+	});
+	/** It's hers, and the way there's open. She was in `room` when the game was closed. */
+	const hersNow = (more: object = {}) => void kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME], built: UP, won: [next], opened: passagesOf(fightContent, next), ...more }));
+	const routes = () => { const urls: URL[] = [], was = feed!; feed = (url) => { urls.push(new URL(url)); return was(url); }; return () => urls.splice(0).filter((u) => /predictions|alerts/.test(u.pathname)).map((u) => u.searchParams.get('filter[route]')); };
+	test('on the test page the map still has it open at another hour', async () => {
+		hersNow();
+		const game = await open(NOON), open_ = () => game.map.system.runs.filter((r) => r.open).map((r) => r.line.id).toSorted();
+		for (const hour of ['late', 'rush', null] as const) { game.pretend(hour); expect([game.screen, open_()], `${hour}`).toEqual(['map', [LINE, other].toSorted()]); }
+	});
+	test('the MBTA is only asked about lines that are hers', async () => {
+		feed = live();
+		const all = routes();
+		await open(EVENING);
+		expect(new Set(all())).toEqual(new Set([LINE]));
+	});
+	test('two lines are asked about at once, no more often than one', async () => {
+		feed = live((a) => together(a, LINE, [lines.get(other)!.line], Date.parse(EVENING)) as unknown as Answer);
+		const all = routes();
+		hersNow();
+		const game = await open(EVENING);
+		expect(new Set(all())).toEqual(new Set([`${LINE},${other}`]));
+		asked = [];
+		await wait(60);
+		expect(asked.filter((a) => a === 'predictions').length).toBeLessThanOrEqual(3);
+		// Through to the other room and its trains are there already, live, without another request.
+		all(); await across(game); await wait(0.5);
+		expect([game.line.id, game.feed, game.board.length > 0]).toEqual([other, 'live', true]);
+		expect(all().length).toBeLessThanOrEqual(2);
+	});
+	test('a new game started in there is her first night at home, with the way shut and only home\'s line asked about', async () => {
+		feed = live((a) => together(a, LINE, [lines.get(other)!.line], Date.parse(EVENING)) as unknown as Answer);
+		const all = routes();
+		hersNow({ room: next });
+		const game = await open(EVENING);
+		expect(game.run!.fight!.room).toBe(next);
+		game.pause(); game.askAnew(); game.settled = true; game.startAnew();
+		const night = () => expect([game.line.id, game.safe, game.run!.fight!.kind, game.run!.won, game.run!.opened]).toEqual([LINE, false, 'station', [], []]);
+		night();
+		await wait(1);
+		night();
+		expect(hers()).toMatchObject({ lit: [], won: [], opened: [] });
+		expect(hers().room).toBeUndefined();
+		// Nothing's asked until home's lit again, and then it's only about home.
+		all();
+		await takeBack(game);
+		await wait(40);
+		expect([game.line.id, game.safe, game.run!.opened]).toEqual([LINE, true, []]);
+		expect(new Set(all())).toEqual(new Set([LINE]));
+	});
+	test('she comes back to the room she left, and never to one that isn\'t hers', async () => {
+		const room = async (more: object) => { hersNow(more); const game = await open(NOON); return [game.run!.fight!.room, game.line.id, game.safe]; }, [first] = homeRooms(fightContent);
+		expect(await room({ room: next })).toEqual([next, other, true]);
+		expect(await room({})).toEqual([first, LINE, true]);
+		expect(await room({ room: 'nowhere' })).toEqual([first, LINE, true]);
+		expect(await room({ room: next, won: [] })).toEqual([first, LINE, true]);
+		// A passage isn't somewhere she stays, so it's the last room she was in.
+		hersNow();
+		const game = await open(NOON);
+		await into(game, Object.values(fightContent.rooms[passagesOf(fightContent, next)[0]!]!.leads!).find((l) => l.room === first)!);
+		expect(game.run!.fight!.kind).toBe('passage');
+		expect((await open(NOON)).run!.fight!.room).toBe(first);
+	});
+	test('home on another line is a tap away on the map, but only from home', async () => {
+		hersNow();
+		const game = await open(NOON);
+		await goTo(game, 'map'); game.use(); await wait(0.5);
+		expect(game.map.system.runs.filter((r) => r.open).map((r) => r.line.id).sort()).toEqual([LINE, other].sort());
+		game.settled = true;
+		expect([game.goTo(LINE, HOME), game.goTo(other, stations.find((s) => s.id !== HOME)!.id)]).toEqual([false, false]);
+		expect(game.goTo(other, HOME)).toBe(true);
+		await wait(0.5);
+		expect([game.screen, game.line.id, game.run!.fight!.room]).toEqual(['play', other, next]);
+		await ride(game);
+		expect(game.goTo(LINE, HOME)).toBe(false);
+	});
+	/** What's been posted for each line. The MBTA only says so if it's asked about that one, and nobody's trains are live. */
+	const posting = (on: Record<string, object[]>) => { feed = (url) => { if (url.includes('/alerts')) return { data: new URL(url).searchParams.get('filter[route]')!.split(',').flatMap((id) => on[id] ?? []) }; throw new Error('No trains'); }; };
+	const [NEAR, FAR] = orangeShuttles.data, [ITS] = shuttles.data, between = (from: string, to: string) => `Shuttle buses replace trains and some riders between ${from} and ${to}.`, theirs = lines.get(other)!.line.stations, called = (id: string) => theirs.find((s) => s.id === id)!.name;
+	/** The stations either side of home on the other line, going down it and up it. */
+	const [below, above] = [-1, 1].map((by) => theirs[theirs.findIndex((s) => s.id === HOME) + by]!.name) as [string, string];
+	const stairs = (game: Game) => game.run!.fight!.things.some((t) => t.kind === 'street-stairs');
+	test('buses are only on the line they\'re for, and she can ride one from that line\'s room', async () => {
+		posting({ [other]: [NEAR!] });
+		hersNow();
+		const game = await open(NOON);
+		await wait(75); heard(game); await wait(1.5);
+		expect([game.line.id, game.buses, game.shuttle, game.board.length > 0, stairs(game)]).toEqual([LINE, [], '', true, false]);
+		await across(game);
+		await wait(1.5); heard(game);
+		expect([game.line.id, game.buses.map((b) => [b.way, b.to]), game.shuttle, game.board.filter((r) => !r.here), stairs(game)]).toEqual([other, [[1, above], [0, below]], between('Back Bay', 'North Station'), [], true]);
+		const u = game.content.rooms[next]!.uses!.find((u) => u.does === 'bus')!;
+		Object.assign(game.run!.fight!.player, { x: u.x, y: u.y }); await wait(0.3);
+		expect(game.near).toBe('Go upstairs');
+		game.use(); await wait(0.5); game.settled = true;
+		game.catch(1); await wait(1.5);
+		expect([game.run!.fight!.kind, game.title, game.line.id]).toEqual(['bus', `Next stop ${above}`, other]);
+		heal(game); await finish(game); game.settled = true;
+		expect([game.run!.at.line, called(game.run!.at.station), game.cars.map((c) => [c.name, c.to])]).toEqual([other, above, [['Shuttle bus', 'North Station']]]);
+	});
+	test('walking away from the buses leaves them behind', async () => {
+		posting({ [LINE]: [ITS!] });
+		hersNow();
+		const game = await open(NOON);
+		await wait(75); heard(game); await wait(1.5);
+		expect([game.line.id, game.shuttle, stairs(game)]).toEqual([LINE, between('Government Center', 'Airport'), true]);
+		await across(game);
+		await wait(1.5);
+		expect([game.line.id, game.buses, game.shuttle, game.board.length > 0, stairs(game), game.run!.buses]).toEqual([other, [], '', true, false, []]);
+	});
+	test('on the map each line has its own buses, and says so when it\'s up', async () => {
+		posting({ [LINE]: [ITS!], [other]: [FAR!] });
+		hersNow();
+		const game = await open(NOON);
+		await wait(75); heard(game); await wait(1.5);
+		await goTo(game, 'map'); game.use(); await wait(1.5);
+		const { runs } = game.map.system, on = (id: string) => { const n = runs.findIndex((r) => r.line.id === id); return game.dots.filter((d) => d.run === n && d.bus).map((d) => runs[n]!.stations[Math.floor(d.at)]!.id); };
+		const stretch = (id: string, from: string, to: string) => { const all = lines.get(id)!.line.stations.map((s) => s.name); return lines.get(id)!.line.stations.slice(all.indexOf(from), all.indexOf(to)).map((s) => s.id); };
+		expect([on(LINE), on(other)]).toEqual([stretch(LINE, 'Government Center', 'Airport'), stretch(other, 'Sullivan Square', 'Malden Center')]);
+		expect(game.troubles.map((t) => [t.line.id, t.posted.map((p) => p.text)])).toEqual([[LINE, [between('Government Center', 'Airport')]], [other, [between('Sullivan Square', 'Malden Center')]]]);
+		// Up close there's only that line's, and its trains go no farther than they really do.
+		game.map.show(other, HOME); await wait(1.5);
+		expect([on(LINE), on(other).length]).toEqual([[], 3]);
+		expect(game.ways.map((w) => w.to).sort()).toEqual(['Forest Hills', 'Sullivan Square']);
+	});
+	test('on a ride what\'s posted is asked for once, for both lines, at most once a minute', async () => {
+		posting({ [other]: [FAR!] });
+		hersNow({ room: next });
+		const game = await open(NOON), times: number[] = [], was = feed!;
+		await wait(75); heard(game);
+		await ride(game, 0, 'Sullivan Square');
+		const all = routes(), read = feed!;
+		feed = (url) => { if (url.includes('/alerts')) times.push(Date.now()); return read(url); };
+		const seen: string[] = [];
+		for (let i = 0; i < 3 && !game.cars.some((c) => c.name === 'Shuttle bus'); i++) {
+			for (let t = 0; t < 70; t++) { Object.assign(game.run!.fight!, { growth: [], coming: [], nextWave: 1e6, jolt: null, left: Math.max(4, game.run!.fight!.left) }); heal(game); await wait(1); }
+			await finish(game); await wait(1.5);
+			seen.push(called(game.run!.at.station));
+			game.settled = true;
+			if (!game.cars.some((c) => c.name === 'Shuttle bus')) game.onward(0);
+			await wait(1);
+		}
+		feed = was;
+		expect(seen.length).toBeGreaterThan(1);
+		expect(times.length).toBeGreaterThan(1);
+		// Hers first, whichever that is.
+		expect(new Set(all())).toEqual(new Set([`${other},${LINE}`]));
+		expect(Math.min(...times.slice(1).map((t, i) => t - times[i]!))).toBeGreaterThanOrEqual(6e4);
+	});
+	test('the test page has a bus for each line, and on hers that room\'s already won', async () => {
+		vi.stubGlobal('location', { ...location, search: '?test' });
+		feed = null;
+		const game = await open(NOON);
+		expect(game.shuttled.map((s) => s.id)).toEqual([LINE, other]);
+		// The way to the other line is in the row that's always out, before anything's unfolded.
+		const text = await reads('WallMap', game);
+		for (const { name } of game.shuttled) for (const does of ['Alert: shuttle', 'Shuttle bus', 'Shuttle bus past lit stations']) expect(text).toContain(`${does}${name}`);
+		expect(text).toContain(`To try ${game.passages.map((p) => p.name).join(' ')}`);
+		await game.shuttles(true, false, other); await wait(3);
+		expect([game.line.id, called(game.run!.at.station), game.buses.map((b) => b.to), game.shuttle, game.run!.homes.includes(HOME), game.run!.won.includes(next)]).toEqual([other, 'Sullivan Square', ['Assembly'], between('Sullivan Square', 'Malden Center'), true, true]);
+		await game.shuttles(false, false, other); await wait(3); heard(game); await wait(1.5);
+		expect([game.line.id, game.run!.fight!.room, game.shuttle]).toEqual([other, next, between('Back Bay', 'North Station')]);
 	});
 });
