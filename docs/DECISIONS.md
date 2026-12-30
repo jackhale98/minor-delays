@@ -4,6 +4,8 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 29, 2026 | Revere Beach, Maverick and Bowdoin get the fights in their rough pictures, built in that order. At Bowdoin a faint patch of light shows where the shaft's going, not chalk | The owner saw all three and said yes. Chalk already means something you can build at home |
+| Dec 29, 2026 | The fight for the Orange Line's platform at State gets shorter and harder. An ordinary win should take about a minute and a half, and you'd lose once or twice first | The owner played it, said it played well, and beat it on the first try |
 | Dec 29, 2026 | She plants a foot to turn round, and digs a heel in to stop. Neither one slows her down | The owner asked for both after the new walk, saw them and said they can go in |
 | Dec 29, 2026 | She runs in eight drawings, leaning in, with both feet off the floor between steps | The owner said her walk needed work, saw the two side by side and picked this one. At her speed the old one looked like a stroll on ice |
 | Dec 29, 2026 | The shuttle bus is in the real game, drawings and all, whenever the MBTA says buses are replacing trains | The owner played it and said yes |

@@ -552,16 +552,16 @@ State is home, and its fight is the first night. Its passage leads to the Orange
 
 | Station | Real feature | In the fight |
 | --- | --- | --- |
-| Bowdoin | [Its 1968 entrance was designed for a chapel that was never built](https://en.wikipedia.org/wiki/Bowdoin_station) | One tall shaft of light, moving slowly along the platform. Growth won’t step in it. |
+| Bowdoin | [Its 1968 entrance was designed for a chapel that was never built](https://en.wikipedia.org/wiki/Bowdoin_station) | One tall shaft of light, moving slowly across the floor. The growth won’t step in it, and the dark behind you fills up. It’s moonlight after dark. |
 | Government Center | [Streetcars turned around on a loop here until 1952](https://en.wikipedia.org/wiki/Government_Center_station_(MBTA)) | One’s still going around. It hits whatever’s on the track, and that includes you. |
 | Aquarium | [At 50 feet down, it’s the second-deepest station on the MBTA](https://en.wikipedia.org/wiki/Aquarium_station_(MBTA)) | Cracked fish tanks. Break one and you’ve made a puddle, and puddles carry the shock. The first boss is down below. |
-| Maverick | [A track map made of light bulbs shows where the trains are](https://en.wikipedia.org/wiki/Maverick_station) | Now it shows where the growth’s coming up next. |
+| Maverick | [A track map made of light bulbs shows where the trains are](https://en.wikipedia.org/wiki/Maverick_station) | Now it shows where the growth’s coming up next. Each bulb hangs right over a floor plate, and the brightest one opens first. |
 | Airport | [A 2015 plan called for some of the longest moving walkways in the world](https://en.wikipedia.org/wiki/Airport_station_(MBTA)) | They got built. They carry you, and everything that’s after you. |
 | Wood Island | [Named for a park mostly lost to Logan Airport in the 1960s](https://en.wikipedia.org/wiki/Wood_Island_station) | The park’s come back up through the platform. You can’t see what’s in the long grass until it moves. The rubber boots are in the groundskeeper's shed. |
 | Orient Heights | [Crews report to work here. The line’s main yard is next door](https://en.wikipedia.org/wiki/Orient_Heights_station) | A row of crew lockers. One’s got a battery in it. The others don’t. The second boss is in the yard. |
 | Suffolk Downs | [At first it was only open in racing season](https://en.wikipedia.org/wiki/Suffolk_Downs_station) | The growth runs laps. Learn the lap, and you know where to stand. |
 | Beachmont | [In the 1880s there was another stop just up the track, called Ocean Pier](https://en.wikipedia.org/wiki/Beachmont_station) | The platform’s a boardwalk. The planks go behind you as you dash, so don’t dash back. |
-| Revere Beach | [The old railroad ran right beside the beach](https://en.wikipedia.org/wiki/Revere_Beach_station) | The tide comes in, and goes out, about once a minute. |
+| Revere Beach | [The old railroad ran right beside the beach](https://en.wikipedia.org/wiki/Revere_Beach_station) | The tide comes in, and goes out, about once a minute. It’s live water, and it stops at the seaweed. Low tide leaves things on the sand, and there’s a nest out there. |
 | Wonderland | [An amusement park stood here from 1906 to 1911](https://en.wikipedia.org/wiki/Wonderland_station) | The rides are running. The carousel takes whatever’s nearest. The line's last boss is the fairground itself. |
 
 ### What you'd recognize at each Orange Line station
