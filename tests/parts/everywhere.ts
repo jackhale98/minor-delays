@@ -63,7 +63,9 @@ export function everywhere(part: (room: Room) => Part): void {
 				live(s, seconds);
 				const again = new Shift(s.content, JSON.parse(JSON.stringify(s.run)));
 				for (const one of [s, again]) live(one, 5);
-				expect(JSON.stringify(again.run), `${room} after ${seconds} s`).toBe(JSON.stringify(s.run));
+				// What's in it, whichever order it was written down in.
+				const [here, there] = [s, again].map(({ run }) => JSON.parse(JSON.stringify(run)));
+				expect(there, `${room} after ${seconds} s`).toEqual(here);
 			}
 		});
 		test('she can always get to the end', () => {
