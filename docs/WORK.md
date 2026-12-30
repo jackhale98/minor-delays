@@ -10,7 +10,7 @@ The owner's call, December 29, 2026: build a whole section, get it into a good s
 
 1. **One builder has a section,** such as the rest of the Blue Line's fights, and one branch at a time. The plan already says what each stop is. They choose the details themselves.
 2. **They build it from [shared parts](PARTS.md),** drawings and sounds included, station by station. Each station goes into `main` when it's finished, so branches stay short. A line that isn't open yet stays shut until its section's done.
-3. **They play it by touch** at 852 x 393 and 568 x 260, look at their own pictures, and run the bots.
+3. **They play it by touch** at 852 x 393 and 568 x 260, look at their own pictures, and run the bots. Anything that changes a fight, a weapon, a power or what's for sale also gets [`npm run fights`](#balance).
 4. **Somebody else plays it,** then reads the code. New art gets looked at by someone who didn't draw it. They block only on what a player would notice, a stuck trip or a lost save. The builder fixes what they find.
 5. **The owner plays the finished section,** with a short list of what's new and how to get to each piece. What they want changed gets done first.
 
@@ -30,6 +30,17 @@ Everything else, decide, and say what you decided in the pull request.
 - Run the tests for what you touched. GitHub runs all of them on every push.
 - Don't edit `src/play/game.svelte.ts` for a station. If a station seems to need it, the shared part is what's missing.
 - Look for a part that already does it before writing a new one, and for a wall, floor or thing that can be drawn again in other colors.
+
+## Balance
+
+`npm run fights` plays every fight on its own, with every weapon, a middling bot and a practiced one. They go in with full health and what somebody would have by then. It says how often they win, how many cells it costs and how long it takes, then two lists: what stands out, and what's changed since it was last saved in `src/bots/fights.json`.
+
+- Run it before and after. If something moved that you didn't mean to move, fix that or say why in the pull request.
+- `npm run fights -- save` once the new numbers are the ones we want, and put the file in the same pull request. If `main` has a newer one, take that and save again.
+- `npm run fights -- powers` says what each power does by itself. One that's far ahead of the rest is the only one worth taking, and one that does nothing for either weapon isn't worth a card.
+- `'patch={"enemies":{"crawler":{"health":9}}}'` tries a number without changing a file.
+- `npm run far` and `npm run career` are for whole trips and a whole playthrough, against [the plan's targets](PLAN.md#how-hard-it-gets). They take longer. Run them at the end of a section.
+- Bots find what's far too strong or too weak. They don't know what's fun, and they miss tricks people find. The owner's own playing counts for more.
 
 ## The sections, in order
 
