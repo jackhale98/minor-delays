@@ -17,6 +17,19 @@ import { f, light, plain, put, RIVET, run, start, STILL } from './rules.ts';
 
 const HOME = home.station;
 
+/** Somebody getting off looks round before she does anything. The bots don't, so nothing else would say. */
+test('nothing touches her for the first three seconds anywhere, if she stands still', () => {
+	const rooms = Object.values(fightContent.rooms), own = [...lines.values()].flatMap(({ line }) => line.stations.map(({ id }) => id)).filter((id) => id !== HOME && (fightContent.beyond[id] || rooms.some((r) => r.kind === 'station' && r.at === id)));
+	expect(own.length).toBeGreaterThan(10);
+	const hits = own.flatMap((station) => Array.from({ length: 12 }, (_, seed) => seed + 1).flatMap((seed) => {
+		const s = start(RIVET, { ...near(station).from, seed }), had = () => { const { health } = s.run; for (let t = 0; t < 3; t += 1 / 60) s.step(STILL); return s.run.health < health ? [`${station}, ${f(s).room}`] : []; };
+		getOffAt(s, station);
+		// Off the train, and then in the room its nests are in, if that's somewhere else.
+		return [...had(), ...(f(s).nests ? [] : (goOn(s), had()))];
+	}));
+	expect([...new Set(hits)].map((at) => `${at}: ${hits.filter((h) => h === at).length} of 12`)).toEqual([]);
+});
+
 test('one whose room is hidden is like any other', () => {
 	const own = Object.entries(plain.beyond).filter(([, b]) => b.lights);
 	expect(own.length).toBeGreaterThan(0);

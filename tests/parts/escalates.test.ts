@@ -143,7 +143,7 @@ describe('the stairs', () => {
 		expect(says({ way: 2 as never })).toMatch('way');
 		expect(says({}, box(204, 76, 280, 104))).toMatch('at least 90');
 		expect(says({}, box(440, 76, 552, 104))).toMatch('no floor to get off onto');
-		expect(wrong(fightContent, PART, { ...ROOM, kind: 'beyond', back: 240 } as Room).join()).toMatch(/across a way into the room.*against the back wall/);
+		expect(wrong(fightContent, PART, { ...ROOM, ...box(204, 76, 356, 104), kind: 'beyond', back: 240 } as Room).join()).toMatch(/across a way into the room.*against the back wall/);
 		expect(says({}, box(204, 110, 356, 150))).toMatch('of floor in front of it');
 		expect(says({}, { things: [...ROOM.things, { thing: 'column', x: 372, y: 108 }] })).toMatch('its column is in the way');
 		expect(says({ sounds: { comes: 'nothing' } })).toMatch('"nothing"');

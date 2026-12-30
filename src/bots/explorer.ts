@@ -55,7 +55,7 @@ export class Explorer {
 	input(shift: Shift): Input & { use?: boolean } {
 		const { run, content } = shift, f = run.fight!, p = f.player, s: Sim = { content, run, fight: f };
 		this.been.add(f.room);
-		const button = shift.near?.does === 'press' ? offered(s) : undefined;
+		const button = this.bot.uses && shift.near?.does === 'press' ? offered(s) : undefined;
 		if (button && worth(s, button.here)) return { x: 0, y: 0, use: true };
 		// On the platform of a station whose nests are in a room off it, there's whoever's on it, and then the way there.
 		const down = f.kind === 'station' && !f.nests ? content.rooms[f.room]!.uses?.find((u) => u.does === 'down') : undefined;

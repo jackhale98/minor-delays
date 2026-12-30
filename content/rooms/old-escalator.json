@@ -5,7 +5,7 @@
   "top": 66,
   "bottom": 174,
   "dark": 0.52,
-  "start": { "x": 256, "y": 148 },
+  "start": { "x": 362, "y": 152 },
   "joins": [{ "enemy": "small-fry", "share": 0.6 }],
   "nests": { "enemy": "nest", "from": [0, 0, 0, 8], "every": 8, "perMinute": 5, "near": 115, "at": [{ "x": 476, "y": 112 }, { "x": 246, "y": 158 }, { "x": 110, "y": 120 }, { "x": 520, "y": 150 }] },
   "does": [
@@ -24,7 +24,7 @@
     }
   ],
   "things": [
-    { "thing": "wooden-escalator", "x": 286, "y": 104, "box": [204, 76, 356, 104] },
+    { "thing": "wooden-escalator", "x": 286, "y": 104, "box": [204, 66, 356, 104] },
     { "thing": "column", "x": 150, "y": 116 },
     { "thing": "column", "x": 410, "y": 116 },
     { "role": "low-spot", "x": 160, "y": 150, "size": 26 },

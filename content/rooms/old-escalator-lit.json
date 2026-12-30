@@ -25,7 +25,7 @@
     }
   ],
   "things": [
-    { "thing": "wooden-escalator", "x": 286, "y": 104, "box": [204, 76, 356, 104] },
+    { "thing": "wooden-escalator", "x": 286, "y": 104, "box": [204, 66, 356, 104] },
     { "thing": "column", "x": 150, "y": 116 },
     { "thing": "column", "x": 410, "y": 116 },
     { "role": "page", "x": 322, "y": 156 },
