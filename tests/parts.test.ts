@@ -19,7 +19,6 @@ test('every part has its rules, its drawing and its tests, and is in the list', 
 
 describe('the rides on the test page', () => {
 	const all = Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)]));
-	const RIDES = published.tries!.filter((t) => 'line' in t);
 	const ride = ({ line, from, way }: { line: string; from: string; way: 0 | 1 }, weapon: string, seed: number, power?: string) => {
 		const s = Shift.start(fightContent, { seed, weapon, kind: 'day', lines: all, line: home.line, home: home.station, lit: [home.station], lights: false });
 		if (power) s.run.powers[power] = 1;
@@ -31,10 +30,10 @@ describe('the rides on the test page', () => {
 		return { s, seen };
 	};
 	test('the same start always plays out the same way', () => {
-		for (const at of RIDES) { const [a, b] = [ride(at, RIVET, 4), ride(at, RIVET, 4)]; expect(a.seen).toEqual(b.seen); expect(a.s.run).toEqual(b.s.run); }
+		for (const at of published.tries!) { const [a, b] = [ride(at, RIVET, 4), ride(at, RIVET, 4)]; expect(a.seen).toEqual(b.seen); expect(a.s.run).toEqual(b.s.run); }
 	});
 	test('every weapon and power can be taken on one', () => {
-		for (const at of RIDES) for (const weapon of [RIVET, COIL]) for (const power of Object.keys(fightContent.powers)) {
+		for (const at of published.tries!) for (const weapon of [RIVET, COIL]) for (const power of Object.keys(fightContent.powers)) {
 			const { s, seen } = ride(at, weapon, 7, power);
 			expect(seen).toContain('opens');
 			expect(f(s).growth.every((e) => Number.isFinite(e.x + e.y + e.health))).toBe(true);

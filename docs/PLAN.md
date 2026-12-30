@@ -33,7 +33,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - Two real cars to choose between, quiet rides seen from the seats, with the real stations going by outside, a camp at each lit platform, and a real train home.
 - Shuttle buses, whenever the MBTA runs them in place of trains. Go up to the street and one's waiting: a packed fight in a small space, past the stations you've lit to the next dark one. The back door is the way to win it, and you can pull the cord to get off early.
 - Two weapons, 12 powers, and eight kinds of growth and their nests. The further out, the more kinds there are. Each line dresses them its own way, and some have [a twist](MONSTERS.md).
-- Four stations with a fight of their own, in a room off a dark platform that has to be cleared first. An old streetcar is still going round upstairs at Government Center, the walkways to the terminals are still running at Airport, and the growth runs laps at the old racetrack by Suffolk Downs. Those three's drawings are stand-ins. At Revere Beach the tide comes in and goes out while you fight on the sand.
+- Five stations with a fight of their own. Four are in a room off a dark platform that has to be cleared first. An old streetcar is still going round upstairs at Government Center, the walkways to the terminals are still running at Airport, and the growth runs laps at the old racetrack by Suffolk Downs. Those three's drawings are stand-ins. At Revere Beach the tide comes in and goes out while you fight on the sand. The fifth, Maverick's, is on the platform. The light bulbs on its track map show which plate in the floor the growth's coming up through next, and standing on one stamps it shut.
 - A plaque or a guidebook to find at every station you've lit.
 - A [switchboard](#the-switchboard) to play while you wait, with the real trains and their numbers.
 - Motor, the music. It follows the real trains.
@@ -543,7 +543,7 @@ A line can open before all of its places are built, because a station with nothi
 
 ### What you'd recognize at each Blue Line station
 
-The owner agreed to these. Four are in the game, and the other fights are still nearly the same at every stop. What each stop sends home is in the game.
+The owner agreed to these. Five are in the game, and the other fights are still nearly the same at every stop. What each stop sends home is in the game.
 
 **A fight has to make sense where it is.** The owner's rule. It can be on the platform or in a room of its own, whichever suits the place, and it should be somewhat grounded in reality, though this is science fiction. The test is one sentence: could a player say why this is happening here, from what they can see, with nobody explaining it? An old streetcar going around in the middle of a train platform failed it.
 
@@ -554,7 +554,7 @@ When it has a room, you get off onto a dark platform with some growth on it, and
 | Bowdoin | Up in the 1968 entrance | It's the only place the light gets in |
 | Government Center | Upstairs, at the old streetcar loop. It's built | The rails and the wire are still up, and the growth's got the power back on |
 | Aquarium | Down below. It's built, with the boss at the end | The harbor's come in, and the tanks were already full |
-| Maverick | On the platform | The map of light bulbs is on its wall |
+| Maverick | On the platform. It's built | The map of light bulbs is on its wall |
 | Airport | In the passage to the terminals. It's built | It's an airport. There are always moving walkways |
 | Wood Island | On the platform, then in the park and the shed. It's built | Nobody's cut the grass |
 | Orient Heights | In the crew room, by the yard | It's where the lockers are |

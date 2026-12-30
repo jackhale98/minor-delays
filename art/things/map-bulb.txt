@@ -1,4 +1,4 @@
-# Stand-in. The bulbs that light on it. soon, next and now are how near the plate under it is to going, and each is bigger than the last. now2 is for blinking.
+# The bulbs that light on it. soon, next and now are how near the plate under it is to going, and each is bigger than the last. now2 is for blinking.
 # spent is what's left of one once its plate is shut for good.
 # foot: rows below the middle of the socket.
 

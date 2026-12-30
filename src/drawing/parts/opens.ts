@@ -3,16 +3,19 @@ import type { Fight } from '../../rules/state.ts';
 import { block, dice } from '../paint.ts';
 import type { Draw } from '../parts.ts';
 
-// Plates in the floor, and the bulbs on the wall that say which goes next, as a stand-in: clear before finished.
+// Plates in the floor, and the bulbs on the wall that say which goes next.
 
 /** How long the dust hangs about after one's stamped shut, and how long its bulb takes to pop. */
 const DUST = 0.45, POPS = 0.3;
+/** How often whatever's hanging off the map blinks, and for how long. */
+const BLINKS = 3.7, SHUT = 0.16;
 /** How far a bulb's light goes: the next to open, the one after it, and any after that. */
 const LIGHT = [30, 20, 15];
 /** With the lights on, how long a train takes from one bulb to the next. */
 const PASSES = 1.6;
 
-export const draw: Draw<Doing> = ({ g, art: { palette }, sprites, calm }) => {
+export const draw: Draw<Doing> = ({ g, art, sprites, calm }) => {
+	const { palette } = art;
 	/** When she shut each of them, and how many already were when she came in. Those aren't news. */
 	const stamped = new Map<number, number>();
 	let known = -1;
@@ -28,8 +31,9 @@ export const draw: Draw<Doing> = ({ g, art: { palette }, sprites, calm }) => {
 	return {
 		// In front of any train that's in, because it hangs over the edge of the platform.
 		laid({ fight }, here) {
-			const { part, now } = here, { image } = sprites.still('things', part.wall.thing, 'whole');
-			g.drawImage(image, Math.round(part.wall.x - image.width / 2), part.wall.y);
+			const { part, now } = here, { thing } = part.wall, { image } = sprites.still('things', thing, 'whole'), left = Math.round(part.wall.x - image.width / 2), { grown } = art.things[thing]!.notes;
+			g.drawImage(image, left, part.wall.y);
+			if (grown && !rests(fight)) g.drawImage(sprites.still('things', thing, !calm && fight.time % BLINKS < SHUT ? 'blinks' : 'grown').image, left + Number(grown[0]), part.wall.y + Number(grown[1]));
 			part.at.forEach((_, i) => {
 				const { x, y } = bulb(here, i, fight), n = now.next.indexOf(i), shut = now.shut.includes(i), popping = shut && since(here, fight, i) < POPS;
 				const frame = rests(fight) ? passing(here, i, fight) && 'soon' : popping ? 'now2' : shut ? 'spent' : now.out?.at === i ? blink(fight, 12) && 'now2' : n > 1 ? 'soon' : n > 0 ? 'next' : n === 0 && (blink(fight, due(here, i) < part.lifts ? 12 : 2.5) ? 'now2' : 'now');

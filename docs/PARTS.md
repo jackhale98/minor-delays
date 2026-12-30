@@ -102,7 +102,7 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 - **`scene.ts`** (613) asks each part to draw itself, and stops knowing what they are.
 - **`src/content/fight.ts`** (386): each part checks its own room files.
 - **`tests/game.test.ts`** splits the same way, which makes the checks quicker as well.
-- **A button on the test page is a line in `content/tries.json`,** so nobody edits a screen to add one. It's a ride, or a dark station to get off at. It shows under *To try*. Take the line out once the thing is in the game.
+- **A button on the test page is a line in `content/tries.json`,** so nobody edits a screen to add one. It shows under *To try*. Take the line out once the thing is in the game.
 
 *Done when:* two people can build two stations at once without changing the same file, apart from lists.
 
@@ -127,7 +127,7 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 | Orange Line hazards in `main` | Done |
 | Fights for Government Center, Airport and Suffolk Downs | Done. The owner has played them and says they work, and they're in the game |
 | Revere Beach | Done. The owner has played it and says it's good, and it's in the game. Its tide is a part, `floods`, that any room can have |
-| Maverick | Rough, on `claude/maverick`, for the owner to play. Its bulbs and plates are a new part, `opens`, that any room can have |
+| Maverick | Done, and in the game. It's on the platform itself. Its bulbs and plates are a part, `opens`, that any room can have |
 | Shuttle bus | Done. Its doors are the `doors` part, with a few settings that only a bus has |
 | 1. One system for parts | Being built. `doors`, `passes` and the three station fights have moved, and the recording is the same. Back Bay's fans are next |
 | 2. A page for looking at rooms | The page and the pictures are done. The bots keep out of the way of a part, and they can use one or ignore it if it says where she'd do well to stand. Only `opens` does so far |

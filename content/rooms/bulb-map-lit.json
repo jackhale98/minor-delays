@@ -1,14 +1,13 @@
 {
   "kind": "stop",
   "at": "place-mvbcl",
-  "hidden": true,
   "width": 560,
   "top": 66,
   "bottom": 174,
   "dark": 0,
   "doors": [187, 373],
   "start": { "x": 214, "y": 122 },
-  "wakes": { "x": 430, "y": 112 },
+  "wakes": { "x": 424, "y": 112 },
   "nests": { "enemy": "nest", "from": [0], "perMinute": 4, "at": [{ "x": 512, "y": 118 }], "or": { "x": 40, "y": 118 } },
   "does": [
     {
@@ -31,10 +30,10 @@
     { "thing": "column", "x": 280, "y": 116 },
     { "thing": "column", "x": 410, "y": 116 },
     { "role": "page", "x": 258, "y": 150 },
-    { "thing": "tent", "x": 456, "y": 118 }
+    { "thing": "tent", "x": 450, "y": 118 }
   ],
   "uses": [
-    { "does": "camp", "x": 456, "y": 122, "reach": 32 },
+    { "does": "camp", "x": 450, "y": 122, "reach": 32 },
     { "does": "read", "x": 258, "y": 154, "reach": 26 },
     { "does": "take", "x": 344, "y": 146, "reach": 24 },
     { "does": "tool", "x": 158, "y": 146, "reach": 24 },
