@@ -586,7 +586,10 @@ export class Game extends Made {
 		this.begin();
 		if (kind) { const start = Date.now(); for (let h = 0; h < 24 * 4; h += 0.25) { this.#moved = h * 36e5 + 1; const rows = this.#railway.board(this.#at, start + this.#moved, null); if (this.#railway.kind(rows, start + this.#moved) === kind) break; } }
 		this.begin();
+		// It's the same map, with whatever was up close still there.
+		const { up, picked } = this.map;
 		this.#unfold();
+		Object.assign(this.map, { up, picked });
 		this.#stop('map');
 		this.#second();
 	}
