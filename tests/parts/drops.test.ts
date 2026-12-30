@@ -108,6 +108,8 @@ describe('one that\'s in the wrong place', () => {
 	test('is out on the line', () => expect(wrong(fightContent, part, null).join()).toMatch(/lands in a room/));
 });
 
+test('it takes four of them to do for a nest, so she does most of it herself', () => expect(part.damage * 3).toBeLessThan(fightContent.enemies.nest!.health));
+
 test('each is drawn the size the room says it is, with its holes where the room says they are', () => {
 	for (const it of part.falls) {
 		const rows = readFileSync(`art/things/${it.thing}.txt`, 'utf8').split('[flat]\n')[1]!.split('\n\n')[0]!.trim().split('\n');
