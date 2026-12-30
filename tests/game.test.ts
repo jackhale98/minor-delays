@@ -4351,8 +4351,8 @@ describe('shuttle buses', () => {
 		await wait(1);
 		expect(peek(game).fight!.kind).not.toBe('bus');
 	});
-	test('she can put the game away on the platform, upstairs and on the bus, and come back after it\'s over', async () => {
-		for (const how of ['platform', 'upstairs', 'bus']) for (const after of [[OUT], []] as Raw[][]) {
+	test.each(['platform', 'upstairs', 'bus'])('she can put the game away and come back after it\'s over: %s', async (how) => {
+		for (const after of [[OUT], []] as Raw[][]) {
 			const game = await at(from, OUT);
 			if (how !== 'platform') await up(game);
 			if (how === 'bus') { game.catch(1); await wait(1.5); }
