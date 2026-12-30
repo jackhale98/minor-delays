@@ -118,9 +118,8 @@ export class Conductor {
 		const lands = !!this.#way;
 		if (this.#way) { const eases = this.#eases; this.go(scene, at, this.#way.was); this.#eases = eases; }
 		const before = this.#stage, lasts = this.#last = scene.where === 'platform' || scene.where === 'lit' ? this.#wait(scene, at) : scene.where === 'ride' ? this.#ride(scene, at) : scene.where === 'sit' ? this.#sit(scene, at) : scene.where === 'boss' ? this.#boss(scene, at) : this.#ease(this.#long(this.#piece));
-		if (before && this.#stage !== before) lets = { over: before.startsWith('asleep') ? UNDER : LEAVING };
-		const chord = lands ? this.#tones(this.#p(this.#piece), this.#step) : [], beat = this.#emit(scene, at, lasts, lands);
-		if (lands) lets = { over: UNDER, chord: [...chord, ...beat.notes.flatMap((n) => (n.part === 'trains' ? [] : n.pitches))] };
+		const turns = before && this.#stage !== before, chord = lands || turns ? this.#tones(this.#p(this.#piece), this.#step) : [], beat = this.#emit(scene, at, lasts, lands);
+		if (lands || turns) lets = { over: lands || before.startsWith('asleep') ? UNDER : LEAVING, chord: [...chord, ...beat.notes.flatMap((n) => (n.part === 'trains' ? [] : n.pitches))] };
 		return { ...beat, ...(lets && { lets }) };
 	}
 

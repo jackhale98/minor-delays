@@ -145,7 +145,7 @@ chords  | Am                                                                    
 bass    | a2   -    .    .    a2   -    .    .    A2   -    .    .    A2   -    .    A2   | E2   -    E2   -    E2   -    E2   -    F2   -    F2   -    G2!  -    G#2! -    |
 joint   | o    .    .    .    o    .    .    .    x    .    .    .    x    .    .    x    | x    .    x    .    x    .    x    .    x    .    x    x    x    x    x    x    |
 rail    | .    .    o    .    .    .    o    .    .    .    o    .    .    .    o    .    | x    .    x    .    x    .    x    .    x    x    x    x    x    x    x    x    |
-wire    | E4   -    -    -    -    -    -    -    -    -    -    -    ~F4  -    -    -    | E4   -    -    -    ~F4  -    -    -    ~F#4 -    -    -    ~G#4 -    -    -    |
+wire    | E4   -    -    -    -    -    -    -    -    -    -    -    -    -    -    -    | E4   -    -    -    ~G#4 -    -    -    ~B4  -    -    -    ~D5  -    -    -    |
 stab    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    .    .    x    .    .    .    x    .    X    .    X    .    |
 air     | .    .    .    .    .    .    .    .    .    .    .    .    o    .    .    .    | .    .    .    .    x    .    .    .    x    .    .    .    x    .    x    .    |
 slam    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    x    x    |
@@ -176,11 +176,15 @@ air     | .    .    .    .    x    .    .    .    .    .    .    .    x    .    
 rail    | .    .    x    .    .    .    x    .    .    .    x    .    .    .    x    .    | .    .    x    .    .    .    x    .    .    .    x    .    .    .    x    .    |
 slam    | x    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    x    x    |
 
-# Just the train. The PA asks and the fuses answer. The men only have one thing to say yet.
+# Just the train. The PA asks and the fuses answer, or the overhead wire does the second time round. The men only have one thing to say yet.
 [stage 1]
+round 1 of 2 keys
+round 2 of 2 wire
+loud 26 wire
 chords  | Am                                                                              | F                                                                               |
 hook    | A3   -    .    A3   A3   -    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    |
 keys    | .    .    .    .    .    .    .    .    A4   -    -    .    E4   -    .    .    | C5   -    -    .    C5   -    B4   -    A4   -    -    .    .    .    .    .    |
+wire    | .    .    .    .    .    .    .    .    A4   -    -    -    E4   -    -    -    | C5   -    -    -    -    -    B4   -    A4   -    -    -    -    -    .    .    |
 bass    | A2   -    .    A2   A2   -    C3   -    .    A2   .    A2   C3   -    G2   -    | F2   -    .    F2   F2   -    A2   -    .    F2   .    F2   C3   -    C#3  -    |
 stab    | .    .    x    .    .    .    x    .    .    .    .    .    .    .    o    .    | .    .    x    .    .    .    .    .    .    x    .    .    x    .    .    .    |
 joint   | X    .    .    .    .    .    .    o    x    .    .    .    .    .    .    .    | x    .    .    .    .    .    .    o    x    .    .    x    .    .    .    .    |
@@ -191,6 +195,7 @@ slam    | x    .    .    .    .    .    .    .    .    .    .    .    .    .    
 chords  | Dm                                                                              | E7                                                                              |
 hook    | A3   -    .    A3   A3   -    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    |
 keys    | .    .    .    .    .    .    .    .    A4   -    -    .    F4   -    .    .    | D5   -    -    .    D5   -    C5   -    B4   -    -    .    .    .    .    .    |
+wire    | .    .    .    .    .    .    .    .    A4   -    -    -    F4   -    -    -    | D5   -    -    -    -    -    C5   -    B4   -    -    -    -    -    .    .    |
 bass    | D3   -    .    D3   D3   -    F3   -    .    D3   .    D3   F3   -    D3   -    | E2   -    .    E2   E2   -    E2   -    .    E2   .    E3   D3   B2   G#2  -    |
 stab    | .    .    x    .    .    .    x    .    .    .    .    .    .    .    o    .    | .    .    x    .    .    .    .    .    .    x    .    .    x    .    .    .    |
 joint   | X    .    .    .    .    .    .    o    x    .    .    .    .    .    .    .    | x    .    .    .    .    .    .    o    x    .    .    x    .    .    .    .    |
@@ -200,6 +205,7 @@ rail    | .    .    x    .    .    .    x    .    .    .    x    .    .    .    
 chords  | Am                                                                              | F                                                                               |
 hook    | A3   -    .    A3   A3   -    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    |
 keys    | .    .    .    .    .    .    .    .    A4   -    -    .    E4   -    .    .    | C5   -    -    .    C5   -    B4   -    A4   -    -    .    .    .    .    .    |
+wire    | .    .    .    .    .    .    .    .    A4   -    -    -    E4   -    -    -    | C5   -    -    -    -    -    B4   -    A4   -    -    -    -    -    .    .    |
 bass    | A2   -    .    A2   A2   -    C3   -    .    A2   .    A2   C3   -    G2   -    | F2   -    .    F2   F2   -    A2   -    .    F2   .    F2   C3   -    C#3  -    |
 stab    | .    .    x    .    .    .    x    .    .    .    .    .    .    .    o    .    | .    .    x    .    .    .    .    .    .    x    .    .    x    .    .    .    |
 joint   | X    .    .    .    .    .    .    o    x    .    .    .    .    .    .    .    | x    .    .    .    .    .    .    o    x    .    .    x    .    .    .    .    |
@@ -209,6 +215,7 @@ rail    | .    .    x    .    .    .    x    .    .    .    x    .    .    .    
 chords  | Bb        Bb        Bb        Bb        Bb        Bb        Bb        Bb        | E7        E7        E7        F         E7        E7        E7        E7        |
 hook    | D4   -    .    D4   D4   -    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    |
 keys    | .    .    .    .    .    .    .    .    D5   -    -    .    D5   -    .    .    | E5   -    -    .    E5   -    F5   -    E5   -    -    .    .    .    .    .    |
+wire    | .    .    .    .    .    .    .    .    D5   -    -    -    D5   -    -    -    | E5   -    -    -    -    -    F5   -    E5   -    -    -    -    -    .    .    |
 bass    | Bb2  -    .    Bb2  Bb2  -    D3   -    .    Bb2  .    Bb2  D3   -    F2   -    | E2!  -    -    -    .    .    F2!  -    E2!  -    .    E3   D3   B2   G#2  -    |
 stab    | .    .    x    .    .    .    x    .    .    .    .    .    .    .    o    .    | X    .    .    .    .    .    x    .    x    .    .    .    .    .    o    .    |
 joint   | X    .    .    .    .    .    .    o    x    .    .    .    .    .    .    .    | X    .    .    .    .    .    x    .    x    .    .    .    x    .    x    x    |
@@ -272,8 +279,11 @@ dump    | x    .    .    .    .    .    .    .    .    .    .    .    .    .    
 air     | x    .    .    .    .    .    .    .    .    .    .    .    .    .    x    .    |
 crackle | .    .    x    .    .    .    .    .    .    .    .    .    .    .    .    .    |
 
-# The same again with the men in place of the fuses, and more of everything under them. The women take the chant. It's never everybody.
+# The same again with the men in place of the fuses, and more of everything under them. The women take the chant. It's never everybody. The second
+# time round the fuses join in.
 [stage 2]
+round 2 of 2 keys
+loud 34 keys
 loud 100 men
 loud 74 women
 loud 34 stab
@@ -281,6 +291,7 @@ chords  | Am                                                                    
 men     | .    .    .    .    .    .    .    .    A3   -    -    -    E3   -    -    -    | C4   -    -    -    -    -    B3   -    A3   -    -    -    -    -    .    .    |
 basses  | .    .    .    .    .    .    .    .    E3   -    -    -    A2   -    -    -    | F3   -    -    -    -    -    F3   -    F3   -    -    -    -    -    .    .    |
 words   | .    .    .    .    .    .    .    .    mox  -    -    -    mo   -    -    -    | ve   -    -    -    -    -    bi   -    mur  -    -    -    -    -    .    .    |
+keys    | .    .    .    .    .    .    .    .    A4   -    -    .    E4   -    .    .    | C5   -    -    .    C5   -    B4   -    A4   -    -    .    .    .    .    .    |
 hook    | A3   -    .    A3   A3   -    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    |
 wire    | E4   -    -    -    -    -    -    -    -    -    -    -    -    -    -    -    | F4   -    -    -    -    -    -    -    -    -    -    -    .    .    .    .    |
 bass    | A2   -    .    A2   A2   -    C3   -    .    A2   .    A2   C3   -    G2   -    | F2   -    .    F2   F2   -    A2   -    .    F2   .    F2   C3   -    C#3  -    |
@@ -296,6 +307,7 @@ chords  | Dm                                                                    
 men     | .    .    .    .    .    .    .    .    A3   -    -    -    F3   -    -    -    | D4   -    -    -    -    -    C4   -    B3   -    -    -    -    -    .    .    |
 basses  | .    .    .    .    .    .    .    .    D3   -    -    -    D3   -    -    -    | E3   -    -    -    -    -    E3   -    E3   -    -    -    -    -    .    .    |
 words   | .    .    .    .    .    .    .    .    mox  -    -    -    mo   -    -    -    | ve   -    -    -    -    -    bi   -    mur  -    -    -    -    -    .    .    |
+keys    | .    .    .    .    .    .    .    .    A4   -    -    .    F4   -    .    .    | D5   -    -    .    D5   -    C5   -    B4   -    -    .    .    .    .    .    |
 hook    | A3   -    .    A3   A3   -    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    |
 wire    | F4   -    -    -    -    -    -    -    -    -    -    -    -    -    -    -    | E4   -    -    -    -    -    -    -    -    -    -    -    .    .    .    .    |
 bass    | D3   -    .    D3   D3   -    F3   -    .    D3   .    D3   F3   -    D3   -    | E2   -    .    E2   E2   -    E2   -    .    E2   .    E3   D3   B2   G#2  -    |
@@ -310,6 +322,7 @@ chords  | Am                                                                    
 men     | .    .    .    .    .    .    .    .    A3   -    -    -    E3   -    -    -    | C4   -    -    -    -    -    B3   -    A3   -    -    -    -    -    .    .    |
 basses  | .    .    .    .    .    .    .    .    E3   -    -    -    A2   -    -    -    | F3   -    -    -    -    -    F3   -    F3   -    -    -    -    -    .    .    |
 words   | .    .    .    .    .    .    .    .    mox  -    -    -    mo   -    -    -    | ve   -    -    -    -    -    bi   -    mur  -    -    -    -    -    .    .    |
+keys    | .    .    .    .    .    .    .    .    A4   -    -    .    E4   -    .    .    | C5   -    -    .    C5   -    B4   -    A4   -    -    .    .    .    .    .    |
 hook    | A3   -    .    A3   A3   -    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    |
 wire    | A4   -    -    -    -    -    -    -    -    -    -    -    -    -    -    -    | A4   -    -    -    -    -    -    -    -    -    -    -    .    .    .    .    |
 bass    | A2   -    .    A2   A2   -    C3   -    .    A2   .    A2   C3   -    G2   -    | F2   -    .    F2   F2   -    A2   -    .    F2   .    F2   C3   -    C#3  -    |
@@ -324,6 +337,7 @@ chords  | Bb        Bb        Bb        Bb        Bb        Bb        Bb        
 men     | .    .    .    .    .    .    .    .    D4   -    -    -    D4   -    -    -    | E4!  -    -    -    -    -    F4   -    E4   -    -    -    -    -    .    .    |
 basses  | .    .    .    .    .    .    .    .    F3   -    -    -    F3   -    -    -    | G#3  -    -    -    -    -    A3   -    G#3  -    -    -    -    -    .    .    |
 words   | .    .    .    .    .    .    .    .    mox  -    -    -    mo   -    -    -    | ve   -    -    -    -    -    bi   -    mur  -    -    -    -    -    .    .    |
+keys    | .    .    .    .    .    .    .    .    D5   -    -    .    D5   -    .    .    | E5   -    -    .    E5   -    F5   -    E5   -    -    .    .    .    .    .    |
 hook    | D4   -    .    D4   D4   -    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    |
 wire    | D5   -    -    -    -    -    -    -    -    -    -    -    -    -    -    -    | E5   -    -    -    -    -    F5   -    E5   -    -    -    -    -    .    .    |
 bass    | Bb2  -    .    Bb2  Bb2  -    D3   -    .    Bb2  .    Bb2  D3   -    F2   -    | E2!  -    -    -    .    .    F2!  -    E2!  -    .    E3   D3   B2   G#2  -    |
