@@ -11,6 +11,8 @@ export interface Pen {
 	g: Canvas; art: Art; sprites: Sprites;
 	/** Less movement, for people who ask their phone for that. */
 	calm: boolean;
+	/** What the sky's like now, for whatever comes in through a window: day, dusk or night. */
+	hour: () => string;
 	/** Outlines whoever's behind a drawing whose foot is there. */
 	behind: (s: Sim, at: { x: number; y: number }, image: HTMLCanvasElement) => void;
 	/** Something that always looks the same, painted the first time it's asked for and kept. */

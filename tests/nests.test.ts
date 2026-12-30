@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { art } from '../src/art/index.ts';
 import { Bot, play } from '../src/bots/bot.ts';
 import { checkBeyond } from '../src/content/beyond.ts';
-import { fightContent, lines, rails, rideable } from '../src/content/index.ts';
+import { fightContent, home, lines, rails, rideable } from '../src/content/index.ts';
 import { Scene } from '../src/drawing/scene.ts';
 import { getOffAt } from '../src/play/trial.ts';
 import type { FightContent } from '../src/rules/content.ts';
@@ -13,6 +13,8 @@ import { apart, arrive, clear, CRAWLER, goOn, near, place } from './parts/there.
 import { f, light, plain, put, RIVET, run, start, stations, STILL } from './rules.ts';
 
 // The stations whose nests are in a room of their own. What those rooms do is in parts/.
+
+const HOME = home.station;
 
 test('one whose room is hidden is like any other', () => {
 	const own = Object.entries(plain.beyond).filter(([, b]) => b.lights);
@@ -32,7 +34,7 @@ test('one whose room is hidden is like any other', () => {
 });
 
 describe('a station whose nests are in a room of their own', () => {
-	const own = Object.keys(fightContent.beyond).filter((id) => fightContent.beyond[id]!.lights && !fightContent.beyond[id]!.hidden), HOME = stations[0]!;
+	const own = Object.keys(fightContent.beyond).filter((id) => fightContent.beyond[id]!.lights && !fightContent.beyond[id]!.hidden);
 	/** Burns them out, and stays in there. */
 	const done = (s: Shift) => { light(s); return s; };
 	/** By the way back out, and through it. */

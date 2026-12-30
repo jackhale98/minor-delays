@@ -11,7 +11,7 @@ A room is cheap: a file of 15 to 60 lines that says what stands where. What goes
 | Written for | Where it is | What it can do |
 | --- | --- | --- |
 | Things in a room | `src/rules/surroundings.ts` | Water, panels, wires, whatever breaks, rolls, flashes or feeds growth |
-| Parts | A file each in `src/rules/parts/` | `doors`, `passes`, which every Orange car has, the station fights' `circles`, `carries`, `laps`, `floods`, `opens` and `shoves`, and `calls`, `sits` and `queues`, which came with the Orange Line's own cars. A Green Line try adds `curves`, on `claude/green-curve` |
+| Parts | A file each in `src/rules/parts/` | `doors`, `passes`, which every Orange car has, the station fights' `circles`, `carries`, `laps`, `floods`, `opens`, `shines` and `shoves`, and `calls`, `sits` and `queues`, which came with the Orange Line's own cars. A Green Line try adds `curves`, on `claude/green-curve` |
 | Wood Island | `hides` and `live`, in `content/things/` | Grass that growth sleeps in, and water with current in it for good |
 | Bosses | `src/rules/boss.ts` | `strike`, `sweep`, `fire`, `surge`, `shorts` |
 
@@ -27,7 +27,7 @@ The 30 station ideas for the Blue and Orange lines come down to nine.
 
 | Part | Such as | Stations that want it | So far |
 | --- | --- | --- | --- |
-| **Goes along a route,** and hits, scares or carries what it meets | A streetcar, a pack running laps, a shaft of light | Bowdoin, Government Center, Suffolk Downs, Wonderland, North Station | `circles`, `laps`, `calls` |
+| **Goes along a route,** and hits, scares or carries what it meets | A streetcar, a pack running laps, a shaft of light | Bowdoin, Government Center, Suffolk Downs, Wonderland, North Station | `circles`, `laps`, `shines`, `calls` |
 | **Moves what's on it** | A walkway, an escalator, a tide, wind from a fan | Airport, Revere Beach, Assembly, Downtown Crossing, Back Bay, Stony Brook. The Green Line's curves, a ferry's deck | `carries`, `curves` |
 | **Comes on a beat** | Doors, a passing train, crossing gates, steam | Oak Grove, Sullivan Square, Chinatown, Roxbury Crossing. Every Orange car | `doors`, `passes` |
 | **Lets growth in** until she's seen to it | Doors at both ends of a room, a gap in a fence | Orient Heights, and packed cars | `locks` |
@@ -60,7 +60,7 @@ So a walkway is a box that always pushes. The tide is a box that pushes and soak
 
 **There are two kinds.** One that comes and goes has a beat: `first`, `every` and `warns` say when. One that's always going has none, and it's still there once the lights are on, so it has to stop itself if it should.
 
-**To add one,** copy `passes` if it comes and goes, or `carries` if it never stops. They're the shortest of each. Each has a file in `src/rules/parts/`, `src/drawing/parts/` and `tests/parts/`. Then put it in the list at the top of `src/rules/parts.ts`, which says what each file needs in it. `everywhere`, in its tests, puts it in every room there is and checks most of what's above. `soon` is the one answer about where it's dangerous and when. If there's somewhere she'd do well to stand, `helps` says where and until when, and a practiced bot goes there.
+**To add one,** copy `passes` if it comes and goes, or `carries` if it never stops. They're the shortest of each. Each has a file in `src/rules/parts/`, `src/drawing/parts/` and `tests/parts/`. Then put it in the list at the top of `src/rules/parts.ts`, which says what each file needs in it. `everywhere`, in its tests, puts it in every room there is and checks most of what's above. `soon` is the one answer about where it's dangerous and when. If there's somewhere she'd do well to stand, `helps` says where and until when, and a practiced bot goes there. If she'd do well to stay there while she fights, it says `about` too.
 
 **To use one,** list it in a room's `does`:
 
@@ -138,9 +138,10 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 | Revere Beach | Done. The owner has played it and says it's good, and it's in the game. Its tide is a part, `floods`, that any room can have |
 | Maverick | Done, and in the game. It's on the platform itself. Its bulbs and plates are a part, `opens`, that any room can have |
 | Haymarket | Done, and waiting for the owner to play it. Its pushcarts are a part, `shoves`, that any room can have |
+| Bowdoin | Done, and in the game. The light from its window is a part, `shines`, that any room can have |
 | Shuttle bus | Done. Its doors are the `doors` part, with a few settings that only a bus has |
 | 1. One system for parts | Being built. `doors`, `passes` and the three station fights have moved, and the recording is the same. The Orange Line's cars are the first built from parts from the start. Back Bay's fans are next |
-| 2. A page for looking at rooms | The page and the pictures are done. The bots keep out of the way of a part, and they can use one or ignore it if it says where she'd do well to stand. `opens` and `shoves` do so far |
+| 2. A page for looking at rooms | The page and the pictures are done. The bots keep out of the way of a part, and they can use one or ignore it if it says where she'd do well to stand. `opens`, `shines` and `shoves` do so far |
 | 3. Smaller files | Not started |
 | 4. Cheaper drawings | Not started |
 | The other stations | Waiting for steps 1 and 2 |
