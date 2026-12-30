@@ -1,9 +1,9 @@
 [
-  {"from": 98, "to": 98, "lasts": 2.4, "type": "triangle", "loud": 0.034},
-  {"from": 196, "to": 196, "lasts": 2.2, "type": "triangle", "loud": 0.031},
-  {"from": 294, "to": 294, "lasts": 2.0, "type": "triangle", "loud": 0.034},
-  {"from": 392, "to": 392, "lasts": 1.9, "type": "triangle", "loud": 0.03},
-  {"from": 494, "to": 494, "lasts": 1.8, "type": "triangle", "loud": 0.018},
-  {"from": 988, "to": 988, "lasts": 0.9, "type": "sine", "loud": 0.01},
-  {"from": 1600, "to": 500, "lasts": 0.09, "type": "hiss", "loud": 0.03}
+  {"from": 98, "to": 98, "lasts": 4.2, "type": "triangle", "loud": 0.02},
+  {"from": 196, "to": 196, "lasts": 4.0, "type": "triangle", "loud": 0.019},
+  {"from": 294, "to": 294, "lasts": 3.8, "type": "triangle", "loud": 0.02},
+  {"from": 392, "to": 392, "lasts": 3.6, "type": "triangle", "loud": 0.018},
+  {"from": 494, "to": 494, "lasts": 3.4, "type": "triangle", "loud": 0.011},
+  {"from": 988, "to": 988, "lasts": 1.6, "type": "sine", "loud": 0.006},
+  {"from": 1600, "to": 500, "lasts": 0.09, "type": "hiss", "loud": 0.018}
 ]
