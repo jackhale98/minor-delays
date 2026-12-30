@@ -549,7 +549,7 @@ A line can open before all of its places are built, because a station with nothi
 
 ### What you'd recognize at each Blue Line station
 
-The owner agreed to these. Six are in the game, and the other fights are still nearly the same at every stop. What each stop sends home is in the game.
+The owner agreed to these. They're all in the game except Aquarium's fish tanks and Wonderland's boss. What each stop sends home is in the game.
 
 **A fight has to make sense where it is.** The owner's rule. It can be on the platform or in a room of its own, whichever suits the place, and it should be somewhat grounded in reality, though this is science fiction. The test is one sentence: could a player say why this is happening here, from what they can see, with nobody explaining it? An old streetcar going around in the middle of a train platform failed it.
 

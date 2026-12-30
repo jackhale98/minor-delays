@@ -43,7 +43,7 @@ import { anew, canKeep, deviceStore, forgets, load, type Save, Tab, TRY } from '
 import { type Sound, Sounds } from './sound.ts';
 import { soonest, Switches, type Wait } from './switches.ts';
 import { Speaker } from './speaker.ts';
-import { kindsIn, type Picks, intoDark, rough, shellsFor, toEnd, toTool, Trial, twistsIn, withBosses } from './trial.ts';
+import { boughtBy, kindsIn, type Picks, intoDark, owned, powersBy, rough, shellsFor, toEnd, toTool, Trial, twistsIn, withBosses } from './trial.ts';
 import { addressOf, asked, fits, type Look, Looking, roomsIn, stationsFor } from './look.ts';
 import { Version } from './version.ts';
 import { WallMap } from './wall-map.svelte.ts';
@@ -604,16 +604,19 @@ export class Game extends Made {
 		this.#second();
 	}
 
-	/** For testing: this line's stations with a fight of their own, on the platform or in a place off it. One that isn't in the game yet says so. */
-	readonly places = this.#stations.filter((id) => id in this.content.beyond || Object.values(this.content.rooms).some((r) => r.kind === 'station' && r.at === id)).map((id) => ({ id, name: `${this.#name(id)}${this.world.content.beyond[id]?.hidden ? ' (rough)' : ''}`, place: this.content.beyond[id]?.name, boss: !!bossOf(this.content, id) }));
+	/** For testing: the stations with a fight of their own, on the platform or in a place off it, the line home's on first. One that isn't in the game yet says so. */
+	readonly places = [...new Map([this.line, ...[...this.world.lines.values()].map((l) => l.line)].flatMap(({ stations }) => stations.map((s) => [s.id, s.name] as const)))].filter(([id]) => id in this.content.beyond || Object.values(this.content.rooms).some((r) => r.kind === 'station' && r.at === id)).map(([id, name]) => ({ id, name: `${name}${this.world.content.beyond[id]?.hidden ? ' (rough)' : ''}`, place: this.content.beyond[id]?.name, boss: !!bossOf(this.content, id) }));
 	/** For testing: every tool there's a way to get. */
 	readonly gifts = Object.keys(this.content.tools).filter((id) => this.content.tools[id]!.from && !this.content.tools[id]!.hidden);
 	/** For testing: on a station's platform with the lights on, with these tools and nothing opened yet. With `end`, at the end of the place off it. `moved` keeps a pretend hour. With `dark`, she's just off the train and hasn't lit it yet. */
 	visit(station: string, tools: string[], end = false, moved = 0, dark = false): void {
 		this.#moved = moved;
-		const { weapon, seen, quiet, built, owns, purse } = this.save, line = [this.line.id, ...this.world.lines.keys()].find((id) => this.world.lines.get(id)!.line.stations.some((s) => s.id === station))!, camp = Shift.start(this.content, { ...this.#today(line, station), seed: Math.floor(Math.random() * 2 ** 31), weapon, line, home: this.home }).run;
+		const { weapon, seen, quiet, built, purse } = this.save, line = [this.line.id, ...this.world.lines.keys()].find((id) => this.world.lines.get(id)!.line.stations.some((s) => s.id === station))!, all = this.world.lines.get(line)!.line.stations.map((s) => s.id), at = all.indexOf(this.home), stops = Math.abs(all.indexOf(station) - at);
+		// What she's bought here doesn't come into it, except for a weapon.
+		const owns = [...(this.save.owns ?? []).filter((id) => this.content.weapons[id]), ...owned(this.content, boughtBy(stops / Math.max(at, all.length - 1 - at)), weapon)];
+		const camp = Shift.start(this.content, { ...this.#today(line, station), owns, seed: Math.floor(Math.random() * 2 ** 31), weapon, line, home: this.home }).run;
 		this.save = { ...load({ getItem: () => null }), weapon, seen, quiet, built, owns, purse, lit: [this.home, station], tools, tool: tools[0] ?? null, ...this.#through(line) };
-		this.save.camp = { version: camp.version, seed: camp.seed, ids: 1, weapon, powers: dark ? this.#ridden(station) : {}, health: camp.full, full: camp.full, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: camp.skips, log: camp.log, cleared: [], at: stand(camp.lines, line, station), home: this.home, been: [this.home, station] };
+		this.save.camp = { version: camp.version, seed: camp.seed, ids: 1, weapon, powers: this.#some(powersBy(stops)), health: camp.full, full: camp.full, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: camp.skips, log: camp.log, cleared: [], at: stand(camp.lines, line, station), home: this.home, been: [this.home, station] };
 		this.#wake();
 		if (end) { toEnd(this.#shift!); this.#entered(); }
 		if (dark) { intoDark(this.#shift!); Object.assign(this.save, { lit: [this.home], camp: null }); this.#entered(); }
@@ -621,10 +624,10 @@ export class Game extends Made {
 		this.#second();
 	}
 
-	/** For testing: a power for each stop on the way there from home. None of them is more health. */
-	#some(station: string): Record<string, number> {
-		const all = this.#stations, some = Object.entries(this.content.powers).filter(([, p]) => !p.hidden && !p.needs && !p.gives.health), powers: Record<string, number> = {};
-		for (let left = Math.abs(all.indexOf(station) - all.indexOf(this.home)); left > 0; left--) { const [id, { max }] = some[Math.floor(Math.random() * some.length)]!; powers[id] = Math.min(max, (powers[id] ?? 0) + 1); }
+	/** For testing: this many powers, by chance. None of them is more health, and none's for a ride unless she's going on one. */
+	#some(many: number, riding = false): Record<string, number> {
+		const some = Object.entries(this.content.powers).filter(([, p]) => !p.hidden && !p.needs && !p.gives.health && (riding || !p.riding)), powers: Record<string, number> = {};
+		for (let left = many; left > 0; left--) { const [id, { max }] = some[Math.floor(Math.random() * some.length)]!; powers[id] = Math.min(max, (powers[id] ?? 0) + 1); }
 		return powers;
 	}
 	/** For testing: straight onto a train somewhere that only goes one stop, with a power for each stop on the way there, and no more health than she starts with. */
@@ -637,7 +640,7 @@ export class Game extends Made {
 		run.phase = 'boarding';
 		this.#fresh(shift);
 		const all = this.#stations, to = all[all.indexOf(from) + (way ? 1 : -1)]!, trip = `try-${seed}`;
-		run.powers = this.#some(from);
+		run.powers = this.#some(Math.abs(all.indexOf(from) - all.indexOf(this.home)), true);
 		shift.board({ trip, service: trip, direction: way, to, load: 'busy', loads: Array<string>(6).fill('busy'), cars: Array.from({ length: 6 }, (_, i) => `${car + i}`) }, this.#hops(way, this.#now, to));
 		this.#go();
 	}
