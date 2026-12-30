@@ -9,10 +9,11 @@ import { beaten, turned } from '../rules/beyond.ts';
 import { bossIn, isBoss } from '../rules/boss.ts';
 import { pieces, plans } from '../rules/builds.ts';
 import { atPlatform, safe, STEP } from '../rules/fight.ts';
+import { flight } from '../rules/fling.ts';
 import { roomFor, unlockable } from '../rules/home.ts';
 import { clamp, frozen, gift, SETTLES } from '../rules/hits.ts';
 import { RATTLE, unseen } from '../rules/surroundings.ts';
-import type { Fight, Growth, Run, Shot, ThingHere } from '../rules/state.ts';
+import type { Fight, Growth, Over, Run, Shot, ThingHere } from '../rules/state.ts';
 import { stuck } from '../rules/parts/doors.ts';
 import { ahead, trackOf } from '../rules/track.ts';
 import { Aboard } from './aboard.ts';
@@ -44,6 +45,8 @@ export interface Station { name: string; color: string; /** The line's three on 
 export interface Extras { /** Whether there's something here she hasn't read, or below here she hasn't found. It catches the light, or the way down to it does. */ unread?: boolean; /** Whether she can pay for something at whatever's here that sells things. */ enough?: boolean; /** The tool she's just picked up, by the thing it looks like. She holds it up. */ holds?: string | null; /** How far she's got, from 0 to 1, if she's on her way up to the street. */ climbs?: number | null; train: TrainHere | null; /** The next one due, to get it painted before it's seen. */ soon?: TrainId | null; /** The same at the bottom edge, where there's a track there too. */ below?: Pick<Extras, 'train' | 'soon'>; /** Which ends of the platform are ways out, because nothing's due that way. */ exits: { down: boolean; up: boolean }; /** Where she goes up to the street, if there's a bus from here. */ stairs?: Use | null; /** Behind a menu nothing moves, so the picture mustn't be caught mid-shake. */ still?: boolean; /** What a station is called, by its id. */ name: (station: string) => string; /** The real trains she meets on a quiet ride. Only ones that are really out there. */ meets?: readonly Meeting[]; stick: { x: number; y: number; pushX: number; pushY: number } | null }
 
 const PERSON = 'track-walker';
+/** How high growth goes that's been sent up over everything. */
+const FLIES = 46;
 /** Shots leave the tip of the tool and sink to the height of the growth, over this many pixels. */
 const FLIGHT = { to: 5, over: 26 };
 /** Seconds it takes a place in the dark to turn into the same place with its lights on. */
@@ -636,6 +639,7 @@ export class Scene {
 		const jitter = this.calm || e.asleep || froze || held ? 0 : e.stun > 0 ? Math.random() * 2 - 1 : poised ? Math.random() - 0.5 : 0, hop = this.calm || froze || held || !/move|loot/.test(name) ? 0 : Math.abs(Math.sin(e.phase * 9)) * note(sheet.notes, 'hop', 0), top = y - Math.max(usual.height, s.image.height);
 		if (edge) return this.#put(s, x, y - hop + (rooted ? 2 : 0));
 		if (e.under) return sunk(g, x, y, s.image.height, palette.l!, fight.time, this.calm, () => this.#put(s, x, y + 2));
+		if (e.flung?.over) return this.#flying(e.flung.over, x, y, s);
 		const deep = this.#deep(fight, { x, y }), it = () => {
 			if (e.asleep) g.globalAlpha *= 0.6;
 			this.#put(s, x + jitter, y - hop + (rooted ? 2 : 0));
@@ -649,10 +653,38 @@ export class Scene {
 			this.#put(this.sprites.growth(worn, name, this.#growing.left(e), 'soft'), x, y);
 		};
 		if (deep) wading(g, x, y, rooted ? 6 : Math.round(s.image.height * (e.asleep ? 0.25 : 0.4)) + 3, s.image.width - 4, this.#wet(deep), palette, fight.time, this.calm, it);
-		else { this.#shadow(x, y, rooted ? size * 2.6 : usual.width - 3); it(); }
+		else { this.#shadow(x, y, rooted ? size * 2.6 : usual.width - 3); this.#rocking(e, x, y, it); }
 		g.globalAlpha = 1;
 		if (e.asleep) { const z = (fight.time + e.phase) % 2; if (z < 1.3) block(g, '#cfe0d8', x + 4 + z * 2, y - s.image.height - 2 - z * 5, 2, 1); }
-		else if (e.nest || (e.health < e.full && e.full > 6)) { const w = e.nest ? 32 : 16; block(g, '#04161b', x - w / 2 - 1, top - 6, w + 2, 4); block(g, palette.P!, x - w / 2, top - 5, Math.ceil(w * clamp(e.health / e.full, 0, 1)), 2); }
+		else if (e.nest || (e.health < e.full && e.full > 6)) { const w = e.nest ? 32 : 16; block(g, '#04161b', x - w / 2 - 1, top - 6, w + 2, 4); block(g, palette.P!, x - w / 2, top - 5, Math.ceil(w * clamp(e.health / e.full, 0, 1)), 2); this.#lost(e, x - w / 2, top - 5, w); }
+	}
+	/** Growth going over everything, with a trail behind it and its shadow on the floor below. */
+	#flying(over: Over, x: number, y: number, s: Sprite): void {
+		const g = this.#g;
+		this.#shadow(x, y, 12);
+		for (const [back, bright] of [[0.09, 0.22], [0.045, 0.45], [0, 1]] as const) {
+			if (back && this.calm) continue;
+			const at = flight(over, over.on - back);
+			g.globalAlpha = bright;
+			this.#put(s, at.x, at.y - at.high * FLIES);
+		}
+		g.globalAlpha = 1;
+	}
+	/** What that cost it, in white on its bar until it's still again. */
+	#lost(e: Growth, x: number, y: number, wide: number): void {
+		const rocks = this.#effects.rocks.get(e.id), has = clamp(e.health / e.full, 0, 1);
+		if (rocks) block(this.#g, '#ffffff', x + Math.ceil(wide * has), y, Math.round(wide * Math.min(1 - has, rocks.took) * Math.min(1, rocks.left * 3)), 2);
+	}
+	/** Draws a nest tipping one way and the other if something's just come down on it, about where it's rooted. */
+	#rocking(e: Growth, x: number, y: number, it: () => void): void {
+		const rocks = this.#effects.rocks.get(e.id), g = this.#g;
+		if (!rocks || this.calm) return it();
+		g.save();
+		g.translate(Math.round(x), Math.round(y));
+		g.transform(1, 0, Math.sin(rocks.left * 26) * rocks.left * 0.75, 1 - rocks.left * 0.18, 0, 0);
+		g.translate(-Math.round(x), -Math.round(y));
+		it();
+		g.restore();
 	}
 	/** Growth that has just died, fading at the end. */
 	#remains(d: Dying): void {

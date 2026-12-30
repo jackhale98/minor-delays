@@ -71,10 +71,13 @@ export interface Growth {
 	/** A nest with water over it. Nothing gets at it, and it does nothing. */
 	under?: boolean;
 	/** Something's sent it flying: what it does to itself when it lands, and to anything rooted it lands on. */
-	flung?: { damage: number; harm: number };
+	flung?: { damage: number; harm: number; over?: Over };
 	/** Going around whatever held it up: which thing it's at the edge of now, which way around, how close it has to get before that counts as past it, and for how long so far. `over` is climbing over it instead, because there was no way around. */
 	round?: { thing: number; way: 1 | -1; within: number; spent: number; over: boolean };
 }
+
+/** Growth going up over everything: where from and to, how long it's been in the air, how long it takes, and how close to where it lands it hurts her, if it does. */
+export interface Over { from: { x: number; y: number }; to: { x: number; y: number }; on: number; takes: number; lands?: number; by?: string }
 
 /** Growth in a room she's left, for when she's back. */
 export interface Resting { kind: string; x: number; y: number; health: number; full: number; asleep: boolean; nest: boolean; twist?: string; /** Which of the others it was behind, by its place in the list. */ after?: number }
@@ -148,7 +151,9 @@ export interface Spit { x: number; y: number; vx: number; vy: number; left: numb
 
 /** What just happened, for drawing, sound and shaking the phone. The rules never read it. */
 export type Happened =
-	| { type: 'hit' | 'die' | 'spawn' | 'wake' | 'slam' | 'leave'; id: number; kind: string; x: number; y: number }
+	| { type: 'hit' | 'die' | 'spawn' | 'wake' | 'leave'; id: number; kind: string; x: number; y: number }
+	/** `on` is the nest it came down on, if it did, and `took` is how much of all its health that cost it. */
+	| { type: 'slam'; id: number; kind: string; x: number; y: number; on?: number; took?: number }
 	| { type: 'block'; id: number; kind: string; x: number; y: number; fromX: number; fromY: number }
 	| { type: 'arc' | 'take' | 'plug' | 'cut'; x: number; y: number; toX: number; toY: number }
 	/** The ground shakes, and then the way she came is gone and there's another. */
