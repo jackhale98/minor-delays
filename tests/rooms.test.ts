@@ -412,7 +412,7 @@ describe('getting around what\'s solid', () => {
 	});
 	test('she can hit whatever is behind something solid', () => {
 		// Shots break anything that stops them, so there's nowhere to sit that no weapon reaches.
-		const placed = Object.values(fightContent.rooms).flatMap((r) => r.things), walls = new Set(placed.flatMap((t) => (t.box ? [t.thing] : [])));
+		const placed = Object.values(fightContent.rooms).flatMap((r) => r.things), walls = new Set([...placed.flatMap((t) => (t.box ? [t.thing] : [])), ...Object.values(fightContent.beyond).flatMap((b) => (b.box ? [b.door] : []))]);
 		// A wall can't be broken, and nothing gets into one to sit there.
 		for (const id of walls) expect(placed.filter((t) => t.thing === id && !t.box), id).toEqual([]);
 		for (const [id, t] of Object.entries(fightContent.things)) if (t.stops?.includes('shots') && !walls.has(id)) expect([id, !!t.health && t.hurtBy?.includes('strike')]).toEqual([id, true]);

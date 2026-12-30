@@ -3,7 +3,7 @@ import { art } from '../art/index.ts';
 import { lives } from '../art/places.ts';
 import { mapOf, numbersOf, published, rails, type World } from '../content/index.ts';
 import { boardFor } from '../content/switchboard.ts';
-import type { Line, StationFacts, Try } from '../content/types.ts';
+import type { Line, StationFacts, Try, Visit } from '../content/types.ts';
 import { Scene, type TrainHere } from '../drawing/scene.ts';
 import { CLIMB } from '../drawing/stairs.ts';
 import type { TrainId } from '../drawing/trains.ts';
@@ -14,9 +14,10 @@ import { fromWater } from '../rules/surroundings.ts';
 import { across, atGap } from '../rules/cars.ts';
 import { atPlatform, dashes, leaving, safe, STEP, overrun } from '../rules/fight.ts';
 import { gift } from '../rules/hits.ts';
-import { leadsOn, openPassage, passagesOf, roomFor } from '../rules/home.ts';
+import { leadsOn, openPassage, passagesOf, roomFor, unlockable } from '../rules/home.ts';
 import { report } from '../rules/report.ts';
 import { doorways, stuck } from '../rules/parts/doors.ts';
+import { seenTo } from '../rules/parts/locks.ts';
 import { Shift, type Step } from '../rules/shift.ts';
 import type { Clack, Pick as Extra } from '../rules/switchboard.ts';
 import { byZone, cargo, fixing, type Found, kept, leftIn, pocket, type Purse } from '../rules/finds.ts';
@@ -42,7 +43,7 @@ import { anew, canKeep, deviceStore, forgets, keep, load, type Save, TRY } from 
 import { type Sound, Sounds } from './sound.ts';
 import { soonest, Switches, type Wait } from './switches.ts';
 import { Speaker } from './speaker.ts';
-import { kindsIn, type Picks, intoDark, rough, shellsFor, toEnd, Trial, twistsIn, withBosses } from './trial.ts';
+import { kindsIn, type Picks, intoDark, rough, shellsFor, toEnd, toTool, Trial, twistsIn, withBosses } from './trial.ts';
 import { addressOf, asked, fits, type Look, Looking, roomsIn, stationsFor } from './look.ts';
 import { Version } from './version.ts';
 import { WallMap } from './wall-map.svelte.ts';
@@ -50,7 +51,7 @@ import type { OnMap } from '../map/paint.ts';
 
 export type Screen = 'notice' | 'map' | 'weapons' | 'machine' | 'camp' | 'read' | 'books' | 'lit' | 'skip' | 'play' | 'got' | 'paused' | 'choose' | 'fork' | 'walk' | 'end' | 'version' | 'trial' | 'rooms' | 'switchboard' | 'bus' | 'anew';
 /** What the button by something on a lit platform says. */
-const USES = { map: 'Map', weapons: 'Workbench', machine: 'Fare machine', lights: 'Lights off', camp: 'Camp', read: 'Read', books: 'Books', take: 'Take home', tool: 'Pick up', down: 'Go down', up: 'Go up', open: 'Open', build: 'Build', fix: 'Clear it', bus: 'Go upstairs' } as const;
+const USES = { map: 'Map', weapons: 'Workbench', machine: 'Fare machine', lights: 'Lights off', camp: 'Camp', read: 'Read', books: 'Books', take: 'Take home', tool: 'Pick up', down: 'Go down', up: 'Go up', open: 'Open', build: 'Build', fix: 'Clear it', bus: 'Go upstairs', lock: 'Lock it', unbar: 'Take the bar off' } as const;
 /** Whether the address has ?test on it. */
 export const testing = (): boolean => typeof location !== 'undefined' && new URLSearchParams(location.search).has('test');
 export interface BoardLine { trip: string; to: string; when: string; load: string; /** What it's carrying. */ cargo: string; /** The number on the front, once it's in, if she's looked after it at the switchboard. */ number?: string; here: boolean; /** Which way it leaves on the screen, and on the strip. If it's to the right, it's at the bottom edge, and otherwise at the top. */ right: boolean; /** Whether it's going toward home. */ homeward: boolean }
@@ -120,9 +121,13 @@ const HINTS = {
 	fire: 'Get in the water.',
 	turn: 'Shut the empty one. It\'s free, and they turn back.',
 	rider: 'Each cut takes one off the train.',
-	screen: 'Dash into the screens.'
+	screen: 'Dash into the screens.',
+	lock: 'Stand by a door to lock it.',
+	gate: 'Your key opens the gate.'
 } as const;
 type Hint = keyof typeof HINTS;
+/** How near the gate she can see for herself what the key's for. */
+const BY_GATE = 110;
 /** What's left to do at home once the nests are gone. */
 const GET = 'Get the lights';
 
@@ -635,12 +640,22 @@ export class Game extends Made {
 		shift.board({ trip, service: trip, direction: way, to, load: 'busy', loads: Array<string>(6).fill('busy'), cars: Array.from({ length: 6 }, (_, i) => `${car + i}`) }, this.#hops(way, this.#now, to));
 		this.#go();
 	}
+	/** For testing: one of the places to try, with the tools from the stations on the way there. */
+	readonly visits = (this.world.visits ?? []).filter(({ at }) => this.#stations.includes(at));
+	drop({ at, as }: Visit): void {
+		const all = this.#stations, far = (id: string) => Math.abs(all.indexOf(id) - all.indexOf(this.home)), tools = this.gifts.filter((id) => far(this.content.tools[id]!.from!) < far(at));
+		this.visit(at, tools, false, 0, as === 'dark');
+		if (as === 'tool') { toTool(this.#shift!, this.#ridden(at)); this.#entered(); this.#camp(); }
+	}
+	/** The gate at home she has the key to, if she's never opened one: where it is. */
+	get #fits(): { x: number; y: number } | undefined { const { run } = this.#shift!, { rooms } = this.content; return this.save.seen.includes('gate') || !run.fight ? undefined : unlockable({ content: this.content, run, fight: run.fight }).flatMap((id) => Object.values(rooms[id]!.leads!)).find((l) => l.room === run.fight!.room); }
 	/** Opens a passage from home for good. */
 	unlock(passage: string): void {
 		const { run } = this.#shift!;
 		if (!openPassage({ content: this.content, run, fight: run.fight! }, passage)) return;
 		this.save.opened = [...run.opened];
 		this.#sounds.play('open');
+		if (!this.save.seen.includes('gate')) this.#learned('gate');
 		this.#keep();
 	}
 	/** For testing: home, with a passage from it open and what's through it still to be won. */
@@ -782,7 +797,7 @@ export class Game extends Made {
 		if (!this.safe) this.#entered();
 		this.#settleIn();
 		this.#sameWait();
-		this.#teach(this.kind === 'owl' && this.safe ? 'tunnel' : 'move');
+		this.#teach(this.#fits ? 'gate' : this.kind === 'owl' && this.safe ? 'tunnel' : 'move');
 		this.screen = 'play';
 		this.#listen();
 	}
@@ -878,7 +893,9 @@ export class Game extends Made {
 			if (h.type === 'stops') { this.#music.makeRoom(STANDS); if (this.message.startsWith('Brakes')) this.message = ''; }
 			// She's learned it only if she'd been told, not from being thrown the first time.
 			if ((h.type === 'brake' || h.type === 'nears') && this.#shown === 'brake') this.#learned('brake');
-			if (h.type === 'fed' && !this.#shown) this.#teach('screen');
+			if (h.type === 'fed' && !this.#shown && fight.things.some((t) => this.content.things[t.kind]!.feeds)) this.#teach('screen');
+			if (h.type === 'turned' && fight.rush) this.#teach('lock');
+			if (h.type === 'locks' && this.#shown === 'lock') this.#learned('lock');
 			if (h.type === 'flash' && this.#shown === 'screen' && fight.player.dashing > 0) this.#learned('screen');
 			if (h.type === 'burn' && this.#shown === 'fire' && fromWater({ content: this.content, fight }, fight.player) <= 0) this.#learned('fire');
 			if (h.type === 'hit' && this.#shown === 'stop' && this.#upFor > 1.5 && moved && fight.player.still > 0) this.#learned('stop');
@@ -896,6 +913,8 @@ export class Game extends Made {
 		if (!fire && this.#shown === 'fire') this.#forget(); else if (dry && this.#shown !== 'fire') this.#teach('fire');
 		// Once she's in the water it's out of her way, and it's back if she steps out too soon.
 		if (this.#shown === 'fire') this.hint = dry ? HINTS.fire : '';
+		// On a small screen it would be on top of the padlock.
+		if (this.#shown === 'gate') { const at = this.#fits; this.hint = at && Math.hypot(at.x - fight.player.x, at.y - fight.player.y) > BY_GATE ? HINTS.gate : ''; }
 		if (shift.passing) this.#pass();
 		if (run.phase === 'fight' && fight === before) this.#tellHer();
 		if (run.phase === 'fight') { if (fight !== before) { this.#entered(before.over === 'steady'); if (before.over === 'lit') { this.#camp(); this.#relit = this.#beyond; this.#rest = -Infinity; this.#sinks = SINKS; } } else if (this.#sinks > 0 && (this.#sinks -= STEP) <= 0) this.#cleared(); }
@@ -1027,7 +1046,7 @@ export class Game extends Made {
 			// The way up comes first, but not while there's a train to get on. Once she knows it she's told nothing, because the tunnel isn't the way on.
 			const bused = !!this.buses.length && !this.save.seen.includes('stairs');
 			if (!bused && this.#shown === 'stairs') this.#forget();
-			if (bused) { if (!here.length) this.#teach('stairs'); } else if (!this.buses.length && (long(0) || long(1))) this.#teach('tunnel'); else if (this.#shown === 'tunnel') this.#forget();
+			if (this.#fits) this.#teach('gate'); else if (bused) { if (!here.length) this.#teach('stairs'); } else if (!this.buses.length && (long(0) || long(1))) this.#teach('tunnel'); else if (this.#shown === 'tunnel') this.#forget();
 			// With one in, the one right behind it is on the sign too. It's held outside until the platform's clear.
 			const stands = this.#sides.some((s) => s.trains.row), behind = this.#sides.find((s) => s.trains.row && s.trains.waiting.length)?.trains.waiting[0] ?? rows.find((r) => r.at - now < BEHIND);
 			const list = this.closed ? [] : stands ? [...here, ...(behind ? [behind] : [])] : [...here, ...rows].slice(0, 3);
@@ -1070,7 +1089,7 @@ export class Game extends Made {
 	/** Beyond a station, for the sign by the way up: the next few trains. Returns whether one is going over this moment. */
 	#under(): boolean {
 		if (Math.abs(this.#platformNow - this.#rowsAt) > 1000) this.#catchUp();
-		const now = this.#platformNow, { run } = this.#shift!, up = this.content.rooms[run.fight!.room]!.uses?.find((u) => u.does === 'up'), sign = !!up && Math.abs(run.fight!.player.x - up.x) < 90;
+		const now = this.#platformNow, { run } = this.#shift!, up = this.content.rooms[run.fight!.room]!.uses?.find((u) => u.does === 'up'), sign = !!up && Math.abs(run.fight!.player.x - up.x) < 90 && !run.fight!.rush;
 		if (Math.abs(now - this.#rowsAt) <= 1000 && sign === this.#reading) return false;
 		this.#reading = sign;
 		const last = this.#overhead, all = this.#due(now), kind = this.#railway.kind(this.#timed(now), now), line = this.#line(now);
@@ -1430,6 +1449,8 @@ export class Game extends Made {
 		}
 		if (does === 'bus') { this.#reroute(); return this.buses.length ? this.#stop('bus') : undefined; }
 		if (does === 'fix') { this.#shift!.fix(); this.#sounds.play('choose'); return this.#entered(); }
+		if (does === 'lock') { this.#shift!.lock(); return this.#look(); }
+		if (does === 'unbar') { this.#shift!.unbar(); return this.#look(); }
 		if (does === 'open') { if (passage) this.unlock(passage); else { this.#shift!.open(); this.#camp(); } return this.#look(); }
 		if (does === 'down' || does === 'up') { this.#climbed = does === 'up' && !this.#relit; this.#relit = false; this.#overhead = null; this.#rowsAt = 0; if (does === 'down') this.#shift!.goDown(); else this.#shift!.goUp(); this.#sounds.play('choose'); return this.#entered(); }
 		if (does === 'take') {
@@ -1455,7 +1476,7 @@ export class Game extends Made {
 		const spare = gift({ run, content: this.content }, 'dashes'), now = dashes({ run, fight: f, content: this.content }), waits = { dash: part(p.dashWait - spare, 1), special: part(p.specialWait, special), bait: part(p.baitWait, 13) };
 		if (waits.dash !== this.waits.dash || waits.special !== this.waits.special || waits.bait !== this.waits.bait) this.waits = waits;
 		if (now !== this.dashes.now || spare + 1 !== this.dashes.most) this.dashes = { now, most: spare + 1 };
-		const big = f.over !== 'cleared' && f.boss?.gone === undefined && seen(f) ? this.content.enemies[f.boss!.kind]! : null, gone = big ? vigor(f) : f.kind === 'car' || f.kind === 'bus' ? 1 - f.left / f.length : f.kind === 'tunnel' ? (run.direction ? p.x : f.width - p.x) / f.width : f.nests ? 1 - f.growth.filter((e) => e.nest).length / f.nests : 0;
+		const big = f.over !== 'cleared' && f.boss?.gone === undefined && seen(f) ? this.content.enemies[f.boss!.kind]! : null, gone = big ? vigor(f) : f.kind === 'car' || f.kind === 'bus' ? 1 - f.left / f.length : f.kind === 'tunnel' ? (run.direction ? p.x : f.width - p.x) / f.width : f.nests ? 1 - f.growth.filter((e) => e.nest).length / f.nests : seenTo(f);
 		this.progress = Math.round(Math.min(1, Math.max(0, gone)) * 200) / 200;
 		this.boss = !!big;
 		this.atWindows = !!f.boss?.within;
@@ -1468,7 +1489,8 @@ export class Game extends Made {
 		// She's at the way in, and it's no use to her yet.
 		if (f.kind === 'station' && f.growth.length && !this.message && this.content.rooms[f.room]!.uses?.some((u) => u.does === 'down' && Math.hypot(u.x - p.x, u.y - p.y) <= u.reach / 2)) this.#say('Clear the platform', 1);
 		if (f.kind === 'station' && f.nests && !f.back && !overrun(f)) { if (!f.over) this.title = GET; else if (this.title === GET) this.title = ''; }
-		if ((f.kind === 'beyond' || f.boss) && !f.nests && this.title !== (big?.name ?? '')) this.title = big?.name ?? '';
+		const over = big?.name ?? (f.rush && !f.over ? 'At the doors' : '');
+		if ((f.kind === 'beyond' || f.boss) && !f.nests && this.title !== over) this.title = over;
 	}
 
 	/** Puts a menu up over the fight. */
@@ -1698,7 +1720,7 @@ export class Game extends Made {
 		this.save.purse = pocket(this.content, $state.snapshot(this.save.purse), left);
 		this.#keep();
 		if (this.save.reports) this.#reports?.add(report(run, numbersOf(this.world)));
-		this.ended = { home: run.end === 'home', left: this.#gone(run), dark: !run.lit.includes(this.home) ? this.homeName : run.homes.includes(run.at.station) && !run.won.includes(roomFor(this.content, run.at.line)) && run.fight!.kind === 'station' ? `The ${this.line.name}` : '', trains: run.kind !== 'owl' || !!run.train, stops: run.stops, killed: run.killed, cleared: run.cleared.map((id) => this.#name(id)), kept: [...this.#haul(left), ...this.#things(home)], lost: left.length < run.found.length || run.carrying.length > this.#shift!.brought.length };
+		this.ended = { home: run.end === 'home', left: this.#gone(run), dark: !run.lit.includes(this.home) ? this.homeName : run.homes.includes(run.at.station) && !run.won.includes(roomFor(this.content, run.at.line)) && run.fight!.kind === 'station' ? `The ${this.line.name}` : '', trains: run.kind !== 'owl' || !!run.train, stops: run.stops, killed: run.killed, cleared: run.cleared.map((id) => this.#name(id)), kept: [...(run.got ?? []).map((id) => `the ${this.content.tools[id]!.name.toLowerCase()}`), ...this.#haul(left), ...this.#things(home)], lost: left.length < run.found.length || run.carrying.length > this.#shift!.brought.length };
 		this.#stop('end');
 		// In time for when she's back on the platform.
 		this.#lookForNew();

@@ -41,12 +41,14 @@ export const passagesOf = ({ rooms }: Content, room: string): string[] => Object
 /** The rooms on the far side of a passage. */
 export const leadsOn = ({ rooms }: Content, passage: string, from: string): string[] => Object.values(rooms[passage]!.leads ?? {}).flatMap((l) => (l.room === from ? [] : [l.room]));
 
-/** The gate she's at, if it's shut and she has what opens it. */
-export function gate({ content: { rooms }, run, fight: { kind, room, player: p } }: Sim): Use | null {
-	if (kind !== 'home') return null;
-	for (const id of passagesOf({ rooms }, room)) {
-		const { needs, leads } = rooms[id]!, { x, y } = Object.values(leads!).find((l) => l.room === room)!;
-		if (needs?.every((tool) => run.tools.includes(tool)) && !run.opened.includes(id) && Math.hypot(x - p.x, y - p.y) < GATE) return { does: 'open', x, y, reach: GATE, passage: id };
+/** The gates in this room at home that are shut, and that she has what opens. */
+export const unlockable = ({ content: { rooms }, run, fight: { kind, room } }: Sim): string[] => (kind === 'home' ? passagesOf({ rooms }, room).filter((id) => !run.opened.includes(id) && rooms[id]!.needs?.every((tool) => run.tools.includes(tool))) : []);
+/** The one she's at. */
+export function gate(s: Sim): Use | null {
+	const { room, player: p } = s.fight;
+	for (const id of unlockable(s)) {
+		const { x, y } = Object.values(s.content.rooms[id]!.leads!).find((l) => l.room === room)!;
+		if (Math.hypot(x - p.x, y - p.y) < GATE) return { does: 'open', x, y, reach: GATE, passage: id };
 	}
 	return null;
 }

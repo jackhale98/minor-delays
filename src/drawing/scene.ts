@@ -9,9 +9,9 @@ import { beaten, turned } from '../rules/beyond.ts';
 import { bossIn, isBoss } from '../rules/boss.ts';
 import { pieces, plans } from '../rules/builds.ts';
 import { atPlatform, safe, STEP } from '../rules/fight.ts';
-import { roomFor } from '../rules/home.ts';
+import { roomFor, unlockable } from '../rules/home.ts';
 import { clamp, frozen, gift, SETTLES } from '../rules/hits.ts';
-import { unseen } from '../rules/surroundings.ts';
+import { RATTLE, unseen } from '../rules/surroundings.ts';
 import type { Fight, Growth, Run, Shot, ThingHere } from '../rules/state.ts';
 import { stuck } from '../rules/parts/doors.ts';
 import { ahead, trackOf } from '../rules/track.ts';
@@ -25,7 +25,7 @@ import { DIM, lamps } from './flicker.ts';
 import { Follower, resting } from './follower.ts';
 import { type Dying, gone, Growing } from './growing.ts';
 import { Monsters } from './monsters.ts';
-import { block, line, oval, ring } from './paint.ts';
+import { block, line, oval, ring, stamp } from './paint.ts';
 import { keeper, Parts } from './parts.ts';
 import { type Memory, flashes, frameOf, pose, type Pose, remember, selling, STEPS, STRIDE, watch } from './pose.ts';
 import { type Dress, outside, type Painted, paintRoom, Passing, UNDER, type Where } from './rooms.ts';
@@ -290,6 +290,7 @@ export class Scene {
 		this.#standing(run, fight);
 		this.#fills(fight, 'air');
 		this.#air(run, fight);
+		this.#padlock(fight);
 		this.#dark(run, fight, extras, cx, cy);
 		if (this.#boss instanceof Aboard) this.#boss.glowing(fight);
 		this.#glowing(fight);
@@ -305,6 +306,13 @@ export class Scene {
 		if (this.#climbs !== null) { g.globalAlpha = clamp((this.#climbs - 1) / CLIMB.dark * CLIMB.lasts + 1, 0, 1); block(g, '#04161b', 0, 0, columns, rows); g.globalAlpha = 1; }
 	}
 
+	/** The padlock, on a nest or a train's doors. A room's own doors have theirs drawn with them. It rattles when it's about to come off. */
+	#padlock(fight: Fight): void {
+		const { key } = fight, tool = key && key.on !== 'way' ? Object.values(this.content.tools).find((t) => t.gives.locks)?.thing : undefined;
+		if (!key || !tool) return;
+		const nest = key.on === 'cabinet' ? fight.growth.find((e) => e.id === key.id) : undefined, at = key.on === 'cabinet' ? nest && this.#growing.place(nest) : { x: (key as { x: number }).x, y: fight.top - 8 }, frame = this.art.things[tool]!.frames.lock;
+		if (at && frame) stamp(this.#g, this.art.palette, frame, at.x + (key.on === 'cabinet' && key.left < 2 && !this.calm && Math.floor(fight.time * 12) % 2 ? 1 : 0), at.y - 4);
+	}
 	/** Growth that's out on the street. The ones that are only waiting are the smallest there are around here. */
 	#outThere(fight: Fight, kind: string, x: number, y: number, age: number): void {
 		const waits = Object.entries(this.content.enemies).find(([, e]) => e.behavior.do === 'chase' && !e.rooted && !e.hidden)?.[0], who = kind || waits;
@@ -569,7 +577,7 @@ export class Scene {
 			this.#put(s, t.x, t.y);
 			return this.#behind(run, fight, t, s, note(this.art.tools.case!.notes, 'hides', 0));
 		}
-		const g = this.#g, { health } = this.content.things[t.kind] ?? {}, drawing = this.#dressed?.layout.looks?.[t.kind] ?? (this.#where!.open ? this.art.things[t.kind]!.notes.open?.[0]?.toString() : undefined) ?? t.kind, how = frameOf(t.health, health, this.#unread && !this.calm && !!this.art.things[drawing]!.frames.glint, fight.time), worn = selling(this.art.things[drawing]!.frames, this.#sold, this.#enough) ?? (how !== 'whole' ? how : this.#quiet(fight) && this.art.things[drawing]!.frames.grown ? 'grown' : this.#way(drawing, t)), still = (id: string, look?: 'dim') => this.sprites.still('things', id, worn, false, look, this.#sky), s = still(drawing);
+		const g = this.#g, { health } = this.content.things[t.kind] ?? {}, drawing = this.#dressed?.layout.looks?.[t.kind] ?? (this.#where!.open ? this.art.things[t.kind]!.notes.open?.[0]?.toString() : undefined) ?? t.kind, how = frameOf(t.health, health, (this.art.things[drawing]!.notes.fits ? unlockable({ content: this.content, run, fight }).length > 0 : this.#unread) && !this.calm && !!this.art.things[drawing]!.frames.glint, fight.time), worn = selling(this.art.things[drawing]!.frames, this.#sold, this.#enough) ?? (how !== 'whole' ? how : this.#quiet(fight) && this.art.things[drawing]!.frames.grown ? 'grown' : this.#way(drawing, t)), still = (id: string, look?: 'dim') => this.sprites.still('things', id, worn, false, look, this.#sky), s = still(drawing);
 		// Growth is never in the dark, and what stands in the water has it round its foot.
 		if (this.content.things[t.kind]?.grows) { const deep = this.#deep(fight, t), it = () => this.#put(s, t.x, t.y); return deep ? wading(g, t.x, t.y, 5, s.image.width - 6, this.#wet(deep), this.art.palette, fight.time, this.calm, it) : it(); }
 		if (!this.art.things[drawing]!.notes.rise && !this.art.things[drawing]!.notes.climbs) this.#shadow(t.x, t.y + note(this.art.things[drawing]!.notes, 'shadow', 1), t.size * 2 + 4);
@@ -577,8 +585,9 @@ export class Scene {
 		const bright = !this.#dressed || this.#dressed.bright || !!this.#dressed.layout.light?.bright || !!this.art.things[drawing]!.notes.bright || this.#under(this.#room!.lamps, t);
 		// Some things aren't the same afterwards: the switch is up, and nothing is holding the gate.
 		const then = this.#lit > 0 ? this.#dressed?.layout.lit?.[t.kind] : undefined, after = then ? still(then) : s;
-		if (!then || this.#lit < 1) this.#put(bright ? s : still(drawing, 'dim'), t.x, t.y);
-		if (this.#lit > 0 && (then || (!bright && (!this.#room!.then || this.#under(this.#room!.then, t))))) { g.globalAlpha = this.#lit; this.#put(after, t.x, t.y); g.globalAlpha = 1; }
+		const shook = !this.calm && t.rattles !== undefined && t.rattles > RATTLE.every - RATTLE.lasts ? (Math.floor(fight.time * 22) % 2 ? 1 : -1) : 0;
+		if (!then || this.#lit < 1) this.#put(bright ? s : still(drawing, 'dim'), t.x + shook, t.y);
+		if (this.#lit > 0 && (then || (!bright && (!this.#room!.then || this.#under(this.#room!.then, t))))) { g.globalAlpha = this.#lit; this.#put(after, t.x + shook, t.y); g.globalAlpha = 1; }
 		if (this.art.things[drawing]!.notes.climbs) this.#upstairs(run, fight, t, drawing);
 		const { lamps } = this.art.things[drawing]!.notes;
 		if (lamps) this.#board(run, lamps.map(Number), Math.round(t.x) + s.x, Math.round(t.y) + s.y);

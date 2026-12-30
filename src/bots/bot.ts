@@ -1,3 +1,5 @@
+import { carries } from '../rules/key.ts';
+import { byWay, locks } from '../rules/parts/locks.ts';
 import type { Growth, Input, Sim } from '../rules/state.ts';
 import { body, FLAT, walk } from '../rules/boss.ts';
 import { atPlatform, dashes, SPEED } from '../rules/fight.ts';
@@ -146,6 +148,14 @@ export class Bot {
 			// Nobody dances with the same one all night. She walks on past it.
 			if (f.time > PATIENCE || !awake.some((e) => apart(e, p) < 70)) return act;
 		}
+		// Doors that are thrown open get one of them locked before anything else, which only takes standing by it.
+		const open = f.rush && !f.key && carries({ content, run, fight: f }) ? locks(f)?.now.ways.toSorted((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0] : undefined;
+		if (open && !threat) {
+			if (byWay({ fight: f }) && close > 18) return act;
+			const to = { x: open.x + Math.sign(f.width / 2 - open.x) * 34, y: f.top + 26 }, d = apart(to, p) || 1;
+			x += (to.x - p.x) / d * 70;
+			y += (to.y - p.y) / d * 70;
+		}
 		// Standing still is what gets it to come down.
 		if (!threat && danger < 40 && f.growth.length && f.growth.every(above) && !f.coming.length) return act;
 		if (random(this.#chance) < this.skill) {
@@ -188,7 +198,7 @@ export class Bot {
 export interface Result { /** Whether it lit the station it was sent to, and whether it then got home. */ won: boolean; home: boolean; stuck: boolean; stops: number; health: number; seconds: number; hurtBy: Record<string, number> }
 
 /** Whether she's on the platform of a station whose nests are in a room off it, or still in there with the lights on. There's nothing to fight, only somewhere to go. */
-const aside = ({ run: { fight }, content }: Shift): boolean => fight!.lights === 'on' || (fight!.kind === 'station' && !fight!.nests && !fight!.over && !!content.rooms[fight!.room]!.uses?.some((u) => u.does === 'down'));
+const aside = ({ run: { fight }, content }: Shift): boolean => (fight!.lights === 'on' && !fight!.rush) || (fight!.kind === 'station' && !fight!.nests && !fight!.over && !!content.rooms[fight!.room]!.uses?.some((u) => u.does === 'down'));
 /** Plays a shift: out to one station to light it, and home again if `back` is set. If it's lit already, that's only a ride there and back. `service` is the train out, which decides what there is to find on it. */
 export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load = 'busy', onFoot = false, back = false, pick: (offers: string[]) => string = ([first]) => first!, service?: string): Result {
 	const { run } = shift, explorer = new Explorer(bot);
