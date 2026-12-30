@@ -1,6 +1,6 @@
 # Minor Delays
 
-A pixel-art roguelite on real MBTA trains. Read [docs/PLAN.md](docs/PLAN.md) before designing or building anything, and [docs/DECISIONS.md](docs/DECISIONS.md) before suggesting a change of direction.
+A pixel-art roguelite on real MBTA trains. Read [docs/PLAN.md](docs/PLAN.md) before designing or building anything, and [docs/DECISIONS.md](docs/DECISIONS.md) before suggesting a change of direction. [docs/WORK.md](docs/WORK.md) has what's being built now, what's next, and how a section gets made.
 
 ## Where things are
 
@@ -27,7 +27,7 @@ A pixel-art roguelite on real MBTA trains. Read [docs/PLAN.md](docs/PLAN.md) bef
 - `server/`: the only part of the site that isn't a file. It takes trip reports from the game and keeps them in a Cloudflare database. A new field in `src/rules/report.ts` also goes in its `FIELDS`, or the server turns the report away.
 - `public/`: font licenses, copied to the site as they are.
 - `tests/`: run on recorded feed data in `tests/recorded/`.
-- `docs/`: the plan, the decision log and the rules for writing. `PARTS.md` is the work going on now to build places from shared parts. Read it before making a station, a hazard or a room.
+- `docs/`: the plan, the decision log, the work under way and the rules for writing. `PARTS.md` is the work going on now to build places from shared parts. Read it before making a station, a hazard or a room.
 
 The first three stages of the plan are being built side by side. [Where it is now](docs/PLAN.md#where-it-is-now) lists what can be played, what's made and waiting, and what's next. Change it in the pull request that makes it out of date.
 
@@ -66,11 +66,11 @@ Pushing to `main` publishes the site: Cloudflare builds it with `scripts/site.mj
 
 ## Working here
 
-- One small task per branch, with a pull request. Say what you checked and what you didn't.
+- Work is done a section at a time, and [docs/WORK.md](docs/WORK.md) has the steps and what's worth stopping to ask the owner. One station or feature to a pull request. Say what you checked, what you didn't, and what you decided.
 - Build each piece for the finished game: several lines, a boss for each, eight tools, many more weapons. A stand-in uses the same files and the same code as the real thing. Never assume one line, one station or home's line.
 - Whoever made something doesn't sign it off. Use a separate reviewer for fights, saves, train times and new art. Small changes, such as wording, spacing and one-line fixes, only need testing.
-- Start every brief and review with what the player should see and feel, and play it before reading the code. Show the owner a rough picture of a new station before building it. A review blocks only on what a player would notice, a stuck trip or a lost save.
-- Whether it's fun and whether the art is good are the owner's calls. Bring them something to play or look at.
+- Start every brief and review with what the player should see and feel, and play it before reading the code. A review blocks only on what a player would notice, a stuck trip or a lost save.
+- Whether it's fun and whether the art is good are the owner's calls. Bring them a finished section to play, and do what they ask for before anything new.
 - Check any screen you touch at phone sizes with the browser's bars showing: 667 x 290 and 568 x 260 sideways, and as an iPhone Home Screen app, 852 x 393 with 59 kept clear at each side. Held upright, the game asks you to turn your phone, and the front page works as it is. Look for text that overlaps, wraps badly or leaves its box.
 - The front page runs on the game's rules and drawings. Change either, and open the front page as well as the game.
 - This repository is public. Never commit keys, email addresses or anything personal.
