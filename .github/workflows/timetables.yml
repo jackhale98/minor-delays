@@ -1,5 +1,5 @@
 # Phones fetch their line's timetable once a week, and it has two weeks in it. Cloudflare gets a new one from the MBTA whenever it builds
-# main, so this has it build early on Monday in Boston, in case nothing else has.
+# main, and it builds main whenever something's pushed there. So early on Monday in Boston this pushes a commit with nothing in it.
 name: Monday's timetables
 
 on:
@@ -7,18 +7,19 @@ on:
     - cron: '23 8 * * 1'
   workflow_dispatch:
 
-permissions: {}
+permissions:
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Ask Cloudflare to build main
-        env:
-          BUILD_LINK: ${{ secrets.CLOUDFLARE_BUILD_LINK }}
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Give Cloudflare something to build
         run: |
-          if [ -z "$BUILD_LINK" ]; then
-            echo "::error::There's no CLOUDFLARE_BUILD_LINK. Make a deploy hook for main in Cloudflare, under the minor-delays Worker's build settings, and save it here as a secret."
-            exit 1
-          fi
-          curl --fail --silent --show-error --output /dev/null --retry 4 --request POST "$BUILD_LINK"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit --allow-empty --message 'Get this week’s timetables'
+          git push origin HEAD:main

@@ -4,6 +4,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 29, 2026 | A GitHub action refreshes the timetables every Monday by pushing an empty commit to `main`. The link from Cloudflare, and the secret for it, are gone | The owner asked why GitHub couldn't do it by itself. It can, and there's nothing to set up or keep safe |
 | Dec 29, 2026 | You can start a new game from the pause menu. It asks first, because there's only one save. The sound and the reports stay the way you had them | The owner found there was no way to without clearing the browser |
 | Dec 29, 2026 | The bosses' music is Mox Movebimur: Motor's funk with a choir singing the T's announcements in Latin. One of them says "minor delays" | The owner asked for funk crossed with epic boss music and a Latin choir, heard two and picked this one |
 | Dec 29, 2026 | Weapons after the coil are found on the lines, and fare cards pay for what makes them better. Ten are planned: a fire hose, track detonators, a track hammer, a bowling ball, a tunnel fan, a trolley pole, a guitar, a golf club, a foghorn and an anchor | The owner asked what each line unlocks and said yes to these. The tools were planned, but most of the weapons were only places on a map |
