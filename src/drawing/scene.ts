@@ -44,6 +44,7 @@ import { Tanks } from './tanks.ts';
 import { HEAD, Street } from './street.ts';
 import { type TrainId, Trains } from './trains.ts';
 import { camera, type Clear, fit, ROOM, tilt, type View } from './view.ts';
+import { waking } from './waking.ts';
 
 /** A train at the platform: how far along it is, in game pixels from where it stops, whether its doors are open, and how far, from 0 to 1. */
 export interface TrainHere { x: number; open: boolean; doors: number; who: TrainId }
@@ -78,6 +79,8 @@ const shine = (notes: Notes, palette: Palette): [string, number] => [palette[Str
 const AMBLE = 0.3;
 /** How far to her right the boards are, when she's in place to put something up. */
 const BOARDS = 20;
+/** How hard the room shakes on the last beat before a boss is up. The ones before are softer. */
+const JUMPS = 5;
 
 /** Draws one shift. Call `step` after every step of the rules and `draw` for every frame on screen. */
 export class Scene {
@@ -100,6 +103,8 @@ export class Scene {
 	/** The ones along the bottom. */
 	#lower: Trains | null = null;
 	/** A quiet ride is seen from the seats. */
+	/** Which beat it is, while a boss gets up. */
+	#beat = 0;
 	#ride: Ride | null = null; #meets: readonly Meeting[] = [];
 	#effects: Effects;
 	#growing: Growing;
@@ -254,7 +259,13 @@ export class Scene {
 		if (this.#fades > 0) this.#fades -= STEP / FADES;
 		if (this.#stays !== null) this.#stays = this.calm ? +this.#sign : clamp(this.#stays + (this.#sign ? STEP : -STEP) / GLIDES, 0, 1);
 		this.#effects.step(STEP, p.x);
+		const waits = this.#growing.dying.filter((d) => d.into && d.age < 0);
 		this.#growing.step(fight, STEP);
+		for (const d of waits) if (d.age >= 0) this.#effects.draws(d.kind, d.x, d.y, d.into!);
+		// The whole room jumps on each beat as a boss gets up.
+		const up = waking(fight.boss), beat = up ? Math.floor(up.beats) : 0;
+		if (up && beat !== this.#beat) this.#effects.shake = Math.max(this.#effects.shake, JUMPS * up.push);
+		this.#beat = beat;
 		this.#monsters.step(fight, STEP, this.#street ? 0 : run.direction ? -1 : 1);
 		this.#street?.step(fight, STEP);
 		this.#screens.step(STEP);
@@ -815,7 +826,8 @@ export class Scene {
 
 	/** The dark, with holes in it wherever there's light. Hers is wider the more charged the lantern is. */
 	#dark(run: Run, fight: Fight, { train: upper, below, exits }: Extras, cx: number, cy: number): void {
-		const gloom = this.#boss?.gloom ?? 0, { back } = fight, dark = back ? DIM * (1 - this.#lit) : (fight.dark + (0.97 - fight.dark) * gloom) * (1 - this.#lit) * this.#dim * (1 - (this.#fire?.glow ?? 0) * 0.7), [red, green, blue] = [1, 3, 5].map((i) => parseInt((this.#room!.night ?? '#031118').slice(i, i + 2), 16));
+		// A boss getting up makes it dark in the middle of the day as well.
+		const gloom = this.#boss?.gloom ?? 0, { back } = fight, usual = fight.dark * (1 - this.#lit) * this.#dim * (1 - (this.#fire?.glow ?? 0) * 0.7), dark = back ? DIM * (1 - this.#lit) : usual + (0.97 - usual) * gloom, [red, green, blue] = [1, 3, 5].map((i) => parseInt((this.#room!.night ?? '#031118').slice(i, i + 2), 16));
 		if (dark < 0.02) return;
 		const [canvas, g] = this.#shade, { width, height } = canvas, p = fight.player;
 		g.globalCompositeOperation = 'source-over';
@@ -866,7 +878,7 @@ export class Scene {
 		this.#g.drawImage(canvas, 0, 0);
 		this.#g.setTransform(1, 0, 0, 1, -cx, -cy);
 		// Somebody's looking at her.
-		if (gloom && fight.boss && this.#boss instanceof Looming) this.#boss.eyes(fight.boss, 0, 0, 0, fight.time);
+		if (gloom && fight.boss && this.#boss instanceof Looming) this.#boss.eyes(fight.boss, 0, fight.time);
 	}
 	#glowing(fight: Fight): void {
 		const g = this.#g, { palette } = this.art, p = fight.player, lamp = (color: string, x: number, y: number, r: number) => g.drawImage(glow(color, r), Math.round(x - r), Math.round(y - r));

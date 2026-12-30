@@ -382,7 +382,7 @@ describe('a boss with a tune of its own', () => {
 		await wait(0.2);
 		const up = now().lands!;
 		expect([now().boss!.stage, up > Phone.made[0]!.currentTime]).toEqual([0, true]);
-		await until(game, () => fight().boss!.id !== null, 5);
+		await until(game, () => fight().boss!.id !== null, 8);
 		await wait(0.1);
 		expect(Math.abs(Phone.made[0]!.currentTime - up)).toBeLessThan(0.5);
 		const stages = behavior.do === 'boss' ? behavior.stages : [];
@@ -396,6 +396,29 @@ describe('a boss with a tune of its own', () => {
 		await until(game, () => now().where !== 'boss', 10);
 		expect([now().where, now().level, now().boss]).toEqual(['lit', 0, undefined]);
 		expect(heard.slice(-20).map((s) => s.where)).not.toContain('nests');
+	});
+	test('pausing while it gets up holds it where it is, and it\'s up when it\'s due after that', async () => {
+		const game = await open();
+		game.touched();
+		await wait(1);
+		game.visit(place, game.gifts, true);
+		await wait(1);
+		const fight = () => game.run!.fight!;
+		fight().growth = fight().growth.filter((e) => e.nest);
+		for (const e of fight().growth) Object.assign(e, { health: 0.1, rust: 1, rusting: 1 });
+		await until(game, () => fight().boss!.wakes !== null, 20);
+		await wait(2);
+		game.pause();
+		const left = fight().boss!.wakes!;
+		expect(left).toBeGreaterThan(2);
+		await wait(20);
+		expect([game.screen, fight().boss!.wakes, fight().boss!.id]).toEqual(['paused', left, null]);
+		game.resume();
+		await wait(0.3);
+		const due = now().lands!;
+		await until(game, () => fight().boss!.id !== null, 8);
+		await wait(0.1);
+		expect(Math.abs(Phone.made[0]!.currentTime - due)).toBeLessThan(0.5);
 	});
 	test('it\'s got ready from the first room of its place, until it\'s dead or she\'s gone down', () => {
 		const at = (run: object, ended = false) => ahead({ run: { fight: {}, opened: [], won: [], beyond: { place }, ...run }, content: fightContent, ended } as unknown as Going);

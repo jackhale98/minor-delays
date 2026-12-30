@@ -124,11 +124,12 @@ export function lands(s: Sim, boss: Boss, m: Mark, before: number): boolean {
 /** Whether a mark's done with. */
 export const spent = (m: Mark): boolean => (m.do === 'brakes' ? m.left <= -m.holds : m.do === 'swerves' ? m.left <= 0 : m.do === 'crowds' && m.x + m.long < 0);
 
-/** Everything about the train itself, for as long as it's going and until it's stopped. */
-export function runs(s: Sim, boss: Boss, dt: number): void {
+/** Everything about the train itself, for as long as it's going and until it's stopped. `up` is how far up the boss is, from 0 to 1, and it pulls away as that goes. */
+export function runs(s: Sim, boss: Boss, dt: number, up = 1): void {
 	const { fight } = s, r = boss.riding!, p = fight.player, { lanes, opens, hit: harm, thrown } = its(s, boss), t = drumOf(s), on = brakes(fight), braking = !!on && on.left <= 0, over = boss.gone !== undefined;
-	const to = over || braking ? 0 : r.to;
+	const to = over || braking ? 0 : r.to * up;
 	if (!over) r.speed = r.speed < to ? Math.min(to, r.speed + PACE.starts * dt) : Math.max(to, r.speed - PACE.brakes * dt);
+	if (!r.gone && r.speed) say(s, { type: 'starts', x: boss.x, y: boss.y });
 	r.gone += r.speed * dt;
 	// With everything stopped, it doesn't shut either.
 	if (r.open > 0 && !over && (r.open -= clock(fight, dt)) <= 0) say(s, { type: 'shuts', x: fight.width, y: boss.y });

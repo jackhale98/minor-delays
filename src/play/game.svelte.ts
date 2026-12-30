@@ -9,7 +9,7 @@ import type { Clear } from '../drawing/view.ts';
 import { CLIMB } from '../drawing/stairs.ts';
 import type { TrainId } from '../drawing/trains.ts';
 import { beyondAt } from '../rules/beyond.ts';
-import { bossOf, seen, vigor } from '../rules/boss.ts';
+import { bossOf, nameless, seen, vigor } from '../rules/boss.ts';
 import { build, pieces, ready } from '../rules/builds.ts';
 import { fromWater } from '../rules/surroundings.ts';
 import { across, atGap } from '../rules/cars.ts';
@@ -920,7 +920,8 @@ export class Game extends Made {
 			if (h.type === 'sound') this.#sounds.room(h.sound); else this.#sounds.play(h.type === 'lit' || h.type === 'steady' ? 'win' : h.type);
 			// In the yard the lamps say it, and there's a line on the deck for what's going to roll.
 			if (h.type === 'warning') { this.#music.makeRoom(BRAKES); if (!fight.boss?.riding) this.#say(`Brakes! ${run.direction ? '›››' : '‹‹‹'}`, 1.4); }
-			if (h.type === 'voice') { this.voice = h.says; this.#voiceLeft = 3; }
+			// A boss has said it by the time it has a name, so that's got somewhere to go.
+			if (h.type === 'voice') { this.voice = h.says; this.#voiceLeft = nameless(fight) || 3; }
 			if (h.type === 'nears') this.#music.makeRoom(BRAKES);
 			// It isn't going to brake now.
 			if (h.type === 'stops') { this.#music.makeRoom(STANDS); if (this.message.startsWith('Brakes')) this.message = ''; }

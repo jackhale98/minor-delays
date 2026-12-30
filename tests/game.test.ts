@@ -460,7 +460,7 @@ describe('beyond a station', () => {
 	const rouse = async (game: Game) => { const f = peek(game).fight!; Object.assign(f.player, { x: f.boss!.x, y: f.boss!.y + 30 }); await until(() => safe(game) && f.boss!.wakes !== null, 3); };
 	const safe = (game: Game) => { heal(game); peek(game).fight!.player.safe = 1; return true; };
 	const burnOut = async (game: Game) => { for (const e of peek(game).fight!.growth.filter((e) => e.nest)) Object.assign(e, { health: 0.01, rust: 1, rusting: 1 }); await until(() => safe(game) && peek(game).fight!.boss!.wakes !== null, 3); };
-	const beat = async (game: Game) => { const f = peek(game).fight!; await until(() => safe(game) && f.boss!.id !== null, 5); Object.assign(f.growth.find((e) => e.id === f.boss!.id)!, { health: 0, dead: true }); await until(() => safe(game) && f.over === 'cleared', 2); };
+	const beat = async (game: Game) => { const f = peek(game).fight!; await until(() => safe(game) && f.boss!.id !== null, 8); Object.assign(f.growth.find((e) => e.id === f.boss!.id)!, { health: 0, dead: true }); await until(() => safe(game) && f.over === 'cleared', 2); };
 	test.skipIf(waiting)('on the real page, a boss can be left asleep or left fighting, and once it\'s beaten it\'s beaten for good', async () => {
 		await real();
 		const powers = fightContent.beyond[BELOW]!.pays!.powers;

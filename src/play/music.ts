@@ -3,6 +3,7 @@ import { beaten } from '../rules/beyond.ts';
 import { body, bossOf } from '../rules/boss.ts';
 import type { FightContent } from '../rules/content.ts';
 import { atPlatform, safe } from '../rules/fight.ts';
+import { clamp } from '../rules/hits.ts';
 import type { Fight, Outcome, Run } from '../rules/state.ts';
 import { trackOf } from '../rules/track.ts';
 import type { Band } from './band.ts';
@@ -32,6 +33,8 @@ export type Moment = Omit<Scene, 'lands' | 'trains' | 'stations'> & { left?: num
 const NEAR = 18, TOO_NEAR = 8;
 /** How full the music gets with nothing to fight and with each growth that's awake. Usually there's one. Five is a bad day. */
 const CALM = 22, EACH = 16;
+/** How far she is from a boss that's asleep when she first hears more of it, how close she is when there's no more to hear, and how much that adds. */
+const HEARS = { from: 300, to: 100, adds: 18 };
 /** How much each lit station adds as she rides by it. */
 const PAST = 20;
 /** How a fight ends with the lights coming on. */
@@ -49,7 +52,7 @@ export function moment({ run, content, content: { shifts }, next, stops, doors, 
 	if (ended) return { where: 'home', level: lit(run), late };
 	if (f.boss && tuneOf(content, f.boss.kind)) {
 		const { kind, stage, wakes, id } = f.boss;
-		return { where: 'boss', level: fight, late: 1, boss: { kind, stage: id === null ? 0 : stage + 1, dead: id !== null && !body(f), waits: run.phase === 'choose' }, ...(id === null && wakes !== null && { left: wakes }) };
+		return { where: 'boss', level: fight + (wakes === null && id === null ? HEARS.adds * clamp((HEARS.from - Math.hypot(f.player.x - f.boss.x, f.player.y - f.boss.y)) / (HEARS.from - HEARS.to), 0, 1) : 0), late: 1, boss: { kind, stage: id === null ? 0 : stage + 1, dead: id !== null && !body(f), waits: run.phase === 'choose' }, ...(id === null && wakes !== null && { left: wakes }) };
 	}
 	// Once it's there it goes on as it was, for as long as she takes to choose.
 	if (f.calm) return { where: 'sit', level: PAST * Math.floor((1 - Math.max(0, f.left) / f.length) * run.going.length + 0.01), late, ...(f.over ? {} : { left: f.left, every: f.length / run.going.length, stops }) };

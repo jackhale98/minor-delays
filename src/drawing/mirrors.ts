@@ -11,6 +11,7 @@ import { blows, marks } from './boss.ts';
 import { block, type Canvas, line, oval } from './paint.ts';
 import { type Dress, picture } from './rooms.ts';
 import { glow } from './sprites.ts';
+import { BEAT, BEATS, type Waking, waking } from './waking.ts';
 
 // A boss that's behind mirrors, and the rides that feed it. A cable runs from each ride's switch to the mirrors, with bulbs along it, and there's a lamp of
 // the same color at both ends: lit, with the light running toward the mirrors, it's being fed. Stopped, they're all out, and they come back on one at a time
@@ -25,6 +26,11 @@ type Name = (typeof RIDES)[number];
 const LASTS = { swings: 0.35, dies: 1.5, falls: 0.42 };
 /** How far apart the bulbs are, how many are dark between two that are bright, and how many a second go by. */
 const BULBS = { apart: 7, gap: 4, runs: 11 };
+/**
+ * Waking, in beats: how dark the yard gets, and when there's a pair of eyes in the first of the mirrors. After that it's one more on each. The light gets all
+ * the way along the cable by the last bar, and then that ride starts. The mirrors jump this far each way on the last beat, and come this far open.
+ */
+const WAKES = { dark: 0.42, fades: 0.3, eyes: 4, fed: 8, jumps: 3, opens: 0.75 };
 /** A switch: how far behind where she stands its foot is, and how high up its lamp is. */
 const POST = { back: 6, lamp: 40 };
 /** The swing boat where it hangs: the middle of the beam it's on, how long its rods are, and how far it goes in a wind that isn't there, when it's running, and when it's about to go. */
@@ -41,6 +47,8 @@ export class Mirrors {
 	readonly #made = new Map<string, HTMLCanvasElement>();
 	/** How far the mirrors are open, how long it's been dead, how fast each ride is going, and how far round the wheel and the boat have got. */
 	#open = 0; #dead = 0; #going: Record<string, number> = {}; #round = 0; #rock = 0; #lit = 0;
+	/** How far along it is, on its way up. */
+	#wakes: Waking | null = null;
 	/** Whether she's stopped one yet, so she knows what they're for. */
 	#knows = false;
 	constructor(private g: Canvas, private palette: Palette, /** The room, which has another way out once it's beaten. */ public dress: Dress, private its: Powered, private calm: boolean, fight: Fight) {
@@ -79,12 +87,13 @@ export class Mirrors {
 
 	#rides({ boss }: Fight): Ride[] { return boss?.power && boss.wakes !== null && !this.#dead ? boss.power.rides : []; }
 	#ride(fight: Fight, name: string): Ride | undefined { return this.#rides(fight).find((r) => r.id === name); }
-	#runs(fight: Fight, name: string): boolean { const r = this.#ride(fight, name); return !!r && r.off <= 0 && fight.boss!.doing !== 'slumps'; }
+	#runs(fight: Fight, name: string): boolean { const r = this.#ride(fight, name); return !!r && r.off <= 0 && fight.boss!.doing !== 'slumps' && !(this.#wakes && this.#wakes.beats < WAKES.fed); }
 	/** What a ride's got coming, or in the room. */
 	#its({ boss }: Fight, name: Name): Mark[] { return blows(boss).filter((m) => m.by === name); }
 
 	step(fight: Fight, dt: number): void {
 		const { boss } = fight, open = !boss || !!this.#dead || boss.doing === 'slumps' && boss.id !== null;
+		this.#wakes = waking(boss);
 		if (fight.over === 'cleared') this.#dead += dt;
 		this.#open = clamp(this.#open + (open ? dt : -dt) / LASTS.swings, 0, 1);
 		for (const name of RIDES) this.#going[name] = (this.#going[name] ?? 0) + ((this.#runs(fight, name) ? 1 : 0) - (this.#going[name] ?? 0)) * Math.min(1, dt * 2.5);
@@ -96,8 +105,10 @@ export class Mirrors {
 		this.#rock += dt;
 	}
 	get dying(): boolean { return this.#dead > 0 && this.#dead < LASTS.dies; }
-	/** The lights never go out in the yard. */
-	get gloom(): number { return 0; }
+	/** It gets dark while it wakes, so the bulbs are something to see. Other than that the lights never go out in the yard. */
+	get gloom(): number { return this.#wakes ? WAKES.dark * clamp(this.#wakes.beats * BEAT / WAKES.fades, 0, 1) : 0; }
+	/** How far open the mirrors are. In the last bar before it's up they jump open a little on each beat. */
+	get #wide(): number { return this.#wakes?.bar === 2 && !this.calm ? this.#wakes.push * WAKES.opens : this.#open; }
 	/** Where she is, for its eyes, and what's on screen. */
 	at: Spot = { x: 0, y: 0 }; screen: Window = { x: 0, y: 0, width: 1, height: 1 };
 
@@ -142,7 +153,7 @@ export class Mirrors {
 	}
 	/** The mirrors, shut or open, with whatever's behind them. */
 	#house(fight: Fight, struck: boolean): void {
-		const { g } = this, { boss, time } = fight, { x, y } = this.#at, open = this.#open, name = open < 0.3 ? 'mirrors' : open < 0.8 ? 'ajar1' : 'ajar2', gone = clamp(this.#dead / LASTS.dies, 0, 1), alive = !!boss && gone < 1;
+		const { g } = this, { boss, time } = fight, { x: middle, y } = this.#at, x = middle + (this.#wakes?.bar && !this.calm ? Math.round(this.#wakes.way * this.#wakes.push * WAKES.jumps) : 0), open = this.#wide, name = open < 0.3 ? 'mirrors' : open < 0.8 ? 'ajar1' : 'ajar2', gone = clamp(this.#dead / LASTS.dies, 0, 1), alive = !!boss && gone < 1;
 		this.#put(name, x, y);
 		if (alive && open > 0.3) {
 			// It comes up to the front once there's nothing in the way, and goes back down when it dies.
@@ -169,10 +180,10 @@ export class Mirrors {
 	}
 	/** Somebody's in each of the mirrors, and they all look at her. Before it wakes it's only ever one pair, and never for long. */
 	#looks({ boss, time }: Fight): void {
-		if (!boss || this.#dead || this.#open >= 0.3) return;
+		if (!boss || this.#dead || this.#wide >= 0.3) return;
 		const panes = this.#sheet.mirrors!.notes.panes ?? [], n = panes.length / 4, up = awake({ boss } as Fight), one = Math.floor(time / 2.2) * 3 % n;
 		for (let i = 0; i < n; i++) {
-			const [px, wide, top, end] = [0, 1, 2, 3].map((k) => Number(panes[i * 4 + k])) as [number, number, number, number], t = time + i * 1.37, open = up ? (t % 3.4 < 0.16 ? 0 : 1) : i === one ? clamp(Math.min(time % 2.2, 1.9 - time % 2.2) * 5, 0, 1) : 0;
+			const [px, wide, top, end] = [0, 1, 2, 3].map((k) => Number(panes[i * 4 + k])) as [number, number, number, number], t = time + i * 1.37, w = this.#wakes, open = w ? clamp((w.beats - WAKES.eyes - i * (BEATS - WAKES.eyes) / n) * 4, 0, 1) : up ? (t % 3.4 < 0.16 ? 0 : 1) : i === one ? clamp(Math.min(time % 2.2, 1.9 - time % 2.2) * 5, 0, 1) : 0;
 			if (!open) continue;
 			const mid = this.#at.x + px + wide / 2 + (this.calm ? 0 : Math.sin(t * 0.8) * wide * 0.1), y = this.#at.y + top + (end - top) * (0.4 + 0.1 * Math.sin(t * 0.55)), apart = Math.min(6, wide / 3.6), big = wide > 15 ? 4 : 3;
 			for (const s of [-1, 1]) this.#eye(mid + s * apart, y, big, (big - 0.8) * open);
@@ -187,7 +198,7 @@ export class Mirrors {
 		return Array.from({ length: n + 1 }, (_, k) => ({ x: Math.round(from.x + (to.x - from.x) * k / n + bends(k) * aside), y: Math.round(from.y + (to.y - from.y) * k / n + bends(k) * 3) }));
 	}
 	/** How many of a ride's bulbs are on, out of 1. */
-	#power(fight: Fight, name: Name): number { const r = this.#ride(fight, name); return !r ? 0 : fight.boss!.doing === 'slumps' ? 0 : fed(this.its, r); }
+	#power(fight: Fight, name: Name): number { const r = this.#ride(fight, name); return !r ? 0 : this.#wakes ? Math.min(1, Math.floor(this.#wakes.beats) / WAKES.fed) : fight.boss!.doing === 'slumps' ? 0 : fed(this.its, r); }
 
 	marks(fight: Fight): void { marks(this.g, this.palette, fight, this.calm); }
 	/** What stands or goes by among everybody: the switches, and whatever's out over the yard. */
@@ -242,7 +253,7 @@ export class Mirrors {
 				if (lit) block(g, dim, b.x - 1, b.y + 1, 2, 1);
 			}
 			// It flickers just before it's running again.
-			const lamp = full || (on > 0.85 && !calm && Math.floor(time * 12) % 2 === 0) ? `lamp-${name}` : 'lamp-off', size = this.#sheet[lamp]!.rows.length >> 1;
+			const lamp = full || (on > 0.85 && !calm && !this.#wakes && Math.floor(time * 12) % 2 === 0) ? `lamp-${name}` : 'lamp-off', size = this.#sheet[lamp]!.rows.length >> 1;
 			for (const [lx, ly] of [[at.x, at.y - POST.back - POST.lamp], [this.#at.x + note(notes, 'lamps', 0, i * 2), this.#at.y + note(notes, 'lamps', 0, i * 2 + 1)]] as const) {
 				if (hers(lx, ly)) continue;
 				this.#put(lamp, lx - size, ly - size, { bright: true });

@@ -10,7 +10,7 @@
   "plain": true,
   "behavior": {
     "do": "boss",
-    "wakes": 2.6,
+    "wakes": 5.714,
     "says": "We will be moving shortly.",
     "inside": { "cars": ["1424", "1425", "1482", "1483", "1458", "1459"], "doors": [-3, 137, 323, 463], "panes": [42, 92, 193, 267, 368, 418], "waits": 3, "paces": 0.3, "near": 100 },
     "leaves": { "lights": 2, "chime": 4.2, "says": "Next stop, Downtown Crossing.", "shuts": 5.6, "goes": 7, "gone": 13.5 },

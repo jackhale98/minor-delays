@@ -8,6 +8,7 @@ import { Ink, type Pose, reach, STILL, THIN, walk, type Window } from './arms.ts
 import { block, type Canvas, line, oval, ring } from './paint.ts';
 import { type Dress, picture } from './rooms.ts';
 import { ROOM } from './view.ts';
+import { BEAT, BEATS, type Waking, waking } from './waking.ts';
 
 // The big one at the end of a place. It's a drawing from the room's own folder, whose notes say where its eyes are and where its arms go. Its arms are
 // drawn here, and each blow is one of them: it draws back, goes off the screen and comes in again. The marks on the floor are exactly what gets hit.
@@ -15,8 +16,11 @@ import { ROOM } from './view.ts';
 
 /** How long each eye takes to open, how long before it lands an arm is on its way down, and how long it takes to die. */
 const LASTS = { opens: 0.25, falls: 0.16, dies: 1.1, peeks: 0.9 };
-/** Waking, in seconds from when it stirs: when the lights go, and when each eye opens. They come back once it's up. */
-const WAKES = { dark: 0.35, eyes: [0.95, 1.3, 1.5] };
+/**
+ * Waking, in beats: how dark it is after each of the first few, and when each eye opens. The lights come back once it's up. From when it has a name there's a
+ * little light round it, more on every beat, up to this much of what it has later. It heaves itself this far up on the last beat, and its arms draw back.
+ */
+const WAKES = { dark: [0.3, 0.48, 0.8, 1], fades: 0.1, eyes: [4, 5, 6], shows: 4, light: [0.25, 0.8], heaves: 6, draws: 1.6 };
 /** The spots a note lists, a column and a row for each. */
 const eyesOf = (notes: Notes, name = 'eyes'): [number, number][] => Array.from({ length: (notes[name]?.length ?? 0) >> 1 }, (_, i) => [note(notes, name, 0, i * 2), note(notes, name, 0, i * 2 + 1)]);
 
@@ -82,8 +86,10 @@ export class Looming {
 	readonly #dim: HTMLCanvasElement; readonly #bright: HTMLCanvasElement;
 	readonly #at: NonNullable<Dress['boss']>; readonly #notes: Notes; readonly #eyes: [number, number][];
 	readonly #arms: Arm[]; readonly #colors: string[]; readonly #ranks: number[]; /** The ones off the sides are behind the rest. */ readonly #order: number[]; readonly #room: number; #poses: Pose[]; #jobs: Job[] = []; #ink: Ink | null = null;
-	/** Whether it's up, how long it's been waking or awake, how long it's been dead, and how much longer it's peeking, which it does when a nest goes. */
-	#ready = false; #up = 0; #dead = 0; #peeks = 0; #nests = 0;
+	/** How far along it is, on its way up, and where that's thrown it. */
+	#wakes: Waking | null = null; #off = { x: 0, y: 0 };
+	/** Whether it's up, how long it's been dead, and how much longer it's peeking, which it does when a nest goes. */
+	#ready = false; #dead = 0; #peeks = 0; #nests = 0;
 	constructor(private g: Canvas, private palette: Palette, { sheet, shades, boss, layout }: Dress, private calm: boolean) {
 		this.#at = boss!;
 		const { rows, notes } = sheet[this.#at.draw]!, paint = (bright: boolean) => picture(compose(sheet, { width: rows[0]!.length, floor: [], bays: [[this.#at.draw]], light: { bright } }, palette, shades, false, rows.length, rows.length))[0];
@@ -101,7 +107,7 @@ export class Looming {
 
 	step(fight: Fight, dt: number): void {
 		const nests = fight.growth.filter((e) => e.nest).length;
-		if (awake(fight)) this.#up += dt;
+		this.#wakes = waking(fight.boss);
 		if (fight.boss?.id != null) this.#ready = true;
 		if (nests && nests < this.#nests) this.#peeks = LASTS.peeks;
 		this.#nests = nests;
@@ -120,21 +126,28 @@ export class Looming {
 			const go = (now: number, to: number, fast: number) => now + (to - now) * Math.min(1, dt * fast);
 			if (j) pose.aim = { x: j.mark.do === 'strike' ? j.mark.x : 0, y: j.mark.y };
 			pose.flung = go(pose.flung, on ? 1 : 0, on ? 22 : 7);
-			pose.back = go(pose.back, left > 0 && !on ? 1 : 0, left > 0 ? 6 : 9);
+			const thrown = this.calm ? 0 : Math.min(0.8, (this.#wakes?.push ?? 0) * WAKES.draws);
+			pose.back = go(pose.back, left > 0 && !on ? 1 : thrown, left > 0 ? 6 : thrown ? 30 : 9);
 			pose.hang = go(pose.hang, boss?.doing === 'slumps' || this.#dead ? 1 : 0, this.#dead ? 12 : 7);
 		});
 	}
 	/** Still going down, so the lights aren't up yet. */
 	get dying(): boolean { return this.#dead > 0 && this.#dead < LASTS.dies; }
 
-	/** How far the lights have gone out, from 0 to 1. They do as it wakes, and then come back all at once. */
-	get gloom(): number { return this.#ready ? 0 : clamp((this.#up - WAKES.dark) / 0.12, 0, 1) * (this.#up < 0.7 && !this.calm && Math.floor(this.#up * 25) % 3 === 0 ? 0.3 : 1); }
+	/** How far the lights have gone out, from 0 to 1. Some go on each beat as it wakes, and then they come back all at once. */
+	get gloom(): number {
+		if (!this.#wakes) return 0;
+		const { beats } = this.#wakes, { dark, fades } = WAKES, at = Math.min(dark.length - 1, Math.floor(beats));
+		return mix(dark[at - 1] ?? 0, dark[at]!, clamp((beats - at) * BEAT / fades, 0, 1));
+	}
+	/** How far along it is from when it has a name to when it's up. */
+	get #part(): number { return this.#wakes ? clamp((this.#wakes.beats - WAKES.shows) / (BEATS - WAKES.shows), 0, 1) : 0; }
 
 	/** Behind everything else in the room. `lit` is how far the lights have come up. `struck` is whether something has just hit it. */
 	draw({ boss, over, time }: Fight, lit: number, struck: boolean): void {
 		if (!boss || lit >= 1) return;
-		const { g, screen } = this, { x, y } = this.#at, gone = over === 'cleared' ? clamp(this.#dead / LASTS.dies, 0, 1) : 0, waking = boss.wakes !== null && boss.id === null, shakes = !this.calm && (waking || gone > 0 || boss.doing === 'drinks');
-		const left = x + (shakes ? Math.round(Math.random() * 2 - 1) : 0), top = y + Math.round(gone * gone * 60) + (this.calm || boss.wakes === null || boss.doing === 'slumps' ? 0 : Math.round(Math.sin(time * 1.8) * 0.8)) + (boss.doing === 'slumps' ? 2 : 0) + Math.round(Math.max(...this.#poses.map((p) => p.back * 2 - p.flung * 3)));
+		const { g, screen } = this, { x, y } = this.#at, gone = over === 'cleared' ? clamp(this.#dead / LASTS.dies, 0, 1) : 0, thrown = this.calm ? 0 : this.#wakes?.push ?? 0, shakes = !this.calm && (gone > 0 || boss.doing === 'drinks');
+		const left = x + (shakes ? Math.round(Math.random() * 2 - 1) : 0), top = y + Math.round(gone * gone * 60) + (this.calm || boss.wakes === null || boss.doing === 'slumps' ? 0 : Math.round(Math.sin(time * 1.8) * 0.8)) + (boss.doing === 'slumps' ? 2 : 0) + Math.round(Math.max(...this.#poses.map((p) => p.back * 2 - p.flung * 3))) - Math.round(thrown * WAKES.heaves);
 		// Its arms are behind it. When it goes, the ones off the sides slide away, and the rest are dragged down after it.
 		const still = this.calm || boss.wakes === null;
 		for (const i of this.#order) {
@@ -152,7 +165,7 @@ export class Looming {
 		g.globalAlpha = 1 - lit;
 		g.drawImage(this.#dim, left, top);
 		// It lights up as it wakes, and goes white when it's hit.
-		const glows = gone ? 1 - gone : !this.#ready ? 0 : (boss.doing === 'slumps' ? 0.35 : boss.doing === 'drinks' || boss.doing === 'feeds' ? 1 : 0.65);
+		const glows = gone ? 1 - gone : !this.#ready ? this.#part * 0.5 + thrown * 0.4 : (boss.doing === 'slumps' ? 0.35 : boss.doing === 'drinks' || boss.doing === 'feeds' ? 1 : 0.65);
 		g.globalAlpha = (1 - lit) * (struck ? 1 : glows);
 		if (g.globalAlpha) g.drawImage(this.#bright, left, top);
 		g.globalAlpha = 1 - lit;
@@ -162,14 +175,15 @@ export class Looming {
 		// To light a fire, it sends current up them into whatever's left of the cables.
 		const lights = !this.calm && boss.marks.some((m) => m.do === 'fire' && m.left > 0) ? this.#arms.filter((arm) => arm.off === 'top') : [], live = lights[Math.floor(time * 6) % Math.max(1, lights.length)];
 		if (live && time * 6 % 1 < 0.6) this.#spark(walk([reach(live, { x: left, y: top }, this.#room, screen, this.#poses[this.#arms.indexOf(live)])]));
-		this.eyes(boss, left - x, top - y, gone, time);
+		this.#off = { x: left - x, y: top - y };
+		this.eyes(boss, gone, time);
 	}
-	/** Its eyes, which are also the only thing to see of it in the dark. */
-	eyes(boss: Boss, offX = 0, offY = 0, gone = 0, time = 0): void {
-		const { x, y } = this.#at, eyes = this.#eyes, n = eyes.length;
+	/** Its eyes, which are the first there is to see of it in the dark. */
+	eyes(boss: Boss, gone = 0, time = 0): void {
+		const { x, y } = this.#at, { x: offX, y: offY } = this.#off, eyes = this.#eyes, n = eyes.length;
 		if (this.#dead >= LASTS.dies) return;
 		eyes.forEach(([ex, ey], i) => {
-			const wide = !awake({ boss } as Fight) ? (i === 0 ? clamp(Math.min(this.#peeks, LASTS.peeks - this.#peeks) / 0.15, 0, 0.6) : 0) : clamp((this.#up - (WAKES.eyes[i] ?? WAKES.eyes.at(-1)!)) / LASTS.opens, 0, 1);
+			const wide = !awake({ boss } as Fight) ? (i === 0 ? clamp(Math.min(this.#peeks, LASTS.peeks - this.#peeks) / 0.15, 0, 0.6) : 0) : this.#wakes ? clamp((this.#wakes.beats - (WAKES.eyes[i] ?? WAKES.eyes.at(-1)!)) * BEAT / LASTS.opens, 0, 1) : 1;
 			this.#eye(boss, x + offX + ex, y + offY + ey, gone > (i + 1) / (n + 1) ? 0 : wide, time);
 		});
 	}
@@ -214,8 +228,10 @@ export class Looming {
 	/** Holes in the dark: a spot, and how far. */
 	lights(fight: Fight): [number, number, number][] {
 		const { boss, width } = fight;
+		const [far, x, y] = [0, 1, 2].map((i) => note(this.#notes, 'see', 0, i)) as [number, number, number], { light: [least, most] } = WAKES;
+		if (boss && this.#wakes && this.#part) return [[this.#at.x + x, this.#at.y + y, Math.round(far * (mix(least!, most!, this.#part) + (this.calm ? 0 : this.#wakes.push * 0.2)))]];
 		if (!boss || !this.#ready) return [];
-		const holes: [number, number, number][] = [], [far, x, y] = [0, 1, 2].map((i) => note(this.#notes, 'see', 0, i)) as [number, number, number];
+		const holes: [number, number, number][] = [];
 		if (body(fight)) holes.push([this.#at.x + x, this.#at.y + y, boss.doing === 'slumps' ? Math.round(far * 5 / 7) : far]);
 		for (const m of blows(boss)) if (m.do === 'strike') holes.push([m.x, m.y, m.reach + 14]); else for (let i = 0; i < width; i += 34) holes.push([i, m.y, m.deep]);
 		for (const j of this.#jobs) if (j.mark.do === 'strike') this.#down(j, j.mark).forEach(({ x, y }, i) => { if (i % 10 === 0) holes.push([x, y, 15]); });

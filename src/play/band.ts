@@ -86,7 +86,8 @@ export class Band {
 			if (tune.pieces[goes]?.climbs[n] && !ready!.has(`${goes} ${n}`)) break;
 			stage = n;
 		}
-		return stage === boss.stage && (lands === undefined || has('wakes', 'stage 1')) ? scene : { ...rest, boss: { ...boss, stage } };
+		// While it gets up there's time to make the rest.
+		return stage === boss.stage && (lands === undefined || has('wakes')) ? scene : { ...rest, boss: { ...boss, stage } };
 	}
 	makeRoom(seconds: number): void { if (this.#playing) this.#music!.makeRoom(seconds); }
 }
