@@ -1,0 +1,25 @@
+{
+	"kind": "beyond",
+	"theme": "pier",
+	"fits": "in",
+	"width": 567,
+	"top": 84,
+	"bottom": 168,
+	"dark": 0.42,
+	"start": { "x": 66, "y": 128 },
+	"without": ["eel"],
+	"joins": [{ "enemy": "door-holder", "share": 0.5 }],
+	"nests": { "enemy": "nest", "from": [0, 0, 0], "every": 1.8, "perMinute": 5, "at": [{ "x": 207, "y": 98 }, { "x": 351, "y": 154 }, { "x": 459, "y": 126 }] },
+	"does": [
+		{ "do": "dips", "box": [81, 84, 513, 168], "gap": "gap", "wide": 36, "deep": 28, "holds": 0.3, "out": 9, "first": [171, 126], "sounds": { "warns": "boards-creak", "comes": "boards-fall", "over": "boards-back" } }
+	],
+	"uses": [
+		{ "does": "up", "x": 40, "y": 92, "reach": 26 },
+		{ "does": "read", "x": 72, "y": 92, "reach": 22 },
+		{ "does": "take", "x": 30, "y": 140, "reach": 24 },
+		{ "does": "tool", "x": 60, "y": 150, "reach": 24 }
+	],
+	"things": [
+		{ "role": "page", "x": 72, "y": 90 }
+	]
+}

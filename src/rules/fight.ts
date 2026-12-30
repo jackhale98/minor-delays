@@ -25,6 +25,8 @@ const LIT: readonly RoomKind[] = ['home', 'stop'];
 const BUTTONS = ['dash', 'special', 'bait'] as const;
 /** How fast she goes, in game pixels a second. Toward the back of the room or the front it's `deep` of that. */
 export const SPEED = { walk: 82, wade: 58, dash: 255, deep: 0.86 };
+/** How long a dash lasts, in seconds, and how much of its speed it has up and down the room. */
+export const DASH = { lasts: 0.17, deep: 0.84 };
 /** How long a trip between stops lasts: a third of the real time, within reason. */
 export function rideLength(seconds: number): number {
 	if (!(seconds > 0)) throw new RangeError('A ride needs the real time to the next stop, from the train or the timetable.');
@@ -172,16 +174,16 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 	if (!fight.over && armed) { if (input.special) special(s); if (input.bait) throwBait(s); }
 	if (wants) { const d = Math.hypot(input.x, input.y); p.dx = input.x / d; p.dy = input.y / d; }
 	if (input.dash && dashes(s) > 0 && p.thrown <= 0 && !fight.over) {
-		Object.assign(p, { dashing: 0.17, dashWait: Math.max(0, p.dashWait) + 1, charge: armed ? Math.min(1, p.charge + 0.3 + gift(s, 'dashCharge')) : 0, passed: [] });
+		Object.assign(p, { dashing: DASH.lasts, dashWait: Math.max(0, p.dashWait) + 1, charge: armed ? Math.min(1, p.charge + 0.3 + gift(s, 'dashCharge')) : 0, passed: [] });
 		say(s, { type: 'dash', x: p.x, y: p.y });
 	}
 	const heading = Math.abs(p.dy) >= Math.abs(p.dx) * BOARDS, door = atPlatform(fight) && heading ? atDoor(s, input) : null, way = !heading ? null : inDoorway(s) ? 'back' : wayOut(s);
 	// How far up and down she can go: through an open door on her own feet, but a hit never knocks her onto a train. Nor does walking past one.
-	const go = (vx: number, vy: number, top = fight.top + (door?.top || way === 'back' ? -10 : 4), bottom = fight.bottom + (door?.bottom || way === 'front' ? 8 : -1)) => {
+	const go = (vx: number, vy: number, flying = false, top = fight.top + (door?.top || way === 'back' ? -10 : 4), bottom = fight.bottom + (door?.bottom || way === 'front' ? 8 : -1)) => {
 		// Held at the wall first, or she'd be pushed out of whatever stands beside it and back again.
 		p.x = clamp(p.x + vx * dt, WALL, fight.width - WALL);
 		p.y += vy * dt;
-		keepOut(s, p, 4);
+		keepOut(s, p, 4, false, flying);
 		hold(s, p);
 		p.y = clamp(p.y, top, bottom);
 	};
@@ -193,7 +195,7 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 		walking = true;
 		// She may have been shooting the other way.
 		if (Math.abs(p.dx) > 0.2) p.face = p.dx > 0 ? 1 : -1;
-		go(p.dx * SPEED.dash, p.dy * SPEED.dash * 0.84);
+		go(p.dx * SPEED.dash, p.dy * SPEED.dash * DASH.deep, true);
 		through(s);
 	} else if (p.thrown <= 0 && wants && !fight.over) {
 		const speed = (inWater(s, p) ? SPEED.wade : SPEED.walk) * push, beside = aside(s);
@@ -205,7 +207,7 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 	}
 	p.vx *= Math.exp(-7 * dt);
 	p.vy *= Math.exp(-7 * dt);
-	if (Math.abs(p.vx) + Math.abs(p.vy) > 3) go(p.vx, p.vy, Math.min(p.y, fight.top + 4), Math.max(p.y, fight.bottom - 1));
+	if (Math.abs(p.vx) + Math.abs(p.vy) > 3) go(p.vx, p.vy, false, Math.min(p.y, fight.top + 4), Math.max(p.y, fight.bottom - 1));
 	if (walking) {
 		const before = p.charge;
 		p.still = 0;
