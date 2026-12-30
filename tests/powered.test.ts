@@ -125,7 +125,7 @@ describe('a switch', () => {
 		const all = at.map((first) => round(first, at.filter((o) => o !== first)));
 		expect(Math.max(...all)).toBeLessThan(POWERED.stays - 1.2);
 		// It's quicker to start from an end.
-		expect(Math.min(...all)).toBeLessThan(POWERED.stays - 2.5);
+		expect(Math.min(...all)).toBeLessThan(Math.max(...all) - 1);
 	});
 	test('the next one is where anybody\'s told to go, and nowhere once they\'re all off', () => {
 		const s = up(STAGES.at(-1)), seen: string[] = [];

@@ -13,15 +13,17 @@
 		"place-bomnl": {"rivet-gun, middling":[50,5.3,67],"rivet-gun, practiced":[100,3.1,58],"third-rail-coil, middling":[75,5.2,64],"third-rail-coil, practiced":[100,1.8,72]},
 		"place-gover": {"rivet-gun, middling":[71,2.5,38],"rivet-gun, practiced":[75,2.6,39],"third-rail-coil, middling":[100,0.6,32],"third-rail-coil, practiced":[100,0.8,32]},
 		"place-aqucl": {"rivet-gun, middling":[100,0,21],"rivet-gun, practiced":[100,0,21],"third-rail-coil, middling":[100,0.4,22],"third-rail-coil, practiced":[100,0.4,22]},
-		"place-aqucl-end": {"rivet-gun, middling":[8,5.4,95],"rivet-gun, practiced":[29,6.5,91],"third-rail-coil, middling":[17,7,101],"third-rail-coil, practiced":[50,7,97]},
+		"place-aqucl-end": {"rivet-gun, middling":[17,5.3,92],"rivet-gun, practiced":[38,5.9,90],"third-rail-coil, middling":[4,6.8,102],"third-rail-coil, practiced":[71,6.8,94]},
 		"place-mvbcl": {"rivet-gun, middling":[38,4.4,43],"rivet-gun, practiced":[96,1.5,38],"third-rail-coil, middling":[42,5.5,52],"third-rail-coil, practiced":[100,0.9,48]},
 		"place-aport": {"rivet-gun, middling":[67,3.5,54],"rivet-gun, practiced":[92,2.5,54],"third-rail-coil, middling":[100,0.8,44],"third-rail-coil, practiced":[100,0.9,43]},
 		"place-aport/switch-room": {"rivet-gun, middling":[100,1.9,39],"rivet-gun, practiced":[100,2.8,35],"third-rail-coil, middling":[100,2.9,36],"third-rail-coil, practiced":[100,1.7,32]},
+		"place-wimnl": {"rivet-gun, middling":[96,2.3,38],"rivet-gun, practiced":[100,2.6,40],"third-rail-coil, middling":[100,1.9,42],"third-rail-coil, practiced":[100,1.3,43]},
 		"place-orhte": {"rivet-gun, middling":[100,0.6,44],"rivet-gun, practiced":[100,0.4,47],"third-rail-coil, middling":[100,0.9,53],"third-rail-coil, practiced":[100,0.5,54]},
 		"place-sdmnl": {"rivet-gun, middling":[100,1,94],"rivet-gun, practiced":[100,0.4,98],"third-rail-coil, middling":[96,3.9,158],"third-rail-coil, practiced":[100,2.9,147]},
 		"place-bmmnl": {"rivet-gun, middling":[83,7,79],"rivet-gun, practiced":[100,6.4,77],"third-rail-coil, middling":[100,4.3,68],"third-rail-coil, practiced":[100,4.3,68]},
 		"place-rbmnl": {"rivet-gun, middling":[100,2,91],"rivet-gun, practiced":[100,2.2,88],"third-rail-coil, middling":[100,2.2,105],"third-rail-coil, practiced":[100,2,99]},
 		"place-wondl": {"rivet-gun, middling":[67,8.3,75],"rivet-gun, practiced":[96,6.1,53],"third-rail-coil, middling":[83,7.1,84],"third-rail-coil, practiced":[100,5.5,52]},
+		"place-wondl-end": {"rivet-gun, middling":[4,9.8,93],"rivet-gun, practiced":[38,7.7,95],"third-rail-coil, middling":[4,10.4,101],"third-rail-coil, practiced":[58,6.3,92]},
 		"ride-Orange": {"rivet-gun, middling":[100,0.2,140],"rivet-gun, practiced":[100,0.1,137],"third-rail-coil, middling":[100,2.5,161],"third-rail-coil, practiced":[100,2.1,167]},
 		"ride-Orange/car-train-set": {"rivet-gun, middling":[100,0.1,153],"rivet-gun, practiced":[100,0,151],"third-rail-coil, middling":[100,1.5,155],"third-rail-coil, practiced":[100,1.1,156]},
 		"ride-Orange/car-movies": {"rivet-gun, middling":[100,0,141],"rivet-gun, practiced":[100,0,141],"third-rail-coil, middling":[100,1.3,157],"third-rail-coil, practiced":[100,1.6,166]},
@@ -35,6 +37,6 @@
 		"place-rugg": {"rivet-gun, middling":[100,0.4,31],"rivet-gun, practiced":[100,0.4,31],"third-rail-coil, middling":[100,1.5,41],"third-rail-coil, practiced":[100,1.5,42]},
 		"place-dwnxg": {"rivet-gun, middling":[100,0.3,22],"rivet-gun, practiced":[100,0.1,22],"third-rail-coil, middling":[100,0.4,23],"third-rail-coil, practiced":[100,0.6,23]},
 		"place-haecl": {"rivet-gun, middling":[63,3.3,94],"rivet-gun, practiced":[100,0.4,24],"third-rail-coil, middling":[83,2.9,71],"third-rail-coil, practiced":[100,0.3,23]},
-		"home-orange-overrun": {"rivet-gun, middling":[100,1.3,100],"rivet-gun, practiced":[100,1.3,101],"third-rail-coil, middling":[100,1.2,100],"third-rail-coil, practiced":[100,0.8,105]}
+		"home-orange-overrun": {"rivet-gun, middling":[100,1.3,100],"rivet-gun, practiced":[100,0.8,100],"third-rail-coil, middling":[100,1.2,101],"third-rail-coil, practiced":[100,0.5,98]}
 	}
 }

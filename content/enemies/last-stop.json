@@ -2,7 +2,7 @@
 	"name": "Last Stop",
 	"tune": "mox-movebimur",
 	"pays": { "powers": 1, "also": [{ "find": "zone-ticket", "worth": 8 }, { "find": "zone-ticket", "worth": 8 }] },
-	"health": 170,
+	"health": 140,
 	"size": 26,
 	"drops": 0,
 	"rooted": true,
@@ -16,8 +16,8 @@
 		"powered": {
 			"switches": { "boats": [80, 108], "coaster": [210, 160], "wheel": [308, 108] },
 			"near": 15,
-			"needs": 1.25,
-			"stays": 8,
+			"needs": 1.6,
+			"stays": 8.4,
 			"opens": 4,
 			"wakes": 150,
 			"sounds": { "starts": "ride-starts", "stops": "ride-stops", "opens": "mirrors-open", "shuts": "mirrors-shut" }
@@ -91,7 +91,7 @@
 					{
 						"ride": "coaster",
 						"first": 2.4,
-						"every": 2.7,
+						"every": 2.2,
 						"turns": [
 							[{ "do": "sweep", "at": 0, "warns": 0.95, "deep": 24, "speed": 460, "long": 96, "down": 60, "harms": 60, "returns": 0.8 }],
 							[{ "do": "sweep", "at": 0, "warns": 0.95, "deep": 24, "speed": 460, "long": 96, "down": 60, "back": true, "harms": 60, "returns": 0.8 }]
@@ -100,7 +100,7 @@
 					{
 						"ride": "wheel",
 						"first": 1.8,
-						"every": 2.5,
+						"every": 2.15,
 						"turns": [
 							[
 								{ "do": "strike", "at": 0.0, "warns": 0.75, "reach": 28, "drops": "crawler", "most": 6 },

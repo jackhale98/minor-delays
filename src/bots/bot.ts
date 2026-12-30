@@ -109,9 +109,9 @@ export class Bot {
 		}
 		// Off what's marked, the shortest way there is. A sweep that's too close to walk away from is one to dash through.
 		// As far up as she can get here, with what's in the way.
-		const highest = { x: p.x, y: f.top }, busy = this.skill >= 1 && help.some((h) => h.must && apart(h, p) < 10);
+		const highest = { x: p.x, y: f.top }, nerve = this.skill >= 1;
 		keepOff({ content, fight: f }, highest);
-		// What's coming across, the rows it takes up, and how long before it's here. Somebody practiced finishes what she's doing first, if there's time to get out from under it after.
+		// What's coming across, the rows it takes up, and how long before it's here. Somebody practiced carries on with what she's doing until she has to go.
 		const sweeps: { from: number; to: number; here: number }[] = [], on = (at: number) => sweeps.filter(({ from, to }) => at > from && at < to);
 		for (const m of f.boss?.marks ?? []) {
 			// It takes a moment to notice.
@@ -123,7 +123,7 @@ export class Bot {
 				continue;
 			}
 			const dx = p.x - m.x, dy = p.y - m.y;
-			if (m.do === 'strike') { if (m.left > 0 && Math.hypot(dx, dy / FLAT) < m.reach + 5 && !(busy && m.left > (m.reach + 5 - Math.hypot(dx, dy / FLAT)) / (SPEED.walk * SPEED.deep) + SPARE / 2)) { dropping = true; flee(m, 120); y += (dy < 0 ? -1 : 1) * 60; } continue; }
+			if (m.do === 'strike') { if (m.left > 0 && Math.hypot(dx, dy / FLAT) < m.reach + 5 && !(nerve && m.left > (m.reach + 5 - Math.hypot(dx, dy / FLAT)) / (SPEED.walk * SPEED.deep) + SPARE / 2)) { dropping = true; flee(m, 120); y += (dy < 0 ? -1 : 1) * 60; } continue; }
 			const far = dx * Math.sign(m.speed), past = far <= -10 - (m.long ?? 0);
 			if (past && !m.returns) continue;
 			sweeps.push({ from: m.y - m.deep / 2 - 4, to: m.y + m.deep / 2 + 4, here: past ? Infinity : Math.max(0, m.left) + Math.max(0, far) / Math.abs(m.speed) });
@@ -132,7 +132,7 @@ export class Bot {
 		const down = (from: number, to: number) => Math.abs(to - from) / (SPEED.walk * SPEED.deep) + SPARE / 2;
 		if (on(p.y).length) {
 			const [clear = middle] = sweeps.flatMap(({ from, to }) => [from, to]).filter((at) => at > highest.y && at < f.bottom - 3 && !on(at).length).sort((a, b) => Math.abs(a - p.y) - Math.abs(b - p.y));
-			if (!busy || Math.min(...on(p.y).map(({ here }) => here)) < down(p.y, clear)) { dropping = true; y += Math.sign(clear - p.y) * 160; }
+			if (!nerve || Math.min(...on(p.y).map(({ here }) => here)) < down(p.y, clear)) { dropping = true; y += Math.sign(clear - p.y) * 160; }
 		}
 		for (const o of f.spits) if (apart(o, p) < 40) sidestep(o, o.vx, o.vy, 0.9);
 		for (const spark of f.sparks) if (apart(spark, p) < 34) flee(spark, 60);
