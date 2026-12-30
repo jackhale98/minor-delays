@@ -60,7 +60,6 @@
 		<section>
 			<h2>Start a new game?</h2>
 			<p>{game.save.lit.length > 1 ? `Your ${game.save.lit.length} stations go` : `${game.homeName} goes`} dark, and everything you’ve found or bought is gone. You can’t get it back.</p>
-			<!-- Back comes first, where the thumb already is. -->
 			<div class="row"><button class="go" onclick={() => game.askAnew(false)}>Back</button><button class="go alt" onclick={() => game.startAnew()}>New game</button></div>
 		</section>
 	{:else if game.screen === 'choose'}

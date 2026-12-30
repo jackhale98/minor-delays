@@ -659,8 +659,8 @@ export class Game extends Made {
 		if (this.screen === 'machine') this.#scene?.sell();
 	}
 	/** What's kept on the device, made ready for the game as it is now. A try starts with the lights on at home, where the map with its buttons is. */
-	#saved(): Save {
-		const save = load(this.#store, this.#slot), { weapons } = this.content;
+	#saved(save = load(this.#store, this.#slot)): Save {
+		const { weapons } = this.content;
 		// Whoever lit home when all of it was there from the start keeps all of it.
 		save.built ??= save.lit.includes(this.home) ? pieces(this.content).map((b) => b.id) : [];
 		if (this.#slot && !save.lit.includes(this.home)) save.lit.push(this.home);
@@ -1463,8 +1463,8 @@ export class Game extends Made {
 	/** A new game, from her first night. It keeps the sound and the reports the way they were. */
 	startAnew(): void {
 		if (this.screen !== 'anew' || !this.settled) return;
-		keep(this.#store, anew($state.snapshot(this.save) as Save), this.#slot);
-		this.save = this.#saved();
+		this.save = this.#saved(anew($state.snapshot(this.save) as Save));
+		this.#keep();
 		this.#moved = 0;
 		this.quit();
 	}
