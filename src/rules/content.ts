@@ -309,7 +309,7 @@ export type Spot = { x: number; y: number; size?: number; /** A wall: the floor 
 /** `home` is the platform you set off from with its lights on, and `stop` is any other platform with its lights on. Nothing grows in either, or in a `passage`, which goes from one of home's platforms to another. `beyond` is one of the rooms of a place off a station, such as under it. A `bus` is what runs in place of the trains, up on the street. */
 export type RoomKind = 'car' | 'platform' | 'tunnel' | 'station' | 'home' | 'passage' | 'stop' | 'beyond' | 'bus';
 /** Something to do, and where to stand to do it. `down` and `up` are the way to a place off this station and back, `bus` is the way up to the street while there's a bus there, and `open` is any door that isn't yet. `reach` is how near is near enough. */
-export interface Use { does: 'map' | 'weapons' | 'machine' | 'lights' | 'camp' | 'read' | 'books' | 'take' | 'tool' | 'down' | 'up' | 'open' | 'build' | 'fix' | 'bus'; x: number; y: number; reach: number; /** For `bus`, what shows the way, from things/, and where it stands. It's only there while the bus is. With no box, it's past the end of the room. */ way?: { thing: string; x: number; y: number; box?: Box }; /** For `build`, which piece. */ build?: string }
+export interface Use { does: 'map' | 'weapons' | 'machine' | 'lights' | 'camp' | 'read' | 'books' | 'take' | 'tool' | 'down' | 'up' | 'open' | 'build' | 'fix' | 'bus'; x: number; y: number; reach: number; /** For `bus`, what shows the way, from things/, and where it stands. It's only there while the bus is. With no box, it's past the end of the room. */ way?: { thing: string; x: number; y: number; box?: Box }; /** For `build`, which piece. */ build?: string; /** For `open` at home, which passage. */ passage?: string }
 export interface Room {
 	kind: RoomKind;
 	name?: string;
@@ -319,6 +319,8 @@ export interface Room {
 	line?: string;
 	/** In a passage: which of its ways goes to which room at home, and where in that room she walks in, at the foot of the arch. See home.ts. */
 	leads?: Partial<Record<Way, { room: string; x: number; y: number }>>;
+	/** In a passage: the tools that open its gate, all of them. Once it's open it stays open. Without this, nothing in the game opens it yet. */
+	needs?: string[];
 	width: number;
 	top: number;
 	bottom: number;

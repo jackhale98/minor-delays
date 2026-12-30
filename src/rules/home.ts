@@ -1,6 +1,6 @@
 import { leaves, settle, underway } from './boss.ts';
 import { comes } from './builds.ts';
-import type { FightContent, Way } from './content.ts';
+import type { FightContent, Use, Way } from './content.ts';
 import { enter } from './fight.ts';
 import { nest } from './growth.ts';
 import { clamp } from './hits.ts';
@@ -18,6 +18,8 @@ const ARCH = { half: 13, near: 7 };
 const STRAIGHT = { walks: 0.5, boss: 1.5 };
 /** How far out of an arch she is when she's come through it, and how far along from one she's walked off. */
 const OUT = 12, OFF = 48;
+/** How near a gate she has to be to open it. */
+const GATE = 30;
 
 type Content = Pick<FightContent, 'rooms'>;
 type At = Pick<Sim, 'content' | 'run'>;
@@ -39,6 +41,15 @@ export const passagesOf = ({ rooms }: Content, room: string): string[] => Object
 /** The rooms on the far side of a passage. */
 export const leadsOn = ({ rooms }: Content, passage: string, from: string): string[] => Object.values(rooms[passage]!.leads ?? {}).flatMap((l) => (l.room === from ? [] : [l.room]));
 
+/** The gate she's at, if it's shut and she has what opens it. */
+export function gate({ content: { rooms }, run, fight: { kind, room, player: p } }: Sim): Use | null {
+	if (kind !== 'home') return null;
+	for (const id of passagesOf({ rooms }, room)) {
+		const { needs, leads } = rooms[id]!, { x, y } = Object.values(leads!).find((l) => l.room === room)!;
+		if (needs?.every((tool) => run.tools.includes(tool)) && !run.opened.includes(id) && Math.hypot(x - p.x, y - p.y) < GATE) return { does: 'open', x, y, reach: GATE, passage: id };
+	}
+	return null;
+}
 /** Opens a passage for good. Whatever she opens it with, this is how, and she's standing by it. */
 export function openPassage(s: Sim, id: string): boolean {
 	const { content, run } = s;

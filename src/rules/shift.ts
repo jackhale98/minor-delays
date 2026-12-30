@@ -7,7 +7,7 @@ import { atPlatform, enter, fix, overrun, rideLength, safe, step, trouble, troub
 import { cargo, type Found, isFind, leftIn, look } from './finds.ts';
 import { bring, farOut, mix, nest, swell, wave } from './growth.ts';
 import { clamp, gift, wake } from './hits.ts';
-import { cross, homesOf, roomFor, wayIn, win } from './home.ts';
+import { cross, gate, homesOf, roomFor, wayIn, win } from './home.ts';
 import { lasting } from './parts.ts';
 import { soonest } from './parts/doors.ts';
 import { between, pick, random, settled } from './random.ts';
@@ -145,6 +145,9 @@ export class Shift {
 		const { fight } = this.run;
 		if (fight?.kind === 'beyond') return this.#nearBeyond;
 		if (!fight || !(atPlatform(fight) || (fight.kind === 'station' && !overrun(fight))) || fight.over || fight.raising || this.run.phase !== 'fight') return null;
+		// Whatever else is there can wait until it's open.
+		const shut = gate(this.#sim);
+		if (shut) return shut;
 		const { x, y } = fight.player, { ready } = this.run, up = upNow(this.run), builds = this.plans.filter((b) => ready.includes(b.id)).map((b): Use & Standing => ({ does: 'build', x: b.x, y: b.y, reach: b.reach, build: b.id }));
 		const uses = [...(fight.back ? [{ does: 'fix' as const, x: fight.back.x, y: fight.back.y, reach: 44 }] : []), ...[...(this.content.rooms[fight.kind === 'stop' || fight.kind === 'station' ? fight.room : this.#home]!.uses ?? []), ...builds].filter((u) => stands(u, up) && (fight.kind !== 'platform' || u.does === 'lights' || u.does === 'bus') && (u.does !== 'bus' || (atPlatform(fight) && !!(this.busTo(0) ?? this.busTo(1)))) && (u.does !== 'take' || this.#keep) && (u.does !== 'tool' || this.#tool) && (u.does !== 'down' || this.#below) && !(this.#below && (u.does === 'read' || u.does === 'take' || u.does === 'tool')))], far = (u: Use) => Math.hypot(u.x - x, u.y - y);
 		return uses.filter((u) => far(u) <= u.reach).sort((a, b) => far(a) - far(b))[0] ?? null;

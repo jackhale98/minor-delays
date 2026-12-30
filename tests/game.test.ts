@@ -84,9 +84,9 @@ async function reads(screen: View, game: Game): Promise<string> {
 /** Home, and its platforms, as the feed names them. */
 const { stations } = lines.get(LINE)!.line, at = stations.findIndex((s) => s.id === HOME), here = [HOME, ...stations[at]!.platforms];
 const wait = (seconds: number) => vi.advanceTimersByTimeAsync(seconds * 1e3);
-async function open(at: string): Promise<Game> {
+async function open(at: string, change?: Partial<FightContent>): Promise<Game> {
 	vi.setSystemTime(new Date(at));
-	const game = new (await import('../src/play/game.svelte.ts')).Game();
+	const { published } = await import('../src/content/index.ts'), game = new (await import('../src/play/game.svelte.ts')).Game(change && { ...published, content: { ...published.content, ...change } });
 	game.start(canvas() as unknown as HTMLCanvasElement, true);
 	game.resize(1136, 520, { left: 0, right: 0, top: 0, buttons: 0 });
 	await wait(1.5);
@@ -4495,6 +4495,8 @@ describe('shuttle buses', () => {
 });
 
 describe('a room for another line', () => {
+	/** The room at home on another line, and that line. */
+	const next = homeRooms(fightContent).find((id) => fightContent.rooms[id]!.line !== LINE)!, other = fightContent.rooms[next]!.line!;
 	const hers = () => JSON.parse(kept.get('minor-delays.save')!) as Save;
 	/** Holds up at the foot of an arch until she's somewhere else. */
 	const into = async (game: Game, { x, y }: { x: number; y: number }) => {
@@ -4512,13 +4514,58 @@ describe('a room for another line', () => {
 		expect([game.run!.fight!.room, game.safe, game.away, game.begun, game.board, game.switchable]).toEqual([id, true, false, false, [], false]);
 		await into(game, { x: back!, y: game.run!.fight!.top });
 	};
-	test('it\'s shut in the game itself, until something opens the way', async () => {
-		const game = await open(NOON), { id } = game.passages[0]!;
-		expect([game.run!.opened, hers().won ?? []]).toEqual([[], []]);
-		game.unlock(id);
-		expect([game.run!.opened, hers().opened]).toEqual([[id], [id]]);
-		await across(game);
-		expect(game.run!.fight!.kind).toBe('station');
+	/** Everything there is to have on home's own line. */
+	const all = () => ({ version: 2, lit: stations.map((s) => s.id), read: stations.map((s) => s.id), built: UP, has: Object.keys(fightContent.keeps), owns: [...Object.keys(fightContent.upgrades), ...Object.keys(fightContent.weapons)], tools: Object.keys(fightContent.tools).filter((id) => fightContent.tools[id]!.from), purse: { cents: 9e4, tickets: { 2: 30 } }, skips: 3 });
+	test.each([['with the home line lit and everything found', all()], ['on the first day', { version: 2, lit: [HOME] }]])('while nothing in the game opens the way, %s there isn\'t one, and nothing says there might be', async (_, save) => {
+		// The MBTA has buses and alerts on the other line, for whoever asks.
+		const asks = [orangeShuttles.data, orangeShuttles.data], urls: string[] = [];
+		feed = (url) => { urls.push(url); if (!url.includes('/alerts')) throw new Error('No trains'); return { data: asks.flat() }; };
+		kept.set('minor-delays.save', JSON.stringify(save));
+		const game = await open(NOON), { id } = game.passages[0]!, { leads } = fightContent.rooms[id]!, first = game.run!.fight!.room, gate = Object.values(leads!).find((l) => l.room === first)!, sees = async () => `${await reads('Hud', game)} ${await reads('WallMap', game)} ${await reads('Between', game)}`;
+		await wait(75); heard(game); await wait(1.5);
+		// However she goes at it.
+		for (const [dx, keys] of [[0, ['KeyW']], [18, ['KeyW']], [-14, ['KeyW', 'KeyD']], [30, ['KeyW', 'KeyA']]] as const) {
+			Object.assign(game.run!.fight!.player, { x: gate.x + dx, y: gate.y + 12 });
+			for (const k of keys) game.controls.key(k, true);
+			await wait(2);
+			expect([game.run!.fight!.room, game.near === 'Open']).toEqual([first, false]);
+			for (const k of keys) game.controls.key(k, false);
+		}
+		expect([game.run!.opened.filter((o) => o === id), game.run!.homes, game.line.id, game.buses, game.shuttle, game.run!.fight!.things.some((t) => t.kind === 'street-stairs')]).toEqual([[], [HOME], LINE, [], '', false]);
+		await goTo(game, 'map'); game.use(); await wait(1.5);
+		expect(game.screen).toBe('map');
+		game.settled = true;
+		const { map: wall } = game, { runs } = wall.system, its = runs.find((r) => r.line.id === other)!, far = runs.find((r) => !r.open && !lines.has(r.line.id) && !stations.some((s) => s.id === r.stations.at(-1)!.id))!;
+		expect([wall.system.runs.filter((r) => r.open).map((r) => r.line.id), game.troubles.map((t) => [t.line.id, t.posted])]).toEqual([[LINE], [[LINE, []]]]);
+		expect(game.goTo(other, HOME)).toBe(false);
+		// Tapping one of its stops gives its name and nothing else, the same as on a line nobody's started on.
+		const said = async ({ stations: all }: typeof its) => { const { id, name } = all.at(-1)!; wall.choose(id); await wait(0.5); expect(wall.up).toBeNull(); const text = await sees(); expect(text).toContain(name); return text.replaceAll(name, ''); };
+		const text = await said(its);
+		expect(text).toBe(await said(far));
+		expect(text).not.toContain(lines.get(other)!.line.name);
+		expect(urls.filter((u) => /predictions|alerts/.test(u)).map((u) => new URL(u).searchParams.get('filter[route]')).filter((r) => r !== LINE)).toEqual([]);
+	});
+	test('a tool in a file of its own and a line in the passage\'s are all it takes to open one', async () => {
+		const [id] = passagesOf(fightContent, homeRooms(fightContent).find((r) => fightContent.rooms[r]!.line === LINE)!), at = Object.keys(fightContent.tools).find((t) => fightContent.tools[t]!.from)!;
+		const content = { tools: { ...fightContent.tools, 'some-key': { ...fightContent.tools[at]!, name: 'Some key' } }, rooms: { ...fightContent.rooms, [id!]: { ...fightContent.rooms[id!]!, needs: ['some-key'] } } };
+		const by = async (tools: string[], built = UP) => {
+			kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME], built, tools }));
+			const game = await open(NOON, content), { room, player } = game.run!.fight!, gate = Object.values(content.rooms[id!]!.leads!).find((l) => l.room === room)!;
+			Object.assign(player, { x: gate.x + 6, y: gate.y + 9 }); await wait(0.3);
+			return game;
+		};
+		expect((await by([at])).near).toBe('');
+		// The paper map's taped to it, until it's open.
+		expect((await by([at], [])).near).toBe('Map');
+		expect((await by(['some-key'], [])).near).toBe('Open');
+		const game = await by([at, 'some-key']);
+		expect([game.near, game.run!.opened]).toEqual(['Open', []]);
+		game.use(); await wait(0.3);
+		expect([game.screen, game.near, game.run!.opened, hers().opened, hers().tools]).toEqual(['play', '', [id], [id], [at, 'some-key']]);
+		// It's still open the next day, and she walks through.
+		const again = await open(NOON, content);
+		await across(again);
+		expect([again.run!.fight!.kind, again.run!.fight!.boss?.kind]).toEqual(['station', fightContent.rooms[again.run!.fight!.room]!.boss]);
 	});
 	test('going down in there costs nothing, and she comes to by her tent', async () => {
 		const game = await open(NOON), owns = () => { const { lit, purse, has, tools, owns: bought, read } = hers(); return structuredClone({ lit, purse, has, tools, bought, read, skips: game.skips }); };
@@ -4567,8 +4614,6 @@ describe('a room for another line', () => {
 		const again = await open(NOON);
 		expect([again.line.id, again.run!.fight!.room, again.run!.won]).toEqual([line.id, room, expect.arrayContaining([room])]);
 	});
-	/** The room at home on another line, and that line. */
-	const next = homeRooms(fightContent).find((id) => fightContent.rooms[id]!.line !== LINE)!, other = fightContent.rooms[next]!.line!;
 	/** It's hers, and the way there's open. She was in `room` when the game was closed. */
 	const hersNow = (more: object = {}) => void kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME], built: UP, won: [next], opened: passagesOf(fightContent, next), ...more }));
 	const routes = () => { const urls: URL[] = [], was = feed!; feed = (url) => { urls.push(new URL(url)); return was(url); }; return () => urls.splice(0).filter((u) => /predictions|alerts/.test(u.pathname)).map((u) => u.searchParams.get('filter[route]')); };

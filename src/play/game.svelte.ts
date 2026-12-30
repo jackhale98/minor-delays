@@ -627,7 +627,7 @@ export class Game extends Made {
 		shift.board({ trip, service: trip, direction: way, to, load: 'busy', loads: Array<string>(6).fill('busy'), cars: Array.from({ length: 6 }, (_, i) => `${car + i}`) }, this.#hops(way, this.#now, to));
 		this.#go();
 	}
-	/** Opens a passage from home for good, whatever she's opened it with. Nothing in the game does yet: it's for the key she's still to find. */
+	/** Opens a passage from home for good. */
 	unlock(passage: string): void {
 		const { run } = this.#shift!;
 		if (!openPassage({ content: this.content, run, fight: run.fight! }, passage)) return;
@@ -1390,7 +1390,7 @@ export class Game extends Made {
 		if (this.screen !== 'play' || !this.near || this.#climb) return;
 		// The bus says so itself.
 		if (this.#shift!.passing) { const bus = !!this.#shift!.run.train!.bus; this.#shift!.request(); this.#sounds.play(bus ? 'cord' : 'choose'); if (!bus) this.#say('Stop requested', 1.6); this.#pass(); this.#look(); return; }
-		const { does } = this.#shift!.near!;
+		const { does, passage } = this.#shift!.near!;
 		if (does === 'read') return this.open(this.#shift!.here);
 		if (does === 'books') return this.browse();
 		if (does === 'tool') {
@@ -1413,7 +1413,7 @@ export class Game extends Made {
 		}
 		if (does === 'bus') { this.#reroute(); return this.buses.length ? this.#stop('bus') : undefined; }
 		if (does === 'fix') { this.#shift!.fix(); this.#sounds.play('choose'); return this.#entered(); }
-		if (does === 'open') { this.#shift!.open(); this.#camp(); return this.#look(); }
+		if (does === 'open') { if (passage) this.unlock(passage); else { this.#shift!.open(); this.#camp(); } return this.#look(); }
 		if (does === 'down' || does === 'up') { this.#climbed = does === 'up' && !this.#relit; this.#relit = false; this.#overhead = null; this.#rowsAt = 0; if (does === 'down') this.#shift!.goDown(); else this.#shift!.goUp(); this.#sounds.play('choose'); return this.#entered(); }
 		if (does === 'take') {
 			const id = this.#shift!.take()!;
