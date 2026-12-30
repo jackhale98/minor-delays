@@ -5,12 +5,13 @@ import { spill } from './habits.ts';
 import { apart, arc, clamp, gift, hit, hurt, say, STAYS } from './hits.ts';
 import { carsOf, wayRound } from './cars.ts';
 import { lurch } from './jolt.ts';
+import { turnKey } from './key.ts';
 import { land } from './fling.ts';
 import { always, begin, jolts, parts, warned } from './parts.ts';
 import { atDoorway, lastStop, stuck } from './parts/doors.ts';
 import { random } from './random.ts';
 import type { Fight, Input, Outcome, Player, Run, Sim, Trouble } from './state.ts';
-import { clearOf, flash, inWater, keepOut, place, shockAt, surroundings, WALL } from './surroundings.ts';
+import { clearOf, flash, inWater, keepOut, opening, place, shockAt, surroundings, WALL } from './surroundings.ts';
 import { fixing } from './finds.ts';
 import { trackOf } from './track.ts';
 import { again, bait, moving, release, shots, special, standing, throwBait } from './weapons.ts';
@@ -96,6 +97,8 @@ export function step(s: Sim, input: Input): void {
 	land(s);
 	always(s, dt);
 	bait(s, dt);
+	if (fight.lure && (fight.lure.left -= dt) <= 0) delete fight.lure;
+	turnKey(s, dt);
 	if (!fight.over && (fight.shorts || fight.sparks.length)) shorts(s, dt);
 	fight.growth = fight.growth.filter((e) => e.health > 0);
 	for (const h of fight.hearts) h.left -= dt;
@@ -113,7 +116,7 @@ export function step(s: Sim, input: Input): void {
 /** Where trains stop for you: a lit platform, or home with the lights off. */
 export const atPlatform = (fight: Fight): boolean => fight.kind === 'platform' || LIT.includes(fight.kind);
 /** The lights are on, so nothing grows. */
-export const safe = (fight: Fight): boolean => LIT.includes(fight.kind) || fight.calm || fight.lights === 'on';
+export const safe = (fight: Fight): boolean => LIT.includes(fight.kind) || fight.calm || (fight.lights === 'on' && !fight.rush);
 
 /** How many dashes she has now. They come back one at a time, a second each. */
 export const dashes = (s: Pick<Sim, 'content' | 'run' | 'fight'>): number => Math.floor(1 + gift(s, 'dashes') - Math.max(0, s.fight.player.dashWait));
@@ -153,7 +156,7 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 	let walking = false;
 	if (p.dashing > 0) {
 		// Straight into the wall counts as hitting it.
-		if (armed && p.y < fight.top + 8) flash(s, p);
+		if (armed && p.y < fight.top + 8) { flash(s, p); opening(s, p); }
 		p.dashing -= dt;
 		walking = true;
 		// She may have been shooting the other way.

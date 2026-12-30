@@ -11,7 +11,7 @@
 </script>
 
 <div class="tests">
-	{#if game.tries.length}<div class="row"><b>To try</b>{#each game.tries as t (t.name)}<button class="try" onclick={() => game.hop(t)}>{t.name}</button>{/each}</div>{/if}
+	{#if game.tries.length || game.visits.length}<div class="row"><b>To try</b>{#each game.tries as t (t.name)}<button class="try" onclick={() => game.hop(t)}>{t.name}</button>{/each}{#each game.visits as v (v.name)}<button class="try" onclick={() => game.drop(v)}>{v.name}</button>{/each}</div>{/if}
 	<div class="row"><b>Tests</b>{#each GROUPS as g (g)}<button aria-expanded={open === g} onclick={() => (open = open === g ? null : g)}>{g}</button>{/each}</div>
 	<div class="group" hidden={open !== 'Stations'}>
 		{#each game.places as { id, name, place, boss } (id)}

@@ -3,6 +3,7 @@ import type { Behavior, FightContent, Found } from './content.ts';
 import { aloft, HABITS, named, overhead, seeks, turn, twistStep } from './habits.ts';
 import { apart, arc, clamp, die, gift, hit, hurt, say, wake } from './hits.ts';
 import { between, hash, pick, random } from './random.ts';
+import { shutIn } from './key.ts';
 import { bracing, led, slows, walks } from './parts.ts';
 import { post } from './parts/doors.ts';
 import type { Growth, Sim, ThingHere } from './state.ts';
@@ -172,6 +173,7 @@ const BEHAVE: { [K in Exclude<Behavior['do'], keyof typeof HABITS>]: (s: Sim, e:
 		return [dx / d * speed - dy / d * side, dy / d * speed + dx / d * side];
 	},
 	breed(s, e, b, dt) {
+		if (shutIn(s, e)) return [0, 0];
 		if (e.nest && apart(e, s.fight.player) > (s.content.rooms[s.fight.room]!.nests?.near ?? Infinity)) return [0, 0];
 		e.timer -= dt;
 		e.second -= dt;
@@ -277,6 +279,24 @@ function heldUp(s: Sim, e: Growth, [x, y]: Step, dt: number, to: { x: number; y:
 	e.round = goRound(s, e, at, dx, dy);
 }
 
+/** How near something lit growth has to get before it's had what's in it. */
+const DRINKS = 12;
+/** What it would rather have than her, if there's something like that about. Once it's been, it comes away stronger and goes for her. */
+function lured(s: Sim, e: Growth): { x: number; y: number } | null {
+	const { lure } = s.fight, { rooted, harmless } = s.content.enemies[e.kind]!;
+	if (!lure || e.fed || rooted || harmless || apart(e, lure) > lure.reach) return null;
+	if (apart(e, lure) > DRINKS) return lure;
+	const more = e.full * lure.health;
+	Object.assign(e, { fed: lure.speed, full: e.full + more, health: e.health + more });
+	say(s, { type: 'fed', id: e.id, kind: e.kind, x: e.x, y: e.y });
+	return null;
+}
+/** Something climbs out of what it was in. */
+export function letOut(s: Sim, { x, y }: { x: number; y: number }, enemy?: string): void {
+	const kind = enemy ?? pick(s.run, mix(s));
+	if (kind) bring(s, kind, x, y + 12, { stun: 0.6 });
+}
+
 export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	const { fight } = s, p = fight.player, { size, behavior, rooted, harmless } = s.content.enemies[e.kind]!;
 	e.phase += dt;
@@ -295,7 +315,7 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	e.vy *= slow;
 	// A doorway to hold or something lit to feed on comes before her. In the doorway it still hits whoever's near.
 	const held = post(s, e), lit = fight.things.find((t) => t.by === e.id), spot = held?.at ? null : held ?? (lit && under(lit));
-	const to = spot ?? seeks(s, e) ?? (fight.bait && apart(e, fight.bait) < 170 ? fight.bait : p);
+	const to = spot ?? seeks(s, e) ?? (fight.bait && apart(e, fight.bait) < 170 ? fight.bait : lured(s, e) ?? p);
 	let walk: Step = [0, 0], was = 0;
 	if (e.stun > 0) e.stun -= dt;
 	else {

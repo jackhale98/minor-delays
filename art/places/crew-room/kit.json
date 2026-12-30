@@ -1,0 +1,24 @@
+{
+	"crew-room": {
+		"width": 486,
+		"floor": ["lino"],
+		"bays": [["room"]],
+		"ends": { "wall-left": "end-left", "wall-right": "end-right" },
+		"looks": { "plaque": "crew-map" },
+		"also": [
+			{ "draw": "strip", "x": 140, "y": 9 },
+			{ "draw": "strip", "x": 262, "y": 9 },
+			{ "draw": "lockers", "x": 110, "y": 37 },
+			{ "draw": "on-top", "x": 111, "y": 23 },
+			{ "draw": "was-clock", "x": 163, "y": 17 },
+			{ "draw": "window", "x": 231, "y": 19 },
+			{ "draw": "sign-platform", "x": 8, "y": 13 },
+			{ "draw": "sign-yard", "x": 373, "y": 13 },
+			{ "draw": "vests", "x": 434, "y": 29 },
+			{ "draw": "extinguisher", "x": 421, "y": 56 },
+			{ "draw": "loose", "x": 150, "y": 92 },
+			{ "draw": "spill", "x": 296, "y": 156 },
+			{ "draw": "cap", "x": 236, "y": 164 }
+		]
+	}
+}

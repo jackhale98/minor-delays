@@ -80,7 +80,9 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 		if (problems.length) continue;
 		if (c.rooms[place.in]!.fits !== 'in') say(`${where}: she comes in at ${place.in}, which has no way up.`);
 		const ends = ids.filter((r) => c.rooms[r]!.fits === 'end');
-		if (!place.pays !== !ends.length) say(ends.length ? `${where}: it has an end, and nothing says what clearing that pays.` : `${where}: it pays for clearing its end, and it has none.`);
+		// The end of it, or whatever comes in once she has the tool.
+		const last = ends.length || c.rooms[place.in]!.does?.some((part) => part.do === 'locks' && part.rush);
+		if (!place.pays !== !last) say(last ? `${where}: it has an end, and nothing says what clearing that pays.` : `${where}: it pays for clearing its end, and it has none.`);
 		if (place.platform && !place.lights) say(`${where}: only a station whose nests are in ${place.in} has a "platform" laid out here. That's "lights".`);
 		for (const { kind, x, y } of place.platform ?? []) if (known(c.enemies, kind, where, 'enemy')) for (const [room, r] of Object.entries(c.rooms)) if (r.kind === 'station' && r.uses?.some((u) => u.does === 'down') && (x < 20 || x > r.width - 20 || y < r.top + 6 || y > r.bottom)) say(`${where}: the ${kind} at ${x}, ${y} isn't on the floor of ${room}.`);
 		if (place.lights && !c.rooms[place.in]!.nests) say(`${where}: ${place.in} keeps the station dark, so it needs nests, or she could never light it.`);

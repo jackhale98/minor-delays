@@ -225,6 +225,45 @@ describe('beyond a station', () => {
 		}
 		expect(kept.get(REAL)).toBe(before);
 	});
+	test('and its places start dark, or lit with the tool still to pick up, and never touch her own save', async () => {
+		trying();
+		const game = await open(NOON), before = kept.get(REAL);
+		expect(game.visits.length).toBeGreaterThan(0);
+		for (const place of game.visits) {
+			game.drop(place);
+			const run = peek(game), fight = run.fight!, [tool] = Object.entries(fightContent.tools).find(([, { from }]) => from === place.at)!;
+			expect(run).toMatchObject({ at: { station: place.at }, health: run.full });
+			expect(run.tools).not.toContain(tool);
+			expect([fight.lights, fight.kind]).toEqual(place.as === 'tool' ? ['on', 'beyond'] : [null, 'station']);
+			if (place.as === 'tool') expect(fight.things.map((t) => t.kind)).toContain(fightContent.tools[tool]!.thing);
+			else expect(fight.growth.length).toBeGreaterThan(0);
+		}
+		expect(kept.get(REAL)).toBe(before);
+	});
+	test('taking the key, locking a door and taking the bar off are all one button, and it says which', async () => {
+		trying();
+		const game = await open(NOON);
+		game.drop(game.visits.find((v) => v.as === 'tool')!);
+		const run = peek(game), at = (does: string) => { const { x, y } = fightContent.rooms[run.fight!.room]!.uses!.find((u) => u.does === does)!; Object.assign(run.fight!.player, { x, y: y + 14 }); }, says = async () => /class="pad use[^"]*"[^>]*>.*?<span[^>]*>(.*?)<\/span>/s.exec(await page('Hud', game))?.[1];
+		at('tool');
+		await wait(0.2);
+		game.use();
+		expect([game.screen, fightContent.tools[run.tools.at(-1)!]!.gives.locks]).toEqual(['got', 1]);
+		game.resume();
+		await wait(2.5);
+		expect(run.fight!.rush).toBeDefined();
+		expect(await page('Hud', game)).toContain('At the doors');
+		// She's lost her nerve and come back for it.
+		delete run.fight!.rush;
+		delete run.fight!.key;
+		Object.assign(run.fight!, { growth: [], coming: [] });
+		at('unbar');
+		await wait(0.2);
+		expect(await says()).toBe('Take the bar off');
+		game.use();
+		await wait(2);
+		expect(run.fight!.rush).toBeDefined();
+	});
 	test('doors she can\'t see are marked at that side, and not once she can', async () => {
 		trying();
 		const game = await open(NOON), mark = async () => /class="(doors[^"]*?)( s-\S+| svelte-\S+)?"/.exec(await page('Hud', game))?.[1] ?? null;

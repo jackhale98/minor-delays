@@ -1,4 +1,6 @@
 [
   { "name": "Orange car, downtown", "line": "Orange", "from": "place-tumnl", "way": 0 },
-  { "name": "Orange car, beside the tracks", "line": "Orange", "from": "place-ccmnl", "way": 1 }
+  { "name": "Orange car, beside the tracks", "line": "Orange", "from": "place-ccmnl", "way": 1 },
+  { "name": "Orient Heights in the dark", "at": "place-orhte", "as": "dark" },
+  { "name": "Orient Heights, the key", "at": "place-orhte", "as": "tool" }
 ]

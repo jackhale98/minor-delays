@@ -1,5 +1,6 @@
 import type { Box, Touch } from './content.ts';
 import { aloft } from './habits.ts';
+import { letOut } from './growth.ts';
 import { apart, arc, clamp, gift, hit, hurt, say, wake } from './hits.ts';
 import { warned } from './parts.ts';
 import type { Growth, Sim, ThingHere } from './state.ts';
@@ -97,6 +98,8 @@ export function shockAt(s: Sim, x: number, y: number): void {
 	}
 }
 
+/** How far out from something in the wall what was in it ends up. */
+const BY = 16;
 /** Something hits a thing. Returns whether that broke it. */
 export function strikeThing(s: Sim, t: ThingHere, touch: Touch | 'both', damage: number): boolean {
 	const { hurtBy } = thing(s, t);
@@ -107,6 +110,9 @@ export function strikeThing(s: Sim, t: ThingHere, touch: Touch | 'both', damage:
 	for (const b of thing(s, t).breaks ?? []) {
 		if (b.do === 'splinter') { for (const e of [...s.fight.growth]) if (apart(e, t) < b.reach + s.content.enemies[e.kind]!.size) hit(s, e, b.damage, { place: true }); }
 		else if (b.do === 'spill') place(s, b.leaves, t.x, t.y, b.size);
+		else if (b.do === 'draws') s.fight.lure = { x: t.x, y: t.y + BY, left: b.lasts, reach: b.reach, health: b.health, speed: b.speed };
+		else if (b.do === 'lets-out') letOut(s, t, b.enemy);
+		else if (b.do === 'heals') s.fight.hearts.push({ x: t.x, y: t.y + BY, left: 9 });
 		else {
 			s.fight.wires.push({ x: t.x, y: t.y, tipX: t.x, tipY: t.y, swing: b.swing, damage: b.damage, age: 0, left: b.lasts, touched: [] });
 			say(s, { type: 'wire', x: t.x, y: t.y, size: b.swing });
@@ -114,6 +120,9 @@ export function strikeThing(s: Sim, t: ThingHere, touch: Touch | 'both', damage:
 	}
 	return true;
 }
+
+/** Dashing into something in the wall that opens. */
+export function opening(s: Sim, at: At): void { for (const t of [...s.fight.things]) if (thing(s, t).opens && Math.abs(t.x - at.x) < t.size && at.y - t.y < t.size + 8) strikeThing(s, t, 'strike', t.health!); }
 
 /** A blast is a shock and a strike at once. */
 export function blastThings(s: Sim, x: number, y: number, reach: number, damage: number): void {

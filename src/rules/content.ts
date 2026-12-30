@@ -75,7 +75,8 @@ export const GIFTS = {
 	baitSooner: 'how much sooner the bait is ready',
 	swats: 'how near a shot has to come to knock spit out of the air',
 	snags: 'how long growth that steps on the trail is stunned, in seconds',
-	again: 'how much of its hit the trail has when it goes off a second time'
+	again: 'how much of its hit the trail has when it goes off a second time',
+	locks: 'locks a door or a nest, one at a time'
 } as const;
 export type Gift = keyof typeof GIFTS;
 
@@ -230,7 +231,13 @@ export type Breaking =
 	/** Lets a live wire down, which swings across the floor. */
 	| { do: 'drop-wire'; lasts: number; swing: number; damage: number }
 	/** Leaves something on the floor, such as the water that was in it. */
-	| { do: 'spill'; leaves: string; size: number };
+	| { do: 'spill'; leaves: string; size: number }
+	/** There's a battery in it. Growth this near goes for that instead of her for as long as it `lasts`, and whatever gets there comes away with this much more health and this much faster. */
+	| { do: 'draws'; lasts: number; reach: number; health: number; speed: number }
+	/** There's growth in it. Without a kind, it's whatever's about. */
+	| { do: 'lets-out'; enemy?: string }
+	/** There's a cell in it. */
+	| { do: 'heals' };
 
 /** Something in a room. What it does in a fight follows from these properties and nothing else. */
 export interface Thing {
@@ -247,6 +254,8 @@ export interface Thing {
 	hides?: boolean;
 	/** It's part of the growth in the end of a place, and goes when the nests there do. In a way out, she has to push through it. */
 	grows?: boolean;
+	/** Dashing into it opens it, the same as breaking it. */
+	opens?: boolean;
 	/** Breaks after taking this much. Without it, it can't be broken. */
 	health?: number;
 	hurtBy?: Touch[];
@@ -290,8 +299,8 @@ export type Spot = { x: number; y: number; size?: number; /** A wall: the floor 
 
 /** `home` is the platform you set off from with its lights on, and `stop` is any other platform with its lights on. Nothing grows in either. `beyond` is one of the rooms of a place off a station, such as under it. A `bus` is what runs in place of the trains, up on the street. */
 export type RoomKind = 'car' | 'platform' | 'tunnel' | 'station' | 'home' | 'stop' | 'beyond' | 'bus';
-/** Something to do, and where to stand to do it. `down` and `up` are the way to a place off this station and back, `bus` is the way up to the street while there's a bus there, and `open` is any door that isn't yet. `reach` is how near is near enough. */
-export interface Use { does: 'map' | 'weapons' | 'machine' | 'lights' | 'camp' | 'read' | 'books' | 'take' | 'tool' | 'down' | 'up' | 'open' | 'build' | 'fix' | 'bus'; x: number; y: number; reach: number; /** For `bus`, what shows the way, from things/, and where it stands. It's only there while the bus is. With no box, it's past the end of the room. */ way?: { thing: string; x: number; y: number; box?: Box }; /** For `build`, which piece. */ build?: string }
+/** Something to do, and where to stand to do it. `down` and `up` are the way to a place off this station and back, `bus` is the way up to the street while there's a bus there, `open` is any door that isn't yet, `lock` is something the key would lock, and `unbar` is the door with what she hasn't seen to behind it. `reach` is how near is near enough. */
+export interface Use { does: 'map' | 'weapons' | 'machine' | 'lights' | 'camp' | 'read' | 'books' | 'take' | 'tool' | 'down' | 'up' | 'open' | 'build' | 'fix' | 'bus' | 'lock' | 'unbar'; x: number; y: number; reach: number; /** For `bus`, what shows the way, from things/, and where it stands. It's only there while the bus is. With no box, it's past the end of the room. */ way?: { thing: string; x: number; y: number; box?: Box }; /** For `build`, which piece. */ build?: string }
 export interface Room {
 	kind: RoomKind;
 	name?: string;
@@ -448,7 +457,7 @@ export interface Beyond {
 	platform?: { kind: string; x: number; y: number }[];
 	/** The big one asleep at the end of it, from enemies/. It wakes once the nests are gone, and until it's dead there's nothing to be had there. */
 	boss?: string;
-	/** What there is for clearing the end of it, once. A place without an end pays nothing. */
+	/** What there is for clearing the end of it, once, or for seeing off what comes in when she takes its tool. A place with neither pays nothing. */
 	pays?: { powers: number; finds: number; skips: number };
 	/** What people call it. */
 	name?: string;

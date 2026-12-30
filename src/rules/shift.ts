@@ -2,11 +2,12 @@ import { worth } from './boss.ts';
 import { on, plans, stands, start as raise } from './builds.ts';
 import { across, atGap, carsOf, loadsOf, nextCars, roomOf } from './cars.ts';
 import type { Build, FightContent, Standing, Use } from './content.ts';
-import { beyondAt, goIn, leave, leaveRoom, open, openable, spot, stirs, through, toFind, toTake } from './beyond.ts';
+import { beyondAt, goIn, leave, leaveRoom, open, openable, owed, spot, stirs, through, toFind, toTake } from './beyond.ts';
 import { atPlatform, enter, fix, overrun, rideLength, safe, step, trouble, troubleAt } from './fight.ts';
 import { cargo, type Found, isFind, leftIn, look } from './finds.ts';
 import { bring, farOut, guard, mix, nest, swell, wave } from './growth.ts';
 import { clamp, gift, wake } from './hits.ts';
+import { lock, lockable } from './key.ts';
 import { lasting } from './parts.ts';
 import { soonest } from './parts/doors.ts';
 import { between, pick, random, settled } from './random.ts';
@@ -137,7 +138,8 @@ export class Shift {
 
 	/** What she can do from where she's standing. In the dark that's only the switch, and not until the nests have gone. */
 	get near(): Use | null {
-		const { fight } = this.run;
+		const { fight } = this.run, takes = fight && this.run.phase === 'fight' ? lockable(this.#sim) : null;
+		if (takes) return { does: 'lock', x: takes.x, y: takes.y, reach: 0 };
 		if (fight?.kind === 'beyond') return this.#nearBeyond;
 		if (!fight || !(atPlatform(fight) || (fight.kind === 'station' && !overrun(fight))) || fight.over || fight.raising || this.run.phase !== 'fight') return null;
 		const { x, y } = fight.player, { built, ready } = this.run, builds = this.plans.filter((b) => ready.includes(b.id)).map((b): Use & Standing => ({ does: 'build', x: b.x, y: b.y, reach: b.reach, build: b.id }));
@@ -167,7 +169,9 @@ export class Shift {
 	get hides(): boolean { return this.run.fight?.kind === 'stop' && this.#below && !!(this.#keep || this.#tool); }
 	/** Beyond the station it's a door she can open, something to read or take, or the way back up. */
 	get #nearBeyond(): Use | null {
-		const { fight, phase } = this.run, s = this.#sim, found = openable(s), use = this.content.rooms[fight!.room]!.uses?.find((u) => (u.does === 'up' || fight!.lights !== 'off') && (u.does !== 'take' || this.#keep) && (u.does !== 'tool' || this.#tool) && Math.hypot(u.x - fight!.player.x, u.y - fight!.player.y) <= u.reach);
+		const { fight, phase } = this.run, s = this.#sim, found = openable(s), use = this.content.rooms[fight!.room]!.uses?.find((u) => (u.does === 'up' || fight!.lights !== 'off') && (u.does !== 'take' || this.#keep) && (u.does !== 'tool' || this.#tool) && (u.does !== 'unbar' || owed(s)) && Math.hypot(u.x - fight!.player.x, u.y - fight!.player.y) <= u.reach);
+		// Nobody walks out in the middle of it.
+		if (fight!.rush || (fight!.lights && fight!.turning !== undefined)) return null;
 		return fight!.over || phase !== 'fight' ? null : found ? { does: 'open', ...spot(s, found[0]), reach: 0 } : use ?? null;
 	}
 	/** The tool at this station, if she hasn't got it. */
@@ -204,6 +208,18 @@ export class Shift {
 		Object.assign(run.fight!.player, { x: down.x, y: down.y + 10, face: 1, safe: 1 });
 	}
 	open(): boolean { return this.near?.does === 'open' && open(this.#sim); }
+	/** Puts the padlock on whatever's in reach. It's nothing she has to stand still for. */
+	lock(): boolean {
+		const s = this.#sim, { fight } = s, takes = this.near?.does === 'lock' ? lockable(s) : null, { happened } = fight;
+		if (!takes) return false;
+		// A button's pressed between one step and the next, so it's the next one that this is heard in.
+		fight.happened = fight.since;
+		lock(s, takes.key);
+		fight.happened = happened;
+		return true;
+	}
+	/** Takes the bar off the door with the rest of them behind it. */
+	unbar(): boolean { if (this.near?.does !== 'unbar') return false; stirs(this.#sim); return true; }
 	get #keep(): string | undefined { return toTake(this.content, this.run); }
 	/** Picks it up. */
 	take(): string | null {

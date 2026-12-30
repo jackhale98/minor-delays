@@ -34,6 +34,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - Shuttle buses, whenever the MBTA runs them in place of trains. Go up to the street and one's waiting: a packed fight in a small space, past the stations you've lit to the next dark one. The back door is the way to win it, and you can pull the cord to get off early.
 - Two weapons, 12 powers, and eight kinds of growth and their nests. The further out, the more kinds there are. Each line dresses them its own way, and some have [a twist](MONSTERS.md).
 - Three stations with a fight of their own, in a room off a dark platform that has to be cleared first. An old streetcar is still going round upstairs at Government Center, the walkways to the terminals are still running at Airport, and the growth runs laps at the old racetrack by Suffolk Downs. Their drawings are stand-ins.
+- The crew room at Orient Heights, where the crew key is. Growth comes in at both its doors. Burn out the nests and it's quiet, until she picks the key up. Then the doors are thrown open again and she locks one of them. Its drawings are done.
 - A plaque or a guidebook to find at every station you've lit.
 - A [switchboard](#the-switchboard) to play while you wait, with the real trains and their numbers.
 - Motor, the music. It follows the real trains.
@@ -497,7 +498,7 @@ The owner has agreed to all of this:
 | Tool | The trouble | The door you've seen | Getting out with it | On the ride home |
 | --- | --- | --- | --- | --- |
 | Rubber boots, Wood Island | Live water on the floor of the cars, from your first few rides. | Aquarium’s stairs, one stop from home. | They’re in the groundskeeper’s shed. You walk in dry. By the time they’re on, the way out has flooded, and it’s live. | Aquarium, and the cellar under State. |
-| Crew key, Orient Heights | Packed cars, with growth coming in at both ends. | The padlocked passage at home. You walk past it every trip. | A crew room with a door at each end and growth at both. Lock one, and fight the other. | The switch room at Airport, then the passage. That’s the Orange Line open. |
+| Crew key, Orient Heights | Packed cars, with growth coming in at both ends. | The padlocked passage at home. You walk past it every trip. | A crew room with a door at each end and growth at both. Lock one, and fight the other. It's built. | The switch room at Airport, then the passage. That’s the Orange Line open. |
 | Hook and line, Wonderland | Straphangers up on the rail, where you can’t reach them. Pickpockets, too. | What's left of the old busway, high over Wood Island. | You’ve won, and you’re at the top of a ride that’s stopped. Swing from one to the next to get down. | The piece of busway at Wood Island. |
 | Pry bar, Forest Hills | Door-holders. Your shots bounce off the door they carry. | The boarded-up loop at Maverick, two stops from home. | The greenhouse is boarded shut with you in it. Pull the panels down, and hold one over your head when the glass falls. | Ruggles, Chinatown and Downtown Crossing. |
 | Jumper cables, Oak Grove | Feeders, plugged into whatever you’ve nearly killed. | The flood door at the bottom of Aquarium. | The Reading Express is beaten and stone dead. Start it, and ride it home. | Wellington, then Downtown Crossing, one stop past home. That’s the Red Line open. |
@@ -559,7 +560,7 @@ When it has a room, you get off onto a dark platform with some growth on it, and
 | Maverick | On the platform | The map of light bulbs is on its wall |
 | Airport | In the passage to the terminals. It's built | It's an airport. There are always moving walkways |
 | Wood Island | On the platform, then in the park and the shed. It's built | Nobody's cut the grass |
-| Orient Heights | In the crew room, by the yard | It's where the lockers are |
+| Orient Heights | In the crew room, by the yard. It's built | It's where the lockers are |
 | Suffolk Downs | Outside, at the old racetrack. It's built | Something's let them out of the gate |
 | Beachmont | Out on the old pier | Nobody's looked after the planks |
 | Revere Beach | On the sand | It's a beach. The tide comes in |
@@ -575,7 +576,7 @@ State is home, and its fight is the first night. Its passage leads to the Orange
 | Maverick | [A track map made of light bulbs shows where the trains are](https://en.wikipedia.org/wiki/Maverick_station) | Now it shows where the growth’s coming up next. Each bulb hangs right over a floor plate, and the brightest one opens first. |
 | Airport | [A 2015 plan called for some of the longest moving walkways in the world](https://en.wikipedia.org/wiki/Airport_station_(MBTA)) | They got built. They carry you, and everything that’s after you. |
 | Wood Island | [Named for a park mostly lost to Logan Airport in the 1960s](https://en.wikipedia.org/wiki/Wood_Island_station) | The park’s come back up through the platform. You can’t see what’s in the long grass until it moves. The rubber boots are in the groundskeeper's shed. |
-| Orient Heights | [Crews report to work here. The line’s main yard is next door](https://en.wikipedia.org/wiki/Orient_Heights_station) | A row of crew lockers. One’s got a battery in it. The others don’t. The second boss is in the yard. |
+| Orient Heights | [Crews report to work here. The line’s main yard is next door](https://en.wikipedia.org/wiki/Orient_Heights_station) | A row of crew lockers. One’s got a battery in it. Another lights up and draws whatever’s about. The others don’t. The crew key is on the floor, and taking it brings them all back. The second boss will be in the yard. |
 | Suffolk Downs | [At first it was only open in racing season](https://en.wikipedia.org/wiki/Suffolk_Downs_station) | The growth runs laps. Learn the lap, and you know where to stand. |
 | Beachmont | [In the 1880s there was another stop just up the track, called Ocean Pier](https://en.wikipedia.org/wiki/Beachmont_station) | The platform’s a boardwalk. The planks go behind you as you dash, so don’t dash back. |
 | Revere Beach | [The old railroad ran right beside the beach](https://en.wikipedia.org/wiki/Revere_Beach_station) | The tide comes in, and goes out, about once a minute. It’s live water, and it stops at the seaweed. Low tide leaves things on the sand, and there’s a nest out there. |

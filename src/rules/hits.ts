@@ -1,5 +1,6 @@
 import type { Beyond, FightContent, Gift } from './content.ts';
 import { aloft, gone, guarded } from './habits.ts';
+import { shutIn } from './key.ts';
 import { doorways } from './parts/doors.ts';
 import { random } from './random.ts';
 import type { Growth, Happened, Hit, Sim } from './state.ts';
@@ -39,7 +40,7 @@ export function nearest(s: Sim, from: { x: number; y: number }, reach: number, s
 	let best: Growth | null = null, closest = reach, behind: Growth | null = null, nearly = reach;
 	const holds = doorways(s.fight).map(({ now }) => now.by);
 	for (const e of s.fight.growth) {
-		if (e.health <= 0 || skip.includes(e.id) || aloft(s, e) || unseen(s, e)) continue;
+		if (e.health <= 0 || skip.includes(e.id) || aloft(s, e) || unseen(s, e) || shutIn(s, e)) continue;
 		const d = apart(from, e) - s.content.enemies[e.kind]!.size + (e.asleep ? 60 : 0) - (holds.includes(e.id) && apart(from, e) < 70 && !guarded(s, e, from) ? 40 : 0);
 		if (d >= Math.max(closest, nearly) || parted(s, from, e)) continue;
 		if (guarded(s, e, from)) { if (d < nearly) { nearly = d; behind = e; } } else if (d < closest) { closest = d; best = e; }
@@ -59,7 +60,7 @@ export const arc = (s: Sim, from: { x: number; y: number }, to: { x: number; y: 
 /** Something hurts a growth. What it touches with decides what else happens there. Returns whether it got through. */
 export function hit(s: Sim, e: Growth, damage: number, how: Hit = {}): boolean {
 	if (e.health <= 0 || aloft(s, e)) return false;
-	if (how.from && guarded(s, e, how.from)) { say(s, { type: 'block', id: e.id, kind: e.kind, x: e.x, y: e.y, fromX: how.from.x, fromY: how.from.y }); return false; }
+	if (shutIn(s, e) || (how.from && guarded(s, e, how.from))) { const { x, y } = how.from ?? s.fight.player; say(s, { type: 'block', id: e.id, kind: e.kind, x: e.x, y: e.y, fromX: x, fromY: y }); return false; }
 	wake(s, e);
 	e.health -= damage;
 	say(s, { type: 'hit', id: e.id, kind: e.kind, x: e.x, y: e.y });

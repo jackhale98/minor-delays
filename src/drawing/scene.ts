@@ -22,7 +22,7 @@ import { Effects } from './effects.ts';
 import { DIM, lamps } from './flicker.ts';
 import { type Dying, gone, Growing } from './growing.ts';
 import { Monsters } from './monsters.ts';
-import { block, line, oval, ring } from './paint.ts';
+import { block, line, oval, ring, stamp } from './paint.ts';
 import { keeper, Parts } from './parts.ts';
 import { type Memory, flashes, frameOf, pose, type Pose, remember, selling, STEPS, STRIDE, watch } from './pose.ts';
 import { type Dress, outside, type Painted, paintRoom, Passing, UNDER, type Where } from './rooms.ts';
@@ -277,6 +277,7 @@ export class Scene {
 		this.#standing(run, fight);
 		this.#fills(fight, 'air');
 		this.#air(run, fight);
+		this.#padlock(fight);
 		this.#dark(run, fight, extras, cx, cy);
 		this.#glowing(fight);
 		this.#parts.draw('glow', s);
@@ -291,6 +292,13 @@ export class Scene {
 		if (this.#climbs !== null) { g.globalAlpha = clamp((this.#climbs - 1) / CLIMB.dark * CLIMB.lasts + 1, 0, 1); block(g, '#04161b', 0, 0, columns, rows); g.globalAlpha = 1; }
 	}
 
+	/** The padlock, on a nest or a train's doors. A room's own doors have theirs drawn with them. It rattles when it's about to come off. */
+	#padlock(fight: Fight): void {
+		const { key } = fight, tool = key && key.on !== 'way' ? Object.values(this.content.tools).find((t) => t.gives.locks)?.thing : undefined;
+		if (!key || !tool) return;
+		const nest = key.on === 'nest' ? fight.growth.find((e) => e.id === key.id) : undefined, at = key.on === 'nest' ? nest && this.#growing.place(nest) : { x: (key as { x: number }).x, y: fight.top - 8 }, frame = this.art.things[tool]!.frames.lock;
+		if (at && frame) stamp(this.#g, this.art.palette, frame, at.x + (key.on === 'nest' && key.left < 2 && !this.calm && Math.floor(fight.time * 12) % 2 ? 1 : 0), at.y - 4);
+	}
 	/** Growth that's out on the street. The ones that are only waiting are the smallest there are around here. */
 	#outThere(fight: Fight, kind: string, x: number, y: number, age: number): void {
 		const waits = Object.entries(this.content.enemies).find(([, e]) => e.behavior.do === 'chase' && !e.rooted && !e.hidden)?.[0], who = kind || waits;

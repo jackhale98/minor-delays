@@ -126,6 +126,8 @@ export type Happened =
 	| { type: 'arc' | 'take' | 'plug' | 'cut'; x: number; y: number; toX: number; toY: number }
 	/** The ground shakes, and then the way she came is gone and there's another. */
 	| { type: 'rumble' | 'turned'; x: number; y: number }
+	/** The padlock goes on something, or comes off it. */
+	| { type: 'locks' | 'unlocks'; x: number; y: number }
 	/** What grew over a way out has nothing to live on. */
 	| { type: 'wither'; x: number; y: number; size: number }
 	| { type: 'ring'; x: number; y: number; reach: number }
@@ -173,6 +175,8 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	hearts: { x: number; y: number; left: number }[];
 	/** `by` is whatever has run off with it. */
 	bait: { x: number; y: number; left: number; by?: number } | null;
+	/** Something lit that growth would rather have than her, for a while: how near it notices, and what it comes away with. */
+	lure?: { x: number; y: number; left: number; reach: number; health: number; speed: number };
 	/** `by` is the growth that left it, if it wasn't the floor. */
 	sparks: { x: number; y: number; left: number; hit: boolean; by?: string }[]; nextSpark: number;
 	/** Seconds until the train brakes, and of the lurch after. */

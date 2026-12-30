@@ -1,0 +1,8 @@
+{
+  "name": "Crew key",
+  "text": "Locks a door or a nest. One at a time.",
+  "gives": { "locks": 1 },
+  "thing": "crew-key",
+  "from": "place-orhte",
+  "leaves": "empty-case"
+}
