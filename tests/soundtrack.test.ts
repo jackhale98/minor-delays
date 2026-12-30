@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { fightContent, home, lines } from '../src/content/index.ts';
 import type { Scene } from '../src/music/conductor.ts';
 import type { Game } from '../src/play/game.svelte.ts';
-import { type Going, moment } from '../src/play/music.ts';
+import { ahead, type Going, moment } from '../src/play/music.ts';
 import { PlatformTrains } from '../src/play/platform.ts';
 import type { BoardRow } from '../src/trains/types.ts';
 import { Phone } from './phone.ts';
@@ -10,11 +10,11 @@ import { Phone } from './phone.ts';
 // What the music is told as the real game goes on, and when there's any sound at all. The band is a pretend one that writes down what it hears.
 
 const NOON = '2026-12-29T17:00:00Z', EVENING = '2026-12-30T02:00:00Z', NIGHT = '2026-12-29T08:30:00Z', stations = lines.get(home.line)!.line.stations;
-let heard: Scene[], room: number[], loaded: number, hidden: boolean, kept: Map<string, string>;
+let heard: Scene[], tuned: (string | undefined)[], room: number[], loaded: number, hidden: boolean, kept: Map<string, string>;
 
 const canvas = () => ({ width: 0, height: 0, toDataURL: () => '', getContext: () => new Proxy({}, { get: (_, name) => (/Gradient/.test(String(name)) ? () => ({ addColorStop() {} }) : /ImageData/.test(String(name)) ? (...a: number[]) => ({ data: new Uint8ClampedArray((a.at(-2) || 1) * (a.at(-1) || 1) * 4) }) : () => {}), set: () => true }) });
 beforeEach(() => {
-	heard = []; room = []; Phone.made = []; Phone.breaks = null; loaded = 0; hidden = false; kept = new Map([['minor-delays.save', JSON.stringify({ version: 2, lit: [home.station] })]]);
+	heard = []; tuned = []; room = []; Phone.made = []; Phone.breaks = null; loaded = 0; hidden = false; kept = new Map([['minor-delays.save', JSON.stringify({ version: 2, lit: [home.station] })]]);
 	vi.resetModules();
 	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date', 'performance'] });
 	let random = 7919;
@@ -30,7 +30,7 @@ beforeEach(() => {
 	vi.stubGlobal('requestAnimationFrame', frame);
 	vi.stubGlobal('cancelAnimationFrame', clearTimeout);
 	vi.stubGlobal('fetch', async () => { throw new Error('No network here'); });
-	vi.doMock('../src/play/band.ts', () => ({ Band: class { constructor() { loaded++; } play(_: unknown, __: unknown, s: Scene) { heard.push(s); } makeRoom(s: number) { room.push(s); } } }));
+	vi.doMock('../src/play/band.ts', () => ({ Band: class { constructor() { loaded++; } play(_: unknown, __: unknown, s: Scene, tune?: string) { heard.push(s); tuned.push(tune); } makeRoom(s: number) { room.push(s); } } }));
 });
 afterEach(() => { close(); close = () => {}; vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.doUnmock('../src/play/band.ts'); });
 
@@ -183,7 +183,7 @@ describe('when the sound goes wrong', () => {
 	});
 	test('a band that got lost on the way is sent for again at the next screen or stop, and not in between', async () => {
 		let sent = 0, signal = false;
-		vi.doMock('../src/play/band.ts', () => { sent++; if (!signal) throw new Error('Failed to fetch'); return { Band: class { play(_: unknown, __: unknown, s: Scene) { heard.push(s); } makeRoom() {} } }; });
+		vi.doMock('../src/play/band.ts', () => { sent++; if (!signal) throw new Error('Failed to fetch'); return { Band: class { play(_: unknown, __: unknown, s: Scene, tune?: string) { heard.push(s); tuned.push(tune); } makeRoom() {} } }; });
 		const game = await open(), arrives = async () => { await vi.dynamicImportSettled(); await wait(1); };
 		game.touched();
 		await wait(20);
@@ -365,9 +365,58 @@ describe('what the music follows', () => {
 	});
 });
 
+describe('a boss with a tune of its own', () => {
+	const [place, { boss }] = Object.entries(fightContent.beyond).find(([, b]) => b.boss && fightContent.enemies[b.boss]!.tune)!, { tune, behavior } = fightContent.enemies[boss!]!;
+	test('it\'s known of on the way there, and followed all the way through the fight and out the other side', async () => {
+		const game = await open();
+		game.touched();
+		await wait(1);
+		expect(tuned.at(-1)).toBeUndefined();
+		game.visit(place, game.gifts, true);
+		await wait(1);
+		expect([now().where, now().boss, now().lands, tuned.at(-1)]).toEqual(['boss', { kind: boss, stage: 0, dead: false, waits: false }, undefined, tune]);
+		const fight = () => game.run!.fight!, it = () => fight().growth.find((e) => e.id === fight().boss?.id);
+		fight().growth = fight().growth.filter((e) => e.nest);
+		for (const e of fight().growth) Object.assign(e, { health: 0.1, rust: 1, rusting: 1 });
+		await until(game, () => fight().boss!.wakes !== null, 20);
+		await wait(0.2);
+		const up = now().lands!;
+		expect([now().boss!.stage, up > Phone.made[0]!.currentTime]).toEqual([0, true]);
+		await until(game, () => fight().boss!.id !== null, 5);
+		await wait(0.1);
+		expect(Math.abs(Phone.made[0]!.currentTime - up)).toBeLessThan(0.5);
+		const stages = behavior.do === 'boss' ? behavior.stages : [];
+		for (const [i, { from }] of stages.entries()) {
+			it()!.health = it()!.full * from;
+			await until(game, () => now().boss!.stage === i + 1, 5);
+			expect(now()).toMatchObject({ where: 'boss', level: 100 });
+		}
+		Object.assign(it()!, { health: 0.01, rust: 1, rusting: 1 });
+		await until(game, () => !!now().boss?.dead, 5);
+		await until(game, () => now().where !== 'boss', 10);
+		expect([now().where, now().level, now().boss]).toEqual(['lit', 0, undefined]);
+		expect(heard.slice(-20).map((s) => s.where)).not.toContain('nests');
+	});
+	test('it\'s got ready from the first room of its place, until it\'s dead or she\'s gone down', () => {
+		const at = (run: object, ended = false) => ahead({ run: { fight: {}, opened: [], beyond: { place }, ...run }, content: fightContent, ended } as unknown as Going);
+		expect([at({}), at({ beyond: null }), at({ opened: [place] }), at({ opened: [place, `${place}/${boss}`] }), at({}, true), at({ fight: null })]).toEqual([tune, undefined, tune, undefined, undefined, undefined]);
+		const other = Object.keys(fightContent.beyond).find((id) => !fightContent.beyond[id]!.boss)!;
+		expect([at({ beyond: { place: other } }), at({ beyond: null, fight: { boss: { kind: boss } } })]).toEqual([undefined, tune]);
+	});
+	test('it waits while she\'s choosing something', () => {
+		const at = (phase: string) => moment({ run: { phase, fight: { kind: 'beyond', over: null, growth: [{ id: 5 }], boss: { kind: boss, id: 5, wakes: 0, stage: 1 } }, train: null }, content: fightContent, doors: null, ended: false } as unknown as Going, null)!.boss;
+		expect([at('fight'), at('choose')]).toMatchObject([{ stage: 2, waits: false }, { stage: 2, waits: true }]);
+	});
+	test('one without gets the music any fight does', () => {
+		const plain = { ...fightContent, enemies: { ...fightContent.enemies, [boss!]: { ...fightContent.enemies[boss!]!, tune: undefined } } }, run = { fight: { kind: 'beyond', over: null, growth: [{ id: 5 }], boss: { kind: boss, id: 5, wakes: 0, stage: 1 } }, train: null };
+		const at = (content: object) => moment({ run, content, doors: null, ended: false } as unknown as Going, null);
+		expect([at(plain)!.where, at(plain)!.level, at(fightContent)!.where]).toEqual(['nests', 100, 'boss']);
+	});
+});
+
 describe('the moment', () => {
 	const growth = (n: number, asleep = 0, nests = 0) => Array.from({ length: n + asleep + nests }, (_, i) => ({ dead: false, asleep: i >= n && i < n + asleep, nest: i >= n + asleep }));
-	const going = (fight: object, more: object = {}, run: object = {}): Going => ({ run: { fight: { time: 60, over: null, growth: [], left: 0, length: 20, calm: false, ...fight }, lines: { Made: { stations: ['a', 'b', 'c', 'd', 'e'] } }, lit: ['b'], at: { line: 'Made', station: 'b' }, home: 'b', going: ['c'], phase: 'fight', end: null, train: null, ...run }, shifts: fightContent.shifts, next: 'c', stops: false, doors: null, load: undefined, ended: false, ...more }) as unknown as Going;
+	const going = (fight: object, more: object = {}, run: object = {}): Going => ({ run: { fight: { time: 60, over: null, growth: [], left: 0, length: 20, calm: false, ...fight }, lines: { Made: { stations: ['a', 'b', 'c', 'd', 'e'] } }, lit: ['b'], at: { line: 'Made', station: 'b' }, home: 'b', going: ['c'], phase: 'fight', end: null, train: null, ...run }, content: fightContent, next: 'c', stops: false, doors: null, load: undefined, ended: false, ...more }) as unknown as Going;
 	test('each place has its music', () => {
 		for (const [kind, where] of [['home', 'home'], ['platform', 'platform'], ['stop', 'lit'], ['station', 'nests'], ['tunnel', 'tunnel'], ['car', 'ride']]) expect(moment(going({ kind }), null)!.where, kind).toBe(where);
 		expect(moment(going({ kind: 'car', over: 'down' }), 'ride')!.where).toBe('down');

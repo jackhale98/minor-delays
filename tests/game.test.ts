@@ -143,7 +143,7 @@ async function pass(game: Game, does: 'up' | 'down'): Promise<void> {
 	await wait(0.2);
 }
 /** Goes in to where a dark station's nests are, if they're in a room off its platform. */
-const goIn = async (game: Game) => { if (!peek(game).fight!.nests) await pass(game, 'down'); };
+const goIn = async (game: Game) => { const fight = peek(game).fight!; if (!fight.nests) { Object.assign(fight, { growth: [], coming: [] }); await pass(game, 'down'); } };
 /** Where she is along the line, counted from its start. */
 const along = (game: Game) => stations.findIndex((s) => s.id === peek(game).at.station);
 /** Gets to the end of the ride or the tunnel at once, and takes the first power each time. */
@@ -2168,6 +2168,32 @@ describe('the device', () => {
 });
 
 describe('menus', () => {
+	test('the pause screen has what she\'s found, what\'s safe at home, her powers and her gear', async () => {
+		const [upgrade] = Object.entries(fightContent.upgrades).filter(([, u]) => !u.weapon).map(([id]) => id), other = Object.entries(fightContent.upgrades).find(([, u]) => u.weapon && u.weapon !== 'rivet-gun')![0];
+		kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME], weapon: 'rivet-gun', seen: [], quiet: false, purse: { cents: 340, tickets: { 4: 2 } }, owns: [upgrade, other] }));
+		const game = await open(NOON);
+		game.pause();
+		let says = await reads('Between', game);
+		expect(says).toContain('Yours to spend $3.40 4 ×2');
+		expect(says).toContain(`Gear Rivet gun ${fightContent.weapons['rivet-gun']!.text} ${fightContent.upgrades[upgrade!]!.name}`);
+		expect(says).not.toMatch(new RegExp(`Found this trip|Powers|${fightContent.upgrades[other]!.name}`));
+		game.resume();
+		await ride(game);
+		game.pause();
+		expect(await reads('Between', game)).toContain('Found this trip Nothing yet Safe at home $3.40');
+		expect(await reads('Between', game)).toContain('Powers None yet');
+		const { run } = game, [find] = Object.entries(fightContent.finds).find(([, f]) => f.worth.do === 'cents')!;
+		run!.found.push({ find, worth: 120 });
+		Object.assign(run!.powers, { corrode: 2, 'arc-weld': 1 });
+		game.resume();
+		game.pause();
+		says = await reads('Between', game);
+		const { corrode, 'arc-weld': weld } = fightContent.powers;
+		expect(says).toContain('Found this trip $1.20 Safe at home $3.40');
+		// The second one says what the two come to.
+		expect(says).toContain(`Corrode II ${corrode!.again![0]}`);
+		expect(says).toContain(`Arc weld ${weld!.text}`);
+	});
 	test('a power about the weapon\'s own button calls it what the button says', async () => {
 		const game = await open(NOON), [id] = Object.entries(game.content.powers).find(([, p]) => p.text.includes('{special}'))!;
 		for (const [weapon, w] of game.weapons) {
@@ -2739,6 +2765,12 @@ describe('out and back', () => {
 		// It's been here before, so there's nothing to choose.
 		await until(() => game.screen === 'fork', 15);
 		expect(game.hereHome).toBe(true);
+		// It says it's home, and what getting off is worth.
+		const [first] = game.pockets;
+		expect(first).toBeTruthy();
+		expect(await reads('Between', game)).toMatch(new RegExp(`^ ?${stations[home]!.name} Home `));
+		expect(await reads('Between', game)).toContain(`you keep it all: ${first}`);
+		expect(await reads('Between', game)).toContain('Get off, home');
 		// She hasn't found the kettle yet.
 		expect(await reads('Between', game)).toContain('The lights are on.');
 		run.has.push('kettle'); game.save.has.push('kettle');
@@ -3613,8 +3645,14 @@ describe('a station whose nests are in a room of their own', () => {
 			expect(game.screen).toBe('play');
 			const { at, fight } = peek(game), down = 'down', up = 'up';
 			expect([at.station, fight!.kind, fight!.nests, game.title, game.near]).toEqual([id, 'station', 0, '', '']);
-			// In by the only way on, and the nests are there.
 			const { goes, in: room } = game.content.beyond[id]!;
+			// Not while there's anything on the platform, and it says so.
+			await until(() => { heal(game); const { player } = peek(game).fight!; Object.assign(player, { safe: 9 }); return !game.message; }, 5);
+			await stand(game, down);
+			expect([game.near, game.message]).toEqual(['', 'Clear the platform']);
+			for (const e of peek(game).fight!.growth) Object.assign(e, { health: 0.01, rust: 1, rusting: 1 });
+			await until(() => { heal(game); return !peek(game).fight!.growth.length && !peek(game).fight!.coming.length; }, 5);
+			// In by the only way on, and the nests are there.
 			await stand(game, down);
 			expect(game.near).toBe(goes!.in);
 			game.use();

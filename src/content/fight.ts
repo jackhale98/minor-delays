@@ -87,15 +87,15 @@ const SHAPES = {
 		special: fields<Weapon['special']>({ name: word, wait: more, parts: list(part(SLOTS.special), 1) }), price: maybe(price), wasFree: maybe(flag), hidden: maybe(flag)
 	}),
 	upgrades: fields<Upgrade>({ name: word, text: word, price, weapon: maybe(word), gives: each(more, Object.keys(GIFTS)), hidden: maybe(flag) }),
-	powers: fields<Power>({ name: word, voice: word, text: word, max: more, gives: each(number, Object.keys(GIFTS)), needs: maybe(list(word)), riding: maybe(flag), hidden: maybe(flag) }),
+	powers: fields<Power>({ name: word, voice: word, text: word, again: maybe(list(word)), max: more, gives: each(number, Object.keys(GIFTS)), needs: maybe(list(word)), riding: maybe(flag), hidden: maybe(flag) }),
 	tools: fields<Tool>({ name: word, text: word, gives: each(number, Object.keys(GIFTS)), thing: maybe(word), from: maybe(word), leaves: maybe(word), hidden: maybe(flag) }),
 	barriers: fields<Barrier>({ needs: list(word), says: word, fills: maybe(fields<NonNullable<Barrier['fills']>>({ thing: word, reach: more })), door: maybe(word) }),
 	beyond: fields<Beyond>({
-		recipe: maybe(fields<Recipe>({ seed: word, theme: word, dry: amount, path: more, spurs: amount, water: word, shortcut: word, locked: word })), door: word, lights: maybe(flag), boss: maybe(word), hidden: maybe(flag),
+		recipe: maybe(fields<Recipe>({ seed: word, theme: word, dry: amount, path: more, spurs: amount, water: word, shortcut: word, locked: word })), door: word, lights: maybe(flag), platform: maybe(list(fields<NonNullable<Beyond['platform']>[number]>({ kind: word, x: amount, y: amount }), 1)), boss: maybe(word), hidden: maybe(flag),
 		pays: maybe(fields<NonNullable<Beyond['pays']>>({ powers: amount, finds: amount, skips: amount })), name: maybe(word), goes: maybe(fields<NonNullable<Beyond['goes']>>({ in: word, out: word })), in: word, rooms: each(ways),
 		turns: maybe(fields<NonNullable<Beyond['turns']>>({ rooms: each(ways) }))
 	}),
-	enemies: fields<Enemy>({ name: maybe(word), pays: maybe(fields<NonNullable<Enemy['pays']>>({ powers: amount, also: list(fields<{ find: string; worth: number }>({ find: word, worth: amount })) })), health: more, size: more, drops: share, swims: maybe(flag), rooted: maybe(flag), harmless: maybe(flag), steady: maybe(flag), comes: maybe(more), counts: maybe(some), most: maybe(more), needs: maybe(oneOf('door', 'rail')), plain: maybe(flag), guard: maybe(fields<NonNullable<Enemy['guard']>>({ turns: more })), holds: maybe(flag), behavior: behavior(), found: each(list(fields<Found>(found)), WILD), hidden: maybe(flag) }),
+	enemies: fields<Enemy>({ name: maybe(word), tune: maybe(word), pays: maybe(fields<NonNullable<Enemy['pays']>>({ powers: amount, also: list(fields<{ find: string; worth: number }>({ find: word, worth: amount })) })), health: more, size: more, drops: share, swims: maybe(flag), rooted: maybe(flag), harmless: maybe(flag), steady: maybe(flag), comes: maybe(more), counts: maybe(some), most: maybe(more), needs: maybe(oneOf('door', 'rail')), plain: maybe(flag), guard: maybe(fields<NonNullable<Enemy['guard']>>({ turns: more })), holds: maybe(flag), behavior: behavior(), found: each(list(fields<Found>(found)), WILD), hidden: maybe(flag) }),
 	twists: fields<Twist>({ does: list(twisting(), 1), loads: maybe(list(word, 1)), hidden: maybe(flag) }),
 	things: fields<Thing>({ size: more, solid: maybe(flag), stops: maybe(list(oneOf('shots', 'spit'))), wet: maybe(flag), live: maybe(more), hides: maybe(flag), grows: maybe(flag), health: maybe(more), hurtBy: maybe(list(TOUCHES, 1)), loosens: maybe(more), rolls: maybe(fields<NonNullable<Thing['rolls']>>({ speed: more, damage: more })), breaks: maybe(list(breaking())), flashes: maybe(fields<NonNullable<Thing['flashes']>>({ near: more, reach: more, stun: more, rests: more })), feeds: maybe(fields<NonNullable<Thing['feeds']>>({ takes: more, health: amount, speed: more, says: word })) }),
 	rooms: fields<Room>({
@@ -119,6 +119,7 @@ const SHAPES = {
 };
 const shifts = fields<FightContent['shifts']>({
 	far: fields<FightContent['shifts']['far']>({ health: amount, wave: amount, crowd: amount, breed: amount, tunnel: amount, change: amount }),
+	platform: fields<FightContent['shifts']['platform']>({ many: more, perMinute: amount }),
 	kinds: each(fields<ShiftKind>({ name: word, text: word, growth: more, toughness: more, speed: more, charging: more, hears: more })),
 	loads: each(fields<LoadKind>({ name: word, growth: more, powers: more, finds: more, lit: oneOf('sit', 'once', 'each') })),
 	alerts: each(fields<AlertEffect>({ name: word, text: word, dark: maybe(amount), ride: maybe(more), shorts: maybe(flag) })),
@@ -166,7 +167,8 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 	}
 	for (const [id, w] of Object.entries(c.weapons)) if (w.stop.filter((p) => p.do === 'volley').length > 1) say(`weapons/${id}: only its last "volley" would fire.`);
 	for (const [id, p] of Object.entries(c.powers)) {
-		text(`powers/${id}`, p.text);
+		for (const t of [p.text, ...(p.again ?? [])]) text(`powers/${id}`, t);
+		if ((p.again?.length ?? 0) !== p.max - 1) say(`powers/${id}: she can take ${p.max}, so "again" needs ${p.max - 1} to say what they come to.`);
 		known(c.voices, p.voice, `powers/${id}`, 'voice');
 		for (const need of p.needs ?? []) {
 			known(c.powers, need, `powers/${id}`, 'power');

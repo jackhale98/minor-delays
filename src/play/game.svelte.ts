@@ -743,7 +743,7 @@ export class Game extends Made {
 		const shift = this.#shift, row = this.#sides.find((s) => s.trains.row)?.trains.row ?? this.#rows[0];
 		if (!shift) return null;
 		const soon = this.#sides.flatMap((s) => s.trains.opens(this.#platformNow, s.rows) ?? []);
-		return { run: shift.run, shifts: this.content.shifts, next: shift.next, stops: !!shift.passing?.stops, doors: this.#waiting && !this.closed && this.screen === 'play' && soon.length ? Math.min(...soon) : null, load: row?.load, ended: this.screen === 'end' };
+		return { run: shift.run, content: this.content, next: shift.next, stops: !!shift.passing?.stops, doors: this.#waiting && !this.closed && this.screen === 'play' && soon.length ? Math.min(...soon) : null, load: row?.load, ended: this.screen === 'end' };
 	}
 	/** The trains out now, from what's known already. It never asks the MBTA. */
 	get #outNow(): Dot[] {
@@ -1373,6 +1373,8 @@ export class Game extends Made {
 		const [d] = doorways(f), side = d && !f.over ? this.#scene!.hides(d.now.x) : null, door = d && side ? { side, open: d.left <= 0, held: d.now.by !== undefined } : null;
 		if (door?.side !== this.door?.side || door?.open !== this.door?.open || door?.held !== this.door?.held) this.door = door;
 		if ((f.kind === 'car' || f.kind === 'bus') && f.left < -2 && !f.over && !this.message) this.#say(`Clear the ${f.kind}`, 1);
+		// She's at the way in, and it's no use to her yet.
+		if (f.kind === 'station' && f.growth.length && !this.message && this.content.rooms[f.room]!.uses?.some((u) => u.does === 'down' && Math.hypot(u.x - p.x, u.y - p.y) <= u.reach / 2)) this.#say('Clear the platform', 1);
 		if (f.kind === 'station' && f.nests && !f.back && !overrun(f)) { if (!f.over) this.title = GET; else if (this.title === GET) this.title = ''; }
 		if (f.kind === 'beyond' && !f.nests && this.title !== (big?.name ?? '')) this.title = big?.name ?? '';
 	}
@@ -1532,6 +1534,20 @@ export class Game extends Made {
 		return [...(cents ? [money(cents)] : []), ...byZone(this.content, tickets).map(([zone, n]) => `${n > 1 ? `${n} ` : 'a '}Zone ${zone} ticket${n > 1 ? 's' : ''}`)];
 	}
 	level(power: string): number { return this.#shift?.run.powers[power] ?? 0; }
+	/** A power as she'd have it with so many of them. A {special} in the text is what her weapon's own button says. */
+	power(id: string, many: number): { id: string; name: string; text: string; voice: { name: string; color: string } } {
+		const { name, text, again = [], voice } = this.content.powers[id]!;
+		return { id, name: many > 1 ? `${name} ${'I'.repeat(many)}` : name, text: ([text, ...again][many - 1] ?? text).replace('{special}', this.content.weapons[this.save.weapon]!.special.name), voice: this.content.voices[voice]! };
+	}
+	/** Everything she's got, for the pause screen: what this trip's given her, what she's found on it, and what's hers for good. */
+	get bag(): { powers: ReturnType<Game['power']>[]; found: string[]; gear: { name: string; text: string }[] } {
+		const { powers, found, carrying } = this.#shift!.run, { weapon, tool } = this.save, own = Object.entries(this.content.upgrades).filter(([id, u]) => this.#owns.includes(id) && (!u.weapon || u.weapon === weapon)).map(([, u]) => u);
+		return {
+			powers: Object.entries(powers).filter(([id, n]) => n > 0 && !this.content.powers[id]!.hidden).map(([id, n]) => this.power(id, n)),
+			found: [...this.#haul(found), ...this.#things(carrying)],
+			gear: [this.content.weapons[weapon]!, ...(tool ? [this.content.tools[tool]!] : []), ...own].map(({ name, text }) => ({ name, text }))
+		};
+	}
 	choose(power: string): void {
 		if (!this.settled) return;
 		const shift = this.#shift!, { fight } = shift.run;

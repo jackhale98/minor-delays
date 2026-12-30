@@ -28,7 +28,7 @@ export class Phone {
 	#may(what: string): void { if (Phone.breaks === what) { this.broke++; throw new Error(`${what} went wrong`); } }
 	#part(what: string, turns: string[]): Part {
 		this.#may(what);
-		const part: Part = { to: [], connect: (to: Part) => { part.to.push(to); return to; } };
+		const part: Part = { to: [], connect: (to: Part) => { part.to.push(to); return to; }, disconnect: () => { part.to.length = 0; } };
 		for (const name of turns) {
 			const fades: Started['fades'] = [];
 			part[name] = { value: 0, fades, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime(to: number, at: number, over: number) { if (!to) fades.push({ at, over }); }, cancelScheduledValues(at: number) { fades.splice(0, fades.length, ...fades.filter((f) => f.at < at)); } };

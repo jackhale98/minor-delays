@@ -33,7 +33,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - Two real cars to choose between, quiet rides seen from the seats, with the real stations going by outside, a camp at each lit platform, and a real train home.
 - Shuttle buses, whenever the MBTA runs them in place of trains. Go up to the street and one's waiting: a packed fight in a small space, past the stations you've lit to the next dark one. The back door is the way to win it, and you can pull the cord to get off early.
 - Two weapons, 12 powers, and eight kinds of growth and their nests. The further out, the more kinds there are. Each line dresses them its own way, and some have [a twist](MONSTERS.md).
-- Three stations with a fight of their own, in a room off a dark platform. An old streetcar is still going round upstairs at Government Center, the walkways to the terminals are still running at Airport, and the growth runs laps at the old racetrack by Suffolk Downs. Their drawings are stand-ins.
+- Three stations with a fight of their own, in a room off a dark platform that has to be cleared first. An old streetcar is still going round upstairs at Government Center, the walkways to the terminals are still running at Airport, and the growth runs laps at the old racetrack by Suffolk Downs. Their drawings are stand-ins.
 - A plaque or a guidebook to find at every station you've lit.
 - A [switchboard](#the-switchboard) to play while you wait, with the real trains and their numbers.
 - Motor, the music. It follows the real trains.
@@ -46,14 +46,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - *Waiting for its line:* the Green Line's curves. The owner has played them and they're fine.
 - *Waiting for its turn:* the Orange Line. Its stations, facts, timetable and drawings are in the repository, and what each stop does is [in this plan](#what-youd-recognize-at-each-orange-line-station). You can't ride it, but the test page has two rides on it, to try what its cars do in a fight. Two Green Line streets are drawn.
 
-**Waiting for the owner:**
-
-| What | Where to try it | What they're asked |
-| --- | --- | --- |
-| The boss at the Orange Line's platform, shorter and harder, on the way in from home | [The branch](https://claude-orange-line-joined-minor-delays.fonur.workers.dev/play/?test). The button marked Orange Line (rough), then through the gate by the tent | Is it hard enough, or too hard? |
-| Revere Beach's fight | [The branch](https://claude-revere-beach-minor-delays.fonur.workers.dev/play/?test). The button marked Revere Beach (rough), in the dark | Is it fun, and is it too hard for eight stops out? |
-
-**Next:** Maverick's fight, then Bowdoin's, both from [shared parts](PARTS.md). A list of ideas for the Red Line. The Orange Line from home, with its boss on the way in. Music for the bosses. Then the rest of the Blue Line's fights.
+**Next:** [Work under way](WORK.md) has the sections in order, and who's on what.
 
 **Not started:** the other bosses, survivors with something to say, places under the other stations, and sync.
 
@@ -130,7 +123,7 @@ A small game for the wait, at home and at any lit station. You cut the power to 
 
 ## Stations and progress
 
-The long goal is to light every station, in whatever order you choose. Part of the Blue Line's 12 come first, then Orange (20), the rest of Blue, Red (22), Mattapan (8), Green (69), the ferries (13) and Commuter Rail (143).
+The long goal is to light every station, in whatever order you choose. Part of the Blue Line's 12 come first, then Orange (20), the rest of Blue, Red (22), the rest of Mattapan (7), Green (69), the ferries (14) and Commuter Rail (143).
 
 - **Lit stations stay lit.** Each one heals you once a trip, so clearing nearby stations makes far ones reachable.
 - **Each lit station sends a survivor home.** Each one opens something for good: a better start, a story.
@@ -217,12 +210,12 @@ The owner agreed to all of it. Home is at State, Downtown Crossing and Park Stre
 |  | The platform |  | Clock (Orient Heights), Bell (Bowdoin), Rug (Airport), Beach chair (Beachmont), Beach umbrella (Revere Beach), Cat (one of the trains) |
 | **The gallery**. The long passage at State. Hooks and picture rails are up from the start, so the gaps look like they’re waiting. | On the walls |  | Reading sign (Oak Grove), Framed drawings (Tufts Medical Center), Painting (Green Street), Hubcaps (Community College), Crossing light (Roxbury Crossing), Mural (Jackson Square), Ox yoke, for coats (North Station), Steam whistle (Chinatown) |
 | **The living room**. State, Orange Line. The signal cabin, a lit panel on a column. It shows which Orange Line stops are lit, and which still have something to find. | The long table | Boards on trestles | Eight banquet chairs (Malden Center), Pushcart (Haymarket), Floor lamp (Wellington) |
-|  | The music | A carpet | Piano (Massachusetts Avenue), Car radio (Assembly), Bus seats (Ruggles), Crash test dummy (Sullivan Square) |
+|  | The music | A carpet | Piano (Massachusetts Avenue), Car radio (Assembly), Bus seats (Ruggles), Crash test dummy (Sullivan Square), Mirror ball (Hyannis) |
 |  | The garden | A planter and a work light | Orange tree (Forest Hills), Escalator steps (Downtown Crossing), Frog (Stony Brook), Fan (Back Bay) |
 | **Main street**. Downtown Crossing, Red Line. A coat rack from one of the old stores. Change what she wears. | The shop window | A store window, lit up again | Mushrooms (Broadway), Model of a tower (Charles/MGH), Time capsule (Andrew) |
 |  | The newsstand | A counter and an awning | Out-of-town papers (Harvard), Library cart (JFK/UMass), Bench (Savin Hill), Umbrella stand (Wollaston) |
-|  | The lane | Polished boards, the length of the room | Bowling pins (South Station), Railroad signal (Davis), Track bumper (Braintree) |
-| **The covered walk**. The Winter Street Concourse. | Overhead |  | Neon tubes (Alewife), Chimes (Kendall/MIT), Lanterns (Shawmut) |
+|  | The lane | Polished boards, the length of the room | Bowling pins (South Station), Railroad signal (Davis), Track bumper (Braintree), Pool table (Park Street) |
+| **The covered walk**. The Winter Street Concourse. | Overhead |  | Neon tubes (Alewife), Chimes (Kendall/MIT), Lanterns (Shawmut), Owl's perch (Logan) |
 |  | On the walls |  | Lost gloves (Porter), Tiles (Central), The estimate, framed (Ashmont), Two presidents (Quincy Center), Vines (North Quincy), The gate (Quincy Adams) |
 | **The square**. Park Street, Green Line. The control room, with every line on one board. There’s a real backup one at this station. | The yard | A fence and some grass | The cow (Washington Street), Rowboat (Rockport), Windmill (Hull), Piece of footbridge (Longwood) |
 |  | The lounge | A rug and a lamp | Couch (Griggs Street), Hotel trunks (Beaconsfield), Telescope (Summit Avenue) |
@@ -230,7 +223,7 @@ The owner agreed to all of it. Home is at State, Downtown Crossing and Park Stre
 | **The kitchen**. An old trolley, parked at Park Street. One thing to eat before you go. It helps for one trip. | The trolley |  | The trolley (Mattapan), Cedar table (Cedar Grove), Freight car door (Butler), Millstone (Milton), Stepladder (Valley Road), Flag (Capen Street) |
 |  | The food |  | Cocoa (Central Avenue), Pot of pho (Fields Corner), Marshmallow (Union Square), Stove (Framingham), Cookies (Whitman), Ice cream freezer (Needham Junction) |
 
-Every Blue, Orange, Red and Mattapan stop you ride to sends one thing home. On the Green Line, Commuter Rail and the ferries, 16 stops do. The others have powers, tickets, tapes and shortcuts, as in [Beyond the stations](#beyond-the-stations).
+Every Blue, Orange, Red and Mattapan stop you ride to sends one thing home. On the Green Line, Commuter Rail and the ferries, 18 stops do. The others have powers, tickets, tapes and shortcuts, as in [Beyond the stations](#beyond-the-stations).
 
 Home can move when more lines open. `content/home.json` says where it is, a save keeps its lit stations when it changes, and nothing in the workbench, the map or the people belongs to State. The walls are cut from a Blue Line car, so home on another line needs its own drawing of them.
 
@@ -318,6 +311,8 @@ So it isn't too harsh by day: that's about as long as it takes to pick a weapon 
 
 *Also suggested:*
 
+- **The pause screen says what she's got:** what she's found this trip, what's safe at home, her powers and her gear. The owner asked for it. A power taken twice says what the two come to.
+- **Home stands out.** When a train gets there, the screen has an amber edge and the kettle, says what she keeps by getting off, and that's the big button. The owner asked for that too, so nobody rides past by mistake.
 - **Giving up is the same as going down.** Choosing "Give up, go home" from the pause menu keeps half and loses your powers.
 - If you'd found only one thing, you keep it, so giving up after one stop costs nothing. The owner agreed to leave it that way.
 - The game saves at every lit platform in case your phone dies. Somebody could close it to get out of losing, as they can in Hades, and that's fine in a game you play alone.
@@ -449,7 +444,7 @@ The owner wants changing lines to be slick. *Suggested, not agreed:*
 - **The connection is real.** If the board says Riverside in 2 minutes, that's how long you have to get through. Miss it and you hold that platform until the next one.
 - **Each passage is a room of its own,** made from the real one. State's speedway leads to the southbound Orange Line platform, so trains to Oak Grove need another way through. The tiles go from blue to orange along the way, and so does what's living there.
 - **Changing at home is still coming home.** The trip ends there and so do its powers. You keep what you've earned, and set off again on the other line.
-- **A station is lit once,** for every line it's on. Saves already work this way.
+- **A station is lit once,** for every line it's on. Saves already work this way. Home is the exception: each new platform at State, Downtown Crossing and Park Street has to be won.
 
 A trip knows its line, station and platform, and a station is as hard as it is far from home, by the quickest way over every line. Changing lines counts as 3 more minutes. When the Orange Line goes in, one request to the MBTA can cover both lines.
 
@@ -523,7 +518,7 @@ This came from reading about [locked doors](https://www.gamedeveloper.com/design
 - **Or use a zone ticket and go now,** any time of any day. It gets you as far as its zone, and it's used up. On a boat, any ticket will do.
 - **The way back is free,** and it leaves when you're ready.
 - **You light a zone at a time.** Hold the train all the way through one, and every station in it lights as you go past. The subway lights the 11 stations it shares, and the other 132 take 74 rides. *Suggested:* zone 1A lights along with the first zone after it, and a boat lights every dock it stops at.
-- **You get off where there's something to see,** at 29 stations and six docks so far. The owner wants every dock and every last stop to be one of them. Eight of those places make a tool better, and four make a weapon better. No door needs a better tool.
+- **You get off where there's something to see.** The owner wants every dock and every last stop to be one of those places, and they all have an idea now. Eight of those places make a tool better, and four make a weapon better. No door needs a better tool.
 - **Buzzards Bay is past the last zone,** and only has trains on summer weekends. *Suggested:* a zone 8 ticket gets you there the rest of the year.
 
 *Suggested, not agreed:*
@@ -539,13 +534,13 @@ The owner's call. Making every stop by hand would take too long, so the effort g
 | Where | What it gets |
 | --- | --- |
 | Blue and Orange | An idea of its own at every stop, as listed below. A good number of them are in rooms made for them |
-| Red | The same, once its list is written and the owner's agreed to it. *Suggested:* Mattapan's eight stops are done with it |
+| Red | The same, with Mattapan's stops done along with it. 18 rooms are made by hand and 10 generated, each with one touch of its own |
 | Green | Mostly streets and platforms put together from the line's own pieces, each with its real name and a real fact. A few famous stops are made by hand |
 | Ferries | A place you'd remember at every dock. They're hard to get to, so getting there has to be worth it |
 | The last stop on each Commuter Rail line | The same as a dock |
 | The rest of Commuter Rail | A zone lights as you ride through it. You get off only where there's something to see |
 
-Six docks have an idea, and so do 15 of the 17 last stops. To think of: Central Wharf, Rowes Wharf, Lovejoy Wharf, Lewis Mall, Logan, Fan Pier, Winthrop and Lynn, then Forge Park/495 and Hyannis.
+All 14 docks and all 17 last stops have an idea. The last ten are [under the Red Line's list](#the-docks-and-last-stops-that-didnt-have-an-idea).
 
 A line can open before all of its places are built, because a station with nothing of its own uses the line's standard one.
 
@@ -555,7 +550,7 @@ The owner agreed to these. Three are in the game, and the other fights are still
 
 **A fight has to make sense where it is.** The owner's rule. It can be on the platform or in a room of its own, whichever suits the place, and it should be somewhat grounded in reality, though this is science fiction. The test is one sentence: could a player say why this is happening here, from what they can see, with nobody explaining it? An old streetcar going around in the middle of a train platform failed it.
 
-When it has a room, you get off onto an ordinary dark platform and there's one obvious way on. Win in there, and the lights come on all over the station. That room is the first of whatever there is to explore there later. *Suggested, by station:*
+When it has a room, you get off onto a dark platform with some growth on it, and once that's gone there's one obvious way on. The owner asked for it: there should always be something on the platform. It's a handful of the usual, or whoever's laid out for that station (`platform` in `content/beyond/`). Win in there, and the lights come on all over the station. That room is the first of whatever there is to explore there later. *Suggested, by station:*
 
 | Station | Where its fight is | Why it's there |
 | --- | --- | --- |
@@ -637,6 +632,155 @@ The Blue Line's rule holds here too: a fight has to make sense where it is. Abou
 - **Second hard hat** (tickets). The first thing dropped on you each ride doesn’t hurt.
 - **Break room and signal cabin** (fare cards). Two more pieces of headquarters, over by the Orange Line platform.
 
+### What you'd recognize at each Red Line station
+
+The owner agreed to all of it on December 29, 2026: the stations, the ride, the bosses and the docks. None are built. Each fact was read on the page it links to.
+
+Fights that aren't on the platform, because of the rule that a fight has to make sense where it is:
+
+- **Alewife:** the walk to the buses.
+- **Porter:** the long stairs.
+- **Harvard:** the passages left over from the old station.
+- **Charles/MGH:** the elevator of a tower on top of the station.
+- **Downtown Crossing:** the bargain basement, through a door off the concourse. The Orange Line's fight is here too, and this one wins the Red Line's platform.
+- **South Station:** upstairs, behind the clock.
+- **Broadway:** the empty streetcar tunnel, one level up.
+- **JFK/UMass:** the lobby.
+- **Wollaston:** the old lobby, below the street.
+- **Quincy Center:** the garage ramp.
+- **Quincy Adams:** the path to the back gate.
+
+| Station | Real feature | In the fight | Goes home |
+| --- | --- | --- | --- |
+| Alewife | [There's a mural here of an exit that doesn't exist](https://en.wikipedia.org/wiki/Alewife_station) | A way out is painted on the wall, and growth can't tell. Stand in front of it, let something big run at you, and step aside. | Neon tubes |
+| Davis | [One of the first track circuits was tried out here in January 1876. Pedro II of Brazil came to see it that June](https://en.wikipedia.org/wiki/Davis_station_(MBTA)) | Shove something onto the rails and the signal goes red. On red, whatever moves gets a jolt, you included. | The signal |
+| Porter | [The deepest station on the T, 105 feet down. The stairs come to 199 steps](https://en.wikipedia.org/wiki/Porter_station) | They start above you, and when one falls it takes out everybody below it. Get past them and it's your turn. | Lost gloves |
+| Harvard | [In the 1912 station you changed trains by one-way passages, all of them level or downhill](https://en.wikipedia.org/wiki/Harvard_station) | They still only go one way. Miss something and you have to run all the way around, which is how you get behind it. | Out-of-town papers |
+| Central | [There's no way across from one platform to the other](https://subwaynut.com/mbta/red_line/central/index.php) | You came down on the wrong side. They're all on the other platform, and they can spit that far. Nobody can hit anybody while there's a train in. | Tiles |
+| Kendall/MIT | [Levers on the platforms swing hammers at a row of pipes between the tracks. You have to find the rhythm before they'll play](https://en.wikipedia.org/wiki/Kendall_Band) | Get the hammers going and anything that crosses the tracks is rung. Each one's a different note. | Chimes |
+| Charles/MGH | [A 14-story tower was proposed for the top of the station. It was never built](https://en.wikipedia.org/wiki/Charles/MGH_station) | It got built. You're in the elevator, and it stops at every floor. Be charged up when the doors open. | A model of the tower |
+| Park Street | [Each Red Line track has a platform on both sides](https://en.wikipedia.org/wiki/Park_Street_station_(MBTA)) | Cut through the train. If you're out the far side before it goes, it leaves with whatever was behind you. | A pool table. In the 1970s a longtime employee said the place looked like a billiard parlor |
+| Downtown Crossing | [The Basement marked things down by the date: 25 percent off, then 50, then 75. After that they went to charity](https://en.wikipedia.org/wiki/Filene's_Basement) | Everything's got a tag on it, growth too. The longer it's been on the floor, the less it takes to finish, and more keeps coming down the stairs. | The coat rack |
+| South Station | [The clock is the biggest in New England that's still wound by hand](https://en.wikipedia.org/wiki/South_Station) | Let it run down and everything stops but you. Your shots hang in the air until you wind it. | Bowling pins |
+| Broadway | [In the 1930s they tried growing mushrooms in the empty streetcar tunnel](https://en.wikipedia.org/wiki/Broadway_station_(MBTA)) | Whatever you finish off comes up as a mushroom, taller than you are. Bump one and it puffs, and you can't see a thing. | Mushrooms |
+| Andrew | [Fourteen steel boxes of things collected from riders in 1993 hang over the tracks. They're to be opened in 2068](https://en.wikipedia.org/wiki/Andrew_station) | Growth isn't after you. It wants the lids off. You're paid for every box that's still shut. | One of the boxes. It stays shut |
+| JFK/UMass | [Trains toward Boston come in on two different platforms, and a lit sign in the lobby says which is next](https://en.wikipedia.org/wiki/JFK/UMass_station) | They're all in the lobby watching the sign. When it lights, the whole crowd goes for that platform at once. | Library cart |
+| Savin Hill | [Five tracks go through here, and three of them don't have a platform](https://en.wikipedia.org/wiki/Savin_Hill_station) | They're all asleep. Every train that doesn't stop wakes a couple more. | A bench |
+| Fields Corner | [People come here for the pho](https://en.wikipedia.org/wiki/Fields_Corner) | There's a pot of it on, and a bowl puts you right. It'll do the same for anything that gets there before you. | The pot |
+| Shawmut | [It was built in 1928 with room for six-car trains. The first one came in 1988](https://en.wikipedia.org/wiki/Shawmut_station) | The longest room on the line. They start at the far end, and you've got all of it for a run-up. | Lanterns |
+| Ashmont | [Rebuilding it was going to cost $44 million. It cost $83 million](https://en.wikipedia.org/wiki/Ashmont_station) | A sign says 44 seconds until the work's done. If anything's still standing when it gets to zero, it says 83. | The estimate, framed |
+| North Quincy | [The old railroad stop near here was called Atlantic, and by 1891 its name was growing on the lawn](https://en.wikipedia.org/wiki/North_Quincy_station) | Vines are spelling ATLANTIC along the platform, and nobody can stand on a letter. Be done by the C. | Vines |
+| Wollaston | [The platform's up on a bank and the lobby was below the street. It flooded in heavy rain until it was rebuilt](https://en.wikipedia.org/wiki/Wollaston_station) | It's raining in. The benches float, so what you're hiding behind won't stay put. | Umbrella stand |
+| Quincy Center | [The garage over the tracks shut in July 2012. They started taking it down in 2018](https://en.wikipedia.org/wiki/Quincy_Center_station) | A few cars never got out. The brakes have gone, and they're coming down the ramp. | Two presidents |
+| Quincy Adams | [The back gate was shut for about 30 years, and some of the neighbors climbed it](https://en.wikipedia.org/wiki/Quincy_Adams_station) | Shut it. You can climb over, and growth has to go the long way round. | The gate |
+| Braintree | [Until 2007 you had to pay to get out](https://en.wikipedia.org/wiki/Braintree_station_(MBTA)) | Growth drops change. It's ten to leave, and more of it keeps coming until you've put ten in the gate. | Track bumper |
+
+**And the Mattapan Line.** Its question is "Can you see?"
+
+| Stop | Real feature | In the fight | Goes home |
+| --- | --- | --- | --- |
+| Cedar Grove | [The trolley runs through the middle of the cemetery the stop is named for](https://en.wikipedia.org/wiki/Mattapan_Line) | There isn't one. The trolley goes through slowly, and there's a bench. | Cedar table |
+| Butler | [Freight tracks ran on both sides of the trolleys, so the platform went in the middle](https://en.wikipedia.org/wiki/Butler_station_(MBTA)) | It's dark, and the freight's still running, close on both sides. You can see what you're shooting at while a headlight goes by. | Freight car door |
+| Milton | [It was Milton Lower Mills until 1885, when residents asked for something "more dignified"](https://en.wikipedia.org/wiki/Milton_station_(MBTA)) | They line up and come at you one at a time. Hit one that's still waiting and they all forget their manners. | Millstone |
+| Central Avenue | [A freight track came this far for the Baker chocolate factory](https://en.wikipedia.org/wiki/Central_Avenue_station_(MBTA)) | On the loading dock. There's cocoa over everything, them included. Watch the floor for footprints. | Cocoa |
+| Valley Road | [It's at the bottom of a hillside, and it's the only stop on the line that isn't accessible](https://en.wikipedia.org/wiki/Valley_Road_station) | A stepladder goes up to a ledge where nothing can reach you. There's no room to move up there, so all you've got is the charge you went up with. | Stepladder |
+| Capen Street | [It opened in 1930 as a flag stop, because the people who lived on the street asked for one](https://en.wikipedia.org/wiki/Capen_Street_station) | Wave, and the trolley stops and you can get behind it. Don't, and it goes through whatever's on the tracks. | A flag |
+| Mattapan | [Snow shorts out these trolleys' motors, so the line has a jet engine on rails to clear it](https://en.wikipedia.org/wiki/Mattapan_Line) | The yard's full of snow. You make paths by running, and a path you've made is the only way they can get to you. | The trolley |
+
+**By hand or by the generator.** 18 rooms made by hand, and 10 from the generator with one touch each. Cedar Grove only needs its bench.
+
+| | Which | Why |
+| --- | --- | --- |
+| By hand | Alewife, Porter, Harvard, Charles/MGH, Downtown Crossing, South Station, Broadway, JFK/UMass, Central Avenue, Mattapan | The room is the idea. None of them would work in a different shape |
+| By hand | Davis, Kendall/MIT, Park Street, Andrew, North Quincy, Braintree, Milton, Capen Street | An ordinary platform, but with one thing on it that has to be in the right place |
+| Generator | Central | Two platforms and a gap |
+| Generator | Savin Hill, Butler | A platform with trains going past, which the parts already do |
+| Generator | Fields Corner | Any room, and a pot |
+| Generator | Shawmut | Any room, but twice as long |
+| Generator | Ashmont | Any room, and a sign that counts |
+| Generator | Wollaston | Any room with a wet floor. Only the floating benches are new |
+| Generator | Quincy Center | A ramp, and cars down it on a beat |
+| Generator | Quincy Adams, Valley Road | Any room with one gate in it, or one ledge |
+
+### What the Red Line's like to ride
+
+**It's September 1.** Everybody was moving out on the same day, some of them on the Red Line, and none of them finished. That's the furniture. If anybody needs a reason, there's a rented truck wedged under [a low bridge on Storrow Drive](https://en.wikipedia.org/wiki/Storrow_Drive), and you can see it from the Longfellow.
+
+**What rolls.** There are three, so you have to look at what's coming.
+
+- **The fridge** goes straight and gets faster.
+- **An office chair** goes off somewhere new every time it hits something.
+- **A mattress** slides slowly, on its side. Walk along behind it. Spit sticks in it, and so do your rivets.
+
+**On the bridge.** The *Globe* once praised its ["view of Boston's beauty in a single, satisfying gulp"](https://en.wikipedia.org/wiki/Longfellow_Bridge). Between gusts, any growth beside a window is looking out of it.
+
+**The passing train** can come back from Savin Hill to Braintree. Savin Hill has [a Commuter Rail track and the Braintree trains](https://en.wikipedia.org/wiki/Savin_Hill_station) beside it, and at Braintree [two railroad tracks run next to the Red Line's](https://en.wikipedia.org/wiki/Braintree_station_(MBTA)).
+
+**What growth wears.** Red and Mattapan have no column in [Monsters](MONSTERS.md#what-each-line-wears) yet.
+
+| | Red | Mattapan |
+| --- | --- | --- |
+| Why | It got into the boxes | It got into the trolley shop |
+| Crawler | A cardboard box, upside down | A trolley's gong |
+| Lamp-eater | A lampshade, lamp still on | A lit destination sign |
+| Door-holder | A fridge door, magnets and all | A freight car door |
+| Feeder | A power strip | A trolley motor |
+| Twist | **Fragile.** It says so on the box. When it dies, what was in the box goes rolling the way you were shooting | **Shy.** It shuts its eyes, so in the dark it's gone until it moves |
+
+**What riders complain about.** In 2008 the MBTA [took the seats out of two cars](https://en.wikipedia.org/wiki/Red_Line_(MBTA)) to fit more people in. One of those turns up now and then. There's nothing to get behind, and the fridge has the whole car.
+
+### The Red Line's bosses
+
+**The boss is the alewife, in the yard past Alewife.** Its cousins still come up [Alewife Brook from the sea every spring](https://en.wikipedia.org/wiki/Alewife_Brook_Reservation). This one got as far as the yard and kept growing. It has [three tracks, a third of a mile long](https://en.wikipedia.org/wiki/Alewife_station), and enormous eyes, [as they do](https://en.wikipedia.org/wiki/Alewife_(fish)).
+
+- It comes down one track at a time, and the switch lamps show which.
+- A parked train stops it. Stand in front of one and get out of the way late, which is what the painted exit upstairs was for. Then you've got a few seconds.
+- Every hit shoves that train farther along, and there are only three.
+- Halfway through, it works out that it can push them at you.
+- Beat it and the switch iron's yours. The next train to roll is the one you send.
+
+**The second is a train that can't agree with itself, north of JFK/UMass.** That's [where the line splits](https://en.wikipedia.org/wiki/JFK/UMass_station). One end wants Ashmont and the other wants Braintree. Halfway through it comes apart, and then you've got a short quick one that stops everywhere and a long one that doesn't. The fish is the line's boss, and this is a second one, since the Blue Line has three.
+
+**Mattapan has the smallest boss in the game.** It's about the size of a mitten, it's in the trolley shop, and it's under the snow. [Snowzilla weighs 26,000 pounds and burns about 500 gallons a run](https://en.wikipedia.org/wiki/Mattapan_Line). You drive Snowzilla. Blow the snow off to find it, and don't blow it into the next pile.
+
+### Whether the tools and weapons fit
+
+| Where | What's there | Does it fit? |
+| --- | --- | --- |
+| Alewife | Switch iron | Yes. You spend the whole boss with somebody else throwing the switches |
+| Harvard | Tunnel fan | Yes. The passages could have a draft in them that's coming from it |
+| South Station | Bowling ball | Yes, and it answers the line's question. The real tunnel with the alley in it [has since been removed](https://en.wikipedia.org/wiki/South_Station), so its page should say "was" |
+| Broadway | Smoke mask | Yes, now that the mushrooms puff. You've had the trouble before you find the thing that ends it |
+| Mattapan | Trolley lamp | Yes. Everything on the line's been dark until then |
+| Porter | Hook, for the shaft | Yes. It's beside the stairs you've just fought up |
+| Quincy Adams | Crew key, for the gate | Yes. Climb it the first time and unlock it the next |
+| Central, Wollaston, Milton | Boots | Yes. All three have flooded |
+
+**What the line adds to buy:**
+
+- **Three improvements for the bowling ball** (fare cards). A heavier ball that doesn't stop at the first one it hits, wax so it rolls farther, and a ball return, so it comes back by itself.
+- **Three improvements for the tunnel fan** (fare cards). A bigger hopper, a wider mouth, and a reverse switch that pulls loose cells to you from across the car.
+- **Hand truck** (tickets). Dash into furniture and it goes back the way it came.
+- **Exit fare** (tickets). Once a day, get knocked out and keep all your fare cards.
+- **A toll booth and new boards for the lane** (fare cards). Two more pieces of headquarters, at Downtown Crossing. The booth's like the [wooden one from the 1920s](https://en.wikipedia.org/wiki/Andrew_station) on show at Andrew.
+
+### The docks and last stops that didn't have an idea
+
+These are hard to get to, so they're a bit bolder. Only two of them send something home, because the rooms are nearly full.
+
+| Place | Real feature | When you get there | What you get |
+| --- | --- | --- | --- |
+| Central Wharf | [It had 54 warehouses in a row, all alike. Eight are left](https://en.wikipedia.org/wiki/Central_Wharf_(Boston)) | All 54 are back. Go in one door and you come out of another, and so does whatever's chasing you. | A tape |
+| Rowes Wharf | [There's a floating stage, with free movies in the summer](https://en.wikipedia.org/wiki/Rowes_Wharf) | There's one on, and growth's sitting in rows watching. Work along from the back. Walk in front of the projector and your shadow's four stories tall, and they all turn around. | New powers |
+| Lovejoy Wharf | [You can walk to Charlestown over the tops of the lock gates, until a boat wants through](https://patch.com/massachusetts/charlestown/patch-answers-charles-river-dam-walkway-closures) | A horn goes and the path swings open with you on it. Pick a side, and hope most of them picked the other. | The walk to Charlestown's dock |
+| Lewis Mall | [In the 1990s the ferry from here averaged 1.3 passengers a trip](https://en.wikipedia.org/wiki/MBTA_ferry) | There's one of them, and it fights the way you do. It charges by moving and has to stop to shoot. Partway through, a third of another one turns up. | New powers |
+| Logan | [Snowy owls spend the winter here, because it looks like the tundra](https://www.massaudubon.org/our-work/birds-wildlife/bird-conservation-research/snowy-owl-project) | Out on the grass by the runway. An owl comes over low and takes the smallest thing on the field. Keep something smaller than you nearby. | A perch for home. Some nights there's an owl on it |
+| Fan Pier | [It's named for the railroad tracks that fanned out to the ships](https://www.bu.edu/articles/2022/street-smarts-seaport-district) | You're at the point of the fan, with the switch. Freight cars roll in behind you, and you pick which track each one goes down. | Tickets |
+| Winthrop | [Deer Island, at the end of town, has 12 eggs about 130 feet tall. They're for the sewage](https://www.mwra.com/node/1402) | Fight at the foot of them, and mind what's behind whatever you're shooting at. Every shot that misses cracks an egg. | A page |
+| Lynn | [It once had 234 shoe factories](https://en.wikipedia.org/wiki/Lynn,_Massachusetts) | Growth's been in the stockroom. Look at their feet. Sneakers are quick, work boots kick, and you won't hear slippers. | New powers |
+| Forge Park/495 | [The snack stand was rented to the town's youth services for $1 a year](https://en.wikipedia.org/wiki/Forge_Park/495_station) | It's still open, and everything's a dollar. Slap the counter in the middle of the fight and see what you get: hot coffee, a hockey stick, somebody's umbrella. | Tickets |
+| Hyannis | [The 1901 roundhouse had eight stalls and a turntable](https://nrhs.com/extant-roundhouse/hrss-ma-06-rh), and [in 1980 it became a nightclub](https://en.wikipedia.org/wiki/Hyannis_Transportation_Center) | The dance floor's on the turntable. Turn it to a stall and that's who comes out, so you choose the order. One stall has something good in it. | The mirror ball |
+
 ### Station books
 
 Every lit platform has something to read on it: a bronze plaque at most, and at a few a guidebook left on a chair. Where there's somewhere to go below, the book is down there, and so is the thing to find for home. Nobody hands it to you. Until you've read it, it catches the light now and then. You walk up and read it, and from then on it's on the shelf at home. It carries that station's facts and opening date from the passport. Finishing a line binds its pages into one book.
@@ -672,7 +816,7 @@ The owner wants the outsides of the trains to be more charming and interesting t
 | Fire hose | Aquarium, Blue | Rubber boots | Moving builds the pressure. Stop and it pushes everything back and soaks it, so shocks hurt more |
 | Track detonators | The sheds at Orient Heights, Blue | Switch iron | You drop them as you walk. They go off under whatever steps on one |
 | Track hammer | The repair shop at Wellington, Orange | Crew key, pry bar | Slams down where a dash ends, so you choose where to stop before you set off |
-| Bowling ball | The bowling alley under South Station, Red | Pry bar | Stop and it goes on rolling the way you were going. Then you have to go and get it |
+| Bowling ball | The bowling alley that was under South Station, Red | Pry bar | Stop and it goes on rolling the way you were going. Then you have to go and get it |
 | Tunnel fan | The old yard tunnel at Harvard, Red | Pry bar, smoke mask, jumper cables | Takes in spit and scraps while you move, and fires them back when you stop |
 | Trolley pole | The old tunnel past Boylston, Green | Switch iron, trolley lamp, smoke mask | Swings all the way around you when you stop. Sliding on a curve counts as moving |
 | Golf club | The depot at Woodland, Green | Crew key | Stop, and it knocks the nearest growth into the ones behind it |
@@ -728,9 +872,9 @@ The owner suggested *T: An MBTA Musical* as a guide to what's known to be wrong 
 | The Mattapan Line's snow is cleared by [Snowzilla](https://makezine.com/article/science/energy/snowzilla-in-mattapan), a jet engine on rails | You drive it at the boss | With Mattapan |
 | [Card readers that turn your card down](https://www.netheatregeek.com/?p=2584) | Fare gates that shut off part of a station until you find another way through | With places to explore |
 
-The show also has the Orange Line train that caught fire on a bridge. That stays out: nothing copies a real accident. There's nothing here for the Red Line yet.
+The show also has the Orange Line train that caught fire on a bridge. That stays out: nothing copies a real accident. The Red Line's is a car with no seats, [with the rest of its ride](#what-the-red-lines-like-to-ride).
 
-The owner has tried the Green Line's curves, and sliding about on a phone is fine. It has 69 stops, though, so try a long ride before building them all. Still to check: where another track runs close beside the Red Line, and the whale limit against a better source.
+The owner has tried the Green Line's curves, and sliding about on a phone is fine. It has 69 stops, though, so try a long ride before building them all. Still to check: the whale limit, against a better source.
 
 Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbta-system-description/download) for the Blue Line's power, and Wikipedia's pages on the [Blue](https://en.wikipedia.org/wiki/Blue_Line_(MBTA)), [Orange](https://en.wikipedia.org/wiki/Orange_Line_(MBTA)), [Red](https://en.wikipedia.org/wiki/Red_Line_(MBTA)), [Green](https://en.wikipedia.org/wiki/Green_Line_(MBTA)) and [Mattapan](https://en.wikipedia.org/wiki/Mattapan_Line) lines. The railroad beside the Orange Line is on the pages for the [Southwest Corridor](https://en.wikipedia.org/wiki/Southwest_Corridor_(Massachusetts)) and the [Haverhill Line](https://en.wikipedia.org/wiki/Haverhill_Line), and the screens in its cars are in [CommonWealth Beacon](https://commonwealthbeacon.org/transportation/5-takeaways-from-new-orange-line-car/). Check each fact again before it goes into a station book.
 
@@ -746,7 +890,7 @@ Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbt
 
 **The big creature that has State on the first night comes back later as a boss.** The owner agreed. Which line it turns up on isn't settled.
 
-*Suggested for later lines:* the Green Line has four branches, so its boss has four heads. An alewife is a fish, so the Red Line's is one, and it's enormous. The smallest line, Mattapan, gets the smallest boss.
+*Suggested for later lines:* the Green Line has four branches, so its boss has four heads.
 
 | Content | Now | Blue Line version |
 | --- | --- | --- |
@@ -788,7 +932,9 @@ It's the announcement, "minor delays", played by the train's own electricity, an
 
 When it goes somewhere slower, the band slows down over a couple of beats and the new tune starts on a strong one. A fight never waits for that. When you go down the power goes, something hums until you tap, and then everything runs back up and the PA gets its last word out at home. The tune says how each of those goes, so another tune can do it its own way.
 
-The bosses get their own: Mox Movebimur, which is Motor's funk with a choir answering the PA in Latin. What they sing is what the T says: we'll be moving soon, stand clear, the doors are closing, thank you for your patience. The owner picked it out of two and asked for "minor delays" in Latin as well. It's being built.
+The bosses get their own: Mox Movebimur, which is Motor's funk with a choir answering the PA in Latin. What they sing is what the T says: we'll be moving soon, stand clear, the doors are closing, thank you for your patience. The owner picked it out of two and asked for "minor delays" in Latin as well, and likes how it sounds. They haven't heard it in a fight yet.
+
+It's nearly silent while the boss sleeps, and it starts the moment the boss is up. Each stage has its own part, bigger than the one before. The whole choir is there for a moment as the boss gets up, and then not again until the last stage. It ends as the lights come on. Its notes are made on the way to the boss and let go of afterwards. A boss gets it with one line in its file, `"tune": "mox-movebimur"`.
 
 The tune is text in `music/`, `src/music/` plays it, and the rules don't know it's there.
 
@@ -860,7 +1006,7 @@ Nothing in the code is shaped for these yet: streets with trolleys, Commuter Rai
 
 ## How agents build it
 
-Agents write, test and review the game. You decide whether it's fun and whether it looks right, because agents can't judge either.
+Agents write, test and review the game a section at a time, until they think it's in a good spot. Then you play it and say what to change. [Work under way](WORK.md) has the steps, and what's worth stopping to ask you about.
 
 | Question | Who answers | When |
 | --- | --- | --- |
@@ -868,18 +1014,18 @@ Agents write, test and review the game. You decide whether it's fun and whether 
 | Can it be won, and is it too easy? | Bots playing thousands of shifts | Every change to fights or content |
 | Does it look right on a phone, a tablet and a desktop? | Saved screenshots compared before and after | Every change to a screen |
 | Is the code sound and simple? | An agent that didn't write it | Every pull request |
-| Is the art recognizable and consistent? | Two reviewing agents, then you | Every piece |
-| Does the writing sound like a person? | An agent that didn't write it, then you | Every batch |
-| Is it fun? | You, playing | The end of every stage, and any change to how fighting feels |
+| Is the art recognizable and consistent? | An agent that didn't draw it, then you | Every piece, and then the finished section |
+| Does the writing sound like a person? | An agent that didn't write it, then you | Every batch, and then the finished section |
+| Is it fun? | You, playing | The end of every section, and any change to how fighting feels |
 
 **Working rules**
 
 - One short instructions file in the repository tells every session how the game is built and what "done" means. A decision log records what you chose and why, so nothing gets argued twice.
-- One task at a time, small enough to review in a sitting, each on its own branch.
+- One station or one feature to a pull request, small enough to review in a sitting.
 - The agent that made something never signs it off, except small changes such as wording, spacing and one-line fixes. Those only need testing.
 - Reviews start with what the player should see and feel. They play it before they read the code.
 - Tests run on recorded days of real train data: a rush hour, a last train, a day with alerts and a feed that's down. They never wait on the live feed.
-- No new feature until the current one has been played.
+- What you ask for after playing a section comes before anything new.
 
 **First targets for the bots.** The targets are under [How hard it gets](#how-hard-it-gets), with every weapon within 10 points of the others. The two there are now are within about 25 points everywhere, and which one's ahead depends on how much of the line is lit. The coil's trail burns up spit while you walk, which did more for it than any amount of damage.
 

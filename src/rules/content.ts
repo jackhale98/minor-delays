@@ -98,6 +98,8 @@ export interface Power {
 	name: string;
 	voice: string;
 	text: string;
+	/** What it says from the second on, for each one she can take: what they come to together. */
+	again?: string[];
 	max: number;
 	gives: Partial<Record<Gift, number>>;
 	/** Only offered once you have all of these. */
@@ -170,6 +172,8 @@ export interface Found { share: number; perMinute?: number; minutes?: number; or
 export interface Enemy {
 	/** What's over its health, for a boss. The rest are never named. */
 	name?: string;
+	/** The tune that's played for it, for a boss with one of its own. */
+	tune?: string;
 	/** What a boss adds to what its place pays: powers, and things she always finds. `worth` is cents, or a place in the list of zones. */
 	pays?: { powers: number; also: { find: string; worth: number }[] };
 	health: number;
@@ -438,8 +442,10 @@ export interface Beyond {
 	recipe?: Recipe;
 	/** What the way in looks like on the platform, from things/. */
 	door: string;
-	/** The nests in its first room keep the whole station dark. She gets off onto a quiet platform and goes in, and until they're gone that's the only room that's open. Without this, the fight for the station is on its platform. */
+	/** The nests in its first room keep the whole station dark. She clears whatever's on the platform and goes in, and until they're gone that's the only room that's open. Without this, the fight for the station is on its platform. */
 	lights?: boolean;
+	/** Who's on the platform until then, and where, if it isn't the usual. */
+	platform?: { kind: string; x: number; y: number }[];
 	/** The big one asleep at the end of it, from enemies/. It wakes once the nests are gone, and until it's dead there's nothing to be had there. */
 	boss?: string;
 	/** What there is for clearing the end of it, once. A place without an end pays nothing. */
@@ -475,5 +481,5 @@ export interface FightContent {
 	voices: Record<string, { name: string; color: string }>;
 	/** What rooms sound like when they do something of their own accord. */
 	sounds: Record<string, Tone[]>;
-	shifts: { /** What each minute from home adds: to growth's health, as a share of it, to how many come in a wave, to the most there can be at once, to the most a nest adds to, and to how many are asleep in a tunnel. `change` is how many more minutes away it makes everything past there to have to change lines. */ far: { health: number; wave: number; crowd: number; breed: number; tunnel: number; change: number }; kinds: Record<string, ShiftKind>; loads: Record<string, LoadKind>; alerts: Record<string, AlertEffect>; /** What she gets for clearing the growth out of a lit station with trouble there: one of these finds, worth about this `many` good ones from that far out, to the `nearest` so many cents. */ fixing: { find: string; many: number; nearest: number }; /** Waits you can skip: how many you start with, the most you can hold, and the chance of one at each new stop. */ skips: { start: number; most: number; found: number }; /** How long she gets to sit, in seconds: for each lit station, and the least and the most. */ sit: { each: number; least: number; most: number }; /** Without stopping at them, there's a power for every so many lit stations, sitting down or not. */ passing: number; /** Beyond a station, in seconds: how long until all the growth is awake, and how often more of it stirs. */ beyond: { wakes: number; every: number } };
+	shifts: { /** What each minute from home adds: to growth's health, as a share of it, to how many come in a wave, to the most there can be at once, to the most a nest adds to, and to how many are asleep in a tunnel. `change` is how many more minutes away it makes everything past there to have to change lines. */ far: { health: number; wave: number; crowd: number; breed: number; tunnel: number; change: number }; /** How many are on the platform when the nests are in a room off it, and how many more for each minute from home. */ platform: { many: number; perMinute: number }; kinds: Record<string, ShiftKind>; loads: Record<string, LoadKind>; alerts: Record<string, AlertEffect>; /** What she gets for clearing the growth out of a lit station with trouble there: one of these finds, worth about this `many` good ones from that far out, to the `nearest` so many cents. */ fixing: { find: string; many: number; nearest: number }; /** Waits you can skip: how many you start with, the most you can hold, and the chance of one at each new stop. */ skips: { start: number; most: number; found: number }; /** How long she gets to sit, in seconds: for each lit station, and the least and the most. */ sit: { each: number; least: number; most: number }; /** Without stopping at them, there's a power for every so many lit stations, sitting down or not. */ passing: number; /** Beyond a station, in seconds: how long until all the growth is awake, and how often more of it stirs. */ beyond: { wakes: number; every: number } };
 }

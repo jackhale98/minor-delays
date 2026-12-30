@@ -80,6 +80,19 @@ export function mix(s: Sim, more: readonly ({ enemy: string } & Found)[] = []): 
 	});
 }
 
+/** What's on the platform when the nests are in a room off it: whoever that place says is there, or a handful of the usual, over between her and the way in. */
+export function guard(s: Sim): void {
+	const { content, run, fight } = s, { platform } = content.beyond[run.at.station]!, p = fight.player, down = content.rooms[fight.room]!.uses!.find((u) => u.does === 'down')!;
+	if (platform) return platform.forEach(({ kind, x, y }) => void bring(s, kind, x, y));
+	const { many, perMinute } = content.shifts.platform, all = Math.round((many + farOut(s) * perMinute) * SHIFT(s).growth);
+	for (let i = 0; i < all; i++) {
+		const kind = pick(run, mix(s)), spots = Array.from({ length: 12 }, () => ({ x: between(run, WALL + 10, fight.width - WALL - 10), y: between(run, fight.top + 10, fight.bottom - 6) }));
+		// None of them near enough to get at her the moment she's off the train, and most of them by the way in.
+		const at = spots.filter((o) => apart(o, p) > 165).sort((a, b) => apart(a, down) - apart(b, down))[i % 3];
+		if (kind && at) bring(s, kind, at.x, at.y);
+	}
+}
+
 /** How many come up together on a ride. If only a share of them do, part of one is a chance of one. */
 export function swell(s: Sim, share = 1): number {
 	const many = (2.6 + farOut(s) * s.content.shifts.far.wave) * SHIFT(s).growth * s.fight.load;
