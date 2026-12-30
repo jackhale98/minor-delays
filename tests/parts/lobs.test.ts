@@ -120,15 +120,16 @@ describe('growth that throws what it finds', () => {
 	/** Whether it's still said to be a good place for her at all. */
 	const seemsTo = (s: Shift) => helps(sim(s)).length > 0;
 	test('growth that\'s standing there gets it, and its own nests don\'t', () => {
-		const all = alone(), { s } = all, open = floor(s).find(({ by }) => by.length === 3)!, was = nests(s)[0]!.health;
+		const all = alone(), { s } = all, open = floor(s).find(({ by }) => by.length === 3)!;
 		place(s, open.x, open.y);
 		const e = put(s, CRAWLER, open.x, open.y, { health: 100, full: 100 });
 		thrown(all);
 		Object.assign(e, { x: open.x, y: open.y });
-		run(s, 1);
+		// Whatever gets one knocks it down for a bit, and her rivets don't.
+		let down = 0;
+		for (let i = 0; i < 100; i++) { run(s, 0.01); down = Math.max(down, ...nests(s).map((o) => o.stun)); }
 		expect(e.health).toBeLessThan(100);
-		// All they've had is what she's shot at them.
-		for (const o of nests(s)) expect(o.health).toBeGreaterThan(was - PART.damage);
+		expect(down).toBe(0);
 	});
 	test('it\'s all over once the lights are on', () => {
 		const { s, here } = alone();
