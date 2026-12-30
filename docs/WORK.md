@@ -63,10 +63,9 @@ Tidying that makes the next section quicker comes between sections, when few bra
 
 | Branch | What it is | Left to do |
 | --- | --- | --- |
-| `claude/hose-source` | The fire hose turns into a pressure washer that rolls along behind her, and gets quieter | Being built |
-| `claude/boss-music-3` | The boss's music: no singing before the fight, calm on the way out, a quicker start | Being built |
+| `claude/boss-wakes` | Every boss takes about six seconds to wake, with the music and the screen building up to the fight | Being built |
 | Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly's being built |
-| Orange to Forest Hills, one branch each | Downtown Crossing, then outward. The pry bar and Forest Hills' own fight come last | Downtown Crossing's being built |
+| Orange to Forest Hills, one branch each | Chinatown, then outward. The pry bar and Forest Hills' own fight come last | Downtown Crossing's in. Chinatown's being built |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix
