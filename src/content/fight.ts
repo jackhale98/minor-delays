@@ -291,7 +291,9 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 			if (spot.x > r.width || spot.y < r.top || spot.y > r.bottom) say(`rooms/${id}: something is outside the room, at ${spot.x}, ${spot.y}.`);
 		}
 		if (r.lair) {
-			if (!r.boss && r.fits !== 'end') say(`rooms/${id}: a boss is at the end of a place, or its room names it.`);
+			// One that's fed by rides wakes when she's near, so it doesn't need any.
+			const fed = Object.values(c.beyond).some((p) => { const b = p.rooms[id] && p.boss ? c.enemies[p.boss]?.behavior : undefined; return b?.do === 'boss' && b.powered; });
+			if (!r.boss && (r.fits !== 'end' || !r.nests && !fed)) say(`rooms/${id}: a boss sleeps until the nests are gone, so it needs to be an end with nests in it, or name its boss.`);
 			if (r.lair.x > r.width || r.lair.y < r.top || r.lair.y > r.bottom) say(`rooms/${id}: its lair is outside it.`);
 		}
 		known(c.enemies, r.boss, `rooms/${id}`, 'enemy');

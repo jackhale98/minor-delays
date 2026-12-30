@@ -28,8 +28,12 @@ export class Careful {
 			for (const m of marks) {
 				if (m.do === 'strike') { if (m.left > before && m.left <= t && Math.hypot(at.x - m.x, (at.y - m.y) / FLAT) < m.reach + 3) trouble += 50 - 20 * t; continue; }
 				if (m.do === 'fire') { if (t > m.left && t < m.left + m.burns + dt && fromWater({ content, fight: f }, at) > -2) trouble += 50 - 20 * t; continue; }
-				const front = m.x + m.speed * Math.max(0, t - Math.max(0, m.left));
-				if (t > m.left && Math.abs(at.y - m.y) < m.deep / 2 + 2 && Math.abs(at.x - front) < FRONT + Math.abs(m.speed) * dt + 2) trouble += 50 - 20 * t;
+				if (Math.abs(at.y - m.y) >= m.deep / 2 + 2) continue;
+				const long = m.long ?? 0, met = (x: number, speed: number, since: number) => { const behind = (x + speed * since - at.x) * Math.sign(speed); return since > 0 && behind > -FRONT - Math.abs(speed) * dt - 2 && behind < FRONT + long + Math.abs(speed) * dt + 2; };
+				if (met(m.x, m.speed, t - Math.max(0, m.left))) trouble += 50 - 20 * t;
+				// It goes out of the room and swings back the way it came.
+				const gone = Math.max(0, m.left) + ((m.speed > 0 ? f.width - m.x : m.x) + long) / Math.abs(m.speed);
+				if (m.returns && met(m.speed > 0 ? f.width : 0, -m.speed, t - gone - m.returns)) trouble += 50 - 20 * t;
 			}
 			for (const s of sparks) if (s.left - t < 1.5 && s.left - t > 0 && Math.hypot(at.x - s.x, (at.y - s.y) * 1.5) < 21) trouble += 50 - 20 * t;
 			if (!boots) for (const w of water) if (inside({ ...w, size: w.size + 3 }, at)) trouble += w.live !== null && w.live > before && w.live <= t ? 50 - 20 * t : 0.05;

@@ -1,6 +1,6 @@
 import type { Attack, Behavior, FightContent, Room, Stage } from './content.ts';
 import { SPEED } from './fight.ts';
-import { bring, crowd, spawn } from './growth.ts';
+import { bring, spawn } from './growth.ts';
 import { aloft } from './habits.ts';
 import { apart, arc, clamp, frozen, hit, hurt, say } from './hits.ts';
 import { begin as within, departs, doors, goIn, hangs, isOut, lean, LEANS, looks, onward, peers, plan, pour, reaches } from './inside.ts';
@@ -163,7 +163,7 @@ function land(s: Sim, boss: Boss, m: Mark, dt: number): void {
 		if (before <= 0) return;
 		say(s, { type: 'land', x: m.x, y: m.y, size: m.reach });
 		if (Math.hypot(p.x - m.x, (p.y - m.y) / FLAT) < m.reach) hurt(s, m, by);
-		if (m.drops && crowd(s, fight.growth.filter((e) => e.id !== boss.id)) <= (m.most ?? Infinity)) bring(s, m.drops, m.x, m.y, { stun: LANDS });
+		if (m.drops && fight.growth.length <= (m.most ?? Infinity)) bring(s, m.drops, m.x, m.y, { stun: LANDS });
 		shockAt(s, m.x, m.y);
 		return;
 	}
