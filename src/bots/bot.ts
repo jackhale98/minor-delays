@@ -130,7 +130,7 @@ export class Bot {
 		if ((f.braking > 0 && f.braking < 0.3) || soon({ content, run, fight: f }, p).some(({ left, still }) => still && left > 0 && left < 0.3)) return act;
 		const roomy = f.kind === 'station' || f.kind === 'beyond';
 		if (roomy) {
-			const nest = awake.filter((e) => content.enemies[e.kind]!.rooted).sort((a, b) => apart(a, p) - apart(b, p))[0];
+			const nest = awake.filter((e) => content.enemies[e.kind]!.rooted && !above(e)).sort((a, b) => apart(a, p) - apart(b, p))[0];
 			if (nest && apart(nest, p) > (trails ? 34 : 110)) { x += (nest.x - p.x) * 0.5; y += (nest.y - p.y) * 0.5; }
 		}
 		if (f.kind === 'tunnel') {

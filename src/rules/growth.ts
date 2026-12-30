@@ -273,6 +273,7 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 		if (e.health <= 0) return die(s, e);
 	}
 	if (e.asleep) { if (apart(e, p) < noise(s, push)) wake(s, e); return; }
+	if (e.under) return;
 	if (e.twist) twistStep(s, e, dt);
 	if (aloft(s, e)) return overhead(s, e, dt);
 	const rushing = behavior.do === 'lunge' && e.stage === 2, slow = Math.exp(-(rushing ? 0.6 : 6) * dt);
