@@ -62,6 +62,8 @@ export interface Growth {
 	fed?: number;
 	/** Seconds it's been pushing at something solid and getting no closer. */
 	held: number;
+	/** A nest with water over it. Nothing gets at it, and it does nothing. */
+	under?: boolean;
 	/** Something's sent it flying: what it does to itself when it lands, and to anything rooted it lands on. */
 	flung?: { damage: number; harm: number };
 	/** Going around whatever held it up: which thing it's at the edge of now, which way around, how close it has to get before that counts as past it, and for how long so far. `over` is climbing over it instead, because there was no way around. */
@@ -122,6 +124,8 @@ export interface ThingHere {
 	rolling?: { speed: number; hit: number[] };
 	/** In place of a size: it covers the whole floor from here to here. */
 	fills?: [number, number];
+	/** Its edge isn't straight across the floor: how much farther right it is for every row above its middle. Whatever put it there draws it. */
+	lean?: number;
 	/** It's still on its way in: how far it'll reach, and seconds until it's there. */
 	rises?: { to: number; left: number };
 	/** Water with current in it for good: what made it live is gone, and so is the current. */

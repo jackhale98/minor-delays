@@ -1,0 +1,7 @@
+{
+  "size": 7,
+  "solid": true,
+  "stops": ["spit"],
+  "health": 3,
+  "hurtBy": ["strike"]
+}

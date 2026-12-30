@@ -1,0 +1,20 @@
+# A row of seats from behind. Whatever sits in one shows over the top of it.
+
+foot 1
+bright 1
+
+[whole]
+..kkkkkkkkkkk...kkkkkkkkkkk...kkkkkkkkkkk...kkkkkkkkkkk...kkkkkkkkkkk...kkkkkkkkkkk...
+.kLLLLLLLLLLLk.kLLLLLLLLLLLk.kLLLLLLLLLLLk.kLLLLLLLLLLLk.kLLLLLLLLLLLk.kLLLLLLLLLLLk..
+.koooooooooook.koooooooooook.koooooooooook.koooooooooook.koooooooooook.koooooooooook..
+.kOOOOOBOOOOOk.kOOOOOBOOOOOk.kOOOOOBOOOOOk.kOOOOOBOOOOOk.kOOOOOBOOOOOk.kOOOOOBOOOOOk..
+.kOOOOOBOOOOOk.kOOOOOBOOOOOk.kOOOOOBOOOOOk.kOOOOOBOOOOOk.kOOOOOBOOOOOk.kOOOOOBOOOOOk..
+.kOOOOOBOOOOOk.kOOOOOBOOOOOk.kOOOOOBOOOOOk.kOOOOOBOOOOOk.kOOOOOBOOOOOk.kOOOOOBOOOOOk..
+MMOOOOOBOOOOOkMMOOOOOBOOOOOkMMOOOOOBOOOOOkMMOOOOOBOOOOOkMMOOOOOBOOOOOkMMOOOOOBOOOOOkMM
+kkOOOOOBOOOOOkkkOOOOOBOOOOOkkkOOOOOBOOOOOkkkOOOOOBOOOOOkkkOOOOOBOOOOOkkkOOOOOBOOOOOkkk
+kkOOOOOBOOOOOkkkOOOOOBOOOOOkkkOOOOOBOOOOOkkkOOOOOBOOOOOkkkOOOOOBOOOOOkkkOOOOOBOOOOOkkk
+kkBBBBBBBBBBBkkkBBBBBBBBBBBkkkBBBBBBBBBBBkkkBBBBBBBBBBBkkkBBBBBBBBBBBkkkBBBBBBBBBBBkkk
+kkBBBBBBBBBBBkkkBBBBBBBBBBBkkkBBBBBBBBBBBkkkBBBBBBBBBBBkkkBBBBBBBBBBBkkkBBBBBBBBBBBkkk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kkkKKkkkkkKKkkkkkKKkkkkkKKkkkkkKKkkkkkKKkkkkkKKkkkkkKKkkkkkKKkkkkkKKkkkkkKKkkkkkKKkkkk
+.kkKKkkkkkKKkk.kkKKkkkkkKKkk.kkKKkkkkkKKkk.kkKKkkkkkKKkk.kkKKkkkkkKKkk.kkKKkkkkkKKkk..

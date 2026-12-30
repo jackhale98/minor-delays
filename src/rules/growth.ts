@@ -116,6 +116,8 @@ export function wave(s: Sim, count: number): void {
 		fight.coming.push(clearOf(s, { kind, x, y, left: 0.8, ...(comes > 1 && { more: comes - 1 }) }, 10));
 	}
 }
+/** One of these comes up from somewhere it's been shown to be coming, if there's room for it. */
+export function comeUp(s: Sim, kind: string, x: number, y: number): void { if (roomy(s)) bring(s, kind, x + between(s.run, -8, 8), y, { stun: 0.4 }); }
 
 /** How long it takes one to climb in. */
 export const CLIMBS = 0.35;
@@ -301,12 +303,14 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	const { fight } = s, p = fight.player, { size, behavior, rooted, harmless } = s.content.enemies[e.kind]!;
 	e.phase += dt;
 	const away = aloft(s, e);
-	if (e.rusting > 0 && !(away && rooted)) {
+	// Water doesn't stop it, and shut doors do.
+	if (e.rusting > 0 && (!away || !rooted || e.under)) {
 		e.rusting -= dt;
 		e.health -= e.rust * dt;
 		if (e.health <= 0) return die(s, e);
 	}
 	if (e.asleep) { if (apart(e, p) < noise(s, push)) wake(s, e); return; }
+	if (e.under) return;
 	if (e.twist) twistStep(s, e, dt);
 	if (away && !rooted) return overhead(s, e, dt);
 	const rushing = behavior.do === 'lunge' && e.stage === 2, slow = Math.exp(-(rushing ? 0.6 : 6) * dt);

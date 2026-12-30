@@ -22,7 +22,7 @@ A pixel-art roguelite on real MBTA trains. Read [docs/PLAN.md](docs/PLAN.md) bef
 - `src/art/`: reads the drawings and checks them. `src/drawing/`: puts a fight on screen. It reads the rules' state and never changes it. `parts/` has a file for each part of a room, with the same name as its rules.
 - `music/`: the tune, as text, and what each sound is made of. `src/music/`: reads the tune, decides what's played next and makes the notes. `src/play/music.ts` says what it follows.
 - `src/play/`: joins it all: controls, live trains at the platform, saves, sounds and screens. Fights are drawn on a plain canvas, and the menus are Svelte.
-- `src/bots/`: a middling player that finishes thousands of shifts, for spotting content that's far too strong or too weak. `career.ts` plays one person's trips in a row, spending as they go.
+- `src/bots/`: a middling player that finishes thousands of shifts, for spotting content that's far too strong or too weak. `career.ts` plays one person's trips in a row, spending as they go. `fights.ts` plays every fight on its own, and `fights.json` is how they last went.
 - `art/logo.txt`: the logo. `scripts/logo.ts` makes the name on the front page and every icon from it when the site's built.
 - `server/`: the only part of the site that isn't a file. It takes trip reports from the game and keeps them in a Cloudflare database. A new field in `src/rules/report.ts` also goes in its `FIELDS`, or the server turns the report away.
 - `public/`: font licenses, copied to the site as they are.
@@ -58,6 +58,8 @@ npm run beyond -- place-aqucl              # lay out a place under a station aga
 npm run look -- car-beach flooded-tank hour=night size=667x290     # pictures of rooms, in pictures/. `all` is every room
 npm run career -- 20       # how many trips it takes to light the line and buy it all
 npm run far                # how often two bots light a station, by how far out it is
+npm run fights             # every fight on its own with every weapon, and what's changed since the last time it was saved
+npm run fights -- powers   # what each power does by itself
 npm run record -- before   # write down how a few hundred shifts go, in every room. `after before` writes another and says what differs
 npm run line -- Blue content/lines/blue    # rebuild a line's stations and timetable from the MBTA
 ```

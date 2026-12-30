@@ -1,0 +1,28 @@
+# The shop on the corner, a hand high.
+
+outline k
+foot 1
+hides 11
+bright 1
+
+[whole]
+..........................
+..wwwwwwwwwwwwwwwwwww.....
+wwwwwwwwwwwwwwwwwwwwwwwwww
+wwwwwwwwwwwwwwwwwwwwwwwwww
+.gggggggggggggggggggggggg.
+.kcccccccccccccccccccccck.
+.kcccccccccccccccccccccck.
+.kwwwuuuwwwuuuwwwuuuwwwuk.
+.kwwwuuuwwwuuuwwwuuuwwwuk.
+.kwwwuuuwwwuuuwwwuuuwwwuk.
+.kckkkkkkkkkkkkcckkkkkkck.
+.kckaaaaaaaaaakcckBBBBkck.
+.kckaaaaaaaaaakcckBaaBkck.
+.kckaaaaaaaaaakcckBaaBkck.
+.kckaOaauuaawakcckBaaBkck.
+.kckBBBBBBBBBBkcckBBBBkck.
+.kckaaaaaaaaaakcckBBBykck.
+.kckkkkkkkkkkkkcckBBBBkck.
+.kccccccccccccccckBBBBkck.
+.kkkkkkkkkkkkkkkkkkkkkkkk.

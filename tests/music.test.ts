@@ -421,6 +421,12 @@ describe('singing', () => {
 			expect([says, voice(-0.1) < full * 0.35, voice(0.02) > full * 0.5]).toEqual([says, true, true]);
 		}
 	});
+	test('no vowel\'s lost on a long note, and short ones are left as they come', () => {
+		const line = (long: number) => ({ sung: ['ya', 'dun', 'ya', 'dun'].map((says, i) => ({ at: i * long, pitches: [i % 2 ? 76 : 74], says, loud: 1 })), lasts: 4 * long });
+		const spread = (long: number) => { const x = sing(line(long), { ...ONE, throat: 1.13 }, RATE), all = [0, 1, 2, 3].map((i) => { let sum = 0; for (let k = Math.round((LEAD + (i + 0.1) * long) * RATE); k < (LEAD + (i + 0.8) * long) * RATE; k++) sum += x[k]! ** 2; return 10 * Math.log10(sum); }); return Math.max(...all) - Math.min(...all); };
+		expect(spread(0.7)).toBeGreaterThan(6);
+		expect(spread(2)).toBeLessThan(spread(0.7) / 4);
+	});
 	test('a line that\'s sung softly stays soft', () => {
 		const loud = (l: number) => Math.sqrt(make(sounds.men!, [], RATE, Infinity, say('a', l)).reduce((sum, v) => sum + v * v, 0));
 		expect(loud(0.6) / loud(1)).toBeGreaterThan(0.5); expect(loud(0.6) / loud(1)).toBeLessThan(0.7);
@@ -442,7 +448,11 @@ describe('singing', () => {
 
 describe.each(Object.keys(bosses))('%s, for a boss', (id) => {
 	const own = bosses[id]!, main = Object.values(tunes)[0]!, tune = joined(main, own), { bar, pieces } = tune, its = Object.entries(fightContent.enemies).filter(([, e]) => e.tune === id);
-	const stages = Object.keys(own.pieces).filter((p) => /^stage \d$/.test(p)).length;
+	const stages = Math.max(...its.map(([, { behavior }]) => (behavior.do === 'boss' ? behavior.stages.length : 0))), beat = 60 / own.speed, last = `stage ${stages}`;
+	/** A fight with this long in each stage, up to when it's dead. */
+	const fight = (each: number, until = each * stages) => hear(until, (t) => at(Math.min(stages, 1 + Math.floor(t / each))));
+	/** What it plays in a stage goes in the piece for that stage, or the last one before it. */
+	const goes = (stage: number) => { while (!own.pieces[`stage ${stage}`]) stage--; return `stage ${stage}`; };
 	/** Plays until a time, as `listen` does, with what's going on by then. */
 	const hear = (until: number, now: (at: number) => Partial<Scene>, kind = its[0]![0], from: Tune = tune) => {
 		const c = new Conductor(from, sounds), beats: (Beat & { at: number })[] = [];
@@ -452,9 +462,9 @@ describe.each(Object.keys(bosses))('%s, for a boss', (id) => {
 	const asleep = { boss: { kind: '', stage: 0 } }, at = (stage: number, dead = false) => ({ level: 100, boss: { kind: '', stage, dead } }), order = (beats: Beat[]) => beats.map((b) => b.piece).filter((p, i, all) => p !== all[i - 1]);
 
 	test('there\'s nothing wrong with it', () => expect(checkBosses(main, bosses, sounds)).toEqual([]));
-	test('something plays it, and it has a piece for every stage there is', () => {
+	test('something plays it, and it knows what to do in every stage there is', () => {
 		expect(its.length).toBeGreaterThan(0);
-		for (const [kind, { behavior }] of its) expect([kind, behavior.do === 'boss' && behavior.stages.length]).toEqual([kind, stages]);
+		for (const [kind, { behavior }] of its) for (let n = 1; behavior.do === 'boss' && n <= behavior.stages.length; n++) { const { climbs } = own.pieces[goes(n)]!; expect(Object.keys(climbs), `${kind} ${n}`).toContain(`${n}`); }
 	});
 	test('what\'s missing, or not the same band, is said', () => {
 		const broken = structuredClone(own);
@@ -464,6 +474,12 @@ describe.each(Object.keys(bosses))('%s, for a boss', (id) => {
 		broken.chords.Am = [60];
 		const said = checkBosses(main, { [id]: broken }, sounds).join('\n');
 		for (const text of ['it needs a piece called [won]', '[nests] is in the band\'s own tune', 'bass is somewhere else', 'the chord Am is another one']) expect(said).toContain(text);
+		const climbs = structuredClone(own), one = climbs.pieces['stage 1']!;
+		one.notes.phrase = [7, 5]; one.notes.waits = ['nobody']; one.from.stab = 99; one.climbs[2]!.from = 0;
+		climbs.pieces[`${last} starts`]!.notes.after = ['soon'];
+		climbs.pieces['won hit'] = one;
+		const wrong = checkBosses(main, { [id]: climbs }, sounds).join('\n');
+		for (const text of ['needs a phrase that goes evenly', 'has nobody playing', 'stab is from 99', 'has to climb from one stage to the next', 'that isn\'t a number', '[won hit] goes on top of [won]']) expect(wrong).toContain(text);
 	});
 	test('it changes nothing in the band\'s own tune', () => {
 		for (const [name, piece] of Object.entries(main.pieces)) expect(tune.pieces[name]).toBe(piece);
@@ -486,19 +502,69 @@ describe.each(Object.keys(bosses))('%s, for a boss', (id) => {
 		c.beat({ ...sleeps, lands: 3 }, 0.5);
 		expect(c.now({ ...sleeps, lands: 3 }, 1)).toBe(false);
 	});
-	test('each stage starts on the next beat after the boss does, once, and then goes round', () => {
-		const beats = hear(120, (t) => at(t < 31.3 ? 1 : t < 66.6 ? 2 : 3));
-		expect(order(beats)).toEqual(Array.from({ length: stages }, (_, i) => [`stage ${i + 1} starts`, `stage ${i + 1}`]).flat().filter((p) => pieces[p]));
-		for (const [n, t] of [[2, 31.3], [3, 66.6]] as const) { const first = beats.find((b) => b.piece.startsWith(`stage ${n}`))!; expect(first.at - t).toBeLessThan(60 / own.speed); expect(first.lets).toBeDefined(); }
+	test('it\'s one long piece, however long she takes, and the only stop is before the last stage', () => {
+		for (const each of [10, 23.7, 40, 80]) {
+			const beats = fight(each), stop = beats.filter((b) => b.piece === `${last} starts`), after = stop[0]!.at - each * (stages - 1);
+			expect(order(beats), `${each}`).toEqual(['stage 1 starts', 'stage 1', `${last} starts`, last]);
+			// It's at the end of a line, so it never cuts anybody off.
+			expect(after).toBeGreaterThanOrEqual(0);
+			expect(after).toBeLessThan(4 * bar * beat + 0.01);
+			expect((stop[0]!.at - beats.find((b) => b.piece === 'stage 1')!.at) / (4 * bar * beat) % 1).toSatisfy((x: number) => Math.min(x, 1 - x) < 0.01);
+			expect(stop.length).toBe(pieces[`${last} starts`]!.bars * bar);
+		}
+	});
+	const fills = ['rise', 'hit'].flatMap((x) => Object.keys(own.pieces[`stage 1 ${x}`]?.rows ?? {}));
+	test('whoever comes in stays in, and it only ever gets bigger', () => {
+		for (const each of [10, 40, 80]) for (const name of ['stage 1', last]) {
+			const long = Number(own.pieces[name]!.notes.phrase![0]) * bar, beats = fight(each).filter((b) => b.piece === name);
+			let before = new Set<string>(), room = 0, loud = 0;
+			for (let i = 0; i + long <= beats.length; i += long) {
+				const now = beats.slice(i, i + long), notes = now.flatMap((b) => b.notes).filter((n) => name === last || !fills.includes(n.part)), who = new Set(notes.map((n) => n.part)), low = Math.max(...notes.filter((n) => n.part === 'bass').map((n) => n.loud));
+				for (const part of before) if (own.pieces[name]!.rows[part]!.some((s) => s.step >= i % (own.pieces[name]!.bars * bar) * own.beat && s.step < (i % (own.pieces[name]!.bars * bar) + long) * own.beat)) expect([...who], `${name} ${each} beat ${i}`).toContain(part);
+				expect([low >= loud, now[0]!.room >= room, now.every((b) => b.room === now[0]!.room || b.room > now[0]!.room)]).toEqual([true, true, true]);
+				before = who; loud = low; room = now[0]!.room;
+			}
+		}
+	});
+	test('when it changes stage there\'s a hit and one more of them at once, and everybody else waits for the end of eight bars', () => {
+		for (const t of [15, 27.3, 41.9]) {
+			const { from: joins, notes, climbs } = own.pieces['stage 1']!, half = climbs[2]!.from - Number(notes.phrase![1]) / 2, beats = hear(t + 25, (now) => at(now < t ? 1 : 2)), i = beats.findIndex((b) => b.at >= t), begins = beats.findIndex((b) => b.piece === 'stage 1'), phrase = Number(notes.phrase![0]) * bar, turn = begins + Math.ceil((i - begins) / phrase) * phrase, who = (some: Beat[]) => new Set(some.flatMap((b) => b.notes.map((n) => n.part)));
+			expect(beats[i]!.at - t).toBeLessThan(beat);
+			expect(beats[i]!.notes.map((n) => n.part)).toEqual(expect.arrayContaining(Object.keys(own.pieces['stage 1 hit']!.rows)));
+			const soon = Object.keys(joins).filter((p) => joins[p]! > climbs[1]!.to && joins[p]! <= half), later = Object.keys(joins).filter((p) => joins[p]! > half && joins[p]! <= climbs[2]!.from);
+			expect([soon.length > 0, later.length > 0]).toEqual([true, true]);
+			for (const part of soon) { expect(who(beats.slice(begins, i))).not.toContain(part); expect(who(beats.slice(i, i + bar))).toContain(part); }
+			for (const part of later) { expect(who(beats.slice(begins, turn)), `${part} ${t}`).not.toContain(part); expect(who(beats.slice(turn, turn + phrase)), `${part} ${t}`).toContain(part); }
+			// Somebody rolls into it.
+			expect(who(beats.slice(turn - bar, turn))).toContain(Object.keys(own.pieces['stage 1 rise']!.rows)[0]);
+		}
+	});
+	test('somebody\'s always singing from when it\'s up until it\'s dead, but for the one stop', () => {
+		for (const each of [10, 40]) {
+			const sung = fight(each).flatMap((b) => b.notes).filter((n) => n.line).map((n) => [n.at, n.at + n.lasts] as const).sort((a, b) => a[0] - b[0]);
+			let until = 0, gaps = 0;
+			for (const [a, b] of sung) { if (a - until > 2.5 * beat) gaps++; until = Math.max(until, b); }
+			expect(gaps).toBe(1);
+		}
 	});
 	test('it holds back while she chooses something, and picks up on a half bar when she has', () => {
-		const half = bar / 2 * 60 / own.speed;
+		const half = bar / 2 * beat;
 		for (const n of [2, 3]) for (const chosen of [24, 31.7, 44.4]) {
-			const beats = hear(70, (t) => { const { boss, level } = at(t < 20 ? n - 1 : n); return { level, boss: { ...boss, waits: t >= 20 && t < chosen } }; }), names = order(beats), since = names.slice(names.indexOf(`stage ${n} starts`)), goes = beats.find((b) => b.piece === `stage ${n}`)!, starts = beats.filter((b) => b.piece === `stage ${n} starts`);
-			const over = starts.at(-1)!.until;
-			expect(since, `${n} ${chosen}`).toEqual([`stage ${n} starts`, ...(over < chosen ? [`stage ${n} waits`] : []), `stage ${n}`]);
-			expect(goes.at - Math.max(over, chosen), `${n} ${chosen}`).toBeLessThan(half + 0.01);
-			expect((goes.at - over) / half % 1, `${n} ${chosen}`).toSatisfy((x: number) => Math.min(x, 1 - x) < 0.02);
+			const beats = hear(80, (t) => { const { boss, level } = at(t < 20 ? n - 1 : n); return { level, boss: { ...boss, waits: t >= 20 && t < chosen } }; }), name = goes(n), { notes: { waits }, rows } = own.pieces[name]!, i = beats.findIndex((b) => b.at >= chosen);
+			if (pieces[`${name} waits`]) {
+				const starts = beats.filter((b) => b.piece === `${name} starts`), over = starts.at(-1)!.until, on = beats.find((b) => b.piece === name)!;
+				expect(order(beats).slice(-(over < chosen ? 3 : 2)), `${n} ${chosen}`).toEqual([`${name} starts`, ...(over < chosen ? [`${name} waits`] : []), name]);
+				expect(on.at - Math.max(over, chosen), `${n} ${chosen}`).toBeLessThan(half + 0.01);
+				expect((on.at - over) / half % 1, `${n} ${chosen}`).toSatisfy((x: number) => Math.min(x, 1 - x) < 0.02);
+			} else {
+				const few = beats.filter((b) => b.at > 20 + half && b.at < chosen).flatMap((b) => b.notes.map((x) => x.part)).filter((p) => !fills.includes(p)), then = beats.slice(i, i + bar * 2).flatMap((b) => b.notes);
+				expect(order(beats)).toEqual(['stage 1 starts', 'stage 1']);
+				expect([...new Set(few)].filter((p) => !waits!.includes(p) && rows[p]), `${chosen}`).toEqual([]);
+				expect(few).toContain('bass');
+				const back = then.filter((x) => !waits!.includes(x.part) && !fills.includes(x.part));
+				expect(back.length).toBeGreaterThan(5);
+				expect(back[0]!.at - chosen).toBeLessThan(half + beat);
+			}
 		}
 	});
 	test('what it\'s up to is heard to the end once it\'s dead, wherever she is by then, but nothing holds up another fight', () => {
@@ -516,17 +582,22 @@ describe.each(Object.keys(bosses))('%s, for a boss', (id) => {
 		const loud = (level: number) => hear(20, () => ({ ...asleep, level })).flatMap((b) => b.notes).length;
 		expect(loud(100)).toBeGreaterThan(loud(22) * 3);
 	});
-	test('the choir\'s only all there for the last stage, and for a moment when it wakes and when it\'s dead', () => {
-		const all = Object.entries(own.pieces).filter(([, { rows }]) => Object.values(rows).filter((row) => row.some((s) => s.sings)).length > 1 && (rows.women ?? []).some((w) => rows.men!.some((m) => m.step < w.step + w.lasts && w.step < m.step + m.lasts))).map(([name]) => name);
-		expect(all).toEqual(['stage 1 starts', `stage ${stages} starts`, `stage ${stages} waits`, `stage ${stages}`, 'won']);
-	});
 	test('everything it plays was made ready with its piece, at the length it needs', () => {
-		for (const [name, piece] of Object.entries(own.pieces)) if (!name.includes('to ')) {
-			const ready = new Map(needed(tune, sounds, [name]).map((n) => [`${n.sound} ${n.line ? JSON.stringify(n.line) : n.pitches}`, n.lasts])), stage = Number(/\d/.exec(name)?.[0] ?? 0);
+		for (const [name, piece] of Object.entries(own.pieces)) if (!/^to | (rise|hit)$/.test(name)) {
+			const ready = new Map(needed(tune, sounds, [name, `${name} rise`, `${name} hit`].filter((p) => pieces[p])).map((n) => [`${n.sound} ${n.line ? JSON.stringify(n.line) : n.pitches}`, n.lasts])), stage = Number(/\d/.exec(name)?.[0] ?? 0);
 			const beats = hear(piece.bars * bar * 60 / piece.speed + 8, () => (name === 'wakes' ? { ...asleep, lands: 3.9 } : { level: 100, boss: { kind: '', stage, dead: name === 'won', waits: name.endsWith(' waits') } }), name.startsWith('asleep') ? name.slice('asleep '.length) : undefined).filter((b) => b.piece === name);
 			expect(beats.length, name).toBeGreaterThan(0);
 			for (const n of beats.flatMap((b) => b.notes)) { const { pitches, up } = n.line ? { pitches: [], up: 0 } : from(sounds[n.sound], n.pitches); expect(ready.get(`${n.sound} ${n.line ? JSON.stringify(n.line) : pitches}`) ?? 0, `${name} ${n.part}`).toBeGreaterThan(n.lasts * 0.9 * 2 ** (up / 12)); }
 		}
+	});
+	test('whoever plays in a stage is made ready before it, and the first stage doesn\'t wait for the ones who come in later', () => {
+		const key = (n: { sound: string; pitches: number[]; line?: unknown }) => `${n.sound} ${n.line ? JSON.stringify(n.line) : n.pitches}`, one = own.pieces['stage 1']!, over = ['stage 1 rise', 'stage 1 hit'];
+		for (const n of [1, 2]) {
+			const ready = new Set([...needed(tune, sounds, over), ...needed(tune, sounds, ['stage 1'], one.climbs[n]!.to)].map(key)), beats = hear(200, (t) => at(t < 90 ? 1 : 2)).filter((b) => b.piece === 'stage 1' && (n === 2 || b.at < 90));
+			const missing = beats.flatMap((b) => b.notes).filter((x) => !ready.has(key(x.line ? x : { sound: x.sound, pitches: from(sounds[x.sound], x.pitches).pitches }))).map((x) => x.part);
+			expect([n, beats.length > bar, [...new Set(missing)]]).toEqual([n, true, []]);
+		}
+		expect(needed(tune, sounds, ['stage 1'], one.climbs[1]!.to).length).toBeLessThan(needed(tune, sounds, ['stage 1']).length);
 	});
 	test('it can be taken up and put down in the middle of a tune, but not in the middle of its own', () => {
 		const c = new Conductor(main, sounds);

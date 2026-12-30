@@ -52,6 +52,12 @@ export function note(notes: Notes, name: string, or: number, place = 0): number 
 	return typeof v === 'number' ? v : or;
 }
 
+/** A drawing with a view through it, the way that looks at this hour. It's drawn by day, and the note for the hour says what each color turns into. */
+export function atHour(rows: string[], notes: Notes, hour: string): string[] {
+	const [x, y, wide, high] = notes.out as [number, number, number, number], all = notes[hour]!.map(String), turns = new Map(all.flatMap((from, i): [string, string][] => (i % 2 ? [] : [[from, all[i + 1]!]])));
+	return rows.map((row, j) => (j < y || j >= y + high ? row : row.slice(0, x) + row.slice(x, x + wide).replace(/./g, (letter) => turns.get(letter) ?? letter) + row.slice(x + wide)));
+}
+
 export interface Layer { rows: string[]; x: number; y: number }
 /** One flat picture, as big as what's drawn in it. `at` has its letters a row at a time, with nothing where it's empty. */
 export interface Picture { x: number; y: number; width: number; height: number; at: string[] }

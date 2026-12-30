@@ -34,7 +34,7 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 	const drawing = (place: string, name: string): Frame | undefined => { const [from, draw] = name.includes('/') ? name.split('/') as [string, string] : [place, name]; return places[from]?.[draw]; };
 	for (const [place, kinds] of Object.entries(rooms)) for (const [kind, room] of Object.entries(kinds)) {
 		for (const name of calls(room)) if (!drawing(place, name)) say(`art/places/${place}/kit.json: ${kind} calls for ${name}, and there's no drawing called that.`);
-		if (!('kinds' in room)) for (const id of [...Object.values(room.looks ?? {}), ...Object.values(room.lit ?? {})]) if (!folders.things[id]) say(`art/places/${place}/kit.json: ${kind} calls for art/things/${id}.txt, which isn't there.`);
+		for (const id of 'kinds' in room ? Object.values(room.kinds).flatMap((k) => Object.values(k.looks ?? {})) : [...Object.values(room.looks ?? {}), ...Object.values(room.lit ?? {})]) if (!folders.things[id]) say(`art/places/${place}/kit.json: ${kind} calls for art/things/${id}.txt, which isn't there.`);
 	}
 	// A layout is drawn for a room of its own width. In any other, the game would leave it out and nobody would be told.
 	for (const [place, kinds] of Object.entries(rooms)) for (const [kind, room] of Object.entries(kinds)) {
@@ -42,7 +42,7 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 		const of = (kind: string) => { const some = all.filter((r) => r.kind === kind && (r.at ?? place) === place), own = some.filter((r) => r.at); return own.length ? own : some; };
 		if ('kinds' in room) { for (const id of fleet ? [...fleet.ordinary, ...Object.keys(fleet.special), ...Object.values(fleet.own)] : []) if (content.rooms[id] && content.rooms[id].width !== room.width) say(`${where} is ${room.width} wide, and content/rooms/${id}.json is ${content.rooms[id].width}.`); continue; }
 		// A platform's does for home and for a lit one, unless they've got their own. The one she lives at is never just a lit one.
-		const uses = content.rooms[kind]?.theme === place ? [[content.rooms[kind]]] : [kind, ...(kind === 'platform' ? ['stop', 'home'].filter((k) => !kinds[k] && !(k === 'stop' && kinds.home)) : [])].map(of);
+		const uses = content.rooms[kind]?.theme === place || content.rooms[kind]?.at === place ? [[content.rooms[kind]]] : [kind, ...(kind === 'platform' ? ['stop', 'home'].filter((k) => !kinds[k] && !(k === 'stop' && kinds.home)) : [])].map(of);
 		for (const some of uses) if (!some.some((r) => r.width === room.width)) say(some[0] ? `${where} is ${room.width} wide, and the room's ${some[0].width}, so it would never be seen.` : `${where} is for a room there isn't.`);
 		if (room.sky && !views[place]) say(`${where} shows the sky, and there's no art/places/${place}/windows.json to say what's in it.`);
 		const wide = room.bays.reduce((sum, [bay]) => sum + (drawing(place, bay ?? '')?.rows[0]?.length ?? 0), 0);
@@ -91,6 +91,8 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 	}
 	for (const [id, { notes, frames }] of Object.entries(folders.things)) {
 		if (notes.climbs && (notes.climbs.length !== 4 || !notes.climbs.every((n) => typeof n === 'number') || !frames.rail)) say(`art/things/${id}: stairs need a "climbs" note with four numbers, and a frame called [rail] for what's in front of her on them.`);
+		if (notes.out && !(notes.out.length === 4 && Object.values(frames).every(({ rows }) => { const [x, y, wide, high] = notes.out!.map(Number) as [number, number, number, number]; return x >= 0 && y >= 0 && y + high <= rows.length && x + wide <= rows[0]!.length; }))) say(`art/things/${id}: its "out" note needs four numbers, for a view that's inside every frame.`);
+		if (notes.out) for (const hour of ['dusk', 'night']) if (!notes[hour] || notes[hour].length % 2 || !notes[hour].every((letter) => palette[letter])) say(`art/things/${id}: something with a view needs a "${hour}" note, with letters from the palette in pairs.`);
 		if (notes.open && !folders.things[String(notes.open[0])]) say(`art/things/${id}: there's no art/things/${notes.open[0]}.txt for it to be in the open.`);
 	}
 	const need = (kind: keyof typeof folders, id: string, names: readonly string[]) => {

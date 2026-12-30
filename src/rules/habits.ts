@@ -28,8 +28,8 @@ const CORD = { out: 0.4, hits: 9, gives: 1.35, cut: 8 };
 
 /** How the plug has gone so far, from the one swinging it. */
 export function plug(e: Growth, b: With<'mend'>): Spot { const out = b.range * (1 - Math.abs(clamp(e.timer / CORD.out, 0, 1) * 2 - 1)); return { x: e.x + e.ax * out, y: e.y + e.ay * out }; }
-/** Out of reach, up under the ceiling or inside something. Nothing hits it, and nothing aims at it. */
-export const aloft = (s: Pick<Sim, 'content'>, e: Growth): boolean => { const { behavior: b } = s.content.enemies[e.kind]!; return (b.do === 'hang' || (b.do === 'boss' && !!b.inside)) && e.stage !== REACHED && !e.asleep; };
+/** Out of reach: up under the ceiling, inside something or under water. Nothing hits it, and nothing aims at it. */
+export const aloft = (s: Pick<Sim, 'content'>, e: Growth): boolean => { const { behavior: b } = s.content.enemies[e.kind]!; return !!e.under || ((b.do === 'hang' || (b.do === 'boss' && !!b.inside)) && e.stage !== REACHED && !e.asleep); };
 /** The stage at which it can be got at after all. */
 export const REACHED = 3;
 const DOWN = REACHED;

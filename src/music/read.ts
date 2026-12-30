@@ -55,9 +55,21 @@
 //   [asleep]               until it wakes. [asleep sleeper] is only for the one in content/enemies/sleeper.json
 //   [wakes]                while it gets up. Only as many beats of the end of it are played as there's time for
 //   [stage 1]              round and round, for as long as that stage lasts. [stage 1 starts] is played once, before it, and [stage 1 waits] goes round
-//                          while she's choosing something
+//                          while she's choosing something. A stage with no piece of its own carries on in the one before
 //   [won]                  once it's dead
 //   whole                  in a piece: it's heard to the end, wherever she goes, unless there's another fight there
+//
+// A stage's piece can build up as it goes, so nobody hears it change:
+//
+//   phrase 8 10            every eight bars it climbs by 10, out of 100, and whoever has a from below that comes in there
+//   climb 1 10 30          in the first stage it climbs from 10 to 30
+//   climb 2 40 60          and in the second from 40 to 60. When the stage changes it goes halfway there at once, to 35, and the rest at the next phrase
+//   grows 70               at the bottom everyone's 70% as loud as they are at the top
+//   room 80 130            the room grows with it as well
+//   waits bass men         only these play while she's choosing something
+//   [stage 1 rise]         played on top of the end of a phrase, if there's something new after it
+//   [stage 1 hit]          played on top as soon as the boss changes stage
+//   after 4                in [stage 3 starts]: it waits for the end of four bars of whatever's playing
 
 /** A pitch as a number: 69 is the A that tuning forks play, and one more is one key higher on a piano. */
 export type Pitch = number;
@@ -81,6 +93,8 @@ export interface Piece {
 	/** The chord at each step. */
 	chords: string[];
 	from: Record<string, number>; until: Record<string, number>; loud: Record<string, number>; runs: Record<string, number>;
+	/** How far it climbs in each stage of a boss: from what, to what. */
+	climbs: Record<string, { from: number; to: number }>;
 	rounds: Record<string, { of: number; on: number[] }>;
 	/** Steps for each station, or 0. */
 	trains: number;
@@ -163,7 +177,7 @@ function readSung(voices: string[][][], said: string[][], where: string): Strike
 
 function readPiece({ name, lines }: Block, tune: Tune): Piece {
 	const bar = tune.beat * tune.bar, breaths = (tune.notes.sings ?? []).map((s) => String(s).split('+')), sings = breaths.flat(), about: string[] = [], rows: Record<string, string[][]> = {}, extra: string[] = [], chords: string[] = [];
-	const piece: Piece = { bars: 0, steps: 0, speed: tune.speed, rows: {}, extra, chords, from: {}, until: {}, loud: {}, runs: {}, rounds: {}, trains: 0, notes: {} };
+	const piece: Piece = { bars: 0, steps: 0, speed: tune.speed, rows: {}, extra, chords, from: {}, until: {}, loud: {}, runs: {}, climbs: {}, rounds: {}, trains: 0, notes: {} };
 	let system: Record<string, string[][]> = {};
 	const close = () => {
 		const bars = Math.max(0, ...Object.values(system).map((r) => r.length));
@@ -190,6 +204,7 @@ function readPiece({ name, lines }: Block, tune: Tune): Piece {
 	for (const line of about) {
 		const [key, ...rest] = words(line);
 		if (key === 'from' || key === 'until' || key === 'loud' || key === 'runs') for (const part of rest.slice(1)) piece[key][part] = Number(rest[0]);
+		else if (key === 'climb') piece.climbs[rest[0]!] = { from: Number(rest[1]), to: Number(rest[2]) };
 		else if (key === 'round') { const of = rest.indexOf('of'); for (const part of rest.slice(of + 2)) piece.rounds[part] = { of: Number(rest[of + 1]), on: rest.slice(0, of).map(Number) }; }
 		else piece.notes[key!] = rest.map(value);
 	}

@@ -10,7 +10,7 @@ The owner's call, December 29, 2026: build a whole section, get it into a good s
 
 1. **One builder has a section,** such as the rest of the Blue Line's fights, and one branch at a time. The plan already says what each stop is. They choose the details themselves.
 2. **They build it from [shared parts](PARTS.md),** drawings and sounds included, station by station. Each station goes into `main` when it's finished, so branches stay short. A line that isn't open yet stays shut until its section's done.
-3. **They play it by touch** at 852 x 393 and 568 x 260, look at their own pictures, and run the bots.
+3. **They play it by touch** at 852 x 393 and 568 x 260, look at their own pictures, and run the bots. Anything that changes a fight, a weapon, a power or what's for sale also gets [`npm run fights`](#balance).
 4. **Somebody else plays it,** then reads the code. New art gets looked at by someone who didn't draw it. They block only on what a player would notice, a stuck trip or a lost save. The builder fixes what they find.
 5. **The owner plays the finished section,** with a short list of what's new and how to get to each piece. What they want changed gets done first.
 
@@ -31,6 +31,17 @@ Everything else, decide, and say what you decided in the pull request.
 - Don't edit `src/play/game.svelte.ts` for a station. If a station seems to need it, the shared part is what's missing.
 - Look for a part that already does it before writing a new one, and for a wall, floor or thing that can be drawn again in other colors.
 
+## Balance
+
+`npm run fights` plays every fight on its own, with every weapon, a middling bot and a practiced one. They go in with full health and what somebody would have by then. It says how often they win, how many cells it costs and how long it takes, then two lists: what stands out, and what's changed since it was last saved in `src/bots/fights.json`.
+
+- Run it before and after. If something moved that you didn't mean to move, fix that or say why in the pull request.
+- `npm run fights -- save` once the new numbers are the ones we want, and put the file in the same pull request. If `main` has a newer one, take that and save again.
+- `npm run fights -- powers` says what each power does by itself. One that's far ahead of the rest is the only one worth taking, and one that does nothing for either weapon isn't worth a card.
+- `'patch={"enemies":{"crawler":{"health":9}}}'` tries a number without changing a file.
+- `npm run far` and `npm run career` are for whole trips and a whole playthrough, against [the plan's targets](PLAN.md#how-hard-it-gets). They take longer. Run them at the end of a section.
+- Bots find what's far too strong or too weak. They don't know what's fun, and they miss tricks people find. The owner's own playing counts for more.
+
 ## The sections, in order
 
 | | Section | What's in it | State |
@@ -49,9 +60,11 @@ Tidying that makes the next section quicker comes between sections, when few bra
 
 | Branch | What it is | Left to do |
 | --- | --- | --- |
-| `claude/revere-beach`, then `claude/maverick`, then Bowdoin | Blue fights. The owner has played Revere Beach and it's good | The first two are in review |
-| `claude/orient-heights` | The crew room, the yard boss and the crew key | In review. The gate at home then needs the key: `"needs": ["crew-key"]` in `content/rooms/gallery.json` |
+| `claude/maverick`, then Bowdoin | Blue fights | Maverick's passed review. It's being made harder for anyone who doesn't read the map |
+| `claude/orient-heights` | The crew room, with the crew key in it for now | In review. The gate at home then needs the key: `"needs": ["crew-key"]` in `content/rooms/gallery.json` |
 | `claude/switch-room` | Airport's switch room, and packed cars on the far half of the Blue Line | Being built |
+| Not started | Schedule Adjustment, the runaway train in the yard at Orient Heights. It has the crew key, and it takes the boots to reach. The owner's seen how it goes and said yes | After the switch room |
+| `claude/ten-powers` | Ten new powers that change what you do, not only the numbers | Being built |
 | `claude/boss-music-2` | The bosses' music as one long climb. The owner found the first version busy, not epic | Being built |
 | `claude/orange-cars` | Eight cars only the Orange Line has. The first three are a train set, a cinema and a supermarket | Being built |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
@@ -80,7 +93,6 @@ Do these between bigger ones. Take a line out when it's done.
 
 Nothing waits on these. Whoever's building makes the call that's marked, and the owner can change it.
 
-- The Orange Line's doors open while the train's moving. The real new trains were taken out of service in September 2019 after [a door opened during a trip](https://www.wbur.org/news/2021/03/17/mbta-orange-red-line-new-trains-derailment-investigation). *Until they say:* they stay, since growth forces them and nobody's hurt by them.
 - The big creature behind State on the first night: which line does it come back on? *Until they say:* it doesn't.
 - Should packed cars bring growth in at both ends, so the crew key is worth wanting? *Until they say:* yes, on the Blue Line's far half.
 - The name needs a trademark check before launch.

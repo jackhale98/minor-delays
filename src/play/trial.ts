@@ -32,11 +32,13 @@ export const twistsIn = ({ twists, enemies }: FightContent, art: Art, kind: stri
 
 /** For testing: the content with the bosses that aren't in the game yet. */
 export const withBosses = (content: FightContent): FightContent => ({ ...content, enemies: Object.fromEntries(Object.entries(content.enemies).map(([id, e]) => [id, e.behavior.do === 'boss' ? { ...e, hidden: false } : e])) });
-/** For testing: off a train at a dark station, with a power for each stop on the way there. */
-export function getOffAt(shift: Shift, station: string): void {
+/** For testing: the content with the stations whose own fights aren't in the game yet. */
+export const rough = (content: FightContent): FightContent => ({ ...content, beyond: Object.fromEntries(Object.entries(content.beyond).map(([id, b]) => [id, b.lights ? { ...b, hidden: false } : b])) });
+/** For testing: off a train at a dark station, with a power for each stop on the way there, or none. */
+export function getOffAt(shift: Shift, station: string, more = true): void {
 	const { content, run } = shift, { line } = run.at, { stations } = trackOf(run), from = stations.indexOf(run.home), to = stations.indexOf(station), way = to > from ? 1 : 0;
 	const stops = stations.slice(Math.min(from, to) + (way ? 1 : 0), Math.max(from, to) + (way ? 1 : 0)), can = Object.entries(content.powers).filter(([, { hidden, needs }]) => !hidden && !needs);
-	for (const _ of stops) {
+	for (const _ of more ? stops : []) {
 		const id = pick(run, can.filter(([id, p]) => (run.powers[id] ?? 0) < p.max).map(([id]): [string, number] => [id, 1]))!, health = content.powers[id]!.gives.health ?? 0;
 		run.powers[id] = (run.powers[id] ?? 0) + 1;
 		run.full += health;
@@ -47,12 +49,12 @@ export function getOffAt(shift: Shift, station: string): void {
 }
 /** About as many powers as someone has by the time she's back for the end of a place. */
 const POWERS = 5;
-/** For testing: straight from the platform to the end of the place off it, with a few powers and each of its nests one hit from gone. */
-export function toEnd({ content, run }: Shift): void {
+/** For testing: straight from the platform to the end of the place off it, with a few more powers or none, and each of its nests one hit from gone. */
+export function toEnd({ content, run }: Shift, more = true): void {
 	const can = Object.entries(content.powers).filter(([, { hidden, needs, riding }]) => !hidden && !needs && !riding).map(([id]): [string, number] => [id, 1]);
-	for (let i = 0; i < POWERS; i++) run.powers[can.splice(can.findIndex(([id]) => id === pick(run, can)), 1)[0]![0]] = 1;
+	if (more) for (let i = 0; i < POWERS; i++) run.powers[can.splice(can.findIndex(([id]) => id === pick(run, can)), 1)[0]![0]] = 1;
 	// The same as when she chooses one that comes with a cell.
-	run.full += Object.keys(run.powers).reduce((sum, id) => sum + (content.powers[id]!.gives.health ?? 0), 0);
+	if (more) run.full += Object.keys(run.powers).reduce((sum, id) => sum + (content.powers[id]!.gives.health ?? 0), 0);
 	run.health = run.full;
 	const place = run.at.station, { rooms } = content.beyond[place]!, end = Object.keys(rooms).find((id) => content.rooms[id]!.fits === 'end')!, [way] = Object.entries(rooms[end]!).find(([, d]) => d.to && !d.by)! as [Way, Door];
 	run.beyond = { place, seconds: 0, taken: [], rooms: {} };

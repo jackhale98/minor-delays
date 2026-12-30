@@ -63,6 +63,17 @@ export function checkBosses(tune: Tune, bosses: Record<string, Tune>, sounds: So
 	return Object.entries(bosses).flatMap(([id, boss]) => {
 		const wrong = checkMusic({ [`bosses/${id}`]: joined(tune, boss) }, sounds), say = (text: string) => wrong.push(`music/bosses/${id}: ${text}`);
 		for (const piece of BOSS) if (!boss.pieces[piece]) say(`it needs a piece called [${piece}]`);
+		for (const [name, { climbs, notes, from, rows, steps }] of Object.entries(boss.pieces)) {
+			const all = Object.values(climbs), [bars, by] = (notes.phrase ?? []).map(Number), top = Math.max(...all.map((c) => c.to));
+			if (notes.after && !(Number(notes.after[0]) > 0)) say(`[${name}] waits for the end of ${notes.after!.join(' ')} bars, and that isn't a number`);
+			for (const part of notes.waits ?? []) if (!rows[String(part)]) say(`[${name}] has ${part} playing while she chooses, but there's nothing for it to play`);
+			const [, on] = /^(.+) (?:rise|hit)$/.exec(name) ?? [];
+			if (on && !Object.keys(boss.pieces[on]?.climbs ?? {}).length) say(`[${name}] goes on top of [${on}], and that doesn't climb`);
+			if (!all.length) { if (notes.phrase) say(`[${name}] has phrases, and nothing says how far it climbs`); continue; }
+			if (!bars || !by || !steps || steps % (bars * boss.bar * boss.beat)) say(`[${name}] climbs, so it needs a phrase that goes evenly into it and how far it climbs with each`);
+			for (const [part, at] of Object.entries(from)) if (at > top) say(`[${name}] ${part} is from ${at}, and it never climbs past ${top}`);
+			if (all.some((c, i) => !(c.from <= c.to) || (i && c.from <= all[i - 1]!.to))) say(`[${name}] has to climb from one stage to the next`);
+		}
 		for (const piece of Object.keys(boss.pieces)) if (tune.pieces[piece]) say(`[${piece}] is in the band's own tune already`);
 		for (const [part, { sound, side, room }] of Object.entries(boss.band)) { const own = tune.band[part]; if (own && (own.sound !== sound || own.side !== side || own.room !== room)) say(`${part} is somewhere else in the band's own tune, and only how loud can change`); }
 		for (const [chord, notes] of Object.entries(boss.chords)) if (tune.chords[chord] && tune.chords[chord].join() !== notes.join()) say(`the chord ${chord} is another one in the band's own tune`);

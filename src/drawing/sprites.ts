@@ -1,12 +1,12 @@
 import type { Art } from '../art/check.ts';
-import { type Frame, type Layer, note, type Palette, type Picture, type Sheet, stack } from '../art/grids.ts';
+import { atHour, type Frame, type Layer, note, type Palette, type Picture, type Sheet, stack } from '../art/grids.ts';
 import type { Shades } from '../art/places.ts';
 import type { Light, Pose } from './pose.ts';
 
 /** A drawing ready to put on screen. `x` and `y` are where its top left goes, from the spot it stands on. */
 export interface Sprite { image: HTMLCanvasElement; x: number; y: number }
-/** `struck` is white all over but keeps its ink, so an outline and a dark inside stay dark. `edge` is only the outline, for whoever is behind something, `fed` is the same in the color of a feeder's cord, and `lit` in white. `soft` is only the growth in it, none of it bright, for one that's asleep. */
-type Look = 'plain' | 'white' | 'struck' | 'dim' | 'edge' | 'fed' | 'lit' | 'soft';
+/** `struck` is white all over but keeps its ink, so an outline and a dark inside stay dark. `edge` is only the outline, for whoever is behind something, `fed` is the same in the color of a feeder's cord, and `lit` in white. `soft` is only the growth in it, none of it bright, for one that's asleep. `back` is one with its back turned and a light beyond it. */
+export type Look = 'plain' | 'white' | 'struck' | 'dim' | 'edge' | 'fed' | 'lit' | 'soft' | 'back';
 
 const LIGHTS: readonly Light[] = ['low', 'some', 'more', 'full'];
 
@@ -46,7 +46,7 @@ function paint(p: Picture, palette: Palette, shades: Shades, left: boolean, look
 		const i = k % p.width, j = (k - i) / p.width;
 		if ((look === 'edge' || look === 'fed' || look === 'lit') && inside(i, j + 1) && inside(i, j - 1) && inside(i + 1, j) && inside(i - 1, j)) return;
 		if (look === 'soft' && !'pPh'.includes(letter)) return;
-		const color = look === 'soft' ? palette.p! : look === 'white' || (look === 'struck' && letter !== 'k') ? '#fff' : look === 'edge' ? '#cfe0d8' : look === 'fed' ? palette.o! : look === 'lit' ? palette.l! : palette[look === 'dim' ? shades[letter]?.[1] ?? letter : letter] ?? '#f0f', [red, green, blue] = ink(color), to = (j * image.width + (left ? p.width - 1 - i : i)) * 4;
+		const color = look === 'back' ? palette[letter === 'k' ? 'k' : !inside(i, j - 2) ? 'g' : !inside(i, j - 3) ? 'n' : 'pPdh'.includes(letter) ? 'd' : 'K']! : look === 'soft' ? palette.p! : look === 'white' || (look === 'struck' && letter !== 'k') ? '#fff' : look === 'edge' ? '#cfe0d8' : look === 'fed' ? palette.o! : look === 'lit' ? palette.l! : palette[look === 'dim' ? shades[letter]?.[1] ?? letter : letter] ?? '#f0f', [red, green, blue] = ink(color), to = (j * image.width + (left ? p.width - 1 - i : i)) * 4;
 		all.data[to] = red!; all.data[to + 1] = green!; all.data[to + 2] = blue!; all.data[to + 3] = 255;
 	});
 	g.putImageData(all, 0, 0);
@@ -72,8 +72,8 @@ export class Sprites {
 		}
 		return made;
 	}
-	/** Things and tools. */
-	still(kind: 'things' | 'tools', id: string, frame: string, left = false, look: Look = 'plain'): Sprite { return this.#stands(`${kind}/${id}`, this.art[kind][id]!, frame, left, look); }
+	/** Things and tools. The hour only matters to a thing with a view through it. */
+	still(kind: 'things' | 'tools', id: string, frame: string, left = false, look: Look = 'plain', hour = 'day'): Sprite { const sheet = this.art[kind][id]!; return this.#stands(`${kind}/${id}`, sheet, frame, left, look, sheet.notes.out && sheet.notes[hour] ? hour : ''); }
 	/** Growth, in whatever it's wearing. */
 	growth({ id, sheet }: { id: string; sheet: Sheet }, frame: string, left = false, look: Look = 'plain'): Sprite { return this.#stands(`enemies/${id}`, sheet, frame, left, look); }
 	/** A tool in the case they all lie in, with its lamp on or off. */
@@ -85,11 +85,11 @@ export class Sprites {
 		}, false, 'plain');
 	}
 	/** They stand on the middle of their bottom row. */
-	#stands(key: string, sheet: Sheet, frame: string, left: boolean, look: Look): Sprite {
+	#stands(key: string, sheet: Sheet, frame: string, left: boolean, look: Look, hour = ''): Sprite {
 		const [u, U, i] = (sheet.notes.lined && this.line) || [];
-		return this.#make(`${key}/${frame}${u ?? ''}`, () => {
-			const f = sheet.frames[frame] ?? Object.values(sheet.frames)[0]!, rise = note(sheet.notes, 'rise', 0), foot = note(sheet.notes, 'foot', 0);
-			const rows = [...Array<string>(rise).fill(f.rows[0]!), ...f.rows];
+		return this.#make(`${key}/${frame}${hour && `/${hour}`}${u ?? ''}`, () => {
+			const f = sheet.frames[frame] ?? Object.values(sheet.frames)[0]!, rise = note(sheet.notes, 'rise', 0), foot = note(sheet.notes, 'foot', 0), drawn = hour ? atHour(f.rows, sheet.notes, hour) : f.rows;
+			const rows = [...Array<string>(rise).fill(drawn[0]!), ...drawn];
 			return stack([{ rows, x: -Math.floor(rows[0]!.length / 2), y: foot - rows.length }], sheet.notes.outline ? String(sheet.notes.outline[0]) : undefined);
 		}, left, look, u ? { ...this.art.palette, u, U: U!, i: i! } : undefined);
 	}

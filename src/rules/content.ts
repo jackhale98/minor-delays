@@ -259,7 +259,9 @@ export type Breaking =
 	/** There's growth in it. Without a kind, it's whatever's about. */
 	| { do: 'lets-out'; enemy?: string }
 	/** There's a cell in it. */
-	| { do: 'heals' };
+	| { do: 'heals' }
+	/** What it was made of goes rolling off, half of it each way. `says` is what's announced. */
+	| { do: 'scatter'; leaves: string; many: number; says?: string };
 
 /** Something in a room. What it does in a fight follows from these properties and nothing else. */
 export interface Thing {
@@ -356,6 +358,8 @@ export interface Room {
 	shorts?: boolean;
 	/** What it does of its own accord, part by part. See parts.ts. */
 	does?: Part[];
+	/** For a car: what's different in here about what the line does to it, by the part that does it, such as what's said at its doors. */
+	changes?: Partial<Record<Part['do'], object>>;
 	/** Growth that's more common in this one, and what's never found here. */
 	joins?: ({ enemy: string } & Found)[]; without?: string[];
 	/** The growth to burn out in a station. There's one for each number in `from` that you're at least that many minutes from home, and they get tougher with each minute. */

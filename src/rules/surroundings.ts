@@ -2,7 +2,7 @@ import type { Box, Touch } from './content.ts';
 import { aloft } from './habits.ts';
 import { letOut } from './growth.ts';
 import { apart, arc, clamp, gift, hit, hurt, say, wake } from './hits.ts';
-import { warned } from './parts.ts';
+import { led, warned } from './parts.ts';
 import type { Growth, Sim, ThingHere } from './state.ts';
 
 // What happens when a hit meets the place it lands in:
@@ -28,11 +28,13 @@ export const RISES = 0.9;
 const WIRE = { falls: 0.5, length: 58, reach: 6, again: 0.6 };
 
 export const thing = (s: Sim, t: ThingHere) => s.content.things[t.kind]!;
+/** The side of it that's at the end of the room is always straight. */
+const leaning = ([left, right]: [number, number], by: number, x: number) => Math.max(left ? left + by - x : -x, x - right - (left ? 0 : by));
 /** How far outside one of them somewhere is. It's less than nothing inside. */
-export const past = (t: Pick<ThingHere, 'x' | 'y' | 'size' | 'fills'>, at: { x: number; y: number }) => (t.fills ? Math.max(t.fills[0] - at.x, at.x - t.fills[1]) : Math.hypot(at.x - t.x, (at.y - t.y) * TILT) - t.size);
+export const past = (t: Pick<ThingHere, 'x' | 'y' | 'size' | 'fills' | 'lean'>, at: { x: number; y: number }) => (t.fills ? leaning(t.fills, (t.y - at.y) * (t.lean ?? 0), at.x) : Math.hypot(at.x - t.x, (at.y - t.y) * TILT) - t.size);
 export const inside = (t: ThingHere, at: { x: number; y: number }) => past(t, at) < 0;
 /** Whether two lots of water run together. */
-const meet = (a: ThingHere, b: ThingHere): boolean => (a.fills ? b.x + b.size > a.fills[0] && b.x - b.size < a.fills[1] : b.fills ? meet(b, a) : Math.hypot(b.x - a.x, (b.y - a.y) * TILT) < b.size + a.size);
+const meet = (a: ThingHere, b: ThingHere): boolean => (a.fills ? past(a, b) < b.size : b.fills ? meet(b, a) : Math.hypot(b.x - a.x, (b.y - a.y) * TILT) < b.size + a.size);
 /** Whether it's asleep in something high enough to hide it. */
 export const unseen = ({ content, fight }: Pick<Sim, 'content' | 'fight'>, e: Pick<Growth, 'x' | 'y' | 'asleep'>): boolean => e.asleep && fight.things.some((t) => content.things[t.kind]!.hides && apart(t, e) < t.size);
 export const inWater = (s: Sim, at: { x: number; y: number }) => s.fight.things.some((t) => thing(s, t).wet && inside(t, at));
@@ -61,10 +63,10 @@ export function flash(s: Sim, at: { x: number; y: number }, reach = 0): void {
 }
 /** How far off growth can be and still go for something lit, and how close it has to get. */
 const FEED = { sees: 120, at: 7, below: 6 };
-/** Whether it would go for something lit: it's big enough to reach, it isn't in the middle of anything, and it hasn't had any. */
+/** Whether it would go for something lit: it's big enough to reach, it isn't in the middle of anything or being taken anywhere, and it hasn't had any. */
 function hungry(s: Sim, e: Growth, t: ThingHere): boolean {
 	const { counts = 1, harmless, rooted } = s.content.enemies[e.kind]!, { player: p, bait: b } = s.fight, far = apart(e, t);
-	return e.health > 0 && !e.asleep && e.stun <= 0 && !e.fed && !harmless && !rooted && counts > 0.5 && e.stage === 0 && far < FEED.sees && far < apart(e, p) && !(b && apart(e, b) < 170);
+	return e.health > 0 && !e.asleep && e.stun <= 0 && !e.fed && !harmless && !rooted && counts > 0.5 && e.stage === 0 && far < FEED.sees && !led(s, e) && far < apart(e, p) && !(b && apart(e, b) < 170);
 }
 /** Where growth has to stand to feed from it. */
 export const under = (t: ThingHere) => ({ x: t.x, y: t.y + FEED.below });
@@ -100,6 +102,8 @@ export function shockAt(s: Sim, x: number, y: number): void {
 
 /** How far out from something in the wall what was in it ends up. */
 const BY = 16;
+/** How far apart what something was made of rolls off. */
+const SCATTERS = 4;
 /** Something hits a thing. Returns whether that broke it. */
 export function strikeThing(s: Sim, t: ThingHere, touch: Touch | 'both', damage: number): boolean {
 	const { hurtBy } = thing(s, t);
@@ -113,6 +117,15 @@ export function strikeThing(s: Sim, t: ThingHere, touch: Touch | 'both', damage:
 		else if (b.do === 'draws') s.fight.lure = { x: t.x, y: t.y + BY, left: b.lasts, reach: b.reach, health: b.health, speed: b.speed };
 		else if (b.do === 'lets-out') letOut(s, t, b.enemy);
 		else if (b.do === 'heals') s.fight.hearts.push({ x: t.x, y: t.y + BY, left: 9 });
+		else if (b.do === 'scatter') {
+			if (b.says && !warned(s.fight)) say(s, { type: 'voice', says: b.says, x: t.x, y: t.y });
+			for (let i = 0; i < b.many; i++) {
+				const way = i % 2 ? 1 : -1;
+				place(s, b.leaves, clamp(t.x + way * t.size, WALL, s.fight.width - WALL), clamp(t.y + (i - (b.many - 1) / 2) * SCATTERS, s.fight.top + 6, s.fight.bottom - 2));
+				const one = s.fight.things.at(-1)!;
+				one.rolling = { speed: thing(s, one).rolls!.speed * way * (1 - i / b.many / 2), hit: [] };
+			}
+		}
 		else {
 			s.fight.wires.push({ x: t.x, y: t.y, tipX: t.x, tipY: t.y, swing: b.swing, damage: b.damage, age: 0, left: b.lasts, touched: [] });
 			say(s, { type: 'wire', x: t.x, y: t.y, size: b.swing });
@@ -209,7 +222,7 @@ function rollOn(s: Sim, t: ThingHere, dt: number): void {
 		r.hit.push(e.id);
 		hit(s, e, damage, { place: true, pushX: way * 180 });
 	}
-	const stopped = [...fight.things].some((o) => o !== t && thing(s, o).solid && !thing(s, o).rolls && (o.x - t.x) * way > 0 && apart(o, { x, y: t.y }) < o.size + t.size && !strikeThing(s, o, 'strike', damage));
+	const stopped = [...fight.things].some((o) => o !== t && thing(s, o).solid && !thing(s, o).rolls && (o.x - t.x) * way > 0 && beside(o, { x, y: t.y }, t.size) && !strikeThing(s, o, 'strike', damage));
 	if (stopped || x !== t.x + r.speed * dt || Math.abs(r.speed) < 12) t.rolling = undefined;
 	if (!stopped) t.x = x;
 	r.speed *= Math.exp(-0.7 * dt);

@@ -5,7 +5,7 @@ import { body, FLAT, walk } from '../rules/boss.ts';
 import { atPlatform, dashes, SPEED } from '../rules/fight.ts';
 import { aloft, guarded } from '../rules/habits.ts';
 import { clamp, gift } from '../rules/hits.ts';
-import { soon } from '../rules/parts.ts';
+import { helps, soon } from '../rules/parts.ts';
 import { holding } from '../rules/parts/doors.ts';
 import { random } from '../rules/random.ts';
 import type { Boarding, Shift } from '../rules/shift.ts';
@@ -22,7 +22,8 @@ const due = (s: Sim, at: { x: number; y: number }) => Math.min(Infinity, ...soon
 
 /**
  * A middling player. It keeps moving until it's charged, stops when nothing is close, dodges what it can see coming, and forgets its
- * other buttons half the time. A practiced one, with a skill of 1, never forgets them and goes for hearts when it's hurt. They're for
+ * other buttons half the time. A practiced one, with a skill of 1, never forgets them, goes for hearts when it's hurt, and uses what a room
+ * gives it unless it's told to ignore that. They're for
  * comparing one version of the game with another and for spotting content that's far too strong or far too weak. They can't say how hard
  * the game is for a person, or whether it's fun.
  */
@@ -33,7 +34,7 @@ export class Bot {
 	#steps = 0;
 	/** Where it was, how many times running it has pushed at something and got nowhere, how much longer it's walking around it, and which way. */
 	#was = { x: 0, y: 0 }; #pushed = 0; #aside = 0; #side = 1;
-	constructor(seed: number, private skill = 0.5) { this.#chance = { seed }; }
+	constructor(seed: number, private skill = 0.5, private uses = skill >= 1) { this.#chance = { seed }; }
 
 	input(shift: Shift): Input {
 		// People don't react sixty times a second.
@@ -132,7 +133,7 @@ export class Bot {
 		if ((f.braking > 0 && f.braking < 0.3) || soon({ content, run, fight: f }, p).some(({ left, still }) => still && left > 0 && left < 0.3)) return act;
 		const roomy = f.kind === 'station' || f.kind === 'beyond';
 		if (roomy) {
-			const nest = awake.filter((e) => content.enemies[e.kind]!.rooted).sort((a, b) => apart(a, p) - apart(b, p))[0];
+			const nest = awake.filter((e) => content.enemies[e.kind]!.rooted && !above(e)).sort((a, b) => apart(a, p) - apart(b, p))[0];
 			if (nest && apart(nest, p) > (trails ? 34 : 110)) { x += (nest.x - p.x) * 0.5; y += (nest.y - p.y) * 0.5; }
 		}
 		if (f.kind === 'tunnel') {
@@ -162,6 +163,9 @@ export class Bot {
 			act.special = close < 70 && p.specialWait <= 0;
 			act.bait = (f.growth.length > 4 || !!body(f)) && p.baitWait <= 0;
 		}
+		// Where the room says she'd do well to stand, if it can still get there and nothing's in its way. It shoots from there until it's time.
+		const spot = this.uses && !threat && close > 20 ? helps({ content, run, fight: f }).find((h) => apart(h, p) / SPEED.walk < h.left) : undefined;
+		if (spot && this.#pushed <= 10 && this.#aside <= 0) { const d = apart(spot, p); return d < 8 ? act : { ...act, x: (spot.x - p.x) / d, y: (spot.y - p.y) / d }; }
 		// Pushing at something solid gets it nowhere, so it steps back and out into the open, and tries the other side if that's no better.
 		if (this.#pushed > 10) {
 			const at = f.things.filter((t) => content.things[t.kind]!.solid).map((t) => edge(t, p)).sort((a, b) => apart(a, p) - apart(b, p))[0];

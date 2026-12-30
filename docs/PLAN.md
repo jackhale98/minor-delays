@@ -33,8 +33,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - Two real cars to choose between, quiet rides seen from the seats, with the real stations going by outside, a camp at each lit platform, and a real train home.
 - Shuttle buses, whenever the MBTA runs them in place of trains. Go up to the street and one's waiting: a packed fight in a small space, past the stations you've lit to the next dark one. The back door is the way to win it, and you can pull the cord to get off early.
 - Two weapons, 12 powers, and eight kinds of growth and their nests. The further out, the more kinds there are. Each line dresses them its own way, and some have [a twist](MONSTERS.md).
-- Three stations with a fight of their own, in a room off a dark platform that has to be cleared first. An old streetcar is still going round upstairs at Government Center, the walkways to the terminals are still running at Airport, and the growth runs laps at the old racetrack by Suffolk Downs. Their drawings are stand-ins.
-- The crew room at Orient Heights, where the crew key is. Growth comes in at both its doors. Burn out the nests and it's quiet, until she picks the key up. Then the doors are thrown open again and she locks one of them. Its drawings are done.
+- Six stations with a fight of their own. Five are in a room off a dark platform that has to be cleared first. An old streetcar is still going round upstairs at Government Center, the walkways to the terminals are still running at Airport, and the growth runs laps at the old racetrack by Suffolk Downs. Those three's drawings are stand-ins. At Orient Heights growth comes in at both doors of the crew room. Burn out the nests and it's quiet, until she picks up the crew key. Then the doors are thrown open again, and she locks one and fights at the other. At Revere Beach the tide comes in and goes out while you fight on the sand. The sixth, Maverick's, is on the platform. The light bulbs on its track map show which plate in the floor the growth's coming up through next, and standing on one stamps it shut.
 - A plaque or a guidebook to find at every station you've lit.
 - A [switchboard](#the-switchboard) to play while you wait, with the real trains and their numbers.
 - Motor, the music. It follows the real trains.
@@ -42,7 +41,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - Two places to explore. One is eight rooms under Aquarium. Rubber boots get you through the deep water, and the first boss, Standing Water, is at the end.
 - The other is five rooms of the lost park at Wood Island, down the stairs at the end of the platform once it's lit. The boots are in the groundskeeper's shed. Once they're on, the only way out is through live water and past two nests.
 
-**This is in the game, behind a gate that's still locked:** the Orange Line. Its room at home and the boss that has it, all 20 stations on live trains, its shuttle buses, and the map and switchboard for it. The gate by the tent stays shut until the crew key from Orient Heights is in, and until then nothing in the game says the line can be ridden. The test map goes straight there. The owner has said yes to the boss, the room, the map and the stations, which share a plain set for now. What each stop will do is [in this plan](#what-youd-recognize-at-each-orange-line-station).
+**This is in the game, behind the padlocked gate by the tent:** the Orange Line. The crew key from Orient Heights opens it. Its room at home and the boss that has it, all 20 stations on live trains, its shuttle buses, and the map and switchboard for it. Four kinds of its cars have turned into somewhere: a train set, the movies, a supermarket and a waiting room. The owner hasn't played those yet. Until she has the key, nothing in the game says the line can be ridden. The test map goes straight there. The owner has said yes to the boss, the room, the map and the stations, which share a plain set for now. What each stop will do is [in this plan](#what-youd-recognize-at-each-orange-line-station).
 
 **This is made, and isn't in the game yet:**
 
@@ -483,7 +482,7 @@ The owner has agreed to all of this:
 | Line | Opens with |
 | --- | --- |
 | Blue | Open from the start |
-| Orange | The crew key from Orient Heights, used in State's passage |
+| Orange | The crew key from the boss at Orient Heights, used in State's passage. You need the rubber boots to reach the boss |
 | Red | The jumper cables from Oak Grove, used at Downtown Crossing |
 | Green | The hook and line from Wonderland and the switch iron from Alewife, used at Park Street |
 | Mattapan | The switch iron, used at Ashmont |
@@ -502,7 +501,7 @@ The owner has agreed to all of this:
 | Tool | The trouble | The door you've seen | Getting out with it | On the ride home |
 | --- | --- | --- | --- | --- |
 | Rubber boots, Wood Island | Live water on the floor of the cars, from your first few rides. | Aquarium’s stairs, one stop from home. | They’re in the groundskeeper’s shed. You walk in dry. By the time they’re on, the way out has flooded, and it’s live. | Aquarium, and the cellar under State. |
-| Crew key, Orient Heights | Packed cars, with growth coming in at both ends. | The padlocked passage at home. You walk past it every trip. | A crew room with a door at each end and growth at both. Lock one, and fight the other. It's built. | The switch room at Airport, then the passage. That’s the Orange Line open. |
+| Crew key, Orient Heights | Packed cars, with growth coming in at both ends. | The padlocked passage at home. You walk past it every trip. | The runaway train in the yard will have it, across a flooded stretch that takes the boots. On the way back in, both doors of the crew room burst open. Lock one, and fight the other. The crew room and that fight are built, and the key's on its floor until the train is. | The switch room at Airport, then the passage. That’s the Orange Line open. |
 | Hook and line, Wonderland | Straphangers up on the rail, where you can’t reach them. Pickpockets, too. | What's left of the old busway, high over Wood Island. | You’ve won, and you’re at the top of a ride that’s stopped. Swing from one to the next to get down. | The piece of busway at Wood Island. |
 | Pry bar, Forest Hills | Door-holders. Your shots bounce off the door they carry. | The boarded-up loop at Maverick, two stops from home. | The greenhouse is boarded shut with you in it. Pull the panels down, and hold one over your head when the glass falls. | Ruggles, Chinatown and Downtown Crossing. |
 | Jumper cables, Oak Grove | Feeders, plugged into whatever you’ve nearly killed. | The flood door at the bottom of Aquarium. | The Reading Express is beaten and stone dead. Start it, and ride it home. | Wellington, then Downtown Crossing, one stop past home. That’s the Red Line open. |
@@ -550,24 +549,24 @@ A line can open before all of its places are built, because a station with nothi
 
 ### What you'd recognize at each Blue Line station
 
-The owner agreed to these. Three are in the game, and the other fights are still nearly the same at every stop. What each stop sends home is in the game.
+The owner agreed to these. Five are in the game, and the other fights are still nearly the same at every stop. What each stop sends home is in the game.
 
 **A fight has to make sense where it is.** The owner's rule. It can be on the platform or in a room of its own, whichever suits the place, and it should be somewhat grounded in reality, though this is science fiction. The test is one sentence: could a player say why this is happening here, from what they can see, with nobody explaining it? An old streetcar going around in the middle of a train platform failed it.
 
-When it has a room, you get off onto a dark platform with some growth on it, and once that's gone there's one obvious way on. The owner asked for it: there should always be something on the platform. It's a handful of the usual, or whoever's laid out for that station (`platform` in `content/beyond/`). Win in there, and the lights come on all over the station. That room is the first of whatever there is to explore there later. *Suggested, by station:*
+When it has a room, you get off onto a dark platform with some growth on it, and once that's gone there's one obvious way on. The owner asked for it: there should always be something on the platform. It's a handful of the usual, or whoever's laid out for that station (`platform` in `content/beyond/`). A way in that's a building and not only a doorway says how much floor it takes up there too, as its `box`. Win in there, and the lights come on all over the station. That room is the first of whatever there is to explore there later. *Suggested, by station:*
 
 | Station | Where its fight is | Why it's there |
 | --- | --- | --- |
 | Bowdoin | Up in the 1968 entrance | It's the only place the light gets in |
 | Government Center | Upstairs, at the old streetcar loop. It's built | The rails and the wire are still up, and the growth's got the power back on |
 | Aquarium | Down below. It's built, with the boss at the end | The harbor's come in, and the tanks were already full |
-| Maverick | On the platform | The map of light bulbs is on its wall |
+| Maverick | On the platform. It's built | The map of light bulbs is on its wall |
 | Airport | In the passage to the terminals. It's built | It's an airport. There are always moving walkways |
 | Wood Island | On the platform, then in the park and the shed. It's built | Nobody's cut the grass |
 | Orient Heights | In the crew room, by the yard. It's built | It's where the lockers are |
 | Suffolk Downs | Outside, at the old racetrack. It's built | Something's let them out of the gate |
 | Beachmont | Out on the old pier | Nobody's looked after the planks |
-| Revere Beach | On the sand | It's a beach. The tide comes in |
+| Revere Beach | On the sand. It's built | It's a beach. The tide comes in |
 | Wonderland | At the fairground | The growth's got the rides going |
 
 State is home, and its fight is the first night. Its passage leads to the Orange Line.
@@ -577,10 +576,10 @@ State is home, and its fight is the first night. Its passage leads to the Orange
 | Bowdoin | [Its 1968 entrance was designed for a chapel that was never built](https://en.wikipedia.org/wiki/Bowdoin_station) | One tall shaft of light, moving slowly across the floor. The growth won’t step in it, and the dark behind you fills up. It’s moonlight after dark. |
 | Government Center | [Streetcars turned around on a loop here until 1952](https://en.wikipedia.org/wiki/Government_Center_station_(MBTA)) | One’s still going around. It hits whatever’s on the track, and that includes you. |
 | Aquarium | [At 50 feet down, it’s the second-deepest station on the MBTA](https://en.wikipedia.org/wiki/Aquarium_station_(MBTA)) | Cracked fish tanks. Break one and you’ve made a puddle, and puddles carry the shock. The first boss is down below. |
-| Maverick | [A track map made of light bulbs shows where the trains are](https://en.wikipedia.org/wiki/Maverick_station) | Now it shows where the growth’s coming up next. Each bulb hangs right over a floor plate, and the brightest one opens first. |
+| Maverick | [A track map made of light bulbs shows where the trains are](https://en.wikipedia.org/wiki/Maverick_station) | Now it shows where the growth’s coming up next. Each bulb hangs right over a floor plate, and the brightest one opens first. The first three let one eel out, and every one after that lets out two. |
 | Airport | [A 2015 plan called for some of the longest moving walkways in the world](https://en.wikipedia.org/wiki/Airport_station_(MBTA)) | They got built. They carry you, and everything that’s after you. |
 | Wood Island | [Named for a park mostly lost to Logan Airport in the 1960s](https://en.wikipedia.org/wiki/Wood_Island_station) | The park’s come back up through the platform. You can’t see what’s in the long grass until it moves. The rubber boots are in the groundskeeper's shed. |
-| Orient Heights | [Crews report to work here. The line’s main yard is next door](https://en.wikipedia.org/wiki/Orient_Heights_station) | A row of crew lockers. One’s got a battery in it. Another lights up and draws whatever’s about. The others don’t. The crew key is on the floor, and taking it brings them all back. The second boss will be in the yard. |
+| Orient Heights | [Crews report to work here. The line’s main yard is next door](https://en.wikipedia.org/wiki/Orient_Heights_station) | A row of crew lockers. One’s got a battery in it. Another lights up and draws whatever’s about. The others don’t. The second boss will be in the yard, and it'll have the crew key. Until then the key's on the floor, and taking it brings them all back. |
 | Suffolk Downs | [At first it was only open in racing season](https://en.wikipedia.org/wiki/Suffolk_Downs_station) | The growth runs laps. Learn the lap, and you know where to stand. |
 | Beachmont | [In the 1880s there was another stop just up the track, called Ocean Pier](https://en.wikipedia.org/wiki/Beachmont_station) | The platform’s a boardwalk. The planks go behind you as you dash, so don’t dash back. |
 | Revere Beach | [The old railroad ran right beside the beach](https://en.wikipedia.org/wiki/Revere_Beach_station) | The tide comes in, and goes out, about once a minute. It’s live water, and it stops at the seaweed. Low tide leaves things on the sand, and there’s a nest out there. |
@@ -890,7 +889,7 @@ Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbt
 
 **Start with three on the Blue Line:** current in water, breakable panels, and the wire coming down. Riding through Airport then changes the fight halfway through a shift. More only once those are fun.
 
-**Each boss tests one rule and belongs to its place.** Aquarium's sets the dry floor on fire, so the water is the only place to stand, and then its arms come down on you there. You need the rubber boots to reach it, and with them on live water charges you. Orient Heights' is a runaway train that uses the brakes against you. Wonderland's is the fairground itself, and you win by cutting its power.
+**Each boss tests one rule and belongs to its place.** Aquarium's sets the dry floor on fire, so the water is the only place to stand, and then its arms come down on you there. You need the rubber boots to reach it, and with them on live water charges you. Orient Heights' is a runaway train that uses the brakes against you. It has the crew key, so nobody gets to the Orange Line without beating it, and you need the boots to cross the yard. Wonderland's is the fairground itself, and you win by cutting its power.
 
 **The big creature that has State on the first night comes back later as a boss.** It's in the dead train at the Orange Line's platform at State, and its name is Moving Shortly. That one tests when you can stand: it can only be hit while it's leaning out of a door, which is when the marks are landing. She comes in with no powers and picks one after each stage. Any she got from holding the platform are hers again when she comes out, whether she's won, lost or only had a look.
 
@@ -936,9 +935,9 @@ It's the announcement, "minor delays", played by the train's own electricity, an
 
 When it goes somewhere slower, the band slows down over a couple of beats and the new tune starts on a strong one. A fight never waits for that. When you go down the power goes, something hums until you tap, and then everything runs back up and the PA gets its last word out at home. The tune says how each of those goes, so another tune can do it its own way.
 
-The bosses get their own: Mox Movebimur, which is Motor's funk with a choir answering the PA in Latin. What they sing is what the T says: we'll be moving soon, stand clear, the doors are closing, thank you for your patience. The owner picked it out of two and asked for "minor delays" in Latin as well, and likes how it sounds. They haven't heard it in a fight yet.
+The bosses get their own: Mox Movebimur, which is Motor's funk with a choir answering the PA in Latin. What they sing is what the T says: we'll be moving soon, stand clear, the doors are closing, thank you for your patience. The owner picked it out of two and asked for "minor delays" in Latin as well, and likes how it sounds. After hearing the first version in a fight, they said it switched tracks too often and too abruptly early on, and was more busy than epic.
 
-It's nearly silent while the boss sleeps, and it starts the moment the boss is up. Each stage has its own part, bigger than the one before. The whole choir is there for a moment as the boss gets up, and then not again until the last stage. It ends as the lights come on. Its notes are made on the way to the boss and let go of afterwards. A boss gets it with one line in its file, `"tune": "mox-movebimur"`.
+So now it's one long climb. It's nearly silent while the boss sleeps, there's a breath of nothing, and everybody comes in at once as the boss gets up. From then on there's one bass line, one beat and one slow tune, and the choir never leaves. Somebody new joins every eight bars or so, and nobody goes. When the boss changes stage there's a hit right away, and the rest waits for the end of the eight bars. The only stop is before the last stage, where the PA finally gets its last word out. It ends as the lights come on. Its notes are made on the way to the boss and let go of afterwards. A boss gets it with one line in its file, `"tune": "mox-movebimur"`.
 
 The tune is text in `music/`, `src/music/` plays it, and the rules don't know it's there.
 
