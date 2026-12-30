@@ -102,6 +102,19 @@ export interface Boss {
 	owes?: number;
 	/** For one that's inside something: where in there it is, and once it's dead, for how many seconds it has been. */
 	within?: Within; gone?: number;
+	/** For one with a train of its own. */
+	riding?: Riding;
+}
+/** How a train she's riding on is going. */
+export interface Riding {
+	/** How fast, out of 1, how fast it wants to go, and how far it's gone, in seconds at full speed. `ramp` is how far there is to go to the ramp once it's dead, and less than nothing is how long it's stood there. */
+	speed: number; to: number; gone: number; ramp?: number;
+	/** Seconds its front has left to be open. */
+	open: number;
+	/** What the drum's doing and which lane it's in, and whether it's hit her this time. */
+	drum: 'rests' | 'rolls' | 'front' | 'back'; lane: number; got?: boolean;
+	/** The brakes have thrown her, and this is how far along the deck she'll land. */
+	flies?: number;
 }
 /** Where one that's inside something is, and what it's about to do. */
 export interface Within {
@@ -115,7 +128,7 @@ export interface Within {
 	ajar: { x: number; left: number }[];
 }
 /** Where one of its attacks is about to land, or is landing. `left` is the seconds until it does, and `of` what that was to begin with. */
-export type Mark = { x: number; y: number; left: number; of: number } & ({ do: 'strike'; reach: number; /** The door the arm comes out of, for one that's inside something. */ from?: number } | { do: 'sweep'; /** `x` is how far it's got. */ deep: number; speed: number } | { do: 'fire'; /** The whole floor, wherever it's dry. */ burns: number });
+export type Mark = { x: number; y: number; left: number; of: number } & ({ do: 'strike'; reach: number; /** The door the arm comes out of, for one that's inside something. */ from?: number } | { do: 'sweep'; /** `x` is how far it's got. */ deep: number; speed: number } | { do: 'fire'; /** The whole floor, wherever it's dry. */ burns: number } | { do: 'brakes'; /** `x` is where the drum is, and `deep` how far to each side of its lane it reaches. With `loose` it's going to roll. */ deep: number; loose: boolean; holds: number; throws: number } | { do: 'swerves'; way: 1 | -1 } | { do: 'crowds'; /** `x` is where the row of them starts, on its way to the back end, and `long` how far past that it goes. */ side: 1 | -1; deep: number; long: number });
 
 export interface ThingHere {
 	id: number; kind: string;
@@ -176,6 +189,9 @@ export type Happened =
 	| { type: 'stir' | 'drink' | 'looks'; x: number; y: number }
 	/** It's dead, and lets go of the train it was in. Then the lights come on in there. */
 	| { type: 'gives' | 'glows'; x: number; y: number }
+	/** On a train with a boss at the front: a signal before a switch, the switch, the horn before parked cars, and something heavy hitting its front. */
+	| { type: 'signal' | 'swerve'; way: 1 | -1; x: number; y: number }
+	| { type: 'horn' | 'bangs'; x: number; y: number }
 	/** The dry floor smolders, and then it burns. */
 	| { type: 'smolder' | 'burn'; x: number; y: number }
 	/** She's come up against something she can't get by. */

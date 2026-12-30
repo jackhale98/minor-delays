@@ -6,6 +6,7 @@
   "top": 86,
   "bottom": 172,
   "dark": 0.42,
+  "back": 390,
   "start": { "x": 66, "y": 112 },
   "without": ["eel", "lamp-eater"],
   "nests": {
@@ -24,7 +25,6 @@
     }
   ],
   "uses": [
-    { "does": "tool", "x": 106, "y": 119, "reach": 24 },
     { "does": "up", "x": 36, "y": 92, "reach": 26 },
     { "does": "read", "x": 94, "y": 92, "reach": 22 },
     { "does": "take", "x": 282, "y": 154, "reach": 24 },

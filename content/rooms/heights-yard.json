@@ -1,0 +1,18 @@
+{
+  "kind": "beyond",
+  "theme": "heights-yard",
+  "fits": "on",
+  "quiet": true,
+  "width": 330,
+  "top": 100,
+  "bottom": 172,
+  "dark": 0.5,
+  "front": 72,
+  "does": [
+    { "do": "loops", "at": 278, "every": 14, "stays": 6.5, "sounds": { "warns": "yard-wheels", "comes": "yard-stops", "over": "yard-starts" } }
+  ],
+  "uses": [
+    { "does": "board", "x": 278, "y": 106, "reach": 26 }
+  ],
+  "things": []
+}
