@@ -158,7 +158,7 @@ export type Happened =
 	/** What grew over a way out has nothing to live on. */
 	| { type: 'wither'; x: number; y: number; size: number }
 	| { type: 'ring'; x: number; y: number; reach: number }
-	| { type: 'break' | 'wire' | 'current' | 'splash' | 'land' | 'flash'; x: number; y: number; size: number }
+	| { type: 'break' | 'wire' | 'switch' | 'current' | 'splash' | 'land' | 'flash'; x: number; y: number; size: number }
 	/** Growth has gone out of an open door, or come away from something it fed on. */
 	| { type: 'out' | 'fed'; id: number; kind: string; x: number; y: number }
 	/** The train comes to a stand because something's holding its doors, and pulls away once they've shut. */

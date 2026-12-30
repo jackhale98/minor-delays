@@ -87,13 +87,13 @@ export function everywhere(part: (room: Room) => Part): void {
 				expect([room, fight.over !== null, fight.over === 'down']).toEqual([room, true, false]);
 				if (ride) expect(t, room).toBeLessThan(25);
 			}
-			// Below a station that's all the way round it and back up.
+			// Below a station that's all the way round it and back up. A bot that a train throws off its feet every three seconds takes its time over four nests.
 			for (const [place, { rooms: its }] of Object.entries(fightContent.beyond)) {
 				const content = having(...Object.keys(its)), line = Object.keys(every).find((id) => every[id]!.stations.includes(place))!, s = Shift.start(content, { ...from, line: home.line, home: home.station, lit: [home.station, place] });
 				Object.assign(s.run, { at: stand(s.run.lines, line, place), phase: 'fork' });
 				s.getOff();
 				s.run.health = s.run.full = 1e3;
-				expect([place, explore(s, new Bot(3), { most: 400 }).up !== null]).toEqual([place, true]);
+				expect([place, explore(s, new Bot(3), { most: 600 }).up !== null]).toEqual([place, true]);
 			}
 		});
 	});

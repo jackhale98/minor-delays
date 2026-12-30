@@ -1,0 +1,102 @@
+{
+	"switch-room": {
+		"width": 560,
+		"sky": "windows",
+		"floor": [
+			"floor"
+		],
+		"bays": [
+			[
+				"brick"
+			]
+		],
+		"ends": {
+			"wall-left": "end-left",
+			"wall-right": "end-right",
+			"steps-shut": "steps"
+		},
+		"also": [
+			{
+				"draw": "cables",
+				"x": 198,
+				"y": 8
+			},
+			{
+				"draw": "bars",
+				"x": 346,
+				"y": 8
+			},
+			{
+				"draw": "rail-board",
+				"x": 194,
+				"y": 16,
+				"only": "nests"
+			},
+			{
+				"draw": "wire-board",
+				"x": 346,
+				"y": 16,
+				"only": "nests"
+			},
+			{
+				"draw": "rail-on",
+				"x": 194,
+				"y": 16,
+				"only": "cleared"
+			},
+			{
+				"draw": "wire-on",
+				"x": 346,
+				"y": 16,
+				"only": "cleared"
+			},
+			{
+				"draw": "creeps-rail",
+				"x": 194,
+				"y": 16,
+				"only": "nests"
+			},
+			{
+				"draw": "creeps-wire",
+				"x": 346,
+				"y": 16,
+				"only": "nests"
+			},
+			{
+				"draw": "sign-rail",
+				"x": 240,
+				"y": 21
+			},
+			{
+				"draw": "sign-wire",
+				"x": 404,
+				"y": 21
+			},
+			{
+				"draw": "spare-rail",
+				"x": 14,
+				"y": 62
+			},
+			{
+				"draw": "stick",
+				"x": 182,
+				"y": 19
+			},
+			{
+				"draw": "pendant",
+				"x": 88,
+				"y": 0
+			},
+			{
+				"draw": "pendant",
+				"x": 322,
+				"y": 0
+			},
+			{
+				"draw": "pendant",
+				"x": 498,
+				"y": 0
+			}
+		]
+	}
+}

@@ -227,14 +227,16 @@ describe('beyond a station', () => {
 		}
 		expect(kept.get(REAL)).toBe(before);
 	});
-	test('and its places start dark, or lit with the tool still to pick up, and never touch her own save', async () => {
+	test('and its places start dark, lit, or lit with the tool still to pick up, and never touch her own save', async () => {
 		trying();
 		const game = await open(NOON), before = kept.get(REAL);
 		expect(game.visits.length).toBeGreaterThan(0);
 		for (const place of game.visits) {
 			game.drop(place);
-			const run = peek(game), fight = run.fight!, [tool] = Object.entries(fightContent.tools).find(([, { from }]) => from === place.at)!;
+			const run = peek(game), fight = run.fight!, [tool] = Object.entries(fightContent.tools).find(([, { from }]) => from === place.at) ?? [''];
 			expect(run).toMatchObject({ at: { station: place.at }, health: run.full });
+			// Lit, it's to try something she needs a tool for.
+			if (place.as === 'lit') { expect([fight.kind, run.tools]).toEqual(['stop', game.gifts]); continue; }
 			expect(run.tools).not.toContain(tool);
 			expect([fight.lights, fight.kind]).toEqual(place.as === 'tool' ? ['on', 'beyond'] : [null, 'station']);
 			if (place.as === 'tool') expect(fight.things.map((t) => t.kind)).toContain(fightContent.tools[tool]!.thing);
@@ -3641,6 +3643,124 @@ describe('trying out a monster, behind ?test', () => {
 		await until(() => game.run!.fight!.growth.length >= 4, 5);
 		await wait(120);
 		expect([game.screen, game.run!.fight!.kind]).toEqual(['play', 'car']);
+	});
+});
+describe('the game open in two tabs', () => {
+	const saved = () => JSON.parse(kept.get('minor-delays.save')!) as Save, back = (game: Game) => { hidden = false; game.seen(); };
+	test('an old one never writes over what she\'s done since in the other, and goes on from there once she\'s back in it', async () => {
+		const old = await open(NOON), other = await open(NOON);
+		other.touched();
+		other.save.purse.cents = 500;
+		other.hush();
+		old.hush();
+		expect(saved().purse.cents).toBe(500);
+		const run = old.run;
+		old.touched();
+		expect([old.save.purse.cents, old.save.quiet, old.message, old.run === run]).toEqual([500, true, 'Picking up where you left off', false]);
+		// It's this one that writes now, and the other that has to catch up.
+		old.save.purse.cents = 700;
+		old.hush();
+		other.hush();
+		expect(saved().purse.cents).toBe(700);
+		back(other);
+		expect(other.save.purse.cents).toBe(700);
+	});
+	test('a trip she took in one is there in the other, at the last lit platform', async () => {
+		const old = await open(NOON), other = await open(NOON);
+		other.touched();
+		other.visit(stations.find((s) => s.id !== HOME)!.id, []);
+		await wait(1);
+		old.touched();
+		expect(old.run!.at.station).toBe(other.run!.at.station);
+		expect(old.run!.at.station).not.toBe(HOME);
+	});
+	test.each([['opened and closed', () => {}], ['turned the sound off in', (other: Game) => other.hush()], ['was told about an alert in', (other: Game) => { other.save.alerts.told.push('1'); other.save.seen.push('screen'); other.tell(); }]])('one she only %s changes nothing, so a ride goes on', async (_, does) => {
+		const game = await open(NOON);
+		await ride(game);
+		const { run } = game, other = await open(NOON);
+		does(other);
+		const { quiet, reports, alerts } = saved();
+		back(game);
+		game.touched();
+		expect(game.run).toBe(run);
+		// What she likes in one, she likes in both.
+		game.save.purse.cents = 300;
+		game.hush();
+		expect(saved()).toMatchObject({ purse: { cents: 300 }, quiet: !quiet, reports, alerts });
+	});
+	test('a round at the switchboard that\'s long over, or a save from an older game, isn\'t something she\'s done in the other', async () => {
+		const game = await open(NOON);
+		await ride(game);
+		const { run } = game;
+		game.save.rows = { blue: { now: 0, best: 0 } };
+		game.save.wait = { numbers: {}, board: { trains: {}, turned: 0, heat: 0, jobs: 0, met: [], offers: [], picks: [] }, paid: 0, when: Date.now() - 40 * 6e4, line: 'blue', at: HOME };
+		game.hush();
+		expect(saved().wait).toBeDefined();
+		hidden = true;
+		await open(NOON);
+		hidden = false;
+		expect(saved().wait).toBeUndefined();
+		game.touched();
+		expect(game.run).toBe(run);
+		const { won: _, ...older } = saved();
+		kept.set('minor-delays.save', JSON.stringify(older));
+		(await open(NOON)).hush();
+		back(game);
+		expect(game.run).toBe(run);
+	});
+	test('turning the reports off in one turns them off in both, and lets go of any that are waiting', async () => {
+		const game = await open(NOON);
+		await ride(game);
+		kept.set('minor-delays.reports', JSON.stringify([{ id: '1', report: {} }]));
+		const other = await open(NOON);
+		if (!other.save.reports) other.tell();
+		other.tell();
+		// Even if the first one saves something before she's back in it.
+		game.save.seen.push('screen');
+		game.hush();
+		expect(saved().reports).toBe(false);
+		back(game);
+		expect([game.save.reports, kept.get('minor-delays.reports')]).toEqual([false, '[]']);
+	});
+	test('one that opens behind the other hasn\'t been looked at, so it doesn\'t matter that nobody touches the first, as with a controller', async () => {
+		const game = await open(NOON);
+		hidden = true;
+		const behind = await open(NOON);
+		hidden = false;
+		game.save.purse.cents = 400;
+		game.hush();
+		back(behind);
+		expect(behind.save.purse.cents).toBe(400);
+		behind.hush();
+		expect(saved().purse.cents).toBe(400);
+	});
+	test('it still works after the browser\'s been told to forget everything', async () => {
+		const one = await open(NOON), two = await open(NOON);
+		kept.clear();
+		one.touched();
+		one.save.purse.cents = 600;
+		one.hush();
+		two.hush();
+		expect(saved().purse.cents).toBe(600);
+		two.touched();
+		expect(two.save.purse.cents).toBe(600);
+		two.save.purse.cents = 800;
+		two.hush();
+		back(one);
+		expect(one.save.purse.cents).toBe(800);
+	});
+	test('what a controller presses on an old menu isn\'t done to the newer game', async () => {
+		const old = await open(NOON), pressed: string[] = [], press = async () => { pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: i === 0 })) }; await wait(0.2); pad = null; await wait(0.2); };
+		old.onmenu = (choice) => void pressed.push(choice);
+		old.pause();
+		await wait(1);
+		await press();
+		expect(pressed).toEqual(['choose']);
+		const other = await open(NOON);
+		other.save.purse.cents = 500;
+		other.hush();
+		await press();
+		expect([pressed.length, old.screen, old.save.purse.cents]).toEqual([1, 'play', 500]);
 	});
 });
 describe('looking at a room, by its address', () => {

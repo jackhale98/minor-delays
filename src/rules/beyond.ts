@@ -29,13 +29,15 @@ const SHAKES = 1.3;
 export function beyondAt({ beyond }: Pick<FightContent, 'beyond'>, station: string): Beyond | undefined { const place = beyond[station]; return place && !place.hidden ? place : undefined; }
 /** Whether the lights are on in this room, if it's the one that keeps the station dark. */
 const lightsIn = (content: FightContent, run: Run, room: string): Fight['lights'] => { const place = placeOf({ content, run }); return !place?.lights || place.in !== room ? null : run.lit.includes(run.at.station) ? 'on' : 'off'; };
-/** The place she's in, and the ways out of this room. With its station dark there's only the way back out to the platform. */
+/** The place she's in. */
 export const placeOf = ({ content, run }: Pick<Sim, 'content' | 'run'>): Beyond | undefined => (run.beyond ? content.beyond[run.beyond.place] : undefined);
 /** Whether the tool that was in a place is hers, and so it has turned. While it's still happening, it hasn't. */
 export const turned = ({ content, run }: Pick<Sim, 'content' | 'run'>): boolean => !!placeOf({ content, run })?.turns && run.fight?.turning === undefined && Object.entries(content.tools).some(([id, { from }]) => from === run.beyond!.place && run.tools.includes(id));
 /** The ways out of one of its rooms, as things are. */
 export const waysFrom = (s: Pick<Sim, 'content' | 'run'>, room: string): Partial<Record<Way, Door>> => { const place = placeOf(s); return (turned(s) ? place!.turns!.rooms[room] : undefined) ?? place?.rooms[room] ?? {}; };
-export const doors = (s: Sim): [Way, Door][] => (s.fight.lights === 'off' ? [] : Object.entries(waysFrom(s, s.fight.room)) as [Way, Door][]);
+export const waysOut = (s: Sim): [Way, Door][] => Object.entries(waysFrom(s, s.fight.room)) as [Way, Door][];
+/** The ones she could use. With its station dark there's only the way back out to the platform. */
+export const doors = (s: Sim): [Way, Door][] => (s.fight.lights === 'off' ? [] : waysOut(s));
 const barrier = (s: Sim, door: Door): Barrier | undefined => (door.by ? s.content.barriers[door.by] : undefined);
 /** What a door is called in a save: the same from both sides. */
 export const doorName = (place: string, room: string, { to }: Door): string => `${place}/${[room, to ?? 'out'].sort().join('+')}`;
@@ -67,7 +69,7 @@ export const toFind = (content: FightContent, run: Run): string | undefined => O
 /** Into one of its rooms. `by` is the way she comes in by, and without one it's down from the station. */
 export function goIn(content: FightContent, run: Run, room: string, by: Way | null, was?: Player, more: Partial<Fight> = {}): Sim {
 	const lights = lightsIn(content, run, room), before = lights === 'on' ? [] : run.beyond!.rooms[room], r = content.rooms[room]!, s = enter(content, run, room, run.at.station, { nextWave: content.shifts.beyond.every, lights, ...more }), { fight } = s, p = fight.player;
-	for (const [way, door] of doors(s)) bar(s, way, door);
+	for (const [way, door] of waysOut(s)) bar(s, way, door);
 	// What there is to read and take home turns up with the lights, as it does on a platform.
 	// Whatever had growth in it, or might have, stands open.
 	if (lights === 'on') fight.things = fight.things.filter((t) => { const { grows, opens } = content.things[t.kind]!; return !grows && !opens; });
