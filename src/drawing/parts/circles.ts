@@ -7,8 +7,6 @@ import type { Draw } from '../parts.ts';
 import { tallest } from '../rooms.ts';
 import { blank } from '../sprites.ts';
 
-// A streetcar and its rails, as a stand-in: clear before finished.
-
 /** How far each rail is from the middle of the track, on the floor. */
 const GAUGE = 8;
 /** How far past each end of a room the picture can scroll, and how far into the dark there something on rails still shows. */
@@ -18,12 +16,13 @@ interface Side { x: number; y: number; left: boolean }
 
 export const draw: Draw<Doing> = ({ g, art, sprites, calm, behind, once }) => {
 	const { palette } = art;
-	/** Rails on their bed, all the way round, and out past both ends of the room as far as the picture scrolls. */
+	/** Rails set in small stones, all the way round, and out past both ends of the room as far as the picture scrolls. Past the wall it's too dark to see more than the bed. */
 	const rails = (fight: Fight, { part }: Doing, inside: boolean) => once(part, inside ? 'rails' : 'rails past the wall', () => {
-		const [image, g] = blank(fight.width + PAST * 2, tallest(fight.bottom)), c = Course.of(part.around), [bed, edge, rail] = inside ? ['j', 'K', 'G'] as const : ['K', 'k', 'q'] as const;
-		const all = (off: number, down: number, color: string) => { for (let far = 0; far < c.length; far += 0.4) { const { x, y } = beside(c, far, off); if (!inside || (y > fight.top && x >= 0 && x < fight.width)) block(g, palette[color]!, x + PAST, y + down, 1, 1); } };
-		for (let off = -part.wide / 2 - 1; off <= part.wide / 2 + 1; off += 0.8) all(off, 0, Math.abs(off) > part.wide / 2 ? edge : bed);
-		for (const side of [-GAUGE, GAUGE]) { all(side, 1, 'k'); all(side, 0, rail); }
+		const [image, g] = blank(fight.width + PAST * 2, tallest(fight.bottom)), c = Course.of(part.around), rail = inside ? 'g' : 'q';
+		const stone = (x: number, y: number) => { const row = y >> 2, along = x + (row & 1) * 4; return y % 4 === 3 || along % 8 === 7 ? 'k' : ((along >> 3) * 5 + row * 3) % 7 ? 'b' : 'B'; };
+		const all = (off: number, down: number, color: string | ((x: number, y: number) => string)) => { for (let far = 0; far < c.length; far += 0.4) { const { x, y } = beside(c, far, off); if (!inside || (y > fight.top && x >= 0 && x < fight.width)) { const at = [Math.round(x), Math.round(y + down)] as const; block(g, palette[typeof color === 'string' ? color : color(...at)]!, at[0] + PAST, at[1], 1, 1); } } };
+		for (let off = -part.wide / 2 - 1; off <= part.wide / 2 + 1; off += 0.8) all(off, 0, inside ? stone : Math.abs(off) > part.wide / 2 ? 'k' : 'K');
+		for (const side of [-GAUGE, GAUGE]) { all(side, 1, 'k'); if (inside) all(side, -1, 'k'); all(side, 0, rail); }
 		return image;
 	});
 	/** How far along the room it is, seen from the side: on the way round behind the wall, and in front of it. Neither, if it isn't on that side at all. */

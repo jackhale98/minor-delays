@@ -6,20 +6,21 @@ import type { Draw } from '../parts.ts';
 import { tallest } from '../rooms.ts';
 import { blank } from '../sprites.ts';
 
-// A track, its gate, and the dirt that jumps ahead of whatever's running on it. Stand-ins: clear before finished.
-
 export const draw: Draw<Doing> = ({ g, art: { palette }, sprites, calm, behind, once }) => {
-	/** Dirt, worn into a floor that was never meant for it, with a low white rail around each side. */
+	/** Dirt that's been raked along the way they run, with hoofprints in it, a line to finish at and a low white rail around each side. The line's most of the way round from the gate. */
 	const track = (fight: Fight, { part }: Doing) => once(part, 'track', () => {
 		const [image, g] = blank(fight.width, tallest(fight.bottom)), c = Course.of(part.around), roll = dice('track'), half = part.wide / 2 + 3;
 		for (let far = 0; far < c.length; far += 0.4) for (let off = -half; off <= half; off += 0.8) { const { x, y } = beside(c, far, off); block(g, palette[Math.abs(off) > half - 1.5 ? 'k' : 'b']!, x, y, 1, 1); }
-		// Worn along the middle, and scuffed all over.
+		// Raked, worn along the middle, and scuffed all over.
+		for (let off = -half + 4; off < half - 2; off += 4) for (let far = 0; far < c.length; far += 0.6) if (Math.floor(far / 9 + off) % 5) { const { x, y } = beside(c, far, off); block(g, palette.B!, x, y, 1, 1); }
+		if (part.gate) for (let off = -half + 2; off < half - 2; off += 0.5) for (let wide = 0; wide < 5; wide += 0.5) { const { x, y } = beside(c, c.wrap(c.near(part.gate).far + c.length * 0.75 * part.way + wide), off); block(g, palette[Math.floor(off / 3 + 60) % 2 ? 'w' : 'M']!, x, y, 1, 1); }
 		for (let far = 0; far < c.length; far += 1.1) { const { x, y } = beside(c, far, (roll() + roll() - 1) * (half - 4)); block(g, palette[roll() < 0.7 ? 'B' : 'k']!, x, y, roll() < 0.4 ? 2 : 1, 1); }
+		for (let far = 0; far < c.length; far += 7 + roll() * 9) { const { x, y } = beside(c, far, (roll() + roll() - 1) * (half - 6)); block(g, palette.k!, x, y, 2, 1); block(g, palette.k!, x + (part.way > 0 ? 2 : -1), y - 1, 1, 1); block(g, palette.C!, x, y + 1, 2, 1); }
 		const posts = Math.round(c.length / 18);
 		for (const off of [-half - 2, half + 2]) {
-			for (let far = 0; far < c.length; far += 0.5) { const { x, y } = beside(c, far, off); block(g, palette.k!, x, y - 4, 1, 1); }
-			for (let k = 0; k < posts; k++) { const { x, y } = beside(c, k / posts * c.length, off); block(g, palette.k!, x - 1, y - 4, 3, 5); block(g, palette.M!, x, y - 4, 1, 4); }
-			for (let far = 0; far < c.length; far += 0.5) { const { x, y } = beside(c, far, off); block(g, palette.w!, x, y - 5, 1, 1); }
+			for (let far = 0; far < c.length; far += 0.5) { const { x, y } = beside(c, far, off); block(g, palette.k!, x, y - 6, 1, 4); }
+			for (let k = 0; k < posts; k++) { const { x, y } = beside(c, k / posts * c.length, off); block(g, palette.k!, x - 1, y - 4, 4, 5); block(g, palette.m!, x, y - 4, 1, 4); block(g, palette.M!, x + 1, y - 4, 1, 4); }
+			for (let far = 0; far < c.length; far += 0.5) { const { x, y } = beside(c, far, off); block(g, palette.M!, x, y - 4, 1, 1); block(g, palette.w!, x, y - 5, 1, 1); }
 		}
 		return image;
 	});
