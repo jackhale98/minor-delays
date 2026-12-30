@@ -1,0 +1,9 @@
+{
+  "name": "Free transfer",
+  "voice": "harbormaster",
+  "text": "After {special}, your next release hits twice as hard.",
+  "max": 1,
+  "gives": {
+    "transfer": 1
+  }
+}

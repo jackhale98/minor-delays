@@ -10,7 +10,7 @@ import { bossIn, isBoss } from '../rules/boss.ts';
 import { pieces, plans } from '../rules/builds.ts';
 import { atPlatform, safe, STEP } from '../rules/fight.ts';
 import { roomFor } from '../rules/home.ts';
-import { clamp } from '../rules/hits.ts';
+import { clamp, gift, SETTLES } from '../rules/hits.ts';
 import { unseen } from '../rules/surroundings.ts';
 import type { Fight, Growth, Run, Shot, ThingHere } from '../rules/state.ts';
 import { stuck } from '../rules/parts/doors.ts';
@@ -54,6 +54,8 @@ const PAST = 100;
 const SPIT = { left: 4, sinks: 5 };
 const GLOW = 0.26;
 /** How far the glow goes round spit, and round her once she's charged. */
+/** The ring at her feet while whatever hurt her is about to be sorry. */
+const SORE = { on: '#ff5a4d', off: '#7a1f1f' };
 const LAMP = { spit: 11, charged: 26 };
 /** The color a kind of growth glows, and how far. */
 const shine = (notes: Notes, palette: Palette): [string, number] => [palette[String(notes.glow?.[0] ?? 'P')]!, note(notes, 'glow', 14, 1)];
@@ -281,7 +283,7 @@ export class Scene {
 		this.#water(fight, cx, cy);
 		this.#wayIn(fight);
 		if (fight.kind === 'beyond') arrows(g, openings(this.content, run), this.art.palette[this.#blink(1.5) ? 'y' : 'Y']!);
-		this.#floor(fight);
+		this.#floor(run, fight);
 		this.#parts.draw('floor', s);
 		this.#standing(run, fight);
 		this.#fills(fight, 'air');
@@ -430,7 +432,7 @@ export class Scene {
 		}
 	}
 	/** Everything flat: live floor, trails, and warnings of what's about to come up. */
-	#floor(fight: Fight): void {
+	#floor(run: Run, fight: Fight): void {
 		const g = this.#g, { palette } = this.art, p = fight.player;
 		for (const t of fight.things) {
 			const wet = this.art.things[t.kind]!.notes.water;
@@ -455,10 +457,12 @@ export class Scene {
 		// One that's about to go off again is still there, and dimmer.
 		for (const { trail } of p.again) for (const at of trail) block(g, '#2f6f9f', at.x - 1, at.y - 1, 3, 2);
 		for (const at of p.trail) block(g, !this.calm && Math.random() < 0.3 ? '#ffffff' : p.charge >= 1 ? palette.y! : '#59b8ff', at.x - 1, at.y - 1, 3, 2);
+		// It's red while she's angry, white when her next release is a hard one, and fills again as she stands if that's worth something.
+		const stood = p.still > 0 && gift({ run, content: this.content }, 'settle') ? Math.min(1, p.still / SETTLES) : 0;
 		if (!fight.over && !safe(fight)) for (let i = 0, n = 16; i < n; i++) {
-			const a = -Math.PI / 2 + i / n * Math.PI * 2, on = i < Math.round(p.charge * n);
+			const a = -Math.PI / 2 + i / n * Math.PI * 2, on = i < Math.round((stood || p.charge) * n);
 			g.globalAlpha = on ? 1 : 0.35;
-			block(g, on ? palette[p.charge >= 1 ? 'l' : 'y']! : '#04161b', Math.round(p.x + Math.cos(a) * 12), Math.round(p.y + Math.sin(a) * 6), 2, 1);
+			block(g, p.sore > 0 && (p.sore > 1 || this.#blink(8)) ? (on ? SORE.on : SORE.off) : on ? palette[p.primed || stood ? 'w' : p.charge >= 1 ? 'l' : 'y']! : '#04161b', Math.round(p.x + Math.cos(a) * 12), Math.round(p.y + Math.sin(a) * 6), 2, 1);
 			g.globalAlpha = 1;
 		}
 	}

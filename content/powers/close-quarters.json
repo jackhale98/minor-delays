@@ -1,0 +1,13 @@
+{
+  "name": "Close quarters",
+  "voice": "old-rust",
+  "text": "Releases shove growth back. Walls hurt it for 4.",
+  "again": [
+    "Releases shove growth back farther. Walls hurt it for 8."
+  ],
+  "max": 2,
+  "gives": {
+    "shove": 1,
+    "wall": 4
+  }
+}

@@ -75,7 +75,17 @@ export const GIFTS = {
 	baitSooner: 'how much sooner the bait is ready',
 	swats: 'how near a shot has to come to knock spit out of the air',
 	snags: 'how long growth that steps on the trail is stunned, in seconds',
-	again: 'how much of its hit the trail has when it goes off a second time'
+	again: 'how much of its hit the trail has when it goes off a second time',
+	wall: 'damage to growth shoved into a wall',
+	dashBack: 'how many growths a dash has to go through to be ready again',
+	dashRust: 'more damage from dashing past corroded growth',
+	fuse: 'how much harder bait goes off when you dash through it',
+	anger: 'how much harder you hit for a while after something hurts you',
+	freeze: 'how long growth stops when you\'re down to your last cell, in seconds',
+	dodge: 'dashing through an attack charges you up',
+	settle: 'how much harder you hit for each second you\'ve stood still',
+	spare: 'a cell you don\'t need readies your other two buttons',
+	transfer: 'how much harder the first release after your weapon\'s own button hits'
 } as const;
 export type Gift = keyof typeof GIFTS;
 

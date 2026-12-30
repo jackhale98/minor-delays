@@ -32,7 +32,7 @@ export function rideLength(seconds: number): number {
 
 const player = (x: number, y: number): Player => ({
 	x, y, vx: 0, vy: 0, dx: 1, dy: 0, face: 1, still: 9, moved: 0, charge: 0, trail: [], again: [], volley: null, fire: 0.4,
-	safe: 1, dashing: 0, thrown: 0, dashWait: 0, specialWait: 0, baitWait: 0, passed: []
+	safe: 1, dashing: 0, thrown: 0, dashWait: 0, specialWait: 0, baitWait: 0, passed: [], sore: 0, primed: false
 });
 
 /** Where the side doors are in the car she's in, or the screens, if its line says. */
@@ -129,6 +129,7 @@ function pickUp(s: Sim): void {
 }
 function heals(s: Sim, h: Fight['hearts'][number]): void {
 	h.left = 0;
+	if (s.run.health >= s.run.full && gift(s, 'spare')) Object.assign(s.fight.player, { specialWait: 0, baitWait: 0 });
 	s.run.health = Math.min(s.run.full, s.run.health + 1);
 	say(s, { type: 'heal', x: h.x, y: h.y });
 }
@@ -150,9 +151,20 @@ function aside(s: Sim): number {
 	}
 	return 0;
 }
+/** What a dash does to the growth it goes through, and what that does for her. */
+function through(s: Sim): void {
+	const p = s.fight.player, shock = gift(s, 'dashShock'), rusted = gift(s, 'dashRust'), back = gift(s, 'dashBack');
+	if (!shock && !back) return;
+	for (const e of [...s.fight.growth]) {
+		if (p.passed.includes(e.id) || apart(e, p) >= 18 + s.content.enemies[e.kind]!.size) continue;
+		p.passed.push(e.id);
+		if (shock) { arc(s, p, e); hit(s, e, shock + (e.rusting > 0 ? rusted : 0), { touch: 'shock' }); }
+		if (p.passed.length === back) { p.dashWait = Math.max(0, p.dashWait - 1); say(s, { type: 'full', x: p.x, y: p.y }); }
+	}
+}
 function you(s: Sim, input: Input, push: number, dt: number): void {
 	const { run, fight } = s, p = fight.player, wants = push > 0.22, armed = !safe(fight);
-	for (const k of ['safe', 'dashWait', 'specialWait', 'baitWait', 'thrown'] as const) if (p[k] > 0) p[k] -= dt;
+	for (const k of ['safe', 'dashWait', 'specialWait', 'baitWait', 'thrown', 'sore'] as const) if (p[k] > 0) p[k] -= dt;
 	if (!fight.over && armed) { if (input.special) special(s); if (input.bait) throwBait(s); }
 	if (wants) { const d = Math.hypot(input.x, input.y); p.dx = input.x / d; p.dy = input.y / d; }
 	if (input.dash && dashes(s) > 0 && p.thrown <= 0 && !fight.over) {
@@ -178,8 +190,7 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 		// She may have been shooting the other way.
 		if (Math.abs(p.dx) > 0.2) p.face = p.dx > 0 ? 1 : -1;
 		go(p.dx * SPEED.dash, p.dy * SPEED.dash * 0.84);
-		const shock = gift(s, 'dashShock');
-		if (shock) for (const e of [...fight.growth]) if (!p.passed.includes(e.id) && apart(e, p) < 18 + s.content.enemies[e.kind]!.size) { p.passed.push(e.id); arc(s, p, e); hit(s, e, shock, { touch: 'shock' }); }
+		through(s);
 	} else if (p.thrown <= 0 && wants && !fight.over) {
 		const speed = (inWater(s, p) ? SPEED.wade : SPEED.walk) * push, beside = aside(s);
 		if (beside) fight.leaning = (fight.leaning ?? 0) + dt; else delete fight.leaning;

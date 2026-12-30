@@ -1,0 +1,9 @@
+{
+  "name": "Emergency stop",
+  "voice": "old-rust",
+  "text": "At 1 health, growth freezes for 3 seconds. Once a fight.",
+  "max": 1,
+  "gives": {
+    "freeze": 3
+  }
+}
