@@ -328,13 +328,15 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	const fast = Math.abs(e.vx) > 90;
 	if (!fast) e.thrown = false;
 	if (fast && crash(s, e)) slam(s, e);
-	const at = keepOut(s, e, girth(s, e), e.round?.over), { x, y } = e;
+	const at = keepOut(s, e, girth(s, e), e.round?.over, Math.hypot(e.vx, e.vy) > THROWN), { x, y } = e;
 	e.x = clamp(e.x, WALL, fight.width - WALL);
 	e.y = clamp(e.y, fight.top + 3, fight.bottom);
 	if (!rooted && !led(s, e)) heldUp(s, e, walk, dt, to, was, at, x !== e.x || y !== e.y);
 	if (x !== e.x && fast) { if (fight.lurch > 0 || e.thrown || e.flung) slam(s, e); e.vx *= -0.2; }
 	if (e.health > 0 && e.stun <= 0 && !harmless && apart(e, p) < size + 4) hurt(s, e, named(e));
 }
+/** How fast it has to be going to slide out over a gap. It doesn't go that fast by itself. */
+const THROWN = 60;
 function slam(s: Sim, e: Growth): void {
 	hit(s, e, 2 + gift(s, 'slam'), { touch: 'strike' });
 	e.stun = 0.7;

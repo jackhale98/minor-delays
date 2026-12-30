@@ -492,7 +492,7 @@ export class Scene {
 		const p = fight.player, all: [number, () => void][] = this.#climbs === null ? [[p.y, () => this.#you(run, fight)]] : [];
 		const cat = this.#follows, spot = cat && !cat.there ? this.#rests : null, off = (t: ThingHere) => !!spot && t.kind === spot.kind && t.x === spot.x && t.y === spot.y;
 		if (cat?.here) all.push([cat.y, () => { this.#shadow(cat.x, cat.y, 16); this.#put(this.sprites.still('things', cat.thing, cat.frame, cat.left), cat.x, cat.y); }]);
-		for (const t of fight.things) if (!t.fills && !off(t) && !this.#screens.hung(t) && !this.art.things[t.kind]!.notes.water) all.push([t.y, () => (this.content.things[t.kind]!.hides ? this.#cover(fight, t) : this.#thing(run, fight, t))]);
+		for (const t of fight.things) if (!t.fills && !off(t) && !this.#screens.hung(t) && !this.art.things[t.kind]!.notes.water && !this.art.things[t.kind]!.notes.laid) all.push([t.y, () => (this.content.things[t.kind]!.hides ? this.#cover(fight, t) : this.#thing(run, fight, t))]);
 		// What she needs to build with is by whatever she could build now, and never by anything else.
 		for (const { id, x, y } of this.#plans(run, fight)) if (run.ready.includes(id)) all.push([y - 1, () => { this.#shadow(x + BOARDS, y, 26); this.#put(this.sprites.still('things', 'to-build', 'whole'), x + BOARDS, y); }]);
 		for (const t of this.#stands()) if (!off(t)) all.push([t.y, () => this.#thing(run, fight, t)]);

@@ -172,8 +172,8 @@ function outOf({ fight }: Sim, t: ThingHere, who: At, size: number): boolean {
 }
 /** Moves a spot out of any wall it's in, for something about to turn up there. */
 export function clearOf<T extends At>(s: Sim, at: T, size: number): T { for (const t of s.fight.things) if (t.box && thing(s, t).solid) outOf(s, t, at, size); return at; }
-/** Keeps someone out of whatever is solid. Where there's no room between it and the end wall, they slide past instead of getting stuck behind it. Returns the last thing it kept them out of. With `climbing` they're only kept out of walls. */
-export function keepOut(s: Sim, who: At, size: number, climbing = false): ThingHere | null {
+/** Keeps someone out of whatever is solid. Where there's no room between it and the end wall, they slide past instead of getting stuck behind it. Returns the last thing it kept them out of. With `climbing` they're only kept out of walls, and with `flying` they go over whatever a dash can. */
+export function keepOut(s: Sim, who: At, size: number, climbing = false, flying = false): ThingHere | null {
 	let at: ThingHere | null = null;
 	for (const t of s.fight.things) {
 		if (!thing(s, t).solid || t.box || climbing) continue;
@@ -186,7 +186,7 @@ export function keepOut(s: Sim, who: At, size: number, climbing = false): ThingH
 		}
 	}
 	// Walls last, so nothing else pushes anyone into one. In the corner between the two it's the other thing that's in the way.
-	for (const t of s.fight.things) if (t.box && thing(s, t).solid && outOf(s, t, who, size)) at ??= t;
+	for (const t of s.fight.things) if (t.box && thing(s, t).solid && !(flying && thing(s, t).over) && outOf(s, t, who, size)) at ??= t;
 	return at;
 }
 

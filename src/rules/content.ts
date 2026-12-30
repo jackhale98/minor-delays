@@ -261,6 +261,8 @@ export interface Thing {
 	size: number;
 	/** Nobody can walk through it. */
 	solid?: boolean;
+	/** A dash goes over it, and so does anything that's thrown. It has to have a `box`. */
+	over?: boolean;
 	/** What it stops in the air. */
 	stops?: ('shots' | 'spit')[];
 	/** Carries current, and slows you down. */
