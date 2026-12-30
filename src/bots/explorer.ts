@@ -31,7 +31,9 @@ export class Explorer {
 	}
 	/** Straight there, round whatever's in the way, and the other way round it if that isn't working. */
 	#on(shift: Shift, to: { x: number; y: number }): Input {
-		const f = shift.run.fight!, p = f.player, d = apart(to, p) || 1, wall = f.things.flatMap((t) => (shift.content.things[t.kind]!.solid ? [{ ...edge(t, p), size: t.box ? 4 : t.size }] : [])).find((t) => apart(t, p) < t.size + 14 && (t.x - p.x) * (to.x - p.x) + (t.y - p.y) * (to.y - p.y) > 0);
+		const f = shift.run.fight!, p = f.player, d = apart(to, p) || 1, blocks = (t: { x: number; y: number }) => ((t.x - p.x) * (to.x - p.x) + (t.y - p.y) * (to.y - p.y)) / (apart(t, p) || 1);
+		// In a corner there are two, and it's the one most in her way that she goes round.
+		const [wall] = f.things.flatMap((t) => (shift.content.things[t.kind]!.solid ? [{ ...edge(t, p), size: t.box ? 4 : t.size }] : [])).filter((t) => apart(t, p) < t.size + 14 && blocks(t) > 0).sort((a, b) => blocks(b) - blocks(a));
 		let x = (to.x - p.x) / d, y = (to.y - p.y) / d;
 		if (wall) { const far = apart(wall, p) || 1, wx = (wall.x - p.x) / far, wy = (wall.y - p.y) / far; [x, y] = [-wy * this.#turn + x * 0.4, wx * this.#turn + y * 0.4]; }
 		if (apart(p, this.#last) > 14) { this.#last = { x: p.x, y: p.y }; this.#stuck = this.#corner = 0; } else if (++this.#stuck > 90) { this.#turn *= -1; this.#stuck = 0; if (!wall && ++this.#corner > 2) this.#back = BACK * 2; }
