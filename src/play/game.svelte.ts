@@ -751,11 +751,22 @@ export class Game extends Made {
 		if (!armed(this.content, owns, save.weapon)) save.weapon = Object.keys(weapons).find((id) => armed(this.content, owns, id))!;
 		return save;
 	}
-	#keep(): void { this.kept = this.#tab.keep($state.snapshot(this.save)) ?? this.kept; }
+	/** What she's switched on or off in another page holds here too, or this one would put it back. */
+	#agree(): void {
+		const { save } = this, liked = this.#tab.liked();
+		if (!liked) return;
+		const { quiet, reports, seen, alerts } = liked, both = (a: string[], b: string[]) => [...new Set([...a, ...b])], sound = save.quiet && !quiet;
+		Object.assign(save, { quiet, reports, seen: both(seen, save.seen) });
+		save.alerts.told = both(alerts.told, save.alerts.told);
+		if (!reports) this.#reports?.forget();
+		if (sound) this.#music.load();
+	}
+	#keep(): void { this.#agree(); this.kept = this.#tab.keep($state.snapshot(this.save)) ?? this.kept; }
 	/** She's on this page now. If she's played on another since, it goes on from there, and says so. */
 	#toThis(): boolean {
-		if (!this.#tab.here()) return false;
+		if (!this.#tab.here()) { this.#agree(); return false; }
 		this.save = this.#saved();
+		if (!this.save.reports) this.#reports?.forget();
 		if (!this.#wake()) this.begin();
 		this.#say('Picking up where you left off', 3);
 		return true;

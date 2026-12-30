@@ -3675,14 +3675,50 @@ describe('the game open in two tabs', () => {
 	test.each([['opened and closed', () => {}], ['turned the sound off in', (other: Game) => other.hush()], ['was told about an alert in', (other: Game) => { other.save.alerts.told.push('1'); other.save.seen.push('screen'); other.tell(); }]])('one she only %s changes nothing, so a ride goes on', async (_, does) => {
 		const game = await open(NOON);
 		await ride(game);
-		const { run } = game;
-		does(await open(NOON));
+		const { run } = game, other = await open(NOON);
+		does(other);
+		const { quiet, reports, alerts } = saved();
 		back(game);
 		game.touched();
 		expect(game.run).toBe(run);
+		// What she likes in one, she likes in both.
 		game.save.purse.cents = 300;
 		game.hush();
-		expect(saved().purse.cents).toBe(300);
+		expect(saved()).toMatchObject({ purse: { cents: 300 }, quiet: !quiet, reports, alerts });
+	});
+	test('a round at the switchboard that\'s long over, or a save from an older game, isn\'t something she\'s done in the other', async () => {
+		const game = await open(NOON);
+		await ride(game);
+		const { run } = game;
+		game.save.rows = { blue: { now: 0, best: 0 } };
+		game.save.wait = { numbers: {}, board: { trains: {}, turned: 0, heat: 0, jobs: 0, met: [], offers: [], picks: [] }, paid: 0, when: Date.now() - 40 * 6e4, line: 'blue', at: HOME };
+		game.hush();
+		expect(saved().wait).toBeDefined();
+		hidden = true;
+		await open(NOON);
+		hidden = false;
+		expect(saved().wait).toBeUndefined();
+		game.touched();
+		expect(game.run).toBe(run);
+		const { won: _, ...older } = saved();
+		kept.set('minor-delays.save', JSON.stringify(older));
+		(await open(NOON)).hush();
+		back(game);
+		expect(game.run).toBe(run);
+	});
+	test('turning the reports off in one turns them off in both, and lets go of any that are waiting', async () => {
+		const game = await open(NOON);
+		await ride(game);
+		kept.set('minor-delays.reports', JSON.stringify([{ id: '1', report: {} }]));
+		const other = await open(NOON);
+		if (!other.save.reports) other.tell();
+		other.tell();
+		// Even if the first one saves something before she's back in it.
+		game.save.seen.push('screen');
+		game.hush();
+		expect(saved().reports).toBe(false);
+		back(game);
+		expect([game.save.reports, kept.get('minor-delays.reports')]).toEqual([false, '[]']);
 	});
 	test('one that opens behind the other hasn\'t been looked at, so it doesn\'t matter that nobody touches the first, as with a controller', async () => {
 		const game = await open(NOON);
