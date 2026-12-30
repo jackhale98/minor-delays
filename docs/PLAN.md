@@ -32,13 +32,13 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - Thirteen kinds of car. Eight have turned into somewhere, such as a beach, a laundry or a garden, and which real cars they are never changes. From Airport to Wonderland, growth also comes into packed ones through the doors at both ends, and the crew key locks one.
 - Two real cars to choose between, quiet rides seen from the seats, with the real stations going by outside, a camp at each lit platform, and a real train home.
 - Shuttle buses, whenever the MBTA runs them in place of trains. Go up to the street and one's waiting: a packed fight in a small space, past the stations you've lit to the next dark one. The back door is the way to win it, and you can pull the cord to get off early.
-- Two weapons, 21 powers, and eight kinds of growth and their nests. The further out, the more kinds there are. Each line dresses them its own way, and some have [a twist](MONSTERS.md).
+- Three weapons, 21 powers, and eight kinds of growth and their nests. The further out, the more kinds there are. Each line dresses them its own way, and some have [a twist](MONSTERS.md).
 - Nine stations with a fight of their own. Eight are in a room off a dark platform that has to be cleared first. An old streetcar is still going round upstairs at Government Center, the walkways to the terminals are still running at Airport, and the growth runs laps at the old racetrack by Suffolk Downs. There's a locked door at the back of the walkways, and the crew key opens it. Behind it is a switch room, where one half of the floor has the power and shocks whatever's standing on it, and the nests there live off it. She can throw the switch and send the power to the other half, and it goes over by itself every so often. At Orient Heights growth comes in at both doors of the crew room. Burn out the nests and the back door leads out to the yard, where an empty work train goes round and round behind live water. The second boss, Schedule Adjustment, is at the front of it, and she fights it from the flat car behind. The crew key's in the cab. When she comes back in with it both doors are thrown open again, and she locks one and fights at the other. At Revere Beach the tide comes in and goes out while you fight on the sand. On the old pier at Beachmont a dash takes the planks she was standing on, with everything on them. On the midway by Wonderland the carousel winds itself up and takes whatever's nearest. Any growth it takes gets thrown at a target, which follows her and jumps to a nest if she's close enough to one. Past the midway is the old mill, and then Last Stop, the Blue Line's last boss. The hook and line is in the big wheel's top car, and it's the only way down. In Bowdoin's entrance the growth won't step in the light from the window, and the light keeps moving. The ninth, Maverick's, is on the platform. The light bulbs on its track map show which plate in the floor the growth's coming up through next, and standing on one stamps it shut.
 - A plaque or a guidebook to find at every station you've lit.
 - A [switchboard](#the-switchboard) to play while you wait, with the real trains and their numbers.
 - Motor, the music. It follows the real trains.
-- Fare cards, zone tickets and skips to find. Fare cards buy the coil and six improvements at the workbench, and the bigger pieces of home. Tickets buy seven things at the fare machine.
-- Two places to explore. One is eight rooms under Aquarium. Rubber boots get you through the deep water, and the first boss, Standing Water, is at the end.
+- Fare cards, zone tickets and skips to find. Fare cards buy the coil and nine improvements at the workbench, and the bigger pieces of home. Tickets buy seven things at the fare machine.
+- Two places to explore. One is eight rooms under Aquarium. Rubber boots get you through the deep water. The fire hose is in a cabinet in the pump room, and the first boss, Standing Water, is at the end.
 - The other is five rooms of the lost park at Wood Island, down the stairs at the end of the platform once it's lit. The boots are in the groundskeeper's shed. Once they're on, the only way out is through live water and past two nests.
 
 **This is in the game, behind the padlocked gate by the tent:** the Orange Line. The crew key from Orient Heights opens it. Its room at home and the boss that has it, all 20 stations on live trains, its shuttle buses, and the map and switchboard for it. Eight kinds of its cars have turned into somewhere: a train set, the movies, a supermarket, a waiting room, an office, a department store, a pinball table and a game show. Three stops have fights of their own: the pushcarts up at the market at Haymarket, an old coach being hauled across Causeway Street at North Station, and what comes off the highway at Community College. The owner hasn't played any of those yet. Until she has the key, nothing in the game says the line can be ridden. The test map goes straight there. The owner has said yes to the boss, the room, the map and the stations, which share a plain set for now. What each stop will do is [in this plan](#what-youd-recognize-at-each-orange-line-station).
@@ -278,6 +278,9 @@ The owner's idea, to try: **the train home is a real one, and you wait for it.**
 | Spare cable, for the coil | $4 | The trail is 50% longer |
 | Bare patches, for the coil | $7 | Growth that steps on the trail is stunned |
 | Recloser, for the coil | $11 | The trail goes off again, half as hard |
+| Quick coupler, for the hose | $4 | A dash builds 75% of the pressure, up from 30% |
+| Brass nozzle, for the hose | $7 | Growth shoved into something takes 4 more damage |
+| Booster pump, for the hose | $11 | The jet lasts 50% longer |
 
 | At the fare machine | Tickets | What it does |
 | --- | --- | --- |
@@ -291,7 +294,7 @@ The owner's idea, to try: **the train home is a real one, and you wait for it.**
 
 - **A price asks for a zone or higher,** and takes the lowest tickets that will do. The card shows which before you press.
 - **It wants 11 tickets in all, and never one from past zone 6,** so the high ones are left for Commuter Rail.
-- **An improvement belongs to one weapon** and only counts with that one in hand.
+- **An improvement belongs to one weapon** and only counts with that one in hand. The hose's aren't on the bench until she's found it.
 - **Whoever had State lit before anything was sold keeps the coil.** They've been using it.
 - **A camp carries on with what she owns now,** not what she owned when it was made. What she owns is written down in one place, so a camp can't disagree with it, and a camp from before anything was sold still wakes. It rarely matters, because there's nothing to buy until the trip's over.
 
@@ -551,7 +554,7 @@ A line can open before all of its places are built, because a station with nothi
 
 ### What you'd recognize at each Blue Line station
 
-The owner agreed to these. They're all in the game except Aquarium's fish tanks and Wonderland's boss. What each stop sends home is in the game.
+The owner agreed to these. They're all in the game. What each stop sends home is in the game.
 
 **A fight has to make sense where it is.** The owner's rule. It can be on the platform or in a room of its own, whichever suits the place, and it should be somewhat grounded in reality, though this is science fiction. The test is one sentence: could a player say why this is happening here, from what they can see, with nobody explaining it? An old streetcar going around in the middle of a train platform failed it.
 
@@ -561,7 +564,7 @@ When it has a room, you get off onto a dark platform with some growth on it, and
 | --- | --- | --- |
 | Bowdoin | Up in the 1968 entrance. It's built | It's the only place the light gets in |
 | Government Center | Upstairs, at the old streetcar loop. It's built | The rails and the wire are still up, and the growth's got the power back on |
-| Aquarium | Down below. It's built, with the boss at the end | The harbor's come in, and the tanks were already full |
+| Aquarium | On the platform, then down below. It's built, with the boss at the end | The harbor's come in, and the tanks were already full |
 | Maverick | On the platform. It's built | The map of light bulbs is on its wall |
 | Airport | In the passage to the terminals. It's built, and so is the switch room behind it, for the crew key | It's an airport. There are always moving walkways. And it's where the trains change from the third rail to the wire, so somebody has to throw the switch |
 | Wood Island | On the platform, then in the park and the shed. It's built | Nobody's cut the grass |
@@ -577,7 +580,7 @@ State is home, and its fight is the first night. Its passage leads to the Orange
 | --- | --- | --- |
 | Bowdoin | [Its 1968 entrance was designed for a chapel that was never built](https://en.wikipedia.org/wiki/Bowdoin_station) | One tall shaft of light on the floor. The growth won’t step in it, and a nest it’s on goes quiet. A chapel bell says when it’s about to go. It slides off slowly and then runs, more growth comes up on the way and behind it, and one nest stands in the dark between two of its stops. It’s moonlight after dark. |
 | Government Center | [Streetcars turned around on a loop here until 1952](https://en.wikipedia.org/wiki/Government_Center_station_(MBTA)) | One’s still going around. It hits whatever’s on the track, and that includes you. |
-| Aquarium | [At 50 feet down, it’s the second-deepest station on the MBTA](https://en.wikipedia.org/wiki/Aquarium_station_(MBTA)) | Cracked fish tanks. Break one and you’ve made a puddle, and puddles carry the shock. The first boss is down below. |
+| Aquarium | [At 50 feet down, it’s the second-deepest station on the MBTA](https://en.wikipedia.org/wiki/Aquarium_station_(MBTA)) | Cracked fish tanks. Two hits break one, or growth knocked into it, and you’ve made a puddle. The pump’s still plugged in, so about a second later the puddle goes live, once. The fish are fine. There are two on the platform and three down below, with a big one in the wall that floods the room and knocks everything over. The first boss is at the end. |
 | Maverick | [A track map made of light bulbs shows where the trains are](https://en.wikipedia.org/wiki/Maverick_station) | Now it shows where the growth’s coming up next. Each bulb hangs right over a floor plate, and the brightest one opens first. The first three let one eel out, and every one after that lets out two. |
 | Airport | [A 2015 plan called for some of the longest moving walkways in the world](https://en.wikipedia.org/wiki/Airport_station_(MBTA)) | They got built. They carry you, and everything that’s after you. |
 | Wood Island | [Named for a park mostly lost to Logan Airport in the 1960s](https://en.wikipedia.org/wiki/Wood_Island_station) | The park’s come back up through the platform. You can’t see what’s in the long grass until it moves. The rubber boots are in the groundskeeper's shed. |
@@ -812,7 +815,7 @@ The owner wants the outsides of the trains to be more charming and interesting t
 
 **Not every car is a fight.** Some have survivors with a kettle on, a locked toolbox, or a choice with a cost. About one in five feels right to start with.
 
-**Each weapon must change what moving and stopping mean.** The rivet gun loads as you move and fires when you stop. The third-rail coil lays a trail and sets it off when you stop.
+**Each weapon must change what moving and stopping mean.** The rivet gun loads as you move and fires when you stop. The third-rail coil lays a trail and sets it off when you stop. The fire hose builds pressure as you move and sprays when you stop.
 
 **After those two, weapons are found, not bought,** like the tools. Fare cards pay for what makes them better. The owner agreed to these. The guitar came with the plan for the stations, and how it plays is only *suggested*:
 
@@ -828,6 +831,8 @@ The owner wants the outsides of the trains to be more charming and interesting t
 | Guitar | A basement show at Harvard Avenue, Green | Jumper cables | *Suggested:* your steps keep the beat. Stop on it and the chord's louder |
 | Foghorn | Buzzards Bay, Commuter Rail | Hook and line, jumper cables | The farther you've walked, the louder it is. It knocks everything flat and uses no electricity, so growth isn't drawn to it |
 | Anchor | Number 278 at Hingham, a ferry dock | Switch iron, jumper cables | Stop and it drops. Nothing can shove you, and the deck can't slide you |
+
+**The fire hose is built.** Hers goes in the cabinet when she takes it, and she can swap back there. Whichever she comes home with, the other's on the rack. Taking it starts the pumps: growth comes out of the pipes, and the pressure never runs out while she's in that room, so that's where she learns it. The jet lasts 1.5 seconds and most of what it does is what it throws growth into. It opens no doors, but it clears whatever's grown over one at once, and it doesn't put out Standing Water's fire.
 
 Most of them answer the question their line asks, as in the table under [Surroundings](#surroundings). Every one of them has to be worth taking on the other lines too.
 
