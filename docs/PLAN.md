@@ -128,7 +128,7 @@ A small game for the wait, at home and at any lit station. You cut the power to 
 The long goal is to light every station, in whatever order you choose. Part of the Blue Line's 12 come first, then Orange (20), the rest of Blue, Red (22), Mattapan (8), Green (69), the ferries (13) and Commuter Rail (143).
 
 - **Lit stations stay lit.** Each one heals you once a trip, so clearing nearby stations makes far ones reachable.
-- **Each lit station sends a survivor home.** Each one opens something for good: a weapon, a better start, a story.
+- **Each lit station sends a survivor home.** Each one opens something for good: a better start, a story.
 - **A real alert makes a lit station flicker**, with one nest back in it and as much growth as comes up on a ride there, until you burn it out or the MBTA takes the alert down. You get off onto a lit platform, the same as ever, and nothing comes up until you go to it, so you can always leave it alone. It stays yours, sorting it out pays about two good fare cards from there, and nothing you've earned is lost if you don't. One visit sorts out everything posted there, for good, until there's a different alert. The game never says the elevator's mended.
 - **Somebody tells you.** When the game opens or you change lines, whoever's in the booth at home reads out what's new on that line, once you're standing still somewhere lit. Until the booth's built there's nobody to, so it's only the loudspeaker. It waits for a train to go, for her to put the hammer down or the switchboard away, and, when she's just turned some lights on, for her to have a look round. It's only ever stations you've lit, then the whole line, and each alert is read out once, ever. If there's nothing new, the game just opens. Nobody asks you to go. The sheet on the map has them all to read again. The same small sign hangs by the station on the map, for as long as it's something to clear: tap it, or the station, or the alert on the sheet, and the card says what's wrong and what it pays. Trouble on a whole line is only on the sheet. Trouble on a whole line can't be fixed. It's what riding is like today.
 
@@ -322,7 +322,7 @@ What should keep it from being a chore, also suggested:
 - What you buy changes how you play wherever it can. A second dash is better than 5% more damage.
 - It ends. The Blue Line has a set list of things to buy, and most of it is bought by the time the line is lit. Each new line brings its own list, and growth to match.
 - **Weapons add choice, and things from the fare machine add up,** so only the second kind has a limit. You keep everything you buy, and take five things from the fare machine on each trip. The owner agreed. It comes in with the Orange Line.
-- *Suggested,* for each new line, more of it the longer the line: a weapon with three upgrades, about $25. Two or three pieces for headquarters, about $20. Two or three things for tickets. Something for home at each station and a tool, both found.
+- *Suggested,* for each new line, more of it the longer the line: three improvements for each weapon found on it, about $25 in all. Two or three pieces for headquarters, about $20. Two or three things for tickets. Something for home at each station and a tool, both found.
 - The bots can count how many shifts it takes. The 20 are for someone middling who spends as they go.
 
 Getting stronger is what should put the far end within reach.
@@ -625,8 +625,7 @@ The Blue Line's rule holds here too: a fight has to make sense where it is. Abou
 
 **What the line adds to buy:**
 
-- **Track hammer** (fare cards). A third weapon. It comes down where a dash ends, so you choose where to stop before you set off.
-- **Three improvements for it** (fare cards). A longer handle, a second swing, and one that rings the floor so everything near it stumbles.
+- **Three improvements for the track hammer** (fare cards), once you've found it at Wellington. A longer handle, a second swing, and one that rings the floor so everything near it stumbles.
 - **Steel toes** (tickets). Nothing shoves you.
 - **Expired monthly pass** (tickets). The first ride of a trip pays one more power.
 - **Second hard hat** (tickets). The first thing dropped on you each ride doesn’t hurt.
@@ -658,7 +657,24 @@ The owner wants the outsides of the trains to be more charming and interesting t
 
 **Not every car is a fight.** Some have survivors with a kettle on, a locked toolbox, or a choice with a cost. About one in five feels right to start with.
 
-**Each weapon must change what moving and stopping mean.** The rivet gun loads as you move and fires when you stop. The third-rail coil lays a trail and sets it off when you stop. Another to try: a track hammer that slams down where a dash ends.
+**Each weapon must change what moving and stopping mean.** The rivet gun loads as you move and fires when you stop. The third-rail coil lays a trail and sets it off when you stop.
+
+**After those two, weapons are found, not bought,** like the tools. Fare cards pay for what makes them better. The owner agreed to these. The guitar came with the plan for the stations, and how it plays is only *suggested*:
+
+| Weapon | Where it is | What gets you to it | Moving and stopping |
+| --- | --- | --- | --- |
+| Fire hose | Aquarium, Blue | Rubber boots | Moving builds the pressure. Stop and it pushes everything back and soaks it, so shocks hurt more |
+| Track detonators | The sheds at Orient Heights, Blue | Switch iron | You drop them as you walk. They go off under whatever steps on one |
+| Track hammer | The repair shop at Wellington, Orange | Crew key, pry bar | Slams down where a dash ends, so you choose where to stop before you set off |
+| Bowling ball | The bowling alley under South Station, Red | Pry bar | Stop and it goes on rolling the way you were going. Then you have to go and get it |
+| Tunnel fan | The old yard tunnel at Harvard, Red | Pry bar, smoke mask, jumper cables | Takes in spit and scraps while you move, and fires them back when you stop |
+| Trolley pole | The old tunnel past Boylston, Green | Switch iron, trolley lamp, smoke mask | Swings all the way around you when you stop. Sliding on a curve counts as moving |
+| Golf club | The depot at Woodland, Green | Crew key | Stop, and it knocks the nearest growth into the ones behind it |
+| Guitar | A basement show at Harvard Avenue, Green | Jumper cables | *Suggested:* your steps keep the beat. Stop on it and the chord's louder |
+| Foghorn | Buzzards Bay, Commuter Rail | Hook and line, jumper cables | The farther you've walked, the louder it is. It knocks everything flat and uses no electricity, so growth isn't drawn to it |
+| Anchor | Number 278 at Hingham, a ferry dock | Switch iron, jumper cables | Stop and it drops. Nothing can shove you, and the deck can't slide you |
+
+Most of them answer the question their line asks, as in the table under [Surroundings](#surroundings). Every one of them has to be worth taking on the other lines too.
 
 ### Surroundings
 
