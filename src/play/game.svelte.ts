@@ -1523,6 +1523,20 @@ export class Game extends Made {
 		return [...(cents ? [money(cents)] : []), ...byZone(this.content, tickets).map(([zone, n]) => `${n > 1 ? `${n} ` : 'a '}Zone ${zone} ticket${n > 1 ? 's' : ''}`)];
 	}
 	level(power: string): number { return this.#shift?.run.powers[power] ?? 0; }
+	/** A power as she'd have it with so many of them. A {special} in the text is what her weapon's own button says. */
+	power(id: string, many: number): { id: string; name: string; text: string; voice: { name: string; color: string } } {
+		const { name, text, again = [], voice } = this.content.powers[id]!;
+		return { id, name: many > 1 ? `${name} ${'I'.repeat(many)}` : name, text: ([text, ...again][many - 1] ?? text).replace('{special}', this.content.weapons[this.save.weapon]!.special.name), voice: this.content.voices[voice]! };
+	}
+	/** Everything she's got, for the pause screen: what this trip's given her, what she's found on it, and what's hers for good. */
+	get bag(): { powers: ReturnType<Game['power']>[]; found: string[]; gear: { name: string; text: string }[] } {
+		const { powers, found, carrying } = this.#shift!.run, { weapon, tool } = this.save, own = Object.entries(this.content.upgrades).filter(([id, u]) => this.#owns.includes(id) && (!u.weapon || u.weapon === weapon)).map(([, u]) => u);
+		return {
+			powers: Object.entries(powers).filter(([id, n]) => n > 0 && !this.content.powers[id]!.hidden).map(([id, n]) => this.power(id, n)),
+			found: [...this.#haul(found), ...this.#things(carrying)],
+			gear: [this.content.weapons[weapon]!, ...(tool ? [this.content.tools[tool]!] : []), ...own].map(({ name, text }) => ({ name, text }))
+		};
+	}
 	choose(power: string): void {
 		if (!this.settled) return;
 		const shift = this.#shift!, { fight } = shift.run;

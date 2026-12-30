@@ -2,6 +2,7 @@
   "name": "Undertow",
   "voice": "harbormaster",
   "text": "Each release shoves the growth back.",
+  "again": ["Each release shoves the growth back, from farther off."],
   "max": 2,
   "gives": { "shove": 1 }
 }

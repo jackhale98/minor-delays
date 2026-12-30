@@ -2,6 +2,7 @@
   "name": "Quick charge",
   "voice": "sparks",
   "text": "Moving charges your weapon 40% faster.",
+  "again": ["Moving charges your weapon 80% faster."],
   "max": 2,
   "gives": { "charging": 0.4 }
 }

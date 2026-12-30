@@ -2,6 +2,7 @@
   "name": "Deep lungs",
   "voice": "harbormaster",
   "text": "One more health cell, and one healed.",
+  "again": ["Two more health cells in all, and one healed.", "Three more health cells in all, and one healed."],
   "max": 3,
   "gives": { "health": 1 }
 }
