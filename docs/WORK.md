@@ -1,0 +1,87 @@
+# Work under way
+
+What's being built, by whom, in what order, and how. [PLAN.md](PLAN.md) says what the game is, and [DECISIONS.md](DECISIONS.md) what's been decided. If you're picking this up with no memory of it, read those two, then start here.
+
+Whoever is running the work keeps this page true. Builders don't edit it. They report, and the page changes when their work goes in.
+
+## How a section gets made
+
+The owner's call, December 29, 2026: build a whole section, get it into a good state, and then they play it and ask for changes. Before that they were asked about every picture and every rough version, and that was most of the wait.
+
+1. **One builder has a section,** such as the rest of the Blue Line's fights, and one branch at a time. The plan already says what each stop is. They choose the details themselves.
+2. **They build it from [shared parts](PARTS.md),** drawings and sounds included, station by station. Each station goes into `main` when it's finished, so branches stay short. A line that isn't open yet stays shut until its section's done.
+3. **They play it by touch** at 852 x 393 and 568 x 260, look at their own pictures, and run the bots.
+4. **Somebody else plays it,** then reads the code. New art gets looked at by someone who didn't draw it. They block only on what a player would notice, a stuck trip or a lost save. The builder fixes what they find.
+5. **The owner plays the finished section,** with a short list of what's new and how to get to each piece. What they want changed gets done first.
+
+**Stop and ask the owner when:**
+
+- it changes how fighting, dying, money, tools or saves work everywhere
+- it goes against something in the decision log, or the plan's own words
+- it costs money, touches their accounts, or can't be undone
+- the game could come too close to a real accident or a real person
+- the idea in the plan turns out not to be fun, and the fix is a different idea
+
+Everything else, decide, and say what you decided in the pull request.
+
+**Keep it quick:**
+
+- Three builders at most on one machine. It has four cores, and past that every test run gets slower for everybody.
+- Run the tests for what you touched. GitHub runs all of them on every push.
+- Don't edit `src/play/game.svelte.ts` for a station. If a station seems to need it, the shared part is what's missing.
+- Look for a part that already does it before writing a new one, and for a wall, floor or thing that can be drawn again in other colors.
+
+## The sections, in order
+
+| | Section | What's in it | State |
+| --- | --- | --- | --- |
+| 1 | **The rest of the Blue Line** | Fights at Revere Beach, Orient Heights, Maverick, Bowdoin, Beachmont and Wonderland. The second and third bosses, in the yard at Orient Heights and at the fairground. The crew key, and the hook and line. The switch room at Airport. The fire hose. Growth on the platform at every station with a room | Being built |
+| 2 | **Orange, from home to Oak Grove** | The boss at the platform, the gate, eight cars of its own, the stations from Haymarket out, their finds, the Reading Express, the jumper cables, the track hammer, and what the line adds to buy | Being built |
+| 3 | **Orange, from home to Forest Hills** | The other 11 stations, the pry bar, and the rooms at home they fill | Next |
+| 4 | **Red** | [The list](PLAN.md#what-youd-recognize-at-each-red-line-station), Main street at home, and both ends of the line. Then Mattapan | Agreed, not started |
+| 5 | **Saves on every device** | Passkeys from Stand Clear, one save per trip. The purse has to keep what was earned and what was spent first | Not started |
+| 6 | **Green** | A generator for streets and stops, and the few made by hand | Two streets and the curves are drawn |
+| 7 | **Ferries, then Commuter Rail** | Every dock and every last stop has an idea in the plan | Not started |
+
+Tidying that makes the next section quicker comes between sections, when few branches are open: [steps 2 to 4 of the shared parts](PARTS.md#the-steps), and splitting `game.svelte.ts`.
+
+## Now
+
+| Branch | What it is | Left to do |
+| --- | --- | --- |
+| `claude/revere-beach`, then `claude/maverick` | Two Blue fights | Revere Beach is about to go in. The owner has played it and it's good |
+| `claude/orient-heights` | The crew room, the yard boss and the crew key | Being played by touch |
+| `claude/orange-line-joined` | The Orange Line behind its gate, with the boss at the platform. The owner says the fight's good | Go through a whole trip, then it goes in shut |
+| `claude/orange-cars` | Eight cars only the Orange Line has. The first three are a train set, a cinema and a supermarket | Build them |
+| `claude/boss-music` | A quiet start, three stages, a win and a loss | Try it on a phone |
+| `claude/platform-growth` | Growth on the platform where the nests are in a room | In review |
+| `claude/tunnels-open` | Tunnels open at all hours. The switchboard closes before your train pulls in | Tests, then review |
+| `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
+
+## Small things to fix
+
+Do these between bigger ones. Take a line out when it's done.
+
+- The tool pick-up makes no sound when it wakes something, and a controller's Y picks up a tool but doesn't close its screen.
+- The front page's sign says "No trains right now" when there are shuttle buses.
+- With two tabs open, an old tab can put its save over a newer one.
+- At 568 x 260, "Get in the water." can cover part of a puddle, and the cord button covers a sliver of the bus.
+- Alerts about a private event still get in.
+- Wonderland trains at State often have no number on the sign if the last switchboard round starts more than 80 seconds out.
+- A platform's sky only changes when you walk into a room.
+- Someone who has the boots but never found Wood Island's page meets it behind live water and two nests.
+- Close the game between a boss's three powers and it offers all three choices again.
+- The departures board covers her in the stairs room under Aquarium.
+- The fare machine is dim on the first night. The controller can't reach "Read more".
+- Five passport facts in Stand Clear have no source we could find, and Kent Street's still says it's going to close. It closed on December 14, 2026.
+
+**Nobody has checked:** Safari, a real controller, a screen reader, or the sound on a phone's speaker.
+
+## Questions for the owner
+
+Nothing waits on these. Whoever's building makes the call that's marked, and the owner can change it.
+
+- The Orange Line's doors open while the train's moving. The real new trains were taken out of service in September 2019 after [a door opened during a trip](https://www.wbur.org/news/2021/03/17/mbta-orange-red-line-new-trains-derailment-investigation). *Until they say:* they stay, since growth forces them and nobody's hurt by them.
+- The big creature behind State on the first night: which line does it come back on? *Until they say:* it doesn't.
+- Should packed cars bring growth in at both ends, so the crew key is worth wanting? *Until they say:* yes, on the Blue Line's far half.
+- The name needs a trademark check before launch.

@@ -114,10 +114,10 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 ## How a station gets made after that
 
 1. **One sentence and one fact.** Why is this happening here? It has to [make sense where it is](PLAN.md#what-youd-recognize-at-each-blue-line-station).
-2. **A rough picture, before anything's built.** The owner says yes or no. A streetcar on a train platform would have ended here.
-3. **A room file made of parts,** and the bots' numbers. The owner plays it.
-4. **Its own drawings and sounds.** The owner says yes.
-5. **In it goes,** with what it sends home and its plaque.
+2. **A rough picture, for whoever's building it.** Look at it cold. A streetcar on a train platform would have ended here.
+3. **A room file made of parts,** the bots' numbers, and its own drawings and sounds.
+4. **Somebody else plays it.**
+5. **In it goes,** with what it sends home and its plaque. The owner plays it with the rest of [its section](WORK.md).
 
 ## Progress
 
