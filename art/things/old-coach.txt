@@ -1,12 +1,13 @@
 # A wooden coach, older than anybody who's ridden in it. Something's in there.
 # A stand-in: the owner hasn't seen it.
 # hides: how far to each side it covers whoever is behind it, who then shows as an outline.
-# panes: the left and top of its first window inside the frame, how far apart they are, and how many. wheels: the middle of each, and the row they're on.
+# panes: the left of each window inside the frame, and the top of them all. wheels: the middle of each, and the row they're on. doors: the middle of them, and the row they come down to.
 
 foot 0
 hides 90
 bright 1
-panes 25 14 19 7
+panes 24 42 60 110 128 146 14
+doors 90 41
 wheels 23 41 138 156 49
 
 [whole]
@@ -21,43 +22,43 @@ wheels 23 41 138 156 49
 ...kjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjk...
 ..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..
 ..k.........kBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBk.........k..
-..k.........kBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBk.........k..
-..k.........kCCCCCCCCCCbbbbbbbbbbbbbbCCCCCbbbbbbbbbbbbbbCCCCCbbbbbbbbbbbbbbCCCCCbbbbbbbbbbbbbbCCCCCbbbbbbbbbbbbbbCCCCCbbbbbbbbbbbbbbCCCCCbbbbbbbbbbbbbbCCCCCCCCCCCCCCCCk.........k..
-..k.........kCCCCCCCCCCbkkkkkkkkkkkkbCCCCCbkkkkkkkkkkkkbCCCCCbkkkkkkkkkkkkbCCCCCbkkkkkkkkkkkkbCCCCCbkkkkkkkkkkkkbCCCCCbkkkkkkkkkkkkbCCCCCbkkkkkkkkkkkkbCCCCCCCCCCCCCCCCk.........k..
-..k.........kCCCCCCCCCCbkKKKKKKKKKKkbCCCCCbkKKKKKKKKKKkbCCCCCbkKKKKKKKKKKkbCCCCCbkKKKKKKKKKKkbCCCCCbkKKKKKKKKKKkbCCCCCbkKKKKKKKKKKkbCCCCCbkKKKKKKKKKKkbCCCCCCCCCCCCCCCCk.........k..
-..k.........kCCCCCCCCCCbkjjjjjjjjjjkbCCCCCbkjjjjjjjjjjkbCCCCCbkjjjjjjjjjjkbCCCCCbkjjjjjjjjjjkbCCCCCbkjjjjjjjjjjkbCCCCCbkjjjjjjjjjjkbCCCCCbkjjjjjjjjjjkbCCCCCCCCCCCCCCCCk.........k..
-..k.........kCCCCCCCCCCbkjjjjjqjjjjkbCCCCCbkjjjjjqjjjjkbCCCCCbkjjjjjqjjjjkbCCCCCbkjjjjjqjjjjkbCCCCCbkjjjjjqjjjjkbCCCCCbkjjjjjqjjjjkbCCCCCbkjjjjjqjjjjkbCCCCCCCCCCCCCCCCk.........k..
-..k.........kCCCCCCCCCCbkjjjjqjjjjjkbCCCCCbkjjjjqjjjjjkbCCCCCbkjjjjqjjjjjkbCCCCCbkjjjjqjjjjjkbCCCCCbkjjjjqjjjjjkbCCCCCbkjjjjqjjjjjkbCCCCCbkjjjjqjjjjjkbCCCCCCCCCCCCCCCCk.........k..
-..k.........kCCCCCCCCCCbkjjjqjjjjjjkbCCCCCbkjjjqjjjjjjkbCCCCCbkjjjqjjjjjjkbCCCCCbkjjjqjjjjjjkbCCCCCbkjjjqjjjjjjkbCCCCCbkjjjqjjjjjjkbCCCCCbkjjjqjjjjjjkbCCCCCCCCCCCCCCCCk.........k..
-..k.........kCCCCCCCCCCbkjjqjjjjjjjkbCCCCCbkjjqjjjjjjjkbCCCCCbkjjqjjjjjjjkbCCCCCbkjjqjjjjjjjkbCCCCCbkjjqjjjjjjjkbCCCCCbkjjqjjjjjjjkbCCCCCbkjjqjjjjjjjkbCCCCCCCCCCCCCCCCk.........k..
-..k.........kCCCCCCCCCCbkjqjjjjjjjjkbCCCCCbkjqjjjjjjjjkbCCCCCbkjqjjjjjjjjkbCCCCCbkjqjjjjjjjjkbCCCCCbkjqjjjjjjjjkbCCCCCbkjqjjjjjjjjkbCCCCCbkjqjjjjjjjjkbCCCCCCCCCCCCCCCCk.........k..
-..k.........kCCCCCCCCCCbkjjjjjjjjjjkbCCCCCbkjjjjjjjjjjkbCCCCCbkjjjjjjjjjjkbCCCCCbkjjjjjjjjjjkbCCCCCbkjjjjjjjjjjkbCCCCCbkjjjjjjjjjjkbCCCCCbkjjjjjjjjjjkbCCCCCCCCCCCCCCCCk.........k..
-..k.........kCCCCCCCCCCbkjjjjjjjjjjkbCCCCCbkjjjjjjjjjjkbCCCCCbkjjjjjjjjjjkbCCCCCbkjjjjjjjjjjkbCCCCCbkjjjjjjjjjjkbCCCCCbkjjjjjjjjjjkbCCCCCbkjjjjjjjjjjkbCCCCCCCCCCCCCCCCk.........k..
-..k.........kCCCCCCCCCCbkjjjjjjjjjjkbCCCCCbkjjjjjjjjjjkbCCCCCbkjjjjjjjjjjkbCCCCCbkjjjjjjjjjjkbCCCCCbkjjjjjjjjjjkbCCCCCbkjjjjjjjjjjkbCCCCCbkjjjjjjjjjjkbCCCCCCCCCCCCCCCCk.........k..
-..k.........kCCCCCCCCCCbkkkkkkkkkkkkbCCCCCbkkkkkkkkkkkkbCCCCCbkkkkkkkkkkkkbCCCCCbkkkkkkkkkkkkbCCCCCbkkkkkkkkkkkkbCCCCCbkkkkkkkkkkkkbCCCCCbkkkkkkkkkkkkbCCCCCCCCCCCCCCCCk.........k..
-.kkyyyyyyyykkCCCCCCCCCCccccccccccccccCCCCCccccccccccccccCCCCCccccccccccccccCCCCCccccccccccccccCCCCCccccccccccccccCCCCCccccccccccccccCCCCCccccccccccccccCCCCCCCCCCCCCCCCkkyyyyyyyykk.
-.kkkkkkkkkkkkooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooookkkkkkkkkkkk.
-..k...k...k.kOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOk.k...k...k..
-..k...k...k.kBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCk.k...k...k..
-..k...k...k.kBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCk.k...k...k..
-..k...k...k.kBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCk.k...k...k..
-..k...k...k.kBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCk.k...k...k..
-..k...k...k.kBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCk.k...k...k..
-..k...k...k.kBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCk.k...k...k..
-..k...k...k.kBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCk.k...k...k..
-..k...k...k.kBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCk.k...k...k..
-..k...k...k.kBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCk.k...k...k..
-..k...k...k.kBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCk.k...k...k..
-.kBBBBBBBBBBBbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbBBBBBBBBBBBk.
-.kkkkkkkkkkkkbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbkkkkkkkkkkkk.
+..k.........kBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBk.........k..
+..k.........kCCCCCCCCCbbbbbbbbbbbbbbCCCCbbbbbbbbbbbbbbCCCCbbbbbbbbbbbbbbCkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkCbbbbbbbbbbbbbbCCCCbbbbbbbbbbbbbbCCCCbbbbbbbbbbbbbbCCCCCCCCCk.........k..
+..k.........kCCCCCCCCCbkkkkkkkkkkkkbCCCCbkkkkkkkkkkkkbCCCCbkkkkkkkkkkkkbCkkcccBcccBcccBcckkcccBcccBcccBcckkCbkkkkkkkkkkkkbCCCCbkkkkkkkkkkkkbCCCCbkkkkkkkkkkkkbCCCCCCCCCk.........k..
+..k.........kCCCCCCCCCbkKKKKKKKKKKkbCCCCbkKKKKKKKKKKkbCCCCbkKKKKKKKKKKkbCkkcccBcccBcccBcckkcccBcccBcccBcckkCbkKKKKKKKKKKkbCCCCbkKKKKKKKKKKkbCCCCbkKKKKKKKKKKkbCCCCCCCCCk.........k..
+..k.........kCCCCCCCCCbkjjjjjjjjjjkbCCCCbkjjjjjjjjjjkbCCCCbkjjjjjjjjjjkbCkkbbbbbbbbbbbbbbkkbbbbbbbbbbbbbbkkCbkjjjjjjjjjjkbCCCCbkjjjjjjjjjjkbCCCCbkjjjjjjjjjjkbCCCCCCCCCk.........k..
+..k.........kCCCCCCCCCbkjjjjjqjjjjkbCCCCbkjjjjjqjjjjkbCCCCbkjjjjjqjjjjkbCkkbbbbbbbbbbbbbbkkbbbbbbbbbbbbbbkkCbkjjjjjqjjjjkbCCCCbkjjjjjqjjjjkbCCCCbkjjjjjqjjjjkbCCCCCCCCCk.........k..
+..k.........kCCCCCCCCCbkjjjjqjjjjjkbCCCCbkjjjjqjjjjjkbCCCCbkjjjjqjjjjjkbCkkcccBcccBcccbbckkcbbBcccBcccBcckkCbkjjjjqjjjjjkbCCCCbkjjjjqjjjjjkbCCCCbkjjjjqjjjjjkbCCCCCCCCCk.........k..
+..k.........kCCCCCCCCCbkjjjqjjjjjjkbCCCCbkjjjqjjjjjjkbCCCCbkjjjqjjjjjjkbCkkcccBcccBcccbcckkccbBcccBcccBcckkCbkjjjqjjjjjjkbCCCCbkjjjqjjjjjjkbCCCCbkjjjqjjjjjjkbCCCCCCCCCk.........k..
+..k.........kCCCCCCCCCbkjjqjjjjjjjkbCCCCbkjjqjjjjjjjkbCCCCbkjjqjjjjjjjkbCkkcccBcccBccbbcckkccbbcccBcccBcckkCbkjjqjjjjjjjkbCCCCbkjjqjjjjjjjkbCCCCbkjjqjjjjjjjkbCCCCCCCCCk.........k..
+..k.........kCCCCCCCCCbkjqjjjjjjjjkbCCCCbkjqjjjjjjjjkbCCCCbkjqjjjjjjjjkbCkkcccBcccBccbBcckkcccbcccBcccBcckkCbkjqjjjjjjjjkbCCCCbkjqjjjjjjjjkbCCCCbkjqjjjjjjjjkbCCCCCCCCCk.........k..
+..k.........kCCCCCCCCCbkjjjjjjjjjjkbCCCCbkjjjjjjjjjjkbCCCCbkjjjjjjjjjjkbCkkcccBcccBcbbBcckkcccbbccBcccBcckkCbkjjjjjjjjjjkbCCCCbkjjjjjjjjjjkbCCCCbkjjjjjjjjjjkbCCCCCCCCCk.........k..
+..k.........kCCCCCCCCCbkjjjjjjjjjjkbCCCCbkjjjjjjjjjjkbCCCCbkjjjjjjjjjjkbCkkcccBcccBcbcBcckkcccBbccBcccBcckkCbkjjjjjjjjjjkbCCCCbkjjjjjjjjjjkbCCCCbkjjjjjjjjjjkbCCCCCCCCCk.........k..
+..k.........kCCCCCCCCCbkjjjjjjjjjjkbCCCCbkjjjjjjjjjjkbCCCCbkjjjjjjjjjjkbCkkcccBcccBbbcBcckkcccBbbcBcccBcckkCbkjjjjjjjjjjkbCCCCbkjjjjjjjjjjkbCCCCbkjjjjjjjjjjkbCCCCCCCCCk.........k..
+..k.........kCCCCCCCCCbkkkkkkkkkkkkbCCCCbkkkkkkkkkkkkbCCCCbkkkkkkkkkkkkbCkkcccBcccbbccBcckkcccBcbbBcccBcckkCbkkkkkkkkkkkkbCCCCbkkkkkkkkkkkkbCCCCbkkkkkkkkkkkkbCCCCCCCCCk.........k..
+.kkyyyyyyyykkCCCCCCCCCccccccccccccccCCCCccccccccccccccCCCCccccccccccccccCkkcccBcccbcccBcckkcccBccbBcccBcckkCccccccccccccccCCCCccccccccccccccCCCCccccccccccccccCCCCCCCCCkkyyyyyyyykk.
+.kkkkkkkkkkkkooooooooooooooooooooooooooooooooooooooooooooooooooooooooooookkcccBkkkkkkkkkkkkkkkkkkkkkkcBcckkooooooooooooooooooooooooooooooooooooooooooooooooooooooooooookkkkkkkkkkkk.
+..k...k...k.kOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOkkcccBkwwwwwwwwwwwwwwwwwwwwkcBcckkOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOk.k...k...k..
+..k...k...k.kBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCkkcccBkggggggggggggggggggggkcBcckkCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCk.k...k...k..
+..k...k...k.kBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCkkcccBkkkkkkkkkkkkkkkkkkkkkkcBcckkCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCk.k...k...k..
+..k...k...k.kBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCkkcccBbccBcccBcckkcccBcccBcbcBcckkCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCk.k...k...k..
+..k...k...k.kBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCkkcccbbccBcccBcckkcccBcccBcbbBcckkCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCk.k...k...k..
+..k...k...k.kBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCkkcccbcccBcccBcckkcccBcccBccbBcckkCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCk.k...k...k..
+..k...k...k.kBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCkkccbbcccBcccBcckkcccBcccBccbbcckkCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCk.k...k...k..
+..k...k...k.kBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCkkccbBcccBcccBcckkcccBcccBcccbcckkCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCk.k...k...k..
+..k...k...k.kBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCkkcbbBcccBcccBcckkcccBcccBcccbbckkCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCk.k...k...k..
+..k...k...k.kBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCkkbbbbbbbbbbbbbbkkbbbbbbbbbbbbbbkkCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCk.k...k...k..
+..k...k...k.kBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCkkbbbbbbbbbbbbbbkkbbbbbbbbbbbbbbkkCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCCCBCk.k...k...k..
+.kBBBBBBBBBBBbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbkkcccBcccBcccBcckkcccBcccBcccBcckkbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbBBBBBBBBBBBk.
+.kkkkkkkkkkkkbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbkkcccBcccBcccBcckkcccBcccBcccBcckkbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbkkkkkkkkkkkk.
 .kkkkkkkkkkkkBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBkkkkkkkkkkkk.
 ...k........kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk........k...
 kkkk........kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk........kkkk
-kGGkG............kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk....kk....................kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk......................kk....kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk............GkGGk
-kkkkkkkkkkk......kqqkGGGGGkqqqqqqqqqqqkGGGGGkqqk......kkkk................kbbbbbbbbbbbbbbbbbbbbbbbbbbbbk..................kkkk......kqqkGGGGGkqqqqqqqqqqqkGGGGGkqqk......kkkkkkkkkkk
-...k.............kqkGGkkkGGkqqqqqqqqqkGGkkkGGkqk..........kkk.............kbbbbbbbbbbbbbbbbbbbbbbbbbbbbk...............kkk..........kqkGGkkkGGkqqqqqqqqqkGGkkkGGkqk.............k...
-...k.............kkGGqkkkqGGkkkkkkkkkGGqkkkqGGkk.............kkkk.........kbbbbbbbbbbbbbbbbbbbbbbbbbbbbk...........kkkk.............kkGGqkkkqGGkkkkkkkkkGGqkkkqGGkk.............k...
-...k.............kGGkkqkqkkGGkkkkkkkGGkkqkqkkGGk.................kkkk.....kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.......kkkk.................kGGkkqkqkkGGkkkkkkkGGkkqkqkkGGk.............k...
+kGGkG............kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk....kk..................kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..................kk....kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk............GkGGk
+kkkkkkkkkkk......kqqkGGGGGkqqqqqqqqqqqkGGGGGkqqk......kkkk..............kcccccccccccccccccccccccccccccccccck..............kkkk......kqqkGGGGGkqqqqqqqqqqqkGGGGGkqqk......kkkkkkkkkkk
+...k.............kqkGGkkkGGkqqqqqqqqqkGGkkkGGkqk..........kkk...........kcccccccccccccccccccccccccccccccccck...........kkk..........kqkGGkkkGGkqqqqqqqqqkGGkkkGGkqk.............k...
+...k.............kkGGqkkkqGGkkkkkkkkkGGqkkkqGGkk.............kkkk.......kbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbk.......kkkk.............kkGGqkkkqGGkkkkkkkkkGGqkkkqGGkk.............k...
+...k.............kGGkkqkqkkGGkkkkkkkGGkkqkqkkGGk.................kkkk...kbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbk...kkkk.................kGGkkqkqkkGGkkkkkkkGGkkqkqkkGGk.............k...
 ...kkkkkkkk......kGkkkgggkkkGk.....kGkkkgggkkkGk.....................kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.....................kGkkkgggkkkGk.....kGkkkgggkkkGk......kkkkkkkk...
 .................kGqqqgkgqqqGk.....kGqqqgkgqqqGk....................................................................................kGqqqgkgqqqGk.....kGqqqgkgqqqGk.................
 .................kGkkkgggkkkGk.....kGkkkgggkkkGk....................................................................................kGkkkgggkkkGk.....kGkkkgggkkkGk.................

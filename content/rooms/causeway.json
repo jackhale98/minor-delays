@@ -18,7 +18,7 @@
       "pace": 5.1,
       "inside": 4,
       "again": 1.5,
-      "sounds": {"warns": "coach-nears", "over": "coach-stops"}
+      "sounds": {"warns": "coach-nears", "comes": "coach-thumps", "over": "coach-stops", "stops": "coach-halts"}
     },
     {
       "do": "tumbles",

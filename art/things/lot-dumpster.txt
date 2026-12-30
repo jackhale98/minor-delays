@@ -1,0 +1,52 @@
+# A dumpster in the lot at Community College. Nothing that fell off the highway would fit in it.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+# A stand-in: the owner hasn't seen it.
+
+foot 0
+hides 39
+
+[whole]
+.........kkkkkkkkkkkk.........................................................
+........kwwwwwwwwwwwwk........................................................
+........kwbbbbwbbbbwwk........................................................
+........kwwwwwwwwwwwwk........................................................
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkkqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqk
+kjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjkkjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjk
+kjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjkkjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjk
+kjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjkkjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjk
+kjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjkkjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+..kNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNk..
+..knnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnk..
+..knnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnk..
+..knnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnk..
+..knnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnk..
+..knnnnnnnNiinnnnnnnnnnNiinnkkkkkkkkkkkkkkkkkkkkkkkknnnnnnnnnnNiinnnnnnnnnnk..
+..knnnnnnnNiinnnnnnnnnnNiinnkwwwwwwwwwwwwwwwwwwwwwwknnnnnnnnnnNiinnnnnnnnnnk..
+..knnnnnnnNiinnnnnnnnnnNiinnkwwwwkkkwkwkwkwwwkwwwwwknnnnnnnnnnNiinnnnnnnnnnk..
+..knnnnnnnNiinnnnnnnnnnNiinnkwwwwkwwwkwkwkwwwkwwwwwknnnnnnnnnnNiinnnnnnnnnnk..
+..knnnnnnnNiinnnnnnnnnnNiinnkwwwwkkwwkwkwkwwwkwwwwwknnnnnnnnnnNiinnnnnnnnnnk..
+..knnnnnnnNiinnnnnnnnnnNiinnkwwwwkwwwkwkwkwwwkwwwwwknnnnnnnnnnNiinnnnnnnnnnk..
+..knnnnnnnNiinnnnnnnnnnNiinnkwwwwkwwwkkkwkkkwkkkwwwknnnnnnnnnnNiinnnnnnnnnnk..
+..knnnnnnnNiinnnnnnnnnnNiinnkwwwwwwwwwwwwwwwwwwwwwwknnnnnnnnnnNiinnnnnnnnnnk..
+..knnnnnnnNiinnnnnnnnnnNiinnkwwwwwwwwwwwwwwwwwwwwwwknnnnnnnnnnNiinnnnnnnnnnk..
+..knnnnnnnNiinnnnnnnnnnNiinnkwwwwwwwwwwwwwwwwwwwwwwknnnnnnnnnnNiinnnnnnnnnnk..
+..knnnnnnnNiinnnnnnnnnnNiinnkwwwwwwwwwwwwwwwwwwwwwwknnnnnnnnnnNiinnnnnnnnnnk..
+..knnnnnnnNiinnnnnnnnnnNiinnkwwwwwwwwwwwwwwwwwwwwwwknnnnnnnnnnNiinnnnnnnnnnk..
+..knnnnnnnNiinnnnnnnnnnNiinnkkkkkkkkkkkkkkkkkkkkkkkknnnnnnnnnnNiinnnnnnnnnnk..
+..knnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnk..
+..knnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnk..
+..knnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnk..
+..knnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnk..
+..knnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnNiinnnnnnnnnnk..
+..knnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnk..
+..kiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiik..
+..kiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiik..
+..kiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiik..
+..kiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiik..
+..kiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiik..
+..kkkkkGGGGGkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkGGGGGkkkk..
+......kGGGGGk.....................................................kGGGGGk.....
+......kkkkkkk.....................................................kkkkkkk.....

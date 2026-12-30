@@ -8,6 +8,7 @@ import * as circles from './parts/circles.ts';
 import * as copies from './parts/copies.ts';
 import * as dips from './parts/dips.ts';
 import * as doors from './parts/doors.ts';
+import * as drops from './parts/drops.ts';
 import * as ends from './parts/ends.ts';
 import * as floods from './parts/floods.ts';
 import * as grabs from './parts/grabs.ts';
@@ -62,6 +63,7 @@ export type Doing =
 	| copies.Doing
 	| dips.Doing
 	| doors.Doing
+	| drops.Doing
 	| ends.Doing
 	| floods.Doing
 	| grabs.Doing
@@ -88,6 +90,7 @@ const list = (): List => ({
 	copies,
 	dips,
 	doors,
+	drops,
 	ends,
 	floods,
 	grabs,
@@ -124,6 +127,8 @@ interface Any<D extends Doing> {
 	wrong?: (c: FightContent, part: D['part'], room: Room | null) => string[];
 	/** Where it's about to be dangerous, and when: the seconds until it is for anybody standing there, less than nothing while it is, and Infinity if it won't be. Whatever warns her, the bots and the tests all go by this. */
 	soon: (s: Sim, here: D, at: At) => number;
+	/** What somebody who hasn't worked it out yet would take that to be, if it isn't the same. Only the bots that ignore what a room offers go by this. */
+	seems?: (s: Sim, here: D, at: At) => number;
 	/** Where she'd do well to be, soonest first, and the seconds until it's too late to. */
 	helps?: (s: Sim, here: D) => Help[];
 	/** It does nothing to her, only to growth. */
@@ -194,8 +199,8 @@ export const warned = ({ braking, does }: Fight): boolean => braking > 0 || does
 /** Whether one of them jolts the room, and whether she's being told to stand still for it now. */
 export const jolts = ({ does }: Fight): boolean => does.some((h) => rules(h.part).jolts);
 export const bracing = ({ does }: Fight): boolean => does.some((h) => told(h) && rules(h.part).jolts);
-/** Everything that's about to happen to her at a spot, or is happening: the seconds until it does, and whether standing still is enough. */
-export const soon = (s: Sim, at: At): { left: number; still: boolean }[] => s.fight.does.flatMap((h) => { const { spares, jolts } = rules(h.part), left = h.now && !spares ? rules(h.part).soon(s, h, at) : Infinity; return left < Infinity ? [{ left, still: !!jolts }] : []; });
+/** Everything that's about to happen to her at a spot, or is happening: the seconds until it does, and whether standing still is enough. With `seems`, it's as somebody would have it who hasn't worked the room out. */
+export const soon = (s: Sim, at: At, seems = false): { left: number; still: boolean }[] => s.fight.does.flatMap((h) => { const { spares, jolts, soon, seems: looks } = rules(h.part), left = h.now && !spares ? (seems && looks ? looks : soon)(s, h, at) : Infinity; return left < Infinity ? [{ left, still: !!jolts }] : []; });
 /** Everywhere she'd do well to be, if she got there in time. */
 export const helps = (s: Sim): Help[] => s.fight.does.flatMap((h) => (h.now && rules(h.part).helps?.(s, h)) || []);
 
