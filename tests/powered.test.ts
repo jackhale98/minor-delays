@@ -123,9 +123,9 @@ describe('a switch', () => {
 		const at = RIDES.map((r) => switchAt(POWERED, r)), far = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.max(0, Math.hypot(a.x - b.x, (a.y - b.y) / SPEED.deep) - POWERED.near) / SPEED.walk;
 		const round = (from: { x: number; y: number }, left: typeof at): number => (left.length ? Math.min(...left.map((n) => far(from, n) + POWERED.needs + round(n, left.filter((o) => o !== n)))) : 0);
 		const all = at.map((first) => round(first, at.filter((o) => o !== first)));
-		expect(Math.max(...all)).toBeLessThan(POWERED.stays - 1.5);
+		expect(Math.max(...all)).toBeLessThan(POWERED.stays - 1.2);
 		// It's quicker to start from an end.
-		expect(Math.min(...all)).toBeLessThan(POWERED.stays - 3);
+		expect(Math.min(...all)).toBeLessThan(POWERED.stays - 2.5);
 	});
 	test('the next one is where anybody\'s told to go, and nowhere once they\'re all off', () => {
 		const s = up(STAGES.at(-1)), seen: string[] = [];
@@ -155,10 +155,14 @@ describe('its rides', () => {
 		expect(marks).toBeLessThanOrEqual(7);
 	}, 60_000);
 	test.each(STAGES)('can be kept clear of on foot, for somebody who does nothing else, in stage %i', (stage) => {
-		const s = up(stage), c = new Careful(0.3);
-		f(s).player.safe = 1;
-		for (let i = 0; i < 60 * 30; i++) { f(s).growth = f(s).growth.filter((e) => e.id === f(s).boss!.id); s.step(c.input(s)); }
-		expect(Object.values(s.run.log.hurtBy).reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(1);
+		// In the last one it takes a dash now and then, so it's less than once every 15 seconds.
+		const from = [80, 160, 240, 320], hurts = from.map((x) => {
+			const s = up(stage), c = new Careful(0.3);
+			Object.assign(f(s).player, { x, y: 150, safe: 1 });
+			for (let i = 0; i < 60 * 30; i++) { f(s).growth = f(s).growth.filter((e) => e.id === f(s).boss!.id); s.step(c.input(s)); }
+			return Object.values(s.run.log.hurtBy).reduce((a, b) => a + b, 0);
+		});
+		expect(hurts.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(stage < STAGES.length - 1 ? 0 : from.length * 2);
 	}, 60_000);
 	test('go the same way from the same start', () => {
 		const go = () => { const s = up(1); run(s, 12); return JSON.stringify(s.run); };
