@@ -60,7 +60,6 @@ Tidying that makes the next section quicker comes between sections, when few bra
 
 | Branch | What it is | Left to do |
 | --- | --- | --- |
-| `claude/beachmont` | Beachmont's fight, on the old pier | In review |
 | Wonderland's station, in #144, then its boss | The fairground, with its carousel running. Then Last Stop, whose fight is in [the plan](PLAN.md), and the way down | The station's in review, and the boss is being built |
 | No branch yet | New drawings for the rooms at Government Center, Airport and Suffolk Downs, which still use stand-ins | After Wonderland |
 | A branch of its own | Schedule Adjustment, the runaway train in the yard at Orient Heights. The crew key moves from the crew room to its cab, and it takes the boots to reach. The owner's seen how it goes and said yes | Being built |

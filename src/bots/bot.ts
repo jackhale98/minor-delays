@@ -3,14 +3,14 @@ import { byWay, locks } from '../rules/parts/locks.ts';
 import { fed } from '../rules/parts/switches.ts';
 import type { Growth, Input, Sim } from '../rules/state.ts';
 import { body, FLAT, walk } from '../rules/boss.ts';
-import { atPlatform, dashes, SPEED } from '../rules/fight.ts';
+import { atPlatform, DASH, dashes, SPEED } from '../rules/fight.ts';
 import { aloft, guarded } from '../rules/habits.ts';
 import { clamp, gift } from '../rules/hits.ts';
 import { helps, soon } from '../rules/parts.ts';
 import { holding } from '../rules/parts/doors.ts';
 import { random } from '../rules/random.ts';
 import type { Boarding, Shift } from '../rules/shift.ts';
-import { edge, fromWater, inside, nearLine, parted, rim } from '../rules/surroundings.ts';
+import { beside, edge, fromWater, inside, nearLine, parted, rim } from '../rules/surroundings.ts';
 import { trackOf } from '../rules/track.ts';
 import { Explorer, press } from './explorer.ts';
 
@@ -71,7 +71,10 @@ export class Bot {
 			}
 			return act;
 		}
-		return d && due(s, { x: p.x + act.x / d * 16, y: p.y + act.y / d * 16 }) < NOTICES ? { ...act, x: 0, y: 0, dash: false } : act;
+		// It can't walk into a gap in the floor. It can dash into one, if it isn't looking.
+		const ahead = (far: number) => ({ x: p.x + act.x / d * far, y: p.y + act.y / d * far }), gap = (at: { x: number; y: number }) => f.things.some((t) => content.things[t.kind]!.over && beside(t, at, 0));
+		if (d && act.dash && this.uses && gap(ahead(SPEED.dash * DASH.lasts))) act = { ...act, dash: false };
+		return d && !gap(ahead(16)) && due(s, ahead(16)) < NOTICES ? { ...act, x: 0, y: 0, dash: false } : act;
 	}
 	#want({ run, content }: Shift): Input {
 		const above = (e: Growth) => aloft({ content }, e);
@@ -83,7 +86,7 @@ export class Bot {
 		const awake = f.growth.filter((e) => !e.asleep), reach = (e: Growth) => apart(e, p) - size(e.kind) + (e.asleep ? 60 : 0), near = f.growth.filter((e) => !above(e) && !parted({ content, run, fight: f }, p, e)).reduce<Growth | null>((best, e) => (!best || reach(e) < reach(best) ? e : best), null), close = near ? apart(near, p) : 999;
 		const act: Input = { x: 0, y: 0 };
 		// The middle of what floor there is, in front of any walls.
-		const middle = (Math.max(f.top, ...f.things.flatMap((t) => (t.box ? [t.box[3]] : []))) + f.bottom) / 2;
+		const middle = (Math.max(f.top, ...f.things.flatMap((t) => (t.box && !content.things[t.kind]!.over ? [t.box[3]] : []))) + f.bottom) / 2;
 		let x = 0, y = 0;
 		// Somewhere she'd do well to stay, and whether she's there. Nothing that walks comes in after her, so she needn't step out of its way.
 		const help = this.uses ? helps({ content, run, fight: f }) : [], stay = help.find((h) => h.about), kept = !!stay && apart(stay, p) < 2;
@@ -165,6 +168,8 @@ export class Bot {
 		if (!threat && danger < 40 && f.growth.length && f.growth.every(above) && !f.coming.length) return act;
 		if (random(this.#chance) < this.skill) {
 			const ready = p.dashing <= 0 && dashes({ run, content, fight: f }) > 0;
+			const leap = ready && !threat ? help.find((h) => h.dash) : undefined;
+			if (leap) { const d = apart(leap, p) || 1; return { x: (leap.x - p.x) / d, y: (leap.y - p.y) / d, dash: true }; }
 			act.dash = ((close < 22 && !kept) || across) && ready;
 			if (charge && !threat && Math.abs(charge.x - p.x) < 16 && p.y - f.top < 46) return { x: (charge.x - p.x) / 46, y: -1, dash: true };
 			// Bait that's drawn a few of them in is worth a dash, if that's what sets it off.
@@ -175,7 +180,7 @@ export class Bot {
 			act.bait = (f.growth.length > 4 || !!body(f)) && p.baitWait <= 0;
 		}
 		// Where the room says she'd do well to stand, if it can still get there and nothing's in its way. It shoots from there until it's time.
-		const spot = !threat && close > 20 ? help.find((h) => !h.about && apart(h, p) / SPEED.walk < h.left) : undefined;
+		const spot = !threat && close > 20 ? help.find((h) => !h.about && !h.dash && apart(h, p) / SPEED.walk < h.left) : undefined;
 		if (spot && this.#pushed <= 10 && this.#aside <= 0) { const d = apart(spot, p); return d < 8 ? act : { ...act, x: (spot.x - p.x) / d, y: (spot.y - p.y) / d }; }
 		// Pushing at something solid gets it nowhere, so it steps back and out into the open, and tries the other side if that's no better.
 		if (this.#pushed > 10) {

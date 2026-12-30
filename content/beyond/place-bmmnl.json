@@ -1,0 +1,7 @@
+{
+	"door": "pier-gate",
+	"goes": { "in": "Out to the pier", "out": "To the platform" },
+	"lights": true,
+	"in": "pier",
+	"rooms": { "pier": {} }
+}
