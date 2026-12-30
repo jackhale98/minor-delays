@@ -1,0 +1,31 @@
+{
+  "kind": "station",
+  "at": "place-chncl",
+  "width": 560,
+  "top": 66,
+  "bottom": 174,
+  "dark": 0.52,
+  "start": { "x": 424, "y": 150 },
+  "joins": [{ "enemy": "door-holder", "share": 0.2 }, { "enemy": "small-fry", "share": 0.3 }],
+  "nests": { "enemy": "nest", "from": [0, 0, 0, 0], "every": 4.6, "perMinute": 5, "at": [{ "x": 190, "y": 104 }, { "x": 470, "y": 110 }, { "x": 300, "y": 162 }, { "x": 110, "y": 120 }] },
+  "does": [
+    {
+      "do": "steams",
+      "from": { "thing": "steam-engine", "x": 14, "y": 52 },
+      "blows": [[176, 68, 384, 166]],
+      "takes": 2.5,
+      "warns": 2.3,
+      "calls": 120,
+      "lasts": 1.6,
+      "damage": 42,
+      "sounds": { "warns": "steam-whistle", "comes": "steam-blows" }
+    }
+  ],
+  "things": [
+    { "thing": "steam-engine", "x": 286, "y": 150, "box": [203, 88, 357, 150] },
+    { "thing": "column", "x": 150, "y": 116 },
+    { "thing": "column", "x": 410, "y": 116 },
+    { "role": "panel", "x": 450, "y": 92 },
+    { "role": "low-spot", "x": 470, "y": 152, "size": 24 }
+  ]
+}
