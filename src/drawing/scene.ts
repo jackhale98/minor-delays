@@ -247,7 +247,10 @@ export class Scene {
 				this.#room = paintRoom(this.#where!, this.art.palette, this.#dressed = this.dress(this.#where!, run));
 				this.#effects.dust(chalk?.x ?? x, chalk?.y ?? y - 6, chalk ? this.art.things[chalk.thing]!.frames.whole!.rows[0]!.length : 40);
 			}
+			const shook = this.#effects.shake;
 			this.#effects.happen(this.#growing.happen(h, fight), hers ? this.#tip(run, fight) : null);
+			// They come off the big wheel three or four a second, and the whole yard would never keep still.
+			if (h.type === 'land' && this.#boss instanceof Mirrors) this.#effects.shake = shook;
 			this.#monsters.happen(h);
 			this.#screens.happen(h);
 			this.#parts.happen({ fight }, h);
