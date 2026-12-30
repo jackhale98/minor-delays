@@ -67,7 +67,7 @@ export function contentProblems({ home, lines, content, drawn, notes, switchboar
 		...checkCars(content, [...lines.keys()]),
 		...checkBeyond(content, stations),
 		...tries.filter(({ line, from, way }) => { const all = lines.get(line)?.line.stations.map((s) => s.id) ?? []; return !all[all.indexOf(from) + (way ? 1 : -1)] || !all.includes(from); }).map(({ name }) => `tries: "${name}" doesn't go anywhere.`),
-		...visits.filter(({ at, as }) => !lines.get(home.line)!.line.stations.some((s) => s.id === at) || (as === 'tool' && !(content.beyond[at]?.lights && content.rooms[content.beyond[at].in]!.uses?.some((u) => u.does === 'tool')))).map(({ name }) => `tries: "${name}" isn't somewhere to go.`),
+		...visits.filter(({ at, as }) => !stations.includes(at) || (as === 'tool' && !(content.beyond[at]?.lights && content.rooms[content.beyond[at].in]!.uses?.some((u) => u.does === 'tool')))).map(({ name }) => `tries: "${name}" isn't somewhere to go.`),
 		...checkMap(drawn, ridden(lines, home), notes, ground, lines),
 		...checkSwitchboard(switchboards, content.enemies, [...lines.values()].map(({ line, switchboard }) => ({ name: line.name, order: switchboard })))
 	];

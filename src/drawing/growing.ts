@@ -98,7 +98,7 @@ export class Growing {
 			m.since += dt;
 			m.left = this.left(e);
 			this.#climb(e, m, fight, dt);
-			const doing = this.#doing(e, m, apart(e, p), open.has(e.id), fight.key?.on === 'nest' && fight.key.id === e.id);
+			const doing = this.#doing(e, m, apart(e, p), open.has(e.id), fight.key?.on === 'cabinet' && fight.key.id === e.id);
 			if (doing !== m.doing) Object.assign(m, { doing, since: 0 });
 		}
 		for (const id of this.#seen.keys()) if (!here.has(id)) this.#seen.delete(id);

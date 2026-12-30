@@ -589,7 +589,7 @@ export class Game extends Made {
 		this.#go();
 	}
 	/** For testing: one of the places to try, with the tools from the stations on the way there. */
-	readonly visits = this.world.visits ?? [];
+	readonly visits = (this.world.visits ?? []).filter(({ at }) => this.#stations.includes(at));
 	drop({ at, as }: Visit): void {
 		const all = this.#stations, far = (id: string) => Math.abs(all.indexOf(id) - all.indexOf(this.home)), tools = this.gifts.filter((id) => far(this.content.tools[id]!.from!) < far(at));
 		this.visit(at, tools, false, 0, as === 'dark');
@@ -989,7 +989,7 @@ export class Game extends Made {
 	/** Beyond a station, for the sign by the way up: the next few trains. Returns whether one is going over this moment. */
 	#under(): boolean {
 		if (Math.abs(this.#platformNow - this.#rowsAt) > 1000) this.#catchUp();
-		const now = this.#platformNow, { run } = this.#shift!, up = this.content.rooms[run.fight!.room]!.uses?.find((u) => u.does === 'up'), sign = !!up && Math.abs(run.fight!.player.x - up.x) < 90 && safe(run.fight!);
+		const now = this.#platformNow, { run } = this.#shift!, up = this.content.rooms[run.fight!.room]!.uses?.find((u) => u.does === 'up'), sign = !!up && Math.abs(run.fight!.player.x - up.x) < 90 && !run.fight!.rush;
 		if (Math.abs(now - this.#rowsAt) <= 1000 && sign === this.#reading) return false;
 		this.#reading = sign;
 		const last = this.#overhead, all = this.#due(now), kind = this.#railway.kind(this.#timed(now), now), line = this.#line(now);

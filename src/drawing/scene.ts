@@ -296,8 +296,8 @@ export class Scene {
 	#padlock(fight: Fight): void {
 		const { key } = fight, tool = key && key.on !== 'way' ? Object.values(this.content.tools).find((t) => t.gives.locks)?.thing : undefined;
 		if (!key || !tool) return;
-		const nest = key.on === 'nest' ? fight.growth.find((e) => e.id === key.id) : undefined, at = key.on === 'nest' ? nest && this.#growing.place(nest) : { x: (key as { x: number }).x, y: fight.top - 8 }, frame = this.art.things[tool]!.frames.lock;
-		if (at && frame) stamp(this.#g, this.art.palette, frame, at.x + (key.on === 'nest' && key.left < 2 && !this.calm && Math.floor(fight.time * 12) % 2 ? 1 : 0), at.y - 4);
+		const nest = key.on === 'cabinet' ? fight.growth.find((e) => e.id === key.id) : undefined, at = key.on === 'cabinet' ? nest && this.#growing.place(nest) : { x: (key as { x: number }).x, y: fight.top - 8 }, frame = this.art.things[tool]!.frames.lock;
+		if (at && frame) stamp(this.#g, this.art.palette, frame, at.x + (key.on === 'cabinet' && key.left < 2 && !this.calm && Math.floor(fight.time * 12) % 2 ? 1 : 0), at.y - 4);
 	}
 	/** Growth that's out on the street. The ones that are only waiting are the smallest there are around here. */
 	#outThere(fight: Fight, kind: string, x: number, y: number, age: number): void {

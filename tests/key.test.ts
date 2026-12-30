@@ -23,7 +23,7 @@ describe('a nest', () => {
 		run(s, 0.02);
 		expect(f(s).key).toBeUndefined();
 		expect(s.lock()).toBe(true);
-		expect(f(s).key).toMatchObject({ on: 'nest', id: e.id });
+		expect(f(s).key).toMatchObject({ on: 'cabinet', id: e.id });
 		expect(s.near).toBeNull();
 		const without = car(null);
 		by(without);
