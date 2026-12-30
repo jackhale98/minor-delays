@@ -35,8 +35,9 @@ export class Explorer {
 	input(shift: Shift): Input & { use?: boolean } {
 		const { run, content } = shift, f = run.fight!, p = f.player, s: Sim = { content, run, fight: f };
 		this.been.add(f.room);
-		// On the platform of a station whose nests are in a room off it, there's only the way there.
+		// On the platform of a station whose nests are in a room off it, there's whoever's on it, and then the way there.
 		const down = f.kind === 'station' && !f.nests ? content.rooms[f.room]!.uses?.find((u) => u.does === 'down') : undefined;
+		if (down && (f.growth.length || f.coming.length)) return this.bot.input(shift);
 		if (down) return shift.near?.does === 'down' ? { x: 0, y: 0, use: true } : this.#walk(shift, { x: down.x, y: down.y + 16 });
 		if (f.nests || f.coming.length || f.growth.some((e) => !e.asleep && apart(e, p) < 170)) return this.bot.input(shift);
 		// Something's giving way, so she waits to see what.

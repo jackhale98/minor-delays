@@ -103,7 +103,7 @@ const SHAPES = {
 	tools: fields<Tool>({ name: word, text: word, gives: each(number, Object.keys(GIFTS)), thing: maybe(word), from: maybe(word), leaves: maybe(word), hidden: maybe(flag) }),
 	barriers: fields<Barrier>({ needs: list(word), says: word, fills: maybe(fields<NonNullable<Barrier['fills']>>({ thing: word, reach: more })), door: maybe(word) }),
 	beyond: fields<Beyond>({
-		recipe: maybe(fields<Recipe>({ seed: word, theme: word, dry: amount, path: more, spurs: amount, water: word, shortcut: word, locked: word })), door: word, lights: maybe(flag), boss: maybe(word), hidden: maybe(flag),
+		recipe: maybe(fields<Recipe>({ seed: word, theme: word, dry: amount, path: more, spurs: amount, water: word, shortcut: word, locked: word })), door: word, lights: maybe(flag), platform: maybe(list(fields<NonNullable<Beyond['platform']>[number]>({ kind: word, x: amount, y: amount }), 1)), boss: maybe(word), hidden: maybe(flag),
 		pays: maybe(fields<NonNullable<Beyond['pays']>>({ powers: amount, finds: amount, skips: amount })), name: maybe(word), goes: maybe(fields<NonNullable<Beyond['goes']>>({ in: word, out: word })), in: word, rooms: each(ways),
 		turns: maybe(fields<NonNullable<Beyond['turns']>>({ rooms: each(ways) }))
 	}),
@@ -131,6 +131,7 @@ const SHAPES = {
 };
 const shifts = fields<FightContent['shifts']>({
 	far: fields<FightContent['shifts']['far']>({ health: amount, wave: amount, crowd: amount, breed: amount, tunnel: amount, change: amount }),
+	platform: fields<FightContent['shifts']['platform']>({ many: more, perMinute: amount }),
 	kinds: each(fields<ShiftKind>({ name: word, text: word, growth: more, toughness: more, speed: more, charging: more })),
 	loads: each(fields<LoadKind>({ name: word, growth: more, powers: more, finds: more, lit: oneOf('sit', 'once', 'each') })),
 	alerts: each(fields<AlertEffect>({ name: word, text: word, dark: maybe(amount), ride: maybe(more), shorts: maybe(flag) })),

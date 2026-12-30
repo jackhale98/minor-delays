@@ -324,10 +324,10 @@ export class Scene {
 	#quiet(fight: Fight): boolean { return fight.kind === 'station' && !this.content.rooms[fight.room]!.nests && this.#where!.kind !== 'stop'; }
 	/** The only way on from there. */
 	#onward(fight: Fight): Use | undefined { return this.#quiet(fight) ? this.content.rooms[fight.room]!.uses?.find((u) => u.does === 'down') : undefined; }
-	/** An arrow on the floor by it. */
+	/** An arrow on the floor by it, once nothing's in the way. */
 	#wayIn(fight: Fight): void {
 		const at = this.#onward(fight), up = this.calm ? 0 : Math.round(Math.sin(fight.time * 4) * 1.5);
-		if (at) for (const [i, w] of [10, 6, 2].entries()) block(this.#g, this.art.palette[this.#blink(1.5) ? 'y' : 'Y']!, at.x - w / 2, at.y + 14 + up - i * 2 + 4, w, 2);
+		if (at && !fight.growth.length) for (const [i, w] of [10, 6, 2].entries()) block(this.#g, this.art.palette[this.#blink(1.5) ? 'y' : 'Y']!, at.x - w / 2, at.y + 14 + up - i * 2 + 4, w, 2);
 	}
 	/** What covers one end of the room. Whatever's in the air is in front of anybody in it. */
 	#fills(fight: Fight, where: 'floor' | 'air'): void {

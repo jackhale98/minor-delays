@@ -315,6 +315,8 @@ const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> =
 		if ((run.direction ? along : 1 - along) > 0.975) finish(s, 'arrived', 0.3);
 	},
 	station(s, _, dt) {
+		// With the platform clear and the nests somewhere else, there's no hurry, and what they dropped is hers.
+		if (!s.fight.growth.length) for (const h of s.fight.hearts) h.left = STAYS;
 		// Where there's a switch, the lights are for her to put on, and where the nests are somewhere else they'll come on there. They're on already where the growth has only come back.
 		if (!overrun(s.fight) && (s.fight.back || !s.content.rooms[s.fight.room]!.uses || s.fight.switched) && rid(s, dt)) relight(s);
 	}

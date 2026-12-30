@@ -146,7 +146,7 @@ async function pass(game: Game, does: 'up' | 'down'): Promise<void> {
 	await wait(0.2);
 }
 /** Goes in to where a dark station's nests are, if they're in a room off its platform. */
-const goIn = async (game: Game) => { if (!peek(game).fight!.nests) await pass(game, 'down'); };
+const goIn = async (game: Game) => { const fight = peek(game).fight!; if (!fight.nests) { Object.assign(fight, { growth: [], coming: [] }); await pass(game, 'down'); } };
 /** Where she is along the line, counted from its start. */
 const along = (game: Game) => stations.findIndex((s) => s.id === peek(game).at.station);
 /** Gets to the end of the ride or the tunnel at once, and takes the first power each time. */
@@ -3564,8 +3564,14 @@ describe('a station whose nests are in a room of their own', () => {
 			expect(game.screen).toBe('play');
 			const { at, fight } = peek(game), down = 'down', up = 'up';
 			expect([at.station, fight!.kind, fight!.nests, game.title, game.near]).toEqual([id, 'station', 0, '', '']);
-			// In by the only way on, and the nests are there.
 			const { goes, in: room } = game.content.beyond[id]!;
+			// Not while there's anything on the platform, and it says so.
+			await until(() => { heal(game); const { player } = peek(game).fight!; Object.assign(player, { safe: 9 }); return !game.message; }, 5);
+			await stand(game, down);
+			expect([game.near, game.message]).toEqual(['', 'Clear the platform']);
+			for (const e of peek(game).fight!.growth) Object.assign(e, { health: 0.01, rust: 1, rusting: 1 });
+			await until(() => { heal(game); return !peek(game).fight!.growth.length && !peek(game).fight!.coming.length; }, 5);
+			// In by the only way on, and the nests are there.
 			await stand(game, down);
 			expect(game.near).toBe(goes!.in);
 			game.use();
