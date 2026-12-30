@@ -1,0 +1,43 @@
+# Where you'd stand to answer. Nobody's done very well.
+
+foot 1
+bright 1
+
+[whole]
+........................kkkk......
+........................kggk......
+.....kkkkkkkk...........kggk......
+.....kooooook...........kkkk......
+.....kooooook............k........
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk
+kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk
+kMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+..kUUUUUUUUUUUUUUUUUUUUUUUiiiiik..
+..kUyUUUUUUUUUUUUUUUUUUUUUiiiyik..
+..kUUUUkkkkkkkkkkkkkkkkkkkkiiiik..
+..kUUUUkKKKKKKKKKKKKKKKKKKkiiiik..
+..kUUUUkKKKKaaaKaaaKaaaKKKkiiiik..
+..kUyUUkKKKKaKaKaKaKaKaKKKkiiyik..
+..kUUUUkKKKKaKaKaKaKaKaKKKkiiiik..
+..kUUUUkKKKKaKaKaKaKaKaKKKkiiiik..
+..kUUUUkKKKKaaaKaaaKaaaKKKkiiiik..
+..kUyUUkKKKKKKKKKKKKKKKKKKkiiyik..
+..kUUUUkkkkkkkkkkkkkkkkkkkkiiiik..
+..kUUUUUUUUUUUUUUUUUUUUUUUiiiiik..
+..kUUUUUUUUUUUUUUUUUUUUUUUiiiiik..
+..kUyUUUUUUUUUUUUyUUUUUUUUiiiyik..
+..kUUUUUUUUUUUUUUyUUUUUUUUiiiiik..
+..kUUUUUUUUUUUUUyyyUUUUUUUiiiiik..
+..kUUUUUUUUUUUUUyyyUUUUUUUiiiiik..
+..kUyUUUUUUUyyyyyyyyyyyUUUiiiyik..
+..kUUUUUUUUUUyyyyyyyyyUUUUiiiiik..
+..kUUUUUUUUUUUyyyyyyyUUUUUiiiiik..
+..kUUUUUUUUUUUyyyyyyyUUUUUiiiiik..
+..kUyUUUUUUUUUyyyyyyyUUUUUiiiyik..
+..kUUUUUUUUUUyyyUUUyyyUUUUiiiiik..
+..kUUUUUUUUUUyUUUUUUUyUUUUiiiiik..
+..kUUUUUUUUUUUUUUUUUUUUUUUiiiiik..
+..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..
+..................................

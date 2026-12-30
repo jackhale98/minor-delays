@@ -203,7 +203,7 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	things: ThingHere[]; wires: Wire[];
 	hearts: { x: number; y: number; left: number }[];
 	/** `by` is whatever has run off with it. */
-	bait: { x: number; y: number; left: number; by?: number } | null;
+	bait: { x: number; y: number; left: number; by?: number; /** It's only a picture of her, from content/things/, so nothing goes off. */ copy?: string } | null;
 	/** Something lit that growth would rather have than her, for a while: how near it notices, and what it comes away with. */
 	lure?: { x: number; y: number; left: number; reach: number; health: number; speed: number };
 	/** `by` is the growth that left it, if it wasn't the floor. */

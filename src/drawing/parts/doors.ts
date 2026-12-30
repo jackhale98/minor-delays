@@ -1,6 +1,6 @@
-import { CLEAR, type Doing, DOORWAY, soon, stuck } from '../../rules/parts/doors.ts';
+import { CLEAR, type Doing, DOORWAY, soon, stopOf, stuck } from '../../rules/parts/doors.ts';
 import type { Sim } from '../../rules/state.ts';
-import { block } from '../paint.ts';
+import { block, letter } from '../paint.ts';
 import type { Draw } from '../parts.ts';
 import { SILL } from '../rooms.ts';
 
@@ -13,6 +13,15 @@ const OVER = { top: 19, high: 3, from: 4, to: 20, sill: 68 };
 export const draw: Draw<Doing> = ({ g, art: { palette }, calm }) => {
 	const left = (s: Sim, here: Doing) => soon(s, here, { x: here.now!.x, y: s.fight.top });
 	return {
+		// What they've opened for, if it's put up on the screens.
+		shows(_, here) {
+			const text = stopOf(here)?.shows;
+			return text ? { paint: (at, top) => {
+				const on = calm || here.left <= 0 || Math.floor(here.left * 5) % 2 === 0;
+				block(g, palette.K!, at + 1, top + 1, 17, 11);
+				if (on) letter(g, text, at + 9.5, top + 4, palette.a!);
+			} } : null;
+		},
 		// Blinking until it opens, and then on for as long as it is, unless something's in the way. There's a pair on the sill too, since the sign can be over the ones above.
 		wall(s, here) {
 			const { x: mid } = here.now!, down = s.fight.top - SILL, warns = left(s, here), on = calm || Math.floor((warns > 0 ? warns : stuck(s.fight) ? s.fight.time : 0) * 7) % 2 === 0;

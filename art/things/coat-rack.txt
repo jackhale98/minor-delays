@@ -1,0 +1,46 @@
+# Coats on a rail, at half what they were.
+
+foot 1
+bright 1
+
+[whole]
+....................kkkkkkkkkkkkkkk...................
+....................kwwOwwwwOwOOOwk...................
+kkkkkkkkkkkkkkkkkkkkkwOOwwwwOwwwOwkkkkkkkkkkkkkkkkkkkk
+kgggggggggggggggggggkwwOwwwOwwOOOwkggggggggggggggggggk
+kkkkkkkkkkkkkkkkkkkkkwwOwwOwwwOwwwkkkkkkkkkkkkkkkkkkkk
+.kgk...kk...kk...kk.kwOOOwOwwwOOOwk..kk...kk......kgk.
+.kgk...kk...kk...kk.kwwwwwwwwwwwwwk..kk...kk......kgk.
+.kgkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk...kgk.
+.kgkkOOOOkNNNNkcccckyyyykUUUUkmmmmkLLLLkCCCCbbk...kgk.
+.kgkkOOOOkNNNNkcccckyyyykUUUUkmmmmkLLLLkCCCCbbk...kgk.
+.kgkkOOOOkNNNNkcccckyyyykUUUUkmmmmkLLLLkCCCCbbk...kgk.
+.kgkkOOOOkNNNNkcccckyyyykUUUUkmmmmkLLLLkCCCCbbk...kgk.
+.kgkkOOOOkNNNNkcccckyyyykUUUUkmmmmkLLLLkCCCCbbk...kgk.
+.kgkkOOOOkNNNNkcccckyyyykUUUUkmmmmkLLLLkCCCCbbk...kgk.
+.kgkkOOOOkNNNNkcccckyyyykUUUUkmmmmkLLLLkCCCCbbk...kgk.
+.kgkkOOOOkNNNNkcccckyyyykUUUUkmmmmkLLLLkCCCCbbk...kgk.
+.kgkkOOOOkNNNNkcccckyyyykUUUUkmmmmkLLLLkCCCCbbk...kgk.
+.kgkkOOOOkNNNNkcccckyyyykUUUUkmmmmkLLLLkCCCCbbk...kgk.
+.kgkkOOOOkNNNNkcccckyyyykUUUUkmmmmkLLLLkCCCCbbk...kgk.
+.kgkkOOOOkNNNNkcccckyyyykUUUUkmmmmkLLLLkCCCCbbk...kgk.
+.kgkkOOOOkNNNNkcccckyyyykUUUUkmmmmkLLLLkCCCCbbk...kgk.
+.kgkkOOOOkNNNNkcccckyyyykUUUUkmmmmkLLLLkCCCCbbk...kgk.
+.kgkkOOOOkNNNNkcccckyyyykUUUUkmmmmkLLLLkCCCCbbk...kgk.
+.kgkkOOOOkNNNNkcccckyyyykUUUUkmmmmkLLLLkCCCCbbk...kgk.
+.kgkkOOOOkNNNNkcccckyyyykUUUUkmmmmkLLLLkCCCCbbk...kgk.
+.kgkkOOOOkNNNNkcccckyyyykUUUUkmmmmkLLLLkCCCCbbk...kgk.
+.kgkkOOOOkNNNNkcccckyyyykUUUUkmmmmkLLLLkCCCCbbk...kgk.
+.kgkkOOOOkNNNNkcccckyyyykUUUUkmmmmkLLLLkCCCCbbk...kgk.
+.kgkkOOOOkNNNNkcccckyyyykUUUUkmmmmkLLLLkCCCCbbk...kgk.
+.kgkkOOOOkNNNNkcCCCkyyyykUUUUkmmmmkLLLLkCCCCbbk...kgk.
+.kgkkOBBBkNNNNkcccckyyyykUUUUkmMMMkLLLLkCCCCbbk...kgk.
+.kgkkOOOOkNNNNkcccckyYYYkUUUUkmmmmkLLLLkCbbbbbk...kgk.
+.kgkkOOOOkNnnnkkkkkkyyyykUUUUkmmmmkLOOOkCCCCbbk...kgk.
+.kgkkkkkkkNNNNnnk..kyyyykUiiikkkkkkLLLLkCCCCbbk...kgk.
+.kgk.....kNNNNnnk..kkkkkkUUUUiik..kLLLLkkkkkkkk...kgk.
+.kgk.....kkkkkkkk.......kUUUUiik..kkkkkkkk........kgk.
+.kgk....................kkkkkkkk..................kgk.
+kkkkk............................................kkkkk
+kkkkk............................................kkkkk
+kkkkk............................................kkkkk
