@@ -931,14 +931,7 @@ Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbt
 
 **The big creature that has State on the first night comes back later as a boss.** It's in the dead train at the Orange Line's platform at State, and its name is Moving Shortly. That one tests when you can stand: it can only be hit while it's leaning out of a door, which is when the marks are landing. She comes in with no powers and picks one after each stage. Any she got from holding the platform are hers again when she comes out, whether she's won, lost or only had a look.
 
-| Content | Now | Blue Line version |
-| --- | --- | --- |
-| Car layouts | 13 | 13 |
-| Monsters, not counting bosses | 8 | 9 |
-| Weapons | 2 | 4 |
-| Powers, plus combinations | 17 plus 4 | 24 plus 6 |
-| Bosses | 2 | 3 |
-| Stations with their own arena | 6 | 12 |
+The whole game should have at least 24 powers and six combinations. So far there are 18 and four. The rest come with new weapons and lines.
 
 **A new power changes what you do.** Nine of the first 11 only made a number bigger. The ten added on December 30 each give one thing you can already do a second use:
 
