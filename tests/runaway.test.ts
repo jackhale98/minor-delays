@@ -5,6 +5,9 @@ import { checkBeyond } from '../src/content/beyond.ts';
 import { checkFight } from '../src/content/fight.ts';
 import { fightContent, lines, REAL } from '../src/content/index.ts';
 import { signs } from '../src/drawing/beyond.ts';
+import { leans } from '../src/drawing/runaway.ts';
+import { camera, fit } from '../src/drawing/view.ts';
+import { BEAT, BEATS } from '../src/drawing/waking.ts';
 import { beaten, burnt, goIn } from '../src/rules/beyond.ts';
 import { awake, body, bossMark } from '../src/rules/boss.ts';
 import type { Behavior, FightContent, Way } from '../src/rules/content.ts';
@@ -73,7 +76,7 @@ describe('getting on', () => {
 });
 
 describe('the brakes', () => {
-	test('nothing gets through the steel until something\'s hit it', () => {
+	test('nothing gets through the doors until something\'s hit them', () => {
 		const s = idleUp();
 		place(s, 230, 112);
 		run(s, 4, (t) => (t % 1 < 0.1 ? { x: Math.sin(t * 30), y: 0 } : { ...STILL, special: true }));
@@ -220,6 +223,34 @@ test.each(STAGES)('someone who only walks can get out of the way of everything i
 	expect(n, JSON.stringify(s.run.log.hurtBy)).toBeLessThanOrEqual(1);
 }, 120_000);
 
+describe('as it wakes', () => {
+	const ENDS = DECK.width + 219, FRAME = 1 / 60 / BEAT, PHONES = [[568, 260, 0], [852, 393, 0], [852, 393, 47]] as const;
+	const at = (x: number, columns: number, beats: number, left: number) => { const anyway = camera(x, DECK.width + 92, columns, left, left, 100); return [leans(anyway, x, columns, beats, ENDS, left), anyway] as const; };
+	test.each(PHONES)('at %i by %i the picture leans over to the engine, and she\'s never lost off the end of it', (width, height, notch) => {
+		const { scale, columns } = fit(width * 2, height * 2), left = Math.round(notch * 2 / scale);
+		for (let x = 14; x <= DECK.width - 14; x += 2) for (let beats = 0; beats < BEATS; beats += 0.1) {
+			const [shown, anyway] = at(x, columns, beats, left);
+			expect(shown).toBeGreaterThanOrEqual(anyway);
+			if (beats < 0.5 || beats >= 8) expect(shown).toBe(anyway);
+			if (shown !== anyway) expect(x - shown - left).toBeGreaterThanOrEqual(24);
+		}
+		const [shown, anyway] = at(DECK.width / 2, columns, 4, left);
+		expect(shown - anyway).toBeGreaterThan(40);
+	});
+	test.each(PHONES)('at %i by %i it never jumps, whether she stands, walks or dashes', (width, height, notch) => {
+		const { scale, columns } = fit(width * 2, height * 2), left = Math.round(notch * 2 / scale);
+		for (const step of [0, 1.5, 6]) for (const way of [-1, 1]) for (let from = 14; from <= DECK.width - 14; from += 20) {
+			let x = from, was: number | null = null;
+			for (let beats = 0; beats < BEATS; beats += FRAME) {
+				x = Math.min(DECK.width - 14, Math.max(14, x + step * way));
+				const [shown] = at(x, columns, beats, left);
+				if (was !== null) expect(Math.abs(shown - was)).toBeLessThanOrEqual(step + 4);
+				was = shown;
+			}
+		}
+	});
+});
+
 describe('the end of it', () => {
 	/** It's just died. */
 	const dead = () => { const s = up(); run(s, 3); idle(s); riding(s).open = 1; Object.assign(it(s), { health: 0.01, rust: 1, rusting: 1 }); for (let i = 0; i < 300 && f(s).boss!.gone === undefined; i++) s.step(STILL); return s; };
@@ -341,7 +372,7 @@ describe('the check catches', () => {
 		expect(wrong({})).toBe('');
 		expect(wrong({ 'brake-lamp-on': undefined })).toContain('[brake-lamp-on]: it\'s part of the boss');
 		expect(wrong({ body: { ...its.body!, notes: {} } })).toContain('needs a "root" note');
-		expect(wrong({ 'plate-top': { ...its['plate-top']!, notes: {} } })).toContain('needs a "slot" note');
+		expect(wrong({ glass: { ...its.glass!, notes: {} } })).toContain('needs an "eyes" note');
 		expect(wrong({}, { [RIDES.drum]: { ...drum, notes: { ...drum.notes, turns: undefined } } })).toContain('needs a "turns" note');
 	});
 });

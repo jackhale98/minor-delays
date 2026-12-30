@@ -3,7 +3,7 @@ import type { Starves } from '../../rules/parts/starves.ts';
 import { type Doing, starved } from '../../rules/parts/starves.ts';
 import { rests } from '../../rules/parts.ts';
 import type { Growth, Sim } from '../../rules/state.ts';
-import { block, line, oval } from '../paint.ts';
+import { block, line, oval, ring } from '../paint.ts';
 import type { Draw } from '../parts.ts';
 
 // The part of a room that was never wired. The lamps stop where it starts, and what walks in there is only eyes. The lamps are all on one
@@ -26,10 +26,14 @@ const BLINKS = { every: 2.7, lasts: 0.12 };
 const SOCKET = { up: 34, wide: 9, high: 10 }, LIES = { x: 13, y: 1 };
 /** How far over its head whoever's off to plug it in has a picture of it. */
 const THINKS = 15;
+/** The ring round whatever's hit in the dark: how far out it goes, and for how long. */
+const HITS = { reach: 15, lasts: 0.2 };
 
 export const draw: Draw<Doing> = ({ g, art: { palette, enemies }, calm }) => {
 	/** When each of them came in. */
 	const since = new Map<number, number>();
+	/** What's been hit in the dark a moment ago, and when. */
+	const hits = new Map<number, { x: number; y: number; at?: number }>();
 	/** Which way the wired part is from it: 1 if that's on the right. */
 	const way = ({ where: [left, , right] }: Starves, width: number) => (left > width - right ? -1 : 1);
 	/** How far the lamps have gone out: 0 with them on, and 1 with them off. */
@@ -57,6 +61,7 @@ export const draw: Draw<Doing> = ({ g, art: { palette, enemies }, calm }) => {
 	/** The plug, with its prongs up. */
 	const plug = (x: number, y: number) => { block(g, palette.k!, x - 4, y - 5, 8, 8); block(g, palette.w!, x - 2, y - 4, 1, 3); block(g, palette.w!, x + 1, y - 4, 1, 3); block(g, palette.o!, x - 3, y - 1, 6, 3); block(g, palette.O!, x - 3, y + 1, 6, 1); };
 	return {
+		happen(h) { if (h.type === 'hit' && h.weak && !hits.has(h.id)) hits.set(h.id, { x: h.x, y: h.y }); },
 		looks: (s, here, e) => (!e.asleep && hidden(s, here, e) ? 'back' : null),
 		wall(s, here) {
 			const { fight } = s, { part } = here, { width, top } = fight, to = way(part, width), [left, , right] = part.where, edge = to > 0 ? right : left, end = to > 0 ? width : 0, pipe = top - LAMPS.up - 14, off = rests(fight), dim = gone(s, here);
@@ -121,6 +126,10 @@ export const draw: Draw<Doing> = ({ g, art: { palette, enemies }, calm }) => {
 		},
 		// Nothing else is as bright in there, so they show in daylight.
 		glow(s, here) {
+			for (const [id, h] of hits) {
+				const left = 1 - (s.fight.time - (h.at ??= s.fight.time)) / HITS.lasts, out = HITS.reach * (1 - left ** 2 * 0.8);
+				if (left <= 0 || left > 1) hits.delete(id); else ring(g, palette.h!, h.x, h.y - 6, out, out * 0.6);
+			}
 			const goer = s.fight.growth.find((e) => e.id === here.now.goes);
 			if (goer) {
 				const x = Math.round(goer.x), y = Math.round(goer.y) - Math.max(10, s.content.enemies[goer.kind]!.size * 2) - THINKS - (calm ? 0 : Math.floor(s.fight.time * 3) % 2);

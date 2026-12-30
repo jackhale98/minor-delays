@@ -178,7 +178,7 @@ export interface Inside {
 	/** How near she can come before it wakes. Before that it's already moved along a window to see her. */
 	near: number;
 }
-/** What a boss is at the front of, when she's riding on the back: a train going round its yard. Its front is the right end of the room, and it's shut in behind steel until the brakes throw something heavy into that. */
+/** What a boss is at the front of, when she's riding on the back: a train going round its yard. Its front is the right end of the room, and it's shut in the cab until the brakes throw something heavy into the doors. */
 export interface Rides {
 	/** How many pixels it goes in a second. */
 	pace: number;
@@ -276,6 +276,8 @@ export interface Enemy {
 	needs?: 'door' | 'rail';
 	/** It never has a twist. */
 	plain?: boolean;
+	/** How close to its middle a shot gets before it lands, for one that's drawn a good way behind where it stands. Otherwise that's its size. It's hit either way. */
+	skin?: number;
 	/** Nothing gets through from in front of it, except while it's hitting or it's been knocked silly. It takes `turns` seconds to turn round. */
 	guard?: { turns: number };
 	/** It stands in a doorway that's open, and it stays open until that's dealt with. */

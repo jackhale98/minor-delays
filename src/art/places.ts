@@ -30,7 +30,7 @@ export interface Layout {
 	across?: number;
 	/** The sky from its place's windows.json: through the holes in its walls, or over it when it hasn't any. */
 	sky?: 'windows' | 'open';
-	/** Its ends and doorways that look different in this room, by the drawing they use instead. It's an empty one for a doorway that something else in the room draws. */
+	/** Its ends and doorways that look different in this room, by the drawing they use instead. It's an empty one for a doorway or an end that something else in the room draws. */
 	ends?: Record<string, string>;
 	light?: Light;
 	/** Lamps nearer the floor, for a room lit in patches. */

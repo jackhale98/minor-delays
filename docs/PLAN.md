@@ -33,7 +33,7 @@ December 30, 2026. The site opens on the front page, and Play starts the real ga
 - Two real cars to choose between, quiet rides seen from the seats, with the real stations going by outside, a camp at each lit platform, and a real train home.
 - Shuttle buses, whenever the MBTA runs them in place of trains. Go up to the street and one's waiting: a packed fight in a small space, past the stations you've lit to the next dark one. The back door is the way to win it, and you can pull the cord to get off early.
 - Three weapons, 21 powers, and eight kinds of growth and their nests. The further out, the more kinds there are. Each line dresses them its own way, and some have [a twist](MONSTERS.md).
-- Nine stations with a fight of their own. Eight are in a room off a dark platform that has to be cleared first. An old streetcar is still going round upstairs at Government Center, the walkways to the terminals are still running at Airport, and the growth runs laps at the old racetrack by Suffolk Downs. There's a locked door at the back of the walkways, and the crew key opens it. Behind it is a switch room, where one half of the floor has the power and shocks whatever's standing on it, and the nests there live off it. She can throw the switch and send the power to the other half, and it goes over by itself every so often. At Orient Heights growth comes in at both doors of the crew room. Burn out the nests and the back door leads out to the yard, where an empty work train goes round and round behind live water. The second boss, Schedule Adjustment, is at the front of it, and she fights it from the flat car behind. The crew key's in the cab. When she comes back in with it both doors are thrown open again, and she locks one and fights at the other. At Revere Beach the tide comes in and goes out while you fight on the sand. On the old pier at Beachmont a dash takes the planks she was standing on, with everything on them. On the midway by Wonderland the carousel winds itself up and takes whatever's nearest. Any growth it takes gets thrown at a target, which follows her and jumps to a nest if she's close enough to one. Past the midway is the old mill, and then Last Stop, the Blue Line's last boss. The hook and line is in the big wheel's top car, and it's the only way down. In Bowdoin's entrance the growth won't step in the light from the window, and the light keeps moving. The ninth, Maverick's, is on the platform. The light bulbs on its track map show which plate in the floor the growth's coming up through next, and standing on one stamps it shut.
+- Nine stations with a fight of their own. Eight are in a room off a dark platform that has to be cleared first. An old streetcar is still going round upstairs at Government Center, the walkways to the terminals are still running at Airport, and the growth runs laps at the old racetrack by Suffolk Downs. There's a locked door at the back of the walkways, and the crew key opens it. Behind it is a switch room, where one half of the floor has the power and shocks whatever's standing on it, and the nests there live off it. She can throw the switch and send the power to the other half, and it goes over by itself every so often. At Orient Heights growth comes in at both doors of the crew room. Burn out the nests and the back door leads out to the yard, where an empty work train goes round and round behind live water. An old diesel pulls it, and the second boss, Schedule Adjustment, is in the cab of that. She fights it from the flat car behind. The crew key's in the cab too. When she comes back in with it both doors are thrown open again, and she locks one and fights at the other. At Revere Beach the tide comes in and goes out while you fight on the sand. On the old pier at Beachmont a dash takes the planks she was standing on, with everything on them. On the midway by Wonderland the carousel winds itself up and takes whatever's nearest. Any growth it takes gets thrown at a target, which follows her and jumps to a nest if she's close enough to one. Past the midway is the old mill, and then Last Stop, the Blue Line's last boss. The hook and line is in the big wheel's top car, and it's the only way down. In Bowdoin's entrance the growth won't step in the light from the window, and the light keeps moving. The ninth, Maverick's, is on the platform. The light bulbs on its track map show which plate in the floor the growth's coming up through next, and standing on one stamps it shut.
 - A plaque or a guidebook to find at every station you've lit.
 - A [switchboard](#the-switchboard) to play while you wait, with the real trains and their numbers.
 - Motor, the music. It follows the real trains.
@@ -41,7 +41,7 @@ December 30, 2026. The site opens on the front page, and Play starts the real ga
 - Two places to explore. One is eight rooms under Aquarium. Rubber boots get you through the deep water. The pressure washer is parked in the pump room, and the first boss, Standing Water, is at the end.
 - The other is five rooms of the lost park at Wood Island, down the stairs at the end of the platform once it's lit. The boots are in the groundskeeper's shed. Once they're on, the only way out is through live water and past two nests.
 
-**This is in the game, behind the padlocked gate by the tent:** the Orange Line. The crew key from Orient Heights opens it. Its room at home and the boss that has it, all 20 stations on live trains, its shuttle buses, and the map and switchboard for it. Eight kinds of its cars have turned into somewhere: a train set, the movies, a supermarket, a waiting room, an office, a department store, a pinball table and a game show. Eight stops have fights of their own: the pushcarts up at the market at Haymarket, an old coach being hauled across Causeway Street at North Station, what comes off the highway at Community College, the test train at Sullivan Square, the assembly line at Assembly, the wooden escalator at Downtown Crossing, the locomotive at Chinatown, and the half with no wires at Tufts Medical Center. The owner has tried Community College, and the falling signs do less of the work since. Until she has the key, nothing in the game says the line can be ridden. The test map goes straight there. The owner has said yes to the boss, the room, the map and the stations, which share a plain set for now. What each stop will do is [in this plan](#what-youd-recognize-at-each-orange-line-station).
+**This is in the game, behind the padlocked gate by the tent:** the Orange Line. The crew key from Orient Heights opens it. Its room at home and the boss that has it, all 20 stations on live trains, its shuttle buses, and the map and switchboard for it. Eight kinds of its cars have turned into somewhere: a train set, the movies, a supermarket, a waiting room, an office, a department store, a pinball table and a game show. Nine stops have fights of their own: the pushcarts up at the market at Haymarket, an old coach being hauled across Causeway Street at North Station, what comes off the highway at Community College, the test train at Sullivan Square, the assembly line at Assembly, the wooden escalator at Downtown Crossing, the locomotive at Chinatown, the half with no wires at Tufts Medical Center, and the fans at Back Bay. The owner has tried Community College, and the falling signs do less of the work since. Until she has the key, nothing in the game says the line can be ridden. The test map goes straight there. The owner has said yes to the boss, the room, the map and the stations, which share a plain set for now. What each stop will do is [in this plan](#what-youd-recognize-at-each-orange-line-station).
 
 **This is made, and isn't in the game yet:**
 
@@ -452,7 +452,7 @@ The owner wants changing lines to be slick. *Suggested, not agreed:*
 - **Each passage is a room of its own,** made from the real one. State's speedway leads to the southbound Orange Line platform, so trains to Oak Grove need another way through. The tiles go from blue to orange along the way, and so does what's living there.
 - **She doesn't have to line up with an arch.** Pushing at the wall right beside one takes her along to it and through, and so it is with every doorway below a station. Walking past never does. With a boss awake it's only a wall, because that's where she backs off to, and leaving takes half a second's push straight at the arch.
 - **Changing at home is still coming home.** The trip ends there and so do its powers. You keep what you've earned, and set off again on the other line.
-- **A station is lit once,** for every line it's on. Saves already work this way. Home is the exception: each new platform at State, Downtown Crossing and Park Street has to be won.
+- **A station is lit once,** for every line it's on. Saves already work this way. Home is the exception: each new platform at State, Downtown Crossing and Park Street has a boss on it.
 
 A trip knows its line, station and platform, and a station is as hard as it is far from home, by the quickest way over every line. Changing lines counts as 3 more minutes. One request to the MBTA covers every line that's hers.
 
@@ -491,8 +491,8 @@ The owner has agreed to all of this:
 | Red | The jumper cables from Oak Grove, used at Downtown Crossing |
 | Green | The hook and line from Wonderland and the switch iron from Alewife, used at Park Street |
 | Mattapan | The switch iron, used at Ashmont |
-| Commuter Rail, north side | The jumper cables and the switch iron, used at North Station |
-| Commuter Rail, south side | The smoke mask and the switch iron, used at South Station |
+| Commuter Rail out of North Station | The jumper cables and the switch iron, used at North Station |
+| Commuter Rail out of South Station | The smoke mask and the switch iron, used at South Station |
 | Ferries | The rubber boots and the jumper cables, used at Aquarium |
 
 **Every tool works the way the boots and Aquarium do.** The owner's example: Aquarium is one of the first stops, its live water is hard going, and that's what makes the boots matter.
@@ -521,6 +521,8 @@ The owner has agreed to all of this:
 This came from reading about [locked doors](https://www.gamedeveloper.com/design/breaking-down-the-idea-of-the-locked-door), [upgrades that are only keys](https://www.gamedeveloper.com/design/the-foundation-of-metroidvania-design), [how many places to keep open](https://www.gamedeveloper.com/design/making-sense-of-metroidvania-game-design), [Super Metroid](https://www.gamedeveloper.com/design/the-invisible-hand-of-super-metroid) and [Dead Cells](https://mcvuk.com/development-news/when-we-made-dead-cells/).
 
 **Commuter Rail and the ferries have rules of their own,** because the trains can be hours apart.
+
+Each line goes by its real name, such as the Lowell Line or the Greenbush Line. The ones from North Station open together, and so do the ones from South Station.
 
 - **Catch the real train and it's free,** as far as you like.
 - **Or use a zone ticket and go now,** any time of any day. It gets you as far as its zone, and it's used up. On a boat, any ticket will do.
@@ -592,7 +594,7 @@ State is home, and its fight is the first night. Its passage leads to the Orange
 
 ### What you'd recognize at each Orange Line station
 
-The owner likes these. Haymarket, North Station, Community College, Sullivan Square, Assembly, Downtown Crossing, Chinatown and Tufts Medical Center are built, and the rest aren't. Each fact was read on the page it links to.
+The owner likes these. Haymarket, North Station, Community College, Sullivan Square, Assembly, Downtown Crossing, Chinatown, Tufts Medical Center and Back Bay are built, and the rest aren't. Each fact was read on the page it links to.
 
 The Blue Line's rule holds here too: a fight has to make sense where it is. About half of these do on the platform. The rest move to where you'd find such a thing, and the owner agreed:
 
@@ -621,7 +623,7 @@ The Blue Line's rule holds here too: a fight has to make sense where it is. Abou
 | Downtown Crossing | [By 1991 its 1914 wooden escalator was said to be the oldest still working in the world](https://en.wikipedia.org/wiki/Downtown_Crossing_station) | It’s still working. Growth stands on it and rides down. Jam a wedge in it and they’re stuck until it shakes loose, because none of them thinks of walking. It only ever comes down, at the one speed, and it can’t hurt anybody. People have been hurt on real ones in these stations. | A few of the wooden steps, as a shelf |
 | Chinatown | [A 20,000-pound steam locomotive sculpture, Farewell to Steam, once stood on the platform](https://en.wikipedia.org/wiki/Chinatown_station_(MBTA)) | It’s back, and it gets steam up while you stand by it. Step away and that goes down. When it’s full it whistles, and all the growth that hears it hurries over to look. Be out of there before it blows. It’s an old engine letting off steam, and it never looks like an accident. | The whistle |
 | Tufts Medical Center | [It was started in 1968 for a line down the middle of a highway. No train came until 1987](https://en.wikipedia.org/wiki/Tufts_Medical_Center_station) | Half of it was never wired. Growth’s weaker in there, and you can’t see it. The lights in the other half are on one plug. Pull it and it’s all like that, until something walks over and plugs it back in. | The drawings, framed |
-| Back Bay | [Diesel fumes collect here, and fixing the fans has been a job for years](https://en.wikipedia.org/wiki/Back_Bay_station) | The fans have been fixed. When they’re on, rivets and spit all drift the same way. | A fan |
+| Back Bay | [Diesel fumes collect here, and fixing the fans has been a job for years](https://en.wikipedia.org/wiki/Back_Bay_station) | The fans have been fixed, and they come on every few seconds. The wind takes growth to the front edge, and whatever you fire that way hits twice as hard, so get between the fans and a nest. It never moves you while you stand still. | A fan |
 | Massachusetts Avenue | [The station before it was named for the Chickering piano factory nearby](https://en.wikipedia.org/wiki/Massachusetts_Avenue_station) | There’s a grand piano. Hit a key and the note shoves everything back. | The piano. Somebody at home plays |
 | Ruggles | [The busway was rebuilt in concrete in 1988 because buses had worn out the asphalt](https://en.wikipedia.org/wiki/Ruggles_station) | The floor’s gone soft. Stand in one place too long and it’s got you by the boots. | A row of bus seats |
 | Roxbury Crossing | [In 1897 the railroad was lifted onto stone to get rid of the dangerous street crossings](https://en.wikipedia.org/wiki/Roxbury_Crossing_station) | The crossing gates are back. A bell goes, and they cut the street in two. | A crossing light |
@@ -631,6 +633,8 @@ The Blue Line's rule holds here too: a fight has to make sense where it is. Abou
 | Forest Hills | [The 1987 station was designed to look like a greenhouse](https://en.wikipedia.org/wiki/Forest_Hills_station_(MBTA)) | It’s very much a greenhouse. Hit the glass and a pane comes down on whatever’s under it. | An orange tree |
 
 **The boss is the Reading Express, at Oak Grove.** Community College has [a whole platform](https://en.wikipedia.org/wiki/Community_College_station) for express trains to Reading that never ran. Now one's running, and it isn't stopping. A polite voice announces what it's about to do, and halfway through it starts lying.
+
+**Forest Hills has one too, called Fall Schedule.** The growth has filled the greenhouse and lives up in the roof. Shoot out the glass over it, and the panes come down on it. It shakes the roof, and they come down on you. Pull a board off the wall and hold it over your head. That's the pry bar, and it's in there with you.
 
 **What the line adds to buy:**
 
@@ -650,7 +654,7 @@ Fights that aren't on the platform, because of the rule that a fight has to make
 - **Porter:** the long stairs.
 - **Harvard:** the passages left over from the old station.
 - **Charles/MGH:** the elevator of a tower on top of the station.
-- **Downtown Crossing:** the bargain basement, through a door off the concourse. The Orange Line's fight is here too, and this one wins the Red Line's platform.
+- **Downtown Crossing:** the bargain basement, through a door off the concourse. The Orange Line's fight is here too, and this one's [the boss that opens the Red Line](#the-bosses).
 - **South Station:** upstairs, behind the clock.
 - **Broadway:** the empty streetcar tunnel, one level up.
 - **JFK/UMass:** the lobby.
@@ -747,9 +751,9 @@ Fights that aren't on the platform, because of the rule that a fight has to make
 - Halfway through, it works out that it can push them at you.
 - Beat it and the switch iron's yours. The next train to roll is the one you send.
 
-**The second is a train that can't agree with itself, north of JFK/UMass.** That's [where the line splits](https://en.wikipedia.org/wiki/JFK/UMass_station). One end wants Ashmont and the other wants Braintree. Halfway through it comes apart, and then you've got a short quick one that stops everywhere and a long one that doesn't. The fish is the line's boss, and this is a second one, since the Blue Line has three.
+**The second is a train that can't agree with itself, north of JFK/UMass.** That's [where the line splits](https://en.wikipedia.org/wiki/JFK/UMass_station). One end wants Ashmont and the other wants Braintree. Halfway through it comes apart, and then you've got a short quick one that stops everywhere and a long one that doesn't. The tunnel to the split is full of smoke, so you need the mask from Broadway, two stops back.
 
-**Mattapan has the smallest boss in the game.** It's about the size of a mitten, it's in the trolley shop, and it's under the snow. [Snowzilla weighs 26,000 pounds and burns about 500 gallons a run](https://en.wikipedia.org/wiki/Mattapan_Line). You drive Snowzilla. Blow the snow off to find it, and don't blow it into the next pile.
+**Mattapan has the smallest boss in the game.** It's about the size of a mitten, and it's under the snow. It was going to be in the trolley shop at Mattapan. Now that a boss opens every line, *suggested:* it's at Ashmont. [Snowzilla weighs 26,000 pounds and burns about 500 gallons a run](https://en.wikipedia.org/wiki/Mattapan_Line). You drive Snowzilla. Blow the snow off to find it, and don't blow it into the next pile.
 
 ### Whether the tools and weapons fit
 
@@ -896,13 +900,36 @@ Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbt
 
 **Start with three on the Blue Line:** current in water, breakable panels, and the wire coming down. Riding through Airport then changes the fight halfway through a shift. More only once those are fun.
 
-**Each boss tests one rule and belongs to its place.** Aquarium's sets the dry floor on fire, so the water is the only place to stand, and then its arms come down on you there. You need the rubber boots to reach it, and with them on live water charges you. Orient Heights' is a runaway train that uses the brakes against you. You ride on the back of it, get off the line on the deck, and stand still while the brakes throw a cable drum into its front. That's the only way to get at it. It has the crew key, so nobody gets to the Orange Line without beating it, and you need the boots to cross the yard. Wonderland's is the fairground itself, and you win by cutting its power.
+#### The bosses
+
+**Opening a line is a boss fight, right where the line starts.** The owner's rule. It's how the Orange Line works: the crew key opens the gate, and Moving Shortly's behind it. Beat it and the line's yours.
+
+**Every boss takes a tool, or has one.** That's the owner's too, along with about the same number on each subway line, which is three. A new boss has to fit in this table before anyone draws it. The first one on each line is the one that opens it, except on the Blue Line, which is open from the start.
+
+| Line | Boss | What it takes | What it gets you |
+| --- | --- | --- | --- |
+| Blue | Standing Water, under Aquarium. Built | Rubber boots | Powers and tickets |
+| Blue | Schedule Adjustment, Orient Heights. Built | Rubber boots | Crew key |
+| Blue | Last Stop, Wonderland. Built | Crew key, rubber boots | Hook and line |
+| Orange | Moving Shortly, State. Built | Crew key | **The Orange Line** |
+| Orange | Reading Express, Oak Grove | | Jumper cables |
+| Orange | Fall Schedule, Forest Hills | | Pry bar |
+| Red | *Suggested:* Everything Must Go, in the bargain basement at Downtown Crossing. It gets marked down as you go: 25 percent off, then 50, then 75 | Jumper cables | **The Red Line** |
+| Red | The train that splits in two, north of JFK/UMass | Smoke mask, from Broadway. The tunnel to the split is full of smoke | *Not settled* |
+| Red | The alewife, past Alewife | | Switch iron |
+| Mattapan | The one in the snow. *Suggested:* it's at Ashmont, and it has the whole line snowed in | Switch iron | **The Mattapan Line** |
+| Green | *Suggested:* one with four heads, for the four branches, at Park Street. You throw the switch to pick which head the next trolley hits | Hook and line, switch iron | **The Green Line** |
+| Green | *Suggested:* something in the old dark tunnel past Boylston | Trolley lamp | Trolley pole |
+| Green | *Suggested:* a band, at the basement show at Harvard Avenue. What it does lands on the beat | Jumper cables, for the amp | Guitar |
+| Commuter Rail out of North Station | At North Station. *No idea yet* | Jumper cables, switch iron | **The lines from North Station** |
+| Commuter Rail out of South Station | *Suggested:* the big departures board at South Station. It posts which track the next thing comes in on | Smoke mask, switch iron | **The lines from South Station** |
+| Ferries | At the dock by Aquarium. *No idea yet* | Rubber boots, jumper cables | **The boats** |
+
+**Each boss tests one rule and belongs to its place.** Aquarium's sets the dry floor on fire, so the water is the only place to stand, and then its arms come down on you there. You need the rubber boots to reach it, and with them on live water charges you. Orient Heights' is a runaway train that uses the brakes against you. You ride on the back of it, get off the line on the deck, and stand still while the brakes throw a cable drum into the doors of the diesel it rides in. That's the only way to get at it. It has the crew key, so nobody gets to the Orange Line without beating it, and you need the boots to cross the yard. Wonderland's is the fairground itself, and you win by cutting its power.
 
 **Wonderland's boss is Last Stop,** after what they say on the train there. The way to it is through a gate that takes the crew key, then the flooded tunnel of the old boat ride, which takes the boots. It hides behind mirrors in the middle of the fairground, and shots bounce off while a ride's feeding it. Bulbs along the cable show which ride. Stand on that ride's switch for a second and a half or so, and the ride stops. That counts from the moment it's up, between its stages and while Emergency stop has everything else frozen. One ride feeds it at first, then two, then three. Each starts up again after about eight seconds, and the mirrors only open when all of them are off at the same time. Then she has four seconds to hit it. While it's running, each ride fights in its own way and marks the floor first: the swing boats sweep across, the coaster comes along its track, and growth drops off the big wheel. No ride ever breaks or falls. Somebody who only walks can keep clear of nearly all of it, so what makes it hard is standing on a switch with something coming, and getting round all three in time. Beaten, it lets her up into the wheel's top car, where the hook and line is, and she swings down from car to car to the midway. Once she has the hook, that way's open for good and the foot of the wheel is chained shut. It takes about a minute and a half. A practiced bot that doesn't move off a switch until it has to wins three times in four with either weapon, against half and two thirds at Aquarium's boss. A middling one wins one in seven with the rivet gun and one in four with the coil, against one in ten there.
 
 **The big creature that has State on the first night comes back later as a boss.** It's in the dead train at the Orange Line's platform at State, and its name is Moving Shortly. That one tests when you can stand: it can only be hit while it's leaning out of a door, which is when the marks are landing. She comes in with no powers and picks one after each stage. Any she got from holding the platform are hers again when she comes out, whether she's won, lost or only had a look.
-
-*Suggested for later lines:* the Green Line has four branches, so its boss has four heads.
 
 | Content | Now | Blue Line version |
 | --- | --- | --- |

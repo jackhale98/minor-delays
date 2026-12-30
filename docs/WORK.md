@@ -66,9 +66,9 @@ Tidying that makes the next section quicker comes between sections, when few bra
 
 | Branch | What it is | Left to do |
 | --- | --- | --- |
-| `claude/work-engine` | The diesel engine Schedule Adjustment rides in, in the yard and on the deck | Being finished |
-| Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly's fixes are being checked. Wellington's being built |
-| Orange to Forest Hills, one branch each | Back Bay, Mass Ave, then outward. The pry bar and Forest Hills' own fight come last | Downtown Crossing, Chinatown and Tufts are in. Back Bay's being built |
+| `claude/push-wheel` | At Schedule Adjustment you push the drum into it, and it shoves the drum back at you | Being built. The owner tries it before it goes in |
+| Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly's in. Wellington's drawn and playable, and its difficulty is being worked out |
+| Orange to Forest Hills, one branch each | Back Bay, Mass Ave, then outward. The pry bar and Forest Hills' boss, Fall Schedule, come last. Pictures before the fight | Downtown Crossing, Chinatown and Tufts are in. Back Bay's being built |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix
@@ -89,4 +89,5 @@ Nothing waits on these. Whoever's building makes the call that's marked, and the
 
 - Is Last Stop a good name for Wonderland's boss? *Until they say:* yes.
 - Should packed cars bring growth in at both ends, so the crew key is worth wanting? *Until they say:* yes, on the Blue Line's far half.
+- Are the bosses marked *Suggested* in the plan's table right? *Until they say:* yes, and each one gets an outline before it's drawn.
 - The name needs a trademark check before launch.

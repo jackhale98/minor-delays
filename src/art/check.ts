@@ -159,7 +159,7 @@ const POSES = ['move', 'poised', 'hurt', 'dying1', 'dying2', 'dying3'], ALSO: { 
 /** What a boss that's inside a train is drawn with. src/drawing/aboard.ts puts them together. */
 const INSIDE = ['door-dead', 'window-face', 'window-eyes', 'window-coil-a', 'window-coil-b', 'window-coil-c', 'hand-wide', 'lean', 'lean-eyes', 'whole-of-it', 'whole-eyes'];
 /** The same for one at the front of a train she's on the back of, and what goes by outside. src/drawing/runaway.ts puts them together. */
-const RIDES = ['body', 'pane-one', 'pane-two', 'plate-top', 'plate-low', 'brake-lamp', 'brake-lamp-on', 'post-lamp', 'post-lamp-on', 'reach-one', 'reach-two', 'signal-up', 'signal-down', 'ballast', 'parked-one', 'parked-two', 'yard-ramp'];
+const RIDES = ['engine', 'engine-lamp', 'hitch', 'body', 'door-left', 'door-right', 'door-open', 'glass', 'brake-lamp', 'brake-lamp-on', 'post-lamp', 'post-lamp-on', 'reach-one', 'reach-two', 'signal-up', 'signal-down', 'ballast', 'parked-one', 'parked-two', 'yard-ramp'];
 /** Everything wrong with how growth is drawn, and with what each line has it wear. `places` are the stretches of each line. */
 export function checkGrowth(art: Art, content: FightContent, places: Record<string, Place[]>): string[] {
 	const problems = new Set<string>(), say = (text: string) => void problems.add(text), kinds = Object.entries(content.enemies).filter(([id, e]) => !e.hidden && art.enemies[id] && !isBoss(content, id));
@@ -178,7 +178,7 @@ export function checkGrowth(art: Art, content: FightContent, places: Record<stri
 			const its = art.places[theme!] ?? {}, drum = art.things[does.rides.drum], [many = 0] = (drum?.notes.turns ?? []).map(Number);
 			for (const piece of RIDES) if (!its[piece]) say(`art/places/${theme} [${piece}]: it's part of the boss at ${id}, and there's no drawing of it.`);
 			if (its.body && (its.body.notes.root?.length !== 2 || its.body.notes.eyes?.length !== 4)) say(`art/places/${theme} [body]: it needs a "root" note, the column and row of its middle, and an "eyes" note with two of those.`);
-			if (its['plate-top'] && its['plate-top'].notes.slot?.length !== 2) say(`art/places/${theme} [plate-top]: it needs a "slot" note, the column and row it looks out at.`);
+			if (its.glass && its.glass.notes.eyes?.length !== 4) say(`art/places/${theme} [glass]: it needs an "eyes" note, the column and row each of them looks out at.`);
 			for (let i = 1; i <= many; i++) if (!drum!.frames[`turn${i}`]) say(`art/things/${does.rides.drum}: its "turns" note says ${many}, and there's no [turn${i}].`);
 			if (!many) say(`art/things/${does.rides.drum}: it rolls, so it needs a "turns" note, how many drawings there are to once round and how far it goes for each.`);
 			continue;

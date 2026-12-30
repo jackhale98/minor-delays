@@ -1,0 +1,43 @@
+import { expect, test } from 'vitest';
+import { body } from '../src/rules/boss.ts';
+import { fightContent } from '../src/content/index.ts';
+import type { Shot } from '../src/rules/state.ts';
+import { ways } from './bosses.ts';
+import { f, STILL } from './rules.ts';
+
+// Bosses are drawn a good way behind where they stand. Rivets used to stop in the air around them.
+
+test.each(ways)('%s: what she fires gets as far as its skin, and all of it lands', (_, there) => {
+	const s = there(), boss = () => f(s).boss!, { size, skin } = fightContent.enemies[boss().kind]!;
+	expect(skin).toBeLessThan(size);
+	f(s).nextWave = 1e6;
+	const hold = (dx: number, dy: number) => { s.run.health = s.run.full; for (const e of f(s).growth) if (e.nest) Object.assign(e, { health: 0.01, rust: 1, rusting: 1 }); Object.assign(f(s).player, { x: Math.max(20, Math.min(f(s).width - 20, boss().x + dx)), y: Math.min(f(s).bottom, boss().y + dy) }); };
+	for (let i = 0; i < 1500 && !(body(f(s)) && !(boss().wakes! > 0)); i++) { hold(boss().riding ? -120 : 40, 60); s.step(STILL); }
+	let fired = 0;
+	for (const [dx, dy] of boss().riding ? [[-90, -20], [-130, 0], [-170, 40]] as const : [[60, 60], [-50, 70], [0, 60]] as const) for (let i = 0; i < 240; i++) {
+		hold(dx, dy);
+		boss().marks = [];
+		if (boss().riding) boss().riding!.open = 3;
+		const e = body(f(s))!, was: Shot[] = [...f(s).shots];
+		s.step(STILL);
+		for (const o of was) if (!f(s).shots.includes(o) && Math.hypot(o.x - e.x, o.y - e.y) < size + 3) { fired++; expect(Math.hypot(o.x - e.x, o.y - e.y), `${dx}, ${dy}`).toBeLessThan(Math.max(skin!, 8)); }
+		else if (!f(s).shots.includes(o)) expect(o.left, 'it ran out, and never got near').toBeLessThanOrEqual(0);
+	}
+	expect(fired).toBeGreaterThan(20);
+});
+
+test.each(ways)('%s: it stays where it is, whatever\'s rolled into it', (_, there) => {
+	const s = there(), boss = () => f(s).boss!;
+	f(s).nextWave = 1e6;
+	const at = new Set<string>();
+	for (let i = 0; i < 60 * 45; i++) {
+		s.run.health = s.run.full;
+		for (const e of f(s).growth) if (e.nest) Object.assign(e, { health: 0.01, rust: 1, rusting: 1 });
+		if (!boss().riding && boss().wakes === null) Object.assign(f(s).player, { x: boss().x + 40, y: boss().y + 60 });
+		s.step(STILL);
+		const e = body(f(s));
+		if (e && !boss().within) at.add(`${e.x},${e.y}`);
+	}
+	// Where it comes up, and where the wall holds it to from then on.
+	expect(at.size).toBeLessThan(3);
+});

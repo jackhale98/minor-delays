@@ -4,6 +4,7 @@
 	"pays": { "powers": 1, "also": [{ "find": "zone-ticket", "worth": 8 }, { "find": "zone-ticket", "worth": 8 }] },
 	"health": 170,
 	"size": 26,
+	"skin": 5,
 	"drops": 0,
 	"rooted": true,
 	"harmless": true,

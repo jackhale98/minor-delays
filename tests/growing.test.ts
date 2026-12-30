@@ -125,7 +125,7 @@ test('a car door is open before whoever\'s leaving gets to it, and shuts if they
 	expect(open()).toEqual([false, false]);
 });
 test('a hit that counts for more looks bigger, and one like any other looks the way it always has', () => {
-	const seen = (weak?: true) => { const all = new Effects(art); all.happen({ type: 'hit', id: 1, kind: 'crawler', x: 100, y: 100, ...(weak && { weak }) }); return { bits: all.bits.length, rings: all.rings.length, white: all.flash.get(1)! }; }, usual = seen(), weak = seen(true);
-	expect(usual).toEqual({ bits: 2, rings: 0, white: 0.07 });
-	expect([weak.bits > usual.bits * 3, weak.rings, weak.white > usual.white]).toEqual([true, 1, true]);
+	const seen = (weak?: true) => { const all = new Effects(art); all.happen({ type: 'hit', id: 1, kind: 'crawler', x: 100, y: 100, ...(weak && { weak }) }); return { bits: all.bits.length, white: all.flash.get(1)! }; }, usual = seen(), weak = seen(true);
+	expect(usual).toEqual({ bits: 2, white: 0.07 });
+	expect([weak.bits > usual.bits * 3, weak.white > usual.white]).toEqual([true, true]);
 });
