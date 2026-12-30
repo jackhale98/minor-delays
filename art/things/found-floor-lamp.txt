@@ -4,7 +4,8 @@
 
 foot 2
 hides 8
-light 14 6
+light 40 40 y
+bright 1
 
 [whole]
 ..........kkkkkkkk............................
