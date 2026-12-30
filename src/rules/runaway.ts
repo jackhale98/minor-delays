@@ -6,7 +6,7 @@ import { between, pick } from './random.ts';
 import type { Boss, Fight, Growth, Mark, Sim } from './state.ts';
 import { place, WALL } from './surroundings.ts';
 
-// A boss at the front of a train that she's riding on the back of. It's shut in behind steel, and nothing she has gets through that. What does is
+// A boss at the front of a train that she's riding on the back of. It's shut in the cab, and nothing she has gets through the doors of that. What does is
 // whatever the brakes throw into it: the drum that rolls up and down the deck, or growth that wasn't holding on. The room goes along with the train,
 // so its front is the right end. boss.ts does the rest. Nobody else is aboard, it never leaves its yard and it never hits anything.
 
