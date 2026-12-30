@@ -11,6 +11,9 @@ import { type Line, lineOf } from './sing.ts';
 // When it's going somewhere slower, the band gets there together. The tune has a short piece for it, like [to home] or [down to home]. It slows
 // down as it goes and ends on a strong beat of the old tune, and the new one starts there. A fight doesn't wait for any of that.
 //
+// Coming from somewhere quieter, nobody jumps in. A place starts with as many as were playing already, and the rest join one at a time, in the order the
+// tune says. So the platform's tune comes up out of whatever she was walking through.
+//
 // A boss with a tune of its own has a piece for each thing it does: [asleep], [wakes], [stage 1] and so on, and [won]. It changes on the next beat after
 // the boss does, unless the piece says to wait for the end of a few bars. One piece can last for several stages and build up as it goes: a phrase at a
 // time, with somebody new in each, and nobody ever leaving.
@@ -50,6 +53,8 @@ const FAR = 150, NEAR = 25;
 const CLEAR = 8;
 /** How many beats a phrase takes to get back to its own speed, when the one before had to stretch to meet a station. */
 const SETTLES = 3;
+/** Where the players come in one at a time. The fewest it starts with, how many beats back it looks to see who's playing, and how many bars there are to each one, usually and when there's no time. */
+const JOINS: Where[] = ['home', 'platform', 'lit', 'nests'], FEWEST = 2, LATELY = 8, SLOWLY = 2, QUICKLY = 1, HASTY = ['nests', 'coming', 'open'];
 /** How long held notes take to stop, in seconds: when there's no time to do it well, on the way out of a tune, and under the start of the next. */
 const AT_ONCE = 0.1, LEAVING = 0.16, UNDER = 0.4;
 /** Coming in halfway through a held note, a player picks it up if this many steps of it are left. */
@@ -77,6 +82,12 @@ export class Conductor {
 	#began = 0; #lands: number | undefined; #late: 0 | 1 | 2 = 1;
 	#in = new Set<string>();
 	#line = 0;
+	/** Who's been let in so far, or null once they all are. Where the lights are on there may be more to come, once she's up on the platform. */
+	#met: Set<string> | null = null;
+	/** How many can start. A ride's as fast as anything, so from there it's everyone. */
+	#few = 0;
+	/** Which beat each player was last heard on, and how many there have been. */
+	readonly #heard = new Map<string, number>(); #count = 0;
 	/** The piece between two places while it's playing: where from, how many beats are left, how long a beat is where it's going, and when it began and ends. */
 	#way: { piece: string; was: Where; left: number; pace: number; began: number; till: number } | null = null;
 	/** How long the last beat was, and how many more it takes to settle into a new speed. */
@@ -138,6 +149,8 @@ export class Conductor {
 		this.#eases = 0;
 		this.#enter(scene, at);
 		this.#lands = scene.lands;
+		this.#few = was === 'ride' ? Infinity : Math.max(FEWEST, [...this.#heard.values()].filter((b) => this.#count - b < LATELY).length);
+		this.#met = this.tune.notes.joins && JOINS.includes(scene.where) && was !== 'down' && (was || scene.where === 'lit') ? new Set() : null;
 		// Three notes went down with you. The fourth is waiting at home.
 		if (was === 'down' && scene.where === 'home' && this.tune.pieces.back) this.#piece = 'back';
 	}
@@ -172,6 +185,7 @@ export class Conductor {
 		const notes = [...this.#rows(old, from, at, step, (s) => this.#tones(old, s), (part) => keeps.includes(part) && this.#in.has(part) && this.#turn(old, part)), ...its, ...this.#trains(piece, start, at, step, tones, scene)];
 		way.left--;
 		this.#move(beat);
+		this.#hears(notes);
 		return { notes, until: at + lasts, ...this.#says(way.piece, piece, Math.floor(start / (beat * bar))) };
 	}
 	/** How long the next beat is, on the way to beats of `to`. `there` means it doesn't have to work up to it. */
@@ -234,8 +248,8 @@ export class Conductor {
 		else if (climb && changed) this.#climb = Math.max(this.#climb, climb.from - by / 2);
 		this.#climbs = climb ? name : '';
 		// What's coming at the end of this phrase, if anything is.
-		const rise = pieces[name + RISE], turns = !boss!.dead && this.#first({ where: 'boss', boss } as Scene) !== this.#stage, left = turns && after ? after - this.#step % after : long - this.#step % long;
-		this.#rises = rise && climb && !this.#rests && (turns ? !!after : this.#climb < climb.to) && left <= rise.steps ? rise.steps - left : -1;
+		const rise = pieces[name + RISE], every = Number(rise?.notes.every?.[0] ?? 1), turns = !boss!.dead && this.#first({ where: 'boss', boss } as Scene) !== this.#stage, left = turns && after ? after - this.#step % after : long - this.#step % long;
+		this.#rises = rise && climb && !this.#rests && (turns ? !!after : this.#climb < climb.to && (this.#climb < climb.from || (Math.floor(this.#step / long) + 1) % every === 0)) && left <= rise.steps ? rise.steps - left : -1;
 	}
 
 	/** Waiting for a train. Beats are counted back from when the doors open, so the last one ends right there. */
@@ -253,13 +267,16 @@ export class Conductor {
 			return this.#long('open');
 		}
 		const run = this.#beats('coming'), round = this.#beats(loop), short = this.#long('coming'), long = this.#long(loop);
+		// If it was going round already with no train to wait for, it goes on from there. If it has to skip ahead, it's from the end of one bar to another.
+		const { bar, beat } = this.tune, along = this.#piece === loop && !this.#left ? this.#step / beat + 1 : 0;
+		if (along % bar && left > run * short + bar * long) { this.#move(beat); return this.#ease(long); }
 		const takes = (beats: number) => Math.min(beats, run) * short + Math.max(0, beats - run) * long;
 		if (!this.#left || Math.abs(left / takes(this.#left) - 1) > MOST) {
 			// Start as neatly as the train allows: at the top of a round, or a phrase, or a bar, or failing that on any beat.
-			const { bar } = this.tune, guess = left <= run * short ? left / short : run + (left - run * short) / long;
+			const guess = left <= run * short ? left / short : run + (left - run * short) / long;
 			this.#left = Math.max(1, Math.round(guess));
 			for (const unit of [round, bar * 4, bar * 2, bar]) {
-				const beats = guess >= run ? run + Math.round((guess - run) / unit) * unit : Math.round(guess / unit) * unit;
+				const on = (unit - along % unit) % unit, beats = guess >= run ? run + on + Math.round((guess - run - on) / unit) * unit : Math.round(guess / unit) * unit;
 				if (beats > 0 && Math.abs(left / takes(beats) - 1) <= GIVE) { this.#left = beats; break; }
 			}
 		}
@@ -267,7 +284,7 @@ export class Conductor {
 		if (piece !== before) { this.#start(piece, scene); this.#in.clear(); }
 		const place = coming ? run - this.#left : (round - (this.#left - run) % round) % round;
 		if (!coming && place === 0 && this.#step > 0) this.#round++;
-		this.#step = place * this.tune.beat;
+		this.#step = place * beat;
 		const lasts = left / takes(this.#left) * (coming ? short : long);
 		this.#left--;
 		return this.#left > this.#eases + 1 ? this.#ease(lasts) : lasts;
@@ -329,13 +346,25 @@ export class Conductor {
 
 	/** Whether a part is playing. Parts join on the next beat, and leave at the end of a phrase. */
 	#plays(piece: Piece, part: string, level: number): boolean {
-		if (!this.#turn(piece, part) || (this.#rests && piece.notes.waits && !piece.notes.waits.includes(part))) return false;
+		if (!this.#turn(piece, part) || (this.#met && !this.#met.has(part) && this.tune.notes.joins!.includes(part)) || (this.#rests && piece.notes.waits && !piece.notes.waits.includes(part))) return false;
 		const from = piece.from[part] ?? 0, until = piece.until[part] ?? Infinity, phrase = this.#step % (this.tune.beat * this.tune.bar * 2) === 0, key = `${part}`;
 		if (level >= from && level <= until) this.#in.add(key);
 		else if (phrase || !this.#in.has(key)) { if (level < from - EASE || level > until + EASE || !this.#in.has(key)) this.#in.delete(key); }
 		return this.#in.has(key);
 	}
 
+	#hears(notes: Note[]): void { this.#count++; for (const n of notes) if (n.part !== 'trains') this.#heard.set(n.part, this.#count); }
+	/** Lets in whoever's next, if it's time. One who has left again has to wait like anyone else. */
+	#joins(piece: Piece, level: number): void {
+		const met = this.#met, { bar, beat, notes } = this.tune;
+		if (!met) return;
+		const fits = (p: string) => level >= (piece.from[p] ?? 0) && level <= (piece.until[p] ?? Infinity);
+		for (const p of met) if (piece.rows[p] && !fits(p) && !this.#in.has(p)) met.delete(p);
+		const next = notes.joins!.map(String).filter((p) => !met.has(p) && piece.rows[p] && this.#turn(piece, p) && fits(p));
+		const every = HASTY.includes(this.#piece) ? QUICKLY : SLOWLY;
+		for (const p of next.slice(0, !met.size ? this.#few : this.#step % (every * bar * beat) ? 0 : 1)) met.add(p);
+		if (!next.length && this.#where !== 'lit') this.#met = null;
+	}
 	/** Whether this is a time round that a part plays in. */
 	#turn(piece: Piece, part: string): boolean { const turn = piece.rounds[part]; return (!piece.extra.includes(part) || this.#plus) && (!turn || turn.on.includes(this.#round % turn.of + 1)); }
 	#tones(piece: Piece, step: number): Pitch[] { return this.tune.chords[piece.chords[step] ?? ''] ?? []; }
@@ -375,13 +404,15 @@ export class Conductor {
 
 	#emit(scene: Scene, at: number, lasts: number, joins: boolean): Beat {
 		const { beat, bar } = this.tune, name = this.#piece, piece = this.#p(name), step = lasts / beat, start = this.#step, tones = (s: number) => this.#tones(piece, s);
-		const climbs = this.#climbs === name, level = climbs ? this.#climb : (name === 'wait' || name === 'lit') && scene.lands !== undefined ? Math.min(100, Math.max(0, (FAR - (scene.lands - at)) / (FAR - NEAR) * 100)) : scene.level;
+		const climbs = this.#climbs === name, level = climbs ? this.#climb : name === 'wait' && scene.lands !== undefined ? Math.min(100, Math.max(0, (FAR - (scene.lands - at)) / (FAR - NEAR) * 100)) : scene.level;
 		const least = Number(piece.notes.grows?.[0] ?? 100) / 100, grown = climbs ? least + (1 - least) * level / 100 : 1;
+		this.#joins(piece, level);
 		const notes = [...this.#rows(piece, start, at, step, tones, (part) => this.#plays(piece, part, level), joins, grown), ...this.#over(name + RISE, this.#rises, at, step, tones, grown), ...this.#over(name + HIT, this.#hit, at, step, tones, grown), ...this.#trains(piece, start, at, step, tones, scene)];
+		this.#hears(notes);
 		const out: Beat = { notes, until: at + lasts, ...this.#says(name, piece, Math.floor(start / (beat * bar)), climbs ? level / 100 : 0) };
 		this.#rises = -1;
 		if (this.#hit >= 0 && (this.#hit += beat) >= (this.tune.pieces[name + HIT]?.steps ?? 0)) this.#hit = -1;
-		if (!this.#counted) { this.#step += beat; if (this.#step >= piece.steps) { this.#step = 0; this.#round++; if (this.#where !== 'ride') this.#late = scene.late; if (this.#where === 'down') this.#piece = this.tune.pieces.hum ? 'hum' : 'silence'; if (name === 'back') { this.#piece = 'home'; this.#round = 0; } if (piece.notes.whole) this.#piece = 'silence'; if (name.endsWith(STARTS)) { const next = name.slice(0, -STARTS.length); this.#piece = scene.boss?.waits && this.tune.pieces[next + WAITS] ? next + WAITS : next; this.#round = 0; } } }
+		if (!this.#counted) { this.#step += beat; if (this.#step >= piece.steps) { this.#step = 0; this.#round++; if (this.#where !== 'ride') this.#late = scene.late; if (this.#where === 'down') this.#piece = this.tune.pieces.hum ? 'hum' : 'silence'; if (name === 'back') { this.#piece = 'home'; this.#round = 0; } if (piece.notes.whole) { this.#piece = 'silence'; this.#heard.clear(); } if (name.endsWith(STARTS)) { const next = name.slice(0, -STARTS.length); this.#piece = scene.boss?.waits && this.tune.pieces[next + WAITS] ? next + WAITS : next; this.#round = 0; } } }
 		return out;
 	}
 	/** A beat of what's on top of a piece, if there's anything now. */

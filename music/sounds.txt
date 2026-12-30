@@ -226,16 +226,6 @@ front 0
 crisp 0.6
 half
 
-[monk]              # one man, a long way off
-is voices
-singers 1
-throat 1
-vibrato 8
-pressed 0.6
-seed 5
-crisp 1.4
-half
-
 [slam]              # every door on the train at once
 is hit
 drops 96 41 0.3

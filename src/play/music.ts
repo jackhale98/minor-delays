@@ -3,7 +3,7 @@ import { beaten } from '../rules/beyond.ts';
 import { body, bossOf } from '../rules/boss.ts';
 import type { FightContent } from '../rules/content.ts';
 import { atPlatform, safe } from '../rules/fight.ts';
-import type { Run } from '../rules/state.ts';
+import type { Fight, Outcome, Run } from '../rules/state.ts';
 import { trackOf } from '../rules/track.ts';
 import type { Band } from './band.ts';
 import type { Dot } from './railway.ts';
@@ -34,6 +34,8 @@ const NEAR = 18, TOO_NEAR = 8;
 const CALM = 22, EACH = 16;
 /** How much each lit station adds as she rides by it. */
 const PAST = 20;
+/** How a fight ends with the lights coming on. */
+const WON: (Outcome | null)[] = ['lit', 'steady', 'cleared'];
 /** How fast it empties again, a second. Otherwise it would come and go with every kill. */
 const EMPTIES = 7;
 
@@ -49,16 +51,15 @@ export function moment({ run, content, content: { shifts }, next, stops, doors, 
 		const { kind, stage, wakes, id } = f.boss;
 		return { where: 'boss', level: fight, late: 1, boss: { kind, stage: id === null ? 0 : stage + 1, dead: id !== null && !body(f), waits: run.phase === 'choose' }, ...(id === null && wakes !== null && { left: wakes }) };
 	}
-	// It's as quiet where one was as on a platform with its lights on.
-	if (content.rooms[f.room]?.lair && beaten(content, run) && tuneOf(content, bossOf(content, run.beyond!.place))) return { where: 'lit', level: 0, ...wait };
 	// Once it's there it goes on as it was, for as long as she takes to choose.
 	if (f.calm) return { where: 'sit', level: PAST * Math.floor((1 - Math.max(0, f.left) / f.length) * run.going.length + 0.01), late, ...(f.over ? {} : { left: f.left, every: f.length / run.going.length, stops }) };
 	if (f.kind === 'car' || f.kind === 'bus') return { where: 'ride', level: fight, late, left: f.left, homeward: run.homes.includes((run.phase === 'fight' ? next : run.at.station) ?? '') };
 	if (f.kind === 'tunnel') return { where: 'tunnel', level: all ? 100 * awake / all : 0, late };
 	if (f.kind === 'passage') return { where: 'home', level: lit(run), late: 1 };
-	if (!atPlatform(f)) return { where: 'nests', level: fight, late };
+	// Once she's done with a place it's calm all the way out of it: the platform's own tune, with hardly anyone playing. The rest are waiting for her upstairs.
+	if (!atPlatform(f)) return !awake && (WON.includes(f.over) || safe(f) || beaten(content, run)) ? { where: 'lit', level: 0, ...wait } : { where: 'nests', level: fight, late };
 	if (!safe(f)) return { where: 'platform', level: fight, ...wait };
-	if (f.kind !== 'home') return { where: 'lit', level: 0, ...wait };
+	if (f.kind !== 'home') return { where: 'lit', level: 100, ...wait };
 	const coming = doors !== null && doors <= NEAR && (was === 'platform' || (doors > TOO_NEAR && f.time > NEAR - TOO_NEAR));
 	return coming ? { where: 'platform', level: 0, ...wait } : { where: 'home', level: lit(run), late: 1 };
 }
@@ -70,6 +71,8 @@ export function ahead({ run, content, ended }: Pick<Going, 'run' | 'content' | '
 	if (ended || !run.fight) return undefined;
 	return tuneOf(content, run.fight.boss?.kind ?? (run.beyond && !beaten(content, run) ? bossOf(content, run.beyond.place) : through(content, run)));
 }
+/** Whether a fight that's over dies down first, in case it isn't. There's no need where the lights have come on, or once she's out of there. */
+const diesDown = (f: Fight): boolean => !atPlatform(f) && !WON.includes(f.over);
 /** How much of the line is lit, past home. */
 const lit = (run: Run): number => { const { stations } = trackOf(run); return 100 * stations.filter((id) => id !== run.home && run.lit.includes(id)).length / Math.max(1, stations.length - 1); };
 
@@ -99,9 +102,10 @@ export class Soundtrack {
 	/** The game goes on whatever happens to the music. Something that's gone wrong once would only go wrong again, so that's the end of it. */
 	#try(what: (band: Band) => void): void { try { if (this.#band) what(this.#band); } catch { this.#band = null; } }
 	#play(band: Band, now: number, g: Going | null, trains: () => Dot[], stations: number): void {
-		const { speaker } = this, passed = Math.min(1, (now - this.#before) / 1000), m = g && moment(g, this.#where);
+		const { speaker } = this, passed = Math.min(1, (now - this.#before) / 1000), next = g && moment(g, this.#where);
 		this.#before = now;
-		if (!m) return;
+		if (!next) return;
+		const m = next.where === 'lit' && this.#where === 'nests' && this.#level > CALM && diesDown(g.run.fight!) ? { ...next, where: 'nests' as const } : next;
 		this.#level = m.where === this.#where ? Math.max(m.level, this.#level - EMPTIES * passed) : m.level;
 		this.#where = m.where;
 		const { left, ...rest } = m;

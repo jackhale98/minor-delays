@@ -294,6 +294,40 @@ describe.each(TUNES)('%s, from one place to another', (tune) => {
 		const beats = listen(tune, 20, (at) => scene({ where: at < 10 ? 'ride' : at < 10.5 ? 'home' : 'nests' })), heard = beats.findIndex((b) => b.at >= 10.5);
 		expect([beats[heard - 1]!.piece, beats[heard]!.piece]).toEqual(['to home', 'nests']);
 	});
+	/** Who's playing, a bar at a time from some beat on. */
+	const players = (beats: Beat[], from: number) => Array.from({ length: Math.floor((beats.length - from) / bar) }, (_, i) => new Set(beats.slice(from + i * bar, from + (i + 1) * bar).flatMap((b) => b.notes.map((n) => n.part)).filter((p) => p !== 'trains')));
+	/** The most who come in at once who weren't there before, in any bar from there on. */
+	const most = (beats: Beat[], from: number) => { const met = new Set(players(beats.slice(from - bar * 2, from), 0).flatMap((who) => [...who])); return Math.max(...players(beats, from).map((who) => { const more = [...who].filter((p) => !met.has(p)); for (const p of more) met.add(p); return more.length; })); };
+	const cleared = (up: number, then: Partial<Scene>) => { const beats = listen(tune, up + 45, (at) => scene(at < up ? { where: 'lit', level: 0 } : { level: 100, ...then })); return { beats, up: beats.findIndex((b) => b.at >= up) }; };
+	test('up out of somewhere she\'s cleared, the platform\'s tune comes in a player or two at a time and never stops or skips', () => {
+		for (const when of WHENS) for (const soon of [undefined, 5, 9, 26, 55, 140]) {
+			const { beats, up } = cleared(when, { where: 'lit', ...(soon && { lands: when + soon }) }), calm = new Set(beats.slice(0, up).flatMap((b) => b.notes.map((n) => n.part)));
+			expect([calm.size < 6, ['joint', 'air', 'rail', 'stab'].some((p) => calm.has(p)), most(beats, up) <= 2], `${when} ${soon}`).toEqual([true, false, true]);
+			if (soon && soon < 50) continue;
+			const bars = beats.filter((b) => b.piece === 'lit').map((b) => b.bar), long = bars.join('').match(/(.)\1*/g)!.slice(0, -1).map((x) => x.length);
+			expect(long.every((n) => n % bar === 0), `${when} ${soon} ${long}`).toBe(true);
+			if (!soon) expect([...new Set(beats.slice(up).flatMap((b) => b.notes.map((n) => n.part)))].sort()).toEqual(Object.keys(pieces.lit!.rows).sort());
+		}
+	});
+	test('she can go down and come up again, and they start over', () => {
+		const beats = listen(tune, 100, (at) => scene({ where: 'lit', level: at < 40 || at >= 60 ? 100 : 0 })), at = (t: number) => beats.findIndex((b) => b.at >= t);
+		expect(players(beats.slice(0, at(40)), at(36))[0]!.size).toBeGreaterThan(6);
+		expect(players(beats, at(52))[0]!.size).toBeLessThan(4);
+		expect(most(beats, at(60))).toBeLessThan(3);
+	});
+	test('it\'s the same from a tunnel, or home, and when growth wakes on the way out the fight builds up', () => {
+		for (const [from, to] of [['tunnel', 'lit'], ['home', 'platform'], ['lit', 'nests'], ['lit', 'home']] as [Scene['where'], Scene['where']][]) for (const when of WHENS) {
+			const beats = listen(tune, when + 30, (at) => scene(at < when ? { where: from, level: 0 } : { where: to, level: 54, ...(to === 'platform' && { lands: when + 17 }) })), change = beats.findIndex((b) => b.at >= when), start = beats.findIndex((b, i) => i >= change && !b.piece.includes('to ')), who = players(beats, start);
+			// Whoever starts a tune isn't who was in the last one, so it's how many there are that matters.
+			expect(who[0]!.size, `${from} ${to} ${when}`).toBeLessThan(6);
+			for (let i = 1; i < who.length; i++) expect([...who[i]!].filter((p) => !who.slice(0, i).some((w) => w.has(p))).length, `${from} ${to} ${when} bar ${i}`).toBeLessThan(3);
+			if (to === 'nests') expect(who.slice(0, 6).at(-1)!.size).toBeGreaterThan(who[0]!.size + 1);
+		}
+	});
+	test('straight off a train nobody waits', () => {
+		const beats = listen(tune, 30, (at) => scene(at < 12 ? { where: 'ride', level: 40, lands: 12 } : { where: 'lit', level: 100 })), start = beats.findIndex((b) => b.piece === 'lit');
+		expect(players(beats, start)[0]!.size).toBe(Object.keys(pieces.lit!.rows).length - 1);
+	});
 	test('the doors still open on a downbeat, however soon the train comes after the lights', () => {
 		for (let soon = 1; soon < 40; soon += 0.83) {
 			const { beats, change } = cross(tune, { where: 'nests' }, (at) => ({ where: 'lit', lands: at + soon }), 12, 45), doors = beats.find((b) => b.piece === 'open')!;
@@ -475,11 +509,11 @@ describe.each(Object.keys(bosses))('%s, for a boss', (id) => {
 		const said = checkBosses(main, { [id]: broken }, sounds).join('\n');
 		for (const text of ['it needs a piece called [won]', '[nests] is in the band\'s own tune', 'bass is somewhere else', 'the chord Am is another one']) expect(said).toContain(text);
 		const climbs = structuredClone(own), one = climbs.pieces['stage 1']!;
-		one.notes.phrase = [7, 5]; one.notes.waits = ['nobody']; one.from.stab = 99; one.climbs[2]!.from = 0;
+		one.notes.phrase = [7, 5]; one.notes.waits = ['nobody']; one.from.stab = 99; climbs.pieces['stage 1 rise']!.notes.every = [0.5]; one.climbs[2]!.from = 0;
 		climbs.pieces[`${last} starts`]!.notes.after = ['soon'];
 		climbs.pieces['won hit'] = one;
 		const wrong = checkBosses(main, { [id]: climbs }, sounds).join('\n');
-		for (const text of ['needs a phrase that goes evenly', 'has nobody playing', 'stab is from 99', 'has to climb from one stage to the next', 'that isn\'t a number', '[won hit] goes on top of [won]']) expect(wrong).toContain(text);
+		for (const text of ['needs a phrase that goes evenly', 'has nobody playing', 'stab is from 99', 'has to climb from one stage to the next', 'that isn\'t a number', '[stage 1 rise] is every 0.5 phrases', '[won hit] goes on top of [won]']) expect(wrong).toContain(text);
 	});
 	test('it changes nothing in the band\'s own tune', () => {
 		for (const [name, piece] of Object.entries(main.pieces)) expect(tune.pieces[name]).toBe(piece);
@@ -493,6 +527,19 @@ describe.each(Object.keys(bosses))('%s, for a boss', (id) => {
 			expect(quiet.every((b) => b.piece.startsWith('asleep'))).toBe(true);
 			expect(quiet.flatMap((b) => b.notes).length / quiet.at(-1)!.until).toBeLessThan(1.5);
 			for (const b of beats.filter((x) => x.piece === 'wakes')) expect(b.until - b.at).toBeLessThan(0.8);
+		}
+	});
+	test('nobody sings until it\'s up, however she gets to it, and then it\'s everybody', () => {
+		const voices = (b: Beat) => b.notes.filter((n) => n.line || sounds[n.sound]!.is === 'voices');
+		for (const [name, { rows, notes: { keeps = [] } }] of Object.entries(own.pieces)) if (/^asleep|^wakes|to boss$/.test(name)) for (const part of [...Object.keys(rows), ...keeps.map(String)]) {
+			expect([sounds[tune.band[part]!.sound]!.is, (rows[part] ?? []).some((x) => x.sings)], `${name} ${part}`).not.toEqual(['voices', expect.anything()]);
+			// It's the same with the platform's, once somebody's mended it.
+			expect(sounds[tune.band[part]!.sound]!.clear, `${name} ${part}`).toBeUndefined();
+		}
+		for (const [kind] of its) for (const from of ['nests', 'home', 'lit', 'platform', 'ride'] as const) for (const stirs of [8, 9.1, 19.7, 43]) for (const level of [22, 54]) {
+			const up = stirs + 2.6, beats = hear(up + 8, (t) => (t < 8 ? { where: from, level, lands: 30 } : t < stirs ? { ...asleep, level } : t < up ? { ...asleep, level, lands: up } : at(1)), kind), first = beats.findIndex((b) => voices(b).length);
+			expect([beats[first]!.at, beats[first]!.piece], `${kind} ${from} ${stirs}`).toEqual([expect.closeTo(up, 5), 'stage 1 starts']);
+			expect(new Set(voices(beats[first]!).map((n) => n.part)).size).toBeGreaterThan(1);
 		}
 	});
 	test('it doesn\'t wait for a beat to wake', () => {
@@ -526,8 +573,8 @@ describe.each(Object.keys(bosses))('%s, for a boss', (id) => {
 			}
 		}
 	});
-	test('when it changes stage there\'s a hit and one more of them at once, and everybody else waits for the end of eight bars', () => {
-		for (const t of [15, 27.3, 41.9]) {
+	test('when it changes stage there\'s a hit and one more of them at once, and everybody else waits for the end of a phrase', () => {
+		for (const t of [15, 27.3, 44.1]) {
 			const { from: joins, notes, climbs } = own.pieces['stage 1']!, half = climbs[2]!.from - Number(notes.phrase![1]) / 2, beats = hear(t + 25, (now) => at(now < t ? 1 : 2)), i = beats.findIndex((b) => b.at >= t), begins = beats.findIndex((b) => b.piece === 'stage 1'), phrase = Number(notes.phrase![0]) * bar, turn = begins + Math.ceil((i - begins) / phrase) * phrase, who = (some: Beat[]) => new Set(some.flatMap((b) => b.notes.map((n) => n.part)));
 			expect(beats[i]!.at - t).toBeLessThan(beat);
 			expect(beats[i]!.notes.map((n) => n.part)).toEqual(expect.arrayContaining(Object.keys(own.pieces['stage 1 hit']!.rows)));
@@ -573,6 +620,9 @@ describe.each(Object.keys(bosses))('%s, for a boss', (id) => {
 			const beats = hear(60, (t) => (t < 20 ? at(3) : t < 23 ? at(3, true) : { where: then })), won = beats.filter((b) => b.piece === 'won'), after = beats.filter((b) => b.at >= won.at(-1)!.until);
 			expect([won.length, won.at(-1)!.until - won[0]!.at]).toEqual([pieces.won!.bars * bar, expect.closeTo(long, 1)]);
 			expect(order(after)).toEqual([`to ${then}`, then]);
+			// After an ending they start again with hardly anyone.
+			const first = after.filter((b) => b.piece === then).slice(0, bar);
+			expect(new Set(first.flatMap((b) => b.notes.map((n) => n.part))).size).toBeLessThan(4);
 		}
 		expect(order(hear(60, (t) => (t < 20 ? at(3) : at(3, true)))).at(-1)).toBe('silence');
 		expect(order(hear(30, (t) => (t < 20 ? at(3) : t < 23 ? at(3, true) : { where: 'nests' })))).toEqual(['stage 3 starts', 'stage 3', 'won', 'nests']);
