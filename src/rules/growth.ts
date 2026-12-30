@@ -360,7 +360,8 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	const fast = Math.abs(e.vx) > 90;
 	if (!fast) e.thrown = false;
 	if (fast && crash(s, e)) slam(s, e);
-	const at = keepOut(s, e, girth(s, e), e.round?.over, Math.hypot(e.vx, e.vy) > THROWN), { x, y } = e;
+	// Nothing shifts a boss, or what she hits ends up somewhere it isn't.
+	const at = e.id === fight.boss?.id ? null : keepOut(s, e, girth(s, e), e.round?.over, Math.hypot(e.vx, e.vy) > THROWN), { x, y } = e;
 	e.x = clamp(e.x, WALL, fight.width - WALL);
 	e.y = clamp(e.y, fight.top + 3, fight.bottom);
 	if (!rooted && !led(s, e)) heldUp(s, e, walk, dt, to, was, at, x !== e.x || y !== e.y);
