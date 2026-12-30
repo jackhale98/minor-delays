@@ -132,7 +132,7 @@ const SHAPES = {
 const shifts = fields<FightContent['shifts']>({
 	far: fields<FightContent['shifts']['far']>({ health: amount, wave: amount, crowd: amount, breed: amount, tunnel: amount, change: amount }),
 	platform: fields<FightContent['shifts']['platform']>({ many: more, perMinute: amount }),
-	kinds: each(fields<ShiftKind>({ name: word, text: word, growth: more, toughness: more, speed: more, charging: more })),
+	kinds: each(fields<ShiftKind>({ name: word, text: word, growth: more, toughness: more, speed: more, charging: more, hears: more })),
 	loads: each(fields<LoadKind>({ name: word, growth: more, powers: more, finds: more, lit: oneOf('sit', 'once', 'each') })),
 	alerts: each(fields<AlertEffect>({ name: word, text: word, dark: maybe(amount), ride: maybe(more), shorts: maybe(flag) })),
 	fixing: fields<FightContent['shifts']['fixing']>({ find: word, many: more, nearest: more }),

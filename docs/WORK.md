@@ -50,12 +50,8 @@ Tidying that makes the next section quicker comes between sections, when few bra
 | Branch | What it is | Left to do |
 | --- | --- | --- |
 | `claude/revere-beach`, then `claude/maverick` | Two Blue fights | Revere Beach is about to go in. The owner has played it and it's good |
-| `claude/orient-heights` | The crew room, the yard boss and the crew key | Being played by touch |
-| `claude/orange-line-joined` | The Orange Line behind its gate, with the boss at the platform. The owner says the fight's good | Go through a whole trip, then it goes in shut |
+| `claude/orient-heights` | The crew room, the yard boss and the crew key | Being played by touch, then Airport's switch room |
 | `claude/orange-cars` | Eight cars only the Orange Line has. The first three are a train set, a cinema and a supermarket | Build them |
-| `claude/boss-music` | A quiet start, three stages, a win and a loss | Try it on a phone |
-| `claude/pack-and-home` | A pause screen with what she's carrying, and home standing out when a train gets there | Checks |
-| `claude/tunnels-open` | Tunnels open at all hours. The switchboard closes before your train pulls in | Tests, then review |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix
@@ -64,6 +60,7 @@ Do these between bigger ones. Take a line out when it's done.
 
 - The tool pick-up makes no sound when it wakes something, and a controller's Y picks up a tool but doesn't close its screen.
 - The front page's sign says "No trains right now" when there are shuttle buses.
+- With trains due both ways at once, the switchboard closes for yours in the middle of a round and never says how that round went. It still pays.
 - With two tabs open, an old tab can put its save over a newer one.
 - At 568 x 260, "Get in the water." can cover part of a puddle, and the cord button covers a sliver of the bus.
 - Alerts about a private event still get in.
