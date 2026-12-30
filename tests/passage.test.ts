@@ -90,6 +90,14 @@ for (const passage of passagesOf(fightContent, FIRST)) {
 				}
 			}
 		});
+		test('from behind an arch, along the edge of the platform, there\'s no way through it', () => {
+			for (const [on, arch] of [[home.line, here], [line, there]] as const) for (const off of [-8, 0, 8, 20]) {
+				const s = at(on, { opened, won }), { room, top } = f(s);
+				Object.assign(f(s).player, { x: Math.max(14, arch.x + off), y: top + 10 });
+				run(s, 1.5, { x: 0, y: -1 });
+				expect(f(s), `${room} ${off}`).toMatchObject({ room, player: { x: Math.max(14, arch.x + off), y: top + 4 } });
+			}
+		});
 		test('a stick held at a slant doesn\'t take her back out either, and she can keep it held all the way', () => {
 			const s = at(home.line, { opened, won });
 			into(s, here);
@@ -177,6 +185,11 @@ for (const passage of passagesOf(fightContent, FIRST)) {
 			// Straight up beside it never moves her along. Before it wakes, or with nothing in there, it does.
 			for (const off of [15, 20, 25]) expect(f(push(off, 0, 2)), `${off}`).toMatchObject({ room: before, player: { x: there.x + off } });
 			for (const x of [-0.7, 0.7]) expect(f(push(0, x, 2)).room, `${x}`).toBe(before);
+			// Nor is getting away along the train as far as the back of it.
+			const back = woken();
+			Object.assign(f(back).player, { x: there.x, y: f(back).top + 6, safe: 99 });
+			run(back, 2, { x: 0, y: -1 });
+			expect(f(back).room).toBe(before);
 			// In front of it, straight at it, half a second does it, and not a dash or anything shorter.
 			expect(f(push(0, 0, 0.4)).room).toBe(before);
 			expect(f(push(0, 0, 0.7)).room).toBe(passage);

@@ -84,13 +84,13 @@ export const inDoorway = (s: Sim): boolean => s.fight.kind === 'passage' && arch
 /** Each arch in the back wall she could walk through from here, and how far up the wall lets her go beside it. */
 export const archways = (s: Sim): Opening[] => arches(s).filter((a) => a.way === 'back').map(({ x, y }) => ({ x, y: s.fight.kind === 'passage' ? y + 4 : y + ARCH.near, up: true }));
 
-/** She walks through an arch if she's heading that way herself, as with a train's doors. */
+/** She walks through an arch if she's heading that way herself, as with a train's doors. One on a platform stands out from the edge, and behind it there's only its back. */
 export function walkThrough(s: Sim, input: Input, dt: number): void {
 	const { fight } = s, all = arches(s);
 	// Once it's dead there's its train to see off, and then the room's hers.
 	if (!all.length || fight.boss?.gone !== undefined) return;
 	const p = fight.player, x = p.dashing > 0 ? p.dx : input.x, y = p.dashing > 0 ? p.dy : input.y, up = y < 0 && Math.abs(y) >= Math.abs(x) * STRAIGHT[underway(fight) ? 'boss' : 'walks'];
-	const found = all.find((a) => (a.way === 'left' ? x < 0 && p.x < WALL + 6 : a.way === 'right' ? x > 0 && p.x > fight.width - WALL - 6 : up && Math.abs(p.x - a.x) < ARCH.half && p.y < a.y + (fight.kind === 'passage' ? 1 : ARCH.near)));
+	const found = all.find((a) => (a.way === 'left' ? x < 0 && p.x < WALL + 6 : a.way === 'right' ? x > 0 && p.x > fight.width - WALL - 6 : up && Math.abs(p.x - a.x) < ARCH.half && (fight.kind === 'passage' ? p.y < a.y + 1 : p.y > a.y && p.y < a.y + ARCH.near)));
 	if (leaves(fight, !!found, dt)) Object.assign(fight, { arch: { to: found!.to, by: found!.by }, held: found!.way, over: 'crossed', ending: 0 });
 }
 /** An arch can lead straight to another in the same wall, or out beside one in the wall she's walking along, so a stick that's still held would only take her back. Those ways do nothing until she's let go, or walked off. */

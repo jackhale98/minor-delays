@@ -135,15 +135,15 @@ function heals(s: Sim, h: Fight['hearts'][number]): void {
 
 /** How far up or down she has to be heading to go through a train's doors or a doorway, against how far along. Less than this and she's only following the edge. */
 const BOARDS = 0.5;
-/** Beside an opening in the wall: how far from its middle she still means it, how near the middle that takes her, how straight at the wall she has to push, up or down against along, and for how long, in seconds, so backing up against it in a fight isn't enough. */
-const BESIDE = { reach: 26, in: 6, steep: 1.5, after: 0.15 };
+/** Beside an opening in the wall: how far from its middle she still means it, how near the middle that takes her, how straight at the wall she has to push, up or down against along, and for how long, in seconds, so backing up against it in a fight isn't enough. Farther past the wall than `behind`, she's behind it. */
+const BESIDE = { reach: 26, in: 6, steep: 1.5, after: 0.15, behind: 8 };
 /** Which way along the wall there's an opening she's pushing right beside, or 0. If she's only walking past, there's none. Nor is there with a boss to keep clear of, when that wall's where she backs off to. */
 function aside(s: Sim): number {
 	const { fight } = s, p = fight.player;
 	if (underway(fight)) return 0;
 	for (const { x, y, up } of [...archways(s), ...gaps(s)]) {
 		const off = x - p.x, far = Math.abs(off), way = Math.sign(off);
-		if (far <= BESIDE.in || far >= BESIDE.reach || (up ? p.dy >= 0 || p.y > y + 1 : p.dy <= 0 || p.y < y - 1)) continue;
+		if (far <= BESIDE.in || far >= BESIDE.reach || Math.abs(p.y - y) > BESIDE.behind || (up ? p.dy >= 0 || p.y > y + 1 : p.dy <= 0 || p.y < y - 1)) continue;
 		// Between it and the end of the room there's nothing to be walking past to.
 		const corner = (way > 0 ? x - WALL : fight.width - WALL - x) < BESIDE.reach && p.dx * way < 0;
 		if (Math.abs(p.dy) >= Math.abs(p.dx) * (corner ? BOARDS : BESIDE.steep)) return way;
