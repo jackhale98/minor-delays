@@ -131,6 +131,9 @@
 	.special{width:4.8em;height:4.8em;right:6.2em;bottom:.3em}
 	/* The only one that's filled in, because it comes and goes. */
 	.use{width:6em;height:4.8em;right:6.2em;bottom:.3em;border-radius:2.4em;padding:0 .8em;text-align:center;background:var(--amber);color:var(--ink);animation:up .18s steps(3)}
+	/* Its word's dark, so it stays filled in. */
+	.clear .use{background:color-mix(in srgb,var(--amber) 85%,transparent)}
+	.clear .use span{text-shadow:none}
 	/* In the corner between the other two, clear of the back of the bus. */
 	.use.above{width:5.5em;height:4.4em;right:5.45em;bottom:8.8em}
 	@keyframes up{from{transform:scale(.4)}}
