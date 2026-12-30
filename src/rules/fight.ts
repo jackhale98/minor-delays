@@ -5,6 +5,7 @@ import { bring, live, spits, swell, wave } from './growth.ts';
 import { hooks, spill } from './habits.ts';
 import { apart, arc, clamp, frozen, gift, hit, hurt, say, STAYS } from './hits.ts';
 import { carsOf, wayRound } from './cars.ts';
+import { pressure } from './hose.ts';
 import { lurch } from './jolt.ts';
 import { turnKey } from './key.ts';
 import { land } from './fling.ts';
@@ -211,13 +212,13 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 	p.vy *= Math.exp(-7 * dt);
 	if (Math.abs(p.vx) + Math.abs(p.vy) > 3) go(p.vx, p.vy, false, Math.min(p.y, fight.top + 4), Math.max(p.y, fight.bottom - 1));
 	if (walking) {
-		const before = p.charge;
+		const before = pressure(p);
 		p.still = 0;
 		p.moved += dt;
 		p.volley = null;
 		if (!armed) return;
 		p.charge = Math.min(1, p.charge + dt / 1.15 * s.content.shifts.kinds[run.kind]!.charging * (1 + gift(s, 'charging')));
-		if (p.charge >= 1 && before < 1) say(s, { type: 'full', x: p.x, y: p.y });
+		if (pressure(p) >= 1 && before < 1) say(s, { type: 'full', x: p.x, y: p.y });
 		moving(s);
 	} else {
 		if (p.still === 0 && p.moved > 0.1 && !fight.over && armed) release(s);

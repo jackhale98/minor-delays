@@ -1,5 +1,6 @@
 import type { Beyond, FightContent, Gift } from './content.ts';
 import { aloft, gone, guarded } from './habits.ts';
+import { SOAKED } from './hose.ts';
 import { mirrored } from './powered.ts';
 import { shutIn } from './key.ts';
 import { doorways } from './parts/doors.ts';
@@ -61,7 +62,7 @@ export function wake(s: Sim, e: Growth): void {
 export const arc = (s: Sim, from: { x: number; y: number }, to: { x: number; y: number }) => say(s, { type: 'arc', x: from.x, y: from.y, toX: to.x, toY: to.y });
 
 /** How much harder than usual everything she does hits just now. */
-function harder(s: Sim): number {
+export function harder(s: Sim): number {
 	const { sore, still } = s.fight.player;
 	return 1 + (sore > 0 ? gift(s, 'anger') : 0) + (still > 0 ? gift(s, 'settle') * Math.min(SETTLES, still) : 0);
 }
@@ -73,6 +74,7 @@ export function hit(s: Sim, e: Growth, damage: number, how: Hit = {}): boolean {
 	wake(s, e);
 	// What a hit jumps on with has had it already.
 	if (!how.place && !how.second) damage *= harder(s);
+	if (e.soaked && (how.touch === 'shock' || how.current)) damage *= 1 + SOAKED;
 	e.health -= damage;
 	say(s, { type: 'hit', id: e.id, kind: e.kind, x: e.x, y: e.y });
 	if (!s.content.enemies[e.kind]!.rooted) { e.vx += how.pushX ?? 0; e.vy += how.pushY ?? 0; }

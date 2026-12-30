@@ -13,6 +13,8 @@ export const where = (i: number): Position => ({ line: line.id, station: station
 /** Makes everywhere this many minutes from home. */
 export const away = (s: Shift, minutes: number): void => { for (const id of Object.keys(s.run.out)) s.run.out[id] = minutes; };
 export const [RIVET, COIL] = ['rivet-gun', 'third-rail-coil'];
+/** All there are, with the one she starts with first. Whole fights take turns with them, so one more weapon isn't that many more fights. */
+export const WEAPONS = [RIVET!, ...Object.keys(fightContent.weapons).filter((id) => id !== RIVET && !fightContent.weapons[id]!.hidden)];
 export const STILL: Input = { x: 0, y: 0 };
 /** Nothing's running, so both ends of the platform are open. */
 export const OPEN = { down: true, up: true };

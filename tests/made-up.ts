@@ -46,7 +46,7 @@ export function madeUp({ forks = false } = {}): { world: World; art: Art } {
 	const was = lines.get(published.home.line)!, stretch = was.places[0]!, kept = Object.values(content.keeps).find((k) => k.thing)!.thing!, dug = Object.values(tools).find((t) => t.from)!.thing!;
 
 	// Something to fight with, to pick, to buy, to fight and to bring home.
-	const weapon = first(content.weapons), twist = first(content.twists), monster = first(enemies, (id) => !enemies[id]!.hidden && enemies[id]!.found.car && enemies[id]!.found.beyond && wears(art.enemies[id]!));
+	const weapon = first(content.weapons, (id) => !content.weapons[id]!.from), twist = first(content.twists), monster = first(enemies, (id) => !enemies[id]!.hidden && enemies[id]!.found.car && enemies[id]!.found.beyond && wears(art.enemies[id]!));
 	copy(content.weapons, weapon, { name: 'Made weapon', price: { cents: 500 } });
 	copy(art.weapons, weapon);
 	copy(content.powers, first(content.powers, (id) => !content.powers[id]!.needs), { name: 'Made power' });
@@ -78,12 +78,14 @@ export function madeUp({ forks = false } = {}): { world: World; art: Art } {
 		art.things[id] = { notes: { fills: [fills] }, frames: { whole: { notes: {}, rows: ['kKk.', 'KkkK', '.kKk'] } } };
 		barriers[id] = { needs: [needs], says: 'Not without something', fills: { thing: id, reach: 60 } };
 	}
-	// A place below a station on each line, out of rooms there are already, each with a boss of its own.
-	const there = Object.values(beyond).find((place) => place.boss)!, { theme } = there.recipe!;
+	// A place below a station on each line, out of rooms there are already, each with a boss and a weapon to find of its own.
+	const there = Object.values(beyond).find((place) => place.boss)!, { theme } = there.recipe!, found = first(content.weapons, (id) => content.weapons[id]!.from);
 	for (const [id, water] of [[BELOW, 'made-smoke'], [ACROSS, 'made-gap']] as const) {
 		const recipe = { ...there.recipe!, seed: id, water, locked: MADE }, boss = `boss-${id}`;
 		copy(enemies, there.boss!, { hidden: false, name: 'Made Up' }, boss);
 		copy(art.places[theme]!, there.boss!, {}, boss);
+		copy(content.weapons, found, { name: 'Found weapon', from: id }, `arms-${id}`);
+		for (const all of [art.weapons, art.things]) copy(all, found, {}, `arms-${id}`);
 		beyond[id] = { ...there, recipe, boss, ...lay(recipe, rooms) };
 	}
 

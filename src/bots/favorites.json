@@ -1,4 +1,5 @@
 {
 	"rivet-gun": ["corrode", "loose-bolts", "arc-weld", "hot-rail", "grudge", "live-wire", "standing-room", "free-transfer", "riptide", "undertow", "close-quarters", "deep-lungs", "loose-fuse", "quick-charge", "storm-surge", "galvanic-rot", "emergency-stop", "express", "spare-battery", "fare-evasion", "hard-braking", "rubber-boots"],
-	"third-rail-coil": ["rubber-boots", "deep-lungs", "arc-weld", "grudge", "corrode", "standing-room", "hard-braking", "galvanic-rot", "live-wire", "hot-rail", "loose-bolts", "free-transfer", "storm-surge", "emergency-stop", "riptide", "undertow", "close-quarters", "loose-fuse", "express", "spare-battery", "fare-evasion", "quick-charge"]
+	"third-rail-coil": ["rubber-boots", "deep-lungs", "arc-weld", "grudge", "corrode", "standing-room", "hard-braking", "galvanic-rot", "live-wire", "hot-rail", "loose-bolts", "free-transfer", "storm-surge", "emergency-stop", "riptide", "undertow", "close-quarters", "loose-fuse", "express", "spare-battery", "fare-evasion", "quick-charge"],
+	"fire-hose": ["loose-bolts", "corrode", "grudge", "galvanic-rot", "storm-surge", "live-wire", "arc-weld", "close-quarters", "undertow", "quick-charge", "standing-room", "deep-lungs", "spare-battery", "hot-rail", "free-transfer", "loose-fuse", "rubber-boots", "emergency-stop", "fare-evasion", "hard-braking", "express", "riptide"]
 }

@@ -20,14 +20,22 @@ export type WeaponPart =
 	/** Sets the trail off, harder the more you're charged. */
 	| { do: 'set-off'; damage: number; charged: number; reach: number }
 	/** Jumps from growth to growth, stunning each. */
-	| { do: 'chain'; damage: number; hits: number; first: number; next: number; stun: number };
+	| { do: 'chain'; damage: number; hits: number; first: number; next: number; stun: number }
+	/** Water, at the nearest growth and everything else in line with it. Moving builds the pressure, and a full charge of that lasts this many seconds. Nothing's used up while there's nothing to spray, and what's left when she moves off is still there when she stops. */
+	| { do: 'jet'; damage: number; range: number; lasts: number } & Water
+	/** All that comes out once the pressure's gone. */
+	| { do: 'dribble'; damage: number; range: number; every: number }
+	/** Water in every direction at once. */
+	| { do: 'burst'; damage: number; reach: number } & Water;
+/** What water does to growth it lands on: how fast it's pushed, how much it's hurt by whatever that sends it into, and how many seconds it's soaked for. Shocks hurt it more until it's dry. */
+export interface Water { force: number; slams: number; soaks: number }
 
 /** When each part can be used. `stop` is letting go of everything you stored by moving. */
 export const SLOTS = {
 	moving: ['trail'],
-	standing: ['shoot', 'zap'],
-	stop: ['volley', 'around', 'set-off', 'chain'],
-	special: ['around', 'chain']
+	standing: ['shoot', 'zap', 'dribble'],
+	stop: ['volley', 'around', 'set-off', 'chain', 'jet'],
+	special: ['around', 'chain', 'burst']
 } as const satisfies Record<string, WeaponPart['do'][]>;
 type PartIn<S extends keyof typeof SLOTS> = Extract<WeaponPart, { do: (typeof SLOTS)[S][number] }>;
 
@@ -38,8 +46,10 @@ export interface Weapon {
 	standing?: PartIn<'standing'>[];
 	stop: PartIn<'stop'>[];
 	special: { name: string; wait: number; parts: PartIn<'special'>[] };
-	/** What it costs at the workbench, in cents. Without this it's hers from the start. */
+	/** What it costs at the workbench, in cents. Without this or `from` it's hers from the start. */
 	price?: Price;
+	/** The id of the station it's at. It's nobody's to buy: she has to find it. */
+	from?: string;
 	/** It used to be free, so a save from before anything was sold already has it. */
 	wasFree?: boolean;
 	/** Retired. It's kept for old saves and reports, and never turns up again, but for on the bench of anyone who paid for it. */
@@ -87,7 +97,8 @@ export const GIFTS = {
 	dodge: 'dashing through an attack charges you up',
 	settle: 'how much harder you hit for each second you\'ve stood still',
 	spare: 'a cell readies your other two buttons',
-	transfer: 'how much harder the first release after your weapon\'s own button hits'
+	transfer: 'how much harder the first release after your weapon\'s own button hits',
+	pours: 'how much longer the pressure lasts'
 } as const;
 export type Gift = keyof typeof GIFTS;
 
@@ -294,8 +305,10 @@ export type Breaking =
 	| { do: 'splinter'; damage: number; reach: number }
 	/** Lets a live wire down, which swings across the floor. */
 	| { do: 'drop-wire'; lasts: number; swing: number; damage: number }
-	/** Leaves something on the floor, such as the water that was in it. */
-	| { do: 'spill'; leaves: string; size: number }
+	/** Leaves something on the floor, such as the water that was in it. With `shorts`, whatever kept it going is still plugged in, so that goes live once, this many seconds after. `fish` is how many are swimming round in it, and nothing hurts them. */
+	| { do: 'spill'; leaves: string; size: number; shorts?: number; fish?: number }
+	/** The same, from something in the wall. It ends up along the middle of the floor, in this `many` side by side, and knocks down all the growth on the way there: anything within `reach` to each side. */
+	| { do: 'gushes'; leaves: string; size: number; many: number; reach: number; damage: number; stun: number; shorts?: number; fish?: number }
 	/** There's a battery in it. Growth this near goes for that instead of her for as long as it `lasts`, and whatever gets there comes away with this much more health and this much faster. */
 	| { do: 'draws'; lasts: number; reach: number; health: number; speed: number }
 	/** There's growth in it. Without a kind, it's whatever's about. */
@@ -327,6 +340,12 @@ export interface Thing {
 	/** Breaks after taking this much. Without it, it can't be broken. */
 	health?: number;
 	hurtBy?: Touch[];
+	/** It's glass, so its health is how many hits it takes, however hard they are. Something thrown into it goes straight through. */
+	glass?: boolean;
+	/** What it sounds like when that's cracked it, and when it breaks, from content/sounds/. */
+	sounds?: { cracks?: string; breaks?: string };
+	/** Broken, it stays that way for as long as she's down there. What it left on the floor stays as well. */
+	stays?: boolean;
 	/** How much each braking takes off its health. */
 	loosens?: number;
 	/** Goes rolling off when the train brakes, and hits what's in its way. */
@@ -367,8 +386,8 @@ export type Spot = { x: number; y: number; size?: number; /** A wall: the floor 
 
 /** `home` is the platform you set off from with its lights on, and `stop` is any other platform with its lights on. Nothing grows in either, or in a `passage`, which goes from one of home's platforms to another. `beyond` is one of the rooms of a place off a station, such as under it. A `bus` is what runs in place of the trains, up on the street. */
 export type RoomKind = 'car' | 'platform' | 'tunnel' | 'station' | 'home' | 'passage' | 'stop' | 'beyond' | 'bus';
-/** Something to do, and where to stand to do it. `down` and `up` are the way to a place off this station and back, `bus` is the way up to the street while there's a bus there, `open` is any door that isn't yet, `lock` is something the key would lock, `throw` is a switch she can send the power the other way with, `board` and `alight` are on and off a train that's going round, and `unbar` is the door with what she hasn't seen to behind it. `reach` is how near is near enough. */
-export interface Use { does: 'map' | 'weapons' | 'machine' | 'lights' | 'camp' | 'read' | 'books' | 'take' | 'tool' | 'down' | 'up' | 'open' | 'build' | 'fix' | 'bus' | 'lock' | 'unbar' | 'throw' | 'board' | 'alight'; x: number; y: number; reach: number; /** For `bus`, what shows the way, from things/, and where it stands. It's only there while the bus is. With no box, it's past the end of the room. */ way?: { thing: string; x: number; y: number; box?: Box }; /** For `build`, which piece. */ build?: string; /** For `open` at home, which passage. */ passage?: string }
+/** Something to do, and where to stand to do it. `down` and `up` are the way to a place off this station and back, `bus` is the way up to the street while there's a bus there, `open` is any door that isn't yet, `lock` is something the key would lock, `throw` is a switch she can send the power the other way with, `board` and `alight` are on and off a train that's going round, `unbar` is the door with what she hasn't seen to behind it, and `swap` is a cabinet with a weapon in it. `reach` is how near is near enough. */
+export interface Use { does: 'map' | 'weapons' | 'machine' | 'lights' | 'camp' | 'read' | 'books' | 'take' | 'tool' | 'down' | 'up' | 'open' | 'build' | 'fix' | 'bus' | 'lock' | 'unbar' | 'throw' | 'board' | 'alight' | 'swap'; x: number; y: number; reach: number; /** For `bus`, what shows the way, from things/, and where it stands. It's only there while the bus is. With no box, it's past the end of the room. */ way?: { thing: string; x: number; y: number; box?: Box }; /** For `build`, which piece. */ build?: string; /** For `open` at home, which passage. */ passage?: string }
 export interface Room {
 	kind: RoomKind;
 	name?: string;

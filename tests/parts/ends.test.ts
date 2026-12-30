@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { bouts, fight as bout, kitFor } from '../../src/bots/fights.ts';
 import { fightContent, lines } from '../../src/content/index.ts';
-import { enter } from '../../src/rules/fight.ts';
+import { enter, SPEED } from '../../src/rules/fight.ts';
 import { fills } from '../../src/rules/parts.ts';
 import { both, comesAt, crowded, DOOR, type Ends, ends, middle, NEAR, wrong } from '../../src/rules/parts/ends.ts';
 import { Shift } from '../../src/rules/shift.ts';
@@ -70,6 +70,12 @@ describe('with the crew key', () => {
 	const locked = () => { const s = packed(true); place(s, NEAR - 10, middle(f(s))); expect(s.near?.does).toBe('lock'); expect(s.lock()).toBe(true); place(s, f(s).width / 2, 100); return s; };
 	test('she can lock either end from beside it and nowhere else, and only with the key', () => {
 		for (const [has, x, does] of [[true, 20, 'lock'], [true, 428, 'lock'], [true, 224, undefined], [false, 20, undefined]] as const) { const s = packed(has); place(s, x, middle(f(s))); expect([has, x, s.near?.does]).toEqual([has, x, does]); }
+	});
+	test('she\'s told in time to do it', () => {
+		const s = packed(true);
+		place(s, 80, middle(f(s)));
+		expect(s.near?.does).toBe('lock');
+		expect(NEAR / SPEED.walk).toBeGreaterThan(0.9);
 	});
 	test('nothing gets in at that end until she wants the padlock back, and the other goes on as it was', () => {
 		const s = locked(), { width } = f(s);

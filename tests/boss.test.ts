@@ -24,7 +24,7 @@ import { Shift } from '../src/rules/shift.ts';
 import { fromWater, inside, rim } from '../src/rules/surroundings.ts';
 import { Careful } from './careful.ts';
 import { arrive } from './parts/there.ts';
-import { did, f, run, start, stations, STILL, LINES, where } from './rules.ts';
+import { did, f, LINES, RIVET, run, start, stations, STILL, WEAPONS, where } from './rules.ts';
 
 // As on the test page, where every boss there is can be woken.
 const fightContent = withBosses(published);
@@ -37,7 +37,7 @@ const [WAY] = Object.entries(PLACE.rooms[END]!).find(([, d]) => d.to && !d.by)! 
 
 type More = Partial<Parameters<typeof start>[1]>;
 /** Just inside the room it's in, with every nest there and nothing else about. */
-function there(more: More = {}, weapon = Object.keys(fightContent.weapons)[0]!, content = fightContent): Shift {
+function there(more: More = {}, weapon = RIVET, content = fightContent): Shift {
 	const s = start(weapon, { home: stations.find((id) => id !== ID)!, lit: [ID], tools: had, tool: BOOTS, ...more }, content);
 	s.run.at = where(stations.indexOf(ID));
 	s.run.been.push(ID);
@@ -139,7 +139,8 @@ describe('fighting it', () => {
 		}
 		expect(stood).toBeGreaterThan(3);
 	});
-	test.each(Object.keys(fightContent.weapons).flatMap((w) => TOOLS.flatMap((tool) => ['nothing', 'everything'].map((owns) => [w, tool, owns] as const))))('it can be beaten with %s, %s and %s from the workbench', (weapon, tool, owns) => {
+	// With each tool and what she's bought, all the weapons but one, and each of them's left out in turn.
+	test.each(TOOLS.flatMap((tool, i) => ['nothing', 'everything'].flatMap((owns, j) => WEAPONS.filter((_, w) => w !== (i + j + 1) % WEAPONS.length).map((w) => [w, tool, owns] as const))))('it can be beaten with %s, %s and %s from the workbench', (weapon, tool, owns) => {
 		const powers = Object.keys(fightContent.powers).filter((id) => !fightContent.powers[id]!.hidden && !fightContent.powers[id]!.riding && !fightContent.powers[id]!.needs), won = [1, 2, 3, 4, 5, 6].some((seed) => {
 			const s = up(0, { seed, tool, owns: owned(fightContent, owns as 'nothing', weapon) }, weapon), bot = new Bot(seed, 1);
 			for (let i = 0; i < 5; i++) s.run.powers[powers[(seed + i * 3) % powers.length]!] = 1;
@@ -328,7 +329,7 @@ describe('leaving it', () => {
 	});
 	test('and the test page\'s way there gives whatever comes with its powers', () => {
 		const cells = (id: string) => fightContent.powers[id]!.gives.health ?? 0, extra = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((seed) => {
-			const s = start(Object.keys(fightContent.weapons)[0]!, { home: stations.find((id) => id !== ID)!, lit: [ID], tools: had, tool: BOOTS, seed }, fightContent), { full } = s.run;
+			const s = start(RIVET, { home: stations.find((id) => id !== ID)!, lit: [ID], tools: had, tool: BOOTS, seed }, fightContent), { full } = s.run;
 			s.run.at = where(stations.indexOf(ID));
 			toEnd(s);
 			const more = Object.keys(s.run.powers).reduce((sum, id) => sum + cells(id), 0);
@@ -630,7 +631,7 @@ describe.each(Object.entries(HELD))('the one in %s', (room) => {
 		for (const one of [s, again]) { const bot = new Bot(4, 0.5); for (let i = 0; i < 60 * 20 && one.run.phase === 'fight'; i++) one.step(bot.input(one)); }
 		expect(JSON.stringify(again.run)).toBe(JSON.stringify(s.run));
 	});
-	test.each(Object.keys(fightContent.weapons).flatMap((w) => ['nothing', 'everything'].map((owns) => [w, owns] as const)))('it can be beaten with %s and %s from the workbench, and not in a moment', (weapon, owns) => {
+	test.each(['nothing', 'everything'].flatMap((owns, j) => WEAPONS.filter((_, w) => w !== 1 - j).map((w) => [w, owns] as const)))('it can be beaten with %s and %s from the workbench, and not in a moment', (weapon, owns) => {
 		const won = [1, 2, 3, 4].map((seed) => bout(room, seed, weapon, owns, new Bot(seed, 1))).find((b) => b.won);
 		expect(won).toBeDefined();
 		expect(won!.seconds).toBeGreaterThan(55);

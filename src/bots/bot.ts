@@ -1,8 +1,9 @@
+import { pressure, reaches } from '../rules/hose.ts';
 import { carries } from '../rules/key.ts';
 import { both, ends, middle as doorway } from '../rules/parts/ends.ts';
 import { byWay, locks } from '../rules/parts/locks.ts';
 import { fed } from '../rules/parts/switches.ts';
-import type { Fight, Growth, Input, Sim } from '../rules/state.ts';
+import type { Fight, Growth, Input, Sim, ThingHere } from '../rules/state.ts';
 import { body, FLAT, keepOff, walk } from '../rules/boss.ts';
 import { atPlatform, DASH, dashes, SPEED } from '../rules/fight.ts';
 import { aloft, guarded, hookable } from '../rules/habits.ts';
@@ -25,6 +26,20 @@ const NOTICES = 0.9, SPARE = 0.4;
 const PATIENCE = 180;
 /** Seconds until something the room does is at a spot. What only wants her to stand still isn't counted. */
 const due = (s: Sim, at: { x: number; y: number }, seems = false) => Math.min(Infinity, ...soon(s, at, seems).flatMap(({ left, still }) => (still ? [] : [left])));
+
+/** Water with current in it, or that's about to have. */
+const sparks = (t: ThingHere): boolean => t.live !== null || t.shorts !== undefined;
+/** How far behind growth something can be and still be what it's sent into. */
+const BACKED = 56;
+/** Whether there's something behind it for water to send it into: the edge of the floor, something solid, or growth that won't budge. */
+function backed(s: Sim, from: { x: number; y: number }, e: Growth): boolean {
+	const d = apart(from, e) || 1, x = (e.x - from.x) / d, y = (e.y - from.y) / d;
+	for (let far = 8; far <= BACKED; far += 8) {
+		const at = { x: e.x + x * far, y: e.y + y * far };
+		if (at.x < 14 || at.x > s.fight.width - 14 || at.y < s.fight.top + 3 || at.y > s.fight.bottom || s.fight.things.some((t) => s.content.things[t.kind]!.solid && beside(t, at, 3)) || s.fight.growth.some((o) => o !== e && s.content.enemies[o.kind]!.rooted && apart(o, at) < s.content.enemies[o.kind]!.size + 4)) return true;
+	}
+	return s.content.enemies[e.kind]!.rooted === true;
+}
 
 /** Which way it's shorter out of a lane, up or down the floor, where there's room for her and nothing else is reaching in. */
 function outOf(f: Fight, p: { y: number }, lane: number, wide: number): 1 | -1 {
@@ -99,6 +114,7 @@ export class Bot {
 		const trails = !!content.weapons[run.weapon]!.moving?.some((part) => part.do === 'trail');
 		// With a trail to lay it keeps moving, but a person would also stand and shoot while there's something in range and room to.
 		const range = Math.max(0, ...(content.weapons[run.weapon]!.standing ?? []).map((part) => ('range' in part ? part.range : 0)));
+		const jet = content.weapons[run.weapon]!.stop.find((part) => part.do === 'jet');
 		const awake = f.growth.filter((e) => !e.asleep), reach = (e: Growth) => apart(e, p) - size(e.kind) + (e.asleep ? 60 : 0), near = f.growth.filter((e) => !above(e) && !parted({ content, run, fight: f }, p, e)).reduce<Growth | null>((best, e) => (!best || reach(e) < reach(best) ? e : best), null), close = near ? apart(near, p) : 999;
 		const act: Input = { x: 0, y: 0 };
 		// The middle of what floor there is, in front of any walls.
@@ -171,11 +187,11 @@ export class Bot {
 		}
 		for (const o of f.spits) if (apart(o, p) < 40) sidestep(o, o.vx, o.vy, 0.9);
 		for (const spark of f.sparks) if (apart(spark, p) < 34) flee(spark, 60);
-		if (!boots) for (const t of f.things) if (t.live !== null && inside(t, p)) flee(t, 120);
+		if (!boots) for (const t of f.things) if (sparks(t) && inside(t, p)) flee(t, 120);
 		// With something about that makes water live, she stays out of it.
 		if (!boots && body(f)) for (const t of f.things) if (content.things[t.kind]!.wet && inside(t, p)) y += (p.y < t.y ? -1 : 1) * 45;
 		for (const w of f.wires) if (Math.abs(p.x - w.tipX) < 34) { x += (p.x >= w.tipX ? 1 : -1) * 60; }
-		const threat = (!boots && f.things.some((t) => t.live !== null && inside(t, p))) || f.wires.some((w) => Math.abs(p.x - w.tipX) < 20) || dropping;
+		const threat = (!boots && f.things.some((t) => sparks(t) && inside(t, p))) || f.wires.some((w) => Math.abs(p.x - w.tipX) < 20) || dropping;
 		if (this.skill >= 1 && run.health < run.full) { const heart = f.hearts.filter((h) => apart(h, p) < 110).sort((a, b) => apart(a, p) - apart(b, p))[0]; if (heart) { const d = apart(heart, p) || 1; x += (heart.x - p.x) / d * 26; y += (heart.y - p.y) / d * 26; } }
 		x += (f.width / 2 - p.x) * 0.12;
 		y += (middle - p.y) * 0.4;
@@ -191,7 +207,7 @@ export class Bot {
 		const roomy = f.kind === 'station' || f.kind === 'beyond';
 		if (roomy) {
 			const nest = awake.filter((e) => content.enemies[e.kind]!.rooted && !above(e) && !fed({ fight: f }, e)).sort((a, b) => apart(a, p) - apart(b, p))[0];
-			if (nest && !stay && apart(nest, p) > (trails ? 34 : 110)) { x += (nest.x - p.x) * 0.5; y += (nest.y - p.y) * 0.5; }
+			if (nest && !stay && apart(nest, p) > (trails ? 34 : jet ? jet.range * 0.6 : 110)) { x += (nest.x - p.x) * 0.5; y += (nest.y - p.y) * 0.5; }
 		}
 		if (f.kind === 'tunnel') {
 			act.x = run.direction ? 0.5 : -0.5;
@@ -253,7 +269,12 @@ export class Bot {
 		const still = roomy;
 		const caught = trails ? f.growth.filter((e) => p.trail.some((t) => apart(t, e) < 12 + size(e.kind))).length : 0;
 		const stop = trails ? (caught >= (p.charge > 0.8 ? 1 : 2) && p.charge > 0.4 && close > 15) || (still && close > 40 && close < range && danger < 40) : p.charge > 0.85 && close > 28 && close < 190;
-		if (!threat && (stop || (p.still > 0 && p.still < (!trails ? 0.55 : still && close < range ? 1.3 : 0.12) && close > 24 && danger < 70))) return { ...act, x: 0, y: 0 };
+		// Water's best once there's a good head of it, and better still when what it's aimed at has something behind it. Then it stands there until that's gone, or something else gets to it.
+		if (jet && !threat && near) {
+			const has = pressure(p), others = awake.some((e) => e.id !== p.jet?.on && !above(e) && apart(e, p) < 26 && !content.enemies[e.kind]!.rooted), there = reaches({ content, run, fight: f }, p, Math.atan2(near.y - p.y, near.x - p.x), jet.range) + size(near.kind) + 4 > close, aims = close < jet.range * 0.85 && !others && there;
+			if (aims && (p.still > 0 ? has > 0.04 : has >= (this.skill >= 1 && backed({ content, run, fight: f }, p, near) ? 0.45 : 0.85))) return { ...act, x: 0, y: 0 };
+		}
+		else if (!jet && !threat && (stop || (p.still > 0 && p.still < (!trails ? 0.55 : still && close < range ? 1.3 : 0.12) && close > 24 && danger < 70))) return { ...act, x: 0, y: 0 };
 		this.#turn += 0.05;
 		const d = Math.hypot(x, y) || 1;
 		x /= d; y /= d;

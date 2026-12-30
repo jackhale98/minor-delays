@@ -12,6 +12,7 @@
 
 <div class="tests">
 	{#if game.passages.length + game.tries.length + game.visits.length}<div class="row"><b>To try</b>{#each game.passages as { id, name } (id)}<button class="try" onclick={() => game.goThrough(id)}>{name}</button>{/each}{#each game.tries as t (t.name)}<button class="try" onclick={() => game.hop(t)}>{t.name}</button>{/each}{#each game.visits as v (v.name)}<button class="try" onclick={() => game.drop(v)}>{v.name}</button>{/each}</div>{/if}
+	<div class="row"><b>Weapon</b>{#each game.arsenal as { id, name } (id)}<button aria-pressed={game.save.weapon === id} onclick={() => game.give(id)}>{name}</button>{/each}</div>
 	<div class="row"><b>Tests</b>{#each GROUPS as g (g)}<button aria-expanded={open === g} onclick={() => (open = open === g ? null : g)}>{g}</button>{/each}</div>
 	<div class="group" hidden={open !== 'Stations'}>
 		<div class="row"><i>With what you'd have by then.</i></div>

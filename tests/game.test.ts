@@ -266,10 +266,12 @@ describe('beyond a station', () => {
 			// Lit, it's to try something she needs a tool for.
 			if (place.as === 'lit') { expect([fight.kind, run.tools]).toEqual(['stop', game.gifts]); continue; }
 			expect(run.tools).not.toContain(tool);
-			const { rooms, boss, in: first } = fightContent.beyond[place.at]!, below = place.as === 'tool' || place.as === 'boss';
+			const { rooms, boss, in: first } = fightContent.beyond[place.at]!, below = place.as === 'tool' || place.as === 'swap' || place.as === 'boss';
 			expect([fight.lights, fight.kind]).toEqual([below && fight.room === first ? 'on' : null, below ? 'beyond' : 'station']);
 			if (place.as === 'boss') { expect([Object.keys(rooms).includes(fight.room), fight.boss!.kind]).toEqual([true, boss]); continue; }
 			if (place.as === 'tool') expect(fight.things.map((t) => t.kind)).toContain(fightContent.tools[tool]!.thing);
+			// What's in the cabinet isn't what she has.
+			else if (place.as === 'swap') { await by(game, 'swap'); expect([game.near, fightContent.weapons[run.weapon]!.from === place.at]).toEqual([`Take ${Object.values(fightContent.weapons).find((w) => w.from === place.at)!.name.toLowerCase()}`, false]); }
 			else expect(fight.growth.length).toBeGreaterThan(0);
 		}
 		expect(kept.get(REAL)).toBe(before);
@@ -339,6 +341,13 @@ describe('beyond a station', () => {
 		expect(await at(fight.width / 2, { wait: 1e6, told: false })).toEqual([]);
 		expect(await at(fight.width / 2, { wait: 1e6, told: true })).toEqual(['doors left', 'doors right']);
 		expect(await at(30, {})).toEqual(['doors right']);
+		// On a small phone it's on the screen before it's out from behind the buttons.
+		const clear = { left: 0, right: 0, top: 0, buttons: 302 };
+		game.resize(1136, 520, clear);
+		expect(await at(300, {})).toEqual(['doors left']);
+		game.resize(1136, 520, { ...clear, stack: { wide: 173, high: 276 } });
+		expect(await at(300, {})).toEqual(['doors left', 'doors right']);
+		expect(await at(fight.width - 20, {})).toEqual(['doors left']);
 		// A locked one's nothing to look out for.
 		fight.key = { on: 'end', x: fight.width };
 		expect(await at(30, {})).toEqual([]);
@@ -409,7 +418,7 @@ describe('beyond a station', () => {
 		await down();
 		const { camp } = JSON.parse(kept.get(TRY)!) as { camp: object };
 		kept.delete(TRY);
-		kept.set(REAL, JSON.stringify({ version: 2, lit: [HOME, BELOW], weapon: Object.keys(fightContent.weapons)[1], seen: ['move'], quiet: true, tools: [], opened: ['a/b+c'], purse: { cents: 700, tickets: {} }, skips: 2, camp: { ...camp, health: 2, killed: 31 } }));
+		kept.set(REAL, JSON.stringify({ version: 2, lit: [HOME, BELOW], weapon: 'third-rail-coil', seen: ['move'], quiet: true, tools: [], opened: ['a/b+c'], purse: { cents: 700, tickets: {} }, skips: 2, camp: { ...camp, health: 2, killed: 31 } }));
 	};
 	const KIND = fightContent.beyond[BELOW]!.boss!, waiting = !!fightContent.enemies[KIND]!.hidden;
 	test.runIf(waiting)('on the real page, a boss that isn\'t in the game yet stays a drawing: the nests are the end of it, and nothing of it is saved', async () => {
@@ -850,7 +859,12 @@ describe('beyond a station', () => {
 		expect(saved().camp.carrying).toEqual([keep]);
 		game = await open(NOON);
 		await wait(0.5);
-		expect([peek(game).fight!.kind, peek(game).carrying, glints()]).toEqual(['stop', [keep], false]);
+		// All that's left is the weapon in the cabinet.
+		expect([peek(game).fight!.kind, peek(game).carrying, glints()]).toEqual(['stop', [keep], true]);
+		kept.set(TRY, JSON.stringify({ ...saved(), owns: Object.keys(fightContent.weapons).filter((id) => fightContent.weapons[id]!.from === BELOW) }));
+		game = await open(NOON);
+		await wait(0.5);
+		expect([peek(game).carrying, glints()]).toEqual([[keep], false]);
 		// It isn't there twice.
 		await by(game, 'down'); game.use(); await wait(0.2);
 		await walk(game, spots('take'));
@@ -1038,7 +1052,7 @@ describe('beyond a station', () => {
 			const c = structuredClone(fightContent), { line } = folder, ids = line.stations.map((s) => s.id), here = ids.find((s) => s !== HOME && !beyondAt(c, s))!, on = `${id} ${where}, ${line.id}`;
 			if (where === 'below one') c.beyond[here] = c.beyond[BELOW]!;
 			leave(c, art, id, here);
-			const camp = { version: 2, seed: 3, ids: 1, weapon: Object.keys(c.weapons)[0], powers: {}, health: 5, full: 5, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: 1, log: {}, at: { line: line.id, station: here, platform: 'both' }, home: ids.find((s) => s !== here), been: [here], cleared: [] };
+			const camp = { version: 2, seed: 3, ids: 1, weapon: 'rivet-gun', powers: {}, health: 5, full: 5, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: 1, log: {}, at: { line: line.id, station: here, platform: 'both' }, home: ids.find((s) => s !== here), been: [here], cleared: [] };
 			const s = Shift.wake(c, camp as never, { kind: 'day', lines: { [line.id]: rails(folder) }, lit: [here], tools: [], tool: null })!, f = () => s.run.fight!, scene = new Scene(canvas() as unknown as HTMLCanvasElement, art, c), { thing } = c.tools[id]!;
 			const draw = (holds: string | null = null) => { cased.mockClear(); drawn.mockClear(); scene.draw(s.run, { name: '', color: '#000' }, { train: null, exits: { down: false, up: false }, name: () => '', stick: null, holds }); return [cased.mock.calls.length, of(thing!)]; };
 			scene.resize(1136, 520);
@@ -3103,7 +3117,7 @@ describe('out and back', () => {
 		expect(peek(await open(NOON))).toMatchObject({ at: where, powers });
 	});
 	test('a damaged camp opens the game at home, and so does one from before there were platforms', async () => {
-		const there = stations[at + 1]!.id, old = { version: 1, seed: 3, ids: 1, weapon: Object.keys(fightContent.weapons)[0], powers: {}, health: 5, full: 5, line: LINE, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: 1, log: {}, cleared: [], at: there, home: HOME, been: [HOME, there] };
+		const there = stations[at + 1]!.id, old = { version: 1, seed: 3, ids: 1, weapon: 'rivet-gun', powers: {}, health: 5, full: 5, line: LINE, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: 1, log: {}, cleared: [], at: there, home: HOME, been: [HOME, there] };
 		for (const camp of [{}, { version: 2, at: 'nowhere' }, 7, old, { version: 2, at: { line: LINE, station: there, platform: 'both' }, home: HOME, been: null }]) {
 			kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME, there], weapon: '', seen: [], quiet: false, camp }));
 			const game = await open(NOON);

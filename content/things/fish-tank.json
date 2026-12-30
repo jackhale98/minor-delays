@@ -1,0 +1,13 @@
+{
+  "size": 12,
+  "solid": true,
+  "stops": ["shots", "spit"],
+  "health": 2,
+  "glass": true,
+  "hurtBy": ["strike", "shock"],
+  "sounds": { "cracks": "glass-cracks", "breaks": "glass-breaks" },
+  "breaks": [
+    { "do": "spill", "leaves": "puddle", "size": 34, "shorts": 1.1, "fish": 2 },
+    { "do": "splinter", "damage": 2, "reach": 28 }
+  ]
+}

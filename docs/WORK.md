@@ -47,7 +47,7 @@ Everything else, decide, and say what you decided in the pull request.
 
 | | Section | What's in it | State |
 | --- | --- | --- | --- |
-| 1 | **The rest of the Blue Line** | Fights at Revere Beach, Orient Heights, Maverick, Bowdoin, Beachmont and Wonderland. The second and third bosses, in the yard at Orient Heights and at the fairground. The crew key, and the hook and line. The switch room at Airport. The fire hose. Growth on the platform at every station with a room | Being built |
+| 1 | **The rest of the Blue Line** | Fights at Revere Beach, Orient Heights, Maverick, Bowdoin, Beachmont and Wonderland. The second and third bosses, in the yard at Orient Heights and at the fairground. The crew key, and the hook and line. The switch room at Airport. The fire hose. Growth on the platform at every station with a room | Built. Next the owner plays it and says what to change |
 | 2 | **Orange, from home to Oak Grove** | The boss at the platform, the gate, eight cars of its own, the stations from Haymarket out, their finds, the Reading Express, the jumper cables, the track hammer, and what the line adds to buy | Being built |
 | 3 | **Orange, from home to Forest Hills** | The other 11 stations, the pry bar, and the rooms at home they fill | Being built |
 | 4 | **Red** | [The list](PLAN.md#what-youd-recognize-at-each-red-line-station), Main street at home, and both ends of the line. Then Mattapan | Agreed, not started |
@@ -61,8 +61,6 @@ Tidying that makes the next section quicker comes between sections, when few bra
 
 | Branch | What it is | Left to do |
 | --- | --- | --- |
-| `claude/fire-hose` | Aquarium's fire hose, in a red cabinet in the pump room, and its cracked fish tanks | Being built |
-| `claude/sullivan-square` | Sullivan Square's test track | Reviewed. Three fixes to make |
 | Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly's being built |
 | Orange to Forest Hills, one branch each | Downtown Crossing, then outward. The pry bar and Forest Hills' own fight come last | Downtown Crossing's being built |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
@@ -73,6 +71,9 @@ Do these between bigger ones. Take a line out when it's done.
 
 - Whole trips came out about 4 points harder for the bots once there were ten more powers to be offered. Look again when the owner's played with them.
 - The coil does worse than the rivet gun at Beachmont with the way there lit, 46% to 79% for the middling bot. It's all small fry there.
+- The fire hose does worst at Maverick: 50% to the rivet gun's 88%, for a bot that's a quarter second late. It's behind at Last Stop too, 58% to 75% for a practiced one.
+- Undertow is offered with the fire hose, which shoves growth back anyway, so it's a dull pick.
+- With the hose at a boss, nothing says when she's too far off to reach it.
 - Five passport facts in Stand Clear have no source we could find, and Kent Street's still says it's going to close. It closed on December 14, 2026.
 
 **Nobody has checked:** Safari, a real controller, a screen reader, or the sound on a phone's speaker.

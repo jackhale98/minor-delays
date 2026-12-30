@@ -29,7 +29,7 @@ export interface Line {
 /** A ride to try on the ?test page: which line, where from, and which way. 1 is toward the end of the line's list of stations. */
 export interface Try { name: string; line: string; from: string; way: 0 | 1; /** How full it is, if that isn't busy, and the tool she has, if it isn't her own. */ load?: string; tool?: string }
 /** Somewhere to try on the same page: a station she hasn't lit, the room with its tool in it, just before she takes that, the room with its boss, or a station she has, with every tool there is. */
-export interface Visit { name: string; at: string; as: 'dark' | 'tool' | 'boss' | 'lit' }
+export interface Visit { name: string; at: string; as: 'dark' | 'tool' | 'swap' | 'boss' | 'lit' }
 export interface Home { line: string; station: string }
 
 export type DayKind = 'weekday' | 'saturday' | 'sunday';

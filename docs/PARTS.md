@@ -31,7 +31,7 @@ The 30 station ideas for the Blue and Orange lines come down to these.
 | **Moves what's on it** | A walkway, an escalator, a tide, wind from a fan | Airport, Revere Beach, Assembly, Downtown Crossing, Back Bay, Stony Brook. The Green Line's curves, a ferry's deck | `carries`, `curves` |
 | **Comes on a beat** | Doors, a passing train, crossing gates, steam | Oak Grove, Sullivan Square, Chinatown, Roxbury Crossing. Every Orange car | `doors`, `passes`, and `sends`, which she sets off herself |
 | **Comes down the room,** and stops at any wall that stops shots | Barrels off a street that's dug up | North Station | `tumbles` |
-| **Lets growth in** until she's seen to it | Doors at both ends of a room, a gap in a fence | Orient Heights, and packed cars from Airport to Wonderland | `locks`, `ends` |
+| **Lets growth in** until she's seen to it | Doors at both ends of a room, a gap in a fence, pipes in the wall | Orient Heights, Aquarium's pump room, and packed cars from Airport to Wonderland | `locks`, `ends`, `pipes` |
 | **Falls** where its shadow is | Shop signs off a truck, a pane of glass | Community College, Forest Hills | `drops`, and the boss's `strike` |
 | **Floor that changes** | Planks that go, soft asphalt, water, fire | Aquarium, Beachmont, Revere Beach, Ruggles | `floods`, `dips`, puddles, `fire`, `shorts` |
 | **Hides** what's in it | Long grass, heaps, the half with no lights | Wood Island, Wellington, Tufts Medical Center | `hides` |
@@ -39,7 +39,7 @@ The 30 station ideas for the Blue and Orange lines come down to these.
 | **Opens in the floor,** and something on the wall says which is next | Plates with a light bulb over each | Maverick | `opens` |
 | **One half or the other,** and she can change which | Power from a third rail, or from a wire | Airport's switch room | `switches` |
 | **Leaves nothing to stand on** but what's there | Cars of a big wheel, a broken bridge | Wonderland | `swings` |
-| **Reacts when it's hit** | Fish tanks, pushcarts, a piano | Aquarium, Orient Heights, Wellington, Haymarket, Massachusetts Avenue | Breaking, rolling, scattering, flashing, `bumps`, `shoves` |
+| **Reacts when it's hit** | Fish tanks, pushcarts, a piano | Aquarium, Orient Heights, Wellington, Haymarket, Massachusetts Avenue | Breaking, rolling, scattering, flashing, spilling, `bumps`, `shoves` |
 
 Green Street's paintings are growth that's asleep, and Jackson Square is an empty room. Neither needs a part. We thought Maverick didn't either, but its plates, the order they go in and the bulbs that show it all have to agree, so they're one part.
 
@@ -152,6 +152,7 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 | Bowdoin | Done, and in the game. The light from its window is a part, `shines`, that any room can have |
 | Beachmont | Done, and in the game. The pier's loose planks are a part, `dips`, that any room can have. What it leaves is a thing with `over`, which stops anybody walking and lets a dash across |
 | Wonderland | The midway's done, and in the game. Its carousel is a part, `grabs`, that any room can have. Last Stop and the way down are built, and waiting for the owner to play them. The way down is a part, `swings`, that takes a tool. The boss isn't a part: it's `powered` in its own file, which any boss can be |
+| Aquarium | Its fish tanks are things any room can list: `fish-tank` stands on the floor and `wall-tank` is in the wall. What they're made of is in their files. `glass` breaks after so many hits however hard they are, `spill` leaves water that can go live once, and `gushes` pours it down the room. `stays` keeps it broken. The pipes in the pump room are a part, `pipes`, that starts when a weapon's taken from a cabinet (`swap`) |
 | Shuttle bus | Done. Its doors are the `doors` part, with a few settings that only a bus has |
 | 1. One system for parts | Being built. `doors`, `passes` and the three station fights have moved, and the recording is the same. The Orange Line's cars are the first built from parts from the start. Back Bay's fans are next |
 | 2. A page for looking at rooms | The page and the pictures are done. The bots keep out of the way of a part, and they can use one or ignore it if it says where she'd do well to stand. `opens`, `shines`, `shoves`, `dips`, `drops`, `grabs`, `hauls`, `sends`, `copies` and `guesses` do so far. A part can also say what it `seems` to somebody who hasn't worked it out, and a bot that ignores the room goes by that |

@@ -7,6 +7,7 @@ import { awake, body, bossOf } from '../src/rules/boss.ts';
 import type { Behavior, FightContent, Way } from '../src/rules/content.ts';
 import { SPEED } from '../src/rules/fight.ts';
 import { frozen, hit } from '../src/rules/hits.ts';
+import { pressure } from '../src/rules/hose.ts';
 import { fed, helps, switchAt } from '../src/rules/powered.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import type { Sim } from '../src/rules/state.ts';
@@ -64,6 +65,18 @@ describe('its mirrors', () => {
 			if (i < all.length - 1) expect(off(s)).toEqual(all.slice(0, i + 1));
 		}
 		expect([strike(s), f(s).boss!.doing]).toEqual([10, 'slumps']);
+	});
+	test('a hose keeps its pressure until they\'re open', () => {
+		const s = up(), { player } = f(s), hose = Object.keys(fightContent.weapons).find((w) => fightContent.weapons[w]!.stop.some((p) => p.do === 'jet'))!;
+		s.run.weapon = hose;
+		// Close enough to spray it, with nothing else about.
+		const by = () => { f(s).growth = f(s).growth.filter((e) => e.id === f(s).boss!.id); Object.assign(player, { x: lair!.x - 40, y: lair!.y + 30, safe: 1, thrown: 0, dashing: 0 }); s.step(STILL); };
+		Object.assign(player, { charge: 1, moved: 1, still: 0 });
+		for (let i = 0; i < 30; i++) by();
+		expect(pressure(player)).toBe(1);
+		Object.assign(f(s).boss!, { doing: 'slumps', left: 9 });
+		for (let i = 0; i < 30; i++) by();
+		expect(pressure(player)).toBeLessThan(0.8);
 	});
 	test('shut again after a while, and it all starts back up', () => {
 		const s = up();
