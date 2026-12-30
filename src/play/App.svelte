@@ -50,12 +50,15 @@
 		else if (game.screen === 'anew') game.askAnew(false);
 		else if (game.screen === 'paused' || game.screen === 'weapons' || game.screen === 'machine' || game.screen === 'camp' || game.screen === 'skip' || game.screen === 'walk' || game.screen === 'bus' || game.screen === 'lit' || game.screen === 'books' || game.screen === 'trial' || game.screen === 'rooms' || game.screen === 'got' || game.screen === 'notice') game.resume();
 		else if (game.screen === 'read') game.putBack(); };
+	/** Whether what's up is only something she's holding. The button that picked it up puts it away, and isn't asking for anything else. */
+	const held = () => game.screen === 'got' || game.screen === 'notice';
 	/** A controller moves between buttons and presses them. Where a press could cost something, a button has to be picked first. */
 	game.onmenu = (choice) => {
 		if (!game.settled) return;
 		if (map) { map.menu(choice); return; }
 		if (switches) { switches.menu(choice); return; }
-		if (choice === 'back') { back(); return; }
+		if (choice === 'back' || (choice === 'use' && held())) { back(); return; }
+		if (choice === 'use') return;
 		const all = [...screen.querySelectorAll<HTMLButtonElement>('.over button:enabled')], at = all.indexOf(document.activeElement as HTMLButtonElement);
 		if (choice === 'choose') (all[at] ?? (game.screen === 'choose' || game.screen === 'fork' || game.screen === 'skip' || game.screen === 'walk' || game.screen === 'bus' || game.screen === 'version' || game.screen === 'anew' ? undefined : all.find((b) => b.matches('.go'))))?.click();
 		else all[at < 0 ? 0 : (at + (choice === 'right' || choice === 'down' ? 1 : all.length - 1)) % all.length]?.focus({ focusVisible: true } as FocusOptions);
@@ -65,14 +68,13 @@
 		controls.down(e.pointerId, e.clientX, e.clientY, screen.clientWidth);
 		canvas.setPointerCapture(e.pointerId);
 	}
-	function key(e: KeyboardEvent, held: boolean) {
-		if (switches) { if (held && !e.metaKey && !e.ctrlKey && game.settled && switches.key(e)) e.preventDefault(); return; }
-		if (map) { if (held && !e.metaKey && !e.ctrlKey && game.settled && map.key(e)) e.preventDefault(); return; }
-		if (held && !e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) { if (game.screen === 'play') game.pause(); else back(); }
-		// The key that picked it up puts it away. It isn't asking for anything else.
-		else if (held && !e.repeat && (game.screen === 'got' || game.screen === 'notice') && (e.code === 'KeyF' || e.code === 'Enter')) { e.preventDefault(); if (game.settled) back(); return; }
-		if (game.screen === 'play' && !e.metaKey && !e.ctrlKey && controls.key(e.code, held, e.repeat)) e.preventDefault();
-		else if (!held) controls.key(e.code, false);
+	function key(e: KeyboardEvent, down: boolean) {
+		if (switches) { if (down && !e.metaKey && !e.ctrlKey && game.settled && switches.key(e)) e.preventDefault(); return; }
+		if (map) { if (down && !e.metaKey && !e.ctrlKey && game.settled && map.key(e)) e.preventDefault(); return; }
+		if (down && !e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) { if (game.screen === 'play') game.pause(); else back(); }
+		else if (down && !e.repeat && held() && (e.code === 'KeyF' || e.code === 'Enter')) { e.preventDefault(); if (game.settled) back(); return; }
+		if (game.screen === 'play' && !e.metaKey && !e.ctrlKey && controls.key(e.code, down, e.repeat)) e.preventDefault();
+		else if (!down) controls.key(e.code, false);
 	}
 </script>
 

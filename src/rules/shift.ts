@@ -200,7 +200,7 @@ export class Shift {
 		run.got = [...(run.got ?? []), id];
 		fight.things = fight.things.filter((t) => t.kind !== content.tools[id]!.thing);
 		if (fight.kind === 'beyond') { leave(this.#sim, content.rooms[fight.room]!.uses!.find((u) => u.does === 'tool')!); stirs(this.#sim); }
-		for (const e of fight.growth) wake(this.#sim, e);
+		this.#pressed(() => { for (const e of fight.growth) wake(this.#sim, e); });
 		fight.player.safe = Math.max(fight.player.safe, 1);
 		return id;
 	}
