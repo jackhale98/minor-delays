@@ -48,7 +48,7 @@ W     G    G    M   q        where feet have polished it
 ;     q    q    c   j        dead grass
 :     j    j    C   j        dead grass, shaded
 ^     b    B    O   b        dead leaves
-*     B    O    o   B        dead leaves, where they catch the light
+*     B    O    o   B        dead leaves, where they catch the light, and orange paint by the shuttle bus
 =     A    C    c   A        cream tile, on the Orange Line's side of State
 X     b    B    C   b        a joint in it
 +     b    B    C   b        floor brick there
