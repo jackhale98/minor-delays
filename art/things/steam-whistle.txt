@@ -1,0 +1,46 @@
+# Chinatown's whistle on the gallery wall, with a pull for anybody going past. It's the drawing the owner said yes to, in
+# art/places/speedway/gallery.txt.
+
+foot -28
+rise 0
+
+[whole]
+....kkkk......
+...kyyYYk.....
+..kyyyYYVk....
+..kyyyYYVk....
+..kVVVVVVk....
+...kkkkkk.....
+...kyyYVk.....
+..kyywYYVk....
+..kyywYYVk....
+..kyyyYYVk....
+..kYYYYYVk....
+..kVVVVVVk....
+...kyYYVkkkk..
+...kyYYVGGGgk.
+..kgGGGGqkkgk.
+...kyYYVk.kgk.
+..kyyYYVVkkgk.
+...kkkkkk.kGk.
+..........kgk.
+..........kGk.
+..........kgk.
+..........kGk.
+..........kgk.
+..........kGk.
+..........kgk.
+..........kGk.
+..........kgk.
+..........kGk.
+..........kgk.
+..........kGk.
+..........kgk.
+..........kGk.
+..........kgk.
+..........kGk.
+..........kgk.
+.........kooOk
+.........kOOOk
+.........kOOOk
+..........kkk.

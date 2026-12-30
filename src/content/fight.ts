@@ -141,7 +141,7 @@ const SHAPES = {
 	finds: fields<Find>({ name: word, board: word, one: word, text: word, many: word, worth: worth(), onFoot: maybe(flag), trains: maybe(whole), most: maybe(whole), thing: maybe(word), hidden: maybe(flag) }),
 	keeps: fields<Keep>({ name: word, at: maybe(word), thing: maybe(word), rides: maybe(more), follows: maybe(word), says: maybe(word), hidden: maybe(flag) }),
 	voices: fields<FightContent['voices'][string]>({ name: word, color }),
-	sounds: list(fields<Tone>({ from: more, to: more, lasts: more, loud: share, type: maybe(oneOf('square', 'triangle', 'sawtooth', 'sine')), after: maybe(amount) }), 1)
+	sounds: list(fields<Tone>({ from: more, to: more, lasts: more, loud: share, type: maybe(oneOf('square', 'triangle', 'sawtooth', 'sine', 'hiss')), after: maybe(amount) }), 1)
 };
 const shifts = fields<FightContent['shifts']>({
 	far: fields<FightContent['shifts']['far']>({ health: amount, wave: amount, crowd: amount, breed: amount, tunnel: amount, change: amount }),

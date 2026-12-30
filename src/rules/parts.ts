@@ -28,6 +28,7 @@ import * as sends from './parts/sends.ts';
 import * as shines from './parts/shines.ts';
 import * as shoves from './parts/shoves.ts';
 import * as sits from './parts/sits.ts';
+import * as steams from './parts/steams.ts';
 import * as swings from './parts/swings.ts';
 import * as switches from './parts/switches.ts';
 import * as tumbles from './parts/tumbles.ts';
@@ -39,8 +40,8 @@ import type { Fight, Growth, Sim } from './state.ts';
 // Whatever a part does to her it does to the growth, unless it spares one of them.
 
 type At = { x: number; y: number };
-/** A good place for her, and the seconds until it's too late to get there. With `about`, anywhere round there does just as well, and this is the nearest of it. With `dash` it's as far as a dash goes, and the dash is what does it. With `must` there's no winning without it. */
-export interface Help extends At { left: number; about?: true; dash?: true; must?: true }
+/** A good place for her, and the seconds until it's too late to get there. With `about`, anywhere round there does just as well, and this is the nearest of it. With `dash` it's as far as a dash goes, and the dash is what does it. With `must` there's no winning without it. Within `wide` of it is near enough for somebody who has to keep moving to fight. */
+export interface Help extends At { left: number; wide?: number; about?: true; dash?: true; must?: true }
 /** When something that comes and goes does: how many seconds in it starts, and how long from one to the next. `warns` is how long she has once she's been told, and `says` what the train says then. */
 export interface Beat { first: number; every: number; warns: number; says?: string; /** On a ride, only this much of the usual lot comes up in the car, because more gets in some other way. */ inside?: number; sounds?: Noises }
 /** The sounds it makes, from content/sounds/: when she's told of it, when it happens, and when it's over. */
@@ -88,6 +89,7 @@ export type Doing =
 	| shines.Doing
 	| shoves.Doing
 	| sits.Doing
+	| steams.Doing
 	| swings.Doing
 	| switches.Doing
 	| tumbles.Doing;
@@ -119,6 +121,7 @@ const list = (): List => ({
 	shines,
 	shoves,
 	sits,
+	steams,
 	swings,
 	switches,
 	tumbles
