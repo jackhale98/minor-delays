@@ -3643,6 +3643,44 @@ describe('trying out a monster, behind ?test', () => {
 		expect([game.screen, game.run!.fight!.kind]).toEqual(['play', 'car']);
 	});
 });
+describe('the game open in two tabs', () => {
+	const saved = () => JSON.parse(kept.get('minor-delays.save')!) as Save, back = (game: Game) => { hidden = false; game.seen(); };
+	test('an old one never writes over what she\'s done since in the other, and goes on from there once she\'s back in it', async () => {
+		const old = await open(NOON), other = await open(NOON);
+		other.touched();
+		other.save.purse.cents = 500;
+		other.hush();
+		old.hush();
+		expect(saved().purse.cents).toBe(500);
+		const run = old.run;
+		old.touched();
+		expect([old.save.purse.cents, old.save.quiet, old.message, old.run === run]).toEqual([500, true, 'Caught up with your other tab', false]);
+		// It's this one that writes now, and the other that has to catch up.
+		old.save.purse.cents = 700;
+		old.hush();
+		other.hush();
+		expect(saved().purse.cents).toBe(700);
+		back(other);
+		expect(other.save.purse.cents).toBe(700);
+	});
+	test('a trip she took in one is there in the other, at the last lit platform', async () => {
+		const old = await open(NOON), other = await open(NOON);
+		other.touched();
+		other.visit(stations.find((s) => s.id !== HOME)!.id, []);
+		await wait(1);
+		old.touched();
+		expect(old.run!.at.station).toBe(other.run!.at.station);
+		expect(old.run!.at.station).not.toBe(HOME);
+	});
+	test('one she only opened and closed changes nothing, so a ride goes on', async () => {
+		const game = await open(NOON);
+		await ride(game);
+		const { run } = game;
+		await open(NOON);
+		game.touched();
+		expect(game.run).toBe(run);
+	});
+});
 describe('looking at a room, by its address', () => {
 	test('it opens on that room, the address follows what\'s chosen, and no save is so much as read', async () => {
 		const before = new Map(kept), gone: string[] = [];

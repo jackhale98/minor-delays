@@ -76,7 +76,6 @@ Do these between bigger ones. Take a line out when it's done.
 - The tool pick-up makes no sound when it wakes something, and a controller's Y picks up a tool but doesn't close its screen.
 - The front page's sign says "No trains right now" when there are shuttle buses.
 - With trains due both ways at once, the switchboard closes for yours in the middle of a round and never says how that round went. It still pays.
-- With two tabs open, an old tab can put its save over a newer one.
 - At 568 x 260, "Get in the water." can cover part of a puddle, and the cord button covers a sliver of the bus.
 - Alerts about a private event still get in.
 - "Dash into the screens." stays up for 20 seconds or more. In the movies it's telling her to put the picture out.

@@ -103,3 +103,31 @@ function write(store: Store, key: string, text: string): boolean { try { store.s
 export const keep = (store: Store, save: Save, key = KEY): boolean => write(store, key, JSON.stringify(save));
 /** Whether anything can be kept here. It leaves the save alone, because the game may be open in another tab that's got further. */
 export const canKeep = (store: Store): boolean => write(store, `${KEY}.test`, '');
+/**
+ * The save, as one open page has it. The game can be open in two tabs, or a tab and the app, and an old one could write over what she's
+ * done since in the other. So the last page she touched is the one that writes, and one she comes back to has to catch up first.
+ */
+export class Tab {
+	readonly #store: Store; readonly #key: string; readonly #open: string;
+	readonly #me = crypto.getRandomValues(new Uint32Array(2)).join();
+	/** The save as this page last read or wrote it. */
+	#last: string | null = null;
+	constructor(store: Store, key = KEY) { this.#store = store; this.#key = key; this.#open = `${key}.open`; write(store, this.#open, this.#me); }
+	#read(key: string): string | null { try { return this.#store.getItem(key); } catch { return null; } }
+	get #hers(): boolean { return (this.#read(this.#open) ?? this.#me) === this.#me; }
+	get #behind(): boolean { const now = this.#read(this.#key); return now !== null && now !== this.#last; }
+	load(): Save { this.#last = this.#read(this.#key); return load(this.#store, this.#key); }
+	/** Whether it's still there once the page is closed, or null if she's playing in another one. Then nothing's written. */
+	keep(save: Save): boolean | null {
+		if (!this.#hers && this.#behind) return null;
+		const there = keep(this.#store, save, this.#key);
+		this.#last = this.#read(this.#key);
+		return there;
+	}
+	/** She's touched this one. Says whether she's got further in another since. */
+	touch(): boolean {
+		if (this.#hers) return false;
+		write(this.#store, this.#open, this.#me);
+		return this.#behind;
+	}
+}
