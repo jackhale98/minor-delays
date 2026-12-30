@@ -8,7 +8,7 @@ import { pick } from '../rules/random.ts';
 import { Shift } from '../rules/shift.ts';
 import { trackOf } from '../rules/track.ts';
 import { HELD, meet } from './boss.ts';
-import { Bot, padlock } from './bot.ts';
+import { Bot, buttons } from './bot.ts';
 import { Explorer, press } from './explorer.ts';
 import favorites from './favorites.json' with { type: 'json' };
 
@@ -55,7 +55,7 @@ export function bouts(content: FightContent = fightContent): Bout[] {
 }
 
 /** What to send a bot out with. The powers are exactly these: it's given no others on the way. */
-export interface Kit { weapon: string; skill: number; bought: string; powers: Record<string, number> }
+export interface Kit { weapon: string; skill: number; bought: string; powers: Record<string, number>; /** Whether it uses what a room gives it. A practiced one does if this doesn't say. */ uses?: boolean }
 /** What somebody has by the time they're getting that far: what they'd have bought, and a power for every two stops on the way. A room at home is for somebody who's been halfway out. */
 export function kitFor({ stops, far }: Bout, weapon: string, content: FightContent = fightContent): Pick<Kit, 'bought' | 'powers'> {
 	const some = Object.keys(content.powers).filter((id) => !content.powers[id]!.hidden && !content.powers[id]!.needs && !content.powers[id]!.riding), liked = favorites[weapon as keyof typeof favorites] ?? [], at = (id: string) => (liked.includes(id) ? liked.indexOf(id) : 99);
@@ -68,9 +68,9 @@ const everywhere = () => Object.fromEntries([...lines].map(([id, folder]) => [id
 export const allIn = (content: FightContent, line: string, room: string): FightContent => ({ ...content, fleets: { ...content.fleets, [line]: { ...content.fleets[line]!, ordinary: [room], special: {}, own: {} } } });
 
 /** One fight, until it's won or she's down. */
-export function fight(b: Bout, seed: number, { weapon, skill, bought, powers }: Kit, usual: FightContent = fightContent, most = 480): Went {
+export function fight(b: Bout, seed: number, { weapon, skill, bought, powers, uses }: Kit, usual: FightContent = fightContent, most = 480): Went {
 	const content = b.kind === 'ride' && b.room ? allIn(usual, b.line, b.room) : usual;
-	const owns = owned(content, bought, weapon), bot = new Bot(seed + 7, skill), luck = { seed: seed + 99 };
+	const owns = owned(content, bought, weapon), bot = new Bot(seed + 7, skill, uses), luck = { seed: seed + 99 };
 	const fresh = () => Shift.start(content, { seed, weapon, kind: 'day', lines: everywhere(), line: b.line, home: b.from ?? home.station, lit: [b.from ?? home.station, ...(b.kind === 'end' || b.kind === 'room' ? [b.at] : [])], lights: true, owns });
 	const shift = b.kind === 'held' ? meet(b.id, seed, weapon, bought, content) : fresh(), { run } = shift, explorer = new Explorer(bot);
 	const give = () => { const cells = (all: Record<string, number>) => Object.entries(all).reduce((sum, [id, level]) => sum + (content.powers[id]!.gives.health ?? 0) * level, 0), more = cells(powers) - cells(run.powers); run.powers = { ...powers }; run.full += more; run.health = Math.min(run.full, run.health + Math.max(0, more)); };
@@ -89,7 +89,7 @@ export function fight(b: Bout, seed: number, { weapon, skill, bought, powers }: 
 		else if (run.phase === 'fork') shift.ride(HOP, shift.steps[(seed + run.stops) % shift.steps.length]?.at);
 		else if (b.kind === 'ride' && run.fight!.kind !== 'car') shift.step(bot.board(shift, !!way));
 		else if (b.kind === 'station' || b.kind === 'room') { const { use, ...input } = explorer.input(shift); if (use) press(shift); else shift.step(input); }
-		else { padlock(shift); shift.step(bot.input(shift)); }
+		else { buttons(shift, bot); shift.step(bot.input(shift)); }
 	}
 	const done = run.phase !== 'over' && won();
 	return { won: done, seconds: steps / 60, hurt: Object.values(run.log.hurtBy).reduce((sum, n) => sum + n, 0), stuck: !done && run.phase !== 'over', hurtBy: run.log.hurtBy };

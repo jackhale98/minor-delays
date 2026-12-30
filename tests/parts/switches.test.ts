@@ -7,7 +7,7 @@ import type { Room } from '../../src/rules/content.ts';
 import { SPEED } from '../../src/rules/fight.ts';
 import { goIn } from '../../src/rules/beyond.ts';
 import { helps, soon } from '../../src/rules/parts.ts';
-import { due, fed, half, inReach, NEAR, ringing, type Switches, worth } from '../../src/rules/parts/switches.ts';
+import { due, fed, half, NEAR, offers, ringing, type Switches, worth } from '../../src/rules/parts/switches.ts';
 import { WALL } from '../../src/rules/surroundings.ts';
 import { did as count, f, light, put, run, STILL } from '../rules.ts';
 import { everywhere } from './everywhere.ts';
@@ -102,18 +102,18 @@ describe('the power', () => {
 	test('she can throw it from beside it, and then it\'s the other half that\'s live, after a moment to get off it', () => {
 		const all = alone(), { s, here } = all, was = here.now.on;
 		place(s, PART.at - NEAR.wide - 4, ROOM.top + 16);
-		expect([s.near?.does, s.throw()]).toEqual([undefined, false]);
+		expect([s.near?.does, s.press()]).toEqual([undefined, false]);
 		place(s, PART.at - 8, ROOM.top + 16);
-		expect(s.near).toMatchObject({ does: 'throw', x: PART.at });
-		expect(s.throw()).toBe(true);
+		expect(s.near).toMatchObject({ does: 'press', says: 'Throw it', x: PART.at });
+		expect(s.press()).toBe(true);
 		expect(here.now).toMatchObject({ on: was ? 0 : 1, left: PART.swings, next: PART.first });
 		expect(did(quiet(all, 1 / 60), 'switch')).toBe(true);
 		// It has to cool down.
-		expect([s.near?.does, s.throw()]).toEqual([undefined, false]);
+		expect([s.near?.does, s.press()]).toEqual([undefined, false]);
 		const { x, y } = f(s).player;
 		quiet(all, PART.cools + 0.1);
 		place(s, x, y);
-		expect(s.near?.does).toBe('throw');
+		expect(s.near?.does).toBe('press');
 	});
 	test('it\'s off for good once the nests are gone, and there\'s nothing left to throw', () => {
 		const all = alone(), { s, here } = all;
@@ -123,7 +123,7 @@ describe('the power', () => {
 		const { on } = here.now;
 		stand(all, on);
 		place(s, PART.at, ROOM.top + 10);
-		expect([did(quiet(all, PART.swings + 3), 'hurt'), hereOf(s, 'switches').now.on, inReach({ fight: f(s) }), s.near?.does]).toEqual([false, on, undefined, undefined]);
+		expect([did(quiet(all, PART.swings + 3), 'hurt'), hereOf(s, 'switches').now.on, offers({ fight: f(s) }, hereOf(s, 'switches')), s.near?.does]).toEqual([false, on, null, undefined]);
 	});
 	test('a bot goes to it once there\'s nothing left to burn on its own half, and throws it', () => {
 		const all = alone(), { s, here } = all, on = here.now.on, sim = () => ({ content: s.content, run: s.run, fight: f(s) });

@@ -1,0 +1,14 @@
+# One of its steps from above: oak, with a yellow edge.
+
+rise 1
+
+[whole]
+bbbbbbbbbbbbk
+ccccccccccYYk
+CCCCCCCCCCyyk
+ccccccccccYYk
+CCCCCCCCCCyyk
+ccccccccccYYk
+CCCCCCCCCCyyk
+ccccccccccYYk
+kkkkkkkkkkkkk

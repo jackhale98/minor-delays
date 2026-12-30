@@ -1,0 +1,42 @@
+{
+  "kind": "stop",
+  "at": "place-dwnxg",
+  "width": 560,
+  "top": 66,
+  "bottom": 174,
+  "dark": 0,
+  "doors": [187, 373],
+  "start": { "x": 284, "y": 126 },
+  "wakes": { "x": 424, "y": 112 },
+  "nests": { "enemy": "nest", "from": [0], "perMinute": 4, "at": [{ "x": 512, "y": 118 }], "or": { "x": 40, "y": 118 } },
+  "does": [
+    {
+      "do": "escalates",
+      "thing": "wooden-escalator",
+      "way": 1,
+      "button": "Jam it",
+      "speed": 36,
+      "first": 2,
+      "every": 2.2,
+      "many": 6,
+      "stays": 9,
+      "cools": 2,
+      "sounds": { "comes": "escalator-jams", "over": "escalator-goes" }
+    }
+  ],
+  "things": [
+    { "thing": "wooden-escalator", "x": 286, "y": 104, "box": [204, 76, 356, 104] },
+    { "thing": "column", "x": 150, "y": 116 },
+    { "thing": "column", "x": 410, "y": 116 },
+    { "role": "page", "x": 322, "y": 156 },
+    { "thing": "tent", "x": 450, "y": 118 }
+  ],
+  "uses": [
+    { "does": "camp", "x": 450, "y": 122, "reach": 32 },
+    { "does": "read", "x": 322, "y": 160, "reach": 26 },
+    { "does": "take", "x": 244, "y": 154, "reach": 24 },
+    { "does": "tool", "x": 130, "y": 150, "reach": 24 },
+    { "does": "down", "x": 512, "y": 114, "reach": 62 },
+    { "does": "bus", "x": 80, "y": 91, "reach": 24, "way": { "thing": "street-stairs", "x": 32, "y": 108, "box": [0, 76, 63, 108] } }
+  ]
+}

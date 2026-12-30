@@ -666,7 +666,7 @@ export class Scene {
 	/** Whoever is behind something shows through it as an outline. */
 	#behind(run: Run, fight: Fight, t: { x: number; y: number }, s: Pick<Sprite, 'image' | 'x' | 'y'>, hides: number): void {
 		const g = this.#g, behind = (e: { x: number; y: number }) => e.y < t.y && t.y - e.y < s.image.height && Math.abs(e.x - t.x) < hides + 9;
-		const growth = fight.growth.filter((e) => !isBoss(this.content, e.kind) && !unseen({ content: this.content, fight }, e));
+		const growth = fight.growth.filter((e) => !isBoss(this.content, e.kind) && e.rides === undefined && !unseen({ content: this.content, fight }, e));
 		if (!hides || ![fight.player, ...growth].some(behind)) return;
 		g.save();
 		g.beginPath();

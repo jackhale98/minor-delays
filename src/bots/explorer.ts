@@ -1,8 +1,8 @@
 import { beaten, doors, openable, owed, passable, spot, waysFrom } from '../rules/beyond.ts';
 import { underway } from '../rules/boss.ts';
 import { dashes } from '../rules/fight.ts';
+import { offered, worth } from '../rules/parts.ts';
 import { heads } from '../rules/parts/swings.ts';
-import { power, worth } from '../rules/parts/switches.ts';
 import type { Door, Way } from '../rules/content.ts';
 import type { Input, Sim } from '../rules/state.ts';
 import type { Shift } from '../rules/shift.ts';
@@ -55,8 +55,8 @@ export class Explorer {
 	input(shift: Shift): Input & { use?: boolean } {
 		const { run, content } = shift, f = run.fight!, p = f.player, s: Sim = { content, run, fight: f };
 		this.been.add(f.room);
-		const lever = shift.near?.does === 'throw' ? power(f) : undefined;
-		if (lever && worth(s, lever)) return { x: 0, y: 0, use: true };
+		const button = shift.near?.does === 'press' ? offered(s) : undefined;
+		if (button && worth(s, button.here)) return { x: 0, y: 0, use: true };
 		// On the platform of a station whose nests are in a room off it, there's whoever's on it, and then the way there.
 		const down = f.kind === 'station' && !f.nests ? content.rooms[f.room]!.uses?.find((u) => u.does === 'down') : undefined;
 		if (down && (f.growth.length || f.coming.length)) return this.bot.input(shift);
@@ -90,7 +90,7 @@ export class Explorer {
 /** Does whatever there is to do where she's standing. */
 export function press(shift: Shift): void {
 	const does = shift.near?.does;
-	if (does === 'open') shift.open(); else if (does === 'take') shift.take(); else if (does === 'tool') shift.takeTool(); else if (does === 'down') shift.goDown(); else if (does === 'up') shift.goUp(); else if (does === 'unbar') shift.unbar(); else if (does === 'lock') shift.lock(); else if (does === 'throw') shift.throw(); else if (does === 'board' || does === 'alight') shift.getOn();
+	if (does === 'open') shift.open(); else if (does === 'take') shift.take(); else if (does === 'tool') shift.takeTool(); else if (does === 'down') shift.goDown(); else if (does === 'up') shift.goUp(); else if (does === 'unbar') shift.unbar(); else if (does === 'lock') shift.lock(); else if (does === 'press') shift.press(); else if (does === 'board' || does === 'alight') shift.getOn();
 }
 
 export interface Trip { /** Seconds until the end was cleared and until she was back up, or null if that never happened. */ cleared: number | null; up: number | null; down: boolean; health: number; killed: number; rooms: { room: string; at: number; health: number }[]; hurtBy: Record<string, number> }
