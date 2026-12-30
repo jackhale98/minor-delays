@@ -119,6 +119,8 @@ export class Scene {
 	#climbs: number | null = null;
 	/** What the sky's like now, for the light that comes down from the street. */
 	#sky = 'night';
+	/** And what it was when the room was painted. */
+	#hour: string | undefined;
 	/** What tools look like, by the thing each one is. They lie in a case. */
 	readonly #tools: ReadonlySet<string>;
 	/** The one she's holding up. */
@@ -150,9 +152,20 @@ export class Scene {
 		return v;
 	}
 
+	/** What's outside at this hour, and what's in here in the light of it. */
+	#daylight(run: Run, here: Station): void {
+		const fight = run.fight!, where = this.#where!, { theme } = this.content.rooms[fight.room]!;
+		const over = fight.kind === 'beyond' ? skyOver(this.art, theme!, fight.room) : undefined, hour = over ? over.hours[here.sky ?? 'night'] ?? null : fight.kind === 'beyond' ? null : hourOf(this.art, run.at.line, fight.open, here.sky), car = fight.kind === 'car', id = over ? theme! : carOf(run.at.line), view = over ?? this.art.views[id];
+		const outside = view && (car || hour) ? new Passing(this.art.palette, this.art.shades, { ...this.art.places[id]!, ...borrowed(this.art, passing(view)) }, view, hour, (car || fight.kind === 'tunnel' ? ahead(trackOf(run), run.at.station, run.direction)[0] : run.at.station) ?? '') : null;
+		this.#passing = car || over ? outside : null;
+		if (!car) where.behind = outside;
+		this.#room = paintRoom(where, this.art.palette, this.#dressed = this.#sunny(this.dress(where, run), car ? hour : null), this.art.things.scraps?.frames);
+		this.#dim = hour?.dark ?? 1;
+		this.#hour = here.sky;
+	}
 	#enter(run: Run, here: Station): void {
 		const fight = run.fight!, room = this.content.rooms[fight.room]!;
-		const where: Where = { kind: fight.kind === 'station' && room.kind === 'stop' ? 'stop' : fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, colors: here.colors, doors: room.doors ?? [], read: here.read, rider: here.rider, ...(room.theme && { theme: room.theme, then: Object.keys(this.content.rooms).find((id) => this.content.rooms[id]!.before === fight.room) }), ...(fight.kind === 'beyond' && { ways: openings(this.content, run), turned: turned({ content: this.content, run }), end: room.fits === 'end', lights: fight.lights }), boss: bossIn(this.content, run.beyond?.place, fight.room) }, over = fight.kind === 'beyond' ? skyOver(this.art, room.theme!, fight.room) : undefined, hour = over ? over.hours[here.sky ?? 'night'] ?? null : fight.kind === 'beyond' ? null : hourOf(this.art, run.at.line, fight.open, here.sky), car = fight.kind === 'car', id = over ? room.theme! : carOf(run.at.line), view = over ?? this.art.views[id];
+		const where: Where = { kind: fight.kind === 'station' && room.kind === 'stop' ? 'stop' : fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, colors: here.colors, doors: room.doors ?? [], read: here.read, rider: here.rider, ...(room.theme && { theme: room.theme, then: Object.keys(this.content.rooms).find((id) => this.content.rooms[id]!.before === fight.room) }), ...(fight.kind === 'beyond' && { ways: openings(this.content, run), turned: turned({ content: this.content, run }), end: room.fits === 'end', lights: fight.lights }), boss: bossIn(this.content, run.beyond?.place, fight.room) };
 		this.#leave(fight);
 		this.#stays = this.#was ? 0 : null;
 		this.#fight = fight;
@@ -163,16 +176,12 @@ export class Scene {
 		this.#ride = fight.calm && Ride.drawn(this.art, run.at.line) ? new Ride(this.art, this.content, run, here.color, this.calm, here.sky, here.rider, here.colors) : null;
 		this.#meets = [];
 		if (this.#ride) return;
-		const outside = view && (car || hour) ? new Passing(this.art.palette, this.art.shades, { ...this.art.places[id]!, ...borrowed(this.art, passing(view)) }, view, hour, (car || fight.kind === 'tunnel' ? ahead(trackOf(run), run.at.station, run.direction)[0] : run.at.station) ?? '') : null;
-		this.#passing = car || over ? outside : null;
-		if (!car) where.behind = outside;
-		this.#room = paintRoom(where, this.art.palette, this.#dressed = this.#sunny(this.dress(where, run), car ? hour : null), this.art.things.scraps?.frames);
-		this.#dim = hour?.dark ?? 1;
+		this.#daylight(run, here);
 		this.#street = fight.kind === 'bus' ? new Street(this.art, here.sky, this.calm, here.name) : null;
 		if (atPlatform(fight) && (this.#trains?.line !== run.at.line || this.#trains.width !== fight.width)) [this.#trains, this.#lower] = [0, 1].map(() => new Trains(this.art, this.content, run.at.line, here.color, fight.width, where.doors)) as [Trains, Trains];
 		this.#trains?.clear();
 		this.#lower?.clear();
-		this.#effects = new Effects(this.art, !this.#room.above);
+		this.#effects = new Effects(this.art, !this.#room!.above);
 		this.#growing = new Growing(this.content, (t) => this.#tall(t));
 		this.#monsters = this.#habits();
 		this.#screens = new Screens(this.#g, this.art, this.sprites, this.content, this.calm);
@@ -258,6 +267,8 @@ export class Scene {
 		if (!fight) return;
 		if (fight !== this.#fight) this.#enter(run, here);
 		if (this.#street) this.#street.name = here.name;
+		// The sun's gone down or come up while she's been standing here. In a fight it waits, and a ride is over before anybody would notice.
+		if (here.sky !== this.#hour && safe(fight) && !this.#ride && !this.#street && !this.#boss && (this.#passing ?? this.#where!.behind)?.hour) { this.#snap(); this.#daylight(run, here); }
 		if (this.#ride) { this.#meets = extras.meets ?? []; this.#ride.draw(g, view, run, extras.name, this.#meets); this.#health(run); return; }
 		// She's just read one, and it goes on the shelf.
 		if (here.read !== this.#where!.read) this.#dressed = this.dress(Object.assign(this.#where!, { read: here.read }), run);
@@ -341,11 +352,13 @@ export class Scene {
 	}
 	/** When the lights come on it's the same place, and she hasn't moved. So the last picture of it fades into the first of the new one. */
 	#leave(next: Fight): void {
-		const { width, height } = this.canvas;
 		this.#was = null;
 		// Up on the street it's out of the dark at the top of the stairs.
 		if (!(this.#fight?.over === 'lit' && safe(next)) && !(this.#climbs !== null && next.kind === 'bus')) return;
-		const [image, g] = blank(width, height);
+		this.#snap();
+	}
+	#snap(): void {
+		const { width, height } = this.canvas, [image, g] = blank(width, height);
 		g.drawImage(this.canvas, 0, 0);
 		this.#was = image;
 		this.#fades = 1;

@@ -233,6 +233,18 @@ describe('drawing it', () => {
 		expect(open).toBeGreaterThan(0);
 		still.mockRestore();
 	});
+	test('it changes while she\'s standing there, but never in the middle of a fight', () => {
+		const still = vi.spyOn(Passing.prototype, 'still').mockImplementation(() => {});
+		for (const lights of ['on', 'off'] as const) {
+			const s = start(RIVET, { home: stations[0]!, lit: [stations[0]!] }), id = stations.find((_, i) => { s.run.at = where(i); return !art.rooms[stations[i]!] && enter(fightContent, s.run, Object.keys(fightContent.rooms).find((r) => { const { kind, at, hidden } = fightContent.rooms[r]!; return kind === 'station' && !at && !hidden; })!, stations[i]!).fight.open; })!;
+			s.run.fight!.lights = lights;
+			const scene = new Scene(canvas() as unknown as HTMLCanvasElement, art, fightContent), skies = (sky: string) => { still.mockClear(); scene.draw(s.run, { name: '', color: '#123456', sky }, { train: null, exits: { down: false, up: false }, name: () => '', stick: null }); return [...new Set(still.mock.contexts.map((c) => (c as Passing).hour))]; };
+			scene.resize(1136, 520);
+			expect([id, skies('day')]).toEqual([expect.any(String), [outside.hours.day]]);
+			expect([skies('day'), skies('dusk'), skies('dusk')]).toEqual(lights === 'on' ? [[], [outside.hours.dusk], []] : [[], [], []]);
+		}
+		still.mockRestore();
+	});
 	test('no train goes by unless it was handed one that\'s coming the other way', () => {
 		for (const calm of [false, true]) {
 			expect(draw(sit(1, 1, 4), [], calm).flat()).toEqual([]);

@@ -606,6 +606,11 @@ describe('the page and the thing for home', () => {
 		to(both, take!);
 		expect(f(both).room).toBe(take);
 	});
+	test('both can be got to on dry land once the place has turned, for anyone who missed them the first time', () => {
+		const all = Object.entries(fightContent.beyond).filter(([, place]) => place.turns);
+		expect(all.length).toBeGreaterThan(0);
+		for (const [id, place] of all) for (const does of ['read', 'take'] as const) for (const room of at(does, place)) expect(reach({ ...place, rooms: { ...place.rooms, ...place.turns!.rooms } }, fightContent.barriers, []), id).toContain(room);
+	});
 	test('what she takes is gone from there, and back again if she goes down before she\'s home', () => {
 		const room = at('take')[0]!, s = below(had, room);
 		by(s, 'take');

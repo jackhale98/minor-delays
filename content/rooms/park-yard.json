@@ -8,6 +8,10 @@
   "dark": 0.42,
   "back": 330,
   "quiet": true,
+  "uses": [
+    { "does": "read", "x": 138, "y": 118, "reach": 28 },
+    { "does": "take", "x": 268, "y": 118, "reach": 26 }
+  ],
   "things": [
     { "thing": "high-grass", "x": 77, "y": 135 },
     { "thing": "high-grass", "x": 41, "y": 140 },
@@ -20,6 +24,7 @@
     { "thing": "high-grass", "x": 377, "y": 158 },
     { "thing": "high-grass", "x": 416, "y": 158 },
     { "thing": "high-grass", "x": 388, "y": 167 },
-    { "thing": "wheelbarrow", "x": 214, "y": 112 }
+    { "thing": "wheelbarrow", "x": 214, "y": 112 },
+    { "role": "page", "x": 138, "y": 112 }
   ]
 }

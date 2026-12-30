@@ -30,8 +30,11 @@ const KINDS: Record<string, AlertKind> = {
 // Only trouble with the railway itself can be an event. An unknown cause is left out unless it's plainly about a lift or a building.
 const RAILWAY = /^(CONSTRUCTION|MAINTENANCE|ELECTRICAL_WORK|SIGNAL_(PROBLEM|ISSUE)|SWITCH_(PROBLEM|ISSUE)|TRACK_(PROBLEM|WORK)|POWER_PROBLEM|MECHANICAL_(PROBLEM|ISSUE)|DISABLED_TRAIN|TECHNICAL_PROBLEM|TIE_REPLACEMENT|RAIL_DEFECT|SINGLE_TRACKING|SPEED_RESTRICTION|(SEVERE_)?WEATHER|SNOW|HIGH_WINDS|SLIPPERY_RAIL)$/;
 
+// A station can be shut for a wedding or a film, and the MBTA often gives no cause for those. That's nothing to fight.
+const PARTY = /\b(?:private|special) (?:events?|functions?|part(?:y|ies)|ceremon(?:y|ies))\b|\bfor an? event\b|\bfilm(?:ing| shoots?)\b|\bphoto ?shoots?\b/i;
+
 /** Whether it could ever be in a game. What the MBTA says about one can change, and one that isn't fit any more goes at once, even if she's on her way to it. */
-export const fit = ({ cause, effect, header, description }: RawAlert['attributes']): boolean => (RAILWAY.test(cause) || (KINDS[effect] === 'live' && cause === 'UNKNOWN_CAUSE')) && harmless(header ?? '', description ?? '');
+export const fit = ({ cause, effect, header, description }: RawAlert['attributes']): boolean => (RAILWAY.test(cause) || (KINDS[effect] === 'live' && cause === 'UNKNOWN_CAUSE')) && ![header, description].some((said) => PARTY.test((said ?? '').replace(/\s+/g, ' '))) && harmless(header ?? '', description ?? '');
 /** Every station from the first of these to the last, along each way the line goes. The MBTA can list only the ends of a stretch, or miss one out. */
 function through({ stations, runs = [stations.map((s) => s.id)] }: Line, some: readonly number[]): number[] {
 	const all = new Set(some);

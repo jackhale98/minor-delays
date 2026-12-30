@@ -61,26 +61,18 @@ Tidying that makes the next section quicker comes between sections, when few bra
 
 | Branch | What it is | Left to do |
 | --- | --- | --- |
-| A branch to come | Aquarium's fire hose, in a red cabinet in the pump room, and its cracked fish tanks | Being built |
-| Orange stations, one branch each | Sullivan Square, Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Sullivan Square's being built |
-| `claude/small-fixes-2` | The ones below that a player would notice | Being built |
-| Orange to Forest Hills, one branch each | Downtown Crossing first, then outward. The pry bar and Forest Hills' own fight come last | After the small fixes |
+| `claude/fire-hose` | Aquarium's fire hose, in a red cabinet in the pump room, and its cracked fish tanks | Being built |
+| `claude/sullivan-square` | Sullivan Square's test track | Reviewed. Three fixes to make |
+| Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly's being built |
+| Orange to Forest Hills, one branch each | Downtown Crossing, then outward. The pry bar and Forest Hills' own fight come last | Downtown Crossing's being built |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix
 
 Do these between bigger ones. Take a line out when it's done.
 
-- With trains due both ways at once, the switchboard closes for yours in the middle of a round and never says how that round went. It still pays.
-- At 568 x 260, the cord button covers a sliver of the bus.
-- At 568 x 260, "Skip the wait" covers the end of an alert about shuttle buses, so you can't read where they run to.
-- Alerts about a private event still get in.
-- "Dash into the screens." stays up for 20 seconds or more. In the movies it's telling her to put the picture out.
 - Whole trips came out about 4 points harder for the bots once there were ten more powers to be offered. Look again when the owner's played with them.
-- Wonderland trains at State often have no number on the sign if the last switchboard round starts more than 80 seconds out.
-- A platform's sky only changes when you walk into a room.
-- Someone who has the boots but never found Wood Island's page meets it behind live water and two nests.
-- The fare machine is dim on the first night. The controller can't reach "Read more".
+- The coil does worse than the rivet gun at Beachmont with the way there lit, 46% to 79% for the middling bot. It's all small fry there.
 - Five passport facts in Stand Clear have no source we could find, and Kent Street's still says it's going to close. It closed on December 14, 2026.
 
 **Nobody has checked:** Safari, a real controller, a screen reader, or the sound on a phone's speaker.

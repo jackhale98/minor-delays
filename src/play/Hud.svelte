@@ -72,7 +72,9 @@
 	.board .wide{display:block;grid-column:1/-1}
 	.board .later>*{color:#a27727}
 	.board .cars{display:flex;justify-content:space-between;gap:1.6em}
-	.trouble{white-space:normal;color:#ff9d5c;font-size:max(12px,.85em)}
+	/* It's as wide as the trains above it, on two lines if it has to be, so "Skip the wait" is never over the end of it. */
+	.board .trouble{width:0;min-width:100%;white-space:normal;text-wrap:balance;color:#ff9d5c;font-size:max(12px,.85em)}
+	.board:has(.trouble){min-width:24em}
 	.board .source{display:flex;justify-content:space-between;align-items:end;gap:1.2em;color:#8a9a94;font-size:max(12px,.85em)}
 	.board .to{display:flex;align-items:center;gap:.4em}
 	.way{width:.45em;height:.75em;background:currentColor;clip-path:polygon(100% 0,100% 100%,0 50%)}
@@ -129,7 +131,8 @@
 	.special{width:4.8em;height:4.8em;right:6.2em;bottom:.3em}
 	/* The only one that's filled in, because it comes and goes. */
 	.use{width:6em;height:4.8em;right:6.2em;bottom:.3em;border-radius:2.4em;padding:0 .8em;text-align:center;background:var(--amber);color:var(--ink);animation:up .18s steps(3)}
-	.use.above{width:5.5em;height:4.4em;right:6.1em;bottom:5.6em}
+	/* In the corner between the other two, clear of the back of the bus. */
+	.use.above{width:5.5em;height:4.4em;right:5.45em;bottom:8.8em}
 	@keyframes up{from{transform:scale(.4)}}
 	@media (prefers-reduced-motion:reduce){.use,.doors,.stuck i::after{animation:none}}
 	.bait{width:4.5em;height:4.5em;right:1.6em;bottom:6em}
