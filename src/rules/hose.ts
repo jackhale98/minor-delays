@@ -2,6 +2,7 @@ import type { Water, WeaponPart } from './content.ts';
 import { aloft } from './habits.ts';
 import { apart, clamp, gift, harder, hit, nearest, say } from './hits.ts';
 import { running } from './parts/pipes.ts';
+import { mirrored } from './powered.ts';
 import type { Fight, Growth, Player, Sim } from './state.ts';
 import { beside, nearLine, strikeThing, thing } from './surroundings.ts';
 
@@ -60,10 +61,10 @@ export function pumps(s: Sim, part: Jet, charge: number, much: number): void {
 	p.jet = { left, of, harder: much, angle: p.jet?.angle ?? (p.face > 0 ? 0 : Math.PI), next: 0 };
 }
 
-/** Which growth it's at. It stays on one until that's dead or out of reach, unless something else is about to touch her. */
+/** Which growth it's at. It stays on one until that's dead or out of reach, unless something else is about to touch her. Nothing's wasted on a boss behind its mirrors. */
 function aims(s: Sim, range: number): Growth | null {
-	const p = s.fight.player, now = s.fight.growth.find((e) => e.id === p.jet!.on), first = nearest(s, p, range);
-	const holds = now && now.health > 0 && !now.asleep && !aloft(s, now) && apart(now, p) < range + s.content.enemies[now.kind]!.size;
+	const p = s.fight.player, now = s.fight.growth.find((e) => e.id === p.jet!.on), near = nearest(s, p, range), first = near && mirrored(s.fight, near) ? null : near;
+	const holds = now && now.health > 0 && !mirrored(s.fight, now) && !now.asleep && !aloft(s, now) && apart(now, p) < range + s.content.enemies[now.kind]!.size;
 	return !holds ? first : first && first !== now && apart(first, p) < CLOSE && apart(now, p) > CLOSE ? first : now;
 }
 
