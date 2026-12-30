@@ -240,7 +240,8 @@ export class Aboard {
 		for (const m of blows(boss)) if (m.do === 'strike') holes.push([m.x, m.y, m.reach + 10]); else for (let i = 0; i < fight.width; i += 34) holes.push([i, m.y, m.deep]);
 		for (const { mark: m, after } of this.#jobs) if (m.do === 'strike' && (m.left < ARMS.falls || after)) holes.push([m.x, m.y - 30, 44], [m.x, 50, 40]);
 		// The train's own light, on the floor in front of it. It goes along with it.
-		if (this.train) for (const at of this.#inside.windows) for (const car of [-1, 0, 1, 2, 3]) { const x = at + this.#away + car * this.#trains.pitch; if (x > -80 && x < fight.width + 80) holes.push([x, 60, 62], [x, 104, 44]); }
+		const { train, screen } = this;
+		if (train) for (const [x, , w] of this.#trains.lights(train.who, train.x, 0, screen.x - 80, screen.x + screen.width + 80).panes) holes.push([x + w / 2, 60, 56], [x + w / 2, 98, 40]);
 		if (!this.train) for (const at of this.#inside.windows) if (this.#on(at < fight.width / 2 ? 1 : 0)) holes.push([at, 24, 40], [at, 60, 56], [at, 100, 40]);
 		return holes;
 	}
