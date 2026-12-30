@@ -44,7 +44,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 **This is made, and isn't in the game yet:**
 
 - *Waiting for its line:* the Green Line's curves. The owner has played them and they're fine.
-- *Waiting for its turn:* the Orange Line. Its stations, facts, timetable and drawings are in the repository, and what each stop does is [in this plan](#what-youd-recognize-at-each-orange-line-station). You can't ride it, but the test page has two rides on it, to try what its cars do in a fight. Two Green Line streets are drawn.
+- *Waiting for its turn:* the Orange Line. Its stations, facts, timetable and drawings are in the repository, and what each stop does is [in this plan](#what-youd-recognize-at-each-orange-line-station). You can only ride it from the test page. Two Green Line streets are drawn.
 
 **Waiting for the owner:**
 
@@ -206,7 +206,7 @@ One room holds what the Blue Line sends home, and it's full. So home grows as sh
 - **Tools, weapons, tapes and pages don't take up floor.** Tools hang over the workbench on outlines painted there from the start, tapes share a crate, and pages are on the shelf.
 - **Each room has one thing to use.** The list says what.
 - **There's one cat, and it goes where she goes.** The owner's rule. Walk through to another room and it comes in after her and settles in that room's spot. She never sees it in a room it couldn't have got to. Get off at any of home's stations and it's there. The other animals belong to a room, like the frog and the cow.
-- **The Orange Line's room and its passage are drawn,** at three stages, and the owner said yes. She can walk to it from the test map, with "Orange Line (rough)", take the platform back and ride its trains from there. So far it's bare, with only the chalk. In the game itself the passage is still shut: the crew key will call `Game.unlock`. The fight for the platform is a stand-in until its boss is named in `content/rooms/home-orange-overrun.json`. A corner has something standing in until its first find: a plank bench before the chairs, beans before the orange tree.
+- **The Orange Line's room and its passage are drawn,** at three stages, and the owner said yes. She can walk to it from the test map, with "Orange Line (rough)", take the platform back and ride its trains from there. The map has both lines on it, the cat follows her through, the switchboard has the Orange Line's own growth, and the game opens again in the room she was in. So far the room's bare, with only the chalk. In the game itself the passage is still shut: the crew key will call `Game.unlock`. The fight for the platform is a stand-in until its boss is named in `content/rooms/home-orange-overrun.json`. A corner has something standing in until its first find: a plank bench before the chairs, beans before the orange tree.
 
 The owner agreed to all of it. Home is at State, Downtown Crossing and Park Street, joined on foot, so you change lines where the real trains do. Get off at any of the three and you're home. A trip starts from the room its line runs through, on that station's real trains. Tapping a room on the wall map takes you there. A new platform has to be won first, like State on the first night. The MBTA once [looked into](https://en.wikipedia.org/wiki/Downtown_Crossing_station) a walkway from State to Downtown Crossing, so she digs it. The Winter Street Concourse to Park Street is real.
 
@@ -450,7 +450,7 @@ The owner wants changing lines to be slick. *Suggested, not agreed:*
 - **Changing at home is still coming home.** The trip ends there and so do its powers. You keep what you've earned, and set off again on the other line.
 - **A station is lit once,** for every line it's on. Saves already work this way.
 
-A trip knows its line, station and platform, and a station is as hard as it is far from home, by the quickest way over every line. Changing lines counts as 3 more minutes. When the Orange Line goes in, one request to the MBTA can cover both lines.
+A trip knows its line, station and platform, and a station is as hard as it is far from home, by the quickest way over every line. Changing lines counts as 3 more minutes. One request to the MBTA covers every line that's hers.
 
 ### Beyond the stations
 
