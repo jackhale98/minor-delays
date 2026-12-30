@@ -1,0 +1,12 @@
+{
+  "name": "Close quarters",
+  "voice": "old-rust",
+  "text": "Growth shoved into a wall takes 6 damage.",
+  "max": 1,
+  "gives": {
+    "wall": 6
+  },
+  "needs": [
+    "undertow"
+  ]
+}

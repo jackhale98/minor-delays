@@ -1,0 +1,9 @@
+{
+  "name": "Spare battery",
+  "voice": "harbormaster",
+  "text": "Each cell readies {special} and your bait.",
+  "max": 1,
+  "gives": {
+    "spare": 1
+  }
+}

@@ -2236,12 +2236,12 @@ describe('menus', () => {
 		expect(says).toContain(`Arc weld ${weld!.text}`);
 	});
 	test('a power about the weapon\'s own button calls it what the button says', async () => {
-		const game = await open(NOON), [id] = Object.entries(game.content.powers).find(([, p]) => p.text.includes('{special}'))!;
+		const game = await open(NOON), [id, { text }] = Object.entries(game.content.powers).find(([, p]) => p.text.includes('{special}'))!;
 		for (const [weapon, w] of game.weapons) {
 			game.save.weapon = weapon;
 			Object.assign(game, { screen: 'choose', offers: [id] });
 			const said = await reads('Between', game);
-			expect(said).toContain(`${w.special.name} is ready`);
+			expect(said).toContain(text.replace('{special}', w.special.name));
 			expect(said).not.toContain('{');
 		}
 	});
