@@ -185,7 +185,7 @@ export interface Spit { x: number; y: number; vx: number; vy: number; left: numb
 
 /** What just happened, for drawing, sound and shaking the phone. The rules never read it. */
 export type Happened =
-	| { type: 'hit' | 'die' | 'spawn' | 'wake' | 'leave'; id: number; kind: string; x: number; y: number; /** What it goes into, if it does. */ into?: { x: number; y: number } }
+	| { type: 'hit' | 'die' | 'spawn' | 'wake' | 'leave'; id: number; kind: string; x: number; y: number; /** What it goes into, if it does. */ into?: { x: number; y: number }; /** It hurt more than it would anywhere else in the room. */ weak?: true }
 	/** `on` is the nest it came down on, if it did, and `took` is how much of all its health that cost it. */
 	| { type: 'slam'; id: number; kind: string; x: number; y: number; on?: number; took?: number }
 	| { type: 'block'; id: number; kind: string; x: number; y: number; fromX: number; fromY: number }
@@ -206,6 +206,8 @@ export type Happened =
 	| { type: 'stops' | 'starts'; x: number; y: number }
 	/** The train says something. */
 	| { type: 'voice'; says: string; x: number; y: number }
+	/** She's pressed what a part of the room has for her to press, and this is what there is to know about it. With `once`, being told is all there is to it. */
+	| { type: 'hint'; of: string; says: string; once: boolean; x: number; y: number }
 	/** Something's coming the other way, and then it's beside her. `way` is the way it's going. */
 	| { type: 'nears' | 'passes'; way: 1 | -1; x: number; y: number }
 	/** The big one stirs, or drinks what light there is. Or its eyes are at another window. */

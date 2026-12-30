@@ -1,0 +1,43 @@
+{
+  "kind": "stop",
+  "at": "place-tumnl",
+  "width": 560,
+  "top": 66,
+  "bottom": 174,
+  "dark": 0,
+  "doors": [187, 373],
+  "start": { "x": 366, "y": 136 },
+  "wakes": { "x": 424, "y": 112 },
+  "nests": { "enemy": "nest", "from": [0], "perMinute": 4, "at": [{ "x": 512, "y": 118 }], "or": { "x": 40, "y": 118 } },
+  "does": [
+    {
+      "do": "starves",
+      "where": [0, 66, 260, 174],
+      "times": 2,
+      "pace": 0.7,
+      "sees": 56,
+      "plug": { "x": 280, "y": 126 },
+      "button": "Unplug",
+      "hint": "Growth takes double damage in the dark.",
+      "least": 3,
+      "most": 12,
+      "cools": 4,
+      "sounds": { "warns": "plug-out", "over": "plug-in" }
+    }
+  ],
+  "things": [
+    { "thing": "column", "x": 150, "y": 116 },
+    { "thing": "column", "x": 280, "y": 116 },
+    { "thing": "column", "x": 410, "y": 116 },
+    { "role": "page", "x": 236, "y": 156 },
+    { "thing": "tent", "x": 450, "y": 118 }
+  ],
+  "uses": [
+    { "does": "camp", "x": 450, "y": 122, "reach": 32 },
+    { "does": "read", "x": 236, "y": 160, "reach": 26 },
+    { "does": "take", "x": 322, "y": 154, "reach": 24 },
+    { "does": "tool", "x": 110, "y": 150, "reach": 24 },
+    { "does": "down", "x": 512, "y": 114, "reach": 62 },
+    { "does": "bus", "x": 80, "y": 91, "reach": 24, "way": { "thing": "street-stairs", "x": 32, "y": 108, "box": [0, 76, 63, 108] } }
+  ]
+}

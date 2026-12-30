@@ -1,0 +1,42 @@
+# Two framed drawings leaning on each other, and a cardboard sign. They're of a station that wasn't built.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 1
+hides 24
+sign FREE
+
+[whole]
+..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk............
+.kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC............
+.kBwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwB............
+.kBwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwB............
+.kBwwUUUUUUUUUUUUUUUUUUUUUUUkkkkkkkkkkkkkkkkkkkkkkk.
+.kBwwUUUUUUUUUUUUUUUUUUUUUUkCCCCCCCCCCCCCCCCCCCCCCCk
+.kBwwUUUUUUUUUUUUwwwwwwwwUUkBwwwwwwwwwwwwwwwwwwwwwBk
+.kBwwUUUUUUUUUUUUwUUUUUUwUUkBwwwwwwwwwwwwwwwwwwwwwBk
+.kBwwUUUUUUUUUUUUwUUUUUUwUUkBwwUUUUUUUUUUUUUUUUUwwBk
+.kBwwUUUwwwwwwwwwwwwwwwwwwwkBwwUUUUUUUUUUUUUUUUUwwBk
+.kBwwUUUwUUUUUUUUUUUUUUUUUUkBwwUUUUUUUwwwUUUUUUUwwBk
+.kBwwUUUwUUwUUUUwUUUUwUUUUwkBwwUUUUUUUwUwUUUUUUUwwBk
+.kBwwUUUwUUUUUUUUUUUUUUUUUUkBwwUUUUUUUwwwUUUUUUUwwBk
+.kBwwUUUNNNNNNNNNNNNNNNNNNNkBwwUUUUUUwwwwwwUUUUUwwBk
+.kBwwUUUwUUUUUUUUUUUUUUUUUUkBwwUUUUwwUUUUUUwwUUUwwBk
+.kBwwUUUwUUUUUUUUUUUUUUUUUUkBwwUUUwwUUUUUUUUwwUUwwBk
+.kBwwUUUNNNNNNNNNNNNNNNNNNNkBwwUUUwUUUUUUUUUUwUUwwBk
+.kBwwUUUwUUUUUUUUUUUUUUUUUUkBwwUUwUUUUUUUUUUUUwUwwBk
+.kBwwUUUwUUwUUUUwUUUUwUUUUwkBwwUUwUUUUUUUUUUUUwUwwBk
+.kBwwUUUwUUUUUUUUUUUUUUUUUUkBwwUUwUUUUUUUUUUUUwUwwBk
+.kBwwUUUwwwwwwwwwwwwwwwwwwwkBwwUUwUUUUUUUUUUUUwUwwBk
+.kBwwUUUUUUUUUUUUUUUUUUUUUUkBwwUwUUUUUUUUUUUUUUwUwBk
+.kBwwUUUUUUUUUUUUUUUUUUUUUUkBwwUwUUUUUUUUUUUUUUwUwBk
+.kBwwUUUUUUUUUUUUUUUUUUUUUUkBwwUwUUNNNUUUNNNUUUwUwBk
+.kBwwkkkkkkkkkkkkkkkkkkkUUUkBwwUwUUNNNUUUNNNUUUwUwBk
+.kBwwkccccccccccccccccckUUUkBwwUwUUNNNUUUNNNUUUwUwBk
+.kBwwkckkkckkcckkkckkkckwwwkBwwUwwwwwwwwwwwwwwwwUwBk
+.kBwwkckccckckckccckccckwwwkBwwUUUUUUUUUUUUUUUUUUwBk
+.kBBBkckkcckkcckkcckkcckBBBkBwwUUUUUUUUUUUUUUUUUUwBk
+..kkkkckccckckckccckccckkkkkBwwUUUUUUwwwwwwUUUUUwwBk
+.....kckccckckckkkckkkck...kBwwwwwwwwwwwwwwwwwwwwwBk
+.....kccccccccccccccccck...kBwwwwwwwwwwwwwwwwwwwwwBk
+.....kkkkkkkkkkkkkkkkkkk...kBBBBBBBBBBBBBBBBBBBBBBBk
+............................kkkkkkkkkkkkkkkkkkkkkkk.

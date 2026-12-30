@@ -25,7 +25,7 @@ import { Shift, type Step } from '../rules/shift.ts';
 import type { Clack, Pick as Extra } from '../rules/switchboard.ts';
 import { byZone, cargo, fixing, type Found, kept, leftIn, pocket, type Purse } from '../rules/finds.ts';
 import { affords, armed, buy, type Sale, shelf, takes } from '../rules/shop.ts';
-import type { Camp, Run, Trouble } from '../rules/state.ts';
+import type { Camp, Fight, Run, Trouble } from '../rules/state.ts';
 import { ahead, bused, placeAt, platformOf, reach, rideable, stand, trackOf } from '../rules/track.ts';
 import { about, type Posted, short, told } from './notice.ts';
 import { clockTime, count, list, money, nextTime } from './words.ts';
@@ -129,6 +129,8 @@ const HINTS = {
 	gate: 'Your key opens the gate.'
 } as const;
 type Hint = keyof typeof HINTS;
+/** What a room says about something in it is in its own file. This is what that's kept as once she knows it. */
+type Told = `room ${string}`;
 /** How long she's told about the screens for, in seconds. She can win without them, so it doesn't wait until she's done it. */
 const ONCE = 6;
 /** How near the gate she can see for herself what the key's for. */
@@ -213,7 +215,9 @@ export class Game extends Made {
 	#before = 0; #owed = 0;
 	/** Milliseconds added to the platform's time by skipping the wait, and to the real time when trying another hour. */
 	#skipped = 0; #moved = $state(0);
-	#shown: Hint | null = null;
+	#shown: Hint | Told | null = null;
+	/** What she was last told about something in a room, where, and whether being told is all there is to it. */
+	#hinted: { fight: Fight; as: Told; once: boolean } | null = null;
 	/** How long that's been up, in seconds of the fight. */
 	#upFor = 0;
 
@@ -922,6 +926,9 @@ export class Game extends Made {
 			if (h.type === 'warning') { this.#music.makeRoom(BRAKES); if (!fight.boss?.riding) this.#say(`Brakes! ${run.direction ? '›››' : '‹‹‹'}`, 1.4); }
 			// A boss has said it by the time it has a name, so that's got somewhere to go.
 			if (h.type === 'voice') { this.voice = h.says; this.#voiceLeft = nameless(fight) || 3; }
+			// It's said once each time she's there, until it's done what it says for her.
+			if (h.type === 'hint' && !this.#shown && this.#hinted?.fight !== fight) { this.#hinted = { fight, as: `room ${h.of}`, once: h.once }; this.#teach(this.#hinted.as, h.says); }
+			if (h.type === 'die' && h.weak && this.#hinted?.fight === fight && this.content.enemies[h.kind]!.rooted) this.#knows(this.#hinted.as);
 			if (h.type === 'nears') this.#music.makeRoom(BRAKES);
 			// It isn't going to brake now.
 			if (h.type === 'stops') { this.#music.makeRoom(STANDS); if (this.message.startsWith('Brakes')) this.message = ''; }
@@ -946,6 +953,7 @@ export class Game extends Made {
 		if (this.#shown === 'move' && this.#upFor > 4 && moved) this.#learned('move');
 		// It's back the next time something gets to one.
 		if (this.#shown === 'screen' && this.#upFor > ONCE) this.#forget();
+		if (this.#shown && this.#shown === this.#hinted?.as && this.#upFor > ONCE) { if (this.#hinted.once) this.#knows(this.#shown); this.#forget(); }
 		const fire = fight.boss?.marks.some((m) => m.do === 'fire' && m.left > 0), dry = fire && fromWater({ content: this.content, fight }, fight.player) > 0;
 		if (!fire && this.#shown === 'fire') this.#forget(); else if (dry && this.#shown !== 'fire') this.#teach('fire');
 		// Once she's in the water it's out of her way, and it's back if she steps out too soon.
@@ -1013,15 +1021,16 @@ export class Game extends Made {
 	#where() { const { run } = this.#shift!, f = run.fight!; return { name: this.#name(this.#waiting || f.kind === 'beyond' || f.kind === 'station' ? this.#shift!.here : f.kind === 'bus' ? run.going.at(-1)! : this.#shift!.next ?? this.#shift!.here), color: this.line.color, colors: this.colors, read: this.save.read.length, rider: f.kind === 'car' ? this.#rider : undefined, sky: this.looking?.hour || sky(this.#now) }; }
 
 	#say(text: string, seconds: number): void { this.message = text; this.#message = seconds; }
-	#teach(hint: Hint): void {
+	#teach(hint: Hint | Told, says = HINTS[hint as Hint] as string): void {
 		if (this.save.seen.includes(hint)) return;
 		this.#shown = hint;
 		this.#upFor = 0;
-		this.hint = HINTS[hint === 'move' && matchMedia('(pointer: fine)').matches ? 'keys' : hint];
+		this.hint = hint === 'move' && matchMedia('(pointer: fine)').matches ? HINTS.keys : says;
 	}
+	#knows(hint: Hint | Told): void { if (!this.save.seen.includes(hint)) { this.save.seen.push(hint); this.#keep(); } }
 	#learned(hint: Hint): void {
 		if (this.#shown === hint) { this.#shown = null; this.hint = ''; }
-		if (!this.save.seen.includes(hint)) { this.save.seen.push(hint); this.#keep(); }
+		this.#knows(hint);
 		// The brakes are still to come, for someone who's only just learned to fight.
 		const kind = this.#shift?.run.fight?.kind;
 		if (hint === 'stop' && !this.hint && kind === 'car') this.#teach('brake');

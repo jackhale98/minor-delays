@@ -28,6 +28,7 @@ import * as sends from './parts/sends.ts';
 import * as shines from './parts/shines.ts';
 import * as shoves from './parts/shoves.ts';
 import * as sits from './parts/sits.ts';
+import * as starves from './parts/starves.ts';
 import * as steams from './parts/steams.ts';
 import * as swings from './parts/swings.ts';
 import * as switches from './parts/switches.ts';
@@ -89,6 +90,7 @@ export type Doing =
 	| shines.Doing
 	| shoves.Doing
 	| sits.Doing
+	| starves.Doing
 	| steams.Doing
 	| swings.Doing
 	| switches.Doing
@@ -121,6 +123,7 @@ const list = (): List => ({
 	shines,
 	shoves,
 	sits,
+	starves,
 	steams,
 	swings,
 	switches,
@@ -163,6 +166,8 @@ interface Any<D extends Doing> {
 	slows?: (s: Sim, here: D, e: Growth) => number;
 	/** Whether she'd aim at this growth before any that isn't the part's own (1), never (-1), or the way she would at anything (0). */
 	aims?: (s: Sim, here: D, e: Growth) => number;
+	/** How many times over whatever hits it hurts it there. */
+	softens?: (s: Sim, here: D, e: Growth) => number;
 	/** Something she could do to it from where she is, and where that is. It's on a button, and `button` in its file is what that says. */
 	offers?: (s: Sim, here: D) => At | null;
 	/** She's pressed it. */
@@ -230,7 +235,12 @@ export const helps = (s: Sim): Help[] => [...fed(s), ...s.fight.does.flatMap((h)
 
 /** What there is for her to press from where she's standing, and what does it. */
 export const offered = (s: Sim): { here: Doing; at: At; button: string } | undefined => { for (const here of s.fight.does) { const at = rules(here.part).offers?.(s, here), button = 'button' in here.part ? here.part.button : ''; if (at && typeof button === 'string') return { here, at, button }; } return undefined; };
-export const press = (s: Sim, here: Doing): void => rules(here.part).pressed?.(s, here);
+/** Presses it. Its file can have a line about what that does, as `hint`. */
+export function press(s: Sim, here: Doing): void {
+	const { pressed, softens } = rules(here.part), { player: { x, y } } = s.fight;
+	pressed?.(s, here);
+	if ('hint' in here.part && here.part.hint) say(s, { type: 'hint', of: here.part.do, says: here.part.hint, once: !softens, x, y });
+}
 export const worth = (s: Sim, here: Doing): boolean => !!rules(here.part).worth?.(s, here);
 
 /** Where growth is off to because of what the room does. */
@@ -241,6 +251,8 @@ export const led = ({ fight }: Sim, e: Growth): boolean => fight.does.some((h) =
 /** Whether a part has a say in when she aims at it. */
 export const aimed = (s: Sim, e: Growth): number => { for (const h of s.fight.does) { const n = rules(h.part).aims?.(s, h, e); if (n) return n; } return 0; };
 export const slows = (s: Sim, e: Growth): number => s.fight.does.reduce((share, h) => share * (rules(h.part).slows?.(s, h, e) ?? 1), 1);
+/** How many times over a hit hurts growth because of where it is. */
+export const softens = (s: Sim, e: Growth): number => s.fight.does.reduce((times, h) => times * (rules(h.part).softens?.(s, h, e) ?? 1), 1);
 
 /** One moment of whatever's always going, even once it's over. */
 export function always(s: Sim, dt: number): void { for (const here of s.fight.does) if (!beats(here)) rules(here.part).step(s, here as never, rules(here.part).waits ? clock(s.fight, dt) : dt); }

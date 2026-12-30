@@ -11,5 +11,5 @@
     "left": { "room": "home", "x": 32, "y": 110 },
     "back": { "room": "home-orange", "x": 22, "y": 108 }
   },
-  "things": [{ "thing": "hubcaps", "x": 199, "y": 68, "has": "hubcaps" }, { "thing": "yoke", "x": 142, "y": 68, "has": "yoke" }, { "thing": "steam-whistle", "x": 457, "y": 68, "has": "steam-whistle" }]
+  "things": [{ "thing": "hubcaps", "x": 199, "y": 68, "has": "hubcaps" }, { "thing": "yoke", "x": 142, "y": 68, "has": "yoke" }, { "thing": "drawings", "x": 352, "y": 68, "has": "drawings" }, { "thing": "steam-whistle", "x": 457, "y": 68, "has": "steam-whistle" }]
 }

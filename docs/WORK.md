@@ -42,6 +42,7 @@ Before a room goes in, play it with every damage in the rivet gun patched to 0. 
 - `npm run fights -- powers` says what each power does by itself. One that's far ahead of the rest is the only one worth taking, and one that does nothing for either weapon isn't worth a card.
 - `'patch={"enemies":{"crawler":{"health":9}}}'` tries a number without changing a file.
 - `npm run far` and `npm run career` are for whole trips and a whole playthrough, against [the plan's targets](PLAN.md#how-hard-it-gets). They take longer. Run them at the end of a section.
+- Whoever plays a room by touch for a report plays it with the usual cells, and says how many if not.
 - A ride in one of the special cars is three in a row of the same one, so it's harder than anybody's real trip. The coil loses most of its cells in the spotless car and the garden to puddles it's electrified itself. That's what the rubber boots are for.
 - Bots find what's far too strong or too weak. They don't know what's fun, and they miss tricks people find. The owner's own playing counts for more.
 
@@ -63,9 +64,8 @@ Tidying that makes the next section quicker comes between sections, when few bra
 
 | Branch | What it is | Left to do |
 | --- | --- | --- |
-| `claude/boss-wakes` | Every boss takes about six seconds to wake, with the music and the screen building up to the fight | Being built |
-| Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly's being built |
-| Orange to Forest Hills, one branch each | Chinatown, then outward. The pry bar and Forest Hills' own fight come last | Downtown Crossing's in. Chinatown's being built |
+| Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly's in review. Wellington's being built |
+| Orange to Forest Hills, one branch each | Tufts, Back Bay, then outward. The pry bar and Forest Hills' own fight come last | Downtown Crossing and Chinatown are in. Tufts is in review. Back Bay's being built |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix
@@ -75,6 +75,7 @@ Do these between bigger ones. Take a line out when it's done.
 - Whole trips came out about 4 points harder for the bots once there were ten more powers to be offered. Look again when the owner's played with them.
 - Undertow is offered with the pressure washer, which shoves growth back anyway, so it's a dull pick.
 - With the pressure washer at a boss, nothing says when she's too far off to reach it.
+- The bots start every boss fight at the same point of the same walk, so their numbers at Last Stop swing with things that don't matter, such as how long it takes to wake. Start that walk somewhere different each try, then save every boss's numbers again. Don't balance anything on them before that.
 - Five passport facts in Stand Clear have no source we could find, and Kent Street's still says it's going to close. It closed on December 14, 2026.
 
 **Nobody has checked:** Safari, a real controller, a screen reader, or the sound on a phone's speaker.

@@ -3945,6 +3945,47 @@ describe('looking at a room, by its address', () => {
 		expect([game.looking, game.run!.fight!.room]).not.toContain('flooded-tank');
 	});
 });
+test('what pressing something in a room does is said once each time she\'s there, until she\'s had the good of it', async () => {
+	const [room, { does }] = Object.entries(fightContent.rooms).find(([, r]) => r.kind === 'station' && r.does?.some((p) => p.do === 'starves'))!, part = does!.find((p) => p.do === 'starves')!, seen = () => game.save.seen.includes('room starves');
+	vi.stubGlobal('location', { ...location, search: `?test&room=${room}` });
+	vi.stubGlobal('history', { replaceState: () => {} });
+	const game = await open(NOON);
+	game.save.seen.push('move', 'stop');
+	/** Only the nests are left, out of the way, and she's by it. */
+	const pull = async () => { const fight = peek(game).fight!; heal(game); Object.assign(fight, { growth: fight.growth.filter((e) => e.nest), coming: [], nextWave: 1e6 }); for (const e of fight.growth) Object.assign(e, { timer: 1e6, health: 1e6 }); Object.assign(fight.player, { x: part.plug.x + 10, y: part.plug.y + 10 }); await wait(0.2); expect(game.near).toBe(part.button); game.use(); await wait(0.2); };
+	const burn = async () => { const { growth, player } = peek(game).fight!; Object.assign(growth[0]!, { x: player.x + 40, y: player.y, health: 0.1 }); await wait(1.5); };
+	const again = async () => { game.lookAt({ room }); await wait(1); };
+	// The half that's always dark has one in it, and burning that out before she's been told isn't the good of it.
+	Object.assign(peek(game).fight!.player, { x: 100, y: 150 });
+	peek(game).fight!.growth.forEach((e) => { if (e.nest) e.health = e.x < 200 ? 0.1 : 1e6; });
+	await wait(2);
+	expect(seen()).toBe(false);
+	await pull();
+	expect(game.hint).toBe(part.hint);
+	await wait(7);
+	expect([game.hint, seen()]).toEqual(['', false]);
+	await wait(part.most + part.cools);
+	await pull();
+	expect(game.hint).toBe('');
+	await again();
+	await pull();
+	expect(game.hint).toBe(part.hint);
+	await burn();
+	// It stays up for long enough to read all the same.
+	expect([game.hint, seen()]).toEqual([part.hint, true]);
+	await wait(6);
+	expect(game.hint).toBe('');
+	await again();
+	await pull();
+	expect(game.hint).toBe('');
+	// Where there's no more to it than being told, once is enough.
+	await again();
+	peek(game).fight!.since.push({ type: 'hint', of: 'made-up', says: 'It rings.', once: true, x: 0, y: 0 });
+	await wait(0.5);
+	expect([game.hint, game.save.seen.includes('room made-up')]).toEqual(['It rings.', false]);
+	await wait(7);
+	expect([game.hint, game.save.seen.includes('room made-up')]).toEqual(['', true]);
+});
 describe('a station whose nests are in a room of their own', () => {
 	/** Puts her by the way in or out. */
 	const stand = async (game: Game, does: 'up' | 'down') => { const { room, player } = peek(game).fight!, { x, y } = game.content.rooms[room]!.uses!.find((u) => u.does === does)!; Object.assign(player, { x, y: does === 'down' ? y + 16 : y - 10, safe: 9 }); await wait(0.1); };
