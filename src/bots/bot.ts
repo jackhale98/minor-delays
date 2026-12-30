@@ -110,6 +110,8 @@ export class Bot {
 		// As far up as she can get here, with what's in the way.
 		const highest = { x: p.x, y: f.top }, busy = this.skill >= 1 && help.some((h) => h.must && apart(h, p) < 10);
 		keepOff({ content, fight: f }, highest);
+		// What's coming across, the rows it takes up, and how long before it's here. Somebody practiced finishes what she's doing first, if there's time to get out from under it after.
+		const sweeps: { from: number; to: number; here: number }[] = [], on = (at: number) => sweeps.filter(({ from, to }) => at > from && at < to);
 		for (const m of f.boss?.marks ?? []) {
 			// It takes a moment to notice.
 			if (m.of - m.left < (this.skill >= 1 ? 0.25 : 0.45)) continue;
@@ -119,13 +121,17 @@ export class Bot {
 				if (pool && fromWater({ content, fight: f }, p) > -4) { const d = apart(pool, p) || 1; x += (pool.x - p.x) / d * 400; y += (pool.y - p.y) / d * 400; dropping = true; }
 				continue;
 			}
-			const dx = p.x - m.x, dy = p.y - m.y, up = m.do === 'sweep' ? dy < 0 ? m.y - m.deep / 2 - 4 > highest.y : f.bottom - p.y < m.deep / 2 + 8 - dy : false;
-			if (m.do === 'strike' ? m.left > 0 && Math.hypot(dx, dy / FLAT) < m.reach + 5 : Math.abs(dy) < m.deep / 2 + 4 && (!!m.returns || dx * Math.sign(m.speed) > -10 - (m.long ?? 0))) {
-				// Somebody practiced finishes what she's doing first, if there's still time to get out from under it.
-				if (busy && m.left > ((m.do === 'strike' ? m.reach + 5 - Math.hypot(dx, dy / FLAT) : m.deep / 2 + 4 + (up ? dy : -dy)) / (SPEED.walk * SPEED.deep)) + SPARE / 2) continue;
-				dropping = true;
-				if (m.do === 'strike') { flee(m, 120); y += (dy < 0 ? -1 : 1) * 60; } else { y += (up ? -1 : 1) * 160; if (m.left <= 0 && !m.long && Math.abs(dx) < 34) across = true; }
-			}
+			const dx = p.x - m.x, dy = p.y - m.y;
+			if (m.do === 'strike') { if (m.left > 0 && Math.hypot(dx, dy / FLAT) < m.reach + 5 && !(busy && m.left > (m.reach + 5 - Math.hypot(dx, dy / FLAT)) / (SPEED.walk * SPEED.deep) + SPARE / 2)) { dropping = true; flee(m, 120); y += (dy < 0 ? -1 : 1) * 60; } continue; }
+			const far = dx * Math.sign(m.speed), past = far <= -10 - (m.long ?? 0);
+			if (past && !m.returns) continue;
+			sweeps.push({ from: m.y - m.deep / 2 - 4, to: m.y + m.deep / 2 + 4, here: past ? Infinity : Math.max(0, m.left) + Math.max(0, far) / Math.abs(m.speed) });
+			if (Math.abs(dy) < m.deep / 2 + 4 && m.left <= 0 && !m.long && Math.abs(dx) < 34) across = true;
+		}
+		const down = (from: number, to: number) => Math.abs(to - from) / (SPEED.walk * SPEED.deep) + SPARE / 2;
+		if (on(p.y).length) {
+			const [clear = middle] = sweeps.flatMap(({ from, to }) => [from, to]).filter((at) => at > highest.y && at < f.bottom - 3 && !on(at).length).sort((a, b) => Math.abs(a - p.y) - Math.abs(b - p.y));
+			if (!busy || Math.min(...on(p.y).map(({ here }) => here)) < down(p.y, clear)) { dropping = true; y += Math.sign(clear - p.y) * 160; }
 		}
 		for (const o of f.spits) if (apart(o, p) < 40) sidestep(o, o.vx, o.vy, 0.9);
 		for (const spark of f.sparks) if (apart(spark, p) < 34) flee(spark, 60);
@@ -189,7 +195,11 @@ export class Bot {
 		}
 		// Where the room says she'd do well to stand, if it can still get there and nothing's in its way. It shoots from there until it's time.
 		const spot = !threat && close > 20 ? help.find((h) => !h.about && !h.dash && apart(h, p) / SPEED.walk < h.left) : undefined;
-		if (spot && this.#pushed <= 10 && this.#aside <= 0) { const d = apart(spot, p); return d < 8 ? act : { ...act, x: (spot.x - p.x) / d, y: (spot.y - p.y) / d }; }
+		if (spot && this.#pushed <= 10 && this.#aside <= 0) {
+			// If something would be here before she's over its track, she lets it go by first.
+			const d = apart(spot, p), waits = this.skill >= 1 && sweeps.some(({ from, to, here }) => !on(p.y).length && Math.min(p.y, spot.y) < to && Math.max(p.y, spot.y) > from && here < down(p.y, p.y < spot.y ? Math.max(to, spot.y) : Math.min(from, spot.y)));
+			return d < 8 ? act : { ...act, x: (spot.x - p.x) / d, y: waits ? 0 : (spot.y - p.y) / d };
+		}
 		// Pushing at something solid gets it nowhere, so it steps back and out into the open, and tries the other side if that's no better.
 		if (this.#pushed > 10) {
 			const at = f.things.filter((t) => content.things[t.kind]!.solid).map((t) => edge(t, p)).sort((a, b) => apart(a, p) - apart(b, p))[0];
