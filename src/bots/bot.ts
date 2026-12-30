@@ -21,7 +21,7 @@ const NOTICES = 0.9, SPARE = 0.4;
 /** How long it'll fight its way along a tunnel before it walks on, in seconds. */
 const PATIENCE = 180;
 /** Seconds until something the room does is at a spot. What only wants her to stand still isn't counted. */
-const due = (s: Sim, at: { x: number; y: number }) => Math.min(Infinity, ...soon(s, at).flatMap(({ left, still }) => (still ? [] : [left])));
+const due = (s: Sim, at: { x: number; y: number }, seems = false) => Math.min(Infinity, ...soon(s, at, seems).flatMap(({ left, still }) => (still ? [] : [left])));
 
 /**
  * A middling player. It keeps moving until it's charged, stops when nothing is close, dodges what it can see coming, and forgets its
@@ -63,10 +63,10 @@ export class Bot {
 	/** Out of the way of whatever the room's about to do, to the nearest spots that will still be clear when it gets there, and of those the one most the way it was going. It doesn't walk into it either. */
 	#clear({ run, content }: Shift, act: Input): Input {
 		const f = run.fight!, p = f.player, s: Sim = { content, run, fight: f }, d = Math.hypot(act.x, act.y);
-		if (due(s, p) < NOTICES) {
+		if (due(s, p, !this.uses) < NOTICES) {
 			const room = (at: { x: number; y: number }) => Math.min(...f.growth.map((e) => (e.asleep ? Infinity : apart(e, at))));
 			for (const far of [14, 28, 42, 60]) {
-				const [to] = Array.from({ length: 16 }, (_, i) => ({ x: p.x + Math.cos(i * Math.PI / 8) * far, y: p.y + Math.sin(i * Math.PI / 8) * far })).filter((at) => at.x > 12 && at.x < f.width - 12 && at.y > f.top + 2 && at.y < f.bottom - 2 && due(s, at) > far / SPEED.walk + SPARE && room(at) > 24).sort((a, b) => (b.x - a.x) * act.x + (b.y - a.y) * act.y);
+				const [to] = Array.from({ length: 16 }, (_, i) => ({ x: p.x + Math.cos(i * Math.PI / 8) * far, y: p.y + Math.sin(i * Math.PI / 8) * far })).filter((at) => at.x > 12 && at.x < f.width - 12 && at.y > f.top + 2 && at.y < f.bottom - 2 && due(s, at, !this.uses) > far / SPEED.walk + SPARE && room(at) > 24).sort((a, b) => (b.x - a.x) * act.x + (b.y - a.y) * act.y);
 				if (to) return { ...act, x: (to.x - p.x) / far, y: (to.y - p.y) / far };
 			}
 			return act;
@@ -74,7 +74,7 @@ export class Bot {
 		// It can't walk into a gap in the floor. It can dash into one, if it isn't looking.
 		const ahead = (far: number) => ({ x: p.x + act.x / d * far, y: p.y + act.y / d * far }), gap = (at: { x: number; y: number }) => f.things.some((t) => content.things[t.kind]!.over && beside(t, at, 0));
 		if (d && act.dash && this.uses && gap(ahead(SPEED.dash * DASH.lasts))) act = { ...act, dash: false };
-		return d && !gap(ahead(16)) && due(s, ahead(16)) < NOTICES ? { ...act, x: 0, y: 0, dash: false } : act;
+		return d && !gap(ahead(16)) && due(s, ahead(16), !this.uses) < NOTICES ? { ...act, x: 0, y: 0, dash: false } : act;
 	}
 	#want({ run, content }: Shift): Input {
 		const above = (e: Growth) => aloft({ content }, e);
