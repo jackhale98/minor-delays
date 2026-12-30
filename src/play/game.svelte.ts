@@ -127,6 +127,8 @@ const HINTS = {
 	gate: 'Your key opens the gate.'
 } as const;
 type Hint = keyof typeof HINTS;
+/** How long she's told about the screens for, in seconds. She can win without them, so it doesn't wait until she's done it. */
+const ONCE = 6;
 /** How near the gate she can see for herself what the key's for. */
 const BY_GATE = 110;
 /** What's left to do at home once the nests are gone. */
@@ -916,7 +918,8 @@ export class Game extends Made {
 			if (h.type === 'stops') { this.#music.makeRoom(STANDS); if (this.message.startsWith('Brakes')) this.message = ''; }
 			// She's learned it only if she'd been told, not from being thrown the first time.
 			if ((h.type === 'brake' || h.type === 'nears') && this.#shown === 'brake') this.#learned('brake');
-			if (h.type === 'fed' && !this.#shown && fight.things.some((t) => this.content.things[t.kind]!.feeds)) this.#teach('screen');
+			// With an audience, putting the picture out gets them all up.
+			if (h.type === 'fed' && !this.#shown && fight.things.some((t) => this.content.things[t.kind]!.feeds) && !fight.does.some((d) => d.part.do === 'sits')) this.#teach('screen');
 			if (h.type === 'turned' && fight.rush) this.#teach('lock');
 			if (h.type === 'locks' && this.#shown === 'lock') this.#learned('lock');
 			if (h.type === 'flash' && this.#shown === 'screen' && fight.player.dashing > 0) this.#learned('screen');
@@ -932,6 +935,8 @@ export class Game extends Made {
 			if (h.type === 'lit' || h.type === 'steady') { this.#fixed(shift.here); this.save.lit = [...new Set([...this.save.lit, shift.here])]; this.#camp(); }
 		}
 		if (this.#shown === 'move' && this.#upFor > 4 && moved) this.#learned('move');
+		// It's back the next time something gets to one.
+		if (this.#shown === 'screen' && this.#upFor > ONCE) this.#forget();
 		const fire = fight.boss?.marks.some((m) => m.do === 'fire' && m.left > 0), dry = fire && fromWater({ content: this.content, fight }, fight.player) > 0;
 		if (!fire && this.#shown === 'fire') this.#forget(); else if (dry && this.#shown !== 'fire') this.#teach('fire');
 		// Once she's in the water it's out of her way, and it's back if she steps out too soon.
@@ -1071,8 +1076,9 @@ export class Game extends Made {
 			if (!bused && this.#shown === 'stairs') this.#forget();
 			if (this.#fits) this.#teach('gate'); else if (bused) { if (!here.length) this.#teach('stairs'); } else if (!this.buses.length && (long(0) || long(1))) this.#teach('tunnel'); else if (this.#shown === 'tunnel') this.#forget();
 			// With one in, the one right behind it is on the sign too. It's held outside until the platform's clear.
+			// Where the buses run takes up two lines, so there's one train fewer.
 			const stands = this.#sides.some((s) => s.trains.row), behind = this.#sides.find((s) => s.trains.row && s.trains.waiting.length)?.trains.waiting[0] ?? rows.find((r) => r.at - now < BEHIND);
-			const list = this.closed ? [] : stands ? [...here, ...(behind ? [behind] : [])] : [...here, ...rows].slice(0, 3);
+			const list = this.closed ? [] : stands ? [...here, ...(behind ? [behind] : [])] : [...here, ...rows].slice(0, this.shuttle ? 2 : 3);
 			// Far enough ahead, the feed runs out and it's the timetable again.
 			this.feed = list.length && !list[0]!.live ? 'timetable' : this.#state;
 			this.adrift = this.#off;
@@ -1206,7 +1212,7 @@ export class Game extends Made {
 	#called(): void {
 		const row = this.awaited.find((a) => a.mine), all = this.#switches!.putAway('called');
 		this.#clacks(all);
-		if (row && all.some((h) => h.type === 'kept')) { this.news = `Clean. ${this.#earned(row)}${this.news && ` ${this.news}`}`; this.#newsLeft = 4; }
+		if (row) this.#tells(row, all.some((h) => h.type === 'kept'));
 		if (!this.#sides.some((s) => s.trains.open)) this.#say(`${row?.to ?? this.awaited[0]?.to} train is arriving`, 3);
 		this.#toPlatform();
 	}
@@ -1218,12 +1224,15 @@ export class Game extends Made {
 		this.#await(true);
 		const row = this.awaited.find((a) => a.mine);
 		this.#seeing = row?.service ?? null;
-		if (!how || !row) return this.#toPlatform();
+		// It was another one she was seeing in.
+		if (!how || !row) { if (row) this.#tells(row); return this.#toPlatform(); }
 		this.result = { to: row.to, clean: how.type === 'kept', says: this.#earned(row) };
 		this.#owed = 0;
 		this.#endsIn = ENDS;
 	}
 	#endsIn = 0;
+	/** How it went, over the platform, when there's been no moment to see it on the board. */
+	#tells(row: Awaited, clean = false): void { const said = [clean && 'Clean.', this.#earned(row), this.news].filter(Boolean).join(' '); if (said !== this.news) { this.news = said; this.#newsLeft = 4; } }
 	/** What she's got for a train, by name, because there can be another in at the same time. */
 	#earned({ to, prize }: Awaited): string { return prize ? `${to} train: ${prize.says}.` : ''; }
 	#toPlatform(): void {

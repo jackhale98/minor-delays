@@ -75,7 +75,7 @@ export class Switches {
 	#known = new Map<string, string>();
 	/** How full each train is, once anyone's asked. It doesn't change. */
 	#full = new Map<string, BoardRow['load']>();
-	/** The number on the front of each train she's looked after, if it was known when a round with it started. It never turns up halfway through one, or changes. */
+	/** The number on the front of each train she's looked after, if it was known when a round with it started, or ended. It never turns up halfway through one, or changes. */
 	numbers: Record<string, string> = {};
 	#front: (trip: string) => string | undefined = () => undefined;
 	constructor(private on: Line, private here: number, seed: number, readonly board: Board, row = 0, was?: Kept) { this.line = stretches(on); this.state = begin(seed, this.line.length, row, was); }
@@ -107,12 +107,14 @@ export class Switches {
 		this.left -= dt;
 		this.#choose = undefined;
 		this.#news.push(...this.state.happened);
-		for (const h of this.state.happened) if (h.type === 'marked' && !this.numbers[h.train]) { const l = this.lamps.find((l) => l.id === h.train), number = l && this.#front(l.trip); if (number) this.numbers[h.train] = number; }
+		for (const h of this.state.happened) if (h.type === 'marked') this.#note(h.train);
 		return this.state.happened;
 	}
+	#note(train: string): void { const l = this.numbers[train] ? undefined : this.lamps.find((l) => l.id === train), number = l && this.#front(l.trip); if (number) this.numbers[train] = number; }
 	/** Everything there is to draw since the last time, once each. */
 	news(): Clack[] { const all = this.#news; this.#news = []; return all; }
-	putAway(why: Parameters<typeof putAway>[2]): Clack[] { putAway(this.state, this.board, why); this.#cuts = []; this.#news.push(...this.state.happened); return this.state.happened; }
+	/** One that hadn't set out when the round started may have by now, and the platform's sign can say so. */
+	putAway(why: Parameters<typeof putAway>[2]): Clack[] { if (this.state.job) this.#note(this.state.job.train); putAway(this.state, this.board, why); this.#cuts = []; this.#news.push(...this.state.happened); return this.state.happened; }
 	/** What there is to keep of it. */
 	get kept(): Kept { return keeps(this.state); }
 	/** How much of the growth on a train she's got off it, from 0 to 1. */

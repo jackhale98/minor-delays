@@ -1,4 +1,4 @@
-# The plan in the groundskeeper's shed, up close. The words are the station's own, over the top of it.
+# The plan of the park beside the path, up close. The words are the station's own, over the top of it.
 # across and down: the columns and rows, first and last, that repeat until it fills the space it's given. Two lots share it.
 # page: where the words go: left, top, right, bottom. title and text: the letters in palette.txt they're written in.
 # wide: how many columns it would like. clear: how many to keep free around it, at the top, right, bottom and left.

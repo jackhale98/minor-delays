@@ -52,15 +52,15 @@
 		else if (game.screen === 'read') game.putBack(); };
 	/** Whether what's up is only something she's holding. The button that picked it up puts it away, and isn't asking for anything else. */
 	const held = () => game.screen === 'got' || game.screen === 'notice';
-	/** A controller moves between buttons and presses them. Where a press could cost something, a button has to be picked first. */
+	/** A controller moves between buttons and links, and presses them. Where a press could cost something, or open another page, it has to be picked first. */
 	game.onmenu = (choice) => {
 		if (!game.settled) return;
 		if (map) { map.menu(choice); return; }
 		if (switches) { switches.menu(choice); return; }
 		if (choice === 'back' || (choice === 'use' && held())) { back(); return; }
 		if (choice === 'use') return;
-		const all = [...screen.querySelectorAll<HTMLButtonElement>('.over button:enabled')], at = all.indexOf(document.activeElement as HTMLButtonElement);
-		if (choice === 'choose') (all[at] ?? (game.screen === 'choose' || game.screen === 'fork' || game.screen === 'skip' || game.screen === 'walk' || game.screen === 'bus' || game.screen === 'version' || game.screen === 'anew' ? undefined : all.find((b) => b.matches('.go'))))?.click();
+		const all = [...screen.querySelectorAll<HTMLElement>('.over :is(button:enabled, a[href])')], at = all.indexOf(document.activeElement as HTMLElement);
+		if (choice === 'choose') (all[at] ?? (game.screen === 'choose' || game.screen === 'fork' || game.screen === 'skip' || game.screen === 'walk' || game.screen === 'bus' || game.screen === 'version' || game.screen === 'anew' ? undefined : all.find((b) => b.matches('button.go'))))?.click();
 		else all[at < 0 ? 0 : (at + (choice === 'right' || choice === 'down' ? 1 : all.length - 1)) % all.length]?.focus({ focusVisible: true } as FocusOptions);
 	};
 	function down(e: PointerEvent) {

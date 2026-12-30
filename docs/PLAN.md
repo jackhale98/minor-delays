@@ -120,7 +120,7 @@ A small game for the wait, at home and at any lit station. You cut the power to 
 - **Your train always comes first.** The board runs until just before it pulls in, says how it went for a second or two, and closes, so you see your train come in. The owner asked for that. If the train's suddenly early, you're let go at once.
 - **Closing the board in the middle of a round costs the round,** and with it the row you were on.
 - **Leaving the page doesn't.** A message, a locked phone or one turned upright ends the round as if it never began: it pays nothing, and the row's the same when you're back.
-- **A train goes by the number on its front car,** in what you're asked to do and then on the platform's sign when it's in. It's settled as a round starts, so it never changes halfway. On the timetable, or for a train that's only just turned around, there's no number.
+- **A train goes by the number on its front car,** in what you're asked to do and then on the platform's sign when it's in. It's settled as a round starts, so it never changes halfway. If yours hadn't set out when its round started, the number's on the platform's sign when it comes in. On the timetable, or for a train that's only just turned around, there's no number.
 - **Everything's kept the moment it's won,** so a phone that reloads the page doesn't lose it. A wait lasts until you're at another station, or half an hour.
 
 ## Stations and progress
