@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest';
-import { bouts, fight, judge, kitFor, score } from '../src/bots/fights.ts';
+import { allIn, bouts, fight, judge, kitFor, score } from '../src/bots/fights.ts';
 import { fightContent, home } from '../src/content/index.ts';
+import { bossOf } from '../src/rules/boss.ts';
+import { roomOf } from '../src/rules/cars.ts';
 import type { FightContent } from '../src/rules/content.ts';
 
 const all = bouts(), of = (kind: string) => all.filter((b) => b.kind === kind);
@@ -12,6 +14,15 @@ test('every station with a fight of its own is in the list, and every boss', () 
 	expect(new Set(all.map((b) => b.id)).size).toBe(all.length);
 	const bosses = Object.keys(enemies).filter((id) => enemies[id]!.behavior.do === 'boss' && !enemies[id]!.hidden);
 	expect(of('end').length + of('held').length).toBe(bosses.length);
+});
+test('so is every room with nests that\'s past the first one, and every kind of car that\'s turned into somewhere', () => {
+	const { beyond, rooms, fleets } = fightContent, inner = Object.entries(beyond).filter(([at, b]) => b.lights && !b.hidden && !bossOf(fightContent, at)).flatMap(([, b]) => Object.keys(b.rooms).filter((id) => id !== b.in && rooms[id]!.nests));
+	expect(inner.length).toBeGreaterThan(0);
+	expect(of('room').map((b) => b.room)).toEqual(expect.arrayContaining(inner));
+	expect(of('ride').flatMap((b) => b.room ?? [])).toEqual(Object.values(fleets).flatMap((f) => Object.keys(f?.special ?? {}).filter((id) => !rooms[id]!.hidden)));
+});
+test('a ride in one kind of car is all in that kind', () => {
+	for (const { line, room } of of('ride').filter((b) => b.room)) for (const car of ['1424', '0708', 'a trip/3']) expect(roomOf(allIn(fightContent, line, room!), line, car)).toBe(room);
 });
 test('somebody farther out has more, and nobody goes with a power that does nothing there', () => {
 	const near = of('station').toSorted((a, b) => a.far - b.far), last = near.at(-1)!;
@@ -29,8 +40,8 @@ test('the same fight goes the same way twice, and one with half its growth is ea
 	expect(judge(now)).toMatchObject({ won: 100 });
 	expect(score(now, was).seconds).toBeLessThan(0);
 });
-test('a ride, the end of a place and a room at home can each be played to the end', () => {
-	for (const b of [of('ride')[0]!, of('end')[0]!, of('held')[0]!]) expect([b.id, fight(b, 3, { weapon: 'third-rail-coil', skill: 1, bought: 'everything', powers: { 'deep-lungs': 1 } }).stuck]).toEqual([b.id, false]);
+test('a ride, the end of a place, a room past the first one and a room at home can each be played to the end', () => {
+	for (const b of [of('ride')[0]!, of('end')[0]!, of('room')[0]!, of('held')[0]!]) expect([b.id, fight(b, 3, { weapon: 'third-rail-coil', skill: 1, bought: 'everything', powers: { 'deep-lungs': 1 } }).stuck]).toEqual([b.id, false]);
 });
 test('whatever somebody should look at gets said', () => {
 	const went = (won: boolean, hurt: number, seconds: number, stuck = false) => Array.from({ length: 10 }, () => ({ won, hurt, seconds, stuck, hurtBy: {} }));

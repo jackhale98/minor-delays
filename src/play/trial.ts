@@ -47,6 +47,13 @@ export function getOffAt(shift: Shift, station: string, more = true): void {
 	Object.assign(run, { at: stand(run.lines, line, station, way), direction: way, stops: stops.length, been: [run.home, ...stops], phase: 'fork' });
 	shift.getOff();
 }
+/** For testing: straight into one of the rooms off the platform, by the way in from the one before unless it says. */
+export function toRoom({ content, run }: Pick<Shift, 'content' | 'run'>, room: string, by?: Way): void {
+	const place = run.at.station, [way] = Object.entries(content.beyond[place]!.rooms[room]!).find(([, d]) => d.to)! as [Way, Door];
+	run.beyond = { place, seconds: 0, taken: [], rooms: {} };
+	goIn(content, run, room, by ?? way);
+}
+
 /** About as many powers as someone has by the time she's back for the end of a place. */
 const POWERS = 5;
 /** For testing: straight from the platform to the end of the place off it, with a few more powers or none, and each of its nests one hit from gone. */
@@ -56,9 +63,8 @@ export function toEnd({ content, run }: Shift, more = true): void {
 	// The same as when she chooses one that comes with a cell.
 	if (more) run.full += Object.keys(run.powers).reduce((sum, id) => sum + (content.powers[id]!.gives.health ?? 0), 0);
 	run.health = run.full;
-	const place = run.at.station, { rooms } = content.beyond[place]!, end = Object.keys(rooms).find((id) => content.rooms[id]!.fits === 'end')!, [way] = Object.entries(rooms[end]!).find(([, d]) => d.to && !d.by)! as [Way, Door];
-	run.beyond = { place, seconds: 0, taken: [], rooms: {} };
-	goIn(content, run, end, way);
+	const { rooms } = content.beyond[run.at.station]!, end = Object.keys(rooms).find((id) => content.rooms[id]!.fits === 'end')!, [way] = Object.entries(rooms[end]!).find(([, d]) => d.to && !d.by)! as [Way, Door];
+	toRoom({ content, run }, end, way);
 	for (const e of run.fight!.growth) if (e.nest) e.health = 0.5;
 }
 
