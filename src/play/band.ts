@@ -13,6 +13,8 @@ const PLACES = ['home', 'platform', 'ride', 'sit', 'down', 'tunnel', 'nests', 'l
 const DARK = 0.9;
 /** How long after she's done with a boss its notes are kept, in seconds. She could be going straight back. */
 const KEEPS = 10;
+/** What's played on top of another piece. There's not much to it, so it's made first. */
+const OVER = / (rise|hit)$/;
 
 /** A boss's tune, and which of its pieces are ready. */
 interface Ahead { id: string; tune: Tune; ready: Set<string>; first: Promise<void> }
@@ -58,8 +60,14 @@ export class Band {
 		const tune = own ? joined(this.#tune, own) : this.#tune;
 		if (this.#playing) { if (!music.learn(tune)) return; music.forget(); }
 		if (!own) { this.#boss = null; return; }
-		const ready = new Set<string>(), pieces = Object.keys(own.pieces), quiet = pieces.filter((p) => p.startsWith('asleep')), boss: Ahead = this.#boss = { id: id!, tune, ready, first: Promise.resolve() };
-		const prepare = async (some: string[]) => { for (const piece of some) { if (this.#boss !== boss) return; await music.prepare(tune, [piece]); ready.add(piece); } };
+		const ready = new Set<string>(), pieces = Object.keys(own.pieces).sort((a, b) => Number(OVER.test(b)) - Number(OVER.test(a))), quiet = pieces.filter((p) => p.startsWith('asleep')), boss: Ahead = this.#boss = { id: id!, tune, ready, first: Promise.resolve() };
+		// One that climbs is made in the order they come in: everyone in its first stage, and then whoever joins in the next.
+		const prepare = async (some: string[]) => {
+			for (const piece of some) {
+				const climbs = Object.entries(own.pieces[piece]!.climbs);
+				for (const [stage, { to }] of climbs.length ? climbs : [['', { to: Infinity }] as const]) { if (this.#boss !== boss) return; await music.prepare(tune, [piece], to); ready.add(piece).add(`${piece} ${stage}`); }
+			}
+		};
 		boss.first = prepare(quiet);
 		void boss.first.then(() => prepare(pieces.filter((p) => !quiet.includes(p)))).catch(() => {});
 	}
@@ -68,11 +76,16 @@ export class Band {
 		const { boss, lands, ...rest } = scene, { tune, ready } = this.#boss ?? {};
 		if (!boss) return (this.#before = scene);
 		if (!tune || this.#bench!.lost) return { ...rest, where: 'nests' };
-		const has = (...all: string[]) => all.flatMap((p) => [`${p} starts`, p, `${p} waits`]).every((p) => !tune.pieces[p] || ready!.has(p));
+		const has = (...all: string[]) => all.flatMap((p) => [`${p} starts`, p, `${p} waits`, `${p} rise`, `${p} hit`]).every((p) => !tune.pieces[p] || ready!.has(p));
 		if (!has('asleep', `asleep ${boss.kind}`)) return this.#before ?? { ...rest, where: 'nests', level: 0 };
 		if (boss.dead) return scene;
-		let { stage } = boss;
-		while (stage && !has(`stage ${stage}`)) stage--;
+		// A stage with no piece of its own carries on in the one before, so every stage up to this one counts.
+		let stage = 0, goes = '';
+		for (let n = 1; n <= boss.stage && has(`stage ${n}`); n++) {
+			if (tune.pieces[`stage ${n}`]) goes = `stage ${n}`;
+			if (tune.pieces[goes]?.climbs[n] && !ready!.has(`${goes} ${n}`)) break;
+			stage = n;
+		}
 		return stage === boss.stage && (lands === undefined || has('wakes', 'stage 1')) ? scene : { ...rest, boss: { ...boss, stage } };
 	}
 	makeRoom(seconds: number): void { if (this.#playing) this.#music!.makeRoom(seconds); }
