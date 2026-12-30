@@ -4658,6 +4658,8 @@ describe('a room for another line', () => {
 			await wait(2);
 			expect([game.run!.fight!.room, game.near === 'Open']).toEqual([first, false]);
 			for (const k of keys) game.controls.key(k, false);
+			// The end of the platform is right beside it, so she may be asked about walking.
+			if (game.screen === 'walk') game.resume();
 		}
 		expect([game.run!.opened.filter((o) => o === id), game.run!.homes, game.line.id, game.buses, game.shuttle, game.run!.fight!.things.some((t) => t.kind === 'street-stairs')]).toEqual([[], [HOME], LINE, [], '', false]);
 		await goTo(game, 'map'); game.use(); await wait(1.5);
