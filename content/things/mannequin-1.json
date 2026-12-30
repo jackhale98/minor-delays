@@ -1,0 +1,7 @@
+{
+  "size": 6,
+  "solid": true,
+  "health": 2,
+  "hurtBy": ["strike"],
+  "loosens": 1
+}

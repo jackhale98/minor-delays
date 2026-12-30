@@ -1,0 +1,43 @@
+# A glass counter: watches, scent and somebody's change.
+
+foot 1
+bright 1
+light 32 22
+
+[whole]
+................................................................
+................................................................
+................................................................
+........kkkkkkkkkk..............................................
+........kssssssssk........................yk....................
+........ksKaKKsssk........................kk....................
+........ksKKKKsssk........................kk....................
+........kssssssssk....................kyyyyyyyyk................
+........kSSSSSSSSk....................kkkkkkkkkk................
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyk
+kBkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkBk
+kBkTTTTTTTTTTTTTTTTTTTkTTTTTTTTTTTTTTTTTTTkTTTTTTTTTTTTTTTTTTkBk
+kBkTTTTTTTTTTTTTTTTTTTkTTTTTTTTTTTTTTTTTTTkTTTTTTTTTTTTTTTTTTkBk
+kBkQQQQQQQQQQQQQQQQQQQkQQQQQQQQQQQQQQQQQQQkQQQQQQQQQQQQQQQQQQkBk
+kBkQQQQQwQQQQQQQQQQQQQkQQQQQQQwQQQQQQQQQQQkQQQQQQQwQQQQQQQQQQkBk
+kBkQQmmwQwQyyyQQQyyyQQkQQmmmQwQwyyQQQyyyQQkQQmmmQwQwyyQQQyyyQkBk
+kBkQQmwmwQQykyQQQykyQQkQQmkmwQwykyQQQykyQQkQQmkmwQwykyQQQykyQkBk
+kBkQQwmwQQQyyyQQQyyyQQkQQmmwQwQyyyQQQyyyQQkQQmmwQwQyyyQQQyyyQkBk
+kBkQQmmmQQQyyyQQQyyyQQkQQmmmQQQyyyQQQyyyQQkQQmmmQQQyyyQQQyyyQkBk
+kBkgggggggggggggggggggkgggggggggggggggggggkggggggggggggggggggkBk
+kBkjjjjjjjjjjjjjjjjjjjkjjjjjjjjjjjjjjjjjjjkjjjjjjjjjjjjjjjjjjkBk
+kBkQQQQQQQQQQQQQQQQQQQkQQQwQQQQwQQQQwQQQQQkQQQQQQQQQQQQQQQQQQkBk
+kBkQQQQQQoQQQQQQQoQQQQkQQLLLQQLLLQQLLLQQQQkQQQQQQQQQQQQQQQQQQkBk
+kBkQQQwwwwwwQQwwwwwwQQkQQLLLQQLLLQQLLLQQQQkQQcyccyccyccyccyQQkBk
+kBkQQQwwwwwwQQwwwwwwQQkQQLLLQQLLLQQLLLQQQQkQQccccccccccccccQQkBk
+kBkQQQwwwwwwQQwwwwwwQQkQQLLLQQLLLQQLLLQQQQkQQccccccccccccccQQkBk
+kBkjjjjjjjjjjjjjjjjjjjkjjjjjjjjjjjjjjjjjjjkjjjjjjjjjjjjjjjjjjkBk
+kBkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkBk
+kBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbk
+kbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbk
+kbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbk
+kbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk

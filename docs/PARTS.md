@@ -11,7 +11,7 @@ A room is cheap: a file of 15 to 60 lines that says what stands where. What goes
 | Written for | Where it is | What it can do |
 | --- | --- | --- |
 | Things in a room | `src/rules/surroundings.ts` | Water, panels, wires, whatever breaks, rolls, flashes or feeds growth |
-| Parts | A file each in `src/rules/parts/` | `doors`, `passes`, which every Orange car has, the station fights' `circles`, `carries`, `laps`, `floods`, `opens` and `shines`, and `calls`, `sits` and `queues`, which came with the Orange Line's own cars. A Green Line try adds `curves`, on `claude/green-curve` |
+| Parts | A file each in `src/rules/parts/` | `doors`, `passes`, which every Orange car has, the station fights' `circles`, `carries`, `laps`, `floods`, `opens` and `shines`, and `calls`, `sits`, `queues`, `copies`, `poses`, `bumps` and `guesses`, which came with the Orange Line's own cars. A Green Line try adds `curves`, on `claude/green-curve` |
 | Wood Island | `hides` and `live`, in `content/things/` | Grass that growth sleeps in, and water with current in it for good |
 | Bosses | `src/rules/boss.ts` | `strike`, `sweep`, `fire`, `surge`, `shorts` |
 
@@ -34,9 +34,9 @@ The 30 station ideas for the Blue and Orange lines come down to nine.
 | **Falls** where its shadow is | Bits of highway, a pane of glass | Community College, Forest Hills | The boss's `strike` |
 | **Floor that changes** | Planks that go, soft asphalt, water, fire | Aquarium, Beachmont, Revere Beach, Ruggles | `floods`, puddles, `fire`, `shorts` |
 | **Hides** what's in it | Long grass, heaps, the half with no lights | Wood Island, Wellington, Tufts Medical Center | `hides` |
-| **Draws growth** | A battery, a banquet | Orient Heights, Malden Center | Bait, Orange's screens, `sits`, `queues` |
+| **Draws growth** | A battery, a banquet | Orient Heights, Malden Center | Bait, Orange's screens, `sits`, `queues`, `copies` |
 | **Opens in the floor,** and something on the wall says which is next | Plates with a light bulb over each | Maverick | `opens` |
-| **Reacts when it's hit** | Fish tanks, pushcarts, a piano | Aquarium, Orient Heights, Wellington, Haymarket, Massachusetts Avenue | Breaking, rolling, scattering, flashing |
+| **Reacts when it's hit** | Fish tanks, pushcarts, a piano | Aquarium, Orient Heights, Wellington, Haymarket, Massachusetts Avenue | Breaking, rolling, scattering, flashing, `bumps` |
 
 Green Street's paintings are growth that's asleep, and Jackson Square is an empty room. Neither needs a part. We thought Maverick didn't either, but its plates, the order they go in and the bulbs that show it all have to agree, so they're one part.
 
@@ -70,6 +70,8 @@ So a walkway is a box that always pushes. The tide is a box that pushes and soak
 	{ "do": "carries", "box": [112, 78, 660, 110], "way": 1, "speed": 50, "trips": 1.2 }
 ]
 ```
+
+Some of the cars' parts don't fit a row. With `poses`, some kinds of growth stand still while she faces them. `guesses` is a round of a game: a star moves from number to number, and she stands on the one she thinks it's at.
 
 **`locks` can happen twice.** Its doors shut when the nests are gone. With a `rush` they're thrown open again once she takes the tool that's in the room, and the place's `pays` is for getting through that. Such a room needs a `tool` spot, and an `unbar` one at a door for anyone who went down first.
 
@@ -140,7 +142,7 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 | Bowdoin | Done, and in the game. The light from its window is a part, `shines`, that any room can have |
 | Shuttle bus | Done. Its doors are the `doors` part, with a few settings that only a bus has |
 | 1. One system for parts | Being built. `doors`, `passes` and the three station fights have moved, and the recording is the same. The Orange Line's cars are the first built from parts from the start. Back Bay's fans are next |
-| 2. A page for looking at rooms | The page and the pictures are done. The bots keep out of the way of a part, and they can use one or ignore it if it says where she'd do well to stand. `opens` and `shines` do so far |
+| 2. A page for looking at rooms | The page and the pictures are done. The bots keep out of the way of a part, and they can use one or ignore it if it says where she'd do well to stand. `opens`, `shines`, `copies` and `guesses` do so far |
 | 3. Smaller files | Not started |
 | 4. Cheaper drawings | Not started |
 | The other stations | Waiting for steps 1 and 2 |

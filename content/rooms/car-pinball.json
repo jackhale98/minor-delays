@@ -1,0 +1,39 @@
+{
+  "kind": "car",
+  "width": 448,
+  "top": 66,
+  "bottom": 159,
+  "rail": true,
+  "name": "pinball table",
+  "things": [
+    {"thing": "bumper", "x": 150, "y": 96},
+    {"thing": "bumper", "x": 180, "y": 122},
+    {"thing": "bumper", "x": 272, "y": 122},
+    {"thing": "bumper", "x": 298, "y": 96},
+    {"thing": "bumper", "x": 60, "y": 104},
+    {"thing": "bumper", "x": 388, "y": 104},
+    {"thing": "flipper", "x": 196, "y": 151},
+    {"thing": "flipper-right", "x": 252, "y": 151}
+  ],
+  "does": [
+    {
+      "do": "bumps",
+      "things": {
+        "bumper": {"pushes": 300, "damage": 0.5, "scores": 10},
+        "flipper": {"pushes": 420, "damage": 0.5, "scores": 10, "up": true},
+        "flipper-right": {"pushes": 420, "damage": 0.5, "scores": 10, "up": true}
+      },
+      "rests": 1.3,
+      "her": 0.22,
+      "dies": 20,
+      "out": 100,
+      "gives": 3000,
+      "says": "Extra ball.",
+      "tilts": 2.6,
+      "tilt": "Tilt.",
+      "sounds": {"comes": "bumper", "over": "tilt", "gives": "extra-ball"}
+    }
+  ],
+  "changes": {"doors": {"every": 5.5, "comes": 0.8, "says": "New ball."}},
+  "dark": 0.35
+}
