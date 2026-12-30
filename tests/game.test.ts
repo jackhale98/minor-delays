@@ -2032,6 +2032,36 @@ describe('the first night', () => {
 		game.quit();
 		expect([game.screen, game.run!.fight!.kind, game.run!.health]).toEqual(['play', 'station', game.run!.full]);
 	});
+	test('a new game starts from the first night, once she\'s said she means it, and only the sound and the reports stay as they were', async () => {
+		const KEY = 'minor-delays.save', saved = () => JSON.parse(kept.get(KEY)!) as Record<string, unknown>;
+		kept.set(KEY, JSON.stringify({ version: 2, lit: [HOME, stations[at + 1]!.id], built: ['bench'], has: ['clock'], tools: ['rubber-boots'], tool: 'rubber-boots', quiet: true, reports: false, seen: ['move'], purse: { cents: 940, tickets: { 2: 1 } } }));
+		const game = await open(NOON), before = kept.get(KEY);
+		game.pause();
+		expect(await reads('Between', game)).toContain('New game');
+		game.askAnew();
+		// A second tap on the way in doesn't count.
+		game.startAnew();
+		expect(game.screen).toBe('anew');
+		expect(await reads('Between', game)).toContain('Your 2 stations go dark');
+		game.settled = true;
+		game.askAnew(false);
+		expect([game.screen, kept.get(KEY)]).toEqual(['paused', before]);
+		game.askAnew();
+		game.settled = true;
+		game.startAnew();
+		const night = { screen: 'play', safe: false, away: false, homeName: game.homeName }, blank = { lit: [], has: [], tools: [], tool: null, built: [], camp: null, quiet: true, reports: false, purse: { cents: 0, tickets: {} } };
+		expect(game).toMatchObject(night);
+		expect(game.run!.fight!.kind).toBe('station');
+		expect(game.save).toMatchObject(blank);
+		await wait(2);
+		expect(saved()).toMatchObject({ lit: [], tools: [], camp: null, quiet: true, reports: false });
+		// It's the same when the page is opened again, and there's nothing to start over yet.
+		const again = await open(NOON);
+		expect(again).toMatchObject(night);
+		expect(again.save).toMatchObject(blank);
+		again.pause();
+		expect(await reads('Between', again)).not.toContain('New game');
+	});
 	test('going down once home\'s lit says something else, whether she was there or out on the line', async () => {
 		const down = async (game: Game) => { game.run!.health = 0.01; Object.assign(game.run!.fight!, { over: 'down', ending: 0.2 }); await until(() => game.screen === 'end', 3); return reads('Between', game); };
 		const game = await open(NOON);

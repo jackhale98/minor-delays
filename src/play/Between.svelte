@@ -51,9 +51,17 @@
 			<div class="row">
 				<button class="go" onclick={() => game.resume()}>Carry on</button>
 				<button class="go alt" onclick={() => game.hush()}>Sound {game.save.quiet ? 'on' : 'off'}</button>
-				{#if game.begun}<button class="go alt" onclick={() => (game.away ? game.giveUp() : game.quit())}>{game.away ? 'Give up, go home' : 'Start over'}</button>{/if}
+				{#if game.begun}<button class="go alt" onclick={() => (game.away ? game.giveUp() : game.quit())}>{game.away ? 'Give up, go home' : 'Try again'}</button>{/if}
+				{#if game.save.lit.length}<button class="go alt" onclick={() => game.askAnew()}>New game</button>{/if}
 			</div>
 			<p class="fine">{game.save.reports ? 'The game sends a report of each trip, to help balance it. It never says who played.' : 'The game isn’t sending reports of your trips.'} <button onclick={() => game.tell()}>{game.save.reports ? 'Turn that off' : 'Send them'}</button></p>
+		</section>
+	{:else if game.screen === 'anew'}
+		<section>
+			<h2>Start a new game?</h2>
+			<p>{game.save.lit.length > 1 ? `Your ${game.save.lit.length} stations go` : `${game.homeName} goes`} dark, and everything you’ve found or bought is gone. You can’t get it back.</p>
+			<!-- Back comes first, where the thumb already is. -->
+			<div class="row"><button class="go" onclick={() => game.askAnew(false)}>Back</button><button class="go alt" onclick={() => game.startAnew()}>New game</button></div>
 		</section>
 	{:else if game.screen === 'choose'}
 		<section>

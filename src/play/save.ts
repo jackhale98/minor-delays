@@ -43,6 +43,9 @@ const KEY = 'minor-delays.save';
 export const TRY = `${KEY}.try`;
 const fresh = (): Save => ({ version: 2, lit: [], weapon: '', seen: [], quiet: false, reports: !(globalThis.navigator as { globalPrivacyControl?: boolean } | undefined)?.globalPrivacyControl, camp: null, read: [], has: [], built: null, met: {}, tools: [], tool: null, opened: [], purse: { cents: 0, tickets: {} }, owns: null, skips: null, alerts: { told: [], fixed: [] } });
 
+/** What a new game starts with. How somebody likes the game set up isn't part of what they've done in it. */
+export const anew = ({ quiet, reports }: Save): Save => ({ ...fresh(), quiet, reports });
+
 /** The device's storage. Some browsers block it, and then this one forgets everything when the page closes. */
 export function deviceStore(): Store { try { localStorage.getItem(`${KEY}.test`); return localStorage; } catch { return forgets(); } }
 /** One that's gone when the page is. */
