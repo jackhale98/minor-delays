@@ -47,7 +47,7 @@ if (isMainThread) {
 		})))])));
 		console.log(odd.length ? `Worth a look:\n  ${odd.join('\n  ')}` : 'Nothing stands out');
 		console.log(changed.length ? `Changed since last time:\n  ${changed.join('\n  ')}` : 'Nothing has changed since last time');
-		if (plain[0] === 'save') { writeFileSync(FILE, `{\n\t"tries": ${tries},\n\t"fights": {\n${Object.entries(now.fights).filter(([id]) => fights.some((b) => b.id === id)).map(([id, v]) => `\t\t${JSON.stringify(id)}: ${JSON.stringify(v)}`).join(',\n')}\n\t}\n}\n`); console.log('Saved'); }
+		if (plain[0] === 'save') { writeFileSync(FILE, `{\n\t"tries": ${tries},\n\t"fights": {\n${fights.flatMap(({ id }) => (now.fights[id] ? [[id, now.fights[id]]] : [])).map(([id, v]) => `\t\t${JSON.stringify(id)}: ${JSON.stringify(v)}`).join(',\n')}\n\t}\n}\n`); console.log('Saved'); }
 	}
 	console.log(`${jobs.length * tries} fights in ${((Date.now() - start) / 1000).toFixed(0)} s`);
 } else {

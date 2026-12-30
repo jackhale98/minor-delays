@@ -1,6 +1,6 @@
 import type { Palette } from '../art/grids.ts';
 import { type Barrier, type FightContent, type Way } from '../rules/content.ts';
-import { doors, grown, passable, spot } from '../rules/beyond.ts';
+import { grown, passable, spot, waysOut } from '../rules/beyond.ts';
 import type { Fight, Run, Sim, ThingHere } from '../rules/state.ts';
 import { past } from '../rules/surroundings.ts';
 import { block, type Canvas, line } from './paint.ts';
@@ -13,7 +13,7 @@ export interface Opening { way: Way; x: number; y: number; /** Whether she can g
 /** Every way out of the room she's in. */
 export function openings(content: FightContent, run: Run): Opening[] {
 	const s: Sim = { content, run, fight: run.fight! };
-	return s.fight.kind === 'beyond' ? doors(s).map(([way, d]) => ({ way, ...spot(s, way), clear: !!d.to && passable(s, d) && !grown(s, way), to: !!d.to, barrier: d.by ? content.barriers[d.by] : undefined })) : [];
+	return s.fight.kind === 'beyond' ? waysOut(s).map(([way, d]) => ({ way, ...spot(s, way), clear: s.fight.lights !== 'off' && !!d.to && passable(s, d) && !grown(s, way), to: !!d.to, barrier: d.by ? content.barriers[d.by] : undefined })) : [];
 }
 
 /** An arrow in each way out she can use, like the ones at the ends of a platform. */

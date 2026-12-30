@@ -1,0 +1,9 @@
+{
+	"pier": {
+		"width": 567,
+		"sky": "open",
+		"floor": ["floor"],
+		"bays": [["back"]],
+		"also": [{ "draw": "sign", "x": 262, "y": 60 }]
+	}
+}

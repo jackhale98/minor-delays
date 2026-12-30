@@ -244,7 +244,7 @@ describe('the boots', () => {
 		expect(biting(true)).toBeLessThan(3);
 	});
 	test('one that\'s found where it\'s needed is refused, and so is one with nowhere to be', () => {
-		const wrong = (change: (c: FightContent) => void) => { const c = structuredClone(fightContent); change(c); return checkBeyond(c, stations).join('\n'); }, use = { does: 'tool' as const, x: 60, y: 112, reach: 24 }, room = [...reach(PLACE, fightContent.barriers, [])].find((r) => r !== PLACE.in)!;
+		const wrong = (change: (c: FightContent) => void) => { const c = structuredClone(fightContent); change(c); return checkBeyond(c, [...lines.values()].flatMap(({ line }) => line.stations.map((s) => s.id))).join('\n'); }, use = { does: 'tool' as const, x: 60, y: 112, reach: 24 }, room = [...reach(PLACE, fightContent.barriers, [])].find((r) => r !== PLACE.in)!;
 		const at = (c: FightContent, r: string) => { c.rooms[r]!.uses = [...(c.rooms[r]!.uses ?? []), use]; };
 		expect(wrong(() => {})).toBe('');
 		expect(wrong((c) => { c.tools[BOOTS]!.from = ID; at(c, room); })).toContain('is found here, so nothing here can need it');
@@ -613,7 +613,7 @@ describe('the page and the thing for home', () => {
 		expect(below(had).hides).toBe(false);
 	});
 	test('they move down with a station\'s place as soon as there\'s a file for one, and stay on the platform till then', () => {
-		const [other, keep] = Object.entries(fightContent.keeps).map(([id, k]) => [k.at, id] as const).find(([where]) => where && where !== ID && stations.includes(where))! as [string, string], kind = fightContent.keeps[keep]!.thing!;
+		const [other, keep] = Object.entries(fightContent.keeps).map(([id, k]) => [k.at, id] as const).find(([where]) => where && !fightContent.beyond[where] && stations.includes(where))! as [string, string], kind = fightContent.keeps[keep]!.thing!;
 		const more = structuredClone(fightContent);
 		more.beyond[other] = structuredClone(PLACE);
 		const before = lit({}, {}, other), after = lit({}, {}, other, more);

@@ -4,7 +4,7 @@ import { bout, HELD, meet } from '../src/bots/boss.ts';
 import { Bot } from '../src/bots/bot.ts';
 import { checkBeyond } from '../src/content/beyond.ts';
 import { checkFight } from '../src/content/fight.ts';
-import { fightContent as published, REAL } from '../src/content/index.ts';
+import { fightContent as published, lines, REAL } from '../src/content/index.ts';
 import { withBosses } from '../src/play/trial.ts';
 import { beaten, beyondAt, burnt, goIn, leaveRoom, spot } from '../src/rules/beyond.ts';
 import { awake, body, bossIn, bossMark, bossOf, FLAT, seen, vigor, walk, worth } from '../src/rules/boss.ts';
@@ -441,7 +441,7 @@ describe('until it\'s in the game', () => {
 		expect(worth(on, ID)).toEqual({ ...PLACE.pays!, powers: PLACE.pays!.powers + pays!.powers, also: pays!.also });
 		expect(f(there({ opened: [ID] }, undefined, on)).boss).toMatchObject({ kind: KIND, wakes: null });
 	});
-	test('either way the content is sound', () => { for (const c of [off, on]) expect([...checkFight(c, REAL), ...checkBeyond(c, stations)]).toEqual([]); });
+	test('either way the content is sound', () => { for (const c of [off, on]) expect([...checkFight(c, REAL), ...checkBeyond(c, [...lines.values()].flatMap(({ line }) => line.stations.map((s) => s.id)))]).toEqual([]); });
 	test('the wall has it as a drawing until then, and after that it\'s only drawn while it\'s alive', () => {
 		expect([walls(off), looms(off)]).toEqual([1, undefined]);
 		expect(walls(on)).toBe(0);

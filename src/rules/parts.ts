@@ -6,6 +6,7 @@ import * as calls from './parts/calls.ts';
 import * as carries from './parts/carries.ts';
 import * as circles from './parts/circles.ts';
 import * as copies from './parts/copies.ts';
+import * as dips from './parts/dips.ts';
 import * as doors from './parts/doors.ts';
 import * as floods from './parts/floods.ts';
 import * as grabs from './parts/grabs.ts';
@@ -17,7 +18,9 @@ import * as passes from './parts/passes.ts';
 import * as poses from './parts/poses.ts';
 import * as queues from './parts/queues.ts';
 import * as shines from './parts/shines.ts';
+import * as shoves from './parts/shoves.ts';
 import * as sits from './parts/sits.ts';
+import * as switches from './parts/switches.ts';
 import type { Fight, Growth, Sim } from './state.ts';
 
 // What a room does of its own accord, whoever's in it. Its file lists the parts in `does`, and so can a stretch of line in places.json for
@@ -25,8 +28,8 @@ import type { Fight, Growth, Sim } from './state.ts';
 // Whatever a part does to her it does to the growth, unless it spares one of them.
 
 type At = { x: number; y: number };
-/** A good place for her, and the seconds until it's too late to get there. With `about`, anywhere round there does just as well, and this is the nearest of it. */
-export interface Help extends At { left: number; about?: true }
+/** A good place for her, and the seconds until it's too late to get there. With `about`, anywhere round there does just as well, and this is the nearest of it. With `dash` it's as far as a dash goes, and the dash is what does it. */
+export interface Help extends At { left: number; about?: true; dash?: true }
 /** When something that comes and goes does: how many seconds in it starts, and how long from one to the next. `warns` is how long she has once she's been told, and `says` what the train says then. */
 export interface Beat { first: number; every: number; warns: number; says?: string; /** On a ride, only this much of the usual lot comes up in the car, because more gets in some other way. */ inside?: number; sounds?: Noises }
 /** The sounds it makes, from content/sounds/: when she's told of it, when it happens, and when it's over. */
@@ -44,9 +47,51 @@ export interface On<P extends Beat, N> {
 /** One that's always going. It has no beat, and what it keeps track of is there from when she comes in. */
 export interface Always<P, N> { part: P; now: N }
 
-// The list of them. A new part is a file here in parts/, one in drawing/parts/, one in tests/parts/, and a line in each of these two.
-export type Doing = bumps.Doing | calls.Doing | carries.Doing | circles.Doing | copies.Doing | doors.Doing | floods.Doing | grabs.Doing | guesses.Doing | laps.Doing | locks.Doing | opens.Doing | passes.Doing | poses.Doing | queues.Doing | shines.Doing | sits.Doing;
-const list = (): List => ({ bumps, calls, carries, circles, copies, doors, floods, grabs, guesses, laps, locks, opens, passes, poses, queues, shines, sits });
+// The list of them. A new part is a file here in parts/, one in drawing/parts/, one in tests/parts/, and a line in each of these two, in
+// order, so two new ones don't clash.
+export type Doing =
+	| bumps.Doing
+	| calls.Doing
+	| carries.Doing
+	| circles.Doing
+	| copies.Doing
+	| dips.Doing
+	| doors.Doing
+	| floods.Doing
+	| grabs.Doing
+	| guesses.Doing
+	| laps.Doing
+	| locks.Doing
+	| opens.Doing
+	| passes.Doing
+	| poses.Doing
+	| queues.Doing
+	| shines.Doing
+	| shoves.Doing
+	| sits.Doing
+	| switches.Doing;
+const list = (): List => ({
+	bumps,
+	calls,
+	carries,
+	circles,
+	copies,
+	dips,
+	doors,
+	floods,
+	grabs,
+	guesses,
+	laps,
+	locks,
+	opens,
+	passes,
+	poses,
+	queues,
+	shines,
+	shoves,
+	sits,
+	switches
+});
 
 export type Part = Doing['part'];
 type List = { [K in Part['do']]: Rules<Extract<Doing, { part: { do: K } }>> };
@@ -64,7 +109,7 @@ interface Any<D extends Doing> {
 	wrong?: (c: FightContent, part: D['part'], room: Room | null) => string[];
 	/** Where it's about to be dangerous, and when: the seconds until it is for anybody standing there, less than nothing while it is, and Infinity if it won't be. Whatever warns her, the bots and the tests all go by this. */
 	soon: (s: Sim, here: D, at: At) => number;
-	/** Where she'd do well to stand, soonest first, and the seconds until it's too late to. */
+	/** Where she'd do well to be, soonest first, and the seconds until it's too late to. */
 	helps?: (s: Sim, here: D) => Help[];
 	/** It does nothing to her, only to growth. */
 	spares?: boolean;
@@ -132,7 +177,7 @@ export const jolts = ({ does }: Fight): boolean => does.some((h) => rules(h.part
 export const bracing = ({ does }: Fight): boolean => does.some((h) => told(h) && rules(h.part).jolts);
 /** Everything that's about to happen to her at a spot, or is happening: the seconds until it does, and whether standing still is enough. */
 export const soon = (s: Sim, at: At): { left: number; still: boolean }[] => s.fight.does.flatMap((h) => { const { spares, jolts } = rules(h.part), left = h.now && !spares ? rules(h.part).soon(s, h, at) : Infinity; return left < Infinity ? [{ left, still: !!jolts }] : []; });
-/** Everywhere she'd do well to stand, if she got there in time. */
+/** Everywhere she'd do well to be, if she got there in time. */
 export const helps = (s: Sim): Help[] => s.fight.does.flatMap((h) => (h.now && rules(h.part).helps?.(s, h)) || []);
 
 /** Where growth is off to because of what the room does. */

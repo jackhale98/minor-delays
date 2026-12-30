@@ -60,12 +60,11 @@ Tidying that makes the next section quicker comes between sections, when few bra
 
 | Branch | What it is | Left to do |
 | --- | --- | --- |
-| `claude/beachmont`, then Wonderland's station, then its boss | Blue fights | Beachmont's being built. How Last Stop goes is in [the plan](PLAN.md). The station with its carousel is one pull request, and the boss and the way down are the next |
+| Wonderland's station, in #144, then its boss | The fairground, with its carousel running. Then Last Stop, whose fight is in [the plan](PLAN.md), and the way down | The station's in review, and the boss is being built |
 | No branch yet | New drawings for the rooms at Government Center, Airport and Suffolk Downs, which still use stand-ins | After Wonderland |
-| `claude/switch-room` | Airport's switch room, behind a door that takes the crew key | In review |
 | A branch of its own | Schedule Adjustment, the runaway train in the yard at Orient Heights. The crew key moves from the crew room to its cab, and it takes the boots to reach. The owner's seen how it goes and said yes | Being built |
 | No branch yet | Packed cars on the far half of the Blue Line | After Schedule Adjustment |
-| Orange stations, one branch each | Haymarket, North Station, Community College, Sullivan Square, Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Haymarket's had its review, and the carts are being made harder to miss |
+| Orange stations, one branch each | North Station, Community College, Sullivan Square, Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | North Station's being built |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix
@@ -79,6 +78,7 @@ Do these between bigger ones. Take a line out when it's done.
 - Alerts about a private event still get in.
 - "Dash into the screens." stays up for 20 seconds or more. In the movies it's telling her to put the picture out.
 - `npm run fights` only rides in the Orange Line's plain cars, so it can't say whether one of the eight special ones has got harder.
+- `npm run fights` never plays the switch room at Airport, because it's behind another room. Its numbers are in its pull request, #141.
 - Whole trips came out about 4 points harder for the bots once there were ten more powers to be offered. Look again when the owner's played with them.
 - Wonderland trains at State often have no number on the sign if the last switchboard round starts more than 80 seconds out.
 - A platform's sky only changes when you walk into a room.
