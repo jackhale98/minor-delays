@@ -276,7 +276,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 	if (!Object.values(c.finds).some((f) => f.onFoot && !f.hidden)) say('finds: there\'s nothing to find on foot. One needs "onFoot".');
 	const pieces = Object.values(c.rooms).flatMap((r) => r.builds?.map((b) => b.id) ?? []);
 	for (const [id, r] of Object.entries(c.rooms)) {
-		if (r.bottom - r.top < 60 || r.width < 120) say(`rooms/${id}: it's too small to fight in. Is its bottom below its top?`);
+		if (!r.quiet && (r.bottom - r.top < 60 || r.width < 120)) say(`rooms/${id}: it's too small to fight in. Is its bottom below its top?`);
 		if (r.nests && r.width < 300) say(`rooms/${id}: its nests need a width of at least 300, to keep them away from where you start.`);
 		if (r.nests && c.enemies[r.nests.enemy]?.hidden) say(`rooms/${id}: its nests are ${r.nests.enemy}, which is hidden.`);
 		for (const spot of r.roams ?? []) {

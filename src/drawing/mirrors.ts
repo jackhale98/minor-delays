@@ -30,7 +30,7 @@ const POST = { back: 6, lamp: 40 };
 /** The swing boat where it hangs: the middle of the beam it's on, how long its rods are, and how far it goes in a wind that isn't there, when it's running, and when it's about to go. */
 const BOAT = { x: 71, y: 10, rods: 34, idles: 0.03, rocks: 0.2, winds: 0.55, half: 28, floor: 15 };
 /** The big wheel: its middle, how big it is, how many cars it has, and how much of the way round it goes in a second. */
-const WHEEL = { x: 356, y: 6, r: 54, cars: 8, turns: 0.055 };
+const WHEEL = { x: 364, y: 6, r: 54, cars: 8, turns: 0.055 };
 /** How far along the coaster's cars are from each other, and how far down from the middle of what they hit their wheels are. */
 const TRAIN = { apart: 37, wheels: 8 };
 

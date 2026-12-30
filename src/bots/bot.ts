@@ -4,7 +4,7 @@ import { fed } from '../rules/parts/switches.ts';
 import type { Growth, Input, Sim } from '../rules/state.ts';
 import { body, FLAT, keepOff, walk } from '../rules/boss.ts';
 import { atPlatform, DASH, dashes, SPEED } from '../rules/fight.ts';
-import { aloft, guarded } from '../rules/habits.ts';
+import { aloft, guarded, hookable } from '../rules/habits.ts';
 import { clamp, gift } from '../rules/hits.ts';
 import { helps, soon } from '../rules/parts.ts';
 import { holding } from '../rules/parts/doors.ts';
@@ -174,6 +174,9 @@ export class Bot {
 		if (random(this.#chance) < this.skill) {
 			const ready = p.dashing <= 0 && dashes({ run, content, fight: f }) > 0;
 			const leap = ready && !threat ? help.find((h) => h.dash) : undefined;
+			// So does pulling one down, or getting something back.
+			const hung = ready && !threat && gift({ run, content }, 'hooks') ? f.growth.find((e) => hookable({ content, run, fight: f }, e)) : undefined;
+			if (hung) { const d = apart(hung, p) || 1; return { x: (hung.x - p.x) / d, y: (hung.y - p.y) / d, dash: true }; }
 			if (leap) { const d = apart(leap, p) || 1; return { x: (leap.x - p.x) / d, y: (leap.y - p.y) / d, dash: true }; }
 			act.dash = ((close < 22 && !kept) || across) && ready;
 			if (charge && !threat && Math.abs(charge.x - p.x) < 16 && p.y - f.top < 46) return { x: (charge.x - p.x) / 46, y: -1, dash: true };

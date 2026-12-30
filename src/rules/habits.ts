@@ -1,6 +1,6 @@
 import type { Behavior, Enemy } from './content.ts';
 import { bring, farOut } from './growth.ts';
-import { apart, arc, clamp, hit, hurt, say } from './hits.ts';
+import { apart, arc, clamp, gift, hit, hurt, say } from './hits.ts';
 import type { Fight, Growth, Sim } from './state.ts';
 import { inside, nearLine, parted, place, shockAt, strikeThing, WALL } from './surroundings.ts';
 
@@ -25,6 +25,8 @@ const THIEF = { picks: 10, out: 0.9, waits: 74 };
 const SWING = 15;
 /** How long the plug takes to go out and back, how close it has to come, how much longer a cord can get than it was when it was plugged in, and how near she has to dash to pull it out. */
 const CORD = { out: 0.4, hits: 9, gives: 1.35, cut: 8 };
+/** How near she has to dash for her hook to catch, and how long whatever it catches is stunned, in seconds. */
+export const HOOK = { reach: 32, stuns: 2 };
 
 /** How the plug has gone so far, from the one swinging it. */
 export function plug(e: Growth, b: With<'mend'>): Spot { const out = b.range * (1 - Math.abs(clamp(e.timer / CORD.out, 0, 1) * 2 - 1)); return { x: e.x + e.ax * out, y: e.y + e.ay * out }; }
@@ -199,6 +201,27 @@ export function overhead(s: Sim, e: Growth, dt: number): void {
 function away(s: Sim, e: Growth): void {
 	Object.assign(e, { health: 0, dead: true });
 	say(s, { type: 'leave', id: e.id, kind: e.kind, x: e.x, y: e.y });
+}
+
+/** What her hook could catch from here: whatever's hanging from the rail, and whatever steals. */
+export const hookable = (s: Sim, e: Growth): boolean => { const { behavior: b, size } = what(s, e); return ((b.do === 'hang' && aloft(s, e)) || b.do === 'steal') && e.health > 0 && !e.asleep && !e.under && e.stun <= 0 && apart(e, s.fight.player) < HOOK.reach + size; };
+/** With a hook and line, dashing near enough to one pulls it down off the rail, or gets back whatever it took. */
+export function hooks(s: Sim): void {
+	const { fight } = s, p = fight.player;
+	if (!gift(s, 'hooks')) return;
+	for (const e of fight.growth) {
+		if (!hookable(s, e)) continue;
+		const { behavior: b } = what(s, e);
+		say(s, { type: 'hook', x: p.x, y: p.y, toX: e.x, toY: e.y });
+		if (b.do === 'hang') Object.assign(e, { stage: DOWN, timer: b.down });
+		if (b.do === 'steal') {
+			spill(s, e);
+			p.charge = Math.min(1, p.charge + (e.got?.charge ?? 0));
+			if (fight.bait?.by === e.id) fight.bait.by = undefined;
+			Object.assign(e, { got: { hearts: 0, charge: 0 }, stage: 0, timer: b.rest });
+		}
+		e.stun = HOOK.stuns;
+	}
 }
 
 /** What it's called in a report. */

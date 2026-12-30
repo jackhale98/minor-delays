@@ -36,7 +36,7 @@
 					160
 				],
 				"wheel": [
-					340,
+					334,
 					108
 				]
 			},
@@ -44,7 +44,8 @@
 			"needs": 1,
 			"stays": 11,
 			"opens": 4,
-			"wakes": 150
+			"wakes": 150,
+			"sounds": { "starts": "ride-starts", "stops": "ride-stops", "opens": "mirrors-open", "shuts": "mirrors-shut" }
 		},
 		"stages": [
 			{

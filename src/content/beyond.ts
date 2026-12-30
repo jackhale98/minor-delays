@@ -36,7 +36,7 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 	}
 	for (const [id, b] of Object.entries(c.barriers)) {
 		for (const need of b.needs) known(c.tools, need, `barriers/${id}`, 'tool');
-		if (!b.fills === !b.door) say(`barriers/${id}: it needs either "fills" or a "door".`);
+		if (b.fills && b.door) say(`barriers/${id}: it has "fills" and a "door", and it's one or the other.`);
 		known(c.things, b.fills?.thing, `barriers/${id}`, 'thing');
 		known(c.things, b.door, `barriers/${id}`, 'thing');
 		if (b.says.length > SAYS) say(`barriers/${id}: it says ${b.says.length} letters, and ${SAYS} is the most.`);
@@ -113,8 +113,10 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 		else if (found && !got.includes(found)) say(`${where}: she could never get to ${found}, because it's behind something it opens, or another tool she'd need it for.`);
 		// There'd be nothing to come back for. Once it's turned, that's how she gets out.
 		const needs = (rooms: typeof place.rooms) => !!found && Object.values(rooms).some((ways) => WAYS.some((way) => c.barriers[ways[way]?.by ?? '']?.needs.includes(found)));
+		// A gap she can only swing across needs it just as much as a door does.
+		const swung = (rooms: typeof place.rooms) => !!found && Object.entries(rooms).some(([r, ways]) => Object.keys(ways).length > 0 && c.rooms[r]!.does?.some((part) => part.do === 'swings' && part.by === found));
 		if (needs(place.rooms)) say(`${where}: ${found} is found here, so nothing here can need it until she has it.`);
-		if (place.turns && !needs(place.turns.rooms)) say(`${where}: it turns once she has ${found}, and nothing in it needs that by then.`);
+		if (place.turns && !needs(place.turns.rooms) && !swung(place.turns.rooms)) say(`${where}: it turns once she has ${found}, and nothing in it needs that by then.`);
 		// Wherever she can be, she can get back to where she came in, with only what she needed to be there.
 		const [lair] = lies, mine = found ? [found] : [];
 		for (const [so, hers, from] of [[place, [], place.in], [place, got, place.in], ...(place.turns ? [[then, mine, place.in], [then, mine, lair], [then, got, place.in]] as const : [])] as const) for (const r of reach(so, c.barriers, hers, from)) if (!reach(so, c.barriers, hers, r).has(place.in)) say(`${where}${so === place ? '' : ", once it's turned"}: she could be stuck in ${r}, with ${hers.join(' and ') || 'no tools'}.`);

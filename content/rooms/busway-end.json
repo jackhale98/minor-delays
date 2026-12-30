@@ -1,0 +1,13 @@
+{
+  "kind": "beyond",
+  "theme": "park",
+  "fits": "on",
+  "width": 340,
+  "top": 92,
+  "bottom": 172,
+  "dark": 0.4,
+  "front": 170,
+  "holds": 3,
+  "lying": [{ "x": 60, "y": 112 }, { "x": 262, "y": 108 }, { "x": 292, "y": 148 }, { "x": 36, "y": 152, "heals": true }],
+  "things": []
+}

@@ -1,0 +1,32 @@
+# A chain across the foot of the big wheel at Wonderland, for when it isn't going.
+# foot: rows below the spot it stands on.
+
+foot 0
+
+[whole]
+kkkkkkkk..............................kkkkkkkk
+kaaaaaak..............................kaaaaaak
+kaaaaaak..............................kaaaaaak
+kkkkkkkk..............................kkkkkkkk
+.kQqqqk................................kQqqqk.
+.kQqqqk................................kQqqqk.
+.kQqqqk................................kkqqqk.
+.kQqqqGkk.............................kkGqqqk.
+.kQqqqkgGk...........................kGgkqqqk.
+.kQqqqkkkgkk.......................kkgkkQqqqk.
+.kQqqqk..kGgkk...................kkgGk.kQqqqk.
+.kQqqqk.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.kQqqqk.
+.kQqqqk.kwwwwwwwwwwwwwwwwwwwwwwwwwwwwk.kQqqqk.
+.kQqqqk.kwwwwwwwwwwwwwwwwwwwwwwwwwwwwk.kQqqqk.
+.kQqqqk.kwwwwUUUwwUwwUwwUwwUwwUUUwwwwk.kQqqqk.
+.kQqqqk.kwwwUwwwwwUwwUwwUwwUwwwUwwwwwk.kQqqqk.
+.kQqqqk.kwwwwUUwwwUUUUwwUwwUwwwUwwwwwk.kQqqqk.
+.kQqqqk.kwwwwwwUwwUwwUwwUwwUwwwUwwwwwk.kQqqqk.
+.kQqqqk.kwwwwwwUwwUwwUwwUwwUwwwUwwwwwk.kQqqqk.
+.kQqqqk.kwwwUUUwwwUwwUwwwUUwwwwUwwwwwk.kQqqqk.
+.kQqqqk.kMMMMMMMMMMMMMMMMMMMMMMMMMMMMk.kQqqqk.
+.kQqqqk.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.kQqqqk.
+.kQqqqk................................kQqqqk.
+.kQqqqk................................kQqqqk.
+.kQqqqk................................kQqqqk.
+.kkkkkk................................kkkkkk.

@@ -166,7 +166,7 @@ export type Happened =
 	/** `on` is the nest it came down on, if it did, and `took` is how much of all its health that cost it. */
 	| { type: 'slam'; id: number; kind: string; x: number; y: number; on?: number; took?: number }
 	| { type: 'block'; id: number; kind: string; x: number; y: number; fromX: number; fromY: number }
-	| { type: 'arc' | 'take' | 'plug' | 'cut'; x: number; y: number; toX: number; toY: number }
+	| { type: 'arc' | 'take' | 'plug' | 'cut' | 'hook'; x: number; y: number; toX: number; toY: number }
 	/** The ground shakes, and then the way she came is gone and there's another. */
 	| { type: 'rumble' | 'turned'; x: number; y: number }
 	/** The padlock goes on something, or comes off it. */

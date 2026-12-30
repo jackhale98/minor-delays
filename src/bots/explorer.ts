@@ -1,4 +1,6 @@
 import { beaten, doors, openable, owed, passable, spot, waysFrom } from '../rules/beyond.ts';
+import { dashes } from '../rules/fight.ts';
+import { type Doing as Swinging, heads } from '../rules/parts/swings.ts';
 import { power, worth } from '../rules/parts/switches.ts';
 import type { Door, Way } from '../rules/content.ts';
 import type { Input, Sim } from '../rules/state.ts';
@@ -20,8 +22,14 @@ export class Explorer {
 	/** `thorough` burns out every room before going on, as someone would who's never been here. */
 	constructor(readonly bot: Bot, readonly thorough = false) {}
 
-	/** Straight there, round whatever's in the way, and the other way round it if that isn't working. */
+	/** Straight there, or over whatever gap there is in between. */
 	#walk(shift: Shift, to: { x: number; y: number }): Input {
+		const { run, content } = shift, f = run.fight!, over = f.does.find((h): h is Swinging => h.part.do === 'swings'), way = over && run.tools.includes(over.part.by) ? heads({ run, content, fight: f }, over, to) : null;
+		if (way && over!.now.to < 0) return { ...way, dash: f.player.dashing <= 0 && dashes({ run, content, fight: f }) > 0 };
+		return this.#on(shift, to);
+	}
+	/** Straight there, round whatever's in the way, and the other way round it if that isn't working. */
+	#on(shift: Shift, to: { x: number; y: number }): Input {
 		const f = shift.run.fight!, p = f.player, d = apart(to, p) || 1, wall = f.things.flatMap((t) => (shift.content.things[t.kind]!.solid ? [{ ...edge(t, p), size: t.box ? 4 : t.size }] : [])).find((t) => apart(t, p) < t.size + 14 && (t.x - p.x) * (to.x - p.x) + (t.y - p.y) * (to.y - p.y) > 0);
 		let x = (to.x - p.x) / d, y = (to.y - p.y) / d;
 		if (wall) { const far = apart(wall, p) || 1, wx = (wall.x - p.x) / far, wy = (wall.y - p.y) / far; [x, y] = [-wy * this.#turn + x * 0.4, wx * this.#turn + y * 0.4]; }

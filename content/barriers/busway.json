@@ -1,5 +1,4 @@
 {
   "needs": ["hook-and-line"],
-  "says": "Too high",
-  "door": "busway-rail"
+  "says": "Too high"
 }

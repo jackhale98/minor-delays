@@ -1,0 +1,44 @@
+# The gate of the Old Mill at Wonderland, over the mouth of the ride, with one of the crews' padlocks on it.
+# foot: rows below the spot it stands on.
+
+foot 0
+
+[whole]
+.........................................
+..............Qq....Qq....Qq.............
+........Qq....Qq....Qq....Qq....Qq.......
+........Qq....Qq....Qq....Qq....Qq.......
+........Qq....Qq....Qq....Qq....Qq.......
+........Qq....Qq....Qq....Qq....Qq.......
+..Qq....Qq....Qq....Qq....Qq....Qq....Qq.
+..Qq....Qq....Qq....Qq....Qq....Qq....Qq.
+..Qq....Qq....Qq....Qq....Qq....Qq....Qq.
+..Qq....Qq....Qq....Qq....Qq....Qq....Qq.
+..Qq....Qq....Qq....Qq....Qq....Qq....Qq.
+.QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ.
+.qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq.
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.
+..Qq....Qq....Qq....Qq....Qq....Qq....Qq.
+..Qq....Qq....Qq....Qq....Qq....Qq....Qq.
+..Qq....Qq....Qq....Qq....Qq....Qq....Qq.
+..Qq....Qq....Qq....Qq....Qq....Qq....Qq.
+..Qq....Qq....Qq....Qq....Qq....Qq....Qq.
+..Qq....Qq....Qq....Qq....Qq....Qq....Qq.
+..Qq....Qq..G.Qq....Qq....QqG...Qq....Qq.
+..Qq....Qq...gGg....Qq...gGg....Qq....Qq.
+..Qq....Qq....QqGkkkkkkkG.Qq....Qq....Qq.
+..Qq....Qq....Qq.kaaaaak..Qq....Qq....Qq.
+..Qq....Qq....Qq.kYYYYYk..Qq....Qq....Qq.
+..Qq....Qq....Qq.kYYkYYk..Qq....Qq....Qq.
+..Qq....Qq....Qq.kYYkYYk..Qq....Qq....Qq.
+..Qq....Qq....Qq.kYYYYYk..Qq....Qq....Qq.
+..Qq....Qq....Qq.kkkkkkk..Qq....Qq....Qq.
+..Qq....Qq....Qq....Qq....Qq....Qq....Qq.
+..Qq....Qq....Qq....Qq....Qq....Qq....Qq.
+.QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ.
+.qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq.
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.
+..Qq....Qq....Qq....Qq....Qq....Qq....Qq.
+..Qq....Qq....Qq....Qq....Qq....Qq....Qq.
+..Qq....Qq....Qq....Qq....Qq....Qq....Qq.
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.

@@ -1,7 +1,7 @@
 # The cars of the big wheel at Wonderland, as big as there's floor in them. src/drawing/parts/swings.ts puts one wherever there's somewhere to stand.
-# floor: the column and the row of the back left corner of the floor.
+# floor: the row the floor starts on.
 
-floor 4 58
+floor 58
 
 [wide]
 .................................................kkkkkkkkkkk................................................
@@ -108,16 +108,16 @@ kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
 ..kCCCCcCCCCCCCCCCCCCCCCCCCCCCcCCCCCCCCCCCCCCCCCCCCCCcCCCCCCCCCCCCCCCCCCCCCCcCCCCCCCCCCCCCCCCCCCCCCcCCCCCk..
 ..kCCCCCCCCCCCCCCCCCcCCCCCCCCCCCCCCCCCCCCCCcCCCCCCCCCCCCCCCCCCCCCCcCCCCCCCCCCCCCCCCCCCCCCcCCCCCCCCCCCCCCCk..
 ..kCCCCCCCcCCCCCCCCCCCCCCCCCCCCCCcCCCCCCCCCCCCCCCCCCCCCCcCCCCCCCCCCCCCCCCCCCCCCcCCCCCCCCCCCCCCCCCCCCCCcCCk..
-..kCCCCCCCCCCCCCCCCCCCCcCCCCCCCCCCCCCCCCCCCCCCcCCCCCCCCCCCCCCCCCCCCCCcCCCCCCCCCCCCCCCCCCCCCCcCCCCCCCCCCCCk..
-.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.
-.kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk.
-.kwwwwwwuuuuuwwwwwwwwwuuuuuwwwwwwwwwuuuuuwwwwwwwwwuuuuuwwwwwwwwwuuuuuwwwwwwwwwuuuuuwwwwwwwwwuuuuuwwwwwwwwwk.
-.kwwwwwwuuuuuwwwwwwwwwuuuuuwwwwwwwwwuuuuuwwwwwwwwwuuuuuwwwwwwwwwuuuuuwwwwwwwwwuuuuuwwwwwwwwwuuuuuwwwwwwwwwk.
-.kaaaaaauuuuuaaaaaaaaauuuuuaaaaaaaaauuuuuaaaaaaaaauuuuuaaaaaaaaauuuuuaaaaaaaaauuuuuaaaaaaaaauuuuuaaaaaaaaak.
-.kaaaaaauuuuuaaaaaaaaauuuuuaaaaaaaaauuuuuaaaaaaaaauuuuuaaaaaaaaauuuuuaaaaaaaaauuuuuaaaaaaaaauuuuuaaaaaaaaak.
-.kaaaaaauuuuuaaaaaaaaauuuuuaaaaaaaaauuuuuaaaaaaaaauuuuuaaaaaaaaauuuuuaaaaaaaaauuuuuaaaaaaaaauuuuuaaaaaaaaak.
-.kYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYk.
-.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.
+..kCCCCCCCCCCCCCCCCCCCCcCCCCCCCCCCCCCCCCCkkkkkkkkkkkkkkkkkkkkkkkkkkCCcCCCCCCCCCCCCCCCCCCCCCCcCCCCCCCCCCCCk..
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkcccccccccccccccccccccckkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.
+.kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkkcccccccccccccccccccccckkwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk.
+.kwwwwwwuuuuuwwwwwwwwwuuuuuwwwwwwwwwuuuuukkcccccccccccccccccccccckkuuwwwwwwwwwuuuuuwwwwwwwwwuuuuuwwwwwwwwwk.
+.kwwwwwwuuuuuwwwwwwwwwuuuuuwwwwwwwwwuuuuukkBBBBBBBBBBBBBBBBBBBBBBkkuuwwwwwwwwwuuuuuwwwwwwwwwuuuuuwwwwwwwwwk.
+.kaaaaaauuuuuaaaaaaaaauuuuuaaaaaaaaauuuuukkCCCCCCCCCCCCCCCCCCCCCCkkuuaaaaaaaaauuuuuaaaaaaaaauuuuuaaaaaaaaak.
+.kaaaaaauuuuuaaaaaaaaauuuuuaaaaaaaaauuuuukkCCCCCCCCCCCCCCCCCCCCCCkkuuaaaaaaaaauuuuuaaaaaaaaauuuuuaaaaaaaaak.
+.kaaaaaauuuuuaaaaaaaaauuuuuaaaaaaaaauuuuukkCCCCCCCCCCCCCCCCCCCCCCkkuuaaaaaaaaauuuuuaaaaaaaaauuuuuaaaaaaaaak.
+.kYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYkkCCCCCCCCCCCCCCCCCCCCCCkkYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYk.
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkCCCCCCCCCCCCCCCCCCCCCCkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.
 .kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.
 ............................................................................................................
 

@@ -21,14 +21,16 @@ export const shape = { at: list(list(number, 4)), thing: word, drawn: maybe(list
 
 /** How far in from its edge she stops, and how far off the way she's heading one can be. It's the cosine of it. */
 const EDGE = 5, AIM = 0.5;
+/** How far in from the edge she comes down. */
+const IN = 16;
 /** How far down she goes on the way over. */
 const SAGS = 9;
 
 /** One that ends where the room does goes on through the way out there. */
 const box = ({ width, top, bottom }: Pick<Fight, 'width' | 'top' | 'bottom'>, [l, t, r, b]: Box): Box => [l <= 0 ? -Infinity : l + EDGE, t <= top ? -Infinity : t, r >= width ? Infinity : r - EDGE, b >= bottom ? Infinity : b];
 const within = (of: Pick<Fight, 'width' | 'top' | 'bottom'>, on: Box, { x, y }: At): At => { const [l, t, r, b] = box(of, on); return { x: clamp(x, l, r), y: clamp(y, t, b) }; };
-/** Where she comes down on one: the near side of the middle of it. */
-export const lands = ([l, t, r, b]: Box, from: At): At => { const x = (l + r) / 2; return { x: x + clamp(from.x - x, -1, 1) * Math.max(0, (r - l) / 2 - 16), y: (t + b) / 2 + 2 }; };
+/** Where she comes down on one: straight over, or on the near side of it, and a little way in from the edge. */
+export const lands = ([l, t, r, b]: Box, from: At): At => { const x = (l + r) / 2, half = Math.max(0, (r - l) / 2 - IN); return { x: clamp(from.x, x - half, x + half), y: (t + b) / 2 + 2 }; };
 const apart = (a: At, b: At) => Math.hypot(a.x - b.x, a.y - b.y);
 /** Which one's nearest to somewhere. */
 export const nearest = (of: Pick<Fight, 'width' | 'top' | 'bottom'>, { at }: Swings, to: At): number => { const far = at.map((b) => apart(within(of, b, to), to)); return far.indexOf(Math.min(...far)); };

@@ -686,8 +686,8 @@ describe('a place that turns once the tool in it is found', () => {
 				expect(there.has(ROOM)).toBe(true);
 				for (const room of there) expect(from(s, room).has(place.in), `${tools.length ? 'after' : 'before'}, ${room}`).toBe(true);
 			}
-			// After it, everything's open, and it's the same place.
-			const s = below([tool], undefined, {}, HERE);
+			// With what it takes, everything's open, and it's the same place.
+			const s = below(Object.keys(content.tools), undefined, {}, HERE);
 			expect([...from(s, place.in)].sort()).toEqual([...own].sort());
 		});
 		test('nothing\'s locked until she has it, and then the way she came is gone and the way out takes the tool', () => {
