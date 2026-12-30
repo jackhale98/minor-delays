@@ -1,6 +1,7 @@
 import { type Fields, maybe, more, share, sounds, word } from '../content/shape.ts';
 import type { FightContent, Room } from './content.ts';
 import { clock, noise, say } from './hits.ts';
+import * as blows from './parts/blows.ts';
 import * as bumps from './parts/bumps.ts';
 import * as calls from './parts/calls.ts';
 import * as carries from './parts/carries.ts';
@@ -63,6 +64,7 @@ export interface Always<P, N> { part: P; now: N }
 // The list of them. A new part is a file here in parts/, one in drawing/parts/, one in tests/parts/, and a line in each of these two, in
 // order, so two new ones don't clash.
 export type Doing =
+	| blows.Doing
 	| bumps.Doing
 	| calls.Doing
 	| carries.Doing
@@ -96,6 +98,7 @@ export type Doing =
 	| switches.Doing
 	| tumbles.Doing;
 const list = (): List => ({
+	blows,
 	bumps,
 	calls,
 	carries,

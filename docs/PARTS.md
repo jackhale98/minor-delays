@@ -28,7 +28,7 @@ The 30 station ideas for the Blue and Orange lines come down to these.
 | Part | Such as | Stations that want it | So far |
 | --- | --- | --- | --- |
 | **Goes along a route,** and hits, scares or carries what it meets | A streetcar, a pack running laps, a shaft of light | Bowdoin, Government Center, Suffolk Downs, Wonderland, North Station, Orient Heights' yard | `circles`, `laps`, `loops`, `shines`, `grabs`, `calls`, `hauls` |
-| **Moves what's on it** | A walkway, a tide, wind from a fan | Airport, Revere Beach, Back Bay, Stony Brook. The Green Line's curves, a ferry's deck | `carries`, `curves` |
+| **Moves what's on it** | A walkway, a tide, wind from a fan | Airport, Revere Beach, Back Bay, Stony Brook. The Green Line's curves, a ferry's deck | `carries`, `curves`, `blows` |
 | **Comes on a beat** | Doors, a passing train, crossing gates | Oak Grove, Sullivan Square, Roxbury Crossing. Every Orange car | `doors`, `passes`, and `sends`, which she sets off herself |
 | **Comes down the room,** and stops at any wall that stops shots | Barrels off a street that's dug up | North Station | `tumbles` |
 | **Makes growth** out of what comes down to it, unless she takes a piece away | An assembly line | Assembly | `makes` |
@@ -100,7 +100,7 @@ Start once the Orange Line's hazards are in `main`. Move `doors` and `passes`, t
 
 - The same start still plays out the same way. Before changing anything, record what happens in a few hundred shifts by the bots, on every kind of car, station and room. Compare it after every step. That's `npm run record`, and it compares what's drawn too.
 - Any part works in any kind of room. A test puts each of them in all of them.
-- **Back Bay's fans go in as a rough room using files alone.** Whatever makes that need code gets fixed here.
+- **Back Bay's fans go in as a rough room using files alone.** They didn't quite. Its two rooms are only files, but the wind is a part of its own, `blows`.
 
 ### 2. A page for looking at rooms
 
@@ -151,16 +151,17 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 | Community College | Done, and waiting for the owner to play it. What falls is a part, `drops`: anything flat with holes in it, as big as a room can hold |
 | Sullivan Square | Done, and waiting for the owner to play it. The train and its button are a part, `sends`: a track along the top of any room that growth goes to feed at, and something she stands on to clear it |
 | Assembly | Built, and waiting for its review. The line is a part, `makes`: any three pieces, what they make together, and what they make with one of them missing. A part can say what she aims at now (`aims`), and this one goes by a line on the floor. Growth can have `rubber`, which is the share of a shock it feels |
-| Downtown Crossing | Built, and waiting for its review. The escalator is a part, `escalates`: one of the room's own things that growth comes down in lots, until she jams it |
-| Chinatown | Built, and waiting for its review. The locomotive is a part, `steams`: any boxes of floor round any of a room's own things. Steam gets up while she's in them, and then there's a whistle that growth can't leave alone |
-| Tufts Medical Center | Built, and waiting for its review. The half with no lights is a part, `starves`: a stretch of any room's floor where growth is weak and slow, and only its eyes show. She can pull the plug on the rest of the lights, until something walks over and plugs them back in |
+| Downtown Crossing | Done, and waiting for the owner to play it. The escalator is a part, `escalates`: one of the room's own things that growth comes down in lots, until she jams it |
+| Chinatown | Done, and waiting for the owner to play it. The locomotive is a part, `steams`: any boxes of floor round any of a room's own things. Steam gets up while she's in them, and then there's a whistle that growth can't leave alone |
+| Tufts Medical Center | Done, and waiting for the owner to play it. The half with no lights is a part, `starves`: a stretch of any room's floor where growth is weak and slow, and only its eyes show. She can pull the plug on the rest of the lights, until something walks over and plugs them back in |
+| Back Bay | Built, and waiting for its review. The wind is a part, `blows`: any fans on the back wall of any room. It takes growth, bait and cells to the front edge, and a hit counts twice with it behind her. It stays apart from `carries`. A belt is a box of floor that carries her as well and never stops, and wind is the whole room, comes and goes, lets her stand still and moves what's in the air. The two share one line, the one that adds to where something is |
 | Bowdoin | Done, and in the game. The light from its window is a part, `shines`, that any room can have |
 | Beachmont | Done, and in the game. The pier's loose planks are a part, `dips`, that any room can have. What it leaves is a thing with `over`, which stops anybody walking and lets a dash across |
 | Wonderland | The midway's done, and in the game. Its carousel is a part, `grabs`, that any room can have. Last Stop and the way down are built, and waiting for the owner to play them. The way down is a part, `swings`, that takes a tool. The boss isn't a part: it's `powered` in its own file, which any boss can be |
 | Aquarium | Its fish tanks are things any room can list: `fish-tank` stands on the floor and `wall-tank` is in the wall. What they're made of is in their files. `glass` breaks after so many hits however hard they are, `spill` leaves water that can go live once, and `gushes` pours it down the room. `stays` keeps it broken. The pipes in the pump room are a part, `pipes`, that starts when a weapon's taken from a cabinet (`swap`) |
 | Shuttle bus | Done. Its doors are the `doors` part, with a few settings that only a bus has |
-| 1. One system for parts | Being built. `doors`, `passes` and the three station fights have moved, and the recording is the same. The Orange Line's cars are the first built from parts from the start. Back Bay's fans are next |
-| 2. A page for looking at rooms | The page and the pictures are done. The bots keep out of the way of a part, and they can use one or ignore it if it says where she'd do well to stand. `opens`, `shines`, `shoves`, `dips`, `drops`, `grabs`, `hauls`, `sends`, `makes`, `escalates`, `starves`, `steams`, `copies` and `guesses` do so far. A part can also say what it `seems` to somebody who hasn't worked it out, and a bot that ignores the room goes by that |
+| 1. One system for parts | Being built. `doors`, `passes` and the three station fights have moved, and the recording is the same. The Orange Line's cars are the first built from parts from the start. Back Bay's fans are built |
+| 2. A page for looking at rooms | The page and the pictures are done. The bots keep out of the way of a part, and they can use one or ignore it if it says where she'd do well to stand. `opens`, `shines`, `shoves`, `dips`, `drops`, `grabs`, `hauls`, `sends`, `makes`, `escalates`, `starves`, `steams`, `blows`, `copies` and `guesses` do so far. A part can also say what it `seems` to somebody who hasn't worked it out, and a bot that ignores the room goes by that |
 | 3. Smaller files | Not started |
 | 4. Cheaper drawings | Not started |
 | The other stations | Waiting for steps 1 and 2 |
