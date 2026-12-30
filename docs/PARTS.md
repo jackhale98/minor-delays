@@ -35,12 +35,13 @@ The 30 station ideas for the Blue and Orange lines come down to these.
 | **Lets growth in** until she's seen to it | Doors at both ends of a room, a gap in a fence, pipes in the wall, an escalator | Orient Heights, Downtown Crossing, Aquarium's pump room, and packed cars from Airport to Wonderland | `locks`, `ends`, `pipes`, `escalates` |
 | **Falls** where its shadow is | Shop signs off a truck, a pane of glass | Community College, Forest Hills | `drops`, and the boss's `strike` |
 | **Floor that changes** | Planks that go, soft asphalt, water, fire | Aquarium, Beachmont, Revere Beach, Ruggles | `floods`, `dips`, puddles, `fire`, `shorts` |
-| **Hides** what's in it | Long grass, heaps, the half with no lights | Wood Island, Wellington, Tufts Medical Center | `hides`, `starves` |
+| **Hides** what's in it | Long grass, the half with no lights | Wood Island, Tufts Medical Center | `hides`, `starves` |
+| **Throws things** at her whenever it can see her, and hits whatever's in between | Scrap on a dump | Wellington | `lobs` |
 | **Draws growth** | A battery, a banquet, a whistle | Orient Heights, Malden Center, Chinatown | Bait, Orange's screens, `sits`, `queues`, `copies`, `steams` |
 | **Opens in the floor,** and something on the wall says which is next | Plates with a light bulb over each | Maverick | `opens` |
 | **One half or the other,** and she can change which | Power from a third rail, or from a wire | Airport's switch room | `switches` |
 | **Leaves nothing to stand on** but what's there | Cars of a big wheel, a broken bridge | Wonderland | `swings` |
-| **Reacts when it's hit** | Fish tanks, pushcarts, a piano | Aquarium, Orient Heights, Wellington, Haymarket, Massachusetts Avenue | Breaking, rolling, scattering, flashing, spilling, `bumps`, `shoves` |
+| **Reacts when it's hit** | Fish tanks, heaps, pushcarts, a piano | Aquarium, Orient Heights, Wellington, Haymarket, Massachusetts Avenue | Breaking, rolling, scattering, flashing, spilling, `bumps`, `shoves` |
 
 Green Street's paintings are growth that's asleep, and Jackson Square is an empty room. Neither needs a part. We thought Maverick didn't either, but its plates, the order they go in and the bulbs that show it all have to agree, so they're one part.
 
@@ -150,7 +151,8 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 | North Station | Done, and waiting for the owner to play it. The coach is a part, `hauls`: two of any kind of growth pull one of the room's own things along, and its wall goes with it. The barrels are another, `tumbles`, and any wall that stops shots stops those, in any room |
 | Community College | Done, and waiting for the owner to play it. What falls is a part, `drops`: anything flat with holes in it, as big as a room can hold |
 | Sullivan Square | Done, and waiting for the owner to play it. The train and its button are a part, `sends`: a track along the top of any room that growth goes to feed at, and something she stands on to clear it |
-| Assembly | Built, and waiting for its review. The line is a part, `makes`: any three pieces, what they make together, and what they make with one of them missing. A part can say what she aims at now (`aims`), and this one goes by a line on the floor. Growth can have `rubber`, which is the share of a shock it feels |
+| Assembly | Done, and waiting for the owner to play it. The line is a part, `makes`: any three pieces, what they make together, and what they make with one of them missing. A part can say what she aims at now (`aims`), and this one goes by a line on the floor. Growth can have `rubber`, which is the share of a shock it feels |
+| Wellington | Built, and waiting for its review. The scrap is a part, `lobs`: one kind of growth, in any room, throws things at her when nothing solid's in between. What takes them is whatever the room has that stops shots, and anything of that with health wears out. If the room says so, another one's tipped when there are few left. Its shop is shut till there's a pry bar |
 | Downtown Crossing | Done, and waiting for the owner to play it. The escalator is a part, `escalates`: one of the room's own things that growth comes down in lots, until she jams it |
 | Chinatown | Done, and waiting for the owner to play it. The locomotive is a part, `steams`: any boxes of floor round any of a room's own things. Steam gets up while she's in them, and then there's a whistle that growth can't leave alone |
 | Tufts Medical Center | Done, and waiting for the owner to play it. The half with no lights is a part, `starves`: a stretch of any room's floor where growth is weak and slow, and only its eyes show. She can pull the plug on the rest of the lights, until something walks over and plugs them back in |
@@ -161,7 +163,7 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 | Aquarium | Its fish tanks are things any room can list: `fish-tank` stands on the floor and `wall-tank` is in the wall. What they're made of is in their files. `glass` breaks after so many hits however hard they are, `spill` leaves water that can go live once, and `gushes` pours it down the room. `stays` keeps it broken. The pipes in the pump room are a part, `pipes`, that starts when a weapon's taken from a cabinet (`swap`) |
 | Shuttle bus | Done. Its doors are the `doors` part, with a few settings that only a bus has |
 | 1. One system for parts | Being built. `doors`, `passes` and the three station fights have moved, and the recording is the same. The Orange Line's cars are the first built from parts from the start. Back Bay's fans are built |
-| 2. A page for looking at rooms | The page and the pictures are done. The bots keep out of the way of a part, and they can use one or ignore it if it says where she'd do well to stand. `opens`, `shines`, `shoves`, `dips`, `drops`, `grabs`, `hauls`, `sends`, `makes`, `escalates`, `starves`, `steams`, `blows`, `copies` and `guesses` do so far. A part can also say what it `seems` to somebody who hasn't worked it out, and a bot that ignores the room goes by that |
+| 2. A page for looking at rooms | The page and the pictures are done. The bots keep out of the way of a part, and they can use one or ignore it if it says where she'd do well to stand. `opens`, `shines`, `shoves`, `dips`, `drops`, `grabs`, `hauls`, `sends`, `makes`, `escalates`, `starves`, `steams`, `blows`, `lobs`, `copies` and `guesses` do so far. A part can also say what it `seems` to somebody who hasn't worked it out, and a bot that ignores the room goes by that |
 | 3. Smaller files | Not started |
 | 4. Cheaper drawings | Not started |
 | The other stations | Waiting for steps 1 and 2 |
