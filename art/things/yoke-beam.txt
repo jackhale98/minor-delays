@@ -1,0 +1,30 @@
+# The yoke across two haulers, seen from the side.
+# A stand-in: the owner hasn't seen it.
+
+[whole]
+..kkkkk..
+..kcCBk..
+..kcCBk..
+..kkkkk..
+..kGGGk..
+..kkkkk..
+..kcCBk..
+..kcCBk..
+..kcCBk..
+..kcCBk..
+..kcCBk..
+.kkkkkk..
+.kgggkk..
+.kgggkk..
+.kkkkkk..
+..kcCBk..
+..kcCBk..
+..kcCBk..
+..kcCBk..
+..kcCBk..
+..kkkkk..
+..kGGGk..
+..kkkkk..
+..kcCBk..
+..kcCBk..
+..kkkkk..
