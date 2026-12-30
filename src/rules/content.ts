@@ -459,8 +459,8 @@ export interface Room {
 	hidden?: boolean;
 }
 
-/** One note of a sound: it slides from one pitch to another, in hertz, over so many seconds, `after` so many more. */
-export interface Tone { from: number; to: number; lasts: number; loud: number; type?: 'square' | 'triangle' | 'sawtooth' | 'sine'; after?: number }
+/** One note of a sound: it slides from one pitch to another, in hertz, over so many seconds, `after` so many more. A `hiss` is every note at once, up to that high. */
+export interface Tone { from: number; to: number; lasts: number; loud: number; type?: 'square' | 'triangle' | 'sawtooth' | 'sine' | 'hiss'; after?: number }
 
 export type Worth =
 	/** Money, in cents. It's from `from` to `to`, and `to` goes up by `perMinute` for each minute from home. */

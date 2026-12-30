@@ -180,7 +180,7 @@ export class Sounds {
 	}
 	play(sound: Sound): void { this.#go(sound, this.#make[sound]); }
 	/** One of a room's own. */
-	room(name: string): void { const tones = this.own[name]; this.#go(`room ${name}`, tones && (() => { for (const { from, to, lasts, type, loud, after } of tones) this.#tone(from, to, lasts, type, loud, after); })); }
+	room(name: string): void { const tones = this.own[name]; this.#go(`room ${name}`, tones && (() => { for (const { from, to, lasts, type, loud, after } of tones) if (type === 'hiss') this.#splash(from, to, lasts, loud, after); else this.#tone(from, to, lasts, type, loud, after); })); }
 	#go(what: string, make?: () => void): void {
 		const out = this.speaker.context;
 		if (!make || !out || !this.speaker.awake) return;

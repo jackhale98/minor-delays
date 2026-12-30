@@ -96,7 +96,7 @@ export class Bot {
 		const f = run.fight!, p = f.player, s: Sim = { content, run, fight: f }, d = Math.hypot(act.x, act.y);
 		if (due(s, p, !this.uses) < NOTICES) {
 			const room = (at: { x: number; y: number }) => Math.min(...f.growth.map((e) => (e.asleep ? Infinity : apart(e, at))));
-			for (const far of [14, 28, 42, 60]) {
+			for (const far of [14, 28, 42, 60, 90]) {
 				const [to] = Array.from({ length: 16 }, (_, i) => ({ x: p.x + Math.cos(i * Math.PI / 8) * far, y: p.y + Math.sin(i * Math.PI / 8) * far })).filter((at) => at.x > 12 && at.x < f.width - 12 && at.y > f.top + 2 && at.y < f.bottom - 2 && due(s, at, !this.uses) > far / SPEED.walk + SPARE && room(at) > 24).sort((a, b) => (b.x - a.x) * act.x + (b.y - a.y) * act.y);
 				if (to) return { ...act, x: (to.x - p.x) / far, y: (to.y - p.y) / far };
 			}
@@ -256,7 +256,8 @@ export class Bot {
 		if (spot && this.#pushed <= 10 && this.#aside <= 0) {
 			// If something would be here before she's over its track, she lets it go by first.
 			const d = apart(spot, p), waits = this.skill >= 1 && sweeps.some(({ from, to, here }) => !on(p.y).length && Math.min(p.y, spot.y) < to && Math.max(p.y, spot.y) > from && here < down(p.y, p.y < spot.y ? Math.max(to, spot.y) : Math.min(from, spot.y)));
-			return d < 8 ? act : { ...act, x: (spot.x - p.x) / d, y: waits ? 0 : (spot.y - p.y) / d };
+			// With a trail to lay it can't do that standing still, so it carries on as long as it's near enough.
+			if (d < 8 || !trails || d > (spot.wide ?? 0)) return d < 8 ? act : { ...act, x: (spot.x - p.x) / d, y: waits ? 0 : (spot.y - p.y) / d };
 		}
 		// Pushing at something solid gets it nowhere, so it steps back and out into the open, and tries the other side if that's no better.
 		if (this.#pushed > 10) {
