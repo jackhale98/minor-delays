@@ -10,11 +10,11 @@ import { Phone } from './phone.ts';
 // What the music is told as the real game goes on, and when there's any sound at all. The band is a pretend one that writes down what it hears.
 
 const NOON = '2026-12-29T17:00:00Z', EVENING = '2026-12-30T02:00:00Z', NIGHT = '2026-12-29T08:30:00Z', stations = lines.get(home.line)!.line.stations;
-let heard: Scene[], tuned: (string | undefined)[], room: number[], loaded: number, hidden: boolean, kept: Map<string, string>;
+let heard: Scene[], tuned: (string | undefined)[], room: number[], left: (number | undefined)[], loaded: number, hidden: boolean, kept: Map<string, string>;
 
 const canvas = () => ({ width: 0, height: 0, toDataURL: () => '', getContext: () => new Proxy({}, { get: (_, name) => (/Gradient/.test(String(name)) ? () => ({ addColorStop() {} }) : /ImageData/.test(String(name)) ? (...a: number[]) => ({ data: new Uint8ClampedArray((a.at(-2) || 1) * (a.at(-1) || 1) * 4) }) : () => {}), set: () => true }) });
 beforeEach(() => {
-	heard = []; tuned = []; room = []; Phone.made = []; Phone.breaks = null; loaded = 0; hidden = false; kept = new Map([['minor-delays.save', JSON.stringify({ version: 2, lit: [home.station] })]]);
+	heard = []; tuned = []; room = []; left = []; Phone.made = []; Phone.breaks = null; loaded = 0; hidden = false; kept = new Map([['minor-delays.save', JSON.stringify({ version: 2, lit: [home.station] })]]);
 	vi.resetModules();
 	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date', 'performance'] });
 	let random = 7919;
@@ -30,7 +30,7 @@ beforeEach(() => {
 	vi.stubGlobal('requestAnimationFrame', frame);
 	vi.stubGlobal('cancelAnimationFrame', clearTimeout);
 	vi.stubGlobal('fetch', async () => { throw new Error('No network here'); });
-	vi.doMock('../src/play/band.ts', () => ({ Band: class { constructor() { loaded++; } play(_: unknown, __: unknown, s: Scene, tune?: string) { heard.push(s); tuned.push(tune); } makeRoom(s: number) { room.push(s); } } }));
+	vi.doMock('../src/play/band.ts', () => ({ Band: class { constructor() { loaded++; } play(_: unknown, __: unknown, s: Scene, tune?: string) { heard.push(s); tuned.push(tune); } makeRoom(s: number, to?: number) { room.push(s); left.push(to); } } }));
 });
 afterEach(() => { close(); close = () => {}; vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.doUnmock('../src/play/band.ts'); });
 
@@ -244,6 +244,7 @@ describe('what the music follows', () => {
 			await until(game, () => room.length >= i, 60);
 		}
 		expect(room.every((s) => s > 1.6)).toBe(true);
+		expect(left.every((to) => to === undefined)).toBe(true);
 	});
 	describe('past stations that are lit', () => {
 		const at = stations.findIndex((s) => s.id === home.station), quiet = fightContent.shifts.loads.quiet!.name;
@@ -419,6 +420,18 @@ describe('a boss with a tune of its own', () => {
 		await until(game, () => fight().boss!.id !== null, 8);
 		await wait(0.1);
 		expect(Math.abs(Phone.made[0]!.currentTime - due)).toBeLessThan(0.5);
+	});
+	test.each(Object.entries(fightContent.enemies).filter(([, e]) => e.tune).map(([kind]) => kind))('%s: its tune hardly dips for a warning, because there can be one every few seconds', async (kind) => {
+		const { NUDGE, Soundtrack } = await import('../src/play/music.ts'), band = new Soundtrack({ awake: true, context: { currentTime: 0 }, mix: {} } as unknown as ConstructorParameters<typeof Soundtrack>[0]);
+		band.load();
+		await vi.dynamicImportSettled();
+		await wait(0.2);
+		band.follow(() => ({ run: { phase: 'fight', opened: [], beyond: null, fight: { kind: 'beyond', over: null, growth: [{ id: 5 }], boss: { kind, id: 5, wakes: 0, stage: 1 } }, train: null }, content: fightContent, doors: null, ended: false }) as unknown as Going, () => [], 12);
+		expect(now().where).toBe('boss');
+		band.makeRoom(1.7);
+		expect([room, left]).toEqual([[NUDGE.lasts], [NUDGE.to]]);
+		expect(NUDGE.lasts).toBeLessThan(0.5);
+		expect(20 * Math.log10(NUDGE.to)).toBeGreaterThan(-3);
 	});
 	test('it\'s got ready from the first room of its place, until it\'s dead or she\'s gone down', () => {
 		const at = (run: object, ended = false) => ahead({ run: { fight: {}, opened: [], won: [], beyond: { place }, ...run }, content: fightContent, ended } as unknown as Going);

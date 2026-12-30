@@ -921,7 +921,7 @@ export class Game extends Made {
 		// Walking counts only if it's since the hint went up, and so does stopping.
 		const moved = fight.player.still < (this.#upFor += STEP);
 		for (const h of fight.happened) {
-			if (h.type === 'sound') this.#sounds.room(h.sound); else this.#sounds.play(h.type === 'lit' || h.type === 'steady' ? 'win' : h.type);
+			if (h.type === 'sound') this.#sounds.room(h.sound); else this.#sounds.play(h.type === 'lit' || h.type === 'steady' ? 'win' : h.type, !!fight.boss?.riding);
 			// In the yard the lamps say it, and there's a line on the deck for what's going to roll.
 			if (h.type === 'warning') { this.#music.makeRoom(BRAKES); if (!fight.boss?.riding) this.#say(`Brakes! ${run.direction ? '›››' : '‹‹‹'}`, 1.4); }
 			// A boss has said it by the time it has a name, so that's got somewhere to go.

@@ -11,7 +11,12 @@ export type Sound = Exclude<Happened['type'], 'sound'> | 'doors' | 'choose' | 'w
 /** The spray: how high it goes, the two parts of it and how loud each is, and how many times a second the pump beats and how much of a beat it is. */
 const SPRAY = { dull: 1500, sounds: [['bandpass', 700, 0.032], ['lowpass', 200, 0.05]], beats: 13, deep: 0.22 } as const;
 
+/** How much there is of these in the yard. On a ride they come once and the music makes way for them. There the train brakes and pulls away every few seconds, over a boss's own tune. */
+const YARD: Partial<Record<Sound, number>> = { brake: 0.7, starts: 0.55 };
+
 export class Sounds {
+	/** How much there is of whatever's being made. */
+	#much = 1;
 	#last = new Map<string, number>();
 	constructor(private speaker: Speaker, private own: Record<string, Tone[]> = {}) {}
 
@@ -20,7 +25,7 @@ export class Sounds {
 		o.type = type;
 		o.frequency.setValueAtTime(from, at);
 		o.frequency.exponentialRampToValueAtTime(Math.max(20, to), at + lasts);
-		g.gain.setValueAtTime(loud, at);
+		g.gain.setValueAtTime(loud * this.#much, at);
 		g.gain.exponentialRampToValueAtTime(0.0001, at + lasts);
 		o.connect(g).connect(this.speaker.mix!.effects);
 		o.start(at);
@@ -159,9 +164,9 @@ export class Sounds {
 		// A train coming in on the far side of the platform: a rumble, and its brakes.
 		across: () => { for (let i = 0; i < 7; i++) this.#tone(66 + (i % 2) * 14, 40, 0.32, 'triangle', 0.08 * Math.sin((i + 1) / 8 * Math.PI), i * 0.28); this.#tone(1500, 900, 1.1, 'sawtooth', 0.008, 1.3); },
 		// Out in a yard: the signal before a switch, the wheels finding their way over it, the horn, and something heavy against steel.
-		signal: () => { for (const t of [0, 0.3]) { this.#tone(988, 980, 0.22, 'triangle', 0.08, t); this.#tone(1976, 1960, 0.1, 'triangle', 0.03, t); } },
-		swerve: () => { this.#tone(2100, 1250, 0.6, 'sawtooth', 0.016); for (const t of [0, 0.1, 0.24, 0.34]) this.#tone(88, 40, 0.1, 'triangle', 0.15, t); this.#tone(300, 160, 0.06, 'square', 0.04, 0.1); },
-		horn: () => { for (const [t, lasts] of [[0, 0.32], [0.42, 0.75]] as const) { this.#tone(233, 230, lasts, 'sawtooth', 0.045, t); this.#tone(294, 291, lasts, 'square', 0.022, t); this.#tone(116, 115, lasts, 'triangle', 0.1, t); } },
+		signal: () => { for (const t of [0, 0.3]) { this.#tone(988, 980, 0.22, 'triangle', 0.06, t); this.#tone(1976, 1960, 0.1, 'triangle', 0.022, t); } },
+		swerve: () => { this.#tone(2100, 1250, 0.6, 'sawtooth', 0.012); for (const t of [0, 0.1, 0.24, 0.34]) this.#tone(88, 40, 0.1, 'triangle', 0.11, t); this.#tone(300, 160, 0.06, 'square', 0.04, 0.1); },
+		horn: () => { for (const [t, lasts] of [[0, 0.32], [0.42, 0.75]] as const) { this.#tone(233, 230, lasts, 'sawtooth', 0.026, t); this.#tone(294, 291, lasts, 'square', 0.013, t); this.#tone(116, 115, lasts, 'triangle', 0.05, t); } },
 		// The pressure let go, and then the rush of it, which is in `rush`.
 		jet: () => { this.#splash(2200, 500, 0.2, 0.05); this.#tone(150, 45, 0.2, 'triangle', 0.045); },
 		burst: () => { this.#over(0.35); this.#splash(3000, 250, 0.5, 0.1); this.#tone(130, 30, 0.4, 'triangle', 0.09); },
@@ -169,7 +174,7 @@ export class Sounds {
 		// Something still plugged in, under water: it fizzes faster and faster.
 		shorts: () => { for (let i = 0; i < 9; i++) { const at = 1.1 * (1 - (1 - i / 9) ** 1.6); this.#tone(1700 + Math.random() * 1500, 240, 0.06, 'sawtooth', 0.026 + i * 0.003, at); } this.#tone(118, 124, 1.1, 'square', 0.022); },
 		gushes: () => { this.#splash(2400, 180, 1.1, 0.24); this.#splash(5000, 700, 0.4, 0.1, 0.05); },
-		bangs: () => { this.#tone(105, 27, 0.55, 'triangle', 0.2); this.#tone(1250, 480, 0.2, 'square', 0.045); this.#tone(612, 598, 0.7, 'triangle', 0.06, 0.02); this.#tone(917, 900, 0.45, 'triangle', 0.035, 0.03); },
+		bangs: () => { this.#tone(105, 27, 0.55, 'triangle', 0.12); this.#tone(1250, 480, 0.2, 'square', 0.035); this.#tone(612, 598, 0.7, 'triangle', 0.035, 0.02); this.#tone(917, 900, 0.45, 'triangle', 0.02, 0.03); },
 		win: () => this.#notes([390, 520, 660, 780])
 	};
 	/** One going at the switchboard, a step higher for each before it. */
@@ -178,14 +183,17 @@ export class Sounds {
 		const note = 330 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24][Math.min(n, 11) - 1]! / 12);
 		try { this.#tone(note, note, 0.18, 'square', 0.05); this.#tone(note * 2, note / 2, 0.09, 'triangle', 0.06); if (n > 2) this.#zap(2); } catch { /* it goes unheard */ }
 	}
-	play(sound: Sound): void { this.#go(sound, this.#make[sound]); }
+	/** `yard` is for one on a train that's going round its yard, with a boss at the front of it. */
+	play(sound: Sound, yard = false): void { this.#go(sound, this.#make[sound], yard ? YARD[sound] : 1); }
 	/** One of a room's own. */
 	room(name: string): void { const tones = this.own[name]; this.#go(`room ${name}`, tones && (() => { for (const { from, to, lasts, type, loud, after } of tones) if (type === 'hiss') this.#splash(from, to, lasts, loud, after); else this.#tone(from, to, lasts, type, loud, after); })); }
-	#go(what: string, make?: () => void): void {
+	#go(what: string, make?: () => void, much = 1): void {
 		const out = this.speaker.context;
 		if (!make || !out || !this.speaker.awake) return;
 		if (out.currentTime - (this.#last.get(what) ?? -1) < 0.035) return;
 		this.#last.set(what, out.currentTime);
+		this.#much = much;
 		try { make(); } catch { /* it goes unheard */ }
+		this.#much = 1;
 	}
 }
