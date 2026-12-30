@@ -143,6 +143,9 @@ describe('controls', () => {
 		expect(c.read().dash).toBeUndefined();
 		expect(c.pad(pad(9))).toBe(true);
 		expect(c.pad(pad(9))).toBe(false);
+		// Holding down what picked something up doesn't put it away again.
+		c.pad(pad(3));
+		expect([c.menu(pad(3)), c.menu(pad()), c.menu(pad(3)), c.menu(pad(1))]).toEqual([null, null, 'use', 'back']);
 	});
 });
 

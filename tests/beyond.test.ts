@@ -225,6 +225,7 @@ describe('the boots', () => {
 		for (const x of [140, 260]) put(s, 'crawler', x, 130, { asleep: true, stun: 0 });
 		expect(s.takeTool()).toBe(tool);
 		expect(f(s).growth.map((e) => e.asleep)).toEqual([false, false]);
+		expect(run(s, 1 / 60).filter((h) => h.type === 'wake')).toHaveLength(2);
 	});
 	test('nothing touches her for half a second after she picks one up, however close it is', () => {
 		const biting = (take: boolean) => {

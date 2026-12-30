@@ -40,6 +40,7 @@ Everything else, decide, and say what you decided in the pull request.
 - `npm run fights -- powers` says what each power does by itself. One that's far ahead of the rest is the only one worth taking, and one that does nothing for either weapon isn't worth a card.
 - `'patch={"enemies":{"crawler":{"health":9}}}'` tries a number without changing a file.
 - `npm run far` and `npm run career` are for whole trips and a whole playthrough, against [the plan's targets](PLAN.md#how-hard-it-gets). They take longer. Run them at the end of a section.
+- A ride in one of the special cars is three in a row of the same one, so it's harder than anybody's real trip. The coil loses most of its cells in the spotless car and the garden to puddles it's electrified itself. That's what the rubber boots are for.
 - Bots find what's far too strong or too weak. They don't know what's fun, and they miss tricks people find. The owner's own playing counts for more.
 
 ## The sections, in order
@@ -71,14 +72,10 @@ Tidying that makes the next section quicker comes between sections, when few bra
 
 Do these between bigger ones. Take a line out when it's done.
 
-- The tool pick-up makes no sound when it wakes something, and a controller's Y picks up a tool but doesn't close its screen.
-- The front page's sign says "No trains right now" when there are shuttle buses.
 - With trains due both ways at once, the switchboard closes for yours in the middle of a round and never says how that round went. It still pays.
 - At 568 x 260, "Get in the water." can cover part of a puddle, and the cord button covers a sliver of the bus.
 - Alerts about a private event still get in.
 - "Dash into the screens." stays up for 20 seconds or more. In the movies it's telling her to put the picture out.
-- `npm run fights` only rides in the Orange Line's plain cars, so it can't say whether one of the eight special ones has got harder.
-- `npm run fights` never plays the switch room at Airport, because it's behind another room. Its numbers are in its pull request, #141.
 - Whole trips came out about 4 points harder for the bots once there were ten more powers to be offered. Look again when the owner's played with them.
 - Wonderland trains at State often have no number on the sign if the last switchboard round starts more than 80 seconds out.
 - A platform's sky only changes when you walk into a room.
