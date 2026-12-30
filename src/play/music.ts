@@ -37,6 +37,11 @@ const CALM = 22, EACH = 16;
 const HEARS = { from: 300, to: 100, adds: 18 };
 /** How much each lit station adds as she rides by it. */
 const PAST = 20;
+/**
+ * How long a boss's own tune gives way to a warning, in seconds, and how much of it's left. On a ride the brakes come once and everything makes way for them. At a boss they can come
+ * every few seconds, and it's the tune that carries the fight.
+ */
+export const NUDGE = { lasts: 0.35, to: 0.75 };
 /** How a fight ends with the lights coming on. */
 const WON: (Outcome | null)[] = ['lit', 'steady', 'cleared'];
 /** How fast it empties again, a second. Otherwise it would come and go with every kill. */
@@ -114,6 +119,6 @@ export class Soundtrack {
 		const { left, ...rest } = m;
 		band.play(speaker.context!, speaker.mix!.music, { ...rest, level: this.#level, trains: trains(), stations, ...(left === undefined ? {} : { lands: speaker.context!.currentTime + left }) }, ahead(g));
 	}
-	/** Dips for a warning. */
-	makeRoom(seconds: number): void { if (this.speaker.awake) this.#try((band) => band.makeRoom(seconds)); }
+	/** Dips for a warning, and hardly at all in a boss's own tune. */
+	makeRoom(seconds: number): void { if (this.speaker.awake) this.#try((band) => (this.#where === 'boss' ? band.makeRoom(NUDGE.lasts, NUDGE.to) : band.makeRoom(seconds))); }
 }

@@ -218,11 +218,11 @@ export class Music {
 		this.count.most = Math.max(this.count.most, this.#voices.filter((v) => v.ends > n.at && v.from <= n.at && !v.gone).length);
 	}
 
-	/** Makes room for a warning: down fast, held for as long as it takes, and back up slowly. */
-	makeRoom(seconds: number, at = this.context.currentTime): void {
+	/** Makes room for a warning: down fast to this much of itself, held for as long as it takes, and back up slowly. */
+	makeRoom(seconds: number, to = 0.18, at = this.context.currentTime): void {
 		const g = this.#duck.gain;
 		g.cancelScheduledValues(at);
-		g.setTargetAtTime(0.18, at, 0.015);
+		g.setTargetAtTime(to, at, 0.015);
 		g.setTargetAtTime(1, at + seconds, 0.18);
 	}
 	/** The power goes. Everything runs down in pitch, like a record with its plug pulled, and then there's nothing until the next beat after `quiet`. */

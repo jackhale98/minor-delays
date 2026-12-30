@@ -89,7 +89,7 @@ export class Band {
 		// While it gets up there's time to make the rest.
 		return stage === boss.stage && (lands === undefined || has('wakes')) ? scene : { ...rest, boss: { ...boss, stage } };
 	}
-	makeRoom(seconds: number): void { if (this.#playing) this.#music!.makeRoom(seconds); }
+	makeRoom(seconds: number, to?: number): void { if (this.#playing) this.#music!.makeRoom(seconds, to); }
 }
 
 /** Has notes made off to the side, so a fight never waits for one. Where that can't be done they're made here, one at a time. */
