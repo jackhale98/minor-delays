@@ -506,7 +506,8 @@ export class Scene {
 		for (const d of this.#growing.dying) if (d.onto || this.content.enemies[d.kind]!.rooted) all.push([d.onto ?? d.y, () => this.#remains(d)]); else this.#remains(d);
 		for (const h of fight.hearts) if (h.left > 2 || !this.#blink(8, h.left)) all.push([h.y, () => { this.#shadow(h.x, h.y, 6); this.#put(this.sprites.still('tools', 'cell', 'whole'), h.x, h.y - 2 + (this.calm ? 0 : Math.sin(fight.time * 5) * 1.5)); }]);
 		const { bait } = fight;
-		if (bait) all.push([bait.y, () => { this.#shadow(bait.x, bait.y, 8); this.#put(this.sprites.still('tools', 'cell', Math.floor(bait.left * (6 + (3.4 - bait.left) * 4)) % 2 ? 'lit' : 'whole'), bait.x, bait.y - (bait.by === undefined ? 0 : 15)); }]);
+		// A part that puts something else down for growth to go for draws it itself.
+		if (bait && !bait.copy) all.push([bait.y, () => { this.#shadow(bait.x, bait.y, 8); this.#put(this.sprites.still('tools', 'cell', Math.floor(bait.left * (6 + (3.4 - bait.left) * 4)) % 2 ? 'lit' : 'whole'), bait.x, bait.y - (bait.by === undefined ? 0 : 15)); }]);
 		for (const [, draw] of all.sort((a, b) => a[0] - b[0])) draw();
 	}
 	#pose(run: Run, fight: Fight): Pose {
@@ -699,7 +700,7 @@ export class Scene {
 			if (light) hole(t.x, t.y - Number(light[1]), Number(light[0]));
 		}
 		for (const { x, y, way, clear } of openings(this.content, run)) if (clear || way === 'back') hole(way === 'left' ? 14 : way === 'right' ? x - 14 : x, way === 'back' ? y - 14 : way === 'front' ? y - 6 : y, 42);
-		if (fight.bait) hole(fight.bait.x, fight.bait.y, 40);
+		if (fight.bait && !fight.bait.copy) hole(fight.bait.x, fight.bait.y, 40);
 		// The arrow by the only way on, so it's there to see in a power cut.
 		const on = this.#onward(fight);
 		if (on) hole(on.x, on.y + 14, 18);
@@ -734,7 +735,7 @@ export class Scene {
 		// A lit tank or a lamp over the plants, for as long as it lasts.
 		for (const t of fight.things) { const light = this.#light(t); if (light?.[2]) lamp(palette[String(light[2])]!, t.x, t.y - Number(light[1]), Number(light[0])); }
 		if (p.charge >= 1 && !fight.over) lamp(palette.a!, p.x + p.face * 9, p.y - 26, LAMP.charged);
-		if (fight.bait) lamp(palette.y!, fight.bait.x, fight.bait.y, 34);
+		if (fight.bait && !fight.bait.copy) lamp(palette.y!, fight.bait.x, fight.bait.y, 34);
 		g.globalAlpha = 1;
 		g.globalCompositeOperation = 'source-over';
 	}

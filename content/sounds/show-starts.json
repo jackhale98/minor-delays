@@ -1,0 +1,6 @@
+[
+  {"from": 523, "to": 523, "lasts": 0.12, "type": "square", "loud": 0.04},
+  {"from": 659, "to": 659, "lasts": 0.12, "type": "square", "loud": 0.04, "after": 0.1},
+  {"from": 784, "to": 784, "lasts": 0.12, "type": "square", "loud": 0.04, "after": 0.2},
+  {"from": 1046, "to": 1046, "lasts": 0.35, "type": "square", "loud": 0.045, "after": 0.3}
+]

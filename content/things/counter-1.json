@@ -1,0 +1,8 @@
+{
+  "size": 31,
+  "solid": true,
+  "stops": ["spit"],
+  "health": 5,
+  "hurtBy": ["strike"],
+  "breaks": [{"do": "splinter", "damage": 3, "reach": 44}]
+}

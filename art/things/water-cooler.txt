@@ -1,0 +1,42 @@
+# Where everybody used to stand about.
+
+foot 1
+bright 1
+
+[whole]
+....kkkkkkk....
+..kkkkkkkkkkk..
+..kwwTTTTTTTk..
+..kwwTTTTTttk..
+..kwwTTTTTttk..
+..ktttttttttk..
+..kwwTTTTTttk..
+..kwwTTTTTttk..
+..kwwTTTTTttk..
+..kwwTTwTTttk..
+..kwwTTTTTttk..
+..kwwTTTwTttk..
+..kwwTTTTTttk..
+..kwwTTTTTttk..
+..kTTTTTTTTTk..
+..kkkkkkkkkkk..
+.kkkkkkkkkkkkk.
+.kwwwwwwwwwwwk.
+.kmmmmmmmmmMMk.
+.kmmmmmmmmmMMk.
+.kmkkkkkkkkkMk.
+.kmkuuukoookMk.
+.kmkuuukoookMk.
+.kmkkkkkkkkkMk.
+.kmkkkkkkkkkMk.
+.kmkkkkkkkkkMk.
+.kmkGGGGGGGkMk.
+.kmmmmmmmmmMMk.
+.kmmmmmmmmmMMk.
+.kmmmmmmmmmMMk.
+.kmmmmmmmmmMMk.
+.kmmmmmmmmmMMk.
+.kmmmmmmmmmMMk.
+.kkkkkkkkkkkkk.
+.kkkkkkkkkkkkk.
+.kkk.......kkk.

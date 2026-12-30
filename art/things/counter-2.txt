@@ -1,0 +1,43 @@
+# The same, with shoes, and gloves.
+
+foot 1
+bright 1
+light 32 22
+
+[whole]
+............kkkOOOOOOOOkkk......................................
+............kkkOOOOOOOOkkk......................................
+............kkkOOOOOOOOkkk......................................
+............kooooooooooook......................................
+................kmmmmk............................kkkkk.........
+................kmmmmk........................kwwwwwwwk.........
+................kmmmmk........................kwwwkkkkk.........
+................kmmmmk........................kwwwk.............
+................kkkkkk........................kwwwk.............
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyk
+kBkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkBk
+kBkTTTTTTTTTTTTTTTTTTTkTTTTTTTTTTTTTTTTTTTkTTTTTTTTTTTTTTTTTTkBk
+kBkTTTTTTTTTTTTTTTTTTTkTTTTTTTTTTTTTTTTTTTkTTTTTTTTTTTTTTTTTTkBk
+kBkQQQQQQQQQQQQQQQQQQQkQQQQQQQQQQQQQQQQQQQkQQQQQQQQQQQQQQQQQQkBk
+kBkQQQQQwNNQQQQQQooQQQkQQQQQQcwQQQQQQmmQQQkQQQQQQNwQQQQQQLLQQkBk
+kBkQQQQwQwNQQQQQQooQQQkQQQQQQwcwQQQQQmmQQQkQQQQQQwNwQQQQQLLQQkBk
+kBkQQNwNwNNQQooooooQQQkQQcccwcwQQmmmmmmQQQkQQNNNwNwQQLLLLLLQQkBk
+kBkQQwNwNNNQQooooooQQQkQQccwcwcQQmmmmmmQQQkQQNNwNwNQQLLLLLLQQkBk
+kBkQQNNNNNNQQooooooQQQkQQccccccQQmmmmmmQQQkQQNNNNNNQQLLLLLLQQkBk
+kBkgggggggggggggggggggkgggggggggggggggggggkggggggggggggggggggkBk
+kBkjjjjjjjjjjjjjjjjjjjkjjjjjjjjjjjjjjjjjjjkjjjjjjjjjjjjjjjjjjkBk
+kBkQQQQQQQQQQQQQQQQQQQkQQQQQQQQQQQQQQQQQQQkQQQQQQQQQQQQQQQQQQkBk
+kBkQQQyyyQQQyyyQQQyyyQkQQQyyyQQQyyyQQQyyyQkQQOOOOOOOQQQQQQQQQkBk
+kBkQQQMMMQQQMMMQQQMMMQkQQQMMMQQQMMMQQQMMMQkQQOOOOOOOQQCCCCCCQkBk
+kBkQQQMMMQQQMMMQQQMMMQkQQQMMMQQQMMMQQQMMMQkQQOOOOOOOQQCCCCCCQkBk
+kBkQQQMMMQQQMMMQQQMMMQkQQQMMMQQQMMMQQQMMMQkQQOOOOOOOQQCCCCCCQkBk
+kBkjjjjjjjjjjjjjjjjjjjkjjjjjjjjjjjjjjjjjjjkjjjjjjjjjjjjjjjjjjkBk
+kBkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkBk
+kBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbk
+kbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbk
+kbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbk
+kbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk

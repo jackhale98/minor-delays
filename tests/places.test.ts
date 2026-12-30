@@ -192,11 +192,12 @@ describe('trains from the platform', () => {
 			expect(s.run.train!.load).toBe(who.loads[at]);
 		}
 	});
-	test('a car\'s picture shows something looking out whenever anything is', () => {
-		const windows = out.spots.window!.map(([x]) => x);
+	test('a car\'s picture shows something looking out whenever anything is, and it\'s of a window and not a door', () => {
+		const windows = out.spots.window!.map(([x]) => x), doors = out.bays.flatMap((b, i): [number, number][] => (b === out.door ? [[out.bays.slice(0, i + 1).reduce((sum, b) => sum + wide(b), 0) - wide(b) / 2, wide(b) / 2]] : []));
 		for (const load of [0.3, 0.6, 1]) for (const [name, { watched }] of trains.flatMap((t) => [...whole(t, load)])) {
-			const x = busiest(windows, watched, 19, 80, out.width), seen = watched.filter((i) => windows[i]! >= x && windows[i]! + 19 <= x + 80);
-			expect([name, x >= 0 && x + 80 <= out.width, seen.length > 0]).toEqual([name, true, watched.length > 0]);
+			const x = busiest(windows, watched, 19, 80, out.width, doors), whole = windows.flatMap((at, i) => (at >= x && at + 19 <= x + 80 ? [i] : []));
+			expect([name, x >= 0 && x + 80 <= out.width, watched.some((i) => whole.includes(i))]).toEqual([name, true, watched.length > 0]);
+			expect([name, whole.length > 0, doors.every(([at, half]) => at + half < x + 9 || at - half > x + 71)]).toEqual([name, true, true]);
 		}
 	});
 	test('the doors are where the platform says they are, and every piece stays on its car', () => {

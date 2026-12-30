@@ -193,7 +193,7 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	things: ThingHere[]; wires: Wire[];
 	hearts: { x: number; y: number; left: number }[];
 	/** `by` is whatever has run off with it. */
-	bait: { x: number; y: number; left: number; by?: number } | null;
+	bait: { x: number; y: number; left: number; by?: number; /** It's only a picture of her, from content/things/, so nothing goes off. */ copy?: string } | null;
 	/** `by` is the growth that left it, if it wasn't the floor. */
 	sparks: { x: number; y: number; left: number; hit: boolean; by?: string }[]; nextSpark: number;
 	/** Seconds until the train brakes, and of the lurch after. */

@@ -130,10 +130,13 @@ function outfit(kit: Kit, out: Outside, sheet: Record<string, Frame>, name: stri
 	};
 }
 
-/** Where to start a picture `width` across so that it takes in the most windows with something looking out. When it's a tie, the nearest to the middle of the car. */
-export function busiest(windows: readonly number[], watched: readonly number[], glass: number, width: number, car: number): number {
+/** How much of a doorway can show at the edge of a picture. */
+const DOOR = 8;
+/** Where to start a picture `width` across so that it takes in the most windows with something looking out, and next to nothing of the `doors`, each of which is a middle and half its width. When it's a tie, the nearest to the middle of the car. */
+export function busiest(windows: readonly number[], watched: readonly number[], glass: number, width: number, car: number, doors: readonly (readonly [number, number])[] = []): number {
 	const inside = (x: number) => watched.filter((i) => windows[i]! >= x && windows[i]! + glass <= x + width).length, middle = (car - width) / 2;
-	return windows.map((x) => Math.min(Math.max(0, x - 4), car - width)).sort((a, b) => inside(b) - inside(a) || Math.abs(a - middle) - Math.abs(b - middle))[0] ?? middle;
+	const all = windows.flatMap((x) => [x - 4, x + glass + 4 - width]).map((x) => Math.min(Math.max(0, x), car - width)), wall = all.filter((x) => doors.every(([at, half]) => Math.min(x + width, at + half) - Math.max(x, at - half) <= DOOR));
+	return (wall.length ? wall : all).sort((a, b) => inside(b) - inside(a) || Math.abs(a - middle) - Math.abs(b - middle))[0] ?? middle;
 }
 
 /** Every drawing the outside of a car could call for, and the kind of spot it goes on. */

@@ -1,0 +1,43 @@
+# The champion's.
+
+foot 1
+bright 1
+
+[whole]
+........................kkkk......
+........................kggk......
+.....kkkkkkkk...........kggk......
+.....kooooook...........kkkk......
+.....kooooook............k........
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk
+kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwk
+kMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+..kOOOOOOOOOOOOOOOOOOOOOOOBBBBBk..
+..kOyOOOOOOOOOOOOOOOOOOOOOBBByBk..
+..kOOOOkkkkkkkkkkkkkkkkkkkkBBBBk..
+..kOOOOkKKKKKKKKKKKKKKKKKKkBBBBk..
+..kOOOOkKKKKaaaKaaaKaaaKKKkBBBBk..
+..kOyOOkKKKKaKaKaKaKKKaKKKkBByBk..
+..kOOOOkKKKKaKaKaKaKaaaKKKkBBBBk..
+..kOOOOkKKKKaKaKaKaKaKKKKKkBBBBk..
+..kOOOOkKKKKaaaKaaaKaaaKKKkBBBBk..
+..kOyOOkKKKKKKKKKKKKKKKKKKkBByBk..
+..kOOOOkkkkkkkkkkkkkkkkkkkkBBBBk..
+..kOOOOOOOOOOOOOOOOOOOOOOOBBBBBk..
+..kOOOOOOOOOOOOOOOOOOOOOOOBBBBBk..
+..kOyOOOOOOOOOOOOyOOOOOOOOBBByBk..
+..kOOOOOOOOOOOOOOyOOOOOOOOBBBBBk..
+..kOOOOOOOOOOOOOyyyOOOOOOOBBBBBk..
+..kOOOOOOOOOOOOOyyyOOOOOOOBBBBBk..
+..kOyOOOOOOOyyyyyyyyyyyOOOBBByBk..
+..kOOOOOOOOOOyyyyyyyyyOOOOBBBBBk..
+..kOOOOOOOOOOOyyyyyyyOOOOOBBBBBk..
+..kOOOOOOOOOOOyyyyyyyOOOOOBBBBBk..
+..kOyOOOOOOOOOyyyyyyyOOOOOBBByBk..
+..kOOOOOOOOOOyyyOOOyyyOOOOBBBBBk..
+..kOOOOOOOOOOyOOOOOOOyOOOOBBBBBk..
+..kOOOOOOOOOOOOOOOOOOOOOOOBBBBBk..
+..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..
+..................................

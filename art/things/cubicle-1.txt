@@ -1,0 +1,47 @@
+# A desk with a low wall behind it, and everything somebody had to remember.
+
+foot 1
+bright 1
+light 31 26
+
+[whole]
+..............................................................
+..............................................................
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kMMggggggggggggggggggggggggggggggggggggggggggggggggggggggggMMk
+kMMggggggggggggggggggggggggggggggggggggggggggggggggggggggggMMk
+kMMOOOOOOOOOOOOOOOOOOOOOOOOOOOBOOOOOOOOOOOOOOOOOOOOOOOOOOOOMMk
+kMMObOOOOOOoOOOOOOoOOyyyyyyOOOBOoOOOOOObwwwwwwoOOOOOOyyyyyyMMk
+kMMOOOyyyyyyOOoOOOOOOyYYYYyObOBOOyyyyyyOwMMMMwOOOoOOOyYYYYyMMk
+kMMoOOyYYYYyOOwwwwwwOyykkkkkkkkkkkkkkkkkwwwwwwOyyyyyyyyyyyyMMk
+kMMOOOyyyyyyOowMMMMwoyYkwwwwwwwwwwwwwwwkwMMMwwOyYYYYyyYYYyyMMk
+kMMOOOyYYYyyOOwwwwwwOyykskkkkkkkkkkkkkskwwwwwwOyyyyyyyyyyyyMMk
+kMMOOoyyyyyyoOwMMMwwObbkskKKKKKKKKKKKkskbbbbbbOyYYYyybbbbbbMMk
+kMMOOObbbbbbOOwwwwwwOOokskKaaaaaaKKKKkskOOObOOOyyyyyyOOOOoOMMk
+kMMOoOOOOOOoOObbbbbbOOOkskKKKKKKKKKKKkskOOOOOOobbbbbboOOOOOMMk
+kMMOOOOoOOyyyyyyOOOOObOkskKAAAAAAAAKKkskyyoOOOOkkkkkkkkkwwOMMk
+kMMoOOOOOOyYYYYyOoOOOOOkskKKKKKKKKKKKkskYyOOObOkwwwwwwwkMwOMMk
+kMMOOOoOOOyyyyyyOOOOoOOkskKKKKKKKKKKKkskyyOOOOOkwwwwwwwkwwOMMk
+kMMOOOOOOoyYYYyyoOOOOOOkskkkkkkkkkkkkkskyyOOkkkkkkkkkkkkwwbMMk
+kMMOOoOOkkkkkkyyOOOoOOOkssssssssssssssskyyOOkwwwwwwwwkwwwwOMMk
+kMMOOOOOkNNNNkbbOOOOOOokssssssssssssasskbbOokwwwwwwwwkbbbbOMMk
+kMMOoOOOkNNNNkkOOOoOOOOkkkkSSSSSSSSSkkkkOOOOkMMMMMMMMkOOOOOMMk
+kkkkkkkkkNNNNkkkkkkkkkkkkkkSSSSSSSSSkkkkkkkkkwwwwwwwwkkkkkkkkk
+kkwwwwwwkNNNNkwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkMMMMMMMMkwwwwwwkk
+kkHHHHHHkkkkkkHHHHHHHSkSkSkSkSkSkSkSHHHHHHHHkkkkkkkkkkHHHHHHkk
+kkHHHHHHHHHHHHHHHHHHHSSSSSSSSSSSSSSSHHHHHHHHHHHHHHHHHHHHHHHHkk
+kkHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHkk
+kkIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIkk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kkkmmmmmmmmmmmmmmmmkKKKKKKKKKKKKKKKKKKKKKKkmmmmmmmmmmmmmmmmkkk
+kkkggggggggggggggggkKKKKKKKKKKKKKKKKKKKKKKkggggggggggggggggkkk
+kkkggggggkkkkggggggkKKKKKKKKKKKKKKKKKKKKKKkggggggkkkkggggggkkk
+kkkggggggggggggggggkKKKKKKKKKKKKKKKKKKKKKKkggggggggggggggggkkk
+kkkkkkkkkkkkkkkkkkkkKKKKKKKKKKKKKKKKKKKKKKkkkkkkkkkkkkkkkkkkkk
+kkkggggggggggggggggkKKKKKKKKKKKKKKKKKKKKKKkggggggggggggggggkkk
+kkkggggggggggggggggkKKKKKKKKKKKKKKKKKKKKKKkggggggggggggggggkkk
+kkkggggggkkkkggggggkKKKKKKKKKKKKKKKKKKKKKKkggggggkkkkggggggkkk
+kkkggggggggggggggggkkkkkkkkkkkkkkkkkkkkkkkkggggggggggggggggkkk
+kkkGGGGGGGGGGGGGGGGkkkkkkkkkkkkkkkkkkkkkkkkGGGGGGGGGGGGGGGGkkk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kk..........................................................kk

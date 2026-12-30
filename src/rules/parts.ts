@@ -1,14 +1,18 @@
 import { type Fields, maybe, more, share, sounds, word } from '../content/shape.ts';
 import type { FightContent, Room } from './content.ts';
 import { noise, say } from './hits.ts';
+import * as bumps from './parts/bumps.ts';
 import * as calls from './parts/calls.ts';
 import * as carries from './parts/carries.ts';
 import * as circles from './parts/circles.ts';
+import * as copies from './parts/copies.ts';
 import * as doors from './parts/doors.ts';
 import * as floods from './parts/floods.ts';
+import * as guesses from './parts/guesses.ts';
 import * as laps from './parts/laps.ts';
 import * as opens from './parts/opens.ts';
 import * as passes from './parts/passes.ts';
+import * as poses from './parts/poses.ts';
 import * as queues from './parts/queues.ts';
 import * as sits from './parts/sits.ts';
 import type { Fight, Growth, Sim } from './state.ts';
@@ -36,8 +40,8 @@ export interface On<P extends Beat, N> {
 export interface Always<P, N> { part: P; now: N }
 
 // The list of them. A new part is a file here in parts/, one in drawing/parts/, one in tests/parts/, and a line in each of these two.
-export type Doing = calls.Doing | carries.Doing | circles.Doing | doors.Doing | floods.Doing | laps.Doing | opens.Doing | passes.Doing | queues.Doing | sits.Doing;
-const list = (): List => ({ calls, carries, circles, doors, floods, laps, opens, passes, queues, sits });
+export type Doing = bumps.Doing | calls.Doing | carries.Doing | circles.Doing | copies.Doing | doors.Doing | floods.Doing | guesses.Doing | laps.Doing | opens.Doing | passes.Doing | poses.Doing | queues.Doing | sits.Doing;
+const list = (): List => ({ bumps, calls, carries, circles, copies, doors, floods, guesses, laps, opens, passes, poses, queues, sits });
 
 export type Part = Doing['part'];
 type List = { [K in Part['do']]: Rules<Extract<Doing, { part: { do: K } }>> };
@@ -67,6 +71,8 @@ interface Any<D extends Doing> {
 	leads?: (e: Growth, here: D) => boolean;
 	/** How much of its pace growth has there. */
 	slows?: (s: Sim, here: D, e: Growth) => number;
+	/** Once everything else has had its moment, for whatever keeps count of what went on in it. */
+	counts?: (s: Sim, here: D) => void;
 }
 /** What one that comes and goes has. */
 interface Comes<D extends Doing> {
@@ -145,4 +151,5 @@ export function parts(s: Sim, dt: number): void {
 		here.left -= dt;
 		if (before > 0) { if (here.left <= 0) { comes(s, here); noise(s, sounds?.comes, fight.player); } } else if (step(s, here, dt)) { here.now = null; noise(s, sounds?.over, fight.player); }
 	}
+	for (const here of fight.does) rules(here.part).counts?.(s, here);
 }
