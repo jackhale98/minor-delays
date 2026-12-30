@@ -41,19 +41,20 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - Two places to explore. One is eight rooms under Aquarium. Rubber boots get you through the deep water, and the first boss, Standing Water, is at the end.
 - The other is five rooms of the lost park at Wood Island, down the stairs at the end of the platform once it's lit. The boots are in the groundskeeper's shed. Once they're on, the only way out is through live water and past two nests.
 
+**This is in the game, behind a gate that's still locked:** the Orange Line. Its room at home and the boss that has it, all 20 stations on live trains, its shuttle buses, and the map and switchboard for it. The gate by the tent stays shut until the crew key from Orient Heights is in, and until then nothing in the game says the line can be ridden. The test map goes straight there. The owner has said yes to the boss, the room, the map and the stations, which share a plain set for now. What each stop will do is [in this plan](#what-youd-recognize-at-each-orange-line-station).
+
 **This is made, and isn't in the game yet:**
 
 - *Waiting for its line:* the Green Line's curves. The owner has played them and they're fine.
-- *Waiting for its turn:* the Orange Line. Its stations, facts, timetable and drawings are in the repository, and what each stop does is [in this plan](#what-youd-recognize-at-each-orange-line-station). You can only ride it from the test page. Two Green Line streets are drawn.
+- *Waiting for its turn:* two Green Line streets, which are drawn.
 
 **Waiting for the owner:**
 
 | What | Where to try it | What they're asked |
 | --- | --- | --- |
-| The boss at the Orange Line's platform, shorter and harder, on the way in from home | [The branch](https://claude-orange-line-joined-minor-delays.fonur.workers.dev/play/?test). The button marked Orange Line (rough), then through the gate by the tent | Is it hard enough, or too hard? |
 | Revere Beach's fight | [The branch](https://claude-revere-beach-minor-delays.fonur.workers.dev/play/?test). The button marked Revere Beach (rough), in the dark | Is it fun, and is it too hard for eight stops out? |
 
-**Next:** Maverick's fight, then Bowdoin's, both from [shared parts](PARTS.md). A list of ideas for the Red Line. The Orange Line from home, with its boss on the way in. Music for the bosses. Then the rest of the Blue Line's fights.
+**Next:** Maverick's fight, then Bowdoin's, both from [shared parts](PARTS.md). A list of ideas for the Red Line. The crew key at Orient Heights, which opens the Orange Line. Music for the bosses. Then the rest of the Blue Line's fights.
 
 **Not started:** the other bosses, survivors with something to say, places under the other stations, and sync.
 
@@ -206,7 +207,7 @@ One room holds what the Blue Line sends home, and it's full. So home grows as sh
 - **Tools, weapons, tapes and pages don't take up floor.** Tools hang over the workbench on outlines painted there from the start, tapes share a crate, and pages are on the shelf.
 - **Each room has one thing to use.** The list says what.
 - **There's one cat, and it goes where she goes.** The owner's rule. Walk through to another room and it comes in after her and settles in that room's spot. She never sees it in a room it couldn't have got to. Get off at any of home's stations and it's there. The other animals belong to a room, like the frog and the cow.
-- **The Orange Line's room and its passage are drawn,** at three stages, and the owner said yes. She can walk to it from the test map, with "Orange Line (rough)", take the platform back and ride its trains from there. The map has both lines on it, the cat follows her through, the switchboard has the Orange Line's own growth, and the game opens again in the room she was in. So far the room's bare, with only the chalk. In the game itself the passage is still shut: the crew key will call `Game.unlock`. What has the platform is [Moving Shortly](MONSTERS.md#bosses), and there are no nests in there. When it's dead the lights come on in its train, car by car, and the train leaves before anything's said. Going down in there costs nothing, and she wakes by her tent. A corner has something standing in until its first find: a plank bench before the chairs, beans before the orange tree.
+- **The Orange Line's room and its passage are drawn,** at three stages, and the owner said yes. She can walk to it from the test map, with "Orange Line (rough)", take the platform back and ride its trains from there. The map has both lines on it, the cat follows her through, the switchboard has the Orange Line's own growth, and the game opens again in the room she was in. So far the room's bare, with only the chalk. In the game itself the passage is still shut. The crew key opens it with two files and no code: its own in `content/tools`, and `"needs": ["crew-key"]` in `content/rooms/gallery.json`. What has the platform is [Moving Shortly](MONSTERS.md#bosses), and there are no nests in there. When it's dead the lights come on in its train, car by car, and the train leaves before anything's said. Going down in there costs nothing, and she wakes by her tent. A corner has something standing in until its first find: a plank bench before the chairs, beans before the orange tree.
 
 The owner agreed to all of it. Home is at State, Downtown Crossing and Park Street, joined on foot, so you change lines where the real trains do. Get off at any of the three and you're home. A trip starts from the room its line runs through, on that station's real trains. Tapping a room on the wall map takes you there. A new platform has to be won first, like State on the first night. The MBTA once [looked into](https://en.wikipedia.org/wiki/Downtown_Crossing_station) a walkway from State to Downtown Crossing, so she digs it. The Winter Street Concourse to Park Street is real.
 
@@ -447,7 +448,7 @@ The owner wants changing lines to be slick. *Suggested, not agreed:*
 - **You run for it.** Get off at Government Center and the boards for both lines are up. Walk into the passage and come out on the other platform with everything you were carrying. There's no menu.
 - **The connection is real.** If the board says Riverside in 2 minutes, that's how long you have to get through. Miss it and you hold that platform until the next one.
 - **Each passage is a room of its own,** made from the real one. State's speedway leads to the southbound Orange Line platform, so trains to Oak Grove need another way through. The tiles go from blue to orange along the way, and so does what's living there.
-- **She doesn't have to line up with an arch.** Pushing at the wall right beside one takes her along to it and through, and so it is with every doorway below a station. Walking past never does.
+- **She doesn't have to line up with an arch.** Pushing at the wall right beside one takes her along to it and through, and so it is with every doorway below a station. Walking past never does. With a boss awake it's only a wall, because that's where she backs off to, and leaving takes half a second's push straight at the arch.
 - **Changing at home is still coming home.** The trip ends there and so do its powers. You keep what you've earned, and set off again on the other line.
 - **A station is lit once,** for every line it's on. Saves already work this way.
 

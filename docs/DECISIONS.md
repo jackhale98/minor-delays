@@ -4,6 +4,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 29, 2026 | Moving Shortly is in, as it plays now: the way in from home, the shorter and harder fight, and its train leaving | The owner played it on their phone, walking in from home, and said the fight is good |
 | Dec 29, 2026 | The bosses' music is Mox Movebimur: Motor's funk with a choir singing the T's announcements in Latin. One of them says "minor delays" | The owner asked for funk crossed with epic boss music and a Latin choir, heard two and picked this one |
 | Dec 29, 2026 | The cat walking after her from room to room, the map with both lines on it and the plain Orange Line stations are approved as they're drawn | The owner saw pictures of all three and said yes |
 | Dec 29, 2026 | Weapons after the coil are found on the lines, and fare cards pay for what makes them better. Ten are planned: a fire hose, track detonators, a track hammer, a bowling ball, a tunnel fan, a trolley pole, a guitar, a golf club, a foghorn and an anchor | The owner asked what each line unlocks and said yes to these. The tools were planned, but most of the weapons were only places on a map |
