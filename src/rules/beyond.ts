@@ -1,11 +1,11 @@
-import { bossMark, bossOf, keepOff, leaves, loom, settle, slain, stir, worth } from './boss.ts';
+import { apartFrom, bossMark, bossOf, keepOff, leaves, loom, remains, settle, slain, stir, worth } from './boss.ts';
 import type { Barrier, Beyond, Door, FightContent, Way } from './content.ts';
 import { enter } from './fight.ts';
 import { cargo, type Found, look } from './finds.ts';
 import { bring, nest, nestsIn, spawn, mix, wave } from './growth.ts';
 import { apart, clamp, say, STAYS, wake } from './hits.ts';
 import { enough, OTHER } from './layout.ts';
-import { locks, rush, rushed } from './parts/locks.ts';
+import { letDown, locks, rush, rushed } from './parts/locks.ts';
 import { between, pick, random } from './random.ts';
 import type { Fight, Input, Opening, Player, Run, Sim } from './state.ts';
 import { keepOut, place, RISES, WALL } from './surroundings.ts';
@@ -39,8 +39,18 @@ export const waysFrom = (s: Pick<Sim, 'content' | 'run'>, room: string): Partial
 	return Object.values(all).some((d) => d.won) && !beaten(s.content, s.run) ? Object.fromEntries(Object.entries(all).filter(([, d]) => !d.won)) : all;
 };
 export const waysOut = (s: Sim): [Way, Door][] => Object.entries(waysFrom(s, s.fight.room)) as [Way, Door][];
+/** Whether there's nothing left for her to do in the place, so it's time she went home. Only one with the big one apart from its nests says so. */
+export const finished = (s: Sim): boolean => apartFrom(s.content, s.run.beyond!.place) && burnt(s.run) && beaten(s.content, s.run) && !toFind(s.content, s.run);
+/** Whether a way out goes back toward the platform. */
+export function homeward(s: Sim, { to }: Door): boolean {
+	const far = new Map([[placeOf(s)!.in, 0]]);
+	for (const [room, n] of far) for (const door of Object.values(waysFrom(s, room))) if (door.to && !far.has(door.to)) far.set(door.to, n + 1);
+	return !!to && far.get(to)! < far.get(s.fight.room)!;
+}
 /** The ones she could use. With its station dark there's only the way back out to the platform. */
-export const doors = (s: Sim): [Way, Door][] => (s.fight.lights === 'off' ? [] : waysOut(s));
+export const doors = (s: Sim): [Way, Door][] => (s.fight.lights === 'off' || held(s) ? [] : waysOut(s));
+/** Nobody walks out in the middle of what comes in through its doors, or past the bar on the one it's still behind. */
+const held = (s: Sim): boolean => !!locks(s.fight)?.part.rush && (!!s.fight.rush || s.fight.turning !== undefined || owed(s));
 const barrier = (s: Sim, door: Door): Barrier | undefined => (door.by ? s.content.barriers[door.by] : undefined);
 /** What a door is called in a save: the same from both sides. */
 export const doorName = (place: string, room: string, { to }: Door): string => `${place}/${[room, to ?? 'out'].sort().join('+')}`;
@@ -50,7 +60,7 @@ export const passable = (s: Sim, door: Door): boolean => { const b = barrier(s, 
 /** Whether she's burned out the nests at the end of it. That's for good. */
 export const burnt = (run: Run, place = run.beyond?.place): boolean => !!place && run.opened.includes(place);
 /** Whether she's done with the end of it, and with the big one there if it has one. That's for good too. */
-export function beaten(content: FightContent, run: Run, place = run.beyond?.place): boolean { const boss = place && bossOf(content, place); return burnt(run, place) && (!boss || slain(run, place!, boss)); }
+export function beaten(content: FightContent, run: Run, place = run.beyond?.place): boolean { const boss = place && bossOf(content, place); return !place ? false : boss && apartFrom(content, place) ? slain(run, place, boss) : burnt(run, place) && (!boss || slain(run, place, boss)); }
 
 /** Where a way out is, in the room. Either end is a way out for its whole height, so that's its middle. */
 export function spot({ content, fight }: Pick<Sim, 'content' | 'fight'>, way: Way): { x: number; y: number } {
@@ -81,7 +91,8 @@ export function goIn(content: FightContent, run: Run, room: string, by: Way | nu
 		const keep = toTake(content, run), spare = r.uses?.find((u) => u.does === 'take');
 		if (keep && spare) place(s, content.keeps[keep]!.thing!, spare.x, spare.y);
 		const tool = toFind(content, run), lies = r.uses?.find((u) => u.does === 'tool');
-		if (tool && lies) place(s, content.tools[tool]!.thing!, lies.x, lies.y);
+		if (lies && r.lair && !beaten(content, run)) { /* Whatever's in here has it. */ }
+		else if (tool && lies) place(s, content.tools[tool]!.thing!, lies.x, lies.y);
 		else if (lies) leave(s, lies);
 	}
 	const up = r.uses?.find((u) => u.does === 'up'), at = by ? spot(s, by) : r.start ?? up ?? { x: fight.width / 2, y: fight.bottom - 20 };
@@ -106,7 +117,9 @@ export function goIn(content: FightContent, run: Run, room: string, by: Way | nu
 	// Kept clear of whatever wasn't there in the dark.
 	if (lights === 'on') for (const h of fight.hearts = run.beyond!.hearts ?? []) keepOut(s, h, 4);
 	if (burnt(run)) calm(s);
-	if (r.fits !== 'end' || beaten(content, run)) lie(s); else settle(s);
+	if (r.fits !== 'end' || beaten(content, run)) { lie(s); remains(s); } else settle(s);
+	// She's come back in with it, so here they come. The door she's stood in is no more hers to lock than the other.
+	if (by && owed(s)) { letDown(fight); stirs(s); }
 	return s;
 }
 /** Puts what's in the way in one of the ways out. With `rises`, it's only now coming in. */
@@ -203,16 +216,21 @@ export function explore(s: Sim, input: Input, dt: number): void {
 	if (fight.nests && !fight.growth.some((e) => e.nest)) {
 		fight.nests = 0;
 		run.opened.push(here.place);
-		if (!fight.boss) return clear(s);
+		if (!fight.boss) { pay(s); return clear(s); }
 		stir(s);
 	}
-	if (rushed(fight)) { delete fight.rush; run.opened.push(here.place); return clear(s); }
-	if (loom(s, quiet, !!input.overhead, dt)) { run.opened.push(...(burnt(run) ? [] : [here.place]), bossMark(here.place, fight.boss!.kind)); return clear(s); }
+	if (rushed(fight)) { delete fight.rush; run.opened.push(here.place); pay(s); return clear(s); }
+	const over = loom(s, quiet, !!input.overhead, dt), { boss } = fight;
+	// Dead is dead, even if the page is closed while its train's still rolling in.
+	if (boss && (over || boss.gone !== undefined) && !slain(run, here.place, boss.kind)) { run.opened.push(bossMark(here.place, boss.kind)); pay(s); }
+	if (over) return clear(s);
 	// That can be the end of her, and then she isn't going anywhere.
 	if (fight.over) return;
 	const x = p.dashing > 0 ? p.dx : input.x, y = p.dashing > 0 ? p.dy : input.y, half = DOOR.half;
 	let pushing = false;
 	for (const [way, door] of doors(s)) {
+		// She gets onto a train with a button.
+		if (door.train && passable(s, door)) continue;
 		const at = spot(s, way), b = barrier(s, door), edge = b?.fills && !passable(s, door) ? b.fills.reach + 8 : 18;
 		const there = way === 'left' ? x < 0 && p.x < edge : way === 'right' ? x > 0 && p.x > fight.width - edge : Math.abs(p.x - at.x) < half + (passable(s, door) ? 0 : 8) && (way === 'back' ? y < 0 && p.y < fight.top + (passable(s, door) ? 1 : 26) : y > 0 && p.y > fight.bottom + (passable(s, door) ? 4 : -4));
 		if (!there) continue;
@@ -251,6 +269,14 @@ function pickUp(s: Sim): void {
 	}
 }
 const find = ({ content, run }: Sim): Found => look(content, { ...run, train: null, seed: Math.floor(random(run) * 2 ** 31) }, cargo(content, null));
+/** What she gets for clearing the end of it: all her health back, and what there is to find. The powers come once it's over. */
+function pay(s: Sim): void {
+	const { content, run, fight } = s, { finds, skips, also } = worth(content, run.beyond!.place, !!fight.boss);
+	run.health = run.full;
+	for (let i = 0; i < finds; i++) run.found.push(find(s));
+	run.found.push(...also.map((f) => ({ ...f })));
+	run.skips = Math.min(content.shifts.skips.most, run.skips + skips);
+}
 /** The end of it is over, and it stays that way. */
 function clear(s: Sim): void {
 	const { run, fight, content } = s;
@@ -259,12 +285,9 @@ function clear(s: Sim): void {
 	calm(s);
 	Object.assign(fight, { growth: [], spits: [], coming: [], wires: [], nests: 0, over: 'cleared', ending: 2, ...(fight.boss && { sparks: [], ending: 3 }) });
 	fight.player.safe = 99;
-	run.health = run.full;
-	const { finds, skips, also } = worth(content, run.beyond!.place);
-	for (let i = 0; i < finds; i++) run.found.push(find(s));
-	run.found.push(...also.map((f) => ({ ...f })));
-	run.skips = Math.min(content.shifts.skips.most, run.skips + skips);
 	lie(s);
+	const tool = toFind(content, run), lies = content.rooms[fight.room]!.uses?.find((u) => u.does === 'tool');
+	if (fight.boss && tool && lies) place(s, content.tools[tool]!.thing!, lies.x, lies.y);
 	say(s, { type: 'lit', x: fight.player.x, y: fight.player.y });
 	for (const [way, door] of doors(s)) if (door.won) say(s, { type: 'open', ...spot(s, way) });
 }

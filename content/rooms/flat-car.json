@@ -1,0 +1,16 @@
+{
+  "kind": "beyond",
+  "theme": "heights-yard",
+  "fits": "end",
+  "quiet": true,
+  "width": 290,
+  "top": 76,
+  "bottom": 152,
+  "dark": 0.34,
+  "lair": { "x": 290, "y": 112 },
+  "uses": [
+    { "does": "tool", "x": 268, "y": 112, "reach": 26 },
+    { "does": "alight", "x": 34, "y": 146, "reach": 30 }
+  ],
+  "things": []
+}

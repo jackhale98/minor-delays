@@ -23,10 +23,10 @@ const eyesOf = (notes: Notes, name = 'eyes'): [number, number][] => Array.from({
 type Spot = { x: number; y: number };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t, straight = (a: Spot, b: Spot): [Spot, Spot, Spot, Spot] => [a, a, b, b];
 /** An arm and what it's hitting, and for how long that's been over with. */
-export type Blow = Exclude<Mark, { do: 'fire' }>;
+export type Blow = Extract<Mark, { do: 'strike' | 'sweep' }>;
 interface Job { mark: Blow; arm: number; after: number }
 /** What it does with an arm. Fire's drawn in fire.ts. */
-export const blows = (boss: Boss | null): Blow[] => (boss?.marks ?? []).filter((m): m is Blow => m.do !== 'fire');
+export const blows = (boss: Boss | null): Blow[] => (boss?.marks ?? []).filter((m): m is Blow => m.do === 'strike' || m.do === 'sweep');
 /** How long an arm lies where it landed, and how long each takes to go back where it came from. */
 export const PULLS = { lies: 0.1, strike: 0.4, sweep: 0.35 };
 /** How much of an arm that's coming down is in the room, from 0 to 1. */

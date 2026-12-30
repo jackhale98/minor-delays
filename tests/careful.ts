@@ -1,4 +1,5 @@
 import { FLAT, FRONT, keepOff, walk } from '../src/rules/boss.ts';
+import { drumOf } from '../src/rules/runaway.ts';
 import { SPEED } from '../src/rules/fight.ts';
 import { gift } from '../src/rules/hits.ts';
 import type { Shift } from '../src/rules/shift.ts';
@@ -16,6 +17,7 @@ export class Careful {
 		const f = shift.run.fight!, { content, run } = shift, boots = !!gift({ content, run }, 'boots'), at = { x: f.player.x, y: f.player.y }, dt = 0.05, water = f.things.filter((t) => content.things[t.kind]!.wet), solid = f.things.filter((t) => content.things[t.kind]!.solid);
 		const marks = f.boss!.marks.filter((m) => m.of - m.left >= this.notices || m.left <= 0), sparks = f.sparks.filter((s) => s.left < 2.6 - this.notices);
 		const edges = marks.some((m) => m.do === 'fire') ? water.flatMap((w) => rim({ ...w, size: w.size - 2 })).filter((_, i) => i % 4 === 0) : [];
+		const drum = f.boss!.riding?.drum === 'rolls' ? drumOf({ content, fight: f }) : undefined, its = content.enemies[f.boss!.kind]!.behavior, pace = its.do === 'boss' ? its.rides?.pace ?? 0 : 0;
 		let trouble = 0, t = 0;
 		for (const [i, [dx, dy]] of legs.entries()) for (let n = [5, 6, 13][i]!; n > 0; n--) {
 			const speed = water.some((w) => inside(w, at)) ? SPEED.wade : SPEED.walk, before = t;
@@ -28,6 +30,14 @@ export class Careful {
 			for (const m of marks) {
 				if (m.do === 'strike') { if (m.left > before && m.left <= t && Math.hypot(at.x - m.x, (at.y - m.y) / FLAT) < m.reach + 3) trouble += 50 - 20 * t; continue; }
 				if (m.do === 'fire') { if (t > m.left && t < m.left + m.burns + dt && fromWater({ content, fight: f }, at) > -2) trouble += 50 - 20 * t; continue; }
+				// The brakes only throw someone who's moving, and what they send down the deck only goes along its lane.
+				if (m.do === 'brakes' || m.do === 'swerves') {
+					if ((dx || dy) && m.left > before - 0.05 && m.left < t + 0.2) trouble += m.do === 'brakes' ? 30 - 10 * t : 1;
+					if (m.do === 'brakes' && m.loose && t > m.left && t < m.left + 1.2 && Math.abs(at.y - m.y) < m.deep + 5) trouble += 10 - 4 * t;
+					continue;
+				}
+				if (m.do === 'crowds') { const from = m.x - Math.max(0, t) * pace - 4; if (at.x > from && at.x < m.x + m.long + 4 && Math.abs(at.y - m.y) < m.deep + 4) trouble += 10 - 4 * t; continue; }
+				if (m.do !== 'sweep') continue;
 				if (Math.abs(at.y - m.y) >= m.deep / 2 + 2) continue;
 				const long = m.long ?? 0, met = (x: number, speed: number, since: number) => { const behind = (x + speed * since - at.x) * Math.sign(speed); return since > 0 && behind > -FRONT - Math.abs(speed) * dt - 2 && behind < FRONT + long + Math.abs(speed) * dt + 2; };
 				if (met(m.x, m.speed, t - Math.max(0, m.left))) trouble += 50 - 20 * t;
@@ -35,6 +45,7 @@ export class Careful {
 				const gone = Math.max(0, m.left) + ((m.speed > 0 ? f.width - m.x : m.x) + long) / Math.abs(m.speed);
 				if (m.returns && met(m.speed > 0 ? f.width : 0, -m.speed, t - gone - m.returns)) trouble += 50 - 20 * t;
 			}
+			if (drum && drum.x < at.x + 20 && Math.abs(at.y - drum.y) < drum.size + 11) trouble += 10 - 4 * t;
 			for (const s of sparks) if (s.left - t < 1.5 && s.left - t > 0 && Math.hypot(at.x - s.x, (at.y - s.y) * 1.5) < 21) trouble += 50 - 20 * t;
 			if (!boots) for (const w of water) if (inside({ ...w, size: w.size + 3 }, at)) trouble += w.live !== null && w.live > before && w.live <= t ? 50 - 20 * t : 0.05;
 			trouble += dx || dy ? 0.002 : 0;

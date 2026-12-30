@@ -2,7 +2,7 @@ import { carries } from '../rules/key.ts';
 import { both, ends, middle as doorway } from '../rules/parts/ends.ts';
 import { byWay, locks } from '../rules/parts/locks.ts';
 import { fed } from '../rules/parts/switches.ts';
-import type { Growth, Input, Sim } from '../rules/state.ts';
+import type { Fight, Growth, Input, Sim } from '../rules/state.ts';
 import { body, FLAT, keepOff, walk } from '../rules/boss.ts';
 import { atPlatform, DASH, dashes, SPEED } from '../rules/fight.ts';
 import { aloft, guarded, hookable } from '../rules/habits.ts';
@@ -11,6 +11,7 @@ import { helps, soon } from '../rules/parts.ts';
 import { holding } from '../rules/parts/doors.ts';
 import { heads } from '../rules/parts/swings.ts';
 import { random } from '../rules/random.ts';
+import { brakes, drumOf, LANE } from '../rules/runaway.ts';
 import type { Boarding, Shift } from '../rules/shift.ts';
 import { beside, edge, fromWater, inside, nearLine, parted, rim } from '../rules/surroundings.ts';
 import { trackOf } from '../rules/track.ts';
@@ -23,7 +24,13 @@ const NOTICES = 0.9, SPARE = 0.4;
 /** How long it'll fight its way along a tunnel before it walks on, in seconds. */
 const PATIENCE = 180;
 /** Seconds until something the room does is at a spot. What only wants her to stand still isn't counted. */
-const due = (s: Sim, at: { x: number; y: number }) => Math.min(Infinity, ...soon(s, at).flatMap(({ left, still }) => (still ? [] : [left])));
+const due = (s: Sim, at: { x: number; y: number }, seems = false) => Math.min(Infinity, ...soon(s, at, seems).flatMap(({ left, still }) => (still ? [] : [left])));
+
+/** Which way it's shorter out of a lane, up or down the floor, where there's room for her and nothing else is reaching in. */
+function outOf(f: Fight, p: { y: number }, lane: number, wide: number): 1 | -1 {
+	const near = f.boss!.marks.find((m) => m.do === 'crowds'), top = f.top + 4 + (near?.side === -1 ? near.deep : 0), bottom = f.bottom - 1 - (near?.side === 1 ? near.deep : 0);
+	return lane - wide < top ? 1 : lane + wide > bottom ? -1 : p.y < lane ? -1 : 1;
+}
 
 /**
  * A middling player. It keeps moving until it's charged, stops when nothing is close, dodges what it can see coming, and forgets its
@@ -57,18 +64,25 @@ export class Bot {
 	}
 
 	#think(shift: Shift): Input {
-		const act = this.#clear(shift, this.#want(shift)), { run: { fight }, content } = shift, f = fight!, p = f.player, d = Math.hypot(act.x, act.y);
+		const act = this.#past(shift, this.#clear(shift, this.#want(shift))), { run: { fight }, content } = shift, f = fight!, p = f.player, d = Math.hypot(act.x, act.y);
 		// Whatever else it wants, it doesn't walk out of the water into a fire.
 		if (!d || !f.boss?.marks.some((m) => m.do === 'fire' && m.of - m.left > 0.45) || fromWater({ content, fight: f }, p) > 0 || fromWater({ content, fight: f }, { x: p.x + act.x / d * 5, y: p.y + act.y / d * 5 }) <= 0) return act;
 		return { ...act, x: 0, y: 0, dash: false };
 	}
+	/** On a train with something heavy loose on it, it doesn't walk back into that one's way until it's gone by. */
+	#past({ run, content }: Shift, act: Input): Input {
+		const f = run.fight!, p = f.player, drum = f.boss?.riding && drumOf({ content, fight: f }), m = brakes(f);
+		if (!drum || !((m?.loose && m.left < 0.7 && m.left > 0) || (f.boss!.riding!.drum === 'rolls' && drum.x < p.x + 14))) return act;
+		const off = p.y - drum.y, wide = drum.size + LANE + 3, to = Math.abs(off) < wide ? outOf(f, p, drum.y, wide) : 0;
+		return to ? { ...act, x: 0, y: to } : Math.abs(off + act.y * 12) < wide ? { ...act, y: 0, dash: false } : act;
+	}
 	/** Out of the way of whatever the room's about to do, to the nearest spots that will still be clear when it gets there, and of those the one most the way it was going. It doesn't walk into it either. */
 	#clear({ run, content }: Shift, act: Input): Input {
 		const f = run.fight!, p = f.player, s: Sim = { content, run, fight: f }, d = Math.hypot(act.x, act.y);
-		if (due(s, p) < NOTICES) {
+		if (due(s, p, !this.uses) < NOTICES) {
 			const room = (at: { x: number; y: number }) => Math.min(...f.growth.map((e) => (e.asleep ? Infinity : apart(e, at))));
 			for (const far of [14, 28, 42, 60]) {
-				const [to] = Array.from({ length: 16 }, (_, i) => ({ x: p.x + Math.cos(i * Math.PI / 8) * far, y: p.y + Math.sin(i * Math.PI / 8) * far })).filter((at) => at.x > 12 && at.x < f.width - 12 && at.y > f.top + 2 && at.y < f.bottom - 2 && due(s, at) > far / SPEED.walk + SPARE && room(at) > 24).sort((a, b) => (b.x - a.x) * act.x + (b.y - a.y) * act.y);
+				const [to] = Array.from({ length: 16 }, (_, i) => ({ x: p.x + Math.cos(i * Math.PI / 8) * far, y: p.y + Math.sin(i * Math.PI / 8) * far })).filter((at) => at.x > 12 && at.x < f.width - 12 && at.y > f.top + 2 && at.y < f.bottom - 2 && due(s, at, !this.uses) > far / SPEED.walk + SPARE && room(at) > 24).sort((a, b) => (b.x - a.x) * act.x + (b.y - a.y) * act.y);
 				if (to) return { ...act, x: (to.x - p.x) / far, y: (to.y - p.y) / far };
 			}
 			return act;
@@ -76,7 +90,7 @@ export class Bot {
 		// It can't walk into a gap in the floor. It can dash into one, if it isn't looking.
 		const ahead = (far: number) => ({ x: p.x + act.x / d * far, y: p.y + act.y / d * far }), gap = (at: { x: number; y: number }) => f.things.some((t) => content.things[t.kind]!.over && beside(t, at, 0));
 		if (d && act.dash && this.uses && gap(ahead(SPEED.dash * DASH.lasts))) act = { ...act, dash: false };
-		return d && !gap(ahead(16)) && due(s, ahead(16)) < NOTICES ? { ...act, x: 0, y: 0, dash: false } : act;
+		return d && !gap(ahead(16)) && due(s, ahead(16), !this.uses) < NOTICES ? { ...act, x: 0, y: 0, dash: false } : act;
 	}
 	#want({ run, content }: Shift): Input {
 		const above = (e: Growth) => aloft({ content }, e);
@@ -94,7 +108,7 @@ export class Bot {
 		const help = helps({ content, run, fight: f }).filter((h) => this.uses || h.must), stay = help.find((h) => h.about), kept = !!stay && apart(stay, p) < 2;
 		const flee = (from: { x: number; y: number }, by: number) => { const d = apart(from, p) || 1; x += (p.x - from.x) / d * by; y += (p.y - from.y) / d * by; };
 		const sidestep = (o: { x: number; y: number }, vx: number, vy: number, by: number) => { const side = Math.sign((p.x - o.x) * vy - (p.y - o.y) * vx) || 1; x += vy * side * by; y -= vx * side * by; };
-		let dropping = false, across = false, past: { x: number; y: number } | null = null;
+		let dropping = false, stands = false, across = false, past: { x: number; y: number } | null = null;
 		for (const e of awake) {
 			const d = apart(e, p), { behavior: b } = content.enemies[e.kind]!;
 			// What's overhead only matters once it has picked a spot, and then she has to be off it.
@@ -123,8 +137,28 @@ export class Bot {
 				if (pool && fromWater({ content, fight: f }, p) > -4) { const d = apart(pool, p) || 1; x += (pool.x - p.x) / d * 400; y += (pool.y - p.y) / d * 400; dropping = true; }
 				continue;
 			}
+			// The drum's going down its lane, so she gets out of that and then stands still for the brakes.
+			if (m.do === 'brakes') {
+				const off = p.y - m.y, wide = m.deep + 8;
+				if (m.left > 0.3 && m.loose && Math.abs(off) < wide) { y += outOf(f, p, m.y, wide) * 170; dropping = true; }
+				else if (m.left > 0 && m.left < 0.3) stands = true;
+				continue;
+			}
+			if (m.do === 'swerves') { if (m.left < 0.3) stands = true; continue; }
+			if (m.do === 'crowds') { const off = Math.abs(p.y - m.y); if (off < m.deep + 8) { y -= m.side * 150; dropping = true; } continue; }
 			const dx = p.x - m.x, dy = p.y - m.y;
-			if (m.do === 'strike') { if (m.left > 0 && Math.hypot(dx, dy / FLAT) < m.reach + 5 && !(nerve && m.left > (m.reach + 5 - Math.hypot(dx, dy / FLAT)) / (SPEED.walk * SPEED.deep) + SPARE / 2)) { dropping = true; flee(m, 120); y += (dy < 0 ? -1 : 1) * 60; } continue; }
+			if (m.do === 'strike') {
+				if (m.left <= 0 || Math.hypot(dx, dy / FLAT) >= m.reach + 5) continue;
+				// There's not much of a deck, so it goes up or down it if there's room that way and no drum coming, and along it if not.
+				if (f.boss!.riding) {
+					dropping = true;
+					const drum = f.boss!.riding.drum === 'rolls' ? drumOf({ content, fight: f }) : undefined, wide = m.reach * FLAT + 6, up = outOf(f, p, m.y, wide), to = m.y + up * wide;
+					if (to > f.top + 2 && to < f.bottom && !(drum && Math.min(Math.abs(to - drum.y), Math.abs(p.y - drum.y)) < drum.size + LANE + 4)) y += up * 200;
+					else x += (Math.abs(dx) > m.reach / 3 ? Math.sign(dx) : p.x > f.width / 2 ? -1 : 1) * 300;
+				}
+				else if (!(nerve && m.left > (m.reach + 5 - Math.hypot(dx, dy / FLAT)) / (SPEED.walk * SPEED.deep) + SPARE / 2)) { dropping = true; flee(m, 120); y += (dy < 0 ? -1 : 1) * 60; }
+				continue;
+			}
 			const far = dx * Math.sign(m.speed), past = far <= -10 - (m.long ?? 0);
 			if (past && !m.returns) continue;
 			sweeps.push({ from: m.y - m.deep / 2 - 4, to: m.y + m.deep / 2 + 4, here: past ? Infinity : Math.max(0, m.left) + Math.max(0, far) / Math.abs(m.speed) });
@@ -153,7 +187,7 @@ export class Bot {
 		const lit = f.things.flatMap((t) => { const { flashes } = content.things[t.kind]!, close = flashes && t.spent <= 0 ? awake.filter((e) => !above(e) && apart(e, t) < flashes.reach).length : 0; return close > 1 || (flashes && t.fed) ? [t] : []; }).filter((t) => apart(t, p) < 90).sort((a, b) => apart(a, p) - apart(b, p))[0], charge = lit && this.skill > 0 && p.dashing <= 0 && dashes({ run, content, fight: f }) > 0 ? lit : null;
 		if (charge) { x += clamp(charge.x - p.x, -40, 40) * 0.9; if (Math.abs(charge.x - p.x) < 40) y += (charge.y - p.y) * 0.5; }
 		const danger = Math.hypot(x, y);
-		if ((f.braking > 0 && f.braking < 0.3) || soon({ content, run, fight: f }, p).some(({ left, still }) => still && left > 0 && left < 0.3)) return act;
+		if (stands || (f.braking > 0 && f.braking < 0.3) || soon({ content, run, fight: f }, p).some(({ left, still }) => still && left > 0 && left < 0.3)) return act;
 		const roomy = f.kind === 'station' || f.kind === 'beyond';
 		if (roomy) {
 			const nest = awake.filter((e) => content.enemies[e.kind]!.rooted && !above(e) && !fed({ fight: f }, e)).sort((a, b) => apart(a, p) - apart(b, p))[0];
@@ -237,8 +271,8 @@ export const padlock = (shift: Shift): void => { const { fight } = shift.run; if
 
 export interface Result { /** Whether it lit the station it was sent to, and whether it then got home. */ won: boolean; home: boolean; stuck: boolean; stops: number; health: number; seconds: number; hurtBy: Record<string, number> }
 
-/** Whether she's on the platform of a station whose nests are in a room off it, or still in there with the lights on. There's nothing to fight, only somewhere to go. */
-const aside = ({ run: { fight }, content }: Shift): boolean => (fight!.lights === 'on' && !fight!.rush) || (fight!.kind === 'station' && !fight!.nests && !fight!.over && !!content.rooms[fight!.room]!.uses?.some((u) => u.does === 'down'));
+/** Whether she's on the platform of a station whose nests are in a room off it, or in one of its rooms with the lights on or none to put on. Whatever there is to fight in there, she's also got somewhere to go. */
+const aside = ({ run: { fight }, content }: Shift): boolean => (fight!.kind === 'beyond' && fight!.lights !== 'off' && !fight!.rush) || (fight!.kind === 'station' && !fight!.nests && !fight!.over && !!content.rooms[fight!.room]!.uses?.some((u) => u.does === 'down'));
 /** Plays a shift: out to one station to light it, and home again if `back` is set. If it's lit already, that's only a ride there and back. `service` is the train out, which decides what there is to find on it. */
 export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load = 'busy', onFoot = false, back = false, pick: (offers: string[]) => string = ([first]) => first!, service?: string): Result {
 	const { run } = shift, explorer = new Explorer(bot);

@@ -1,4 +1,5 @@
 import { beaten, doors, openable, owed, passable, spot, waysFrom } from '../rules/beyond.ts';
+import { underway } from '../rules/boss.ts';
 import { dashes } from '../rules/fight.ts';
 import { heads } from '../rules/parts/swings.ts';
 import { power, worth } from '../rules/parts/switches.ts';
@@ -60,7 +61,7 @@ export class Explorer {
 		const down = f.kind === 'station' && !f.nests ? content.rooms[f.room]!.uses?.find((u) => u.does === 'down') : undefined;
 		if (down && (f.growth.length || f.coming.length)) return this.bot.input(shift);
 		if (down) return shift.near?.does === 'down' ? { x: 0, y: 0, use: true } : this.#walk(shift, { x: down.x, y: down.y + 16 });
-		if (f.nests || f.boss?.id != null || f.coming.length || f.growth.some((e) => !e.asleep && apart(e, p) < 170)) return this.bot.input(shift);
+		if (f.nests || f.coming.length || underway(f) || f.growth.some((e) => !e.asleep && apart(e, p) < 170)) return this.bot.input(shift);
 		// Something's giving way, so she waits to see what.
 		if (f.turning !== undefined) return { x: 0, y: 0 };
 		// There's something asleep in here that wakes when somebody comes near, and then she waits for it.
@@ -78,6 +79,9 @@ export class Explorer {
 		if (next) return this.#walk(shift, next);
 		const up = content.rooms[f.room]!.uses?.find((u) => u.does === 'up'), way = this.#route(s, (room) => !this.been.has(room)) ?? (up ? null : this.#route(s, (room) => !!content.rooms[room]!.uses?.some((u) => u.does === 'up')));
 		if (!way) return shift.near?.does === 'up' ? { x: 0, y: 0, use: true } : this.#walk(shift, up ?? p);
+		// A train's one to wait for beside the ramp.
+		const ramp = waysFrom(s, f.room)[way]?.train ? content.rooms[f.room]!.uses!.find((u) => u.does === 'board' || u.does === 'alight') : undefined;
+		if (ramp) return near === ramp.does ? { x: 0, y: 0, use: true } : this.#walk(shift, ramp);
 		const at = spot(s, way), there = Math.abs(p.x - at.x) < 8;
 		return this.#walk(shift, way === 'back' ? { x: at.x, y: there ? at.y - 20 : f.top + 14 } : way === 'front' ? { x: at.x, y: there ? at.y + 20 : f.bottom - 8 } : { x: way === 'left' ? -20 : f.width + 20, y: p.y });
 	}
@@ -86,7 +90,7 @@ export class Explorer {
 /** Does whatever there is to do where she's standing. */
 export function press(shift: Shift): void {
 	const does = shift.near?.does;
-	if (does === 'open') shift.open(); else if (does === 'take') shift.take(); else if (does === 'tool') shift.takeTool(); else if (does === 'down') shift.goDown(); else if (does === 'up') shift.goUp(); else if (does === 'unbar') shift.unbar(); else if (does === 'lock') shift.lock(); else if (does === 'throw') shift.throw();
+	if (does === 'open') shift.open(); else if (does === 'take') shift.take(); else if (does === 'tool') shift.takeTool(); else if (does === 'down') shift.goDown(); else if (does === 'up') shift.goUp(); else if (does === 'unbar') shift.unbar(); else if (does === 'lock') shift.lock(); else if (does === 'throw') shift.throw(); else if (does === 'board' || does === 'alight') shift.getOn();
 }
 
 export interface Trip { /** Seconds until the end was cleared and until she was back up, or null if that never happened. */ cleared: number | null; up: number | null; down: boolean; health: number; killed: number; rooms: { room: string; at: number; health: number }[]; hurtBy: Record<string, number> }

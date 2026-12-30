@@ -154,7 +154,7 @@ export type Behavior =
 	/** Hangs out of reach. Once she's been still for `still` seconds it drops something on her, comes down for it, stays `down` seconds and climbs back. After `patience` seconds it drops it anyway. */
 	| { do: 'hang'; speed: number; still: number; windup: number; reach: number; damage: number; climbs: number; down: number; rest: number; patience: number }
 	/** The big one at the end of a place, named in the place's file, or holding a room, named in the room's. It takes `wakes` seconds to get up, and `says` is what the voice has to say about it by then. When a train goes over it reaches up for the current for `feeds` seconds and does nothing else. */
-	| { do: 'boss'; wakes: number; feeds?: number; says?: string; stages: Stage[]; inside?: Inside; leaves?: Leaves; powered?: Powered };
+	| { do: 'boss'; wakes: number; feeds?: number; says?: string; stages: Stage[]; inside?: Inside; leaves?: Leaves; powered?: Powered; rides?: Rides };
 
 /** What a boss is inside of, when it isn't rooted: a train standing at the platform, say. Its eyes go from window to window, and it can only be hit while it leans out of a door. Its room's `lair` is the middle of it, and how far out onto the floor it leans. */
 export interface Inside {
@@ -166,6 +166,17 @@ export interface Inside {
 	panes: number[]; waits: number; paces: number;
 	/** How near she can come before it wakes. Before that it's already moved along a window to see her. */
 	near: number;
+}
+/** What a boss is at the front of, when she's riding on the back: a train going round its yard. Its front is the right end of the room, and it's shut in behind steel until the brakes throw something heavy into that. */
+export interface Rides {
+	/** How many pixels it goes in a second. */
+	pace: number;
+	/** What rolls up and down the deck, from things/, and how far down the deck each of its lanes is. */
+	drum: string; lanes: number[];
+	/** How long its front stays open once the drum's hit it, in seconds, and what that does to it. Growth that's thrown into it does `thrown`, and gets it open for less. */
+	opens: number; hit: number; thrown: number;
+	/** How far the train still rolls once it's dead, in seconds at full speed, and what the voice says when it stops. */
+	stops: number; says: string;
 }
 /** What happens once one that was inside something is dead, each so many seconds after: the lights come on, a chime goes and the voice `says` something, the doors shut, and it goes. By `gone` it's out of sight, and the room's hers. */
 export interface Leaves { lights: number; chime: number; says: string; shuts: number; goes: number; gone: number }
@@ -210,7 +221,15 @@ export type Attack =
 	/** For one that's inside something. A chime goes, and `warns` seconds later the door it's by opens and it leans out for this long. With `wide` it comes out of every door in the room at once, and she can get at whatever part of it is nearest, this far to each side of the middle. */
 	| { do: 'lean'; at: number; warns: number; lasts: number; wide?: number }
 	/** For one that's inside something. These climb out of a door it isn't using, one after another, as long as there's this much or less about already. The first of them has a cell. */
-	| { do: 'pour'; at: number; kinds: string[]; most: number };
+	| { do: 'pour'; at: number; kinds: string[]; most: number }
+	/** For one with a train of its own. The brake lamps come on, and `warns` seconds later it stops dead for `holds` seconds. Everything that isn't holding on goes forward into its front: the drum along its lane, growth, and her unless she's standing still. */
+	| { do: 'brakes'; at: number; warns: number; holds: number; /** How far along the deck it throws someone who's moving, in pixels. */ throws: number }
+	/** For one with a train of its own. It goes over a switch, and everything slides to one side. A signal says which. */
+	| { do: 'swerves'; at: number; warns: number }
+	/** For one with a train of its own. Parked cars go by along the edge she's nearer to, and the growth on them reaches this far in. A row of them takes `lasts` seconds to go by any one spot. */
+	| { do: 'crowds'; at: number; warns: number; lasts: number; deep: number }
+	/** For one with a train of its own. These jump on, as long as there's this much or less about already. The first of them has a cell. */
+	| { do: 'boards'; at: number; kinds: string[]; most: number };
 
 /** How common it is somewhere, out of all the growth found there, once every condition holds. `minutes` is how far from home it starts, and `perMinute` how much commoner it gets with each one. */
 export interface Found { share: number; perMinute?: number; minutes?: number; orRide?: number; wait?: number }
@@ -348,8 +367,8 @@ export type Spot = { x: number; y: number; size?: number; /** A wall: the floor 
 
 /** `home` is the platform you set off from with its lights on, and `stop` is any other platform with its lights on. Nothing grows in either, or in a `passage`, which goes from one of home's platforms to another. `beyond` is one of the rooms of a place off a station, such as under it. A `bus` is what runs in place of the trains, up on the street. */
 export type RoomKind = 'car' | 'platform' | 'tunnel' | 'station' | 'home' | 'passage' | 'stop' | 'beyond' | 'bus';
-/** Something to do, and where to stand to do it. `down` and `up` are the way to a place off this station and back, `bus` is the way up to the street while there's a bus there, `open` is any door that isn't yet, `lock` is something the key would lock, `throw` is a switch she can send the power the other way with, and `unbar` is the door with what she hasn't seen to behind it. `reach` is how near is near enough. */
-export interface Use { does: 'map' | 'weapons' | 'machine' | 'lights' | 'camp' | 'read' | 'books' | 'take' | 'tool' | 'down' | 'up' | 'open' | 'build' | 'fix' | 'bus' | 'lock' | 'unbar' | 'throw'; x: number; y: number; reach: number; /** For `bus`, what shows the way, from things/, and where it stands. It's only there while the bus is. With no box, it's past the end of the room. */ way?: { thing: string; x: number; y: number; box?: Box }; /** For `build`, which piece. */ build?: string; /** For `open` at home, which passage. */ passage?: string }
+/** Something to do, and where to stand to do it. `down` and `up` are the way to a place off this station and back, `bus` is the way up to the street while there's a bus there, `open` is any door that isn't yet, `lock` is something the key would lock, `throw` is a switch she can send the power the other way with, `board` and `alight` are on and off a train that's going round, and `unbar` is the door with what she hasn't seen to behind it. `reach` is how near is near enough. */
+export interface Use { does: 'map' | 'weapons' | 'machine' | 'lights' | 'camp' | 'read' | 'books' | 'take' | 'tool' | 'down' | 'up' | 'open' | 'build' | 'fix' | 'bus' | 'lock' | 'unbar' | 'throw' | 'board' | 'alight'; x: number; y: number; reach: number; /** For `bus`, what shows the way, from things/, and where it stands. It's only there while the bus is. With no box, it's past the end of the room. */ way?: { thing: string; x: number; y: number; box?: Box }; /** For `build`, which piece. */ build?: string; /** For `open` at home, which passage. */ passage?: string }
 export interface Room {
 	kind: RoomKind;
 	name?: string;
@@ -509,8 +528,8 @@ export interface Barrier {
 	/** For one in a back wall: with the tools, she throws a line at something this `high` over the floor and goes up it, which takes `takes` seconds. */
 	climbs?: { high: number; takes: number; sound: string };
 }
-/** `to` is a room of the same place, and without it nobody has built what's there yet. With `barred`, it can't be opened from this side. */
-export interface Door { to?: string; by?: string; barred?: boolean; /** It's only there once whatever's at the end of this place is dead. */ won?: boolean }
+/** `to` is a room of the same place, and without it nobody has built what's there yet. With `barred`, it can't be opened from this side. With `train` it's a train and not a doorway: she gets on and off with a button, and only while it's standing there. */
+export interface Door { to?: string; by?: string; barred?: boolean; train?: boolean; /** It's only there once whatever's at the end of this place is dead. */ won?: boolean }
 /** What a place is made from, if it wasn't laid out by hand. How many rooms are on this side of the water, how many it takes to get to the end past it, and how many lead nowhere. Then what's in the way: at the water, on the short cut back from the end, and on the door that stays shut. */
 export interface Recipe { seed: string; theme: string; dry: number; path: number; spurs: number; water: string; shortcut: string; locked: string }
 /** A place off a station, by the station's id. It was laid out by hand, or made once from its recipe by `npm run beyond`, and it's the same for everybody from then on. */

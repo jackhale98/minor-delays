@@ -95,6 +95,11 @@ export class Sounds {
 		burn: () => { this.#tone(210, 45, 0.7, 'sawtooth', 0.08); this.#tone(95, 30, 0.8, 'triangle', 0.13); for (let i = 0; i < 6; i++) this.#tone(700 + Math.random() * 700, 120, 0.05, 'sawtooth', 0.02, 0.1 + i * 0.1); },
 		// A train coming in on the far side of the platform: a rumble, and its brakes.
 		across: () => { for (let i = 0; i < 7; i++) this.#tone(66 + (i % 2) * 14, 40, 0.32, 'triangle', 0.08 * Math.sin((i + 1) / 8 * Math.PI), i * 0.28); this.#tone(1500, 900, 1.1, 'sawtooth', 0.008, 1.3); },
+		// Out in a yard: the signal before a switch, the wheels finding their way over it, the horn, and something heavy against steel.
+		signal: () => { for (const t of [0, 0.3]) { this.#tone(988, 980, 0.22, 'triangle', 0.08, t); this.#tone(1976, 1960, 0.1, 'triangle', 0.03, t); } },
+		swerve: () => { this.#tone(2100, 1250, 0.6, 'sawtooth', 0.016); for (const t of [0, 0.1, 0.24, 0.34]) this.#tone(88, 40, 0.1, 'triangle', 0.15, t); this.#tone(300, 160, 0.06, 'square', 0.04, 0.1); },
+		horn: () => { for (const [t, lasts] of [[0, 0.32], [0.42, 0.75]] as const) { this.#tone(233, 230, lasts, 'sawtooth', 0.045, t); this.#tone(294, 291, lasts, 'square', 0.022, t); this.#tone(116, 115, lasts, 'triangle', 0.1, t); } },
+		bangs: () => { this.#tone(105, 27, 0.55, 'triangle', 0.2); this.#tone(1250, 480, 0.2, 'square', 0.045); this.#tone(612, 598, 0.7, 'triangle', 0.06, 0.02); this.#tone(917, 900, 0.45, 'triangle', 0.035, 0.03); },
 		win: () => this.#notes([390, 520, 660, 780])
 	};
 	/** One going at the switchboard, a step higher for each before it. */

@@ -1,4 +1,4 @@
-import { GIFTS, SLOTS, type AlertEffect, type Attack, type Barrier, type Behavior, type Beyond, type Box, type Breaking, type Build, type Door, type Enemy, type FightContent, type Find, type Fleet, type Found, type Inside, type Keep, type Leaves, type LoadKind, type Place, type Power, type Powered, type Price, type Recipe, type Room, type RoomKind, type ShiftKind, type Stage, type Standing, type Thing, type Tone, type Tool, type Twist, type TwistPart, type Upgrade, type Use, type Weapon, type WeaponPart, type Worn, type Worth } from '../rules/content.ts';
+import { GIFTS, SLOTS, type AlertEffect, type Attack, type Barrier, type Behavior, type Beyond, type Box, type Breaking, type Build, type Door, type Enemy, type FightContent, type Find, type Fleet, type Found, type Inside, type Keep, type Leaves, type LoadKind, type Place, type Power, type Powered, type Price, type Recipe, type Rides, type Room, type RoomKind, type ShiftKind, type Stage, type Standing, type Thing, type Tone, type Tool, type Twist, type TwistPart, type Upgrade, type Use, type Weapon, type WeaponPart, type Worn, type Worth } from '../rules/content.ts';
 import { dodges, rushes } from '../rules/boss.ts';
 import { leans, outOf } from '../rules/inside.ts';
 import { stands, together } from '../rules/builds.ts';
@@ -40,7 +40,7 @@ declare const __RULES__: string;
 /** Names the numbers the game is played with. It changes when a number or a rule does, and stays the same when only the wording or the look does. */
 export const balanceOf = (content: FightContent, places: Place[], rules = __RULES__) => hash(JSON.stringify([rules, content, places], (key, value) => (['name', 'text', 'board', 'one', 'many', 'color', 'wears', 'wants', 'button', 'chalk', 'says', 'held', 'sounds'].includes(key) ? undefined : value))).toString(36);
 
-const WILD: readonly RoomKind[] = ['car', 'platform', 'tunnel', 'station', 'beyond'], ROOMS: readonly RoomKind[] = [...WILD, 'home', 'stop', 'passage', 'bus'], USES = { home: ['map', 'weapons', 'machine', 'lights', 'books', 'bus'], stop: ['camp', 'read', 'take', 'tool', 'down', 'bus'], beyond: ['up', 'read', 'take', 'tool', 'unbar'] } as const, TOUCHES = oneOf('shock', 'strike');
+const WILD: readonly RoomKind[] = ['car', 'platform', 'tunnel', 'station', 'beyond'], ROOMS: readonly RoomKind[] = [...WILD, 'home', 'stop', 'passage', 'bus'], USES = { home: ['map', 'weapons', 'machine', 'lights', 'books', 'bus'], stop: ['camp', 'read', 'take', 'tool', 'down', 'bus'], beyond: ['up', 'read', 'take', 'tool', 'unbar', 'board', 'alight'] } as const, TOUCHES = oneOf('shock', 'strike');
 const found = { share: amount, perMinute: maybe(amount), minutes: maybe(amount), orRide: maybe(amount), wait: maybe(amount) } satisfies Record<keyof Found, unknown>;
 
 const doing = parts<Part>(shapes())(), does = maybe(list(doing, 1)), braces = expected('a group of fields in braces', (v) => typeof v === 'object' && v !== null && !Array.isArray(v));
@@ -60,7 +60,11 @@ const attack = parts<Attack>({
 	surge: { at: amount, warns: more },
 	shorts: { at: amount, many: whole },
 	lean: { at: amount, warns: more, lasts: more, wide: maybe(more) },
-	pour: { at: amount, kinds: list(word, 1), most: whole }
+	pour: { at: amount, kinds: list(word, 1), most: whole },
+	brakes: { at: amount, warns: more, holds: more, throws: more },
+	swerves: { at: amount, warns: more },
+	crowds: { at: amount, warns: more, lasts: more, deep: more },
+	boards: { at: amount, kinds: list(word, 1), most: whole }
 });
 const behavior = parts<Behavior>({
 	chase: { speed: amount, perMinute: amount, weave: amount },
@@ -75,7 +79,8 @@ const behavior = parts<Behavior>({
 	boss: {
 		wakes: more, feeds: maybe(more), says: maybe(word), stages: list(fields<Stage>({ from: some, turns: list(list(attack(), 1)), runs: maybe(list(fields<NonNullable<Stage['runs']>[number]>({ ride: word, first: more, every: more, turns: list(list(attack(), 1), 1) }), 1)), rest: more, tires: whole, slumps: more, dark: maybe(some), drops: maybe(whole), says: maybe(word), picks: maybe(whole), rocks: maybe(more) }), 1),
 		inside: maybe(fields<Inside>({ cars: list(word, 1), doors: list(number, 1), panes: list(number, 1), waits: amount, paces: more, near: more })), leaves: maybe(fields<Leaves>({ lights: more, chime: more, says: word, shuts: more, goes: more, gone: more })),
-		powered: maybe(fields<Powered>({ switches: each(list(more, 2)), near: more, needs: more, stays: more, opens: more, wakes: more, sounds: maybe(fields<NonNullable<Powered['sounds']>>({ starts: maybe(word), stops: maybe(word), opens: maybe(word), shuts: maybe(word) })) }))
+		powered: maybe(fields<Powered>({ switches: each(list(more, 2)), near: more, needs: more, stays: more, opens: more, wakes: more, sounds: maybe(fields<NonNullable<Powered['sounds']>>({ starts: maybe(word), stops: maybe(word), opens: maybe(word), shuts: maybe(word) })) })),
+		rides: maybe(fields<Rides>({ pace: more, drum: word, lanes: list(more, 2), opens: more, hit: more, thrown: more, stops: more, says: word }))
 	}
 });
 const breaking = parts<Breaking>({
@@ -92,7 +97,7 @@ const worth = parts<Worth>({ cents: { from: more, to: more, perMinute: amount },
 
 const price = fields<{ cents?: number; tickets?: number; zone?: string }>({ cents: maybe(whole), tickets: maybe(whole), zone: maybe(word) });
 
-const ways = each(fields<Door>({ to: maybe(word), by: maybe(word), barred: maybe(flag), won: maybe(flag) }), WAYS);
+const ways = each(fields<Door>({ to: maybe(word), by: maybe(word), barred: maybe(flag), won: maybe(flag), train: maybe(flag) }), WAYS);
 
 /** One word, or a list of them. */
 const words = (v: unknown, where: string, say: (text: string) => void) => (typeof v === 'string' ? word : list(word, 1))(v, where, say);
@@ -151,7 +156,7 @@ const TEXT = 60;
 /** The longest name that fits on one line of a thing for sale, and the most tickets. */
 const NAME = 14, STUBS = 3;
 /** The longest name that fits over a boss's health. */
-const BOSS = 18;
+const BOSS = 19;
 
 /** What she can't do without even on her first night at home. */
 const NEEDED: readonly string[] = ['map', 'lights'];
@@ -174,6 +179,8 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 	// The rest reads the files as they should be, so it waits until they are.
 	if (problems.length) return problems;
 
+	/** Whether a room's where a place's boss is, on its own, with the nests somewhere else. */
+	const alone = (room: string) => Object.values(c.beyond).some((place) => room in place.rooms && !!place.boss && !!place.lights);
 	const known = (all: object, id: string | undefined, where: string, what: string) => { if (id !== undefined && !Object.hasOwn(all, id)) say(`${where}: there's no ${what} called "${id}".`); };
 	const text = (where: string, t: string) => { if (t.length > TEXT) say(`${where}: its text is ${t.length} characters, and ${TEXT} is the most. See docs/COPY.md.`); };
 	for (const kind of ['kinds', 'loads', 'alerts'] as const) for (const id of real[kind]) known(c.shifts[kind], id, `shifts: ${kind}`, 'entry');
@@ -224,7 +231,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		if (!e.rooted || !e.harmless || !e.plain) say(`${where}: a boss is rooted, harmless to touch and plain. What it does is in its turns.`);
 		for (const f of e.pays?.also ?? []) { const { find, worth } = f; if (!isFind(c, f)) say(`${where}: it pays a "${find}" worth ${worth}, and there's no such thing to find.`); }
 		if (Object.values(e.found).some((f) => f.length)) say(`${where}: a boss is only where a place says it is.`);
-		const { inside, leaves, powered } = e.behavior as Extract<Behavior, { do: 'boss' }>, rooms = Object.entries(c.rooms).filter(([, r]) => r.boss === id);
+		const { inside, leaves, powered, rides } = e.behavior as Extract<Behavior, { do: 'boss' }>, rooms = Object.entries(c.rooms).filter(([, r]) => r.boss === id);
 		if (!e.hidden && !rooms.length && !Object.values(c.beyond).some((place) => place.boss === id)) say(`${where}: it's never found anywhere.`);
 		if (powered) for (const [r, room] of Object.entries(c.rooms)) if (room.lair && Object.values(c.beyond).some((place) => place.boss === id && place.rooms[r])) for (const [ride, [x, y]] of Object.entries(powered.switches)) if (x! < powered.near || x! > room.width - powered.near || y! < room.top + 4 || y! > room.bottom) say(`${where}: she can't stand by the switch for its ${ride} in ${r}.`);
 		stages.forEach(({ turns, runs }, i) => {
@@ -236,6 +243,9 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		if (inside && !inside.panes[inside.waits]) say(`${where}: it waits at window ${inside.waits}, and there are only ${inside.panes.length}, counted from 0.`);
 		if (leaves) { const when = [leaves.lights, leaves.chime, leaves.shuts, leaves.goes, leaves.gone]; if (!inside) say(`${where}: there's nothing round it to leave.`); if (when.some((t, i) => i && t <= when[i - 1]!)) say(`${where}: what it was in lights up, chimes, shuts, goes and is gone, in that order.`); }
 		if (stages[0]!.from !== 1 || stages.some(({ from }, i) => i && from >= stages[i - 1]!.from)) say(`${where}: its stages start from 1, and each comes after the one before.`);
+		known(c.things, rides?.drum, where, 'thing');
+		if (rides && c.things[rides.drum] && !c.things[rides.drum]!.rolls) say(`${where}: its ${rides.drum} doesn't roll, so nothing would ever get it open.`);
+		if (rides) stages.forEach(({ turns }, i) => { if (!turns.some((all) => all.some((part) => part.do === 'brakes'))) say(`${where}: stage ${i + 1} never brakes, so there's no way to hit it.`); });
 		if (inside) stages.forEach(({ turns }, i) => turns.forEach((all, j) => { if (all[0]?.do !== 'lean' && !leans(all)) say(`${where}: stage ${i + 1}, turn ${j + 1}: it never leans out, so there's no way to hit it.`); }));
 		stages.forEach(({ turns, runs = [] }, i) => [...turns.map((all, j) => ({ all, which: `turn ${j + 1}`, every: Infinity })), ...runs.flatMap(({ ride, every, turns }) => turns.map((all, j) => ({ all, which: `${ride}, turn ${j + 1}`, every })))].forEach(({ all, which, every }) => all.forEach((part, k) => {
 			const at = `${where}: stage ${i + 1}, ${which}`;
@@ -245,7 +255,8 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 			if (part.do === 'fire' && part.first !== undefined && part.first < part.warns) say(`${at}: its first fire should have a longer warning than the rest, and not a shorter one.`);
 			if (k && part.at < all[k - 1]!.at) say(`${at}: its parts should be in the order they start.`);
 			if (!dodges(part)) say(`${at}: nobody could get out of the way of its ${part.do}. It needs a longer warning.`);
-			if (part.do === 'pour') for (const kind of part.kinds) known(c.enemies, kind, at, 'enemy');
+			if (!rides && (part.do === 'brakes' || part.do === 'swerves' || part.do === 'crowds' || part.do === 'boards')) say(`${at}: only a boss that "rides" a train has a turn that ${part.do}.`);
+			if (part.do === 'pour' || part.do === 'boards') for (const kind of part.kinds) known(c.enemies, kind, at, 'enemy');
 			if (!inside && (part.do === 'lean' || part.do === 'pour')) say(`${at}: only a boss that's "inside" something can ${part.do === 'lean' ? 'lean out of it' : 'let anything out'}.`);
 			for (const [r, room] of inside ? rooms : []) if (part.do === 'strike' && part.on && room.lair) for (const x of leans(all)?.wide ? [room.lair!.x] : outOf(inside!, room)) for (const way of leans(all)?.wide ? [1, -1] : [x < room.width / 2 ? 1 : -1]) if (x + part.on[0] * way < 0 || x + part.on[0] * way > room.width || part.on[1] < 0 || part.on[1] > room.bottom - room.top) say(`${at}: its strike at ${part.on.join(', ')} is off the floor of ${r}.`);
 		})));
@@ -291,9 +302,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 			if (spot.x > r.width || spot.y < r.top || spot.y > r.bottom) say(`rooms/${id}: something is outside the room, at ${spot.x}, ${spot.y}.`);
 		}
 		if (r.lair) {
-			// One that's fed by rides wakes when she's near, so it doesn't need any.
-			const fed = Object.values(c.beyond).some((p) => { const b = p.rooms[id] && p.boss ? c.enemies[p.boss]?.behavior : undefined; return b?.do === 'boss' && b.powered; });
-			if (!r.boss && (r.fits !== 'end' || !r.nests && !fed)) say(`rooms/${id}: a boss sleeps until the nests are gone, so it needs to be an end with nests in it, or name its boss.`);
+			if (!r.boss && (r.fits !== 'end' || (!r.nests && !alone(id)))) say(`rooms/${id}: a boss sleeps until the nests are gone, so it needs to be an end with nests in it, or name its boss.`);
 			if (r.lair.x > r.width || r.lair.y < r.top || r.lair.y > r.bottom) say(`rooms/${id}: its lair is outside it.`);
 		}
 		known(c.enemies, r.boss, `rooms/${id}`, 'enemy');

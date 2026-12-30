@@ -152,6 +152,8 @@ export function hurt(s: Sim, from: { x: number; y: number }, by: string): void {
 
 /** Whether everything's still stopped. */
 export const frozen = (fight: Fight): boolean => fight.time < (fight.froze ?? 0);
+/** How much of a moment goes by for whatever stops along with the growth. */
+export const clock = (fight: Fight, dt: number): number => (frozen(fight) ? 0 : dt);
 /** Everything stops where it is, and so does whatever it's already started or thrown. Once a fight. */
 function freeze(s: Sim): void {
 	const { fight } = s, seconds = gift(s, 'freeze');
