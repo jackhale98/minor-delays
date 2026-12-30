@@ -1,11 +1,12 @@
 import { type Beat, Conductor, type Lets, type Note, type Scene, type Where } from './conductor.ts';
 import { from, rateOf, rings, struck } from './make.ts';
 import { between, type Pitch, type Sounds, type Tune } from './read.ts';
+import { LEAD, type Line, lineOf } from './sing.ts';
 
 // Turns what the conductor says into sound. Every note is worked out once, off to the side, and kept, so playing one costs next to nothing.
 
 /** Works out a note somewhere that isn't the page: a worker, usually. */
-export type Maker = (sound: string, pitches: Pitch[], rate: number, seconds: number) => Promise<Float32Array> | Float32Array;
+export type Maker = (sound: string, pitches: Pitch[], rate: number, seconds: number, line?: Line) => Promise<Float32Array> | Float32Array;
 /** How far ahead to line notes up, in seconds. Long enough that a busy page never leaves a gap, short enough that a fight is heard. */
 const AHEAD = 0.28;
 /** The most notes that sound at once. Past this the quietest old one gives way. */
@@ -62,21 +63,21 @@ export class Music {
 		this.#duck.connect(this.#out).connect(to);
 	}
 
-	#key(sound: string, pitches: Pitch[]): string { return `${sound} ${pitches.join(' ')}`; }
+	#key(sound: string, pitches: Pitch[], line?: Line): string { return `${sound} ${line ? JSON.stringify(line) : pitches.join(' ')}`; }
 	/** Gets a note ready, or makes it again if something needs it to last longer. */
-	async #get({ sound, pitches, lasts }: Needed): Promise<void> {
-		const key = this.#key(sound, pitches), known = this.#made.get(key);
+	async #get({ sound, pitches, lasts, line }: Needed): Promise<void> {
+		const key = this.#key(sound, pitches, line), known = this.#made.get(key);
 		if (known && known.lasts >= lasts - 0.01) return;
 		const mine = { lasts, buffer: known?.buffer };
 		this.#made.set(key, mine);
-		const rate = rateOf(this.sounds[sound], this.context.sampleRate), x = await this.maker(sound, pitches, rate, lasts + (rings(this.sounds[sound]) ? RING : STOP) * 2.5), buffer = this.context.createBuffer(1, x.length, rate);
+		const rate = rateOf(this.sounds[sound], this.context.sampleRate), x = await this.maker(sound, pitches, rate, lasts + (rings(this.sounds[sound]) ? RING : STOP) * 2.5, line), buffer = this.context.createBuffer(1, x.length, rate);
 		buffer.copyToChannel(x as Float32Array<ArrayBuffer>, 0);
 		mine.buffer = buffer;
 	}
 	/** Gets every note a tune can play ready, or only what some of its pieces need. */
 	async prepare(tune: Tune, pieces = Object.keys(tune.pieces)): Promise<void> {
-		const all = new Map(needed(tune, this.sounds, Object.keys(tune.pieces)).map((n) => [this.#key(n.sound, n.pitches), n]));
-		await Promise.all(needed(tune, this.sounds, pieces).map((n) => this.#get(all.get(this.#key(n.sound, n.pitches))!)));
+		const all = new Map(needed(tune, this.sounds, Object.keys(tune.pieces)).map((n) => [this.#key(n.sound, n.pitches, n.line), n]));
+		await Promise.all(needed(tune, this.sounds, pieces).map((n) => this.#get(all.get(this.#key(n.sound, n.pitches, n.line))!)));
 	}
 	/** How much memory the notes take, in bytes. */
 	get memory(): number { let sum = 0; for (const { buffer } of this.#made.values()) sum += (buffer?.length ?? 0) * 4; return sum; }
@@ -145,9 +146,10 @@ export class Music {
 		}
 	}
 	#play(n: Note): void {
-		const { context } = this, sound = this.sounds[n.sound], { pitches, up } = from(sound, n.pitches), quicker = 2 ** (up / 12), buffer = this.#made.get(this.#key(n.sound, pitches))?.buffer, tune = this.#conductor!.tune, long = !rings(sound);
+		const { context } = this, sound = this.sounds[n.sound], { pitches, up } = n.line ? { pitches: n.pitches, up: 0 } : from(sound, n.pitches), quicker = 2 ** (up / 12), buffer = this.#made.get(this.#key(n.sound, pitches, n.line))?.buffer, tune = this.#conductor!.tune, long = !rings(sound);
 		this.count.notes++;
-		if (!buffer) { this.count.missed++; void this.#get({ sound: n.sound, pitches, lasts: n.lasts * quicker }); return; }
+		if (!buffer) { this.count.missed++; void this.#get({ sound: n.sound, pitches, lasts: n.lasts * quicker, line: n.line }); return; }
+		if (n.line) { this.#sing(n, buffer); return; }
 		const going = this.#voices.filter((v) => v.ends > n.at && v.from <= n.at && !v.gone);
 		// One player can't blow two notes at once, and a plucked note stops the last one on its string.
 		if (n.part !== 'trains') for (const v of going) if (v.part === n.part && v.from < n.at - 0.001 && v.ends > n.at + 0.03) this.#end(v, n.at, long ? 0.03 : 0.12);
@@ -177,6 +179,17 @@ export class Music {
 		source.start(n.at);
 		source.stop(ends);
 		this.#voices.push({ source, gain, part: n.part, pitches: n.pitches, ends, loud: n.loud, from: n.at, long });
+		this.count.most = Math.max(this.count.most, this.#voices.filter((v) => v.ends > n.at && v.from <= n.at && !v.gone).length);
+	}
+
+	/** A line that's sung is played as it was made. It starts a little early, so its first vowel lands on the beat and not its first consonant. */
+	#sing(n: Note, buffer: AudioBuffer): void {
+		const { context } = this, from = Math.max(context.currentTime, n.at - LEAD), missed = from - (n.at - LEAD), source = context.createBufferSource(), gain = context.createGain(), ends = from + buffer.duration - missed, tune = this.#conductor!.tune;
+		source.buffer = buffer;
+		gain.gain.setValueAtTime(n.loud, from);
+		source.connect(gain).connect(this.#bus(tune, n.part, n.side, tune.band[n.part]?.room ?? 0).in);
+		source.start(from, missed);
+		this.#voices.push({ source, gain, part: n.part, pitches: n.pitches, ends, loud: n.loud, from, long: true });
 		this.count.most = Math.max(this.count.most, this.#voices.filter((v) => v.ends > n.at && v.from <= n.at && !v.gone).length);
 	}
 
@@ -213,7 +226,7 @@ export function piecesFor(tune: Tune, where: Where): string[] {
 	const there = { home: ['home', 'back'], platform: ['wait', 'coming', 'open'], lit: ['lit', 'coming', 'open'], ride: ['ride', ...new Set(Object.values(tune.rides).flat(2).map((p) => p.replace(/\+$/, ''))), 'end', 'end-home', 'held', 'held-home'], sit: ['sit-in', 'sit', 'sit-end'], tunnel: ['tunnel'], nests: ['nests'], down: ['down', 'hum'] }[where];
 	return [...there, ...Object.keys(tune.pieces).filter((p) => between(p)?.to === where)];
 }
-export interface Needed { sound: string; pitches: Pitch[]; lasts: number }
+export interface Needed { sound: string; pitches: Pitch[]; lasts: number; line?: Line }
 /** Every note some pieces can call for, and the longest each is held, in seconds. */
 export function needed(tune: Tune, sounds: Sounds, pieces: string[]): Needed[] {
 	const found = new Map<string, Needed>(), slowest = Math.min(...Object.values(tune.pieces).map((p) => p.speed));
@@ -228,6 +241,7 @@ export function needed(tune: Tune, sounds: Sounds, pieces: string[]): Needed[] {
 		for (const [part, row] of Object.entries(piece.rows)) {
 			const { sound } = tune.band[part]!;
 			for (const s of row) {
+				if (s.sings) { const line = lineOf(s, 60 / piece.speed / tune.beat); found.set(`${sound} ${JSON.stringify(line)}`, { sound, pitches: [], lasts: line.lasts, line }); continue; }
 				const long = (s.lasts + (s.due === undefined ? 0 : s.step - s.due)) * 2 ** (Math.max(0, piece.runs[part] ?? 0) / 24);
 				if (struck(sounds[sound])) want(sound, [], long);
 				else if (typeof s.what === 'number') want(sound, [s.what], long);

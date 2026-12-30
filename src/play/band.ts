@@ -48,10 +48,10 @@ function maker(): Maker {
 		// It's fetched on its own, so it can get lost on the way. Whatever it was asked for is made here.
 		workshop.onerror = () => { workshop = null; for (const { here } of waiting.values()) here(); waiting.clear(); };
 	} catch { /* they're made here */ }
-	return (sound, pitches, rate, seconds) => new Promise((done) => {
-		const id = orders++, here = () => void setTimeout(() => done(make(sounds[sound]!, pitches, rate, seconds)), 4 * id);
+	return (sound, pitches, rate, seconds, line) => new Promise((done) => {
+		const id = orders++, here = () => void setTimeout(() => done(make(sounds[sound]!, pitches, rate, seconds, line)), 4 * id);
 		if (!workshop) return here();
 		waiting.set(id, { done, here });
-		workshop.postMessage({ id, sound: sounds[sound], pitches, rate, seconds });
+		workshop.postMessage({ id, sound: sounds[sound], pitches, rate, seconds, line });
 	});
 }

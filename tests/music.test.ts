@@ -7,6 +7,7 @@ import { sounds, tunes } from '../src/music/index.ts';
 import { from, make } from '../src/music/make.ts';
 import { Music, needed, piecesFor } from '../src/music/player.ts';
 import { pitch, readTune } from '../src/music/read.ts';
+import { LEAD, lineOf, sing, spell } from '../src/music/sing.ts';
 import { Phone } from './phone.ts';
 
 const scene = (s: Partial<Scene>): Scene => ({ where: 'home', level: 0, late: 1, trains: [], stations: 12, ...s });
@@ -380,5 +381,68 @@ describe('letting go of a note', () => {
 	test('on the way somewhere slow, notes are made long enough for how slow it gets', () => {
 		const tune = readTune(STUDY + piece('home', 'speed 50\n', { bass: 'C2 -' }) + piece('to home', '', { bass: 'D2' })), long = needed(tune, sounds, ['to home'])[0]!;
 		expect(long.lasts).toBeGreaterThan(4 * 60 / 50);
+	});
+});
+
+describe('singing', () => {
+	const SONG = 'beat 4\nbar 1\nspeed 60\nsings women+altos men\n[band]\nwomen women 60\nmen men 60\n', song = (rows: string) => readTune(`${SONG}[nests]\n${rows}`);
+	const ONE = { singers: 1, throat: 1, vibrato: 0, pressed: 0.6, loose: 0, front: 0, crisp: 1, seed: 1 }, RATE = 24000;
+	const say = (says: string, loud = 1) => ({ sung: [{ at: 0, pitches: [45], says, loud }], lasts: 1 });
+	/** How strong a sound is between two pitches, over a stretch of time. */
+	const strength = (x: Float32Array, above: number, below: number, from: number, to: number) => {
+		let all = 0;
+		for (let f = Math.ceil(above / 110) * 110; f <= below; f += 110) { let a = 0, b = 0; for (let i = Math.round(from * RATE); i < to * RATE; i++) { a += x[i]! * Math.cos(2 * Math.PI * f * i / RATE); b += x[i]! * Math.sin(2 * Math.PI * f * i / RATE); } all += Math.hypot(a, b); }
+		return all;
+	};
+	test('two rows can share a breath, and a held word goes on to the next note', () => {
+		const { rows } = song('women | A4 - C5 - | . B4! - . |\naltos | E4 - - - | . . . . |\nmen | a3 - - . | . . . . |\nwords | mox - - - | . ve - . |').pieces.nests!;
+		expect(rows.women!.map((s) => [s.step, s.lasts, s.sings])).toEqual([
+			[0, 4, [{ step: 0, pitches: [69, 64], says: 'mox', loud: 1 }, { step: 2, pitches: [72, 64], says: null, loud: 1 }]],
+			[5, 2, [{ step: 0, pitches: [71], says: 've', loud: 1.3 }]]
+		]);
+		expect([rows.men![0]!.sings![0]!.loud, rows.altos, rows.words]).toEqual([0.6, undefined, undefined]);
+	});
+	test('a word with no note, a note with no word and a sound nobody can sing are all said', () => {
+		expect(() => song('women | A4 - . . |\nwords | mox - ve . |')).toThrow('there\'s no note for "ve"');
+		expect(() => song('women | A4 - . . |')).toThrow('there\'s no word to start on at step 1');
+		expect(() => spell('qui')).toThrow('Nobody can sing the "q" in "qui"');
+		expect(spell('klau')).toEqual({ before: ['k', 'l'], vowels: ['a', 'u'], after: [] });
+	});
+	test('the vowels ring where a person\'s do', () => {
+		const at = Object.fromEntries([...'aeiou'].map((v) => { const x = sing(say(v), ONE, RATE), s = (a: number, b: number) => strength(x, a, b, LEAD + 0.2, LEAD + 0.8); return [v, { low: s(200, 420), middle: s(870, 1220), high: s(1700, 2500) }]; }));
+		for (const v of 'ei') expect(at[v]!.high, v).toBeGreaterThan(at[v]!.middle);
+		for (const v of 'aou') expect(at[v]!.middle, v).toBeGreaterThan(at[v]!.high * 2);
+		expect(at.a!.middle).toBeGreaterThan(at.a!.low);
+		for (const v of 'iu') expect(at[v]!.low, v).toBeGreaterThan(at[v]!.middle);
+	});
+	test('the consonant comes before the beat and the vowel lands on it', () => {
+		for (const says of ['sa', 'ta', 'pa', 'sha', 'kla']) {
+			const x = sing(say(says), ONE, RATE), voice = (from: number) => strength(x, 100, 1300, LEAD + from, LEAD + from + 0.04), full = voice(0.2);
+			expect([says, voice(-0.1) < full * 0.35, voice(0.02) > full * 0.5]).toEqual([says, true, true]);
+		}
+	});
+	test('a line that\'s sung softly stays soft', () => {
+		const loud = (l: number) => Math.sqrt(make(sounds.men!, [], RATE, Infinity, say('a', l)).reduce((sum, v) => sum + v * v, 0));
+		expect(loud(0.6) / loud(1)).toBeGreaterThan(0.5); expect(loud(0.6) / loud(1)).toBeLessThan(0.7);
+	});
+	test('the same line in two places is made once, and played a little early so that it lands on time', async () => {
+		const line = 'women | A4 - E4 - | . . . . |\nwords | mo - ve - | . . . . |\n\n', tune = song(line + line), phone = new Phone(), asked: unknown[] = [];
+		await phone.resume();
+		let now = 0;
+		Object.defineProperty(phone, 'currentTime', { get: () => now });
+		const music = new Music(phone as unknown as AudioContext, sounds, (_, __, rate, seconds, said) => { asked.push(said); return new Float32Array(Math.ceil(rate * seconds)).fill(0.5); }, phone.destination as unknown as AudioNode);
+		await music.prepare(tune);
+		expect(asked).toEqual([lineOf(tune.pieces.nests!.rows.women![0]!, 0.25)]);
+		music.tell(scene({ where: 'nests' })); music.play(tune);
+		for (; now < 8; now += 0.05) music.step();
+		expect(music.count.missed).toBe(0);
+		expect(phone.notes.slice(1, 4).map((n) => n.at + LEAD)).toEqual([2, 4, 6].map((t) => expect.closeTo(t, 5)));
+	});
+	test('the rough tunes can all be read and played', () => {
+		for (const file of readdirSync('music/rough')) {
+			const tune = readTune(readFileSync(`music/rough/${file}`, 'utf8'));
+			for (const p of Object.values(tune.pieces)) for (const part of Object.keys(p.rows)) expect(sounds[tune.band[part]?.sound ?? ''], `${file} ${part}`).toBeDefined();
+			expect(needed(tune, sounds, Object.keys(tune.pieces)).length, file).toBeGreaterThan(0);
+		}
 	});
 });

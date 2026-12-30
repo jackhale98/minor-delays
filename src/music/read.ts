@@ -27,6 +27,17 @@
 // In a row: E5 is a note, e5 a soft one, E5! a loud one. - holds it, a dot is silence. ~C5 slides to C5 without starting again.
 // ( is where the next note was due. It's written where it lands if the train is a little late, and an on-time train puts it back.
 // x strikes, o is a soft one and X a loud one. With chords, x plays the whole chord and 1 2 3 are its notes from the bottom.
+//
+// Some parts sing. Their names go on a line at the top, and what they sing is in a row called words, a syllable under each note, spelled the way it
+// sounds. A line with no silence in it is sung in one breath, and - under a new note carries the last vowel over to it. A + puts two rows in one
+// breath, so they cost a phone no more than one. The band only needs the first of them.
+//
+//   sings women+altos men
+//   women  | A4  - - - E4 - - - C5 - . . . . . . |
+//   altos  | E4  - - - C4 - - - A4 - . . . . . . |
+//   men    | A3  - - - E3 - - - A3 - . . . . . . |
+//   words  | mox - - - mo - - - ve - . . . . . . |
+//
 // Rows that belong together have no blank line between them. After one, the piece goes on.
 //
 // [to home] is how the band gets home from anywhere faster, and [down to home] is how it gets there from one place. It's played between the two
@@ -48,6 +59,8 @@ export interface Strike {
 	/** Where it was due, for the note that comes late. */
 	due?: number;
 	slides: { step: number; to: Pitch }[];
+	/** A line that's sung in one breath: its notes, from its own first step, and the syllable each one starts. */
+	sings?: { step: number; pitches: Pitch[]; says: string | null; loud: number }[];
 }
 export interface Player { sound: string; loud: number; side: number; room: number }
 export interface Piece {
@@ -117,8 +130,29 @@ function readRow(cells: string[][], where: string): Strike[] {
 	return row;
 }
 
+/** The rows that are sung together in one breath. `said` is the row of words beside them. */
+function readSung(voices: string[][][], said: string[][], where: string): Strike[] {
+	const row: Strike[] = [], words = said.flat(), all = voices.map((v) => v.flat()), now: string[] = [];
+	let line: Strike | null = null;
+	for (const [step, cell] of all[0]!.entries()) {
+		if (cell === '.') { line = null; now.length = 0; continue; }
+		const starts = all.some((v) => !['-', '.'].includes(v[step]!));
+		all.forEach((v, i) => { if (v[step] === '.') delete now[i]; else if (v[step] !== '-') now[i] = v[step]!; });
+		if (!starts) { if (!line) throw new Error(`${where}: there's nothing to hold at step ${step + 1}`); line.lasts++; continue; }
+		const names = now.filter(Boolean), hard = names[0]!.endsWith('!'), pitches = names.map((n) => pitch(n.replace(/!$/, ''))), says = /^[a-z]+$/.test(words[step] ?? '') ? words[step]! : null;
+		if (pitches.includes(null)) throw new Error(`${where}: "${names.join(' ')}" isn't a note`);
+		if (!line) {
+			if (!says) throw new Error(`${where}: there's no word to start on at step ${step + 1}`);
+			row.push(line = { step, lasts: 0, what: pitches[0]!, loud: 1, slides: [], sings: [] });
+		}
+		line.lasts++;
+		line.sings!.push({ step: step - line.step, pitches: pitches as Pitch[], says, loud: hard ? 1.3 : /^[a-g]/.test(names[0]!) ? 0.6 : 1 });
+	}
+	return row;
+}
+
 function readPiece({ name, lines }: Block, tune: Tune): Piece {
-	const bar = tune.beat * tune.bar, about: string[] = [], rows: Record<string, string[][]> = {}, extra: string[] = [], chords: string[] = [];
+	const bar = tune.beat * tune.bar, breaths = (tune.notes.sings ?? []).map((s) => String(s).split('+')), sings = breaths.flat(), about: string[] = [], rows: Record<string, string[][]> = {}, extra: string[] = [], chords: string[] = [];
 	const piece: Piece = { bars: 0, steps: 0, speed: tune.speed, rows: {}, extra, chords, from: {}, until: {}, loud: {}, runs: {}, rounds: {}, trains: 0, notes: {} };
 	let system: Record<string, string[][]> = {};
 	const close = () => {
@@ -152,7 +186,13 @@ function readPiece({ name, lines }: Block, tune: Tune): Piece {
 	piece.speed = number(piece.notes, 'speed', tune.speed);
 	piece.trains = number(piece.notes, 'trains', 0);
 	piece.steps = piece.bars * bar;
-	for (const [row, cells] of Object.entries(rows)) piece.rows[row] = readRow(cells, `[${name}] ${row}`);
+	const { words: said, ...played } = rows;
+	if (said) for (const [i, w] of said.flat().entries()) if (/^[a-z]/.test(w) && !sings.some((part) => /^[A-Ga-g]/.test(rows[part]?.flat()[i] ?? ''))) throw new Error(`[${name}] words: there's no note for "${w}"`);
+	for (const [row, cells] of Object.entries(played)) {
+		const together = breaths.find((b) => b.includes(row));
+		if (!together) piece.rows[row] = readRow(cells, `[${name}] ${row}`);
+		else if (together[0] === row) piece.rows[row] = readSung(together.flatMap((part) => (rows[part] ? [rows[part]] : [])), said ?? [], `[${name}] ${row}`);
+	}
 	return piece;
 }
 

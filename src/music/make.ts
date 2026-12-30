@@ -1,13 +1,16 @@
 import type { Pitch, Sounds } from './read.ts';
+import { type Line, sing } from './sing.ts';
 
 // Every sound is worked out here with arithmetic. Nothing is recorded. music/sounds.txt says what each one is made of.
 
 type Sound = Sounds[string];
 /** How long the longest note of each kind is, in seconds, unless its file says. */
-const LASTS: Record<string, number> = { string: 1.8, reed: 3.2, bars: 2.4, speaker: 2.2, motor: 1.6, wire: 5, hit: 0.5 };
+const LASTS: Record<string, number> = { string: 1.8, reed: 3.2, bars: 2.4, speaker: 2.2, motor: 1.6, wire: 5, hit: 0.5, pipes: 4, voices: 8 };
 export const KINDS = Object.keys(LASTS);
 /** Struck, so it has no pitch. */
 export const struck = (s: Sound | undefined): boolean => s?.is === 'hit';
+/** Sung, so it's worked out a line at a time and not a note at a time. */
+export const sung = (s: Sound | undefined): boolean => s?.is === 'voices';
 /** Whether a note rings on by itself. The others are blown or bowed, and stop when the player does. */
 export const rings = (s: Sound | undefined): boolean => ['string', 'bars', 'hit'].includes(s?.is ?? '');
 
@@ -189,6 +192,21 @@ const makers: Record<string, Maker> = {
 		shape(out, rate, (t) => smooth(t / attack) * (0.9 + 0.1 * Math.sin(TAU * 5.6 * t)) * (0.75 + 0.25 * smooth(t / 0.6)));
 		return out;
 	},
+	/** Organ pipes. `stops` says how far each row of pipes is above the note, with 0.5 an octave below, and `shares` how loud it is. */
+	pipes(of, all, pitch, rate, seconds) {
+		const stops = all('stops', [0.5, 1, 2, 3, 4]), shares = all('shares', [0.6, 1, 0.7, 0.35, 0.4]), bright = of('bright', 0.5), attack = of('attack', 0.03), apart = of('apart', 7), base = pitch / 2;
+		// Every row is a set of overtones of the lowest one, so they can all be worked out together. Two sets that don't quite agree sound like a big room full of them.
+		const loud = (n: number, f: number) => stops.reduce((sum, s, i) => { const over = n / (s * 2); return Number.isInteger(over) ? sum + (shares[i] ?? 0.3) * over ** -(2.3 - bright * 1.4) : sum; }, 0) / (1 + (f / 5200) ** 4);
+		const out = tone(rate, seconds, base, 1, 1, loud, (t) => -apart / 2 - 20 * Math.exp(-t * 60)), second = tone(rate, seconds, base, 1, 1, loud, (t) => apart / 2 + Math.sin(t * 2.2), 0.31);
+		add(out, second, 0.8);
+		// The air gets going before the note does.
+		const chiff = breath(rate, 0.09, Math.min(4200, pitch * 5), 1.2, 23);
+		shape(chiff, rate, (t) => smooth(t / 0.006) * Math.exp(-t * 45));
+		drive(out, of('drive', 0));
+		shape(out, rate, (t) => smooth(t / attack));
+		add(out, chiff, of('chiff', 0.5));
+		return out;
+	},
 	/** Something that's hit, scraped or let go: tones at fixed pitches and a burst of noise between two others. */
 	hit(of, all, _pitch, rate, seconds) {
 		const out = new Float32Array(Math.ceil(seconds * rate)), shares = all('shares', []), dying = all('dying', []);
@@ -222,9 +240,18 @@ function level(x: Float32Array, rate: number): void {
 }
 
 /** Works out one note, or several struck together as a chord. `most` is the longest it's ever held for, so nothing's made that isn't heard. */
-export function make(sound: Sound, pitches: Pitch[], rate: number, most = Infinity): Float32Array {
+export function make(sound: Sound, pitches: Pitch[], rate: number, most = Infinity, line?: Line): Float32Array {
 	const of = (name: string, or: number) => { const v = sound[name]; return typeof v === 'object' && Number.isFinite(v[0]) ? v[0]! : or; };
 	const all = (name: string, or: number[]) => { const v = sound[name]; return typeof v === 'object' ? v : or; };
+	if (sung(sound)) {
+		const { sung: said, lasts } = line ??= { sung: [{ at: 0, pitches, says: 'a', loud: 1 }], lasts: 1 }, out = sing(line, { singers: of('singers', 4), throat: of('throat', 1), vibrato: of('vibrato', 30), pressed: of('pressed', 0.5), loose: of('loose', 24) / 1000, front: of('front', 0.5), crisp: of('crisp', 1), seed: of('seed', 3) }, rate);
+		drive(out, of('drive', 0));
+		level(out, rate);
+		// Every note's made as loud as the next, but a line that's sung softly has to stay soft.
+		const all = Math.sqrt(said.reduce((sum, s, i) => sum + s.loud ** 2 * ((said[i + 1]?.at ?? lasts) - s.at), 0) / lasts);
+		for (let i = 0; i < out.length; i++) out[i]! *= all;
+		return out;
+	}
 	const maker = makers[sound.is], seconds = Math.min(most, of('lasts', LASTS[sound.is] ?? 1));
 	if (!maker) throw new Error(`Nothing is made of ${sound.is}`);
 	const spread = of('strum', 0.011), notes = (pitches.length ? pitches : [69]).map((p) => maker(of, all, hz(p), rate, seconds));

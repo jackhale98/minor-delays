@@ -1,5 +1,6 @@
 import { struck } from './make.ts';
 import type { Piece, Pitch, Sounds, Strike, Tune } from './read.ts';
+import { type Line, lineOf } from './sing.ts';
 
 // Decides what's played next, a beat at a time. It knows nothing of sound cards or screens, so it can be tested.
 //
@@ -28,7 +29,7 @@ export interface Scene {
 	trains: { at: number; direction: 0 | 1 }[];
 	stations: number;
 }
-export interface Note { part: string; sound: string; pitches: Pitch[]; at: number; lasts: number; loud: number; side: number; slides: { after: number; by: number }[]; late: boolean; station?: number; /** It starts this many keys away, and has got to its own pitch by `till`. */ runs?: { by: number; till: number } }
+export interface Note { part: string; sound: string; pitches: Pitch[]; at: number; lasts: number; loud: number; side: number; slides: { after: number; by: number }[]; late: boolean; station?: number; /** It starts this many keys away, and has got to its own pitch by `till`. */ runs?: { by: number; till: number }; /** What it sings, for as long as it lasts. */ line?: Line }
 /** What becomes of the notes still going when the place changes: how long they take to stop, who's left to play on, and the chord it's changing to. Anything that would clash with that goes at once. */
 export interface Lets { over: number; keeps?: string[]; chord?: Pitch[] }
 export interface Beat { notes: Note[]; until: number; piece: string; bar: number; room: number; echo: number; lets?: Lets }
@@ -275,13 +276,13 @@ export class Conductor {
 			const { sound, side } = band[part]!, loud = piece.loud[part] ?? band[part]!.loud;
 			if (!plays(part)) continue;
 			for (const s of row) {
-				const lands = this.#arrives(s), held = joins && lands < start && !s.slides.length && s.step + s.lasts - start >= PICKS_UP, moved = held ? start : lands;
+				const lands = this.#arrives(s), held = joins && lands < start && !s.slides.length && !s.sings && s.step + s.lasts - start >= PICKS_UP, moved = held ? start : lands;
 				if (moved < start || moved >= start + beat) continue;
-				const of = tones(s.step), what = s.what, pitches = struck(this.sounds[sound]) ? [] : what === null ? of : typeof what === 'number' ? [what] : of.length ? [of[(what.nth - 1) % of.length]! + 12 * Math.floor((what.nth - 1) / of.length)] : [];
+				const of = tones(s.step), what = s.what, pitches = s.sings ? [...new Set(s.sings.flatMap((n) => n.pitches))] : struck(this.sounds[sound]) ? [] : what === null ? of : typeof what === 'number' ? [what] : of.length ? [of[(what.nth - 1) % of.length]! + 12 * Math.floor((what.nth - 1) / of.length)] : [];
 				if (!pitches.length && !struck(this.sounds[sound])) continue;
 				// The first beat of a bar leans in a little, and the steps between beats hold back.
 				const place = moved % (beat * bar), weight = place === 0 ? 1.06 : place % beat === 0 ? 1 : 0.92;
-				notes.push({ part, sound, pitches, at: at + (moved - start) * step, lasts: Math.max(1, s.lasts - (moved - s.step)) * step, loud: loud / 100 * s.loud * weight, side, slides: typeof what === 'number' ? s.slides.map((l, i) => ({ after: Math.max(0.5, l.step - moved, moved > s.step && this.#holds ? this.#holds + i : 0) * step, by: l.to - what })) : [], late: s.due !== undefined });
+				notes.push({ part, sound, pitches, at: at + (moved - start) * step, lasts: Math.max(1, s.lasts - (moved - s.step)) * step, loud: loud / 100 * s.loud * weight, side, slides: typeof what === 'number' ? s.slides.map((l, i) => ({ after: Math.max(0.5, l.step - moved, moved > s.step && this.#holds ? this.#holds + i : 0) * step, by: l.to - what })) : [], late: s.due !== undefined, ...(s.sings && { line: lineOf(s, 60 / piece.speed / beat) }) });
 			}
 		}
 		return notes;
