@@ -23,6 +23,7 @@ export function checkMusic(tunes: Record<string, Tune>, sounds: Sounds): string[
 		}
 		for (const [chord, notes] of Object.entries(tune.chords)) if (!notes.length || notes.some((n) => !Number.isFinite(n))) say(`the chord ${chord} has something in it that isn't a note`);
 		for (const piece of PIECES) if (!tune.pieces[piece]) say(`it needs a piece called [${piece}]`);
+		for (const part of tune.notes.joins ?? []) if (!tune.band[String(part)]) say(`${part} is told when to join, and isn't in the band`);
 		const phrases = new Set<string>();
 		for (const [size, orders] of Object.entries(tune.rides)) for (const order of orders) {
 			if (order.length !== Number(size)) say(`a ride of ${size} phrases has ${order.length}`);
@@ -68,6 +69,7 @@ export function checkBosses(tune: Tune, bosses: Record<string, Tune>, sounds: So
 			if (notes.after && !(Number(notes.after[0]) > 0)) say(`[${name}] waits for the end of ${notes.after!.join(' ')} bars, and that isn't a number`);
 			for (const part of notes.waits ?? []) if (!rows[String(part)]) say(`[${name}] has ${part} playing while she chooses, but there's nothing for it to play`);
 			const [, on] = /^(.+) (?:rise|hit)$/.exec(name) ?? [];
+			if (on && notes.every && (!Number.isInteger(notes.every[0]) || Number(notes.every[0]) < 1)) say(`[${name}] is every ${notes.every.join(' ')} phrases, and that has to be a whole number`);
 			if (on && !Object.keys(boss.pieces[on]?.climbs ?? {}).length) say(`[${name}] goes on top of [${on}], and that doesn't climb`);
 			if (!all.length) { if (notes.phrase) say(`[${name}] has phrases, and nothing says how far it climbs`); continue; }
 			if (!bars || !by || !steps || steps % (bars * boss.bar * boss.beat)) say(`[${name}] climbs, so it needs a phrase that goes evenly into it and how far it climbs with each`);
