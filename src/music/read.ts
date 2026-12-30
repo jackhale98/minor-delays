@@ -48,6 +48,15 @@
 //   keeps hook keys        they play on in the old tune until it's over. Everyone else stops
 //   speed 84               it has a speed of its own, and doesn't slow down from the last one
 //   now                    it starts right away, not on the next beat
+//
+// A boss can have a tune of its own, in music/bosses/. It's only the pieces for that, and the band's own tune has everything else. Its [band] says how
+// loud everyone is while it's on, and who's new. Its chords are only the new ones. These are the pieces, and they're made in the order they're written:
+//
+//   [asleep]               until it wakes. [asleep sleeper] is only for the one in content/enemies/sleeper.json
+//   [wakes]                while it gets up. Only as many beats of the end of it are played as there's time for
+//   [stage 1]              round and round, for as long as that stage lasts. [stage 1 starts] is played once, before it
+//   [won]                  once it's dead
+//   whole                  in a piece: it's heard to the end, wherever she goes, unless there's another fight there
 
 /** A pitch as a number: 69 is the A that tuning forks play, and one more is one key higher on a piano. */
 export type Pitch = number;
@@ -211,6 +220,12 @@ export function readTune(text: string, line = ''): Tune {
 	for (const line of find(all, 'rides')) if (line.trim()) { const [size, ...order] = words(line); (tune.rides[Number(size)] ??= []).push(order); }
 	for (const block of all) if (!['band', 'chords', 'rides'].includes(block.name)) tune.pieces[block.name] = readPiece(block, tune);
 	return tune;
+}
+
+/** A tune with a boss's in it as well. It's the same band, and it's only as loud as the boss's tune says while it's playing that. */
+export function joined(tune: Tune, boss: Tune): Tune {
+	const pieces = Object.entries(boss.pieces).map(([name, piece]) => [name, { ...piece, loud: { ...Object.fromEntries(Object.keys(piece.rows).filter((part) => boss.band[part]).map((part) => [part, boss.band[part]!.loud])), ...piece.loud } }]);
+	return { ...tune, band: { ...boss.band, ...tune.band }, chords: { ...boss.chords, ...tune.chords }, pieces: { ...Object.fromEntries(pieces), ...tune.pieces } };
 }
 
 export function readSounds(text: string): Sounds {

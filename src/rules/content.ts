@@ -170,6 +170,8 @@ export interface Found { share: number; perMinute?: number; minutes?: number; or
 export interface Enemy {
 	/** What's over its health, for a boss. The rest are never named. */
 	name?: string;
+	/** The tune that's played for it, for a boss with one of its own. */
+	tune?: string;
 	/** What a boss adds to what its place pays: powers, and things she always finds. `worth` is cents, or a place in the list of zones. */
 	pays?: { powers: number; also: { find: string; worth: number }[] };
 	health: number;

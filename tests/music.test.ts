@@ -1,12 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { fightContent } from '../src/content/index.ts';
-import { checkMusic } from '../src/music/check.ts';
+import { checkBosses, checkMusic } from '../src/music/check.ts';
 import { type Beat, Conductor, type Scene } from '../src/music/conductor.ts';
-import { sounds, tunes } from '../src/music/index.ts';
+import { bosses, sounds, tunes } from '../src/music/index.ts';
 import { from, make } from '../src/music/make.ts';
 import { Music, needed, piecesFor } from '../src/music/player.ts';
-import { pitch, readTune } from '../src/music/read.ts';
+import { joined, pitch, readTune, type Tune } from '../src/music/read.ts';
 import { LEAD, lineOf, sing, spell } from '../src/music/sing.ts';
 import { Phone } from './phone.ts';
 
@@ -438,11 +438,93 @@ describe('singing', () => {
 		expect(music.count.missed).toBe(0);
 		expect(phone.notes.slice(1, 4).map((n) => n.at + LEAD)).toEqual([2, 4, 6].map((t) => expect.closeTo(t, 5)));
 	});
-	test('the rough tunes can all be read and played', () => {
-		for (const file of readdirSync('music/rough')) {
-			const tune = readTune(readFileSync(`music/rough/${file}`, 'utf8'));
-			for (const p of Object.values(tune.pieces)) for (const part of Object.keys(p.rows)) expect(sounds[tune.band[part]?.sound ?? ''], `${file} ${part}`).toBeDefined();
-			expect(needed(tune, sounds, Object.keys(tune.pieces)).length, file).toBeGreaterThan(0);
+});
+
+describe.each(Object.keys(bosses))('%s, for a boss', (id) => {
+	const own = bosses[id]!, main = Object.values(tunes)[0]!, tune = joined(main, own), { bar, pieces } = tune, its = Object.entries(fightContent.enemies).filter(([, e]) => e.tune === id);
+	const stages = Object.keys(own.pieces).filter((p) => /^stage \d$/.test(p)).length;
+	/** Plays until a time, as `listen` does, with what's going on by then. */
+	const hear = (until: number, now: (at: number) => Partial<Scene>, kind = its[0]![0], from: Tune = tune) => {
+		const c = new Conductor(from, sounds), beats: (Beat & { at: number })[] = [];
+		for (let at = 0; at < until;) { const { boss, ...rest } = now(at), b = c.beat(scene({ ...rest, ...(boss && { where: 'boss', boss: { ...boss, kind } }) }), at); beats.push({ ...b, at }); at = b.until; }
+		return beats;
+	};
+	const asleep = { boss: { kind: '', stage: 0 } }, at = (stage: number, dead = false) => ({ level: 100, boss: { kind: '', stage, dead } }), order = (beats: Beat[]) => beats.map((b) => b.piece).filter((p, i, all) => p !== all[i - 1]);
+
+	test('there\'s nothing wrong with it', () => expect(checkBosses(main, bosses, sounds)).toEqual([]));
+	test('something plays it, and it has a piece for every stage there is', () => {
+		expect(its.length).toBeGreaterThan(0);
+		for (const [kind, { behavior }] of its) expect([kind, behavior.do === 'boss' && behavior.stages.length]).toEqual([kind, stages]);
+	});
+	test('what\'s missing, or not the same band, is said', () => {
+		const broken = structuredClone(own);
+		delete broken.pieces.won;
+		broken.pieces.nests = main.pieces.nests!;
+		broken.band.bass!.side = 90;
+		broken.chords.Am = [60];
+		const said = checkBosses(main, { [id]: broken }, sounds).join('\n');
+		for (const text of ['it needs a piece called [won]', '[nests] is in the band\'s own tune', 'bass is somewhere else', 'the chord Am is another one']) expect(said).toContain(text);
+	});
+	test('it changes nothing in the band\'s own tune', () => {
+		for (const [name, piece] of Object.entries(main.pieces)) expect(tune.pieces[name]).toBe(piece);
+		for (const [part, player] of Object.entries(main.band)) expect(tune.band[part]).toBe(player);
+	});
+	test('it\'s nearly nothing while it sleeps, and the first stage starts right when it\'s up', () => {
+		for (const stirs of [6, 9.3, 14.71, 21]) for (const takes of [2.6, 1.4]) {
+			const up = stirs + takes, beats = hear(up + 12, (t) => (t < stirs ? asleep : t < up ? { ...asleep, lands: up } : at(1))), first = beats.find((b) => b.piece === 'stage 1 starts')!, quiet = beats.filter((b) => b.at < stirs);
+			expect(first.at, `${stirs} ${takes}`).toBeCloseTo(up, 5);
+			expect(order(beats).slice(-3)).toEqual(['wakes', 'stage 1 starts', 'stage 1'].slice(0, 3));
+			expect(quiet.every((b) => b.piece.startsWith('asleep'))).toBe(true);
+			expect(quiet.flatMap((b) => b.notes).length / quiet.at(-1)!.until).toBeLessThan(1.5);
+			for (const b of beats.filter((x) => x.piece === 'wakes')) expect(b.until - b.at).toBeLessThan(0.8);
 		}
+	});
+	test('it doesn\'t wait for a beat to wake', () => {
+		const c = new Conductor(tune, sounds), kind = its[0]![0], sleeps = scene({ where: 'boss', boss: { kind, stage: 0 } });
+		c.beat(sleeps, 0);
+		expect([c.now(sleeps, 0.5), c.now({ ...sleeps, lands: 3 }, 0.5), c.now({ ...sleeps, boss: { kind, stage: 1 } }, 0.5)]).toEqual([false, true, true]);
+		c.beat({ ...sleeps, lands: 3 }, 0.5);
+		expect(c.now({ ...sleeps, lands: 3 }, 1)).toBe(false);
+	});
+	test('each stage starts on the next beat after the boss does, once, and then goes round', () => {
+		const beats = hear(120, (t) => at(t < 31.3 ? 1 : t < 66.6 ? 2 : 3));
+		expect(order(beats)).toEqual(Array.from({ length: stages }, (_, i) => [`stage ${i + 1} starts`, `stage ${i + 1}`]).flat().filter((p) => pieces[p]));
+		for (const [n, t] of [[2, 31.3], [3, 66.6]] as const) { const first = beats.find((b) => b.piece.startsWith(`stage ${n}`))!; expect(first.at - t).toBeLessThan(60 / own.speed); expect(first.lets).toBeDefined(); }
+	});
+	test('what it\'s up to is heard to the end once it\'s dead, wherever she is by then, but nothing holds up another fight', () => {
+		const long = pieces.won!.bars * bar * 60 / pieces.won!.speed;
+		for (const then of ['lit', 'home'] as const) {
+			const beats = hear(60, (t) => (t < 20 ? at(3) : t < 23 ? at(3, true) : { where: then })), won = beats.filter((b) => b.piece === 'won'), after = beats.filter((b) => b.at >= won.at(-1)!.until);
+			expect([won.length, won.at(-1)!.until - won[0]!.at]).toEqual([pieces.won!.bars * bar, expect.closeTo(long, 1)]);
+			expect(order(after)).toEqual([`to ${then}`, then]);
+		}
+		expect(order(hear(60, (t) => (t < 20 ? at(3) : at(3, true)))).at(-1)).toBe('silence');
+		expect(order(hear(30, (t) => (t < 20 ? at(3) : t < 23 ? at(3, true) : { where: 'nests' })))).toEqual(['stage 3 starts', 'stage 3', 'won', 'nests']);
+		expect(order(hear(30, (t) => (t < 20 ? at(2) : { where: 'nests' }))).at(-1)).toBe('nests');
+	});
+	test('growth that\'s up while it sleeps gives it something to beat', () => {
+		const loud = (level: number) => hear(20, () => ({ ...asleep, level })).flatMap((b) => b.notes).length;
+		expect(loud(100)).toBeGreaterThan(loud(22) * 3);
+	});
+	test('the choir\'s only all there for the last stage, and for a moment when it wakes and when it\'s dead', () => {
+		const all = Object.entries(own.pieces).filter(([, { rows }]) => Object.values(rows).filter((row) => row.some((s) => s.sings)).length > 1 && (rows.women ?? []).some((w) => rows.men!.some((m) => m.step < w.step + w.lasts && w.step < m.step + m.lasts))).map(([name]) => name);
+		expect(all).toEqual(['stage 1 starts', `stage ${stages} starts`, `stage ${stages}`, 'won']);
+	});
+	test('everything it plays was made ready with its piece, at the length it needs', () => {
+		for (const [name, piece] of Object.entries(own.pieces)) if (!name.includes('to ')) {
+			const ready = new Map(needed(tune, sounds, [name]).map((n) => [`${n.sound} ${n.line ? JSON.stringify(n.line) : n.pitches}`, n.lasts])), stage = Number(/\d/.exec(name)?.[0] ?? 0), kind = name.split(' ')[1] ?? its[0]![0];
+			const beats = hear(piece.bars * bar * 60 / piece.speed + 8, () => (name === 'wakes' ? { ...asleep, lands: 3.9 } : { level: 100, boss: { kind, stage, dead: name === 'won' } }), name.startsWith('asleep ') ? kind : undefined).filter((b) => b.piece === name);
+			expect(beats.length, name).toBeGreaterThan(0);
+			for (const n of beats.flatMap((b) => b.notes)) { const { pitches, up } = n.line ? { pitches: [], up: 0 } : from(sounds[n.sound], n.pitches); expect(ready.get(`${n.sound} ${n.line ? JSON.stringify(n.line) : pitches}`) ?? 0, `${name} ${n.part}`).toBeGreaterThan(n.lasts * 0.9 * 2 ** (up / 12)); }
+		}
+	});
+	test('it can be taken up and put down in the middle of a tune, but not in the middle of its own', () => {
+		const c = new Conductor(main, sounds);
+		c.beat(scene({}), 0);
+		expect(c.learn(tune)).toBe(true);
+		c.beat(scene({ where: 'boss', boss: { kind: its[0]![0], stage: 1 } }), 1);
+		expect([c.learn(main), c.tune]).toEqual([false, tune]);
+		c.beat(scene({ where: 'nests' }), 2);
+		expect([c.learn(main), c.tune]).toEqual([true, main]);
 	});
 });

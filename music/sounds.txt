@@ -6,7 +6,6 @@
 #   speaker   a bad PA     wah (seconds to open its mouth)   buzz   crackle   mouth   clear 1 mends it
 #   motor     a chopper    open and shut (hertz)   closes (seconds)   whine 0-1   chop   drive
 #   wire      bowed        wobble   attack   glass   bow
-#   pipes     an organ     stops (how far each row of pipes is above the note) and shares   bright 0-1   chiff   apart   attack
 #   voices    a choir      singers (in each part)   throat (1 is a man's, and a woman's is higher)   vibrato   pressed 0-1   loose (thousandths of a second apart)
 #                          front (how much louder the first singer is)   crisp (how hard the consonants are)
 #   hit       knocked      tones, shares, dying   drops (from, to, seconds)   noise between above and below, fades, swish
@@ -215,25 +214,14 @@ front 0.6
 crisp 1.2
 half
 
-[organ]
-is pipes
-stops 0.5 1 2 3 4 6 8
-shares 0.5 1 0.75 0.4 0.5 0.2 0.25
-bright 0.5
-chiff 0.4
-attack 0.035
-lasts 3.6
-half
-
-[pedals]            # the biggest pipes, with a reed in them so a phone has something to play
-is pipes
-stops 0.5 1 2 3
-shares 0.8 1 0.6 0.3
-bright 0.9
-chiff 0.2
-attack 0.06
-drive 1.4
-lasts 3.2
+[monk]              # one man, a long way off
+is voices
+singers 1
+throat 1
+vibrato 8
+pressed 0.6
+seed 5
+crisp 1.4
 half
 
 [slam]              # every door on the train at once

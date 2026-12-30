@@ -5,7 +5,7 @@ import { type Line, sing } from './sing.ts';
 
 type Sound = Sounds[string];
 /** How long the longest note of each kind is, in seconds, unless its file says. */
-const LASTS: Record<string, number> = { string: 1.8, reed: 3.2, bars: 2.4, speaker: 2.2, motor: 1.6, wire: 5, hit: 0.5, pipes: 4, voices: 8 };
+const LASTS: Record<string, number> = { string: 1.8, reed: 3.2, bars: 2.4, speaker: 2.2, motor: 1.6, wire: 5, hit: 0.5, voices: 8 };
 export const KINDS = Object.keys(LASTS);
 /** Struck, so it has no pitch. */
 export const struck = (s: Sound | undefined): boolean => s?.is === 'hit';
@@ -190,21 +190,6 @@ const makers: Record<string, Maker> = {
 		const out = tone(rate, seconds, pitch, 1, 1, (n) => [0, 1, 0.16, glass, 0.03, 0.02][n] ?? 0, (t) => -30 * Math.exp(-t * 14) + wobble * (0.35 + 0.65 * smooth((t - 0.15) / 0.7)) * Math.sin(TAU * 5.6 * t + 0.4));
 		add(out, breath(rate, seconds, pitch * 2, 3, 41), of('bow', 0.05));
 		shape(out, rate, (t) => smooth(t / attack) * (0.9 + 0.1 * Math.sin(TAU * 5.6 * t)) * (0.75 + 0.25 * smooth(t / 0.6)));
-		return out;
-	},
-	/** Organ pipes. `stops` says how far each row of pipes is above the note, with 0.5 an octave below, and `shares` how loud it is. */
-	pipes(of, all, pitch, rate, seconds) {
-		const stops = all('stops', [0.5, 1, 2, 3, 4]), shares = all('shares', [0.6, 1, 0.7, 0.35, 0.4]), bright = of('bright', 0.5), attack = of('attack', 0.03), apart = of('apart', 7), base = pitch / 2;
-		// Every row is a set of overtones of the lowest one, so they can all be worked out together. Two sets that don't quite agree sound like a big room full of them.
-		const loud = (n: number, f: number) => stops.reduce((sum, s, i) => { const over = n / (s * 2); return Number.isInteger(over) ? sum + (shares[i] ?? 0.3) * over ** -(2.3 - bright * 1.4) : sum; }, 0) / (1 + (f / 5200) ** 4);
-		const out = tone(rate, seconds, base, 1, 1, loud, (t) => -apart / 2 - 20 * Math.exp(-t * 60)), second = tone(rate, seconds, base, 1, 1, loud, (t) => apart / 2 + Math.sin(t * 2.2), 0.31);
-		add(out, second, 0.8);
-		// The air gets going before the note does.
-		const chiff = breath(rate, 0.09, Math.min(4200, pitch * 5), 1.2, 23);
-		shape(chiff, rate, (t) => smooth(t / 0.006) * Math.exp(-t * 45));
-		drive(out, of('drive', 0));
-		shape(out, rate, (t) => smooth(t / attack));
-		add(out, chiff, of('chiff', 0.5));
 		return out;
 	},
 	/** Something that's hit, scraped or let go: tones at fixed pitches and a burst of noise between two others. */
