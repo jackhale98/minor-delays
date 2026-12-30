@@ -1,0 +1,18 @@
+{
+  "name": "the crew room",
+  "door": "crew-hut",
+  "box": [424, 0, 560, 114],
+  "goes": { "in": "To the crew room", "out": "To the platform" },
+  "lights": true,
+  "platform": [
+    { "kind": "door-holder", "x": 512, "y": 118 },
+    { "kind": "crawler", "x": 204, "y": 126 },
+    { "kind": "crawler", "x": 526, "y": 160 },
+    { "kind": "small-fry", "x": 190, "y": 150 },
+    { "kind": "small-fry", "x": 178, "y": 138 },
+    { "kind": "small-fry", "x": 172, "y": 162 }
+  ],
+  "pays": { "powers": 1, "finds": 2, "skips": 0 },
+  "in": "crew-room",
+  "rooms": { "crew-room": {} }
+}

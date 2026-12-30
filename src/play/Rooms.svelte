@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Game } from './game.svelte.ts';
-	import { HOURS, NONE } from './look.ts';
+	import { HOURS, NONE, powersIn } from './look.ts';
 	import { say } from './trial.ts';
 	// For looking at rooms: which one, and how. The page's address follows along, so it can be sent to somebody.
 	let { game }: { game: Game } = $props();
@@ -18,7 +18,8 @@
 		{@render pick('Sky', look.hour, [{ id: '', name: 'As it is now' }, ...HOURS.map((id) => ({ id, name: say(id) }))], (hour) => game.lookAt({ hour: hour as typeof look.hour }))}
 		{@render pick('Weapon', look.weapon || game.save.weapon, Object.entries(game.content.weapons).map(([id, { name }]) => ({ id, name })), (weapon) => game.lookAt({ weapon }))}
 		{@render pick('Growth', look.growth, [{ id: '', name: 'As in the game' }, { id: NONE, name: 'None' }, ...game.kinds], (growth) => game.lookAt({ growth }))}
-		<div class="row"><button class="go" onclick={() => game.resume()}>Look</button></div>
+		{@render pick('Power', look.power ?? '', [{ id: '', name: 'None' }, ...powersIn(game.content)], (power) => game.lookAt({ power }))}
+		<div class="row">{#if look.power}<p>{game.power(look.power, 1).text}</p>{/if}<button class="go" onclick={() => game.resume()}>Look</button></div>
 	</section>
 </div>
 
@@ -28,6 +29,7 @@
 	label{display:flex;align-items:center;gap:.5em}
 	label span{width:4.5em}
 	select{flex:1;font:inherit;font-size:max(1em,16px);min-height:44px;padding:0 .5em;background:var(--ink);color:inherit;border:0;border-radius:0}
-	.row{display:flex;justify-content:flex-end;grid-column:-2}
+	.row{display:flex;align-items:center;justify-content:flex-end;gap:1em;grid-column:1/-1}
+	p{flex:1;margin:0}
 	@media (max-height:280px){.over{padding-top:calc(var(--top) + 6px);padding-bottom:calc(var(--bottom) + 6px)}section{padding:.35em .6em;gap:4px .8em}}
 </style>

@@ -5,13 +5,13 @@ import type { AlertKind } from '../trains/alerts.ts';
 import type { ShiftKind } from '../trains/shift.ts';
 import type { Load } from '../trains/types.ts';
 import where from '../../content/home.json' with { type: 'json' };
-import rides from '../../content/tries.json' with { type: 'json' };
+import waiting from '../../content/tries.json' with { type: 'json' };
 import { checkHome, checkLine, checkShared } from './check.ts';
 import { checkBeyond } from './beyond.ts';
 import { balanceOf, checkCars, checkFight, checkKeeps, checkPlaces, fightContent } from './fight.ts';
 import { checkMap, type DrawnLine, drawn, ground, type Note, notes, system } from './map.ts';
 import { checkSwitchboard, type Switchboards, switchboards } from './switchboard.ts';
-import type { Home, Line, LineFolder, StationFacts, Timetable, Try } from './types.ts';
+import type { Home, Line, LineFolder, StationFacts, Timetable, Try, Visit } from './types.ts';
 
 // Every folder in content/lines is a line. Adding one adds it to the game: nothing here names any of them.
 const files = import.meta.glob('/content/lines/*/*.json', { eager: true, import: 'default' });
@@ -35,9 +35,10 @@ function readLines(): Map<string, LineFolder> {
 export const lines = readLines();
 export const home: Home = where;
 /** Everything a game is made of, apart from the drawings. */
-export interface World { home: Home; lines: Map<string, LineFolder>; content: FightContent; /** The lines on the map at home, and what's pinned to it. */ drawn: Record<string, DrawnLine>; notes: Record<string, Note>; /** What grows on a switchboard, and what there is to pick for one. */ switchboards: Switchboards; /** Rides to try on the ?test page. */ tries?: Try[] }
+export interface World { home: Home; lines: Map<string, LineFolder>; content: FightContent; /** The lines on the map at home, and what's pinned to it. */ drawn: Record<string, DrawnLine>; notes: Record<string, Note>; /** What grows on a switchboard, and what there is to pick for one. */ switchboards: Switchboards; /** Rides to try on the ?test page, and places to. */ tries?: Try[]; visits?: Visit[] }
+const toTry = waiting as (Try | Visit)[];
 /** What's in content/, which is what people play. */
-export const published: World = { home, lines, content: fightContent, drawn, notes, switchboards, tries: rides as Try[] };
+export const published: World = { home, lines, content: fightContent, drawn, notes, switchboards, tries: toTry.filter((t): t is Try => 'line' in t), visits: toTry.filter((t): t is Visit => 'at' in t) };
 /** The lines she can ever ride: the one home's on, and any that home has a room for. Trips only start from home, so a line with nothing but a folder has to wait. */
 export const ridden = ({ home, lines, content }: Pick<World, 'home' | 'lines' | 'content'>): Map<string, LineFolder> => { const rooms = homeRooms(content).map((id) => content.rooms[id]!.line); return new Map([...lines].filter(([id]) => id === home.line || rooms.includes(id))); };
 export const rideable = ridden(published);
@@ -56,7 +57,7 @@ const KINDS: Record<ShiftKind, true> = { rush: true, day: true, late: true, owl:
 export const REAL = { kinds: Object.keys(KINDS), loads: Object.keys(LOADS), alerts: Object.keys(ALERTS) };
 
 /** Everything wrong with the content, as sentences. Empty when it is all sound. */
-export function contentProblems({ home, lines, content, drawn, notes, switchboards, tries = [] }: World = published): string[] {
+export function contentProblems({ home, lines, content, drawn, notes, switchboards, tries = [], visits = [] }: World = published): string[] {
 	const stations = [...lines.values()].flatMap((folder) => folder.line.stations.map((s) => s.id));
 	return [
 		...checkHome(home, lines),
@@ -67,6 +68,7 @@ export function contentProblems({ home, lines, content, drawn, notes, switchboar
 		...checkCars(content, [...lines.keys()]),
 		...checkBeyond(content, stations),
 		...tries.filter(({ line, from, way }) => { const all = lines.get(line)?.line.stations.map((s) => s.id) ?? []; return !all[all.indexOf(from) + (way ? 1 : -1)] || !all.includes(from); }).map(({ name }) => `tries: "${name}" doesn't go anywhere.`),
+		...visits.filter(({ at, as }) => !stations.includes(at) || (as === 'tool' && !(content.beyond[at]?.lights && content.rooms[content.beyond[at].in]!.uses?.some((u) => u.does === 'tool')))).map(({ name }) => `tries: "${name}" isn't somewhere to go.`),
 		...checkMap(drawn, ridden({ home, lines, content }), notes, ground, lines),
 		...checkSwitchboard(switchboards, content.enemies, [...lines.values()].map(({ line, switchboard }) => ({ name: line.name, order: switchboard })))
 	];

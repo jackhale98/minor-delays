@@ -44,9 +44,9 @@ describe('a station whose nests are in a room of their own', () => {
 		getOffAt(s, station);
 		expect(s.run.at.station).toBe(station);
 		expect(f(s)).toMatchObject({ kind: 'station', nests: 0, does: [] });
-		// Enough to be a fight, none of it asleep, on the floor, and none of it on top of her.
+		// Enough to be a fight, none of it asleep, on the floor, and none of it on top of her. Something that's carrying a door is in no hurry.
 		expect(f(s).growth.length).toBeGreaterThan(2);
-		for (const e of f(s).growth) { expect(e).toMatchObject({ asleep: false, nest: false }); expect([apart(e, f(s).player) > 160, e.y >= f(s).top, e.y <= f(s).bottom, e.x > 0, e.x < f(s).width]).toEqual(Array(5).fill(true)); }
+		for (const e of f(s).growth) { expect(e).toMatchObject({ asleep: false, nest: false }); expect([apart(e, f(s).player) > (fightContent.enemies[e.kind]!.holds ? 130 : 160), e.y >= f(s).top, e.y <= f(s).bottom, e.x > 0, e.x < f(s).width]).toEqual(Array(5).fill(true)); }
 		expect(f(s).dark).toBeGreaterThan(0.3);
 		expect(Object.values(s.run.powers).reduce((a, b) => a + b, 0)).toBe(Math.abs(stations.indexOf(station) - stations.indexOf(HOME)));
 		expect(f(s).things.map((t) => t.kind)).toContain(fightContent.beyond[station]!.door);
@@ -103,7 +103,7 @@ describe('a station whose nests are in a room of their own', () => {
 		}
 	});
 	test.each(own)('%s: she can go in from anywhere she\'s up against the doorway, behind it too', (station) => {
-		const s = start(RIVET, { home: HOME, lit: [HOME] }, fightContent), { door } = fightContent.beyond[station]!, { frames, notes } = art.things[door]!, rows = frames.whole!.rows, wide = rows[0]!.length / 2;
+		const s = start(RIVET, { home: HOME, lit: [HOME] }, fightContent), { door } = fightContent.beyond[station]!, { frames, notes } = art.things[door]!, rows = frames.whole!.rows, wide = Number(notes.door?.[0] ?? rows[0]!.length / 2);
 		getOffAt(s, station);
 		clear(s);
 		const { x, y } = f(s).things.find((t) => t.kind === door)!, high = rows.length - Number(notes.foot![0]);

@@ -1,0 +1,49 @@
+# The cupboard with the coffee machine on it, which nobody switched off.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 2
+hides 19
+
+[whole]
+...kkkkkkkkkkkkkkkkk..................
+...kgggggggggggggggk..................
+...kGGGGGGGGGGGGGGGk..................
+...kGGGGGGGGGGGGGaGk..................
+...kGGGGGGGGGGGGGGGk..................
+...kGGGGGGGGGGGGGGGk..................
+...kkGGGkkkkkkkkkkkk..................
+...kkGGGkggkkgGkkkkk..................
+...kkGGGkgbbbbGkkkkk..................
+...kkGGGkbbbbbbkkkkk..................
+...kkGGGkbbbbbbkkkkk..................
+...kkGGGkbbbbbbkkkkk...kkkkk..........
+...kkGGGkkkkkkkkkkkk...kooOkk..kkkkk..
+...kkGGGkaaaaaakkkkk...kooOk.k.kNNnk..
+...kkGGGkkkkkkkkkkkk...kooOkk..kNNnk..
+...kGGGGGGGGGGGGGGGk...kOOOk...kNnnk..
+...kGGGGGGGGGGGGGGGk....kkk.....kkk...
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kcccccccccccccccccccccccccccccccccccck
+kcccccccccccccccccccccccccccccccccccck
+kcccccccccccccccccccccccccccccccccccck
+kBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBk
+kCCCCCCCCCCCCCCCCCkkCCCCCCCCCCCCCCCCCk
+kCCBBBBBBBBBBBBBBCkkCBBBBBBBBBBBBBBCCk
+kCCBCCCCCCCCCCCCBCkkCBCCCCCCCCCCCCBCCk
+kCCBCCCCCCCCCCCCBCkkCBCCCCCCCCCCCCBCCk
+kCCBCCCCCCCCCCCCBCkkCBCCCCCCCCCCCCBCCk
+kCCBCCCCCCCCCCCCBCkkCBCCCCCCCCCCCCBCCk
+kCCBCCCCCCCCCCCCBCkkCBCCCCCCCCCCCCBCCk
+kCCBCCCCCCCCCCCCBCkkCBCCCCCCCCCCCCBCCk
+kCCBCCCCCCCCCCkCBCkkCBCkCCCCCCCCCCBCCk
+kCCBCCCCCCCCCCkCBCkkCBCkCCCCCCCCCCBCCk
+kCCBCCCCCCCCCCkCBCkkCBCkCCCCCCCCCCBCCk
+kCCBCCCCCCCCCCCCBCkkCBCCCCCCCCCCCCBCCk
+kCCBCCCCCCCCCCCCBCkkCBCCCCCCCCCCCCBCCk
+kCCBCCCCCCCCCCCCBCkkCBCCCCCCCCCCCCBCCk
+kCCBCCCCCCCCCCCCBCkkCBCCCCCCCCCCCCBCCk
+kCCBBBBBBBBBBBBBBCkkCBBBBBBBBBBBBBBCCk
+kCCCCCCCCCCCCCCCCCkkCCCCCCCCCCCCCCCCCk
+kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk

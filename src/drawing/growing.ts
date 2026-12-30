@@ -26,7 +26,7 @@ const NEAR = { ready: 32, poised: 19, more: 5, first: 3 };
  */
 const CLIMB = { by: 0.4, pace: 240, deep: 0.15 };
 
-const LOOPS = new Set(['move', 'ready', 'rush']);
+const LOOPS = new Set(['move', 'ready', 'rush', 'locked']);
 const count = (sheet: Sheet, name: string) => { let n = 0; while (sheet.frames[name + (n + 1)]) n++; return n; };
 /** The last moment of a death lasts as long as the art says. */
 export const gone = (notes: Notes) => LASTS.dying * 2 + note(notes, 'rests', LASTS.rests);
@@ -98,15 +98,16 @@ export class Growing {
 			m.since += dt;
 			m.left = this.left(e);
 			this.#climb(e, m, fight, dt);
-			const doing = this.#doing(e, m, apart(e, p), open.has(e.id));
+			const doing = this.#doing(e, m, apart(e, p), open.has(e.id), fight.key?.on === 'cabinet' && fight.key.id === e.id);
 			if (doing !== m.doing) Object.assign(m, { doing, since: 0 });
 		}
 		for (const id of this.#seen.keys()) if (!here.has(id)) this.#seen.delete(id);
 		for (const d of this.dying) d.age += dt;
 	}
 	/** When several things are going on, a warning always wins. */
-	#doing(e: Growth, m: Seen, far: number, open: boolean): string {
+	#doing(e: Growth, m: Seen, far: number, open: boolean, locked: boolean): string {
 		const { behavior: b } = this.content.enemies[e.kind]!;
+		if (locked) return 'locked';
 		if (e.asleep) return 'asleep';
 		if (b.do === 'lunge' && e.stage === 2 && e.timer > 0) return Math.abs(e.ay) > Math.abs(e.ax) ? e.ay < 0 ? 'rush-up' : 'rush-down' : 'rush';
 		if (e.stage === 1 || (b.do === 'breed' && e.second < LASTS.loaded) || open) return 'poised';
@@ -128,7 +129,7 @@ export class Growing {
 		// A flinch isn't worth looking unhurt for. A warning is.
 		const flinch = doing === 'hurt' && worn.length > 1 && !count(sheet, 'worn-hurt') && !sheet.frames['worn-hurt'] && count(sheet, 'worn-move');
 		for (const name of new Set(flinch ? ['move'] : [doing, 'move'])) for (const w of worn) {
-			const n = count(sheet, w + name), at = name === 'move' ? (e.asleep ? 0 : Math.floor(e.phase * note(sheet.notes, 'rate', 4))) : Math.floor((m?.since ?? 0) / LASTS.frame);
+			const n = count(sheet, w + name), at = name === 'move' || name === 'locked' ? (e.asleep ? 0 : Math.floor(e.phase * note(sheet.notes, 'rate', 4))) : Math.floor((m?.since ?? 0) / LASTS.frame);
 			if (sheet.frames[w + name]) return w + name;
 			if (n) return w + name + (1 + (LOOPS.has(name) ? at % n : Math.min(at, n - 1)));
 		}

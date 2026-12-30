@@ -227,6 +227,45 @@ describe('beyond a station', () => {
 		}
 		expect(kept.get(REAL)).toBe(before);
 	});
+	test('and its places start dark, or lit with the tool still to pick up, and never touch her own save', async () => {
+		trying();
+		const game = await open(NOON), before = kept.get(REAL);
+		expect(game.visits.length).toBeGreaterThan(0);
+		for (const place of game.visits) {
+			game.drop(place);
+			const run = peek(game), fight = run.fight!, [tool] = Object.entries(fightContent.tools).find(([, { from }]) => from === place.at)!;
+			expect(run).toMatchObject({ at: { station: place.at }, health: run.full });
+			expect(run.tools).not.toContain(tool);
+			expect([fight.lights, fight.kind]).toEqual(place.as === 'tool' ? ['on', 'beyond'] : [null, 'station']);
+			if (place.as === 'tool') expect(fight.things.map((t) => t.kind)).toContain(fightContent.tools[tool]!.thing);
+			else expect(fight.growth.length).toBeGreaterThan(0);
+		}
+		expect(kept.get(REAL)).toBe(before);
+	});
+	test('taking the key, locking a door and taking the bar off are all one button, and it says which', async () => {
+		trying();
+		const game = await open(NOON);
+		game.drop(game.visits.find((v) => v.as === 'tool')!);
+		const run = peek(game), at = (does: string) => { const { x, y } = fightContent.rooms[run.fight!.room]!.uses!.find((u) => u.does === does)!; Object.assign(run.fight!.player, { x, y: y + 14 }); }, says = async () => /class="pad use[^"]*"[^>]*>.*?<span[^>]*>(.*?)<\/span>/s.exec(await page('Hud', game))?.[1];
+		at('tool');
+		await wait(0.2);
+		game.use();
+		expect([game.screen, fightContent.tools[run.tools.at(-1)!]!.gives.locks]).toEqual(['got', 1]);
+		game.resume();
+		await wait(2.5);
+		expect(run.fight!.rush).toBeDefined();
+		expect(await page('Hud', game)).toContain('At the doors');
+		// She's lost her nerve and come back for it.
+		delete run.fight!.rush;
+		delete run.fight!.key;
+		Object.assign(run.fight!, { growth: [], coming: [] });
+		at('unbar');
+		await wait(0.2);
+		expect(await says()).toBe('Take the bar off');
+		game.use();
+		await wait(2);
+		expect(run.fight!.rush).toBeDefined();
+	});
 	test('doors she can\'t see are marked at that side, and not once she can', async () => {
 		trying();
 		const game = await open(NOON), mark = async () => /class="(doors[^"]*?)( s-\S+| svelte-\S+)?"/.exec(await page('Hud', game))?.[1] ?? null;
@@ -4659,7 +4698,8 @@ describe('a room for another line', () => {
 	};
 	/** Everything there is to have on home's own line. */
 	const all = () => ({ version: 2, lit: stations.map((s) => s.id), read: stations.map((s) => s.id), built: UP, has: Object.keys(fightContent.keeps), owns: [...Object.keys(fightContent.upgrades), ...Object.keys(fightContent.weapons)], tools: Object.keys(fightContent.tools).filter((id) => fightContent.tools[id]!.from), purse: { cents: 9e4, tickets: { 2: 30 } }, skips: 3 });
-	test.each([['with the home line lit and everything found', all()], ['on the first day', { version: 2, lit: [HOME] }]])('while nothing in the game opens the way, %s there isn\'t one, and nothing says there might be', async (_, save) => {
+	const [GATE] = passagesOf(fightContent, homeRooms(fightContent).find((r) => fightContent.rooms[r]!.line === LINE)!), KEYS = fightContent.rooms[GATE!]!.needs!;
+	test.each([['with the home line lit and everything found but that', { ...all(), tools: all().tools.filter((id) => !KEYS.includes(id)) }], ['on the first day', { version: 2, lit: [HOME] }]])('without the key to it there\'s no way through, %s, and nothing says there might be', async (_, save) => {
 		// The MBTA has buses and alerts on the other line, for whoever asks.
 		const asks = [orangeShuttles.data, orangeShuttles.data], urls: string[] = [];
 		feed = (url) => { urls.push(url); if (!url.includes('/alerts')) throw new Error('No trains'); return { data: asks.flat() }; };
@@ -4689,6 +4729,27 @@ describe('a room for another line', () => {
 		expect(text).toBe(await said(far));
 		expect(text).not.toContain(lines.get(other)!.line.name);
 		expect(urls.filter((u) => /predictions|alerts/.test(u)).map((u) => new URL(u).searchParams.get('filter[route]')).filter((r) => r !== LINE)).toEqual([]);
+	});
+	test('with it, she\'s told once, the gate opens, and she walks through to the first fight there', async () => {
+		const told = 'Your key opens the gate.', save = { version: 2, lit: [HOME], read: [HOME], seen: ['move', 'keys', 'stop', 'doors', 'brake', 'tunnel'], built: UP, tools: KEYS };
+		kept.set('minor-delays.save', JSON.stringify(save));
+		const game = await open(NOON), { leads } = fightContent.rooms[GATE!]!, gate = Object.values(leads!).find((l) => l.room === game.run!.fight!.room)!;
+		await wait(1.5);
+		expect([game.hint, game.near, game.run!.opened]).toEqual([told, '', []]);
+		// The hint's out of the way once she's beside it, and back if she walks off.
+		const { player } = game.run!.fight!;
+		Object.assign(player, { x: gate.x + 6, y: gate.y + 9 }); await wait(0.3);
+		expect([game.hint, game.near]).toEqual(['', 'Open']);
+		Object.assign(player, { x: gate.x + 200, y: gate.y + 40 }); await wait(1.5);
+		expect(game.hint).toBe(told);
+		Object.assign(player, { x: gate.x + 6, y: gate.y + 9 }); await wait(0.3);
+		game.use(); await wait(1.5);
+		expect([game.near, game.hint, hers().opened, hers().seen.includes('gate'), hers().tools]).toEqual(['', '', [GATE], true, KEYS]);
+		await across(game);
+		expect([game.run!.fight!.kind, game.run!.fight!.boss?.kind]).toEqual(['station', fightContent.rooms[game.run!.fight!.room]!.boss]);
+		// It's hers for good, so she isn't told again.
+		const again = await open(NOON); await wait(1.5);
+		expect([again.hint, again.run!.opened]).toEqual(['', [GATE]]);
 	});
 	test('a tool in a file of its own and a line in the passage\'s are all it takes to open one', async () => {
 		const [id] = passagesOf(fightContent, homeRooms(fightContent).find((r) => fightContent.rooms[r]!.line === LINE)!), at = Object.keys(fightContent.tools).find((t) => fightContent.tools[t]!.from)!;
