@@ -49,7 +49,7 @@
     { "does": "machine", "x": 185, "y": 120, "reach": 26, "up": "machine" },
     { "does": "lights", "x": 358, "y": 115, "reach": 20 },
     { "does": "books", "x": 436, "y": 115, "reach": 24, "up": "shelf" },
-    { "does": "bus", "x": 438, "y": 155, "reach": 15, "way": { "thing": "street-stairs", "x": 534, "y": 168 } }
+    { "does": "bus", "x": 446, "y": 156, "reach": 18, "way": { "thing": "street-stairs", "x": 534, "y": 168 } }
   ],
   "builds": [
     { "id": "workbench", "name": "Workbench", "needs": [{ "cents": 1 }, { "tools": 1 }], "wants": "Needs a fare card.", "x": 395, "y": 118, "reach": 24, "chalk": { "thing": "chalk-bench", "x": 395, "y": 111, "floor": [369, 91, 421, 122] } },

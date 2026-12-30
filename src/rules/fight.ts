@@ -1,4 +1,4 @@
-import { doorway as wayOut, explore, hold } from './beyond.ts';
+import { doorway as wayOut, explore, gaps, hold } from './beyond.ts';
 import { rid } from './boss.ts';
 import { hammer, settleDown, stands, upNow } from './builds.ts';
 import { bring, live, spits, swell, wave } from './growth.ts';
@@ -13,7 +13,7 @@ import { random } from './random.ts';
 import type { Fight, Input, Outcome, Player, Run, Sim, Trouble } from './state.ts';
 import { clearOf, flash, inWater, keepOut, place, shockAt, surroundings, WALL } from './surroundings.ts';
 import { fixing } from './finds.ts';
-import { inDoorway, steady, walkThrough } from './home.ts';
+import { archways, inDoorway, steady, walkThrough } from './home.ts';
 import { trackOf } from './track.ts';
 import { again, bait, moving, release, shots, special, standing, throwBait } from './weapons.ts';
 import type { FightContent, RoomKind } from './content.ts';
@@ -133,8 +133,22 @@ function heals(s: Sim, h: Fight['hearts'][number]): void {
 	say(s, { type: 'heal', x: h.x, y: h.y });
 }
 
-/** How far up or down she has to be heading to go through a train's doors, against how far along. Less than this and she's only following the edge. */
+/** How far up or down she has to be heading to go through a train's doors or a doorway, against how far along. Less than this and she's only following the edge. */
 const BOARDS = 0.5;
+/** Beside an opening in the wall: how far from its middle she still means it, how near the middle that takes her, how straight at the wall she has to push, up or down against along, and for how long, in seconds, so backing up against it in a fight isn't enough. */
+const BESIDE = { reach: 26, in: 6, steep: 1.5, after: 0.15 };
+/** Which way along the wall there's an opening she's pushing right beside, or 0. If she's only walking past, there's none. */
+function aside(s: Sim): number {
+	const { fight } = s, p = fight.player;
+	for (const { x, y, up } of [...archways(s), ...gaps(s)]) {
+		const off = x - p.x, far = Math.abs(off), way = Math.sign(off);
+		if (far <= BESIDE.in || far >= BESIDE.reach || (up ? p.dy >= 0 || p.y > y + 1 : p.dy <= 0 || p.y < y - 1)) continue;
+		// Between it and the end of the room there's nothing to be walking past to.
+		const corner = (way > 0 ? x - WALL : fight.width - WALL - x) < BESIDE.reach && p.dx * way < 0;
+		if (Math.abs(p.dy) >= Math.abs(p.dx) * (corner ? BOARDS : BESIDE.steep)) return way;
+	}
+	return 0;
+}
 function you(s: Sim, input: Input, push: number, dt: number): void {
 	const { run, fight } = s, p = fight.player, wants = push > 0.22, armed = !safe(fight);
 	for (const k of ['safe', 'dashWait', 'specialWait', 'baitWait', 'thrown'] as const) if (p[k] > 0) p[k] -= dt;
@@ -144,7 +158,7 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 		Object.assign(p, { dashing: 0.17, dashWait: Math.max(0, p.dashWait) + 1, charge: armed ? Math.min(1, p.charge + 0.3 + gift(s, 'dashCharge')) : 0, passed: [] });
 		say(s, { type: 'dash', x: p.x, y: p.y });
 	}
-	const heading = Math.abs(p.dy) >= Math.abs(p.dx) * BOARDS, door = atPlatform(fight) && heading ? atDoor(s, input) : null, way = inDoorway(s) ? 'back' : wayOut(s);
+	const heading = Math.abs(p.dy) >= Math.abs(p.dx) * BOARDS, door = atPlatform(fight) && heading ? atDoor(s, input) : null, way = !heading ? null : inDoorway(s) ? 'back' : wayOut(s);
 	// How far up and down she can go: through an open door on her own feet, but a hit never knocks her onto a train. Nor does walking past one.
 	const go = (vx: number, vy: number, top = fight.top + (door?.top || way === 'back' ? -10 : 4), bottom = fight.bottom + (door?.bottom || way === 'front' ? 8 : -1)) => {
 		// Held at the wall first, or she'd be pushed out of whatever stands beside it and back again.
@@ -166,9 +180,11 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 		const shock = gift(s, 'dashShock');
 		if (shock) for (const e of [...fight.growth]) if (!p.passed.includes(e.id) && apart(e, p) < 18 + s.content.enemies[e.kind]!.size) { p.passed.push(e.id); arc(s, p, e); hit(s, e, shock, { touch: 'shock' }); }
 	} else if (p.thrown <= 0 && wants && !fight.over) {
-		const speed = (inWater(s, p) ? SPEED.wade : SPEED.walk) * push;
+		const speed = (inWater(s, p) ? SPEED.wade : SPEED.walk) * push, beside = aside(s);
+		if (beside) fight.leaning = (fight.leaning ?? 0) + dt; else delete fight.leaning;
+		const along = fight.leaning! > BESIDE.after ? beside : 0;
 		walking = true;
-		go(p.dx * speed, p.dy * speed * SPEED.deep);
+		go((along ? along * Math.abs(p.dy) : p.dx) * speed, p.dy * speed * SPEED.deep);
 		if (Math.abs(p.dx) > 0.2) p.face = p.dx > 0 ? 1 : -1;
 	}
 	p.vx *= Math.exp(-7 * dt);

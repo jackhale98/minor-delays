@@ -17,5 +17,5 @@
     { "thing": "column-orange", "x": 300, "y": 82 }
   ],
   "roams": [{ "has": ["cat"], "thing": "cat-rug", "x": 106, "y": 148 }],
-  "uses": [{ "does": "bus", "x": 438, "y": 155, "reach": 15, "way": { "thing": "street-stairs", "x": 534, "y": 168 } }]
+  "uses": [{ "does": "bus", "x": 446, "y": 156, "reach": 18, "way": { "thing": "street-stairs", "x": 534, "y": 168 } }]
 }

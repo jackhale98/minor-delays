@@ -64,6 +64,51 @@ for (const passage of passagesOf(fightContent, FIRST)) {
 			out(s, near);
 			expect([f(s).room, s.run.at.line, s.run.end, s.run.stops]).toEqual([FIRST, home.line, null, 0]);
 		});
+		// The gate at home, the arch in the room on the far side, and the one in the passage's own back wall.
+		const beside = ([[FIRST, home.line, here], [there.room, line, there], [passage, home.line, null]] as const).filter(([id]) => id !== passage || far === 'back').map(([id, on, arch]) => {
+			const stands = (off: number) => { const s = at(on, { opened, won }), p = () => f(s).player; if (!arch) { into(s, here); run(s, 0.1); } const { x, y } = arch ?? { x: s.content.rooms[passage]!.back!, y: f(s).top }; Object.assign(p(), { x: Math.min(f(s).width - 14, Math.max(14, x + off)), y: y + 14 }); return s; };
+			return [id, stands] as const;
+		});
+		test.each(beside)('in %s, pushing at the wall right beside the arch takes her through it, all the way into the corner', (id, stands) => {
+			for (const off of [-60, -20, -14, 0, 14, 20, 60]) {
+				const s = stands(off), { x } = f(s).player, wide = f(s).width, middle = x - off, near = Math.abs(off) < 26 || x === 14 || x === wide - 14;
+				run(s, 0.7, { x: 0, y: -1 });
+				expect(f(s).room !== id, `${off}`).toBe(near);
+				// In the corner it's the same with the stick still leaning at the end wall.
+				if (x !== 14 && x !== wide - 14) continue;
+				const again = stands(off);
+				run(again, 0.7, { x: x === 14 ? -0.7 : 0.7, y: -0.7 });
+				expect(f(again).room !== id, `${off} from ${middle}`).toBe(true);
+			}
+		});
+		test.each(beside)('in %s, walking past the arch never takes her in', (id, stands) => {
+			for (const way of [-1, 1]) {
+				// Close along the wall, and off at a slant from beside it, unless that's into the corner.
+				for (const [off, y] of [[-way * 90, -0.35], [way * 16, -0.7]] as const) {
+					const s = stands(off), { x } = f(s).player;
+					if (Math.min(x, f(s).width - x) < 26 && off * way > 0) continue;
+					run(s, 1, { x: way * Math.sqrt(1 - y * y), y });
+					expect(f(s).room, `${way} ${off}`).toBe(id);
+				}
+			}
+		});
+		test('a stick held at a slant doesn\'t take her back out either, and she can keep it held all the way', () => {
+			const s = at(home.line, { opened, won });
+			into(s, here);
+			const left = near === 'left', p = f(s).player;
+			// In at a slant, toward the end she comes out at.
+			const again = at(home.line, { opened, won });
+			Object.assign(f(again).player, { x: here.x, y: here.y + 14 });
+			run(again, 3, { x: left ? -0.7 : 0.7, y: -0.7 });
+			expect([f(again).room, p.x > 0]).toEqual([passage, true]);
+			// The other way it takes her the whole length, and out at the far end.
+			if (far === 'back') { run(again, 0.1); run(again, 12, { x: left ? 0.7 : -0.7, y: -0.7 }); expect(f(again).room).toBe(there.room); }
+			const held = at(home.line, { opened, won });
+			Object.assign(f(held).player, { x: here.x, y: here.y + 14 });
+			run(held, 0.6, { x: 0, y: -1 });
+			run(held, 12, { x: left ? 0.7 : -0.7, y: -0.7 });
+			expect(f(held).room).toBe(there.room);
+		});
 		test('it\'s dark in there until she takes it back, with no trains and no way to be stuck', () => {
 			const s = across();
 			expect(f(s)).toMatchObject({ room: before, kind: 'station', over: null });

@@ -6,7 +6,7 @@ import { bring, nest, nestsIn, spawn, mix, wave } from './growth.ts';
 import { apart, clamp, say, STAYS, wake } from './hits.ts';
 import { enough, OTHER } from './layout.ts';
 import { between, pick, random } from './random.ts';
-import type { Fight, Input, Player, Run, Sim } from './state.ts';
+import type { Fight, Input, Opening, Player, Run, Sim } from './state.ts';
 import { keepOut, place, RISES, WALL } from './surroundings.ts';
 import { trackOf } from './track.ts';
 
@@ -163,6 +163,8 @@ export function doorway(s: Sim): 'back' | 'front' | null {
 	const found = doors(s).find(([way, d]) => (way === 'back' || way === 'front') && Math.abs(spot(s, way).x - s.fight.player.x) < DOOR.half && !!d.to && passable(s, d));
 	return found ? found[0] as 'back' | 'front' : null;
 }
+/** Each doorway in the back and front walls she could walk through as things are, and how far the wall lets her go beside it. */
+export const gaps = (s: Sim): Opening[] => (s.fight.kind !== 'beyond' ? [] : doors(s).filter(([way, d]) => (way === 'back' || way === 'front') && !!d.to && passable(s, d)).map(([way]) => ({ x: spot(s, way).x, y: way === 'back' ? s.fight.top + 4 : s.fight.bottom - 1, up: way === 'back' })));
 /** Keeps her out of what she can't cross. She stands at the edge of it. */
 export function hold(s: Sim, p: { x: number; y: number }): void {
 	keepOff(s, p);

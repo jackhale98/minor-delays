@@ -210,6 +210,8 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	came?: { x: number; y: number };
 	/** The way she was heading when she came in through one. Until she lets go, it doesn't take her anywhere. */
 	held?: Way;
+	/** How long she's been pushing at the wall right beside a way through it, in seconds. */
+	leaning?: number;
 	/** How long she's been pushing at a way out that's grown over, in seconds. */
 	pushed?: number;
 	/** Seconds until the place turns, once she's picked up what was in it. */
@@ -342,6 +344,8 @@ export interface Input {
 	closed?: boolean;
 }
 
+/** A way through the back or front wall: its middle, how far the wall lets her go beside it, and whether it's the back one. */
+export interface Opening { x: number; y: number; up: boolean }
 /** Everything a rule needs: the content, the shift, and the fight going on. */
 export interface Sim { content: FightContent; run: Run; fight: Fight }
 export interface Hit {

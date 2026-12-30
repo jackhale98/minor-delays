@@ -4,7 +4,7 @@ import type { FightContent, Way } from './content.ts';
 import { enter } from './fight.ts';
 import { nest } from './growth.ts';
 import { clamp } from './hits.ts';
-import type { Input, Player, Run, Sim } from './state.ts';
+import type { Input, Opening, Player, Run, Sim } from './state.ts';
 import { WALL } from './surroundings.ts';
 import { stand } from './track.ts';
 
@@ -14,8 +14,8 @@ import { stand } from './track.ts';
 
 /** How near the middle of an arch counts as in it, and how near its foot she has to be, in game pixels. */
 const ARCH = { half: 13, near: 7 };
-/** How far out of an arch she is when she's come through it. */
-const OUT = 12;
+/** How far out of an arch she is when she's come through it, and how far along from one she's walked off. */
+const OUT = 12, OFF = 48;
 
 type Content = Pick<FightContent, 'rooms'>;
 type At = Pick<Sim, 'content' | 'run'>;
@@ -68,6 +68,9 @@ function arches({ content, run, fight }: Sim): Arch[] {
 /** Whether she's in the doorway in a passage's back wall, which lets her go a little past the edge of the floor. */
 export const inDoorway = (s: Sim): boolean => s.fight.kind === 'passage' && arches(s).some((a) => a.way === 'back' && Math.abs(a.x - s.fight.player.x) < ARCH.half);
 
+/** Each arch in the back wall she could walk through from here, and how far up the wall lets her go beside it. */
+export const archways = (s: Sim): Opening[] => arches(s).filter((a) => a.way === 'back').map(({ x, y }) => ({ x, y: s.fight.kind === 'passage' ? y + 4 : y + ARCH.near, up: true }));
+
 /** She walks through an arch if she's heading that way herself, as with a train's doors. */
 export function walkThrough(s: Sim, input: Input, dt: number): void {
 	const { fight } = s, all = arches(s);
@@ -76,12 +79,13 @@ export function walkThrough(s: Sim, input: Input, dt: number): void {
 	const found = all.find((a) => (a.way === 'left' ? x < 0 && p.x < WALL + 6 : a.way === 'right' ? x > 0 && p.x > fight.width - WALL - 6 : up && Math.abs(p.x - a.x) < ARCH.half && p.y < a.y + (fight.kind === 'passage' ? 1 : ARCH.near)));
 	if (leaves(fight, !!found, dt)) Object.assign(fight, { arch: { to: found!.to, by: found!.by }, held: found!.way, over: 'crossed', ending: 0 });
 }
-/** An arch can lead straight to another in the same wall, so a stick that's still held would only take her back. It does nothing until she's let go. */
-export function steady({ fight }: Pick<Sim, 'fight'>, input: Input): Input {
-	const { held } = fight, along = held === 'back' ? -input.y : held === 'left' ? -input.x : input.x;
+/** An arch can lead straight to another in the same wall, or out beside one in the wall she's walking along, so a stick that's still held would only take her back. Those ways do nothing until she's let go, or walked off. */
+export function steady(s: Sim, input: Input): Input {
+	const { fight } = s, { held } = fight, { x, y } = input;
 	if (!held) return input;
-	if (along < 0.2) { delete fight.held; return input; }
-	return held === 'back' ? { ...input, y: 0 } : { ...input, x: 0 };
+	const by = arches(s).filter((a) => Math.abs(a.x - fight.player.x) < OFF).map((a) => a.way), shut = (way: Way) => held === way || by.includes(way);
+	if (!by.length || (held === 'back' ? -y : held === 'left' ? -x : x) < 0.2) { delete fight.held; return input; }
+	return { ...input, x: shut(x < 0 ? 'left' : 'right') ? 0 : x, y: y < 0 && shut('back') ? 0 : y };
 }
 
 /** Out of one room at home and into the next. One that isn't hers yet is as the growth left it, every time she comes in. */
