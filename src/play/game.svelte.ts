@@ -1638,7 +1638,7 @@ export class Game extends Made {
 	/** A power as she'd have it with so many of them. A {special} in the text is what her weapon's own button says. */
 	power(id: string, many: number): { id: string; name: string; text: string; voice: { name: string; color: string } } {
 		const { name, text, again = [], voice } = this.content.powers[id]!;
-		return { id, name: many > 1 ? `${name} ${'I'.repeat(many)}` : name, text: ([text, ...again][many - 1] ?? text).replace('{special}', this.content.weapons[this.save.weapon]!.special.name), voice: this.content.voices[voice]! };
+		return { id, name: many > 1 ? `${name} ${'I'.repeat(many)}` : name, text: ([text, ...again][many - 1] ?? text).replace('{special}', this.content.weapons[this.looking?.weapon || this.save.weapon]!.special.name), voice: this.content.voices[voice]! };
 	}
 	/** Everything she's got, for the pause screen: what this trip's given her, what she's found on it, and what's hers for good. */
 	get bag(): { powers: ReturnType<Game['power']>[]; found: string[]; gear: { name: string; text: string }[] } {
