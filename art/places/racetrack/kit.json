@@ -1,7 +1,7 @@
 {
 	"racetrack": {
 		"width": 660,
-		"sky": "windows",
+		"sky": "open",
 		"floor": [
 			"floor"
 		],
@@ -50,6 +50,11 @@
 				"draw": "lamp",
 				"x": 575,
 				"y": 30
+			},
+			{
+				"draw": "horseshoe",
+				"x": 384,
+				"y": 128
 			}
 		]
 	}
