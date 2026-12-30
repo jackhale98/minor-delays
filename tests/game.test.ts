@@ -2195,6 +2195,13 @@ describe('skipping the wait', () => {
 		expect(game).toMatchObject({ screen: 'play', skips: 2 });
 		expect(peek(game)).toMatchObject({ skips: 2, log: { skipped: 0 } });
 	});
+	test('a train that\'s seconds away isn\'t offered, so a skip\'s never spent on one', async () => {
+		const game = await open(EVENING), seen: string[] = [];
+		await until(tend(game, () => { seen.push(...game.skippable.map((t) => t.when)); return seen.length > 0 && !game.skippable.length; }), 900);
+		const close = seen.filter((when) => when.endsWith('sec')).map((when) => parseInt(when));
+		expect(close.length).toBeGreaterThan(0);
+		expect(Math.min(...close)).toBeGreaterThanOrEqual(20);
+	});
 	/** The recorded morning with one train's times moved, in minutes. */
 	const moved = (trip: string, by: number) => (a: Answer): Answer => ({ ...a, data: a.data.map((d) => (d.relationships.trip.data.id === trip ? { ...d, attributes: Object.fromEntries(Object.entries(d.attributes).map(([k, v]) => [k, typeof v === 'string' ? new Date(Date.parse(v) + by * 6e4).toISOString() : v])) } : d)) });
 	/** Opens the menu on the second train, and has the feed say something new while it's up. */
