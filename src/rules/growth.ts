@@ -281,7 +281,8 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	const { fight } = s, p = fight.player, { size, behavior, rooted, harmless } = s.content.enemies[e.kind]!;
 	e.phase += dt;
 	const away = aloft(s, e);
-	if (e.rusting > 0 && !(away && rooted)) {
+	// Water doesn't stop it, and shut doors do.
+	if (e.rusting > 0 && (!away || !rooted || e.under)) {
 		e.rusting -= dt;
 		e.health -= e.rust * dt;
 		if (e.health <= 0) return die(s, e);
