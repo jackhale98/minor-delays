@@ -1252,6 +1252,19 @@ describe('real trains', () => {
 		await until(() => game.title.startsWith('Walking to'), 2);
 		expect(peek(game)).toMatchObject({ direction: 0, fight: { kind: 'tunnel' } });
 	});
+	test('the lights go back on when the last train\'s gone, and then she can walk', async () => {
+		const game = await open('2026-12-29T05:40:00Z');
+		await wait(1.5);
+		await goTo(game, 'lights');
+		game.use();
+		await until(tend(game, () => { hurry(game); return game.closed; }), 240);
+		expect(game.safe).toBe(false);
+		await goTo(game, 'lights');
+		expect(game.near).toBe('Lights on');
+		game.use();
+		await wait(1.5);
+		expect(game).toMatchObject({ safe: true, near: '', hint: 'Walk off the end into the tunnel.' });
+	});
 	test('saying no keeps her on the platform, and she\'s asked again when she next heads that way', async () => {
 		const game = await open(NIGHT);
 		const { fight } = peek(game), walk = async (key: string) => { game.controls.key(key, true); await until(() => game.screen === 'walk', 20); };
@@ -1501,6 +1514,30 @@ describe('home', () => {
 			expect(game.waits.dash).toBeGreaterThan(0.5);
 		});
 	});
+	test('nobody asks while the lights are off, or for brushing the end', async () => {
+		feed = live();
+		const game = await open(EVENING), at = () => peek(game).fight!.player;
+		await wait(1.5);
+		// Letting go just as she gets there.
+		at().x = 18;
+		game.controls.key('KeyA', true);
+		await wait(0.15);
+		game.controls.key('KeyA', false);
+		await wait(1);
+		expect([game.screen, at().x < 18]).toEqual(['play', true]);
+		await goTo(game, 'lights');
+		expect(game.near).toBe('Lights off');
+		game.use();
+		await wait(1.5);
+		expect([game.safe, peek(game).fight!.kind]).toEqual([false, 'platform']);
+		for (const key of ['KeyA', 'KeyD'] as const) {
+			game.controls.key(key, true);
+			await until(() => { heal(game); return key === 'KeyA' ? at().x < 18 : at().x > peek(game).fight!.width - 18; }, 20);
+			for (let i = 0; i < 4; i++) { heal(game); await wait(0.5); }
+			expect(game.screen).toBe('play');
+			game.controls.key(key, false);
+		}
+	});
 	test('the switch puts the lights out and back on, and the trains keep coming', async () => {
 		feed = live();
 		const game = await open(EVENING);
@@ -1745,7 +1782,7 @@ describe('the platform\'s time', () => {
 		// Right up to the doors opening, whichever way she leaves it.
 		test.each(['playing', 'closing', 'leaving'])('with her train nearly in, %s doesn\'t make it late', async (how) => {
 			const game = await out(false);
-			await until(() => game.awaited.find((a) => a.mine)!.left < 24, 300);
+			await until(() => game.awaited.find((a) => a.mine)!.left < 32, 300);
 			const at = due(game), { to } = game.awaited.find((a) => a.mine)!;
 			if (how === 'closing') for (let i = 0; i < 3; i++) { game.putDown(); await wait(0.2); game.takeOut(); expect(game.screen).toBe('switchboard'); await wait(3); }
 			else if (how === 'leaving') { await wait(5); hidden = true; game.seen(); await wait(8); hidden = false; game.seen(); }
@@ -2626,7 +2663,7 @@ describe('out and back', () => {
 			for (const r of game.board) expect(r.trip.replace('live-', '')).not.toBe(was.trip);
 		}
 	});
-	test('a tunnel opens when nothing\'s due that way for ten minutes, and its hint goes when it shuts', async () => {
+	test('she can walk whenever she likes, and she\'s only told so when nothing\'s due that way for ten minutes', async () => {
 		// Whenever the timetable has a hole that long, one way and not the other.
 		let hole = 0;
 		for (let t = Date.parse(NOON); t < Date.parse(NOON) + 13 * 36e5 && !hole; t += 1e4) {
@@ -2652,6 +2689,17 @@ describe('out and back', () => {
 		again.setOff();
 		await until(() => again.title.startsWith('Walking to'), 2);
 		again.controls.key(open_, false);
+		// In the middle of the day there's a train every few minutes, and she can still go either way.
+		for (const key of ['KeyA', 'KeyD']) {
+			const noon = await open(NOON);
+			await wait(1.5);
+			expect(noon.hint).not.toMatch(/tunnel/);
+			noon.controls.key(key, true);
+			await until(() => noon.screen === 'walk', 15);
+			expect(noon.walk!.when).toMatch(/^([1-9] min|Arriving)$/);
+			noon.controls.key(key, false);
+			vi.clearAllTimers();
+		}
 	});
 	const [NEAR, MID, FAR] = ['place-aqucl', 'place-mvbcl', 'place-aport'], POSTED = 'An escalator is occupied.';
 	test.each<[string, string[], string, string?]>([
@@ -3000,7 +3048,10 @@ describe('real alerts', () => {
 		await takeBack(game);
 		await wait(30);
 		expect([game.screen, game.posted.map((p) => [p.station, p.pays])]).toEqual(['play', [[null, null]]]);
-		await pace(game, 1);
+		// Away from the switch, and not off the end into the tunnel.
+		game.controls.key('KeyA', true);
+		await wait(1);
+		game.controls.key('KeyA', false);
 		await until(() => game.screen === 'notice', 60);
 		expect(game.fresh).toMatchObject({ rows: [{ station: null }], more: 0, kept: false });
 	});
@@ -3695,15 +3746,21 @@ describe('the switchboard', () => {
 		// It has the same trains as the sign, going the same ways.
 		for (const row of game.board) { const same = game.awaited.find((a) => a.to === row.to); expect(same).toMatchObject({ homeward: row.homeward, direction: row.right ? 1 : 0 }); }
 		expect(game.awaited.some((a) => a.homeward)).toBe(station !== HOME);
-		// It's hers right down to nothing. She may still be playing as the train pulls in.
+		// It's hers until just before the train pulls in.
 		let warned = 0;
-		while (!game.result) { if (game.warned) warned++; if (game.choices.length || game.switches!.state.roads.length) game.take(0); still(game); expect([game.screen, mine(game).left > -0.1]).toEqual(['switchboard', true]); await wait(0.25); }
+		while (!game.result) { if (game.warned) warned++; if (game.choices.length || game.switches!.state.roads.length) game.take(0); still(game); expect([game.screen, mine(game).left > 5, game.cars]).toEqual(['switchboard', true, []]); await wait(0.25); }
 		expect(warned).toBeGreaterThan(60);
-		const opened = Date.now(), { direction } = mine(game);
+		const over = Date.now(), { direction } = mine(game);
 		expect(game.result).toEqual({ to, clean: true, says: expect.stringMatching(new RegExp(`^${to} train: (25% less growth|1 more \\w+)\\.$`)) });
-		expect([mine(game).to, mine(game).when]).toEqual([to, 'Boarding']);
 		await until(() => game.screen === 'play', 2.5);
-		expect([Date.now() - opened > 1e3, game.message]).toEqual([true, `${to} train`]);
+		// She's back on the platform before there's any sign of it, and sees it pull in from the start.
+		expect([Date.now() - over > 1e3, game.cars]).toEqual([true, []]);
+		await until(() => game.cars.length > 0, 1.5);
+		expect(game.board[0]).toMatchObject({ to, when: 'Arriving', here: true });
+		const seen = Date.now();
+		await until(() => game.message === `${to} train`, 8);
+		const opened = Date.now();
+		expect(opened - seen).toBeGreaterThan(2.5e3);
 		// And she still walks on with time to spare, from the far corner of the platform.
 		const { fight } = peek(game), { player, room } = fight!, doors = game.content.rooms[room]!.doors!;
 		Object.assign(player, { x: fight!.width - 8, y: direction ? fight!.top + 14 : fight!.bottom - 14 });
@@ -3726,41 +3783,43 @@ describe('the switchboard', () => {
 		expect(game.result).toEqual({ to, clean: false, says: `${to} train: 15% less growth.` });
 		expect([state.row, game.save.rows![game.line.id]!.now]).toEqual([0, 0]);
 	});
-	/** Her train as it starts coming in, with this much on it out of 2, and then how much is on it from there. */
-	const comes = async (now: number) => {
+	/** Her train a few seconds from the end of its round, with this much on it out of 2. */
+	const nearly = async (now: number) => {
 		trying();
 		const game = await open(NOON);
 		await take(game);
 		await last(game);
 		const { to, service } = mine(game), { state } = game.switches!, has = (now: number) => { state.growth = []; state.next = 9; Object.assign(state.trains[service]!, { was: 2, now }); };
-		await until(() => { has(now); return game.cars.length > 0; }, 200);
+		await until(() => { has(now); return game.switches!.left < 3; }, 200);
 		expect([game.screen, state.job?.last]).toEqual(['switchboard', true]);
 		return { game, to, has };
 	};
 	/** The cars on the sign, without what she's got for them, and that. */
 	const signed = (game: Game) => ({ cars: [game.beside, ...game.cars.map(({ at, name, load }) => ({ at, name, load }))], marks: new Set(game.cars.map((c) => c.prize?.mark)) });
-	test.each([['the last of it goes as the train pulls in', 1, 0], ['some gets on as the train pulls in', 0, 1]] as const)('the sign says what the ending said, and that\'s what she gets, when %s', async (_, first, then) => {
-		const { game, to, has } = await comes(first), less = (now: number) => (now ? 15 : 25), was = signed(game);
-		expect(was.marks).toEqual(new Set([`-${less(first)}%`]));
+	test.each([['the last of it goes at the end', 1, 0], ['some gets on at the end', 0, 1]] as const)('the sign says what the ending said, and that\'s what she gets, when %s', async (_, first, then) => {
+		const { game, to, has } = await nearly(first), less = (now: number) => (now ? 15 : 25);
 		await until(() => { has(then); return !!game.result; }, 10);
 		expect(game.result).toEqual({ to, clean: !then, says: `${to} train: ${less(then)}% less growth.` });
 		await until(() => game.screen === 'play', 3);
-		// It's right from the first moment she can see it, and nothing else on it has moved.
-		expect(signed(game)).toEqual({ cars: was.cars, marks: new Set([`-${less(then)}%`]) });
+		// It's right from the first moment she can see it, and nothing on it moves.
+		await until(() => game.cars.length > 0, 3);
+		const was = signed(game);
+		expect(was.marks).toEqual(new Set([`-${less(then)}%`]));
 		await wait(1);
-		expect(signed(game)).toEqual({ cars: was.cars, marks: new Set([`-${less(then)}%`]) });
+		expect(signed(game)).toEqual(was);
 		const said = await reads('Hud', game);
 		expect([said.includes(`-${less(then)}%`), said.includes(`-${less(first)}%`)]).toEqual([true, false]);
 		await onTo(game, to);
 		const { fight, train } = peek(game);
 		expect(fight!.load / fightContent.shifts.loads[train!.load]!.growth).toBeCloseTo(1 - less(then) / 100);
 	});
-	test('leaving the page as her train pulls in puts back what the round took off, on the sign too', async () => {
-		const { game } = await comes(0), was = signed(game);
+	test('leaving the page just before her train pulls in puts back what the round took off, on the sign too', async () => {
+		const { game } = await nearly(0);
 		game.switches!.state.job!.had = 2;
 		game.pause();
 		expect(game.screen).toBe('play');
-		expect(signed(game)).toEqual({ cars: was.cars, marks: new Set([undefined]) });
+		await until(() => game.cars.length > 0, 8);
+		expect(signed(game).marks).toEqual(new Set([undefined]));
 	});
 	test.each([[0.4, false], [1, true], [3, false], [7, true]])('if her train\'s suddenly here, she goes at once, and how it went is said on the platform: %s s off, clean: %s', async (off, clean) => {
 		trying();
@@ -4006,10 +4065,10 @@ describe('the switchboard', () => {
 		expect(game.result).toEqual({ to: hers.to, clean: true, says: `${hers.to} train: 25% less growth.` });
 		await until(() => game.screen === 'play', 2);
 		// Both of them are standing there, and only one has less on it.
-		await until(() => /^Trains both ways$| train$/.test(game.message), 4);
+		await until(() => /^Trains both ways$| train$/.test(game.message), 12);
 		expect(game.board.filter((r) => r.here).map((r) => r.to).sort()).toEqual([hers.to, other.to].sort());
 		// The sign has the number of any she's looked after, on its own line.
-		await wait(1.2);
+		await until(() => game.board.filter((r) => r.here).every((r) => r.when === 'Boarding'), 6);
 		const { numbers } = game.switches!;
 		expect(new Map(game.board.filter((r) => r.here).map((r) => [r.to, r.number]))).toEqual(new Map([hers, other].map((x) => [x.to, numbers[x.service]])));
 		// The recording has the first one's cars, and none for the second.

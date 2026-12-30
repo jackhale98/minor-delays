@@ -64,7 +64,7 @@ export class Switches {
 	readonly line: Stretch[];
 	readonly state: Switchboard;
 	lamps: Lamp[] = [];
-	/** What the train she's waiting for is known by, and how long until its doors open. Until she picks one it's whichever comes first. */
+	/** What the train she's waiting for is known by, and how long until this is put away for it. Until she picks one it's whichever comes first. */
 	mine: string | null = null; left = Infinity;
 	since: number[] = []; #choose: number | undefined;
 	/** The switches she's tapped, in order. Two fingers can come down at once, and each goes in its turn. */
