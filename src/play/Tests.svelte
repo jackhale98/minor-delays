@@ -17,7 +17,7 @@
 	<div class="group" hidden={open !== 'Stations'}>
 		<div class="row"><i>With what you'd have by then.</i></div>
 		{#each game.places as { id, name, place, boss } (id)}
-			<div class="row"><b>{name}</b><button onclick={() => game.visit(id, [], false, 0, true)}>Dark</button><button onclick={() => game.visit(id, [])}>Lit</button><button onclick={() => game.visit(id, game.gifts)}>Lit, with {boots}</button>{#if boss}<button onclick={() => game.visit(id, game.gifts, true)}>Boss</button>{/if}{#if place}<i>{place}</i>{/if}</div>
+			<div class="row"><b>{name}</b><button onclick={() => game.visit(id, [], false, 0, true)}>Fight</button><button onclick={() => game.visit(id, [])}>Cleared</button><button onclick={() => game.visit(id, game.gifts)}>Cleared, with {boots}</button>{#if boss}<button onclick={() => game.visit(id, game.gifts, true)}>Boss</button>{/if}{#if place}<i>{place}</i>{/if}</div>
 		{/each}
 	</div>
 	<div class="group row" hidden={open !== 'Hours'}>{#each HOURS as [k, name] (name)}<button aria-pressed={hour === k} onclick={() => { hour = k; game.pretend(k); }}>{name}</button>{/each}</div>
