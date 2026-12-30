@@ -58,7 +58,7 @@ if (isMainThread) {
 	};
 	globalThis.document = { createElement: canvas };
 	const vite = await createServer({ root, configFile: `${root}/vite.config.ts`, server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } }), load = (path) => vite.ssrLoadModule(path);
-	const { fightContent: content, lines, home, rails } = await load('/src/content/index.ts'), { Bot, play } = await load('/src/bots/bot.ts'), { explore } = await load('/src/bots/explorer.ts'), { Shift } = await load('/src/rules/shift.ts'), { stand } = await load('/src/rules/track.ts'), { STEP } = await load('/src/rules/fight.ts'), { Scene } = await load('/src/drawing/scene.ts'), { art } = await load('/src/art/index.ts'), { Looking, roomsIn, stationsFor } = await load('/src/play/look.ts'), { getOffAt } = await load('/src/play/trial.ts');
+	const { fightContent: content, lines, home, rails } = await load('/src/content/index.ts'), { Bot, play } = await load('/src/bots/bot.ts'), { explore } = await load('/src/bots/explorer.ts'), { Shift } = await load('/src/rules/shift.ts'), { stand } = await load('/src/rules/track.ts'), { STEP } = await load('/src/rules/fight.ts'), { Scene } = await load('/src/drawing/scene.ts'), { art } = await load('/src/art/index.ts'), { Looking, roomsIn, stationsFor } = await load('/src/play/look.ts'), { getOffAt, rough = (c) => c } = await load('/src/play/trial.ts');
 	const weapons = Object.keys(content.weapons), kinds = Object.keys(content.shifts.kinds), loads = Object.keys(content.shifts.loads), own = lines.get(home.line).line.stations.map((s) => s.id), HOME = own.indexOf(home.station), every = Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)]));
 	const pick = (all, n) => all[n % all.length], from = (seed) => ({ seed, weapon: pick(weapons, seed), kind: 'day', lines: every, line: home.line, home: home.station, lit: [home.station] });
 
@@ -91,9 +91,10 @@ if (isMainThread) {
 		hardy(run);
 		explore(watch(shift), new Bot(seed + 3), { trains: 60, thorough: seed % 3 === 0, most: 240 });
 	});
-	// Every station whose nests are in a room off it, off a train there and in by the only way on. In half of them she can't last, and in the rest she's still there once the lights are on.
+	// Every station whose nests are in a room off it, off a train there and in by the only way on, the ones that aren't in the game yet too. In half of them she can't last, and in the rest she's still there once the lights are on.
+	const whole = rough(content);
 	for (const [n, at] of Object.keys(content.beyond).filter((id) => content.beyond[id].lights).entries()) for (const weapon of weapons) for (let seed = 0; seed < 6; seed++) job(`fight ${at} ${weapon} ${seed}`, (watch) => {
-		const line = Object.keys(every).find((id) => every[id].stations.includes(at)), shift = Shift.start(content, { ...from(seed * 13 + n), weapon, line, home: home.station }), { run } = shift, bot = new Bot(seed + 3, seed % 3 ? 1 : 0.5);
+		const line = Object.keys(every).find((id) => every[id].stations.includes(at)), shift = Shift.start(whole, { ...from(seed * 13 + n), weapon, line, home: home.station }), { run } = shift, bot = new Bot(seed + 3, seed % 3 ? 1 : 0.5);
 		getOffAt(shift, at);
 		const { x, y } = content.rooms[run.fight.room].uses.find((u) => u.does === 'down');
 		Object.assign(run.fight.player, { x, y: y + 16 });
@@ -113,7 +114,7 @@ if (isMainThread) {
 		const plays = mixer(), looks = mixer(), marks = { plays: [], looks: [] }, rooms = new Set();
 		let steps = 0;
 		jobs.get(name)((shift) => {
-			const calm = name.length % 4 === 0, scene = new Scene(canvas(), art, content, calm, sprites.all), here = { name: 'Here', color: '#123456', read: 1, sky: 'day' }, step = shift.step.bind(shift), { add } = plays;
+			const calm = name.length % 4 === 0, scene = new Scene(canvas(), art, shift.content, calm, sprites.all), here = { name: 'Here', color: '#123456', read: 1, sky: 'day' }, step = shift.step.bind(shift), { add } = plays;
 			sprites.all ??= scene.sprites;
 			scene.resize(852, 393);
 			shift.step = (input) => {
