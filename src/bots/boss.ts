@@ -1,4 +1,5 @@
 import { fightContent, home, lines, rails } from '../content/index.ts';
+import type { FightContent } from '../rules/content.ts';
 import { safe } from '../rules/fight.ts';
 import { pick } from '../rules/random.ts';
 import { Shift } from '../rules/shift.ts';
@@ -10,9 +11,9 @@ export const HELD: Record<string, string> = { 'home-orange-overrun': 'Orange' };
 export interface Bout { won: boolean; seconds: number; health: number; full: number; /** How many of its stages it had got through, and how much of it was left. */ stage: number; left: number; hurtBy: Record<string, number>; /** When each stage began. */ stages: number[] }
 
 /** At its door, with no powers, the way she'd walk in from home. */
-export function meet(room: string, seed: number, weapon: string, bought: string): Shift {
+export function meet(room: string, seed: number, weapon: string, bought: string, content: FightContent = fightContent): Shift {
 	const all = Object.fromEntries([...lines].map(([id, folder]) => [id, { ...rails(folder), places: folder.places }]));
-	return Shift.start(fightContent, { seed, weapon, kind: 'day', lines: all, line: HELD[room]!, home: home.station, lit: [home.station], won: [], lights: true, owns: owned(fightContent, bought, weapon) });
+	return Shift.start(content, { seed, weapon, kind: 'day', lines: all, line: HELD[room]!, home: home.station, lit: [home.station], won: [], lights: true, owns: owned(content, bought, weapon) });
 }
 /** One fight, until the room's hers or she's down. */
 export function bout(room: string, seed: number, weapon: string, bought: string, bot: { input(shift: Shift): ReturnType<Bot['input']> } = new Bot(seed + 7), most = 900): Bout {
