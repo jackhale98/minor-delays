@@ -4,6 +4,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 30, 2026 | In a boss fight the music hardly drops for a hit or a horn, and those are quieter | The owner said the effects at Schedule Adjustment were much louder than the music, and shouldn't push it down like that |
 | Dec 30, 2026 | A boss takes three bars to wake up, a little under six seconds. The fight's own bass and beat build up under it, and something happens on every beat | The owner likes the tune, and said the fight started out of almost silence. It was under three seconds, and most of the music in it was a breath and a gap |
 | Dec 30, 2026 | She swaps weapons at the fire hose's cabinet, and hers goes in there. Whichever she comes home with, the other's on the rack | She has one pair of hands, and this way neither can be lost. Whoever doesn't like the hose gets their own back in the same spot |
 | Dec 30, 2026 | The fire hose opens no door. It clears whatever's grown over one at once, and it breaks fish tanks | A tool opens things and a weapon fights. Getting past overgrowth quickly is reason enough to bring it on another line |
