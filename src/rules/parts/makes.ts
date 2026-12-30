@@ -1,4 +1,4 @@
-import { fields, flag, list, maybe, more, number, sounds, whole, word } from '../../content/shape.ts';
+import { fields, flag, list, maybe, more, number, whole, word } from '../../content/shape.ts';
 import type { FightContent, Room } from '../content.ts';
 import { SPEED } from '../fight.ts';
 import { spawn } from '../growth.ts';
@@ -12,22 +12,22 @@ import { WALL } from '../surroundings.ts';
 /** One of the pieces: what it is on the belt, and what comes out if it's the one that's missing. `blind` is whether that can't see where she is, so it goes along in a straight line until it meets a wall. */
 export interface Piece { enemy: string; without: string; blind?: boolean }
 /**
- * A belt runs along the back wall from the right, with a machine at the end of it that ends at `to`. Growth comes down the belt in `pieces`, one set at a
+ * A belt runs along the back wall to the left, `from` where things get on it to where a machine ends, at `to`. Growth comes down the belt in `pieces`, one set at a
  * time, at this `speed`, `row` pixels down the room and this `gap` apart. The machine `takes` a while over them, and then `whole` comes out of it, at
  * `out`. If one of them's been shot off the belt, that one's `without` comes out, and with any more than that gone nothing does. It waits `every` seconds
  * for the next set, and for as long as there are this `most` about. `belt` and `press` are the room's own things that it's all drawn on.
  * The first of the `first` set is that far along as she comes in.
  * One that can't see drives into whatever's in its way, and does it `rams` damage.
  */
-export interface Makes { do: 'makes'; pieces: Piece[]; whole: string; belt: string; press: string; to: number; out: { x: number; y: number }; row: number; speed: number; gap: number; takes: number; every: number; most: number; first: number; rams: number; sounds?: Noises }
+export interface Makes { do: 'makes'; pieces: Piece[]; whole: string; belt?: string; press?: string; from: number; to: number; out: { x: number; y: number }; row: number; speed: number; gap: number; takes: number; every: number; most: number; first: number; rams: number; sounds?: Noises & { rams?: string } }
 /** Which one's on the belt, whose it is, or null once it's gone in. */
-export interface Set { x: number; ids: (number | null)[]; in: boolean[] }
+export interface Lot { x: number; ids: (number | null)[]; in: boolean[] }
 /** The set on the belt. The seconds until the machine's done with what's in it, or else until the next set. What it made, and which way the ones that can't see are going. */
-export interface Made { set: Set | null; works: number | null; rests: number; /** Whether anything came out the last time. */ last?: 'made' | 'jammed'; made: { id: number; way?: [number, number]; /** How long before it hits anything else. */ dazed?: number }[] }
+export interface Made { set: Lot | null; works: number | null; rests: number; /** Whether anything came out the last time, and how long ago. */ last?: 'made' | 'jammed'; ago: number; made: { id: number; way?: [number, number]; /** How long before it hits anything else. */ dazed?: number }[] }
 export type Doing = Always<Makes, Made>;
 
 export const shape = {
-	pieces: list(fields<Piece>({ enemy: word, without: word, blind: maybe(flag) }), 2), whole: word, belt: word, press: word, to: more, out: fields<Makes['out']>({ x: number, y: number }), row: more, speed: more, gap: more, takes: more, every: more, most: whole, first: more, rams: more, sounds
+	pieces: list(fields<Piece>({ enemy: word, without: word, blind: maybe(flag) }), 2), whole: word, belt: maybe(word), press: maybe(word), from: more, to: more, out: fields<Makes['out']>({ x: number, y: number }), row: more, speed: more, gap: more, takes: more, every: more, most: whole, first: more, rams: more, sounds: maybe(fields<NonNullable<Makes['sounds']>>({ warns: maybe(word), comes: maybe(word), over: maybe(word), rams: maybe(word) }))
 };
 /** Nothing it does is to her. What it makes is another matter. */
 export const spares = true;
@@ -35,8 +35,8 @@ export const spares = true;
 export const waits = true;
 export const soon = (): number => Infinity;
 
-/** How long it takes one to be itself once it's out. How far in front of the belt to stand, how much longer it takes than it should, and how late is too late to start. */
-const OUT = 0.7, AT = { front: 16, slow: 1.3, late: 0.6 };
+/** How long it takes one to be itself once it's out. How far in front of the belt to stand, how much longer it takes than it should, how late is too late to start, and how long before that she can wait for it to get to her. */
+const OUT = 0.7, AT = { front: 16, slow: 1.3, late: 0.6, waits: 1.8 };
 /** How much stopping beside a piece does to it, more or less, and how much she does every second after that. */
 const HITS = { first: 8, then: 3 };
 
@@ -49,32 +49,33 @@ export const wrong = (c: FightContent, part: Makes, r: Room | null): string[] =>
 	return [
 		...all.filter((id) => !c.enemies[id]).map((id) => `it makes "${id}", and there's no content/enemies/${id}.json.`),
 		...part.pieces.filter(({ enemy }) => c.enemies[enemy] && !(c.enemies[enemy]!.rooted && c.enemies[enemy]!.harmless)).map(({ enemy }) => `its ${enemy} has to be rooted and harmless, or it wouldn't stay on the belt.`),
-		...[part.belt, part.press].filter((id) => !r.things.some((o) => o.thing === id && o.box)).map((id) => `it needs "${id}" to be one of the room's things, with a box.`),
-		...(part.to < WALL || part.to > r.width - WALL - part.gap * part.pieces.length ? ['its machine leaves no room for a belt.'] : []),
-		...(part.first > r.width - WALL ? ['its first set is past the end of the belt.'] : []),
+		...[part.belt, part.press].filter((id) => id && !r.things.some((o) => o.thing === id)).map((id) => `it needs "${id}" to be one of the room's things.`),
+		...(part.to < WALL || part.from > r.width - WALL || part.from - part.to < part.gap * part.pieces.length ? ['its machine leaves no room for a belt.'] : []),
+		...(part.first > part.from ? ['its first set is past the end of the belt.'] : []),
 		...(part.row < r.top || part.out.y < part.row || part.out.y > r.bottom || part.out.x < WALL || part.out.x > r.width - WALL ? ['what it makes comes out somewhere that isn\'t the floor.'] : [])
 	];
 };
 
-export const begins = ({ first }: Makes, lit: boolean): Made => ({ set: lit ? null : { x: first, ids: [], in: [] }, works: null, rests: 0, made: [] });
+export const begins = ({ first }: Makes, lit: boolean): Made => ({ set: lit ? null : { x: first, ids: [], in: [] }, works: null, rests: 0, ago: 0, made: [] });
 
 const find = ({ fight }: Pick<Sim, 'fight'>, id: number | null | undefined): Growth | undefined => fight.growth.find((e) => e.id === id && e.health > 0);
 /** Where each piece of a set is along the belt. */
-export const along = ({ gap }: Makes, set: Set, i: number): number => set.x + i * gap;
+export const along = ({ gap }: Makes, set: Lot, i: number): number => set.x + i * gap;
 /** Which of the pieces have been shot off it. */
-export const missing = (s: Pick<Sim, 'fight'>, set: Set): number[] => set.ids.flatMap((id, i) => (set.in[i] || find(s, id) ? [] : [i]));
+export const missing = (s: Pick<Sim, 'fight'>, set: Lot): number[] => set.ids.flatMap((id, i) => (set.in[i] || find(s, id) ? [] : [i]));
 
 export function step(s: Sim, here: Doing, dt: number): void {
 	const { part, now } = here;
 	const { fight } = s, done = rests(fight) || !!fight.over;
 	now.made = now.made.filter(({ id }) => find(s, id));
+	now.ago += dt;
 	if (done) { now.set = null; now.works = null; return; }
 	// One can go up and take the next with it.
 	for (const o of now.made) { const e = o.way && find(s, o.id); if (e) turns(s, here, o, e, dt); }
 	if (now.works !== null) {
 		if ((now.works -= dt) > 0) return;
 		const gone = missing(s, now.set!), { x, y } = part.out, kind = gone.length === 0 ? part.whole : gone.length === 1 ? part.pieces[gone[0]!]!.without : null;
-		Object.assign(now, { set: null, works: null, rests: part.every, last: kind ? 'made' : 'jammed' });
+		Object.assign(now, { set: null, works: null, rests: part.every, last: kind ? 'made' : 'jammed', ago: 0 });
 		if (!kind) return noise(s, part.sounds?.over, part.out);
 		const e = spawn(s, kind, x, y, { stun: OUT }), angle = (0.15 + random(s.run) * 0.7) * Math.PI;
 		now.made.push({ id: e.id, ...(gone.length && part.pieces[gone[0]!]!.blind && { way: [Math.cos(angle), Math.sin(angle)] as [number, number] }) });
@@ -82,11 +83,11 @@ export function step(s: Sim, here: Doing, dt: number): void {
 	}
 	if (!now.set) {
 		if (now.made.length >= part.most || (now.rests -= dt) > 0) return;
-		now.set = { x: fight.width - WALL, ids: [], in: [] };
+		now.set = { x: part.from, ids: [], in: [] };
 	}
-	const { set } = now, edge = fight.width - WALL;
+	const { set } = now;
 	// Each comes in as it gets to the end of the belt.
-	for (const [i, { enemy }] of part.pieces.entries()) if (set.ids[i] === undefined && along(part, set, i) <= edge) { set.ids[i] = spawn(s, enemy, along(part, set, i), part.row).id; set.in[i] = false; }
+	for (const [i, { enemy }] of part.pieces.entries()) if (set.ids[i] === undefined && along(part, set, i) <= part.from) { set.ids[i] = spawn(s, enemy, along(part, set, i), part.row).id; set.in[i] = false; }
 	set.x -= part.speed * dt;
 	for (const [i, id] of set.ids.entries()) {
 		const e = find(s, id), x = along(part, set, i);
@@ -105,6 +106,7 @@ function turns(s: Sim, { part }: Doing, o: Made['made'][number], e: Growth, dt: 
 		if (met) {
 			const d = apart(met, e) || 1, off: [number, number] = [(e.x - met.x) / d, (e.y - met.y) / d], big = !!content.enemies[met.kind]!.rooted;
 			hit(s, met, part.rams, { place: true, pushX: -off[0] * RAM.push, pushY: -off[1] * RAM.push });
+			noise(s, part.sounds?.rams, e);
 			o.dazed = RAM.again;
 			// It bounces off what doesn't move, and goes straight through what does.
 			if (big) o.way = off;
@@ -135,7 +137,7 @@ export function helps(s: Sim, { part, now }: Doing): Help[] {
 		if (!e) return [];
 		// It'll have gone some way along by the time she's there.
 		const walk = Math.hypot(x - p.x, (y - p.y) / SPEED.deep) / SPEED.walk, takes = 0.6 + Math.max(0, e.health - HITS.first) / HITS.then, left = togo - takes;
-		return left < walk * AT.slow || left < AT.late ? [] : [{ x: clamp(x - part.speed * walk, part.to + 10, s.fight.width - WALL), y, left: togo, about: true as const }];
+		return left < walk * AT.slow || left < AT.late ? [] : [{ x: clamp(Math.min(x - part.speed * walk, part.to + part.speed * (takes + AT.waits)), part.to + 10, s.fight.width - WALL), y, left: togo, about: true as const }];
 	});
 	return best.slice(-1);
 }

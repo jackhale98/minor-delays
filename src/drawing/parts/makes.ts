@@ -12,13 +12,12 @@ const SLATS = { each: 11, row: 2, deep: 7 };
 const BEATS = 4, OPEN = 1.1, JAMS = 1;
 
 export const draw: Draw<Doing> = ({ g, art: { palette }, sprites, calm }) => {
-	const find = (all: ThingHere[], kind: string) => all.find((t) => t.kind === kind);
+	const find = (all: ThingHere[], kind?: string) => all.find((t) => t.kind === kind);
 	const corner = (t: ThingHere, frame = 'whole') => { const { image } = sprites.still('things', t.kind, frame); return { image, x: Math.round(t.x) - Math.floor(image.width / 2), y: Math.round(t.y) - image.height }; };
 	/** What the machine's up to, once it's been made to do anything. */
-	const doing = ({ part, now }: Doing, time: number): string => {
+	const doing = ({ now }: Doing, time: number): string => {
 		if (now.works !== null) return calm || Math.floor(time * BEATS) % 2 ? 'works1' : 'works2';
-		const since = part.every - now.rests;
-		return now.set || !now.last ? 'whole' : now.last === 'made' ? since < OPEN ? 'open' : 'whole' : since < JAMS ? 'jams' : 'whole';
+		return now.last === 'made' && now.ago < OPEN ? 'open' : now.last === 'jammed' && now.ago < JAMS ? 'jams' : 'whole';
 	};
 	return {
 		stands({ fight }, here) {

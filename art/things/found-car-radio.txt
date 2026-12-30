@@ -7,16 +7,13 @@ foot 0
 sign FREE
 
 [whole]
-.....................g
-....................g.
-kkkkkkkkkkkkkkkkkkkgkk
-kggggggggggggggggggggk
-kGGGGGkkkkkkkkkkGGGGGk
-kGkkkGkawaaOaaakGkkkGk
-kkgggkkaaaaOaaakkgggkk
-kkgggkkaaaaOaaakkgggkk
-kGkkkGkkkkkkkkkkGkkkGk
-kGGGGGGGGGGGGGGGGGGGGk
-kGGGGGkGkGkGkGkGGGGGGk
-kjjjjjjjjjjjjjjjjjjjjk
-kkkkkkkkkkkkkkkkkkkkkk
+.kkkkkkkkkkkkkkkkkk.
+kgggggggggggggggggGk
+kGGGGGGGGGGGGGGGGGGk
+kGwkGkaaaaaOaakGwkGk
+kGkkGkaaaaaOaakGkkGk
+kGkkGkkkkkkOkkkGkkGk
+kGGGGGGGGGGGGGGGGGGk
+kGGGGwGwGwGwGwGGGGGk
+kGGGGGGGGGGGGGGGGGGk
+.kkkkkkkkkkkkkkkkk..
