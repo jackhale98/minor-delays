@@ -84,6 +84,7 @@ export class Effects {
 			case 'overhead': case 'stir': this.#over = 3; if (h.type === 'stir') this.shake = Math.max(this.shake, 7); break;
 			case 'drink': this.shake = Math.max(this.shake, 8); for (const way of [-1, 1]) this.#arc(h.x + way * 125, 14, h.x + way * 30, h.y - 30); this.#ring(h.x, h.y, 260, '#ffffff', 0.7); break;
 			case 'rumble': this.#over = 1.6; break;
+			case 'gives': this.#over = 1.4; this.shake = Math.max(this.shake, 9); this.#ring(h.x, h.y, 200, '#ffffff', 0.6); break;
 			case 'turned': this.#over = 1.2; this.shake = Math.max(this.shake, 10); break;
 			case 'found': this.#burst(h.x, h.y - 4, palette.w!, 8, 50); break;
 			case 'knock': this.#burst(h.x + 17, h.y - 13, palette.c!, 5, 60); break;

@@ -1,11 +1,13 @@
 import { KINDS } from './make.ts';
-import type { Where } from './conductor.ts';
-import { between, type Sounds, type Tune } from './read.ts';
+import { HURRIES, type Where } from './conductor.ts';
+import { between, joined, type Sounds, type Tune } from './read.ts';
 
 /** The pieces every tune needs. The phrases its rides are made of come on top. */
 const PIECES = ['home', 'wait', 'coming', 'open', 'ride', 'end', 'end-home', 'held', 'held-home', 'sit-in', 'sit', 'sit-end', 'tunnel', 'nests', 'lit', 'down'];
-/** Everywhere a piece can go between, and the ones that can't wait for it. */
-const PLACES: string[] = ['home', 'platform', 'ride', 'sit', 'tunnel', 'nests', 'lit', 'down'] satisfies Where[], AT_ONCE: string[] = ['ride', 'nests', 'down'] satisfies Where[];
+/** Everywhere a piece can go between. */
+const PLACES: string[] = ['home', 'platform', 'ride', 'sit', 'tunnel', 'nests', 'lit', 'down', 'boss'] satisfies Where[];
+/** What a boss's tune has to have. The rest of its stages come on top. */
+const BOSS = ['asleep', 'wakes', 'stage 1', 'won'];
 /** The longest it can take to get somewhere, in seconds. Any more and it sounds as if nobody noticed. */
 const LONGEST = 1.75;
 
@@ -39,7 +41,7 @@ export function checkMusic(tunes: Record<string, Tune>, sounds: Sounds): string[
 			const way = between(name), { takes = [tune.bar / 2], eases = [0], keeps = [], speed } = piece.notes, beats = Number(takes[0]);
 			if (!way) { if (Object.keys(piece.runs).length) say(`[${name}] has someone running, and only a piece like [to home] can`); continue; }
 			for (const place of [way.from, way.to]) if (place !== null && !PLACES.includes(place)) say(`[${name}] is about ${place}, which isn't one of ${PLACES.join(', ')}`);
-			if (AT_ONCE.includes(way.to)) say(`[${name}] would keep ${way.to} waiting, and that has to start at once`);
+			if ((HURRIES as string[]).includes(way.to)) say(`[${name}] would keep ${way.to} waiting, and that has to start at once`);
 			for (const part of keeps) if (!tune.band[String(part)]) say(`[${name}] keeps ${part}, who isn't in the band`);
 			for (const [part, row] of Object.entries(piece.rows)) if (piece.runs[part] && row.some((s) => s.slides.length)) say(`[${name}] ${part}: it can't slide and run at once`);
 			if (!Number.isInteger(beats) || beats < 1 || tune.bar % beats || beats > piece.bars * tune.bar) say(`[${name}] takes ${takes[0]} beats, and it has to go evenly into a bar and be no longer than the piece`);
@@ -54,4 +56,16 @@ export function checkMusic(tunes: Record<string, Tune>, sounds: Sounds): string[
 		if (coming) for (const [part, row] of Object.entries(coming.rows)) if (row.some((s) => s.step + s.lasts > coming.steps - tune.beat)) say(`[coming] ${part}: the last beat has to be empty, so the doors can be heard`);
 	}
 	return wrong;
+}
+
+/** The same for the bosses' tunes, which are played by the band of another one. */
+export function checkBosses(tune: Tune, bosses: Record<string, Tune>, sounds: Sounds): string[] {
+	return Object.entries(bosses).flatMap(([id, boss]) => {
+		const wrong = checkMusic({ [`bosses/${id}`]: joined(tune, boss) }, sounds), say = (text: string) => wrong.push(`music/bosses/${id}: ${text}`);
+		for (const piece of BOSS) if (!boss.pieces[piece]) say(`it needs a piece called [${piece}]`);
+		for (const piece of Object.keys(boss.pieces)) if (tune.pieces[piece]) say(`[${piece}] is in the band's own tune already`);
+		for (const [part, { sound, side, room }] of Object.entries(boss.band)) { const own = tune.band[part]; if (own && (own.sound !== sound || own.side !== side || own.room !== room)) say(`${part} is somewhere else in the band's own tune, and only how loud can change`); }
+		for (const [chord, notes] of Object.entries(boss.chords)) if (tune.chords[chord] && tune.chords[chord].join() !== notes.join()) say(`the chord ${chord} is another one in the band's own tune`);
+		return wrong;
+	});
 }

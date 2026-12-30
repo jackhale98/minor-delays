@@ -1,1 +1,1 @@
-{ "name": "the cat", "rides": 3 }
+{ "name": "the cat", "rides": 3, "follows": "cat-walks" }

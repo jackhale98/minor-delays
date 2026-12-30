@@ -143,7 +143,7 @@
 		const near = (c: Crawler) => { const l = lamps.find((l) => l.id === job?.train); return !l || c.on + c.at <= l.on + l.at ? 1 : -1; };
 		for (const c of state.growth) {
 			const kind = does(c), out = off || state.dark[c.on]! > 0, sheet = wardrobe.of(c.kind, wears[c.kind]), { frames } = sheet.sheet, walks = 1 + (Math.floor(t * 7 + c.id) % (frames.move4 ? 4 : 2)), toward = near(c), left = (c.back > 0 ? -toward : toward) < 0, x = Math.round(place(c.on, c.at));
-			const name = c.asleep > 0 ? (frames.asleep ? 'asleep' : 'move1') : c.dart > 0 ? 'rush1' : c.starved > 0 ? 'hurt' : kind === 'dart' || (kind === 'straddle' && c.node !== null) ? 'poised' : `move${walks}`, s = sprites.growth(sheet, frames[name] ? name : 'move1', left, c.asleep > 0 || out ? 'dim' : 'plain');
+			const name = c.asleep > 0 ? (frames.asleep ? 'asleep' : 'move1') : c.dart > 0 ? 'rush1' : c.starved > 0 ? 'hurt' : kind === 'dart' || (kind === 'straddle' && c.node !== null) ? 'poised' : `move${walks}`, s = sprites.growth(sheet, [name, `${name}1`].find((n) => frames[n]) ?? 'move1', left, c.asleep > 0 || out ? 'dim' : 'plain');
 			// Something's coming up here, and the marks close in until it has.
 			if (c.asleep > 0) { const d = 5 + Math.round(Math.min(1, c.asleep / RULES.nap) * 9); for (const s of [-1, 1]) { block(C.P!, x + s * d, middle - 5, 1, 11); block(C.P!, x + s * (d - 1), middle - 5, 1, 1); block(C.P!, x + s * (d - 1), middle + 5, 1, 1); } }
 			// The way an eel's going to go, and how far, if its stretch goes dark.

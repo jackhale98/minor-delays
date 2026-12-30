@@ -89,9 +89,24 @@ export interface Boss {
 	marks: Mark[];
 	/** Seconds she's been pushing at a way out. It's too easy to dodge out of the room. */
 	leaving: number;
+	/** Powers she has to pick before it goes on. */
+	owes?: number;
+	/** For one that's inside something: where in there it is, and once it's dead, for how many seconds it has been. */
+	within?: Within; gone?: number;
+}
+/** Where one that's inside something is, and what it's about to do. */
+export interface Within {
+	/** The window it's at, counted from the left, and seconds until it can be at the next. */
+	pane: number; moves: number;
+	/** Which turn it takes next, and at which of its doors. */
+	next: number; door: number;
+	/** The door it's leaning out of, or about to: seconds until that opens, and since it did. With `wide` it's out of all of them. */
+	out: { x: number; opens: number; since: number; wide: number } | null;
+	/** The other doors that are open, for its arms or for what climbs out, and for how much longer. */
+	ajar: { x: number; left: number }[];
 }
 /** Where one of its attacks is about to land, or is landing. `left` is the seconds until it does, and `of` what that was to begin with. */
-export type Mark = { x: number; y: number; left: number; of: number } & ({ do: 'strike'; reach: number } | { do: 'sweep'; /** `x` is how far it's got. */ deep: number; speed: number } | { do: 'fire'; /** The whole floor, wherever it's dry. */ burns: number });
+export type Mark = { x: number; y: number; left: number; of: number } & ({ do: 'strike'; reach: number; /** The door the arm comes out of, for one that's inside something. */ from?: number } | { do: 'sweep'; /** `x` is how far it's got. */ deep: number; speed: number } | { do: 'fire'; /** The whole floor, wherever it's dry. */ burns: number });
 
 export interface ThingHere {
 	id: number; kind: string;
@@ -142,8 +157,10 @@ export type Happened =
 	| { type: 'voice'; says: string; x: number; y: number }
 	/** Something's coming the other way, and then it's beside her. `way` is the way it's going. */
 	| { type: 'nears' | 'passes'; way: 1 | -1; x: number; y: number }
-	/** The big one stirs, or drinks what light there is. */
-	| { type: 'stir' | 'drink'; x: number; y: number }
+	/** The big one stirs, or drinks what light there is. Or its eyes are at another window. */
+	| { type: 'stir' | 'drink' | 'looks'; x: number; y: number }
+	/** It's dead, and lets go of the train it was in. Then the lights come on in there. */
+	| { type: 'gives' | 'glows'; x: number; y: number }
 	/** The dry floor smolders, and then it burns. */
 	| { type: 'smolder' | 'burn'; x: number; y: number }
 	/** She's come up against something she can't get by. */
@@ -154,7 +171,7 @@ export type Happened =
 	/** A part of the room makes a sound of its own, from content/sounds/. */
 	| { type: 'sound'; sound: string; x: number; y: number };
 
-export type Outcome = 'arrived' | 'lit' | 'steady' | 'down' | 'walked-down' | 'walked-up' | 'boarded' | 'through' | 'cleared';
+export type Outcome = 'arrived' | 'lit' | 'steady' | 'down' | 'walked-down' | 'walked-up' | 'boarded' | 'through' | 'crossed' | 'cleared';
 
 /** What a stretch of the line is like: what its rooms are made of, what each kind of growth has on, and how often each twist turns up. */
 export interface Here { open: boolean; madeOf: Record<string, string>; wears: Record<string, string | Worn>; twists: Record<string, number>; /** What its cars do of their own accord. */ does: Part[] }
@@ -170,8 +187,8 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	pause: number;
 	player: Player;
 	growth: Growth[];
-	/** Growth about to come up, with a warning on the floor. `more` is how many come up behind it, and `after` the one it follows. */
-	coming: { kind: string; x: number; y: number; left: number; more?: number; after?: number }[];
+	/** Growth about to come up, with a warning on the floor. `more` is how many come up behind it, `after` the one it follows, and `got` what it has on it. */
+	coming: { kind: string; x: number; y: number; left: number; more?: number; after?: number; got?: Growth['got'] }[];
 	shots: Shot[]; spits: Spit[];
 	things: ThingHere[]; wires: Wire[];
 	hearts: { x: number; y: number; left: number }[];
@@ -208,6 +225,14 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	below?: true;
 	/** Beyond a station: which way out she took, and seconds until she can be told again that something's in the way. */
 	way: Way | null; told: number;
+	/** At home: the arch she's walked through, by the room on the other side, and which end of it she comes in by if that's a passage. */
+	arch?: { to: string; by: Way | null };
+	/** Where she came into this room, if that was through an arch. Whatever follows her comes in there too, so it isn't in here yet. */
+	came?: { x: number; y: number };
+	/** The way she was heading when she came in through one. Until she lets go, it doesn't take her anywhere. */
+	held?: Way;
+	/** How long she's been pushing at the wall right beside a way through it, in seconds. */
+	leaning?: number;
 	/** How long she's been pushing at a way out that's grown over, in seconds. */
 	pushed?: number;
 	/** Seconds until the place turns, once she's picked up what was in it. */
@@ -227,7 +252,7 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 /** boarding: walked through a train's doors, and waiting to be told which train it is. */
 export type Phase = 'fight' | 'boarding' | 'choose' | 'fork' | 'over';
 /** Where a choice of powers came from. */
-export type From = 'stop' | 'wait' | 'aboard' | 'beyond';
+export type From = 'stop' | 'wait' | 'aboard' | 'beyond' | 'boss';
 /** Where trains going one way leave from, or both ways. */
 export interface Platform { id: string; ways: (0 | 1)[] }
 /** Somewhere she can stand, all by id: a line, a station on it, and which of that line's platforms there. */
@@ -248,6 +273,8 @@ export interface Run {
 	seed: number; ids: number;
 	weapon: string;
 	powers: Record<string, number>;
+	/** What she had when she went in to fight for a room at home. She goes in without, and it's hers again however she comes out. */
+	aside?: Record<string, number>;
 	health: number; full: number;
 	/** The ids of what she's bought, and how many times she's got up again on this trip. */
 	owns: string[]; risen: number;
@@ -257,8 +284,10 @@ export interface Run {
 	buses: string[][];
 	/** The lines, by id, as they were when the shift started. A saved shift still makes sense if one changes. */
 	lines: Record<string, Track>;
-	/** Where she is, and the station that's home. */
+	/** Where she is, and the station that's home, which is where how hard the rest are is counted from. */
 	at: Position; home: string;
+	/** The rooms at home that are hers, and every station that has one. They're all home. */
+	won: string[]; homes: string[];
 	/** How many minutes from home each station is by train, which is what makes it hard. */
 	out: Record<string, number>;
 	/** The ids of the stations that are lit. */
@@ -338,6 +367,8 @@ export interface Input {
 	closed?: boolean;
 }
 
+/** A way through the back or front wall: its middle, how far the wall lets her go beside it, and whether it's the back one. */
+export interface Opening { x: number; y: number; up: boolean }
 /** Everything a rule needs: the content, the shift, and the fight going on. */
 export interface Sim { content: FightContent; run: Run; fight: Fight }
 export interface Hit {

@@ -1,0 +1,17 @@
+# The stool in front of the piano. foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who
+# then shows as an outline.
+
+foot 1
+hides 10
+
+[whole]
+..kkkkkkkkkkkkkkkk..
+.kOOOOOOOOOOOOOOOOk.
+kOoooooooooooooooOOk
+kOOOOOOOOOOOOOOOOOOk
+kkkkkkkkkkkkkkkkkkkk
+.kBkkkkkkkkkkkkkkBk.
+.kBk............kBk.
+.kBk............kBk.
+.kbk............kbk.
+..k..............k..
