@@ -51,6 +51,8 @@ export function pulling({ fight }: Pick<Sim, 'fight'>, { part, now }: Doing): Gr
 /** How far it still has to go. */
 export const left = ({ fight }: Pick<Sim, 'fight'>, { part }: Doing): number => { const t = thingOf(fight, part); return t ? Math.max(0, part.to - t.x) : 0; };
 
+/** What comes out of its doors waits as well, when everything's stopped. */
+export const waits = true;
 /** It never hurts anybody. */
 export const soon = (): number => Infinity;
 export const begins = (_: Hauls, lit: boolean): Hauled => ({ team: [], next: 0, near: lit, there: lit, begun: false, still: 9, since: 9, left: 0, door: 0 });

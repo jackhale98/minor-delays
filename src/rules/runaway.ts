@@ -108,7 +108,7 @@ export function lands(s: Sim, boss: Boss, m: Mark, before: number): boolean {
 		if (now) {
 			const t = drumOf(s), { lanes } = its(s, boss);
 			say(s, { type: 'swerve', x: p.x, y: p.y, way: m.way });
-			lurch(s, 0, (e) => e.id === boss.id, m.way);
+			lurch(s, 0, (e) => e.id === boss.id, { down: m.way });
 			if (t && r.drum === 'rests') r.lane = clamp(r.lane + m.way, 0, lanes.length - 1);
 		}
 		return true;

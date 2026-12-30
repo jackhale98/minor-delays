@@ -137,7 +137,9 @@ export function hurt(s: Sim, from: { x: number; y: number }, by: string): void {
 	if (p.safe > 0 || p.dashing > 0 || fight.over || fight.calm) return;
 	run.health--;
 	run.log.hurtBy[by] = (run.log.hurtBy[by] ?? 0) + 1;
-	run.log.rooms.at(-1)!.lost++;
+	// Somewhere she's safe there's nothing written down.
+	const here = run.log.rooms.at(-1);
+	if (here) here.lost++;
 	p.safe = 1.1;
 	fight.pause = 0.07;
 	const d = apart(p, from) || 1;

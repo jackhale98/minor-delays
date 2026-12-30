@@ -3,7 +3,7 @@ import { on, plans, stands, start as raise, upNow } from './builds.ts';
 import { across, atGap, carsOf, loadsOf, nextCars, roomOf } from './cars.ts';
 import type { Build, FightContent, Standing, Use } from './content.ts';
 import { beyondAt, goIn, leave, leaveRoom, open, openable, owed, spot, stirs, through, toFind, toTake, waysFrom } from './beyond.ts';
-import { atPlatform, enter, fix, overrun, rideLength, safe, step, trouble, troubleAt } from './fight.ts';
+import { atPlatform, enter, fix, overrun, rideLength, safe, STEP, step, trouble, troubleAt } from './fight.ts';
 import { cargo, type Found, isFind, leftIn, look } from './finds.ts';
 import { bring, farOut, guard, mix, nest, swell, wave } from './growth.ts';
 import { clamp, gift, wake } from './hits.ts';
@@ -24,6 +24,8 @@ import { ahead, lay, minutesFrom, platformOf, type Rails, rideable, stand, track
 const HEALTH = 5;
 /** The most a switchboard takes off the growth in one ride. */
 const LESS = 0.25;
+/** How long after a hit's knocked her onto the way back up it isn't offered, about as long as she's blinking. */
+const LANDS = 1;
 /** A train as the rules need to know it. */
 export interface Boarding { trip: string; /** What it's known by on the feed and the timetable alike. */ service: string; direction: 0 | 1; /** The id of the last station it goes to. Not every train runs to the end of the line. */ to: string; load: string; /** The numbers of its cars, or an empty list if the feed doesn't say. */ cars: string[]; /** How full each car is, where the feed says. */ loads?: (string | null)[]; /** How much of the growth on it she got off at the switchboard, from 0 to 1. */ cleared?: number }
 /** A car she could step into. `at` counts from the front of the train. */
@@ -188,7 +190,7 @@ export class Shift {
 		const { fight, phase } = this.run, s = this.#sim, found = openable(s), use = this.content.rooms[fight!.room]!.uses?.find((u) => (u.does === 'up' || fight!.lights !== 'off') && (u.does !== 'take' || this.#keep) && (u.does !== 'tool' || (this.#tool && !fight!.boss)) && (u.does !== 'unbar' || owed(s)) && (u.does !== 'board' || atRamp(s)) && (u.does !== 'alight' || !fight!.boss) && Math.hypot(u.x - fight!.player.x, u.y - fight!.player.y) <= u.reach);
 		// Nobody walks out in the middle of it.
 		if (fight!.rush || (fight!.lights && fight!.turning !== undefined)) return null;
-		return fight!.over || phase !== 'fight' ? null : found ? { does: 'open', ...spot(s, found[0]), reach: 0 } : use ?? null;
+		return fight!.over || phase !== 'fight' ? null : found ? { does: 'open', ...spot(s, found[0]), reach: 0 } : use?.does === 'up' && fight!.player.knocked && fight!.lights === 'off' ? null : use ?? null;
 	}
 	/** The tool at this station, if she hasn't got it. */
 	get #tool(): string | undefined { return toFind(this.content, this.run); }
@@ -343,11 +345,19 @@ export class Shift {
 		Object.assign(enter(content, run, room, this.#stretch, { length, left: length, nextWave: 1.2, load: content.shifts.loads[load!]!.growth }).fight.player, start);
 	}
 
+	/** A hit can land her on the way back up in the middle of a fight, and that isn't her leaving. It's only a moment before it is. */
+	#knocks(): void {
+		const { room, player: p } = this.run.fight!, up = this.content.rooms[room]!.uses?.find((u) => u.does === 'up');
+		if (!up) return;
+		if (Math.hypot(up.x - p.x, up.y - p.y) > up.reach) { if (Math.abs(p.vx) + Math.abs(p.vy) > 3) p.knocked = LANDS; else delete p.knocked; }
+		else if (p.knocked && (p.knocked -= STEP) <= 0) delete p.knocked;
+	}
 	step(input: Input): void {
 		const { run } = this;
 		if (run.phase !== 'fight') return;
 		const s = this.#sim, { fight } = s;
 		step(s, input);
+		this.#knocks();
 		// Hers from the moment whatever had it is dead. The rest is only its train going.
 		if (fight.boss?.gone !== undefined && this.content.rooms[this.#home]!.before === fight.room) win(this, this.#home);
 		if (fight.kind === 'platform' && !fight.over && run.paid < 3 && fight.waited > 60 * (run.paid + 1)) { run.paid++; this.#offer('wait', null); return; }
