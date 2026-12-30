@@ -71,11 +71,11 @@ Every feature has to pass one question: would it play the same with made-up trai
 
 **When the MBTA runs shuttle buses, so does the game.** The owner's idea came from a musical about the T, and they've played it and said yes:
 
-- **Only while the MBTA says so.** The alert lists the stations the buses cover. Between those there are no trains, on the sign or at the platform.
+- **Only while the MBTA says so.** The alert lists the stations the buses cover. Between those there are no trains, on the sign or at the platform. If it leaves some out, it's every station from the first to the last. The game asks again at every stop, and if the MBTA doesn't answer, the last answer stands for the rest of the trip.
 - **The bus is upstairs, waiting.** The feed has no times for shuttles, so there's nothing to wait for and the game doesn't make any up. It leaves once you're on.
 - **It's a fight in a small space.** The whole bus fits on a phone's screen, so there's nowhere to back off to. Every time it stops, more growth gets on at the front, and the back door opens. Whatever's in front of that door can be knocked out into the street.
 - **It goes past lit stations.** It's going to the first dark one, home, or wherever the buses end. Pull the cord and it lets you off at the lit one that's next. What's on board still has to be dealt with, and the buses are still there afterward. You're paid for as much of the way as you rode, and breaking up a trip never pays more than riding it through.
-- **Nobody's rushed off it.** The bus waits at its last stop, doors open, until it's empty. From then on the cells on the floor don't run out, and any you haven't walked over by the end are yours anyway.
+- **Nobody's rushed off it.** The bus waits at its last stop, doors open, until it's empty. From then on the cells on the floor don't run out, and any you haven't walked over by the end are yours anyway. Whatever's still on it after half a minute gets off by itself, so a bus always gets there.
 - **The trains start again where the MBTA says they do.** You get off there, onto a real platform with real trains.
 - **Any line can have one.** It's one bus, and it isn't the Blue Line's.
 

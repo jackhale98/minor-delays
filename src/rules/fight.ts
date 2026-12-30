@@ -248,9 +248,9 @@ const ROOMS: Record<Fight['kind'], (s: Sim, input: Input, dt: number) => void> =
 		if (fight.left < 1 && !fight.stopping) { fight.stopping = true; warn(s); }
 		if (fight.left < -0.6 && !fight.growth.length && !fight.coming.length) finish(s, 'arrived', 0.5);
 	},
-	// There's no jolt on the way but for its stops, and she has until the last of them. From then on no cell runs out, and it goes nowhere until the bus is empty. Whatever's still on the floor by then is hers.
+	// There's no jolt on the way but for its stops, and she has until the last of them. From then on no cell runs out, and it goes nowhere until the bus is empty. Nothing holds it up any more, so it always is in the end. Whatever's still on the floor by then is hers.
 	bus(s, _, dt) {
-		const { fight } = s, on = stuck(fight) ? 0 : dt;
+		const { fight } = s, on = stuck(fight) && !fight.stopping ? 0 : dt;
 		fight.left -= on;
 		if (fight.left > 3 && (fight.nextWave -= on) < 0) { fight.nextWave = 6; wave(s, swell(s, inside(fight))); }
 		lastStop(s);

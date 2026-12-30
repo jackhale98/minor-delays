@@ -159,6 +159,29 @@ describe('on the bus', () => {
 		through(s);
 		settle(s);
 	});
+	test('it always empties in the end, whatever\'s left on it and however long she stands there', () => {
+		for (const kind of Object.keys(fightContent.enemies)) for (const x of [30, 140, 250]) {
+			const s = aboard();
+			while (doorway(s)?.now.stop !== 'station' || doorway(s)!.left > 0) { quiet(s); s.step(STILL); }
+			quiet(s);
+			Object.assign(f(s).player, { x, y: f(s).bottom - 4 });
+			// Out of her reach, and more than she could deal with.
+			for (const at of [60, 220]) put(s, kind, at, f(s).bottom - 6, { health: 1e6, full: 1e6 });
+			for (let i = 0; i < 60 * 40 && s.run.phase === 'fight'; i++) s.step(STILL);
+			expect([kind, x, s.run.phase]).toEqual([kind, x, expect.not.stringMatching('fight')]);
+		}
+	});
+	test('a ride where she never moves gets there', () => {
+		for (let seed = 1; seed <= 8; seed++) {
+			const s = by(start(Object.keys(fightContent.weapons)[seed % 2], { seed, lights: true, buses: [[]] }));
+			s.catch(1, 100);
+			s.run.health = s.run.full = 1e6;
+			// Something can hold the doors for half a minute at each stop, and there are never more than five.
+			const most = f(s).length + 5 * 31 + 40;
+			for (let i = 0; i < 60 * most && s.run.phase === 'fight'; i++) s.step(STILL);
+			expect([seed, s.run.phase]).toEqual([seed, expect.not.stringMatching('fight')]);
+		}
+	});
 	test('the same bus is the same bus, there and back, and pays once', () => {
 		const s = aboard(), { service } = s.run.train!;
 		through(s); settle(s); s.getOff();
@@ -363,6 +386,17 @@ describe('the recorded alerts', () => {
 		expect(read(2).shuttle!.stations).toEqual(stations);
 		expect(new Set(recorded.data.map((a) => a.attributes.effect))).toEqual(new Set(['SHUTTLE']));
 		expect(read(1).kind).toBe('dark');
+	});
+	/** The first one, listing only these stations. */
+	const listing = (on: typeof line, ...some: string[]) => { const { attributes, ...rest } = recorded.data[0]!; return liveAlert(on, { ...rest, attributes: { ...attributes, informed_entity: some.map((stop) => ({ stop, route: on.id })) } } as RawAlert); };
+	test('it\'s one stretch from the first station listed to the last, whichever of them are listed', () => {
+		const all = ids(3, 4, 5, 6, 7);
+		for (const some of [all, ids(3, 7), ids(7, 3), ids(3, 4, 6, 7), ids(5, 7, 3)]) expect(listing(line, ...some)).toMatchObject({ stations: [3, 4, 5, 6, 7], shuttle: { stations: all } });
+	});
+	test('one station by itself is no stretch, so it\'s nothing at all', () => { expect(listing(line, ...ids(4))).toBeNull(); });
+	test('on a line that forks it goes along the branches it\'s on, and no other', () => {
+		const stop = (id: string) => ({ id, name: id, platforms: [] }), forks = { ...line, stations: ['a', 'b', 'c', 'x', 'y', 'p', 'q'].map(stop), runs: [['a', 'b', 'c', 'x', 'y'], ['a', 'b', 'c', 'p', 'q']] }, along = (...some: string[]) => listing(forks, ...some)!.shuttle!.stations;
+		expect([along('b', 'y'), along('b', 'q'), along('a', 'c'), along('p', 'q'), along('c', 'y', 'q')]).toEqual([['b', 'c', 'x', 'y'], ['b', 'c', 'p', 'q'], ['a', 'b', 'c'], ['p', 'q'], ['c', 'x', 'y', 'p', 'q']]);
 	});
 	test('one that\'s for next month isn\'t running today', () => {
 		expect([0, 1, 2, 3].map((i) => underway(read(i), days('2026-12-29')))).toEqual([true, true, true, false]);

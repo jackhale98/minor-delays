@@ -3,7 +3,7 @@ import { note, type Notes, type Palette } from '../art/grids.ts';
 import { carOf, type Lamp } from '../art/places.ts';
 import { type Hour, passing } from '../art/views.ts';
 import { Wardrobe } from '../art/wear.ts';
-import type { Build, FightContent } from '../rules/content.ts';
+import type { Build, FightContent, Use } from '../rules/content.ts';
 import { atGap } from '../rules/cars.ts';
 import { beaten, turned } from '../rules/beyond.ts';
 import { bossIn, isBoss } from '../rules/boss.ts';
@@ -38,7 +38,7 @@ import { camera, fit, ROOM, tilt, type View } from './view.ts';
 export interface TrainHere { x: number; open: boolean; doors: number; who: TrainId }
 export interface Station { name: string; color: string; /** How many stations' pages she's read. */ read?: number; /** What's riding in her car. */ rider?: string; /** What the sky is like now: one of the hours in a windows.json. */ sky?: string }
 /** What the rules don't know, and the picture needs. */
-export interface Extras { /** Whether there's something here she hasn't read, or below here she hasn't found. It catches the light, or the way down to it does. */ unread?: boolean; /** Whether she can pay for something at whatever's here that sells things. */ enough?: boolean; /** The tool she's just picked up, by the thing it looks like. She holds it up. */ holds?: string | null; /** How far she's got, from 0 to 1, if she's on her way up to the street. */ climbs?: number | null; train: TrainHere | null; /** The next one due, to get it painted before it's seen. */ soon?: TrainId | null; /** The same at the bottom edge, where there's a track there too. */ below?: Pick<Extras, 'train' | 'soon'>; /** Which ends of the platform are ways out, because nothing's due that way. */ exits: { down: boolean; up: boolean }; /** Behind a menu nothing moves, so the picture mustn't be caught mid-shake. */ still?: boolean; /** What a station is called, by its id. */ name: (station: string) => string; /** The real trains she meets on a quiet ride. Only ones that are really out there. */ meets?: readonly Meeting[]; stick: { x: number; y: number; pushX: number; pushY: number } | null }
+export interface Extras { /** Whether there's something here she hasn't read, or below here she hasn't found. It catches the light, or the way down to it does. */ unread?: boolean; /** Whether she can pay for something at whatever's here that sells things. */ enough?: boolean; /** The tool she's just picked up, by the thing it looks like. She holds it up. */ holds?: string | null; /** How far she's got, from 0 to 1, if she's on her way up to the street. */ climbs?: number | null; train: TrainHere | null; /** The next one due, to get it painted before it's seen. */ soon?: TrainId | null; /** The same at the bottom edge, where there's a track there too. */ below?: Pick<Extras, 'train' | 'soon'>; /** Which ends of the platform are ways out, because nothing's due that way. */ exits: { down: boolean; up: boolean }; /** Where she goes up to the street, if there's a bus from here. */ stairs?: Use | null; /** Behind a menu nothing moves, so the picture mustn't be caught mid-shake. */ still?: boolean; /** What a station is called, by its id. */ name: (station: string) => string; /** The real trains she meets on a quiet ride. Only ones that are really out there. */ meets?: readonly Meeting[]; stick: { x: number; y: number; pushX: number; pushY: number } | null }
 
 const PERSON = 'track-walker';
 /** Shots leave the tip of the tool and sink to the height of the growth, over this many pixels. */
@@ -275,6 +275,7 @@ export class Scene {
 		this.#glowing(fight);
 		this.#parts.draw('glow', s);
 		this.#screens.glow();
+		if (extras.stairs) this.#wayUp(fight, extras.stairs, cx);
 		this.#monsters.cords(fight, (e) => this.#growing.place(e));
 		if (this.#holds) this.#found(run, fight, this.#holds, cx, cy);
 		g.setTransform(1, 0, 0, 1, 0, 0);
@@ -353,6 +354,13 @@ export class Scene {
 		for (const [open, x, way] of [[exits.down, 12, -1], [exits.up, fight.width - 12, 1]] as const) if (open) for (const [i, h] of [10, 6, 2].entries()) block(g, arrow, x + way * i * 2, (fight.top + fight.bottom) / 2 - h / 2, 2, h);
 	}
 
+	/** An arrow to the stairs up to the street. While they're out of sight it's at that edge of the screen, over whatever's there and between the buttons, and once she's at them she doesn't need it. */
+	#wayUp({ player, top, bottom }: Fight, { x, y, reach, way }: Use, cx: number): void {
+		if (Math.hypot(player.x - x, player.y - y) < reach) return;
+		const g = this.#g, { left, right } = this.#clear, at = clamp(x, cx + left + 10, cx + this.view.columns - right - 10), there = at === x, to = Math.sign(there ? way!.x - x : x - at), up = there ? y : (top + bottom * 3) / 4;
+		if (!there) block(g, '#04161b', at + 1 + to * 2 - 7, up - 9, 14, 18);
+		for (const [i, h] of [10, 6, 2].entries()) block(g, this.art.palette[this.#blink(3) ? 'y' : 'Y']!, at + to * i * 2, up - h / 2, 2, h);
+	}
 	/** A puddle's outline, or only the water in it, for the size nearest to what the room asked for. Which outline, and which way round, comes from where it is. */
 	#puddle(t: ThingHere, only: 'all' | 'water' | 'live'): HTMLCanvasElement | null {
 		const { frames, notes } = this.art.things[t.kind]!, [size] = Object.keys(frames).map((name) => Number.parseInt(name)).filter((n) => n > 0).sort((a, b) => Math.abs(a - t.size) - Math.abs(b - t.size)), at = Math.round(t.x), flip = at % 4 > 1;

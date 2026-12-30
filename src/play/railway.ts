@@ -51,7 +51,7 @@ export class Subway {
 		try { this.#spots = await this.feed.spots(this.routes); this.#answered = Date.now(); } catch { /* they're left off */ }
 	}
 }
-/** How long an alert goes on counting after the last answer, in milliseconds. */
+/** How long an alert goes on counting at home after the last answer, in milliseconds. */
 const HEARD = 18e4;
 
 /** One line, as it really is right now. It asks the MBTA only when told to, and always has the timetable to fall back on. */
@@ -86,7 +86,7 @@ export class Railway {
 		this.#alertsAt = real;
 		try { Object.assign(this, await this.feed.alerts()); this.#heardAt = real; } catch { /* keep what it last said */ }
 	}
-	/** Whether what it last said is recent enough to send her up to a bus by. Nobody asks during a ride, so that's longer than one takes. */
+	/** Whether what it last said is recent enough to send her up to a bus by, before she sets off. Once she has, the last answer stands until there's a newer one. */
 	heard(real: number): boolean { return real - this.#heardAt < HEARD; }
 	#heardAt = -Infinity;
 	/** The numbers of every car out on the line, as far as the feed says. None once it's stopped answering. */

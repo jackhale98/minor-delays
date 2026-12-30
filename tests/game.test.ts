@@ -1075,7 +1075,8 @@ describe('real trains', () => {
 		await wait(15 * 60);
 		asked = [];
 		await wait(60);
-		expect(asked).toEqual([]);
+		// Buses could still take over from here.
+		expect(asked).toEqual(['alerts']);
 	});
 	test('a train running late is still followed after a long pause on the way', async () => {
 		feed = live();
@@ -1105,7 +1106,8 @@ describe('real trains', () => {
 		await finish(game);
 		asked = [];
 		await wait(60);
-		expect(asked).toEqual([]);
+		// It still asks where the buses are, and never where the trains are.
+		expect(asked).toEqual(['alerts']);
 	});
 	test('the platform says so when it goes back to the timetable', async () => {
 		feed = live();
@@ -4015,6 +4017,8 @@ describe('shuttle buses', () => {
 	const at = async (station: string, ...now: Raw[]) => { posted = now; const game = await open(NOON); heard(game); if (station !== HOME) { game.visit(station, []); game.save.lit = [...ids]; peek(game).lit = [...ids]; await wait(1); heard(game); } await wait(75); heard(game); await wait(1.5); return game; };
 	/** The lights are out at one, so a bus stops there. */
 	const darken = (game: Game, id: string) => { game.save.lit = ids.filter((i) => i !== id); peek(game).lit = [...game.save.lit]; };
+	/** The first one, listing only these stations. */
+	const listing = (...some: number[]): Raw => ({ ...OUT, attributes: { ...OUT.attributes, informed_entity: some.map((i) => ({ ...OUT.attributes.informed_entity[0]!, stop: ids[i]! })) } });
 	/** Everybody's off and it's there. */
 	const arrive = async (game: Game) => { heal(game); await finish(game); game.settled = true; };
 
@@ -4091,6 +4095,75 @@ describe('shuttle buses', () => {
 		await wait(75);
 		expect(game.buses.map((b) => b.to)).toEqual([name(start)]);
 		expect(game.board.every((r) => r.right || r.here)).toBe(true);
+	});
+	test.each([['it answers every time', false], ['it stops answering once she\'s on', true]])('however long she\'s been riding, the train ends where the board said it would, when %s', async (_, down) => {
+		const first = start + 3, game = await at('place-state', listing(first, ids.length - 1)), from = Date.now();
+		game.save.lit = [HOME, 'place-state']; peek(game).lit = [...game.save.lit];
+		const [to] = [...new Set(game.board.filter((r) => r.right).map((r) => r.to))];
+		expect(to).toBe(name(first));
+		await ride(game, 0, to);
+		if (down) { const was = feed!; feed = (url) => { if (url.includes('/alerts')) throw new Error('Too many requests'); return was(url); }; }
+		const seen: number[] = [], all: number[] = [];
+		for (let i = 0; i < 8 && game.screen !== 'end'; i++) {
+			asked = [];
+			for (let t = 0; t < 70; t++) { Object.assign(peek(game).fight!, { growth: [], coming: [], nextWave: 1e6, jolt: null, left: Math.max(5, peek(game).fight!.left) }); heal(game); await wait(1); }
+			await finish(game);
+			await wait(1.5);
+			all.push(asked.length / ((70 + 5) / 60));
+			seen.push(ids.indexOf(peek(game).at.station));
+			if (!game.cars.length || game.cars.some((c) => c.name === 'Shuttle bus')) break;
+			game.settled = true;
+			game.onward(0);
+			await wait(1);
+		}
+		expect(Date.now() - from).toBeGreaterThan(4 * 6e4);
+		expect(seen).toEqual(Array.from({ length: first - ids.indexOf('place-state') }, (_, i) => ids.indexOf('place-state') + 1 + i));
+		expect(game.cars.map((c) => c.name)).toEqual(['Shuttle bus']);
+		// It's 20 a minute at most, and other things ask too.
+		expect(Math.max(...all)).toBeLessThan(6);
+		peek(game).lit.push(ids[first]!);
+		game.settled = true;
+		game.getOff();
+		await wait(3);
+		expect([game.buses.map((b) => b.way), game.shuttle]).toEqual([[1], `Shuttle buses replace trains and some riders between ${name(first)} and ${name(ids.length - 1)}.`]);
+	});
+	test('buses that start while she\'s riding are there at the next stop', async () => {
+		const game = await at('place-state'), next = start - 1;
+		game.save.lit = [HOME, 'place-state']; peek(game).lit = [...game.save.lit];
+		await ride(game, 0, name(ids.length - 1));
+		posted = [listing(next, start + 1)];
+		for (let t = 0; t < 70; t++) { Object.assign(peek(game).fight!, { growth: [], coming: [], nextWave: 1e6, jolt: null, left: Math.max(4, peek(game).fight!.left) }); heal(game); await wait(1); }
+		await finish(game);
+		// It's there from the first moment, so there's nothing to press before it changes.
+		expect([ids.indexOf(peek(game).at.station), game.cars.map((c) => c.name)]).toEqual([next, ['Shuttle bus']]);
+	});
+	test.each([['only its ends', [0, 3]], ['all but one', [0, 1, 3]], ['its ends, the wrong way round', [3, 0]]].flatMap(([what, some]) => [0, 1, 2, 3].map((i) => [what as string, i, some as number[]] as const)))('with %s listed it\'s the same stretch everywhere, and here is %i along it', async (_, i, some) => {
+		const game = await at(ids[start + i]!, listing(...some.map((n) => start + n)));
+		expect([game.shuttle, game.buses.map((b) => b.to)]).toEqual([`Shuttle buses replace trains and some riders between ${name(start)} and ${name(start + 3)}.`, [...(i < 3 ? [name(start + 3)] : []), ...(i ? [name(start)] : [])]]);
+		expect(game.board.length > 0).toBe(i === 0 || i === 3);
+		expect(peek(game).fight!.things.some((t) => t.kind === 'street-stairs')).toBe(true);
+	});
+	test('one that lists a single station is nothing at all', async () => {
+		const game = await at(ids[start + 1]!, listing(start + 1));
+		expect([game.shuttle, game.buses, game.board.length > 0, await up(game)]).toEqual(['', [], true, '']);
+	});
+	test.each(['Boarding', 'Arriving'])('one that\'s %s when the buses start is out of service, and leaves', async (says) => {
+		const first = start + 3, there = (game: Game) => game.board.find((r) => r.right && r.here), when = (game: Game) => until(() => { heard(game); return there(game)?.when === says; }, 900);
+		// By the timetable, which has one every few minutes.
+		feed = (url) => { if (url.includes('/alerts')) return { data: posted }; throw new Error('No trains'); };
+		const before = await at(ids[first]!);
+		await when(before);
+		const { trip } = there(before)!, starts = Date.now() + 1500, one = listing(first, ids.length - 1);
+		// The same again, with buses that start a moment after that.
+		vi.resetModules();
+		const game = await at(ids[first]!, { ...one, attributes: { ...one.attributes, active_period: [{ start: new Date(starts).toISOString(), end: '2027-01-02T03:00:00-05:00' }] } });
+		await when(game);
+		expect([there(game)!.trip, game.buses]).toEqual([trip, []]);
+		await until(() => game.buses.length > 0, 4);
+		await wait(0.2);
+		expect([game.buses.map((b) => b.way), there(game)?.to, there(game)?.when]).toEqual([[1], 'Not in service', says === 'Boarding' ? 'Leaving' : 'Arriving']);
+		for (let i = 0; i < 40; i++) { expect(there(game)?.when).not.toBe('Boarding'); expect(game.board.filter((r) => r.right && !r.here)).toEqual([]); await wait(0.25); }
+		expect([there(game), peek(game).fight!.kind]).toEqual([undefined, 'stop']);
 	});
 	test('trains that reach the stretch say they go no farther than that', async () => {
 		const game = await at(ids[start - 2]!, OUT);
@@ -4281,7 +4354,21 @@ describe('shuttle buses', () => {
 		await wait(2);
 		heard(game);
 		await wait(75);
-		expect([game.buses.length > 0, game.hint]).toEqual([true, 'Walk off the end into the tunnel.']);
+		// The buses are the way on, so nobody sends her into the tunnel.
+		expect([game.buses.length > 0, game.hint]).toEqual([true, expect.not.stringContaining('tunnel')]);
+	});
+	test('what points the way points to the stairs, and not into the tunnel the buses go past', async () => {
+		const { Scene } = await import('../src/drawing/scene.ts'), draws = vi.spyOn(Scene.prototype, 'draw'), points = () => { const { exits, stairs } = draws.mock.calls.at(-1)![2]; return [exits.up, stairs?.does ?? null]; };
+		// With no trains it's a long wait, so the tunnel's open.
+		feed = (url) => (url.includes('/alerts') ? { data: posted } : live((a) => ({ ...a, data: [] }))(url));
+		const game = await at(from);
+		expect(points()).toEqual([true, null]);
+		await post(game, OUT);
+		expect(points()).toEqual([false, 'bus']);
+		expect([game.buses.length, game.hint]).toEqual([1, 'Take the stairs up to the bus.']);
+		// She can still walk.
+		await walkOff(game, 'KeyD');
+		expect(points()).toEqual([false, null]);
 	});
 	test('nobody runs them once the trains have stopped', async () => {
 		posted = [WHOLE];

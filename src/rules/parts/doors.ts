@@ -38,8 +38,8 @@ const RUSH = { after: 1, wait: 0.7, less: 0.08, least: 0.15, fills: 8, more: 0.6
 const NERVE = { nearer: 25, over: 1.2, still: 2, beside: 40, deep: 70, gone: 10, apart: 0.15 };
 /** Once it's been put out: how long the doors take to shut, and how far to each side and into the car they're rid of everything else. */
 export const CLEAR = { in: 0.4, beside: 60, deep: 70 };
-/** At a bus's last stop, how far to each side of either door and into the bus whatever isn't rooted gets off by itself. */
-const EMPTIES = { beside: 34, deep: 44 };
+/** At a bus's last stop, how far to each side of either door and into the bus whatever isn't rooted gets off by itself. Once it's been there this many seconds that's this many pixels more every second, so what keeps away from her goes too, and after `all` seconds nothing's left on it whatever it is. */
+const EMPTIES = { beside: 34, deep: 44, after: 15, wider: 12, all: 30 };
 /** What a bus stops for in the end, for the drawings to show. */
 const LAST_STOP = 'station';
 
@@ -128,10 +128,11 @@ function seek({ player: p, top }: Fight, d: Doorway, dt: number): void {
 	d.sought = (Math.abs(d.x - p.x) < NERVE.beside && far < NERVE.deep) || been - far > (d.sought ? NERVE.still : NERVE.nearer);
 }
 
-/** Everything off: whatever's near enough to either door goes out of it, and what's farther in has to be seen to. */
+/** Everything off: whatever's near enough to either door goes out of it, and what's farther in has to be seen to, or waited for. */
 function getOff(s: Sim, d: Doorway, e: Growth, dt: number): void {
-	const { fight } = s, x = [d.x, d.from!].sort((a, b) => Math.abs(e.x - a) - Math.abs(e.x - b))[0]!, off = Math.abs(e.x - x), deep = e.y - fight.top;
-	if (!loose(s, e) || off >= DOORWAY.half + EMPTIES.beside || deep >= EMPTIES.deep) return;
+	const { fight } = s, x = [d.x, d.from!].sort((a, b) => Math.abs(e.x - a) - Math.abs(e.x - b))[0]!, off = Math.abs(e.x - x), deep = e.y - fight.top, been = -fight.left, more = Math.max(0, been - EMPTIES.after) * EMPTIES.wider;
+	if (been > EMPTIES.all) return die(s, e, true, 'out');
+	if (!loose(s, e) || off >= DOORWAY.half + EMPTIES.beside + more || deep >= EMPTIES.deep + more) return;
 	if (off < DOORWAY.half && deep < DOORWAY.gone) return die(s, e, true, 'out');
 	e.stun = Math.max(e.stun, 0.2);
 	e.vy -= DOORWAY.pull * dt;

@@ -41,14 +41,15 @@ export class PlatformTrains {
 		const last = this.#last[r.direction];
 		return this.#done.has(r.trip) || (!!last && twins(last, last.at, r));
 	}
-	/** Moves everything on. Returns what just happened, for the sound and the message. */
-	step(dt: number, now: number, rows: BoardRow[]): 'coming' | 'open' | 'closing' | null {
+	/** Moves everything on. Returns what just happened, for the sound and the message. With `idle` nothing from here goes anywhere any more: one that's in shuts its doors and leaves, one that's coming in never opens them, and nothing's held outside. */
+	step(dt: number, now: number, rows: BoardRow[], idle = false): 'coming' | 'open' | 'closing' | 'passes' | null {
 		for (const r of rows) {
 			// They're in order, so once one is far off the rest are too.
 			if (r.at - now > SOON) break;
 			if (r.at - now > (this.takes(r) + 0.2) * 1e3) continue;
 			if (!this.came(r)) { this.#done.set(r.trip, r.at); this.#last[r.direction] = r; this.waiting.push(r); }
 		}
+		if (idle) { this.waiting = []; if (this.open) this.#left = 0; }
 		if (!this.row) {
 			this.row = this.waiting.shift() ?? null;
 			if (!this.row) return null;
@@ -58,8 +59,8 @@ export class PlatformTrains {
 			return 'coming';
 		}
 		if ((this.#left -= dt) > 0) return null;
-		if (this.#stage === 'coming') { this.#stage = 'open'; this.#left = WAITS; return 'open'; }
-		if (this.#stage === 'open') { this.#stage = 'going'; this.#far = AWAY + this.reach(this.row).behind; this.#left = this.#time = this.#goes(this.row); return 'closing'; }
+		if (this.#stage === 'coming' && !idle) { this.#stage = 'open'; this.#left = WAITS; return 'open'; }
+		if (this.#stage !== 'going') { const was = this.#stage; this.#stage = 'going'; this.#far = AWAY + this.reach(this.row).behind; this.#left = this.#time = this.#goes(this.row); return was === 'open' ? 'closing' : 'passes'; }
 		this.row = null;
 		return null;
 	}

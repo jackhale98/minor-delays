@@ -254,12 +254,15 @@ export class Shift {
 	}
 	/** Whether there's been a bus since this began, so there may be something to take away. */
 	#shown = false;
+	/** Where she goes up to the street on this platform, if there's a bus from it. */
+	get stairs(): Use | null { const { fight } = this.run; return (fight && atPlatform(fight) && (this.busTo(0) ?? this.busTo(1)) && this.#up(fight)) || null; }
+	#up(fight: Fight): Use | undefined { return this.content.rooms[fight.kind === 'stop' ? fight.room : this.#room('home')]!.uses?.find((u) => u.does === 'bus'); }
 	/** Puts what shows the way up to the street on the platform, or takes it away. */
 	#street(): void {
 		const { fight } = this.run;
 		if (!fight || !atPlatform(fight) || !(this.run.buses.length || this.#shown)) return;
 		this.#shown = true;
-		const way = this.content.rooms[fight.kind === 'stop' ? fight.room : this.#room('home')]!.uses?.find((u) => u.does === 'bus')?.way, there = !!(this.busTo(0) ?? this.busTo(1));
+		const way = this.#up(fight)?.way, there = !!this.stairs;
 		if (!way || fight.things.some((t) => t.kind === way.thing) === there) return;
 		if (!there) { fight.things = fight.things.filter((t) => t.kind !== way.thing); return; }
 		place(this.#sim, way.thing, way.x, way.y, undefined, null, way.box);
