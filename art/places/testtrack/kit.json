@@ -1,0 +1,34 @@
+{
+  "test-track": {
+    "width": 560,
+    "sky": "open",
+    "floor": [
+      "platform"
+    ],
+    "bays": [
+      [
+        "wall"
+      ]
+    ],
+    "also": [
+      {
+        "draw": "creeps",
+        "x": 196,
+        "y": 41,
+        "only": "nests"
+      },
+      {
+        "draw": "creeps-two",
+        "x": 20,
+        "y": 41,
+        "only": "nests"
+      },
+      {
+        "draw": "creeps-two",
+        "x": 398,
+        "y": 41,
+        "only": "nests"
+      }
+    ]
+  }
+}
