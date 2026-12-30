@@ -3,7 +3,7 @@ import type { Box, FightContent, Room } from '../content.ts';
 import { taken } from '../course.ts';
 import { DASH, SPEED } from '../fight.ts';
 import { aloft } from '../habits.ts';
-import { apart, die, hurt, noise, say } from '../hits.ts';
+import { apart, die, frozen, hurt, noise, say } from '../hits.ts';
 import type { Always, Help, Noises } from '../parts.ts';
 import type { Sim } from '../state.ts';
 import { clearOf, keepOut, place } from '../surroundings.ts';
@@ -30,8 +30,8 @@ export const shape = { box: list(amount, 4), gap: word, wide: more, deep: more, 
 export const reach = (): [number, number] => [SPEED.dash * DASH.lasts, SPEED.dash * DASH.lasts * DASH.deep];
 /** How far past the edge she has to land to go in. Any less and she makes it. */
 export const EDGE = 6;
-/** How long it takes her to climb out, how much floor there is round a nest that stays put, and how much firm floor there has to be past each end. */
-const CLIMBS = 0.35, ROUND = 4, BESIDE = 24;
+/** How long it takes her to climb out, and how much firm floor there has to be past each end. */
+const CLIMBS = 0.35, BESIDE = 24;
 
 /** How many pieces there are along it and down it. */
 export const pieces = ({ box: [l, t, r, b], wide, deep }: Dips): [number, number] => [Math.round((r - l) / wide), Math.round((b - t) / deep)];
@@ -46,7 +46,7 @@ const inBox = ([l, t, r, b]: Box, { x, y }: At, by = 0): boolean => x > l + by &
 /** Whether there's something on this one that keeps it there for good. */
 export function fixed(c: FightContent, part: Dips, room: Room, n: number): boolean {
 	const box = boxOf(part, n), { nests, things } = room;
-	return (nests?.at ?? []).some((at) => inBox(box, at, -c.enemies[nests!.enemy]!.size - ROUND)) || things.some((o) => o.thing && c.things[o.thing]!.solid && !o.box && inBox(box, o, -(o.size ?? c.things[o.thing]!.size)));
+	return (nests?.at ?? []).some((at) => inBox(box, at, -c.enemies[nests!.enemy]!.size)) || things.some((o) => o.thing && c.things[o.thing]!.solid && !o.box && inBox(box, o, -(o.size ?? c.things[o.thing]!.size)));
 }
 
 export function wrong(c: FightContent, part: Dips, r: Room | null): string[] {
@@ -97,8 +97,8 @@ export function step(s: Sim, here: Doing, dt: number): void {
 	Object.assign(now, { on, dashed: dashing });
 	for (const o of now.loose) {
 		const was = o.left, box = boxOf(part, o.n), at = { x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2 };
-		// With nothing left to fight, they're all put back.
-		o.left = over ? -part.out : o.left - dt;
+		// With nothing left to fight, they're all put back. While everything's stopped, so are they.
+		o.left = over ? -part.out : frozen(fight) ? o.left : o.left - dt;
 		if (!over && was > 0 && o.left <= 0) {
 			place(s, part.gap, at.x, at.y, undefined, null, box);
 			o.gap = fight.things.at(-1)!.id;

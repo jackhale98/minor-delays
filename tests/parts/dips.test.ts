@@ -67,6 +67,7 @@ describe('a floor in loose pieces', () => {
 		const { s, here } = alone(), [, , r] = boxOf(PART, FROM), { y } = middle(FROM), e = put(s, 'door-holder', middle(FROM + 1).x, y, { stun: 1e6 });
 		// From near enough the edge that she comes down on the one after that.
 		place(s, r - 3, y);
+		run(s, 1 / 60);
 		dash(s, 1);
 		run(s, PART.holds);
 		expect(pieceAt(PART, f(s).player)).toBe(FROM + 2);
@@ -80,7 +81,7 @@ describe('a floor in loose pieces', () => {
 		place(s, r + 30, y);
 		run(s, 1, { x: -1, y: 0 });
 		expect(f(s).player.x).toBeGreaterThan(r);
-		const e = put(s, CRAWLER, r + 60, y, { health: 1e6 });
+		const e = put(s, CRAWLER, r + 60, y, { health: 1e6, stun: 0 });
 		for (let n = 0; n < 60 * 6; n++) { place(s, l - 40, y); run(s, 1 / 60); expect(e.health > 0 && e.x > l && e.x < r && e.y > t && e.y < b).toBe(false); }
 		expect(e.x).toBeLessThan(l);
 	});
@@ -113,7 +114,7 @@ describe('a floor in loose pieces', () => {
 		expect(s.run.health).toBe(full);
 		expect(f(s).growth).not.toContain(e);
 	});
-	test('nests are on pieces that stay', () => {
+	test('nests are on pieces that stay, and those are the only ones that do', () => {
 		const { s, here } = alone(), nests = ROOM.nests!.at!.map((n) => pieceAt(PART, n));
 		expect(new Set(nests).size).toBe(nests.length);
 		for (const n of all) expect(fixed(fightContent, PART, ROOM, n)).toBe(nests.includes(n));
@@ -128,6 +129,22 @@ describe('a floor in loose pieces', () => {
 		off(there);
 		const [h] = f(s).hearts, [l, t, r, b] = boxOf(PART, FROM);
 		if (h) expect(h.x < l || h.x > r || h.y < t || h.y > b).toBe(true);
+	});
+	test('a piece that\'s going waits while everything\'s stopped, and so does one that\'s gone', () => {
+		const { s, here } = alone(), { x, y } = middle(FROM);
+		place(s, x, y);
+		dash(s, 1);
+		const was = structuredClone(here.now.loose);
+		expect(was.length).toBeGreaterThan(0);
+		f(s).froze = f(s).time + 3;
+		run(s, 2.9);
+		expect(here.now.loose).toEqual(was);
+		run(s, 0.1 + PART.holds + 0.5);
+		const gone = structuredClone(here.now.loose);
+		expect(gone[0]!.left).toBeLessThan(0);
+		f(s).froze = f(s).time + 3;
+		run(s, 2.9);
+		expect(here.now.loose).toEqual(gone);
 	});
 	test('once the nests are gone it\'s all back, and it stays', () => {
 		const there = alone(), { s, here } = there;
@@ -162,9 +179,9 @@ describe('a floor in loose pieces', () => {
 		f(s).growth = f(s).growth.filter((o) => o.nest);
 		expect(helps(sim(there))).toEqual([]);
 	});
-	test('a bot that looks where it\'s dashing falls in less than one that doesn\'t', () => {
-		const falls = (uses: boolean) => { let n = 0; for (let seed = 0; seed < 4; seed++) { const s = arrive(STATION, fightContent, { seed: seed + 3 }), bot = new Bot(seed, 1, uses); s.run.health = s.run.full = 1e3; for (let t = 0; t < 45 && !f(s).over; t += 1 / 60) s.step(bot.input(s)); n += s.run.log.hurtBy[PART.gap] ?? 0; } return n; };
-		expect(falls(true)).toBeLessThan(falls(false));
+	test('a bot that uses it drops more of them than one that doesn\'t', () => {
+		const drops = (uses: boolean) => { let n = 0; for (let seed = 0; seed < 4; seed++) { const s = arrive(STATION, fightContent, { seed: seed + 3 }), bot = new Bot(seed, 1, uses); s.run.health = s.run.full = 1e3; for (let t = 0; t < 45 && !f(s).over; t += 1 / 60) { s.step(bot.input(s)); n += f(s).happened.filter((h) => h.type === 'splash' && h.size === 8).length; } } return n; };
+		expect(drops(true)).toBeGreaterThan(drops(false));
 	});
 	test('its file can\'t say what wouldn\'t work', () => {
 		const room = (more: Partial<Room>): Room => ({ ...ROOM, ...more }), says = (part: Partial<Dips>, r: Room | null = ROOM) => wrong(fightContent, { ...PART, ...part }, r).join(' '), [l, t, r, b] = PART.box, [far, deep] = reach();
