@@ -1,0 +1,40 @@
+{
+  "kind": "station",
+  "at": "place-mvbcl",
+  "hidden": true,
+  "width": 560,
+  "top": 66,
+  "bottom": 174,
+  "dark": 0.52,
+  "start": { "x": 304, "y": 146 },
+  "without": ["eel"],
+  "nests": {
+    "enemy": "nest",
+    "from": [0, 2, 8, 15],
+    "every": 9,
+    "perMinute": 4,
+    "at": [{ "x": 524, "y": 100 }, { "x": 36, "y": 146 }, { "x": 524, "y": 152 }, { "x": 36, "y": 96 }]
+  },
+  "does": [
+    {
+      "do": "opens",
+      "at": [[88, 92], [126, 148], [174, 92], [212, 148], [256, 92], [304, 148], [348, 92], [386, 148], [434, 92], [472, 148]],
+      "first": 4.5,
+      "every": 2.9,
+      "shows": 3,
+      "lifts": 0.9,
+      "brings": { "enemy": "eel", "many": 2 },
+      "near": 150,
+      "throws": { "reach": 60, "stuns": 1.2, "damage": 12 },
+      "plate": "floor-plate",
+      "bulb": "map-bulb",
+      "wall": { "thing": "bulb-map", "x": 280, "y": 0, "rows": [30, 44] },
+      "sounds": { "warns": "plate-lifts", "comes": "plate-opens", "over": "plate-shut" }
+    }
+  ],
+  "things": [
+    { "thing": "column", "x": 150, "y": 116 },
+    { "thing": "column", "x": 280, "y": 116 },
+    { "thing": "column", "x": 410, "y": 116 }
+  ]
+}

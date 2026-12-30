@@ -34,7 +34,7 @@ function readLines(): Map<string, LineFolder> {
 export const lines = readLines();
 export const home: Home = where;
 /** Everything a game is made of, apart from the drawings. */
-export interface World { home: Home; lines: Map<string, LineFolder>; content: FightContent; /** The lines on the map at home, and what's pinned to it. */ drawn: Record<string, DrawnLine>; notes: Record<string, Note>; /** What grows on a switchboard, and what there is to pick for one. */ switchboards: Switchboards; /** Rides to try on the ?test page. */ tries?: Try[] }
+export interface World { home: Home; lines: Map<string, LineFolder>; content: FightContent; /** The lines on the map at home, and what's pinned to it. */ drawn: Record<string, DrawnLine>; notes: Record<string, Note>; /** What grows on a switchboard, and what there is to pick for one. */ switchboards: Switchboards; /** What there is to try on the ?test page. */ tries?: Try[] }
 /** What's in content/, which is what people play. */
 export const published: World = { home, lines, content: fightContent, drawn, notes, switchboards, tries: rides as Try[] };
 /** The lines you can ride, which are the ones the map opens. Trips only start from home, so a line with nothing but a folder has to wait. */
@@ -65,7 +65,7 @@ export function contentProblems({ home, lines, content, drawn, notes, switchboar
 		...checkKeeps(content, stations),
 		...checkCars(content, [...lines.keys()]),
 		...checkBeyond(content, stations),
-		...tries.filter(({ line, from, way }) => { const all = lines.get(line)?.line.stations.map((s) => s.id) ?? []; return !all[all.indexOf(from) + (way ? 1 : -1)] || !all.includes(from); }).map(({ name }) => `tries: "${name}" doesn't go anywhere.`),
+		...tries.filter((t) => { if ('dark' in t) return !lines.get(home.line)!.line.stations.some((s) => s.id === t.dark && s.id !== home.station); const { line, from, way } = t; const all = lines.get(line)?.line.stations.map((s) => s.id) ?? []; return !all[all.indexOf(from) + (way ? 1 : -1)] || !all.includes(from); }).map(({ name }) => `tries: "${name}" doesn't go anywhere.`),
 		...checkMap(drawn, ridden(lines, home), notes, ground, lines),
 		...checkSwitchboard(switchboards, content.enemies, [...lines.values()].map(({ line, switchboard }) => ({ name: line.name, order: switchboard })))
 	];

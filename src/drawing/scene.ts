@@ -232,13 +232,13 @@ export class Scene {
 		if (this.#ride) { this.#meets = extras.meets ?? []; this.#ride.draw(g, view, run, extras.name, this.#meets); this.#health(run); return; }
 		// She's just read one, and it goes on the shelf.
 		if (here.read !== this.#where!.read) this.#dressed = this.dress(Object.assign(this.#where!, { read: here.read }), run);
-		const p = fight.player, room = this.#room!, shake = this.calm || extras.still ? 0 : this.#effects.shake, now = fight.time;
+		const s = { content: this.content, run, fight }, p = fight.player, room = this.#room!, shake = this.calm || extras.still ? 0 : this.#effects.shake, now = fight.time;
 		const rumble = fight.kind === 'car' && this.#speed > 40 && !this.calm ? Math.round(Math.sin(now * 23) * 0.5) : 0;
 		this.#camera = this.#street ? this.#street.camera(p.x, fight.width, room, columns, this.#clear) : camera(p.x, fight.width, columns, this.#clear.left, this.#clear.right, Math.max(this.#clear.buttons, fight.things.some((t) => t.x > fight.width) ? PAST : 0));
-		const cx = this.#camera + Math.round((Math.random() - 0.5) * shake), tall = room.image.height, lean = this.#street?.lean ?? 0, cy = (tall > ROOM ? tilt(p.y, fight.bottom, rows, tall) : -(this.#street ? Math.max(drop, HEAD) : drop)) + Math.round((Math.random() - 0.5) * shake) + rumble - lean;
+		const cx = this.#camera + Math.round((Math.random() - 0.5) * shake), tall = room.image.height, lean = this.#street?.lean ?? 0, high = this.#parts.reads(s) ?? Infinity, cy = (tall > ROOM ? Math.min(tilt(p.y, fight.bottom, rows, tall), high) : -(this.#street ? Math.max(drop, HEAD) : drop)) + Math.round((Math.random() - 0.5) * shake) + rumble - lean;
 		g.setTransform(1, 0, 0, 1, 0, 0);
 		block(g, '#04161b', 0, 0, columns, rows);
-		const s = { content: this.content, run, fight }, beside = this.#parts.beside(s), out = () => { if (this.#passing) this.#passing.draw(g, columns, this.#gone, { beside }); else outside(g, columns, fight.open, this.#gone, this.#speed); };
+		const beside = this.#parts.beside(s), out = () => { if (this.#passing) this.#passing.draw(g, columns, this.#gone, { beside }); else outside(g, columns, fight.open, this.#gone, this.#speed); };
 		if (fight.kind === 'car') { g.setTransform(1, 0, 0, 1, 0, -cy); out(); }
 		else if (this.#passing) { g.setTransform(1, 0, 0, 1, 0, -cy); this.#passing.draw(g, columns, cx * AMBLE, { wall: fight.top, open: !room.above, time: this.calm ? 0 : now }); }
 		g.setTransform(1, 0, 0, 1, -cx, -cy);
@@ -457,7 +457,7 @@ export class Scene {
 	#stands(): ThingHere[] { return (this.#dressed?.layout.stands ?? []).map(({ draw, x, y }) => ({ id: 0, kind: draw, x, y, size: this.content.things[draw]?.size ?? 8, health: null, left: null, live: null, spent: 0 })); }
 	/** She holds up what she's found, and everything else goes dark. */
 	#found(run: Run, fight: Fight, tool: string, cx: number, cy: number): void {
-		const g = this.#g, p = fight.player, how = this.#pose(fight), at = this.sprites.holds(PERSON, how), { notes, frames } = this.art.things[tool]!, tall = frames.whole!.rows.length, x = p.x + at.x, y = p.y + at.y;
+		const g = this.#g, p = fight.player, how = this.#pose(run, fight), at = this.sprites.holds(PERSON, how), { notes, frames } = this.art.things[tool]!, tall = frames.whole!.rows.length, x = p.x + at.x, y = p.y + at.y;
 		g.globalAlpha = 0.62;
 		block(g, '#04161b', cx, cy, this.view.columns, this.view.rows);
 		g.globalCompositeOperation = 'lighter';
@@ -497,9 +497,14 @@ export class Scene {
 		if (bait) all.push([bait.y, () => { this.#shadow(bait.x, bait.y, 8); this.#put(this.sprites.still('tools', 'cell', Math.floor(bait.left * (6 + (3.4 - bait.left) * 4)) % 2 ? 'lit' : 'whole'), bait.x, bait.y - (bait.by === undefined ? 0 : 15)); }]);
 		for (const [, draw] of all.sort((a, b) => a[0] - b[0])) draw();
 	}
-	#pose(fight: Fight): Pose { const how = pose(this.#who, fight); return this.#holds ? { ...how, frames: ['found', 'stand1'], left: fight.player.face < 0, flash: false } : how; }
+	#pose(run: Run, fight: Fight): Pose {
+		const how = pose(this.#who, fight);
+		if (this.#holds) return { ...how, frames: ['found', 'stand1'], left: fight.player.face < 0, flash: false };
+		// With nothing else to do she looks at what's on the wall.
+		return how.frames[0]!.startsWith('stand') && this.#parts.reads({ content: this.content, run, fight }) !== null ? { ...how, frames: ['reads', ...how.frames] } : how;
+	}
 	#you(run: Run, fight: Fight, edge = false): void {
-		const p = fight.player, how = this.#pose(fight), hurt = this.#holds ? 9 : this.#who.hurt;
+		const p = fight.player, how = this.#pose(run, fight), hurt = this.#holds ? 9 : this.#who.hurt;
 		if (edge) return this.#put(this.sprites.person(PERSON, run.weapon, how, 'edge'), p.x, p.y);
 		if (hurt > 0.3 && p.safe > 0 && hurt < 1.1 && !fight.over && this.#blink(16)) return;
 		const deep = this.#deep(fight, p), her = () => this.#put(this.sprites.person(PERSON, run.weapon, how, hurt < 0.07 && !this.calm ? 'white' : 'plain'), p.x, p.y);
@@ -570,7 +575,7 @@ export class Scene {
 		shines(this.#g, this.art.palette, t, notes, this.#sky, this.#camera, this.view.columns);
 		if (this.#climbs === null) return;
 		const { x, y, walked } = climbing(t, notes, p, this.#climbs);
-		this.#put(this.sprites.person(PERSON, run.weapon, { ...this.#pose(fight), frames: [`walk${1 + Math.floor(walked / STRIDE) % STEPS}`, 'walk1'], left: leftward(notes), flash: false }, 'plain'), x, y);
+		this.#put(this.sprites.person(PERSON, run.weapon, { ...this.#pose(run, fight), frames: [`walk${1 + Math.floor(walked / STRIDE) % STEPS}`, 'walk1'], left: leftward(notes), flash: false }, 'plain'), x, y);
 		this.#put(this.sprites.still('things', drawing, 'rail'), t.x, t.y);
 	}
 	/** Whoever is behind something shows through it as an outline. */

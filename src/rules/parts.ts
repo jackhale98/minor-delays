@@ -6,6 +6,7 @@ import * as circles from './parts/circles.ts';
 import * as doors from './parts/doors.ts';
 import * as floods from './parts/floods.ts';
 import * as laps from './parts/laps.ts';
+import * as opens from './parts/opens.ts';
 import * as passes from './parts/passes.ts';
 import type { Fight, Growth, Sim } from './state.ts';
 
@@ -32,8 +33,8 @@ export interface On<P extends Beat, N> {
 export interface Always<P, N> { part: P; now: N }
 
 // The list of them. A new part is a file here in parts/, one in drawing/parts/, one in tests/parts/, and a line in each of these two.
-export type Doing = carries.Doing | circles.Doing | doors.Doing | floods.Doing | laps.Doing | passes.Doing;
-const list = (): List => ({ carries, circles, doors, floods, laps, passes });
+export type Doing = carries.Doing | circles.Doing | doors.Doing | floods.Doing | laps.Doing | opens.Doing | passes.Doing;
+const list = (): List => ({ carries, circles, doors, floods, laps, opens, passes });
 
 export type Part = Doing['part'];
 type List = { [K in Part['do']]: Rules<Extract<Doing, { part: { do: K } }>> };
@@ -51,6 +52,8 @@ interface Any<D extends Doing> {
 	wrong?: (c: FightContent, part: D['part'], room: Room | null) => string[];
 	/** Where it's about to be dangerous, and when: the seconds until it is for anybody standing there, less than nothing while it is, and Infinity if it won't be. Whatever warns her, the bots and the tests all go by this. */
 	soon: (s: Sim, here: D, at: At) => number;
+	/** Where she'd do well to stand, soonest first, and the seconds until it's too late to. */
+	helps?: (s: Sim, here: D) => (At & { left: number })[];
 	/** It does nothing to her, only to growth. */
 	spares?: boolean;
 	/** It throws everybody in the room off their feet, but for whoever's standing still. It's instead of the brakes on the way. */
@@ -109,6 +112,8 @@ export const jolts = ({ does }: Fight): boolean => does.some((h) => rules(h.part
 export const bracing = ({ does }: Fight): boolean => does.some((h) => told(h) && rules(h.part).jolts);
 /** Everything that's about to happen to her at a spot, or is happening: the seconds until it does, and whether standing still is enough. */
 export const soon = (s: Sim, at: At): { left: number; still: boolean }[] => s.fight.does.flatMap((h) => { const { spares, jolts } = rules(h.part), left = h.now && !spares ? rules(h.part).soon(s, h, at) : Infinity; return left < Infinity ? [{ left, still: !!jolts }] : []; });
+/** Everywhere she'd do well to stand, if she got there in time. */
+export const helps = (s: Sim): (At & { left: number })[] => s.fight.does.flatMap((h) => (h.now && rules(h.part).helps?.(s, h)) || []);
 
 /** Where growth steps because of what the room does, whether that's taking it somewhere, and how much of its pace it has where it is. */
 export function walks(s: Sim, e: Growth, dt: number): [number, number] | null { for (const h of s.fight.does) { const to = rules(h.part).walks?.(s, h, e, dt); if (to) return to; } return null; }

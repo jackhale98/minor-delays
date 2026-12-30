@@ -574,7 +574,9 @@ export class Game extends Made {
 	}
 	/** For testing: straight onto a train somewhere that only goes one stop, with a power for each stop on the way there, and no more health than she starts with. */
 	readonly tries = this.world.tries ?? [];
-	hop({ line, from, way }: Try): void {
+	hop(what: Try): void {
+		if ('dark' in what) return this.visit(what.dark, [], false, 0, true);
+		const { line, from, way } = what;
 		const { weapon } = this.save, { numbers } = this.content.fleets[line]!, [first, last] = numbers.at(-1)!.map(Number) as [number, number], car = first + Math.floor(Math.random() * ((last - first) / 2 - 3)) * 2, seed = Math.floor(Math.random() * 2 ** 31);
 		this.#moved = 0;
 		const shift = Shift.start(this.content, { ...this.#today(line, from), seed, weapon, line: this.world.home.line, home: this.home, lit: [this.home], alerts: [], lights: false }), { run } = shift;

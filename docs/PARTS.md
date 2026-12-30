@@ -11,7 +11,7 @@ A room is cheap: a file of 15 to 60 lines that says what stands where. What goes
 | Written for | Where it is | What it can do |
 | --- | --- | --- |
 | Things in a room | `src/rules/surroundings.ts` | Water, panels, wires, whatever breaks, rolls, flashes or feeds growth |
-| Parts | A file each in `src/rules/parts/` | `doors`, `passes`, which every Orange car has, and the station fights' `circles`, `carries`, `laps` and `floods`. A Green Line try adds `curves`, on `claude/green-curve` |
+| Parts | A file each in `src/rules/parts/` | `doors`, `passes`, which every Orange car has, and the station fights' `circles`, `carries`, `laps`, `floods` and `opens`. A Green Line try adds `curves`, on `claude/green-curve` |
 | Wood Island | `hides` and `live`, in `content/things/` | Grass that growth sleeps in, and water with current in it for good |
 | Bosses | `src/rules/boss.ts` | `strike`, `sweep`, `fire`, `surge`, `shorts` |
 
@@ -23,7 +23,7 @@ Nothing. The game plays the same after each step as before it. What the owner sh
 
 ## The parts
 
-The 30 station ideas for the Blue and Orange lines come down to eight.
+The 30 station ideas for the Blue and Orange lines come down to nine.
 
 | Part | Such as | Stations that want it | So far |
 | --- | --- | --- | --- |
@@ -34,9 +34,10 @@ The 30 station ideas for the Blue and Orange lines come down to eight.
 | **Floor that changes** | Planks that go, soft asphalt, water, fire | Aquarium, Beachmont, Revere Beach, Ruggles | `floods`, puddles, `fire`, `shorts` |
 | **Hides** what's in it | Long grass, heaps, the half with no lights | Wood Island, Wellington, Tufts Medical Center | `hides` |
 | **Draws growth** | A battery, a banquet | Orient Heights, Malden Center | Bait, Orange's screens |
+| **Opens in the floor,** and something on the wall says which is next | Plates with a light bulb over each | Maverick | `opens` |
 | **Reacts when it's hit** | Fish tanks, pushcarts, a piano | Aquarium, Orient Heights, Wellington, Haymarket, Massachusetts Avenue | Breaking, rolling, flashing |
 
-Maverick needs its map to say where growth is coming up. Green Street's paintings are growth that's asleep, and Jackson Square is an empty room. None of those needs a part.
+Green Street's paintings are growth that's asleep, and Jackson Square is an empty room. Neither needs a part. We thought Maverick didn't either, but its plates, the order they go in and the bulbs that show it all have to agree, so they're one part.
 
 **Each part answers three questions,** and a room's file gives the answers:
 
@@ -58,7 +59,7 @@ So a walkway is a box that always pushes. The tide is a box that pushes and soak
 
 **There are two kinds.** One that comes and goes has a beat: `first`, `every` and `warns` say when. One that's always going has none, and it's still there once the lights are on, so it has to stop itself if it should.
 
-**To add one,** copy `passes` if it comes and goes, or `carries` if it never stops. They're the shortest of each. Each has a file in `src/rules/parts/`, `src/drawing/parts/` and `tests/parts/`. Then put it in the list at the top of `src/rules/parts.ts`, which says what each file needs in it. `everywhere`, in its tests, puts it in every room there is and checks most of what's above. `soon` is the one answer about where it's dangerous and when.
+**To add one,** copy `passes` if it comes and goes, or `carries` if it never stops. They're the shortest of each. Each has a file in `src/rules/parts/`, `src/drawing/parts/` and `tests/parts/`. Then put it in the list at the top of `src/rules/parts.ts`, which says what each file needs in it. `everywhere`, in its tests, puts it in every room there is and checks most of what's above. `soon` is the one answer about where it's dangerous and when. If there's somewhere she'd do well to stand, `helps` says where and until when, and a practiced bot goes there.
 
 **To use one,** list it in a room's `does`:
 
@@ -101,7 +102,7 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 - **`scene.ts`** (613) asks each part to draw itself, and stops knowing what they are.
 - **`src/content/fight.ts`** (386): each part checks its own room files.
 - **`tests/game.test.ts`** splits the same way, which makes the checks quicker as well.
-- **A button on the test page is a line in `content/tries.json`,** so nobody edits a screen to add one. It shows under *To try*. Take the line out once the thing is in the game.
+- **A button on the test page is a line in `content/tries.json`,** so nobody edits a screen to add one. It's a ride, or a dark station to get off at. It shows under *To try*. Take the line out once the thing is in the game.
 
 *Done when:* two people can build two stations at once without changing the same file, apart from lists.
 
@@ -126,9 +127,10 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 | Orange Line hazards in `main` | Done |
 | Fights for Government Center, Airport and Suffolk Downs | Done. The owner has played them and says they work, and they're in the game |
 | Revere Beach | Done. The owner has played it and says it's good, and it's in the game. Its tide is a part, `floods`, that any room can have |
+| Maverick | Rough, on `claude/maverick`, for the owner to play. Its bulbs and plates are a new part, `opens`, that any room can have |
 | Shuttle bus | Done. Its doors are the `doors` part, with a few settings that only a bus has |
 | 1. One system for parts | Being built. `doors`, `passes` and the three station fights have moved, and the recording is the same. Back Bay's fans are next |
-| 2. A page for looking at rooms | The page and the pictures are done. The bots keep out of the way of a part now. Ignoring it and using it aren't done |
+| 2. A page for looking at rooms | The page and the pictures are done. The bots keep out of the way of a part, and they can use one or ignore it if it says where she'd do well to stand. Only `opens` does so far |
 | 3. Smaller files | Not started |
 | 4. Cheaper drawings | Not started |
 | The other stations | Waiting for steps 1 and 2 |

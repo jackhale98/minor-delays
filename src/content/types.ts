@@ -27,7 +27,9 @@ export interface Line {
 
 /** Where every shift starts. It can move: a save keeps its lit stations wherever home is. */
 /** A ride to try on the ?test page: which line, where from, and which way. 1 is toward the end of the line's list of stations. */
-export interface Try { name: string; line: string; from: string; way: 0 | 1 }
+export interface Ride { name: string; line: string; from: string; way: 0 | 1 }
+/** What's waiting to be tried there: a ride, or a station on her own line that's still dark. */
+export type Try = Ride | { name: string; dark: string };
 export interface Home { line: string; station: string }
 
 export type DayKind = 'weekday' | 'saturday' | 'sunday';
