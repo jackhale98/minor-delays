@@ -194,7 +194,7 @@ describe('beyond a station', () => {
 	test('the test page starts there, with the tools or without, and leaves the real save alone', async () => {
 		trying();
 		const before = kept.get('minor-delays.save'), game = await open(NOON), text = await reads('WallMap', game), place = game.places.find((p) => p.id === BELOW);
-		expect(text).toContain(`${place!.name} Dark Lit Lit, with ${game.gifts.map((t) => fightContent.tools[t]!.name.toLowerCase()).join(', ')}`);
+		expect(text).toContain(`${place!.name} Fight Cleared Cleared, with ${game.gifts.map((t) => fightContent.tools[t]!.name.toLowerCase()).join(', ')}`);
 		for (const tools of [[], game.gifts]) {
 			game.visit(BELOW, tools);
 			await wait(1.5);
@@ -247,7 +247,7 @@ describe('beyond a station', () => {
 		trying();
 		const game = await open(NOON), text = await reads('WallMap', game), all = [...lines].flatMap(([id, { line }]) => line.stations.filter((s) => fightContent.beyond[s.id]).map((s) => ({ ...s, line: id }))), other = all.filter((s) => !stations.some(({ id }) => id === s.id));
 		expect(other.length).toBeGreaterThan(0);
-		for (const { name } of all) expect(text).toContain(`${name} Dark`);
+		for (const { name } of all) expect(text).toContain(`${name} Fight`);
 		expect(new Set(game.places.map((p) => p.id)).size).toBe(game.places.length);
 		for (const { id, line } of other) for (const dark of [true, false]) {
 			game.visit(id, [], false, 0, dark);
@@ -384,7 +384,7 @@ describe('beyond a station', () => {
 		trying();
 		const game = await open(NOON), { boss } = game.places.find((p) => p.id === BELOW)!, saved = () => (JSON.parse(kept.get(TRY)!) as { opened: string[] }).opened;
 		expect(boss).toBe(true);
-		expect(await reads('WallMap', game)).toMatch(new RegExp(`${game.places.find((p) => p.id === BELOW)!.name} Dark Lit Lit, with [a-z ,]+ Boss `));
+		expect(await reads('WallMap', game)).toMatch(new RegExp(`${game.places.find((p) => p.id === BELOW)!.name} Fight Cleared Cleared, with [a-z ,]+ Boss `));
 		game.visit(BELOW, game.gifts, true);
 		await wait(0.2);
 		const f = () => peek(game).fight!, { name } = fightContent.enemies[f().boss!.kind]!, nests = f().growth.filter((e) => e.nest);
@@ -3954,7 +3954,7 @@ describe('a station whose nests are in a room of their own', () => {
 		const game = await open(NOON), own = stations.filter(({ id }) => Object.values(fightContent.rooms).some((r) => r.kind === 'station' && r.at === id)), text = await reads('WallMap', game);
 		expect(own.length).toBeGreaterThan(0);
 		for (const { id, name } of own) {
-			expect(text).toContain(`${name} Dark`);
+			expect(text).toContain(`${name} Fight`);
 			game.visit(id, [], false, 0, true);
 			await wait(0.5);
 			const { at, fight } = peek(game);
@@ -3972,7 +3972,7 @@ describe('a station whose nests are in a room of their own', () => {
 		const game = await open(NOON), text = await reads('WallMap', game);
 		expect(OWN.length).toBeGreaterThan(0);
 		for (const { id, name } of OWN) {
-			expect(text).toContain(`${name} Dark`);
+			expect(text).toContain(`${name} Fight`);
 			game.visit(id, [], false, 0, true);
 			await wait(0.5);
 			expect(game.screen).toBe('play');

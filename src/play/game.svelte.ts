@@ -673,7 +673,7 @@ export class Game extends Made {
 		this.#keep();
 	}
 	/** For testing: home, with a passage from it open and what's through it still to be won. */
-	readonly passages = passagesOf(this.content, this.#first).map((id) => ({ id, name: `${list(leadsOn(this.content, id, this.#first).map((room) => this.world.lines.get(this.content.rooms[room]!.line!)!.line.name))} (rough)` }));
+	readonly passages = passagesOf(this.content, this.#first).map((id) => ({ id, name: `${list(leadsOn(this.content, id, this.#first).map((room) => this.world.lines.get(this.content.rooms[room]!.line!)!.line.name))}, from the gate` }));
 	goThrough(passage: string): void {
 		const rooms = leadsOn(this.content, passage, this.#first);
 		this.save.won = this.save.won.filter((id) => !rooms.includes(id));
