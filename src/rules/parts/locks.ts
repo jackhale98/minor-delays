@@ -15,7 +15,8 @@ export interface Locks { do: 'locks'; ways: number[]; comes: number; joins?: ({ 
 export interface Rush { many: number; perMinute: number; comes: number; most: number; brings: { enemy: string; every: number } }
 /** A door: whether it stands open, and the seconds until something else comes through. */
 export interface Way { x: number; open: boolean; next: number }
-export interface Locking { ways: Way[] }
+/** `by` is the one she's just taken the bar off. She has to walk away from that before she can lock it again. */
+export interface Locking { ways: Way[]; by?: number }
 export type Doing = Always<Locks, Locking>;
 declare module '../state.ts' {
 	interface Fight {
@@ -42,6 +43,8 @@ export const soon = (): number => Infinity;
 
 /** How far to each side of its middle one of them goes. */
 export const DOORWAY = 20;
+/** How near one of them she has to be to lock it, along and down. */
+export const NEAR = { wide: 44, deep: 46 };
 /** The first ones are in a moment after they open, and one door after the other. */
 const FIRST = { in: 0.5, apart: 0.7 };
 
@@ -52,6 +55,9 @@ export const locks = ({ does }: Pick<Sim['fight'], 'does'>): Doing | undefined =
 /** Whether the way in there is one she's locked. */
 export const locked = ({ key }: Pick<Sim['fight'], 'key'>, x: number): boolean => key?.on === 'way' && key.x === x;
 
+const near = ({ player: { x, y }, top }: Sim['fight'], way: number) => Math.abs(x - way) < NEAR.wide && y < top + NEAR.deep;
+/** She takes the bar off the one she's at. */
+export function letDown(fight: Sim['fight']): void { const here = locks(fight), way = here?.now.ways.find((w) => near(fight, w.x)); if (way) here!.now.by = way.x; }
 /** They're all thrown open, whatever the lights are doing. */
 export function rush(s: Sim, { part: { rush }, now }: Doing): void {
 	const { fight } = s;
@@ -73,6 +79,7 @@ function comesIn(s: Sim, { part }: Doing, way: Way): void {
 }
 export function step(s: Sim, here: Doing, dt: number): void {
 	const { fight } = s, { part, now } = here, { rush } = fight, over = !!fight.over || (!fight.nests && !rush);
+	if (now.by !== undefined && !near(fight, now.by)) delete now.by;
 	// Whatever was out there goes with the rest, and the doors swing to.
 	if (over) { if (fight.over !== 'down' && fight.key?.on === 'way') delete fight.key; for (const w of now.ways) if (w.open && fight.over !== 'down') { w.open = false; say(s, { type: 'shuts', x: w.x, y: fight.top }); } return; }
 	for (const w of now.ways) {
@@ -95,4 +102,7 @@ export const rushed = ({ rush, growth, coming }: Sim['fight']): boolean => !!rus
 /** How much of it is over, out of 1. */
 export const seenTo = ({ rush, growth, coming }: Sim['fight']): number => (rush ? Math.max(0, rush.came - growth.length - coming.length) / (rush.left + rush.came || 1) : 0);
 /** The door she's near enough to lock, whichever way she's facing. */
-export const byWay = ({ fight }: Pick<Sim, 'fight'>, reach: { wide: number; deep: number }): Way | undefined => locks(fight)?.now.ways.filter((w) => w.open && Math.abs(fight.player.x - w.x) < reach.wide && fight.player.y < fight.top + reach.deep).sort((a, b) => Math.abs(a.x - fight.player.x) - Math.abs(b.x - fight.player.x))[0];
+export function byWay({ fight }: Pick<Sim, 'fight'>): Way | undefined {
+	const { ways, by } = locks(fight)?.now ?? { ways: [] }, far = (w: Way) => Math.abs(w.x - fight.player.x);
+	return ways.filter((w) => w.open && w.x !== by && near(fight, w.x)).sort((a, b) => far(a) - far(b))[0];
+}

@@ -1,6 +1,7 @@
 {
   "name": "the crew room",
   "door": "crew-hut",
+  "box": [424, 0, 560, 114],
   "goes": { "in": "To the crew room", "out": "To the platform" },
   "lights": true,
   "platform": [

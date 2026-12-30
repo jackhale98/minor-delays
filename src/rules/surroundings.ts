@@ -121,6 +121,14 @@ export function strikeThing(s: Sim, t: ThingHere, touch: Touch | 'both', damage:
 	return true;
 }
 
+/** Something in the wall that opens rattles when she's near, every so many seconds. How near, along the wall and out from it, and how long it goes on for. */
+export const RATTLE = { every: 2.4, wide: 20, deep: 40, lasts: 0.4 };
+function rattle(s: Sim, dt: number): void {
+	const { things, player: p } = s.fight, far = (t: ThingHere) => Math.abs(t.x - p.x), [t] = things.filter((o) => thing(s, o).opens && far(o) < RATTLE.wide && p.y - o.y < RATTLE.deep).sort((a, b) => far(a) - far(b));
+	if (!t || (t.rattles = (t.rattles ?? 0) - dt) > 0) return;
+	t.rattles = RATTLE.every;
+	say(s, { type: 'rattles', x: t.x, y: t.y });
+}
 /** Dashing into something in the wall that opens. */
 export function opening(s: Sim, at: At): void { for (const t of [...s.fight.things]) if (thing(s, t).opens && Math.abs(t.x - at.x) < t.size && at.y - t.y < t.size + 8) strikeThing(s, t, 'strike', t.health!); }
 
@@ -223,6 +231,7 @@ function humming(s: Sim, t: ThingHere, every: number, dt: number): void {
 
 export function surroundings(s: Sim, dt: number): void {
 	const { fight } = s, { player } = fight, off: ThingHere[] = [];
+	rattle(s, dt);
 	for (const t of fight.things) {
 		if (t.rises) { const { to } = t.rises, left = t.rises.left - dt, far = to * (1 - Math.max(0, left) / RISES), at = t.fills![0] > 0; t.fills = at ? [fight.width - far, fight.width] : [0, far]; if (left > 0) t.rises.left = left; else delete t.rises; }
 		const { live } = thing(s, t);

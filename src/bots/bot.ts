@@ -1,4 +1,4 @@
-import { carries, REACH } from '../rules/key.ts';
+import { carries } from '../rules/key.ts';
 import { byWay, locks } from '../rules/parts/locks.ts';
 import type { Growth, Input, Sim } from '../rules/state.ts';
 import { body, FLAT, walk } from '../rules/boss.ts';
@@ -147,7 +147,7 @@ export class Bot {
 		// Doors that are thrown open get one of them locked before anything else, which only takes standing by it.
 		const open = f.rush && !f.key && carries({ content, run, fight: f }) ? locks(f)?.now.ways.toSorted((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0] : undefined;
 		if (open && !threat) {
-			if (byWay({ fight: f }, REACH.way) && close > 18) return act;
+			if (byWay({ fight: f }) && close > 18) return act;
 			const to = { x: open.x + Math.sign(f.width / 2 - open.x) * 34, y: f.top + 26 }, d = apart(to, p) || 1;
 			x += (to.x - p.x) / d * 70;
 			y += (to.y - p.y) / d * 70;

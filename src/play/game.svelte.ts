@@ -14,7 +14,7 @@ import { fromWater } from '../rules/surroundings.ts';
 import { across, atGap } from '../rules/cars.ts';
 import { atPlatform, dashes, leaving, safe, STEP, overrun } from '../rules/fight.ts';
 import { gift } from '../rules/hits.ts';
-import { leadsOn, openPassage, passagesOf, roomFor } from '../rules/home.ts';
+import { leadsOn, openPassage, passagesOf, roomFor, unlockable } from '../rules/home.ts';
 import { report } from '../rules/report.ts';
 import { doorways, stuck } from '../rules/parts/doors.ts';
 import { seenTo } from '../rules/parts/locks.ts';
@@ -122,9 +122,12 @@ const HINTS = {
 	turn: 'Shut the empty one. It\'s free, and they turn back.',
 	rider: 'Each cut takes one off the train.',
 	screen: 'Dash into the screens.',
-	lock: 'Stand by a door to lock it.'
+	lock: 'Stand by a door to lock it.',
+	gate: 'Your key opens the gate.'
 } as const;
 type Hint = keyof typeof HINTS;
+/** How near the gate she can see for herself what the key's for. */
+const BY_GATE = 110;
 /** What's left to do at home once the nests are gone. */
 const GET = 'Get the lights';
 
@@ -644,12 +647,15 @@ export class Game extends Made {
 		this.visit(at, tools, false, 0, as === 'dark');
 		if (as === 'tool') { toTool(this.#shift!, this.#ridden(at)); this.#entered(); this.#camp(); }
 	}
+	/** The gate at home she has the key to, if she's never opened one: where it is. */
+	get #fits(): { x: number; y: number } | undefined { const { run } = this.#shift!, { rooms } = this.content; return this.save.seen.includes('gate') || !run.fight ? undefined : unlockable({ content: this.content, run, fight: run.fight }).flatMap((id) => Object.values(rooms[id]!.leads!)).find((l) => l.room === run.fight!.room); }
 	/** Opens a passage from home for good. */
 	unlock(passage: string): void {
 		const { run } = this.#shift!;
 		if (!openPassage({ content: this.content, run, fight: run.fight! }, passage)) return;
 		this.save.opened = [...run.opened];
 		this.#sounds.play('open');
+		if (!this.save.seen.includes('gate')) this.#learned('gate');
 		this.#keep();
 	}
 	/** For testing: home, with a passage from it open and what's through it still to be won. */
@@ -791,7 +797,7 @@ export class Game extends Made {
 		if (!this.safe) this.#entered();
 		this.#settleIn();
 		this.#sameWait();
-		this.#teach(this.kind === 'owl' && this.safe ? 'tunnel' : 'move');
+		this.#teach(this.#fits ? 'gate' : this.kind === 'owl' && this.safe ? 'tunnel' : 'move');
 		this.screen = 'play';
 		this.#listen();
 	}
@@ -907,6 +913,8 @@ export class Game extends Made {
 		if (!fire && this.#shown === 'fire') this.#forget(); else if (dry && this.#shown !== 'fire') this.#teach('fire');
 		// Once she's in the water it's out of her way, and it's back if she steps out too soon.
 		if (this.#shown === 'fire') this.hint = dry ? HINTS.fire : '';
+		// On a small screen it would be on top of the padlock.
+		if (this.#shown === 'gate') { const at = this.#fits; this.hint = at && Math.hypot(at.x - fight.player.x, at.y - fight.player.y) > BY_GATE ? HINTS.gate : ''; }
 		if (shift.passing) this.#pass();
 		if (run.phase === 'fight' && fight === before) this.#tellHer();
 		if (run.phase === 'fight') { if (fight !== before) { this.#entered(before.over === 'steady'); if (before.over === 'lit') { this.#camp(); this.#relit = this.#beyond; this.#rest = -Infinity; this.#sinks = SINKS; } } else if (this.#sinks > 0 && (this.#sinks -= STEP) <= 0) this.#cleared(); }
@@ -1038,7 +1046,7 @@ export class Game extends Made {
 			// The way up comes first, but not while there's a train to get on. Once she knows it she's told nothing, because the tunnel isn't the way on.
 			const bused = !!this.buses.length && !this.save.seen.includes('stairs');
 			if (!bused && this.#shown === 'stairs') this.#forget();
-			if (bused) { if (!here.length) this.#teach('stairs'); } else if (!this.buses.length && (long(0) || long(1))) this.#teach('tunnel'); else if (this.#shown === 'tunnel') this.#forget();
+			if (this.#fits) this.#teach('gate'); else if (bused) { if (!here.length) this.#teach('stairs'); } else if (!this.buses.length && (long(0) || long(1))) this.#teach('tunnel'); else if (this.#shown === 'tunnel') this.#forget();
 			// With one in, the one right behind it is on the sign too. It's held outside until the platform's clear.
 			const stands = this.#sides.some((s) => s.trains.row), behind = this.#sides.find((s) => s.trains.row && s.trains.waiting.length)?.trains.waiting[0] ?? rows.find((r) => r.at - now < BEHIND);
 			const list = this.closed ? [] : stands ? [...here, ...(behind ? [behind] : [])] : [...here, ...rows].slice(0, 3);
@@ -1712,7 +1720,7 @@ export class Game extends Made {
 		this.save.purse = pocket(this.content, $state.snapshot(this.save.purse), left);
 		this.#keep();
 		if (this.save.reports) this.#reports?.add(report(run, numbersOf(this.world)));
-		this.ended = { home: run.end === 'home', left: this.#gone(run), dark: !run.lit.includes(this.home) ? this.homeName : run.homes.includes(run.at.station) && !run.won.includes(roomFor(this.content, run.at.line)) && run.fight!.kind === 'station' ? `The ${this.line.name}` : '', trains: run.kind !== 'owl' || !!run.train, stops: run.stops, killed: run.killed, cleared: run.cleared.map((id) => this.#name(id)), kept: [...this.#haul(left), ...this.#things(home)], lost: left.length < run.found.length || run.carrying.length > this.#shift!.brought.length };
+		this.ended = { home: run.end === 'home', left: this.#gone(run), dark: !run.lit.includes(this.home) ? this.homeName : run.homes.includes(run.at.station) && !run.won.includes(roomFor(this.content, run.at.line)) && run.fight!.kind === 'station' ? `The ${this.line.name}` : '', trains: run.kind !== 'owl' || !!run.train, stops: run.stops, killed: run.killed, cleared: run.cleared.map((id) => this.#name(id)), kept: [...(run.got ?? []).map((id) => `the ${this.content.tools[id]!.name.toLowerCase()}`), ...this.#haul(left), ...this.#things(home)], lost: left.length < run.found.length || run.carrying.length > this.#shift!.brought.length };
 		this.#stop('end');
 		// In time for when she's back on the platform.
 		this.#lookForNew();

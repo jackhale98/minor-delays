@@ -2,6 +2,7 @@ import { beaten, doors, openable, owed, passable, spot, waysFrom } from '../rule
 import type { Door, Way } from '../rules/content.ts';
 import type { Input, Sim } from '../rules/state.ts';
 import type { Shift } from '../rules/shift.ts';
+import { edge } from '../rules/surroundings.ts';
 import type { Bot } from './bot.ts';
 
 const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -15,7 +16,7 @@ export class Explorer {
 
 	/** Straight there, round whatever's in the way, and the other way round it if that isn't working. */
 	#walk(shift: Shift, to: { x: number; y: number }): Input {
-		const f = shift.run.fight!, p = f.player, d = apart(to, p) || 1, wall = f.things.find((t) => shift.content.things[t.kind]!.solid && apart(t, p) < t.size + 14 && (t.x - p.x) * (to.x - p.x) + (t.y - p.y) * (to.y - p.y) > 0);
+		const f = shift.run.fight!, p = f.player, d = apart(to, p) || 1, wall = f.things.flatMap((t) => (shift.content.things[t.kind]!.solid ? [{ ...edge(t, p), size: t.box ? 4 : t.size }] : [])).find((t) => apart(t, p) < t.size + 14 && (t.x - p.x) * (to.x - p.x) + (t.y - p.y) * (to.y - p.y) > 0);
 		let x = (to.x - p.x) / d, y = (to.y - p.y) / d;
 		if (wall) { const far = apart(wall, p) || 1, wx = (wall.x - p.x) / far, wy = (wall.y - p.y) / far; [x, y] = [-wy * this.#turn + x * 0.4, wx * this.#turn + y * 0.4]; }
 		if (apart(p, this.#last) > 14) { this.#last = { x: p.x, y: p.y }; this.#stuck = 0; } else if (++this.#stuck > 90) { this.#turn *= -1; this.#stuck = 0; }

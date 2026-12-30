@@ -6,8 +6,8 @@
 		"ends": { "wall-left": "end-left", "wall-right": "end-right" },
 		"looks": { "plaque": "crew-map" },
 		"also": [
-			{ "draw": "strip", "x": 140, "y": 9 },
-			{ "draw": "strip", "x": 262, "y": 9 },
+			{ "draw": "pendant", "x": 138, "y": 9 },
+			{ "draw": "pendant", "x": 276, "y": 9 },
 			{ "draw": "lockers", "x": 110, "y": 37 },
 			{ "draw": "on-top", "x": 111, "y": 23 },
 			{ "draw": "was-clock", "x": 163, "y": 17 },

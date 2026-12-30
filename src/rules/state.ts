@@ -126,6 +126,8 @@ export interface ThingHere {
 	rises?: { to: number; left: number };
 	/** Water with current in it for good: what made it live is gone, and so is the current. */
 	still?: boolean;
+	/** Something that opens: how many seconds until it rattles again, while she's near. */
+	rattles?: number;
 	/** In place of a size: the rectangle a wall takes up. */
 	box?: Box;
 }
@@ -142,7 +144,7 @@ export type Happened =
 	/** The ground shakes, and then the way she came is gone and there's another. */
 	| { type: 'rumble' | 'turned'; x: number; y: number }
 	/** The padlock goes on something, or comes off it. */
-	| { type: 'locks' | 'unlocks'; x: number; y: number }
+	| { type: 'locks' | 'unlocks' | 'rattles'; x: number; y: number }
 	/** What grew over a way out has nothing to live on. */
 	| { type: 'wither'; x: number; y: number; size: number }
 	| { type: 'ring'; x: number; y: number; reach: number }
@@ -298,6 +300,8 @@ export interface Run {
 	built: string[]; ready: string[];
 	/** The tools she has, the one she's brought along, and the doors she's opened and the ends she's cleared beyond the stations. Nothing takes these away. */
 	tools: string[]; tool: string | null; opened: string[];
+	/** The tools she's found on this trip. */
+	got?: string[];
 	/** The place off the station she's at, once she's been into it: how long she's spent there, what she's picked up, and the growth she's left behind in each room. */
 	beyond: { place: string; seconds: number; taken: string[]; rooms: Record<string, Resting[]>; /** What was lying about on the platform when she went in. */ left?: Fight['hearts']; /** What's lying about in the room whose nests kept the station dark, now that it's lit. */ hearts?: Fight['hearts']; /** She's picked up the tool that's here since she came in, so nobody's been round it since it turned. */ fresh?: boolean } | null;
 	/** The train, or null on foot. `to` is the id of the last station it goes to. */
@@ -328,7 +332,7 @@ export interface Run {
 }
 
 /** A trip that's stopped for the night, at a lit station. It's all there is to know to go on from there. */
-export type Camp = Pick<Run, 'version' | 'seed' | 'ids' | 'weapon' | 'powers' | 'health' | 'full' | 'at' | 'home' | 'been' | 'cleared' | 'stops' | 'killed' | 'paid' | 'found' | 'carrying' | 'skips' | 'log'> & Partial<Pick<Run, 'odd' | 'risen' | 'early'>> & { /** What she's already picked up beyond this station, and how many powers she still has to pick for clearing it. */ taken?: string[]; owed?: number };
+export type Camp = Pick<Run, 'version' | 'seed' | 'ids' | 'weapon' | 'powers' | 'health' | 'full' | 'at' | 'home' | 'been' | 'cleared' | 'stops' | 'killed' | 'paid' | 'found' | 'carrying' | 'skips' | 'log'> & Partial<Pick<Run, 'odd' | 'risen' | 'early' | 'got'>> & { /** What she's already picked up beyond this station, and how many powers she still has to pick for clearing it. */ taken?: string[]; owed?: number };
 
 /** What a shift leaves behind for balancing. See report.ts. */
 export interface Log {

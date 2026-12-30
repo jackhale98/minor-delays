@@ -485,6 +485,8 @@ export interface Beyond {
 	recipe?: Recipe;
 	/** What the way in looks like on the platform, from things/. */
 	door: string;
+	/** The floor that takes up, if it's a building and not only a doorway. She goes in from in front of it. */
+	box?: Box;
 	/** The nests in its first room keep the whole station dark. She clears whatever's on the platform and goes in, and until they're gone that's the only room that's open. Without this, the fight for the station is on its platform. */
 	lights?: boolean;
 	/** Who's on the platform until then, and where, if it isn't the usual. */

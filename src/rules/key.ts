@@ -1,5 +1,5 @@
 import { CLEAR, doorways } from './parts/doors.ts';
-import { byWay, locks } from './parts/locks.ts';
+import { byWay, locks, NEAR } from './parts/locks.ts';
 import { rides } from './parts.ts';
 import { apart, gift, say } from './hits.ts';
 import type { Growth, Sim } from './state.ts';
@@ -17,7 +17,7 @@ declare module './state.ts' {
 }
 
 /** How near a door she has to be, and how long she has to stand there. How near a train's doors, and a nest. */
-export const REACH = { way: { wide: 44, deep: 46 }, still: 0.6, doors: { wide: 30, deep: 40 }, nest: 40 };
+export const REACH = { way: NEAR, still: 0.6, doors: { wide: 30, deep: 40 }, nest: 40 };
 /** How many seconds a nest is shut in for, and how much of its health it has to have. With less than that it's lost its door. */
 const NEST = { holds: 10, from: 0.5 };
 
@@ -59,11 +59,11 @@ export function turnKey(s: Sim, dt: number): void {
 	const { fight } = s, { key } = fight;
 	if (key?.on === 'cabinet' && ((key.left -= dt) <= 0 || !fight.growth.some((e) => e.id === key.id))) letGo(s);
 	if (!locks(fight) || !carries(s)) return;
-	const way = byWay(s, REACH.way);
+	const way = byWay(s);
 	if (way && fight.player.still >= REACH.still && fight.player.thrown <= 0) lock(s, { on: 'way', x: way.x });
 }
 /** How far she's got with locking the door she's by, out of 1. */
 export function turning(s: Sim): { x: number; far: number } | null {
-	const way = locks(s.fight) && carries(s) && !s.fight.over ? byWay(s, REACH.way) : undefined;
+	const way = locks(s.fight) && carries(s) && !s.fight.over ? byWay(s) : undefined;
 	return way ? { x: way.x, far: Math.min(1, s.fight.player.still / REACH.still) } : null;
 }

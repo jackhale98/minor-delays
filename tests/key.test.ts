@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { fightContent } from '../src/content/index.ts';
+import { fightContent, lines, rails } from '../src/content/index.ts';
 import { REACH } from '../src/rules/key.ts';
 import { doorways } from '../src/rules/parts/doors.ts';
 import { begin, type Part } from '../src/rules/parts.ts';
 import type { Shift } from '../src/rules/shift.ts';
-import { empty, f, put, RIVET, run, start, STILL } from './rules.ts';
+import { board, empty, f, put, RIVET, run, start, STILL } from './rules.ts';
 import { arrive, place } from './parts/there.ts';
 
 // The tool that locks things, in any fight. A room with doors of its own for it is in parts/locks.test.ts.
@@ -59,6 +59,17 @@ describe('a train\'s doors', () => {
 		expect(chimes).toBeGreaterThan(1);
 	});
 	test('locking something else lets them open again', () => { const { s, x } = open(); s.lock(); by(s); s.lock(); expect(f(s).exits).toContain(x); });
+	test('there are some to lock on every stretch where they open on the way, and it\'s those that stay shut', () => {
+		const rides = [...lines].flatMap(([id, folder]) => folder.places.filter((p) => p.does?.some((d) => d.do === 'doors')).map((p) => ({ id, folder, p })));
+		expect(rides.length).toBeGreaterThan(0);
+		for (const { id, folder, p } of rides) {
+			const from = folder.line.stations.findIndex((x) => x.id === p.from), s = start(RIVET, { lines: { [id]: rails(folder) }, line: id, home: p.from, tools: [KEY], tool: KEY }, fightContent), way = p.from === folder.line.stations.at(-1)!.id ? 0 : 1;
+			board(s, { direction: way, to: folder.line.stations.at(way ? -1 : 0)!.id });
+			s.run.health = s.run.full = 1e6;
+			for (let t = 0; t < 60 * 60 && !f(s).key; t++) { f(s).growth = []; f(s).coming = []; const d = doorways(f(s)).find((o) => o.left <= 0); if (d) { place(s, d.now.x, f(s).top + 20); if (s.near?.does === 'lock') s.lock(); } s.step(STILL); }
+			expect(f(s).key, `${id} from ${from}`).toMatchObject({ on: 'doors' });
+		}
+	});
 	test('she can\'t while they\'re shut', () => { const s = car(); Object.assign(f(s), { does: begin([DOORS]), exits: [120, 300] }); place(s, 120, f(s).top + 20); expect(s.near).toBeNull(); });
 });
 
@@ -76,5 +87,13 @@ describe('lockers she dashes into', () => {
 	const shoot = (kind: string) => { const s = arrive('place-orhte', fightContent), t = f(s).things.find((o) => o.kind === kind)!; Object.assign(f(s), { growth: f(s).growth.filter((g) => g.nest), coming: [] }); s.run.full = 10; s.run.health = 5; place(s, t.x, t.y + 14); s.step({ x: 0, y: -1, dash: true }); run(s, 0.2); expect(f(s).things.includes(t)).toBe(false); return s; };
 	test('something\'s been living in one', () => { const s = shoot(breaks('lets-out')); expect(f(s).growth.filter((g) => !g.nest).length).toBeGreaterThan(0); });
 	test('one has something in it for her', () => { const s = shoot(breaks('heals')); expect(f(s).hearts.length > 0 || s.run.health > 5).toBe(true); });
+	test('one she\'s beside rattles now and then, and none do from across the room', () => {
+		const s = arrive('place-orhte', fightContent), t = f(s).things.find((o) => things[o.kind]!.opens)!, rattles = (secs: number) => { let n = 0; for (let i = 0; i < secs * 60; i++) { f(s).growth = f(s).growth.filter((e) => e.nest).map((e) => Object.assign(e, { timer: 1e6, second: 1e6 })); f(s).coming = []; s.step(STILL); n += f(s).happened.filter((h) => h.type === 'rattles').length; } return n; };
+		s.run.health = s.run.full = 1e6;
+		place(s, f(s).width - 60, f(s).bottom - 10);
+		expect(rattles(6)).toBe(0);
+		place(s, t.x, f(s).top + 14);
+		expect(rattles(6)).toBeGreaterThanOrEqual(2);
+	});
 	test('and one draws whatever\'s about, for a while', () => { const s = shoot(breaks('draws')); expect(f(s).lure).toBeDefined(); });
 });

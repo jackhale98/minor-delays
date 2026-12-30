@@ -46,6 +46,7 @@ export class Sounds {
 		// A bar dropping into its hooks, and the padlock on it. Then the same the other way round, and quieter.
 		locks: () => { this.#tone(260, 90, 0.09, 'square', 0.08); this.#tone(1500, 1100, 0.05, 'square', 0.05, 0.1); this.#tone(120, 50, 0.16, 'triangle', 0.14); },
 		unlocks: () => { this.#tone(1100, 1500, 0.05, 'square', 0.035); this.#tone(100, 180, 0.1, 'triangle', 0.08, 0.06); },
+		rattles: () => { for (let i = 0; i < 4; i++) this.#tone(i % 2 ? 900 : 700, 420, 0.035, 'square', 0.022, i * 0.075); },
 		shuts: () => { this.#tone(120, 45, 0.18, 'triangle', 0.12); this.#tone(320, 160, 0.06, 'square', 0.03, 0.05); },
 		dash: () => this.#tone(240, 520, 0.1, 'triangle', 0.05),
 		bait: () => this.#tone(500, 900, 0.12, 'triangle', 0.05),

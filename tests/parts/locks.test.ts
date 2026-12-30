@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { fightContent } from '../../src/content/index.ts';
 import type { FightContent } from '../../src/rules/content.ts';
-import { type Locks, locks } from '../../src/rules/parts/locks.ts';
+import { type Locks, locks, NEAR } from '../../src/rules/parts/locks.ts';
 import { wrong } from '../../src/rules/parts.ts';
 import type { Shift } from '../../src/rules/shift.ts';
 import { REACH } from '../../src/rules/key.ts';
@@ -94,6 +94,17 @@ describe('if she goes down in it', () => {
 	});
 	/** Back another day, with the key. */
 	const back = () => { const s = arrive(ID, fightContent, { lit: [ID], tools: [KEY], tool: KEY }); if (f(s).kind === 'stop') { const { x, y } = s.content.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!; place(s, x, y); s.goDown(); } return s; };
+	test('she has to walk away from the door she\'s taken the bar off before she can lock it again', () => {
+		const s = back(), { x } = use('unbar'), still = (t: number) => { for (let i = 0; i < t * 60; i++) { f(s).growth = []; s.step(STILL); } };
+		go(s, 'unbar');
+		s.unbar();
+		s.run.health = s.run.full = 1e6;
+		still(8);
+		expect([!!f(s).rush, f(s).key]).toEqual([true, undefined]);
+		place(s, x - NEAR.wide - 10, ROOM.top + 20); still(0.1);
+		place(s, x, ROOM.top + 20); still(REACH.still + 0.1);
+		expect(f(s).key).toEqual({ on: 'way', x });
+	});
 	test('nothing comes until she takes the bar off, and then it\'s the same again', () => {
 		const s = back();
 		expect(f(s).lights).toBe('on');
