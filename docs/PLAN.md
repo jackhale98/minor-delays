@@ -46,9 +46,13 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - *Waiting for its line:* the Green Line's curves. The owner has played them and they're fine.
 - *Waiting for its turn:* the Orange Line. Its stations, facts, timetable and drawings are in the repository, and what each stop does is [in this plan](#what-youd-recognize-at-each-orange-line-station). You can't ride it, but the test page has two rides on it, to try what its cars do in a fight. Two Green Line streets are drawn.
 
-**Waiting for the owner:** nothing just now.
+**Waiting for the owner:**
 
-**Next:** [building places from shared parts](PARTS.md), so that stations are quicker to make. Then the rest of the Blue Line's fights, and the Orange Line. Home gets a platform for it at the same time, so you can change there.
+| What | Where to try it | What they're asked |
+| --- | --- | --- |
+| The boss at the Orange Line's platform, shorter and harder | [The branch](https://claude-orange-boss-fight-minor-delays.fonur.workers.dev/play/?test). The button marked Orange Line boss (rough) | Is it hard enough, or too hard? |
+
+**Next:** Revere Beach's fight, then Maverick's and Bowdoin's, all from [shared parts](PARTS.md). The Orange Line from home, with its boss on the way in. Music for the bosses. Then the rest of the Blue Line's fights.
 
 **Not started:** the other bosses, survivors with something to say, places under the other stations, and sync.
 
