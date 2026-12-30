@@ -49,13 +49,13 @@ Tidying that makes the next section quicker comes between sections, when few bra
 
 | Branch | What it is | Left to do |
 | --- | --- | --- |
-| `claude/revere-beach`, then `claude/maverick` | Two Blue fights | Revere Beach is about to go in. The owner has played it and it's good |
-| `claude/orient-heights` | The crew room, the yard boss and the crew key | Being played by touch |
-| `claude/orange-line-joined` | The Orange Line behind its gate, with the boss at the platform. The owner says the fight's good | Go through a whole trip, then it goes in shut |
-| `claude/orange-cars` | Eight cars only the Orange Line has. The first three are a train set, a cinema and a supermarket | Build them |
-| `claude/boss-music` | A quiet start, three stages, a win and a loss | Try it on a phone |
-| `claude/platform-growth` | Growth on the platform where the nests are in a room | In review |
-| `claude/tunnels-open` | Tunnels open at all hours. The switchboard closes before your train pulls in | Tests, then review |
+| `claude/maverick`, then Bowdoin | Blue fights | Maverick's passed review. It's being made harder for anyone who doesn't read the map |
+| `claude/orient-heights` | The crew room, with the crew key in it for now | In review. The gate at home then needs the key: `"needs": ["crew-key"]` in `content/rooms/gallery.json` |
+| `claude/switch-room` | Airport's switch room, and packed cars on the far half of the Blue Line | Being built |
+| Not started | Schedule Adjustment, the runaway train in the yard at Orient Heights. It has the crew key, and it takes the boots to reach. The owner's seen how it goes and said yes | After the switch room |
+| `claude/ten-powers` | Ten new powers that change what you do, not only the numbers | Being built |
+| `claude/boss-music-2` | The bosses' music as one long climb. The owner found the first version busy, not epic | Being built |
+| `claude/orange-cars` | Eight cars only the Orange Line has. The first three are a train set, a cinema and a supermarket | Being built |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix
@@ -64,6 +64,7 @@ Do these between bigger ones. Take a line out when it's done.
 
 - The tool pick-up makes no sound when it wakes something, and a controller's Y picks up a tool but doesn't close its screen.
 - The front page's sign says "No trains right now" when there are shuttle buses.
+- With trains due both ways at once, the switchboard closes for yours in the middle of a round and never says how that round went. It still pays.
 - With two tabs open, an old tab can put its save over a newer one.
 - At 568 x 260, "Get in the water." can cover part of a puddle, and the cord button covers a sliver of the bus.
 - Alerts about a private event still get in.
@@ -81,7 +82,6 @@ Do these between bigger ones. Take a line out when it's done.
 
 Nothing waits on these. Whoever's building makes the call that's marked, and the owner can change it.
 
-- The Orange Line's doors open while the train's moving. The real new trains were taken out of service in September 2019 after [a door opened during a trip](https://www.wbur.org/news/2021/03/17/mbta-orange-red-line-new-trains-derailment-investigation). *Until they say:* they stay, since growth forces them and nobody's hurt by them.
 - The big creature behind State on the first night: which line does it come back on? *Until they say:* it doesn't.
 - Should packed cars bring growth in at both ends, so the crew key is worth wanting? *Until they say:* yes, on the Blue Line's far half.
 - The name needs a trademark check before launch.

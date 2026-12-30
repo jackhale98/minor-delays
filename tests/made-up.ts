@@ -7,6 +7,7 @@ import { published, type World } from '../src/content/index.ts';
 import type { LineFolder, Pattern } from '../src/content/types.ts';
 import type { Place } from '../src/rules/content.ts';
 import { lay } from '../src/rules/layout.ts';
+import { homeRooms } from '../src/rules/home.ts';
 
 // A game with more in it than today's. It starts as what's published, so nothing here has to change when that does, and adds one of
 // everything a finished game has more of, each picked by what it is and never by its name. None of it is ever written to a file.
@@ -57,6 +58,10 @@ export function madeUp({ forks = false } = {}): { world: World; art: Art } {
 	copy(things, kept);
 	copy(art.things, kept);
 	content.keeps[MADE] = { name: 'the made thing', at: BELOW, thing: MADE };
+	// Home has a room for each line. One that forks can't have one yet: up close, the map only shows one way.
+	const [own, second] = homeRooms(content);
+	rooms[own!]!.line = RIDDEN;
+	if (!forks) rooms[second!]!.line = OTHER;
 	for (const r of Object.values(rooms)) if (r.kind === 'home') r.things.push({ thing: MADE, x: 230, y: 150, has: MADE });
 	// Another piece of home to put up, which brings something of its own.
 	const chalk = first(things, (id) => Object.values(rooms).some((r) => r.builds?.some((b) => b.chalk?.thing === id)));

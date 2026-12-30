@@ -1,7 +1,9 @@
 # A plain painted column, for any station that hasn't drawings of its own. No wider than this, or it would hide whatever is behind it.
 # foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+# lined: its blues are the line's, so on another line they're that line's colors.
 
 foot 2
+lined 1
 hides 6
 
 [whole]

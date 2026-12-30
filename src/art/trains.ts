@@ -70,6 +70,11 @@ export function outfits(kit: Kit, out: Outside, sheet: Record<string, Frame>, na
 	// The growth comes last on every car, so a fuller train never moves the rest.
 	return new Map(order.map((name) => [name, outfit(kit, out, sheet, name, room(name), load(name), taken, rider(name))] as const).map(([name, finish]) => [name, finish()]));
 }
+/** The same cars with nobody and nothing in them. With `on` every light's on, or else none is, and neither is the sign by the doors. */
+export function bare(out: Outside, on: boolean): Outside {
+	const styles = Object.values(out.styles).sort((a, b) => (on ? b.lit - a.lit : a.lit - b.lit)), { open } = styles[0]!;
+	return { ...out, always: on ? out.always : out.always.filter((piece) => !piece.endsWith('@led')), shows: {}, growth: [], styles: Object.fromEntries(Object.entries(out.styles).map(([id, { over, ends }]) => [id, { lit: on ? 10 : 0, open, most: 0, years: 0, ...(over && { over }), ...(ends && { ends }) }])) };
+}
 /** One car, all but the growth. `taken` is what the rest of its train already has, and what this one gets is added to it. What it returns adds the growth. */
 function outfit(kit: Kit, out: Outside, sheet: Record<string, Frame>, name: string, room: string, load: number, taken: Set<string>, rider?: Rider): () => Outfit {
 	const roll = (what: string) => hash(`${name}/outside/${what}`), shuffled = <T extends string>(what: string, deck: readonly T[]) => [...deck].sort((a, b) => roll(`${what}/${b}`) - roll(`${what}/${a}`));

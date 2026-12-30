@@ -1,6 +1,6 @@
 import type { Art } from '../art/check.ts';
 import { carOf, compose, type Kit } from '../art/places.ts';
-import { busiest, type Outfit, outfits, type Rider } from '../art/trains.ts';
+import { bare, busiest, type Outfit, outfits, type Rider } from '../art/trains.ts';
 import { across, atGap, carsOf, roomOf } from '../rules/cars.ts';
 import type { FightContent } from '../rules/content.ts';
 import { LOAD } from './dress.ts';
@@ -9,7 +9,9 @@ import { picture } from './rooms.ts';
 import { blank } from './sprites.ts';
 
 /** A train as the picture needs to know it. */
-export interface TrainId { trip: string; direction: 0 | 1; /** The numbers of its cars, front to back, or an empty list if the feed doesn't say. */ cars: string[]; /** How full each of them is. */ loads: string[]; /** Which station it's at, as the gap between two cars stops in the same place for everyone there. */ station: number; /** What's riding in which of its cars. */ riders?: { id: string; at: number }[] }
+export interface TrainId { trip: string; direction: 0 | 1; /** The numbers of its cars, front to back, or an empty list if the feed doesn't say. */ cars: string[]; /** How full each of them is, or `DEAD` or `EMPTY`. */ loads: string[]; /** Which station it's at, as the gap between two cars stops in the same place for everyone there. */ station: number; /** What's riding in which of its cars. */ riders?: { id: string; at: number }[] }
+/** A train that's not in service: one with no power, and one with its lights on and nobody in it. */
+export const DEAD = 'dead', EMPTY = 'empty';
 /** A block of light, in the room. */
 type Pane = [x: number, y: number, w: number, h: number];
 interface Car { image: HTMLCanvasElement; fit: Outfit | null }
@@ -64,6 +66,8 @@ export class Trains {
 	long({ loads }: TrainId): number { return loads.length * this.#pitch; }
 	/** Draws one that's going by without stopping, with its front at a column. */
 	pass(g: Canvas, who: TrainId, front: number, from: number, to: number): void { const { at, left } = this.stop(who), way = who.direction ? 1 : -1; this.draw(g, who, front - left - way * at * this.#pitch - (way > 0 ? this.#wide : 0), 0, from, to); }
+	/** From one car to the next, in game pixels. */
+	get pitch(): number { return this.#pitch; }
 	/** Which car stops with a door at the left doorway, and where its left edge comes to rest. */
 	stop({ trip, loads, station, direction }: TrainId): { at: number; left: number } {
 		const gap = across(atGap(trip, loads.length, station), direction);
@@ -81,8 +85,8 @@ export class Trains {
 	/** What a train's cars are made of, or nothing if nobody has drawn the line's trains yet. */
 	#fit(who: TrainId): Map<string, Outfit> | null {
 		if (!this.#out || !this.#kit) return null;
-		const names = carsOf(who), key = this.#train(who);
-		if (!this.#fits.has(key)) this.#fits.set(key, outfits(this.#kit, this.#out, this.#sheet, names, (name) => roomOf(this.content, this.line, name), (name) => LOAD[who.loads[names.indexOf(name)]!] ?? 0.6, (name) => this.#rider(who, names.indexOf(name))));
+		const names = carsOf(who), key = this.#train(who), idle = who.loads[0] === DEAD || who.loads[0] === EMPTY, out = idle ? bare(this.#out, who.loads[0] === EMPTY) : this.#out;
+		if (!this.#fits.has(key)) this.#fits.set(key, outfits(this.#kit, out, this.#sheet, names, (name) => roomOf(this.content, this.line, name), (name) => idle ? 0 : LOAD[who.loads[names.indexOf(name)]!] ?? 0.6, (name) => this.#rider(who, names.indexOf(name))));
 		return this.#fits.get(key)!;
 	}
 	#train(who: TrainId): string { return `${carsOf(who)}/${who.loads}/${(who.riders ?? []).map((r) => `${r.id}/${r.at}@${this.#rider(who, r.at)!.x}`)}`; }

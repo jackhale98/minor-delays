@@ -1,0 +1,20 @@
+# A car radio on top of the piano, with its dial lit, wired to the speaker out of a car door. foot: rows below the spot it stands on. rise: it
+# has no shadow of its own.
+
+foot -48
+rise 0
+
+[whole]
+....................kkkkkkkkkk.
+...................kqqqqqqqqqqk
+.kkkkkkkkkkkkkkkkkkkqqqkkkkqqqk
+kggggggggggggggggggkqqkkkkkkqqk
+kGGGGGGGGGGGGGGGGGGkqkkkGGkkkqk
+kGwkGkaaaaaOaakGwkGkqkkGwGGkkqk
+kGkkGkaaaaaOaakGkkGkqkkGGGGkkqk
+kGkkGkkkkkkOkkkGkkGkqkkkGGkkkqk
+kGGGGGGGGGGGGGGGGGGkqqkkkkkkqqk
+kGGGGwGwGwGwGwGGGGGkqqqkkkkqqqk
+kGGGGGGGGGGGGGGGGGGkqqqqqqqqqqk
+.kkkkkkkkkkkkkkkkkk.kkkkkkkkkk.
+...............................

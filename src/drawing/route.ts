@@ -21,7 +21,7 @@ export interface Platform { /** Which station, by its id. */ station: string; /*
 /** Whether the train stops at the last station of this ride, as the rules see it. If not, it's going on into the dark. */
 export function stopping(run: Run): boolean {
 	const at = run.going.at(-1)!;
-	return run.fight!.asked || at === run.home || !ahead(trackOf(run), at, run.direction, run.train?.to).length;
+	return run.fight!.asked || run.homes.includes(at) || !ahead(trackOf(run), at, run.direction, run.train?.to).length;
 }
 
 export class Route {
