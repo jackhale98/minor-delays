@@ -7,7 +7,7 @@ import type { FightContent } from '../rules/content.ts';
 import type { Run } from '../rules/state.ts';
 import { trackOf } from '../rules/track.ts';
 import { block, type Canvas, letter } from './paint.ts';
-import { paintRoom, picture } from './rooms.ts';
+import { paintRoom, picture, stripe } from './rooms.ts';
 import { FULL, type Platform, power, Route } from './route.ts';
 import { blank, glow } from './sprites.ts';
 import { type TrainId, Trains } from './trains.ts';
@@ -53,7 +53,7 @@ export class Ride {
 
 	/** Whether anybody has drawn the inside of this line's cars. */
 	static drawn(art: Art, line: string): boolean { return !!art.rides[carOf(line)] && !!art.views[carOf(line)]; }
-	constructor(readonly art: Art, content: FightContent, readonly run: Run, readonly color: string, readonly calm = false, /** Whether it's day, dusk or night. */ sky = 'night', /** What's riding in her car, from keeps/. */ rider?: string) {
+	constructor(readonly art: Art, content: FightContent, readonly run: Run, readonly color: string, readonly calm = false, /** Whether it's day, dusk or night. */ sky = 'night', /** What's riding in her car, from keeps/. */ rider?: string, /** The line's three colors on the map. */ readonly colors?: readonly string[]) {
 		const here = carOf(run.at.line), train = run.train!, lit = run.lit.filter((id) => id !== run.home).length;
 		this.route = new Route(run);
 		this.#in = art.rides[here]!;
@@ -131,17 +131,17 @@ export class Ride {
 			if (at) for (const s of room.also ?? []) if (s.draw === 'sign') letter(g, sign, s.x + Number(at[0]), s.y + Number(at[1]), palette[p.lit ? 'w' : 'M']!);
 			view = { image, y: far ? ACROSS : BESIDE, near: !far };
 		} else if (p.open) {
-			const stop = this.#piece([this.#in.air.stop], p.lit), [image, g] = blank(STRETCH, stop.height), wide = letter(null, sign, 0, 0, '') + 14;
+			const stop = this.#piece([this.#in.air.stop], p.lit), [image, g] = blank(STRETCH, stop.height), wide = letter(null, sign, 0, 0, '') + 14, { sign: plate, dark } = stripe(this.color, this.colors);
 			for (let x = 0; x < STRETCH; x += stop.width) g.drawImage(stop, x, 0);
 			for (const x of [STRETCH * 0.25, STRETCH * 0.75]) {
 				block(g, palette.k!, x - wide / 2 - 1, 17, wide + 2, 15);
-				block(g, p.lit ? this.color : palette.i!, x - wide / 2, 18, wide, 9);
+				block(g, p.lit ? plate[0] : dark, x - wide / 2, 18, wide, 9);
 				block(g, palette[p.lit ? 'w' : 'M']!, x - wide / 2, 27, wide, 4);
 				letter(g, sign, x, 20, palette[p.lit ? 'w' : 'M']!);
 			}
 			view = { image, y: 0, near: false };
 		} else {
-			const plain = paintRoom({ kind: p.lit ? 'stop' : 'platform', width: STRETCH, top: 66, bottom: 168, open: false, name: sign, color: this.color, doors: [] }, palette), [image, g] = blank(STRETCH, 74);
+			const plain = paintRoom({ kind: p.lit ? 'stop' : 'platform', width: STRETCH, top: 66, bottom: 168, open: false, name: sign, color: this.color, colors: this.colors, doors: [] }, palette), [image, g] = blank(STRETCH, 74);
 			g.drawImage(plain.image, plain.from, 0);
 			view = { image, y: BESIDE, near: true };
 		}

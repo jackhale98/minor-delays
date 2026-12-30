@@ -366,6 +366,8 @@ export interface Keep {
 	at?: string; thing?: string;
 	/** In place of those: it rides the trains, and comes home with her once she's ridden with it on this many days. */
 	rides?: number;
+	/** It goes where she goes at home, from one room to the next. This is it on its way, from things/. */
+	follows?: string;
 	/** What's said of home from the train, once it's there. */
 	says?: string;
 	/** Retired. Whoever has it keeps it. */

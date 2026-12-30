@@ -589,7 +589,7 @@ export class Game extends Made {
 	/** For testing: on a station's platform with the lights on, with these tools and nothing opened yet. With `end`, at the end of the place off it. `moved` keeps a pretend hour. With `dark`, she's just off the train and hasn't lit it yet. */
 	visit(station: string, tools: string[], end = false, moved = 0, dark = false): void {
 		this.#moved = moved;
-		const { weapon, seen, quiet, built, owns, purse } = this.save, line = this.world.home.line, camp = Shift.start(this.content, { ...this.#today(line, station), seed: Math.floor(Math.random() * 2 ** 31), weapon, line, home: this.home }).run;
+		const { weapon, seen, quiet, built, owns, purse } = this.save, line = [this.line.id, ...this.world.lines.keys()].find((id) => this.world.lines.get(id)!.line.stations.some((s) => s.id === station))!, camp = Shift.start(this.content, { ...this.#today(line, station), seed: Math.floor(Math.random() * 2 ** 31), weapon, line, home: this.home }).run;
 		this.save = { ...load({ getItem: () => null }), weapon, seen, quiet, built, owns, purse, lit: [this.home, station], tools, tool: tools[0] ?? null };
 		this.save.camp = { version: camp.version, seed: camp.seed, ids: 1, weapon, powers: dark ? this.#ridden(station) : {}, health: camp.full, full: camp.full, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: camp.skips, log: camp.log, cleared: [], at: stand(camp.lines, line, station), home: this.home, been: [this.home, station] };
 		this.#wake();
@@ -900,6 +900,8 @@ export class Game extends Made {
 		if (this.screen === 'got' && this.got!.left !== scene.across > 0.5) this.got!.left = scene.across > 0.5;
 	}
 	#newSides(): Side[] { return ([0, 1] as const).map((way) => ({ way, trains: this.#newTrains(), rows: [], cars: [] })); }
+	/** The line's three on the map, for whatever's painted in them. */
+	get #colors(): readonly string[] | undefined { return Object.values(this.world.drawn).find((l) => l.id === this.line.id)?.colors; }
 	/** The one trains going this way come to. */
 	#sideOf(way: 0 | 1): Side { return this.#sides[way]!; }
 	/** The one she's nearer to. */
@@ -932,7 +934,7 @@ export class Game extends Made {
 		return { ...top!, below };
 	}
 	/** The station you're at or the one you're heading for, for the signs. */
-	#where() { const { run } = this.#shift!, f = run.fight!; return { name: this.#name(this.#waiting || f.kind === 'beyond' || f.kind === 'station' ? this.#shift!.here : f.kind === 'bus' ? run.going.at(-1)! : this.#shift!.next ?? this.#shift!.here), color: this.line.color, read: this.save.read.length, rider: f.kind === 'car' ? this.#rider : undefined, sky: this.looking?.hour || sky(this.#now) }; }
+	#where() { const { run } = this.#shift!, f = run.fight!; return { name: this.#name(this.#waiting || f.kind === 'beyond' || f.kind === 'station' ? this.#shift!.here : f.kind === 'bus' ? run.going.at(-1)! : this.#shift!.next ?? this.#shift!.here), color: this.line.color, colors: this.#colors, read: this.save.read.length, rider: f.kind === 'car' ? this.#rider : undefined, sky: this.looking?.hour || sky(this.#now) }; }
 
 	#say(text: string, seconds: number): void { this.message = text; this.#message = seconds; }
 	#teach(hint: Hint): void {

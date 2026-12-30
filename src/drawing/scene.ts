@@ -21,6 +21,7 @@ import { arrows, fill, filledAt, flood, openings, wading } from './beyond.ts';
 import { borrowed, dress, hourOf, skyOver } from './dress.ts';
 import { Effects } from './effects.ts';
 import { DIM, lamps } from './flicker.ts';
+import { Follower, resting } from './follower.ts';
 import { type Dying, gone, Growing } from './growing.ts';
 import { Monsters } from './monsters.ts';
 import { block, line, oval, ring } from './paint.ts';
@@ -37,7 +38,7 @@ import { camera, fit, ROOM, tilt, type View } from './view.ts';
 
 /** A train at the platform: how far along it is, in game pixels from where it stops, whether its doors are open, and how far, from 0 to 1. */
 export interface TrainHere { x: number; open: boolean; doors: number; who: TrainId }
-export interface Station { name: string; color: string; /** How many stations' pages she's read. */ read?: number; /** What's riding in her car. */ rider?: string; /** What the sky is like now: one of the hours in a windows.json. */ sky?: string }
+export interface Station { name: string; color: string; /** The line's three on the map. */ colors?: readonly string[]; /** How many stations' pages she's read. */ read?: number; /** What's riding in her car. */ rider?: string; /** What the sky is like now: one of the hours in a windows.json. */ sky?: string }
 /** What the rules don't know, and the picture needs. */
 export interface Extras { /** Whether there's something here she hasn't read, or below here she hasn't found. It catches the light, or the way down to it does. */ unread?: boolean; /** Whether she can pay for something at whatever's here that sells things. */ enough?: boolean; /** The tool she's just picked up, by the thing it looks like. She holds it up. */ holds?: string | null; /** How far she's got, from 0 to 1, if she's on her way up to the street. */ climbs?: number | null; train: TrainHere | null; /** The next one due, to get it painted before it's seen. */ soon?: TrainId | null; /** The same at the bottom edge, where there's a track there too. */ below?: Pick<Extras, 'train' | 'soon'>; /** Which ends of the platform are ways out, because nothing's due that way. */ exits: { down: boolean; up: boolean }; /** Where she goes up to the street, if there's a bus from here. */ stairs?: Use | null; /** Behind a menu nothing moves, so the picture mustn't be caught mid-shake. */ still?: boolean; /** What a station is called, by its id. */ name: (station: string) => string; /** The real trains she meets on a quiet ride. Only ones that are really out there. */ meets?: readonly Meeting[]; stick: { x: number; y: number; pushX: number; pushY: number } | null }
 
@@ -93,6 +94,8 @@ export class Scene {
 	/** The big one in here, if there is one. */
 	#boss: Looming | null = null; #fire: Blaze | null = null;
 	#where: Where | null = null;
+	/** What comes in after her, and its spot in here, where it isn't until it's got there. */
+	#follows: Follower | null = null; #rests: ReturnType<typeof resting> = null;
 	#speed = 0; #gone = 0; #lit = 0; #camera = 0;
 	#unread = false; #enough = false;
 	/** The same place as it was in the dark, and how much of it still shows. */
@@ -134,11 +137,14 @@ export class Scene {
 
 	#enter(run: Run, here: Station): void {
 		const fight = run.fight!, room = this.content.rooms[fight.room]!;
-		const where: Where = { kind: fight.kind === 'station' && room.kind === 'stop' ? 'stop' : fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, doors: room.doors ?? [], read: here.read, rider: here.rider, ...(room.theme && { theme: room.theme, then: Object.keys(this.content.rooms).find((id) => this.content.rooms[id]!.before === fight.room) }), ...(fight.kind === 'beyond' && { ways: openings(this.content, run), turned: turned({ content: this.content, run }), end: room.fits === 'end', lights: fight.lights }), boss: bossIn(this.content, run.beyond?.place, fight.room) }, over = fight.kind === 'beyond' ? skyOver(this.art, room.theme!, fight.room) : undefined, hour = over ? over.hours[here.sky ?? 'night'] ?? null : fight.kind === 'beyond' ? null : hourOf(this.art, run.at.line, fight.open, here.sky), car = fight.kind === 'car', id = over ? room.theme! : carOf(run.at.line), view = over ?? this.art.views[id];
+		const where: Where = { kind: fight.kind === 'station' && room.kind === 'stop' ? 'stop' : fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, colors: here.colors, doors: room.doors ?? [], read: here.read, rider: here.rider, ...(room.theme && { theme: room.theme, then: Object.keys(this.content.rooms).find((id) => this.content.rooms[id]!.before === fight.room) }), ...(fight.kind === 'beyond' && { ways: openings(this.content, run), turned: turned({ content: this.content, run }), end: room.fits === 'end', lights: fight.lights }), boss: bossIn(this.content, run.beyond?.place, fight.room) }, over = fight.kind === 'beyond' ? skyOver(this.art, room.theme!, fight.room) : undefined, hour = over ? over.hours[here.sky ?? 'night'] ?? null : fight.kind === 'beyond' ? null : hourOf(this.art, run.at.line, fight.open, here.sky), car = fight.kind === 'car', id = over ? room.theme! : carOf(run.at.line), view = over ?? this.art.views[id];
 		this.#leave(fight);
 		this.#fight = fight;
 		this.#where = where;
-		this.#ride = fight.calm && Ride.drawn(this.art, run.at.line) ? new Ride(this.art, this.content, run, here.color, this.calm, here.sky, here.rider) : null;
+		this.sprites.line = here.colors;
+		this.#follows = Follower.of(this.art, this.content, run);
+		this.#rests = this.#follows && fight.kind === 'home' ? resting(this.art, this.content, fight) : null;
+		this.#ride = fight.calm && Ride.drawn(this.art, run.at.line) ? new Ride(this.art, this.content, run, here.color, this.calm, here.sky, here.rider, here.colors) : null;
 		this.#meets = [];
 		if (this.#ride) return;
 		const outside = view && (car || hour) ? new Passing(this.art.palette, this.art.shades, { ...this.art.places[id]!, ...borrowed(this.art, passing(view)) }, view, hour, (car || fight.kind === 'tunnel' ? ahead(trackOf(run), run.at.station, run.direction)[0] : run.at.station) ?? '') : null;
@@ -187,6 +193,7 @@ export class Scene {
 		if (this.#ride) return this.#ride.step(run, STEP, this.#meets);
 		const p = fight.player, { x, y } = this.#who;
 		watch(this.#who, fight, STEP);
+		this.#follows?.step(STEP, p);
 		for (const h of fight.happened) {
 			// Lightning that starts where she stands comes from what she's holding, unless she's dashing past. Chain goes off before she takes her step.
 			const hers = h.type === 'arc' && p.dashing <= 0 && ((h.x === p.x && h.y === p.y) || (h.x === x && h.y === y));
@@ -481,10 +488,12 @@ export class Scene {
 	/** Everything that stands up, from the back of the room to the front. */
 	#standing(run: Run, fight: Fight): void {
 		const p = fight.player, all: [number, () => void][] = this.#climbs === null ? [[p.y, () => this.#you(run, fight)]] : [];
-		for (const t of fight.things) if (!t.fills && !this.#screens.hung(t) && !this.art.things[t.kind]!.notes.water) all.push([t.y, () => (this.content.things[t.kind]!.hides ? this.#cover(fight, t) : this.#thing(run, fight, t))]);
+		const cat = this.#follows, spot = cat && !cat.there ? this.#rests : null, off = (t: ThingHere) => !!spot && t.kind === spot.kind && t.x === spot.x && t.y === spot.y;
+		if (cat?.here) all.push([cat.y, () => { this.#shadow(cat.x, cat.y, 16); this.#put(this.sprites.still('things', cat.thing, cat.frame, cat.left), cat.x, cat.y); }]);
+		for (const t of fight.things) if (!t.fills && !off(t) && !this.#screens.hung(t) && !this.art.things[t.kind]!.notes.water) all.push([t.y, () => (this.content.things[t.kind]!.hides ? this.#cover(fight, t) : this.#thing(run, fight, t))]);
 		// What she needs to build with is by whatever she could build now, and never by anything else.
 		for (const { id, x, y } of this.#plans(run, fight)) if (run.ready.includes(id)) all.push([y - 1, () => { this.#shadow(x + BOARDS, y, 26); this.#put(this.sprites.still('things', 'to-build', 'whole'), x + BOARDS, y); }]);
-		for (const t of this.#stands()) all.push([t.y, () => this.#thing(run, fight, t)]);
+		for (const t of this.#stands()) if (!off(t)) all.push([t.y, () => this.#thing(run, fight, t)]);
 		for (const e of fight.growth) if (!isBoss(this.content, e.kind) && !unseen({ content: this.content, fight }, e)) { const at = this.#growing.place(e); all.push([at.depth, () => this.#growth(fight, e, at.x, at.y)]); }
 		if (this.#boss) all.push(...this.#boss.arms(fight));
 		all.push(...this.#parts.stands({ content: this.content, run, fight }));

@@ -119,7 +119,7 @@ const SHAPES = {
 		does, nests: maybe(fields<NonNullable<Room['nests']>>({ enemy: word, from: list(amount, 1), perMinute: amount, near: maybe(more), every: maybe(more), at: maybe(list(fields<{ x: number; y: number }>({ x: amount, y: amount }), 1)), or: maybe(fields<{ x: number; y: number }>({ x: amount, y: amount })) }))
 	}),
 	finds: fields<Find>({ name: word, board: word, one: word, text: word, many: word, worth: worth(), onFoot: maybe(flag), trains: maybe(whole), most: maybe(whole), thing: maybe(word), hidden: maybe(flag) }),
-	keeps: fields<Keep>({ name: word, at: maybe(word), thing: maybe(word), rides: maybe(more), says: maybe(word), hidden: maybe(flag) }),
+	keeps: fields<Keep>({ name: word, at: maybe(word), thing: maybe(word), rides: maybe(more), follows: maybe(word), says: maybe(word), hidden: maybe(flag) }),
 	voices: fields<FightContent['voices'][string]>({ name: word, color }),
 	sounds: list(fields<Tone>({ from: more, to: more, lasts: more, loud: share, type: maybe(oneOf('square', 'triangle', 'sawtooth', 'sine')), after: maybe(amount) }), 1)
 };
@@ -380,6 +380,7 @@ export function checkKeeps(c: FightContent, stations: readonly string[]): string
 	const problems: string[] = [], at = new Map<string, string>();
 	for (const [id, k] of Object.entries(c.keeps)) {
 		if (k.hidden) continue;
+		if (k.follows && !Object.hasOwn(c.things, k.follows)) problems.push(`keeps/${id}: there's no thing called "${k.follows}".`);
 		if (k.rides ? k.at || k.thing : !k.at || !k.thing) problems.push(`keeps/${id}: it needs either "at" and "thing", or "rides".`);
 		if (!k.at || !k.thing) continue;
 		if (!stations.includes(k.at)) problems.push(`keeps/${id}: there's no station called "${k.at}".`);

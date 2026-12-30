@@ -11,7 +11,7 @@ import { ROOM } from './view.ts';
 // These rooms are stand-ins from the feel test. The real cars and stations come in the Look stage, from photos of the real ones.
 
 /** What a room needs to know about where it is. */
-export interface Where { kind: RoomKind; width: number; top: number; bottom: number; open: boolean; /** What's behind it, if it's in the open and there's something to say what's there. */ behind?: Passing | null; /** The station's name, for its sign. */ name: string; /** The line's color. */ color: string; doors: number[]; /** How many stations' pages she's read, which are on the shelf at home. */ read?: number; /** In a car: what's riding in it, from keeps/. */ rider?: string; /** The folder its drawings are in, if that isn't its station's. */ theme?: string; /** At home, in what a room was before: the room it is once it's hers. */ then?: string; /** Beyond a station: the ways out of this one. `end` is the room at the end of it. */ ways?: Opening[]; end?: boolean; /** Whether the place has turned. */ turned?: boolean; /** Its nests keep the station dark, or it's the room that did. */ lights?: 'off' | 'on' | null; /** The boss in here. With `still` it's only part of the wall. */ boss?: { kind: string; x: number; y: number; still: boolean } }
+export interface Where { kind: RoomKind; width: number; top: number; bottom: number; open: boolean; /** What's behind it, if it's in the open and there's something to say what's there. */ behind?: Passing | null; /** The station's name, for its sign. */ name: string; /** The line's color, and its three on the map: bright, dark and darker. */ color: string; colors?: readonly string[]; doors: number[]; /** How many stations' pages she's read, which are on the shelf at home. */ read?: number; /** In a car: what's riding in it, from keeps/. */ rider?: string; /** The folder its drawings are in, if that isn't its station's. */ theme?: string; /** At home, in what a room was before: the room it is once it's hers. */ then?: string; /** Beyond a station: the ways out of this one. `end` is the room at the end of it. */ ways?: Opening[]; end?: boolean; /** Whether the place has turned. */ turned?: boolean; /** Its nests keep the station dark, or it's the room that did. */ lights?: 'off' | 'on' | null; /** The boss in here. With `still` it's only part of the wall. */ boss?: { kind: string; x: number; y: number; still: boolean } }
 /** Drawings from art/things/scraps.txt, by name. */
 export type Scraps = Record<string, Frame>;
 export interface Painted { image: HTMLCanvasElement; /** How it looks once the station runs again. */ lit: HTMLCanvasElement | null; /** The lamps there are by then, if it isn't lit all over. */ then?: Lamp[] | null; above: string; below: string; /** Lamps that still work in the dark. */ lamps: Lamp[]; /** What stands clear of the water on the floor: the track in a tunnel. */ over: HTMLCanvasElement | null; /** Where its left edge is in the room. */ from: number; /** The color of the dark, if it isn't the usual one. */ night?: string }
@@ -61,9 +61,18 @@ function car(g: Canvas, w: Where, palette: Palette, roll: () => number, scraps: 
 	for (const x of [8, width - 10]) block(g, DARK.edge, x, 9, 2, bottom - 6);
 }
 
+const parts = (color: string) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)), whole = (all: number[]) => `#${all.map((n) => Math.min(255, Math.round(n)).toString(16).padStart(2, '0')).join('')}`;
+/** The band along a plain station's wall and the signs on it, with the lights on and off, in the line's colors. */
+export function stripe(color: string, colors?: readonly string[]): { band: [lit: string, dark: string]; sign: [lit: string, dark: string]; dark: string } {
+	const [bright, dark, darker] = colors ?? [color, whole(parts(color).map((n) => n * 0.65)), whole(parts(color).map((n) => n * 0.4))], add = [9, 14, 2], tint = [213, 200, 166];
+	// Some lines' own color is the band's, and a sign has to stand out from what it's on.
+	const apart = parts(color).reduce((sum, n, i) => sum + Math.abs(n - parts(bright!)[i]!), 0);
+	return { band: [bright!, whole(parts(darker!).map((n, i) => n + add[i]!))], sign: [apart > 90 ? color : dark!, whole(parts(darker!).map((n, i) => n * tint[i]! / 255))], dark: darker! };
+}
+
 /** A platform: the track along the top, the name on the wall, the yellow edge. */
 function station(g: Canvas, w: Where, palette: Palette, roll: () => number, scraps: Scraps, lit: boolean, clean = lit): void {
-	const { width, open, top } = w, pick = (on: string, off: string) => (lit ? on : off);
+	const { width, open, top } = w, pick = (on: string, off: string) => (lit ? on : off), { band, sign: plate } = stripe(w.color, w.colors);
 	if (w.behind) g.clearRect(0, 0, width, 43);
 	else if (open) {
 		block(g, pick('#2d5f86', '#0a2b3a'), 0, 0, width, 40);
@@ -76,13 +85,13 @@ function station(g: Canvas, w: Where, palette: Palette, roll: () => number, scra
 		block(g, pick('#d9e8df', DARK.wall), 0, 0, width, 43);
 		for (let y = 0; y < 43; y += 6) for (let x = (y / 6) % 2 ? 0 : -6; x < width; x += 12) { block(g, pick('#bcd2c8', '#12343d'), x, y, 12, 1); block(g, pick('#bcd2c8', '#12343d'), x, y, 1, 6); }
 	}
-	if (!w.behind) block(g, pick(palette.u!, '#1b4a72'), 0, 13, width, 11);
+	if (!w.behind) block(g, pick(...band), 0, 13, width, 11);
 	const sign = letter(null, w.name, 0, 0, '') + 12;
 	for (let x = 80; x < width; x += Math.max(150, sign + 40)) {
 		// Out in the open it's on posts, so the view isn't behind it.
 		if (w.behind) for (const post of [x - sign / 2 + 4, x + sign / 2 - 7]) { block(g, '#04161b', post - 1, 11, 5, 32); block(g, pick('#8fa8a4', DARK.edge), post, 11, 3, 32); }
 		if (w.behind) block(g, '#04161b', x - sign / 2 - 1, 11, sign + 2, 15);
-		block(g, pick(w.color, '#0f2f49'), x - sign / 2, 12, sign, 13);
+		block(g, pick(...plate), x - sign / 2, 12, sign, 13);
 		letter(g, w.name, x, 16, pick('#ffffff', '#7fa3b4'));
 	}
 	block(g, '#0a1c22', 0, 43, width, 15);

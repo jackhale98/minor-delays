@@ -51,6 +51,10 @@ export function win({ content, run }: At, room: string): void {
 	run.homes = homesOf(content, run.home, run.won);
 }
 
+/** Where something following her comes into a room at home, if a way's open. */
+export const wayIn = ({ content: { rooms }, run }: At, room: string): { x: number; y: number } | undefined =>
+	passagesOf({ rooms }, room).filter((id) => run.opened.includes(id)).flatMap((id) => Object.values(rooms[id]!.leads!)).find((l) => l.room === room);
+
 /** Every arch she could walk through from where she is. */
 function arches({ content, run, fight }: Sim): Arch[] {
 	const { rooms } = content, room = rooms[fight.room]!;
@@ -88,11 +92,13 @@ export function cross(content: FightContent, run: Run): void {
 		if (rooms[from]!.kind === 'station') run.health = run.full;
 		const { fight } = enter(content, run, arch!.to, run.at.station, { held }), { by } = arch!;
 		Object.assign(fight.player, kept, by === 'back' ? { x: to.back!, y: fight.top + OUT, face: -1 } : { x: by === 'left' ? WALL + OUT : fight.width - WALL - OUT, y: clamp(was.y, fight.top + 6, fight.bottom - 4), face: by === 'left' ? 1 : -1 });
+		// Out of the dark, whatever follows her has been waiting in here.
+		if (rooms[from]!.kind !== 'station') fight.came = { x: by === 'back' ? to.back! : by === 'left' ? 0 : fight.width, y: by === 'back' ? fight.top : fight.player.y };
 		return;
 	}
 	const { x, y } = Object.values(rooms[from]!.leads!).find((l) => l.room === arch!.to)!, lit = run.won.includes(arch!.to);
 	run.at = stand(run.lines, to.line!, to.at ?? run.home);
 	const s = enter(content, run, lit ? arch!.to : to.before!, run.at.station, { held, ...(lit && { nextWave: 5 }) });
 	Object.assign(s.fight.player, kept, { x, y: y + OUT, face: x < s.fight.width / 2 ? 1 : -1 });
-	if (!lit) { nest(s); settle(s); }
+	if (lit) s.fight.came = { x, y }; else { nest(s); settle(s); }
 }

@@ -7,7 +7,7 @@ import { atPlatform, enter, fix, overrun, rideLength, safe, step, trouble, troub
 import { cargo, type Found, isFind, leftIn, look } from './finds.ts';
 import { bring, farOut, mix, nest, swell, wave } from './growth.ts';
 import { clamp, gift, wake } from './hits.ts';
-import { cross, homesOf, roomFor, win } from './home.ts';
+import { cross, homesOf, roomFor, wayIn, win } from './home.ts';
 import { lasting } from './parts.ts';
 import { soonest } from './parts/doors.ts';
 import { between, pick, random, settled } from './random.ts';
@@ -526,7 +526,7 @@ export class Shift {
 		// Home, and hers from now on.
 		win(this, home);
 		run.health = run.full;
-		enter(this.content, run, home, this.here, { nextWave: 5 });
+		enter(this.content, run, home, this.here, { nextWave: 5, came: wayIn(this, home) });
 		Object.assign(run.fight!.player, { x, y, face });
 	}
 	/** The growth's out of there, and she's where she was. What it was in is still there, for as long as she is. */

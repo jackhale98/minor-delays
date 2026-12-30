@@ -206,6 +206,8 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	way: Way | null; told: number;
 	/** At home: the arch she's walked through, by the room on the other side, and which end of it she comes in by if that's a passage. */
 	arch?: { to: string; by: Way | null };
+	/** Where she came into this room, if that was through an arch. Whatever follows her comes in there too, so it isn't in here yet. */
+	came?: { x: number; y: number };
 	/** The way she was heading when she came in through one. Until she lets go, it doesn't take her anywhere. */
 	held?: Way;
 	/** How long she's been pushing at a way out that's grown over, in seconds. */

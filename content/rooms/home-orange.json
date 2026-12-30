@@ -14,5 +14,6 @@
     { "thing": "painted-arch", "x": 22, "y": 106, "box": [1, 86, 43, 108] },
     { "thing": "column-orange", "x": 160, "y": 82 },
     { "thing": "column-orange", "x": 300, "y": 82 }
-  ]
+  ],
+  "roams": [{ "has": ["cat"], "thing": "cat-rug", "x": 106, "y": 148 }]
 }
