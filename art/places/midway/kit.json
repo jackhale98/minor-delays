@@ -1,0 +1,9 @@
+{
+	"midway": {
+		"width": 567,
+		"sky": "open",
+		"floor": ["floor"],
+		"bays": [["back"]],
+		"also": [{ "draw": "sign", "x": 3, "y": 38 }]
+	}
+}

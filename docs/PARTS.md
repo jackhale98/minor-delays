@@ -27,7 +27,7 @@ The 30 station ideas for the Blue and Orange lines come down to these.
 
 | Part | Such as | Stations that want it | So far |
 | --- | --- | --- | --- |
-| **Goes along a route,** and hits, scares or carries what it meets | A streetcar, a pack running laps, a shaft of light | Bowdoin, Government Center, Suffolk Downs, Wonderland, North Station | `circles`, `laps`, `shines`, `calls` |
+| **Goes along a route,** and hits, scares or carries what it meets | A streetcar, a pack running laps, a shaft of light | Bowdoin, Government Center, Suffolk Downs, Wonderland, North Station | `circles`, `laps`, `shines`, `grabs`, `calls` |
 | **Moves what's on it** | A walkway, an escalator, a tide, wind from a fan | Airport, Revere Beach, Assembly, Downtown Crossing, Back Bay, Stony Brook. The Green Line's curves, a ferry's deck | `carries`, `curves` |
 | **Comes on a beat** | Doors, a passing train, crossing gates, steam | Oak Grove, Sullivan Square, Chinatown, Roxbury Crossing. Every Orange car | `doors`, `passes` |
 | **Lets growth in** until she's seen to it | Doors at both ends of a room, a gap in a fence | Orient Heights, and packed cars | `locks` |
@@ -145,9 +145,10 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 | Haymarket | Done, and waiting for the owner to play it. Its pushcarts are a part, `shoves`, that any room can have |
 | Bowdoin | Done, and in the game. The light from its window is a part, `shines`, that any room can have |
 | Beachmont | Done, and in the game. The pier's loose planks are a part, `dips`, that any room can have. What it leaves is a thing with `over`, which stops anybody walking and lets a dash across |
+| Wonderland | The midway's done, and the boss is next. Its carousel is a part, `grabs`, that any room can have |
 | Shuttle bus | Done. Its doors are the `doors` part, with a few settings that only a bus has |
 | 1. One system for parts | Being built. `doors`, `passes` and the three station fights have moved, and the recording is the same. The Orange Line's cars are the first built from parts from the start. Back Bay's fans are next |
-| 2. A page for looking at rooms | The page and the pictures are done. The bots keep out of the way of a part, and they can use one or ignore it if it says where she'd do well to stand. `opens`, `shines`, `shoves`, `dips`, `copies` and `guesses` do so far |
+| 2. A page for looking at rooms | The page and the pictures are done. The bots keep out of the way of a part, and they can use one or ignore it if it says where she'd do well to stand. `opens`, `shines`, `shoves`, `dips`, `grabs`, `copies` and `guesses` do so far |
 | 3. Smaller files | Not started |
 | 4. Cheaper drawings | Not started |
 | The other stations | Waiting for steps 1 and 2 |

@@ -281,8 +281,8 @@ export class Passing {
 		g.translate(0, wall - SILL);
 		if (hour && top <= 0) { const sky = this.#piece([hour.sky], hour.lit, hour.tone); for (let x = 0; x < columns; x += sky.width) g.drawImage(sky, 0, 0, sky.width, 1, x, -2 * SILL, sky.width, hour.row + 2 * SILL); }
 		if (hour) this.#sky(g, columns, hour, hour.row);
-		for (const { strips, row, speed, apart = 0, drifts = 0 } of this.#layers) {
-			const all = typeof strips === 'string' ? (windows.beside[this.station] ?? Object.values(windows.beside)[0]!)[strips] : strips, images = all.map((names) => this.#piece(names, hour ? hour.day : true)), wide = images[0]!.width + apart, off = Math.round(gone * speed + time * drifts);
+		for (const { strips, row, speed, apart = 0, drifts = 0, beats } of this.#layers) {
+			const every = typeof strips === 'string' ? (windows.beside[this.station] ?? Object.values(windows.beside)[0]!)[strips] : strips, all = beats ? [every[Math.floor(time * beats) % every.length]!] : every, images = all.map((names) => this.#piece(names, hour ? hour.day : true)), wide = images[0]!.width + apart, off = Math.round(gone * speed + time * drifts);
 			for (let i = Math.floor(off / wide); i * wide < off + columns; i++) this.#put(g, images[((i % images.length) + images.length) % images.length]!, i * wide - off, row, !hour);
 		}
 		if (beside !== null) this.#beside(g, columns, beside);

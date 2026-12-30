@@ -1,0 +1,7 @@
+{
+	"door": "midway-gate",
+	"goes": { "in": "Out to the midway", "out": "To the platform" },
+	"lights": true,
+	"in": "midway",
+	"rooms": { "midway": {} }
+}

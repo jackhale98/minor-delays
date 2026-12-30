@@ -1,0 +1,15 @@
+[
+  {"from": 392, "to": 392, "lasts": 0.16, "type": "square", "loud": 0.035},
+  {"from": 523, "to": 523, "lasts": 0.09, "type": "square", "loud": 0.03, "after": 0.18},
+  {"from": 523, "to": 523, "lasts": 0.09, "type": "square", "loud": 0.03, "after": 0.31},
+  {"from": 440, "to": 440, "lasts": 0.13, "type": "square", "loud": 0.035, "after": 0.46},
+  {"from": 587, "to": 587, "lasts": 0.08, "type": "square", "loud": 0.03, "after": 0.61},
+  {"from": 587, "to": 587, "lasts": 0.08, "type": "square", "loud": 0.03, "after": 0.72},
+  {"from": 494, "to": 494, "lasts": 0.11, "type": "square", "loud": 0.035, "after": 0.85},
+  {"from": 659, "to": 659, "lasts": 0.07, "type": "square", "loud": 0.03, "after": 0.98},
+  {"from": 659, "to": 659, "lasts": 0.07, "type": "square", "loud": 0.03, "after": 1.08},
+  {"from": 587, "to": 587, "lasts": 0.09, "type": "square", "loud": 0.035, "after": 1.2},
+  {"from": 784, "to": 784, "lasts": 0.06, "type": "square", "loud": 0.03, "after": 1.31},
+  {"from": 784, "to": 784, "lasts": 0.06, "type": "square", "loud": 0.03, "after": 1.4},
+  {"from": 698, "to": 880, "lasts": 0.22, "type": "square", "loud": 0.035, "after": 1.5}
+]

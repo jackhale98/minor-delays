@@ -10,11 +10,13 @@ const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math
 
 /** How many steps she takes back out of a corner, and then toward the middle. */
 const BACK = 45;
+/** How many steps it takes her to get anywhere in a room, and then some. Any longer and she's going back and forth. */
+const LONG = 900;
 
 /** What she'd do beyond a station: go and look in every room she can get to, read and pick up what's there, and come back up. In a fight she's any other bot. */
 export class Explorer {
 	readonly been = new Set<string>();
-	#read = false; #last = { x: 0, y: 0 }; #stuck = 0; #turn = 1; #corner = 0; #back = 0;
+	#read = false; #last = { x: 0, y: 0 }; #stuck = 0; #turn = 1; #corner = 0; #back = 0; #to = 0; #long = 0;
 	/** `thorough` burns out every room before going on, as someone would who's never been here. */
 	constructor(readonly bot: Bot, readonly thorough = false) {}
 
@@ -24,6 +26,7 @@ export class Explorer {
 		let x = (to.x - p.x) / d, y = (to.y - p.y) / d;
 		if (wall) { const far = apart(wall, p) || 1, wx = (wall.x - p.x) / far, wy = (wall.y - p.y) / far; [x, y] = [-wy * this.#turn + x * 0.4, wx * this.#turn + y * 0.4]; }
 		if (apart(p, this.#last) > 14) { this.#last = { x: p.x, y: p.y }; this.#stuck = this.#corner = 0; } else if (++this.#stuck > 90) { this.#turn *= -1; this.#stuck = 0; if (!wall && ++this.#corner > 2) this.#back = BACK * 2; }
+		if (to.x !== this.#to) { this.#to = to.x; this.#long = 0; } else if (++this.#long > LONG) { this.#long = 0; this.#back = BACK * 2; }
 		// Something the room has put there has her in a corner, so it's back the way she came, and then out into the middle.
 		if (this.#back-- > BACK) return { x: -x, y: -y };
 		if (this.#back > 0) return { x: 0, y: Math.sign((f.top + f.bottom) / 2 - p.y) };
