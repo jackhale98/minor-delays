@@ -84,6 +84,8 @@ export class Bot {
 		// The middle of what floor there is, in front of any walls.
 		const middle = (Math.max(f.top, ...f.things.flatMap((t) => (t.box ? [t.box[3]] : []))) + f.bottom) / 2;
 		let x = 0, y = 0;
+		// Somewhere she'd do well to stay, and whether she's there. Nothing that walks comes in after her, so she needn't step out of its way.
+		const help = this.uses ? helps({ content, run, fight: f }) : [], stay = help.find((h) => h.about), kept = !!stay && apart(stay, p) < 2;
 		const flee = (from: { x: number; y: number }, by: number) => { const d = apart(from, p) || 1; x += (p.x - from.x) / d * by; y += (p.y - from.y) / d * by; };
 		const sidestep = (o: { x: number; y: number }, vx: number, vy: number, by: number) => { const side = Math.sign((p.x - o.x) * vy - (p.y - o.y) * vx) || 1; x += vy * side * by; y -= vx * side * by; };
 		let dropping = false, across = false, past: { x: number; y: number } | null = null;
@@ -91,6 +93,7 @@ export class Bot {
 			const d = apart(e, p), { behavior: b } = content.enemies[e.kind]!;
 			// What's overhead only matters once it has picked a spot, and then she has to be off it.
 			if (above(e)) { if (b.do === 'hang' && e.stage === 1 && Math.hypot(e.ax - p.x, e.ay - p.y) < b.reach + 7) { flee({ x: e.ax, y: e.ay }, 160); dropping = true; } continue; }
+			if (kept && !content.enemies[e.kind]!.rooted) continue;
 			if (d < 60) flee(e, 60 - d);
 			if ((b.do === 'lunge' || b.do === 'mend') && e.stage > 0 && d < 130) sidestep(e, e.ax, e.ay, 50);
 			if (b.do === 'bash' && e.stage === 1 && d < b.reach + 24) flee(e, 90);
@@ -125,6 +128,7 @@ export class Bot {
 		if (this.skill >= 1 && run.health < run.full) { const heart = f.hearts.filter((h) => apart(h, p) < 110).sort((a, b) => apart(a, p) - apart(b, p))[0]; if (heart) { const d = apart(heart, p) || 1; x += (heart.x - p.x) / d * 26; y += (heart.y - p.y) / d * 26; } }
 		x += (f.width / 2 - p.x) * 0.12;
 		y += (middle - p.y) * 0.4;
+		if (stay) { x += clamp(stay.x - p.x, -40, 40) * 6; y += clamp(stay.y - p.y, -40, 40) * 6; }
 		// Whatever's holding the doors gets shot first, from out in the car.
 		const held = f.growth.find((e) => holding(f, e));
 		if (held) { x += clamp(held.x - p.x, -40, 40) * 0.6; y += clamp(held.y + 50 - p.y, -30, 30) * 0.6; }
@@ -136,7 +140,7 @@ export class Bot {
 		const roomy = f.kind === 'station' || f.kind === 'beyond';
 		if (roomy) {
 			const nest = awake.filter((e) => content.enemies[e.kind]!.rooted && !above(e)).sort((a, b) => apart(a, p) - apart(b, p))[0];
-			if (nest && apart(nest, p) > (trails ? 34 : 110)) { x += (nest.x - p.x) * 0.5; y += (nest.y - p.y) * 0.5; }
+			if (nest && !stay && apart(nest, p) > (trails ? 34 : 110)) { x += (nest.x - p.x) * 0.5; y += (nest.y - p.y) * 0.5; }
 		}
 		if (f.kind === 'tunnel') {
 			act.x = run.direction ? 0.5 : -0.5;
@@ -160,7 +164,7 @@ export class Bot {
 		if (!threat && danger < 40 && f.growth.length && f.growth.every(above) && !f.coming.length) return act;
 		if (random(this.#chance) < this.skill) {
 			const ready = p.dashing <= 0 && dashes({ run, content, fight: f }) > 0;
-			act.dash = (close < 22 || across) && ready;
+			act.dash = ((close < 22 && !kept) || across) && ready;
 			if (charge && !threat && Math.abs(charge.x - p.x) < 16 && p.y - f.top < 46) return { x: (charge.x - p.x) / 46, y: -1, dash: true };
 			// Bait that's drawn a few of them in is worth a dash, if that's what sets it off.
 			const { bait } = f;
@@ -170,7 +174,7 @@ export class Bot {
 			act.bait = (f.growth.length > 4 || !!body(f)) && p.baitWait <= 0;
 		}
 		// Where the room says she'd do well to stand, if it can still get there and nothing's in its way. It shoots from there until it's time.
-		const spot = this.uses && !threat && close > 20 ? helps({ content, run, fight: f }).find((h) => apart(h, p) / SPEED.walk < h.left) : undefined;
+		const spot = !threat && close > 20 ? help.find((h) => !h.about && apart(h, p) / SPEED.walk < h.left) : undefined;
 		if (spot && this.#pushed <= 10 && this.#aside <= 0) { const d = apart(spot, p); return d < 8 ? act : { ...act, x: (spot.x - p.x) / d, y: (spot.y - p.y) / d }; }
 		// Pushing at something solid gets it nowhere, so it steps back and out into the open, and tries the other side if that's no better.
 		if (this.#pushed > 10) {

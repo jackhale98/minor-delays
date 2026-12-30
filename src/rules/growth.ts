@@ -99,6 +99,8 @@ export function swell(s: Sim, share = 1): number {
 	const many = (2.6 + farOut(s) * s.content.shifts.far.wave) * SHIFT(s).growth * s.fight.load;
 	return share === 1 ? Math.round(many) : Math.floor(many * share + random(s.run));
 }
+/** How long there's something to see on the floor before one comes up. */
+const WARNS = 0.8;
 /** A wave: each one gives a moment's warning on the floor before it comes up, away from you but not out of sight. */
 export function wave(s: Sim, count: number): void {
 	const { run, fight } = s, walls = fight.things.filter((t) => t.box);
@@ -113,11 +115,17 @@ export function wave(s: Sim, count: number): void {
 			y = between(run, fight.top + 8, fight.bottom - 6);
 			if (apart({ x, y }, fight.player) >= 62 && Math.abs(x - fight.player.x) <= 240 && !walls.some((t) => beside(t, { x, y }, 10))) break;
 		}
-		fight.coming.push(clearOf(s, { kind, x, y, left: 0.8, ...(comes > 1 && { more: comes - 1 }) }, 10));
+		fight.coming.push(clearOf(s, { kind, x, y, left: WARNS, ...(comes > 1 && { more: comes - 1 }) }, 10));
 	}
 }
 /** One of these comes up from somewhere it's been shown to be coming, if there's room for it. */
 export function comeUp(s: Sim, kind: string, x: number, y: number): void { if (roomy(s)) bring(s, kind, x + between(s.run, -8, 8), y, { stun: 0.4 }); }
+
+/** One of the usual comes up at a spot, with the same moment's warning as a wave, if there's room for it. */
+export function comeAt(s: Sim, x: number, y: number): void {
+	const kind = roomy(s) ? pick(s.run, mix(s)) : undefined, { comes = 1 } = kind ? s.content.enemies[kind]! : {};
+	if (kind) s.fight.coming.push(clearOf(s, { kind, x, y, left: WARNS, ...(comes > 1 && { more: comes - 1 }) }, 10));
+}
 
 /** How long it takes one to climb in. */
 export const CLIMBS = 0.35;

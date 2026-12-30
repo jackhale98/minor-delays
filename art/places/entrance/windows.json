@@ -1,0 +1,10 @@
+{
+	"tunnel": [],
+	"open": [{"strips": [["town", "town-lights"]], "row": -11, "speed": 0.5}],
+	"beside": {},
+	"hours": {
+		"day": {"sky": "sky", "row": -30, "lit": true, "day": true, "dark": 1},
+		"dusk": {"sky": "sky", "row": -30, "lit": true, "day": false, "tone": {"w": "c", "m": "a"}, "dark": 1},
+		"night": {"sky": "blue-car/view-stars", "row": -30, "lit": false, "day": false, "moon": {"draw": "blue-car/view-moon", "x": 149, "y": 5}}
+	}
+}

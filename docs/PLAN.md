@@ -33,7 +33,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - Two real cars to choose between, quiet rides seen from the seats, with the real stations going by outside, a camp at each lit platform, and a real train home.
 - Shuttle buses, whenever the MBTA runs them in place of trains. Go up to the street and one's waiting: a packed fight in a small space, past the stations you've lit to the next dark one. The back door is the way to win it, and you can pull the cord to get off early.
 - Two weapons, 21 powers, and eight kinds of growth and their nests. The further out, the more kinds there are. Each line dresses them its own way, and some have [a twist](MONSTERS.md).
-- Six stations with a fight of their own. Five are in a room off a dark platform that has to be cleared first. An old streetcar is still going round upstairs at Government Center, the walkways to the terminals are still running at Airport, and the growth runs laps at the old racetrack by Suffolk Downs. Those three's drawings are stand-ins. At Orient Heights growth comes in at both doors of the crew room. Burn out the nests and it's quiet, until she picks up the crew key. Then the doors are thrown open again, and she locks one and fights at the other. At Revere Beach the tide comes in and goes out while you fight on the sand. The sixth, Maverick's, is on the platform. The light bulbs on its track map show which plate in the floor the growth's coming up through next, and standing on one stamps it shut.
+- Seven stations with a fight of their own. Six are in a room off a dark platform that has to be cleared first. An old streetcar is still going round upstairs at Government Center, the walkways to the terminals are still running at Airport, and the growth runs laps at the old racetrack by Suffolk Downs. Those three's drawings are stand-ins. At Orient Heights growth comes in at both doors of the crew room. Burn out the nests and it's quiet, until she picks up the crew key. Then the doors are thrown open again, and she locks one and fights at the other. At Revere Beach the tide comes in and goes out while you fight on the sand. In Bowdoin's entrance the growth won't step in the light from the window, and the light keeps moving. The seventh, Maverick's, is on the platform. The light bulbs on its track map show which plate in the floor the growth's coming up through next, and standing on one stamps it shut.
 - A plaque or a guidebook to find at every station you've lit.
 - A [switchboard](#the-switchboard) to play while you wait, with the real trains and their numbers.
 - Motor, the music. It follows the real trains.
@@ -549,7 +549,7 @@ A line can open before all of its places are built, because a station with nothi
 
 ### What you'd recognize at each Blue Line station
 
-The owner agreed to these. Five are in the game, and the other fights are still nearly the same at every stop. What each stop sends home is in the game.
+The owner agreed to these. Six are in the game, and the other fights are still nearly the same at every stop. What each stop sends home is in the game.
 
 **A fight has to make sense where it is.** The owner's rule. It can be on the platform or in a room of its own, whichever suits the place, and it should be somewhat grounded in reality, though this is science fiction. The test is one sentence: could a player say why this is happening here, from what they can see, with nobody explaining it? An old streetcar going around in the middle of a train platform failed it.
 
@@ -557,7 +557,7 @@ When it has a room, you get off onto a dark platform with some growth on it, and
 
 | Station | Where its fight is | Why it's there |
 | --- | --- | --- |
-| Bowdoin | Up in the 1968 entrance | It's the only place the light gets in |
+| Bowdoin | Up in the 1968 entrance. It's built | It's the only place the light gets in |
 | Government Center | Upstairs, at the old streetcar loop. It's built | The rails and the wire are still up, and the growth's got the power back on |
 | Aquarium | Down below. It's built, with the boss at the end | The harbor's come in, and the tanks were already full |
 | Maverick | On the platform. It's built | The map of light bulbs is on its wall |
@@ -573,7 +573,7 @@ State is home, and its fight is the first night. Its passage leads to the Orange
 
 | Station | Real feature | In the fight |
 | --- | --- | --- |
-| Bowdoin | [Its 1968 entrance was designed for a chapel that was never built](https://en.wikipedia.org/wiki/Bowdoin_station) | One tall shaft of light, moving slowly across the floor. The growth won’t step in it, and the dark behind you fills up. It’s moonlight after dark. |
+| Bowdoin | [Its 1968 entrance was designed for a chapel that was never built](https://en.wikipedia.org/wiki/Bowdoin_station) | One tall shaft of light on the floor. The growth won’t step in it, and a nest it’s on goes quiet. A chapel bell says when it’s about to go. It slides off slowly and then runs, more growth comes up on the way and behind it, and one nest stands in the dark between two of its stops. It’s moonlight after dark. |
 | Government Center | [Streetcars turned around on a loop here until 1952](https://en.wikipedia.org/wiki/Government_Center_station_(MBTA)) | One’s still going around. It hits whatever’s on the track, and that includes you. |
 | Aquarium | [At 50 feet down, it’s the second-deepest station on the MBTA](https://en.wikipedia.org/wiki/Aquarium_station_(MBTA)) | Cracked fish tanks. Break one and you’ve made a puddle, and puddles carry the shock. The first boss is down below. |
 | Maverick | [A track map made of light bulbs shows where the trains are](https://en.wikipedia.org/wiki/Maverick_station) | Now it shows where the growth’s coming up next. Each bulb hangs right over a floor plate, and the brightest one opens first. The first three let one eel out, and every one after that lets out two. |

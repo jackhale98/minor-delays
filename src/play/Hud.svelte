@@ -49,7 +49,8 @@
 	.top{position:absolute;top:.6em;left:10em;right:5em;text-align:center;font-family:"Pixelify Sans",sans-serif;font-weight:700;line-height:1.1}
 	/* Some ceilings are as pale as the words, and some cars are pale all over. */
 	.top p{width:fit-content;margin:0 auto;padding:.1em .6em .2em;background:#04161bd9}
-	.bar{width:13em;height:6px;background:var(--ink);margin:.35em auto 0}
+	/* On a plate as well, or it's lost on a window with bars across it. */
+	.bar{width:13em;height:6px;background:#2b3a3a;outline:3px solid #04161b;margin:.35em auto 0}
 	.bar i{display:block;height:100%;background:var(--line)}
 	/* Going nowhere, with a light at the end of it like a train's at a signal. */
 	.stuck{background:#3a2a10}
