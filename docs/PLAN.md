@@ -50,9 +50,10 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 
 | What | Where to try it | What they're asked |
 | --- | --- | --- |
-| The boss at the Orange Line's platform, shorter and harder | [The branch](https://claude-orange-boss-fight-minor-delays.fonur.workers.dev/play/?test). The button marked Orange Line boss (rough) | Is it hard enough, or too hard? |
+| The boss at the Orange Line's platform, shorter and harder, on the way in from home | [The branch](https://claude-orange-line-joined-minor-delays.fonur.workers.dev/play/?test). The button marked Orange Line (rough), then through the gate by the tent | Is it hard enough, or too hard? |
+| Revere Beach's fight | [The branch](https://claude-revere-beach-minor-delays.fonur.workers.dev/play/?test). The button marked Revere Beach (rough), in the dark | Is it fun, and is it too hard for eight stops out? |
 
-**Next:** Revere Beach's fight, then Maverick's and Bowdoin's, all from [shared parts](PARTS.md). The Orange Line from home, with its boss on the way in. Music for the bosses. Then the rest of the Blue Line's fights.
+**Next:** Maverick's fight, then Bowdoin's, both from [shared parts](PARTS.md). A list of ideas for the Red Line. The Orange Line from home, with its boss on the way in. Music for the bosses. Then the rest of the Blue Line's fights.
 
 **Not started:** the other bosses, survivors with something to say, places under the other stations, and sync.
 
@@ -785,6 +786,8 @@ The owner wants background music that's catchy, engaging and interesting, and pi
 It's the announcement, "minor delays", played by the train's own electricity, and the real trains steer it. It counts down to the real train's doors. A ride's tune ends as you pull in, and its last note is as late as the train is full. When you aren't fighting, every train out on the line is a note. On a quiet ride a phrase ends as each lit station goes by, and when the lights stop, so does the music.
 
 When it goes somewhere slower, the band slows down over a couple of beats and the new tune starts on a strong one. A fight never waits for that. When you go down the power goes, something hums until you tap, and then everything runs back up and the PA gets its last word out at home. The tune says how each of those goes, so another tune can do it its own way.
+
+The bosses get their own: Mox Movebimur, which is Motor's funk with a choir answering the PA in Latin. What they sing is what the T says: we'll be moving soon, stand clear, the doors are closing, thank you for your patience. The owner picked it out of two and asked for "minor delays" in Latin as well. It's being built.
 
 The tune is text in `music/`, `src/music/` plays it, and the rules don't know it's there.
 
