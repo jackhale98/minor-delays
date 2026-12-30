@@ -2,6 +2,7 @@
 //   npm run site
 // Add --fresh to ask the MBTA for the next two weeks' timetables first. Cloudflare does that by itself when it builds main.
 // If the MBTA doesn't answer, the site goes out with the timetable in the repository.
+// Add --after=<address> to keep the files of the versions that are up there, as Cloudflare does with the real site when it builds main.
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
@@ -24,7 +25,10 @@ if (!node('node_modules/vite/bin/vite.js', 'build')) process.exit(1);
 cpSync('dist', SITE, { recursive: true });
 // Which numbers this game is played with, and the commit they came from. The server gives each new set a version (server/index.ts).
 const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
-const { numbersOf, published } = await vite.ssrLoadModule('/src/content/index.ts');
+const { numbersOf, published } = await vite.ssrLoadModule('/src/content/index.ts'), { carry } = await vite.ssrLoadModule('/scripts/carry.ts');
 await vite.close();
+// A branch's own link starts from nothing.
+const before = await carry(SITE, process.argv.find((a) => a.startsWith('--after='))?.slice(8) ?? (process.env.WORKERS_CI_BRANCH === 'main' ? 'https://delays.standclear.org/' : null));
+if (before.length) console.log(`Kept the files of ${before.join(', ')}`);
 const made = process.env.WORKERS_CI_COMMIT_SHA || spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout?.trim() || '';
 writeFileSync(`${SITE}/numbers.json`, JSON.stringify({ balance: numbersOf(published), made: made.slice(0, 10) }));
