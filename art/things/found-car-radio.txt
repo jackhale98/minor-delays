@@ -1,0 +1,20 @@
+# A car radio, still going, and a cardboard sign. They're seen through the windows of the car it was meant for, one on each side of the post.
+# A stand-in: the owner hasn't seen it.
+
+bright 1
+rise 0
+foot 0
+sign FREE
+
+[whole]
+.............................................
+.kkkkkkkkkkkkkkkkkk.......kkkkkkkkkkkkkkkkkkk
+kgggggggggggggggggGk......kccccccccccccccccck
+kGGGGGGGGGGGGGGGGGGk......kckkkckkcckkkckkkck
+kGwkGkaaaaaOaakGwkGk......kckccckckckccckccck
+kGkkGkaaaaaOaakGkkGk......kckkcckkcckkcckkcck
+kGkkGkkkkkkOkkkGkkGk......kckccckckckccckccck
+kGGGGGGGGGGGGGGGGGGk......kckccckckckkkckkkck
+kGGGGwGwGwGwGwGGGGGk......kCCCCCCCCCCCCCCCCCk
+kGGGGGGGGGGGGGGGGGGk......kkkkkkkkkkkkkkkkkkk
+.kkkkkkkkkkkkkkkkk...........................

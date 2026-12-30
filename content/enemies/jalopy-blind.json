@@ -1,0 +1,1 @@
+{ "health": 24, "size": 10, "drops": 0.15, "counts": 0.5, "plain": true, "guard": { "turns": 0.5 }, "rubber": 0.5, "behavior": { "do": "chase", "speed": 44, "perMinute": 0, "weave": 0 }, "found": {} }

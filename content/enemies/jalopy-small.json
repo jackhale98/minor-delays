@@ -1,0 +1,1 @@
+{ "health": 4, "size": 6, "drops": 0.1, "counts": 0.5, "plain": true, "rubber": 0.5, "behavior": { "do": "chase", "speed": 40, "perMinute": 0.5, "weave": 0.5 }, "found": {} }

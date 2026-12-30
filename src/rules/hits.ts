@@ -3,7 +3,7 @@ import { aloft, gone, guarded } from './habits.ts';
 import { SOAKED } from './hose.ts';
 import { mirrored } from './powered.ts';
 import { shutIn } from './key.ts';
-import { softens } from './parts.ts';
+import { aimed, softens } from './parts.ts';
 import { doorways } from './parts/doors.ts';
 import { random } from './random.ts';
 import type { Fight, Growth, Happened, Hit, Sim } from './state.ts';
@@ -40,13 +40,19 @@ export function gift({ run, content }: Pick<Sim, 'run' | 'content'>, name: Gift)
 	return sum;
 }
 
-/** The nearest growth within reach, with no wall in the way. Sleeping growth is only picked if there's nothing else near, and so is any that would only stop it. */
+/** It only lies there, and there's no harm in it. */
+export const idle = (s: Pick<Sim, 'content'>, e: Growth): boolean => { const { rooted, harmless, behavior } = s.content.enemies[e.kind]!; return !!rooted && !!harmless && behavior.do !== 'boss'; };
+/** How much further off something that's asleep counts as, and how much nearer something is when it goes before everything. */
+const LATER = 60, FIRST = 1e4;
+/** The nearest growth within reach, with no wall in the way. Sleeping growth is only picked if there's nothing else near, and so is any that would only stop it. A part of the room can put its own first, or leave it out. */
 export function nearest(s: Sim, from: { x: number; y: number }, reach: number, skip: number[] = []): Growth | null {
 	let best: Growth | null = null, closest = reach, behind: Growth | null = null, nearly = reach;
 	const holds = doorways(s.fight).map(({ now }) => now.by);
 	for (const e of s.fight.growth) {
 		if (e.health <= 0 || skip.includes(e.id) || aloft(s, e) || unseen(s, e) || shutIn(s, e)) continue;
-		const d = apart(from, e) - s.content.enemies[e.kind]!.size + (e.asleep ? 60 : 0) - (holds.includes(e.id) && apart(from, e) < 70 && !guarded(s, e, from) ? 40 : 0);
+		const off = apart(from, e), { size } = s.content.enemies[e.kind]!, turn = aimed(s, e);
+		if (turn < 0 || (turn > 0 && off - size >= reach)) continue;
+		const d = turn > 0 ? off - FIRST : off - size + (e.asleep ? LATER : 0) - (holds.includes(e.id) && apart(from, e) < 70 && !guarded(s, e, from) ? 40 : 0);
 		if (d >= Math.max(closest, nearly) || parted(s, from, e)) continue;
 		if (guarded(s, e, from) || mirrored(s.fight, e)) { if (d < nearly) { nearly = d; behind = e; } } else if (d < closest) { closest = d; best = e; }
 	}
@@ -75,7 +81,7 @@ export function hit(s: Sim, e: Growth, damage: number, how: Hit = {}): boolean {
 	wake(s, e);
 	// What a hit jumps on with has had it already.
 	if (!how.place && !how.second) damage *= harder(s);
-	if (e.soaked && (how.touch === 'shock' || how.current)) damage *= 1 + SOAKED;
+	if (how.touch === 'shock' || how.current) damage *= (s.content.enemies[e.kind]!.rubber ?? 1) * (e.soaked ? 1 + SOAKED : 1);
 	const times = softens(s, e);
 	e.health -= damage * times;
 	say(s, { type: 'hit', id: e.id, kind: e.kind, x: e.x, y: e.y, ...(times > 1 && { weak: true }) });

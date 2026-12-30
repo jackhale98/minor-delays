@@ -18,6 +18,7 @@ import * as hauls from './parts/hauls.ts';
 import * as laps from './parts/laps.ts';
 import * as locks from './parts/locks.ts';
 import * as loops from './parts/loops.ts';
+import * as makes from './parts/makes.ts';
 import * as opens from './parts/opens.ts';
 import * as passes from './parts/passes.ts';
 import * as pipes from './parts/pipes.ts';
@@ -79,6 +80,7 @@ export type Doing =
 	| laps.Doing
 	| locks.Doing
 	| loops.Doing
+	| makes.Doing
 	| opens.Doing
 	| passes.Doing
 	| pipes.Doing
@@ -111,6 +113,7 @@ const list = (): List => ({
 	laps,
 	locks,
 	loops,
+	makes,
 	opens,
 	passes,
 	pipes,
@@ -161,6 +164,8 @@ interface Any<D extends Doing> {
 	leads?: (e: Growth, here: D) => boolean;
 	/** How much of its pace growth has there. */
 	slows?: (s: Sim, here: D, e: Growth) => number;
+	/** Whether she'd aim at this growth before any that isn't the part's own (1), never (-1), or the way she would at anything (0). */
+	aims?: (s: Sim, here: D, e: Growth) => number;
 	/** How many times over whatever hits it hurts it there. */
 	softens?: (s: Sim, here: D, e: Growth) => number;
 	/** Something she could do to it from where she is, and where that is. It's on a button, and `button` in its file is what that says. */
@@ -243,6 +248,8 @@ export const wants = (s: Sim, e: Growth): At | null => { for (const h of s.fight
 /** Where growth steps because of what the room does, whether that's taking it somewhere, and how much of its pace it has where it is. */
 export function walks(s: Sim, e: Growth, dt: number): [number, number] | null { for (const h of s.fight.does) { const to = rules(h.part).walks?.(s, h, e, dt); if (to) return to; } return null; }
 export const led = ({ fight }: Sim, e: Growth): boolean => fight.does.some((h) => rules(h.part).leads?.(e, h));
+/** Whether a part has a say in when she aims at it. */
+export const aimed = (s: Sim, e: Growth): number => { for (const h of s.fight.does) { const n = rules(h.part).aims?.(s, h, e); if (n) return n; } return 0; };
 export const slows = (s: Sim, e: Growth): number => s.fight.does.reduce((share, h) => share * (rules(h.part).slows?.(s, h, e) ?? 1), 1);
 /** How many times over a hit hurts growth because of where it is. */
 export const softens = (s: Sim, e: Growth): number => s.fight.does.reduce((times, h) => times * (rules(h.part).softens?.(s, h, e) ?? 1), 1);

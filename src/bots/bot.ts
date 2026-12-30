@@ -7,7 +7,7 @@ import type { Fight, Growth, Input, Sim, ThingHere } from '../rules/state.ts';
 import { body, FLAT, keepOff, walk } from '../rules/boss.ts';
 import { atPlatform, DASH, dashes, SPEED } from '../rules/fight.ts';
 import { aloft, guarded, hookable } from '../rules/habits.ts';
-import { clamp, gift } from '../rules/hits.ts';
+import { clamp, gift, idle } from '../rules/hits.ts';
 import { helps, offered, soon, worth } from '../rules/parts.ts';
 import { holding } from '../rules/parts/doors.ts';
 import { heads } from '../rules/parts/swings.ts';
@@ -115,7 +115,7 @@ export class Bot {
 		// With a trail to lay it keeps moving, but a person would also stand and shoot while there's something in range and room to.
 		const range = Math.max(0, ...(content.weapons[run.weapon]!.standing ?? []).map((part) => ('range' in part ? part.range : 0)));
 		const jet = content.weapons[run.weapon]!.stop.find((part) => part.do === 'jet');
-		const awake = f.growth.filter((e) => !e.asleep), reach = (e: Growth) => apart(e, p) - size(e.kind) + (e.asleep ? 60 : 0), near = f.growth.filter((e) => !above(e) && !parted({ content, run, fight: f }, p, e)).reduce<Growth | null>((best, e) => (!best || reach(e) < reach(best) ? e : best), null), close = near ? apart(near, p) : 999;
+		const about = f.growth.filter((e) => !idle({ content }, e)), awake = about.filter((e) => !e.asleep), reach = (e: Growth) => apart(e, p) - size(e.kind) + (e.asleep ? 60 : 0), near = about.filter((e) => !above(e) && !parted({ content, run, fight: f }, p, e)).reduce<Growth | null>((best, e) => (!best || reach(e) < reach(best) ? e : best), null), close = near ? apart(near, p) : 999;
 		const act: Input = { x: 0, y: 0 };
 		// The middle of what floor there is, in front of any walls.
 		const middle = (Math.max(f.top, ...f.things.flatMap((t) => (t.box && !content.things[t.kind]!.over ? [t.box[3]] : []))) + f.bottom) / 2;

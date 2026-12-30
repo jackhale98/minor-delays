@@ -121,7 +121,7 @@ const SHAPES = {
 		pays: maybe(fields<NonNullable<Beyond['pays']>>({ powers: amount, finds: amount, skips: amount })), name: maybe(word), goes: maybe(fields<NonNullable<Beyond['goes']>>({ in: word, out: word })), in: word, rooms: each(ways),
 		turns: maybe(fields<NonNullable<Beyond['turns']>>({ rooms: each(ways) }))
 	}),
-	enemies: fields<Enemy>({ name: maybe(word), tune: maybe(word), pays: maybe(fields<NonNullable<Enemy['pays']>>({ powers: amount, also: list(fields<{ find: string; worth: number }>({ find: word, worth: amount })) })), health: more, size: more, drops: share, swims: maybe(flag), rooted: maybe(flag), harmless: maybe(flag), steady: maybe(flag), comes: maybe(more), counts: maybe(some), most: maybe(more), needs: maybe(oneOf('door', 'rail')), plain: maybe(flag), guard: maybe(fields<NonNullable<Enemy['guard']>>({ turns: more })), holds: maybe(flag), behavior: behavior(), found: each(list(fields<Found>(found)), WILD), hidden: maybe(flag) }),
+	enemies: fields<Enemy>({ name: maybe(word), tune: maybe(word), pays: maybe(fields<NonNullable<Enemy['pays']>>({ powers: amount, also: list(fields<{ find: string; worth: number }>({ find: word, worth: amount })) })), health: more, size: more, drops: share, swims: maybe(flag), rubber: maybe(some), rooted: maybe(flag), harmless: maybe(flag), steady: maybe(flag), comes: maybe(more), counts: maybe(some), most: maybe(more), needs: maybe(oneOf('door', 'rail')), plain: maybe(flag), guard: maybe(fields<NonNullable<Enemy['guard']>>({ turns: more })), holds: maybe(flag), behavior: behavior(), found: each(list(fields<Found>(found)), WILD), hidden: maybe(flag) }),
 	twists: fields<Twist>({ does: list(twisting(), 1), loads: maybe(list(word, 1)), hidden: maybe(flag) }),
 	things: fields<Thing>({ size: more, solid: maybe(flag), over: maybe(flag), stops: maybe(list(oneOf('shots', 'spit'))), wet: maybe(flag), live: maybe(more), hides: maybe(flag), grows: maybe(flag), opens: maybe(flag), health: maybe(more), glass: maybe(flag), sounds: maybe(fields<NonNullable<Thing['sounds']>>({ cracks: maybe(word), breaks: maybe(word) })), stays: maybe(flag), hurtBy: maybe(list(TOUCHES, 1)), loosens: maybe(more), rolls: maybe(fields<NonNullable<Thing['rolls']>>({ speed: more, damage: more })), breaks: maybe(list(breaking())), flashes: maybe(fields<NonNullable<Thing['flashes']>>({ near: more, reach: more, stun: more, rests: more })), feeds: maybe(fields<NonNullable<Thing['feeds']>>({ takes: more, health: amount, speed: more, says: word })) }),
 	rooms: fields<Room>({
@@ -172,6 +172,8 @@ const everyWay = (all: string[]): string[][] => all.reduce<string[][]>((ways, id
 /** Whether needing one power leads on to needing another. */
 const reaches = (c: FightContent, from: string, to: string, seen: string[] = []): boolean => from === to || (!seen.includes(from) && (c.powers[from]?.needs ?? []).some((n) => reaches(c, n, to, [...seen, from])));
 
+/** Whether anything in this part of a room is called that. */
+const names = (what: unknown, id: string): boolean => what === id || (typeof what === 'object' && what !== null && Object.values(what).some((v) => names(v, id)));
 /** What is wrong with the fight's content, in sentences someone adding a file can act on. `real` is what the trains can bring. */
 export function checkFight(c: FightContent, real: { kinds: string[]; loads: string[]; alerts: string[] }): string[] {
 	const problems: string[] = [], say = (text: string) => problems.push(text);
@@ -271,7 +273,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		if (e.behavior.do === 'lunge') known(c.things, e.behavior.leaves, `enemies/${id}`, 'thing');
 		if (e.behavior.do === 'boss') { bossOk(id, e, e.behavior.stages); continue; }
 		if (e.name || e.pays) say(`enemies/${id}: only a boss has its name on screen, or pays anything.`);
-		if (!Object.values(e.found).some((f) => f.length) && !Object.values(c.rooms).some((r) => r.nests?.enemy === id || r.joins?.some((j) => j.enemy === id) || r.does?.some((d) => 'enemy' in d && d.enemy === id))) say(`enemies/${id}: it's never found anywhere.`);
+		if (!Object.values(e.found).some((f) => f.length) && !Object.values(c.rooms).some((r) => r.nests?.enemy === id || r.joins?.some((j) => j.enemy === id) || r.does?.some((d) => names(d, id)))) say(`enemies/${id}: it's never found anywhere.`);
 	}
 	for (const [id, t] of Object.entries(c.twists)) {
 		for (const part of t.does) if (part.do === 'leave') known(c.things, part.leaves, `twists/${id}`, 'thing');

@@ -258,6 +258,8 @@ export interface Enemy {
 	drops: number;
 	/** Current in the water doesn't hurt it. */
 	swims?: boolean;
+	/** It's on rubber tires, so this is the share it feels of a shock, or of any current. */
+	rubber?: number;
 	/** Can't be pushed or thrown. */
 	rooted?: boolean;
 	/** Bumping into it does nothing. */

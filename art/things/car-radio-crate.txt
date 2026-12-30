@@ -1,0 +1,33 @@
+# The car radio on a crate in the living room at State, until there's a piano to put it on.
+# foot: rows below the spot it stands on.
+# A stand-in: the owner hasn't seen it.
+
+foot 1
+
+[whole]
+.....................kkkkkkkkkk..
+....................kqqqqqqqqqqk.
+..kkkkkkkkkkkkkkkkkkkqqqkkkkqqqk.
+.kggggggggggggggggggkqqkkkkkkqqk.
+.kGGGGGGGGGGGGGGGGGGkqkkkGGkkkqk.
+.kGwkGkaaaaaOaakGwkGkqkkGwGGkkqk.
+.kGkkGkaaaaaOaakGkkGkqkkGGGGkkqk.
+.kGkkGkkkkkkOkkkGkkGkqkkkGGkkkqk.
+.kGGGGGGGGGGGGGGGGGGkqqkkkkkkqqk.
+.kGGGGwGwGwGwGwGGGGGkqqqkkkkqqqk.
+.kGGGGGGGGGGGGGGGGGGkqqqqqqqqqqk.
+..kkkkkkkkkkkkkkkkkk.kkkkkkkkkk..
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.
+.kBBBCCCCCCCCCCCCCCCCCCCCCCCBBBk.
+.kBkBCCCCCCCCCCCCCCCCCCCCCCCBkBk.
+.kBBBBBBBBBBBBBBBBBBBBBBBBBBBBBk.
+.kBBBkkkkkkkkkkkkkkkkkkkkkkkBBBk.
+.kBBBCCCCCCCCCCCCCCCCCCCCCCCBBBk.
+.kBBBCCCCCCCCCCCCCCCCCCCCCCCBBBk.
+.kBBBBBBBBBBBBBBBBBBBBBBBBBBBBBk.
+.kBBBkkkkkkkkkkkkkkkkkkkkkkkBBBk.
+.kBBBCCCCCCCCCCCCCCCCCCCCCCCBBBk.
+.kBkBCCCCCCCCCCCCCCCCCCCCCCCBkBk.
+.kBBBBBBBBBBBBBBBBBBBBBBBBBBBBBk.
+.kBBBBBBBBBBBBBBBBBBBBBBBBBBBBBk.
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.
