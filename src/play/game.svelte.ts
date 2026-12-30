@@ -923,8 +923,8 @@ export class Game extends Made {
 			if (h.type === 'found') { this.news = this.#news(); this.#newsLeft = 4; this.#camp(); }
 			// The nests are gone for good, whatever comes of it.
 			if (h.type === 'stir') this.#camp();
-			// The room's hers already, and it's where she'll be if the page is closed while the train goes.
-			if (h.type === 'gives' && fight.kind === 'station') { this.save.room = roomFor(this.content, this.line.id); this.#camp(); }
+			// The room's hers already, and it's where she'll be if the page is closed while the train goes. Off a platform, what she's beaten is beaten.
+			if (h.type === 'gives' && (fight.kind === 'station' || this.#beyond)) { if (fight.kind === 'station') this.save.room = roomFor(this.content, this.line.id); this.#camp(); }
 			if (h.type === 'lit' || h.type === 'steady') { this.#fixed(shift.here); this.save.lit = [...new Set([...this.save.lit, shift.here])]; this.#camp(); }
 		}
 		if (this.#shown === 'move' && this.#upFor > 4 && moved) this.#learned('move');

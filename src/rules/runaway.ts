@@ -1,6 +1,6 @@
 import type { Attack, Behavior, Rides } from './content.ts';
 import { CLIMBS, crowd } from './growth.ts';
-import { clamp, hit, hurt, say } from './hits.ts';
+import { clamp, frozen, hit, hurt, say } from './hits.ts';
 import { lurch } from './jolt.ts';
 import { between, pick } from './random.ts';
 import type { Boss, Fight, Growth, Mark, Sim } from './state.ts';
@@ -42,9 +42,13 @@ export const shutUp = ({ boss }: Pick<Fight, 'boss'>, { id }: Pick<Growth, 'id'>
 
 /** Standing at the ramp, with the drum at the back. */
 export function begin(s: Sim, boss: Boss): void {
-	const { drum, lanes } = its(s, boss), lane = lanes.length >> 1;
-	boss.riding = { speed: 0, gone: 0, open: 0, drum: 'rests', lane, to: 1 };
+	boss.riding = { speed: 0, gone: 0, open: 0, drum: 'rests', lane: stow(s, its(s, boss)), to: 1 };
+}
+/** The drum, at the back of the deck. Returns which lane it's in. */
+export function stow(s: Sim, { drum, lanes }: Rides): number {
+	const lane = lanes.length >> 1;
 	place(s, drum, ENDS.rear, s.fight.top + lanes[lane]!);
+	return lane;
 }
 
 /** The lamps come on. The line says where the drum will go. */
@@ -126,7 +130,8 @@ export function runs(s: Sim, boss: Boss, dt: number): void {
 	const to = over || braking ? 0 : r.to;
 	if (!over) r.speed = r.speed < to ? Math.min(to, r.speed + PACE.starts * dt) : Math.max(to, r.speed - PACE.brakes * dt);
 	r.gone += r.speed * dt;
-	if (r.open > 0 && !over && (r.open -= dt) <= 0) say(s, { type: 'shuts', x: fight.width, y: boss.y });
+	// With everything stopped, it doesn't shut either.
+	if (r.open > 0 && !over && !frozen(fight) && (r.open -= dt) <= 0) say(s, { type: 'shuts', x: fight.width, y: boss.y });
 	// The brakes have thrown her, and that's what was in the way.
 	if (r.flies !== undefined) {
 		if (p.x > fight.width - WALL - INTO) { hurt(s, { x: fight.width + 20, y: p.y }, `${boss.kind}/brakes`); delete r.flies; }
@@ -143,7 +148,8 @@ export function runs(s: Sim, boss: Boss, dt: number): void {
 	const lane = fight.top + lanes[r.lane]!;
 	if (r.drum !== 'rolls' && t.y !== lane) t.y = Math.abs(lane - t.y) < BACK.across * dt ? lane : t.y + Math.sign(lane - t.y) * BACK.across * dt;
 	if (r.drum === 'rolls') {
-		if (!r.got && Math.abs(p.x - t.x) < t.size + LANE && Math.abs(p.y - t.y) < t.size + LANE && !over) { r.got = true; hurt(s, t, `${boss.kind}/drum`); }
+		// It rolls away from anybody standing behind it.
+		if (!r.got && p.x > t.x - LANE && p.x < t.x + t.size + LANE && Math.abs(p.y - t.y) < t.size + LANE && !over) { r.got = true; hurt(s, t, `${boss.kind}/drum`); }
 		if (t.rolling) return;
 		r.drum = 'front';
 		if (t.x > fight.width - WALL - ENDS.front && !over) bang(s, boss, t.y, harm, opens);

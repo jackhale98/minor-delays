@@ -1,4 +1,5 @@
 import { more, sounds } from '../../content/shape.ts';
+import { toFind } from '../beyond.ts';
 import { bossOf, slain } from '../boss.ts';
 import type { FightContent, Room } from '../content.ts';
 import { noise } from '../hits.ts';
@@ -32,6 +33,8 @@ export const begins = ({ every }: Loops): Looping => ({ since: every - COMES * 1
 const loops = ({ does }: Pick<Sim['fight'], 'does'>): Doing | undefined => does.find((h): h is Doing => h.part.do === 'loops');
 /** Whether it's hers, or whatever had it is dead. */
 export const rests = ({ content, run }: Pick<Sim, 'content' | 'run'>): boolean => { const place = run.beyond?.place, boss = place && bossOf(content, place); return !!boss && slain(run, place!, boss); };
+/** Whether there's anything aboard for her: whatever has it, or what that had. */
+export const wanted = (s: Pick<Sim, 'content' | 'run'>): boolean => !rests(s) || !!toFind(s.content, s.run);
 /** Whether it's standing at the ramp, so she can get on. */
 export function atRamp(s: Pick<Sim, 'content' | 'run' | 'fight'>): boolean { const here = loops(s.fight); return !here || rests(s) || here.now.since < here.part.stays; }
 

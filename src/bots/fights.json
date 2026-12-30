@@ -19,7 +19,7 @@
 		"place-aport/switch-room": {"rivet-gun, middling":[100,1.9,39],"rivet-gun, practiced":[100,2.8,35],"third-rail-coil, middling":[100,2.9,36],"third-rail-coil, practiced":[100,1.7,32]},
 		"place-wimnl": {"rivet-gun, middling":[96,2.3,38],"rivet-gun, practiced":[100,2.6,40],"third-rail-coil, middling":[100,1.9,42],"third-rail-coil, practiced":[100,1.3,43]},
 		"place-orhte": {"rivet-gun, middling":[100,0.6,44],"rivet-gun, practiced":[100,0.4,47],"third-rail-coil, middling":[100,0.9,53],"third-rail-coil, practiced":[100,0.5,54]},
-		"place-orhte-end": {"rivet-gun, middling":[92,3.7,105],"rivet-gun, practiced":[100,1.2,105],"third-rail-coil, middling":[100,3.2,107],"third-rail-coil, practiced":[100,1.7,110]},
+		"place-orhte-end": {"rivet-gun, middling":[100,0.9,100],"rivet-gun, practiced":[100,1.4,99],"third-rail-coil, middling":[100,1.7,104],"third-rail-coil, practiced":[100,1.5,106]},
 		"place-sdmnl": {"rivet-gun, middling":[100,1,94],"rivet-gun, practiced":[100,0.4,98],"third-rail-coil, middling":[96,3.9,158],"third-rail-coil, practiced":[100,2.9,147]},
 		"place-bmmnl": {"rivet-gun, middling":[83,7,79],"rivet-gun, practiced":[100,6.4,77],"third-rail-coil, middling":[100,4.3,68],"third-rail-coil, practiced":[100,4.3,68]},
 		"place-rbmnl": {"rivet-gun, middling":[100,2,91],"rivet-gun, practiced":[100,2.2,88],"third-rail-coil, middling":[100,2.2,105],"third-rail-coil, practiced":[100,2,99]},

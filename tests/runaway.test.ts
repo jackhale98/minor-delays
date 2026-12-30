@@ -4,9 +4,11 @@ import { art } from '../src/art/index.ts';
 import { checkBeyond } from '../src/content/beyond.ts';
 import { checkFight } from '../src/content/fight.ts';
 import { fightContent, lines, REAL } from '../src/content/index.ts';
+import { signs } from '../src/drawing/beyond.ts';
 import { beaten, burnt, goIn } from '../src/rules/beyond.ts';
 import { awake, body, bossMark } from '../src/rules/boss.ts';
 import type { Behavior, FightContent, Way } from '../src/rules/content.ts';
+import { wanted } from '../src/rules/parts/loops.ts';
 import { brakes, drumOf, ramp } from '../src/rules/runaway.ts';
 import { Shift } from '../src/rules/shift.ts';
 import type { Input } from '../src/rules/state.ts';
@@ -87,6 +89,14 @@ describe('the brakes', () => {
 		expect(did(run(s, RIDES.opens), 'shuts')).toBe(1);
 		expect(riding(s).open).toBeLessThanOrEqual(0);
 	});
+	test('with everything stopped, it stays open', () => {
+		const s = idleUp(), shut = () => { let t = 0; for (; riding(s).open > 0 && t < 60 * 20; t++) s.step(STILL); return t / 60; };
+		riding(s).open = 2;
+		expect(shut()).toBeCloseTo(2, 1);
+		riding(s).open = 2;
+		f(s).froze = f(s).time + 3;
+		expect(shut()).toBeCloseTo(5, 1);
+	});
 	test('and goes back to the far end as it pulls away, over to another lane', () => {
 		const s = idleUp(), was = riding(s).lane;
 		brake(s, 0.2, 1.4);
@@ -129,6 +139,14 @@ describe('the brakes', () => {
 		brake(s);
 		run(s, 2);
 		expect(s.run.log.hurtBy).toEqual({ [`${KIND}/drum`]: 1 });
+	});
+	test('it rolls away from anybody who hasn\'t moved since she got on, and doesn\'t hurt her', () => {
+		for (const seed of [1, 2, 3, 4, 5, 6]) {
+			const s = aboard(undefined, undefined, seed), { x, y } = f(s).player, all: ReturnType<typeof run> = [];
+			for (let i = 0; i < 60 * 9 && !did(all, 'bangs'); i++) all.push(...run(s, 1 / 60));
+			expect([did(all, 'brake') > 0, did(all, 'bangs'), did(all, 'hurt'), s.run.log.hurtBy], `${seed}`).toEqual([true, 1, 0, {}]);
+			expect([f(s).player.x, f(s).player.y]).toEqual([x, y]);
+		}
 	});
 	test('growth that\'s thrown into it gets it open too, for half as long', () => {
 		const s = idleUp();
@@ -232,6 +250,27 @@ describe('the end of it', () => {
 		run(s, 0.2);
 		expect(f(s).room).toBe(OFF.to);
 	});
+	test('it\'s beaten from the moment it dies, and what it pays is owed until she\'s had it, once', () => {
+		const s = dead(), powers = fightContent.enemies[KIND]!.pays!.powers, marks = () => s.run.opened.filter((id) => id === MARK).length, camp = () => JSON.parse(JSON.stringify(s.camp())) as { owed?: number };
+		expect([marks(), camp().owed, f(s).over]).toEqual([1, powers, null]);
+		const again = Shift.wake(fightContent, camp() as never, { kind: 'day', lines: LINES, lit: [stations[0]!, ID], tools: [BOOTS], tool: BOOTS, opened: [...s.run.opened] })!;
+		expect([again.run.phase, again.run.more]).toEqual(['choose', powers]);
+		while (again.run.phase === 'choose') again.choose(again.run.offers[0]!);
+		expect(again.camp()!.owed).toBeUndefined();
+		// It's the same if she stays to see it stop.
+		for (let i = 0; i < 60 * 30 && s.run.phase !== 'choose'; i++) s.step(STILL);
+		expect([marks(), camp().owed]).toEqual([1, powers]);
+		while (s.run.phase === 'choose') s.choose(s.run.offers[0]!);
+		run(s, 1);
+		expect([marks(), camp().owed, s.run.phase]).toEqual([1, undefined, 'fight']);
+	});
+	test('the drum\'s still at the back of the deck when she gets on again', () => {
+		const s = aboard([BOOTS], [MARK]), drums = () => f(s).things.filter((t) => t.kind === RIDES.drum);
+		expect(drums()).toHaveLength(1);
+		expect(drums()[0]!.x).toBeLessThan(DECK.width / 4);
+		expect(did(run(s, 3), 'hurt')).toBe(0);
+		expect(drums()).toHaveLength(1);
+	});
 	test('it\'s dead for good, and if she left the key it\'s still there', () => {
 		const s = aboard([BOOTS], [MARK]);
 		expect([f(s).boss, f(s).things.some((t) => t.kind === LIES)]).toEqual([null, true]);
@@ -246,6 +285,20 @@ test('someone who already had the key keeps it, still has it to fight, and finds
 	const after = aboard([BOOTS, KEY], [ID, MARK]);
 	expect(after.near?.does).not.toBe('tool');
 	expect(f(after).things.map((t) => t.kind)).not.toContain(LIES!);
+});
+test('the arrows point her at it until she\'s been, and home once there\'s nothing left to do', () => {
+	const at = (room: string, tools: string[], opened: string[]) => { const s = aboard(tools, opened); goIn(s.content, s.run, room, null); delete f(s).turning; delete f(s).rush; return { ways: signs(fightContent, s.run).map((o) => o.way), wanted: wanted({ content: s.content, run: s.run }), up: signs(fightContent, s.run).some((o) => fightContent.rooms[room]!.uses!.some((u) => u.does === 'up' && u.x === o.x)) }; };
+	const way = (from: string, to: string) => Object.entries(PLACE.rooms[from]!).find(([, d]) => d.to === to)![0], [first, yard] = [PLACE.in, OFF.to];
+	// On her way there.
+	expect(at(first, [BOOTS], [])).toEqual({ ways: [way(first, yard)], wanted: true, up: false });
+	expect(at(yard, [BOOTS], [])).toMatchObject({ ways: [way(yard, first)], wanted: true });
+	// It's dead, and the key's still aboard.
+	expect(at(first, [BOOTS], [MARK])).toMatchObject({ ways: [way(first, yard)], wanted: true });
+	// She has it, and there's nothing on the train any more.
+	expect(at(yard, [BOOTS, KEY], [MARK])).toMatchObject({ ways: [way(yard, first)], wanted: false });
+	// That's everything.
+	expect(at(yard, [BOOTS, KEY], [MARK, ID])).toMatchObject({ ways: [way(yard, first)], wanted: false });
+	expect(at(first, [BOOTS, KEY], [MARK, ID])).toEqual({ ways: ['back'], wanted: false, up: true });
 });
 test.each(STAGES)('nobody can take what it has while it\'s alive, in stage %i either', (stage) => {
 	const s = up(stage);

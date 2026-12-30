@@ -5,7 +5,7 @@ import { aloft } from './habits.ts';
 import { apart, arc, clamp, frozen, hit, hurt, say } from './hits.ts';
 import { begin as within, departs, doors, goIn, hangs, isOut, lean, LEANS, looks, onward, peers, plan, pour, reaches } from './inside.ts';
 import { between, pick } from './random.ts';
-import { begin as boarded, boards, brake, crowds, lands, LANE, rollsOut, runs, spent, swerve } from './runaway.ts';
+import { begin as boarded, boards, brake, crowds, lands, LANE, rollsOut, runs, spent, stow, swerve } from './runaway.ts';
 import type { Boss, Fight, Growth, Mark, Run, Sim } from './state.ts';
 import { fromWater, inWater, past, rim, shockAt, thing, WALL } from './surroundings.ts';
 
@@ -62,7 +62,7 @@ export function toWater({ things }: FightContent, { width, top, bottom, things: 
 /** Whether she'd make it from there, once she's noticed. */
 export const inTime = (content: FightContent, room: Room, part: Attack): boolean => part.do !== 'fire' || Math.min(part.warns, part.first ?? Infinity) >= REACTS + toWater(content, room);
 export const isBoss = ({ enemies }: FightContent, kind: string): boolean => enemies[kind]!.behavior.do === 'boss';
-const its = (s: Sim, boss: Boss) => s.content.enemies[boss.kind]!.behavior as Its;
+const its = (s: Sim, boss: Pick<Boss, 'kind'>) => s.content.enemies[boss.kind]!.behavior as Its;
 /** What she's done with, in a save. */
 export const bossMark = (place: string, kind: string): string => `${place}/${kind}`;
 /** The one a place has. One that isn't in the game yet doesn't count. */
@@ -96,6 +96,11 @@ export function settle(s: Sim): void {
 	const boss: Boss = s.fight.boss = { kind: at.kind, x: at.x, y: at.y, wakes: null, id: null, stage: 0, turn: -1, since: 0, done: 0, taken: 0, doing: 'rests', left: FIRST, marks: [], leaving: 0, taught: false, alone: false }, { inside, rides } = its(s, boss);
 	if (inside) boss.within = within(inside);
 	if (rides) boarded(s, boss);
+}
+/** Puts out what's still there once it's dead. */
+export function remains(s: Sim): void {
+	const at = bossIn(s.content, s.run.beyond?.place, s.fight.room), { rides } = at && !at.still ? its(s, at) : {};
+	if (rides) stow(s, rides);
 }
 /** It wakes. Whatever else is alive in here goes into it. */
 export function stir(s: Sim): void {

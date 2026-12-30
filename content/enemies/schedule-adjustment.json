@@ -28,28 +28,28 @@
         "turns": [
           [
             { "do": "brakes", "at": 0, "warns": 1.4, "holds": 1.2, "throws": 200 },
-            { "do": "strike", "at": 1.7, "warns": 1.05, "reach": 35 },
-            { "do": "strike", "at": 2.3, "warns": 1.05, "reach": 35, "ahead": 0.5 },
-            { "do": "strike", "at": 3, "warns": 1.05, "reach": 35 }
+            { "do": "strike", "at": 1.7, "warns": 1.25, "reach": 35 },
+            { "do": "strike", "at": 2.3, "warns": 1.25, "reach": 35, "ahead": 0.5 },
+            { "do": "strike", "at": 3, "warns": 1.25, "reach": 35 }
           ],
           [
             { "do": "boards", "at": 0, "kinds": ["lamp-eater", "crawler", "crawler"], "most": 4 },
-            { "do": "strike", "at": 0.8, "warns": 1.05, "reach": 35 },
+            { "do": "strike", "at": 0.8, "warns": 1.25, "reach": 35 },
             { "do": "brakes", "at": 2.2, "warns": 1.4, "holds": 1.2, "throws": 200 },
-            { "do": "strike", "at": 3.9, "warns": 1.05, "reach": 35 }
+            { "do": "strike", "at": 3.9, "warns": 1.25, "reach": 35 }
           ],
           [
             { "do": "swerves", "at": 0, "warns": 1.4 },
-            { "do": "strike", "at": 1.5, "warns": 1.05, "reach": 35 },
+            { "do": "strike", "at": 1.5, "warns": 1.25, "reach": 35 },
             { "do": "brakes", "at": 2.4, "warns": 1.4, "holds": 1.2, "throws": 200 },
-            { "do": "strike", "at": 4.1, "warns": 1.05, "reach": 35 },
-            { "do": "strike", "at": 4.7, "warns": 1.05, "reach": 35, "ahead": 0.5 }
+            { "do": "strike", "at": 4.1, "warns": 1.25, "reach": 35 },
+            { "do": "strike", "at": 4.7, "warns": 1.25, "reach": 35, "ahead": 0.5 }
           ],
           [
             { "do": "crowds", "at": 0, "warns": 1.4, "lasts": 2.75, "deep": 28 },
-            { "do": "strike", "at": 1.4, "warns": 1.05, "reach": 33 },
+            { "do": "strike", "at": 1.4, "warns": 1.25, "reach": 33 },
             { "do": "brakes", "at": 2.2, "warns": 1.6, "holds": 1.2, "throws": 200 },
-            { "do": "strike", "at": 4.1, "warns": 1.05, "reach": 33 }
+            { "do": "strike", "at": 4.1, "warns": 1.25, "reach": 33 }
           ]
         ]
       },
@@ -58,25 +58,25 @@
         "turns": [
           [
             { "do": "brakes", "at": 0, "warns": 1.2, "holds": 0.9, "throws": 290 },
-            { "do": "strike", "at": 1.5, "warns": 0.95, "reach": 37 },
+            { "do": "strike", "at": 1.5, "warns": 1.15, "reach": 37 },
             { "do": "brakes", "at": 2.6, "warns": 1.1, "holds": 1, "throws": 290 },
-            { "do": "strike", "at": 4, "warns": 0.95, "reach": 37 },
-            { "do": "strike", "at": 4.6, "warns": 0.95, "reach": 37, "ahead": 0.5 }
+            { "do": "strike", "at": 4, "warns": 1.15, "reach": 37 },
+            { "do": "strike", "at": 4.6, "warns": 1.15, "reach": 37, "ahead": 0.5 }
           ],
           [
             { "do": "boards", "at": 0, "kinds": ["lamp-eater", "crawler", "eel"], "most": 4 },
             { "do": "brakes", "at": 1.4, "warns": 1.2, "holds": 0.9, "throws": 290 },
-            { "do": "strike", "at": 2.9, "warns": 0.95, "reach": 37 },
+            { "do": "strike", "at": 2.9, "warns": 1.15, "reach": 37 },
             { "do": "brakes", "at": 4, "warns": 1.1, "holds": 1, "throws": 290 },
-            { "do": "strike", "at": 5.4, "warns": 0.95, "reach": 37 }
+            { "do": "strike", "at": 5.4, "warns": 1.15, "reach": 37 }
           ],
           [
             { "do": "swerves", "at": 0, "warns": 1.3 },
             { "do": "crowds", "at": 1, "warns": 1.4, "lasts": 2.75, "deep": 26 },
             { "do": "brakes", "at": 1.8, "warns": 1.2, "holds": 0.9, "throws": 290 },
-            { "do": "strike", "at": 3.3, "warns": 0.95, "reach": 35 },
+            { "do": "strike", "at": 3.3, "warns": 1.15, "reach": 35 },
             { "do": "brakes", "at": 4.4, "warns": 1.1, "holds": 1, "throws": 290 },
-            { "do": "strike", "at": 5.8, "warns": 0.95, "reach": 35 }
+            { "do": "strike", "at": 5.8, "warns": 1.15, "reach": 35 }
           ]
         ]
       }

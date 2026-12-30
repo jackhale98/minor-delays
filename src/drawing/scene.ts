@@ -19,7 +19,7 @@ import { ahead, trackOf } from '../rules/track.ts';
 import { Aboard } from './aboard.ts';
 import { Looming } from './boss.ts';
 import { Blaze } from './fire.ts';
-import { arrows, fill, filledAt, flood, openings, sunk, wading } from './beyond.ts';
+import { arrows, fill, filledAt, flood, openings, signs, sunk, wading } from './beyond.ts';
 import { borrowed, dress, hourOf, skyOver } from './dress.ts';
 import { Effects } from './effects.ts';
 import { DIM, lamps } from './flicker.ts';
@@ -291,7 +291,7 @@ export class Scene {
 		this.#fills(fight, 'floor');
 		this.#water(fight, cx, cy);
 		this.#wayIn(fight);
-		if (fight.kind === 'beyond') arrows(g, openings(this.content, run), this.art.palette[this.#blink(1.5) ? 'y' : 'Y']!);
+		if (fight.kind === 'beyond') arrows(g, signs(this.content, run), this.art.palette[this.#blink(1.5) ? 'y' : 'Y']!);
 		this.#floor(run, fight);
 		this.#parts.draw('floor', s);
 		this.#standing(run, fight);

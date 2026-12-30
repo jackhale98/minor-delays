@@ -475,6 +475,55 @@ describe('beyond a station', () => {
 			expect([count(game), game.screen]).toEqual([had + i, i < powers ? 'choose' : 'play']);
 		}
 	});
+	test.each([['at once', 0], ['with the train still rolling in', 3], ['as it stops', 6.5]])('closing the page %s after beating a boss that has a train keeps the win, with the tool still aboard and its power still to pick, once', async (_, after) => {
+		trying();
+		const tried = await open(NOON), { at } = tried.visits.find((v) => v.as === 'boss')!, { boss, rooms: all, in: first } = fightContent.beyond[at]!, MARK = `${at}/${boss}`, [tool, { thing }] = Object.entries(fightContent.tools).find(([, t]) => t.from === at)!, { powers } = fightContent.enemies[boss!]!.pays!;
+		tried.drop(tried.visits.find((v) => v.as === 'boss')!);
+		// It's her own save from here on.
+		const { opened, camp, ...rest } = JSON.parse(kept.get(TRY)!) as Save;
+		vi.stubGlobal('location', { ...location, search: '' });
+		kept.set(REAL, JSON.stringify({ ...rest, camp, opened: opened.filter((id) => id !== MARK) }));
+		const count = (game: Game) => Object.values(peek(game).powers).reduce((a, b) => a + b, 0), [yard] = Object.entries(all).find(([, ways]) => Object.values(ways).some((d) => d.train && d.by))!;
+		/** From the platform to the train, with nothing but the button. */
+		const aboard = async (game: Game) => {
+			await by(game, 'down'); game.use(); await wait(0.2);
+			expect(peek(game).fight!.room).toBe(first);
+			await walk(game, yard);
+			await until(() => { Object.assign(peek(game).fight!.player, (({ x, y }) => ({ x, y: y + 8 }))(rooms[yard]!.uses!.find((u) => u.does === 'board')!)); return game.near === 'Get on'; }, 20);
+			game.use(); await wait(0.2);
+		};
+		let game = await open(NOON);
+		const had = count(game);
+		await aboard(game);
+		const f = peek(game).fight!;
+		await until(() => safe(game) && f.boss!.id !== null, 8);
+		expect(saved().opened).not.toContain(MARK);
+		peek(game).health = 1;
+		Object.assign(f.growth.find((e) => e.id === f.boss!.id)!, { health: 0, dead: true });
+		await wait(0.2 + after);
+		expect([f.boss?.gone !== undefined, game.screen]).toEqual([true, 'play']);
+		expect(saved().opened.filter((id) => id === MARK)).toEqual([MARK]);
+		for (let i = 0; i < powers; i++) {
+			// Closed, and opened again.
+			game = await open(NOON);
+			expect([peek(game).fight!.kind, peek(game).at.station, count(game), game.screen]).toEqual(['stop', at, had + i, 'choose']);
+			expect(peek(game).health).toBe(peek(game).full);
+			await wait(0.8);
+			game.choose(game.offers[0]!);
+			await wait(0.2);
+		}
+		game = await open(NOON);
+		expect([count(game), game.screen]).toEqual([had + powers, 'play']);
+		// It's standing at the ramp, dead, with what it had in the cab.
+		await aboard(game);
+		await wait(8);
+		expect([peek(game).fight!.boss, count(game), game.screen, saved().tools.includes(tool)]).toEqual([null, had + powers, 'play', false]);
+		expect(peek(game).fight!.things.map((t) => t.kind)).toContain(thing);
+		await by(game, 'tool');
+		game.use();
+		await wait(0.2);
+		expect([saved().tools.filter((id) => id === tool), saved().opened.filter((id) => id === MARK)]).toEqual([[tool], [MARK]]);
+	});
 	test('she\'s told to get in the water until she is, and isn\'t told again once it\'s kept the fire off her', async () => {
 		trying();
 		const game = await open(NOON), f = () => peek(game).fight!, seen = () => (JSON.parse(kept.get(TRY)!) as Save).seen;

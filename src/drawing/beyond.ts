@@ -1,6 +1,6 @@
 import type { Palette } from '../art/grids.ts';
 import { type Barrier, type FightContent, type Way } from '../rules/content.ts';
-import { doors, grown, passable, spot, waysOut } from '../rules/beyond.ts';
+import { doors, finished, grown, homeward, passable, spot, waysOut } from '../rules/beyond.ts';
 import type { Fight, Run, Sim, ThingHere } from '../rules/state.ts';
 import { past } from '../rules/surroundings.ts';
 import { block, type Canvas, line } from './paint.ts';
@@ -17,9 +17,16 @@ export function openings(content: FightContent, run: Run): Opening[] {
 	return s.fight.kind === 'beyond' ? waysOut(s).map(([way, d]) => ({ way, ...spot(s, way), clear: usable.has(way) && !grown(s, way), to: !!d.to, barrier: d.by ? content.barriers[d.by] : undefined })) : [];
 }
 
-/** An arrow in each way out she can use, like the ones at the ends of a platform. */
-export function arrows(g: Canvas, ways: Opening[], color: string): void {
-	for (const { way, x, y, clear } of ways) if (clear) for (const [i, w] of [10, 6, 2].entries()) {
+/** Which of them has an arrow: every one she can use, and once she's done here, only the way home. From the first room that's back out to the platform. */
+export function signs(content: FightContent, run: Run): Pick<Opening, 'way' | 'x' | 'y'>[] {
+	const s: Sim = { content, run, fight: run.fight! }, all = openings(content, run).filter((o) => o.clear);
+	if (s.fight.kind !== 'beyond' || !finished(s)) return all;
+	const home = new Set(waysOut(s).filter(([, door]) => homeward(s, door)).map(([way]) => way)), up = content.rooms[s.fight.room]!.uses?.find((u) => u.does === 'up');
+	return [...all.filter(({ way }) => home.has(way)), ...(up ? [{ way: 'back' as const, x: up.x, y: s.fight.top }] : [])];
+}
+/** An arrow in each of those, like the ones at the ends of a platform. */
+export function arrows(g: Canvas, ways: Pick<Opening, 'way' | 'x' | 'y'>[], color: string): void {
+	for (const { way, x, y } of ways) for (const [i, w] of [10, 6, 2].entries()) {
 		if (way === 'left' || way === 'right') block(g, color, way === 'left' ? 9 - i * 2 : x - 11 + i * 2, y - w / 2, 2, w);
 		else block(g, color, x - w / 2, way === 'back' ? y + 8 - i * 2 : y - 10 + i * 2, w, 2);
 	}

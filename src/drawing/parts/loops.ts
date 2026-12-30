@@ -1,6 +1,6 @@
 import type { Frame } from '../../art/grids.ts';
 import type { Layout } from '../../art/places.ts';
-import { atRamp, COMES, type Doing, rests } from '../../rules/parts/loops.ts';
+import { atRamp, COMES, type Doing, rests, wanted } from '../../rules/parts/loops.ts';
 import type { Sim } from '../../rules/state.ts';
 import { block } from '../paint.ts';
 import type { Draw } from '../parts.ts';
@@ -52,7 +52,7 @@ export const draw: Draw<Doing> = ({ g, art, calm, once }) => {
 			g.drawImage(ramp, x, y);
 			g.globalAlpha = 1;
 			g.drawImage(ramp, 0, 0, ramp.width, DRY, x, y, ramp.width, DRY);
-			if (atRamp(s)) for (const [i, w] of [10, 6, 2].entries()) block(g, art.palette[!calm && Math.floor(s.fight.time * 3) % 2 ? 'Y' : 'y']!, here.part.at - w / 2, y + 12 - i * 2, w, 2);
+			if (atRamp(s) && wanted(s)) for (const [i, w] of [10, 6, 2].entries()) block(g, art.palette[!calm && Math.floor(s.fight.time * 3) % 2 ? 'Y' : 'y']!, here.part.at - w / 2, y + 12 - i * 2, w, 2);
 		},
 		lights(s, here) {
 			const by = off(s, here), { top } = s.fight, all: [number, number, number][] = [[here.part.at, top + 8, 40]];
