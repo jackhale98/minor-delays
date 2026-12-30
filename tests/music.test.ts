@@ -512,8 +512,8 @@ describe.each(Object.keys(bosses))('%s, for a boss', (id) => {
 	});
 	test('everything it plays was made ready with its piece, at the length it needs', () => {
 		for (const [name, piece] of Object.entries(own.pieces)) if (!name.includes('to ')) {
-			const ready = new Map(needed(tune, sounds, [name]).map((n) => [`${n.sound} ${n.line ? JSON.stringify(n.line) : n.pitches}`, n.lasts])), stage = Number(/\d/.exec(name)?.[0] ?? 0), kind = name.split(' ')[1] ?? its[0]![0];
-			const beats = hear(piece.bars * bar * 60 / piece.speed + 8, () => (name === 'wakes' ? { ...asleep, lands: 3.9 } : { level: 100, boss: { kind, stage, dead: name === 'won' } }), name.startsWith('asleep ') ? kind : undefined).filter((b) => b.piece === name);
+			const ready = new Map(needed(tune, sounds, [name]).map((n) => [`${n.sound} ${n.line ? JSON.stringify(n.line) : n.pitches}`, n.lasts])), stage = Number(/\d/.exec(name)?.[0] ?? 0);
+			const beats = hear(piece.bars * bar * 60 / piece.speed + 8, () => (name === 'wakes' ? { ...asleep, lands: 3.9 } : { level: 100, boss: { kind: '', stage, dead: name === 'won' } }), name.startsWith('asleep') ? name.slice('asleep '.length) : undefined).filter((b) => b.piece === name);
 			expect(beats.length, name).toBeGreaterThan(0);
 			for (const n of beats.flatMap((b) => b.notes)) { const { pitches, up } = n.line ? { pitches: [], up: 0 } : from(sounds[n.sound], n.pitches); expect(ready.get(`${n.sound} ${n.line ? JSON.stringify(n.line) : pitches}`) ?? 0, `${name} ${n.part}`).toBeGreaterThan(n.lasts * 0.9 * 2 ** (up / 12)); }
 		}
