@@ -15,7 +15,7 @@ type At = { x: number; y: number };
  * `sees`. `who` is which kind. It holds something up for `winds` seconds with its eye on her, and where that would land goes along with her. Then it lets go,
  * the spot stays where it is, and it's there almost at once. So it only misses somebody who's moving, and the place to stand still is behind something.
  * Anybody within `reach` of it gets it, and growth takes `damage`. A wall in the way gets it instead, and it takes `knocks` off that.
- * Then it needs `every` seconds, or a bit more. One that can't see her does nothing at all, and lets nothing out. As she comes in the `first` of the room's
+ * Then it needs `every` seconds, or a bit more. None of them lets anything out while they know where she is. When none of them has seen her for a bit, they send something round to look. As she comes in the `first` of the room's
  * nests has something held up already, whether or not it can see her.
  * What stops them wears out, so when there are fewer than `least` of the room's own left standing, somebody tips another one where one used to be, with
  * `warns` seconds' notice.
@@ -27,7 +27,7 @@ export interface Thrower { id: number; left: number; sees: boolean; holds?: { lo
 export interface Spot extends At { on?: number }
 /** In the air: where it's from, where it's going, what's in the way there, how much longer it takes and how long it takes altogether. It's less than nothing while it's in bits. */
 export interface Lobbed extends Spot { look: number; from: At; left: number; of: number }
-export interface Lobbing { all: Thrower[]; air: Lobbed[]; begun: boolean; /** Which of the room's own have gone, the longest gone first, and the one that's on its way back. */ gone: number[]; tips: { n: number; left: number } | null }
+export interface Lobbing { all: Thrower[]; air: Lobbed[]; begun: boolean; /** How long it is since any of them saw her. */ unseen: number; /** Which of the room's own have gone, the longest gone first, and the one that's on its way back. */ gone: number[]; tips: { n: number; left: number } | null }
 export type Doing = Always<Lobs, Lobbing>;
 
 export const shape = {
@@ -39,16 +39,16 @@ export const shape = {
 const LEAST = 0.34;
 /** How different one wait is from the next, and how far apart the first ones are. */
 const VARIES = 0.8;
-/** How long it takes one that's just seen her to let anything out. */
-const LOOKS = 0.6;
+/** How long she can be out of sight before they send anything to look for her. */
+const PATIENT = 3;
 /** How long there's anything to see of one once it's landed. */
 export const BITS = 0.4;
 /** How long growth that gets one is down for. */
 const STUN = 0.8;
 /** How much room she takes up, and how far from her the next one's tipped. */
 const HER = 5, CLEAR = 44;
-/** How near one she'd stand to fight it and how far off, how closely she looks for somewhere, how many of those there ought to be within how much of it, and how far from the ends of the room. How far off anything solid she keeps. */
-const STANDS = { from: 40, to: 150, each: 12, room: 5, about: 26, edge: 10 }, OFF = 10;
+/** How near one she'd stand to fight it and how far off, how closely she looks for somewhere, how far that can be from where she'd hide, how far from the ends of the room, how long before it lets go she's off, and how near will do for a weapon that's no good standing still. How far off anything solid she keeps, and how far into the shade she goes. */
+const STANDS = { from: 40, to: 100, each: 8, step: 26, edge: 8, goes: 0.8, about: 26 }, OFF = 8, STEPS = [[6, 0], [-6, 0], [0, 6], [0, -6]] as const;
 
 type Own = Room['things'][number];
 /** Which of the room's own things wear out. */
@@ -68,7 +68,7 @@ export function wrong(c: FightContent, { who, tips, first, winds, reach, speed, 
 	];
 }
 
-export const begins = (_: Lobs, lit: boolean): Lobbing => ({ all: [], air: [], begun: lit, gone: [], tips: null });
+export const begins = (_: Lobs, lit: boolean): Lobbing => ({ all: [], air: [], begun: lit, unseen: 0, gone: [], tips: null });
 
 /** Whether it can see somebody standing there. */
 export const spots = (s: Sim, part: Lobs, e: At, at: At): boolean => apart(e, at) < part.sees && !parted(s, e, at);
@@ -88,13 +88,13 @@ export function step(s: Sim, { part, now }: Doing, dt: number): void {
 	const all = throwers(s, part);
 	now.all = all.map((e, i) => now.all.find(({ id }) => id === e.id) ?? { id: e.id, left: 0.5 + (i + random(run)) * VARIES, sees: false });
 	if (!now.begun) { now.begun = true; const at = part.first === undefined ? undefined : now.all[part.first]; if (at) { at.holds = { look: Math.floor(random(run) * 1000), left: part.winds, ...goes(s, all[part.first!]!) }; noise(s, part.sounds?.warns, all[part.first!]!); } }
+	now.unseen = all.some((e) => spots(s, part, e, p)) ? 0 : now.unseen + dt;
 	for (const [i, e] of all.entries()) {
 		const at = now.all[i]!;
 		// It doesn't spit as well.
 		e.second = Math.max(e.second, 1);
 		at.sees = spots(s, part, e, p);
-		// With nobody to look at, it doesn't let anything out either.
-		if (!at.sees && !at.holds) e.timer = Math.max(e.timer, LOOKS);
+		if (now.unseen < PATIENT) e.timer += dt;
 		if (e.stun > 0 || shutIn(s, e)) continue;
 		if (at.holds) {
 			const { look, left } = at.holds;
@@ -151,33 +151,37 @@ const falls = (s: Sim, { part, now }: Doing, spot: At): number[] => [
 	...now.air.filter((o) => o.left > 0 && apart(spot, o) < part.reach + HER + 2 && !s.fight.things.some((t) => t.id === o.on)).map(({ left }) => left),
 	...(now.tips && near(own(s)[now.tips.n]!, spot, HER + 3) ? [now.tips.left] : [])
 ];
-/** Anywhere one that's holding something can see is somewhere it could land. */
-export const soon = (s: Sim, here: Doing, spot: At): number => (rests(s.fight) ? Infinity : Math.min(Infinity, ...falls(s, here, spot), ...here.now.all.flatMap(({ id, holds }) => {
-	const e = holds && s.fight.growth.find((o) => o.id === id);
-	return e && spots(s, here.part, e, spot) ? [holds.left + flies(here.part, e, spot)] : [];
+/** The rings that are still going along with her, from whichever of them `sees` the spot. */
+const rings = (s: Sim, here: Doing, spot: At, sees: (e: Growth) => boolean): number => (rests(s.fight) ? Infinity : Math.min(Infinity, ...falls(s, here, spot), ...here.now.all.flatMap(({ id, holds }) => {
+	const e = holds && holds.on === undefined && apart(spot, holds) < here.part.reach + HER + 2 ? s.fight.growth.find((o) => o.id === id) : undefined;
+	return e && sees(e) ? [holds!.left + LEAST] : [];
 })));
-/** To somebody who hasn't noticed that anything stops them, it's coming down where the mark is now. */
-export const seems = (s: Sim, here: Doing, spot: At): number => (rests(s.fight) ? Infinity : Math.min(Infinity, ...falls(s, here, spot), ...here.now.all.flatMap(({ holds }) => (holds && apart(spot, holds) < here.part.reach + HER + 2 ? [holds.left + LEAST] : []))));
+/** What gets her out from under one is moving, or having something in between. */
+export const soon = (s: Sim, here: Doing, spot: At): number => rings(s, here, spot, (e) => spots(s, here.part, e, spot));
+/** Somebody who hasn't worked that out only moves. */
+export const seems = (s: Sim, here: Doing, spot: At): number => rings(s, here, spot, () => true);
 
-/** Where only one of them can see her, near enough to fight it, for each of them, and how much room there is about each spot. */
-type Alone = Map<number, { at: At; room: number }[]>;
-const kept = new WeakMap<Doing, { key: string; alone: Alone }>();
-function alone(s: Sim, part: Lobs, all: Growth[]): Alone {
-	const { fight, content } = s, solid = fight.things.filter((t) => content.things[t.kind]!.solid), of = new Map(all.map((e) => [e.id, [] as At[]]));
+/** The floor, in squares, with who can see each one: where only one can, near enough to fight it from and with somewhere to step out of its sight, and where nobody can. */
+interface Floor { key: string; edges: { at: At; e: Growth }[]; hidden: At[] }
+const kept = new WeakMap<Lobs, Floor>();
+function floor(s: Sim, part: Lobs, all: Growth[], key: string): Floor {
+	const { fight, content } = s, { things } = fight, alone: Floor['edges'] = [], hidden: At[] = [];
 	for (let x = WALL + STANDS.edge; x < fight.width - WALL - STANDS.edge; x += STANDS.each) for (let y = fight.top + 8; y < fight.bottom - 4; y += STANDS.each) {
-		const at = { x, y }, by = all.filter((o) => spots(s, part, o, at)), d = by.length === 1 ? apart(at, by[0]!) : 0;
-		if (d > STANDS.from && d < STANDS.to && !solid.some((t) => beside(t, at, OFF)) && !all.some((o) => apart(o, at) < content.enemies[o.kind]!.size + OFF)) of.get(by[0]!.id)!.push(at);
+		const at = { x, y }, by = all.filter((o) => spots(s, part, o, at));
+		if (by.length > 1 || things.some((t) => content.things[t.kind]!.solid && beside(t, at, OFF)) || all.some((o) => apart(o, at) < content.enemies[o.kind]!.size + OFF)) continue;
+		if (!by[0]) { if (STEPS.every(([dx, dy]) => !all.some((o) => spots(s, part, o, { x: x + dx, y: y + dy })))) hidden.push(at); }
+		else if (apart(at, by[0]) > STANDS.from && apart(at, by[0]) < STANDS.to) alone.push({ at, e: by[0] });
 	}
-	return new Map([...of].map(([id, spots]) => [id, spots.map((at) => ({ at, room: spots.filter((o) => apart(o, at) < STANDS.about).length }))]));
+	return { key, hidden, edges: alone.filter(({ at }) => hidden.some((o) => apart(o, at) < STANDS.step))};
 }
-/** One at a time: somewhere only one of them can see her, with room to get out of the way of what it throws. Once she's there she fights it as she would anything. */
+const nearest = (all: At[], to: At): At | undefined => all.reduce<At | undefined>((best, o) => (!best || apart(o, to) < apart(best, to) ? o : best), undefined);
+/** The edge of something, where only one of them can see her. She fights that one from there, and steps in behind when it's got something held up. */
 export function helps(s: Sim, here: Doing): Help[] {
-	const { fight } = s, { part } = here, p = fight.player, all = rests(fight) ? [] : throwers(s, part), key = [...all.map(({ id }) => id), 0, ...fight.things.map(({ id }) => id)].join();
-	if (all.length < 2) return [];
-	let it = kept.get(here);
-	if (it?.key !== key) kept.set(here, (it = { key, alone: alone(s, part, all) }));
-	const by = all.filter((o) => spots(s, part, o, p));
-	if (by.length === 1 && apart(by[0]!, p) < STANDS.to) return [];
-	const ways = all.flatMap((e) => it.alone.get(e.id)!.filter(({ room }) => room >= STANDS.room).map(({ at }) => ({ at, far: apart(at, p) + e.health / e.full * STANDS.to }))).sort((a, b) => a.far - b.far);
-	return ways[0] ? [{ ...ways[0].at, left: Infinity, about: true }] : [];
+	const { fight } = s, { part, now } = here, p = fight.player, all = rests(fight) ? [] : throwers(s, part), key = [...all, ...fight.things].map(({ id, x, y }) => `${id} ${x} ${y}`).join();
+	if (!all.length) return [];
+	let it = kept.get(part);
+	if (it?.key !== key) kept.set(part, (it = floor(s, part, all, key)));
+	const held = now.all.some(({ holds, sees }) => holds && holds.left < STANDS.goes && (sees || holds.on !== undefined)), way = (o: { at: At; e: Growth }) => apart(o.at, p) + o.e.health / o.e.full * STANDS.to;
+	const to = held ? nearest(it.hidden, p) : it.edges.reduce<Floor['edges'][number] | undefined>((best, o) => (!best || way(o) < way(best) ? o : best), undefined)?.at;
+	return to ? [{ ...to, left: Infinity, ...(!held && { wide: STANDS.about }) }] : [];
 }
