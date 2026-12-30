@@ -529,8 +529,11 @@ export class Game extends Made {
 	standoff(room: string, line: string): void {
 		this.#moved = 0;
 		this.#fresh(Shift.start(holding(this.content, room), { ...this.#today(line), seed: Math.floor(Math.random() * 2 ** 31), weapon: this.save.weapon, line, home: this.home, lit: [], alerts: [], lights: true }));
+		this.#again = () => this.standoff(room, line);
 		this.#go();
 	}
+	/** For testing: straight back in after she's gone down in there. */
+	#again: (() => void) | null = null;
 	/** For testing: home on her first night, back from her first trip, a few pieces in, or with all there is. */
 	settle(so: 'first' | 'trip' | 'some' | 'all'): void {
 		const { weapon, seen, quiet } = this.save, all = so === 'all', house = this.#stations.indexOf(this.home), many = { first: 1, trip: 2, some: 4, all: Infinity }[so];
@@ -625,6 +628,7 @@ export class Game extends Made {
 	/** How much of what she's found has been said. */
 	#told = 0;
 	#fresh(shift: Shift): void {
+		this.#again = null;
 		this.#clock.reset();
 		this.#skipped = 0;
 		this.#clean();
@@ -1363,7 +1367,7 @@ export class Game extends Made {
 	tell(): void { this.save.reports = !this.save.reports; this.#keep(); if (!this.save.reports) this.#reports?.forget(); }
 	hush(): void { this.save.quiet = !this.save.quiet; this.#keep(); this.#listen(); if (!this.save.quiet) this.#music.load(); }
 	/** Back home with nothing started. */
-	quit(): void { this.begin(); this.#second(); this.#offerNew(); }
+	quit(): void { if (this.#again && this.#shift?.run.fight?.over === 'down') return this.#again(); this.begin(); this.#second(); this.#offerNew(); }
 	/** Leaves a trip where it is, which costs as much as going down. */
 	giveUp(): void { this.#shift!.giveUp(); this.#end(); }
 

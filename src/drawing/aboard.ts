@@ -73,6 +73,8 @@ export class Aboard {
 
 	get dying(): boolean { return false; }
 	readonly gloom = 0;
+	/** How far down the room the top of the screen can be, with every window still in it. */
+	readonly lowest = AT.window.y - 6;
 	/** The train while it's still here, for its light. */
 	get train(): { who: TrainId; x: number; doors: number } | null { return this.#gone > (this.#leaves?.lights ?? Infinity) + this.#carsOn ? { who: this.#lit, x: this.#away, doors: this.#shut } : null; }
 	get trains(): Trains { return this.#trains; }

@@ -62,6 +62,7 @@
 	.boss .bar{margin-top:-.8em;background:#2b3a3a}
 	.top.under{top:auto;bottom:.6em;left:0;right:0}
 	.under p{width:fit-content;min-width:14em;white-space:nowrap}
+	.under p:not(.voice){background:none}
 	.board{position:absolute;top:.5em;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,auto);column-gap:1.1em;width:max-content;background:#0b0d0c;border:3px solid #2b3a3a;padding:.3em .7em;color:var(--amber);font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}
 	.board p{display:contents}
 	.board .wide{display:block;grid-column:1/-1}
