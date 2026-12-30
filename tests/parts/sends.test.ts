@@ -6,6 +6,8 @@ import { BUTTON, CLEAR, type Doing, front, onButton, railAt, ready, type Sends, 
 import type { Room } from '../../src/rules/content.ts';
 import type { Shift } from '../../src/rules/shift.ts';
 import type { Input } from '../../src/rules/state.ts';
+import { draw } from '../../src/drawing/parts/sends.ts';
+import { WALL } from '../../src/rules/surroundings.ts';
 import { did, f, light, put, run, STILL } from '../rules.ts';
 import { everywhere } from './everywhere.ts';
 import { at, CRAWLER, place, rang } from './there.ts';
@@ -93,6 +95,27 @@ describe('it can never hit her', () => {
 		for (let t = 0; t < 10; t += 1 / 60) { step(s, { x: Math.sin(t * 9) }); if (here.now.left !== null && here.now.left <= 0) expect(p.y).toBeGreaterThanOrEqual(edge + CLEAR); }
 		expect(Object.keys(s.run.log.hurtBy).filter((by) => by.includes('train') || by === 'sends')).toEqual([]);
 	});
+	test('it doesn\'t throw her, whatever she\'s doing as it comes, and she keeps what she\'s charged up', () => {
+		for (const input of [{ x: 1 }, { x: -1, y: 1 }, {}]) {
+			const [{ s, here, p }, other] = [sent(), sent()];
+			for (const all of [s, other.s]) place(all, 200, 200);
+			// The same steps in a room where it's never sent.
+			Object.assign(other.here.now, { left: null, cools: 1e6 });
+			for (let t = 0; t < 2; t += 1 / 60) { step(s, input); step(other.s, input); expect([p.x, p.y, p.vx, p.vy, p.thrown, p.charge, p.trail.length]).toEqual([other.p.x, other.p.y, 0, 0, 0, other.p.charge, other.p.trail.length]); }
+			expect(here.now.cools).toBeGreaterThan(0);
+		}
+	});
+	test('it\'s waited until it goes, and then it hasn\'t', () => {
+		const { s, here } = sent();
+		place(s, 30, 100);
+		run(s, 2);
+		expect([here.now.held, here.now.waited]).toEqual([true, true]);
+		place(s, 30, 170);
+		step(s);
+		expect([here.now.held, here.now.waited, here.now.left! > 0]).toEqual([false, true, true]);
+		run(s, 0.4 + TRAIN.passes);
+		expect([here.now.left, here.now.waited]).toEqual([null, undefined]);
+	});
 	test('it doesn\'t come for her once she\'s down, or once the last nest has gone', () => {
 		const { s, here } = sent();
 		f(s).growth = [];
@@ -125,7 +148,15 @@ describe('the button', () => {
 		step(s);
 		expect(here.now.runs).toBe(2);
 	});
+	test('anywhere that looks like the button is the button', () => {
+		const { x, y } = part.button;
+		for (const [dx, dy] of [[14, 0], [-14, 0], [0, 9], [0, -9], [10, 6], [-10, -6]] as const) { const { s, here } = quiet(); place(s, x + dx, y + dy); step(s); expect([dx, dy, here.now.runs]).toEqual([dx, dy, 1]); }
+	});
 	test('growth can stand on it all day', () => { const { s, here } = quiet(); put(s, CRAWLER, part.button.x, part.button.y, { health: 1e3, stun: 1e6 }); run(s, 3); expect(here.now.runs).toBe(0); });
+	test('what there is to take home can be had from either side of the block', () => {
+		const take = track.uses!.find((u) => u.does === 'take')!, [left, top, right, bottom] = track.things.find((t) => t.thing === 'test-block')!.box!, mid = (left + right) / 2;
+		for (const y of [top - 4, bottom + 4]) expect(Math.hypot(take.x - mid, take.y - y)).toBeLessThan(take.reach - 1);
+	});
 	test('the whole of it is on the platform, clear of everything', () => {
 		const { x, y } = part.button;
 		for (const t of track.things) if (t.box) expect(x + 23 < t.box[0] || x - 23 > t.box[2] || y + 12 < t.box[1] || y - 12 > t.box[3]).toBe(true);
@@ -185,7 +216,7 @@ describe('as she comes in', () => {
 		expect(rang(all, part.sounds!.comes!)).toBe(1);
 		expect(f(s).growth.filter((e) => on.includes(e.id))).toEqual([]);
 	});
-	test('all she\'s told is to stand still', () => { const { s } = sent(); expect(soon(sim(s), f(s).player)).toEqual([{ left: expect.any(Number), still: true }]); });
+	test('there\'s nothing she has to look out for', () => { const { s } = sent(); expect(soon(sim(s), f(s).player)).toEqual([]); });
 	test('bots go to the button for a crowd, not for one, and get off it afterwards', () => {
 		const { s, here } = quiet(), { x, y } = part.button;
 		grubs(s, 400);
@@ -204,6 +235,28 @@ describe('one that\'s in the wrong place', () => {
 	test('has its button on the track, or off the floor', () => { expect(why({ button: { x: 300, y: 110 } })).toMatch(/button is on the track/); expect(why({ button: { x: 6, y: 150 } })).toMatch(/isn't on the floor/); });
 	test('takes up too much of the floor, or has a nest on it', () => { expect(why({ deep: 60 })).toMatch(/more than a third/); expect(why({}, { ...track, nests: { ...track.nests!, at: [{ x: 300, y: 100 }] } })).toMatch(/nest on its track/); });
 	test('has nobody on it, or is out on the line', () => { expect(why({ first: { enemy: 'horse', many: 2 } })).toMatch(/horse/); expect(wrong(fightContent, part, null).join()).toMatch(/goes in a room/); });
+});
+
+describe('the front of the train', () => {
+	/** Where it's drawn as far as, or null if it isn't. */
+	const nose = (s: Shift, here: Doing): number | null => {
+		let at: number | null = null;
+		const pic = { width: TRAIN.long, height: 40 }, g = { drawImage: (_: unknown, x: number) => { at = x + pic.width; } };
+		for (const [, each] of draw({ g, art: { palette: {} }, sprites: { still: () => ({ image: pic }) }, calm: false } as unknown as Parameters<typeof draw>[0]).stands!(sim(s), here)) each();
+		return at;
+	};
+	test('is never drawn over her while it waits', () => {
+		for (const x of [WALL, 20, 34, 50, 90]) { const { s, here } = sent(); place(s, x, 100); run(s, 2); expect(here.now.held).toBe(true); expect(nose(s, here) ?? 0, `${x}`).toBeLessThan(Math.max(1, x - 10)); }
+	});
+	test('is there from when it pulls up until it\'s gone by', () => {
+		const { s, here } = sent();
+		place(s, 200, 100);
+		run(s, 2);
+		place(s, 200, 170);
+		let last = nose(s, here)!;
+		for (step(s); here.now.left !== null; step(s)) { const now = nose(s, here)!; expect(now).toBeGreaterThanOrEqual(last); last = now; }
+		expect(last).toBeGreaterThan(track.width);
+	});
 });
 
 test('the train\'s drawn as long as the rules have it', () => {

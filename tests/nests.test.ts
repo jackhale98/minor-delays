@@ -209,17 +209,15 @@ describe('a station whose nests are in a room of their own', () => {
 		place(s, up.x + up.reach + 6, up.y);
 		f(s).player.safe = 0;
 		hurt({ content: s.content, run: s.run, fight: f(s) }, { x: f(s).player.x + 10, y: up.y }, 'crawler');
-		run(s, 1);
-		expect(Math.hypot(f(s).player.x - up.x, f(s).player.y - up.y)).toBeLessThan(up.reach);
-		expect(s.near).toBeNull();
-		run(s, 2, still);
-		expect(s.near).toBeNull();
-		// Off it, and back on.
-		run(s, 1, { ...still, x: 1 });
-		expect(f(s).player.knocked).toBeUndefined();
-		place(s, up.x + 8, up.y);
+		const { player: p } = f(s), on = () => Math.hypot(p.x - up.x, p.y - up.y) < up.reach;
+		for (let t = 0; t < 0.9; t += 1 / 60) { run(s, 1 / 60, still); expect([p.safe > 0, on() && s.near !== null]).toEqual([true, false]); }
+		expect(on()).toBe(true);
+		// She needn't step off it. It's hers as soon as she's stopped blinking, and another hit there doesn't take it away.
+		run(s, 0.4, still);
+		expect([p.safe > 0, s.near?.does]).toEqual([false, 'up']);
+		hurt({ content: s.content, run: s.run, fight: f(s) }, { x: p.x + 10, y: p.y }, 'crawler');
 		run(s, 0.1, still);
-		expect(s.near?.does).toBe('up');
+		expect([p.safe > 0, on(), s.near?.does]).toEqual([true, true, 'up']);
 	});
 	test.each(own)('%s: she can leave in the middle, and it\'s as she left it when she goes back', (station) => {
 		const s = arrive(station), { nests } = f(s), [first, second] = f(s).growth.filter((e) => e.nest);

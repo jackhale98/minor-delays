@@ -7,8 +7,8 @@ import type { Draw } from '../parts.ts';
 
 /** How far apart the lights along the edge are, how fast they run toward the button, and how many are dark for each that's lit. */
 const LIGHTS = { each: 14, down: 5, runs: 9, of: 4 };
-/** How far up the track from its edge the wheels are, and how much of the front of the train shows while it waits. */
-const WHEELS = 5, NOSE = 34;
+/** How far up the track from its edge the wheels are. How much of the front of the train shows while it waits, and how far short of her that stops. */
+const WHEELS = 5, NOSE = 34, SHORT = 16;
 /** How long the button stays down after it's been stood on. */
 const STAYS = 0.25;
 
@@ -32,14 +32,16 @@ export const draw: Draw<Doing> = ({ g, art: { palette }, sprites, calm }) => {
 				block(g, palette.k!, x - 3, y - 1, 6, 4);
 				block(g, lit ? what === 'stop' ? palette.o! : what === 'go' ? palette.w! : palette.a! : palette.A!, x - 2, y, 4, 2);
 			}
-			const down = now.left !== null || now.cools > part.cools - STAYS || !now.armed, pic = image(part.pad, off ? 'off' : down ? 'down' : what === 'go' ? (calm || Math.floor(time * 3) % 2 ? 'ready' : 'ready-dim') : 'up');
+			const down = now.left !== null || now.cools > part.cools - STAYS || !now.armed, pic = image(part.pad, off ? 'off' : down ? 'down' : what === 'go' ? (!calm && Math.floor(time * 3) % 2 ? 'ready' : 'ready-dim') : 'up');
 			g.drawImage(pic, Math.round(b.x - pic.width / 2), Math.round(b.y - pic.height / 2));
 		},
 		stands(s, here) {
 			const { part, now } = here, { fight } = s, foot = fight.top + part.deep - WHEELS;
-			if (!now.held && (now.left === null || now.left > 0)) return [];
+			// It's still there between her getting off the track and it setting off, and it sets off from where it was.
+			const nose = Math.max(front(s, here), now.held ? Math.min(NOSE, fight.player.x - SHORT) : now.waited ? NOSE : 0);
+			if (nose <= 0) return [];
 			const pic = image(part.train, 'whole');
-			return [[foot, () => g.drawImage(pic, Math.round((now.held ? NOSE : front(s, here)) - TRAIN.long), foot - pic.height)]];
+			return [[foot, () => g.drawImage(pic, Math.round(nose - TRAIN.long), foot - pic.height)]];
 		},
 		glow({ fight }, here) {
 			const { part, now } = here, y = railAt(fight, part);
@@ -52,7 +54,7 @@ export const draw: Draw<Doing> = ({ g, art: { palette }, sprites, calm }) => {
 			const { part, now } = here, { button: b, signal } = part, out: [number, number, number][] = [[b.x, b.y, ready(here) ? 46 : 26]];
 			if (signal) out.push([signal.x, signal.row - 20, 26]);
 			for (const { x } of feeding(s, here)) out.push([x, railAt(s.fight, part) - 8, 24]);
-			if (now.held) out.push([NOSE + 10, s.fight.top + part.deep - 24, 60]);
+			if (now.waited && now.left! > 0) out.push([NOSE + 10, s.fight.top + part.deep - 24, 60]);
 			else if (now.left !== null && now.left <= 0) { const x = front(s, here); for (let i = 0; i < 5; i++) out.push([x + 20 - i * 120, s.fight.top + 6, 80]); }
 			return out;
 		}

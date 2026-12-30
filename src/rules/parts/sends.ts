@@ -13,16 +13,16 @@ type At = { x: number; y: number };
  * A track runs along the top of the room, this `deep`, with a live rail on it. Growth goes to the rail first and feeds off it, up to `most` of
  * them at a time, and each comes away stronger and faster once it's had `takes` seconds of it. There's a button on the floor. Standing on it sends a
  * train down the track, flat out, `warns` seconds later, and whatever's on the track takes this much `damage`. The nests are shaken for `shakes`,
- * and everybody else is off their feet but whoever's standing still. It `cools` for so many seconds before the next, and she has to step off the button
- * first. It can never hit her. It won't come while she's on the track, it waits at the end until she's off, and there's no way onto the track while it's
+ * and other growth is off its feet but for whatever's braced. It `cools` for so many seconds before the next, and she has to step off the button
+ * first. It never hits her, or throws her about. It won't come while she's on the track, it waits at the end until she's off, and there's no way onto the track while it's
  * going by. One of the `first` is standing on the button as she comes in, with this `many` more at the rail. `train` is what goes by, `pad` the button and
  * `signal` what says when it's ready, this far along with its foot on this row.
  */
 export interface Sends { do: 'sends'; deep: number; train: string; pad: string; signal?: { thing: string; x: number; row: number }; button: At; feeds: { takes: number; health: number; speed: number; most: number }; warns: number; cools: number; damage: number; shakes: number; first?: { enemy: string; many: number }; sounds?: Noises & { ready?: string; waits?: string } }
 /** Who's at the rail or on the way to it, where along it, and how long they've had. */
 export interface Eats { id: number; x: number; had: number }
-/** The seconds until the train's there, or less than nothing while it's going by. Whether it's waiting for her to get off the track. The seconds until the next can go, whether she's been off the button since, and how many there have been. */
-export interface Sent { left: number | null; held: boolean; cools: number; armed: boolean; runs: number; first: boolean; eats: Eats[] }
+/** The seconds until the train's there, or less than nothing while it's going by. Whether it's waiting for her to get off the track, and whether it has. The seconds until the next can go, whether she's been off the button since, and how many there have been. */
+export interface Sent { left: number | null; held: boolean; waited?: boolean; cools: number; armed: boolean; runs: number; first: boolean; eats: Eats[] }
 export type Doing = Always<Sends, Sent>;
 
 export const shape = {
@@ -35,7 +35,7 @@ export const TRAIN = { long: 560, passes: 0.8 };
 /** How far from the track her feet have to be before it comes, which is as near as she can get while it does. */
 export const CLEAR = 3;
 /** How near the button counts as on it, along and down. */
-export const BUTTON = { wide: 11, deep: 8 };
+export const BUTTON = { wide: 17, deep: 11 };
 /** How far down the track the rail is, and how much of it each of them needs. How far off growth can smell it, how close she has to be for it to forget, how fast it gets there if it hardly walks, and how close is close enough. */
 const RAIL = { down: 0.36, each: 22, sees: 190, her: 34, pace: 40, at: 3 };
 /** It pulls up for her if she's on the track this long before it's there, or any time after that. How long after she comes in the first one's due. How many at the rail make it worth sending one. */
@@ -61,9 +61,9 @@ export const onButton = ({ button: b }: Sends, at: At): boolean => ((at.x - b.x)
 export const front = ({ fight }: Pick<Sim, 'fight'>, { now }: Doing): number => (now.left === null || now.left > 0 ? 0 : -now.left / TRAIN.passes * (fight.width + TRAIN.long));
 export const ready = ({ now }: Doing): boolean => now.left === null && now.cools <= 0;
 
-export const jolts = true;
-/** It never hurts her. She only has to stand still for it. */
-export const soon = (_: Sim, { now }: Doing): number => (now.left !== null && now.left > 0 && !now.held ? now.left : Infinity);
+/** It never hurts her, moves her or throws her. All it can do is keep her off the track while it goes by. */
+export const spares = true;
+export const soon = (): number => Infinity;
 export const begins = ({ first }: Sends, lit: boolean): Sent => ({ left: null, held: false, cools: 0, armed: true, runs: 0, first: !!first && !lit, eats: [] });
 
 /** Whether it's after what's in the rail: it hasn't had any, it isn't in the middle of something, and she isn't right there. */
@@ -97,19 +97,21 @@ export function step(s: Sim, here: Doing, dt: number): void {
 		send(s, here, FIRST);
 	}
 	// Once it's all over nothing sets off, but what's going by goes by.
-	if (done && now.left !== null && now.left > 0) Object.assign(now, { left: null, held: false });
+	if (done && now.left !== null && now.left > 0) { Object.assign(now, { left: null, held: false }); delete now.waited; }
 	if (now.left !== null && now.left > 0) {
 		const held = on && now.left - dt < STOPS;
 		if (held && !now.held) noise(s, part.sounds?.waits, { x: 0, y: fight.top });
 		now.held = held;
+		if (held) now.waited = true;
 		if (!held && (now.left -= dt) <= 0) {
 			noise(s, part.sounds?.comes, { x: p.x, y: fight.top });
-			lurch(s, 1, (e) => planted(s, e) || e.y < edge);
+			// The floor shakes, and growth goes over. Nothing it does may look as if it hit her.
+			lurch(s, 1, (e) => planted(s, e) || e.y < edge, { her: false });
 			if (part.shakes) for (const e of [...fight.growth]) if (content.enemies[e.kind]!.rooted) hit(s, e, part.shakes, { place: true });
 		}
 	} else if (now.left !== null) {
 		now.left -= dt;
-		if (now.left < -TRAIN.passes) Object.assign(now, { left: null, cools: part.cools });
+		if (now.left < -TRAIN.passes) { Object.assign(now, { left: null, cools: part.cools }); delete now.waited; }
 	} else if (now.cools > 0 && (now.cools -= dt) <= 0 && !done) noise(s, part.sounds?.ready, part.button);
 	if (now.left !== null && now.left <= 0) {
 		// This is after everything that moves her, so whatever pushed or threw her she's no nearer than this.

@@ -148,7 +148,7 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 | Haymarket | Done, and waiting for the owner to play it. Its pushcarts are a part, `shoves`, that any room can have |
 | North Station | Done, and waiting for the owner to play it. The coach is a part, `hauls`: two of any kind of growth pull one of the room's own things along, and its wall goes with it. The barrels are another, `tumbles`, and any wall that stops shots stops those, in any room |
 | Community College | Done, and waiting for the owner to play it. What falls is a part, `drops`: anything flat with holes in it, as big as a room can hold |
-| Sullivan Square | Built, and waiting for its review. The train and its button are a part, `sends`: a track along the top of any room that growth goes to feed at, and something she stands on to clear it |
+| Sullivan Square | Done, and waiting for the owner to play it. The train and its button are a part, `sends`: a track along the top of any room that growth goes to feed at, and something she stands on to clear it |
 | Bowdoin | Done, and in the game. The light from its window is a part, `shines`, that any room can have |
 | Beachmont | Done, and in the game. The pier's loose planks are a part, `dips`, that any room can have. What it leaves is a thing with `over`, which stops anybody walking and lets a dash across |
 | Wonderland | The midway's done, and in the game. Its carousel is a part, `grabs`, that any room can have. Last Stop and the way down are built, and waiting for the owner to play them. The way down is a part, `swings`, that takes a tool. The boss isn't a part: it's `powered` in its own file, which any boss can be |
