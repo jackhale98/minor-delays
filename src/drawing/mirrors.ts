@@ -28,17 +28,29 @@ const LASTS = { swings: 0.35, dies: 1.5, falls: 0.42 };
 const BULBS = { apart: 7, gap: 4, runs: 11 };
 /**
  * Waking, in beats: how dark the yard gets, and when there's a pair of eyes in the first of the mirrors. After that it's one more on each. The light gets all
- * the way along the cable by the last bar, and then that ride starts. The mirrors jump this far each way on the last beat, and come this far open.
+ * the way along the cable by the last bar, and then that ride starts. The mirrors jump this far each way on the last beat, and come this far open. How long it takes to get light again.
  */
-const WAKES = { dark: 0.42, fades: 0.3, eyes: 4, fed: 8, jumps: 3, opens: 0.75 };
+const WAKES = { dark: 0.42, fades: 0.3, eyes: 4, fed: 8, jumps: 3, opens: 0.75, clears: 0.6 };
 /** A switch: how far behind where she stands its foot is, and how high up its lamp is. */
 const POST = { back: 6, lamp: 40 };
 /** The swing boat where it hangs: the middle of the beam it's on, how long its rods are, and how far it goes in a wind that isn't there, when it's running, and when it's about to go. */
 const BOAT = { x: 71, y: 10, rods: 34, idles: 0.03, rocks: 0.2, winds: 0.55, half: 28, floor: 15 };
+/**
+ * The boat goes up out of its frame before it comes across the yard, and is let back down once it's gone. This is how long before it comes it's off, how long it
+ * takes each way, how high up is out of sight, and how far over it is by then, toward the side it's coming in from.
+ */
+const LIFTS = { before: 0.52, up: 0.42, down: 0.75, high: 92, over: 34 };
+/** How far off the edge of the screen something has to be before there's none of it to see. */
+const PAST = 120;
+/** Where the ground stops, down the screen. Below that there's nothing. */
+const GROUND = 175;
 /** The big wheel: its middle, how big it is, how many cars it has, and how much of the way round it goes in a second. */
 const WHEEL = { x: 364, y: 6, r: 54, cars: 8, turns: 0.055 };
 /** How far along the coaster's cars are from each other, and how far down from the middle of what they hit their wheels are. */
 const TRAIN = { apart: 37, wheels: 8 };
+
+/** Where something that crosses is by now. A wide screen shows more than the yard, so it's on its way in before it gets to the edge of that. */
+const comes = (m: Sweep): Sweep => ({ ...m, x: m.x - m.speed * Math.max(0, m.left) });
 
 export class Mirrors {
 	/** Where the mirrors go, and what's behind them. */
@@ -47,8 +59,12 @@ export class Mirrors {
 	readonly #made = new Map<string, HTMLCanvasElement>();
 	/** How far the mirrors are open, how long it's been dead, how fast each ride is going, and how far round the wheel and the boat have got. */
 	#open = 0; #dead = 0; #going: Record<string, number> = {}; #round = 0; #rock = 0; #lit = 0;
-	/** How far along it is, on its way up. */
-	#wakes: Waking | null = null;
+	/** How far up out of its frame the boat is, and which side it's coming in from. */
+	#up = 0; #side = 1;
+	/** What's crossing the yard, where it was a moment ago, and what's on its way off the screen on the other side. */
+	#crossing = new Map<Sweep, Sweep>(); #leaving: Sweep[] = [];
+	/** How far along it is, on its way up, and how dark that's made it. */
+	#wakes: Waking | null = null; #dusk = 0;
 	/** Whether she's stopped one yet, so she knows what they're for. */
 	#knows = false;
 	constructor(private g: Canvas, private palette: Palette, /** The room, which has another way out once it's beaten. */ public dress: Dress, private its: Powered, private calm: boolean, fight: Fight) {
@@ -98,15 +114,36 @@ export class Mirrors {
 		this.#open = clamp(this.#open + (open ? dt : -dt) / LASTS.swings, 0, 1);
 		for (const name of RIDES) this.#going[name] = (this.#going[name] ?? 0) + ((this.#runs(fight, name) ? 1 : 0) - (this.#going[name] ?? 0)) * Math.min(1, dt * 2.5);
 		if (this.#rides(fight).some((r) => r.off > 0)) this.#knows = true;
+		this.#dusk = this.#wakes ? WAKES.dark * clamp(this.#wakes.beats * BEAT / WAKES.fades, 0, 1) : Math.max(0, this.#dusk - WAKES.dark / WAKES.clears * dt);
+		this.#crosses(boss, dt);
 		if (this.calm) return;
 		this.#round += dt * WHEEL.turns * this.#going.wheel!;
 		// It stops with a car at the foot of it.
 		if (this.#dead || !boss) this.#round = Math.min(this.#round + dt * WHEEL.turns, Math.ceil(this.#round * WHEEL.cars - 0.001) / WHEEL.cars);
 		this.#rock += dt;
 	}
+	/** The rules are done with something the moment it's across. It goes on until it's off the screen, and the boat isn't let back down before that. */
+	#crosses(boss: Fight['boss'], dt: number): void {
+		const sweeps = blows(boss).filter((m): m is Sweep => m.do === 'sweep'), now = new Map(sweeps.map((m) => [m, comes(m)]));
+		for (const m of this.#leaving) m.x += m.speed * dt;
+		// One that was called off on its way in goes back the way it came.
+		for (const [m, was] of this.#crossing) if (now.get(m)?.speed !== was.speed) this.#leaving.push(was.left > 0 ? { ...was, speed: -was.speed } : was);
+		this.#leaving = this.#leaving.filter((m) => this.#seen(m));
+		const boats = sweeps.filter((m) => m.by === 'boats'), next = boats.find((m) => m.left > 0 && m.left <= LIFTS.before);
+		// The same one comes back the other way, and it never went home in between.
+		const out = !!next || boats.some((m) => m.left <= 0 || this.#back.has(m)) || this.#leaving.some((m) => m.by === 'boats');
+		if (next && !this.#up) this.#side = -Math.sign(next.speed);
+		for (const m of sweeps) if (m.left <= 0) this.#back.add(m);
+		this.#up = clamp(this.#up + (out ? dt / LIFTS.up : -dt / LIFTS.down), 0, 1);
+		this.#crossing = now;
+	}
+	/** Whichever have been across once. */
+	readonly #back = new WeakSet<Mark>();
+	/** Whether any of something that's crossing is on the screen, or still has to get there. */
+	#seen({ x, speed }: Sweep): boolean { const { screen } = this; return speed > 0 ? x < screen.x + screen.width + PAST : x > screen.x - PAST; }
 	get dying(): boolean { return this.#dead > 0 && this.#dead < LASTS.dies; }
 	/** It gets dark while it wakes, so the bulbs are something to see. Other than that the lights never go out in the yard. */
-	get gloom(): number { return this.#wakes ? WAKES.dark * clamp(this.#wakes.beats * BEAT / WAKES.fades, 0, 1) : 0; }
+	get gloom(): number { return this.#dusk; }
 	/** How far open the mirrors are. In the last bar before it's up they jump open a little on each beat. */
 	get #wide(): number { return this.#wakes?.bar === 2 && !this.calm ? this.#wakes.push * WAKES.opens : this.#open; }
 	/** Where she is, for its eyes, and what's on screen. */
@@ -136,13 +173,13 @@ export class Mirrors {
 		}
 		if (way) this.#put('doorway', way.x, way.y);
 	}
-	/** The swing boat, hung where it belongs. It winds up before it goes, and it isn't there while it's out over the yard. */
+	/** The swing boat, hung where it belongs. It winds up before it goes, and it's hauled up out of sight, rods and all, while it's out over the yard. */
 	#hangs(fight: Fight): void {
-		const m = this.#its(fight, 'boats').find((o): o is Sweep => o.do === 'sweep'), going = this.#going.boats ?? 0, winds = m && m.left > 0 ? clamp(1 - m.left / m.of, 0, 1) : 0;
-		// Not back yet, or still on its way back up.
-		if (m && (m.left <= 0 || m.returns === undefined && m.of < 1 && m.left > 0)) return;
-		const wide = BOAT.idles + BOAT.rocks * going + (BOAT.winds - BOAT.rocks) * winds * going, a = this.calm ? 0 : Math.sin(this.#rock * 2.9) * wide, x = BOAT.x + Math.sin(a) * (BOAT.rods + 20), y = BOAT.y + Math.cos(a) * BOAT.rods;
-		this.#boat(x, y, a, { x: BOAT.x, y: BOAT.y }, 24, !!fight.boss && !this.#dead);
+		if (this.#up >= 1) return;
+		const m = this.#its(fight, 'boats').find((o): o is Sweep => o.do === 'sweep' && !this.#back.has(o)), going = this.#going.boats ?? 0, winds = m && m.left > 0 ? clamp(1 - m.left / m.of, 0, 1) : 0, up = this.#up ** 2;
+		const wide = BOAT.idles + BOAT.rocks * going + (BOAT.winds - BOAT.rocks) * winds * going, a = this.calm ? 0 : Math.sin(this.#rock * 2.9) * wide, over = up * LIFTS.over * this.#side, rise = up * (LIFTS.high - Math.min(0, this.screen.y));
+		const x = BOAT.x + Math.sin(a) * (BOAT.rods + 20) + over, y = BOAT.y + Math.cos(a) * BOAT.rods - rise;
+		this.#boat(x, y, a, { x: BOAT.x + over, y: BOAT.y - rise }, 24, !!fight.boss && !this.#dead);
 	}
 	/** One, by the top of the middle of it. */
 	#boat(x: number, y: number, a: number, from: Spot, spread: number, full: boolean): void {
@@ -200,15 +237,17 @@ export class Mirrors {
 	/** How many of a ride's bulbs are on, out of 1. */
 	#power(fight: Fight, name: Name): number { const r = this.#ride(fight, name); return !r ? 0 : this.#wakes ? Math.min(1, Math.floor(this.#wakes.beats) / WAKES.fed) : fight.boss!.doing === 'slumps' ? 0 : fed(this.its, r); }
 
-	marks(fight: Fight): void { marks(this.g, this.palette, fight, this.calm); }
+	marks(fight: Fight): void { marks(this.g, this.palette, fight, this.calm, { floor: GROUND, busy: true }); }
 	/** What stands or goes by among everybody: the switches, and whatever's out over the yard. */
 	arms(fight: Fight): [number, () => void][] {
 		const p = fight.player, all: [number, () => void][] = RIDES.map((name) => { const { x, y } = this.#switch(name); return [y - POST.back, () => this.#lever(fight, name, x, y - POST.back)]; });
+		// She's always in front of these, so she's never lost behind one.
+		const across = (m: Sweep) => all.push([Math.min(m.y, p.y - 0.01), () => (m.by === 'coaster' ? this.#train(m) : this.#flies(fight, m))]);
 		for (const m of blows(fight.boss)) {
-			// She's always in front of these, so she's never lost behind one.
-			const depth = Math.min(m.y, p.y - 0.01);
-			if (m.do === 'strike') { if (m.left < LASTS.falls) all.push([depth, () => this.#drops(m)]); } else if (m.left <= 0) all.push([depth, () => (m.by === 'coaster' ? this.#train(m) : this.#flies(fight, m))]);
+			if (m.do === 'strike') { if (m.left < LASTS.falls) all.push([Math.min(m.y, p.y - 0.01), () => this.#drops(m)]); }
+			else across(comes(m));
 		}
+		for (const m of this.#leaving) across(m);
 		return all;
 	}
 	#lever(fight: Fight, name: Name, x: number, y: number): void {

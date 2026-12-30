@@ -48,8 +48,11 @@ export function armFor(mark: Blow, arms: Arm[], x: number, busy: number[]): numb
 /** How far down a sweep is marked. There's more floor on screen than she can stand on, so the lowest one is marked right off the bottom, or it'd look as if there were a way under it. */
 export const under = ({ y, deep }: Extract<Mark, { do: 'sweep' }>, bottom: number): number => (y + deep / 2 >= bottom ? ROOM + 60 : y + deep / 2);
 
-/** What's about to be hit, on the floor. It fills as the moment comes, and goes white when it's too late to change your mind. */
-export function marks(g: Canvas, palette: Palette, { boss, width, bottom, time }: Fight, calm: boolean): void {
+/**
+ * What's about to be hit, on the floor. It fills as the moment comes, and goes white when it's too late to change your mind. `floor` is where the floor stops
+ * being drawn, if it does. Where a lot goes on at once, `busy`, what's already coming across is what she's looking at, so its lane goes faint and says no more.
+ */
+export function marks(g: Canvas, palette: Palette, { boss, width, bottom, time }: Fight, calm: boolean, { floor = Infinity, busy = false }: { floor?: number; busy?: boolean } = {}): void {
 	for (const m of blows(boss)) {
 		const part = clamp(1 - m.left / m.of, 0, 1), now = m.left < 0.2, color = now ? '#ffffff' : palette.a!;
 		if (m.do === 'strike') {
@@ -62,11 +65,12 @@ export function marks(g: Canvas, palette: Palette, { boss, width, bottom, time }
 			for (const more of [0, 1]) ring(g, color, m.x, m.y, m.reach - more, m.reach * FLAT - more);
 			continue;
 		}
-		const way = Math.sign(m.speed), top = m.y - m.deep / 2, end = under(m, bottom), from = m.left > 0 ? 0 : way > 0 ? m.x : 0, to = m.left > 0 ? width : way > 0 ? width : m.x;
-		g.globalAlpha = 0.22 + part * 0.16;
+		const way = Math.sign(m.speed), top = m.y - m.deep / 2, end = Math.min(floor, under(m, bottom)), faint = busy && m.left <= 0, from = m.left > 0 ? 0 : way > 0 ? m.x : 0, to = m.left > 0 ? width : way > 0 ? width : m.x;
+		g.globalAlpha = faint ? 0.16 : 0.22 + part * 0.16;
 		block(g, palette.o!, from, top, to - from, end - top);
 		g.globalAlpha = 1;
 		for (const y of [top, end - 1]) block(g, color, from, y, to - from, 1);
+		if (faint) continue;
 		// Which way it's coming.
 		const off = calm ? 0 : Math.floor(time * 90) % 40;
 		for (let x = (way > 0 ? off : 40 - off) - 40; x < width; x += 40) if (x > from && x < to) for (let i = 0; i < 5; i++) for (const up of [-1, 1]) block(g, color, x - way * i * 2, m.y + up * i * 2, 2, 2);
