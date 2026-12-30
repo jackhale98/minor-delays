@@ -81,6 +81,7 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 		if (c.rooms[place.in]!.fits !== 'in') say(`${where}: she comes in at ${place.in}, which has no way up.`);
 		const ends = ids.filter((r) => c.rooms[r]!.fits === 'end');
 		if (!place.pays !== !ends.length) say(ends.length ? `${where}: it has an end, and nothing says what clearing that pays.` : `${where}: it pays for clearing its end, and it has none.`);
+		if (place.lights && !c.rooms[place.in]!.nests) say(`${where}: ${place.in} keeps the station dark, so it needs nests, or she could never light it.`);
 		if (place.boss && known(c.enemies, place.boss, where, 'enemy')) {
 			if (!isBoss(c, place.boss)) say(`${where}: ${place.boss} isn't a boss.`);
 			for (const r of ends) if (!c.rooms[r]!.lair) say(`${where}: its boss has nowhere to be. ${r} needs a "lair".`);

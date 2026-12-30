@@ -35,6 +35,9 @@ export class Explorer {
 	input(shift: Shift): Input & { use?: boolean } {
 		const { run, content } = shift, f = run.fight!, p = f.player, s: Sim = { content, run, fight: f };
 		this.been.add(f.room);
+		// On the platform of a station whose nests are in a room off it, there's only the way there.
+		const down = f.kind === 'station' && !f.nests ? content.rooms[f.room]!.uses?.find((u) => u.does === 'down') : undefined;
+		if (down) return shift.near?.does === 'down' ? { x: 0, y: 0, use: true } : this.#walk(shift, { x: down.x, y: down.y + 16 });
 		if (f.nests || f.coming.length || f.growth.some((e) => !e.asleep && apart(e, p) < 170)) return this.bot.input(shift);
 		// Something's giving way, so she waits to see what.
 		if (f.turning !== undefined) return { x: 0, y: 0 };
@@ -53,6 +56,12 @@ export class Explorer {
 	}
 }
 
+/** Does whatever there is to do where she's standing. */
+export function press(shift: Shift): void {
+	const does = shift.near?.does;
+	if (does === 'open') shift.open(); else if (does === 'take') shift.take(); else if (does === 'tool') shift.takeTool(); else if (does === 'down') shift.goDown(); else if (does === 'up') shift.goUp();
+}
+
 export interface Trip { /** Seconds until the end was cleared and until she was back up, or null if that never happened. */ cleared: number | null; up: number | null; down: boolean; health: number; killed: number; rooms: { room: string; at: number; health: number }[]; hurtBy: Record<string, number> }
 
 /** Goes down from a lit platform, sees everything there is to see and comes back up. `trains` is how often one goes over, in seconds. */
@@ -67,11 +76,9 @@ export function explore(shift: Shift, bot: Bot, { trains = 180, most = 20 * 60, 
 		if (rooms.at(-1)?.room !== f.room) rooms.push({ room: f.room, at: Math.round(seconds), health: run.health });
 		if (cleared === null && beaten(content, run)) cleared = seconds;
 		const { use, ...input } = explorer.input(shift);
-		if (!use) shift.step({ ...input, overhead: step % Math.round(trains * 60) === Math.round(trains * 30) });
-		else if (shift.near?.does === 'open') shift.open();
-		else if (shift.near?.does === 'take') shift.take();
-		else if (shift.near?.does === 'tool') shift.takeTool();
-		else if (shift.near?.does === 'up') { shift.goUp(); up = seconds; }
+		if (!use) { shift.step({ ...input, overhead: step % Math.round(trains * 60) === Math.round(trains * 30) }); continue; }
+		if (shift.near?.does === 'up') up = seconds;
+		press(shift);
 	}
 	return { cleared, up, down: run.phase === 'over', health: run.health, killed: run.killed, rooms, hurtBy: run.log.hurtBy };
 }

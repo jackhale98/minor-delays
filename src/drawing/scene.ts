@@ -23,7 +23,7 @@ import { DIM, lamps } from './flicker.ts';
 import { type Dying, gone, Growing } from './growing.ts';
 import { Monsters } from './monsters.ts';
 import { block, line, oval, ring } from './paint.ts';
-import { Parts } from './parts.ts';
+import { keeper, Parts } from './parts.ts';
 import { type Memory, flashes, frameOf, pose, type Pose, remember, selling, STEPS, STRIDE, watch } from './pose.ts';
 import { type Dress, outside, type Painted, paintRoom, Passing, UNDER, type Where } from './rooms.ts';
 import { type Meeting, Ride } from './ride.ts';
@@ -115,8 +115,10 @@ export class Scene {
 		this.#growing = new Growing(content, (t) => this.#tall(t));
 		this.#monsters = this.#habits();
 		this.#screens = new Screens(this.#g, art, this.sprites, content, calm);
-		this.#parts = new Parts({ g: this.#g, art, sprites: this.sprites, calm });
+		this.#parts = this.#does();
 	}
+	#once = keeper();
+	#does(): Parts { return new Parts({ g: this.#g, art: this.art, sprites: this.sprites, calm: this.calm, once: this.#once, behind: ({ run, fight }, at, image) => this.#behind(run, fight, at, { image, x: -image.width / 2, y: -image.height }, image.width / 2) }); }
 	#habits(): Monsters { return new Monsters(this.#g, this.sprites, this.#wardrobe, this.content, this.art.palette, this.calm, (e) => this.#worn(e)); }
 
 	/** The size of the screen in its own pixels, how much of each side a notch covers, and how much the buttons at the right do. */
@@ -131,7 +133,7 @@ export class Scene {
 
 	#enter(run: Run, here: Station): void {
 		const fight = run.fight!, room = this.content.rooms[fight.room]!;
-		const where: Where = { kind: fight.kind === 'station' && room.kind === 'stop' ? 'stop' : fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, doors: room.doors ?? [], read: here.read, rider: here.rider, ...(fight.kind === 'beyond' && { theme: room.theme, ways: openings(this.content, run), turned: turned({ content: this.content, run }), end: room.fits === 'end', boss: bossIn(this.content, run.beyond!.place, fight.room) }) }, over = fight.kind === 'beyond' ? skyOver(this.art, room.theme!, fight.room) : undefined, hour = over ? over.hours[here.sky ?? 'night'] ?? null : fight.kind === 'beyond' ? null : hourOf(this.art, run.at.line, fight.open, here.sky), car = fight.kind === 'car', id = over ? room.theme! : carOf(run.at.line), view = over ?? this.art.views[id];
+		const where: Where = { kind: fight.kind === 'station' && room.kind === 'stop' ? 'stop' : fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, doors: room.doors ?? [], read: here.read, rider: here.rider, ...(fight.kind === 'beyond' && { theme: room.theme, ways: openings(this.content, run), turned: turned({ content: this.content, run }), end: room.fits === 'end', lights: fight.lights, boss: bossIn(this.content, run.beyond!.place, fight.room) }) }, over = fight.kind === 'beyond' ? skyOver(this.art, room.theme!, fight.room) : undefined, hour = over ? over.hours[here.sky ?? 'night'] ?? null : fight.kind === 'beyond' ? null : hourOf(this.art, run.at.line, fight.open, here.sky), car = fight.kind === 'car', id = over ? room.theme! : carOf(run.at.line), view = over ?? this.art.views[id];
 		this.#leave(fight);
 		this.#fight = fight;
 		this.#where = where;
@@ -151,13 +153,13 @@ export class Scene {
 		this.#growing = new Growing(this.content, (t) => this.#tall(t));
 		this.#monsters = this.#habits();
 		this.#screens = new Screens(this.#g, this.art, this.sprites, this.content, this.calm);
-		this.#parts = new Parts({ g: this.#g, art: this.art, sprites: this.sprites, calm: this.calm });
+		this.#parts = this.#does();
 		this.#who = Object.assign(remember(), { x: fight.player.x, y: fight.player.y });
 		this.#speed = this.#gone = 0;
 		this.#boss = fight.boss && this.#dressed?.boss ? new Looming(this.#g, this.art.palette, this.#dressed, this.calm) : null;
 		this.#fire = this.#boss && new Blaze(this.#g, this.art, this.content, this.#dressed!, this.calm);
 		// Once the end of a place is clear, its lights stay on.
-		this.#lit = where.end && beaten(this.content, run) ? 1 : 0;
+		this.#lit = fight.lights === 'on' || (where.end && beaten(this.content, run)) ? 1 : 0;
 	}
 
 	/** Paints the room before anybody's looking. */
@@ -247,7 +249,9 @@ export class Scene {
 		// A tall screen shows more than the room, so its top and bottom rows carry on.
 		const edges = (image: HTMLCanvasElement) => { if (room.above) g.drawImage(image, 0, 0, image.width, 1, room.from, -60, image.width, 60); g.drawImage(image, 0, tall - 1, image.width, 1, room.from, tall, image.width, 60); };
 		if (this.#dressed && !this.#street) edges(room.image);
-		g.drawImage(room.image, room.from, 0);
+		this.#parts.draw('past', s);
+		// What's past the holes in it shows through both, so the dark one has to go in the end.
+		if (this.#lit < 1 || !fight.lights || !room.lit) g.drawImage(room.image, room.from, 0);
 		this.#street?.over(g, fight);
 		if (this.#lit > 0 && room.lit) { g.globalAlpha = this.#lit; g.drawImage(room.lit, room.from, 0); if (this.#dressed) edges(room.lit); g.globalAlpha = 1; }
 		this.#monsters.doors(fight, room, (x, y, wide, high) => {
@@ -263,8 +267,10 @@ export class Scene {
 		if (this.#boss) { const screen = { x: cx, y: cy, width: columns, height: rows }; Object.assign(this.#boss, { at: p, screen }); this.#fire!.screen = screen; this.#fire!.draw(fight); this.#boss.draw(fight, this.#lit, this.#effects.flash.has(fight.boss?.id ?? -1)); }
 		if (atPlatform(fight)) this.#platform(fight, extras, cx);
 		for (const { id, chalk } of this.#plans(run, fight)) if (chalk) this.#put(this.sprites.still('things', chalk.thing, 'whole', false, run.ready.includes(id) ? 'plain' : 'dim'), chalk.x, chalk.y);
+		this.#parts.draw('laid', s);
 		this.#fills(fight, 'floor');
 		this.#water(fight, cx, cy);
+		this.#wayIn(fight);
 		if (fight.kind === 'beyond') arrows(g, openings(this.content, run), this.art.palette[this.#blink(1.5) ? 'y' : 'Y']!);
 		this.#floor(fight);
 		this.#parts.draw('floor', s);
@@ -304,6 +310,15 @@ export class Scene {
 		this.#fades = 1;
 	}
 
+	/** Whether she's on the platform of a dark station whose nests are somewhere else. */
+	#quiet(fight: Fight): boolean { return fight.kind === 'station' && !this.content.rooms[fight.room]!.nests && this.#where!.kind !== 'stop'; }
+	/** The only way on from there. */
+	#onward(fight: Fight): Use | undefined { return this.#quiet(fight) ? this.content.rooms[fight.room]!.uses?.find((u) => u.does === 'down') : undefined; }
+	/** An arrow on the floor by it. */
+	#wayIn(fight: Fight): void {
+		const at = this.#onward(fight), up = this.calm ? 0 : Math.round(Math.sin(fight.time * 4) * 1.5);
+		if (at) for (const [i, w] of [10, 6, 2].entries()) block(this.#g, this.art.palette[this.#blink(1.5) ? 'y' : 'Y']!, at.x - w / 2, at.y + 14 + up - i * 2 + 4, w, 2);
+	}
 	/** What covers one end of the room. Whatever's in the air is in front of anybody in it. */
 	#fills(fight: Fight, where: 'floor' | 'air'): void {
 		for (const t of fight.things) {
@@ -471,6 +486,7 @@ export class Scene {
 		for (const t of this.#stands()) all.push([t.y, () => this.#thing(run, fight, t)]);
 		for (const e of fight.growth) if (!isBoss(this.content, e.kind) && !unseen({ content: this.content, fight }, e)) { const at = this.#growing.place(e); all.push([at.depth, () => this.#growth(fight, e, at.x, at.y)]); }
 		if (this.#boss) all.push(...this.#boss.arms(fight));
+		all.push(...this.#parts.stands({ content: this.content, run, fight }));
 		// It's in there, and it stays there until she goes for it.
 		const { back } = fight, kind = this.content.rooms[fight.room]!.nests?.enemy;
 		if (back && kind && fight.kind === 'stop') all.push([back.y, () => { this.#shadow(back.x, back.y, this.content.enemies[kind]!.size * 2.6); this.#put(this.sprites.growth(this.#worn({ kind }), `move${this.#blink(0.8) ? 2 : 1}`), back.x, back.y + 2); }]);
@@ -525,7 +541,7 @@ export class Scene {
 			this.#put(s, t.x, t.y);
 			return this.#behind(run, fight, t, s, note(this.art.tools.case!.notes, 'hides', 0));
 		}
-		const g = this.#g, { health } = this.content.things[t.kind] ?? {}, drawing = this.#dressed?.layout.looks?.[t.kind] ?? (this.#where!.open ? this.art.things[t.kind]!.notes.open?.[0]?.toString() : undefined) ?? t.kind, how = frameOf(t.health, health, this.#unread && !this.calm && !!this.art.things[drawing]!.frames.glint, fight.time), worn = selling(this.art.things[drawing]!.frames, this.#sold, this.#enough) ?? (how === 'whole' ? this.#way(drawing, t) : how), s = this.sprites.still('things', drawing, worn);
+		const g = this.#g, { health } = this.content.things[t.kind] ?? {}, drawing = this.#dressed?.layout.looks?.[t.kind] ?? (this.#where!.open ? this.art.things[t.kind]!.notes.open?.[0]?.toString() : undefined) ?? t.kind, how = frameOf(t.health, health, this.#unread && !this.calm && !!this.art.things[drawing]!.frames.glint, fight.time), worn = selling(this.art.things[drawing]!.frames, this.#sold, this.#enough) ?? (how !== 'whole' ? how : this.#quiet(fight) && this.art.things[drawing]!.frames.grown ? 'grown' : this.#way(drawing, t)), s = this.sprites.still('things', drawing, worn);
 		// Growth is never in the dark, and what stands in the water has it round its foot.
 		if (this.content.things[t.kind]?.grows) { const deep = this.#deep(fight, t), it = () => this.#put(s, t.x, t.y); return deep ? wading(g, t.x, t.y, 5, s.image.width - 6, this.#wet(deep), this.art.palette, fight.time, this.calm, it) : it(); }
 		if (!this.art.things[drawing]!.notes.rise && !this.art.things[drawing]!.notes.climbs) this.#shadow(t.x, t.y + note(this.art.things[drawing]!.notes, 'shadow', 1), t.size * 2 + 4);
@@ -558,7 +574,7 @@ export class Scene {
 		this.#put(this.sprites.still('things', drawing, 'rail'), t.x, t.y);
 	}
 	/** Whoever is behind something shows through it as an outline. */
-	#behind(run: Run, fight: Fight, t: ThingHere, s: Sprite, hides: number): void {
+	#behind(run: Run, fight: Fight, t: { x: number; y: number }, s: Pick<Sprite, 'image' | 'x' | 'y'>, hides: number): void {
 		const g = this.#g, behind = (e: { x: number; y: number }) => e.y < t.y && t.y - e.y < s.image.height && Math.abs(e.x - t.x) < hides + 9;
 		const growth = fight.growth.filter((e) => !isBoss(this.content, e.kind) && !unseen({ content: this.content, fight }, e));
 		if (!hides || ![fight.player, ...growth].some(behind)) return;
@@ -666,6 +682,9 @@ export class Scene {
 		}
 		for (const { x, y, way, clear } of openings(this.content, run)) if (clear || way === 'back') hole(way === 'left' ? 14 : way === 'right' ? x - 14 : x, way === 'back' ? y - 14 : way === 'front' ? y - 6 : y, 42);
 		if (fight.bait) hole(fight.bait.x, fight.bait.y, 40);
+		// The arrow by the only way on, so it's there to see in a power cut.
+		const on = this.#onward(fight);
+		if (on) hole(on.x, on.y + 14, 18);
 		if (gloom < 0.5) for (const l of this.#room!.lamps) hole(l.x, l.y, Math.round(l.reach * 1.9));
 		for (const [trains, train, down] of [[this.#trains, upper, 0], [this.#lower, below?.train, fight.bottom + UNDER]] as const) if (trains && train) {
 			const x = Math.round(train.x), { panes, lamp } = trains.lights(train.who, x, train.doors, cx, cx + width);

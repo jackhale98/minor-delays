@@ -1,5 +1,6 @@
 {
   "kind": "stop",
+  "before": "quiet-platform",
   "width": 560,
   "top": 66,
   "bottom": 174,
@@ -16,5 +17,5 @@
     { "role": "page", "x": 226, "y": 150 },
     { "thing": "tent", "x": 456, "y": 118 }
   ],
-  "uses": [{ "does": "camp", "x": 456, "y": 122, "reach": 32 }, { "does": "read", "x": 226, "y": 154, "reach": 26 }, { "does": "take", "x": 322, "y": 150, "reach": 24 }, { "does": "tool", "x": 130, "y": 150, "reach": 24 }, { "does": "down", "x": 512, "y": 114, "reach": 34 }, { "does": "bus", "x": 80, "y": 91, "reach": 24, "way": { "thing": "street-stairs", "x": 32, "y": 108, "box": [0, 76, 63, 108] } }]
+  "uses": [{ "does": "camp", "x": 456, "y": 122, "reach": 32 }, { "does": "read", "x": 226, "y": 154, "reach": 26 }, { "does": "take", "x": 322, "y": 150, "reach": 24 }, { "does": "tool", "x": 130, "y": 150, "reach": 24 }, { "does": "down", "x": 512, "y": 114, "reach": 62 }, { "does": "bus", "x": 80, "y": 91, "reach": 24, "way": { "thing": "street-stairs", "x": 32, "y": 108, "box": [0, 76, 63, 108] } }]
 }

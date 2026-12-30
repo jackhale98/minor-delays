@@ -5,6 +5,7 @@
 //   npm run record -- after before                 write another, and say what differs
 //   npm run record -- before root=/some/checkout   the game in another folder
 //   npm run record -- after before only=orange     only the shifts with that in their names
+//   npm run record -- after before without=sound   leave out one kind of thing that happens, if only one of them has it
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
@@ -57,7 +58,7 @@ if (isMainThread) {
 	};
 	globalThis.document = { createElement: canvas };
 	const vite = await createServer({ root, configFile: `${root}/vite.config.ts`, server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } }), load = (path) => vite.ssrLoadModule(path);
-	const { fightContent: content, lines, home, rails } = await load('/src/content/index.ts'), { Bot, play } = await load('/src/bots/bot.ts'), { explore } = await load('/src/bots/explorer.ts'), { Shift } = await load('/src/rules/shift.ts'), { stand } = await load('/src/rules/track.ts'), { STEP } = await load('/src/rules/fight.ts'), { Scene } = await load('/src/drawing/scene.ts'), { art } = await load('/src/art/index.ts'), { Looking, roomsIn, stationsFor } = await load('/src/play/look.ts');
+	const { fightContent: content, lines, home, rails } = await load('/src/content/index.ts'), { Bot, play } = await load('/src/bots/bot.ts'), { explore } = await load('/src/bots/explorer.ts'), { Shift } = await load('/src/rules/shift.ts'), { stand } = await load('/src/rules/track.ts'), { STEP } = await load('/src/rules/fight.ts'), { Scene } = await load('/src/drawing/scene.ts'), { art } = await load('/src/art/index.ts'), { Looking, roomsIn, stationsFor } = await load('/src/play/look.ts'), { getOffAt } = await load('/src/play/trial.ts');
 	const weapons = Object.keys(content.weapons), kinds = Object.keys(content.shifts.kinds), loads = Object.keys(content.shifts.loads), own = lines.get(home.line).line.stations.map((s) => s.id), HOME = own.indexOf(home.station), every = Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)]));
 	const pick = (all, n) => all[n % all.length], from = (seed) => ({ seed, weapon: pick(weapons, seed), kind: 'day', lines: every, line: home.line, home: home.station, lit: [home.station] });
 
@@ -83,12 +84,22 @@ if (isMainThread) {
 	// Each kind of growth, in a car of each line, where there's always one more of it.
 	for (const growth of Object.keys(content.enemies)) for (const [n, { line: { stations } }] of [...lines.values()].entries()) job(`growth ${growth} ${stations[1].id}`, (watch) => still(watch, { room: pick(Object.keys(content.rooms).filter((r) => content.rooms[r].kind === 'car'), n * 3), at: stations[1].id, hour: '', weapon: '', growth }, n));
 	// Everywhere there is to go down to.
-	for (const [n, at] of Object.keys(content.beyond).entries()) for (let seed = 0; seed < 6; seed++) job(`beyond ${at} ${seed}`, (watch) => {
+	for (const [n, at] of Object.keys(content.beyond).filter((id) => !content.beyond[id].lights).entries()) for (let seed = 0; seed < 6; seed++) job(`beyond ${at} ${seed}`, (watch) => {
 		const line = Object.keys(every).find((id) => every[id].stations.includes(at)), shift = Shift.start(content, { ...from(seed * 7 + n), lit: [home.station, at], tools: seed % 2 ? Object.keys(content.tools) : [] }), { run } = shift;
 		Object.assign(run, { at: stand(run.lines, line, at), phase: 'fork' });
 		shift.getOff();
 		hardy(run);
 		explore(watch(shift), new Bot(seed + 3), { trains: 60, thorough: seed % 3 === 0, most: 240 });
+	});
+	// Every station whose nests are in a room off it, off a train there and in by the only way on. In half of them she can't last, and in the rest she's still there once the lights are on.
+	for (const [n, at] of Object.keys(content.beyond).filter((id) => content.beyond[id].lights).entries()) for (const weapon of weapons) for (let seed = 0; seed < 6; seed++) job(`fight ${at} ${weapon} ${seed}`, (watch) => {
+		const line = Object.keys(every).find((id) => every[id].stations.includes(at)), shift = Shift.start(content, { ...from(seed * 13 + n), weapon, line, home: home.station }), { run } = shift, bot = new Bot(seed + 3, seed % 3 ? 1 : 0.5);
+		getOffAt(shift, at);
+		const { x, y } = content.rooms[run.fight.room].uses.find((u) => u.does === 'down');
+		Object.assign(run.fight.player, { x, y: y + 16 });
+		watch(shift).goDown();
+		if (seed % 2) hardy(run);
+		for (let i = 0; i < 150 / STEP && run.phase !== 'over'; i++) if (run.phase === 'choose') shift.choose(run.offers[0]); else shift.step(bot.input(shift));
 	});
 	/** Hard enough to kill that she's around for all of it. */
 	function hardy(run) { run.health = run.full = 60; }
@@ -119,7 +130,7 @@ if (isMainThread) {
 					for (const t of f.things) { add(t.kind); for (const v of [t.x, t.y, t.live, t.spent, t.by, t.fed]) add(v); }
 					for (const list of [f.spits, f.sparks, f.hearts, f.wires]) for (const o of list) { add(o.x); add(o.y); }
 					// What the train says and what any one thing that happens is called are for the player to notice, so they count too.
-					for (const h of f.happened) for (const key in h) { const v = h[key]; if (typeof v !== 'object') add(v); }
+					for (const h of f.happened) if (h.type !== options.without) for (const key in h) { const v = h[key]; if (typeof v !== 'object') add(v); }
 					scene.step(run, here);
 					if (steps % 20 === 0 || f !== before) { scene.draw(run, here, { train: null, exits: { down: false, up: false }, name: (id) => id }); looks.add(scene.canvas.seen.now); }
 				}

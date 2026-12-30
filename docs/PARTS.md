@@ -6,13 +6,12 @@ Whoever's working on this keeps the [progress](#progress) table true, in the sam
 
 ## Why
 
-A room is cheap: a file of 15 to 60 lines that says what stands where. What goes on in it isn't. Every new hazard has been its own system, with its own rules, drawing, sounds, warnings and tests. The first three station fights took about 50 lines of room files and 450 lines of new code, and nothing they do works anywhere else.
+A room is cheap: a file of 15 to 60 lines that says what stands where. What goes on in it isn't. Every new hazard has been its own system, with its own rules, drawing, sounds, warnings and tests. The first three station fights took about 50 lines of room files and 450 lines of new code, and nothing they did worked anywhere else.
 
 | Written for | Where it is | What it can do |
 | --- | --- | --- |
 | Things in a room | `src/rules/surroundings.ts` | Water, panels, wires, whatever breaks, rolls, flashes or feeds growth |
-| Parts | A file each in `src/rules/parts/` | `doors`, `passes`, which every Orange car has. A Green Line try adds `curves`, on `claude/green-curve` |
-| Station fights | `arena.ts`, on `claude/station-fights` | `circles`, `carries`, `laps` |
+| Parts | A file each in `src/rules/parts/` | `doors`, `passes`, which every Orange car has, and the station fights' `circles`, `carries` and `laps`. A Green Line try adds `curves`, on `claude/green-curve` |
 | Wood Island | `hides` and `live`, in `content/things/` | Grass that growth sleeps in, and water with current in it for good |
 | Bosses | `src/rules/boss.ts` | `strike`, `sweep`, `fire`, `surge`, `shorts` |
 
@@ -52,16 +51,22 @@ So a walkway is a box that always pushes. The tide is a box that pushes and soak
 - work in a car, on a platform, and in a room off one, on any line. A room lists its own in `does`, and so can a stretch of line in `places.json`. A room can have several.
 - do the same to growth as it does to her, or say that it spares her. Open doors do, since she'd be left behind.
 - say where it's about to be dangerous. The warning on screen, the bots and the check that there's always somewhere safe to stand all read that one answer.
+- warn by how it looks, on a platform. The departure board covers what the train says there. A sound isn't enough, since it might be off.
 - never trap her, and never stop a trip from ending.
 - keep its place in a save.
-- live in files of its own: one for its rules, one for its drawing, one for its tests. Adding a part touches one list and no other shared file. Its sounds and words are in the room's file.
+- live in files of its own: one for its rules, one for its drawing, one for its tests. Adding a part touches one list and no other shared file. Its sounds and words are in the room's file, and what a sound's made of is in `content/sounds/`.
 
-**To add one,** copy `passes`, which is the shortest, in `src/rules/parts/`, `src/drawing/parts/` and `tests/parts/`. Then put it in the list at the top of `src/rules/parts.ts`, which says what each file needs in it. `everywhere`, in its tests, puts it in every room there is and checks most of what's above. `soon` is the one answer about where it's dangerous and when.
+**There are two kinds.** One that comes and goes has a beat: `first`, `every` and `warns` say when. One that's always going has none, and it's still there once the lights are on, so it has to stop itself if it should.
+
+**To add one,** copy `passes` if it comes and goes, or `carries` if it never stops. They're the shortest of each. Each has a file in `src/rules/parts/`, `src/drawing/parts/` and `tests/parts/`. Then put it in the list at the top of `src/rules/parts.ts`, which says what each file needs in it. `everywhere`, in its tests, puts it in every room there is and checks most of what's above. `soon` is the one answer about where it's dangerous and when.
 
 **To use one,** list it in a room's `does`:
 
 ```json
-"does": [{ "do": "passes", "first": 5, "every": 13, "warns": 2.2, "says": "Please hold on. A train is passing.", "source": "https://…" }]
+"does": [
+	{ "do": "passes", "first": 5, "every": 13, "warns": 2.2, "says": "Please hold on. A train is passing.", "source": "https://…", "sounds": { "warns": "train-nears", "comes": "train-passes" } },
+	{ "do": "carries", "box": [112, 78, 660, 110], "way": 1, "speed": 50, "trips": 1.2 }
+]
 ```
 
 ## The steps
@@ -70,7 +75,7 @@ Do them in this order. Each is a pull request of its own or a few small ones, an
 
 ### 1. One system for parts
 
-Start once the Orange Line's hazards are in `main`. Move `doors` and `passes`, then `circles`, `carries` and `laps`, into the shape above. `routine.ts` has gone, and `arena.ts` goes. The boss's attacks follow if that comes out simpler, and otherwise they stay.
+Start once the Orange Line's hazards are in `main`. Move `doors` and `passes`, then `circles`, `carries` and `laps`, into the shape above. `routine.ts` and `arena.ts` have gone. The boss's attacks follow if that comes out simpler, and otherwise they stay.
 
 *Done when:*
 
@@ -119,10 +124,10 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 | Step | State |
 | --- | --- |
 | Orange Line hazards in `main` | Done |
-| Rough fights for Government Center, Airport and Suffolk Downs | In rooms of their own, on `claude/station-fights`, for the owner to play. They stay rough until step 1 has moved them over |
+| Fights for Government Center, Airport and Suffolk Downs | Done. The owner has played them and says they work, and they're in the game |
 | Shuttle bus | Done. Its doors are the `doors` part, with a few settings that only a bus has |
-| 1. One system for parts | Being built, on `claude/parts`. `doors` and `passes` have moved, and the recording is the same. The three station fights are next, and then Back Bay's fans |
-| 2. A page for looking at rooms | The page and the pictures are done. The bots come with step 1 |
+| 1. One system for parts | Being built. `doors`, `passes` and the three station fights have moved, and the recording is the same. Back Bay's fans are next |
+| 2. A page for looking at rooms | The page and the pictures are done. The bots keep out of the way of a part now. Ignoring it and using it aren't done |
 | 3. Smaller files | Not started |
 | 4. Cheaper drawings | Not started |
 | The other stations | Waiting for steps 1 and 2 |

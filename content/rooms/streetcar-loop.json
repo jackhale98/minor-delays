@@ -1,0 +1,20 @@
+{
+  "kind": "beyond",
+  "theme": "loop",
+  "fits": "in",
+  "width": 520,
+  "top": 78,
+  "bottom": 212,
+  "dark": 0.42,
+  "start": { "x": 100, "y": 184 },
+  "joins": [{ "enemy": "small-fry", "share": 0.3 }],
+  "nests": { "enemy": "nest", "from": [0, 0], "every": 3, "perMinute": 15, "at": [{ "x": 130, "y": 116 }, { "x": 286, "y": 186 }] },
+  "does": [
+    { "do": "circles", "thing": "streetcar", "around": [-190, 52, 710, 146], "way": 1, "speed": 230, "long": 158, "wide": 28, "warns": 2, "damage": 8, "flings": 170, "harm": 30, "heels": 46, "slows": 0.35, "sounds": { "warns": "gong" } }
+  ],
+  "uses": [{ "does": "up", "x": 60, "y": 190, "reach": 28 }, { "does": "read", "x": 366, "y": 96, "reach": 26 }, { "does": "take", "x": 440, "y": 190, "reach": 24 }, { "does": "tool", "x": 180, "y": 192, "reach": 24 }],
+  "things": [
+    { "thing": "stairs-down", "x": 60, "y": 206 },
+    { "role": "page", "x": 366, "y": 90 }
+  ]
+}

@@ -33,6 +33,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - Two real cars to choose between, quiet rides seen from the seats, with the real stations going by outside, a camp at each lit platform, and a real train home.
 - Shuttle buses, whenever the MBTA runs them in place of trains. Go up to the street and one's waiting: a packed fight in a small space, past the stations you've lit to the next dark one. The back door is the way to win it, and you can pull the cord to get off early.
 - Two weapons, 12 powers, and eight kinds of growth and their nests. The further out, the more kinds there are. Each line dresses them its own way, and some have [a twist](MONSTERS.md).
+- Three stations with a fight of their own, in a room off a dark platform. An old streetcar is still going round upstairs at Government Center, the walkways to the terminals are still running at Airport, and the growth runs laps at the old racetrack by Suffolk Downs. Their drawings are stand-ins.
 - A plaque or a guidebook to find at every station you've lit.
 - A [switchboard](#the-switchboard) to play while you wait, with the real trains and their numbers.
 - Motor, the music. It follows the real trains.
@@ -43,14 +44,9 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 **This is made, and isn't in the game yet:**
 
 - *Waiting for its line:* the Green Line's curves. The owner has played them and they're fine.
-- *On branches, for the owner to play:* fights of their own for Government Center, Airport and Suffolk Downs.
 - *Waiting for its turn:* the Orange Line. Its stations, facts, timetable and drawings are in the repository, and what each stop does is [in this plan](#what-youd-recognize-at-each-orange-line-station). You can't ride it, but the test page has two rides on it, to try what its cars do in a fight. Two Green Line streets are drawn.
 
-**Waiting for the owner:**
-
-| What | Where to try it | What they're asked |
-| --- | --- | --- |
-| Fights at Government Center, Airport and Suffolk Downs, in rooms of their own | [The branch](https://claude-station-fights-minor-delays.fonur.workers.dev/play/?test). The buttons marked (rough) | Do they make sense there, and are they fun? |
+**Waiting for the owner:** nothing just now.
 
 **Next:** [building places from shared parts](PARTS.md), so that stations are quicker to make. Then the rest of the Blue Line's fights, and the Orange Line. Home gets a platform for it at the same time, so you can change there.
 
@@ -360,6 +356,8 @@ On an ordinary weekday, two test bots light a station this often, with nothing b
 | Coil, practiced | 100% → 100% | 85% → 97% | 65% → 98% | 55% → 98% | 35% → 100% |
 | Coil, practiced, lit | 100% → 100% | 92% → 100% | 80% → 100% | 58% → 100% | 37% → 93% |
 
+Airport and Suffolk Downs have had fights of their own since. With nothing bought, the rivet gun lights Airport less often than it did just before, 72% from 88% for the middling bot and 87% from 97% for the practiced one. The coil does a little better there, and both do a little better at Suffolk Downs.
+
 `npm run far` measures it again, and `npm run far -- 60 '{}' '' 1,3,5,7,9 everything` does it with everything bought.
 
 *Suggested:*
@@ -530,7 +528,7 @@ This came from reading about [locked doors](https://www.gamedeveloper.com/design
 
 ### What you'd recognize at each Blue Line station
 
-The owner agreed to these. Three are being tried, and the fights are still nearly the same at every stop. What each stop sends home is in the game.
+The owner agreed to these. Three are in the game, and the other fights are still nearly the same at every stop. What each stop sends home is in the game.
 
 **A fight has to make sense where it is.** The owner's rule. It can be on the platform or in a room of its own, whichever suits the place, and it should be somewhat grounded in reality, though this is science fiction. The test is one sentence: could a player say why this is happening here, from what they can see, with nobody explaining it? An old streetcar going around in the middle of a train platform failed it.
 
@@ -539,13 +537,13 @@ When it has a room, you get off onto an ordinary dark platform and there's one o
 | Station | Where its fight is | Why it's there |
 | --- | --- | --- |
 | Bowdoin | Up in the 1968 entrance | It's the only place the light gets in |
-| Government Center | Upstairs, at the old streetcar loop | The rails and the wire are still up, and the growth's got the power back on |
+| Government Center | Upstairs, at the old streetcar loop. It's built | The rails and the wire are still up, and the growth's got the power back on |
 | Aquarium | Down below. It's built, with the boss at the end | The harbor's come in, and the tanks were already full |
 | Maverick | On the platform | The map of light bulbs is on its wall |
-| Airport | In the passage to the terminals | It's an airport. There are always moving walkways |
+| Airport | In the passage to the terminals. It's built | It's an airport. There are always moving walkways |
 | Wood Island | On the platform, then in the park and the shed. It's built | Nobody's cut the grass |
 | Orient Heights | In the crew room, by the yard | It's where the lockers are |
-| Suffolk Downs | Outside, at the old racetrack | Something's let them out of the gate |
+| Suffolk Downs | Outside, at the old racetrack. It's built | Something's let them out of the gate |
 | Beachmont | Out on the old pier | Nobody's looked after the planks |
 | Revere Beach | On the sand | It's a beach. The tide comes in |
 | Wonderland | At the fairground | The growth's got the rides going |

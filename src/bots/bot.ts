@@ -1,6 +1,6 @@
-import type { Growth, Input } from '../rules/state.ts';
+import type { Growth, Input, Sim } from '../rules/state.ts';
 import { body, FLAT, walk } from '../rules/boss.ts';
-import { atPlatform, dashes } from '../rules/fight.ts';
+import { atPlatform, dashes, SPEED } from '../rules/fight.ts';
 import { aloft, guarded } from '../rules/habits.ts';
 import { clamp, gift } from '../rules/hits.ts';
 import { soon } from '../rules/parts.ts';
@@ -9,8 +9,14 @@ import { random } from '../rules/random.ts';
 import type { Boarding, Shift } from '../rules/shift.ts';
 import { edge, fromWater, inside, nearLine, parted, rim } from '../rules/surroundings.ts';
 import { trackOf } from '../rules/track.ts';
+import { Explorer, press } from './explorer.ts';
 
 const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** How many seconds off the bots notice something coming, and how much time they leave to spare. */
+const NOTICES = 0.9, SPARE = 0.4;
+/** Seconds until something the room does is at a spot. What only wants her to stand still isn't counted. */
+const due = (s: Sim, at: { x: number; y: number }) => Math.min(Infinity, ...soon(s, at).flatMap(({ left, still }) => (still ? [] : [left])));
 
 /**
  * A middling player. It keeps moving until it's charged, stops when nothing is close, dodges what it can see coming, and forgets its
@@ -43,10 +49,23 @@ export class Bot {
 	}
 
 	#think(shift: Shift): Input {
-		const act = this.#want(shift), { run: { fight }, content } = shift, f = fight!, p = f.player, d = Math.hypot(act.x, act.y);
+		const act = this.#clear(shift, this.#want(shift)), { run: { fight }, content } = shift, f = fight!, p = f.player, d = Math.hypot(act.x, act.y);
 		// Whatever else it wants, it doesn't walk out of the water into a fire.
 		if (!d || !f.boss?.marks.some((m) => m.do === 'fire' && m.of - m.left > 0.45) || fromWater({ content, fight: f }, p) > 0 || fromWater({ content, fight: f }, { x: p.x + act.x / d * 5, y: p.y + act.y / d * 5 }) <= 0) return act;
 		return { ...act, x: 0, y: 0, dash: false };
+	}
+	/** Out of the way of whatever the room's about to do, to the nearest spots that will still be clear when it gets there, and of those the one most the way it was going. It doesn't walk into it either. */
+	#clear({ run, content }: Shift, act: Input): Input {
+		const f = run.fight!, p = f.player, s: Sim = { content, run, fight: f }, d = Math.hypot(act.x, act.y);
+		if (due(s, p) < NOTICES) {
+			const room = (at: { x: number; y: number }) => Math.min(...f.growth.map((e) => (e.asleep ? Infinity : apart(e, at))));
+			for (const far of [14, 28, 42, 60]) {
+				const [to] = Array.from({ length: 16 }, (_, i) => ({ x: p.x + Math.cos(i * Math.PI / 8) * far, y: p.y + Math.sin(i * Math.PI / 8) * far })).filter((at) => at.x > 12 && at.x < f.width - 12 && at.y > f.top + 2 && at.y < f.bottom - 2 && due(s, at) > far / SPEED.walk + SPARE && room(at) > 24).sort((a, b) => (b.x - a.x) * act.x + (b.y - a.y) * act.y);
+				if (to) return { ...act, x: (to.x - p.x) / far, y: (to.y - p.y) / far };
+			}
+			return act;
+		}
+		return d && due(s, { x: p.x + act.x / d * 16, y: p.y + act.y / d * 16 }) < NOTICES ? { ...act, x: 0, y: 0, dash: false } : act;
 	}
 	#want({ run, content }: Shift): Input {
 		const above = (e: Growth) => aloft({ content }, e);
@@ -158,9 +177,11 @@ export class Bot {
 
 export interface Result { /** Whether it lit the station it was sent to, and whether it then got home. */ won: boolean; home: boolean; stuck: boolean; stops: number; health: number; seconds: number; hurtBy: Record<string, number> }
 
+/** Whether she's on the platform of a station whose nests are in a room off it, or still in there with the lights on. There's nothing to fight, only somewhere to go. */
+const aside = ({ run: { fight }, content }: Shift): boolean => fight!.lights === 'on' || (fight!.kind === 'station' && !fight!.nests && !fight!.over && !!content.rooms[fight!.room]!.uses?.some((u) => u.does === 'down'));
 /** Plays a shift: out to one station to light it, and home again if `back` is set. If it's lit already, that's only a ride there and back. `service` is the train out, which decides what there is to find on it. */
 export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load = 'busy', onFoot = false, back = false, pick: (offers: string[]) => string = ([first]) => first!, service?: string): Result {
-	const { run } = shift;
+	const { run } = shift, explorer = new Explorer(bot);
 	const { stations } = trackOf(run), to = stations[target]!, out = target > stations.indexOf(run.home) ? 1 : 0, lit = run.lit.includes(to);
 	const train = (direction: 0 | 1): Boarding => ({ trip: `bot-${run.seed}-${direction}`, service: (direction === out && service) || `bot-${run.seed}-${direction}`, direction, to: stations.at(direction ? -1 : 0)!, load, cars: [] });
 	let steps = 0;
@@ -170,6 +191,7 @@ export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load
 		if (run.phase === 'choose') shift.choose(pick(run.offers));
 		else if (run.phase === 'boarding') shift.board(train(direction), seconds);
 		else if (run.phase === 'fork') { if (shift.here === to || (done && shift.here === run.home)) shift.getOff(); else { const { steps } = shift; shift.ride(seconds, steps[(run.seed + run.stops) % steps.length]?.at); } }
+		else if (aside(shift)) { const { use, ...input } = explorer.input(shift); if (use) press(shift); else shift.step(input); }
 		else shift.step(!atPlatform(run.fight!) ? bot.input(shift) : onFoot ? { x: direction ? 1 : -1, y: 0, tunnels: { down: true, up: true } } : bot.board(shift, !!direction));
 	}
 	const won = run.cleared.length > 0;

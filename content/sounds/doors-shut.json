@@ -1,0 +1,4 @@
+[
+  {"from": 120, "to": 200, "lasts": 0.2, "type": "sawtooth", "loud": 0.03},
+  {"from": 130, "to": 60, "lasts": 0.12, "loud": 0.06, "after": 0.2}
+]

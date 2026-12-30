@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { lines } from '../../src/content/index.ts';
-import type { Part } from '../../src/rules/parts.ts';
+import { beats, type Part } from '../../src/rules/parts.ts';
 import { doorways, type Doors, stuck } from '../../src/rules/parts/doors.ts';
 import type { Shift } from '../../src/rules/shift.ts';
 import { COIL, did, f, put, RIVET, run } from '../rules.ts';
@@ -193,7 +193,7 @@ describe('the doors', () => {
 		for (const part of [...lines.values()].flatMap((l) => l.places.flatMap((p) => p.does ?? []))) for (const from of [[14, 0.98], [14, 0.1], [434, 0.98], [434, 0.1]] as const) for (let turn = 0; turn < 3; turn++) {
 			if (part.do !== 'doors') continue;
 			const s = car(part), { top, bottom } = f(s);
-			f(s).does[0]!.turn = turn;
+			for (const here of f(s).does) if (beats(here)) here.turn = turn;
 			run(s, part.first + 0.1, (t) => ({ x: Math.sin(t * 9), y: 0 }));
 			Object.assign(f(s).player, { x: from[0], y: top + (bottom - top) * from[1] });
 			while (door(s)!.left > 0) run(s, 1 / 60, { x: 0.01, y: 0 });

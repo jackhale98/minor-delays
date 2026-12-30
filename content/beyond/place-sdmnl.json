@@ -1,0 +1,12 @@
+{
+  "door": "track-gate",
+  "goes": {
+    "in": "To the track",
+    "out": "To the platform"
+  },
+  "lights": true,
+  "in": "racetrack",
+  "rooms": {
+    "racetrack": {}
+  }
+}

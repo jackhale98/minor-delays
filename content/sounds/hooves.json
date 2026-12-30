@@ -1,0 +1,16 @@
+[
+  {"from": 92, "to": 48, "lasts": 0.09, "type": "triangle", "loud": 0.04},
+  {"from": 108, "to": 48, "lasts": 0.09, "type": "triangle", "loud": 0.047, "after": 0.11},
+  {"from": 124, "to": 48, "lasts": 0.09, "type": "triangle", "loud": 0.054, "after": 0.26},
+  {"from": 92, "to": 48, "lasts": 0.09, "type": "triangle", "loud": 0.061, "after": 0.33},
+  {"from": 108, "to": 48, "lasts": 0.09, "type": "triangle", "loud": 0.068, "after": 0.44},
+  {"from": 124, "to": 48, "lasts": 0.09, "type": "triangle", "loud": 0.075, "after": 0.59},
+  {"from": 92, "to": 48, "lasts": 0.09, "type": "triangle", "loud": 0.082, "after": 0.66},
+  {"from": 108, "to": 48, "lasts": 0.09, "type": "triangle", "loud": 0.089, "after": 0.77},
+  {"from": 124, "to": 48, "lasts": 0.09, "type": "triangle", "loud": 0.096, "after": 0.92},
+  {"from": 92, "to": 48, "lasts": 0.09, "type": "triangle", "loud": 0.103, "after": 0.99},
+  {"from": 108, "to": 48, "lasts": 0.09, "type": "triangle", "loud": 0.11, "after": 1.1},
+  {"from": 124, "to": 48, "lasts": 0.09, "type": "triangle", "loud": 0.117, "after": 1.25},
+  {"from": 92, "to": 48, "lasts": 0.09, "type": "triangle", "loud": 0.124, "after": 1.32},
+  {"from": 108, "to": 48, "lasts": 0.09, "type": "triangle", "loud": 0.131, "after": 1.43}
+]

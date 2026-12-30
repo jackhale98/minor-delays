@@ -1,0 +1,57 @@
+{
+	"streetcar-loop": {
+		"width": 520,
+		"floor": [
+			"floor"
+		],
+		"bays": [
+			[
+				"arch"
+			],
+			[
+				"arch"
+			],
+			[
+				"name"
+			],
+			[
+				"arch"
+			],
+			[
+				"arch"
+			]
+		],
+		"also": [
+			{
+				"draw": "vines",
+				"x": 136,
+				"y": 9
+			},
+			{
+				"draw": "vines-two",
+				"x": 396,
+				"y": 9
+			},
+			{
+				"draw": "bulb",
+				"x": 226,
+				"y": 8
+			},
+			{
+				"draw": "bulb",
+				"x": 285,
+				"y": 8
+			},
+			{
+				"draw": "bulb",
+				"x": 96,
+				"y": 8
+			},
+			{
+				"draw": "bulb",
+				"x": 416,
+				"y": 8
+			}
+		]
+	}
+}

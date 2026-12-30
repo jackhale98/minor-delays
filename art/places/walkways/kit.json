@@ -1,0 +1,84 @@
+{
+	"moving-walkways": {
+		"width": 760,
+		"sky": "windows",
+		"floor": [
+			"floor"
+		],
+		"bays": [
+			[
+				"way-back"
+			],
+			[
+				"sign"
+			],
+			[
+				"plane"
+			],
+			[
+				"glass"
+			],
+			[
+				"board"
+			],
+			[
+				"glass"
+			],
+			[
+				"shutter"
+			]
+		],
+		"also": [
+			{
+				"draw": "lamp",
+				"x": 110,
+				"y": 40
+			},
+			{
+				"draw": "lamp",
+				"x": 190,
+				"y": 40
+			},
+			{
+				"draw": "lamp",
+				"x": 36,
+				"y": 44
+			},
+			{
+				"draw": "lamp",
+				"x": 550,
+				"y": 40
+			},
+			{
+				"draw": "passengers",
+				"x": 256,
+				"y": 37
+			},
+			{
+				"draw": "hatch",
+				"x": 29,
+				"y": 147
+			},
+			{
+				"draw": "hatch",
+				"x": 675,
+				"y": 77
+			},
+			{
+				"draw": "hatch",
+				"x": 349,
+				"y": 114
+			},
+			{
+				"draw": "creeps-right",
+				"x": 6,
+				"y": 150
+			},
+			{
+				"draw": "creeps-left",
+				"x": 652,
+				"y": 80
+			}
+		]
+	}
+}

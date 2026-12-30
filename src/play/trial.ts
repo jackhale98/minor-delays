@@ -32,6 +32,19 @@ export const twistsIn = ({ twists, enemies }: FightContent, art: Art, kind: stri
 
 /** For testing: the content with the bosses that aren't in the game yet. */
 export const withBosses = (content: FightContent): FightContent => ({ ...content, enemies: Object.fromEntries(Object.entries(content.enemies).map(([id, e]) => [id, e.behavior.do === 'boss' ? { ...e, hidden: false } : e])) });
+/** For testing: off a train at a dark station, with a power for each stop on the way there. */
+export function getOffAt(shift: Shift, station: string): void {
+	const { content, run } = shift, { line } = run.at, { stations } = trackOf(run), from = stations.indexOf(run.home), to = stations.indexOf(station), way = to > from ? 1 : 0;
+	const stops = stations.slice(Math.min(from, to) + (way ? 1 : 0), Math.max(from, to) + (way ? 1 : 0)), can = Object.entries(content.powers).filter(([, { hidden, needs }]) => !hidden && !needs);
+	for (const _ of stops) {
+		const id = pick(run, can.filter(([id, p]) => (run.powers[id] ?? 0) < p.max).map(([id]): [string, number] => [id, 1]))!, health = content.powers[id]!.gives.health ?? 0;
+		run.powers[id] = (run.powers[id] ?? 0) + 1;
+		run.full += health;
+		run.health += health;
+	}
+	Object.assign(run, { at: stand(run.lines, line, station, way), direction: way, stops: stops.length, been: [run.home, ...stops], phase: 'fork' });
+	shift.getOff();
+}
 /** About as many powers as someone has by the time she's back for the end of a place. */
 const POWERS = 5;
 /** For testing: straight from the platform to the end of the place off it, with a few powers and each of its nests one hit from gone. */

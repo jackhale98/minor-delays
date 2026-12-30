@@ -1,0 +1,12 @@
+{
+  "door": "walkway-door",
+  "goes": {
+    "in": "To the terminals",
+    "out": "To the platform"
+  },
+  "lights": true,
+  "in": "moving-walkways",
+  "rooms": {
+    "moving-walkways": {}
+  }
+}

@@ -1,16 +1,22 @@
-import { type Fields, maybe, more, share, word } from '../content/shape.ts';
+import { type Fields, maybe, more, share, sounds, word } from '../content/shape.ts';
 import type { FightContent, Room } from './content.ts';
-import { say } from './hits.ts';
+import { noise, say } from './hits.ts';
+import * as carries from './parts/carries.ts';
+import * as circles from './parts/circles.ts';
 import * as doors from './parts/doors.ts';
+import * as laps from './parts/laps.ts';
 import * as passes from './parts/passes.ts';
-import type { Fight, Sim } from './state.ts';
+import type { Fight, Growth, Sim } from './state.ts';
 
 // What a room does of its own accord, whoever's in it. Its file lists the parts in `does`, and so can a stretch of line in places.json for
 // the cars that go along it. Any part works in any kind of room. There's always a warning, and nothing traps her or stops a trip from ending.
+// Whatever a part does to her it does to the growth, unless it spares one of them.
 
 type At = { x: number; y: number };
 /** When something that comes and goes does: how many seconds in it starts, and how long from one to the next. `warns` is how long she has once she's been told, and `says` what the train says then. */
-export interface Beat { first: number; every: number; warns: number; says?: string; /** On a ride, only this much of the usual lot comes up in the car, because more gets in some other way. */ inside?: number }
+export interface Beat { first: number; every: number; warns: number; says?: string; /** On a ride, only this much of the usual lot comes up in the car, because more gets in some other way. */ inside?: number; sounds?: Noises }
+/** The sounds it makes, from content/sounds/: when she's told of it, when it happens, and when it's over. */
+export interface Noises { warns?: string; comes?: string; over?: string }
 /** A part of the room she's in, as its file has it, and how far it's got. All of it's plain data, so it keeps its place in a save. */
 export interface On<P extends Beat, N> {
 	part: P;
@@ -21,10 +27,12 @@ export interface On<P extends Beat, N> {
 	/** What it's keeping track of from when she's told until it's over. */
 	now: N | null;
 }
+/** One that's always going. It has no beat, and what it keeps track of is there from when she comes in. */
+export interface Always<P, N> { part: P; now: N }
 
 // The list of them. A new part is a file here in parts/, one in drawing/parts/, one in tests/parts/, and a line in each of these two.
-export type Doing = doors.Doing | passes.Doing;
-const list = (): List => ({ doors, passes });
+export type Doing = carries.Doing | circles.Doing | doors.Doing | laps.Doing | passes.Doing;
+const list = (): List => ({ carries, circles, doors, laps, passes });
 
 export type Part = Doing['part'];
 type List = { [K in Part['do']]: Rules<Extract<Doing, { part: { do: K } }>> };
@@ -32,12 +40,29 @@ type List = { [K in Part['do']]: Rules<Extract<Doing, { part: { do: K } }>> };
 let made: List | undefined;
 const all = (): List => (made ??= list());
 
+type Beats = Extract<Doing, { part: Beat }>;
 /** What's in the rules of a part. */
-interface Rules<D extends Doing> {
-	/** What it can say in a file, besides when. */
-	shape: Fields<Omit<D['part'], 'do' | keyof Beat>>;
+type Rules<D extends Doing> = Any<D> & (D extends Beats ? Comes<D> : Stays<D>);
+interface Any<D extends Doing> {
+	/** What it can say in a file. One that comes and goes says when as well, and that's added to it. */
+	shape: Fields<Omit<D['part'], D extends Beats ? 'do' | keyof Beat : 'do'>>;
 	/** Anything else that's wrong with one, in words. The room is null if it's on a stretch of line. */
 	wrong?: (c: FightContent, part: D['part'], room: Room | null) => string[];
+	/** Where it's about to be dangerous, and when: the seconds until it is for anybody standing there, less than nothing while it is, and Infinity if it won't be. Whatever warns her, the bots and the tests all go by this. */
+	soon: (s: Sim, here: D, at: At) => number;
+	/** It does nothing to her, only to growth. */
+	spares?: boolean;
+	/** It throws everybody in the room off their feet, but for whoever's standing still. It's instead of the brakes on the way. */
+	jolts?: boolean;
+	/** Where growth steps because of it, or null if it does whatever it usually does. */
+	walks?: (s: Sim, here: D, e: Growth, dt: number) => [number, number] | null;
+	/** It's taking this growth somewhere, so that isn't stuck when it gets no nearer to her. */
+	leads?: (e: Growth) => boolean;
+	/** How much of its pace growth has there. */
+	slows?: (s: Pick<Sim, 'fight'>, here: D, at: At) => number;
+}
+/** What one that comes and goes has. */
+interface Comes<D extends Doing> {
 	/** It's time to tell her. Returns what to keep track of, or null if there's nowhere for it to happen. */
 	start: (s: Sim, here: D) => D['now'];
 	/** It happens. */
@@ -46,22 +71,28 @@ interface Rules<D extends Doing> {
 	says?: (here: D) => string | undefined;
 	/** Every step after that. Returns whether it's over. */
 	step: (s: Sim, here: D, dt: number) => boolean;
-	/** Where it's about to be dangerous, and when: the seconds until it is for anybody standing there, less than nothing while it is, and Infinity if it won't be. Whatever warns her, the bots and the tests all go by this. */
-	soon: (s: Sim, here: D, at: At) => number;
-	/** It does nothing to her, only to growth. */
-	spares?: boolean;
-	/** It throws everybody in the room off their feet, but for whoever's standing still. It's instead of the brakes on the way. */
-	jolts?: boolean;
 }
-const rules = ({ do: kind }: Part) => all()[kind] as unknown as Rules<Doing>;
+/** What one that's always going has. */
+interface Stays<D extends Doing> {
+	/** What it keeps track of, as she comes in. With the lights on, it's as it is once the nests are gone. */
+	begins: (part: D['part'], lit: boolean) => D['now'];
+	/** Every step. The lights coming on doesn't stop it, so it has to see to that itself. */
+	step: (s: Sim, here: D, dt: number) => void;
+}
+const rules = ({ do: kind }: Part) => all()[kind] as unknown as Any<Doing> & Comes<Beats> & Partial<Stays<Doing>>;
+/** Whether it comes and goes. */
+export const beats = (here: Doing): here is Beats => !rules(here.part).begins;
 
 /** What each of them can say in a file. */
-export const shapes = () => Object.fromEntries(Object.entries(all()).map(([id, { shape }]) => [id, { first: more, every: more, warns: more, says: maybe(word), inside: maybe(share), ...shape }])) as unknown as { [K in Part['do']]: Fields<Omit<Extract<Part, { do: K }>, 'do'>> };
+export const shapes = () => Object.fromEntries(Object.entries(all()).map(([id, of]) => [id, 'begins' in of ? of.shape : { first: more, every: more, warns: more, says: maybe(word), inside: maybe(share), sounds, ...of.shape }])) as unknown as { [K in Part['do']]: Fields<Omit<Extract<Part, { do: K }>, 'do'>> };
 /** What's wrong with one, beyond how it's written. */
-export const wrong = (c: FightContent, part: Part, room: Room | null): string[] => rules(part).wrong?.(c, part, room) ?? [];
+export const wrong = (c: FightContent, part: Part, room: Room | null): string[] => [...rules(part).wrong?.(c, part, room) ?? [], ...heard(part).filter((id) => !Object.hasOwn(c.sounds, id)).map((id) => `it sounds like "${id}", and there's no content/sounds/${id}.json.`)];
+const heard = (of: object): string[] => Object.entries(of).flatMap(([name, v]) => (name === 'sounds' ? Object.values(v as Noises) : v && typeof v === 'object' && !Array.isArray(v) ? heard(v) : []));
 
-/** These parts as she comes in. */
-export const begin = (of: readonly Part[]): Doing[] => of.map((part) => ({ part, wait: part.first, turn: 0, left: 0, now: null }) as Doing);
+/** These parts as she comes in. Where nothing's going to come for her there's only what's always going, and with the lights on that's stopped. */
+export const begin = (of: readonly Part[], quiet = false, lit = false): Doing[] => of.flatMap((part) => { const now = rules(part).begins?.(part, lit); return now ? [{ part, now } as Doing] : quiet ? [] : [{ part, wait: (part as Beats['part']).first, turn: 0, left: 0, now: null } as Doing]; });
+/** What's still going once the lights are on, as it is now. */
+export const lasting = ({ does }: Fight): Doing[] => does.filter((h) => !beats(h));
 
 /** Whether it's a train or a bus on its way somewhere. */
 export const rides = ({ kind }: Pick<Fight, 'kind'>): boolean => kind === 'car' || kind === 'bus';
@@ -69,7 +100,7 @@ export const rides = ({ kind }: Pick<Fight, 'kind'>): boolean => kind === 'car' 
 export const LAST = 3;
 export const ending = ({ kind, left }: Pick<Fight, 'kind' | 'left'>, soon = 0): boolean => rides({ kind }) && left <= LAST + soon;
 
-const told = (here: Doing) => !!here.now && here.left > 0;
+const told = (here: Doing) => beats(here) && !!here.now && here.left > 0;
 /** Whether there's a warning up. She's only ever told about one thing at a time. */
 export const warned = ({ braking, does }: Fight): boolean => braking > 0 || does.some(told);
 /** Whether one of them jolts the room, and whether she's being told to stand still for it now. */
@@ -78,21 +109,29 @@ export const bracing = ({ does }: Fight): boolean => does.some((h) => told(h) &&
 /** Everything that's about to happen to her at a spot, or is happening: the seconds until it does, and whether standing still is enough. */
 export const soon = (s: Sim, at: At): { left: number; still: boolean }[] => s.fight.does.flatMap((h) => { const { spares, jolts } = rules(h.part), left = h.now && !spares ? rules(h.part).soon(s, h, at) : Infinity; return left < Infinity ? [{ left, still: !!jolts }] : []; });
 
-/** One moment of all of them. */
+/** Where growth steps because of what the room does, whether that's taking it somewhere, and how much of its pace it has where it is. */
+export function walks(s: Sim, e: Growth, dt: number): [number, number] | null { for (const h of s.fight.does) { const to = rules(h.part).walks?.(s, h, e, dt); if (to) return to; } return null; }
+export const led = ({ fight }: Sim, e: Growth): boolean => fight.does.some((h) => rules(h.part).leads?.(e));
+export const slows = (s: Pick<Sim, 'fight'>, e: At): number => s.fight.does.reduce((share, h) => share * (rules(h.part).slows?.(s, h, e) ?? 1), 1);
+
+/** One moment of whatever's always going, even once it's over. */
+export function always(s: Sim, dt: number): void { for (const here of s.fight.does) if (!beats(here)) rules(here.part).step(s, here as never, dt); }
+/** One moment of whatever comes and goes. */
 export function parts(s: Sim, dt: number): void {
-	const { fight } = s;
-	for (const here of fight.does) {
+	const { fight } = s, does = fight.does.filter(beats);
+	for (const here of does) {
 		const { part } = here;
 		if (here.now || doors.stuck(fight) || (here.wait -= dt) > 0 || warned(fight) || ending(fight, part.warns)) continue;
 		here.now = rules(part).start(s, here);
 		if (!here.now) continue;
 		const says = rules(part).says?.(here) ?? part.says;
 		Object.assign(here, { wait: part.every, left: part.warns, turn: here.turn + 1 });
+		noise(s, part.sounds?.warns, fight.player);
 		if (says) say(s, { type: 'voice', says, x: fight.player.x, y: fight.player.y });
 	}
-	for (const here of fight.does) if (here.now) {
-		const before = here.left, { comes, step } = rules(here.part);
+	for (const here of does) if (here.now) {
+		const before = here.left, { comes, step } = rules(here.part), { sounds } = here.part;
 		here.left -= dt;
-		if (before > 0) { if (here.left <= 0) comes(s, here); } else if (step(s, here, dt)) here.now = null;
+		if (before > 0) { if (here.left <= 0) { comes(s, here); noise(s, sounds?.comes, fight.player); } } else if (step(s, here, dt)) { here.now = null; noise(s, sounds?.over, fight.player); }
 	}
 }

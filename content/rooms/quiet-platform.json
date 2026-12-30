@@ -1,0 +1,17 @@
+{
+  "kind": "station",
+  "hidden": true,
+  "width": 560,
+  "top": 66,
+  "bottom": 174,
+  "dark": 0.52,
+  "doors": [187, 373],
+  "start": { "x": 373, "y": 84 },
+  "things": [
+    { "thing": "column", "x": 150, "y": 116 },
+    { "thing": "column", "x": 280, "y": 116 },
+    { "thing": "column", "x": 410, "y": 116 },
+    { "thing": "bench", "x": 96, "y": 124 }
+  ],
+  "uses": [{ "does": "down", "x": 512, "y": 114, "reach": 62 }]
+}

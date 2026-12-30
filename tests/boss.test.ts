@@ -5,7 +5,7 @@ import { checkBeyond } from '../src/content/beyond.ts';
 import { checkFight } from '../src/content/fight.ts';
 import { fightContent as published, REAL } from '../src/content/index.ts';
 import { withBosses } from '../src/play/trial.ts';
-import { beaten, burnt, goIn, leaveRoom, spot } from '../src/rules/beyond.ts';
+import { beaten, beyondAt, burnt, goIn, leaveRoom, spot } from '../src/rules/beyond.ts';
 import { awake, body, bossIn, bossMark, bossOf, seen, vigor, walk, worth } from '../src/rules/boss.ts';
 import { checkGrowth } from '../src/art/check.ts';
 import { art } from '../src/art/index.ts';
@@ -433,7 +433,7 @@ describe('until it\'s in the game', () => {
 });
 
 describe('a boss is its place\'s, and not its room\'s', () => {
-	const OTHER = stations.find((id) => id !== ID && !fightContent.beyond[id])!, NEXT = 'another-boss';
+	const OTHER = stations.find((id) => id !== ID && !beyondAt(fightContent, id))!, NEXT = 'another-boss';
 	/** Another station with the very same rooms under it, and this in the end of them. */
 	const also = (boss?: string): FightContent => ({
 		...fightContent, enemies: { ...fightContent.enemies, [NEXT]: { ...fightContent.enemies[KIND]!, name: 'Another', pays: { powers: 2, also: [] } } },

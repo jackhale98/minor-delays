@@ -24,6 +24,8 @@ export const number = expected('a number', isNumber);
 export const flag = expected('true or false', (v) => typeof v === 'boolean');
 export const word = expected('some text', (v) => typeof v === 'string' && v.trim() !== '');
 export const color = expected('a color like #54d6d0', (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v));
+/** Right, or left. */
+export const way = expected('1 or -1', (v) => v === 1 || v === -1);
 export const oneOf = (...options: string[]): Check => expected(`one of ${options.join(', ')}`, (v) => options.includes(v as string));
 
 export const list = (of: Check, least = 0): Check => (value, where, say) => {
@@ -42,6 +44,8 @@ export const fields = <T>(shape: Fields<T>): Check => (value, where, say) => {
 	}
 	for (const name of Object.keys(value)) if (!Object.hasOwn(all, name)) say(`${where}: nothing reads "${name}". It can have ${Object.keys(all).join(', ')}.`);
 };
+/** The sounds something makes, by name, from content/sounds/. */
+export const sounds = maybe(fields<{ warns?: string; comes?: string; over?: string }>({ warns: maybe(word), comes: maybe(word), over: maybe(word) }));
 /** A group whose names are free, or from a list. */
 export const each = (of: Check, names?: readonly string[]): Check => (value, where, say) => {
 	if (!isObject(value)) return say(`${where} should be a group of fields in braces.`);
