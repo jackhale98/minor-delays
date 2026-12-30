@@ -241,7 +241,8 @@ function drink(s: Sim, boss: Boss, stage: Stage): void {
 	Object.assign(boss, { doing: 'drinks', left: BETWEEN, turn: -1, taken: 0, marks: [] });
 	fight.pause = 0.15;
 	if (dark !== undefined) fight.dark = Math.max(fight.dark, dark);
-	for (let i = 0; i < drops; i++) fight.hearts.push({ x: boss.x + (i - (drops - 1) / 2) * 16, y: boss.y + 26, left: 14 });
+	// One that's at the end of a room is past where she can go, so they land where she can get them.
+	for (let i = 0; i < drops; i++) fight.hearts.push({ x: clamp(boss.x + (i - (drops - 1) / 2) * 16, WALL, fight.width - WALL), y: clamp(boss.y + 26, fight.top, fight.bottom), left: 14 });
 	say(s, { type: 'drink', x: boss.x, y: boss.y });
 	if (says) say(s, { type: 'voice', says, x: boss.x, y: boss.y });
 	if (boss.within) { goIn(s, boss, body(fight)!); plan(s, boss, stage); }
