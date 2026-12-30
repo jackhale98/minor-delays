@@ -221,7 +221,7 @@ export class Game extends Made {
 	/** The lights are on, so there's nothing to fight. And what she could use from here, as its button says it. */
 	safe = $state(true); near = $state(''); /** Where pulling the cord would get her off, for its button. */ pulls = $state('');
 	/** There's a train in along the bottom of the screen, so nothing else should be down there. */
-	low = $state(false); /** The side doors open in here, so the big words keep clear of them. */ sided = $state(false);
+	low = $state(false); /** She's off the platform, so the sign hangs at the right. Every way back is at the left or in the middle, and she'd be behind it. */ off = $state(false); /** The side doors open in here, so the big words keep clear of them. */ sided = $state(false);
 	/** She's out on a trip, or something has happened since she was last fresh. Either way there's something to give up. */
 	away = $state(false); begun = $state(false);
 	/** Whether the menu has been up long enough to press. */
@@ -958,7 +958,7 @@ export class Game extends Made {
 		const run = this.#shift?.run, scene = this.#scene;
 		if (!run?.fight || !scene) return;
 		const { stick } = this.controls, at = devicePixelRatio / scene.view.scale;
-		scene.draw(run, this.#where(), { ...this.#atPlatform(), name: (id) => this.#name(id), exits: this.#waiting ? this.#tunnels : { down: false, up: false }, stairs: this.#climb ? null : this.#shift!.stairs, climbs: this.#climb?.gone ?? null, still: this.screen !== 'play', unread: !this.save.read.includes(this.#shift!.here) || this.#shift!.hides, enough: this.wares.some((w) => w.price.tickets && w.enough && !w.hers), holds: this.screen === 'got' ? this.got!.thing : null, stick: stick && this.screen === 'play' ? { x: stick.x * at, y: stick.y * at, pushX: stick.pushX, pushY: stick.pushY } : null });
+		scene.draw(run, this.#where(), { ...this.#atPlatform(), sign: this.#waiting && !this.low, name: (id) => this.#name(id), exits: this.#waiting ? this.#tunnels : { down: false, up: false }, stairs: this.#climb ? null : this.#shift!.stairs, climbs: this.#climb?.gone ?? null, still: this.screen !== 'play', unread: !this.save.read.includes(this.#shift!.here) || this.#shift!.hides, enough: this.wares.some((w) => w.price.tickets && w.enough && !w.hers), holds: this.screen === 'got' ? this.got!.thing : null, stick: stick && this.screen === 'play' ? { x: stick.x * at, y: stick.y * at, pushX: stick.pushX, pushY: stick.pushY } : null });
 		if (this.screen === 'got' && this.got!.left !== scene.across > 0.5) this.got!.left = scene.across > 0.5;
 	}
 	#newSides(): Side[] { return ([0, 1] as const).map((way) => ({ way, trains: this.#newTrains(), rows: [], cars: [] })); }
@@ -1416,8 +1416,9 @@ export class Game extends Made {
 		const does = this.#shift!.near?.does, { passing } = this.#shift!, near = this.#climb ? '' : passing ? passing.stops || this.#scene?.late ? '' : run.train!.bus ? 'Pull the cord' : 'Request stop' : !does || (does === 'lights' && lights && this.closed && this.#home) ? '' : does === 'lights' && !lights ? 'Lights on' : does === 'build' ? pieces(this.content).find((b) => b.id === this.#shift!.near!.build)!.button ?? USES.build : (does === 'down' || does === 'up' ? beyondAt(this.content, this.#shift!.here)?.goes?.[does === 'down' ? 'in' : 'out'] : undefined) ?? USES[does];
 		const plan = this.#shift!.plan, can = !!plan && run.ready.includes(plan.id);
 		if (this.safe !== lights) this.safe = lights;
-		const low = this.#waiting && !!this.#sideOf(1).trains.row;
+		const low = this.#waiting && !!this.#sideOf(1).trains.row, off = !this.#waiting;
 		if (this.low !== low) this.low = low;
+		if (this.off !== off) this.off = off;
 		if (this.away !== away) this.away = away;
 		if (this.begun !== begun) this.begun = begun;
 		if (near !== this.near) this.near = near;

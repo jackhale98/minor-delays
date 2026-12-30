@@ -19,7 +19,7 @@
 	const press = (e: PointerEvent, button: 'bait' | 'special' | 'dash' | 'use') => { e.preventDefault(); if (game.screen === 'play') game.controls.press(button); };
 </script>
 
-<div class={['hud', game.low && 'low']} style:--sign="{wide}px">
+<div class={['hud', game.low && 'low', game.off && 'off', game.boss && !game.atWindows && 'faces']} style:--sign="{wide}px">
 	{#if game.closed}
 		<div class="board"><p class="wide">Last train gone.{game.first ? ` First train ${game.first}` : ''}</p></div>
 	{:else if game.board.length || game.shuttle}
@@ -64,7 +64,10 @@
 	.top.under{top:auto;bottom:.6em;left:0;right:0}
 	.under p{width:fit-content;min-width:14em;white-space:nowrap}
 	.under p:not(.voice){background:none}
-	.board{position:absolute;top:.5em;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,auto);column-gap:1.1em;width:max-content;background:#0b0d0c;border:3px solid #2b3a3a;padding:.3em .7em;color:var(--amber);font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}
+	/* It hangs from the top of the screen, so a doorway shows under it. */
+	.board{position:absolute;top:0;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,auto);column-gap:1.1em;width:max-content;background:#0b0d0c;border:solid #2b3a3a;border-width:0 3px 3px;padding:.3em .7em;color:var(--amber);font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}
+	/* Clear of the pause button. */
+	.off .board{left:auto;right:calc(1.2em + 44px);transform:none}
 	.board p{display:contents}
 	.board .wide{display:block;grid-column:1/-1}
 	.board .later>*{color:#a27727}
@@ -90,6 +93,8 @@
 	.hint{position:absolute;left:1em;right:14.2em;bottom:.8em;width:fit-content;max-width:26em;margin:0 auto;background:#04161bd9;padding:.35em .8em;text-align:center;text-wrap:balance}
 	/* It would be over the train and its doors, so it goes by her health, clear of the sign. */
 	.low .hint{top:3.2em;right:auto;bottom:auto;left:.5em;margin:0;max-width:clamp(6em,50% - var(--sign) / 2 - 1em,11em);text-align:left}
+	/* Everything on the floor matters while there's a boss, so it goes over the wall, under the name of what she has to watch. */
+	.faces .hint{inset:calc(3.1em + 6px) 5em auto 10em}
 	.plan{display:flex;align-items:baseline;gap:.7em}
 	.plan b,.plan span{color:var(--dim)}
 	.plan .enough{color:var(--amber)}

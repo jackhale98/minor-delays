@@ -9,7 +9,7 @@ import { flashes, frameOf, pose, remember, selling, watch } from '../src/drawing
 import { Sprites } from '../src/drawing/sprites.ts';
 import { Street } from '../src/drawing/street.ts';
 import { Trains } from '../src/drawing/trains.ts';
-import { camera, fit } from '../src/drawing/view.ts';
+import { camera, fit, tilt } from '../src/drawing/view.ts';
 import { STEP } from '../src/rules/fight.ts';
 import type { Input } from '../src/rules/state.ts';
 import { board, COIL, empty, f, line, put, RIVET, start, stations } from './rules.ts';
@@ -134,6 +134,18 @@ describe('the view', () => {
 		// A room that fits stays put until you're past the middle of it.
 		expect([100, 224, 440].map((x) => camera(x, 448, 460, 0, 0, 100))).toEqual([-6, -6, 88]);
 		expect([100, 440].map((x) => camera(x, 448, 600, 0, 0, 100))).toEqual([-76, -52]);
+	});
+	test('the picture goes down a platform with her, and with the sign up it waits until she\'s nearly at the bottom of the screen', () => {
+		const top = 66, bottom = 174, tall = 255, down = Array.from({ length: bottom - top }, (_, i) => top + i);
+		expect([72, 100, 118, 146, 172].map((y) => tilt(y, bottom, 174, tall))).toEqual([0, 8, 26, 54, 80]);
+		expect([72, 100, 118, 146, 172].map((y) => tilt(y, bottom, 174, tall, 1))).toEqual([0, 0, 0, 0, 26]);
+		// Every phone there is, and whatever's between the two as it goes from one to the other.
+		for (let rows = 170; rows < tall; rows++) for (const stays of [0, 0.3, 0.7, 1]) {
+			const at = down.map((y) => tilt(y, bottom, rows, tall, stays));
+			expect(at.every((cy, i) => cy >= 0 && cy <= tall - rows && down[i]! - cy <= Math.max(rows - 28, bottom - 1 - tall + rows)), `${rows} ${stays}`).toBe(true);
+			expect(at.slice(1).every((cy, i) => cy - at[i]! >= 0 && cy - at[i]! <= 1), `${rows} ${stays}`).toBe(true);
+		}
+		expect([0, 1].map((stays) => tilt(118, bottom, 273, tall, stays))).toEqual([-9, -9]);
 	});
 	test('the whole bus is on the screen beside the buttons, or the end she\'s nearer to', () => {
 		const street = new Street(art, 'day', false, ''), nose = 16, floor = 276, tail = 15, drawn = { from: -nose, image: { width: nose + floor + tail } } as Parameters<Street['camera']>[2];
