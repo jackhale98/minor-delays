@@ -43,8 +43,8 @@ describe('a station whose nests are in a room of their own', () => {
 		expect(s.run.at.station).toBe(station);
 		expect(f(s)).toMatchObject({ kind: 'station', nests: 0, does: [] });
 		// Enough to be a fight, none of it asleep, on the floor, and none of it on top of her.
-		expect(f(s).growth.length).toBeGreaterThan(3);
-		for (const e of f(s).growth) { expect(e).toMatchObject({ asleep: false, nest: false }); expect([apart(e, f(s).player) > 100, e.y >= f(s).top, e.y <= f(s).bottom, e.x > 0, e.x < f(s).width]).toEqual(Array(5).fill(true)); }
+		expect(f(s).growth.length).toBeGreaterThan(2);
+		for (const e of f(s).growth) { expect(e).toMatchObject({ asleep: false, nest: false }); expect([apart(e, f(s).player) > 160, e.y >= f(s).top, e.y <= f(s).bottom, e.x > 0, e.x < f(s).width]).toEqual(Array(5).fill(true)); }
 		expect(f(s).dark).toBeGreaterThan(0.3);
 		expect(Object.values(s.run.powers).reduce((a, b) => a + b, 0)).toBe(stations.indexOf(station));
 		expect(f(s).things.map((t) => t.kind)).toContain(fightContent.beyond[station]!.door);
@@ -66,9 +66,13 @@ describe('a station whose nests are in a room of their own', () => {
 		s.goDown();
 		expect(f(s)).toMatchObject({ kind: 'beyond', room: fightContent.beyond[station]!.in, lights: 'off' });
 		expect(f(s).nests).toBeGreaterThan(1);
-		// Out again in the middle of it, there's nobody new on the platform.
+		// Out again in the middle of it, there's nobody new on the platform, and what she left is still there.
 		goBack(s);
-		expect(f(s)).toMatchObject({ kind: 'station', growth: [], coming: [] });
+		expect(f(s)).toMatchObject({ kind: 'station', growth: [], coming: [], hearts: [{ x: 60 }] });
+		goOn(s);
+		done(s);
+		goBack(s);
+		expect(f(s)).toMatchObject({ kind: 'stop', hearts: [{ x: 60 }] });
 	});
 	test('who\'s on the platform can be laid out by hand', () => {
 		const station = own[0]!, content = structuredClone(fightContent) as FightContent, platform = [{ kind: CRAWLER, x: 500, y: 120 }, { kind: CRAWLER, x: 90, y: 150 }];

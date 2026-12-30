@@ -141,7 +141,7 @@ export class Shift {
 		if (fight?.kind === 'beyond') return this.#nearBeyond;
 		if (!fight || !(atPlatform(fight) || (fight.kind === 'station' && !overrun(fight))) || fight.over || fight.raising || this.run.phase !== 'fight') return null;
 		const { x, y } = fight.player, { built, ready } = this.run, builds = this.plans.filter((b) => ready.includes(b.id)).map((b): Use & Standing => ({ does: 'build', x: b.x, y: b.y, reach: b.reach, build: b.id }));
-		const uses = [...(fight.back ? [{ does: 'fix' as const, x: fight.back.x, y: fight.back.y, reach: 44 }] : []), ...[...(this.content.rooms[fight.kind === 'stop' || fight.kind === 'station' ? fight.room : this.#room('home')]!.uses ?? []), ...builds].filter((u) => stands(u, built) && (u.does !== 'down' || fight.kind !== 'station' || !fight.growth.length) && (fight.kind !== 'platform' || u.does === 'lights' || u.does === 'bus') && (u.does !== 'bus' || (atPlatform(fight) && !!(this.busTo(0) ?? this.busTo(1)))) && (u.does !== 'take' || this.#keep) && (u.does !== 'tool' || this.#tool) && (u.does !== 'down' || this.#below) && !(this.#below && (u.does === 'read' || u.does === 'take' || u.does === 'tool')))], far = (u: Use) => Math.hypot(u.x - x, u.y - y);
+		const uses = [...(fight.back ? [{ does: 'fix' as const, x: fight.back.x, y: fight.back.y, reach: 44 }] : []), ...[...(this.content.rooms[fight.kind === 'stop' || fight.kind === 'station' ? fight.room : this.#room('home')]!.uses ?? []), ...builds].filter((u) => stands(u, built) && (u.does !== 'down' || fight.kind !== 'station' || !(fight.growth.length + fight.coming.length)) && (fight.kind !== 'platform' || u.does === 'lights' || u.does === 'bus') && (u.does !== 'bus' || (atPlatform(fight) && !!(this.busTo(0) ?? this.busTo(1)))) && (u.does !== 'take' || this.#keep) && (u.does !== 'tool' || this.#tool) && (u.does !== 'down' || this.#below) && !(this.#below && (u.does === 'read' || u.does === 'take' || u.does === 'tool')))], far = (u: Use) => Math.hypot(u.x - x, u.y - y);
 		return uses.filter((u) => far(u) <= u.reach).sort((a, b) => far(a) - far(b))[0] ?? null;
 	}
 	/** The pieces of home she's marked out on the floor. */
@@ -189,6 +189,7 @@ export class Shift {
 		const { run, content } = this;
 		if (this.near?.does !== 'down') return;
 		if (run.beyond?.place !== this.here) run.beyond = { place: this.here, seconds: 0, taken: [], rooms: {} };
+		run.beyond.left = run.fight!.hearts;
 		goIn(content, run, content.beyond[this.here]!.in, null, run.fight!.player);
 	}
 	goUp(): void {
@@ -196,7 +197,9 @@ export class Shift {
 		if (this.near?.does !== 'up') return;
 		leaveRoom(run, fight!);
 		if (fight!.lights === 'on') run.beyond!.hearts = fight!.hearts;
-		if (fight!.lights === 'off') this.#quiet(); else this.#rest();
+		// What she left on the platform is where it was.
+		const { left = [] } = run.beyond!;
+		if (fight!.lights === 'off') { this.#quiet(); run.fight!.hearts = left; } else this.#rest(undefined, left);
 		const down = this.content.rooms[run.fight!.room]!.uses!.find((u) => u.does === 'down')!;
 		Object.assign(run.fight!.player, { x: down.x, y: down.y + 10, face: 1, safe: 1 });
 	}

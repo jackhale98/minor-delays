@@ -547,7 +547,7 @@ The owner agreed to these. Three are in the game, and the other fights are still
 
 **A fight has to make sense where it is.** The owner's rule. It can be on the platform or in a room of its own, whichever suits the place, and it should be somewhat grounded in reality, though this is science fiction. The test is one sentence: could a player say why this is happening here, from what they can see, with nobody explaining it? An old streetcar going around in the middle of a train platform failed it.
 
-When it has a room, you get off onto a dark platform with some growth on it, and once that's gone there's one obvious way on. The owner asked for it: there should always be something on the platform. It's five or six of the usual, or whoever's laid out for that station (`platform` in `content/beyond/`). Win in there, and the lights come on all over the station. That room is the first of whatever there is to explore there later. *Suggested, by station:*
+When it has a room, you get off onto a dark platform with some growth on it, and once that's gone there's one obvious way on. The owner asked for it: there should always be something on the platform. It's a handful of the usual, or whoever's laid out for that station (`platform` in `content/beyond/`). Win in there, and the lights come on all over the station. That room is the first of whatever there is to explore there later. *Suggested, by station:*
 
 | Station | Where its fight is | Why it's there |
 | --- | --- | --- |

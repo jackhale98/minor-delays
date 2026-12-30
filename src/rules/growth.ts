@@ -87,8 +87,8 @@ export function guard(s: Sim): void {
 	const { many, perMinute } = content.shifts.platform, all = Math.round((many + farOut(s) * perMinute) * SHIFT(s).growth);
 	for (let i = 0; i < all; i++) {
 		const kind = pick(run, mix(s)), spots = Array.from({ length: 12 }, () => ({ x: between(run, WALL + 10, fight.width - WALL - 10), y: between(run, fight.top + 10, fight.bottom - 6) }));
-		// None of them right beside her, and most of them by the way in.
-		const at = spots.filter((o) => apart(o, p) > 110).sort((a, b) => apart(a, down) - apart(b, down))[i % 3];
+		// None of them near enough to get at her the moment she's off the train, and most of them by the way in.
+		const at = spots.filter((o) => apart(o, p) > 165).sort((a, b) => apart(a, down) - apart(b, down))[i % 3];
 		if (kind && at) bring(s, kind, at.x, at.y);
 	}
 }

@@ -143,7 +143,7 @@ async function pass(game: Game, does: 'up' | 'down'): Promise<void> {
 	await wait(0.2);
 }
 /** Goes in to where a dark station's nests are, if they're in a room off its platform. */
-const goIn = async (game: Game) => { if (!peek(game).fight!.nests) await pass(game, 'down'); };
+const goIn = async (game: Game) => { const fight = peek(game).fight!; if (!fight.nests) { Object.assign(fight, { growth: [], coming: [] }); await pass(game, 'down'); } };
 /** Where she is along the line, counted from its start. */
 const along = (game: Game) => stations.findIndex((s) => s.id === peek(game).at.station);
 /** Gets to the end of the ride or the tunnel at once, and takes the first power each time. */
