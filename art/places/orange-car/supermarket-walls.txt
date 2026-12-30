@@ -1,0 +1,16 @@
+# An awning, the size of a bay.
+
+[awning]
+at 0 13
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kmmmmmOOOOOmmmmmOOOOOmmmmmOOOOOmmmmmOOOOOmmmmmOOOOOmmmk
+kwwwwwLLLLLwwwwwLLLLLwwwwwLLLLLwwwwwLLLLLwwwwwLLLLLwwwk
+kwwwwwLLLLLwwwwwLLLLLwwwwwLLLLLwwwwwLLLLLwwwwwLLLLLwwwk
+kwwwwwLLLLLwwwwwLLLLLwwwwwLLLLLwwwwwLLLLLwwwwwLLLLLwwwk
+kwwwwwLLLLLwwwwwLLLLLwwwwwLLLLLwwwwwLLLLLwwwwwLLLLLwwwk
+kwwwwwLLLLLwwwwwLLLLLwwwwwLLLLLwwwwwLLLLLwwwwwLLLLLwwwk
+kwwwwwLLLLLwwwwwLLLLLwwwwwLLLLLwwwwwLLLLLwwwwwLLLLLwwwk
+kMwwwMOLLLOMwwwMOLLLOMwwwMOLLLOMwwwMOLLLOMwwwMOLLLOMwwk
+kkMMMkkOOOkkMMMkkOOOkkMMMkkOOOkkMMMkkOOOkkMMMkkOOOkkMMk
+..kkk..kkk..kkk..kkk..kkk..kkk..kkk..kkk..kkk..kkk..kk.
+.......................................................

@@ -5,7 +5,7 @@ import { stands, together } from '../rules/builds.ts';
 import { isFind } from '../rules/finds.ts';
 import { homeRooms, passagesOf } from '../rules/home.ts';
 import { WAYS } from '../rules/layout.ts';
-import { type Part, shapes, wrong } from '../rules/parts.ts';
+import { changed, type Part, shapes, wrong } from '../rules/parts.ts';
 import { hash } from '../rules/random.ts';
 import { housed } from './beyond.ts';
 import { amount, color, each, expected, fields, flag, list, maybe, more, number, oneOf, parts, share, some, whole, word } from './shape.ts';
@@ -43,7 +43,7 @@ export const balanceOf = (content: FightContent, places: Place[], rules = __RULE
 const WILD: readonly RoomKind[] = ['car', 'platform', 'tunnel', 'station', 'beyond'], ROOMS: readonly RoomKind[] = [...WILD, 'home', 'stop', 'passage', 'bus'], USES = { home: ['map', 'weapons', 'machine', 'lights', 'books', 'bus'], stop: ['camp', 'read', 'take', 'tool', 'down', 'bus'], beyond: ['up', 'read', 'take', 'tool'] } as const, TOUCHES = oneOf('shock', 'strike');
 const found = { share: amount, perMinute: maybe(amount), minutes: maybe(amount), orRide: maybe(amount), wait: maybe(amount) } satisfies Record<keyof Found, unknown>;
 
-const does = maybe(list(parts<Part>(shapes())(), 1));
+const doing = parts<Part>(shapes())(), does = maybe(list(doing, 1)), braces = expected('a group of fields in braces', (v) => typeof v === 'object' && v !== null && !Array.isArray(v));
 const part = parts<WeaponPart>({
 	shoot: { damage: more, range: more, every: more, settling: amount },
 	volley: { shots: more, damage: more, range: more, every: more, spread: amount },
@@ -80,7 +80,8 @@ const behavior = parts<Behavior>({
 const breaking = parts<Breaking>({
 	splinter: { damage: more, reach: more },
 	'drop-wire': { lasts: more, swing: amount, damage: more },
-	spill: { leaves: word, size: more }
+	spill: { leaves: word, size: more },
+	scatter: { leaves: word, many: whole, says: maybe(word) }
 });
 const twisting = parts<TwistPart>({ leave: { leaves: word, size: more, lasts: more, every: more }, short: {}, 'let-out': { health: share } });
 const worth = parts<Worth>({ cents: { from: more, to: more, perMinute: amount }, zone: { zones: list(word, 1), every: more, luck: share } });
@@ -122,7 +123,7 @@ const SHAPES = {
 		things: list(fields<{ x: number; y: number; size?: number; box?: number[]; fills?: number[]; has?: string; thing?: string; role?: string } & Standing>({ x: amount, y: amount, size: maybe(more), box: maybe(list(amount, 4)), fills: maybe(list(amount, 2)), has: maybe(word), up: maybe(word), until: maybe(words), thing: maybe(word), role: maybe(word) })),
 		roams: maybe(list(fields<NonNullable<Room['roams']>[number]>({ has: list(word), up: maybe(word), until: maybe(words), thing: maybe(word), x: maybe(amount), y: maybe(amount) }))),
 		joins: maybe(list(fields<{ enemy: string } & Found>({ enemy: word, ...found }))), without: maybe(list(word, 1)),
-		does, nests: maybe(fields<NonNullable<Room['nests']>>({ enemy: word, from: list(amount, 1), perMinute: amount, near: maybe(more), every: maybe(more), at: maybe(list(fields<{ x: number; y: number }>({ x: amount, y: amount }), 1)), or: maybe(fields<{ x: number; y: number }>({ x: amount, y: amount })) }))
+		does, changes: maybe(each(braces, Object.keys(shapes()))), nests: maybe(fields<NonNullable<Room['nests']>>({ enemy: word, from: list(amount, 1), perMinute: amount, near: maybe(more), every: maybe(more), at: maybe(list(fields<{ x: number; y: number }>({ x: amount, y: amount }), 1)), or: maybe(fields<{ x: number; y: number }>({ x: amount, y: amount })) }))
 	}),
 	finds: fields<Find>({ name: word, board: word, one: word, text: word, many: word, worth: worth(), onFoot: maybe(flag), trains: maybe(whole), most: maybe(whole), thing: maybe(word), hidden: maybe(flag) }),
 	keeps: fields<Keep>({ name: word, at: maybe(word), thing: maybe(word), rides: maybe(more), follows: maybe(word), says: maybe(word), hidden: maybe(flag) }),
@@ -249,7 +250,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 	for (const [id, t] of Object.entries(c.things)) {
 		if ((t.health === undefined) !== (t.hurtBy === undefined)) say(`things/${id}: "health" and "hurtBy" need each other.`);
 		if (t.loosens && !t.hurtBy?.includes('strike')) say(`things/${id}: braking loosens it with a strike, so "hurtBy" needs strike.`);
-		for (const b of t.breaks ?? []) if (b.do === 'spill') known(c.things, b.leaves, `things/${id}`, 'thing');
+		for (const b of t.breaks ?? []) if ('leaves' in b) { known(c.things, b.leaves, `things/${id}`, 'thing'); if (b.do === 'scatter' && c.things[b.leaves] && !c.things[b.leaves]!.rolls) say(`things/${id}: it scatters ${b.leaves}, and that doesn't roll.`); }
 		if (t.breaks && t.health === undefined) say(`things/${id}: it says what happens when it breaks, but nothing can break it.`);
 	}
 	for (const [id, f] of Object.entries(c.finds)) {
@@ -301,8 +302,9 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		for (const wall of walls) {
 			const { thing, box } = wall;
 			if (!thing || !c.things[thing]?.solid) say(`rooms/${id}: its ${thing} has a box, and it isn't solid.`);
-			// The fastest anything goes is about 9 in one step.
-			if (box.length !== 4 || box[2] - box[0] < 16 || box[3] - box[1] < 16) { say(`rooms/${id}: its ${thing} is too thin to keep anyone out. A box is its left, top, right and bottom.`); continue; }
+			// The fastest anything goes is about 9 in one step. Whatever's thrown that hard can go over something low, but not through a wall.
+			const least = c.things[thing!]?.stops ? 16 : 6;
+			if (box.length !== 4 || box[2] - box[0] < least || box[3] - box[1] < least) { say(`rooms/${id}: its ${thing} is too thin to keep anyone out. A box is its left, top, right and bottom.`); continue; }
 			if (r.kind !== 'car' && r.kind !== 'tunnel' && r.kind !== 'bus' && !r.toTheTracks && box[1] < r.top + 8) say(`rooms/${id}: its ${thing} is too close to the edge of the platform.`);
 			for (const x of r.doors ?? []) if (box[0] < x + 16 && box[2] > x - 16 && (box[1] < r.top + 40 || (r.kind !== 'bus' && box[3] > r.bottom - 14))) say(`rooms/${id}: its ${thing} shuts the door at ${x}.`);
 			for (const u of r.uses ?? []) if (together(u, wall) && inside(u, box, 4)) say(`rooms/${id}: she can't get to its ${u.does}, because its ${thing} is there.`);
@@ -382,6 +384,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		for (const kind of r.without ?? []) known(c.enemies, kind, `rooms/${id}`, 'enemy');
 		if (r.nests?.at && (r.nests.at.length !== r.nests.from.length || r.nests.at.some((n) => n.x > r.width || n.y < r.top || n.y > r.bottom))) say(`rooms/${id}: every one of its nests needs a spot inside the room.`);
 		for (const part of r.does ?? []) for (const what of wrong(c, part, r)) say(`rooms/${id}: ${what}`);
+		if (r.changes && r.kind !== 'car') say(`rooms/${id}: only a car changes what its line does.`);
 		if (r.start && (r.start.x > r.width || r.start.y < r.top || r.start.y > r.bottom)) say(`rooms/${id}: she'd start outside it.`);
 		if (r.doors?.some((x) => x > r.width)) say(`rooms/${id}: one of its doors is outside the room.`);
 	}
@@ -446,7 +449,15 @@ export function checkPlaces(c: FightContent, line: string, stations: string[], p
 		for (const id of Object.keys(p.wears ?? {})) if (!Object.hasOwn(c.enemies, id)) problems.push(`${line}: ${p.id} says what "${id}" wears, which isn't an enemy.`);
 		for (const id of Object.keys(p.twists ?? {})) if (!Object.hasOwn(c.twists, id)) problems.push(`${line}: ${p.id} has the twist "${id}", and there's no content/twists/${id}.json.`);
 		if (Object.values(p.twists ?? {}).reduce((sum, n) => sum + n, 0) > 1) problems.push(`${line}: the twists in ${p.id} add up to more than 1.`);
-		for (const part of p.does ?? []) problems.push(...wrong(c, part, null).map((what) => `${line}: ${p.id}: ${what}`));
+		for (const one of p.does ?? []) {
+			problems.push(...wrong(c, one, null).map((what) => `${line}: ${p.id}: ${what}`));
+			// And the way each of its cars has it.
+			for (const [id, r] of Object.entries(c.rooms)) if (r.changes?.[one.do] && c.fleets[line]?.special[id]) {
+				const its = changed(one, r), before = problems.length;
+				doing(its, `rooms/${id}: on ${p.id}, its ${one.do}`, (text) => problems.push(text));
+				if (problems.length === before) problems.push(...wrong(c, its, null).map((what) => `rooms/${id}: on ${p.id}, ${what}`));
+			}
+		}
 		for (const [role, thing] of [p.madeOf, ...Object.values(p.but ?? {})].flatMap((m) => Object.entries(m))) {
 			if (!Object.hasOwn(c.things, thing)) problems.push(`${line}: ${p.id} is made of "${thing}", which isn't a thing.`);
 			if (!roles.has(role)) problems.push(`${line}: no room has a "${role}" for ${p.id} to fill.`);

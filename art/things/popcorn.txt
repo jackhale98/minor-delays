@@ -1,0 +1,22 @@
+# A bucket of popcorn somebody's coming back for.
+
+outline k
+foot 1
+bright 1
+
+[whole]
+...........
+...ww..ww..
+...wcwwwc..
+.wwwwwwwww.
+.wwcwcwcwc.
+..wOwOwOw..
+.OwOwOwOwO.
+.OwOwOwOwO.
+.OwOwOwOwO.
+.OwOwOwOwO.
+.OwOwOwOwO.
+.OwOwOwOwO.
+.OwOwOwOwO.
+.ObbbbbbbO.
+...........

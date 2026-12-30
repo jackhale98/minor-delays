@@ -1,6 +1,6 @@
 import { amount, list, more, number, some, sounds, way, word } from '../../content/shape.ts';
 import type { Box, FightContent, Room } from '../content.ts';
-import { type Bend, Course, misplaced, sideOf } from '../course.ts';
+import { type Bend, Course, misplaced, rides, sideOf, struck } from '../course.ts';
 import { throwAt } from '../fling.ts';
 import { aloft } from '../habits.ts';
 import { apart, clamp, hit, hurt, noise } from '../hits.ts';
@@ -36,16 +36,8 @@ export function soon(_: Sim, { part, now }: Doing, at: At): number {
 	return off < part.wide / 2 + NEAR && now.going === 1 ? ((left > c.length - half ? left - c.length : left) - half) / part.speed : Infinity;
 }
 
-/** Where it is: its middle, and which way it points on a floor seen from right above. Its wheels are on the rails, so its middle cuts the corner. */
-export function rider({ part, now: { at } }: Doing): Bend {
-	const c = Course.of(part.around), a = c.at(at + part.long * 0.3 * part.way), b = c.at(at - part.long * 0.3 * part.way), dx = a.x - b.x, dy = (a.y - b.y) * TILT, d = Math.hypot(dx, dy) || 1;
-	return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, dx: dx / d, dy: dy / d };
-}
-/** How far to one side of it somebody is, if they're touching it, or null. */
-function struck({ long, wide }: Circles, on: Bend, who: At, size: number): number | null {
-	const x = who.x - on.x, y = (who.y - on.y) * TILT, side = -x * on.dy + y * on.dx;
-	return Math.abs(x * on.dx + y * on.dy) < long / 2 + size && Math.abs(side) < wide / 2 + size ? side : null;
-}
+/** Where it is, and which way it points. */
+export const rider = ({ part, now: { at } }: Doing): Bend => rides(Course.of(part.around), part.long, at, part.way);
 /** Sends growth flying on ahead and off to the side it was on, or into something rooted that's near enough and not behind it. */
 function fling(s: Sim, e: Growth, part: Circles, on: Bend, aside: number): void {
 	const { fight, content } = s, side = Math.sign(aside || 1), to = { x: -on.dy * side + on.dx, y: (on.dx * side + on.dy) / TILT };

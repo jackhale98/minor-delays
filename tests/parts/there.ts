@@ -1,4 +1,5 @@
-import { fightContent } from '../../src/content/index.ts';
+import { fightContent, home, lines, rails } from '../../src/content/index.ts';
+import { fits, stage } from '../../src/play/look.ts';
 import { getOffAt, rough } from '../../src/play/trial.ts';
 import type { FightContent, Room } from '../../src/rules/content.ts';
 import type { Doing, Part } from '../../src/rules/parts.ts';
@@ -33,6 +34,15 @@ export function at<K extends Part['do']>(kind: K): { s: Shift; here: Here<K>; ro
 	for (const e of f(s).growth) Object.assign(e, { timer: 1e6, second: 1e6 });
 	Object.assign(f(s), { nextWave: 1e6, coming: [] });
 	return { s, here: hereOf(s, kind), room };
+}
+const every = Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)]));
+/** On a train in the car that has one of these, with nothing in it and nothing coming. */
+export function aboard<K extends Part['do']>(kind: K): { s: Shift; here: Here<K>; room: Room } {
+	const id = Object.keys(fightContent.rooms).find((r) => fightContent.rooms[r]!.kind === 'car' && fightContent.rooms[r]!.does?.some((p) => p.do === kind))!, line = Object.keys(fightContent.fleets).find((l) => Object.hasOwn(fightContent.fleets[l]!.special, id))!;
+	const s = stage(fightContent, { seed: 3, weapon: RIVET, kind: 'day', lines: every, lit: [home.station] }, { line: home.line, station: home.station }, fits(fightContent, lines, home.station, { room: id, at: every[line]!.stations[2]!, hour: '', weapon: '', growth: '' }));
+	Object.assign(f(s), { growth: [], coming: [], nextWave: 1e6 });
+	s.run.health = s.run.full = 1e3;
+	return { s, here: hereOf(s, kind), room: fightContent.rooms[id]! };
 }
 /** How many times one of its sounds was made. */
 export const rang = (all: Happened[], sound: string): number => all.filter((h) => h.type === 'sound' && h.sound === sound).length;

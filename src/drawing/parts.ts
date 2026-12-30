@@ -1,8 +1,8 @@
 import type { Art } from '../art/check.ts';
 import type { Doing, Part } from '../rules/parts.ts';
-import type { Happened, Sim } from '../rules/state.ts';
+import type { Growth, Happened, Sim } from '../rules/state.ts';
 import type { Canvas } from './paint.ts';
-import type { Sprites } from './sprites.ts';
+import type { Look, Sprites } from './sprites.ts';
 
 // What a room does of its own accord, on screen. Each part has a file in parts/ with the same name as its rules, and that's all it takes to
 // be drawn.
@@ -27,6 +27,10 @@ export interface Drawing<D extends Doing = Doing> {
 	beside?(here: D): number | null;
 	/** Past the holes in the back wall and the ends of the room, before the room itself. */
 	past?(s: Sim, here: D): void;
+	/** On the car's screens instead of the usual: which of their frames, and what's painted over it from its top left. */
+	shows?(s: Sim, here: D): Shown | null;
+	/** How a growth looks because of it, if it isn't as usual. */
+	looks?(s: Pick<Sim, 'fight' | 'content'>, here: D, e: Growth): Look | null;
 	/** Flat on the wall behind everybody. Then what's set in the floor, with any water on top of it, and what's flat on the floor. */
 	wall?(s: Sim, here: D): void;
 	laid?(s: Sim, here: D): void;
@@ -40,6 +44,7 @@ export interface Drawing<D extends Doing = Doing> {
 	/** Over everything. */
 	glow?(s: Sim, here: D): void;
 }
+export interface Shown { frame?: string; paint?: (left: number, top: number) => void }
 export type Draw<D extends Doing> = (pen: Pen) => Drawing<D>;
 const files = import.meta.glob<{ draw: Draw<Doing> }>('./parts/*.ts', { eager: true }), named = (part: Part) => files[`./parts/${part.do}.ts`]?.draw;
 
@@ -53,6 +58,8 @@ export class Parts {
 
 	happen(s: Pick<Sim, 'fight'>, h: Happened): void { for (const here of this.#going(s)) this.#of(here).happen?.(h); }
 	beside(s: Pick<Sim, 'fight'>): number | null { for (const here of this.#going(s)) { const at = this.#of(here).beside?.(here); if (at !== undefined && at !== null) return at; } return null; }
+	shows(s: Sim): Shown | null { for (const here of this.#going(s)) { const on = this.#of(here).shows?.(s, here); if (on) return on; } return null; }
+	looks(s: Pick<Sim, 'fight' | 'content'>, e: Growth): Look | null { for (const here of this.#going(s)) { const how = this.#of(here).looks?.(s, here, e); if (how) return how; } return null; }
 	draw(what: 'past' | 'wall' | 'laid' | 'floor' | 'glow', s: Sim): void { for (const here of this.#going(s)) this.#of(here)[what]?.(s, here); }
 	stands(s: Sim): [number, () => void][] { return this.#going(s).flatMap((here) => this.#of(here).stands?.(s, here) ?? []); }
 	reads(s: Sim): number | null { for (const here of this.#going(s)) { const top = this.#of(here).reads?.(s, here); if (top !== undefined && top !== null) return top; } return null; }

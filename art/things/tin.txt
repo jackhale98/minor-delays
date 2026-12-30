@@ -1,0 +1,12 @@
+# One tin, on its side.
+
+foot 1
+bright 1
+
+[whole]
+kkkkkkkkk
+kgowwooGk
+kgowwooGk
+kgowwooGk
+kGOMMOOGk
+kkkkkkkkk
