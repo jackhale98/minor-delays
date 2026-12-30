@@ -127,7 +127,7 @@ export class Scene {
 		this.#parts = this.#does();
 	}
 	#once = keeper();
-	#does(): Parts { return new Parts({ g: this.#g, art: this.art, sprites: this.sprites, calm: this.calm, once: this.#once, behind: ({ run, fight }, at, image) => this.#behind(run, fight, at, { image, x: -image.width / 2, y: -image.height }, image.width / 2) }); }
+	#does(): Parts { return new Parts({ g: this.#g, art: this.art, sprites: this.sprites, calm: this.calm, once: this.#once, hour: () => this.#sky, behind: ({ run, fight }, at, image) => this.#behind(run, fight, at, { image, x: -image.width / 2, y: -image.height }, image.width / 2) }); }
 	#habits(): Monsters { return new Monsters(this.#g, this.sprites, this.#wardrobe, this.content, this.art.palette, this.calm, (e) => this.#worn(e)); }
 
 	/** The size of the screen in its own pixels, how much of each side a notch covers, and how much the buttons at the right do. */

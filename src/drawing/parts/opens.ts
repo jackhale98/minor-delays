@@ -1,4 +1,5 @@
-import { type Doing, due, rests } from '../../rules/parts/opens.ts';
+import { rests } from '../../rules/parts.ts';
+import { type Doing, due } from '../../rules/parts/opens.ts';
 import type { Fight } from '../../rules/state.ts';
 import { block, dice } from '../paint.ts';
 import type { Draw } from '../parts.ts';

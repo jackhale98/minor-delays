@@ -1,0 +1,57 @@
+{
+	"kind": "beyond",
+	"theme": "entrance",
+	"fits": "in",
+	"width": 520,
+	"top": 96,
+	"bottom": 170,
+	"dark": 0.5,
+	"start": { "x": 82, "y": 140 },
+	"nests": {
+		"enemy": "nest",
+		"from": [0, 0, 0],
+		"every": 1.8,
+		"perMinute": 5,
+		"at": [
+			{ "x": 152, "y": 128 },
+			{ "x": 218, "y": 150 },
+			{ "x": 424, "y": 146 }
+		]
+	},
+	"does": [
+		{
+			"do": "shines",
+			"at": [[130, 136], [268, 130], [404, 140]],
+			"long": 96,
+			"deep": 42,
+			"slant": 1.2,
+			"stays": 6,
+			"slides": 42,
+			"speed": 260,
+			"warns": 1.6,
+			"from": [128, 3, 224, 53],
+			"panes": 5,
+			"fills": 4,
+			"meets": 2,
+			"sounds": {
+				"warns": "chapel-bell"
+			}
+		}
+	],
+	"uses": [
+		{ "does": "up", "x": 42, "y": 124, "reach": 32 },
+		{ "does": "read", "x": 300, "y": 100, "reach": 26 },
+		{ "does": "take", "x": 350, "y": 150, "reach": 24 },
+		{ "does": "tool", "x": 180, "y": 150, "reach": 24 }
+	],
+	"things": [
+		{ "thing": "stairs-down", "x": 42, "y": 124 },
+		{ "thing": "turnstile", "x": 420, "y": 106 },
+		{ "thing": "turnstile", "x": 450, "y": 106 },
+		{ "thing": "turnstile-last", "x": 480, "y": 106 },
+		{ "role": "page", "x": 300, "y": 97 }
+	],
+	"without": [
+		"lamp-eater"
+	]
+}
