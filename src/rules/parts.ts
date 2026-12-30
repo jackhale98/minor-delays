@@ -8,6 +8,7 @@ import * as circles from './parts/circles.ts';
 import * as copies from './parts/copies.ts';
 import * as doors from './parts/doors.ts';
 import * as floods from './parts/floods.ts';
+import * as grabs from './parts/grabs.ts';
 import * as guesses from './parts/guesses.ts';
 import * as laps from './parts/laps.ts';
 import * as locks from './parts/locks.ts';
@@ -44,8 +45,8 @@ export interface On<P extends Beat, N> {
 export interface Always<P, N> { part: P; now: N }
 
 // The list of them. A new part is a file here in parts/, one in drawing/parts/, one in tests/parts/, and a line in each of these two.
-export type Doing = bumps.Doing | calls.Doing | carries.Doing | circles.Doing | copies.Doing | doors.Doing | floods.Doing | guesses.Doing | laps.Doing | locks.Doing | opens.Doing | passes.Doing | poses.Doing | queues.Doing | shines.Doing | sits.Doing;
-const list = (): List => ({ bumps, calls, carries, circles, copies, doors, floods, guesses, laps, locks, opens, passes, poses, queues, shines, sits });
+export type Doing = bumps.Doing | calls.Doing | carries.Doing | circles.Doing | copies.Doing | doors.Doing | floods.Doing | grabs.Doing | guesses.Doing | laps.Doing | locks.Doing | opens.Doing | passes.Doing | poses.Doing | queues.Doing | shines.Doing | sits.Doing;
+const list = (): List => ({ bumps, calls, carries, circles, copies, doors, floods, grabs, guesses, laps, locks, opens, passes, poses, queues, shines, sits });
 
 export type Part = Doing['part'];
 type List = { [K in Part['do']]: Rules<Extract<Doing, { part: { do: K } }>> };

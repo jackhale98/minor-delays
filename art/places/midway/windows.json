@@ -1,0 +1,16 @@
+{
+	"tunnel": [],
+	"open": [
+		{ "strips": [["park/moon"]], "row": -26, "speed": 0.02, "apart": 900 },
+		{ "strips": [["park/plane", "park/plane-lights"]], "row": -20, "speed": 0.02, "apart": 640, "drifts": -11 },
+		{ "strips": [["roofs"]], "row": 30, "speed": 0.05 },
+		{ "strips": [["coaster"]], "row": -10, "speed": 0.1, "apart": 330 },
+		{ "strips": [["wheel1"], ["wheel2"], ["wheel3"], ["wheel4"]], "row": -10, "speed": 0.1, "apart": 540, "beats": 5 }
+	],
+	"beside": {},
+	"hours": {
+		"day": { "sky": "park/sky", "row": -44, "lit": true, "day": true, "dark": 0 },
+		"dusk": { "sky": "park/sky", "row": -44, "lit": true, "day": false, "tone": { "N": "O", "g": "a", "m": "a", "M": "o" }, "dark": 0.5 },
+		"night": { "sky": "park/stars", "row": -44, "lit": false, "day": false }
+	}
+}

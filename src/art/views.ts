@@ -4,8 +4,8 @@ import type { Sun } from './places.ts';
 // and quiet rides alike. A fight's windows are smaller, so it also says which row of the car each layer starts at, and how much of the
 // train's speed it goes by at. A place with rooms in the open has one too, for the sky over them.
 
-/** Pieces side by side, each a list of drawings on top of each other. `far` and `near` are whatever's beside the next station. `apart` leaves a gap after each, and `drifts` is how fast it goes by itself, in pixels a second. */
-export interface Layer { strips: string[][] | 'far' | 'near'; row: number; speed: number; apart?: number; drifts?: number }
+/** Pieces side by side, each a list of drawings on top of each other. `far` and `near` are whatever's beside the next station. `apart` leaves a gap after each, and `drifts` is how fast it goes by itself, in pixels a second. With `beats` they aren't side by side: they're all one thing that moves, and each shows in turn, that many a second. */
+export interface Layer { strips: string[][] | 'far' | 'near'; row: number; speed: number; apart?: number; drifts?: number; beats?: number }
 /** What it's like out there at some hour, and in here because of it. */
 export interface Hour {
 	/** Its own drawing, and what its colors turn into. `lit` is whether that's by day, and `day` whether everything under it is. */
