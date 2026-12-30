@@ -38,7 +38,7 @@ import { PlatformTrains, twins } from './platform.ts';
 import { type Dot, dots, due, type FeedState, Railway, Subway, trainsAt } from './railway.ts';
 import { aboard, dayOut } from './rider.ts';
 import { Reports } from './reports.ts';
-import { canKeep, deviceStore, forgets, keep, load, type Save, TRY } from './save.ts';
+import { anew, canKeep, deviceStore, forgets, keep, load, type Save, TRY } from './save.ts';
 import { type Sound, Sounds } from './sound.ts';
 import { soonest, Switches, type Wait } from './switches.ts';
 import { Speaker } from './speaker.ts';
@@ -48,7 +48,7 @@ import { Version } from './version.ts';
 import { WallMap } from './wall-map.svelte.ts';
 import type { OnMap } from '../map/paint.ts';
 
-export type Screen = 'notice' | 'map' | 'weapons' | 'machine' | 'camp' | 'read' | 'books' | 'lit' | 'skip' | 'play' | 'got' | 'paused' | 'choose' | 'fork' | 'walk' | 'end' | 'version' | 'trial' | 'rooms' | 'switchboard' | 'bus';
+export type Screen = 'notice' | 'map' | 'weapons' | 'machine' | 'camp' | 'read' | 'books' | 'lit' | 'skip' | 'play' | 'got' | 'paused' | 'choose' | 'fork' | 'walk' | 'end' | 'version' | 'trial' | 'rooms' | 'switchboard' | 'bus' | 'anew';
 /** What the button by something on a lit platform says. */
 const USES = { map: 'Map', weapons: 'Workbench', machine: 'Fare machine', lights: 'Lights off', camp: 'Camp', read: 'Read', books: 'Books', take: 'Take home', tool: 'Pick up', down: 'Go down', up: 'Go up', open: 'Open', build: 'Build', fix: 'Clear it', bus: 'Go upstairs' } as const;
 /** Whether the address has ?test on it. */
@@ -717,8 +717,8 @@ export class Game extends Made {
 		if (this.screen === 'machine') this.#scene?.sell();
 	}
 	/** What's kept on the device, made ready for the game as it is now. A try starts with the lights on at home, where the map with its buttons is. */
-	#saved(): Save {
-		const save = load(this.#store, this.#slot), { weapons } = this.content;
+	#saved(save = load(this.#store, this.#slot)): Save {
+		const { weapons } = this.content;
 		// Whoever lit home when all of it was there from the start keeps all of it.
 		save.built ??= save.lit.includes(this.home) ? pieces(this.content).map((b) => b.id) : [];
 		if (this.#slot && !save.lit.includes(this.home)) save.lit.push(this.home);
@@ -826,7 +826,7 @@ export class Game extends Made {
 		return this.#out;
 	}
 	/** Whether there's anything to hear: not with the sound off, a pause up, or the page out of sight. */
-	#listen(): void { this.#speaker.want(!this.save.quiet && this.screen !== 'paused' && !this.#upright && !document.hidden); }
+	#listen(): void { this.#speaker.want(!this.save.quiet && this.screen !== 'paused' && this.screen !== 'anew' && !this.#upright && !document.hidden); }
 	#upright = false;
 	/** The phone's being held upright, so all there is to see is that it wants turning. */
 	hold(upright: boolean): void { this.#upright = upright; if (upright) this.pause(); this.#listen(); }
@@ -1550,6 +1550,16 @@ export class Game extends Made {
 		if (fell && this.safe) Object.assign(run.fight!.player, this.content.rooms[run.fight!.room]!.wakes);
 		this.#second();
 		this.#offerNew();
+	}
+	/** Asks before she starts a new game, or goes back to the pause it was asked from. There's only one save, so there's no going back once it's gone. */
+	askAnew(ask = true): void { this.screen = ask ? 'anew' : 'paused'; this.#settle(); }
+	/** A new game, from her first night. It keeps the sound and the reports the way they were. */
+	startAnew(): void {
+		if (this.screen !== 'anew' || !this.settled) return;
+		this.save = this.#saved(anew($state.snapshot(this.save) as Save));
+		this.#keep();
+		this.#moved = 0;
+		this.quit();
 	}
 	/** Leaves a trip where it is, which costs as much as going down. */
 	giveUp(): void { this.#shift!.giveUp(); this.#end(); }

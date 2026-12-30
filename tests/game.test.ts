@@ -2034,6 +2034,36 @@ describe('the first night', () => {
 		game.quit();
 		expect([game.screen, game.run!.fight!.kind, game.run!.health]).toEqual(['play', 'station', game.run!.full]);
 	});
+	test('a new game starts from the first night, once she\'s said she means it, and only the sound and the reports stay as they were', async () => {
+		const KEY = 'minor-delays.save', saved = () => JSON.parse(kept.get(KEY)!) as Record<string, unknown>;
+		kept.set(KEY, JSON.stringify({ version: 2, lit: [HOME, stations[at + 1]!.id], built: ['bench'], has: ['clock'], tools: ['rubber-boots'], tool: 'rubber-boots', quiet: true, reports: false, seen: ['move'], purse: { cents: 940, tickets: { 2: 1 } } }));
+		const game = await open(NOON), before = kept.get(KEY);
+		game.pause();
+		expect(await reads('Between', game)).toContain('New game');
+		game.askAnew();
+		// A second tap on the way in doesn't count.
+		game.startAnew();
+		expect(game.screen).toBe('anew');
+		expect(await reads('Between', game)).toContain('Your 2 stations go dark');
+		game.settled = true;
+		game.askAnew(false);
+		expect([game.screen, kept.get(KEY)]).toEqual(['paused', before]);
+		game.askAnew();
+		game.settled = true;
+		game.startAnew();
+		const night = { screen: 'play', safe: false, away: false, homeName: game.homeName }, blank = { lit: [], has: [], tools: [], tool: null, built: [], camp: null, quiet: true, reports: false, purse: { cents: 0, tickets: {} } };
+		expect(game).toMatchObject(night);
+		expect(game.run!.fight!.kind).toBe('station');
+		expect(game.save).toMatchObject(blank);
+		await wait(2);
+		expect(saved()).toMatchObject({ lit: [], tools: [], camp: null, quiet: true, reports: false });
+		// It's the same when the page is opened again, and there's nothing to start over yet.
+		const again = await open(NOON);
+		expect(again).toMatchObject(night);
+		expect(again.save).toMatchObject(blank);
+		again.pause();
+		expect(await reads('Between', again)).not.toContain('New game');
+	});
 	test('going down once home\'s lit says something else, whether she was there or out on the line', async () => {
 		const down = async (game: Game) => { game.run!.health = 0.01; Object.assign(game.run!.fight!, { over: 'down', ending: 0.2 }); await until(() => game.screen === 'end', 3); return reads('Between', game); };
 		const game = await open(NOON);
@@ -4636,6 +4666,26 @@ describe('a room for another line', () => {
 		all(); await across(game); await wait(0.5);
 		expect([game.line.id, game.feed, game.board.length > 0]).toEqual([other, 'live', true]);
 		expect(all().length).toBeLessThanOrEqual(2);
+	});
+	test('a new game started in there is her first night at home, with the way shut and only home\'s line asked about', async () => {
+		feed = live((a) => together(a, LINE, [lines.get(other)!.line], Date.parse(EVENING)) as unknown as Answer);
+		const all = routes();
+		hersNow({ room: next });
+		const game = await open(EVENING);
+		expect(game.run!.fight!.room).toBe(next);
+		game.pause(); game.askAnew(); game.settled = true; game.startAnew();
+		const night = () => expect([game.line.id, game.safe, game.run!.fight!.kind, game.run!.won, game.run!.opened]).toEqual([LINE, false, 'station', [], []]);
+		night();
+		await wait(1);
+		night();
+		expect(hers()).toMatchObject({ lit: [], won: [], opened: [] });
+		expect(hers().room).toBeUndefined();
+		// Nothing's asked until home's lit again, and then it's only about home.
+		all();
+		await takeBack(game);
+		await wait(40);
+		expect([game.line.id, game.safe, game.run!.opened]).toEqual([LINE, true, []]);
+		expect(new Set(all())).toEqual(new Set([LINE]));
 	});
 	test('she comes back to the room she left, and never to one that isn\'t hers', async () => {
 		const room = async (more: object) => { hersNow(more); const game = await open(NOON); return [game.run!.fight!.room, game.line.id, game.safe]; }, [first] = homeRooms(fightContent);
