@@ -8,6 +8,8 @@ export interface Player {
 	x: number; y: number;
 	/** Being thrown or knocked back. */
 	vx: number; vy: number;
+	/** Something's knocked her back, and how long it is before the way up counts if that's where it lands her. */
+	knocked?: number;
 	/** Which way the last move went. */
 	dx: number; dy: number;
 	face: 1 | -1;

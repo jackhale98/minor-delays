@@ -131,6 +131,17 @@ describe('a coach that\'s hauled across the street', () => {
 		run(s, 3, paces);
 		expect(t.x).toBe(x);
 	});
+	test('with everything stopped it stays put, and so does whoever\'s in it', () => {
+		const { s, here, t } = nearly(0.5);
+		run(s, 0.8, paces);
+		f(s).froze = f(s).time + 5;
+		const { left } = here.now, { x } = t;
+		expect(left).toBeGreaterThan(0);
+		const got = run(s, 4, paces);
+		expect([did(got, 'spawn'), here.now.left, t.x]).toEqual([0, left, x]);
+		run(s, 4, paces);
+		expect(here.now.left).toBeLessThan(left);
+	});
 	test('nobody more comes out of it once the lights are on', () => { const { s, here } = nearly(0.5); run(s, 0.8, paces); light(s); const all = f(s).growth.length; run(s, 3); expect([here.now.there, f(s).growth.length]).toEqual([true, all]); });
 	test('bots stand clear of the doors when they\'re about to open', () => { const { s, t } = nearly(2); put(s, 'nest', t.x, 198, { nest: true, timer: 1e6, second: 1e6 }); run(s, 0.1, paces); place(s, t.x + 5, t.box![3] + 14); const [to] = helps(sim(s)); expect(to!.x - t.x).toBeGreaterThan(30); });
 	test('it has nothing to warn her of, and bots know to keep behind it', () => {
