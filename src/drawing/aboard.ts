@@ -12,6 +12,7 @@ import { block, type Canvas } from './paint.ts';
 import { picture } from './rooms.ts';
 import { glow } from './sprites.ts';
 import { DEAD, EMPTY, type TrainId, Trains } from './trains.ts';
+import { type Waking, waking } from './waking.ts';
 
 // A boss that's inside a train. Until it leans out of a door there's nothing of it to see but its eyes at one window and the rest of it
 // going by behind the others. Its drawings are in its room's folder, in boss.txt, by the names below. The owner approved three pictures of
@@ -37,6 +38,11 @@ export function beside({ x: middle, wide }: { x: number; wide: number }, x: numb
 const ENDS = { shudders: 0.3, up: 170, first: 0.5, each: 0.16 };
 /** Seconds: a door sliding, what's left of it being dragged off once it's dead, a car's lights coming on after the one before, and how long they flicker. */
 const LASTS = { slides: 0.22, sinks: 1.5, apart: 0.5, flickers: 0.35, shuts: 0.7 };
+/**
+ * Waking: the beat its eyes come back on, how far the train rocks on the last one, and how far along from its eyes there's any of it to see behind the glass.
+ * That's one window more on each beat. Once it's up it pulls the rest of itself in, this many pixels a second, as far as `near`.
+ */
+const WAKES = { eyes: 4, rocks: 4, near: 110, pulls: 260 };
 const COILS = ['a', 'b', 'c'];
 /** What comes down off the ceiling: how much, how long each takes, and how far. */
 const DUST = { many: 16, takes: 1.5, falls: 172 };
@@ -54,6 +60,8 @@ export class Aboard {
 	/** Where its eyes are along the train, how far out it is, and where it last was. */
 	#eyes: number; #far = 0; #last: { x: number; wide: number } | null = null;
 	#hurt = 0;
+	/** How far along it is, on its way up, and how far from its eyes the rest of it reaches. */
+	#wakes: Waking | null = null; #reaches = 0;
 	/** Where she is, for its eyes, and what's on screen. */
 	at = { x: 0, y: 0 }; screen: Window = { x: 0, y: 0, width: 1, height: 1 };
 	constructor(private g: Canvas, private art: Art, content: FightContent, private boss: Boss, { theme, line, color, width }: { theme: string; line: string; color: string; width: number }, private calm: boolean) {
@@ -102,6 +110,9 @@ export class Aboard {
 			const open = ajar.some((d) => d.x === x) || (!!out && out.opens <= 0 && (out.wide ? this.#out.includes(x) : out.x === x)), now = this.#open.get(x) ?? 0;
 			this.#open.set(x, clamp(now + (open ? dt : -dt) / LASTS.slides, 0, 1));
 		}
+		const w = (this.#wakes = waking(boss)), panes = this.#inside.panes.map((p) => Math.abs(p - this.#eyes)).sort((a, b) => a - b);
+		if (w) this.#reaches = w.beats < 1 ? 0 : (panes[Math.min(panes.length, Math.floor(w.beats)) - 1] ?? 0) + 1;
+		else if (boss.id !== null) this.#reaches = Math.max(WAKES.near, this.#reaches - WAKES.pulls * dt);
 		if (out && out.opens <= 0) this.#last = { x: out.x, wide };
 		this.#far = clamp(this.#far + (isOut(fight) && there ? dt / LEANS : -dt / (there ? 0.2 : LASTS.sinks)), 0, 1);
 		const all = blows(boss);
@@ -115,6 +126,7 @@ export class Aboard {
 	/** How far each half of the train is off the level. */
 	#rock(time: number): number {
 		const { rocks = 0 } = this.#stage(), quiet = 1 - clamp(this.#gone / 1.2, 0, 1);
+		if (this.#wakes) return this.calm || !this.#wakes.bar ? 0 : Math.round(this.#wakes.way * this.#wakes.push * WAKES.rocks);
 		return this.calm ? 0 : Math.round(rocks * Math.sin(time * 2.4) * quiet) + (this.boss.doing === 'drinks' ? Math.round(Math.sin(time * 40)) : 0);
 	}
 	#clipped(x: number, y: number, w: number, h: number, draw: () => void): void { const { g } = this; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); draw(); g.restore(); }
@@ -146,9 +158,11 @@ export class Aboard {
 	}
 	/** Whether any of it's still outside. It has one face, so there's nothing at the windows until it's all back in. */
 	get #outside(): boolean { return this.#far > 0 || isOut({ boss: this.boss }); }
+	/** As it starts to wake, its eyes go from the window. They're back when it has a name. */
+	get #hides(): boolean { return !!this.#wakes && this.#wakes.beats < WAKES.eyes; }
 	/** Its eyes at one window, or on their way to the next, and the rest of it behind the others. */
 	#windows(time: number): void {
-		const { g, boss } = this, { panes } = this.#inside, { x, y, w, h } = AT.window, away = this.#outside, full = boss.wakes !== null, near = boss.stage ? Infinity : 110;
+		const { g, boss } = this, { panes } = this.#inside, { x, y, w, h } = AT.window, away = this.#outside || this.#hides, full = boss.wakes !== null, near = boss.stage ? Infinity : this.#reaches;
 		panes.forEach((at, i) => {
 			if (this.#gone > ENDS.first + i * ENDS.each) return;
 			const coil = full && Math.abs(at - this.#eyes) < near && (away || Math.abs(at - this.#eyes) >= w);
@@ -220,9 +234,9 @@ export class Aboard {
 	/** Bits of the ceiling, while it's rocking the train. */
 	#dust(time: number): void {
 		const { g, screen } = this;
-		if (!this.#stage().rocks || this.calm) return;
+		if ((!this.#stage().rocks && !this.#wakes?.bar) || this.calm) return;
 		g.globalAlpha = 0.55;
-		for (let i = 0; i < DUST.many; i++) { const falls = time / (DUST.takes + (i % 5) * 0.3) + i * 0.37, at = Math.floor(falls), far = falls - at; block(g, this.art.palette[i % 3 ? 's' : 'd']!, screen.x + ((i * 97 + at * 53) % screen.width), Math.round(far * far * DUST.falls), 1, 2); }
+		for (let i = 0; i < DUST.many * (this.#wakes ? this.#wakes.bar / 2 : 1); i++) { const falls = time / (DUST.takes + (i % 5) * 0.3) + i * 0.37, at = Math.floor(falls), far = falls - at; block(g, this.art.palette[i % 3 ? 's' : 'd']!, screen.x + ((i * 97 + at * 53) % screen.width), Math.round(far * far * DUST.falls), 1, 2); }
 		g.globalAlpha = 1;
 	}
 	/** After the dark: its eyes, wherever they are, and the lamps over the doors. */
@@ -230,7 +244,7 @@ export class Aboard {
 		const { g, boss } = this, { palette } = this.art, { out } = boss.within!, { x, y, w, h } = AT.window;
 		if (this.#gone) return;
 		this.#dust(time);
-		if (!this.#outside) this.#clipped(this.screen.x, -60, this.screen.width, 126, () => { for (const at of this.#inside.panes) if (Math.abs(at - this.#eyes) < w) this.#clipped(at + x, y, w, h, () => g.drawImage(this.#piece('window-eyes'), Math.round(this.#eyes) + x, y + (this.#eyes < 230 ? -1 : 1) * this.#rock(time))); });
+		if (!this.#outside && !this.#hides) this.#clipped(this.screen.x, -60, this.screen.width, 126, () => { for (const at of this.#inside.panes) if (Math.abs(at - this.#eyes) < w) this.#clipped(at + x, y, w, h, () => g.drawImage(this.#piece('window-eyes'), Math.round(this.#eyes) + x, y + (this.#eyes < 230 ? -1 : 1) * this.#rock(time))); });
 		if (!out || out.opens <= 0) return;
 		g.globalCompositeOperation = 'lighter';
 		g.globalAlpha = this.calm ? 0.5 : 0.35 + 0.25 * (Math.floor(time * 8) % 2);
@@ -241,6 +255,7 @@ export class Aboard {
 	/** Holes in the dark: a spot, and how far. */
 	lights(fight: Fight): [number, number, number][] {
 		const { boss } = this, { out } = boss.within!, holes: [number, number, number][] = [], far = this.#far;
+		if (this.#wakes) for (const at of this.#inside.panes) if (Math.abs(at - this.#eyes) < this.#reaches) holes.push([at, 24, 26 + Math.round(this.calm ? 0 : this.#wakes.push * 14)]);
 		if (far > 0 && this.#last) {
 			const { x, wide } = this.#last;
 			if (wide) holes.push([x, 56, 110 * far], [x - 106, 60, 56 * far], [x + 58, 116, 60 * far], [x + 93, 40, 50 * far], [x - 126, 100, 44 * far], [x + 162, 60, 54 * far], [x - 190, 50, 40 * far]);

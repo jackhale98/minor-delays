@@ -11,7 +11,7 @@
 	"plain": true,
 	"behavior": {
 		"do": "boss",
-		"wakes": 3,
+		"wakes": 5.714,
 		"says": "Last stop.",
 		"powered": {
 			"switches": { "boats": [80, 108], "coaster": [210, 160], "wheel": [308, 108] },

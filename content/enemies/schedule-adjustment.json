@@ -11,7 +11,7 @@
   "pays": { "powers": 1, "also": [] },
   "behavior": {
     "do": "boss",
-    "wakes": 2.6,
+    "wakes": 5.714,
     "says": "We're standing by for a schedule adjustment.",
     "rides": { "pace": 190, "drum": "cable-drum", "lanes": [16, 40, 64], "opens": 4, "hit": 30, "thrown": 10, "stops": 2.6, "says": "Thank you for your patience." },
     "stages": [

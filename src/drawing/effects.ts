@@ -13,6 +13,8 @@ interface Ring { x: number; y: number; reach: number; left: number; lasts: numbe
 
 /** How long a nest rocks for when something comes down on it. */
 const ROCKS = 0.7;
+/** How fast what's thrown up comes down again. */
+const FALLS = 160;
 
 export class Effects {
 	bits: Bit[] = []; arcs: Arc[] = []; rings: Ring[] = []; glints: Glint[] = [];
@@ -40,6 +42,13 @@ export class Effects {
 		for (let i = 1; i < n; i++) points.push([x + (toX - x) * i / n + (Math.random() - 0.5) * 9, y + (toY - y) * i / n + (Math.random() - 0.5) * 9]);
 		this.arcs.push({ points: [...points, [toX, toY]], left: 0.13 });
 	}
+	/** Something's drawn into something else, a bit at a time. */
+	draws(kind: string, x: number, y: number, into: { x: number; y: number }): void {
+		const color = this.#color(kind);
+		this.#arc(x, y - 5, into.x, into.y);
+		// What's falling has to be thrown a little high to get there.
+		for (let i = 0; i < 16 && this.bits.length < 260; i++) { const lasts = 0.3 + Math.random() * 0.35, from = { x: x + (Math.random() - 0.5) * 14, y: y - Math.random() * 12 }; this.bits.push({ ...from, vx: (into.x - from.x) / lasts, vy: (into.y - from.y) / lasts - FALLS / 2 * lasts, left: lasts, size: Math.random() < 0.4 ? 2 : 1, color }); }
+	}
 	/** Sawdust along the foot of something that's just gone up, from one side of it to the other. */
 	dust(x: number, y: number, wide: number): void {
 		for (let at = x - wide / 2; at <= x + wide / 2; at += 9) this.#burst(at, y - 3, this.#art.palette[at % 2 < 1 ? 's' : 'c']!, 5, 55);
@@ -55,7 +64,8 @@ export class Effects {
 		const { palette } = this.#art, amber = palette.y!, shock = '#59b8ff';
 		switch (h.type) {
 			case 'hit': this.flash.set(h.id, 0.07); this.#burst(h.x, h.y - 5, this.#color(h.kind), 2, 50); break;
-			case 'die': this.#burst(h.x, h.y - 5, this.#color(h.kind), 14); this.shake = Math.max(this.shake, 1.5); break;
+			// What goes into a boss waits for its beat.
+			case 'die': if (h.into) break; this.#burst(h.x, h.y - 5, this.#color(h.kind), 14); this.shake = Math.max(this.shake, 1.5); break;
 			case 'spawn': this.#burst(h.x, h.y, palette.d!, 6, 40); break;
 			// Nothing pink in it, and what she fired comes back at her: it's steel, and that isn't the way in.
 			case 'block': {
@@ -99,7 +109,8 @@ export class Effects {
 			case 'lit': this.#ring(h.x, h.y - 3, 300, amber, 0.9); break;
 			case 'down': this.shake = 8; break;
 			case 'burn': this.shake = Math.max(this.shake, 3); break;
-			case 'overhead': case 'stir': this.#over = 3; if (h.type === 'stir') this.shake = Math.max(this.shake, 7); break;
+			case 'overhead': this.#over = 3; break;
+			case 'stir': this.#over = 1; this.shake = Math.max(this.shake, 7); break;
 			case 'drink': this.shake = Math.max(this.shake, 8); for (const way of [-1, 1]) this.#arc(h.x + way * 125, 14, h.x + way * 30, h.y - 30); this.#ring(h.x, h.y, 260, '#ffffff', 0.7); break;
 			case 'rumble': this.#over = 1.6; break;
 			case 'gives': this.#over = 1.4; this.shake = Math.max(this.shake, 9); this.#ring(h.x, h.y, 200, '#ffffff', 0.6); break;
@@ -122,7 +133,7 @@ export class Effects {
 			if (!this.open && Math.random() < 0.5) this.bits.push({ x: at + (Math.random() - 0.5) * 420, y: 10 + Math.random() * 6, vx: 0, vy: 10, left: 0.9 + Math.random() * 0.3, size: Math.random() < 0.3 ? 2 : 1, color: this.#art.palette.m! });
 		}
 		if (this.#nears > 0) { this.#nears -= dt; this.shake = Math.max(this.shake, 2.6 * (1 - this.#nears / 2)); }
-		for (const b of this.bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 160 * dt; b.left -= dt; }
+		for (const b of this.bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += FALLS * dt; b.left -= dt; }
 		for (const list of [this.arcs, this.rings, this.glints]) for (const o of list) o.left -= dt;
 		this.bits = this.bits.filter((b) => b.left > 0);
 		this.arcs = this.arcs.filter((a) => a.left > 0);

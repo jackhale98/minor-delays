@@ -126,6 +126,16 @@ describe('a boss with a tune of its own', () => {
 		// The one voice she hears until then takes his time.
 		at.forEach((t, i) => { if (i) expect(t - at[i - 1]!).toBeLessThan(4); });
 	});
+	test('if it\'s getting up before anything\'s ready, she hears that first, and the fight\'s made meanwhile', async () => {
+		await play(8, { where: 'nests', level: 22 });
+		Slow.takes = 60;
+		const { length } = told, up = phone.currentTime + 5.7, ready = () => told.slice(length).filter((s) => s.boss && s.lands !== undefined).length;
+		await play(5.7, on(0, { lands: up }), id);
+		// It's told ten times a second. Waiting for the whole of the first stage would leave it under 40.
+		expect(ready()).toBeGreaterThan(44);
+		await play(3, on(1), id);
+		expect([told.at(-1)!.boss!.stage, music().count.missed]).toEqual([1, 0]);
+	});
 	test('it can start in the middle of the fight, as when a page is opened again', async () => {
 		await play(12, on(2), id);
 		expect([parts().at(-1), music().count.missed]).toEqual(['2', 0]);
@@ -135,7 +145,7 @@ describe('a boss with a tune of its own', () => {
 		await play(4, on(2), id);
 		await play(3, { where: 'nests' }, id);
 		await play(3, on(0), id);
-		await play(3, on(0, { lands: phone.currentTime + 2.6 }), id);
+		await play(3, on(0, { lands: phone.currentTime + 5.7 }), id);
 		await play(3, on(1), id);
 		await play(4, { where: 'down' }, id);
 		await play(14, { where: 'home' });

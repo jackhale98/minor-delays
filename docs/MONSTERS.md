@@ -113,6 +113,8 @@ Rooms are shared, so stations with the same rooms each have their own boss, or n
 
 **Stages** go by how much health is left. Each has its own turns, and says how long it rests between them, how many it takes before it slumps, how long that lasts, how dark the room gets, and how many cells it drops when it starts. With `picks`, she chooses that many powers before it goes on. With `says`, there's something to hear.
 
+**Waking** takes `wakes` seconds, which is three bars of the bosses' tune. Any growth that's left goes into it on the first four beats. Its name comes up with the second bar, and its health fills up from there. It moves on every beat, a little further each time, and each boss has its own way of showing that. `src/drawing/waking.ts` counts the beats, and a test keeps them the same as the tune's. Nothing in the room can hurt her until it's up, and she can't hurt it. With less motion nothing shakes, and the lights and the health bar say it.
+
 **A turn** is a list of attacks, each starting `at` so many seconds in:
 
 - `strike`: an arm comes down on you, or with `ahead`, on where you'll be in that many seconds. With `on`, it comes down in a spot of its own: how far along from the boss, toward the far end of the room, and how far down the floor.

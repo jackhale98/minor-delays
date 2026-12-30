@@ -5,12 +5,13 @@ import { apart } from '../rules/hits.ts';
 import { over } from '../rules/growth.ts';
 import type { Fight, Growth, Happened, ThingHere } from '../rules/state.ts';
 import { busy } from './monsters.ts';
+import { BEAT } from './waking.ts';
 
 // What growth looks like from moment to moment. The rules say what it's doing, and this remembers the rest: when it was hit, which door it came out of, and what's left of it.
 
 interface Seen { kind: string; twist?: string; x: number; y: number; left: boolean; doing: string; since: number; hurt: number; strike: number; /** Seconds until it's out of the nest, and how far the door is from where the rules have it. */ out: number; doorX: number; doorY: number; /** How high up something solid it has climbed, and how far down the screen it's drawn at once it's on top. */ up: number; onto: number }
 /** Growth that has just died. The rules have forgotten it. */
-export interface Dying { kind: string; twist?: string; x: number; y: number; left: boolean; age: number; /** On top of something, how far down the screen that is. */ onto?: number }
+export interface Dying { kind: string; twist?: string; x: number; y: number; left: boolean; /** Less than 0 and it's still waiting to go. */ age: number; /** What it goes into, if it does. */ into?: { x: number; y: number }; /** On top of something, how far down the screen that is. */ onto?: number }
 
 /** How long each lasts, in seconds. */
 const LASTS = { frame: 0.12, hurt: 0.2, spit: 0.3, strike: 0.18, loaded: 0.5, warned: 0.3, out: 0.4, dying: 0.13, rests: 0.35 };
@@ -26,6 +27,8 @@ const NEAR = { ready: 32, poised: 19, more: 5, first: 3 };
  */
 const CLIMB = { by: 0.4, pace: 240, deep: 0.15 };
 
+/** How many go into a boss on each beat as it wakes. They're all gone in a bar. */
+const EACH = 2;
 const LOOPS = new Set(['move', 'ready', 'rush', 'locked']);
 const count = (sheet: Sheet, name: string) => { let n = 0; while (sheet.frames[name + (n + 1)]) n++; return n; };
 /** The last moment of a death lasts as long as the art says. */
@@ -42,7 +45,7 @@ export class Growing {
 		if ('kind' in h && isBoss(this.content, h.kind)) return h;
 		if (h.type === 'hit' || h.type === 'die') {
 			const m = this.#seen.get(h.id);
-			if (h.type === 'die') this.dying.push({ kind: h.kind, twist: m?.twist, x: h.x, y: h.y - (m?.up ?? 0), left: m?.left ?? false, age: 0, ...(m?.onto && { onto: m.onto }) });
+			if (h.type === 'die') this.dying.push({ kind: h.kind, twist: m?.twist, x: h.x, y: h.y - (m?.up ?? 0), left: m?.left ?? false, age: h.into ? -((this.dying.filter((d) => d.into).length % (EACH * 4)) + 0.5) * BEAT / EACH : 0, ...(m?.onto && { onto: m.onto }), ...(h.into && { into: h.into }) });
 			else if (m) m.hurt = LASTS.hurt;
 			if (m?.up) return { ...h, y: h.y - m.up };
 		} else if (h.type === 'spawn') {
@@ -135,7 +138,7 @@ export class Growing {
 		}
 		return 'move1';
 	}
-	last(d: Dying): string { return `dying${Math.min(3, 1 + Math.floor(d.age / LASTS.dying))}`; }
+	last(d: Dying): string { return d.age < 0 ? 'move1' : `dying${Math.min(3, 1 + Math.floor(d.age / LASTS.dying))}`; }
 	/** Where to draw it, and the depth to draw it at: on its way out of a nest it's in front of the nest, and on top of something it's in front of that. */
 	place(e: Growth): { x: number; y: number; depth: number } {
 		const m = this.#seen.get(e.id);
