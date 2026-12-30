@@ -27,7 +27,7 @@
 	{:else if game.title || (game.atWindows && game.voice)}
 		<div class={['top', game.boss && 'boss', game.atWindows && 'under']}><p class={{ voice: game.voice || game.stuck }} aria-live="polite">{game.voice || game.stuck || game.title}</p>{#if game.title}<div class={['bar', game.stuck && 'stuck']} style:--line={game.colors?.[0]}><i style:width="{game.progress * 100}%"></i></div>{/if}</div>
 	{/if}
-	{#if game.door}<i class={['doors', game.door.side, game.door.open && 'open', game.door.held && 'held']} aria-hidden="true"></i>{/if}
+	{#each game.doors as door}<i class={['doors', door.side, door.open && 'open', door.held && 'held']} aria-hidden="true"></i>{/each}
 	<!-- Never over the last thing on the board. -->
 	{#if game.message}<p class={['message', game.sided && 'under']} style:top={game.board.length ? `max(35%,${board + 12}px)` : null}>{game.message}</p>{/if}
 	{#if game.plan && !game.news}<p class="hint plan">{game.plan.name}{#if game.plan.cost}<b class={{ enough: game.plan.ready }}>{game.plan.cost}</b>{:else if game.plan.wants}<span>{game.plan.wants}</span>{/if}</p>

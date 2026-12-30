@@ -10,6 +10,7 @@
 		"ride-Blue/car-lost": {"rivet-gun, middling":[100,0.5,125],"rivet-gun, practiced":[100,0.2,125],"third-rail-coil, middling":[100,0.5,130],"third-rail-coil, practiced":[100,0.5,130]},
 		"ride-Blue/car-spotless": {"rivet-gun, middling":[100,0.4,125],"rivet-gun, practiced":[100,0.3,125],"third-rail-coil, middling":[42,5.8,133],"third-rail-coil, practiced":[83,5.2,137]},
 		"ride-Blue/car-swallowed": {"rivet-gun, middling":[100,0.3,125],"rivet-gun, practiced":[100,0.6,125],"third-rail-coil, middling":[96,2.6,133],"third-rail-coil, practiced":[100,2.6,131]},
+		"ride-Blue/packed": {"rivet-gun, middling":[100,0.8,125],"rivet-gun, practiced":[100,0.9,125],"third-rail-coil, middling":[96,3.7,145],"third-rail-coil, practiced":[100,3.9,142]},
 		"place-bomnl": {"rivet-gun, middling":[50,5.3,67],"rivet-gun, practiced":[100,3.1,58],"third-rail-coil, middling":[75,5.2,64],"third-rail-coil, practiced":[100,1.8,72]},
 		"place-gover": {"rivet-gun, middling":[71,2.5,38],"rivet-gun, practiced":[75,2.6,39],"third-rail-coil, middling":[100,0.6,32],"third-rail-coil, practiced":[100,0.8,32]},
 		"place-aqucl": {"rivet-gun, middling":[100,0,21],"rivet-gun, practiced":[100,0,21],"third-rail-coil, middling":[100,0.4,22],"third-rail-coil, practiced":[100,0.4,22]},
