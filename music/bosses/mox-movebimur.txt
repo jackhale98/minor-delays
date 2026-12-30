@@ -279,6 +279,20 @@ dump    | x    .    .    .    .    .    .    .    .    .    .    .    .    .    
 air     | x    .    .    .    .    .    .    .    .    .    .    .    .    .    x    .    |
 crackle | .    .    x    .    .    .    .    .    .    .    .    .    .    .    .    .    |
 
+# She's choosing something. The motor keeps turning over until she's done.
+[stage 2 waits]
+loud 40 hook
+loud 24 stab
+loud 48 joint
+chords  | Am                                                                              | Am                                                                              |
+hook    | a3   -    .    a3   a3   -    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    |
+bass    | A2   -    .    A2   .    .    .    .    .    .    .    .    A2   -    C3   -    | A2   -    .    A2   .    .    .    .    .    .    D3   -    D#3  -    E3   -    |
+stab    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    x    .    .    x    .    .    .    .    .    .    .    .    |
+joint   | x    .    .    .    .    .    .    o    x    .    .    .    .    .    .    .    | x    .    .    .    .    .    .    o    x    .    .    x    .    .    .    .    |
+air     | .    .    .    .    x    .    .    .    .    .    .    .    x    .    .    .    | .    .    .    .    x    .    .    .    .    .    .    .    x    .    .    .    |
+rail    | .    .    x    .    .    .    x    .    .    .    x    .    .    .    x    .    | .    .    x    .    .    .    x    .    .    .    x    .    .    .    x    .    |
+crackle | .    .    .    .    .    .    .    .    x    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    |
+
 # The same again with the men in place of the fuses, and more of everything under them. The women take the chant. It's never everybody. The second
 # time round the fuses join in.
 [stage 2]
@@ -396,7 +410,7 @@ slam    | x    .    .    .    x    .    .    .    x    .    .    .    x    .    
 # ---- The last stage ----
 
 # The band stops, and the PA finishes what it was saying. Then that's what everybody says: down low, where the words are clear, over a motor that's
-# winding up, and again with the whole train under it.
+# winding up. If she has something to choose they say it again until she has. The whole train comes in under them after that.
 [stage 3 starts]
 chords  | Am                                                                              |
 hook    | A3   -    .    A3   A3   -    .    .    (    .    .    D4!  -    -    ~C4  -    |
@@ -418,6 +432,25 @@ air     | .    .    .    .    x    .    .    .    .    .    .    .    x    .    
 rail    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | .    .    o    .    .    .    o    .    .    .    o    .    .    .    o    .    | x    .    x    .    x    .    x    .    x    x    x    x    x    x    x    x    |
 slam    | x    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | x    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    x    x    |
 
+[stage 3 waits]
+chords  | Am                                                                              | C         C         C         C         C         G         G         G         | F                                                                               | F         F         Bb        Bb        Bb        Bb        F         F         |
+women   | A3   -    -    -    -    -    -    -    C4   -    -    -    -    -    -    -    | E4   -    -    -    -    -    -    -    -    -    D4   -    -    -    .    .    | A3   -    -    -    -    -    A3   -    A3   -    -    -    -    -    -    -    | -    -    -    -    D4   -    -    -    -    -    -    -    C4   -    .    .    |
+men     | A3   -    -    -    -    -    -    -    C4   -    -    -    -    -    -    -    | E4   -    -    -    -    -    -    -    -    -    D4   -    -    -    .    .    | A3   -    -    -    -    -    A3   -    A3   -    -    -    -    -    -    -    | -    -    -    -    D4   -    -    -    -    -    -    -    C4   -    .    .    |
+basses  | A2   -    -    -    -    -    -    -    C3   -    -    -    -    -    -    -    | E3   -    -    -    -    -    -    -    -    -    D3   -    -    -    .    .    | A2   -    -    -    -    -    A2   -    A2   -    -    -    -    -    -    -    | -    -    -    -    D3   -    -    -    -    -    -    -    C3   -    .    .    |
+words   | eks  -    -    -    -    -    -    -    pek  -    -    -    -    -    -    -    | ta   -    -    -    -    -    -    -    -    -    te   -    -    -    .    .    | mo   -    -    -    -    -    ras  -    mi   -    -    -    -    -    -    -    | -    -    -    -    no   -    -    -    -    -    -    -    res  -    .    .    |
+bass    | A2   -    .    .    .    .    .    .    A2   -    .    .    A2   -    G2   -    | C3   -    .    .    .    .    .    .    G2   -    .    .    .    .    G2   -    | F2   -    .    .    F2   -    .    .    F2   -    .    .    F2   -    A2   -    | F2   -    .    .    Bb2  -    .    .    Bb2  -    .    Bb2  F2   F2   G2   G2   |
+joint   | x    .    .    .    x    .    .    .    x    .    .    .    x    .    .    .    | x    .    .    .    x    .    .    .    x    .    .    .    x    .    .    .    | x    .    .    .    x    .    .    .    x    .    .    .    x    .    x    .    | x    .    x    .    x    .    x    .    x    .    x    .    x    x    x    x    |
+air     | .    .    .    .    x    .    .    .    .    .    .    .    x    .    .    .    | .    .    .    .    x    .    .    .    .    .    .    .    x    .    .    .    | .    .    .    .    x    .    .    .    .    .    .    .    x    .    .    .    | .    .    .    .    x    .    .    .    x    .    .    .    x    .    x    x    |
+rail    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | .    .    o    .    .    .    o    .    .    .    o    .    .    .    o    .    | x    .    x    .    x    .    x    .    x    x    x    x    x    x    x    x    |
+slam    | x    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | x    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    x    x    |
+
+# Everybody, for as long as it lasts. After that the PA asks and the choir answers. Three lines are the same shape, and the fourth goes up to the top.
+[stage 3]
+loud 68 women
+loud 92 men
+loud 36 stab
+loud 24 rail
+loud 68 slam
 chords  | Am                                                                              | C         C         C         C         C         G         G         G         | F                                                                               | F         F         Bb        Bb        Bb        Bb        E7        E7        |
 women   | A3!  -    -    -    -    -    -    -    C4!  -    -    -    -    -    -    -    | E4!  -    -    -    -    -    -    -    -    -    D4!  -    -    -    .    .    | A3!  -    -    -    -    -    A3!  -    A3!  -    -    -    -    -    -    -    | -    -    -    -    F4!  -    -    -    -    -    -    -    E4   -    .    .    |
 men     | A3!  -    -    -    -    -    -    -    C4!  -    -    -    -    -    -    -    | E4!  -    -    -    -    -    -    -    -    -    D4!  -    -    -    .    .    | A3!  -    -    -    -    -    A3!  -    A3!  -    -    -    -    -    -    -    | -    -    -    -    F4!  -    -    -    -    -    -    -    E4   -    .    .    |
@@ -427,19 +460,12 @@ hook    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    
 wire    | E5   -    -    -    -    -    -    -    -    -    -    -    -    -    -    -    | G5   -    -    -    -    -    -    -    -    -    -    -    -    -    -    -    | A5   -    -    -    -    -    -    -    -    -    -    -    -    -    -    -    | -    -    -    -    Bb5  -    -    -    -    -    -    -    B5   -    .    .    |
 bass    | A2   -    .    A2   A2   -    C3   -    .    A2   .    A2   C3   -    G2   -    | C3   -    .    C3   C3   -    E3   -    .    C3   G2   -    G2   -    B2   -    | F2   -    .    F2   F2   -    A2   -    .    F2   .    F2   A2   -    C3   -    | .    .    .    .    Bb2! -    .    Bb2  Bb2  -    D3   -    E2   -    G#2  -    |
 stab    | .    .    x    .    .    .    x    .    .    .    .    .    .    .    o    .    | .    .    x    .    .    .    x    .    .    .    .    .    x    .    .    .    | .    .    x    .    .    .    x    .    .    .    .    .    .    .    o    .    | .    .    .    .    X    .    .    x    .    .    x    .    X    .    .    x    |
-joint   | X    .    .    .    .    .    .    o    x    .    .    .    .    .    .    .    | x    .    .    .    .    .    .    o    x    .    .    x    .    .    .    .    | X    .    .    .    .    .    .    o    x    .    .    .    .    .    .    .    | .    .    .    .    X    .    .    x    .    .    x    .    X    .    x    x    |
-air     | .    .    .    .    x    .    .    .    .    .    .    .    x    .    .    .    | .    .    .    .    x    .    .    .    .    .    .    .    x    .    .    o    | .    .    .    .    x    .    .    .    .    .    .    .    x    .    .    .    | .    .    .    .    .    .    .    .    x    .    .    .    .    .    .    x    |
-rail    | .    .    x    .    .    .    x    .    .    .    x    .    .    .    x    .    | .    .    x    .    .    .    x    .    .    .    x    .    .    .    x    .    | .    .    x    .    .    .    x    .    .    .    x    .    .    .    x    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    |
+joint   | X    .    .    .    x    .    .    o    X    .    .    .    x    .    .    .    | X    .    .    .    x    .    .    o    X    .    .    x    x    .    x    .    | X    .    .    .    x    .    .    o    X    .    .    .    x    .    .    .    | .    .    .    .    X    .    .    x    .    .    x    .    X    .    x    x    |
+air     | .    .    .    .    x    .    .    .    .    .    .    .    x    .    .    .    | .    .    .    .    x    .    .    o    .    .    .    .    x    .    o    .    | .    .    .    .    x    .    .    .    .    .    .    .    x    .    .    .    | .    .    .    .    .    .    .    .    x    .    .    .    .    .    .    x    |
+rail    | x    .    x    x    x    .    x    x    x    .    x    x    x    .    x    x    | x    .    x    x    x    .    x    x    x    .    x    x    x    .    x    x    | x    .    x    x    x    .    x    x    x    .    x    x    x    .    x    x    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    |
 slam    | X    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | x    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | X    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    X    .    .    .    .    .    .    .    X    .    .    x    |
 dump    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    x    .    .    .    .    .    .    .    .    .    .    .    |
 
-# Everybody, for as long as it lasts. The PA asks and the choir answers. Three lines are the same shape, and the fourth goes up to the top.
-[stage 3]
-loud 68 women
-loud 92 men
-loud 36 stab
-loud 24 rail
-loud 68 slam
 chords  | Am                                                                              | F                                                                               |
 women   | .    .    .    .    .    .    .    .    A4   -    -    -    E4   -    -    -    | C5   -    -    -    -    -    B4   -    A4   -    -    -    -    -    .    .    |
 altos   | .    .    .    .    .    .    .    .    E4   -    -    -    C4   -    -    -    | A4   -    -    -    -    -    G4   -    F4   -    -    -    -    -    .    .    |
@@ -563,21 +589,6 @@ joint   | x    .    .    .    .    .    .    .    .    .    .    .    .    .    
 air     | .    .    .    .    .    .    .    .    x    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    x    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    x    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    x    .    .    .    |
 cable   | .    .    .    .    .    .    .    .    .    .    1    .    3    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    1    .    3    .    | .    .    .    .    .    .    .    .    .    .    1    .    3    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    |
 slam    | x    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    x    .    .    .    .    .    .    .    .    .    .    .    |
-
-chords  | Am                                                                              | C         C         C         C         C         G         G         G         | F                                                                               | F         F         Bb        Bb        Bb        Bb        E7        E7        |
-women   | A3!  -    -    -    -    -    -    -    C4!  -    -    -    -    -    -    -    | E4!  -    -    -    -    -    -    -    -    -    D4!  -    -    -    .    .    | A3!  -    -    -    -    -    A3!  -    A3!  -    -    -    -    -    -    -    | -    -    -    -    F4!  -    -    -    -    -    -    -    E4   -    .    .    |
-men     | A3!  -    -    -    -    -    -    -    C4!  -    -    -    -    -    -    -    | E4!  -    -    -    -    -    -    -    -    -    D4!  -    -    -    .    .    | A3!  -    -    -    -    -    A3!  -    A3!  -    -    -    -    -    -    -    | -    -    -    -    F4!  -    -    -    -    -    -    -    E4   -    .    .    |
-basses  | A2!  -    -    -    -    -    -    -    C3!  -    -    -    -    -    -    -    | E3!  -    -    -    -    -    -    -    -    -    D3!  -    -    -    .    .    | A2!  -    -    -    -    -    A2!  -    A2!  -    -    -    -    -    -    -    | -    -    -    -    F3!  -    -    -    -    -    -    -    E3   -    .    .    |
-words   | eks  -    -    -    -    -    -    -    pek  -    -    -    -    -    -    -    | ta   -    -    -    -    -    -    -    -    -    te   -    -    -    .    .    | mo   -    -    -    -    -    ras  -    mi   -    -    -    -    -    -    -    | -    -    -    -    no   -    -    -    -    -    -    -    res  -    .    .    |
-hook    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | A3   -    -    -    -    -    A3   -    A3   -    -    -    .    .    .    .    | .    .    .    .    F4!  -    -    -    -    -    -    -    ~E4  -    .    .    |
-wire    | E5   -    -    -    -    -    -    -    -    -    -    -    -    -    -    -    | G5   -    -    -    -    -    -    -    -    -    -    -    -    -    -    -    | A5   -    -    -    -    -    -    -    -    -    -    -    -    -    -    -    | -    -    -    -    Bb5  -    -    -    -    -    -    -    B5   -    .    .    |
-bass    | A2   -    .    A2   A2   -    C3   -    .    A2   .    A2   C3   -    G2   -    | C3   -    .    C3   C3   -    E3   -    .    C3   G2   -    G2   -    B2   -    | F2   -    .    F2   F2   -    A2   -    .    F2   .    F2   A2   -    C3   -    | .    .    .    .    Bb2! -    .    Bb2  Bb2  -    D3   -    E2   -    G#2  -    |
-stab    | .    .    x    .    .    .    x    .    .    .    .    .    .    .    o    .    | .    .    x    .    .    .    x    .    .    .    .    .    x    .    .    .    | .    .    x    .    .    .    x    .    .    .    .    .    .    .    o    .    | .    .    .    .    X    .    .    x    .    .    x    .    X    .    .    x    |
-joint   | X    .    .    .    x    .    .    o    X    .    .    .    x    .    .    .    | X    .    .    .    x    .    .    o    X    .    .    x    x    .    x    .    | X    .    .    .    x    .    .    o    X    .    .    .    x    .    .    .    | .    .    .    .    X    .    .    x    .    .    x    .    X    .    x    x    |
-air     | .    .    .    .    x    .    .    .    .    .    .    .    x    .    .    .    | .    .    .    .    x    .    .    o    .    .    .    .    x    .    o    .    | .    .    .    .    x    .    .    .    .    .    .    .    x    .    .    .    | .    .    .    .    .    .    .    .    x    .    .    .    .    .    .    x    |
-rail    | x    .    x    x    x    .    x    x    x    .    x    x    x    .    x    x    | x    .    x    x    x    .    x    x    x    .    x    x    x    .    x    x    | x    .    x    x    x    .    x    x    x    .    x    x    x    .    x    x    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    |
-slam    | X    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | x    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | X    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    X    .    .    .    .    .    .    .    X    .    .    x    |
-dump    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    .    | .    .    .    .    x    .    .    .    .    .    .    .    .    .    .    .    |
 
 # ---- After ----
 

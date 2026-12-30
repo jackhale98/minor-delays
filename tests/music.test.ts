@@ -491,6 +491,16 @@ describe.each(Object.keys(bosses))('%s, for a boss', (id) => {
 		expect(order(beats)).toEqual(Array.from({ length: stages }, (_, i) => [`stage ${i + 1} starts`, `stage ${i + 1}`]).flat().filter((p) => pieces[p]));
 		for (const [n, t] of [[2, 31.3], [3, 66.6]] as const) { const first = beats.find((b) => b.piece.startsWith(`stage ${n}`))!; expect(first.at - t).toBeLessThan(60 / own.speed); expect(first.lets).toBeDefined(); }
 	});
+	test('it holds back while she chooses something, and picks up on a half bar when she has', () => {
+		const half = bar / 2 * 60 / own.speed;
+		for (const n of [2, 3]) for (const chosen of [24, 31.7, 44.4]) {
+			const beats = hear(70, (t) => { const { boss, level } = at(t < 20 ? n - 1 : n); return { level, boss: { ...boss, waits: t >= 20 && t < chosen } }; }), names = order(beats), since = names.slice(names.indexOf(`stage ${n} starts`)), goes = beats.find((b) => b.piece === `stage ${n}`)!, starts = beats.filter((b) => b.piece === `stage ${n} starts`);
+			const over = starts.at(-1)!.until;
+			expect(since, `${n} ${chosen}`).toEqual([`stage ${n} starts`, ...(over < chosen ? [`stage ${n} waits`] : []), `stage ${n}`]);
+			expect(goes.at - Math.max(over, chosen), `${n} ${chosen}`).toBeLessThan(half + 0.01);
+			expect((goes.at - over) / half % 1, `${n} ${chosen}`).toSatisfy((x: number) => Math.min(x, 1 - x) < 0.02);
+		}
+	});
 	test('what it\'s up to is heard to the end once it\'s dead, wherever she is by then, but nothing holds up another fight', () => {
 		const long = pieces.won!.bars * bar * 60 / pieces.won!.speed;
 		for (const then of ['lit', 'home'] as const) {
@@ -508,12 +518,12 @@ describe.each(Object.keys(bosses))('%s, for a boss', (id) => {
 	});
 	test('the choir\'s only all there for the last stage, and for a moment when it wakes and when it\'s dead', () => {
 		const all = Object.entries(own.pieces).filter(([, { rows }]) => Object.values(rows).filter((row) => row.some((s) => s.sings)).length > 1 && (rows.women ?? []).some((w) => rows.men!.some((m) => m.step < w.step + w.lasts && w.step < m.step + m.lasts))).map(([name]) => name);
-		expect(all).toEqual(['stage 1 starts', `stage ${stages} starts`, `stage ${stages}`, 'won']);
+		expect(all).toEqual(['stage 1 starts', `stage ${stages} starts`, `stage ${stages} waits`, `stage ${stages}`, 'won']);
 	});
 	test('everything it plays was made ready with its piece, at the length it needs', () => {
 		for (const [name, piece] of Object.entries(own.pieces)) if (!name.includes('to ')) {
 			const ready = new Map(needed(tune, sounds, [name]).map((n) => [`${n.sound} ${n.line ? JSON.stringify(n.line) : n.pitches}`, n.lasts])), stage = Number(/\d/.exec(name)?.[0] ?? 0);
-			const beats = hear(piece.bars * bar * 60 / piece.speed + 8, () => (name === 'wakes' ? { ...asleep, lands: 3.9 } : { level: 100, boss: { kind: '', stage, dead: name === 'won' } }), name.startsWith('asleep') ? name.slice('asleep '.length) : undefined).filter((b) => b.piece === name);
+			const beats = hear(piece.bars * bar * 60 / piece.speed + 8, () => (name === 'wakes' ? { ...asleep, lands: 3.9 } : { level: 100, boss: { kind: '', stage, dead: name === 'won', waits: name.endsWith(' waits') } }), name.startsWith('asleep') ? name.slice('asleep '.length) : undefined).filter((b) => b.piece === name);
 			expect(beats.length, name).toBeGreaterThan(0);
 			for (const n of beats.flatMap((b) => b.notes)) { const { pitches, up } = n.line ? { pitches: [], up: 0 } : from(sounds[n.sound], n.pitches); expect(ready.get(`${n.sound} ${n.line ? JSON.stringify(n.line) : pitches}`) ?? 0, `${name} ${n.part}`).toBeGreaterThan(n.lasts * 0.9 * 2 ** (up / 12)); }
 		}

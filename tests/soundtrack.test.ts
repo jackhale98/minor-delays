@@ -374,7 +374,7 @@ describe('a boss with a tune of its own', () => {
 		expect(tuned.at(-1)).toBeUndefined();
 		game.visit(place, game.gifts, true);
 		await wait(1);
-		expect([now().where, now().boss, now().lands, tuned.at(-1)]).toEqual(['boss', { kind: boss, stage: 0, dead: false }, undefined, tune]);
+		expect([now().where, now().boss, now().lands, tuned.at(-1)]).toEqual(['boss', { kind: boss, stage: 0, dead: false, waits: false }, undefined, tune]);
 		const fight = () => game.run!.fight!, it = () => fight().growth.find((e) => e.id === fight().boss?.id);
 		fight().growth = fight().growth.filter((e) => e.nest);
 		for (const e of fight().growth) Object.assign(e, { health: 0.1, rust: 1, rusting: 1 });
@@ -402,6 +402,10 @@ describe('a boss with a tune of its own', () => {
 		expect([at({}), at({ beyond: null }), at({ opened: [place] }), at({ opened: [place, `${place}/${boss}`] }), at({}, true), at({ fight: null })]).toEqual([tune, undefined, tune, undefined, undefined, undefined]);
 		const other = Object.keys(fightContent.beyond).find((id) => !fightContent.beyond[id]!.boss)!;
 		expect([at({ beyond: { place: other } }), at({ beyond: null, fight: { boss: { kind: boss } } })]).toEqual([undefined, tune]);
+	});
+	test('it waits while she\'s choosing something', () => {
+		const at = (phase: string) => moment({ run: { phase, fight: { kind: 'beyond', over: null, growth: [{ id: 5 }], boss: { kind: boss, id: 5, wakes: 0, stage: 1 } }, train: null }, content: fightContent, doors: null, ended: false } as unknown as Going, null)!.boss;
+		expect([at('fight'), at('choose')]).toMatchObject([{ stage: 2, waits: false }, { stage: 2, waits: true }]);
 	});
 	test('one without gets the music any fight does', () => {
 		const plain = { ...fightContent, enemies: { ...fightContent.enemies, [boss!]: { ...fightContent.enemies[boss!]!, tune: undefined } } }, run = { fight: { kind: 'beyond', over: null, growth: [{ id: 5 }], boss: { kind: boss, id: 5, wakes: 0, stage: 1 } }, train: null };

@@ -68,7 +68,7 @@ export class Band {
 		const { boss, lands, ...rest } = scene, { tune, ready } = this.#boss ?? {};
 		if (!boss) return (this.#before = scene);
 		if (!tune || this.#bench!.lost) return { ...rest, where: 'nests' };
-		const has = (...all: string[]) => all.flatMap((p) => [`${p} starts`, p]).every((p) => !tune.pieces[p] || ready!.has(p));
+		const has = (...all: string[]) => all.flatMap((p) => [`${p} starts`, p, `${p} waits`]).every((p) => !tune.pieces[p] || ready!.has(p));
 		if (!has('asleep', `asleep ${boss.kind}`)) return this.#before ?? { ...rest, where: 'nests', level: 0 };
 		if (boss.dead) return scene;
 		let { stage } = boss;

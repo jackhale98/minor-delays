@@ -47,7 +47,7 @@ export function moment({ run, content, content: { shifts }, next, stops, doors, 
 	if (ended) return { where: 'home', level: lit(run), late };
 	if (f.boss && tuneOf(content, f.boss.kind)) {
 		const { kind, stage, wakes, id } = f.boss;
-		return { where: 'boss', level: fight, late: 1, boss: { kind, stage: id === null ? 0 : stage + 1, dead: id !== null && !body(f) }, ...(id === null && wakes !== null && { left: wakes }) };
+		return { where: 'boss', level: fight, late: 1, boss: { kind, stage: id === null ? 0 : stage + 1, dead: id !== null && !body(f), waits: run.phase === 'choose' }, ...(id === null && wakes !== null && { left: wakes }) };
 	}
 	// It's as quiet where one was as on a platform with its lights on.
 	if (content.rooms[f.room]?.lair && beaten(content, run) && tuneOf(content, bossOf(content, run.beyond!.place))) return { where: 'lit', level: 0, ...wait };
