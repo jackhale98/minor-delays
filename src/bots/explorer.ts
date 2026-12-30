@@ -7,7 +7,7 @@ import type { Door, Way } from '../rules/content.ts';
 import type { Input, Sim } from '../rules/state.ts';
 import type { Shift } from '../rules/shift.ts';
 import { edge } from '../rules/surroundings.ts';
-import type { Bot } from './bot.ts';
+import { type Bot, shovesIt } from './bot.ts';
 
 const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -58,7 +58,7 @@ export class Explorer {
 		const { run, content } = shift, f = run.fight!, p = f.player, s: Sim = { content, run, fight: f };
 		this.been.add(f.room);
 		const button = this.bot.uses && shift.near?.does === 'press' ? offered(s) : undefined;
-		if (button && worth(s, button.here)) return { x: 0, y: 0, use: true };
+		if ((button && worth(s, button.here)) || (shift.near?.does === 'press' && shovesIt(s, this.bot))) return { x: 0, y: 0, use: true };
 		// On the platform of a station whose nests are in a room off it, there's whoever's on it, and then the way there.
 		const down = f.kind === 'station' && !f.nests ? content.rooms[f.room]!.uses?.find((u) => u.does === 'down') : undefined;
 		if (down && (f.growth.length || f.coming.length)) return this.bot.input(shift);

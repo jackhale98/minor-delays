@@ -174,6 +174,11 @@ export class Sounds {
 		// Something still plugged in, under water: it fizzes faster and faster.
 		shorts: () => { for (let i = 0; i < 9; i++) { const at = 1.1 * (1 - (1 - i / 9) ** 1.6); this.#tone(1700 + Math.random() * 1500, 240, 0.06, 'sawtooth', 0.026 + i * 0.003, at); } this.#tone(118, 124, 1.1, 'square', 0.022); },
 		gushes: () => { this.#splash(2400, 180, 1.1, 0.24); this.#splash(5000, 700, 0.4, 0.1, 0.05); },
+		// Her boots and her breath, and then wood on wood as the drum gets going.
+		pushes: () => { this.#tone(170, 90, 0.12, 'square', 0.04); for (let i = 0; i < 6; i++) this.#tone(92 + (i % 2) * 16, 52, 0.12, 'triangle', 0.11 - i * 0.012, 0.08 + i * 0.11); },
+		// Something heavy gets hold of it, and then it's on its way back.
+		grips: () => { this.#tone(74, 112, 0.36, 'sawtooth', 0.03); this.#tone(210, 120, 0.1, 'square', 0.045, 0.3); },
+		shoves: () => { this.#tone(130, 40, 0.26, 'sawtooth', 0.055); for (let i = 0; i < 6; i++) this.#tone(104 + (i % 2) * 18, 56, 0.1, 'triangle', 0.13 - i * 0.012, 0.03 + i * 0.05); },
 		bangs: () => { this.#tone(105, 27, 0.55, 'triangle', 0.12); this.#tone(1250, 480, 0.2, 'square', 0.035); this.#tone(612, 598, 0.7, 'triangle', 0.035, 0.02); this.#tone(917, 900, 0.45, 'triangle', 0.02, 0.03); },
 		win: () => this.#notes([390, 520, 660, 780])
 	};

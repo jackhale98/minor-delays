@@ -12,6 +12,7 @@ import { land } from './fling.ts';
 import { always, begin, changed, fills, jolts, parts, warned } from './parts.ts';
 import { atDoorway, lastStop, stuck } from './parts/doors.ts';
 import { random } from './random.ts';
+import { steps } from './runaway.ts';
 import type { Fight, Input, Outcome, Player, Run, Sim, Trouble } from './state.ts';
 import { clearOf, flash, inWater, keepOut, opening, place, shockAt, surroundings, WALL } from './surroundings.ts';
 import { fixing } from './finds.ts';
@@ -190,6 +191,7 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 		hold(s, p);
 		p.y = clamp(p.y, top, bottom);
 	};
+	if (steps(s, dt)) return;
 	let walking = false;
 	if (p.dashing > 0) {
 		// Straight into the wall counts as hitting it.

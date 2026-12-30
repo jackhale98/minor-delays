@@ -178,14 +178,16 @@ export interface Inside {
 	/** How near she can come before it wakes. Before that it's already moved along a window to see her. */
 	near: number;
 }
-/** What a boss is at the front of, when she's riding on the back: a train going round its yard. Its front is the right end of the room, and it's shut in the cab until the brakes throw something heavy into the doors. */
+/** What a boss is at the front of, when she's riding on the back: a train going round its yard. Its front is the right end of the room, and it's shut in the cab until something heavy goes into the doors. */
 export interface Rides {
 	/** How many pixels it goes in a second. */
 	pace: number;
-	/** What rolls up and down the deck, from things/, and how far down the deck each of its lanes is. */
-	drum: string; lanes: number[];
-	/** How long its front stays open once the drum's hit it, in seconds, and what that does to it. Growth that's thrown into it does `thrown`, and gets it open for less. */
-	opens: number; hit: number; thrown: number;
+	/** What rolls up and down the deck, from things/, how far down the deck each of its lanes is, and how far along that it rests. */
+	drum: string; lanes: number[]; rests: number;
+	/** She can push it. What the button says, how fast it goes in pixels a second, and what she's told if she hasn't found that out. */
+	push: { button: string; speed: number; hint: string };
+	/** How long its front stays open once the drum's hit it, in seconds, and what that does to it. It's `hard` when the train brakes while the drum's on its way. Growth that's thrown into it does `thrown`, and gets it open for less. */
+	opens: number; hit: number; hard: { opens: number; hit: number }; thrown: number;
 	/** How far the train still rolls once it's dead, in seconds at full speed, and what the voice says when it stops. */
 	stops: number; says: string;
 }
@@ -216,7 +218,11 @@ export interface Stage {
 	picks?: number;
 	/** How far what it's inside of rocks, in pixels. */
 	rocks?: number;
+	/** For one with a train of its own: how it shoves the drum back. */
+	shoves?: Shoves;
 }
+/** How many seconds the drum's lane is lit before it comes, and how fast that is, in pixels a second. */
+export interface Shoves { warns: number; speed: number }
 /** Part of a boss's turn. `at` is how many seconds into the turn it starts, and `warns` how long she then has to get out of the way. */
 export type Attack =
 	/** An arm comes down where she is, or on her bait. With `ahead` it's where she'd be in that many seconds, so she has to stop or turn round. With `on` it goes for a place and not for her: this far along from the boss, toward the far end of the room, and this far down the floor. Any water it lands in goes live. With `drops`, what lands is growth of that kind, and it stays, as long as there's no more than `most` about already. */
@@ -233,7 +239,7 @@ export type Attack =
 	| { do: 'lean'; at: number; warns: number; lasts: number; wide?: number }
 	/** For one that's inside something. These climb out of a door it isn't using, one after another, as long as there's this much or less about already. The first of them has a cell. */
 	| { do: 'pour'; at: number; kinds: string[]; most: number }
-	/** For one with a train of its own. The brake lamps come on, and `warns` seconds later it stops dead for `holds` seconds. Everything that isn't holding on goes forward into its front: the drum along its lane, growth, and her unless she's standing still. */
+	/** For one with a train of its own. The brake lamps come on, and `warns` seconds later it stops dead for `holds` seconds. Everything that isn't holding on goes forward into its front: the drum if it's rolling already, growth, and her unless she's standing still. */
 	| { do: 'brakes'; at: number; warns: number; holds: number; /** How far along the deck it throws someone who's moving, in pixels. */ throws: number }
 	/** For one with a train of its own. It goes over a switch, and everything slides to one side. A signal says which. */
 	| { do: 'swerves'; at: number; warns: number }
@@ -276,6 +282,8 @@ export interface Enemy {
 	needs?: 'door' | 'rail';
 	/** It never has a twist. */
 	plain?: boolean;
+	/** How close to its middle a shot gets before it lands, for one that's drawn a good way behind where it stands. Otherwise that's its size. It's hit either way. */
+	skin?: number;
 	/** Nothing gets through from in front of it, except while it's hitting or it's been knocked silly. It takes `turns` seconds to turn round. */
 	guard?: { turns: number };
 	/** It stands in a doorway that's open, and it stays open until that's dealt with. */

@@ -3,7 +3,7 @@ import { art } from '../src/art/index.ts';
 import { fightContent } from '../src/content/index.ts';
 import { Scene } from '../src/drawing/scene.ts';
 import { BEAT, BEATS, waking } from '../src/drawing/waking.ts';
-import { Bot } from '../src/bots/bot.ts';
+import { Bot, shovesIt } from '../src/bots/bot.ts';
 import { bosses } from '../src/music/index.ts';
 import { body, nameless, seen, vigor } from '../src/rules/boss.ts';
 import type { Behavior } from '../src/rules/content.ts';
@@ -97,10 +97,10 @@ describe.each(ways)('%s, getting up', (_, there) => {
 			const s = stirs(there);
 			boss(s).wakes = wakes;
 			until(s, 0);
-			Object.assign(f(s).player, { x: boss(s).riding ? 100 : boss(s).x + 40, y: f(s).bottom - 15, vx: 0, vy: 0, still: 1, moved: 0, charge: 0, safe: 0 });
+			Object.assign(f(s).player, { x: boss(s).riding ? 50 : boss(s).x + 40, y: f(s).bottom - 15, vx: 0, vy: 0, still: 1, moved: 0, charge: 0, safe: 0 });
 			s.run.health = s.run.full = 60;
 			const bot = new Bot(7, 1);
-			for (let i = 0; i < 25 * 60; i++) s.step(bot.input(s));
+			for (let i = 0; i < 25 * 60; i++) { if (shovesIt({ content: s.content, run: s.run, fight: f(s) }, bot)) s.press(); s.step(bot.input(s)); }
 			const { x, y } = f(s).player;
 			return { health: s.run.health, its: vigor(f(s)), stage: boss(s).stage, turn: boss(s).turn, dice: s.run.seed, x: Math.round(x), y: Math.round(y) };
 		};

@@ -3,8 +3,9 @@ import { type Frame, note } from '../art/grids.ts';
 import { awake } from '../rules/boss.ts';
 import type { Behavior, FightContent, Rides } from '../rules/content.ts';
 import { clamp } from '../rules/hits.ts';
-import { brakes, drumOf, ramp } from '../rules/runaway.ts';
+import { brakes, drumOf, LANE, pushable, ramp } from '../rules/runaway.ts';
 import type { Fight, Mark } from '../rules/state.ts';
+import { WALL } from '../rules/surroundings.ts';
 import { Ink, walk, type Window } from './arms.ts';
 import { blows, marks, PULLS } from './boss.ts';
 import { block, type Canvas, oval } from './paint.ts';
@@ -42,6 +43,10 @@ const LAMPS = { first: 14, apart: 84, many: 4, row: 60, reach: 46 };
 const LEANS = 40;
 /** How long before it lands an arm is on its way down, how thick it is, and how long the boss takes to die. */
 const ARM = { falls: 0.16, thick: 15, thin: 11 }, DIES = 0.9;
+/** The arm it shoves the drum with: how long it takes to get hold of that, how far it goes along with it, how long that and letting go take, in seconds, and how thick it is. */
+const SHOVES = { grips: 0.18, far: 46, takes: 0.09, back: 0.3, thick: 14, thin: 10 };
+/** How far to each side of where the drum rests the wedges are that keep it there. */
+const WEDGES = 10;
 /** How far her end of the ramp is from the end of the deck. */
 const RAMP = 10;
 /**
@@ -76,7 +81,9 @@ export class Runaway {
 	readonly #sheet: Record<string, Frame>; readonly #kept = new Map<string, HTMLCanvasElement>(); readonly #rides: Rides | null;
 	#jobs: Job[] = []; #signals: (Stands & { way: number })[] = []; #rows: (Stands & Pick<Crowds, 'side' | 'long'>)[] = []; readonly #seen = new WeakSet<Mark>();
 	/** How far the doors are open, from 0 to 1, and how long it's been dead. */
-	#open = 0; #dead = 0; #ink: Ink | null = null; #smoke: { x: number; age: number }[] = []; #puffs = 0;
+	#open = 0; #dead = 0;
+	/** How long ago it let go of the drum. */
+	#shoved = 9; #ink: Ink | null = null; #smoke: { x: number; age: number }[] = []; #puffs = 0;
 	constructor(private g: Canvas, private art: Art, content: FightContent, theme: string, { boss, width }: Fight, private calm: boolean) {
 		this.#sheet = art.places[theme]!;
 		this.#rides = boss ? (content.enemies[boss.kind]!.behavior as Extract<Behavior, { do: 'boss' }>).rides! : null;
@@ -114,6 +121,7 @@ export class Runaway {
 		this.#wakes = waking(boss);
 		if (boss?.gone !== undefined || (!boss && !this.#dead)) this.#dead += boss ? dt : DIES;
 		this.#puff(boss, dt);
+		this.#shoved = fight.happened.some((h) => h.type === 'shoves') ? 0 : this.#shoved + dt;
 		if (!boss) return;
 		const gone = this.gone(fight), { pace } = this.#rides!, strikes = blows(boss).filter((m): m is Job['mark'] => m.do === 'strike');
 		for (const j of this.#jobs) if (!strikes.includes(j.mark)) j.after += dt;
@@ -161,6 +169,7 @@ export class Runaway {
 		const { screen } = this, gone = this.gone(fight);
 		this.#struck = struck;
 		this.#engine(fight);
+		if (this.#rides) for (const way of [-1, 1]) this.#put(way < 0 ? 'wedge-left' : 'wedge-right', this.#rides.rests + way * WEDGES - 3, fight.top + this.#rides.lanes[fight.boss?.riding?.lane ?? this.#rides.lanes.length >> 1]!);
 		for (let i = 0; i < LAMPS.many; i++) this.#put(i < this.#lamps(fight) ? 'post-lamp-on' : 'post-lamp', LAMPS.first + i * LAMPS.apart - 5, LAMPS.row - 7);
 		this.#wheels(fight, gone);
 		// Down to the yard, for as long as it's there.
@@ -184,7 +193,7 @@ export class Runaway {
 	/** The end of the cab: whatever's in there, the doors across that and the brake lamps. It's in front of what's marked on the deck. */
 	#front(fight: Fight): void {
 		const { g } = this, { boss, time } = fight, m = brakes(fight), edge = this.#width, struck = this.#struck, open = this.#open, [high, low] = ENGINE.open, [first, wide] = ENGINE.doors, from = edge + first;
-		const hit = !this.calm && boss?.riding && boss.riding.drum === 'front' && open < 1 ? Math.round(Math.random()) : this.#bangs, apart = this.#wakes?.bar === 2 && !this.calm ? Math.round(this.#wakes.push * WAKES.parts) : 0;
+		const hit = !this.calm && boss?.riding && boss.riding.drum === 'front' && open < 1 ? Math.round(Math.random()) : this.#bangs, apart = this.#wakes?.bar === 2 && !this.calm ? Math.round(this.#wakes.push * WAKES.parts) : this.#reaches(fight) && open < 1 ? 4 : 0;
 		// They swing out at her. Each looks narrower as it comes, until all there is of it is its edge.
 		const out = open > 0.6 || this.#dead > 0, across = Math.round(wide * Math.cos(open * Math.PI / 2));
 		if (out) for (const x of [from - 9, from + wide * 2 - 1]) this.#put('door-open', x, high);
@@ -263,14 +272,9 @@ export class Runaway {
 	marks(fight: Fight): void {
 		const { g, art: { palette }, calm } = this, { boss, time, top, bottom } = fight, edge = this.#width, t = drumOf({ content: this.#content, fight });
 		if (!boss?.riding || boss.gone !== undefined) return;
+		if (t) this.#drum(fight, boss.riding, t);
 		for (const m of boss.marks) {
 			const part = clamp(1 - m.left / m.of, 0, 1), color = m.left < 0.2 ? '#ffffff' : palette.a!, wash = (x: number, y: number, w: number, h: number) => { g.globalAlpha = 0.2 + part * 0.2; block(g, palette.o!, x, y, w, h); g.globalAlpha = 1; };
-			if (m.do === 'brakes' && m.loose && t && (m.left > 0 || boss.riding.drum === 'rolls')) {
-				const from = Math.round(t.x), off = calm ? 0 : Math.floor(time * 110) % 26;
-				wash(from, m.y - m.deep, edge - from, m.deep * 2);
-				for (const y of [m.y - m.deep, m.y + m.deep - 2]) block(g, color, from, y, edge - from, 2);
-				for (let x = from + 12 + off; x < edge - 4; x += 26) for (let i = 0; i < 5; i++) for (const up of [-1, 1]) block(g, color, x - i * 2, m.y + up * i * 2 - 1, 3, 2);
-			}
 			if (m.do === 'swerves') this.#slides(m, color, top, bottom, time);
 			if (m.do === 'crowds') {
 				const y = m.side < 0 ? top - 2 : bottom - m.deep, high = m.deep + 2, line = m.side < 0 ? top + m.deep - 2 : bottom - m.deep;
@@ -285,6 +289,49 @@ export class Runaway {
 			}
 		}
 		marks(g, palette, fight, calm);
+	}
+	/** Where the drum's going, if it's on its way or about to be: over to the doors if she's there to push it or just has, and back down the deck once something's got hold of it. */
+	#way(fight: Fight): { to: number; y: number; deep: number; part: number; late: boolean } | null {
+		const r = fight.boss?.riding, t = drumOf({ content: this.#content, fight }), m = fight.boss?.marks.find((o) => o.do === 'shoves');
+		if (!r || !t) return null;
+		const deep = t.size + LANE, back = this.#rides!.rests - deep;
+		if (m) return { to: back, y: m.y, deep, part: clamp(1 - m.left / m.of, 0, 1), late: m.left < 0.2 };
+		if (r.drum === 'back') return { to: back, y: t.y, deep, part: 1, late: true };
+		return r.steps !== undefined || r.drum === 'rolls' || pushable({ content: this.#content, fight }) ? { to: this.#width, y: t.y, deep, part: r.drum === 'rolls' ? 1 : 0.3, late: !!r.hard } : null;
+	}
+	/** That, on the floor. While the drum's only standing there it says what it's for. */
+	#drum(fight: Fight, r: NonNullable<NonNullable<Fight['boss']>['riding']>, t: { x: number; y: number; size: number }): void {
+		const { g, art: { palette }, calm } = this, { time } = fight, way = this.#way(fight);
+		if (way) return this.#lane(t.x, way.to, way.y, way.deep, way.part, way.late, time);
+		if (r.drum !== 'rests' || r.open > 0 || fight.boss!.id === null) return;
+		// Three of them, one after the other, toward the doors.
+		for (let n = 0; n < 3; n++) {
+			const on = calm ? 1 : clamp(1.5 - Math.abs((time * 2.6 % 4) - n - 0.5), 0.45, 1), x = Math.round(t.x) + 24 + n * 11;
+			g.globalAlpha = on;
+			for (const [color, down] of [[palette.k!, 1], [palette.a!, 0]] as const) for (let i = 0; i < 4; i++) for (const up of [-1, 1]) block(g, color, x - i * 2, t.y + up * i * 2 - 1 + down, 3, 2);
+		}
+		g.globalAlpha = 1;
+	}
+	/** One of its lanes, lit from the drum to where that'll stop, with which way it's going. */
+	#lane(from: number, to: number, y: number, deep: number, part: number, late: boolean, time: number): void {
+		const { g, art: { palette }, calm } = this, way = Math.sign(to - from) || 1, color = late ? '#ffffff' : palette.a!, left = Math.round(Math.min(from, to)), wide = Math.round(Math.abs(to - from)), off = calm ? 0 : Math.floor(time * 110) % 26;
+		g.globalAlpha = 0.2 + part * 0.2;
+		block(g, palette.o!, left, y - deep, wide, deep * 2);
+		g.globalAlpha = 1;
+		for (const at of [y - deep, y + deep - 2]) block(g, color, left, at, wide, 2);
+		if (way < 0) block(g, color, left, y - deep, 2, deep * 2);
+		for (let n = 12 + off; n < wide - 4; n += 26) for (let i = 0; i < 5; i++) for (const up of [-1, 1]) block(g, color, Math.round(from) + way * (n - i * 2) - 1, y + up * i * 2 - 1, 3, 2);
+	}
+	/** Whether its arm is out for the drum, or only just isn't. */
+	#reaches({ boss }: Fight): boolean { return !this.#dead && (!!boss?.marks.some((m) => m.do === 'shoves') || this.#shoved < SHOVES.takes + SHOVES.back); }
+	/** The arm that's out for the drum, from between the doors to the side of that. It goes a little way along with it, and lets go. */
+	#grip(fight: Fight): Spot[] {
+		const { boss } = fight, t = drumOf({ content: this.#content, fight }), m = boss?.marks.find((o) => o.do === 'shoves');
+		if (!t || !this.#reaches(fight)) return [];
+		const [first, wide] = ENGINE.doors, from = { x: this.#width + first + wide, y: Math.min(ENGINE.open[1] - 14, t.y - 6) }, at = this.#width - WALL + t.size;
+		const gone = m ? 0 : clamp(this.#shoved / SHOVES.takes, 0, 1) * SHOVES.far, far = m ? ease((m.of - m.left) / SHOVES.grips) : 1 - ease((this.#shoved - SHOVES.takes) / SHOVES.back);
+		const hand = { x: at - gone, y: (m?.y ?? t.y) - 7 };
+		return walk([[from, { x: from.x - 10, y: from.y - 16 }, { x: hand.x + 26, y: hand.y - 14 }, hand]], far);
 	}
 	/** The way everything's about to go. */
 	#slides({ way, left, of }: Swerves, color: string, top: number, bottom: number, time: number): void {
@@ -304,6 +351,8 @@ export class Runaway {
 			const spots = this.#down(j);
 			return spots.length ? [[Math.min(j.mark.y, player.y - 0.01), () => this.#stroke(spots)]] : [];
 		}));
+		const hold = this.#grip(fight);
+		if (hold.length) all.push([Math.min((drumOf({ content: this.#content, fight })?.y ?? top) + 0.1, player.y - 0.01), () => this.#stroke(hold, SHOVES.thick, SHOVES.thin)]);
 		// Once it's dead they let go, and drop back where they came from.
 		if (this.#dead < DIES) for (const r of this.#rows) {
 			const step = this.#image('reach-one').width, x = r.at - gone, n = Math.max(1, Math.round((r.long - 20) / step)), high = this.#image('reach-one').height;
@@ -324,10 +373,10 @@ export class Runaway {
 			[{ x: x + 7, y: y - 9 }, { x: x + 5, y: y + 3 }, { x: x - 2, y: y + 1 }, { x: x - 15, y: y - 1 }]
 		], far);
 	}
-	#stroke(spots: Spot[]): void {
+	#stroke(spots: Spot[], thick: number = ARM.thick, thin: number = ARM.thin): void {
 		const { x, y, width, height } = this.screen, { palette } = this.art;
 		if (this.#ink?.width !== width || this.#ink.height !== height) this.#ink = new Ink(width, height);
-		this.#ink.arm(spots.map((s) => ({ x: s.x - x, y: s.y - y })), ARM.thick, ARM.thin);
+		this.#ink.arm(spots.map((s) => ({ x: s.x - x, y: s.y - y })), thick, thin);
 		this.#ink.onto(this.g, x, y, [palette.k!, palette.p!, palette.P!]);
 	}
 
@@ -340,9 +389,13 @@ export class Runaway {
 		for (const { at } of this.#signals) holes.push([at - gone + 12, ROW.signal + 12, 26]);
 		for (const j of this.#jobs) this.#down(j).forEach(({ x, y }, i) => { if (i % 12 === 0) holes.push([x, y, 16]); });
 		if (!boss?.riding || boss.gone !== undefined) return [...holes, [RAMP + 24, bottom, 50]];
+		// The whole of the lane the drum's about to go down, or is, and the arm that's got hold of it.
+		const way = this.#way(fight);
+		if (t && way) for (let x = Math.min(t.x, way.to); x < Math.max(t.x, way.to) + 8; x += 16) holes.push([x, way.y, 30]);
+		else if (t && boss.riding.drum === 'rests' && boss.riding.open <= 0) holes.push([t.x + 34, t.y, 26]);
+		if (t && this.#reaches(fight)) holes.push([edge + 14, t.y - 14, 34]);
 		for (const m of boss.marks) {
 			if (m.do === 'strike') holes.push([m.x, m.y, m.reach + 14]);
-			if (m.do === 'brakes' && t && (m.left > 0 || boss.riding.drum === 'rolls')) for (let x = t.x; x < edge + 10; x += 16) holes.push([x, m.y, 26]);
 			if (m.do === 'swerves') for (let x = 28; x < edge; x += 46) for (const y of [top + 14, bottom - 18]) holes.push([x, y, 26]);
 			if (m.do === 'crowds') { for (let x = 0; x < Math.min(edge, m.x + m.long); x += 24) holes.push([x, m.side < 0 ? top + 12 : bottom - 12, 28]); if (m.left > 0) holes.push([this.#beam(m), m.side < 0 ? 44 : 164, 60]); }
 		}

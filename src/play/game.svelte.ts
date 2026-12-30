@@ -929,6 +929,7 @@ export class Game extends Made {
 			// It's said once each time she's there, until it's done what it says for her.
 			if (h.type === 'hint' && !this.#shown && this.#hinted?.fight !== fight) { this.#hinted = { fight, as: `room ${h.of}`, once: h.once }; this.#teach(this.#hinted.as, h.says); }
 			if (h.type === 'die' && h.weak && this.#hinted?.fight === fight && this.content.enemies[h.kind]!.rooted) this.#knows(this.#hinted.as);
+			if (h.type === 'pushes' && this.#shown && this.#shown === this.#hinted?.as) { this.#knows(this.#shown); this.#forget(); }
 			if (h.type === 'nears') this.#music.makeRoom(BRAKES);
 			// It isn't going to brake now.
 			if (h.type === 'stops') { this.#music.makeRoom(STANDS); if (this.message.startsWith('Brakes')) this.message = ''; }

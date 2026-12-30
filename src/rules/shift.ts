@@ -15,6 +15,7 @@ import { soonest } from './parts/doors.ts';
 import { letDown } from './parts/locks.ts';
 import { atRamp } from './parts/loops.ts';
 import { between, pick, random, settled } from './random.ts';
+import { push, pushable, pushes } from './runaway.ts';
 import { real } from './shop.ts';
 import { keepOut, place, stillBroken, WALL } from './surroundings.ts';
 import type { Camp, Fight, From, Input, Log, Player, Run, Sim, Track } from './state.ts';
@@ -154,6 +155,8 @@ export class Shift {
 		const { fight } = this.run, takes = fight && this.run.phase === 'fight' ? lockable(this.#sim) : null, lock: Use | null = takes && { does: 'lock', x: takes.x, y: takes.y, reach: 0 };
 		// The end of a car can be locked from so far off that anything else she's right beside comes first.
 		if (takes && takes.key.on !== 'end') return lock;
+		const drum = fight && this.run.phase === 'fight' && !fight.over ? pushable(this.#sim) : undefined;
+		if (drum) return { does: 'press', x: drum.x, y: drum.y, reach: 0, says: pushes(this.#sim) };
 		const button = fight && this.run.phase === 'fight' ? offered(this.#sim) : undefined;
 		if (button) return { does: 'press', ...button.at, reach: 0, says: button.button };
 		if (fight?.kind === 'beyond') return this.#nearBeyond ?? lock;
@@ -240,7 +243,9 @@ export class Shift {
 	}
 	/** Does what the room has for her to do where she's standing, such as throwing a switch. */
 	press(): boolean {
-		const s = this.#sim, button = this.near?.does === 'press' ? offered(s) : undefined;
+		const s = this.#sim;
+		if (this.near?.does === 'press' && pushable(s)) { push(s); return true; }
+		const button = this.near?.does === 'press' ? offered(s) : undefined;
 		if (button) this.#pressed(() => press(s, button.here));
 		return !!button;
 	}
