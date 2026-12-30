@@ -1,44 +1,33 @@
 {
-  "kind": "beyond",
-  "theme": "dump",
-  "fits": "in",
-  "width": 560,
-  "top": 84,
-  "bottom": 212,
-  "dark": 0.42,
-  "without": ["eel", "lamp-eater"],
-  "start": {"x": 90, "y": 190},
-  "nests": {"enemy": "washer-nest", "from": [0, 0, 0], "every": 3, "perMinute": 6, "at": [{"x": 188, "y": 189}, {"x": 355, "y": 106}, {"x": 460, "y": 201}]},
-  "does": [
-    {
-      "do": "lobs",
-      "who": "washer-nest",
-      "every": 1.8,
-      "winds": 1.1,
-      "speed": 420,
-      "reach": 14,
-      "sees": 200,
-      "damage": 8,
-      "knocks": 8,
-      "first": 0,
-      "tips": {"least": 4, "warns": 2.2}
-    }
-  ],
-  "uses": [
-    {"does": "up", "x": 50, "y": 190, "reach": 28},
-    {"does": "read", "x": 96, "y": 124, "reach": 22},
-    {"does": "take", "x": 524, "y": 122, "reach": 24},
-    {"does": "tool", "x": 330, "y": 160, "reach": 24}
-  ],
-  "things": [
-    {"thing": "stairs-down", "x": 50, "y": 206},
-    {"role": "page", "x": 96, "y": 88},
-    {"thing": "heap-eyes", "x": 139, "y": 115, "box": [116, 101, 162, 115]},
-    {"thing": "heap-shiny", "x": 140, "y": 198, "box": [117, 184, 163, 198]},
-    {"thing": "heap-eyes", "x": 274, "y": 204, "box": [251, 190, 297, 204]},
-    {"thing": "heap-shiny", "x": 292, "y": 164, "box": [269, 150, 315, 164]},
-    {"thing": "heap-eyes", "x": 408, "y": 165, "box": [385, 151, 431, 165]},
-    {"thing": "heap-shiny", "x": 484, "y": 113, "box": [461, 99, 507, 113]},
-    {"thing": "heap-big", "x": 500, "y": 152, "box": [452, 134, 548, 152]}
-  ]
+	"kind": "beyond",
+	"theme": "dump",
+	"fits": "in",
+	"width": 448,
+	"top": 84,
+	"bottom": 212,
+	"dark": 0.42,
+	"without": ["eel", "lamp-eater"],
+	"start": {"x": 90, "y": 190},
+	"nests": {"enemy": "junk-nest", "from": [0, 0, 0], "every": 3, "perMinute": 5, "at": [{"x": 175, "y": 106}, {"x": 259, "y": 202}, {"x": 377, "y": 164}]},
+	"does": [
+		{
+			"do": "lobs", "who": "junk-nest", "every": 1.4, "winds": 1.1, "speed": 420, "reach": 14, "sees": 999, "damage": 8, "knocks": 6, "first": 1,
+			"tips": {"least": 3, "warns": 2.2}
+		}
+	],
+	"uses": [
+		{"does": "up", "x": 50, "y": 190, "reach": 28},
+		{"does": "read", "x": 96, "y": 124, "reach": 22},
+		{"does": "take", "x": 384, "y": 108, "reach": 22},
+		{"does": "tool", "x": 330, "y": 190, "reach": 24}
+	],
+	"things": [
+		{"thing": "stairs-down", "x": 50, "y": 206},
+		{"role": "page", "x": 96, "y": 88},
+		{"thing": "heap-shiny", "x": 162, "y": 197, "box": [139, 183, 185, 197]},
+		{"thing": "heap-eyes", "x": 170, "y": 144, "box": [147, 130, 193, 144]},
+		{"thing": "heap-shiny", "x": 241, "y": 112, "box": [218, 98, 264, 112]},
+		{"thing": "heap-eyes", "x": 257, "y": 173, "box": [234, 159, 280, 173]},
+		{"thing": "heap-big", "x": 384, "y": 134, "box": [346, 118, 422, 134]}
+	]
 }
