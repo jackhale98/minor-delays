@@ -30,7 +30,7 @@ The 30 station ideas for the Blue and Orange lines come down to these.
 | **Goes along a route,** and hits, scares or carries what it meets | A streetcar, a pack running laps, a shaft of light | Bowdoin, Government Center, Suffolk Downs, Wonderland, North Station | `circles`, `laps`, `shines`, `grabs`, `calls` |
 | **Moves what's on it** | A walkway, an escalator, a tide, wind from a fan | Airport, Revere Beach, Assembly, Downtown Crossing, Back Bay, Stony Brook. The Green Line's curves, a ferry's deck | `carries`, `curves` |
 | **Comes on a beat** | Doors, a passing train, crossing gates, steam | Oak Grove, Sullivan Square, Chinatown, Roxbury Crossing. Every Orange car | `doors`, `passes` |
-| **Lets growth in** until she's seen to it | Doors at both ends of a room, a gap in a fence | Orient Heights, and packed cars | `locks` |
+| **Lets growth in** until she's seen to it | Doors at both ends of a room, a gap in a fence | Orient Heights, and packed cars from Airport to Wonderland | `locks`, `ends` |
 | **Falls** where its shadow is | Bits of highway, a pane of glass | Community College, Forest Hills | The boss's `strike` |
 | **Floor that changes** | Planks that go, soft asphalt, water, fire | Aquarium, Beachmont, Revere Beach, Ruggles | `floods`, `dips`, puddles, `fire`, `shorts` |
 | **Hides** what's in it | Long grass, heaps, the half with no lights | Wood Island, Wellington, Tufts Medical Center | `hides` |
@@ -51,7 +51,7 @@ So a walkway is a box that always pushes. The tide is a box that pushes and soak
 
 **Every part has to:**
 
-- work in a car, on a platform, and in a room off one, on any line. A room lists its own in `does`, and so can a stretch of line in `places.json`. A room can have several.
+- work in a car, on a platform, and in a room off one, on any line. A room lists its own in `does`, and so can a stretch of line in `places.json`. A room can have several. `ends` has a list of `loads`, and is only in cars that are that full.
 - do the same to growth as it does to her, or say that it spares her. Open doors do, since she'd be left behind.
 - say where it's about to be dangerous. The warning on screen, the bots and the check that there's always somewhere safe to stand all read that one answer.
 - warn by how it looks, on a platform. The departure board covers what the train says there. A sound isn't enough, since it might be off.

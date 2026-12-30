@@ -1,4 +1,5 @@
 import { carries } from '../rules/key.ts';
+import { both, ends, middle as doorway } from '../rules/parts/ends.ts';
 import { byWay, locks } from '../rules/parts/locks.ts';
 import { fed } from '../rules/parts/switches.ts';
 import type { Growth, Input, Sim } from '../rules/state.ts';
@@ -157,13 +158,16 @@ export class Bot {
 			if (f.time > PATIENCE || !awake.some((e) => apart(e, p) < 70)) return act;
 		}
 		// Doors that are thrown open get one of them locked before anything else, which only takes standing by it.
-		const open = f.rush && !f.key && carries({ content, run, fight: f }) ? locks(f)?.now.ways.toSorted((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0] : undefined;
+		const locking = !f.key && carries({ content, run, fight: f }), open = f.rush && locking ? locks(f)?.now.ways.toSorted((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0] : undefined;
 		if (open && !threat) {
 			if (byWay({ fight: f }) && close > 18) return act;
 			const to = { x: open.x + Math.sign(f.width / 2 - open.x) * 34, y: f.top + 26 }, d = apart(to, p) || 1;
 			x += (to.x - p.x) / d * 70;
 			y += (to.y - p.y) / d * 70;
 		}
+		// So does one end of a packed car.
+		const [end] = locking && ends(f) ? both(f).toSorted((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x)) : [];
+		if (end && !threat) { const to = { x: Math.abs(end.x - 36), y: doorway(f) }, d = apart(to, p) || 1; x += (to.x - p.x) / d * 70; y += (to.y - p.y) / d * 70; }
 		// Standing still is what gets it to come down.
 		if (!threat && danger < 40 && f.growth.length && f.growth.every(above) && !f.coming.length) return act;
 		if (random(this.#chance) < this.skill) {
@@ -205,6 +209,9 @@ export class Bot {
 	}
 }
 
+/** Presses the button that locks one end of a packed car, if it's in reach and the padlock isn't on anything. */
+export const padlock = (shift: Shift): void => { const { fight } = shift.run; if (fight && !fight.key && ends(fight) && shift.near?.does === 'lock') shift.lock(); };
+
 export interface Result { /** Whether it lit the station it was sent to, and whether it then got home. */ won: boolean; home: boolean; stuck: boolean; stops: number; health: number; seconds: number; hurtBy: Record<string, number> }
 
 /** Whether she's on the platform of a station whose nests are in a room off it, or still in there with the lights on. There's nothing to fight, only somewhere to go. */
@@ -222,7 +229,7 @@ export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load
 		else if (run.phase === 'boarding') shift.board(train(direction), seconds);
 		else if (run.phase === 'fork') { if (shift.here === to || (done && shift.here === run.home)) shift.getOff(); else { const { steps } = shift; shift.ride(seconds, steps[(run.seed + run.stops) % steps.length]?.at); } }
 		else if (aside(shift)) { const { use, ...input } = explorer.input(shift); if (use) press(shift); else shift.step(input); }
-		else shift.step(!atPlatform(run.fight!) ? bot.input(shift) : onFoot ? { x: direction ? 1 : -1, y: 0, tunnels: { down: true, up: true } } : bot.board(shift, !!direction));
+		else { padlock(shift); shift.step(!atPlatform(run.fight!) ? bot.input(shift) : onFoot ? { x: direction ? 1 : -1, y: 0, tunnels: { down: true, up: true } } : bot.board(shift, !!direction)); }
 	}
 	const won = run.cleared.length > 0;
 	return { won, home: run.end === 'home', stuck: run.phase !== 'over' && !(won && !back), stops: run.stops, health: run.health, seconds: steps / 60, hurtBy: run.log.hurtBy };

@@ -25,6 +25,9 @@
     "madeOf": { "seats": "seat", "panel": "rotten-panel", "ceiling": "wire-hook", "page": "plaque" },
     "but": { "place-wimnl": { "page": "park-notice" }, "place-rbmnl": { "page": "guidebook" } },
     "wears": { "feeder": { "shell": "pantograph", "tone": { "F": "u", "f": "U", "J": "i" } } },
-    "twists": { "roommates": 0.15 }
+    "twists": { "roommates": 0.15 },
+    "does": [
+      { "do": "ends", "loads": ["packed"], "first": 4, "every": 9, "knocks": 2, "each": 5, "comes": 0.4, "inside": 0.25, "says": "Please move all the way into the car.", "sounds": { "warns": "ends-thump", "comes": "ends-open", "over": "ends-shut" } }
+    ]
   }
 ]

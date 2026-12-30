@@ -14,6 +14,7 @@ import type { Game } from '../src/play/game.svelte.ts';
 import type { Save } from '../src/play/save.ts';
 import type { FightContent, Upgrade, Weapon } from '../src/rules/content.ts';
 import { beats } from '../src/rules/parts.ts';
+import { ends } from '../src/rules/parts/ends.ts';
 import { Shift } from '../src/rules/shift.ts';
 import type { Fight } from '../src/rules/state.ts';
 import type { Clack } from '../src/rules/switchboard.ts';
@@ -290,6 +291,21 @@ describe('beyond a station', () => {
 		expect(await doors(last, 30, 0)).toBe('doors right open');
 		expect(await doors(first, fight.width - 30, 0)).toBe('doors left open');
 		expect(await doors(last, last, 0)).toBe(null);
+	});
+	test('so are both ends of a packed car, once something\'s about to come in at them', async () => {
+		trying();
+		const game = await open(NOON), marks = async () => [...(await page('Hud', game)).matchAll(/class="(doors[^"]*?)( s-\S+| svelte-\S+)?"/g)].map(([, name]) => name), ride = game.tries.find((t) => t.load)!;
+		game.resize(700, 520, { left: 0, right: 0, top: 0, buttons: 330 });
+		game.hop(ride);
+		const run = peek(game), fight = run.fight!, here = ends(fight)!;
+		const at = async (x: number, now: Partial<typeof here.now>) => { Object.assign(fight, { growth: [], coming: [], nextWave: 1e6 }); Object.assign(fight.player, { x, safe: 1e6 }); Object.assign(here.now, now); await wait(1.2); return marks(); };
+		expect(run.train!.load).toBe(ride.load);
+		expect(await at(fight.width / 2, { wait: 1e6, told: false })).toEqual([]);
+		expect(await at(fight.width / 2, { wait: 1e6, told: true })).toEqual(['doors left', 'doors right']);
+		expect(await at(30, {})).toEqual(['doors right']);
+		// A locked one's nothing to look out for.
+		fight.key = { on: 'end', x: fight.width };
+		expect(await at(30, {})).toEqual([]);
 	});
 	test('while a door\'s held the train stands, and its bar and its sign say so, and the big words keep off the doors', async () => {
 		trying();

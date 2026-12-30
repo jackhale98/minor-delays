@@ -8,6 +8,7 @@ import * as circles from './parts/circles.ts';
 import * as copies from './parts/copies.ts';
 import * as dips from './parts/dips.ts';
 import * as doors from './parts/doors.ts';
+import * as ends from './parts/ends.ts';
 import * as floods from './parts/floods.ts';
 import * as grabs from './parts/grabs.ts';
 import * as guesses from './parts/guesses.ts';
@@ -57,6 +58,7 @@ export type Doing =
 	| copies.Doing
 	| dips.Doing
 	| doors.Doing
+	| ends.Doing
 	| floods.Doing
 	| grabs.Doing
 	| guesses.Doing
@@ -78,6 +80,7 @@ const list = (): List => ({
 	copies,
 	dips,
 	doors,
+	ends,
 	floods,
 	grabs,
 	guesses,
@@ -156,6 +159,8 @@ const heard = (of: object): string[] => Object.entries(of).flatMap(([name, v]) =
 
 /** What the line does, the way this car has it. */
 export const changed = <P extends Part>(part: P, { changes }: Pick<Room, 'changes'>): P => (changes?.[part.do] ? { ...part, ...changes[part.do] } : part);
+/** Whether a stretch of line has one of these on a train this full. Most don't mind. */
+export const fills = (part: Part, load?: string): boolean => !('loads' in part && part.loads) || part.loads.includes(load ?? '');
 /** These parts as she comes in. Where nothing's going to come for her there's only what's always going, and with the lights on that's stopped. */
 export const begin = (of: readonly Part[], quiet = false, lit = false): Doing[] => of.flatMap((part) => { const now = rules(part).begins?.(part, lit); return now ? [{ part, now } as Doing] : quiet ? [] : [{ part, wait: (part as Beats['part']).first, turn: 0, left: 0, now: null } as Doing]; });
 /** Whether there's nothing left here for one that's always going to do. In a room off a station that's once there's nothing left to burn, so she's never kept from going on. */
