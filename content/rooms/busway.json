@@ -1,0 +1,39 @@
+{
+  "kind": "beyond",
+  "theme": "busway",
+  "fits": "in",
+  "width": 520,
+  "top": 84,
+  "bottom": 212,
+  "dark": 0.36,
+  "without": ["eel"],
+  "start": { "x": 80, "y": 196 },
+  "nests": { "enemy": "nest", "from": [0, 0, 0], "every": 3.5, "perMinute": 0, "at": [{ "x": 120, "y": 116 }, { "x": 420, "y": 118 }, { "x": 380, "y": 192 }] },
+  "does": [
+    {
+      "do": "sinks",
+      "firm": [[146, 124, 202, 150], [304, 120, 360, 146]],
+      "heater": { "x": 250, "y": 110 },
+      "button": "Heat",
+      "hint": "Nothing gets out of a nest while the floor's soft.",
+      "heats": 12,
+      "sinks": 0.8,
+      "bears": 1,
+      "keeps": 4,
+      "holds": 2.2,
+      "cools": 7,
+      "sounds": { "warns": "heater-lights", "comes": "boots-stick", "over": "asphalt-sets" }
+    }
+  ],
+  "uses": [
+    { "does": "up", "x": 46, "y": 190, "reach": 28 },
+    { "does": "read", "x": 180, "y": 92, "reach": 22 },
+    { "does": "take", "x": 476, "y": 146, "reach": 40 },
+    { "does": "tool", "x": 460, "y": 188, "reach": 24 }
+  ],
+  "things": [
+    { "thing": "stairs-down", "x": 46, "y": 206 },
+    { "role": "page", "x": 180, "y": 88 },
+    { "thing": "road-heater", "x": 250, "y": 100, "box": [228, 84, 272, 100] }
+  ]
+}
