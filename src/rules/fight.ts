@@ -153,6 +153,8 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 		if (armed && p.y < fight.top + 8) flash(s, p);
 		p.dashing -= dt;
 		walking = true;
+		// She may have been shooting the other way.
+		if (Math.abs(p.dx) > 0.2) p.face = p.dx > 0 ? 1 : -1;
 		go(p.dx * SPEED.dash, p.dy * SPEED.dash * 0.84);
 		const shock = gift(s, 'dashShock');
 		if (shock) for (const e of [...fight.growth]) if (!p.passed.includes(e.id) && apart(e, p) < 18 + s.content.enemies[e.kind]!.size) { p.passed.push(e.id); arc(s, p, e); hit(s, e, shock, { touch: 'shock' }); }

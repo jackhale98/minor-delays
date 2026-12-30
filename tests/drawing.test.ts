@@ -158,7 +158,7 @@ describe('which frame she\'s in', () => {
 			const { go, p, m } = watching(), from = p.x, seen: string[] = [];
 			for (let i = 0; i < 60; i++) { const [name] = go(STEP / 2, { x: push, y: 0 }).frames; if (seen.at(-1) !== name) seen.push(name!); }
 			expect(m.walked).toBeCloseTo(p.x - from, 5);
-			expect(Math.abs(seen.length - 1 - (p.x - from) / 6.25)).toBeLessThanOrEqual(1);
+			expect(Math.abs(seen.length - 1 - (p.x - from) / 5.5)).toBeLessThanOrEqual(1);
 		}
 	});
 	test('she kicks with each shot, and the lantern runs down with the release', () => {
@@ -177,7 +177,7 @@ describe('which frame she\'s in', () => {
 		const look = (steps: number) => { for (let i = 0; i < steps; i++) { const [name] = go(STEP / 2).frames; if (seen.at(-1) !== name) seen.push(name!); } };
 		go(1.3, { x: 1, y: 0 });
 		look(12);
-		expect(seen.slice(0, 2)).toEqual(['raise', 'fire2']);
+		expect(seen.slice(0, 3)).toEqual(['stop1', 'raise', 'fire2']);
 		f(s).growth = [];
 		look(150);
 		const last = seen.lastIndexOf('raise');
@@ -189,7 +189,37 @@ describe('which frame she\'s in', () => {
 		const { s, go, p } = watching();
 		put(s, 'crawler', p.x + 100, p.y, { health: 1e6, full: 1e6 });
 		go(1.3, { x: 1, y: 0 }); go(0.3); go(0.3, { x: -1, y: 0 });
-		expect(go(STEP / 2).frames[0]).toBe('raise');
+		expect(go(0.05).frames[0]).toBe('raise');
+	});
+	test('she comes round facing us when she turns at a run, but not for a wobble of the thumb', () => {
+		const { go } = watching(), seen: string[] = [], look = (x: number, seconds: number) => { for (let t = 0; t < seconds; t += STEP) { const [name] = go(STEP / 2, { x, y: 0 }).frames; if (seen.at(-1) !== name) seen.push(name!); } };
+		look(1, 0.4); look(-1, 0.3);
+		expect(seen.filter((name) => /turn/.test(name))).toEqual(['turn1', 'turn2']);
+		look(1, 1.2); seen.length = 0; look(-1, 0.3);
+		expect(seen.slice(0, 2)).toEqual(['fullturn1', 'fullturn2']);
+		seen.length = 0;
+		for (let i = 0; i < 12; i++) look(i % 2 ? 1 : -1, STEP);
+		expect(seen.filter((name) => /turn1/.test(name)).length).toBeLessThan(3);
+	});
+	test('a dash away from what she was shooting isn\'t a turn, and she never faces backward after it', () => {
+		const { s, go, p } = watching(), seen: ReturnType<typeof go>[] = [];
+		put(s, 'crawler', p.x - 60, p.y, { health: 1e6, full: 1e6 });
+		go(0.5, { x: 1, y: 0 }); go(0.6);
+		expect(p.face).toBe(-1);
+		seen.push(go(STEP / 2, { x: 1, y: 0, dash: true }));
+		for (let i = 0; i < 25; i++) seen.push(go(STEP / 2, { x: 1, y: 0 }));
+		expect(seen.map(({ left }) => left)).not.toContain(true);
+		expect(seen.filter(({ frames: [name] }) => /turn/.test(name!))).toEqual([]);
+	});
+	test('held at a wall she has a foot on the floor', () => {
+		const { go } = watching();
+		expect(go(9, { x: 1, y: 0 }).frames).toEqual(['full2', 'walk2']);
+	});
+	test('at the end of a run her heel digs in, and a step or two just ends', () => {
+		// With nothing in her hands to shoot with, as she is at home.
+		const after = (seconds: number) => { const { s, go } = watching(), seen: string[] = []; go(seconds, { x: 1, y: 0 }); f(s).player.charge = 0; for (let i = 0; i < 20; i++) { const [name] = go(STEP / 2).frames; if (seen.at(-1) !== name) seen.push(name!); } return seen; };
+		expect(after(0.5).slice(0, 3)).toEqual(['stop1', 'stop2', expect.stringMatching(/^stand/)]);
+		expect(after(0.05)[0]).toMatch(/^stand/);
 	});
 	test('a frame can have its own drawing of the lantern', () => {
 		vi.stubGlobal('document', { createElement: page });
