@@ -398,10 +398,16 @@ describe('a boss with a tune of its own', () => {
 		expect(heard.slice(-20).map((s) => s.where)).not.toContain('nests');
 	});
 	test('it\'s got ready from the first room of its place, until it\'s dead or she\'s gone down', () => {
-		const at = (run: object, ended = false) => ahead({ run: { fight: {}, opened: [], beyond: { place }, ...run }, content: fightContent, ended } as unknown as Going);
+		const at = (run: object, ended = false) => ahead({ run: { fight: {}, opened: [], won: [], beyond: { place }, ...run }, content: fightContent, ended } as unknown as Going);
 		expect([at({}), at({ beyond: null }), at({ opened: [place] }), at({ opened: [place, `${place}/${boss}`] }), at({}, true), at({ fight: null })]).toEqual([tune, undefined, tune, undefined, undefined, undefined]);
 		const other = Object.keys(fightContent.beyond).find((id) => !fightContent.beyond[id]!.boss)!;
 		expect([at({ beyond: { place: other } }), at({ beyond: null, fight: { boss: { kind: boss } } })]).toEqual([undefined, tune]);
+	});
+	test('it\'s got ready in the passage to a room at home that has one, until that\'s hers', () => {
+		const { rooms } = fightContent, passage = Object.keys(rooms).find((id) => rooms[id]!.kind === 'passage')!, to = Object.values(rooms[passage]!.leads!).map((l) => l.room).find((id) => rooms[rooms[id]!.before!]?.boss)!, its = fightContent.enemies[rooms[rooms[to]!.before!]!.boss!]!.tune;
+		const at = (room: string, won: string[] = []) => ahead({ run: { fight: { room }, opened: [], beyond: null, won }, content: fightContent, ended: false } as unknown as Going);
+		expect(its).toBeDefined();
+		expect([at(passage), at(passage, [to]), at(to), at(rooms[to]!.before!)]).toEqual([its, undefined, undefined, undefined]);
 	});
 	test('it waits while she\'s choosing something', () => {
 		const at = (phase: string) => moment({ run: { phase, fight: { kind: 'beyond', over: null, growth: [{ id: 5 }], boss: { kind: boss, id: 5, wakes: 0, stage: 1 } }, train: null }, content: fightContent, doors: null, ended: false } as unknown as Going, null)!.boss;
@@ -416,9 +422,9 @@ describe('a boss with a tune of its own', () => {
 
 describe('the moment', () => {
 	const growth = (n: number, asleep = 0, nests = 0) => Array.from({ length: n + asleep + nests }, (_, i) => ({ dead: false, asleep: i >= n && i < n + asleep, nest: i >= n + asleep }));
-	const going = (fight: object, more: object = {}, run: object = {}): Going => ({ run: { fight: { time: 60, over: null, growth: [], left: 0, length: 20, calm: false, ...fight }, lines: { Made: { stations: ['a', 'b', 'c', 'd', 'e'] } }, lit: ['b'], at: { line: 'Made', station: 'b' }, home: 'b', going: ['c'], phase: 'fight', end: null, train: null, ...run }, content: fightContent, next: 'c', stops: false, doors: null, load: undefined, ended: false, ...more }) as unknown as Going;
+	const going = (fight: object, more: object = {}, run: object = {}): Going => ({ run: { fight: { time: 60, over: null, growth: [], left: 0, length: 20, calm: false, ...fight }, lines: { Made: { stations: ['a', 'b', 'c', 'd', 'e'] } }, lit: ['b'], at: { line: 'Made', station: 'b' }, home: 'b', homes: ['b'], going: ['c'], phase: 'fight', end: null, train: null, ...run }, content: fightContent, next: 'c', stops: false, doors: null, load: undefined, ended: false, ...more }) as unknown as Going;
 	test('each place has its music', () => {
-		for (const [kind, where] of [['home', 'home'], ['platform', 'platform'], ['stop', 'lit'], ['station', 'nests'], ['tunnel', 'tunnel'], ['car', 'ride']]) expect(moment(going({ kind }), null)!.where, kind).toBe(where);
+		for (const [kind, where] of [['home', 'home'], ['passage', 'home'], ['platform', 'platform'], ['stop', 'lit'], ['station', 'nests'], ['tunnel', 'tunnel'], ['car', 'ride']]) expect(moment(going({ kind }), null)!.where, kind).toBe(where);
 		expect(moment(going({ kind: 'car', over: 'down' }), 'ride')!.where).toBe('down');
 		expect(moment(going({ kind: 'car' }, { ended: true }, { end: 'gave-up' }), 'ride')!.where).toBe('down');
 		expect(moment(going({ kind: 'car' }, { ended: true }, { end: 'home' }), 'ride')!.where).toBe('home');

@@ -10,7 +10,7 @@ import { MbtaFeed, readTrips, RequestBudget } from '../src/trains/mbta.ts';
 import { TimetableStore } from '../src/trains/timetable-store.ts';
 import type { BoardRow } from '../src/trains/types.ts';
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
-import { whole } from './whole.ts';
+import { together, whole } from './whole.ts';
 
 const { line, timetable } = lines.get('Blue')!, T0 = Date.parse(late.recorded);
 const memory = () => { const kept = new Map<string, string>(); return { kept, getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) }; };
@@ -159,7 +159,7 @@ describe('what\'s kept on the device', () => {
 	test('a save from before there was anything to buy or anywhere to explore still opens', () => {
 		const store = memory(), old = { version: 2, lit: ['place-aqucl'], weapon: 'rivet-gun', seen: ['move'], quiet: true, camp: null, read: ['place-aqucl'], has: ['fish'], met: {}, purse: { cents: 700, tickets: { 3: 2 } }, skips: 2 };
 		store.setItem('minor-delays.save', JSON.stringify(old));
-		expect(load(store)).toEqual({ ...old, reports: true, built: null, tools: [], tool: null, opened: [], owns: null, alerts: { told: [], fixed: [] } });
+		expect(load(store)).toEqual({ ...old, reports: true, built: null, won: [], tools: [], tool: null, opened: [], owns: null, alerts: { told: [], fixed: [] } });
 	});
 	test('trip reports start off for anyone whose browser asks not to be tracked, and stay how she left them', () => {
 		const store = memory();
@@ -174,12 +174,12 @@ describe('what\'s kept on the device', () => {
 	test('a save from when each line had its own list still opens', () => {
 		const store = memory();
 		store.setItem('minor-delays.save', '{"version":1,"lit":{"Blue":["place-mvbcl","place-state"],"Orange":["place-state",7],"Red":"?"},"weapon":"rivet-gun","seen":["move"],"quiet":true}');
-		expect(load(store)).toEqual({ version: 2, lit: ['place-mvbcl', 'place-state'], weapon: 'rivet-gun', seen: ['move'], quiet: true, reports: true, camp: null, read: [], has: [], built: null, met: {}, tools: [], tool: null, opened: [], purse: { cents: 0, tickets: {} }, owns: null, skips: null, alerts: { told: [], fixed: [] } });
+		expect(load(store)).toEqual({ version: 2, lit: ['place-mvbcl', 'place-state'], weapon: 'rivet-gun', seen: ['move'], quiet: true, reports: true, camp: null, read: [], has: [], built: null, won: [], met: {}, tools: [], tool: null, opened: [], purse: { cents: 0, tickets: {} }, owns: null, skips: null, alerts: { told: [], fixed: [] } });
 	});
 	test('damage costs only the damaged part', () => {
 		const store = memory();
 		store.setItem('minor-delays.save', '{"lit":["place-aport",7],"weapon":3,"seen":null}');
-		expect(load(store)).toEqual({ version: 2, lit: ['place-aport'], weapon: '', seen: [], quiet: false, reports: true, camp: null, read: [], has: [], built: null, met: {}, tools: [], tool: null, opened: [], purse: { cents: 0, tickets: {} }, owns: null, skips: null, alerts: { told: [], fixed: [] } });
+		expect(load(store)).toEqual({ version: 2, lit: ['place-aport'], weapon: '', seen: [], quiet: false, reports: true, camp: null, read: [], has: [], built: null, won: [], met: {}, tools: [], tool: null, opened: [], purse: { cents: 0, tickets: {} }, owns: null, skips: null, alerts: { told: [], fixed: [] } });
 		store.setItem('minor-delays.save', '{"owns":["coffee",3,"coffee","long-gone"],"purse":{"cents":"x","tickets":{"3":2,"4":-1}}}');
 		expect(load(store)).toMatchObject({ owns: ['coffee', 'long-gone'], purse: { cents: 0, tickets: { 3: 2 } } });
 		store.setItem('minor-delays.save', '{"owns":"coffee"}');
@@ -191,7 +191,7 @@ describe('what\'s kept on the device', () => {
 
 describe('the line right now', () => {
 	const maverick = line.stations.findIndex((s) => s.id === 'place-mvbcl');
-	const railway = (answer: () => Promise<Response>, clock = () => T0) => new Railway(line, new MbtaFeed(line, answer as typeof fetch, clock, new RequestBudget()), new TimetableStore(line, timetable, memory() as unknown as Storage));
+	const railway = (answer: () => Promise<Response>, clock = () => T0) => new Railway(line, new MbtaFeed(answer as typeof fetch, clock, new RequestBudget()), new TimetableStore(line, timetable, memory() as unknown as Storage));
 	test('a recorded evening puts trains along the line, going both ways', () => {
 		const out = dots(line, timetable, T0, readTrips(line, late as never));
 		expect(out.length).toBeGreaterThan(2);
@@ -226,6 +226,18 @@ describe('the line right now', () => {
 		expect(r.live(now + 1e3)!.length).toBeGreaterThan(0);
 		expect(r.state(now + 90e3)).toBe('timetable');
 		expect(r.live(now + 90e3)).toBeNull();
+	});
+	test('two lines are one request, each gets its own trains out of it, and neither asks again until it\'s time', async () => {
+		const other = lines.get('Orange')!, urls: URL[] = [], feed = new MbtaFeed((async (url: string) => { urls.push(new URL(url)); return new Response(JSON.stringify(url.includes('/alerts') ? { data: [] } : together(late, line.id, [other.line], T0))); }) as typeof fetch, () => T0, new RequestBudget());
+		const both: Railway[] = [line, other.line].map((l) => new Railway(l, feed, new TimetableStore(l, lines.get(l.id)!.timetable, memory() as unknown as Storage), () => both)), now = Date.now();
+		for (const one of both) { await one.look(now); await one.lookForAlerts(now); }
+		expect(urls.map((u) => [u.pathname, u.searchParams.get('filter[route]')])).toEqual([['/predictions', 'Blue,Orange'], ['/alerts', 'Blue,Orange']]);
+		expect(both.map((r) => r.state(now))).toEqual(['live', 'live']);
+		// The two share every platform number at State, so whose a train is has to come from its route.
+		expect(both[0]!.live(now)).toEqual(readTrips(line, late as never));
+		expect(both[1]!.live(now)!.map((t) => [t.trip, t.stops.length])).toEqual([0, 1].map((way) => [`Orange-${way}`, other.line.stations.length]));
+		await both[1]!.look(now + 5e3); await both[0]!.look(now + 5e3);
+		expect(urls.length).toBe(2);
 	});
 	test('when the feed is down there\'s still a board', async () => {
 		const r = railway(async () => { throw new Error('down'); }), at = Date.parse('2026-12-29T22:00:00Z');

@@ -16,12 +16,16 @@ const RAISE = 1.25, STEPS = 0.2, BLOWS = 4;
 
 /** Every piece of home there is. */
 export const pieces = (content: FightContent): Build[] => Object.values(content.rooms).flatMap((r) => (r.hidden ? [] : r.builds ?? []));
-/** Whether something at home is there, by what's been built. */
-export const stands = ({ up, until }: Standing, built: readonly string[]): boolean => (up === undefined || built.includes(up)) && (until === undefined || !built.includes(until));
+/** Whether something at home goes when this does, or comes when it does. */
+const goes = ({ until }: Standing, id: string | undefined): boolean => id !== undefined && [until ?? []].flat().includes(id);
+/** What's been built at home, and which passages from it are open. */
+export const upNow = ({ built, opened }: Pick<Run, 'built' | 'opened'>): string[] => [...built, ...opened];
+/** Whether something at home is there, by what's up now. */
+export const stands = (spot: Standing, up: readonly string[]): boolean => (spot.up === undefined || up.includes(spot.up)) && !up.some((id) => goes(spot, id));
 /** Whether she's standing on a piece's outline. */
 export const on = ({ chalk }: Build, { x, y }: { x: number; y: number }): boolean => { const [left, top, right, bottom] = chalk?.floor ?? [0, 0, -1, -1]; return x >= left && x <= right && y >= top && y <= bottom; };
 /** Whether two things are ever there at the same time. */
-export const together = (a: Standing, b: Standing): boolean => !(a.up !== undefined && a.up === b.until) && !(b.up !== undefined && b.up === a.until);
+export const together = (a: Standing, b: Standing): boolean => !goes(b, a.up) && !goes(a, b.up);
 
 const done = ({ needs = [] }: Build, { purse, read, tools }: Means): boolean => {
 	const tickets = Object.values(purse.tickets).reduce((sum, n) => sum + n, 0);
@@ -38,9 +42,16 @@ export function build(content: FightContent, built: readonly string[], means: Me
 /** What she's marked out on the floor of a room: the next few, and anything free she can have right now. */
 export const plans = (room: Room | undefined, { built, ready }: Pick<Run, 'built' | 'ready'>): Build[] => (room?.builds ?? []).filter((b) => !built.includes(b.id) && (built.length >= (b.after ?? 0) || (!b.price && ready.includes(b.id))));
 
+/** A piece has gone up, or a passage has been opened, in the room she's in. What was there until then goes, and what it brings is there. */
+export function comes(s: Sim, id: string): void {
+	const { fight, run, content } = s, room = content.rooms[fight.room]!, gone = [...room.things, ...(room.roams ?? [])].filter((spot) => goes(spot, id)), roams = room.roams?.[fight.roam ?? -1];
+	fight.things = fight.things.filter((t) => !gone.some((spot) => spot.thing === t.kind && spot.x === t.x && spot.y === t.y));
+	for (const spot of room.things) if (spot.thing && spot.up === id && stands(spot, upNow(run)) && (!spot.has || run.has.includes(spot.has))) place(s, spot.thing, spot.x, spot.y, spot.size, null, spot.box);
+	if (roams && goes(roams, id)) { fight.roam = null; settleDown(s, room); }
+}
 /** Whatever won't stay put picks a spot, out of the ones it could be in. */
 export function settleDown(s: Sim, room: Room): void {
-	const { run, fight } = s, could = (room.roams ?? []).flatMap((spot, i) => (spot.has.every((id) => run.has.includes(id)) && stands(spot, run.built) ? [i] : []));
+	const { run, fight } = s, could = (room.roams ?? []).flatMap((spot, i) => (spot.has.every((id) => run.has.includes(id)) && stands(spot, upNow(run)) ? [i] : []));
 	fight.roam ??= could.length ? could[Math.floor(random(run) * could.length)]! : null;
 	const spot = room.roams?.[fight.roam ?? -1];
 	if (spot?.thing) place(s, spot.thing, spot.x!, spot.y!);
@@ -60,9 +71,6 @@ export function hammer(s: Sim, dt: number): void {
 	fight.raising = null;
 	run.built.push(piece.id);
 	run.ready = run.ready.filter((id) => id !== piece.id);
-	const gone = [...room.things, ...(room.roams ?? [])].filter((spot) => spot.until === piece.id), roams = room.roams?.[fight.roam ?? -1];
-	fight.things = fight.things.filter((t) => !gone.some((spot) => spot.thing === t.kind && spot.x === t.x && spot.y === t.y));
-	for (const spot of room.things) if (spot.thing && spot.up === piece.id && stands(spot, run.built) && (!spot.has || run.has.includes(spot.has))) place(s, spot.thing, spot.x, spot.y, spot.size, null, spot.box);
-	if (roams?.until === piece.id) { fight.roam = null; settleDown(s, room); }
+	comes(s, piece.id);
 	fight.happened.push({ type: 'built', build: piece.id, x: p.x, y: p.y });
 }

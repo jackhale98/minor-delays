@@ -22,6 +22,10 @@ export interface Save {
 	has: string[];
 	/** The pieces of home she's put up, or null in a save from when they were all there to begin with. They're home's and not the station's, so they come along if it moves. */
 	built: string[] | null;
+	/** The rooms at home she's taken back, besides the first, which is hers once home is lit. The passages to them are in `opened`. */
+	won: string[];
+	/** The room at home she was last in, unless it's the first. */
+	room?: string;
 	/** The days she's ridden with something that isn't home yet, such as 2026-12-28. */
 	met: Record<string, string[]>;
 	/** The tools she has, the one she brings along, and the doors she's opened beyond the stations. Nothing ever takes these away. */
@@ -41,7 +45,7 @@ export interface Save {
 const KEY = 'minor-delays.save';
 /** Where the ?test page keeps its own, so it never touches the real one. */
 export const TRY = `${KEY}.try`;
-const fresh = (): Save => ({ version: 2, lit: [], weapon: '', seen: [], quiet: false, reports: !(globalThis.navigator as { globalPrivacyControl?: boolean } | undefined)?.globalPrivacyControl, camp: null, read: [], has: [], built: null, met: {}, tools: [], tool: null, opened: [], purse: { cents: 0, tickets: {} }, owns: null, skips: null, alerts: { told: [], fixed: [] } });
+const fresh = (): Save => ({ version: 2, lit: [], weapon: '', seen: [], quiet: false, reports: !(globalThis.navigator as { globalPrivacyControl?: boolean } | undefined)?.globalPrivacyControl, camp: null, read: [], has: [], built: null, won: [], met: {}, tools: [], tool: null, opened: [], purse: { cents: 0, tickets: {} }, owns: null, skips: null, alerts: { told: [], fixed: [] } });
 
 /** What a new game starts with. How somebody likes the game set up isn't part of what they've done in it. */
 export const anew = ({ quiet, reports }: Save): Save => ({ ...fresh(), quiet, reports });
@@ -55,9 +59,9 @@ export function forgets(): Store {
 }
 /** A wait from a save, or nothing if it's damaged. Losing one costs little, and half of one could do anything. */
 function waited(v: unknown): Wait | undefined {
-	const { at, when, paid, board, numbers } = (v ?? {}) as Partial<Wait>, { picks, offers, met, jobs, heat, turned, trains } = (board ?? {}) as Partial<Wait['board']>, words = (all: unknown): all is string[] => Array.isArray(all) && all.every((x) => typeof x === 'string'), count = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0;
+	const { at, line, when, paid, board, numbers } = (v ?? {}) as Partial<Wait>, { picks, offers, met, jobs, heat, turned, trains } = (board ?? {}) as Partial<Wait['board']>, words = (all: unknown): all is string[] => Array.isArray(all) && all.every((x) => typeof x === 'string'), count = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 	if (typeof at !== 'string' || !words(picks) || !words(offers) || !words(met) || ![when, paid, jobs, heat, turned].every(count) || !trains || typeof trains !== 'object' || !Object.values(trains).every((t) => count(t?.now) && count(t?.was))) return undefined;
-	return { at, when: when!, paid: paid!, numbers: Object.fromEntries(Object.entries(numbers ?? {}).filter(([, n]) => typeof n === 'string')), board: { picks, offers, met, jobs: jobs!, heat: heat!, turned: turned!, trains } };
+	return { at, ...(typeof line === 'string' && { line }), when: when!, paid: paid!, numbers: Object.fromEntries(Object.entries(numbers ?? {}).filter(([, n]) => typeof n === 'string')), board: { picks, offers, met, jobs: jobs!, heat: heat!, turned: turned!, trains } };
 }
 /** Reads the save. Anything missing or damaged is replaced, never the lot. */
 export function load(store: Pick<Store, 'getItem'>, key = KEY): Save {
@@ -72,6 +76,8 @@ export function load(store: Pick<Store, 'getItem'>, key = KEY): Save {
 		save.read = [...new Set(words(old.read))];
 		save.has = [...new Set(words(old.has))];
 		if (Array.isArray(old.built)) save.built = [...new Set(words(old.built))];
+		save.won = [...new Set(words(old.won))];
+		if (typeof old.room === 'string') save.room = old.room;
 		if (old.met && typeof old.met === 'object') for (const [id, days] of Object.entries(old.met)) { const them = [...new Set(words(days))]; if (them.length) save.met[id] = them; }
 		save.tools = [...new Set(words(old.tools))];
 		save.opened = [...new Set(words(old.opened))];

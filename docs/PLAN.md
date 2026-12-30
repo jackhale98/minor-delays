@@ -41,10 +41,12 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - Two places to explore. One is eight rooms under Aquarium. Rubber boots get you through the deep water, and the first boss, Standing Water, is at the end.
 - The other is five rooms of the lost park at Wood Island, down the stairs at the end of the platform once it's lit. The boots are in the groundskeeper's shed. Once they're on, the only way out is through live water and past two nests.
 
+**This is in the game, behind a gate that's still locked:** the Orange Line. Its room at home and the boss that has it, all 20 stations on live trains, its shuttle buses, and the map and switchboard for it. The gate by the tent stays shut until the crew key from Orient Heights is in, and until then nothing in the game says the line can be ridden. The test map goes straight there. The owner has said yes to the boss, the room, the map and the stations, which share a plain set for now. What each stop will do is [in this plan](#what-youd-recognize-at-each-orange-line-station).
+
 **This is made, and isn't in the game yet:**
 
 - *Waiting for its line:* the Green Line's curves. The owner has played them and they're fine.
-- *Waiting for its turn:* the Orange Line. Its stations, facts, timetable and drawings are in the repository, and what each stop does is [in this plan](#what-youd-recognize-at-each-orange-line-station). You can't ride it, but the test page has two rides on it, to try what its cars do in a fight. Two Green Line streets are drawn.
+- *Waiting for its turn:* two Green Line streets, which are drawn.
 
 **Next:** [Work under way](WORK.md) has the sections in order, and who's on what.
 
@@ -71,7 +73,7 @@ Every feature has to pass one question: would it play the same with made-up trai
 - **It goes past lit stations.** It's going to the first dark one, home, or wherever the buses end. Pull the cord and it lets you off at the lit one that's next. What's on board still has to be dealt with, and the buses are still there afterward. You're paid for as much of the way as you rode, and breaking up a trip never pays more than riding it through.
 - **Nobody's rushed off it.** The bus waits at its last stop, doors open, until it's empty. From then on the cells on the floor don't run out, and any you haven't walked over by the end are yours anyway. Whatever's still on it after half a minute gets off by itself, so a bus always gets there.
 - **The trains start again where the MBTA says they do.** You get off there, onto a real platform with real trains.
-- **Any line can have one.** It's one bus, and it isn't the Blue Line's.
+- **Any line can have one.** It's one bus, and it isn't the Blue Line's. Each of home's rooms has its own way up to the street, for the buses on its own line.
 
 **Alerts stay live only.** Players can't switch them on. Track, signal, power, elevator and station-work alerts can become events. Anything involving a person, such as a medical emergency or police activity, never appears. The MBTA keeps those general, so its own words for them keep one out, and so does any reason that isn't one of the railway's own: that alert doesn't exist in the game. If the MBTA changes one to something like that, it's gone at once.
 
@@ -199,7 +201,7 @@ One room holds what the Blue Line sends home, and it's full. So home grows as sh
 - **Tools, weapons, tapes and pages don't take up floor.** Tools hang over the workbench on outlines painted there from the start, tapes share a crate, and pages are on the shelf.
 - **Each room has one thing to use.** The list says what.
 - **There's one cat, and it goes where she goes.** The owner's rule. Walk through to another room and it comes in after her and settles in that room's spot. She never sees it in a room it couldn't have got to. Get off at any of home's stations and it's there. The other animals belong to a room, like the frog and the cow.
-- **The Orange Line's room and its passage are drawn,** at three stages, and the owner said yes. They go in with the line, from `claude/orange-room`. A corner has something standing in until its first find: a plank bench before the chairs, beans before the orange tree.
+- **The Orange Line's room and its passage are drawn,** at three stages, and the owner said yes. She can walk to it from the test map, with "Orange Line (rough)", take the platform back and ride its trains from there. The map has both lines on it, the cat follows her through, the switchboard has the Orange Line's own growth, and the game opens again in the room she was in. So far the room's bare, with only the chalk. In the game itself the passage is still shut. The crew key opens it with two files and no code: its own in `content/tools`, and `"needs": ["crew-key"]` in `content/rooms/gallery.json`. What has the platform is [Moving Shortly](MONSTERS.md#bosses), and there are no nests in there. The room's hers from the moment it's dead, even if you close the game then. The lights come on in its train, car by car, and the train leaves before anything's said. Going down in there costs nothing, and she wakes by her tent. A corner has something standing in until its first find: a plank bench before the chairs, beans before the orange tree.
 
 The owner agreed to all of it. Home is at State, Downtown Crossing and Park Street, joined on foot, so you change lines where the real trains do. Get off at any of the three and you're home. A trip starts from the room its line runs through, on that station's real trains. Tapping a room on the wall map takes you there. A new platform has to be won first, like State on the first night. The MBTA once [looked into](https://en.wikipedia.org/wiki/Downtown_Crossing_station) a walkway from State to Downtown Crossing, so she digs it. The Winter Street Concourse to Park Street is real.
 
@@ -440,10 +442,11 @@ The owner wants changing lines to be slick. *Suggested, not agreed:*
 - **You run for it.** Get off at Government Center and the boards for both lines are up. Walk into the passage and come out on the other platform with everything you were carrying. There's no menu.
 - **The connection is real.** If the board says Riverside in 2 minutes, that's how long you have to get through. Miss it and you hold that platform until the next one.
 - **Each passage is a room of its own,** made from the real one. State's speedway leads to the southbound Orange Line platform, so trains to Oak Grove need another way through. The tiles go from blue to orange along the way, and so does what's living there.
+- **She doesn't have to line up with an arch.** Pushing at the wall right beside one takes her along to it and through, and so it is with every doorway below a station. Walking past never does. With a boss awake it's only a wall, because that's where she backs off to, and leaving takes half a second's push straight at the arch.
 - **Changing at home is still coming home.** The trip ends there and so do its powers. You keep what you've earned, and set off again on the other line.
 - **A station is lit once,** for every line it's on. Saves already work this way. Home is the exception: each new platform at State, Downtown Crossing and Park Street has to be won.
 
-A trip knows its line, station and platform, and a station is as hard as it is far from home, by the quickest way over every line. Changing lines counts as 3 more minutes. When the Orange Line goes in, one request to the MBTA can cover both lines.
+A trip knows its line, station and platform, and a station is as hard as it is far from home, by the quickest way over every line. Changing lines counts as 3 more minutes. One request to the MBTA covers every line that's hers.
 
 ### Beyond the stations
 
@@ -885,7 +888,7 @@ Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbt
 
 **Each boss tests one rule and belongs to its place.** Aquarium's sets the dry floor on fire, so the water is the only place to stand, and then its arms come down on you there. You need the rubber boots to reach it, and with them on live water charges you. Orient Heights' is a runaway train that uses the brakes against you. Wonderland's is the fairground itself, and you win by cutting its power.
 
-**The big creature that has State on the first night comes back later as a boss.** The owner agreed. Which line it turns up on isn't settled.
+**The big creature that has State on the first night comes back later as a boss.** It's in the dead train at the Orange Line's platform at State, and its name is Moving Shortly. That one tests when you can stand: it can only be hit while it's leaning out of a door, which is when the marks are landing. She comes in with no powers and picks one after each stage. Any she got from holding the platform are hers again when she comes out, whether she's won, lost or only had a look.
 
 *Suggested for later lines:* the Green Line has four branches, so its boss has four heads.
 

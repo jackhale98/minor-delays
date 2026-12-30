@@ -1,5 +1,5 @@
-import { worth } from './boss.ts';
-import { on, plans, stands, start as raise } from './builds.ts';
+import { settle, worth } from './boss.ts';
+import { on, plans, stands, start as raise, upNow } from './builds.ts';
 import { across, atGap, carsOf, loadsOf, nextCars, roomOf } from './cars.ts';
 import type { Build, FightContent, Standing, Use } from './content.ts';
 import { beyondAt, goIn, leave, leaveRoom, open, openable, spot, stirs, through, toFind, toTake } from './beyond.ts';
@@ -7,6 +7,7 @@ import { atPlatform, enter, fix, overrun, rideLength, safe, step, trouble, troub
 import { cargo, type Found, isFind, leftIn, look } from './finds.ts';
 import { bring, farOut, guard, mix, nest, swell, wave } from './growth.ts';
 import { clamp, gift, wake } from './hits.ts';
+import { cross, gate, homesOf, roomFor, takeBack, wayIn, win } from './home.ts';
 import { lasting } from './parts.ts';
 import { soonest } from './parts/doors.ts';
 import { between, pick, random, settled } from './random.ts';
@@ -38,6 +39,8 @@ export interface Start {
 	home: string;
 	/** Whether the lights are on at home, so it's safe there. */
 	lights?: boolean;
+	/** The rooms at home that are hers. Left out, it's the one she sets out from, if home is lit. */
+	won?: string[];
 	lit: string[];
 	/** What she's brought home on other trips, and what she's bought. */
 	has?: string[]; owns?: string[];
@@ -47,6 +50,8 @@ export interface Start {
 	tools?: string[]; tool?: string | null; opened?: string[];
 	/** How many waits she can skip. Left out, it's what a new game has. */
 	skips?: number;
+	/** What she'd been given for holding the platform, and how many times, if she's back from a fight that doesn't cost her any of it. */
+	held?: Pick<Run, 'powers' | 'paid'>;
 }
 
 /**
@@ -58,16 +63,16 @@ export class Shift {
 
 	static start(content: FightContent, from: Start): Shift {
 		if (!from.lines[from.line]?.stations.includes(from.home)) throw new Error(`${from.home} isn't on the ${from.line} line`);
-		const lines = Object.fromEntries(Object.entries(from.lines).map(([id, rails]) => [id, lay(rails)]));
+		const lines = Object.fromEntries(Object.entries(from.lines).map(([id, rails]) => [id, lay(rails)])), won = [...(from.won ?? (from.lit.includes(from.home) ? [roomFor(content, from.line)] : []))];
 		const run: Run = {
-			version: 2, seed: from.seed | 0, ids: 1, weapon: from.weapon, powers: {}, health: HEALTH, full: HEALTH, owns: real(content, from.owns ?? []), risen: 0, kind: from.kind, alerts: from.alerts ?? [], buses: from.buses ?? [],
-			lines, at: stand(lines, from.line, from.home), home: from.home, out: minutesFrom(from.home, from.lines, content.shifts.far.change), lit: [...from.lit], has: [...(from.has ?? [])], carrying: [], built: [...(from.built ?? [])], ready: [...(from.ready ?? [])], tools: [...(from.tools ?? [])], tool: from.tool && from.tools?.includes(from.tool) ? from.tool : null, opened: [...(from.opened ?? [])], beyond: null,
-			train: null, direction: 1, stops: 0, been: [from.home], going: [], hops: [], killed: 0, phase: 'fight', offers: [], more: 0, from: null, odd: 0, paid: 0, cleared: [], found: [], skips: clamp(from.skips ?? content.shifts.skips.start, 0, content.shifts.skips.most), end: null, log: { hurtBy: {}, byPlace: 0, specials: 0, baits: 0, skipped: 0, fixed: [], passed: 0, load: null, choices: [], rooms: [] }, fight: null
+			version: 2, seed: from.seed | 0, ids: 1, weapon: from.weapon, powers: { ...from.held?.powers }, health: HEALTH, full: HEALTH, owns: real(content, from.owns ?? []), risen: 0, kind: from.kind, alerts: from.alerts ?? [], buses: from.buses ?? [],
+			lines, at: stand(lines, from.line, from.home), home: from.home, won, homes: homesOf(content, from.home, won), out: minutesFrom(from.home, from.lines, content.shifts.far.change), lit: [...from.lit], has: [...(from.has ?? [])], carrying: [], built: [...(from.built ?? [])], ready: [...(from.ready ?? [])], tools: [...(from.tools ?? [])], tool: from.tool && from.tools?.includes(from.tool) ? from.tool : null, opened: [...(from.opened ?? [])], beyond: null,
+			train: null, direction: 1, stops: 0, been: [from.home], going: [], hops: [], killed: 0, phase: 'fight', offers: [], more: 0, from: null, odd: 0, paid: from.held?.paid ?? 0, cleared: [], found: [], skips: clamp(from.skips ?? content.shifts.skips.start, 0, content.shifts.skips.most), end: null, log: { hurtBy: {}, byPlace: 0, specials: 0, baits: 0, skipped: 0, fixed: [], passed: 0, load: null, choices: [], rooms: [] }, fight: null
 		};
 		run.health = run.full += gift({ content, run }, 'health');
 		const shift = new Shift(content, run);
-		const room = shift.#room(from.lights ? 'home' : 'platform'), { before } = content.rooms[room]!;
-		if (before && !run.lit.includes(from.home)) shift.#fight(before);
+		const room = from.lights ? shift.#home : shift.#room('platform'), { before } = content.rooms[room]!;
+		if (before && !won.includes(room)) shift.#fight(before);
 		else Object.assign(enter(content, run, room, from.home, { nextWave: 5 }).fight.player, content.rooms[room]!.start ?? { y: 130 });
 		shift.#street();
 		return shift;
@@ -75,7 +80,7 @@ export class Shift {
 
 	/** What to keep to go on from here later, or null anywhere but a lit platform away from home, or the place off it. Either way she'll be on the platform. The lights count from the moment they come on. */
 	camp(): Camp | null {
-		const { run, content } = this, { fight } = run, dark = fight?.lights === 'off', lit = (fight?.kind === 'station' || dark) && fight!.over === 'lit' && this.here !== run.home, now = lit || (fight?.kind === 'station' && fight.over === 'steady');
+		const { run, content } = this, { fight } = run, dark = fight?.lights === 'off', lit = (fight?.kind === 'station' || dark) && fight!.over === 'lit' && !run.homes.includes(this.here), now = lit || (fight?.kind === 'station' && fight.over === 'steady');
 		if (run.phase !== 'fight' || (fight?.kind !== 'stop' && (fight?.kind !== 'beyond' || dark) && !now)) return null;
 		const { version, seed, ids, weapon, powers, health, full, risen, at, home, been, stops, killed, paid, found, carrying, skips, log, odd, early } = run, cleared = lit ? [...run.cleared, this.here] : run.cleared;
 		return structuredClone({ version, seed, ids, weapon, powers, health, full, risen, at, home, been, stops, killed, paid, found, carrying, skips, log, odd, ...(early && { early }), cleared, ...(run.beyond && { taken: run.beyond.taken }), ...(fight.over === 'cleared' && { owed: worth(content, this.here).powers }) });
@@ -84,7 +89,7 @@ export class Shift {
 	static wake(content: FightContent, camp: Camp, now: Omit<Start, 'seed' | 'weapon' | 'line' | 'home' | 'skips'>): Shift | null {
 		const whole = (n: unknown, least = 0) => Number.isSafeInteger(n) && (n as number) >= least, { lines } = now, on = (id: unknown) => Object.keys(lines).find((line) => lines[line]!.stations.includes(id as string)), known = (v: unknown) => Array.isArray(v) && v.every((id) => on(id) !== undefined);
 		const { line, station, platform } = camp.at ?? {}, from = on(camp.home), there = Object.hasOwn(lines, line) && lines[line]!.stations.includes(station) && lay(lines[line]!).platforms[station]!.some((p) => p.id === platform);
-		if (camp.version !== 2 || !there || from === undefined || !known(camp.been) || !known(camp.cleared) || !now.lit.includes(station) || station === camp.home || !Object.hasOwn(content.weapons, camp.weapon)) return null;
+		if (camp.version !== 2 || !there || from === undefined || !known(camp.been) || !known(camp.cleared) || !now.lit.includes(station) || homesOf(content, camp.home, now.won ?? []).includes(station) || !Object.hasOwn(content.weapons, camp.weapon)) return null;
 		if (![camp.stops, camp.killed, camp.paid].every((n) => whole(n)) || !whole(camp.ids, 1) || !whole(camp.full, 1) || !Number.isFinite(camp.health) || camp.health <= 0) return null;
 		const shift = Shift.start(content, { ...now, seed: camp.seed, weapon: camp.weapon, line: from, home: camp.home, skips: whole(camp.skips) ? camp.skips : undefined }), { run } = shift, { ids, stops, killed, paid, been, cleared, found } = structuredClone(camp);
 		const powers = Object.fromEntries(Object.entries(camp.powers ?? {}).filter(([id, level]) => Object.hasOwn(content.powers, id) && whole(level, 1)));
@@ -107,7 +112,7 @@ export class Shift {
 	get next(): string | null { const { train, direction } = this.run; return (train ? rideable(this.run, this.here, direction, train.to, train.bus) : ahead(this.#track, this.here, direction))[0] ?? null; }
 	/** The stations a bus from here takes her to or past, and none if there isn't one that way. It's up on the street, so it doesn't matter which platform she's on. It doesn't stop where the lights are on: it goes to the first dark one, home, or the end of where the buses run. */
 	busPast(way: 0 | 1): string[] {
-		const all = rideable(this.run, this.here, way, undefined, true), stops = all.findIndex((id) => !this.#safe(id) || id === this.run.home);
+		const all = rideable(this.run, this.here, way, undefined, true), stops = all.findIndex((id) => !this.#safe(id) || this.run.homes.includes(id));
 		return stops < 0 ? all : all.slice(0, stops + 1);
 	}
 	/** The one it stops at. */
@@ -119,6 +124,8 @@ export class Shift {
 	/** The nearer the start of the list of here and the next stop, which is what a car or a tunnel between them goes by. */
 	get #stretch(): string { return this.run.direction ? this.here : this.next!; }
 
+	/** The room at home for the line she's on. */
+	get #home(): string { return roomFor(this.content, this.run.at.line); }
 	/** Rooms of a kind. A name, such as a station's, always gets the same one, and a station with a room of its own gets that. */
 	#room(kind: string, name = ''): string {
 		const { rooms } = this.content, all = Object.keys(rooms).filter((id) => rooms[id]!.kind === kind && !rooms[id]!.hidden), own = all.filter((id) => rooms[id]!.at === name);
@@ -140,8 +147,11 @@ export class Shift {
 		const { fight } = this.run;
 		if (fight?.kind === 'beyond') return this.#nearBeyond;
 		if (!fight || !(atPlatform(fight) || (fight.kind === 'station' && !overrun(fight))) || fight.over || fight.raising || this.run.phase !== 'fight') return null;
-		const { x, y } = fight.player, { built, ready } = this.run, builds = this.plans.filter((b) => ready.includes(b.id)).map((b): Use & Standing => ({ does: 'build', x: b.x, y: b.y, reach: b.reach, build: b.id }));
-		const uses = [...(fight.back ? [{ does: 'fix' as const, x: fight.back.x, y: fight.back.y, reach: 44 }] : []), ...[...(this.content.rooms[fight.kind === 'stop' || fight.kind === 'station' ? fight.room : this.#room('home')]!.uses ?? []), ...builds].filter((u) => stands(u, built) && (u.does !== 'down' || fight.kind !== 'station' || !(fight.growth.length + fight.coming.length)) && (fight.kind !== 'platform' || u.does === 'lights' || u.does === 'bus') && (u.does !== 'bus' || (atPlatform(fight) && !!(this.busTo(0) ?? this.busTo(1)))) && (u.does !== 'take' || this.#keep) && (u.does !== 'tool' || this.#tool) && (u.does !== 'down' || this.#below) && !(this.#below && (u.does === 'read' || u.does === 'take' || u.does === 'tool')))], far = (u: Use) => Math.hypot(u.x - x, u.y - y);
+		// Whatever else is there can wait until it's open.
+		const shut = gate(this.#sim);
+		if (shut) return shut;
+		const { x, y } = fight.player, { ready } = this.run, up = upNow(this.run), builds = this.plans.filter((b) => ready.includes(b.id)).map((b): Use & Standing => ({ does: 'build', x: b.x, y: b.y, reach: b.reach, build: b.id }));
+		const uses = [...(fight.back ? [{ does: 'fix' as const, x: fight.back.x, y: fight.back.y, reach: 44 }] : []), ...[...(this.content.rooms[fight.kind === 'stop' || fight.kind === 'station' ? fight.room : this.#home]!.uses ?? []), ...builds].filter((u) => stands(u, up) && (u.does !== 'down' || fight.kind !== 'station' || !(fight.growth.length + fight.coming.length)) && (fight.kind !== 'platform' || u.does === 'lights' || u.does === 'bus') && (u.does !== 'bus' || (atPlatform(fight) && !!(this.busTo(0) ?? this.busTo(1)))) && (u.does !== 'take' || this.#keep) && (u.does !== 'tool' || this.#tool) && (u.does !== 'down' || this.#below) && !(this.#below && (u.does === 'read' || u.does === 'take' || u.does === 'tool')))], far = (u: Use) => Math.hypot(u.x - x, u.y - y);
 		return uses.filter((u) => far(u) <= u.reach).sort((a, b) => far(a) - far(b))[0] ?? null;
 	}
 	/** The pieces of home she's marked out on the floor. */
@@ -221,7 +231,7 @@ export class Shift {
 		if (!fight || this.near?.does !== 'lights') return;
 		if (fight.kind === 'station') { fight.switched = true; return; }
 		const on = fight.kind === 'platform', p = fight.player, { things, roam } = fight;
-		enter(this.content, run, this.#room(on ? 'home' : 'platform'), this.here, { nextWave: 5, roam, waited: run.paid * 60, player: { ...p, charge: 0, trail: [], again: [], volley: null, specialWait: Math.max(p.specialWait, 0.6) } });
+		enter(this.content, run, on ? this.#home : this.#room('platform'), this.here, { nextWave: 5, roam, waited: run.paid * 60, player: { ...p, charge: 0, trail: [], again: [], volley: null, specialWait: Math.max(p.specialWait, 0.6) } });
 		// What's at home stays put. What the growth left behind goes with it.
 		run.fight!.things = things.filter((t) => t.left === null);
 		this.#street();
@@ -261,7 +271,7 @@ export class Shift {
 	#shown = false;
 	/** Where she goes up to the street on this platform, if there's a bus from it. */
 	get stairs(): Use | null { const { fight } = this.run; return (fight && atPlatform(fight) && (this.busTo(0) ?? this.busTo(1)) && this.#up(fight)) || null; }
-	#up(fight: Fight): Use | undefined { return this.content.rooms[fight.kind === 'stop' ? fight.room : this.#room('home')]!.uses?.find((u) => u.does === 'bus'); }
+	#up(fight: Fight): Use | undefined { return this.content.rooms[fight.kind === 'stop' ? fight.room : this.#home]!.uses?.find((u) => u.does === 'bus'); }
 	/** Puts what shows the way up to the street on the platform, or takes it away. */
 	#street(): void {
 		const { fight } = this.run;
@@ -299,7 +309,10 @@ export class Shift {
 		if (run.phase !== 'fight') return;
 		const s = this.#sim, { fight } = s;
 		step(s, input);
+		// Hers from the moment whatever had it is dead. The rest is only its train going.
+		if (fight.boss?.gone !== undefined && this.content.rooms[this.#home]!.before === fight.room) win(this, this.#home);
 		if (fight.kind === 'platform' && !fight.over && run.paid < 3 && fight.waited > 60 * (run.paid + 1)) { run.paid++; this.#offer('wait', null); return; }
+		if (fight.boss?.owes && !fight.over) { run.more = fight.boss.owes; delete fight.boss.owes; this.#offer('boss', null); return; }
 		if (!fight.over || fight.ending > 0) return;
 		if (fight.over === 'arrived') this.#arrive();
 		else if (fight.over === 'boarded') run.phase = 'boarding';
@@ -307,6 +320,7 @@ export class Shift {
 		else if (fight.over === 'lit') this.#light();
 		else if (fight.over === 'steady') this.#steady();
 		else if (fight.over === 'through') through(this.content, run);
+		else if (fight.over === 'crossed') cross(this.content, run);
 		else if (fight.over === 'cleared') { Object.assign(fight, { over: null, boss: null }); fight.player.safe = 1; run.more = worth(this.content, run.beyond!.place).powers; this.#offer('beyond', null); }
 		else { run.end = 'down'; run.phase = 'over'; }
 	}
@@ -336,7 +350,7 @@ export class Shift {
 	/** The lit stations straight ahead, as far as this train goes. Home is always the end of it, and trouble at a station brings the growth back there. */
 	#lights({ direction, to }: Pick<Boarding, 'direction' | 'to'> = { direction: this.run.direction, to: this.run.train!.to }): string[] {
 		const { run } = this, lights: string[] = [];
-		for (const id of rideable(run, this.here, direction, to)) { if (!this.#safe(id)) break; lights.push(id); if (id === run.home) break; }
+		for (const id of rideable(run, this.here, direction, to)) { if (!this.#safe(id)) break; lights.push(id); if (run.homes.includes(id)) break; }
 		return lights;
 	}
 	/** Where a car this full would take her before it stops. */
@@ -425,7 +439,7 @@ export class Shift {
 		const { run } = this, { calm, asked } = run.fight!;
 		run.phase = 'fork';
 		if (asked) this.getOff();
-		else if (calm && this.next && this.here !== run.home) this.#ride(run.hops);
+		else if (calm && this.next && !run.homes.includes(this.here)) this.#ride(run.hops);
 	}
 	/** Which station comes next on a train she's sitting on, or on a bus, and whether it stops there. Null when she's on neither. */
 	get passing(): { station: string; stops: boolean } | null {
@@ -434,7 +448,7 @@ export class Shift {
 		const station = going[this.#past]!;
 		// A bus is going to the last of them, and it's lit wherever else it goes past.
 		if (fight.kind === 'bus') return { station, stops: this.#past === going.length - 1 };
-		return { station, stops: station === run.home || (fight.asked && station === going.at(-1)) || !rideable(run, station, run.direction, run.train!.to).length };
+		return { station, stops: run.homes.includes(station) || (fight.asked && station === going.at(-1)) || !rideable(run, station, run.direction, run.train!.to).length };
 	}
 	/** How many it's been past. They're the same time apart. */
 	get #past(): number { const { going, fight } = this.run; return Math.min(going.length - 1, Math.floor((1 - fight!.left / fight!.length) * going.length + 1e-9)); }
@@ -477,7 +491,7 @@ export class Shift {
 		run.offers = [];
 		if (run.from === 'wait') run.phase = 'fight';
 		else if (--run.more > 0) this.#offer(run.from!, run.stops === 1 ? run.train?.voice ?? null : null);
-		else if (run.from === 'beyond') run.phase = 'fight';
+		else if (run.from === 'beyond' || run.from === 'boss') run.phase = 'fight';
 		else this.#stopped();
 	}
 
@@ -493,7 +507,7 @@ export class Shift {
 		if (!this.next) return [];
 		return across(nextCars(train.loads, train.at, train.been), direction).map((at) => { const load = train.loads[at]!, going = this.#going(load), last = going.at(-1)!, [on] = rideable(this.run, last, direction, train.to);
 			// A quiet one doesn't stop where the lights do.
-			if (this.content.shifts.loads[load]!.lit === 'sit' && this.#lights().length && last !== this.run.home && on) going.push(on);
+			if (this.content.shifts.loads[load]!.lit === 'sit' && this.#lights().length && !this.run.homes.includes(last) && on) going.push(on);
 			return { at, number: train.cars[at] ?? null, load, to: going.at(-1)!, pays: going.some((id) => !this.run.been.includes(id)) };
 		});
 	}
@@ -518,10 +532,13 @@ export class Shift {
 		const { room, lights, player, hearts } = run.fight!, { x, y, face } = player;
 		// It's the same place with the lights on, so she's where she was, on the platform or off it, and so is whatever she hasn't picked up. Whatever goes round in there is where it was too.
 		if (lights) { run.beyond!.hearts = hearts; Object.assign(goIn(this.content, run, room, null, player, { does: lasting(run.fight!) }).fight.player, { x, y, face }); return; }
-		if (this.here !== run.home) return this.#rest({ x, y, face }, hearts);
-		// Home, and hers from now on.
+		const home = this.#home;
+		if (this.content.rooms[home]!.before !== room) return this.#rest({ x, y, face }, hearts);
+		// Home, and hers from now on. If she's pushing at an arch as the lights come on, she stays to see them.
+		win(this, home);
+		if (run.aside) takeBack(this.content, run, true);
 		run.health = run.full;
-		enter(this.content, run, this.#room('home'), this.here, { nextWave: 5 });
+		enter(this.content, run, home, this.here, { nextWave: 5, came: wayIn(this, home), held: 'back' });
 		Object.assign(run.fight!.player, { x, y, face });
 	}
 	/** The growth's out of there, and she's where she was. What it was in is still there, for as long as she is. */
@@ -574,7 +591,7 @@ export class Shift {
 	getOff(): void {
 		const { run } = this;
 		if (run.phase !== 'fork') return;
-		if (this.here === run.home) { run.end = 'home'; run.phase = 'over'; return; }
+		if (run.homes.includes(this.here)) { run.end = 'home'; run.phase = 'over'; return; }
 		if (run.lit.includes(this.here)) return this.#rest();
 		run.phase = 'fight';
 		if (beyondAt(this.content, this.here)?.lights) { this.#quiet(); guard(this.#sim); } else this.#fight(this.#room('station', this.here));
@@ -585,10 +602,11 @@ export class Shift {
 		Object.assign(s.fight.player, start);
 		place(s, beyondAt(content, this.here)!.door, down.x, down.y);
 	}
-	/** Into a dark station, with nests to burn out. */
+	/** Into a dark station, with nests to burn out, or something bigger. */
 	#fight(room: string): void {
 		const { run, content } = this, s = enter(content, run, room, this.here), { start } = content.rooms[room]!, { fight } = s;
 		Object.assign(fight.player, start ?? { x: 40, y: (fight.top + fight.bottom) / 2 });
-		nest(s);
+		if (content.rooms[room]!.nests) nest(s);
+		settle(s);
 	}
 }

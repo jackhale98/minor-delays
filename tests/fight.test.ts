@@ -309,7 +309,7 @@ describe('content is files', () => {
 		['drops should be from 0 to 1', (c) => { c.enemies.eel.drops = 9; }],
 		['braking loosens it with a strike', (c) => { c.things['wire-hook'].hurtBy = ['shock']; }],
 		['Is its bottom below its top?', (c) => { Object.assign(c.rooms.tunnel, { top: 172, bottom: 68 }); }],
-		['rooms/platform: only a station, dark or lit, can be for one place. This is a platform.', (c) => { c.rooms.platform.at = 'place-mvbcl'; }],
+		['rooms/platform: only a station, dark or lit, or a line\'s room at home, can be for one place. This is a platform.', (c) => { c.rooms.platform.at = 'place-mvbcl'; }],
 		['rooms: there\'s no station for a station with none of its own', (c) => { for (const r of Object.values<any>(c.rooms)) if (r.kind === 'station') r.at = 'place-mvbcl'; }],
 		['rooms: there\'s no platform', (c) => { c.rooms.platform.hidden = true; }],
 		['shifts: loads: there\'s no entry called "packed"', (c) => { delete c.shifts.loads.packed; }]

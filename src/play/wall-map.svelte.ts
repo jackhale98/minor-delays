@@ -19,13 +19,16 @@ export class WallMap {
 	/** For someone who's asked their device for less movement. */
 	calm = false;
 
-	constructor(readonly system: System, private home: string) { this.open(); }
-	/** Back to how it is when you walk up to it. */
-	open(): void { Object.assign(this, { up: null, picked: this.home, reading: false, over: null }); }
-	/** Picks a stop. From the whole map that brings its line up close, if it's one you can ride. Up close it gets the card out, or puts it away. */
+	system = $state.raw<System>()!;
+	/** The line she's on. */
+	#here: string | null = null;
+	constructor(system: System, private home: string) { this.open(system); }
+	/** Back to how it is when you walk up to it, by now. */
+	open(system = this.system, here = this.#here): void { this.system = system; this.#here = here; Object.assign(this, { up: null, picked: this.home, reading: false, over: null }); }
+	/** Picks a stop. From the whole map that brings its line up close, if it's one you can ride. Where two of those meet it's the one she's on. Up close it gets the card out, or puts it away. */
 	choose(id: string | null): void {
 		if (this.up) this.reading = !!id && !(this.reading && this.picked === id);
-		else if (id) this.up = this.system.runs.findLast((r) => r.open && r.stations.some((s) => s.id === id))?.line.id ?? null;
+		else if (id) { const all = this.system.runs.filter((r) => r.open && r.stations.some((s) => s.id === id)); this.up = (all.find((r) => r.line.id === this.#here) ?? all.at(-1))?.line.id ?? null; }
 		// The name of one that isn't open stays up.
 		this.over = this.up ? null : id;
 		if (id) this.picked = id;

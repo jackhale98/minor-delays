@@ -60,12 +60,15 @@ export class Sprites {
 	#last: { key: string; picture: Picture } | null = null;
 	constructor(readonly art: Art) {}
 
-	#make(key: string, picture: () => Picture, left: boolean, look: Look): Sprite {
+	/** The line's three colors on the map, for anything with `lined` in its notes: those are painted in them, wherever they stand. */
+	line: readonly string[] | undefined;
+
+	#make(key: string, picture: () => Picture, left: boolean, look: Look, palette = this.art.palette): Sprite {
 		const name = `${key}/${left}/${look}`;
 		let made = this.#made.get(name);
 		if (!made) {
 			if (this.#last?.key !== key) this.#last = { key, picture: picture() };
-			this.#made.set(name, made = paint(this.#last.picture, this.art.palette, this.art.shades, left, look));
+			this.#made.set(name, made = paint(this.#last.picture, palette, this.art.shades, left, look));
 		}
 		return made;
 	}
@@ -83,11 +86,12 @@ export class Sprites {
 	}
 	/** They stand on the middle of their bottom row. */
 	#stands(key: string, sheet: Sheet, frame: string, left: boolean, look: Look): Sprite {
-		return this.#make(`${key}/${frame}`, () => {
+		const [u, U, i] = (sheet.notes.lined && this.line) || [];
+		return this.#make(`${key}/${frame}${u ?? ''}`, () => {
 			const f = sheet.frames[frame] ?? Object.values(sheet.frames)[0]!, rise = note(sheet.notes, 'rise', 0), foot = note(sheet.notes, 'foot', 0);
 			const rows = [...Array<string>(rise).fill(f.rows[0]!), ...f.rows];
 			return stack([{ rows, x: -Math.floor(rows[0]!.length / 2), y: foot - rows.length }], sheet.notes.outline ? String(sheet.notes.outline[0]) : undefined);
-		}, left, look);
+		}, left, look, u ? { ...this.art.palette, u, U: U!, i: i! } : undefined);
 	}
 	/** Every drawing someone and some growth could need, facing both ways, so none has to be made in the middle of things. `feeds` is whatever's in there for growth to feed on, which leaves some of its light in it. It stops for breath after each one. */
 	*all(id: string, weapon: string, growth: readonly { id: string; sheet: Sheet }[], feeds: readonly string[] = []): Generator<void> {

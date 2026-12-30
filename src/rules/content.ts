@@ -139,8 +139,22 @@ export type Behavior =
 	| { do: 'mend'; speed: number; cord: number; mends: number; again: number; range: number; windup: number; rest: number }
 	/** Hangs out of reach. Once she's been still for `still` seconds it drops something on her, comes down for it, stays `down` seconds and climbs back. After `patience` seconds it drops it anyway. */
 	| { do: 'hang'; speed: number; still: number; windup: number; reach: number; damage: number; climbs: number; down: number; rest: number; patience: number }
-	/** The big one at the end of a place, named in the place's file. It takes `wakes` seconds to get up. When a train goes over it reaches up for the current for `feeds` seconds and does nothing else. */
-	| { do: 'boss'; wakes: number; feeds: number; stages: Stage[] };
+	/** The big one at the end of a place, named in the place's file, or holding a room, named in the room's. It takes `wakes` seconds to get up, and `says` is what the voice has to say about it by then. When a train goes over it reaches up for the current for `feeds` seconds and does nothing else. */
+	| { do: 'boss'; wakes: number; feeds?: number; says?: string; stages: Stage[]; inside?: Inside; leaves?: Leaves };
+
+/** What a boss is inside of, when it isn't rooted: a train standing at the platform, say. Its eyes go from window to window, and it can only be hit while it leans out of a door. Its room's `lair` is the middle of it, and how far out onto the floor it leans. */
+export interface Inside {
+	/** The numbers of the train's cars, front to back. */
+	cars: string[];
+	/** Where its doors are along the room, from the left. It leans out of the ones that are in the room, and reaches out of the rest as well. */
+	doors: number[];
+	/** Where its windows are, which one it's at to begin with, counted from 0, and how many seconds it takes to get to the next. */
+	panes: number[]; waits: number; paces: number;
+	/** How near she can come before it wakes. Before that it's already moved along a window to see her. */
+	near: number;
+}
+/** What happens once one that was inside something is dead, each so many seconds after: the lights come on, a chime goes and the voice `says` something, the doors shut, and it goes. By `gone` it's out of sight, and the room's hers. */
+export interface Leaves { lights: number; chime: number; says: string; shuts: number; goes: number; gone: number }
 
 /** How a boss fights once its health is down to `from`, out of 1. It never takes the same turn twice running. */
 export interface Stage {
@@ -148,21 +162,29 @@ export interface Stage {
 	turns: Attack[][];
 	/** Seconds between two turns. After every `tires` of them it slumps instead, for longer. */
 	rest: number; tires: number; slumps: number;
-	/** As it starts: how dark the room gets, and how many cells fall out of it. */
-	dark?: number; drops?: number;
+	/** As it starts: how dark the room gets, how many cells fall out of it, and what the voice has to say. */
+	dark?: number; drops?: number; says?: string;
+	/** How many powers she picks before it goes on. */
+	picks?: number;
+	/** How far what it's inside of rocks, in pixels. */
+	rocks?: number;
 }
 /** Part of a boss's turn. `at` is how many seconds into the turn it starts, and `warns` how long she then has to get out of the way. */
 export type Attack =
-	/** An arm comes down where she is, or on her bait. With `ahead` it's where she'd be in that many seconds, so she has to stop or turn round. Any water it lands in goes live. */
-	| { do: 'strike'; at: number; warns: number; reach: number; ahead?: number }
-	/** Current runs along the floor from one end to the other, in a band as deep as this and level with her. It comes from the end she's farther from, or with `back` from the other one. Water it crosses goes live. */
-	| { do: 'sweep'; at: number; warns: number; deep: number; speed: number; back?: boolean }
+	/** An arm comes down where she is, or on her bait. With `ahead` it's where she'd be in that many seconds, so she has to stop or turn round. With `on` it goes for a place and not for her: this far along from the boss, toward the far end of the room, and this far down the floor. Any water it lands in goes live. */
+	| { do: 'strike'; at: number; warns: number; reach: number; ahead?: number; on?: [along: number, down: number] }
+	/** Current runs along the floor from one end to the other, in a band as deep as this and level with her. It comes from the end she's farther from, or with `back` from the other one. With `down` its middle is that far down the floor, wherever she is. Water it crosses goes live. */
+	| { do: 'sweep'; at: number; warns: number; deep: number; speed: number; back?: boolean; down?: number }
 	/** The dry floor catches fire and burns for this long, so water's the only place to be. The `first` in a fight can have a longer warning. That one's on its own, whatever else is in its turn. */
 	| { do: 'fire'; at: number; warns: number; burns: number; first?: number }
 	/** All the water goes live. */
 	| { do: 'surge'; at: number; warns: number }
 	/** This many patches of floor go live, the first of them under her. */
-	| { do: 'shorts'; at: number; many: number };
+	| { do: 'shorts'; at: number; many: number }
+	/** For one that's inside something. A chime goes, and `warns` seconds later the door it's by opens and it leans out for this long. With `wide` it comes out of every door in the room at once, and she can get at whatever part of it is nearest, this far to each side of the middle. */
+	| { do: 'lean'; at: number; warns: number; lasts: number; wide?: number }
+	/** For one that's inside something. These climb out of a door it isn't using, one after another, as long as there's this much or less about already. The first of them has a cell. */
+	| { do: 'pour'; at: number; kinds: string[]; most: number };
 
 /** How common it is somewhere, out of all the growth found there, once every condition holds. `minutes` is how far from home it starts, and `perMinute` how much commoner it gets with each one. */
 export interface Found { share: number; perMinute?: number; minutes?: number; orRide?: number; wait?: number }
@@ -261,8 +283,8 @@ export interface Thing {
 
 /** A rectangle of floor: its left, top, right and bottom edges, in the room. */
 export type Box = [left: number, top: number, right: number, bottom: number];
-/** At home: only there once she's put this piece up, or only until she has. Both are the ids of `builds`. */
-export interface Standing { up?: string; until?: string }
+/** At home: only there once she's put this piece up, or only until she has, or any one of these. They're the ids of `builds`, and of the passages that lead from here, which count from when they're open. */
+export interface Standing { up?: string; until?: string | string[] }
 /** A piece of home, for her to put up. She pays for it, or it's free once she's done something. */
 export interface Build {
 	/** What the save calls it. It belongs to home and not to the station, so it never changes. */
@@ -286,15 +308,21 @@ export interface Build {
 /** Where a thing goes. A `role`, such as "panel", is filled by whatever the line says its places are made of, or left out. */
 export type Spot = { x: number; y: number; size?: number; /** A wall: the floor it takes up, if it's solid and isn't round. */ box?: Box; /** It covers the whole floor from here to here, as deep water does. */ fills?: [number, number]; /** Only there once she's brought this home, from keeps/. */ has?: string } & Standing & ({ thing: string; role?: undefined } | { role: string; thing?: undefined });
 
-/** `home` is the platform you set off from with its lights on, and `stop` is any other platform with its lights on. Nothing grows in either. `beyond` is one of the rooms of a place off a station, such as under it. A `bus` is what runs in place of the trains, up on the street. */
-export type RoomKind = 'car' | 'platform' | 'tunnel' | 'station' | 'home' | 'stop' | 'beyond' | 'bus';
+/** `home` is the platform you set off from with its lights on, and `stop` is any other platform with its lights on. Nothing grows in either, or in a `passage`, which goes from one of home's platforms to another. `beyond` is one of the rooms of a place off a station, such as under it. A `bus` is what runs in place of the trains, up on the street. */
+export type RoomKind = 'car' | 'platform' | 'tunnel' | 'station' | 'home' | 'passage' | 'stop' | 'beyond' | 'bus';
 /** Something to do, and where to stand to do it. `down` and `up` are the way to a place off this station and back, `bus` is the way up to the street while there's a bus there, and `open` is any door that isn't yet. `reach` is how near is near enough. */
-export interface Use { does: 'map' | 'weapons' | 'machine' | 'lights' | 'camp' | 'read' | 'books' | 'take' | 'tool' | 'down' | 'up' | 'open' | 'build' | 'fix' | 'bus'; x: number; y: number; reach: number; /** For `bus`, what shows the way, from things/, and where it stands. It's only there while the bus is. With no box, it's past the end of the room. */ way?: { thing: string; x: number; y: number; box?: Box }; /** For `build`, which piece. */ build?: string }
+export interface Use { does: 'map' | 'weapons' | 'machine' | 'lights' | 'camp' | 'read' | 'books' | 'take' | 'tool' | 'down' | 'up' | 'open' | 'build' | 'fix' | 'bus'; x: number; y: number; reach: number; /** For `bus`, what shows the way, from things/, and where it stands. It's only there while the bus is. With no box, it's past the end of the room. */ way?: { thing: string; x: number; y: number; box?: Box }; /** For `build`, which piece. */ build?: string; /** For `open` at home, which passage. */ passage?: string }
 export interface Room {
 	kind: RoomKind;
 	name?: string;
-	/** The one station it's for, by its id. Every other station gets one of those that don't say. */
+	/** The one station it's for, by its id. Every other station gets one of those that don't say. For a room at home, it's where that is if it isn't at home's own station. */
 	at?: string;
+	/** At home: the line whose trains stop in it. A new game starts in the one for home's own line, and the rest are hers once she's been through a passage and taken them back. */
+	line?: string;
+	/** In a passage: which of its ways goes to which room at home, and where in that room she walks in, at the foot of the arch. See home.ts. */
+	leads?: Partial<Record<Way, { room: string; x: number; y: number }>>;
+	/** In a passage: the tools that open its gate, all of them. Once it's open it stays open. Without this, nothing in the game opens it yet. */
+	needs?: string[];
 	width: number;
 	top: number;
 	bottom: number;
@@ -303,9 +331,11 @@ export interface Room {
 	toTheTracks?: boolean;
 	/** What it was like before the lights came on. At home a new game starts there. On a platform it's where she gets off if the nests are in a room of their own, off it. */
 	before?: string;
+	/** At home: what's said when she's got it back, if that isn't only that the station's running. */
+	says?: string;
 	/** Where she comes in, if it isn't by the left end, or in the middle of a platform. */
 	start?: { x: number; y: number };
-	/** Where she wakes, if she camped here. */
+	/** Where she wakes, if she camped here. At home, it's by her tent, for when she's gone down in the next room. */
 	wakes?: { x: number; y: number };
 	/** Where something at home that won't stay put might be. It's in one of these each time she's there, out of the ones where she has everything it needs. One with no thing is for the drawings to show. */
 	roams?: ({ has: string[]; thing?: string; x?: number; y?: number } & Standing)[];
@@ -331,11 +361,13 @@ export interface Room {
 	uses?: (Use & Standing)[];
 	/** At home: what there is to put up, in the order she'd think of it. */
 	builds?: Build[];
-	/** For a room beyond a station: which places it can be part of, and which part. She comes in at an `in`, a `dry` is this side of the water and an `on` is past it, and an `end` is what she came for. */
+	/** The folder in art/places that its drawings are in, for a room that isn't drawn by its station. For one beyond a station it's also which places it can be part of, and `fits` is which part. She comes in at an `in`, a `dry` is this side of the water and an `on` is past it, and an `end` is what she came for. */
 	theme?: string; fits?: 'in' | 'dry' | 'on' | 'end';
 	/** Where there's room for a doorway in its back wall, and for steps at the front. There can always be a way out at either end. */
 	back?: number; front?: number;
-	/** In an `end`: where a boss would be rooted. The place's own file says which one it has, if any. */
+	/** What's holding a room at home until she takes it back, from content/enemies. It wakes once the nests are gone, and the lights come on when it's dead. It's rooted at the `lair`. */
+	boss?: string;
+	/** Where a boss is rooted: the one the room names, or in an `end`, the one its place's own file does, if any. */
 	lair?: { x: number; y: number };
 	/** Who's always asleep in it and where, for a room laid out by hand. Any it `holds` are as well as these. With `once`, they aren't there again when she comes back to a place that has turned. */
 	sleeps?: { kind: string; x: number; y: number; once?: boolean }[];
@@ -362,6 +394,8 @@ export interface Keep {
 	at?: string; thing?: string;
 	/** In place of those: it rides the trains, and comes home with her once she's ridden with it on this many days. */
 	rides?: number;
+	/** It goes where she goes at home, from one room to the next. This is it on its way, from things/. */
+	follows?: string;
 	/** What's said of home from the train, once it's there. */
 	says?: string;
 	/** Retired. Whoever has it keeps it. */

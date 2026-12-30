@@ -6,6 +6,7 @@ import { shapes } from '../src/rules/parts.ts';
 import { Shift } from '../src/rules/shift.ts';
 import { stand } from '../src/rules/track.ts';
 import { COIL, f, RIVET } from './rules.ts';
+import { RIDES } from './whole.ts';
 
 // What a room does of its own accord. What has to be true of any part is in parts/everywhere.ts, and each has its own tests beside it.
 
@@ -30,10 +31,10 @@ describe('the rides on the test page', () => {
 		return { s, seen };
 	};
 	test('the same start always plays out the same way', () => {
-		for (const at of published.tries!) { const [a, b] = [ride(at, RIVET, 4), ride(at, RIVET, 4)]; expect(a.seen).toEqual(b.seen); expect(a.s.run).toEqual(b.s.run); }
+		for (const at of RIDES) { const [a, b] = [ride(at, RIVET, 4), ride(at, RIVET, 4)]; expect(a.seen).toEqual(b.seen); expect(a.s.run).toEqual(b.s.run); }
 	});
 	test('every weapon and power can be taken on one', () => {
-		for (const at of published.tries!) for (const weapon of [RIVET, COIL]) for (const power of Object.keys(fightContent.powers)) {
+		for (const at of RIDES) for (const weapon of [RIVET, COIL]) for (const power of Object.keys(fightContent.powers)) {
 			const { s, seen } = ride(at, weapon, 7, power);
 			expect(seen).toContain('opens');
 			expect(f(s).growth.every((e) => Number.isFinite(e.x + e.y + e.health))).toBe(true);
