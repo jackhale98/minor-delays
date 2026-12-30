@@ -55,6 +55,17 @@ describe('a station whose nests are in a room of their own', () => {
 		expect(f(s)).toMatchObject({ kind: 'beyond', room: fightContent.beyond[station]!.in, lights: 'off' });
 		expect(f(s).nests).toBeGreaterThan(1);
 	});
+	test.each(own)('%s: she can go in from anywhere she\'s up against the doorway, behind it too', (station) => {
+		const s = start(RIVET, { home: HOME, lit: [HOME] }, fightContent), { door } = fightContent.beyond[station]!, { frames, notes } = art.things[door]!, rows = frames.whole!.rows, wide = rows[0]!.length / 2;
+		getOffAt(s, station);
+		const { x, y } = f(s).things.find((t) => t.kind === door)!, high = rows.length - Number(notes.foot![0]);
+		for (const lit of [false, true]) {
+			if (lit) { place(s, x, y); s.goDown(); light(s); goBack(s); }
+			// Once it's lit there's a tent beside it, and between the two it's whichever's nearer.
+			const half = lit ? wide - 5 : wide + 6;
+			for (let to = x - half; to <= x + half; to += 7) for (let up = Math.max(f(s).top, y - high); up < y + 10; up += 6) { place(s, to, up); expect(s.near?.does, `${lit ? 'lit' : 'dark'}, ${Math.round(to - x)} and ${Math.round(up - y)} from it`).toBe('down'); }
+		}
+	});
 	test.each(own)('%s: lighting it in there is worth what it is on a platform', (station) => {
 		const lit = (content: FightContent) => { const s = arrive(station, content); s.run.powers = {}; s.run.paid = 0; s.run.health = 1; for (const e of f(s).growth) Object.assign(e, { health: 0.1, rust: 1, rusting: 1 }); run(s, 1); return s; }, there = lit(fightContent), here = lit(plain);
 		expect([there, here].map((s) => f(s).over)).toEqual(['lit', 'lit']);
@@ -152,7 +163,9 @@ describe('a station whose nests are in a room of their own', () => {
 		run(s, 5);
 		expect([f(s).over, s.run.lit.includes(station)]).toEqual([null, false]);
 		goOn(s);
-		expect(f(s)).toMatchObject({ kind: 'beyond', lights: 'off', nests: nests - 1 });
+		// It's still out of as many as there were.
+		expect(f(s)).toMatchObject({ kind: 'beyond', lights: 'off', nests });
+		expect(f(s).growth.filter((e) => e.nest)).toHaveLength(nests - 1);
 		expect(f(s).growth.filter((e) => e.nest).map((e) => e.health)).toContain(7);
 		done(s);
 		expect(s.run.lit).toContain(station);

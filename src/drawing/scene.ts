@@ -312,10 +312,11 @@ export class Scene {
 
 	/** Whether she's on the platform of a dark station whose nests are somewhere else. */
 	#quiet(fight: Fight): boolean { return fight.kind === 'station' && !this.content.rooms[fight.room]!.nests && this.#where!.kind !== 'stop'; }
-	/** By the only way on from there. */
+	/** The only way on from there. */
+	#onward(fight: Fight): Use | undefined { return this.#quiet(fight) ? this.content.rooms[fight.room]!.uses?.find((u) => u.does === 'down') : undefined; }
+	/** An arrow on the floor by it. */
 	#wayIn(fight: Fight): void {
-		if (!this.#quiet(fight)) return;
-		const at = this.content.rooms[fight.room]!.uses?.find((u) => u.does === 'down'), up = this.calm ? 0 : Math.round(Math.sin(fight.time * 4) * 1.5);
+		const at = this.#onward(fight), up = this.calm ? 0 : Math.round(Math.sin(fight.time * 4) * 1.5);
 		if (at) for (const [i, w] of [10, 6, 2].entries()) block(this.#g, this.art.palette[this.#blink(1.5) ? 'y' : 'Y']!, at.x - w / 2, at.y + 14 + up - i * 2 + 4, w, 2);
 	}
 	/** What covers one end of the room. Whatever's in the air is in front of anybody in it. */
@@ -681,6 +682,9 @@ export class Scene {
 		}
 		for (const { x, y, way, clear } of openings(this.content, run)) if (clear || way === 'back') hole(way === 'left' ? 14 : way === 'right' ? x - 14 : x, way === 'back' ? y - 14 : way === 'front' ? y - 6 : y, 42);
 		if (fight.bait) hole(fight.bait.x, fight.bait.y, 40);
+		// The arrow by the only way on, so it's there to see in a power cut.
+		const on = this.#onward(fight);
+		if (on) hole(on.x, on.y + 14, 18);
 		if (gloom < 0.5) for (const l of this.#room!.lamps) hole(l.x, l.y, Math.round(l.reach * 1.9));
 		for (const [trains, train, down] of [[this.#trains, upper, 0], [this.#lower, below?.train, fight.bottom + UNDER]] as const) if (trains && train) {
 			const x = Math.round(train.x), { panes, lamp } = trains.lights(train.who, x, train.doors, cx, cx + width);

@@ -13,5 +13,5 @@
     { "thing": "column", "x": 410, "y": 116 },
     { "thing": "bench", "x": 96, "y": 124 }
   ],
-  "uses": [{ "does": "down", "x": 512, "y": 114, "reach": 34 }]
+  "uses": [{ "does": "down", "x": 512, "y": 114, "reach": 62 }]
 }

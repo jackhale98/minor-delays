@@ -30,11 +30,13 @@ export function spawn(s: Sim, kind: string, x: number, y: number, more: Partial<
 	return e;
 }
 
-/** The growth that has to be burned out of a room. There's one for each number the room gives that she's at least that many minutes from home, and they're tougher with every minute. */
+/** How many nests a room starts with: one for each number it gives that she's at least that many minutes from home. */
+export const nestsIn = (s: Sim): number => { const far = farOut(s); return s.content.rooms[s.fight.room]!.nests?.from.filter((m) => m <= far).length ?? 0; };
+/** The growth that has to be burned out of a room. It's tougher with every minute. */
 export function nest(s: Sim): void {
 	const { fight } = s, { nests } = s.content.rooms[fight.room]!, far = farOut(s);
 	if (!nests) throw new Error(`${fight.room} has no nests to clear`);
-	const count = fight.nests = nests.from.filter((m) => m <= far).length, health = s.content.enemies[nests.enemy]!.health + far * nests.perMinute;
+	const count = fight.nests = nestsIn(s), health = s.content.enemies[nests.enemy]!.health + far * nests.perMinute;
 	for (let i = 0; i < count; i++) spawn(s, nests.enemy, fight.back?.x ?? nests.at?.[i]?.x ?? fight.width * (0.36 + (i + 0.5) / count * 0.59), fight.back?.y ?? nests.at?.[i]?.y ?? (i % 2 ? fight.bottom - 22 : fight.top + 26), { nest: true, health, full: health, timer: 1.5 + i });
 }
 /** Which twist one of these has, if any. It only goes by what's already settled, so it never changes what the dice come up with. */

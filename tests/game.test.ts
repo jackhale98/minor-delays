@@ -3539,7 +3539,10 @@ describe('a station whose nests are in a room of their own', () => {
 			game.use();
 			await wait(0.3);
 			expect([peek(game).fight!.room, peek(game).fight!.does.length > 0, game.title, game.board]).toEqual([room, true, 'Nests', []]);
-			// Out again in the middle of it, and back.
+			// Out again in the middle of it, and back. One nest's gone by then, and it still says so.
+			const { nests } = peek(game).fight!;
+			Object.assign(peek(game).fight!.growth.find((e) => e.nest)!, { health: 0.01, rust: 1, rusting: 1 });
+			await until(() => { heal(game); return game.progress > 0; }, 3);
 			await stand(game, up);
 			expect(game.near).toBe(goes!.out);
 			game.use();
@@ -3547,6 +3550,8 @@ describe('a station whose nests are in a room of their own', () => {
 			expect([peek(game).fight!.kind, peek(game).fight!.nests, game.title]).toEqual(['station', 0, '']);
 			await stand(game, down);
 			game.use();
+			await wait(0.3);
+			expect([peek(game).fight!.nests, game.progress]).toEqual([nests, Math.round(200 / nests) / 200]);
 			for (const e of peek(game).fight!.growth) Object.assign(e, { health: 0.01, rust: 1, rusting: 1 });
 			// The lights, the card that says so, and the board for the trains, all without leaving the room.
 			await until(() => { heal(game); return game.screen === 'lit'; }, 8);

@@ -2,7 +2,7 @@ import { bossMark, bossOf, keepOff, leaves, loom, settle, slain, stir, worth } f
 import type { Barrier, Beyond, Door, FightContent, Way } from './content.ts';
 import { enter } from './fight.ts';
 import { cargo, type Found, look } from './finds.ts';
-import { bring, nest, spawn, mix, wave } from './growth.ts';
+import { bring, nest, nestsIn, spawn, mix, wave } from './growth.ts';
 import { apart, clamp, say, STAYS, wake } from './hits.ts';
 import { enough, OTHER } from './layout.ts';
 import { between, pick, random } from './random.ts';
@@ -93,7 +93,8 @@ export function goIn(content: FightContent, run: Run, room: string, by: Way | nu
 			if (kind) bring(s, kind, x, y, { asleep: random(run) >= awake });
 		}
 	}
-	fight.nests = fight.growth.filter((e) => e.nest).length;
+	// The ones she's burned out already still count, so she can see how far she's got.
+	fight.nests = fight.growth.some((e) => e.nest) ? nestsIn(s) : 0;
 	// Kept clear of whatever wasn't there in the dark.
 	if (lights === 'on') for (const h of fight.hearts = run.beyond!.hearts ?? []) keepOut(s, h, 4);
 	if (burnt(run)) calm(s);
