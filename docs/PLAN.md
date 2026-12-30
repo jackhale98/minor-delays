@@ -452,7 +452,7 @@ The owner wants changing lines to be slick. *Suggested, not agreed:*
 - **Each passage is a room of its own,** made from the real one. State's speedway leads to the southbound Orange Line platform, so trains to Oak Grove need another way through. The tiles go from blue to orange along the way, and so does what's living there.
 - **She doesn't have to line up with an arch.** Pushing at the wall right beside one takes her along to it and through, and so it is with every doorway below a station. Walking past never does. With a boss awake it's only a wall, because that's where she backs off to, and leaving takes half a second's push straight at the arch.
 - **Changing at home is still coming home.** The trip ends there and so do its powers. You keep what you've earned, and set off again on the other line.
-- **A station is lit once,** for every line it's on. Saves already work this way. Home is the exception: each new platform at State, Downtown Crossing and Park Street has to be won.
+- **A station is lit once,** for every line it's on. Saves already work this way. Home is the exception: each new platform at State, Downtown Crossing and Park Street has a boss on it.
 
 A trip knows its line, station and platform, and a station is as hard as it is far from home, by the quickest way over every line. Changing lines counts as 3 more minutes. One request to the MBTA covers every line that's hers.
 
@@ -491,8 +491,8 @@ The owner has agreed to all of this:
 | Red | The jumper cables from Oak Grove, used at Downtown Crossing |
 | Green | The hook and line from Wonderland and the switch iron from Alewife, used at Park Street |
 | Mattapan | The switch iron, used at Ashmont |
-| Commuter Rail, north side | The jumper cables and the switch iron, used at North Station |
-| Commuter Rail, south side | The smoke mask and the switch iron, used at South Station |
+| Commuter Rail, North Shore | The jumper cables and the switch iron, used at North Station |
+| Commuter Rail, South Shore | The smoke mask and the switch iron, used at South Station |
 | Ferries | The rubber boots and the jumper cables, used at Aquarium |
 
 **Every tool works the way the boots and Aquarium do.** The owner's example: Aquarium is one of the first stops, its live water is hard going, and that's what makes the boots matter.
@@ -521,6 +521,8 @@ The owner has agreed to all of this:
 This came from reading about [locked doors](https://www.gamedeveloper.com/design/breaking-down-the-idea-of-the-locked-door), [upgrades that are only keys](https://www.gamedeveloper.com/design/the-foundation-of-metroidvania-design), [how many places to keep open](https://www.gamedeveloper.com/design/making-sense-of-metroidvania-game-design), [Super Metroid](https://www.gamedeveloper.com/design/the-invisible-hand-of-super-metroid) and [Dead Cells](https://mcvuk.com/development-news/when-we-made-dead-cells/).
 
 **Commuter Rail and the ferries have rules of their own,** because the trains can be hours apart.
+
+In the game its two halves are the North Shore, out of North Station, and the South Shore, out of South Station. The owner's names.
 
 - **Catch the real train and it's free,** as far as you like.
 - **Or use a zone ticket and go now,** any time of any day. It gets you as far as its zone, and it's used up. On a boat, any ticket will do.
@@ -652,7 +654,7 @@ Fights that aren't on the platform, because of the rule that a fight has to make
 - **Porter:** the long stairs.
 - **Harvard:** the passages left over from the old station.
 - **Charles/MGH:** the elevator of a tower on top of the station.
-- **Downtown Crossing:** the bargain basement, through a door off the concourse. The Orange Line's fight is here too, and this one wins the Red Line's platform.
+- **Downtown Crossing:** the bargain basement, through a door off the concourse. The Orange Line's fight is here too, and this one's [the boss that opens the Red Line](#the-bosses).
 - **South Station:** upstairs, behind the clock.
 - **Broadway:** the empty streetcar tunnel, one level up.
 - **JFK/UMass:** the lobby.
@@ -751,7 +753,7 @@ Fights that aren't on the platform, because of the rule that a fight has to make
 
 **The second is a train that can't agree with itself, north of JFK/UMass.** That's [where the line splits](https://en.wikipedia.org/wiki/JFK/UMass_station). One end wants Ashmont and the other wants Braintree. Halfway through it comes apart, and then you've got a short quick one that stops everywhere and a long one that doesn't. The tunnel to the split is full of smoke, so you need the mask from Broadway, two stops back.
 
-**Mattapan has the smallest boss in the game.** It's about the size of a mitten, it's in the trolley shop, and it's under the snow. [Snowzilla weighs 26,000 pounds and burns about 500 gallons a run](https://en.wikipedia.org/wiki/Mattapan_Line). You drive Snowzilla. Blow the snow off to find it, and don't blow it into the next pile.
+**Mattapan has the smallest boss in the game.** It's about the size of a mitten, and it's under the snow. It was going to be in the trolley shop at Mattapan. Now that a boss opens every line, *suggested:* it's at Ashmont. [Snowzilla weighs 26,000 pounds and burns about 500 gallons a run](https://en.wikipedia.org/wiki/Mattapan_Line). You drive Snowzilla. Blow the snow off to find it, and don't blow it into the next pile.
 
 ### Whether the tools and weapons fit
 
@@ -898,28 +900,36 @@ Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbt
 
 **Start with three on the Blue Line:** current in water, breakable panels, and the wire coming down. Riding through Airport then changes the fight halfway through a shift. More only once those are fun.
 
-**Every boss takes a tool, or has one.** The owner's rule, along with about the same number on each subway line. A new boss has to fit in this table before anyone draws it.
+#### The bosses
+
+**Opening a line is a boss fight, right where the line starts.** The owner's rule. It's how the Orange Line works: the crew key opens the gate, and Moving Shortly's behind it. Beat it and the line's yours.
+
+**Every boss takes a tool, or has one.** That's the owner's too, along with about the same number on each subway line, which is three. A new boss has to fit in this table before anyone draws it. The first one on each line is the one that opens it, except on the Blue Line, which is open from the start.
 
 | Line | Boss | What it takes | What it gets you |
 | --- | --- | --- | --- |
 | Blue | Standing Water, under Aquarium. Built | Rubber boots | Powers and tickets |
 | Blue | Schedule Adjustment, Orient Heights. Built | Rubber boots | Crew key |
 | Blue | Last Stop, Wonderland. Built | Crew key, rubber boots | Hook and line |
-| Orange | Moving Shortly, State. Built | Crew key | The Orange Line's room at home |
+| Orange | Moving Shortly, State. Built | Crew key | **The Orange Line** |
 | Orange | Reading Express, Oak Grove | | Jumper cables |
 | Orange | Fall Schedule, Forest Hills | | Pry bar |
+| Red | *Suggested:* Everything Must Go, in the bargain basement at Downtown Crossing. It gets marked down as you go: 25 percent off, then 50, then 75 | Jumper cables | **The Red Line** |
 | Red | The train that splits in two, north of JFK/UMass | Smoke mask, from Broadway. The tunnel to the split is full of smoke | *Not settled* |
 | Red | The alewife, past Alewife | | Switch iron |
-| Red | The one in the snow, Mattapan | Switch iron, to get on the Mattapan Line | Trolley lamp |
-| Green | *Suggested:* one with four heads, for the four branches | *Not settled* | *Not settled* |
+| Mattapan | The one in the snow. *Suggested:* it's at Ashmont, and it has the whole line snowed in | Switch iron | **The Mattapan Line** |
+| Green | *Suggested:* one with four heads, for the four branches, at Park Street. You throw the switch to pick which head the next trolley hits | Hook and line, switch iron | **The Green Line** |
+| Green | *Suggested:* something in the old dark tunnel past Boylston | Trolley lamp | Trolley pole |
+| Green | *Suggested:* a band, at the basement show at Harvard Avenue. What it does lands on the beat | Jumper cables, for the amp | Guitar |
+| Commuter Rail, North Shore | At North Station. *No idea yet* | Jumper cables, switch iron | **The North Shore** |
+| Commuter Rail, South Shore | *Suggested:* the big departures board at South Station. It posts which track the next thing comes in on | Smoke mask, switch iron | **The South Shore** |
+| Ferries | At the dock by Aquarium. *No idea yet* | Rubber boots, jumper cables | **The boats** |
 
 **Each boss tests one rule and belongs to its place.** Aquarium's sets the dry floor on fire, so the water is the only place to stand, and then its arms come down on you there. You need the rubber boots to reach it, and with them on live water charges you. Orient Heights' is a runaway train that uses the brakes against you. You ride on the back of it, get off the line on the deck, and stand still while the brakes throw a cable drum into the doors of the diesel it rides in. That's the only way to get at it. It has the crew key, so nobody gets to the Orange Line without beating it, and you need the boots to cross the yard. Wonderland's is the fairground itself, and you win by cutting its power.
 
 **Wonderland's boss is Last Stop,** after what they say on the train there. The way to it is through a gate that takes the crew key, then the flooded tunnel of the old boat ride, which takes the boots. It hides behind mirrors in the middle of the fairground, and shots bounce off while a ride's feeding it. Bulbs along the cable show which ride. Stand on that ride's switch for a second and a half or so, and the ride stops. That counts from the moment it's up, between its stages and while Emergency stop has everything else frozen. One ride feeds it at first, then two, then three. Each starts up again after about eight seconds, and the mirrors only open when all of them are off at the same time. Then she has four seconds to hit it. While it's running, each ride fights in its own way and marks the floor first: the swing boats sweep across, the coaster comes along its track, and growth drops off the big wheel. No ride ever breaks or falls. Somebody who only walks can keep clear of nearly all of it, so what makes it hard is standing on a switch with something coming, and getting round all three in time. Beaten, it lets her up into the wheel's top car, where the hook and line is, and she swings down from car to car to the midway. Once she has the hook, that way's open for good and the foot of the wheel is chained shut. It takes about a minute and a half. A practiced bot that doesn't move off a switch until it has to wins three times in four with either weapon, against half and two thirds at Aquarium's boss. A middling one wins one in seven with the rivet gun and one in four with the coil, against one in ten there.
 
 **The big creature that has State on the first night comes back later as a boss.** It's in the dead train at the Orange Line's platform at State, and its name is Moving Shortly. That one tests when you can stand: it can only be hit while it's leaning out of a door, which is when the marks are landing. She comes in with no powers and picks one after each stage. Any she got from holding the platform are hers again when she comes out, whether she's won, lost or only had a look.
-
-*Suggested for later lines:* the Green Line has four branches, so its boss has four heads.
 
 | Content | Now | Blue Line version |
 | --- | --- | --- |
