@@ -89,5 +89,5 @@ Nothing waits on these. Whoever's building makes the call that's marked, and the
 
 - Is Last Stop a good name for Wonderland's boss? *Until they say:* yes.
 - Should packed cars bring growth in at both ends, so the crew key is worth wanting? *Until they say:* yes, on the Blue Line's far half.
-- Where do the Green Line's other two bosses go, and do Commuter Rail and the ferries get any? *Until they say:* nothing's built. It's a long way off.
+- Are the bosses marked *Suggested* in the plan's table right? *Until they say:* yes, and each one gets an outline before it's drawn.
 - The name needs a trademark check before launch.
