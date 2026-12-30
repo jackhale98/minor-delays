@@ -10,7 +10,7 @@ import { draw } from '../../src/drawing/parts/sends.ts';
 import { WALL } from '../../src/rules/surroundings.ts';
 import { did, f, light, put, run, STILL } from '../rules.ts';
 import { everywhere } from './everywhere.ts';
-import { at, CRAWLER, place, rang } from './there.ts';
+import { at, CRAWLER, outAndBack, place, rang } from './there.ts';
 
 const sim = (s: Shift) => ({ content: s.content, run: s.run, fight: f(s) });
 const track = fightContent.rooms['test-track']!, part = track.does!.find((d): d is Sends => d.do === 'sends')!;
@@ -262,4 +262,13 @@ describe('the front of the train', () => {
 test('the train\'s drawn as long as the rules have it', () => {
 	const rows = readFileSync(`art/things/${part.train}.txt`, 'utf8').split('[whole]\n')[1]!.trim().split('\n');
 	expect(rows[0]!.length).toBe(TRAIN.long);
+});
+
+test('the first lot only come in once, however often she goes out and comes back', () => {
+	const { s } = at('sends') as { s: Shift; here: Doing };
+	const them = () => f(s).growth.filter((e) => e.kind === part.first!.enemy).length;
+	s.run.health = s.run.full = 1e6;
+	run(s, 0.5);
+	expect(them()).toBe(part.first!.many + 1);
+	for (let i = 0; i < 4; i++) { outAndBack(s); run(s, 0.5); expect(them()).toBeLessThanOrEqual(part.first!.many + 1); }
 });

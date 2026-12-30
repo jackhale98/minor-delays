@@ -1,6 +1,7 @@
 import { fightContent, home, lines, rails } from '../../src/content/index.ts';
 import { fits, stage } from '../../src/play/look.ts';
 import { getOffAt, rough } from '../../src/play/trial.ts';
+import { goIn, leaveRoom } from '../../src/rules/beyond.ts';
 import type { FightContent, Room } from '../../src/rules/content.ts';
 import type { Doing, Part } from '../../src/rules/parts.ts';
 import type { Shift } from '../../src/rules/shift.ts';
@@ -49,5 +50,9 @@ export function aboard<K extends Part['do']>(kind: K): { s: Shift; here: Here<K>
 	s.run.health = s.run.full = 1e3;
 	return { s, here: hereOf(s, kind), room: fightContent.rooms[id]! };
 }
+/** Nothing comes up for as long as she's there, but for whatever the room itself lets in. */
+export function hush(s: Shift): Shift { Object.assign(f(s), { nextWave: 1e6, coming: [] }); for (const e of f(s).growth) if (e.nest) Object.assign(e, { timer: 1e6, second: 1e6 }); return s; }
+/** Out of the room she's in and straight back into it. */
+export function outAndBack(s: Shift): Shift { const { room } = f(s); leaveRoom(s.run, f(s)); goIn(s.content, s.run, room, null); return hush(s); }
 /** How many times one of its sounds was made. */
 export const rang = (all: Happened[], sound: string): number => all.filter((h) => h.type === 'sound' && h.sound === sound).length;

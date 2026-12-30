@@ -4,7 +4,7 @@ import { SPEED } from '../fight.ts';
 import { comeAt } from '../growth.ts';
 import { aloft } from '../habits.ts';
 import { frozen, hit, hurt, noise } from '../hits.ts';
-import { type Always, type Help, type Noises, rests } from '../parts.ts';
+import { type Always, type Help, type Noises, been, rests } from '../parts.ts';
 import { random } from '../random.ts';
 import type { Sim } from '../state.ts';
 import { strikeThing, WALL } from '../surroundings.ts';
@@ -81,7 +81,7 @@ export function step(s: Sim, { part, now }: Doing, dt: number): void {
 		const it = part.falls[0]!, x = part.first!, y = middle(fight);
 		Object.assign(now, { first: false, last: 0, at: { n: 0, x, left: FIRST } });
 		// One in the hole, and one on each side of it.
-		for (const [along, down] of [it.holes.find(fits)!, [-it.wide / 3, 0], [it.wide / 3, 0]] as const) comeAt(s, x + along, y + down);
+		if (!been(s)) for (const [along, down] of [it.holes.find(fits)!, [-it.wide / 3, 0], [it.wide / 3, 0]] as const) comeAt(s, x + along, y + down);
 		noise(s, part.sounds?.warns, { x, y });
 	}
 	const { at } = now;
