@@ -11,8 +11,8 @@ import { blank, glow } from '../sprites.ts';
 
 /** The row its wheels stand on, from the top of the floor. How far past the ramp its back end stops, and how much of it there is behind the front car. */
 const RAIL = -7, PAST = 34;
-/** Where its eyes and its lamp are in the front car, and how far they light. */
-const LOOKS = { x: 14, y: 30, reach: 34 };
+/** How high the engine is, where its eyes and the lamp at each end of it are, and how far those light. */
+const ENGINE = { high: 72, eyes: [22, 26, 34], lamps: [[22, 14], [101, 24]], glows: 18 } as const;
 /** How far each part of it is from the rail to its top row, and how far on the deck the drum is. */
 const DRUM = 34, DECK = 15;
 /** What stands between her and the track. */
@@ -56,16 +56,17 @@ export const draw: Draw<Doing> = ({ g, art, calm, once }) => {
 		},
 		lights(s, here) {
 			const by = off(s, here), { top } = s.fight, all: [number, number, number][] = [[here.part.at, top + 8, 40]];
-			if (by !== null) { const x = front(s, here, by); all.push([x + LOOKS.x, top + RAIL - 66 + LOOKS.y, LOOKS.reach], [x + 110, top - 30, 60], [x - 60, top - 24, 40]); for (let i = 40; i < 300; i += 60) all.push([here.part.at - PAST + by + i, top - 24, 34]); }
+			if (by !== null) { const x = front(s, here, by), [ex, ey, reach] = ENGINE.eyes; all.push([x + ex, top + RAIL - ENGINE.high + ey, reach], [x + 110, top - 30, 60], [x - 60, top - 24, 40]); for (let i = 40; i < 300; i += 60) all.push([here.part.at - PAST + by + i, top - 24, 34]); }
 			return all;
 		},
 		glow(s, here) {
-			const by = off(s, here);
+			// Its lamps go out with whatever had it.
+			const by = rests(s) ? null : off(s, here);
 			if (by === null) return;
-			const x = front(s, here, by), y = s.fight.top + RAIL - 66;
+			const x = front(s, here, by) - ENGINE.glows, y = s.fight.top + RAIL - ENGINE.high - ENGINE.glows;
 			g.globalCompositeOperation = 'lighter';
 			g.globalAlpha = 0.4;
-			for (const up of [10, 48]) g.drawImage(glow(art.palette.a!, 14), Math.round(x + 3 - 14), Math.round(y + up - 14));
+			for (const [dx, dy] of ENGINE.lamps) g.drawImage(glow(art.palette.w!, ENGINE.glows), Math.round(x + dx), Math.round(y + dy));
 			g.globalAlpha = 1;
 			g.globalCompositeOperation = 'source-over';
 		}

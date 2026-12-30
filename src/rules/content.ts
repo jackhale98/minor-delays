@@ -178,7 +178,7 @@ export interface Inside {
 	/** How near she can come before it wakes. Before that it's already moved along a window to see her. */
 	near: number;
 }
-/** What a boss is at the front of, when she's riding on the back: a train going round its yard. Its front is the right end of the room, and it's shut in behind steel until the brakes throw something heavy into that. */
+/** What a boss is at the front of, when she's riding on the back: a train going round its yard. Its front is the right end of the room, and it's shut in the cab until the brakes throw something heavy into the doors. */
 export interface Rides {
 	/** How many pixels it goes in a second. */
 	pace: number;

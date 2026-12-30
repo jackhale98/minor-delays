@@ -304,6 +304,7 @@ export class Scene {
 		const s = { content: this.content, run, fight }, p = fight.player, room = this.#room!, shake = this.calm || extras.still ? 0 : this.#effects.shake, now = fight.time;
 		const rumble = fight.kind === 'car' && this.#speed > 40 && !this.calm ? Math.round(Math.sin(now * 23) * 0.5) : 0;
 		this.#camera = this.#street ? this.#street.camera(p.x, fight.width, room, columns, this.#clear) : camera(p.x, fight.width + (this.#dressed?.layout.shows ?? 0), columns, this.#clear.left, this.#clear.right, Math.max(this.#clear.buttons, fight.things.some((t) => t.x > fight.width) ? PAST : 0));
+		if (this.#boss instanceof Runaway) this.#camera = this.#boss.leans(this.#camera, p.x, columns, this.#clear.left);
 		const cx = this.#camera + Math.round((Math.random() - 0.5) * shake), tall = room.image.height, lean = this.#street?.lean ?? 0, high = this.#parts.reads(s) ?? Infinity, cy = Math.min(this.#boss instanceof Aboard ? this.#boss.lowest : Infinity, tall > ROOM ? Math.min(tilt(p.y, fight.bottom, rows, tall, ease(this.#stays ??= +this.#sign)), high) : -(this.#street ? Math.max(drop, HEAD) : drop)) + Math.round((Math.random() - 0.5) * shake) + rumble - lean;
 		g.setTransform(1, 0, 0, 1, 0, 0);
 		block(g, '#04161b', 0, 0, columns, rows);

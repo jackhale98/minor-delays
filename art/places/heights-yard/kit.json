@@ -10,7 +10,7 @@
 	},
 	"flat-car": {
 		"width": 290, "floor": [], "sky": "open", "shows": 92,
-		"ends": { "wall-left": "deck-rear", "gap-left": "deck-rear", "wall-right": "deck-motor" },
+		"ends": { "wall-left": "deck-rear", "gap-left": "deck-rear", "wall-right": "" },
 		"bays": [["deck"]],
 		"light": { "bright": true }
 	}
