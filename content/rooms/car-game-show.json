@@ -1,0 +1,35 @@
+{
+  "kind": "car",
+  "width": 448,
+  "top": 66,
+  "bottom": 159,
+  "rail": true,
+  "name": "game show",
+  "things": [
+    {"thing": "podium-1", "x": 159, "y": 100, "box": [142, 84, 176, 100]},
+    {"thing": "podium-2", "x": 285, "y": 100, "box": [268, 84, 302, 100]},
+    {"thing": "canoe", "x": 162, "y": 152, "box": [124, 135, 200, 152]},
+    {"thing": "studio-camera", "x": 286, "y": 140},
+    {"thing": "studio-camera", "x": 412, "y": 116}
+  ],
+  "does": [
+    {
+      "do": "guesses",
+      "first": 2.5,
+      "every": 9,
+      "warns": 1.4,
+      "says": "Watch the star.",
+      "hops": [3, 7],
+      "hop": 0.55,
+      "thinks": 4,
+      "near": 60,
+      "asks": "Pick a number.",
+      "right": {"gives": 2, "says": "Correct.", "sound": "show-right"},
+      "wrong": {"lets": 2, "says": "So close.", "sound": "show-wrong"},
+      "moves": "star-hops",
+      "sounds": {"warns": "show-starts"}
+    }
+  ],
+  "changes": {"doors": {"inside": 0.8, "says": "Please welcome our next guest."}},
+  "dark": 0.2
+}

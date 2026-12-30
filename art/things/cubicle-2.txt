@@ -1,0 +1,47 @@
+# The same, for somebody who was going somewhere.
+
+foot 1
+bright 1
+light 49 28
+
+[whole]
+..............................................................
+..............................................................
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kMMggggggggggggggggggggggggggggggggggggggggggggggggggggggggMMk
+kMMggggggggggggggggggggggggggggggggggggggggggggggggggggggggMMk
+kMMOOOOOOOOOOOOOOOOOOOOOOOOOOOBOOOOOOOOOOOOOOOOOOOOOOOOOOOOMMk
+kMMObOOkkkkkkkkkkkkkkkOOOoOOOOBOoOOOOkkkkkkkkkkkkkkkkoOOOOOMMk
+kMMOOOOkNNNNNNNNNNNNNkOOOOOObOBOOOOoOkTTeeeTkkkkkkkkkkkOoOOMMk
+kMMoOOOkkkkkkkkkkkkkkkkkkOOOOOBoOOOOOkTEEEEEkyyyyyyyyykOOOOMMk
+kMMOOObkkwwwwwwwwwwwwwwwkOOoOOBOOOoOOkTTTBTTkyyyyyyyyykoOOOMMk
+kMMOOOOkkskkkkkkkkkkkkkskOOOOOBOOOOOOkTTTBTTkyyyyyyyyykOOOoMMk
+kMMOOoOkkskKKKKKKKKKKKkskOoOOOBOOoOOOkTTTBTTklllllllllkOOOOMMk
+kMMOOOOkkskKaaaaaaKKKKkskOOOOoBOOOOOokTTTBTTkkkkkkkkkkkOOoOMMk
+kMMOoOOkkskKKKKKKKKKKKkskoOOOOBObOOOOkHHHHHHHHHHHkkHkoOOOOOMMk
+kMMOOOOkkskKAAAAAAAAKKkskOOOoOBOOOOoOkHHHHHHHHHHHkkHkOOObOOMMk
+kMMoOOOkkskKKKKKKKKKKKkskOOOOOBoOOOOOkHHHHHHHHHHHkkHkOOOOOOMMk
+kMMOOOokkskKKKKKKKKKKKkskOOoOOBOOOkkkkkkkkkkkkkkkkkkkOOoOOOMMk
+kMMOOOOkkskkkkkkkkkkkkkskOOOOOBOOOkykykOOOOOoOOOOkkoOOOOOObMMk
+kMMOOoOkkssssssssssssssskOoOOOBOOokyyyoOoOOOOOObOkkOOOoOOOOMMk
+kMMOOOOOkssssssssssssasskOOOOokkkkkyyykOOOOoOOOOOkkOOOOOOoOMMk
+kMMOoOOOkkkkSSSSSSSSSkkkkbOOOOkyyykkkkkoOOOOOOoOOkkOOoOOOOOMMk
+kkkkkkkkkkkkSSSSSSSSSkkkkkkkkkkyyyyyykkkkkkkkkkkkkkkkkkkkkkkkk
+kkwwwwwwwwwwwwwwwwwwwwwwwwwwwwkyyyyyykwwwwwwwwkkkkkkkkwwwwwwkk
+kkHHHHHSkSkSkSkSkSkSkSHHHHHHHHkkkkkkkkHHHHHHHHYYYYYYYkHHHHHHkk
+kkHHHHHSSSSSSSSSSSSSSSHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHkk
+kkHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHkk
+kkIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIkk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kkkmmmmmmmmmmmmmmmmkKKKKKKKKKKKKKKKKKKKKKKkmmmmmmmmmmmmmmmmkkk
+kkkggggggggggggggggkKKKKKKKKKKKKKKKKKKKKKKkggggggggggggggggkkk
+kkkggggggkkkkggggggkKKKKKKKKKKKKKKKKKKKKKKkggggggkkkkggggggkkk
+kkkggggggggggggggggkKKKKKKKKKKKKKKKKKKKKKKkggggggggggggggggkkk
+kkkkkkkkkkkkkkkkkkkkKKKKKKKKKKKKKKKKKKKKKKkkkkkkkkkkkkkkkkkkkk
+kkkggggggggggggggggkKKKKKKKKKKKKKKKKKKKKKKkggggggggggggggggkkk
+kkkggggggggggggggggkKKKKKKKKKKKKKKKKKKKKKKkggggggggggggggggkkk
+kkkggggggkkkkggggggkKKKKKKKKKKKKKKKKKKKKKKkggggggkkkkggggggkkk
+kkkggggggggggggggggkkkkkkkkkkkkkkkkkkkkkkkkggggggggggggggggkkk
+kkkGGGGGGGGGGGGGGGGkkkkkkkkkkkkkkkkkkkkkkkkGGGGGGGGGGGGGGGGkkk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kk..........................................................kk

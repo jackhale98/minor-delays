@@ -1,0 +1,34 @@
+{
+  "kind": "car",
+  "width": 448,
+  "top": 66,
+  "bottom": 159,
+  "rail": true,
+  "name": "office",
+  "things": [
+    {"thing": "cubicle-1", "x": 162, "y": 111, "box": [131, 94, 193, 111]},
+    {"thing": "cubicle-2", "x": 162, "y": 152, "box": [131, 135, 193, 152]},
+    {"thing": "cubicle-2", "x": 49, "y": 118, "box": [18, 101, 80, 118]},
+    {"thing": "cubicle-1", "x": 403, "y": 112, "box": [372, 95, 434, 112]},
+    {"thing": "copier", "x": 286, "y": 107, "box": [264, 90, 306, 107]},
+    {"thing": "water-cooler", "x": 250, "y": 150}
+  ],
+  "does": [
+    {
+      "do": "copies",
+      "thing": "copier",
+      "fits": 8,
+      "draws": 130,
+      "takes": 1.1,
+      "rests": 7,
+      "share": 0.5,
+      "prints": "paper-her",
+      "lasts": 4.5,
+      "reach": 46,
+      "stuns": 1.2,
+      "sounds": {"warns": "copier", "comes": "copier-flash"}
+    }
+  ],
+  "changes": {"doors": {"inside": 0.7, "says": "Good morning."}},
+  "dark": 0.05
+}

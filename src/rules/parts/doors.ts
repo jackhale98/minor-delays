@@ -12,15 +12,18 @@ import type { Fight, Growth, Sim } from '../state.ts';
 
 /** The side doors open, one pair after the other, for this many seconds. One growth climbs in every `comes` seconds until they close. `joins` are kinds that get in here sooner than they would. `held` is what the train says when something stands in the way. A car has its line's doors, and any other room says how far along its back wall they're `at`. */
 export interface Doors extends Beat, Partial<Curb> { do: 'doors'; at?: number[]; open: number; comes: number; joins?: ({ enemy: string } & Found)[]; held: string; /** Instead of taking turns, they open for her once she's this near, and stay open while she is. */ near?: number }
+/** What they open for this time, what's said about it, and what's on a car's screens until they've shut. `joins` are kinds that get in here sooner than they would, this time and not the next. */
+interface Stop { what: string; says?: string; shows?: string; joins?: ({ enemy: string } & Found)[] }
 /** How a bus's doors differ. They all open at once: everybody gets `on` at that one, counted from the left, and it's only at the other that anything goes out. There's that much more of a crowd each time it `grows`, and whatever's lost its footing is drawn out from this far `beside` the doorway. If it `kneels` it leans over to them as they open, and whatever isn't braced slides that way. `stops` is what it stops for, in turn, for the drawings to show, and what's said there if it isn't the usual. `ends` is what's said at the last one. */
-interface Curb { on: number; grows: number; beside: number; kneels: boolean; stops: { what: string; says?: string }[]; ends: string }
+interface Curb { on: number; grows: number; beside: number; kneels: boolean; stops: Stop[]; ends: string }
 /** A pair that's about to open, or has. `closes` is how long until it does, `next` until something else climbs in, `came` how many times something has, `by` the growth that's holding it, and `holds` how long anything still can. */
 export interface Doorway { x: number; /** Where they get on, if it isn't there, and what it has stopped for. */ from?: number; stop?: string; closes: number; next: number; came: number; holds: number; by?: number; /** The train has asked it to move. */ asked?: boolean; /** What it holds the doors with has this much health when it can't any more. */ falls?: number; /** How much it had a moment ago. */ had?: number; /** Something's held it, so if this is a train it's standing until they've shut. */ stands?: true; /** She's making for it, going by how far off she's been. */ sought?: boolean; been?: number; /** How many are waiting outside. */ outside?: number; /** That's been dealt with, so they're shutting. */ clears?: boolean }
 export type Doing = On<Doors, Doorway>;
 
-export const shape = { at: maybe(list(more, 1)), open: more, comes: more, joins: maybe(list(fields<{ enemy: string } & Found>({ enemy: word, share: amount, perMinute: maybe(amount), minutes: maybe(amount), orRide: maybe(amount), wait: maybe(amount) }))), held: word, near: maybe(more), on: maybe(amount), grows: maybe(amount), beside: maybe(amount), kneels: maybe(flag), stops: maybe(list(fields<{ what: string; says?: string }>({ what: word, says: maybe(word) }), 1)), ends: maybe(word) };
-export const wrong = (c: FightContent, { joins = [], at, on, near }: Doors, room: Room | null): string[] => [
-	...joins.filter(({ enemy }) => !Object.hasOwn(c.enemies, enemy)).map(({ enemy }) => `"${enemy}" climbs in at its doors, and there's no content/enemies/${enemy}.json.`),
+const joiners = maybe(list(fields<{ enemy: string } & Found>({ enemy: word, share: amount, perMinute: maybe(amount), minutes: maybe(amount), orRide: maybe(amount), wait: maybe(amount) })));
+export const shape = { at: maybe(list(more, 1)), open: more, comes: more, joins: joiners, held: word, near: maybe(more), on: maybe(amount), grows: maybe(amount), beside: maybe(amount), kneels: maybe(flag), stops: maybe(list(fields<Stop>({ what: word, says: maybe(word), shows: maybe(word), joins: joiners }), 1)), ends: maybe(word) };
+export const wrong = (c: FightContent, { joins = [], stops = [], at, on, near }: Doors, room: Room | null): string[] => [
+	...[...joins, ...stops.flatMap((stop) => stop.joins ?? [])].filter(({ enemy }) => !Object.hasOwn(c.enemies, enemy)).map(({ enemy }) => `"${enemy}" climbs in at its doors, and there's no content/enemies/${enemy}.json.`),
 	...(at || Object.values(c.fleets).some((f) => f.doors) && (!room || room.kind === 'car') ? [] : [room ? 'its doors open, and it doesn\'t say where they\'re "at".' : 'its doors open, and no line\'s cars.json says where any are.']),
 	...(room && at?.some((x) => x > room.width) ? ['its doors are outside it.'] : []),
 	...(near && on !== undefined ? ['its doors open by turns or for her, and not both.'] : []),
@@ -97,6 +100,8 @@ export function due({ run, fight }: Pick<Sim, 'run' | 'fight'>): { x: number; le
 		return x === undefined ? [] : [{ x, left: now ? 0 : Math.max(0, wait), open: !!now && left <= 0 }];
 	}).sort((a, b) => a.left - b.left)[0] ?? null;
 }
+/** What they're open for, or about to be. */
+export const stopOf = ({ part: { stops }, turn }: Doing): Stop | undefined => stops?.[Math.max(0, turn - 1) % stops.length];
 export const says = ({ part: { stops }, turn }: Doing): string | undefined => stops?.[turn % stops.length]!.says;
 export function comes(s: Sim, { part, now }: Doing): void {
 	say(s, { type: 'opens', x: now!.x, y: s.fight.top });
@@ -151,8 +156,8 @@ function getOff(s: Sim, d: Doorway, e: Growth, dt: number): void {
 	e.vx += (x - e.x) * 14 * dt;
 }
 
-export function step(s: Sim, { part, now, turn }: Doing, dt: number): boolean {
-	const { fight, content } = s, d = now!, train = rides(fight);
+export function step(s: Sim, here: Doing, dt: number): boolean {
+	const { part, now, turn } = here, { fight, content } = s, d = now!, train = rides(fight);
 	const spot = inside(s, d), p = fight.player, holder = d.clears || d.holds <= 0 || ending(fight) ? undefined : fight.growth.filter((e) => content.enemies[e.kind]!.holds && e.health > 0 && !e.asleep && (e.id === d.by ? apart(e, spot) < HOLD.off : e.stun <= 0 && apart(e, spot) < HOLD.at)).sort((a, b) => apart(a, spot) - apart(b, spot))[0];
 	if (holder) {
 		if (!d.asked && !warned(fight)) { d.asked = true; say(s, { type: 'voice', says: part.held, x: p.x, y: p.y }); }
@@ -173,7 +178,7 @@ export function step(s: Sim, { part, now, turn }: Doing, dt: number): boolean {
 	if (!d.clears && d.holds > 0 && !ending(fight) && !safe(fight)) {
 		const long = holder ? HOLD.most - d.holds : 0;
 		if ((d.next -= dt) <= 0) { d.next = part.comes / (1 + (part.grows ?? 0) * Math.max(0, turn - 1)) * (holder ? Math.max(RUSH.least, RUSH.wait - long * RUSH.less) : 1); d.outside = (d.outside ?? 0) + 1; }
-		if (d.outside && !(holder && d.sought) && !fight.coming.some((m) => atDoorway(s, m) && m.left > CLIMBS - NERVE.apart)) { d.outside--; climbIn(s, d.from ?? d.x, fight.top + 7, part.joins, d.from === undefined ? !d.came++ : 'any', !!holder, Math.max(0, long - RUSH.fills) * RUSH.more); }
+		if (d.outside && !(holder && d.sought) && !fight.coming.some((m) => atDoorway(s, m) && m.left > CLIMBS - NERVE.apart)) { d.outside--; climbIn(s, d.from ?? d.x, fight.top + 7, [...part.joins ?? [], ...stopOf(here)?.joins ?? []], d.from === undefined ? !d.came++ : 'any', !!holder, Math.max(0, long - RUSH.fills) * RUSH.more); }
 	}
 	for (const e of [...fight.growth]) {
 		// On its own feet, so it's nobody's doing.

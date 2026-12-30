@@ -137,7 +137,7 @@ export class Trains {
 	/** Part of one car, where the most is looking out. */
 	portrait(who: TrainId, i: number): HTMLCanvasElement {
 		const { image: car, fit } = this.#look(who, carsOf(who)[i]!), [image, g] = blank(PART.w, PART.h), its = fit?.rider ?? null;
-		const x = its !== null ? Math.round(Math.min(Math.max(0, its + GLASS.w / 2 - PART.w / 2), this.#wide - PART.w)) : busiest((this.#out?.spots.window ?? []).map(([at]) => at), fit?.watched ?? [], GLASS.w + 2, PART.w, this.#wide);
+		const x = its !== null ? Math.round(Math.min(Math.max(0, its + GLASS.w / 2 - PART.w / 2), this.#wide - PART.w)) : busiest((this.#out?.spots.window ?? []).map(([at]) => at), fit?.watched ?? [], GLASS.w + 2, PART.w, this.#wide, this.doors.map((d) => [d, LEAF.wide + LEAF.in]));
 		g.drawImage(car, x, PART.y, PART.w, PART.h, 0, 0, PART.w, PART.h);
 		return image;
 	}

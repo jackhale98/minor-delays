@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
-import { lines } from '../../src/content/index.ts';
+import { checkFight } from '../../src/content/fight.ts';
+import { fightContent, lines, REAL } from '../../src/content/index.ts';
 import { beats, type Part } from '../../src/rules/parts.ts';
-import { doorways, type Doors, stuck } from '../../src/rules/parts/doors.ts';
+import { doorways, type Doors, stopOf, stuck } from '../../src/rules/parts/doors.ts';
 import type { Shift } from '../../src/rules/shift.ts';
 import { COIL, did, f, put, RIVET, run } from '../rules.ts';
 import { car, everywhere, train } from './everywhere.ts';
@@ -258,5 +259,26 @@ describe('doors that open for her', () => {
 		let both = 0;
 		for (let t = 0; t < 20; t += 0.1) { by(s, 1); f(s).growth = []; f(s).coming = []; run(s, 0.1); const at = doorways(f(s)).map(({ now }) => now.x); expect(new Set(at).size).toBe(at.length); if (at.length > 1) both++; }
 		expect(both).toBeGreaterThan(5);
+	});
+});
+
+describe('doors that say what they\'re open for', () => {
+	const kinds = Object.keys(fightContent.enemies).filter((id) => ['chase', 'spit'].includes(fightContent.enemies[id]!.behavior.do)).slice(0, 2);
+	const lift: Doors = { do: 'doors', first: 0.5, every: 2, warns: 0.5, open: 3, comes: 0.3, held: 'Move.', stops: kinds.map((enemy, i) => ({ what: `floor-${i}`, says: `Floor ${i}.`, shows: `${i}`, joins: [{ enemy, share: 1e6 }] })) };
+	test('say it, and let in what they said, in turn', () => {
+		const s = car(lift), told: string[] = [], got: Set<string>[] = [];
+		for (let t = 0; t < 14; t += 0.1) {
+			f(s).growth = [];
+			f(s).nextWave = 1e6;
+			for (const h of run(s, 0.1)) if (h.type === 'voice') { told.push(h.says); got.push(new Set()); }
+			for (const { kind } of f(s).coming) if (door(s)?.now) got.at(-1)?.add(kind);
+			if (door(s)?.now) expect(stopOf(door(s)!)!.says).toBe(told.at(-1));
+		}
+		expect(told.slice(0, 3)).toEqual(['Floor 0.', 'Floor 1.', 'Floor 0.']);
+		expect(got.slice(0, 2).map((all) => [...all])).toEqual(kinds.map((id) => [id]));
+	});
+	test('what gets in has to be a kind there is', () => {
+		const wrong = (joins: { enemy: string; share: number }[]) => checkFight({ ...fightContent, rooms: { ...fightContent.rooms, 'car-poles': { ...fightContent.rooms['car-poles']!, does: [{ ...lift, stops: [{ what: 'one', joins }] }] } } }, REAL).join('\n');
+		expect(wrong([{ enemy: 'nobody', share: 1 }])).toContain('nobody');
 	});
 });

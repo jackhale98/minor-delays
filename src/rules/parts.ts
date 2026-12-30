@@ -1,16 +1,20 @@
 import { type Fields, maybe, more, share, sounds, word } from '../content/shape.ts';
 import type { FightContent, Room } from './content.ts';
 import { noise, say } from './hits.ts';
+import * as bumps from './parts/bumps.ts';
 import * as calls from './parts/calls.ts';
 import * as carries from './parts/carries.ts';
 import * as circles from './parts/circles.ts';
+import * as copies from './parts/copies.ts';
 import * as dips from './parts/dips.ts';
 import * as doors from './parts/doors.ts';
 import * as floods from './parts/floods.ts';
+import * as guesses from './parts/guesses.ts';
 import * as laps from './parts/laps.ts';
 import * as locks from './parts/locks.ts';
 import * as opens from './parts/opens.ts';
 import * as passes from './parts/passes.ts';
+import * as poses from './parts/poses.ts';
 import * as queues from './parts/queues.ts';
 import * as shines from './parts/shines.ts';
 import * as sits from './parts/sits.ts';
@@ -41,8 +45,8 @@ export interface On<P extends Beat, N> {
 export interface Always<P, N> { part: P; now: N }
 
 // The list of them. A new part is a file here in parts/, one in drawing/parts/, one in tests/parts/, and a line in each of these two.
-export type Doing = calls.Doing | carries.Doing | circles.Doing | dips.Doing | doors.Doing | floods.Doing | laps.Doing | locks.Doing | opens.Doing | passes.Doing | queues.Doing | shines.Doing | sits.Doing;
-const list = (): List => ({ calls, carries, circles, dips, doors, floods, laps, locks, opens, passes, queues, shines, sits });
+export type Doing = bumps.Doing | calls.Doing | carries.Doing | circles.Doing | copies.Doing | dips.Doing | doors.Doing | floods.Doing | guesses.Doing | laps.Doing | locks.Doing | opens.Doing | passes.Doing | poses.Doing | queues.Doing | shines.Doing | sits.Doing;
+const list = (): List => ({ bumps, calls, carries, circles, copies, dips, doors, floods, guesses, laps, locks, opens, passes, poses, queues, shines, sits });
 
 export type Part = Doing['part'];
 type List = { [K in Part['do']]: Rules<Extract<Doing, { part: { do: K } }>> };
@@ -66,12 +70,16 @@ interface Any<D extends Doing> {
 	spares?: boolean;
 	/** It throws everybody in the room off their feet, but for whoever's standing still. It's instead of the brakes on the way. */
 	jolts?: boolean;
-	/** Where growth steps because of it, or null if it does whatever it usually does. */
+	/** Where growth is off to because of it, or null if that's wherever it usually goes. It gets there the way it gets anywhere, round what's in the way. */
+	wants?: (s: Sim, here: D, e: Growth) => At | null;
+	/** Where growth steps because of it, or null if it does whatever it usually does. Nothing goes round things for it, so the way has to be clear. */
 	walks?: (s: Sim, here: D, e: Growth, dt: number) => [number, number] | null;
 	/** It's taking this growth somewhere, so that isn't stuck when it gets no nearer to her. */
 	leads?: (e: Growth, here: D) => boolean;
 	/** How much of its pace growth has there. */
 	slows?: (s: Sim, here: D, e: Growth) => number;
+	/** Once everything else has had its moment, for whatever keeps count of what went on in it. */
+	counts?: (s: Sim, here: D) => void;
 }
 /** What one that comes and goes has. */
 interface Comes<D extends Doing> {
@@ -127,6 +135,8 @@ export const soon = (s: Sim, at: At): { left: number; still: boolean }[] => s.fi
 /** Everywhere she'd do well to be, if she got there in time. */
 export const helps = (s: Sim): Help[] => s.fight.does.flatMap((h) => (h.now && rules(h.part).helps?.(s, h)) || []);
 
+/** Where growth is off to because of what the room does. */
+export const wants = (s: Sim, e: Growth): At | null => { for (const h of s.fight.does) { const to = rules(h.part).wants?.(s, h, e); if (to) return to; } return null; };
 /** Where growth steps because of what the room does, whether that's taking it somewhere, and how much of its pace it has where it is. */
 export function walks(s: Sim, e: Growth, dt: number): [number, number] | null { for (const h of s.fight.does) { const to = rules(h.part).walks?.(s, h, e, dt); if (to) return to; } return null; }
 export const led = ({ fight }: Sim, e: Growth): boolean => fight.does.some((h) => rules(h.part).leads?.(e, h));
@@ -152,4 +162,5 @@ export function parts(s: Sim, dt: number): void {
 		here.left -= dt;
 		if (before > 0) { if (here.left <= 0) { comes(s, here); noise(s, sounds?.comes, fight.player); } } else if (step(s, here, dt)) { here.now = null; noise(s, sounds?.over, fight.player); }
 	}
+	for (const here of fight.does) rules(here.part).counts?.(s, here);
 }
