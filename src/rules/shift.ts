@@ -81,12 +81,12 @@ export class Shift {
 		return shift;
 	}
 
-	/** What to keep to go on from here later, or null anywhere but a lit platform away from home, or the place off it. Either way she'll be on the platform. The lights count from the moment they come on. */
+	/** What to keep to go on from here later, or null anywhere but a lit platform away from home, or the place off it. Either way she'll be on the platform. The lights count from the moment they come on, and so does each power she's picked at the end of a place. */
 	camp(): Camp | null {
-		const { run, content } = this, { fight } = run, dark = fight?.lights === 'off', lit = (fight?.kind === 'station' || dark) && fight!.over === 'lit' && !run.homes.includes(this.here), now = lit || (fight?.kind === 'station' && fight.over === 'steady');
-		if (run.phase !== 'fight' || (fight?.kind !== 'stop' && (fight?.kind !== 'beyond' || dark) && !now)) return null;
+		const { run, content } = this, { fight } = run, dark = fight?.lights === 'off', lit = (fight?.kind === 'station' || dark) && fight!.over === 'lit' && !run.homes.includes(this.here), now = lit || (fight?.kind === 'station' && fight.over === 'steady'), picking = run.phase === 'choose' && run.from === 'beyond';
+		if ((run.phase !== 'fight' && !picking) || (fight?.kind !== 'stop' && (fight?.kind !== 'beyond' || dark) && !now)) return null;
 		const { version, seed, ids, weapon, powers, health, full, risen, at, home, been, stops, killed, paid, found, carrying, skips, log, odd, early, got } = run, cleared = lit ? [...run.cleared, this.here] : run.cleared;
-		return structuredClone({ version, seed, ids, weapon, powers, health, full, risen, at, home, been, stops, killed, paid, found, carrying, skips, log, odd, ...(early && { early }), ...(got && { got }), cleared, ...(run.beyond && { taken: run.beyond.taken }), ...(fight.over === 'cleared' && { owed: worth(content, this.here).powers }) });
+		return structuredClone({ version, seed, ids, weapon, powers, health, full, risen, at, home, been, stops, killed, paid, found, carrying, skips, log, odd, ...(early && { early }), ...(got && { got }), cleared, ...(run.beyond && { taken: run.beyond.taken }), ...((picking || fight.over === 'cleared') && { owed: picking ? run.more : worth(content, this.here).powers }) });
 	}
 	/** Goes on from a camp. The hour, the alerts and the lit stations are today's, and so is what she owns. That's kept once, in the save, so a camp can't say something else, and one from before anything was sold still wakes. It can be on any line, wherever home is. A camp comes from a save, so it could hold anything: null if it's damaged or doesn't fit the game any more. */
 	static wake(content: FightContent, camp: Camp, now: Omit<Start, 'seed' | 'weapon' | 'line' | 'home' | 'skips'>): Shift | null {
