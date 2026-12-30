@@ -8,6 +8,7 @@ import { aloft, guarded, hookable } from '../rules/habits.ts';
 import { clamp, gift } from '../rules/hits.ts';
 import { helps, soon } from '../rules/parts.ts';
 import { holding } from '../rules/parts/doors.ts';
+import { heads } from '../rules/parts/swings.ts';
 import { random } from '../rules/random.ts';
 import type { Boarding, Shift } from '../rules/shift.ts';
 import { beside, edge, fromWater, inside, nearLine, parted, rim } from '../rules/surroundings.ts';
@@ -195,6 +196,8 @@ export class Bot {
 		}
 		// Where the room says she'd do well to stand, if it can still get there and nothing's in its way. It shoots from there until it's time.
 		const spot = !threat && close > 20 ? help.find((h) => !h.about && !h.dash && apart(h, p) / SPEED.walk < h.left) : undefined;
+		const over = spot && heads({ content, run, fight: f }, spot);
+		if (over) return { ...act, ...over, dash: p.dashing <= 0 && dashes({ content, run, fight: f }) > 0 };
 		if (spot && this.#pushed <= 10 && this.#aside <= 0) {
 			// If something would be here before she's over its track, she lets it go by first.
 			const d = apart(spot, p), waits = this.skill >= 1 && sweeps.some(({ from, to, here }) => !on(p.y).length && Math.min(p.y, spot.y) < to && Math.max(p.y, spot.y) > from && here < down(p.y, p.y < spot.y ? Math.max(to, spot.y) : Math.min(from, spot.y)));

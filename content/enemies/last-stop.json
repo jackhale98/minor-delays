@@ -14,10 +14,10 @@
 		"wakes": 3,
 		"says": "Last stop.",
 		"powered": {
-			"switches": { "boats": [80, 108], "coaster": [210, 160], "wheel": [334, 108] },
+			"switches": { "boats": [80, 108], "coaster": [210, 160], "wheel": [308, 108] },
 			"near": 15,
 			"needs": 1.25,
-			"stays": 8.3,
+			"stays": 8,
 			"opens": 4,
 			"wakes": 150,
 			"sounds": { "starts": "ride-starts", "stops": "ride-stops", "opens": "mirrors-open", "shuts": "mirrors-shut" }
@@ -33,10 +33,10 @@
 					{
 						"ride": "boats",
 						"first": 1.2,
-						"every": 2.6,
+						"every": 2.5,
 						"turns": [
-							[{ "do": "sweep", "at": 0, "warns": 0.9, "deep": 38, "speed": 420, "long": 46, "returns": 0.7, "harms": 30 }],
-							[{ "do": "sweep", "at": 0, "warns": 0.9, "deep": 38, "speed": 420, "long": 46, "returns": 0.7, "harms": 30, "back": true }]
+							[{ "do": "sweep", "at": 0, "warns": 0.85, "deep": 38, "speed": 420, "long": 46, "returns": 0.7, "harms": 30 }],
+							[{ "do": "sweep", "at": 0, "warns": 0.85, "deep": 38, "speed": 420, "long": 46, "returns": 0.7, "harms": 30, "back": true }]
 						]
 					}
 				]
@@ -53,19 +53,19 @@
 					{
 						"ride": "boats",
 						"first": 1.0,
-						"every": 2.6,
+						"every": 2.5,
 						"turns": [
-							[{ "do": "sweep", "at": 0, "warns": 0.9, "deep": 38, "speed": 480, "long": 46, "returns": 0.7, "harms": 30 }],
-							[{ "do": "sweep", "at": 0, "warns": 0.9, "deep": 38, "speed": 480, "long": 46, "returns": 0.7, "harms": 30, "back": true }]
+							[{ "do": "sweep", "at": 0, "warns": 0.85, "deep": 38, "speed": 480, "long": 46, "returns": 0.7, "harms": 30 }],
+							[{ "do": "sweep", "at": 0, "warns": 0.85, "deep": 38, "speed": 480, "long": 46, "returns": 0.7, "harms": 30, "back": true }]
 						]
 					},
 					{
 						"ride": "coaster",
 						"first": 2.4,
-						"every": 2.8,
+						"every": 2.7,
 						"turns": [
-							[{ "do": "sweep", "at": 0, "warns": 1, "deep": 24, "speed": 460, "long": 96, "down": 60, "harms": 60, "returns": 0.8 }],
-							[{ "do": "sweep", "at": 0, "warns": 1, "deep": 24, "speed": 460, "long": 96, "down": 60, "back": true, "harms": 60, "returns": 0.8 }]
+							[{ "do": "sweep", "at": 0, "warns": 0.95, "deep": 24, "speed": 460, "long": 96, "down": 60, "harms": 60, "returns": 0.8 }],
+							[{ "do": "sweep", "at": 0, "warns": 0.95, "deep": 24, "speed": 460, "long": 96, "down": 60, "back": true, "harms": 60, "returns": 0.8 }]
 						]
 					}
 				]
@@ -82,39 +82,41 @@
 					{
 						"ride": "boats",
 						"first": 1.0,
-						"every": 2.6,
+						"every": 2.5,
 						"turns": [
-							[{ "do": "sweep", "at": 0, "warns": 0.9, "deep": 38, "speed": 480, "long": 46, "returns": 0.7, "harms": 30 }],
-							[{ "do": "sweep", "at": 0, "warns": 0.9, "deep": 38, "speed": 480, "long": 46, "returns": 0.7, "harms": 30, "back": true }]
+							[{ "do": "sweep", "at": 0, "warns": 0.85, "deep": 38, "speed": 480, "long": 46, "returns": 0.7, "harms": 30 }],
+							[{ "do": "sweep", "at": 0, "warns": 0.85, "deep": 38, "speed": 480, "long": 46, "returns": 0.7, "harms": 30, "back": true }]
 						]
 					},
 					{
 						"ride": "coaster",
 						"first": 2.4,
-						"every": 2.8,
+						"every": 2.7,
 						"turns": [
-							[{ "do": "sweep", "at": 0, "warns": 1, "deep": 24, "speed": 460, "long": 96, "down": 60, "harms": 60, "returns": 0.8 }],
-							[{ "do": "sweep", "at": 0, "warns": 1, "deep": 24, "speed": 460, "long": 96, "down": 60, "back": true, "harms": 60, "returns": 0.8 }]
+							[{ "do": "sweep", "at": 0, "warns": 0.95, "deep": 24, "speed": 460, "long": 96, "down": 60, "harms": 60, "returns": 0.8 }],
+							[{ "do": "sweep", "at": 0, "warns": 0.95, "deep": 24, "speed": 460, "long": 96, "down": 60, "back": true, "harms": 60, "returns": 0.8 }]
 						]
 					},
 					{
 						"ride": "wheel",
 						"first": 1.8,
-						"every": 2.6,
+						"every": 2.5,
 						"turns": [
 							[
 								{ "do": "strike", "at": 0.0, "warns": 0.75, "reach": 28, "drops": "crawler", "most": 6 },
-								{ "do": "strike", "at": 0.25, "warns": 0.75, "reach": 28, "ahead": 0.5 },
-								{ "do": "strike", "at": 0.5, "warns": 0.75, "reach": 28, "drops": "small-fry", "most": 6 },
-								{ "do": "strike", "at": 0.75, "warns": 0.75, "reach": 28, "ahead": 0.5 },
-								{ "do": "strike", "at": 1.0, "warns": 0.75, "reach": 28, "drops": "crawler", "most": 6 }
+								{ "do": "strike", "at": 0.22, "warns": 0.75, "reach": 28, "ahead": 0.5 },
+								{ "do": "strike", "at": 0.44, "warns": 0.75, "reach": 28, "drops": "small-fry", "most": 6 },
+								{ "do": "strike", "at": 0.66, "warns": 0.75, "reach": 28, "ahead": 0.5 },
+								{ "do": "strike", "at": 0.88, "warns": 0.75, "reach": 28, "drops": "crawler", "most": 6 },
+								{ "do": "strike", "at": 1.1, "warns": 0.75, "reach": 28, "ahead": 0.5 }
 							],
 							[
 								{ "do": "strike", "at": 0.0, "warns": 0.75, "reach": 28, "ahead": 0.5 },
-								{ "do": "strike", "at": 0.25, "warns": 0.75, "reach": 28, "drops": "small-fry", "most": 6 },
-								{ "do": "strike", "at": 0.5, "warns": 0.75, "reach": 28, "ahead": 0.5 },
-								{ "do": "strike", "at": 0.75, "warns": 0.75, "reach": 28, "drops": "crawler", "most": 6 },
-								{ "do": "strike", "at": 1.0, "warns": 0.75, "reach": 28, "ahead": 0.5 }
+								{ "do": "strike", "at": 0.22, "warns": 0.75, "reach": 28, "drops": "small-fry", "most": 6 },
+								{ "do": "strike", "at": 0.44, "warns": 0.75, "reach": 28, "ahead": 0.5 },
+								{ "do": "strike", "at": 0.66, "warns": 0.75, "reach": 28, "drops": "crawler", "most": 6 },
+								{ "do": "strike", "at": 0.88, "warns": 0.75, "reach": 28, "ahead": 0.5 },
+								{ "do": "strike", "at": 1.1, "warns": 0.75, "reach": 28, "drops": "crawler", "most": 6 }
 							]
 						]
 					}

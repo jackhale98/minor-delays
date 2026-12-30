@@ -43,10 +43,12 @@ export function across({ at, reach }: Swings, on: number, from: At, way: At): nu
 	});
 	return best;
 }
-/** The way to dash from where she is to get to somewhere else in the room, or null if she can walk there. */
-export function heads(s: Sim, { part, now }: Doing, to: At): At | null {
-	const goal = nearest(s.fight, part, to), before = new Map<number, number>([[goal, goal]]), p = s.fight.player;
-	if (now.on < 0 || goal === now.on) return null;
+/** The way to dash from where she is to get to somewhere else in the room, or null if she can walk there, or hasn't the tool. */
+export function heads(s: Sim, to: At): At | null {
+	const it = s.fight.does.find((h): h is Doing => h.part.do === 'swings');
+	if (!it || !s.run.tools.includes(it.part.by)) return null;
+	const { part, now } = it, goal = nearest(s.fight, part, to), before = new Map<number, number>([[goal, goal]]), p = s.fight.player;
+	if (now.on < 0 || now.to >= 0 || goal === now.on) return null;
 	for (const [i] of before) part.at.forEach((b, k) => { const from = lands(part.at[i]!, lands(b, p)); if (!before.has(k) && apart(from, lands(b, from)) <= part.reach) before.set(k, i); });
 	const next = before.get(now.on);
 	if (next === undefined) return null;

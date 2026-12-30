@@ -13,7 +13,7 @@ A room is cheap: a file of 15 to 60 lines that says what stands where. What goes
 | Things in a room | `src/rules/surroundings.ts` | Water, panels, wires, whatever breaks, rolls, flashes or feeds growth |
 | Parts | A file each in `src/rules/parts/` | Whatever a room does of its own accord. [The table below](#the-parts) says what each one's for. A Green Line try adds `curves`, on `claude/green-curve` |
 | Wood Island | `hides` and `live`, in `content/things/` | Grass that growth sleeps in, and water with current in it for good |
-| Bosses | `src/rules/boss.ts` | `strike`, `sweep`, `fire`, `surge`, `shorts` |
+| Bosses | `src/rules/boss.ts`, and `powered.ts` for one that's fed by rides with switches | `strike`, `sweep`, `fire`, `surge`, `shorts` |
 
 Two other things slow us down. Everybody edits the same files: `src/play/game.svelte.ts` was in 30 of the last 60 changes, and three branches open at once all changed the same 11 files. And there's no way to look at a room, so everyone who builds one writes their own.
 
@@ -37,6 +37,7 @@ The 30 station ideas for the Blue and Orange lines come down to these.
 | **Draws growth** | A battery, a banquet | Orient Heights, Malden Center | Bait, Orange's screens, `sits`, `queues`, `copies` |
 | **Opens in the floor,** and something on the wall says which is next | Plates with a light bulb over each | Maverick | `opens` |
 | **One half or the other,** and she can change which | Power from a third rail, or from a wire | Airport's switch room | `switches` |
+| **Leaves nothing to stand on** but what's there | Cars of a big wheel, a broken bridge | Wonderland | `swings` |
 | **Reacts when it's hit** | Fish tanks, pushcarts, a piano | Aquarium, Orient Heights, Wellington, Haymarket, Massachusetts Avenue | Breaking, rolling, scattering, flashing, `bumps`, `shoves` |
 
 Green Street's paintings are growth that's asleep, and Jackson Square is an empty room. Neither needs a part. We thought Maverick didn't either, but its plates, the order they go in and the bulbs that show it all have to agree, so they're one part.
@@ -145,7 +146,7 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 | Haymarket | Done, and waiting for the owner to play it. Its pushcarts are a part, `shoves`, that any room can have |
 | Bowdoin | Done, and in the game. The light from its window is a part, `shines`, that any room can have |
 | Beachmont | Done, and in the game. The pier's loose planks are a part, `dips`, that any room can have. What it leaves is a thing with `over`, which stops anybody walking and lets a dash across |
-| Wonderland | The midway's done, and the boss is next. Its carousel is a part, `grabs`, that any room can have |
+| Wonderland | The midway's done, and in the game. Its carousel is a part, `grabs`, that any room can have. Last Stop and the way down are built, and waiting for the owner to play them. The way down is a part, `swings`, that takes a tool. The boss isn't a part: it's `powered` in its own file, which any boss can be |
 | Shuttle bus | Done. Its doors are the `doors` part, with a few settings that only a bus has |
 | 1. One system for parts | Being built. `doors`, `passes` and the three station fights have moved, and the recording is the same. The Orange Line's cars are the first built from parts from the start. Back Bay's fans are next |
 | 2. A page for looking at rooms | The page and the pictures are done. The bots keep out of the way of a part, and they can use one or ignore it if it says where she'd do well to stand. `opens`, `shines`, `shoves`, `dips`, `grabs`, `copies` and `guesses` do so far |

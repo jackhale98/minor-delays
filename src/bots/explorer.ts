@@ -1,6 +1,6 @@
 import { beaten, doors, openable, owed, passable, spot, waysFrom } from '../rules/beyond.ts';
 import { dashes } from '../rules/fight.ts';
-import { type Doing as Swinging, heads } from '../rules/parts/swings.ts';
+import { heads } from '../rules/parts/swings.ts';
 import { power, worth } from '../rules/parts/switches.ts';
 import type { Door, Way } from '../rules/content.ts';
 import type { Input, Sim } from '../rules/state.ts';
@@ -24,8 +24,8 @@ export class Explorer {
 
 	/** Straight there, or over whatever gap there is in between. */
 	#walk(shift: Shift, to: { x: number; y: number }): Input {
-		const { run, content } = shift, f = run.fight!, over = f.does.find((h): h is Swinging => h.part.do === 'swings'), way = over && run.tools.includes(over.part.by) ? heads({ run, content, fight: f }, over, to) : null;
-		if (way && over!.now.to < 0) return { ...way, dash: f.player.dashing <= 0 && dashes({ run, content, fight: f }) > 0 };
+		const { run, content } = shift, s: Sim = { run, content, fight: run.fight! }, way = heads(s, to);
+		if (way) return { ...way, dash: s.fight.player.dashing <= 0 && dashes(s) > 0 };
 		return this.#on(shift, to);
 	}
 	/** Straight there, round whatever's in the way, and the other way round it if that isn't working. */
@@ -60,9 +60,11 @@ export class Explorer {
 		const down = f.kind === 'station' && !f.nests ? content.rooms[f.room]!.uses?.find((u) => u.does === 'down') : undefined;
 		if (down && (f.growth.length || f.coming.length)) return this.bot.input(shift);
 		if (down) return shift.near?.does === 'down' ? { x: 0, y: 0, use: true } : this.#walk(shift, { x: down.x, y: down.y + 16 });
-		if (f.nests || f.coming.length || f.growth.some((e) => !e.asleep && apart(e, p) < 170)) return this.bot.input(shift);
+		if (f.nests || f.boss?.id != null || f.coming.length || f.growth.some((e) => !e.asleep && apart(e, p) < 170)) return this.bot.input(shift);
 		// Something's giving way, so she waits to see what.
 		if (f.turning !== undefined) return { x: 0, y: 0 };
+		// There's something asleep in here that wakes when somebody comes near, and then she waits for it.
+		if (f.boss) return f.boss.wakes === null ? this.#walk(shift, { x: f.boss.x, y: f.bottom - 14 }) : { x: 0, y: 0 };
 		if (openable(s)) return { x: 0, y: 0, use: true };
 		const [sleeper] = this.thorough ? f.growth.toSorted((a, b) => apart(a, p) - apart(b, p)) : [];
 		if (sleeper) return apart(sleeper, p) > 52 ? this.#walk(shift, sleeper) : { x: 0, y: 0 };

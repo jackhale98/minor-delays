@@ -1,7 +1,8 @@
 import type { Attack, Behavior, Powered, Stage } from './content.ts';
 import { clamp, say } from './hits.ts';
 import type { Help } from './parts.ts';
-import type { Boss, Fight, Growth, Power, Ride, Sim } from './state.ts';
+import { random } from './random.ts';
+import type { Boss, Fight, Growth, Power, Ride, Run, Sim } from './state.ts';
 import { SPEED } from './fight.ts';
 
 // A boss that's behind mirrors for as long as anything's feeding it. What feeds it are the rides round the room, and each has a switch. She stands by
@@ -15,12 +16,12 @@ type At = { x: number; y: number };
 const BACK = 3;
 
 const its = (s: Pick<Sim, 'content'>, boss: Boss): Powered => (s.content.enemies[boss.kind]!.behavior as Its).powered!;
-const ride = (id: string, first = 0): Ride => ({ id, pulled: 0, off: 0, turn: 0, since: -first, done: 0 });
-export const begin = ({ stages }: Its): Power => ({ rides: (stages[0]!.runs ?? []).map(({ ride: id, first }) => ride(id, first)) });
-/** Everything there is in this stage starts up. The ones that were going already take up where they were. */
+/** Starting up. It could be any of its turns, so nobody learns them by heart. */
+const ride = (run: Run, { ride: id, first, turns }: NonNullable<Stage['runs']>[number]): Ride => ({ id, pulled: 0, off: 0, turn: Math.floor(random(run) * turns.length), since: -first, done: 0 });
+export const begin = (run: Run, { stages }: Its): Power => ({ rides: (stages[0]!.runs ?? []).map((one) => ride(run, one)) });
+/** Everything there is in this stage starts up. */
 export function start(s: Sim, boss: Boss, { runs = [] }: Stage): void {
-	const was = boss.power!.rides;
-	boss.power!.rides = runs.map(({ ride: id, first }) => ({ ...ride(id, first), turn: was.find((r) => r.id === id)?.turn ?? 0 }));
+	boss.power!.rides = runs.map((one) => ride(s.run, one));
 	for (const { id } of boss.power!.rides) sound(s, boss, id, 'starts');
 }
 /** Its mirrors are shut, so nothing gets to it. */
@@ -43,7 +44,7 @@ export function run(s: Sim, boss: Boss, stage: Stage, dt: number, does: (part: A
 	for (const r of rides) {
 		if (r.off > 0) {
 			if ((r.off -= dt) > 0) continue;
-			Object.assign(r, ride(r.id, stage.runs!.find((o) => o.ride === r.id)!.first), { turn: r.turn });
+			Object.assign(r, ride(s.run, stage.runs!.find((o) => o.ride === r.id)!));
 			sound(s, boss, r.id, 'starts');
 			continue;
 		}

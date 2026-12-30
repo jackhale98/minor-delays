@@ -97,7 +97,7 @@ export function settle(s: Sim): void {
 	if (!at || at.still) return;
 	const boss: Boss = s.fight.boss = { kind: at.kind, x: at.x, y: at.y, wakes: null, id: null, stage: 0, turn: -1, since: 0, done: 0, taken: 0, doing: 'rests', left: FIRST, marks: [], leaving: 0, taught: false, alone: false }, { inside, powered } = its(s, boss);
 	if (inside) boss.within = within(inside);
-	if (powered) boss.power = powers(its(s, boss));
+	if (powered) boss.power = powers(s.run, its(s, boss));
 }
 /** It wakes. Whatever else is alive in here goes into it. */
 export function stir(s: Sim): void {
@@ -163,7 +163,7 @@ function land(s: Sim, boss: Boss, m: Mark, dt: number): void {
 		if (before <= 0) return;
 		say(s, { type: 'land', x: m.x, y: m.y, size: m.reach });
 		if (Math.hypot(p.x - m.x, (p.y - m.y) / FLAT) < m.reach) hurt(s, m, by);
-		if (m.drops && fight.growth.length <= (m.most ?? Infinity)) bring(s, m.drops, m.x, m.y, { stun: LANDS });
+		if (m.drops && fight.growth.length <= (m.most ?? Infinity)) bring(s, m.drops, m.x, m.y, { stun: LANDS }, 0);
 		shockAt(s, m.x, m.y);
 		return;
 	}
