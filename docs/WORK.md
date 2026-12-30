@@ -61,8 +61,8 @@ Tidying that makes the next section quicker comes between sections, when few bra
 
 | Branch | What it is | Left to do |
 | --- | --- | --- |
-| Wonderland's station, in #144, then its boss | The fairground, with its carousel running. Then Last Stop, whose fight is in [the plan](PLAN.md), and the way down | The station's in review, and the boss is being built |
-| No branch yet | New drawings for the rooms at Government Center, Airport and Suffolk Downs, which still use stand-ins | After Wonderland |
+| `claude/last-stop` | Last Stop, Wonderland's boss, whose fight is in [the plan](PLAN.md). The way to it from the fairground, the hook and line, and the way down | Being built |
+| No branch yet | New drawings for the rooms at Government Center, Airport and Suffolk Downs, which still use stand-ins | After Last Stop |
 | A branch of its own | Schedule Adjustment, the runaway train in the yard at Orient Heights. The crew key moves from the crew room to its cab, and it takes the boots to reach. The owner's seen how it goes and said yes | Being built |
 | No branch yet | Packed cars on the far half of the Blue Line | After Schedule Adjustment |
 | Orange stations, one branch each | North Station, Community College, Sullivan Square, Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | North Station's being built |
@@ -80,7 +80,6 @@ Do these between bigger ones. Take a line out when it's done.
 - Wonderland trains at State often have no number on the sign if the last switchboard round starts more than 80 seconds out.
 - A platform's sky only changes when you walk into a room.
 - Someone who has the boots but never found Wood Island's page meets it behind live water and two nests.
-- Close the game between a boss's three powers and it offers all three choices again.
 - The departures board covers her in the stairs room under Aquarium.
 - The fare machine is dim on the first night. The controller can't reach "Read more".
 - Five passport facts in Stand Clear have no source we could find, and Kent Street's still says it's going to close. It closed on December 14, 2026.
