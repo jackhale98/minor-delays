@@ -491,8 +491,8 @@ The owner has agreed to all of this:
 | Red | The jumper cables from Oak Grove, used at Downtown Crossing |
 | Green | The hook and line from Wonderland and the switch iron from Alewife, used at Park Street |
 | Mattapan | The switch iron, used at Ashmont |
-| Commuter Rail, North Shore | The jumper cables and the switch iron, used at North Station |
-| Commuter Rail, South Shore | The smoke mask and the switch iron, used at South Station |
+| Commuter Rail out of North Station | The jumper cables and the switch iron, used at North Station |
+| Commuter Rail out of South Station | The smoke mask and the switch iron, used at South Station |
 | Ferries | The rubber boots and the jumper cables, used at Aquarium |
 
 **Every tool works the way the boots and Aquarium do.** The owner's example: Aquarium is one of the first stops, its live water is hard going, and that's what makes the boots matter.
@@ -522,7 +522,7 @@ This came from reading about [locked doors](https://www.gamedeveloper.com/design
 
 **Commuter Rail and the ferries have rules of their own,** because the trains can be hours apart.
 
-In the game its two halves are the North Shore, out of North Station, and the South Shore, out of South Station. The owner's names.
+Each line goes by its real name, such as the Lowell Line or the Greenbush Line. The ones from North Station open together, and so do the ones from South Station.
 
 - **Catch the real train and it's free,** as far as you like.
 - **Or use a zone ticket and go now,** any time of any day. It gets you as far as its zone, and it's used up. On a boat, any ticket will do.
@@ -921,8 +921,8 @@ Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbt
 | Green | *Suggested:* one with four heads, for the four branches, at Park Street. You throw the switch to pick which head the next trolley hits | Hook and line, switch iron | **The Green Line** |
 | Green | *Suggested:* something in the old dark tunnel past Boylston | Trolley lamp | Trolley pole |
 | Green | *Suggested:* a band, at the basement show at Harvard Avenue. What it does lands on the beat | Jumper cables, for the amp | Guitar |
-| Commuter Rail, North Shore | At North Station. *No idea yet* | Jumper cables, switch iron | **The North Shore** |
-| Commuter Rail, South Shore | *Suggested:* the big departures board at South Station. It posts which track the next thing comes in on | Smoke mask, switch iron | **The South Shore** |
+| Commuter Rail out of North Station | At North Station. *No idea yet* | Jumper cables, switch iron | **The lines from North Station** |
+| Commuter Rail out of South Station | *Suggested:* the big departures board at South Station. It posts which track the next thing comes in on | Smoke mask, switch iron | **The lines from South Station** |
 | Ferries | At the dock by Aquarium. *No idea yet* | Rubber boots, jumper cables | **The boats** |
 
 **Each boss tests one rule and belongs to its place.** Aquarium's sets the dry floor on fire, so the water is the only place to stand, and then its arms come down on you there. You need the rubber boots to reach it, and with them on live water charges you. Orient Heights' is a runaway train that uses the brakes against you. You ride on the back of it, get off the line on the deck, and stand still while the brakes throw a cable drum into the doors of the diesel it rides in. That's the only way to get at it. It has the crew key, so nobody gets to the Orange Line without beating it, and you need the boots to cross the yard. Wonderland's is the fairground itself, and you win by cutting its power.
