@@ -10,6 +10,7 @@ import { f, RIVET, start, stations } from '../rules.ts';
 // Getting to the stations with a fight of their own, for their tests. That's the ones that are still rough too.
 
 export const ALL = rough(fightContent);
+const every = Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)]));
 
 export const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 export const CRAWLER = Object.keys(fightContent.enemies).find((id) => fightContent.enemies[id]!.behavior.do === 'chase' && !fightContent.enemies[id]!.hidden)!;
@@ -18,9 +19,14 @@ export const place = (s: Shift, x: number, y: number) => Object.assign(f(s).play
 export const clear = (s: Shift): Shift => { Object.assign(f(s), { growth: [], coming: [] }); return s; };
 /** By the only way on from a platform without nests, with nothing left on it, and through it. */
 export function goOn(s: Shift): Shift { if (!f(s).nests) { clear(s); const { x, y } = s.content.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!; place(s, x, y + 16); s.goDown(); } return s; }
+/** What a shift needs to start near a station on any line: from the first of the others on the Blue Line for its own, and from home for the rest. `along` is every stop between the two, with where it starts first. */
+export function near(station: string) {
+	const line = Object.keys(every).find((id) => every[id]!.stations.includes(station))!, all = every[line]!.stations, first = all.includes(stations[0]!) ? stations.find((id) => id !== station)! : home.station, [from, to] = [all.indexOf(first), all.indexOf(station)];
+	return { from: { lines: every, line, home: first, lit: [first] }, along: from < to ? all.slice(from, to + 1) : all.slice(to, from + 1).reverse(), to };
+}
 /** Off a train at a dark station, and up or along to where its nests are, if that's somewhere else. */
 export function arrive(station: string, content: FightContent = ALL, from: Partial<Parameters<typeof start>[1]> = {}): Shift {
-	const home = stations.find((id) => id !== station)!, s = start(RIVET, { home, lit: [home], seed: 3, ...from }, content);
+	const s = start(RIVET, { ...near(station).from, seed: 3, ...from }, content);
 	getOffAt(s, station);
 	return goOn(s);
 }
@@ -35,7 +41,6 @@ export function at<K extends Part['do']>(kind: K): { s: Shift; here: Here<K>; ro
 	Object.assign(f(s), { nextWave: 1e6, coming: [] });
 	return { s, here: hereOf(s, kind), room };
 }
-const every = Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)]));
 /** On a train in the car that has one of these, with nothing in it and nothing coming. */
 export function aboard<K extends Part['do']>(kind: K): { s: Shift; here: Here<K>; room: Room } {
 	const id = Object.keys(fightContent.rooms).find((r) => fightContent.rooms[r]!.kind === 'car' && fightContent.rooms[r]!.does?.some((p) => p.do === kind))!, line = Object.keys(fightContent.fleets).find((l) => Object.hasOwn(fightContent.fleets[l]!.special, id))!;

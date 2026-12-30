@@ -244,7 +244,7 @@ describe('the boots', () => {
 		expect(biting(true)).toBeLessThan(3);
 	});
 	test('one that\'s found where it\'s needed is refused, and so is one with nowhere to be', () => {
-		const wrong = (change: (c: FightContent) => void) => { const c = structuredClone(fightContent); change(c); return checkBeyond(c, stations).join('\n'); }, use = { does: 'tool' as const, x: 60, y: 112, reach: 24 }, room = [...reach(PLACE, fightContent.barriers, [])].find((r) => r !== PLACE.in)!;
+		const wrong = (change: (c: FightContent) => void) => { const c = structuredClone(fightContent); change(c); return checkBeyond(c, [...lines.values()].flatMap(({ line }) => line.stations.map((s) => s.id))).join('\n'); }, use = { does: 'tool' as const, x: 60, y: 112, reach: 24 }, room = [...reach(PLACE, fightContent.barriers, [])].find((r) => r !== PLACE.in)!;
 		const at = (c: FightContent, r: string) => { c.rooms[r]!.uses = [...(c.rooms[r]!.uses ?? []), use]; };
 		expect(wrong(() => {})).toBe('');
 		expect(wrong((c) => { c.tools[BOOTS]!.from = ID; at(c, room); })).toContain('is found here, so nothing here can need it');
