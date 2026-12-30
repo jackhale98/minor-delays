@@ -8,7 +8,7 @@
   "dark": 0.42,
   "without": ["eel", "lamp-eater"],
   "start": {"x": 90, "y": 190},
-  "nests": {"enemy": "nest", "from": [0, 0, 0, 0], "every": 2.8, "perMinute": 13, "at": [{"x": 232, "y": 194}, {"x": 372, "y": 196}, {"x": 436, "y": 150}, {"x": 196, "y": 146}]},
+  "nests": {"enemy": "nest", "from": [0, 0, 0, 0], "every": 2.8, "perMinute": 14, "at": [{"x": 232, "y": 194}, {"x": 372, "y": 196}, {"x": 436, "y": 150}, {"x": 196, "y": 146}]},
   "does": [
     {
       "do": "sends",
