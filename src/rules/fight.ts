@@ -99,7 +99,7 @@ export function step(s: Sim, input: Input): void {
 	again(s, dt);
 	spits(s, dt);
 	surroundings(s, dt);
-	land(s);
+	land(s, dt);
 	always(s, dt);
 	bait(s, dt);
 	if (fight.lure && (fight.lure.left -= dt) <= 0) delete fight.lure;

@@ -1,8 +1,8 @@
 import { fightContent, home, lines, rails } from '../content/index.ts';
-import { toEnd, getOffAt } from '../play/trial.ts';
-import { beaten } from '../rules/beyond.ts';
+import { getOffAt, toEnd, toRoom } from '../play/trial.ts';
+import { beaten, beyondAt, burnt } from '../rules/beyond.ts';
 import { bossOf } from '../rules/boss.ts';
-import type { FightContent } from '../rules/content.ts';
+import type { Beyond, FightContent } from '../rules/content.ts';
 import { safe } from '../rules/fight.ts';
 import { pick } from '../rules/random.ts';
 import { Shift } from '../rules/shift.ts';
@@ -15,12 +15,14 @@ import favorites from './favorites.json' with { type: 'json' };
 
 // Every fight in the game on its own, from full health, so one change can be measured against all of them.
 
-/** A dark station, the end of a place off a lit one, a room at home that something's holding, or a ride past some dark stations. */
-export interface Bout { id: string; name: string; kind: 'station' | 'end' | 'held' | 'ride'; line: string; at: string; /** How many stops from home, and how much of the way that is to the end of its line. */ stops: number; far: number }
+/** A dark station, a room behind a lit one's own with nests in it, the end of a place, a room at home that something's holding, or a ride past some dark stations, which can be all in one of the special cars. */
+export interface Bout { id: string; name: string; kind: 'station' | 'room' | 'end' | 'held' | 'ride'; line: string; at: string; /** The room it's in, if that isn't settled by the rest. */ room?: string; /** How many stops from home, and how much of the way that is to the end of its line. */ stops: number; far: number }
 export interface Went { won: boolean; seconds: number; /** How many cells it cost her. */ hurt: number; stuck: boolean; hurtBy: Record<string, number> }
 
 /** How many stations a ride goes past, and how long it takes between them. */
 const RIDE = 3, HOP = 120;
+
+const named = (room: string, but = '') => room.split('-').filter((word) => word !== but).join(' ');
 
 /** Every one there is, so a new station's in it from the day its file is. Of the stations that share a room, it's the nearest, the farthest and one in between. */
 export function bouts(content: FightContent = fightContent): Bout[] {
@@ -28,13 +30,19 @@ export function bouts(content: FightContent = fightContent): Bout[] {
 	for (const [line, { line: { name, stations } }] of lines) {
 		const at = stations.findIndex((s) => s.id === home.station);
 		const far = (id: string) => Math.abs(stations.findIndex((s) => s.id === id) - at), most = Math.max(at, stations.length - 1 - at), where = (id: string) => ({ line, at: id, stops: far(id), far: far(id) / most });
-		if (at >= 0 && at + RIDE < stations.length) all.push({ id: `ride-${line}`, name: `${name} ride, ${RIDE} stops`, kind: 'ride', ...where(stations[at + RIDE]!.id) });
+		if (at >= 0 && at + RIDE < stations.length) {
+			const ride = { kind: 'ride', ...where(stations[at + RIDE]!.id) } as const;
+			all.push({ id: `ride-${line}`, name: `${name} ride, ${RIDE} stops`, ...ride });
+			for (const room of Object.keys(content.fleets[line]?.special ?? {})) if (!content.rooms[room]!.hidden) all.push({ id: `ride-${line}/${room}`, name: `${name} ride, ${named(room, 'car')}`, room, ...ride });
+		}
 		const own = (id: string) => !!content.beyond[id]?.lights || Object.values(content.rooms).some((r) => r.kind === 'station' && r.at === id);
 		const plain = stations.filter((s) => s.id !== home.station && !own(s.id)).sort((a, b) => far(a.id) - far(b.id)), some = new Set([0, plain.length >> 1, plain.length - 1].map((i) => plain[i]?.id));
 		for (const s of stations) {
 			if (seen.has(s.id) || (!own(s.id) && !some.has(s.id) && !bossOf(content, s.id))) continue;
 			seen.add(s.id);
 			all.push({ id: s.id, name: s.name, kind: 'station', ...where(s.id) });
+			const { lights, in: first, rooms = {} }: Partial<Beyond> = beyondAt(content, s.id) ?? {};
+			for (const room of lights ? Object.keys(rooms) : []) if (room !== first && content.rooms[room]!.nests && !(bossOf(content, s.id) && content.rooms[room]!.fits === 'end')) all.push({ id: `${s.id}/${room}`, name: `${s.name}, ${named(room)}`, kind: 'room', room, ...where(s.id) });
 			if (bossOf(content, s.id)) all.push({ id: `${s.id}-end`, name: `${s.name}, the end`, kind: 'end', ...where(s.id) });
 		}
 	}
@@ -52,17 +60,22 @@ export function kitFor({ stops, far }: Bout, weapon: string, content: FightConte
 
 const everywhere = () => Object.fromEntries([...lines].map(([id, folder]) => [id, { ...rails(folder), places: folder.places }]));
 
+/** The same, but every car on that line is one of these. */
+export const allIn = (content: FightContent, line: string, room: string): FightContent => ({ ...content, fleets: { ...content.fleets, [line]: { ...content.fleets[line]!, ordinary: [room], special: {}, own: {} } } });
+
 /** One fight, until it's won or she's down. */
-export function fight(b: Bout, seed: number, { weapon, skill, bought, powers }: Kit, content: FightContent = fightContent, most = 480): Went {
+export function fight(b: Bout, seed: number, { weapon, skill, bought, powers }: Kit, usual: FightContent = fightContent, most = 480): Went {
+	const content = b.kind === 'ride' && b.room ? allIn(usual, b.line, b.room) : usual;
 	const owns = owned(content, bought, weapon), bot = new Bot(seed + 7, skill), luck = { seed: seed + 99 };
-	const fresh = () => Shift.start(content, { seed, weapon, kind: 'day', lines: everywhere(), line: b.line, home: home.station, lit: [home.station, ...(b.kind === 'end' ? [b.at] : [])], lights: true, owns });
+	const fresh = () => Shift.start(content, { seed, weapon, kind: 'day', lines: everywhere(), line: b.line, home: home.station, lit: [home.station, ...(b.kind === 'end' || b.kind === 'room' ? [b.at] : [])], lights: true, owns });
 	const shift = b.kind === 'held' ? meet(b.id, seed, weapon, bought, content) : fresh(), { run } = shift, explorer = new Explorer(bot);
 	const give = () => { const cells = (all: Record<string, number>) => Object.entries(all).reduce((sum, [id, level]) => sum + (content.powers[id]!.gives.health ?? 0) * level, 0), more = cells(powers) - cells(run.powers); run.powers = { ...powers }; run.full += more; run.health = Math.min(run.full, run.health + Math.max(0, more)); };
 	give();
 	if (b.kind === 'station') getOffAt(shift, b.at, false);
+	else if (b.kind === 'room') { getOffAt(shift, b.at, false); toRoom(shift, b.room!); }
 	else if (b.kind === 'end') { getOffAt(shift, b.at, false); toEnd(shift, false); }
 	const lit = run.lit.includes(b.at);
-	const won = () => b.kind === 'station' ? !lit && run.cleared.length > 0 : b.kind === 'end' ? beaten(content, run, b.at) : b.kind === 'held' ? !!run.fight && safe(run.fight) : run.phase === 'fork' && shift.here === b.at;
+	const won = () => b.kind === 'station' ? !lit && run.cleared.length > 0 : b.kind === 'end' ? beaten(content, run, b.at) : b.kind === 'room' ? burnt(run, b.at) : b.kind === 'held' ? !!run.fight && safe(run.fight) : run.phase === 'fork' && shift.here === b.at;
 	const { stations } = trackOf(run), way = stations.indexOf(b.at) > stations.indexOf(run.home) ? 1 : 0;
 	let steps = 0;
 	for (; steps < 60 * most && run.phase !== 'over' && !won(); steps++) {
@@ -71,7 +84,7 @@ export function fight(b: Bout, seed: number, { weapon, skill, bought, powers }: 
 		else if (run.phase === 'boarding') shift.board({ trip: `bout-${seed}`, service: `bout-${seed}`, direction: way, to: stations.at(way ? -1 : 0)!, load: 'busy', cars: [] }, HOP);
 		else if (run.phase === 'fork') shift.ride(HOP, shift.steps[(seed + run.stops) % shift.steps.length]?.at);
 		else if (b.kind === 'ride' && run.fight!.kind !== 'car') shift.step(bot.board(shift, !!way));
-		else if (b.kind === 'station') { const { use, ...input } = explorer.input(shift); if (use) press(shift); else shift.step(input); }
+		else if (b.kind === 'station' || b.kind === 'room') { const { use, ...input } = explorer.input(shift); if (use) press(shift); else shift.step(input); }
 		else shift.step(bot.input(shift));
 	}
 	const done = run.phase !== 'over' && won();

@@ -3,7 +3,7 @@ import { fightContent } from '../../src/content/index.ts';
 import type { Room } from '../../src/rules/content.ts';
 import { SPEED } from '../../src/rules/fight.ts';
 import { helps, soon, wrong } from '../../src/rules/parts.ts';
-import { type Grabs, off, REELS, SETTLES, whose } from '../../src/rules/parts/grabs.ts';
+import { type Grabs, mark, off, REELS, SETTLES, whose } from '../../src/rules/parts/grabs.ts';
 import type { Shift } from '../../src/rules/shift.ts';
 import type { Growth } from '../../src/rules/state.ts';
 import { TILT } from '../../src/rules/surroundings.ts';
@@ -103,17 +103,68 @@ describe('a carousel', () => {
 		expect(apart(was, e)).toBeGreaterThan(4);
 		expect(s.run.health).toBe(100);
 	});
-	test('then it\'s slung into the nearest nest', () => {
-		const all = alone(), { s, here } = all, nests = f(s).growth.filter((e) => e.nest), e = still(s, PART.size + 20);
-		e.health = PART.damage;
-		place(s, 20, f(s).bottom - 10);
-		const got = goes(all, PART.rides + 1);
-		expect([rang(got, PART.sounds!.over!), did(got, 'slam')]).toEqual([1, 1]);
-		expect(here.now.aboard).toEqual([]);
-		// She's shooting at the one by her, so it's only the one it's near that counts.
-		const [near] = nests.sort((a, b) => apart(a, { x: X + PART.size, y: Y }) - apart(b, { x: X + PART.size, y: Y }));
-		expect(1e6 - near!.health).toBeCloseTo(PART.harm, 3);
-		expect(e.health).toBeLessThanOrEqual(0);
+	/** Somewhere on the floor this far from there, on whichever side there's room, and not on the ride. */
+	const beside = (s: Shift, at: { x: number; y: number }, far: number) => Array.from({ length: 24 }, (_, i) => ({ x: at.x + Math.cos(i * Math.PI / 12) * far, y: at.y + Math.sin(i * Math.PI / 12) * far / TILT })).find((o) => o.x > 14 && o.x < f(s).width - 14 && o.y > f(s).top + 14 && o.y < f(s).bottom - 6 && off(PART, o) > PART.size + 14)!;
+	/** Up to when the first of them goes, with her where she's put, and a moment past it. */
+	const slings = (all: { s: Shift; here: Here<'grabs'> }) => { goes(all); return run(all.s, all.here.now.aboard[0]!.stays - all.here.now.aboard[0]!.on + 0.03); };
+	const NESTS = ROOM.nests!.at!;
+	test.each(NESTS.map((_, i) => [i]))('by nest %i she can have it slung there, from anywhere round it, and it always gets there', (i) => {
+		for (let seat = 0; seat < 1; seat += 0.125) {
+			const all = alone(), { s, here } = all, nest = f(s).growth.filter((e) => e.nest)[i]!, e = still(s, PART.size + 14), by = beside(s, nest, PART.aims - 4);
+			e.health = PART.damage;
+			place(s, 20, f(s).bottom - 6);
+			goes(all, 0.02);
+			here.now.aboard[0]!.seat = seat;
+			place(s, by.x, by.y);
+			expect(mark(sim(s), here)).toEqual({ x: nest.x, y: nest.y });
+			// Only what's thrown counts, so she isn't shooting.
+			const was = () => 1e6 - nest.health, got = run(s, PART.rides + PART.flings + 0.05, () => ({ x: 0, y: 0 })), slam = got.find((h) => h.type === 'slam');
+			expect(slam, `from ${seat}`).toMatchObject({ on: nest.id });
+			expect(was(), `from ${seat}`).toBeGreaterThanOrEqual(PART.harm);
+			expect([rang(got, PART.sounds!.over!), here.now.aboard, e.health <= 0]).toEqual([1, [], true]);
+			// Close enough to aim it isn't too close to be there when it lands.
+			expect(s.run.health).toBe(100);
+		}
+	});
+	test('away from the nests it comes down on her, where she was when the first of them went', () => {
+		const all = alone(), { s, here } = all, e = still(s, PART.size + 20), { x, y } = spot(PART.reach + 20, 1);
+		for (const n of f(s).growth.filter((o) => o.nest)) Object.assign(n, { x: 20, y: f(s).bottom - 6 });
+		place(s, x, y);
+		slings(all);
+		expect(here.now.mark).toEqual({ x, y });
+		expect(soon(sim(s), { x, y })[0]!.left).toBeLessThan(PART.flings);
+		run(s, PART.flings);
+		expect([s.run.health, s.run.log.hurtBy]).toEqual([99, { [PART.thing]: 1 }]);
+		expect(apart(e, { x, y })).toBeLessThan(PART.lands);
+	});
+	test('and she can walk out from under it', () => {
+		const all = alone(), { s, here } = all, { x, y } = spot(PART.reach + 20, 1);
+		still(s, PART.size + 20);
+		for (const n of f(s).growth.filter((o) => o.nest)) Object.assign(n, { x: 20, y: f(s).bottom - 6 });
+		place(s, x, y);
+		slings(all);
+		// She takes a quarter of a second to see it.
+		run(s, 0.25);
+		run(s, PART.flings, () => ({ x: 1, y: 0 }));
+		expect(s.run.health).toBe(100);
+		expect(here.now.mark).toBe(null);
+	});
+	test('the first time it\'s a nest, however far off she is', () => {
+		const { s, here } = at('grabs'), p = f(s).player, [nest] = f(s).growth.filter((e) => e.nest).sort((a, b) => apart(a, p) - apart(b, p));
+		expect(apart(nest!, p)).toBeGreaterThan(PART.aims);
+		s.run.health = s.run.full = 100;
+		const got = run(s, PART.first + PART.rides + PART.flings + 0.5, () => ({ x: 0, y: 0 }));
+		expect(got.some((h) => h.type === 'slam' && h.on === nest!.id)).toBe(true);
+		expect([s.run.log.hurtBy[PART.thing], here.now.fresh]).toEqual([undefined, false]);
+	});
+	test('one that\'s in the air when everything stops hangs there', () => {
+		const all = alone(), { s } = all, e = still(s, PART.size + 20), { x, y } = spot(PART.reach + 20, 1);
+		place(s, x, y);
+		slings(all);
+		f(s).froze = f(s).time + 5;
+		const was = { x: e.x, y: e.y }, { on } = e.flung!.over!;
+		run(s, 3);
+		expect([{ x: e.x, y: e.y }, e.flung!.over!.on]).toEqual([was, on]);
 	});
 	test('no more of them at once than there are places, and one after another', () => {
 		const all = alone(), { s, here } = all, many = PART.takes + 2;
@@ -169,6 +220,18 @@ describe('a carousel', () => {
 		expect(off(PART, to!)).toBeGreaterThan(PART.size + 24);
 		expect(to!.x).toBeLessThan(x);
 	});
+	test('and then by the nearest nest, but not where they\'ll come down', () => {
+		const all = alone(), { s, here } = all, { x, y } = spot(PART.reach + 20), [nest] = f(s).growth.filter((e) => e.nest).sort((a, b) => apart(a, { x, y }) - apart(b, { x, y }));
+		still(s, PART.size + 20);
+		place(s, 20, f(s).bottom - 6);
+		goes(all);
+		expect(here.now.aboard).toHaveLength(1);
+		place(s, x, y);
+		const [to] = helps(sim(s));
+		place(s, to!.x, to!.y);
+		expect(mark(sim(s), here)).toEqual({ x: nest!.x, y: nest!.y });
+		expect(Math.hypot(to!.x - nest!.x, (to!.y - nest!.y) * TILT)).toBeGreaterThan(PART.lands);
+	});
 	test('its file can\'t put it anywhere it wouldn\'t work', () => {
 		const says = (change: Partial<Grabs>, room: Room | null = ROOM) => wrong(fightContent, { ...PART, ...change }, room).join(' ');
 		expect(says({})).toBe('');
@@ -178,6 +241,8 @@ describe('a carousel', () => {
 		expect(says({ reach: 400, winds: 9, first: 10, every: 20 })).toMatch(/nowhere in the room/);
 		expect(says({ winds: 1 })).toMatch(/walk out of its reach/);
 		expect(says({ every: 2 })).toMatch(/before it's finished/);
+		expect(says({ flings: 0.4 })).toMatch(/out from under/);
+		expect(says({ aims: PART.lands + 4 })).toMatch(/without standing under it/);
 		expect(says({ shows: [[20, Y]] })).toMatch(/can't take what comes up/);
 	});
 });

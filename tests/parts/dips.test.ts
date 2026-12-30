@@ -143,6 +143,39 @@ describe('a floor in loose pieces', () => {
 		const [h] = f(s).hearts, [l, t, r, b] = boxOf(PART, FROM);
 		if (h) expect(h.x < l || h.x > r || h.y < t || h.y > b).toBe(true);
 	});
+	/** This piece and the one after it are both gone. */
+	const two = ({ s, here }: There) => { place(s, ...Object.values(middle(FROM + 3)) as [number, number]); for (const n of [FROM, FROM + 1]) here.now.loose.push({ n, left: 1 / 120, gap: null }); run(s, 0.1); expect(f(s).things.filter((t) => t.kind === PART.gap)).toHaveLength(2); };
+	test('there\'s nothing to stand on between two that are gone, for her or for a cell', () => {
+		const there = alone(), { s, here } = there, line = boxOf(PART, FROM)[2], { y } = middle(FROM), wet = (at: { x: number; y: number }) => [FROM, FROM + 1].includes(pieceAt(PART, at));
+		two(there);
+		for (const by of [-5, -3, 0, 3, 5]) {
+			f(s).hearts = [{ x: line + by, y, left: 30 }];
+			run(s, 1 / 60);
+			const [cell] = f(s).hearts, full = s.run.health;
+			expect([by, wet(cell!)]).toEqual([by, false]);
+			f(s).hearts = [];
+			Object.assign(f(s).player, { x: line + by, y, vx: 0, vy: 0, safe: 0, thrown: 0 });
+			run(s, 0.1);
+			expect([by, wet(f(s).player), s.run.health]).toEqual([by, false, full - 1]);
+			place(s, middle(FROM + 3).x, middle(FROM + 3).y);
+		}
+		expect(here.now.loose.map((o) => o.n)).toEqual([FROM, FROM + 1]);
+	});
+	test('she makes it if she\'s nearly on a piece that\'s there', () => {
+		const there = alone(), { s } = there, [, , r] = boxOf(PART, FROM + 1), { y } = middle(FROM), full = s.run.health;
+		two(there);
+		Object.assign(f(s).player, { x: r - 5, y, vx: 0, vy: 0, safe: 0 });
+		run(s, 0.1);
+		expect(f(s).player.x).toBeGreaterThan(r);
+		expect(s.run.health).toBe(full);
+	});
+	test('walking straight in, she never meets what the first one takes', () => {
+		const { s } = at('dips');
+		f(s).growth = f(s).growth.filter((e) => e.nest);
+		const full = s.run.health;
+		run(s, 1.6, { x: 1, y: 0 });
+		expect(s.run.health).toBe(full);
+	});
 	test('a piece that\'s going waits while everything\'s stopped, and so does one that\'s gone', () => {
 		const { s, here } = alone(), { x, y } = middle(FROM);
 		place(s, x, y);

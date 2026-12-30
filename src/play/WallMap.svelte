@@ -75,7 +75,7 @@
 		if (sheet) { if (choice === 'back' || choice === 'choose') sheet = false; return; }
 		if (choice === 'back') back();
 		else if (choice === 'choose') choose(map.over ?? map.picked);
-		else push(choice === 'left' ? -1 : choice === 'right' ? 1 : 0, choice === 'up' ? -1 : choice === 'down' ? 1 : 0);
+		else if (choice !== 'use') push(choice === 'left' ? -1 : choice === 'right' ? 1 : 0, choice === 'up' ? -1 : choice === 'down' ? 1 : 0);
 	}
 	const KEYS: Record<string, Choice> = { Escape: 'back', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Enter: 'choose', Space: 'choose' };
 	/** From a keyboard. Returns whether the key means something here. */

@@ -18,9 +18,11 @@ import * as passes from './parts/passes.ts';
 import * as poses from './parts/poses.ts';
 import * as queues from './parts/queues.ts';
 import * as shines from './parts/shines.ts';
+import * as shoves from './parts/shoves.ts';
 import * as sits from './parts/sits.ts';
 import * as swings from './parts/swings.ts';
-import { helps as switches } from './powered.ts';
+import * as switches from './parts/switches.ts';
+import { helps as fed } from './powered.ts';
 import type { Fight, Growth, Sim } from './state.ts';
 
 // What a room does of its own accord, whoever's in it. Its file lists the parts in `does`, and so can a stretch of line in places.json for
@@ -47,9 +49,53 @@ export interface On<P extends Beat, N> {
 /** One that's always going. It has no beat, and what it keeps track of is there from when she comes in. */
 export interface Always<P, N> { part: P; now: N }
 
-// The list of them. A new part is a file here in parts/, one in drawing/parts/, one in tests/parts/, and a line in each of these two.
-export type Doing = bumps.Doing | calls.Doing | carries.Doing | circles.Doing | copies.Doing | dips.Doing | doors.Doing | floods.Doing | grabs.Doing | guesses.Doing | laps.Doing | locks.Doing | opens.Doing | passes.Doing | poses.Doing | queues.Doing | shines.Doing | sits.Doing | swings.Doing;
-const list = (): List => ({ bumps, calls, carries, circles, copies, dips, doors, floods, grabs, guesses, laps, locks, opens, passes, poses, queues, shines, sits, swings });
+// The list of them. A new part is a file here in parts/, one in drawing/parts/, one in tests/parts/, and a line in each of these two, in
+// order, so two new ones don't clash.
+export type Doing =
+	| bumps.Doing
+	| calls.Doing
+	| carries.Doing
+	| circles.Doing
+	| copies.Doing
+	| dips.Doing
+	| doors.Doing
+	| floods.Doing
+	| grabs.Doing
+	| guesses.Doing
+	| laps.Doing
+	| locks.Doing
+	| opens.Doing
+	| passes.Doing
+	| poses.Doing
+	| queues.Doing
+	| shines.Doing
+	| shoves.Doing
+	| sits.Doing
+	| swings.Doing
+	| switches.Doing;
+const list = (): List => ({
+	bumps,
+	calls,
+	carries,
+	circles,
+	copies,
+	dips,
+	doors,
+	floods,
+	grabs,
+	guesses,
+	laps,
+	locks,
+	opens,
+	passes,
+	poses,
+	queues,
+	shines,
+	shoves,
+	sits,
+	swings,
+	switches
+});
 
 export type Part = Doing['part'];
 type List = { [K in Part['do']]: Rules<Extract<Doing, { part: { do: K } }>> };
@@ -136,7 +182,7 @@ export const bracing = ({ does }: Fight): boolean => does.some((h) => told(h) &&
 /** Everything that's about to happen to her at a spot, or is happening: the seconds until it does, and whether standing still is enough. */
 export const soon = (s: Sim, at: At): { left: number; still: boolean }[] => s.fight.does.flatMap((h) => { const { spares, jolts } = rules(h.part), left = h.now && !spares ? rules(h.part).soon(s, h, at) : Infinity; return left < Infinity ? [{ left, still: !!jolts }] : []; });
 /** Everywhere she'd do well to be, if she got there in time. */
-export const helps = (s: Sim): Help[] => [...switches(s), ...s.fight.does.flatMap((h) => (h.now && rules(h.part).helps?.(s, h)) || [])];
+export const helps = (s: Sim): Help[] => [...fed(s), ...s.fight.does.flatMap((h) => (h.now && rules(h.part).helps?.(s, h)) || [])];
 
 /** Where growth is off to because of what the room does. */
 export const wants = (s: Sim, e: Growth): At | null => { for (const h of s.fight.does) { const to = rules(h.part).wants?.(s, h, e); if (to) return to; } return null; };

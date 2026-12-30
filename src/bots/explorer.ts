@@ -1,4 +1,5 @@
 import { beaten, doors, openable, owed, passable, spot, waysFrom } from '../rules/beyond.ts';
+import { power, worth } from '../rules/parts/switches.ts';
 import type { Door, Way } from '../rules/content.ts';
 import type { Input, Sim } from '../rules/state.ts';
 import type { Shift } from '../rules/shift.ts';
@@ -7,10 +8,15 @@ import type { Bot } from './bot.ts';
 
 const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
+/** How many steps she takes back out of a corner, and then toward the middle. */
+const BACK = 45;
+/** How many steps it takes her to get anywhere in a room, and then some. Any longer and she's going back and forth. */
+const LONG = 900;
+
 /** What she'd do beyond a station: go and look in every room she can get to, read and pick up what's there, and come back up. In a fight she's any other bot. */
 export class Explorer {
 	readonly been = new Set<string>();
-	#read = false; #last = { x: 0, y: 0 }; #stuck = 0; #turn = 1;
+	#read = false; #last = { x: 0, y: 0 }; #stuck = 0; #turn = 1; #corner = 0; #back = 0; #to = 0; #long = 0;
 	/** `thorough` burns out every room before going on, as someone would who's never been here. */
 	constructor(readonly bot: Bot, readonly thorough = false) {}
 
@@ -19,7 +25,11 @@ export class Explorer {
 		const f = shift.run.fight!, p = f.player, d = apart(to, p) || 1, wall = f.things.flatMap((t) => (shift.content.things[t.kind]!.solid ? [{ ...edge(t, p), size: t.box ? 4 : t.size }] : [])).find((t) => apart(t, p) < t.size + 14 && (t.x - p.x) * (to.x - p.x) + (t.y - p.y) * (to.y - p.y) > 0);
 		let x = (to.x - p.x) / d, y = (to.y - p.y) / d;
 		if (wall) { const far = apart(wall, p) || 1, wx = (wall.x - p.x) / far, wy = (wall.y - p.y) / far; [x, y] = [-wy * this.#turn + x * 0.4, wx * this.#turn + y * 0.4]; }
-		if (apart(p, this.#last) > 14) { this.#last = { x: p.x, y: p.y }; this.#stuck = 0; } else if (++this.#stuck > 90) { this.#turn *= -1; this.#stuck = 0; }
+		if (apart(p, this.#last) > 14) { this.#last = { x: p.x, y: p.y }; this.#stuck = this.#corner = 0; } else if (++this.#stuck > 90) { this.#turn *= -1; this.#stuck = 0; if (!wall && ++this.#corner > 2) this.#back = BACK * 2; }
+		if (to.x !== this.#to) { this.#to = to.x; this.#long = 0; } else if (++this.#long > LONG) { this.#long = 0; this.#back = BACK * 2; }
+		// Something the room has put there has her in a corner, so it's back the way she came, and then out into the middle.
+		if (this.#back-- > BACK) return { x: -x, y: -y };
+		if (this.#back > 0) return { x: 0, y: Math.sign((f.top + f.bottom) / 2 - p.y) };
 		const m = Math.hypot(x, y) || 1;
 		return { x: x / m, y: y / m };
 	}
@@ -36,6 +46,8 @@ export class Explorer {
 	input(shift: Shift): Input & { use?: boolean } {
 		const { run, content } = shift, f = run.fight!, p = f.player, s: Sim = { content, run, fight: f };
 		this.been.add(f.room);
+		const lever = shift.near?.does === 'throw' ? power(f) : undefined;
+		if (lever && worth(s, lever)) return { x: 0, y: 0, use: true };
 		// On the platform of a station whose nests are in a room off it, there's whoever's on it, and then the way there.
 		const down = f.kind === 'station' && !f.nests ? content.rooms[f.room]!.uses?.find((u) => u.does === 'down') : undefined;
 		if (down && (f.growth.length || f.coming.length)) return this.bot.input(shift);
@@ -64,7 +76,7 @@ export class Explorer {
 /** Does whatever there is to do where she's standing. */
 export function press(shift: Shift): void {
 	const does = shift.near?.does;
-	if (does === 'open') shift.open(); else if (does === 'take') shift.take(); else if (does === 'tool') shift.takeTool(); else if (does === 'down') shift.goDown(); else if (does === 'up') shift.goUp(); else if (does === 'unbar') shift.unbar(); else if (does === 'lock') shift.lock();
+	if (does === 'open') shift.open(); else if (does === 'take') shift.take(); else if (does === 'tool') shift.takeTool(); else if (does === 'down') shift.goDown(); else if (does === 'up') shift.goUp(); else if (does === 'unbar') shift.unbar(); else if (does === 'lock') shift.lock(); else if (does === 'throw') shift.throw();
 }
 
 export interface Trip { /** Seconds until the end was cleared and until she was back up, or null if that never happened. */ cleared: number | null; up: number | null; down: boolean; health: number; killed: number; rooms: { room: string; at: number; health: number }[]; hurtBy: Record<string, number> }

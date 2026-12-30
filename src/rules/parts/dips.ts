@@ -7,7 +7,7 @@ import { aloft } from '../habits.ts';
 import { apart, die, frozen, hurt, noise, say } from '../hits.ts';
 import { type Always, type Help, type Noises, rests } from '../parts.ts';
 import type { Sim } from '../state.ts';
-import { clearOf, keepOut, place } from '../surroundings.ts';
+import { place } from '../surroundings.ts';
 
 /**
  * This much of the floor is loose, in pieces `wide` and `deep`. When she dashes off one it goes `holds` seconds later, with whatever's on it,
@@ -83,9 +83,9 @@ export function helps(s: Sim, here: Doing): Help[] {
 /** How far past the end of a dash it still looks, and how much health there has to be on what goes. */
 const CLOSE = 14, WORTH = 5;
 
-/** The nearest spot on floor that's staying there. */
-function firm({ part, now }: Doing, width: number, who: At): At {
-	const { box: [left, , right] } = part, [along, down] = pieces(part), away = new Set(now.loose.map((o) => o.n)), within = (at: number, from: number, to: number) => Math.max(from + EDGE, Math.min(to - EDGE, at));
+/** The nearest spot on floor that's staying there, this far in from its edge. */
+function firm({ part, now }: Doing, width: number, who: At, inside = EDGE): At {
+	const { box: [left, , right] } = part, [along, down] = pieces(part), away = new Set(now.loose.map((o) => o.n)), within = (at: number, from: number, to: number) => Math.max(from + inside, Math.min(to - inside, at));
 	return [{ x: within(who.x, left - BESIDE, left), y: who.y }, { x: within(who.x, right, Math.min(width, right + BESIDE)), y: who.y }, ...Array.from({ length: along * down }, (_, n) => n).filter((n) => !away.has(n)).map((n) => { const [l, t, r, b] = boxOf(part, n); return { x: within(who.x, l, r), y: within(who.y, t, b) }; })].sort((a, b) => apart(a, who) - apart(b, who))[0]!;
 }
 
@@ -120,18 +120,23 @@ export function step(s: Sim, here: Doing, dt: number): void {
 		if (gap) { gap.left = 0; noise(s, part.sounds?.over, at); }
 	}
 	now.loose = now.loose.filter((o) => o.left > -part.out);
+	// Where there's nothing to stand on. The line between two that are gone is as wet as the rest of it.
+	const gone = (at: At) => { const n = pieceAt(part, at); return now.loose.some((o) => o.left <= 0 && o.n === n); };
 	// What she could pick up is never out of reach.
-	for (const h of [...fight.hearts, ...fight.bait && fight.bait.by === undefined ? [fight.bait] : []]) if (now.loose.some((o) => o.left <= 0 && inBox(boxOf(part, o.n), h))) clearOf(s, h, 5);
+	for (const h of [...fight.hearts, ...fight.bait && fight.bait.by === undefined ? [fight.bait] : []]) if (gone(h)) Object.assign(h, firm(here, fight.width, h));
 	for (const { n, left } of now.loose) if (left <= 0) {
 		// It takes whatever has so much as a foot on it. After that it's only what's knocked or thrown in.
 		const box = boxOf(part, n), just = left > -dt;
 		for (const e of [...fight.growth]) if (e.health > 0 && !content.enemies[e.kind]!.rooted && !aloft(s, e) && inBox(box, e, just ? -content.enemies[e.kind]!.size : 0)) { say(s, { type: 'splash', x: e.x, y: e.y, size: 8 }); die(s, e, true); }
-		if (dashing || !inBox(box, p)) continue;
-		if (!inBox(box, p, EDGE)) { keepOut(s, p, 4); continue; }
-		const at = { x: p.x, y: p.y };
+	}
+	if (dashing || !gone(p)) return;
+	// If she's nearly on floor that's there, she makes it.
+	const at = { x: p.x, y: p.y };
+	if (apart(firm(here, fight.width, at, 0), at) <= EDGE) Object.assign(p, firm(here, fight.width, at, 4));
+	else {
 		say(s, { type: 'splash', ...at, size: 10 });
 		hurt(s, at, part.gap);
 		Object.assign(p, firm(here, fight.width, at), { vx: 0, vy: 0, thrown: CLIMBS });
-		now.on = pieceAt(part, p);
 	}
+	now.on = pieceAt(part, p);
 }

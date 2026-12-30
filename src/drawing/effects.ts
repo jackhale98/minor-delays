@@ -11,10 +11,15 @@ interface Arc { points: [number, number][]; left: number }
 interface Glint { x: number; y: number; way: number; left: number }
 interface Ring { x: number; y: number; reach: number; left: number; lasts: number; color: string }
 
+/** How long a nest rocks for when something comes down on it. */
+const ROCKS = 0.7;
+
 export class Effects {
 	bits: Bit[] = []; arcs: Arc[] = []; rings: Ring[] = []; glints: Glint[] = [];
 	/** Growth hit a moment ago, drawn white: its id, and for how long. */
 	readonly flash = new Map<number, number>();
+	/** Nests that something's come down on: for how much longer they rock, and how much of their health it's cost them since they stood still. */
+	readonly rocks = new Map<number, { left: number; took: number }>();
 	shake = 0;
 	/** How much longer a train is going over. */
 	#over = 0;
@@ -63,12 +68,21 @@ export class Effects {
 			case 'land': this.#burst(h.x, h.y - 3, palette.g!, 10, 90); this.#ring(h.x, h.y, h.size, '#ffffff', 0.25); this.shake = Math.max(this.shake, 3); break;
 			case 'plug': this.#burst(h.toX, h.toY - 8, amber, 8, 60); break;
 			case 'cut': this.#burst((h.x + h.toX) / 2, (h.y + h.toY) / 2 - 8, amber, 16, 110); this.#ring((h.x + h.toX) / 2, (h.y + h.toY) / 2 - 4, 16, '#ffffff', 0.25); break;
-			case 'slam': this.#burst(h.x, h.y - 4, '#ffffff', 8, 90); this.shake = Math.max(this.shake, 3); break;
+			case 'slam':
+				this.#burst(h.x, h.y - 4, '#ffffff', 8, 90);
+				this.shake = Math.max(this.shake, 3);
+				if (h.on === undefined) break;
+				this.rocks.set(h.on, { left: ROCKS, took: (this.rocks.get(h.on)?.took ?? 0) + (h.took ?? 0) });
+				this.#burst(h.x, h.y - 14, palette.p!, 16, 130);
+				this.#ring(h.x, h.y - 3, 34, '#ffffff', 0.3);
+				this.shake = Math.max(this.shake, 5);
+				break;
 			case 'arc': this.#arc(tip?.x ?? h.x, tip?.y ?? h.y - 7, h.toX, h.toY - 5); break;
 			case 'ring': this.#ring(h.x, h.y - 3, h.reach, amber); break;
 			case 'break': this.#burst(h.x, h.y - 5, palette.C!, 16, 90); this.shake = Math.max(this.shake, 3); break;
 			case 'wither': this.#burst(h.x, h.y - 24, palette.p!, 26, 90); this.#burst(h.x, h.y - 8, palette.d!, 16, 60); this.shake = Math.max(this.shake, 5); break;
 			case 'wire': this.#burst(h.x, h.y, shock, 14, 100); break;
+			case 'switch': this.#burst(h.x, h.y - 26, shock, 10, 80); this.shake = Math.max(this.shake, 2); break;
 			case 'splash': this.#ring(h.x, h.y, h.size, palette.T!, 0.35); break;
 			case 'current': for (let i = 0; i < 5; i++) { const a = Math.random() * 6.3, b = a + 2 + Math.random() * 2; this.#arc(h.x + Math.cos(a) * h.size * 0.9, h.y + Math.sin(a) * h.size * 0.45, h.x + Math.cos(b) * h.size * 0.9, h.y + Math.sin(b) * h.size * 0.45); } break;
 			case 'hurt': this.#burst(h.x, h.y - 8, palette.y!, 12, 90); this.shake = 6; break;
@@ -111,6 +125,7 @@ export class Effects {
 		this.arcs = this.arcs.filter((a) => a.left > 0);
 		this.rings = this.rings.filter((r) => r.left > 0);
 		this.glints = this.glints.filter((o) => o.left > 0);
+		for (const [id, r] of this.rocks) if ((r.left -= dt) <= 0) this.rocks.delete(id);
 		for (const [id, left] of this.flash) if (left > dt) this.flash.set(id, left - dt); else this.flash.delete(id);
 		this.shake = Math.max(0, this.shake - this.shake * 9 * dt - dt);
 	}

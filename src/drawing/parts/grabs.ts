@@ -1,11 +1,12 @@
 import { rests } from '../../rules/parts.ts';
-import { type Doing, off, place, SEAT, SETTLES, whose, winding } from '../../rules/parts/grabs.ts';
+import { type Doing, mark, off, place, SEAT, SETTLES, whose, winding } from '../../rules/parts/grabs.ts';
 import type { Fight, Sim } from '../../rules/state.ts';
 import { TILT } from '../../rules/surroundings.ts';
-import { block } from '../paint.ts';
+import { block, line } from '../paint.ts';
 import type { Draw } from '../parts.ts';
 
-// A carousel, and who it's about to take. Whatever's aboard is drawn with everybody else, and goes round in among the horses.
+// A carousel, who it's about to take, and where it's going to throw them. Whatever's aboard is drawn with everybody else, and goes round in
+// among the horses.
 
 /** How high the platform is, how far up from it the ring of bulbs is, and how wide and deep that is. */
 const DECK = 5, HIGH = 74, RING = { wide: 38, deep: 8 };
@@ -17,6 +18,10 @@ const SAME = { base: 24, drum: 8, crown: 16 }, FRAMES = 4;
 const CURB = 72, ALONG = 9, IN = 3.5;
 /** How often whatever's in the mirrors blinks, and for how long. */
 const BLINKS = 3.1, SHUT = 0.15;
+/** How long the horse that threw her off takes to swing back in. It goes out for as long as it's settled on her. */
+const BACK = 0.4;
+/** The bands of the target, from the outside in, as shares of how far out it goes. */
+const BANDS = [1, 0.72, 0.42, 0.16];
 
 export const draw: Draw<Doing> = ({ g, art, sprites, calm, behind }) => {
 	const { palette } = art, blink = ({ time }: Fight, times: number) => !calm && Math.floor(time * times) % 2 === 1;
@@ -30,6 +35,22 @@ export const draw: Draw<Doing> = ({ g, art, sprites, calm, behind }) => {
 		const who = here.now.left <= SETTLES ? here.now.picked : whose(s, here);
 		return who === 'her' ? [{ x: fight.player.x, y: fight.player.y, her: true }] : (who ?? []).flatMap((id) => { const e = fight.growth.find((o) => o.id === id); return e ? [{ x: e.x, y: e.y, her: false }] : []; });
 	};
+	/** Where the horse that threw her off got to. */
+	let out: { x: number; y: number } | null = null;
+	/** The horse that's swung out at her: which one, how far out it is from 0 to 1, and where to. */
+	const swung = ({ fight }: Sim, here: Doing): { i: number; far: number; to: { x: number; y: number } } | null => {
+		const { part, now } = here, [x, y] = part.at, going = now.picked === 'her' && now.left <= SETTLES, back = (part.every - now.left) / BACK;
+		if (rests(fight)) return (out = null);
+		if (going) { const p = fight.player, most = Math.min(1, (part.reach - 4) / (off(part, p) || 1)); out = { x: x + (p.x - x) * most, y: y + (p.y - y) * most }; }
+		else if (back < 0 || back >= 1) out = null;
+		if (!out) return null;
+		const a = Math.atan2(out.x - x, (out.y - y) * TILT) / Math.PI / 2, i = ((Math.round((a - now.round) * HORSES) % HORSES) + HORSES) % HORSES;
+		return { i, far: going ? (1 - now.left / SETTLES) ** 2 : 1 - back, to: out };
+	};
+	/** Where whoever's aboard is going to come down, for as long as any of them have still got to. */
+	const target = (s: Sim, here: Doing) => (rests(s.fight) || !(here.now.aboard.length || here.now.mark) ? null : { ...mark(s, here), sure: !!here.now.mark });
+	/** A round of the floor, a row at a time. */
+	const disc = (x: number, y: number, wide: number, color: string) => { const deep = wide / TILT; for (let j = -Math.floor(deep); j <= deep; j++) { const half = Math.sqrt(Math.max(0, 1 - (j / deep) ** 2)) * wide; block(g, color, Math.round(x - half), Math.round(y) + j, Math.round(half * 2), 1); } };
 	return {
 		floor(s, here) {
 			const { fight } = s, { part, now } = here, [x, y] = part.at, on = rests(fight), going = !on && winding(here);
@@ -41,16 +62,20 @@ export const draw: Draw<Doing> = ({ g, art, sprites, calm, behind }) => {
 				block(g, palette.k!, bx - 1, by - 1, 4, 3);
 				block(g, palette[lit ? 'l' : going || on ? 'a' : 'A']!, bx, by, 2, 1);
 			}
+			const aim = target(s, here);
+			if (aim) for (const [i, share] of BANDS.entries()) disc(aim.x, aim.y, part.lands * share, palette[i % 2 ? 'w' : aim.sure && blink(fight, 10) ? 'l' : 'o']!);
 			const { image } = sprites.still('things', part.thing, turned(here, 'base'));
 			g.drawImage(image, Math.round(x - image.width / 2), Math.round(y - DECK - part.size / TILT) - 2);
 		},
 		stands(s, here) {
-			const { fight } = s, { part, now } = here, [x, y] = part.at, over = y - DECK - HIGH, foot = y - DECK;
+			const { fight } = s, { part, now } = here, [x, y] = part.at, over = y - DECK - HIGH, foot = y - DECK, gone = swung(s, here);
 			const horses = Array.from({ length: HORSES }, (_, i): [number, () => void] => {
-				const a = (now.round + i / HORSES) * Math.PI * 2, to = Math.cos(a), hx = x + Math.sin(a) * part.size * SEAT, hy = foot + to * part.size * SEAT / TILT, up = 3 + (calm ? 0 : Math.sin(now.round * Math.PI * 8 + i * 2.1) * BOBS), coat = i % COATS + 1;
-				return [y + to * part.size * SEAT / TILT - 0.5, () => {
+				const a = (now.round + i / HORSES) * Math.PI * 2, to = Math.cos(a), out = gone?.i === i ? gone : null, far = out?.far ?? 0, inX = x + Math.sin(a) * part.size * SEAT, inY = foot + to * part.size * SEAT / TILT, hx = inX + ((out?.to.x ?? 0) - inX) * far, hy = inY + ((out?.to.y ?? 0) - inY) * far, up = 3 + (calm ? 0 : Math.sin(now.round * Math.PI * 8 + i * 2.1) * BOBS), coat = i % COATS + 1;
+				return [out ? hy + 1 : y + to * part.size * SEAT / TILT - 0.5, () => {
 					const ring = Math.round(over + to * RING.deep * SEAT) + 3;
-					block(g, palette.Y!, hx, ring, 1, hy - ring);
+					// The pole leans out with it, from the ring it hangs on.
+					if (out) for (const [color, by] of [[palette.k!, 1], [palette.y!, 0]] as const) { g.fillStyle = color; line(inX, ring, hx, hy - up - 14, (px, py) => g.fillRect(px - by, py - by, 2 + by * 2, 2 + by * 2)); }
+					else block(g, palette.Y!, hx, ring, 1, hy - ring);
 					put(here, `${Math.abs(to) > 0.45 ? 'side' : Math.sin(a) > 0 ? 'back' : 'front'}${coat}`, hx, hy - up, to < 0);
 				}];
 			});
@@ -65,6 +90,13 @@ export const draw: Draw<Doing> = ({ g, art, sprites, calm, behind }) => {
 		// Over the dark, because it's light.
 		glow(s, here) {
 			const { fight } = s, { part, now } = here, [x, y] = part.at;
+			const aim = target(s, here);
+			if (aim) {
+				// The same bulbs, running out to where they're going, and the edge of that over whatever's standing in it.
+				const far = off(part, aim), dx = aim.x - x, dy = aim.y - y;
+				for (let at = part.size + 6; at < far - part.lands; at += ALONG) { const hot = calm || (Math.floor(at / ALONG) - Math.floor(fight.time * 18)) % 3 === 0; block(g, palette.k!, x + dx * at / far - 1, y + dy * at / far - 1, 4, 3); block(g, palette[hot ? 'l' : 'o']!, x + dx * at / far, y + dy * at / far, 2, 1); }
+				if (aim.sure || !blink(fight, 6)) for (let k = 0; k < 60; k++) { const a = k / 60 * Math.PI * 2; block(g, palette[aim.sure ? 'l' : 'o']!, aim.x + Math.cos(a) * part.lands, aim.y + Math.sin(a) * part.lands / TILT, 2, 1); }
+			}
 			for (const [i, to] of after(s, here).entries()) {
 				const far = off(part, to), dx = to.x - x, dy = to.y - y, sure = now.left <= SETTLES, color = to.her ? 'o' : 'a', big = i ? 11 : 14;
 				// Bulbs in the floor, running out to whoever it is.
@@ -76,8 +108,8 @@ export const draw: Draw<Doing> = ({ g, art, sprites, calm, behind }) => {
 			}
 		},
 		lights(s, here) {
-			const { part, now } = here, [x, y] = part.at, on: [number, number, number][] = [[x, y - DECK - HIGH, 56], [x - 24, y - 8, 46], [x + 24, y - 8, 46], [x, y - 40, 40]];
-			return [...on, ...after(s, here).map((to): [number, number, number] => [to.x, to.y - 6, 30]), ...now.aboard.map((o): [number, number, number] => { const at = place(part, now.round, o); return [at.x, at.y, 26]; })];
+			const { part, now } = here, [x, y] = part.at, aim = target(s, here), on: [number, number, number][] = [[x, y - DECK - HIGH, 56], [x - 24, y - 8, 46], [x + 24, y - 8, 46], [x, y - 40, 40]];
+			return [...on, ...(aim ? [[aim.x, aim.y - 6, part.lands + 18] as [number, number, number]] : []), ...after(s, here).map((to): [number, number, number] => [to.x, to.y - 6, 30]), ...now.aboard.map((o): [number, number, number] => { const at = place(part, now.round, o); return [at.x, at.y, 26]; })];
 		}
 	};
 };

@@ -30,6 +30,7 @@
 	$effect(() => { if (asked) shown = performance.now(); });
 	const take = (n: number) => { if (performance.now() - shown > 450) game.take(n); };
 	export function menu(choice: Choice) {
+		if (choice === 'use') return;
 		keys = true;
 		if (choice === 'back') game.putDown();
 		else if (asked) { if (choice === 'choose') take(which); else which = choice === 'right' || choice === 'down' ? 1 : 0; }

@@ -1,0 +1,8 @@
+{
+  "size": 11,
+  "solid": true,
+  "stops": ["spit"],
+  "health": 4,
+  "hurtBy": ["strike"],
+  "breaks": [{"do": "scatter", "leaves": "loose-fruit", "many": 6}]
+}

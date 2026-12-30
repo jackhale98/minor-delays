@@ -3,6 +3,7 @@
 //   npm run fights -- save                  the same, and then that's what the next one's measured against
 //   npm run fights -- powers                what each power does by itself, at a few of them
 //   npm run fights -- powers grudge,express     only these
+//   npm run fights -- fights=ride-Orange/car-pinball,place-aport/switch-room     a ride all in one kind of car, and a room that's past the first one
 //   npm run fights -- tries=20 fights=place-aport,ride-blue weapons=rivet-gun bought=everything 'patch={"enemies":{"nest":{"health":40}}}'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
@@ -39,15 +40,15 @@ if (isMainThread) {
 		console.log('How often it wins, how many cells it costs, and how long it takes');
 		console.table(Object.fromEntries(here.map((id) => [name(id), Object.fromEntries(weapons.flatMap((weapon) => [0.5, 1].map((skill) => {
 			const went = out.get(key({ id, weapon, skill, power: undefined })), sum = judge(went), before = was.fights?.[id]?.[`${weapon}, ${who(skill)}`];
-			// A practiced one's meant to get through most of them without a scratch.
-			for (const says of sum.odd) if (skill < 1 || says !== 'hardly gets touched') odd.push(`${name(id)}, ${weapon}, ${who(skill)}: ${says}`);
+			// A practiced one's meant to get through most of them without a scratch, and so is anybody on their first few rides.
+			for (const says of sum.odd) if ((skill < 1 && fights.find((b) => b.id === id).kind !== 'ride') || says !== 'hardly gets touched') odd.push(`${name(id)}, ${weapon}, ${who(skill)}: ${says}`);
 			if (before && !bought) { const [won, hurt, seconds] = before, off = 2 * 100 * Math.sqrt((won / 100 * (1 - won / 100) + sum.won / 100 * (1 - sum.won / 100)) / tries + 0.0004); if (Math.abs(sum.won - won) > off || Math.abs(sum.hurt - hurt) > Math.max(0.8, hurt * 0.3) || Math.abs(sum.seconds - seconds) > Math.max(8, seconds * 0.25)) changed.push(`${name(id)}, ${weapon}, ${who(skill)}: ${say({ won, hurt, seconds })} -> ${say(sum)}`); }
 			(now.fights[id] ??= {})[`${weapon}, ${who(skill)}`] = [sum.won, sum.hurt, sum.seconds];
 			return [`${weapon}, ${who(skill)}`, say(sum)];
 		})))])));
 		console.log(odd.length ? `Worth a look:\n  ${odd.join('\n  ')}` : 'Nothing stands out');
 		console.log(changed.length ? `Changed since last time:\n  ${changed.join('\n  ')}` : 'Nothing has changed since last time');
-		if (plain[0] === 'save') { writeFileSync(FILE, `{\n\t"tries": ${tries},\n\t"fights": {\n${Object.entries(now.fights).filter(([id]) => fights.some((b) => b.id === id)).map(([id, v]) => `\t\t${JSON.stringify(id)}: ${JSON.stringify(v)}`).join(',\n')}\n\t}\n}\n`); console.log('Saved'); }
+		if (plain[0] === 'save') { writeFileSync(FILE, `{\n\t"tries": ${tries},\n\t"fights": {\n${fights.flatMap(({ id }) => (now.fights[id] ? [[id, now.fights[id]]] : [])).map(([id, v]) => `\t\t${JSON.stringify(id)}: ${JSON.stringify(v)}`).join(',\n')}\n\t}\n}\n`); console.log('Saved'); }
 	}
 	console.log(`${jobs.length * tries} fights in ${((Date.now() - start) / 1000).toFixed(0)} s`);
 } else {

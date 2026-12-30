@@ -1,7 +1,7 @@
 import type { Input } from '../rules/state.ts';
 
 type Button = 'dash' | 'special' | 'bait' | 'use';
-export type Choice = 'back' | 'choose' | 'left' | 'right' | 'up' | 'down';
+export type Choice = 'back' | 'choose' | 'use' | 'left' | 'right' | 'up' | 'down';
 type Pad = Pick<Gamepad, 'buttons'> & { axes?: readonly number[] };
 const MOVES: Record<string, [number, number]> = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
 const KEYS: Record<string, Button> = { Space: 'dash', KeyJ: 'dash', KeyK: 'special', KeyE: 'special', KeyL: 'bait', KeyQ: 'bait', KeyF: 'use', Enter: 'use' };
@@ -55,10 +55,10 @@ export class Controls {
 		for (const i of fresh) if (PAD[i]) this.press(PAD[i]);
 		return fresh.includes(9);
 	}
-	/** Reads any controller while a menu is up. A chooses, and B or the menu button goes back. */
+	/** Reads any controller while a menu is up. A chooses, B or the menu button goes back, and Y puts away what it picked up. */
 	menu(pad: Pad | null | undefined): Choice | null {
 		const fresh = this.#fresh(pad), any = (...of: number[]) => of.some((i) => fresh.includes(i));
-		return any(1, 9) ? 'back' : any(0) ? 'choose' : any(12) ? 'up' : any(13) ? 'down' : any(14) ? 'left' : any(15) ? 'right' : null;
+		return any(1, 9) ? 'back' : any(0) ? 'choose' : any(3) ? 'use' : any(12) ? 'up' : any(13) ? 'down' : any(14) ? 'left' : any(15) ? 'right' : null;
 	}
 	/** What's being asked for now. Buttons are handed over once. */
 	read(axes: readonly number[] = []): Input & { use?: boolean } {
