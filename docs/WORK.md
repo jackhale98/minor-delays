@@ -64,7 +64,6 @@ Tidying that makes the next section quicker comes between sections, when few bra
 | No branch yet | New drawings for the rooms at Government Center, Airport and Suffolk Downs, which still use stand-ins | After Wonderland |
 | A branch of its own | Schedule Adjustment, the runaway train in the yard at Orient Heights. The crew key moves from the crew room to its cab, and it takes the boots to reach. The owner's seen how it goes and said yes | Being built |
 | No branch yet | Packed cars on the far half of the Blue Line | After Schedule Adjustment |
-| `claude/two-tabs` | The game open in two tabs at once, without one writing over the other | In review |
 | Orange stations, one branch each | Haymarket, North Station, Community College, Sullivan Square, Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Haymarket's had its review, and the carts are being made harder to miss |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
@@ -75,7 +74,6 @@ Do these between bigger ones. Take a line out when it's done.
 - The tool pick-up makes no sound when it wakes something, and a controller's Y picks up a tool but doesn't close its screen.
 - The front page's sign says "No trains right now" when there are shuttle buses.
 - With trains due both ways at once, the switchboard closes for yours in the middle of a round and never says how that round went. It still pays.
-- With two tabs open, an old tab can put its save over a newer one.
 - At 568 x 260, "Get in the water." can cover part of a puddle, and the cord button covers a sliver of the bus.
 - Alerts about a private event still get in.
 - "Dash into the screens." stays up for 20 seconds or more. In the movies it's telling her to put the picture out.
