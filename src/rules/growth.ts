@@ -4,7 +4,7 @@ import { aloft, HABITS, named, overhead, seeks, turn, twistStep } from './habits
 import { apart, arc, clamp, die, dodged, frozen, gift, hit, hurt, say, wake } from './hits.ts';
 import { between, hash, pick, random } from './random.ts';
 import { shutIn } from './key.ts';
-import { bracing, led, slows, walks } from './parts.ts';
+import { bracing, led, slows, walks, wants } from './parts.ts';
 import { post } from './parts/doors.ts';
 import type { Growth, Sim, ThingHere } from './state.ts';
 import { beside, clearOf, crash, crosses, edge, keepOut, place, shockAt, thing, under, WALL } from './surroundings.ts';
@@ -328,7 +328,7 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	e.vx *= slow;
 	e.vy *= slow;
 	// A doorway to hold or something lit to feed on comes before her. In the doorway it still hits whoever's near.
-	const held = post(s, e), lit = fight.things.find((t) => t.by === e.id), spot = held?.at ? null : held ?? (lit && under(lit));
+	const held = post(s, e), lit = fight.things.find((t) => t.by === e.id), spot = held?.at ? null : wants(s, e) ?? held ?? (lit && under(lit));
 	const to = spot ?? seeks(s, e) ?? (fight.bait && apart(e, fight.bait) < 170 ? fight.bait : lured(s, e) ?? p);
 	let walk: Step = [0, 0], was = 0;
 	if (e.stun > 0) e.stun -= dt;
