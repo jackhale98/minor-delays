@@ -61,11 +61,13 @@ Tidying that makes the next section quicker comes between sections, when few bra
 
 | Branch | What it is | Left to do |
 | --- | --- | --- |
-| `claude/last-stop` | Last Stop, Wonderland's boss, whose fight is in [the plan](PLAN.md). The way to it from the fairground, the hook and line, and the way down | Being built |
-| No branch yet | New drawings for the rooms at Government Center, Airport and Suffolk Downs, which still use stand-ins | After Last Stop |
-| A branch of its own | Schedule Adjustment, the runaway train in the yard at Orient Heights. The crew key moves from the crew room to its cab, and it takes the boots to reach. The owner's seen how it goes and said yes | Being built |
-| No branch yet | Packed cars on the far half of the Blue Line | After Schedule Adjustment |
-| Orange stations, one branch each | North Station, Community College, Sullivan Square, Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | North Station's being built |
+| `claude/last-stop` | Last Stop, Wonderland's boss, whose fight is in [the plan](PLAN.md). The way to it from the fairground, the hook and line, and the way down | Being reviewed |
+| `claude/schedule-adjustment` | Schedule Adjustment, the runaway train in the yard at Orient Heights. The crew key moves from the crew room to its cab, and it takes the boots to reach | Reviewed. Fixing what the review found |
+| `claude/packed-cars` | Packed cars on the far half of the Blue Line, with growth coming in at both ends | Being reviewed |
+| `claude/blue-drawings` | New drawings for the rooms at Government Center, Airport and Suffolk Downs, which still use stand-ins | Being drawn |
+| No branch yet | Aquarium's fire hose, and its cracked fish tanks. The plan has the tanks and nobody built them | After Schedule Adjustment |
+| No branch yet | How hard the Blue Line's fights are, in order. Maverick and Bowdoin are the hardest and they're next to home, and nobody loses at Orient Heights, Suffolk Downs or Revere Beach | Measuring whole trips first |
+| Orange stations, one branch each | Community College, Sullivan Square, Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Community College's being built |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix

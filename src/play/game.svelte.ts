@@ -17,6 +17,7 @@ import { gift } from '../rules/hits.ts';
 import { leadsOn, openPassage, passagesOf, roomFor, unlockable } from '../rules/home.ts';
 import { report } from '../rules/report.ts';
 import { doorways, stuck } from '../rules/parts/doors.ts';
+import { crowded, ends } from '../rules/parts/ends.ts';
 import { seenTo } from '../rules/parts/locks.ts';
 import { Shift, type Step } from '../rules/shift.ts';
 import type { Clack, Pick as Extra } from '../rules/switchboard.ts';
@@ -43,7 +44,7 @@ import { anew, canKeep, deviceStore, forgets, load, type Save, Tab, TRY } from '
 import { type Sound, Sounds } from './sound.ts';
 import { soonest, Switches, type Wait } from './switches.ts';
 import { Speaker } from './speaker.ts';
-import { kindsIn, type Picks, intoDark, rough, shellsFor, toEnd, toTool, Trial, twistsIn, withBosses } from './trial.ts';
+import { boughtBy, kindsIn, type Picks, intoDark, owned, powersBy, rough, shellsFor, toEnd, toTool, Trial, twistsIn, withBosses } from './trial.ts';
 import { addressOf, asked, fits, type Look, Looking, roomsIn, stationsFor } from './look.ts';
 import { Version } from './version.ts';
 import { WallMap } from './wall-map.svelte.ts';
@@ -250,7 +251,7 @@ export class Game extends Made {
 	/** Whether there's one up at the windows, or there was. Its name goes along the bottom so they can be seen, and so does whatever the train says. */
 	atWindows = $state(false);
 	/** A pair of doors that's about to open, or has, where she can't see it: which side it's off, and whether something's holding it. */
-	door = $state<{ side: 'left' | 'right'; open: boolean; held: boolean } | null>(null);
+	doors = $state<{ side: 'left' | 'right'; open: boolean; held: boolean }[]>([]);
 	/** The next train each way, if she can skip to it, and how many skips she has. */
 	skippable = $state<BoardLine[]>([]); skips = $state(0);
 	/** Where the times come from. After a skip, or a menu that held a train, they're real, and they aren't now. */
@@ -604,16 +605,19 @@ export class Game extends Made {
 		this.#second();
 	}
 
-	/** For testing: this line's stations with a fight of their own, on the platform or in a place off it. One that isn't in the game yet says so. */
-	readonly places = this.#stations.filter((id) => id in this.content.beyond || Object.values(this.content.rooms).some((r) => r.kind === 'station' && r.at === id)).map((id) => ({ id, name: `${this.#name(id)}${this.world.content.beyond[id]?.hidden ? ' (rough)' : ''}`, place: this.content.beyond[id]?.name, boss: !!bossOf(this.content, id) }));
+	/** For testing: the stations with a fight of their own, on the platform or in a place off it, the line home's on first. One that isn't in the game yet says so. */
+	readonly places = [...new Map([this.line, ...[...this.world.lines.values()].map((l) => l.line)].flatMap(({ stations }) => stations.map((s) => [s.id, s.name] as const)))].filter(([id]) => id in this.content.beyond || Object.values(this.content.rooms).some((r) => r.kind === 'station' && r.at === id)).map(([id, name]) => ({ id, name: `${name}${this.world.content.beyond[id]?.hidden ? ' (rough)' : ''}`, place: this.content.beyond[id]?.name, boss: !!bossOf(this.content, id) }));
 	/** For testing: every tool there's a way to get. */
 	readonly gifts = Object.keys(this.content.tools).filter((id) => this.content.tools[id]!.from && !this.content.tools[id]!.hidden);
 	/** For testing: on a station's platform with the lights on, with these tools and nothing opened yet. With `end`, at the end of the place off it. `moved` keeps a pretend hour. With `dark`, she's just off the train and hasn't lit it yet. */
 	visit(station: string, tools: string[], end = false, moved = 0, dark = false): void {
 		this.#moved = moved;
-		const { weapon, seen, quiet, built, owns, purse } = this.save, line = [this.line.id, ...this.world.lines.keys()].find((id) => this.world.lines.get(id)!.line.stations.some((s) => s.id === station))!, camp = Shift.start(this.content, { ...this.#today(line, station), seed: Math.floor(Math.random() * 2 ** 31), weapon, line, home: this.home }).run;
+		const { weapon, seen, quiet, built, purse } = this.save, line = [this.line.id, ...this.world.lines.keys()].find((id) => this.world.lines.get(id)!.line.stations.some((s) => s.id === station))!, all = this.world.lines.get(line)!.line.stations.map((s) => s.id), at = all.indexOf(this.home), stops = Math.abs(all.indexOf(station) - at);
+		// What she's bought here doesn't come into it, except for a weapon.
+		const owns = [...(this.save.owns ?? []).filter((id) => this.content.weapons[id]), ...owned(this.content, boughtBy(stops / Math.max(at, all.length - 1 - at)), weapon)];
+		const camp = Shift.start(this.content, { ...this.#today(line, station), owns, seed: Math.floor(Math.random() * 2 ** 31), weapon, line, home: this.home }).run;
 		this.save = { ...load({ getItem: () => null }), weapon, seen, quiet, built, owns, purse, lit: [this.home, station], tools, tool: tools[0] ?? null, ...this.#through(line) };
-		this.save.camp = { version: camp.version, seed: camp.seed, ids: 1, weapon, powers: dark ? this.#ridden(station) : {}, health: camp.full, full: camp.full, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: camp.skips, log: camp.log, cleared: [], at: stand(camp.lines, line, station), home: this.home, been: [this.home, station] };
+		this.save.camp = { version: camp.version, seed: camp.seed, ids: 1, weapon, powers: this.#some(powersBy(stops)), health: camp.full, full: camp.full, stops: 1, killed: 0, paid: 0, found: [], carrying: [], skips: camp.skips, log: camp.log, cleared: [], at: stand(camp.lines, line, station), home: this.home, been: [this.home, station] };
 		this.#wake();
 		if (end) { toEnd(this.#shift!); this.#entered(); }
 		if (dark) { intoDark(this.#shift!); Object.assign(this.save, { lit: [this.home], camp: null }); this.#entered(); }
@@ -621,24 +625,24 @@ export class Game extends Made {
 		this.#second();
 	}
 
-	/** For testing: a power for each stop on the way there from home. None of them is more health. */
-	#some(station: string): Record<string, number> {
-		const all = this.#stations, some = Object.entries(this.content.powers).filter(([, p]) => !p.hidden && !p.needs && !p.gives.health), powers: Record<string, number> = {};
-		for (let left = Math.abs(all.indexOf(station) - all.indexOf(this.home)); left > 0; left--) { const [id, { max }] = some[Math.floor(Math.random() * some.length)]!; powers[id] = Math.min(max, (powers[id] ?? 0) + 1); }
+	/** For testing: this many powers, by chance. None of them is more health, and none's for a ride unless she's going on one. */
+	#some(many: number, riding = false): Record<string, number> {
+		const some = Object.entries(this.content.powers).filter(([, p]) => !p.hidden && !p.needs && !p.gives.health && (riding || !p.riding)), powers: Record<string, number> = {};
+		for (let left = many; left > 0; left--) { const [id, { max }] = some[Math.floor(Math.random() * some.length)]!; powers[id] = Math.min(max, (powers[id] ?? 0) + 1); }
 		return powers;
 	}
 	/** For testing: straight onto a train somewhere that only goes one stop, with a power for each stop on the way there, and no more health than she starts with. */
 	readonly tries = this.world.tries ?? [];
-	hop({ line, from, way }: Try): void {
+	hop({ line, from, way, load = 'busy', tool }: Try): void {
 		const { weapon } = this.save, { numbers } = this.content.fleets[line]!, [first, last] = numbers.at(-1)!.map(Number) as [number, number], car = first + Math.floor(Math.random() * ((last - first) / 2 - 3)) * 2, seed = Math.floor(Math.random() * 2 ** 31);
 		this.#moved = 0;
-		const shift = Shift.start(this.content, { ...this.#today(line, from), seed, weapon, line: this.world.home.line, home: this.home, lit: [this.home], alerts: [], lights: false }), { run } = shift;
+		const shift = Shift.start(this.content, { ...this.#today(line, from), seed, weapon, line: this.world.home.line, home: this.home, lit: [this.home], alerts: [], lights: false, ...(tool && { tools: [tool], tool }) }), { run } = shift;
 		run.at = stand(run.lines, line, from, way);
 		run.phase = 'boarding';
 		this.#fresh(shift);
 		const all = this.#stations, to = all[all.indexOf(from) + (way ? 1 : -1)]!, trip = `try-${seed}`;
-		run.powers = this.#some(from);
-		shift.board({ trip, service: trip, direction: way, to, load: 'busy', loads: Array<string>(6).fill('busy'), cars: Array.from({ length: 6 }, (_, i) => `${car + i}`) }, this.#hops(way, this.#now, to));
+		run.powers = this.#some(Math.abs(all.indexOf(from) - all.indexOf(this.home)), true);
+		shift.board({ trip, service: trip, direction: way, to, load, loads: Array<string>(6).fill(load), cars: Array.from({ length: 6 }, (_, i) => `${car + i}`) }, this.#hops(way, this.#now, to));
 		this.#go();
 	}
 	/** For testing: one of the places to try, with the tools from the stations on the way there. */
@@ -1364,7 +1368,7 @@ export class Game extends Made {
 		this.#rowsAt = -Infinity;
 		this.#rest = this.#sinks = 0;
 		this.#exits = { down: false, up: false };
-		Object.assign(this, { board: [], buses: [], shuttle: '', cars: [], beside: '', closed: false, first: '', title: '', voice: '', door: null, message: '', news: '', skippable: [], progress: 0, stuck: '', sided: false });
+		Object.assign(this, { board: [], buses: [], shuttle: '', cars: [], beside: '', closed: false, first: '', title: '', voice: '', doors: [], message: '', news: '', skippable: [], progress: 0, stuck: '', sided: false });
 		this.#forget();
 	}
 	#forget(): void { this.hint = ''; this.#shown = null; }
@@ -1502,8 +1506,8 @@ export class Game extends Made {
 		this.sided = f.does.some(({ part }) => part.do === 'doors');
 		this.stuck = stuck(f) ?? '';
 		this.sweeping = !!f.boss?.marks.some((m) => m.do !== 'strike');
-		const [d] = doorways(f), side = d && !f.over ? this.#scene!.hides(d.now.x) : null, door = d && side ? { side, open: d.left <= 0, held: d.now.by !== undefined } : null;
-		if (door?.side !== this.door?.side || door?.open !== this.door?.open || door?.held !== this.door?.held) this.door = door;
+		const [d] = doorways(f), end = ends(f)?.now.open ?? false, doors = f.over ? [] : [...(d ? [{ x: d.now.x, open: d.left <= 0, held: d.now.by !== undefined }] : []), ...crowded(f).map((x) => ({ x, open: end, held: end }))].flatMap(({ x, ...door }) => { const side = this.#scene!.hides(x); return side ? [{ side, ...door }] : []; });
+		if (doors.length !== this.doors.length || doors.some(({ side, open, held }, i) => { const was = this.doors[i]!; return side !== was.side || open !== was.open || held !== was.held; })) this.doors = doors;
 		if ((f.kind === 'car' || f.kind === 'bus') && f.left < -2 && !f.over && !this.message) this.#say(`Clear the ${f.kind}`, 1);
 		// She's at the way in, and it's no use to her yet.
 		if (f.kind === 'station' && f.growth.length && !this.message && this.content.rooms[f.room]!.uses?.some((u) => u.does === 'down' && Math.hypot(u.x - p.x, u.y - p.y) <= u.reach / 2)) this.#say('Clear the platform', 1);

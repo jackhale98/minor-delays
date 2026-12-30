@@ -48,7 +48,7 @@ export const fromWater = ({ content, fight }: Pick<Sim, 'content' | 'fight'>, at
 
 export function place(s: Sim, kind: string, x: number, y: number, size?: number, left: number | null = null, box?: Box, fills?: [number, number]): void {
 	const { size: usual, health } = s.content.things[kind]!;
-	s.fight.things.push({ id: s.run.ids++, kind, x, y, size: size ?? usual, health: health ?? null, left, live: null, spent: 0, ...(box && { box }), ...(fills && { fills: [...fills] }) });
+	s.fight.things.push({ id: s.run.ids++, kind, x, y, size: size ?? usual, health: health ?? null, left, live: null, spent: 0, ...(box && { box: [...box] }), ...(fills && { fills: [...fills] }) });
 }
 
 /** Something lands here. Any lit thing on that spot goes off, and then it's dark for a while. `reach` is how big it was, if it was more than a spot. */

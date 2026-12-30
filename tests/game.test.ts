@@ -14,6 +14,7 @@ import type { Game } from '../src/play/game.svelte.ts';
 import type { Save } from '../src/play/save.ts';
 import type { FightContent, Upgrade, Weapon } from '../src/rules/content.ts';
 import { beats } from '../src/rules/parts.ts';
+import { ends } from '../src/rules/parts/ends.ts';
 import { Shift } from '../src/rules/shift.ts';
 import type { Fight } from '../src/rules/state.ts';
 import type { Clack } from '../src/rules/switchboard.ts';
@@ -228,6 +229,32 @@ describe('beyond a station', () => {
 		}
 		expect(kept.get(REAL)).toBe(before);
 	});
+	test('and its stations start with what somebody would have by then, whatever was bought before', async () => {
+		trying();
+		const game = await open(NOON), all = stations.map((s) => s.id), out = all.filter((id) => id !== HOME).sort((a, b) => Math.abs(all.indexOf(a) - at) - Math.abs(all.indexOf(b) - at)), [near, far] = [out[0]!, out.at(-1)!], had = Object.keys(fightContent.upgrades);
+		for (const dark of [true, false]) for (const [station, bought] of [[far, true], [near, false]] as const) {
+			game.save.owns = [...had, ...Object.keys(fightContent.weapons)];
+			game.visit(station, [], false, 0, dark);
+			const run = peek(game), stops = Math.abs(all.indexOf(station) - at), mine = run.owns.filter((id) => fightContent.upgrades[id]);
+			expect(Object.values(run.powers).reduce((a, b) => a + b, 0), station).toBe(Math.ceil(stops / 2));
+			expect([mine.length > 0, run.health], station).toEqual([bought, run.full]);
+			// None of it's for the weapon she hasn't brought, and she can still change to that one.
+			expect(mine.filter((id) => { const { weapon } = fightContent.upgrades[id]!; return weapon && weapon !== run.weapon; })).toEqual([]);
+			expect(run.owns).toEqual(expect.arrayContaining(Object.keys(fightContent.weapons)));
+		}
+	});
+	test('and it lists every line\'s, and goes there on that line', async () => {
+		trying();
+		const game = await open(NOON), text = await reads('WallMap', game), all = [...lines].flatMap(([id, { line }]) => line.stations.filter((s) => fightContent.beyond[s.id]).map((s) => ({ ...s, line: id }))), other = all.filter((s) => !stations.some(({ id }) => id === s.id));
+		expect(other.length).toBeGreaterThan(0);
+		for (const { name } of all) expect(text).toContain(`${name} Dark`);
+		expect(new Set(game.places.map((p) => p.id)).size).toBe(game.places.length);
+		for (const { id, line } of other) for (const dark of [true, false]) {
+			game.visit(id, [], false, 0, dark);
+			await wait(0.5);
+			expect(peek(game)).toMatchObject({ at: { line, station: id }, fight: { kind: dark ? 'station' : 'stop' } });
+		}
+	});
 	test('and its places start dark, lit, or lit with the tool still to pick up, and never touch her own save', async () => {
 		trying();
 		const game = await open(NOON), before = kept.get(REAL);
@@ -290,6 +317,21 @@ describe('beyond a station', () => {
 		expect(await doors(last, 30, 0)).toBe('doors right open');
 		expect(await doors(first, fight.width - 30, 0)).toBe('doors left open');
 		expect(await doors(last, last, 0)).toBe(null);
+	});
+	test('so are both ends of a packed car, once something\'s about to come in at them', async () => {
+		trying();
+		const game = await open(NOON), marks = async () => [...(await page('Hud', game)).matchAll(/class="(doors[^"]*?)( s-\S+| svelte-\S+)?"/g)].map(([, name]) => name), ride = game.tries.find((t) => t.load)!;
+		game.resize(700, 520, { left: 0, right: 0, top: 0, buttons: 330 });
+		game.hop(ride);
+		const run = peek(game), fight = run.fight!, here = ends(fight)!;
+		const at = async (x: number, now: Partial<typeof here.now>) => { Object.assign(fight, { growth: [], coming: [], nextWave: 1e6 }); Object.assign(fight.player, { x, safe: 1e6 }); Object.assign(here.now, now); await wait(1.2); return marks(); };
+		expect(run.train!.load).toBe(ride.load);
+		expect(await at(fight.width / 2, { wait: 1e6, told: false })).toEqual([]);
+		expect(await at(fight.width / 2, { wait: 1e6, told: true })).toEqual(['doors left', 'doors right']);
+		expect(await at(30, {})).toEqual(['doors right']);
+		// A locked one's nothing to look out for.
+		fight.key = { on: 'end', x: fight.width };
+		expect(await at(30, {})).toEqual([]);
 	});
 	test('while a door\'s held the train stands, and its bar and its sign say so, and the big words keep off the doors', async () => {
 		trying();

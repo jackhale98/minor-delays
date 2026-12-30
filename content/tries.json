@@ -1,5 +1,7 @@
 [
   { "name": "Orient Heights in the dark", "at": "place-orhte", "as": "dark" },
   { "name": "Orient Heights, the key", "at": "place-orhte", "as": "tool" },
-  { "name": "Airport, with the crew key", "at": "place-aport", "as": "lit" }
+  { "name": "Airport, with the crew key", "at": "place-aport", "as": "lit" },
+  { "name": "Blue Line car, packed", "line": "Blue", "from": "place-wimnl", "way": 1, "load": "packed" },
+  { "name": "Blue Line car, packed, with the crew key", "line": "Blue", "from": "place-wimnl", "way": 1, "load": "packed", "tool": "crew-key" }
 ]

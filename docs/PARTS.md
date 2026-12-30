@@ -27,10 +27,11 @@ The 30 station ideas for the Blue and Orange lines come down to these.
 
 | Part | Such as | Stations that want it | So far |
 | --- | --- | --- | --- |
-| **Goes along a route,** and hits, scares or carries what it meets | A streetcar, a pack running laps, a shaft of light | Bowdoin, Government Center, Suffolk Downs, Wonderland, North Station | `circles`, `laps`, `shines`, `grabs`, `calls` |
+| **Goes along a route,** and hits, scares or carries what it meets | A streetcar, a pack running laps, a shaft of light | Bowdoin, Government Center, Suffolk Downs, Wonderland, North Station | `circles`, `laps`, `shines`, `grabs`, `calls`, `hauls` |
 | **Moves what's on it** | A walkway, an escalator, a tide, wind from a fan | Airport, Revere Beach, Assembly, Downtown Crossing, Back Bay, Stony Brook. The Green Line's curves, a ferry's deck | `carries`, `curves` |
 | **Comes on a beat** | Doors, a passing train, crossing gates, steam | Oak Grove, Sullivan Square, Chinatown, Roxbury Crossing. Every Orange car | `doors`, `passes` |
-| **Lets growth in** until she's seen to it | Doors at both ends of a room, a gap in a fence | Orient Heights, and packed cars | `locks` |
+| **Comes down the room,** and stops at any wall that stops shots | Barrels off a street that's dug up | North Station | `tumbles` |
+| **Lets growth in** until she's seen to it | Doors at both ends of a room, a gap in a fence | Orient Heights, and packed cars from Airport to Wonderland | `locks`, `ends` |
 | **Falls** where its shadow is | Bits of highway, a pane of glass | Community College, Forest Hills | The boss's `strike` |
 | **Floor that changes** | Planks that go, soft asphalt, water, fire | Aquarium, Beachmont, Revere Beach, Ruggles | `floods`, `dips`, puddles, `fire`, `shorts` |
 | **Hides** what's in it | Long grass, heaps, the half with no lights | Wood Island, Wellington, Tufts Medical Center | `hides` |
@@ -52,7 +53,7 @@ So a walkway is a box that always pushes. The tide is a box that pushes and soak
 
 **Every part has to:**
 
-- work in a car, on a platform, and in a room off one, on any line. A room lists its own in `does`, and so can a stretch of line in `places.json`. A room can have several.
+- work in a car, on a platform, and in a room off one, on any line. A room lists its own in `does`, and so can a stretch of line in `places.json`. A room can have several. `ends` has a list of `loads`, and is only in cars that are that full.
 - do the same to growth as it does to her, or say that it spares her. Open doors do, since she'd be left behind.
 - say where it's about to be dangerous. The warning on screen, the bots and the check that there's always somewhere safe to stand all read that one answer.
 - warn by how it looks, on a platform. The departure board covers what the train says there. A sound isn't enough, since it might be off.
@@ -144,12 +145,13 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 | Revere Beach | Done. The owner has played it and says it's good, and it's in the game. Its tide is a part, `floods`, that any room can have |
 | Maverick | Done, and in the game. It's on the platform itself. Its bulbs and plates are a part, `opens`, that any room can have |
 | Haymarket | Done, and waiting for the owner to play it. Its pushcarts are a part, `shoves`, that any room can have |
+| North Station | Built, and waiting for its review. The coach is a part, `hauls`: two of any kind of growth pull one of the room's own things along, and its wall goes with it. The barrels are another, `tumbles`, and any wall that stops shots stops those, in any room |
 | Bowdoin | Done, and in the game. The light from its window is a part, `shines`, that any room can have |
 | Beachmont | Done, and in the game. The pier's loose planks are a part, `dips`, that any room can have. What it leaves is a thing with `over`, which stops anybody walking and lets a dash across |
 | Wonderland | The midway's done, and in the game. Its carousel is a part, `grabs`, that any room can have. Last Stop and the way down are built, and waiting for the owner to play them. The way down is a part, `swings`, that takes a tool. The boss isn't a part: it's `powered` in its own file, which any boss can be |
 | Shuttle bus | Done. Its doors are the `doors` part, with a few settings that only a bus has |
 | 1. One system for parts | Being built. `doors`, `passes` and the three station fights have moved, and the recording is the same. The Orange Line's cars are the first built from parts from the start. Back Bay's fans are next |
-| 2. A page for looking at rooms | The page and the pictures are done. The bots keep out of the way of a part, and they can use one or ignore it if it says where she'd do well to stand. `opens`, `shines`, `shoves`, `dips`, `grabs`, `copies` and `guesses` do so far |
+| 2. A page for looking at rooms | The page and the pictures are done. The bots keep out of the way of a part, and they can use one or ignore it if it says where she'd do well to stand. `opens`, `shines`, `shoves`, `dips`, `grabs`, `hauls`, `copies` and `guesses` do so far |
 | 3. Smaller files | Not started |
 | 4. Cheaper drawings | Not started |
 | The other stations | Waiting for steps 1 and 2 |

@@ -1,0 +1,84 @@
+{
+  "causeway": {
+    "width": 700,
+    "sky": "open",
+    "floor": [
+      "road"
+    ],
+    "bays": [
+      [
+        "hoarding"
+      ]
+    ],
+    "also": [
+      {
+        "draw": "streetlight",
+        "x": 60,
+        "y": 20
+      },
+      {
+        "draw": "streetlight",
+        "x": 284,
+        "y": 20
+      },
+      {
+        "draw": "streetlight",
+        "x": 468,
+        "y": 20
+      },
+      {
+        "draw": "streetlight",
+        "x": 612,
+        "y": 20
+      },
+      {
+        "draw": "flasher",
+        "x": 150,
+        "y": 35
+      },
+      {
+        "draw": "flasher",
+        "x": 216,
+        "y": 35
+      },
+      {
+        "draw": "flasher",
+        "x": 322,
+        "y": 35
+      },
+      {
+        "draw": "flasher",
+        "x": 398,
+        "y": 35
+      },
+      {
+        "draw": "flasher",
+        "x": 444,
+        "y": 35
+      },
+      {
+        "draw": "flasher",
+        "x": 680,
+        "y": 35
+      },
+      {
+        "draw": "creeps",
+        "x": 18,
+        "y": 45,
+        "only": "nests"
+      },
+      {
+        "draw": "creeps-two",
+        "x": 262,
+        "y": 45,
+        "only": "nests"
+      },
+      {
+        "draw": "creeps",
+        "x": 604,
+        "y": 45,
+        "only": "nests"
+      }
+    ]
+  }
+}

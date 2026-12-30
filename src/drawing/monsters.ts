@@ -4,6 +4,7 @@ import type { Behavior, FightContent } from '../rules/content.ts';
 import { aloft, plug } from '../rules/habits.ts';
 import { clamp } from '../rules/hits.ts';
 import { atDoorway, doorways } from '../rules/parts/doors.ts';
+import { comesAt } from '../rules/parts/ends.ts';
 import type { Fight, Growth, Happened } from '../rules/state.ts';
 import { block, type Canvas, line, oval, ring } from './paint.ts';
 import { type Painted, SILL } from './rooms.ts';
@@ -15,7 +16,9 @@ import type { Sprites } from './sprites.ts';
 /** The row of a car's picture the grab rail is on, and what a side door's opening takes up: half its width, and its rows. It opens for whoever's leaving once they're as close as `sees`. */
 const RAIL = 17, DOOR = { half: 17, top: 20, bottom: 66, slides: 0.3, sees: 40 };
 /** How long before it lands something lets go of what it drops, how long it takes somebody to go through a door, and what's taken to get to whoever took it. */
-const LASTS = { falls: 0.16, leaves: 0.28, flies: 0.28, frays: 0.35, comes: 0.8, hooks: 0.22 };
+const LASTS = { falls: 0.16, leaves: 0.28, flies: 0.28, frays: 0.35, comes: 0.8, climbs: 0.35, hooks: 0.22 };
+/** How far in from the end of a car the door to the next one is open. */
+const SILL_IN = 3;
 
 /** What it's doing, if that's a pose of its own. The rest is in growing.ts. */
 export function busy(b: Behavior, e: Growth): string | undefined {
@@ -97,6 +100,17 @@ export class Monsters {
 		for (const m of fight.coming) if (atDoorway({ fight }, m)) { const s = this.sprites.growth(this.worn(m), 'move1', m.x > x); g.drawImage(s.image, Math.round(m.x) + s.x, Math.round(m.y + clamp(m.left / 0.35, 0, 1) * 16) + s.y); }
 		g.restore();
 	}
+	/** Whoever's coming in through the door at an end, over the sill. */
+	#stepping(m: { kind: string; x: number; y: number; left: number }, end: number): void {
+		const { g } = this, way = end ? -1 : 1, s = this.sprites.growth(this.worn(m), 'move1', end > 0);
+		g.save();
+		g.beginPath();
+		g.rect(end ? end - 60 - SILL_IN : SILL_IN, m.y - 60, 60, 80);
+		g.clip();
+		g.drawImage(s.image, Math.round(m.x - way * clamp(m.left / LASTS.climbs, 0, 1) * 24) + s.x, Math.round(m.y) + s.y);
+		g.restore();
+	}
+
 	/** Warnings on the floor: where something's about to land, and which way a plug is about to go. */
 	floor(fight: Fight): void {
 		const { g, palette } = this;
@@ -127,9 +141,11 @@ export class Monsters {
 		const s = this.sprites.growth(shell, String(how.find((h) => typeof h === 'string' && shell.sheet.frames[h]) ?? ''), left);
 		this.g.drawImage(s.image, Math.round(e.x + (air ? 0 : 7 * e.face)) + s.x, Math.round(e.y - high * air * air) + s.y);
 	}
-	/** One that's on its way in comes down off the rail. */
+	/** One that's on its way in comes down off the rail, or in from the next car. */
 	comes(fight: Fight, m: { kind: string; x: number; y: number; left: number }): boolean {
 		if (atDoorway({ fight }, m)) return true;
+		const end = comesAt(fight, m);
+		if (end !== undefined) { this.#stepping(m, end); return true; }
 		if (this.#does(m).do !== 'hang') return false;
 		const { g } = this, { sheet } = this.worn(m);
 		g.save();

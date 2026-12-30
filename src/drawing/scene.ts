@@ -312,9 +312,9 @@ export class Scene {
 		if (this.#climbs !== null) { g.globalAlpha = clamp((this.#climbs - 1) / CLIMB.dark * CLIMB.lasts + 1, 0, 1); block(g, '#04161b', 0, 0, columns, rows); g.globalAlpha = 1; }
 	}
 
-	/** The padlock, on a nest or a train's doors. A room's own doors have theirs drawn with them. It rattles when it's about to come off. */
+	/** The padlock, on a nest or a train's doors. A room's own doors have theirs drawn with them, and so do the ones between cars. It rattles when it's about to come off. */
 	#padlock(fight: Fight): void {
-		const { key } = fight, tool = key && key.on !== 'way' ? Object.values(this.content.tools).find((t) => t.gives.locks)?.thing : undefined;
+		const { key } = fight, tool = key && key.on !== 'way' && key.on !== 'end' ? Object.values(this.content.tools).find((t) => t.gives.locks)?.thing : undefined;
 		if (!key || !tool) return;
 		const nest = key.on === 'cabinet' ? fight.growth.find((e) => e.id === key.id) : undefined, at = key.on === 'cabinet' ? nest && this.#growing.place(nest) : { x: (key as { x: number }).x, y: fight.top - 8 }, frame = this.art.things[tool]!.frames.lock;
 		if (at && frame) stamp(this.#g, this.art.palette, frame, at.x + (key.on === 'cabinet' && key.left < 2 && !this.calm && Math.floor(fight.time * 12) % 2 ? 1 : 0), at.y - 4);

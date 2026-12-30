@@ -24,7 +24,7 @@ if (isMainThread) {
 	})));
 	console.table(Object.fromEntries(weapons.flatMap((weapon) => [0.5, 1].flatMap((skill) => [false, true].map((lit) => [`${weapon}, ${skill < 1 ? 'middling' : 'practiced'}${lit ? ', lit' : ''}`, Object.fromEntries(aheads.map((ahead) => [`+${ahead}`, out.get(JSON.stringify({ weapon, skill, lit, ahead }))]))])))));
 } else {
-	const { load } = await boot(), { fightContent, lines, home, rails } = await load('/src/content/index.ts'), { HOME, owned } = await load('/src/bots/balance.ts'), { Bot, play } = await load('/src/bots/bot.ts'), { Shift } = await load('/src/rules/shift.ts');
+	const { load } = await boot(), { fightContent, lines, home, rails } = await load('/src/content/index.ts'), { HOME } = await load('/src/bots/balance.ts'), { owned } = await load('/src/play/trial.ts'), { Bot, play } = await load('/src/bots/bot.ts'), { Shift } = await load('/src/rules/shift.ts');
 	const merge = (into, from) => { for (const [key, v] of Object.entries(from)) if (v && typeof v === 'object' && !Array.isArray(v) && into[key]) merge(into[key], v); else into[key] = v; return into; };
 	const content = merge(structuredClone(fightContent), workerData.patch), folder = lines.get(home.line), { line } = folder, ids = line.stations.map((s) => s.id), favorites = JSON.parse(readFileSync(new URL('../src/bots/favorites.json', import.meta.url), 'utf8'));
 	parentPort.on('message', (job) => {
