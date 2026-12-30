@@ -240,9 +240,9 @@ describe('the drum', () => {
 		}
 		expect(seen.size).toBeGreaterThan(1);
 	});
-	test('for as long as her weapon does at least, and it gets quicker in each stage', () => {
-		const all = IT.stages.map(({ shoves }) => shoves!), arms = Math.max(...IT.stages.flatMap(({ turns }) => turns.flat()).flatMap((part) => (part.do === 'strike' ? [part.warns] : [])));
-		for (const [i, { warns, speed }] of all.entries()) { expect(warns).toBeGreaterThanOrEqual(arms); if (i) expect(speed).toBeGreaterThan(all[i - 1]!.speed); }
+	test('harder than she pushes it, and it gets quicker in each stage', () => {
+		const all = IT.stages.map(({ shoves }) => shoves!);
+		for (const [i, { warns, speed }] of all.entries()) { expect(speed).toBeGreaterThan(i ? all[i - 1]!.speed : RIDES.push.speed); expect(warns, 'it winds up for ages').toBeLessThan(0.8); }
 	});
 	test('standing in its way gets her hit, once, and out of its lane, and never stuck behind it', () => {
 		for (const stage of STAGES) for (let x = WALL + 1; x < DECK.width - WALL - 30; x += 12) for (const across of [-9, 0, 9]) {
@@ -526,7 +526,7 @@ describe('the check catches', () => {
 		['a drum that isn\'t anything', (_, its) => { its.rides!.drum = 'nothing-like-it'; }, 'nothing-like-it'],
 		['a drum that doesn\'t roll', (c) => { delete (c.things[RIDES.drum] as { rolls?: object }).rolls; }, 'doesn\'t roll'],
 		['a stage that never shoves it back', (_, its) => { delete its.stages[1]!.shoves; }, 'stage 2: it never shoves'],
-		['a shove nobody could get out of the way of', (_, its) => { its.stages[2]!.shoves!.warns = 0.4; }, 'needs a longer warning'],
+		['a shove nobody could get out of the way of', (_, its) => { its.stages[2]!.shoves!.warns = 0.5; }, 'needs a longer warning'],
 		['a drum she couldn\'t get behind', (_, its) => { its.rides!.rests = 40; }, 'behind it'],
 		['a shove from something that isn\'t a train', (c) => { const [, boss] = Object.entries(c.enemies).find(([id, e]) => id !== KIND && e.behavior.do === 'boss')!; (boss.behavior as typeof IT).stages[0]!.shoves = { warns: 2, speed: 100 }; }, 'has anything to shove'],
 		['a stage that never brakes', (_, its) => { its.stages[1]!.turns = its.stages[1]!.turns.map((t) => t.filter((part) => part.do !== 'brakes')); }, 'stage 2 never brakes'],

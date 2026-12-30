@@ -27,7 +27,7 @@ export const BEHIND = { far: 50, across: 28 };
 /** She steps up to it first: how long that takes, in seconds, and how near its side and how far from the middle of that she ends up. */
 const STEPS = { takes: 0.16, off: 17, across: 5 };
 /** How long it takes anybody to notice, in seconds. */
-const NOTICES = 0.35;
+const NOTICES = 0.25;
 /** Nobody has ever pushed it, and it's been standing there for this long, in seconds. */
 const LOST = 10;
 /** The drum can't take the boss below this much of its health, so it's what she shoots that has to finish it. */

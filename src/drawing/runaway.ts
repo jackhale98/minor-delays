@@ -44,7 +44,7 @@ const LEANS = 40;
 /** How long before it lands an arm is on its way down, how thick it is, and how long the boss takes to die. */
 const ARM = { falls: 0.16, thick: 15, thin: 11 }, DIES = 0.9;
 /** The arm it shoves the drum with: how long it takes to get hold of that, how far it goes along with it, how long that and letting go take, in seconds, and how thick it is. */
-const SHOVES = { grips: 0.35, far: 46, takes: 0.15, back: 0.3, thick: 14, thin: 10 };
+const SHOVES = { grips: 0.18, far: 46, takes: 0.09, back: 0.3, thick: 14, thin: 10 };
 /** How far to each side of where the drum rests the wedges are that keep it there. */
 const WEDGES = 10;
 /** How far her end of the ramp is from the end of the deck. */
