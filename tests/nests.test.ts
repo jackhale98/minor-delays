@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { art } from '../src/art/index.ts';
 import { Bot, play } from '../src/bots/bot.ts';
-import { fightContent } from '../src/content/index.ts';
+import { fightContent, lines, rails, rideable } from '../src/content/index.ts';
 import { Scene } from '../src/drawing/scene.ts';
 import { getOffAt } from '../src/play/trial.ts';
 import type { FightContent } from '../src/rules/content.ts';
@@ -54,6 +54,17 @@ describe('a station whose nests are in a room of their own', () => {
 		s.goDown();
 		expect(f(s)).toMatchObject({ kind: 'beyond', room: fightContent.beyond[station]!.in, lights: 'off' });
 		expect(f(s).nests).toBeGreaterThan(1);
+	});
+	test('any line can have one', () => {
+		for (const [line, folder] of rideable) {
+			const all = folder.line.stations.map((s) => s.id), from = all[0]!, there = all.find((id) => id !== from && !fightContent.beyond[id])!, content = { ...fightContent, beyond: { ...fightContent.beyond, [there]: fightContent.beyond[own[0]!]! } };
+			const s = start(RIVET, { lines: { [line]: rails(lines.get(line)!) }, line, home: from, lit: [from] }, content);
+			getOffAt(s, there);
+			expect(f(s), line).toMatchObject({ kind: 'station', nests: 0, growth: [] });
+			const { x, y } = f(s).things.find((t) => t.kind === content.beyond[there]!.door)!;
+			place(s, x, y + 4); s.goDown(); goBack(done(s));
+			expect([f(s).kind, s.run.at, s.run.cleared], line).toMatchObject(['stop', { line, station: there }, [there]]);
+		}
 	});
 	test.each(own)('%s: she can go in from anywhere she\'s up against the doorway, behind it too', (station) => {
 		const s = start(RIVET, { home: HOME, lit: [HOME] }, fightContent), { door } = fightContent.beyond[station]!, { frames, notes } = art.things[door]!, rows = frames.whole!.rows, wide = rows[0]!.length / 2;
