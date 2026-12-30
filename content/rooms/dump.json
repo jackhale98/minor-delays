@@ -13,7 +13,7 @@
 	"does": [
 		{
 			"do": "lobs", "who": "junk-nest", "every": 1.4, "winds": 1.1, "speed": 420, "reach": 14, "sees": 999, "damage": 8, "knocks": 6, "first": 2,
-			"tips": {"least": 3, "warns": 2.2}
+			"tips": {"least": 3, "warns": 2.2}, "sounds": { "warns": "scrap-lifted", "comes": "scrap-thrown", "over": "scrap-lands", "tips": "load-tips" }
 		}
 	],
 	"uses": [
