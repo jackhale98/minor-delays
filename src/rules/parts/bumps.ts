@@ -10,7 +10,7 @@ import { WALL } from '../surroundings.ts';
 export interface Bumps { do: 'bumps'; things: Record<string, Bumper>; rests: number; her: number; dies: number; out: number; gives: number; says?: string; tilts: number; tilt?: string; sounds?: Noises & { gives?: string } }
 interface Bumper { pushes: number; damage: number; scores: number; up?: boolean }
 /** Which of them are resting, by where they are, and for how much longer. The score, and how much longer they're all out. */
-export interface Bumping { hit: { x: number; y: number; left: number }[]; score: number; tilt: number }
+export interface Bumping { hit: { x: number; y: number; left: number }[]; score: number; tilt: number; /** What it gave her hasn't been said yet, because she was being warned of something else. */ owes?: boolean }
 export type Doing = Always<Bumps, Bumping>;
 type At = { x: number; y: number };
 
@@ -44,6 +44,7 @@ export function step(s: Sim, here: Doing, dt: number): void {
 		if (now.tilt <= 0) { noise(s, part.sounds?.over, p); if (part.tilt && !warned(fight)) say(s, { type: 'voice', says: part.tilt, x: p.x, y: p.y }); }
 		now.tilt = part.tilts;
 	}
+	if (now.owes && part.says && !warned(fight)) { say(s, { type: 'voice', says: part.says, x: p.x, y: p.y }); now.owes = false; }
 	if (now.tilt > 0) return;
 	for (const t of bumpers(s, part)) {
 		if (resting(here, t)) continue;
@@ -65,7 +66,7 @@ function add(s: Sim, { part, now }: Doing, many: number, at: At): void {
 	if (Math.floor(now.score / part.gives) === was) return;
 	fight.hearts.push({ x: clamp(at.x, WALL + 10, fight.width - WALL - 10), y: clamp(at.y + 14, fight.top + 14, fight.bottom - 4), left: 12 });
 	noise(s, part.sounds?.gives, at);
-	if (part.says && !warned(fight)) say(s, { type: 'voice', says: part.says, x: fight.player.x, y: fight.player.y });
+	now.owes = true;
 }
 /** Whatever's gone in this moment, whoever's doing it was. */
 export function counts(s: Sim, here: Doing): void {

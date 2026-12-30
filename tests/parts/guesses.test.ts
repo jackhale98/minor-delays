@@ -8,7 +8,7 @@ import { aboard, partOf, place } from './there.ts';
 
 everywhere(({ width }): Guesses => ({ do: 'guesses', at: [width * 0.25, width * 0.5, width * 0.75], first: 0.5, every: 2, warns: 0.5, hops: [1, 2], hop: 0.3, thinks: 1, near: 40, right: { gives: 1 }, wrong: { lets: 1 } }));
 
-describe('a star behind a door', () => {
+describe('a star over a number', () => {
 	const paces = (t: number) => ({ x: Math.sin(t * 40), y: 0 });
 	/** As far as the question, with the show the only thing going on. */
 	function asked() {
@@ -42,6 +42,21 @@ describe('a star behind a door', () => {
 		expect(f(s).hearts.length).toBe(here.part.right.gives);
 		expect(f(s).coming.length).toBe(0);
 		expect(all.some((h) => h.type === 'voice' && h.says === here.part.right.says)).toBe(true);
+	});
+	test('anywhere on the rings round a number is on it', () => {
+		// They're painted this far out from the middle, and they don't quite touch.
+		const RINGS = 58, { s, here, x } = asked();
+		for (const [i, at] of x.entries()) for (const side of [-1, 1]) { place(s, at + side * RINGS, f(s).top + 50); expect(by(f(s), here.part)).toBe(i); }
+	});
+	test('the question waits for whatever she\'s being warned of', () => {
+		const { s, here, round } = asked();
+		f(s).braking = 0.5;
+		Object.assign(round, { says: here.part.asks });
+		const asks = (seconds: number) => run(s, seconds, paces).some((h) => h.type === 'voice' && h.says === here.part.asks);
+		expect(asks(0.3)).toBe(false);
+		f(s).braking = 0;
+		expect(asks(0.1)).toBe(true);
+		expect(asks(0.3)).toBe(false);
 	});
 	test('the wrong one lets growth in there', () => {
 		const { s, here, round, x } = asked(), other = (round.at + 1) % x.length;

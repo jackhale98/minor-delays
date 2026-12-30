@@ -30,8 +30,20 @@ describe('a photocopier', () => {
 		const other = f(s).growth.find((o) => o.id !== e.id)!;
 		expect(other.full).toBeLessThan(e.full);
 		expect(here.now.been.sort()).toEqual([e.id, other.id].sort());
+		expect(here.now.made).toEqual([other.id]);
 		run(s, here.part.rests + 3, paces);
 		expect(f(s).growth.length).toBe(2);
+	});
+	test('growth behind it goes round it to get there, whichever way it came from', () => {
+		const { s, here } = office(), { box } = machine(sim(s), here.part)!, [left, top, right] = box!;
+		for (const kind of Object.keys(fightContent.enemies).filter((id) => { const e = fightContent.enemies[id]!; return !e.rooted && !e.harmless && !e.hidden && e.health <= here.part.fits; })) for (const x of [left + 2, (left + right) / 2, right - 2]) {
+			Object.assign(f(s), { growth: [] });
+			Object.assign(here.now, { rests: 0, by: null, next: null, been: [], made: [] });
+			// Behind it is as good as next to it, so it always fancies a go.
+			const e = put(s, kind, x, top - 4, { stun: 0, health: here.part.fits });
+			run(s, 6, paces);
+			expect([kind, x, here.now.been.includes(e.id)]).toEqual([kind, x, true]);
+		}
 	});
 	test('she gets a paper one of herself, and growth goes for that until it falls over. It doesn\'t go off', () => {
 		const { s, here, spot } = office();

@@ -66,7 +66,9 @@ interface Any<D extends Doing> {
 	spares?: boolean;
 	/** It throws everybody in the room off their feet, but for whoever's standing still. It's instead of the brakes on the way. */
 	jolts?: boolean;
-	/** Where growth steps because of it, or null if it does whatever it usually does. */
+	/** Where growth is off to because of it, or null if that's wherever it usually goes. It gets there the way it gets anywhere, round what's in the way. */
+	wants?: (s: Sim, here: D, e: Growth) => At | null;
+	/** Where growth steps because of it, or null if it does whatever it usually does. Nothing goes round things for it, so the way has to be clear. */
 	walks?: (s: Sim, here: D, e: Growth, dt: number) => [number, number] | null;
 	/** It's taking this growth somewhere, so that isn't stuck when it gets no nearer to her. */
 	leads?: (e: Growth, here: D) => boolean;
@@ -127,6 +129,8 @@ export const soon = (s: Sim, at: At): { left: number; still: boolean }[] => s.fi
 /** Everywhere she'd do well to stand, if she got there in time. */
 export const helps = (s: Sim): (At & { left: number })[] => s.fight.does.flatMap((h) => (h.now && rules(h.part).helps?.(s, h)) || []);
 
+/** Where growth is off to because of what the room does. */
+export const wants = (s: Sim, e: Growth): At | null => { for (const h of s.fight.does) { const to = rules(h.part).wants?.(s, h, e); if (to) return to; } return null; };
 /** Where growth steps because of what the room does, whether that's taking it somewhere, and how much of its pace it has where it is. */
 export function walks(s: Sim, e: Growth, dt: number): [number, number] | null { for (const h of s.fight.does) { const to = rules(h.part).walks?.(s, h, e, dt); if (to) return to; } return null; }
 export const led = ({ fight }: Sim, e: Growth): boolean => fight.does.some((h) => rules(h.part).leads?.(e, h));

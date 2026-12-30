@@ -16,7 +16,7 @@
     {"thing": "mannequin-3", "x": 392, "y": 108},
     {"thing": "mannequin-2", "x": 318, "y": 150}
   ],
-  "does": [{"do": "poses", "kinds": ["crawler", "small-fry"], "sees": 130, "waits": 0.35, "quick": 1.45}],
+  "does": [{"do": "poses", "kinds": ["crawler", "small-fry"], "sees": 130, "waits": 0.35, "quick": 1.45, "sounds": {"comes": "strikes-pose"}}],
   "changes": {
     "doors": {
       "stops": [

@@ -2,7 +2,7 @@ import { type Doing, front, machine } from '../../rules/parts/copies.ts';
 import { block, mark } from '../paint.ts';
 import type { Draw } from '../parts.ts';
 
-// The light under a copier's lid, going across whoever's at it, and a mark over the one who's next.
+// The light under a copier's lid, going across whoever's at it, and a mark over the one who's next. What comes out of it is on paper.
 
 /** The glass, from the middle of the bottom of the machine, how wide it is, and how wide the light on it is. */
 const GLASS = { left: -21, up: 32, wide: 38, high: 3, light: 7 };
@@ -12,6 +12,7 @@ const FALLS = 0.7;
 export const draw: Draw<Doing> = ({ g, art, sprites }) => {
 	const { palette } = art;
 	return {
+		looks: (_, { now }, e) => (now.made.includes(e.id) ? 'paper' : null),
 		stands(s, { part, now }) {
 			const t = machine(s, part), all: [number, () => void][] = [];
 			if (!t) return all;

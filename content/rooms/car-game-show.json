@@ -22,14 +22,14 @@
       "hops": [3, 7],
       "hop": 0.55,
       "thinks": 4,
-      "near": 40,
-      "asks": "Pick a door.",
+      "near": 60,
+      "asks": "Pick a number.",
       "right": {"gives": 2, "says": "Correct.", "sound": "show-right"},
       "wrong": {"lets": 2, "says": "So close.", "sound": "show-wrong"},
       "moves": "star-hops",
       "sounds": {"warns": "show-starts"}
     }
   ],
-  "changes": {"doors": {"inside": 0.8, "says": "Please welcome our next guest."}, "passes": {"says": "We'll be right back."}},
+  "changes": {"doors": {"inside": 0.8, "says": "Please welcome our next guest."}},
   "dark": 0.2
 }

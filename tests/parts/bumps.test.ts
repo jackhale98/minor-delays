@@ -57,6 +57,16 @@ describe('bumpers', () => {
 			expect(e.y).toBeLessThan(was - 30);
 		}
 	});
+	test('what it says about that waits for whatever she\'s being warned of', () => {
+		const { s, here } = table(), told = (seconds: number) => run(s, seconds).some((h) => h.type === 'voice' && h.says === here.part.says);
+		Object.assign(here.now, { score: here.part.gives - 1, owes: false });
+		put(s, CRAWLER, 200, f(s).top + 40, { health: 0.01, rusting: 1, rust: 1 });
+		f(s).braking = 0.6;
+		expect(told(0.3)).toBe(false);
+		f(s).braking = 0;
+		expect(told(0.3)).toBe(true);
+		expect(told(0.3)).toBe(false);
+	});
 	test('growth that dies scores, out of a door scores more, and enough of it gives a cell', () => {
 		const { s, here, cap } = table(), { dies, out, gives } = here.part;
 		f(s).happened = [];

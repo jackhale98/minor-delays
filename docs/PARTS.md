@@ -71,7 +71,7 @@ So a walkway is a box that always pushes. The tide is a box that pushes and soak
 ]
 ```
 
-Some of the cars' parts don't fit a row. With `poses`, some kinds of growth stand still while she faces them. `guesses` is a round of a game: a star moves from door to door, and she stands by the one she thinks it's at.
+Some of the cars' parts don't fit a row. With `poses`, some kinds of growth stand still while she faces them. `guesses` is a round of a game: a star moves from number to number, and she stands on the one she thinks it's at.
 
 **`locks` can happen twice.** Its doors shut when the nests are gone. With a `rush` they're thrown open again once she takes the tool that's in the room, and the place's `pays` is for getting through that. Such a room needs a `tool` spot, and an `unbar` one at a door for anyone who went down first.
 

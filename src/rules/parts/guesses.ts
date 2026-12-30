@@ -12,14 +12,14 @@ export interface Guesses extends Beat { do: 'guesses'; at?: number[]; hops: numb
 /** What's said, and what's heard. */
 interface Tells { says?: string; sound?: string }
 /** Which spot it's at and which it was at before, how many times it has still to move, how long until the next thing happens, and what that is. Then what she said. */
-export interface Round { at: number; was: number; hops: number; left: number; doing: 'moves' | 'asks' | 'tells'; pick: number | null }
+export interface Round { at: number; was: number; hops: number; left: number; doing: 'moves' | 'asks' | 'tells'; pick: number | null; /** Something that hasn't been said yet, because she was being warned of something else. */ says?: string }
 export type Doing = On<Guesses, Round>;
 
 const tells = { says: maybe(word), sound: maybe(word) };
 export const shape = { at: maybe(list(more, 2)), hops: list(whole, 2), hop: more, thinks: more, near: more, asks: maybe(word), right: fields<Guesses['right']>({ ...tells, gives: whole }), wrong: fields<Guesses['wrong']>({ ...tells, lets: whole }), moves: maybe(word) };
 export const wrong = (c: FightContent, { at, hops: [least = 0, most = 0] }: Guesses, room: Room | null): string[] => [
 	...(least > most ? ['it says how often it moves with the least first.'] : []),
-	...(!at && (!room || room.kind !== 'car' || !Object.values(c.fleets).some((f) => f.doors)) ? ['it hasn\'t any doors to hide behind, so it has to say where it\'s "at".'] : []),
+	...(!at && (!room || room.kind !== 'car' || !Object.values(c.fleets).some((f) => f.doors)) ? ['it hasn\'t any doors to go by, so it has to say where it\'s "at".'] : []),
 	...(room && at?.some((x) => x > room.width) ? ['one of its spots is outside it.'] : [])
 ];
 /** It never does anything to her itself. */
@@ -38,7 +38,7 @@ export function by(fight: Pick<Fight, 'exits' | 'player'>, part: Guesses): numbe
 	return all.length && Math.abs(all[i]! - fight.player.x) < part.near ? i : null;
 }
 const moves = ({ hops: [least = 1, most = 1] }: Guesses, turn: number): number => Math.min(most, least + turn);
-const tell = (s: Sim, says: string | undefined, sound?: string) => { const { player: p } = s.fight; noise(s, sound, p); if (says && !warned(s.fight)) say(s, { type: 'voice', says, x: p.x, y: p.y }); };
+const tell = (s: Sim, r: Round, says: string | undefined, sound?: string) => { r.says = says; noise(s, sound, s.fight.player); };
 
 /** Only if there's time to finish it. */
 export function start(s: Sim, { part, turn }: Doing): Round | null {
@@ -50,6 +50,7 @@ export function start(s: Sim, { part, turn }: Doing): Round | null {
 export function comes(): void {}
 export function step(s: Sim, { part, now }: Doing, dt: number): boolean {
 	const { fight, run } = s, r = now!, all = spots(fight, part);
+	if (r.says && !warned(fight)) { say(s, { type: 'voice', says: r.says, x: fight.player.x, y: fight.player.y }); r.says = undefined; }
 	if ((r.left -= dt) > 0) return false;
 	if (r.doing === 'moves' && r.hops > 0) {
 		// Anywhere but where it is.
@@ -58,12 +59,12 @@ export function step(s: Sim, { part, now }: Doing, dt: number): boolean {
 		noise(s, part.moves, { x: all[r.at]!, y: fight.top });
 	} else if (r.doing === 'moves') {
 		Object.assign(r, { was: r.at, doing: 'asks', left: part.thinks });
-		tell(s, part.asks);
+		tell(s, r, part.asks);
 	} else if (r.doing === 'asks') {
 		Object.assign(r, { doing: 'tells', left: TELLS, pick: by(fight, part) });
 		if (r.pick === null) return false;
 		const x = all[r.pick]!, y = fight.top + PRIZE, won = r.pick === r.at, { right, wrong } = part;
-		tell(s, won ? right.says : wrong.says, won ? right.sound : wrong.sound);
+		tell(s, r, won ? right.says : wrong.says, won ? right.sound : wrong.sound);
 		if (won) for (let i = 0; i < right.gives; i++) fight.hearts.push({ x: clamp(x + (i - (right.gives - 1) / 2) * 18, WALL + 8, fight.width - WALL - 8), y, left: 10 });
 		else for (let i = 0; i < wrong.lets; i++) climbIn(s, clamp(x + between(run, -8, 8), WALL + 8, fight.width - WALL - 8), fight.top + 7);
 	} else return true;
