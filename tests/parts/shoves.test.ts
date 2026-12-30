@@ -84,7 +84,7 @@ describe('carts to shove', () => {
 		place(s, c.x - 26, c.y);
 		run(s, 0.3, right);
 		run(s, 2);
-		expect(c.x).toBeGreaterThan(450);
+		expect(c.x).toBeGreaterThan(f(s).width - 90);
 	});
 	test('the next one takes it from there', () => {
 		const { s, c, here } = alone(), next = { ...structuredClone(c), x: 400 };
@@ -93,7 +93,7 @@ describe('carts to shove', () => {
 		run(s, 0.3, right);
 		run(s, 2.5);
 		expect(c.x).toBeLessThan(400);
-		expect(next.x).toBeGreaterThan(450);
+		expect(next.x).toBeGreaterThan(f(s).width - 90);
 	});
 	test('it goes through whatever it breaks', () => {
 		const { s, c } = alone(), breaks = Object.keys(fightContent.things).find((id) => fightContent.things[id]!.breaks?.some((b) => b.do === 'scatter'))!;
@@ -101,7 +101,7 @@ describe('carts to shove', () => {
 		place(s, c.x - 26, c.y);
 		const all = [...run(s, 0.3, right), ...run(s, 2)];
 		expect(did(all, 'break')).toBe(1);
-		expect(c.x).toBeGreaterThan(450);
+		expect(c.x).toBeGreaterThan(f(s).width - 90);
 	});
 	describe('growth', () => {
 		/** Some of it, held up by one that's between it and her. */
@@ -149,8 +149,8 @@ describe('carts to shove', () => {
 		expect([s.run.health, f(s).spits.length]).toEqual([health, 0]);
 	});
 	test('one that\'s up against the end of the room lets her round it, or goes the other way', () => {
-		for (const [x, way] of [[526, 1], [34, -1]] as const) {
-			const { s, c } = alone(x);
+		for (const way of [1, -1]) {
+			const { s, c } = alone(), x = c.x = way > 0 ? f(s).width - 34 : 34;
 			place(s, x - way * 24, c.y);
 			run(s, 1.5, { ...STILL, x: way });
 			expect((f(s).player.x - x) * way).toBeGreaterThan(0);
@@ -174,6 +174,12 @@ describe('up at the market', () => {
 	const room = fightContent.rooms[Object.keys(fightContent.rooms).find((r) => fightContent.rooms[r]!.kind === 'beyond' && fightContent.rooms[r]!.does?.some((p) => p.do === 'shoves'))!]!, part = partOf(room, 'shoves');
 	test('every nest has one that\'d roll into it, whichever nests there are', () => {
 		for (const nest of room.nests!.at!) expect(part.at.some(([x, y]) => Math.abs(y - nest.y) < 6 && Math.abs(x - nest.x) > 60)).toBe(true);
+	});
+	test('it and that nest are in sight as she comes in, and clear of the buttons, on the smallest phone', () => {
+		const buttons = 310, { start } = room, nest = room.nests!.at![0]!, first = part.at.find(([x, y]) => Math.abs(y - start!.y) < 6 && x > start!.x)!;
+		expect(first[0]).toBeLessThan(nest.x);
+		expect(nest.x).toBeLessThan(buttons);
+		expect(nest.y).toBe(first[1]);
 	});
 	test('she comes in right behind one that goes into the nearest', () => {
 		const s = arrive('place-haecl'), here = hereOf(s, 'shoves');
@@ -207,6 +213,6 @@ describe('up at the market', () => {
 describe('one that\'s in the wrong place', () => {
 	const why = (at: [number, number][], more: Partial<Room> = {}) => checkFight({ ...fightContent, rooms: { ...fightContent.rooms, market: { ...fightContent.rooms.market!, ...more, does: [cart(at)] } } }, REAL).join('\n');
 	test('is off the floor', () => { expect(why([[20, 146]])).toMatch(/on the floor/); expect(why([[280, 86]])).toMatch(/on the floor/); });
-	test('is on top of another, a nest or a thing', () => { expect(why([[280, 146], [300, 150]])).toMatch(/two of its/); expect(why([[90, 106]])).toMatch(/a nest is in the way/); expect(why([[200, 110]])).toMatch(/is in its/); });
+	test('is on top of another, a nest or a thing', () => { expect(why([[280, 146], [300, 150]])).toMatch(/two of its/); expect(why([[90, 106]])).toMatch(/a nest is in the way/); expect(why([[348, 184]])).toMatch(/is in its/); });
 	test('is out on the line', () => expect(wrong(fightContent, cart([[280, 146]]), null).join()).toMatch(/goes in a room/));
 });

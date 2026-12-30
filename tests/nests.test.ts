@@ -10,7 +10,7 @@ import type { Round } from '../src/rules/parts/circles.ts';
 import { Shift } from '../src/rules/shift.ts';
 import { trackOf } from '../src/rules/track.ts';
 import { apart, arrive, clear, CRAWLER, goOn, near, place } from './parts/there.ts';
-import { f, light, plain, put, RIVET, run, start, stations, STILL } from './rules.ts';
+import { f, light, plain, put, RIVET, run, start, STILL } from './rules.ts';
 
 // The stations whose nests are in a room of their own. What those rooms do is in parts/.
 

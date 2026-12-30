@@ -11,6 +11,7 @@ import * as locks from './parts/locks.ts';
 import * as opens from './parts/opens.ts';
 import * as passes from './parts/passes.ts';
 import * as queues from './parts/queues.ts';
+import * as shines from './parts/shines.ts';
 import * as shoves from './parts/shoves.ts';
 import * as sits from './parts/sits.ts';
 import type { Fight, Growth, Sim } from './state.ts';
