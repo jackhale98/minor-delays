@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } fro
 import { fightContent, home, lines, map, rails } from '../src/content/index.ts';
 import { board } from '../src/trains/board.ts';
 import { scheduled } from '../src/trains/timetable.ts';
-import { beyondAt, turned, waysFrom } from '../src/rules/beyond.ts';
+import { beyondAt, goIn as comeIn, turned, waysFrom } from '../src/rules/beyond.ts';
 import { pieces, stands } from '../src/rules/builds.ts';
 import { worth } from '../src/rules/boss.ts';
 import { cargo } from '../src/rules/finds.ts';
@@ -228,7 +228,7 @@ describe('beyond a station', () => {
 		}
 		expect(kept.get(REAL)).toBe(before);
 	});
-	test('and its places start dark, lit, or lit with the tool still to pick up, and never touch her own save', async () => {
+	test('and its places start dark, lit, at the boss, or lit with the tool still to pick up, and never touch her own save', async () => {
 		trying();
 		const game = await open(NOON), before = kept.get(REAL);
 		expect(game.visits.length).toBeGreaterThan(0);
@@ -239,7 +239,9 @@ describe('beyond a station', () => {
 			// Lit, it's to try something she needs a tool for.
 			if (place.as === 'lit') { expect([fight.kind, run.tools]).toEqual(['stop', game.gifts]); continue; }
 			expect(run.tools).not.toContain(tool);
-			expect([fight.lights, fight.kind]).toEqual(place.as === 'tool' ? ['on', 'beyond'] : [null, 'station']);
+			const { rooms, boss, in: first } = fightContent.beyond[place.at]!, below = place.as === 'tool' || place.as === 'boss';
+			expect([fight.lights, fight.kind]).toEqual([below && fight.room === first ? 'on' : null, below ? 'beyond' : 'station']);
+			if (place.as === 'boss') { expect([Object.keys(rooms).includes(fight.room), fight.boss!.kind]).toEqual([true, boss]); continue; }
 			if (place.as === 'tool') expect(fight.things.map((t) => t.kind)).toContain(fightContent.tools[tool]!.thing);
 			else expect(fight.growth.length).toBeGreaterThan(0);
 		}
@@ -255,6 +257,14 @@ describe('beyond a station', () => {
 		game.use();
 		expect([game.screen, fightContent.tools[run.tools.at(-1)!]!.gives.locks]).toEqual(['got', 1]);
 		game.resume();
+		at('alight');
+		await wait(0.2);
+		expect(await says()).toBe('Get off');
+		game.use();
+		await wait(0.2);
+		expect(Object.keys(fightContent.beyond[run.at.station]!.rooms)).toContain(run.fight!.room);
+		// Back in through the door, where the rest of them are waiting.
+		comeIn(fightContent, run, fightContent.beyond[run.at.station]!.in, 'back');
 		await wait(2.5);
 		expect(run.fight!.rush).toBeDefined();
 		expect(await page('Hud', game)).toContain('At the doors');

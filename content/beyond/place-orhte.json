@@ -14,5 +14,10 @@
   ],
   "pays": { "powers": 1, "finds": 2, "skips": 0 },
   "in": "crew-room",
-  "rooms": { "crew-room": {} }
+  "boss": "schedule-adjustment",
+  "rooms": {
+    "crew-room": { "back": { "to": "heights-yard" } },
+    "heights-yard": { "front": { "to": "crew-room" }, "right": { "to": "flat-car", "by": "live-water", "train": true } },
+    "flat-car": { "left": { "to": "heights-yard", "train": true } }
+  }
 }

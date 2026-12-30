@@ -1,6 +1,7 @@
 import { misfits, wears, worn } from '../art/wear.ts';
 import type { Sheet } from '../art/grids.ts';
 import { goIn } from '../rules/beyond.ts';
+import { bossIn, bossMark } from '../rules/boss.ts';
 import type { Door, FightContent, Place, Way, Worn } from '../rules/content.ts';
 import { apart } from '../rules/hits.ts';
 import { between, pick } from '../rules/random.ts';
@@ -68,14 +69,15 @@ export function toEnd({ content, run }: Shift, more = true): void {
 	for (const e of run.fight!.growth) if (e.nest) e.health = 0.5;
 }
 
-/** For testing: in the room with a station's tool in it, beside that, with the station lit and as many powers as she'd have. */
+/** For testing: in the room with a station's tool in it, beside that, with the station lit and as many powers as she'd have. Whatever had it is dead. */
 export function toTool({ content, run }: Shift, powers: Record<string, number>): void {
-	const place = run.at.station, { in: room } = content.beyond[place]!, { x, y } = content.rooms[room]!.uses!.find((u) => u.does === 'tool')!;
+	const place = run.at.station, { rooms } = content.beyond[place]!, tool = (id: string) => content.rooms[id]!.uses?.find((u) => u.does === 'tool'), room = Object.keys(rooms).find(tool)!, { x, y } = tool(room)!, boss = bossIn(content, place, room);
 	Object.assign(run.powers, powers);
 	run.health = run.full;
 	run.beyond = { place, seconds: 0, taken: [], rooms: {} };
+	if (boss) run.opened.push(bossMark(place, boss.kind));
 	goIn(content, run, room, null);
-	Object.assign(run.fight!.player, { x: x + 40, y: y + 14, face: -1 });
+	Object.assign(run.fight!.player, { x: x + (x > run.fight!.width / 2 ? -40 : 40), y: y + 14, face: x > run.fight!.width / 2 ? 1 : -1 });
 }
 
 /** One more of a kind, on its way in somewhere she can see it and isn't standing. */

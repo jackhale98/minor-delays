@@ -389,7 +389,7 @@ describe('the check catches', () => {
 		['an arm that lands while she can\'t leave the water', (_, it) => { it.stages[0]!.turns.find((t) => t[0]!.do === 'fire')!.push({ do: 'strike', at: 2.4, warns: 0.9, reach: 28 }); }, 'with the floor on fire all round her'],
 		['water that goes live as the floor catches', (_, it) => { it.stages[0]!.turns.find((t) => t[0]!.do === 'fire')!.push({ do: 'surge', at: 2.7, warns: 0.6 }); }, 'too soon after the floor catches fire'],
 		['one with no name', (c) => { delete (c.enemies[KIND] as { name?: string }).name; }, 'needs a name'],
-		['a name that\'s too long', (c) => { c.enemies[KIND]!.name = 'x'.repeat(19); }, '18 is the most'],
+		['a name that\'s too long', (c) => { c.enemies[KIND]!.name = 'x'.repeat(20); }, '19 is the most'],
 		['stages the wrong way round', (_, it) => { it.stages.reverse(); }, 'its stages start from 1'],
 		['one in a room with no nests', (_, __, room) => { delete room.nests; }, 'a boss sleeps until the nests are gone'],
 		['one nobody would ever meet', (_, __, ___, place) => { delete place.boss; }, 'never found anywhere'],

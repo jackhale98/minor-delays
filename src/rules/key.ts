@@ -2,6 +2,7 @@ import { CLEAR, doorways } from './parts/doors.ts';
 import { byWay, locks, NEAR } from './parts/locks.ts';
 import { rides } from './parts.ts';
 import { apart, gift, say } from './hits.ts';
+import { shutUp } from './runaway.ts';
 import type { Growth, Sim } from './state.ts';
 
 // Locking things in a fight: the doors of a room, the side doors of a train, or the cabinet growth has nested in. There's one padlock, so there's one
@@ -23,8 +24,8 @@ const NEST = { holds: 10, from: 0.5 };
 
 /** Whether she has it out. In a room with doors for it she has, whichever tool she came with. */
 export const carries = (s: Sim): boolean => gift(s, 'locks') > 0 || (!!locks(s.fight) && s.run.tools.some((id) => s.content.tools[id]?.gives.locks));
-/** Whether growth's shut in, so nothing gets out of it and nothing gets in. */
-export const shutIn = ({ fight }: Pick<Sim, 'fight'>, e: Growth): boolean => fight.key?.on === 'cabinet' && fight.key.id === e.id;
+/** Whether growth's shut in, so nothing gets out of it and nothing gets in: behind her padlock, or behind steel of its own. */
+export const shutIn = ({ fight }: Pick<Sim, 'fight'>, e: Growth): boolean => (fight.key?.on === 'cabinet' && fight.key.id === e.id) || shutUp(fight, e);
 /** What she could lock from here at the press of a button, and where it is. A room's own doors need no button. */
 export function lockable(s: Sim): { key: Key; x: number; y: number } | null {
 	const { fight } = s, p = fight.player;

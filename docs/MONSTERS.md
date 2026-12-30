@@ -107,7 +107,7 @@ A boss is a file in `content/enemies/` like any other, with `"do": "boss"`. A pl
 
 A room can name one itself instead, with `"boss"` and a `lair` in its own file. That's for one that's holding a platform at home. If the room has nests they come first, and if not, it wakes when she's near.
 
-Rooms are shared, so stations with the same rooms each have their own boss, or none. The room at the end only says where one would be rooted, as its `lair`, and it needs nests. The last nest wakes it, and nothing is cleared or paid until it's dead. It sleeps again with all its health if you leave, and the nests stay gone. `src/rules/boss.ts` has the rest.
+Rooms are shared, so stations with the same rooms each have their own boss, or none. The room at the end only says where one would be rooted, as its `lair`, and it needs nests. The last nest wakes it, and nothing is cleared or paid until it's dead. If the place has lights of its own and the nests are in another room, the boss is on its own at the end, wakes when she comes in, and pays by itself. A tool in the same room turns up once it's dead. It sleeps again with all its health if you leave, and the nests stay gone. `src/rules/boss.ts` has the rest.
 
 **Stages** go by how much health is left. Each has its own turns, and says how long it rests between them, how many it takes before it slumps, how long that lasts, how dark the room gets, and how many cells it drops when it starts. With `picks`, she chooses that many powers before it goes on. With `says`, there's something to hear.
 
@@ -120,6 +120,13 @@ Rooms are shared, so stations with the same rooms each have their own boss, or n
 - `shorts`: patches of floor go live, one of them yours.
 - `lean`: for one that's inside something. The chime goes, and after its warning the doors open and it's out of them for as long as it `lasts`. With `wide`, it's out of all of them, and that far to each side.
 - `pour`: small growth climbs out of a door it isn't using, unless there are more than `most` about. The first one always has a cell.
+
+One with `rides` is at the front of a train, and she's on the back of it. Its front is shut until something heavy hits it, and that's the only way in. `src/rules/runaway.ts` has the train. Only that kind can have these:
+
+- `brakes`: the lamps come on for `warns` seconds, and then it brakes for `holds`. The `drum` rolls down its lane into the front, and so does any growth that's near enough. It throws anyone who's moving `throws` pixels along the deck, and hitting the front costs a cell. It's less in the first stage, so that one teaches it. `opens` is how many seconds the front stays open, `hit` what the drum does to it, and `thrown` what growth does, for half as long.
+- `swerves`: it goes over a switch, and a signal by the track says which way. The drum goes over a lane, and so does anyone who's moving.
+- `crowds`: parked cars go by along the side she's nearer, with growth reaching out of them, `deep` pixels onto the deck. They go by at the speed the train's doing, which is `pace`.
+- `boards`: these kinds jump on, away from her, if there aren't more than `most` about.
 
 All of them are marked on the floor first, and the mark is exactly what gets hit. A sweep along the very bottom is marked right off the screen, because there's no way under it. The checks stop the build if a warning is too short for someone wading to walk out of. `tests/boss.test.ts` has someone who never dashes walk out of every turn. After a fire nothing can land until she's had time to leave the water, because an arm covers a whole puddle, and it has to be possible to walk to the water in time from anywhere in the room.
 

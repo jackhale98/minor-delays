@@ -8,14 +8,14 @@ import type { Sim } from '../state.ts';
 /**
  * Doors in the back wall that stand open, and growth comes in at every one of them until the nests are gone: one through each door every `comes` seconds.
  * She can lock one with the right tool, and from then on it's only the others. None of it hurts her or takes hold of her, and a door that's locked keeps growth out and never her in.
- * With a `rush` it isn't over when the lights come on: whoever takes the tool that's in here has them all thrown open again.
+ * With a `rush` it isn't over when the lights come on: once she has the tool that's in this place they're all thrown open again, as she takes it or as she comes back in with it.
  */
 export interface Locks { do: 'locks'; ways: number[]; comes: number; joins?: ({ enemy: string } & Found)[]; rush?: Rush; sounds?: Noises }
 /** How many come, and how many more for each minute from home. How long between two of them at the same door, the most there can be in here at once, and what every so many of them is, so there's no waiting it out beside the door she's locked. */
 export interface Rush { many: number; perMinute: number; comes: number; most: number; brings: { enemy: string; every: number } }
 /** A door: whether it stands open, and the seconds until something else comes through. */
 export interface Way { x: number; open: boolean; next: number }
-/** `by` is the one she's just taken the bar off. She has to walk away from that before she can lock it again. */
+/** `by` is the one she's just taken the bar off, or come in by. She has to walk away from that before she can lock it. */
 export interface Locking { ways: Way[]; by?: number }
 export type Doing = Always<Locks, Locking>;
 declare module '../state.ts' {
@@ -34,7 +34,7 @@ export function wrong(c: FightContent, { ways, joins = [], rush }: Locks, room: 
 	return [
 		...kinds.filter((kind) => !Object.hasOwn(c.enemies, kind)).map((kind) => `"${kind}" comes in at its doors, and there's no content/enemies/${kind}.json.`),
 		...(!room ? ['doors to lock go in a room, and not along a stretch of line.'] : ways.some((x) => x < DOORWAY || x > room.width - DOORWAY) ? ['its doors are outside it.'] : []),
-		...(rush && !(['tool', 'unbar'] as const).every((does) => room?.uses?.some((u) => u.does === does)) ? ['they\'re thrown open again once she takes the tool, so it needs a "tool" spot, and an "unbar" one in case she goes down first.'] : [])
+		...(rush && !room?.uses?.some((u) => u.does === 'unbar') ? ['they\'re thrown open again once she has the tool, so it needs an "unbar" spot in case she goes down first.'] : [])
 	];
 }
 /** Nothing it does is to her. */
@@ -56,7 +56,7 @@ export const locks = ({ does }: Pick<Sim['fight'], 'does'>): Doing | undefined =
 export const locked = ({ key }: Pick<Sim['fight'], 'key'>, x: number): boolean => key?.on === 'way' && key.x === x;
 
 const near = ({ player: { x, y }, top }: Sim['fight'], way: number) => Math.abs(x - way) < NEAR.wide && y < top + NEAR.deep;
-/** She takes the bar off the one she's at. */
+/** She takes the bar off the one she's at, or she's just come in by it. */
 export function letDown(fight: Sim['fight']): void { const here = locks(fight), way = here?.now.ways.find((w) => near(fight, w.x)); if (way) here!.now.by = way.x; }
 /** They're all thrown open, whatever the lights are doing. */
 export function rush(s: Sim, { part: { rush }, now }: Doing): void {

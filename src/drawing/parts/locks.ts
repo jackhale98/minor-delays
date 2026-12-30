@@ -1,6 +1,6 @@
 import { type Frame, note } from '../../art/grids.ts';
 import { locked, type Doing, DOORWAY } from '../../rules/parts/locks.ts';
-import { owed } from '../../rules/beyond.ts';
+import { doors, owed, spot } from '../../rules/beyond.ts';
 import { turning } from '../../rules/key.ts';
 import type { Sim } from '../../rules/state.ts';
 import { stamp } from '../paint.ts';
@@ -25,8 +25,8 @@ export const draw: Draw<Doing> = ({ g, art, calm, once }) => {
 	const paint = (s: Sim, here: Doing, name: string) => once(here.part, name, () => { const f: Frame = sheetOf(s)[name]!, [image, on] = blank(f.rows[0]!.length, f.rows.length); stamp(on, art.palette, f, Math.floor(image.width / 2), image.height); return image; });
 	/** Whether growth's still out there. */
 	const out = (s: Sim) => !s.fight.over && (s.fight.lights === 'off' || !!s.fight.rush || s.fight.turning !== undefined || owed(s));
-	/** The door she comes in and out by, which stands open while there's nothing at it. */
-	const way = (s: Sim, x: number) => !!s.content.rooms[s.fight.room]!.uses?.some((u) => u.does === 'up' && Math.abs(u.x - x) < DOORWAY);
+	/** The door she comes in by, or one that leads on, which stands open while there's nothing at it. */
+	const way = (s: Sim, x: number) => !!s.content.rooms[s.fight.room]!.uses?.some((u) => u.does === 'up' && Math.abs(u.x - x) < DOORWAY) || doors(s).some(([w]) => w === 'back' && Math.abs(spot(s, w).x - x) < DOORWAY);
 	return {
 		wall(s, here) {
 			const { fight } = s, { time, top, width } = fight, sheet = sheetOf(s), lock = turning(s), still = calm || !out(s), put = (name: string, x: number, y: number) => g.drawImage(paint(s, here, name), Math.round(x), Math.round(y));

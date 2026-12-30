@@ -31,6 +31,7 @@ import { keeper, Parts } from './parts.ts';
 import { type Memory, flashes, frameOf, pose, type Pose, remember, selling, STEPS, STRIDE, watch } from './pose.ts';
 import { type Dress, outside, type Painted, paintRoom, Passing, UNDER, type Where } from './rooms.ts';
 import { type Meeting, Ride } from './ride.ts';
+import { Runaway } from './runaway.ts';
 import { Screens } from './screens.ts';
 import { blank, glow, type Sprite, Sprites } from './sprites.ts';
 import { CLIMB, climbing, leftward, shines } from './stairs.ts';
@@ -100,7 +101,7 @@ export class Scene {
 	dress: (where: Where, run: Run) => Dress | null = (where, run) => dress(this.art, where, run);
 	#dressed: Dress | null = null;
 	/** The big one in here, if there is one. */
-	#boss: Looming | Aboard | null = null; #fire: Blaze | null = null;
+	#boss: Looming | Aboard | Runaway | null = null; #fire: Blaze | null = null;
 	#where: Where | null = null;
 	/** What comes in after her, and its spot in here, where it isn't until it's got there. */
 	#follows: Follower | null = null; #rests: ReturnType<typeof resting> = null;
@@ -171,7 +172,8 @@ export class Scene {
 		this.#parts = this.#does();
 		this.#who = Object.assign(remember(), { x: fight.player.x, y: fight.player.y });
 		this.#speed = this.#gone = 0;
-		this.#boss = fight.boss?.within ? new Aboard(this.#g, this.art, this.content, fight.boss, { theme: room.theme!, line: run.at.line, color: here.color, width: fight.width }, this.calm) : fight.boss && this.#dressed?.boss ? new Looming(this.#g, this.art.palette, this.#dressed, this.calm) : null;
+		// Wherever she can get off, she's on the back of a train.
+		this.#boss = room.uses?.some((u) => u.does === 'alight') ? new Runaway(this.#g, this.art, this.content, room.theme!, fight, this.calm) : fight.boss?.within ? new Aboard(this.#g, this.art, this.content, fight.boss, { theme: room.theme!, line: run.at.line, color: here.color, width: fight.width }, this.calm) : fight.boss && this.#dressed?.boss ? new Looming(this.#g, this.art.palette, this.#dressed, this.calm) : null;
 		this.#fire = this.#boss instanceof Looming ? new Blaze(this.#g, this.art, this.content, this.#dressed!, this.calm) : null;
 		// Once the end of a place is clear, its lights stay on.
 		this.#lit = fight.lights === 'on' || (where.end && beaten(this.content, run)) ? 1 : 0;
@@ -250,13 +252,13 @@ export class Scene {
 		if (here.read !== this.#where!.read) this.#dressed = this.dress(Object.assign(this.#where!, { read: here.read }), run);
 		const s = { content: this.content, run, fight }, p = fight.player, room = this.#room!, shake = this.calm || extras.still ? 0 : this.#effects.shake, now = fight.time;
 		const rumble = fight.kind === 'car' && this.#speed > 40 && !this.calm ? Math.round(Math.sin(now * 23) * 0.5) : 0;
-		this.#camera = this.#street ? this.#street.camera(p.x, fight.width, room, columns, this.#clear) : camera(p.x, fight.width, columns, this.#clear.left, this.#clear.right, Math.max(this.#clear.buttons, fight.things.some((t) => t.x > fight.width) ? PAST : 0));
+		this.#camera = this.#street ? this.#street.camera(p.x, fight.width, room, columns, this.#clear) : camera(p.x, fight.width + (this.#dressed?.layout.shows ?? 0), columns, this.#clear.left, this.#clear.right, Math.max(this.#clear.buttons, fight.things.some((t) => t.x > fight.width) ? PAST : 0));
 		const cx = this.#camera + Math.round((Math.random() - 0.5) * shake), tall = room.image.height, lean = this.#street?.lean ?? 0, high = this.#parts.reads(s) ?? Infinity, cy = Math.min(this.#boss instanceof Aboard ? this.#boss.lowest : Infinity, tall > ROOM ? Math.min(tilt(p.y, fight.bottom, rows, tall), high) : -(this.#street ? Math.max(drop, HEAD) : drop)) + Math.round((Math.random() - 0.5) * shake) + rumble - lean;
 		g.setTransform(1, 0, 0, 1, 0, 0);
 		block(g, '#04161b', 0, 0, columns, rows);
 		const beside = this.#parts.beside(s), out = () => { if (this.#passing) this.#passing.draw(g, columns, this.#gone, { beside }); else outside(g, columns, fight.open, this.#gone, this.#speed); };
 		if (fight.kind === 'car') { g.setTransform(1, 0, 0, 1, 0, -cy); out(); }
-		else if (this.#passing) { g.setTransform(1, 0, 0, 1, 0, -cy); this.#passing.draw(g, columns, cx * AMBLE, { wall: fight.top, open: !room.above, time: this.calm ? 0 : now }); }
+		else if (this.#passing) { g.setTransform(1, 0, 0, 1, 0, -cy); this.#passing.draw(g, columns, cx * AMBLE + (this.#boss instanceof Runaway ? this.#boss.gone(fight) : 0), { wall: fight.top, open: !room.above, time: this.calm ? 0 : now }); }
 		g.setTransform(1, 0, 0, 1, -cx, -cy);
 		// The bus leans and the street doesn't.
 		const street = () => { g.setTransform(1, 0, 0, 1, -cx, -cy - lean); this.#street!.draw(g, fight, cx, cy + lean, columns, rows, (kind, x, y, age) => this.#outThere(fight, kind, x, y, age)); g.setTransform(1, 0, 0, 1, -cx, -cy); };
@@ -265,6 +267,8 @@ export class Scene {
 		// A tall screen shows more than the room, so its top and bottom rows carry on.
 		const edges = (image: HTMLCanvasElement) => { if (room.above) g.drawImage(image, 0, 0, image.width, 1, room.from, -60, image.width, 60); g.drawImage(image, 0, tall - 1, image.width, 1, room.from, tall, image.width, 60); };
 		if (this.#dressed && !this.#street) edges(room.image);
+		if (this.#boss) Object.assign(this.#boss, { at: p, screen: { x: cx, y: cy, width: columns, height: rows } });
+		if (this.#boss instanceof Runaway) this.#boss.under(fight);
 		this.#parts.draw('past', s);
 		// What's past the holes in it shows through both, so the dark one has to go in the end.
 		if (this.#lit < 1 || !fight.lights || !room.lit) g.drawImage(room.image, room.from, 0);
@@ -280,7 +284,7 @@ export class Scene {
 		});
 		this.#screens.walls(fight, (e) => this.#growing.place(e), this.#dressed?.layout.looks, this.#parts.shows(s));
 		this.#parts.draw('wall', s);
-		if (this.#boss) { const screen = { x: cx, y: cy, width: columns, height: rows }; Object.assign(this.#boss, { at: p, screen }); if (this.#fire) { this.#fire.screen = screen; this.#fire.draw(fight); } this.#boss.draw(fight, this.#lit, this.#effects.flash.has(fight.boss?.id ?? -1)); }
+		if (this.#boss) { if (this.#fire) { this.#fire.screen = this.#boss.screen; this.#fire.draw(fight); } this.#boss.draw(fight, this.#lit, this.#effects.flash.has(fight.boss?.id ?? -1)); }
 		if (atPlatform(fight)) this.#platform(fight, extras, cx);
 		for (const { id, chalk } of this.#plans(run, fight)) if (chalk) this.#put(this.sprites.still('things', chalk.thing, 'whole', false, run.ready.includes(id) ? 'plain' : 'dim'), chalk.x, chalk.y);
 		this.#parts.draw('laid', s);
@@ -295,7 +299,7 @@ export class Scene {
 		this.#air(run, fight);
 		this.#padlock(fight);
 		this.#dark(run, fight, extras, cx, cy);
-		if (this.#boss instanceof Aboard) this.#boss.glowing(fight);
+		if (this.#boss instanceof Aboard || this.#boss instanceof Runaway) this.#boss.glowing(fight);
 		this.#glowing(fight);
 		this.#parts.draw('glow', s);
 		this.#screens.glow();
@@ -547,8 +551,8 @@ export class Scene {
 		this.#shadow(p.x, p.y - 1, 14);
 		her();
 	}
-	/** A thing drawn more than one way has a "ways" note that lists them, and where it stands decides which it is. */
-	#way(drawing: string, t: ThingHere): string { const { ways } = this.art.things[drawing]!.notes; return ways ? String(ways[(Math.round(t.x) * 7 + Math.round(t.y) * 3) % ways.length]) : 'whole'; }
+	/** A thing drawn more than one way has a "ways" note that lists them, and where it stands decides which it is. One that rolls has a "turns" note: how many drawings there are to once round, and how far it goes for each. */
+	#way(drawing: string, t: ThingHere): string { const { ways, turns } = this.art.things[drawing]!.notes, [many, each] = (turns ?? []).map(Number); if (many) return `turn${1 + Math.floor(t.x / each!) % many}`; return ways ? String(ways[(Math.round(t.x) * 7 + Math.round(t.y) * 3) % ways.length]) : 'whole'; }
 	/** How high something is, up to the first row that's wide enough to stand on. A "top" note says where that is when it's covered in plants. */
 	#tall(t: ThingHere): number {
 		if (this.#tools.has(t.kind)) return note(this.art.tools.case!.notes, 'top', 0);

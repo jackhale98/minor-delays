@@ -2,7 +2,7 @@ import { settle, worth } from './boss.ts';
 import { on, plans, stands, start as raise, upNow } from './builds.ts';
 import { across, atGap, carsOf, loadsOf, nextCars, roomOf } from './cars.ts';
 import type { Build, FightContent, Standing, Use } from './content.ts';
-import { beyondAt, goIn, leave, leaveRoom, open, openable, owed, spot, stirs, through, toFind, toTake } from './beyond.ts';
+import { beyondAt, goIn, leave, leaveRoom, open, openable, owed, spot, stirs, through, toFind, toTake, waysFrom } from './beyond.ts';
 import { atPlatform, enter, fix, overrun, rideLength, safe, step, trouble, troubleAt } from './fight.ts';
 import { cargo, type Found, isFind, leftIn, look } from './finds.ts';
 import { bring, farOut, guard, mix, nest, swell, wave } from './growth.ts';
@@ -12,6 +12,7 @@ import { lock, lockable } from './key.ts';
 import { lasting } from './parts.ts';
 import { soonest } from './parts/doors.ts';
 import { letDown } from './parts/locks.ts';
+import { atRamp } from './parts/loops.ts';
 import { inReach, throwOver } from './parts/switches.ts';
 import { between, pick, random, settled } from './random.ts';
 import { real } from './shop.ts';
@@ -86,7 +87,7 @@ export class Shift {
 		const { run, content } = this, { fight } = run, dark = fight?.lights === 'off', lit = (fight?.kind === 'station' || dark) && fight!.over === 'lit' && !run.homes.includes(this.here), now = lit || (fight?.kind === 'station' && fight.over === 'steady'), picking = run.phase === 'choose' && run.from === 'beyond';
 		if ((run.phase !== 'fight' && !picking) || (fight?.kind !== 'stop' && (fight?.kind !== 'beyond' || dark) && !now)) return null;
 		const { version, seed, ids, weapon, powers, health, full, risen, at, home, been, stops, killed, paid, found, carrying, skips, log, odd, early, got } = run, cleared = lit ? [...run.cleared, this.here] : run.cleared;
-		return structuredClone({ version, seed, ids, weapon, powers, health, full, risen, at, home, been, stops, killed, paid, found, carrying, skips, log, odd, ...(early && { early }), ...(got && { got }), cleared, ...(run.beyond && { taken: run.beyond.taken }), ...((picking || fight.over === 'cleared') && { owed: picking ? run.more : worth(content, this.here).powers }) });
+		return structuredClone({ version, seed, ids, weapon, powers, health, full, risen, at, home, been, stops, killed, paid, found, carrying, skips, log, odd, ...(early && { early }), ...(got && { got }), cleared, ...(run.beyond && { taken: run.beyond.taken }), ...((picking || fight.over === 'cleared') && { owed: picking ? run.more : worth(content, this.here, !!fight.boss).powers }) });
 	}
 	/** Goes on from a camp. The hour, the alerts and the lit stations are today's, and so is what she owns. That's kept once, in the save, so a camp can't say something else, and one from before anything was sold still wakes. It can be on any line, wherever home is. A camp comes from a save, so it could hold anything: null if it's damaged or doesn't fit the game any more. */
 	static wake(content: FightContent, camp: Camp, now: Omit<Start, 'seed' | 'weapon' | 'line' | 'home' | 'skips'>): Shift | null {
@@ -182,9 +183,9 @@ export class Shift {
 	get #below(): boolean { const { fight } = this.run; return !!beyondAt(this.content, this.here) && !!this.content.rooms[fight!.room]!.uses?.some((u) => u.does === 'down'); }
 	/** Whether something to take home is still down there. */
 	get hides(): boolean { return this.run.fight?.kind === 'stop' && this.#below && !!(this.#keep || this.#tool); }
-	/** Beyond the station it's a door she can open, something to read or take, or the way back up. */
+	/** Beyond the station it's a door she can open, something to read or take, or the way back up. Whatever has a tool has to be dead first. */
 	get #nearBeyond(): Use | null {
-		const { fight, phase } = this.run, s = this.#sim, found = openable(s), use = this.content.rooms[fight!.room]!.uses?.find((u) => (u.does === 'up' || fight!.lights !== 'off') && (u.does !== 'take' || this.#keep) && (u.does !== 'tool' || this.#tool) && (u.does !== 'unbar' || owed(s)) && Math.hypot(u.x - fight!.player.x, u.y - fight!.player.y) <= u.reach);
+		const { fight, phase } = this.run, s = this.#sim, found = openable(s), use = this.content.rooms[fight!.room]!.uses?.find((u) => (u.does === 'up' || fight!.lights !== 'off') && (u.does !== 'take' || this.#keep) && (u.does !== 'tool' || (this.#tool && !fight!.boss)) && (u.does !== 'unbar' || owed(s)) && (u.does !== 'board' || atRamp(s)) && (u.does !== 'alight' || !fight!.boss) && Math.hypot(u.x - fight!.player.x, u.y - fight!.player.y) <= u.reach);
 		// Nobody walks out in the middle of it.
 		if (fight!.rush || (fight!.lights && fight!.turning !== undefined)) return null;
 		return fight!.over || phase !== 'fight' ? null : found ? { does: 'open', ...spot(s, found[0]), reach: 0 } : use ?? null;
@@ -245,6 +246,13 @@ export class Shift {
 	}
 	/** Takes the bar off the door with the rest of them behind it. */
 	unbar(): boolean { if (this.near?.does !== 'unbar') return false; letDown(this.run.fight!); stirs(this.#sim); return true; }
+	/** Onto the train at the ramp, or off it again. */
+	getOn(): boolean {
+		const s = this.#sim, does = this.near?.does, way = Object.entries(waysFrom(s, s.fight.room)).find(([, door]) => door.train)?.[0];
+		if ((does !== 'board' && does !== 'alight') || !way) return false;
+		Object.assign(s.fight, { way, over: 'through', ending: 0 });
+		return true;
+	}
 	get #keep(): string | undefined { return toTake(this.content, this.run); }
 	/** Picks it up. */
 	take(): string | null {
@@ -352,7 +360,7 @@ export class Shift {
 		else if (fight.over === 'steady') this.#steady();
 		else if (fight.over === 'through') through(this.content, run);
 		else if (fight.over === 'crossed') cross(this.content, run);
-		else if (fight.over === 'cleared') { Object.assign(fight, { over: null, boss: null }); fight.player.safe = 1; run.more = worth(this.content, run.beyond!.place).powers; this.#offer('beyond', null); }
+		else if (fight.over === 'cleared') { run.more = worth(this.content, run.beyond!.place, !!fight.boss).powers; Object.assign(fight, { over: null, boss: null }); fight.player.safe = 1; this.#offer('beyond', null); }
 		else { run.end = 'down'; run.phase = 'over'; }
 	}
 
