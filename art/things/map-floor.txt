@@ -1,4 +1,4 @@
-# The same paper map as map-taped, spread out on the floor, once there's no gate to tape it to. A stand-in: the owner hasn't seen it.
+# The same paper map as map-taped, spread out on the floor, once there's no gate to tape it to.
 # foot: rows below the spot it lies on. rise: it's flat, so it has no shadow.
 
 foot 5

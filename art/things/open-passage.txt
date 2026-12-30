@@ -1,5 +1,5 @@
 # The passage to the Orange Line, open: the same brick arch, with the gate folded back against one side and the painted wall going away
-# behind. A stand-in: the owner hasn't seen it.
+# behind.
 # foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
 
 foot 2
