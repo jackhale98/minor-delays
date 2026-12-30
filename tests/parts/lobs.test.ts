@@ -36,17 +36,21 @@ describe('growth that throws what it finds', () => {
 		run(s, PART.winds + 0.8);
 		expect(s.run.health).toBe(health);
 	});
-	test('it hits her if she stands there, and not if she walks on', () => {
-		const stands = alone(), open = floor(stands.s).find(({ by }) => by.length === nests(stands.s).length)!;
-		place(stands.s, open.x, open.y);
-		thrown(stands);
-		run(stands.s, 1);
-		expect(stands.s.run.log.hurtBy).toEqual({ [PART.who]: expect.any(Number) });
-		const walks = alone(), long = floor(walks.s).find(({ x, y, by }) => by.length > 1 && floor(walks.s).filter((o) => o.y === y && o.x >= x && o.x <= x + 80).length > 10)!;
-		place(walks.s, long.x, long.y);
-		let x = 1;
-		for (let i = 0; i < 6; i++) { thrown(walks, () => { const { player: p } = f(walks.s); if (p.x > long.x + 76) x = -1; if (p.x < long.x + 4) x = 1; return { x, y: 0 }; }); const way = x; run(walks.s, 0.4, () => ({ x: way, y: 0 })); }
-		expect(walks.s.run.health).toBe(100);
+	test('walking gets her away from one that\'s thrown from far off, and not from near by', () => {
+		/** Hit or not, walking or standing, by the one nest that can see her from there. */
+		const goes = (from: number, to: number, x: number) => {
+			const all = alone(), { s } = all, open = floor(s).find(({ x, y, by }) => by.length && apart(by[0]!, { x, y }) > from && apart(by[0]!, { x, y }) < to && floor(s).filter((o) => o.y === y && Math.abs(o.x - x) < 44 && o.by.includes(by[0]!)).length > 10)!;
+			f(s).growth = f(s).growth.filter((e) => e === open.by[0]);
+			place(s, open.x, open.y);
+			// To and fro, so she's always going when it lets go.
+			let way = x;
+			const walks = () => { const { player: p } = f(s); if (Math.abs(p.x - open.x) > 36) way = Math.sign(open.x - p.x) * x; return { x: way, y: 0 }; };
+			thrown(all, walks);
+			const on = way;
+			run(s, 0.6, () => ({ x: on, y: 0 }));
+			return Object.keys(s.run.log.hurtBy).length > 0;
+		};
+		expect([goes(30, 90, 0), goes(30, 90, 1), goes(150, 260, 0), goes(150, 260, 1)]).toEqual([true, true, true, false]);
 	});
 	test('the ring goes with her till it lets go, and stays where it was then', () => {
 		const all = alone(), { s, here } = all, open = floor(s).find(({ by }) => by.length === 3)!;
@@ -91,7 +95,9 @@ describe('growth that throws what it finds', () => {
 		run(s, PART.tips!.warns - 0.2);
 		Object.assign(e, { ...under, health: 100 });
 		for (let i = 0; i < 60 && here.now.tips; i++) run(s, 0.01);
-		expect([left(), here.now.tips, Math.round(e.health)]).toEqual([least, null, 100 - PART.damage]);
+		// A rivet of hers may have got it as well.
+		expect([left(), here.now.tips]).toEqual([least, null]);
+		expect(e.health).toBeLessThanOrEqual(100 - PART.damage);
 	});
 	test('and never where she is', () => {
 		const { s, here } = alone(), all = own(sim(s)), [x0, , x1, y1] = all[0]!.box!;
@@ -114,14 +120,15 @@ describe('growth that throws what it finds', () => {
 	/** Whether it's still said to be a good place for her at all. */
 	const seemsTo = (s: Shift) => helps(sim(s)).length > 0;
 	test('growth that\'s standing there gets it, and its own nests don\'t', () => {
-		const all = alone(), { s } = all, open = floor(s).find(({ by }) => by.length === 3)!, was = nests(s).map((e) => e.health);
+		const all = alone(), { s } = all, open = floor(s).find(({ by }) => by.length === 3)!, was = nests(s)[0]!.health;
 		place(s, open.x, open.y);
 		const e = put(s, CRAWLER, open.x, open.y, { health: 100, full: 100 });
 		thrown(all);
 		Object.assign(e, { x: open.x, y: open.y });
 		run(s, 1);
 		expect(e.health).toBeLessThan(100);
-		expect(nests(s).map((o) => o.health)).toEqual(was);
+		// All they've had is what she's shot at them.
+		for (const o of nests(s)) expect(o.health).toBeGreaterThan(was - PART.damage);
 	});
 	test('it\'s all over once the lights are on', () => {
 		const { s, here } = alone();
@@ -143,6 +150,6 @@ describe('growth that throws what it finds', () => {
 	});
 	test('it says what\'s wrong with one', () => {
 		const says = (part: Partial<Lobs>, room: Partial<Room> = {}) => wrong(fightContent, { ...PART, ...part }, { ...ROOM, ...room }).length;
-		expect([says({}), says({ who: 'nobody' }), says({ who: CRAWLER }), says({ reach: 60 }), says({ first: 9 }), says({}, { things: [] }), says({ winds: 0 })]).toEqual([0, 1, 1, 1, 1, 1, 1]);
+		expect([says({}), says({ who: 'nobody' }), says({ who: CRAWLER }), says({ first: 9 }), says({}, { things: [] }), says({ winds: 0.5 })]).toEqual([0, 1, 1, 1, 1, 1]);
 	});
 });
