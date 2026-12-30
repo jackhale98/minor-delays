@@ -202,7 +202,9 @@ export class Bot {
 		this.#turn += 0.05;
 		const d = Math.hypot(x, y) || 1;
 		x /= d; y /= d;
-		if (trails && near && close > 60 && !threat) { x = (near.x - p.x) / close; y = (near.y - p.y) / close; }
+		// It goes after growth to lay its trail around it, but not out of somewhere the room says to stay.
+		const leaves = this.uses && !stay && !!near && helps({ content, run, fight: { ...f, player: { ...p, x: near.x, y: near.y } } }).some((h) => h.about);
+		if (trails && near && close > 60 && !threat && !leaves) { x = (near.x - p.x) / close; y = (near.y - p.y) / close; }
 		else if (danger < 25) { x += Math.cos(this.#turn); y += Math.sin(this.#turn); }
 		const m = Math.hypot(x, y) || 1;
 		return { ...act, x: x / m, y: y / m };

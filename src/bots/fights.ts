@@ -1,5 +1,5 @@
 import { fightContent, home, lines, rails } from '../content/index.ts';
-import { getOffAt, toEnd, toRoom } from '../play/trial.ts';
+import { boughtBy, getOffAt, owned, powersBy, toEnd, toRoom } from '../play/trial.ts';
 import { beaten, beyondAt, burnt } from '../rules/beyond.ts';
 import { bossOf } from '../rules/boss.ts';
 import type { Beyond, FightContent } from '../rules/content.ts';
@@ -7,7 +7,6 @@ import { safe } from '../rules/fight.ts';
 import { pick } from '../rules/random.ts';
 import { Shift } from '../rules/shift.ts';
 import { trackOf } from '../rules/track.ts';
-import { owned } from './balance.ts';
 import { HELD, meet } from './boss.ts';
 import { Bot, padlock } from './bot.ts';
 import { Explorer, press } from './explorer.ts';
@@ -60,7 +59,7 @@ export interface Kit { weapon: string; skill: number; bought: string; powers: Re
 /** What somebody has by the time they're getting that far: what they'd have bought, and a power for every two stops on the way. A room at home is for somebody who's been halfway out. */
 export function kitFor({ stops, far }: Bout, weapon: string, content: FightContent = fightContent): Pick<Kit, 'bought' | 'powers'> {
 	const some = Object.keys(content.powers).filter((id) => !content.powers[id]!.hidden && !content.powers[id]!.needs && !content.powers[id]!.riding), liked = favorites[weapon as keyof typeof favorites] ?? [], at = (id: string) => (liked.includes(id) ? liked.indexOf(id) : 99);
-	return { bought: far < 0.34 ? 'nothing' : far < 0.67 ? 'half' : 'everything', powers: Object.fromEntries(some.toSorted((a, b) => at(a) - at(b)).slice(0, Math.ceil(stops / 2)).map((id) => [id, 1])) };
+	return { bought: boughtBy(far), powers: Object.fromEntries(some.toSorted((a, b) => at(a) - at(b)).slice(0, powersBy(stops)).map((id) => [id, 1])) };
 }
 
 const everywhere = () => Object.fromEntries([...lines].map(([id, folder]) => [id, { ...rails(folder), places: folder.places }]));

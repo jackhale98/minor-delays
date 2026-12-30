@@ -1,0 +1,49 @@
+{
+  "kind": "beyond",
+  "theme": "causeway",
+  "fits": "in",
+  "width": 700,
+  "top": 84,
+  "bottom": 212,
+  "dark": 0.42,
+  "without": ["eel", "lamp-eater"],
+  "start": {"x": 118, "y": 180},
+  "nests": {"enemy": "nest", "from": [0, 0, 0], "every": 3, "perMinute": 9, "at": [{"x": 280, "y": 198}, {"x": 460, "y": 200}, {"x": 615, "y": 198}]},
+  "does": [
+    {
+      "do": "hauls",
+      "thing": "old-coach",
+      "enemy": "hauler",
+      "to": 540,
+      "pace": 5.1,
+      "inside": 4,
+      "again": 1.5,
+      "sounds": {"warns": "coach-nears", "over": "coach-stops"}
+    },
+    {
+      "do": "tumbles",
+      "thing": "street-barrel",
+      "every": 0.58,
+      "warns": 0.8,
+      "speed": 165,
+      "wide": 24,
+      "most": 7,
+      "share": 1,
+      "damage": 3,
+      "misses": ["hauler"],
+      "sounds": {"warns": "barrel-teeters", "comes": "barrel-lands", "over": "barrel-bonks"}
+    }
+  ],
+  "uses": [
+    {"does": "up", "x": 50, "y": 190, "reach": 28},
+    {"does": "read", "x": 300, "y": 98, "reach": 22},
+    {"does": "take", "x": 44, "y": 104, "reach": 22},
+    {"does": "tool", "x": 272, "y": 176, "reach": 24}
+  ],
+  "things": [
+    {"thing": "stairs-down", "x": 50, "y": 206},
+    {"role": "page", "x": 300, "y": 92},
+    {"thing": "old-coach", "x": 170, "y": 138, "box": [80, 116, 260, 138]},
+    {"thing": "street-barrier", "x": 43, "y": 134, "box": [18, 118, 68, 134]}
+  ]
+}

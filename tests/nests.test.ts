@@ -172,7 +172,7 @@ describe('a station whose nests are in a room of their own', () => {
 	});
 	test.each(own)('%s: whatever its nests dropped is still there with the lights on, out on the platform and back too, and it heals her', (station) => {
 		const s = arrive(station), nests = f(s).growth.filter((e) => e.nest), was = f(s), heals = () => { const { length } = f(s).hearts, { x, y } = f(s).hearts[0]!; place(s, x, y); run(s, 0.1); expect(f(s).hearts.length).toBeLessThan(length); expect(s.run.health).toBe(s.run.full - f(s).hearts.length); };
-		Object.assign(was, { nextWave: 1e6, coming: [], growth: nests });
+		Object.assign(was, { nextWave: 1e6, coming: [], growth: [...nests] });
 		for (const e of nests) Object.assign(e, { health: 0.1, rust: 1, rusting: 1, timer: 1e6, second: 1e6 });
 		// Well away from all of them.
 		const { up } = Object.fromEntries(s.content.rooms[was.room]!.uses!.map((u) => [u.does, u]));
