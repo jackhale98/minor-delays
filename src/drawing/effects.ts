@@ -65,7 +65,7 @@ export class Effects {
 		switch (h.type) {
 			case 'hit':
 				// One that counts for more looks it, once for each time it goes white.
-				if (h.weak && !this.flash.has(h.id)) { this.#burst(h.x, h.y - 6, this.#color(h.kind), 8, 110); this.#burst(h.x, h.y - 6, palette.h!, 4, 80); this.#ring(h.x, h.y - 6, 15, palette.h!, 0.2); } else this.#burst(h.x, h.y - 5, this.#color(h.kind), 2, 50);
+				if (h.weak && !this.flash.has(h.id)) { this.#burst(h.x, h.y - 6, this.#color(h.kind), 8, 110); this.#burst(h.x, h.y - 6, palette.h!, 4, 80); } else this.#burst(h.x, h.y - 5, this.#color(h.kind), 2, 50);
 				this.flash.set(h.id, h.weak ? 0.12 : 0.07);
 				break;
 			// What goes into a boss waits for its beat.
