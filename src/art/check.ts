@@ -157,15 +157,31 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 const POSES = ['move', 'poised', 'hurt', 'dying1', 'dying2', 'dying3'], ALSO: { [K in Behavior['do']]?: string[] } = { steal: ['loot'], mend: ['feed'], hang: ['fetch'] };
 /** What a boss that's inside a train is drawn with. src/drawing/aboard.ts puts them together. */
 const INSIDE = ['door-dead', 'window-face', 'window-eyes', 'window-coil-a', 'window-coil-b', 'window-coil-c', 'hand-wide', 'lean', 'lean-eyes', 'whole-of-it', 'whole-eyes'];
+/** The same for one at the front of a train she's on the back of, and what goes by outside. src/drawing/runaway.ts puts them together. */
+const RIDES = ['body', 'pane-one', 'pane-two', 'plate-top', 'plate-low', 'brake-lamp', 'brake-lamp-on', 'post-lamp', 'post-lamp-on', 'reach-one', 'reach-two', 'signal-up', 'signal-down', 'ballast', 'parked-one', 'parked-two', 'yard-ramp'];
 /** Everything wrong with how growth is drawn, and with what each line has it wear. `places` are the stretches of each line. */
 export function checkGrowth(art: Art, content: FightContent, places: Record<string, Place[]>): string[] {
 	const problems = new Set<string>(), say = (text: string) => void problems.add(text), kinds = Object.entries(content.enemies).filter(([id, e]) => !e.hidden && art.enemies[id] && !isBoss(content, id));
 	// A boss is drawn as part of the room it's in, so its place's folder has it.
 	const held = [...Object.entries(content.beyond).flatMap(([id, { boss, rooms }]) => Object.keys(rooms).filter((r) => content.rooms[r]!.fits === 'end').map((r) => ({ id, boss, theme: content.rooms[r]!.theme }))), ...Object.entries(content.rooms).map(([id, { boss, theme }]) => ({ id, boss, theme }))];
+	// She'd walk into a room with no way out of it to see.
+	for (const { rooms } of Object.values(content.beyond)) for (const [room, ways] of Object.entries(rooms)) {
+		const { theme } = content.rooms[room]!, kit = art.rooms[theme!]?.[room];
+		if (kit && !('kinds' in kit)) for (const [way, name] of [['back', 'doorway'], ['front', 'steps'], ['front', 'steps-shut']] as const) { const draw = kit.ends?.[name] ?? name; if (ways[way] && (name !== 'steps-shut' || ways[way]!.by) && draw && !art.places[theme!]?.[draw]) say(`art/places/${theme}/kit.json: ${room} has a way out at the ${way}, and there's no drawing called ${draw}.`); }
+	}
 	for (const { id, boss, theme } of held) if (boss) {
 		const does = content.enemies[boss]?.behavior;
 		// One that's inside something is in pieces, and so is what it's inside of.
 		if (does?.do === 'boss' && does.inside) { for (const piece of INSIDE) if (!art.places[theme!]?.[piece]) say(`art/places/${theme} [${piece}]: it's part of the boss at ${id}, and there's no drawing of it.`); continue; }
+		if (does?.do === 'boss' && does.rides) {
+			const its = art.places[theme!] ?? {}, drum = art.things[does.rides.drum], [many = 0] = (drum?.notes.turns ?? []).map(Number);
+			for (const piece of RIDES) if (!its[piece]) say(`art/places/${theme} [${piece}]: it's part of the boss at ${id}, and there's no drawing of it.`);
+			if (its.body && (its.body.notes.root?.length !== 2 || its.body.notes.eyes?.length !== 4)) say(`art/places/${theme} [body]: it needs a "root" note, the column and row of its middle, and an "eyes" note with two of those.`);
+			if (its['plate-top'] && its['plate-top'].notes.slot?.length !== 2) say(`art/places/${theme} [plate-top]: it needs a "slot" note, the column and row it looks out at.`);
+			for (let i = 1; i <= many; i++) if (!drum!.frames[`turn${i}`]) say(`art/things/${does.rides.drum}: its "turns" note says ${many}, and there's no [turn${i}].`);
+			if (!many) say(`art/things/${does.rides.drum}: it rolls, so it needs a "turns" note, how many drawings there are to once round and how far it goes for each.`);
+			continue;
+		}
 		const drawing = art.places[theme!]?.[boss], where = `art/places/${theme} [${boss}]`;
 		if (!drawing) { say(`${where}: it's the boss at ${id}, and there's no drawing of it.`); continue; }
 		const many = (name: string) => (drawing.notes[name] ?? []).filter((n) => typeof n === 'number').length;

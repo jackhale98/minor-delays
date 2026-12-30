@@ -3,7 +3,7 @@
 		"width": 486,
 		"floor": ["lino"],
 		"bays": [["room"]],
-		"ends": { "wall-left": "end-left", "wall-right": "end-right" },
+		"ends": { "wall-left": "end-left", "wall-right": "end-right", "doorway": "" },
 		"looks": { "plaque": "crew-map" },
 		"also": [
 			{ "draw": "pendant", "x": 138, "y": 9 },

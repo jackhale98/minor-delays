@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { fightContent } from '../../src/content/index.ts';
-import type { FightContent } from '../../src/rules/content.ts';
+import { goIn } from '../../src/rules/beyond.ts';
+import type { FightContent, Way } from '../../src/rules/content.ts';
 import { type Locks, locks, NEAR } from '../../src/rules/parts/locks.ts';
 import { wrong } from '../../src/rules/parts.ts';
 import type { Shift } from '../../src/rules/shift.ts';
@@ -18,8 +19,11 @@ const inside = (content: FightContent = fightContent) => { const s = arrive(ID, 
 /** The same, with the lights on. */
 const lit = (): Shift => { const s = inside(); light(s); s.run.health = s.run.full = 5; return s; };
 const go = (s: Shift, does: string) => { const { x, y } = use(does); place(s, x, y); expect(s.near?.does).toBe(does); };
-/** She takes the key, and the doors have just been thrown open. */
-const taken = (): Shift => { const s = lit(); go(s, 'tool'); s.takeTool(); s.run.health = s.run.full = 1e6; for (let i = 0; i < 600 && !f(s).rush; i++) s.step(STILL); expect(f(s).rush).toBeDefined(); return s; };
+/** The door in the back of it, and back in through that, from wherever the key is. */
+const [BACK] = Object.entries(fightContent.beyond[ID]!.rooms[fightContent.beyond[ID]!.in]!).find(([, d]) => d.to)! as [Way, unknown];
+const comes = (s: Shift, ...tools: string[]) => { s.run.tools.push(...tools); goIn(s.content, s.run, f(s).room, BACK); return s; };
+/** She comes back in with the key, and the doors have just been thrown open. */
+const taken = (): Shift => { const s = comes(lit(), KEY); s.run.health = s.run.full = 1e6; for (let i = 0; i < 600 && !f(s).rush; i++) s.step(STILL); expect(f(s).rush).toBeDefined(); return s; };
 /** Sees off everything, as it comes. */
 const finish = (s: Shift): void => { for (let i = 0; i < 60 * 120 && f(s).rush; i++) { f(s).growth = []; s.step(STILL); } };
 
@@ -40,20 +44,33 @@ describe('while the station is dark', () => {
 	});
 });
 
-describe('taking the key', () => {
+describe('coming back in with the key', () => {
 	test('it\'s a moment before anything happens, and then they\'re all open', () => {
-		const s = lit();
-		go(s, 'tool');
-		s.takeTool();
-		expect(s.run.tools).toContain(KEY);
+		const s = comes(lit(), KEY);
 		expect([f(s).rush, f(s).turning! > 0, s.near]).toEqual([undefined, true, null]);
 		expect(run(s, 2).map((h) => h.type)).toContain('turned');
 		expect(ways(s).every((w) => w.open)).toBe(true);
 		// The station's hers whatever happens now.
 		expect([f(s).lights, s.run.lit.includes(ID)]).toEqual(['on', true]);
 	});
-	test('only that does it: she can read, take what else is there and leave', () => {
-		const s = lit();
+	test('with everything stopped nobody else comes, and they don\'t come in together afterwards', () => {
+		const came = (stops: number) => {
+			const s = taken(), all: number[] = [], some = () => { for (let i = 0; i < 60 * 3; i++) { s.step(STILL); f(s).growth = []; } all.push(f(s).rush!.came); };
+			some();
+			f(s).froze = f(s).time + stops;
+			run(s, stops);
+			all.push(f(s).rush!.came);
+			some();
+			return all;
+		};
+		const [first, , then] = came(0) as [number, number, number];
+		expect(then).toBeGreaterThan(first + 2);
+		expect(came(5)).toEqual([first, first, then]);
+	});
+	test('only that does it: she can go out the back and in again without it, read, take what else is there and leave', () => {
+		const s = comes(lit());
+		run(s, 3);
+		expect([f(s).turning, f(s).rush]).toEqual([undefined, undefined]);
 		for (const does of ['read', 'take']) { go(s, does); if (does === 'take') s.take(); run(s, 3); expect([f(s).turning, f(s).rush]).toEqual([undefined, undefined]); }
 		go(s, 'up');
 		s.goUp();
@@ -161,5 +178,5 @@ test('it says what\'s wrong with one', () => {
 	expect(says({ ways: [2, 200] })).toContain('outside');
 	expect(says({ joins: [{ enemy: 'nobody', share: 1 }] })).toContain('nobody');
 	expect(says({ rush: { ...PART.rush!, brings: { enemy: 'nobody', every: 4 } } })).toContain('nobody');
-	for (const does of ['tool', 'unbar']) expect(says({}, { ...ROOM, uses: ROOM.uses!.filter((u) => u.does !== does) })).toContain('unbar');
+	expect(says({}, { ...ROOM, uses: ROOM.uses!.filter((u) => u.does !== 'unbar') })).toContain('unbar');
 });

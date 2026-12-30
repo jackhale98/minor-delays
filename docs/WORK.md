@@ -76,6 +76,7 @@ Do these between bigger ones. Take a line out when it's done.
 
 - With trains due both ways at once, the switchboard closes for yours in the middle of a round and never says how that round went. It still pays.
 - At 568 x 260, the cord button covers a sliver of the bus.
+- At 568 x 260, "Skip the wait" covers the end of an alert about shuttle buses, so you can't read where they run to.
 - Alerts about a private event still get in.
 - "Dash into the screens." stays up for 20 seconds or more. In the movies it's telling her to put the picture out.
 - Whole trips came out about 4 points harder for the bots once there were ten more powers to be offered. Look again when the owner's played with them.

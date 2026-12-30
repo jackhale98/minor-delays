@@ -1,0 +1,40 @@
+{
+  "underpass": {
+    "width": 540,
+    "sky": "open",
+    "floor": [
+      "lot"
+    ],
+    "bays": [
+      [
+        "decks"
+      ]
+    ],
+    "also": [
+      {
+        "draw": "creeps",
+        "x": 176,
+        "y": 63,
+        "only": "nests"
+      },
+      {
+        "draw": "creeps-two",
+        "x": 20,
+        "y": 41,
+        "only": "nests"
+      },
+      {
+        "draw": "creeps",
+        "x": 456,
+        "y": 41,
+        "only": "nests"
+      },
+      {
+        "draw": "creeps-two",
+        "x": 366,
+        "y": 63,
+        "only": "nests"
+      }
+    ]
+  }
+}

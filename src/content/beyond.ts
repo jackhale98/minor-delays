@@ -50,7 +50,7 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 			continue;
 		}
 		if (!r.theme || !r.fits) say(`${where}: a room beyond a station needs a "theme" and what it "fits".`);
-		if (r.fits === 'end' && !r.nests) say(`${where}: an end needs nests, or there's nothing to clear.`);
+		if (r.fits === 'end' && !r.nests && !Object.values(c.beyond).some((place) => id in place.rooms && place.boss && place.lights)) say(`${where}: an end needs nests, or there's nothing to clear.`);
 		if (r.fits === 'in' && r.uses?.filter((u) => u.does === 'up').length !== 1) say(`${where}: she comes in here, so it needs exactly one way up.`);
 		for (const { kind, x, y } of r.sleeps ?? []) if (known(c.enemies, kind, where, 'enemy') && (x < 20 || x > r.width - 20 || y < r.top + 6 || y > r.bottom)) say(`${where}: the ${kind} asleep at ${x}, ${y} isn't on the floor.`);
 		for (const { thing, fills } of r.things) if (fills && (!c.things[thing ?? '']?.wet || !(fills[0]! < fills[1]!) || fills[1]! > r.width)) say(`${where}: its ${thing} fills the floor from ${fills.join(' to ')}, so it has to be water, and in the room.`);
@@ -67,7 +67,7 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 	if (problems.length) return problems;
 
 	for (const [id, place] of Object.entries(c.beyond)) {
-		const where = `beyond/${id}`, ids = Object.keys(place.rooms);
+		const where = `beyond/${id}`, ids = Object.keys(place.rooms), sofar = problems.length;
 		if (!stations.includes(id)) say(`${where}: there's no station called that.`);
 		known(c.things, place.door, where, 'thing');
 		if (!known(place.rooms, place.in, where, 'room in it') || ids.map((r) => known(c.rooms, r, where, 'room')).includes(false)) continue;
@@ -86,11 +86,12 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 				if (b?.door && (way === 'left' || way === 'right')) say(`${at}: ${door.by} is a door, so it has to be in the back wall.`);
 				if (!door.to) { if (!door.by) say(`${at}: its way out at the ${way} goes nowhere, so something has to be in the way.`); continue; }
 				const back = rooms[door.to]![OTHER[way]];
-				if (back?.to !== r || back.by !== door.by) say(`${at}: going ${way} leads to ${door.to}, and coming back doesn't lead here.`);
+				if (back?.to !== r || (back.by !== door.by && !(door.train && !(back.by && door.by)))) say(`${at}: going ${way} leads to ${door.to}, and coming back doesn't lead here.`);
+				if (!door.train !== !back?.train || (door.train && !room.uses?.some((u) => u.does === 'board' || u.does === 'alight'))) say(`${at}: a train to ${door.to} needs somewhere to get on and off, and to be one from both sides.`);
 				if (door.barred && back?.barred) say(`${at}: the door to ${door.to} is barred from both sides.`);
 			}
 		}
-		if (problems.length) continue;
+		if (problems.length > sofar) continue;
 		if (c.rooms[place.in]!.fits !== 'in') say(`${where}: she comes in at ${place.in}, which has no way up.`);
 		const ends = ids.filter((r) => c.rooms[r]!.fits === 'end');
 		// The end of it, or whatever comes in once she has the tool.
