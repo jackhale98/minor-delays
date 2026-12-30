@@ -21,7 +21,7 @@ Four things make it this game and not another one:
 
 ## Where it is now
 
-December 29, 2026. The site opens on the front page, and Play starts the real game. The feel test is still up at `feel-test/`, to compare with.
+December 30, 2026. The site opens on the front page, and Play starts the real game. The feel test is still up at `feel-test/`, to compare with.
 
 **You can play this:**
 
@@ -50,7 +50,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 
 **Next:** [Work under way](WORK.md) has the sections in order, and who's on what.
 
-**Not started:** the other bosses, survivors with something to say, places under the other stations, and sync.
+**Not started:** the other lines' bosses, survivors with something to say, places under the other stations, and sync.
 
 ## Real trains
 
