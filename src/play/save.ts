@@ -64,10 +64,11 @@ function waited(v: unknown): Wait | undefined {
 	return { at, ...(typeof line === 'string' && { line }), when: when!, paid: paid!, numbers: Object.fromEntries(Object.entries(numbers ?? {}).filter(([, n]) => typeof n === 'string')), board: { picks, offers, met, jobs: jobs!, heat: heat!, turned: turned!, trains } };
 }
 /** Reads the save. Anything missing or damaged is replaced, never the lot. */
-export function load(store: Pick<Store, 'getItem'>, key = KEY): Save {
+export function load(store: Pick<Store, 'getItem'>, key = KEY): Save { try { return from(store.getItem(key)); } catch { return fresh(); } }
+function from(text: string | null): Save {
 	const save = fresh();
 	try {
-		const old = JSON.parse(store.getItem(key) ?? 'null') as Partial<Omit<Save, 'lit'>> & { lit?: unknown } | null, words = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
+		const old = JSON.parse(text ?? 'null') as Partial<Omit<Save, 'lit'>> & { lit?: unknown } | null, words = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
 		if (!old || typeof old !== 'object') return save;
 		// Version 1 kept a list for each line.
 		save.lit = [...new Set(old.lit && typeof old.lit === 'object' && !Array.isArray(old.lit) ? Object.values(old.lit).flatMap(words) : words(old.lit))];
@@ -103,3 +104,40 @@ function write(store: Store, key: string, text: string): boolean { try { store.s
 export const keep = (store: Store, save: Save, key = KEY): boolean => write(store, key, JSON.stringify(save));
 /** Whether anything can be kept here. It leaves the save alone, because the game may be open in another tab that's got further. */
 export const canKeep = (store: Store): boolean => write(store, `${KEY}.test`, '');
+/**
+ * Everything she's done, out of a save as it's written. Which hints and alerts she's seen, and how she likes the sound, aren't part of it. Nor
+ * is a round at the switchboard, which is over as soon as the wait is, and what it paid is in the purse. An older save says the same things
+ * another way, so it's read first.
+ */
+function done(text: string | null): string { const { quiet: _, reports: __, seen: ___, wait: ____, alerts: { fixed }, ...rest } = from(text); return JSON.stringify([rest, fixed]); }
+/**
+ * The save, as one open page has it. The game can be open in two tabs, or a tab and the app, and an old one could write over what she's
+ * done since in the other. So the last page she was on puts its mark beside the save. Any other one stops writing once there's more in
+ * the save than it knows about, and catches up when she comes back to it.
+ */
+export class Tab {
+	readonly #store: Store; readonly #key: string; readonly #mark: string;
+	readonly #me = crypto.getRandomValues(new Uint32Array(2)).join();
+	/** The save as this page last read or wrote it. */
+	#last: string | null = null;
+	/** One that's opened behind another hasn't been looked at yet, so it leaves no mark. */
+	constructor(store: Store, key = KEY) { this.#store = store; this.#key = key; this.#mark = `${key}.open`; if (!document.hidden) this.#claim(); }
+	#read(key: string): string | null { try { return this.#store.getItem(key); } catch { return null; } }
+	#claim(): void { if (this.#read(this.#mark) !== this.#me) write(this.#store, this.#mark, this.#me); }
+	get #behind(): boolean { const now = this.#read(this.#key); return now !== null && now !== this.#last && done(now) !== done(this.#last); }
+	load(): Save { this.#last = this.#read(this.#key); return load(this.#store, this.#key); }
+	/** Whether it's still there once the page is closed, or null if she's further on in another one. Then nothing's written. */
+	keep(save: Save): boolean | null {
+		if (this.#read(this.#mark) !== this.#me && this.#behind) return null;
+		const there = keep(this.#store, save, this.#key);
+		this.#last = this.#read(this.#key);
+		return there;
+	}
+	/** She's on this page. Says whether she's got further in another since. */
+	here(): boolean { this.#claim(); return this.#behind; }
+	/** The save as another page has left it, if all that's changed since this one looked is how she likes the game and what she's been told. */
+	liked(): Pick<Save, 'quiet' | 'reports' | 'seen' | 'alerts'> | null {
+		const now = this.#read(this.#key);
+		return now === null || now === this.#last || this.#behind ? null : this.load();
+	}
+}
