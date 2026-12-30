@@ -5,7 +5,8 @@
   "pays": { "powers": 1, "finds": 2, "skips": 0 },
   "in": "park-path",
   "rooms": {
-    "park-path": { "right": { "to": "park-yard" }, "back": { "by": "busway" } },
+    "park-path": { "right": { "to": "park-yard" }, "back": { "to": "busway-end", "by": "busway" } },
+    "busway-end": { "front": { "to": "park-path", "by": "busway" } },
     "park-yard": { "left": { "to": "park-path" }, "back": { "to": "park-shed" } },
     "park-shed": { "front": { "to": "park-yard" } },
     "park-garden": { "front": { "to": "park-low" } },

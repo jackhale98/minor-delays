@@ -1,0 +1,12 @@
+{
+	"kind": "beyond",
+	"theme": "yard",
+	"fits": "end",
+	"width": 420,
+	"top": 80,
+	"bottom": 172,
+	"dark": 0.4,
+	"back": 364,
+	"lair": { "x": 210, "y": 94 },
+	"things": []
+}

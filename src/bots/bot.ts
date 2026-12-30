@@ -3,12 +3,13 @@ import { both, ends, middle as doorway } from '../rules/parts/ends.ts';
 import { byWay, locks } from '../rules/parts/locks.ts';
 import { fed } from '../rules/parts/switches.ts';
 import type { Fight, Growth, Input, Sim } from '../rules/state.ts';
-import { body, FLAT, walk } from '../rules/boss.ts';
+import { body, FLAT, keepOff, walk } from '../rules/boss.ts';
 import { atPlatform, DASH, dashes, SPEED } from '../rules/fight.ts';
-import { aloft, guarded } from '../rules/habits.ts';
+import { aloft, guarded, hookable } from '../rules/habits.ts';
 import { clamp, gift } from '../rules/hits.ts';
 import { helps, soon } from '../rules/parts.ts';
 import { holding } from '../rules/parts/doors.ts';
+import { heads } from '../rules/parts/swings.ts';
 import { random } from '../rules/random.ts';
 import { brakes, drumOf, LANE } from '../rules/runaway.ts';
 import type { Boarding, Shift } from '../rules/shift.ts';
@@ -104,7 +105,7 @@ export class Bot {
 		const middle = (Math.max(f.top, ...f.things.flatMap((t) => (t.box && !content.things[t.kind]!.over ? [t.box[3]] : []))) + f.bottom) / 2;
 		let x = 0, y = 0;
 		// Somewhere she'd do well to stay, and whether she's there. Nothing that walks comes in after her, so she needn't step out of its way.
-		const help = this.uses ? helps({ content, run, fight: f }) : [], stay = help.find((h) => h.about), kept = !!stay && apart(stay, p) < 2;
+		const help = helps({ content, run, fight: f }).filter((h) => this.uses || h.must), stay = help.find((h) => h.about), kept = !!stay && apart(stay, p) < 2;
 		const flee = (from: { x: number; y: number }, by: number) => { const d = apart(from, p) || 1; x += (p.x - from.x) / d * by; y += (p.y - from.y) / d * by; };
 		const sidestep = (o: { x: number; y: number }, vx: number, vy: number, by: number) => { const side = Math.sign((p.x - o.x) * vy - (p.y - o.y) * vx) || 1; x += vy * side * by; y -= vx * side * by; };
 		let dropping = false, stands = false, across = false, past: { x: number; y: number } | null = null;
@@ -122,6 +123,11 @@ export class Bot {
 			if (fed) { const line = { x: e.x, y: e.y, tipX: fed.x, tipY: fed.y }; if (nearLine(p, line) < 34) past ??= { x: (e.x + fed.x) / 2, y: (e.y + fed.y) / 2 }; }
 		}
 		// Off what's marked, the shortest way there is. A sweep that's too close to walk away from is one to dash through.
+		// As far up as she can get here, with what's in the way.
+		const highest = { x: p.x, y: f.top }, nerve = this.skill >= 1;
+		keepOff({ content, fight: f }, highest);
+		// What's coming across, the rows it takes up, and how long before it's here. Somebody practiced carries on with what she's doing until she has to go.
+		const sweeps: { from: number; to: number; here: number }[] = [], on = (at: number) => sweeps.filter(({ from, to }) => at > from && at < to);
 		for (const m of f.boss?.marks ?? []) {
 			// It takes a moment to notice.
 			if (m.of - m.left < (this.skill >= 1 ? 0.25 : 0.45)) continue;
@@ -140,17 +146,28 @@ export class Bot {
 			}
 			if (m.do === 'swerves') { if (m.left < 0.3) stands = true; continue; }
 			if (m.do === 'crowds') { const off = Math.abs(p.y - m.y); if (off < m.deep + 8) { y -= m.side * 150; dropping = true; } continue; }
-			const dx = p.x - m.x, dy = p.y - m.y, up = m.do === 'sweep' ? dy < 0 ? p.y - f.top > m.deep / 2 + 8 : f.bottom - p.y < m.deep / 2 + 8 - dy : false;
-			if (m.do === 'strike' ? m.left > 0 && Math.hypot(dx, dy / FLAT) < m.reach + 5 : Math.abs(dy) < m.deep / 2 + 4 && (m.speed > 0 ? dx > -10 : dx < 10)) {
-				dropping = true;
+			const dx = p.x - m.x, dy = p.y - m.y;
+			if (m.do === 'strike') {
+				if (m.left <= 0 || Math.hypot(dx, dy / FLAT) >= m.reach + 5) continue;
 				// There's not much of a deck, so it goes up or down it if there's room that way and no drum coming, and along it if not.
-				if (m.do === 'strike' && f.boss!.riding) {
+				if (f.boss!.riding) {
+					dropping = true;
 					const drum = f.boss!.riding.drum === 'rolls' ? drumOf({ content, fight: f }) : undefined, wide = m.reach * FLAT + 6, up = outOf(f, p, m.y, wide), to = m.y + up * wide;
 					if (to > f.top + 2 && to < f.bottom && !(drum && Math.min(Math.abs(to - drum.y), Math.abs(p.y - drum.y)) < drum.size + LANE + 4)) y += up * 200;
 					else x += (Math.abs(dx) > m.reach / 3 ? Math.sign(dx) : p.x > f.width / 2 ? -1 : 1) * 300;
 				}
-				else if (m.do === 'strike') { flee(m, 120); y += (dy < 0 ? -1 : 1) * 60; } else { y += (up ? -1 : 1) * 160; if (m.left <= 0 && Math.abs(dx) < 34) across = true; }
+				else if (!(nerve && m.left > (m.reach + 5 - Math.hypot(dx, dy / FLAT)) / (SPEED.walk * SPEED.deep) + SPARE / 2)) { dropping = true; flee(m, 120); y += (dy < 0 ? -1 : 1) * 60; }
+				continue;
 			}
+			const far = dx * Math.sign(m.speed), past = far <= -10 - (m.long ?? 0);
+			if (past && !m.returns) continue;
+			sweeps.push({ from: m.y - m.deep / 2 - 4, to: m.y + m.deep / 2 + 4, here: past ? Infinity : Math.max(0, m.left) + Math.max(0, far) / Math.abs(m.speed) });
+			if (Math.abs(dy) < m.deep / 2 + 4 && m.left <= 0 && !m.long && Math.abs(dx) < 34) across = true;
+		}
+		const down = (from: number, to: number) => Math.abs(to - from) / (SPEED.walk * SPEED.deep) + SPARE / 2;
+		if (on(p.y).length) {
+			const [clear = middle] = sweeps.flatMap(({ from, to }) => [from, to]).filter((at) => at > highest.y && at < f.bottom - 3 && !on(at).length).sort((a, b) => Math.abs(a - p.y) - Math.abs(b - p.y));
+			if (!nerve || Math.min(...on(p.y).map(({ here }) => here)) < down(p.y, clear)) { dropping = true; y += Math.sign(clear - p.y) * 160; }
 		}
 		for (const o of f.spits) if (apart(o, p) < 40) sidestep(o, o.vx, o.vy, 0.9);
 		for (const spark of f.sparks) if (apart(spark, p) < 34) flee(spark, 60);
@@ -202,6 +219,9 @@ export class Bot {
 		if (random(this.#chance) < this.skill) {
 			const ready = p.dashing <= 0 && dashes({ run, content, fight: f }) > 0;
 			const leap = ready && !threat ? help.find((h) => h.dash) : undefined;
+			// So does pulling one down, or getting something back.
+			const hung = ready && !threat && gift({ run, content }, 'hooks') ? f.growth.find((e) => hookable({ content, run, fight: f }, e)) : undefined;
+			if (hung) { const d = apart(hung, p) || 1; return { x: (hung.x - p.x) / d, y: (hung.y - p.y) / d, dash: true }; }
 			if (leap) { const d = apart(leap, p) || 1; return { x: (leap.x - p.x) / d, y: (leap.y - p.y) / d, dash: true }; }
 			act.dash = ((close < 22 && !kept) || across) && ready;
 			if (charge && !threat && Math.abs(charge.x - p.x) < 16 && p.y - f.top < 46) return { x: (charge.x - p.x) / 46, y: -1, dash: true };
@@ -214,7 +234,13 @@ export class Bot {
 		}
 		// Where the room says she'd do well to stand, if it can still get there and nothing's in its way. It shoots from there until it's time.
 		const spot = !threat && close > 20 ? help.find((h) => !h.about && !h.dash && apart(h, p) / SPEED.walk < h.left) : undefined;
-		if (spot && this.#pushed <= 10 && this.#aside <= 0) { const d = apart(spot, p); return d < 8 ? act : { ...act, x: (spot.x - p.x) / d, y: (spot.y - p.y) / d }; }
+		const over = spot && heads({ content, run, fight: f }, spot);
+		if (over) return { ...act, ...over, dash: p.dashing <= 0 && dashes({ content, run, fight: f }) > 0 };
+		if (spot && this.#pushed <= 10 && this.#aside <= 0) {
+			// If something would be here before she's over its track, she lets it go by first.
+			const d = apart(spot, p), waits = this.skill >= 1 && sweeps.some(({ from, to, here }) => !on(p.y).length && Math.min(p.y, spot.y) < to && Math.max(p.y, spot.y) > from && here < down(p.y, p.y < spot.y ? Math.max(to, spot.y) : Math.min(from, spot.y)));
+			return d < 8 ? act : { ...act, x: (spot.x - p.x) / d, y: waits ? 0 : (spot.y - p.y) / d };
+		}
 		// Pushing at something solid gets it nowhere, so it steps back and out into the open, and tries the other side if that's no better.
 		if (this.#pushed > 10) {
 			const at = f.things.filter((t) => content.things[t.kind]!.solid).map((t) => edge(t, p)).sort((a, b) => apart(a, p) - apart(b, p))[0];

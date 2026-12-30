@@ -61,10 +61,9 @@ Tidying that makes the next section quicker comes between sections, when few bra
 
 | Branch | What it is | Left to do |
 | --- | --- | --- |
-| `claude/last-stop` | Last Stop, Wonderland's boss, whose fight is in [the plan](PLAN.md). The way to it from the fairground, the hook and line, and the way down | Being reviewed |
+| `claude/last-stop` | Last Stop, Wonderland's boss, whose fight is in [the plan](PLAN.md). The way to it from the fairground, the hook and line, and the way down | Reviewed, and what the review found is fixed. Ready for a last look |
 | `claude/schedule-adjustment` | Schedule Adjustment, the runaway train in the yard at Orient Heights. The crew key moves from the crew room to its cab, and it takes the boots to reach | Reviewed. Fixing what the review found |
 | `claude/packed-cars` | Packed cars on the far half of the Blue Line, with growth coming in at both ends | Being reviewed |
-| `claude/blue-drawings` | New drawings for the rooms at Government Center, Airport and Suffolk Downs, which still use stand-ins | Being drawn |
 | No branch yet | Aquarium's fire hose, and its cracked fish tanks. The plan has the tanks and nobody built them | After Schedule Adjustment |
 | No branch yet | How hard the Blue Line's fights are, in order. Maverick and Bowdoin are the hardest and they're next to home, and nobody loses at Orient Heights, Suffolk Downs or Revere Beach | Measuring whole trips first |
 | Orange stations, one branch each | Community College, Sullivan Square, Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Community College's being built |
@@ -75,14 +74,14 @@ Tidying that makes the next section quicker comes between sections, when few bra
 Do these between bigger ones. Take a line out when it's done.
 
 - With trains due both ways at once, the switchboard closes for yours in the middle of a round and never says how that round went. It still pays.
-- At 568 x 260, "Get in the water." can cover part of a puddle, and the cord button covers a sliver of the bus.
+- At 568 x 260, the cord button covers a sliver of the bus.
+- At 568 x 260, "Skip the wait" covers the end of an alert about shuttle buses, so you can't read where they run to.
 - Alerts about a private event still get in.
 - "Dash into the screens." stays up for 20 seconds or more. In the movies it's telling her to put the picture out.
 - Whole trips came out about 4 points harder for the bots once there were ten more powers to be offered. Look again when the owner's played with them.
 - Wonderland trains at State often have no number on the sign if the last switchboard round starts more than 80 seconds out.
 - A platform's sky only changes when you walk into a room.
 - Someone who has the boots but never found Wood Island's page meets it behind live water and two nests.
-- The departures board covers her in the stairs room under Aquarium.
 - The fare machine is dim on the first night. The controller can't reach "Read more".
 - Five passport facts in Stand Clear have no source we could find, and Kent Street's still says it's going to close. It closed on December 14, 2026.
 

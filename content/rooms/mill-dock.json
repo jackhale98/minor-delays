@@ -1,0 +1,34 @@
+{
+  "kind": "beyond",
+  "theme": "mill",
+  "fits": "dry",
+  "width": 380,
+  "top": 84,
+  "bottom": 172,
+  "dark": 0.5,
+  "front": 190,
+  "holds": 6,
+  "without": [
+    "eel"
+  ],
+  "lying": [
+    {
+      "x": 46,
+      "y": 104
+    }
+  ],
+  "things": [
+    {
+      "thing": "puddle",
+      "x": 118,
+      "y": 128,
+      "size": 26
+    },
+    {
+      "thing": "puddle",
+      "x": 262,
+      "y": 146,
+      "size": 22
+    }
+  ]
+}

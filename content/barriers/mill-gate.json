@@ -1,0 +1,7 @@
+{
+  "needs": [
+    "crew-key"
+  ],
+  "says": "Locked",
+  "door": "mill-gate"
+}

@@ -6,6 +6,7 @@
 	"top": 84,
 	"bottom": 200,
 	"dark": 0.42,
+	"back": 519,
 	"start": { "x": 66, "y": 128 },
 	"without": ["eel"],
 	"joins": [{ "enemy": "lamp-eater", "share": 2 }, { "enemy": "pickpocket", "share": 0.4 }, { "enemy": "door-holder", "share": 0.3 }],
@@ -22,8 +23,7 @@
 	"uses": [
 		{ "does": "up", "x": 40, "y": 92, "reach": 32 },
 		{ "does": "read", "x": 118, "y": 92, "reach": 26 },
-		{ "does": "take", "x": 380, "y": 98, "reach": 24 },
-		{ "does": "tool", "x": 516, "y": 176, "reach": 24 }
+		{ "does": "take", "x": 380, "y": 98, "reach": 24 }
 	],
 	"things": [
 		{ "thing": "carousel", "x": 284, "y": 142, "box": [244, 121, 324, 163] },

@@ -48,5 +48,12 @@
       { "draw": "bank-lamp", "x": 596, "y": 16, "only": "nests" },
       { "draw": "bank-lamp-on", "x": 596, "y": 16, "only": "cleared" }
     ]
+  },
+  "busway-end": {
+    "width": 340,
+    "floor": ["busway-road"],
+    "sky": "open",
+    "ends": {"wall-left": "busway-left", "wall-right": "busway-right", "steps": "busway-steps", "steps-shut": "busway-steps"},
+    "bays": [["busway-back"]]
   }
 }

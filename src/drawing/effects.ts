@@ -67,6 +67,7 @@ export class Effects {
 			}
 			case 'land': this.#burst(h.x, h.y - 3, palette.g!, 10, 90); this.#ring(h.x, h.y, h.size, '#ffffff', 0.25); this.shake = Math.max(this.shake, 3); break;
 			case 'plug': this.#burst(h.toX, h.toY - 8, amber, 8, 60); break;
+			case 'hook': this.#burst(h.toX, h.toY - 10, '#ffffff', 8, 80); break;
 			case 'cut': this.#burst((h.x + h.toX) / 2, (h.y + h.toY) / 2 - 8, amber, 16, 110); this.#ring((h.x + h.toX) / 2, (h.y + h.toY) / 2 - 4, 16, '#ffffff', 0.25); break;
 			case 'slam':
 				this.#burst(h.x, h.y - 4, '#ffffff', 8, 90);

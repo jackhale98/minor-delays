@@ -19,12 +19,13 @@ import { ahead, trackOf } from '../rules/track.ts';
 import { Aboard } from './aboard.ts';
 import { Looming } from './boss.ts';
 import { Blaze } from './fire.ts';
-import { arrows, fill, filledAt, flood, openings, signs, sunk, wading } from './beyond.ts';
+import { arrows, climbs, fill, filledAt, flood, openings, signs, sunk, wading } from './beyond.ts';
 import { borrowed, dress, hourOf, skyOver } from './dress.ts';
 import { Effects } from './effects.ts';
 import { DIM, lamps } from './flicker.ts';
 import { Follower, resting } from './follower.ts';
 import { type Dying, gone, Growing } from './growing.ts';
+import { Mirrors } from './mirrors.ts';
 import { Monsters } from './monsters.ts';
 import { block, line, oval, ring, stamp } from './paint.ts';
 import { keeper, Parts } from './parts.ts';
@@ -43,7 +44,7 @@ import { camera, fit, ROOM, tilt, type View } from './view.ts';
 export interface TrainHere { x: number; open: boolean; doors: number; who: TrainId }
 export interface Station { name: string; color: string; /** The line's three on the map. */ colors?: readonly string[]; /** How many stations' pages she's read. */ read?: number; /** What's riding in her car. */ rider?: string; /** What the sky is like now: one of the hours in a windows.json. */ sky?: string }
 /** What the rules don't know, and the picture needs. */
-export interface Extras { /** Whether there's something here she hasn't read, or below here she hasn't found. It catches the light, or the way down to it does. */ unread?: boolean; /** Whether she can pay for something at whatever's here that sells things. */ enough?: boolean; /** The tool she's just picked up, by the thing it looks like. She holds it up. */ holds?: string | null; /** How far she's got, from 0 to 1, if she's on her way up to the street. */ climbs?: number | null; train: TrainHere | null; /** The next one due, to get it painted before it's seen. */ soon?: TrainId | null; /** The same at the bottom edge, where there's a track there too. */ below?: Pick<Extras, 'train' | 'soon'>; /** Which ends of the platform are ways out, because nothing's due that way. */ exits: { down: boolean; up: boolean }; /** Where she goes up to the street, if there's a bus from here. */ stairs?: Use | null; /** Behind a menu nothing moves, so the picture mustn't be caught mid-shake. */ still?: boolean; /** What a station is called, by its id. */ name: (station: string) => string; /** The real trains she meets on a quiet ride. Only ones that are really out there. */ meets?: readonly Meeting[]; stick: { x: number; y: number; pushX: number; pushY: number } | null }
+export interface Extras { /** Whether there's something here she hasn't read, or below here she hasn't found. It catches the light, or the way down to it does. */ unread?: boolean; /** Whether she can pay for something at whatever's here that sells things. */ enough?: boolean; /** The tool she's just picked up, by the thing it looks like. She holds it up. */ holds?: string | null; /** How far she's got, from 0 to 1, if she's on her way up to the street. */ climbs?: number | null; train: TrainHere | null; /** The next one due, to get it painted before it's seen. */ soon?: TrainId | null; /** The same at the bottom edge, where there's a track there too. */ below?: Pick<Extras, 'train' | 'soon'>; /** Whether the sign's up over a platform, with nothing in on the track below. */ sign?: boolean; /** Which ends of the platform are ways out, because nothing's due that way. */ exits: { down: boolean; up: boolean }; /** Where she goes up to the street, if there's a bus from here. */ stairs?: Use | null; /** Behind a menu nothing moves, so the picture mustn't be caught mid-shake. */ still?: boolean; /** What a station is called, by its id. */ name: (station: string) => string; /** The real trains she meets on a quiet ride. Only ones that are really out there. */ meets?: readonly Meeting[]; stick: { x: number; y: number; pushX: number; pushY: number } | null }
 
 const PERSON = 'track-walker';
 /** How high growth goes that's been sent up over everything. */
@@ -52,6 +53,9 @@ const FLIES = 46;
 const FLIGHT = { to: 5, over: 26 };
 /** Seconds it takes a place in the dark to turn into the same place with its lights on. */
 const FADES = 0.8;
+/** Seconds the picture takes to go to the top for the sign, or back down to see a train in below. */
+const GLIDES = 0.6;
+const ease = (k: number) => k * k * (3 - 2 * k);
 /** How much is shown past the right end of a room when the way up to the street is out there. */
 const PAST = 100;
 /** How long spit lasts in the rules, and how fast it sinks to the height it's really at. */
@@ -101,11 +105,13 @@ export class Scene {
 	dress: (where: Where, run: Run) => Dress | null = (where, run) => dress(this.art, where, run);
 	#dressed: Dress | null = null;
 	/** The big one in here, if there is one. */
-	#boss: Looming | Aboard | Runaway | null = null; #fire: Blaze | null = null;
+	#boss: Looming | Aboard | Mirrors | Runaway | null = null; #fire: Blaze | null = null;
 	#where: Where | null = null;
 	/** What comes in after her, and its spot in here, where it isn't until it's got there. */
 	#follows: Follower | null = null; #rests: ReturnType<typeof resting> = null;
 	#speed = 0; #gone = 0; #lit = 0; #camera = 0;
+	/** Whether the picture's to stay at the top for the sign, and how far it's got, from 0 to 1. It's there already in a place she's just come to. */
+	#sign = false; #stays: number | null = null;
 	#unread = false; #enough = false;
 	/** The same place as it was in the dark, and how much of it still shows. */
 	#was: HTMLCanvasElement | null = null; #fades = 0;
@@ -148,6 +154,7 @@ export class Scene {
 		const fight = run.fight!, room = this.content.rooms[fight.room]!;
 		const where: Where = { kind: fight.kind === 'station' && room.kind === 'stop' ? 'stop' : fight.kind, width: fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, colors: here.colors, doors: room.doors ?? [], read: here.read, rider: here.rider, ...(room.theme && { theme: room.theme, then: Object.keys(this.content.rooms).find((id) => this.content.rooms[id]!.before === fight.room) }), ...(fight.kind === 'beyond' && { ways: openings(this.content, run), turned: turned({ content: this.content, run }), end: room.fits === 'end', lights: fight.lights }), boss: bossIn(this.content, run.beyond?.place, fight.room) }, over = fight.kind === 'beyond' ? skyOver(this.art, room.theme!, fight.room) : undefined, hour = over ? over.hours[here.sky ?? 'night'] ?? null : fight.kind === 'beyond' ? null : hourOf(this.art, run.at.line, fight.open, here.sky), car = fight.kind === 'car', id = over ? room.theme! : carOf(run.at.line), view = over ?? this.art.views[id];
 		this.#leave(fight);
+		this.#stays = this.#was ? 0 : null;
 		this.#fight = fight;
 		this.#where = where;
 		this.sprites.line = here.colors;
@@ -172,8 +179,9 @@ export class Scene {
 		this.#parts = this.#does();
 		this.#who = Object.assign(remember(), { x: fight.player.x, y: fight.player.y });
 		this.#speed = this.#gone = 0;
+		const its = this.content.enemies[where.boss?.kind ?? '']?.behavior, powered = its?.do === 'boss' && !where.boss!.still ? its.powered : undefined;
 		// Wherever she can get off, she's on the back of a train.
-		this.#boss = room.uses?.some((u) => u.does === 'alight') ? new Runaway(this.#g, this.art, this.content, room.theme!, fight, this.calm) : fight.boss?.within ? new Aboard(this.#g, this.art, this.content, fight.boss, { theme: room.theme!, line: run.at.line, color: here.color, width: fight.width }, this.calm) : fight.boss && this.#dressed?.boss ? new Looming(this.#g, this.art.palette, this.#dressed, this.calm) : null;
+		this.#boss = room.uses?.some((u) => u.does === 'alight') ? new Runaway(this.#g, this.art, this.content, room.theme!, fight, this.calm) : fight.boss?.within ? new Aboard(this.#g, this.art, this.content, fight.boss, { theme: room.theme!, line: run.at.line, color: here.color, width: fight.width }, this.calm) : powered && this.#dressed?.boss ? new Mirrors(this.#g, this.art.palette, this.#dressed, powered, this.calm, fight) : fight.boss && this.#dressed?.boss ? new Looming(this.#g, this.art.palette, this.#dressed, this.calm) : null;
 		this.#fire = this.#boss instanceof Looming ? new Blaze(this.#g, this.art, this.content, this.#dressed!, this.calm) : null;
 		// Once the end of a place is clear, its lights stay on.
 		this.#lit = fight.lights === 'on' || (where.end && beaten(this.content, run)) ? 1 : 0;
@@ -208,6 +216,7 @@ export class Scene {
 			// Lightning that starts where she stands comes from what she's holding, unless she's dashing past. Chain goes off before she takes her step.
 			const hers = h.type === 'arc' && p.dashing <= 0 && ((h.x === p.x && h.y === p.y) || (h.x === x && h.y === y));
 			if (h.type === 'open' || h.type === 'turned') this.#room = paintRoom(Object.assign(this.#where!, { ways: openings(this.content, run), turned: turned({ content: this.content, run }) }), this.art.palette, this.#dressed = this.dress(this.#where!, run));
+			if (h.type === 'open' && this.#boss instanceof Mirrors) this.#boss.dress = this.#dressed!;
 			if (h.type === 'built') {
 				const { chalk, x, y } = pieces(this.content).find((b) => b.id === h.build)!;
 				this.#room = paintRoom(this.#where!, this.art.palette, this.#dressed = this.dress(this.#where!, run));
@@ -221,6 +230,7 @@ export class Scene {
 		}
 		if (this.#sold !== null) this.#sold += STEP;
 		if (this.#fades > 0) this.#fades -= STEP / FADES;
+		if (this.#stays !== null) this.#stays = this.calm ? +this.#sign : clamp(this.#stays + (this.#sign ? STEP : -STEP) / GLIDES, 0, 1);
 		this.#effects.step(STEP, p.x);
 		this.#growing.step(fight, STEP);
 		this.#monsters.step(fight, STEP, this.#street ? 0 : run.direction ? -1 : 1);
@@ -242,6 +252,7 @@ export class Scene {
 		this.#enough = !!extras.enough;
 		this.#holds = extras.holds ?? null;
 		this.#climbs = extras.climbs ?? null;
+		this.#sign = !!extras.sign;
 		this.#sky = here.sky ?? 'night';
 		const { fight } = run, g = this.#g, { view } = this, { columns, rows, drop } = view;
 		if (!fight) return;
@@ -253,7 +264,7 @@ export class Scene {
 		const s = { content: this.content, run, fight }, p = fight.player, room = this.#room!, shake = this.calm || extras.still ? 0 : this.#effects.shake, now = fight.time;
 		const rumble = fight.kind === 'car' && this.#speed > 40 && !this.calm ? Math.round(Math.sin(now * 23) * 0.5) : 0;
 		this.#camera = this.#street ? this.#street.camera(p.x, fight.width, room, columns, this.#clear) : camera(p.x, fight.width + (this.#dressed?.layout.shows ?? 0), columns, this.#clear.left, this.#clear.right, Math.max(this.#clear.buttons, fight.things.some((t) => t.x > fight.width) ? PAST : 0));
-		const cx = this.#camera + Math.round((Math.random() - 0.5) * shake), tall = room.image.height, lean = this.#street?.lean ?? 0, high = this.#parts.reads(s) ?? Infinity, cy = Math.min(this.#boss instanceof Aboard ? this.#boss.lowest : Infinity, tall > ROOM ? Math.min(tilt(p.y, fight.bottom, rows, tall), high) : -(this.#street ? Math.max(drop, HEAD) : drop)) + Math.round((Math.random() - 0.5) * shake) + rumble - lean;
+		const cx = this.#camera + Math.round((Math.random() - 0.5) * shake), tall = room.image.height, lean = this.#street?.lean ?? 0, high = this.#parts.reads(s) ?? Infinity, cy = Math.min(this.#boss instanceof Aboard ? this.#boss.lowest : Infinity, tall > ROOM ? Math.min(tilt(p.y, fight.bottom, rows, tall, ease(this.#stays ??= +this.#sign)), high) : -(this.#street ? Math.max(drop, HEAD) : drop)) + Math.round((Math.random() - 0.5) * shake) + rumble - lean;
 		g.setTransform(1, 0, 0, 1, 0, 0);
 		block(g, '#04161b', 0, 0, columns, rows);
 		const beside = this.#parts.beside(s), out = () => { if (this.#passing) this.#passing.draw(g, columns, this.#gone, { beside }); else outside(g, columns, fight.open, this.#gone, this.#speed); };
@@ -291,7 +302,7 @@ export class Scene {
 		this.#fills(fight, 'floor');
 		this.#water(fight, cx, cy);
 		this.#wayIn(fight);
-		if (fight.kind === 'beyond') arrows(g, signs(this.content, run), this.art.palette[this.#blink(1.5) ? 'y' : 'Y']!);
+		if (fight.kind === 'beyond') arrows(g, signs(this.content, run), this.art.palette[this.#blink(1.5) ? 'y' : 'Y']!, this.#dressed);
 		this.#floor(run, fight);
 		this.#parts.draw('floor', s);
 		this.#standing(run, fight);
@@ -299,9 +310,10 @@ export class Scene {
 		this.#air(run, fight);
 		this.#padlock(fight);
 		this.#dark(run, fight, extras, cx, cy);
-		if (this.#boss instanceof Aboard || this.#boss instanceof Runaway) this.#boss.glowing(fight);
+		if (this.#boss && !(this.#boss instanceof Looming)) this.#boss.glowing(fight);
 		this.#glowing(fight);
 		this.#parts.draw('glow', s);
+		climbs(g, fight, this.art.palette);
 		this.#screens.glow();
 		if (extras.stairs) this.#wayUp(fight, extras.stairs, cx);
 		this.#monsters.cords(fight, (e) => this.#growing.place(e));

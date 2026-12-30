@@ -1,0 +1,27 @@
+{
+	"mill-dock": {
+		"width": 380,
+		"floor": [
+			"floor"
+		],
+		"bays": [
+			[
+				"dock"
+			]
+		]
+	},
+	"mill-tunnel": {
+		"width": 440,
+		"floor": [
+			"floor"
+		],
+		"bays": [
+			[
+				"tunnel"
+			]
+		],
+		"ends": {
+			"gap-right": "way-out"
+		}
+	}
+}

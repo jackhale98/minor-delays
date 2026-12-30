@@ -1,0 +1,63 @@
+{
+  "kind": "beyond",
+  "theme": "wheel",
+  "fits": "on",
+  "width": 460,
+  "top": 100,
+  "bottom": 262,
+  "dark": 0.3,
+  "sides": {
+    "left": 242,
+    "right": 120
+  },
+  "quiet": true,
+  "does": [
+    {
+      "do": "swings",
+      "at": [
+        [
+          404,
+          104,
+          460,
+          134
+        ],
+        [
+          309,
+          116,
+          381,
+          146
+        ],
+        [
+          220,
+          146,
+          292,
+          176
+        ],
+        [
+          145,
+          192,
+          217,
+          222
+        ],
+        [
+          0,
+          224,
+          90,
+          262
+        ]
+      ],
+      "thing": "wheel-car",
+      "drawn": [
+        4
+      ],
+      "by": "hook-and-line",
+      "reach": 130,
+      "takes": 0.55,
+      "sounds": {
+        "comes": "line-swings",
+        "over": "car-lands"
+      }
+    }
+  ],
+  "things": []
+}

@@ -3,7 +3,7 @@ import { fightContent } from '../src/content/index.ts';
 import type { Behavior } from '../src/rules/content.ts';
 import { STEP, step } from '../src/rules/fight.ts';
 import { bring, wave } from '../src/rules/growth.ts';
-import { aloft, guarded } from '../src/rules/habits.ts';
+import { aloft, guarded, HOOK } from '../src/rules/habits.ts';
 import { hit, nearest } from '../src/rules/hits.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import type { Growth, Input, Sim } from '../src/rules/state.ts';
@@ -354,6 +354,39 @@ describe('a straphanger', () => {
 		for (let i = 0; i < 300; i++) { f(s).coming = []; wave(sim(s), 9); most = Math.max(most, f(s).coming.filter((m) => m.kind === 'straphanger').length); }
 		expect(most).toBe(1);
 		for (const [id, r] of Object.entries(fightContent.rooms)) if (r.kind !== 'car' && r.kind !== 'bus') expect([id, r.rail ?? false]).toEqual([id, false]);
+	});
+});
+
+describe('a hook and line', () => {
+	const TOOL = Object.keys(fightContent.tools).find((id) => fightContent.tools[id]!.gives.hooks)!;
+	/** In a car with one of these beside her, about to dash past it. */
+	const by = (kind: string, tool: string | null = TOOL, more: Partial<Growth> = {}, far = 24) => { const s = empty(); s.run.tools = tool ? [tool] : []; s.run.tool = tool; her(s, 180, 120, unarmed); f(s).player.charge = 1; const e = wakes(s, kind, 180 + far, 118, { timer: 1e6, ...more }); return { s, e }; };
+	const past = (s: Shift, x = -1) => { s.step({ x, y: 0, dash: true }); return [...f(s).happened, ...run(s, 0.3)]; };
+	test('a dash near a straphanger has it down off the rail, where she can hit it', () => {
+		const { s, e } = by('straphanger');
+		expect(aloft(sim(s), e)).toBe(true);
+		expect(did(past(s), 'hook')).toBe(1);
+		expect([aloft(sim(s), e), e.stun > HOOK.stuns - 0.5, hit(sim(s), e, 1)]).toEqual([false, true, true]);
+		run(s, HOOK.stuns);
+		const { down, climbs } = does('straphanger', 'hang');
+		run(s, down + climbs);
+		expect(aloft(sim(s), e)).toBe(true);
+	});
+	test('and near a pickpocket, whatever it took', () => {
+		const { s, e } = by('pickpocket', TOOL, { stage: 2, got: { hearts: 2, charge: 0.5 } });
+		f(s).bait = { x: e.x, y: e.y, left: 5, by: e.id } as NonNullable<ReturnType<typeof f>['bait']>;
+		expect(did(past(s), 'hook')).toBe(1);
+		expect([f(s).hearts.length, e.got, f(s).bait?.by, e.stun > 0]).toEqual([2, { hearts: 0, charge: 0 }, undefined, true]);
+	});
+	test.each([['without it', null, 24], ['with something else', Object.keys(fightContent.tools).find((id) => id !== TOOL)!, 24], ['from too far off', TOOL, HOOK.reach + 40]] as const)('%s, a dash is only a dash', (_, tool, far) => {
+		const { s, e } = by('straphanger', tool, {}, far);
+		expect([did(past(s), 'hook'), aloft(sim(s), e)]).toEqual([0, true]);
+	});
+	test('it does nothing to anything else, or if she only walks', () => {
+		const { s, e } = by('crawler');
+		expect([did(past(s), 'hook'), e.stun <= 0]).toEqual([0, true]);
+		const walks = by('straphanger').s;
+		expect(did(run(walks, 0.4, { x: 1, y: 0 }), 'hook')).toBe(0);
 	});
 });
 
