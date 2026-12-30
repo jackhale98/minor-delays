@@ -42,7 +42,7 @@ import { anew, canKeep, deviceStore, forgets, keep, load, type Save, TRY } from 
 import { type Sound, Sounds } from './sound.ts';
 import { soonest, Switches, type Wait } from './switches.ts';
 import { Speaker } from './speaker.ts';
-import { kindsIn, type Picks, intoDark, shellsFor, toEnd, Trial, twistsIn, withBosses } from './trial.ts';
+import { kindsIn, type Picks, intoDark, rough, shellsFor, toEnd, Trial, twistsIn, withBosses } from './trial.ts';
 import { addressOf, asked, fits, type Look, Looking, roomsIn, stationsFor } from './look.ts';
 import { Version } from './version.ts';
 import { WallMap } from './wall-map.svelte.ts';
@@ -146,7 +146,7 @@ class Made {
 /** One game: home, and each trip out from it. It joins the rules, the trains, the drawing and the player. The screens only read it. */
 export class Game extends Made {
 	readonly home = this.world.home.station;
-	readonly content = testing() ? withBosses(this.world.content) : this.world.content;
+	readonly content = testing() ? rough(withBosses(this.world.content)) : this.world.content;
 	/** The line she's on. It's home's, until a trip takes her to another. */
 	line = $state.raw(this.world.lines.get(this.world.home.line)!.line);
 	/** Every line, as the rules want them. */
@@ -598,8 +598,8 @@ export class Game extends Made {
 		this.#second();
 	}
 
-	/** For testing: the places off this line's stations, by the station's id. */
-	readonly places = this.#stations.filter((id) => id in this.content.beyond).map((id) => ({ id, name: this.#name(id), place: this.content.beyond[id]!.name, boss: !!bossOf(this.content, id) }));
+	/** For testing: the places off this line's stations, by the station's id. One that isn't in the game yet says so. */
+	readonly places = this.#stations.filter((id) => id in this.content.beyond).map((id) => ({ id, name: `${this.#name(id)}${this.world.content.beyond[id]!.hidden ? ' (rough)' : ''}`, place: this.content.beyond[id]!.name, boss: !!bossOf(this.content, id) }));
 	/** For testing: every tool there's a way to get. */
 	readonly gifts = Object.keys(this.content.tools).filter((id) => this.content.tools[id]!.from && !this.content.tools[id]!.hidden);
 	/** For testing: on a station's platform with the lights on, with these tools and nothing opened yet. With `end`, at the end of the place off it. `moved` keeps a pretend hour. With `dark`, she's just off the train and hasn't lit it yet. */

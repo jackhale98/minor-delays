@@ -11,7 +11,7 @@ A room is cheap: a file of 15 to 60 lines that says what stands where. What goes
 | Written for | Where it is | What it can do |
 | --- | --- | --- |
 | Things in a room | `src/rules/surroundings.ts` | Water, panels, wires, whatever breaks, rolls, flashes or feeds growth |
-| Parts | A file each in `src/rules/parts/` | `doors`, `passes`, which every Orange car has, and the station fights' `circles`, `carries` and `laps`. A Green Line try adds `curves`, on `claude/green-curve` |
+| Parts | A file each in `src/rules/parts/` | `doors`, `passes`, which every Orange car has, and the station fights' `circles`, `carries`, `laps` and `floods`. A Green Line try adds `curves`, on `claude/green-curve` |
 | Wood Island | `hides` and `live`, in `content/things/` | Grass that growth sleeps in, and water with current in it for good |
 | Bosses | `src/rules/boss.ts` | `strike`, `sweep`, `fire`, `surge`, `shorts` |
 
@@ -31,7 +31,7 @@ The 30 station ideas for the Blue and Orange lines come down to eight.
 | **Moves what's on it** | A walkway, an escalator, a tide, wind from a fan | Airport, Revere Beach, Assembly, Downtown Crossing, Back Bay, Stony Brook. The Green Line's curves, a ferry's deck | `carries`, `curves` |
 | **Comes on a beat** | Doors, a passing train, crossing gates, steam | Oak Grove, Sullivan Square, Chinatown, Roxbury Crossing. Every Orange car | `doors`, `passes` |
 | **Falls** where its shadow is | Bits of highway, a pane of glass | Community College, Forest Hills | The boss's `strike` |
-| **Floor that changes** | Planks that go, soft asphalt, water, fire | Aquarium, Beachmont, Revere Beach, Ruggles | Puddles, `fire`, `shorts` |
+| **Floor that changes** | Planks that go, soft asphalt, water, fire | Aquarium, Beachmont, Revere Beach, Ruggles | `floods`, puddles, `fire`, `shorts` |
 | **Hides** what's in it | Long grass, heaps, the half with no lights | Wood Island, Wellington, Tufts Medical Center | `hides` |
 | **Draws growth** | A battery, a banquet | Orient Heights, Malden Center | Bait, Orange's screens |
 | **Reacts when it's hit** | Fish tanks, pushcarts, a piano | Aquarium, Orient Heights, Wellington, Haymarket, Massachusetts Avenue | Breaking, rolling, flashing |
@@ -125,6 +125,7 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 | --- | --- |
 | Orange Line hazards in `main` | Done |
 | Fights for Government Center, Airport and Suffolk Downs | Done. The owner has played them and says they work, and they're in the game |
+| Revere Beach | Done. The owner has played it and says it's good, and it's in the game. Its tide is a part, `floods`, that any room can have |
 | Shuttle bus | Done. Its doors are the `doors` part, with a few settings that only a bus has |
 | 1. One system for parts | Being built. `doors`, `passes` and the three station fights have moved, and the recording is the same. Back Bay's fans are next |
 | 2. A page for looking at rooms | The page and the pictures are done. The bots keep out of the way of a part now. Ignoring it and using it aren't done |

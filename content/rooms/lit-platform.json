@@ -7,7 +7,7 @@
   "dark": 0,
   "doors": [187, 373],
   "start": { "x": 256, "y": 118 },
-  "wakes": { "x": 430, "y": 112 },
+  "wakes": { "x": 424, "y": 112 },
   "nests": { "enemy": "nest", "from": [0], "perMinute": 4, "at": [{ "x": 512, "y": 118 }], "or": { "x": 40, "y": 118 } },
   "things": [
     { "thing": "column", "x": 150, "y": 116 },
@@ -15,7 +15,7 @@
     { "thing": "column", "x": 410, "y": 116 },
     { "thing": "bench", "x": 96, "y": 124 },
     { "role": "page", "x": 226, "y": 150 },
-    { "thing": "tent", "x": 456, "y": 118 }
+    { "thing": "tent", "x": 450, "y": 118 }
   ],
-  "uses": [{ "does": "camp", "x": 456, "y": 122, "reach": 32 }, { "does": "read", "x": 226, "y": 154, "reach": 26 }, { "does": "take", "x": 322, "y": 150, "reach": 24 }, { "does": "tool", "x": 130, "y": 150, "reach": 24 }, { "does": "down", "x": 512, "y": 114, "reach": 62 }, { "does": "bus", "x": 80, "y": 91, "reach": 24, "way": { "thing": "street-stairs", "x": 32, "y": 108, "box": [0, 76, 63, 108] } }]
+  "uses": [{ "does": "camp", "x": 450, "y": 122, "reach": 32 }, { "does": "read", "x": 226, "y": 154, "reach": 26 }, { "does": "take", "x": 322, "y": 150, "reach": 24 }, { "does": "tool", "x": 130, "y": 150, "reach": 24 }, { "does": "down", "x": 512, "y": 114, "reach": 62 }, { "does": "bus", "x": 80, "y": 91, "reach": 24, "way": { "thing": "street-stairs", "x": 32, "y": 108, "box": [0, 76, 63, 108] } }]
 }

@@ -32,7 +32,7 @@ test('one whose room is hidden is like any other', () => {
 });
 
 describe('a station whose nests are in a room of their own', () => {
-	const own = Object.keys(fightContent.beyond).filter((id) => fightContent.beyond[id]!.lights), HOME = stations[0]!;
+	const own = Object.keys(fightContent.beyond).filter((id) => fightContent.beyond[id]!.lights && !fightContent.beyond[id]!.hidden), HOME = stations[0]!;
 	/** Burns them out, and stays in there. */
 	const done = (s: Shift) => { light(s); return s; };
 	/** By the way back out, and through it. */

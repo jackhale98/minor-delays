@@ -91,6 +91,8 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 	}
 	for (const [id, { notes, frames }] of Object.entries(folders.things)) {
 		if (notes.climbs && (notes.climbs.length !== 4 || !notes.climbs.every((n) => typeof n === 'number') || !frames.rail)) say(`art/things/${id}: stairs need a "climbs" note with four numbers, and a frame called [rail] for what's in front of her on them.`);
+		if (notes.out && !(notes.out.length === 4 && Object.values(frames).every(({ rows }) => { const [x, y, wide, high] = notes.out!.map(Number) as [number, number, number, number]; return x >= 0 && y >= 0 && y + high <= rows.length && x + wide <= rows[0]!.length; }))) say(`art/things/${id}: its "out" note needs four numbers, for a view that's inside every frame.`);
+		if (notes.out) for (const hour of ['dusk', 'night']) if (!notes[hour] || notes[hour].length % 2 || !notes[hour].every((letter) => palette[letter])) say(`art/things/${id}: something with a view needs a "${hour}" note, with letters from the palette in pairs.`);
 		if (notes.open && !folders.things[String(notes.open[0])]) say(`art/things/${id}: there's no art/things/${notes.open[0]}.txt for it to be in the open.`);
 	}
 	const need = (kind: keyof typeof folders, id: string, names: readonly string[]) => {

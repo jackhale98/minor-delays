@@ -1,0 +1,9 @@
+[
+  {"from": 900, "to": 180, "lasts": 0.5, "type": "sawtooth", "loud": 0.016, "after": 0.0},
+  {"from": 937, "to": 233, "lasts": 0.5, "type": "sawtooth", "loud": 0.014, "after": 0.22},
+  {"from": 974, "to": 286, "lasts": 0.5, "type": "sawtooth", "loud": 0.012, "after": 0.44},
+  {"from": 921, "to": 339, "lasts": 0.5, "type": "sawtooth", "loud": 0.01, "after": 0.66},
+  {"from": 958, "to": 192, "lasts": 0.5, "type": "sawtooth", "loud": 0.008, "after": 0.88},
+  {"from": 905, "to": 245, "lasts": 0.5, "type": "sawtooth", "loud": 0.006, "after": 1.1},
+  {"from": 60, "to": 40, "lasts": 1.4, "type": "triangle", "loud": 0.09, "after": 0.1}
+]

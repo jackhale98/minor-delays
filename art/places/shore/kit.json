@@ -1,0 +1,46 @@
+{
+  "beach": {
+    "width": 620,
+    "sky": "open",
+    "floor": [
+      "beach"
+    ],
+    "bays": [
+      [
+        "sea-wall"
+      ]
+    ],
+    "also": [
+      {
+        "draw": "wall-stairs",
+        "x": 100,
+        "y": 46
+      },
+      {
+        "draw": "sign",
+        "x": 176,
+        "y": 49
+      },
+      {
+        "draw": "lamp",
+        "x": 43,
+        "y": 8
+      },
+      {
+        "draw": "lamp",
+        "x": 223,
+        "y": 22
+      },
+      {
+        "draw": "lamp",
+        "x": 327,
+        "y": 23
+      },
+      {
+        "draw": "lamp",
+        "x": 419,
+        "y": 32
+      }
+    ]
+  }
+}

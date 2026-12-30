@@ -1,0 +1,12 @@
+{
+  "door": "beach-gate",
+  "goes": {
+    "in": "To the beach",
+    "out": "To the platform"
+  },
+  "lights": true,
+  "in": "beach",
+  "rooms": {
+    "beach": {}
+  }
+}

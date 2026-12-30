@@ -281,12 +281,14 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	const { fight } = s, p = fight.player, { size, behavior, rooted, harmless } = s.content.enemies[e.kind]!;
 	e.phase += dt;
 	const away = aloft(s, e);
-	if (e.rusting > 0 && !(away && rooted)) {
+	// Water doesn't stop it, and shut doors do.
+	if (e.rusting > 0 && (!away || !rooted || e.under)) {
 		e.rusting -= dt;
 		e.health -= e.rust * dt;
 		if (e.health <= 0) return die(s, e);
 	}
 	if (e.asleep) { if (apart(e, p) < noise(s, push)) wake(s, e); return; }
+	if (e.under) return;
 	if (e.twist) twistStep(s, e, dt);
 	if (away && !rooted) return overhead(s, e, dt);
 	const rushing = behavior.do === 'lunge' && e.stage === 2, slow = Math.exp(-(rushing ? 0.6 : 6) * dt);

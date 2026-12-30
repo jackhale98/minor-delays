@@ -1,5 +1,5 @@
 import type { Art } from '../art/check.ts';
-import { type Frame, type Layer, note, type Palette, type Picture, type Sheet, stack } from '../art/grids.ts';
+import { atHour, type Frame, type Layer, note, type Palette, type Picture, type Sheet, stack } from '../art/grids.ts';
 import type { Shades } from '../art/places.ts';
 import type { Light, Pose } from './pose.ts';
 
@@ -72,8 +72,8 @@ export class Sprites {
 		}
 		return made;
 	}
-	/** Things and tools. */
-	still(kind: 'things' | 'tools', id: string, frame: string, left = false, look: Look = 'plain'): Sprite { return this.#stands(`${kind}/${id}`, this.art[kind][id]!, frame, left, look); }
+	/** Things and tools. The hour only matters to a thing with a view through it. */
+	still(kind: 'things' | 'tools', id: string, frame: string, left = false, look: Look = 'plain', hour = 'day'): Sprite { const sheet = this.art[kind][id]!; return this.#stands(`${kind}/${id}`, sheet, frame, left, look, sheet.notes.out && sheet.notes[hour] ? hour : ''); }
 	/** Growth, in whatever it's wearing. */
 	growth({ id, sheet }: { id: string; sheet: Sheet }, frame: string, left = false, look: Look = 'plain'): Sprite { return this.#stands(`enemies/${id}`, sheet, frame, left, look); }
 	/** A tool in the case they all lie in, with its lamp on or off. */
@@ -85,11 +85,11 @@ export class Sprites {
 		}, false, 'plain');
 	}
 	/** They stand on the middle of their bottom row. */
-	#stands(key: string, sheet: Sheet, frame: string, left: boolean, look: Look): Sprite {
+	#stands(key: string, sheet: Sheet, frame: string, left: boolean, look: Look, hour = ''): Sprite {
 		const [u, U, i] = (sheet.notes.lined && this.line) || [];
-		return this.#make(`${key}/${frame}${u ?? ''}`, () => {
-			const f = sheet.frames[frame] ?? Object.values(sheet.frames)[0]!, rise = note(sheet.notes, 'rise', 0), foot = note(sheet.notes, 'foot', 0);
-			const rows = [...Array<string>(rise).fill(f.rows[0]!), ...f.rows];
+		return this.#make(`${key}/${frame}${hour && `/${hour}`}${u ?? ''}`, () => {
+			const f = sheet.frames[frame] ?? Object.values(sheet.frames)[0]!, rise = note(sheet.notes, 'rise', 0), foot = note(sheet.notes, 'foot', 0), drawn = hour ? atHour(f.rows, sheet.notes, hour) : f.rows;
+			const rows = [...Array<string>(rise).fill(drawn[0]!), ...drawn];
 			return stack([{ rows, x: -Math.floor(rows[0]!.length / 2), y: foot - rows.length }], sheet.notes.outline ? String(sheet.notes.outline[0]) : undefined);
 		}, left, look, u ? { ...this.art.palette, u, U: U!, i: i! } : undefined);
 	}

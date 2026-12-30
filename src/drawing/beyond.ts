@@ -2,6 +2,7 @@ import type { Palette } from '../art/grids.ts';
 import { type Barrier, type FightContent, type Way } from '../rules/content.ts';
 import { doors, grown, passable, spot } from '../rules/beyond.ts';
 import type { Fight, Run, Sim, ThingHere } from '../rules/state.ts';
+import { past } from '../rules/surroundings.ts';
 import { block, type Canvas, line } from './paint.ts';
 import { blank } from './sprites.ts';
 import { ROOM } from './view.ts';
@@ -93,7 +94,15 @@ export function flood(g: Canvas, t: ThingHere, wide: number, top: number, time: 
 	}
 }
 /** What somebody's standing in that fills that end of the room, if they are. */
-export const filledAt = (fight: Fight, { x }: { x: number }): ThingHere | undefined => fight.things.find((t) => t.fills && x > (t.fills[0] === 0 ? -1 : t.fills[0] + 4) && x < (t.fills[1] === fight.width ? t.fills[1] + 1 : t.fills[1] - 4));
+export const filledAt = (fight: Fight, at: { x: number; y: number }): ThingHere | undefined => fight.things.find((t) => t.fills && (t.lean !== undefined ? past(t, at) < 3 : at.x > (t.fills[0] === 0 ? -1 : t.fills[0] + 4) && at.x < (t.fills[1] === fight.width ? t.fills[1] + 1 : t.fills[1] - 4)));
+/** Something under water: a dim shape, and what it breathes out. */
+export function sunk(g: Canvas, x: number, y: number, high: number, light: string, time: number, calm: boolean, draw: () => void): void {
+	g.save();
+	g.globalAlpha *= 0.38 + (calm ? 0 : 0.08 * Math.sin(time * 2));
+	draw();
+	g.restore();
+	for (let i = 0; i < 4; i++) { const up = calm ? i / 4 : (time * 0.5 + i / 4) % 1; block(g, light, Math.round(x - 9 + i * 6 + Math.sin(up * 9 + i) * 2), Math.round(y - high * 0.4 - up * high * 0.7), up < 0.5 ? 1 : 2, up < 0.5 ? 1 : 2); }
+}
 /** Draws somebody up to their waist in it. What's under shows through a little. */
 export function wading(g: Canvas, x: number, y: number, up: number, wide: number, [, light]: string[], palette: Palette, time: number, calm: boolean, draw: () => void): void {
 	const line = Math.round(y - up), clip = (top: number, tall: number, alpha: number) => { g.save(); g.beginPath(); g.rect(Math.round(x) - 60, top, 120, tall); g.clip(); g.globalAlpha *= alpha; draw(); g.restore(); };

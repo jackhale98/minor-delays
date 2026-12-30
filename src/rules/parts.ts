@@ -4,6 +4,7 @@ import { noise, say } from './hits.ts';
 import * as carries from './parts/carries.ts';
 import * as circles from './parts/circles.ts';
 import * as doors from './parts/doors.ts';
+import * as floods from './parts/floods.ts';
 import * as laps from './parts/laps.ts';
 import * as passes from './parts/passes.ts';
 import type { Fight, Growth, Sim } from './state.ts';
@@ -31,8 +32,8 @@ export interface On<P extends Beat, N> {
 export interface Always<P, N> { part: P; now: N }
 
 // The list of them. A new part is a file here in parts/, one in drawing/parts/, one in tests/parts/, and a line in each of these two.
-export type Doing = carries.Doing | circles.Doing | doors.Doing | laps.Doing | passes.Doing;
-const list = (): List => ({ carries, circles, doors, laps, passes });
+export type Doing = carries.Doing | circles.Doing | doors.Doing | floods.Doing | laps.Doing | passes.Doing;
+const list = (): List => ({ carries, circles, doors, floods, laps, passes });
 
 export type Part = Doing['part'];
 type List = { [K in Part['do']]: Rules<Extract<Doing, { part: { do: K } }>> };
@@ -59,7 +60,7 @@ interface Any<D extends Doing> {
 	/** It's taking this growth somewhere, so that isn't stuck when it gets no nearer to her. */
 	leads?: (e: Growth) => boolean;
 	/** How much of its pace growth has there. */
-	slows?: (s: Pick<Sim, 'fight'>, here: D, at: At) => number;
+	slows?: (s: Sim, here: D, e: Growth) => number;
 }
 /** What one that comes and goes has. */
 interface Comes<D extends Doing> {
@@ -112,7 +113,7 @@ export const soon = (s: Sim, at: At): { left: number; still: boolean }[] => s.fi
 /** Where growth steps because of what the room does, whether that's taking it somewhere, and how much of its pace it has where it is. */
 export function walks(s: Sim, e: Growth, dt: number): [number, number] | null { for (const h of s.fight.does) { const to = rules(h.part).walks?.(s, h, e, dt); if (to) return to; } return null; }
 export const led = ({ fight }: Sim, e: Growth): boolean => fight.does.some((h) => rules(h.part).leads?.(e));
-export const slows = (s: Pick<Sim, 'fight'>, e: At): number => s.fight.does.reduce((share, h) => share * (rules(h.part).slows?.(s, h, e) ?? 1), 1);
+export const slows = (s: Sim, e: Growth): number => s.fight.does.reduce((share, h) => share * (rules(h.part).slows?.(s, h, e) ?? 1), 1);
 
 /** One moment of whatever's always going, even once it's over. */
 export function always(s: Sim, dt: number): void { for (const here of s.fight.does) if (!beats(here)) rules(here.part).step(s, here as never, dt); }
