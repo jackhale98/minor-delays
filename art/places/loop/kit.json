@@ -6,22 +6,32 @@
 		],
 		"bays": [
 			[
-				"arch"
+				"arch-1"
 			],
 			[
-				"arch"
+				"arch-2"
 			],
 			[
 				"name"
 			],
 			[
-				"arch"
+				"arch-3"
 			],
 			[
-				"arch"
+				"arch-4"
 			]
 		],
 		"also": [
+			{
+				"draw": "seal",
+				"x": 93,
+				"y": 33
+			},
+			{
+				"draw": "seal",
+				"x": 413,
+				"y": 33
+			},
 			{
 				"draw": "vines",
 				"x": 136,
