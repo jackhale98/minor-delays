@@ -35,7 +35,7 @@ describe('plates in the floor', () => {
 		run(s, 1 / 60);
 		said.push(...here.now.next);
 		expect(said).toHaveLength(PART.shows);
-		for (let n = 0; n < 60 * 20; n++) { const was = [...here.now.next]; run(s, 1 / 60); away(all); if (here.now.out && here.now.out.at !== went.at(-1)) went.push(here.now.out.at); for (const i of here.now.next) if (!was.includes(i)) said.push(i); }
+		for (let n = 0; n < 60 * PART.every * 7; n++) { const was = [...here.now.next]; run(s, 1 / 60); away(all); if (here.now.out && here.now.out.at !== went.at(-1)) went.push(here.now.out.at); for (const i of here.now.next) if (!was.includes(i)) said.push(i); }
 		expect(went.length).toBeGreaterThan(4);
 		expect(went).toEqual(said.slice(0, went.length));
 	});
@@ -76,7 +76,7 @@ describe('plates in the floor', () => {
 		expect(rang(stamp(all), pop)).toBe(0);
 		away(all);
 		let pops = 0;
-		for (let n = 0; n < 60 * 12; n++) { pops += rang(run(s, 1 / 60), pop); away(all); if (pops && here.now.missed === 1) expect(here.now.out?.at === undefined || here.now.gone === 2).toBe(true); }
+		for (let n = 0; n < 60 * PART.every * 4.5; n++) { pops += rang(run(s, 1 / 60), pop); away(all); if (pops && here.now.missed === 1) expect(here.now.out?.at === undefined || here.now.gone === 2).toBe(true); }
 		expect([pops, here.now.missed > 2]).toEqual([1, true]);
 	});
 	test('if she\'s standing on it she stamps it shut, and nothing comes up through it again', () => {

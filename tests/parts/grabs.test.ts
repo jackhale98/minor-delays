@@ -111,7 +111,6 @@ describe('a carousel', () => {
 	test.each(NESTS.map((_, i) => [i]))('by nest %i she can have it slung there, from anywhere round it, and it always gets there', (i) => {
 		for (let seat = 0; seat < 1; seat += 0.125) {
 			const all = alone(), { s, here } = all, nest = f(s).growth.filter((e) => e.nest)[i]!, e = still(s, PART.size + 14), by = beside(s, nest, PART.aims - 4);
-			e.health = PART.damage;
 			place(s, 20, f(s).bottom - 6);
 			goes(all, 0.02);
 			here.now.aboard[0]!.seat = seat;
@@ -121,7 +120,7 @@ describe('a carousel', () => {
 			const was = () => 1e6 - nest.health, got = run(s, PART.rides + PART.flings + 0.05, () => ({ x: 0, y: 0 })), slam = got.find((h) => h.type === 'slam');
 			expect(slam, `from ${seat}`).toMatchObject({ on: nest.id });
 			expect(was(), `from ${seat}`).toBeGreaterThanOrEqual(PART.harm);
-			expect([rang(got, PART.sounds!.over!), here.now.aboard, e.health <= 0]).toEqual([1, [], true]);
+			expect([rang(got, PART.sounds!.over!), here.now.aboard, e.health <= 1e3 - PART.damage]).toEqual([1, [], true]);
 			// Close enough to aim it isn't too close to be there when it lands.
 			expect(s.run.health).toBe(100);
 		}
