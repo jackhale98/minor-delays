@@ -82,6 +82,94 @@ describe('what each power does', () => {
 		expect(burst({ corrode: 1 })).toBe(0);
 		expect(burst({ corrode: 1, 'galvanic-rot': 1 })).toBeGreaterThanOrEqual(3);
 	});
+	test('Close quarters: growth she shoves into a wall is hurt by it, once', () => {
+		const release = (powers: Record<string, number>, from: number) => { const s = having(powers, RIVET), p = f(s).player; p.y = f(s).top + from + 22; const e = put(s, 'crawler', p.x + 40, f(s).top + from); run(s, 0.8, { x: 0.6, y: 0 }); Object.assign(p, { x: e.x, fire: 1e6 }); const did = run(s, 0.02); Object.assign(p, { volley: null }); f(s).shots = []; did.push(...run(s, 1.5)); return { hurt: hurtBy(e.health), slams: did.filter((h) => h.type === 'slam').length }; };
+		expect(release({ undertow: 1 }, 8)).toEqual({ hurt: 0, slams: 0 });
+		expect(release({ undertow: 1, 'close-quarters': 1 }, 8)).toEqual({ hurt: 6, slams: 1 });
+		// It stops before it gets there.
+		expect(release({ undertow: 1, 'close-quarters': 1 }, 60)).toEqual({ hurt: 0, slams: 0 });
+	});
+	test('Express: a dash through two of them comes straight back, and through one doesn\'t', () => {
+		const waits = (powers: Record<string, number>, many: number) => { const s = having(powers), p = f(s).player; p.fire = 1e6; for (let i = 0; i < many; i++) put(s, 'crawler', p.x + 12 + i * 8, p.y + (i - 1) * 6); run(s, 0.16, (t) => ({ x: 1, y: 0, dash: t === 0 })); return p.dashWait > 0; };
+		expect([waits({}, 3), waits({ express: 1 }, 1), waits({ express: 1 }, 2)]).toEqual([true, true, false]);
+	});
+	test('Hot rail: a dash hurts corroded growth a lot more', () => {
+		const dash = (powers: Record<string, number>, rusting: number) => { const s = having(powers), p = f(s).player, e = put(s, 'crawler', p.x + 25, p.y + 6, { rusting }); p.fire = 1e6; run(s, 0.16, { x: 1, y: 0, dash: true }); return hurtBy(e.health); };
+		const both = { corrode: 1, 'live-wire': 1 }, all = { ...both, 'hot-rail': 1 };
+		expect(dash(all, 0)).toBeCloseTo(dash(both, 0), 1);
+		expect(dash(all, 3) - dash(both, 3)).toBeCloseTo(8, 1);
+	});
+	test('Loose fuse: dashing through bait sets it off, three times as hard', () => {
+		const dash = (powers: Record<string, number>) => { const s = having(powers), p = f(s).player, e = put(s, 'crawler', p.x + 60, p.y); p.fire = 1e6; f(s).bait = { x: p.x + 30, y: p.y, left: 3 }; run(s, 0.16, { x: 1, y: 0, dash: true }); return [f(s).bait === null, hurtBy(e.health)]; };
+		expect(dash({})).toEqual([false, 0]);
+		expect(dash({ 'loose-fuse': 1 })).toEqual([true, 18]);
+		const s = having({ 'loose-fuse': 1 }), p = f(s).player;
+		f(s).bait = { x: p.x + 10, y: p.y, left: 3 };
+		run(s, 0.2, { x: 1, y: 0 });
+		expect(f(s).bait).not.toBeNull();
+	});
+	test('Grudge: twice the damage for five seconds after she\'s hurt', () => {
+		const zap = (powers: Record<string, number>, after: number) => { const s = having(powers), p = f(s).player; f(s).spits.push({ x: p.x, y: p.y, vx: 0, vy: 0, left: 1, by: 'eel' }); Object.assign(p, { fire: 1e6, safe: 0 }); run(s, 0.1); expect(s.run.health).toBe(s.run.full - 1); run(s, after); const e = put(s, 'crawler', p.x + 40, p.y); p.fire = 0; run(s, 0.03); return hurtBy(e.health); };
+		expect([zap({}, 1), zap({ grudge: 1 }, 1), zap({ grudge: 1 }, 5)]).toEqual([ZAP, 2 * ZAP, ZAP]);
+	});
+	test('Emergency stop: at one cell everything stops for five seconds, once a fight', () => {
+		const s = having({ 'emergency-stop': 1 }), p = f(s).player, e = put(s, 'crawler', p.x + 60, p.y, { stun: 0 });
+		const hit = () => { p.safe = 0; f(s).spits.push({ x: p.x, y: p.y, vx: 0, vy: 0, left: 1, by: 'eel' }); return run(s, 0.1).filter((h) => h.type === 'freeze').length; };
+		p.fire = 1e6;
+		s.run.health = 3;
+		expect([hit(), s.run.health, e.stun]).toEqual([0, 2, 0]);
+		expect([hit(), s.run.health]).toEqual([1, 1]);
+		expect(e.stun).toBeGreaterThan(4.8);
+		const { x } = e;
+		run(s, 4.5);
+		expect(e.x).toBe(x);
+		s.run.health = 2;
+		expect(hit()).toBe(0);
+	});
+	test('Emergency stop: what\'s in the air stops too, and nothing she does wakes it sooner', () => {
+		const s = having({ 'emergency-stop': 1 }), p = f(s).player, e = put(s, 'crawler', p.x + 40, p.y, { stun: 0 });
+		s.run.health = 2;
+		Object.assign(p, { safe: 0, fire: 1e6 });
+		f(s).spits.push({ x: p.x, y: p.y, vx: 0, vy: 0, left: 1, by: 'eel' }, { x: p.x + 40, y: p.y, vx: -60, vy: 0, left: 4, by: 'eel' });
+		run(s, 0.1);
+		const [spit] = f(s).spits, { x } = spit!;
+		run(s, 0.02, { x: 0, y: 0, special: true });
+		run(s, 2);
+		expect([s.run.health, spit!.x, e.stun > 2]).toEqual([1, x, true]);
+		run(s, 4);
+		expect(s.run.health).toBe(0);
+	});
+	test('Fare evasion: dashing through growth or what it throws charges her, and walking into it doesn\'t', () => {
+		const dash = (powers: Record<string, number>, what: 'spit' | 'growth' | 'nothing') => { const s = having(powers), p = f(s).player; p.fire = 1e6; if (what === 'spit') f(s).spits.push({ x: p.x + 20, y: p.y, vx: 0, vy: 0, left: 1, by: 'eel' }); if (what === 'growth') put(s, 'crawler', p.x + 20, p.y, { stun: 0 }); run(s, 0.12, { x: 1, y: 0, dash: true }); return [p.charge >= 1, s.run.health === s.run.full]; };
+		expect([dash({}, 'spit'), dash({ 'fare-evasion': 1 }, 'nothing')]).toEqual([[false, true], [false, true]]);
+		expect([dash({ 'fare-evasion': 1 }, 'spit'), dash({ 'fare-evasion': 1 }, 'growth')]).toEqual([[true, true], [true, true]]);
+	});
+	test('Standing room only: 20% more for each second she\'s stood there, up to four', () => {
+		const zap = (powers: Record<string, number>, stood: number) => { const s = having(powers), p = f(s).player; Object.assign(p, { fire: 1e6, still: 0 }); run(s, stood); const e = put(s, 'crawler', p.x + 40, p.y); p.fire = 0; run(s, 0.02); return hurtBy(e.health) / ZAP; };
+		expect(zap({}, 4)).toBe(1);
+		expect(zap({ 'standing-room': 1 }, 2)).toBeCloseTo(1.4, 1);
+		expect(zap({ 'standing-room': 1 }, 9)).toBeCloseTo(1.8, 2);
+	});
+	test('what a hit jumps on with isn\'t made harder twice', () => {
+		const s = having({ 'arc-weld': 1, grudge: 1 }), p = f(s).player, [a, b] = [30, 60].map((x) => put(s, 'crawler', p.x + x, p.y));
+		Object.assign(p, { fire: 0, sore: 3 });
+		run(s, 0.03);
+		expect([hurtBy(a!.health), hurtBy(b!.health)]).toEqual([2 * ZAP, ZAP]);
+	});
+	test('Spare battery: a cell readies the Power button and the bait', () => {
+		const pick = (powers: Record<string, number>, health: number) => { const s = having(powers), p = f(s).player; Object.assign(p, { specialWait: 6, baitWait: 9 }); s.run.health = health; f(s).hearts.push({ x: p.x, y: p.y, left: 5 }); run(s, 0.02); return [s.run.health, p.specialWait <= 0, p.baitWait <= 0]; };
+		expect(pick({}, 5)).toEqual([5, false, false]);
+		expect(pick({ 'spare-battery': 1 }, 4)).toEqual([5, true, true]);
+		expect(pick({ 'spare-battery': 1 }, 5)).toEqual([5, true, true]);
+	});
+	test('Free transfer: the release after the Power button hits twice as hard, and only that one', () => {
+		const s = having({ 'free-transfer': 1 }, RIVET), p = f(s).player, volley = (seconds = 0.8) => { run(s, seconds, { x: 1, y: 0 }); p.x = 150; run(s, 0.02); return p.volley?.damage; };
+		const usual = volley()!;
+		run(s, 0.02, { x: 0, y: 0, special: true });
+		// Stopping for a moment doesn't use it up.
+		volley(0.12);
+		expect([volley(), volley()]).toEqual([usual * 2, usual]);
+	});
 });
 
 test('one death counts once, even when a jump sets off a burst that comes back', () => {

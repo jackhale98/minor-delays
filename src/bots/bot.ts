@@ -15,6 +15,8 @@ const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math
 
 /** How many seconds off the bots notice something coming, and how much time they leave to spare. */
 const NOTICES = 0.9, SPARE = 0.4;
+/** How long it'll fight its way along a tunnel before it walks on, in seconds. */
+const PATIENCE = 180;
 /** Seconds until something the room does is at a spot. What only wants her to stand still isn't counted. */
 const due = (s: Sim, at: { x: number; y: number }) => Math.min(Infinity, ...soon(s, at).flatMap(({ left, still }) => (still ? [] : [left])));
 
@@ -141,7 +143,8 @@ export class Bot {
 			if (wall) act.y = p.y >= wall.y ? 1 : -1;
 			else if (asleep) act.y = (p.y > asleep.y ? 1 : -1) * 0.5;
 			if (awake.some((e) => apart(e, p) < 90) && p.still < 0.8 && p.charge > 0.5) return { x: 0, y: 0 };
-			if (!awake.some((e) => apart(e, p) < 70)) return act;
+			// Nobody dances with the same one all night. She walks on past it.
+			if (f.time > PATIENCE || !awake.some((e) => apart(e, p) < 70)) return act;
 		}
 		// Standing still is what gets it to come down.
 		if (!threat && danger < 40 && f.growth.length && f.growth.every(above) && !f.coming.length) return act;
@@ -149,6 +152,9 @@ export class Bot {
 			const ready = p.dashing <= 0 && dashes({ run, content, fight: f }) > 0;
 			act.dash = (close < 22 || across) && ready;
 			if (charge && !threat && Math.abs(charge.x - p.x) < 16 && p.y - f.top < 46) return { x: (charge.x - p.x) / 46, y: -1, dash: true };
+			// Bait that's drawn a few of them in is worth a dash, if that's what sets it off.
+			const { bait } = f;
+			if (bait && ready && !threat && gift({ run, content }, 'fuse') && apart(bait, p) < 40 && awake.filter((e) => apart(e, bait) < 40).length > 1) { const d = apart(bait, p) || 1; return { x: (bait.x - p.x) / d, y: (bait.y - p.y) / d, dash: true }; }
 			if (past && ready && !threat) { const d = apart(past, p) || 1; return { x: (past.x - p.x) / d, y: (past.y - p.y) / d, dash: true }; }
 			act.special = close < 70 && p.specialWait <= 0;
 			act.bait = (f.growth.length > 4 || !!body(f)) && p.baitWait <= 0;

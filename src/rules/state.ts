@@ -28,6 +28,10 @@ export interface Player {
 	dashWait: number;
 	/** Growth already passed in this dash. */
 	passed: number[];
+	/** Seconds until she's over whatever hurt her. */
+	sore: number;
+	/** Her next release hits harder. */
+	primed: boolean;
 }
 
 export interface Growth {
@@ -47,6 +51,8 @@ export interface Growth {
 	rust: number; rusting: number;
 	/** Thrown by the brakes and not stopped yet. */
 	thrown: boolean;
+	/** Shoved by her, and a wall will hurt. */
+	shoved?: boolean;
 	/** Where it is in what it does: 0 is the start, and each behavior counts on from there. */
 	stage: number; timer: number; second: number; phase: number;
 	ax: number; ay: number;
@@ -167,7 +173,7 @@ export type Happened =
 	| { type: 'shut'; barrier: string; x: number; y: number }
 	/** She's putting something up at home: one blow of the hammer, and then it's there. */
 	| { type: 'knock' | 'built'; build: string; x: number; y: number }
-	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'steady' | 'rise' | 'down' | 'found' | 'open' | 'overhead' | 'chime' | 'opens' | 'shuts'; x: number; y: number }
+	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'steady' | 'rise' | 'freeze' | 'down' | 'found' | 'open' | 'overhead' | 'chime' | 'opens' | 'shuts'; x: number; y: number }
 	/** A part of the room makes a sound of its own, from content/sounds/. */
 	| { type: 'sound'; sound: string; x: number; y: number };
 
@@ -239,6 +245,8 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	turning?: number;
 	/** Beyond a station: the big one in here, asleep or not. */
 	boss: Boss | null;
+	/** When everything that stopped to save her starts again. It only stops once. */
+	froze?: number;
 	/** Riding past lit stations with the lights on and nothing aboard, and whether she's asked it, or a bus, to stop at the next one. */
 	calm: boolean; asked: boolean;
 	over: Outcome | null; ending: number;

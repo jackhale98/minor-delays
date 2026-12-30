@@ -32,7 +32,7 @@ December 29, 2026. The site opens on the front page, and Play starts the real ga
 - Thirteen kinds of car. Eight have turned into somewhere, such as a beach, a laundry or a garden, and which real cars they are never changes.
 - Two real cars to choose between, quiet rides seen from the seats, with the real stations going by outside, a camp at each lit platform, and a real train home.
 - Shuttle buses, whenever the MBTA runs them in place of trains. Go up to the street and one's waiting: a packed fight in a small space, past the stations you've lit to the next dark one. The back door is the way to win it, and you can pull the cord to get off early.
-- Two weapons, 12 powers, and eight kinds of growth and their nests. The further out, the more kinds there are. Each line dresses them its own way, and some have [a twist](MONSTERS.md).
+- Two weapons, 21 powers, and eight kinds of growth and their nests. The further out, the more kinds there are. Each line dresses them its own way, and some have [a twist](MONSTERS.md).
 - Five stations with a fight of their own. Four are in a room off a dark platform that has to be cleared first. An old streetcar is still going round upstairs at Government Center, the walkways to the terminals are still running at Airport, and the growth runs laps at the old racetrack by Suffolk Downs. Those three's drawings are stand-ins. At Revere Beach the tide comes in and goes out while you fight on the sand. The fifth, Maverick's, is on the platform. The light bulbs on its track map show which plate in the floor the growth's coming up through next, and standing on one stamps it shut.
 - A plaque or a guidebook to find at every station you've lit.
 - A [switchboard](#the-switchboard) to play while you wait, with the real trains and their numbers.
@@ -900,9 +900,26 @@ Sources: the MBTA's [system description](https://www.mass.gov/doc/appendix-b-mbt
 | Car layouts | 13 | 13 |
 | Monsters, not counting bosses | 8 | 9 |
 | Weapons | 2 | 4 |
-| Powers, plus combinations | 10 plus 2 | 24 plus 6 |
-| Bosses | 1 | 3 |
-| Stations with their own arena | 0 | 12 |
+| Powers, plus combinations | 17 plus 4 | 24 plus 6 |
+| Bosses | 2 | 3 |
+| Stations with their own arena | 6 | 12 |
+
+**A new power changes what you do.** Nine of the first 11 only made a number bigger. The ten added on December 30 each give one thing you can already do a second use:
+
+| What you do | Powers |
+| --- | --- |
+| Dash | Express, Fare evasion, and Hot rail if you have Corrode and Live wire |
+| Throw bait | Loose fuse |
+| Stop | Close quarters, if you have Undertow |
+| Stand still | Standing room only |
+| Press your weapon's button | Free transfer |
+| Pick up a cell | Spare battery |
+| Get hurt | Grudge, Emergency stop |
+
+- Most work with any weapon and turn up from the first night.
+- Each line adds two or three from its own hazards, such as doors on the Orange Line.
+- Each weapon gets one or two of its own, offered only while you're carrying it.
+- Before one goes in, `npm run fights -- powers` measures it against the rest.
 
 ## Look and tone
 

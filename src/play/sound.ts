@@ -50,6 +50,7 @@ export class Sounds {
 		hurt: () => this.#tone(180, 40, 0.3, 'sawtooth', 0.1),
 		heal: () => this.#notes([520, 780]),
 		rise: () => this.#notes([260, 390, 520]),
+		freeze: () => { this.#tone(1300, 90, 0.7, 'sawtooth', 0.05); this.#tone(1800, 1800, 0.5, 'triangle', 0.03); },
 		down: () => this.#tone(300, 40, 0.8, 'triangle', 0.13),
 		warning: () => { for (const t of [0, 0.22, 0.44]) this.#tone(880, 870, 0.12, 'square', 0.04, t); },
 		brake: () => this.#tone(1300, 500, 0.55, 'sawtooth', 0.045),
