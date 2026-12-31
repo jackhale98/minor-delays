@@ -84,3 +84,4 @@ The patches are in `scripts/drafts.ts`, which draws with them.
 | `tests/beyond.test.ts`, "a way in that's a building" | It takes the first place with a box. That was Orient Heights, and now it's Aquarium |
 | `tests/parts/charges.test.ts`, the road roller, two of them | They put her at 14, 170 and a nest at 60, 148. The stairs are there now |
 | `tests/parts/escalates.test.ts`, "she can always get to the end" | It puts its own stairs in `glass-hall`, right up against these. They need somewhere else to go |
+| `tests/parts/shoves.test.ts`, "she can always get to the end" | It puts its own cart in the corner behind the stairs in `art-gallery`, and she's shut in with it |
