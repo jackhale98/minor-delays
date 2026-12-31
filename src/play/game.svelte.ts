@@ -48,7 +48,7 @@ import { type Sound, Sounds } from './sound.ts';
 import { soonest, Switches, type Wait } from './switches.ts';
 import { Speaker } from './speaker.ts';
 import { boughtBy, kindsIn, type Picks, intoDark, owned, powersBy, rough, shellsFor, toEnd, toTool, Trial, twistsIn, withBosses } from './trial.ts';
-import { addressOf, asked, fits, type Look, Looking, roomsIn, stationsFor } from './look.ts';
+import { addressOf, asked, fits, HOME, type Look, Looking, roomsIn, roomsWhere, SPARE, stationsFor, USUAL, WAY, whereIs } from './look.ts';
 import { Version } from './version.ts';
 import { WallMap } from './wall-map.svelte.ts';
 import type { OnMap } from '../map/paint.ts';
@@ -725,7 +725,14 @@ export class Game extends Made {
 	looking = $state<Look | null>(null);
 	readonly rooms = roomsIn(this.content, this.world.lines, this.home);
 	/** Where to go to start looking. It's another page, so the save on this one is safe. */
-	readonly anyRoom = addressOf({ room: this.rooms.find((k) => k.kind === 'Car')!.rooms[0]!.id, at: '', hour: '', weapon: '', growth: '' });
+	readonly anyRoom = addressOf({ room: this.rooms.find((k) => k.kind === 'Car')!.rooms[0]!.id, at: '', hour: '', weapon: '', growth: '', power: USUAL });
+	/** Everywhere there's something to look at: each line's stations, then the rest. */
+	readonly spots = [...[...this.world.lines.values()].map(({ line }) => ({ name: line.name, all: line.stations.filter(({ id }) => id !== this.home && this.roomsOf(id).length).map(({ id, name }) => ({ id, name })) })), { name: 'Elsewhere', all: [{ id: HOME, name: 'Home' }, { id: WAY, name: 'Cars and tunnels' }, { id: SPARE, name: 'Not at a station yet' }].filter(({ id }) => this.roomsOf(id).length) }];
+	roomsOf(where: string) { return roomsWhere(this.content, this.world.lines, this.home, where); }
+	/** Where she's looking. */
+	get spot(): string { return whereIs(this.content, this.looking!); }
+	/** Goes somewhere else, and looks at the first thing there. At a station that's its fight. */
+	goLook(where: string): void { const [first] = this.roomsOf(where); if (first) this.lookAt({ room: first.id, at: where }); }
 	stationsOf(room: string) { return stationsFor(this.content, this.world.lines, this.home, room); }
 	lookAt(change: Partial<Look>): void {
 		const look = this.looking = fits(this.content, this.world.lines, this.home, { room: this.rooms[0]!.rooms[0]!.id, at: '', hour: '', weapon: '', growth: '', ...this.looking, ...change }), { alerts: _, ...today } = this.#today();

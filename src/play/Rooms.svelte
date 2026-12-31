@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Game } from './game.svelte.ts';
-	import { HOURS, NONE, powersIn, USUAL } from './look.ts';
+	import { HOURS, NONE, powersIn, SPARE, USUAL, WAY } from './look.ts';
 	import { say } from './trial.ts';
 	// For looking at rooms: which one, and how. The page's address follows along, so it can be sent to somebody.
 	let { game }: { game: Game } = $props();
@@ -15,8 +15,9 @@
 
 <div class="over" inert={!game.settled}>
 	<section>
-		<label><span>Room</span><select value={look.room} onchange={(e) => game.lookAt({ room: e.currentTarget.value })}>{#each game.rooms as { kind, rooms } (kind)}<optgroup label={kind}>{#each rooms as { id, name } (id)}<option value={id}>{name}</option>{/each}</optgroup>{/each}</select></label>
-		{#if stations.length}{@render pick('Station', look.at, stations, (at) => game.lookAt({ at }))}{/if}
+		<label><span>Station</span><select value={game.spot} onchange={(e) => game.goLook(e.currentTarget.value)}>{#each game.spots as { name, all } (name)}<optgroup label={name}>{#each all as { id, name } (id)}<option value={id}>{name}</option>{/each}</optgroup>{/each}</select></label>
+		{@render pick('Room', look.room, game.roomsOf(game.spot), (room) => game.lookAt({ room }))}
+		{#if stations.length && (game.spot === WAY || game.spot === SPARE)}{@render pick('After', look.at, stations, (at) => game.lookAt({ at }))}{/if}
 		{@render pick('Sky', look.hour, [{ id: '', name: 'As it is now' }, ...HOURS.map((id) => ({ id, name: say(id) }))], (hour) => game.lookAt({ hour: hour as typeof look.hour }))}
 		{@render pick('Weapon', look.weapon || game.save.weapon, Object.entries(game.content.weapons).map(([id, { name }]) => ({ id, name })), (weapon) => game.lookAt({ weapon }))}
 		{@render pick('Growth', look.growth, [{ id: '', name: 'As in the game' }, { id: NONE, name: 'None' }, ...game.kinds], (growth) => game.lookAt({ growth }))}

@@ -1,6 +1,7 @@
 import { HELD_OUT, kitFor, wayOut } from '../bots/kit.ts';
 import type { Line } from '../content/types.ts';
 import { goIn } from '../rules/beyond.ts';
+import { bossIn } from '../rules/boss.ts';
 import type { FightContent, Way } from '../rules/content.ts';
 import { enter } from '../rules/fight.ts';
 import { Shift, type Start } from '../rules/shift.ts';
@@ -38,6 +39,25 @@ export function stationsFor(content: FightContent, lines: Lines, home: string, r
 export function roomsIn(content: FightContent, lines: Lines, home: string): { kind: string; rooms: { id: string; name: string }[] }[] {
 	const all = Object.keys(content.rooms).filter((id) => { const { kind } = content.rooms[id]!; return kind === 'home' || kind === 'platform' || kind === 'passage' || overrun(content, id) || stationsFor(content, lines, home, id).length; });
 	return [...new Set(all.map((id) => content.rooms[id]!.kind))].map((kind) => ({ kind: say(kind), rooms: all.filter((id) => content.rooms[id]!.kind === kind).map((id) => ({ id, name: say(id) })) }));
+}
+
+/** Where a room can be, for finding one without knowing what it's called: a station, home, on the way from one to the next, or nowhere yet. */
+export const HOME = 'home', WAY = 'way', SPARE = 'spare';
+/** What's at a station: whatever's off its platform, with the boss that's in it, and then the platform dark and lit. */
+export function roomsAt(content: FightContent, lines: Lines, home: string, at: string): { id: string; name: string }[] {
+	const { rooms } = content, place = content.beyond[at], off = Object.keys(place?.rooms ?? {}).map((id) => { const boss = bossIn(content, at, id); return { id, name: boss && !boss.still ? `${say(id)}: ${content.enemies[boss.kind]!.name ?? 'boss'}` : say(id) }; });
+	const platform = (kind: string, name: string) => { const all = Object.keys(rooms).filter((id) => rooms[id]!.kind === kind && !overrun(content, id) && (kind === 'stop' || waits(content, id) === !!place?.lights) && stationsFor(content, lines, home, id).some((s) => s.id === at)), own = all.filter((id) => rooms[id]!.at === at); return (own.length ? own : all.filter((id) => !rooms[id]!.at)).map((id) => ({ id, name })); };
+	return [...off, ...platform('station', 'Platform, dark'), ...platform('stop', 'Platform, lit')];
+}
+/** Where the one she's looking at is. */
+export function whereIs(content: FightContent, { room, at }: Pick<Look, 'room' | 'at'>): string {
+	const { kind } = content.rooms[room]!;
+	return kind === 'car' || kind === 'tunnel' || kind === 'bus' ? WAY : kind === 'beyond' ? (content.beyond[at]?.rooms[room] ? at : SPARE) : kind === 'home' || kind === 'platform' || kind === 'passage' || overrun(content, room) ? HOME : at;
+}
+/** What there is somewhere. */
+export function roomsWhere(content: FightContent, lines: Lines, home: string, where: string): { id: string; name: string }[] {
+	if (where !== HOME && where !== WAY && where !== SPARE) return roomsAt(content, lines, home, where);
+	return roomsIn(content, lines, home).flatMap((k) => k.rooms).filter(({ id }) => (where === SPARE ? content.rooms[id]!.kind === 'beyond' && !Object.values(content.beyond).some((b) => b.rooms[id]) : content.rooms[id]!.kind !== 'beyond' && whereIs(content, { room: id, at: '' }) === where));
 }
 
 /** Every power there is to try, by name. */

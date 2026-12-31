@@ -110,12 +110,28 @@ It's there from the start, and she can read it once the lights are on. Nothing p
 - `seems` is what a bot that ignores the room goes by. Give it only what somebody who hasn't worked it out would see. `about` in `helps` makes one stand there whatever walks up to it.
 - Measure it four ways: ignoring the trick, using it, using it a quarter of a second late, and practiced. If only the ones that know the answer do well, add one that knows it and doesn't bother.
 
+- Bots and thumbs disagree. Rings on the floor hardly trouble a bot and beat a person, and arms that sweep across are the other way round. Settle a number with the bots and by touch.
+- After making something fairer, measure it again. Two fair fixes at Forest Hills took the rivet gun from 68% to 93%.
+
+**A boss**
+
+- Its attacks go on after its turn's over. Count them across turns, and never leave her more than two arms to dodge at once.
+- The safe side of the floor is safe right to the edge. Its own body can block a way out that looks open.
+- If it looks hit, it has to be hit. Try every moment of its turn, and the last frame of it above all.
+- What makes a sweep hard is how much floor it covers. Its speed and its warning did almost nothing.
+- Make the first big moment happen right where she's standing, so nobody has to be told.
+- The last part should be the hardest and the easiest to read.
+- Let the room show how far along it is, like the leaves at Forest Hills.
+- Hints, the timetable and the big buttons can cover what they're about. Look while it's asleep too, on the small phone.
+- Somebody plays it blind twice: once before it's fixed, and once after.
+
 **Tests**
 
 - After adding a kind of growth, run `tests/boss.test.ts` and `tests/monsters.test.ts`. They check for frames that `tests/content.test.ts` doesn't.
 - `put` in `tests/rules.ts` makes growth that's stunned for good. Pass `stun: 0` if it should walk.
 - `npm run fights -- save` can drop a station's line, because it plays three of those that share a platform and a new fight changes which. Look at what's gone from `fights.json` before pushing it.
 - A new station moves the seeds of the recorded fights after it in the alphabet. Leave it out of the list to see whether anything else has changed.
+- Saving a file in `src` or `content` reloads any browser that's playing it, and spoils the run.
 - `/play/?test` gives her nothing. Add `power=usual` for what somebody would have by there.
 
 ## Balance
@@ -141,7 +157,7 @@ Going out and coming back several times leaves the same growth as staying. `test
 | --- | --- | --- | --- |
 | 1 | **The rest of the Blue Line** | Fights at Revere Beach, Orient Heights, Maverick, Bowdoin, Beachmont and Wonderland. The second and third bosses, in the yard at Orient Heights and at the fairground. The crew key, and the hook and line. The switch room at Airport. The pressure washer. Growth on the platform at every station with a room | Built. Next the owner plays it and says what to change |
 | 2 | **Orange, from home to Oak Grove** | The boss at the platform, the gate, eight cars of its own, the stations from Haymarket out, their finds, the Reading Express, the jumper cables, the track hammer, and what the line adds to buy | Being built |
-| 3 | **Orange, from home to Forest Hills** | The other 11 stations, the pry bar, and the rooms at home they fill | Being built |
+| 3 | **Orange, from home to Forest Hills** | The other 11 stations, the pry bar, and the rooms at home they fill | Built. Next the owner plays it and says what to change |
 | 4 | **Red** | [The list](PLAN.md#what-youd-recognize-at-each-red-line-station), Main street at home, and both ends of the line. Then Mattapan | Agreed, not started |
 | 5 | **Saves on every device** | Passkeys from Stand Clear, one save per trip. The purse has to keep what was earned and what was spent first | Not started |
 | 6 | **Green** | A generator for streets and stops, and the few made by hand | Two streets and the curves are drawn |
@@ -155,10 +171,11 @@ Tidying that makes the next section quicker comes between sections, when few bra
 | --- | --- | --- |
 | `claude/push-wheel` | At Schedule Adjustment you push the drum into it, and it shoves the drum back at you | The owner's trying it. It wants somebody to play it blind before it goes in |
 | Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly, Wellington, Malden Center and Oak Grove's platform are in. There's a rough Reading Express on `claude/reading-express`. It waits for the owner to play it before it gets proper drawings |
-| Orange to Forest Hills, one branch each | Back Bay, Mass Ave, then outward. The pry bar and Forest Hills' boss, Fall Schedule, come last. Pictures before the fight. `content/tools/pry-bar.json` is only a name so far, so Wellington's shop has something to be shut for. Whoever builds Forest Hills takes it over | Downtown Crossing, Chinatown, Tufts, Back Bay, Mass Ave, Ruggles, Roxbury Crossing, Jackson Square, Stony Brook and Green Street are in. Forest Hills is being built |
-| `claude/track-hammer` | The repair shop behind the shut door at Wellington, and the weapon that's in it | An outline and a rough hammer first. Then the shop, and `then` comes out of `content/barriers/shop-door.json` |
-| The loop at Maverick | The old streetcar loop, and the boarded-up door to it that the pry bar opens | Next to build. There's no door there yet, so the door and the room go in together |
-| Something to read at every station | The facts are on [something that was in the room all along](PLAN.md#station-books), and not a plaque that turns up when you win | The first three are done: a journal at Orient Heights, a notice board at Assembly and a sheet of paper at Tufts. The owner sees a picture of them. Then the rest get done [the same way](#something-to-read-at-a-station) |
+| `claude/track-hammer` | The repair shop behind the shut door at Wellington, and the weapon that's in it | The shop's built and opens with the pry bar. The hammer comes down when she stops now, so somebody new plays it blind before it goes in |
+| `claude/maverick-loop` | The old streetcar loop, and the boarded-up door to it that the pry bar opens. Nests ride round on trucks, and she can shove one off to deal with later | A rough one to play first. Its drawings wait until shoving is clearly the fun way to win |
+| Something to read at every station | The facts are on [something that was in the room all along](PLAN.md#station-books), and not a plaque that turns up when you win | The first three are done: a journal at Orient Heights, a notice board at Assembly and a sheet of paper at Tufts. Green Street and Forest Hills came with theirs. The owner sees a picture of them. Then the rest get done [the same way](#something-to-read-at-a-station) |
+| Room at home | [A break room behind State](PLAN.md#a-room-for-each-line), a longer room for the Orange Line, and its table, carpet and planter to build | Pictures of both empty, half full and finished, for the owner to see. Then they get built |
+| Things for home, hidden in plain sight | [No signs on them](PLAN.md#beyond-the-stations), and they're in the room all along | Three stations first, and a picture of them for the owner. The rest go in with the station's facts, a few stations at a time |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix
