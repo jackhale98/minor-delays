@@ -23,7 +23,7 @@ const opens = new WeakMap<Beyond, string[]>();
 /** The tools that open something in a place. */
 function keysTo(content: FightContent, place: Beyond): string[] {
 	let ids = opens.get(place);
-	if (!ids) opens.set(place, (ids = [...new Set([...Object.values(place.rooms), ...Object.values(place.turns?.rooms ?? {})].flatMap((ways) => Object.values(ways).flatMap((d) => (d?.by ? content.barriers[d.by]?.needs ?? [] : []))))]));
+	if (!ids) opens.set(place, (ids = [...new Set([...(place.by ? content.barriers[place.by]?.needs ?? [] : []), ...[...Object.values(place.rooms), ...Object.values(place.turns?.rooms ?? {})].flatMap((ways) => Object.values(ways).flatMap((d) => (d?.by ? content.barriers[d.by]?.needs ?? [] : [])))])]));
 	return ids;
 }
 /** The tool she's brought. Down below it's also any of hers that opens something there, since she's just come through with it. */

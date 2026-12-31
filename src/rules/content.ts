@@ -589,8 +589,8 @@ export interface Barrier {
 	then?: string;
 	/** It covers the floor this far in from the way, in both rooms, and she has to cross it each time. Its drawing says whether it's water, something else on the floor, or in the air. With neither this nor a `door`, it's only out of reach until she has the tools, and the room's drawing shows why. */
 	fills?: { thing: string; reach: number };
-	/** A door, from things/. Once it's been opened it stays open. */
-	door?: string;
+	/** A door, from things/. Once it's been opened it stays open. `button` is what opening it says. */
+	door?: string; button?: string;
 	/** For one in a back wall: with the tools, she throws a line at something this `high` over the floor and goes up it, which takes `takes` seconds. */
 	climbs?: { high: number; takes: number; sound: string };
 }
@@ -603,6 +603,8 @@ export interface Beyond {
 	recipe?: Recipe;
 	/** What the way in looks like on the platform, from things/. */
 	door: string;
+	/** What's in the way of it out there, from barriers/, until she's opened it. Somebody new to the station couldn't get in, so its page and what there is to take home stay on the platform. */
+	by?: string;
 	/** The floor that takes up, if it's a building and not only a doorway. She goes in from in front of it. */
 	box?: Box;
 	/** The nests in its first room keep the whole station dark. She clears whatever's on the platform and goes in, and until they're gone that's the only room that's open. Without this, the fight for the station is on its platform. */
@@ -612,7 +614,7 @@ export interface Beyond {
 	/** The big one asleep at the end of it, from enemies/. It wakes once the nests are gone, and until it's dead there's nothing to be had there. */
 	boss?: string;
 	/** What there is for clearing the end of it, once, or for seeing off what comes in when she takes its tool. A place with neither pays nothing. */
-	pays?: { powers: number; finds: number; skips: number };
+	pays?: { powers: number; finds: number; skips: number; /** What she finds is as good as it'd be this many minutes from home, if that's more than it is. */ minutes?: number };
 	/** What people call it. */
 	name?: string;
 	/** What the button on the platform says, and the one on the way back out, if it isn't down some stairs. */

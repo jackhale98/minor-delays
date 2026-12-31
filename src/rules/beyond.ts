@@ -27,6 +27,20 @@ const SHAKES = 1.3;
 
 /** The place off a station, if the game has one there. */
 export function beyondAt({ beyond }: Pick<FightContent, 'beyond'>, station: string): Beyond | undefined { const place = beyond[station]; return place && !place.hidden ? place : undefined; }
+/** What the door on a platform is called in a save, if something's in the way of it. */
+export const platformDoor = (station: string): string => `${station}/in`;
+/** What's still in the way of the place off a station, out on its platform, or nothing once she's had it open. */
+export function shutOut(content: FightContent, run: Run, station = run.at.station): Barrier | undefined { const by = beyondAt(content, station)?.by; return by && !run.opened.includes(platformDoor(station)) ? content.barriers[by] : undefined; }
+/** Where that is on the platform she's on. */
+const outside = ({ content, fight }: Sim) => content.rooms[fight.room]!.uses?.find((u) => u.does === 'down');
+/** She's pushing at it, and hasn't got what opens it. */
+export function knocks(s: Sim, input: Input, dt: number): void {
+	const { fight, run, content } = s, p = fight.player, b = shutOut(content, run), at = b && outside(s);
+	if (fight.told > 0) { fight.told -= dt; return; }
+	if (!at || fight.over || enough(b, run.tools) || apart(at, p) > REACH.door || (at.x - p.x) * input.x + (at.y - p.y) * input.y <= 0) return;
+	fight.told = 2.5;
+	say(s, { type: 'shut', barrier: beyondAt(content, run.at.station)!.by!, x: at.x, y: at.y });
+}
 /** Whether the lights are on in this room, if it's the one that keeps the station dark. */
 const lightsIn = (content: FightContent, run: Run, room: string): Fight['lights'] => { const place = placeOf({ content, run }); return !place?.lights || place.in !== room ? null : run.lit.includes(run.at.station) ? 'on' : 'off'; };
 /** The place she's in. */
@@ -190,6 +204,14 @@ export function openable(s: Sim): [Way, Door] | undefined {
 }
 /** Opens it for good. */
 export function open(s: Sim): boolean {
+	const { run: { at: { station }, tools } } = s, b = s.fight.kind === 'stop' ? shutOut(s.content, s.run) : undefined, out = b && outside(s);
+	// The one on the platform stays open too, and then it's the way in.
+	if (out && enough(b, tools)) {
+		s.run.opened.push(platformDoor(station));
+		Object.assign(s.fight.things.find((t) => t.kind === b.door && apart(t, out) < 1) ?? {}, { kind: beyondAt(s.content, station)!.door });
+		s.fight.since.push({ type: 'open', x: out.x, y: out.y });
+		return true;
+	}
 	const found = openable(s);
 	if (!found) return false;
 	const [way, door] = found, { fight, run } = s, { door: thing } = barrier(s, door)!, at = spot(s, way);
@@ -301,12 +323,12 @@ function pickUp(s: Sim): void {
 		say(s, { type: 'found', x: t.x, y: t.y });
 	}
 }
-const find = ({ content, run }: Sim): Found => look(content, { ...run, train: null, seed: Math.floor(random(run) * 2 ** 31) }, cargo(content, null));
+const find = ({ content, run }: Sim, minutes = 0): Found => { const { station } = run.at; return look(content, { ...run, train: null, seed: Math.floor(random(run) * 2 ** 31), out: { ...run.out, [station]: Math.max(minutes, run.out[station]!) } }, cargo(content, null)); };
 /** What she gets for clearing the end of it: all her health back, and what there is to find. The powers come once it's over. */
 function pay(s: Sim): void {
-	const { content, run, fight } = s, { finds, skips, also } = worth(content, run.beyond!.place, !!fight.boss);
+	const { content, run, fight } = s, { finds, skips, also, minutes } = worth(content, run.beyond!.place, !!fight.boss);
 	run.health = run.full;
-	for (let i = 0; i < finds; i++) run.found.push(find(s));
+	for (let i = 0; i < finds; i++) run.found.push(find(s, minutes));
 	run.found.push(...also.map((f) => ({ ...f })));
 	run.skips = Math.min(content.shifts.skips.most, run.skips + skips);
 }

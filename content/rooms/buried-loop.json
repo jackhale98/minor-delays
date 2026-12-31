@@ -1,0 +1,33 @@
+{
+  "kind": "beyond",
+  "theme": "loop",
+  "fits": "end",
+  "width": 480,
+  "top": 78,
+  "bottom": 208,
+  "dark": 0.42,
+  "without": ["eel"],
+  "start": { "x": 390, "y": 150 },
+  "nests": { "enemy": "nest", "from": [0, 0, 0], "every": 4, "perMinute": 14, "at": [{ "x": 306, "y": 118 }, { "x": 198, "y": 156 }, { "x": 90, "y": 118 }] },
+  "does": [
+    {
+      "do": "rolls",
+      "around": [78, 6, 318, 158],
+      "many": 3,
+      "long": 54,
+      "wide": 28,
+      "speed": 135,
+      "button": "Shove it",
+      "hint": "Give one a shove.",
+      "opens": 2.6,
+      "jolts": 0.8,
+      "weak": 8,
+      "tough": 0.28,
+      "holds": { "every": 0.9, "most": 5, "each": 9 },
+      "brings": "door-holder",
+      "sounds": { "warns": "cart-creaks", "comes": "cart-rolls", "over": "cart-hits" }
+    }
+  ],
+  "uses": [{ "does": "up", "x": 434, "y": 140, "reach": 28 }],
+  "things": [{ "thing": "stairs-up", "x": 434, "y": 156 }]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "the old streetcar loop",
+  "door": "stairs-down",
+  "by": "boarded-up",
+  "goes": { "in": "Go in", "out": "Go out" },
+  "pays": { "powers": 1, "finds": 3, "skips": 1, "minutes": 17 },
+  "in": "buried-loop",
+  "rooms": { "buried-loop": {} }
+}
