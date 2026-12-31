@@ -624,8 +624,8 @@ export class Scene {
 		// With nothing else to do she looks at what's on the wall.
 		return how.frames[0]!.startsWith('stand') && this.#parts.reads({ content: this.content, run, fight }) !== null ? { ...how, frames: ['reads', ...how.frames] } : how;
 	}
-	/** What she's on her way over, if it stands up off the floor. */
-	#upon(fight: Fight): ThingHere | undefined { const { x, y } = fight.player; return fight.things.find((t) => t.box && this.content.things[t.kind]!.over && !this.art.things[t.kind]!.notes.laid && x > t.box[0] && x < t.box[2] && y > t.box[1] - 6 && y < t.box[3] + 6); }
+	/** What she's on her way over, if it stands up off the floor. Right up against it she's still on the floor. */
+	#upon(fight: Fight): ThingHere | undefined { const { x, y } = fight.player; return fight.things.find((t) => t.box && this.content.things[t.kind]!.over && !this.art.things[t.kind]!.notes.laid && x > t.box[0] && x < t.box[2] && y > t.box[1] && y < t.box[3]); }
 	#you(run: Run, fight: Fight, edge = false): void {
 		const p = fight.player, how = this.#pose(run, fight), hurt = this.#holds ? 9 : this.#who.hurt;
 		if (edge) return this.#put(this.sprites.person(PERSON, run.weapon, how, 'edge'), p.x, p.y);

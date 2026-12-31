@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { fightContent } from '../../src/content/index.ts';
 import type { Room } from '../../src/rules/content.ts';
 import { helps, led, soon, wants, wrong } from '../../src/rules/parts.ts';
-import { type Lays, placeAt, stands, tableOf } from '../../src/rules/parts/lays.ts';
+import { type Lays, placeAt, reaches, stands, tableOf } from '../../src/rules/parts/lays.ts';
 import type { Shift } from '../../src/rules/shift.ts';
 import type { Growth } from '../../src/rules/state.ts';
 import { f, light, put, run } from '../rules.ts';
@@ -35,6 +35,9 @@ describe('a table that\'s laid', () => {
 	const only = (here: Here<'lays'>, ...on: number[]) => { here.now.next = 1e6; here.now.left = here.now.left.map((_, n) => (on.includes(n) ? PART.lasts : 0)); };
 	/** One with its hands on a place already. */
 	const at_ = (s: Shift, here: Here<'lays'>, n: number): Growth => { const e = one(s, 0, TOP - 9); Object.assign(e, stands(sim(s), PART, tableOf(sim(s), PART)!, e, n)); here.now.at.push({ id: e.id, n }); return e; };
+	/** One to do a lot of these in. */
+	const quick = alone();
+	Object.assign(f(quick.s).growth[0]!, { x: ROOM.width - 14, y: ROOM.bottom - 6 });
 	const { warns, next, goes, stuns } = PART.blows, FEEDS = PART.lasts - warns;
 
 	test('growth stops at what\'s on till it\'s off, and then it comes under', () => {
@@ -90,12 +93,27 @@ describe('a table that\'s laid', () => {
 		expect(here.now.left.map((left) => left > 0)).toEqual(Array.from({ length: PART.places }, (_, n) => n === 5));
 		expect(e.stun).toBeGreaterThan(0);
 	});
+	test('just what\'s lit up is what hurts, on both sides, from one end to the other, for one by itself and for a row', () => {
+		const { width, top, bottom } = ROOM, t = tableOf(sim(alone().s), PART)!;
+		for (const ns of [[0], [3], [PART.places - 1], [1, 2, 3], Array.from({ length: PART.places }, (_, n) => n)]) for (const way of [1, -1]) {
+			const lit = ns.map((n) => reaches(PART, t, { n, way })), [edge, wall] = way > 0 ? [BOTTOM, bottom] : [TOP, top];
+			for (let x = LEFT - 40; x <= Math.min(RIGHT + 40, width - 12); x += 3) for (const out of [4, 20, goes - 1, goes + 1, Math.abs(wall - edge)]) {
+				const { s, here } = quick, y = edge + way * out;
+				s.run.health = 1e3;
+				Object.assign(f(s).player, { x, y, safe: 0, dashing: 0 });
+				here.now = { ...here.now, left: here.now.left.map((_, n) => (ns.includes(n) ? warns : 0)), going: ns.map((n) => ({ n, left: 0.01, way, stuck: [] })), sparks: [], at: [], next: 1e6 };
+				const { health } = s.run;
+				for (let i = 0; i < 24; i++) { Object.assign(f(s).player, { x, y, vx: 0, vy: 0 }); run(s, 1 / 60); }
+				expect([ns.join(), way, x, out, s.run.health < health]).toEqual([ns.join(), way, x, out, lit.some(([a, b, c, d]) => x >= a && x <= c && y >= b && y <= d)]);
+			}
+		}
+	});
 	test('the sparks go to the side she was on, as far as the light on the floor and no farther', () => {
 		for (const from of [BOTTOM + 20, TOP - 20]) {
 			const { s, here } = alone(from), x = placeAt(PART, tableOf(sim(s), PART)!, 3), way = from > BOTTOM ? 1 : -1, edge = way > 0 ? BOTTOM : TOP;
 			only(here, 3);
 			here.now.left[3] = warns;
-			here.now.going = [{ n: 3, left: warns, way }];
+			here.now.going = [{ n: 3, left: warns, way, stuck: [] }];
 			place(s, x, from);
 			expect(soon(sim(s), f(s).player)[0]!.left).toBeGreaterThan(warns);
 			expect(soon(sim(s), f(s).player, true)).toEqual([]);
@@ -110,7 +128,7 @@ describe('a table that\'s laid', () => {
 		const { s, here } = alone(), t = tableOf(sim(s), PART)!, { top, bottom, width } = ROOM;
 		// All of it going at once, from one end.
 		for (const way of [1, -1]) {
-			here.now.going = here.now.left.map((_, n) => ({ n, left: warns, way }));
+			here.now.going = here.now.left.map((_, n) => ({ n, left: warns, way, stuck: [] }));
 			const safe = (x: number, y: number) => !soon(sim(s), { x, y }).length;
 			for (let x = 14; x < width - 14; x += 10) for (let y = way > 0 ? BOTTOM + 8 : top + 3; y < (way > 0 ? bottom - 1 : TOP - 8); y += 6) {
 				if (safe(x, y)) continue;
@@ -160,7 +178,7 @@ describe('a table that\'s laid', () => {
 	test('over the table\'s the place to go when it\'s about to blow, and there\'s no hurry if it\'s the other side it\'ll go to', () => {
 		const { s, here } = alone(BOTTOM + 8), says = () => helps(sim(s));
 		expect(says()).toEqual([]);
-		here.now.going = [{ n: 3, left: 1, way: 1 }];
+		here.now.going = [{ n: 3, left: 1, way: 1, stuck: [] }];
 		place(s, placeAt(PART, tableOf(sim(s), PART)!, 3), BOTTOM + 8);
 		expect(says()).toMatchObject([{ dash: true }]);
 		expect(says()[0]!.y).toBeLessThan(TOP);

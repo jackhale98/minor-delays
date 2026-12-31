@@ -8,11 +8,11 @@
   "dark": 0.62,
   "without": ["eel", "lamp-eater"],
   "start": {"x": 70, "y": 104},
-  "nests": {"enemy": "nest", "from": [0, 0, 0], "every": 4, "perMinute": 6, "at": [{"x": 230, "y": 108}, {"x": 420, "y": 108}, {"x": 190, "y": 194}]},
+  "nests": {"enemy": "nest", "from": [0, 0, 0], "every": 4, "perMinute": 6, "at": [{"x": 230, "y": 108}, {"x": 470, "y": 174}, {"x": 190, "y": 194}]},
   "does": [
     {
       "do": "lays", "table": "banquet-table", "things": ["hot-plate", "warming-lamp", "coffee-urn", "toaster"], "places": 7,
-      "lasts": 2.4, "every": 2, "warns": 1.5, "course": 6, "brings": 6, "first": 3, "from": "kitchen-hatch",
+      "lasts": 2.4, "every": 2, "warns": 0.8, "course": 6, "brings": 4, "first": 3, "from": "kitchen-hatch",
       "blows": { "warns": 1.6, "next": 0.25, "sparks": 9, "speed": 160, "goes": 44, "damage": 5, "stuns": 2 },
       "sounds": { "warns": "kitchen-bell", "comes": "course-comes", "goes": "string-buzzes", "over": "bulbs-blow" }
     }

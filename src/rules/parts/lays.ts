@@ -19,9 +19,9 @@ export interface Lays { do: 'lays'; table: string; things: string[]; places: num
 /** How long before it blows it shows, how long after that the next one does, how many sparks come off it, how fast they go and how far, what one does to growth, and how long whatever was feeding there is stunned. */
 export interface Blows { warns: number; next: number; sparks: number; speed: number; goes: number; damage: number; stuns: number }
 export interface Spark { x: number; y: number; vx: number; vy: number; left: number }
-/** What there is left at each place, in seconds, who's at which, which are about to blow, in how long and to which side, the seconds until the kitchen's ready again, and which places that's for once it's rung. */
+/** What there is left at each place, in seconds, who's at which, which are about to blow, in how long, to which side and with whom stuck to them, the seconds until the kitchen's ready again, and which places that's for once it's rung. */
 export interface Laid { left: number[]; at: { id: number; n: number }[]; going: Going[]; sparks: Spark[]; next: number; coming: number[]; begun: boolean }
-export interface Going { n: number; left: number; way: number }
+export interface Going { n: number; left: number; way: number; stuck: number[] }
 export type Doing = Always<Lays, Laid>;
 type At = { x: number; y: number };
 
@@ -30,12 +30,12 @@ export const shape = {
 	blows: fields<Blows>({ warns: more, next: more, sparks: whole, speed: more, goes: more, damage: more, stuns: more }), sounds: maybe(fields<NonNullable<Lays['sounds']>>({ warns: maybe(word), comes: maybe(word), over: maybe(word), goes: maybe(word) }))
 };
 
-/** How fast it goes under, which is faster than anything walks. How far off the edge it stands, how near is near enough, and how far to the side of what's there, which there's room for one on either side of. */
-const UNDER = 95, OFF = 3, NEAR = 5, BESIDE = 15;
+/** How fast it goes under, which is faster than anything walks. How far off the near edge and the far one it stands, so all of it shows past the bulbs and past the table, how near is near enough, and how far to the side of what's there, which there's room for one on either side of. */
+const UNDER = 95, OFF = 18, BEHIND = 15, NEAR = 5, BESIDE = 15;
 /** How much farther it'd go for one that's on, and how much less for each that's at it already. How much it minds how far it is itself, next to how far she is. */
 const LURE = 66, CROWDS = 18, ITSELF = 0.4;
-/** How near a spark has to come to her, or to the edge of growth, how far to either side of straight out they go, and how far apart they start. */
-const TOUCH = 7, SIDE = 3, FAN = Math.PI * 0.2, APART = 14;
+/** How near a spark has to come to her, or to the edge of growth, how much room it's given by whoever's keeping out of its way, and how fast they go next to each other. */
+const TOUCH = 7, SIDE = 3, SPARE = 2, PACES = [1, 0.8, 0.92];
 /** How near the table she has to be to clear it, and how far along it from somewhere that's about to blow it's worth going over for. */
 const HER = 6, BY = 50;
 /** What's feeding there when it blows is stuck to it, and only something that sends it faster than this gets it off. */
@@ -72,11 +72,11 @@ function walker(s: Sim, e: Growth): boolean {
 const across = (s: Sim, t: ThingHere, e: Growth): boolean => { const { player: p } = s.fight, [left, , right] = t.box!; return walker(s, e) && e.x > left - 14 && e.x < right + 14 && p.x > left - ENDS && p.x < right + ENDS && side(t, e) !== side(t, p); };
 /** Where one stands at a place, on its own side of the table, and beside what's there so both can be seen. */
 export function stands(s: Sim, part: Lays, t: ThingHere, e: Growth, n: number): At {
-	const [, top, , bottom] = t.box!, off = girth(s, e) + OFF;
-	return { x: placeAt(part, t, n) + (e.id % 2 ? 1 : -1) * BESIDE, y: side(t, e) > 0 ? bottom + off : top - off };
+	const [, top, , bottom] = t.box!, off = girth(s, e);
+	return { x: placeAt(part, t, n) + (e.id % 2 ? 1 : -1) * BESIDE, y: side(t, e) > 0 ? bottom + off + OFF : top - off - BEHIND };
 }
 /** Whatever has its hands on a place. */
-const feeding = (s: Sim, { part, now }: Doing, t: ThingHere, n: number): Growth[] => now.at.flatMap((o) => { const e = o.n === n && s.fight.growth.find(({ id }) => id === o.id); return e && e.stun <= 0 && apart(e, stands(s, part, t, e, n)) <= NEAR * 2 ? [e] : []; });
+export const feeding = (s: Sim, { part, now }: Doing, t: ThingHere, n: number): Growth[] => now.at.flatMap((o) => { const e = o.n === n && s.fight.growth.find(({ id }) => id === o.id); return e && e.stun <= 0 && apart(e, stands(s, part, t, e, n)) <= NEAR * 2 ? [e] : []; });
 
 /** It lets growth in. */
 export const waits = true;
@@ -84,7 +84,7 @@ export const begins = ({ places, lasts, every }: Lays, lit: boolean): Laid => ({
 /** What was on the table's still there, and what was about to blow has or will. */
 export function back({ now }: Doing, away: number, ids: ReadonlyMap<number, number>): Laid {
 	const gone = now.going.filter((o) => o.left <= away).map(({ n }) => n);
-	return { ...now, left: now.left.map((left, n) => (gone.includes(n) ? 0 : left)), at: now.at.flatMap(({ id, n }) => { const is = ids.get(id); return is === undefined ? [] : [{ id: is, n }]; }), going: now.going.filter(({ n }) => !gone.includes(n)).map((o) => ({ ...o, left: o.left - away })), sparks: [], next: Math.max(1, now.next - away) };
+	return { ...now, left: now.left.map((left, n) => (gone.includes(n) ? 0 : left)), at: now.at.flatMap(({ id, n }) => { const is = ids.get(id); return is === undefined ? [] : [{ id: is, n }]; }), going: now.going.filter(({ n }) => !gone.includes(n)).map((o) => ({ ...o, left: o.left - away, stuck: o.stuck.flatMap((id) => ids.get(id) ?? []) })), sparks: [], next: Math.max(1, now.next - away) };
 }
 
 export function step(s: Sim, here: Doing, dt: number): void {
@@ -97,7 +97,7 @@ export function step(s: Sim, here: Doing, dt: number): void {
 		now.begun = true;
 		if (!been(s)) for (let i = 0; i < (part.first ?? 0); i++) comeAt(s, clamp(p.x + 24 + i * 40, t.box![0] + 12, t.box![2] - 12), far);
 	}
-	fly(s, part, now, dt);
+	fly(s, part, now, t, dt);
 	const all = fight.growth.filter((e) => across(s, t, e)), many = (n: number) => now.at.filter((o) => o.n === n).length;
 	now.at = now.at.filter(({ id }) => all.some((e) => e.id === id));
 	for (const e of all) if (!now.at.some(({ id }) => id === e.id)) {
@@ -120,29 +120,39 @@ function starts(s: Sim, here: Doing, t: ThingHere, from: number): void {
 	for (const step of [-1, 1]) for (let n = step < 0 ? from : from + 1; now.left[n]! > 0; n += step) {
 		const left = warns + Math.abs(n - from) * next, was = now.going.find((o) => o.n === n);
 		if (was) { was.left = Math.min(was.left, left); continue; }
-		for (const e of feeding(s, here, t, n)) e.stun = Math.max(e.stun, left + stuns);
-		now.going.push({ n, left, way });
+		const stuck = feeding(s, here, t, n);
+		for (const e of stuck) e.stun = Math.max(e.stun, left + stuns);
+		now.going.push({ n, left, way, stuck: stuck.map(({ id }) => id) });
 	}
 	noise(s, part.sounds?.goes, { x: placeAt(part, t, from), y: t.y });
 }
-/** What comes off a place that's just gone. */
-function thrown({ blows: { sparks, speed, goes }, ...part }: Lays, t: ThingHere, { n, way }: Going): Spark[] {
-	const x = placeAt({ ...part, blows: null! }, t, n), y = way > 0 ? t.box![3] : t.box![1];
-	return Array.from({ length: sparks }, (_, i) => { const turn = sparks > 1 ? (i / (sparks - 1) * 2 - 1) * FAN : 0; return { x: x + Math.sin(turn) / Math.sin(FAN) * APART, y, vx: Math.sin(turn) * speed, vy: Math.cos(turn) * speed * way, left: goes / speed / Math.cos(turn) }; });
+/** The floor a place blows across, which is just what's lit up beforehand: its left, top, right and bottom. */
+export function reaches(part: Lays, { box }: ThingHere, { n, way }: Pick<Going, 'n' | 'way'>): [number, number, number, number] {
+	const [left, top, right, bottom] = box!, wide = (right - left) / part.places, { goes } = part.blows;
+	return [left + n * wide, way > 0 ? bottom : top - goes, left + (n + 1) * wide, way > 0 ? bottom + goes : top];
 }
+const on = ([left, top, right, bottom]: readonly number[], { x, y }: At, by = 0): boolean => x >= left! - by && x <= right! + by && y >= top! - by && y <= bottom! + by;
+/** What comes off a place that's just gone. They go straight out next to each other, some faster than others, so there's no way through. */
+function thrown(part: Lays, t: ThingHere, { n, way }: Pick<Going, 'n' | 'way'>): Spark[] {
+	const { sparks, speed, goes } = part.blows, [left, , right] = reaches(part, t, { n, way }), y = way > 0 ? t.box![3] : t.box![1];
+	return Array.from({ length: sparks }, (_, i) => { const fast = speed * PACES[i % PACES.length]!; return { x: left + (right - left) * (i + 0.5) / sparks, y, vx: 0, vy: fast * way, left: goes / fast }; });
+}
+/** The floor one that's flying is for. */
+const its = (part: Lays, t: ThingHere, { x, vy }: Spark): [number, number, number, number] => reaches(part, t, { n: Math.floor((x - t.box![0]) / (t.box![2] - t.box![0]) * part.places), way: Math.sign(vy) });
 function blows(s: Sim, { part, now }: Doing, t: ThingHere, at: Going): void {
 	now.left[at.n] = 0;
 	noise(s, part.sounds?.over, { x: placeAt(part, t, at.n), y: t.y });
 	now.sparks.push(...thrown(part, t, at));
 }
-/** They go straight, and each stops at the first thing it touches. */
-function fly(s: Sim, part: Lays, now: Laid, dt: number): void {
+/** They go straight, and each stops at the first thing it touches. Nothing's touched that isn't standing on what was lit up. */
+function fly(s: Sim, part: Lays, now: Laid, t: ThingHere, dt: number): void {
 	const { fight, content } = s, p = fight.player;
 	now.sparks = now.sparks.filter((o) => {
 		Object.assign(o, { x: o.x + o.vx * dt, y: o.y + o.vy * dt, left: o.left - dt });
+		const floor = its(part, t, o);
 		if (o.left <= 0 || o.y < fight.top || o.y > fight.bottom) return false;
-		if (apart(o, p) < TOUCH) { hurt(s, o, part.table); return false; }
-		const e = fight.growth.find((e) => e.health > 0 && !aloft(s, e) && apart(o, e) < content.enemies[e.kind]!.size / 2 + SIDE);
+		if (on(floor, p) && apart(o, p) < TOUCH) { hurt(s, o, part.table); return false; }
+		const e = fight.growth.find((e) => e.health > 0 && !aloft(s, e) && on(floor, e) && apart(o, e) < content.enemies[e.kind]!.size / 2 + SIDE);
 		if (e) hit(s, e, part.blows.damage, { place: true });
 		return !e;
 	});
@@ -166,8 +176,9 @@ function kitchen(s: Sim, { part, now }: Doing, t: ThingHere, far: number, dt: nu
 function lands(s: Sim, { part, now }: Doing, at: At, knows: boolean): number {
 	const t = tableOf(s, part);
 	if (!t || rests(s.fight) || s.fight.over) return Infinity;
-	const meets = ({ x, y, vx, vy, left }: Spark, wait = 0): number => { const fast = Math.hypot(vx, vy), far = clamp(((at.x - x) * vx + (at.y - y) * vy) / fast, 0, left * fast); return Math.hypot(at.x - x - vx / fast * far, at.y - y - vy / fast * far) < TOUCH + 2 ? wait + Math.max(0, far - TOUCH) / fast : Infinity; };
-	return Math.min(Infinity, ...now.sparks.map((o) => meets(o)), ...(knows ? now.going.flatMap((o) => thrown(part, t, o).map((spark) => meets(spark, o.left))) : []));
+	const flying = now.sparks.map((o) => { const far = (at.y - o.y) * Math.sign(o.vy); return on(its(part, t, o), at, SPARE) && Math.abs(at.x - o.x) < TOUCH + SPARE && far > -TOUCH ? Math.max(0, far - TOUCH) / Math.abs(o.vy) : Infinity; });
+	const going = now.going.map((o) => { const edge = o.way > 0 ? t.box![3] : t.box![1]; return on(reaches(part, t, o), at, SPARE) ? o.left + Math.max(0, Math.abs(at.y - edge) - TOUCH) / part.blows.speed : Infinity; });
+	return Math.min(Infinity, ...flying, ...(knows ? going : []));
 }
 export const soon = (s: Sim, here: Doing, at: At): number => lands(s, here, at, true);
 /** Somebody who hasn't worked that out only sees what's flying. */
@@ -180,9 +191,10 @@ export function wants(s: Sim, { part, now }: Doing, e: Growth): At | null {
 export function walks(s: Sim, { part, now }: Doing, e: Growth): [number, number] | null {
 	const t = tableOf(s, part);
 	if (!t || rests(s.fight) || s.fight.over || !walker(s, e)) return null;
-	const its = now.at.find(({ id }) => id === e.id), there = !!its && across(s, t, e) && apart(e, stands(s, part, t, e, its.n)) < NEAR;
+	const its = now.at.find(({ id }) => id === e.id), at = its && across(s, t, e) ? stands(s, part, t, e, its.n) : null, there = !!at && apart(e, at) < NEAR;
+	const by = !!at && Math.abs(e.x - at.x) < NEAR && (e.y - at.y) * -side(t, e) > -NEAR;
 	// Under it goes, and out on her side, even if she's changed her mind about which that is.
-	if (over(t, e) || (there && now.left[its!.n]! <= 0)) { Object.assign(e, { vx: 0, vy: side(t, s.fight.player) * UNDER }); return [0, 0]; }
+	if (over(t, e) || (by && now.left[its!.n]! <= 0)) { Object.assign(e, { vx: 0, vy: side(t, s.fight.player) * UNDER }); return [0, 0]; }
 	return there ? [0, 0] : null;
 }
 export const leads = (e: Growth, { now }: Doing): boolean => now.at.some(({ id }) => id === e.id);
