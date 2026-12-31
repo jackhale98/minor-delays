@@ -1,0 +1,116 @@
+{
+  "kind": "beyond",
+  "theme": "crossing",
+  "fits": "in",
+  "width": 540,
+  "top": 84,
+  "bottom": 212,
+  "dark": 0.36,
+  "without": [
+    "eel"
+  ],
+  "start": {
+    "x": 80,
+    "y": 196
+  },
+  "nests": {
+    "enemy": "nest",
+    "from": [
+      0,
+      0,
+      0
+    ],
+    "every": 3.5,
+    "perMinute": 0,
+    "at": [
+      {
+        "x": 120,
+        "y": 106
+      },
+      {
+        "x": 260,
+        "y": 104
+      },
+      {
+        "x": 390,
+        "y": 104
+      }
+    ]
+  },
+  "does": [
+    {
+      "do": "splits",
+      "thing": "crossing-gate",
+      "post": "crossing-post",
+      "arms": [
+        {
+          "x": 22,
+          "y": 140,
+          "to": 226
+        },
+        {
+          "x": 430,
+          "y": 140,
+          "to": 226
+        }
+      ],
+      "hint": "Stand across from a nest. The gates throw growth back into it.",
+      "first": 3,
+      "open": 4,
+      "warns": 2,
+      "shut": 9,
+      "sets": 0.8,
+      "pace": 230,
+      "rams": 21,
+      "stuns": 1.5
+    }
+  ],
+  "uses": [
+    {
+      "does": "up",
+      "x": 46,
+      "y": 190,
+      "reach": 28
+    },
+    {
+      "does": "read",
+      "x": 180,
+      "y": 92,
+      "reach": 22
+    },
+    {
+      "does": "take",
+      "x": 500,
+      "y": 170,
+      "reach": 40
+    },
+    {
+      "does": "tool",
+      "x": 470,
+      "y": 188,
+      "reach": 24
+    }
+  ],
+  "things": [
+    {
+      "thing": "stairs-down",
+      "x": 46,
+      "y": 206
+    },
+    {
+      "role": "page",
+      "x": 180,
+      "y": 88
+    },
+    {
+      "thing": "crossing-post",
+      "x": 22,
+      "y": 140
+    },
+    {
+      "thing": "crossing-post",
+      "x": 430,
+      "y": 140
+    }
+  ]
+}

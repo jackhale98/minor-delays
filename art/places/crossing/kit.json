@@ -1,0 +1,28 @@
+{
+  "crossing": {
+    "width": 540,
+    "sky": "open",
+    "floor": [
+      "floor"
+    ],
+    "bays": [
+      [
+        "wall"
+      ]
+    ],
+    "also": [
+      {
+        "draw": "market/creeps",
+        "x": 84,
+        "y": 32,
+        "only": "nests"
+      },
+      {
+        "draw": "market/creeps-two",
+        "x": 420,
+        "y": 24,
+        "only": "nests"
+      }
+    ]
+  }
+}
