@@ -61,7 +61,7 @@ export const draw: Draw<Doing> = ({ g, art: { palette }, calm }) => {
 				return [[c.y - 3, () => cart(c.x, c.y, part.long, false)], ...(f.swell > 0 ? [[c.y - 2.5, () => {
 					// It gets bigger and bigger behind itself, with more and more eyes, until they're out.
 					const big = 13 + fat * 13 + (calm ? 0 : Math.sin(fight.time * (6 + fat * 14)) * 1.5);
-					for (const [x, y, size] of [[-0.8, 0, 0.8], [0.8, 0, 0.8], [0, -0.9, 1]] as const) { oval(g, palette.k!, c.x + x * big, c.y - 18 + y * big, big * size + 1, big * size + 1); oval(g, palette[on ? 'P' : 'R']!, c.x + x * big, c.y - 18 + y * big, big * size, big * size); }
+					for (const [x, y, size] of [[-0.8, 0, 0.8], [0.8, 0, 0.8], [0, -0.9, 1]] as const) { oval(g, palette.k!, c.x + x * big, c.y - 18 + y * big, big * size + 1, big * size + 1); oval(g, palette[on ? 'P' : 'p']!, c.x + x * big, c.y - 18 + y * big, big * size, big * size); }
 					for (let i = 0; i < part.swells.many; i++) if (fat * part.swells.many > i) { const x = c.x + (i % 2 ? 1 : -1) * big * (i > 1 ? 0.1 : 0.9), y = c.y - 20 - (i > 1 ? big : 0); block(g, palette.w!, x - 4, y, 3, 3); block(g, palette.w!, x + 2, y, 3, 3); }
 				}] as [number, () => void]] : []), ...(open ? [[c.y + 1, () => {
 					// Its guard's down, and how much longer for.
@@ -70,6 +70,13 @@ export const draw: Draw<Doing> = ({ g, art: { palette }, calm }) => {
 					for (const side of [-1, 1]) block(g, palette[on ? 'Y' : 'w']!, c.x + side * 21 - 2, c.y - 44, 4, 40);
 				}] as [number, () => void]] : [])];
 			});
+		},
+		/** The one to shove, and the way it'll come back, show up across a dark room. */
+		lights({ fight }, { part, now }) {
+			const fat = now.flats.find((f) => f.swell > 0), back = now.flats.find((f) => f.ready), { around: [l, , r] } = part, all: [number, number, number][] = [];
+			if (fat) { const c = spot(part, fight.top, fat.at); all.push([c.x, c.y - 20, 44]); }
+			if (back) all.push([back.way > 0 ? r : l, fight.top - 20, 50]);
+			return all;
 		},
 		away: (_, { now }, e) => !!now.flats.find((f) => f.nest === e.id)?.gone
 	};

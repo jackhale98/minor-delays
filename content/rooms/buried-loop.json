@@ -9,7 +9,7 @@
   "without": ["eel"],
   "unlisted": true,
   "start": { "x": 350, "y": 150 },
-  "nests": { "enemy": "nest", "from": [0, 0, 0], "still": true, "perMinute": 20, "at": [{ "x": 262, "y": 118 }, { "x": 160, "y": 156 }, { "x": 58, "y": 118 }] },
+  "nests": { "enemy": "nest", "from": [0, 0, 0], "still": true, "perMinute": 14, "at": [{ "x": 262, "y": 118 }, { "x": 160, "y": 156 }, { "x": 58, "y": 118 }] },
   "does": [
     {
       "do": "rolls",
@@ -20,7 +20,7 @@
       "speed": 135,
       "button": "Shove it",
       "hint": "Give one a shove.",
-      "opens": 2.4,
+      "opens": 2.7,
       "weak": 16,
       "tough": 0.15,
       "swells": { "every": 2, "for": 5, "many": 2, "each": 12 },
