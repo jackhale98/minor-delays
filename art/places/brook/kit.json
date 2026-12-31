@@ -1,6 +1,7 @@
 {
   "brook": {
-    "width": 560, "floor": ["floor"],
-    "bays": [["flooded/brick"], ["flooded/brick-two"], ["flooded/brick"], ["flooded/brick-two"], ["flooded/brick"], ["flooded/brick-two"], ["flooded/arch"], ["flooded/brick"]]
+    "width": 560,
+    "floor": ["floor"],
+    "bays": [["vault"]]
   }
 }

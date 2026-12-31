@@ -3,7 +3,6 @@ import { isBoss } from '../rules/boss.ts';
 import type { FightContent } from '../rules/content.ts';
 import { apart } from '../rules/hits.ts';
 import { over } from '../rules/growth.ts';
-import { shuts } from '../rules/parts.ts';
 import type { Fight, Growth, Happened, ThingHere } from '../rules/state.ts';
 import { busy } from './monsters.ts';
 import { BEAT } from './waking.ts';
@@ -102,7 +101,7 @@ export class Growing {
 			m.since += dt;
 			m.left = this.left(e);
 			this.#climb(e, m, fight, dt);
-			const doing = this.#doing(e, m, apart(e, p), open.has(e.id), (fight.key?.on === 'cabinet' && fight.key.id === e.id) || shuts({ fight }, e));
+			const doing = this.#doing(e, m, apart(e, p), open.has(e.id), fight.key?.on === 'cabinet' && fight.key.id === e.id);
 			if (doing !== m.doing) Object.assign(m, { doing, since: 0 });
 		}
 		for (const id of this.#seen.keys()) if (!here.has(id)) this.#seen.delete(id);
