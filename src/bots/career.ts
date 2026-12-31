@@ -1,6 +1,7 @@
 import { fightContent, home, lines, rails } from '../content/index.ts';
 import type { FightContent } from '../rules/content.ts';
-import { build, pieces, ready } from '../rules/builds.ts';
+import { build, ready } from '../rules/builds.ts';
+import { roomFor } from '../rules/home.ts';
 import { cargo, kept, pocket, type Purse } from '../rules/finds.ts';
 import { Shift } from '../rules/shift.ts';
 import { affords, armed, buy, shelf } from '../rules/shop.ts';
@@ -25,7 +26,7 @@ export function career(seed: number, { most = 60, skill = 0.5, chooses = false, 
 	const lit = [stations[HOME]!], order = stations.map((_, i) => i).filter((i) => i !== HOME).sort((a, b) => far(a) - far(b)), trips: Trip[] = [], count = shelf(content, []).length;
 	let purse: Purse = { cents: 0, tickets: {} }, owns: string[] = [], weapon = Object.keys(content.weapons).find((id) => armed(content, owns, id))!, whole: number | null = null, all: number | null = null, built: string[] = [], cards: number | null = null, tickets: number | null = null;
 	const left = () => shelf(content, []).filter((s) => !owns.includes(s.id));
-	const means = () => ({ purse, read: lit.length - 1, tools: 0 }), rest = () => pieces(content).filter((b) => !built.includes(b.id)), paid = () => rest().filter((b) => b.price), goods = () => left().filter((s) => (!s.weapon || armed(content, owns, s.weapon)) && affords(content, purse, s.price));
+	const means = () => ({ purse, read: lit.length - 1, tools: 0 }), rest = () => (content.rooms[roomFor(content, line.id)]!.builds ?? []).filter((b) => !built.includes(b.id)), paid = () => rest().filter((b) => b.price), goods = () => left().filter((s) => (!s.weapon || armed(content, owns, s.weapon)) && affords(content, purse, s.price));
 	const next = () => rest().filter((b) => built.length >= (b.after ?? 0) && ready(content, built, means()).includes(b.id)), raised = (id: string) => ({ purse, built } = build(content, built, means(), id)!);
 	while (trips.length < most && (whole === null || all === null)) {
 		const target = order.find((i) => !lit.includes(stations[i]!)) ?? order.at(-1)!, id = seed * 1009 + trips.length;

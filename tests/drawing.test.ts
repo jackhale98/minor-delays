@@ -50,7 +50,7 @@ describe('the art', () => {
 		expect(checkArt(cars, fightContent).join()).toContain(`art/places/${car}/kit.json: car is`);
 	});
 	test('so is a chalk mark for something nobody can find', () => {
-		const broken = structuredClone(art), chalk = (broken.rooms['state-orange']!['home-orange'] as Layout).stands!.find((t) => t.until)!;
+		const broken = structuredClone(art), marks = Object.values(broken.rooms).flatMap((kinds) => Object.values(kinds)).flatMap((r) => ('also' in r ? [...r.also ?? [], ...r.stands ?? []] : [])), chalk = marks.find((t) => t.until)!;
 		chalk.until = 'pianola';
 		expect(checkArt(broken, fightContent).join()).toContain(`${chalk.draw} waits for "pianola"`);
 	});

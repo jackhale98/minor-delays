@@ -10,7 +10,7 @@ import { CLIMB } from '../drawing/stairs.ts';
 import type { TrainId } from '../drawing/trains.ts';
 import { beyondAt, toTake } from '../rules/beyond.ts';
 import { bossOf, nameless, seen, underway as wakeful, vigor } from '../rules/boss.ts';
-import { build, pieces, ready } from '../rules/builds.ts';
+import { build, given, pieces, ready } from '../rules/builds.ts';
 import { fromWater } from '../rules/surroundings.ts';
 import { across, atGap } from '../rules/cars.ts';
 import { atPlatform, dashes, leaving, safe, STEP, overrun } from '../rules/fight.ts';
@@ -787,6 +787,8 @@ export class Game extends Made {
 		const { weapons } = this.content;
 		// Whoever lit home when all of it was there from the start keeps all of it.
 		save.built ??= save.lit.includes(this.home) ? pieces(this.content).map((b) => b.id) : [];
+		save.built = [...new Set([...save.built, ...given(this.content, this.#first, save)])];
+		save.knew = pieces(this.content).map((b) => b.id);
 		if (this.#slot && !save.lit.includes(this.home)) save.lit.push(this.home);
 		// Whoever's been playing since before anything was sold keeps what was free then.
 		const owns = (save.owns ??= save.lit.length ? Object.keys(weapons).filter((id) => weapons[id]!.wasFree) : []);

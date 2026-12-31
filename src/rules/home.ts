@@ -110,7 +110,7 @@ function arches({ content, run, fight }: Sim): Arch[] {
 	const here = roomFor(content, run.at.line);
 	if (fight.kind !== 'platform' && fight.room !== here && fight.room !== rooms[here]!.before) return [];
 	// A gate she's opened stays open. One that never had a gate is only hers once the room it's off is.
-	return passagesOf(content, here).filter((id) => isOpen(content, run, id) && !(rooms[id]!.open && fight.kind === 'station')).flatMap((id) => Object.entries(rooms[id]!.leads!).flatMap(([by, l]) => (l.room === here ? [{ x: within(room, l.x), y: l.y, way: l.way ?? 'back' as const, to: id, by: by as Way, stair: !!l.way, takes: l.takes }] : [])));
+	return passagesOf(content, here).filter((id) => isOpen(content, run, id) && !(rooms[id]!.open && fight.kind === 'station')).flatMap((id) => Object.entries(rooms[id]!.leads!).flatMap(([by, l]) => (l.room === here ? [{ x: within(room, l.x), y: l.y, way: l.way ?? 'back' as const, to: id, by: by as Way, stair: !!l.way, takes: room.part === undefined ? l.takes : undefined }] : [])));
 }
 /** Whether she's in the doorway in a passage's back wall, which lets her go a little past the edge of the floor. */
 export const inDoorway = (s: Sim): boolean => s.fight.kind === 'passage' && arches(s).some((a) => a.way === 'back' && Math.abs(a.x - s.fight.player.x) < ARCH.half);
@@ -124,7 +124,7 @@ export function walkThrough(s: Sim, input: Input, dt: number): void {
 	// Once it's dead there's its train to see off, and then the room's hers.
 	if (!all.length || fight.boss?.gone !== undefined) return;
 	const p = fight.player, x = p.dashing > 0 ? p.dx : input.x, y = p.dashing > 0 ? p.dy : input.y, up = y < 0 && Math.abs(y) >= Math.abs(x) * STRAIGHT[underway(fight) ? 'boss' : 'walks'];
-	const beside = (a: Arch) => (a.stair ? p.y < a.y + ARCH.half && Math.abs(p.x - a.x) < STAIR && Math.abs(x) >= Math.abs(y) * STRAIGHT[underway(fight) ? 'boss' : 'walks'] : Math.abs(p.x - a.x) < WALL + 6);
+	const beside = (a: Arch) => (a.stair ? (underway(fight) ? Math.abs(p.y - a.y) : p.y - a.y) < ARCH.half && Math.abs(p.x - a.x) < STAIR && Math.abs(x) >= Math.abs(y) * STRAIGHT[underway(fight) ? 'boss' : 'walks'] : Math.abs(p.x - a.x) < WALL + 6);
 	const found = all.find((a) => (a.way === 'left' ? x < 0 && beside(a) : a.way === 'right' ? x > 0 && beside(a) : up && Math.abs(p.x - a.x) < ARCH.half && (fight.kind === 'passage' ? p.y < a.y + 1 : p.y > a.y && p.y < a.y + ARCH.near)));
 	if (leaves(fight, !!found, dt)) Object.assign(fight, { arch: { to: found!.to, by: found!.by }, held: found!.way, over: 'crossed', ending: found!.takes ?? 0 });
 }

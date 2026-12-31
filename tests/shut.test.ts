@@ -42,5 +42,11 @@ describe('what closes it off', () => {
 		const gone = all(s, 3);
 		expect([gone.length, new Set(gone).size, s.left.length, s.open]).toEqual([10, 10, 0, 1]);
 	});
+	test('at an end she\'s just come in by it grows up behind her, and the other\'s shut already', () => {
+		const s = new Shut(100, 200, 460, floor, 26), left = () => s.left.filter((c) => c.x < 0).length;
+		expect([left(), s.left.length]).toEqual([0, 5]);
+		for (let t = 0; t < 1; t += STEP) s.step(STEP, false);
+		expect([left(), s.left.length]).toEqual([5, 10]);
+	});
 	test('nobody sees past it before any of it\'s gone', () => { const s = new Shut(100, 200, 460, floor); while (!all(s, STEP).length); expect(s.open).toBe(0); });
 });

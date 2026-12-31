@@ -4,12 +4,12 @@ import { checkFight } from '../src/content/fight.ts';
 import { fightContent, REAL } from '../src/content/index.ts';
 import { Scene } from '../src/drawing/scene.ts';
 import { Sprites } from '../src/drawing/sprites.ts';
-import { build, type Means, on, pieces, plans, ready, stands } from '../src/rules/builds.ts';
+import { build, type Means, on, plans, ready, stands } from '../src/rules/builds.ts';
 import { affords, shelf } from '../src/rules/shop.ts';
 import { load } from '../src/play/save.ts';
 import { did, f, run, start, stations, where } from './rules.ts';
 
-const [ID, HOME] = Object.entries(fightContent.rooms).find(([, r]) => r.builds)!, PIECES = pieces(fightContent), ALL = PIECES.map((b) => b.id), RICH: Means = { purse: { cents: 9999, tickets: { '8': 9 } }, read: 9, tools: 1 };
+const [ID, HOME] = Object.entries(fightContent.rooms).find(([, r]) => r.builds)!, PIECES = HOME.builds!, ALL = PIECES.map((b) => b.id), RICH: Means = { purse: { cents: 9999, tickets: { '8': 9 } }, read: 9, tools: 1 };
 const free = PIECES.filter((b) => !b.price), paid = PIECES.filter((b) => b.price), POOR: Means = { purse: { cents: 0, tickets: {} }, read: 0, tools: 0 };
 /** Every way home could be part built. */
 const ways = ALL.reduce<string[][]>((all, id) => all.flatMap((some) => [some, [...some, id]]), [[]]);

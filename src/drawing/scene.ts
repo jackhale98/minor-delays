@@ -197,7 +197,7 @@ export class Scene {
 	}
 	#enter(run: Run, here: Station): void {
 		const fight = run.fight!, room = this.content.rooms[fight.room]!, { part } = room, whole = this.#whole = part === undefined ? null : Object.values(this.content.rooms).find((r) => r.before === fight.room)!;
-		this.#shut = whole && new Shut(part!, whole.width - part! - fight.width, fight.width, fight);
+		this.#shut = whole && new Shut(part!, whole.width - part! - fight.width, fight.width, fight, fight.player.x);
 		const where: Where = { kind: fight.kind === 'station' && room.kind === 'stop' ? 'stop' : fight.kind, width: whole?.width ?? fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, colors: here.colors, doors: room.doors ?? [], read: here.read, rider: here.rider, ...(room.theme && { theme: room.theme, then: Object.keys(this.content.rooms).find((id) => this.content.rooms[id]!.before === fight.room) }), ...(fight.kind === 'beyond' && { ways: openings(this.content, run), turned: turned({ content: this.content, run }), end: room.fits === 'end', lights: fight.lights }), boss: bossIn(this.content, run.beyond?.place, fight.room) };
 		this.#leave(fight);
 		this.#stays = this.#was ? 0 : null;

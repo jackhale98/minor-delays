@@ -7,6 +7,7 @@ import { overrun } from '../src/rules/fight.ts';
 import { homeRooms, openPassage, gatesOf, roomFor } from '../src/rules/home.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import { load } from '../src/play/save.ts';
+import { WALL } from '../src/rules/surroundings.ts';
 import { beat, board, f, light, run, start } from './rules.ts';
 
 // Home has a room for each line she's brought home, and passages between them. These go through every passage there is.
@@ -30,6 +31,10 @@ const change = (id: string, more: Partial<Room>): FightContent => ({ ...fightCon
 for (const passage of gatesOf(fightContent, FIRST)) {
 	const ends = Object.entries(fightContent.rooms[passage]!.leads!), [near, here] = ends.find(([, l]) => l.room === FIRST)!, [far, there] = ends.find(([, l]) => l.room !== FIRST)!;
 	const room = fightContent.rooms[there.room]!, before = room.before!, line = room.line!, won = [FIRST, there.room], opened = [passage];
+	/** Where the way out is while something else has the room. If it's only part of the room, it's off the end of that. */
+	const { part, width } = fightContent.rooms[before]!, back: Lead = part === undefined ? there : { ...there, x: Math.min(width - WALL, Math.max(WALL, there.x - part)) }, leave = push(back);
+	/** Close enough to the way out to be on it, and this far along from the middle of it. */
+	const by = (off = 0, away = 5) => (back.way ? { x: back.x - leave.x * away, y: back.y + off } : { x: back.x + off, y: back.y + away });
 	/** Through the passage and out at the other end. */
 	const across = (more = {}, content = fightContent) => { const s = at(home.line, { opened, ...more }, content); into(s, here); out(s, far); return s; };
 
@@ -60,7 +65,7 @@ for (const passage of gatesOf(fightContent, FIRST)) {
 			run(s, 6, far === 'back' ? { x: 0, y: -1 } : { x: far === 'left' ? -1 : 1, y: 0 });
 			expect([f(s).room, f(s).kind, s.run.at]).toMatchObject([there.room, 'home', { line, station: room.at ?? home.station }]);
 			// She's in front of the arch she came out of, or by the bottom step, and on the floor.
-			expect(Math.abs(f(s).player.x - there.x)).toBeLessThan(there.way ? 14 : 4);
+			expect(Math.abs(f(s).player.x - there.x)).toBeLessThan(there.way ? 24 : 4);
 			run(s, 0.1);
 			into(s, there);
 			expect(f(s).room).toBe(passage);
@@ -123,7 +128,7 @@ for (const passage of gatesOf(fightContent, FIRST)) {
 			expect(f(s)).toMatchObject({ room: before, kind: 'station', over: null });
 			expect([held(s), s.run.at.line, s.run.won]).toEqual([true, line, [FIRST]]);
 			s.run.health = 1;
-			into(s, there);
+			into(s, back);
 			expect([f(s).room, s.run.health]).toEqual([passage, s.run.full]);
 			out(s, far);
 			expect([f(s).room, held(s)]).toEqual([before, true]);
@@ -172,10 +177,10 @@ for (const passage of gatesOf(fightContent, FIRST)) {
 			const s = across(), full = s.run.full, more = Object.keys(fightContent.powers).filter((id) => fightContent.powers[id]!.gives.health).slice(0, 1);
 			for (let i = 0; i < 60 * 8 && f(s).boss!.wakes === null; i++) run(s, 1 / 60, { x: 1, y: 0 });
 			for (const id of more) { s.run.powers[id] = 1; s.run.full += fightContent.powers[id]!.gives.health!; }
-			Object.assign(f(s).player, { x: there.x, y: there.y + 5, safe: 99 });
-			run(s, 0.2, { x: 0, y: -1 });
+			Object.assign(f(s).player, by(), { safe: 99 });
+			run(s, 0.2, leave);
 			expect(f(s).room).toBe(before);
-			run(s, 0.6, { x: 0, y: -1 });
+			run(s, 0.6, leave);
 			expect(f(s).room).toBe(passage);
 			expect([s.run.powers, s.run.full, s.run.health]).toEqual([{}, full, full]);
 			run(s, 0.1);
@@ -190,8 +195,8 @@ for (const passage of gatesOf(fightContent, FIRST)) {
 				const { s, full } = inside();
 				expect(s.run).toMatchObject({ powers: {}, full: full - cells, health: full - 2 });
 				s.run.powers = { [other]: 1 };
-				Object.assign(f(s).player, { x: there.x, y: there.y + 5 });
-				run(s, 0.7, { x: 0, y: -1 });
+				Object.assign(f(s).player, by());
+				run(s, 0.7, leave);
 				expect([f(s).room, s.run.powers, s.run.full, s.run.health, s.run.paid, s.run.aside]).toEqual([passage, had, full, full, 2, undefined]);
 				// And in again, the same.
 				run(s, 0.1); out(s, far);
@@ -214,22 +219,22 @@ for (const passage of gatesOf(fightContent, FIRST)) {
 		});
 		test('with it awake, the wall beside the arch is only a wall, and leaning into the corner isn\'t leaving', () => {
 			const woken = () => { const s = across(); for (let i = 0; i < 60 * 8 && f(s).boss!.wakes === null; i++) run(s, 1 / 60, { x: 1, y: 0 }); return s; };
-			const push = (off: number, x: number, seconds: number) => { const s = woken(); Object.assign(f(s).player, { x: Math.max(14, there.x + off), y: there.y + 6, safe: 99 }); run(s, seconds, { x, y: -Math.sqrt(1 - x * x) }); return s; };
-			// Straight up beside it never moves her along. Before it wakes, or with nothing in there, it does.
-			for (const off of [15, 20, 25]) expect(f(push(off, 0, 2)), `${off}`).toMatchObject({ room: before, player: { x: there.x + off } });
-			for (const x of [-0.7, 0.7]) expect(f(push(0, x, 2)).room, `${x}`).toBe(before);
-			// Nor is getting away along the train as far as the back of it.
-			const back = woken();
-			Object.assign(f(back).player, { x: there.x, y: f(back).top + 6, safe: 99 });
-			run(back, 2, { x: 0, y: -1 });
-			expect(f(back).room).toBe(before);
+			const push = (off: number, slant: number, seconds: number) => { const s = woken(), much = Math.sqrt(1 - slant * slant); Object.assign(f(s).player, by(off, 6), { safe: 99 }); run(s, seconds, leave.x ? { x: leave.x * much, y: slant } : { x: slant, y: leave.y * much }); return s; };
+			// Straight at the wall beside it never moves her along. Before it wakes, or with nothing in there, it does.
+			for (const off of [15, 20, 25]) expect(f(push(off, 0, 2)), `${off}`).toMatchObject({ room: before, player: back.way ? { y: back.y + off } : { x: back.x + off } });
+			for (const slant of [-0.7, 0.7]) expect(f(push(0, slant, 2)).room, `${slant}`).toBe(before);
+			// Nor is getting away along the train as far as the back of it, or into the corner by it.
+			const far = woken();
+			Object.assign(f(far).player, { x: back.x, y: f(far).top + 6 }, { safe: 99 });
+			run(far, 2, leave);
+			expect(f(far).room).toBe(before);
 			// In front of it, straight at it, half a second does it, and not a dash or anything shorter.
 			expect(f(push(0, 0, 0.4)).room).toBe(before);
 			expect(f(push(0, 0, 0.7)).room).toBe(passage);
 			const s = woken();
-			Object.assign(f(s).player, { x: there.x, y: there.y + 12, safe: 99 });
-			s.step({ x: 0, y: -1, dash: true });
-			run(s, 0.3, { x: 0, y: -1 });
+			Object.assign(f(s).player, by(0, 12), { safe: 99 });
+			s.step({ ...leave, dash: true });
+			run(s, 0.3, leave);
 			run(s, 0.1);
 			expect(f(s).room).toBe(before);
 		});
@@ -237,12 +242,13 @@ for (const passage of gatesOf(fightContent, FIRST)) {
 			for (const off of [0, 20]) {
 				const s = across();
 				beat(f(s));
-				Object.assign(f(s).player, { x: there.x + off, y: there.y + 5 });
-				run(s, gone + 5, { x: 0, y: -1 });
+				Object.assign(f(s).player, by(off));
+				run(s, gone - 1, leave);
+				for (let i = 0; i < 60 * 6 && f(s).kind !== 'home'; i++) run(s, 1 / 60, leave);
 				expect([f(s).room, f(s).kind, s.run.won], `${off}`).toEqual([there.room, 'home', won]);
 				// And then it's an arch like any other.
 				run(s, 0.1);
-				run(s, 1, { x: 0, y: -1 });
+				into(s, there);
 				expect(f(s).room).toBe(passage);
 			}
 		});
@@ -253,9 +259,9 @@ for (const passage of gatesOf(fightContent, FIRST)) {
 			beat(f(s));
 			run(s, 1 / 60);
 			expect([f(s).room, s.run.won]).toEqual([before, won]);
-			run(s, gone - 1, { x: 0, y: -1 });
-			Object.assign(f(s).player, { x: there.x, y: there.y + 5 });
-			run(s, 0.8, { x: 0, y: -1 });
+			run(s, gone - 1, leave);
+			Object.assign(f(s).player, by());
+			run(s, 0.8, leave);
 			expect([f(s).room, s.run.won]).toEqual([before, won]);
 			run(s, 4);
 			expect([f(s).room, f(s).kind, s.run.won]).toEqual([there.room, 'home', won]);

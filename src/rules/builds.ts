@@ -39,8 +39,17 @@ export function build(content: FightContent, built: readonly string[], means: Me
 	if (!piece || !ready(content, built, means).includes(id)) return null;
 	return { purse: piece.price ? pay(content, means.purse, piece.price) : means.purse, built: [...built, id] };
 }
-/** What she's marked out on the floor of a room: the next few, and anything free she can have right now. */
-export const plans = (room: Room | undefined, { built, ready }: Pick<Run, 'built' | 'ready'>): Build[] => (room?.builds ?? []).filter((b) => !built.includes(b.id) && (built.length >= (b.after ?? 0) || (!b.price && ready.includes(b.id))));
+/** What she's marked out on the floor of a room: the next few, by how much of it is up, and anything free she can have right now. */
+export function plans(room: Room | undefined, { built, ready }: Pick<Run, 'built' | 'ready'>): Build[] {
+	const all = room?.builds ?? [], up = all.filter((b) => built.includes(b.id)).length;
+	return all.filter((b) => !built.includes(b.id) && (up >= (b.after ?? 0) || (!b.price && ready.includes(b.id))));
+}
+/**
+ * What's up already in a save from before there was anything to build in a room. If she's brought something back to that room, all of it is, so
+ * nothing of hers is put away until she's paid for it. `knew` is the pieces there were when she last played, and before that was kept, only
+ * the first room had any.
+ */
+export const given = (content: FightContent, first: string, { has, knew }: { has: readonly string[]; knew: readonly string[] | null }): string[] => Object.entries(content.rooms).flatMap(([id, r]) => (!r.hidden && r.things.some((t) => t.has && has.includes(t.has)) ? (r.builds ?? []).map((b) => b.id).filter((b) => (knew ? !knew.includes(b) : id !== first)) : []));
 
 /** A piece has gone up, or a passage has been opened, in the room she's in. What was there until then goes, and what it brings is there. */
 export function comes(s: Sim, id: string): void {
