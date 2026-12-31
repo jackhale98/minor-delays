@@ -38,8 +38,8 @@ export interface Glazes {
 	shakes?: { every: number; warns: number };
 	/** What the button says by a window, and once she has a board. */
 	button: string; holds: string;
-	/** What the light's for. */
-	hint?: string;
+	/** What the light's for, said while whatever lives up there wakes up, and what a board does, the first time she has one. */
+	tells?: [light: string, board: string];
 	sounds?: { shakes?: string; breaks?: string; nails?: string; pulls?: string; pries?: string };
 }
 /** Something on its way down onto the floor under a bay. It's `whole` if it's a pane, which lands where the light was, and `hit` once that's been past whatever was hanging there. */
@@ -54,13 +54,15 @@ export interface Roof {
 	/** Whose light she was in last, and how long ago. Whatever she'd already fired still gets there. */
 	last: number; ago: number;
 	/** Seconds until it's shaken, if nothing up there does it. */
-	next: number; told?: true;
+	next: number;
+	/** What she's been told about: the light, and then the board. */
+	told: { light?: true; board?: true };
 }
 export type Doing = Always<Glazes, Roof>;
 
 export const shape = {
 	pane: word, bays: list(more, 1), panes: whole, up: more, light: list(number, 5) as never, falls: more, damage: more, boards: list(more, 1), planks: whole, wears: whole,
-	out: maybe(list(more, 2)) as never, pries: maybe(word), shakes: maybe(fields<NonNullable<Glazes['shakes']>>({ every: more, warns: more })), button: word, holds: word, hint: maybe(word),
+	out: maybe(list(more, 2)) as never, pries: maybe(word), shakes: maybe(fields<NonNullable<Glazes['shakes']>>({ every: more, warns: more })), button: word, holds: word, tells: maybe(list(word, 2)) as never,
 	sounds: maybe(fields<NonNullable<Glazes['sounds']>>({ shakes: maybe(word), breaks: maybe(word), nails: maybe(word), pulls: maybe(word), pries: maybe(word) }))
 };
 
@@ -74,6 +76,8 @@ const NOTICES = 0.35, RAISES = 0.3;
 const HITS = 0.4;
 /** How many boards go over the way out, one on each beat. */
 export const NAILS = 4;
+/** Which beat of its waking she's told about the light on. She's read it by the time there's something to shoot. */
+const TELLS = 5;
 /** How long what she's fired still gets to the glass after she's stepped out of its light. */
 const LATE = 0.6;
 /** How near the way out she has to be to pry it open. */
@@ -83,7 +87,7 @@ export function wrong(c: FightContent, part: Glazes, r: Room | null): string[] {
 	const all: string[] = [], { bays, boards, pane, out, pries, light: [along, down, wide, deep] } = part;
 	if (!r) return ['it\'s the roof of a room, and not of a stretch of line.'];
 	if (!c.enemies[pane]) all.push(`there's no ${pane}.`);
-	else { const { rooted, harmless } = c.enemies[pane]!; if (!rooted || !harmless) all.push(`its ${pane} is only glass, so it's rooted and harmless.`); }
+	else { const { rooted, harmless, overhead } = c.enemies[pane]!; if (!rooted || !harmless || !overhead) all.push(`its ${pane} is only glass, so it's rooted, harmless and overhead.`); }
 	if (bays.some((x) => x + along - wide / 2 < 0 || x + along + wide / 2 > r.width)) all.push('some of its light is outside the room.');
 	if (down - deep / 2 < 0 || r.top + down + deep / 2 > r.bottom + 6) all.push('its light isn\'t on the floor.');
 	if (boards.some((x) => x < 12 || x > r.width - 12)) all.push('she can\'t get to one of its windows.');
@@ -116,7 +120,7 @@ export const nailed = (fight: Fight): boolean => !!roofOf(fight)?.now.nailed;
 /** Whether there's no glass left in it anywhere, or on its way down. */
 export const bare = ({ now }: Doing): boolean => now.bays.every((b) => !b.left) && !now.drops.length;
 
-export const begins = ({ bays, panes, boards, planks, shakes }: Glazes, lit: boolean): Roof => ({ bays: bays.map(() => ({ left: lit ? 0 : panes, id: null })), drops: [], planks: boards.map(() => planks), board: 0, up: false, knocked: 9, nailed: 0, last: -1, ago: 9, next: shakes?.every ?? 0 });
+export const begins = ({ bays, panes, boards, planks, shakes }: Glazes, lit: boolean): Roof => ({ bays: bays.map(() => ({ left: lit ? 0 : panes, id: null })), drops: [], planks: boards.map(() => planks), board: 0, up: false, knocked: 9, nailed: 0, last: -1, ago: 9, next: shakes?.every ?? 0, told: {} });
 
 /** How long it takes her to have a board over her head, from here. With none left to get to, it's forever. */
 export function covers({ fight: { top, player } }: Sim, { part, now }: Doing, { x, y }: At = player): number {
@@ -163,7 +167,7 @@ export function step(s: Sim, here: Doing, dt: number): void {
 		return;
 	}
 	if (frozen(fight)) return;
-	if (!now.told && part.hint) { now.told = true; say(s, { type: 'hint', of: part.do, says: part.hint, once: true, x: fight.player.x, y: fight.player.y }); }
+	if (!boss) tells(s, here, 'light');
 	const broke: number[] = [];
 	now.bays.forEach((b, i) => {
 		const e = fight.growth.find((e) => e.id === b.id);
@@ -182,20 +186,30 @@ export function step(s: Sim, here: Doing, dt: number): void {
 	now.drops = now.drops.filter((d) => d.left > 0);
 	if (!boss && part.shakes && !now.drops.length && (now.next -= dt) <= 0) { now.next = part.shakes.every; shake(s, here, part.shakes.warns); }
 }
+/** Each of them is only said once in a fight, and the one about the light only until she knows. */
+function tells(s: Sim, { part, now }: Doing, what: 'light' | 'board'): void {
+	if (!part.tells || now.told[what]) return;
+	now.told[what] = true;
+	const { x, y } = s.fight.player, [light, board] = part.tells;
+	say(s, { type: 'hint', of: what === 'light' ? part.do : `${part.do} ${what}`, says: what === 'light' ? light : board, once: true, ...(what === 'board' && { again: true as const }), x, y });
+}
 /** The way out gets nailed up as it wakes, a board to a beat, and it comes open by itself once it's dead. */
-function nails(s: Sim, { part, now }: Doing): void {
+function nails(s: Sim, here: Doing): void {
+	const { part, now } = here;
 	const { boss, over } = s.fight;
 	if (!part.out) return;
 	if (!boss || over || (boss.id !== null && !body(s.fight))) { now.nailed = 0; return; }
 	if (boss.wakes === null || boss.id !== null) return;
-	const some = Math.min(NAILS, Math.floor((1 - boss.wakes / total(s, boss)) * 12) + 1);
+	const beats = Math.floor((1 - boss.wakes / total(s, boss)) * 12), some = Math.min(NAILS, beats + 1);
+	if (beats >= TELLS) tells(s, here, 'light');
 	if (some > now.nailed) { now.nailed = some; noise(s, part.sounds?.nails, { x: part.out[0], y: part.out[1] }); }
 }
 /** Whether it's up over her head. While it is she can't shoot, and what she was about to waits until it's down. */
-function cover(s: Sim, { now }: Doing, on: boolean): void {
+function cover(s: Sim, { part, now }: Doing, on: boolean): void {
 	const { fight } = s, p = fight.player, was = now.up;
 	now.up = on && now.board > 0 && p.dashing <= 0 && !!fight.holds;
 	if (now.up) p.covered = true; else delete p.covered;
+	if (now.up && !was) say(s, { type: 'got', of: `${part.do} board`, x: p.x, y: p.y });
 	if (was && !now.up && on && p.still > 0 && p.charge > 0.1) release(s);
 }
 
@@ -231,6 +245,7 @@ export function pressed(s: Sim, here: Doing): void {
 	if (i < 0) return;
 	now.planks[i]!--;
 	now.board = part.wears;
+	tells(s, here, 'board');
 	noise(s, part.sounds?.pulls, p);
 }
 /** Whether she'd do well to press it, which she does to get a board and not to walk out. */

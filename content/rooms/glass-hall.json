@@ -54,14 +54,17 @@
       "pries": "Pry it open",
       "button": "Pull it off",
       "holds": "Hold it overhead",
-      "hint": "Stand in the light to shoot the glass over it.",
       "sounds": {
         "shakes": "glass-cracks",
         "breaks": "glass-breaks",
         "nails": "boards-back",
         "pulls": "boards-creak",
         "pries": "boards-fall"
-      }
+      },
+      "tells": [
+        "Stand in the light to shoot the glass above it.",
+        "Hold the board up and the glass can't hurt you."
+      ]
     }
   ],
   "uses": [

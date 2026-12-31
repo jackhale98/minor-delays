@@ -21,7 +21,7 @@ interface Leaf { what: number; x: number; y: number; falls: number; swings: numb
 /** How long it takes to die, how long each eye takes to open, and how long the leaves take to turn. */
 const LASTS = { dies: 1.9, opens: 0.22, turns: 0.5 };
 /** Where the middle of it is while it's up there, and how much further down it is on the floor. */
-const HANGS = 62, DROPS = 26;
+const HANGS = 71, DROPS = 24;
 /** How far over the top of the room the roof's drawing starts. */
 const OVER = 12;
 /** Waking, in beats: when its first eye opens, and how long until the last of them does. It heaves itself this far down on the last beat. */

@@ -1,0 +1,29 @@
+# Somebody's logbook, open on a stool, with a pencil on it. They used to write down how high the brook was. It's there in the dark too, and nothing points at it.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 1
+hides 11
+
+[whole]
+...kkkkkkkkkkkkkkkkkk...
+..kwwwwwwwwkMwwwwwwwwk..
+..kwMMwMMMwkMwMMMwMMwk..
+.kwwwwwwwwMkMMwwwwwwwwk.
+.kwMMMwMMwMkMMwMMwMYYwk.
+.kwwwwwwwwMkMMwwwYYwwwk.
+kwMMwMMMwMMkMMMYYwMwMMwk
+kwwwwwwwwwMkMwwwwwwwwwwk
+kSSSSSSSSSSkSSSSSSSSSSSk
+.kkkkkkkkkkkkkkkkkkkkkk.
+.kCcCCCCCcCCCCCCCcCCCCk.
+.kBCCCBBCCCCCBCCCCCBBBk.
+..kkkkkkkkkkkkkkkkkkkk..
+...kCBk...kCBk...kCBk...
+...kCBk...kCBk...kCBk...
+..kCBk....kCBk....kCBk..
+..kCBkkkkkkCBkkkkkkCBk..
+..kCBCCCCCCCCCCCCCCCBk..
+..kCBkkkkkkCBkkkkkkCBk..
+.kCBk.....kCBk.....kCBk.
+.kCBk.....kCBk.....kCBk.
+.kkk......kkkk......kkk.

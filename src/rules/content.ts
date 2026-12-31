@@ -288,6 +288,8 @@ export interface Enemy {
 	needs?: 'door' | 'rail';
 	/** It never has a twist. */
 	plain?: boolean;
+	/** It's up over the wall, where only a part of the room puts it, and it's that part that draws it and shows how much it can take. */
+	overhead?: boolean;
 	/** How close to its middle a shot gets before it lands, for one that's drawn a good way behind where it stands. Otherwise that's its size. It's hit either way. */
 	skin?: number;
 	/** Nothing gets through from in front of it, except while it's hitting or it's been knocked silly. It takes `turns` seconds to turn round. */

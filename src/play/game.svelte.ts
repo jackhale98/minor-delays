@@ -930,7 +930,8 @@ export class Game extends Made {
 			// A boss has said it by the time it has a name, so that's got somewhere to go.
 			if (h.type === 'voice') { this.voice = h.says; this.#voiceLeft = nameless(fight) || 3; }
 			// It's said once each time she's there, until it's done what it says for her.
-			if (h.type === 'hint' && !this.#shown && this.#hinted?.fight !== fight) { this.#hinted = { fight, as: `room ${h.of}`, once: h.once }; this.#teach(this.#hinted.as, h.says); }
+			if (h.type === 'hint' && !this.#shown && (h.again || this.#hinted?.fight !== fight)) { this.#hinted = { fight, as: `room ${h.of}`, once: h.once }; this.#teach(this.#hinted.as, h.says, h.again); }
+			if (h.type === 'got' && this.#shown === `room ${h.of}`) { this.#knows(this.#shown); this.#forget(); }
 			if (h.type === 'die' && h.weak && this.#hinted?.fight === fight && this.content.enemies[h.kind]!.rooted) this.#knows(this.#hinted.as);
 			if (h.type === 'nears') this.#music.makeRoom(BRAKES);
 			// It isn't going to brake now.
@@ -1026,8 +1027,8 @@ export class Game extends Made {
 	#where() { const { run } = this.#shift!, f = run.fight!; return { name: this.#name(this.#waiting || f.kind === 'beyond' || f.kind === 'station' ? this.#shift!.here : f.kind === 'bus' ? run.going.at(-1)! : this.#shift!.next ?? this.#shift!.here), color: this.line.color, colors: this.colors, read: this.save.read.length, rider: f.kind === 'car' ? this.#rider : undefined, sky: this.looking?.hour || sky(this.#now) }; }
 
 	#say(text: string, seconds: number): void { this.message = text; this.#message = seconds; }
-	#teach(hint: Hint | Told, says = HINTS[hint as Hint] as string): void {
-		if (this.save.seen.includes(hint)) return;
+	#teach(hint: Hint | Told, says = HINTS[hint as Hint] as string, again = false): void {
+		if (!again && this.save.seen.includes(hint)) return;
 		this.#shown = hint;
 		this.above = false;
 		this.#upFor = 0;

@@ -35,11 +35,12 @@ export const draw: Draw<Doing> = ({ g, art, calm, once }) => {
 	});
 	const wide = ({ wide, deep, lean }: Patch) => Math.ceil(wide + deep * Math.abs(lean)) + 2;
 	/** A piece of the floor, painted once. `each` says what's at a spot in it, along and down, and how far that is from the edge. */
-	const patch = (here: Doing, name: string, r: Patch, each: (along: number, down: number, edge: number, x: number, y: number) => string | null) => once(here.part, name, () => {
+	const patch = (here: Doing, room: number, name: string, r: Patch, each: (along: number, down: number, edge: number, x: number, y: number) => string | null) => once(here.part, name, () => {
 		const w = wide(r), [c, p] = blank(w, Math.round(r.deep)), left = Math.round(r.x - w / 2), top = Math.round(r.y - r.deep / 2);
 		for (let j = 0; j < c.height; j++) for (let i = 0; i < w; i++) {
 			const x = left + i, y = top + j, along = Math.round(x - r.x - (r.y - y) * r.lean + r.wide / 2);
 			if (along < 0 || along >= r.wide) continue;
+			if (x < 0 || x >= room) continue;
 			const color = each(along, j, Math.min(along, r.wide - 1 - along, j, c.height - 1 - j), x, y);
 			if (color) { p.fillStyle = color; p.fillRect(i, j, 1, 1); }
 		}
@@ -49,7 +50,7 @@ export const draw: Draw<Doing> = ({ g, art, calm, once }) => {
 	/** The floor in the sun, which is the same floor in other colors. */
 	const lit = (s: Sim, here: Doing, i: number, on: boolean) => {
 		const floor = themed(s).floor!, from = note(floor.notes, 'at', 100), tones = on ? BRIGHT : SUN;
-		return patch(here, `light${i}${on ? '+' : ''}`, lightOf(s.fight, here.part, i), (along, down, _, x, y) => { const c = floor.rows[y - from]?.[x] ?? '.', bar = along % BARS.apart === BARS.apart - 1 || down === BARS.row; return bar ? null : c === '.' ? palette.C! : palette[tones[c] ?? c]!; });
+		return patch(here, s.fight.width, `light${i}${on ? '+' : ''}`, lightOf(s.fight, here.part, i), (along, down, _, x, y) => { const c = floor.rows[y - from]?.[x] ?? '.', bar = along % BARS.apart === BARS.apart - 1 || down === BARS.row; return bar ? null : c === '.' ? palette.C! : palette[tones[c] ?? c]!; });
 	};
 	const shakes = (fight: Fight, { now }: Doing) => (!calm && now.drops.some((d) => !d.whole && d.of - d.left < 0.7) ? Math.round(Math.sin(fight.time * 60)) : 0);
 	const shard = (x: number, y: number, tall: number, way: number) => { for (let r = 0; r < tall; r++) { const w = Math.max(1, Math.round((tall - r) * 0.7)), at = Math.round(x) + (way ? r >> 1 : 0); block(g, palette.k!, at - 1, y + r, w + 2, 1); block(g, r < 2 ? palette.l! : palette.T!, at, y + r, w, 1); } };
@@ -97,9 +98,9 @@ export const draw: Draw<Doing> = ({ g, art, calm, once }) => {
 				const r = spots[i]!, gone = 1 - d.left / d.of, late = d.left < 0.25;
 				// A dark that gets darker, with an edge all the way round.
 				g.globalAlpha = 0.28 + 0.34 * gone;
-				lay(patch(here, `shade${d.whole ? 'p' : 'b'}${d.bay}`, r, () => palette.k!), r);
+				lay(patch(here, fight.width, `shade${d.whole ? 'p' : 'b'}${d.bay}`, r, () => palette.k!), r);
 				g.globalAlpha = 1;
-				lay(patch(here, `edge${d.whole ? 'p' : 'b'}${d.bay}${late}`, r, (along, down, edge) => (edge < 1 || (edge < 2 && late) ? (late ? '#ffffff' : (along + down) % 8 < 5 ? palette.y! : null) : null)), r);
+				lay(patch(here, fight.width, `edge${d.whole ? 'p' : 'b'}${d.bay}${late}`, r, (along, down, edge) => (edge < 1 || (edge < 2 && late) ? (late ? '#ffffff' : (along + down) % 8 < 5 ? palette.y! : null) : null)), r);
 			}
 		},
 		stands(s, here) {
