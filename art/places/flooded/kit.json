@@ -7,8 +7,7 @@
   "flooded-bunks": {
     "width": 360, "floor": ["floor"],
     "bays": [["brick"], ["bunks"], ["bunks"], ["brick-two"], ["brick"], ["brick-two"]],
-    "also": [{"draw": "blue-car/kettle", "x": 8, "y": 16}, {"draw": "bulb", "x": 270, "y": 9}, {"draw": "bulb", "x": 332, "y": 9}],
-    "looks": {"guidebook": "guidebook-desk"}
+    "also": [{"draw": "blue-car/kettle", "x": 8, "y": 16}, {"draw": "bulb", "x": 270, "y": 9}, {"draw": "bulb", "x": 332, "y": 9}]
   },
   "flooded-pumps": {
     "width": 440, "floor": ["floor"],
@@ -18,8 +17,7 @@
   "flooded-tank": {
     "width": 380, "floor": ["floor"],
     "bays": [["brick-two"], ["tank"], ["arch"], ["brick"], ["brick-two"]],
-    "also": [{"draw": "stool", "x": 222, "y": 30}, {"draw": "bulb", "x": 241, "y": 9}, {"draw": "bulb", "x": 337, "y": 9}],
-    "looks": {"found-fish": "found-fish-stool"}
+    "also": [{"draw": "jar-shelf", "x": 222, "y": 30}, {"draw": "bulb", "x": 241, "y": 9}, {"draw": "bulb", "x": 337, "y": 9}]
   },
   "flooded-traps": {
     "width": 480, "floor": ["floor"],

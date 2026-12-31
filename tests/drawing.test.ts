@@ -77,7 +77,7 @@ describe('the art', () => {
 		const keeps = Object.values(fightContent.keeps).flatMap((k) => (k.thing && art.things[k.thing]!.notes.sign ? [k.thing] : [])), [tool] = Object.values(fightContent.tools).flatMap((t) => t.thing ?? []), wrong = (change: (own: typeof art) => void) => { const own = structuredClone(art); change(own); return checkArt(own, fightContent).join('\n'); };
 		expect(wrong((own) => { delete own.things[keeps[0]!]!.notes.sign; })).toContain(`art/things/${keeps[0]}: it's something for home, so it needs a cardboard sign`);
 		// The one a place draws its own way too.
-		expect(wrong((own) => { delete own.things['found-fish-stool']!.notes.sign; })).toContain('art/things/found-fish-stool: it\'s something for home');
+		expect(wrong((own) => { const id = keeps[0]!, plain = structuredClone(own.things[id]!); delete plain.notes.sign; own.things['drawn-again'] = plain; const room = own.rooms.flooded!['flooded-tank']!; if (!('kinds' in room)) room.looks = { [id]: 'drawn-again' }; })).toContain('art/things/drawn-again: it\'s something for home');
 		expect(wrong((own) => { keeps.slice(0, 5).forEach((id, i) => { own.things[id]!.notes.sign = [`SIGN${i}`]; }); })).toMatch(/there are \d different signs on things for home, and 4 is the most/);
 		expect(wrong((own) => { own.things[tool!]!.notes.sign = ['FREE']; })).toContain(`art/things/${tool}: only something for home has a sign on it`);
 		for (const grow of [(rows: string[]) => rows.map((r) => r.padEnd(21, 'k')), (rows: string[]) => [...rows, ...Array<string>(9).fill(rows[0]!)]]) expect(wrong((own) => { const { whole } = own.things[tool!]!.frames; whole!.rows = grow(whole!.rows); })).toContain('and the case tools lie in only has room for 20 by 17');

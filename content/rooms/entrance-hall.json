@@ -40,8 +40,8 @@
 	],
 	"uses": [
 		{ "does": "up", "x": 42, "y": 124, "reach": 32 },
-		{ "does": "read", "x": 300, "y": 100, "reach": 26 },
-		{ "does": "take", "x": 350, "y": 150, "reach": 24 },
+		{ "does": "read", "x": 300, "y": 108, "reach": 26 },
+		{ "does": "take", "x": 83, "y": 108, "reach": 18 },
 		{ "does": "tool", "x": 180, "y": 150, "reach": 24 }
 	],
 	"things": [
@@ -49,7 +49,8 @@
 		{ "thing": "turnstile", "x": 420, "y": 106 },
 		{ "thing": "turnstile", "x": 450, "y": 106 },
 		{ "thing": "turnstile-last", "x": 480, "y": 106 },
-		{ "role": "page", "x": 300, "y": 97 }
+		{ "role": "page", "x": 300, "y": 96 },
+		{ "role": "keep", "x": 83, "y": 96.5 }
 	],
 	"without": [
 		"lamp-eater"

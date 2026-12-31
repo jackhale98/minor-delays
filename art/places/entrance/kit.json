@@ -4,6 +4,7 @@
 		"sky": "windows",
 		"floor": ["floor"],
 		"bays": [["hall"]],
+		"stands": [{ "draw": "coat-bench", "x": 92, "y": 96 }],
 		"also": [{ "draw": "sign", "x": 121, "y": 54 }]
 	}
 }

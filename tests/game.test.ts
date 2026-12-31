@@ -4,6 +4,7 @@ import { board } from '../src/trains/board.ts';
 import { scheduled } from '../src/trains/timetable.ts';
 import { beyondAt, goIn as comeIn, turned, waysFrom } from '../src/rules/beyond.ts';
 import { pieces, stands } from '../src/rules/builds.ts';
+import { stationLamps } from '../src/rules/lamps.ts';
 import { worth } from '../src/rules/boss.ts';
 import { cargo } from '../src/rules/finds.ts';
 import { homeRooms, passagesOf } from '../src/rules/home.ts';
@@ -74,9 +75,9 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-type View = 'NoticeBooth' | 'Between' | 'Hud' | 'Reading' | 'WallMap' | 'Got';
+type View = 'Lamps' | 'NoticeBooth' | 'Between' | 'Hud' | 'Reading' | 'WallMap' | 'Got';
 async function page(screen: View, game: Game): Promise<string> {
-	const [{ render }, { default: view }] = await Promise.all([import('svelte/server'), screen === 'Hud' ? import('../src/play/Hud.svelte') : screen === 'WallMap' ? import('../src/play/WallMap.svelte') : screen === 'Reading' ? import('../src/play/Reading.svelte') : screen === 'Got' ? import('../src/play/Got.svelte') : screen === 'NoticeBooth' ? import('../src/play/NoticeBooth.svelte') : import('../src/play/Between.svelte')]);
+	const [{ render }, { default: view }] = await Promise.all([import('svelte/server'), screen === 'Hud' ? import('../src/play/Hud.svelte') : screen === 'WallMap' ? import('../src/play/WallMap.svelte') : screen === 'Reading' ? import('../src/play/Reading.svelte') : screen === 'Got' ? import('../src/play/Got.svelte') : screen === 'Lamps' ? import('../src/play/Lamps.svelte') : screen === 'NoticeBooth' ? import('../src/play/NoticeBooth.svelte') : import('../src/play/Between.svelte')]);
 	return render(view, { props: { game, page: game.page! } }).body.replace(/<!--[\s\S]*?-->/g, '');
 }
 /** What a screen says, as a player would read it. */
@@ -5495,5 +5496,87 @@ describe('a room for another line', () => {
 		expect([game.line.id, called(game.run!.at.station), game.buses.map((b) => b.to), game.shuttle, game.run!.homes.includes(HOME), game.run!.won.includes(next)]).toEqual([other, 'Sullivan Square', ['Assembly'], between('Sullivan Square', 'Malden Center'), true, true]);
 		await game.shuttles(false, false, other); await wait(3); heard(game); await wait(1.5);
 		expect([game.line.id, game.run!.fight!.room, game.shuttle]).toEqual([other, next, between('Back Bay', 'North Station')]);
+	});
+});
+
+describe('the lamp board in the booth', () => {
+	const BOOTH = pieces(fightContent).find((b) => b.id === 'booth')!;
+	const blue = lines.get('Blue')!.line.stations.map((s) => s.id), orange = lines.get('Orange')!.line.stations.map((s) => s.id);
+	const nothing = { lit: [] as string[], home: HOME, has: [] as string[], tools: [] as string[], owns: [] as string[] };
+	const tagged = (lamps: { id: string; tool: boolean; keep: boolean }[], kind: 'tool' | 'keep') => lamps.filter((l) => l[kind]).map((l) => l.id);
+	const waiting = (all: Record<string, { from?: string; at?: string; hidden?: boolean }>, on: string[]) => on.filter((id) => Object.values(all).some((t) => !t.hidden && (t.from ?? t.at) === id));
+
+	test('nothing\'s said about a station that isn\'t lit', () => {
+		for (const stations of [blue, orange]) expect(stationLamps(fightContent, nothing, stations, true)).toEqual(stations.map((id) => ({ id, lit: false, tool: false, keep: false })));
+	});
+	test('a lit one has a tag for a tool or a weapon, and one for something for home, until she has it', () => {
+		for (const stations of [blue, orange]) {
+			const half = stations.filter((_, i) => i % 2 === 0), all = stationLamps(fightContent, { ...nothing, lit: stations }, stations, true), some = stationLamps(fightContent, { ...nothing, lit: half }, stations, true);
+			expect(tagged(all, 'tool')).toEqual(waiting({ ...fightContent.tools, ...fightContent.weapons }, stations));
+			expect(tagged(all, 'keep')).toEqual(waiting(fightContent.keeps, stations));
+			expect(tagged(some, 'keep')).toEqual(waiting(fightContent.keeps, stations).filter((id) => half.includes(id)));
+			const done = stationLamps(fightContent, { ...nothing, lit: stations, has: Object.keys(fightContent.keeps), tools: Object.keys(fightContent.tools), owns: Object.keys(fightContent.weapons) }, stations, true);
+			expect([tagged(done, 'tool'), tagged(done, 'keep')]).toEqual([[], []]);
+		}
+		// A weapon is a tool as far as the board goes.
+		const from = Object.values(fightContent.weapons).flatMap((w) => w.from ?? [])[0]!;
+		expect(tagged(stationLamps(fightContent, { ...nothing, lit: [from] }, [...blue, ...orange], true), 'tool')).toContain(from);
+	});
+	test('home\'s own is out when she\'s thrown the switch', () => {
+		expect(stationLamps(fightContent, { ...nothing, lit: [HOME] }, [HOME], false)[0]!.lit).toBe(false);
+	});
+
+	/** Home with the booth up or not, and her standing by it. */
+	const at = async (lit: string[], more: Partial<Save> = {}) => {
+		kept.set('minor-delays.save', JSON.stringify({ version: 2, lit, built: UP, ...more }));
+		const game = await open(NOON);
+		heard(game);
+		Object.assign(peek(game).fight!.player, { x: BOOTH.x, y: BOOTH.y });
+		await wait(0.2);
+		return game;
+	};
+	const read = async (game: Game) => { game.use(); await wait(0.5); return reads('Lamps', game); };
+
+	test('she walks up once it\'s built, and until then the button builds it', async () => {
+		const before = await at([HOME], { built: UP.filter((id) => id !== 'booth'), purse: { cents: BOOTH.price!.cents!, tickets: {} } });
+		expect(before.near).toBe('Build');
+		const game = await at([HOME]);
+		expect(game.near).toBe('Lamps');
+		const run = peek(game).fight!.time;
+		await read(game);
+		expect(game.screen).toBe('lamps');
+		await wait(3);
+		expect(peek(game).fight!.time).toBe(run);
+		game.resume();
+		expect(game.screen).toBe('play');
+	});
+	test('it has the line\'s stations by name and in order, and what\'s left at the lit ones', async () => {
+		const lit = [HOME, blue[0]!, 'place-aqucl'], game = await at(lit), said = await read(game);
+		expect(game.boards.map((b) => b.id)).toEqual(['Blue']);
+		expect(game.boards[0]!.lamps.map((l) => l.id)).toEqual(blue);
+		expect(game.boards[0]!.lamps.filter((l) => l.lit).map((l) => l.id)).toEqual(blue.filter((id) => lit.includes(id)));
+		const places = lines.get('Blue')!.line.stations.map((s) => said.indexOf(s.name));
+		expect(places).toEqual([...places].sort((a, b) => a - b));
+		expect(said).toContain('Tool');
+		expect(said).toContain('For home');
+		// Never what it is.
+		for (const { name } of [...Object.values(fightContent.keeps), ...Object.values(fightContent.tools), ...Object.values(fightContent.weapons)]) expect(said.toLowerCase()).not.toContain(name.toLowerCase());
+	});
+	test('she can turn to every line that\'s open', async () => {
+		const game = await at([HOME, orange[0]!], { won: ['home-orange'] }), said = await read(game);
+		expect(game.boards.map((b) => [b.id, b.lamps.length])).toEqual([['Blue', blue.length], ['Orange', orange.length]]);
+		expect([game.boardOn, said.includes('Orange Line'), said.includes('Oak Grove')]).toEqual(['Blue', true, false]);
+		game.boardOn = 'Orange';
+		expect(await reads('Lamps', game)).toContain('Oak Grove');
+		expect(game.boards[1]!.lamps.filter((l) => l.lit).map((l) => l.id).sort()).toEqual([HOME, orange[0]!].sort());
+	});
+	test('the little lamps outside go by the same rule', async () => {
+		const seen: unknown[] = [];
+		vi.doMock('../src/rules/lamps.ts', async (actual) => { const real = await actual<typeof import('../src/rules/lamps.ts')>(); return { stationLamps: (...args: Parameters<typeof real.stationLamps>) => { const out = real.stationLamps(...args); seen.push(out); return out; } }; });
+		onTestFinished(() => void vi.doUnmock('../src/rules/lamps.ts'));
+		const game = await at([HOME, blue[0]!, 'place-aqucl']), outside = seen.at(-1);
+		expect(outside).toBeDefined();
+		await read(game);
+		expect(game.boards[0]!.lamps.map(({ name: _, ...lamp }) => lamp)).toEqual(outside);
 	});
 });

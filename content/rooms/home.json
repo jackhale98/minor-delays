@@ -47,6 +47,7 @@
     { "does": "map", "x": 86, "y": 115, "reach": 30, "up": "map-room" },
     { "does": "weapons", "x": 395, "y": 115, "reach": 26, "up": "workbench" },
     { "does": "machine", "x": 185, "y": 120, "reach": 26, "up": "machine" },
+    { "does": "lamps", "x": 240, "y": 122, "reach": 28, "up": "booth" },
     { "does": "lights", "x": 358, "y": 115, "reach": 20 },
     { "does": "books", "x": 436, "y": 115, "reach": 24, "up": "shelf" },
     { "does": "bus", "x": 446, "y": 156, "reach": 18, "way": { "thing": "street-stairs", "x": 534, "y": 168 } }

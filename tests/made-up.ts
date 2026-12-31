@@ -57,6 +57,10 @@ export function madeUp({ forks = false } = {}): { world: World; art: Art } {
 	copy(art.twists, twist);
 	copy(things, kept);
 	copy(art.things, kept);
+	// The place below is made of rooms there are already, and one can have a spot for this. So it's like any that's in one: in nobody's way, with nothing on it.
+	things[MADE] = { size: things[MADE]!.size };
+	for (const note of ['sign', 'light', 'bright']) delete art.things[MADE]!.notes[note];
+	delete art.things[MADE]!.frames.glint;
 	content.keeps[MADE] = { name: 'the made thing', at: BELOW, thing: MADE };
 	// Home has a room for each line. One that forks can't have one yet: up close, the map only shows one way.
 	const [own, second] = homeRooms(content);
