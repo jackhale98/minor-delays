@@ -1,0 +1,102 @@
+{
+ "kind": "beyond",
+ "theme": "busway",
+ "fits": "in",
+ "width": 600,
+ "top": 84,
+ "bottom": 212,
+ "dark": 0.36,
+ "without": [
+  "eel"
+ ],
+ "start": {
+  "x": 80,
+  "y": 190
+ },
+ "nests": {
+  "enemy": "nest",
+  "from": [
+   0,
+   0,
+   0
+  ],
+  "every": 2.2,
+  "perMinute": 24,
+  "at": [
+   {
+    "x": 175,
+    "y": 172
+   },
+   {
+    "x": 325,
+    "y": 142
+   },
+   {
+    "x": 475,
+    "y": 112
+   }
+  ]
+ },
+ "does": [
+  {
+   "do": "charges",
+   "thing": "road-roller",
+   "at": [
+    [
+     430,
+     150
+    ]
+   ],
+   "hint": "It flattens whatever's in its way.",
+   "first": 2,
+   "rests": 1.2,
+   "warns": 1.6,
+   "sets": 0.5,
+   "speed": 260,
+   "wide": 34,
+   "past": 90,
+   "damage": 12,
+   "harm": 150,
+   "flat": 4,
+   "out": 3
+  }
+ ],
+ "uses": [
+  {
+   "does": "up",
+   "x": 46,
+   "y": 190,
+   "reach": 28
+  },
+  {
+   "does": "read",
+   "x": 160,
+   "y": 92,
+   "reach": 22
+  },
+  {
+   "does": "take",
+   "x": 500,
+   "y": 146,
+   "reach": 40
+  },
+  {
+   "does": "tool",
+   "x": 460,
+   "y": 188,
+   "reach": 24
+  }
+ ],
+ "things": [
+  {
+   "thing": "stairs-down",
+   "x": 46,
+   "y": 206
+  },
+  {
+   "role": "page",
+   "x": 160,
+   "y": 88
+  }
+ ]
+}
