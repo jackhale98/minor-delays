@@ -230,8 +230,8 @@ export class Game extends Made {
 	screen = $state<Screen>('play');
 	/** The lights are on, so there's nothing to fight. And what she could use from here, as its button says it. */
 	safe = $state(true); near = $state(''); /** Where pulling the cord would get her off, for its button. */ pulls = $state('');
-	/** There's a train in along the bottom of the screen, so nothing else should be down there. */
 	/** The hint that's up goes along the top, because she'd be behind it. */ above = $state(false);
+	/** There's a train in along the bottom of the screen, so nothing else should be down there. */
 	low = $state(false); /** She's off the platform, so the sign hangs at the right. Every way back is at the left or in the middle, and she'd be behind it. */ off = $state(false); /** The side doors open in here, so the big words keep clear of them. */ sided = $state(false);
 	/** She's out on a trip, or something has happened since she was last fresh. Either way there's something to give up. */
 	away = $state(false); begun = $state(false);
