@@ -9,7 +9,7 @@ import { pressure } from './hose.ts';
 import { lurch } from './jolt.ts';
 import { turnKey } from './key.ts';
 import { land } from './fling.ts';
-import { always, begin, changed, fills, jolts, parts, warned } from './parts.ts';
+import { always, begin, changed, fills, hushed, jolts, parts, warned } from './parts.ts';
 import { atDoorway, lastStop, stuck } from './parts/doors.ts';
 import { random } from './random.ts';
 import type { Fight, Input, Outcome, Player, Run, Sim, Trouble } from './state.ts';
@@ -233,7 +233,7 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 		if (pressure(p) >= 1 && before < 1) say(s, { type: 'full', x: p.x, y: p.y });
 		moving(s);
 	} else {
-		if (p.still === 0 && p.moved > 0.1 && !fight.over && armed && !holds(s)) release(s);
+		if (p.still === 0 && p.moved > 0.1 && !fight.over && armed && !holds(s) && !hushed(s)) release(s);
 		p.still += dt;
 		p.moved = 0;
 		if (drop(s, dt)) release(s);

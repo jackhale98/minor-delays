@@ -115,9 +115,11 @@ export class Sprites {
 			if (name === 'hurt' || name === 'thrown') { this.person(id, weapon, pose, 'white'); yield; }
 		}
 	}
-	#frame(id: string, pose: Pose): string {
-		const { frames } = this.art.people[id]!;
-		return pose.frames.find((f) => frames[f]) ?? Object.keys(frames)[0]!;
+	/** The first of them there's a drawing for, along with one of what she's holding if she's holding it in that. Otherwise she just stands there. */
+	#frame(id: string, pose: Pose, weapon?: string): string {
+		const { frames } = this.art.people[id]!, tool = weapon ? this.art.weapons[weapon]?.frames : undefined;
+		const has = (f: string) => { const held = frames[f]?.notes.weapon; return !!frames[f] && (!held || !tool || !!tool[held[0]!]); };
+		return pose.frames.find(has) ?? Object.keys(frames).find(has)!;
 	}
 	/** Where the middle of the bottom of something she holds up goes, from the spot she stands on. */
 	holds(id: string, pose: Pose): { x: number; y: number } {
@@ -131,14 +133,14 @@ export class Sprites {
 	}
 	/** Where the tip of someone's tool is, from the spot they stand on. Null when their hands are empty. */
 	tip(id: string, weapon: string, pose: Pose): { x: number; y: number } | null {
-		const sheet = this.art.people[id]!, frame = sheet.frames[this.#frame(id, pose)]!, held = frame.notes.weapon, drawing = held && this.art.weapons[weapon]!.frames[held[0]!];
+		const sheet = this.art.people[id]!, frame = sheet.frames[this.#frame(id, pose, weapon)]!, held = frame.notes.weapon, drawing = held && this.art.weapons[weapon]!.frames[held[0]!];
 		if (!drawing?.notes.muzzle) return null;
 		const x = Number(held![1]) - note(drawing.notes, 'pin', 0) + note(drawing.notes, 'muzzle', 0) - note(sheet.notes, 'feet', 0);
 		return { x: pose.left ? -1 - x : x, y: Number(held![2]) - note(drawing.notes, 'pin', 0, 1) + note(drawing.notes, 'muzzle', 0, 1) - frame.rows.length };
 	}
 	/** Someone, with whatever is in their hands: the weapon behind them, if they have one, the lantern in front, and one dark outline round it all. */
 	person(id: string, weapon: string, pose: Pose, look: Look = 'plain'): Sprite {
-		const sheet = this.art.people[id]!, name = this.#frame(id, pose), frame = sheet.frames[name]!;
+		const sheet = this.art.people[id]!, name = this.#frame(id, pose, weapon), frame = sheet.frames[name]!;
 		return this.#make(`people/${id}/${name}/${weapon}/${pose.light}/${pose.flash}`, () => {
 			const feet = note(sheet.notes, 'feet', 0), floor = frame.rows.length, layers: Layer[] = [], held = frame.notes.weapon, lantern = frame.notes.lantern;
 			const pin = (f: Frame, x: number, y: number, name = 'pin'): Layer => ({ rows: f.rows, x: x - note(f.notes, name, 0), y: y - note(f.notes, name, 0, 1) });

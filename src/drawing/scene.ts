@@ -558,10 +558,11 @@ export class Scene {
 		const s = { content: this.content, run, fight }, part = heavy(s), p = fight.player;
 		if (!part || fight.over || safe(fight) || p.heft || p.thrown > 0 || dashes(s) < 1) return;
 		const { x, y } = lands(s, part), g = this.#g, { palette } = this.art, full = p.charge >= 1, wide = head(s, part) + 4, deep = Math.round(wide * 0.6);
-		g.globalAlpha = 0.45 + 0.55 * p.charge;
-		for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const [color, down] of [[palette.k!, 1], [full ? '#ffffff' : palette.y!, 0]] as const) {
-			block(g, color, Math.round(x + sx * wide) - (sx > 0 ? 4 : 0), Math.round(y + sy * deep) + down, 5, 1);
-			block(g, color, Math.round(x + sx * wide), Math.round(y + sy * deep) - (sy > 0 ? 2 : 0) + down, 1, 3);
+		// A dark edge all the way round, or they'd be lost on sand.
+		for (const [color, edge] of [[palette.k!, 1], [full ? '#ffffff' : palette.y!, 0]] as const) for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+			g.globalAlpha = edge ? 0.8 : 0.5 + 0.5 * p.charge;
+			block(g, color, Math.round(x + sx * wide) - (sx > 0 ? 4 : 0) - edge, Math.round(y + sy * deep) - edge, 5 + 2 * edge, 1 + 2 * edge);
+			block(g, color, Math.round(x + sx * wide) - edge, Math.round(y + sy * deep) - (sy > 0 ? 2 : 0) - edge, 1 + 2 * edge, 3 + 2 * edge);
 		}
 		g.globalAlpha = 1;
 	}

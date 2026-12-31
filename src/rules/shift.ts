@@ -1,6 +1,6 @@
 import { settle, worth } from './boss.ts';
 import { on, plans, stands, start as raise, upNow } from './builds.ts';
-import { hung, swap } from './cabinet.ts';
+import { hung, letGo, swap } from './cabinet.ts';
 import { across, atGap, carsOf, loadsOf, nextCars, roomOf } from './cars.ts';
 import type { Build, FightContent, Standing, Use } from './content.ts';
 import { beyondAt, goIn, leave, leaveRoom, open, openable, owed, spot, stirs, through, toFind, toTake, waysFrom } from './beyond.ts';
@@ -277,7 +277,8 @@ export class Shift {
 		if (!fight || this.near?.does !== 'lights') return;
 		if (fight.kind === 'station') { fight.switched = true; return; }
 		const on = fight.kind === 'platform', p = fight.player, { things, roam } = fight;
-		enter(this.content, run, on ? this.#home : this.#room('platform'), this.here, { nextWave: 5, roam, waited: run.paid * 60, player: { ...p, charge: 0, trail: [], again: [], volley: null, specialWait: Math.max(p.specialWait, 0.6) } });
+		letGo(p);
+		enter(this.content, run, on ? this.#home : this.#room('platform'), this.here, { nextWave: 5, roam, waited: run.paid * 60, player: { ...p, specialWait: Math.max(p.specialWait, 0.6) } });
 		// What's at home stays put. What the growth left behind goes with it.
 		run.fight!.things = things.filter((t) => t.left === null);
 		this.#street();
@@ -301,7 +302,7 @@ export class Shift {
 			run.full += cells;
 			run.health = clamp(run.health + cells, 1, run.full);
 		}
-		if (more.weapon && fight.kind === 'home' && this.content.weapons[more.weapon]) this.run.weapon = more.weapon;
+		if (more.weapon && more.weapon !== run.weapon && fight.kind === 'home' && this.content.weapons[more.weapon]) { run.weapon = more.weapon; letGo(fight.player); }
 		if (more.tool && fight.kind === 'home' && this.run.tools.includes(more.tool)) this.run.tool = more.tool;
 		if (more.ready) run.ready = [...more.ready];
 		if (more.alerts) { run.alerts = more.alerts; this.#back(); }

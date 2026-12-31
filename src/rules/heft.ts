@@ -12,7 +12,7 @@ import { flash, keepOut, parted, strikeThing, WALL } from './surroundings.ts';
 export type Slam = Extract<WeaponPart, { do: 'slam' }>;
 type At = { x: number; y: number };
 
-/** Seconds from the end of a dash until it hits the floor, and how long she's held there by it after. Another dash gets her out of either. */
+/** Seconds from the end of a dash until it hits the floor, and how long she's held there after if it hit anything. Another dash gets her out of either. */
 export const HEFT = { falls: 0.05, stays: 0.2 };
 /** How long everything stops for when it lands on something, and when that's right under it. */
 const FELT = { some: 0.04, square: 0.08 };
@@ -81,6 +81,8 @@ export function comesDown(s: Sim, part: Slam, charge: number, much: number, twic
 	for (const t of things) strikeThing(s, t, 'strike', full);
 	flash(s, at);
 	for (const o of fight.spits) if (apart(o, at) < part.reach) o.left = 0;
+	// With nothing under it there's nothing to get it up off, so she can walk straight on.
+	if (part.ahead && !near.length && !things.length) delete p.heft;
 	if (near.length) fight.pause = Math.max(fight.pause, square.length ? FELT.square : FELT.some);
 	p.fire = AFTER;
 	const second = twice || !part.ahead || !near.length ? 0 : gift(s, 'second');

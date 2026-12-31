@@ -5,7 +5,7 @@ import { apart, arc, clamp, die, dodged, frozen, gift, hit, hurt, say, wake } fr
 import { BRUISED } from './hose.ts';
 import { between, hash, pick, random } from './random.ts';
 import { shutIn } from './key.ts';
-import { bracing, led, slows, walks, wants } from './parts.ts';
+import { bracing, led, lets, slows, walks, wants } from './parts.ts';
 import { post } from './parts/doors.ts';
 import type { Growth, Sim, ThingHere } from './state.ts';
 import { beside, clearOf, crash, crosses, edge, keepOut, place, shockAt, thing, under, WALL } from './surroundings.ts';
@@ -76,7 +76,7 @@ export function mix(s: Sim, more: readonly ({ enemy: string } & Found)[] = []): 
 	const share = (f: Found) => (((f.minutes ?? 0) <= far || (f.orRide !== undefined && fight.length > f.orRide)) && (f.wait ?? 0) <= fight.waited ? f.share + (f.perMinute ?? 0) * far : 0);
 	const { joins = [], without = [], rail } = s.content.rooms[fight.room]!, has = { door: fight.exits.length > 0, rail: !!rail };
 	return Object.entries(s.content.enemies).flatMap(([id, e]): [string, number][] => {
-		if (e.hidden || without.includes(id) || (e.needs && !has[e.needs]) || (e.most !== undefined && [...fight.growth, ...fight.coming].filter((o) => o.kind === id).length >= e.most)) return [];
+		if (e.hidden || without.includes(id) || !lets(s, e) || (e.needs && !has[e.needs]) || (e.most !== undefined && [...fight.growth, ...fight.coming].filter((o) => o.kind === id).length >= e.most)) return [];
 		const weight = [...(e.found[fight.lights ? 'station' : fight.kind === 'bus' ? 'car' : fight.kind] ?? []), ...[...joins, ...more].filter((j) => j.enemy === id)].reduce((sum, f) => sum + share(f), 0);
 		return weight > 0 ? [[id, weight]] : [];
 	});

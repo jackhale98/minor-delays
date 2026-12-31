@@ -38,9 +38,8 @@ describe('something heavy', () => {
 		expect(charge).toBe(1);
 		expect(f(s).player.charge).toBe(1);
 	});
-	test('holds her where it lands, and lets her go again', () => {
-		const { s, pounds, does } = held();
-		s.step({ x: 1, y: 0, dash: true });
+	test('holds her where it lands on something, and lets her go again', () => {
+		const { s, pounds, does } = onto();
 		while (!pounds.length) does({ x: 1, y: 0 }, STEP / 2);
 		const { x } = f(s).player;
 		does({ x: 1, y: 0 }, HEFT.stays - STEP * 2);
@@ -57,6 +56,14 @@ describe('something heavy', () => {
 		s.step({ x: 1, y: 0, dash: true });
 		return { ...all, e, at };
 	}
+	test('with nothing under it she can walk straight on', () => {
+		const { s, pounds, does } = held();
+		s.step({ x: 1, y: 0, dash: true });
+		while (!pounds.length) does({ x: 1, y: 0 }, STEP / 2);
+		const { x } = f(s).player;
+		s.step({ x: 1, y: 0 });
+		expect(f(s).player.x).toBeGreaterThan(x);
+	});
 	test('square on something, she can dash again sooner, and a miss is no quicker', () => {
 		const waits = (off: number) => { const { s, pounds, does } = onto([], off); while (!pounds.length) does(STILL, STEP / 2); return f(s).player.dashWait; };
 		expect(waits(0)).toBeLessThan(waits(200) * 0.5);

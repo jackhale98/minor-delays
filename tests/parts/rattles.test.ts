@@ -5,19 +5,20 @@ import { stage } from '../../src/play/look.ts';
 import type { Room } from '../../src/rules/content.ts';
 import { DASH } from '../../src/rules/fight.ts';
 import { heavy } from '../../src/rules/heft.ts';
+import { mix } from '../../src/rules/growth.ts';
 import { hit, say } from '../../src/rules/hits.ts';
 import { lockable } from '../../src/rules/key.ts';
-import { helps } from '../../src/rules/parts.ts';
+import { helps, slows } from '../../src/rules/parts.ts';
 import { type Rattles, wrong } from '../../src/rules/parts/rattles.ts';
 import type { Shift } from '../../src/rules/shift.ts';
-import { did, f, RIVET, run } from '../rules.ts';
+import { away, did, f, put, RIVET, run } from '../rules.ts';
 import { everywhere } from './everywhere.ts';
-import { ALL, hereOf, near, outAndBack, partOf, place, rang } from './there.ts';
+import { ALL, CRAWLER, hereOf, near, outAndBack, partOf, place, rang } from './there.ts';
 
 const [ID, ROOM] = Object.entries(fightContent.rooms).find(([, r]) => r.does?.some((p) => p.do === 'rattles'))! as [string, Room], PART = partOf(ROOM, 'rattles');
 const [AT] = Object.entries(fightContent.beyond).find(([, b]) => b.rooms[ID])!, HAMMER = Object.entries(fightContent.weapons).find(([, w]) => w.from === AT)![0];
 /** Covers in two rows wherever there's room for them, and nobody's own nests under them. */
-everywhere((room): Rattles => ({ ...PART, nests: undefined, sleeps: undefined, at: Array.from({ length: 20 }, (_, i): [number, number] => [44 + i * 44, i % 2 ? room.bottom - 10 : room.top + 14]).filter(([x]) => x < room.width - 34) }));
+everywhere((room): Rattles => ({ ...PART, nests: undefined, sleeps: undefined, gentle: undefined, at: Array.from({ length: 20 }, (_, i): [number, number] => [44 + i * 44, i % 2 ? room.bottom - 10 : room.top + 14]).filter(([x]) => x < room.width - 34) }));
 
 describe('covers in the floor', () => {
 	/** In the room they're in, with nothing about but what's under them, and nothing that hurts her. */
@@ -89,6 +90,20 @@ describe('covers in the floor', () => {
 		for (let i = 0; i < 200 && nests(s).length; i++) { const o = until(all, 'out', 30), e = nests(s).find((n) => n.id === o?.nest); if (e) hit({ content: s.content, run: s.run, fight: f(s) }, e, 1e6); for (const g of f(s).growth) if (!g.nest) g.health = 0; run(s, 0.2); }
 		expect([nests(s).length, f(s).over]).toEqual([0, 'cleared']);
 	});
+	test('it goes easy on her until two nests are gone: nothing quick, and what comes takes its time', () => {
+		const all = there(), { s } = all, sim = { content: s.content, run: s.run, fight: f(s) }, { quick, pace, gone } = PART.gentle!;
+		run(s, 0.1);
+		const fast = () => mix(sim).map(([id]) => s.content.enemies[id]!.behavior).filter((b) => 'speed' in b && b.speed > quick).length, bug = put(s, CRAWLER, 24, ROOM.top + 60);
+		away(s, 10);
+		expect(mix(sim).length).toBeGreaterThan(1);
+		for (let i = 0; i < gone; i++) { expect([fast(), slows(sim, bug)]).toEqual([0, pace]); nests(s).find((e) => e.health > 0)!.health = 0; }
+		expect([fast() > 0, slows(sim, bug)]).toEqual([true, 1]);
+	});
+	test('before anything stirs she holds on to what she\'s wound up, instead of firing at nothing', () => {
+		const shots = (owns: string[]) => { const { s } = there(RIVET, owns); Object.assign(f(s).player, { charge: 1 }); run(s, 0.2, { x: 1, y: 0 }); return did(run(s, 0.6), 'volley'); };
+		expect(shots([])).toBe(0);
+		expect(shots([HAMMER])).toBeGreaterThan(3);
+	});
 	test('later two go at once, and sometimes nobody\'s under one', () => {
 		const { s, here } = there();
 		let most = 0, bluffs = 0, bad = 0;
@@ -120,6 +135,7 @@ describe('covers in the floor', () => {
 		expect(bad({})).toBe('');
 		expect(bad({ at: [[5, 130], [200, 130], [210, 130]] })).toMatch(/isn't on the floor.*too close to another.*more nests than covers/);
 		expect(bad({ shakes: 0.2, looks: 0.2 })).toMatch(/too late/);
+		expect(bad({ gentle: { gone: 5, quick: 40, pace: 0.7 } })).toMatch(/until every nest is gone/);
 		expect(wrong(fightContent, PART, null)).toHaveLength(1);
 		expect(checkFight(fightContent, REAL).filter((why) => why.includes(ID))).toEqual([]);
 	});

@@ -7,7 +7,7 @@ export interface Memory {
 	/** Pixels walked. The walk moves on by distance and not by time, so feet don't slide. */
 	walked: number;
 	/** Seconds since each of these. */
-	shot: number; hurt: number; braked: number; down: number; blow: number;
+	shot: number; hurt: number; braked: number; down: number; blow: number; pound: number;
 	/** The most shots a release has had left, to show it running down. */
 	release: number;
 	/** Which way the last knock went. */
@@ -17,7 +17,7 @@ export interface Memory {
 	/** Whether she was standing still. */
 	stood: boolean;
 }
-export const remember = (): Memory => ({ x: 0, y: 0, walked: 0, shot: 9, hurt: 9, braked: 9, down: 0, blow: 9, release: 0, knocked: 1, face: 1, ran: 0, turned: 9, stood: true });
+export const remember = (): Memory => ({ x: 0, y: 0, walked: 0, shot: 9, hurt: 9, braked: 9, down: 0, blow: 9, pound: 9, release: 0, knocked: 1, face: 1, ran: 0, turned: 9, stood: true });
 
 export type Light = 'low' | 'some' | 'more' | 'full';
 /** `frame` is the one that fits best. The rest are what to use when the art doesn't have it. */
@@ -28,7 +28,7 @@ export const STRIDE = 5.5;
 /** How many frames there are before the walk starts over. */
 export const STEPS = 8;
 /** How long each lasts, in seconds. `turn` is for each of its two. A stop is quicker when there's something to shoot. */
-const LASTS = { turn: 0.06, skid: 0.07, stop: 0.16, slide: 0.04, hurt: 0.3, braced: 0.5, kick: 0.04, settle: 0.16, aiming: 0.7, raising: 0.09, blow: 0.11, fall: 0.16, breath: 1.1 };
+const LASTS = { turn: 0.06, skid: 0.07, stop: 0.16, slide: 0.04, hurt: 0.3, braced: 0.5, kick: 0.04, settle: 0.16, aiming: 0.7, raising: 0.09, blow: 0.11, pound: 0.2, fall: 0.16, breath: 1.1 };
 
 /** She has to have run this long, in seconds, for it to show when she turns round or stops. A thumb that wobbles on the stick isn't a turn. */
 const RAN = 0.15;
@@ -36,7 +36,7 @@ const RAN = 0.15;
 /** Call once for each step of the rules, before `pose`. */
 export function watch(m: Memory, fight: Fight, dt: number): void {
 	const p = fight.player;
-	for (const k of ['shot', 'hurt', 'braked', 'blow'] as const) m[k] += dt;
+	for (const k of ['shot', 'hurt', 'braked', 'blow', 'pound'] as const) m[k] += dt;
 	const far = Math.hypot(p.x - m.x, p.y - m.y);
 	if (far < 12) m.walked += far;
 	// Held at a wall, she has both feet on the floor.
@@ -48,9 +48,10 @@ export function watch(m: Memory, fight: Fight, dt: number): void {
 	}
 	Object.assign(m, { x: p.x, y: p.y, face: p.face, stood: p.still > 0 });
 	// Walking lowers the weapon, so it has to come up again.
-	if (p.still === 0) m.shot = 9;
+	if (p.still === 0) m.shot = m.pound = 9;
 	for (const h of fight.happened) {
 		if (h.type === 'shoot' || h.type === 'volley' || h.type === 'dribble' || h.type === 'swing') m.shot = 0;
+		else if (h.type === 'pound') m.pound = 0;
 		else if (h.type === 'knock') m.blow = 0;
 		else if (h.type === 'hurt') { m.hurt = 0; if (Math.abs(p.vx) > 1) m.knocked = p.vx > 0 ? 1 : -1; }
 		else if (h.type === 'brake') { m.braked = 0; if (Math.abs(p.vx) > 1) m.knocked = p.vx > 0 ? 1 : -1; }
@@ -70,6 +71,8 @@ export function pose(m: Memory, fight: Fight): Pose {
 	if (p.thrown > 0) return as(['thrown', 'hurt'], m.knocked > 0);
 	if (m.hurt < LASTS.hurt) return as(['hurt'], m.knocked > 0);
 	if (p.heft && !fight.over) return as([p.dashing > 0 ? 'heft1' : p.heft.falls > 0 ? 'heft2' : 'heft3', 'fire2'], p.dashing > 0 && Math.abs(p.dx) > 0.2 ? p.dx < 0 : left);
+	// One that hit nothing doesn't hold her there, but it still has to come up again if she stays.
+	if (m.pound < LASTS.pound && p.dashing <= 0 && p.still > 0) return as(['heft3', 'fire2']);
 	if (p.dashing > 0) return as(['dash', 'walk1'], Math.abs(p.dx) > 0.2 ? p.dx < 0 : left);
 	if (m.braked < LASTS.braced && p.still > 0) return as(['braced']);
 	if (fight.raising && p.still > 0) return as([m.blow < LASTS.blow ? 'hammer2' : 'hammer1'], false);

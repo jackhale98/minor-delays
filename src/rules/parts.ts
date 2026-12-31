@@ -1,5 +1,5 @@
 import { type Fields, maybe, more, share, sounds, word } from '../content/shape.ts';
-import type { FightContent, Room } from './content.ts';
+import type { Enemy, FightContent, Room } from './content.ts';
 import { clock, noise, say } from './hits.ts';
 import * as blinks from './parts/blinks.ts';
 import * as blows from './parts/blows.ts';
@@ -201,6 +201,10 @@ interface Any<D extends Doing> {
 	leads?: (e: Growth, here: D) => boolean;
 	/** How much of its pace growth has there. */
 	slows?: (s: Sim, here: D, e: Growth) => number;
+	/** Whether growth of this kind can turn up there yet, by itself or out of a nest. */
+	lets?: (s: Sim, here: D, kind: Enemy) => boolean;
+	/** Whether nothing in the room has stirred yet. She holds on to what she's wound up then, since there's nothing to let it go at. */
+	hushed?: (here: D) => boolean;
 	/** Whether she'd aim at this growth before any that isn't the part's own (1), never (-1), or the way she would at anything (0). */
 	aims?: (s: Sim, here: D, e: Growth) => number;
 	/** Whether it's down behind something there. She doesn't aim at it then, and what she fires goes over its head. */
@@ -305,6 +309,10 @@ export const closes = ({ fight }: Pick<Sim, 'fight'>, e: Growth): boolean => fig
 export const led = ({ fight }: Sim, e: Growth): boolean => fight.does.some((h) => rules(h.part).leads?.(e, h));
 /** Whether a part has a say in when she aims at it. More than nothing puts it before anything else, and the most goes first. Less than nothing leaves it out. */
 export const aimed = (s: Sim, e: Growth): number => { for (const h of s.fight.does) { const n = rules(h.part).aims?.(s, h, e); if (n) return n; } return 0; };
+/** Whether growth of this kind can turn up in the room yet. */
+export const lets = (s: Sim, kind: Enemy): boolean => s.fight.does.every((h) => rules(h.part).lets?.(s, h, kind) ?? true);
+/** Whether nothing in the room has stirred yet. */
+export const hushed = ({ fight }: Pick<Sim, 'fight'>): boolean => fight.does.some((h) => rules(h.part).hushed?.(h));
 /** Whether one of them stops what she sprays there. */
 export const stopped = ({ fight }: Pick<Sim, 'fight'>, at: At): boolean => fight.does.some((h) => !!h.now && !!rules(h.part).stops?.(h, at));
 /** Whether it's down behind a part of the room, so what she fires goes over it. */

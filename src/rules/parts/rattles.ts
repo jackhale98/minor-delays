@@ -1,5 +1,5 @@
 import { fields, flag, list, maybe, more, number, share, whole, word } from '../../content/shape.ts';
-import type { FightContent, Room } from '../content.ts';
+import type { Enemy, FightContent, Room } from '../content.ts';
 import { CLEAR } from '../course.ts';
 import { DASH, SPEED, STEP } from '../fight.ts';
 import { bring, mix, roomy } from '../growth.ts';
@@ -15,15 +15,16 @@ type At = { x: number; y: number };
  * with whatever was coming up after it, and a nest loses `hurts` of all it has on top of what that did. Otherwise it's out, and `many` more with it. A nest goes back down after `stays` seconds.
  * `first` and `every` are when, counted from when the last one shut. From the turn numbered `twice` two rattle at once, and the other one's got nobody in it `bluffs` of the time. The next is no more than `near` pixels from her, if there's one.
  * With `nests` the room's own live down there, and nothing else reaches them until they come up. With `sleeps` nothing stirs until she has whatever's kept here for her to find.
+ * With `gentle`, until `gone` of the room's nests are gone nothing comes up that goes faster than `quick` pixels a second, and what does come goes at `pace` of its own.
  */
-export interface Rattles { do: 'rattles'; at: [number, number][]; cover: string; first: number; every: number; shakes: number; looks: number; stays: number; many: number; hurts: number; twice: number; bluffs: number; near: number; nests?: boolean; sleeps?: boolean; sounds?: Noises & { /** It's hammered shut. */ shuts?: string } }
+export interface Rattles { do: 'rattles'; at: [number, number][]; cover: string; first: number; every: number; shakes: number; looks: number; stays: number; many: number; hurts: number; twice: number; bluffs: number; near: number; nests?: boolean; sleeps?: boolean; gentle?: { gone: number; quick: number; pace: number }; sounds?: Noises & { /** It's hammered shut. */ shuts?: string } }
 /** One that's not lying flat: which, what it's doing and for how much longer, the nest that's under it, and whether there's nobody there at all. */
 export interface Up { at: number; is: 'rattles' | 'looks' | 'out' | 'banged'; left: number; nest?: number; bluff?: true; /** She did that. */ hard?: true; more: number }
 export interface Floor { asleep: boolean; left: number; turn: number; up: Up[] }
 export type Doing = Always<Rattles, Floor>;
 
 export const shape = {
-	at: list(list(number, 2), 2), cover: word, first: more, every: more, shakes: more, looks: more, stays: more, many: whole, hurts: share, twice: whole, bluffs: share, near: more, nests: maybe(flag), sleeps: maybe(flag),
+	at: list(list(number, 2), 2), cover: word, first: more, every: more, shakes: more, looks: more, stays: more, many: whole, hurts: share, twice: whole, bluffs: share, near: more, nests: maybe(flag), sleeps: maybe(flag), gentle: maybe(fields<NonNullable<Rattles['gentle']>>({ gone: whole, quick: more, pace: share })),
 	sounds: maybe(fields<NonNullable<Rattles['sounds']>>({ warns: maybe(word), comes: maybe(word), over: maybe(word), shuts: maybe(word) }))
 };
 /** How near the middle of a cover something has to land to bang it shut, and how long before it's all the way up that already counts. */
@@ -43,6 +44,7 @@ export const wrong = (_: FightContent, part: Rattles, r: Room | null): string[] 
 		...all.filter(({ x, y }) => x < CLEAR || x > r.width - CLEAR || y < r.top + 6 || y > r.bottom - 4).map(({ x, y }) => `the cover at ${x}, ${y} isn't on the floor.`),
 		...all.filter((a, i) => all.some((b, k) => k < i && off(a, b) < APART)).map(({ x, y }) => `the cover at ${x}, ${y} is too close to another.`),
 		...(part.nests && (r.nests?.from.length ?? 0) > part.at.length ? ['there are more nests than covers for them.'] : []),
+		...(part.gentle && part.gentle.gone >= (r.nests?.from.length ?? 0) ? ['it goes easy on her until every nest is gone.'] : []),
 		// Somebody who's only just dashed can still get to it.
 		...(part.shakes + part.looks < DASH.lasts + 1 ? ["a dash she's just used wouldn't be back before it's too late."] : [])
 	];
@@ -51,6 +53,13 @@ export const wrong = (_: FightContent, part: Rattles, r: Room | null): string[] 
 export const spares = true;
 export const waits = true;
 export const soon = (): number => Infinity;
+
+/** Whether they're still going easy on her. */
+const easy = (s: Sim, { gentle }: Rattles): boolean => !!gentle && s.fight.nests - nests(s).length < gentle.gone;
+export const lets = (s: Sim, { part }: Doing, { behavior: b }: Enemy): boolean => !easy(s, part) || !('speed' in b) || b.speed <= part.gentle!.quick;
+export const slows = (s: Sim, { part }: Doing, e: Growth): number => (easy(s, part) && !s.content.enemies[e.kind]!.rooted ? part.gentle!.pace : 1);
+/** Nothing's there to go off at while they're all asleep. */
+export const hushed = ({ now }: Doing): boolean => now.asleep;
 
 export const begins = ({ first, sleeps }: Rattles): Floor => ({ asleep: !!sleeps, left: first, turn: 0, up: [] });
 /** They've all gone back down while she was away. */

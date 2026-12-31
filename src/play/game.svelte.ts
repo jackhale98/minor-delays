@@ -1502,7 +1502,8 @@ export class Game extends Made {
 			const { id, first } = this.#shift!.swap()!, { name, text } = this.content.weapons[id]!;
 			this.#camp();
 			this.#look();
-			if (!first) { this.#sounds.play('choose'); return this.#say(`You have the ${name.toLowerCase()}`, 1.6); }
+			// What she has now is up already, for as long as she's standing there.
+			if (!first) return void this.#sounds.play('choose');
 			this.got = { name, text, thing: id, left: false };
 			this.#sounds.play('tool');
 			return this.#stop('got');
