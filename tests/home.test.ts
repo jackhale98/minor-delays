@@ -54,17 +54,17 @@ describe('home', () => {
 			const s = home({ seed, has: Object.keys(fightContent.keeps) }), p = f(s).player;
 			roams.add(f(s).roam);
 			Object.assign(p, { x: from, y: 136 });
-			run(s, 7, () => ({ x: Math.abs(x - p.x) < 2 ? 0 : Math.sign(x - p.x), y: 0 }));
+			run(s, 11, () => ({ x: Math.abs(x - p.x) < 2 ? 0 : Math.sign(x - p.x), y: 0 }));
 			run(s, 2, () => ({ x: 0, y: Math.abs(y - p.y) < 2 ? 0 : Math.sign(y - p.y) }));
 			if (does === 'door') expect(p.y, `${seed}, ${x}`).toBeLessThan(HOME.top + 6); else expect(s.near?.does, `${seed}, from ${from}`).toBe(does);
 		}
 		expect(roams.size).toBe(HOME.roams!.filter((r) => stands(r, ALL)).length);
 	});
 	test('the front of the platform is clear from end to end, and so is the edge at the doors', () => {
-		for (const [from, to, y] of [[12, HOME.width - 20, HOME.bottom - 4], [125, 162, HOME.top + 3], [310, 339, HOME.top + 3]] as const) {
+		for (const [from, to, y] of [[12, HOME.width - 20, HOME.bottom - 4], ...HOME.doors!.map((x) => [x - 13, x + 16, HOME.top + 3] as const)] as const) {
 			const s = home();
 			Object.assign(f(s).player, { x: from, y });
-			run(s, 9, () => ({ x: f(s).player.x < to ? 1 : 0, y: 0 }));
+			run(s, 12, () => ({ x: f(s).player.x < to ? 1 : 0, y: 0 }));
 			expect(f(s).player.x).toBeGreaterThan(to - 1);
 			expect(Math.abs(f(s).player.y - y)).toBeLessThan(2);
 		}

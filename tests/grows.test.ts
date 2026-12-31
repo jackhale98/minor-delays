@@ -185,7 +185,7 @@ describe('one more of everything', () => {
 			game.look(() => game.map.choose(BELOW));
 			expect(reads(WallMap)).toContain('Mill');
 			game.map.open(); await wait(0.5); game.resume(); await wait(0.5);
-			await raise(game, content.rooms[game.run!.fight!.room]!.uses!.find((u) => u.does === 'weapons')!.up!); await raise(game, MADE);
+			await raise(game, content.rooms[game.run!.fight!.room]!.uses!.find((u) => u.does === 'weapons')!.up!); await raise(game, PIECE);
 			expect([game.save.built!.length, game.save.purse.cents, game.run!.fight!.things.some((t) => t.kind === PIECE)]).toEqual([2, 50, true]);
 			await by(game, 'weapons'); game.use(); await wait(0.5);
 			expect(reads(Between)).toContain('Made weapon');

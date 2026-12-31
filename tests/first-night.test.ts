@@ -45,7 +45,8 @@ describe('the first night', () => {
 		const { x, y } = f(s).player;
 		run(s, 4);
 		expect([f(s).kind, s.run.phase, s.run.lit, s.run.health]).toEqual(['home', 'fight', [here], s.run.full]);
-		expect([f(s).player.x, f(s).player.y]).toEqual([x, y]);
+		// The fight's room can be only part of home's, and then that's where it is in it.
+		expect([f(s).player.x, f(s).player.y]).toEqual([x + (fightContent.rooms[fightContent.rooms[f(s).room]!.before!]!.part ?? 0), y]);
 		// She hasn't been anywhere, so there's no trip to keep and nothing's been earned.
 		expect([s.camp(), s.run.stops, s.run.found]).toEqual([null, 0, []]);
 		// Everything at home works from here.

@@ -8,9 +8,9 @@
   "open": true,
   "leads": { "left": { "room": "home", "x": 526, "y": 98, "way": "right", "at": { "x": 62, "y": 92 }, "takes": 0.8 } },
   "things": [
-    { "thing": "stairs-rail", "x": 32, "y": 106, "box": [0, 60, 62, 108] },
-    { "thing": "lockers", "x": 80, "y": 75, "box": [67, 60, 117, 76] },
-    { "thing": "lockers", "x": 105, "y": 75 },
+    { "thing": "stairs-rail", "x": 32, "y": 106, "box": [0, 60, 63, 108] },
+    { "thing": "lockers", "x": 80, "y": 75, "box": [67, 60, 92, 76] },
+    { "thing": "lockers", "x": 105, "y": 75, "box": [92, 60, 117, 76] },
     { "thing": "break-counter", "x": 187, "y": 81, "box": [148, 62, 226, 83] },
     { "thing": "kettle-hob", "x": 169, "y": 81.1, "has": "kettle" },
     { "thing": "clock", "x": 133, "y": 74, "has": "clock" },
