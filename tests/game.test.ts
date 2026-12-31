@@ -3986,6 +3986,24 @@ test('what pressing something in a room does is said once each time she\'s there
 	await wait(7);
 	expect([game.hint, game.save.seen.includes('room made-up')]).toEqual(['', true]);
 });
+test('what a room says goes along the top when she\'s at the bottom of the screen herself', async () => {
+	const room = Object.entries(fightContent.rooms).find(([, r]) => r.kind === 'beyond' && r.does?.some((p) => 'hint' in p && p.do === 'splits'))![0];
+	vi.stubGlobal('location', { ...location, search: `?test&room=${room}` });
+	vi.stubGlobal('history', { replaceState: () => {} });
+	const game = await open(NOON);
+	game.save.seen.push('move', 'stop');
+	for (const low of [false, true]) {
+		game.lookAt({ room });
+		await wait(0.5);
+		const { player, top, bottom } = peek(game).fight!;
+		heal(game);
+		Object.assign(player, { x: 60, y: low ? bottom - 4 : top + 10, safe: 9 });
+		await wait(0.2);
+		peek(game).fight!.since.push({ type: 'hint', of: `made-up ${low}`, says: 'It rings.', once: true, x: 0, y: 0 });
+		await wait(0.2);
+		expect([game.hint, game.above]).toEqual(['It rings.', low]);
+	}
+});
 describe('a station whose nests are in a room of their own', () => {
 	/** Puts her by the way in or out. */
 	const stand = async (game: Game, does: 'up' | 'down') => { const { room, player } = peek(game).fight!, { x, y } = game.content.rooms[room]!.uses!.find((u) => u.does === does)!; Object.assign(player, { x, y: does === 'down' ? y + 16 : y - 10, safe: 9 }); await wait(0.1); };

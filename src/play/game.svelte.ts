@@ -135,6 +135,8 @@ type Told = `room ${string}`;
 const ONCE = 6;
 /** How near the gate she can see for herself what the key's for. */
 const BY_GATE = 110;
+/** How many rows of the art a hint takes up at the bottom of the screen, counting what's under it. */
+const HINT = 25;
 /** What's left to do at home once the nests are gone. */
 const GET = 'Get the lights';
 
@@ -229,6 +231,7 @@ export class Game extends Made {
 	/** The lights are on, so there's nothing to fight. And what she could use from here, as its button says it. */
 	safe = $state(true); near = $state(''); /** Where pulling the cord would get her off, for its button. */ pulls = $state('');
 	/** There's a train in along the bottom of the screen, so nothing else should be down there. */
+	/** The hint that's up goes along the top, because she'd be behind it. */ above = $state(false);
 	low = $state(false); /** She's off the platform, so the sign hangs at the right. Every way back is at the left or in the middle, and she'd be behind it. */ off = $state(false); /** The side doors open in here, so the big words keep clear of them. */ sided = $state(false);
 	/** She's out on a trip, or something has happened since she was last fresh. Either way there's something to give up. */
 	away = $state(false); begun = $state(false);
@@ -927,7 +930,7 @@ export class Game extends Made {
 			// A boss has said it by the time it has a name, so that's got somewhere to go.
 			if (h.type === 'voice') { this.voice = h.says; this.#voiceLeft = nameless(fight) || 3; }
 			// It's said once each time she's there, until it's done what it says for her.
-			if (h.type === 'hint' && !this.#shown && this.#hinted?.fight !== fight) { this.#hinted = { fight, as: `room ${h.of}`, once: h.once }; this.#teach(this.#hinted.as, h.says); }
+			if (h.type === 'hint' && !this.#shown && this.#hinted?.fight !== fight) { this.#hinted = { fight, as: `room ${h.of}`, once: h.once }; this.#teach(this.#hinted.as, h.says); this.above = (this.#scene?.below ?? Infinity) < HINT; }
 			if (h.type === 'die' && h.weak && this.#hinted?.fight === fight && this.content.enemies[h.kind]!.rooted) this.#knows(this.#hinted.as);
 			if (h.type === 'nears') this.#music.makeRoom(BRAKES);
 			// It isn't going to brake now.
@@ -1024,6 +1027,7 @@ export class Game extends Made {
 	#teach(hint: Hint | Told, says = HINTS[hint as Hint] as string): void {
 		if (this.save.seen.includes(hint)) return;
 		this.#shown = hint;
+		this.above = false;
 		this.#upFor = 0;
 		this.hint = hint === 'move' && matchMedia('(pointer: fine)').matches ? HINTS.keys : says;
 	}

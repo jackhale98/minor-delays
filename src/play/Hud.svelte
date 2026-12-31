@@ -33,7 +33,7 @@
 	<!-- Never over the last thing on the board. -->
 	{#if game.message}<p class={['message', game.sided && 'under']} style:top={shut ? '62%' : game.board.length ? `max(35%,${board + 12}px)` : null}>{game.message}</p>{/if}
 	{#if game.plan && !game.news}<p class="hint plan">{game.plan.name}{#if game.plan.cost}<b class={{ enough: game.plan.ready }}>{game.plan.cost}</b>{:else if game.plan.wants}<span>{game.plan.wants}</span>{/if}</p>
-	{:else if game.news || game.hint}<p class="hint">{game.news || game.hint}</p>{/if}
+	{:else if game.news || game.hint}<p class={['hint', game.above && !game.news && !game.voice && !game.title && 'above']}>{game.news || game.hint}</p>{/if}
 	<button class="pause" aria-label="Pause" onclick={() => game.pause()}></button>
 	{#if game.skippable.length}<button class="skip" aria-label="Skip the wait, {game.skips} left" onclick={() => game.skip()}>Skip the wait{#each { length: game.skips }}<i></i>{/each}</button>{/if}
 	{#if game.switchable}<button class="skip board-out" onclick={() => game.takeOut()}>Switchboard</button>{/if}
@@ -99,6 +99,8 @@
 	.low .hint{top:3.2em;right:auto;bottom:auto;left:.5em;margin:0;max-width:clamp(6em,50% - var(--sign) / 2 - 1em,11em);text-align:left}
 	/* Everything on the floor matters while there's a boss, so it goes over the wall, under the name of what she has to watch. */
 	.faces .hint{inset:calc(3.1em + 6px) 5em auto 10em}
+	/* She's at the front of the floor herself. */
+	.hud .above{inset:.8em 5em auto 10em}
 	.plan{display:flex;align-items:baseline;gap:.7em}
 	.plan b,.plan span{color:var(--dim)}
 	.plan .enough{color:var(--amber)}
