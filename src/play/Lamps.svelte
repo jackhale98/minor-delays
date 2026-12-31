@@ -61,7 +61,7 @@
 	.lamp :global(svg),.tag :global(svg){width:100%;height:auto}
 	/* Its string's in the drawing. */
 	.tag{flex:none;line-height:0}
-	.tool{width:calc(var(--p)*17)}
+	.tool{width:calc(var(--p)*14)}
 	.keep{width:calc(var(--p)*14)}
 	footer{flex:none;display:flex;justify-content:center;align-items:center;gap:2em;height:calc(var(--p)*12);font:600 14px/1 "Pixelify Sans",sans-serif;color:#fff}
 	footer span{display:flex;align-items:center;gap:.5em}

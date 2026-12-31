@@ -696,7 +696,7 @@ export class Scene {
 		const draw = (name: string, i: number, under = 0) => sheet[`booth-lamp-${name}${few ? '' : '-small'}`]!.rows.forEach((row, j) => [...row].forEach((c, k) => { if (c !== '.') block(this.#g, this.art.palette[c]!, from + (i % across) * pitch + k, down + (few ? 0 : all > 22 ? Math.floor(i / across) * 3 : 1) + under + j, 1, 1); }));
 		for (const [i, { lit, tool, keep }] of stationLamps(this.content, run, stations, this.#fight!.kind === 'home').entries()) {
 			draw(lit ? 'on' : 'off', i);
-			if (tool || keep) draw('tag', i, few ? 4 : 2);
+			if (tool || keep) draw(tool && keep ? 'tag-both' : tool ? 'tag-tool' : 'tag', i, few ? 4 : 2);
 		}
 	}
 	/** Whether a lamp reaches something that's fixed in place. */

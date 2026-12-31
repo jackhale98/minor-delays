@@ -75,16 +75,30 @@ wa
 AA
 AA
 
-# It hangs under a lit station's lamp while there's still something to find there.
+# It hangs under a lit station's lamp while there's still something to find there: cream for something for home, orange with a handle for a tool, and half of each for both.
 [booth-lamp-tag]
 .ww.
 .ww.
 
+[booth-lamp-tag-tool]
+.oo.
+oooo
+
+[booth-lamp-tag-both]
+.ow.
+ooww
+
 [booth-lamp-tag-small]
 ww
 
+[booth-lamp-tag-tool-small]
+oo
+
+[booth-lamp-tag-both-small]
+ow
+
 # board-: the lamp board up close, when she walks up to the booth. u and U on a lamp are painted in its line's own color.
-# The tag's shape says what's left there: a luggage tag with a wrench, orange as a crew case is, for something that opens a way, and a house for something to bring home.
+# The tag's shape says what's left there: a crew case for something that opens a way, and a house for something to bring home.
 [board-lamp-on]
 ..kkkkk..
 .kuuuuuk.
@@ -108,15 +122,15 @@ kjjjjjjjk
 ..kkkkk..
 
 [board-tag-tool]
-....kkkkkkkkkkkkk
-...koooooookkkook
-..kookkoookkooook
-.kookookkkkkooook
-kowokookkkkkooook
-.koookkoookkooook
-..kooooooookkkook
-...kooooooooooook
-....kkkkkkkkkkkkk
+....gggggg....
+....g....g....
+.kkkkkkkkkkkk.
+kooooooooooOOk
+koowgooooowgOk
+kkkwgkkkkkwgkk
+koowgooooowgOk
+kOOOOOOOOOOOOk
+.kkkkkkkkkkkk.
 
 [board-tag-keep]
 ......kk......
