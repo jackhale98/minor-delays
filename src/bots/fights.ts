@@ -1,6 +1,6 @@
 import { fightContent, home, lines, rails } from '../content/index.ts';
 import { getOffAt, owned, toEnd, toRoom } from '../play/trial.ts';
-import { beaten, beyondAt, burnt } from '../rules/beyond.ts';
+import { beaten, beyondAt, burnt, holdsOut } from '../rules/beyond.ts';
 import { bossOf } from '../rules/boss.ts';
 import type { Beyond, FightContent } from '../rules/content.ts';
 import { safe } from '../rules/fight.ts';
@@ -58,6 +58,11 @@ export function bouts(content: FightContent = fightContent): Bout[] {
 
 /** What to send a bot out with. The powers are exactly these: it's given no others on the way. */
 export interface Kit { weapon: string; skill: number; bought: string; powers: Record<string, number>; /** Whether it uses what a room gives it. A practiced one does if this doesn't say. */ uses?: boolean }
+/** What wakes some of them is her taking what's in there with it, so it goes and does. */
+function takes(shift: Shift): void {
+	const { fight } = shift.run, lies = shift.content.rooms[fight!.room]!.uses?.find((u) => u.does === 'tool');
+	if (lies && holdsOut(fight!)) { Object.assign(fight!.player, { x: lies.x, y: lies.y + 14 }); shift.takeTool(); }
+}
 const everywhere = () => Object.fromEntries([...lines].map(([id, folder]) => [id, { ...rails(folder), places: folder.places }]));
 
 /** The same, but every car on that line is one of these. */
@@ -73,7 +78,7 @@ export function fight(b: Bout, seed: number, { weapon, skill, bought, powers, us
 	give();
 	if (b.kind === 'station') getOffAt(shift, b.at, false);
 	else if (b.kind === 'room') { getOffAt(shift, b.at, false); toRoom(shift, b.room!); }
-	else if (b.kind === 'end') { getOffAt(shift, b.at, false); toEnd(shift, false); }
+	else if (b.kind === 'end') { getOffAt(shift, b.at, false); toEnd(shift, false); takes(shift); }
 	const lit = run.lit.includes(b.at);
 	const won = () => b.kind === 'station' ? !lit && run.cleared.length > 0 : b.kind === 'end' ? beaten(content, run, b.at) : b.kind === 'room' ? burnt(run, b.at) : b.kind === 'held' ? !!run.fight && safe(run.fight) : run.phase === 'fork' && shift.here === b.at;
 	const { stations } = trackOf(run), way = stations.indexOf(b.at) > stations.indexOf(run.home) ? 1 : 0;

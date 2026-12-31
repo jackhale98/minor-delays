@@ -292,7 +292,9 @@ export function press(s: Sim, here: Doing): void {
 }
 /** How long until she could have cover from what this does, from there. */
 export const covers = (s: Sim, here: Doing, at?: At): number => rules(here.part).covers?.(s, here, at) ?? Infinity;
-/** Whether she'd do well to be holding something up now. */
+/** Whether she has something in her hands that'd stop it, whatever it is that's coming. */
+export const shielded = (s: Sim): boolean => s.fight.does.some((h) => !!h.now && covers(s, h) < 0.5);
+/** Whether she'd do well to be holding that up now. */
 export const raises = (s: Sim): boolean => s.fight.does.some((h) => !!h.now && !!rules(h.part).raises?.(s, h));
 export const worth = (s: Sim, here: Doing): boolean => !!rules(here.part).worth?.(s, here);
 

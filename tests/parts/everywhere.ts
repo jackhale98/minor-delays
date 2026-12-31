@@ -7,7 +7,7 @@ import { fits, roomsIn, stage } from '../../src/play/look.ts';
 import { rough } from '../../src/play/trial.ts';
 import type { FightContent, Room } from '../../src/rules/content.ts';
 import { atPlatform, SPEED, STEP } from '../../src/rules/fight.ts';
-import { beats, begin, type Part, rides, soon, wrong } from '../../src/rules/parts.ts';
+import { beats, begin, covers, type Part, rides, soon, wrong } from '../../src/rules/parts.ts';
 import type { Doing, Passing } from '../../src/rules/parts/passes.ts';
 import { Shift } from '../../src/rules/shift.ts';
 import type { Input } from '../../src/rules/state.ts';
@@ -45,13 +45,18 @@ export function everywhere(part: (room: Room) => Part, more: (room: Room) => Par
 		test('it comes and goes or never stops, she\'s never held, and there\'s always somewhere safe to stand that she can get to in time', () => {
 			for (const room of rooms) {
 				const s = go(room), { does: [here], player: p, width, top, bottom } = f(s), seen = new Set<string>();
-				let held = 0, longest = 0;
+				let held = 0, longest = 0, coming = false;
 				const all = beats(here!) ? 3 : 1, each = (t: number) => {
 					seen.add(!here!.now ? 'over' : beats(here!) && here!.left > 0 ? 'told' : 'on');
 					held = p.thrown > 0 ? held + STEP : 0;
 					longest = Math.max(longest, held);
-					if (Math.round(t / STEP) % 15 || !here!.now) return;
-					const spots = Array.from({ length: Math.floor(width / 24) }, (_, i) => 12 + i * 24).flatMap((x) => [0.1, 0.35, 0.6, 0.85].map((y) => ({ x, y: top + (bottom - top) * y }))), sim = { content: s.content, run: s.run, fight: f(s) };
+					if (!here!.now) return;
+					const spots = Array.from({ length: Math.floor(width / 24) }, (_, i) => 12 + i * 24).flatMap((x) => [0.1, 0.35, 0.6, 0.85].map((y) => ({ x, y: top + (bottom - top) * y }))), sim = { content: s.content, run: s.run, fight: f(s) }, due = (at: { x: number; y: number }) => Math.min(Infinity, ...soon(sim, at).flatMap(({ left, still }) => (still ? [] : [left])));
+					// Where there's something to hold over her head, she has to be able to get it and have it up in the time she's told, from anywhere. Once she's been told, it's up to her.
+					const was = coming, all = spots.filter((at) => due(at) < Infinity);
+					coming = all.length > 0;
+					if (covers(sim, here!) < Infinity) { if (coming && !was) for (const at of all) expect(due(at) > covers(sim, here!, at) || spots.some((o) => due(o) === Infinity && Math.hypot(o.x - at.x, o.y - at.y) / SPEED.walk + 1 < due(at)), `${room} at ${t.toFixed(1)} s, from ${at.x}, ${at.y.toFixed(0)}`).toBe(true); return; }
+					if (Math.round(t / STEP) % 15) return;
 					expect([p, ...spots].some((at) => { const walk = Math.hypot(at.x - p.x, at.y - p.y) / SPEED.walk; return soon(sim, at).every(({ left, still }) => still || left > walk + 1); }), `${room} at ${t.toFixed(1)} s`).toBe(true);
 				};
 				live(s, 8, each);

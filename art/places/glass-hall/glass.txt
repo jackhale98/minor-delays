@@ -228,7 +228,7 @@ kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
 ............................................
 ............................................
 
-[board-3]
+[board-4]
 kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
 kcccccccccccccccccccccccccccccccccccccck
 kCCCkCCCCCCCCCCCCCCCCCCCCCCCCCCCCCkCCCCk
@@ -239,7 +239,7 @@ kCCCkCCCCCCCCCCCCCCCCCCCCCCCCCCCCCkCCCCk
 kBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBk
 kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
 
-[board-2]
+[board-3]
 kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
 kccccccccccccccccccccccccckcccccccccccck
 kCCCkCCCCCCCCCCCCCCCCCCCCCkCCCCCCCkCCCCk
@@ -250,16 +250,27 @@ kCCCkCCCCCCCCCCCCCCCCCCCCCCCkCCCCCkCCCCk
 kBBBBBBBBBBBBBBBBBBBBBBBBBBBkBBBBBBBBBBk
 kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
 
-[board-1]
+[board-2]
 kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
-......kccccckccccccccccccckcccccccccccck
-......kCCCCCCkCCCCCCCCCCCCkCCCCCCCkCCCCk
-kkkkkkCCCCCCCkCCCCCCCCCCCCCkCbCCCCCCCCCk
+kccccccccccckccccccccccccckcccccccccccck
+kCCCkCCCCCCCCkbCCCCCCCCCCCkCCCCCCCkCCCCk
+kCCCCCCCCCCCCkbCCCCCCCCCCCCkCbCCCCCCCCCk
 BBCCBBCCCBBCkCBCCCBBCCCBBCCkBbCCBBCCCBCk
 kCCCCCCCCCCCkCCCCCCCCCCCCCCCkbCCCCCCCCCk
 kCCCkCCCCCCkCCCCCCCCCCCCCCCCkCCCCCkCCCCk
 kBBBBBBBBBBkBBBBBBBBBBBBBBBBkBBBBBBBBBBk
 kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+
+[board-1]
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+......kccccckccccccccccccckcccccccccccck
+......kCCCCCCkbCCCCCCCCCCCkCCCCCCCkCCCCk
+kkkkkkCCCCCCCkbCCCCCCCCCCCCkCbCCCCCCCCCk
+BBCCBBCCCBBCkCBCCCBBCCCBBCCkBbCCBkkkkkkk
+kCCCCCCCCCCCkCCCCCCCCCCCCCCCkbCCk.......
+kCCCkCCCCCCkCCCCCCCCCCCCCCCCkCCCk.......
+kBBBBBBBBBBkBBBBBBBBBBBBBBBBkBBBk.......
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.......
 
 [board-down]
 kkkkkkkkk

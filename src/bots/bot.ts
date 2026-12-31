@@ -8,7 +8,7 @@ import { body, FLAT, keepOff, walk } from '../rules/boss.ts';
 import { atPlatform, DASH, dashes, SPEED } from '../rules/fight.ts';
 import { aloft, guarded, hookable } from '../rules/habits.ts';
 import { clamp, gift, idle } from '../rules/hits.ts';
-import { helps, offered, soon, worth } from '../rules/parts.ts';
+import { helps, offered, raises, shielded, soon, worth } from '../rules/parts.ts';
 import { holding } from '../rules/parts/doors.ts';
 import { heads } from '../rules/parts/swings.ts';
 import { random } from '../rules/random.ts';
@@ -68,11 +68,12 @@ export class Bot {
 
 	input(shift: Shift): Input {
 		// People don't react sixty times a second.
-		if (this.#steps++ % 3) return { x: this.#last.x, y: this.#last.y };
+		if (this.#steps++ % 3) return { x: this.#last.x, y: this.#last.y, ...(this.#last.holds && { holds: true }) };
 		const p = shift.run.fight!.player;
 		this.#pushed = Math.hypot(this.#last.x, this.#last.y) > 0.5 && apart(p, this.#was) < 0.5 ? this.#pushed + 1 : 0;
 		this.#was = { x: p.x, y: p.y };
-		return (this.#last = this.#think(shift));
+		const { content, run } = shift, up = this.uses && raises({ content, run, fight: run.fight! });
+		return (this.#last = { ...this.#think(shift), ...(up && { holds: true, dash: false }) });
 	}
 
 	/** Straight to the nearest door of a train that's already in, along the top or along the bottom. */
@@ -97,6 +98,8 @@ export class Bot {
 	/** Out of the way of whatever the room's about to do, to the nearest spots that will still be clear when it gets there, and of those the one most the way it was going. Once it's picked a way it keeps to it. It doesn't walk into it either. */
 	#clear({ run, content }: Shift, act: Input): Input {
 		const f = run.fight!, p = f.player, s: Sim = { content, run, fight: f }, d = Math.hypot(act.x, act.y);
+		// It has something to hold up over its head, so it stays where it was going.
+		if (this.uses && shielded(s)) return act;
 		if (due(s, p, !this.uses) < NOTICES) {
 			const way = this.#way ?? act, room = (at: { x: number; y: number }) => Math.min(...f.growth.map((e) => (e.asleep ? Infinity : apart(e, at))));
 			for (const far of [14, 28, 42, 60, 90]) {

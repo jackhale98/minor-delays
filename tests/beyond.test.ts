@@ -15,6 +15,7 @@ import { lay, OTHER, reach } from '../src/rules/layout.ts';
 import { Shift } from '../src/rules/shift.ts';
 import { unseen } from '../src/rules/surroundings.ts';
 import type { Input } from '../src/rules/state.ts';
+import { near } from './parts/there.ts';
 import { board, did, f, line, places, put, RIVET, run, start, stations, STILL, thing, LINES } from './rules.ts';
 
 const all = Object.entries(fightContent.beyond).filter(([, b]) => !b.lights), ids = [...lines.values()].flatMap((l) => l.line.stations.map((s) => s.id)), { every, wakes } = fightContent.shifts.beyond;
@@ -30,7 +31,8 @@ const ways = (room: string, place: Beyond = PLACE) => Object.entries(place.rooms
 const above = (tools: string[] = [], more: Partial<Parameters<typeof start>[1]> = {}, id = ID) => start(RIVET, { home: id, lit: [id], tools, tool: tools[0] ?? null, ...more });
 /** Down in one of its rooms, with nothing growing. She's put by the way in and walks through from the room before, so it's set up as it would be. */
 function below(tools: string[] = [], room?: string, more: Partial<Parameters<typeof start>[1]> = {}, id = ID, c = fightContent): Shift {
-	const s = Shift.wake(c, camp(id), { kind: 'day', lines: LINES, lit: [id], tools, tool: tools[0] ?? null, ...more })!, down = fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!;
+	// One on another line is reached from that line's own stations.
+	const { from } = near(id), s = Shift.wake(c, stations.includes(id) ? camp(id) : camp(id, { at: { line: from.line, station: id, platform: 'both' }, home: from.home, been: [from.home, id] }), { kind: 'day', lines: stations.includes(id) ? LINES : from.lines, lit: [id], tools, tool: tools[0] ?? null, ...more })!, down = fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!;
 	Object.assign(f(s).player, { x: down.x, y: down.y + 8 });
 	s.goDown();
 	calm(s);

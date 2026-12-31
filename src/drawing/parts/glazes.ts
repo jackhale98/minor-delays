@@ -95,6 +95,8 @@ export const draw: Draw<Doing> = ({ g, art, calm, once }) => {
 			while (bits.length && bits[0]!.age > BITS.lasts) bits.shift();
 			for (const o of bits) if (o.age < BITS.lasts - 1 || Math.floor(o.age * 8) % 2) { block(g, palette.k!, o.x, o.y + 1, o.wide + 1, 1); block(g, o.wide > 2 ? palette.l! : palette.T!, o.x, o.y, o.wide, 1); }
 			for (const [i, d] of now.drops.entries()) {
+				// With more than one lot on its way to the same floor, it's the first that matters.
+				if (now.drops.some((o, k) => k < i && o.bay === d.bay && o.whole === d.whole)) continue;
 				const r = spots[i]!, gone = 1 - d.left / d.of, late = d.left < 0.25;
 				// A dark that gets darker, with an edge all the way round.
 				g.globalAlpha = 0.28 + 0.34 * gone;
@@ -109,7 +111,7 @@ export const draw: Draw<Doing> = ({ g, art, calm, once }) => {
 			if (now.board && !fight.over) all.push([p.y + 0.1, () => {
 				const x = Math.round(p.x), y = Math.round(p.y);
 				if (!now.up) { const c = image(s, here, 'board-down', false); g.drawImage(c, x - p.face * HELD.aside - (c.width >> 1), y - c.height + HELD.foot); return; }
-				const c = image(s, here, `board-${Math.min(3, now.board)}`, false), low = now.knocked < 0.13 ? HELD.gives : 0;
+				const c = image(s, here, `board-${now.board}`, false), low = now.knocked < 0.13 ? HELD.gives : 0;
 				// One arm up, to keep it there.
 				for (const [i, k, w, color] of [[4, -31, 5, 'k'], [5, -31, 3, 'r'], [4, -28, 6, 'k'], [5, -28, 4, 'y'], [5, -26, 4, 'y'], [5, -24, 4, 'g'], [4, -22, 5, 'Y'], [4, -20, 4, 'Y']] as const) for (let n = 0; n < 3; n++) block(g, palette[color]!, x + i, y + k + n, w, 1);
 				for (let n = -31; n < -18; n++) { block(g, palette.k!, x + 9 - (n > -22 ? 1 : 0), y + n, 1, 1); if (n < -23) block(g, palette.k!, x + 4, y + n, 1, 1); }
