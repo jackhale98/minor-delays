@@ -10,14 +10,15 @@ type At = { x: number; y: number };
 /**
  * A row of portraits, `at` these places along the back wall and this far `up` it. The room's nests are behind some, and there's a `plain` one in each of the others. They look alike, but the real ones blink.
  * Every `hangs` seconds the lights dip for `dips`, and then a real one and a plain one swap frames, which takes `slides` seconds. From the turn numbered `twice` it's two at once. One goes no more than `far` frames.
+ * She only aims at the one she's standing under, and its lamp is on.
  * All of them take a hit the same way. It's only once she's been at one for `tells` seconds that a plain one drops crooked, or a real one shows it's hurt, and that's until the next swap.
  * Growth climbs down out of each real one every `every` seconds. It lands `aside` of the frame, on the side she isn't, and stays put for `stays` seconds.
  */
 export interface Blinks { do: 'blinks'; at: number[]; up: number; plain: string; every: number; first: number; hangs: number; dips: number; slides: number; twice: number; far: number; tells: number; aside: number; stays: number; sounds?: Noises }
-/** One of them: its frame, its health a moment ago, how long since it was last hit, and how long she's been at it. */
-export interface Hung { id: number; frame: number; had: number; since: number; worn: number }
+/** One of them: its frame, how long since it was last hit, and how long she's been at it. */
+export interface Hung { id: number; frame: number; since: number; worn: number }
 /** Who's in which frame, what they're all doing and for how much longer, which of them are going where, and how long until the next climbs down. */
-export interface Gallery { in: Hung[]; is: 'hang' | 'dip' | 'slide'; left: number; turn: number; swaps: [number, number][]; next: number }
+export interface Gallery { in: Hung[]; is: 'hang' | 'dip' | 'slide'; left: number; turn: number; swaps: [number, number][]; next: number; /** The frame she's under, or -1. */ lit: number }
 export type Doing = Always<Blinks, Gallery>;
 
 export const shape = { at: list(number, 2), up: more, plain: word, every: more, first: more, hangs: more, dips: more, slides: more, twice: whole, far: whole, tells: more, aside: amount, stays: amount, sounds };
@@ -30,9 +31,9 @@ export const waits = true;
 export const soon = (): number => Infinity;
 
 export const spotOf = ({ top }: Pick<Fight, 'top'>, { at, up }: Blinks, frame: number): At => ({ x: at[frame]!, y: top - up });
-export const begins = ({ first, every }: Blinks): Gallery => ({ in: [], is: 'hang', left: first, turn: 0, swaps: [], next: every });
+export const begins = ({ first, every }: Blinks): Gallery => ({ in: [], is: 'hang', left: first, turn: 0, swaps: [], next: every, lit: -1 });
 
-const hung = (id: number, frame: number): Hung => ({ id, frame, had: 0, since: 9, worn: 0 });
+const hung = (id: number, frame: number): Hung => ({ id, frame, since: 9, worn: 0 });
 /** Finds everybody a frame. The first time that's anywhere, with a plain one in each that's left. When she comes back it's the one they were in. */
 function hang(s: Sim, { part, now }: Doing): void {
 	const { fight } = s, real = fight.growth.filter((e) => e.nest), plain = fight.growth.filter((e) => e.kind === part.plain), free = part.at.map((_, i) => i);
@@ -51,20 +52,28 @@ function pairs(s: Sim, { part, now }: Doing): [number, number][] {
 	const both = now.turn >= part.twice ? ways.filter((o) => clear(o).length) : [], first = any(both.length ? both : ways), second = first && both.length ? any(clear(first)) : undefined;
 	return [first, second].flatMap((o) => (o ? [[o[0].id, o[1].id] as [number, number]] : []));
 }
+/** How far to either side of one she's still under it, and how much nearer the next has to be before that's the one. */
+const UNDER = { reach: 22, keeps: 5 };
+/** The frame she's under. An empty one doesn't count. */
+function under({ part, now }: Doing, x: number): number {
+	const off = (frame: number) => Math.abs(part.at[frame]! - x) - (frame === now.lit ? UNDER.keeps : 0);
+	return now.in.map((o) => o.frame).filter((frame) => off(frame) < UNDER.reach).sort((a, b) => off(a) - off(b))[0] ?? -1;
+}
 /** How long after a hit it still counts as being shot at. */
 const AT_IT = 0.5;
 export function step(s: Sim, here: Doing, dt: number): void {
 	const { part, now } = here, { fight } = s;
-	if (rests(fight)) { Object.assign(now, { in: [], swaps: [], is: 'hang' }); return; }
+	if (rests(fight)) { Object.assign(now, { in: [], swaps: [], is: 'hang', lit: -1 }); return; }
 	if (!now.in.length) hang(s, here);
 	now.in = now.in.filter(({ id }) => fight.growth.some((e) => e.id === id && e.health > 0));
+	const hits = new Set(fight.happened.flatMap((h) => (h.type === 'hit' ? [h.id] : [])));
 	for (const one of now.in) {
 		const e = fight.growth.find((o) => o.id === one.id)!;
-		one.since = e.health < one.had ? 0 : one.since + dt;
+		one.since = hits.has(one.id) ? 0 : one.since + dt;
 		if (one.since < AT_IT) one.worn += dt;
 		Object.assign(e, { ...spotOf(fight, part, one.frame), vx: 0, vy: 0, stun: Math.max(e.stun, 0.1), ...(!e.nest && { health: e.full }) });
-		one.had = e.health;
 	}
+	now.lit = under(here, fight.player.x);
 	if (frozen(fight)) return;
 	const real = now.in.filter(({ id }) => fight.growth.some((e) => e.id === id && e.nest));
 	if (now.is !== 'slide' && real.length && (now.next -= dt) <= 0) {
@@ -85,17 +94,24 @@ export function step(s: Sim, here: Doing, dt: number): void {
 export const sliding = ({ now }: Doing, e: Pick<Growth, 'id'>): boolean => now.is === 'slide' && now.swaps.some((two) => two.includes(e.id));
 export const ducks = (_: Sim, here: Doing, e: Growth): boolean => sliding(here, e);
 export const leads = (e: Growth, { now }: Doing): boolean => now.in.some(({ id }) => id === e.id);
-/** She leaves one alone once it's hanging crooked. */
-export const aims = (_: Sim, here: Doing, e: Growth): number => (!e.nest && told(here, e) ? -1 : 0);
+/** How near growth on the floor has to be before she sees to that first. */
+const CLOSE = 32;
+/** The one she's under goes before anything that isn't about to hit her, unless it's hanging crooked. She leaves the rest alone. */
+export function aims({ fight }: Sim, here: Doing, e: Growth): number {
+	const { now } = here, one = now.in.find(({ id }) => id === e.id), p = fight.player;
+	if (!one) return 0;
+	if (one.frame !== now.lit || (!e.nest && told(here, e))) return -1;
+	return fight.growth.some((o) => o.health > 0 && !leads(o, here) && Math.hypot(o.x - p.x, o.y - p.y) < CLOSE) ? 0 : 1;
+}
 /** Whatever jumps from one to another would try two of them at once. */
 export const lone = leads;
 /** Whether it's been shot at for long enough to tell. */
 export const told = ({ part, now }: Doing, e: Pick<Growth, 'id'>): boolean => now.in.some(({ id, worn }) => id === e.id && worn >= part.tells);
 
-/** Under the nearest real one, or where that's going. */
+/** Under the nearest real one, or where that's going. She can't hit it from anywhere else. */
 export function helps(s: Sim, here: Doing): Help[] {
 	const { part, now } = here, { fight } = s, p = fight.player;
 	if (rests(fight)) return [];
 	const to = now.in.filter(({ id }) => fight.growth.some((e) => e.id === id && e.nest)).map(({ id, frame }) => { const two = now.swaps.find((o) => o.includes(id)), other = two?.find((o) => o !== id); return part.at[now.in.find((o) => o.id === other)?.frame ?? frame]!; }).sort((a, b) => Math.abs(a - p.x) - Math.abs(b - p.x))[0];
-	return to === undefined ? [] : [{ x: to, y: fight.top + 46, left: 9, wide: 20 }];
+	return to === undefined ? [] : [{ x: to, y: fight.top + 46, left: 9, wide: 20, must: true }];
 }

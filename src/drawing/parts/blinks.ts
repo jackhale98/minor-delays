@@ -19,12 +19,15 @@ export const draw: Draw<Doing> = ({ g, art: { palette }, calm }) => {
 	let time = 0;
 	const empty = (x: number, y: number) => { block(g, palette.k!, x - WIDE / 2, y + 2 - HIGH, WIDE, HIGH); block(g, palette.Y!, x - WIDE / 2 + 1, y + 3 - HIGH, WIDE - 2, HIGH - 2); block(g, palette.N!, x - WIDE / 2 + 5, y + 7 - HIGH, WIDE - 10, HIGH - 10); block(g, palette.E!, x - WIDE / 2 + 5, y - 9, WIDE - 10, 6); };
 	const eyes = (x: number, y: number) => { for (const side of [-6, 2]) { block(g, palette.k!, x + side - 1, y - 1, 6, 7); block(g, palette.w!, x + side, y, 4, 5); block(g, palette.k!, x + side + 1, y + 2, 2, 2); } };
+	/** The lamp over one, and what it throws on the picture. */
+	const lamp = (x: number, y: number, on: boolean) => { block(g, palette.k!, x - 7, y - 4, 14, 5); block(g, on ? palette.w! : palette.Y!, x - 6, y - 3, 12, 3); };
 	return {
 		happen(h) { if (h.type === 'hit') struck.set(h.id, time); },
 		reads: ({ fight }, { part }) => fight.top - part.up + 2 - HIGH - PAUSE,
 		wall(s, { part, now }) {
 			time = s.fight.time;
 			part.at.forEach((_, i) => { if (rests(s.fight) || !now.in.some((o) => o.frame === i)) { const { x, y } = spotOf(s.fight, part, i); empty(x, y); } });
+			part.at.forEach((_, i) => { const { x, y } = spotOf(s.fight, part, i); lamp(x, y + 2 - HIGH, now.lit === i); });
 		},
 		looks({ fight }, here, e) {
 			if (!here.now.in.some(({ id }) => id === e.id)) return null;
@@ -37,6 +40,7 @@ export const draw: Draw<Doing> = ({ g, art: { palette }, calm }) => {
 		},
 		bare: (_, { now }, e) => now.in.some(({ id }) => id === e.id),
 		glow({ fight }, { part, now }) {
+			if (now.lit >= 0) { const { x, y } = spotOf(fight, part, now.lit); lamp(x, y + 2 - HIGH, true); g.globalAlpha = 0.3; g.fillStyle = '#fff3b0'; g.beginPath(); g.moveTo(x - 6, y + 2 - HIGH); g.lineTo(x + 6, y + 2 - HIGH); g.lineTo(x + 18, y + 6); g.lineTo(x - 18, y + 6); g.fill(); g.globalAlpha = 1; }
 			if (now.is === 'hang') return;
 			const dark = now.is === 'dip' ? DARK * (1 - now.left / part.dips) : DARK * Math.min(1, now.left / 0.3);
 			g.globalAlpha = dark;
