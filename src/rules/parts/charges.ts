@@ -40,6 +40,8 @@ const UP = 5;
 const SHOVES = 200, NEST = 8;
 /** How far from a nest's middle it'd rather stop, along the room and up and down it, so it isn't parked on top of one. It goes on a bit to manage that. */
 const PARKS = { x: 40, y: 22 };
+/** What it'd cover up from where it's parked: this far to either side of it, this far behind it and this far in front. And how fast it rolls on out of the way. */
+const COVERS = { x: 50, up: 56, down: 22 }, ROLLS = 140;
 /** How far off it is when she comes back in. */
 const CLEAR = 110;
 /** How near growth is when she has other things to do, how far she keeps from a nest on her way round it, and how far behind it she stands to have it gone over. */
@@ -103,6 +105,18 @@ function clears(s: Sim, o: At, who: At, dt: number): void {
 	who.y += (best.to.y - who.y) * go;
 }
 
+/** Once she's won it rolls on a bit, if it'd be parked in front of what there is to pick up in there. */
+function leaves(s: Sim, o: Charging, dt: number): void {
+	const spots = (s.content.rooms[s.fight.room]?.uses ?? []).filter(({ does }) => does === 'take' || does === 'tool');
+	const free = (x: number) => !spots.some((u) => Math.abs(u.x - x) < COVERS.x && u.y > o.y - COVERS.up && u.y < o.y + COVERS.down) && !solid(s).some((t) => crosses(box(t), { x, y: o.y }, 0, 0, BODY.x)) && within(s, { x, y: o.y }).x === x;
+	if (free(o.x)) return;
+	for (let by = 1; by < s.fight.width; by++) for (const way of [o.way.x < 0 ? -1 : 1, o.way.x < 0 ? 1 : -1]) if (free(o.x + way * by)) {
+		const far = Math.min(by, ROLLS * dt);
+		Object.assign(o, { x: o.x + way * far, been: o.been + far, way: { x: way, y: 0 } });
+		return;
+	}
+}
+
 export function step(s: Sim, { part, now: o }: Doing, dt: number): void {
 	const { fight, content } = s, p = fight.player;
 	if (o.came) {
@@ -118,7 +132,7 @@ export function step(s: Sim, { part, now: o }: Doing, dt: number): void {
 	if (rests(fight) || fight.over) {
 		if (o.is !== 'rests') Object.assign(o, { is: 'rests', left: part.first });
 		glances();
-		if (rests(fight)) o.quit = o.busy ? Math.min(GONE, (o.quit ?? 0) + dt) : GONE;
+		if (rests(fight)) { o.quit = o.busy ? Math.min(GONE, (o.quit ?? 0) + dt) : GONE; if (o.busy) leaves(s, o, dt); }
 		stands();
 		return;
 	}

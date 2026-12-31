@@ -128,6 +128,16 @@ describe('the road roller', () => {
 		const heard = live(all, 0.3);
 		expect([heard.filter((h) => h.type === 'glances').length, f(s).shots.length, here.now.is]).toEqual([1, 0, 'rests']);
 	});
+	test('it isn\'t parked in front of what there is to pick up once she\'s won, wherever it was', () => {
+		for (const { x, y } of ROOM.uses!.filter(({ does }) => does === 'take' || does === 'tool')) for (const dx of [-30, 0, 30]) for (const dy of [-10, 10, 40]) {
+			const at = Math.min(bottom - 18, Math.max(top + 21, y + dy)), all = alone(x + dx, at), { s, here } = all;
+			live(all, 0.1);
+			f(s).growth = [];
+			live(all, 2.5);
+			const now = f(s).does.find((h) => h.part.do === 'charges')!.now as typeof here.now;
+			expect([x, y, dx, dy, ROOM.uses!.some((u) => (u.does === 'take' || u.does === 'tool') && Math.abs(u.x - now.x) < 45 && u.y > now.y - 50 && u.y < now.y + 20)]).toEqual([x, y, dx, dy, false]);
+		}
+	});
 	test('water gets as far as it and no further, parked or on its way', () => {
 		for (const is of ['rests', 'goes'] as const) {
 			const all = alone(), { s, here } = all;
