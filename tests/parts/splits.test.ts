@@ -3,7 +3,7 @@ import { fightContent } from '../../src/content/index.ts';
 import { flight } from '../../src/rules/fling.ts';
 import { nearest } from '../../src/rules/hits.ts';
 import { helps, soon, wrong } from '../../src/rules/parts.ts';
-import { lands, shuts, type Splits } from '../../src/rules/parts/splits.ts';
+import { lands, LIFTS, shuts, type Splits } from '../../src/rules/parts/splits.ts';
 import type { Shift } from '../../src/rules/shift.ts';
 import type { Growth, Happened, Input } from '../../src/rules/state.ts';
 import { WALL } from '../../src/rules/surroundings.ts';
@@ -38,6 +38,11 @@ describe('the crossing gates', () => {
 		for (let i = 0; i < 2; i++) for (const wait of [i ? PART.open : PART.first, PART.warns, PART.shut]) { seen.push(here.now.is); heard.push(...pass(all, wait - 0.2)); expect(here.now.is).toBe(seen.at(-1)); while (here.now.is === seen.at(-1)) heard.push(...pass(all, 1 / 60)); }
 		expect(seen).toEqual(['up', 'ringing', 'down', 'up', 'ringing', 'down']);
 		expect([PART.sounds!.warns!, PART.sounds!.comes!, PART.sounds!.over!].map((id) => rang(heard, id))).toEqual([2, 2, 2]);
+	});
+	test('they\'re heard to shake a moment before they go up, once, and not before', () => {
+		const all = shut(), heard = (seconds: number) => rang(pass(all, seconds), PART.sounds!.lifts!);
+		expect(LIFTS).toBeLessThan(PART.shut);
+		expect([heard(all.here.now.left - LIFTS - 0.1), heard(0.2), heard(LIFTS + 1)]).toEqual([0, 1, 0]);
 	});
 	test('nothing walks through them, and nothing\'s left in the way once they\'re up', () => {
 		const all = shut(), { s, here } = all, e = put(s, CRAWLER, middle, LINE - 40, still), things = f(s).things.length;

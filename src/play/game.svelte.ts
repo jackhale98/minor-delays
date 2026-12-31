@@ -930,7 +930,7 @@ export class Game extends Made {
 			// A boss has said it by the time it has a name, so that's got somewhere to go.
 			if (h.type === 'voice') { this.voice = h.says; this.#voiceLeft = nameless(fight) || 3; }
 			// It's said once each time she's there, until it's done what it says for her.
-			if (h.type === 'hint' && !this.#shown && this.#hinted?.fight !== fight) { this.#hinted = { fight, as: `room ${h.of}`, once: h.once }; this.#teach(this.#hinted.as, h.says); this.above = (this.#scene?.below ?? Infinity) < HINT; }
+			if (h.type === 'hint' && !this.#shown && this.#hinted?.fight !== fight) { this.#hinted = { fight, as: `room ${h.of}`, once: h.once }; this.#teach(this.#hinted.as, h.says); }
 			if (h.type === 'die' && h.weak && this.#hinted?.fight === fight && this.content.enemies[h.kind]!.rooted) this.#knows(this.#hinted.as);
 			if (h.type === 'nears') this.#music.makeRoom(BRAKES);
 			// It isn't going to brake now.
@@ -956,6 +956,8 @@ export class Game extends Made {
 		if (this.#shown === 'move' && this.#upFor > 4 && moved) this.#learned('move');
 		// It's back the next time something gets to one.
 		if (this.#shown === 'screen' && this.#upFor > ONCE) this.#forget();
+		// She may have walked down there since. It doesn't come back down again, or it'd be all over the place.
+		if (this.#shown && this.#shown === this.#hinted?.as && (this.#scene?.below ?? Infinity) < HINT) this.above = true;
 		if (this.#shown && this.#shown === this.#hinted?.as && this.#upFor > ONCE) { if (this.#hinted.once) this.#knows(this.#shown); this.#forget(); }
 		const fire = fight.boss?.marks.some((m) => m.do === 'fire' && m.left > 0), dry = fire && fromWater({ content: this.content, fight }, fight.player) > 0;
 		if (!fire && this.#shown === 'fire') this.#forget(); else if (dry && this.#shown !== 'fire') this.#teach('fire');

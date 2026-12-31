@@ -1,4 +1,4 @@
-import { amount, fields, list, maybe, more, number, sounds, whole, word } from '../../content/shape.ts';
+import { amount, fields, list, maybe, more, number, whole, word } from '../../content/shape.ts';
 import type { Box, FightContent, Room } from '../content.ts';
 import { taken } from '../course.ts';
 import { lob } from '../fling.ts';
@@ -21,12 +21,12 @@ export interface Arm { x: number; y: number; to: number }
  * of there gets it on its head instead. That does `harm` to the nest, and `damage` to what was tossed wherever it comes down. An arm never comes
  * down on her. `thing` is what's in the way while an arm's down, and `post` is what it turns on.
  */
-export interface Splits { do: 'splits'; thing: string; post: string; arms: Arm[]; /** What she's told the first time they toss anything. */ hint?: string; first: number; warns: number; shut: number; open: number; from?: { x: number; y: number; many: number }; holds: number; far: number; takes: number; aims: number; harm: number; damage: number; sounds?: Noises }
+export interface Splits { do: 'splits'; thing: string; post: string; arms: Arm[]; /** What she's told the first time they toss anything. */ hint?: string; first: number; warns: number; shut: number; open: number; from?: { x: number; y: number; many: number }; holds: number; far: number; takes: number; aims: number; harm: number; damage: number; sounds?: Noises & { /** They're about to go up. */ lifts?: string } }
 /** Seconds until the bell, or the arms, or until they're up again, whichever's next. Then what's in the way while they're down, who's waiting, in the order they got there, and how many are still to come running out. */
 export interface Gates { is: 'up' | 'ringing' | 'down'; left: number; ids: number[]; line: number[]; more: number; next: number }
 export type Doing = Always<Splits, Gates>;
 
-export const shape = { thing: word, post: word, arms: list(fields<Arm>({ x: number, y: number, to: number }), 1), hint: maybe(word), first: more, warns: more, shut: more, open: more, from: maybe(fields<NonNullable<Splits['from']>>({ x: number, y: number, many: whole })), holds: whole, far: more, takes: more, aims: more, harm: amount, damage: amount, sounds };
+export const shape = { thing: word, post: word, arms: list(fields<Arm>({ x: number, y: number, to: number }), 1), hint: maybe(word), first: more, warns: more, shut: more, open: more, from: maybe(fields<NonNullable<Splits['from']>>({ x: number, y: number, many: whole })), holds: whole, far: more, takes: more, aims: more, harm: amount, damage: amount, sounds: maybe(fields<NonNullable<Splits['sounds']>>({ warns: maybe(word), comes: maybe(word), lifts: maybe(word), over: maybe(word) })) };
 /** It never does her any harm. */
 export const spares = true;
 export const soon = (): number => Infinity;
@@ -41,6 +41,8 @@ const GAP = 40, ROOMY = 14;
 const NUDGES = 0.4;
 /** How far from an arm growth stops, how fast it goes along it to keep up with her, how near counts as across from her, and how far short of the end of it they stay. */
 const STOPS = 9, SIDLES = 85, ACROSS = 5, SHORT = 10;
+/** For this long before they go up they shake and their lamps all flash, so she can tell it's now. */
+export const LIFTS = 1;
 /** How long growth that an arm came down on is no use for. */
 const BUMPED = 1.5;
 /** How long there is between one that comes running out and the next, and how far over the usual crowd they can go. */
@@ -111,6 +113,7 @@ export function step(s: Sim, here: Doing, dt: number): void {
 		now.line = [...now.line.filter((id) => all.includes(id)), ...all.filter((id) => !now.line.includes(id))].slice(0, part.holds);
 	}
 	if (now.more > 0 && (now.next -= dt) <= 0) { climbIn(s, part.from!.x, part.from!.y, [], true, true, OVER); now.more--; now.next += APART; }
+	if (now.is === 'down' && now.left > LIFTS && now.left - dt <= LIFTS) noise(s, part.sounds?.lifts, at);
 	if ((now.left -= dt) > 0) return;
 	if (now.is === 'up') { Object.assign(now, { is: 'ringing', left: part.warns, more: part.from?.many ?? 0, next: 0 }); noise(s, part.sounds?.warns, at); }
 	else if (now.is === 'ringing') { drop(s, here); noise(s, part.sounds?.comes, at); }

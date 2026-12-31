@@ -4002,6 +4002,8 @@ test('what a room says goes along the top when she\'s at the bottom of the scree
 		peek(game).fight!.since.push({ type: 'hint', of: `made-up ${low}`, says: 'It rings.', once: true, x: 0, y: 0 });
 		await wait(0.2);
 		expect([game.hint, game.above]).toEqual(['It rings.', low]);
+		// It gets out of her way if she walks down there while it's up, and then it stays put.
+		for (const y of [bottom - 4, top + 10]) { Object.assign(player, { y, safe: 9 }); await wait(0.2); expect([game.hint, game.above]).toEqual(['It rings.', true]); }
 	}
 });
 describe('a station whose nests are in a room of their own', () => {

@@ -33,7 +33,7 @@
       "aims": 26,
       "harm": 21,
       "damage": 10,
-      "sounds": { "warns": "crossing-bell", "comes": "gates-down", "over": "gates-up" }
+      "sounds": { "warns": "crossing-bell", "comes": "gates-down", "lifts": "gates-lift", "over": "gates-up" }
     }
   ],
   "uses": [

@@ -18,6 +18,10 @@
 	const prizes = $derived([...new Map(game.cars.flatMap(({ prize }) => (prize ? [[prize.mark, prize] as const] : []))).values()]);
 	/** What a way that's shut says. She's right up against it, so that goes lower down than she is and leaves the padlock to be seen. */
 	const shut = $derived(Object.values(game.content.barriers).some(({ says }) => says === game.message));
+	/** She's at the bottom of the screen herself, so the hint goes over the wall. The sign has that place to itself. */
+	const raised = $derived(!!game.hint && game.above && !game.news && !game.low && !game.board.length && !game.shuttle);
+	/** It takes the place of the name over a bar, so it isn't on top of what it's about. What somebody says stays, and so does a boss's name, and then it goes under them. */
+	const beneath = $derived(raised && !!(game.voice || game.stuck || game.boss)), instead = $derived(raised && !beneath && !!game.title);
 	const press = (e: PointerEvent, button: 'bait' | 'special' | 'dash' | 'use') => { e.preventDefault(); if (game.screen === 'play') game.controls.press(button); };
 </script>
 
@@ -27,13 +31,13 @@
 	{:else if game.board.length || game.shuttle}
 		<div class="board" bind:offsetHeight={board} bind:offsetWidth={wide}><p class={['wide source', prizes.length && 'two']}><span>{#if prizes.length}<b class="won">{#each prizes as p (p.mark)}<b role="img" aria-label={p.says}>{#if p.growth}<i></i>{/if}{p.mark}</b>{/each}</b>{/if}{game.source}</span><Strip {game} /></p>{#each game.board as row (row.trip)}<p class={{ later: !row.here }}><b class="to"><b class={['track', row.right ? 'below' : 'above']}><i class={{ way: true, right: row.right }}></i></b>{row.to}{#if row.homeward}<Dots rows={KETTLE} label="Toward home" />{/if}</b><span>{row.when}</span><span>{row.here ? (row.number ? `Train ${row.number}` : '') : row.load}</span><span>{row.cargo}</span></p>{#if row.trip === game.beside}<p class="wide cars">{#each game.cars as car (car.at)}<span><b>{car.name}</b> {car.load}</span>{/each}</p>{/if}{/each}{#if game.shuttle}<p class="wide trouble">{game.shuttle}</p>{/if}{#if game.safe && game.warning}<p class="wide trouble">{game.warning}</p>{/if}</div>
 	{:else if game.title || game.voice}
-		<div class={['top', game.boss && 'boss', game.atWindows && 'under']}><p class={{ voice: game.voice || game.stuck }} aria-live="polite">{game.voice || game.stuck || game.title}</p>{#if game.title}<div class={['bar', game.stuck && 'stuck']} style:--line={game.colors?.[0]}><i style:width="{game.progress * 100}%"></i></div>{/if}</div>
+		<div class={['top', game.boss && 'boss', game.atWindows && 'under']}><p class={{ voice: game.voice || game.stuck, gone: instead }} aria-live="polite">{game.voice || game.stuck || game.title}</p>{#if game.title}<div class={['bar', game.stuck && 'stuck']} style:--line={game.colors?.[0]}><i style:width="{game.progress * 100}%"></i></div>{/if}</div>
 	{/if}
 	{#each game.doors as door}<i class={['doors', door.side, door.open && 'open', door.held && 'held']} aria-hidden="true"></i>{/each}
 	<!-- Never over the last thing on the board. -->
 	{#if game.message}<p class={['message', game.sided && 'under']} style:top={shut ? '62%' : game.board.length ? `max(35%,${board + 12}px)` : null}>{game.message}</p>{/if}
 	{#if game.plan && !game.news}<p class="hint plan">{game.plan.name}{#if game.plan.cost}<b class={{ enough: game.plan.ready }}>{game.plan.cost}</b>{:else if game.plan.wants}<span>{game.plan.wants}</span>{/if}</p>
-	{:else if game.news || game.hint}<p class={['hint', game.above && !game.news && !game.voice && !game.title && 'above']}>{game.news || game.hint}</p>{/if}
+	{:else if game.news || game.hint}<p class={['hint', raised && 'raised', beneath && 'beneath', instead && 'instead']}>{game.news || game.hint}</p>{/if}
 	<button class="pause" aria-label="Pause" onclick={() => game.pause()}></button>
 	{#if game.skippable.length}<button class="skip" aria-label="Skip the wait, {game.skips} left" onclick={() => game.skip()}>Skip the wait{#each { length: game.skips }}<i></i>{/each}</button>{/if}
 	{#if game.switchable}<button class="skip board-out" onclick={() => game.takeOut()}>Switchboard</button>{/if}
@@ -99,8 +103,10 @@
 	.low .hint{top:3.2em;right:auto;bottom:auto;left:.5em;margin:0;max-width:clamp(6em,50% - var(--sign) / 2 - 1em,11em);text-align:left}
 	/* Everything on the floor matters while there's a boss, so it goes over the wall, under the name of what she has to watch. */
 	.faces .hint{inset:calc(3.1em + 6px) 5em auto 10em}
-	/* She's at the front of the floor herself. */
-	.hud .above{inset:.8em 5em auto 10em}
+	.hint.raised{inset:.8em 5em auto 10em}
+	.hint.raised.beneath{top:calc(3.1em + 6px)}
+	.hint.raised.instead{top:.25em}
+	.top .gone{visibility:hidden}
 	.plan{display:flex;align-items:baseline;gap:.7em}
 	.plan b,.plan span{color:var(--dim)}
 	.plan .enough{color:var(--amber)}
