@@ -7,7 +7,7 @@ import { pieces, stands } from '../src/rules/builds.ts';
 import { stationLamps } from '../src/rules/lamps.ts';
 import { worth } from '../src/rules/boss.ts';
 import { cargo } from '../src/rules/finds.ts';
-import { gatesOf, homeRooms, offOf } from '../src/rules/home.ts';
+import { gatesOf, homeRooms, offOf, roomFor } from '../src/rules/home.ts';
 import { money, nextTime } from '../src/play/words.ts';
 import { aboard, dayOut } from '../src/play/rider.ts';
 import type { Art } from '../src/art/check.ts';
@@ -927,7 +927,7 @@ describe('beyond a station', () => {
 		expect([peek(game).built, game.near, game.plan]).toEqual([[bench.id], 'Workbench', null]);
 		await by(game, 'weapons');
 		game.use();
-		expect(await page('Between', game)).toMatch(new RegExp(`aria-pressed="true"[^>]*><h3[^>]*>${name}`));
+		expect(await page('Between', game)).toMatch(new RegExp(`aria-pressed="true"(?:(?!</button>)[\\s\\S])*?<h3[^>]*>${name}`));
 	});
 
 	test('closing the page in the middle of the flood leaves her at that station with the boots back in the shed, and once they\'re hers there\'s a way through', async () => {
@@ -2695,7 +2695,7 @@ describe('station pages', () => {
 		await by(game, 'books');
 		expect(game.near).toBe('Books');
 		game.use();
-		expect(game.shelf.map((s) => s.id)).toEqual(stations.map((s) => s.id).filter((id) => id === HOME || id === next.id));
+		expect(game.shelf.flatMap((l) => l.books.map((s) => s.id))).toEqual(stations.map((s) => s.id).filter((id) => id === HOME || id === next.id));
 		game.open(next.id);
 		expect(game.page).toMatchObject({ name: next.name, shelved: true });
 		game.putBack();
@@ -2704,13 +2704,13 @@ describe('station pages', () => {
 		game.open(HOME);
 		expect(game.page).toMatchObject({ name: stations[at]!.name, shelved: true });
 		game.browse();
-		expect(game.shelf.map((s) => s.id)).toEqual(stations.map((s) => s.id).filter((id) => id === HOME || id === next.id));
+		expect(game.shelf.flatMap((l) => l.books.map((s) => s.id))).toEqual(stations.map((s) => s.id).filter((id) => id === HOME || id === next.id));
 	});
 	test('the shelf at home has home\'s own book on it from the first night', async () => {
 		const game = await open(EVENING);
 		game.begin();
 		game.browse();
-		expect(game.shelf.map((s) => s.id)).toEqual([HOME]);
+		expect(game.shelf.flatMap((l) => l.books.map((s) => s.id))).toEqual([HOME]);
 		expect(saved() ?? []).toEqual([]);
 		game.open(HOME);
 		expect(saved()).toEqual([HOME]);
@@ -2718,6 +2718,77 @@ describe('station pages', () => {
 		expect(game.screen).toBe('books');
 	});
 
+});
+
+describe('what\'s in each tab', () => {
+	const other = lines.get('Orange')!.line, shared = stations[at]!, ORANGE = roomFor(fightContent, other.id);
+	const [hammer, hose, coil, gun] = ['track-hammer', 'fire-hose', 'third-rail-coil', 'rivet-gun'];
+	const by = async (game: Game, does: string) => { const { player, room } = peek(game).fight!, use = game.content.rooms[room]!.uses!.find((u) => u.does === does)!; Object.assign(player, { x: use.x, y: use.y }); await wait(0.2); };
+	const have = (more: Partial<Save>) => kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME], built: UP, weapon: gun, ...more }));
+	/** What's under each tab, by the tab, and the tabs there are to press. */
+	async function tabs(game: Game): Promise<{ row: string[]; under: Record<string, string> }> {
+		const html = await page('Between', game), [, ...parts] = html.split(/<div class="panel[^"]*" id="[^"-]*-([^"]*)"/);
+		const words = (s: string) => s.replace(/^[^>]*>/, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;|’/g, '\'').replace(/\s+/g, ' ').trim();
+		return { row: [...html.matchAll(/role="tab" id="[^"-]*-tab-([^"]*)"/g)].map((m) => m[1]!), under: Object.fromEntries(Array.from({ length: parts.length / 2 }, (_, i) => [parts[i * 2]!, words(parts[i * 2 + 1]!)])) };
+	}
+	const bench = async (more: Partial<Save>) => {
+		have(more);
+		const game = await open(EVENING);
+		game.begin();
+		await by(game, 'weapons');
+		game.use();
+		return tabs(game);
+	};
+	const names = (ids: string[], of: Record<string, { name: string }>, text: string) => ids.filter((id) => text.includes(of[id]!.name));
+	const weapons = Object.keys(fightContent.weapons), tools = Object.keys(fightContent.tools), upgrades = Object.keys(fightContent.upgrades);
+	const sold = (weapon: string) => upgrades.filter((id) => fightContent.upgrades[id]!.weapon === weapon);
+
+	test('with only the rivet gun there are no tools, and no tab for them', async () => {
+		const { row, under } = await bench({});
+		expect(row).toEqual(['weapons', 'upgrades']);
+		expect(names(weapons, fightContent.weapons, under.weapons!)).toEqual([coil, gun].sort());
+		expect(under.upgrades).toMatch(/^Rivet gun upgrades /);
+		expect(names(upgrades, fightContent.upgrades, under.upgrades!)).toEqual(sold(gun!));
+	});
+	test('weapons, tools and the upgrades for the one in her hand are each under their own', async () => {
+		const { row, under } = await bench({ weapon: coil, tools: ['pry-bar', 'crew-key'], tool: 'crew-key', owns: [coil!, hammer!, hose!] });
+		expect(row).toEqual(['weapons', 'tools', 'upgrades']);
+		expect(names(weapons, fightContent.weapons, under.weapons!)).toEqual([...weapons].sort());
+		expect(names(tools, fightContent.tools, under.weapons!)).toEqual([]);
+		expect(names(tools, fightContent.tools, under.tools!)).toEqual(['crew-key', 'pry-bar']);
+		expect(names(weapons, fightContent.weapons, under.tools!)).toEqual([]);
+		expect(under.upgrades).toMatch(/^Third-rail coil upgrades /);
+		expect(names(upgrades, fightContent.upgrades, under.upgrades!)).toEqual(sold(coil!));
+	});
+	const shelf = async (more: Partial<Save>) => {
+		have(more);
+		const game = await open(EVENING);
+		game.begin();
+		await by(game, 'books');
+		game.use();
+		return game;
+	};
+	const books = (of: { id: string; name: string }[], read: string[]) => of.filter((s) => read.includes(s.id)).map((s) => s.name).join(' ');
+
+	test('a line has a tab once it has pages, and there are none with one line', async () => {
+		const game = await shelf({ read: [stations.at(-1)!.id] }), { row, under } = await tabs(game);
+		expect(row).toEqual([]);
+		expect(under).toEqual({ [LINE]: books(stations, [HOME, stations.at(-1)!.id]) });
+	});
+	test('the books are a line at a time, in the order the stations come, and home\'s is on both', async () => {
+		const read = [other.stations.at(-1)!.id, stations.at(-1)!.id, other.stations[0]!.id, stations[0]!.id];
+		const game = await shelf({ read, won: [ORANGE] }), { row, under } = await tabs(game);
+		expect(row).toEqual([LINE, other.id]);
+		expect(under).toEqual({ [LINE]: books(stations, [...read, shared.id]), [other.id]: books(other.stations, [...read, shared.id]) });
+	});
+	test('reading a page and putting it back leaves the same tab up', async () => {
+		const game = await shelf({ read: [other.stations[0]!.id], won: [ORANGE] });
+		expect(game.shelfOn).toBe(LINE);
+		game.shelfOn = other.id;
+		game.open(other.stations[0]!.id);
+		game.putBack();
+		expect([game.screen, game.shelfOn]).toEqual(['books', other.id]);
+	});
 });
 
 describe('past stations that are lit', () => {

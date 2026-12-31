@@ -144,6 +144,8 @@ const GET = 'Get the lights';
 
 /** A line's board of lamps, one for each of its stations. */
 export interface LampBoard { id: string; name: string; colors: readonly string[]; lamps: (StationLamp & { name: string })[] }
+/** A line's books on the shelf at home, in the order its stations come. `colors` are its sign's, lit and then not. */
+export interface Shelf { id: string; name: string; colors: readonly string[]; books: { id: string; name: string }[] }
 /** A station's page, as it's read. `on` is the thing it's written on, and `shelved` is when it came off the shelf, so that's where it goes back. */
 export interface Page extends StationFacts { name: string; on: string; shelved: boolean }
 /** Something for sale, as its screen shows it. */
@@ -293,8 +295,8 @@ export class Game extends Made {
 	get arm(): string { return this.#held || this.save.weapon; }
 	/** The lamp boards, a line each, and which one's up. */
 	boards = $state.raw<LampBoard[]>([]); boardOn = $state('');
-	/** The station page she's holding, and the ones on the shelf, a line at a time in the line's order. */
-	page = $state<Page | null>(null); shelf = $state<{ id: string; name: string }[]>([]);
+	/** The station page she's holding, the ones on the shelf, a line at a time, and which line's are up. */
+	page = $state<Page | null>(null); shelf = $state.raw<Shelf[]>([]); shelfOn = $state('');
 	/** The tool she's just picked up, and whether what it does goes on the left of her or the right. */
 	got = $state<{ name: string; text: string; thing: string; left: boolean } | null>(null);
 	/** How many powers she's still to take here, and the one she's just taken. */
@@ -1533,14 +1535,23 @@ export class Game extends Made {
 		const { run } = this.#shift!;
 		this.boards = this.#hers.map((id) => {
 			const { line } = this.world.lines.get(id)!, lamps = stationLamps(this.content, run, this.#rails[id]!.stations, run.fight!.kind === 'home');
-			return { id, name: line.name, colors: Object.values(this.world.drawn).find((l) => l.id === id)?.colors ?? [line.color, line.color], lamps: lamps.map((lamp) => ({ ...lamp, name: this.#name(lamp.id) })) };
+			return { id, name: line.name, colors: this.#colors(line), lamps: lamps.map((lamp) => ({ ...lamp, name: this.#name(lamp.id) })) };
 		});
 		this.boardOn = this.line.id;
 	}
-	/** What's on the shelf at home. */
-	browse(): void {
-		const all = [this.line, ...[...this.world.lines.values()].map((l) => l.line)].flatMap((l) => l.stations);
-		this.shelf = all.filter((s, i) => (this.save.read.includes(s.id) || s.id === this.home) && all.findIndex((o) => o.id === s.id) === i).map(({ id, name }) => ({ id, name }));
+	/** A line's sign: the colors it's drawn in on the map at home. */
+	#colors(line: Line): readonly string[] { return Object.values(this.world.drawn).find((l) => l.id === line.id)?.colors ?? [line.color, line.color]; }
+	/**
+	 * What's on the shelf at home. It opens on the line asked for, which is the one it was on unless she's just walked up. Home's book is
+	 * on every line that stops there, but by itself it doesn't bring up a line she hasn't got.
+	 */
+	browse(on = this.shelfOn): void {
+		const hers = this.#hers, order = [...new Set([this.world.home.line, ...this.world.lines.keys()])];
+		this.shelf = order.flatMap((id) => {
+			const { line } = this.world.lines.get(id)!, books = line.stations.filter((s) => this.save.read.includes(s.id) || s.id === this.home).map(({ id, name }) => ({ id, name }));
+			return books.some((b) => b.id !== this.home) || (books.length && hers.includes(id)) ? [{ id, name: line.name, colors: this.#colors(line), books }] : [];
+		});
+		this.shelfOn = this.shelf.some((l) => l.id === on) ? on : this.shelf[0]!.id;
 		this.#stop('books');
 	}
 	/** Uses whatever she's standing by: opens the map or the workbench, makes camp, or throws the switch. */
@@ -1551,7 +1562,8 @@ export class Game extends Made {
 		if (this.#shift!.passing) { const bus = !!this.#shift!.run.train!.bus; this.#shift!.request(); this.#sounds.play(bus ? 'cord' : 'choose'); if (!bus) this.#say('Stop requested', 1.6); this.#pass(); this.#look(); return; }
 		const { does, passage } = this.#shift!.near!;
 		if (does === 'read') return this.open(this.#shift!.here);
-		if (does === 'books') return this.browse();
+		// It opens on the line whose trains come in where she's standing.
+		if (does === 'books') return this.browse(this.content.rooms[this.#shift!.run.fight!.room]!.line ?? this.line.id);
 		if (does === 'tool') {
 			const { name, text, thing } = this.content.tools[this.#shift!.takeTool()!]!;
 			this.#camp();
