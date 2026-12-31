@@ -82,6 +82,8 @@ export function ahead(s: Sim, part: Charges, o: Charging): { far: number; stops:
 
 /** How far into where it's standing somewhere is, out of 1, or less than nothing outside it. */
 const inside = (o: At, { x, y }: At): number => 1 - Math.hypot((x - o.x) / BODY.x, (y - o.y) / BODY.y);
+/** Nothing she fires gets through it. */
+export const stops = ({ now }: Pick<Doing, 'now'>, at: At): boolean => inside(now, at) > 0;
 /** Out of where it's standing by the shortest way there's floor for, and not onto a nest that'd hurt her. */
 function clears(s: Sim, o: At, who: At, dt: number): void {
 	const { fight, content } = s, deep = inside(o, who);
@@ -111,15 +113,17 @@ export function step(s: Sim, { part, now: o }: Doing, dt: number): void {
 	const stands = () => {
 		clears(s, o, p, dt);
 		for (const e of fight.growth) if (e.health > 0 && !e.flung && !content.enemies[e.kind]!.rooted && !aloft(s, e)) clears(s, o, e, dt);
-		for (const shot of fight.shots) if (shot.left > 0 && inside(o, shot) > 0) { shot.left = 0; say(s, { type: 'glances', x: shot.x, y: shot.y, fromX: shot.x - shot.vx, fromY: shot.y - shot.vy }); }
 	};
+	const glances = () => { for (const shot of fight.shots) if (shot.left > 0 && stops({ now: o }, shot)) { shot.left = 0; say(s, { type: 'glances', x: shot.x, y: shot.y, fromX: shot.x - shot.vx, fromY: shot.y - shot.vy }); } };
 	if (rests(fight) || fight.over) {
 		if (o.is !== 'rests') Object.assign(o, { is: 'rests', left: part.first });
+		glances();
 		if (rests(fight)) o.quit = o.busy ? Math.min(GONE, (o.quit ?? 0) + dt) : GONE;
 		stands();
 		return;
 	}
 	o.busy = true;
+	glances();
 	if (frozen(fight)) return;
 	const aim = fight.bait ?? p;
 	o.left -= dt;

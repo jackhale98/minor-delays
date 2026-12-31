@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { fightContent } from '../../src/content/index.ts';
 import { nearest } from '../../src/rules/hits.ts';
 import { goIn, leaveRoom } from '../../src/rules/beyond.ts';
+import { reaches } from '../../src/rules/hose.ts';
 import { helps, soon, wrong } from '../../src/rules/parts.ts';
 import { ahead, BODY, type Charges, GONE, middle, set, squarely } from '../../src/rules/parts/charges.ts';
 import type { Shift } from '../../src/rules/shift.ts';
@@ -126,6 +127,13 @@ describe('the road roller', () => {
 		f(s).shots.push({ x: 262, y: MID, vx: 270, vy: 0, left: 0.8, damage: 9, passed: [] } as never);
 		const heard = live(all, 0.3);
 		expect([heard.filter((h) => h.type === 'glances').length, f(s).shots.length, here.now.is]).toEqual([1, 0, 'rests']);
+	});
+	test('water gets as far as it and no further, parked or on its way', () => {
+		for (const is of ['rests', 'goes'] as const) {
+			const all = alone(), { s, here } = all;
+			Object.assign(here.now, { is });
+			expect([is, reaches(sim(s), { x: 240, y: MID }, 0, 120) < 60 - BODY.x + 6, reaches(sim(s), { x: 240, y: MID }, Math.PI, 120)]).toEqual([is, true, 120]);
+		}
 	});
 	test('down the stairs and back up, it\'s where it got to, clear of her, and has to start all over again', () => {
 		for (const x of [70, 300, 520]) for (const is of ['rests', 'warns', 'goes'] as const) {
