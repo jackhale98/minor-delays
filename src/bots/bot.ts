@@ -243,7 +243,7 @@ export class Bot {
 		const [end] = locking && ends(f) ? both(f).toSorted((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x)) : [];
 		if (end && !threat) { const to = { x: Math.abs(end.x - 36), y: doorway(f) }, d = apart(to, p) || 1; x += (to.x - p.x) / d * 70; y += (to.y - p.y) / d * 70; }
 		// Standing still is what gets it to come down.
-		if (!threat && danger < 40 && f.growth.length && f.growth.every(above) && !f.coming.length) return act;
+		if (!threat && danger < 40 && !help.length && f.growth.length && f.growth.every(above) && !f.coming.length) return act;
 		if (random(this.#chance) < this.skill) {
 			const ready = p.dashing <= 0 && dashes({ run, content, fight: f }) > 0;
 			const leap = ready && !threat ? help.find((h) => h.dash) : undefined;
@@ -252,7 +252,7 @@ export class Bot {
 			if (hung) { const d = apart(hung, p) || 1; return { x: (hung.x - p.x) / d, y: (hung.y - p.y) / d, dash: true }; }
 			if (leap) { const d = apart(leap, p) || 1; return { x: (leap.x - p.x) / d, y: (leap.y - p.y) / d, dash: true }; }
 			// With something heavy, a dash is how it hits anything.
-			const hits = maul && ready && !threat && !p.heft && !f.boss?.riding && p.charge >= HEAVY.charge ? best({ content, run, fight: f }, maul, boots, (at) => due({ content, run, fight: f }, at) < HEAVY.until) : null;
+			const hits = maul && ready && !threat && !p.heft && !f.boss?.riding && p.charge >= HEAVY.charge ? best({ content, run, fight: f }, maul, boots, this.uses, (at) => due({ content, run, fight: f }, at) < HEAVY.until) : null;
 			if (hits && hits.does >= Math.min(HEAVY.does, near?.health ?? 0)) return { x: hits.x, y: hits.y, dash: true };
 			act.dash = ((close < 22 && !kept) || across) && ready;
 			if (charge && !threat && Math.abs(charge.x - p.x) < 16 && p.y - f.top < 46) return { x: (charge.x - p.x) / 46, y: -1, dash: true };

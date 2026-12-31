@@ -35,7 +35,7 @@ export interface Player {
 	/** Her next release hits harder. */
 	primed: boolean;
 	/** With something heavy: up while she dashes, then on its way down, and then on the floor and so is she, for this many seconds each. */
-	heft?: { falls: number; stays: number };
+	heft?: { falls: number; stays: number; /** It's coming down once more, with this much charge, and this many times as hard. */ again?: { charge: number; much: number } };
 	/** With water: how many seconds of pressure she has, and how many is all she can. How hard it hits this time, which way it's pointing, and seconds until it next hurts what's in it. While it's coming out, `on` is whatever it's at. */
 	jet?: { left: number; of: number; harder: number; angle: number; next: number; on?: number };
 }

@@ -31,7 +31,7 @@ export const shutIn = ({ fight }: Pick<Sim, 'fight'>, e: Growth): boolean => (fi
 export function lockable(s: Sim): { key: Key; x: number; y: number } | null {
 	const { fight } = s, p = fight.player;
 	if (fight.over || !carries(s)) return null;
-	const nest = fight.growth.filter((e) => s.content.enemies[e.kind]!.behavior.do === 'breed' && e.health > e.full * NEST.from && !shutIn(s, e) && apart(e, p) < REACH.nest).sort((a, b) => apart(a, p) - apart(b, p))[0];
+	const nest = fight.growth.filter((e) => s.content.enemies[e.kind]!.behavior.do === 'breed' && !s.content.enemies[e.kind]!.doorless && e.health > e.full * NEST.from && !shutIn(s, e) && apart(e, p) < REACH.nest).sort((a, b) => apart(a, p) - apart(b, p))[0];
 	if (nest) return { key: { on: 'cabinet', id: nest.id, left: NEST.holds }, x: nest.x, y: nest.y };
 	const door = rides(fight) ? doorways(fight).find(({ part, left, now }) => part.on === undefined && left <= 0 && now.by === undefined && !now.clears && Math.abs(now.x - p.x) < REACH.doors.wide && p.y < fight.top + REACH.doors.deep) : undefined;
 	if (door) return { key: { on: 'doors', x: door.now.x }, x: door.now.x, y: fight.top };

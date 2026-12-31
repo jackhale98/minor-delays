@@ -1,0 +1,9 @@
+{
+  "health": 64,
+  "size": 13,
+  "drops": 0,
+  "rooted": true,
+  "doorless": true,
+  "behavior": { "do": "breed", "every": 3.2, "crowd": 10, "ring": 7, "ringEvery": 4, "ringRange": 170, "spitSpeed": 52 },
+  "found": {}
+}

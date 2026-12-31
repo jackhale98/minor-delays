@@ -13,7 +13,7 @@ import { atPlatform, dashes, safe, STEP } from '../rules/fight.ts';
 import { flight } from '../rules/fling.ts';
 import { roomFor, unlockable } from '../rules/home.ts';
 import { clamp, frozen, gift, SETTLES } from '../rules/hits.ts';
-import { heavy, lands } from '../rules/heft.ts';
+import { head, heavy, lands } from '../rules/heft.ts';
 import { pressure, spraying } from '../rules/hose.ts';
 import { RATTLE, unseen } from '../rules/surroundings.ts';
 import type { Fight, Growth, Over, Run, Shot, ThingHere } from '../rules/state.ts';
@@ -557,7 +557,7 @@ export class Scene {
 	#heavy(run: Run, fight: Fight): void {
 		const s = { content: this.content, run, fight }, part = heavy(s), p = fight.player;
 		if (!part || fight.over || safe(fight) || p.heft || p.thrown > 0 || dashes(s) < 1) return;
-		const { x, y } = lands(s, part), g = this.#g, { palette } = this.art, full = p.charge >= 1, wide = part.head + 4, deep = Math.round(wide * 0.6);
+		const { x, y } = lands(s, part), g = this.#g, { palette } = this.art, full = p.charge >= 1, wide = head(s, part) + 4, deep = Math.round(wide * 0.6);
 		g.globalAlpha = 0.45 + 0.55 * p.charge;
 		for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const [color, down] of [[palette.k!, 1], [full ? '#ffffff' : palette.y!, 0]] as const) {
 			block(g, color, Math.round(x + sx * wide) - (sx > 0 ? 4 : 0), Math.round(y + sy * deep) + down, 5, 1);
@@ -749,6 +749,8 @@ export class Scene {
 		if (behind(fight.player) && !this.#upon(fight)) this.#you(run, fight, true);
 		g.restore();
 	}
+	/** Whether it's somewhere she can't see it at all, because of what the room does. Under water she still can, a bit. */
+	#away(fight: Fight, e: Growth): boolean { return typeof this.#parts.looks({ content: this.content, fight }, e) === 'object'; }
 	#growth(fight: Fight, e: Growth, x: number, y: number, edge = false): void {
 		if (this.#monsters.hangs(e)) { if (!edge) this.#monsters.hang(fight, e); return; }
 		const g = this.#g, { palette } = this.art, worn = this.#worn(e), { sheet } = worn, { behavior, rooted, size } = this.content.enemies[e.kind]!, poised = e.stage === 1 && !e.asleep;
@@ -760,6 +762,7 @@ export class Scene {
 		const froze = !e.asleep && e.stun > 0 && frozen(fight);
 		const jitter = this.calm || e.asleep || froze || held ? 0 : e.stun > 0 ? Math.random() * 2 - 1 : poised ? Math.random() - 0.5 : this.#parts.shakes({ fight }, e), hop = this.calm || froze || held || !/move|loot/.test(name) ? 0 : Math.abs(Math.sin(e.phase * 9)) * note(sheet.notes, 'hop', 0), down = this.#parts.sunk({ content: this.content, fight }, e) * usual.height, top = y - Math.max(usual.height, s.image.height) + down;
 		if (edge) return this.#put(s, x, y - hop + (rooted ? 2 : 0));
+		if (e.under && held) return;
 		if (e.under && !down) return sunk(g, x, y, s.image.height, palette.l!, fight.time, this.calm, () => this.#put(s, x, y + 2));
 		if (e.flung?.over) return this.#flying(e.flung.over, x, y, s);
 		const deep = this.#deep(fight, { x, y, nest: !!e.nest }), it = () => {
@@ -891,7 +894,7 @@ export class Scene {
 		if (back) for (const { x, on } of lamps(fight.width, back.x, fight.time, this.calm)) { g.globalAlpha = on; for (let y = 16; y < this.#room!.image.height; y += 44) hole(x, y, 62); g.globalAlpha = 1; }
 		hole(p.x, p.y - 8, 66 + Math.round(pressure(p) * 22));
 		hole(p.x + p.dx * 34, p.y - 6 + p.dy * 26, 56);
-		for (const e of fight.growth) if (!e.asleep && !isBoss(this.content, e.kind) && this.#parts.looks({ content: this.content, fight }, e) !== 'back') hole(e.x, e.y - 6, note(this.#worn(e).sheet.notes, 'see', 13));
+		for (const e of fight.growth) if (!e.asleep && !isBoss(this.content, e.kind) && !(e.under && this.#away(fight, e)) && this.#parts.looks({ content: this.content, fight }, e) !== 'back') hole(e.x, e.y - 6, note(this.#worn(e).sheet.notes, 'see', 13));
 		for (const [x, y, r] of [...this.#monsters.lights(fight), ...this.#screens.lights(fight), ...this.#hose.lights(), ...this.#tanks.lights(fight.things), ...this.#parts.lights({ content: this.content, run, fight }), ...(this.#boss?.lights(fight) ?? [])]) hole(x, y, r);
 		for (const o of [...fight.spits, ...fight.shots]) hole(o.x, o.y, 14);
 		for (const m of fight.coming) hole(m.x, m.y - 3, 24);
@@ -935,7 +938,7 @@ export class Scene {
 		const g = this.#g, { palette } = this.art, p = fight.player, lamp = (color: string, x: number, y: number, r: number) => g.drawImage(glow(color, r), Math.round(x - r), Math.round(y - r));
 		g.globalCompositeOperation = 'lighter';
 		g.globalAlpha = GLOW;
-		for (const e of fight.growth) if (!e.asleep && !isBoss(this.content, e.kind) && !this.#growing.spent(e)) { const { notes } = this.#worn(e).sheet, at = this.#growing.place(e), [color, r] = shine(notes, palette); lamp(color, at.x, at.y - note(notes, 'glow', 5, 2) + (this.#monsters.hangs(e) ? 0 : note(notes, 'high', 0)), r); }
+		for (const e of fight.growth) if (!e.asleep && !isBoss(this.content, e.kind) && !this.#growing.spent(e) && !(e.under && this.#away(fight, e))) { const { notes } = this.#worn(e).sheet, at = this.#growing.place(e), [color, r] = shine(notes, palette); lamp(color, at.x, at.y - note(notes, 'glow', 5, 2) + (this.#monsters.hangs(e) ? 0 : note(notes, 'high', 0)), r); }
 		for (const o of fight.spits) lamp(palette.p!, o.x, this.#rise(o) - 2, LAMP.spit);
 		// A lit tank or a lamp over the plants, for as long as it lasts.
 		for (const t of fight.things) { const light = this.#light(t); if (light?.[2]) lamp(palette[String(light[2])]!, t.x, t.y - Number(light[1]), Number(light[0])); }

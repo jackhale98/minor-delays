@@ -6,7 +6,7 @@ import { shutIn } from './key.ts';
 import { aimed, ducked, loners, softens } from './parts.ts';
 import { doorways } from './parts/doors.ts';
 import { random } from './random.ts';
-import type { Fight, Growth, Happened, Hit, Sim } from './state.ts';
+import type { Fight, Growth, Happened, Hit, Run, Sim } from './state.ts';
 import { flash, parted, shockAt, unseen } from './surroundings.ts';
 
 export const clamp = (v: number, low: number, high: number) => (v < low ? low : v > high ? high : v);
@@ -32,6 +32,11 @@ function using({ run, content }: Pick<Sim, 'run' | 'content'>): string[] {
 	return run.tool ? [run.tool, ...keys] : keys;
 }
 
+/** Whether a power does anything for what she's holding, and she has whatever it needs. What her weapon does by itself counts as having it. */
+export function suits({ run, content }: { run: Pick<Run, 'weapon' | 'powers'>; content: FightContent }, power: string): boolean {
+	const { without = [] } = content.weapons[run.weapon]!;
+	return !without.includes(power) && (content.powers[power]!.needs ?? []).every((n) => run.powers[n] || without.includes(n));
+}
 /** How much of something the powers you've taken, the things you've bought and the tools you're using add up to. */
 export function gift({ run, content }: Pick<Sim, 'run' | 'content'>, name: Gift): number {
 	let sum = using({ run, content }).reduce((all, id) => all + (content.tools[id]?.gives[name] ?? 0), 0);

@@ -7,7 +7,7 @@ import { beyondAt, goIn, leave, leaveRoom, open, openable, owed, spot, stirs, th
 import { atPlatform, enter, fix, overrun, rideLength, safe, STEP, step, trouble, troubleAt } from './fight.ts';
 import { cargo, type Found, isFind, leftIn, look } from './finds.ts';
 import { bring, farOut, guard, mix, nest, swell, wave } from './growth.ts';
-import { apart, clamp, gift, wake } from './hits.ts';
+import { apart, clamp, gift, suits, wake } from './hits.ts';
 import { cross, gate, homesOf, roomFor, takeBack, wayIn, win } from './home.ts';
 import { lock, lockable } from './key.ts';
 import { lasting, offered, press } from './parts.ts';
@@ -521,7 +521,7 @@ export class Shift {
 	#offer(from: From, voice: string | null): void {
 		const { run } = this, { powers } = this.content, open = Object.keys(powers).filter((id) => {
 			const p = powers[id]!;
-			return !p.hidden && (run.powers[id] ?? 0) < p.max && (p.needs ?? []).every((n) => run.powers[n]) && !(p.riding && !run.train && from !== 'wait' && from !== 'beyond');
+			return !p.hidden && (run.powers[id] ?? 0) < p.max && suits(this, id) && !(p.riding && !run.train && from !== 'wait' && from !== 'beyond');
 		});
 		const shuffled = open.map((id) => [id, random(run)] as const).sort((a, b) => a[1] - b[1]).map(([id]) => id);
 		const together = shuffled.filter((id) => powers[id]!.needs), plain = shuffled.filter((id) => !powers[id]!.needs);

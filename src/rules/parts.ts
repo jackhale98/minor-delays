@@ -32,6 +32,7 @@ import * as pipes from './parts/pipes.ts';
 import * as plays from './parts/plays.ts';
 import * as poses from './parts/poses.ts';
 import * as queues from './parts/queues.ts';
+import * as rattles from './parts/rattles.ts';
 import * as sends from './parts/sends.ts';
 import * as shines from './parts/shines.ts';
 import * as shoves from './parts/shoves.ts';
@@ -104,6 +105,7 @@ export type Doing =
 	| plays.Doing
 	| poses.Doing
 	| queues.Doing
+	| rattles.Doing
 	| sends.Doing
 	| shines.Doing
 	| shoves.Doing
@@ -147,6 +149,7 @@ const list = (): List => ({
 	plays,
 	poses,
 	queues,
+	rattles,
 	sends,
 	shines,
 	shoves,

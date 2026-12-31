@@ -1,9 +1,12 @@
 {
+  "name": "the repair shop",
   "door": "stairs-up",
-  "goes": {"in": "Go up", "out": "Go down"},
+  "goes": { "in": "Go up", "out": "Go down" },
   "lights": true,
+  "pays": { "powers": 1, "finds": 2, "skips": 0 },
   "in": "dump",
   "rooms": {
-    "dump": {"back": {"by": "shop-door"}}
+    "dump": { "back": { "to": "repair-shop", "by": "shop-door" } },
+    "repair-shop": { "front": { "to": "dump", "by": "shop-door" } }
   }
 }
