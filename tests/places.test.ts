@@ -153,6 +153,20 @@ describe('home before anyone lived there', () => {
 		expect(at('station').then!.layout).toEqual(all.layout);
 		run.lit = lit;
 	});
+	test('what she brings home doesn\'t hide the chalk that\'s for something else', () => {
+		const wide = (id: string) => art.things[id]!.frames.whole!.rows[0]!.length, over = (a: number, b: number, c: number, d: number) => Math.max(0, Math.min(b, d) - Math.max(a, c));
+		let marks = 0;
+		for (const [id, room] of Object.entries(fightContent.rooms)) for (const { draw, x, y, until } of (art.rooms[room.theme ?? '']?.[id] as Layout | undefined)?.stands ?? []) {
+			const foot = Number(art.things[draw]!.notes.foot?.[0] ?? 0), half = wide(draw) / 2;
+			if (!foot) continue;
+			marks++;
+			for (const t of room.things) if ('thing' in t && t.has && t.has !== until) {
+				const of = wide(t.thing!) / 2, tall = art.things[t.thing!]!.frames.whole!.rows.length, hides = over(x - half, x + half, t.x - of, t.x + of) * over(y, y + foot, t.y - tall, t.y) / (half * 2 * foot);
+				expect(hides, `${t.thing} on ${draw}`).toBeLessThan(0.2);
+			}
+		}
+		expect(marks).toBeGreaterThan(0);
+	});
 	test('nothing she can use at home is in the dark, however few stations are lit', () => {
 		const { run } = start();
 		run.at = stand('place-state'); run.home = 'place-state';

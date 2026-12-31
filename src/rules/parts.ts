@@ -23,6 +23,7 @@ import * as makes from './parts/makes.ts';
 import * as opens from './parts/opens.ts';
 import * as passes from './parts/passes.ts';
 import * as pipes from './parts/pipes.ts';
+import * as plays from './parts/plays.ts';
 import * as poses from './parts/poses.ts';
 import * as queues from './parts/queues.ts';
 import * as sends from './parts/sends.ts';
@@ -35,7 +36,7 @@ import * as swings from './parts/swings.ts';
 import * as switches from './parts/switches.ts';
 import * as tumbles from './parts/tumbles.ts';
 import { helps as fed } from './powered.ts';
-import type { Fight, Growth, Sim } from './state.ts';
+import type { Away, Fight, Growth, Sim } from './state.ts';
 
 // What a room does of its own accord, whoever's in it. Its file lists the parts in `does`, and so can a stretch of line in places.json for
 // the cars that go along it. Any part works in any kind of room. There's always a warning, and nothing traps her or stops a trip from ending.
@@ -86,6 +87,7 @@ export type Doing =
 	| opens.Doing
 	| passes.Doing
 	| pipes.Doing
+	| plays.Doing
 	| poses.Doing
 	| queues.Doing
 	| sends.Doing
@@ -120,6 +122,7 @@ const list = (): List => ({
 	opens,
 	passes,
 	pipes,
+	plays,
 	poses,
 	queues,
 	sends,
@@ -195,6 +198,8 @@ interface Comes<D extends Doing> {
 interface Stays<D extends Doing> {
 	/** What it keeps track of, as she comes in. With the lights on, it's as it is once the nests are gone. */
 	begins: (part: D['part'], lit: boolean) => D['now'];
+	/** How it is when she's been out of the room for so many seconds and comes back in. `now` has the id of each growth that was there, by the one it had. A part without this starts again. */
+	back?: (here: D, away: number, now: ReadonlyMap<number, number>) => D['now'];
 	/** Every step. The lights coming on doesn't stop it, so it has to see to that itself. */
 	step: (s: Sim, here: D, dt: number) => void;
 }
@@ -221,6 +226,11 @@ export const rests = (fight: Fight): boolean => (fight.kind === 'beyond' && !fig
 /** What's still going once the lights are on, as it is now. */
 export const lasting = ({ does }: Fight): Doing[] => does.filter((h) => !beats(h));
 
+/** What's to be kept of these while she's out of the room. */
+export const keepsOn = (fight: Fight): Doing[] => lasting(fight).filter((h) => rules(h.part).back);
+/** They take up where they'd be by now. */
+export function goOn({ fight }: Sim, { for: away, does }: Away, now: ReadonlyMap<number, number>): void { keepsOn(fight).forEach((h, i) => { const was = does[i]; if (was?.part.do === h.part.do) h.now = rules(h.part).back!(was as never, away, now) as never; }); }
+
 /** Whether it's a train or a bus on its way somewhere. */
 export const rides = ({ kind }: Pick<Fight, 'kind'>): boolean => kind === 'car' || kind === 'bus';
 /** Nothing new starts, or climbs in, this close to the end of a ride. */
@@ -244,7 +254,7 @@ export const offered = (s: Sim): { here: Doing; at: At; button: string } | undef
 export function press(s: Sim, here: Doing): void {
 	const { pressed, softens } = rules(here.part), { player: { x, y } } = s.fight;
 	pressed?.(s, here);
-	if ('hint' in here.part && here.part.hint) say(s, { type: 'hint', of: here.part.do, says: here.part.hint, once: !softens, x, y });
+	if ('hint' in here.part && here.part.hint && !rests(s.fight)) say(s, { type: 'hint', of: here.part.do, says: here.part.hint, once: !softens, x, y });
 }
 export const worth = (s: Sim, here: Doing): boolean => !!rules(here.part).worth?.(s, here);
 

@@ -1,0 +1,38 @@
+{
+  "kind": "beyond",
+  "theme": "showroom",
+  "fits": "in",
+  "width": 500,
+  "top": 84,
+  "bottom": 212,
+  "dark": 0.42,
+  "without": ["eel"],
+  "joins": [{ "enemy": "small-fry", "share": 1.2 }],
+  "start": { "x": 96, "y": 184 },
+  "nests": { "enemy": "nest", "from": [0, 0, 0], "every": 3, "perMinute": 3, "at": [{ "x": 120, "y": 116 }, { "x": 322, "y": 96 }, { "x": 372, "y": 150 }] },
+  "does": [
+    {
+      "do": "plays",
+      "thing": "grand-piano",
+      "reach": 160,
+      "pushes": 420,
+      "slams": 8,
+      "jams": 6,
+      "rests": 10,
+      "button": "Play",
+      "hint": "Play when growth's between the piano and a nest.",
+      "sounds": { "comes": "piano-note", "over": "piano-ready" }
+    }
+  ],
+  "uses": [
+    { "does": "up", "x": 56, "y": 190, "reach": 28 },
+    { "does": "read", "x": 102, "y": 98, "reach": 22 },
+    { "does": "take", "x": 408, "y": 112, "reach": 30 },
+    { "does": "tool", "x": 330, "y": 188, "reach": 24 }
+  ],
+  "things": [
+    { "thing": "stairs-down", "x": 56, "y": 206 },
+    { "role": "page", "x": 102, "y": 92 },
+    { "thing": "grand-piano", "x": 250, "y": 134, "box": [212, 116, 288, 134] }
+  ]
+}

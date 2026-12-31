@@ -84,6 +84,7 @@ export function step(s: Sim, input: Input): void {
 	fight.happened = fight.since;
 	fight.since = [];
 	if (!safe(fight)) s.run.log.rooms.at(-1)!.seconds += dt;
+	for (const o of Object.values(s.run.beyond?.away ?? {})) o.for += dt;
 	const { pressed } = fight;
 	for (const button of BUTTONS) pressed[button] ||= !!input[button];
 	// Everything freezes for a moment on a big hit. A button pressed then still counts.

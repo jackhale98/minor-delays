@@ -38,7 +38,7 @@ export interface Layout {
 	/** How far past its right end there's something to see, so the picture goes on that far. */
 	shows?: number;
 	/** What stands in the room only to be looked at, from art/things. The rules know nothing of it. */
-	stands?: Stand[];
+	stands?: (Stand & { /** What's found for that spot, from content/keeps. Once it's home, this goes. */ until?: string })[];
 }
 /** A long low patch of light on the floor: its middle, how wide the row of lamps over it is, and how far past them it reaches. */
 export interface Pool { x: number; y: number; wide: number; reach: number }
