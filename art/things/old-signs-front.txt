@@ -1,0 +1,22 @@
+# The one leaning at the front of the old signs at Oak Grove, its back to the platform.
+# foot: rows below the spot it stands on. rise: it has no shadow of its own.
+
+foot 2
+rise 0
+hides 11
+
+[whole]
+kkkkkkkkkkkkkkkkkkkkkk
+kggggggggggggggggggggk
+kGGGGGGGGGGGGGGGGGGGGk
+kGGGGGGGGGGGGGGGGGGGGk
+kqqkkqqqqqqqqqqqqkkqqk
+kqqkkqqqqqqqqqqqqkkqqk
+kGGGGGGGGGGGGGGGGGGGGk
+kGGGGGGGGGGGGGGGGGGGGk
+kGGGGGGGGGGGGGGGGGGGGk
+kqqkkqqqqqqqqqqqqkkqqk
+kqqkkqqqqqqqqqqqqkkqqk
+kGGGGGGGGGGGGGGGGGGGGk
+kGGGGGGGGGGGGGGGGGGGGk
+kkkkkkkkkkkkkkkkkkkkkk

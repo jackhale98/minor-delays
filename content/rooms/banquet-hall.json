@@ -19,13 +19,14 @@
   ],
   "uses": [
     {"does": "up", "x": 70, "y": 92, "reach": 28},
-    {"does": "read", "x": 118, "y": 98, "reach": 22},
-    {"does": "take", "x": 474, "y": 104, "reach": 26},
+    {"does": "read", "x": 196, "y": 96, "reach": 26},
+    {"does": "take", "x": 426, "y": 98, "reach": 18},
     {"does": "tool", "x": 330, "y": 100, "reach": 24}
   ],
   "things": [
     {"thing": "hall-door", "x": 70, "y": 84},
-    {"role": "page", "x": 118, "y": 90},
+    {"role": "page", "x": 196, "y": 84},
+    {"role": "keep", "x": 426, "y": 86},
     {"thing": "kitchen-hatch", "x": 314, "y": 84},
     {"thing": "banquet-table", "x": 258, "y": 154, "box": [104, 140, 412, 154]},
     {"thing": "folding-wall", "x": 477, "y": 124, "size": 5, "box": [444, 108, 510, 124]}

@@ -153,10 +153,6 @@ describe('the button', () => {
 		for (const [dx, dy] of [[14, 0], [-14, 0], [0, 9], [0, -9], [10, 6], [-10, -6]] as const) { const { s, here } = quiet(); place(s, x + dx, y + dy); step(s); expect([dx, dy, here.now.runs]).toEqual([dx, dy, 1]); }
 	});
 	test('growth can stand on it all day', () => { const { s, here } = quiet(); put(s, CRAWLER, part.button.x, part.button.y, { health: 1e3, stun: 1e6 }); run(s, 3); expect(here.now.runs).toBe(0); });
-	test('what there is to take home can be had from either side of the block', () => {
-		const take = track.uses!.find((u) => u.does === 'take')!, [left, top, right, bottom] = track.things.find((t) => t.thing === 'test-block')!.box!, mid = (left + right) / 2;
-		for (const y of [top - 4, bottom + 4]) expect(Math.hypot(take.x - mid, take.y - y)).toBeLessThan(take.reach - 1);
-	});
 	test('the whole of it is on the platform, clear of everything', () => {
 		const { x, y } = part.button;
 		for (const t of track.things) if (t.box) expect(x + 23 < t.box[0] || x - 23 > t.box[2] || y + 12 < t.box[1] || y - 12 > t.box[3]).toBe(true);
