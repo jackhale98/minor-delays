@@ -8,7 +8,7 @@ game() { npm test -- tests/game.test.ts -t "$1"; }
 case "$1" in
 	types) npm run check ;;
 	parts) npm test -- tests/parts/ ;;
-	others) npm test -- --exclude '**/game.test.ts' --exclude 'tests/parts/**' ;;
+	others) npm test -- --exclude '**/game.test.ts' --exclude '**/parts/**' ;;
 	game-1) game "^($one) " ;;
 	game-2) game "^($two) " ;;
 	game-3) game "^($three) " ;;
