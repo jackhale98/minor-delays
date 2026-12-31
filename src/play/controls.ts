@@ -14,6 +14,8 @@ export class Controls {
 	stick: { id: number; x: number; y: number; pushX: number; pushY: number } | null = null;
 	#pressed = new Set<Button>();
 	#keys = new Set<string>();
+	/** A thumb, a key or a controller that's still on the button for what's in reach. */
+	#holds = { thumb: false, key: false, pad: false };
 	#padWas = new Set<number>();
 	/** Set after something that must not carry on by itself, such as walking into doors. Pushing again starts over. */
 	#mustLetGo = false;
@@ -31,15 +33,18 @@ export class Controls {
 	}
 	up(id: number): void { if (this.stick?.id === id) this.stick = null; }
 	press(button: Button): void { this.#pressed.add(button); }
+	/** A thumb goes down on the button for what's in reach, or comes off it. */
+	hold(on: boolean): void { this.#holds.thumb = on; }
 	/** Returns whether the key means something here. */
 	key(code: string, down: boolean, repeat = false): boolean {
 		if (MOVES[code]) { if (down) this.#keys.add(code); else this.#keys.delete(code); return true; }
 		if (!KEYS[code]) return false;
+		if (KEYS[code] === 'use') this.#holds.key = down;
 		if (down && !repeat) this.press(KEYS[code]);
 		return true;
 	}
 	/** Forgets everything held down, for when a menu opens or the page is left. */
-	letGo(): void { this.stick = null; this.#pressed.clear(); this.#keys.clear(); }
+	letGo(): void { this.stick = null; this.#pressed.clear(); this.#keys.clear(); this.#holds = { thumb: false, key: false, pad: false }; }
 	mustLetGo(): void { this.#mustLetGo = true; }
 
 	/** The controller's buttons that have just gone down. Pushing the stick well over counts as its arrows, 12 to 15. */
@@ -53,6 +58,7 @@ export class Controls {
 	pad(pad: Pad | null | undefined): boolean {
 		const fresh = this.#fresh(pad);
 		for (const i of fresh) if (PAD[i]) this.press(PAD[i]);
+		this.#holds.pad = !!pad?.buttons[3]?.pressed;
 		return fresh.includes(9);
 	}
 	/** Reads any controller while a menu is up. A chooses, B or the menu button goes back, and Y puts away what it picked up. */
@@ -72,6 +78,7 @@ export class Controls {
 		if (this.#mustLetGo) { if (Math.hypot(x, y) < 0.22) this.#mustLetGo = false; else x = y = 0; }
 		const input: Input & { use?: boolean } = { x, y };
 		for (const b of this.#pressed) input[b] = true;
+		if (Object.values(this.#holds).some(Boolean)) input.holds = true;
 		this.#pressed.clear();
 		return input;
 	}

@@ -1,0 +1,17 @@
+{
+	"health": 170,
+	"size": 20,
+	"skin": 10,
+	"drops": 0,
+	"rooted": true,
+	"harmless": true,
+	"steady": true,
+	"plain": true,
+	"behavior": {
+		"do": "chase",
+		"speed": 1,
+		"perMinute": 0,
+		"weave": 0
+	},
+	"found": {}
+}

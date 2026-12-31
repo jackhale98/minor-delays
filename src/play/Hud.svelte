@@ -22,8 +22,13 @@
 	const raised = $derived(!!game.hint && game.above && !game.news && !game.low && !game.board.length && !game.shuttle);
 	/** It takes the place of the name over a bar, so it isn't on top of what it's about. What somebody says stays, and so does a boss's name, and then it goes under them. */
 	const beneath = $derived(raised && !!(game.voice || game.stuck || game.boss)), instead = $derived(raised && !beneath && !!game.title);
-	const press = (e: PointerEvent, button: 'bait' | 'special' | 'dash' | 'use') => { e.preventDefault(); if (game.screen === 'play') game.controls.press(button); };
+	const press = (e: PointerEvent, button: 'bait' | 'special' | 'dash' | 'use') => { e.preventDefault(); if (game.screen !== 'play') return; if (button === 'use') { holding = e.pointerId; game.controls.hold(true); } game.controls.press(button); };
+	/** Which thumb is on the button for what's in reach. The button can be gone by the time it's lifted. */
+	let holding: number | null = null;
+	const lift = (e: PointerEvent) => { if (e.pointerId !== holding) return; holding = null; game.controls.hold(false); };
 </script>
+
+<svelte:window onpointerup={lift} onpointercancel={lift} />
 
 <div class={['hud', game.low && 'low', game.off && 'off', game.boss && !game.atWindows && 'faces']} style:--sign="{wide}px">
 	{#if game.closed}

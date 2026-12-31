@@ -25,7 +25,7 @@ export const STEP = 1 / 60;
 const LIT: readonly RoomKind[] = ['home', 'stop'];
 const BUTTONS = ['dash', 'special', 'bait'] as const;
 /** How fast she goes, in game pixels a second. Toward the back of the room or the front it's `deep` of that. */
-export const SPEED = { walk: 82, wade: 58, dash: 255, deep: 0.86 };
+export const SPEED = { walk: 82, wade: 58, covered: 0.75, dash: 255, deep: 0.86 };
 /** How long a dash lasts, in seconds, and how much of its speed it has up and down the room. */
 export const DASH = { lasts: 0.17, deep: 0.84 };
 /** How long a trip between stops lasts: a third of the real time, within reason. */
@@ -90,6 +90,7 @@ export function step(s: Sim, input: Input): void {
 	// Everything freezes for a moment on a big hit. A button pressed then still counts.
 	if (fight.pause > 0) { fight.pause -= dt; return; }
 	fight.time += dt;
+	if (input.holds) fight.holds = true; else delete fight.holds;
 	// Her hands are full.
 	if (fight.raising) { fight.pressed = { dash: false, special: false, bait: false }; return hammer(s, dt); }
 	input = steady(s, input);
@@ -202,7 +203,7 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 		go(p.dx * SPEED.dash, p.dy * SPEED.dash * DASH.deep, true);
 		through(s);
 	} else if (p.thrown <= 0 && wants && !fight.over) {
-		const speed = (inWater(s, p) ? SPEED.wade : SPEED.walk) * push, beside = aside(s);
+		const speed = (inWater(s, p) ? SPEED.wade : SPEED.walk) * (p.covered ? SPEED.covered : 1) * push, beside = aside(s);
 		if (beside) fight.leaning = (fight.leaning ?? 0) + dt; else delete fight.leaning;
 		const along = fight.leaning! > BESIDE.after ? beside : 0;
 		walking = true;
@@ -222,11 +223,11 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 		if (pressure(p) >= 1 && before < 1) say(s, { type: 'full', x: p.x, y: p.y });
 		moving(s);
 	} else {
-		if (p.still === 0 && p.moved > 0.1 && !fight.over && armed) release(s);
+		if (p.still === 0 && p.moved > 0.1 && !fight.over && armed && !p.covered) release(s);
 		p.still += dt;
 		p.moved = 0;
 	}
-	if (!fight.over && armed) standing(s, dt);
+	if (!fight.over && armed && !p.covered) standing(s, dt);
 }
 
 /** The driverless train brakes, and everything goes on without it. */

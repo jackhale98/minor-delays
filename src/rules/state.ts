@@ -32,6 +32,8 @@ export interface Player {
 	passed: number[];
 	/** Seconds until she's over whatever hurt her. */
 	sore: number;
+	/** She has something over her head, so her hands are full. */
+	covered?: true;
 	/** Her next release hits harder. */
 	primed: boolean;
 	/** With water: how many seconds of pressure she has, and how many is all she can. How hard it hits this time, which way it's pointing, and seconds until it next hurts what's in it. While it's coming out, `on` is whatever it's at. */
@@ -247,6 +249,8 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	width: number; top: number; bottom: number;
 	open: boolean; dark: number; shorts: boolean;
 	time: number;
+	/** She's holding down the button for what's in reach. */
+	holds?: true;
 	/** A held breath after a heavy hit. Nothing moves. */
 	pause: number;
 	player: Player;
@@ -427,6 +431,8 @@ export interface Input {
 	/** The stick, from -1 to 1 each way. */
 	x: number; y: number;
 	dash?: boolean; special?: boolean; bait?: boolean;
+	/** She's holding down the button for what's in reach. */
+	holds?: boolean;
 	/** On a platform: how many doorways along the top, from the left, have a car standing at them with its doors open. */
 	doors?: number;
 	/** The same along the bottom. */
