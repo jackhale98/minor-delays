@@ -66,9 +66,9 @@ Tidying that makes the next section quicker comes between sections, when few bra
 
 | Branch | What it is | Left to do |
 | --- | --- | --- |
-| `claude/push-wheel` | At Schedule Adjustment you push the drum into it, and it shoves the drum back at you | Being built. The owner tries it before it goes in |
-| Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly's in. Wellington's drawn and playable, and its difficulty is being worked out |
-| Orange to Forest Hills, one branch each | Back Bay, Mass Ave, then outward. The pry bar and Forest Hills' boss, Fall Schedule, come last. Pictures before the fight. `content/tools/pry-bar.json` is only a name so far, so Wellington's shop has something to be shut for. Whoever builds Forest Hills takes it over | Downtown Crossing, Chinatown and Tufts are in. Back Bay's being built |
+| `claude/push-wheel` | At Schedule Adjustment you push the drum into it, and it shoves the drum back at you | The owner's trying it. It wants somebody to play it blind before it goes in |
+| Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly's in. Wellington's drawn and playable, and its difficulty is being worked out. The Reading Express has its outline, and a rough one is being built |
+| Orange to Forest Hills, one branch each | Back Bay, Mass Ave, then outward. The pry bar and Forest Hills' boss, Fall Schedule, come last. Pictures before the fight. `content/tools/pry-bar.json` is only a name so far, so Wellington's shop has something to be shut for. Whoever builds Forest Hills takes it over | Downtown Crossing, Chinatown, Tufts and Back Bay are in. Mass Ave's being played by somebody new, and Ruggles is being built |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix
