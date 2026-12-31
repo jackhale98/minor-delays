@@ -8,7 +8,7 @@ import { body, FLAT, keepOff, walk } from '../rules/boss.ts';
 import { atPlatform, DASH, dashes, SPEED } from '../rules/fight.ts';
 import { aloft, guarded, hookable } from '../rules/habits.ts';
 import { clamp, gift, idle } from '../rules/hits.ts';
-import { helps, offered, soon, worth } from '../rules/parts.ts';
+import { helps, offered, raises, shielded, soon, worth } from '../rules/parts.ts';
 import { holding } from '../rules/parts/doors.ts';
 import { heads } from '../rules/parts/swings.ts';
 import { random } from '../rules/random.ts';
@@ -72,13 +72,14 @@ export class Bot {
 
 	input(shift: Shift): Input {
 		// People don't react sixty times a second.
-		if (this.#steps++ % 3) return { x: this.#last.x, y: this.#last.y };
+		if (this.#steps++ % 3) return { x: this.#last.x, y: this.#last.y, ...(this.#last.holds && { holds: true }) };
 		const p = shift.run.fight!.player;
 		// It's made up its mind where to stop.
 		if (p.dashing > 0 && heavy(shift)) return (this.#last = { x: p.dx, y: p.dy });
 		this.#pushed = Math.hypot(this.#last.x, this.#last.y) > 0.5 && apart(p, this.#was) < 0.5 ? this.#pushed + 1 : 0;
 		this.#was = { x: p.x, y: p.y };
-		return (this.#last = this.#think(shift));
+		const { content, run } = shift, up = this.uses && raises({ content, run, fight: run.fight! });
+		return (this.#last = { ...this.#think(shift), ...(up && { holds: true, dash: false }) });
 	}
 
 	/** Straight to the nearest door of a train that's already in, along the top or along the bottom. */
@@ -103,6 +104,8 @@ export class Bot {
 	/** Out of the way of whatever the room's about to do, to the nearest spots that will still be clear when it gets there, and of those the one most the way it was going. Once it's picked a way it keeps to it. It doesn't walk into it either. */
 	#clear({ run, content }: Shift, act: Input): Input {
 		const f = run.fight!, p = f.player, s: Sim = { content, run, fight: f }, d = Math.hypot(act.x, act.y);
+		// It has something to hold up over its head, so it stays where it was going.
+		if (this.uses && shielded(s)) return act;
 		if (due(s, p, !this.uses) < NOTICES) {
 			const way = this.#way ?? act, room = (at: { x: number; y: number }) => Math.min(...f.growth.map((e) => (e.asleep ? Infinity : apart(e, at))));
 			for (const far of [14, 28, 42, 60, 90]) {
@@ -158,6 +161,8 @@ export class Bot {
 		keepOff({ content, fight: f }, highest);
 		// What's coming across, the rows it takes up, and how long before it's here. Somebody practiced carries on with what she's doing until she has to go.
 		const sweeps: { from: number; to: number; here: number }[] = [], on = (at: number) => sweeps.filter(({ from, to }) => at > from && at < to);
+		// With something to hold over its head, it doesn't mind what's coming down on it.
+		const under = this.uses && shielded({ content, run, fight: f });
 		for (const m of f.boss?.marks ?? []) {
 			// It takes a moment to notice.
 			if (m.of - m.left < (this.skill >= 1 ? 0.25 : 0.45)) continue;
@@ -178,7 +183,7 @@ export class Bot {
 			if (m.do === 'crowds') { const off = Math.abs(p.y - m.y); if (off < m.deep + 8) { y -= m.side * 150; dropping = true; } continue; }
 			const dx = p.x - m.x, dy = p.y - m.y;
 			if (m.do === 'strike') {
-				if (m.left <= 0 || Math.hypot(dx, dy / FLAT) >= m.reach + 5) continue;
+				if (under || m.left <= 0 || Math.hypot(dx, dy / FLAT) >= m.reach + 5) continue;
 				// There's not much of a deck, so it goes up or down it if there's room that way and no drum coming, and along it if not.
 				if (f.boss!.riding) {
 					dropping = true;
@@ -273,7 +278,7 @@ export class Bot {
 			// If something would be here before she's over its track, she lets it go by first.
 			const d = apart(spot, p), waits = this.skill >= 1 && sweeps.some(({ from, to, here }) => !on(p.y).length && Math.min(p.y, spot.y) < to && Math.max(p.y, spot.y) > from && here < down(p.y, p.y < spot.y ? Math.max(to, spot.y) : Math.min(from, spot.y)));
 			// With a trail to lay it can't do that standing still, so it carries on as long as it's near enough.
-			if (d < 8 || !trails || d > (spot.wide ?? 0)) return d < 8 ? act : { ...act, x: (spot.x - p.x) / d, y: waits ? 0 : (spot.y - p.y) / d };
+			if (d < (spot.close ?? 8) || !trails || d > (spot.wide ?? 0)) return d < (spot.close ?? 8) ? act : { ...act, x: (spot.x - p.x) / d, y: waits ? 0 : (spot.y - p.y) / d };
 		}
 		// Pushing at something solid gets it nowhere, so it steps back and out into the open, and tries the other side if that's no better.
 		if (this.#pushed > 10) {

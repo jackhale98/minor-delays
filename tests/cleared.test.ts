@@ -97,8 +97,10 @@ describe('on the way out', () => {
 		for (const place of Object.keys(beyond).filter((id) => beyond[id]!.boss)) {
 			const s = at(place, [place]);
 			s.run.beyond = { place, seconds: 0, taken: [], rooms: {} };
-			goIn(fightContent, s.run, Object.keys(beyond[place]!.rooms).find((r) => !['in', 'end'].includes(rooms[r]!.fits!))!, null);
-			expect(music(s).where, place).toBe('nests');
+			// Some are only the one room, and it's in there.
+			const room = Object.keys(beyond[place]!.rooms).find((r) => !['in', 'end'].includes(rooms[r]!.fits!)) ?? beyond[place]!.in;
+			goIn(fightContent, s.run, room, null);
+			expect(music(s).where, place).toBe(rooms[room]!.lair ? 'boss' : 'nests');
 		}
 	});
 	const place = Object.keys(beyond).find((id) => tuned(beyond[id]!.boss) && Object.keys(beyond[id]!.rooms).length > 4)!;

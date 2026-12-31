@@ -39,6 +39,7 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 		if (b.fills && b.door) say(`barriers/${id}: it has "fills" and a "door", and it's one or the other.`);
 		known(c.things, b.fills?.thing, `barriers/${id}`, 'thing');
 		known(c.things, b.door, `barriers/${id}`, 'thing');
+		known(c.barriers, b.then, `barriers/${id}`, 'barrier');
 		known(c.sounds, b.climbs?.sound, `barriers/${id}`, 'sound');
 		if (b.says.length > SAYS) say(`barriers/${id}: it says ${b.says.length} letters, and ${SAYS} is the most.`);
 	}
@@ -51,8 +52,8 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 			continue;
 		}
 		if (!r.theme || !r.fits) say(`${where}: a room beyond a station needs a "theme" and what it "fits".`);
-		if (r.fits === 'end' && !r.nests && !Object.values(c.beyond).some((place) => id in place.rooms && place.boss && place.lights)) say(`${where}: an end needs nests, or there's nothing to clear.`);
-		if (r.fits === 'in' && r.uses?.filter((u) => u.does === 'up').length !== 1) say(`${where}: she comes in here, so it needs exactly one way up.`);
+		if (r.fits === 'end' && !r.nests && !Object.values(c.beyond).some((place) => id in place.rooms && place.boss && (place.lights || place.in === id))) say(`${where}: an end needs nests, or there's nothing to clear.`);
+		if ((r.fits === 'in' || Object.values(c.beyond).some((place) => place.in === id)) && r.uses?.filter((u) => u.does === 'up').length !== 1) say(`${where}: she comes in here, so it needs exactly one way up.`);
 		for (const { kind, x, y } of r.sleeps ?? []) if (known(c.enemies, kind, where, 'enemy') && (x < 20 || x > r.width - 20 || y < r.top + 6 || y > r.bottom)) say(`${where}: the ${kind} asleep at ${x}, ${y} isn't on the floor.`);
 		for (const { thing, fills } of r.things) if (fills && (!c.things[thing ?? '']?.wet || !(fills[0]! < fills[1]!) || fills[1]! > r.width)) say(`${where}: its ${thing} fills the floor from ${fills.join(' to ')}, so it has to be water, and in the room.`);
 		for (const u of r.uses ?? []) if (u.x < 0 || u.x > r.width || u.y < r.top || u.y > r.bottom) say(`${where}: she can't get to its ${u.does}.`);
@@ -93,7 +94,7 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 			}
 		}
 		if (problems.length > sofar) continue;
-		if (c.rooms[place.in]!.fits !== 'in') say(`${where}: she comes in at ${place.in}, which has no way up.`);
+		if (c.rooms[place.in]!.fits !== 'in' && !(ids.length === 1 && place.boss && !place.lights)) say(`${where}: she comes in at ${place.in}, which has no way up.`);
 		const ends = ids.filter((r) => c.rooms[r]!.fits === 'end');
 		// The end of it, or whatever comes in once she has the tool.
 		const last = ends.length || c.rooms[place.in]!.does?.some((part) => part.do === 'locks' && part.rush);

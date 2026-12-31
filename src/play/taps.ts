@@ -1,5 +1,5 @@
 /** A finger on the screen: the button it came down on, whether another was there at any point, and whether that one was on a button too. */
-interface Finger { button: Element | null; crowded: boolean; pinched: boolean }
+interface Finger { button: Element | null; /** Whether that's something to choose. Its button can be gone by the time that matters. */ chooses: boolean; crowded: boolean; pinched: boolean }
 /** The last finger to leave the screen: the button it came down on, and whether we pressed it ourselves. */
 interface Press { id: number; button: Element | null; ours: boolean }
 
@@ -13,12 +13,13 @@ export function anyFinger(node: HTMLElement): () => void {
 	let last: Press | null = null;
 	const button = (e: Event) => (e.target as Element | null)?.closest?.('button') ?? null;
 	// The big round buttons in a fight act as soon as they're touched, and two of those at once is only good playing.
-	const chooses = ({ button: b }: Finger) => !!b && getComputedStyle(b).touchAction !== 'none';
+	const chooses = (b: Element | null) => !!b && getComputedStyle(b).touchAction !== 'none';
 	const start = (e: PointerEvent) => {
-		down.set(e.pointerId, { button: button(e), crowded: false, pinched: false });
+		const on = button(e);
+		down.set(e.pointerId, { button: on, chooses: chooses(on), crowded: false, pinched: false });
 		if (down.size < 2) return;
 		for (const finger of down.values()) finger.crowded = true;
-		const choosing = [...down.values()].filter(chooses);
+		const choosing = [...down.values()].filter((finger) => finger.chooses);
 		if (choosing.length > 1) for (const finger of choosing) finger.pinched = true;
 	};
 	const end = (e: PointerEvent) => {
