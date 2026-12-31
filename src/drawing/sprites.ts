@@ -136,13 +136,13 @@ export class Sprites {
 		const x = Number(held![1]) - note(drawing.notes, 'pin', 0) + note(drawing.notes, 'muzzle', 0) - note(sheet.notes, 'feet', 0);
 		return { x: pose.left ? -1 - x : x, y: Number(held![2]) - note(drawing.notes, 'pin', 0, 1) + note(drawing.notes, 'muzzle', 0, 1) - frame.rows.length };
 	}
-	/** Someone, with whatever is in their hands: the weapon behind them, the lantern in front, and one dark outline round it all. */
+	/** Someone, with whatever is in their hands: the weapon behind them, if they have one, the lantern in front, and one dark outline round it all. */
 	person(id: string, weapon: string, pose: Pose, look: Look = 'plain'): Sprite {
 		const sheet = this.art.people[id]!, name = this.#frame(id, pose), frame = sheet.frames[name]!;
 		return this.#make(`people/${id}/${name}/${weapon}/${pose.light}/${pose.flash}`, () => {
 			const feet = note(sheet.notes, 'feet', 0), floor = frame.rows.length, layers: Layer[] = [], held = frame.notes.weapon, lantern = frame.notes.lantern;
 			const pin = (f: Frame, x: number, y: number, name = 'pin'): Layer => ({ rows: f.rows, x: x - note(f.notes, name, 0), y: y - note(f.notes, name, 0, 1) });
-			if (held) {
+			if (held && weapon) {
 				const drawings = this.art.weapons[weapon]!.frames, f = drawings[held[0]!]!, hand = pin(f, Number(held[1]), Number(held[2]));
 				layers.push(hand);
 				if (pose.flash && drawings.flash && f.notes.muzzle) layers.push(pin(drawings.flash, hand.x + note(f.notes, 'muzzle', 0), hand.y + note(f.notes, 'muzzle', 0, 1)));

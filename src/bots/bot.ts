@@ -30,7 +30,7 @@ const PATIENCE = 180;
 const due = (s: Sim, at: { x: number; y: number }, seems = false) => Math.min(Infinity, ...soon(s, at, seems).flatMap(({ left, still }) => (still ? [] : [left])));
 
 /** With something heavy: how charged it likes to be before it goes, how much it has to do to be worth it, how far off growth has to be to be where a dash would land, and how long it wants there before anything the room does. */
-const HEAVY = { charge: 0.75, does: 3, off: 56, until: 0.6 };
+const HEAVY = { charge: 0.75, does: 3, off: 56, until: 0.6, gets: 100 };
 /** Water with current in it, or that's about to have. */
 const sparks = (t: ThingHere): boolean => t.live !== null || t.shorts !== undefined;
 /** How far behind growth something can be and still be what it's sent into. */
@@ -132,7 +132,9 @@ export class Bot {
 		const middle = (Math.max(f.top, ...f.things.flatMap((t) => (t.box && !content.things[t.kind]!.over ? [t.box[3]] : []))) + f.bottom) / 2;
 		let x = 0, y = 0;
 		// Somewhere she'd do well to stay, and whether she's there. Nothing that walks comes in after her, so she needn't step out of its way.
-		const help = helps({ content, run, fight: f }).filter((h) => this.uses || h.must), stay = help.find((h) => h.about), kept = !!stay && apart(stay, p) < 2;
+		// With something heavy that's no use for long, unless a dash from there would get to what everything's coming out of.
+		const nests = awake.filter((e) => content.enemies[e.kind]!.rooted && !above(e) && !fed({ fight: f }, e)), gets = (h: { x: number; y: number }) => !maul || !nests.length || nests.some((e) => apart(e, h) < HEAVY.gets);
+		const help = helps({ content, run, fight: f }).filter((h) => h.must || (this.uses && (h.hits || gets(h)))), stay = help.find((h) => h.about), kept = !!stay && apart(stay, p) < 2;
 		const flee = (from: { x: number; y: number }, by: number) => { const d = apart(from, p) || 1; x += (p.x - from.x) / d * by; y += (p.y - from.y) / d * by; };
 		const sidestep = (o: { x: number; y: number }, vx: number, vy: number, by: number) => { const side = Math.sign((p.x - o.x) * vy - (p.y - o.y) * vx) || 1; x += vy * side * by; y -= vx * side * by; };
 		let dropping = false, stands = false, across = false, past: { x: number; y: number } | null = null;

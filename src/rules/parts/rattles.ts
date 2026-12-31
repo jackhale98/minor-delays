@@ -59,10 +59,12 @@ export const back = ({ part, now }: Doing): Floor => ({ ...now, left: part.first
 /** Whether what's kept here for her to find is still here. */
 const waiting = ({ content, run }: Sim): boolean => Object.entries(content.weapons).some(([id, w]) => w.from === run.at.station && !w.hidden && id !== run.weapon && !run.owns.includes(id));
 const nests = ({ fight }: Sim): Growth[] => fight.growth.filter((e) => e.nest && e.health > 0);
+/** How far below her one can be. On a small phone the bottom of the floor's off the screen while she's at the back wall. */
+const BELOW = 48;
 /** The next one to go: near her, and not right under her. */
 function choose(s: Sim, { part, now }: Doing): number | undefined {
 	const p = s.fight.player, can = part.at.map((_, i) => i).filter((i) => !now.up.some((o) => o.at === i || off(spot(part, o.at), spot(part, i)) < part.near / 4)), far = (i: number) => off(spot(part, i), p);
-	const good = can.filter((i) => far(i) > ROOM && far(i) < part.near), last = can.sort((a, b) => far(a) - far(b));
+	const good = can.filter((i) => far(i) > ROOM && far(i) < part.near && part.at[i]![1] - p.y < BELOW), last = can.sort((a, b) => far(a) - far(b));
 	return good.length ? good[Math.floor(random(s.run) * good.length)] : last[0];
 }
 function stirs(s: Sim, here: Doing): void {
@@ -122,5 +124,5 @@ export function helps(s: Sim, { part, now }: Doing): Help[] {
 	const slam = heavy(s), p = s.fight.player;
 	if (!slam || rests(s.fight)) return [];
 	const long = SPEED.dash * (DASH.lasts + STEP) + ahead(s, slam);
-	return now.up.flatMap((o) => (o.bluff || o.is === 'out' || o.is === 'banged' ? [] : [-1, 1].map((way) => ({ x: spot(part, o.at).x + way * long, y: spot(part, o.at).y, left: o.left + (o.is === 'rattles' ? part.looks : 0) - 0.3 })).filter(({ x }) => x > 16 && x < s.fight.width - 16).sort((a, b) => off(a, p) - off(b, p)).slice(0, 1)));
+	return now.up.flatMap((o) => (o.bluff || o.is === 'out' || o.is === 'banged' ? [] : [-1, 1].map((way) => ({ x: spot(part, o.at).x + way * long, y: spot(part, o.at).y, hits: true as const, left: o.left + (o.is === 'rattles' ? part.looks : 0) - 0.3 })).filter(({ x }) => x > 16 && x < s.fight.width - 16).sort((a, b) => off(a, p) - off(b, p)).slice(0, 1)));
 }

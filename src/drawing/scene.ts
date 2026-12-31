@@ -647,10 +647,11 @@ export class Scene {
 	/** What she's on her way over, if it stands up off the floor. Right up against it she's still on the floor. */
 	#upon(fight: Fight): ThingHere | undefined { const { x, y } = fight.player; return fight.things.find((t) => t.box && this.content.things[t.kind]!.over && !this.art.things[t.kind]!.notes.laid && x > t.box[0] && x < t.box[2] && y > t.box[1] && y < t.box[3]); }
 	#you(run: Run, fight: Fight, edge = false): void {
-		const p = fight.player, how = this.#pose(run, fight), hurt = this.#holds ? 9 : this.#who.hurt;
+		// A weapon she's just found is up over her head, so it isn't in her other hand too.
+		const p = fight.player, how = this.#pose(run, fight), hurt = this.#holds ? 9 : this.#who.hurt, has = this.#holds === run.weapon ? '' : run.weapon;
 		if (edge) return this.#put(this.sprites.person(PERSON, run.weapon, how, 'edge'), p.x, p.y);
 		if (hurt > 0.3 && p.safe > 0 && hurt < 1.1 && !fight.over && this.#blink(16)) return;
-		const deep = this.#deep(fight, p), over = this.#upon(fight), her = () => this.#put(this.sprites.person(PERSON, run.weapon, how, hurt < 0.07 && !this.calm ? 'white' : 'plain'), p.x, over ? Math.min(p.y, over.y - this.#tall(over) + 6) : p.y);
+		const deep = this.#deep(fight, p), over = this.#upon(fight), her = () => this.#put(this.sprites.person(PERSON, has, how, hurt < 0.07 && !this.calm ? 'white' : 'plain'), p.x, over ? Math.min(p.y, over.y - this.#tall(over) + 6) : p.y);
 		if (over) return her();
 		if (deep) return wading(this.#g, p.x, p.y, deep.up ?? 7, 14, deep.letters, this.art.palette, fight.time, this.calm, her);
 		const down = this.#parts.sunk({ content: this.content, fight }, p) * BOOTS;
