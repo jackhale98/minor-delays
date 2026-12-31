@@ -1,6 +1,6 @@
 # Monsters
 
-How growth is put together, and what each of the newer kinds does. To try any of them in a car, add `?test` to the game's address, open the map and choose **Monsters and rooms**.
+How growth is put together, and what each of the newer kinds does. To try any of them in a car, add `?test` to the game's address, open the map and choose **Monsters**.
 
 ## How they vary
 
