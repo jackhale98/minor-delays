@@ -126,6 +126,8 @@ It's done the same way, except that it keeps its orange crew case, because orang
 - A box that stops shots is at least 16 deep. A long thing's shadow comes from its `size`, so make that half its width, less 2.
 - Draw about 40 more rows of floor, for tablets. Look at the right end with the lights on, because that's where a pattern gets cut off.
 - Start her about 40 to the side of the stairs. Solid things stay 8 clear of the front edge.
+- Stairs down out of a room are a hole with a rail: `stairs-down` at 42, `y`, with `box` `[0, y - 38, 80, y + 14]`, and the right end open. `up` is at 90, `y - 8`, with a `reach` of 20, and she starts clear of it, at about 114. A kit's `looks` draws it in another material. Check nothing the room moves runs into it, and run its fight.
+- A platform's way down is the `door` in its `content/beyond` file. Stairs up need nothing else. Stairs that go down need a `box` there too, `[488, 60, 568, 127]` on a platform 560 wide.
 - Something big that moves keeps off the spots in `uses`, where finds turn up.
 - A part that keeps growth's ids needs a `back`, because growth gets new ones when she comes back in.
 - A part's drawing is made again when the lights come on. What has to carry on past a win goes in the part's own state.
