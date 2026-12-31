@@ -83,6 +83,12 @@ export class Effects {
 				for (const up of [-120, -40]) this.bits.push({ x, y, vx: way * (90 + Math.random() * 60), vy: up - Math.random() * 40, left: 0.3, size: 2, color: '#ffe9ad' });
 				break;
 			}
+			case 'glances': {
+				const way = Math.sign(h.fromX - h.x) || 1;
+				this.glints.push({ x: h.x, y: h.y - 8, way, left: 0.12 });
+				for (const up of [-130, -80, -30, 10]) this.bits.push({ x: h.x, y: h.y - 8, vx: way * (60 + Math.random() * 90), vy: up - Math.random() * 40, left: 0.35, size: 2, color: Math.random() < 0.5 ? '#ffffff' : '#ffe9ad' });
+				break;
+			}
 			case 'land': this.#burst(h.x, h.y - 3, palette.g!, 10, 90); this.#ring(h.x, h.y, h.size, '#ffffff', 0.25); this.shake = Math.max(this.shake, 3); break;
 			case 'plug': this.#burst(h.toX, h.toY - 8, amber, 8, 60); break;
 			case 'hook': this.#burst(h.toX, h.toY - 10, '#ffffff', 8, 80); break;

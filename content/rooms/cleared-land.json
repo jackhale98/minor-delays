@@ -1,6 +1,6 @@
 {
  "kind": "beyond",
- "theme": "busway",
+ "theme": "cleared-land",
  "fits": "in",
  "width": 600,
  "top": 84,
@@ -21,7 +21,7 @@
    0
   ],
   "every": 2.6,
-  "perMinute": 34,
+  "perMinute": 21,
   "at": [
    {
     "x": 175,
@@ -42,10 +42,8 @@
    "do": "charges",
    "thing": "road-roller",
    "at": [
-    [
-     430,
-     150
-    ]
+    262,
+    112
    ],
    "hint": "It flattens whatever's in its way.",
    "first": 2,
@@ -53,12 +51,12 @@
    "warns": 1.6,
    "sets": 0.5,
    "speed": 260,
-   "wide": 34,
+   "wide": 44,
    "past": 90,
    "damage": 12,
-   "harm": 240,
+   "harm": 150,
    "flat": 4,
-   "out": 3
+   "shuts": 1.5
   }
  ],
  "uses": [
