@@ -67,6 +67,19 @@ Most of these are here because a room got it wrong.
 
 - Try the stairs in the middle of it. What the room was doing carries on, and nothing starts over in her favor.
 
+## Something to read at a station
+
+It's there from the start, and she can read it once the lights are on. Nothing points at it. A station that still has a `plaque` hasn't been done. The crew room at Orient Heights, Assembly and Tufts have.
+
+1. Pick what suits the place, of another kind than the stops on either side. On a wall, `notice-board`, or `notice-board-worn` outdoors, and on a column, `notice-board-small`. Against a wall, `journal-desk`, `journal-crate` or `journal-drum`. On the floor, `loose-sheet`, `loose-sheet-trodden` or `loose-sheet-held`.
+2. Name it in the line's `places.json`, under `but`: `"place-astao": { "page": "notice-board" }`.
+3. In the room's file, move the `"role": "page"` spot, and the `read` in `uses` to about 12 in front of it, with a `reach` of 26. On a wall or against one, `y` is the room's `top`. On a column, it's the column's own spot, with 0.5 more on `y`. A sheet goes on any bit of floor with no nest near it.
+4. A platform with a fight of its own has two files, dark and lit, and the spot goes in both. One without shares `station.json` and `lit-platform.json`, which have a spot already, so give it a sheet.
+5. If the place's `kit.json` says what a `plaque` `looks` like, take that out.
+6. Look at it dark and lit, read it at 568 x 260, and run `npx vitest run --dir tests reading`.
+
+**One of the room's own things can be what she reads,** such as a road sign. In the room's file, give it `"role": "page"` where it had its `thing`, unless a part looks for it by name. Name it in `places.json`, and put a `reads` note in its drawing that says which page in `art/pages/` it is up close.
+
 ## Things that have caught builders out
 
 **The room's files**
@@ -143,7 +156,7 @@ Tidying that makes the next section quicker comes between sections, when few bra
 | Orange to Forest Hills, one branch each | Back Bay, Mass Ave, then outward. The pry bar and Forest Hills' boss, Fall Schedule, come last. Pictures before the fight. `content/tools/pry-bar.json` is only a name so far, so Wellington's shop has something to be shut for. Whoever builds Forest Hills takes it over | Downtown Crossing, Chinatown, Tufts, Back Bay, Mass Ave, Ruggles, Roxbury Crossing and Stony Brook are in. Jackson Square, Green Street and Forest Hills are being built |
 | Behind the shop door at Wellington | The room that needs both the pry bar and the crew key. The door says "Barred on the other side" until it's built | Next to build. Take `then` out of `content/barriers/shop-door.json` once there's a room |
 | The loop at Maverick | The old streetcar loop, and the boarded-up door to it that the pry bar opens | Next to build. There's no door there yet, so the door and the room go in together |
-| Something to read at every station | The facts are on [something that was in the room all along](PLAN.md#station-books), and not a plaque that turns up when you win | A new builder does the first three, and the owner sees a picture of them. Then the rest get done the same way. Until then new rooms keep a spot for it |
+| Something to read at every station | The facts are on [something that was in the room all along](PLAN.md#station-books), and not a plaque that turns up when you win | The first three are done: a journal at Orient Heights, a notice board at Assembly and a sheet of paper at Tufts. The owner sees a picture of them. Then the rest get done [the same way](#something-to-read-at-a-station) |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix

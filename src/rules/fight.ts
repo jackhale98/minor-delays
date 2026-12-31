@@ -1,4 +1,4 @@
-import { climbing, doorway as wayOut, explore, gaps, hold } from './beyond.ts';
+import { beyondAt, climbing, doorway as wayOut, explore, gaps, hold } from './beyond.ts';
 import { rid, underway } from './boss.ts';
 import { hammer, settleDown, stands, upNow } from './builds.ts';
 import { bring, live, spits, swell, wave } from './growth.ts';
@@ -18,7 +18,7 @@ import { fixing } from './finds.ts';
 import { archways, inDoorway, steady, walkThrough } from './home.ts';
 import { trackOf } from './track.ts';
 import { again, bait, moving, release, shots, special, standing, throwBait } from './weapons.ts';
-import type { FightContent, RoomKind } from './content.ts';
+import type { FightContent, Room, RoomKind } from './content.ts';
 
 /** The rules move in steps of a sixtieth of a second, however fast the screen is. */
 export const STEP = 1 / 60;
@@ -52,6 +52,12 @@ export const troubleAt = (run: Run, id: string): Trouble[] => trouble(run, [id])
 /** Takes the trouble at a station away. What's at others too is still there. */
 export function fix(run: Run, id: string): void { run.alerts = run.alerts.flatMap((a) => { const stations = a.stations.filter((s) => s !== id); return a.stations.length && !stations.length ? [] : [{ ...a, stations }]; }); }
 
+/** Whether what there is to read at a station is in this room yet. It's been there all along, unless it `waits` for the lights. Where there's a place to explore, it's down there and not on the platform. */
+function reads(content: FightContent, { kind }: Room, station: string, page: string, lights?: Fight['lights']): boolean {
+	const below = kind === 'beyond', dark = below ? lights === 'off' : kind === 'station';
+	return (below || !beyondAt(content, station)) && !(dark && content.things[page]!.waits);
+}
+
 /** Sets up a room. The place that station is in fills the roles in its layout. */
 export function enter(content: FightContent, run: Run, room: string, station: string, more: Partial<Fight> = {}): Sim {
 	const r = content.rooms[room]!, ride = r.kind === 'car' || r.kind === 'tunnel', bus = r.kind === 'bus', { open, madeOf, wears, twists, does } = trackOf(run).places[station]!, quiet = more.calm || more.lights === 'on', alerts = LIT.includes(r.kind) || bus || quiet || (!ride && run.homes.includes(run.at.station)) ? [] : trouble(run, ride ? run.going : [run.at.station]).map((a) => content.shifts.alerts[a.kind]!);
@@ -71,7 +77,7 @@ export function enter(content: FightContent, run: Run, room: string, station: st
 	const s: Sim = { content, run, fight };
 	for (const spot of r.things) {
 		const kind = spot.thing ?? madeOf[spot.role!];
-		if (kind && (!spot.has || run.has.includes(spot.has)) && stands(spot, upNow(run))) place(s, kind, spot.x, spot.y, spot.size, null, spot.box, spot.fills);
+		if (kind && (spot.role !== 'page' || reads(content, r, station, kind, more.lights)) && (!spot.has || run.has.includes(spot.has)) && stands(spot, upNow(run))) place(s, kind, spot.x, spot.y, spot.size, null, spot.box, spot.fills);
 	}
 	// Up on the wall, over the edge of the floor.
 	if (r.kind === 'car' && madeOf.screen) for (const x of along(content, run, 'screens')) place(s, madeOf.screen, x, r.top + 2);

@@ -1,0 +1,46 @@
+# The painting from Green Street, on the gallery wall. A dog in a ruff, made up. It doesn't blink.
+
+foot -13
+rise 0
+
+[whole]
+..............kkkk..............
+............kk....kk............
+..........kk........kk..........
+........kk............kk........
+......kk................kk......
+....kk....................kk....
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kyyYyyyyyyyyyyyyyyyyyyyyyyyyyyYk
+kyaVkkkkkkkkkkYYYYkkkkkkkkkkyaVk
+kYVKKKDDDDDKKDDDDDDKKDDDDDKKKVVk
+kykKKDDDDDDkkkkkkkkkkDDDDDDKKkVk
+kykKKDDDDkkCccccccccCkkDDDDKKkVk
+kykKKDDkkbkCccccccccCkbkkDDKKkVk
+kykKKDkbbbkccccwwcccckbbbkDKKkVk
+kykKKkbbbkcccccwwccccckbbbkKKkVk
+kykKKkbbbkckkkkwwkkkkckbbbkKKkVk
+kykKKkbbbkckwwkwwkwwkckbbbkKKkVk
+kykKKkbbbkckwkkwwkkwkckbbbkKKkVk
+kykKDkbbbkckkkkwwkkkkckbbbkKDkVk
+kykKDDkbbkcccwwwwwwccckbbkKKDkVk
+kykKDDkbbkccwwkkkkwwcckbbkKKDkVk
+kyYKDDDkkDkcwwkkkkwwckDkkDKKDVVk
+kyYKDDDDDDkcwwwkkwwwckDDDDKKDVVk
+kyYKDDDDDDKkkwwwwwwkkDDDDDKKDVVk
+kyYKDDkkkkkkkkkkkkkkkkkkkkKKDVVk
+kykKDDDkkkKkkkDkkDkkkDkkkDKKDkVk
+kykKDDkwwwkwwwkwwkwwwkwwwkKKDkVk
+kykDDkwMwwwMwwwMMwwwMwwwMwkDDkVk
+kykDDkwwMwwwMwwwwwwMwwwMwwkDDkVk
+kykDDkMwwMwwwMwwwwMwwwMwwMkDDkVk
+kykDDDkwwwkwwwkwwkwwwkwwwkKDDkVk
+kykDDDDkkkCkkkCkkCkkkCkkkKKDDkVk
+kykDDDkcCccccccccccccccCckKDDkVk
+kykDDkcccccccccccccccccCCckDDkVk
+kykKDkccccccccccccccccccCckDKkVk
+kykKKkcccccccccccccccccCCckKKkVk
+kyyKKkccccccccccccccccccCckKKyYk
+kyaVkkkkkkkkkkYYYYkkkkkkkkkkyaVk
+kYVVVVVVVVVVVVVVVVVVVVVVVVVVYVVk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk

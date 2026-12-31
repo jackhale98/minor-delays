@@ -104,8 +104,9 @@ describe('a station whose nests are in a room of their own', () => {
 		expect(said()).toContain('no enemy called "nobody"');
 	});
 	test('any line can have one', () => {
+		// At a station on the line's usual platform. Whatever that has already is swapped for this.
 		for (const [line, folder] of rideable) {
-			const all = folder.line.stations.map((s) => s.id), from = all[0]!, there = all.find((id) => id !== from && !fightContent.beyond[id])!, content = { ...fightContent, beyond: { ...fightContent.beyond, [there]: fightContent.beyond[own[0]!]! } };
+			const all = folder.line.stations.map((s) => s.id), from = all[0]!, there = all.find((id) => id !== from && !Object.values(fightContent.rooms).some((r) => r.at === id))!, content = { ...fightContent, beyond: { ...fightContent.beyond, [there]: fightContent.beyond[own[0]!]! } };
 			const s = start(RIVET, { lines: { [line]: rails(lines.get(line)!) }, line, home: from, lit: [from] }, content);
 			getOffAt(s, there);
 			expect(f(s), line).toMatchObject({ kind: 'station', nests: 0 });
@@ -172,9 +173,10 @@ describe('a station whose nests are in a room of their own', () => {
 		expect(f(s)).toMatchObject({ kind: 'beyond', lights: 'on', nests: 0, growth: [] });
 		expect(f(s).does.every((h) => h.part.do !== 'circles' || !(h.now as Round).going)).toBe(true);
 	});
-	test.each(own)('%s: what there is to read and take home is in there, and not until the lights are on', (station) => {
+	test.each(own)('%s: what there is to read and take home is in there, and she can\'t have either until the lights are on', (station) => {
 		const s = arrive(station), { page } = trackOf(s.run).places[station]!.madeOf, keep = Object.values(fightContent.keeps).find((k) => k.at === station && !k.hidden), things = () => f(s).things.map((t) => t.kind);
-		expect(things()).not.toContain(page);
+		// It's been there all along, unless it waits for the lights.
+		expect(things().includes(page!)).toBe(!fightContent.things[page!]!.waits);
 		if (keep) expect(things()).not.toContain(keep.thing);
 		for (const u of fightContent.rooms[f(s).room]!.uses!) if (u.does !== 'up') { place(s, u.x, u.y); expect(s.near?.does ?? 'up').toBe('up'); }
 		done(s);

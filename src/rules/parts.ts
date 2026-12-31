@@ -1,6 +1,7 @@
 import { type Fields, maybe, more, share, sounds, word } from '../content/shape.ts';
 import type { FightContent, Room } from './content.ts';
 import { clock, noise, say } from './hits.ts';
+import * as blinks from './parts/blinks.ts';
 import * as blows from './parts/blows.ts';
 import * as bumps from './parts/bumps.ts';
 import * as calls from './parts/calls.ts';
@@ -73,6 +74,7 @@ export interface Always<P, N> { part: P; now: N }
 // The list of them. A new part is a file here in parts/, one in drawing/parts/, one in tests/parts/, and a line in each of these two, in
 // order, so two new ones don't clash.
 export type Doing =
+	| blinks.Doing
 	| blows.Doing
 	| bumps.Doing
 	| calls.Doing
@@ -116,6 +118,7 @@ export type Doing =
 	| switches.Doing
 	| tumbles.Doing;
 const list = (): List => ({
+	blinks,
 	blows,
 	bumps,
 	calls,
@@ -202,6 +205,8 @@ interface Any<D extends Doing> {
 	aims?: (s: Sim, here: D, e: Growth) => number;
 	/** Whether it's down behind something there. She doesn't aim at it then, and what she fires goes over its head. */
 	ducks?: (s: Sim, here: D, e: Growth) => boolean;
+	/** Whether whatever jumps from one growth to another passes it by. */
+	lone?: (e: Growth, here: D) => boolean;
 	/** Whether what she sprays gets no further than this spot because of it. */
 	stops?: (here: D, at: At) => boolean;
 	/** How many times over whatever hits it hurts it there. */
@@ -316,6 +321,8 @@ export const aimed = (s: Sim, e: Growth): number => { for (const h of s.fight.do
 export const stopped = ({ fight }: Pick<Sim, 'fight'>, at: At): boolean => fight.does.some((h) => !!h.now && !!rules(h.part).stops?.(h, at));
 /** Whether it's down behind a part of the room, so what she fires goes over it. */
 export const ducked = (s: Sim, e: Growth): boolean => s.fight.does.some((h) => !!rules(h.part).ducks?.(s, h, e));
+/** Whichever growth a jump from one to another passes by. */
+export const loners = (s: Sim): number[] => s.fight.growth.filter((e) => s.fight.does.some((h) => !!rules(h.part).lone?.(e, h))).map((e) => e.id);
 export const slows = (s: Sim, e: Growth): number => s.fight.does.reduce((share, h) => share * (rules(h.part).slows?.(s, h, e) ?? 1), 1);
 /** How many times over a hit hurts growth because of where it is. */
 export const softens = (s: Sim, e: Growth): number => s.fight.does.reduce((times, h) => times * (rules(h.part).softens?.(s, h, e) ?? 1), 1);

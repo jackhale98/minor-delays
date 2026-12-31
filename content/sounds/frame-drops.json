@@ -1,0 +1,5 @@
+[
+  {"from": 1500, "to": 1100, "lasts": 0.05, "type": "square", "loud": 0.016},
+  {"from": 260, "to": 120, "lasts": 0.12, "type": "triangle", "loud": 0.036, "after": 0.05},
+  {"from": 210, "to": 110, "lasts": 0.1, "type": "triangle", "loud": 0.024, "after": 0.2}
+]

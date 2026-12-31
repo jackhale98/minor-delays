@@ -2,7 +2,7 @@ import type { WeaponPart } from './content.ts';
 import { aloft } from './habits.ts';
 import { apart, arc, gift, hit, nearest, push, say } from './hits.ts';
 import { bursts, dribbles, pumps, sprays } from './hose.ts';
-import { ducked } from './parts.ts';
+import { ducked, loners } from './parts.ts';
 import { random } from './random.ts';
 import type { Fight, Growth, Sim } from './state.ts';
 import { beside, blastThings, clearOf, nearLine, shockAt, strikeThing, thing } from './surroundings.ts';
@@ -100,7 +100,7 @@ const DO: { [K in WeaponPart['do']]: (s: Sim, part: Part<K>, release: Release) =
 		const p = s.fight.player, passed: number[] = [];
 		let from: { x: number; y: number } = p;
 		for (let i = 0; i < part.hits; i++) {
-			const e = nearest(s, from, i ? part.next : part.first, passed);
+			const e = nearest(s, from, i ? part.next : part.first, i ? [...passed, ...loners(s)] : passed);
 			if (!e) break;
 			arc(s, from, e);
 			if (hit(s, e, part.damage * harder, { touch: 'shock', from: { x: from.x, y: from.y } })) e.stun = Math.max(e.stun, part.stun);

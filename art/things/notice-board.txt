@@ -1,0 +1,39 @@
+# A cork notice board on a wall, with what's always on one: a rota, a flyer, something lost.
+# foot: rows below the spot it stands on, so on the wall it's negative.
+# rise: it hangs, so it has no shadow.
+# reads: which drawing in pages/ it is up close, and the colors that are different on it, two by two.
+
+foot -13
+rise 0
+reads notice
+
+[whole]
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kcccccccccccccccccccccccccccccccck
+kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCk
+kCkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkCk
+kCkCCCCCCCCCCCCCCCCCCCCCCCCCCCCkCk
+kCkCwwwwgwwwCCCCCCCCCCCmmmgmmmCkCk
+kCkCwwwwwwwwCCNNNgNNNCCmmmmmmmCkCk
+kCkCwGGGGGGwCCNNNNNNNCCmMMMMMmCkCk
+kCkCwwwwwwwwCCNwwwwwNCCmMMMMMmCkCk
+kCkCwGGGGwwwCCNNNNNNNCCmMMMMMmCkCk
+kCkCwwwwwwwwCCNwwwNNNCCmmmmmmmCkCk
+kCkCwGGGGGwwCCNNNNNNNCCmGGGGGmCkCk
+kCkCwwwwwwwwCCNNNNNNNCCmmmmmmmCkCk
+kCkCwGGGGwwwCCbbbbbbbCCmGGGmmmCkCk
+kCkCwwwwwwwwCCCCCCCCCCCmmmmmmmCkCk
+kCkCbbbbbbbbCCCBwwwgwwCmGGGGmmCkCk
+kCkCCCCCCCCCCCCCwwwwwwCmmmmmmmCkCk
+kCkCCcccckccccCCwGGGGwCbbbbbbbCkCk
+kCkCCcccccccccCCwwwwwwCCCCCCCCCkCk
+kCkCCcBBBBBBBcCCwGGwwwCCwwwgwwCkCk
+kCkCCcccccccccCCwwwwwwCCwwwwwwCkCk
+kCkCCcBBBBBcccCCwGGGwwCCwGGGGwCkCk
+kCkCCcccccccccCCwwwwwwCCwwwwwwCkCk
+kCkCCbbbbbbbbbCCbbbbbbCCbbbbbbCkCk
+kCkCCCCCCCCCCCCCCCCCCCCCCCCCCCCkCk
+kCkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkCk
+kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCk
+kBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
