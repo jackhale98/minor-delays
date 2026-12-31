@@ -79,7 +79,7 @@ export const draw: Draw<Doing> = ({ g, art, sprites, calm }) => {
 			const { now } = here;
 			return fight.things.filter((t) => t.kind === 'road-heater').map((t): [number, () => void] => [t.y + 0.1, () => {
 				if (rests(fight) || (now.soft <= 0 && now.cools <= 0)) return;
-				const { image, x, y } = sprites.still('things', t.kind, now.soft > 0 ? (calm || Math.floor(fight.time * 8) % 2 ? 'hot' : 'hot2') : 'cooling');
+				const { image, x, y } = sprites.still('things', t.kind, now.soft > 0 ? (calm || Math.floor(fight.time * 8) % 2 ? 'hot' : 'hot2') : 'cooling', false, now.soft > 0 ? 'plain' : 'dim');
 				g.drawImage(image, Math.round(t.x) + x, Math.round(t.y) + y);
 			}]);
 		},

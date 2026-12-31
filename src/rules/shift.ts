@@ -7,7 +7,7 @@ import { beyondAt, goIn, leave, leaveRoom, open, openable, owed, spot, stirs, th
 import { atPlatform, enter, fix, overrun, rideLength, safe, STEP, step, trouble, troubleAt } from './fight.ts';
 import { cargo, type Found, isFind, leftIn, look } from './finds.ts';
 import { bring, farOut, guard, mix, nest, swell, wave } from './growth.ts';
-import { clamp, gift, wake } from './hits.ts';
+import { apart, clamp, gift, wake } from './hits.ts';
 import { cross, gate, homesOf, roomFor, takeBack, wayIn, win } from './home.ts';
 import { lock, lockable } from './key.ts';
 import { lasting, offered, press } from './parts.ts';
@@ -152,9 +152,9 @@ export class Shift {
 	/** What she can do from where she's standing. In the dark that's only the switch, and not until the nests have gone. */
 	get near(): (Use & { /** What's on the button, for something the room does. */ says?: string }) | null {
 		const { fight } = this.run, takes = fight && this.run.phase === 'fight' ? lockable(this.#sim) : null, lock: Use | null = takes && { does: 'lock', x: takes.x, y: takes.y, reach: 0 };
-		// The end of a car can be locked from so far off that anything else she's right beside comes first.
-		if (takes && takes.key.on !== 'end') return lock;
 		const button = fight && this.run.phase === 'fight' ? offered(this.#sim) : undefined;
+		// Of something to lock and something the room does, it's for the nearer. The end of a car can be locked from so far off that anything else comes first.
+		if (takes && takes.key.on !== 'end' && !(button && apart(button.at, fight!.player) < apart(takes, fight!.player))) return lock;
 		if (button) return { does: 'press', ...button.at, reach: 0, says: button.button };
 		if (fight?.kind === 'beyond') return this.#nearBeyond ?? lock;
 		if (!fight || !(atPlatform(fight) || (fight.kind === 'station' && !overrun(fight))) || fight.over || fight.raising || this.run.phase !== 'fight') return lock;

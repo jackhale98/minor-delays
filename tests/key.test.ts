@@ -41,6 +41,14 @@ describe('a nest', () => {
 		expect(f(s).key).toBeUndefined();
 		expect(f(s).growth.length > 1 || e.health < 100).toBe(true);
 	});
+	test('where the room has a button of its own within reach too, it\'s for the nearer of the two', () => {
+		const s = arrive('place-rugg', fightContent, { tools: [KEY], tool: KEY }), heater = f(s).things.find((o) => o.kind === 'road-heater')!, e = f(s).growth.find((g) => g.nest)!;
+		Object.assign(e, { x: heater.x + 30, y: heater.y + 44 });
+		place(s, heater.x + 6, heater.y + 14);
+		expect(s.near?.does).toBe('press');
+		place(s, e.x - 4, e.y - 16);
+		expect(s.near?.does).toBe('lock');
+	});
 	test('one that\'s lost its door has nothing to lock', () => { const s = car(); by(s, { health: 49 }); expect(s.near).toBeNull(); });
 	test('there\'s one padlock, so another one lets the first go', () => { const s = car(), a = by(s); s.lock(); f(s).growth = [a]; const b = put(s, NEST, 340, 110, { nest: true, stun: 0, health: 100, full: 100 }); place(s, 340 + 20, 112); expect(s.lock()).toBe(true); expect(f(s).key).toMatchObject({ id: b.id }); expect(f(s).since.map((h) => h.type)).toEqual(expect.arrayContaining(['unlocks', 'locks'])); });
 	test('the station still lights with it on one', () => { const s = arrive('place-aport', fightContent, { tools: [KEY], tool: KEY }), e = f(s).growth.find((g) => g.nest)!; f(s).growth = [e]; place(s, e.x + 20, e.y + 6); s.lock(); s.run.health = s.run.full = 1e6; for (let i = 0; i < 60 * 40 && f(s).lights === 'off'; i++) { f(s).growth = f(s).growth.filter((g) => g.nest); if (!f(s).key) for (const g of f(s).growth) Object.assign(g, { health: 0.1, rust: 1, rusting: 1 }); s.step(STILL); } expect(s.run.lit).toContain('place-aport'); });
