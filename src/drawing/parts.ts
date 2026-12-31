@@ -35,6 +35,8 @@ export interface Drawing<D extends Doing = Doing> {
 	sunk?(s: Pick<Sim, 'fight' | 'content'>, here: D, who: Growth | Player): number;
 	/** Whether a nest has its door shut because of it. */
 	shut?(s: Pick<Sim, 'fight' | 'content'>, here: D, e: Growth): boolean;
+	/** Whether it keeps how much it has left to itself. */
+	bare?(s: Pick<Sim, 'fight' | 'content'>, here: D, e: Growth): boolean;
 	/** Flat on the wall behind everybody. Then what's set in the floor, with any water on top of it, and what's flat on the floor. */
 	wall?(s: Sim, here: D): void;
 	laid?(s: Sim, here: D): void;
@@ -68,6 +70,7 @@ export class Parts {
 	looks(s: Pick<Sim, 'fight' | 'content'>, e: Growth): Look | Held | null { for (const here of this.#going(s)) { const how = this.#of(here).looks?.(s, here, e); if (how) return how; } return null; }
 	sunk(s: Pick<Sim, 'fight' | 'content'>, who: Growth | Player): number { return Math.max(0, ...this.#going(s).map((here) => this.#of(here).sunk?.(s, here, who) ?? 0)); }
 	shut(s: Pick<Sim, 'fight' | 'content'>, e: Growth): boolean { return this.#going(s).some((here) => !!this.#of(here).shut?.(s, here, e)); }
+	bare(s: Pick<Sim, 'fight' | 'content'>, e: Growth): boolean { return this.#going(s).some((here) => !!this.#of(here).bare?.(s, here, e)); }
 	/** Whether any of them draws on the floor, which is where they say what's about to land. */
 	marks(s: Pick<Sim, 'fight'>): boolean { return this.#going(s).some((here) => !!this.#of(here).floor); }
 	draw(what: 'past' | 'wall' | 'laid' | 'floor' | 'glow', s: Sim): void { for (const here of this.#going(s)) this.#of(here)[what]?.(s, here); }

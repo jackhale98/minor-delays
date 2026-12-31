@@ -2,30 +2,100 @@
   "kind": "beyond",
   "theme": "art-gallery",
   "fits": "in",
-  "width": 540,
+  "width": 460,
   "top": 84,
   "bottom": 212,
   "dark": 0.36,
-  "without": ["eel"],
-  "start": { "x": 80, "y": 196 },
+  "without": [
+    "eel"
+  ],
+  "start": {
+    "x": 80,
+    "y": 196
+  },
   "nests": {
-    "enemy": "nest",
-    "from": [0, 0, 0, 0],
+    "enemy": "sitter",
+    "from": [
+      0,
+      0,
+      0
+    ],
     "still": true,
     "perMinute": 5,
-    "at": [{ "x": 150, "y": 106 }, { "x": 246, "y": 106 }, { "x": 342, "y": 106 }, { "x": 438, "y": 106 }]
+    "at": [
+      {
+        "x": 126,
+        "y": 90
+      },
+      {
+        "x": 234,
+        "y": 90
+      },
+      {
+        "x": 342,
+        "y": 90
+      }
+    ]
   },
   "does": [
-    { "do": "blinks", "at": [102, 198, 294, 390, 486], "up": 26, "every": 1.1, "sees": 230, "waits": 3, "twice": 2 }
+    {
+      "do": "blinks",
+      "at": [
+        72,
+        126,
+        180,
+        234,
+        288,
+        342,
+        396
+      ],
+      "up": 4,
+      "plain": "portrait",
+      "every": 3.3,
+      "first": 7,
+      "hangs": 8,
+      "dips": 0.9,
+      "slides": 1.7,
+      "twice": 3,
+      "far": 3
+    }
   ],
   "uses": [
-    { "does": "up", "x": 46, "y": 190, "reach": 28 },
-    { "does": "read", "x": 171, "y": 92, "reach": 22 },
-    { "does": "take", "x": 484, "y": 184, "reach": 40 },
-    { "does": "tool", "x": 430, "y": 188, "reach": 24 }
+    {
+      "does": "up",
+      "x": 46,
+      "y": 190,
+      "reach": 28
+    },
+    {
+      "does": "read",
+      "x": 26,
+      "y": 92,
+      "reach": 22
+    },
+    {
+      "does": "take",
+      "x": 410,
+      "y": 184,
+      "reach": 40
+    },
+    {
+      "does": "tool",
+      "x": 360,
+      "y": 188,
+      "reach": 24
+    }
   ],
   "things": [
-    { "thing": "stairs-down", "x": 46, "y": 206 },
-    { "role": "page", "x": 171, "y": 88 }
+    {
+      "thing": "stairs-down",
+      "x": 46,
+      "y": 206
+    },
+    {
+      "role": "page",
+      "x": 26,
+      "y": 88
+    }
   ]
 }

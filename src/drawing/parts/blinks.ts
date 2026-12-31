@@ -1,25 +1,47 @@
-import { type Doing, hung, sees, spotOf } from '../../rules/parts/blinks.ts';
+import type { Doing } from '../../rules/parts/blinks.ts';
+import { sliding, spotOf } from '../../rules/parts/blinks.ts';
 import { rests } from '../../rules/parts.ts';
 import { block } from '../paint.ts';
 import type { Draw } from '../parts.ts';
 
-// Rough: the paintings, the light over each one she's facing, and how long there is before what's in it climbs out.
+// Rough: a row of portraits. The real ones blink, a plain one swings when it's hit, and when two swap it's their eyes that slide along the wall.
 
-const WIDE = 34, HIGH = 36;
-export const draw: Draw<Doing> = ({ g, art: { palette } }) => ({
-	wall(s, here) {
-		const { fight } = s, { part, now } = here;
-		part.at.forEach((_, i) => {
-			const { x, y } = spotOf(fight, part, i), left = x - WIDE / 2, top = y - HIGH + 10, on = !rests(fight) && sees(s, part, x), o = now.in.find(({ frame }) => frame === i);
-			if (on) { g.globalAlpha = 0.5; block(g, palette.a!, left - 4, top - 4, WIDE + 8, HIGH + 8); g.globalAlpha = 1; }
-			block(g, palette.k!, left - 1, top - 1, WIDE + 2, HIGH + 2);
-			block(g, palette[on ? 'y' : 'Y']!, left, top, WIDE, HIGH);
-			block(g, palette.k!, left + 3, top + 3, WIDE - 6, HIGH - 6);
-			block(g, palette[o ? 'D' : 'N']!, left + 4, top + 4, WIDE - 8, HIGH - 8);
-			if (!o) block(g, palette.E!, left + 4, top + 22, WIDE - 8, HIGH - 26);
-			else if (!on) block(g, palette.w!, left, top + HIGH + 2, WIDE * o.left / part.waits, 2);
-		});
-	},
-	lights(s, { part }) { return part.at.map((x): [number, number, number] => [x, s.fight.top - part.up - 8, sees(s, part, x) ? 40 : 22]); },
-	looks(_, here, e) { return hung(here, e) ? { look: 'usual', as: 'move1' } as never : null; }
-});
+const WIDE = 30, HIGH = 34, EYES = 13;
+/** How often a real one blinks, for how long, and how long a plain one swings. */
+const BLINK = { every: 2.6, shut: 0.24 }, SWINGS = 0.6;
+/** How dark it gets while they're at it. */
+const DARK = 0.5;
+
+export const draw: Draw<Doing> = ({ g, art: { palette }, calm }) => {
+	const struck = new Map<number, number>();
+	let time = 0;
+	const empty = (x: number, y: number) => { block(g, palette.k!, x - WIDE / 2, y + 2 - HIGH, WIDE, HIGH); block(g, palette.Y!, x - WIDE / 2 + 1, y + 3 - HIGH, WIDE - 2, HIGH - 2); block(g, palette.N!, x - WIDE / 2 + 5, y + 7 - HIGH, WIDE - 10, HIGH - 10); block(g, palette.E!, x - WIDE / 2 + 5, y - 9, WIDE - 10, 6); };
+	const eyes = (x: number, y: number) => { for (const side of [-6, 2]) { block(g, palette.k!, x + side - 1, y - 1, 6, 7); block(g, palette.w!, x + side, y, 4, 5); block(g, palette.k!, x + side + 1, y + 2, 2, 2); } };
+	return {
+		happen(h) { if (h.type === 'hit' && h.hard) struck.set(h.id, time); },
+		reads: ({ fight }, { part }) => fight.top - part.up + 2 - HIGH - 3,
+		wall(s, { part, now }) {
+			time = s.fight.time;
+			part.at.forEach((_, i) => { if (rests(s.fight) || !now.in.some((o) => o.frame === i)) { const { x, y } = spotOf(s.fight, part, i); empty(x, y); } });
+		},
+		looks({ fight }, here, e) {
+			if (!here.now.in.some(({ id }) => id === e.id)) return null;
+			if (sliding(here, e)) return { look: 'plain', as: 'blank' };
+			if (e.nest) return { look: 'plain', as: (fight.time + e.id * 0.83) % BLINK.every < BLINK.shut ? 'blink' : 'move1' };
+			const since = fight.time - (struck.get(e.id) ?? -9);
+			return { look: 'plain', as: !calm && since < SWINGS ? (Math.floor(since * 8) % 2 ? 'left' : 'right') : 'move1' };
+		},
+		bare: (_, { now }, e) => now.in.some(({ id }) => id === e.id),
+		glow({ fight }, { part, now }) {
+			if (now.is === 'hang') return;
+			const dark = now.is === 'dip' ? DARK * (1 - now.left / part.dips) : DARK * Math.min(1, now.left / 0.3);
+			g.globalAlpha = dark;
+			block(g, palette.k!, -200, -200, fight.width + 400, 800);
+			g.globalAlpha = 1;
+			if (now.is !== 'slide') return;
+			const part01 = 1 - now.left / part.slides, on = part01 * part01 * (3 - 2 * part01), at = (id: number) => spotOf(fight, part, now.in.find((o) => o.id === id)?.frame ?? 0);
+			for (const [a, b] of now.swaps) for (const [from, to, way] of [[at(a), at(b), -1], [at(b), at(a), 1]] as const) eyes(Math.round(from.x + (to.x - from.x) * on), Math.round(from.y + 2 - HIGH + EYES + Math.sin(on * Math.PI) * 9 * way * Math.sign(at(b).x - at(a).x)));
+		},
+		lights: ({ fight }, { part }) => part.at.map((x): [number, number, number] => [x, fight.top - part.up - 14, 34])
+	};
+};
