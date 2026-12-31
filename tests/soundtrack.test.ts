@@ -440,7 +440,7 @@ describe('a boss with a tune of its own', () => {
 		expect([at({ beyond: { place: other } }), at({ beyond: null, fight: { boss: { kind: boss } } })]).toEqual([undefined, tune]);
 	});
 	test('it\'s got ready in the passage to a room at home that has one, until that\'s hers', () => {
-		const { rooms } = fightContent, passage = Object.keys(rooms).find((id) => rooms[id]!.kind === 'passage')!, to = Object.values(rooms[passage]!.leads!).map((l) => l.room).find((id) => rooms[rooms[id]!.before!]?.boss)!, its = fightContent.enemies[rooms[rooms[to]!.before!]!.boss!]!.tune;
+		const { rooms } = fightContent, [passage, to] = Object.entries(rooms).flatMap(([id, r]) => Object.values(r.leads ?? {}).flatMap((l) => (rooms[rooms[l.room]!.before!]?.boss ? [[id, l.room] as const] : [])))[0]!, its = fightContent.enemies[rooms[rooms[to]!.before!]!.boss!]!.tune;
 		const at = (room: string, won: string[] = []) => ahead({ run: { fight: { room }, opened: [], beyond: null, won }, content: fightContent, ended: false } as unknown as Going);
 		expect(its).toBeDefined();
 		expect([at(passage), at(passage, [to]), at(to), at(rooms[to]!.before!)]).toEqual([its, undefined, undefined, undefined]);

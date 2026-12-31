@@ -7,7 +7,7 @@ import { overrun } from '../src/rules/fight.ts';
 import { homeRooms, openPassage, gatesOf, roomFor } from '../src/rules/home.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import { load } from '../src/play/save.ts';
-import { beat, board, f, light, run, start } from './rules.ts';
+import { approach, beat, board, f, light, run, start } from './rules.ts';
 
 // Home has a room for each line she's brought home, and passages between them. These go through every passage there is.
 
@@ -15,10 +15,8 @@ type Lead = NonNullable<NonNullable<Room['leads']>[Way]>;
 const LINES = Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)])), FIRST = roomFor(fightContent, home.line);
 const at = (line = home.line, more: Parameters<typeof start>[1] = {}, content = fightContent) => start(undefined, { lights: true, lines: LINES, line, home: home.station, lit: [home.station], ...more }, content);
 const open = (s: Shift, id: string) => openPassage({ content: s.content, run: s.run, fight: f(s) }, id);
-/** Which way she pushes to go in: up through an arch, or along onto some stairs. */
-const push = ({ way }: Pick<Lead, 'way'>) => ({ x: way === 'left' ? -1 : way === 'right' ? 1 : 0, y: way ? 0 : -1 });
 /** Stands her at the foot of an arch, or by the bottom step. */
-const stand = (s: Shift, l: Pick<Lead, 'x' | 'y' | 'way'>) => { const d = push(l); Object.assign(f(s).player, l.way ? { x: l.x - d.x * 14, y: l.y } : { x: l.x, y: l.y + 14 }); return d; };
+const stand = (s: Shift, l: Pick<Lead, 'x' | 'y' | 'way'>) => approach(f(s), l);
 /** Stands her there and walks her in. */
 const into = (s: Shift, l: Lead) => { const d = stand(s, l); run(s, 1 + (l.takes ?? 0), d); run(s, 0.1); };
 /** Out of a passage at one of its ends. */
