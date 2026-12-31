@@ -43,6 +43,9 @@
   "things": [
     { "thing": "column", "x": 130, "y": 80 },
     { "thing": "column", "x": 510, "y": 80 },
-    { "role": "page", "x": 326, "y": 156 }
+    { "thing": "old-signs", "x": 176, "y": 78 },
+    { "role": "keep", "x": 170, "y": 79 },
+    { "thing": "old-signs-front", "x": 201, "y": 79.6 },
+    { "role": "page", "x": 510, "y": 80.5 }
   ]
 }

@@ -44,13 +44,16 @@
   "things": [
     { "thing": "column", "x": 130, "y": 80 },
     { "thing": "column", "x": 510, "y": 80 },
-    { "role": "page", "x": 326, "y": 156 },
+    { "thing": "old-signs", "x": 176, "y": 78 },
+    { "role": "keep", "x": 170, "y": 79 },
+    { "thing": "old-signs-front", "x": 201, "y": 79.6 },
+    { "role": "page", "x": 510, "y": 80.5 },
     { "thing": "tent", "x": 540, "y": 118 }
   ],
   "uses": [
     { "does": "camp", "x": 540, "y": 122, "reach": 32 },
-    { "does": "read", "x": 326, "y": 160, "reach": 26 },
-    { "does": "take", "x": 384, "y": 154, "reach": 24 },
+    { "does": "read", "x": 510, "y": 92, "reach": 26 },
+    { "does": "take", "x": 170, "y": 92, "reach": 18 },
     { "does": "tool", "x": 126, "y": 150, "reach": 24 },
     { "does": "down", "x": 640, "y": 114, "reach": 62 },
     { "does": "bus", "x": 80, "y": 91, "reach": 24, "way": { "thing": "street-stairs", "x": 32, "y": 108, "box": [0, 76, 63, 108] } }
