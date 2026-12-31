@@ -156,6 +156,21 @@ describe('what stands in the way', () => {
 			expect([kind, f(s).things.map((t) => [t.kind, t.size])]).toEqual([kind, [[(spill as { leaves: string }).leaves, (spill as { size: number }).size]]]);
 		}
 	});
+	test('water never runs past the edge of the floor, however near it to a wall it was', () => {
+		const spills = (kind: string) => fightContent.things[kind]!.breaks?.filter((b) => b.do === 'spill' || b.do === 'gushes').length;
+		let poured = 0;
+		for (const [id, room] of Object.entries(fightContent.rooms).filter(([, r]) => r.things)) for (const at of room.things!) if (at.thing && spills(at.thing)) {
+			const s = empty(), fight = f(s);
+			Object.assign(fight, { width: room.width ?? fight.width, top: room.top ?? fight.top, bottom: room.bottom ?? fight.bottom });
+			thing(s, at.thing, at.x!, at.y!);
+			strikeThing({ run: s.run, fight, content: fightContent } as never, fight.things[0]!, 'both', 99);
+			for (const t of fight.things.filter((o) => fightContent.things[o.kind]!.wet)) {
+				poured++;
+				expect([id, at.thing, t.x - t.size >= 12, t.x + t.size <= fight.width - 12, t.y - t.size / 1.7 >= fight.top - 0.01, t.y + t.size / 1.7 <= fight.bottom + 0.01]).toEqual([id, at.thing, true, true, true, true]);
+			}
+		}
+		expect(poured).toBeGreaterThan(8);
+	});
 	test('every car can be fought in from end to end', () => {
 		for (const [id, room] of Object.entries(fightContent.rooms).filter(([, r]) => r.kind === 'car')) {
 			// Walking the floor in steps, going round whatever's solid.

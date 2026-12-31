@@ -100,6 +100,8 @@ export function shockAt(s: Sim, x: number, y: number): void {
 	}
 }
 
+/** How far in from the end of a room its floor starts. */
+const EDGE = 12;
 /** How far out from something in the wall what was in it ends up. */
 const BY = 16;
 /** How far apart what something was made of rolls off. */
@@ -109,8 +111,13 @@ const THROUGH = 9;
 /** How she knows something's been broken for good. */
 const broke = (room: string, { kind }: { kind: string }): string => `broke ${room} ${kind}`;
 type Pours = Extract<Breaking, { do: 'spill' | 'gushes' }>;
+/** Where water that size can lie here, all of it on the floor. It runs away from a wall it's too close to. */
+export function onFloor({ fight }: Pick<Sim, 'fight'>, { x, y }: At, size: number): At {
+	const held = (at: number, from: number, to: number) => (from > to ? (from + to) / 2 : clamp(at, from, to));
+	return { x: held(x, EDGE + size, fight.width - EDGE - size), y: held(y, fight.top + size / TILT, fight.bottom - size / TILT) };
+}
 /** Where the water that was in something ends up. Side by side, they overlap enough to be one. */
-const lands = ({ fight }: Sim, b: Pours, t: At): At[] => (b.do === 'spill' ? [{ x: t.x, y: t.y }] : Array.from({ length: b.many }, (_, i) => ({ x: clamp(t.x + (i - (b.many - 1) / 2) * b.size * 1.2, WALL, fight.width - WALL), y: (fight.top + fight.bottom) / 2 })));
+const lands = ({ fight }: Sim, b: Pours, t: At): At[] => (b.do === 'spill' ? [onFloor({ fight }, t, b.size)] : Array.from({ length: b.many }, (_, i) => onFloor({ fight }, { x: t.x + (i - (b.many - 1) / 2) * b.size * 1.2, y: (fight.top + fight.bottom) / 2 }, b.size)));
 /** The fish go in the middle one, and so does whatever's still plugged in. */
 function pour(s: Sim, b: Pours, t: At, plugged = true): void {
 	const all = lands(s, b, t), { shorts, fish } = b;

@@ -2,7 +2,7 @@ import type { Behavior, Enemy } from './content.ts';
 import { bring, farOut } from './growth.ts';
 import { apart, arc, clamp, gift, hit, hurt, say } from './hits.ts';
 import type { Fight, Growth, Sim } from './state.ts';
-import { inside, nearLine, parted, place, shockAt, strikeThing, WALL } from './surroundings.ts';
+import { inside, nearLine, onFloor, parted, place, shockAt, strikeThing, WALL } from './surroundings.ts';
 
 // The habits that take more than walking up to her: keeping in line, stealing, hiding behind a door, mending, and hanging out of reach.
 // growth.ts runs them along with the simpler ones. What a twist does is here too.
@@ -249,8 +249,8 @@ export function twistStep(s: Sim, e: Growth, dt: number): void {
 	}
 }
 /** Puts something on the floor for a while. There's only ever so much of it. */
-export function leave(s: Sim, thing: string, { x, y }: Spot, size: number | undefined, lasts: number): void {
-	const all = s.fight.things.filter((t) => t.left !== null);
+export function leave(s: Sim, thing: string, spot: Spot, size: number | undefined, lasts: number): void {
+	const all = s.fight.things.filter((t) => t.left !== null), its = s.content.things[thing]!, { x, y } = its.wet ? onFloor(s, spot, size ?? its.size) : spot;
 	if (all.length > 24) all[0]!.left = 0;
 	place(s, thing, x, y, size, lasts);
 }
