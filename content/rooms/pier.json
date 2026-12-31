@@ -15,11 +15,12 @@
 	],
 	"uses": [
 		{ "does": "up", "x": 40, "y": 92, "reach": 26 },
-		{ "does": "read", "x": 72, "y": 92, "reach": 22 },
-		{ "does": "take", "x": 30, "y": 140, "reach": 24 },
+		{ "does": "read", "x": 78, "y": 98, "reach": 22 },
+		{ "does": "take", "x": 522, "y": 96, "reach": 18 },
 		{ "does": "tool", "x": 60, "y": 150, "reach": 24 }
 	],
 	"things": [
-		{ "role": "page", "x": 72, "y": 90 }
+		{ "role": "page", "x": 80, "y": 86 },
+		{ "role": "keep", "x": 522, "y": 84.5 }
 	]
 }

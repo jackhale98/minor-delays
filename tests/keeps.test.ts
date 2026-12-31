@@ -16,7 +16,9 @@ import { f, HOME, light, board, plain, RIVET, run, start, stations, LINES } from
 
 // Two made-up things to bring home, whatever the real ones are.
 const THERE = stations[HOME + 1]!, NEXT = stations[HOME + 2]!;
-const content: FightContent = { ...plain, things: { ...fightContent.things, parcel: { size: 6, solid: true }, crate: { size: 6 } }, keeps: { clock: { name: 'the clock', at: THERE, thing: 'parcel' }, radio: { name: 'the radio', at: NEXT, thing: 'crate' } } };
+// A station's own thing has been in its room all along where the room has a spot for it. These two haven't, wherever they are.
+const rooms = Object.fromEntries(Object.entries(plain.rooms).map(([id, r]) => [id, { ...r, things: r.things.filter((t) => t.role !== 'keep') }]));
+const content: FightContent = { ...plain, rooms, things: { ...fightContent.things, parcel: { size: 6, solid: true }, crate: { size: 6 } }, keeps: { clock: { name: 'the clock', at: THERE, thing: 'parcel' }, radio: { name: 'the radio', at: NEXT, thing: 'crate' } } };
 const begin = (more = {}) => start(RIVET, more, content);
 /** Out to the next station, with its lights on by the end of it. */
 function out(s: Shift): Shift {

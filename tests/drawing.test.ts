@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import { art } from '../src/art/index.ts';
-import { checkArt } from '../src/art/check.ts';
+import { checkArt, checkLayouts } from '../src/art/check.ts';
 import type { Layout } from '../src/art/places.ts';
 import { atHour, readPalette, readSheet, stack } from '../src/art/grids.ts';
 import { fightContent } from '../src/content/index.ts';
@@ -37,7 +37,8 @@ describe('the art', () => {
 	test('so is a layout that wouldn\'t fit its room, or wouldn\'t reach the end of it', () => {
 		const layouts = Object.entries(art.rooms).flatMap(([place, kinds]) => Object.entries(kinds).filter(([, r]) => !('kinds' in r)).map(([kind]) => [place, kind] as const));
 		for (const [place, kind] of layouts) {
-			const wrong = (change: (room: Layout) => void) => { const broken = structuredClone(art), room = broken.rooms[place]![kind] as Layout; change(room); return checkArt(broken, fightContent).join('\n'); }, where = `art/places/${place}/kit.json: ${kind} is`;
+			// Only the layouts get looked at again, and only this place's: looking over all the art takes a second, and there are two of these for every layout.
+			const wrong = (change: (room: Layout) => void) => { const room = structuredClone(art.rooms[place]![kind]) as Layout; change(room); return checkLayouts({ ...art, rooms: { [place]: { ...art.rooms[place], [kind]: room } } }, fightContent).join('\n'); }, where = `art/places/${place}/kit.json: ${kind} is`;
 			expect(wrong((r) => { r.width += 40; r.bays.push(r.bays[0]!); })).toContain(`${where} ${(art.rooms[place]![kind] as Layout).width + 40} wide, and the room's`);
 			expect(wrong((r) => { r.bays = r.bays.slice(1); })).toContain('wide, and its bays only reach');
 		}

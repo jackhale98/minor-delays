@@ -4,6 +4,7 @@
 		"sky": "open",
 		"floor": ["floor"],
 		"bays": [["back"]],
+		"stands": [{ "draw": "pier-chairs", "x": 549, "y": 84 }],
 		"also": [{ "draw": "sign", "x": 262, "y": 60 }]
 	}
 }

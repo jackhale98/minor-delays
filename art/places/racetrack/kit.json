@@ -5,6 +5,7 @@
 		"floor": [
 			"floor"
 		],
+		"stands": [{ "draw": "tack-rail", "x": 528, "y": 78 }],
 		"bays": [
 			[
 				"rail"

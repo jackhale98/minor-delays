@@ -10,10 +10,10 @@ import { empty, f, run, STILL } from '../rules.ts';
 import { everywhere } from './everywhere.ts';
 
 const REAL = Object.values(fightContent.rooms).flatMap((r) => r.does ?? []).find((p): p is Glazes => p.do === 'glazes')!, { out: _, pries: __, tells: ___, ...USUAL } = REAL;
-/** A roof over any room, with nothing living in it, so it shakes by itself. */
+/** A roof over any room, with nothing living in it, so it shakes by itself. Home's too full to keep a board clear of the lamp board as well. */
 const over = ({ width, top, bottom, uses = [] }: Pick<Room, 'width' | 'top' | 'bottom' | 'uses'>): Glazes => {
 	const many = Math.max(1, Math.floor((width - 40) / 90)), deep = Math.min(40, bottom - top - 8), bays = Array.from({ length: many }, (_, i) => Math.round(width * (i + 0.5) / many));
-	return { ...USUAL, bays, light: [0, Math.round(deep / 2) + 2, 44, deep, 0.3], boards: Array.from({ length: Math.ceil(width / 60) }, (_, i) => Math.min(width - 12, 24 + i * 60)).filter((x) => uses.every((u) => Math.abs(u.x - x) > 50)), shakes: { every: 1.2, warns: 1.5 } };
+	return { ...USUAL, bays, light: [0, Math.round(deep / 2) + 2, 44, deep, 0.3], boards: Array.from({ length: Math.ceil(width / 60) }, (_, i) => Math.min(width - 12, 24 + i * 60)).filter((x) => uses.every((u) => u.does === 'lamps' || Math.abs(u.x - x) > 50)), shakes: { every: 1.2, warns: 1.5 } };
 };
 everywhere(over);
 
