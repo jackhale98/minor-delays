@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { fightContent } from '../../src/content/index.ts';
-import { nearest } from '../../src/rules/hits.ts';
+import { hit, nearest } from '../../src/rules/hits.ts';
 import { wrong } from '../../src/rules/parts.ts';
-import { AIMS, type Doing, type Flat, near, NEAR, type Rolling, type Rolls, softens, spot, stand, track } from '../../src/rules/parts/rolls.ts';
+import { type Doing, type Flat, near, NEAR, type Rolling, type Rolls, softens, spot, stand, track } from '../../src/rules/parts/rolls.ts';
 import { goIn } from '../../src/rules/beyond.ts';
 import { getOffAt } from '../../src/play/trial.ts';
 import type { Shift } from '../../src/rules/shift.ts';
@@ -29,7 +29,7 @@ describe('the trucks', () => {
 	type There = ReturnType<typeof there>;
 	const pass = ({ s }: There, seconds: number, input: Input = STILL, each: () => void = () => {}): Happened[] => { const all: Happened[] = []; for (let t = 0; t < seconds; t += 1 / 60) { s.step(input); all.push(...f(s).happened); each(); } return all; };
 	/** All of them stopped, with nobody on them, and her out of the way. */
-	const stopped = (weapon?: string, far = { x: 160, y: 104 }) => { const all = there(weapon); pass(all, 0.05); all.here.now.flats.forEach((x, i) => Object.assign(x, { at: stand(PART, ROOM.top, i), to: stand(PART, ROOM.top, i), way: 0, sent: false, gone: false, swell: 0, ready: false, open: 0, many: 0, next: 0 })); all.here.now.rest = 1e6; f(all.s).growth = f(all.s).growth.filter((e) => e.nest); place(all.s, far.x, far.y); pass(all, 0.02); quiet(all); return all; };
+	const stopped = (weapon?: string, far = { x: 134, y: 100 }) => { const all = there(weapon); pass(all, 0.05); all.here.now.flats.forEach((x, i) => Object.assign(x, { at: stand(PART, ROOM.top, i), to: stand(PART, ROOM.top, i), way: 0, sent: false, gone: false, swell: 0, ready: false, open: 0, many: 0, next: 0 })); all.here.now.rest = 1e6; f(all.s).growth = f(all.s).growth.filter((e) => e.nest); place(all.s, far.x, far.y); pass(all, 0.02); quiet(all); return all; };
 	const on = ({ s }: There, x: Flat): Growth | undefined => f(s).growth.find((e) => e.id === x.nest), where = (x: Flat) => spot(PART, ROOM.top, x.at);
 	const quiet = (all: There) => Object.assign(f(all.s).player, { fire: 1e6, charge: 0, still: 0 });
 	/** It's swelling. */
@@ -47,43 +47,44 @@ describe('the trucks', () => {
 			expect(near(sim(s), here)).toBeNull();
 		}
 		const { s } = stopped();
-		place(s, 160, 100);
+		place(s, 330, 190);
 		expect(s.near?.does).not.toBe('press');
 		expect(NEAR).toBeLessThan(44);
 	});
-	test('it goes out one way and comes in the other, four to six seconds later, and everything\'s where there was one before', () => {
+	test('it goes out one way and comes in the other, a couple of seconds later, and everything\'s where there was one before', () => {
 		const all = stopped(), { here } = all, last = here.now.flats[2]!;
 		let gone = 0, back = 0, t = 0;
 		shove(all, 2, 1);
 		pass(all, 8, STILL, () => { quiet(all); t += 1 / 60; if (last.gone) gone ||= t; else if (gone) back ||= t; });
 		expect(gone).toBeGreaterThan(0);
-		expect(back).toBeGreaterThan(2.5);
-		expect(back).toBeLessThan(6);
+		expect(back).toBeGreaterThan(1.4);
+		expect(back).toBeLessThan(3.5);
 		expect(here.now.flats.every((x) => !x.gone && !x.way)).toBe(true);
 		expect(here.now.flats.map((x) => Math.round(x.at)).sort((a, b) => a - b)).toEqual([0, 1, 2].map((i) => Math.round(stand(PART, ROOM.top, i))));
-		expect(ROUND / PART.speed).toBeLessThan(6.5);
+		expect(floor / PART.speed + (ROUND - floor) / PART.speed / PART.behind).toBeLessThan(5);
 	});
 	test('nothing gets at one that\'s gone, she can\'t aim at it, and nothing swells till it\'s back', () => {
 		const all = stopped(), { s, here } = all, last = here.now.flats[2]!, e = on(all, last)!;
 		swell(all, last);
 		shove(all, 2, 1);
 		here.now.rest = 0.1;
-		pass(all, 2, STILL, () => { quiet(all); expect(here.now.flats.some((x) => x.swell > 0)).toBe(false); });
+		pass(all, 1, STILL, () => { quiet(all); expect(here.now.flats.some((x) => x.swell > 0)).toBe(false); });
 		expect(last.gone).toBe(true);
 		const { health } = e;
 		f(s).growth = [e];
 		expect(nearest(sim(s), f(s).player, 1e3)).toBeNull();
-		pass(all, 0.5);
+		put(s, CRAWLER, 330, 200);
+		pass(all, 0.3);
 		expect([e.health, last.many]).toEqual([health, PART.swells.many]);
 	});
-	test('sent off swollen it comes in with its guard down, every weapon hurts it a lot more then, and whoever\'s aboard gets it too', () => {
+	test('sent off swollen it comes in with its door open, and then every weapon hurts it, and whoever\'s aboard gets it too. Shut, none of them does', () => {
 		for (const weapon of WEAPONS) {
 			const all = stopped(weapon), { s, here } = all, last = here.now.flats[2]!, e = on(all, last)!;
 			Object.assign(e, { health: 4000, full: 4000 });
 			swell(all, last);
 			shove(all, 2, 1);
 			const c = spot(PART, ROOM.top, stand(PART, ROOM.top, 0));
-			place(s, c.x - 62, c.y + 14);
+			place(s, c.x + 20, c.y + 24);
 			let open = 0;
 			for (let t = 0; t < 8 && last.open <= 0; t += 1 / 60) { s.step(STILL); quiet(all); }
 			expect(last.open, weapon).toBeGreaterThan(PART.opens - 0.1);
@@ -91,27 +92,32 @@ describe('the trucks', () => {
 			Object.assign(f(s).player, { fire: 0, charge: 1 });
 			while (last.open > 0) { s.step(STILL); open += 1 / 60; }
 			const lost = 4000 - e.health;
-			// The same again, shut.
-			last.many = 0;
-			Object.assign(e, { health: 4000, stun: 1e6 });
-			Object.assign(f(s).player, { fire: 0, charge: 1 });
-			for (let t = 0; t < open; t += 1 / 60) s.step(STILL);
 			expect(open, weapon).toBeGreaterThan(PART.opens - 0.2);
 			expect(before, weapon).toBeGreaterThan(1);
-			expect(lost / (4000 - e.health), weapon).toBeGreaterThan(4);
+			expect(lost, weapon).toBeGreaterThan(40);
+			expect(last.many, weapon).toBeLessThan(before);
+			// The same again, shut, and it doesn't so much as flinch.
+			last.many = 0;
+			Object.assign(e, { health: 4000, stun: 1e6, rust: 0 });
+			f(s).growth = [e];
+			Object.assign(f(s).player, { fire: 0, charge: 1 });
+			const heard = pass(all, 2 * open);
+			expect(e.health, weapon).toBe(4000);
+			expect(heard.some((h) => h.type === 'hit' && h.id === e.id), weapon).toBe(false);
+			expect(heard.some((h) => h.type === 'block' && h.id === e.id), weapon).toBe(true);
 		}
 	});
 	test('if she isn\'t there they all get off, and never on her', () => {
 		const all = stopped(), { s, here } = all, last = here.now.flats[2]!;
 		swell(all, last);
 		shove(all, 2, 1);
-		place(s, 400, 200);
+		place(s, 330, 200);
 		let many = 0;
 		pass(all, 9, STILL, () => { quiet(all); many = Math.max(many, last.many); for (const e of loose(s)) if (e.stun > 0.5) expect(apart(e, f(s).player)).toBeGreaterThan(20); });
 		expect(many).toBe(PART.swells.many);
 		expect([loose(s).length, last.many]).toEqual([Math.round(many), 0]);
 	});
-	test('only the one she sent off swollen comes back open, and any other\'s only been for a ride', () => {
+	test('one that was swelling when it went comes back open, sent or knocked along, and any other\'s only been for a ride', () => {
 		const open = (all: There) => { const seen = new Set<Flat>(); pass(all, 9, STILL, () => { quiet(all); for (const x of all.here.now.flats) if (x.open > 0) seen.add(x); }); expect(all.here.now.flats.every((x) => !x.gone && !x.way && !x.ready)).toBe(true); return [...seen]; };
 		// Whichever way it goes, through however many others.
 		for (let i = 0; i < 3; i++) for (const way of [1, -1] as const) { const all = stopped(), x = all.here.now.flats[i]!; swell(all, x); shove(all, i, way); expect(open(all)).toEqual([x]); }
@@ -119,23 +125,23 @@ describe('the trucks', () => {
 		shove(all, 2, 1);
 		expect(open(all)).toEqual([]);
 		expect(loose(all.s)).toEqual([]);
-		// The one that was swelling gets knocked along, so whoever was in it gets out.
+		// The one that was swelling gets knocked along, and that shakes its door open as well.
 		const other = stopped(), [, b] = other.here.now.flats as [Flat, Flat];
 		swell(other, b);
 		shove(other, 0, 1);
 		for (let t = 0; t < 3 && !b.way; t += 1 / 60) { pass(other, 1 / 60); quiet(other); }
 		expect([b.way, b.sent, b.swell, b.many]).toEqual([1, true, 0, PART.swells.many]);
-		expect(open(other)).toEqual([]);
+		expect(open(other)).toEqual([b]);
 	});
 	test('whatever\'s standing about where that comes in is staggered for as long, and nothing anywhere else is', () => {
 		for (const ready of [true, false]) {
 			const all = stopped(), { s, here } = all, last = here.now.flats[2]!, c = spot(PART, ROOM.top, stand(PART, ROOM.top, 0));
 			if (ready) swell(all, last);
 			shove(all, 2, 1);
-			pass(all, 2, STILL, () => quiet(all));
-			const by = put(s, CRAWLER, c.x + 40, c.y + 22), off = put(s, CRAWLER, 60, 200);
+			pass(all, 1, STILL, () => quiet(all));
+			const by = put(s, CRAWLER, c.x + 40, c.y + 22), off = put(s, CRAWLER, 330, 200);
 			by.stun = off.stun = 0;
-			for (let t = 0; t < 6 && (last.gone || last.next < 0); t += 1 / 60) { s.step(STILL); quiet(all); s.run.health = s.run.full; Object.assign(by, { x: c.x + 40, y: c.y + 22 }); Object.assign(off, { x: 60, y: 200 }); }
+			for (let t = 0; t < 6 && (last.gone || last.next < 0); t += 1 / 60) { s.step(STILL); quiet(all); s.run.health = s.run.full; Object.assign(by, { x: c.x + 40, y: c.y + 22 }); Object.assign(off, { x: 330, y: 200 }); }
 			expect([by.stun > PART.opens - 0.1, off.stun > 1]).toEqual([ready, false]);
 		}
 	});
@@ -149,11 +155,13 @@ describe('the trucks', () => {
 		pass(all, 0.3, STILL, () => quiet(all));
 		expect(here.now.flats.filter((x) => x.swell > 0).map((x) => x.nest === null)).toEqual([false]);
 	});
-	test('it hurts most the moment it\'s in, less and less after that, and hardly at all from far off', () => {
+	test('it hurts most the moment it\'s in and less and less after that, just as much from anywhere, and not at all once it\'s shut', () => {
 		const all = stopped(), { s, here } = all, [a] = here.now.flats as [Flat], e = on(all, a)!, at = (open: number, off: number) => { a.open = open; place(s, e.x, e.y + off); return softens(sim(s), here, e); };
 		expect(at(PART.opens, 40)).toBe(PART.weak);
-		expect(at(PART.opens / 2, 40)).toBeCloseTo((PART.weak + PART.tough!) / 2);
-		expect([at(PART.opens, AIMS + 1), at(0, 40)]).toEqual([PART.tough, PART.tough]);
+		expect(at(PART.opens / 2, 40)).toBeCloseTo((PART.weak + 1) / 2);
+		expect([at(PART.opens, 90), at(0, 40)]).toEqual([PART.weak, 0]);
+		const { health } = e;
+		expect([hit(sim(s), e, 9), e.health]).toEqual([false, health]);
 	});
 	test('one at a time they swell, never the same one twice running, and let that many out if nobody shoves them', () => {
 		const all = stopped(), { s, here } = all, turns: number[] = [];
@@ -165,12 +173,35 @@ describe('the trucks', () => {
 		expect(most).toBe(PART.swells.many);
 		expect(loose(s).length).toBeGreaterThanOrEqual(PART.swells.many);
 	});
-	test('she aims at one with its guard down first, if it\'s near', () => {
-		const all = stopped(undefined, { x: 160, y: 104 }), { s, here } = all, [a] = here.now.flats as [Flat], c = where(a);
+	test('she aims at one with its door open before anything that isn\'t right on top of her, and at a shut one only if there\'s nothing else', () => {
+		const all = stopped(), { s, here } = all, [a, b, c] = here.now.flats as [Flat, Flat, Flat], at = where(a), aimed = () => nearest(sim(s), f(s).player, 190)?.id;
+		place(s, at.x + 65, at.y + 60);
+		expect([a, b, c].map((x) => x.nest)).toContain(aimed());
+		const by = put(s, CRAWLER, at.x + 65, at.y - 10);
+		expect(aimed()).toBe(by.id);
 		a.open = PART.opens;
-		put(s, CRAWLER, c.x - 40, c.y + 30);
-		place(s, c.x - AIMS + 20, c.y + 20);
-		expect(nearest(sim(s), f(s).player, 190)?.id).toBe(a.nest);
+		expect(aimed()).toBe(a.nest);
+		Object.assign(by, { x: at.x + 65, y: at.y + 45 });
+		expect(aimed()).toBe(by.id);
+		// She holds on to what she's got while there's one on its way.
+		f(s).growth = f(s).growth.filter((e) => e !== by);
+		Object.assign(a, { open: 0, ready: true });
+		expect(aimed()).toBeUndefined();
+	});
+	test('of two she could shove, it\'s the one that\'s swelling', () => {
+		const all = stopped(), { s, here } = all, [a, b] = here.now.flats as [Flat, Flat], m = spot(PART, ROOM.top, (a.at + b.at) / 2);
+		for (const x of [a, b]) { a.swell = b.swell = 0; swell(all, x); place(s, m.x, m.y); expect(near(sim(s), here)?.f).toBe(x); }
+	});
+	test('one that\'s on its way round is shaken as it goes by the middle, if there\'s nobody else about', () => {
+		for (const alone of [true, false]) {
+			const all = stopped(), { s } = all, last = all.here.now.flats[2]!;
+			swell(all, last);
+			shove(all, 2, 1);
+			if (!alone) put(s, CRAWLER, 330, 200);
+			let many = 0;
+			for (let t = 0; t < 5 && !(last.gone && last.at > (floor + ROUND) / 2 + 20); t += 1 / 60) { s.step(STILL); quiet(all); many = loose(s).length; }
+			expect([many, last.many]).toEqual([1, PART.swells.many - (alone ? 1 : 0)]);
+		}
 	});
 	test('they never hurt her, hold her or leave her on them, wherever she is and whichever way they go', () => {
 		for (const way of [1, -1] as const) for (let i = 0; i < 3; i++) for (let share = 0; share <= 1; share += 0.1) {
@@ -192,9 +223,14 @@ describe('the trucks', () => {
 		f(s).hearts.push({ id: 1e6, x: c.x, y: c.y, left: 99 } as never);
 		pass(all, 1);
 		const [h] = f(s).hearts;
-		expect(!h || Math.abs(h.x - c.x) > PART.long / 2 - 1 || Math.abs(h.y - c.y) > 6).toBe(true);
+		// It's out in front of it, where she can walk up to it.
+		expect(h && h.y - c.y).toBeGreaterThan(PART.wide / 2);
+		s.run.health = 1;
+		place(s, h!.x, ROOM.bottom - 2);
+		pass(all, 1, { x: 0, y: -1 });
+		expect(f(s).hearts).toEqual([]);
 	});
-	test('the stairs in the middle of it start nothing over in her favor', () => {
+	test('taking the stairs in the middle of it starts nothing over in her favor', () => {
 		const all = stopped(), { s } = all;
 		shove(all, 1, 1);
 		pass(all, 2, STILL, () => quiet(all));
@@ -207,7 +243,7 @@ describe('the trucks', () => {
 		pass({ s, here: hereOf(s, 'rolls') as Doing }, 8, STILL, () => quiet(all));
 		expect((hereOf(s, 'rolls').now as Rolling).flats.every((x) => !x.gone)).toBe(true);
 	});
-	test('the first comes in by itself to show her how it goes, and she\'s told once if she never shoves one', () => {
+	test('the first comes in by itself to show her how it goes, and nobody tells her anything', () => {
 		const all = there(), { s, here } = all, [a] = here.now.flats as [Flat];
 		place(s, ROOM.start!.x, ROOM.start!.y);
 		pass(all, 0.05);
@@ -215,14 +251,14 @@ describe('the trucks', () => {
 		let longest = 0;
 		const heard = pass(all, 30, STILL, () => { quiet(all); longest = Math.max(longest, a.open); s.run.health = s.run.full; });
 		expect(longest).toBe(0);
-		expect(heard.filter((h) => h.type === 'hint' && h.says === PART.hint)).toHaveLength(1);
+		expect(heard.filter((h) => h.type === 'hint')).toHaveLength(0);
 	});
 	test('a file that can\'t work says so', () => {
 		const why = (more: Partial<Rolls>) => wrong(fightContent, { ...PART, ...more }, ROOM).join(' ');
 		expect(why({})).toBe('');
-		expect(why({ around: [46, 90, 274, 158] })).toContain('behind the back wall');
+		expect(why({ around: [98, 90, 272, 156] })).toContain('behind the back wall');
 		expect(why({ many: 9 })).toContain('room on its rails');
-		expect(why({ around: [46, 6, 430, 158] })).not.toBe('');
+		expect(why({ around: [98, 6, 366, 156] })).not.toBe('');
 		expect(why({ brings: 'nobody' })).toContain('nobody');
 		expect(wrong(fightContent, PART, null)).not.toEqual([]);
 	});

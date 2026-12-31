@@ -61,7 +61,7 @@ export function nearest(s: Sim, from: { x: number; y: number }, reach: number, s
 		if (turn < 0 || (turn > 0 && off - size >= reach)) continue;
 		const d = turn > 0 ? off - FIRST * turn : off - size + (e.asleep ? LATER : 0) - (holds.includes(e.id) && apart(from, e) < 70 && !guarded(s, e, from) ? 40 : 0);
 		if (d >= Math.max(closest, nearly) || parted(s, from, e)) continue;
-		if (guarded(s, e, from) || mirrored(s.fight, e)) { if (d < nearly) { nearly = d; behind = e; } } else if (d < closest) { closest = d; best = e; }
+		if (guarded(s, e, from) || mirrored(s.fight, e) || softens(s, e) <= 0) { if (d < nearly) { nearly = d; behind = e; } } else if (d < closest) { closest = d; best = e; }
 	}
 	return best ?? behind;
 }
@@ -84,16 +84,17 @@ export function harder(s: Sim): number {
 /** Something hurts a growth. What it touches with decides what else happens there. Returns whether it got through. */
 export function hit(s: Sim, e: Growth, damage: number, how: Hit = {}): boolean {
 	if (e.health <= 0 || aloft(s, e)) return false;
-	if (shutIn(s, e) || mirrored(s.fight, e) || (how.from && guarded(s, e, how.from))) { const { x, y } = how.from ?? s.fight.player; say(s, { type: 'block', id: e.id, kind: e.kind, x: e.x, y: e.y, fromX: x, fromY: y }); return false; }
+	const stops = (): void => { const { x, y } = how.from ?? s.fight.player; say(s, { type: 'block', id: e.id, kind: e.kind, x: e.x, y: e.y, fromX: x, fromY: y }); }, times = shutIn(s, e) || mirrored(s.fight, e) || (how.from && guarded(s, e, how.from)) ? 0 : softens(s, e);
+	// None of it gets in at all.
+	if (times <= 0) { stops(); return false; }
 	wake(s, e);
 	// What a hit jumps on with has had it already.
 	if (!how.place && !how.second) damage *= harder(s);
 	if (how.touch === 'shock' || how.current) damage *= (s.content.enemies[e.kind]!.rubber ?? 1) * (e.soaked ? 1 + SOAKED : 1);
-	const times = softens(s, e);
 	e.health -= damage * times;
 	say(s, { type: 'hit', id: e.id, kind: e.kind, x: e.x, y: e.y, ...(times > 1 && { weak: true }), ...(times < 1 && { hard: true }) });
 	// Most of it stays outside.
-	if (times < 1) { const { x, y } = how.from ?? s.fight.player; say(s, { type: 'block', id: e.id, kind: e.kind, x: e.x, y: e.y, fromX: x, fromY: y }); }
+	if (times < 1) stops();
 	if (!s.content.enemies[e.kind]!.rooted) { e.vx += how.pushX ?? 0; e.vy += how.pushY ?? 0; }
 	if (how.touch === 'shock') shockAt(s, e.x, e.y);
 	else if (how.touch || s.fight.things.some((t) => t.fed && t.by === e.id)) flash(s, e);

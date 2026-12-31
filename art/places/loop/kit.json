@@ -66,8 +66,8 @@
 		]
 	},
 	"buried-loop": {
-		"width": 440,
+		"width": 372,
 		"floor": ["floor"],
-		"bays": [["arch-1"], ["arch-2"], ["arch-3"], ["arch-4"], ["arch-1"]]
+		"bays": [["arch-1"], ["arch-2"], ["arch-3"], ["arch-4"]]
 	}
 }

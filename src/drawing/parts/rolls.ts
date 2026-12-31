@@ -1,14 +1,16 @@
-import { type Doing, type Flat, near, spot, stand, track } from '../../rules/parts/rolls.ts';
+import { type Doing, type Flat, near, type Rolls, spot, stand, track } from '../../rules/parts/rolls.ts';
 import { clamp } from '../../rules/hits.ts';
 import { rests } from '../../rules/parts.ts';
 import { TILT } from '../../rules/surroundings.ts';
-import type { Growth } from '../../rules/state.ts';
+import type { Fight, Growth } from '../../rules/state.ts';
 import { block, oval } from '../paint.ts';
 import type { Draw } from '../parts.ts';
 
 // ROUGH. Rails, flat cars, and the holes in the wall they go through, all in plain shapes.
 
-const ARCH = { half: 36, tall: 62 };
+const ARCH = { half: 34, tall: 52 };
+/** How far up the room a nest's drawn from the middle of what it's on. */
+const UP = 0;
 
 export const draw: Draw<Doing> = ({ g, art: { palette }, calm }) => {
 	const cart = (x: number, y: number, long: number, dim: boolean) => {
@@ -18,6 +20,8 @@ export const draw: Draw<Doing> = ({ g, art: { palette }, calm }) => {
 		block(g, palette[dim ? 'b' : 'c']!, left, y - 4, long, 2);
 		for (const at of [8, long - 14]) block(g, palette.k!, left + at, y + 5, 6, 5);
 	};
+	/** How far to one side one that's swelling has rocked, more and faster until they're out. */
+	const strain = ({ time }: Fight, part: Rolls, f: Flat): number => { const fat = 1 - f.swell / part.swells.for; return calm ? 0 : Math.sin(time * (14 + fat * 18)) * (0.8 + fat * 2.2); };
 	const nestOf = (growth: readonly Growth[], f: Flat) => growth.find((e) => e.id === f.nest && e.health > 0);
 	return {
 		/** Three holes in the wall, and in the dark behind them whichever's gone. */
@@ -58,13 +62,24 @@ export const draw: Draw<Doing> = ({ g, art: { palette }, calm }) => {
 		stands({ fight }, { part, now }) {
 			return now.flats.filter((f) => !f.gone).flatMap((f): [number, () => void][] => {
 				const c = spot(part, fight.top, f.at), open = f.open > 0 && !!nestOf(fight.growth, f), fat = f.swell > 0 ? 1 - f.swell / part.swells.for : 0, on = calm || Math.floor(fight.time * 8) % 2 === 0;
-				return [[c.y - 3, () => cart(c.x, c.y, part.long, false)], ...(f.swell > 0 ? [[c.y - 2.5, () => {
-					// It gets bigger and bigger behind itself, with more and more eyes, until they're out.
-					const big = 13 + fat * 13 + (calm ? 0 : Math.sin(fight.time * (6 + fat * 14)) * 1.5);
-					for (const [x, y, size] of [[-0.8, 0, 0.8], [0.8, 0, 0.8], [0, -0.9, 1]] as const) { oval(g, palette.k!, c.x + x * big, c.y - 18 + y * big, big * size + 1, big * size + 1); oval(g, palette[on ? 'P' : 'p']!, c.x + x * big, c.y - 18 + y * big, big * size, big * size); }
-					for (let i = 0; i < part.swells.many; i++) if (fat * part.swells.many > i) { const x = c.x + (i % 2 ? 1 : -1) * big * (i > 1 ? 0.1 : 0.9), y = c.y - 20 - (i > 1 ? big : 0); block(g, palette.w!, x - 4, y, 3, 3); block(g, palette.w!, x + 2, y, 3, 3); }
+				const rock = f.swell > 0 ? strain(fight, part, f) : 0;
+				return [[c.y - 3, () => {
+					g.save();
+					g.translate(Math.round(c.x), Math.round(c.y) + 8);
+					g.transform(1, rock * 0.03, 0, 1, 0, 0);
+					g.translate(-Math.round(c.x), -Math.round(c.y) - 8);
+					cart(c.x + rock * 0.5, c.y, part.long, false);
+					g.restore();
+				}], ...(f.swell > 0 ? [[c.y + 1, () => {
+					// It's straining at its door, and the light in there gets out round it, further and further.
+					const x = Math.round(c.x + rock) - 11, y = Math.round(c.y) - UP - 24, out = 2 + Math.round(fat * 12), wide = 1 + Math.round(fat * 2);
+					for (const [l, t, w, h] of [[x - wide, y, wide, 17], [x + 21, y, wide, 17], [x, y - wide, 21, wide], [x, y + 17, 21, wide]] as const) block(g, palette[fat > 0.5 && on ? 'w' : 'Y']!, l, t, w, h);
+					g.globalAlpha = 0.5 + fat * 0.4;
+					for (const side of [-1, 1]) for (const [k, up] of [[0, -4], [8, 0], [16, 4]] as const) for (let n = 1; n <= out; n += 2) block(g, palette.Y!, (side < 0 ? x - wide : x + 21 + wide) + side * n, y + k + up * n / 10, 2, 1);
+					g.globalAlpha = 1;
+					if (!calm && Math.abs(rock) > 1) block(g, palette.w!, c.x + Math.sign(rock) * (part.long / 2 - 8), c.y + 9, 3, 1);
 				}] as [number, () => void]] : []), ...(open ? [[c.y + 1, () => {
-					// Its guard's down, and how much longer for.
+					// Its door's open, and how much longer for.
 					const wide = Math.round(44 * Math.min(1, f.open / part.opens)), top = c.y - 54;
 					block(g, palette.k!, c.x - 23, top - 1, 46, 5); block(g, palette.Y!, c.x - 22, top, wide, 3);
 					for (const side of [-1, 1]) block(g, palette[on ? 'Y' : 'w']!, c.x + side * 21 - 2, c.y - 44, 4, 40);
@@ -78,6 +93,8 @@ export const draw: Draw<Doing> = ({ g, art: { palette }, calm }) => {
 			if (back) all.push([back.way > 0 ? r : l, fight.top - 20, 50]);
 			return all;
 		},
+		shut: (_, { now }, e) => { const f = now.flats.find((o) => o.nest === e.id); return !!f && f.open <= 0; },
+		shakes: ({ fight }, { part, now }, e) => { const f = now.flats.find((o) => o.nest === e.id); return f && f.swell > 0 ? strain(fight, part, f) : 0; },
 		away: (_, { now }, e) => !!now.flats.find((f) => f.nest === e.id)?.gone
 	};
 };
