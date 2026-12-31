@@ -1,0 +1,54 @@
+# A steel rack of car parts against the wall at Assembly: hubcaps, a headlamp, a steering wheel and a crate.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 1
+hides 19
+
+[whole]
+kkk..................................kkk
+kGk..................................kGk
+kGk...kkkkk......kkkkk...............kGk
+kGk..kkgggkk....kkgggkk..kkkkkkkkkkk.kGk
+kGk.kkggGggkk..kkggGggkk.kMMMMMMMMMk.kGk
+kGk.kggGGGggk..kggGGGggk.kMGGGGGGGMk.kGk
+kGk.kgGGwGGgk..kgGGwGGgk.kMGwwwwwGMk.kGk
+kGk.kggGGGggk..kggGGGggk.kMGwwwwwGMk.kGk
+kGk.kkggGggkk..kkggGggkk.kMGGGGGGGMk.kGk
+kGk..kkgggkk....kkgggkk..kMMMMMMMMMk.kGk
+kGk...kkkkk......kkkkk...kkkkkkkkkkk.kGk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kggggggggggggggggggggggggggggggggggggggk
+kGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kGk..................................kGk
+kGk..................................kGk
+kGk..................................kGk
+kGk..................................kGk
+kGk..................................kGk
+kGk..................................kGk
+kGk..................................kGk
+kGk..................................kGk
+kGk..................................kGk
+kGk..................................kGk
+kGk..................................kGk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kggggggggggggggggggggggggggggggggggggggk
+kGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkggggkkkkkkk
+kGk....................GGG...gggg....kGk
+kGk.......kkk..........GGG...gggg....kGk
+kGk.....kkkkkkk.....kkkkkkkkkkkkkkk..kGk
+kGk....kk.....kk....kCCCCCCCCCCCCCk..kGk
+kGk....k.......k....kCCCCCCCCCCCCCk..kGk
+kGk...kk..kkk..kk...kbbbbbbbbbbbbbk..kGk
+kGk...kkkkkGkkkkk...kCCCCCCCCCCCCCk..kGk
+kGk...kk..kkk..kk...kCCCCCCCCCCCCCk..kGk
+kGk....k...k...k....kCCCCCCCCCCCCCk..kGk
+kGk....kk..k..kk....kCCCCCCCCCCCCCk..kGk
+kGk.....kkkkkkk.....kkkkkkkkkkkkkkk..kGk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kggggggggggggggggggggggggggggggggggggggk
+kGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kGkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkGk
+kkk..................................kkk
