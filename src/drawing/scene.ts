@@ -74,8 +74,8 @@ const GLIDES = 0.6;
 const ease = (k: number) => k * k * (3 - 2 * k);
 /** How much is shown past the right end of a room when the way up to the street is out there. */
 const PAST = 100;
-/** How much there is to see past the ends of a room that's only part of one. */
-const EDGE = 26;
+/** How much there is to see past the ends of a room that's only part of one. At the left it's only a sliver, because a new player starts by that end, and any more would put the far nest under the buttons. */
+const EDGE = 26, SLIVER = 4;
 /** How long spit lasts in the rules, and how fast it sinks to the height it's really at. */
 const SPIT = { left: 4, sinks: 5 };
 const GLOW = 0.26;
@@ -612,7 +612,7 @@ export class Scene {
 	/** Where the picture is in a room that's only part of one. It takes in more and more as the rest opens, until it's where it will be in the whole of it. */
 	#opens(x: number, { width }: Fight, columns: number): number {
 		const { part = 0 } = this.content.rooms[this.#fight!.room]!, { left, right, buttons } = this.#clear, whole = this.#whole!, { shows = 0, before = 0 } = (this.#dressed?.then ?? this.#dressed)?.layout ?? {};
-		const shut = camera(x, width + EDGE, columns, Math.max(left, EDGE), right, buttons), open = camera(x + part, whole.width + shows, columns, Math.max(left, before), right, Math.max(buttons, whole.things.some((t) => t.x > whole.width) ? PAST : 0)) - part;
+		const shut = camera(x, width + EDGE, columns, Math.max(left, SLIVER), right, buttons), open = camera(x + part, whole.width + shows, columns, Math.max(left, before), right, Math.max(buttons, whole.things.some((t) => t.x > whole.width) ? PAST : 0)) - part;
 		return Math.round(shut + (open - shut) * this.#shut!.open);
 	}
 	/** She holds up what she's found, and everything else goes dark. */
