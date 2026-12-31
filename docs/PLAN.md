@@ -115,9 +115,10 @@ A small game for the wait, at home and at any lit station. You cut the power to 
 | --- | --- |
 | The train you board | Up to 25% less growth on it, by how much of what was aboard you cleared. Only a clean one gets all of it |
 | The train you board, when it's a quiet one past lit stations | One extra thing to find on it, if it's completely clean. There's no growth to take off |
-| Every third train in a row | A fare card, and at most two in a wait |
-| Every round before the last | One growth off the train you're waiting for, if the round was clean |
+| Every third train in a row | A fare card, and at most two in a wait. Three small cards fill up as they count, and go once you've had both |
+| Every round before the last | One growth off the train you're waiting for, if the round was clean. What's on that train is always on show, and you see it come off |
 
+- **It asks which way you're going,** with a button for each way: where the trains that way end up, and when the next one is. Nothing starts until you've said. Your train's the next one that way, and if that one goes, the one after it. A train the other way comes and goes behind the board. It asks once for a wait, a tap on the sign changes it, and skipping to a train says it too. With trains only one way there's nothing to ask.
 - **After the first round you choose: one train, or both.** Both is two trains a few stops apart that get in at about the same time, and it counts as two in a row. Growth that turns back from one goes for the other, so you can herd it between them, or send trouble from one to the next. It mostly comes up between the two.
 - **Four on a train and the round's over.** The next one starts straight away. If it was your own train and there's time, that round starts again.
 - **A switch you press too early waits, half down,** and goes as soon as it can. Press it again to take it back.

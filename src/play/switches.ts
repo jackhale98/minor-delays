@@ -56,16 +56,18 @@ export function since(line: Line, out: readonly Lamp[], closed: readonly boolean
 	return stretches(line).map(([a, b]) => Math.min(AGES, ...out.filter((l) => !l.parked && (l.direction ? l.on >= b : l.on < a) && clear(closed, Math.min(a, l.on), Math.max(b, l.on + 1))).map((l) => (l.direction ? along(l) - minutes[b]! : minutes[a]! - along(l)))));
 }
 
-/** The wait she's on, as it's kept on the device: at which station, when that was, how much she's been given there, the board, and the numbers of the trains she's looked after. A station can be on two lines, so there's which of them too. */
-export interface Wait { at: string; line?: string; when: number; paid: number; board: Kept; numbers: Record<string, string> }
+/** The wait she's on, as it's kept on the device: at which station, which way she's going, when that was, how much she's been given there, the board, and the numbers of the trains she's looked after. A station can be on two lines, so there's which of them too. */
+export interface Wait { at: string; line?: string; way?: 0 | 1; when: number; paid: number; board: Kept; numbers: Record<string, string> }
 
 /** The switchboard while she's at one platform. It's put away and taken out again as it was, and the trains move on meanwhile. */
 export class Switches {
 	readonly line: Stretch[];
 	readonly state: Switchboard;
 	lamps: Lamp[] = [];
-	/** What the train she's waiting for is known by, and how long until this is put away for it. Until she picks one it's whichever comes first. */
+	/** What the train she's waiting for is known by, and how long until this is put away for it. */
 	mine: string | null = null; left = Infinity;
+	/** Which way she's going, once she's said. Hers is the next one that way. */
+	way: 0 | 1 | null = null;
 	since: number[] = []; #choose: number | undefined;
 	/** The switches she's tapped, in order. Two fingers can come down at once, and each goes in its turn. */
 	#cuts: number[] = [];

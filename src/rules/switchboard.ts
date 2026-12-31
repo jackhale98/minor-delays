@@ -166,7 +166,7 @@ export const begin = (seed: number, stretches: number, row = 0, was?: Kept): Swi
 	return { seed: seed | 0, ids: 1, time: 0, dark: each(0), out: each(0), hot: each(0), rolled: each(false), waits: [], fuses: RULES.most, growth: [], next: 0, trains: {}, job: null, before: [], rest: 0.4, jobs: 0, row, heat: 0, offers: [], roads: [], picks: [], taking: null, met: [], turned: 0, chain: 0, linked: 0, happened: [], ...(was && { ...was, picks: was.picks.slice(0, RULES.holds), trains: Object.fromEntries(Object.entries(was.trains).map(([id, t]) => [id, { ...t }])) }) };
 };
 /** Between two rounds, with only the trains she's made any difference to. */
-export const keeps = ({ picks, offers, jobs, heat, met, turned, trains }: Switchboard): Kept => ({ picks: [...picks], offers: [...offers], jobs, heat, met: [...met], turned, trains: Object.fromEntries(Object.entries(trains).flatMap(([id, { now, was }]) => (now === was ? [] : [[id, { now, was }]]))) });
+export const keeps = ({ picks, offers, jobs, heat, met, turned, trains, job }: Switchboard): Kept => ({ picks: [...picks], offers: [...offers], jobs, heat, met: [...met], turned, trains: Object.fromEntries(Object.entries(trains).flatMap(([id, { now: has, was }]) => { const now = job?.trains.find((t) => t.train === id)?.had ?? has; return now === was ? [] : [[id, { now, was }]]; })) });
 
 /** How far every station is from somewhere on the line, in stretches, by the shortest way. */
 export function ways(line: readonly Stretch[], on: number, at: number): Map<number, number> {

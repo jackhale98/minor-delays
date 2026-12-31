@@ -4,6 +4,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 31, 2026 | The switchboard asks which way you're going before anything starts, and only your own train puts it away | The owner asked whether a train the other way would kick somebody out of it. It did, unless they'd tapped a row on the sign, and nothing said to |
 | Dec 31, 2026 | Tools are tucked into their rooms too, there from the start and dark until the lights are on, with no flashing lamp. They keep the orange crew case. One a boss has, or one that starts a fight, stays in plain view | The owner wants the booth to matter. A missed tool can leave somebody at a shut door, so once you see orange you should still know what it is |
 | Dec 31, 2026 | You can walk up to the booth and look at its lamp board close up: every station by name, lit or not, with one kind of tag for a tool left there and another for something for home | The owner asked what the booth was for. Nothing said, and it couldn't be used |
 | Dec 31, 2026 | The way from State to the Orange Line is a flight of stairs like the break room's, at the other end of the platform. Growth closes off both ends on the first night, and burns back when the lights come on | The owner saw the pictures and said the stairs look good. The growth is so a new player's first fight has the floor it always had, and hasn't been to the owner yet |
