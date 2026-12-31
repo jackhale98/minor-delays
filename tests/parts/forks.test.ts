@@ -123,16 +123,69 @@ describe('the brook', () => {
 		pass(all, 2);
 		expect([loose(s), here.now.held]).toEqual([[], []]);
 	});
-	test('she\'s told once, when there\'s something in the dry bed and she\'s near enough to see the board', () => {
-		const all = alone(), { s } = all, told = (list: Happened[]) => list.filter((h) => h.type === 'hint' && h.says === PART.hint).length;
-		expect(told(pass(all, 1))).toBe(0);
-		for (const share of [0.4, 0.5]) { const x = along(LEFT, long(LEFT) * share); put(s, CRAWLER, x.x, x.y, { ...still, stun: 99 }); }
-		place(s, ROOM.width - 40, 160);
-		expect(told(pass(all, 1))).toBe(0);
-		place(s, BOARD.x, ROOM.bottom - 6);
-		expect(told(pass(all, 1))).toBe(0);
-		place(s, BOARD.x + 80, BOARD.y);
-		expect([told(pass(all, 1)), told(pass(all, 20))]).toEqual([1, 0]);
+	const told = (list: Happened[]) => list.filter((h) => h.type === 'hint' && h.says === PART.hint);
+	test('she\'s told as soon as the board\'s on her screen, from anywhere on the floor, and only once', () => {
+		for (const [x, y] of [[ROOM.start!.x, ROOM.start!.y], [ROOM.start!.x, ROOM.bottom - 4], [BOARD.x, ROOM.bottom - 4], [20, ROOM.bottom - 4], [20, ROOM.top + 6]] as const) {
+			const all = alone();
+			place(all.s, x, y);
+			expect([x, y, told(pass(all, 3)).length, told(pass(all, 20)).length]).toEqual([x, y, 1, 0]);
+		}
+	});
+	test('she\'s told in the first few seconds if she only stands where she comes in, on every try', () => {
+		for (let seed = 1; seed < 9; seed++) {
+			const s = arrive(AT, fightContent, { seed }), all: Happened[] = [];
+			for (let i = 0; i < 180; i++) { s.step(STILL); all.push(...f(s).happened); }
+			expect([seed, told(all).length]).toEqual([seed, 1]);
+		}
+	});
+	test('she isn\'t told while it\'s off a small screen, or once she\'s kicked it, and kicking it says she\'s got it', () => {
+		const all = alone(), { s } = all, { x } = BOARD;
+		place(s, ROOM.width - 16, 160);
+		expect(told(pass(all, 3))).toEqual([]);
+		place(s, x, BOARD.y + 27);
+		s.press();
+		expect(f(s).since.filter((h) => h.type === 'got' || h.type === 'hint').map((h) => h.type)).toEqual(['got']);
+		expect(told(pass(all, PART.fills + 5))).toEqual([]);
+	});
+	test('with nothing left but nests under water she\'s told again, however often she has been, until she kicks it', () => {
+		const all = alone(), { s } = all;
+		pass(all, 3);
+		f(s).growth = [];
+		nest(s, along(RIGHT, long(RIGHT) * 0.6));
+		place(s, ROOM.width - 16, ROOM.bottom - 4);
+		const heard = told(pass(all, 1));
+		expect(heard.length).toBeGreaterThan(50);
+		expect(heard.every((h) => h.type === 'hint' && h.again)).toBe(true);
+		kick(all);
+		nest(s, along(LEFT, long(LEFT) * 0.6));
+		f(s).growth = f(s).growth.slice(-1);
+		expect(told(pass(all, PART.fills + 2))).toEqual([]);
+	});
+	test('of two nests in one bed the farther waits for the nearer, and not for long if that\'s got nothing or can\'t', () => {
+		const went = (change: (near: Growth, s: Shift, here: There['here']) => void) => {
+			const all = alone(), { s, here } = all;
+			kick(all);
+			const near = nest(s, along(LEFT, long(LEFT) * 0.35)), far = nest(s, along(LEFT, long(LEFT) * 0.72)), came: [string, number][] = [], been = new Set<number>();
+			pass(all, PART.fills + 0.1);
+			expect([full(here, near), full(here, far)]).toEqual([1, 1]);
+			kick(all, { x: 460, y: 180 });
+			change(near, s, here);
+			let t = 0;
+			// A line of small ones counts as one, however many come after the first.
+			pass(all, 7, STILL, () => { t += 1 / 60; for (const o of loose(s)) if (!been.has(o.id) && o.after === undefined) { been.add(o.id); came.push([apart(o, near) < apart(o, far) ? 'near' : 'far', t]); } f(s).growth = f(s).growth.filter((o) => o.nest); });
+			return came;
+		};
+		const both = went(() => {}), nears = both.filter(([w]) => w === 'near'), fars = both.filter(([w]) => w === 'far');
+		expect([nears.length, fars.length]).toEqual([PART.holds.most, PART.holds.most]);
+		expect(fars[0]![1]).toBeGreaterThan(nears.at(-1)![1]);
+		expect(fars[0]![1] - nears.at(-1)![1]).toBeLessThan(1);
+		const dead = went((near) => Object.assign(near, { health: 0, dead: true }));
+		expect(dead[0]![0]).toBe('far');
+		expect(dead[0]![1]).toBeLessThan(1.5);
+		const shut = went((near, s) => { f(s).key = { on: 'cabinet', id: near.id, left: 1e3 }; });
+		expect(shut.every(([w]) => w === 'far')).toBe(true);
+		expect(shut[0]![1]).toBeGreaterThan(2.5);
+		expect(shut[0]![1]).toBeLessThan(3.6);
 	});
 	test('a bot that uses the room goes to the board for a crowd, any bot does once every nest is under, and neither stands in a bed', () => {
 		const all = alone(), { s, here } = all, spot = () => helps(sim(s))[0];
@@ -154,8 +207,8 @@ describe('the brook', () => {
 		}
 	});
 	test('up the stairs and down again it\'s where it was: the same bed, the same nests as full, and it\'s gone on backing up', () => {
-		const now: Forked = { ...begins(PART), bed: 1, head: 30, tail: 40, fills: 9, on: [4], held: [{ id: 4, many: 5, next: 0.7 }, { id: 5, many: 2, next: 0.7 }], shown: true };
-		expect(back({ part: PART, now } as never, 4, new Map([[4, 14]]))).toEqual({ bed: 1, head: long(LEFT), tail: long(RIGHT), fills: 5, on: [], held: [{ id: 14, many: 5, next: 0.7 }], shown: true });
+		const now: Forked = { ...begins(PART), bed: 1, head: 30, tail: 40, fills: 9, on: [4], held: [{ id: 4, many: 5, next: 0.7 }, { id: 5, many: 2, next: 0.7 }], shown: true, kicked: true };
+		expect(back({ part: PART, now } as never, 4, new Map([[4, 14]]))).toEqual({ bed: 1, head: long(LEFT), tail: long(RIGHT), fills: 5, on: [], held: [{ id: 14, many: 5, next: 0.7 }], shown: true, kicked: true });
 		const s = arrive(AT, fightContent), here = hereOf(s, 'forks');
 		s.run.health = s.run.full = 1e4;
 		for (let i = 0; i < 90; i++) s.step(STILL);

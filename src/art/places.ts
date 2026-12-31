@@ -37,6 +37,8 @@ export interface Layout {
 	pools?: Pool[];
 	/** How far past its right end there's something to see, so the picture goes on that far. */
 	shows?: number;
+	/** The same past its left end, so she isn't right at the edge of the screen when she's up against the wall. */
+	before?: number;
 	/** What stands in the room only to be looked at, from art/things. The rules know nothing of it. */
 	stands?: (Stand & { /** What's found for that spot, from content/keeps. Once it's home, this goes. */ until?: string })[];
 }

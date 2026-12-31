@@ -174,6 +174,8 @@ interface Any<D extends Doing> {
 	seems?: (s: Sim, here: D, at: At) => number;
 	/** Where she'd do well to be, soonest first, and the seconds until it's too late to. */
 	helps?: (s: Sim, here: D) => Help[];
+	/** Its hint is to get her to press it, so it says that itself, beforehand. */
+	tells?: boolean;
 	/** Whether it has growth shut in, so nothing gets out of it and nothing gets in. */
 	closes?: (here: D, e: Growth) => boolean;
 	/** It does nothing to her, only to growth. */
@@ -274,9 +276,10 @@ export const helps = (s: Sim): Help[] => [...fed(s), ...s.fight.does.flatMap((h)
 export const offered = (s: Sim): { here: Doing; at: At; button: string } | undefined => { for (const here of s.fight.does) { const at = rules(here.part).offers?.(s, here), button = 'button' in here.part ? here.part.button : ''; if (at && typeof button === 'string') return { here, at, button }; } return undefined; };
 /** Presses it. Its file can have a line about what that does, as `hint`. */
 export function press(s: Sim, here: Doing): void {
-	const { pressed, softens } = rules(here.part), { player: { x, y } } = s.fight;
+	const { pressed, softens, tells } = rules(here.part), { player: { x, y } } = s.fight;
 	pressed?.(s, here);
-	if ('hint' in here.part && here.part.hint && !rests(s.fight)) say(s, { type: 'hint', of: here.part.do, says: here.part.hint, once: !softens, x, y });
+	if (tells) say(s, { type: 'got', of: here.part.do, x, y });
+	else if ('hint' in here.part && here.part.hint && !rests(s.fight)) say(s, { type: 'hint', of: here.part.do, says: here.part.hint, once: !softens, x, y });
 }
 export const worth = (s: Sim, here: Doing): boolean => !!rules(here.part).worth?.(s, here);
 

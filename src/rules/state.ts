@@ -209,7 +209,9 @@ export type Happened =
 	/** The train says something. */
 	| { type: 'voice'; says: string; x: number; y: number }
 	/** She's pressed what a part of the room has for her to press, and this is what there is to know about it. With `once`, being told is all there is to it. */
-	| { type: 'hint'; of: string; says: string; once: boolean; x: number; y: number }
+	| { type: 'hint'; of: string; says: string; once: boolean; /** She's stuck without it, so she's told however often she has been before. */ again?: true; x: number; y: number }
+	/** She's done what a part of the room told her to, so it needn't say it any longer. */
+	| { type: 'got'; of: string; x: number; y: number }
 	/** Something's coming the other way, and then it's beside her. `way` is the way it's going. */
 	| { type: 'nears' | 'passes'; way: 1 | -1; x: number; y: number }
 	/** The big one stirs, or drinks what light there is. Or its eyes are at another window. */
