@@ -144,8 +144,10 @@ It's done the same way, except that it keeps its orange crew case, because orang
 - Bots with no delay win far more than people do. Try them a quarter of a second late as well, and with no powers.
 - `seems` is what a bot that ignores the room goes by. Give it only what somebody who hasn't worked it out would see. `about` in `helps` makes one stand there whatever walks up to it.
 - Measure it four ways: ignoring the trick, using it, using it a quarter of a second late, and practiced. If only the ones that know the answer do well, add one that knows it and doesn't bother.
-
 - Bots and thumbs disagree. Rings on the floor hardly trouble a bot and beat a person, and arms that sweep across are the other way round. Settle a number with the bots and by touch.
+- A mark on the floor shows what happens if she does the usual thing, which is stop. The hammer's first mark only showed a dash, so people stopped short and thought it hadn't come down.
+- Whatever opens or turns up in the bottom right corner is under the buttons on a phone.
+- Something she takes that starts a fight goes in `src/rules/loan.ts`, so that it's hers once she's won it.
 - After making something fairer, measure it again. Two fair fixes at Forest Hills took the rivet gun from 68% to 93%.
 
 **A boss**
@@ -205,12 +207,12 @@ Tidying that makes the next section quicker comes between sections, when few bra
 | Branch | What it is | Left to do |
 | --- | --- | --- |
 | `claude/push-wheel` | At Schedule Adjustment you push the drum into it, and it shoves the drum back at you | The owner's trying it. It wants somebody to play it blind before it goes in |
-| Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly, Wellington, Malden Center and Oak Grove's platform are in. There's a rough Reading Express on `claude/reading-express`. It waits for the owner to play it before it gets proper drawings |
-| `claude/track-hammer` | The repair shop behind the shut door at Wellington, and the weapon that's in it | The shop's built and opens with the pry bar. The hammer comes down when she stops now, so somebody new plays it blind before it goes in |
+| Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly, Wellington with its repair shop, Malden Center and Oak Grove's platform are in. There's a rough Reading Express on `claude/reading-express`. It waits for the owner to play it before it gets proper drawings |
+| `claude/booth-board` | The booth's lamp board, close up, with every station's name and two kinds of tag | Being built |
 | `claude/maverick-loop` | The old streetcar loop, and the boarded-up door to it that the pry bar opens. Nests ride round on trucks, and she can shove one off to deal with later | A rough one to play first. Its drawings wait until shoving is clearly the fun way to win |
 | Something to read at every station | The facts are on [something that was in the room all along](PLAN.md#station-books), and not a plaque that turns up when you win | The first three are done: a journal at Orient Heights, a notice board at Assembly and a sheet of paper at Tufts. Green Street and Forest Hills came with theirs, and Government Center, Wonderland and Back Bay have theirs too. The owner sees a picture of them. Then the rest get done [the same way](#something-to-read-at-a-station) |
-| Room at home | [A break room behind State](PLAN.md#a-room-for-each-line), a longer room for the Orange Line, and its table, carpet and planter to build | Pictures of both empty, half full and finished, for the owner to see. Then they get built |
-| Things for home, hidden in plain sight | [No signs on them](PLAN.md#beyond-the-stations), and they're in the room all along | The first three are done: the kettle, the bear and the fan at Back Bay. The rest go in [the same way](#something-to-find-at-a-station), with the station's facts, a few stations at a time |
+| Room at home | [A break room for State](PLAN.md#a-room-for-each-line), a longer room for the Orange Line, and its table, carpet and planter to build | The owner's seen both rooms. They want stairs at the end of State's platform instead of a door in the middle, so that's being drawn again. Nothing gets built until they've seen it |
+| Things for home and tools, hidden in plain sight | [No signs on them](PLAN.md#beyond-the-stations), and they're in the room all along | Government Center, Wonderland and Back Bay are done, and so is the hook and line, which is the only tool so far that nothing guards. The other 28 stations go in [the same way](#something-to-find-at-a-station), a few at a time, each with its facts |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix
