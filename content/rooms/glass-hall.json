@@ -56,7 +56,7 @@
       "holds": "Hold it overhead",
       "sounds": {
         "shakes": "glass-cracks",
-        "breaks": "glass-breaks",
+        "breaks": "panes-break",
         "nails": "boards-back",
         "pulls": "boards-creak",
         "pries": "boards-fall"
