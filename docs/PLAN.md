@@ -282,6 +282,9 @@ The owner's idea, to try: **the train home is a real one, and you wait for it.**
 | Quick coupler, for the washer | $4 | A dash builds 75% of the pressure, up from 30% |
 | Brass nozzle, for the washer | $7 | Growth shoved into something takes 4 more damage |
 | Booster pump, for the washer | $11 | The jet lasts 50% longer |
+| Longer handle, for the hammer | $4 | It lands farther from you, and hits a wider spot |
+| Grip tape, for the hammer | $7 | When it hits something it comes down again, half as hard |
+| Heavier head, for the hammer | $11 | It shakes the floor, and everything nearby stumbles |
 
 | At the fare machine | Tickets | What it does |
 | --- | --- | --- |
@@ -471,7 +474,7 @@ The owner has agreed to all of this:
 - **Each place is generated once, and then it's the same for everyone,** the way a car's number always builds the same car. It has to stay put if you're going to remember a locked door.
 - **There are about six themes,** such as flooded, crew and yard, closed platform, and deep. Each line dresses them its own way. The 24 largest places each get a room made by hand, and everywhere else gets one handmade thing.
 - **You leave on a live train, and it doesn't have to be the next one.** A sign down there shows the next few. The longer you stay, the more the growth wakes up.
-- **Going down never costs you an unlock.** A tool is yours from the moment you get it. So are weapons, the doors you've opened, and tapes, which are old recordings of the announcer. A boss you've beaten stays beaten. Otherwise it's the same as going down on a train: you keep half your cards and tickets and lose your powers, and things for home are back where you found them.
+- **Going down never costs you an unlock.** A tool is yours from the moment you get it, and so are weapons, the doors you've opened, and tapes, which are old recordings of the announcer. If taking one starts a fight, it's yours once you've won that. Go down or leave before then and it's back where it was, and you have what you came with. A boss you've beaten stays beaten. Otherwise it's the same as going down on a train: you keep half your cards and tickets and lose your powers, and things for home are back where you found them.
 - **Outdoors, you play the street.** 40 Green Line stops have nothing under them, and neither do Jackson Square, Butler and Capen Street. You get off at one and fight your way along to the next, and two stops that are far apart in real life are far apart in the game.
 - **Nobody has looked after the streets for years, and the trolleys kept coming.** Fronts have fallen in and trees grow through roofs. A few people are getting by. Wild plants are straw and bare branches, so anything green is somebody's. Nothing looks like a real disaster, and the best jokes turn up once on a line.
 - **The trolleys on a street are the real ones.** They hit whatever's on the tracks, growth and you alike.
@@ -601,7 +604,7 @@ The owner likes these. They're all built. Each fact was read on the page it link
 The Blue Line's rule holds here too: a fight has to make sense where it is. About half of these do on the platform. The rest move to where you'd find such a thing, and the owner agreed:
 
 - **Malden Center:** the banquet hall next door.
-- **Wellington:** outside, on what's left of the dump, with the repair shop's door in the back wall.
+- **Wellington:** outside, on what's left of the dump, with the repair shop's door in the back wall. In the shop, growth comes up through the covers over the pit, and the track hammer knocks it back down.
 - **Assembly:** in what's left of the plant.
 - **North Station:** out on Causeway Street.
 - **Haymarket:** up at the market.
@@ -830,7 +833,7 @@ The owner wants the outsides of the trains to be more charming and interesting t
 | --- | --- | --- | --- |
 | Pressure washer | Aquarium, Blue | Rubber boots | Moving builds the pressure. Stop and it pushes everything back and soaks it, so shocks hurt more |
 | Track detonators | The sheds at Orient Heights, Blue | Switch iron | You drop them as you walk. They go off under whatever steps on one |
-| Track hammer | The repair shop at Wellington, Orange | Crew key, pry bar | Slams down where a dash ends, so you choose where to stop before you set off |
+| Track hammer | The repair shop at Wellington, Orange | Crew key, pry bar | Slams down when you stop, as big as you've wound it up. A dash lands it farther off, and harder |
 | Bowling ball | The bowling alley that was under South Station, Red | Pry bar | Stop and it goes on rolling the way you were going. Then you have to go and get it |
 | Tunnel fan | The old yard tunnel at Harvard, Red | Pry bar, smoke mask, jumper cables | Takes in spit and scraps while you move, and fires them back when you stop |
 | Trolley pole | The old tunnel past Boylston, Green | Switch iron, trolley lamp, smoke mask | Swings all the way around you when you stop. Sliding on a curve counts as moving |

@@ -52,6 +52,9 @@ describe('a weapon in a cabinet', () => {
 		s.swap();
 		into(into(s, ELSE), ROOM);
 		expect(s.hung).toBe(RIVET);
+		// Until it's won, only what she came with is written down.
+		expect(s.camp()).toMatchObject({ weapon: RIVET });
+		delete s.run.loan;
 		const camp = JSON.parse(JSON.stringify(s.camp()));
 		expect([camp.weapon, camp.hung]).toEqual([FOUND, RIVET]);
 		const now = { kind: 'day', lines: LINES, lit: [AT], owns: [FOUND] };

@@ -1,0 +1,19 @@
+{
+	"name": "Track hammer",
+	"from": "place-welln",
+	"text": "Moving winds you up. Stop or dash to slam it down.",
+	"standing": [
+		{ "do": "swing", "damage": 3, "range": 22, "every": 0.7, "winds": 0.25 }
+	],
+	"lands": [
+		{ "do": "slam", "damage": 5, "charged": 11, "ahead": 20, "head": 9, "reach": 34, "rest": 0.6, "force": 200, "stun": 0.5, "quick": 0.6 }
+	],
+	"without": ["standing-room", "undertow", "storm-surge"],
+	"special": {
+		"name": "Pound",
+		"wait": 8,
+		"parts": [
+			{ "do": "slam", "damage": 9, "charged": 0, "ahead": 0, "head": 9, "reach": 58, "rest": 1, "force": 280, "stun": 0.9 }
+		]
+	}
+}

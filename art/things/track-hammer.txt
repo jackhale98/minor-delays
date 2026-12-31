@@ -1,0 +1,23 @@
+# The track hammer, as she holds it up when she finds it.
+# Must be recognized: a spike maul, with a long handle and a narrow head.
+
+[whole]
+...........................
+...................kk......
+..................kMgk.....
+.................kGgMk.....
+..................kGgMk....
+..................kGgMkk...
+..................kGggMMk..
+..................kGGggMk..
+..................kGGggMk..
+...............kkkkGGggMk..
+............kkkccccCGGggMk.
+.........kkkccccCCCkGGggMk.
+......kkkccccCCCkkkkGGggk..
+...kkkcccCCCCkkk....kkGgMk.
+..kOocCCCCkkk........kGgMk.
+.kOOoCCkkk...........kGgwk.
+.kOOkkk...............kGGk.
+..kk...................kk..
+...........................

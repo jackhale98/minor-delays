@@ -1,0 +1,11 @@
+{
+  "name": "Heavier head",
+  "text": "It shakes the floor. Everything nearby stumbles.",
+  "price": {
+    "cents": 1100
+  },
+  "weapon": "track-hammer",
+  "gives": {
+    "quake": 0.8
+  }
+}

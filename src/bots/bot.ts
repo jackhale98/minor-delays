@@ -17,6 +17,8 @@ import type { Boarding, Shift } from '../rules/shift.ts';
 import { beside, edge, fromWater, inside, nearLine, parted, rim } from '../rules/surroundings.ts';
 import { trackOf } from '../rules/track.ts';
 import { Explorer, press } from './explorer.ts';
+import { best, stops, wastes } from './heavy.ts';
+import { heavy } from '../rules/heft.ts';
 
 const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -27,6 +29,8 @@ const PATIENCE = 180;
 /** Seconds until something the room does is at a spot. What only wants her to stand still isn't counted. */
 const due = (s: Sim, at: { x: number; y: number }, seems = false) => Math.min(Infinity, ...soon(s, at, seems).flatMap(({ left, still }) => (still ? [] : [left])));
 
+/** With something heavy: how charged it likes to be before it goes, how much it has to do to be worth it, how far off growth has to be to be where a dash would land, and how long it wants there before anything the room does. */
+const PACES = 0.5, HEAVY = { charge: 0.75, does: 3, off: 56, until: 0.6, gets: 100 };
 /** Water with current in it, or that's about to have. */
 const sparks = (t: ThingHere): boolean => t.live !== null || t.shorts !== undefined;
 /** How far behind growth something can be and still be what it's sent into. */
@@ -70,10 +74,15 @@ export class Bot {
 		// People don't react sixty times a second.
 		if (this.#steps++ % 3) return { x: this.#last.x, y: this.#last.y, ...(this.#last.holds && { holds: true }) };
 		const p = shift.run.fight!.player;
+		// It's made up its mind where to stop.
+		if (p.dashing > 0 && heavy(shift)) return (this.#last = { x: p.dx, y: p.dy });
 		this.#pushed = Math.hypot(this.#last.x, this.#last.y) > 0.5 && apart(p, this.#was) < 0.5 ? this.#pushed + 1 : 0;
 		this.#was = { x: p.x, y: p.y };
 		const { content, run } = shift, up = this.uses && raises({ content, run, fight: run.fight! });
-		return (this.#last = { ...this.#think(shift), ...(up && { holds: true, dash: false }) });
+		const act = { ...this.#think(shift), ...(up && { holds: true, dash: false }) };
+		// Somebody practiced doesn't stand and wait with something heavy wound up and nothing to land it on. She keeps her feet moving.
+		if (this.skill >= 1 && !up && !act.dash && Math.hypot(act.x, act.y) < 0.22 && wastes({ content, run, fight: run.fight! })) act.x = Math.floor(this.#steps / 18) % 2 ? PACES : -PACES;
+		return (this.#last = act);
 	}
 
 	/** Straight to the nearest door of a train that's already in, along the top or along the bottom. */
@@ -121,14 +130,17 @@ export class Bot {
 		const trails = !!content.weapons[run.weapon]!.moving?.some((part) => part.do === 'trail');
 		// With a trail to lay it keeps moving, but a person would also stand and shoot while there's something in range and room to.
 		const range = Math.max(0, ...(content.weapons[run.weapon]!.standing ?? []).map((part) => ('range' in part ? part.range : 0)));
-		const jet = content.weapons[run.weapon]!.stop.find((part) => part.do === 'jet');
+		const jet = content.weapons[run.weapon]!.stop?.find((part) => part.do === 'jet');
+		const maul = heavy({ content, run });
 		const about = f.growth.filter((e) => !idle({ content }, e)), awake = about.filter((e) => !e.asleep), reach = (e: Growth) => apart(e, p) - size(e.kind) + (e.asleep ? 60 : 0), near = about.filter((e) => !above(e) && !parted({ content, run, fight: f }, p, e)).reduce<Growth | null>((best, e) => (!best || reach(e) < reach(best) ? e : best), null), close = near ? apart(near, p) : 999;
 		const act: Input = { x: 0, y: 0 };
 		// The middle of what floor there is, in front of any walls.
 		const middle = (Math.max(f.top, ...f.things.flatMap((t) => (t.box && !content.things[t.kind]!.over ? [t.box[3]] : []))) + f.bottom) / 2;
 		let x = 0, y = 0;
 		// Somewhere she'd do well to stay, and whether she's there. Nothing that walks comes in after her, so she needn't step out of its way.
-		const help = helps({ content, run, fight: f }).filter((h) => this.uses || h.must), stay = help.find((h) => h.about), kept = !!stay && apart(stay, p) < 2;
+		// With something heavy that's no use for long, unless a dash from there would get to what everything's coming out of.
+		const nests = awake.filter((e) => content.enemies[e.kind]!.rooted && !above(e) && !fed({ fight: f }, e)), gets = (h: { x: number; y: number }) => !maul || !nests.length || nests.some((e) => apart(e, h) < HEAVY.gets);
+		const help = helps({ content, run, fight: f }).filter((h) => h.must || (this.uses && (h.hits || gets(h)))), stay = help.find((h) => h.about), kept = !!stay && apart(stay, p) < 2;
 		const flee = (from: { x: number; y: number }, by: number) => { const d = apart(from, p) || 1; x += (p.x - from.x) / d * by; y += (p.y - from.y) / d * by; };
 		const sidestep = (o: { x: number; y: number }, vx: number, vy: number, by: number) => { const side = Math.sign((p.x - o.x) * vy - (p.y - o.y) * vx) || 1; x += vy * side * by; y -= vx * side * by; };
 		let dropping = false, stands = false, across = false, past: { x: number; y: number } | null = null;
@@ -217,7 +229,7 @@ export class Bot {
 		const roomy = f.kind === 'station' || f.kind === 'beyond';
 		if (roomy) {
 			const nest = awake.filter((e) => content.enemies[e.kind]!.rooted && !above(e) && !fed({ fight: f }, e)).sort((a, b) => apart(a, p) - apart(b, p))[0];
-			if (nest && !stay && apart(nest, p) > (trails ? 34 : jet ? jet.range * 0.6 : 110)) { x += (nest.x - p.x) * 0.5; y += (nest.y - p.y) * 0.5; }
+			if (nest && !stay && apart(nest, p) > (trails ? 34 : maul ? HEAVY.off : jet ? jet.range * 0.6 : 110)) { x += (nest.x - p.x) * 0.5; y += (nest.y - p.y) * 0.5; }
 		}
 		if (f.kind === 'tunnel') {
 			act.x = run.direction ? 0.5 : -0.5;
@@ -241,7 +253,7 @@ export class Bot {
 		const [end] = locking && ends(f) ? both(f).toSorted((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x)) : [];
 		if (end && !threat) { const to = { x: Math.abs(end.x - 36), y: doorway(f) }, d = apart(to, p) || 1; x += (to.x - p.x) / d * 70; y += (to.y - p.y) / d * 70; }
 		// Standing still is what gets it to come down.
-		if (!threat && danger < 40 && f.growth.length && f.growth.every(above) && !f.coming.length) return act;
+		if (!threat && danger < 40 && !help.length && f.growth.length && f.growth.every(above) && !f.coming.length) return act;
 		if (random(this.#chance) < this.skill) {
 			const ready = p.dashing <= 0 && dashes({ run, content, fight: f }) > 0;
 			const leap = ready && !threat ? help.find((h) => h.dash) : undefined;
@@ -249,6 +261,9 @@ export class Bot {
 			const hung = ready && !threat && gift({ run, content }, 'hooks') ? f.growth.find((e) => hookable({ content, run, fight: f }, e)) : undefined;
 			if (hung) { const d = apart(hung, p) || 1; return { x: (hung.x - p.x) / d, y: (hung.y - p.y) / d, dash: true }; }
 			if (leap) { const d = apart(leap, p) || 1; return { x: (leap.x - p.x) / d, y: (leap.y - p.y) / d, dash: true }; }
+			// With something heavy, a dash is how it hits anything.
+			const hits = maul && ready && !help.some((h) => h.must) && !threat && !p.heft && !f.boss?.riding && p.charge >= HEAVY.charge ? best({ content, run, fight: f }, maul, boots, this.uses, (at) => due({ content, run, fight: f }, at) < HEAVY.until) : null;
+			if (hits && hits.does >= Math.min(HEAVY.does, near?.health ?? 0)) return { x: hits.x, y: hits.y, dash: true };
 			act.dash = ((close < 22 && !kept) || across) && ready;
 			if (charge && !threat && Math.abs(charge.x - p.x) < 16 && p.y - f.top < 46) return { x: (charge.x - p.x) / 46, y: -1, dash: true };
 			// Bait that's drawn a few of them in is worth a dash, if that's what sets it off.
@@ -285,13 +300,14 @@ export class Bot {
 			const has = pressure(p), others = awake.some((e) => e.id !== p.jet?.on && !above(e) && apart(e, p) < 26 && !content.enemies[e.kind]!.rooted), there = reaches({ content, run, fight: f }, p, Math.atan2(near.y - p.y, near.x - p.x), jet.range) + size(near.kind) + 4 > close, aims = close < jet.range * 0.85 && !others && there;
 			if (aims && (p.still > 0 ? has > 0.04 : has >= (this.skill >= 1 && backed({ content, run, fight: f }, p, near) ? 0.45 : 0.85))) return { ...act, x: 0, y: 0 };
 		}
-		else if (!jet && !threat && (stop || (p.still > 0 && p.still < (!trails ? 0.55 : still && close < range ? 1.3 : 0.12) && close > 24 && danger < 70))) return { ...act, x: 0, y: 0 };
+		else if (maul && !threat && (p.heft || dashes({ run, content, fight: f }) < 1) && stops({ content, run, fight: f }, maul, HEAVY.charge, this.uses, near ? { x: near.x, y: near.y, size: size(near.kind) } : null)) return { ...act, x: 0, y: 0 };
+		else if (!jet && !maul && !threat && (stop || (p.still > 0 && p.still < (!trails ? 0.55 : still && close < range ? 1.3 : 0.12) && close > 24 && danger < 70))) return { ...act, x: 0, y: 0 };
 		this.#turn += 0.05;
 		const d = Math.hypot(x, y) || 1;
 		x /= d; y /= d;
 		// It goes after growth to lay its trail around it, but not out of somewhere the room says to stay.
 		const leaves = this.uses && !stay && !!near && helps({ content, run, fight: { ...f, player: { ...p, x: near.x, y: near.y } } }).some((h) => h.about);
-		if (trails && near && close > 60 && !threat && !leaves) { x = (near.x - p.x) / close; y = (near.y - p.y) / close; }
+		if ((trails || (maul && p.charge >= HEAVY.charge && !help.some((h) => h.must))) && near && close > 60 && !threat && !leaves) { x = (near.x - p.x) / close; y = (near.y - p.y) / close; }
 		else if (danger < 25) { x += Math.cos(this.#turn); y += Math.sin(this.#turn); }
 		const m = Math.hypot(x, y) || 1;
 		return { ...act, x: x / m, y: y / m };

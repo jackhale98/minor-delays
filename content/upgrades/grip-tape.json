@@ -1,0 +1,11 @@
+{
+  "name": "Grip tape",
+  "text": "When it hits something it comes down again, half as hard.",
+  "price": {
+    "cents": 700
+  },
+  "weapon": "track-hammer",
+  "gives": {
+    "second": 0.5
+  }
+}

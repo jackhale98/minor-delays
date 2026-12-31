@@ -26,16 +26,21 @@ export type WeaponPart =
 	/** All that comes out once the pressure's gone. */
 	| { do: 'dribble'; damage: number; range: number; every: number }
 	/** Water in every direction at once. */
-	| { do: 'burst'; damage: number; reach: number } & Water;
+	| { do: 'burst'; damage: number; reach: number } & Water
+	/** Something heavy comes down on the floor, `ahead` of her the way she was going, harder the more she's charged. What's right under it, within `head`, gets all of that, and whatever else is within `reach` gets `rest` of it and is thrown back and stunned. If there was something right under it, her next dash comes back `quick`er, by that share of what's left to wait. */
+	| { do: 'slam'; damage: number; charged: number; ahead: number; head: number; reach: number; rest: number; force: number; stun: number; quick?: number }
+	/** A short swing at whatever's nearest, if it's close enough. One that lands `winds` her up by that much of a full charge. */
+	| { do: 'swing'; damage: number; range: number; every: number; winds: number };
 /** What water does to growth it lands on: how fast it's pushed, how much it's hurt by whatever that sends it into, and how many seconds it's soaked for. Shocks hurt it more until it's dry. */
 export interface Water { force: number; slams: number; soaks: number }
 
-/** When each part can be used. `stop` is letting go of everything you stored by moving. */
+/** When each part can be used. `stop` is letting go of everything you stored by moving. With `lands` it's something heavy: it's let go of a moment after she stops, or where a dash ends, and that's harder. */
 export const SLOTS = {
 	moving: ['trail'],
-	standing: ['shoot', 'zap', 'dribble'],
+	standing: ['shoot', 'zap', 'dribble', 'swing'],
 	stop: ['volley', 'around', 'set-off', 'chain', 'jet'],
-	special: ['around', 'chain', 'burst']
+	lands: ['slam'],
+	special: ['around', 'chain', 'burst', 'slam']
 } as const satisfies Record<string, WeaponPart['do'][]>;
 type PartIn<S extends keyof typeof SLOTS> = Extract<WeaponPart, { do: (typeof SLOTS)[S][number] }>;
 
@@ -44,8 +49,12 @@ export interface Weapon {
 	text: string;
 	moving?: PartIn<'moving'>[];
 	standing?: PartIn<'standing'>[];
-	stop: PartIn<'stop'>[];
+	/** One of these two. */
+	stop?: PartIn<'stop'>[];
+	lands?: PartIn<'lands'>[];
 	special: { name: string; wait: number; parts: PartIn<'special'>[] };
+	/** Powers nobody's offered while she has it, because they'd do nothing for it. If it does what one of them gives already, whatever needs that one can still come up. */
+	without?: string[];
 	/** What it costs at the workbench, in cents. Without this or `from` it's hers from the start. */
 	price?: Price;
 	/** The id of the station it's at. It's nobody's to buy: she has to find it. */
@@ -99,7 +108,10 @@ export const GIFTS = {
 	settle: 'how much harder you hit for each second you\'ve stood still',
 	spare: 'a cell readies your other two buttons',
 	transfer: 'how much harder the first release after your weapon\'s own button hits',
-	pours: 'how much longer the pressure lasts'
+	pours: 'how much longer the pressure lasts',
+	handle: 'how much farther something heavy lands from her, and half as much wider',
+	second: 'something heavy that hits comes down again, for this much of it',
+	quake: 'how long growth all round where something heavy lands is stunned, in seconds'
 } as const;
 export type Gift = keyof typeof GIFTS;
 
@@ -289,6 +301,8 @@ export interface Enemy {
 	needs?: 'door' | 'rail';
 	/** It never has a twist. */
 	plain?: boolean;
+	/** There's no door on it for her padlock. */
+	doorless?: boolean;
 	/** It's up over the wall, where only a part of the room puts it, and it's that part that draws it and shows how much it can take. */
 	overhead?: boolean;
 	/** How close to its middle a shot gets before it lands, for one that's drawn a good way behind where it stands. Otherwise that's its size. It's hit either way. */

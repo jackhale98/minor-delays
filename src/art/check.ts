@@ -150,7 +150,8 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 		if (frames.found && frames.found.notes.holds?.length !== 2) say(`art/people/${id} [found]: it needs a "holds" note, the column and row for the bottom of what's held up.`);
 		for (const [name, f] of Object.entries(frames)) {
 			const pose = f.notes.weapon?.[0];
-			if (pose !== undefined) for (const [weapon, sheet] of Object.entries(art.weapons)) if (!sheet.frames[pose]) say(`art/people/${id} [${name}] holds a weapon "${pose}", which art/weapons/${weapon} doesn't have.`);
+			// Only something heavy is ever swung like that.
+			if (pose !== undefined) for (const [weapon, sheet] of Object.entries(art.weapons)) if (!sheet.frames[pose] && (!name.startsWith('heft') || content.weapons[weapon]?.lands)) say(`art/people/${id} [${name}] holds a weapon "${pose}", which art/weapons/${weapon} doesn't have.`);
 			const lantern = f.notes.lantern?.[0];
 			if (typeof lantern === 'string' && !art.tools.lantern?.frames[lantern]) say(`art/people/${id} [${name}] carries a lantern "${lantern}", which art/tools/lantern doesn't have.`);
 		}

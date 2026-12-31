@@ -9,8 +9,8 @@ import type { Shift } from '../src/rules/shift.ts';
 import { shockAt } from '../src/rules/surroundings.ts';
 import { did, empty, f, put, run, STILL, thing } from './rules.ts';
 
-const [HOSE, IT] = Object.entries(fightContent.weapons).find(([, w]) => w.stop.some((p) => p.do === 'jet'))!;
-const JET = IT.stop.find((p) => p.do === 'jet') as Extract<WeaponPart, { do: 'jet' }>, SMALL = 'crawler', NEST = 'nest';
+const [HOSE, IT] = Object.entries(fightContent.weapons).find(([, w]) => w.stop?.some((p) => p.do === 'jet'))!;
+const JET = IT.stop!.find((p) => p.do === 'jet') as Extract<WeaponPart, { do: 'jet' }>, SMALL = 'crawler', NEST = 'nest';
 const things = Object.entries(fightContent.things), GROWN = things.find(([, t]) => t.grows)![0], SHUTTER = things.find(([, t]) => t.solid && t.stops?.includes('shots') && t.health === undefined)![0];
 /** In an empty car with the pressure washer, and this much pressure in it. */
 const holding = (charge = 1, content?: FightContent): Shift => { const s = empty(HOSE, content), p = f(s).player; Object.assign(p, { charge, still: 0, moved: 1, x: 120, y: 120, face: 1 }); s.run.health = s.run.full = 1e3; return s; };

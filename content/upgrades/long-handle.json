@@ -1,0 +1,11 @@
+{
+  "name": "Longer handle",
+  "text": "The hammer lands farther from you, and hits a wider spot.",
+  "price": {
+    "cents": 400
+  },
+  "weapon": "track-hammer",
+  "gives": {
+    "handle": 6
+  }
+}
