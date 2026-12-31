@@ -90,7 +90,7 @@ export function wrong(c: FightContent, part: Glazes, r: Room | null): string[] {
 	else { const { rooted, harmless, overhead } = c.enemies[pane]!; if (!rooted || !harmless || !overhead) all.push(`its ${pane} is only glass, so it's rooted, harmless and overhead.`); }
 	if (bays.some((x) => x + along - wide / 2 < 0 || x + along + wide / 2 > r.width)) all.push('some of its light is outside the room.');
 	if (down - deep / 2 < 0 || r.top + down + deep / 2 > r.bottom + 6) all.push('its light isn\'t on the floor.');
-	if (boards.some((x) => x < 12 || x > r.width - 12)) all.push('she can\'t get to one of its windows.');
+	if (boards.some((x) => x < 12 || x > r.width - 12)) all.push('she can\'t get to one of its boards.');
 	if (!out !== !pries) all.push('a way out that\'s nailed up needs something on its button, and only that does.');
 	return all;
 }
@@ -237,7 +237,7 @@ export function ducks({ fight }: Sim, { part, now }: Doing, e: Growth): boolean 
 }
 
 const byOut = ({ player: p }: Fight, { part }: Doing): boolean => !!part.out && Math.hypot(p.x - part.out[0], p.y - part.out[1]) < OUT;
-const window = ({ fight: { player: p, top } }: Sim, { part, now }: Doing): number => part.boards.findIndex((x, i) => now.planks[i]! > 0 && Math.abs(x - p.x) < PULLS.near && p.y < top + PULLS.deep);
+const boarded = ({ fight: { player: p, top } }: Sim, { part, now }: Doing): number => part.boards.findIndex((x, i) => now.planks[i]! > 0 && Math.abs(x - p.x) < PULLS.near && p.y < top + PULLS.deep);
 /** The way out to pry open, the board she has to hold up, or one she could pull off. */
 export function offers(s: Sim, here: Doing): At | null {
 	const { fight } = s, { part, now } = here;
@@ -245,14 +245,14 @@ export function offers(s: Sim, here: Doing): At | null {
 	if (byOut(fight, here)) return now.nailed ? { x: part.out![0], y: part.out![1] } : null;
 	if (!going(fight)) return null;
 	if (now.board) return { x: fight.player.x, y: fight.player.y };
-	const i = bare(here) ? -1 : window(s, here);
+	const i = bare(here) ? -1 : boarded(s, here);
 	return i < 0 ? null : { x: part.boards[i]!, y: fight.top };
 }
 export const label = (here: Doing, fight: Fight): string => (byOut(fight, here) ? here.part.pries! : here.now.board ? here.part.holds : here.part.button);
 export function pressed(s: Sim, here: Doing): void {
 	const { part, now } = here, { player: p } = s.fight;
 	if (byOut(s.fight, here)) { Object.assign(now, { nailed: 0, pried: true }); noise(s, part.sounds?.pries, p); say(s, { type: 'break', x: part.out![0], y: part.out![1] - 10, size: 12 }); return; }
-	const i = now.board ? -1 : window(s, here);
+	const i = now.board ? -1 : boarded(s, here);
 	if (i < 0) return;
 	now.planks[i]!--;
 	now.board = part.wears;

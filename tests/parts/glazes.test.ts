@@ -114,7 +114,7 @@ describe('a glass roof', () => {
 		const room = Object.values(fightContent.rooms).find((r) => r.does?.includes(REAL))!, say = (more: Partial<Glazes>) => wrong(fightContent, { ...REAL, ...more }, room);
 		expect(say({})).toEqual([]);
 		expect(say({ bays: [10] }).join()).toMatch(/outside the room/);
-		expect(say({ boards: [2] }).join()).toMatch(/one of its windows/);
+		expect(say({ boards: [2] }).join()).toMatch(/one of its boards/);
 		expect(say({ light: [0, 200, 40, 40, 0] }).join()).toMatch(/isn't on the floor/);
 		expect(wrong(fightContent, REAL, null)).toHaveLength(1);
 	});
