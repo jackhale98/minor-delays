@@ -1,0 +1,103 @@
+{
+ "name": "the shed",
+ "door": "park-stairs",
+ "goes": {
+  "in": "To the park",
+  "out": "To the platform"
+ },
+ "pays": {
+  "powers": 1,
+  "finds": 2,
+  "skips": 0
+ },
+ "in": "park-path",
+ "rooms": {
+  "park-path": {
+   "right": {
+    "to": "park-yard"
+   },
+   "back": {
+    "to": "busway-end",
+    "by": "busway"
+   }
+  },
+  "busway-end": {
+   "front": {
+    "to": "park-path",
+    "by": "busway"
+   }
+  },
+  "park-yard": {
+   "left": {
+    "to": "park-path"
+   },
+   "back": {
+    "to": "park-shed"
+   }
+  },
+  "park-shed": {
+   "front": {
+    "to": "park-yard"
+   }
+  },
+  "park-garden": {
+   "front": {
+    "to": "park-low"
+   }
+  },
+  "park-low": {
+   "back": {
+    "to": "park-garden"
+   }
+  }
+ },
+ "turns": {
+  "rooms": {
+   "park-yard": {
+    "left": {
+     "to": "park-path"
+    },
+    "right": {
+     "to": "park-low",
+     "by": "live-water"
+    },
+    "back": {
+     "by": "fallen-tree"
+    }
+   },
+   "park-shed": {
+    "right": {
+     "to": "park-garden",
+     "by": "live-water"
+    },
+    "front": {
+     "by": "fallen-tree"
+    }
+   },
+   "park-garden": {
+    "left": {
+     "to": "park-shed",
+     "by": "live-water"
+    },
+    "front": {
+     "to": "park-low"
+    }
+   },
+   "park-low": {
+    "left": {
+     "to": "park-yard",
+     "by": "live-water"
+    },
+    "back": {
+     "to": "park-garden"
+    }
+   }
+  }
+ },
+ "box": [
+  488,
+  60,
+  568,
+  127
+ ]
+}

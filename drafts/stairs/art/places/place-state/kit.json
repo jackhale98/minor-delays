@@ -1,0 +1,426 @@
+{
+ "platform": {
+  "width": 460,
+  "across": 36,
+  "floor": [
+   "floor"
+  ],
+  "past": {
+   "left": [
+    "past-left"
+   ],
+   "right": [
+    "past-right"
+   ]
+  },
+  "looks": {
+   "column": "column-tile",
+   "bench": "bench-wood",
+   "plaque": "plaque-tile"
+  },
+  "bays": [
+   [
+    "plain",
+    "lamp"
+   ],
+   [
+    "panels",
+    "lamp"
+   ],
+   [
+    "tile",
+    "lamp"
+   ],
+   [
+    "corridor",
+    "lamp"
+   ],
+   [
+    "plain",
+    "lamp"
+   ],
+   [
+    "tile",
+    "lamp"
+   ],
+   [
+    "panels",
+    "lamp"
+   ]
+  ],
+  "also": [
+   {
+    "draw": "sign",
+    "x": 12,
+    "y": 15
+   },
+   {
+    "draw": "sign",
+    "x": 292,
+    "y": 15
+   },
+   {
+    "draw": "glint-long",
+    "x": 47,
+    "y": 70
+   },
+   {
+    "draw": "glint-short",
+    "x": 141,
+    "y": 69
+   },
+   {
+    "draw": "glint-long",
+    "x": 196,
+    "y": 71
+   },
+   {
+    "draw": "glint-short",
+    "x": 337,
+    "y": 70
+   },
+   {
+    "draw": "glint-long",
+    "x": 426,
+    "y": 69
+   },
+   {
+    "draw": "worn-door",
+    "x": 100,
+    "y": 79
+   },
+   {
+    "draw": "worn-door",
+    "x": 304,
+    "y": 84
+   },
+   {
+    "draw": "worn-turn",
+    "x": 214,
+    "y": 82
+   },
+   {
+    "draw": "worn-patch",
+    "x": 391,
+    "y": 116
+   },
+   {
+    "draw": "worn-turn",
+    "x": 84,
+    "y": 150
+   },
+   {
+    "draw": "crack-long",
+    "x": 396,
+    "y": 136
+   },
+   {
+    "draw": "crack-short",
+    "x": 141,
+    "y": 99
+   },
+   {
+    "draw": "damp",
+    "x": 427,
+    "y": 160
+   },
+   {
+    "draw": "drain",
+    "x": 272,
+    "y": 121
+   }
+  ]
+ },
+ "home": {
+  "width": 840,
+  "across": 36,
+  "floor": [
+   "floor"
+  ],
+  "past": {
+   "left": [
+    "past-tunnel-left"
+   ],
+   "right": [
+    "past-tunnel"
+   ]
+  },
+  "looks": {
+   "column": "column-tile"
+  },
+  "bays": [
+   [
+    "tile",
+    "lamp"
+   ],
+   [
+    "plain",
+    "lamp"
+   ],
+   [
+    "panels",
+    "lamp"
+   ],
+   [
+    "plain",
+    "lamp"
+   ],
+   [
+    "plain",
+    "lamp"
+   ],
+   [
+    "tile",
+    "lamp"
+   ],
+   [
+    "corridor",
+    "lamp"
+   ],
+   [
+    "plain",
+    "lamp"
+   ],
+   [
+    "tile",
+    "lamp"
+   ],
+   [
+    "plain",
+    "lamp"
+   ],
+   [
+    "panels",
+    "lamp"
+   ],
+   [
+    "tile",
+    "lamp"
+   ]
+  ],
+  "also": [
+   {
+    "draw": "sign",
+    "x": 251,
+    "y": 15
+   },
+   {
+    "draw": "sign",
+    "x": 482,
+    "y": 15
+   },
+   {
+    "draw": "glint-long",
+    "x": 237,
+    "y": 70
+   },
+   {
+    "draw": "glint-short",
+    "x": 331,
+    "y": 69
+   },
+   {
+    "draw": "glint-long",
+    "x": 386,
+    "y": 71
+   },
+   {
+    "draw": "glint-short",
+    "x": 527,
+    "y": 70
+   },
+   {
+    "draw": "glint-long",
+    "x": 616,
+    "y": 69
+   },
+   {
+    "draw": "worn-door",
+    "x": 290,
+    "y": 79
+   },
+   {
+    "draw": "worn-door",
+    "x": 494,
+    "y": 84
+   }
+  ]
+ },
+ "station": {
+  "width": 840,
+  "across": 36,
+  "floor": [
+   "floor"
+  ],
+  "past": {
+   "left": [
+    "past-tunnel-left"
+   ],
+   "right": [
+    "past-tunnel"
+   ]
+  },
+  "looks": {
+   "column": "column-tile",
+   "bench": "bench-wood",
+   "light-switch": "light-switch-off",
+   "shut-passage": "shut-passage-grown"
+  },
+  "lit": {
+   "light-switch": "light-switch",
+   "shut-passage": "shut-passage"
+  },
+  "bays": [
+   [
+    "tile",
+    "lamp"
+   ],
+   [
+    "plain",
+    "lamp"
+   ],
+   [
+    "panels",
+    "lamp"
+   ],
+   [
+    "plain",
+    "lamp"
+   ],
+   [
+    "plain",
+    "lamp"
+   ],
+   [
+    "tile",
+    "lamp"
+   ],
+   [
+    "corridor",
+    "lamp"
+   ],
+   [
+    "plain",
+    "lamp"
+   ],
+   [
+    "tile",
+    "lamp"
+   ],
+   [
+    "plain",
+    "lamp"
+   ],
+   [
+    "plain",
+    "lamp"
+   ],
+   [
+    "plain",
+    "lamp"
+   ]
+  ],
+  "also": [
+   {
+    "draw": "sign",
+    "x": 251,
+    "y": 15
+   },
+   {
+    "draw": "sign",
+    "x": 482,
+    "y": 15
+   },
+   {
+    "draw": "glint-long",
+    "x": 237,
+    "y": 70
+   },
+   {
+    "draw": "glint-short",
+    "x": 331,
+    "y": 69
+   },
+   {
+    "draw": "glint-long",
+    "x": 386,
+    "y": 71
+   },
+   {
+    "draw": "glint-short",
+    "x": 527,
+    "y": 70
+   },
+   {
+    "draw": "glint-long",
+    "x": 616,
+    "y": 69
+   },
+   {
+    "draw": "worn-door",
+    "x": 290,
+    "y": 79
+   },
+   {
+    "draw": "worn-door",
+    "x": 494,
+    "y": 84
+   },
+   {
+    "draw": "g-eyes",
+    "x": 214,
+    "y": 9
+   },
+   {
+    "draw": "g-ceiling",
+    "x": 371,
+    "y": 8
+   },
+   {
+    "draw": "g-panel",
+    "x": 311,
+    "y": 17
+   },
+   {
+    "draw": "g-light",
+    "x": 368,
+    "y": 4
+   },
+   {
+    "draw": "g-waiting",
+    "x": 546,
+    "y": 21
+   },
+   {
+    "draw": "g-big",
+    "x": 365,
+    "y": 13
+   },
+   {
+    "draw": "g-floor-left",
+    "x": 191,
+    "y": 85
+   },
+   {
+    "draw": "g-floor-middle",
+    "x": 358,
+    "y": 66
+   },
+   {
+    "draw": "g-floor-right",
+    "x": 590,
+    "y": 90
+   },
+   {
+    "draw": "g-posts",
+    "x": 324,
+    "y": 111
+   },
+   {
+    "draw": "switch-light",
+    "x": 548,
+    "y": 78
+   }
+  ]
+ }
+}

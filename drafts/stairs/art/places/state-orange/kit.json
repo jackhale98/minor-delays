@@ -1,0 +1,213 @@
+{
+ "home-orange": {
+  "width": 820,
+  "floor": [
+   "floor"
+  ],
+  "past": {
+   "left": [
+    "past-tunnel-left"
+   ],
+   "right": [
+    "past-right"
+   ]
+  },
+  "looks": {
+   "street-stairs": "street-stairs-home"
+  },
+  "bays": [
+   [
+    "wall",
+    "tube"
+   ],
+   [
+    "wall",
+    "tube"
+   ],
+   [
+    "wall",
+    "tube"
+   ],
+   [
+    "wall",
+    "tube"
+   ],
+   [
+    "wall",
+    "tube"
+   ],
+   [
+    "wall",
+    "tube"
+   ],
+   [
+    "wall",
+    "tube"
+   ],
+   [
+    "wall",
+    "tube"
+   ],
+   [
+    "wall",
+    "tube"
+   ],
+   [
+    "wall",
+    "tube"
+   ],
+   [
+    "wall",
+    "tube"
+   ],
+   [
+    "wall",
+    "tube"
+   ],
+   [
+    "wall",
+    "tube"
+   ]
+  ],
+  "working": [
+   1,
+   5,
+   9
+  ],
+  "also": [
+   {
+    "draw": "sign",
+    "x": 251,
+    "y": 14
+   },
+   {
+    "draw": "sign",
+    "x": 590,
+    "y": 14
+   },
+   {
+    "draw": "carpet",
+    "x": 176,
+    "y": 99,
+    "up": "carpet"
+   }
+  ],
+  "pools": [
+   {
+    "x": 240,
+    "y": 120,
+    "wide": 60,
+    "reach": 56,
+    "up": "carpet"
+   },
+   {
+    "x": 450,
+    "y": 128,
+    "wide": 80,
+    "reach": 60,
+    "up": "table"
+   },
+   {
+    "x": 724,
+    "y": 126,
+    "wide": 70,
+    "reach": 56,
+    "up": "planter"
+   },
+   {
+    "x": 612,
+    "y": 110,
+    "wide": 20,
+    "reach": 44,
+    "has": "pushcart"
+   },
+   {
+    "x": 470,
+    "y": 122,
+    "wide": 600,
+    "reach": 74,
+    "lit": 9
+   }
+  ]
+ },
+ "home-orange-overrun": {
+  "width": 820,
+  "floor": [
+   "floor"
+  ],
+  "past": {
+   "left": [
+    "past-tunnel-left"
+   ],
+   "right": [
+    "past-right"
+   ]
+  },
+  "bays": [
+   [
+    "wall",
+    "tube"
+   ],
+   [
+    "wall",
+    "tube"
+   ],
+   [
+    "wall",
+    "tube"
+   ],
+   [
+    "wall",
+    "tube"
+   ],
+   [
+    "wall",
+    "tube"
+   ],
+   [
+    "wall",
+    "tube"
+   ],
+   [
+    "wall",
+    "tube"
+   ],
+   [
+    "wall",
+    "tube"
+   ],
+   [
+    "wall",
+    "tube"
+   ],
+   [
+    "wall",
+    "tube"
+   ],
+   [
+    "wall",
+    "tube"
+   ],
+   [
+    "wall",
+    "tube"
+   ],
+   [
+    "wall",
+    "tube"
+   ]
+  ],
+  "also": [
+   {
+    "draw": "sign",
+    "x": 268,
+    "y": 14
+   },
+   {
+    "draw": "sign",
+    "x": 498,
+    "y": 14
+   }
+  ]
+ }
+}

@@ -1,0 +1,1056 @@
+{
+ "name": "Moving Shortly",
+ "tune": "mox-movebimur",
+ "health": 345,
+ "size": 26,
+ "skin": 20,
+ "drops": 0,
+ "rooted": true,
+ "harmless": true,
+ "steady": true,
+ "plain": true,
+ "behavior": {
+  "do": "boss",
+  "wakes": 5.714,
+  "says": "We will be moving shortly.",
+  "inside": {
+   "cars": [
+    "1424",
+    "1425",
+    "1482",
+    "1483",
+    "1458",
+    "1459"
+   ],
+   "doors": [
+    177,
+    317,
+    503,
+    643
+   ],
+   "panes": [
+    222,
+    272,
+    373,
+    447,
+    548,
+    598
+   ],
+   "waits": 3,
+   "paces": 0.3,
+   "near": 100
+  },
+  "leaves": {
+   "lights": 2,
+   "chime": 4.2,
+   "says": "Next stop, Downtown Crossing.",
+   "shuts": 5.6,
+   "goes": 7,
+   "gone": 13.5
+  },
+  "stages": [
+   {
+    "from": 1,
+    "rest": 1.4,
+    "tires": 3,
+    "slumps": 2.4,
+    "turns": [
+     [
+      {
+       "do": "lean",
+       "at": 0,
+       "warns": 1.3,
+       "lasts": 3.6
+      },
+      {
+       "do": "strike",
+       "at": 0.2,
+       "warns": 1.3,
+       "reach": 32,
+       "on": [
+        92,
+        34
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 0.35,
+       "warns": 1.3,
+       "reach": 32,
+       "on": [
+        92,
+        80
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 0.5,
+       "warns": 1.3,
+       "reach": 32,
+       "on": [
+        156,
+        58
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 1.8,
+       "warns": 1.2,
+       "reach": 32,
+       "on": [
+        -66,
+        62
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 2,
+       "warns": 1.2,
+       "reach": 32,
+       "on": [
+        72,
+        66
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 3.2,
+       "warns": 1.2,
+       "reach": 30
+      }
+     ],
+     [
+      {
+       "do": "lean",
+       "at": 0,
+       "warns": 1.3,
+       "lasts": 3.6
+      },
+      {
+       "do": "strike",
+       "at": 0.2,
+       "warns": 1.3,
+       "reach": 32,
+       "on": [
+        0,
+        38
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 0.35,
+       "warns": 1.3,
+       "reach": 32,
+       "on": [
+        0,
+        80
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 0.5,
+       "warns": 1.3,
+       "reach": 32,
+       "on": [
+        -70,
+        60
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 1.9,
+       "warns": 1.2,
+       "reach": 32,
+       "on": [
+        104,
+        48
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 2.1,
+       "warns": 1.2,
+       "reach": 32,
+       "on": [
+        -6,
+        60
+       ]
+      },
+      {
+       "do": "sweep",
+       "at": 3.3,
+       "warns": 1.4,
+       "deep": 44,
+       "speed": 340,
+       "down": 74
+      }
+     ]
+    ]
+   },
+   {
+    "from": 0.7,
+    "rest": 1.3,
+    "tires": 3,
+    "slumps": 2.3,
+    "dark": 0.7,
+    "drops": 1,
+    "picks": 1,
+    "turns": [
+     [
+      {
+       "do": "lean",
+       "at": 0,
+       "warns": 1.2,
+       "lasts": 4.4
+      },
+      {
+       "do": "pour",
+       "at": 0.1,
+       "kinds": [
+        "crawler",
+        "small-fry",
+        "small-fry"
+       ],
+       "most": 6
+      },
+      {
+       "do": "strike",
+       "at": 0.4,
+       "warns": 1.05,
+       "reach": 32
+      },
+      {
+       "do": "strike",
+       "at": 0.85,
+       "warns": 1.05,
+       "reach": 32,
+       "ahead": 0.5
+      },
+      {
+       "do": "strike",
+       "at": 2,
+       "warns": 1.2,
+       "reach": 36,
+       "on": [
+        104,
+        38
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 2.05,
+       "warns": 1.2,
+       "reach": 36,
+       "on": [
+        -104,
+        38
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 2.1,
+       "warns": 1.2,
+       "reach": 36,
+       "on": [
+        104,
+        82
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 2.15,
+       "warns": 1.2,
+       "reach": 36,
+       "on": [
+        -104,
+        82
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 2.7,
+       "warns": 1.05,
+       "reach": 32
+      },
+      {
+       "do": "strike",
+       "at": 3.15,
+       "warns": 1.05,
+       "reach": 32,
+       "ahead": 0.5
+      },
+      {
+       "do": "sweep",
+       "at": 3.5,
+       "warns": 1.35,
+       "deep": 44,
+       "speed": 340,
+       "down": 76,
+       "back": true
+      },
+      {
+       "do": "strike",
+       "at": 3.8,
+       "warns": 1.2,
+       "reach": 34,
+       "on": [
+        100,
+        28
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 3.85,
+       "warns": 1.2,
+       "reach": 34,
+       "on": [
+        -100,
+        28
+       ]
+      }
+     ],
+     [
+      {
+       "do": "lean",
+       "at": 0,
+       "warns": 1.2,
+       "lasts": 4.4
+      },
+      {
+       "do": "sweep",
+       "at": 0.4,
+       "warns": 1.35,
+       "deep": 44,
+       "speed": 340,
+       "down": 76
+      },
+      {
+       "do": "strike",
+       "at": 0.8,
+       "warns": 1.2,
+       "reach": 34,
+       "on": [
+        62,
+        32
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 0.85,
+       "warns": 1.2,
+       "reach": 34,
+       "on": [
+        124,
+        32
+       ]
+      },
+      {
+       "do": "sweep",
+       "at": 2.1,
+       "warns": 1.35,
+       "deep": 44,
+       "speed": 340,
+       "down": 26,
+       "back": true
+      },
+      {
+       "do": "strike",
+       "at": 2.5,
+       "warns": 1.2,
+       "reach": 34,
+       "on": [
+        44,
+        78
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 2.55,
+       "warns": 1.2,
+       "reach": 34,
+       "on": [
+        112,
+        78
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 3.4,
+       "warns": 1.05,
+       "reach": 32
+      },
+      {
+       "do": "strike",
+       "at": 3.85,
+       "warns": 1.05,
+       "reach": 32,
+       "ahead": 0.5
+      },
+      {
+       "do": "strike",
+       "at": 3.9,
+       "warns": 1.2,
+       "reach": 36,
+       "on": [
+        110,
+        58
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 3.95,
+       "warns": 1.2,
+       "reach": 36,
+       "on": [
+        -110,
+        58
+       ]
+      }
+     ],
+     [
+      {
+       "do": "lean",
+       "at": 0,
+       "warns": 1.2,
+       "lasts": 4.4
+      },
+      {
+       "do": "pour",
+       "at": 0.2,
+       "kinds": [
+        "crawler",
+        "crawler"
+       ],
+       "most": 5
+      },
+      {
+       "do": "strike",
+       "at": 0.3,
+       "warns": 1.2,
+       "reach": 36,
+       "on": [
+        170,
+        32
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 0.35,
+       "warns": 1.2,
+       "reach": 36,
+       "on": [
+        170,
+        76
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 0.8,
+       "warns": 1.2,
+       "reach": 36,
+       "on": [
+        110,
+        32
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 0.85,
+       "warns": 1.2,
+       "reach": 36,
+       "on": [
+        110,
+        76
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 1.3,
+       "warns": 1.2,
+       "reach": 36,
+       "on": [
+        58,
+        32
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 1.35,
+       "warns": 1.2,
+       "reach": 36,
+       "on": [
+        58,
+        76
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 2.2,
+       "warns": 1.2,
+       "reach": 36,
+       "on": [
+        90,
+        58
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 2.25,
+       "warns": 1.2,
+       "reach": 36,
+       "on": [
+        -90,
+        58
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 2.9,
+       "warns": 1.05,
+       "reach": 32
+      },
+      {
+       "do": "sweep",
+       "at": 3.2,
+       "warns": 1.35,
+       "deep": 44,
+       "speed": 340,
+       "down": 76
+      },
+      {
+       "do": "strike",
+       "at": 3.6,
+       "warns": 1.2,
+       "reach": 34,
+       "on": [
+        90,
+        28
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 3.65,
+       "warns": 1.2,
+       "reach": 34,
+       "on": [
+        -90,
+        28
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "from": 0.42,
+    "rest": 1.2,
+    "tires": 2,
+    "slumps": 2.3,
+    "dark": 0.74,
+    "drops": 1,
+    "picks": 1,
+    "rocks": 3,
+    "says": "Thank you for your patience.",
+    "turns": [
+     [
+      {
+       "do": "lean",
+       "at": 0,
+       "warns": 1.2,
+       "lasts": 5.6,
+       "wide": 72
+      },
+      {
+       "do": "strike",
+       "at": 0.2,
+       "warns": 1.2,
+       "reach": 36,
+       "on": [
+        150,
+        30
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 0.25,
+       "warns": 1.2,
+       "reach": 36,
+       "on": [
+        -150,
+        30
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 0.3,
+       "warns": 1.2,
+       "reach": 36,
+       "on": [
+        150,
+        74
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 0.35,
+       "warns": 1.2,
+       "reach": 36,
+       "on": [
+        -150,
+        74
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 0.9,
+       "warns": 1.1,
+       "reach": 36,
+       "on": [
+        92,
+        34
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 0.95,
+       "warns": 1.1,
+       "reach": 36,
+       "on": [
+        -92,
+        34
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 1,
+       "warns": 1.1,
+       "reach": 36,
+       "on": [
+        92,
+        76
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 1.05,
+       "warns": 1.1,
+       "reach": 36,
+       "on": [
+        -92,
+        76
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 1.6,
+       "warns": 1.1,
+       "reach": 36,
+       "on": [
+        30,
+        72
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 1.65,
+       "warns": 1.1,
+       "reach": 36,
+       "on": [
+        -30,
+        72
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 2.3,
+       "warns": 0.9,
+       "reach": 32
+      },
+      {
+       "do": "strike",
+       "at": 2.8,
+       "warns": 1.1,
+       "reach": 36,
+       "on": [
+        120,
+        40
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 2.85,
+       "warns": 1.1,
+       "reach": 36,
+       "on": [
+        -120,
+        40
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 2.9,
+       "warns": 1.1,
+       "reach": 36,
+       "on": [
+        120,
+        80
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 2.95,
+       "warns": 1.1,
+       "reach": 36,
+       "on": [
+        -120,
+        80
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 3,
+       "warns": 0.9,
+       "reach": 32
+      },
+      {
+       "do": "strike",
+       "at": 3.45,
+       "warns": 0.9,
+       "reach": 32,
+       "ahead": 0.5
+      },
+      {
+       "do": "sweep",
+       "at": 4.5,
+       "warns": 1.1,
+       "deep": 44,
+       "speed": 340,
+       "down": 76
+      },
+      {
+       "do": "strike",
+       "at": 4.8,
+       "warns": 1.1,
+       "reach": 36,
+       "on": [
+        110,
+        30
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 4.85,
+       "warns": 1.1,
+       "reach": 36,
+       "on": [
+        -110,
+        30
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 5.2,
+       "warns": 0.9,
+       "reach": 32
+      }
+     ],
+     [
+      {
+       "do": "lean",
+       "at": 0,
+       "warns": 1.2,
+       "lasts": 5.6,
+       "wide": 72
+      },
+      {
+       "do": "sweep",
+       "at": 0.4,
+       "warns": 1.2,
+       "deep": 34,
+       "speed": 340,
+       "down": 80
+      },
+      {
+       "do": "sweep",
+       "at": 0.4,
+       "warns": 1.2,
+       "deep": 34,
+       "speed": 340,
+       "down": 20,
+       "back": true
+      },
+      {
+       "do": "pour",
+       "at": 0.5,
+       "kinds": [
+        "small-fry",
+        "crawler"
+       ],
+       "most": 5
+      },
+      {
+       "do": "strike",
+       "at": 1.4,
+       "warns": 1.1,
+       "reach": 32
+      },
+      {
+       "do": "sweep",
+       "at": 2.6,
+       "warns": 1.1,
+       "deep": 44,
+       "speed": 340,
+       "down": 42,
+       "back": true
+      },
+      {
+       "do": "strike",
+       "at": 3.1,
+       "warns": 1.1,
+       "reach": 34,
+       "on": [
+        60,
+        80
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 3.15,
+       "warns": 1.1,
+       "reach": 34,
+       "on": [
+        -60,
+        80
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 3.2,
+       "warns": 1.1,
+       "reach": 34,
+       "on": [
+        130,
+        80
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 3.25,
+       "warns": 1.1,
+       "reach": 34,
+       "on": [
+        -130,
+        80
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 4,
+       "warns": 0.9,
+       "reach": 32
+      },
+      {
+       "do": "strike",
+       "at": 4.45,
+       "warns": 0.9,
+       "reach": 32,
+       "ahead": 0.5
+      },
+      {
+       "do": "strike",
+       "at": 4.6,
+       "warns": 1.1,
+       "reach": 36,
+       "on": [
+        120,
+        40
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 4.65,
+       "warns": 1.1,
+       "reach": 36,
+       "on": [
+        -120,
+        40
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 4.7,
+       "warns": 1.1,
+       "reach": 36,
+       "on": [
+        120,
+        80
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 4.75,
+       "warns": 1.1,
+       "reach": 36,
+       "on": [
+        -120,
+        80
+       ]
+      }
+     ],
+     [
+      {
+       "do": "lean",
+       "at": 0,
+       "warns": 1.2,
+       "lasts": 5.6,
+       "wide": 72
+      },
+      {
+       "do": "strike",
+       "at": 0.2,
+       "warns": 1.2,
+       "reach": 36,
+       "on": [
+        -76,
+        76
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 0.3,
+       "warns": 1.2,
+       "reach": 36,
+       "on": [
+        0,
+        76
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 0.4,
+       "warns": 1.2,
+       "reach": 36,
+       "on": [
+        76,
+        76
+       ]
+      },
+      {
+       "do": "sweep",
+       "at": 1.5,
+       "warns": 1.1,
+       "deep": 36,
+       "speed": 340,
+       "down": 80
+      },
+      {
+       "do": "strike",
+       "at": 1.9,
+       "warns": 0.9,
+       "reach": 32
+      },
+      {
+       "do": "strike",
+       "at": 2,
+       "warns": 1.1,
+       "reach": 36,
+       "on": [
+        124,
+        38
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 2.05,
+       "warns": 1.1,
+       "reach": 36,
+       "on": [
+        -124,
+        38
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 2.35,
+       "warns": 0.9,
+       "reach": 32,
+       "ahead": 0.5
+      },
+      {
+       "do": "strike",
+       "at": 3.4,
+       "warns": 1.1,
+       "reach": 36,
+       "on": [
+        -76,
+        76
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 3.5,
+       "warns": 1.1,
+       "reach": 36,
+       "on": [
+        0,
+        76
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 3.6,
+       "warns": 1.1,
+       "reach": 36,
+       "on": [
+        76,
+        76
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 4.1,
+       "warns": 0.9,
+       "reach": 32
+      },
+      {
+       "do": "strike",
+       "at": 4.55,
+       "warns": 0.9,
+       "reach": 32,
+       "ahead": 0.5
+      },
+      {
+       "do": "sweep",
+       "at": 4.7,
+       "warns": 1.1,
+       "deep": 36,
+       "speed": 340,
+       "down": 80,
+       "back": true
+      },
+      {
+       "do": "strike",
+       "at": 5,
+       "warns": 1.1,
+       "reach": 36,
+       "on": [
+        112,
+        34
+       ]
+      },
+      {
+       "do": "strike",
+       "at": 5.05,
+       "warns": 1.1,
+       "reach": 36,
+       "on": [
+        -112,
+        34
+       ]
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ "found": {}
+}

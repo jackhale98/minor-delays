@@ -1,0 +1,165 @@
+{
+ "kind": "beyond",
+ "theme": "dump",
+ "fits": "in",
+ "width": 448,
+ "top": 84,
+ "bottom": 212,
+ "dark": 0.42,
+ "back": 300,
+ "without": [
+  "eel",
+  "lamp-eater"
+ ],
+ "start": {
+  "x": 106,
+  "y": 190
+ },
+ "nests": {
+  "enemy": "junk-nest",
+  "from": [
+   0,
+   0,
+   0
+  ],
+  "every": 3,
+  "perMinute": 2.5,
+  "at": [
+   {
+    "x": 121,
+    "y": 110
+   },
+   {
+    "x": 218,
+    "y": 113
+   },
+   {
+    "x": 288,
+    "y": 171
+   }
+  ]
+ },
+ "does": [
+  {
+   "do": "lobs",
+   "who": "junk-nest",
+   "every": 1,
+   "winds": 1.5,
+   "speed": 560,
+   "reach": 14,
+   "sees": 190,
+   "damage": 8,
+   "knocks": 6,
+   "first": 2,
+   "tips": {
+    "least": 4,
+    "warns": 2.2
+   },
+   "sounds": {
+    "warns": "scrap-lifted",
+    "comes": "scrap-thrown",
+    "over": "scrap-lands",
+    "tips": "load-tips"
+   }
+  }
+ ],
+ "uses": [
+  {
+   "does": "up",
+   "x": 92,
+   "y": 188,
+   "reach": 28
+  },
+  {
+   "does": "read",
+   "x": 60,
+   "y": 124,
+   "reach": 22
+  },
+  {
+   "does": "take",
+   "x": 388,
+   "y": 107,
+   "reach": 22
+  },
+  {
+   "does": "tool",
+   "x": 330,
+   "y": 190,
+   "reach": 24
+  }
+ ],
+ "things": [
+  {
+   "thing": "stairs-down",
+   "x": 42,
+   "y": 198,
+   "box": [
+    0,
+    160,
+    80,
+    212
+   ]
+  },
+  {
+   "role": "page",
+   "x": 60,
+   "y": 88
+  },
+  {
+   "thing": "heap-shiny",
+   "x": 128,
+   "y": 154,
+   "box": [
+    105,
+    138,
+    151,
+    154
+   ]
+  },
+  {
+   "thing": "heap-eyes",
+   "x": 197,
+   "y": 180,
+   "box": [
+    174,
+    164,
+    220,
+    180
+   ]
+  },
+  {
+   "thing": "heap-shiny",
+   "x": 302,
+   "y": 136,
+   "box": [
+    279,
+    120,
+    325,
+    136
+   ]
+  },
+  {
+   "thing": "heap-eyes",
+   "x": 368,
+   "y": 178,
+   "box": [
+    345,
+    162,
+    391,
+    178
+   ]
+  },
+  {
+   "thing": "heap-big",
+   "x": 388,
+   "y": 134,
+   "box": [
+    350,
+    116,
+    426,
+    134
+   ]
+  }
+ ]
+}

@@ -48,6 +48,9 @@ patch('src/drawing/dress.ts', 'read: where.read,', 'read: (globalThis as any).dr
 patch('src/drawing/scene.ts', '(fight.top + fight.bottom) / 2 - h / 2, 2, h);\n\t}\n\n\t/** An arrow to the stairs', '((way > 0 && (globalThis as any).drafted?.out) || (fight.top + fight.bottom) / 2) - h / 2, 2, h);\n\t}\n\n\t/** An arrow to the stairs');
 // Most of a stairwell is in the floor, so it's drawn from its far side and never covers anybody who's next to it.
 patch('src/drawing/scene.ts', "all.push([t.y, () => (this.content.things", "all.push([t.y - note(this.art.things[t.kind]!.notes, 'lies', 0), () => (this.content.things");
+// The stairs down are walled off all round but at their open end, so the arrow to them is by that and not in front of the wall.
+patch('src/drawing/scene.ts', "const at = this.#onward(fight), up =", "const at = this.#onward(fight), shut = at && fight.things.find((t) => t.box && t.x === at.x), up =");
+patch('src/drawing/scene.ts', "if (at && !fight.growth.length) for", "if (at && shut && !fight.growth.length) for (const [i, w] of [10, 6, 2].entries()) block(this.#g, this.art.palette[this.#blink(1.5) ? 'y' : 'Y']!, shut.box![0] - 14 + up + i * 2, at.y - 9 - w / 2, 2, w);\n\t\telse if (at && !fight.growth.length) for");
 // The bottom edge of a platform is the top one over again, so the wall at the end of the one would be at the end of the other.
 patch('src/drawing/rooms.ts', '\tblock(g, pick(\'#1d3f49\', \'#0c2830\'), 0, side, width, bed - side);', '\tif ((globalThis as any).drafted?.out) block(g, pick(\'#0c2830\', \'#071a20\'), width - 150, bottom, 150, LIP);\n\tblock(g, pick(\'#1d3f49\', \'#0c2830\'), 0, side, width, bed - side);');
 // The cat has a spot of its own in a room without a platform, too.

@@ -1,0 +1,149 @@
+{
+ "kind": "beyond",
+ "theme": "testtrack",
+ "fits": "in",
+ "width": 560,
+ "top": 84,
+ "bottom": 212,
+ "dark": 0.42,
+ "without": [
+  "eel",
+  "lamp-eater"
+ ],
+ "start": {
+  "x": 106,
+  "y": 190
+ },
+ "nests": {
+  "enemy": "nest",
+  "from": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "every": 2.8,
+  "perMinute": 14,
+  "at": [
+   {
+    "x": 232,
+    "y": 194
+   },
+   {
+    "x": 372,
+    "y": 196
+   },
+   {
+    "x": 436,
+    "y": 150
+   },
+   {
+    "x": 196,
+    "y": 146
+   }
+  ]
+ },
+ "does": [
+  {
+   "do": "sends",
+   "deep": 34,
+   "train": "test-train",
+   "pad": "test-button",
+   "signal": {
+    "thing": "test-signal",
+    "x": 300,
+    "row": 84
+   },
+   "button": {
+    "x": 300,
+    "y": 146
+   },
+   "feeds": {
+    "takes": 6.5,
+    "health": 2.5,
+    "speed": 1.6,
+    "most": 10
+   },
+   "warns": 0.9,
+   "cools": 2.5,
+   "damage": 60,
+   "shakes": 11,
+   "first": {
+    "enemy": "crawler",
+    "many": 4
+   },
+   "sounds": {
+    "warns": "test-button",
+    "comes": "test-train",
+    "ready": "test-ready",
+    "waits": "test-waits"
+   }
+  }
+ ],
+ "uses": [
+  {
+   "does": "up",
+   "x": 92,
+   "y": 188,
+   "reach": 28
+  },
+  {
+   "does": "read",
+   "x": 118,
+   "y": 178,
+   "reach": 22
+  },
+  {
+   "does": "take",
+   "x": 500,
+   "y": 150,
+   "reach": 36
+  },
+  {
+   "does": "tool",
+   "x": 330,
+   "y": 160,
+   "reach": 24
+  }
+ ],
+ "things": [
+  {
+   "thing": "stairs-down",
+   "x": 42,
+   "y": 198,
+   "box": [
+    0,
+    160,
+    80,
+    212
+   ]
+  },
+  {
+   "thing": "test-booth",
+   "x": 130,
+   "y": 168,
+   "box": [
+    99,
+    146,
+    161,
+    168
+   ]
+  },
+  {
+   "role": "page",
+   "x": 118,
+   "y": 168.5
+  },
+  {
+   "thing": "test-block",
+   "x": 500,
+   "y": 178,
+   "box": [
+    463,
+    160,
+    537,
+    178
+   ]
+  }
+ ]
+}

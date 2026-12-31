@@ -1,0 +1,217 @@
+{
+ "kind": "beyond",
+ "theme": "underpass",
+ "fits": "in",
+ "width": 540,
+ "top": 84,
+ "bottom": 212,
+ "dark": 0.42,
+ "without": [
+  "eel",
+  "lamp-eater"
+ ],
+ "start": {
+  "x": 106,
+  "y": 180
+ },
+ "nests": {
+  "enemy": "nest",
+  "from": [
+   0,
+   0,
+   0
+  ],
+  "every": 3.5,
+  "perMinute": 18,
+  "at": [
+   {
+    "x": 215,
+    "y": 192
+   },
+   {
+    "x": 350,
+    "y": 112
+   },
+   {
+    "x": 440,
+    "y": 192
+   }
+  ]
+ },
+ "does": [
+  {
+   "do": "drops",
+   "falls": [
+    {
+     "thing": "sign-doughnut",
+     "wide": 264,
+     "deep": 118,
+     "round": true,
+     "holes": [
+      [
+       0,
+       2,
+       84,
+       46
+      ]
+     ]
+    },
+    {
+     "thing": "sign-pretzel",
+     "wide": 300,
+     "deep": 118,
+     "round": true,
+     "holes": [
+      [
+       -72,
+       -12,
+       80,
+       46
+      ],
+      [
+       72,
+       -12,
+       80,
+       46
+      ],
+      [
+       0,
+       33,
+       66,
+       30
+      ]
+     ]
+    },
+    {
+     "thing": "sign-cheese",
+     "wide": 290,
+     "deep": 112,
+     "holes": [
+      [
+       -70,
+       12,
+       70,
+       44
+      ],
+      [
+       66,
+       -14,
+       66,
+       42
+      ],
+      [
+       0,
+       -34,
+       14,
+       9
+      ],
+      [
+       -6,
+       36,
+       16,
+       10
+      ],
+      [
+       118,
+       28,
+       18,
+       10
+      ],
+      [
+       -122,
+       -32,
+       18,
+       11
+      ],
+      [
+       38,
+       40,
+       10,
+       7
+      ],
+      [
+       -22,
+       -14,
+       10,
+       7
+      ],
+      [
+       122,
+       -34,
+       12,
+       8
+      ]
+     ]
+    }
+   ],
+   "first": 262,
+   "every": 4,
+   "warns": 2.8,
+   "lies": 0.8,
+   "damage": 12,
+   "from": {
+    "thing": "sign-truck",
+    "row": 43
+   },
+   "sounds": {
+    "warns": "truck-comes",
+    "comes": "sign-lands"
+   }
+  }
+ ],
+ "uses": [
+  {
+   "does": "up",
+   "x": 92,
+   "y": 188,
+   "reach": 28
+  },
+  {
+   "does": "read",
+   "x": 150,
+   "y": 98,
+   "reach": 22
+  },
+  {
+   "does": "take",
+   "x": 500,
+   "y": 104,
+   "reach": 22
+  },
+  {
+   "does": "tool",
+   "x": 270,
+   "y": 150,
+   "reach": 24
+  }
+ ],
+ "things": [
+  {
+   "thing": "stairs-down",
+   "x": 42,
+   "y": 198,
+   "box": [
+    0,
+    160,
+    80,
+    212
+   ]
+  },
+  {
+   "role": "page",
+   "x": 150,
+   "y": 92
+  },
+  {
+   "thing": "lot-dumpster",
+   "x": 480,
+   "y": 140,
+   "box": [
+    442,
+    122,
+    518,
+    140
+   ]
+  }
+ ]
+}

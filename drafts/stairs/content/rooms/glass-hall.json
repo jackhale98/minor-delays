@@ -1,0 +1,114 @@
+{
+ "kind": "beyond",
+ "theme": "glass-hall",
+ "fits": "end",
+ "width": 480,
+ "top": 100,
+ "bottom": 170,
+ "dark": 0.3,
+ "start": {
+  "x": 106,
+  "y": 140
+ },
+ "lair": {
+  "x": 310,
+  "y": 104
+ },
+ "does": [
+  {
+   "do": "glazes",
+   "pane": "roof-pane",
+   "bays": [
+    118,
+    214,
+    310,
+    406
+   ],
+   "panes": 2,
+   "up": 64,
+   "light": [
+    -6,
+    41,
+    64,
+    46,
+    0.42
+   ],
+   "falls": 1,
+   "damage": 10,
+   "boards": [
+    92,
+    143,
+    189,
+    239,
+    285,
+    335,
+    381,
+    431
+   ],
+   "planks": 3,
+   "wears": 3,
+   "out": [
+    92,
+    146
+   ],
+   "pries": "Pry it open",
+   "button": "Pull it off",
+   "holds": "Hold it overhead",
+   "sounds": {
+    "shakes": "glass-cracks",
+    "breaks": "panes-break",
+    "nails": "boards-back",
+    "pulls": "boards-creak",
+    "pries": "boards-fall"
+   },
+   "tells": [
+    "Stand in the light to shoot the glass above it.",
+    "Hold the board up. It stops what comes down."
+   ]
+  }
+ ],
+ "uses": [
+  {
+   "does": "up",
+   "x": 92,
+   "y": 152,
+   "reach": 28
+  },
+  {
+   "does": "read",
+   "x": 442,
+   "y": 112,
+   "reach": 26
+  },
+  {
+   "does": "tool",
+   "x": 312,
+   "y": 122,
+   "reach": 26
+  },
+  {
+   "does": "take",
+   "x": 28,
+   "y": 105,
+   "reach": 26
+  }
+ ],
+ "things": [
+  {
+   "thing": "stairs-down",
+   "x": 42,
+   "y": 162,
+   "box": [
+    0,
+    124,
+    80,
+    170
+   ]
+  },
+  {
+   "role": "page",
+   "x": 446,
+   "y": 100
+  }
+ ]
+}

@@ -8,5 +8,11 @@
  "in": "banquet-hall",
  "rooms": {
   "banquet-hall": {}
- }
+ },
+ "box": [
+  488,
+  60,
+  568,
+  127
+ ]
 }

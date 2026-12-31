@@ -1,0 +1,12 @@
+{
+ "door": "stairs-up-streetcar",
+ "goes": {
+  "in": "Go up",
+  "out": "Go down"
+ },
+ "lights": true,
+ "in": "streetcar-loop",
+ "rooms": {
+  "streetcar-loop": {}
+ }
+}

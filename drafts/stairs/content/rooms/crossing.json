@@ -1,0 +1,145 @@
+{
+ "kind": "beyond",
+ "theme": "crossing",
+ "fits": "in",
+ "width": 540,
+ "top": 84,
+ "bottom": 212,
+ "dark": 0.36,
+ "without": [
+  "eel"
+ ],
+ "start": {
+  "x": 106,
+  "y": 196
+ },
+ "nests": {
+  "enemy": "nest",
+  "from": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "every": 1.2,
+  "perMinute": 0,
+  "at": [
+   {
+    "x": 130,
+    "y": 104
+   },
+   {
+    "x": 212,
+    "y": 104
+   },
+   {
+    "x": 294,
+    "y": 104
+   },
+   {
+    "x": 376,
+    "y": 104
+   },
+   {
+    "x": 458,
+    "y": 104
+   }
+  ]
+ },
+ "does": [
+  {
+   "do": "splits",
+   "thing": "crossing-gate",
+   "post": "crossing-post",
+   "arms": [
+    {
+     "x": 112,
+     "y": 140,
+     "to": 310
+    },
+    {
+     "x": 508,
+     "y": 140,
+     "to": 310
+    }
+   ],
+   "hint": "The gates throw back whatever's waiting.",
+   "first": 3,
+   "warns": 2,
+   "shut": 9,
+   "open": 4,
+   "from": {
+    "x": 58,
+    "y": 92,
+    "many": 6
+   },
+   "holds": 6,
+   "far": 34,
+   "takes": 0.7,
+   "aims": 26,
+   "harm": 21,
+   "damage": 10,
+   "sounds": {
+    "warns": "crossing-bell",
+    "comes": "gates-down",
+    "lifts": "gates-lift",
+    "over": "gates-up"
+   }
+  }
+ ],
+ "uses": [
+  {
+   "does": "up",
+   "x": 92,
+   "y": 188,
+   "reach": 28
+  },
+  {
+   "does": "read",
+   "x": 171,
+   "y": 92,
+   "reach": 22
+  },
+  {
+   "does": "take",
+   "x": 484,
+   "y": 184,
+   "reach": 40
+  },
+  {
+   "does": "tool",
+   "x": 430,
+   "y": 188,
+   "reach": 24
+  }
+ ],
+ "things": [
+  {
+   "thing": "stairs-down",
+   "x": 42,
+   "y": 198,
+   "box": [
+    0,
+    160,
+    80,
+    212
+   ]
+  },
+  {
+   "role": "page",
+   "x": 171,
+   "y": 88
+  },
+  {
+   "thing": "crossing-post",
+   "x": 112,
+   "y": 140
+  },
+  {
+   "thing": "crossing-post",
+   "x": 508,
+   "y": 140
+  }
+ ]
+}

@@ -4,188 +4,177 @@
  "theme": "state-orange",
  "before": "home-orange-overrun",
  "says": "Orange Line service has resumed",
- "width": 700,
+ "width": 820,
  "top": 66,
  "bottom": 172,
  "dark": 0,
  "doors": [
-  237,
-  423
+  357,
+  543
  ],
  "toTheTracks": true,
  "start": {
-  "x": 330,
+  "x": 450,
   "y": 160
  },
  "things": [
   {
-   "thing": "painted-arch",
-   "x": 32,
-   "y": 106,
-   "box": [
-    0,
-    86,
-    60,
-    108
-   ]
-  },
-  {
    "thing": "column-orange",
-   "x": 206,
+   "x": 326,
    "y": 82
   },
   {
    "thing": "column-orange",
-   "x": 454,
+   "x": 574,
    "y": 82
   },
   {
    "thing": "piano",
-   "x": 98,
+   "x": 218,
    "y": 106,
    "has": "piano"
   },
   {
    "thing": "piano-stool",
-   "x": 98,
+   "x": 218,
    "y": 117,
    "size": 6,
    "has": "piano"
   },
   {
    "thing": "dummy-playing",
-   "x": 98,
+   "x": 218,
    "y": 117.5,
    "has": "dummy"
   },
   {
    "thing": "car-radio-crate",
-   "x": 152,
+   "x": 272,
    "y": 112,
    "has": "car-radio"
   },
   {
    "thing": "bus-seats",
-   "x": 150,
+   "x": 270,
    "y": 142,
    "has": "bus-seats"
   },
   {
    "thing": "long-table",
-   "x": 330,
+   "x": 450,
    "y": 134,
    "box": [
-    273,
+    393,
     120,
-    387,
+    507,
     136
    ],
    "up": "table"
   },
   {
    "thing": "table-some",
-   "x": 330,
+   "x": 450,
    "y": 134.2,
    "up": "table"
   },
   {
    "thing": "plank-bench",
-   "x": 330,
+   "x": 450,
    "y": 143,
    "up": "table",
    "until": "banquet-chairs"
   },
   {
    "thing": "banquet-chair-far",
-   "x": 291,
+   "x": 411,
    "y": 115,
    "has": "banquet-chairs",
    "up": "table"
   },
   {
    "thing": "banquet-chair-far",
-   "x": 317,
+   "x": 437,
    "y": 115,
    "has": "banquet-chairs",
    "up": "table"
   },
   {
    "thing": "banquet-chair-far",
-   "x": 343,
+   "x": 463,
    "y": 115,
    "has": "banquet-chairs",
    "up": "table"
   },
   {
    "thing": "banquet-chair-far",
-   "x": 369,
+   "x": 489,
    "y": 115,
    "has": "banquet-chairs",
    "up": "table"
   },
   {
    "thing": "banquet-chair",
-   "x": 291,
+   "x": 411,
    "y": 144,
    "has": "banquet-chairs",
    "up": "table"
   },
   {
    "thing": "banquet-chair",
-   "x": 317,
+   "x": 437,
    "y": 144,
    "has": "banquet-chairs",
    "up": "table"
   },
   {
    "thing": "banquet-chair",
-   "x": 343,
+   "x": 463,
    "y": 144,
    "has": "banquet-chairs",
    "up": "table"
   },
   {
    "thing": "banquet-chair",
-   "x": 369,
+   "x": 489,
    "y": 144,
    "has": "banquet-chairs",
    "up": "table"
   },
   {
    "thing": "supper-one",
-   "x": 291,
+   "x": 411,
    "y": 134.1,
    "up": "table"
   },
   {
    "thing": "supper-two",
-   "x": 369,
+   "x": 489,
    "y": 134.1,
    "has": "banquet-chairs",
    "up": "table"
   },
   {
    "thing": "floor-lamp",
-   "x": 262,
+   "x": 382,
    "y": 120,
    "size": 7,
    "has": "floor-lamp"
   },
   {
    "thing": "pushcart",
-   "x": 492,
+   "x": 612,
    "y": 112,
    "size": 12,
    "has": "pushcart"
   },
   {
    "thing": "long-planter",
-   "x": 618,
+   "x": 738,
    "y": 134,
    "box": [
-    574,
+    694,
     124,
-    662,
+    782,
     136
    ],
    "up": "planter",
@@ -193,51 +182,62 @@
   },
   {
    "thing": "long-planter-tree",
-   "x": 618,
+   "x": 738,
    "y": 134,
    "has": "orange-tree"
   },
   {
    "thing": "orange-tree",
-   "x": 641,
+   "x": 761,
    "y": 133,
    "has": "orange-tree"
   },
   {
    "thing": "escalator-steps",
-   "x": 584,
+   "x": 704,
    "y": 104,
    "has": "escalator-steps"
   },
   {
    "thing": "fan",
-   "x": 538,
+   "x": 658,
    "y": 118,
    "has": "fan"
   },
   {
    "thing": "frog-tub",
-   "x": 548,
+   "x": 668,
    "y": 154,
    "has": "frog"
   },
   {
    "thing": "shade-lamp",
-   "x": 98,
+   "x": 218,
    "y": 100,
    "up": "carpet"
   },
   {
    "thing": "shade-lamp",
-   "x": 330,
+   "x": 450,
    "y": 100,
    "up": "table"
   },
   {
    "thing": "shade-lamp",
-   "x": 638,
+   "x": 758,
    "y": 100,
    "up": "planter"
+  },
+  {
+   "thing": "painted-arch",
+   "x": 96,
+   "y": 106,
+   "box": [
+    0,
+    0,
+    124,
+    109
+   ]
   }
  ],
  "roams": [
@@ -246,19 +246,19 @@
     "cat"
    ],
    "thing": "cat-rug",
-   "x": 130,
+   "x": 250,
    "y": 138
   }
  ],
  "uses": [
   {
    "does": "bus",
-   "x": 686,
+   "x": 806,
    "y": 156,
    "reach": 18,
    "way": {
     "thing": "street-stairs",
-    "x": 774,
+    "x": 894,
     "y": 168
    }
   }
@@ -270,17 +270,17 @@
    "price": {
     "cents": 500
    },
-   "x": 330,
+   "x": 450,
    "y": 150,
    "reach": 28,
    "chalk": {
     "thing": "chalk-table",
-    "x": 330,
+    "x": 450,
     "y": 102,
     "floor": [
-     271,
+     391,
      100,
-     389,
+     509,
      140
     ]
    }
@@ -291,17 +291,17 @@
    "price": {
     "cents": 400
    },
-   "x": 122,
+   "x": 242,
    "y": 136,
    "reach": 28,
    "chalk": {
     "thing": "chalk-carpet",
-    "x": 122,
+    "x": 242,
     "y": 100,
     "floor": [
-     56,
+     176,
      98,
-     188,
+     308,
      148
     ]
    }
@@ -312,17 +312,17 @@
    "price": {
     "cents": 400
    },
-   "x": 618,
+   "x": 738,
    "y": 146,
    "reach": 28,
    "chalk": {
     "thing": "chalk-garden",
-    "x": 618,
+    "x": 738,
     "y": 112,
     "floor": [
-     568,
+     688,
      110,
-     668,
+     788,
      140
     ]
    }

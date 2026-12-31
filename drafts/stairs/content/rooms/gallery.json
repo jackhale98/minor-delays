@@ -5,20 +5,19 @@
  "top": 66,
  "bottom": 172,
  "dark": 0,
- "back": 500,
  "needs": [
   "crew-key"
  ],
  "leads": {
   "left": {
    "room": "home",
-   "x": 47,
-   "y": 110
+   "x": 134,
+   "y": 98
   },
-  "back": {
+  "right": {
    "room": "home-orange",
-   "x": 47,
-   "y": 108
+   "x": 134,
+   "y": 98
   }
  },
  "things": [

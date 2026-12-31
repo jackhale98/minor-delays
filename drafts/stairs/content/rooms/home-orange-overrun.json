@@ -2,40 +2,40 @@
  "kind": "station",
  "hidden": true,
  "theme": "state-orange",
- "width": 460,
+ "width": 820,
  "top": 66,
  "bottom": 172,
  "dark": 0.66,
  "start": {
-  "x": 47,
-  "y": 126
+  "x": 140,
+  "y": 130
  },
  "boss": "moving-shortly",
  "lair": {
-  "x": 230,
+  "x": 410,
   "y": 84
  },
  "things": [
   {
+   "thing": "column-orange",
+   "x": 340,
+   "y": 82
+  },
+  {
+   "thing": "column-orange",
+   "x": 480,
+   "y": 82
+  },
+  {
    "thing": "painted-arch",
-   "x": 32,
+   "x": 96,
    "y": 106,
    "box": [
     0,
-    86,
-    60,
-    108
+    0,
+    124,
+    109
    ]
-  },
-  {
-   "thing": "column-orange",
-   "x": 160,
-   "y": 82
-  },
-  {
-   "thing": "column-orange",
-   "x": 300,
-   "y": 82
   }
  ]
 }
