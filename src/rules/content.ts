@@ -348,6 +348,8 @@ export interface Thing {
 	glass?: boolean;
 	/** What it sounds like when that's cracked it, and when it breaks, from content/sounds/. */
 	sounds?: { cracks?: string; breaks?: string };
+	/** Something to read that was there before she came. She can see it in the dark, and read it once the lights are on. */
+	always?: boolean;
 	/** Broken, it stays that way for as long as she's down there. What it left on the floor stays as well. */
 	stays?: boolean;
 	/** How much each braking takes off its health. */

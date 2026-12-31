@@ -181,14 +181,14 @@ KKKkBkkBBBBBBBBBBBBkkBkKKK
 ..........................
 ................kkkkkkkk..
 ...............kddPPPPddk.
-..............kdddPPPPdddk
 ..............kddPPPPPPddk
-..............kddkkPPkkddk
-..............kddkwPPkwddk
-..............kddPPkkPPddk
+..............kddPkPPkPddk
+..............kddPkPPkPddk
+..............kddPPPPPPddk
 ...............kkPPkkPPkk.
-................kpPPPPpk..
-................kOOLLOOk..
+................kPPPPPPk..
+................kuuyyuuk..
+................kPPPPPPk..
 
 [gone2]
 KKKnnnnniinnnnnniinnnnnKKK
@@ -212,9 +212,9 @@ innnnnkCBnnCnnCnnBBknnniin
 nnkkkkkCBnnnnnnnnBBkkkkknn
 nnkCCCkCBnnnnnnnnBBkCCCknn
 nnkBBBkCBnkkkkkkkBBkBBBknn
-nnkkBkkCBkOkkkkkOkBkkBkknn
-nnnkBkkkkkLOOOOOLkkkkBkinn
-nnnkBknnnnkkkkkkknnnkBkinn
+nnkkBkkCBkUkkkkkUkBkkBkknn
+nnnkBkkkkkuUUyUUukkkkBkinn
+nnnkBknnnnkkkykkknnnkBkinn
 nnnkBknnnnnnnnnnnnnnkBkinn
 KnnkBkkkkkkkkkkkkkkkkBkinK
 KKnkBkkBBBBBBBBBBBBkkBkiKK
@@ -687,3 +687,4 @@ wwww
 wGGw
 wwww
 wGww
+wwww

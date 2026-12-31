@@ -15,8 +15,8 @@ const BLINK = { every: 2.6, shut: 0.24 }, SWINGS = 0.6;
 const LEANS = { swing: 0.09, crooked: 0.24 };
 /** How dark it gets while they're at it. */
 const DARK = 0.5;
-/** How much wall is above them on the smallest phone. The Pause button comes down that far. */
-const PAUSE = 36;
+/** How much wall is above them on the smallest phone, for her cells to go over. */
+const CELLS = 24;
 /** Room for one to lean in, on every side. */
 const ROOM = 8;
 
@@ -48,7 +48,7 @@ export const draw: Draw<Doing> = ({ g, art, sprites, calm, once }) => {
 	const eyes = (x: number, y: number) => { for (const side of [-7, 1]) { block(g, palette.k!, x + side, y, 6, 7); block(g, palette.w!, x + side + 1, y + 1, 4, 5); block(g, palette.k!, x + side + 2, y + 3, 2, 2); } };
 	return {
 		happen(h) { if (h.type === 'hit') struck.set(h.id, time); },
-		reads: ({ fight }, { part }) => fight.top - part.up + below - high - PAUSE,
+		reads: ({ fight }, { part }) => fight.top - part.up + below - high - CELLS,
 		wall(s, here) {
 			const { fight } = s, { part, now } = here, over = rests(fight);
 			time = fight.time;

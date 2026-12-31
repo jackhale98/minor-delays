@@ -1,7 +1,7 @@
-import { amount, list, more, number, sounds, whole, word } from '../../content/shape.ts';
+import { amount, fields, list, maybe, more, number, whole, word } from '../../content/shape.ts';
 import type { FightContent, Room } from '../content.ts';
 import { bring, mix, roomy, spawn } from '../growth.ts';
-import { frozen, noise } from '../hits.ts';
+import { frozen, noise, say } from '../hits.ts';
 import { type Always, type Help, type Noises, rests } from '../parts.ts';
 import { pick, random } from '../random.ts';
 import type { Fight, Growth, Sim } from '../state.ts';
@@ -14,14 +14,14 @@ type At = { x: number; y: number };
  * All of them take a hit the same way. It's only once she's been at one for `tells` seconds that a plain one drops crooked, or a real one shows it's hurt, and that's until the next swap.
  * Growth climbs down out of each real one every `every` seconds. It lands `aside` of the frame, on the side she isn't, and stays put for `stays` seconds.
  */
-export interface Blinks { do: 'blinks'; at: number[]; up: number; plain: string; every: number; first: number; hangs: number; dips: number; slides: number; twice: number; far: number; tells: number; aside: number; stays: number; sounds?: Noises }
+export interface Blinks { do: 'blinks'; at: number[]; up: number; plain: string; every: number; first: number; hangs: number; dips: number; slides: number; twice: number; far: number; tells: number; aside: number; stays: number; /** What she's told the first time she's in there. */ hint?: string; sounds?: Noises & { /** A plain one's been found out. */ drops?: string } }
 /** One of them: its frame, how long since it was last hit, and how long she's been at it. */
 export interface Hung { id: number; frame: number; since: number; worn: number }
 /** Who's in which frame, what they're all doing and for how much longer, which of them are going where, and how long until the next climbs down. */
 export interface Gallery { in: Hung[]; is: 'hang' | 'dip' | 'slide'; left: number; turn: number; swaps: [number, number][]; next: number; /** The frame she's under, or -1. */ lit: number }
 export type Doing = Always<Blinks, Gallery>;
 
-export const shape = { at: list(number, 2), up: more, plain: word, every: more, first: more, hangs: more, dips: more, slides: more, twice: whole, far: whole, tells: more, aside: amount, stays: amount, sounds };
+export const shape = { at: list(number, 2), up: more, plain: word, every: more, first: more, hangs: more, dips: more, slides: more, twice: whole, far: whole, tells: more, aside: amount, stays: amount, hint: maybe(word), sounds: maybe(fields<NonNullable<Blinks['sounds']>>({ warns: maybe(word), comes: maybe(word), over: maybe(word), drops: maybe(word) })) };
 export const wrong = (c: FightContent, { at, plain }: Blinks, r: Room | null): string[] => [
 	...(r && at.some((x) => x < 20 || x > r.width - 20) ? ['one of its paintings is off the wall.'] : []),
 	...(c.enemies[plain]?.rooted && c.enemies[plain]?.harmless ? [] : [`its plain paintings are "${plain}", and that has to be rooted and harmless.`])
@@ -53,12 +53,14 @@ function pairs(s: Sim, { part, now }: Doing): [number, number][] {
 	return [first, second].flatMap((o) => (o ? [[o[0].id, o[1].id] as [number, number]] : []));
 }
 /** How far to either side of one she's still under it, and how much nearer the next has to be before that's the one. */
-const UNDER = { reach: 22, keeps: 5 };
+const UNDER = { reach: 20, keeps: 5 };
 /** The frame she's under. An empty one doesn't count. */
 function under({ part, now }: Doing, x: number): number {
 	const off = (frame: number) => Math.abs(part.at[frame]! - x) - (frame === now.lit ? UNDER.keeps : 0);
 	return now.in.map((o) => o.frame).filter((frame) => off(frame) < UNDER.reach).sort((a, b) => off(a) - off(b))[0] ?? -1;
 }
+/** How long she's been in there when she's told. */
+const SAYS = 1;
 /** How long after a hit it still counts as being shot at. */
 const AT_IT = 0.5;
 export function step(s: Sim, here: Doing, dt: number): void {
@@ -70,7 +72,9 @@ export function step(s: Sim, here: Doing, dt: number): void {
 	for (const one of now.in) {
 		const e = fight.growth.find((o) => o.id === one.id)!;
 		one.since = hits.has(one.id) ? 0 : one.since + dt;
+		const knew = told(here, one);
 		if (one.since < AT_IT) one.worn += dt;
+		if (!knew && !e.nest && told(here, one)) noise(s, part.sounds?.drops, e);
 		Object.assign(e, { ...spotOf(fight, part, one.frame), vx: 0, vy: 0, stun: Math.max(e.stun, 0.1), ...(!e.nest && { health: e.full }) });
 	}
 	now.lit = under(here, fight.player.x);
@@ -81,6 +85,7 @@ export function step(s: Sim, here: Doing, dt: number): void {
 		const { x } = spotOf(fight, part, real[Math.floor(random(s.run) * real.length)]!.frame), kind = roomy(s) ? pick(s.run, mix(s)) : undefined;
 		if (kind) bring(s, kind, x + part.aside * (x < fight.player.x ? -1 : 1), fight.top + 6, { stun: part.stays });
 	}
+	if (part.hint && !now.turn && now.is === 'hang' && now.left > part.first - SAYS && now.left - dt <= part.first - SAYS) say(s, { type: 'hint', of: part.do, says: part.hint, once: true, x: fight.player.x, y: fight.player.y });
 	if ((now.left -= dt) > 0) return;
 	if (now.is === 'hang') { Object.assign(now, { is: 'dip', left: part.dips }); noise(s, part.sounds?.warns, fight.player); }
 	else if (now.is === 'dip') { now.swaps = pairs(s, here); for (const one of now.in) one.worn = 0; Object.assign(now, { is: 'slide', left: part.slides, turn: now.turn + 1 }); noise(s, part.sounds?.comes, fight.player); }

@@ -85,10 +85,10 @@ export function goIn(content: FightContent, run: Run, room: string, by: Way | nu
 	const lights = lightsIn(content, run, room), before = lights === 'on' ? [] : run.beyond!.rooms[room], r = content.rooms[room]!, s = enter(content, run, room, run.at.station, { nextWave: content.shifts.beyond.every, lights, ...more }), { fight } = s, p = fight.player;
 	for (const [way, door] of waysOut(s)) bar(s, way, door);
 	stillBroken(s);
-	// What there is to read and take home turns up with the lights, as it does on a platform.
+	// What there is to read and take home turns up with the lights, as it does on a platform. Something to read can have been there all along.
 	// Whatever had growth in it, or might have, stands open.
 	if (lights === 'on') fight.things = fight.things.filter((t) => { const { grows, opens } = content.things[t.kind]!; return !grows && !opens; });
-	if (lights === 'off') { const { page } = trackOf(run).places[run.at.station]!.madeOf; fight.things = fight.things.filter((t) => t.kind !== page); }
+	if (lights === 'off') { const { page } = trackOf(run).places[run.at.station]!.madeOf; fight.things = fight.things.filter((t) => t.kind !== page || content.things[page]!.always); }
 	else {
 		const keep = toTake(content, run), spare = r.uses?.find((u) => u.does === 'take');
 		if (keep && spare) place(s, content.keeps[keep]!.thing!, spare.x, spare.y);
