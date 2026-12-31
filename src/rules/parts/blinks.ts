@@ -10,7 +10,7 @@ type At = { x: number; y: number };
 /**
  * A row of portraits, `at` these places along the back wall and this far `up` it. The room's nests are behind some, and there's a `plain` one in each of the others. They look alike, but the real ones blink.
  * Every `hangs` seconds the lights dip for `dips`, and then a real one and a plain one swap frames, which takes `slides` seconds. From the turn numbered `twice` it's two at once. One goes no more than `far` frames.
- * She only aims at the one she's standing under, and its lamp is on.
+ * She only aims at the one she's standing under, and its lamp is on. Under an empty frame, that's whichever's next to it on her side.
  * All of them take a hit the same way. It's only once she's been at one for `tells` seconds that a plain one drops crooked, or a real one shows it's hurt, and that's until the next swap.
  * Growth climbs down out of each real one every `every` seconds. It lands `aside` of the frame, on the side she isn't, and stays put for `stays` seconds.
  */
@@ -56,10 +56,12 @@ function pairs(s: Sim, { part, now }: Doing): [number, number][] {
 }
 /** How far to either side of one she's still under it, and how much nearer the next has to be before that's the one. */
 const UNDER = { reach: 20, keeps: 5 };
-/** The frame she's under. An empty one doesn't count. */
-function under({ part, now }: Doing, x: number): number {
+/** The frame she's under. One that's hanging crooked doesn't count. Neither does an empty one, and there she'd have nothing to do, so it's the one beside it. */
+function under({ growth }: Fight, here: Doing, x: number): number {
+	const { part, now } = here, hangs = now.in.filter((o) => !told(here, o) || growth.some((e) => e.id === o.id && e.nest)).map((o) => o.frame), gone = part.at.findIndex((at, i) => Math.abs(at - x) < UNDER.reach && !now.in.some((o) => o.frame === i));
 	const off = (frame: number) => Math.abs(part.at[frame]! - x) - (frame === now.lit ? UNDER.keeps : 0);
-	return now.in.map((o) => o.frame).filter((frame) => off(frame) < UNDER.reach).sort((a, b) => off(a) - off(b))[0] ?? -1;
+	const best = (of: number[]) => of.sort((a, b) => off(a) - off(b))[0];
+	return best(hangs.filter((frame) => off(frame) < UNDER.reach)) ?? (gone < 0 ? undefined : best(hangs.filter((frame) => Math.abs(frame - gone) === 1))) ?? -1;
 }
 /** How long she's been in there when she's told. */
 const SAYS = 1;
@@ -85,7 +87,7 @@ export function step(s: Sim, here: Doing, dt: number): void {
 		if (!knew && !e.nest && told(here, one)) noise(s, part.sounds?.drops, e);
 		Object.assign(e, { ...spotOf(fight, part, one.frame), vx: 0, vy: 0, stun: Math.max(e.stun, 0.1), ...(!e.nest && { health: e.full }) });
 	}
-	now.lit = under(here, fight.player.x);
+	now.lit = under(fight, here, fight.player.x);
 	if (frozen(fight)) return;
 	const real = now.in.filter(({ id }) => fight.growth.some((e) => e.id === id && e.nest));
 	if (now.is !== 'slide' && real.length && (now.next -= dt) <= 0) {
@@ -113,7 +115,7 @@ const CLOSE = 32;
 export function aims({ fight }: Sim, here: Doing, e: Growth): number {
 	const { now } = here, one = now.in.find(({ id }) => id === e.id), p = fight.player;
 	if (!one) return 0;
-	if (one.frame !== now.lit || (!e.nest && told(here, e))) return -1;
+	if (one.frame !== now.lit) return -1;
 	return fight.growth.some((o) => o.health > 0 && !leads(o, here) && Math.hypot(o.x - p.x, o.y - p.y) < CLOSE) ? 0 : 1;
 }
 /** Whatever jumps from one to another would try two of them at once. */

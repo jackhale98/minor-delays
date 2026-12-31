@@ -27,6 +27,6 @@
   "things": [
     {"thing": "stairs-down", "x": 44, "y": 176},
     {"role": "page", "x": 22, "y": 94},
-    {"thing": "gallery-bench", "x": 208, "y": 174, "size": 23, "box": [185, 164, 231, 174]}
+    {"thing": "gallery-bench", "x": 208, "y": 174}
   ]
 }

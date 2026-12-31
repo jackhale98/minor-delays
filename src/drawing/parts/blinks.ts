@@ -38,11 +38,20 @@ export const draw: Draw<Doing> = ({ g, art, sprites, calm, once }) => {
 		put(part(`over${n}`), edge);
 		return image;
 	};
-	/** The same, leaning: every row goes along a bit, and every column up or down, so nothing's blurred. */
+	/** The same, leaning: every row goes along a bit, and every column up or down, so nothing's blurred. That would break the frame up at every step, so the frame's drawn again round the edge of it. */
 	const leant = (image: HTMLCanvasElement, lean: number): HTMLCanvasElement => {
 		const { width, height } = image, [across, a] = blank(width, height), [down, d] = blank(width, height);
 		for (let y = 0; y < height; y++) a.drawImage(image, 0, y, width, 1, Math.round((height / 2 - y) * lean), y, width, 1);
 		for (let x = 0; x < width; x++) d.drawImage(across, x, 0, 1, height, x, Math.round((x - width / 2) * lean), 1, height);
+		/** Whether that's on the picture, wherever it was before it leaned. */
+		const on = (x: number, y: number) => { const row = y - Math.round((x - width / 2) * lean), column = x - Math.round((height / 2 - row) * lean); return column >= ROOM && column < ROOM + wide && row >= ROOM && row < ROOM + high; };
+		const from = (far: number, x: number, y: number) => { for (let i = -far; i <= far; i++) for (let j = -far; j <= far; j++) if (!on(x + i, y + j)) return true; return false; };
+		// Dark, then gold, then dark again, each in the colors it had. The light's from the top left.
+		for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+			if (!on(x, y) || !from(3, x, y)) continue;
+			const gold = !from(1, x, y) && from(2, x, y), shaded = gold && on(x - 2, y) && on(x, y - 2) && on(x - 2, y - 2);
+			d.drawImage(image, ROOM + (!gold ? 0 : shaded ? wide - 2 : 1), ROOM + 8, 1, 1, x, y, 1, 1);
+		}
 		return down;
 	};
 	const eyes = (x: number, y: number) => { for (const side of [-7, 1]) { block(g, palette.k!, x + side, y, 6, 7); block(g, palette.w!, x + side + 1, y + 1, 4, 5); block(g, palette.k!, x + side + 2, y + 3, 2, 2); } };

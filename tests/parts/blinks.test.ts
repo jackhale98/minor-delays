@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { fightContent } from '../../src/content/index.ts';
 import type { Room } from '../../src/rules/content.ts';
+import { nearest } from '../../src/rules/hits.ts';
 import { helps, loners, wrong } from '../../src/rules/parts.ts';
 import { aims, type Blinks, ducks, spotOf, told } from '../../src/rules/parts/blinks.ts';
 import type { Shift } from '../../src/rules/shift.ts';
@@ -48,6 +49,17 @@ describe('the portraits', () => {
 		const { s, here } = hung(), half = (PART.at[2]! + PART.at[3]!) / 2, lit = (x: number) => { place(s, x, LOW); run(s, 1 / 60); return here.now.lit; };
 		expect([PART.at[2]!, half + 1, half - 1, half + 1, PART.at[3]!, half - 1, half + 1].map(lit)).toEqual([2, 2, 2, 2, 3, 3, 3]);
 	});
+	test('under an empty frame it\'s the one beside it, on her side, and growth on the floor goes as it would anywhere', () => {
+		const { s, here } = hung(), dead = here.now.in.find((o) => o.frame === 3)!;
+		f(s).growth = f(s).growth.filter((e) => e.id !== dead.id);
+		for (const [x, frame] of [[-6, 2], [6, 4]] as const) { place(s, PART.at[3]! + x, LOW); run(s, 1 / 60); expect(here.now.lit).toBe(frame); }
+		const beside = here.now.in.filter((o) => o.frame === 2 || o.frame === 4).map((o) => o.id);
+		f(s).growth = f(s).growth.filter((e) => !beside.includes(e.id));
+		run(s, 1 / 60);
+		const { x, y } = f(s).player, o = put(s, CRAWLER, x + 60, y);
+		expect([here.now.lit, aims(sim(s), here, o)]).toEqual([-1, 0]);
+		expect(nearest(sim(s), f(s).player, 112)).toBe(o);
+	});
 	test('growth that\'s about to hit her goes first, and growth that isn\'t doesn\'t', () => {
 		const { s, here } = hung(), e = real(s)[0]!;
 		under(s, here, e);
@@ -66,6 +78,7 @@ describe('the portraits', () => {
 			const heard = run(s, PART.tells + 1);
 			expect([told(here, e), aims(sim(s), here, e) > 0]).toEqual([true, !!e.nest]);
 			expect(rang(heard, PART.sounds!.drops!)).toBe(e.nest ? 0 : 1);
+			expect(here.now.lit).toBe(e.nest ? frameOf(here, e) : -1);
 		}
 		expect(plain(s)[0]!.health).toBe(plain(s)[0]!.full);
 		place(s, 20, LOW);
