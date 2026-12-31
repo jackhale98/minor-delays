@@ -119,7 +119,8 @@ describe('the crossing gates', () => {
 			expect([here.now.line, nearest(sim(s), f(s).player, 300)?.id]).toEqual([[one.id], undefined]);
 			const nest = put(s, 'nest', middle, LINE - PART.far, { ...still, nest: true, stun: 1e6 });
 			for (let i = 0; i < 90; i++) s.step({ x: i < 40 ? (i % 20 < 10 ? 1 : -1) : 0, y: 0 });
-			expect([weapon, one.health, nest.health < 200]).toEqual([weapon, 200, true]);
+			// Something heavy doesn't reach over anything, so she only leaves it alone.
+			expect([weapon, one.health, nest.health < 200]).toEqual([weapon, 200, !fightContent.weapons[weapon]!.lands]);
 		}
 	});
 	test('more of them come running in when the bell goes, one after another, and none once it\'s lit', () => {

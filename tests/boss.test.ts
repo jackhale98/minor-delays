@@ -631,7 +631,9 @@ describe.each(Object.entries(HELD))('the one in %s', (room) => {
 		for (const one of [s, again]) { const bot = new Bot(4, 0.5); for (let i = 0; i < 60 * 20 && one.run.phase === 'fight'; i++) one.step(bot.input(one)); }
 		expect(JSON.stringify(again.run)).toBe(JSON.stringify(s.run));
 	});
-	test.each(['nothing', 'everything'].flatMap((owns, j) => WEAPONS.filter((_, w) => w !== 1 - j).map((w) => [w, owns] as const)))('it can be beaten with %s and %s from the workbench, and not in a moment', (weapon, owns) => {
+	// Whatever's found on the line behind it, she hasn't got yet.
+	const past = (weapon: string) => lines.get(HELD[room]!)!.line.stations.some((s) => s.id === published.weapons[weapon]!.from);
+	test.each(['nothing', 'everything'].flatMap((owns, j) => WEAPONS.filter((id, w) => w !== 1 - j && !past(id)).map((w) => [w, owns] as const)))('it can be beaten with %s and %s from the workbench, and not in a moment', (weapon, owns) => {
 		const won = [1, 2, 3, 4].map((seed) => bout(room, seed, weapon, owns, new Bot(seed, 1))).find((b) => b.won);
 		expect(won).toBeDefined();
 		expect(won!.seconds).toBeGreaterThan(55);

@@ -170,7 +170,8 @@ describe('a coach that\'s hauled across the street', () => {
 describe('out on Causeway Street', () => {
 	const room = fightContent.rooms[fightContent.beyond['place-north']!.in]!, part = partOf(room, 'hauls'), coach = room.things.find((t) => t.thing === part.thing)!;
 	test('she comes up behind it, with the first nest in sight and in reach from there', () => {
-		const { x, y } = room.start!, [first] = room.nests!.at!, reach = Math.min(...Object.values(fightContent.weapons).flatMap((w) => (w.standing ?? []).flatMap((p) => ('range' in p ? [p.range as number] : []))));
+		// With something heavy she has to go to them, wherever it is.
+		const { x, y } = room.start!, [first] = room.nests!.at!, reach = Math.min(...Object.values(fightContent.weapons).filter((w) => !w.lands).flatMap((w) => (w.standing ?? []).flatMap((p) => ('range' in p ? [p.range as number] : []))));
 		expect(reach).toBeLessThan(Infinity);
 		expect([x > coach.box![0], x < coach.box![2], y > coach.box![3]]).toEqual([true, true, true]);
 		expect(first!.x).toBeLessThan(310);
