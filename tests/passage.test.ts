@@ -7,7 +7,6 @@ import { overrun } from '../src/rules/fight.ts';
 import { homeRooms, openPassage, gatesOf, roomFor } from '../src/rules/home.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import { load } from '../src/play/save.ts';
-import { WALL } from '../src/rules/surroundings.ts';
 import { approach, beat, board, f, light, run, start } from './rules.ts';
 
 // Home has a room for each line she's brought home, and passages between them. These go through every passage there is.
@@ -29,8 +28,8 @@ const change = (id: string, more: Partial<Room>): FightContent => ({ ...fightCon
 for (const passage of gatesOf(fightContent, FIRST)) {
 	const ends = Object.entries(fightContent.rooms[passage]!.leads!), [near, here] = ends.find(([, l]) => l.room === FIRST)!, [far, there] = ends.find(([, l]) => l.room !== FIRST)!;
 	const room = fightContent.rooms[there.room]!, before = room.before!, line = room.line!, won = [FIRST, there.room], opened = [passage];
-	/** Where the way out is while something else has the room. If it's only part of the room, it's off the end of that. */
-	const { part, width } = fightContent.rooms[before]!, back: Lead = part === undefined ? there : { ...there, x: Math.min(width - WALL, Math.max(WALL, there.x - part)) }, leave = { x: back.way === 'left' ? -1 : back.way === 'right' ? 1 : 0, y: back.way ? 0 : -1 };
+	/** Where the way out is while something else has the room. If it's only part of the room, that says. */
+	const back: Lead = fightContent.rooms[before]!.by ? { room: before, ...fightContent.rooms[before]!.by! } : there, leave = { x: back.way === 'left' ? -1 : back.way === 'right' ? 1 : 0, y: back.way ? 0 : -1 };
 	/** Close enough to the way out to be on it, and this far along from the middle of it. */
 	const by = (off = 0, away = 5) => (back.way ? { x: back.x - leave.x * away, y: back.y + off } : { x: back.x + off, y: back.y + away });
 	/** Through the passage and out at the other end. */

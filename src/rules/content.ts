@@ -450,6 +450,8 @@ export interface Room {
 	before?: string;
 	/** It's only part of the room it turns into, and this is how far along that its left end is. Growth has the rest closed off until the lights come on. */
 	part?: number;
+	/** In one that's only `part` of a room: the foot of the way in and out, which is walked through like an arch, because the stairs it'll be once she's won are shut off. */
+	by?: { x: number; y: number };
 	/** At home: what's said when she's got it back, if that isn't only that the station's running. */
 	says?: string;
 	/** Where she comes in, if it isn't by the left end, or in the middle of a platform. */

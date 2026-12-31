@@ -11,12 +11,13 @@ const GROWS = { from: 0.25, apart: 0.1, near: 40 };
 /** How far past the floor it stands, how far apart its rows are, and how dark it is behind it. */
 const STANDS = { out: 9, rows: 20, dark: 0.92, deep: 26 };
 
-export interface Clump { x: number; y: number; comes: number; goes: number; way: 'whole' | 'two' }
+export interface Clump { x: number; y: number; comes: number; goes: number; way: 'whole' | 'two'; /** A wall of the fight's own, if this is one, that isn't in the rest of the room. */ thing?: string }
 
 /** What's closed off, on each side, and how much of it's still there. */
 export class Shut {
 	readonly clumps: Clump[] = []; #since = 0; #here = 0;
-	constructor(readonly part: number, readonly rest: number, width: number, { top, bottom }: Pick<Fight, 'top' | 'bottom'>, by?: number) {
+	constructor(readonly part: number, readonly rest: number, width: number, { top, bottom }: Pick<Fight, 'top' | 'bottom'>, by?: number, own: readonly { thing: string; x: number; y: number }[] = []) {
+		for (const { thing, x, y } of own) this.clumps.push({ x, y, thing, comes: 0, goes: BURNS.from, way: 'whole' });
 		for (const [there, at, way] of [[part > 0, -STANDS.out, -1], [rest > 0, width + STANDS.out, 1]] as const) if (there) for (let y = top + 14, i = 0; y < bottom + 4; y += STANDS.rows, i++) this.clumps.push({ x: at + way * (i % 2) * 7, y, comes: by !== undefined && Math.abs(by - at) < GROWS.near ? GROWS.from + i * GROWS.apart : 0, goes: BURNS.from + i * BURNS.apart, way: i % 2 ? 'two' : 'whole' });
 	}
 	/** Returns what goes this moment. */

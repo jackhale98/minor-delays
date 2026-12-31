@@ -8,9 +8,11 @@
   "bottom": 172,
   "dark": 0.66,
   "start": { "x": 22, "y": 126 },
+  "by": { "x": 22, "y": 108 },
   "boss": "moving-shortly",
   "lair": { "x": 230, "y": 84 },
   "things": [
+    { "thing": "grown-way", "x": 22, "y": 106, "box": [1, 86, 43, 108] },
     { "thing": "column-orange", "x": 160, "y": 82 },
     { "thing": "column-orange", "x": 300, "y": 82 }
   ]

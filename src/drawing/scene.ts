@@ -197,7 +197,7 @@ export class Scene {
 	}
 	#enter(run: Run, here: Station): void {
 		const fight = run.fight!, room = this.content.rooms[fight.room]!, { part } = room, whole = this.#whole = part === undefined ? null : Object.values(this.content.rooms).find((r) => r.before === fight.room)!;
-		this.#shut = whole && new Shut(part!, whole.width - part! - fight.width, fight.width, fight, fight.player.x);
+		this.#shut = whole && new Shut(part!, whole.width - part! - fight.width, fight.width, fight, fight.player.x, room.things.flatMap(({ thing, x, y, box }) => (thing && box && !whole.things.some((t) => t.thing === thing) ? [{ thing, x, y }] : [])));
 		const where: Where = { kind: fight.kind === 'station' && room.kind === 'stop' ? 'stop' : fight.kind, width: whole?.width ?? fight.width, top: fight.top, bottom: fight.bottom, open: fight.open, name: here.name, color: here.color, colors: here.colors, doors: room.doors ?? [], read: here.read, rider: here.rider, ...(room.theme && { theme: room.theme, then: Object.keys(this.content.rooms).find((id) => this.content.rooms[id]!.before === fight.room) }), ...(fight.kind === 'beyond' && { ways: openings(this.content, run), turned: turned({ content: this.content, run }), end: room.fits === 'end', lights: fight.lights }), boss: bossIn(this.content, run.beyond?.place, fight.room) };
 		this.#leave(fight);
 		this.#stays = this.#was ? 0 : null;
@@ -644,12 +644,12 @@ export class Scene {
 		const p = fight.player, up = this.#upon(fight), all: [number, () => void][] = this.#climbs === null ? [[up ? up.y + 0.2 : p.y, () => this.#you(run, fight)]] : [];
 		const cat = this.#follows, spot = cat && !cat.there ? this.#rests : null, off = (t: ThingHere) => !!spot && t.kind === spot.kind && t.x === spot.x && t.y === spot.y;
 		if (cat?.here) all.push([cat.y, () => { this.#shadow(cat.x, cat.y, 16); this.#put(this.sprites.still('things', cat.thing, cat.frame, cat.left), cat.x, cat.y); }]);
-		for (const t of fight.things) if (!t.fills && !off(t) && !this.#screens.hung(t) && !this.art.things[t.kind]!.notes.water && !this.art.things[t.kind]!.notes.laid) all.push([t.y, () => (this.content.things[t.kind]!.hides ? this.#cover(fight, t) : this.#thing(run, fight, t))]);
+		for (const t of fight.things) if (!t.fills && !off(t) && !this.#shut?.clumps.some((c) => c.thing === t.kind) && !this.#screens.hung(t) && !this.art.things[t.kind]!.notes.water && !this.art.things[t.kind]!.notes.laid) all.push([t.y, () => (this.content.things[t.kind]!.hides ? this.#cover(fight, t) : this.#thing(run, fight, t))]);
 		// What she needs to build with is by whatever she could build now, and never by anything else.
 		for (const { id, x, y } of this.#plans(run, fight)) if (run.ready.includes(id)) all.push([y - 1, () => { this.#shadow(x + BOARDS, y, 26); this.#put(this.sprites.still('things', 'to-build', 'whole'), x + BOARDS, y); }]);
 		for (const t of this.#stands(run)) if (!off(t)) all.push([t.y, () => (this.content.things[t.kind]?.hides ? this.#cover(fight, t) : this.#thing(run, fight, t))]);
 		const shuts = this.#dressed?.layout.shuts;
-		if (shuts) for (const { x, y, way } of this.#shut?.left ?? []) all.push([y, () => this.#put(this.sprites.still('things', shuts, way), x, y)]);
+		if (shuts) for (const { x, y, way, thing } of this.#shut?.left ?? []) all.push([y, () => this.#put(this.sprites.still('things', thing ?? shuts, way), x, y)]);
 		for (const e of fight.growth) if (!isBoss(this.content, e.kind) && !this.content.enemies[e.kind]!.overhead && !unseen({ content: this.content, fight }, e)) { const at = this.#growing.place(e); all.push([this.#parts.flat({ content: this.content, fight }, e) < 1 ? at.depth - FLAT : at.depth, () => this.#growth(fight, e, at.x, at.y)]); if (e.nest && this.#parts.shut({ content: this.content, fight }, e)) all.push([at.depth + 0.5, () => { const s = this.sprites.growth(this.#worn(e), 'move1'); this.#behind(run, fight, at, s, s.image.width / 2, true); }]); }
 		if (this.#boss) all.push(...this.#boss.arms(fight));
 		if (!this.#warned(fight)) all.push(...this.#rolling(run, fight));

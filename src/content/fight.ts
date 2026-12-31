@@ -131,7 +131,7 @@ const SHAPES = {
 	things: fields<Thing>({ size: more, solid: maybe(flag), waits: maybe(flag), over: maybe(flag), stops: maybe(list(oneOf('shots', 'spit'))), wet: maybe(flag), live: maybe(more), hides: maybe(flag), grows: maybe(flag), opens: maybe(flag), health: maybe(more), glass: maybe(flag), sounds: maybe(fields<NonNullable<Thing['sounds']>>({ cracks: maybe(word), breaks: maybe(word) })), stays: maybe(flag), hurtBy: maybe(list(TOUCHES, 1)), loosens: maybe(more), rolls: maybe(fields<NonNullable<Thing['rolls']>>({ speed: more, damage: more })), breaks: maybe(list(breaking())), flashes: maybe(fields<NonNullable<Thing['flashes']>>({ near: more, reach: more, stun: more, rests: more })), feeds: maybe(fields<NonNullable<Thing['feeds']>>({ takes: more, health: amount, speed: more, says: word })) }),
 	rooms: fields<Room>({
 		kind: oneOf(...ROOMS), name: maybe(word), at: maybe(word), line: maybe(word), leads: maybe(each(fields<Lead>({ room: word, x: amount, y: amount, way: maybe(oneOf('left', 'right')), at: maybe(fields<NonNullable<Lead['at']>>({ x: amount, y: amount })), takes: maybe(more) }), WAYS)), needs: maybe(list(word, 1)), open: maybe(flag), width: more, top: amount, bottom: more, dark: maybe(amount), darkOpen: maybe(amount), shorts: maybe(flag), doors: maybe(list(amount, 1)), load: maybe(word), takes: maybe(fields<NonNullable<Room['takes']>>({ times: more, least: more, most: more })), cord: maybe(word), rail: maybe(flag), hidden: maybe(flag), toTheTracks: maybe(flag),
-		before: maybe(word), part: maybe(amount), says: maybe(word), start: maybe(fields<NonNullable<Room['start']>>({ x: amount, y: amount })), wakes: maybe(fields<NonNullable<Room['wakes']>>({ x: amount, y: amount })),
+		before: maybe(word), part: maybe(amount), by: maybe(fields<NonNullable<Room['by']>>({ x: amount, y: amount })), says: maybe(word), start: maybe(fields<NonNullable<Room['start']>>({ x: amount, y: amount })), wakes: maybe(fields<NonNullable<Room['wakes']>>({ x: amount, y: amount })),
 		uses: maybe(list(fields<Use & Standing>({ does: oneOf(...USES.home, ...USES.stop, ...USES.beyond), x: amount, y: amount, reach: more, up: maybe(word), until: maybe(words), build: maybe(word), passage: maybe(word), way: maybe(fields<NonNullable<Use['way']>>({ thing: word, x: amount, y: amount, box: maybe(list(amount, 4)) })) }))),
 		builds: maybe(list(fields<Build>({
 			id: word, name: word, price: maybe(price), needs: maybe(list(fields<NonNullable<Build['needs']>[number]>({ cents: maybe(whole), tickets: maybe(whole), read: maybe(whole), tools: maybe(whole) }), 1)), wants: maybe(word), button: maybe(word), after: maybe(amount),
@@ -409,8 +409,10 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 			if (was && (part === undefined ? was.width !== r.width : part < 0 || part + was.width > r.width || (part === 0 && was.width === r.width))) say(part === undefined ? `rooms/${id}: ${r.before} has to be the same size, because she's standing in it when the lights come on.` : `rooms/${id}: ${r.before} is "part" of it, so it has to be narrower and fit inside it from there.`);
 			if (was && (was.top !== r.top || was.bottom !== r.bottom)) say(`rooms/${id}: ${r.before} has to be as deep as it is, because she's standing in it when the lights come on.`);
 			// Something she brings home only turns up long after that.
-			const from = part ?? 0, boxes = (of: Room, by = 0) => JSON.stringify(of.things.flatMap((t) => (t.box && !t.has && stands(t, []) ? [[t.box[0]! + by, t.box[1], t.box[2]! + by, t.box[3]]] : [])).filter(([left, , right]) => part === undefined || (right! > from && left! < from + was!.width)));
-			if (was && boxes(was, from) !== boxes(r)) say(`rooms/${id}: ${r.before} has to have the same walls, or she could be standing in one when the lights come on.`);
+			const from = part ?? 0, boxes = (of: Room, by = 0) => of.things.flatMap((t) => (t.box && !t.has && stands(t, []) ? [[t.box[0]! + by, t.box[1], t.box[2]! + by, t.box[3]]] : [])).filter(([left, , right]) => part === undefined || (right! > from && left! < from + was!.width)).map((b) => JSON.stringify(b));
+			// One that's only part of it can have more, to close it off with. That burns back with the rest.
+			const had = was ? boxes(was, from) : [], has = boxes(r);
+			if (was && (part === undefined ? had.join() !== has.join() : has.some((b) => !had.includes(b)))) say(`rooms/${id}: ${r.before} has to have the same walls, or she could be standing in one when the lights come on.`);
 			const only = r.kind === 'home' ? 'lights' : 'down', to = (of: Room) => { const u = of.uses?.find((u) => u.does === only); return JSON.stringify([u?.x, u?.y]); };
 			if (to(r) !== '[null,null]' && r.kind === 'home') for (const p of Object.values(c.rooms)) if (p.kind === 'platform' && !p.hidden && (['width', 'top', 'bottom'] as const).some((k) => p[k] !== r[k])) say(`rooms/${id}: it has to be the size of the platform, because the switch swaps them under her feet.`);
 			// At home without a switch, the lights come on by themselves once the nests are gone.
@@ -420,6 +422,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		if (r.builds && r.kind !== 'home') say(`rooms/${id}: only home has anything to build in it.`);
 		for (const spot of [...r.things, ...(r.uses ?? []), ...(r.roams ?? [])]) for (const piece of [spot.up ?? [], spot.until ?? []].flat()) if (!changes(c, id).includes(piece) && !Object.hasOwn(c.keeps, piece)) say(`rooms/${id}: something waits for "${piece}", and that isn't one of its "builds", a gate in it or something to bring home.`);
 		if ((r.kind === 'passage') !== !!r.leads) say(`rooms/${id}: a passage needs "leads", for where it goes, and nothing else has them.`);
+		if (r.by && (r.part === undefined || !r.things.some(({ box }) => box && r.by!.x - 13 >= box[0] && r.by!.x + 13 <= box[2] && r.by!.y === box[3]))) say(`rooms/${id}: "by" is the foot of a way in that's grown over, in a fight on "part" of a room.`);
 		if ((r.needs || r.open) && r.kind !== 'passage') say(`rooms/${id}: only a passage "needs" anything to open it, or is "open" all along.`);
 		if (r.needs && r.open) say(`rooms/${id}: it's "open" all along, so there's nothing it "needs".`);
 		if (r.kind === 'passage' && Object.hasOwn(c.keeps, id)) say(`rooms/${id}: there's something to bring home with that id, and nothing at home could tell which it's waiting for.`);
@@ -430,6 +433,8 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 			if (to?.kind !== 'home' || to.hidden || !to.line) { say(`${where} goes to ${room}, and that isn't a room at home with a "line".`); continue; }
 			if (at && (way === 'back' || at.x > r.width || at.y < r.top || at.y > r.bottom)) say(`${where} is the top of some stairs, so it has to be "left" or "right", and inside the room.`);
 			if (!heads && (at || takes)) say(`${where}: only stairs have an "at", for the top of them, or take any time, and those need the "way" she's heading.`);
+			const first = to.before === undefined ? undefined : c.rooms[to.before];
+			if (first?.part !== undefined && room !== homeRooms(c)[0] && !first.by) say(`${where} is into ${to.before} until she's won it, so that has to say where the way in is "by".`);
 			if (heads) { if (!to.things.some(({ box, up, until }) => box && (!up || (up === id && r.needs)) && !until && x === box[heads === 'right' ? 0 : 2] && y > box[1] && y < box[3])) say(`${where} is onto stairs at ${x}, ${y} in ${room}, and there's nothing there with that edge.`); }
 			else if (!to.things.some(({ box }) => box && x - 13 >= box[0] && x + 13 <= box[2] && y === box[3])) say(`${where} comes out at ${x}, ${y} in ${room}, and there's no arch with its foot there.`);
 		}

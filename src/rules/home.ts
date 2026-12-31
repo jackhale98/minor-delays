@@ -1,6 +1,6 @@
 import { leaves, settle, underway } from './boss.ts';
 import { comes } from './builds.ts';
-import type { FightContent, Room, Use, Way } from './content.ts';
+import type { FightContent, Use, Way } from './content.ts';
 import { enter } from './fight.ts';
 import { nest } from './growth.ts';
 import { clamp } from './hits.ts';
@@ -98,9 +98,6 @@ export function takeBack(content: FightContent, run: Run, both: boolean): void {
 export const wayIn = ({ content: { rooms }, run }: At, room: string): { x: number; y: number } | undefined =>
 	passagesOf({ rooms }, room).filter((id) => run.opened.includes(id)).flatMap((id) => Object.values(rooms[id]!.leads!)).find((l) => l.room === room);
 
-/** Where something at home is in a room that's only part of it so far. The way in is off the end of that, so it's by the edge. */
-const within = ({ part, width }: Room, x: number): number => (part === undefined ? x : clamp(x - part, WALL, width - WALL));
-
 /** Every arch she could walk through from where she is. */
 function arches({ content, run, fight }: Sim): Arch[] {
 	const { rooms } = content, room = rooms[fight.room]!;
@@ -110,7 +107,9 @@ function arches({ content, run, fight }: Sim): Arch[] {
 	const here = roomFor(content, run.at.line);
 	if (fight.kind !== 'platform' && fight.room !== here && fight.room !== rooms[here]!.before) return [];
 	// A gate she's opened stays open. One that never had a gate is only hers once the room it's off is.
-	return passagesOf(content, here).filter((id) => isOpen(content, run, id) && !(rooms[id]!.open && fight.kind === 'station')).flatMap((id) => Object.entries(rooms[id]!.leads!).flatMap(([by, l]) => (l.room === here ? [{ x: within(room, l.x), y: l.y, way: l.way ?? 'back' as const, to: id, by: by as Way, stair: !!l.way, takes: room.part === undefined ? l.takes : undefined }] : [])));
+	// In a fight on part of it, the way out is the one that's `by` where she came in.
+	const { part, by: near } = room;
+	return passagesOf(content, here).filter((id) => (part === undefined || near) && isOpen(content, run, id) && !(rooms[id]!.open && fight.kind === 'station')).flatMap((id) => Object.entries(rooms[id]!.leads!).flatMap(([by, l]) => (l.room === here ? [{ ...(near ?? { x: l.x, y: l.y, stair: !!l.way, takes: l.takes }), way: near ? 'back' as const : l.way ?? 'back' as const, to: id, by: by as Way }] : [])));
 }
 /** Whether she's in the doorway in a passage's back wall, which lets her go a little past the edge of the floor. */
 export const inDoorway = (s: Sim): boolean => s.fight.kind === 'passage' && arches(s).some((a) => a.way === 'back' && Math.abs(a.x - s.fight.player.x) < ARCH.half);
@@ -124,7 +123,7 @@ export function walkThrough(s: Sim, input: Input, dt: number): void {
 	// Once it's dead there's its train to see off, and then the room's hers.
 	if (!all.length || fight.boss?.gone !== undefined) return;
 	const p = fight.player, x = p.dashing > 0 ? p.dx : input.x, y = p.dashing > 0 ? p.dy : input.y, up = y < 0 && Math.abs(y) >= Math.abs(x) * STRAIGHT[underway(fight) ? 'boss' : 'walks'];
-	const beside = (a: Arch) => (a.stair ? (underway(fight) ? Math.abs(p.y - a.y) : p.y - a.y) < ARCH.half && Math.abs(p.x - a.x) < STAIR && Math.abs(x) >= Math.abs(y) * STRAIGHT[underway(fight) ? 'boss' : 'walks'] : Math.abs(p.x - a.x) < WALL + 6);
+	const beside = (a: Arch) => (a.stair ? p.y < a.y + ARCH.half && Math.abs(p.x - a.x) < STAIR && Math.abs(x) >= Math.abs(y) * STRAIGHT.walks : Math.abs(p.x - a.x) < WALL + 6);
 	const found = all.find((a) => (a.way === 'left' ? x < 0 && beside(a) : a.way === 'right' ? x > 0 && beside(a) : up && Math.abs(p.x - a.x) < ARCH.half && (fight.kind === 'passage' ? p.y < a.y + 1 : p.y > a.y && p.y < a.y + ARCH.near)));
 	if (leaves(fight, !!found, dt)) Object.assign(fight, { arch: { to: found!.to, by: found!.by }, held: found!.way, over: 'crossed', ending: found!.takes ?? 0 });
 }
@@ -151,7 +150,7 @@ export function cross(content: FightContent, run: Run): void {
 		if (rooms[from]!.kind !== 'station') fight.came = at ?? { x: by === 'back' ? to.back! : by === 'left' ? 0 : fight.width, y: by === 'back' ? fight.top : fight.player.y };
 		return;
 	}
-	const { x: at, y, way } = Object.values(rooms[from]!.leads!).find((l) => l.room === arch!.to)!, lit = run.won.includes(arch!.to), x = lit ? at : within(rooms[to.before!]!, at);
+	const lead = Object.values(rooms[from]!.leads!).find((l) => l.room === arch!.to)!, lit = run.won.includes(arch!.to), { x, y, way }: typeof lead = (!lit && rooms[to.before!]!.by && { ...rooms[to.before!]!.by!, room: arch!.to }) || lead;
 	// Buses are for the line she was on. Whoever has the alerts says what there is on this one.
 	if (to.line !== run.at.line) run.buses = [];
 	run.at = stand(run.lines, to.line!, to.at ?? run.home);

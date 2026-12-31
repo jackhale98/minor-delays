@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { fightContent } from '../src/content/index.ts';
+import { checkFight } from '../src/content/fight.ts';
+import { fightContent, REAL } from '../src/content/index.ts';
 import { Shut } from '../src/drawing/shut.ts';
 import { WALL } from '../src/rules/surroundings.ts';
 import { STEP } from '../src/rules/fight.ts';
@@ -26,6 +27,17 @@ describe('a fight on part of a room', () => {
 		expect([f(s).kind, f(s).width]).toEqual(['home', whole(room).width]);
 		expect([f(s).player.x, f(s).player.y]).toEqual([at.x + part, at.y]);
 	});
+});
+
+describe('the checks', () => {
+	const [id, r] = parts.find(([, p]) => p.by)!, says = (more: object, of = id) => checkFight({ ...fightContent, rooms: { ...fightContent.rooms, [of]: { ...fightContent.rooms[of]!, ...more } } }, REAL).join('\n'), [on, all] = Object.entries(fightContent.rooms).find(([, h]) => h.before === id)!;
+	test('it says where the way in is, and there\'s something there to go in by', () => {
+		expect(says({})).toBe('');
+		expect(says({ by: undefined })).toContain('has to say where the way in is');
+		expect(says({ by: { x: r.width / 2, y: 120 } })).toContain('is the foot of a way in');
+	});
+	test('it can have a wall the room it turns into doesn\'t, which burns back, and never the other way round', () => expect(says({ things: [...all.things, { thing: 'long-table', x: r.part! + 200, y: 130, box: [r.part! + 150, 120, r.part! + 250, 132] }] }, on)).toContain('has to have the same walls'));
+	test('it fits inside it', () => expect(says({ part: all.width - r.width + 1 })).toContain('has to be narrower and fit inside it'));
 });
 
 describe('what closes it off', () => {
