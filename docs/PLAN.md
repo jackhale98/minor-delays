@@ -156,7 +156,7 @@ State, for now, so the game grows outward from the middle of the city. You walk 
 | Workbench | Free, with her first fare card or tool | Weapons, and what they need |
 | Fare machine | Free, with her first ticket. It's there already, under a sheet | What tickets buy |
 | Shelf | Free, once she's read something out on the line | What she's read |
-| Booth | $4 | A lamp for each station, in the line's order. A tag hangs under one that's lit and still has something to find |
+| Booth | $4 | A lamp for each station, in the line's order. A tag hangs under one that's lit and still has something to find. Walk up to it for the board up close: every station by name, a line at a time, with one tag for a tool or a weapon and another for something for home |
 | Map room | $6 | The map, on a wall. *Suggested:* it marks the trains farther along that are carrying tickets |
 | Workshop | $9 | *Suggested:* she never sets out with fewer than one skip |
 

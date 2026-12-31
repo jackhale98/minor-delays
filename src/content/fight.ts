@@ -41,7 +41,7 @@ declare const __RULES__: string;
 /** Names the numbers the game is played with. It changes when a number or a rule does, and stays the same when only the wording or the look does. */
 export const balanceOf = (content: FightContent, places: Place[], rules = __RULES__) => hash(JSON.stringify([rules, content, places], (key, value) => (['name', 'text', 'board', 'one', 'many', 'color', 'wears', 'wants', 'button', 'hint', 'chalk', 'says', 'held', 'sounds'].includes(key) ? undefined : value))).toString(36);
 
-const WILD: readonly RoomKind[] = ['car', 'platform', 'tunnel', 'station', 'beyond'], ROOMS: readonly RoomKind[] = [...WILD, 'home', 'stop', 'passage', 'bus'], USES = { home: ['map', 'weapons', 'machine', 'lights', 'books', 'bus'], stop: ['camp', 'read', 'take', 'tool', 'down', 'bus'], beyond: ['up', 'read', 'take', 'tool', 'unbar', 'board', 'alight', 'swap'] } as const, TOUCHES = oneOf('shock', 'strike');
+const WILD: readonly RoomKind[] = ['car', 'platform', 'tunnel', 'station', 'beyond'], ROOMS: readonly RoomKind[] = [...WILD, 'home', 'stop', 'passage', 'bus'], USES = { home: ['map', 'weapons', 'machine', 'lights', 'books', 'lamps', 'bus'], stop: ['camp', 'read', 'take', 'tool', 'down', 'bus'], beyond: ['up', 'read', 'take', 'tool', 'unbar', 'board', 'alight', 'swap'] } as const, TOUCHES = oneOf('shock', 'strike');
 const found = { share: amount, perMinute: maybe(amount), minutes: maybe(amount), orRide: maybe(amount), wait: maybe(amount) } satisfies Record<keyof Found, unknown>;
 
 const doing = parts<Part>(shapes())(), does = maybe(list(doing, 1)), braces = expected('a group of fields in braces', (v) => typeof v === 'object' && v !== null && !Array.isArray(v));
@@ -169,6 +169,8 @@ const BOSS = 19;
 
 /** What she can't do without even on her first night at home. */
 const NEEDED: readonly string[] = ['map', 'lights'];
+/** What's only there to be looked at, so it can come with a piece she has to pay for. */
+const EXTRA: readonly string[] = ['lamps'];
 /** What a room at home can be waiting for: the pieces she builds in it, and the passages out of it. */
 const changes = (c: FightContent, id: string): string[] => [...(c.rooms[id]!.builds ?? []).map((b) => b.id), ...passagesOf(c, id)];
 /** Every way home could be, part built and part opened up. She can put its pieces up in any order. */
@@ -394,8 +396,8 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 			const elsewhere = (d: string) => r.kind === 'home' && d !== 'bus' && !r.uses?.some((u) => u.does === d) && homeRooms(c).some((other) => c.rooms[other]!.uses?.some((u) => u.does === d));
 			for (const d of does) for (const built of elsewhere(d) ? [] : r.kind === 'home' ? everyWay(changes(c, id)) : [[]]) {
 				const spots = (r.uses ?? []).filter((u) => u.does === d), n = spots.filter((u) => stands(u, built)).length;
-				// Some can come with a piece she hasn't put up yet, and that has to be free, or somebody could be stuck without it.
-				const waits = !NEEDED.includes(d) && n === 0 && spots.some((u) => r.builds?.some((b) => b.id === u.up && !b.price));
+				// Some can come with a piece she hasn't put up yet, and that has to be free, or somebody could be stuck without it, unless she never could be.
+				const waits = !NEEDED.includes(d) && n === 0 && spots.some((u) => r.builds?.some((b) => b.id === u.up && (!b.price || EXTRA.includes(d))));
 				if (n !== 1 && !waits) { say(`rooms/${id}: a ${r.kind} needs exactly one spot for ${d}${built.length ? `, and it has ${n} once ${built.join(' and ')} ${built.length > 1 ? 'are' : 'is'} up` : ''}.`); break; }
 			}
 			for (const u of r.uses ?? []) if (!does.includes(u.does)) say(`rooms/${id}: a ${r.kind} has no use for ${u.does}.`);

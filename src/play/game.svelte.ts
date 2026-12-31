@@ -25,6 +25,7 @@ import { hers, stillThere, yours } from '../rules/loan.ts';
 import { Shift, type Step } from '../rules/shift.ts';
 import type { Clack, Pick as Extra } from '../rules/switchboard.ts';
 import { byZone, cargo, fixing, type Found, kept, leftIn, pocket, type Purse } from '../rules/finds.ts';
+import { type StationLamp, stationLamps } from '../rules/lamps.ts';
 import { affords, armed, buy, type Sale, shelf, takes } from '../rules/shop.ts';
 import type { Camp, Fight, Run, Trouble } from '../rules/state.ts';
 import { ahead, bused, placeAt, platformOf, reach, rideable, stand, trackOf } from '../rules/track.ts';
@@ -53,9 +54,9 @@ import { Version } from './version.ts';
 import { WallMap } from './wall-map.svelte.ts';
 import type { OnMap } from '../map/paint.ts';
 
-export type Screen = 'notice' | 'map' | 'weapons' | 'machine' | 'camp' | 'read' | 'books' | 'lit' | 'skip' | 'play' | 'got' | 'paused' | 'choose' | 'fork' | 'walk' | 'end' | 'version' | 'trial' | 'rooms' | 'switchboard' | 'bus' | 'anew';
+export type Screen = 'notice' | 'map' | 'weapons' | 'machine' | 'camp' | 'read' | 'books' | 'lamps' | 'lit' | 'skip' | 'play' | 'got' | 'paused' | 'choose' | 'fork' | 'walk' | 'end' | 'version' | 'trial' | 'rooms' | 'switchboard' | 'bus' | 'anew';
 /** What the button by something on a lit platform says. */
-const USES = { map: 'Map', weapons: 'Workbench', machine: 'Fare machine', lights: 'Lights off', camp: 'Camp', read: 'Read', books: 'Books', take: 'Take home', tool: 'Pick up', down: 'Go down', up: 'Go up', open: 'Open', build: 'Build', fix: 'Clear it', bus: 'Go upstairs', lock: 'Lock it', press: 'Press it', unbar: 'Take the bar off', board: 'Get on', alight: 'Get off', swap: 'Take' } as const;
+const USES = { map: 'Map', weapons: 'Workbench', machine: 'Fare machine', lights: 'Lights off', camp: 'Camp', read: 'Read', books: 'Books', lamps: 'Lamps', take: 'Take home', tool: 'Pick up', down: 'Go down', up: 'Go up', open: 'Open', build: 'Build', fix: 'Clear it', bus: 'Go upstairs', lock: 'Lock it', press: 'Press it', unbar: 'Take the bar off', board: 'Get on', alight: 'Get off', swap: 'Take' } as const;
 /** Whether the address has ?test on it. */
 export const testing = (): boolean => typeof location !== 'undefined' && new URLSearchParams(location.search).has('test');
 export interface BoardLine { trip: string; to: string; when: string; load: string; /** What it's carrying. */ cargo: string; /** The number on the front, once it's in, if she's looked after it at the switchboard. */ number?: string; here: boolean; /** Which way it leaves on the screen, and on the strip. If it's to the right, it's at the bottom edge, and otherwise at the top. */ right: boolean; /** Whether it's going toward home. */ homeward: boolean }
@@ -141,6 +142,8 @@ const HINT = 25;
 /** What's left to do at home once the nests are gone. */
 const GET = 'Get the lights';
 
+/** A line's board of lamps, one for each of its stations. */
+export interface LampBoard { id: string; name: string; colors: readonly string[]; lamps: (StationLamp & { name: string })[] }
 /** A station's page, as it's read. `on` is the thing it's written on, and `shelved` is when it came off the shelf, so that's where it goes back. */
 export interface Page extends StationFacts { name: string; on: string; shelved: boolean }
 /** Something for sale, as its screen shows it. */
@@ -288,6 +291,8 @@ export class Game extends Made {
 	/** What she has in her hands, hers or not. On a test link that isn't what's in the save. */
 	#held = $state('');
 	get arm(): string { return this.#held || this.save.weapon; }
+	/** The lamp boards, a line each, and which one's up. */
+	boards = $state.raw<LampBoard[]>([]); boardOn = $state('');
 	/** The station page she's holding, and the ones on the shelf, a line at a time in the line's order. */
 	page = $state<Page | null>(null); shelf = $state<{ id: string; name: string }[]>([]);
 	/** The tool she's just picked up, and whether what it does goes on the left of her or the right. */
@@ -1492,6 +1497,15 @@ export class Game extends Made {
 		this.#stop('read');
 	}
 	putBack(): void { if (this.page?.shelved) this.browse(); else this.resume(); }
+	/** What the board in the booth at home shows: every line that's open to her, hers first, as it was when she walked up. Nothing changes while she's looking. */
+	#readLamps(): void {
+		const { run } = this.#shift!;
+		this.boards = this.#hers.map((id) => {
+			const { line } = this.world.lines.get(id)!, lamps = stationLamps(this.content, run, this.#rails[id]!.stations, run.fight!.kind === 'home');
+			return { id, name: line.name, colors: Object.values(this.world.drawn).find((l) => l.id === id)?.colors ?? [line.color, line.color], lamps: lamps.map((lamp) => ({ ...lamp, name: this.#name(lamp.id) })) };
+		});
+		this.boardOn = this.line.id;
+	}
 	/** What's on the shelf at home. */
 	browse(): void {
 		const all = [this.line, ...[...this.world.lines.values()].map((l) => l.line)].flatMap((l) => l.stations);
@@ -1551,7 +1565,7 @@ export class Game extends Made {
 			this.#say(`Got ${this.content.keeps[id]!.name}`, 1.6);
 			return this.#look();
 		}
-		if (does !== 'lights') { if (does === 'map') this.#unfold(); this.#stop(does); this.#second(); return; }
+		if (does !== 'lights') { if (does === 'map') this.#unfold(); if (does === 'lamps') this.#readLamps(); this.#stop(does); this.#second(); return; }
 		this.#shift!.throwSwitch();
 		this.#sounds.play('choose');
 		this.#look();
