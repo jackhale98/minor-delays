@@ -925,7 +925,7 @@ describe('beyond a station', () => {
 		expect([peek(game).built, game.near, game.plan]).toEqual([[bench.id], 'Workbench', null]);
 		await by(game, 'weapons');
 		game.use();
-		expect(await page('Between', game)).toMatch(new RegExp(`aria-pressed="true"[^>]*><h3[^>]*>${name}`));
+		expect(await page('Between', game)).toMatch(new RegExp(`aria-pressed="true"(?:(?!</button>)[\\s\\S])*?<h3[^>]*>${name}`));
 	});
 
 	test('closing the page in the middle of the flood leaves her at that station with the boots back in the shed, and once they\'re hers there\'s a way through', async () => {
