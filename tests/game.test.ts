@@ -1092,7 +1092,7 @@ describe('beyond a station', () => {
 	});
 	test('a tool lies in its case, with the lamp steady for anybody who\'s asked for less movement', async () => {
 		const { Scene } = await import('../src/drawing/scene.ts'), { art } = await import('../src/art/index.ts'), cased = vi.spyOn((await import('../src/drawing/sprites.ts')).Sprites.prototype, 'cased'), drawn = vi.spyOn((await import('../src/drawing/sprites.ts')).Sprites.prototype, 'still'), game = await beside(), run = peek(game), { thing } = game.content.tools[TOOLS[0]![0]]!;
-		expect(new Set(cased.mock.calls.map(String))).toEqual(new Set([`${thing},true`]));
+		expect(new Set(cased.mock.calls.map(String))).toEqual(new Set([`${thing},true,plain`]));
 		cased.mockClear();
 		const scene = new Scene(canvas() as unknown as HTMLCanvasElement, art, game.content), here = { name: '', color: '#000' };
 		scene.resize(1136, 520);
