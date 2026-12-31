@@ -102,12 +102,12 @@ describe('cars', () => {
 
 describe('what stands in the way', () => {
 	test('nobody gets stuck between something solid and the end of the room', () => {
-		for (const from of [90, 170]) for (const x of [14, 446]) {
+		for (const from of [90, 170]) for (const x of [22, 438]) {
 			const s = empty(), p = f(s).player;
 			f(s).width = 460;
-			thing(s, 'shut-passage', x === 14 ? 32 : 428, 124);
+			thing(s, 'shut-passage', x === 22 ? 32 : 428, 124);
 			Object.assign(p, { x, y: from });
-			run(s, 3, (_t) => ({ x: x === 14 ? -0.4 : 0.4, y: Math.sign(124 - p.y) }));
+			run(s, 3, (_t) => ({ x: x === 22 ? -0.4 : 0.4, y: Math.sign(124 - p.y) }));
 			expect([p.x, Math.sign(p.y - 124), Math.hypot(p.x - f(s).things[0]!.x, p.y - 124) > 21.9]).toEqual([x, Math.sign(from - 124), true]);
 		}
 	});
@@ -171,11 +171,24 @@ describe('what stands in the way', () => {
 		}
 		expect(poured).toBeGreaterThan(8);
 	});
+	test('at the end of a car she stops short of the wall, and so does growth', () => {
+		for (const way of [-1, 1]) {
+			const s = empty(), fight = f(s);
+			s.run.health = s.run.full = 1e6;
+			const e = put(s, 'crawler', 224 + way * 190, 110, { stun: 0, health: 1e6, full: 1e6 });
+			let out = Infinity;
+			for (let i = 0; i < 6 / STEP; i++) {
+				s.step({ x: way, y: 0, dash: i % 200 === 0, special: false, bait: false });
+				for (const { x } of [fight.player, e]) out = Math.min(out, x, fight.width - x);
+			}
+			expect([fight.kind, Math.min(fight.player.x, fight.width - fight.player.x), out]).toEqual(['car', 22, 22]);
+		}
+	});
 	test('every car can be fought in from end to end', () => {
 		for (const [id, room] of Object.entries(fightContent.rooms).filter(([, r]) => r.kind === 'car')) {
 			// Walking the floor in steps, going round whatever's solid.
 			const stands = (room.things ?? []).flatMap((t) => ('thing' in t && fightContent.things[t.thing!]!.solid ? [{ ...t, r: (t.size ?? fightContent.things[t.thing!]!.size) + 6 }] : []));
-			const open = (x: number, y: number) => x >= 14 && x <= room.width - 14 && y >= room.top + 18 && y <= room.bottom && !stands.some((t) => (t.box ? x > t.box[0] - 6 && x < t.box[2] + 6 && y > t.box[1] - 6 && y < t.box[3] + 6 : Math.hypot(t.x - x, t.y - y) < t.r)), seen = new Set<string>(), next = [[224, 124]], far = [224, 224];
+			const open = (x: number, y: number) => x >= 22 && x <= room.width - 22 && y >= room.top + 18 && y <= room.bottom && !stands.some((t) => (t.box ? x > t.box[0] - 6 && x < t.box[2] + 6 && y > t.box[1] - 6 && y < t.box[3] + 6 : Math.hypot(t.x - x, t.y - y) < t.r)), seen = new Set<string>(), next = [[224, 124]], far = [224, 224];
 			for (let r = 0; r < 60 && !open(224, next[0]![1]!); r++) next[0]![1] = 95 + r;
 			for (const [x, y] of next) for (const [dx, dy] of [[4, 0], [-4, 0], [0, 4], [0, -4]]) {
 				const [a, b] = [x! + dx!, y! + dy!], key = `${a} ${b}`;

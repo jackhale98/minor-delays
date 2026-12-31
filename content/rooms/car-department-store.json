@@ -8,8 +8,8 @@
   "things": [
     {"thing": "counter-1", "x": 163, "y": 106, "box": [131, 89, 195, 106]},
     {"thing": "counter-2", "x": 286, "y": 106, "box": [254, 89, 318, 106]},
-    {"thing": "coat-rack", "x": 51, "y": 150, "box": [24, 133, 78, 150]},
-    {"thing": "coat-rack", "x": 399, "y": 152, "box": [372, 135, 426, 152]},
+    {"thing": "coat-rack", "x": 39, "y": 150, "box": [12, 133, 66, 150]},
+    {"thing": "coat-rack", "x": 409, "y": 152, "box": [382, 135, 436, 152]},
     {"thing": "gifts", "x": 265, "y": 152, "box": [246, 135, 284, 152]},
     {"thing": "mannequin-1", "x": 62, "y": 106},
     {"thing": "mannequin-2", "x": 164, "y": 148},

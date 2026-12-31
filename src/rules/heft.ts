@@ -5,7 +5,7 @@ import { DASH, SPEED, STEP } from './fight.ts';
 import { aimed, ducked, stopped } from './parts.ts';
 import { ON, targets } from './parts/rattles.ts';
 import type { Growth, Player, Sim } from './state.ts';
-import { flash, keepOut, parted, strikeThing, WALL } from './surroundings.ts';
+import { ends, flash, keepOut, parted, strikeThing, WALL } from './surroundings.ts';
 
 // Something too heavy to use on the move. It comes down when she stops, on whatever's nearest or just ahead of her, as big as she's wound it up. A dash is the way to land it farther off, harder and straight
 // away: it goes up as she sets off and comes down where that ends, so where she's going to stop is settled before she goes.
@@ -69,7 +69,7 @@ export const ahead = (s: Sim, part: Slam): number => (part.ahead ? part.ahead + 
 export const head = (s: Sim, part: Slam): number => part.head + (part.ahead ? gift(s, 'handle') / 2 : 0);
 /** Where it'd land if she dashed now, and where she'd be. Drawn on the floor, and what the bots go by. */
 export function lands(s: Sim, part: Slam, way: { dx: number; dy: number } = s.fight.player): At & { from: At } {
-	const { fight, fight: { player: p } } = s, long = SPEED.dash * (DASH.lasts + STEP), far = { x: long, y: long * DASH.deep }, to = { x: clamp(p.x + way.dx * far.x, WALL, fight.width - WALL), y: clamp(p.y + way.dy * far.y, fight.top + 4, fight.bottom - 1) };
+	const { fight, fight: { player: p } } = s, long = SPEED.dash * (DASH.lasts + STEP), far = { x: long, y: long * DASH.deep }, to = { x: clamp(p.x + way.dx * far.x, ends(fight), fight.width - ends(fight)), y: clamp(p.y + way.dy * far.y, fight.top + 4, fight.bottom - 1) };
 	keepOut(s, to, 4, false, true);
 	return { ...under(s, to, way, ahead(s, part)), from: to };
 }
