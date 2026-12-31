@@ -65,6 +65,10 @@ function under({ part, now }: Doing, x: number): number {
 const SAYS = 1;
 /** How long after a hit it still counts as being shot at. */
 const AT_IT = 0.5;
+/** It all waits for her: who's in which frame, what she's found out, and any swap that was under way. */
+export function back({ now }: Doing, _: number, ids: ReadonlyMap<number, number>): Gallery {
+	return { ...now, in: now.in.flatMap((o) => (ids.has(o.id) ? [{ ...o, id: ids.get(o.id)! }] : [])), swaps: now.swaps.flatMap(([a, b]) => (ids.has(a) && ids.has(b) ? [[ids.get(a)!, ids.get(b)!] as [number, number]] : [])) };
+}
 export function step(s: Sim, here: Doing, dt: number): void {
 	const { part, now } = here, { fight } = s;
 	// What one of them leaves falls to the floor.

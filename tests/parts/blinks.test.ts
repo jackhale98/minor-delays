@@ -142,6 +142,21 @@ describe('the portraits', () => {
 		expect(real(s).map((e) => e.x).sort()).toEqual(was);
 		expect([real(s).length, plain(s).length]).toEqual([REAL, PART.at.length - REAL]);
 	});
+	test('going out in the middle of a swap doesn\'t undo it, and one she\'s found out is still crooked', () => {
+		const { s, here } = hung(), nests = () => real(s).map((e) => (f(s).does.find((h) => h.part.do === 'blinks') as Here<'blinks'>).now.in.find((o) => o.id === e.id)!.frame).sort();
+		here.now.left = 0.01;
+		run(s, PART.dips + PART.slides / 2);
+		const mark = here.now.in.find((o) => !here.now.swaps.flat().includes(o.id) && plain(s).some((e) => e.id === o.id))!, ends = here.now.swaps.flat().map((id) => here.now.in.find((o) => o.id === id)!.frame), was = nests();
+		mark.worn = PART.tells;
+		expect(here.now.is).toBe('slide');
+		outAndBack(s);
+		const { now } = f(s).does.find((h) => h.part.do === 'blinks') as Here<'blinks'>;
+		run(s, PART.slides);
+		expect(now.is).toBe('hang');
+		expect(now.in.map((o) => o.frame).sort()).toEqual(PART.at.map((_, i) => i));
+		expect(nests()).toEqual(was.map((frame) => (ends.includes(frame) ? ends.find((o) => o !== frame)! : frame)).sort());
+		expect(now.in.filter((o) => o.worn >= PART.tells).map((o) => o.frame)).toEqual([mark.frame]);
+	});
 	test('what one leaves is on the floor', () => {
 		const { s, here } = hung(), e = real(s)[0]!;
 		under(s, here, e);
