@@ -83,6 +83,52 @@ AA
 [booth-lamp-tag-small]
 ww
 
+# board-: the lamp board up close, when she walks up to the booth. u and U on a lamp are painted in its line's own color.
+# The tag's shape says what's left there: a luggage tag with a wrench, orange as a crew case is, for something that opens a way, and a house for something to bring home.
+[board-lamp-on]
+..kkkkk..
+.kuuuuuk.
+kuwwuuuuk
+kuwuuuuuk
+kuuuuuuuk
+kuuuuuuUk
+kuuuuuUUk
+.kuuUUUk.
+..kkkkk..
+
+[board-lamp-off]
+..kkkkk..
+.kjjjjjk.
+kjQjjjjjk
+kjjjjjjjk
+kjjjjjjjk
+kjjjjjjjk
+kjjjjjjjk
+.kjjjjjk.
+..kkkkk..
+
+[board-tag-tool]
+....kkkkkkkkkkkkk
+...koooooookkkook
+..kookkoookkooook
+.kookookkkkkooook
+kowokookkkkkooook
+.koookkoookkooook
+..kooooooookkkook
+...kooooooooooook
+....kkkkkkkkkkkkk
+
+[board-tag-keep]
+......kk......
+....kkwwkk....
+..kkwwkkwwkk..
+kkwwwwwwwwwwkk
+kkkwwwwwwwwkkk
+..kwwwBBwwwk..
+..kwwwBBwwwk..
+..kwwwBBwwwk..
+..kkkkkkkkkk..
+
 [tunnel-gate-left]
 bulb 53 13 15
 KKKKjjKKKKKKKKjjKKKKKKkGgGk...............................

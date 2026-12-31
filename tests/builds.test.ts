@@ -18,8 +18,8 @@ const home = (built: string[], more: { ready?: string[]; seed?: number; has?: st
 describe('building home', () => {
 	test('there\'s something to build, some of it free, and nothing she needs costs anything', () => {
 		expect([free.length > 0, paid.length > 0]).toEqual([true, true]);
-		// Whatever she'd do at home is free, there from the start, or both.
-		for (const u of HOME.uses!) if (u.up && !HOME.uses!.some((o) => o.does === u.does && [o.until ?? []].flat().includes(u.up!))) expect(free.map((b) => b.id), u.does).toContain(u.up);
+		// Whatever she'd do at home is free, there from the start, or both. The booth's board is only there to look at.
+		for (const u of HOME.uses!) if (u.does !== 'lamps' && u.up && !HOME.uses!.some((o) => o.does === u.does && [o.until ?? []].flat().includes(u.up!))) expect(free.map((b) => b.id), u.does).toContain(u.up);
 	});
 	test('fare cards and tickets are never any use before there\'s somewhere to spend them', () => {
 		const spends = (does: string) => HOME.uses!.find((u) => u.does === does)!.up!;

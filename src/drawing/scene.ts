@@ -3,6 +3,7 @@ import { note, type Notes, type Palette } from '../art/grids.ts';
 import { carOf, type Lamp } from '../art/places.ts';
 import { type Hour, passing } from '../art/views.ts';
 import { Wardrobe } from '../art/wear.ts';
+import { stationLamps } from '../rules/lamps.ts';
 import type { Build, FightContent, Use } from '../rules/content.ts';
 import { atGap } from '../rules/cars.ts';
 import { beaten, tucked, turned } from '../rules/beyond.ts';
@@ -689,14 +690,13 @@ export class Scene {
 	}
 	/** One lamp for each station on the line, in its order, lit for each one that is. A tag hangs under it while there's still something to find there. When she's thrown the switch at home, its own is out. */
 	#board(run: Run, [left, top, wide]: number[], x: number, y: number): void {
-		const { sheet } = this.art.home, { stations } = trackOf(run), all = stations.length, { keeps, tools } = this.content, few = all <= 13, pitch = few ? 5 : 3, across = all > 22 ? Math.ceil(all / 2) : all;
+		const { sheet } = this.art.home, { stations } = trackOf(run), all = stations.length, few = all <= 13, pitch = few ? 5 : 3, across = all > 22 ? Math.ceil(all / 2) : all;
 		const from = x + left! + Math.floor((wide! - across * pitch + (few ? 1 : 0)) / 2), down = y + top!;
 		if (!few) block(this.#g, '#04161b', from - 1, all > 22 ? down - 1 : down, across * pitch + 1, all > 22 ? 7 : 4);
 		const draw = (name: string, i: number, under = 0) => sheet[`booth-lamp-${name}${few ? '' : '-small'}`]!.rows.forEach((row, j) => [...row].forEach((c, k) => { if (c !== '.') block(this.#g, this.art.palette[c]!, from + (i % across) * pitch + k, down + (few ? 0 : all > 22 ? Math.floor(i / across) * 3 : 1) + under + j, 1, 1); }));
-		for (const [i, id] of stations.entries()) {
-			const lit = run.lit.includes(id), left = Object.entries(keeps).some(([k, { at, hidden }]) => at === id && !hidden && !run.has.includes(k)) || Object.entries(tools).some(([k, { from, hidden }]) => from === id && !hidden && !run.tools.includes(k));
-			draw(lit && (id !== run.home || this.#fight!.kind === 'home') ? 'on' : 'off', i);
-			if (lit && left) draw('tag', i, few ? 4 : 2);
+		for (const [i, { lit, tool, keep }] of stationLamps(this.content, run, stations, this.#fight!.kind === 'home').entries()) {
+			draw(lit ? 'on' : 'off', i);
+			if (tool || keep) draw('tag', i, few ? 4 : 2);
 		}
 	}
 	/** Whether a lamp reaches something that's fixed in place. */
