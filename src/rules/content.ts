@@ -498,6 +498,8 @@ export interface Room {
 	sleeps?: { kind: string; x: number; y: number; once?: boolean }[];
 	/** Nothing wakes in here and nothing comes in, however long she stays. */
 	quiet?: boolean;
+	/** The timetable by the way up is only there once there's nothing left to burn, because of what it'd cover until then. */
+	unlisted?: boolean;
 	/** How many growths live in it, and where there's something people left behind. */
 	holds?: number; lying?: { x: number; y: number; /** A cell for the lantern, and not a find. */ heals?: boolean }[];
 	/** Retired. It's kept for old saves and reports, and never turns up again. */

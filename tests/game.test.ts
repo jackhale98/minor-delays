@@ -16,6 +16,7 @@ import type { Save } from '../src/play/save.ts';
 import type { FightContent, Upgrade, Weapon } from '../src/rules/content.ts';
 import { beats } from '../src/rules/parts.ts';
 import { ends } from '../src/rules/parts/ends.ts';
+import { spawn } from '../src/rules/growth.ts';
 import { Shift } from '../src/rules/shift.ts';
 import type { Fight } from '../src/rules/state.ts';
 import type { Clack } from '../src/rules/switchboard.ts';
@@ -738,6 +739,24 @@ describe('beyond a station', () => {
 		feed = null;
 		await until(() => { still(game); return game.feed !== 'live'; }, 600);
 		expect(await says(game)).toEqual(['timetable', true]);
+	});
+	test('the sign stays off in a room that says so, until there\'s nothing left to burn in it', async () => {
+		const game = await down(), f = peek(game).fight!, room = game.content.rooms[f.room]!, was = room.unlisted;
+		await by(game, 'up');
+		await wait(1.2);
+		expect(game.board).toHaveLength(3);
+		try {
+			room.unlisted = true;
+			f.nests = 1;
+			const nest = spawn({ content: game.content, run: peek(game), fight: f }, Object.values(game.content.rooms).find((r) => r.nests)!.nests!.enemy, 20, f.bottom - 10, { nest: true });
+			await wait(1.2);
+			expect(game.board).toEqual([]);
+			// With it gone there's nothing the sign could be in the way of.
+			f.growth = f.growth.filter((e) => e !== nest);
+			f.nests = 0;
+			await wait(1.2);
+			expect(game.board).toHaveLength(3);
+		} finally { if (was === undefined) delete room.unlisted; else room.unlisted = was; }
 	});
 	test('the sign by the stairs has the platform\'s trains, and they\'re the ones she goes back up to', async () => {
 		const game = await down();

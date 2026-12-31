@@ -13,24 +13,25 @@ type At = { x: number; y: number };
 /**
  * Rails that go round behind the back wall and come out through it, with flat cars on them and a nest on each. `around` is the whole way round, and only what's
  * in front of the wall is on the floor. She shoves one from beside it and it goes away from her at `speed`, out of the room, round behind the wall and in again on the
- * other side. If there's another in the way that takes it from there. There's only ever one of them gone,
- * and one with nothing left on it doesn't come back.
+ * other side. If there's another in the way, that's knocked along ahead of it, and
+ * goes round as well. Nobody can shove another until they're all back, and one with nothing left on it doesn't come back.
  *
- * While it's gone nothing gets at the nest on it, and it `holds` whoever it would have let out: another every so many seconds, up to `most`. The last of them's always
- * `brings`, if it says. The one that's on its way round when she walks in only shows her how it goes, and keeps its guard up. For `opens` seconds after it's back, the nest has its guard down, and whatever hits it hurts it `weak` times over. Whatever
- * hits it then gets whoever's in there as well, one for every `each` of its health. Then the rest of them climb off, so it's worth being there. One that's knocked along by another has its guard down for `jolts` seconds.
+ * One nest at a time `swells`: `every` so many seconds the next does, and `for` so many seconds after that it lets out `many`. That's the one to shove. If she sends it off
+ * while it's swollen, nothing else swells until it's back, and it comes back with its guard down for `opens` seconds. Whatever hits it from close by hurts it up to `weak` times over,
+ * less and less until it has its guard up again, so it's worth being there when it comes in. Whatever hits it gets whoever's still in there as well, one for every `each` of its health. Then
+ * the rest of them climb off, and the last of them's always `brings`, if it says. One she sends off at any other time only goes for a ride, and so does one that's knocked along.
  *
- * The rest of the time it's shut up tight, if that's what `tough` says, and only that much of a hit gets through.
+ * The rest of the time it's shut up tight, if that's what `tough` says, and only that much of a hit gets through. The one that's on its way round when she walks in only shows her how it goes.
  *
  * They never hurt anybody. They push whoever's in the way aside.
  */
-export interface Rolls { do: 'rolls'; around: Box; many: number; long: number; wide: number; speed: number; button: string; hint?: string; opens: number; jolts: number; weak: number; tough?: number; holds: { every: number; most: number; each: number }; brings?: string; sounds?: Noises }
-/** One of them: how far in along the floor it is from the right-hand way in, which way it's going, and where it'll stop. Whether it's on its way out and round, and whether it's gone. The nest on it, how long that has its guard down, how many it's holding and the seconds until the next gets off. */
-export interface Flat { at: number; way: -1 | 0 | 1; to: number; sent: boolean; gone: boolean; nest: number | null; open: number; many: number; next: number; /** What health it had left a moment ago. */ had?: number }
-export interface Rolling { flats: Flat[]; /** Whether they know which nest is whose, how long she's been here without shoving one, and whether she's been told. */ set?: true; waits: number; shown?: true; shoved?: true }
+export interface Rolls { do: 'rolls'; around: Box; many: number; long: number; wide: number; speed: number; button: string; hint?: string; opens: number; weak: number; tough?: number; swells: { every: number; for: number; many: number; each: number }; brings?: string; sounds?: Noises }
+/** One of them: how far in along the floor it is from the right-hand way in, which way it's going, and where it'll stop. Whether it's on its way out and round, and whether it's gone. The nest on it, how long until that lets them out if it's swelling, and whether she sent it off like that. How long it has its guard down, how many it's holding and the seconds until the next gets off. */
+export interface Flat { at: number; way: -1 | 0 | 1; to: number; sent: boolean; gone: boolean; nest: number | null; swell: number; ready: boolean; open: number; many: number; next: number; /** What health it had left a moment ago. */ had?: number }
+export interface Rolling { flats: Flat[]; /** Whether they know which nest is whose, the seconds until the next one swells, which one did last, how long she's been here without shoving one, and whether she's been told. */ set?: true; rest: number; last?: number; waits: number; shown?: true; shoved?: true }
 export type Doing = Always<Rolls, Rolling>;
 
-export const shape = { around: list(number, 4), many: whole, long: more, wide: more, speed: more, button: word, hint: maybe(word), opens: more, jolts: more, weak: more, tough: maybe(some), holds: fields<Rolls['holds']>({ every: more, most: more, each: more }), brings: maybe(word), sounds };
+export const shape = { around: list(number, 4), many: whole, long: more, wide: more, speed: more, button: word, hint: maybe(word), opens: more, weak: more, tough: maybe(some), swells: fields<Rolls['swells']>({ every: more, for: more, many: whole, each: more }), brings: maybe(word), sounds };
 
 /** It does nothing to her. */
 export const spares = true;
@@ -49,7 +50,7 @@ const UP = 2;
 const BACK = 22;
 /** How long from one getting off to the next, how long each can do nothing, how far out they land, and how far from her. */
 const OUT = { every: 0.28, stun: 0.6, off: 34, clear: 40 };
-/** She's told if she hasn't shoved one after this long. */
+/** She's told if she hasn't shoved one after this long, once there's one that's swelling. */
 const TELLS = 9;
 
 const ways = new WeakMap<Box, { top: number; from: number; floor: number; all: number }>();
@@ -80,11 +81,11 @@ export function wrong(c: FightContent, part: Rolls, r: Room | null): string[] {
 	];
 }
 
-const flat = (at: number): Flat => ({ at, way: 0, to: at, sent: false, gone: false, nest: null, open: 0, many: 0, next: 0 });
+const flat = (at: number): Flat => ({ at, way: 0, to: at, sent: false, gone: false, nest: null, swell: 0, ready: false, open: 0, many: 0, next: 0 });
 /** The first of them's on its way round as she comes in, so she sees where they go. Where it is needs the room, so that's settled in the first step. */
-export const begins = ({ many }: Rolls, lit: boolean): Rolling => ({ flats: Array.from({ length: many }, () => flat(0)), waits: lit ? -Infinity : 0 });
+export const begins = ({ many }: Rolls, lit: boolean): Rolling => ({ flats: Array.from({ length: many }, () => flat(0)), rest: 0, waits: lit ? -Infinity : 0 });
 /** They go on from where they were, with whoever they were holding, and none of them has its guard down any more. */
-export const back = ({ now }: Doing, _: number, ids: ReadonlyMap<number, number>): Rolling => ({ ...structuredClone(now), flats: now.flats.map((f) => ({ ...f, open: 0, nest: f.nest === null ? null : ids.get(f.nest) ?? null })) });
+export const back = ({ now }: Doing, _: number, ids: ReadonlyMap<number, number>): Rolling => ({ ...structuredClone(now), flats: now.flats.map((f) => ({ ...f, open: 0, swell: 0, nest: f.nest === null ? null : ids.get(f.nest) ?? null })) });
 
 function settle({ fight }: Sim, { part, now }: Doing): void {
 	const { top } = fight, { all, floor } = track(part, top);
@@ -92,6 +93,7 @@ function settle({ fight }: Sim, { part, now }: Doing): void {
 	now.set = true;
 	const nests = fight.growth.filter((e) => e.nest);
 	now.flats.forEach((f, i) => { const at = stand(part, top, i); Object.assign(f, { at, to: at, nest: nests[i]?.id ?? null }); });
+	now.rest = part.swells.every;
 	if (rests(fight) || !nests.length) return;
 	Object.assign(now.flats[0]!, { at: floor + (all - floor) * 0.3, way: 1, sent: true, gone: true, many: 1 });
 }
@@ -100,6 +102,8 @@ export const flatOf = ({ now }: Doing, e: Pick<Growth, 'id'>): Flat | undefined 
 /** One stand along from here. */
 const along = (part: Rolls, top: number, at: number, way: number): number => { const each = track(part, top).floor / part.many; return stand(part, top, clamp(Math.round(at / each - 0.5) + way, 0, part.many - 1)); };
 
+/** It holds on to whoever was about to get out while it's moving. */
+const holding = (part: Rolls, f: Flat): Partial<Flat> => (f.swell > 0 ? { swell: 0, many: part.swells.many } : {});
 /** One moment of one of them, and whatever it runs into. */
 function rolls(s: Sim, { part, now }: Doing, f: Flat, dt: number): void {
 	const { top } = s.fight, { floor, all } = track(part, top);
@@ -107,8 +111,6 @@ function rolls(s: Sim, { part, now }: Doing, f: Flat, dt: number): void {
 	f.at += f.way * part.speed * dt;
 	if (f.gone) {
 		if (f.at >= all) f.at -= all; else if (f.at < 0) f.at += all;
-		const e = nestOn(s.fight, f);
-		if (e) f.many = Math.min(part.holds.most, f.many + dt / part.holds.every);
 		// It's in from the other side, and that's as far as she sent it.
 		if (f.at > floor) return;
 		const from = f.way > 0 ? f.at : floor - f.at;
@@ -120,9 +122,7 @@ function rolls(s: Sim, { part, now }: Doing, f: Flat, dt: number): void {
 	const into = now.flats.find((o) => o !== f && !o.gone && (o.at - f.at) * f.way > 0 && (o.at - f.at) * f.way < part.long + GAP);
 	if (into && !into.way) {
 		noise(s, part.sounds?.over, spot(part, top, into.at));
-		Object.assign(into, { way: f.way, sent: f.sent, open: Math.max(into.open, part.jolts), to: along(part, top, into.at, f.way) });
-		// This one stops where that was.
-		if (f.sent) Object.assign(f, { sent: false, to: along(part, top, into.at, 0) });
+		Object.assign(into, { way: f.way, sent: f.sent, to: along(part, top, into.at, f.way), ...holding(part, into) });
 	}
 	if (!f.sent && (f.to - f.at) * f.way <= 0) Object.assign(f, { at: f.to, way: 0 });
 }
@@ -144,15 +144,37 @@ function off(s: Sim, c: At): At {
 	return free.length ? pick(s.run, free.map((at): [At, number] => [at, 1]))! : all.sort((a, b) => apart(b, p) - apart(a, p))[0]!;
 }
 
+/** One at a time they swell, a different one each time, and not while there's one she's seeing to. */
+function swells(s: Sim, { part, now }: Doing, dt: number): void {
+	const { fight } = s, { every, for: long, many } = part.swells, on = now.flats.find((f) => f.swell > 0);
+	if (rests(fight) || fight.over) return;
+	if (on) {
+		if ((on.swell -= dt) <= 0) Object.assign(on, { swell: 0, many, next: OUT.every });
+		now.rest = every;
+	}
+	else if (!now.flats.some((f) => f.ready || f.open > 0) && (now.rest -= dt) <= 0) {
+		const could = now.flats.filter((f) => !f.way && !f.gone && f.many < 1 && nestOn(fight, f)), others = could.filter((f) => f.nest !== now.last), f = pick(s.run, (others.length ? others : could).map((f): [Flat, number] => [f, 1]));
+		if (f) { f.swell = long; now.last = f.nest!; const { x, y } = spot(part, fight.top, f.at); noise(s, part.sounds?.warns, { x, y }); }
+	}
+}
+
+/** Whatever's standing about where one stops as it comes in, for as long as it has its guard down. */
+const BY = 80;
+function staggers({ content, fight }: Sim, part: Rolls, f: Flat): void {
+	const at = spot(part, fight.top, f.to);
+	for (const e of fight.growth) if (!content.enemies[e.kind]!.rooted && apart(e, at) < BY) Object.assign(e, { stun: Math.max(e.stun, part.opens), stage: 0, vx: 0, vy: 0 });
+}
+
 export function step(s: Sim, here: Doing, dt: number): void {
 	const { part, now } = here, { fight } = s;
 	settle(s, here);
 	if (frozen(fight)) return;
 	// Nobody needs an empty one, so that keeps going.
 	now.flats = now.flats.filter((f) => !f.gone || nestOn(fight, f));
+	swells(s, here, dt);
 	for (const f of now.flats) {
 		rolls(s, here, f, dt);
-		if (!f.gone && f.next < 0 && f.way && (f.next += part.speed * dt) >= 0) { Object.assign(f, { next: 0, open: now.shoved ? part.opens : 0 }); if (nestOn(fight, f)) noise(s, part.sounds?.comes, spot(part, fight.top, f.at)); }
+		if (!f.gone && f.next < 0 && f.way && (f.next += part.speed * dt) >= 0) { if (f.ready) staggers(s, part, f); Object.assign(f, { next: 0, open: f.ready ? part.opens : 0, ready: false }); if (nestOn(fight, f)) noise(s, part.sounds?.comes, spot(part, fight.top, f.at)); }
 		const e = nestOn(fight, f), c = spot(part, fight.top, f.at);
 		if (!e) f.nest = null;
 		else {
@@ -162,11 +184,11 @@ export function step(s: Sim, here: Doing, dt: number): void {
 			if (f.way || f.open > 0) Object.assign(e, { stun: Math.max(e.stun, 0.1), timer: Math.max(e.timer, 1), second: Math.max(e.second, 1) });
 		}
 		if (f.open > 0) {
-			if (e && f.had !== undefined && e.health < f.had) f.many = Math.max(0, f.many - (f.had - e.health) / part.holds.each);
+			if (e && f.had !== undefined && e.health < f.had) f.many = Math.max(0, f.many - (f.had - e.health) / part.swells.each);
 			f.had = e?.health;
 			if ((f.open -= dt) <= 0) { delete f.had; f.many = Math.round(f.many); }
 		}
-		else if (!f.gone && f.next >= 0 && f.many >= 1 && e && !rests(fight) && (f.next -= dt) <= 0) {
+		else if (!f.way && f.next >= 0 && f.many >= 1 && e && !rests(fight) && (f.next -= dt) <= 0) {
 			f.next = OUT.every;
 			if (roomy(s)) {
 				const kind = f.many < 2 && part.brings && !fight.growth.some((o) => o.kind === part.brings) ? part.brings : pick(s.run, mix(s)), at = off(s, c);
@@ -181,14 +203,15 @@ export function step(s: Sim, here: Doing, dt: number): void {
 		for (const o of fight.growth) if (!s.content.enemies[o.kind]!.rooted && !o.flung && !aloft(s, o)) aside(s, part, f, o, s.content.enemies[o.kind]!.size * 0.6, dt, true);
 	}
 	if (rests(fight) || fight.over || now.shoved || now.shown || !part.hint || (now.waits += dt) < TELLS) return;
-	const at = near(s, here, 150);
-	if (at) { now.shown = true; const c = spot(part, fight.top, at.f.at); say(s, { type: 'hint', of: part.do, says: part.hint, once: true, x: c.x, y: c.y }); }
+	const fat = now.flats.find((f) => f.swell > 0);
+	if (fat) { now.shown = true; const c = spot(part, fight.top, fat.at); say(s, { type: 'hint', of: part.do, says: part.hint, once: true, x: c.x, y: c.y }); }
 }
 export const closes = ({ now }: Doing, e: Growth): boolean => !!flatOf({ now } as Doing, e)?.gone;
-export const softens = (_: Sim, here: Doing, e: Growth): number => { const f = flatOf(here, e); return !f ? 1 : f.open > 0 ? here.part.weak : here.part.tough ?? 1; };
 /** With its guard down, and this near, it's what she'd aim at before anything. */
-export const AIMS = 115;
+export const AIMS = 100;
 export const aims = ({ fight }: Sim, here: Doing, e: Growth): number => ((flatOf(here, e)?.open ?? 0) > 0 && apart(e, fight.player) < AIMS ? 1 : 0);
+/** How many times over she hurts it, which is the most the moment it's in. */
+export const softens = ({ fight }: Sim, here: Doing, e: Growth): number => { const { part } = here, f = flatOf(here, e), least = part.tough ?? 1; return !f ? 1 : f.open > 0 && apart(e, fight.player) < AIMS ? least + (part.weak - least) * f.open / part.opens : least; };
 
 /** The one she'd shove from here, and which way that'd go. */
 export function near({ fight }: Pick<Sim, 'fight'>, { part, now }: Doing, reach = NEAR): { f: Flat; way: 1 | -1 } | null {
@@ -202,13 +225,13 @@ export const offers = (s: Sim, here: Doing): At | null => { if (rests(s.fight) |
 export function pressed(s: Sim, here: Doing): void {
 	const at = near(s, here);
 	if (!at) return;
-	Object.assign(at.f, { way: at.way, sent: true, to: at.f.at });
+	Object.assign(at.f, { way: at.way, sent: true, to: at.f.at, ready: at.f.swell > 0, ...holding(here.part, at.f) });
 	here.now.shoved = true;
 	noise(s, here.part.sounds?.warns, spot(here.part, s.fight.top, at.f.at));
 }
 
-/** Any of them's worth sending off, once it's got nobody left to let off. */
-export const worth = (s: Sim, here: Doing): boolean => { const at = near(s, here); return !!at && at.f.many < 1 && at.f.open <= 0; };
+/** The one that's swelling is. */
+export const worth = (s: Sim, here: Doing): boolean => (near(s, here)?.f.swell ?? 0) > 0;
 /** How far from where one stops is a good place to be, how near that is near enough, and how far off she stops bothering with one she could shove. */
 const STANDS = 80, THERE = 55, BESIDE = 38;
 /** With growth this close she has other things to do. */
@@ -217,9 +240,9 @@ const CLOSE = 46;
 export function helps(s: Sim, here: Doing): Help[] {
 	const { part, now } = here, { fight } = s, { top } = fight, p = fight.player, middle = { x: (part.around[0] + part.around[2]) / 2, y: (top + part.around[3]) / 2 };
 	if (rests(fight) || fight.growth.some((e) => !s.content.enemies[e.kind]!.rooted && !aloft(s, e) && apart(e, p) < CLOSE)) return [];
-	const by = (at: At, off: number): At => { const d = apart(at, middle) || 1; return { x: at.x + (middle.x - at.x) / d * off, y: at.y + (middle.y - at.y) / d * off }; }, loaded = now.flats.filter((f) => nestOn(fight, f)), comes = loaded.find((f) => f.gone || f.next < 0 || (f.open > 0 && !f.sent));
-	if (comes) { const at = by(comes.gone ? spot(part, top, stand(part, top, comes.way > 0 ? 0 : part.many - 1)) : spot(part, top, comes.to), STANDS); return apart(at, p) < THERE ? [] : [{ ...at, left: Infinity, close: THERE - 5, wide: THERE }]; }
-	if (now.flats.some((f) => f.sent) || near(s, here)) return [];
-	const [f] = loaded.filter((f) => !f.way && f.many < 1).sort((a, b) => apart(spot(part, top, a.at), p) - apart(spot(part, top, b.at), p));
-	return f ? [{ ...by(spot(part, top, f.at), BESIDE), left: Infinity, close: 10, wide: 30 }] : [];
+	const by = (at: At, off: number): At => { const d = apart(at, middle) || 1; return { x: at.x + (middle.x - at.x) / d * off, y: at.y + (middle.y - at.y) / d * off }; }, loaded = now.flats.filter((f) => nestOn(fight, f)), comes = loaded.find((f) => f.ready || f.open > 0);
+	if (comes) { const at = by(comes.ready ? spot(part, top, stand(part, top, comes.way > 0 ? 0 : part.many - 1)) : spot(part, top, comes.to), STANDS); return apart(at, p) < THERE ? [] : [{ ...at, left: Infinity, close: THERE - 5, wide: THERE }]; }
+	const f = loaded.find((f) => f.swell > 0);
+	if (!f || now.flats.some((f) => f.sent) || near(s, here)?.f === f) return [];
+	return [{ ...by(spot(part, top, f.at), BESIDE), left: Infinity, close: 10, wide: 30 }];
 }
