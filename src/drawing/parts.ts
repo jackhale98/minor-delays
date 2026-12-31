@@ -37,6 +37,10 @@ export interface Drawing<D extends Doing = Doing> {
 	shut?(s: Pick<Sim, 'fight' | 'content'>, here: D, e: Growth): boolean;
 	/** Whether it keeps how much it has left to itself. */
 	bare?(s: Pick<Sim, 'fight' | 'content'>, here: D, e: Growth): boolean;
+	/** How far up somebody the water comes that the room has running over its floor, and its letters: the water, the light on it and the dark. */
+	wades?(s: Pick<Sim, 'fight' | 'content'>, here: D, who: { x: number; y: number; nest?: boolean }): Wet | null;
+	/** How far to one side a growth's shaken, this moment. */
+	shakes?(s: Pick<Sim, 'fight'>, here: D, e: Growth): number;
 	/** Flat on the wall behind everybody. Then what's set in the floor, with any water on top of it, and what's flat on the floor. */
 	wall?(s: Sim, here: D): void;
 	laid?(s: Sim, here: D): void;
@@ -52,6 +56,7 @@ export interface Drawing<D extends Doing = Doing> {
 }
 /** How it looks, and the frame it's stopped in, if it has one like that. */
 export interface Held { look: Look; as: string }
+export interface Wet { up: number; letters: string[] }
 export interface Shown { frame?: string; paint?: (left: number, top: number) => void }
 export type Draw<D extends Doing> = (pen: Pen) => Drawing<D>;
 const files = import.meta.glob<{ draw: Draw<Doing> }>('./parts/*.ts', { eager: true }), named = (part: Part) => files[`./parts/${part.do}.ts`]?.draw;
@@ -71,6 +76,8 @@ export class Parts {
 	sunk(s: Pick<Sim, 'fight' | 'content'>, who: Growth | Player): number { return Math.max(0, ...this.#going(s).map((here) => this.#of(here).sunk?.(s, here, who) ?? 0)); }
 	shut(s: Pick<Sim, 'fight' | 'content'>, e: Growth): boolean { return this.#going(s).some((here) => !!this.#of(here).shut?.(s, here, e)); }
 	bare(s: Pick<Sim, 'fight' | 'content'>, e: Growth): boolean { return this.#going(s).some((here) => !!this.#of(here).bare?.(s, here, e)); }
+	wades(s: Pick<Sim, 'fight' | 'content'>, who: { x: number; y: number; nest?: boolean }): Wet | null { for (const here of this.#going(s)) { const wet = this.#of(here).wades?.(s, here, who); if (wet) return wet; } return null; }
+	shakes(s: Pick<Sim, 'fight'>, e: Growth): number { return this.#going(s).reduce((sum, here) => sum + (this.#of(here).shakes?.(s, here, e) ?? 0), 0); }
 	/** Whether any of them draws on the floor, which is where they say what's about to land. */
 	marks(s: Pick<Sim, 'fight'>): boolean { return this.#going(s).some((here) => !!this.#of(here).floor); }
 	draw(what: 'past' | 'wall' | 'laid' | 'floor' | 'glow', s: Sim): void { for (const here of this.#going(s)) this.#of(here)[what]?.(s, here); }

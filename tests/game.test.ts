@@ -3986,6 +3986,30 @@ test('what pressing something in a room does is said once each time she\'s there
 	await wait(7);
 	expect([game.hint, game.save.seen.includes('room made-up')]).toEqual(['', true]);
 });
+test('what a room says to do goes as soon as she\'s done it, and is up again if she\'s stuck without it, even if she\'s been told before', async () => {
+	const [room, { does }] = Object.entries(fightContent.rooms).find(([, r]) => r.does?.some((p) => p.do === 'forks'))!, part = does!.find((p) => p.do === 'forks')!, seen = () => game.save.seen.includes('room forks');
+	vi.stubGlobal('location', { ...location, search: `?test&room=${room}` });
+	vi.stubGlobal('history', { replaceState: () => {} });
+	const game = await open(NOON);
+	game.save.seen.push('move', 'stop');
+	const still = async (seconds: number) => { for (let t = 0; t < seconds; t += 0.2) { heal(game); await wait(0.2); } };
+	await still(3);
+	expect([game.hint, seen()]).toEqual([part.hint, false]);
+	Object.assign(peek(game).fight!.player, { x: part.board.x, y: part.board.y + 27 });
+	await still(0.2);
+	expect(game.near).toBe(part.button);
+	game.use();
+	await still(0.2);
+	expect([game.hint, seen()]).toEqual(['', true]);
+	// She's been told, and only what's under the water is left.
+	game.lookAt({ room });
+	await still(3);
+	expect(game.hint).toBe('');
+	const fight = peek(game).fight!, under = fight.growth.find((e) => e.nest && e.x > part.board.x)!;
+	Object.assign(fight, { growth: [under], coming: [], nextWave: 1e6 });
+	await still(8);
+	expect(game.hint).toBe(part.hint);
+});
 test('what a room says goes along the top when she\'s at the bottom of the screen herself', async () => {
 	const room = Object.entries(fightContent.rooms).find(([, r]) => r.kind === 'beyond' && r.does?.some((p) => 'hint' in p && p.do === 'splits'))![0];
 	vi.stubGlobal('location', { ...location, search: `?test&room=${room}` });
