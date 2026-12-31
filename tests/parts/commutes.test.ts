@@ -201,6 +201,18 @@ describe('trains that end here, on either side', () => {
 		expect([hereOf(s, 'commutes').now.crowd, rolls(hereOf(s, 'commutes'))]).toEqual([[], null]);
 		expect(softens(sim(s), put(s, 'nest', 100, 120, { nest: true }))).toBe(1);
 	});
+	test('once it\'s lit she gets on the train home at either edge, by the doors this platform has', () => {
+		for (const n of [0, 1]) for (const [y, open] of [[-1, { doors: 2 }], [1, { below: 2 }]] as const) {
+			const { s } = alone();
+			light(s);
+			while (s.run.phase === 'choose') s.choose(s.run.offers[0]!);
+			const fight = f(s), { doors } = s.content.rooms[fight.room]!;
+			expect([fight.kind, fight.width]).toEqual(['stop', ROOM.width]);
+			Object.assign(fight.player, { x: doors![n]!, y: (fight.top + fight.bottom) / 2 });
+			for (let i = 0; i < 180 && s.run.phase === 'fight'; i++) s.step({ ...STILL, y, ...open });
+			expect([s.run.phase, fight.door, !!fight.below]).toEqual(['boarding', n, y > 0]);
+		}
+	});
 	test('the bots go and stand across from its doors once they\'ve seen where the others went', () => {
 		const { s, here } = alone();
 		until(s, PART.warns - 0.1);
