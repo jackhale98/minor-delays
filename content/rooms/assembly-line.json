@@ -38,7 +38,7 @@
   "uses": [
     {"does": "up", "x": 50, "y": 190, "reach": 28},
     {"does": "read", "x": 118, "y": 98, "reach": 26},
-    {"does": "take", "x": 163, "y": 98, "reach": 18},
+    {"does": "take", "x": 163, "y": 100, "reach": 18},
     {"does": "tool", "x": 330, "y": 160, "reach": 24}
   ],
   "things": [

@@ -89,7 +89,7 @@ What she takes home is part of the room from the start, dark or lit, and nothing
 3. If it needs something to sit on, draw that as a thing of its own, or as part of the wall. It stays when the find's gone, so it has to look right empty. The kettle's shelf is `tea-shelf`, in `stands` in `art/places/loop/kit.json`.
 4. In the room's file, add `{ "role": "keep", "x": 487, "y": 79 }` to `things`. Its `y` is what decides who's drawn in front. A platform with a dark file and a lit one needs it in both, at the same spot.
 5. Move the `take` in `uses` to where she'd stand, about 12 in front, with a `reach` of 18. On a loose floor the `take` spot can't be on it. Where water comes in, it goes on the dry side.
-6. Look at it dark and lit (outdoors with `&hour=night`) at 852 x 393 and 568 x 260. Could somebody who's never seen it say what it is? Take it, and look at what's left. Then run `npx vitest run --dir tests finding keeps drawing nests content.test grows floods`.
+6. Look at it dark and lit (outdoors with `&hour=night`) at 852 x 393 and 568 x 260. Could somebody who's never seen it say what it is? Take it, and look at what's left. Then run `npx vitest run --dir tests finding keeps drawing nests content.test grows floods parts/`.
 
 When the last one's done, the signs can go from `src/art/check.ts` and its tests.
 
