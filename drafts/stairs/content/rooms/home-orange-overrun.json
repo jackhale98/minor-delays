@@ -1,0 +1,41 @@
+{
+ "kind": "station",
+ "hidden": true,
+ "theme": "state-orange",
+ "width": 460,
+ "top": 66,
+ "bottom": 172,
+ "dark": 0.66,
+ "start": {
+  "x": 47,
+  "y": 126
+ },
+ "boss": "moving-shortly",
+ "lair": {
+  "x": 230,
+  "y": 84
+ },
+ "things": [
+  {
+   "thing": "painted-arch",
+   "x": 32,
+   "y": 106,
+   "box": [
+    0,
+    86,
+    60,
+    108
+   ]
+  },
+  {
+   "thing": "column-orange",
+   "x": 160,
+   "y": 82
+  },
+  {
+   "thing": "column-orange",
+   "x": 300,
+   "y": 82
+  }
+ ]
+}

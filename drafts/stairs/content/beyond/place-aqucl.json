@@ -1,0 +1,94 @@
+{
+ "recipe": {
+  "seed": "place-aqucl",
+  "theme": "flooded",
+  "dry": 1,
+  "path": 5,
+  "spurs": 1,
+  "water": "deep-water",
+  "shortcut": "barred-gate",
+  "locked": "flood-door"
+ },
+ "door": "stairs-below",
+ "boss": "sleeper",
+ "pays": {
+  "powers": 2,
+  "finds": 3,
+  "skips": 1
+ },
+ "in": "flooded-stairs",
+ "rooms": {
+  "flooded-stairs": {
+   "left": {
+    "to": "flooded-bunks"
+   },
+   "right": {
+    "to": "flooded-boat",
+    "by": "deep-water"
+   },
+   "back": {
+    "to": "flooded-well",
+    "by": "barred-gate",
+    "barred": true
+   }
+  },
+  "flooded-well": {
+   "right": {
+    "to": "flooded-pumps"
+   },
+   "front": {
+    "to": "flooded-stairs",
+    "by": "barred-gate"
+   }
+  },
+  "flooded-boat": {
+   "left": {
+    "to": "flooded-stairs",
+    "by": "deep-water"
+   },
+   "right": {
+    "to": "flooded-tank"
+   }
+  },
+  "flooded-tank": {
+   "left": {
+    "to": "flooded-boat"
+   },
+   "back": {
+    "to": "flooded-traps"
+   }
+  },
+  "flooded-traps": {
+   "left": {
+    "to": "flooded-pumps"
+   },
+   "front": {
+    "to": "flooded-tank"
+   }
+  },
+  "flooded-pumps": {
+   "left": {
+    "to": "flooded-well"
+   },
+   "right": {
+    "to": "flooded-traps"
+   },
+   "back": {
+    "to": "flooded-lockers"
+   }
+  },
+  "flooded-bunks": {
+   "right": {
+    "to": "flooded-stairs"
+   }
+  },
+  "flooded-lockers": {
+   "back": {
+    "by": "flood-door"
+   },
+   "front": {
+    "to": "flooded-pumps"
+   }
+  }
+ }
+}

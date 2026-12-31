@@ -1,0 +1,12 @@
+{
+ "door": "stairs-below",
+ "goes": {
+  "in": "Go down",
+  "out": "Go up"
+ },
+ "lights": true,
+ "in": "brook",
+ "rooms": {
+  "brook": {}
+ }
+}

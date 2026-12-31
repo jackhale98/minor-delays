@@ -1,0 +1,30 @@
+{
+ "art-gallery": {
+  "width": 374,
+  "floor": [
+   "floor"
+  ],
+  "bays": [
+   [
+    "wall"
+   ]
+  ],
+  "also": [
+   {
+    "draw": "creeps",
+    "x": 0,
+    "y": 4,
+    "only": "nests"
+   },
+   {
+    "draw": "creeps-two",
+    "x": 328,
+    "y": 4,
+    "only": "nests"
+   }
+  ],
+  "looks": {
+   "stairs-down": "stairs-down-wood"
+  }
+ }
+}

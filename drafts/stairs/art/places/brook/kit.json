@@ -1,0 +1,17 @@
+{
+ "brook": {
+  "width": 560,
+  "before": 24,
+  "floor": [
+   "floor"
+  ],
+  "bays": [
+   [
+    "vault"
+   ]
+  ],
+  "looks": {
+   "stairs-up": "stairs-up-stone"
+  }
+ }
+}

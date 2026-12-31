@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { createServer } from 'vite';
 
-interface Picture { room: string; /** The screen, as "852x393". A width of "room" is wide enough for all of it. */ size: string; /** With the sign and the buttons. */ screen?: boolean; x?: number; y?: number; /** There's one cat, so it's only in one of them. */ cat?: boolean; /** Where the arrow out of the right-hand end is, if it isn't halfway down. */ out?: number; /** How much to show past the right-hand end of a whole room. */ beyond?: number; state: string }
+interface Picture { room: string; /** The screen, as "852x393". A width of "room" is wide enough for all of it. */ size: string; /** With the sign and the buttons. */ screen?: boolean; x?: number; y?: number; /** There's one cat, so it's only in one of them. */ cat?: boolean; /** Where the arrow out of the right-hand end is, if it isn't halfway down. */ out?: number; /** How much to show past the right-hand end of a whole room. */ beyond?: number; /** Whatever else the test page's address says: which station, what hour, what's growing. */ look?: Record<string, string>; /** Whether there are buses up on the street. */ buses?: boolean; state?: string }
 interface Drafts { /** Another folder of drafts these go on top of. */ over?: string; states: Record<string, { has: string[]; built: string[]; lit: number; read: number; opened: string[]; ready?: string[] }>; pictures: Record<string, Picture> }
 
 const [folder, only = ''] = process.argv.slice(2);
@@ -33,6 +33,10 @@ patch('src/play/look.ts', 'lit: first ? [] : [home.station] })', 'lit: first ? [
 patch('src/play/look.ts', "if (kind === 'passage') { enter", "if (kind === 'passage') { Object.assign(run, { has: (globalThis as any).drafted.has, built: (globalThis as any).drafted.built }); enter");
 // Something can give way to what she's found, and not only to what she's built.
 patch('src/rules/builds.ts', '[...built, ...opened]', '[...built, ...opened, ...(globalThis as any).drafted.has]');
+// The stairs to the street are only there when there are buses.
+patch('src/play/look.ts', 'if (look.growth) Object.assign', `const way = fight.kind === 'stop' && content.rooms[fight.room]!.uses?.find((u) => u.does === 'bus')?.way;
+		if (way && (globalThis as any).drafted.bused) fight.things.push({ id: 1e6, kind: way.thing, x: way.x, y: way.y, size: content.things[way.thing]!.size, health: null, left: null, live: null, spent: 0, box: way.box } as any);
+		if (look.growth) Object.assign`);
 // Where she stands.
 patch('src/play/look.ts', 'if (look.growth) Object.assign', 'Object.assign(fight.player, (globalThis as any).drafted.at);\n\t\tif (look.growth) Object.assign');
 // A room in a theme's folder can say what each piece waits for, the way home's own kit does.
@@ -42,6 +46,8 @@ patch('src/drawing/dress.ts', 'const room = name === undefined ? undefined : roo
 patch('src/drawing/dress.ts', 'read: where.read,', 'read: (globalThis as any).drafted.read,');
 // The way out of an end that's partly taken up isn't halfway down it.
 patch('src/drawing/scene.ts', '(fight.top + fight.bottom) / 2 - h / 2, 2, h);\n\t}\n\n\t/** An arrow to the stairs', '((way > 0 && (globalThis as any).drafted?.out) || (fight.top + fight.bottom) / 2) - h / 2, 2, h);\n\t}\n\n\t/** An arrow to the stairs');
+// Most of a stairwell is in the floor, so it's drawn from its far side and never covers anybody who's next to it.
+patch('src/drawing/scene.ts', "all.push([t.y, () => (this.content.things", "all.push([t.y - note(this.art.things[t.kind]!.notes, 'lies', 0), () => (this.content.things");
 // The bottom edge of a platform is the top one over again, so the wall at the end of the one would be at the end of the other.
 patch('src/drawing/rooms.ts', '\tblock(g, pick(\'#1d3f49\', \'#0c2830\'), 0, side, width, bed - side);', '\tif ((globalThis as any).drafted?.out) block(g, pick(\'#0c2830\', \'#071a20\'), width - 150, bottom, 150, LIP);\n\tblock(g, pick(\'#1d3f49\', \'#0c2830\'), 0, side, width, bed - side);');
 // The cat has a spot of its own in a room without a platform, too.
@@ -51,15 +57,15 @@ const vite = await createServer({ root: copy, configFile: join(copy, 'vite.confi
 await vite.listen();
 const at = `http://127.0.0.1:${(vite.httpServer!.address() as { port: number }).port}`, browser = await chromium.launch();
 try {
-	for (const [name, { room, size, screen, state, x, y, cat, out: arrow, beyond = 0 }] of Object.entries(pictures).filter(([n]) => n.startsWith(only))) {
+	for (const [name, { room, size, screen, state, x, y, cat, out: arrow, beyond = 0, look, buses }] of Object.entries(pictures).filter(([n]) => n.startsWith(only))) {
 		const [wide, high] = size.split('x'), its = JSON.parse(readFileSync(join(copy, `content/rooms/${room}.json`), 'utf8')) as { width: number };
 		const context = await browser.newContext({ viewport: { width: wide === 'room' ? (its.width + beyond * 2) * 2 + 32 : Number(wide), height: Number(high) }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 		await context.route((url: URL) => url.origin !== at, (route: { abort(): void }) => route.abort());
-		const page = await context.newPage(), so = states[state]!;
+		const page = await context.newPage(), so = (state && states[state]) || { has: [], built: [], lit: 0, read: 0, opened: [] };
 		let broken = '';
 		page.on('pageerror', (e: Error) => (broken ||= e.message));
-		await page.addInitScript((so: unknown) => { (globalThis as { drafted?: unknown }).drafted = so; }, { has: so.has.filter((id) => id !== 'cat' || cat), built: so.built, shine: so.lit, read: so.read, opened: so.opened, out: arrow, ready: so.ready ?? [], at: { ...(x !== undefined && { x }), ...(y !== undefined && { y }) } });
-		await page.goto(`${at}/play/?${new URLSearchParams({ test: '', room, hour: 'day' })}`);
+		await page.addInitScript((so: unknown) => { (globalThis as { drafted?: unknown }).drafted = so; }, { has: so.has.filter((id) => id !== 'cat' || cat), built: so.built, shine: so.lit, read: so.read, opened: so.opened, out: arrow, bused: buses, ready: so.ready ?? [], at: { ...(x !== undefined && { x }), ...(y !== undefined && { y }) } });
+		await page.goto(`${at}/play/?${new URLSearchParams({ test: '', room, hour: 'day', ...look })}`);
 		for (let i = 0; i < 200 && !broken && !(await page.evaluate(() => (document.querySelector('canvas')?.width ?? 0) > 300)); i++) await page.waitForTimeout(100);
 		await page.waitForTimeout(broken ? 0 : 1500);
 		if (broken) { console.error(`${name}: ${broken}`); process.exitCode = 1; await context.close(); continue; }

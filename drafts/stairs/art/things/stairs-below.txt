@@ -1,0 +1,96 @@
+# The stairs from the platform to somewhere under it. They go down to the right.
+# foot: rows below the spot it stands on. lies: how far behind that spot she has to be to be behind it. Most of it is in the floor, so whoever is any nearer is in front of it. rise: it has no shadow, because it goes down.
+# lined: the stripe is in the line's colors.
+# glint: the same, at the moment it catches the light. It does while there's something left to read or take home down there.
+
+foot 2
+lies 12
+rise 1
+lined 1
+
+
+[whole]
+................................................
+...kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+...kyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyk
+...kYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYk
+...kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkYyk
+....kYyk................kYyk................kYyk
+....kYyk................kYyk................kYyk
+....kYyk................kYyk................kYyk
+....kYyk................kYyk................kYyk
+....kYyk................kYyk................kYyk
+....kYyk................kYyk................kYyk
+....kYyk................kYyk................kYyk
+....kYyk................kYyk................kYyk
+kkkkkYykkkkkkkkkkkkkkkkkkYykkkkkkkkkkkkkkkkkkYyk
+kyYysssssssssssssssssssssssssssssssssssssssskYyk
+kyyyggggggggggggggggGGGGGGGGGGGGGGGGqqqqqqqqkYyk
+kyYykkkkkkkkGGGGGGGGGGGGGGGGqqqqqqqqqqqqqqqqkYyk
+kyyyccccccyykGGGGGGGqqqqqqqqqqqqqqqqjjjjjjjjkYyk
+kyYyccccccyykqqqqqqqqqqqqqqqjjjjjjjjjjjjjjjjkYyk
+kyyyccccccyykkkkkkkkjjjjjjjjjjjjjjjjKKKKKKKKkYyk
+kyYyccccccyyssssssyykjjjjjjjKKKKKKKKKKKKKKKKkYyk
+kyyyccccccyyssssssyykKKKKKKKKKKKKKKKKKKKKKKKkYyk
+kyYyccccccyyssssssyykkkkkkkkKKKKKKKKKKKKKKKKkYyk
+kyyyccccccyyssssssyySSSSSSSYkKKKKKKKKKKKKKKKkkkk
+kyYyccccccyyssssssyySSSSSSSYkKKKKKKKKKKKKKKKkYyk
+kyyyccccccyyssssssyySSSSSSSYkkkkkkkkKKKKKKKKkYyk
+kyYyccccccyyssssssyySSSSSSSYGGGGGGGYkKKKKKKKkYyk
+kyyyccccccyyssssssyySSSSSSSYGGGGGGGYkKKKKKKKkYyk
+kyYyccccccyyssssssyySSSSSSSYGGGGGGGYkkkkkkkkkYyk
+kyyyccccccyyssssssyySSSSSSSYGGGGGGGYqqqqqqqBkYyk
+kyYyccccccyyssssssyySSSSSSSYGGGGGGGYqqqqqqqBkYyk
+kyyykkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkYyk
+kyYykssssssssssssssssssssssssssssssssssssssskkkk
+kyyykSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSk
+kyYykmmmmmmmMmmmmmmmmMmmmmmmmmMmmmmmmmmMmmmmmmmk
+kyyykmmmmmmmMmmmmmmmmMmmmmmmmmMmmmmmmmmMmmmmmmmk
+kyYykuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuk
+kyyykUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUk
+kyYykiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiik
+k...kmmmmmmmMmmmmmmmmMmmmmmmmmMmmmmmmmmMmmmmmmmk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+
+[glint]
+................................................
+...kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+...kyyyyyyyyyyyyywwwwyyyyyywwwwwwwwwwwwwwyyyyyyk
+...kYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYk
+...kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkYyk
+....kYyk................kYyk................kYyk
+....kYyk................kYyk................kYyk
+....kYyk................kYyk................kYyk
+....kYyk................kYyk................kYyk
+....kYyk................kYyk................kYyk
+....kYyk................kYyk................kYyk
+....kYyk................kYyk................kYyk
+....kYyk................kYyk................kYyk
+kkkkkYykkkkkkkkkkkkkkkkkkYykkkkkkkkkkkkkkkkkkYyk
+kyYysssssssssssssssssssssssssssssssssssssssskYyk
+kyyyggggggggggggggggGGGGGGGGGGGGGGGGqqqqqqqqkYyk
+kyYykkkkkkkkGGGGGGGGGGGGGGGGqqqqqqqqqqqqqqqqkYyk
+kyyyccccccyykGGGGGGGqqqqqqqqqqqqqqqqjjjjjjjjkYyk
+kyYyccccccyykqqqqqqqqqqqqqqqjjjjjjjjjjjjjjjjkYyk
+kyyyccccccyykkkkkkkkjjjjjjjjjjjjjjjjKKKKKKKKkYyk
+kyYyccccccyyssssssyykjjjjjjjKKKKKKKKKKKKKKKKkYyk
+kyyyccccccyyssssssyykKKKKKKKKKKKKKKKKKKKKKKKkYyk
+kyYyccccccyyssssssyykkkkkkkkKKKKKKKKKKKKKKKKkYyk
+kyyyccccccyyssssssyySSSSSSSYkKKKKKKKKKKKKKKKkkkk
+kyYyccccccyyssssssyySSSSSSSYkKKKKKKKKKKKKKKKkYyk
+kyyyccccccyyssssssyySSSSSSSYkkkkkkkkKKKKKKKKkYyk
+kyYyccccccyyssssssyySSSSSSSYGGGGGGGYkKKKKKKKkYyk
+kyyyccccccyyssssssyySSSSSSSYGGGGGGGYkKKKKKKKkYyk
+kyYyccccccyyssssssyySSSSSSSYGGGGGGGYkkkkkkkkkYyk
+kyyyccccccyyssssssyySSSSSSSYGGGGGGGYqqqqqqqBkYyk
+kyYyccccccyyssssssyySSSSSSSYGGGGGGGYqqqqqqqBkYyk
+kyyykkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkYyk
+kyYykssssssssssssssssssssssssssssssssssssssskkkk
+kyyykSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSk
+kyYykmmmmmmmMmmmmmmmmMmmmmmmmmMmmmmmmmmMmmmmmmmk
+kyyykmmmmmmmMmmmmmmmmMmmmmmmmmMmmmmmmmmMmmmmmmmk
+kyYykuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuk
+kyyykUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUk
+kyYykiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiik
+k...kmmmmmmmMmmmmmmmmMmmmmmmmmMmmmmmmmmMmmmmmmmk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
