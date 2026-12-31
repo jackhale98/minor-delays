@@ -12,6 +12,8 @@ import { everywhere } from './everywhere.ts';
 import { apart, arrive, at, CRAWLER, hereOf, partOf, place, rang } from './there.ts';
 
 const [ID, ROOM] = Object.entries(fightContent.rooms).find(([, r]) => r.does?.some((p) => p.do === 'splits'))!, PART = partOf(ROOM, 'splits');
+// No room says this now, since the button shows it, but a part still can.
+PART.hint = 'Here\'s what it does.';
 const AT = Object.keys(fightContent.beyond).find((s) => fightContent.beyond[s]!.in === ID)!, LINE = PART.arms[0]!.y;
 /** The first arm and the middle of it, and the way round. */
 const ARM = PART.arms[0]!, middle = (ARM.x + ARM.to) / 2, GAP = (WALL + shuts(PART)[0]![0]) / 2;
