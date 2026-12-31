@@ -347,8 +347,8 @@
   "n-r-art-gallery": {
    "room": "art-gallery",
    "size": "852x393",
-   "x": 106,
-   "y": 162,
+   "x": 104,
+   "y": 164,
    "look": {
     "growth": "none"
    }
@@ -356,8 +356,8 @@
   "n-r-art-gallery-small": {
    "room": "art-gallery",
    "size": "568x260",
-   "x": 106,
-   "y": 162,
+   "x": 104,
+   "y": 164,
    "look": {
     "growth": "none"
    }
@@ -365,8 +365,8 @@
   "n-r-assembly-line": {
    "room": "assembly-line",
    "size": "852x393",
-   "x": 106,
-   "y": 192,
+   "x": 104,
+   "y": 194,
    "look": {
     "growth": "none"
    }
@@ -374,8 +374,8 @@
   "n-r-assembly-line-small": {
    "room": "assembly-line",
    "size": "568x260",
-   "x": 106,
-   "y": 192,
+   "x": 104,
+   "y": 194,
    "look": {
     "growth": "none"
    }
@@ -383,8 +383,8 @@
   "n-r-busway": {
    "room": "busway",
    "size": "852x393",
-   "x": 106,
-   "y": 192,
+   "x": 104,
+   "y": 194,
    "look": {
     "growth": "none"
    }
@@ -392,8 +392,8 @@
   "n-r-busway-small": {
    "room": "busway",
    "size": "568x260",
-   "x": 106,
-   "y": 192,
+   "x": 104,
+   "y": 194,
    "look": {
     "growth": "none"
    }
@@ -401,8 +401,8 @@
   "n-r-causeway": {
    "room": "causeway",
    "size": "852x393",
-   "x": 106,
-   "y": 192,
+   "x": 104,
+   "y": 194,
    "look": {
     "growth": "none"
    }
@@ -410,8 +410,8 @@
   "n-r-causeway-small": {
    "room": "causeway",
    "size": "568x260",
-   "x": 106,
-   "y": 192,
+   "x": 104,
+   "y": 194,
    "look": {
     "growth": "none"
    }
@@ -419,8 +419,8 @@
   "n-r-cleared-land": {
    "room": "cleared-land",
    "size": "852x393",
-   "x": 106,
-   "y": 192,
+   "x": 104,
+   "y": 194,
    "look": {
     "growth": "none"
    }
@@ -428,8 +428,8 @@
   "n-r-cleared-land-small": {
    "room": "cleared-land",
    "size": "568x260",
-   "x": 106,
-   "y": 192,
+   "x": 104,
+   "y": 194,
    "look": {
     "growth": "none"
    }
@@ -437,8 +437,8 @@
   "n-r-crossing": {
    "room": "crossing",
    "size": "852x393",
-   "x": 106,
-   "y": 192,
+   "x": 104,
+   "y": 194,
    "look": {
     "growth": "none"
    }
@@ -446,8 +446,8 @@
   "n-r-crossing-small": {
    "room": "crossing",
    "size": "568x260",
-   "x": 106,
-   "y": 192,
+   "x": 104,
+   "y": 194,
    "look": {
     "growth": "none"
    }
@@ -455,8 +455,8 @@
   "n-r-dump": {
    "room": "dump",
    "size": "852x393",
-   "x": 106,
-   "y": 192,
+   "x": 104,
+   "y": 194,
    "look": {
     "growth": "none"
    }
@@ -464,8 +464,8 @@
   "n-r-dump-small": {
    "room": "dump",
    "size": "568x260",
-   "x": 106,
-   "y": 192,
+   "x": 104,
+   "y": 194,
    "look": {
     "growth": "none"
    }
@@ -473,8 +473,8 @@
   "n-r-entrance-hall": {
    "room": "entrance-hall",
    "size": "852x393",
-   "x": 106,
-   "y": 128,
+   "x": 104,
+   "y": 158,
    "look": {
     "growth": "none"
    }
@@ -482,8 +482,8 @@
   "n-r-entrance-hall-small": {
    "room": "entrance-hall",
    "size": "568x260",
-   "x": 106,
-   "y": 128,
+   "x": 104,
+   "y": 158,
    "look": {
     "growth": "none"
    }
@@ -491,8 +491,8 @@
   "n-r-glass-hall": {
    "room": "glass-hall",
    "size": "852x393",
-   "x": 106,
-   "y": 156,
+   "x": 104,
+   "y": 158,
    "look": {
     "growth": "none"
    }
@@ -500,8 +500,8 @@
   "n-r-glass-hall-small": {
    "room": "glass-hall",
    "size": "568x260",
-   "x": 106,
-   "y": 156,
+   "x": 104,
+   "y": 158,
    "look": {
     "growth": "none"
    }
@@ -509,8 +509,8 @@
   "n-r-market": {
    "room": "market",
    "size": "852x393",
-   "x": 106,
-   "y": 192,
+   "x": 104,
+   "y": 194,
    "look": {
     "growth": "none"
    }
@@ -518,8 +518,8 @@
   "n-r-market-small": {
    "room": "market",
    "size": "568x260",
-   "x": 106,
-   "y": 192,
+   "x": 104,
+   "y": 194,
    "look": {
     "growth": "none"
    }
@@ -527,8 +527,8 @@
   "n-r-racetrack": {
    "room": "racetrack",
    "size": "852x393",
-   "x": 294,
-   "y": 141,
+   "x": 292,
+   "y": 143,
    "look": {
     "growth": "none"
    }
@@ -536,8 +536,8 @@
   "n-r-racetrack-small": {
    "room": "racetrack",
    "size": "568x260",
-   "x": 294,
-   "y": 141,
+   "x": 292,
+   "y": 143,
    "look": {
     "growth": "none"
    }
@@ -545,8 +545,8 @@
   "n-r-showroom": {
    "room": "showroom",
    "size": "852x393",
-   "x": 106,
-   "y": 192,
+   "x": 104,
+   "y": 194,
    "look": {
     "growth": "none"
    }
@@ -554,8 +554,8 @@
   "n-r-showroom-small": {
    "room": "showroom",
    "size": "568x260",
-   "x": 106,
-   "y": 192,
+   "x": 104,
+   "y": 194,
    "look": {
     "growth": "none"
    }
@@ -563,8 +563,8 @@
   "n-r-streetcar-loop": {
    "room": "streetcar-loop",
    "size": "852x393",
-   "x": 106,
-   "y": 192,
+   "x": 104,
+   "y": 194,
    "look": {
     "growth": "none"
    }
@@ -572,8 +572,8 @@
   "n-r-streetcar-loop-small": {
    "room": "streetcar-loop",
    "size": "568x260",
-   "x": 106,
-   "y": 192,
+   "x": 104,
+   "y": 194,
    "look": {
     "growth": "none"
    }
@@ -581,8 +581,8 @@
   "n-r-test-track": {
    "room": "test-track",
    "size": "852x393",
-   "x": 106,
-   "y": 192,
+   "x": 104,
+   "y": 196,
    "look": {
     "growth": "none"
    }
@@ -590,8 +590,8 @@
   "n-r-test-track-small": {
    "room": "test-track",
    "size": "568x260",
-   "x": 106,
-   "y": 192,
+   "x": 104,
+   "y": 196,
    "look": {
     "growth": "none"
    }
@@ -599,8 +599,8 @@
   "n-r-underpass": {
    "room": "underpass",
    "size": "852x393",
-   "x": 106,
-   "y": 192,
+   "x": 104,
+   "y": 194,
    "look": {
     "growth": "none"
    }
@@ -608,8 +608,8 @@
   "n-r-underpass-small": {
    "room": "underpass",
    "size": "568x260",
-   "x": 106,
-   "y": 192,
+   "x": 104,
+   "y": 194,
    "look": {
     "growth": "none"
    }

@@ -1,0 +1,25 @@
+{
+ "cleared-land": {
+  "width": 600,
+  "sky": "open",
+  "floor": [
+   "floor"
+  ],
+  "bays": [
+   [
+    "wall"
+   ]
+  ],
+  "also": [
+   {
+    "draw": "creeps",
+    "x": 333,
+    "y": 18,
+    "only": "nests"
+   }
+  ],
+  "looks": {
+   "stairs-down": "stairs-down-concrete"
+  }
+ }
+}

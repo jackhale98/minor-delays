@@ -2,6 +2,7 @@
 # foot: rows below the spot it stands on. rise: it has no shadow, because it goes down.
 # glint: the same, at the moment it catches the light. It does while there's something left to read or take home down there.
 
+door 24
 foot 12
 rise 1
 

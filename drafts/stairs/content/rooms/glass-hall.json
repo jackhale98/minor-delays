@@ -7,7 +7,7 @@
  "bottom": 170,
  "dark": 0.3,
  "start": {
-  "x": 106,
+  "x": 114,
   "y": 140
  },
  "lair": {
@@ -48,8 +48,8 @@
    "planks": 3,
    "wears": 3,
    "out": [
-    92,
-    146
+    90,
+    154
    ],
    "pries": "Pry it open",
    "button": "Pull it off",
@@ -70,9 +70,9 @@
  "uses": [
   {
    "does": "up",
-   "x": 92,
-   "y": 152,
-   "reach": 28
+   "x": 90,
+   "y": 154,
+   "reach": 20
   },
   {
    "does": "read",

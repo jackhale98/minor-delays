@@ -3,6 +3,7 @@
 # lined: the stripe is in the line's colors. rise: it stands on its own foot, so it has no shadow.
 # grown: the same, for as long as the station's dark.
 
+door 32
 foot 3
 hides 24
 light 40 34

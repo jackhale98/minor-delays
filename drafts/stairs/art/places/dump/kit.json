@@ -1,0 +1,21 @@
+{
+ "dump": {
+  "width": 448,
+  "sky": "open",
+  "floor": [
+   "ground"
+  ],
+  "bays": [
+   [
+    "fence"
+   ]
+  ],
+  "also": [],
+  "lit": {
+   "heap-eyes": "heap-quiet"
+  },
+  "looks": {
+   "stairs-down": "stairs-down-concrete"
+  }
+ }
+}

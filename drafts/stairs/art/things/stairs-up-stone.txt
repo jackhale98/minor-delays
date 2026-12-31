@@ -2,6 +2,7 @@
 # foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline. light: how far it lights, and how high up.
 # lined: the stripe is in the line's colors. rise: it stands on its own foot, so it has no shadow.
 
+door 32
 foot 3
 hides 24
 light 40 34
