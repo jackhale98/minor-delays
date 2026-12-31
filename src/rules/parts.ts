@@ -14,6 +14,7 @@ import * as drops from './parts/drops.ts';
 import * as ends from './parts/ends.ts';
 import * as escalates from './parts/escalates.ts';
 import * as floods from './parts/floods.ts';
+import * as forks from './parts/forks.ts';
 import * as grabs from './parts/grabs.ts';
 import * as guesses from './parts/guesses.ts';
 import * as hauls from './parts/hauls.ts';
@@ -83,6 +84,7 @@ export type Doing =
 	| ends.Doing
 	| escalates.Doing
 	| floods.Doing
+	| forks.Doing
 	| grabs.Doing
 	| guesses.Doing
 	| hauls.Doing
@@ -123,6 +125,7 @@ const list = (): List => ({
 	ends,
 	escalates,
 	floods,
+	forks,
 	grabs,
 	guesses,
 	hauls,
@@ -171,6 +174,10 @@ interface Any<D extends Doing> {
 	seems?: (s: Sim, here: D, at: At) => number;
 	/** Where she'd do well to be, soonest first, and the seconds until it's too late to. */
 	helps?: (s: Sim, here: D) => Help[];
+	/** Its hint is to get her to press it, so it says that itself, beforehand. */
+	tells?: boolean;
+	/** Whether it has growth shut in, so nothing gets out of it and nothing gets in. */
+	closes?: (here: D, e: Growth) => boolean;
 	/** It does nothing to her, only to growth. */
 	spares?: boolean;
 	/** It lets growth in. When everything's stopped it waits too, or it would all come in together afterwards. */
@@ -269,9 +276,10 @@ export const helps = (s: Sim): Help[] => [...fed(s), ...s.fight.does.flatMap((h)
 export const offered = (s: Sim): { here: Doing; at: At; button: string } | undefined => { for (const here of s.fight.does) { const at = rules(here.part).offers?.(s, here), button = 'button' in here.part ? here.part.button : ''; if (at && typeof button === 'string') return { here, at, button }; } return undefined; };
 /** Presses it. Its file can have a line about what that does, as `hint`. */
 export function press(s: Sim, here: Doing): void {
-	const { pressed, softens } = rules(here.part), { player: { x, y } } = s.fight;
+	const { pressed, softens, tells } = rules(here.part), { player: { x, y } } = s.fight;
 	pressed?.(s, here);
-	if ('hint' in here.part && here.part.hint && !rests(s.fight)) say(s, { type: 'hint', of: here.part.do, says: here.part.hint, once: !softens, x, y });
+	if (tells) say(s, { type: 'got', of: here.part.do, x, y });
+	else if ('hint' in here.part && here.part.hint && !rests(s.fight)) say(s, { type: 'hint', of: here.part.do, says: here.part.hint, once: !softens, x, y });
 }
 export const worth = (s: Sim, here: Doing): boolean => !!rules(here.part).worth?.(s, here);
 
@@ -279,6 +287,8 @@ export const worth = (s: Sim, here: Doing): boolean => !!rules(here.part).worth?
 export const wants = (s: Sim, e: Growth): At | null => { for (const h of s.fight.does) { const to = rules(h.part).wants?.(s, h, e); if (to) return to; } return null; };
 /** Where growth steps because of what the room does, whether that's taking it somewhere, and how much of its pace it has where it is. */
 export function walks(s: Sim, e: Growth, dt: number): [number, number] | null { for (const h of s.fight.does) { const to = rules(h.part).walks?.(s, h, e, dt); if (to) return to; } return null; }
+/** Whether what the room does has growth shut in. */
+export const closes = ({ fight }: Pick<Sim, 'fight'>, e: Growth): boolean => fight.does.some((h) => rules(h.part).closes?.(h, e));
 export const led = ({ fight }: Sim, e: Growth): boolean => fight.does.some((h) => rules(h.part).leads?.(e, h));
 /** Whether a part has a say in when she aims at it. More than nothing puts it before anything else, and the most goes first. Less than nothing leaves it out. */
 export const aimed = (s: Sim, e: Growth): number => { for (const h of s.fight.does) { const n = rules(h.part).aims?.(s, h, e); if (n) return n; } return 0; };

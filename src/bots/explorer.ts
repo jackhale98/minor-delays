@@ -1,7 +1,7 @@
 import { beaten, doors, openable, owed, passable, spot, waysFrom } from '../rules/beyond.ts';
 import { underway } from '../rules/boss.ts';
 import { dashes } from '../rules/fight.ts';
-import { offered, worth } from '../rules/parts.ts';
+import { helps, offered, worth } from '../rules/parts.ts';
 import { heads } from '../rules/parts/swings.ts';
 import type { Door, Way } from '../rules/content.ts';
 import type { Input, Sim } from '../rules/state.ts';
@@ -57,7 +57,7 @@ export class Explorer {
 	input(shift: Shift): Input & { use?: boolean } {
 		const { run, content } = shift, f = run.fight!, p = f.player, s: Sim = { content, run, fight: f };
 		this.been.add(f.room);
-		const button = this.bot.uses && shift.near?.does === 'press' ? offered(s) : undefined;
+		const button = shift.near?.does === 'press' && (this.bot.uses || helps(s).some((h) => h.must)) ? offered(s) : undefined;
 		if (button && worth(s, button.here)) return { x: 0, y: 0, use: true };
 		// On the platform of a station whose nests are in a room off it, there's whoever's on it, and then the way there.
 		const down = f.kind === 'station' && !f.nests ? content.rooms[f.room]!.uses?.find((u) => u.does === 'down') : undefined;
