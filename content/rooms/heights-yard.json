@@ -12,7 +12,9 @@
     { "do": "loops", "at": 278, "every": 14, "stays": 6.5, "sounds": { "warns": "yard-wheels", "comes": "yard-stops", "over": "yard-starts" } }
   ],
   "uses": [
-    { "does": "board", "x": 278, "y": 106, "reach": 26 }
+    { "does": "board", "x": 278, "y": 120, "reach": 26, "steps": [[278, 116], [278, 76], [278, 70]] }
   ],
-  "things": []
+  "things": [
+    { "thing": "yard-steps", "x": 278, "y": 116, "box": [251, 100, 305, 114] }
+  ]
 }

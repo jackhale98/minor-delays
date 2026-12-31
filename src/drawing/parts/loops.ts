@@ -7,9 +7,9 @@ import type { Draw } from '../parts.ts';
 import { blank, glow } from '../sprites.ts';
 
 // A train with nobody driving it, going by along the back of a room: its front car first, with whatever's in that looking out over the one
-// behind. It stops with the end of that one at the ramp. The room's own place has the drawings.
+// behind. It stops with the end of that one at the steps, which are a thing in the room. The room's own place has the drawings of the train.
 
-/** The row its wheels stand on, from the top of the floor. How far past the ramp its back end stops, and how much of it there is behind the front car. */
+/** The row its wheels stand on, from the top of the floor. How far past the steps its back end stops, and how much of it there is behind the front car. */
 const RAIL = -7, PAST = 34;
 /** How high the engine is, where its eyes and the lamp at each end of it are, and how far those light. */
 const ENGINE = { high: 72, eyes: [22, 26, 34], lamps: [[22, 14], [101, 24]], glows: 18 } as const;
@@ -17,8 +17,6 @@ const ENGINE = { high: 72, eyes: [22, 26, 34], lamps: [[22, 14], [101, 24]], glo
 const DRUM = 34, DECK = 15;
 /** What stands between her and the track. */
 const LAMP = 'yard-lamp';
-/** How far up its face the ramp comes out of the water. */
-const DRY = 18;
 
 export const draw: Draw<Doing> = ({ g, art, calm, once }) => {
 	const paint = (s: Sim, here: Doing, name: string) => once(here.part, name, () => {
@@ -45,14 +43,10 @@ export const draw: Draw<Doing> = ({ g, art, calm, once }) => {
 			const { also = [] } = art.rooms[s.content.rooms[s.fight.room]!.theme!]![s.fight.room] as Layout;
 			for (const { draw, x, y } of also) if (draw === LAMP) g.drawImage(paint(s, here, LAMP), x, y);
 		},
-		// It stands in the water, and only the top of it's out of that.
+		// At the foot of the steps, for as long as they go anywhere.
 		floor(s, here) {
-			const ramp = paint(s, here, 'yard-ramp'), x = Math.round(here.part.at - ramp.width / 2), y = s.fight.top - 3;
-			g.globalAlpha = 0.4;
-			g.drawImage(ramp, x, y);
-			g.globalAlpha = 1;
-			g.drawImage(ramp, 0, 0, ramp.width, DRY, x, y, ramp.width, DRY);
-			if (atRamp(s) && wanted(s)) for (const [i, w] of [10, 6, 2].entries()) block(g, art.palette[!calm && Math.floor(s.fight.time * 3) % 2 ? 'Y' : 'y']!, here.part.at - w / 2, y + 12 - i * 2, w, 2);
+			const { y } = s.content.rooms[s.fight.room]!.uses!.find((u) => u.does === 'board')!;
+			if (atRamp(s) && wanted(s) && !s.fight.over) for (const [i, w] of [10, 6, 2].entries()) block(g, art.palette[!calm && Math.floor(s.fight.time * 3) % 2 ? 'Y' : 'y']!, here.part.at - w / 2, y + 6 - i * 2, w, 2);
 		},
 		lights(s, here) {
 			const by = off(s, here), { top } = s.fight, all: [number, number, number][] = [[here.part.at, top + 8, 40]];

@@ -1,4 +1,4 @@
-import { beyondAt, climbing, doorway as wayOut, explore, gaps, hold, inCase, toTake } from './beyond.ts';
+import { beyondAt, climbing, doorway as wayOut, explore, gaps, hold, inCase, stepping, toTake } from './beyond.ts';
 import { rid, underway } from './boss.ts';
 import { hammer, settleDown, stands, upNow } from './builds.ts';
 import { bring, live, spits, swell, wave } from './growth.ts';
@@ -126,7 +126,7 @@ export function step(s: Sim, input: Input): void {
 	for (const m of up) bring(s, m.kind, m.x, m.y, { stun: atDoorway(s, m) ? 0 : 0.25, ...(m.after !== undefined && { after: m.after }), ...(m.got && { got: m.got }) }, m.more);
 	if (fight.braking > 0 && !stuck(fight) && (fight.braking -= dt) <= 0) brake(s);
 	if (fight.lurch > 0) fight.lurch -= dt;
-	if (fight.over) { fight.ending -= dt; if (fight.climbs) Object.assign(fight.player, climbing(fight)); }
+	if (fight.over) { fight.ending -= dt; if (fight.climbs) Object.assign(fight.player, climbing(fight)); if (fight.steps) Object.assign(fight.player, stepping(fight)); }
 	else ROOMS[fight.kind](s, input, dt);
 	if (!fight.over) walkThrough(s, input, dt);
 	if (!fight.over) parts(s, dt);
