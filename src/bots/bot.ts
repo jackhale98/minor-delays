@@ -56,12 +56,15 @@ function outOf(f: Fight, p: { y: number }, lane: number, wide: number): 1 | -1 {
  */
 export class Bot {
 	#chance: { seed: number };
-	#turn = 0;
+	/** How far round its walk it is when it's got nowhere to be. */
+	#turn: number;
+	/** Which way it's getting out of the way of something the room does, till it's out. */
+	#way: { x: number; y: number } | null = null;
 	#last: Input = { x: 0, y: 0 };
 	#steps = 0;
 	/** Where it was, how many times running it has pushed at something and got nowhere, how much longer it's walking around it, and which way. */
 	#was = { x: 0, y: 0 }; #pushed = 0; #aside = 0; #side = 1;
-	constructor(seed: number, private skill = 0.5, readonly uses = skill >= 1) { this.#chance = { seed }; }
+	constructor(seed: number, private skill = 0.5, readonly uses = skill >= 1) { this.#chance = { seed }; this.#turn = random(this.#chance) * Math.PI * 2; }
 
 	input(shift: Shift): Input {
 		// People don't react sixty times a second.
@@ -91,17 +94,18 @@ export class Bot {
 		const off = p.y - drum.y, wide = drum.size + LANE + 3, to = Math.abs(off) < wide ? outOf(f, p, drum.y, wide) : 0;
 		return to ? { ...act, x: 0, y: to } : Math.abs(off + act.y * 12) < wide ? { ...act, y: 0, dash: false } : act;
 	}
-	/** Out of the way of whatever the room's about to do, to the nearest spots that will still be clear when it gets there, and of those the one most the way it was going. It doesn't walk into it either. */
+	/** Out of the way of whatever the room's about to do, to the nearest spots that will still be clear when it gets there, and of those the one most the way it was going. Once it's picked a way it keeps to it. It doesn't walk into it either. */
 	#clear({ run, content }: Shift, act: Input): Input {
 		const f = run.fight!, p = f.player, s: Sim = { content, run, fight: f }, d = Math.hypot(act.x, act.y);
 		if (due(s, p, !this.uses) < NOTICES) {
-			const room = (at: { x: number; y: number }) => Math.min(...f.growth.map((e) => (e.asleep ? Infinity : apart(e, at))));
+			const way = this.#way ?? act, room = (at: { x: number; y: number }) => Math.min(...f.growth.map((e) => (e.asleep ? Infinity : apart(e, at))));
 			for (const far of [14, 28, 42, 60, 90]) {
-				const [to] = Array.from({ length: 16 }, (_, i) => ({ x: p.x + Math.cos(i * Math.PI / 8) * far, y: p.y + Math.sin(i * Math.PI / 8) * far })).filter((at) => at.x > 12 && at.x < f.width - 12 && at.y > f.top + 2 && at.y < f.bottom - 2 && due(s, at, !this.uses) > far / SPEED.walk + SPARE && room(at) > 24).sort((a, b) => (b.x - a.x) * act.x + (b.y - a.y) * act.y);
-				if (to) return { ...act, x: (to.x - p.x) / far, y: (to.y - p.y) / far };
+				const [to] = Array.from({ length: 16 }, (_, i) => ({ x: p.x + Math.cos(i * Math.PI / 8) * far, y: p.y + Math.sin(i * Math.PI / 8) * far })).filter((at) => at.x > 12 && at.x < f.width - 12 && at.y > f.top + 2 && at.y < f.bottom - 2 && due(s, at, !this.uses) > far / SPEED.walk + SPARE && room(at) > 24).sort((a, b) => (b.x - a.x) * way.x + (b.y - a.y) * way.y);
+				if (to) return { ...act, ...(this.#way = { x: (to.x - p.x) / far, y: (to.y - p.y) / far }) };
 			}
 			return act;
 		}
+		this.#way = null;
 		// It can't walk into a gap in the floor. It can dash into one, if it isn't looking.
 		const ahead = (far: number) => ({ x: p.x + act.x / d * far, y: p.y + act.y / d * far }), gap = (at: { x: number; y: number }) => f.things.some((t) => content.things[t.kind]!.over && beside(t, at, 0));
 		if (d && act.dash && this.uses && gap(ahead(SPEED.dash * DASH.lasts))) act = { ...act, dash: false };

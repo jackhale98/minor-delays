@@ -67,9 +67,8 @@ Tidying that makes the next section quicker comes between sections, when few bra
 | Branch | What it is | Left to do |
 | --- | --- | --- |
 | `claude/push-wheel` | At Schedule Adjustment you push the drum into it, and it shoves the drum back at you | The owner's trying it. It wants somebody to play it blind before it goes in |
-| Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly and Wellington are in. Oak Grove's platform is being built, and Malden Center's next. There's a rough Reading Express on `claude/reading-express`. It waits for the owner to play it before it gets proper drawings |
-| Orange to Forest Hills, one branch each | Back Bay, Mass Ave, then outward. The pry bar and Forest Hills' boss, Fall Schedule, come last. Pictures before the fight. `content/tools/pry-bar.json` is only a name so far, so Wellington's shop has something to be shut for. Whoever builds Forest Hills takes it over | Downtown Crossing, Chinatown, Tufts, Back Bay and Mass Ave are in. Ruggles is being built |
-| Steadier bots | They keep changing their minds about which way to dodge, and step back into what they were getting away from. So the numbers for ignoring a room's trick come out too low | Fix that and nothing else, then save every number again. Rooms that turn out too easy get looked at after |
+| Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly and Wellington are in. Oak Grove's platform is being made harder, and Malden Center is being built. There's a rough Reading Express on `claude/reading-express`. It waits for the owner to play it before it gets proper drawings |
+| Orange to Forest Hills, one branch each | Back Bay, Mass Ave, then outward. The pry bar and Forest Hills' boss, Fall Schedule, come last. Pictures before the fight. `content/tools/pry-bar.json` is only a name so far, so Wellington's shop has something to be shut for. Whoever builds Forest Hills takes it over | Downtown Crossing, Chinatown, Tufts, Back Bay, Mass Ave and Ruggles are in. Roxbury Crossing is being built |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix
@@ -77,9 +76,9 @@ Tidying that makes the next section quicker comes between sections, when few bra
 Do these between bigger ones. Take a line out when it's done.
 
 - Whole trips came out about 4 points harder for the bots once there were ten more powers to be offered. Look again when the owner's played with them.
+- With the powers somebody would have by then, a middling bot wins more than 90% of the time without using the room's trick at Government Center, Aquarium, Maverick, Airport, Wood Island, Suffolk Downs, Beachmont, Revere Beach, both fights at Orient Heights, Wonderland's midway, and every Orange station from Downtown Crossing to Ruggles. Near home that's fine. Farther out it should climb. Do it in one go once the owner's played them, against [the plan's targets](PLAN.md#how-hard-it-gets).
 - Undertow is offered with the pressure washer, which shoves growth back anyway, so it's a dull pick.
 - With the pressure washer at a boss, nothing says when she's too far off to reach it.
-- The bots start every boss fight at the same point of the same walk, so their numbers at Last Stop swing with things that don't matter, such as how long it takes to wake. Start that walk somewhere different each try, then save every boss's numbers again. Don't balance anything on them before that.
 - Five passport facts in Stand Clear have no source we could find, and Kent Street's still says it's going to close. It closed on December 14, 2026.
 
 **Nobody has checked:** Safari, a real controller, a screen reader, or the sound on a phone's speaker.
