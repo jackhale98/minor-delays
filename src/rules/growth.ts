@@ -196,7 +196,7 @@ const BEHAVE: { [K in Exclude<Behavior['do'], keyof typeof HABITS>]: (s: Sim, e:
 			if (kind) bring(s, kind, e.x + Math.cos(a) * 18, e.y + Math.abs(Math.sin(a)) * 12, { stun: 0.4 });
 		}
 		if (e.second < 0 && apart(e, s.fight.player) < b.ringRange) {
-			ringOut(s, e, b, random(s.run) / b.ring * Math.PI * 2);
+			ringOut(s, e, b, random(s.run));
 		}
 		return [0, 0];
 	},
@@ -205,10 +205,10 @@ const BEHAVE: { [K in Exclude<Behavior['do'], keyof typeof HABITS>]: (s: Sim, e:
 
 const spit = (s: Sim, e: Growth, angle: number, speed: number) => void s.fight.spits.push({ x: e.x, y: e.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, left: 4, by: e.kind });
 
-/** Spits all round, starting from this way. */
-export function ringOut(s: Sim, e: Growth, b: Extract<Behavior, { do: 'breed' }>, from: number): void {
+/** Spits all round, turned by this share of the gap between two of them. */
+export function ringOut(s: Sim, e: Growth, b: Extract<Behavior, { do: 'breed' }>, turn: number): void {
 	e.second = b.ringEvery;
-	for (let i = 0; i < b.ring; i++) spit(s, e, from + i / b.ring * Math.PI * 2, b.spitSpeed);
+	for (let i = 0; i < b.ring; i++) spit(s, e, (i + turn) / b.ring * Math.PI * 2, b.spitSpeed);
 	say(s, { type: 'spit', x: e.x, y: e.y });
 }
 

@@ -163,7 +163,7 @@ function riled(s: Sim, rings: number, e: Growth, dt: number): void {
 	const { behavior: b } = s.content.enemies[e.kind]!, { player: p } = s.fight;
 	if (b.do !== 'breed') return;
 	if (e.second > rings - SPITS && e.second < b.ringEvery - SPITS) e.second = rings - SPITS;
-	if (e.second < dt * 2 && apart(e, p) < SHOOTS) ringOut(s, e, b, Math.atan2(p.y - e.y, p.x - e.x));
+	if (e.second < dt * 2 && apart(e, p) < SHOOTS) ringOut(s, e, b, Math.atan2(p.y - e.y, p.x - e.x) / (Math.PI * 2) * b.ring);
 }
 
 const nestFor = (s: Sim, { now }: Doing, e: Growth): Growth | undefined => { const far = (n: Growth) => apart(n, e) + (now.open.includes(n.id) ? 0 : 1e4); return nests(s).sort((a, b) => far(a) - far(b))[0]; };
