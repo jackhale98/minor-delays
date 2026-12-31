@@ -20,8 +20,8 @@
    0,
    0
   ],
-  "every": 2.2,
-  "perMinute": 24,
+  "every": 2.6,
+  "perMinute": 34,
   "at": [
    {
     "x": 175,
@@ -56,7 +56,7 @@
    "wide": 34,
    "past": 90,
    "damage": 12,
-   "harm": 150,
+   "harm": 240,
    "flat": 4,
    "out": 3
   }
