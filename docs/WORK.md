@@ -73,7 +73,7 @@ It's there from the start, and she can read it once the lights are on. Nothing p
 
 1. Pick what suits the place, of another kind than the stops on either side. On a wall, `notice-board`, or `notice-board-worn` outdoors, and on a column, `notice-board-small`. Against a wall, `journal-desk`, `journal-crate` or `journal-drum`. On the floor, `loose-sheet`, `loose-sheet-trodden` or `loose-sheet-held`.
 2. Name it in the line's `places.json`, under `but`: `"place-astao": { "page": "notice-board" }`.
-3. In the room's file, move the `"role": "page"` spot, and the `read` in `uses` to about 6 in front of it. On a wall or against one, `y` is the room's `top`. On a column, it's the column's own spot, with 0.5 more on `y`. A sheet goes on any bit of floor with no nest near it.
+3. In the room's file, move the `"role": "page"` spot, and the `read` in `uses` to about 12 in front of it, with a `reach` of 26. On a wall or against one, `y` is the room's `top`. On a column, it's the column's own spot, with 0.5 more on `y`. A sheet goes on any bit of floor with no nest near it.
 4. A platform with a fight of its own has two files, dark and lit, and the spot goes in both. One without shares `station.json` and `lit-platform.json`, which have a spot already, so give it a sheet.
 5. If the place's `kit.json` says what a `plaque` `looks` like, take that out.
 6. Look at it dark and lit, read it at 568 x 260, and run `npx vitest run --dir tests reading`.
