@@ -356,6 +356,8 @@ export interface Thing {
 	size: number;
 	/** Nobody can walk through it. */
 	solid?: boolean;
+	/** Stairs she takes. On a platform, walking into the way in is taking them. In a room, the button for them is offered all the way across the open end. */
+	stairs?: boolean;
 	/** Something to read that only turns up with the lights. Anything else there is to read has been there all along. */
 	waits?: boolean;
 	/** A dash goes over it, and so does anything that's thrown. It has to have a `box`. */

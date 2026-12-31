@@ -1,0 +1,107 @@
+import { describe, expect, test } from 'vitest';
+import { art } from '../src/art/index.ts';
+import { fightContent, home, lines } from '../src/content/index.ts';
+import { getOffAt } from '../src/play/trial.ts';
+import type { Shift } from '../src/rules/shift.ts';
+import type { Input } from '../src/rules/state.ts';
+import { near } from './parts/there.ts';
+import { f, put, RIVET, run, start, STILL } from './rules.ts';
+
+// Every staircase: the button by the way in, walking straight in, and which way they go in the dark.
+
+const all = [...new Set([...lines.values()].flatMap(({ line }) => line.stations.map((s) => s.id)))].filter((id) => id !== home.station);
+const stairs = (s: Shift) => f(s).things.filter((t) => fightContent.things[t.kind]!.stairs);
+const quiet = (s: Shift) => { Object.assign(f(s), { growth: [], coming: [], nextWave: 1e6 }); s.run.health = s.run.full = 1e6; return s; };
+/** Off the train at a station, in the dark or once it's lit. */
+const off = (at: string, lit: boolean) => { const { from } = near(at), s = start(RIVET, { ...from, lit: lit ? [...from.lit, at] : from.lit }, fightContent); getOffAt(s, at); return s; };
+const push = (x: number, y = 0): Input => ({ ...STILL, x, y });
+/** Walks her that way until the stairs take her. */
+function walk(s: Shift, input: Input, seconds = 3): boolean {
+	for (let t = 0; t < seconds; t += 1 / 60) { if (s.takes(input)) return true; s.step(input); }
+	return false;
+}
+const stand = (s: Shift, x: number, y: number) => { Object.assign(f(s).player, { x, y, vx: 0, vy: 0, safe: 1e6 }); delete f(s).player.knocked; };
+
+const platforms = Object.entries(fightContent.beyond).filter(([, b]) => fightContent.things[b.door]!.stairs);
+describe.each(platforms)('the stairs off the platform at %s', (at, { box }) => {
+	const there = () => quiet(off(at, true));
+	// Up to the wall beside them, or to the foot of the ones that go up.
+	const [x, ys] = box ? [box[0] - 7, [box[1] + 14, box[1] + 40, box[3] - 8, box[3]]] : [492, [100, 108, 114, 122]];
+	test('the button at the way in is theirs, and the tent keeps its own', () => {
+		const s = there();
+		for (const y of ys) { stand(s, x, y); expect(s.near?.does, `${y}`).toBe('down'); }
+		const camp = fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'camp')!;
+		stand(s, camp.x, camp.y);
+		expect(s.near?.does).toBe('camp');
+	});
+	test('walking straight in takes her', () => {
+		for (const y of ys) {
+			const s = there();
+			stand(s, x - 16, y);
+			expect([y, walk(s, push(1)), s.near?.does]).toEqual([y, true, 'down']);
+		}
+	});
+	test('not with a stick that was already held, and not along the front of the platform', () => {
+		const s = there();
+		stand(s, x, ys[1]!);
+		expect(walk(s, push(1))).toBe(false);
+		walk(s, STILL, 0.1);
+		stand(s, x, ys[1]!);
+		expect(walk(s, push(1))).toBe(true);
+		stand(s, x - 60, f(s).bottom - 6);
+		walk(s, STILL, 0.1);
+		expect(walk(s, push(1), 1)).toBe(false);
+	});
+});
+
+test('walking straight into the stairs up to the buses takes her up', () => {
+	const at = 'place-wondl', { from } = near(at), s = start(RIVET, { ...from, lit: [...from.lit, at], lights: true, buses: [[]] }, fightContent);
+	getOffAt(s, at);
+	quiet(s);
+	const up = stairs(s).find((t) => t.kind === 'street-stairs')!;
+	for (const y of [up.box![1] + 12, up.box![3] - 4]) {
+		walk(s, STILL, 0.1);
+		stand(s, up.box![2] + 50, y);
+		expect([y, walk(s, push(-1)), s.near?.does]).toEqual([y, true, 'bus']);
+	}
+});
+
+test('nothing else claims the floor in front of the stairs at home', () => {
+	const s = start(RIVET, { lights: true }, fightContent), found = f(s).things.filter((t) => ['break-stairs', 'shut-passage', 'open-passage'].includes(t.kind));
+	expect(f(s).kind).toBe('home');
+	expect(found.length).toBe(2);
+	for (const { kind, box } of found) {
+		const [left, , right] = box!, x = left > 0 ? left - 20 : right + 4;
+		for (let y = 116; y <= 160; y += 4) for (let dx = 0; dx <= 16; dx += 4) { stand(s, x + dx, y); expect(s.near?.does, `${kind} ${x + dx}, ${y}`).toBeUndefined(); }
+	}
+});
+
+const rooms = Object.entries(fightContent.rooms).filter(([, r]) => r.kind === 'beyond' && r.uses?.some((u) => u.does === 'up') && r.things.some((t) => t.thing && fightContent.things[t.thing]!.stairs && t.box));
+describe('the fifteen rooms', () => test('there are', () => expect(rooms.length).toBe(15)));
+test.each(rooms)('%s: the way back up is offered all the way across the open end of the stairs', (id, room) => {
+	const at = Object.keys(fightContent.beyond).find((s) => fightContent.beyond[s]!.in === id)!, box = room.things.find((t) => t.thing === 'stairs-down')!.box!;
+	const s = quiet(off(at, !fightContent.beyond[at]!.lights)), down = fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!;
+	stand(s, down.x - 24, down.y + 10);
+	s.goDown();
+	expect(f(s).room).toBe(id);
+	// Nothing about but one nest asleep a long way off, so the room isn't won.
+	quiet(s);
+	put(s, 'nest', f(s).width - 30, f(s).top + 20, { nest: true, asleep: true });
+	for (let y = box[1]; y <= Math.min(box[3], f(s).bottom - 2); y += 2) {
+		stand(s, box[2] + 22, y);
+		run(s, 1, push(-1));
+		expect([y, f(s).player.x <= box[2] + 14, s.near?.does]).toEqual([y, true, 'up']);
+	}
+	Object.assign(f(s).player, room.start);
+	expect(s.near?.does).not.toBe('up');
+});
+
+describe('in the dark', () => {
+	const shape = (s: Shift) => stairs(s).map(({ kind, x, y, box }) => ({ kind, x, y, box }));
+	test.each(all)('%s has the stairs it has with the lights on', (at) => {
+		const lit = shape(off(at, true)), dark = off(at, false);
+		expect(shape(dark)).toEqual(lit);
+		for (const t of stairs(dark)) expect(art.things[t.kind]!.frames.grown, `${t.kind} shut`).toBeTruthy();
+		for (const e of dark.run.fight!.growth) for (const { box } of stairs(dark)) if (box) expect(e.x > box[0] && e.x < box[2] && e.y < box[3], `${e.kind} at ${e.x}, ${e.y}`).toBe(false);
+	});
+});
