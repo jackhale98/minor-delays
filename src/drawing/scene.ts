@@ -540,11 +540,16 @@ export class Scene {
 		this.#tanks.floor(fight.things, fight.time);
 		this.#heavy(run, fight);
 		// It's red while she's angry, and fills again as she stands if that's worth something.
-		const stood = p.still > 0 && gift({ run, content: this.content }, 'settle') ? Math.min(1, p.still / SETTLES) : 0, has = pressure(p), water = !!jetOf({ content: this.content, run });
+		const stood = p.still > 0 && gift({ run, content: this.content }, 'settle') ? Math.min(1, p.still / SETTLES) : 0, has = pressure(p), water = !!jetOf({ content: this.content, run }), weighs = !!heavy({ content: this.content, run });
+		// How far something heavy's wound up is how big it'll be when she stops, so it has to be plain on any floor.
+		if (weighs && !fight.over && !safe(fight)) for (let i = 0, n = 16; i < n; i++) {
+			const a = -Math.PI / 2 + i / n * Math.PI * 2;
+			if (i < Math.round((stood || has) * n)) block(g, palette.k!, Math.round(p.x + Math.cos(a) * 14) - 2, Math.round(p.y + Math.sin(a) * 7) - 1, 5, 4);
+		}
 		if (!fight.over && !safe(fight)) for (let i = 0, n = 16; i < n; i++) {
-			const a = -Math.PI / 2 + i / n * Math.PI * 2, on = i < Math.round((stood || has) * n), sore = p.sore > 0 && (p.sore > 1 || this.#blink(8));
+			const a = -Math.PI / 2 + i / n * Math.PI * 2, on = i < Math.round((stood || has) * n), sore = p.sore > 0 && (p.sore > 1 || this.#blink(8)), [across, deep] = weighs ? [14, 7] : [12, 6];
 			g.globalAlpha = on || sore ? 1 : 0.35;
-			block(g, sore ? (on ? SORE.on : SORE.off) : on ? palette[stood ? 'w' : has >= 1 ? 'l' : water ? 'T' : 'y']! : '#04161b', Math.round(p.x + Math.cos(a) * 12), Math.round(p.y + Math.sin(a) * 6), 2, 1);
+			block(g, sore ? (on ? SORE.on : SORE.off) : on ? weighs && has >= 1 ? '#ffffff' : palette[stood ? 'w' : has >= 1 ? 'l' : water ? 'T' : 'y']! : '#04161b', Math.round(p.x + Math.cos(a) * across) - (weighs ? 1 : 0), Math.round(p.y + Math.sin(a) * deep), weighs ? 3 : 2, weighs ? 2 : 1);
 			g.globalAlpha = 1;
 		}
 		// Something going round it says the next release is a hard one.

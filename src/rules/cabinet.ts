@@ -1,4 +1,5 @@
 import type { FightContent } from './content.ts';
+import { lendWeapon } from './loan.ts';
 import { flows } from './parts/pipes.ts';
 import type { Player, Run, Sim } from './state.ts';
 
@@ -14,15 +15,16 @@ export function letGo(p: Player): void {
 	Object.assign(p, { charge: 0, trail: [], again: [], volley: null, fire: 0.4, primed: false });
 	delete p.jet;
 	delete p.heft;
+	delete p.wound;
 }
 /** Takes that, and hangs up what she has. Finding one for the first time is what starts whatever's in the pipes. */
 export function swap(s: Sim): { id: string; first: boolean } | null {
 	const { content, run, fight } = s, p = fight.player, id = hung(content, run);
 	if (!id || !run.beyond) return null;
 	const first = !run.owns.includes(id) && !!content.weapons[id]!.from;
-	run.beyond.hung = run.weapon;
+	const was = run.beyond.hung = run.weapon;
 	run.weapon = id;
 	letGo(p);
-	if (first) { run.owns.push(id); flows(s); }
+	if (first) { run.owns.push(id); lendWeapon(s, id, was); flows(s); }
 	return { id, first };
 }

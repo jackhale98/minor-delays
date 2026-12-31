@@ -17,7 +17,8 @@ import { clearOf, flash, inWater, keepOut, opening, place, shockAt, surroundings
 import { fixing } from './finds.ts';
 import { archways, inDoorway, steady, walkThrough } from './home.ts';
 import { trackOf } from './track.ts';
-import { drop, HEFT } from './heft.ts';
+import { settles } from './loan.ts';
+import { callsOff, drop, HEFT, stops } from './heft.ts';
 import { again, bait, holds, moving, release, shots, special, standing, throwBait } from './weapons.ts';
 import type { FightContent, Room, RoomKind } from './content.ts';
 
@@ -129,6 +130,7 @@ export function step(s: Sim, input: Input): void {
 	else ROOMS[fight.kind](s, input, dt);
 	if (!fight.over) walkThrough(s, input, dt);
 	if (!fight.over) parts(s, dt);
+	settles(s);
 }
 
 /** Where trains stop for you: a lit platform, or home with the lights off. */
@@ -185,10 +187,12 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 	const { run, fight } = s, p = fight.player, wants = push > 0.22, armed = !safe(fight);
 	for (const k of ['safe', 'dashWait', 'specialWait', 'baitWait', 'thrown', 'sore'] as const) if (p[k] > 0) p[k] -= dt;
 	if (!fight.over && armed) { if (input.special) special(s); if (input.bait) throwBait(s); }
+	if (wants || p.thrown > 0) callsOff(p);
 	// With something heavy over her head there's no changing her mind: it lands where it said it would. Only another dash turns her.
 	if (wants && (!p.heft || (input.dash && dashes(s) > 0))) { const d = Math.hypot(input.x, input.y); p.dx = input.x / d; p.dy = input.y / d; }
 	if (input.dash && dashes(s) > 0 && p.thrown <= 0 && !fight.over) {
 		if (armed && holds(s)) p.heft = { ...HEFT }; else delete p.heft;
+		delete p.wound;
 		Object.assign(p, { dashing: DASH.lasts, dashWait: Math.max(0, p.dashWait) + 1, charge: armed ? Math.min(1, p.charge + 0.3 + gift(s, 'dashCharge')) : 0, passed: [] });
 		say(s, { type: 'dash', x: p.x, y: p.y });
 	}
@@ -231,6 +235,7 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 		p.moved += dt;
 		p.volley = null;
 		if (!armed) return;
+		if (p.dashing <= 0 && !p.heft && holds(s)) p.wound = true;
 		p.charge = Math.min(1, p.charge + dt / 1.15 * s.content.shifts.kinds[run.kind]!.charging * (1 + gift(s, 'charging')));
 		if (pressure(p) >= 1 && before < 1) say(s, { type: 'full', x: p.x, y: p.y });
 		moving(s);
@@ -238,6 +243,7 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 		if (p.still === 0 && p.moved > 0.1 && !fight.over && armed && !p.covered && !holds(s) && !hushed(s)) release(s);
 		p.still += dt;
 		p.moved = 0;
+		if (!fight.over && armed) stops(s, !!p.covered || hushed(s));
 		if (drop(s, dt)) release(s);
 	}
 	if (!fight.over && armed && !p.covered) standing(s, dt);

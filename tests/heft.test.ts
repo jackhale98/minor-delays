@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { fightContent } from '../src/content/index.ts';
 import { STEP } from '../src/rules/fight.ts';
-import { heavy, HEFT, lands } from '../src/rules/heft.ts';
+import { ahead, heavy, HEFT, lands, STOP } from '../src/rules/heft.ts';
 import type { Happened, Input } from '../src/rules/state.ts';
 import { suits } from '../src/rules/hits.ts';
 import { empty, f, put, RIVET, STILL } from './rules.ts';
@@ -29,16 +29,73 @@ describe('something heavy', () => {
 		expect(pounds).toHaveLength(1);
 		expect(Math.hypot(pounds[0]!.x - at.x, pounds[0]!.y - at.y)).toBeLessThan(3);
 	});
-	test('only comes down for a dash, and stays wound up if she just stops', () => {
+	const SOON = STOP.waits + STOP.raises;
+	/** Walks for that long, stops, and says what that did to one standing just beside her. */
+	function stopped(walks: number, off = 24) {
+		const all = held(), { s, does } = all;
+		does({ x: 1, y: 0 }, walks);
+		const { charge, x, y } = f(s).player, e = put(s, CRAWLER, x + off, y, { health: 1e6, full: 1e6, stun: 9 });
+		does(STILL, SOON + STEP * 3);
+		return { ...all, charge, e, x, y, lost: 1e6 - e.health };
+	}
+	test('comes down when she stops too, once, just ahead of her, and it\'s all used up', () => {
 		const { s, pounds, does } = held();
-		does({ x: 1, y: 0 }, 1.3);
-		const { charge } = f(s).player;
-		does(STILL, 2);
+		does({ x: -1, y: 0 }, 0.6);
+		const { x } = f(s).player;
+		does(STILL, SOON - STEP * 2);
 		expect(pounds).toHaveLength(0);
-		expect(charge).toBe(1);
-		expect(f(s).player.charge).toBe(1);
+		does(STILL, 2);
+		expect(pounds).toHaveLength(1);
+		expect(x - pounds[0]!.x).toBeCloseTo(ahead({ content: s.content, run: s.run, fight: f(s) }, heavy(s)!));
+		expect([f(s).player.charge, f(s).player.heft]).toEqual([0, undefined]);
 	});
-	test('holds her where it lands on something, and lets her go again', () => {
+	test('the more she\'s wound it up the harder and wider it is, a couple of steps are enough, and a dash is harder still', () => {
+		const [little, half, full] = [0.2, 0.6, 1.3].map((t) => stopped(t));
+		expect([little!, half!, full!].map((o) => o.pounds.length)).toEqual([1, 1, 1]);
+		expect(half!.lost).toBeGreaterThan(little!.lost * 1.5);
+		expect(full!.lost).toBeGreaterThan(half!.lost * 1.5);
+		expect(half!.pounds[0]!.reach).toBeGreaterThan(little!.pounds[0]!.reach);
+		expect(full!.pounds[0]!.reach).toBeGreaterThan(half!.pounds[0]!.reach);
+		const dashed = onto();
+		dashed.does(STILL, 0.5);
+		expect(1e6 - dashed.e.health).toBeGreaterThan(full!.lost * 1.2);
+		// One step hardly lifts it.
+		const { pounds, does, s } = held();
+		does({ x: 1, y: 0 }, 0.05);
+		does(STILL, 1);
+		expect([pounds.length, f(s).player.charge > 0]).toEqual([0, true]);
+	});
+	test('it lands on what\'s in reach, on whichever side of her that is, and she turns to it', () => {
+		for (const off of [-24, 24]) {
+			const { s, pounds, lost, x } = stopped(1.3, off);
+			expect([Math.sign(pounds[0]!.x - x), f(s).player.face]).toEqual([Math.sign(off), Math.sign(off)]);
+			expect(lost).toBeGreaterThan(5);
+		}
+	});
+	test('a thumb that lifts for a moment to turn costs nothing, even with it on its way up', () => {
+		const { s, pounds, does } = held();
+		does({ x: 1, y: 0 }, 1);
+		const { charge } = f(s).player;
+		for (const lifts of [0.05, 0.1, SOON - STEP * 2]) { does(STILL, lifts); does({ x: -1, y: 0 }, STEP * 2); }
+		expect([pounds.length, f(s).player.charge >= charge]).toEqual([0, true]);
+		const { x } = f(s).player;
+		does({ x: -1, y: 0 }, 0.2);
+		expect(f(s).player.x).toBeLessThan(x - 5);
+		does(STILL, 1);
+		expect(pounds).toHaveLength(1);
+	});
+	test('if something throws her before it lands she still has it', () => {
+		const { s, pounds, does } = held();
+		does({ x: 1, y: 0 }, 1);
+		does(STILL, STOP.waits + STEP * 3);
+		expect(f(s).player.heft).toBeDefined();
+		f(s).player.thrown = 0.3;
+		does(STILL, 0.25);
+		expect([pounds.length, f(s).player.charge > 0.8]).toEqual([0, true]);
+		does(STILL, 0.5);
+		expect(pounds).toHaveLength(1);
+	});
+	test('a dash holds her where it lands on something, and lets her go again', () => {
 		const { s, pounds, does } = onto();
 		while (!pounds.length) does({ x: 1, y: 0 }, STEP / 2);
 		const { x } = f(s).player;

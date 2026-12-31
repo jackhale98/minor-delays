@@ -1,15 +1,14 @@
 import { inside } from '../rules/surroundings.ts';
 import { aloft } from '../rules/habits.ts';
 import { idle } from '../rules/hits.ts';
-import { head, lands, type Slam } from '../rules/heft.ts';
+import { ahead, head, HEFT, lands, type Slam, STOP } from '../rules/heft.ts';
 import { shutIn } from '../rules/key.ts';
 import { mirrored } from '../rules/powered.ts';
 import { ON, targets } from '../rules/parts/rattles.ts';
 import { DASH } from '../rules/fight.ts';
-import { HEFT } from '../rules/heft.ts';
 import type { Sim } from '../rules/state.ts';
 
-// How a bot goes about it with something that only comes down where a dash ends: it looks round for where a dash would do the most.
+// How a bot goes about it with something heavy: it looks round for where a dash would do the most, and stops where it is if there's something right there and no dash that's worth it.
 
 /** How many ways it looks. How near anything it wouldn't hit can be to where she'd be left standing, and what each of those counts against it. */
 const WAYS = 16, NEAR = 30, AGAINST = 4;
@@ -34,4 +33,11 @@ export function best(s: Sim, part: Slam, wet: boolean, uses: boolean, bad: (at: 
 		if (does > (top?.does ?? 0)) top = { x, y, does };
 	}
 	return top;
+}
+
+/** Whether to stand still for it to come down: it's on its way already, or she's wound up enough and there's something near enough to land it on. */
+export function stops(s: Sim, part: Slam, enough: number, uses: boolean, near: { x: number; y: number; size: number } | null): boolean {
+	const p = s.fight.player, far = ahead(s, part), off = (at: { x: number; y: number }) => Math.hypot(at.x - p.x, at.y - p.y);
+	if (p.heft?.stop) return true;
+	return !!p.wound && p.charge >= enough && ((!!near && off(near) - near.size < far + part.reach * STOP.reach[1] * 0.7) || (uses && targets(s, STOP.waits + STOP.raises).some((t) => off(t) < far + ON / 2)));
 }

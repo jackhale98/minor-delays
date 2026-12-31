@@ -92,7 +92,7 @@ export function step(s: Sim, here: Doing, dt: number): void {
 	const { part, now } = here, { fight } = s;
 	if (rests(fight)) { now.up = []; return; }
 	if (part.nests) for (const e of nests(s)) if (!now.up.some((o) => o.nest === e.id && (o.is === 'looks' || o.is === 'out'))) e.under = true;
-	if (now.asleep) { if (waiting(s)) return; now.asleep = false; }
+	if ((now.asleep = !!part.sleeps && waiting(s))) return;
 	const blows = fight.happened.flatMap((h) => (h.type === 'pound' ? [h] : []));
 	for (const o of now.up) {
 		const at = spot(part, o.at), e = o.nest === undefined ? undefined : fight.growth.find((g) => g.id === o.nest && g.health > 0);

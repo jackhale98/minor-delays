@@ -125,7 +125,7 @@ const weapon = (s: Sim) => s.content.weapons[s.run.weapon]!;
 
 export function moving(s: Sim): boolean { delete s.fight.player.jet?.on; return run(s, weapon(s).moving); }
 
-/** Whether she holds on to what she's stored till a dash ends. */
+/** Whether what she's stored comes down with something heavy, in its own time, and doesn't go off the moment she stops. */
 export const holds = (s: Pick<Sim, 'content' | 'run'>): boolean => !!s.content.weapons[s.run.weapon]!.lands;
 /** Stopping: everything stored by moving goes off at once. */
 export function release(s: Sim): void {

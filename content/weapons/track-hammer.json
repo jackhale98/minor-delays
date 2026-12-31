@@ -1,7 +1,7 @@
 {
 	"name": "Track hammer",
 	"from": "place-welln",
-	"text": "Moving winds you up. It comes down where a dash ends.",
+	"text": "Moving winds you up. Stop or dash to slam it down.",
 	"standing": [
 		{ "do": "swing", "damage": 3, "range": 22, "every": 0.7, "winds": 0.25 }
 	],

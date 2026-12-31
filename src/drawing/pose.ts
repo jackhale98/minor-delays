@@ -1,3 +1,4 @@
+import { HEFT } from '../rules/heft.ts';
 import { pressure, spraying } from '../rules/hose.ts';
 import type { Fight } from '../rules/state.ts';
 
@@ -70,7 +71,7 @@ export function pose(m: Memory, fight: Fight): Pose {
 	// Thrown or hit, you go backward, so you face the way you came from.
 	if (p.thrown > 0) return as(['thrown', 'hurt'], m.knocked > 0);
 	if (m.hurt < LASTS.hurt) return as(['hurt'], m.knocked > 0);
-	if (p.heft && !fight.over) return as([p.dashing > 0 ? 'heft1' : p.heft.falls > 0 ? 'heft2' : 'heft3', 'fire2'], p.dashing > 0 && Math.abs(p.dx) > 0.2 ? p.dx < 0 : left);
+	if (p.heft && !fight.over) return as([p.dashing > 0 || (p.heft.stop && p.heft.falls > HEFT.falls) ? 'heft1' : p.heft.falls > 0 ? 'heft2' : 'heft3', 'fire2'], p.dashing > 0 && Math.abs(p.dx) > 0.2 ? p.dx < 0 : left);
 	// One that hit nothing doesn't hold her there, but it still has to come up again if she stays.
 	if (m.pound < LASTS.pound && p.dashing <= 0 && p.still > 0) return as(['heft3', 'fire2']);
 	if (p.dashing > 0) return as(['dash', 'walk1'], Math.abs(p.dx) > 0.2 ? p.dx < 0 : left);

@@ -34,7 +34,7 @@ export type WeaponPart =
 /** What water does to growth it lands on: how fast it's pushed, how much it's hurt by whatever that sends it into, and how many seconds it's soaked for. Shocks hurt it more until it's dry. */
 export interface Water { force: number; slams: number; soaks: number }
 
-/** When each part can be used. `stop` is letting go of everything you stored by moving. With `lands` it's let go of where a dash ends and nowhere else, and she keeps it till then. */
+/** When each part can be used. `stop` is letting go of everything you stored by moving. With `lands` it's something heavy: it's let go of a moment after she stops, or where a dash ends, and that's harder. */
 export const SLOTS = {
 	moving: ['trail'],
 	standing: ['shoot', 'zap', 'dribble', 'swing'],

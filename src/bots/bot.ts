@@ -17,7 +17,7 @@ import type { Boarding, Shift } from '../rules/shift.ts';
 import { beside, edge, fromWater, inside, nearLine, parted, rim } from '../rules/surroundings.ts';
 import { trackOf } from '../rules/track.ts';
 import { Explorer, press } from './explorer.ts';
-import { best } from './heavy.ts';
+import { best, stops } from './heavy.ts';
 import { heavy } from '../rules/heft.ts';
 
 const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -297,6 +297,7 @@ export class Bot {
 			const has = pressure(p), others = awake.some((e) => e.id !== p.jet?.on && !above(e) && apart(e, p) < 26 && !content.enemies[e.kind]!.rooted), there = reaches({ content, run, fight: f }, p, Math.atan2(near.y - p.y, near.x - p.x), jet.range) + size(near.kind) + 4 > close, aims = close < jet.range * 0.85 && !others && there;
 			if (aims && (p.still > 0 ? has > 0.04 : has >= (this.skill >= 1 && backed({ content, run, fight: f }, p, near) ? 0.45 : 0.85))) return { ...act, x: 0, y: 0 };
 		}
+		else if (maul && !threat && (p.heft || dashes({ run, content, fight: f }) < 1) && stops({ content, run, fight: f }, maul, HEAVY.charge, this.uses, near ? { x: near.x, y: near.y, size: size(near.kind) } : null)) return { ...act, x: 0, y: 0 };
 		else if (!jet && !maul && !threat && (stop || (p.still > 0 && p.still < (!trails ? 0.55 : still && close < range ? 1.3 : 0.12) && close > 24 && danger < 70))) return { ...act, x: 0, y: 0 };
 		this.#turn += 0.05;
 		const d = Math.hypot(x, y) || 1;
