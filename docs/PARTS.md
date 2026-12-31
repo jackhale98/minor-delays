@@ -137,7 +137,7 @@ Wait until few branches are open, as this moves a lot of code. It changes nothin
 2. **A rough picture, for whoever's building it.** Look at it cold. A streetcar on a train platform would have ended here.
 3. **A room file made of parts,** the bots' numbers, and its own drawings and sounds.
 4. **Somebody else plays it.**
-5. **In it goes,** with what it sends home and its plaque. The owner plays it with the rest of [its section](WORK.md).
+5. **In it goes,** with what it sends home and something to read that fits the place. The owner plays it with the rest of [its section](WORK.md).
 
 ## Progress
 

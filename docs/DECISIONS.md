@@ -4,6 +4,7 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 31, 2026 | A station's facts are on something that was in the room all along: a notice on a bulletin board, a journal on a desk, a sheet of paper on the floor. It's there in the dark too, and nothing points at it | The owner wants it less obvious than a plaque that turns up when you win |
 | Dec 30, 2026 | Opening a new line is always a boss fight, right where the line starts. Commuter Rail has one at North Station and one at South Station, and the ferries have one | The owner's rule. The Orange Line already works this way, with Moving Shortly behind the gate at State |
 | Dec 30, 2026 | The subway lines get about the same number of bosses, which is three. Every boss takes a tool to beat or to reach, or beating it gets you one | The owner's rule. Orange only had two, so Forest Hills gets a full boss. The train that splits in two at JFK/UMass had nothing to do with any tool, so it takes the smoke mask |
 | Dec 30, 2026 | In a boss fight the music hardly drops for a hit or a horn, and those are quieter | The owner said the effects at Schedule Adjustment were much louder than the music, and shouldn't push it down like that |
