@@ -21,7 +21,7 @@ import { ahead, trackOf } from '../rules/track.ts';
 import { Aboard } from './aboard.ts';
 import { Looming } from './boss.ts';
 import { Blaze } from './fire.ts';
-import { arrows, climbs, fill, filledAt, flood, openings, signs, sunk, wading } from './beyond.ts';
+import { arrows, bogged, climbs, fill, filledAt, flood, openings, signs, sunk, wading } from './beyond.ts';
 import { borrowed, dress, hourOf, skyOver } from './dress.ts';
 import { Effects } from './effects.ts';
 import { DIM, lamps } from './flicker.ts';
@@ -55,6 +55,8 @@ export interface Extras { /** Whether there's something here she hasn't read, or
 const PERSON = 'track-walker';
 /** How high growth goes that's been sent up over everything. */
 const FLIES = 46;
+/** How far down her boots go in a soft floor. */
+const BOOTS = 5;
 /** Shots leave the tip of the tool and sink to the height of the growth, over this many pixels. */
 const FLIGHT = { to: 5, over: 26 };
 /** Seconds it takes a place in the dark to turn into the same place with its lights on. */
@@ -628,6 +630,8 @@ export class Scene {
 		if (hurt > 0.3 && p.safe > 0 && hurt < 1.1 && !fight.over && this.#blink(16)) return;
 		const deep = this.#deep(fight, p), her = () => this.#put(this.sprites.person(PERSON, run.weapon, how, hurt < 0.07 && !this.calm ? 'white' : 'plain'), p.x, p.y);
 		if (deep) return wading(this.#g, p.x, p.y, 7, 14, this.#wet(deep), this.art.palette, fight.time, this.calm, her);
+		const down = this.#parts.sunk({ content: this.content, fight }, p) * BOOTS;
+		if (down >= 1) return bogged(this.#g, p.x, p.y, down, 12, this.art.palette, her);
 		this.#shadow(p.x, p.y - 1, 14);
 		her();
 	}
@@ -731,9 +735,9 @@ export class Scene {
 		const name = held && sheet.frames[held.as] ? held.as : this.#growing.frame(e, sheet), s = this.sprites.growth(worn, name, this.#growing.left(e), edge ? 'edge' : this.#effects.flash.has(e.id) ? 'struck' : look ?? 'plain'), usual = this.sprites.growth(worn, 'move1').image;
 		// Stopped dead, all at once, and pale with it.
 		const froze = !e.asleep && e.stun > 0 && frozen(fight);
-		const jitter = this.calm || e.asleep || froze || held ? 0 : e.stun > 0 ? Math.random() * 2 - 1 : poised ? Math.random() - 0.5 : 0, hop = this.calm || froze || held || !/move|loot/.test(name) ? 0 : Math.abs(Math.sin(e.phase * 9)) * note(sheet.notes, 'hop', 0), top = y - Math.max(usual.height, s.image.height);
+		const jitter = this.calm || e.asleep || froze || held ? 0 : e.stun > 0 ? Math.random() * 2 - 1 : poised ? Math.random() - 0.5 : 0, hop = this.calm || froze || held || !/move|loot/.test(name) ? 0 : Math.abs(Math.sin(e.phase * 9)) * note(sheet.notes, 'hop', 0), down = this.#parts.sunk({ content: this.content, fight }, e) * usual.height, top = y - Math.max(usual.height, s.image.height) + down;
 		if (edge) return this.#put(s, x, y - hop + (rooted ? 2 : 0));
-		if (e.under) return sunk(g, x, y, s.image.height, palette.l!, fight.time, this.calm, () => this.#put(s, x, y + 2));
+		if (e.under && !down) return sunk(g, x, y, s.image.height, palette.l!, fight.time, this.calm, () => this.#put(s, x, y + 2));
 		if (e.flung?.over) return this.#flying(e.flung.over, x, y, s);
 		const deep = this.#deep(fight, { x, y }), it = () => {
 			if (e.asleep) g.globalAlpha *= 0.6;
@@ -747,7 +751,8 @@ export class Scene {
 			g.globalAlpha /= 0.6;
 			this.#put(this.sprites.growth(worn, name, this.#growing.left(e), 'soft'), x, y);
 		};
-		if (deep) wading(g, x, y, rooted ? 6 : Math.round(s.image.height * (e.asleep ? 0.25 : 0.4)) + 3, s.image.width - 4, this.#wet(deep), palette, fight.time, this.calm, it);
+		if (down) bogged(g, x, y, down, s.image.width - 4, palette, it);
+		else if (deep) wading(g, x, y, rooted ? 6 : Math.round(s.image.height * (e.asleep ? 0.25 : 0.4)) + 3, s.image.width - 4, this.#wet(deep), palette, fight.time, this.calm, it);
 		else { this.#shadow(x, y, rooted ? size * 2.6 : usual.width - 3); this.#rocking(e, x, y, it); }
 		g.globalAlpha = 1;
 		this.#hose.soaked(e, x, y, size, s.image.height, fight.time);

@@ -124,6 +124,19 @@ export function sunk(g: Canvas, x: number, y: number, high: number, light: strin
 	g.restore();
 	for (let i = 0; i < 4; i++) { const up = calm ? i / 4 : (time * 0.5 + i / 4) % 1; block(g, light, Math.round(x - 9 + i * 6 + Math.sin(up * 9 + i) * 2), Math.round(y - high * 0.4 - up * high * 0.7), up < 0.5 ? 1 : 2, up < 0.5 ? 1 : 2); }
 }
+/** Draws somebody who's gone down into a floor that's soft: this many rows of them, with the edge of it round what's still showing. */
+export function bogged(g: Canvas, x: number, y: number, down: number, wide: number, palette: Palette, draw: () => void): void {
+	const line = Math.round(y) + 1, half = Math.round(wide / 2) + 2;
+	for (const [i, inset] of [0, 2, 5].entries()) block(g, palette[i === 1 ? 'q' : 'k']!, Math.round(x) - half + inset, line - 1 + i, (half - inset) * 2, 1);
+	g.save();
+	g.beginPath();
+	g.rect(Math.round(x) - 60, line - 120, 120, 120);
+	g.clip();
+	g.translate(0, Math.round(down));
+	draw();
+	g.restore();
+	block(g, palette.k!, Math.round(x) - half + 1, line, (half - 1) * 2, 1);
+}
 /** Draws somebody up to their waist in it. What's under shows through a little. */
 export function wading(g: Canvas, x: number, y: number, up: number, wide: number, [, light]: string[], palette: Palette, time: number, calm: boolean, draw: () => void): void {
 	const line = Math.round(y - up), clip = (top: number, tall: number, alpha: number) => { g.save(); g.beginPath(); g.rect(Math.round(x) - 60, top, 120, tall); g.clip(); g.globalAlpha *= alpha; draw(); g.restore(); };

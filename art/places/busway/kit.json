@@ -1,0 +1,10 @@
+{
+  "busway": {
+    "width": 520, "sky": "open", "floor": ["floor"], "bays": [["wall"]],
+    "also": [
+      { "draw": "market/creeps", "x": 68, "y": 30, "only": "nests" },
+      { "draw": "market/creeps-two", "x": 404, "y": 18, "only": "nests" },
+      { "draw": "market/creeps", "x": 300, "y": 61, "only": "nests" }
+    ]
+  }
+}

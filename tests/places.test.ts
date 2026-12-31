@@ -153,7 +153,7 @@ describe('home before anyone lived there', () => {
 		expect(at('station').then!.layout).toEqual(all.layout);
 		run.lit = lit;
 	});
-	test('what she brings home doesn\'t hide the chalk that\'s for something else', () => {
+	test('what she brings home doesn\'t stand on the chalk that\'s for something else, or hide much of it', () => {
 		const wide = (id: string) => art.things[id]!.frames.whole!.rows[0]!.length, over = (a: number, b: number, c: number, d: number) => Math.max(0, Math.min(b, d) - Math.max(a, c));
 		let marks = 0;
 		for (const [id, room] of Object.entries(fightContent.rooms)) for (const { draw, x, y, until } of (art.rooms[room.theme ?? '']?.[id] as Layout | undefined)?.stands ?? []) {
@@ -163,6 +163,8 @@ describe('home before anyone lived there', () => {
 			for (const t of room.things) if ('thing' in t && t.has && t.has !== until) {
 				const of = wide(t.thing!) / 2, tall = art.things[t.thing!]!.frames.whole!.rows.length, hides = over(x - half, x + half, t.x - of, t.x + of) * over(y, y + foot, t.y - tall, t.y) / (half * 2 * foot);
 				expect(hides, `${t.thing} on ${draw}`).toBeLessThan(0.2);
+				const size = t.size ?? fightContent.things[t.thing!]!.size;
+				expect(over(x - half, x + half, t.x - size, t.x + size) > 0 && t.y > y && t.y <= y + foot, `${t.thing} stands on ${draw}`).toBe(false);
 			}
 		}
 		expect(marks).toBeGreaterThan(0);
