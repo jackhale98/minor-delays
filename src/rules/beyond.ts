@@ -10,7 +10,6 @@ import { letDown, locks, rush, rushed } from './parts/locks.ts';
 import { between, pick, random } from './random.ts';
 import type { Fight, Input, Opening, Player, Run, Sim } from './state.ts';
 import { keepOut, place, RISES, stillBroken, WALL } from './surroundings.ts';
-import { trackOf } from './track.ts';
 
 // Going into a place off a station and walking about in it. The place is a file, in content/beyond/. What's in the way is in
 // content/barriers/, and what gets by it in content/tools/.
@@ -85,11 +84,10 @@ export function goIn(content: FightContent, run: Run, room: string, by: Way | nu
 	const lights = lightsIn(content, run, room), before = lights === 'on' ? [] : run.beyond!.rooms[room], r = content.rooms[room]!, s = enter(content, run, room, run.at.station, { nextWave: content.shifts.beyond.every, lights, ...more }), { fight } = s, p = fight.player;
 	for (const [way, door] of waysOut(s)) bar(s, way, door);
 	stillBroken(s);
-	// What there is to read and take home turns up with the lights, as it does on a platform. Something to read can have been there all along.
+	// What there is to take home turns up with the lights, as it does on a platform.
 	// Whatever had growth in it, or might have, stands open.
 	if (lights === 'on') fight.things = fight.things.filter((t) => { const { grows, opens } = content.things[t.kind]!; return !grows && !opens; });
-	if (lights === 'off') { const { page } = trackOf(run).places[run.at.station]!.madeOf; fight.things = fight.things.filter((t) => t.kind !== page || content.things[page]!.always); }
-	else {
+	if (lights !== 'off') {
 		const keep = toTake(content, run), spare = r.uses?.find((u) => u.does === 'take');
 		if (keep && spare) place(s, content.keeps[keep]!.thing!, spare.x, spare.y);
 		const tool = toFind(content, run), lies = r.uses?.find((u) => u.does === 'tool');

@@ -27,6 +27,7 @@
     { "thing": "wooden-escalator", "x": 286, "y": 104, "box": [204, 66, 356, 104] },
     { "thing": "column", "x": 150, "y": 116 },
     { "thing": "column", "x": 410, "y": 116 },
+    { "role": "page", "x": 322, "y": 156 },
     { "role": "low-spot", "x": 160, "y": 150, "size": 26 },
     { "role": "panel", "x": 118, "y": 96 },
     { "role": "panel", "x": 440, "y": 92 }

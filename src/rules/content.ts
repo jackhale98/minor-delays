@@ -327,6 +327,8 @@ export interface Thing {
 	size: number;
 	/** Nobody can walk through it. */
 	solid?: boolean;
+	/** Something to read that only turns up with the lights. Anything else there is to read has been there all along. */
+	waits?: boolean;
 	/** A dash goes over it, and so does anything that's thrown. It has to have a `box`. */
 	over?: boolean;
 	/** What it stops in the air. */
@@ -348,8 +350,6 @@ export interface Thing {
 	glass?: boolean;
 	/** What it sounds like when that's cracked it, and when it breaks, from content/sounds/. */
 	sounds?: { cracks?: string; breaks?: string };
-	/** Something to read that was there before she came. She can see it in the dark, and read it once the lights are on. */
-	always?: boolean;
 	/** Broken, it stays that way for as long as she's down there. What it left on the floor stays as well. */
 	stays?: boolean;
 	/** How much each braking takes off its health. */

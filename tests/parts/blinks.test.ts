@@ -186,10 +186,6 @@ describe('the portraits', () => {
 		expect(f(s).growth).toEqual([]);
 		expect([here.now.in, here.now.lit]).toEqual([[], -1]);
 	});
-	test('the book was there before she came', () => {
-		const book = Object.keys(fightContent.things).filter((id) => fightContent.things[id]!.always), s = arrive(STATION);
-		expect(f(s).things.filter((t) => book.includes(t.kind)).length).toBe(1);
-	});
 	test('its file is checked', () => {
 		expect(wrong(fightContent, PART, ROOM)).toEqual([]);
 		expect(wrong(fightContent, { ...PART, at: [2, 200] }, ROOM)).toEqual(['one of its paintings is off the wall.']);

@@ -1,7 +1,13 @@
-import type { Frame, Notes, Palette } from '../art/grids.ts';
+import type { Frame, Notes, Palette, Sheet } from '../art/grids.ts';
 import { block } from './paint.ts';
 
-// A plaque or a book up close. The drawing stretches to fit what's written on it, by repeating some of its rows and columns.
+// A plaque, a book or a sheet of paper up close. The drawing stretches to fit what's written on it, by repeating some of its rows and columns.
+
+/** What a thing she can read looks like up close. Several can share a page: `reads` in a thing's drawing says whose, then the colors that are different on it, two by two. Without that it's the one with the thing's own name. */
+export function upClose({ pages, things }: { pages: Record<string, Sheet>; things: Record<string, Sheet> }, thing: string): Frame | undefined {
+	const [page = thing, ...tone] = (things[thing]?.notes.reads ?? []).map(String), whole = pages[page]?.frames.whole, turns = new Map(tone.flatMap((from, i): [string, string][] => (i % 2 ? [] : [[from, tone[i + 1]!]])));
+	return whole && turns.size ? { ...whole, rows: whole.rows.map((row) => row.replace(/./g, (letter) => turns.get(letter) ?? letter)) } : whole;
+}
 
 /** Which of a drawing's rows or columns to use, in order, to make it `size` long: all its own, and the stretches that can repeat doing so in turn. */
 export function spread(count: number, runs: readonly (readonly number[])[], size: number): number[] {
