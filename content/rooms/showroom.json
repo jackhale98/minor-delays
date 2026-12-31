@@ -9,14 +9,14 @@
   "without": ["eel"],
   "joins": [{ "enemy": "small-fry", "share": 1.2 }],
   "start": { "x": 96, "y": 184 },
-  "nests": { "enemy": "nest", "from": [0, 0, 0], "every": 3, "perMinute": 3, "at": [{ "x": 120, "y": 116 }, { "x": 330, "y": 104 }, { "x": 420, "y": 176 }] },
+  "nests": { "enemy": "nest", "from": [0, 0, 0], "every": 3, "perMinute": 3, "at": [{ "x": 120, "y": 116 }, { "x": 322, "y": 96 }, { "x": 372, "y": 150 }] },
   "does": [
     {
       "do": "plays",
       "thing": "grand-piano",
       "reach": 160,
       "pushes": 420,
-      "slams": 5,
+      "slams": 8,
       "jams": 6,
       "rests": 10,
       "button": "Play",

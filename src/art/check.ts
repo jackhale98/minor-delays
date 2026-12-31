@@ -82,6 +82,7 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 	for (const { draw } of home.camp.stands) if (!folders.things[draw]) say(`art/home/kit: there's no art/things/${draw}.txt.`);
 	for (const { draw, has } of [...home.camp.pieces, ...home.camp.looks, ...home.camp.stands, ...home.camp.pools.map((p) => ({ draw: 'a pool of light', has: p.has }))]) if (has !== undefined && !Object.hasOwn(content.keeps, has)) say(`art/home/kit: ${draw} waits for "${has}", and there's no content/keeps/${has}.json.`);
 	const built = new Set(homes(content).map((b) => b.id));
+	for (const [id, kinds] of Object.entries(rooms)) for (const r of Object.values(kinds)) if (!('kinds' in r)) for (const { draw, until } of r.stands ?? []) if (until !== undefined && !Object.hasOwn(content.keeps, until)) say(`art/places/${id}/kit.json: ${draw} goes once she has "${until}", and there's no content/keeps/${until}.json.`);
 	for (const p of [...home.camp.pieces, ...home.camp.looks, ...home.camp.stands, ...home.camp.pools]) for (const id of [p.up ?? [], p.until ?? []].flat()) if (!built.has(id)) say(`art/home/kit: ${'draw' in p ? p.draw : 'a pool of light'} waits for "${id}", and that isn't a piece of home to build.`);
 	for (const { draw } of home.camp.looks) if (!folders.things[draw]) say(`art/home/kit: there's no art/things/${draw}.txt.`);
 	for (const [kind, folder] of Object.entries(folders) as [keyof typeof folders, Folder][]) for (const [id, { frames }] of Object.entries(folder)) for (const [name, { rows }] of Object.entries(frames)) {

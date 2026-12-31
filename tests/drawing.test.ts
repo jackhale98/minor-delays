@@ -48,6 +48,11 @@ describe('the art', () => {
 		cars.rooms[car!]!.car!.width += 10;
 		expect(checkArt(cars, fightContent).join()).toContain(`art/places/${car}/kit.json: car is`);
 	});
+	test('so is a chalk mark for something nobody can find', () => {
+		const broken = structuredClone(art), chalk = (broken.rooms['state-orange']!['home-orange'] as Layout).stands!.find((t) => t.until)!;
+		chalk.until = 'pianola';
+		expect(checkArt(broken, fightContent).join()).toContain(`${chalk.draw} goes once she has "pianola"`);
+	});
 	test('so is something that fills the end of a room and doesn\'t say how', () => {
 		const id = Object.values(fightContent.barriers).find((b) => b.fills)!.fills!.thing, says = (notes: Record<string, (string | number)[]>) => { const broken = structuredClone(art); Object.assign(broken.things[id]!, { notes }); return checkArt(broken, fightContent).join('\n'); }, needs = `art/things/${id}: it fills one end of a room, so it needs a "fills" note`;
 		expect(says({})).toContain(needs);

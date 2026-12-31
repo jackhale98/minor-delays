@@ -5,6 +5,7 @@ import { cargo, type Found, look } from './finds.ts';
 import { bring, nest, nestsIn, spawn, mix, wave } from './growth.ts';
 import { apart, clamp, say, STAYS, wake } from './hits.ts';
 import { enough, OTHER } from './layout.ts';
+import { goOn, keepsOn } from './parts.ts';
 import { letDown, locks, rush, rushed } from './parts/locks.ts';
 import { between, pick, random } from './random.ts';
 import type { Fight, Input, Opening, Player, Run, Sim } from './state.ts';
@@ -101,6 +102,9 @@ export function goIn(content: FightContent, run: Run, room: string, by: Way | nu
 	if (before) {
 		const back = before.map(({ after: _, ...e }) => spawn(s, e.kind, e.x, e.y, { ...e, stun: 0.5 }));
 		before.forEach(({ after }, i) => { if (after !== undefined) back[i]!.after = back[after]!.id; });
+		// A nest that was stunned still is, and whatever the room was in the middle of has gone on without her.
+		const gone = run.beyond!.away?.[room];
+		if (gone) { back.forEach((e, i) => { e.stun = Math.max(e.stun, gone.stun[i]! - gone.for); }); goOn(s, gone, new Map(gone.ids.map((id, i) => [id, back[i]!.id]))); delete run.beyond!.away![room]; }
 	} else {
 		if (r.nests && !burnt(run)) nest(s);
 		if (r.fits !== 'end' || !burnt(run)) for (const { kind, x, y, once } of r.sleeps ?? []) if (apart({ x, y }, p) > CLEAR && (!once || !turned(s) || run.beyond!.fresh)) bring(s, kind, x, y, { asleep: true });
@@ -296,7 +300,8 @@ function clear(s: Sim): void {
 export function leaveRoom(run: Run, fight: Fight): void {
 	if (!run.beyond) return;
 	// The big one goes back to sleep, and has all its health back.
-	const left = fight.growth.filter((e) => e.health > 0 && e.id !== fight.boss?.id), place = new Map(left.map((e, i) => [e.id, i]));
+	const left = fight.growth.filter((e) => e.health > 0 && e.id !== fight.boss?.id), place = new Map(left.map((e, i) => [e.id, i])), does = keepsOn(fight);
+	if (does.length) run.beyond.away = { ...run.beyond.away, [fight.room]: { for: 0, does, ids: left.map((e) => e.id), stun: left.map((e) => (e.nest ? e.stun : 0)) } };
 	run.beyond.rooms[fight.room] = left.map(({ kind, x, y, health, full, asleep, nest, twist, after }) => ({ kind, x, y, health, full, asleep, nest, ...(twist && { twist }), ...(place.has(after!) && { after: place.get(after!)! }) }));
 }
 /** Through to the next room. */

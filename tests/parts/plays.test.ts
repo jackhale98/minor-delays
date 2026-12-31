@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { fightContent } from '../../src/content/index.ts';
 import { helps, soon, worth, wrong } from '../../src/rules/parts.ts';
-import { lined, NEAR, offers, type Plays } from '../../src/rules/parts/plays.ts';
+import { lined, NEAR, type Plays } from '../../src/rules/parts/plays.ts';
 import type { Shift } from '../../src/rules/shift.ts';
 import type { Happened } from '../../src/rules/state.ts';
 import { f, light, put, STILL } from '../rules.ts';
@@ -84,6 +84,43 @@ describe('the piano', () => {
 		expect(rang(quiet(all, 0.2), PART.sounds!.over!)).toBe(1);
 		expect(s.near).toMatchObject({ does: 'press' });
 	});
+	test('going down the stairs and back up doesn\'t make it ready, or let a nest off', () => {
+		const all = between(), { s, nest } = all;
+		s.press();
+		quiet(all, 1);
+		const { age } = hereOf(s, 'plays').now.notes[0]!, { stun } = nest, up = ROOM.uses!.find((u) => u.does === 'up')!;
+		place(s, up.x, up.y);
+		s.goUp();
+		expect(f(s).room).not.toBe(ID);
+		for (let t = 0; t < 2; t += 1 / 60) s.step(STILL);
+		const down = s.content.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!;
+		place(s, down.x, down.y + 10);
+		s.goDown();
+		const { notes } = hereOf(s, 'plays').now, back = f(s).growth.find((e) => e.id === notes[0]?.jammed[0]);
+		expect([f(s).room, notes.length, back?.nest, back?.x]).toEqual([ID, 1, true, nest.x]);
+		expect(notes[0]!.age).toBeCloseTo(age + 2, 1);
+		expect(back!.stun).toBeCloseTo(stun - 2, 1);
+		// If she's gone for long enough it's ready when she's back.
+		place(s, up.x, up.y);
+		s.goUp();
+		for (let t = 0; t < PART.rests; t += 1 / 60) s.step(STILL);
+		place(s, down.x, down.y + 10);
+		s.goDown();
+		expect(hereOf(s, 'plays').now.notes).toEqual([]);
+	});
+	test('once it\'s lit she can play it whenever she likes, and it\'s only a piano', () => {
+		const all = alone(), { s, here } = all;
+		light(s);
+		Object.assign(f(s), { over: null });
+		place(s, KEYS.x, KEYS.y);
+		expect([f(s).lights, s.near]).toEqual(['on', expect.objectContaining({ does: 'press', says: PART.button })]);
+		s.press();
+		const heard = quiet(all, 2);
+		expect([rang(heard, PART.sounds!.comes!), heard.some((h) => h.type === 'hint'), s.near?.does]).toEqual([1, false, 'press']);
+		s.press();
+		expect(rang(quiet(all, PART.rests + 1), PART.sounds!.over!)).toBe(0);
+		expect([here.now.notes, s.run.health]).toEqual([[], 100]);
+	});
 	test('she\'s told how to use it the first time she does, and only then', () => {
 		const { s } = alone();
 		s.press();
@@ -98,7 +135,7 @@ describe('the piano', () => {
 		put(s, CRAWLER, PIANO.x + 60, PIANO.y - 20, still);
 		expect(ready()).toEqual([true, true]);
 		light(s);
-		expect([helps(sim(s)), offers(sim(s), here)]).toEqual([[], null]);
+		expect([helps(sim(s)), worth(sim(s), here)]).toEqual([[], false]);
 	});
 });
 

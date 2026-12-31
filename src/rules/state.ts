@@ -87,6 +87,8 @@ export interface Growth {
 /** Growth going up over everything: where from and to, how long it's been in the air, how long it takes, and how close to where it lands it hurts her, if it does. */
 export interface Over { from: { x: number; y: number }; to: { x: number; y: number }; on: number; takes: number; lands?: number; by?: string }
 
+/** What some of a room's parts were in the middle of when she left it, and for how many seconds she's been gone. The ids are of the growth she left there, in the order it's written down, and `stun` is how long any nest in it had left to be stunned. */
+export interface Away { for: number; does: Doing[]; ids: number[]; stun: number[] }
 /** Growth in a room she's left, for when she's back. */
 export interface Resting { kind: string; x: number; y: number; health: number; full: number; asleep: boolean; nest: boolean; twist?: string; /** Which of the others it was behind, by its place in the list. */ after?: number }
 
@@ -369,7 +371,7 @@ export interface Run {
 	/** The tools she's found on this trip. */
 	got?: string[];
 	/** The place off the station she's at, once she's been into it: how long she's spent there, what she's picked up, and the growth she's left behind in each room. */
-	beyond: { place: string; seconds: number; taken: string[]; /** The weapon she's hung in the cabinet. */ hung?: string; rooms: Record<string, Resting[]>; /** What was lying about on the platform when she went in. */ left?: Fight['hearts']; /** What's lying about in the room whose nests kept the station dark, now that it's lit. */ hearts?: Fight['hearts']; /** She's picked up the tool that's here since she came in, so nobody's been round it since it turned. */ fresh?: boolean } | null;
+	beyond: { place: string; seconds: number; taken: string[]; /** The weapon she's hung in the cabinet. */ hung?: string; rooms: Record<string, Resting[]>; away?: Record<string, Away>; /** What was lying about on the platform when she went in. */ left?: Fight['hearts']; /** What's lying about in the room whose nests kept the station dark, now that it's lit. */ hearts?: Fight['hearts']; /** She's picked up the tool that's here since she came in, so nobody's been round it since it turned. */ fresh?: boolean } | null;
 	/** The train, or null on foot. `to` is the id of the last station it goes to. */
 	train: { trip: string; service: string; to: string; voice: string; /** The numbers of its cars, or an empty list. */ cars: string[]; /** How full each car is, and the one she's in. */ loads: string[]; load: string; /** Which car she's in, counted from the front, and all the ones she's been in. */ at: number; been: number[]; /** It's a bus in place of one. */ bus?: true } | null;
 	direction: 0 | 1;

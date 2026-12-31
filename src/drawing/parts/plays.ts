@@ -12,8 +12,10 @@ const NOTES = ['..#####', '..#####', '..#...#', '..#...#', '.##..##', '###.###',
 const DOWN = 0.7;
 /** The note on the floor: how far behind its edge each ring after the first is, and how long the last of it takes to go. */
 const RINGS = { apart: 11, many: 4, goes: 0.3, calm: 0.7 };
-/** What floats up off it as it dies away: how many at first, how long each takes, how far it goes up and to the side, and how much of its rest they're there for. */
-const RISES = { many: 4, takes: 2.2, up: 46, side: 11, for: 0.75 };
+/** What floats up off it as it dies away: how many at first, how long each takes, and how far it goes up and to the side. There are fewer and fewer, and the last of them is there until she can play again. */
+const RISES = { many: 4, takes: 2.2, up: 46, side: 11 };
+/** The big one over it when she can: how far up, how much bigger, how far it bobs, and how long it takes to come, with a flash. */
+const READY = { up: 78, times: 2, bobs: 2, comes: 0.5 };
 /** Over whoever'd go into a nest: how far up, and how fast it bobs. */
 const OVER = { up: 11, bobs: 3 };
 /** Round a nest that's jammed: how many, how far out, how far up, and how fast they go round. */
@@ -23,17 +25,18 @@ const DOTS = 6;
 
 export const draw: Draw<Doing> = ({ g, art, sprites, calm }) => {
 	const { palette } = art;
-	const notes = (x: number, y: number, color: string, edge = true) => {
-		const left = Math.round(x) - 3, top = Math.round(y) - 7;
-		for (const [ink, dx, dy] of [...(edge ? [[palette.k!, -1, 0], [palette.k!, 1, 0], [palette.k!, 0, -1], [palette.k!, 0, 1]] as const : []), [color, 0, 0]] as const) NOTES.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') block(g, ink, left + i + dx, top + j + dy, 1, 1); });
+	/** When each of them was last still going, so there's a flash as it's ready. */
+	const last = new Map<number, number>();
+	const notes = (x: number, y: number, color: string, times = 1) => {
+		const left = Math.round(x) - 3 * times, top = Math.round(y) - 7 * times;
+		for (const [ink, dx, dy] of [[palette.k!, -1, 0], [palette.k!, 1, 0], [palette.k!, 0, -1], [palette.k!, 0, 1], [color, 0, 0]] as const) NOTES.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') block(g, ink, left + i * times + dx, top + j * times + dy, times, times); });
 	};
 	/** Those a note would send into a nest, from each one she can play. */
 	const all = (s: Pick<Sim, 'content' | 'fight'>, here: Doing) => (rests(s.fight) || s.fight.over ? [] : played(s, here.part).filter((t) => !going(here, t)).flatMap((t) => lined(s, here.part, t)));
-	const frame = (t: ThingHere, here: Doing) => { const n = going(here, t), { frames } = art.things[t.kind]!, name = n && (n.age < DOWN ? 'played' : 'resting'); return name && frames[name] ? name : null; };
+	const frame = (t: ThingHere, here: Doing, lit: boolean) => { const n = going(here, t), { frames } = art.things[t.kind]!, name = n && (n.age < DOWN ? 'played' : lit ? null : 'resting'); return name && frames[name] ? name : null; };
 	return {
 		floor(s, here) {
 			const { fight } = s;
-			if (rests(fight)) return;
 			// Where they'd go, once she's near enough to play it.
 			if (offers(s, here)) {
 				g.globalAlpha = 0.8;
@@ -61,28 +64,36 @@ export const draw: Draw<Doing> = ({ g, art, sprites, calm }) => {
 		},
 		stands(s, here) {
 			return played(s, here.part).flatMap((t): [number, () => void][] => {
-				const name = frame(t, here), n = going(here, t);
+				const quiet = rests(s.fight), name = frame(t, here, quiet), n = going(here, t);
 				if (!name && !n) return [];
 				return [[t.y + 0.1, () => {
 					if (name) { const { image, x, y } = sprites.still('things', t.kind, name); g.drawImage(image, Math.round(t.x) + x, Math.round(t.y) + y); }
-					const gone = n!.age / (here.part.rests * RISES.for);
-					if (gone >= 1 || rests(s.fight)) return;
-					for (let i = 0; i < RISES.many * (1 - gone); i++) {
+					const gone = n!.age / here.part.rests;
+					for (let i = 0; i < Math.ceil(RISES.many * (1 - gone)); i++) {
 						const up = calm ? (i + 0.5) / RISES.many : (n!.age / RISES.takes + i / RISES.many) % 1, side = Math.sin(up * 5 + i * 2) * RISES.side + (i - 1.5) * 9;
-						g.globalAlpha = Math.min(1, (1 - up) * 1.6) * (1 - gone);
-						notes(t.x + side, t.y - 34 - up * RISES.up, palette[i % 2 ? 'w' : 'y']!);
+						g.globalAlpha = Math.min(1, (1 - up) * 1.6);
+						notes(t.x + side, t.y - 34 - up * RISES.up, palette[i % 2 ? 'M' : 'w']!);
 					}
 					g.globalAlpha = 1;
 				}]];
 			});
 		},
 		glow(s, here) {
+			// Yellow is for what she can do now: over the piano, and over whoever it'd throw into a nest.
+			if (!rests(s.fight) && !s.fight.over) for (const t of played(s, here.part)) {
+				const { time } = s.fight;
+				if (going(here, t)) { last.set(t.id, time); continue; }
+				const was = last.get(t.id), since = was === undefined || was > time ? Infinity : time - was, comes = Math.min(1, since / READY.comes);
+				if (comes < 1 && !calm) for (const r of [0, 3]) { g.globalAlpha = 1 - comes; ring(g, palette.y!, t.x, t.y - READY.up + 26, 14 + comes * 44 - r, 14 + comes * 44 - r); }
+				g.globalAlpha = 1;
+				notes(t.x, t.y - READY.up + 14 - (calm ? 0 : (1 - comes) * 8 + Math.sin(time * OVER.bobs) * READY.bobs), palette.y!, READY.times);
+			}
 			for (const [i, { e }] of all(s, here).entries()) notes(e.x, e.y - Math.max(10, s.content.enemies[e.kind]!.size * 2) - OVER.up + (calm ? 0 : Math.sin(s.fight.time * OVER.bobs + i) * 1.5), palette.y!);
 			for (const e of s.fight.growth) {
 				if (e.stun <= 0 || e.health <= 0 || rests(s.fight) || !here.now.notes.some((n) => n.jammed.includes(e.id))) continue;
 				for (let i = 0; i < JAMMED.many; i++) { const a = (calm ? 0 : s.fight.time * JAMMED.turns) + i * Math.PI * 2 / JAMMED.many; notes(e.x + Math.cos(a) * JAMMED.wide, e.y - JAMMED.up + Math.sin(a) * JAMMED.tall, palette[i ? 'w' : 'a']!); }
 			}
 		},
-		lights: (s, here) => played(s, here.part).map((t): [number, number, number] => [t.x, t.y - 14, rests(s.fight) || !going(here, t) ? 58 : 34])
+		lights: (s, here) => played(s, here.part).map((t): [number, number, number] => [t.x, t.y - 14, rests(s.fight) || !going(here, t) ? 66 : 30])
 	};
 };
