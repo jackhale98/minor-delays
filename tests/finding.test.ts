@@ -19,9 +19,11 @@ const ALL = Object.entries(fightContent.keeps).flatMap(([id, k]) => {
 	return k.at && k.thing && !k.hidden && line ? [{ id, at: k.at, thing: k.thing, line }] : [];
 });
 type One = (typeof ALL)[number];
+/** The place it's in, if it isn't on the platform. It is where there's something in the way of the place. */
+const down = (id: string) => { const place = beyondAt(fightContent, id); return place?.by ? undefined : place; };
 /** In the room it's in, with the station dark or lit, for somebody who has these at home. */
 function inside({ at, line }: One, lit: boolean, has: string[] = []): Shift {
-	const s = Shift.start(fightContent, { seed: 1, weapon: Object.keys(fightContent.weapons)[0]!, kind: 'day', lines: LINES, line: home.line, home: home.station, lit: lit ? [home.station, at] : [home.station], has, owns: [], tools: [], tool: null }), below = beyondAt(fightContent, at);
+	const s = Shift.start(fightContent, { seed: 1, weapon: Object.keys(fightContent.weapons)[0]!, kind: 'day', lines: LINES, line: home.line, home: home.station, lit: lit ? [home.station, at] : [home.station], has, owns: [], tools: [], tool: null }), below = down(at);
 	Object.assign(s.run, { at: stand(s.run.lines, line, at), phase: 'fork' });
 	s.getOff();
 	if (below) { s.run.beyond = { place: at, seconds: 0, taken: [], rooms: {} }; goIn(fightContent, s.run, Object.keys(below.rooms).find((r) => fightContent.rooms[r]!.uses?.some((u) => u.does === 'take'))!, null); }
@@ -55,7 +57,7 @@ describe('what there is to bring home', () => {
 		expect(sees(dark, one)).toHaveLength(1);
 		expect(sees(lit, one)).toEqual([spot]);
 		// Not until the lights are on, and not from where she comes in, gets on a train or goes up.
-		if (!beyondAt(fightContent, one.at) || beyondAt(fightContent, one.at)!.lights) expect(by(dark, x, y)).not.toBe('take');
+		if (!down(one.at) || down(one.at)!.lights) expect(by(dark, x, y)).not.toBe('take');
 		const { start, uses, doors } = roomOf(lit);
 		for (const at of [...(start ? [start] : []), ...uses!.filter((u) => u.does !== 'take'), ...(doors ?? []).map((door) => ({ x: door, y: roomOf(lit).top + 8 }))]) expect(by(lit, at.x, at.y)).not.toBe('take');
 		expect(Object.keys(fightContent.things[one.thing]!)).toEqual(['size']);
@@ -78,9 +80,9 @@ describe('what there is to bring home', () => {
 });
 
 describe('a tool she has to spot', () => {
-	const OUT = Object.entries(fightContent.tools).flatMap(([id, t]) => (t.from && !t.hidden && beyondAt(fightContent, t.from) ? [{ id, at: t.from, thing: t.thing!, leaves: t.leaves! }] : [])), line = (at: string) => Object.keys(LINES).find((l) => LINES[l]!.stations.includes(at))!;
+	const OUT = Object.entries(fightContent.tools).flatMap(([id, t]) => (t.from && !t.hidden && down(t.from) ? [{ id, at: t.from, thing: t.thing!, leaves: t.leaves! }] : [])), line = (at: string) => Object.keys(LINES).find((l) => LINES[l]!.stations.includes(at))!;
 	/** Beside where it is, with the place cleared. */
-	const beside = (at: string, tools: string[] = []): Shift => { const s = Shift.start(fightContent, { seed: 1, weapon: Object.keys(fightContent.weapons)[0]!, kind: 'day', lines: LINES, line: home.line, home: home.station, lit: [home.station, at], has: [], owns: [], tools, tool: null }); s.run.at = stand(s.run.lines, line(at), at); s.run.phase = 'fight'; const { boss } = beyondAt(fightContent, at)!; if (boss) s.run.opened.push(bossMark(at, boss)); toTool(s, {}); return s; };
+	const beside = (at: string, tools: string[] = []): Shift => { const s = Shift.start(fightContent, { seed: 1, weapon: Object.keys(fightContent.weapons)[0]!, kind: 'day', lines: LINES, line: home.line, home: home.station, lit: [home.station, at], has: [], owns: [], tools, tool: null }); s.run.at = stand(s.run.lines, line(at), at); s.run.phase = 'fight'; const { boss } = down(at)!; if (boss) s.run.opened.push(bossMark(at, boss)); toTool(s, {}); return s; };
 	const HID = OUT.filter(({ at }) => tucked(roomOf(beside(at)))), use = (s: Shift) => roomOf(s).uses!.find((u) => u.does === 'tool')!, lying = (s: Shift, thing: string) => s.run.fight!.things.filter((t) => t.kind === thing).map(({ x, y }) => ({ x, y }));
 	test('there is one', () => expect(HID.length).toBeGreaterThan(0));
 	test.each(HID)('$id has its case where it\'s always been, open and empty once she has it, and starts nothing', ({ id, at, thing, leaves }) => {
