@@ -1,31 +1,38 @@
-# The rug, rolled up and tied, with a bag tag still on it. It stands on a platform until somebody takes it home.
+# The rug, rolled up and stood on end, with a bag tag still on it, in among the suitcases nobody came back for at Airport.
 # foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
 
 foot 1
-hides 20
-sign NO BUGS
+hides 6
 
 [whole]
-.........kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.........
-.........kcccccccccccccccccccccccccccck.........
-.........kckcckckkkccckkcckckckkkckkkck.........
-.........kckkckckckccckckckckckccckccck.........
-.........kckckkckckccckkcckckckckckkkck.........
-.........kckcckckckccckckckckckckccckck.........
-.........kckcckckkkccckkcckkkckkkckkkck.........
-.........kCCCCCCCCCCCCCCCCCCCCCCCCCCCCk.........
-......kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..
-...kkkCkkcCCcCCcCCkookCcCCcCCcCCcCCkookcCCcCkk..
-..kCCccCCkCCCCCCCCkookCCCCCCCCCCCCCkookCCCCCCBk.
-.kCccnnccCkBCCBCCBkoOkCCBCCBCCBCCBCkoOkCBCCBCBk.
-.kCcnNNnncCknNNnNNkoOkNnNNnNNnNNnNNkoOknNNnNNnk.
-kCcnNNcNNncCkNNNNNkoOkNNNNNNNNNNNNNkoOkNNNNNNnk.
-kCcnNcOcNNncCkNnNNkoOkNNnNNnNNnNNnNkoOkNNnNNnnk.
-kCcnNcOOcNncCknnnnkoOknnkkkkkkknnnnkoOknnnnnnnk.
-kCcnNNccNNncCkcCcckoOkcckwwuwwkccCckoOkcCccCcCk.
-kCccnNNNNnccCkCccCkoOkcCkwkkkwkcCcckoOkCccCccCk.
-.kCcccnnnccCkCCCCCkoOkCCkwwwwwkCCCCkoOkCCCCCCBk.
-.kCCcccccccCkBBBBBkoOkBBkwkwkwkBBBBkOOkBBBBBBbk.
-..kBCCccCCBkBbBBbBkOOkBbkwkwkwkBbBBkOOkbBBbBBbk.
-...kkBBBBkkbbbbbbbkOOkbbkwwwwwkbbbbkOOkbbbbbbk..
-.....kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk...
+....kkkkkk....
+..kkcccccckk..
+.kcCbbbbbbCck.
+.kcbCccccCbck.
+.kcbcCbbCcbck.
+.kccbccccbcck.
+.kkCCbbbbCCkk.
+.kNNNNNNNnnnk.
+.kccNNNccnCCk.
+.kcccNcccCCCk.
+.kNcccccCCCnk.
+.kNNcccccCnnk.
+.kbbbbbbbbbbk.
+.kNNNNNkkknnk.
+.kccNNkwwwkCk.
+.kcccNkwuwkCk.
+.kNccckwwwknk.
+.kNNccckkknnk.
+.kNNNNNNNnnnk.
+.kccNNNccnCCk.
+.kcccNcccCCCk.
+.kNcccccCCCnk.
+.kNNcccccCnnk.
+.kbbbbbbbbbbk.
+.kNNNNNNNnnnk.
+.kccNNNccnCCk.
+.kcccNcccCCCk.
+.kNcccccCCCnk.
+.kNNcccccCnnk.
+.kCCCCCCCbbbk.
+...kkkkkkkk...

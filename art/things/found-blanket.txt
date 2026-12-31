@@ -1,29 +1,25 @@
-# A horse blanket, on a sawhorse. It stands on a platform until somebody takes it home.
-# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+# The horse blanket, thrown over the end of the rail with the saddle cloths at Suffolk Downs. The rail is tack-rail, which stays when it's gone.
+# foot: rows below the spot it stands on, so where it's up off the floor it's negative.
 
-foot 1
-hides 18
-sign NO BUGS
+foot -2
+rise 0
 
 [whole]
-.......kkkkkkkkkkkkkkkk....................
-......kcccNNNwwwNNNcccnk...................
-kkkkkkkcccNNNwwwNNNcccnkkkkkkkkkkkkkkkkkkkk
-kccccckNNNwwwNNNcccNNNnkcccccccccccccccccBk
-kCCCCCkNNNwwwNNNcccNNNnkCCCCCCCCCCCCCCCCCBk
-kkkkkkkNNNwwwNNNcccNNNnkkkkkkkkkkkkkkkkkkkk
-....kckwwwNNNcccNNNwwwMk..........kcCBk....
-....kckwwwNNNcccNNNwwwMk.........kkcCBk....
-...kcCkwwwNNNcccNNNwwwMk........kcCkcCBk...
-...kcCkNNNcccNNNwwwNNNnk........kcCkcCBk...
-...kcCkNNNcccNNNwwwNNNnk........kcCkcCBk...
-..kcCBkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkcCBk..
-..kcCBkkcccccccccccccccccccccccccccckcCBk..
-..kcCBkkckcckckkkccckkcckckckkkckkkckcCBk..
-.kcCBkkkckkckckckccckckckckckccckccckkcCBk.
-.kcCBkkkckckkckckccckkcckckckckckkkckkcCBk.
-.kcCBk.kckcckckckccckckckckckckccckckkcCBk.
-kcCBk..kckcckckkkccckkcckkkckkkckkkck.kcCBk
-kcCBk..kCCCCCCCCCCCCCCCCCCCCCCCCCCCCk.kcCBk
-kcCBk..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.kcCBk
-kkkkk......kkkkk...........kkkkk......kkkkk
+..kkkkkkkkkkkkkkkkkk..
+.kwwwwNNNNwwwwccccwwk.
+kwccccwwwwNNNNwwwwccCk
+kkkkkkkkkkkkkkkkkkkkkk
+kNNNNwwwwccccwwwwNNNnk
+kNNNNwwwwccccwwwwNNNnk
+kNNNNwwwwccccwwwwNNNnk
+kwwwwccccwwwwNNNNwwwMk
+kwwwwccccwwwwNNNNwwwMk
+kwwwwccccwwwwNNNNwwwMk
+kccccwwwwNNNNwwwwcccCk
+kccccwwwwNNNNwwwwcccCk
+kccccwwwwNNNNwwwwcccCk
+kwwwwNNNNwwwwccccwwwMk
+kwwwwNNNNwwwwccccwwwMk
+kkkkkkkkkkkkkkkkkkkkkk
+.C.C.C.C.C.C.C.C.C.C..
+.C.C.C.C.C.C.C.C.C.C..
