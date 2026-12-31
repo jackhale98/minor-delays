@@ -4,7 +4,7 @@ import { hung, letGo, swap } from './cabinet.ts';
 import { giveBack, hers, lendTool } from './loan.ts';
 import { across, atGap, carsOf, loadsOf, nextCars, roomOf } from './cars.ts';
 import type { Build, FightContent, Standing, Use, Way } from './content.ts';
-import { beyondAt, goIn, holdsOut, inSight, leave, leaveRoom, open, openable, owed, spot, stirs, through, toFind, toTake, tucked, waysFrom } from './beyond.ts';
+import { beyondAt, goIn, holdsOut, inSight, leave, leaveRoom, open, openable, owed, setOff, spot, stirs, through, toFind, toTake, tucked, waysFrom } from './beyond.ts';
 import { atPlatform, enter, fix, overrun, rideLength, safe, STEP, step, trouble, troubleAt } from './fight.ts';
 import { cargo, type Found, isFind, leftIn, look } from './finds.ts';
 import { bring, farOut, guard, mix, nest, swell, wave } from './growth.ts';
@@ -260,11 +260,11 @@ export class Shift {
 	}
 	/** Takes the bar off the door with the rest of them behind it. */
 	unbar(): boolean { if (this.near?.does !== 'unbar') return false; letDown(this.run.fight!); stirs(this.#sim); return true; }
-	/** Onto the train at the ramp, or off it again. */
+	/** Up the steps to the train, or down them again. */
 	getOn(): boolean {
-		const s = this.#sim, does = this.near?.does, way = Object.entries(waysFrom(s, s.fight.room)).find(([, door]) => door.train)?.[0];
+		const s = this.#sim, near = this.near, does = near?.does, way = Object.entries(waysFrom(s, s.fight.room)).find(([, door]) => door.train)?.[0];
 		if ((does !== 'board' && does !== 'alight') || !way) return false;
-		Object.assign(s.fight, { way, over: 'through', ending: 0 });
+		setOff(s.fight, way as Way, near!.steps);
 		return true;
 	}
 	get #keep(): string | undefined { return toTake(this.content, this.run); }

@@ -545,7 +545,7 @@ describe('beyond a station', () => {
 			expect(peek(game).fight!.room).toBe(first);
 			await walk(game, yard);
 			await until(() => { Object.assign(peek(game).fight!.player, (({ x, y }) => ({ x, y: y + 8 }))(rooms[yard]!.uses!.find((u) => u.does === 'board')!)); return game.near === 'Get on'; }, 20);
-			game.use(); await wait(0.2);
+			game.use(); await until(() => peek(game).fight!.room !== yard, 3);
 		};
 		let game = await open(NOON);
 		const had = count(game);
