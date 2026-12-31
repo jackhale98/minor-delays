@@ -38,12 +38,14 @@
   "uses": [
     {"does": "up", "x": 50, "y": 190, "reach": 28},
     {"does": "read", "x": 118, "y": 98, "reach": 26},
-    {"does": "take", "x": 486, "y": 178, "reach": 24},
+    {"does": "take", "x": 163, "y": 98, "reach": 18},
     {"does": "tool", "x": 330, "y": 160, "reach": 24}
   ],
   "things": [
     {"thing": "stairs-down", "x": 50, "y": 206},
     {"role": "page", "x": 118, "y": 86},
+    {"thing": "parts-rack", "x": 163, "y": 86},
+    {"role": "keep", "x": 163, "y": 86.5},
     {"thing": "plant-belt", "x": 396, "y": 108, "box": [262, 84, 520, 108]},
     {"thing": "plant-hatch", "x": 528, "y": 116, "box": [506, 84, 560, 116]},
     {"thing": "plant-press", "x": 226, "y": 126, "box": [184, 84, 262, 126]},

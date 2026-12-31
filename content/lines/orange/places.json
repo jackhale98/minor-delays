@@ -50,7 +50,7 @@
     "to": "place-welln",
     "open": true,
     "madeOf": { "seats": "seat-orange", "screen": "screen", "loose": "suitcase", "page": "plaque" },
-    "but": { "place-astao": { "page": "notice-board" } },
+    "but": { "place-sull": { "page": "journal-drum" }, "place-astao": { "page": "notice-board" }, "place-welln": { "page": "loose-sheet-held" } },
     "twists": { "live": 0.2, "roommates": 0.15 },
     "does": [
       { "do": "doors", "first": 5, "every": 8, "warns": 1.6, "open": 3.2, "comes": 0.95, "inside": 1, "joins": [{ "enemy": "door-holder", "share": 6, "minutes": 1 }], "says": "The doors will open on the left.", "held": "Please don't block the doors.", "sounds": { "warns": "doors-chime", "comes": "doors-open", "over": "doors-shut" } },
@@ -63,6 +63,7 @@
     "to": "place-ogmnl",
     "open": true,
     "madeOf": { "seats": "seat-orange", "screen": "screen", "loose": "suitcase", "page": "plaque" },
+    "but": { "place-mlmnl": { "page": "journal-desk" }, "place-ogmnl": { "page": "notice-board-small" } },
     "twists": { "live": 0.2, "roommates": 0.15 },
     "does": [
       { "do": "doors", "first": 5, "every": 8, "warns": 1.6, "open": 3.2, "comes": 0.95, "inside": 1, "joins": [{ "enemy": "door-holder", "share": 6, "minutes": 1 }], "says": "The doors will open on the left.", "held": "Please don't block the doors.", "sounds": { "warns": "doors-chime", "comes": "doors-open", "over": "doors-shut" } },

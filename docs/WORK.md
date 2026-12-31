@@ -69,11 +69,11 @@ Most of these are here because a room got it wrong.
 
 ## Something to read at a station
 
-It's there from the start, and she can read it once the lights are on. Nothing points at it. A station that still has a `plaque` hasn't been done. Bowdoin, Government Center, Aquarium, Airport, Wood Island, Orient Heights, Revere Beach, Suffolk Downs, Beachmont, Wonderland, Assembly, Tufts, Back Bay, Green Street and Forest Hills have.
+It's there from the start, and she can read it once the lights are on. Nothing points at it. A station that still has a `plaque` hasn't been done. Bowdoin, Government Center, Aquarium, Airport, Wood Island, Orient Heights, Revere Beach, Suffolk Downs, Beachmont, Wonderland, Oak Grove, Malden Center, Wellington, Assembly, Sullivan Square, Tufts, Back Bay, Green Street and Forest Hills have.
 
 1. Pick what suits the place, of another kind than the stops on either side. On a wall, `notice-board`, or `notice-board-worn` outdoors, and on a column, `notice-board-small`. Against a wall, `journal-desk`, `journal-crate` or `journal-drum`. On the floor, `loose-sheet`, `loose-sheet-trodden` or `loose-sheet-held`. It mustn't glint, and the guidebook does.
 2. Name it in the line's `places.json`, under `but`: `"place-astao": { "page": "notice-board" }`.
-3. In the room's file, move the `"role": "page"` spot, and the `read` in `uses` to about 12 in front of it, with a `reach` of 26. On a wall or against one, `y` is the room's `top`. On a column, it's the column's own spot, with 0.5 more on `y`. A sheet goes on any bit of floor with no nest near it. On a loose floor, such as Beachmont's pier, the `read` spot can't be on it.
+3. In the room's file, move the `"role": "page"` spot, and the `read` in `uses` to about 12 in front of it, with a `reach` of 26. On a wall or against one, `y` is the room's `top`. On a column, it's the column's own spot, with 0.5 more on `y`. A sheet goes on any bit of floor with no nest near it. On a loose floor, such as Beachmont's pier, the `read` spot can't be on it. Where water comes in, it goes on the dry side.
 4. A platform with a fight of its own has two files, dark and lit, and the spot goes in both. One without shares `station.json` and `lit-platform.json`, which have a spot already, so give it a sheet.
 5. If the place's `kit.json` says what a `plaque` `looks` like, take that out.
 6. Look at it dark and lit (outdoors it's the hour that makes it dark, so add `&hour=night`), read it at 568 x 260, and run `npx vitest run --dir tests reading`.
@@ -82,14 +82,14 @@ It's there from the start, and she can read it once the lights are on. Nothing p
 
 ## Something to find at a station
 
-What she takes home is part of the room from the start, dark or lit, and nothing points at it. She has to spot it. One that still has a cardboard sign hasn't been done. The kettle at Government Center, the rug at Airport, the flower boxes at Wood Island, the horse blanket at Suffolk Downs, the beach chair at Beachmont, the bear at Wonderland, the fan at Back Bay, the bell at Bowdoin, the goldfish at Aquarium, the umbrella at Revere Beach and the clock at Orient Heights have.
+What she takes home is part of the room from the start, dark or lit, and nothing points at it. She has to spot it. One that still has a cardboard sign hasn't been done. The kettle at Government Center, the rug at Airport, the flower boxes at Wood Island, the horse blanket at Suffolk Downs, the beach chair at Beachmont, the bear at Wonderland, the fan at Back Bay, the bell at Bowdoin, the goldfish at Aquarium, the umbrella at Revere Beach, the clock at Orient Heights, the Reading sign at Oak Grove, the banquet chairs at Malden Center, the floor lamp at Wellington, the car radio at Assembly and the dummy at Sullivan Square have.
 
 1. Choose where somebody would have left it, or where it belongs, among things like it: the bear is on the top shelf of the prize stall, between two other prizes. It can be a bit bigger than they are, not twice as big. Keep it at least 30 from any nest, off the way to the stairs and the trains, and out of the bottom right corner.
-2. Redraw `art/things/found-….txt` with no sign, crate, `light` or `bright`, and looking like the one at home. Up off the floor it needs a negative `foot` and `rise 0`. In `content/things`, leave only its `size`, so it isn't in anybody's way in the fight.
+2. Redraw `art/things/found-….txt` with no sign, crate, `light` or `bright`, and looking like the one at home (`art/things/<name>.txt`, though one that hangs on a column or stands open can't be copied as it is). If the room's `looks` names a drawing for it, take that out. Up off the floor it needs a negative `foot` and `rise 0`. In `content/things`, leave only its `size`, so it isn't in anybody's way in the fight.
 3. If it needs something to sit on, draw that as a thing of its own, or as part of the wall. It stays when the find's gone, so it has to look right empty. The kettle's shelf is `tea-shelf`, in `stands` in `art/places/loop/kit.json`.
 4. In the room's file, add `{ "role": "keep", "x": 487, "y": 79 }` to `things`. Its `y` is what decides who's drawn in front. A platform with a dark file and a lit one needs it in both, at the same spot.
-5. Move the `take` in `uses` to where she'd stand, about 12 in front, with a `reach` of 18. On a loose floor the `take` spot can't be on it.
-6. Look at it dark and lit (outdoors with `&hour=night`) at 852 x 393 and 568 x 260. Could somebody who's never seen it say what it is? Take it, and look at what's left. Then run `npx vitest run --dir tests finding keeps drawing nests content.test`.
+5. Move the `take` in `uses` to where she'd stand, about 12 in front, with a `reach` of 18. On a loose floor the `take` spot can't be on it. Where water comes in, it goes on the dry side.
+6. Look at it dark and lit (outdoors with `&hour=night`) at 852 x 393 and 568 x 260. Could somebody who's never seen it say what it is? Take it, and look at what's left. Then run `npx vitest run --dir tests finding keeps drawing nests content.test grows floods`.
 
 When the last one's done, the signs can go from `src/art/check.ts` and its tests.
 

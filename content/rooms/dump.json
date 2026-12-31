@@ -18,13 +18,14 @@
 	],
 	"uses": [
 		{"does": "up", "x": 50, "y": 190, "reach": 28},
-		{"does": "read", "x": 60, "y": 124, "reach": 22},
-		{"does": "take", "x": 388, "y": 107, "reach": 22},
+		{"does": "read", "x": 236, "y": 162, "reach": 26},
+		{"does": "take", "x": 404, "y": 108, "reach": 18},
 		{"does": "tool", "x": 330, "y": 190, "reach": 24}
 	],
 	"things": [
 		{"thing": "stairs-down", "x": 50, "y": 206},
-		{"role": "page", "x": 60, "y": 88},
+		{"role": "page", "x": 236, "y": 150},
+		{"role": "keep", "x": 404, "y": 112},
 		{"thing": "heap-shiny", "x": 128, "y": 154, "box": [105, 138, 151, 154]},
 		{"thing": "heap-eyes", "x": 197, "y": 180, "box": [174, 164, 220, 180]},
 		{"thing": "heap-shiny", "x": 302, "y": 136, "box": [279, 120, 325, 136]},
