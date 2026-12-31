@@ -44,13 +44,15 @@ export function gift({ run, content }: Pick<Sim, 'run' | 'content'>, name: Gift)
 export const idle = (s: Pick<Sim, 'content'>, e: Growth): boolean => { const { rooted, harmless, behavior } = s.content.enemies[e.kind]!; return !!rooted && !!harmless && behavior.do !== 'boss'; };
 /** How much further off something that's asleep counts as, and how much nearer something is when it goes before everything. */
 const LATER = 60, FIRST = 1e4;
+/** How far off something is for a weapon. What's up over the floor is as far off as the floor under it. */
+export const offFrom = (s: Pick<Sim, 'content'>, from: { x: number; y: number }, e: Growth): number => (s.content.enemies[e.kind]!.overhead ? Math.abs(from.x - e.x) : apart(from, e));
 /** The nearest growth within reach, with no wall in the way. Sleeping growth is only picked if there's nothing else near, and so is any that would only stop it. A part of the room can put its own first, or leave it out. */
 export function nearest(s: Sim, from: { x: number; y: number }, reach: number, skip: number[] = []): Growth | null {
 	let best: Growth | null = null, closest = reach, behind: Growth | null = null, nearly = reach;
 	const holds = doorways(s.fight).map(({ now }) => now.by);
 	for (const e of s.fight.growth) {
 		if (e.health <= 0 || skip.includes(e.id) || aloft(s, e) || unseen(s, e) || shutIn(s, e) || ducked(s, e)) continue;
-		const off = apart(from, e), { size } = s.content.enemies[e.kind]!, turn = aimed(s, e);
+		const off = offFrom(s, from, e), { size } = s.content.enemies[e.kind]!, turn = aimed(s, e);
 		if (turn < 0 || (turn > 0 && off - size >= reach)) continue;
 		const d = turn > 0 ? off - FIRST * turn : off - size + (e.asleep ? LATER : 0) - (holds.includes(e.id) && apart(from, e) < 70 && !guarded(s, e, from) ? 40 : 0);
 		if (d >= Math.max(closest, nearly) || parted(s, from, e)) continue;

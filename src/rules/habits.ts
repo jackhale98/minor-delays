@@ -37,7 +37,7 @@ export const REACHED = 3;
 const DOWN = REACHED;
 /** Whether what it's holding is between it and there. While it's lifted to hit her, or it's been knocked silly, it isn't. */
 export function guarded(s: Sim, e: Growth, from: Spot): boolean {
-	return !!what(s, e).guard && !e.asleep && e.stun <= 0 && e.stage !== 1 && (from.x - e.x) * e.face > Math.abs(from.y - e.y) * 0.5;
+	return !!what(s, e).guard && !e.pried && !e.asleep && e.stun <= 0 && e.stage !== 1 && (from.x - e.x) * e.face > Math.abs(from.y - e.y) * 0.5;
 }
 /** It faces what it's after. One with something to hide behind takes a while to bring it round. */
 export function turn(s: Sim, e: Growth, dx: number, dt: number): void {
@@ -221,6 +221,20 @@ export function hooks(s: Sim): void {
 			Object.assign(e, { got: { hearts: 0, charge: 0 }, stage: 0, timer: b.rest });
 		}
 		e.stun = HOOK.stuns;
+	}
+}
+
+/** How near she has to dash to get the bar behind what it's holding, and how long it stands there without it. */
+export const PRY = { reach: 26, stuns: 1 };
+/** With a pry bar, dashing near enough to one that's hiding behind something has that off it, for good. */
+export function pries(s: Sim): void {
+	const { fight } = s, p = fight.player;
+	if (!gift(s, 'pries')) return;
+	for (const e of fight.growth) {
+		const { guard, size } = what(s, e);
+		if (!guard || e.pried || e.health <= 0 || e.asleep || e.under || apart(e, p) >= PRY.reach + size) continue;
+		Object.assign(e, { pried: true, stage: 0, stun: PRY.stuns });
+		for (const type of ['pry', 'block'] as const) say(s, { type, id: e.id, kind: e.kind, x: e.x, y: e.y, fromX: p.x, fromY: p.y });
 	}
 }
 

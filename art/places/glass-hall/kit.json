@@ -1,0 +1,28 @@
+{
+  "glass-hall": {
+    "width": 480,
+    "sky": "open",
+    "light": {
+      "dusk": true
+    },
+    "floor": [
+      "floor"
+    ],
+    "bays": [
+      [
+        "hall"
+      ]
+    ],
+    "also": [
+      {
+        "draw": "planter",
+        "x": 2,
+        "y": 96
+      }
+    ],
+    "ends": {
+      "wall-left": "end-left",
+      "wall-right": "end-right"
+    }
+  }
+}

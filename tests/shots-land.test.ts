@@ -18,6 +18,8 @@ test.each(ways)('%s: what she fires gets as far as its skin, and all of it lands
 		hold(dx, dy);
 		boss().marks = [];
 		if (boss().riding) boss().riding!.open = 3;
+		// Up in the roof there's nothing to hit.
+		if (boss().roost) { boss().roost!.down = true; Object.assign(boss(), { doing: 'slumps', left: 3 }); }
 		const e = body(f(s))!, was: Shot[] = [...f(s).shots];
 		s.step(STILL);
 		for (const o of was) if (!f(s).shots.includes(o) && Math.hypot(o.x - e.x, o.y - e.y) < size + 3) { fired++; expect(Math.hypot(o.x - e.x, o.y - e.y), `${dx}, ${dy}`).toBeLessThan(Math.max(skin!, 8)); }
@@ -28,6 +30,8 @@ test.each(ways)('%s: what she fires gets as far as its skin, and all of it lands
 
 test.each(ways)('%s: it stays where it is, whatever\'s rolled into it', (_, there) => {
 	const s = there(), boss = () => f(s).boss!;
+	// One that lives in the roof goes where it likes up there.
+	if (boss().roost) return;
 	f(s).nextWave = 1e6;
 	const at = new Set<string>();
 	for (let i = 0; i < 60 * 45; i++) {

@@ -69,7 +69,7 @@ Most of these are here because a room got it wrong.
 
 ## Something to read at a station
 
-It's there from the start, and she can read it once the lights are on. Nothing points at it. A station that still has a `plaque` hasn't been done. The crew room at Orient Heights, Assembly, Tufts and Green Street have.
+It's there from the start, and she can read it once the lights are on. Nothing points at it. A station that still has a `plaque` hasn't been done. The crew room at Orient Heights, Assembly, Tufts, Green Street and Forest Hills have.
 
 1. Pick what suits the place, of another kind than the stops on either side. On a wall, `notice-board`, or `notice-board-worn` outdoors, and on a column, `notice-board-small`. Against a wall, `journal-desk`, `journal-crate` or `journal-drum`. On the floor, `loose-sheet`, `loose-sheet-trodden` or `loose-sheet-held`.
 2. Name it in the line's `places.json`, under `but`: `"place-astao": { "page": "notice-board" }`.
@@ -156,7 +156,8 @@ Tidying that makes the next section quicker comes between sections, when few bra
 | `claude/push-wheel` | At Schedule Adjustment you push the drum into it, and it shoves the drum back at you | The owner's trying it. It wants somebody to play it blind before it goes in |
 | Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly, Wellington, Malden Center and Oak Grove's platform are in. There's a rough Reading Express on `claude/reading-express`. It waits for the owner to play it before it gets proper drawings |
 | Orange to Forest Hills, one branch each | Back Bay, Mass Ave, then outward. The pry bar and Forest Hills' boss, Fall Schedule, come last. Pictures before the fight. `content/tools/pry-bar.json` is only a name so far, so Wellington's shop has something to be shut for. Whoever builds Forest Hills takes it over | Downtown Crossing, Chinatown, Tufts, Back Bay, Mass Ave, Ruggles, Roxbury Crossing, Jackson Square, Stony Brook and Green Street are in. Forest Hills is being built |
-| `claude/track-hammer` | The repair shop behind the shut door at Wellington, and the weapon that's in it | An outline and a rough hammer first. Then the shop |
+| `claude/track-hammer` | The repair shop behind the shut door at Wellington, and the weapon that's in it | An outline and a rough hammer first. Then the shop, and `then` comes out of `content/barriers/shop-door.json` |
+| The loop at Maverick | The old streetcar loop, and the boarded-up door to it that the pry bar opens | Next to build. There's no door there yet, so the door and the room go in together |
 | Something to read at every station | The facts are on [something that was in the room all along](PLAN.md#station-books), and not a plaque that turns up when you win | The first three are done: a journal at Orient Heights, a notice board at Assembly and a sheet of paper at Tufts. The owner sees a picture of them. Then the rest get done [the same way](#something-to-read-at-a-station) |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 

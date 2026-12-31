@@ -133,6 +133,35 @@ describe('controls', () => {
 		c.letGo();
 		expect(c.read()).toEqual({ x: 0, y: 0 });
 	});
+	test('a thumb, a key and a controller can each hold the button for what\'s in reach, and it\'s only pressed the once', () => {
+		const c = new Controls(), pad = (...on: number[]) => ({ buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: on.includes(i) })) }) as unknown as Gamepad;
+		const ways: [() => void, () => void][] = [[() => { c.press('use'); c.hold(true); }, () => c.hold(false)], [() => { c.key('KeyF', true); }, () => { c.key('KeyF', false); }], [() => { c.pad(pad(3)); }, () => { c.pad(pad()); }]];
+		for (const [on, off] of ways) {
+			on();
+			expect([c.read(), c.read()]).toMatchObject([{ use: true, holds: true }, { holds: true }]);
+			on();
+			off();
+			c.read();
+			expect(c.read().holds).toBeUndefined();
+			off();
+		}
+	});
+	test('what she\'s holding up stays there for a second after a menu, or until she presses something', () => {
+		const held = () => { const c = new Controls(); c.press('use'); c.hold(true); c.read(); c.letGo(); c.hold(false); return c; }, c = held();
+		// Moving isn't pressing: she may only be getting out from under it.
+		c.key('KeyD', true);
+		for (let i = 0; i < 55; i++) expect(c.read().holds).toBe(true);
+		for (let i = 0; i < 10; i++) c.read();
+		expect(c.read().holds).toBeUndefined();
+		const other = held();
+		expect(other.read().holds).toBe(true);
+		other.press('dash');
+		expect(other.read().holds).toBeUndefined();
+		// With nothing in her hands there's nothing to keep up.
+		const none = new Controls();
+		none.letGo();
+		expect(none.read().holds).toBeUndefined();
+	});
 	test('a controller moves and presses, with a dead center', () => {
 		const c = new Controls(), pad = (...on: number[]) => ({ buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: on.includes(i) })) }) as unknown as Gamepad;
 		expect(dir(c.read([0.1, 0.1]))).toEqual([0, 0]);

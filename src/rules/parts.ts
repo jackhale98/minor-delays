@@ -17,6 +17,7 @@ import * as ends from './parts/ends.ts';
 import * as escalates from './parts/escalates.ts';
 import * as floods from './parts/floods.ts';
 import * as forks from './parts/forks.ts';
+import * as glazes from './parts/glazes.ts';
 import * as grabs from './parts/grabs.ts';
 import * as guesses from './parts/guesses.ts';
 import * as hauls from './parts/hauls.ts';
@@ -52,7 +53,7 @@ import type { Away, Fight, Growth, Sim } from './state.ts';
 
 type At = { x: number; y: number };
 /** A good place for her, and the seconds until it's too late to get there. With `about`, anywhere round there does just as well, and this is the nearest of it. With `dash` it's as far as a dash goes, and the dash is what does it. With `must` there's no winning without it. Within `wide` of it is near enough for somebody who has to keep moving to fight. */
-export interface Help extends At { left: number; wide?: number; about?: true; dash?: true; must?: true }
+export interface Help extends At { left: number; /** How near it counts as being there, if that isn't right on it. */ close?: number; wide?: number; about?: true; dash?: true; must?: true }
 /** When something that comes and goes does: how many seconds in it starts, and how long from one to the next. `warns` is how long she has once she's been told, and `says` what the train says then. */
 export interface Beat { first: number; every: number; warns: number; says?: string; /** On a ride, only this much of the usual lot comes up in the car, because more gets in some other way. */ inside?: number; sounds?: Noises }
 /** The sounds it makes, from content/sounds/: when she's told of it, when it happens, and when it's over. */
@@ -89,6 +90,7 @@ export type Doing =
 	| escalates.Doing
 	| floods.Doing
 	| forks.Doing
+	| glazes.Doing
 	| grabs.Doing
 	| guesses.Doing
 	| hauls.Doing
@@ -132,6 +134,7 @@ const list = (): List => ({
 	escalates,
 	floods,
 	forks,
+	glazes,
 	grabs,
 	guesses,
 	hauls,
@@ -210,10 +213,16 @@ interface Any<D extends Doing> {
 	softens?: (s: Sim, here: D, e: Growth) => number;
 	/** Something she could do to it from where she is, and where that is. It's on a button, and `button` in its file is what that says. */
 	offers?: (s: Sim, here: D) => At | null;
+	/** What the button says now, if that changes. */
+	label?: (here: D, fight: Fight) => string;
 	/** She's pressed it. */
 	pressed?: (s: Sim, here: D) => void;
 	/** Whether that'd do her any good now. Only the bots go by this. */
 	worth?: (s: Sim, here: D) => boolean;
+	/** How long it'd take her to have something over her that stops whatever's coming down, from a spot on the floor: hold up what she has, or go and get it. Forever if there's nothing. */
+	covers?: (s: Sim, here: D, at?: At) => number;
+	/** Whether now's the time to be holding that up. Only the bots go by this. */
+	raises?: (s: Sim, here: D) => boolean;
 	/** Once everything else has had its moment, for whatever keeps count of what went on in it. */
 	counts?: (s: Sim, here: D) => void;
 }
@@ -283,7 +292,7 @@ export const soon = (s: Sim, at: At, seems = false): { left: number; still: bool
 export const helps = (s: Sim): Help[] => [...fed(s), ...s.fight.does.flatMap((h) => (h.now && rules(h.part).helps?.(s, h)) || [])];
 
 /** What there is for her to press from where she's standing, and what does it. */
-export const offered = (s: Sim): { here: Doing; at: At; button: string } | undefined => { for (const here of s.fight.does) { const at = rules(here.part).offers?.(s, here), button = 'button' in here.part ? here.part.button : ''; if (at && typeof button === 'string') return { here, at, button }; } return undefined; };
+export const offered = (s: Sim): { here: Doing; at: At; button: string } | undefined => { for (const here of s.fight.does) { const at = rules(here.part).offers?.(s, here), button = rules(here.part).label?.(here as never, s.fight) ?? ('button' in here.part ? here.part.button : ''); if (at && typeof button === 'string') return { here, at, button }; } return undefined; };
 /** Presses it. Its file can have a line about what that does, as `hint`. */
 export function press(s: Sim, here: Doing): void {
 	const { pressed, softens, tells } = rules(here.part), { player: { x, y } } = s.fight;
@@ -291,6 +300,12 @@ export function press(s: Sim, here: Doing): void {
 	if (tells) say(s, { type: 'got', of: here.part.do, x, y });
 	else if ('hint' in here.part && here.part.hint && !rests(s.fight)) say(s, { type: 'hint', of: here.part.do, says: here.part.hint, once: !softens, x, y });
 }
+/** How long until she could have cover from what this does, from there. */
+export const covers = (s: Sim, here: Doing, at?: At): number => rules(here.part).covers?.(s, here, at) ?? Infinity;
+/** Whether she has something in her hands that'd stop it, whatever it is that's coming. */
+export const shielded = (s: Sim): boolean => s.fight.does.some((h) => !!h.now && covers(s, h) < 0.5);
+/** Whether she'd do well to be holding that up now. */
+export const raises = (s: Sim): boolean => s.fight.does.some((h) => !!h.now && !!rules(h.part).raises?.(s, h));
 export const worth = (s: Sim, here: Doing): boolean => !!rules(here.part).worth?.(s, here);
 
 /** Where growth is off to because of what the room does. */

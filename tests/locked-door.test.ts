@@ -54,6 +54,21 @@ describe('the door', () => {
 	});
 });
 
+/** Doors with nothing built behind them yet, and something else to say about it once she has everything they need. */
+const NOWHERE = Object.entries(beyond).flatMap(([id, p]) => Object.entries(p.rooms).flatMap(([room, ways]) => Object.entries(ways).filter(([, d]) => !d.to && d.by && barriers[d.by]!.then).map(([way, d]) => [id, room, way as Way, d.by!] as const)));
+test.each(NOWHERE)('at %s, the door out of %s isn\'t said to be locked by somebody with everything it needs', (id, _room, way, by) => {
+	const all = barriers[by]!.needs, said = (tools: string[]) => {
+		const s = arrive(id);
+		light(s);
+		Object.assign(s.run, { tools, tool: tools[0] ?? null });
+		const { x, y } = spot(sim(s), way);
+		place(s, x, y + 14);
+		expect(s.near?.does).not.toBe('open');
+		return run(s, 1, { x: 0, y: -1 }).flatMap((h) => (h.type === 'shut' ? [h.barrier] : []));
+	};
+	expect([said([]), said(all.slice(1)), said([...all])]).toEqual([[by], [by], [barriers[by]!.then]]);
+});
+
 describe('what\'s behind it', () => {
 	test('pays once, and leaves the station as it was', () => {
 		const s = through(), pays = worth(fightContent, ID), had = s.run.found.length;

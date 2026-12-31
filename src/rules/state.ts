@@ -32,6 +32,8 @@ export interface Player {
 	passed: number[];
 	/** Seconds until she's over whatever hurt her. */
 	sore: number;
+	/** She has something over her head, so her hands are full. */
+	covered?: true;
 	/** Her next release hits harder. */
 	primed: boolean;
 	/** With water: how many seconds of pressure she has, and how many is all she can. How hard it hits this time, which way it's pointing, and seconds until it next hurts what's in it. While it's coming out, `on` is whatever it's at. */
@@ -76,6 +78,8 @@ export interface Growth {
 	fed?: number;
 	/** Seconds it's been pushing at something solid and getting no closer. */
 	held: number;
+	/** She's pulled what it was hiding behind off it, and it isn't getting that back. */
+	pried?: true;
 	/** A nest with water over it. Nothing gets at it, and it does nothing. */
 	under?: boolean;
 	/** Something's sent it flying: what it does to itself when it lands, and to anything rooted it lands on. */
@@ -116,7 +120,11 @@ export interface Boss {
 	power?: Power;
 	/** For one with a train of its own. */
 	riding?: Riding;
+	/** For one that lives up in a glass roof. */
+	roost?: Roost;
 }
+/** Which bay of the roof it's under, seconds until it's got there, whether the glass has brought it down, and whether it's down for good. */
+export interface Roost { bay: number; moves: number; down: boolean; low: boolean; /** It's been brought down before. */ fell?: true }
 /** The rides that feed one, and how each is doing. */
 export interface Power { rides: Ride[] }
 export interface Ride {
@@ -149,7 +157,7 @@ export interface Within {
 	ajar: { x: number; left: number }[];
 }
 /** Where one of its attacks is about to land, or is landing. `left` is the seconds until it does, and `of` what that was to begin with. */
-export type Mark = { x: number; y: number; left: number; of: number; /** The ride that's doing it, if one is. */ by?: string } & ({ do: 'strike'; reach: number; /** The door the arm comes out of, for one that's inside something. */ from?: number; drops?: string; most?: number } | { do: 'sweep'; /** `x` is how far it's got. */ deep: number; speed: number; long?: number; harms?: number; /** The growth it's hit already. */ hit?: number[]; /** It has still to come back, this many seconds after it's gone. */ returns?: number } | { do: 'fire'; /** The whole floor, wherever it's dry. */ burns: number } | { do: 'brakes'; /** `x` is where the drum is, and `deep` how far to each side of its lane it reaches. With `loose` it's going to roll. */ deep: number; loose: boolean; holds: number; throws: number } | { do: 'swerves'; way: 1 | -1 } | { do: 'crowds'; /** `x` is where the row of them starts, on its way to the back end, and `long` how far past that it goes. */ side: 1 | -1; deep: number; long: number });
+export type Mark = { x: number; y: number; left: number; of: number; /** The ride that's doing it, if one is. */ by?: string } & ({ do: 'strike'; reach: number; /** The door the arm comes out of, for one that's inside something. */ from?: number; /** Where she was, if she had something over her head that stopped it. */ stopped?: { x: number; y: number }; drops?: string; most?: number } | { do: 'sweep'; /** `x` is how far it's got. */ deep: number; speed: number; long?: number; harms?: number; /** The growth it's hit already. */ hit?: number[]; /** It has still to come back, this many seconds after it's gone. */ returns?: number } | { do: 'fire'; /** The whole floor, wherever it's dry. */ burns: number } | { do: 'brakes'; /** `x` is where the drum is, and `deep` how far to each side of its lane it reaches. With `loose` it's going to roll. */ deep: number; loose: boolean; holds: number; throws: number } | { do: 'swerves'; way: 1 | -1 } | { do: 'crowds'; /** `x` is where the row of them starts, on its way to the back end, and `long` how far past that it goes. */ side: 1 | -1; deep: number; long: number });
 
 export interface ThingHere {
 	id: number; kind: string;
@@ -190,7 +198,7 @@ export type Happened =
 	| { type: 'hit' | 'die' | 'spawn' | 'wake' | 'leave'; id: number; kind: string; x: number; y: number; /** What it goes into, if it does. */ into?: { x: number; y: number }; /** It hurt more than it would anywhere else in the room, or less, because something's shut. */ weak?: true; hard?: true }
 	/** `on` is the nest it came down on, if it did, and `took` is how much of all its health that cost it. */
 	| { type: 'slam'; id: number; kind: string; x: number; y: number; on?: number; took?: number }
-	| { type: 'block'; id: number; kind: string; x: number; y: number; fromX: number; fromY: number }
+	| { type: 'block' | 'pry'; id: number; kind: string; x: number; y: number; fromX: number; fromY: number }
 	/** What she fired came off something steel that isn't growth. */
 	| { type: 'glances'; x: number; y: number; fromX: number; fromY: number }
 	| { type: 'arc' | 'take' | 'plug' | 'cut' | 'hook'; x: number; y: number; toX: number; toY: number }
@@ -211,7 +219,7 @@ export type Happened =
 	/** The train says something. */
 	| { type: 'voice'; says: string; x: number; y: number }
 	/** She's pressed what a part of the room has for her to press, and this is what there is to know about it. With `once`, being told is all there is to it. */
-	| { type: 'hint'; of: string; says: string; once: boolean; /** She's stuck without it, so she's told however often she has been before. */ again?: true; x: number; y: number }
+	| { type: 'hint'; of: string; says: string; once: boolean; /** She's stuck without it, so she's told however often she has been before. */ again?: true; /** It's for later on in the same fight as another. */ also?: true; x: number; y: number }
 	/** She's done what a part of the room told her to, so it needn't say it any longer. */
 	| { type: 'got'; of: string; x: number; y: number }
 	/** Something's coming the other way, and then it's beside her. `way` is the way it's going. */
@@ -251,6 +259,8 @@ export interface Fight extends Pick<Here, 'wears' | 'twists'> {
 	width: number; top: number; bottom: number;
 	open: boolean; dark: number; shorts: boolean;
 	time: number;
+	/** She's holding down the button for what's in reach. */
+	holds?: true;
 	/** A held breath after a heavy hit. Nothing moves. */
 	pause: number;
 	player: Player;
@@ -431,6 +441,8 @@ export interface Input {
 	/** The stick, from -1 to 1 each way. */
 	x: number; y: number;
 	dash?: boolean; special?: boolean; bait?: boolean;
+	/** She's holding down the button for what's in reach. */
+	holds?: boolean;
 	/** On a platform: how many doorways along the top, from the left, have a car standing at them with its doors open. */
 	doors?: number;
 	/** The same along the bottom. */

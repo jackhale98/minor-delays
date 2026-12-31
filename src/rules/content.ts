@@ -88,6 +88,7 @@ export const GIFTS = {
 	again: 'how much of its hit the trail has when it goes off a second time',
 	locks: 'locks a door or a nest, one at a time',
 	hooks: 'a dash swings across gaps, pulls down whatever hangs from the rail and makes whatever steals drop it',
+	pries: 'a dash pulls the door off whatever\'s holding one',
 	wall: 'damage to growth shoved into a wall',
 	dashBack: 'how many growths a dash has to go through to be ready again',
 	dashRust: 'more damage from dashing past corroded growth',
@@ -165,7 +166,7 @@ export type Behavior =
 	/** Hangs out of reach. Once she's been still for `still` seconds it drops something on her, comes down for it, stays `down` seconds and climbs back. After `patience` seconds it drops it anyway. */
 	| { do: 'hang'; speed: number; still: number; windup: number; reach: number; damage: number; climbs: number; down: number; rest: number; patience: number }
 	/** The big one at the end of a place, named in the place's file, or holding a room, named in the room's. It takes `wakes` seconds to get up, and `says` is what the voice has to say about it by then. When a train goes over it reaches up for the current for `feeds` seconds and does nothing else. */
-	| { do: 'boss'; wakes: number; feeds?: number; says?: string; stages: Stage[]; inside?: Inside; leaves?: Leaves; powered?: Powered; rides?: Rides };
+	| { do: 'boss'; wakes: number; feeds?: number; says?: string; stages: Stage[]; inside?: Inside; leaves?: Leaves; powered?: Powered; rides?: Rides; roosts?: Roosts };
 
 /** What a boss is inside of, when it isn't rooted: a train standing at the platform, say. Its eyes go from window to window, and it can only be hit while it leans out of a door. Its room's `lair` is the middle of it, and how far out onto the floor it leans. */
 export interface Inside {
@@ -202,6 +203,14 @@ export interface Powered {
 	sounds?: { starts?: string; stops?: string; opens?: string; shuts?: string };
 }
 
+/** For one that lives up in a roof that `glazes`. It hangs under a bay of it, takes `tires` turns there and goes to another. Only the glass over it brings it down, and that's when it can be hit. */
+export interface Roosts {
+	/** What the glass does to it, for how many seconds it's then down, and how many it takes to get to another bay. */
+	hit: number; downs: number; climbs: number;
+	/** How near she can come before it wakes. If there's a tool in there with it, taking that wakes it, and nothing else does. */
+	near: number;
+}
+
 /** How a boss fights once its health is down to `from`, out of 1. It never takes the same turn twice running. */
 export interface Stage {
 	from: number;
@@ -216,6 +225,8 @@ export interface Stage {
 	picks?: number;
 	/** How far what it's inside of rocks, in pixels. */
 	rocks?: number;
+	/** For one that `roosts`: the rest of the roof comes in, and it stays down from here on. That's its last, and it goes on to it sooner if there's no glass left. */
+	falls?: boolean;
 }
 /** Part of a boss's turn. `at` is how many seconds into the turn it starts, and `warns` how long she then has to get out of the way. */
 export type Attack =
@@ -227,6 +238,8 @@ export type Attack =
 	| { do: 'fire'; at: number; warns: number; burns: number; first?: number }
 	/** All the water goes live. */
 	| { do: 'surge'; at: number; warns: number }
+	/** For one that `roosts`: it shakes the roof, and bits of glass come down from every bay that has any. */
+	| { do: 'shakes'; at: number; warns: number }
 	/** This many patches of floor go live, the first of them under her. */
 	| { do: 'shorts'; at: number; many: number }
 	/** For one that's inside something. A chime goes, and `warns` seconds later the door it's by opens and it leans out for this long. With `wide` it comes out of every door in the room at once, and she can get at whatever part of it is nearest, this far to each side of the middle. */
@@ -276,6 +289,8 @@ export interface Enemy {
 	needs?: 'door' | 'rail';
 	/** It never has a twist. */
 	plain?: boolean;
+	/** It's up over the wall, where only a part of the room puts it, and it's that part that draws it and shows how much it can take. */
+	overhead?: boolean;
 	/** How close to its middle a shot gets before it lands, for one that's drawn a good way behind where it stands. Otherwise that's its size. It's hit either way. */
 	skin?: number;
 	/** Nothing gets through from in front of it, except while it's hitting or it's been knocked silly. It takes `turns` seconds to turn round. */
@@ -546,6 +561,8 @@ export interface Barrier {
 	needs: string[];
 	/** What she's told when she can't get by. */
 	says: string;
+	/** Once she has the tools and nobody's built what's behind it yet, it's this one that's in her way. */
+	then?: string;
 	/** It covers the floor this far in from the way, in both rooms, and she has to cross it each time. Its drawing says whether it's water, something else on the floor, or in the air. With neither this nor a `door`, it's only out of reach until she has the tools, and the room's drawing shows why. */
 	fills?: { thing: string; reach: number };
 	/** A door, from things/. Once it's been opened it stays open. */

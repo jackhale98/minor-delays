@@ -34,7 +34,7 @@ export const blows = (boss: Boss | null): Blow[] => (boss?.marks ?? []).filter((
 /** How long an arm lies where it landed, and how long each takes to go back where it came from. */
 export const PULLS = { lies: 0.1, strike: 0.4, sweep: 0.35 };
 /** How much of an arm that's coming down is in the room, from 0 to 1. */
-function landed({ mark: { left }, after }: Job): number {
+export function landed({ mark: { left }, after }: Pick<Job, 'mark' | 'after'>): number {
 	const falls = left < LASTS.falls ? (1 - Math.max(0, left) / LASTS.falls) ** 1.6 : 0;
 	return falls * (1 - clamp((after - Math.min(0, left) - PULLS.lies) / PULLS.strike, 0, 1) ** 1.4);
 }
