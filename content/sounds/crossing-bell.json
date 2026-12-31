@@ -1,0 +1,18 @@
+[
+  {"from": 1245, "to": 1239, "lasts": 0.22, "type": "triangle", "loud": 0.014},
+  {"from": 2850, "to": 2836, "lasts": 0.09, "type": "sine", "loud": 0.005},
+  {"from": 1175, "to": 1169, "lasts": 0.22, "type": "triangle", "loud": 0.014, "after": 0.25},
+  {"from": 2690, "to": 2677, "lasts": 0.09, "type": "sine", "loud": 0.005, "after": 0.25},
+  {"from": 1245, "to": 1239, "lasts": 0.22, "type": "triangle", "loud": 0.014, "after": 0.5},
+  {"from": 2850, "to": 2836, "lasts": 0.09, "type": "sine", "loud": 0.005, "after": 0.5},
+  {"from": 1175, "to": 1169, "lasts": 0.22, "type": "triangle", "loud": 0.014, "after": 0.75},
+  {"from": 2690, "to": 2677, "lasts": 0.09, "type": "sine", "loud": 0.005, "after": 0.75},
+  {"from": 1245, "to": 1239, "lasts": 0.22, "type": "triangle", "loud": 0.014, "after": 1.0},
+  {"from": 2850, "to": 2836, "lasts": 0.09, "type": "sine", "loud": 0.005, "after": 1.0},
+  {"from": 1175, "to": 1169, "lasts": 0.22, "type": "triangle", "loud": 0.014, "after": 1.25},
+  {"from": 2690, "to": 2677, "lasts": 0.09, "type": "sine", "loud": 0.005, "after": 1.25},
+  {"from": 1245, "to": 1239, "lasts": 0.22, "type": "triangle", "loud": 0.014, "after": 1.5},
+  {"from": 2850, "to": 2836, "lasts": 0.09, "type": "sine", "loud": 0.005, "after": 1.5},
+  {"from": 1175, "to": 1169, "lasts": 0.22, "type": "triangle", "loud": 0.014, "after": 1.75},
+  {"from": 2690, "to": 2677, "lasts": 0.09, "type": "sine", "loud": 0.005, "after": 1.75}
+]

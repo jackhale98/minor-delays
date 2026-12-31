@@ -6,111 +6,47 @@
   "top": 84,
   "bottom": 212,
   "dark": 0.36,
-  "without": [
-    "eel"
-  ],
-  "start": {
-    "x": 80,
-    "y": 196
-  },
+  "without": ["eel"],
+  "start": { "x": 80, "y": 196 },
   "nests": {
     "enemy": "nest",
-    "from": [
-      0,
-      0,
-      0
-    ],
-    "every": 3.5,
+    "from": [0, 0, 0, 0, 0],
+    "every": 1.6,
     "perMinute": 0,
-    "at": [
-      {
-        "x": 120,
-        "y": 106
-      },
-      {
-        "x": 260,
-        "y": 104
-      },
-      {
-        "x": 390,
-        "y": 104
-      }
-    ]
+    "at": [{ "x": 130, "y": 104 }, { "x": 212, "y": 104 }, { "x": 294, "y": 104 }, { "x": 376, "y": 104 }, { "x": 458, "y": 104 }]
   },
   "does": [
     {
       "do": "splits",
       "thing": "crossing-gate",
       "post": "crossing-post",
-      "arms": [
-        {
-          "x": 22,
-          "y": 140,
-          "to": 226
-        },
-        {
-          "x": 430,
-          "y": 140,
-          "to": 226
-        }
-      ],
-      "hint": "Stand across from a nest. The gates throw growth back into it.",
+      "arms": [{ "x": 112, "y": 140, "to": 310 }, { "x": 508, "y": 140, "to": 310 }],
+      "hint": "The gates throw back whatever's waiting.",
       "first": 3,
-      "open": 4,
       "warns": 2,
       "shut": 9,
-      "sets": 0.8,
-      "pace": 230,
-      "rams": 21,
-      "stuns": 1.5
+      "open": 4,
+      "hurries": 2,
+      "from": { "x": 58, "y": 92, "many": 4 },
+      "holds": 3,
+      "far": 34,
+      "takes": 0.7,
+      "aims": 34,
+      "harm": 21,
+      "damage": 10,
+      "sounds": { "warns": "crossing-bell", "comes": "gates-down", "over": "gates-up" }
     }
   ],
   "uses": [
-    {
-      "does": "up",
-      "x": 46,
-      "y": 190,
-      "reach": 28
-    },
-    {
-      "does": "read",
-      "x": 180,
-      "y": 92,
-      "reach": 22
-    },
-    {
-      "does": "take",
-      "x": 500,
-      "y": 170,
-      "reach": 40
-    },
-    {
-      "does": "tool",
-      "x": 470,
-      "y": 188,
-      "reach": 24
-    }
+    { "does": "up", "x": 46, "y": 190, "reach": 28 },
+    { "does": "read", "x": 171, "y": 92, "reach": 22 },
+    { "does": "take", "x": 484, "y": 184, "reach": 40 },
+    { "does": "tool", "x": 430, "y": 188, "reach": 24 }
   ],
   "things": [
-    {
-      "thing": "stairs-down",
-      "x": 46,
-      "y": 206
-    },
-    {
-      "role": "page",
-      "x": 180,
-      "y": 88
-    },
-    {
-      "thing": "crossing-post",
-      "x": 22,
-      "y": 140
-    },
-    {
-      "thing": "crossing-post",
-      "x": 430,
-      "y": 140
-    }
+    { "thing": "stairs-down", "x": 46, "y": 206 },
+    { "role": "page", "x": 171, "y": 88 },
+    { "thing": "crossing-post", "x": 112, "y": 140 },
+    { "thing": "crossing-post", "x": 508, "y": 140 }
   ]
 }
