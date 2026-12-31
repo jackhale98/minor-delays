@@ -1,10 +1,11 @@
+import { HELD_OUT, kitFor, wayOut } from '../bots/kit.ts';
 import type { Line } from '../content/types.ts';
 import { goIn } from '../rules/beyond.ts';
 import type { FightContent, Way } from '../rules/content.ts';
 import { enter } from '../rules/fight.ts';
 import { Shift, type Start } from '../rules/shift.ts';
 import { ahead, stand, trackOf } from '../rules/track.ts';
-import { bring, say } from './trial.ts';
+import { bring, owned, say } from './trial.ts';
 
 // For looking at rooms, behind ?test: any one of them, anywhere it could be, at any hour. What's chosen is in the page's address, so a
 // link opens exactly that. A page opened that way keeps its save to itself, and nothing in it is written down.
@@ -14,6 +15,8 @@ export const HOURS = ['day', 'dusk', 'night'] as const;
 export interface Look { room: string; at: string; hour: '' | (typeof HOURS)[number]; weapon: string; growth: string; power?: string }
 /** Nothing to fight but the nests. */
 export const NONE = 'none';
+/** As her power: whatever somebody would have by then, things bought too. */
+export const USUAL = 'usual';
 
 type Lines = ReadonlyMap<string, { line: Line }>;
 /** The room it is once it's hers, for one that's how a room at home was before that. */
@@ -44,7 +47,7 @@ export const powersIn = ({ powers }: FightContent): { id: string; name: string }
 export function asked(content: FightContent, lines: Lines, home: string, search: string): Look | null {
 	const q = new URLSearchParams(search), room = q.get('room') ?? '', of = <T extends string>(key: string, all: readonly T[]): T | '' => all.find((v) => v === q.get(key)) ?? '';
 	if (!Object.hasOwn(content.rooms, room)) return null;
-	const power = of('power', powersIn(content).map(({ id }) => id));
+	const power = of('power', [USUAL, ...powersIn(content).map(({ id }) => id)]);
 	return fits(content, lines, home, { room, at: q.get('at') ?? '', hour: of('hour', HOURS), weapon: of('weapon', Object.keys(content.weapons)), growth: of('growth', [NONE, ...Object.keys(content.enemies)]), ...(power && { power }) });
 }
 /** The same, with a station the room can be at. */
@@ -62,9 +65,16 @@ const only = (content: FightContent, room: string): FightContent => ({ ...conten
 /** Long enough that nobody's looking when it gets there. */
 const FOREVER = 1e6;
 
+/** What the balance bots would take into that room with that weapon. At home that's nothing, unless something's holding the room. */
+export function usualFor(content: FightContent, rails: Start['lines'], home: string, { room, at }: Look, weapon: string): ReturnType<typeof kitFor> {
+	const out = overrun(content, room) && content.rooms[room]!.boss ? HELD_OUT : wayOut(Object.values(rails).find((l) => l.stations.includes(at))!.stations, home, at);
+	return kitFor(out, weapon, content);
+}
+
 /** Puts her in a room the way the game would. */
 export function stage(all: FightContent, from: Omit<Start, 'line' | 'home'>, home: { line: string; station: string }, look: Look): Shift {
 	const whole = spare(all, look), { kind } = whole.rooms[look.room]!, content = kind === 'car' ? whole : only(whole, look.room), first = overrun(whole, look.room), its = kind === 'home' ? look.room : later(whole, look.room), start = { ...from, line: (its && whole.rooms[its]!.line) || home.line, home: home.station, won: its && !first ? [its] : undefined, alerts: [], weapon: look.weapon || from.weapon };
+	if (look.power === USUAL) start.owns = [...start.owns ?? [], ...owned(content, usualFor(whole, start.lines, home.station, look, start.weapon).bought, start.weapon)];
 	const shift = Shift.start(content, { ...start, lights: kind !== 'platform', lit: first ? [] : [home.station] }), { run } = shift;
 	if (first || kind === 'home' || kind === 'platform') return shift;
 	if (kind === 'passage') { enter(content, run, look.room, home.station).fight.player.x = 60; return shift; }
@@ -107,7 +117,8 @@ export class Looking {
 		this.shift = stage(content, from, home, look);
 		const { run } = this.shift, fight = run.fight!;
 		// Some are no use without another.
-		if (look.power) for (const id of [...content.powers[look.power]!.needs ?? [], look.power]) { const { health = 0 } = content.powers[id]!.gives; run.powers[id] = 1; run.full += health; run.health += health; }
+		const powers = !look.power ? [] : look.power === USUAL ? Object.keys(usualFor(content, from.lines, home.station, look, run.weapon).powers) : [...content.powers[look.power]!.needs ?? [], look.power];
+		for (const id of powers) { const { health = 0 } = content.powers[id]!.gives; run.powers[id] = 1; run.full += health; run.health += health; }
 		if (look.growth) Object.assign(fight, { growth: fight.growth.filter((e) => e.nest), coming: [], nextWave: FOREVER });
 	}
 	/** After each step of the rules. There's always one more of whatever she asked for. */

@@ -1,5 +1,5 @@
 import { fightContent, home, lines, rails } from '../content/index.ts';
-import { boughtBy, getOffAt, owned, powersBy, toEnd, toRoom } from '../play/trial.ts';
+import { getOffAt, owned, toEnd, toRoom } from '../play/trial.ts';
 import { beaten, beyondAt, burnt } from '../rules/beyond.ts';
 import { bossOf } from '../rules/boss.ts';
 import type { Beyond, FightContent } from '../rules/content.ts';
@@ -10,7 +10,9 @@ import { trackOf } from '../rules/track.ts';
 import { HELD, meet } from './boss.ts';
 import { Bot, buttons } from './bot.ts';
 import { Explorer, press } from './explorer.ts';
-import favorites from './favorites.json' with { type: 'json' };
+import { HELD_OUT, kitFor, wayOut } from './kit.ts';
+
+export { kitFor };
 
 // Every fight in the game on its own, from full health, so one change can be measured against all of them.
 
@@ -28,7 +30,7 @@ export function bouts(content: FightContent = fightContent): Bout[] {
 	const all: Bout[] = [], seen = new Set([home.station]);
 	for (const [line, { line: { name, stations }, places }] of lines) {
 		const at = stations.findIndex((s) => s.id === home.station);
-		const far = (id: string) => Math.abs(stations.findIndex((s) => s.id === id) - at), most = Math.max(at, stations.length - 1 - at), where = (id: string) => ({ line, at: id, stops: far(id), far: far(id) / most });
+		const ids = stations.map((s) => s.id), where = (id: string) => ({ line, at: id, ...wayOut(ids, home.station, id) }), far = (id: string) => where(id).stops;
 		if (at >= 0 && at + RIDE < stations.length) {
 			const ride = { kind: 'ride', ...where(stations[at + RIDE]!.id) } as const;
 			all.push({ id: `ride-${line}`, name: `${name} ride, ${RIDE} stops`, ...ride });
@@ -50,18 +52,12 @@ export function bouts(content: FightContent = fightContent): Bout[] {
 			if (bossOf(content, s.id)) all.push({ id: `${s.id}-end`, name: `${s.name}, the end`, kind: 'end', ...where(s.id) });
 		}
 	}
-	for (const [room, line] of Object.entries(HELD)) all.push({ id: room, name: content.enemies[content.rooms[room]!.boss!]?.name ?? room, kind: 'held', line, at: home.station, stops: 0, far: 0.5 });
+	for (const [room, line] of Object.entries(HELD)) all.push({ id: room, name: content.enemies[content.rooms[room]!.boss!]?.name ?? room, kind: 'held', line, at: home.station, ...HELD_OUT });
 	return all;
 }
 
 /** What to send a bot out with. The powers are exactly these: it's given no others on the way. */
 export interface Kit { weapon: string; skill: number; bought: string; powers: Record<string, number>; /** Whether it uses what a room gives it. A practiced one does if this doesn't say. */ uses?: boolean }
-/** What somebody has by the time they're getting that far: what they'd have bought, and a power for every two stops on the way. A room at home is for somebody who's been halfway out. */
-export function kitFor({ stops, far }: Bout, weapon: string, content: FightContent = fightContent): Pick<Kit, 'bought' | 'powers'> {
-	const some = Object.keys(content.powers).filter((id) => !content.powers[id]!.hidden && !content.powers[id]!.needs && !content.powers[id]!.riding), liked = favorites[weapon as keyof typeof favorites] ?? [], at = (id: string) => (liked.includes(id) ? liked.indexOf(id) : 99);
-	return { bought: boughtBy(far), powers: Object.fromEntries(some.toSorted((a, b) => at(a) - at(b)).slice(0, powersBy(stops)).map((id) => [id, 1])) };
-}
-
 const everywhere = () => Object.fromEntries([...lines].map(([id, folder]) => [id, { ...rails(folder), places: folder.places }]));
 
 /** The same, but every car on that line is one of these. */
