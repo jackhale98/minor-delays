@@ -188,7 +188,7 @@ const BEHAVE: { [K in Exclude<Behavior['do'], keyof typeof HABITS>]: (s: Sim, e:
 		if (e.nest && apart(e, s.fight.player) > (s.content.rooms[s.fight.room]!.nests?.near ?? Infinity)) return [0, 0];
 		e.timer -= dt;
 		e.second -= dt;
-		if (e.timer < 0) {
+		if (e.timer < 0 && !(e.nest && s.content.rooms[s.fight.room]!.nests?.still)) {
 			e.timer = (s.content.rooms[s.fight.room]!.nests?.every ?? b.every) / SHIFT(s).growth;
 			// The rest of a line that's still coming up has its place already.
 			const kind = crowd(s, [...s.fight.growth, ...s.fight.coming.filter((c) => c.after !== undefined)]) < b.crowd + farOut(s) * s.content.shifts.far.breed ? pick(s.run, mix(s)) : undefined, a = random(s.run) * Math.PI * 2;
@@ -196,10 +196,7 @@ const BEHAVE: { [K in Exclude<Behavior['do'], keyof typeof HABITS>]: (s: Sim, e:
 			if (kind) bring(s, kind, e.x + Math.cos(a) * 18, e.y + Math.abs(Math.sin(a)) * 12, { stun: 0.4 });
 		}
 		if (e.second < 0 && apart(e, s.fight.player) < b.ringRange) {
-			e.second = b.ringEvery;
-			const turn = random(s.run);
-			for (let i = 0; i < b.ring; i++) spit(s, e, (i + turn) / b.ring * Math.PI * 2, b.spitSpeed);
-			say(s, { type: 'spit', x: e.x, y: e.y });
+			ringOut(s, e, b, random(s.run));
 		}
 		return [0, 0];
 	},
@@ -207,6 +204,13 @@ const BEHAVE: { [K in Exclude<Behavior['do'], keyof typeof HABITS>]: (s: Sim, e:
 };
 
 const spit = (s: Sim, e: Growth, angle: number, speed: number) => void s.fight.spits.push({ x: e.x, y: e.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, left: 4, by: e.kind });
+
+/** Spits all round, turned by this share of the gap between two of them. */
+export function ringOut(s: Sim, e: Growth, b: Extract<Behavior, { do: 'breed' }>, turn: number): void {
+	e.second = b.ringEvery;
+	for (let i = 0; i < b.ring; i++) spit(s, e, (i + turn) / b.ring * Math.PI * 2, b.spitSpeed);
+	say(s, { type: 'spit', x: e.x, y: e.y });
+}
 
 export function spits(s: Sim, dt: number): void {
 	// A trail only burns spit while you walk, or one step and then standing still would keep you safe for good.

@@ -187,7 +187,7 @@ export interface Spit { x: number; y: number; vx: number; vy: number; left: numb
 
 /** What just happened, for drawing, sound and shaking the phone. The rules never read it. */
 export type Happened =
-	| { type: 'hit' | 'die' | 'spawn' | 'wake' | 'leave'; id: number; kind: string; x: number; y: number; /** What it goes into, if it does. */ into?: { x: number; y: number }; /** It hurt more than it would anywhere else in the room. */ weak?: true }
+	| { type: 'hit' | 'die' | 'spawn' | 'wake' | 'leave'; id: number; kind: string; x: number; y: number; /** What it goes into, if it does. */ into?: { x: number; y: number }; /** It hurt more than it would anywhere else in the room, or less, because something's shut. */ weak?: true; hard?: true }
 	/** `on` is the nest it came down on, if it did, and `took` is how much of all its health that cost it. */
 	| { type: 'slam'; id: number; kind: string; x: number; y: number; on?: number; took?: number }
 	| { type: 'block'; id: number; kind: string; x: number; y: number; fromX: number; fromY: number }
@@ -203,7 +203,7 @@ export type Happened =
 	| { type: 'jet'; x: number; y: number }
 	| { type: 'break' | 'wire' | 'switch' | 'current' | 'splash' | 'land' | 'flash'; x: number; y: number; size: number }
 	/** Growth has gone out of an open door, or come away from something it fed on. */
-	| { type: 'out' | 'fed'; id: number; kind: string; x: number; y: number }
+	| { type: 'out' | 'fed'; id: number; kind: string; x: number; y: number; /** For one that's just been given some of its health back, how much of it all that is. */ gets?: number }
 	/** The train comes to a stand because something's holding its doors, and pulls away once they've shut. */
 	| { type: 'stops' | 'starts'; x: number; y: number }
 	/** The train says something. */

@@ -52,7 +52,7 @@ export function nearest(s: Sim, from: { x: number; y: number }, reach: number, s
 		if (e.health <= 0 || skip.includes(e.id) || aloft(s, e) || unseen(s, e) || shutIn(s, e)) continue;
 		const off = apart(from, e), { size } = s.content.enemies[e.kind]!, turn = aimed(s, e);
 		if (turn < 0 || (turn > 0 && off - size >= reach)) continue;
-		const d = turn > 0 ? off - FIRST : off - size + (e.asleep ? LATER : 0) - (holds.includes(e.id) && apart(from, e) < 70 && !guarded(s, e, from) ? 40 : 0);
+		const d = turn > 0 ? off - FIRST * turn : off - size + (e.asleep ? LATER : 0) - (holds.includes(e.id) && apart(from, e) < 70 && !guarded(s, e, from) ? 40 : 0);
 		if (d >= Math.max(closest, nearly) || parted(s, from, e)) continue;
 		if (guarded(s, e, from) || mirrored(s.fight, e)) { if (d < nearly) { nearly = d; behind = e; } } else if (d < closest) { closest = d; best = e; }
 	}
@@ -84,7 +84,9 @@ export function hit(s: Sim, e: Growth, damage: number, how: Hit = {}): boolean {
 	if (how.touch === 'shock' || how.current) damage *= (s.content.enemies[e.kind]!.rubber ?? 1) * (e.soaked ? 1 + SOAKED : 1);
 	const times = softens(s, e);
 	e.health -= damage * times;
-	say(s, { type: 'hit', id: e.id, kind: e.kind, x: e.x, y: e.y, ...(times > 1 && { weak: true }) });
+	say(s, { type: 'hit', id: e.id, kind: e.kind, x: e.x, y: e.y, ...(times > 1 && { weak: true }), ...(times < 1 && { hard: true }) });
+	// Most of it stays outside.
+	if (times < 1) { const { x, y } = how.from ?? s.fight.player; say(s, { type: 'block', id: e.id, kind: e.kind, x: e.x, y: e.y, fromX: x, fromY: y }); }
 	if (!s.content.enemies[e.kind]!.rooted) { e.vx += how.pushX ?? 0; e.vy += how.pushY ?? 0; }
 	if (how.touch === 'shock') shockAt(s, e.x, e.y);
 	else if (how.touch || s.fight.things.some((t) => t.fed && t.by === e.id)) flash(s, e);

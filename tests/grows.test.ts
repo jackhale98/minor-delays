@@ -363,9 +363,9 @@ describe('where she is on the railway', () => {
 });
 
 describe('with a track along each edge of a platform', () => {
-	const on = (id: string, way?: 0 | 1) => at(set(RIDDEN), id, way), DOOR = content.rooms[Object.keys(content.rooms).find((id) => content.rooms[id]!.kind === 'stop')!]!.doors!;
+	const on = (id: string, way?: 0 | 1) => at(set(RIDDEN), id, way), DOOR = Object.values(content.rooms).find((r) => r.kind === 'stop' && !r.at)!.doors!;
 	/** Walks one way for a while with these doors open, from right by the first or second doorway. */
-	const walk = (s: Shift, n: number, y: -1 | 1, input: Partial<Input>) => { const f = s.run.fight!; Object.assign(f.player, { x: DOOR[n]!, y: (f.top + f.bottom) / 2 }); f.things = []; for (let i = 0; i < 180 && s.run.phase === 'fight'; i++) s.step({ x: 0, y, ...input }); return s; };
+	const walk = (s: Shift, n: number, y: -1 | 1, input: Partial<Input>) => { const f = s.run.fight!; Object.assign(f.player, { x: content.rooms[f.room]!.doors![n]!, y: (f.top + f.bottom) / 2 }); f.things = []; for (let i = 0; i < 180 && s.run.phase === 'fight'; i++) s.step({ x: 0, y, ...input }); return s; };
 
 	test('the checks find anything in the way at either edge', () => {
 		const wrong = (change: (r: FightContent['rooms'][string]) => void) => { const c = structuredClone(content); for (const r of Object.values(c.rooms)) if (r.kind === 'stop') change(r); return contentProblems({ ...world, content: c }).join(' '); }, solid = Object.keys(content.things).find((id) => content.things[id]!.solid)!;
