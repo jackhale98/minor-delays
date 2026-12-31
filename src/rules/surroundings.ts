@@ -203,16 +203,24 @@ type At = { x: number; y: number };
 export const edge = (t: ThingHere, at: At): At => (t.box ? { x: clamp(at.x, t.box[0], t.box[2]), y: clamp(at.y, t.box[1], t.box[3]) } : t);
 /** Whether somewhere is within this much of a thing's edge, or inside it. */
 export const beside = (t: ThingHere, at: At, by: number): boolean => { if (!t.box) return apart(at, t) < t.size + by; const d = apart(at, edge(t, at)); return d < by || d === 0; };
-/** Whether the way from one spot to another goes through a wall, or within this much of it. Going along its edge isn't going through it. */
-export function crosses([left, top, right, bottom]: Box, from: At, dx: number, dy: number, by = 0): boolean {
+/** How much of the way from one spot to another is through a wall, or within this much of it: where it goes in and where it comes out, from 0 to 1. */
+function through([left, top, right, bottom]: Box, from: At, dx: number, dy: number, by: number): [number, number] | null {
 	let first = 0, last = 1;
 	for (const [at, way, low, high] of [[from.x, dx, left - by, right + by], [from.y, dy, top - by, bottom + by]] as const) {
-		if (!way) { if (at <= low || at >= high) return false; continue; }
+		if (!way) { if (at <= low || at >= high) return null; continue; }
 		const [a, b] = [(low - at) / way, (high - at) / way];
 		first = Math.max(first, Math.min(a, b));
 		last = Math.min(last, Math.max(a, b));
 	}
-	return last - first > 1e-9;
+	return last - first > 1e-9 ? [first, last] : null;
+}
+/** Whether the way from one spot to another goes through a wall, or within this much of it. Going along its edge isn't going through it. */
+export const crosses = (box: Box, from: At, dx: number, dy: number, by = 0): boolean => !!through(box, from, dx, dy, by);
+/** The first wall on the way from one spot to another, and how far along that it is, from 0 to 1. */
+export function between(s: Sim, from: At, to: At): { t: ThingHere; at: number } | null {
+	let first: { t: ThingHere; at: number } | null = null;
+	for (const t of s.fight.things) { const at = t.box && thing(s, t).stops?.includes('shots') ? through(t.box, from, to.x - from.x, to.y - from.y, 0)?.[0] : undefined; if (at !== undefined && at < (first?.at ?? Infinity)) first = { t, at }; }
+	return first;
 }
 /** Whether there's a wall between two spots, so nothing in the air gets from one to the other. */
 export const parted = (s: Sim, from: At, to: At): boolean => s.fight.things.some((t) => t.box && thing(s, t).stops?.includes('shots') && crosses(t.box, from, to.x - from.x, to.y - from.y));

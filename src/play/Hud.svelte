@@ -16,6 +16,8 @@
 	]);
 	/** What she's got for clearing the train that's in, once for both cars if it's the same. */
 	const prizes = $derived([...new Map(game.cars.flatMap(({ prize }) => (prize ? [[prize.mark, prize] as const] : []))).values()]);
+	/** What a way that's shut says. She's right up against it, so that goes lower down than she is and leaves the padlock to be seen. */
+	const shut = $derived(Object.values(game.content.barriers).some(({ says }) => says === game.message));
 	const press = (e: PointerEvent, button: 'bait' | 'special' | 'dash' | 'use') => { e.preventDefault(); if (game.screen === 'play') game.controls.press(button); };
 </script>
 
@@ -29,7 +31,7 @@
 	{/if}
 	{#each game.doors as door}<i class={['doors', door.side, door.open && 'open', door.held && 'held']} aria-hidden="true"></i>{/each}
 	<!-- Never over the last thing on the board. -->
-	{#if game.message}<p class={['message', game.sided && 'under']} style:top={game.board.length ? `max(35%,${board + 12}px)` : null}>{game.message}</p>{/if}
+	{#if game.message}<p class={['message', game.sided && 'under']} style:top={shut ? '62%' : game.board.length ? `max(35%,${board + 12}px)` : null}>{game.message}</p>{/if}
 	{#if game.plan && !game.news}<p class="hint plan">{game.plan.name}{#if game.plan.cost}<b class={{ enough: game.plan.ready }}>{game.plan.cost}</b>{:else if game.plan.wants}<span>{game.plan.wants}</span>{/if}</p>
 	{:else if game.news || game.hint}<p class="hint">{game.news || game.hint}</p>{/if}
 	<button class="pause" aria-label="Pause" onclick={() => game.pause()}></button>

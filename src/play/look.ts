@@ -73,7 +73,8 @@ export function stage(all: FightContent, from: Omit<Start, 'line' | 'home'>, hom
 	run.been.push(look.at);
 	run.train = null;
 	if (kind === 'beyond') {
-		const { rooms, lights } = whole.beyond[look.at]!, doors = Object.entries(rooms[look.room]!), [way = null] = doors.find(([, d]) => d.to && !d.by) ?? doors[0] ?? [];
+		// The first of them she's come down to, and the rest are through a door.
+		const { rooms, lights, in: down } = whole.beyond[look.at]!, doors = Object.entries(rooms[look.room]!), [way = null] = look.room === down ? [] : doors.find(([, d]) => d.to && !d.by) ?? doors[0] ?? [];
 		// Some keep their station dark until they're clear.
 		if (!lights) run.lit.push(look.at);
 		run.beyond = { place: look.at, seconds: 0, taken: [], rooms: {} };
