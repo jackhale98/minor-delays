@@ -766,6 +766,9 @@ export class Game extends Made {
 	hers(weapon: string): boolean { return armed(this.content, this.#owns, weapon); }
 	/** Takes a weapon from the workbench. */
 	pick(weapon: string): void { if (!this.hers(weapon)) return; this.save.weapon = weapon; this.#keep(); this.#shift?.getReady({ weapon }); this.#held = weapon; }
+	/** The weapon she's pressed on the workbench, to see it. One that's hers she takes in hand as well. Looking at one that isn't changes nothing. */
+	eyed = $state('');
+	eye(weapon: string): void { this.eyed = weapon; this.pick(weapon); }
 	/** Takes a tool to bring along. */
 	bring(tool: string): void { this.save.tool = tool; this.#keep(); this.#shift?.getReady({ tool }); }
 	#ware(sale: Sale): Ware {
@@ -1608,7 +1611,7 @@ export class Game extends Made {
 			this.#say(`Got ${this.content.keeps[id]!.name}`, 1.6);
 			return this.#look();
 		}
-		if (does !== 'lights') { if (does === 'map') this.#unfold(); if (does === 'lamps') this.#readLamps(); this.#stop(does); this.#second(); return; }
+		if (does !== 'lights') { if (does === 'map') this.#unfold(); if (does === 'weapons') this.eyed = ''; if (does === 'lamps') this.#readLamps(); this.#stop(does); this.#second(); return; }
 		this.#shift!.throwSwitch();
 		this.#sounds.play('choose');
 		this.#look();

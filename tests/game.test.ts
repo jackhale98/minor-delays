@@ -1676,7 +1676,8 @@ describe('home', () => {
 			const machine = await reads('Between', game), bench = ((game.screen = 'weapons'), await reads('Between', game));
 			for (const u of Object.values<Upgrade>(fightContent.upgrades)) expect([machine, bench].map((s) => s.includes(u.name)), u.name).toEqual([!u.weapon, u.weapon === game.save.weapon]);
 			expect(bench).toContain('Workbench 85 cents');
-			expect(bench).toContain(money(price));
+			game.eye(COIL);
+			expect(await reads('Between', game)).toContain(`Buy ${money(price)}`);
 		});
 		test('what can\'t be pressed can still be reached, so nobody\'s left nowhere after buying', async () => {
 			keeps({ owns: [], purse: { cents: 0, tickets: {} } });
@@ -2725,41 +2726,76 @@ describe('what\'s in each tab', () => {
 	const other = lines.get('Orange')!.line, shared = stations[at]!, ORANGE = roomFor(fightContent, other.id);
 	const [hammer, hose, coil, gun] = ['track-hammer', 'fire-hose', 'third-rail-coil', 'rivet-gun'];
 	const by = async (game: Game, does: string) => { const { player, room } = peek(game).fight!, use = game.content.rooms[room]!.uses!.find((u) => u.does === does)!; Object.assign(player, { x: use.x, y: use.y }); await wait(0.2); };
-	const have = (more: Partial<Save>) => kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME], built: UP, weapon: gun, ...more }));
+	const have = (more: Partial<Save>) => kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME], built: UP, weapon: gun, owns: [], ...more }));
 	/** What's under each tab, by the tab, and the tabs there are to press. */
 	async function tabs(game: Game): Promise<{ row: string[]; under: Record<string, string> }> {
 		const html = await page('Between', game), [, ...parts] = html.split(/<div class="panel[^"]*" id="[^"-]*-([^"]*)"/);
 		const words = (s: string) => s.replace(/^[^>]*>/, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;|’/g, '\'').replace(/\s+/g, ' ').trim();
 		return { row: [...html.matchAll(/role="tab" id="[^"-]*-tab-([^"]*)"/g)].map((m) => m[1]!), under: Object.fromEntries(Array.from({ length: parts.length / 2 }, (_, i) => [parts[i * 2]!, words(parts[i * 2 + 1]!)])) };
 	}
-	const bench = async (more: Partial<Save>) => {
+	const atBench = async (more: Partial<Save>) => {
 		have(more);
 		const game = await open(EVENING);
 		game.begin();
 		await by(game, 'weapons');
 		game.use();
-		return tabs(game);
+		return game;
 	};
+	const bench = async (more: Partial<Save>) => tabs(await atBench(more));
 	const names = (ids: string[], of: Record<string, { name: string }>, text: string) => ids.filter((id) => text.includes(of[id]!.name));
 	const weapons = Object.keys(fightContent.weapons), tools = Object.keys(fightContent.tools), upgrades = Object.keys(fightContent.upgrades);
 	const sold = (weapon: string) => upgrades.filter((id) => fightContent.upgrades[id]!.weapon === weapon);
+	/** The row of weapons, and what's under it. */
+	async function under(game: Game): Promise<{ tiles: string; arm: string; html: string }> {
+		const html = await page('Between', game), words = (s: string) => s.replace(/<[^>]+>/g, ' ').replace(/&#x27;|’/g, '\'').replace(/\s+/g, ' ').trim();
+		const [tiles = '', arm = ''] = html.slice(html.indexOf('<div class="tiles'), html.indexOf('role="tabpanel"', html.indexOf('<div class="tiles'))).split(/<div class="chosen[^>]*>/);
+		return { tiles: words(tiles), arm: words(arm), html: arm };
+	}
 
-	test('with only the rivet gun there are no tools, and no tab for them', async () => {
-		const { row, under } = await bench({});
-		expect(row).toEqual(['weapons', 'upgrades']);
-		expect(names(weapons, fightContent.weapons, under.weapons!)).toEqual([coil, gun].sort());
-		expect(under.upgrades).toMatch(/^Rivet gun upgrades /);
-		expect(names(upgrades, fightContent.upgrades, under.upgrades!)).toEqual(sold(gun!));
+	test('with only the rivet gun there are no tools, and no tabs', async () => {
+		const game = await atBench({}), { row, under: { weapons: text, ...rest } } = await tabs(game);
+		expect([row, rest]).toEqual([[], {}]);
+		expect(names(weapons, fightContent.weapons, (await under(game)).tiles)).toEqual([coil, gun].sort());
+		expect(text).toContain(fightContent.weapons[gun!]!.text);
 	});
-	test('weapons, tools and the upgrades for the one in her hand are each under their own', async () => {
-		const { row, under } = await bench({ weapon: coil, tools: ['pry-bar', 'crew-key'], tool: 'crew-key', owns: [coil!, hammer!, hose!] });
-		expect(row).toEqual(['weapons', 'tools', 'upgrades']);
-		expect(names(weapons, fightContent.weapons, under.weapons!)).toEqual([...weapons].sort());
-		expect(names(tools, fightContent.tools, under.weapons!)).toEqual([]);
-		expect(names(tools, fightContent.tools, under.tools!)).toEqual(['crew-key', 'pry-bar']);
-		expect(names(weapons, fightContent.weapons, under.tools!)).toEqual([]);
-		expect(under.upgrades).toMatch(/^Third-rail coil upgrades /);
-		expect(names(upgrades, fightContent.upgrades, under.upgrades!)).toEqual(sold(coil!));
+	test('weapons and tools are each under their own', async () => {
+		const { row, under: panels } = await bench({ weapon: coil, tools: ['pry-bar', 'crew-key'], tool: 'crew-key', owns: [coil!, hammer!, hose!] });
+		expect(row).toEqual(['weapons', 'tools']);
+		expect(names(weapons, fightContent.weapons, panels.weapons!)).toEqual([...weapons].sort());
+		expect(names(tools, fightContent.tools, panels.weapons!)).toEqual([]);
+		expect(names(tools, fightContent.tools, panels.tools!)).toEqual(['crew-key', 'pry-bar']);
+		expect(names(weapons, fightContent.weapons, panels.tools!)).toEqual([]);
+	});
+	test('under each weapon are what it does and its own upgrades, and the one she\'s carrying is up first', async () => {
+		const game = await atBench({ weapon: coil, owns: [coil!, hammer!, hose!] });
+		expect((await under(game)).arm).toContain(fightContent.weapons[coil!]!.text);
+		for (const id of weapons) {
+			game.eye(id);
+			const { arm } = await under(game);
+			expect(arm.startsWith(`${fightContent.weapons[id]!.name} ${fightContent.weapons[id]!.text}`), id).toBe(true);
+			expect(names(upgrades, fightContent.upgrades, arm), id).toEqual(sold(id));
+			expect(game.save.weapon).toBe(id);
+		}
+	});
+	test('one she hasn\'t bought can be looked at, and that neither buys it nor takes it in hand', async () => {
+		const game = await atBench({ purse: { cents: 2000, tickets: {} } }), kept0 = kept.get('minor-delays.save');
+		game.settled = true;
+		game.eye(coil!);
+		const { arm, html } = await under(game);
+		expect(arm).toContain(`${fightContent.weapons[coil!]!.name} ${fightContent.weapons[coil!]!.text} Buy $3.00`);
+		expect(names(upgrades, fightContent.upgrades, arm)).toEqual(sold(coil!));
+		// Its upgrades are there to look at, and pressing one buys nothing.
+		expect(html.match(/aria-disabled="true"/g)).toHaveLength(sold(coil!).length);
+		for (const id of sold(coil!)) game.buy(id);
+		expect([game.save.weapon, game.hers(coil!), game.save.purse.cents, kept.get('minor-delays.save')]).toEqual([gun, false, 2000, kept0]);
+		game.resume();
+		game.use();
+		expect((await under(game)).arm.startsWith(fightContent.weapons[gun!]!.name)).toBe(true);
+		game.settled = true;
+		game.eye(coil!);
+		game.buy(coil!);
+		expect([game.save.weapon, game.hers(coil!), game.save.purse.cents]).toEqual([coil, true, 1700]);
+		expect((await under(game)).arm).not.toContain('Buy');
 	});
 	const shelf = async (more: Partial<Save>) => {
 		have(more);
