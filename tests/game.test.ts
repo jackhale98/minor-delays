@@ -25,7 +25,7 @@ import shuttles from './recorded/alerts-blue-shuttles.json' with { type: 'json' 
 import orangeShuttles from './recorded/alerts-orange-shuttles.json' with { type: 'json' };
 import late from './recorded/predictions-blue-late.json' with { type: 'json' };
 import vehicles from './recorded/vehicles.json' with { type: 'json' };
-import { beat } from './rules.ts';
+import { approach, beat } from './rules.ts';
 import { RIDES, together, whole } from './whole.ts';
 
 // The whole game with a pretend clock, feed, screen and device: what's on screen after a player does things in some order.
@@ -5206,12 +5206,11 @@ describe('a room for another line', () => {
 	const next = homeRooms(fightContent).find((id) => fightContent.rooms[id]!.line !== LINE)!, other = fightContent.rooms[next]!.line!;
 	const hers = () => JSON.parse(kept.get('minor-delays.save')!) as Save;
 	/** Holds up at the foot of an arch until she's somewhere else. */
-	const into = async (game: Game, { x, y }: { x: number; y: number }) => {
-		const { fight } = game.run!, { room } = fight!;
-		Object.assign(fight!.player, { x, y: y + 12 });
-		game.controls.key('KeyW', true);
+	const into = async (game: Game, to: Parameters<typeof approach>[1]) => {
+		const { fight } = game.run!, { room } = fight!, { x } = approach(fight!, to), key = x < 0 ? 'KeyA' : x > 0 ? 'KeyD' : 'KeyW';
+		game.controls.key(key, true);
 		await until(() => game.run!.fight!.room !== room, 3);
-		game.controls.key('KeyW', false);
+		game.controls.key(key, false);
 		await wait(0.2);
 	};
 	/** Through the first passage there is, to the room at the other end. `more` is what she has with her by then. */
@@ -5220,7 +5219,9 @@ describe('a room for another line', () => {
 		await into(game, Object.values(leads!).find((l) => l.room === first)!);
 		expect([game.run!.fight!.room, game.safe, game.away, game.begun, game.board, game.switchable]).toEqual([id, true, false, false, [], false]);
 		Object.assign(game.run!, more);
-		await into(game, { x: back!, y: game.run!.fight!.top });
+		// Out at the far end: through the back wall, or along to the end of it.
+		const { right } = leads!, { player, top, width } = game.run!.fight!;
+		await into(game, back !== undefined ? { x: back, y: top } : right && right.room !== first ? { x: width - 8, y: player.y, way: 'right' } : { x: 8, y: player.y, way: 'left' });
 	};
 	/** Everything there is to have on home's own line. */
 	const all = () => ({ version: 2, lit: stations.map((s) => s.id), read: stations.map((s) => s.id), built: UP, has: Object.keys(fightContent.keeps), owns: [...Object.keys(fightContent.upgrades), ...Object.keys(fightContent.weapons)], tools: Object.keys(fightContent.tools).filter((id) => fightContent.tools[id]!.from), purse: { cents: 9e4, tickets: { 2: 30 } }, skips: 3 });
@@ -5287,8 +5288,7 @@ describe('a room for another line', () => {
 			return game;
 		};
 		expect((await by([at])).near).toBe('');
-		// The paper map's taped to it, until it's open.
-		expect((await by([at], [])).near).toBe('Map');
+		expect((await by([at], [])).near).toBe('');
 		expect((await by(['some-key'], [])).near).toBe('Open');
 		const game = await by([at, 'some-key']);
 		expect([game.near, game.run!.opened]).toEqual(['Open', []]);
