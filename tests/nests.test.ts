@@ -174,7 +174,9 @@ describe('a station whose nests are in a room of their own', () => {
 	});
 	test.each(own)('%s: what there is to read and take home is in there, and not until the lights are on', (station) => {
 		const s = arrive(station), { page } = trackOf(s.run).places[station]!.madeOf, keep = Object.values(fightContent.keeps).find((k) => k.at === station && !k.hidden), things = () => f(s).things.map((t) => t.kind);
-		expect(things()).not.toContain(page);
+		// Unless it was there before she came.
+		const { always } = fightContent.things[page!]!;
+		expect(things().includes(page!)).toBe(!!always);
 		if (keep) expect(things()).not.toContain(keep.thing);
 		for (const u of fightContent.rooms[f(s).room]!.uses!) if (u.does !== 'up') { place(s, u.x, u.y); expect(s.near?.does ?? 'up').toBe('up'); }
 		done(s);
