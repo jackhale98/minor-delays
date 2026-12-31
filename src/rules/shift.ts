@@ -3,7 +3,7 @@ import { on, plans, stands, start as raise, upNow } from './builds.ts';
 import { hung, swap } from './cabinet.ts';
 import { across, atGap, carsOf, loadsOf, nextCars, roomOf } from './cars.ts';
 import type { Build, FightContent, Standing, Use } from './content.ts';
-import { beyondAt, goIn, leave, leaveRoom, open, openable, owed, spot, stirs, through, toFind, toTake, waysFrom } from './beyond.ts';
+import { beyondAt, goIn, holdsOut, leave, leaveRoom, open, openable, owed, spot, stirs, through, toFind, toTake, waysFrom } from './beyond.ts';
 import { atPlatform, enter, fix, overrun, rideLength, safe, STEP, step, trouble, troubleAt } from './fight.ts';
 import { cargo, type Found, isFind, leftIn, look } from './finds.ts';
 import { bring, farOut, guard, mix, nest, swell, wave } from './growth.ts';
@@ -12,6 +12,7 @@ import { cross, gate, homesOf, roomFor, takeBack, wayIn, win } from './home.ts';
 import { lock, lockable } from './key.ts';
 import { lasting, offered, press } from './parts.ts';
 import { soonest } from './parts/doors.ts';
+import { nailed } from './parts/glazes.ts';
 import { letDown } from './parts/locks.ts';
 import { atRamp } from './parts/loops.ts';
 import { between, pick, random, settled } from './random.ts';
@@ -188,7 +189,7 @@ export class Shift {
 	get hides(): boolean { return this.run.fight?.kind === 'stop' && this.#below && !!(this.#keep || this.#tool || (!this.run.beyond?.hung && this.hung)); }
 	/** Beyond the station it's a door she can open, something to read or take, or the way back up. Whatever has a tool has to be dead first. */
 	get #nearBeyond(): Use | null {
-		const { fight, phase } = this.run, s = this.#sim, found = openable(s), use = this.content.rooms[fight!.room]!.uses?.find((u) => (u.does === 'up' || fight!.lights !== 'off') && (u.does !== 'take' || this.#keep) && (u.does !== 'tool' || (this.#tool && !fight!.boss)) && (u.does !== 'unbar' || owed(s)) && (u.does !== 'swap' || !!hung(this.content, this.run)) && (u.does !== 'board' || atRamp(s)) && (u.does !== 'alight' || !fight!.boss) && Math.hypot(u.x - fight!.player.x, u.y - fight!.player.y) <= u.reach);
+		const { fight, phase } = this.run, s = this.#sim, found = openable(s), use = this.content.rooms[fight!.room]!.uses?.find((u) => (u.does === 'up' ? !nailed(fight!) : fight!.lights !== 'off') && (u.does !== 'take' || this.#keep) && (u.does !== 'tool' || (this.#tool && (!fight!.boss || holdsOut(fight!)))) && (u.does !== 'unbar' || owed(s)) && (u.does !== 'swap' || !!hung(this.content, this.run)) && (u.does !== 'board' || atRamp(s)) && (u.does !== 'alight' || !fight!.boss) && Math.hypot(u.x - fight!.player.x, u.y - fight!.player.y) <= u.reach);
 		// Nobody walks out in the middle of it.
 		if (fight!.rush || (fight!.lights && fight!.turning !== undefined)) return null;
 		return fight!.over || phase !== 'fight' ? null : found ? { does: 'open', ...spot(s, found[0]), reach: 0 } : use?.does === 'up' && fight!.player.knocked && fight!.lights === 'off' ? null : use ?? null;

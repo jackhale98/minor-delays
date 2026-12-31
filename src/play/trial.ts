@@ -1,6 +1,6 @@
 import { misfits, wears, worn } from '../art/wear.ts';
 import type { Sheet } from '../art/grids.ts';
-import { goIn } from '../rules/beyond.ts';
+import { goIn, nestless } from '../rules/beyond.ts';
 import { bossIn, bossMark } from '../rules/boss.ts';
 import type { Door, FightContent, Place, Way, Worn } from '../rules/content.ts';
 import { apart } from '../rules/hits.ts';
@@ -83,8 +83,10 @@ export function toEnd({ content, run }: Shift, more = true): void {
 		run.full += content.powers[id]!.gives.health ?? 0;
 	}
 	run.health = run.full;
-	const { rooms } = content.beyond[run.at.station]!, end = Object.keys(rooms).find((id) => content.rooms[id]!.fits === 'end')!, [way] = Object.entries(rooms[end]!).find(([, d]) => d.to && !d.by)! as [Way, Door];
-	toRoom({ content, run }, end, way);
+	const { rooms } = content.beyond[run.at.station]!, end = Object.keys(rooms).find((id) => content.rooms[id]!.fits === 'end')!, [way] = Object.entries(rooms[end]!).find(([, d]) => d.to && !d.by) as [Way, Door] | undefined ?? [];
+	// With only the one room, there's no way into it but the stairs.
+	if (way) toRoom({ content, run }, end, way);
+	else { run.beyond = { place: run.at.station, seconds: 0, taken: [], rooms: {} }; goIn(content, run, end, null); }
 	for (const e of run.fight!.growth) if (e.nest) e.health = 0.5;
 }
 
@@ -94,7 +96,7 @@ export function toTool({ content, run }: Shift, powers: Record<string, number>, 
 	Object.assign(run.powers, powers);
 	run.health = run.full;
 	run.beyond = { place, seconds: 0, taken: [], rooms: {} };
-	if (boss) run.opened.push(bossMark(place, boss.kind));
+	if (boss) run.opened.push(bossMark(place, boss.kind), ...(nestless(content, place) ? [place] : []));
 	goIn(content, run, room, null);
 	Object.assign(run.fight!.player, { x: x + (x > run.fight!.width / 2 ? -40 : 40), y: y + 14, face: x > run.fight!.width / 2 ? 1 : -1 });
 }

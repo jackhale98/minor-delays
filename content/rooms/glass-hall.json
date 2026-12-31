@@ -1,93 +1,99 @@
 {
-	"kind": "beyond",
-	"theme": "glass-hall",
-	"fits": "in",
-	"width": 360,
-	"top": 94,
-	"bottom": 170,
-	"dark": 0.1,
-	"start": {
-		"x": 90,
-		"y": 140
-	},
-	"does": [
-		{
-			"do": "glazes",
-			"lives": "roof-growth",
-			"pane": "roof-pane",
-			"bays": [
-				92,
-				164,
-				236,
-				308
-			],
-			"panes": 2,
-			"up": 32,
-			"size": [
-				52,
-				70
-			],
-			"slant": -56,
-			"light": [
-				44,
-				46,
-				46
-			],
-			"which": "any",
-			"boards": [
-				36,
-				108,
-				180,
-				252
-			],
-			"wears": 3,
-			"how": "holds",
-			"damage": 10,
-			"downs": 4,
-			"stays": 6.4,
-			"every": 1.3,
-			"warns": 1.2,
-			"button": "Pull it off"
-		}
-	],
-	"uses": [
-		{
-			"does": "up",
-			"x": 52,
-			"y": 150,
-			"reach": 22
-		},
-		{
-			"does": "read",
-			"x": 340,
-			"y": 104,
-			"reach": 18
-		}
-	],
-	"things": [
-		{
-			"thing": "stairs-down",
-			"x": 52,
-			"y": 168
-		},
-		{
-			"role": "page",
-			"x": 340,
-			"y": 96
-		}
-	],
-	"nests": {
-		"enemy": "roof-growth",
-		"from": [
-			0
-		],
-		"perMinute": 0,
-		"still": true,
-		"at": [
-			{
-				"x": 236,
-				"y": 100
-			}
-		]
-	}
+  "kind": "beyond",
+  "theme": "glass-hall",
+  "fits": "end",
+  "width": 480,
+  "top": 100,
+  "bottom": 170,
+  "dark": 0.3,
+  "start": {
+    "x": 66,
+    "y": 140
+  },
+  "lair": {
+    "x": 310,
+    "y": 104
+  },
+  "does": [
+    {
+      "do": "glazes",
+      "pane": "roof-pane",
+      "bays": [
+        118,
+        214,
+        310,
+        406
+      ],
+      "panes": 2,
+      "up": 64,
+      "light": [
+        -6,
+        41,
+        64,
+        46,
+        0.42
+      ],
+      "falls": 1,
+      "damage": 10,
+      "boards": [
+        92,
+        143,
+        189,
+        239,
+        285,
+        335,
+        381,
+        431
+      ],
+      "planks": 3,
+      "wears": 3,
+      "out": [
+        44,
+        150
+      ],
+      "pries": "Pry it open",
+      "button": "Pull it off",
+      "holds": "Hold it overhead",
+      "hint": "Stand in the light to shoot the glass over it.",
+      "sounds": {
+        "shakes": "glass-cracks",
+        "breaks": "glass-breaks",
+        "nails": "boards-back",
+        "pulls": "boards-creak",
+        "pries": "boards-fall"
+      }
+    }
+  ],
+  "uses": [
+    {
+      "does": "up",
+      "x": 44,
+      "y": 150,
+      "reach": 24
+    },
+    {
+      "does": "read",
+      "x": 456,
+      "y": 108,
+      "reach": 20
+    },
+    {
+      "does": "tool",
+      "x": 358,
+      "y": 122,
+      "reach": 26
+    }
+  ],
+  "things": [
+    {
+      "thing": "stairs-down",
+      "x": 44,
+      "y": 168
+    },
+    {
+      "role": "page",
+      "x": 456,
+      "y": 108
+    }
+  ]
 }

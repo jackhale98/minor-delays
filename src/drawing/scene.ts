@@ -36,6 +36,7 @@ import { keeper, Parts } from './parts.ts';
 import { type Memory, flashes, frameOf, pose, type Pose, remember, selling, STEPS, STRIDE, watch } from './pose.ts';
 import { type Dress, outside, type Painted, paintRoom, Passing, UNDER, type Where } from './rooms.ts';
 import { type Meeting, Ride } from './ride.ts';
+import { Roosting } from './roosting.ts';
 import { Runaway } from './runaway.ts';
 import { Screens } from './screens.ts';
 import { blank, glow, type Sprite, Sprites } from './sprites.ts';
@@ -117,7 +118,7 @@ export class Scene {
 	dress: (where: Where, run: Run) => Dress | null = (where, run) => dress(this.art, where, run);
 	#dressed: Dress | null = null;
 	/** The big one in here, if there is one. */
-	#boss: Looming | Aboard | Mirrors | Runaway | null = null; #fire: Blaze | null = null;
+	#boss: Looming | Aboard | Mirrors | Runaway | Roosting | null = null; #fire: Blaze | null = null;
 	#where: Where | null = null;
 	/** What comes in after her, and its spot in here, where it isn't until it's got there. */
 	#follows: Follower | null = null; #rests: ReturnType<typeof resting> = null;
@@ -207,7 +208,7 @@ export class Scene {
 		this.#speed = this.#gone = 0;
 		const its = this.content.enemies[where.boss?.kind ?? '']?.behavior, powered = its?.do === 'boss' && !where.boss!.still ? its.powered : undefined;
 		// Wherever she can get off, she's on the back of a train.
-		this.#boss = room.uses?.some((u) => u.does === 'alight') ? new Runaway(this.#g, this.art, this.content, room.theme!, fight, this.calm) : fight.boss?.within ? new Aboard(this.#g, this.art, this.content, fight.boss, { theme: room.theme!, line: run.at.line, color: here.color, width: fight.width }, this.calm) : powered && this.#dressed?.boss ? new Mirrors(this.#g, this.art.palette, this.#dressed, powered, this.calm, fight) : fight.boss && this.#dressed?.boss ? new Looming(this.#g, this.art.palette, this.#dressed, this.calm) : null;
+		this.#boss = room.uses?.some((u) => u.does === 'alight') ? new Runaway(this.#g, this.art, this.content, room.theme!, fight, this.calm) : fight.boss?.within ? new Aboard(this.#g, this.art, this.content, fight.boss, { theme: room.theme!, line: run.at.line, color: here.color, width: fight.width }, this.calm) : powered && this.#dressed?.boss ? new Mirrors(this.#g, this.art.palette, this.#dressed, powered, this.calm, fight) : fight.boss?.roost && this.#dressed?.boss ? new Roosting(this.#g, this.art.palette, this.#dressed, fight, this.calm) : fight.boss && this.#dressed?.boss ? new Looming(this.#g, this.art.palette, this.#dressed, this.calm) : null;
 		this.#fire = this.#boss instanceof Looming ? new Blaze(this.#g, this.art, this.content, this.#dressed!, this.calm) : null;
 		// Once the end of a place is clear, its lights stay on.
 		this.#lit = fight.lights === 'on' || (where.end && beaten(this.content, run)) ? 1 : 0;

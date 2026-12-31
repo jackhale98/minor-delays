@@ -1,4 +1,4 @@
-import { apartFrom, bossMark, bossOf, keepOff, leaves, loom, remains, settle, slain, stir, worth } from './boss.ts';
+import { apartFrom, bossIn, bossMark, bossOf, keepOff, leaves, loom, remains, settle, slain, stir, worth } from './boss.ts';
 import type { Barrier, Beyond, Door, FightContent, Way } from './content.ts';
 import { enter } from './fight.ts';
 import { cargo, type Found, look } from './finds.ts';
@@ -40,8 +40,14 @@ export const waysFrom = (s: Pick<Sim, 'content' | 'run'>, room: string): Partial
 	return Object.values(all).some((d) => d.won) && !beaten(s.content, s.run) ? Object.fromEntries(Object.entries(all).filter(([, d]) => !d.won)) : all;
 };
 export const waysOut = (s: Sim): [Way, Door][] => Object.entries(waysFrom(s, s.fight.room)) as [Way, Door][];
+/** Whether there are no nests anywhere in a place, only whatever's holding it. */
+export const nestless = ({ beyond, rooms }: Pick<FightContent, 'beyond' | 'rooms'>, place: string): boolean => Object.keys(beyond[place]!.rooms).every((id) => !rooms[id]!.nests);
+/** Whether what's asleep in a room leaves the tool out where she can take it. That's what wakes it. */
+const lets = (content: FightContent, run: Run, room: string): boolean => { const { behavior } = content.enemies[bossIn(content, run.beyond?.place, room)?.kind ?? ''] ?? {}; return behavior?.do === 'boss' && !!behavior.roosts; };
+/** The same, for what's in this one now. */
+export const holdsOut = ({ boss }: Fight): boolean => !!boss?.roost && boss.wakes === null;
 /** Whether there's nothing left for her to do in the place, so it's time she went home. Only one with the big one apart from its nests says so. */
-export const finished = (s: Sim): boolean => apartFrom(s.content, s.run.beyond!.place) && burnt(s.run) && beaten(s.content, s.run) && !toFind(s.content, s.run);
+export const finished = (s: Sim): boolean => (apartFrom(s.content, s.run.beyond!.place) || nestless(s.content, s.run.beyond!.place)) && burnt(s.run) && beaten(s.content, s.run) && !toFind(s.content, s.run);
 /** Whether a way out goes back toward the platform. */
 export function homeward(s: Sim, { to }: Door): boolean {
 	const far = new Map([[placeOf(s)!.in, 0]]);
@@ -93,7 +99,7 @@ export function goIn(content: FightContent, run: Run, room: string, by: Way | nu
 		const keep = toTake(content, run), spare = r.uses?.find((u) => u.does === 'take');
 		if (keep && spare) place(s, content.keeps[keep]!.thing!, spare.x, spare.y);
 		const tool = toFind(content, run), lies = r.uses?.find((u) => u.does === 'tool');
-		if (lies && r.lair && !beaten(content, run)) { /* Whatever's in here has it. */ }
+		if (lies && r.lair && !beaten(content, run) && !lets(content, run, room)) { /* Whatever's in here has it. */ }
 		else if (tool && lies) place(s, content.tools[tool]!.thing!, lies.x, lies.y);
 		else if (lies) leave(s, lies);
 	}
@@ -145,6 +151,7 @@ export const owed = (s: Sim): boolean => s.fight.lights === 'on' && !s.fight.rus
 export function stirs(s: Sim): void {
 	const { fight, run } = s;
 	run.beyond!.fresh = true;
+	if (holdsOut(fight)) return stir(s);
 	if (!placeOf(s)?.turns && !owed(s)) return;
 	fight.turning = SHAKES;
 	fight.since.push({ type: 'rumble', x: fight.player.x, y: fight.player.y });
@@ -227,7 +234,8 @@ export function explore(s: Sim, input: Input, dt: number): void {
 	if (rushed(fight)) { delete fight.rush; run.opened.push(here.place); pay(s); return clear(s); }
 	const over = loom(s, quiet, !!input.overhead, dt), { boss } = fight;
 	// Dead is dead, even if the page is closed while its train's still rolling in.
-	if (boss && (over || boss.gone !== undefined) && !slain(run, here.place, boss.kind)) { run.opened.push(bossMark(here.place, boss.kind)); pay(s); }
+	// With no nests to burn out first, that's the end of the place as well.
+	if (boss && (over || boss.gone !== undefined) && !slain(run, here.place, boss.kind)) { run.opened.push(bossMark(here.place, boss.kind), ...(nestless(content, here.place) ? [here.place] : [])); pay(s); }
 	if (over) return clear(s);
 	// That can be the end of her, and then she isn't going anywhere.
 	if (fight.over) return;

@@ -1,12 +1,17 @@
 {
-	"door": "stairs-up",
-	"goes": {
-		"in": "Go up",
-		"out": "Go down"
-	},
-	"lights": true,
-	"in": "glass-hall",
-	"rooms": {
-		"glass-hall": {}
-	}
+  "door": "stairs-up",
+  "goes": {
+    "in": "Go up",
+    "out": "Go down"
+  },
+  "boss": "fall-schedule",
+  "pays": {
+    "powers": 1,
+    "finds": 2,
+    "skips": 0
+  },
+  "in": "glass-hall",
+  "rooms": {
+    "glass-hall": {}
+  }
 }

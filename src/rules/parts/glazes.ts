@@ -1,158 +1,246 @@
-import { list, more, number, oneOf, whole, word } from '../../content/shape.ts';
+import { fields, list, maybe, more, number, whole, word } from '../../content/shape.ts';
+import { body } from '../boss.ts';
 import type { FightContent, Room } from '../content.ts';
+import { SPEED } from '../fight.ts';
 import { spawn } from '../growth.ts';
-import { frozen, hit, hurt, say } from '../hits.ts';
-import { type Always, rests } from '../parts.ts';
-import { random } from '../random.ts';
+import { aloft } from '../habits.ts';
+import { frozen, hit, hurt, noise, say } from '../hits.ts';
+import { type Always, ending, type Help, rests } from '../parts.ts';
+import { felled, perched, total } from '../roosts.ts';
 import type { Fight, Growth, Sim } from '../state.ts';
 import { release } from '../weapons.ts';
 
-// ROUGH, to find out whether two things are any fun at Forest Hills: choosing the glass by where she stands, and putting a board up over her
-// head. What lives in the roof is a stand-in, and so is everything it does. If it stays, it turns into a boss, and only the glass and the board stay here.
-
 type At = { x: number; y: number };
+/** A piece of the floor. Its near and far edges are level, and its sides lean: this far along for each row up. */
+export interface Patch extends At { wide: number; deep: number; lean: number }
 /**
- * A glass roof over the back of a room, in `bays`, with something living up in it. The sun comes through each bay at a slant, so its light's on
- * the floor `slant` along from what's under the glass. While she stands in the light she shoots that glass. When it goes, it comes down
- * on whatever's under it. What lives up there can only be hurt once some has knocked it down. It shakes the roof, and then it comes down on her.
- * She can pull a board off the wall at any of `boards`. While she holds the button it's over her head, and she can't shoot. It takes `wears` panes.
+ * A glass roof over a room, in `bays`, each with so many `panes` in it. The sun comes through each, so there's a patch of light on the floor under it. While
+ * she stands in the light, that's the glass she shoots. When it goes it comes down where the light was, on her as well if she's still there. When the
+ * roof's shaken, bits come down out of every bay that has any glass left, all over the floor under it. Where she's shot it out there's nothing to come down.
+ * She can pull a board off one of the windows, which are at `boards`, and hold it over her head. That stops glass, and it lasts for `wears` lots of it.
+ * She can't shoot while it's up. Something that `roosts` can live up there, and then the way out's nailed up behind her until she pries it open.
  */
 export interface Glazes {
-	do: 'glazes'; lives: string; pane: string;
-	bays: number[]; /** How many panes there are in each. */ panes: number; /** How high up they are, and the size of one on the floor. */ up: number; size: [wide: number, deep: number];
-	slant: number; /** The middle of the light, down from the top of the floor, and its size. */ light: [down: number, wide: number, deep: number]; /** Whether she can shoot any of it, or only what's over the thing up there. */ which: 'any' | 'over';
-	boards: number[]; wears: number; /** Whether she holds a button to have it up, or it's up while she walks. */ how: 'holds' | 'walks';
-	damage: number; downs: number; stays: number; /** How long from shaking the roof to putting an arm down, and back. */ every: number; warns: number;
-	button: string;
+	do: 'glazes';
+	/** The growth that stands for the glass, so whatever she's holding can hit it. */
+	pane: string;
+	/** The middle of each bay, how many panes are in it, and how high up they are, over the top of the floor. */
+	bays: number[]; panes: number; up: number;
+	/** Where the light is: how far along from under the glass, how far down the floor its middle is, how big it is, and how much it leans. */
+	light: [along: number, down: number, wide: number, deep: number, lean: number];
+	/** Seconds a pane takes to come down, and what it does to growth it lands on. */
+	falls: number; damage: number;
+	/** The windows with boards on, how many are on each, and how many lots of glass one stops. */
+	boards: number[]; planks: number; wears: number;
+	/** The way out, for whatever lives up there to nail up, and what the button by it says. */
+	out?: [x: number, y: number]; pries?: string;
+	/** With nothing living up there, it's shaken every so many seconds, and she has this long. */
+	shakes?: { every: number; warns: number };
+	/** What the button says by a window, and once she has a board. */
+	button: string; holds: string;
+	/** What the light's for. */
+	hint?: string;
+	sounds?: { shakes?: string; breaks?: string; nails?: string; pulls?: string; pries?: string };
 }
-export interface Bay { left: number; /** The growth that stands for the pane that's in it, so whatever she's holding can hit it. */ id: number | null; /** Seconds until one that's broken lands. */ falls: number | null }
+/** Something on its way down onto the floor under a bay. It's `whole` if it's a pane, which lands where the light was, and `hit` once that's been past whatever was hanging there. */
+export interface Drop { bay: number; left: number; of: number; whole?: true; hit?: true }
 export interface Roof {
-	id: number | null; bays: Bay[];
-	/** Which bay it's in, how far it still has to go to get there, in seconds, and how long it's been there. */
-	at: number; moves: number; since: number; turn: number;
-	does: 'waits' | 'down'; left: number;
-	/** What's on its way down onto the floor. */
-	drops: { x: number; y: number; left: number; of: number; what: 'glass' | 'arm'; wide?: number; deep?: number }[]; next: number;
-	board: number; up: boolean; /** How long since something landed on it. */ knocked: number;
-	/** What went on, for whoever's working out whether it's any good. */
-	told: { broke: number; caught: number; blocked: number; cut: number; hit: number };
+	bays: { /** Panes that are still up there. */ left: number; /** The one she could be shooting at. */ id: number | null }[];
+	drops: Drop[];
+	/** How many boards are on each window, how much more the one she has can take, whether it's up, and how long since something landed on it. */
+	planks: number[]; board: number; up: boolean; knocked: number;
+	/** How many boards are over the way out. */
+	nailed: number;
+	/** Whose light she was in last, and how long ago. Whatever she'd already fired still gets there. */
+	last: number; ago: number;
+	/** Seconds until it's shaken, if nothing up there does it. */
+	next: number; told?: true;
 }
 export type Doing = Always<Glazes, Roof>;
 
 export const shape = {
-	lives: word, pane: word, bays: list(more, 1), panes: whole, up: more, size: list(more, 2) as never, slant: number, light: list(more, 3) as never, which: oneOf('any', 'over'),
-	boards: list(more, 1), wears: whole, how: oneOf('holds', 'walks'), damage: more, downs: more, stays: more, every: more, warns: more, button: word
+	pane: word, bays: list(more, 1), panes: whole, up: more, light: list(number, 5) as never, falls: more, damage: more, boards: list(more, 1), planks: whole, wears: whole,
+	out: maybe(list(more, 2)) as never, pries: maybe(word), shakes: maybe(fields<NonNullable<Glazes['shakes']>>({ every: more, warns: more })), button: word, holds: word, hint: maybe(word),
+	sounds: maybe(fields<NonNullable<Glazes['sounds']>>({ shakes: maybe(word), breaks: maybe(word), nails: maybe(word), pulls: maybe(word), pries: maybe(word) }))
 };
-export const wrong = (c: FightContent, { lives, pane }: Glazes, r: Room | null): string[] => [...(r ? [] : ['it\'s the roof of a room, and not of a stretch of line.']), ...[lives, pane].filter((id) => !c.enemies[id]).map((id) => `there's no ${id}.`)];
 
-/** How long glass takes to come down, how long an arm's marked for, and how far either side of that it hits. */
-export const FALLS = 0.5, ARM = { warns: 1.05, reach: 24 }, MOVES = 1.1, NEAR = 24;
-/** The floor that glass from a bay comes down on when the roof shakes. The bays share all of it out between them. */
-export function shakes({ top, bottom, width }: Fight, { bays }: Glazes, i: number): { x: number; y: number; wide: number; deep: number } {
-	const from = i ? (bays[i - 1]! + bays[i]!) / 2 : 0, to = i < bays.length - 1 ? (bays[i]! + bays[i + 1]!) / 2 : width;
-	return { x: (from + to) / 2, y: (top + bottom) / 2, wide: to - from, deep: bottom - top + 12 };
+/** How near a window she has to be to pull a board off it, along the wall and out from it. */
+export const PULLS = { near: 24, deep: 30 };
+/** How wide a pane is. */
+const PANE = 48;
+/** How long it takes anybody to notice, and then to get a board off the wall and up. */
+const NOTICES = 0.35, RAISES = 0.3;
+/** How far into its fall a pane is when it gets to whatever's hanging there. */
+const HITS = 0.4;
+/** How many boards go over the way out, one on each beat. */
+export const NAILS = 4;
+/** How long what she's fired still gets to the glass after she's stepped out of its light. */
+const LATE = 0.6;
+/** How near the way out she has to be to pry it open. */
+const OUT = 26;
+
+export function wrong(c: FightContent, part: Glazes, r: Room | null): string[] {
+	const all: string[] = [], { bays, boards, pane, out, pries, light: [along, down, wide, deep] } = part;
+	if (!r) return ['it\'s the roof of a room, and not of a stretch of line.'];
+	if (!c.enemies[pane]) all.push(`there's no ${pane}.`);
+	else { const { rooted, harmless } = c.enemies[pane]!; if (!rooted || !harmless) all.push(`its ${pane} is only glass, so it's rooted and harmless.`); }
+	if (bays.some((x) => x + along - wide / 2 < 0 || x + along + wide / 2 > r.width)) all.push('some of its light is outside the room.');
+	if (down - deep / 2 < 0 || r.top + down + deep / 2 > r.bottom + 6) all.push('its light isn\'t on the floor.');
+	if (boards.some((x) => x < 12 || x > r.width - 12)) all.push('she can\'t get to one of its windows.');
+	if (!out !== !pries) all.push('a way out that\'s nailed up needs something on its button, and only that does.');
+	return all;
 }
-const FLAT = 0.6;
 
-export const lightOf = ({ top }: { top: number }, { bays, slant, light }: Glazes, i: number): { x: number; y: number; wide: number; deep: number } => ({ x: bays[i]! + slant, y: top + light[0], wide: light[1], deep: light[2] });
-export const under = (fight: Fight, { bays, size }: Glazes, i: number): { x: number; y: number; wide: number; deep: number } => ({ x: bays[i]!, y: (fight.top + fight.bottom) / 2, wide: size[0], deep: size[1] });
-const within = (p: At, r: { x: number; y: number; wide: number; deep: number }, by = 0) => Math.abs(p.x - r.x) < r.wide / 2 + by && Math.abs(p.y - r.y) < r.deep / 2 + by;
-/** Which bay's light she's standing in, if any. */
-export const standsIn = (fight: Fight, part: Glazes, p: At): number => part.bays.findIndex((_, i) => within(p, lightOf(fight, part, i)));
-/** Which pane she'd shoot from there. */
-export function chosen({ fight }: Pick<Sim, 'fight'>, { part, now }: Doing): number {
-	const i = standsIn(fight, part, fight.player);
-	return i < 0 || now.does === 'down' || now.bays[i]!.id === null || (part.which === 'over' && (now.at !== i || now.moves > 0)) ? -1 : i;
+const lies = ({ top }: Pick<Fight, 'top'>, { bays, light: [along, down, wide, deep, lean] }: Glazes, i: number): Patch => ({ x: bays[i]! + along, y: top + down, wide, deep, lean });
+/** Where a pane is. They go from the left, and so does she. */
+export const paneAt = ({ top }: Pick<Fight, 'top'>, { bays, panes, up }: Glazes, i: number, k: number): At => ({ x: bays[i]! + (k - (panes - 1) / 2) * PANE, y: top - up });
+/** The light from a bay, and where its glass lands. */
+export const lightOf = lies;
+/** The floor that bits of a bay come down on when the roof's shaken. The bays share all of it out between them. */
+export function under({ top, bottom, width }: Pick<Fight, 'top' | 'bottom' | 'width'>, { bays, light: [along, , , , lean] }: Glazes, i: number): Patch {
+	const past = (bottom - top) * Math.abs(lean), from = i ? (bays[i - 1]! + bays[i]!) / 2 + along : -past, to = i < bays.length - 1 ? (bays[i]! + bays[i + 1]!) / 2 + along : width + past;
+	return { x: (from + to) / 2, y: (top + bottom) / 2, wide: to - from, deep: bottom - top + 16, lean };
+}
+/** Where one that's on its way down lands. */
+export const lands = (fight: Fight, part: Glazes, d: Drop): Patch => (d.whole ? lightOf : under)(fight, part, d.bay);
+export const within = (p: At, r: Patch, by = 0): boolean => Math.abs(p.y - r.y) < r.deep / 2 + by && Math.abs(p.x - r.x - (r.y - p.y) * r.lean) < r.wide / 2 + by;
+
+/** Whether there's anything up there to come down on her. */
+export const going = (fight: Fight): boolean => !fight.over && (fight.boss ? !!body(fight) : !rests(fight) && !ending(fight));
+/** Which bay's light she's standing in, if there's glass in it, and -1 if she isn't. */
+export function chosen({ fight }: Pick<Sim, 'fight'>, { part, now }: Doing): number { return perched(fight) === false ? -1 : now.bays.findIndex((b, i) => b.id !== null && within(fight.player, lightOf(fight, part, i))); }
+/** The roof over this room, if it has one. */
+export const roofOf = ({ does }: Fight): Doing | undefined => does.find((h): h is Doing => h.part.do === 'glazes');
+/** Whether the way out's nailed up. */
+export const nailed = (fight: Fight): boolean => !!roofOf(fight)?.now.nailed;
+/** Whether there's no glass left in it anywhere, or on its way down. */
+export const bare = ({ now }: Doing): boolean => now.bays.every((b) => !b.left) && !now.drops.length;
+
+export const begins = ({ bays, panes, boards, planks, shakes }: Glazes, lit: boolean): Roof => ({ bays: bays.map(() => ({ left: lit ? 0 : panes, id: null })), drops: [], planks: boards.map(() => planks), board: 0, up: false, knocked: 9, nailed: 0, last: -1, ago: 9, next: shakes?.every ?? 0 });
+
+/** How long it takes her to have a board over her head, from here. With none left to get to, it's forever. */
+export function covers({ fight: { top, player } }: Sim, { part, now }: Doing, { x, y }: At = player): number {
+	if (now.board) return RAISES;
+	return Math.min(Infinity, ...part.boards.flatMap((at, i) => (now.planks[i] ? [NOTICES + RAISES + Math.hypot(Math.max(0, Math.abs(at - x) - PULLS.near + 4), Math.max(0, y - top - PULLS.deep + 4) / SPEED.deep) / SPEED.walk] : [])));
+}
+/** The roof's shaken, and bits come down from every bay with glass in it. If she couldn't have a board up by then, it's told of sooner. */
+export function shake(s: Sim, here: Doing, warns: number): void {
+	const { fight } = s, { now, part } = here, needs = covers(s, here) + 0.2, of = Math.max(warns, needs < Infinity ? needs : 0);
+	now.bays.forEach((b, bay) => { if (b.left > 0) now.drops.push({ bay, left: of, of }); });
+	if (now.drops.length) { noise(s, part.sounds?.shakes, fight.player); say(s, { type: 'rumble', x: fight.player.x, y: fight.player.y }); }
+}
+/** All of it comes in at once, and that's the end of the glass. */
+export function collapse(s: Sim, here: Doing, warns: number): void {
+	here.now.drops = here.now.drops.filter((d) => d.whole);
+	shake(s, here, warns);
+	s.fight.growth = s.fight.growth.filter((e) => e.kind !== here.part.pane);
+	for (const b of here.now.bays) Object.assign(b, { left: 0, id: null });
 }
 
-export const begins = ({ bays, panes }: Glazes, lit: boolean): Roof => ({
-	id: null, bays: bays.map(() => ({ left: lit ? 0 : panes, id: null, falls: null })), at: Math.floor(bays.length / 2), moves: 0, since: 0, turn: 0, does: 'waits', left: 0, drops: [], next: 2.4, board: 0, up: false, knocked: 9,
-	told: { broke: 0, caught: 0, blocked: 0, cut: 0, hit: 0 }
-});
-
-/** Glass or an arm lands on this much of the floor. */
-function lands(s: Sim, { part, now }: Doing, r: { x: number; y: number; wide: number; deep: number }, by: string): void {
-	const { fight } = s, p = fight.player;
-	say(s, { type: 'break', x: r.x, y: r.y, size: 16 });
+/** It lands. A board that's up stops it, and nothing else does. */
+function comes(s: Sim, { part, now }: Doing, d: Drop): void {
+	const { fight } = s, p = fight.player, r = lands(fight, part, d);
+	say(s, { type: 'break', x: d.whole ? r.x : part.bays[d.bay]!, y: r.y, size: 16 });
+	// Whatever lives up there is used to its own mess.
+	for (const e of [...fight.growth]) if (e.id !== fight.boss?.id && e.kind !== part.pane && !aloft(s, e) && within(e, r)) hit(s, e, part.damage, { place: true });
 	if (!within(p, r)) return;
-	if (now.up && now.board) { now.board--; now.knocked = 0; now.told.blocked++; fight.pause = 0.05; say(s, { type: 'land', x: p.x, y: p.y, size: 10 }); if (!now.board) now.up = false; return; }
-	if (p.safe <= 0 && p.dashing <= 0) now.told.cut++;
-	hurt(s, { x: r.x, y: r.y }, `${part.lives}/${by}`);
+	if (!now.up) return hurt(s, { x: p.x, y: p.y - 1 }, 'glazes');
+	Object.assign(now, { board: now.board - 1, knocked: 0 });
+	fight.pause = 0.05;
+	say(s, { type: 'land', x: p.x, y: p.y, size: 10 });
+	if (!now.board) now.up = false;
 }
 
 export function step(s: Sim, here: Doing, dt: number): void {
-	const { part, now } = here, { fight } = s, p = fight.player, y = fight.top - part.up;
+	const { part, now } = here, { fight } = s, { boss } = fight, on = going(fight);
 	now.knocked += dt;
-	cover(s, here);
-	// It's the room's only nest, so the lights come on when it dies.
-	if (now.id === null) { const e = fight.growth.find((e) => e.nest && e.kind === part.lives); if (e) { now.id = e.id; Object.assign(e, { x: part.bays[now.at]!, y }); } }
-	if (rests(fight) || fight.over || frozen(fight)) return;
-	now.bays.forEach((b, i) => {
-		if (b.id === null && b.left > 0 && b.falls === null) b.id = spawn(s, part.pane, part.bays[i]!, y - 16).id;
-		const e = fight.growth.find((e) => e.id === b.id);
-		if (b.id !== null && (!e || e.health <= 0)) { Object.assign(b, { id: null, left: b.left - 1, falls: FALLS }); now.told.broke++; }
-		if (b.falls === null || (b.falls -= dt) > 0) return;
-		b.falls = null;
-		lands(s, here, under(fight, part, i), 'pane');
-		const it = fight.growth.find((e) => e.id === now.id);
-		if (it && now.at === i && now.moves < MOVES * 0.35 && now.does !== 'down') {
-			now.told.caught++;
-			Object.assign(now, { does: 'down', left: part.downs, moves: 0, drops: [] });
-			Object.assign(it, { x: part.bays[i]!, y: fight.top + 26 });
-			hit(s, it, part.damage, { place: true });
-			fight.pause = 0.12;
-		}
-	});
-	const it = fight.growth.find((e) => e.id === now.id && e.health > 0);
-	for (const d of now.drops) {
-		const was = d.left;
-		d.left -= dt;
-		if (was <= 0 || d.left > 0) continue;
-		if (d.what === 'glass') lands(s, here, { ...d, wide: d.wide!, deep: d.deep! }, 'glass');
-		else { say(s, { type: 'land', x: d.x, y: d.y, size: ARM.reach }); if (Math.hypot(p.x - d.x, (p.y - d.y) / FLAT) < ARM.reach) { if (p.safe <= 0 && p.dashing <= 0) now.told.hit++; hurt(s, d, `${part.lives}/arm`); } }
+	nails(s, here);
+	cover(s, here, on);
+	if (!on) {
+		if (fight.growth.some((e) => e.kind === part.pane)) fight.growth = fight.growth.filter((e) => e.kind !== part.pane);
+		for (const b of now.bays) b.id = null;
+		now.drops = [];
+		return;
 	}
-	now.drops = now.drops.filter((d) => d.left > -0.3);
-	if (!it) return;
-	if (now.does === 'down') { if ((now.left -= dt) <= 0 && now.bays.some((b) => b.left > 0)) moveOn(s, here, it); return; }
-	it.stun = 9;
-	if (now.moves > 0) { now.moves -= dt; it.x += (part.bays[now.at]! - it.x) * Math.min(1, dt * 5); if (now.moves <= 0) Object.assign(now, { since: 0, moves: 0 }); return; }
-	it.x = part.bays[now.at]!;
-	now.since += dt;
-	if (now.since >= part.stays) return moveOn(s, here, it);
-	if ((now.next -= dt) > 0) return;
-	now.next = part.every;
-	// It shakes the roof, and glass comes down from every bay that has any left. Where she's shot it all out, nothing does. Then it puts an arm down, which a board's no good against.
-	if (now.turn++ % 2) { now.drops.push({ x: p.x, y: p.y, left: ARM.warns, of: ARM.warns, what: 'arm' }); return; }
-	now.bays.forEach((b, i) => { if (b.id !== null) now.drops.push({ ...shakes(fight, part, i), left: part.warns, of: part.warns, what: 'glass' }); });
+	if (frozen(fight)) return;
+	if (!now.told && part.hint) { now.told = true; say(s, { type: 'hint', of: part.do, says: part.hint, once: true, x: fight.player.x, y: fight.player.y }); }
+	const broke: number[] = [];
+	now.bays.forEach((b, i) => {
+		const e = fight.growth.find((e) => e.id === b.id);
+		if (b.id !== null && (!e || e.health <= 0)) { Object.assign(b, { id: null, left: b.left - 1 }); broke.push(i); }
+		// The next one's only there once that's down.
+		else if (b.id === null && b.left > 0 && !now.drops.some((d) => d.whole && d.bay === i)) b.id = Object.assign(spawn(s, part.pane, 0, 0), paneAt(fight, part, i, part.panes - b.left)).id;
+	});
+	for (const bay of broke) { now.drops.push({ bay, left: part.falls, of: part.falls, whole: true }); noise(s, part.sounds?.breaks, { x: part.bays[bay]!, y: fight.top - part.up }); }
+	const at = chosen(s, here);
+	if (at >= 0) Object.assign(now, { last: at, ago: 0 }); else now.ago += dt;
+	for (const d of now.drops) {
+		d.left -= dt;
+		if (d.whole && !d.hit && d.left < d.of * (1 - HITS)) { d.hit = true; if (boss) felled(s, boss, d.bay); }
+		if (d.left <= 0) comes(s, here, d);
+	}
+	now.drops = now.drops.filter((d) => d.left > 0);
+	if (!boss && part.shakes && !now.drops.length && (now.next -= dt) <= 0) { now.next = part.shakes.every; shake(s, here, part.shakes.warns); }
 }
-/** Off to another bay, and one with glass over it if there is one. */
-function moveOn(s: Sim, { part, now }: Doing, it: Growth): void {
-	const all = now.bays.map((_, i) => i).filter((i) => i !== now.at), good = all.filter((i) => now.bays[i]!.left > 0), from = good.length ? good : all;
-	Object.assign(now, { at: from[Math.floor(random(s.run) * from.length)]!, moves: MOVES, does: 'waits', next: 0.3, turn: 0, since: 0 });
-	it.y = s.fight.top - part.up;
+/** The way out gets nailed up as it wakes, a board to a beat, and it comes open by itself once it's dead. */
+function nails(s: Sim, { part, now }: Doing): void {
+	const { boss, over } = s.fight;
+	if (!part.out) return;
+	if (!boss || over || (boss.id !== null && !body(s.fight))) { now.nailed = 0; return; }
+	if (boss.wakes === null || boss.id !== null) return;
+	const some = Math.min(NAILS, Math.floor((1 - boss.wakes / total(s, boss)) * 12) + 1);
+	if (some > now.nailed) { now.nailed = some; noise(s, part.sounds?.nails, { x: part.out[0], y: part.out[1] }); }
 }
-/** Whether it's up. While it is she can't shoot, and what she was about to waits until it's down. */
-function cover(s: Sim, { part, now }: Doing): void {
+/** Whether it's up over her head. While it is she can't shoot, and what she was about to waits until it's down. */
+function cover(s: Sim, { now }: Doing, on: boolean): void {
 	const { fight } = s, p = fight.player, was = now.up;
-	now.up = now.board > 0 && !fight.over && p.dashing <= 0 && (part.how === 'holds' ? !!fight.holds : p.still <= 0);
-	if (part.how !== 'holds') return;
+	now.up = on && now.board > 0 && p.dashing <= 0 && !!fight.holds;
 	if (now.up) p.covered = true; else delete p.covered;
-	if (was && !now.up && p.still > 0 && p.charge > 0.1) release(s);
+	if (was && !now.up && on && p.still > 0 && p.charge > 0.1) release(s);
 }
 
-/** The whole of the roof is dangerous while it's coming down, and she's told where. */
-export function soon({ fight }: Sim, { part, now }: Doing, at: At): number {
-	if (rests(fight)) return Infinity;
-	return Math.min(Infinity, ...now.drops.filter((d) => d.left > 0 && (d.what === 'glass' ? within(at, { ...d, wide: d.wide!, deep: d.deep! }, 4) : Math.hypot(at.x - d.x, (at.y - d.y) / FLAT) < ARM.reach + 5)).map((d) => d.left), ...now.bays.flatMap((b, i) => (b.falls !== null && within(at, under(fight, part, i), 4) ? [b.falls] : [])));
-}
-/** What's up there is never what she aims at, but for the glass whose light she's in. Once it's down it goes first. */
+/** The floor under it's dangerous while it's coming down, and she's told where. */
+export const soon = ({ fight }: Sim, { part, now }: Doing, at: At): number => Math.min(Infinity, ...now.drops.filter((d) => within(at, lands(fight, part, d), 4)).map((d) => d.left));
+/** The only glass she aims at is what's over the light she's in, and that comes before anything but whatever's down here from up there. */
 export function aims(s: Sim, here: Doing, e: Growth): number {
-	const { now } = here, i = now.bays.findIndex((b) => b.id === e.id);
-	if (i >= 0) return chosen(s, here) === i ? 2 : -1;
-	return e.id === now.id ? (now.does === 'down' ? 1 : -1) : 0;
+	if (e.kind === here.part.pane) return chosen(s, here) === here.now.bays.findIndex((b) => b.id === e.id) && s.fight.growth.length ? 2 : -1;
+	return e.id === s.fight.boss?.id ? (perched(s.fight) ? -1 : 1) : 0;
 }
-export const ducks = (_: Sim, { now }: Doing, e: Growth): boolean => e.id === now.id && now.does !== 'down';
-/** A board she can pull off the wall. */
-export const offers = ({ fight }: Sim, { part, now }: Doing): At | null => { const x = part.boards.find((x) => Math.abs(x - fight.player.x) < NEAR); return now.board || rests(fight) ? (now.board && part.how === 'holds' && !rests(fight) ? fight.player : null) : x !== undefined && fight.player.y < fight.top + 30 ? { x, y: fight.top } : null; };
-export const label = ({ part, now }: Doing): string => (now.board ? 'Board up' : part.button);
-export function pressed(s: Sim, { part, now }: Doing): void { if (!now.board) { now.board = part.wears; say(s, { type: 'break', x: s.fight.player.x, y: s.fight.top, size: 12 }); } }
+/** Whatever she fires goes past the rest of it. */
+export function ducks({ fight }: Sim, { part, now }: Doing, e: Growth): boolean {
+	if (e.kind === part.pane) return now.ago > LATE || now.bays[now.last]?.id !== e.id;
+	return e.id === fight.boss?.id && !!perched(fight);
+}
+
+const byOut = ({ player: p }: Fight, { part, now }: Doing): boolean => !!part.out && now.nailed > 0 && Math.hypot(p.x - part.out[0], p.y - part.out[1]) < OUT;
+const window = ({ fight: { player: p, top } }: Sim, { part, now }: Doing): number => part.boards.findIndex((x, i) => now.planks[i]! > 0 && Math.abs(x - p.x) < PULLS.near && p.y < top + PULLS.deep);
+/** The way out to pry open, the board she has to hold up, or one she could pull off. */
+export function offers(s: Sim, here: Doing): At | null {
+	const { fight } = s, { part, now } = here;
+	if (!going(fight)) return null;
+	if (byOut(fight, here)) return { x: part.out![0], y: part.out![1] };
+	if (now.board) return { x: fight.player.x, y: fight.player.y };
+	const i = window(s, here);
+	return i < 0 ? null : { x: part.boards[i]!, y: fight.top };
+}
+export const label = (here: Doing, fight: Fight): string => (byOut(fight, here) ? here.part.pries! : here.now.board ? here.part.holds : here.part.button);
+export function pressed(s: Sim, here: Doing): void {
+	const { part, now } = here, { player: p } = s.fight;
+	if (byOut(s.fight, here)) { now.nailed = 0; noise(s, part.sounds?.pries, p); say(s, { type: 'break', x: part.out![0], y: part.out![1] - 10, size: 12 }); return; }
+	const i = now.board ? -1 : window(s, here);
+	if (i < 0) return;
+	now.planks[i]!--;
+	now.board = part.wears;
+	noise(s, part.sounds?.pulls, p);
+}
+/** Whether she'd do well to press it, which she does to get a board and not to walk out. */
+export const worth = ({ fight }: Sim, here: Doing): boolean => !here.now.board && !byOut(fight, here);
+/** Whether now's the time to have it up: it's about to land on her, and there isn't the time to shoot first. */
+export const raises = (s: Sim, here: Doing, at = s.fight.player): boolean => here.now.board > 0 && soon(s, here, at) < 0.45;
+/** In the light under it while it's hanging there, or by a window while she hasn't a board. */
+export function helps(s: Sim, here: Doing): Help[] {
+	const { fight } = s, { part, now } = here, up = perched(fight), { boss, player: p } = fight, bay = boss?.roost?.bay ?? -1, glass = now.bays[bay];
+	if (!going(fight) || !boss || !up) return [];
+	const near = part.boards.flatMap((x, i) => (now.planks[i] ? [{ x, y: fight.top + PULLS.deep - 8, left: Infinity }] : [])).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+	return [...(!now.board && near ? [near] : []), ...(glass?.id != null ? [{ ...lightOf(fight, part, bay), left: Infinity, must: true as const }] : [])];
+}

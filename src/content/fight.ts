@@ -1,4 +1,4 @@
-import { GIFTS, SLOTS, type AlertEffect, type Attack, type Barrier, type Behavior, type Beyond, type Box, type Breaking, type Build, type Door, type Enemy, type FightContent, type Find, type Fleet, type Found, type Inside, type Keep, type Leaves, type LoadKind, type Place, type Power, type Powered, type Price, type Recipe, type Rides, type Room, type RoomKind, type ShiftKind, type Stage, type Standing, type Thing, type Tone, type Tool, type Twist, type TwistPart, type Upgrade, type Use, type Weapon, type WeaponPart, type Worn, type Worth } from '../rules/content.ts';
+import { GIFTS, SLOTS, type AlertEffect, type Attack, type Barrier, type Behavior, type Beyond, type Box, type Breaking, type Build, type Door, type Enemy, type FightContent, type Find, type Fleet, type Found, type Inside, type Keep, type Leaves, type LoadKind, type Place, type Power, type Powered, type Price, type Recipe, type Rides, type Room, type Roosts, type RoomKind, type ShiftKind, type Stage, type Standing, type Thing, type Tone, type Tool, type Twist, type TwistPart, type Upgrade, type Use, type Weapon, type WeaponPart, type Worn, type Worth } from '../rules/content.ts';
 import { dodges, rushes } from '../rules/boss.ts';
 import { leans, outOf } from '../rules/inside.ts';
 import { stands, together } from '../rules/builds.ts';
@@ -61,6 +61,7 @@ const attack = parts<Attack>({
 	sweep: { at: amount, warns: more, deep: more, speed: more, back: maybe(flag), down: maybe(more), returns: maybe(more), long: maybe(more), harms: maybe(more) },
 	fire: { at: amount, warns: more, burns: more, first: maybe(more) },
 	surge: { at: amount, warns: more },
+	shakes: { at: amount, warns: more },
 	shorts: { at: amount, many: whole },
 	lean: { at: amount, warns: more, lasts: more, wide: maybe(more) },
 	pour: { at: amount, kinds: list(word, 1), most: whole },
@@ -80,10 +81,11 @@ const behavior = parts<Behavior>({
 	mend: { speed: more, cord: more, mends: more, again: more, range: more, windup: more, rest: more },
 	hang: { speed: more, still: more, windup: more, reach: more, damage: more, climbs: more, down: more, rest: amount, patience: more },
 	boss: {
-		wakes: more, feeds: maybe(more), says: maybe(word), stages: list(fields<Stage>({ from: some, turns: list(list(attack(), 1)), runs: maybe(list(fields<NonNullable<Stage['runs']>[number]>({ ride: word, first: more, every: more, turns: list(list(attack(), 1), 1) }), 1)), rest: more, tires: whole, slumps: more, dark: maybe(some), drops: maybe(whole), says: maybe(word), picks: maybe(whole), rocks: maybe(more) }), 1),
+		wakes: more, feeds: maybe(more), says: maybe(word), stages: list(fields<Stage>({ from: some, turns: list(list(attack(), 1)), runs: maybe(list(fields<NonNullable<Stage['runs']>[number]>({ ride: word, first: more, every: more, turns: list(list(attack(), 1), 1) }), 1)), rest: more, tires: whole, slumps: more, dark: maybe(some), drops: maybe(whole), says: maybe(word), picks: maybe(whole), rocks: maybe(more), falls: maybe(flag) }), 1),
 		inside: maybe(fields<Inside>({ cars: list(word, 1), doors: list(number, 1), panes: list(number, 1), waits: amount, paces: more, near: more })), leaves: maybe(fields<Leaves>({ lights: more, chime: more, says: word, shuts: more, goes: more, gone: more })),
 		powered: maybe(fields<Powered>({ switches: each(list(more, 2)), near: more, needs: more, stays: more, opens: more, wakes: more, sounds: maybe(fields<NonNullable<Powered['sounds']>>({ starts: maybe(word), stops: maybe(word), opens: maybe(word), shuts: maybe(word) })) })),
-		rides: maybe(fields<Rides>({ pace: more, drum: word, lanes: list(more, 2), opens: more, hit: more, thrown: more, stops: more, says: word }))
+		rides: maybe(fields<Rides>({ pace: more, drum: word, lanes: list(more, 2), opens: more, hit: more, thrown: more, stops: more, says: word })),
+		roosts: maybe(fields<Roosts>({ hit: more, downs: more, climbs: more, near: more }))
 	}
 });
 const breaking = parts<Breaking>({
@@ -186,7 +188,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 	if (problems.length) return problems;
 
 	/** Whether a room's where a place's boss is, on its own, with the nests somewhere else. */
-	const alone = (room: string) => Object.values(c.beyond).some((place) => room in place.rooms && !!place.boss && !!place.lights);
+	const alone = (room: string) => Object.values(c.beyond).some((place) => room in place.rooms && !!place.boss && (!!place.lights || place.in === room));
 	const known = (all: object, id: string | undefined, where: string, what: string) => { if (id !== undefined && !Object.hasOwn(all, id)) say(`${where}: there's no ${what} called "${id}".`); };
 	const text = (where: string, t: string) => { if (t.length > TEXT) say(`${where}: its text is ${t.length} characters, and ${TEXT} is the most. See docs/COPY.md.`); };
 	for (const kind of ['kinds', 'loads', 'alerts'] as const) for (const id of real[kind]) known(c.shifts[kind], id, `shifts: ${kind}`, 'entry');
@@ -239,7 +241,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		if (!e.rooted || !e.harmless || !e.plain) say(`${where}: a boss is rooted, harmless to touch and plain. What it does is in its turns.`);
 		for (const f of e.pays?.also ?? []) { const { find, worth } = f; if (!isFind(c, f)) say(`${where}: it pays a "${find}" worth ${worth}, and there's no such thing to find.`); }
 		if (Object.values(e.found).some((f) => f.length)) say(`${where}: a boss is only where a place says it is.`);
-		const { inside, leaves, powered, rides } = e.behavior as Extract<Behavior, { do: 'boss' }>, rooms = Object.entries(c.rooms).filter(([, r]) => r.boss === id);
+		const { inside, leaves, powered, rides, roosts } = e.behavior as Extract<Behavior, { do: 'boss' }>, rooms = Object.entries(c.rooms).filter(([, r]) => r.boss === id);
 		if (!e.hidden && !rooms.length && !Object.values(c.beyond).some((place) => place.boss === id)) say(`${where}: it's never found anywhere.`);
 		if (powered) for (const [r, room] of Object.entries(c.rooms)) if (room.lair && Object.values(c.beyond).some((place) => place.boss === id && place.rooms[r])) for (const [ride, [x, y]] of Object.entries(powered.switches)) if (x! < powered.near || x! > room.width - powered.near || y! < room.top + 4 || y! > room.bottom) say(`${where}: she can't stand by the switch for its ${ride} in ${r}.`);
 		stages.forEach(({ turns, runs }, i) => {
@@ -248,6 +250,15 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 			else for (const { ride } of runs ?? []) known(powered!.switches, ride, `${where}: stage ${i + 1}`, 'switch');
 		});
 		for (const sound of Object.values(powered?.sounds ?? {})) known(c.sounds, sound, where, 'sound');
+		stages.forEach(({ turns, falls }, i) => {
+			if (falls && (!roosts || i < stages.length - 1)) say(`${where}: stage ${i + 1}: only a boss that "roosts" brings the roof in, and that's the last thing it does.`);
+			if (roosts && !falls && !turns.flat().some((part) => part.do === 'shakes')) say(`${where}: stage ${i + 1}: it's up in the roof, and it never shakes it.`);
+			if (turns.flat().some((part) => part.do === 'shakes') && (!roosts || falls)) say(`${where}: stage ${i + 1}: there's no roof there for it to shake.`);
+		});
+		if (roosts) {
+			if (!stages.at(-1)!.falls) say(`${where}: it needs a last stage that "falls", or there'd be nothing to bring it down with once the glass is gone.`);
+			for (const [r, room] of [...rooms, ...Object.values(c.beyond).filter((place) => place.boss === id).flatMap((place) => Object.keys(place.rooms).map((r) => [r, c.rooms[r]!] as const))]) if (room?.lair && !room.does?.some((part) => part.do === 'glazes')) say(`${where}: it lives up in a glass roof, and ${r} doesn't have one.`);
+		}
 		if (inside && !inside.panes[inside.waits]) say(`${where}: it waits at window ${inside.waits}, and there are only ${inside.panes.length}, counted from 0.`);
 		if (leaves) { const when = [leaves.lights, leaves.chime, leaves.shuts, leaves.goes, leaves.gone]; if (!inside) say(`${where}: there's nothing round it to leave.`); if (when.some((t, i) => i && t <= when[i - 1]!)) say(`${where}: what it was in lights up, chimes, shuts, goes and is gone, in that order.`); }
 		if (stages[0]!.from !== 1 || stages.some(({ from }, i) => i && from >= stages[i - 1]!.from)) say(`${where}: its stages start from 1, and each comes after the one before.`);

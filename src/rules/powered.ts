@@ -2,6 +2,7 @@ import type { Attack, Behavior, Powered, Stage } from './content.ts';
 import { clamp, say } from './hits.ts';
 import type { Help } from './parts.ts';
 import { random } from './random.ts';
+import { roosting } from './roosts.ts';
 import type { Boss, Fight, Growth, Power, Ride, Run, Sim } from './state.ts';
 import { SPEED } from './fight.ts';
 
@@ -24,8 +25,8 @@ export function start(s: Sim, boss: Boss, { runs = [] }: Stage): void {
 	boss.power!.rides = runs.map((one) => ride(s.run, one));
 	for (const { id } of boss.power!.rides) sound(s, boss, id, 'starts');
 }
-/** Its mirrors are shut, so nothing gets to it. */
-export const mirrored = ({ boss }: Pick<Fight, 'boss'>, e: Growth): boolean => !!boss?.power && boss.id === e.id && boss.doing !== 'slumps';
+/** Its mirrors are shut, or it's up in the roof, so nothing gets to it. */
+export const mirrored = ({ boss }: Pick<Fight, 'boss'>, e: Growth): boolean => roosting({ boss }, e) || (!!boss?.power && boss.id === e.id && boss.doing !== 'slumps');
 /** Where a ride's switch is. */
 export const switchAt = ({ switches }: Powered, id: string): At => { const [x, y] = switches[id]!; return { x, y }; };
 /** How much of the way a ride is to running again, out of 1. Once it's there it's feeding it. */

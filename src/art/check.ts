@@ -161,6 +161,8 @@ const POSES = ['move', 'poised', 'hurt', 'dying1', 'dying2', 'dying3'], ALSO: { 
 const INSIDE = ['door-dead', 'window-face', 'window-eyes', 'window-coil-a', 'window-coil-b', 'window-coil-c', 'hand-wide', 'lean', 'lean-eyes', 'whole-of-it', 'whole-eyes'];
 /** The same for one at the front of a train she's on the back of, and what goes by outside. src/drawing/runaway.ts puts them together. */
 const RIDES = ['engine', 'engine-lamp', 'hitch', 'body', 'door-left', 'door-right', 'door-open', 'glass', 'brake-lamp', 'brake-lamp-on', 'post-lamp', 'post-lamp-on', 'reach-one', 'reach-two', 'signal-up', 'signal-down', 'ballast', 'parked-one', 'parked-two', 'yard-ramp'];
+/** The same for one that lives up in a glass roof, and for the glass. src/drawing/roosting.ts and src/drawing/parts/glazes.ts put them together. */
+const ROOSTS = ['roof', 'brow-left', 'brow-right', ...Array.from({ length: 9 }, (_, i) => `leaf-${i + 1}`)], GLAZED = ['vent', 'vent-glass', 'vent-cracks', 'vent-out', 'pane-falls', 'board-down', 'floor', ...[1, 2, 3, 4].map((n) => `nailed-${n}`)];
 /** Everything wrong with how growth is drawn, and with what each line has it wear. `places` are the stretches of each line. */
 export function checkGrowth(art: Art, content: FightContent, places: Record<string, Place[]>): string[] {
 	const problems = new Set<string>(), say = (text: string) => void problems.add(text), kinds = Object.entries(content.enemies).filter(([id, e]) => !e.hidden && art.enemies[id] && !isBoss(content, id));
@@ -171,6 +173,7 @@ export function checkGrowth(art: Art, content: FightContent, places: Record<stri
 		const { theme } = content.rooms[room]!, kit = art.rooms[theme!]?.[room];
 		if (kit && !('kinds' in kit)) for (const [way, name] of [['back', 'doorway'], ['front', 'steps'], ['front', 'steps-shut']] as const) { const draw = kit.ends?.[name] ?? name; if (ways[way] && (name !== 'steps-shut' || ways[way]!.by) && draw && !art.places[theme!]?.[draw]) say(`art/places/${theme}/kit.json: ${room} has a way out at the ${way}, and there's no drawing called ${draw}.`); }
 	}
+	for (const [id, { does = [], theme }] of Object.entries(content.rooms)) for (const part of does) if (part.do === 'glazes') for (const piece of [...GLAZED, ...Array.from({ length: part.planks + 1 }, (_, i) => `boards-${i}`), ...Array.from({ length: part.wears }, (_, i) => `board-${i + 1}`)]) if (!art.places[theme!]?.[piece]) say(`art/places/${theme} [${piece}]: it's part of the roof in ${id}, and there's no drawing of it.`);
 	for (const { id, boss, theme } of held) if (boss) {
 		const does = content.enemies[boss]?.behavior;
 		// One that's inside something is in pieces, and so is what it's inside of.
@@ -197,6 +200,13 @@ export function checkGrowth(art: Art, content: FightContent, places: Record<stri
 			if (mirrors) for (const [name, n, what] of [['root', 2, 'a column and a row'], ['foot', 1, 'a row'], ['lamps', rides, 'a column and a row for each ride'], ['plugs', rides, 'a column and a row for each ride']] as const) if (many(name, mirrors) !== n) say(`art/places/${theme} [mirrors]: it needs a "${name}" note, ${what}.`);
 			const way = art.places[theme!]!.doorway;
 			if (way?.notes.arrow && many('arrow', way) !== 2) say(`art/places/${theme} [doorway]: its "arrow" note is a column and a row.`);
+			continue;
+		}
+		if (does?.do === 'boss' && does.roosts) {
+			for (const piece of ROOSTS) if (!art.places[theme!]![piece]) say(`art/places/${theme} [${piece}]: it's part of the boss at ${id}, and there's no drawing of it.`);
+			if (many('wide') !== many('eyes') / 2) say(`${where}: it needs a "wide" note, how big each of its eyes is.`);
+			if (many('root') !== 2 || many('see') !== 3) say(`${where}: it needs a "root" note, a column and a row, and a "see" note, how far, a column and a row.`);
+			if (skin(drawing.notes).length !== 3 || skin(drawing.notes).some((c) => !art.palette[c])) say(`${where}: its "skin" is three letters from the palette.`);
 			continue;
 		}
 		const arms = armsIn(drawing.notes);

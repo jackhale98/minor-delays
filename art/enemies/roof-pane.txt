@@ -1,5 +1,5 @@
 # A pane of glass, as far as her shots are concerned. src/drawing/parts/glazes.ts draws it.
-# A stand-in: the owner hasn't seen it.
+# There's nothing to see here, so it's empty.
 
 [move1]
 ....

@@ -1,5 +1,8 @@
 {
   "name": "Pry bar",
-  "text": "Opens anything that's been boarded up.",
-  "gives": {}
+  "text": "Pulls doors off door-holders, and opens what's boarded up.",
+  "gives": {},
+  "thing": "pry-bar",
+  "from": "place-forhl",
+  "leaves": "empty-case"
 }

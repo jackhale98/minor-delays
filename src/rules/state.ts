@@ -118,7 +118,11 @@ export interface Boss {
 	power?: Power;
 	/** For one with a train of its own. */
 	riding?: Riding;
+	/** For one that lives up in a glass roof. */
+	roost?: Roost;
 }
+/** Which bay of the roof it's under, seconds until it's got there, whether the glass has brought it down, and whether it's down for good. */
+export interface Roost { bay: number; moves: number; down: boolean; low: boolean }
 /** The rides that feed one, and how each is doing. */
 export interface Power { rides: Ride[] }
 export interface Ride {
