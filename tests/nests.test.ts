@@ -104,8 +104,9 @@ describe('a station whose nests are in a room of their own', () => {
 		expect(said()).toContain('no enemy called "nobody"');
 	});
 	test('any line can have one', () => {
+		// At a station on the line's usual platform. Whatever that has already is swapped for this.
 		for (const [line, folder] of rideable) {
-			const all = folder.line.stations.map((s) => s.id), from = all[0]!, there = all.find((id) => id !== from && !fightContent.beyond[id])!, content = { ...fightContent, beyond: { ...fightContent.beyond, [there]: fightContent.beyond[own[0]!]! } };
+			const all = folder.line.stations.map((s) => s.id), from = all[0]!, there = all.find((id) => id !== from && !Object.values(fightContent.rooms).some((r) => r.at === id))!, content = { ...fightContent, beyond: { ...fightContent.beyond, [there]: fightContent.beyond[own[0]!]! } };
 			const s = start(RIVET, { lines: { [line]: rails(lines.get(line)!) }, line, home: from, lit: [from] }, content);
 			getOffAt(s, there);
 			expect(f(s), line).toMatchObject({ kind: 'station', nests: 0 });
