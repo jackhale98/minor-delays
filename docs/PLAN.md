@@ -109,20 +109,37 @@ The hour changes how a shift plays, never how much it pays. These are weekday ga
 
 ### The switchboard
 
-A small game for the wait, at home and at any lit station. You cut the power to a stretch of track to keep growth off one real train at a time, and the last one is always the train you're waiting for.
+A small game for the wait, at home and at any lit station. You cut the power to a stretch of track to keep growth off a real train, or two at once, and the last one is always the train you're waiting for.
 
 | Keep clean | What you get |
 | --- | --- |
 | The train you board | Up to 25% less growth on it, by how much of what was aboard you cleared. Only a clean one gets all of it |
 | The train you board, when it's a quiet one past lit stations | One extra thing to find on it, if it's completely clean. There's no growth to take off |
 | Every third train in a row | A fare card, and at most two in a wait |
+| Every round before the last | One growth off the train you're waiting for, if the round was clean |
 
+- **After the first round you choose: one train, or both.** Both is two trains a few stops apart that get in at about the same time, and it counts as two in a row. Growth that turns back from one goes for the other, so you can herd it between them, or send trouble from one to the next. It mostly comes up between the two.
+- **Four on a train and the round's over.** The next one starts straight away. If it was your own train and there's time, that round starts again.
+- **A switch you press too early waits, half down,** and goes as soon as it can. Press it again to take it back.
+- **You hold three picks at most.** Take a fourth and you say which to leave out.
+- **What the odd ones do is in how they look, and nothing says it.** The eel's puddle shrinks and the color goes out of it as it dries up, so it can be left alone. An arrow over its switch shows which way it jumps if you cut it. The two switches a door-holder's drawing on are joined by a bar, and half of it goes dark with each.
 - **What you earn stays with the train you earned it on.** If two are in at once, each has its own.
 - **Your train always comes first.** The board runs until just before it pulls in, says how it went for a second or two, and closes, so you see your train come in. The owner asked for that. If the train's suddenly early, you're let go at once.
 - **Closing the board in the middle of a round costs the round,** and with it the row you were on.
 - **Leaving the page doesn't.** A message, a locked phone or one turned upright ends the round as if it never began: it pays nothing, and the row's the same when you're back.
 - **A train goes by the number on its front car,** in what you're asked to do and then on the platform's sign when it's in. It's settled as a round starts, so it never changes halfway. If yours hadn't set out when its round started, the number's on the platform's sign when it comes in. On the timetable, or for a train that's only just turned around, there's no number.
 - **Everything's kept the moment it's won,** so a phone that reloads the page doesn't lose it. A wait lasts until you're at another station, or half an hour.
+
+Two trains at once is a trial on the Blue Line, and Orange has the same rounds. Nothing else gets added until it's fun without: no fuses to find, nobody to play against and no rules of a line's own. These are the ways it was tried:
+
+| Which train growth goes for | Middling player keeps both clean | Good player | What it was like |
+| --- | --- | --- | --- |
+| **The nearest, and the other one if it's turned back** | 55% | 91% | You can herd it, and one mistake turns into the next one's trouble. This is the one that's in |
+| Either, by chance | 39% | 66% | You can't tell which it's after, so there's nothing to plan |
+| The nearest, and when one's turned back so is everything on that side | 31% | 75% | Growth far away turns around for no reason you can see |
+| It comes in handfuls | 71% | 88% | Too easy. The bunch is there already, so there's nothing to make |
+
+The first row's been tuned since, and the others were measured before that. `npm run switchboard -- 12 5 both=1` measures it again.
 
 ## Stations and progress
 
