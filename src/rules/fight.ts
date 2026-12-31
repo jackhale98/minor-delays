@@ -13,7 +13,7 @@ import { always, begin, changed, fills, hushed, jolts, parts, warned } from './p
 import { atDoorway, lastStop, stuck } from './parts/doors.ts';
 import { random } from './random.ts';
 import type { Fight, Input, Outcome, Player, Run, Sim, Trouble } from './state.ts';
-import { clearOf, flash, inWater, keepOut, opening, place, shockAt, surroundings, WALL } from './surroundings.ts';
+import { clearOf, ends, flash, inWater, keepOut, opening, place, shockAt, surroundings, WALL } from './surroundings.ts';
 import { fixing } from './finds.ts';
 import { archways, inDoorway, steady, walkThrough } from './home.ts';
 import { trackOf } from './track.ts';
@@ -200,7 +200,7 @@ function you(s: Sim, input: Input, push: number, dt: number): void {
 	// How far up and down she can go: through an open door on her own feet, but a hit never knocks her onto a train. Nor does walking past one.
 	const go = (vx: number, vy: number, flying = false, top = fight.top + (door?.top || way === 'back' ? -10 : 4), bottom = fight.bottom + (door?.bottom || way === 'front' ? 8 : -1)) => {
 		// Held at the wall first, or she'd be pushed out of whatever stands beside it and back again.
-		p.x = clamp(p.x + vx * dt, WALL, fight.width - WALL);
+		p.x = clamp(p.x + vx * dt, ends(fight), fight.width - ends(fight));
 		p.y += vy * dt;
 		keepOut(s, p, 4, false, flying);
 		hold(s, p);
