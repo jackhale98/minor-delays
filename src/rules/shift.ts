@@ -625,10 +625,8 @@ export class Shift {
 		run.train = null;
 		run.phase = 'fight';
 		const was = from && run.fight, s = enter(this.content, run, this.#room('stop', this.here), this.here), { fight } = s, keep = this.#keep, to = (does: Use['does']) => this.content.rooms[fight.room]!.uses?.find((u) => u.does === does), [down, spare, lies] = [to('down'), to('take'), to('tool')], tool = this.#tool;
-		if (this.#below) {
-			fight.things = fight.things.filter((t) => t.kind !== this.#track.places[this.here]!.madeOf.page);
-			this.#door(s, down!);
-		} else {
+		if (this.#below) this.#door(s, down!);
+		else {
 			if (keep && spare) place(s, this.content.keeps[keep]!.thing!, spare.x, spare.y);
 			if (tool && lies) place(s, this.content.tools[tool]!.thing!, lies.x, lies.y);
 		}

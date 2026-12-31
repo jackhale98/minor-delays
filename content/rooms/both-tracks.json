@@ -42,6 +42,7 @@
   ],
   "things": [
     { "thing": "column", "x": 130, "y": 80 },
-    { "thing": "column", "x": 510, "y": 80 }
+    { "thing": "column", "x": 510, "y": 80 },
+    { "role": "page", "x": 326, "y": 156 }
   ]
 }

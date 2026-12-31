@@ -23,7 +23,7 @@
     "to": "place-wondl",
     "open": true,
     "madeOf": { "seats": "seat", "panel": "rotten-panel", "ceiling": "wire-hook", "page": "plaque" },
-    "but": { "place-wimnl": { "page": "park-notice" }, "place-rbmnl": { "page": "guidebook" } },
+    "but": { "place-wimnl": { "page": "park-notice" }, "place-orhte": { "page": "journal-desk" }, "place-rbmnl": { "page": "guidebook" } },
     "wears": { "feeder": { "shell": "pantograph", "tone": { "F": "u", "f": "U", "J": "i" } } },
     "twists": { "roommates": 0.15 },
     "does": [

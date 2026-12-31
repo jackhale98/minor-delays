@@ -108,6 +108,10 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 		need('things', id, t.wet ? [] : art.things[id]?.notes.ways?.map(String) ?? NEEDS.things);
 		if (t.wet && art.things[id] && !art.things[id].notes.water?.every((letter) => palette[letter])) say(`art/things/${id}: something wet needs a "water" note with two letters from the palette.`);
 	}
+	for (const id of Object.keys(content.things)) {
+		const [page, ...tone] = (art.things[id]?.notes.reads ?? []).map(String);
+		if (page && (!art.pages[page] || tone.length % 2 || tone.some((letter) => !palette[letter]))) say(`art/things/${id}: its "reads" note needs the name of a drawing in art/pages, and then letters from the palette, two by two.`);
+	}
 	for (const id of new Set(Object.values(content.barriers).flatMap((b) => b.fills?.thing ?? []))) {
 		const { water, fills } = art.things[id]?.notes ?? {};
 		if (art.things[id] && (water ? water.length !== 3 : !FILLS.includes(String(fills?.[0])))) say(`art/things/${id}: it fills one end of a room, so it needs a "fills" note, which is ${FILLS.join(' or ')}. For water, that's a "water" note with three letters.`);
@@ -127,7 +131,7 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 	for (const id of notes) need('notes', id, NEEDS.notes);
 	for (const [id, { frames }] of Object.entries(art.pages)) {
 		need('pages', id, NEEDS.pages);
-		if (!content.things[id]) say(`art/pages/${id}: there's no content/things/${id}.json to find it on.`);
+		if (!content.things[id] && !Object.keys(content.things).some((t) => art.things[t]?.notes.reads?.[0] === id)) say(`art/pages/${id}: there's no content/things/${id}.json to find it on, and nothing in art/things that "reads" it.`);
 		const { notes = {}, rows = [] } = frames.whole ?? {}, wide = rows[0]?.length ?? 0;
 		for (const [name, each, most] of [['across', 2, wide], ['down', 2, rows.length], ['page', 4, Math.max(wide, rows.length)]] as const) {
 			const n = notes[name] ?? [];

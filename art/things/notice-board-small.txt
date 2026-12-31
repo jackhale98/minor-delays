@@ -1,0 +1,41 @@
+# A steel notice board strapped to a column, for a platform with no wall to hang one on. It goes at the column's own spot, half a pixel nearer. Its papers are m and not w, which would stand out in the dark.
+# foot: rows below the spot it stands on, so on the wall it's negative.
+# rise: it hangs, so it has no shadow. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+# reads: which drawing in pages/ it is up close, and the colors that are different on it, two by two.
+
+foot -14
+rise 0
+hides 12
+reads notice C G c M B Q
+
+[whole]
+.......kkkkkkkkkk.......
+.......kMMMMMMMMk.......
+kkkkkkkkkkkkkkkkkkkkkkkk
+kggggggggggggggggggggggk
+kMGGGGGGGGGGGGGGGGGGGGMk
+kMGGGGGGGGGGGGccckccGGMk
+kMGGmmmmkmmmGGccccccGGMk
+kMGGmmmmmmmmGGcBBBBcGGMk
+kMGGmGGGGGGmGGccccccGGMk
+kMGGmmmmmmmmGGcBBcccGGMk
+kMGGmGGGGmmmGGccccccGGMk
+kMGGmmmmmmmmGGcBBBccGGMk
+kMGGmGGGGGmmGGccccccGGMk
+kMGGmmmmmmmmGGGGGGGGGGMk
+kMGGmGGGGmmmGGGGGGGGGGMk
+kMGGmmmmmmmmGmmmmkmmmGMk
+kMGGGGGGGGGGGmmmmmmmmGMk
+kMGGGGGGGGGGGmnnnnnnmGMk
+kMGGGGGGGGGGGmnnnnnnmGMk
+kMGGmmmkmmmGGmnnnnnnmGMk
+kMGGmmmmmmmGGmmmmmmmmGMk
+kMGGmGGGGGmGGmGGGGGmmGMk
+kMGGmmmmmmmGGmmmmmmmmGMk
+kMGGmmmmmmmGGmmmmmmmmGMk
+kMGGGGGGGGGGGGGGGGGGGGMk
+kMGGGGGGGGGGGGGGGGGGGGMk
+kGGGGGGGGGGGGGGGGGGGGGGk
+kkkkkkkkkkkkkkkkkkkkkkkk
+.......kMMMMMMMMk.......
+.......kkkkkkkkkk.......
