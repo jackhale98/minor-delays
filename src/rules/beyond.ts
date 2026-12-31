@@ -108,8 +108,9 @@ export function goIn(content: FightContent, run: Run, room: string, by: Way | nu
 		else if (tool && lies) place(s, content.tools[tool]!.thing!, lies.x, lies.y);
 		else if (lies) leave(s, lies);
 	}
-	const up = r.uses?.find((u) => u.does === 'up'), at = by ? spot(s, by) : r.start ?? up ?? { x: fight.width / 2, y: fight.bottom - 20 };
-	Object.assign(p, was && { face: was.face, charge: was.charge, dashWait: was.dashWait, specialWait: was.specialWait, baitWait: was.baitWait }, { x: clamp(at.x, WALL + 8, fight.width - WALL - 8), y: by === 'left' || by === 'right' ? clamp(was?.y ?? at.y, fight.top + 6, fight.bottom - 4) : by === 'back' ? fight.top + 12 : clamp(at.y, fight.top + 12, fight.bottom - 8), safe: 0.8 });
+	// Off a train, she's by the steps to it.
+	const up = r.uses?.find((u) => u.does === 'up'), off = by && waysFrom(s, room)[by]?.train ? r.uses?.find((u) => u.does === 'board' || u.does === 'alight') : undefined, at = off ?? (by ? spot(s, by) : r.start ?? up ?? { x: fight.width / 2, y: fight.bottom - 20 });
+	Object.assign(p, was && { face: was.face, charge: was.charge, dashWait: was.dashWait, specialWait: was.specialWait, baitWait: was.baitWait }, { x: clamp(at.x, WALL + 8, fight.width - WALL - 8), y: !off && (by === 'left' || by === 'right') ? clamp(was?.y ?? at.y, fight.top + 6, fight.bottom - 4) : by === 'back' ? fight.top + 12 : clamp(at.y, fight.top + 12, fight.bottom - 8), safe: 0.8 });
 	if (before) {
 		const back = before.map(({ after: _, ...e }) => spawn(s, e.kind, e.x, e.y, { ...e, stun: 0.5 }));
 		before.forEach(({ after }, i) => { if (after !== undefined) back[i]!.after = back[after]!.id; });
@@ -272,6 +273,20 @@ export const THROWS = { flies: 0.35, pulls: 0.5, holds: 17 };
 export function climbing({ climbs, ending }: Fight): { x: number; y: number; vx: number; vy: number } {
 	const { x, y, toX, toY, takes } = climbs!, gone = 1 - Math.max(0, ending) / takes, up = clamp((gone - THROWS.pulls) / (1 - THROWS.pulls), 0, 1);
 	return { x: x + (toX - x) * clamp(gone / THROWS.pulls, 0, 1), y: y + (toY + THROWS.holds - y) * up * up, vx: 0, vy: 0 };
+}
+/** How fast she takes the steps to a train, in pixels a second. */
+const STEPS = 64;
+/** Sets off up the steps to a train, or down them, from wherever she is. */
+export function setOff(fight: Fight, way: Way, steps: [number, number][] = []): void {
+	const { x, y } = fight.player, path: [number, number][] = [[x, y], ...steps], takes = path.slice(1).reduce((far, [a, b], i) => far + Math.hypot(a - path[i]![0], b - path[i]![1]), 0) / STEPS;
+	Object.assign(fight, { way, over: 'through', ending: takes, ...(takes && { steps: { path, takes } }) });
+}
+/** Where she's got to on them. */
+export function stepping({ steps, ending }: Fight): { x: number; y: number; vx: number; vy: number; still: number } {
+	const { path, takes } = steps!;
+	let left = (takes - Math.max(0, ending)) * STEPS, [x, y] = path[0]!;
+	for (const [a, b] of path.slice(1)) { const far = Math.hypot(a - x, b - y), part = far > left ? left / far : 1; x += (a - x) * part; y += (b - y) * part; if ((left -= far) <= 0) break; }
+	return { x, y, vx: 0, vy: 0, still: 0 };
 }
 /** Walks over whatever's lying about, and it's hers. */
 function pickUp(s: Sim): void {

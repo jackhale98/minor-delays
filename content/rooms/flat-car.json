@@ -10,7 +10,7 @@
   "lair": { "x": 290, "y": 112 },
   "uses": [
     { "does": "tool", "x": 268, "y": 112, "reach": 26 },
-    { "does": "alight", "x": 34, "y": 146, "reach": 30 }
+    { "does": "alight", "x": 34, "y": 146, "reach": 30, "steps": [[34, 156], [34, 196]] }
   ],
   "things": []
 }
