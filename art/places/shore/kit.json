@@ -2,7 +2,7 @@
   "beach": {
     "width": 620,
     "sky": "open",
-    "stands": [{ "draw": "beach-things", "x": 374, "y": 73 }],
+    "stands": [{ "draw": "beach-things", "x": 30, "y": 73 }],
     "floor": [
       "beach"
     ],

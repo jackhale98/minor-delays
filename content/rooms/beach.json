@@ -33,12 +33,12 @@
   "uses": [
     { "does": "up", "x": 133, "y": 96, "reach": 26 },
     { "does": "read", "x": 262, "y": 84, "reach": 26 },
-    { "does": "take", "x": 373, "y": 85, "reach": 18 },
+    { "does": "take", "x": 29, "y": 85, "reach": 18 },
     { "does": "tool", "x": 160, "y": 150, "reach": 24 }
   ],
   "things": [
     { "role": "page", "x": 262, "y": 72 },
-    { "role": "keep", "x": 373, "y": 73.5 },
+    { "role": "keep", "x": 29, "y": 73.5 },
     { "thing": "deck-chair", "x": 50, "y": 122 },
     { "thing": "beach-umbrella", "x": 80, "y": 114 },
     { "thing": "rowboat", "x": 404, "y": 112 },
