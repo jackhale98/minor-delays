@@ -257,7 +257,7 @@ export function explore(s: Sim, input: Input, dt: number): void {
 			return;
 		}
 		// Only what's in the way, and not every step of the way.
-		if (b && fight.told <= 0 && fight.turning === undefined && !(b.door && openable(s))) { fight.told = 2.5; say(s, { type: 'shut', barrier: door.by!, ...at }); }
+		if (b && fight.told <= 0 && fight.turning === undefined && !(b.door && openable(s))) { fight.told = 2.5; say(s, { type: 'shut', barrier: (!door.to && enough(b, run.tools) && b.then) || door.by!, ...at }); }
 	}
 	if (!pushing) { leaves(fight, false, dt); delete fight.pushed; }
 }

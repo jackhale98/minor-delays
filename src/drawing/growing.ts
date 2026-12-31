@@ -9,9 +9,9 @@ import { BEAT } from './waking.ts';
 
 // What growth looks like from moment to moment. The rules say what it's doing, and this remembers the rest: when it was hit, which door it came out of, and what's left of it.
 
-interface Seen { kind: string; twist?: string; x: number; y: number; left: boolean; doing: string; since: number; hurt: number; strike: number; /** Seconds until it's out of the nest, and how far the door is from where the rules have it. */ out: number; doorX: number; doorY: number; /** How high up something solid it has climbed, and how far down the screen it's drawn at once it's on top. */ up: number; onto: number }
+interface Seen { kind: string; twist?: string; pried?: true; x: number; y: number; left: boolean; doing: string; since: number; hurt: number; strike: number; /** Seconds until it's out of the nest, and how far the door is from where the rules have it. */ out: number; doorX: number; doorY: number; /** How high up something solid it has climbed, and how far down the screen it's drawn at once it's on top. */ up: number; onto: number }
 /** Growth that has just died. The rules have forgotten it. */
-export interface Dying { kind: string; twist?: string; x: number; y: number; left: boolean; /** Less than 0 and it's still waiting to go. */ age: number; /** What it goes into, if it does. */ into?: { x: number; y: number }; /** On top of something, how far down the screen that is. */ onto?: number }
+export interface Dying { kind: string; twist?: string; /** She'd had what it wears off it. */ pried?: true; x: number; y: number; left: boolean; /** Less than 0 and it's still waiting to go. */ age: number; /** What it goes into, if it does. */ into?: { x: number; y: number }; /** On top of something, how far down the screen that is. */ onto?: number }
 
 /** How long each lasts, in seconds. */
 const LASTS = { frame: 0.12, hurt: 0.2, spit: 0.3, strike: 0.18, loaded: 0.5, warned: 0.3, out: 0.4, dying: 0.13, rests: 0.35 };
@@ -45,9 +45,12 @@ export class Growing {
 		if ('kind' in h && isBoss(this.content, h.kind)) return h;
 		if (h.type === 'hit' || h.type === 'die') {
 			const m = this.#seen.get(h.id);
-			if (h.type === 'die') this.dying.push({ kind: h.kind, twist: m?.twist, x: h.x, y: h.y - (m?.up ?? 0), left: m?.left ?? false, age: h.into ? -((this.dying.filter((d) => d.into).length % (EACH * 4)) + 0.5) * BEAT / EACH : 0, ...(m?.onto && { onto: m.onto }), ...(h.into && { into: h.into }) });
+			if (h.type === 'die') this.dying.push({ kind: h.kind, twist: m?.twist, ...(m?.pried && { pried: true as const }), x: h.x, y: h.y - (m?.up ?? 0), left: m?.left ?? false, age: h.into ? -((this.dying.filter((d) => d.into).length % (EACH * 4)) + 0.5) * BEAT / EACH : 0, ...(m?.onto && { onto: m.onto }), ...(h.into && { into: h.into }) });
 			else if (m) m.hurt = LASTS.hurt;
 			if (m?.up) return { ...h, y: h.y - m.up };
+		} else if (h.type === 'pry') {
+			const m = this.#seen.get(h.id);
+			if (m) m.pried = true;
 		} else if (h.type === 'spawn') {
 			// It comes out of the front of a nest and not through the side. Anything headed round the back is out of sight already.
 			const nest = fight.growth.find((n) => n.id !== h.id && this.content.enemies[n.kind]!.rooted && Math.abs(n.x - h.x) < 19 && Math.abs(n.y - h.y) < 13), e = fight.growth.find((n) => n.id === h.id);
@@ -66,7 +69,7 @@ export class Growing {
 	#closest(fight: Fight): Growth[] {
 		return fight.growth.filter((e) => ['chase', 'follow'].includes(this.content.enemies[e.kind]!.behavior.do) && !e.asleep && e.stun <= 0).sort((a, b) => apart(a, fight.player) - apart(b, fight.player));
 	}
-	#look(e: Growth): Seen { return { kind: e.kind, twist: e.twist, x: e.x, y: e.y, left: this.left(e), doing: 'move', since: 0, hurt: 0, strike: 0, out: 0, doorX: 0, doorY: 0, up: 0, onto: 0 }; }
+	#look(e: Growth): Seen { return { kind: e.kind, twist: e.twist, ...(e.pried && { pried: true as const }), x: e.x, y: e.y, left: this.left(e), doing: 'move', since: 0, hurt: 0, strike: 0, out: 0, doorX: 0, doorY: 0, up: 0, onto: 0 }; }
 	/** As high as it should be by now, given how far over things it is. */
 	#climb(e: Growth, m: Seen, fight: Fight, dt: number): void {
 		let up = 0;

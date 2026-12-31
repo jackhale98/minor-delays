@@ -78,6 +78,8 @@ export interface Growth {
 	fed?: number;
 	/** Seconds it's been pushing at something solid and getting no closer. */
 	held: number;
+	/** She's pulled what it was hiding behind off it, and it isn't getting that back. */
+	pried?: true;
 	/** A nest with water over it. Nothing gets at it, and it does nothing. */
 	under?: boolean;
 	/** Something's sent it flying: what it does to itself when it lands, and to anything rooted it lands on. */
@@ -196,7 +198,7 @@ export type Happened =
 	| { type: 'hit' | 'die' | 'spawn' | 'wake' | 'leave'; id: number; kind: string; x: number; y: number; /** What it goes into, if it does. */ into?: { x: number; y: number }; /** It hurt more than it would anywhere else in the room, or less, because something's shut. */ weak?: true; hard?: true }
 	/** `on` is the nest it came down on, if it did, and `took` is how much of all its health that cost it. */
 	| { type: 'slam'; id: number; kind: string; x: number; y: number; on?: number; took?: number }
-	| { type: 'block'; id: number; kind: string; x: number; y: number; fromX: number; fromY: number }
+	| { type: 'block' | 'pry'; id: number; kind: string; x: number; y: number; fromX: number; fromY: number }
 	| { type: 'arc' | 'take' | 'plug' | 'cut' | 'hook'; x: number; y: number; toX: number; toY: number }
 	/** The ground shakes, and then the way she came is gone and there's another. */
 	| { type: 'rumble' | 'turned'; x: number; y: number }

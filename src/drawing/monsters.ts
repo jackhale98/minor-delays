@@ -16,7 +16,7 @@ import type { Sprites } from './sprites.ts';
 /** The row of a car's picture the grab rail is on, and what a side door's opening takes up: half its width, and its rows. It opens for whoever's leaving once they're as close as `sees`. */
 const RAIL = 17, DOOR = { half: 17, top: 20, bottom: 66, slides: 0.3, sees: 40 };
 /** How long before it lands something lets go of what it drops, how long it takes somebody to go through a door, and what's taken to get to whoever took it. */
-const LASTS = { falls: 0.16, leaves: 0.28, flies: 0.28, frays: 0.35, comes: 0.8, climbs: 0.35, hooks: 0.22 };
+const LASTS = { falls: 0.16, leaves: 0.28, flies: 0.28, frays: 0.35, comes: 0.8, climbs: 0.35, hooks: 0.22, tips: 0.22, lies: 2.2 };
 /** How far in from the end of a car the door to the next one is open. */
 const SILL_IN = 3;
 
@@ -36,12 +36,15 @@ export class Monsters {
 	#own: number[] = [];
 	#open: number[] = []; #leaving: { kind: string; twist?: string; x: number; y: number; left: boolean; age: number; /** Gone out into the dark, and this is which way the train leaves it behind. */ out?: number }[] = [];
 	#taken: Flying[] = []; #cut: Flying[] = []; #hooked: Flying[] = [];
-	constructor(private g: Canvas, private sprites: Sprites, private wardrobe: Wardrobe, private content: FightContent, private palette: Palette, private calm: boolean, private worn: (e: { kind: string; twist?: string }) => Dressed) {}
+	/** What she's pulled off somebody: over it goes, and then it lies there for a bit. */
+	#off: { kind: string; x: number; y: number; way: number; age: number }[] = [];
+	constructor(private g: Canvas, private sprites: Sprites, private wardrobe: Wardrobe, private content: FightContent, private palette: Palette, private calm: boolean, private worn: (e: { kind: string; twist?: string; pried?: true }) => Dressed) {}
 
 	happen(h: Happened): void {
 		if (h.type === 'leave') this.#leaving.push({ kind: h.kind, x: h.x, y: h.y, left: false, age: 0 });
 		if (h.type === 'take') this.#taken.push({ x: h.x, y: h.y - 4, toX: h.toX, toY: h.toY - 10, left: LASTS.flies });
 		if (h.type === 'hook') this.#hooked.push({ x: h.x, y: h.y - 12, toX: h.toX, toY: h.toY - 10, left: LASTS.hooks });
+		if (h.type === 'pry') this.#off.push({ kind: h.kind, x: h.x, y: h.y, way: Math.sign(h.fromX - h.x) || 1, age: 0 });
 		if (h.type === 'cut') this.#cut.push({ x: h.x, y: h.y - 8, toX: h.toX, toY: h.toY - 8, left: LASTS.frays });
 	}
 	step(fight: Fight, dt: number, back = -1): void {
@@ -61,6 +64,8 @@ export class Monsters {
 		this.#taken = this.#taken.filter((o) => o.left > 0);
 		this.#cut = this.#cut.filter((o) => o.left > 0);
 		this.#hooked = this.#hooked.filter((o) => o.left > 0);
+		for (const o of this.#off) o.age += dt;
+		this.#off = this.#off.filter((o) => o.age < LASTS.lies);
 	}
 	#does(e: { kind: string }): Behavior { return this.content.enemies[e.kind]!.behavior; }
 	/** Up out of reach, so it's drawn in here. */
@@ -114,6 +119,14 @@ export class Monsters {
 	/** Warnings on the floor: where something's about to land, and which way a plug is about to go. */
 	floor(fight: Fight): void {
 		const { g, palette } = this;
+		for (const { kind, x, y, way, age } of this.#off) {
+			const shell = this.wardrobe.shell(fight.wears[kind]), tips = clamp(age / LASTS.tips, 0, 1);
+			if (!shell) continue;
+			const s = this.sprites.growth(shell, tips < 1 ? 'off' : 'down', way < 0);
+			g.globalAlpha = clamp((LASTS.lies - age) / 0.4, 0, 1);
+			g.drawImage(s.image, Math.round(x + way * (8 + tips * 14)) + s.x, Math.round(y + 2 - Math.sin(tips * Math.PI) * 8) + s.y);
+			g.globalAlpha = 1;
+		}
 		for (const e of fight.growth) {
 			const b = this.#does(e);
 			if (b.do === 'hang' && this.hangs(e)) {

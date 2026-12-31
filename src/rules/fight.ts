@@ -2,7 +2,7 @@ import { climbing, doorway as wayOut, explore, gaps, hold } from './beyond.ts';
 import { rid, underway } from './boss.ts';
 import { hammer, settleDown, stands, upNow } from './builds.ts';
 import { bring, live, spits, swell, wave } from './growth.ts';
-import { hooks, spill } from './habits.ts';
+import { hooks, pries, spill } from './habits.ts';
 import { apart, arc, clamp, frozen, gift, hit, hurt, say, STAYS } from './hits.ts';
 import { carsOf, wayRound } from './cars.ts';
 import { pressure } from './hose.ts';
@@ -164,6 +164,7 @@ function aside(s: Sim): number {
 /** What a dash does to the growth it goes through, and what that does for her. */
 function through(s: Sim): void {
 	hooks(s);
+	pries(s);
 	const p = s.fight.player, shock = gift(s, 'dashShock'), rusted = gift(s, 'dashRust'), back = gift(s, 'dashBack');
 	if (!shock && !back) return;
 	for (const e of [...s.fight.growth]) {

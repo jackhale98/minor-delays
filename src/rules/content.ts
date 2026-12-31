@@ -88,6 +88,7 @@ export const GIFTS = {
 	again: 'how much of its hit the trail has when it goes off a second time',
 	locks: 'locks a door or a nest, one at a time',
 	hooks: 'a dash swings across gaps, pulls down whatever hangs from the rail and makes whatever steals drop it',
+	pries: 'a dash pulls the door off whatever\'s holding one',
 	wall: 'damage to growth shoved into a wall',
 	dashBack: 'how many growths a dash has to go through to be ready again',
 	dashRust: 'more damage from dashing past corroded growth',
@@ -558,6 +559,8 @@ export interface Barrier {
 	needs: string[];
 	/** What she's told when she can't get by. */
 	says: string;
+	/** Once she has the tools and nobody's built what's behind it yet, it's this one that's in her way. */
+	then?: string;
 	/** It covers the floor this far in from the way, in both rooms, and she has to cross it each time. Its drawing says whether it's water, something else on the floor, or in the air. With neither this nor a `door`, it's only out of reach until she has the tools, and the room's drawing shows why. */
 	fills?: { thing: string; reach: number };
 	/** A door, from things/. Once it's been opened it stays open. */

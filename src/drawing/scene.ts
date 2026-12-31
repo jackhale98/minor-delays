@@ -229,7 +229,7 @@ export class Scene {
 	sell(): void { this.#sold = 0; }
 	#sunny(dress: Dress | null, hour: Hour | null): Dress | null { return dress && hour?.sun ? { ...dress, sun: hour.sun } : dress; }
 	/** Growth in what this stretch of the line gives it to wear. A nest that's back at a lit station is in whatever's broken there. */
-	#worn(e: { kind: string; twist?: string }) { const into = this.content.enemies[e.kind]!.rooted && this.#fight?.back?.thing; return into ? this.#wardrobe.into(into, this.art.things[into]!) : this.#wardrobe.of(e.kind, this.#fight?.wears[e.kind], e.twist); }
+	#worn(e: { kind: string; twist?: string; pried?: true }) { const into = this.content.enemies[e.kind]!.rooted && this.#fight?.back?.thing; return into ? this.#wardrobe.into(into, this.art.things[into]!) : this.#wardrobe.of(e.kind, e.pried ? undefined : this.#fight?.wears[e.kind], e.twist); }
 	/** After each step of the rules. */
 	step(run: Run, here: Station): void {
 		const { fight } = run;

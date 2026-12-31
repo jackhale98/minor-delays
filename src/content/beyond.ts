@@ -39,6 +39,7 @@ export function checkBeyond(c: FightContent, stations: readonly string[]): strin
 		if (b.fills && b.door) say(`barriers/${id}: it has "fills" and a "door", and it's one or the other.`);
 		known(c.things, b.fills?.thing, `barriers/${id}`, 'thing');
 		known(c.things, b.door, `barriers/${id}`, 'thing');
+		known(c.barriers, b.then, `barriers/${id}`, 'barrier');
 		known(c.sounds, b.climbs?.sound, `barriers/${id}`, 'sound');
 		if (b.says.length > SAYS) say(`barriers/${id}: it says ${b.says.length} letters, and ${SAYS} is the most.`);
 	}

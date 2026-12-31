@@ -3,7 +3,7 @@ import { fightContent } from '../src/content/index.ts';
 import type { Behavior } from '../src/rules/content.ts';
 import { STEP, step } from '../src/rules/fight.ts';
 import { bring, wave } from '../src/rules/growth.ts';
-import { aloft, guarded, HOOK } from '../src/rules/habits.ts';
+import { aloft, guarded, HOOK, PRY } from '../src/rules/habits.ts';
 import { hit, nearest } from '../src/rules/hits.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import type { Growth, Input, Sim } from '../src/rules/state.ts';
@@ -387,6 +387,32 @@ describe('a hook and line', () => {
 		expect([did(past(s), 'hook'), e.stun <= 0]).toEqual([0, true]);
 		const walks = by('straphanger').s;
 		expect(did(run(walks, 0.4, { x: 1, y: 0 }), 'hook')).toBe(0);
+	});
+});
+
+describe('a pry bar', () => {
+	const TOOL = Object.keys(fightContent.tools).find((id) => fightContent.tools[id]!.gives.pries)!;
+	const HOLDER = Object.keys(fightContent.enemies).find((id) => fightContent.enemies[id]!.guard)!;
+	const by = (kind: string, tool: string | null = TOOL, far = 24) => { const s = empty(); s.run.tools = tool ? [tool] : []; s.run.tool = tool; her(s, 180, 120, unarmed); return { s, e: wakes(s, kind, 180 + far, 118, { face: -1 }) }; };
+	const past = (s: Shift) => { s.step({ x: 1, y: 0, dash: true }); return [...f(s).happened, ...run(s, 0.3)]; };
+	test('a dash has the door off whatever\'s behind one, and it\'s off for good', () => {
+		const { s, e } = by(HOLDER), from = { x: e.x - 40, y: e.y };
+		expect([guarded(sim(s), e, from), hit(sim(s), e, 1, { from })]).toEqual([true, false]);
+		expect(did(past(s), 'pry')).toBe(1);
+		expect([e.pried, e.stun > 0]).toEqual([true, true]);
+		run(s, PRY.stuns + 1);
+		for (const x of [-40, 40]) expect([guarded(sim(s), e, { x: e.x + x, y: e.y }), hit(sim(s), e, 1, { from: { x: e.x + x, y: e.y } })]).toEqual([false, true]);
+		f(s).player.dashWait = 0;
+		Object.assign(f(s).player, { x: e.x - 20, y: e.y });
+		expect(did(past(s), 'pry')).toBe(0);
+	});
+	test.each([['without it', null, 24], ['with something else', Object.keys(fightContent.tools).find((id) => id !== TOOL)!, 24], ['from too far off', TOOL, 110]] as const)('%s, a dash is only a dash', (_, tool, far) => {
+		const { s, e } = by(HOLDER, tool, far);
+		expect([did(past(s), 'pry'), e.pried]).toEqual([0, undefined]);
+	});
+	test('it does nothing to anything that isn\'t holding one', () => {
+		const { s, e } = by('crawler');
+		expect([did(past(s), 'pry'), e.pried]).toEqual([0, undefined]);
 	});
 });
 
