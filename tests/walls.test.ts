@@ -13,7 +13,9 @@ import { COIL, did, f, put, RIVET, run, start, STILL } from './rules.ts';
 
 // A wall is something solid with a box: a rectangle, up to the tracks, that nothing gets into. These are two of them with a gap between, like the doors at home.
 
-const content = { ...fightContent, things: { ...fightContent.things, wall: { size: 8, solid: true, stops: ['shots' as const, 'spit' as const] } } };
+const having = { ...fightContent, things: { ...fightContent.things, wall: { size: 8, solid: true, stops: ['shots' as const, 'spit' as const] } } };
+/** Home's the length of any other platform here, so the walls are where a door is and an end isn't far off. */
+const content = { ...having, rooms: { ...having.rooms, platform: { ...having.rooms.platform!, width: 460, doors: [137, 323], things: [], uses: [] } } };
 const LEFT: Box = [0, 0, 121, 108], MIDDLE: Box = [166, 0, 306, 114], ALL = [LEFT, MIDDLE];
 const wall = (s: Shift, box: Box) => void f(s).things.push({ id: s.run.ids++, kind: 'wall', x: (box[0] + box[2]) / 2, y: box[3] - 4, size: 8, health: null, left: null, live: null, spent: 0, box });
 /** A dark platform with nothing on it but walls, and nothing coming. */
@@ -277,7 +279,7 @@ test.each([RIVET, COIL])('a bot with a %s fights around walls without getting st
 
 describe('walls are checked', () => {
 	const [ID, HOME] = Object.entries(fightContent.rooms).find(([, r]) => r.kind === 'home')!, STOP = Object.keys(fightContent.rooms).find((id) => fightContent.rooms[id]!.kind === 'stop')!, was = HOME.before!;
-	const broken = (id: string, spoil: (r: typeof HOME) => void) => { const c = structuredClone(content); spoil(c.rooms[id]!); return checkFight(c, REAL).join('\n'); };
+	const broken = (id: string, spoil: (r: typeof HOME) => void) => { const c = structuredClone(having); spoil(c.rooms[id]!); return checkFight(c, REAL).join('\n'); };
 	const at = (box: Box) => ({ thing: 'wall', x: (box[0] + box[2]) / 2, y: box[3] - 2, box });
 	test('they only run up to the tracks at home, and only because its file says so', () => {
 		expect(HOME.toTheTracks).toBe(true);
@@ -288,7 +290,7 @@ describe('walls are checked', () => {
 		expect(broken(ID, (r) => { r.things.push({ thing: 'wire-hook', x: 137, y: 80 }, { thing: 'column', x: 320, y: 76 }); })).toContain('its column is too close to the edge');
 	});
 	test('they keep clear of the doors, of what she uses and of each other\'s way out', () => {
-		expect(broken(ID, (r) => { r.things.push(at([100, 66, 140, 90])); })).toContain('shuts the door');
+		expect(broken(ID, (r) => { r.things.push(at([r.doors![0]! - 37, 66, r.doors![0]! + 3, 90])); })).toContain('shuts the door');
 		const { x, y } = HOME.uses![0]!;
 		expect(broken(ID, (r) => { r.things.push(at([x - 20, y - 20, x + 20, y + 20])); })).toContain(`can't get to its ${HOME.uses![0]!.does}`);
 	});
