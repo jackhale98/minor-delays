@@ -49,8 +49,8 @@ export interface Roof {
 	drops: Drop[];
 	/** How many boards are on each window, how much more the one she has can take, whether it's up, and how long since something landed on it. */
 	planks: number[]; board: number; up: boolean; knocked: number;
-	/** How many boards are over the way out. */
-	nailed: number;
+	/** How many boards are over the way out, and whether she's had them off again. They don't go back up. */
+	nailed: number; pried?: true;
 	/** Whose light she was in last, and how long ago. Whatever she'd already fired still gets there. */
 	last: number; ago: number;
 	/** Seconds until it's shaken, if nothing up there does it. */
@@ -212,7 +212,7 @@ function nails(s: Sim, here: Doing): void {
 	if (boss.wakes === null || boss.id !== null) return;
 	const beats = Math.floor((1 - boss.wakes / total(s, boss)) * 12), some = Math.min(NAILS, beats + 1);
 	if (beats >= TELLS) tells(s, here, 'light');
-	if (some > now.nailed) { now.nailed = some; noise(s, part.sounds?.nails, { x: part.out[0], y: part.out[1] }); }
+	if (some > now.nailed && !now.pried) { now.nailed = some; noise(s, part.sounds?.nails, { x: part.out[0], y: part.out[1] }); }
 }
 /** Whether it's up over her head. While it is she can't shoot, and what she was about to waits until it's down. */
 function cover(s: Sim, { part, now }: Doing, on: boolean): void {
@@ -241,9 +241,9 @@ const window = ({ fight: { player: p, top } }: Sim, { part, now }: Doing): numbe
 /** The way out to pry open, the board she has to hold up, or one she could pull off. */
 export function offers(s: Sim, here: Doing): At | null {
 	const { fight } = s, { part, now } = here;
-	if (!going(fight)) return null;
-	// Once it's open, the button there is for leaving.
+	// She can have them off while it's still waking, too. Once it's open, the button there is for leaving.
 	if (byOut(fight, here)) return now.nailed ? { x: part.out![0], y: part.out![1] } : null;
+	if (!going(fight)) return null;
 	if (now.board) return { x: fight.player.x, y: fight.player.y };
 	const i = bare(here) ? -1 : window(s, here);
 	return i < 0 ? null : { x: part.boards[i]!, y: fight.top };
@@ -251,7 +251,7 @@ export function offers(s: Sim, here: Doing): At | null {
 export const label = (here: Doing, fight: Fight): string => (byOut(fight, here) ? here.part.pries! : here.now.board ? here.part.holds : here.part.button);
 export function pressed(s: Sim, here: Doing): void {
 	const { part, now } = here, { player: p } = s.fight;
-	if (byOut(s.fight, here)) { now.nailed = 0; noise(s, part.sounds?.pries, p); say(s, { type: 'break', x: part.out![0], y: part.out![1] - 10, size: 12 }); return; }
+	if (byOut(s.fight, here)) { Object.assign(now, { nailed: 0, pried: true }); noise(s, part.sounds?.pries, p); say(s, { type: 'break', x: part.out![0], y: part.out![1] - 10, size: 12 }); return; }
 	const i = now.board ? -1 : window(s, here);
 	if (i < 0) return;
 	now.planks[i]!--;

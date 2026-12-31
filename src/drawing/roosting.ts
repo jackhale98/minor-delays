@@ -25,7 +25,7 @@ const HANGS = 71, DROPS = 24;
 /** How far over the top of the room the roof's drawing starts. */
 const OVER = 12;
 /** Waking, in beats: when its first eye opens, and how long until the last of them does. It heaves itself this far down on the last beat. */
-const WAKES = { eyes: 4, all: 3.6, heaves: 9 };
+const WAKES = { eyes: 4, all: 3.6, heaves: 9, dark: 0.36, fades: 0.3, clears: 0.6 };
 /** How thick an arm is where it hits, and how thin it is further up. */
 const THICK = [13, 10] as const;
 /** The drawings of leaves for each stage, and how many come down when it changes, when it's shaken and in a second of waking. */
@@ -37,7 +37,7 @@ export class Roosting {
 	readonly #sheet: Dress['sheet']; readonly #notes: Notes; readonly #kind: string; readonly #colors: string[]; readonly #width: number;
 	readonly #eyes: { x: number; y: number; r: number }[];
 	readonly #made = new Map<string, HTMLCanvasElement>();
-	#wakes: Waking | null = null; #dead = 0; #stage = 0; #was = 0; #turned = LASTS.turns; #leaves: Leaf[] = []; #jobs: { mark: Blow; after: number }[] = []; #ink: Ink | null = null;
+	#wakes: Waking | null = null; #dusk = 0; #dead = 0; #stage = 0; #was = 0; #turned = LASTS.turns; #leaves: Leaf[] = []; #jobs: { mark: Blow; after: number }[] = []; #ink: Ink | null = null;
 	/** Where it is, which way it's leaning as it goes, and how long it's been going. */
 	#x: number; #y = 0; #leans = 0; #shook = 0; #open: number[];
 	at: Spot = { x: 0, y: 0 }; screen: Window = { x: 0, y: 0, width: 1, height: 1 };
@@ -64,6 +64,8 @@ export class Roosting {
 	step(fight: Fight, dt: number): void {
 		const { boss } = fight, roost = boss?.roost, go = (from: number, to: number, fast: number) => from + (to - from) * Math.min(1, dt * fast);
 		this.#wakes = waking(boss);
+		// It's between her and the sun when it moves, and the room gets it back once it's up.
+		this.#dusk = this.#wakes ? WAKES.dark * clamp(this.#wakes.beats * BEAT / WAKES.fades, 0, 1) : Math.max(0, this.#dusk - WAKES.dark / WAKES.clears * dt);
 		if (fight.over === 'cleared') { if (!this.#dead) this.#falls(LEAVES.turn); this.#dead += dt; }
 		if (boss && boss.stage !== this.#stage) { this.#was = this.#stage; this.#stage = boss.stage; this.#turned = 0; this.#falls(LEAVES.turn); }
 		this.#turned = Math.min(LASTS.turns, this.#turned + dt);
@@ -98,7 +100,7 @@ export class Roosting {
 		return (fight.time + i * 1.37) % 4.1 < 0.14 ? 0 : 1;
 	}
 	get dying(): boolean { return this.#dead > 0 && this.#dead < LASTS.dies; }
-	get gloom(): number { return 0; }
+	get gloom(): number { return this.#dusk; }
 	/** Its corner, on whole pixels. */
 	#corner(time: number, struck: boolean): Spot {
 		const gone = clamp(this.#dead / LASTS.dies, 0, 1), thrown = this.calm ? 0 : this.#wakes?.push ?? 0, down = this.#y, jolts = !this.calm && (gone > 0 || struck || (this.#shook > 0 && !down)) ? Math.round(Math.random() * 2 - 1) : 0;

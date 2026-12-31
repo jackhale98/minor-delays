@@ -104,7 +104,7 @@ export function settle(s: Sim): void {
 	const at = bossIn(s.content, s.run.beyond?.place, s.fight.room);
 	if (!at || at.still) return;
 	const boss: Boss = s.fight.boss = { kind: at.kind, x: at.x, y: at.y, wakes: null, id: null, stage: 0, turn: -1, since: 0, done: 0, taken: 0, doing: 'rests', left: FIRST, marks: [], leaving: 0, taught: false, alone: false }, { inside, powered, rides, roosts } = its(s, boss);
-	if (roosts) boss.roost = perches(s.fight, at.x);
+	if (roosts && roofOf(s.fight)) boss.roost = perches(s.fight, at.x);
 	if (inside) boss.within = within(inside);
 	if (powered) boss.power = powers(s.run, its(s, boss));
 	if (rides) boarded(s, boss);

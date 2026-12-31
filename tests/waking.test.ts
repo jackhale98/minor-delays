@@ -9,6 +9,7 @@ import { body, nameless, seen, vigor } from '../src/rules/boss.ts';
 import type { Behavior } from '../src/rules/content.ts';
 import { hurt } from '../src/rules/hits.ts';
 import { archways } from '../src/rules/home.ts';
+import { nailed } from '../src/rules/parts/glazes.ts';
 import { Shift } from '../src/rules/shift.ts';
 import type { Input } from '../src/rules/state.ts';
 import { LINES, ways } from './bosses.ts';
@@ -114,6 +115,20 @@ describe.each(ways)('%s, getting up', (_, there) => {
 		if (boss(s).riding) return;
 		const woken = stirs(there), push = arch ? { x: 0, y: -1 } : { x: x < 40 ? -1 : 1, y: 0 };
 		until(woken, 3);
+		if (nailed(f(woken))) {
+			const { x, y } = fightContent.rooms[room]!.uses!.find((u) => u.does === 'up')!;
+			Object.assign(f(woken).player, { x, y });
+			woken.press();
+			run(woken, 0.5);
+			expect([nailed(f(woken)), boss(woken).id]).toEqual([false, null]);
+			woken.goUp();
+			expect(f(woken).room).not.toBe(room);
+			const down = fightContent.rooms[f(woken).room]!.uses!.find((u) => u.does === 'down')!;
+			Object.assign(f(woken).player, { x: down.x, y: down.y });
+			woken.goDown();
+			expect([f(woken).room, boss(woken).wakes, boss(woken).id]).toEqual([room, null, null]);
+			return;
+		}
 		Object.assign(f(woken).player, arch ? { x: arch.x, y: arch.y + 1 } : { x, y });
 		run(woken, 1, push);
 		expect(f(woken).room).not.toBe(room);
