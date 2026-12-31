@@ -43,16 +43,13 @@ function hang(s: Sim, { part, now }: Doing): void {
 		for (const frame of free) now.in.push(hung(spawn(s, part.plain, part.at[frame]!, fight.top + 3).id, frame));
 	}
 }
-/** Which of them swap this time. */
+/** Which of them swap this time. Two pairs each keep to their own stretch of wall, so they never cross. */
 function pairs(s: Sim, { part, now }: Doing): [number, number][] {
-	const real = now.in.filter(({ id }) => s.fight.growth.some((e) => e.id === id && e.nest)), plain = now.in.filter((o) => !real.includes(o)), out: [number, number][] = [];
-	for (let n = now.turn >= part.twice ? 2 : 1; n > 0 && real.length; n--) {
-		const [a] = real.splice(Math.floor(random(s.run) * real.length), 1), near = plain.filter((o) => Math.abs(o.frame - a!.frame) <= part.far), b = near[Math.floor(random(s.run) * near.length)];
-		if (!b) continue;
-		plain.splice(plain.indexOf(b), 1);
-		out.push([a!.id, b.id]);
-	}
-	return out;
+	const nest = ({ id }: Hung) => s.fight.growth.some((e) => e.id === id && e.nest), any = <T>(of: T[]): T | undefined => of[Math.floor(random(s.run) * of.length)];
+	const ways = now.in.filter(nest).flatMap((a) => now.in.filter((b) => !nest(b) && Math.abs(a.frame - b.frame) <= part.far).map((b): [Hung, Hung] => [a, b]));
+	const clear = (one: [Hung, Hung]) => ways.filter((o) => Math.max(...one.map((h) => h.frame)) < Math.min(...o.map((h) => h.frame)) || Math.max(...o.map((h) => h.frame)) < Math.min(...one.map((h) => h.frame)));
+	const both = now.turn >= part.twice ? ways.filter((o) => clear(o).length) : [], first = any(both.length ? both : ways), second = first && both.length ? any(clear(first)) : undefined;
+	return [first, second].flatMap((o) => (o ? [[o[0].id, o[1].id] as [number, number]] : []));
 }
 /** How long after a hit it still counts as being shot at. */
 const AT_IT = 0.5;
@@ -88,6 +85,8 @@ export function step(s: Sim, here: Doing, dt: number): void {
 export const sliding = ({ now }: Doing, e: Pick<Growth, 'id'>): boolean => now.is === 'slide' && now.swaps.some((two) => two.includes(e.id));
 export const ducks = (_: Sim, here: Doing, e: Growth): boolean => sliding(here, e);
 export const leads = (e: Growth, { now }: Doing): boolean => now.in.some(({ id }) => id === e.id);
+/** She leaves one alone once it's hanging crooked. */
+export const aims = (_: Sim, here: Doing, e: Growth): number => (!e.nest && told(here, e) ? -1 : 0);
 /** Whatever jumps from one to another would try two of them at once. */
 export const lone = leads;
 /** Whether it's been shot at for long enough to tell. */
