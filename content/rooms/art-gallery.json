@@ -2,16 +2,16 @@
   "kind": "beyond",
   "theme": "art-gallery",
   "fits": "in",
-  "width": 460,
+  "width": 420,
   "top": 84,
-  "bottom": 212,
+  "bottom": 184,
   "dark": 0.36,
   "without": [
     "eel"
   ],
   "start": {
     "x": 80,
-    "y": 196
+    "y": 168
   },
   "nests": {
     "enemy": "sitter",
@@ -24,15 +24,15 @@
     "perMinute": 5,
     "at": [
       {
-        "x": 126,
+        "x": 152,
         "y": 90
       },
       {
-        "x": 234,
+        "x": 232,
         "y": 90
       },
       {
-        "x": 342,
+        "x": 312,
         "y": 90
       }
     ]
@@ -41,30 +41,33 @@
     {
       "do": "blinks",
       "at": [
-        72,
-        126,
-        180,
-        234,
-        288,
-        342,
-        396
+        112,
+        152,
+        192,
+        232,
+        272,
+        312,
+        352
       ],
       "up": 4,
       "plain": "portrait",
-      "every": 3.3,
+      "every": 5,
       "first": 7,
       "hangs": 8,
       "dips": 0.9,
       "slides": 1.7,
-      "twice": 3,
-      "far": 3
+      "twice": 1,
+      "far": 3,
+      "tells": 1,
+      "aside": 20,
+      "stays": 0.9
     }
   ],
   "uses": [
     {
       "does": "up",
       "x": 46,
-      "y": 190,
+      "y": 162,
       "reach": 28
     },
     {
@@ -75,14 +78,14 @@
     },
     {
       "does": "take",
-      "x": 410,
-      "y": 184,
+      "x": 370,
+      "y": 158,
       "reach": 40
     },
     {
       "does": "tool",
-      "x": 360,
-      "y": 188,
+      "x": 320,
+      "y": 162,
       "reach": 24
     }
   ],
@@ -90,7 +93,7 @@
     {
       "thing": "stairs-down",
       "x": 46,
-      "y": 206
+      "y": 178
     },
     {
       "role": "page",

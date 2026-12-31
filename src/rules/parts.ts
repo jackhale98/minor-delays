@@ -192,6 +192,8 @@ interface Any<D extends Doing> {
 	aims?: (s: Sim, here: D, e: Growth) => number;
 	/** Whether it's down behind something there. She doesn't aim at it then, and what she fires goes over its head. */
 	ducks?: (s: Sim, here: D, e: Growth) => boolean;
+	/** Whether whatever jumps from one growth to another passes it by. */
+	lone?: (e: Growth, here: D) => boolean;
 	/** How many times over whatever hits it hurts it there. */
 	softens?: (s: Sim, here: D, e: Growth) => number;
 	/** Something she could do to it from where she is, and where that is. It's on a button, and `button` in its file is what that says. */
@@ -287,6 +289,8 @@ export const led = ({ fight }: Sim, e: Growth): boolean => fight.does.some((h) =
 export const aimed = (s: Sim, e: Growth): number => { for (const h of s.fight.does) { const n = rules(h.part).aims?.(s, h, e); if (n) return n; } return 0; };
 /** Whether it's down behind a part of the room, so what she fires goes over it. */
 export const ducked = (s: Sim, e: Growth): boolean => s.fight.does.some((h) => !!rules(h.part).ducks?.(s, h, e));
+/** Whichever growth a jump from one to another passes by. */
+export const loners = (s: Sim): number[] => s.fight.growth.filter((e) => s.fight.does.some((h) => !!rules(h.part).lone?.(e, h))).map((e) => e.id);
 export const slows = (s: Sim, e: Growth): number => s.fight.does.reduce((share, h) => share * (rules(h.part).slows?.(s, h, e) ?? 1), 1);
 /** How many times over a hit hurts growth because of where it is. */
 export const softens = (s: Sim, e: Growth): number => s.fight.does.reduce((times, h) => times * (rules(h.part).softens?.(s, h, e) ?? 1), 1);

@@ -1,5 +1,5 @@
 import type { Doing } from '../../rules/parts/blinks.ts';
-import { sliding, spotOf } from '../../rules/parts/blinks.ts';
+import { sliding, spotOf, told } from '../../rules/parts/blinks.ts';
 import { rests } from '../../rules/parts.ts';
 import { block } from '../paint.ts';
 import type { Draw } from '../parts.ts';
@@ -11,6 +11,8 @@ const WIDE = 30, HIGH = 34, EYES = 13;
 const BLINK = { every: 2.6, shut: 0.24 }, SWINGS = 0.6;
 /** How dark it gets while they're at it. */
 const DARK = 0.5;
+/** How much wall is above them on the smallest phone. The Pause button comes down that far. */
+const PAUSE = 36;
 
 export const draw: Draw<Doing> = ({ g, art: { palette }, calm }) => {
 	const struck = new Map<number, number>();
@@ -18,8 +20,8 @@ export const draw: Draw<Doing> = ({ g, art: { palette }, calm }) => {
 	const empty = (x: number, y: number) => { block(g, palette.k!, x - WIDE / 2, y + 2 - HIGH, WIDE, HIGH); block(g, palette.Y!, x - WIDE / 2 + 1, y + 3 - HIGH, WIDE - 2, HIGH - 2); block(g, palette.N!, x - WIDE / 2 + 5, y + 7 - HIGH, WIDE - 10, HIGH - 10); block(g, palette.E!, x - WIDE / 2 + 5, y - 9, WIDE - 10, 6); };
 	const eyes = (x: number, y: number) => { for (const side of [-6, 2]) { block(g, palette.k!, x + side - 1, y - 1, 6, 7); block(g, palette.w!, x + side, y, 4, 5); block(g, palette.k!, x + side + 1, y + 2, 2, 2); } };
 	return {
-		happen(h) { if (h.type === 'hit' && h.hard) struck.set(h.id, time); },
-		reads: ({ fight }, { part }) => fight.top - part.up + 2 - HIGH - 3,
+		happen(h) { if (h.type === 'hit') struck.set(h.id, time); },
+		reads: ({ fight }, { part }) => fight.top - part.up + 2 - HIGH - PAUSE,
 		wall(s, { part, now }) {
 			time = s.fight.time;
 			part.at.forEach((_, i) => { if (rests(s.fight) || !now.in.some((o) => o.frame === i)) { const { x, y } = spotOf(s.fight, part, i); empty(x, y); } });
@@ -27,9 +29,11 @@ export const draw: Draw<Doing> = ({ g, art: { palette }, calm }) => {
 		looks({ fight }, here, e) {
 			if (!here.now.in.some(({ id }) => id === e.id)) return null;
 			if (sliding(here, e)) return { look: 'plain', as: 'blank' };
-			if (e.nest) return { look: 'plain', as: (fight.time + e.id * 0.83) % BLINK.every < BLINK.shut ? 'blink' : 'move1' };
-			const since = fight.time - (struck.get(e.id) ?? -9);
-			return { look: 'plain', as: !calm && since < SWINGS ? (Math.floor(since * 8) % 2 ? 'left' : 'right') : 'move1' };
+			const since = fight.time - (struck.get(e.id) ?? -9), knows = told(here, e);
+			if (knows && !e.nest) return { look: 'plain', as: 'crooked' };
+			if (!calm && since < SWINGS) return { look: 'plain', as: Math.floor(since * 8) % 2 ? 'left' : 'right' };
+			if (e.nest && (fight.time + e.id * 0.83) % BLINK.every < BLINK.shut) return { look: 'plain', as: 'blink' };
+			return { look: 'plain', as: knows ? 'hurt' : 'move1' };
 		},
 		bare: (_, { now }, e) => now.in.some(({ id }) => id === e.id),
 		glow({ fight }, { part, now }) {

@@ -1,4 +1,4 @@
-import { list, more, number, sounds, whole, word } from '../../content/shape.ts';
+import { amount, list, more, number, sounds, whole, word } from '../../content/shape.ts';
 import type { FightContent, Room } from '../content.ts';
 import { bring, mix, roomy, spawn } from '../growth.ts';
 import { frozen, noise } from '../hits.ts';
@@ -10,14 +10,17 @@ type At = { x: number; y: number };
 /**
  * A row of portraits, `at` these places along the back wall and this far `up` it. The room's nests are behind some, and there's a `plain` one in each of the others. They look alike, but the real ones blink.
  * Every `hangs` seconds the lights dip for `dips`, and then a real one and a plain one swap frames, which takes `slides` seconds. From the turn numbered `twice` it's two at once. One goes no more than `far` frames.
- * Growth climbs down out of each real one every `every` seconds.
+ * All of them take a hit the same way. It's only once she's been at one for `tells` seconds that a plain one drops crooked, or a real one shows it's hurt, and that's until the next swap.
+ * Growth climbs down out of each real one every `every` seconds. It lands `aside` of the frame, on the side she isn't, and stays put for `stays` seconds.
  */
-export interface Blinks { do: 'blinks'; at: number[]; up: number; plain: string; every: number; first: number; hangs: number; dips: number; slides: number; twice: number; far: number; sounds?: Noises }
+export interface Blinks { do: 'blinks'; at: number[]; up: number; plain: string; every: number; first: number; hangs: number; dips: number; slides: number; twice: number; far: number; tells: number; aside: number; stays: number; sounds?: Noises }
+/** One of them: its frame, its health a moment ago, how long since it was last hit, and how long she's been at it. */
+export interface Hung { id: number; frame: number; had: number; since: number; worn: number }
 /** Who's in which frame, what they're all doing and for how much longer, which of them are going where, and how long until the next climbs down. */
-export interface Gallery { in: { id: number; frame: number }[]; is: 'hang' | 'dip' | 'slide'; left: number; turn: number; swaps: [number, number][]; next: number }
+export interface Gallery { in: Hung[]; is: 'hang' | 'dip' | 'slide'; left: number; turn: number; swaps: [number, number][]; next: number }
 export type Doing = Always<Blinks, Gallery>;
 
-export const shape = { at: list(number, 2), up: more, plain: word, every: more, first: more, hangs: more, dips: more, slides: more, twice: whole, far: whole, sounds };
+export const shape = { at: list(number, 2), up: more, plain: word, every: more, first: more, hangs: more, dips: more, slides: more, twice: whole, far: whole, tells: more, aside: amount, stays: amount, sounds };
 export const wrong = (c: FightContent, { at, plain }: Blinks, r: Room | null): string[] => [
 	...(r && at.some((x) => x < 20 || x > r.width - 20) ? ['one of its paintings is off the wall.'] : []),
 	...(c.enemies[plain]?.rooted && c.enemies[plain]?.harmless ? [] : [`its plain paintings are "${plain}", and that has to be rooted and harmless.`])
@@ -29,14 +32,15 @@ export const soon = (): number => Infinity;
 export const spotOf = ({ top }: Pick<Fight, 'top'>, { at, up }: Blinks, frame: number): At => ({ x: at[frame]!, y: top - up });
 export const begins = ({ first, every }: Blinks): Gallery => ({ in: [], is: 'hang', left: first, turn: 0, swaps: [], next: every });
 
+const hung = (id: number, frame: number): Hung => ({ id, frame, had: 0, since: 9, worn: 0 });
 /** Finds everybody a frame. The first time that's anywhere, with a plain one in each that's left. When she comes back it's the one they were in. */
 function hang(s: Sim, { part, now }: Doing): void {
 	const { fight } = s, real = fight.growth.filter((e) => e.nest), plain = fight.growth.filter((e) => e.kind === part.plain), free = part.at.map((_, i) => i);
 	const take = (i: number) => free.splice(i, 1)[0]!;
-	if (plain.length) for (const e of [...real, ...plain]) { const x = (frame: number) => Math.abs(part.at[frame]! - e.x); if (free.length) now.in.push({ id: e.id, frame: take(free.indexOf(free.reduce((a, b) => (x(b) < x(a) ? b : a)))) }); }
+	if (plain.length) for (const e of [...real, ...plain]) { const x = (frame: number) => Math.abs(part.at[frame]! - e.x); if (free.length) now.in.push(hung(e.id, take(free.indexOf(free.reduce((a, b) => (x(b) < x(a) ? b : a)))))); }
 	else {
-		for (const e of real) now.in.push({ id: e.id, frame: take(Math.floor(random(s.run) * free.length)) });
-		for (const frame of free) now.in.push({ id: spawn(s, part.plain, part.at[frame]!, fight.top + 3).id, frame });
+		for (const e of real) now.in.push(hung(e.id, take(Math.floor(random(s.run) * free.length))));
+		for (const frame of free) now.in.push(hung(spawn(s, part.plain, part.at[frame]!, fight.top + 3).id, frame));
 	}
 }
 /** Which of them swap this time. */
@@ -50,25 +54,30 @@ function pairs(s: Sim, { part, now }: Doing): [number, number][] {
 	}
 	return out;
 }
+/** How long after a hit it still counts as being shot at. */
+const AT_IT = 0.5;
 export function step(s: Sim, here: Doing, dt: number): void {
 	const { part, now } = here, { fight } = s;
 	if (rests(fight)) { Object.assign(now, { in: [], swaps: [], is: 'hang' }); return; }
 	if (!now.in.length) hang(s, here);
 	now.in = now.in.filter(({ id }) => fight.growth.some((e) => e.id === id && e.health > 0));
-	for (const { id, frame } of now.in) {
-		const e = fight.growth.find((o) => o.id === id)!;
-		Object.assign(e, { ...spotOf(fight, part, frame), vx: 0, vy: 0, stun: Math.max(e.stun, 0.1), ...(!e.nest && { health: e.full, rusting: 0 }) });
+	for (const one of now.in) {
+		const e = fight.growth.find((o) => o.id === one.id)!;
+		one.since = e.health < one.had ? 0 : one.since + dt;
+		if (one.since < AT_IT) one.worn += dt;
+		Object.assign(e, { ...spotOf(fight, part, one.frame), vx: 0, vy: 0, stun: Math.max(e.stun, 0.1), ...(!e.nest && { health: e.full }) });
+		one.had = e.health;
 	}
 	if (frozen(fight)) return;
 	const real = now.in.filter(({ id }) => fight.growth.some((e) => e.id === id && e.nest));
 	if (now.is !== 'slide' && real.length && (now.next -= dt) <= 0) {
 		now.next += part.every / real.length;
-		const at = spotOf(fight, part, real[Math.floor(random(s.run) * real.length)]!.frame), kind = roomy(s) ? pick(s.run, mix(s)) : undefined;
-		if (kind) bring(s, kind, at.x, fight.top + 6, { stun: 0.5 });
+		const { x } = spotOf(fight, part, real[Math.floor(random(s.run) * real.length)]!.frame), kind = roomy(s) ? pick(s.run, mix(s)) : undefined;
+		if (kind) bring(s, kind, x + part.aside * (x < fight.player.x ? -1 : 1), fight.top + 6, { stun: part.stays });
 	}
 	if ((now.left -= dt) > 0) return;
 	if (now.is === 'hang') { Object.assign(now, { is: 'dip', left: part.dips }); noise(s, part.sounds?.warns, fight.player); }
-	else if (now.is === 'dip') { now.swaps = pairs(s, here); Object.assign(now, { is: 'slide', left: part.slides, turn: now.turn + 1 }); noise(s, part.sounds?.comes, fight.player); }
+	else if (now.is === 'dip') { now.swaps = pairs(s, here); for (const one of now.in) one.worn = 0; Object.assign(now, { is: 'slide', left: part.slides, turn: now.turn + 1 }); noise(s, part.sounds?.comes, fight.player); }
 	else {
 		for (const [a, b] of now.swaps) { const one = now.in.find((o) => o.id === a), other = now.in.find((o) => o.id === b); if (one && other) [one.frame, other.frame] = [other.frame, one.frame]; }
 		Object.assign(now, { is: 'hang', left: part.hangs, swaps: [] });
@@ -79,8 +88,10 @@ export function step(s: Sim, here: Doing, dt: number): void {
 export const sliding = ({ now }: Doing, e: Pick<Growth, 'id'>): boolean => now.is === 'slide' && now.swaps.some((two) => two.includes(e.id));
 export const ducks = (_: Sim, here: Doing, e: Growth): boolean => sliding(here, e);
 export const leads = (e: Growth, { now }: Doing): boolean => now.in.some(({ id }) => id === e.id);
-/** All a hit does to a plain one is swing it. */
-export const softens = (_: Sim, { part }: Doing, e: Growth): number => (e.kind === part.plain ? 0 : 1);
+/** Whatever jumps from one to another would try two of them at once. */
+export const lone = leads;
+/** Whether it's been shot at for long enough to tell. */
+export const told = ({ part, now }: Doing, e: Pick<Growth, 'id'>): boolean => now.in.some(({ id, worn }) => id === e.id && worn >= part.tells);
 
 /** Under the nearest real one, or where that's going. */
 export function helps(s: Sim, here: Doing): Help[] {
