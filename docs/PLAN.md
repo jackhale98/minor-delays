@@ -134,12 +134,12 @@ Two trains at once is a trial on the Blue Line, and Orange has the same rounds. 
 
 | Which train growth goes for | Middling player keeps both clean | Good player | What it was like |
 | --- | --- | --- | --- |
-| **The nearest, and the other one if it's turned back** | 55% | 91% | You can herd it, and one mistake turns into the next one's trouble. This is the one that's in |
+| **The nearest, and the other one if it's turned back** | 29% | 81% | You can herd it, and one mistake turns into the next one's trouble. This is the one that's in |
 | Either, by chance | 39% | 66% | You can't tell which it's after, so there's nothing to plan |
 | The nearest, and when one's turned back so is everything on that side | 31% | 75% | Growth far away turns around for no reason you can see |
 | It comes in handfuls | 71% | 88% | Too easy. The bunch is there already, so there's nothing to make |
 
-The first row's been tuned since, and the others were measured before that. `npm run switchboard -- 12 5 both=1` measures it again.
+Those are from about 70 rounds each, all with the same settings. Measured again, the first and third came out level for a good player, about 60%, so it was playing them that settled it. The first has been tuned since, mostly by having cuts come back sooner with two trains out, and it's at 55% and 91% now. `npm run switchboard -- 12 5 both=1` measures it again.
 
 ## Stations and progress
 
