@@ -3,7 +3,7 @@ import { aloft } from './habits.ts';
 import { letOut } from './growth.ts';
 import { apart, arc, clamp, gift, hit, hurt, noise, say, wake } from './hits.ts';
 import { led, warned } from './parts.ts';
-import type { Growth, Sim, ThingHere } from './state.ts';
+import type { Fight, Growth, Sim, ThingHere } from './state.ts';
 
 // What happens when a hit meets the place it lands in:
 //
@@ -205,6 +205,8 @@ export function crash(s: Sim, e: Growth): boolean {
 
 /** How close anyone gets to either end of a room. */
 export const WALL = 14;
+/** How near the end of the room anyone can stand. A car's end is a wall seen edge on, so they stop a body's width short of it. */
+export const ends = ({ kind }: Pick<Fight, 'kind'>): number => (kind === 'car' ? 22 : WALL);
 type At = { x: number; y: number };
 /** The part of a thing that something beside it is up against: its middle, or for a wall the nearest spot on it. */
 export const edge = (t: ThingHere, at: At): At => (t.box ? { x: clamp(at.x, t.box[0], t.box[2]), y: clamp(at.y, t.box[1], t.box[3]) } : t);
@@ -236,7 +238,7 @@ function outOf({ fight }: Sim, t: ThingHere, who: At, size: number): boolean {
 	const at = edge(t, who), d = apart(who, at), [left, top, right, bottom] = t.box!;
 	if (d >= size) return false;
 	const { x, y } = who, sides: At[] = d > 0 ? [{ x: at.x + (x - at.x) / d * size, y: at.y + (y - at.y) / d * size }]
-		: [{ x: left - size, y }, { x: right + size, y }, { x, y: top - size }, { x, y: bottom + size }].filter((o) => o.x >= WALL && o.x <= fight.width - WALL && o.y >= Math.min(y, fight.top + 3) && o.y <= fight.bottom);
+		: [{ x: left - size, y }, { x: right + size, y }, { x, y: top - size }, { x, y: bottom + size }].filter((o) => o.x >= ends(fight) && o.x <= fight.width - ends(fight) && o.y >= Math.min(y, fight.top + 3) && o.y <= fight.bottom);
 	Object.assign(who, sides.sort((a, b) => apart(a, who) - apart(b, who))[0]);
 	return true;
 }
@@ -249,7 +251,7 @@ export function keepOut(s: Sim, who: At, size: number, climbing = false, flying 
 		if (!thing(s, t).solid || t.box || climbing) continue;
 		const d = apart(who, t), room = t.size + size;
 		if (d < room && d > 0) {
-			const x = t.x + (who.x - t.x) / d * room, held = clamp(x, WALL, s.fight.width - WALL), across = Math.abs(held - t.x);
+			const x = t.x + (who.x - t.x) / d * room, held = clamp(x, ends(s.fight), s.fight.width - ends(s.fight)), across = Math.abs(held - t.x);
 			who.y = held === x || across >= room ? t.y + (who.y - t.y) / d * room : t.y + (who.y < t.y ? -1 : 1) * Math.sqrt(room * room - across * across);
 			who.x = held;
 			at = t;

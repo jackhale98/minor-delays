@@ -2,7 +2,7 @@ import type { Behavior, Enemy } from './content.ts';
 import { bring, farOut } from './growth.ts';
 import { apart, arc, clamp, gift, hit, hurt, say } from './hits.ts';
 import type { Fight, Growth, Sim } from './state.ts';
-import { inside, nearLine, onFloor, parted, place, shockAt, strikeThing, WALL } from './surroundings.ts';
+import { ends, inside, nearLine, onFloor, parted, place, shockAt, strikeThing } from './surroundings.ts';
 
 // The habits that take more than walking up to her: keeping in line, stealing, hiding behind a door, mending, and hanging out of reach.
 // growth.ts runs them along with the simpler ones. What a twist does is here too.
@@ -191,7 +191,7 @@ export function overhead(s: Sim, e: Growth, dt: number): void {
 	const to = fight.bait && apart(e, fight.bait) < 170 ? fight.bait : p, dx = to.x - e.x, dy = to.y - e.y, d = Math.hypot(dx, dy), go = Math.min(b.speed * pace(s), d * 4) / (d || 1);
 	e.wait = (e.wait ?? b.patience) - dt;
 	e.face = dx > 0 ? 1 : -1;
-	e.x = clamp(e.x + dx * go * dt, WALL, fight.width - WALL);
+	e.x = clamp(e.x + dx * go * dt, ends(fight), fight.width - ends(fight));
 	e.y = clamp(e.y + dy * go * dt, fight.top + 3, fight.bottom);
 	// It waits for her to stand still. If she never does, it loses patience.
 	if (d < 14 && e.timer < 0 && (to !== p || p.still > b.still || e.wait < 0)) Object.assign(e, { stage: 1, timer: b.windup, ax: to.x, ay: to.y });
