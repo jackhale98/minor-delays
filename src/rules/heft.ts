@@ -2,7 +2,7 @@ import type { WeaponPart } from './content.ts';
 import { aloft } from './habits.ts';
 import { apart, clamp, gift, hit, nearest, push, say, wake } from './hits.ts';
 import { DASH, SPEED, STEP } from './fight.ts';
-import { ducked, stopped } from './parts.ts';
+import { aimed, ducked, stopped } from './parts.ts';
 import { ON, targets } from './parts/rattles.ts';
 import type { Player, Sim } from './state.ts';
 import { flash, keepOut, parted, strikeThing, WALL } from './surroundings.ts';
@@ -87,7 +87,8 @@ function beside(s: Sim, part: Slam, reach: number): At {
 /** It hits the floor. Returns whether there was anything there. With `twice`, this is the second time for the same dash. */
 export function comesDown(s: Sim, part: Slam, charge: number, much: number, twice = false): boolean {
 	const { fight } = s, p = fight.player, stop = !!part.ahead && !!p.heft?.stop, reach = part.reach * (stop ? grown(STOP.reach, charge) : 1), at = stop ? beside(s, part, reach) : under(s, p, p, ahead(s, part)), wide = head(s, part), size = (e: { kind: string }) => s.content.enemies[e.kind]!.size;
-	const near = fight.growth.filter((e) => e.health > 0 && !aloft(s, e) && !ducked(s, e) && apart(e, at) < reach + size(e) && !parted(s, at, e) && !stopped(s, e)), things = fight.things.filter((t) => t.health !== null && t.health > 0 && apart(t, at) < wide + t.size);
+	// What she'd never aim at from here doesn't feel it either.
+	const near = fight.growth.filter((e) => e.health > 0 && !aloft(s, e) && !ducked(s, e) && aimed(s, e) >= 0 && apart(e, at) < reach + size(e) && !parted(s, at, e) && !stopped(s, e)), things = fight.things.filter((t) => t.health !== null && t.health > 0 && apart(t, at) < wide + t.size);
 	// The one on her own button isn't wasted on nothing.
 	if (!part.ahead && !near.length && !things.length) return false;
 	const square = near.filter((e) => apart(e, at) < wide + size(e)), full = (part.damage + part.charged * charge) * much * (stop ? grown(STOP.much, charge) : 1);

@@ -1,7 +1,7 @@
 import { inside } from '../rules/surroundings.ts';
 import { aloft } from '../rules/habits.ts';
-import { idle } from '../rules/hits.ts';
-import { ahead, head, HEFT, lands, type Slam, STOP } from '../rules/heft.ts';
+import { idle, nearest } from '../rules/hits.ts';
+import { ahead, head, heavy, HEFT, lands, type Slam, STOP } from '../rules/heft.ts';
 import { shutIn } from '../rules/key.ts';
 import { mirrored } from '../rules/powered.ts';
 import { ON, targets } from '../rules/parts/rattles.ts';
@@ -40,4 +40,9 @@ export function stops(s: Sim, part: Slam, enough: number, uses: boolean, near: {
 	const p = s.fight.player, far = ahead(s, part), off = (at: { x: number; y: number }) => Math.hypot(at.x - p.x, at.y - p.y);
 	if (p.heft?.stop) return true;
 	return !!p.wound && p.charge >= enough && ((!!near && off(near) - near.size < far + part.reach * STOP.reach[1] * 0.7) || (uses && targets(s, STOP.waits + STOP.raises).some((t) => off(t) < far + ON / 2)));
+}
+/** Whether standing still now would bring down a good wind-up on nothing. When brakes go on, standing still's what it's for. */
+export function wastes(s: Sim): boolean {
+	const p = s.fight.player, part = heavy(s);
+	return !!part && !!p.wound && !s.fight.boss?.riding && s.fight.braking <= 0 && !p.covered && p.charge > 0.4 && !nearest(s, p, ahead(s, part) + part.reach) && !targets(s, STOP.waits + STOP.raises).some((t) => Math.hypot(t.x - p.x, t.y - p.y) < ahead(s, part) + ON);
 }

@@ -17,7 +17,7 @@ import type { Boarding, Shift } from '../rules/shift.ts';
 import { beside, edge, fromWater, inside, nearLine, parted, rim } from '../rules/surroundings.ts';
 import { trackOf } from '../rules/track.ts';
 import { Explorer, press } from './explorer.ts';
-import { best, stops } from './heavy.ts';
+import { best, stops, wastes } from './heavy.ts';
 import { heavy } from '../rules/heft.ts';
 
 const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -30,7 +30,7 @@ const PATIENCE = 180;
 const due = (s: Sim, at: { x: number; y: number }, seems = false) => Math.min(Infinity, ...soon(s, at, seems).flatMap(({ left, still }) => (still ? [] : [left])));
 
 /** With something heavy: how charged it likes to be before it goes, how much it has to do to be worth it, how far off growth has to be to be where a dash would land, and how long it wants there before anything the room does. */
-const HEAVY = { charge: 0.75, does: 3, off: 56, until: 0.6, gets: 100 };
+const PACES = 0.5, HEAVY = { charge: 0.75, does: 3, off: 56, until: 0.6, gets: 100 };
 /** Water with current in it, or that's about to have. */
 const sparks = (t: ThingHere): boolean => t.live !== null || t.shorts !== undefined;
 /** How far behind growth something can be and still be what it's sent into. */
@@ -79,7 +79,10 @@ export class Bot {
 		this.#pushed = Math.hypot(this.#last.x, this.#last.y) > 0.5 && apart(p, this.#was) < 0.5 ? this.#pushed + 1 : 0;
 		this.#was = { x: p.x, y: p.y };
 		const { content, run } = shift, up = this.uses && raises({ content, run, fight: run.fight! });
-		return (this.#last = { ...this.#think(shift), ...(up && { holds: true, dash: false }) });
+		const act = { ...this.#think(shift), ...(up && { holds: true, dash: false }) };
+		// Somebody practiced doesn't stand and wait with something heavy wound up and nothing to land it on. She keeps her feet moving.
+		if (this.skill >= 1 && !up && !act.dash && Math.hypot(act.x, act.y) < 0.22 && wastes({ content, run, fight: run.fight! })) act.x = Math.floor(this.#steps / 18) % 2 ? PACES : -PACES;
+		return (this.#last = act);
 	}
 
 	/** Straight to the nearest door of a train that's already in, along the top or along the bottom. */
