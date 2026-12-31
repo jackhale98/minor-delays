@@ -1,5 +1,7 @@
 <script lang="ts">
 	import Dots from './Dots.svelte';
+	import Drawing from './Drawing.svelte';
+	import Tabs from './Tabs.svelte';
 	import type { Game, Ware } from './game.svelte.ts';
 	import { count, list, money } from './words.ts';
 	let { game }: { game: Game } = $props();
@@ -13,6 +15,18 @@
 	const unpaid = (id: string) => (game.hers(id) ? undefined : game.wares.find((w) => w.id === id));
 	const dark = $derived(game.line.stations.length - game.lit.length);
 	const bag = $derived(game.screen === 'paused' ? game.bag : { powers: [], found: [], gear: [] });
+	/** The drawings for the bench. A weapon's is the one with its own id, level as she aims it, with the line round it that it has in her hands. */
+	const armDrawing = (id: string) => { const rows = game.art.weapons[id]?.frames.level?.rows; return rows && { rows, outline: 'k' }; };
+	const toolDrawing = (id: string | null) => { const rows = game.art.things[game.content.tools[id ?? '']?.thing ?? '']?.frames.whole?.rows; return rows && { rows }; };
+	const upgrades = $derived(game.wares.filter((w) => w.weapon === game.save.weapon));
+	/** Which part of the bench is up. It's the weapons each time she walks up. */
+	let bench = $state('weapons');
+	/** The first two wear what she's carrying, so both can be seen from any of them. One with nothing in it isn't there. */
+	const benches = $derived([
+		{ id: 'weapons', label: 'Weapons', drawing: armDrawing(game.save.weapon), some: game.weapons.length },
+		{ id: 'tools', label: 'Tools', drawing: toolDrawing(game.save.tool), some: game.tools.length },
+		{ id: 'upgrades', label: 'Upgrades', drawing: undefined, some: upgrades.length }
+	].filter((t) => t.some));
 </script>
 
 {#snippet price({ price: { cents, zone }, hers, enough, stubs }: Ware)}
@@ -25,19 +39,34 @@
 	{/each}
 {/snippet}
 
+{#snippet art(drawing: { rows: string[]; outline?: string } | undefined)}
+	<span class="art" aria-hidden="true">{#if drawing}<Drawing {...drawing} />{/if}</span>
+{/snippet}
+
 <div class="over" inert={!game.settled}>
 	{#if game.screen === 'weapons'}
-		<section>
+		<section class="tabbed">
 			<header><h2>Workbench</h2><b>{game.cash}</b><button class="go alt" onclick={() => game.resume()}>Back</button></header>
-			<div class={['cards', !game.tools.length && 'two']}>
-				{#each game.weapons as [id, w] (id)}
-					<button class="ware" aria-label={unpaid(id)?.says} aria-disabled={unpaid(id)?.enough === false} aria-pressed={game.hers(id) ? game.save.weapon === id : undefined} onclick={() => (game.hers(id) ? game.pick(id) : game.buy(id))}><h3>{w.name}</h3>{w.text}{#if unpaid(id)}{@render price(unpaid(id)!)}{/if}</button>
-				{/each}
-				{#each game.tools as [id, t] (id)}
-					<button class="ware" aria-pressed={game.save.tool === id} onclick={() => game.bring(id)}><h3>{t.name}</h3>{t.text}</button>
-				{/each}
-			</div>
-			<div class="cards">{@render wares(game.wares.filter((w) => w.weapon === game.save.weapon))}</div>
+			<Tabs tabs={benches} on={bench} pick={(id) => (bench = id)} label="Workbench">
+				{#snippet panel(part)}
+					{#if part === 'weapons'}
+						<div class="cards two">
+							{#each game.weapons as [id, w] (id)}
+								<button class="ware carry" aria-label={unpaid(id)?.says} aria-disabled={unpaid(id)?.enough === false} aria-pressed={game.hers(id) ? game.save.weapon === id : undefined} onclick={() => (game.hers(id) ? game.pick(id) : game.buy(id))}>{@render art(armDrawing(id))}<h3>{w.name}</h3><span>{w.text}</span>{#if unpaid(id)}{@render price(unpaid(id)!)}{/if}</button>
+							{/each}
+						</div>
+					{:else if part === 'tools'}
+						<div class="cards two">
+							{#each game.tools as [id, t] (id)}
+								<button class="ware carry" aria-pressed={game.save.tool === id} onclick={() => game.bring(id)}>{@render art(toolDrawing(id))}<h3>{t.name}</h3><span>{t.text}</span></button>
+							{/each}
+						</div>
+					{:else}
+						<h3 class="whose">{game.content.weapons[game.save.weapon]!.name} upgrades</h3>
+						<div class="cards">{@render wares(upgrades)}</div>
+					{/if}
+				{/snippet}
+			</Tabs>
 		</section>
 	{:else if game.screen === 'machine'}
 		<section>
@@ -104,12 +133,15 @@
 			<div class="row"><button class="go" onclick={() => game.resume()}>Carry on</button></div>
 		</section>
 	{:else if game.screen === 'books'}
-		<section>
-			<h2>Books</h2>
-			<div class="row">
-				{#each game.shelf as { id, name } (id)}<button class="go alt" onclick={() => game.open(id)}>{name}</button>{/each}
-				<button class="go" onclick={() => game.resume()}>Back</button>
-			</div>
+		<section class="tabbed">
+			<header><h2>Books</h2><button class="go alt" onclick={() => game.resume()}>Back</button></header>
+			<Tabs tabs={game.shelf.map(({ id, name, colors }) => ({ id, label: name, colors }))} on={game.shelfOn} pick={(id) => (game.shelfOn = id)} label="Lines">
+				{#snippet panel(line)}
+					<div class="books">
+						{#each game.shelf.find((l) => l.id === line)!.books as { id, name } (id)}<button class="go alt" onclick={() => game.open(id)}>{name}</button>{/each}
+					</div>
+				{/snippet}
+			</Tabs>
 		</section>
 	{:else if game.screen === 'skip'}
 		<section>
@@ -177,7 +209,31 @@
 	header h2,header .go{flex:none}
 	header h2{margin-right:auto}
 	header b{font-size:1.2em;color:var(--amber)}
-	header~.cards{margin-top:.6em}
+	/* The head stays put and what's under the tabs does the scrolling. */
+	.tabbed{display:flex;flex-direction:column;overflow:hidden;padding-block:.7em}
+	.tabbed header{flex:none;padding-bottom:4px}
+	.books{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.2em,1fr));gap:.5em;padding-bottom:4px}
+	.books .go{padding:.3em .4em;line-height:1.15;text-wrap:balance}
+	.whose{font-size:1.2em;margin-bottom:.4em}
+	/* Her drawing on the left, and the words beside it. */
+	.cards .carry{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:.7em;align-content:start}
+	.carry>*{grid-column:2}
+	.carry .art{grid-area:1/1/-1/2;align-self:center;justify-self:center;display:grid;justify-items:center;width:5.2em;min-width:max-content}
+	/* A tick on the one she's carrying, as well as the color round it. */
+	.cards .carry[aria-pressed=true]::after{content:"";position:absolute;top:.6em;right:.5em;width:.4em;height:.8em;border:solid var(--amber);border-width:0 .22em .22em 0;transform:rotate(45deg)}
+	.carry h3{padding-right:1em}
+	@media (max-height:300px){
+		.tabbed{padding:.6em .9em}
+		.books{grid-template-columns:repeat(auto-fill,minmax(6.6em,1fr));gap:.45em}
+		.cards .carry{column-gap:.5em;padding:.5em .5em .4em}
+		.carry .art{width:4.4em}
+		/* No room for a title above the tabs, so they go beside Back and say which screen it is. */
+		.tabbed:has(> :global([role=tablist])){display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto;column-gap:.6em}
+		.tabbed > :global([role=tablist]){grid-area:1/1;align-self:start;margin:0}
+		.tabbed:has(> :global([role=tablist])) header{grid-area:1/2;align-self:start;gap:.6em}
+		.tabbed:has(> :global([role=tablist])) h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+		.tabbed > :global([role=tablist] ~ div){grid-area:2/1/3/3}
+	}
 	.stubs span{white-space:nowrap}
 	.stubs i{margin-right:.15em}
 	.stubs{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.2em .5em}
