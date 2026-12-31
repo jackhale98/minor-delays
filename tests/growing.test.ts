@@ -129,3 +129,28 @@ test('a hit that counts for more looks bigger, and one like any other looks the 
 	expect(usual).toEqual({ bits: 2, white: 0.07 });
 	expect([weak.bits > usual.bits * 3, weak.white > usual.white]).toEqual([true, true]);
 });
+test('there\'s nothing pink in a hit on something shut, and what it gets back shows on its bar for a moment', () => {
+	const all = new Effects(art);
+	all.happen({ type: 'hit', id: 1, kind: 'nest', x: 100, y: 100, hard: true });
+	expect([all.bits.length, all.flash.has(1)]).toEqual([0, false]);
+	all.happen({ type: 'block', id: 1, kind: 'nest', x: 100, y: 100, fromX: 0, fromY: 100 });
+	expect(all.bits.filter((b) => [art.palette.P, art.palette.p].includes(b.color))).toEqual([]);
+	all.happen({ type: 'fed', id: 1, kind: 'nest', x: 100, y: 100, gets: 0.2 });
+	expect(all.gets.get(1)).toMatchObject({ got: 0.2 });
+	for (let t = 0; t < 1.5; t += STEP) all.step(STEP);
+	expect(all.gets.has(1)).toBe(false);
+});
+test('a nest with its door shut keeps it shut whatever it\'s doing, and holds it up once it\'s come off', () => {
+	const { s, g, p, go } = watching(), sheet = art.enemies.nest!, e = put(s, 'nest', p.x + 90, p.y, { nest: true, health: 100, full: 100, timer: 1e6, second: 2 }), look = () => g.frame(e, sheet, true).replace(/\d/, '');
+	go(0.1);
+	expect([look(), g.frame(e, sheet).replace(/\d/, '')]).toEqual(['locked', 'move']);
+	e.second = 0.2;
+	go(0.05);
+	expect(look()).toBe('shut-poised');
+	Object.assign(e, { health: 20, second: 2 });
+	go(0.6);
+	expect(look()).toBe('worn-shut');
+	e.second = 0.2;
+	go(0.05);
+	expect(look()).toBe('worn-shut-poised');
+});

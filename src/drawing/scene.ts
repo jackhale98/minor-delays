@@ -23,7 +23,7 @@ import { Looming } from './boss.ts';
 import { Blaze } from './fire.ts';
 import { arrows, bogged, climbs, fill, filledAt, flood, openings, signs, sunk, wading } from './beyond.ts';
 import { borrowed, dress, hourOf, skyOver } from './dress.ts';
-import { Effects } from './effects.ts';
+import { Effects, GETS } from './effects.ts';
 import { DIM, lamps } from './flicker.ts';
 import { Follower, resting } from './follower.ts';
 import { type Dying, gone, Growing } from './growing.ts';
@@ -122,7 +122,7 @@ export class Scene {
 	/** What comes in after her, and its spot in here, where it isn't until it's got there. */
 	#follows: Follower | null = null; #rests: ReturnType<typeof resting> = null;
 	#hose: Hose; #tanks: Tanks;
-	#speed = 0; #gone = 0; #lit = 0; #camera = 0;
+	#speed = 0; #gone = 0; #lit = 0; #camera = 0; #top = 0;
 	/** Whether the picture's to stay at the top for the sign, and how far it's got, from 0 to 1. It's there already in a place she's just come to. */
 	#sign = false; #stays: number | null = null;
 	#unread = false; #enough = false;
@@ -308,6 +308,7 @@ export class Scene {
 		this.#camera = this.#street ? this.#street.camera(p.x, fight.width, room, columns, this.#clear) : camera(p.x, fight.width + (this.#dressed?.layout.shows ?? 0), columns, this.#clear.left, this.#clear.right, Math.max(this.#clear.buttons, fight.things.some((t) => t.x > fight.width) ? PAST : 0));
 		if (this.#boss instanceof Runaway) this.#camera = this.#boss.leans(this.#camera, p.x, columns, this.#clear.left);
 		const cx = this.#camera + Math.round((Math.random() - 0.5) * shake), tall = room.tall ?? room.image.height, lean = this.#street?.lean ?? 0, high = this.#parts.reads(s) ?? Infinity, cy = Math.min(this.#boss instanceof Aboard ? this.#boss.lowest : Infinity, tall > ROOM ? Math.min(tilt(p.y, fight.bottom, rows, tall, ease(this.#stays ??= +this.#sign)), high) : -(this.#street ? Math.max(drop, HEAD) : drop)) + Math.round((Math.random() - 0.5) * shake) + rumble - lean;
+		this.#top = cy;
 		g.setTransform(1, 0, 0, 1, 0, 0);
 		block(g, '#04161b', 0, 0, columns, rows);
 		const beside = this.#parts.beside(s), out = () => { if (this.#passing) this.#passing.draw(g, columns, this.#gone, { beside }); else outside(g, columns, fight.open, this.#gone, this.#speed); };
@@ -569,6 +570,8 @@ export class Scene {
 	}
 	/** How far across the screen she is, from 0 to 1. */
 	get across(): number { return this.#fight ? (this.#fight.player.x - this.#camera) / this.view.columns : 0.5; }
+	/** How much of the screen there is below her feet, in rows of the art. */
+	get below(): number { return this.#fight ? this.view.rows - (this.#fight.player.y - this.#top) : Infinity; }
 
 	/** What she's marked out at home, with the lights on or off. */
 	#plans(run: Run, fight: Fight): Build[] { return run.homes.includes(run.at.station) && (fight.kind === 'home' || fight.kind === 'platform') ? plans(this.content.rooms[roomFor(this.content, run.at.line)], run) : []; }
@@ -735,7 +738,7 @@ export class Scene {
 		// A rush shows where it's going, and turns white when it can't be changed any more.
 		if (behavior.do === 'lunge' && poised && !edge) { const set = e.timer < 0.3; for (let i = 8; i < 120; i += set ? 5 : 8) block(g, set ? '#ffffff' : palette.P!, e.x + e.ax * i, e.y - 3 + e.ay * i, 2, 2); }
 		const how = this.#parts.looks({ content: this.content, fight }, e), held = typeof how === 'object' ? how : null, look = typeof how === 'object' ? how?.look : how;
-		const name = held && sheet.frames[held.as] ? held.as : this.#growing.frame(e, sheet), s = this.sprites.growth(worn, name, this.#growing.left(e), edge ? 'edge' : this.#effects.flash.has(e.id) ? 'struck' : look ?? 'plain'), usual = this.sprites.growth(worn, 'move1').image;
+		const name = held && sheet.frames[held.as] ? held.as : this.#growing.frame(e, sheet, this.#parts.shut({ content: this.content, fight }, e)), s = this.sprites.growth(worn, name, this.#growing.left(e), edge ? 'edge' : this.#effects.flash.has(e.id) ? 'struck' : look ?? 'plain'), usual = this.sprites.growth(worn, 'move1').image;
 		// Stopped dead, all at once, and pale with it.
 		const froze = !e.asleep && e.stun > 0 && frozen(fight);
 		const jitter = this.calm || e.asleep || froze || held ? 0 : e.stun > 0 ? Math.random() * 2 - 1 : poised ? Math.random() - 0.5 : 0, hop = this.calm || froze || held || !/move|loot/.test(name) ? 0 : Math.abs(Math.sin(e.phase * 9)) * note(sheet.notes, 'hop', 0), down = this.#parts.sunk({ content: this.content, fight }, e) * usual.height, top = y - Math.max(usual.height, s.image.height) + down;
@@ -767,6 +770,7 @@ export class Scene {
 			block(g, '#04161b', x - w / 2 - 1, top - 6, w + 2, 4);
 			block(g, palette.P!, x - w / 2, top - 5, Math.ceil(w * clamp(e.health / e.full, 0, 1)), 2);
 			this.#lost(e, x - w / 2, top - 5, w);
+			this.#gained(e, x - w / 2, top - 5, w);
 			g.globalAlpha = 1;
 		}
 	}
@@ -786,6 +790,16 @@ export class Scene {
 	#lost(e: Growth, x: number, y: number, wide: number): void {
 		const rocks = this.#effects.rocks.get(e.id), has = clamp(e.health / e.full, 0, 1);
 		if (rocks) block(this.#g, '#ffffff', x + Math.ceil(wide * has), y, Math.round(wide * Math.min(1 - has, rocks.took) * Math.min(1, rocks.left * 3)), 2);
+	}
+	/** What it's just got back, in yellow, filling up from where it was, on a bar that's twice as tall until it has. */
+	#gained(e: Growth, x: number, y: number, wide: number): void {
+		const g = this.#g, { palette } = this.art, gets = this.#effects.gets.get(e.id);
+		if (!gets) return;
+		const part = clamp((GETS - gets.left) / 0.5, 0, 1), has = Math.ceil(wide * clamp(e.health / e.full, 0, 1)), got = Math.max(2, Math.round(wide * gets.got)), was = Math.max(0, has - got), to = was + Math.round((has - was) * part);
+		block(g, palette.y!, x - 2, y - 3, wide + 4, 7);
+		block(g, palette.k!, x - 1, y - 2, wide + 2, 5);
+		block(g, palette.P!, x, y - 1, was, 3);
+		block(g, part < 1 || this.calm || Math.floor(gets.left * 12) % 2 ? palette.y! : '#ffffff', x + was, y - 1, to - was, 3);
 	}
 	/** Draws a nest tipping one way and the other if something's just come down on it, about where it's rooted. */
 	#rocking(e: Growth, x: number, y: number, it: () => void): void {

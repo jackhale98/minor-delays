@@ -31,7 +31,7 @@ export const shape = {
 };
 
 /** How fast it goes under, which is faster than anything walks. How far off the near edge and the far one it stands, so all of it shows past the bulbs and past the table, how near is near enough, and how far to the side of what's there, which there's room for one on either side of. */
-const UNDER = 95, OFF = 18, BEHIND = 15, NEAR = 5, BESIDE = 15;
+const UNDER = 95, OFF = 14, BEHIND = 15, NEAR = 5, BESIDE = 15;
 /** How much farther it'd go for one that's on, and how much less for each that's at it already. How much it minds how far it is itself, next to how far she is. */
 const LURE = 66, CROWDS = 18, ITSELF = 0.4;
 /** How near a spark has to come to her, or to the edge of growth, how much room it's given by whoever's keeping out of its way, and how fast they go next to each other. */

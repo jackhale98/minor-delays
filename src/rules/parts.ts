@@ -6,6 +6,7 @@ import * as bumps from './parts/bumps.ts';
 import * as calls from './parts/calls.ts';
 import * as carries from './parts/carries.ts';
 import * as circles from './parts/circles.ts';
+import * as commutes from './parts/commutes.ts';
 import * as copies from './parts/copies.ts';
 import * as dips from './parts/dips.ts';
 import * as doors from './parts/doors.ts';
@@ -33,6 +34,7 @@ import * as shines from './parts/shines.ts';
 import * as shoves from './parts/shoves.ts';
 import * as sinks from './parts/sinks.ts';
 import * as sits from './parts/sits.ts';
+import * as splits from './parts/splits.ts';
 import * as starves from './parts/starves.ts';
 import * as steams from './parts/steams.ts';
 import * as swings from './parts/swings.ts';
@@ -73,6 +75,7 @@ export type Doing =
 	| calls.Doing
 	| carries.Doing
 	| circles.Doing
+	| commutes.Doing
 	| copies.Doing
 	| dips.Doing
 	| doors.Doing
@@ -100,6 +103,7 @@ export type Doing =
 	| shoves.Doing
 	| sinks.Doing
 	| sits.Doing
+	| splits.Doing
 	| starves.Doing
 	| steams.Doing
 	| swings.Doing
@@ -111,6 +115,7 @@ const list = (): List => ({
 	calls,
 	carries,
 	circles,
+	commutes,
 	copies,
 	dips,
 	doors,
@@ -138,6 +143,7 @@ const list = (): List => ({
 	shoves,
 	sinks,
 	sits,
+	splits,
 	starves,
 	steams,
 	swings,
@@ -181,6 +187,8 @@ interface Any<D extends Doing> {
 	slows?: (s: Sim, here: D, e: Growth) => number;
 	/** Whether she'd aim at this growth before any that isn't the part's own (1), never (-1), or the way she would at anything (0). */
 	aims?: (s: Sim, here: D, e: Growth) => number;
+	/** Whether it's down behind something there. She doesn't aim at it then, and what she fires goes over its head. */
+	ducks?: (s: Sim, here: D, e: Growth) => boolean;
 	/** How many times over whatever hits it hurts it there. */
 	softens?: (s: Sim, here: D, e: Growth) => number;
 	/** Something she could do to it from where she is, and where that is. It's on a button, and `button` in its file is what that says. */
@@ -272,8 +280,10 @@ export const wants = (s: Sim, e: Growth): At | null => { for (const h of s.fight
 /** Where growth steps because of what the room does, whether that's taking it somewhere, and how much of its pace it has where it is. */
 export function walks(s: Sim, e: Growth, dt: number): [number, number] | null { for (const h of s.fight.does) { const to = rules(h.part).walks?.(s, h, e, dt); if (to) return to; } return null; }
 export const led = ({ fight }: Sim, e: Growth): boolean => fight.does.some((h) => rules(h.part).leads?.(e, h));
-/** Whether a part has a say in when she aims at it. */
+/** Whether a part has a say in when she aims at it. More than nothing puts it before anything else, and the most goes first. Less than nothing leaves it out. */
 export const aimed = (s: Sim, e: Growth): number => { for (const h of s.fight.does) { const n = rules(h.part).aims?.(s, h, e); if (n) return n; } return 0; };
+/** Whether it's down behind a part of the room, so what she fires goes over it. */
+export const ducked = (s: Sim, e: Growth): boolean => s.fight.does.some((h) => !!rules(h.part).ducks?.(s, h, e));
 export const slows = (s: Sim, e: Growth): number => s.fight.does.reduce((share, h) => share * (rules(h.part).slows?.(s, h, e) ?? 1), 1);
 /** How many times over a hit hurts growth because of where it is. */
 export const softens = (s: Sim, e: Growth): number => s.fight.does.reduce((times, h) => times * (rules(h.part).softens?.(s, h, e) ?? 1), 1);

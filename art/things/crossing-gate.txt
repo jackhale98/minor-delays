@@ -1,0 +1,9 @@
+# An arm of the crossing gates while it's down. src/drawing/parts/splits.ts draws it, so this is only a piece of one.
+# laid: that draws it.
+
+laid 1
+
+[whole]
+kkkkkkkk
+wwwwoooo
+kkkkkkkk

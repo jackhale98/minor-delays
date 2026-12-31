@@ -8,7 +8,7 @@
   "dark": 0.62,
   "without": ["eel", "lamp-eater"],
   "start": {"x": 70, "y": 104},
-  "nests": {"enemy": "nest", "from": [0, 0, 0], "every": 4, "perMinute": 6, "at": [{"x": 230, "y": 108}, {"x": 470, "y": 174}, {"x": 190, "y": 194}]},
+  "nests": {"enemy": "nest", "from": [0, 0, 0], "every": 4, "perMinute": 6, "at": [{"x": 230, "y": 118}, {"x": 470, "y": 174}, {"x": 190, "y": 194}]},
   "does": [
     {
       "do": "lays", "table": "banquet-table", "things": ["hot-plate", "warming-lamp", "coffee-urn", "toaster"], "places": 7,

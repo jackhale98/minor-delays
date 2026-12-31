@@ -4,7 +4,7 @@ import { apart, clamp, gift, harder, hit, nearest, say } from './hits.ts';
 import { running } from './parts/pipes.ts';
 import { mirrored } from './powered.ts';
 import type { Fight, Growth, Player, Sim } from './state.ts';
-import { aimed } from './parts.ts';
+import { aimed, ducked } from './parts.ts';
 import { beside, nearLine, strikeThing, thing } from './surroundings.ts';
 
 // Water under pressure. Moving builds it, and stopping lets it out. Not much of what it does is the water: it's whatever that sends the
@@ -65,7 +65,7 @@ export function pumps(s: Sim, part: Jet, charge: number, much: number): void {
 /** Which growth it's at. It stays on one until that's dead or out of reach, unless something else is about to touch her. Nothing's wasted on a boss behind its mirrors. */
 function aims(s: Sim, range: number): Growth | null {
 	const p = s.fight.player, now = s.fight.growth.find((e) => e.id === p.jet!.on), near = nearest(s, p, range), first = near && mirrored(s.fight, near) ? null : near;
-	const holds = now && aimed(s, now) >= (first ? Math.max(0, aimed(s, first)) : 0) && now.health > 0 && !mirrored(s.fight, now) && !now.asleep && !aloft(s, now) && apart(now, p) < range + s.content.enemies[now.kind]!.size;
+	const holds = now && aimed(s, now) >= (first ? Math.max(0, aimed(s, first)) : 0) && now.health > 0 && !mirrored(s.fight, now) && !now.asleep && !aloft(s, now) && !ducked(s, now) && apart(now, p) < range + s.content.enemies[now.kind]!.size;
 	return !holds ? first : first && first !== now && apart(first, p) < CLOSE && apart(now, p) > CLOSE ? first : now;
 }
 
@@ -89,7 +89,7 @@ export function sprays(s: Sim, part: Jet, dt: number): boolean {
 	const hurts = (jet.next -= dt) <= 0, much = jet.harder * harder(s);
 	if (hurts) jet.next += EVERY;
 	for (const o of [...fight.growth]) {
-		if (o.health <= 0 || aloft(s, o) || (o.x - p.x) * way.x + (o.y - p.y) * way.y < 0 || nearLine(o, line) >= s.content.enemies[o.kind]!.size + JET.wide) continue;
+		if (o.health <= 0 || aloft(s, o) || ducked(s, o) || (o.x - p.x) * way.x + (o.y - p.y) * way.y < 0 || nearLine(o, line) >= s.content.enemies[o.kind]!.size + JET.wide) continue;
 		if (hurts && !hit(s, o, part.damage * jet.harder * (s.content.enemies[o.kind]!.rooted ? 1 + s.content.enemies[o.kind]!.size / STANDS : 1), { touch: 'strike', from: { x: p.x, y: p.y } })) continue;
 		if (o.health > 0 && !o.asleep) shove(s, o, way, part, Math.min(1, PUSH.grips * dt), much);
 	}

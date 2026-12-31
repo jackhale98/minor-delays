@@ -1,0 +1,12 @@
+{
+  "crossing": {
+    "width": 540, "sky": "open", "floor": ["floor"], "bays": [["wall"]],
+    "also": [
+      { "draw": "lamp", "x": 247, "y": 4 },
+      { "draw": "lamp", "x": 329, "y": 4 },
+      { "draw": "lamp", "x": 411, "y": 4 },
+      { "draw": "market/creeps", "x": 176, "y": 32, "only": "nests" },
+      { "draw": "market/creeps-two", "x": 438, "y": 26, "only": "nests" }
+    ]
+  }
+}
