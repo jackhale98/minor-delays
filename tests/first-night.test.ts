@@ -45,7 +45,8 @@ describe('the first night', () => {
 		const { x, y } = f(s).player;
 		run(s, 4);
 		expect([f(s).kind, s.run.phase, s.run.lit, s.run.health]).toEqual(['home', 'fight', [here], s.run.full]);
-		expect([f(s).player.x, f(s).player.y]).toEqual([x, y]);
+		// The fight's room can be only part of home's, and then that's where it is in it.
+		expect([f(s).player.x, f(s).player.y]).toEqual([x + (fightContent.rooms[fightContent.rooms[f(s).room]!.before!]!.part ?? 0), y]);
 		// She hasn't been anywhere, so there's no trip to keep and nothing's been earned.
 		expect([s.camp(), s.run.stops, s.run.found]).toEqual([null, 0, []]);
 		// Everything at home works from here.
@@ -89,7 +90,9 @@ test('what home was before has to be a room she could turn back into it', () => 
 	const id = Object.keys(fightContent.rooms).find((r) => fightContent.rooms[r]!.kind === 'home')!, was = fightContent.rooms[id]!.before!;
 	const says = (change: (c: typeof fightContent) => void) => { const c = structuredClone(fightContent); change(c); return checkFight(c, { kinds: [], loads: [], alerts: [] }).filter((p) => p.includes(id) || p.includes(was)); };
 	expect(says(() => {})).toEqual([]);
-	expect(says((c) => { c.rooms[was]!.width += 20; })).not.toEqual([]);
+	expect(says((c) => { c.rooms[was]!.bottom += 20; })).not.toEqual([]);
+	expect(says((c) => { delete c.rooms[was]!.part; c.rooms[was]!.width = c.rooms[id]!.width + 20; })).not.toEqual([]);
+	for (const part of [-1, 9999]) expect(says((c) => { c.rooms[was]!.part = part; })).not.toEqual([]);
 	expect(says((c) => { c.rooms[was]!.uses = []; })).not.toEqual([]);
 	expect(says((c) => { c.rooms[id]!.before = 'gone'; })).not.toEqual([]);
 	expect(says((c) => { delete c.rooms[was]!.hidden; })).not.toEqual([]);

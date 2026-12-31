@@ -132,6 +132,19 @@ It's done the same way, except that it keeps its orange crew case, because orang
 - A part with `first`, `every` and `warns` all together is taken for a `Beat`.
 - A class name in `Hud.svelte` is shared by everything on the screen. Tie a new rule to its own element, like `.hint.raised`.
 
+**The rooms at home**
+
+- A room with `"open": true` has no gate, and one of its `leads` goes back to the room it's off. The trains and the board carry on while she's in it. A side room for another line is a file like `content/rooms/break-room.json`, with its walls in `art/places`, and needs no code.
+- For stairs, a lead says which `way` she's walking when she takes them, and `at` says where they come out. `x` has to be an edge of a box in the other room. A drawing with a `climbs` note is one she's drawn on.
+- She takes stairs from anywhere she'd be walking at them, down to about where she starts on the platform. Past that, along the front, is the tunnel, so keep `sides` in that strip. They don't take her again until she's let go of the stick or walked clear.
+- When buses replace trains, a home's `bus` spot says where the stairs up to them are. If those are the stairs to a side room, give it `"shares": "<the room>"` and give the room a `name`. She's asked which as she walks onto them, and there's no button.
+- `up`, `until` and `has` work on things, on the walls and on lights, in any room at home. `until` can be something she finds, so a stand-in goes when the real one arrives.
+- A home and the `platform` share one size and the same walls. Change both. So does what it was `before`, unless that has a `part`.
+- `builds` work in any room at home. `after` counts only what's up in that room. Something in a corner needs a spot for before it's built (`until` the piece) and one for after (`up`), or what she's found disappears. `tests/furnish.test.ts` goes through every room for that.
+- A piece that's new in a room she's already brought things back to is up already in her save. `knew` in the save is how it can tell.
+- `part` is for a fight on part of a longer room. It's how far along the room the fight's left end is. `by` is the way in and out, if there is one. The fight keeps its own size and spots, and the rest is painted but shut off by whatever `shuts` names in the room's layout. Once the lights come on it burns back.
+- Don't write a spot at State into the code or a test. Take it from the room's file.
+
 **The fight**
 
 - She shoots whatever's nearest. Anything she's meant to save for a trick needs `aims` or `ducks`.
@@ -208,10 +221,10 @@ Tidying that makes the next section quicker comes between sections, when few bra
 | --- | --- | --- |
 | `claude/push-wheel` | At Schedule Adjustment you push the drum into it, and it shoves the drum back at you | The owner's trying it. It wants somebody to play it blind before it goes in |
 | Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly, Wellington with its repair shop, Malden Center and Oak Grove's platform are in. There's a rough Reading Express on `claude/reading-express`. It waits for the owner to play it before it gets proper drawings |
-| `claude/booth-board` | The booth's lamp board, close up, with every station's name and two kinds of tag | In a draft pull request, waiting to be looked at |
 | `claude/maverick-loop` | The old streetcar loop, and the boarded-up door to it that the pry bar opens. Nests ride round on trucks, and she can shove one off to deal with later | A rough one to play first. Its drawings wait until shoving is clearly the fun way to win |
 | Something to read at every station | The facts are on [something that was in the room all along](PLAN.md#station-books), and not a plaque that turns up when you win | The first three are done: a journal at Orient Heights, a notice board at Assembly and a sheet of paper at Tufts. Green Street and Forest Hills came with theirs, and Government Center, Airport, Wood Island, Suffolk Downs, Beachmont, Wonderland, Back Bay, Bowdoin, Aquarium and Revere Beach have theirs too. The owner sees a picture of them. Then the rest get done [the same way](#something-to-read-at-a-station) |
-| Room at home | [A break room for State](PLAN.md#a-room-for-each-line), a longer room for the Orange Line, and its table, carpet and planter to build | The owner's seen both rooms. They want stairs at the end of State's platform instead of a door in the middle, so that's being drawn again. Nothing gets built until they've seen it |
+| `claude/home-state` | [The break room](PLAN.md#a-room-for-each-line), and a flight of stairs at each end of State's platform: up to it, and up to the Orange Line | In a draft pull request. The owner's looking at the left end, which is a commit of its own |
+| `claude/home-orange-room` | A longer room for the Orange Line, its table, carpet and planter to build, and the growth that burns back when Moving Shortly's beaten | In a draft pull request. It goes in after the break room |
 | Things for home and tools, hidden in plain sight | [No signs on them](PLAN.md#beyond-the-stations), and they're in the room all along | Government Center, Airport, Wood Island, Suffolk Downs, Beachmont, Wonderland, Back Bay, Bowdoin, Aquarium, Revere Beach and Orient Heights are done, and so is the hook and line, which is the only tool so far that nothing guards. The other 20 stations go in [the same way](#something-to-find-at-a-station), a few at a time, each with its facts |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 

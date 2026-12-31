@@ -1,0 +1,28 @@
+{
+  "kind": "passage",
+  "name": "Break room",
+  "theme": "break-room",
+  "width": 440,
+  "top": 66,
+  "bottom": 156,
+  "dark": 0,
+  "open": true,
+  "leads": { "left": { "room": "home", "x": 716, "y": 98, "way": "right", "at": { "x": 62, "y": 92 }, "takes": 0.8 } },
+  "things": [
+    { "thing": "stairs-rail", "x": 32, "y": 106, "box": [0, 60, 63, 108] },
+    { "thing": "lockers", "x": 80, "y": 75, "box": [67, 60, 92, 76] },
+    { "thing": "lockers", "x": 105, "y": 75, "box": [92, 60, 117, 76] },
+    { "thing": "break-counter", "x": 187, "y": 81, "box": [148, 62, 226, 83] },
+    { "thing": "kettle-hob", "x": 169, "y": 81.1, "has": "kettle" },
+    { "thing": "clock", "x": 133, "y": 74, "has": "clock" },
+    { "thing": "car-settle", "x": 283, "y": 77, "box": [250, 60, 316, 79] },
+    { "thing": "bear", "x": 304, "y": 81, "size": 8, "has": "bear" },
+    { "thing": "fish", "x": 346, "y": 100, "has": "fish" },
+    { "thing": "beach-chair", "x": 371, "y": 116, "has": "beach-chair" },
+    { "thing": "umbrella", "x": 394, "y": 112, "has": "umbrella" }
+  ],
+  "roams": [
+    { "has": ["cat", "rug"], "thing": "cat-rug", "x": 283, "y": 119 },
+    { "has": ["cat"], "thing": "cat-rug", "x": 240, "y": 104, "until": "rug" }
+  ]
+}

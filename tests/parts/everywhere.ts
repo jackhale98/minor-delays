@@ -92,6 +92,9 @@ export function everywhere(part: (room: Room) => Part, more: (room: Room) => Par
 				if (kind === 'station' && way && !fight.nests) { Object.assign(fight, { growth: [], coming: [] }); for (let t = 0; t < 30 && s.near?.does !== 'down'; t += STEP) { const { x, y } = fight.player, d = Math.hypot(way.x - x, way.y + 14 - y) || 1; s.step({ x: (way.x - x) / d, y: (way.y + 14 - y) / d }); } expect(s.near?.does, room).toBe('down'); continue; }
 				if (ride) Object.assign(fight, { length: 20, left: 20 });
 				if (atPlatform(fight)) Object.assign(fight.player, { x: doors[0], y: fight.top + 20 });
+				// The way out of one up some stairs is beside the top step.
+				const top = Object.entries(fightContent.rooms[room]!.leads ?? {}).find(([way, l]) => way === 'left' && l.at)?.[1].at;
+				if (top) Object.assign(fight.player, { x: top.x + 20, y: top.y });
 				let t = 0;
 				for (; t < 60 && !fight.over; t += STEP) {
 					Object.assign(fight, { growth: [], coming: [] });

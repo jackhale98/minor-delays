@@ -6,8 +6,8 @@ import { pieces, stands } from '../src/rules/builds.ts';
 import { COIL, did, f, run, start, STILL, OPEN } from './rules.ts';
 
 const [ID, HOME] = Object.entries(fightContent.rooms).find(([, r]) => r.kind === 'home')!;
-/** Every piece of it there is, and what she can use with some of them up. */
-const ALL = pieces(fightContent).map((b) => b.id), uses = (built: string[]) => HOME.uses!.filter((u) => stands(u, built));
+/** Every piece of it there is, and what she can use with some of them up. Stairs that go somewhere else as well as to the bus ask her, so there's nothing to use. */
+const ALL = pieces(fightContent).map((b) => b.id), uses = (built: string[]) => HOME.uses!.filter((u) => stands(u, built) && !u.shares);
 const at = (does: string) => { const { x, y } = uses(ALL).find((u) => u.does === does)!; return { x, y }; };
 /** Somebody's home from everywhere that has a tool, so there's one to pick up, and there are buses, so there's a way up. */
 const home = (more: { seed?: number; has?: string[]; built?: string[] } = {}) => start(undefined, { built: ALL, ...more, lights: true, buses: [[]], lit: [start().here, ...Object.values(fightContent.tools).flatMap((t) => t.from ?? [])] });
@@ -44,26 +44,27 @@ describe('home', () => {
 	test('the way up to the buses is offered on its own, wherever she stands', () => {
 		const up = HOME.uses!.find((u) => u.does === 'bus')!;
 		for (const u of [...HOME.uses!.filter((u) => u !== up), ...HOME.builds!]) expect(Math.hypot(u.x - up.x, u.y - up.y), 'does' in u ? u.does : u.id).toBeGreaterThanOrEqual(u.reach + up.reach);
-		// And it stands in front of nothing.
-		expect(up.way!.x).toBeGreaterThan(HOME.width);
+		// And it stands in front of nothing. It's flat on the side of some stairs.
+		const { x, y } = up.way!;
+		expect(HOME.things.some(({ box, up, until }) => box && !up && !until && x > box[0] && x < box[2] && y > box[1] && y <= box[3])).toBe(true);
 	});
 	test('and so it can with everything brought back, wherever the cat is', () => {
 		const roams = new Set<number | null>();
-		for (let seed = 1; seed < 14; seed++) for (const { does, x, y } of [...uses(ALL), ...HOME.doors!.map((x) => ({ does: 'door', x, y: HOME.top + 3 }))]) for (const from of [20, 440]) {
+		for (let seed = 1; seed < 14; seed++) for (const { does, x, y } of [...uses(ALL), ...HOME.doors!.map((x) => ({ does: 'door', x, y: HOME.top + 3 }))]) for (const from of [20, HOME.width - 20]) {
 			const s = home({ seed, has: Object.keys(fightContent.keeps) }), p = f(s).player;
 			roams.add(f(s).roam);
 			Object.assign(p, { x: from, y: 136 });
-			run(s, 7, () => ({ x: Math.abs(x - p.x) < 2 ? 0 : Math.sign(x - p.x), y: 0 }));
+			run(s, 11, () => ({ x: Math.abs(x - p.x) < 2 ? 0 : Math.sign(x - p.x), y: 0 }));
 			run(s, 2, () => ({ x: 0, y: Math.abs(y - p.y) < 2 ? 0 : Math.sign(y - p.y) }));
 			if (does === 'door') expect(p.y, `${seed}, ${x}`).toBeLessThan(HOME.top + 6); else expect(s.near?.does, `${seed}, from ${from}`).toBe(does);
 		}
 		expect(roams.size).toBe(HOME.roams!.filter((r) => stands(r, ALL)).length);
 	});
 	test('the front of the platform is clear from end to end, and so is the edge at the doors', () => {
-		for (const [from, to, y] of [[12, HOME.width - 20, HOME.bottom - 4], [125, 162, HOME.top + 3], [310, 339, HOME.top + 3]] as const) {
+		for (const [from, to, y] of [[12, HOME.width - 20, HOME.bottom - 4], ...HOME.doors!.map((x) => [x - 13, x + 16, HOME.top + 3] as const)] as const) {
 			const s = home();
 			Object.assign(f(s).player, { x: from, y });
-			run(s, 9, () => ({ x: f(s).player.x < to ? 1 : 0, y: 0 }));
+			run(s, 12, () => ({ x: f(s).player.x < to ? 1 : 0, y: 0 }));
 			expect(f(s).player.x).toBeGreaterThan(to - 1);
 			expect(Math.abs(f(s).player.y - y)).toBeLessThan(2);
 		}
@@ -127,7 +128,9 @@ describe('home', () => {
 		run(boards, 3, { x: 0, y: -1, doors: 2 });
 		expect(boards.run.phase).toBe('boarding');
 		const walks = home();
-		run(walks, 5, { x: 1, y: 0, tunnels: OPEN });
+		// Along the front, past the stairs.
+		f(walks).player.y = HOME.bottom - 8;
+		run(walks, 9, { x: 1, y: 0, tunnels: OPEN });
 		expect(f(walks).kind).toBe('tunnel');
 		expect(walks.run.direction).toBe(1);
 	});

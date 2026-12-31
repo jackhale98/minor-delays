@@ -1,8 +1,9 @@
 import type { Art } from '../art/check.ts';
 import { type Frame, note } from '../art/grids.ts';
-import { calls, carOf, deal, type Layout, settle } from '../art/places.ts';
+import { calls, carOf, deal, furnish, type Layout, settle, type Settled } from '../art/places.ts';
 import type { Hour, Windows } from '../art/views.ts';
 import { carsOf } from '../rules/cars.ts';
+import { upNow } from '../rules/builds.ts';
 import type { Run } from '../rules/state.ts';
 import { whole } from './arms.ts';
 import { type Dress, tallest, type Where } from './rooms.ts';
@@ -38,11 +39,13 @@ function under(art: Art, { theme, ways = [], boss, behind, bottom, lights, turne
 	const made = (then: 'nests' | 'cleared'): Dress => ({ bright: (!!lights && then === 'cleared') || !!air?.day, ...(!air && hour?.sun && { sun: hour.sun }), sheet: { ...sheet, ...borrowed(art, calls(room)), ...asleep }, shades: art.shades, ...(looms && !asleep && { boss: looms }), layout: { ...room, ...(air && { light: { ...room.light, dusk: air.lit } }), also: [...all.filter(({ only }) => !only || only === now || only === then), ...out, ...(asleep ? [{ draw: boss!.kind, x: 0, y: 0 }] : [])], past: { left: [side('left')], right: [side('right')].filter(Boolean) } } });
 	return { ...made(lights === 'on' ? 'cleared' : 'nests'), ...(ends && { then: made('cleared') }) };
 }
+/** How far along home is, for whatever's drawn there. */
+const settled = (run: Run, read: number | undefined): Settled => ({ lit: run.lit.filter((id) => id !== run.home).length, has: run.has, read, roam: run.fight!.roam, built: upNow(run) });
 /** A room at home with drawings of its own, in the folder its file names, or a passage to one. What people bring to the first room isn't for these. */
-function other(art: Art, { kind, theme, then, boss }: Where, id: string): Dress | null {
+function other(art: Art, { kind, theme, then, boss, read }: Where, run: Run): Dress | null {
 	const rooms = art.rooms[theme!], sheet = art.places[theme!];
-	const how = (name: string | undefined, on: boolean): Dress | null => {
-		const room = name === undefined ? undefined : rooms?.[name];
+	const id = run.fight!.room, how = (name: string | undefined, on: boolean): Dress | null => {
+		const all = name === undefined ? undefined : rooms?.[name], room = all && !('kinds' in all) ? furnish(all, settled(run, read)) : all;
 		return !room || !sheet || 'kinds' in room ? null : { sheet: { ...sheet, ...borrowed(art, calls(room)) }, shades: art.shades, layout: on ? { ...room, light: { ...room.light, on } } : room, bright: on && !!room.light?.bright };
 	};
 	const now = how(id, kind !== 'station'), later = kind === 'station' ? how(then, true) : null, looms = boss && !boss.still && sheet ? rooted(sheet, boss) : undefined;
@@ -54,7 +57,7 @@ export const borrowed = (art: Art, names: string[]) => Object.fromEntries(names.
 /** Finds what a room is made of. A car is dealt out by its number, for the layout the rules gave it, and a station has a folder with its MBTA id. That can have a layout for one of its rooms, by the room's name. Without a folder, the stand-ins are used. */
 export function dress(art: Art, where: Where, run: Run): Dress | null {
 	if (where.kind === 'beyond') return under(art, where, run.fight!.room);
-	if (where.theme) return other(art, where, run.fight!.room);
+	if (where.theme) return other(art, where, run);
 	const here = where.kind === 'car' ? carOf(run.at.line) : where.kind === 'bus' ? BUS : run.at.station, kinds = art.rooms[here], lived = run.at.station === run.home && (atHome(where) || where.kind === 'platform' || where.kind === 'station'), room = (lived && where.kind !== 'station' ? kinds?.home : undefined) ?? (run.fight!.kind === where.kind ? kinds?.[run.fight!.room] : undefined) ?? kinds?.[where.kind] ?? (lights(where) ? kinds?.platform : undefined), sheet = art.places[here];
 	// A layout is for one plan of a room. If the rules have another in mind, it doesn't fit.
 	if (!room || !sheet || (!('kinds' in room) && room.width !== where.width)) return null;
@@ -62,7 +65,7 @@ export function dress(art: Art, where: Where, run: Run): Dress | null {
 	if (lived && !('kinds' in room)) {
 		const { sheet: theirs, camp } = art.home, on = atHome(where), later = kinds?.home;
 		const how = (layout: Layout, dark: boolean): Dress => {
-			const all = settle(layout, camp, theirs, { lit: run.lit.filter((id) => id !== here).length, has: run.has, read: where.read, roam: run.fight!.roam, dark, built: run.built });
+			const all = settle(layout, camp, theirs, { ...settled(run, where.read), dark });
 			return { sheet: { ...sheet, ...theirs }, shades: art.shades, layout: { ...all, stands: all.stands!.filter(({ draw }) => !dark || art.things[draw]!.notes.only?.[0] !== 'lit') }, bright: !!all.light!.bright };
 		};
 		return { ...how(room, !on), ...(where.kind === 'station' && later && !('kinds' in later) && { then: how(later, false) }) };

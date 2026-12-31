@@ -22,6 +22,8 @@ export interface Save {
 	has: string[];
 	/** The pieces of home she's put up, or null in a save from when they were all there to begin with. They're home's and not the station's, so they come along if it moves. */
 	built: string[] | null;
+	/** Every piece of home there was when this was kept, or null in a save from when only the first room had any. One that's new since is up already in a room she'd brought things back to. */
+	knew: string[] | null;
 	/** The rooms at home she's taken back, besides the first, which is hers once home is lit. The passages to them are in `opened`. */
 	won: string[];
 	/** The room at home she was last in, unless it's the first. */
@@ -45,7 +47,7 @@ export interface Save {
 const KEY = 'minor-delays.save';
 /** Where the ?test page keeps its own, so it never touches the real one. */
 export const TRY = `${KEY}.try`;
-const fresh = (): Save => ({ version: 2, lit: [], weapon: '', seen: [], quiet: false, reports: !(globalThis.navigator as { globalPrivacyControl?: boolean } | undefined)?.globalPrivacyControl, camp: null, read: [], has: [], built: null, won: [], met: {}, tools: [], tool: null, opened: [], purse: { cents: 0, tickets: {} }, owns: null, skips: null, alerts: { told: [], fixed: [] } });
+const fresh = (): Save => ({ version: 2, lit: [], weapon: '', seen: [], quiet: false, reports: !(globalThis.navigator as { globalPrivacyControl?: boolean } | undefined)?.globalPrivacyControl, camp: null, read: [], has: [], built: null, knew: null, won: [], met: {}, tools: [], tool: null, opened: [], purse: { cents: 0, tickets: {} }, owns: null, skips: null, alerts: { told: [], fixed: [] } });
 
 /** What a new game starts with. How somebody likes the game set up isn't part of what they've done in it. */
 export const anew = ({ quiet, reports }: Save): Save => ({ ...fresh(), quiet, reports });
@@ -77,6 +79,7 @@ function from(text: string | null): Save {
 		save.read = [...new Set(words(old.read))];
 		save.has = [...new Set(words(old.has))];
 		if (Array.isArray(old.built)) save.built = [...new Set(words(old.built))];
+		if (Array.isArray(old.knew)) save.knew = [...new Set(words(old.knew))];
 		save.won = [...new Set(words(old.won))];
 		if (typeof old.room === 'string') save.room = old.room;
 		if (old.met && typeof old.met === 'object') for (const [id, days] of Object.entries(old.met)) { const them = [...new Set(words(days))]; if (them.length) save.met[id] = them; }

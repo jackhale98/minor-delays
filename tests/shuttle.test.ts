@@ -10,8 +10,10 @@ import { f, HOME, ids, line, LINES, put, run, start, stations, STILL, TRAIN, WEA
 // The bus that runs when the MBTA says buses replace trains.
 
 const [name, room] = Object.entries(fightContent.rooms).find(([, r]) => r.kind === 'bus')!, doors = room.does![0] as Doors, OUT = doors.at![1 - doors.on!]!, FRONT = doors.at![doors.on!]!;
+/** Whatever shows the way up to the buses, wherever there's one. */
+const UPSTAIRS = Object.values(fightContent.rooms).flatMap((r) => (r.uses ?? []).flatMap((u) => u.way?.thing ?? []));
 /** Stands her by the way up. */
-const by = (s: Shift) => { const u = fightContent.rooms[f(s).kind === 'stop' ? f(s).room : 'home']!.uses!.find((u) => u.does === 'bus')!; Object.assign(f(s).player, { x: u.x, y: u.y }); return s; };
+const by = (s: Shift) => { const u = [f(s).room, 'home'].flatMap((id) => fightContent.rooms[id]!.uses ?? []).find((u) => u.does === 'bus')!; Object.assign(f(s).player, { x: u.x, y: u.y }); return s; };
 const lit = (buses: string[][], at = HOME) => start(undefined, { lights: true, buses, home: stations[at]!, lit: [stations[at]!] });
 /** On the bus, with nothing on it yet. Nothing hurts her for long. */
 function aboard(way: 0 | 1 = 1, seconds = 100): Shift { const s = by(lit([[]])); expect(s.catch(way, seconds)).toBe(true); s.run.health = s.run.full = 1e6; return s; }
@@ -24,14 +26,16 @@ function stopped(s: Shift): Shift { for (let i = 0; i < 1200 && !f(s).happened.s
 function through(s: Shift): void { for (let i = 0; i < 60 * 80 && s.run.phase === 'fight' && f(s).kind === 'bus'; i++) { quiet(s); s.step(STILL); } }
 /** Gets past the powers at the end of a ride. */
 const settle = (s: Shift) => { for (let i = 0; i < 600 && s.run.phase !== 'fork'; i++) { if (s.run.phase === 'choose') s.choose(s.run.offers[0]!); else s.step(STILL); } expect(s.run.phase).toBe('fork'); };
+/** Whether she can get to one from there. Where the stairs go somewhere else too, she's asked as she walks onto them. */
+const offered = (s: Shift) => s.near?.does === 'bus' || !!s.shared;
 
 describe('where the buses are', () => {
 	test('there\'s a way up only where one goes, whichever platform she\'s on', () => {
 		for (const [buses, to] of [[[], [null, null]], [[ids(HOME, HOME + 1, HOME + 2)], [null, HOME + 1]], [[ids(HOME - 1, HOME)], [HOME - 1, null]], [[ids(HOME - 1, HOME, HOME + 1)], [HOME - 1, HOME + 1]], [[[]], [HOME - 1, HOME + 1]], [[ids(HOME + 1, HOME + 2)], [null, null]]] as [string[][], (number | null)[]][]) {
 			const s = lit(buses), there = to.some((t) => t !== null);
 			expect([s.busTo(0), s.busTo(1)]).toEqual(to.map((t) => (t === null ? null : stations[t]!)));
-			expect(f(s).things.some((t) => t.kind === 'street-stairs')).toBe(there);
-			expect(by(s).near?.does === 'bus').toBe(there);
+			expect(f(s).things.some((t) => UPSTAIRS.includes(t.kind))).toBe(there);
+			expect(offered(by(s))).toBe(there);
 			expect(s.catch(1, 100)).toBe(to[1] !== null);
 		}
 	});
@@ -240,7 +244,7 @@ describe('the cord', () => {
 		expect([f(s).kind, f(s).over, f(s).growth.map((e) => e.id)]).toEqual(['bus', null, [last.id]]);
 		on(s, 3); takes(s);
 		// Somebody's got the kettle on.
-		expect([s.here, s.run.health, s.run.found.length > 0, s.busTo(1), f(s).things.some((t) => t.kind === 'street-stairs')]).toEqual([stations[1], 8, true, stations[3], true]);
+		expect([s.here, s.run.health, s.run.found.length > 0, s.busTo(1), f(s).things.some((t) => UPSTAIRS.includes(t.kind))]).toEqual([stations[1], 8, true, stations[3], true]);
 		expect(by(s).catch(1, 100)).toBe(true);
 		expect(s.run.going).toEqual(stations.slice(2, 4));
 	});
@@ -306,7 +310,7 @@ describe('the cord', () => {
 			on(s, 3); s.request(); s.replace(after); through(s); takes(s);
 			expect([s.here, f(s).kind]).toEqual([stations[1], 'stop']);
 			s.replace(after);
-			expect([s.busTo(1), f(s).things.some((t) => t.kind === 'street-stairs'), s.toward(1)]).toEqual([null, false, stations[2]]);
+			expect([s.busTo(1), f(s).things.some((t) => UPSTAIRS.includes(t.kind)), s.toward(1)]).toEqual([null, false, stations[2]]);
 		}
 	});
 	test('what\'s said when she pulls it is said for nothing else', () => {
@@ -333,10 +337,10 @@ describe('what\'s on the floor when it gets there', () => {
 
 describe('when the alert changes under her', () => {
 	test('on a platform the way up comes and goes with it', () => {
-		const s = lit([]), way = () => f(s).things.some((t) => t.kind === 'street-stairs');
-		s.replace([[]]); expect([way(), by(s).near?.does]).toEqual([true, 'bus']);
-		s.replace([[]]); expect(f(s).things.filter((t) => t.kind === 'street-stairs').length).toBe(1);
-		s.replace([ids(HOME + 3, HOME + 4)]); expect([way(), by(s).near?.does === 'bus', s.catch(1, 100)]).toEqual([false, false, false]);
+		const s = lit([]), way = () => f(s).things.some((t) => UPSTAIRS.includes(t.kind));
+		s.replace([[]]); expect([way(), offered(by(s))]).toEqual([true, true]);
+		s.replace([[]]); expect(f(s).things.filter((t) => UPSTAIRS.includes(t.kind)).length).toBe(1);
+		s.replace([ids(HOME + 3, HOME + 4)]); expect([way(), offered(by(s)), s.catch(1, 100)]).toEqual([false, false, false]);
 		// There and gone while the lights are off, and while she's below.
 		s.replace([]); expect(way()).toBe(false);
 	});

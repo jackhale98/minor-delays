@@ -466,6 +466,8 @@ export interface Input {
 	overhead?: boolean;
 	/** On a platform: nothing runs until morning. There's no holding out for a train, so nothing comes. */
 	closed?: boolean;
+	/** Stairs that don't take her until she's said that's where she's going, by the room they go to. */
+	asks?: string;
 }
 
 /** A way through the back or front wall: its middle, how far the wall lets her go beside it, and whether it's the back one. */

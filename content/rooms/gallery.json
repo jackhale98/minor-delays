@@ -5,11 +5,19 @@
   "top": 66,
   "bottom": 172,
   "dark": 0,
-  "back": 500,
   "needs": ["crew-key"],
   "leads": {
-    "left": { "room": "home", "x": 32, "y": 110 },
-    "back": { "room": "home-orange", "x": 22, "y": 108 }
+    "left": { "room": "home", "x": 124, "y": 98, "way": "left", "takes": 0.8 },
+    "right": { "room": "home-orange", "x": 124, "y": 98, "way": "left", "takes": 0.8 }
   },
-  "things": [{ "thing": "hubcaps", "x": 199, "y": 68, "has": "hubcaps" }, { "thing": "yoke", "x": 142, "y": 68, "has": "yoke" }, { "thing": "drawings", "x": 352, "y": 68, "has": "drawings" }, { "thing": "steam-whistle", "x": 457, "y": 68, "has": "steam-whistle" }, { "thing": "crossing-light", "x": 294, "y": 68, "has": "crossing-light" }, { "thing": "reading-sign", "x": 69, "y": 68, "has": "reading-sign" }, { "thing": "mural", "x": 421, "y": 68, "has": "mural-paint" }, { "thing": "painting", "x": 251, "y": 68, "has": "painting" }]
+  "things": [
+    { "thing": "hubcaps", "x": 199, "y": 68, "has": "hubcaps" },
+    { "thing": "yoke", "x": 142, "y": 68, "has": "yoke" },
+    { "thing": "drawings", "x": 352, "y": 68, "has": "drawings" },
+    { "thing": "steam-whistle", "x": 457, "y": 68, "has": "steam-whistle" },
+    { "thing": "crossing-light", "x": 294, "y": 68, "has": "crossing-light" },
+    { "thing": "reading-sign", "x": 69, "y": 68, "has": "reading-sign" },
+    { "thing": "mural", "x": 421, "y": 68, "has": "mural-paint" },
+    { "thing": "painting", "x": 251, "y": 68, "has": "painting" }
+  ]
 }

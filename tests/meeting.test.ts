@@ -8,7 +8,7 @@ import { hurt } from '../src/rules/hits.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import type { Growth, Input, Sim } from '../src/rules/state.ts';
 import { inside } from '../src/rules/surroundings.ts';
-import { board, COIL, did, empty, f, HOME, OPEN, put, RIVET, run, start, stations, STILL, away } from './rules.ts';
+import { board, COIL, did, empty, f, HOME, put, RIVET, run, start, stations, STILL, away, alongFront } from './rules.ts';
 
 // Where the odder growth meets what's under the stations, and what she's bought.
 
@@ -88,7 +88,7 @@ describe('under a station', () => {
 describe('on platforms, in tunnels and at the nests', () => {
 	/** As far out as it gets, on the way up the line. */
 	const far = (weapon = RIVET, more = {}) => { const s = start(weapon, { kind: 'owl', ...more }); away(s, 16); return s; };
-	const into = (s: Shift) => { run(s, 6, () => ({ x: f(s).kind === 'platform' ? 1 : 0, y: 0, tunnels: OPEN })); expect(f(s).kind).toBe('tunnel'); return s; };
+	const into = (s: Shift) => { run(s, 6, () => (f(s).kind === 'platform' ? alongFront(s) : STILL)); expect(f(s).kind).toBe('tunnel'); return s; };
 	const here = (kind: 'platform' | 'tunnel' | 'station') => ODD.filter((id) => enemies[id]!.found[kind]?.length);
 	test('only those that need neither a car\'s door nor its rail do turn up there', () => {
 		for (const kind of ['platform', 'tunnel', 'station'] as const) expect([kind, here(kind)]).toEqual([kind, ODD.filter((id) => !enemies[id]!.needs)]);

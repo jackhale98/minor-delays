@@ -4,7 +4,7 @@ import { atPlatform, safe } from '../src/rules/fight.ts';
 import { bring, farOut, wave } from '../src/rules/growth.ts';
 import { report } from '../src/rules/report.ts';
 import { Shift } from '../src/rules/shift.ts';
-import { board, f, HOME, light, OPEN, RIVET, run, start, stations, STILL, LINES, where, ids } from './rules.ts';
+import { board, f, HOME, light, OPEN, RIVET, run, start, stations, STILL, LINES, where, ids, alongFront } from './rules.ts';
 
 // A trip: out from home to light a station, and back again.
 
@@ -71,10 +71,10 @@ describe('a lit platform', () => {
 		}
 	});
 	test('has a tunnel only where nothing\'s coming, and never off the end of the line', () => {
-		const walks = (x: number, tunnels: { down: boolean; up: boolean }) => { const s = lit(); run(s, 8, { x, y: 0, tunnels }); return f(s).kind; };
+		const walks = (x: number, tunnels: { down: boolean; up: boolean }) => { const s = lit(); run(s, 8, () => alongFront(s, x, tunnels)); return f(s).kind; };
 		expect([walks(1, { down: true, up: false }), walks(1, { down: false, up: true }), walks(-1, { down: true, up: false }), walks(-1, { down: false, up: true })]).toEqual(['stop', 'tunnel', 'tunnel', 'stop']);
 		const end = start(RIVET, { home: stations.at(-1)!, lit: [stations.at(-1)!], lights: true });
-		run(end, 6, { x: 1, y: 0, tunnels: OPEN });
+		run(end, 6, () => alongFront(end));
 		expect(f(end).kind).toBe('home');
 	});
 });

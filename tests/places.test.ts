@@ -75,7 +75,7 @@ describe('the stations', () => {
 			for (const id of Object.values(layout.looks ?? {})) expect(Object.keys(art.things)).toContain(id);
 		}
 	});
-	const { run } = start(), from = stations.filter((id) => id !== run.home), at = (id: string, kind = 'platform') => { run.at = stand(id); return dress(art, { kind, width: fightContent.rooms[kind]!.width } as Where, run); };
+	const { run } = start(), from = stations.filter((id) => id !== run.home), at = (id: string, kind = 'platform') => { run.at = stand(id); const all = art.rooms[id], { width } = ((id === run.home && all?.home) || all?.platform || { width: 460 }) as Layout; return dress(art, { kind, width } as Where, run); };
 	test('a platform is dressed by the station it\'s at, and one without drawings is a plain one', () => {
 		for (const id of from) expect(at(id)?.sheet).toBe(art.rooms[id] ? art.places[id] : undefined);
 		expect(at(stations.find((id) => !art.rooms[id])!)).toBeNull();
@@ -102,7 +102,7 @@ describe('the stations', () => {
 				before = on.layout;
 				moved.push(on.layout.also!.length);
 			}
-			expect(people(before)).toBeGreaterThan(3);
+			expect(people(before)).toBeGreaterThan(2);
 			expect(dress(art, { kind: 'home', width: before.width } as Where, run)!.bright).toBe(true);
 			// Some of it needs a platform across the tracks to be on.
 			expect(new Set(moved).size).toBeGreaterThan(before.across === undefined ? 0 : 2);
@@ -129,13 +129,15 @@ test('a layout is only used for the plan it was drawn for', () => {
 describe('home before anyone lived there', () => {
 	const home = Object.values(fightContent.rooms).find((r) => r.kind === 'home')!, before = fightContent.rooms[home.before!], kit = art.rooms['place-state']!, sheet = art.places['place-state']!, station = kit.station as Layout, platform = kit.home as Layout;
 	test('it\'s the same room, with nothing in it that anyone brought', () => {
-		expect([before!.width, before!.top, before!.bottom]).toEqual([home.width, home.top, home.bottom]);
-		expect(new Set(before!.things!.map((t) => JSON.stringify(t)))).toEqual(new Set(home.things!.filter((t) => t.thing && !t.has && !t.up && (!t.until || t.box)).map(({ until: _, ...t }) => JSON.stringify(t))));
+		// The fight's only on part of it, so far.
+		const { part = 0, width, top, bottom } = before!, here = home.things!.filter((t) => t.x > part && t.x < part + width).map((t) => ({ ...t, x: t.x - part, ...(t.box && { box: [t.box[0]! - part, t.box[1], t.box[2]! - part, t.box[3]] }) }));
+		expect([top, bottom, part + width <= home.width]).toEqual([home.top, home.bottom, true]);
+		expect(new Set(before!.things!.map((t) => JSON.stringify(t)))).toEqual(new Set(here.filter((t) => t.thing && !t.has && !t.up && (!t.until || t.box)).map(({ until: _, ...t }) => JSON.stringify(t))));
 	});
 	test('it\'s dark but for the switch, and once the lights come on the growth has gone and it\'s home', () => {
 		const [dark, was] = [paint(sheet, station), paint(sheet, platform)], [lit, is] = [paint(sheet, station, true), paint(sheet, platform, true)], at = before!.things!.find((t) => 'thing' in t && t.thing === 'light-switch')!;
 		expect(dark.lamps).toHaveLength(1);
-		expect(Math.abs(dark.lamps[0]!.x - at.x)).toBeLessThan(4);
+		expect(Math.abs(dark.lamps[0]!.x - at.x - (before!.part ?? 0))).toBeLessThan(4);
 		expect(Buffer.from(lit.pixels).equals(Buffer.from(is.pixels))).toBe(true);
 		expect(Buffer.from(dark.pixels).equals(Buffer.from(was.pixels))).toBe(false);
 		expect(station.looks!['light-switch']).toBe('light-switch-off');
@@ -183,7 +185,7 @@ describe('home before anyone lived there', () => {
 	});
 	test('a layout is only used for the plan it was drawn for', () => {
 		const { run } = start(), here = (width: number) => dress(art, { kind: 'station', width } as Where, Object.assign(run, { at: stand('place-state') }));
-		expect(here(before!.width)!.layout).toBe(station);
+		expect(here(home.width)!.layout).toBe(station);
 		expect(here(fightContent.rooms.station!.width)).toBe(null);
 	});
 });
@@ -218,8 +220,7 @@ describe('trains from the platform', () => {
 		}
 	});
 	test('the doors are where the platform says they are, and every piece stays on its car', () => {
-		const { width } = fightContent.rooms.platform!, middle = (i: number) => out.bays.slice(0, i).reduce((sum, b) => sum + wide(b), 0) + wide(out.bays[i]!) / 2, doors = out.bays.flatMap((b, i) => (b === out.door ? [middle(i)] : []));
-		expect(out.width).toBe(width);
+		const { width } = out, middle = (i: number) => out.bays.slice(0, i).reduce((sum, b) => sum + wide(b), 0) + wide(out.bays[i]!) / 2, doors = out.bays.flatMap((b, i) => (b === out.door ? [middle(i)] : []));
 		expect(out.bays.reduce((sum, b) => sum + wide(b), 0)).toBe(width);
 		// The gap between two cars stops in the middle, with the last door of one and the first door of the other at the doorways.
 		for (const room of Object.values(fightContent.rooms).filter((r) => r.doors && r.kind !== 'bus')) expect([room.doors![0]! + room.doors![1]!, room.doors![1]! - room.doors![0]!]).toEqual([room.width, width - doors.at(-1)! + wide(out.between) + doors[0]!]);

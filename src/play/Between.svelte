@@ -187,6 +187,11 @@
 			<!-- Walk is second, clear of the thumb that was steering her there. -->
 			<div class="row"><button class="go alt" onclick={() => game.resume()}>Stay</button><button class="go" onclick={() => game.setOff()}>Walk</button></div>
 		</section>
+	{:else if game.screen === 'stairs'}
+		<section>
+			<h2>Up the stairs</h2>
+			<div class="row"><button class="go alt" onclick={() => game.resume()}>Stay</button><button class="go" onclick={() => game.goUp(true)}>Shuttle bus</button><button class="go" onclick={() => game.goUp(false)}>{game.upstairs}</button></div>
+		</section>
 	{:else if game.screen === 'bus'}
 		<section>
 			<h2>Shuttle bus</h2>

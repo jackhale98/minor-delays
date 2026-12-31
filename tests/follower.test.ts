@@ -5,7 +5,7 @@ import { Follower, resting } from '../src/drawing/follower.ts';
 import { stripe } from '../src/drawing/rooms.ts';
 import { drawn } from '../src/content/map.ts';
 import { STEP } from '../src/rules/fight.ts';
-import { homeRooms, passagesOf, roomFor } from '../src/rules/home.ts';
+import { homeRooms, gatesOf, roomFor } from '../src/rules/home.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import { f, light, RIVET, start, STILL } from './rules.ts';
 
@@ -17,7 +17,7 @@ function through(s: Shift, to: string): void {
 	for (let i = 0; i < 5; i++) s.step(STILL);
 }
 const LINES = Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)]));
-const at = (id: string, more: object = {}) => start(RIVET, { lights: true, lines: LINES, home: home.station, lit: [home.station], line: c.rooms[id]!.line!, ...more }, c), lives = (id: string) => at(id, { has: [cat], won: rooms, opened: [...new Set(rooms.flatMap((r) => passagesOf(c, r)))] });
+const at = (id: string, more: object = {}) => start(RIVET, { lights: true, lines: LINES, home: home.station, lit: [home.station], line: c.rooms[id]!.line!, ...more }, c), lives = (id: string) => at(id, { has: [cat], won: rooms, opened: [...new Set(rooms.flatMap((r) => gatesOf(c, r)))] });
 /** Each place the cat is, a frame at a time: where it's walking or sitting, and where it's drawn in its spot. */
 function watch(s: Shift, seconds: number, her: (i: number) => void = () => {}): { walks: { x: number; y: number } | null; rests: boolean; frame: string }[] {
 	const it = Follower.of(art, c, s.run), spot = resting(art, c, f(s));
@@ -33,7 +33,7 @@ describe('what follows her from room to room', () => {
 		expect(watch(s, 1).every((n) => n.rests && !n.walks)).toBe(true);
 	});
 	test.each(others)('through to %s and back, it comes in after her by the same way, and there\'s never two of it', (id) => {
-		const s = lives(first), [passage] = passagesOf(c, id), one = (seen: ReturnType<typeof watch>) => expect(seen.every((n) => !(n.walks && n.rests))).toBe(true);
+		const s = lives(first), [passage] = gatesOf(c, id), one = (seen: ReturnType<typeof watch>) => expect(seen.every((n) => !(n.walks && n.rests))).toBe(true);
 		for (const [to, lead] of [[passage!, null], [id, id], [passage!, null], [first, first]] as const) {
 			through(s, to);
 			expect(f(s).room).toBe(to);
@@ -48,7 +48,7 @@ describe('what follows her from room to room', () => {
 		}
 	});
 	test('in a passage it keeps up with her, whichever way she goes', () => {
-		const s = lives(first), [passage] = passagesOf(c, others[0]!);
+		const s = lives(first), [passage] = gatesOf(c, others[0]!);
 		through(s, passage!);
 		const { player: p, width } = f(s), seen = watch(s, 20, (i) => { p.x = width / 2 - Math.cos(i * STEP / 3) * (width / 2 - 30); });
 		for (const [i, n] of seen.entries()) if (i > 120) expect(Math.abs(n.walks!.x - (width / 2 - Math.cos(i * STEP / 3) * (width / 2 - 30)))).toBeLessThan(90);
@@ -56,7 +56,7 @@ describe('what follows her from room to room', () => {
 	});
 	test('it stays out of a room that isn\'t hers yet, and waits for her in the passage', () => {
 		for (const id of others) {
-			const s = at(first, { has: [cat], won: [first], opened: passagesOf(c, id) }), [passage] = passagesOf(c, id);
+			const s = at(first, { has: [cat], won: [first], opened: gatesOf(c, id) }), [passage] = gatesOf(c, id);
 			through(s, passage!); through(s, id);
 			expect(f(s).room).toBe(c.rooms[id]!.before);
 			expect(Follower.of(art, c, s.run)).toBeNull();
@@ -72,8 +72,8 @@ describe('what follows her from room to room', () => {
 		}
 	});
 	test('without the cat, nobody follows her', () => {
-		const s = at(first, { won: rooms, opened: passagesOf(c, others[0]!) });
-		through(s, passagesOf(c, others[0]!)[0]!);
+		const s = at(first, { won: rooms, opened: gatesOf(c, others[0]!) });
+		through(s, gatesOf(c, others[0]!)[0]!);
 		expect(Follower.of(art, c, s.run)).toBeNull();
 	});
 });

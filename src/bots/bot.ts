@@ -51,6 +51,9 @@ function outOf(f: Fight, p: { y: number }, lane: number, wide: number): 1 | -1 {
 	return lane - wide < top ? 1 : lane + wide > bottom ? -1 : p.y < lane ? -1 : 1;
 }
 
+/** The middle of a room to stay near, which isn't the middle of it all where stairs take up one end. */
+const middleOf = ({ things, width, top }: Fight): number => { const from = Math.max(0, ...things.flatMap(({ box }) => (box && box[0] <= 0 && box[1] < top ? [box[2]] : []))), to = Math.min(width, ...things.flatMap(({ box }) => (box && box[2] >= width && box[1] < top ? [box[0]] : []))); return (from + to) / 2; };
+
 /**
  * A middling player. It keeps moving until it's charged, stops when nothing is close, dodges what it can see coming, and forgets its
  * other buttons half the time. A practiced one, with a skill of 1, never forgets them, goes for hearts when it's hurt, and uses what a room
@@ -215,7 +218,7 @@ export class Bot {
 		for (const w of f.wires) if (Math.abs(p.x - w.tipX) < 34) { x += (p.x >= w.tipX ? 1 : -1) * 60; }
 		const threat = (!boots && f.things.some((t) => sparks(t) && inside(t, p))) || f.wires.some((w) => Math.abs(p.x - w.tipX) < 20) || dropping;
 		if (this.skill >= 1 && run.health < run.full) { const heart = f.hearts.filter((h) => apart(h, p) < 110).sort((a, b) => apart(a, p) - apart(b, p))[0]; if (heart) { const d = apart(heart, p) || 1; x += (heart.x - p.x) / d * 26; y += (heart.y - p.y) / d * 26; } }
-		x += (f.width / 2 - p.x) * 0.12;
+		x += (middleOf(f) - p.x) * 0.12;
 		y += (middle - p.y) * 0.4;
 		if (stay) { x += clamp(stay.x - p.x, -40, 40) * 6; y += clamp(stay.y - p.y, -40, 40) * 6; }
 		// Whatever's holding the doors gets shot first, from out in the car.
@@ -340,7 +343,7 @@ export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load
 		else if (run.phase === 'boarding') shift.board(train(direction), seconds);
 		else if (run.phase === 'fork') { if (shift.here === to || (done && shift.here === run.home)) shift.getOff(); else { const { steps } = shift; shift.ride(seconds, steps[(run.seed + run.stops) % steps.length]?.at); } }
 		else if (aside(shift)) { const { use, ...input } = explorer.input(shift); if (use) press(shift); else shift.step(input); }
-		else { buttons(shift, bot); shift.step(!atPlatform(run.fight!) ? bot.input(shift) : onFoot ? { x: direction ? 1 : -1, y: 0, tunnels: { down: true, up: true } } : bot.board(shift, !!direction)); }
+		else { buttons(shift, bot); shift.step(!atPlatform(run.fight!) ? bot.input(shift) : onFoot ? { x: direction ? 1 : -1, y: run.fight!.player.y < run.fight!.bottom - 8 ? 1 : 0, tunnels: { down: true, up: true } } : bot.board(shift, !!direction)); }
 	}
 	const won = run.cleared.length > 0;
 	return { won, home: run.end === 'home', stuck: run.phase !== 'over' && !(won && !back), stops: run.stops, health: run.health, seconds: steps / 60, hurtBy: run.log.hurtBy };

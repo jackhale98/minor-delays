@@ -1,0 +1,43 @@
+# Four seats out of a train, with the bit of wall they came on and a board along the top. It's from the same car as the map room.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 2
+hides 31
+
+[whole]
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccck
+kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+.kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk.
+.kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk.
+.kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk.
+.kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk.
+.kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk.
+.kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk.
+.kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk.
+.kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk.
+.kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk.
+.kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk.
+.kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk.
+.kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk.
+.kGmgkggggggggggggggggggggggggggggggggggggggggggggggggggggggkgmGk.
+.kGmgkgggguuuuuuggggggguuuuuuggggggguuuuuuggggggguuuuuugggggkgmGk.
+.kGmgkggguUUUUUUiggmgguUUUUUUiggmgguUUUUUUiggmgguUUUUUUiggmgkgmGk.
+.kGmgkggUUNUUUUUUigMgUUNUUUUUUigMgUUNUUUUUUigMgUUNUUUUUUigMgkgmGk.
+.kGmgkggUNUUUUUUUigMgUNUUUUUUUigMgUNUUUUUUUigMgUNUUUUUUUigMgkgmGk.
+.kGmgkggUNUUUUUUUigMgUNUUUUUUUigMgUNUUUUUUUigMgUNUUUUUUUigMgkgmGk.
+.kGmgkggUUUUUUUUiigMgUUUUUUUUiigMgUUUUUUUUiigMgUUUUUUUUiigMgkgmGk.
+.kGmgkggUUUUUUUiiigMgUUUUUUUiiigMgUUUUUUUiiigMgUUUUUUUiiigMgkgmGk.
+.kGmgkggiiiiiiiiiigMgiiiiiiiiiigMgiiiiiiiiiigMgiiiiiiiiiigMgkgmGk.
+.kGmgkgguuuuuuuuuugMguuuuuuuuuugMguuuuuuuuuugMguuuuuuuuuugMgkgmGk.
+.kGmgkgUUNNNUUUUUUiMUUNNNUUUUUUiMUUNNNUUUUUUiMUUNNNUUUUUUiMgkgmGk.
+.kGmgkgiiiiiiiiiiiiMiiiiiiiiiiiiMiiiiiiiiiiiiMiiiiiiiiiiiiMgkgmGk.
+.kGmgkgmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmgkgmGk.
+.kGmgkgGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGgkgmGk.
+.kGmgkgKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKgkgmGk.
+.kGmgkgKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKgkgmGk.
+.kGmgkgKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKgkgmGk.
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+...kBBBBk................................................kBBBBk...
+...kkkkkk................................................kkkkkk...

@@ -8,7 +8,7 @@ const PACE = { after: 0.7, walk: 58, run: 118, near: 26, far: 52, stride: 5 };
 
 /**
  * What goes where she goes at home. It's only drawn: the rules know which way she came in and where it settles, and nothing bumps into
- * it on the way. In a passage it keeps behind her. In a room it comes in after her and goes to its spot, and `there` is when the
+ * it on the way. In a passage it keeps behind her. In a room, or a passage with a spot for it, it comes in after her and goes to its spot, and `there` is when the
  * drawing of it in its spot takes over.
  */
 export class Follower {
@@ -20,8 +20,9 @@ export class Follower {
 	static of(art: Art, content: FightContent, run: Run): Follower | null {
 		const fight = run.fight!, { player: p, came } = fight, thing = Object.entries(content.keeps).find(([id, k]) => k.follows && run.has.includes(id))?.[1].follows;
 		if (!thing) return null;
-		if (fight.kind === 'passage') return new Follower(thing, null, came ?? { x: p.x + p.face * PACE.near, y: p.y + 4 }, !!came, came ? p.face < 0 : p.face > 0);
-		const to = fight.kind === 'home' && came ? resting(art, content, fight) : null;
+		const rests = !!content.rooms[fight.room]!.roams;
+		if (fight.kind === 'passage' && !rests) return new Follower(thing, null, came ?? { x: p.x + p.face * PACE.near, y: p.y + 4 }, !!came, came ? p.face < 0 : p.face > 0);
+		const to = (fight.kind === 'home' || rests) && came ? resting(art, content, fight) : null;
 		return to && new Follower(thing, to, came!, true, to.x < came!.x);
 	}
 
@@ -37,6 +38,8 @@ export class Follower {
 		if (Math.abs(dx) > 2) this.left = dx < 0;
 		this.#walked += go; this.#going = true;
 	}
+	/** Whether it stays behind her, and has no spot in here to go to. */
+	get stays(): boolean { return !this.to; }
 	/** Whether it's come in yet. */
 	get here(): boolean { return this.#wait <= 0 && !this.there; }
 	get frame(): string { return this.#going ? `walk${1 + Math.floor(this.#walked / PACE.stride) % 4}` : 'whole'; }
@@ -47,6 +50,6 @@ export function resting(art: Art, content: FightContent, { room, roam }: Pick<Fi
 	const spot = roam === null ? undefined : content.rooms[room]!.roams?.[roam];
 	if (!spot) return null;
 	if (spot.thing) return { kind: spot.thing, x: spot.x!, y: spot.y! };
-	const stands = art.home.camp.stands.find((s) => s.roam === roam);
+	const stands = content.rooms[room]!.theme ? undefined : art.home.camp.stands.find((s) => s.roam === roam);
 	return stands ? { kind: stands.draw, x: stands.x, y: stands.y } : null;
 }
