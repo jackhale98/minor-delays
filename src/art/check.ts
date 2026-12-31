@@ -1,7 +1,7 @@
 import { inSight, tucked } from '../rules/beyond.ts';
 import { isBoss } from '../rules/boss.ts';
 import { pieces as homes } from '../rules/builds.ts';
-import type { Behavior, FightContent, Place } from '../rules/content.ts';
+import type { Behavior, FightContent, Place, Room } from '../rules/content.ts';
 import { armsIn, EDGES, skin } from './arms.ts';
 import type { Frame, Palette, Sheet } from './grids.ts';
 import { calls, type Camp, carOf, type Kit, type Rooms, type Shades, type Waits } from './places.ts';
@@ -34,7 +34,9 @@ export function checkLayouts(art: Art, content: FightContent): string[] {
 		if ('kinds' in room) { for (const id of fleet ? [...fleet.ordinary, ...Object.keys(fleet.special), ...Object.values(fleet.own)] : []) if (content.rooms[id] && content.rooms[id].width !== room.width) say(`${where} is ${room.width} wide, and content/rooms/${id}.json is ${content.rooms[id].width}.`); continue; }
 		// A platform's does for home and for a lit one, unless they've got their own. It goes by the windows of a quiet ride too.
 		const uses = content.rooms[kind]?.theme === place || content.rooms[kind]?.at === place ? [[content.rooms[kind]]] : kind === 'platform' ? [[{ width: STRETCH }, ...['stop', 'home'].flatMap((k) => (kinds[k] ? [] : of(k)))]] : [of(kind)];
-		for (const some of uses) if (!some.some((r) => r.width === room.width)) say(some[0] ? `${where} is ${room.width} wide, and the room's ${some[0].width}, so it would never be seen.` : `${where} is for a room there isn't.`);
+		// One that's only part of a room is drawn as the whole of it.
+		const whole = (r: { width: number }) => (r as Room).part === undefined ? r.width : all.find((h) => h.before !== undefined && content.rooms[h.before] === r)?.width ?? r.width;
+		for (const some of uses) if (!some.some((r) => whole(r) === room.width)) say(some[0] ? `${where} is ${room.width} wide, and the room's ${whole(some[0])}, so it would never be seen.` : `${where} is for a room there isn't.`);
 		if (room.sky && !views[place]) say(`${where} shows the sky, and there's no art/places/${place}/windows.json to say what's in it.`);
 		const wide = room.bays.reduce((sum, [bay]) => sum + (drawing(place, bay ?? '')?.rows[0]?.length ?? 0), 0);
 		if (wide < room.width) say(`${where} is ${room.width} wide, and its bays only reach ${wide}.`);
@@ -55,7 +57,7 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 	const drawing = drawingIn(places);
 	for (const [place, kinds] of Object.entries(rooms)) for (const [kind, room] of Object.entries(kinds)) {
 		for (const name of calls(room)) if (!drawing(place, name)) say(`art/places/${place}/kit.json: ${kind} calls for ${name}, and there's no drawing called that.`);
-		for (const id of 'kinds' in room ? Object.values(room.kinds).flatMap((k) => Object.values(k.looks ?? {})) : [...Object.values(room.looks ?? {}), ...Object.values(room.lit ?? {})]) if (!folders.things[id]) say(`art/places/${place}/kit.json: ${kind} calls for art/things/${id}.txt, which isn't there.`);
+		for (const id of 'kinds' in room ? Object.values(room.kinds).flatMap((k) => Object.values(k.looks ?? {})) : [...Object.values(room.looks ?? {}), ...Object.values(room.lit ?? {}), ...(room.shuts ? [room.shuts] : [])]) if (!folders.things[id]) say(`art/places/${place}/kit.json: ${kind} calls for art/things/${id}.txt, which isn't there.`);
 	}
 	problems.push(...checkLayouts(art, content));
 	for (const [id, out] of Object.entries(trains)) {

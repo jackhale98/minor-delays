@@ -601,7 +601,7 @@ export class Shift {
 		if (run.aside) takeBack(this.content, run, true);
 		run.health = run.full;
 		enter(this.content, run, home, this.here, { nextWave: 5, came: wayIn(this, home), held: 'back' });
-		Object.assign(run.fight!.player, { x, y, face });
+		Object.assign(run.fight!.player, { x: x + (this.content.rooms[room]!.part ?? 0), y, face });
 	}
 	/** The growth's out of there, and she's where she was. What it was in is still there, for as long as she is. */
 	#steady(): void {

@@ -13,7 +13,7 @@ const [name, room] = Object.entries(fightContent.rooms).find(([, r]) => r.kind =
 /** Whatever shows the way up to the buses, wherever there's one. */
 const UPSTAIRS = Object.values(fightContent.rooms).flatMap((r) => (r.uses ?? []).flatMap((u) => u.way?.thing ?? []));
 /** Stands her by the way up. */
-const by = (s: Shift) => { const u = fightContent.rooms[f(s).kind === 'stop' ? f(s).room : 'home']!.uses!.find((u) => u.does === 'bus')!; Object.assign(f(s).player, { x: u.x, y: u.y }); return s; };
+const by = (s: Shift) => { const u = [f(s).room, 'home'].flatMap((id) => fightContent.rooms[id]!.uses ?? []).find((u) => u.does === 'bus')!; Object.assign(f(s).player, { x: u.x, y: u.y }); return s; };
 const lit = (buses: string[][], at = HOME) => start(undefined, { lights: true, buses, home: stations[at]!, lit: [stations[at]!] });
 /** On the bus, with nothing on it yet. Nothing hurts her for long. */
 function aboard(way: 0 | 1 = 1, seconds = 100): Shift { const s = by(lit([[]])); expect(s.catch(way, seconds)).toBe(true); s.run.health = s.run.full = 1e6; return s; }

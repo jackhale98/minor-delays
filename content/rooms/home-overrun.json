@@ -1,12 +1,12 @@
 {
   "kind": "station",
   "hidden": true,
-  "width": 650,
+  "part": 0,
+  "width": 460,
   "top": 66,
   "bottom": 172,
   "dark": 0.52,
   "toTheTracks": true,
-  "sides": { "right": 141 },
   "start": { "x": 84, "y": 130 },
   "nests": { "enemy": "nest", "from": [0, 0], "perMinute": 4, "at": [{ "x": 200, "y": 140 }, { "x": 304, "y": 150 }] },
   "things": [
@@ -14,8 +14,7 @@
     { "thing": "light-switch", "x": 358, "y": 109, "size": 2 },
     { "thing": "sheeted-machine", "x": 185, "y": 111, "box": [168, 96, 202, 113] },
     { "thing": "column", "x": 160, "y": 112, "size": 5 },
-    { "thing": "column", "x": 300, "y": 112, "size": 5 },
-    { "thing": "break-stairs", "x": 557, "y": 106, "box": [526, 0, 650, 109] }
+    { "thing": "column", "x": 300, "y": 112, "size": 5 }
   ],
   "uses": [{ "does": "lights", "x": 358, "y": 115, "reach": 20 }]
 }

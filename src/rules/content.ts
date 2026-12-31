@@ -448,6 +448,8 @@ export interface Room {
 	toTheTracks?: boolean;
 	/** What it was like before the lights came on. At home a new game starts there. On a platform it's where she gets off if the nests are in a room of their own, off it. */
 	before?: string;
+	/** It's only part of the room it turns into, and this is how far along that its left end is. Growth has the rest closed off until the lights come on. */
+	part?: number;
 	/** At home: what's said when she's got it back, if that isn't only that the station's running. */
 	says?: string;
 	/** Where she comes in, if it isn't by the left end, or in the middle of a platform. */

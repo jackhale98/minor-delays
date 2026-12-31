@@ -63,6 +63,9 @@ export class Effects {
 	/** The growth's own color, from its art. */
 	#color(kind: string): string { return this.#art.palette[String(this.#art.enemies[kind]?.notes.glow?.[0] ?? 'P')]!; }
 
+	/** Growth that had closed off a room burns back. */
+	clears(x: number, y: number): void { const { palette } = this.#art; this.#burst(x, y - 34, palette.p!, 12, 90); this.#burst(x, y - 10, palette.d!, 10, 60); this.shake = Math.max(this.shake, 2); }
+
 	/** `tip` is where a tool's lightning starts, if this is a tool's. */
 	happen(h: Happened, tip: { x: number; y: number } | null = null): void {
 		const { palette } = this.#art, amber = palette.y!, shock = '#59b8ff';

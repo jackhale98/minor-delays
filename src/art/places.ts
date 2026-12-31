@@ -26,6 +26,8 @@ export interface Layout {
 	past?: { left?: string[]; right?: string[] };
 	/** Things that look different at this station, by the drawing they use instead. */
 	looks?: Record<string, string>;
+	/** The growth that closes off the rest of the room, in one that's only part of it. */
+	shuts?: string;
 	/** What some of those turn into when the lights come on. */
 	lit?: Record<string, string>;
 	/** The row where the floor of the platform across the tracks starts, if there is one. */

@@ -4765,9 +4765,15 @@ describe('shuttle buses', () => {
 		await wait(1);
 		expect([peek(game).fight!.kind, peek(game).phase]).toEqual(['bus', 'fight']);
 	});
-	test('at home the stairs are past the end, so walking to them is going up, and beside them is the tunnel', async () => {
+	test('at home they\'re the stairs to the break room, so the button\'s the bus, walking up them isn\'t, and round the front is the tunnel', async () => {
 		const game = await at(HOME, HERE), { player, width } = peek(game).fight!, walk = async (y: number) => { Object.assign(player, { x: width - 24, y }); game.controls.key('KeyD', true); await wait(0.6); game.controls.key('KeyD', false); const { screen } = game; game.settled = true; game.resume(); await wait(0.2); return screen; };
-		expect([await walk(155), await walk(120)]).toEqual(['bus', 'walk']);
+		expect([await walk(155), await walk(120)]).toEqual(['walk', 'walk']);
+		const [off, { x, y, way }] = Object.entries(game.content.rooms).flatMap(([id, r]) => (r.open ? Object.values(r.leads!).map((l) => [id, l] as const) : []))[0]!, key = way === 'right' ? 'KeyD' : 'KeyA';
+		Object.assign(player, { x: x + (way === 'right' ? -14 : 14), y });
+		game.controls.key(key, true);
+		await until(() => peek(game).fight!.room === off, 5);
+		game.controls.key(key, false);
+		expect([peek(game).fight!.room, peek(game).phase]).toEqual([off, 'fight']);
 	});
 	test('the alert can end while she\'s on the stairs, and she\'s still on the platform', async () => {
 		const end = Date.parse(NOON) + 3e5, game = await at(HOME, { ...HERE, attributes: { ...HERE.attributes, active_period: [{ ...HERE.attributes.active_period[0]!, end: new Date(end).toISOString() }] } });

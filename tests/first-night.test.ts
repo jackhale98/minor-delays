@@ -89,7 +89,9 @@ test('what home was before has to be a room she could turn back into it', () => 
 	const id = Object.keys(fightContent.rooms).find((r) => fightContent.rooms[r]!.kind === 'home')!, was = fightContent.rooms[id]!.before!;
 	const says = (change: (c: typeof fightContent) => void) => { const c = structuredClone(fightContent); change(c); return checkFight(c, { kinds: [], loads: [], alerts: [] }).filter((p) => p.includes(id) || p.includes(was)); };
 	expect(says(() => {})).toEqual([]);
-	expect(says((c) => { c.rooms[was]!.width += 20; })).not.toEqual([]);
+	expect(says((c) => { c.rooms[was]!.bottom += 20; })).not.toEqual([]);
+	expect(says((c) => { delete c.rooms[was]!.part; c.rooms[was]!.width = c.rooms[id]!.width + 20; })).not.toEqual([]);
+	for (const part of [-1, 9999]) expect(says((c) => { c.rooms[was]!.part = part; })).not.toEqual([]);
 	expect(says((c) => { c.rooms[was]!.uses = []; })).not.toEqual([]);
 	expect(says((c) => { c.rooms[id]!.before = 'gone'; })).not.toEqual([]);
 	expect(says((c) => { delete c.rooms[was]!.hidden; })).not.toEqual([]);
