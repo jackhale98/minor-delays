@@ -95,8 +95,8 @@ export class Switches {
 		for (const l of this.lamps) if (l.row) this.#known.set(l.trip, l.id); else l.id = this.#known.get(l.trip) ?? l.id;
 		this.since = since(on, this.lamps, closed);
 		this.#front = front;
-		// If buses have taken over, or stopped, and the train she was seeing in isn't going there now, that round never was.
-		const { job } = this.state, cut = job && !job.last && stretches(on).some((_, i) => !!closed[i] !== !!this.closed[i]) && !this.lamps.some((l) => l.id === job.train && l.next.some((n) => n.to === job.to));
+		// If buses have taken over, or stopped, and a train she was seeing in isn't going there now, that round never was.
+		const { job } = this.state, cut = job && !job.last && stretches(on).some((_, i) => !!closed[i] !== !!this.closed[i]) && !job.trains.every((t) => t.in || this.lamps.some((l) => l.id === t.train && l.next.some((n) => n.to === t.to)));
 		this.closed = closed;
 		if (cut) this.putAway('left');
 	}
@@ -107,14 +107,14 @@ export class Switches {
 		this.left -= dt;
 		this.#choose = undefined;
 		this.#news.push(...this.state.happened);
-		for (const h of this.state.happened) if (h.type === 'marked') this.#note(h.train);
+		for (const h of this.state.happened) if (h.type === 'marked') h.trains.forEach((t) => this.#note(t));
 		return this.state.happened;
 	}
 	#note(train: string): void { const l = this.numbers[train] ? undefined : this.lamps.find((l) => l.id === train), number = l && this.#front(l.trip); if (number) this.numbers[train] = number; }
 	/** Everything there is to draw since the last time, once each. */
 	news(): Clack[] { const all = this.#news; this.#news = []; return all; }
 	/** One that hadn't set out when the round started may have by now, and the platform's sign can say so. */
-	putAway(why: Parameters<typeof putAway>[2]): Clack[] { if (this.state.job) this.#note(this.state.job.train); putAway(this.state, this.board, why); this.#cuts = []; this.#news.push(...this.state.happened); return this.state.happened; }
+	putAway(why: Parameters<typeof putAway>[2]): Clack[] { for (const t of this.state.job?.trains ?? []) this.#note(t.train); putAway(this.state, this.board, why); this.#cuts = []; this.#news.push(...this.state.happened); return this.state.happened; }
 	/** What there is to keep of it. */
 	get kept(): Kept { return keeps(this.state); }
 	/** How much of the growth on a train she's got off it, from 0 to 1. */

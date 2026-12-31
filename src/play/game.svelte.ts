@@ -104,7 +104,7 @@ const WAITS = 30 * 6e4;
 /** At the switchboard there's something left out for every so many trains seen in clean in a row, and no more than this for one wait. */
 const PAYS = 3, AT_MOST = 2;
 /** What each thing that happens there sounds like. Any that go in a row have their own. */
-const CLACKS: Partial<Record<Clack['type'], Sound>> = { cut: 'cut', spent: 'shut', turned: 'block', boarded: 'hurt', shaken: 'die', dart: 'arc', marked: 'overhead', kept: 'win', missed: 'down', picked: 'tool' };
+const CLACKS: Partial<Record<Clack['type'], Sound>> = { cut: 'cut', waits: 'shut', turned: 'block', boarded: 'hurt', shaken: 'die', dart: 'arc', marked: 'overhead', kept: 'win', missed: 'down', picked: 'tool' };
 /** What's written down as it happens there, because she'd miss it. */
 const KEEPS: ReadonlySet<Clack['type']> = new Set(['kept', 'missed', 'off', 'picked']);
 /** How often the music looks at where the trains are, in milliseconds. */
@@ -1344,7 +1344,7 @@ export class Game extends Made {
 		s.see(this.#railway.timetable, now, this.#live, this.closed ? [] : rows, this.#live ? (trip) => this.#railway.front(trip) : undefined, this.#shut(this.line.stations));
 		if (!next.some((r) => r.service === s.mine)) this.#picked = false;
 		// The one she's been asked to see in is hers, though another may turn out to be a moment sooner.
-		if (!this.#picked) { const { job } = s.state, last = job?.last && next.find((r) => r.service === job.train); s.mine = this.closed ? null : (last || next[0])?.service ?? null; }
+		if (!this.#picked) { const { job } = s.state, last = job?.last && next.find((r) => r.service === job.trains[0]!.train); s.mine = this.closed ? null : (last || next[0])?.service ?? null; }
 		const hers = next.find((r) => r.service === s.mine);
 		s.left = hers ? of(hers).left - this.#early(hers) : Infinity;
 		this.awaited = this.closed ? [] : next.map((r, i) => ({ n: i + 1, service: r.service, to: this.line.stations[this.#ends(r)]!.name, when: of(r).when, left: of(r).left, mine: r.service === s.mine, direction: r.direction, homeward: this.#homeward(r.direction), aboard: s.state.trains[r.service]?.now ?? s.lamps.find((l) => l.id === r.service)?.load ?? 0, prize: this.#prize(r, r.load), worth: this.#prize(r, r.load, 1) }));
@@ -1366,7 +1366,8 @@ export class Game extends Made {
 		if (s.left <= 0) return this.#seesIn();
 		if (this.#newsLeft > 0 && (this.#newsLeft -= STEP) <= 0) this.news = '';
 		this.#clacks(s.step(STEP));
-		if (s.state.offers.length !== this.choices.length) this.choices = s.state.offers.map((id) => s.board.picks[id]!);
+		const { offers, picks, taking } = s.state, all = taking === null ? offers : [...picks, taking];
+		if (all.length !== this.choices.length) this.choices = all.map((id) => s.board.picks[id]!);
 	}
 	/** How many things she's been paid with on this wait. */
 	#paid = 0;
@@ -1404,6 +1405,17 @@ export class Game extends Made {
 		if (station === this.home) { this.begin(); if (!this.#moved) this.#second(); } else this.visit(station, [], false, this.#moved);
 		this.#platform();
 		this.takeOut();
+	}
+	/** For testing: where the switchboard's worth trying. Home, and a busy station on every other line there is to ride. */
+	readonly switching = [...this.world.lines.values()].filter((l) => l.switchboard).map(({ line }) => ({ name: line.name, at: line.id === this.world.home.line ? this.home : line.stations[Math.floor(line.stations.length / 2)]!.id }));
+	/** For testing: the switchboard with her train this many minutes off, by the timetable, at the next time of day there is one. */
+	switchFor(station: string, minutes: number): void {
+		const { line } = [...this.world.lines.values()].find((l) => l.line.stations.some((s) => s.id === station))!, railway = this.#on(line.id), at = line.stations.findIndex((s) => s.id === station), start = Date.now(), hers = (now: number) => railway.board(at, now, null).find((r) => Math.abs(r.at - now - minutes * 6e4) < 5e3);
+		// Any hour but a late one, with nothing in the station or about to be.
+		for (let on = 0; on < 24 * 60; on += 0.1) { const now = start + on * 6e4, rows = railway.board(at, now - 6e4, null); if (!hers(now) || rows.some((r) => r.at < now + 45e3) || !['day', 'rush'].includes(railway.kind(rows, now))) continue; this.#moved = on * 6e4 + 1; break; }
+		this.switchAt(station);
+		const one = this.awaited.toSorted((a, b) => Math.abs(a.left - minutes * 60) - Math.abs(b.left - minutes * 60))[0];
+		if (one) this.awaits(one.service);
 	}
 	/** Asks which train to skip to. Which cars it has is settled as it comes in, straight after, so that's the time to find out. */
 	skip(): void {

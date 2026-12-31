@@ -4401,7 +4401,7 @@ describe('the switchboard', () => {
 	});
 	test('leaving the page just before her train pulls in puts back what the round took off, on the sign too', async () => {
 		const { game } = await nearly(0);
-		game.switches!.state.job!.had = 2;
+		game.switches!.state.job!.trains[0]!.had = 2;
 		game.pause();
 		expect(game.screen).toBe('play');
 		await until(() => game.cars.length > 0, 8);
@@ -4451,7 +4451,7 @@ describe('the switchboard', () => {
 		for (const t of Object.values(state.trains)) t.now = 3;
 		game.putDown();
 		expect([state.row, state.job, game.message, game.save.rows]).toEqual([4, null, '', undefined]);
-		const again = async () => { game.switchable = true; game.takeOut(); await until(() => { if (game.choices.length) game.take(0); return !!state.job; }, 10); };
+		const again = async () => { game.switchable = true; game.takeOut(); await until(() => { if (game.choices.length || state.roads.length) game.take(0); return !!state.job; }, 10); };
 		await again();
 		await until(() => { still(game); return !state.job; }, 400);
 		expect([state.row, game.clean, game.save.rows]).toEqual([5, { now: 5, best: 5 }, { [game.line.id]: { now: 5, best: 5 } }]);
@@ -4483,7 +4483,7 @@ describe('the switchboard', () => {
 		expect(row()).toEqual(five);
 		await until(() => { load(2); state.growth = []; state.next = 9; if (game.choices.length || state.roads.length) game.take(0); return !!state.job; }, 20);
 		// She's nearly done it.
-		const { train } = state.job!, { picks } = state;
+		const { train } = state.job!.trains[0]!, { picks } = state;
 		await wait(5);
 		state.trains[train]!.now = 0;
 		await goes[how]!(game);
@@ -4496,7 +4496,7 @@ describe('the switchboard', () => {
 		// She can go on from the same number, whether or not the phone dropped the page as well.
 		await until(() => game.switchable, 60);
 		game.takeOut();
-		await until(() => !!state.job, 5);
+		await until(() => { if (state.roads.length) game.take(0); return !!state.job; }, 5);
 		expect([row(), state.picks]).toEqual([five, picks]);
 		game = await reopen(1);
 		await until(() => game.switchable, 60);
@@ -4525,7 +4525,7 @@ describe('the switchboard', () => {
 			expect([rate, latest < happened.length * 0.8]).toEqual([rate, true]);
 			vi.clearAllTimers();
 		}
-		expect([...kinds]).toEqual(expect.arrayContaining(['cut', 'spent', 'gone', 'marked', 'kept', 'missed']));
+		expect([...kinds]).toEqual(expect.arrayContaining(['cut', 'waits', 'gone', 'marked', 'kept', 'missed']));
 	});
 	test('two taps between two frames both count', async () => {
 		trying();
@@ -4646,7 +4646,7 @@ describe('the switchboard', () => {
 		await until(() => { calm(); const [x, y] = game.awaited; return !!y && y.left - x!.left < 2; }, 40);
 		if (says !== 'neither') game.awaits(game.awaited[says === 'first' ? 0 : 1]!.service);
 		await until(() => { calm(); if (game.choices.length || state.roads.length) game.take(0); return !!state.job?.last; }, 400);
-		const hers = game.awaited.find((x) => x.service === state.job!.train)!, other = game.awaited.find((x) => x.direction !== hers.direction)!;
+		const hers = game.awaited.find((x) => x.service === state.job!.trains[0]!.train)!, other = game.awaited.find((x) => x.direction !== hers.direction)!;
 		await until(() => { calm(); for (const [id, t] of Object.entries(state.trains)) t.now = id === hers.service ? 0 : t.was; return !!game.result; }, 400);
 		expect(game.result).toEqual({ to: hers.to, clean: true, says: `${hers.to} train: 25% less growth.` });
 		await until(() => game.screen === 'play', 2);
@@ -4682,9 +4682,9 @@ describe('the switchboard', () => {
 		expect(game.board.find((r) => r.here)!.to).toBe(other.to);
 	});
 	test('when it\'s another train she\'s seeing in as hers comes, she\'s told what she\'s got for hers, and it costs her nothing', async () => {
-		const { game, to, has } = await nearly(1), { state, lamps } = game.switches!, other = lamps.find((l) => l.id !== state.job!.train && l.next.some((n) => n.left > 15))!, { to: there, left } = other.next.find((n) => n.left > 15)!;
+		const { game, to, has } = await nearly(1), { state, lamps } = game.switches!, other = lamps.find((l) => l.id !== state.job!.trains[0]!.train && l.next.some((n) => n.left > 15))!, { to: there, left } = other.next.find((n) => n.left > 15)!;
 		state.row = 4;
-		Object.assign(state.job!, { train: other.id, to: there, left, last: false });
+		Object.assign(state.job!, { trains: [{ train: other.id, to: there, left, had: 0 }], left, last: false });
 		await until(() => { has(1); return game.screen === 'play'; }, 10);
 		expect([game.result, game.news, state.row]).toEqual([null, `${to} train: 15% less growth.`, 4]);
 	});
@@ -4714,9 +4714,9 @@ describe('the switchboard', () => {
 			const all: { train: string; trip: string; names: Set<string | undefined> }[] = [], { state, numbers } = game.switches!;
 			let job: typeof state.job = null;
 			for (let i = 0; i < seconds * 10 && game.screen === 'switchboard' && !game.result; i++) {
-				if (state.job && state.job !== job) all.push({ train: state.job.train, trip: trip(game, state.job.train), names: new Set() });
+				if (state.job && state.job !== job) all.push({ train: state.job.trains[0]!.train, trip: trip(game, state.job.trains[0]!.train), names: new Set() });
 				job = state.job;
-				if (job) all.at(-1)!.names.add(numbers[job.train]);
+				if (job) all.at(-1)!.names.add(numbers[job.trains[0]!.train]);
 				still(game);
 				if (game.choices.length || state.roads.length) game.take(0);
 				then();
@@ -4748,7 +4748,7 @@ describe('the switchboard', () => {
 			game.awaits(game.awaited.toSorted((a, b) => b.left - a.left)[0]!.service);
 			const { state, numbers } = game.switches!;
 			// A round with a train that would have a number, and long enough for the feed to say so before it's over.
-			await until(() => { still(game); if (game.choices.length || state.roads.length) game.take(0); return !!state.job && state.job.left > 30 && fronts.has(trip(game, state.job.train)); }, 400);
+			await until(() => { still(game); if (game.choices.length || state.roads.length) game.take(0); return !!state.job && state.job.left > 30 && fronts.has(trip(game, state.job.trains[0]!.train)); }, 400);
 			// As soon as one's known they're all the other way round.
 			feed = real();
 			const all = await rounds(game, 200, () => { if (Object.keys(numbers).length) feed = real(turned); }), was = { ...numbers }, named = all.filter((r) => !r.names.has(undefined));
@@ -4767,7 +4767,7 @@ describe('the switchboard', () => {
 			const game = await open(EVENING);
 			await take(game);
 			await last(game);
-			const { state, numbers } = game.switches!, { train } = state.job!, front = fronts.get(trip(game, train));
+			const { state, numbers } = game.switches!, { train } = state.job!.trains[0]!, front = fronts.get(trip(game, train));
 			expect([front, numbers[train]]).toEqual([expect.any(String), undefined]);
 			feed = real();
 			await until(() => { still(game); expect(game.result ? front : undefined).toBe(numbers[train]); return !!game.result; }, 200);
