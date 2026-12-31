@@ -396,7 +396,8 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 			const was = r.before === undefined ? undefined : c.rooms[r.before];
 			if (was && (was.kind !== 'station' || !was.hidden)) say(`rooms/${id}: what it was before has to be a hidden station.`);
 			if (was && (['width', 'top', 'bottom'] as const).some((k) => was[k] !== r[k])) say(`rooms/${id}: ${r.before} has to be the same size, because she's standing in it when the lights come on.`);
-			const boxes = (of: Room) => JSON.stringify(of.things.flatMap((t) => (t.box && stands(t, []) ? [t.box] : [])));
+			// Something she brings home only turns up long after that.
+			const boxes = (of: Room) => JSON.stringify(of.things.flatMap((t) => (t.box && !t.has && stands(t, []) ? [t.box] : [])));
 			if (was && boxes(was) !== boxes(r)) say(`rooms/${id}: ${r.before} has to have the same walls, or she could be standing in one when the lights come on.`);
 			const only = r.kind === 'home' ? 'lights' : 'down', to = (of: Room) => { const u = of.uses?.find((u) => u.does === only); return JSON.stringify([u?.x, u?.y]); };
 			// At home without a switch, the lights come on by themselves once the nests are gone.

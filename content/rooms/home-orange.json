@@ -27,7 +27,8 @@
     { "thing": "fan", "x": 150, "y": 150, "has": "fan" },
     { "thing": "piano", "x": 84, "y": 103, "has": "piano" },
     { "thing": "bus-seats", "x": 84, "y": 149, "has": "bus-seats" },
-    { "thing": "frog-tub", "x": 357, "y": 152, "has": "frog" }
+    { "thing": "frog-tub", "x": 357, "y": 152, "has": "frog" },
+    { "thing": "long-planter-tree", "x": 386, "y": 132, "box": [342, 122, 430, 134], "has": "orange-tree" }, { "thing": "orange-tree", "x": 409, "y": 131, "has": "orange-tree" }
   ],
   "roams": [{ "has": ["cat"], "thing": "cat-rug", "x": 106, "y": 148 }],
   "uses": [{ "does": "bus", "x": 446, "y": 156, "reach": 18, "way": { "thing": "street-stairs", "x": 534, "y": 168 } }]
