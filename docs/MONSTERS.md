@@ -78,6 +78,8 @@ You only fire standing still, and the rivet gun picks its own target. Each of th
 
 **One that only comes with a room.** The hauler has traffic cones for horns. Two of them in a yoke pull whatever a room says they pull, and they mind nobody while they're in it. Out of it, one puts its horns down, shows where it's going and charges, as an eel does. Nothing about it says a coach or a street, so any room with the part `hauls` can have it, or name another kind. It's at North Station so far.
 
+Two more get off the trains at Oak Grove. One runs for a nest with a suitcase over its head, lit and sparking, and never minds her. The other pushes a luggage cart. It tips the cart up, shows where it's going and charges, and none of its cases are lit. Any room with the part `commutes` can have them.
+
 **Which go well together**
 
 - Small fry with a lamp-eater: the line keeps you walking and the spit makes you choose where.
