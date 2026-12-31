@@ -35,13 +35,13 @@
     }
   ],
   "uses": [
-    {"does": "up", "x": 50, "y": 190, "reach": 28},
+    {"does": "up", "x": 90, "y": 190, "reach": 20},
     {"does": "read", "x": 300, "y": 98, "reach": 22},
     {"does": "take", "x": 44, "y": 104, "reach": 22},
     {"does": "tool", "x": 272, "y": 176, "reach": 24}
   ],
   "things": [
-    {"thing": "stairs-down", "x": 50, "y": 206},
+    {"thing": "stairs-down", "x": 42, "y": 198, "box": [0, 160, 80, 212]},
     {"role": "page", "x": 300, "y": 92},
     {"thing": "old-coach", "x": 170, "y": 138, "box": [80, 116, 260, 138]},
     {"thing": "street-barrier", "x": 43, "y": 134, "box": [18, 118, 68, 134]}

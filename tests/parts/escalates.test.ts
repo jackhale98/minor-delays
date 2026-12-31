@@ -19,6 +19,8 @@ export const fits = (room: Room): { part: Escalates; more: Pick<Room, 'things' |
 	const walls = room.things.filter((t) => t.box || !t.thing || !fightContent.things[t.thing]!.solid);
 	for (const [things, top] of [[room.things, room.top], [walls, room.top], [[], room.top], [[], room.top - 40]] as const) for (const way of [1, -1] as const) for (let y = top + (room.kind === 'beyond' ? 26 : 36); y < room.bottom - 30; y += 2) for (let x = 14; x + 114 < room.width; x += 8) {
 		if (room.doors?.some((door) => x < door + 20 && x + 100 > door - 20) || room.uses?.some((u) => u.x > x - 6 && u.x < x + 106 && u.y > y - 32 && u.y < y + 6)) continue;
+		// Not jammed up against a wall the room has already, where there's no way past the two of them.
+		if (things.some(({ box }) => box && (box[0] <= 0 || box[2] >= room.width) && x < box[2] + 30 && x + 100 > box[0] - 30 && y - 26 < box[3] + 30 && y > box[1] - 30)) continue;
 		const all = [...things.filter((t) => t.thing !== THING), stairs(x, y)], part = { ...PART, way };
 		if (!wrong(fightContent, part, { ...room, things: all, top }).length) return { part, more: { things: all, top } };
 	}

@@ -1,6 +1,6 @@
 {
   "showroom": {
-    "width": 500, "sky": "windows", "floor": ["floor"], "bays": [["wall"]],
+    "width": 500, "looks": {"stairs-down": "stairs-down-wood"}, "sky": "windows", "floor": ["floor"], "bays": [["wall"]],
     "also": [
       {"draw": "rug", "x": 175, "y": 104},
       {"draw": "chandelier", "x": 138, "y": -10},

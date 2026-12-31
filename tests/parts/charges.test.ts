@@ -19,7 +19,7 @@ const thin = ({ top, bottom }: { top: number; bottom: number }) => Math.min(PART
 everywhere((r): Charges => ({ ...PART, at: [Math.round(r.width * 0.7), Math.round((r.top + r.bottom) / 2)], wide: thin(r) }));
 
 describe('the road roller', () => {
-	const { width, top, bottom } = ROOM, MID = (top + bottom) / 2, STAIRS = ROOM.uses!.find((u) => u.does === 'up')!, still = { health: 1e3, full: 1e3, timer: 1e6, second: 1e6, stun: 0 };
+	const { width, top, bottom } = ROOM, MID = (top + bottom) / 2, STAIRS = ROOM.uses!.find((u) => u.does === 'up')!, [, high, out] = ROOM.things.find((t) => t.thing === 'stairs-down')!.box!, still = { health: 1e3, full: 1e3, timer: 1e6, second: 1e6, stun: 0 };
 	/** Out there with it, it's parked here, and there's nothing else about but a nest that's asleep in the corner, so it isn't cleared. */
 	const alone = (x = 300, y = MID) => { const { s, here } = at('charges'); f(s).growth = []; put(s, 'nest', width - 16, top + 4, { ...still, nest: true, asleep: true }); Object.assign(here.now, { x, y }); Object.assign(s.run, { health: 100, full: 100 }); return { s, here }; };
 	type There = ReturnType<typeof alone>;
@@ -31,7 +31,7 @@ describe('the road roller', () => {
 	test('it starts up, makes up its mind, and goes, and somebody who stays where she is gets hit wherever that is, but for behind the stairs', () => {
 		for (const { x, y } of [...grid(41), { x: WALL, y: top + 4 }, { x: width - WALL, y: top + 4 }, { x: width - WALL, y: bottom - 1 }]) for (const from of [[60, 180], [300, MID], [560, 110]] as const) {
 			const all = alone(...from), { s, here } = all;
-			if (Math.hypot((x - from[0]) / BODY.x, (y - from[1]) / BODY.y) < 1.05 || apart({ x, y }, STAIRS) < 50) continue;
+			if (Math.hypot((x - from[0]) / BODY.x, (y - from[1]) / BODY.y) < 1.05 || apart({ x, y }, STAIRS) < 50 || (x < out + 8 && y > high - 8)) continue;
 			live(all, 9, () => here.now.is === 'rests' && here.now.left < 0.05 && !here.now.hit.length, () => { place(s, x, y); return STILL; });
 			live(all, 9, () => s.run.health < 100 || here.now.is === 'goes', () => STILL);
 			live(all, 3, () => here.now.is === 'rests');
@@ -98,7 +98,7 @@ describe('the road roller', () => {
 		expect([again.here.now.is, again.here.now.x < 245 - BODY.x + 1, Math.round(f(again.s).player.x)]).toEqual(['rests', true, 245]);
 	});
 	test('it never stays stopped on top of a nest, flat or not, if there\'s room to back off', () => {
-		for (const [nx, ny] of [[width - 50, MID], [width - 40, MID + 10], [width - 60, MID - 10], [60, MID]] as const) {
+		for (const [nx, ny] of [[width - 50, MID], [width - 40, MID + 10], [width - 60, MID - 10], [120, MID]] as const) {
 			const all = alone(300, MID), { s, here } = all, nest = put(s, 'nest', nx, ny, { ...still, nest: true });
 			place(s, nx < 300 ? WALL : width - WALL, MID);
 			over(all);

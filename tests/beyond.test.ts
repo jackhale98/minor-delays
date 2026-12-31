@@ -395,8 +395,9 @@ describe('the end of it', () => {
 	});
 });
 
+// Orient Heights has a whole building at the end of its platform. Stairs going down off one are walled the same way.
 describe('a way in that\'s a building', () => {
-	const [AT, { box }] = Object.entries(fightContent.beyond).find(([, b]) => b.box)!, [left, , right, foot] = box!, down = (s: Shift) => fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!;
+	const AT = 'place-orhte', { box } = fightContent.beyond[AT]!, [left, , right, foot] = box!, down = (s: Shift) => fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!;
 	const inside = ({ x, y }: { x: number; y: number }, by = 1) => x > left + by && x < right - by && y < foot - by;
 	/** On its platform, in the dark or once it's lit. */
 	const there = (lit: string[]) => { const s = start(RIVET, { home: ids[0]!, lit: [ids[0]!, ...lit], seed: 3 }, fightContent); getOffAt(s, AT); return s; };
@@ -425,6 +426,28 @@ describe('a way in that\'s a building', () => {
 		}
 	});
 	test('waking up beside it is on the floor', () => { const s = Shift.wake(fightContent, camp(AT), { kind: 'day', lines: LINES, lit: [AT] })!; expect(inside(f(s).player)).toBe(false); });
+});
+
+describe('stairs going down off a platform', () => {
+	const own = Object.entries(fightContent.beyond).filter(([, b]) => b.box && b.door.startsWith('stairs') || b.door === 'park-stairs');
+	test('there are some', () => expect(own.length).toBeGreaterThan(2));
+	test.each(own)('%s: nobody walks into the stairwell, growth gets round it, and she can go down at the open end', (at, { box }) => {
+		const [left, top, right, foot] = box!, inside = ({ x, y }: { x: number; y: number }, by = 1) => x > left + by && x < right - by && y > top + by && y < foot - by;
+		const there = () => { const s = start(RIVET, { ...near(at).from, lit: [...near(at).from.lit, at] }, fightContent); getOffAt(s, at); Object.assign(f(s), { growth: [], coming: [], nextWave: 1e6 }); s.run.health = s.run.full = 1e6; return s; };
+		const s = there(), down = fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!;
+		for (let x = left - 20; x <= right - 10; x += 10) for (const way of [{ x: 0, y: -1 }, { x: 0.7, y: -0.7 }, { x: -0.7, y: -0.7 }]) {
+			Object.assign(f(s).player, { x, y: foot + 14, safe: 1e6 });
+			run(s, 0.8, () => { expect(inside(f(s).player), `${x}`).toBe(false); return way; });
+		}
+		Object.assign(f(s).player, { x: left - 6, y: foot });
+		expect(s.near?.does).toBe('down');
+		for (const kind of ['crawler', 'small-fry']) for (const [from, to] of [[{ x: left - 14, y: top - 8 }, { x: right - 24, y: foot + 10 }], [{ x: right - 20, y: foot + 10 }, { x: left - 14, y: top - 8 }]] as const) {
+			const t = there(), e = put(t, kind, from.x, from.y, { stun: 0, timer: 0.1, health: 1e6, full: 1e6 });
+			let by = Infinity;
+			for (let i = 0; i < 60 * 10 && by > 24; i++) { Object.assign(f(t).player, to); f(t).coming = []; t.step(STILL); expect(inside(e)).toBe(false); by = Math.min(by, Math.hypot(e.x - to.x, e.y - to.y)); }
+			expect(by, `${kind} from ${from.x}, ${from.y}`).toBeLessThanOrEqual(24);
+		}
+	});
 });
 
 describe('leaving, saving and going down', () => {

@@ -7,7 +7,7 @@
   "bottom": 212,
   "dark": 0.36,
   "without": ["eel"],
-  "start": { "x": 80, "y": 196 },
+  "start": { "x": 114, "y": 196 },
   "nests": {
     "enemy": "nest",
     "from": [0, 0, 0, 0, 0],
@@ -37,13 +37,13 @@
     }
   ],
   "uses": [
-    { "does": "up", "x": 46, "y": 190, "reach": 28 },
+    { "does": "up", "x": 90, "y": 190, "reach": 20 },
     { "does": "read", "x": 171, "y": 92, "reach": 22 },
     { "does": "take", "x": 484, "y": 184, "reach": 40 },
     { "does": "tool", "x": 430, "y": 188, "reach": 24 }
   ],
   "things": [
-    { "thing": "stairs-down", "x": 46, "y": 206 },
+    { "thing": "stairs-down", "x": 42, "y": 198, "box": [0, 160, 80, 212]},
     { "role": "page", "x": 171, "y": 88 },
     { "thing": "crossing-post", "x": 112, "y": 140 },
     { "thing": "crossing-post", "x": 508, "y": 140 }
