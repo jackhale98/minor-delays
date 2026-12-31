@@ -4,7 +4,7 @@ import { leans, outOf } from '../rules/inside.ts';
 import { inSight, tucked } from '../rules/beyond.ts';
 import { stands, together } from '../rules/builds.ts';
 import { isFind } from '../rules/finds.ts';
-import { homeRooms, passagesOf } from '../rules/home.ts';
+import { gatesOf, homeRooms, passagesOf } from '../rules/home.ts';
 import { WAYS } from '../rules/layout.ts';
 import { changed, type Part, shapes, wrong } from '../rules/parts.ts';
 import { hash } from '../rules/random.ts';
@@ -130,7 +130,7 @@ const SHAPES = {
 	twists: fields<Twist>({ does: list(twisting(), 1), loads: maybe(list(word, 1)), hidden: maybe(flag) }),
 	things: fields<Thing>({ size: more, solid: maybe(flag), waits: maybe(flag), over: maybe(flag), stops: maybe(list(oneOf('shots', 'spit'))), wet: maybe(flag), live: maybe(more), hides: maybe(flag), grows: maybe(flag), opens: maybe(flag), health: maybe(more), glass: maybe(flag), sounds: maybe(fields<NonNullable<Thing['sounds']>>({ cracks: maybe(word), breaks: maybe(word) })), stays: maybe(flag), hurtBy: maybe(list(TOUCHES, 1)), loosens: maybe(more), rolls: maybe(fields<NonNullable<Thing['rolls']>>({ speed: more, damage: more })), breaks: maybe(list(breaking())), flashes: maybe(fields<NonNullable<Thing['flashes']>>({ near: more, reach: more, stun: more, rests: more })), feeds: maybe(fields<NonNullable<Thing['feeds']>>({ takes: more, health: amount, speed: more, says: word })) }),
 	rooms: fields<Room>({
-		kind: oneOf(...ROOMS), name: maybe(word), at: maybe(word), line: maybe(word), leads: maybe(each(fields<Lead>({ room: word, x: amount, y: amount }), WAYS)), needs: maybe(list(word, 1)), width: more, top: amount, bottom: more, dark: maybe(amount), darkOpen: maybe(amount), shorts: maybe(flag), doors: maybe(list(amount, 1)), load: maybe(word), takes: maybe(fields<NonNullable<Room['takes']>>({ times: more, least: more, most: more })), cord: maybe(word), rail: maybe(flag), hidden: maybe(flag), toTheTracks: maybe(flag),
+		kind: oneOf(...ROOMS), name: maybe(word), at: maybe(word), line: maybe(word), leads: maybe(each(fields<Lead>({ room: word, x: amount, y: amount, way: maybe(oneOf('left', 'right')), at: maybe(fields<NonNullable<Lead['at']>>({ x: amount, y: amount })), takes: maybe(more) }), WAYS)), needs: maybe(list(word, 1)), open: maybe(flag), width: more, top: amount, bottom: more, dark: maybe(amount), darkOpen: maybe(amount), shorts: maybe(flag), doors: maybe(list(amount, 1)), load: maybe(word), takes: maybe(fields<NonNullable<Room['takes']>>({ times: more, least: more, most: more })), cord: maybe(word), rail: maybe(flag), hidden: maybe(flag), toTheTracks: maybe(flag),
 		before: maybe(word), says: maybe(word), start: maybe(fields<NonNullable<Room['start']>>({ x: amount, y: amount })), wakes: maybe(fields<NonNullable<Room['wakes']>>({ x: amount, y: amount })),
 		uses: maybe(list(fields<Use & Standing>({ does: oneOf(...USES.home, ...USES.stop, ...USES.beyond), x: amount, y: amount, reach: more, up: maybe(word), until: maybe(words), build: maybe(word), passage: maybe(word), way: maybe(fields<NonNullable<Use['way']>>({ thing: word, x: amount, y: amount, box: maybe(list(amount, 4)) })) }))),
 		builds: maybe(list(fields<Build>({
@@ -169,8 +169,8 @@ const BOSS = 19;
 
 /** What she can't do without even on her first night at home. */
 const NEEDED: readonly string[] = ['map', 'lights'];
-/** What a room at home can be waiting for: the pieces she builds in it, and the passages out of it. */
-const changes = (c: FightContent, id: string): string[] => [...(c.rooms[id]!.builds ?? []).map((b) => b.id), ...passagesOf(c, id)];
+/** What can change about a room at home while she's in it: the pieces she builds in it, and the gates out of it. */
+const changes = (c: FightContent, id: string): string[] => [...(c.rooms[id]!.builds ?? []).map((b) => b.id), ...gatesOf(c, id)];
 /** Every way home could be, part built and part opened up. She can put its pieces up in any order. */
 const everyWay = (all: string[]): string[][] => all.reduce<string[][]>((ways, id) => [...ways, ...ways.map((w) => [...w, id])], [[]]);
 
@@ -349,15 +349,15 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		const walls = [...r.things, ...(r.uses ?? []).flatMap((u) => u.way ?? [])].flatMap(({ thing, box, up, until }: Partial<Room['things'][number]>) => (box ? [{ thing, box, up, until }] : [])), before = Object.values(c.rooms).some((h) => h.kind === 'home' && h.before === id), inside = ({ x, y }: { x: number; y: number }, [left, top, right, bottom]: Box, by: number) => x > left - by && x < right + by && y > top - by && y < bottom + by;
 		if (stops) for (const { thing, y, size, box } of r.things) if (thing && !box && c.things[thing]?.solid && y - (size ?? c.things[thing]!.size) < r.top + 8) say(`rooms/${id}: its ${thing} is too close to the edge of the platform.`);
 		if (stops) for (const { thing, y, size, box } of r.things) if (thing && c.things[thing]?.solid && (box ? box[3]! : y + (size ?? c.things[thing]!.size)) > r.bottom - 8) say(`rooms/${id}: its ${thing} is too close to the bottom edge of the platform.`);
-		if (r.toTheTracks && r.kind !== 'home' && !before) say(`rooms/${id}: only home can have walls up to the tracks.`);
+		if (r.toTheTracks && r.kind !== 'home' && r.kind !== 'platform' && !before) say(`rooms/${id}: only home can have walls up to the tracks.`);
 		for (const wall of walls) {
 			const { thing, box } = wall;
 			if (!thing || !c.things[thing]?.solid) say(`rooms/${id}: its ${thing} has a box, and it isn't solid.`);
 			// The fastest anything goes is about 9 in one step. Whatever's thrown that hard can go over something low, but not through a wall.
 			const least = c.things[thing!]?.stops ? 16 : 6;
 			if (box.length !== 4 || box[2] - box[0] < least || box[3] - box[1] < least) { say(`rooms/${id}: its ${thing} is too thin to keep anyone out. A box is its left, top, right and bottom.`); continue; }
-			// In a room off a station it can be right up against the back wall, with no way in behind it. So can something the room runs itself, like stairs that growth comes down.
-			if (r.kind !== 'car' && r.kind !== 'tunnel' && r.kind !== 'bus' && !r.toTheTracks && box[1] < r.top + 8 && !((r.kind === 'beyond' || r.does?.some((p) => 'thing' in p && p.thing === thing)) && box[1] <= r.top)) say(`rooms/${id}: its ${thing} is too close to the edge of the platform.`);
+			// In a room off a station or off home it can be right up against the back wall, with no way in behind it. So can something the room runs itself, like stairs that growth comes down.
+			if (r.kind !== 'car' && r.kind !== 'tunnel' && r.kind !== 'bus' && !r.toTheTracks && box[1] < r.top + 8 && !((r.kind === 'beyond' || r.kind === 'passage' || r.does?.some((p) => 'thing' in p && p.thing === thing)) && box[1] <= r.top)) say(`rooms/${id}: its ${thing} is too close to the edge of the platform.`);
 			for (const x of r.doors ?? []) if (box[0] < x + 16 && box[2] > x - 16 && (box[1] < r.top + 40 || (r.kind !== 'bus' && box[3] > r.bottom - 14))) say(`rooms/${id}: its ${thing} shuts the door at ${x}.`);
 			for (const u of r.uses ?? []) if (together(u, wall) && inside(u, box, 4)) say(`rooms/${id}: she can't get to its ${u.does}, because its ${thing} is there.`);
 			for (const b of r.builds ?? []) if (inside(b, box, 4)) say(`rooms/${id}: she'd be standing in its ${thing} to build the ${b.id}.`);
@@ -369,7 +369,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		for (const u of r.uses ?? []) {
 			known(c.things, u.way?.thing, `rooms/${id}`, 'thing');
 			if ((u.does === 'bus') !== (u.way !== undefined)) say(`rooms/${id}: only the way to the bus says what shows it, with a "way".`);
-			if (u.way && !u.way.box && u.way.x < r.width + 20) say(`rooms/${id}: its ${u.way.thing} needs a box, or she'd walk through it. Only past the right end can it do without.`);
+			if (u.way && !u.way.box && u.way.x < r.width + 20 && !(!c.things[u.way.thing]?.solid && walls.some(({ up, until, box: [left, , right, bottom] }) => !up && !until && u.way!.x >= left && u.way!.x <= right && u.way!.y <= bottom))) say(`rooms/${id}: its ${u.way.thing} needs a box, or she'd walk through it. Only past the right end can it do without, or flat on a wall that's always there.`);
 		}
 		if (r.kind === 'bus') {
 			known(c.shifts.loads, r.load, `rooms/${id}`, 'train load');
@@ -399,7 +399,6 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 				if (n !== 1 && !waits) { say(`rooms/${id}: a ${r.kind} needs exactly one spot for ${d}${built.length ? `, and it has ${n} once ${built.join(' and ')} ${built.length > 1 ? 'are' : 'is'} up` : ''}.`); break; }
 			}
 			for (const u of r.uses ?? []) if (!does.includes(u.does)) say(`rooms/${id}: a ${r.kind} has no use for ${u.does}.`);
-			if (r.kind === 'home') for (const p of Object.values(c.rooms)) if (p.kind === 'platform' && (['width', 'top', 'bottom'] as const).some((k) => p[k] !== r[k])) say(`rooms/${id}: it has to be the size of the platform, because the switch swaps them under her feet.`);
 			for (const u of r.uses ?? []) if (u.x > r.width || u.y < r.top || u.y > r.bottom) say(`rooms/${id}: she can't get to its ${u.does}.`);
 			known(c.rooms, r.before, `rooms/${id}`, 'room');
 			const was = r.before === undefined ? undefined : c.rooms[r.before];
@@ -409,25 +408,32 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 			const boxes = (of: Room) => JSON.stringify(of.things.flatMap((t) => (t.box && !t.has && stands(t, []) ? [t.box] : [])));
 			if (was && boxes(was) !== boxes(r)) say(`rooms/${id}: ${r.before} has to have the same walls, or she could be standing in one when the lights come on.`);
 			const only = r.kind === 'home' ? 'lights' : 'down', to = (of: Room) => { const u = of.uses?.find((u) => u.does === only); return JSON.stringify([u?.x, u?.y]); };
+			if (to(r) !== '[null,null]' && r.kind === 'home') for (const p of Object.values(c.rooms)) if (p.kind === 'platform' && !p.hidden && (['width', 'top', 'bottom'] as const).some((k) => p[k] !== r[k])) say(`rooms/${id}: it has to be the size of the platform, because the switch swaps them under her feet.`);
 			// At home without a switch, the lights come on by themselves once the nests are gone.
 			if (was && (r.kind === 'stop' || to(r) !== '[null,null]' ? was.uses?.length !== 1 || was.uses[0]!.does !== only : was.uses)) say(`rooms/${r.before}: it needs ${r.kind === 'home' ? `the switch that's in ${id}, if there is one` : 'a way in to its nests'}, and nothing else.`);
 			if (was && r.kind === 'stop' && (was.nests || to(was) !== to(r))) say(`rooms/${r.before}: it's quiet, so it can't have nests, and its way in has to be where it is on ${id}.`);
 		} else if (r.uses && r.kind !== 'beyond' && !Object.values(c.rooms).some((h) => h.before === id)) say(`rooms/${id}: only a home or a stop has things to do in it.`);
 		if (r.builds && r.kind !== 'home') say(`rooms/${id}: only home has anything to build in it.`);
-		for (const spot of [...r.things, ...(r.uses ?? []), ...(r.roams ?? [])]) for (const piece of [spot.up ?? [], spot.until ?? []].flat()) if (!changes(c, id).includes(piece)) say(`rooms/${id}: something waits for "${piece}", and that isn't one of its "builds" or a passage from it.`);
+		for (const spot of [...r.things, ...(r.uses ?? []), ...(r.roams ?? [])]) for (const piece of [spot.up ?? [], spot.until ?? []].flat()) if (!changes(c, id).includes(piece) && !Object.hasOwn(c.keeps, piece)) say(`rooms/${id}: something waits for "${piece}", and that isn't one of its "builds", a gate in it or something to bring home.`);
 		if ((r.kind === 'passage') !== !!r.leads) say(`rooms/${id}: a passage needs "leads", for where it goes, and nothing else has them.`);
-		if (r.needs && r.kind !== 'passage') say(`rooms/${id}: only a passage "needs" anything to open it.`);
+		if ((r.needs || r.open) && r.kind !== 'passage') say(`rooms/${id}: only a passage "needs" anything to open it, or is "open" all along.`);
+		if (r.needs && r.open) say(`rooms/${id}: it's "open" all along, so there's nothing it "needs".`);
+		if (r.kind === 'passage' && Object.hasOwn(c.keeps, id)) say(`rooms/${id}: there's something to bring home with that id, and nothing at home could tell which it's waiting for.`);
 		for (const tool of r.needs ?? []) { const t = c.tools[tool]; known(c.tools, tool, `rooms/${id}`, 'tool'); if (t && (!t.from || t.hidden)) say(`rooms/${id}: nobody could open it, because the ${t.name.toLowerCase()} isn't anywhere to be found.`); }
-		for (const [way, { room, x, y }] of Object.entries(r.leads ?? {})) {
+		for (const [way, { room, x, y, way: heads, at, takes }] of Object.entries(r.leads ?? {})) {
 			const to = c.rooms[room], where = `rooms/${id}: its ${way} way`;
 			if (way === 'front' || (way === 'back' && r.back === undefined)) say(`${where} needs a doorway, and there's only a "back" for one.`);
 			if (to?.kind !== 'home' || to.hidden || !to.line) { say(`${where} goes to ${room}, and that isn't a room at home with a "line".`); continue; }
-			if (!to.things.some(({ box }) => box && x - 13 >= box[0] && x + 13 <= box[2] && y === box[3])) say(`${where} comes out at ${x}, ${y} in ${room}, and there's no arch with its foot there.`);
+			if (at && (way === 'back' || at.x > r.width || at.y < r.top || at.y > r.bottom)) say(`${where} is the top of some stairs, so it has to be "left" or "right", and inside the room.`);
+			if (!heads !== !at || (takes && !heads)) say(`${where}: stairs need the "way" she's heading at one end of them and "at", for the other.`);
+			if (heads) { if (!to.things.some(({ box, up, until }) => box && !up && !until && x === box[heads === 'right' ? 0 : 2] && y > box[1] && y < box[3])) say(`${where} is onto stairs at ${x}, ${y} in ${room}, and there's nothing there with that edge.`); }
+			else if (!to.things.some(({ box }) => box && x - 13 >= box[0] && x + 13 <= box[2] && y === box[3])) say(`${where} comes out at ${x}, ${y} in ${room}, and there's no arch with its foot there.`);
 		}
 		if (r.kind === 'home' && !r.hidden && passagesOf(c, id).length && !r.before) say(`rooms/${id}: a passage goes there, so it needs a "before", for what it was like until she took it back.`);
 		for (const b of r.builds ?? []) {
 			const where = `rooms/${id}: ${b.id}`;
 			if (!/^[a-z][a-z0-9-]*$/.test(b.id)) say(`${where}: this is an id, so use small letters, numbers and dashes.`);
+			if (Object.hasOwn(c.keeps, b.id)) say(`${where}: there's something to bring home with that id, and nothing at home could tell which it's waiting for.`);
 			if (pieces.filter((other) => other === b.id).length > 1) say(`${where}: there are two pieces of home with this id, and a save couldn't tell them apart.`);
 			if (b.price) costs(where, b.price, true);
 			if (!b.price === !b.needs) say(`${where}: it needs either a "price" or "needs", for one that's free.`);

@@ -11,6 +11,8 @@ import type { Riders } from './ride.ts';
 
 /** For each letter: its color in the dark, at the edge of the light, in the light, and what it turns into when it's soaked. */
 export type Shades = Record<string, [string, string, string, string]>;
+/** What a piece of a room at home waits for: something she's brought home, how many stations she's lit, or how many stations' pages she's read. */
+export interface Waits extends Standing { has?: string; lit?: number; read?: number }
 export interface Layout {
 	width: number;
 	/** Side by side from the left: the bay, then whatever is on top of it. */
@@ -19,7 +21,7 @@ export interface Layout {
 	/** The bays whose strip of lights still works in the dark. */
 	working?: number[];
 	/** On top of all that. In a place that turns, `only` is for what's gone once it has, or what's there from then on. In the end of one, it's for what's there until the nests are gone, or once they are. */
-	also?: { draw: string; x: number; y: number; only?: 'before' | 'after' | 'nests' | 'cleared' }[];
+	also?: ({ draw: string; x: number; y: number; only?: 'before' | 'after' | 'nests' | 'cleared' } & Waits)[];
 	/** What's beyond each end, where nobody can go. The first of each is the nearest. */
 	past?: { left?: string[]; right?: string[] };
 	/** Things that look different at this station, by the drawing they use instead. */
@@ -33,14 +35,16 @@ export interface Layout {
 	/** Its ends and doorways that look different in this room, by the drawing they use instead. It's an empty one for a doorway or an end that something else in the room draws. */
 	ends?: Record<string, string>;
 	light?: Light;
+	/** At home: what the light is like by then, on top of that. The last that fits is used. */
+	lights?: (Light & Waits)[];
 	/** Lamps nearer the floor, for a room lit in patches. */
-	pools?: Pool[];
+	pools?: (Pool & Waits)[];
 	/** How far past its right end there's something to see, so the picture goes on that far. */
 	shows?: number;
 	/** The same past its left end, so she isn't right at the edge of the screen when she's up against the wall. */
 	before?: number;
 	/** What stands in the room only to be looked at, from art/things. The rules know nothing of it. */
-	stands?: (Stand & { /** What's found for that spot, from content/keeps. Once it's home, this goes. */ until?: string })[];
+	stands?: (Stand & Waits)[];
 }
 /** A long low patch of light on the floor: its middle, how wide the row of lamps over it is, and how far past them it reaches. */
 export interface Pool { x: number; y: number; wide: number; reach: number }
@@ -250,6 +254,11 @@ export interface Settled { lit?: number; has?: readonly string[]; read?: number;
 const by = (p: Partial<Camp['looks'][number]>, { lit = 0, has = [], read = 0, roam = null, built = [] }: Settled): boolean => (p.lit ?? 0) <= lit && (p.read ?? 0) <= read && (p.has === undefined || has.includes(p.has)) && (p.roam === undefined || p.roam === roam) && holds(p, built);
 /** Whether somebody's moved in yet, by the drawing of them. */
 export const lives = (camp: Camp, draw: string, so: Settled): boolean => camp.stands.some((p) => p.draw === draw && by(p, so));
+/** A room at home with drawings of its own, as it is by now. */
+export function furnish(layout: Layout, so: Settled): Layout {
+	const there = (p: Waits) => by(p, so), light = layout.lights?.filter(there).at(-1);
+	return { ...layout, ...(layout.also && { also: layout.also.filter(there) }), ...(layout.stands && { stands: layout.stands.filter(there) }), ...(layout.pools && { pools: layout.pools.filter(there) }), ...(light && { light: { ...layout.light, ...light } }) };
+}
 /** A station with people living in it. */
 export function settle(layout: Layout, camp: Camp, sheet: Record<string, Frame>, so: Settled): Layout {
 	const { dark = false } = so, there = (p: Partial<Camp['looks'][number]>) => by(p, so);

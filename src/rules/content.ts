@@ -394,7 +394,7 @@ export interface Thing {
 
 /** A rectangle of floor: its left, top, right and bottom edges, in the room. */
 export type Box = [left: number, top: number, right: number, bottom: number];
-/** At home: only there once she's put this piece up, or only until she has, or any one of these. They're the ids of `builds`, and of the passages that lead from here, which count from when they're open. */
+/** At home: only there once she's put this piece up, or only until she has, or any one of these. They're the ids of `builds`, of the passages that lead from here, which count from when they're open, and of what there is to bring home, in keeps/. */
 export interface Standing { up?: string; until?: string | string[] }
 /** A piece of home, for her to put up. She pays for it, or it's free once she's done something. */
 export interface Build {
@@ -430,10 +430,16 @@ export interface Room {
 	at?: string;
 	/** At home: the line whose trains stop in it. A new game starts in the one for home's own line, and the rest are hers once she's been through a passage and taken them back. */
 	line?: string;
-	/** In a passage: which of its ways goes to which room at home, and where in that room she walks in, at the foot of the arch. See home.ts. */
-	leads?: Partial<Record<Way, { room: string; x: number; y: number }>>;
-	/** In a passage: the tools that open its gate, all of them. Once it's open it stays open. Without this, nothing in the game opens it yet. */
+	/**
+	 * In a passage: which of its ways goes to which room at home, and where in that room she walks in, at the foot of the arch. See home.ts. A stair along that room's back wall is walked onto from beside
+	 * it, so it says which `way` she's heading, and x is the edge of it. `at` is where in here that comes out, where that isn't the very end of it, and `takes` is how long she's seen on the steps on her way in, in seconds.
+	 * One that only goes to one room is a room off that one, to be in and not to go through.
+	 */
+	leads?: Partial<Record<Way, { room: string; x: number; y: number; way?: 'left' | 'right'; at?: { x: number; y: number }; takes?: number }>>;
+	/** In a passage: the tools that open its gate, all of them. Once it's open it stays open. Without this or `open`, nothing in the game opens it yet. */
 	needs?: string[];
+	/** In a passage: there's no gate, so it's open from the first night the room it's off is hers. */
+	open?: boolean;
 	width: number;
 	top: number;
 	bottom: number;
@@ -478,7 +484,7 @@ export interface Room {
 	theme?: string; fits?: 'in' | 'dry' | 'on' | 'end';
 	/** Where there's room for a doorway in its back wall, and for steps at the front. There can always be a way out at either end. */
 	back?: number; front?: number;
-	/** How far down the ways out at either end are, where that isn't the middle of the floor. */
+	/** How far down the ways out at either end are, where that isn't the middle of the floor. At home, something else has the rest of that end. */
 	sides?: { left?: number; right?: number };
 	/** What's holding a room at home until she takes it back, from content/enemies. It wakes once the nests are gone, and the lights come on when it's dead. It's rooted at the `lair`. */
 	boss?: string;

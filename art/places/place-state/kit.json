@@ -26,12 +26,12 @@
     ]
   },
   "home": {
-    "width": 460,
+    "width": 650,
     "across": 36,
     "floor": ["floor"],
-    "past": {"left": ["past-left"], "right": ["past-right"]},
+    "past": {"left": ["past-left"], "right": ["past-tunnel"]},
     "looks": {"column": "column-tile"},
-    "bays": [["plain", "lamp"], ["plain", "lamp"], ["tile", "lamp"], ["corridor", "lamp"], ["plain", "lamp"], ["tile", "lamp"], ["plain", "lamp"]],
+    "bays": [["plain", "lamp"], ["plain", "lamp"], ["tile", "lamp"], ["corridor", "lamp"], ["plain", "lamp"], ["tile", "lamp"], ["plain", "lamp"], ["panels", "lamp"], ["tile", "lamp"], ["plain", "lamp"]],
     "also": [
       {"draw": "sign", "x": 61, "y": 15},
       {"draw": "sign", "x": 292, "y": 15},
@@ -45,18 +45,19 @@
     ]
   },
   "station": {
-    "width": 460,
+    "width": 650,
     "across": 36,
     "floor": ["floor"],
-    "past": {"left": ["past-left"], "right": ["past-right"]},
+    "past": {"left": ["past-left"], "right": ["past-tunnel"]},
     "looks": {
       "column": "column-tile",
       "bench": "bench-wood",
       "light-switch": "light-switch-off",
-      "shut-passage": "shut-passage-grown"
+      "shut-passage": "shut-passage-grown",
+      "break-stairs": "break-stairs-grown"
     },
-    "lit": {"light-switch": "light-switch", "shut-passage": "shut-passage"},
-    "bays": [["plain", "lamp"], ["plain", "lamp"], ["tile", "lamp"], ["corridor", "lamp"], ["plain", "lamp"], ["tile", "lamp"], ["plain", "lamp"]],
+    "lit": {"light-switch": "light-switch", "break-stairs": "break-stairs", "shut-passage": "shut-passage"},
+    "bays": [["plain", "lamp"], ["plain", "lamp"], ["tile", "lamp"], ["corridor", "lamp"], ["plain", "lamp"], ["tile", "lamp"], ["plain", "lamp"], ["panels", "lamp"], ["tile", "lamp"], ["plain", "lamp"]],
     "also": [
       {"draw": "sign", "x": 61, "y": 15},
       {"draw": "sign", "x": 292, "y": 15},

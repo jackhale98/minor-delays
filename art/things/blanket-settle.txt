@@ -1,0 +1,22 @@
+# The horse blanket, over the seats in the break room. It's the one from bunk-blanket.txt.
+# foot: how far above the floor it lies. rise: it lies on something, so it has no shadow.
+
+foot -6
+rise 1
+
+[whole]
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kwwwwwNNNNNcccccwwwwwNNNNNcccccwwwwwNNNNNk
+kwwwwwNNNNNcccccwwwwwNNNNNcccccwwwwwNNNNNk
+kwwwwwNNNNNcccccwwwwwNNNNNcccccwwwwwNNNNNk
+kwwwwwNNNNNcccccwwwwwNNNNNcccccwwwwwNNNNNk
+kcccccwwwwwNNNNNcccccwwwwwNNNNNcccccwwwwwk
+kcccccwwwwwNNNNNcccccwwwwwNNNNNcccccwwwwwk
+kcccccwwwwwNNNNNcccccwwwwwNNNNNcccccwwwwwk
+kcccccwwwwwNNNNNcccccwwwwwNNNNNcccccwwwwwk
+kNNNNNcccccwwwwwNNNNNcccccwwwwwNNNNNccccck
+kNNNNNcccccwwwwwNNNNNcccccwwwwwNNNNNccccck
+kNNNNNcccccwwwwwNNNNNcccccwwwwwNNNNNccccck
+kNNNNNcccccwwwwwNNNNNcccccwwwwwNNNNNccccck
+kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk

@@ -90,7 +90,7 @@ describe('things to bring home', () => {
 		expect(checkFight(here, { kinds: [], loads: [], alerts: [] }).join('\n')).toContain('no thing to bring home called "gone"');
 	});
 	test('all have a place at home', () => {
-		const { pieces, looks, stands } = art.home.camp, used = new Set([...pieces, ...looks, ...stands, ...Object.values(fightContent.rooms).flatMap((r) => r.things)].map((p) => p.has).concat(fightContent.rooms.home!.roams!.flatMap((r) => r.has)));
+		const { pieces, looks, stands } = art.home.camp, used = new Set([...pieces, ...looks, ...stands, ...Object.values(fightContent.rooms).flatMap((r) => r.things), ...Object.values(art.rooms).flatMap(Object.values).flatMap((r) => ('kinds' in r ? [] : [...r.also ?? [], ...r.stands ?? []]))].map((p) => p.has).concat(fightContent.rooms.home!.roams!.flatMap((r) => r.has)));
 		expect(Object.keys(fightContent.keeps).filter((id) => !used.has(id))).toEqual([]);
 	});
 	test('show up at home when she has them, and people when their stations are lit', () => {
@@ -150,13 +150,13 @@ describe('what rides the trains', () => {
 		}
 	});
 	test('looks out on the side of the car that stops by her', () => {
-		const { width, doors } = fightContent.rooms.platform!, out = art.trains['blue-car']!;
+		const { width, doors } = fightContent.rooms.platform!, middle = doors!.reduce((sum, x) => sum + x, 0) / doors!.length, out = art.trains['blue-car']!;
 		for (const cars of trains) for (const direction of [0, 1] as const) for (const trip of ['a', 'b', 'c']) {
 			const drawn = new Trains(art, fightContent, 'Blue', '#0000ff', width, doors!), who = { trip, direction, cars, loads: cars.map(() => 'busy'), station: HOME }, gap = atGap(trip, cars.length, HOME), { left, at } = drawn.stop(who);
 			for (const i of gap) {
 				const edge = left + (direction ? 1 : -1) * (at - i) * (out.width + art.places['blue-car']![out.between]!.rows[0]!.length), x = drawn.lookout({ ...who, riders: [{ id: 'cat', at: i }] }, i)!;
 				// A small phone shows a good 280 columns, with her in the middle of them.
-				expect([cars[i], direction, edge + x > width / 2 - 140 && edge + x + 17 < width / 2 + 140]).toEqual([cars[i], direction, true]);
+				expect([cars[i], direction, edge + x > middle - 140 && edge + x + 17 < middle + 140]).toEqual([cars[i], direction, true]);
 			}
 		}
 	});

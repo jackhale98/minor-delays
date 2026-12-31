@@ -18,8 +18,8 @@ const RAISE = 1.25, STEPS = 0.2, BLOWS = 4;
 export const pieces = (content: FightContent): Build[] => Object.values(content.rooms).flatMap((r) => (r.hidden ? [] : r.builds ?? []));
 /** Whether something at home goes when this does, or comes when it does. */
 const goes = ({ until }: Standing, id: string | undefined): boolean => id !== undefined && [until ?? []].flat().includes(id);
-/** What's been built at home, and which passages from it are open. */
-export const upNow = ({ built, opened }: Pick<Run, 'built' | 'opened'>): string[] => [...built, ...opened];
+/** What there is at home by now: what she's built, which passages from it are open, and what she's brought back. */
+export const upNow = ({ built, opened, has }: Pick<Run, 'built' | 'opened' | 'has'>): string[] => [...built, ...opened, ...has];
 /** Whether something at home is there, by what's up now. */
 export const stands = (spot: Standing, up: readonly string[]): boolean => (spot.up === undefined || up.includes(spot.up)) && !up.some((id) => goes(spot, id));
 /** Whether she's standing on a piece's outline. */

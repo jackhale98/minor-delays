@@ -193,7 +193,7 @@ export class Scene {
 		this.#where = where;
 		this.sprites.line = here.colors;
 		this.#follows = Follower.of(this.art, this.content, run);
-		this.#rests = this.#follows && fight.kind === 'home' ? resting(this.art, this.content, fight) : null;
+		this.#rests = this.#follows && !this.#follows.stays ? resting(this.art, this.content, fight) : null;
 		this.#ride = fight.calm && Ride.drawn(this.art, run.at.line) ? new Ride(this.art, this.content, run, here.color, this.calm, here.sky, here.rider, here.colors) : null;
 		this.#meets = [];
 		if (this.#ride) return;
@@ -459,9 +459,11 @@ export class Scene {
 				if (train.open) for (const d of doors.slice(0, atGap(train.who.trip, train.who.loads.length, train.who.station).length)) for (const [i, w] of [10, 6, 2].entries()) block(g, arrow, d - w / 2, fight.bottom - 8 + i * 2, w, 2);
 			}
 		}
-		for (const [open, x, way] of [[exits.down, 12, -1], [exits.up, fight.width - 12, 1]] as const) if (open) for (const [i, h] of [10, 6, 2].entries()) block(g, arrow, x + way * i * 2, (fight.top + fight.bottom) / 2 - h / 2, 2, h);
+		for (const [open, x, way] of [[exits.down, 12, -1], [exits.up, fight.width - 12, 1]] as const) if (open) for (const [i, h] of [10, 6, 2].entries()) block(g, arrow, x + way * i * 2, this.#outAt(fight, way) - h / 2, 2, h);
 	}
 
+	/** How far down the end of a platform the way out of it is. */
+	#outAt({ room, top, bottom }: Fight, way: number): number { return this.content.rooms[room]!.sides?.[way < 0 ? 'left' : 'right'] ?? (top + bottom) / 2; }
 	/** An arrow to the stairs up to the street. While they're out of sight it's at that edge of the screen, over whatever's there and between the buttons, and once she's at them she doesn't need it. */
 	#wayUp({ player, top, bottom }: Fight, { x, y, reach, way }: Use, cx: number): void {
 		if (Math.hypot(player.x - x, player.y - y) < reach) return;
@@ -587,7 +589,7 @@ export class Scene {
 	}
 
 	/** What's there for show, as if it were in the rules. A chalk mark goes once what it's for is there. */
-	#stands(run: Run): ThingHere[] { return (this.#dressed?.layout.stands ?? []).filter(({ until }) => !until || !run.has.includes(until)).map(({ draw, x, y }) => ({ id: 0, kind: draw, x, y, size: this.content.things[draw]?.size ?? 8, health: null, left: null, live: null, spent: 0 })); }
+	#stands(run: Run): ThingHere[] { return (this.#dressed?.layout.stands ?? []).filter(({ until = [] }) => ![until].flat().some((id) => run.has.includes(id))).map(({ draw, x, y }) => ({ id: 0, kind: draw, x, y, size: this.content.things[draw]?.size ?? 8, health: null, left: null, live: null, spent: 0 })); }
 	/** She holds up what she's found, and everything else goes dark. */
 	#found(run: Run, fight: Fight, tool: string, cx: number, cy: number): void {
 		const g = this.#g, p = fight.player, how = this.#pose(run, fight), at = this.sprites.holds(PERSON, how), { notes, frames } = this.art.things[tool]!, tall = frames.whole!.rows.length, x = p.x + at.x, y = p.y + at.y;
@@ -745,7 +747,7 @@ export class Scene {
 	/** The light down the stairs, and her on her way up them, with the rail on this side in front of her. */
 	#upstairs(run: Run, fight: Fight, t: ThingHere, drawing: string): void {
 		const { notes } = this.art.things[drawing]!, p = fight.player;
-		shines(this.#g, this.art.palette, t, notes, this.#sky, this.#camera, this.view.columns);
+		if (notes.street) shines(this.#g, this.art.palette, t, notes, this.#sky, this.#camera, this.view.columns);
 		if (this.#climbs === null) return;
 		const { x, y, walked } = climbing(t, notes, p, this.#climbs), left = leftward(notes);
 		this.#hauls(t, notes, fight, { x, y, walked }, left);
@@ -950,7 +952,7 @@ export class Scene {
 				from = post ? post[0] + post[1] : to;
 			}
 		}
-		for (const [open, x] of [[exits.down, 14], [exits.up, fight.width - 14]] as const) if (open) hole(x, (fight.top + fight.bottom) / 2, 40);
+		for (const [open, x, way] of [[exits.down, 14, -1], [exits.up, fight.width - 14, 1]] as const) if (open) hole(x, this.#outAt(fight, way), 40);
 		for (const [x, y, r] of this.#effects.lights()) hole(x, y, r);
 		this.#g.setTransform(1, 0, 0, 1, 0, 0);
 		this.#g.drawImage(canvas, 0, 0);

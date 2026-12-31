@@ -6,7 +6,7 @@ import { beyondAt, goIn as comeIn, turned, waysFrom } from '../src/rules/beyond.
 import { pieces, stands } from '../src/rules/builds.ts';
 import { worth } from '../src/rules/boss.ts';
 import { cargo } from '../src/rules/finds.ts';
-import { homeRooms, passagesOf } from '../src/rules/home.ts';
+import { homeRooms, gatesOf } from '../src/rules/home.ts';
 import { money, nextTime } from '../src/play/words.ts';
 import { aboard, dayOut } from '../src/play/rider.ts';
 import type { Art } from '../src/art/check.ts';
@@ -29,6 +29,8 @@ import { RIDES, together, whole } from './whole.ts';
 
 // The whole game with a pretend clock, feed, screen and device: what's on screen after a player does things in some order.
 
+/** Whatever shows the way up to the buses, wherever there's one. */
+const UPSTAIRS = Object.values(fightContent.rooms).flatMap((r) => (r.uses ?? []).flatMap((u) => u.way?.thing ?? []));
 /** Home with everything up, for the tests that are about something else. */
 const UP = pieces(fightContent).map((b) => b.id);
 const NOON = '2026-12-29T17:00:00Z', NIGHT = '2026-12-29T08:30:00Z', EVENING = late.recorded, { line: LINE, station: HOME } = home;
@@ -4771,7 +4773,7 @@ describe('shuttle buses', () => {
 		await wait((end - Date.now()) / 1e3 - 1.2);
 		await up(game);
 		game.catch(1);
-		const stairs = () => peek(game).fight!.things.some((t) => t.kind === 'street-stairs');
+		const stairs = () => peek(game).fight!.things.some((t) => UPSTAIRS.includes(t.kind));
 		await wait(0.9);
 		expect([Date.now() > end, stairs()]).toEqual([true, true]);
 		await wait(1.5);
@@ -4869,7 +4871,7 @@ describe('shuttle buses', () => {
 		const game = await at(ids[start + i]!, listing(...some.map((n) => start + n)));
 		expect([game.shuttle, game.buses.map((b) => b.to)]).toEqual([`Shuttle buses replace trains and some riders between ${name(start)} and ${name(start + 3)}.`, [...(i < 3 ? [name(start + 3)] : []), ...(i ? [name(start)] : [])]]);
 		expect(game.board.length > 0).toBe(i === 0 || i === 3);
-		expect(peek(game).fight!.things.some((t) => t.kind === 'street-stairs')).toBe(true);
+		expect(peek(game).fight!.things.some((t) => UPSTAIRS.includes(t.kind))).toBe(true);
 	});
 	test('one that lists a single station is nothing at all', async () => {
 		const game = await at(ids[start + 1]!, listing(start + 1));
@@ -5136,7 +5138,7 @@ describe('shuttle buses', () => {
 		await arrive(game);
 		game.getOff();
 		await post(game);
-		expect([game.buses, game.shuttle, game.board.length > 0, peek(game).fight!.things.some((t) => t.kind === 'street-stairs')]).toEqual([[], '', true, false]);
+		expect([game.buses, game.shuttle, game.board.length > 0, peek(game).fight!.things.some((t) => UPSTAIRS.includes(t.kind))]).toEqual([[], '', true, false]);
 	});
 	test('one that\'s for next month changes nothing', async () => {
 		vi.stubGlobal('location', { ...location, search: '' });
@@ -5172,7 +5174,7 @@ describe('a room for another line', () => {
 	};
 	/** Everything there is to have on home's own line. */
 	const all = () => ({ version: 2, lit: stations.map((s) => s.id), read: stations.map((s) => s.id), built: UP, has: Object.keys(fightContent.keeps), owns: [...Object.keys(fightContent.upgrades), ...Object.keys(fightContent.weapons)], tools: Object.keys(fightContent.tools).filter((id) => fightContent.tools[id]!.from), purse: { cents: 9e4, tickets: { 2: 30 } }, skips: 3 });
-	const [GATE] = passagesOf(fightContent, homeRooms(fightContent).find((r) => fightContent.rooms[r]!.line === LINE)!), KEYS = fightContent.rooms[GATE!]!.needs!;
+	const [GATE] = gatesOf(fightContent, homeRooms(fightContent).find((r) => fightContent.rooms[r]!.line === LINE)!), KEYS = fightContent.rooms[GATE!]!.needs!;
 	test.each([['with the home line lit and everything found but that', { ...all(), tools: all().tools.filter((id) => !KEYS.includes(id)) }], ['on the first day', { version: 2, lit: [HOME] }]])('without the key to it there\'s no way through, %s, and nothing says there might be', async (_, save) => {
 		// The MBTA has buses and alerts on the other line, for whoever asks.
 		const asks = [orangeShuttles.data, orangeShuttles.data], urls: string[] = [];
@@ -5190,7 +5192,7 @@ describe('a room for another line', () => {
 			// The end of the platform is right beside it, so she may be asked about walking.
 			if (game.screen === 'walk') game.resume();
 		}
-		expect([game.run!.opened.filter((o) => o === id), game.run!.homes, game.line.id, game.buses, game.shuttle, game.run!.fight!.things.some((t) => t.kind === 'street-stairs')]).toEqual([[], [HOME], LINE, [], '', false]);
+		expect([game.run!.opened.filter((o) => o === id), game.run!.homes, game.line.id, game.buses, game.shuttle, game.run!.fight!.things.some((t) => UPSTAIRS.includes(t.kind))]).toEqual([[], [HOME], LINE, [], '', false]);
 		await goTo(game, 'map'); game.use(); await wait(1.5);
 		expect(game.screen).toBe('map');
 		game.settled = true;
@@ -5226,7 +5228,7 @@ describe('a room for another line', () => {
 		expect([again.hint, again.run!.opened]).toEqual(['', [GATE]]);
 	});
 	test('a tool in a file of its own and a line in the passage\'s are all it takes to open one', async () => {
-		const [id] = passagesOf(fightContent, homeRooms(fightContent).find((r) => fightContent.rooms[r]!.line === LINE)!), at = Object.keys(fightContent.tools).find((t) => fightContent.tools[t]!.from)!;
+		const [id] = gatesOf(fightContent, homeRooms(fightContent).find((r) => fightContent.rooms[r]!.line === LINE)!), at = Object.keys(fightContent.tools).find((t) => fightContent.tools[t]!.from)!;
 		const content = { tools: { ...fightContent.tools, 'some-key': { ...fightContent.tools[at]!, name: 'Some key' } }, rooms: { ...fightContent.rooms, [id!]: { ...fightContent.rooms[id!]!, needs: ['some-key'] } } };
 		const by = async (tools: string[], built = UP) => {
 			kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME], built, tools }));
@@ -5336,7 +5338,7 @@ describe('a room for another line', () => {
 		expect(has(won)).toEqual(['home', { ...had, [more]: 1 }, 1, true]);
 	});
 	/** It's hers, and the way there's open. She was in `room` when the game was closed. */
-	const hersNow = (more: object = {}) => void kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME], built: UP, won: [next], opened: passagesOf(fightContent, next), ...more }));
+	const hersNow = (more: object = {}) => void kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME], built: UP, won: [next], opened: gatesOf(fightContent, next), ...more }));
 	const routes = () => { const urls: URL[] = [], was = feed!; feed = (url) => { urls.push(new URL(url)); return was(url); }; return () => urls.splice(0).filter((u) => /predictions|alerts/.test(u.pathname)).map((u) => u.searchParams.get('filter[route]')); };
 	test('on the test page the map still has it open at another hour', async () => {
 		hersNow();
@@ -5392,7 +5394,7 @@ describe('a room for another line', () => {
 		// A passage isn't somewhere she stays, so it's the last room she was in.
 		hersNow();
 		const game = await open(NOON);
-		await into(game, Object.values(fightContent.rooms[passagesOf(fightContent, next)[0]!]!.leads!).find((l) => l.room === first)!);
+		await into(game, Object.values(fightContent.rooms[gatesOf(fightContent, next)[0]!]!.leads!).find((l) => l.room === first)!);
 		expect(game.run!.fight!.kind).toBe('passage');
 		expect((await open(NOON)).run!.fight!.room).toBe(first);
 	});
@@ -5414,7 +5416,7 @@ describe('a room for another line', () => {
 	const [NEAR, FAR] = orangeShuttles.data, [ITS] = shuttles.data, between = (from: string, to: string) => `Shuttle buses replace trains and some riders between ${from} and ${to}.`, theirs = lines.get(other)!.line.stations, called = (id: string) => theirs.find((s) => s.id === id)!.name;
 	/** The stations either side of home on the other line, going down it and up it. */
 	const [below, above] = [-1, 1].map((by) => theirs[theirs.findIndex((s) => s.id === HOME) + by]!.name) as [string, string];
-	const stairs = (game: Game) => game.run!.fight!.things.some((t) => t.kind === 'street-stairs');
+	const stairs = (game: Game) => game.run!.fight!.things.some((t) => UPSTAIRS.includes(t.kind));
 	test('buses are only on the line they\'re for, and she can ride one from that line\'s room', async () => {
 		posting({ [other]: [NEAR!] });
 		hersNow();

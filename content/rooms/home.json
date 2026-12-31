@@ -2,11 +2,12 @@
   "kind": "home",
   "line": "Blue",
   "before": "home-overrun",
-  "width": 460,
+  "width": 650,
   "top": 66,
   "bottom": 172,
   "dark": 0,
   "doors": [137, 323],
+  "sides": { "right": 141 },
   "toTheTracks": true,
   "start": { "x": 205, "y": 146 },
   "wakes": { "x": 88, "y": 132 },
@@ -25,21 +26,14 @@
     { "thing": "book-shelf", "x": 436, "y": 107, "box": [420, 92, 453, 110], "up": "shelf" },
     { "thing": "sheeted-machine", "x": 185, "y": 111, "box": [168, 96, 202, 113], "until": "machine" },
     { "thing": "fare-machine", "x": 185, "y": 111, "box": [168, 96, 202, 113], "up": "machine" },
-    { "thing": "kettle", "x": 285, "y": 113, "size": 4, "has": "kettle" },
     { "thing": "column", "x": 160, "y": 112, "size": 5 },
     { "thing": "column", "x": 300, "y": 112, "size": 5 },
-    { "thing": "clock", "x": 160, "y": 113, "has": "clock" },
-    { "thing": "bell", "x": 300, "y": 113, "has": "bell" },
-    { "thing": "bear", "x": 106, "y": 114, "size": 4, "has": "bear" },
-    { "thing": "beach-chair", "x": 56, "y": 152, "has": "beach-chair" },
-    { "thing": "umbrella", "x": 80, "y": 154, "has": "umbrella" }
+    { "thing": "bell", "x": 160, "y": 113, "has": "bell" },
+    { "thing": "break-stairs", "x": 557, "y": 106, "box": [526, 0, 650, 109] }
   ],
   "roams": [
-    { "has": ["cat"], "up": "map-room" },
-    { "has": ["cat", "rug"], "thing": "cat-rug", "x": 240, "y": 150 },
-    { "has": ["cat", "fish"], "thing": "cat-fish", "x": 282, "y": 124, "up": "booth" },
-    { "has": ["cat", "beach-chair"], "thing": "cat-chair", "x": 56, "y": 153 },
-    { "has": ["cat"], "thing": "cat-rug", "x": 62, "y": 126, "until": "map-room" }
+    { "has": ["cat"], "thing": "cat-rug", "x": 62, "y": 126, "until": "map-room" },
+    { "has": ["cat"], "up": "map-room" }
   ],
   "uses": [
     { "does": "map", "x": 32, "y": 118, "reach": 24, "until": ["map-room", "gallery"] },
@@ -49,7 +43,7 @@
     { "does": "machine", "x": 185, "y": 120, "reach": 26, "up": "machine" },
     { "does": "lights", "x": 358, "y": 115, "reach": 20 },
     { "does": "books", "x": 436, "y": 115, "reach": 24, "up": "shelf" },
-    { "does": "bus", "x": 446, "y": 156, "reach": 18, "way": { "thing": "street-stairs", "x": 534, "y": 168 } }
+    { "does": "bus", "x": 512, "y": 114, "reach": 18, "way": { "thing": "bus-card", "x": 622, "y": 108 } }
   ],
   "builds": [
     { "id": "workbench", "name": "Workbench", "needs": [{ "cents": 1 }, { "tools": 1 }], "wants": "Needs a fare card.", "x": 395, "y": 118, "reach": 24, "chalk": { "thing": "chalk-bench", "x": 395, "y": 111, "floor": [369, 91, 421, 122] } },

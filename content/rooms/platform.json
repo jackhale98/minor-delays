@@ -1,13 +1,16 @@
 {
   "kind": "platform",
-  "width": 460,
+  "width": 650,
   "top": 66,
   "bottom": 172,
   "dark": 0.42,
   "doors": [137, 323],
+  "toTheTracks": true,
+  "sides": { "right": 141 },
   "things": [
     { "thing": "column", "x": 160, "y": 112, "size": 5 },
     { "thing": "column", "x": 300, "y": 112, "size": 5 },
-    { "thing": "bench", "x": 230, "y": 122 }
+    { "thing": "bench", "x": 230, "y": 122 },
+    { "thing": "break-stairs", "x": 557, "y": 106, "box": [526, 0, 650, 109] }
   ]
 }

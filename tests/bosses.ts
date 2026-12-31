@@ -1,6 +1,6 @@
 import { fightContent, home, lines, rails } from '../src/content/index.ts';
 import { toEnd } from '../src/play/trial.ts';
-import { openPassage, passagesOf, roomFor } from '../src/rules/home.ts';
+import { openPassage, gatesOf, roomFor } from '../src/rules/home.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import { f, run, start } from './rules.ts';
 
@@ -22,7 +22,7 @@ export function at(station: string, opened: string[] = []): Shift {
 /** Its name, and a shift that's just come in where it is. */
 export const ways: [string, () => Shift][] = [
 	...Object.entries(beyond).filter(([, b]) => tuned(b.boss)).map(([id, b]): [string, () => Shift] => [enemies[b.boss!]!.name!, () => { const s = at(id); toEnd(s); return s; }]),
-	...passagesOf(fightContent, FIRST).flatMap((id) => Object.entries(rooms[id]!.leads!).filter(([, l]) => tuned(rooms[rooms[l.room]!.before ?? '']?.boss)).map(([way, l]): [string, () => Shift] => [enemies[rooms[rooms[l.room]!.before!]!.boss!]!.name!, () => {
+	...gatesOf(fightContent, FIRST).flatMap((id) => Object.entries(rooms[id]!.leads!).filter(([, l]) => tuned(rooms[rooms[l.room]!.before ?? '']?.boss)).map(([way, l]): [string, () => Shift] => [enemies[rooms[rooms[l.room]!.before!]!.boss!]!.name!, () => {
 		const s = at(home.station);
 		openPassage({ content: s.content, run: s.run, fight: f(s) }, id);
 		const { x, y } = Object.values(rooms[id]!.leads!).find((to) => to.room === FIRST)!;

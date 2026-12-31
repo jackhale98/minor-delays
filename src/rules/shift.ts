@@ -149,7 +149,7 @@ export class Shift {
 	}
 
 	/** The kind of shift changes while you're on the platform, as when the last train goes or the first one is due. */
-	turn(kind: string): void { if (this.run.fight && atPlatform(this.run.fight) && this.content.shifts.kinds[kind]) this.run.kind = kind; }
+	turn(kind: string): void { if (this.run.fight && (atPlatform(this.run.fight) || this.run.fight.kind === 'passage') && this.content.shifts.kinds[kind]) this.run.kind = kind; }
 
 	/** What she can do from where she's standing. In the dark that's only the switch, and not until the nests have gone. */
 	get near(): (Use & { /** What's on the button, for something the room does. */ says?: string }) | null {
@@ -317,7 +317,7 @@ export class Shift {
 	/** Hears where buses are running in place of trains. It counts wherever she has the next ride to pick: on a platform, lit or not, or as one stops. A ride that's under way goes on to where it was going. */
 	replace(buses: Run['buses']): void {
 		const { run } = this;
-		if (run.phase !== 'fork' && !(run.fight && atPlatform(run.fight))) return;
+		if (run.phase !== 'fork' && !(run.fight && (atPlatform(run.fight) || run.fight.kind === 'passage'))) return;
 		run.buses = buses.map((stretch) => [...stretch]);
 		this.#street();
 	}

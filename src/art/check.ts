@@ -4,8 +4,8 @@ import { pieces as homes } from '../rules/builds.ts';
 import type { Behavior, FightContent, Place } from '../rules/content.ts';
 import { armsIn, EDGES, skin } from './arms.ts';
 import type { Frame, Palette, Sheet } from './grids.ts';
-import { calls, type Camp, carOf, type Kit, type Rooms, type Shades } from './places.ts';
-import { aboard, type Ride, shown } from './ride.ts';
+import { calls, type Camp, carOf, type Kit, type Rooms, type Shades, type Waits } from './places.ts';
+import { aboard, type Ride, shown, STRETCH } from './ride.ts';
 import { MIRRORED, RIDES as FEEDS } from './rides.ts';
 import { type Outside, pieces } from './trains.ts';
 import { passing, type Windows } from './views.ts';
@@ -43,8 +43,8 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 		const where = `art/places/${place}/kit.json: ${kind}`, all = Object.values(content.rooms), fleet = Object.entries(content.fleets).find(([line]) => carOf(line) === place)?.[1];
 		const of = (kind: string) => { const some = all.filter((r) => r.kind === kind && (r.at ?? place) === place), own = some.filter((r) => r.at); return own.length ? own : some; };
 		if ('kinds' in room) { for (const id of fleet ? [...fleet.ordinary, ...Object.keys(fleet.special), ...Object.values(fleet.own)] : []) if (content.rooms[id] && content.rooms[id].width !== room.width) say(`${where} is ${room.width} wide, and content/rooms/${id}.json is ${content.rooms[id].width}.`); continue; }
-		// A platform's does for home and for a lit one, unless they've got their own. The one she lives at is never just a lit one.
-		const uses = content.rooms[kind]?.theme === place || content.rooms[kind]?.at === place ? [[content.rooms[kind]]] : [kind, ...(kind === 'platform' ? ['stop', 'home'].filter((k) => !kinds[k] && !(k === 'stop' && kinds.home)) : [])].map(of);
+		// A platform's does for home and for a lit one, unless they've got their own. It goes by the windows of a quiet ride too.
+		const uses = content.rooms[kind]?.theme === place || content.rooms[kind]?.at === place ? [[content.rooms[kind]]] : kind === 'platform' ? [[{ width: STRETCH }, ...['stop', 'home'].flatMap((k) => (kinds[k] ? [] : of(k)))]] : [of(kind)];
 		for (const some of uses) if (!some.some((r) => r.width === room.width)) say(some[0] ? `${where} is ${room.width} wide, and the room's ${some[0].width}, so it would never be seen.` : `${where} is for a room there isn't.`);
 		if (room.sky && !views[place]) say(`${where} shows the sky, and there's no art/places/${place}/windows.json to say what's in it.`);
 		const wide = room.bays.reduce((sum, [bay]) => sum + (drawing(place, bay ?? '')?.rows[0]?.length ?? 0), 0);
@@ -81,10 +81,15 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 	for (const draw of aboard(home.camp.riders)) if (!home.sheet[draw]) say(`art/home/kit: there's no drawing called ${draw}.`);
 	for (const { draw } of home.camp.pieces) if (!home.sheet[draw]) say(`art/home/kit: there's no drawing called ${draw}.`);
 	for (const { draw } of home.camp.stands) if (!folders.things[draw]) say(`art/home/kit: there's no art/things/${draw}.txt.`);
-	for (const { draw, has } of [...home.camp.pieces, ...home.camp.looks, ...home.camp.stands, ...home.camp.pools.map((p) => ({ draw: 'a pool of light', has: p.has }))]) if (has !== undefined && !Object.hasOwn(content.keeps, has)) say(`art/home/kit: ${draw} waits for "${has}", and there's no content/keeps/${has}.json.`);
-	const built = new Set(homes(content).map((b) => b.id));
-	for (const [id, kinds] of Object.entries(rooms)) for (const r of Object.values(kinds)) if (!('kinds' in r)) for (const { draw, until } of r.stands ?? []) if (until !== undefined && !Object.hasOwn(content.keeps, until)) say(`art/places/${id}/kit.json: ${draw} goes once she has "${until}", and there's no content/keeps/${until}.json.`);
-	for (const p of [...home.camp.pieces, ...home.camp.looks, ...home.camp.stands, ...home.camp.pools]) for (const id of [p.up ?? [], p.until ?? []].flat()) if (!built.has(id)) say(`art/home/kit: ${'draw' in p ? p.draw : 'a pool of light'} waits for "${id}", and that isn't a piece of home to build.`);
+	const comes = new Set([...homes(content).map((b) => b.id), ...Object.keys(content.rooms).filter((id) => content.rooms[id]!.kind === 'passage'), ...Object.keys(content.keeps)]), waits = (where: string, { draw = 'a light', has, up, until }: Waits & { draw?: string }) => {
+		if (has !== undefined && !Object.hasOwn(content.keeps, has)) say(`${where}: ${draw} waits for "${has}", and there's no content/keeps/${has}.json.`);
+		for (const id of [up ?? [], until ?? []].flat()) if (!comes.has(id)) say(`${where}: ${draw} waits for "${id}", and that isn't a piece of home to build, a passage or something to bring home.`);
+	};
+	for (const [id, kinds] of Object.entries(rooms)) for (const r of Object.values(kinds)) if (!('kinds' in r)) {
+		for (const p of [...r.also ?? [], ...r.stands ?? [], ...r.pools ?? [], ...r.lights ?? []]) waits(`art/places/${id}/kit.json`, p);
+		for (const { draw } of r.stands ?? []) if (!folders.things[draw]) say(`art/places/${id}/kit.json: there's no art/things/${draw}.txt.`);
+	}
+	for (const p of [...home.camp.pieces, ...home.camp.looks, ...home.camp.stands, ...home.camp.pools]) waits('art/home/kit', p);
 	for (const { draw } of home.camp.looks) if (!folders.things[draw]) say(`art/home/kit: there's no art/things/${draw}.txt.`);
 	for (const [kind, folder] of Object.entries(folders) as [keyof typeof folders, Folder][]) for (const [id, { frames }] of Object.entries(folder)) for (const [name, { rows }] of Object.entries(frames)) {
 		const where = `art/${kind}/${id} [${name}]`, strange = new Set(rows.join('').replace(/\./g, '').split('').filter((letter) => !palette[letter]));

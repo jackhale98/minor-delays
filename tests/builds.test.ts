@@ -170,7 +170,7 @@ describe('what there is to build is checked', () => {
 	});
 	test('it isn\'t built inside a wall, and nothing waits for a piece that isn\'t there', () => {
 		expect(broken((r) => { Object.assign(r.builds![0]!, { x: 240, y: 100 }); })).not.toBe('');
-		expect(broken((r) => { r.things[0]!.up = 'piano'; })).not.toBe('');
+		expect(broken((r) => { r.things[0]!.up = 'pianola'; })).not.toBe('');
 	});
 	test('the map and the switch are always there, and nothing she needs comes with a piece that costs', () => {
 		expect(broken((r) => { r.uses = r.uses!.filter((u) => u.until === undefined); })).toContain('map');

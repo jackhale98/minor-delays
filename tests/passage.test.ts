@@ -4,7 +4,7 @@ import { fightContent, lines, rails, REAL } from '../src/content/index.ts';
 import home from '../content/home.json' with { type: 'json' };
 import type { FightContent, Room } from '../src/rules/content.ts';
 import { overrun } from '../src/rules/fight.ts';
-import { homeRooms, openPassage, passagesOf, roomFor } from '../src/rules/home.ts';
+import { homeRooms, openPassage, gatesOf, roomFor } from '../src/rules/home.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import { load } from '../src/play/save.ts';
 import { beat, board, f, light, run, start } from './rules.ts';
@@ -22,7 +22,7 @@ const out = (s: Shift, way: string) => { const p = f(s).player, left = way === '
 const held = (s: Shift) => overrun(f(s)) || !!f(s).boss;
 const change = (id: string, more: Partial<Room>): FightContent => ({ ...fightContent, rooms: { ...fightContent.rooms, [id]: { ...fightContent.rooms[id]!, ...more } } });
 
-for (const passage of passagesOf(fightContent, FIRST)) {
+for (const passage of gatesOf(fightContent, FIRST)) {
 	const ends = Object.entries(fightContent.rooms[passage]!.leads!), [near, here] = ends.find(([, l]) => l.room === FIRST)!, [far, there] = ends.find(([, l]) => l.room !== FIRST)!;
 	const room = fightContent.rooms[there.room]!, before = room.before!, line = room.line!, won = [FIRST, there.room], opened = [passage];
 	/** Through the passage and out at the other end. */
@@ -268,7 +268,7 @@ for (const passage of passagesOf(fightContent, FIRST)) {
 }
 
 test('a gate that needs a tool says so in the passage\'s own file, and only she who has it, standing there, can open it', () => {
-	const id = passagesOf(fightContent, FIRST)[0]!, [tool] = Object.keys(fightContent.tools).filter((t) => fightContent.tools[t]!.from) as [string], shut = change(id, { needs: [tool] }), { x, y } = Object.values(shut.rooms[id]!.leads!).find((l) => l.room === FIRST)!;
+	const id = gatesOf(fightContent, FIRST)[0]!, [tool] = Object.keys(fightContent.tools).filter((t) => fightContent.tools[t]!.from) as [string], shut = change(id, { needs: [tool] }), { x, y } = Object.values(shut.rooms[id]!.leads!).find((l) => l.room === FIRST)!;
 	const by = (tools: string[], more: object = {}, content = shut) => { const s = at(home.line, { tools, ...more }, content); Object.assign(f(s).player, { x, y: y + 8 }); return s; };
 	for (const s of [by([]), by([tool], { opened: [id] }), by([tool], {}, change(id, { needs: undefined }))]) expect(s.near?.does).not.toBe('open');
 	const s = by([tool]);

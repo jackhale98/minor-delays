@@ -44,8 +44,9 @@ describe('home', () => {
 	test('the way up to the buses is offered on its own, wherever she stands', () => {
 		const up = HOME.uses!.find((u) => u.does === 'bus')!;
 		for (const u of [...HOME.uses!.filter((u) => u !== up), ...HOME.builds!]) expect(Math.hypot(u.x - up.x, u.y - up.y), 'does' in u ? u.does : u.id).toBeGreaterThanOrEqual(u.reach + up.reach);
-		// And it stands in front of nothing.
-		expect(up.way!.x).toBeGreaterThan(HOME.width);
+		// And it stands in front of nothing. It's flat on the side of some stairs.
+		const { x, y } = up.way!;
+		expect(HOME.things.some(({ box, up, until }) => box && !up && !until && x > box[0] && x < box[2] && y > box[1] && y <= box[3])).toBe(true);
 	});
 	test('and so it can with everything brought back, wherever the cat is', () => {
 		const roams = new Set<number | null>();
@@ -127,7 +128,7 @@ describe('home', () => {
 		run(boards, 3, { x: 0, y: -1, doors: 2 });
 		expect(boards.run.phase).toBe('boarding');
 		const walks = home();
-		run(walks, 5, { x: 1, y: 0, tunnels: OPEN });
+		run(walks, 9, { x: 1, y: 0, tunnels: OPEN });
 		expect(f(walks).kind).toBe('tunnel');
 		expect(walks.run.direction).toBe(1);
 	});
