@@ -16,11 +16,11 @@ const sim = (s: Shift) => ({ content: s.content, run: s.run, fight: f(s) });
 everywhere((room): Commutes => ({ ...PART, back: [room.width - 60], front: [60] }));
 
 describe('trains that end here, on either side', () => {
-	const NEST = { health: 1000, full: 1000, timer: 1e6, second: 1e6 }, MIDDLE = ROOM.width / 2;
+	const NEST = { health: 1000, full: 1000, timer: 1e6, second: 1e6 }, MIDDLE = (Math.max(...PART.front) + Math.min(...PART.back)) / 2;
 	/** Off the train there, out of the way in the middle, with a nest by each of the two places a train stops and nothing else. */
 	const alone = () => {
 		const s = arrive(AT), here = hereOf(s, 'commutes'), fight = f(s);
-		here.part = { ...PART, off: 0, perMinute: 0 };
+		here.part = { ...PART, off: [0], perMinute: 0, later: [], wakes: { ...PART.wakes, many: 0 } };
 		s.run.full = 1e3;
 		fight.growth = fight.growth.filter((e) => e.nest).slice(0, 2).map((e, i) => Object.assign(e, { ...NEST, ...spot(i ? 1 : -1) }));
 		Object.assign(fight, { coming: [], nextWave: 1e6 });
@@ -180,6 +180,81 @@ describe('trains that end here, on either side', () => {
 		}
 		expect(says).toEqual([2]);
 	});
+	/** Everybody but the nests, and whoever's still on the way. */
+	const about = (s: Shift) => [...f(s).growth.filter((e) => !e.nest), ...f(s).coming].map((e) => e.kind);
+	const clear = (s: Shift) => { f(s).growth = f(s).growth.filter((e) => e.nest); f(s).coming = []; };
+	test('each train brings what it should and more of it than the last, with a kind or two the first one hadn\'t', () => {
+		const { s, here } = alone(), many: number[] = [];
+		here.part = { ...here.part, off: PART.off, later: PART.later, cases: 0 };
+		for (const turn of [1, 2, 3]) {
+			until(s, 0.1, turn);
+			clear(s);
+			place(s, MIDDLE, 120);
+			until(s, -PART.stands + 0.05, turn);
+			const came = about(s), big = PART.later.filter((l) => l.from <= turn).map((l) => l.enemy);
+			for (const kind of new Set(PART.later.map((l) => l.enemy))) expect(came.filter((k) => k === kind)).toHaveLength(big.filter((k) => k === kind).length);
+			many.push(came.length);
+			clear(s);
+		}
+		expect(many[0]).toBe(PART.off[0]);
+		expect(many[1]).toBeGreaterThan(many[0]!);
+		expect(many[2]).toBeGreaterThan(many[1]!);
+	});
+	test('if she never touches the big ones there still aren\'t more of them than two trains bring', () => {
+		const { s, here } = alone(), last = Math.max(...PART.later.map((l) => l.from)), one = PART.later[0]!.enemy;
+		here.part = { ...here.part, later: PART.later, cases: 0 };
+		until(s, -PART.stands, last + 5);
+		expect(about(s).filter((k) => k === one)).toHaveLength(PART.later.filter((l) => l.enemy === one).length * 2);
+	});
+	test('each comes a bit sooner after the last, until there\'s hardly a break', () => {
+		const { s, here } = alone(), breaks: number[] = [];
+		for (let turn = 1; turn <= 6; turn++) { until(s, -1, turn); clear(s); for (let i = 0; i < 600 && here.now.left < 0; i++) go(s, 0.01); breaks.push(here.now.left - PART.warns); }
+		expect(breaks[0]).toBeCloseTo(PART.every - PART.sooner, 0);
+		breaks.slice(1).forEach((b, i) => expect(b).toBeLessThanOrEqual(breaks[i]! + 0.02));
+		expect(breaks[5]).toBeGreaterThan(0.3);
+	});
+	test('an open one spits sooner than it would, and one of them\'s at her. It doesn\'t as its doors open, or from further off than she can see', () => {
+		// Half of what she can see across on a small phone.
+		const SMALL = 189;
+		for (const [far, turn] of [[90, 1], [90, 3], [SMALL, 3]] as const) {
+			const { s, here, nest } = alone();
+			here.part = { ...here.part, cases: 0 };
+			until(s, 0.05, turn);
+			const it = nest(here.now.side), wait = PART.rings[Math.min(turn, PART.rings.length) - 1]!, stay = () => place(s, it.x + far * (it.x < MIDDLE ? 1 : -1), 120);
+			f(s).spits = [];
+			for (const e of f(s).growth) e.second = 1e6;
+			expect(go(s, wait - 0.35, stay).filter((h) => h.type === 'hurt')).toEqual([]);
+			expect(f(s).spits).toEqual([]);
+			go(s, 0.5, stay);
+			const { x, y } = f(s).player, off = f(s).spits.map((b) => { const a = Math.atan2(b.vy, b.vx) - Math.atan2(y - it.y, x - it.x); return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); });
+			expect(off.length > 1).toBe(far < SMALL);
+			if (off.length) expect(Math.min(...off)).toBeLessThan(0.15);
+		}
+	});
+	test('one that\'s had a suitcase goes on spitting with its door shut until the next train\'s in, and what comes out of it is charged', () => {
+		const { s, here, nest } = alone();
+		here.part = { ...here.part, wakes: PART.wakes, warns: 6 };
+		until(s, -PART.stands + 0.1);
+		const it = nest(here.now.side), out = f(s).growth.filter((e) => e.kind === PART.wakes.enemy);
+		expect(here.now.charged).toContain(it.id);
+		expect([out.length, out.every((e) => e.twist === PART.wakes.twist)]).toEqual([PART.wakes.many * new Set(here.now.charged).size * here.part.cases / here.now.charged.length, true]);
+		go(s, 0.2);
+		expect(softens(sim(s), it)).toBe(PART.shut);
+		f(s).spits = [];
+		go(s, PART.rings[0]! + 0.2, () => { clear(s); place(s, it.x + (it.x < MIDDLE ? 90 : -90), 120); });
+		expect(f(s).spits.length).toBeGreaterThan(0);
+		here.part = { ...here.part, cases: 0 };
+		until(s, -0.05, 2);
+		expect(here.now.charged).toEqual([]);
+	});
+	test('once there\'ve been enough of them its doors stay open', () => {
+		const { s, here, nest } = alone();
+		here.part = { ...here.part, cases: 0, wears: 2 };
+		until(s, -PART.stands - 0.1);
+		expect([softens(sim(s), nest(-1)), softens(sim(s), nest(1))]).toEqual([PART.shut, PART.shut]);
+		until(s, -PART.stands - 0.1, 2);
+		expect([softens(sim(s), nest(-1)), softens(sim(s), nest(1))]).toEqual([PART.times, PART.times]);
+	});
 	test('bait stops one with a suitcase', () => {
 		const { s, here, nest } = alone();
 		until(s, -0.8);
@@ -213,13 +288,15 @@ describe('trains that end here, on either side', () => {
 			expect([s.run.phase, fight.door, !!fight.below]).toEqual(['boarding', n, y > 0]);
 		}
 	});
-	test('the bots go and stand across from its doors once they\'ve seen where the others went', () => {
+	test('the bots go over to that end once they\'ve seen where the others went, and then they fight as they would anywhere', () => {
 		const { s, here } = alone();
 		until(s, PART.warns - 0.1);
 		expect(helps(sim(s))).toEqual([]);
 		until(s, 1);
-		const [to] = helps(sim(s)), { side } = here.now;
-		expect([Math.abs(to!.x - (side < 0 ? 510 : 130)) < 40, Math.abs(to!.y - edgeOf(ROOM, side)) > PART.rush]).toEqual([true, true]);
+		const [to] = helps(sim(s)), { side } = here.now, doors = doorsOf(PART, side), mid = doors.reduce((sum, x) => sum + x, 0) / doors.length;
+		expect([Math.abs(to!.x - mid) < 100, Math.abs(to!.y - edgeOf(ROOM, side)) > PART.rush]).toEqual([true, true]);
+		place(s, to!.x, to!.y);
+		expect(helps(sim(s))).toEqual([]);
 	});
 	test('they aren\'t growth she can hit, and they get out of her way', () => {
 		const { s, here } = alone();
@@ -238,6 +315,8 @@ describe('the check catches', () => {
 	test.each<[string, Partial<Commutes>, string]>([
 		['somebody who doesn\'t exist', { carries: 'nobody' }, 'no content/enemies/nobody.json'],
 		['a suitcase carried by something that fights', { carries: CRAWLER }, 'has to be harmless'],
+		['a kind nobody\'s made getting off later', { later: [{ from: 2, enemy: 'nobody' }] }, 'no content/enemies/nobody.json'],
+		['a twist nobody\'s made', { wakes: { ...PART.wakes, twist: 'nothing' } }, 'no content/twists/nothing.json'],
 		['doors past the end', { back: [ROOM.width + 40] }, 'past the end of the platform'],
 		['a train that\'s in sight before anybody knows', { warns: 2 }, 'before the train\'s in sight']
 	])('%s', (_, change, expected) => expect(say(change)).toContain(expected));
