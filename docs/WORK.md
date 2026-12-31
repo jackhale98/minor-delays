@@ -53,6 +53,8 @@ Most of these are here because a room got it wrong.
 - If she has to wait for something, she can see from across the room when it's ready.
 - One hint at most, in one short sentence. It doesn't cover her or the thing it's about.
 - It doesn't play like a stop near it on the same line.
+- The hint shows wherever she's standing, from the spot she starts at. Try it from the bottom of the floor, and by standing still.
+- What she uses is near the middle of the room, or near where she starts.
 
 **How it looks and sounds**
 
@@ -74,6 +76,10 @@ Most of these are here because a room got it wrong.
 - Things on the wall need a negative `foot`. Solid ones stay their own size plus 26 from the ends of the room.
 - A box that stops shots is at least 16 deep. A long thing's shadow comes from its `size`, so make that half its width, less 2.
 - Draw about 40 more rows of floor, for tablets. Look at the right end with the lights on, because that's where a pattern gets cut off.
+- Start her about 40 to the side of the stairs. Solid things stay 8 clear of the front edge.
+- Something big that moves keeps off the spots in `uses`, where finds turn up.
+- A part's drawing is made again when the lights come on. What has to carry on past a win goes in the part's own state.
+- No file in `src/rules` can have a content name in it, even inside another word.
 - A part with `first`, `every` and `warns` all together is taken for a `Beat`.
 - A class name in `Hud.svelte` is shared by everything on the screen. Tie a new rule to its own element, like `.hint.raised`.
 
@@ -82,9 +88,13 @@ Most of these are here because a room got it wrong.
 - She shoots whatever's nearest. Anything she's meant to save for a trick needs `aims` or `ducks`.
 - Holding growth still is free kills. A room that only does that is too easy, however it's tuned.
 - A dash clears about 36 up or down. To get over something she has to be close to it.
+- More growth isn't always harder, because what it drops heals her. Something faster, or coming from a worse side, does more.
+- If she skips the wrong targets by herself, there's nothing left to work out. Let where she stands choose.
+- Growth she can't reach yet can all turn up at once. Count the most that's ever about.
 - In a tall room she's about five rows from the bottom of a small phone's screen. Look at anything drawn there.
 - Bots with no delay win far more than people do. Try them a quarter of a second late as well, and with no powers.
 - `seems` is what a bot that ignores the room goes by. Give it only what somebody who hasn't worked it out would see. `about` in `helps` makes one stand there whatever walks up to it.
+- Measure it four ways: ignoring the trick, using it, using it a quarter of a second late, and practiced. If only the ones that know the answer do well, add one that knows it and doesn't bother.
 
 **Tests**
 
@@ -130,7 +140,7 @@ Tidying that makes the next section quicker comes between sections, when few bra
 | --- | --- | --- |
 | `claude/push-wheel` | At Schedule Adjustment you push the drum into it, and it shoves the drum back at you | The owner's trying it. It wants somebody to play it blind before it goes in |
 | Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly, Wellington, Malden Center and Oak Grove's platform are in. There's a rough Reading Express on `claude/reading-express`. It waits for the owner to play it before it gets proper drawings |
-| Orange to Forest Hills, one branch each | Back Bay, Mass Ave, then outward. The pry bar and Forest Hills' boss, Fall Schedule, come last. Pictures before the fight. `content/tools/pry-bar.json` is only a name so far, so Wellington's shop has something to be shut for. Whoever builds Forest Hills takes it over | Downtown Crossing, Chinatown, Tufts, Back Bay, Mass Ave, Ruggles and Roxbury Crossing are in. Stony Brook and Jackson Square are being built. New builders take Green Street and Forest Hills |
+| Orange to Forest Hills, one branch each | Back Bay, Mass Ave, then outward. The pry bar and Forest Hills' boss, Fall Schedule, come last. Pictures before the fight. `content/tools/pry-bar.json` is only a name so far, so Wellington's shop has something to be shut for. Whoever builds Forest Hills takes it over | Downtown Crossing, Chinatown, Tufts, Back Bay, Mass Ave, Ruggles, Roxbury Crossing and Stony Brook are in. Jackson Square, Green Street and Forest Hills are being built |
 | Something to read at every station | The facts are on [something that was in the room all along](PLAN.md#station-books), and not a plaque that turns up when you win | A new builder does the first three, and the owner sees a picture of them. Then the rest get done the same way. Until then new rooms keep a spot for it |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
