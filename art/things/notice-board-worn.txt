@@ -1,0 +1,37 @@
+# A sheet of plywood people have been stapling things to for years. Good outdoors.
+# foot: rows below the spot it stands on, so on the wall it's negative.
+# rise: it hangs, so it has no shadow.
+# reads: which drawing in pages/ it is up close, and the colors that are different on it, two by two.
+
+foot -13
+rise 0
+reads notice C B B b c C
+
+[whole]
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kgCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCgk
+kBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBk
+kBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBk
+kBBBwwwwwwwwBBggBBBBbbbbbbcccccbBBBBBk
+kBBBwwwwwwwwBBBBggBBBBBBBBcccccBBBBBBk
+kBBbwGGGGGGwBBBBBBBBBBBBBBcBBBcBBBBBBk
+kBBBwwwwwwwwBBBwwwwwwwwBBBcccccBBBBBBk
+kBBBwGGGGwwwBBBwGGGGGwwBBBcBBccBBBBBBk
+kBBBwwwwwwwwBBBwwwwwwwwBBBcccccBBggBBk
+kBBBwGGGGGwwBBBwGGGGwwBBBBbbbbbBBBBBBk
+kBBBwwwwwwwwBBBwwwwwwBBBBBBBBBBBBBBBBk
+kBBBwGGGGwwwBBBwwBwwBBBBBBBBBBBggBBBBk
+kBBBwwwwwwwBbbbbbbbbbbBBBggBwwwwwwBBBk
+kBBBwwwwwwBBBBBBBBBBBBBBBBBBwGGGGwwBBk
+kBBBbbbbbbbbBBBBBBBBBBBBBBBwwwwwwwwBBk
+kBBBBBBBBBBBBBBBBBBBBBBBBBBwwGGGGwBBBk
+kBBBBBBBBBBBBBBBBBBBmmmBBBbBwwwwwwBBBk
+kBBBggBmmmmmmmmmmBBBmmBBBBBBBBBBBBBBBk
+kBBBBBBmmmmmmmmmmBBBmBBBBBBBBBBBBBBBBk
+kBBBBBBmGGGGGGGGmggBBBBBBBBBBBBBBBBBBk
+kBBbbbbmmmmmmmmmmBBBBBBBBBBBBBBBBBBBBk
+kBBBBBBmGGGGGGmmmBBBBBBBBBBBBBBBBBBBBk
+kBBBBBBmmmmmmmmmmBbbbbbbbbbbbbggBBBBBk
+kBBBBBBbbbbbbbbbbBBBBBBBBBBBBBBBBBBBBk
+kgBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBgk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk

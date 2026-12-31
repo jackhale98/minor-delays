@@ -1,0 +1,40 @@
+# A journal with a black cover, open on an old oil drum.
+# foot: rows below the spot it stands on, so on the wall it's negative.
+# reads: which drawing in pages/ it is up close, and the colors that are different on it, two by two.
+
+foot 2
+hides 10
+reads journal B G b k C M
+
+[whole]
+.......................
+.......................
+....kkkkkkkkkkkkkkkk...
+...kwwwwwwwkwwwwwwwk...
+...kwGGGGwwkwGGGGwwk...
+..kwwwwwwwckcwwwwwwwk..
+..kwGGGGGwckcwGGGwwwk..
+..kwwwwwwwckcwwwwwwwk..
+.kkkkkkkkkkkkkkkkkkkkk.
+.kkkkkkkkkkkkkkkkkkkkk.
+.kMMMMMMMMMMMMMMMMMMMk.
+.kqQQQqqqqqqqqqqqqjjjk.
+.kqQQQqqqqqqqqqqqqjjjk.
+.kqQQQqqqqqqqqqqqqjjjk.
+.kqQQQqqqqqqqqqqqqjjjk.
+.kqQQQqqqqqqqqqqqqjjjk.
+.kkkkkkkkkkkkkkkkkkkkk.
+.kQQQQQQQQQQQQQQQQQQQk.
+.kqQQQqqqqqqqqqqqqjjjk.
+.kqQQQqqqqqqqqqqqqjjjk.
+.kqQQQqqqqqqqqqqqqjjjk.
+.kqQQQqqqqqqqqqqqqjjjk.
+.kqQQQqqqqqqqqqqqqjjjk.
+.kkkkkkkkkkkkkkkkkkkkk.
+.kQQQQQQQQQQQQQQQQQQQk.
+.kqQQQqqqqqqqqqqqqjjjk.
+.kqQQQqqqqqqqqqqqqjjjk.
+.kqQQQqqqqqqqqqqqqjjjk.
+.kqQQQqqqqqqqqqqqqjjjk.
+.kqQQQqqqqqqqqqqqqjjjk.
+..kkkkkkkkkkkkkkkkkkk..

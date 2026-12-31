@@ -1,0 +1,40 @@
+# A journal, left open on a small desk against the wall, with a mug and a pencil.
+# foot: rows below the spot it stands on, so on the wall it's negative.
+# reads: which drawing in pages/ it is up close, and the colors that are different on it, two by two.
+
+foot 2
+hides 14
+reads journal
+
+[whole]
+................................
+................................
+................................
+.......kkkkkkkkkkkkkkkk.........
+......kwwwwwwwkwwwwwwwk...kkkk..
+......kwGGGGwwkwGGGGwwk..kmmMkk.
+.....kwwwwwwwckcwwwwwwwk.kmmMkk.
+.....kwGGGGGwckcwGGGwwwk.kmmMk..
+.....kwwwwwwwckcwwwwwwwk.kkkkkk.
+kkkkkkBBBBBBBBkBBBBBBBBkkkkkkkkk
+kkYYYkkkkkkkkkkkkkkkkkkkccccccck
+kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCk
+kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+.kCCCCCCCCCCCCCCCCCCCCCCCCCCCCk.
+.kBBBBBBBbbbbbbbbbbbbbbBBBBBBBk.
+.kBBBBBBBbbbbbggggbbbbbBBBBBBBk.
+.kBBBBBBBbbbbbbbbbbbbbbBBBBBBBk.
+.kBBBBBBBBBBBBBBBBBBBBBBBBBBBBk.
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.
+.kCBBkkkkkkkkkkkkkkkkkkkkkkCBBk.
+.kCBBk....................kCBBk.
+.kCBBk....................kCBBk.
+.kCBBk....................kCBBk.
+.kCBBk....................kCBBk.
+.kCBBk....................kCBBk.
+.kCBBk....................kCBBk.
+.kCBBk....................kCBBk.
+.kCBBk....................kCBBk.
+.kCBBk....................kCBBk.
+.kkkkk....................kkkkk.

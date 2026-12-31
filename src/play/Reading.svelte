@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { holding, lay, show } from '../drawing/pages.ts';
+	import { holding, lay, show, upClose } from '../drawing/pages.ts';
 	import type { Game, Page } from './game.svelte.ts';
 
 	let { game, page }: { game: Game; page: Page } = $props();
-	const { art } = $derived(game), drawing = $derived(art.pages[page.on]!.frames.whole!), twice = $derived(drawing.notes.page!.length > 4);
+	const { art } = $derived(game), drawing = $derived(upClose(art, page.on)!), twice = $derived(drawing.notes.page!.length > 4);
 	const ink = (name: string) => art.palette[String(drawing.notes[name]![0])];
 	let over: HTMLElement, side: HTMLElement, words = $state<HTMLElement[]>([]), paper: HTMLCanvasElement, held = $state<HTMLCanvasElement[]>([]);
 	const holds = $derived(Object.keys(art.tools.hands!.frames).filter((name) => drawing.notes[name]));
@@ -34,7 +34,7 @@
 {#snippet first()}<h2 style:color={ink('title')}>{page.name}</h2>{#if page.opened}<p>Opened {page.opened}</p>{/if}<p>{page.note}</p>{/snippet}
 {#snippet rest()}{#each page.facts as fact (fact)}<p>{fact}</p>{/each}{/snippet}
 
-<div class={['over', !twice && 'plate']} bind:this={over} inert={!game.settled}>
+<div class={['over', !twice && drawing.notes.lamp && 'plate']} bind:this={over} inert={!game.settled}>
 	<article style:color={ink('text')}>
 		<canvas bind:this={paper} aria-hidden="true"></canvas>
 		{#if twice}<div class="words" bind:this={words[0]}>{@render first()}</div><div class="words" bind:this={words[1]}>{@render rest()}</div>{:else}<div class="words" bind:this={words[0]}>{@render first()}{@render rest()}</div>{/if}

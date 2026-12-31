@@ -4,6 +4,7 @@ import { compose, deal, type Kit, type Layout } from '../src/art/places.ts';
 import { busiest, outfits, pieces } from '../src/art/trains.ts';
 import { fightContent, home, lines } from '../src/content/index.ts';
 import { dress } from '../src/drawing/dress.ts';
+import { upClose } from '../src/drawing/pages.ts';
 import { Trains } from '../src/drawing/trains.ts';
 import { placeAt } from '../src/rules/track.ts';
 import { pieces as homes, stands } from '../src/rules/builds.ts';
@@ -115,7 +116,7 @@ describe('the stations', () => {
 test('every station has something to read it on, and there\'s a drawing of that up close', () => {
 	for (const { line, places } of lines.values()) {
 		const ids = line.stations.map((s) => s.id), on = ids.map((_, i) => placeAt(places, ids, i).madeOf.page!);
-		for (const [i, page] of on.entries()) expect(art.pages[page], `${line.name}, ${ids[i]}`).toBeDefined();
+		for (const [i, page] of on.entries()) expect(upClose(art, page), `${line.name}, ${ids[i]}`).toBeDefined();
 		expect(new Set(on).size, line.name).toBeGreaterThan(line.id === home.line ? 1 : 0);
 	}
 });
