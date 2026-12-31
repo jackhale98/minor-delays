@@ -22,7 +22,7 @@
       "button": "Shove it",
       "opens": 2.1,
       "weak": 18,
-      "swells": { "every": 2, "for": 5, "many": 3, "each": 12 },
+      "swells": { "every": 1.6, "for": 4.5, "many": 3, "each": 12 },
       "brings": "door-holder",
       "sounds": { "warns": "cart-creaks", "comes": "cart-rolls", "over": "cart-hits" }
     }
