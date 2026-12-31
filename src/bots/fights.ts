@@ -71,7 +71,9 @@ export const allIn = (content: FightContent, line: string, room: string): FightC
 /** One fight, until it's won or she's down. */
 export function fight(b: Bout, seed: number, { weapon, skill, bought, powers, uses }: Kit, usual: FightContent = fightContent, most = 480): Went {
 	const content = b.kind === 'ride' && b.room ? allIn(usual, b.line, b.room) : usual;
-	const owns = owned(content, bought, weapon), bot = new Bot(seed + 7, skill, uses), luck = { seed: seed + 99 };
+	// A room that's shut up until she has what's found there is only a fight once she does.
+	const theirs = b.kind === 'room' ? Object.keys(content.weapons).filter((id) => content.weapons[id]!.from === b.at) : [];
+	const owns = [...new Set([...owned(content, bought, weapon), ...theirs])], bot = new Bot(seed + 7, skill, uses), luck = { seed: seed + 99 };
 	const fresh = () => Shift.start(content, { seed, weapon, kind: 'day', lines: everywhere(), line: b.line, home: b.from ?? home.station, lit: [b.from ?? home.station, ...(b.kind === 'end' || b.kind === 'room' ? [b.at] : [])], lights: true, owns });
 	const shift = b.kind === 'held' ? meet(b.id, seed, weapon, bought, content) : fresh(), { run } = shift, explorer = new Explorer(bot);
 	const give = () => { const cells = (all: Record<string, number>) => Object.entries(all).reduce((sum, [id, level]) => sum + (content.powers[id]!.gives.health ?? 0) * level, 0), more = cells(powers) - cells(run.powers); run.powers = { ...powers }; run.full += more; run.health = Math.min(run.full, run.health + Math.max(0, more)); };

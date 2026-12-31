@@ -8,7 +8,7 @@ import { frozen, hit, hurt, noise, say } from '../hits.ts';
 import { type Always, ending, type Help, rests } from '../parts.ts';
 import { caught, felled, perched, total } from '../roosts.ts';
 import type { Fight, Growth, Sim } from '../state.ts';
-import { release } from '../weapons.ts';
+import { holds, release } from '../weapons.ts';
 
 type At = { x: number; y: number };
 /** A piece of the floor. Its near and far edges are level, and its sides lean: this far along for each row up. */
@@ -237,7 +237,7 @@ function cover(s: Sim, { now }: Doing, on: boolean): void {
 	if (now.up) p.covered = true; else delete p.covered;
 	// What was coming out of a hose stops there and then, and what's left in it waits too.
 	if (now.up) delete p.jet?.on;
-	if (was && !now.up && on && p.still > 0 && p.charge > 0.1) release(s);
+	if (was && !now.up && on && p.still > 0 && p.charge > 0.1 && !holds(s)) release(s);
 }
 
 /** The floor under it's dangerous while it's coming down, and she's told where. */

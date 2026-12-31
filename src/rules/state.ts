@@ -1,5 +1,6 @@
 import type { Box, FightContent, RoomKind, Touch, Way, Worn } from './content.ts';
 import type { Found } from './finds.ts';
+import type { Loan } from './loan.ts';
 import type { Doing, Part } from './parts.ts';
 
 // The whole state of a shift is plain data, so it can be saved at any moment, sent anywhere and picked up exactly where it was.
@@ -36,6 +37,10 @@ export interface Player {
 	covered?: true;
 	/** Her next release hits harder. */
 	primed: boolean;
+	/** With something heavy: up while she dashes, then on its way down, and then on the floor and so is she, for this many seconds each. */
+	heft?: { falls: number; stays: number; /** It's because she stopped, and not for a dash. */ stop?: true; /** It's coming down once more, with this much charge, and this many times as hard. */ again?: { charge: number; much: number; stop?: true } };
+	/** She's walked since it last came down, so stopping brings it down. */
+	wound?: true;
 	/** With water: how many seconds of pressure she has, and how many is all she can. How hard it hits this time, which way it's pointing, and seconds until it next hurts what's in it. While it's coming out, `on` is whatever it's at. */
 	jet?: { left: number; of: number; harder: number; angle: number; next: number; on?: number };
 }
@@ -209,6 +214,10 @@ export type Happened =
 	/** What grew over a way out has nothing to live on. */
 	| { type: 'wither'; x: number; y: number; size: number }
 	| { type: 'ring' | 'burst'; x: number; y: number; reach: number }
+	/** Something heavy comes down on the floor. `much` is how charged she was, and `on` how many were right under it. */
+	| { type: 'pound'; x: number; y: number; reach: number; much: number; on: number }
+	/** A short swing, at something there. */
+	| { type: 'swing'; x: number; y: number; toX: number; toY: number }
 	/** Water starts coming out of the hose. */
 	| { type: 'jet'; x: number; y: number }
 	| { type: 'break' | 'wire' | 'switch' | 'current' | 'splash' | 'land' | 'flash'; x: number; y: number; size: number }
@@ -241,6 +250,8 @@ export type Happened =
 	| { type: 'gushes'; x: number; y: number; toY: number; size: number }
 	/** Something plugged in has ended up in water. */
 	| { type: 'shorts'; x: number; y: number; size: number }
+	/** She's won what she took, so it's hers for good. */
+	| { type: 'hers'; id: string; x: number; y: number }
 	/** A bit of water from the end of a hose, and what it lands on. */
 	| { type: 'dribble'; x: number; y: number; toX: number; toY: number }
 	| { type: 'hurt' | 'heal' | 'full' | 'shoot' | 'volley' | 'special' | 'dash' | 'bait' | 'blast' | 'spit' | 'warning' | 'brake' | 'lit' | 'steady' | 'rise' | 'freeze' | 'down' | 'found' | 'open' | 'overhead' | 'chime' | 'opens' | 'shuts'; x: number; y: number }
@@ -384,6 +395,8 @@ export interface Run {
 	tools: string[]; tool: string | null; opened: string[];
 	/** The tools she's found on this trip. */
 	got?: string[];
+	/** What she's taken that isn't hers till she's won the fight it started, and what she went down without winning. */
+	loan?: Loan; still?: { id: string; at: string };
 	/** The place off the station she's at, once she's been into it: how long she's spent there, what she's picked up, and the growth she's left behind in each room. */
 	beyond: { place: string; seconds: number; taken: string[]; /** The weapon she's hung in the cabinet. */ hung?: string; rooms: Record<string, Resting[]>; away?: Record<string, Away>; /** What was lying about on the platform when she went in. */ left?: Fight['hearts']; /** What's lying about in the room whose nests kept the station dark, now that it's lit. */ hearts?: Fight['hearts']; /** She's picked up the tool that's here since she came in, so nobody's been round it since it turned. */ fresh?: boolean } | null;
 	/** The train, or null on foot. `to` is the id of the last station it goes to. */

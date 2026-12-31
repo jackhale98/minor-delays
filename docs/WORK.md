@@ -171,7 +171,7 @@ Tidying that makes the next section quicker comes between sections, when few bra
 | --- | --- | --- |
 | `claude/push-wheel` | At Schedule Adjustment you push the drum into it, and it shoves the drum back at you | The owner's trying it. It wants somebody to play it blind before it goes in |
 | Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly, Wellington, Malden Center and Oak Grove's platform are in. There's a rough Reading Express on `claude/reading-express`. It waits for the owner to play it before it gets proper drawings |
-| `claude/track-hammer` | The repair shop behind the shut door at Wellington, and the weapon that's in it | The shop's built, and somebody's played it blind. It's being fixed, and then `then` comes out of `content/barriers/shop-door.json` |
+| `claude/track-hammer` | The repair shop behind the shut door at Wellington, and the weapon that's in it | The shop's built and opens with the pry bar. The hammer comes down when she stops now, so somebody new plays it blind before it goes in |
 | `claude/maverick-loop` | The old streetcar loop, and the boarded-up door to it that the pry bar opens. Nests ride round on trucks, and she can shove one off to deal with later | A rough one to play first. Its drawings wait until shoving is clearly the fun way to win |
 | Something to read at every station | The facts are on [something that was in the room all along](PLAN.md#station-books), and not a plaque that turns up when you win | The first three are done: a journal at Orient Heights, a notice board at Assembly and a sheet of paper at Tufts. Green Street and Forest Hills came with theirs. The owner sees a picture of them. Then the rest get done [the same way](#something-to-read-at-a-station) |
 | Room at home | [A break room behind State](PLAN.md#a-room-for-each-line), a longer room for the Orange Line, and its table, carpet and planter to build | Pictures of both empty, half full and finished, for the owner to see. Then they get built |
@@ -184,7 +184,6 @@ Do these between bigger ones. Take a line out when it's done.
 
 - Whole trips came out about 4 points harder for the bots once there were ten more powers to be offered. Look again when the owner's played with them.
 - With the powers somebody would have by then, a middling bot wins more than 90% of the time without using the room's trick at Government Center, Aquarium, Maverick, Airport, Wood Island, Suffolk Downs, Beachmont, Revere Beach, both fights at Orient Heights, Wonderland's midway, and every Orange station from Downtown Crossing to Ruggles. Near home that's fine. Farther out it should climb. Do it in one go once the owner's played them, against [the plan's targets](PLAN.md#how-hard-it-gets).
-- Undertow is offered with the pressure washer, which shoves growth back anyway, so it's a dull pick.
 - With the pressure washer at a boss, nothing says when she's too far off to reach it.
 - Five passport facts in Stand Clear have no source we could find, and Kent Street's still says it's going to close. It closed on December 14, 2026.
 

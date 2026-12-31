@@ -1,0 +1,69 @@
+{
+  "repair-shop": {
+    "width": 460,
+    "shows": 104,
+    "sky": "windows",
+    "floor": [
+      "floor"
+    ],
+    "bays": [
+      [
+        "wall"
+      ]
+    ],
+    "ends": {
+      "wall-left": "end-left",
+      "wall-right": "beyond",
+      "steps-shut": "steps"
+    },
+    "also": [
+      {
+        "draw": "crane",
+        "x": 118,
+        "y": 11
+      },
+      {
+        "draw": "jack",
+        "x": 169,
+        "y": 74
+      },
+      {
+        "draw": "jack",
+        "x": 291,
+        "y": 74
+      },
+      {
+        "draw": "jack",
+        "x": 407,
+        "y": 74
+      },
+      {
+        "draw": "creeps-pit",
+        "x": 190,
+        "y": 94,
+        "only": "nests"
+      },
+      {
+        "draw": "creeps-car",
+        "x": 191,
+        "y": 41,
+        "only": "nests"
+      },
+      {
+        "draw": "pendant",
+        "x": 60,
+        "y": 0
+      },
+      {
+        "draw": "pendant",
+        "x": 214,
+        "y": 0
+      },
+      {
+        "draw": "pendant",
+        "x": 376,
+        "y": 0
+      }
+    ]
+  }
+}

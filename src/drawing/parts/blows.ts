@@ -96,7 +96,7 @@ export const draw: Draw<Doing> = ({ g, art: { palette }, calm }) => {
 			// What she fires with it behind her has a long tail, and the water goes white.
 			if (now.much > 0.5) {
 				for (const o of fight.shots) if (o.vy > 0 && downwind(p, o)) for (const [side, color] of [[-1, palette.a!], [0, '#ffffff'], [1, palette.a!]] as const) line(o.x + side, o.y - TAIL.up, o.x + side - o.vx * TAIL.long * (side ? 0.6 : 1), o.y - TAIL.up - o.vy * TAIL.long * (side ? 0.6 : 1), (px, py) => block(g, color, px, py, 1, 1));
-				const jet = s.content.weapons[s.run.weapon]?.stop.find((part) => part.do === 'jet');
+				const jet = s.content.weapons[s.run.weapon]?.stop?.find((part) => part.do === 'jet');
 				if (jet && spraying(fight) && Math.sin(p.jet!.angle) > 0.2) {
 					const { angle } = p.jet!, far = reaches(s, p, angle, jet.range), from = { x: p.x + p.face * HAND.out, y: p.y - HAND.up }, dx = p.x + Math.cos(angle) * far - from.x, dy = p.y + Math.sin(angle) * far - from.y, long = Math.hypot(dx, dy), x = dx / long, y = dy / long;
 					const on = (at: number, side: number): [number, number] => [from.x + x * at - y * side, from.y + y * at + x * side];

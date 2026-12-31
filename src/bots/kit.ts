@@ -12,6 +12,6 @@ export const wayOut = (stations: readonly string[], home: string, id: string): O
 export const HELD_OUT: Out = { stops: 0, far: 0.5 };
 /** What they'd have bought, and a power for every two stops on the way. */
 export function kitFor({ stops, far }: Out, weapon: string, content: FightContent = fightContent): { bought: ReturnType<typeof boughtBy>; powers: Record<string, number> } {
-	const some = Object.keys(content.powers).filter((id) => !content.powers[id]!.hidden && !content.powers[id]!.needs && !content.powers[id]!.riding), liked = favorites[weapon as keyof typeof favorites] ?? [], at = (id: string) => (liked.includes(id) ? liked.indexOf(id) : 99);
+	const some = Object.keys(content.powers).filter((id) => !content.powers[id]!.hidden && !content.powers[id]!.needs && !content.powers[id]!.riding && !content.weapons[weapon]!.without?.includes(id)), liked = favorites[weapon as keyof typeof favorites] ?? [], at = (id: string) => (liked.includes(id) ? liked.indexOf(id) : 99);
 	return { bought: boughtBy(far), powers: Object.fromEntries(some.toSorted((a, b) => at(a) - at(b)).slice(0, powersBy(stops)).map((id) => [id, 1])) };
 }
