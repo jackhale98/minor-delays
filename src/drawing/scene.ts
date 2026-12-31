@@ -546,8 +546,8 @@ export class Scene {
 		}
 	}
 
-	/** What's there for show, as if it were in the rules. */
-	#stands(): ThingHere[] { return (this.#dressed?.layout.stands ?? []).map(({ draw, x, y }) => ({ id: 0, kind: draw, x, y, size: this.content.things[draw]?.size ?? 8, health: null, left: null, live: null, spent: 0 })); }
+	/** What's there for show, as if it were in the rules. A chalk mark goes once what it's for is there. */
+	#stands(run: Run): ThingHere[] { return (this.#dressed?.layout.stands ?? []).filter(({ until }) => !until || !run.has.includes(until)).map(({ draw, x, y }) => ({ id: 0, kind: draw, x, y, size: this.content.things[draw]?.size ?? 8, health: null, left: null, live: null, spent: 0 })); }
 	/** She holds up what she's found, and everything else goes dark. */
 	#found(run: Run, fight: Fight, tool: string, cx: number, cy: number): void {
 		const g = this.#g, p = fight.player, how = this.#pose(run, fight), at = this.sprites.holds(PERSON, how), { notes, frames } = this.art.things[tool]!, tall = frames.whole!.rows.length, x = p.x + at.x, y = p.y + at.y;
@@ -578,7 +578,7 @@ export class Scene {
 		for (const t of fight.things) if (!t.fills && !off(t) && !this.#screens.hung(t) && !this.art.things[t.kind]!.notes.water && !this.art.things[t.kind]!.notes.laid) all.push([t.y, () => (this.content.things[t.kind]!.hides ? this.#cover(fight, t) : this.#thing(run, fight, t))]);
 		// What she needs to build with is by whatever she could build now, and never by anything else.
 		for (const { id, x, y } of this.#plans(run, fight)) if (run.ready.includes(id)) all.push([y - 1, () => { this.#shadow(x + BOARDS, y, 26); this.#put(this.sprites.still('things', 'to-build', 'whole'), x + BOARDS, y); }]);
-		for (const t of this.#stands()) if (!off(t)) all.push([t.y, () => this.#thing(run, fight, t)]);
+		for (const t of this.#stands(run)) if (!off(t)) all.push([t.y, () => this.#thing(run, fight, t)]);
 		for (const e of fight.growth) if (!isBoss(this.content, e.kind) && !unseen({ content: this.content, fight }, e)) { const at = this.#growing.place(e); all.push([at.depth, () => this.#growth(fight, e, at.x, at.y)]); }
 		if (this.#boss) all.push(...this.#boss.arms(fight));
 		if (!this.#warned(fight)) all.push(...this.#rolling(run, fight));
@@ -877,7 +877,7 @@ export class Scene {
 			// The track ahead of it, so you see one coming before it's here.
 			if (lamp !== null) { const way = train.who.direction ? 1 : -1; hole(lamp, down + 40, 26); hole(lamp + way * 34, down + 44, 44); }
 			// Whatever stands in front of a window keeps its own shade.
-			const posts = down ? [] : [...fight.things, ...this.#stands()].map((t) => ({ x: t.x, s: this.sprites.still('things', this.#dressed?.layout.looks?.[t.kind] ?? t.kind, 'whole'), y: t.y })).filter(({ y, s }) => !!s && y + s.y < 40 && y + s.y + s.image.height > 40).map(({ x, s }) => [Math.round(x + s.x), s.image.width] as const);
+			const posts = down ? [] : [...fight.things, ...this.#stands(run)].map((t) => ({ x: t.x, s: this.sprites.still('things', this.#dressed?.layout.looks?.[t.kind] ?? t.kind, 'whole'), y: t.y })).filter(({ y, s }) => !!s && y + s.y < 40 && y + s.y + s.image.height > 40).map(({ x, s }) => [Math.round(x + s.x), s.image.width] as const);
 			for (const [px, py, w, h] of panes) for (let from = px; from < px + w;) {
 				const post = posts.find(([left, wide]) => left < px + w && left + wide > from), to = post && post[0] > from ? post[0] : post ? from : px + w;
 				if (to > from) g.fillRect(from - cx, down + py - cy, to - from, h);
