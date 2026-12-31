@@ -176,7 +176,7 @@ export function step(s: Sim, here: Doing, dt: number): void {
 		rolls(s, here, f, dt);
 		if (!f.gone && f.next < 0 && f.way && (f.next += part.speed * dt) >= 0) { if (f.ready) staggers(s, part, f); Object.assign(f, { next: 0, open: f.ready ? part.opens : 0, ready: false }); if (nestOn(fight, f)) noise(s, part.sounds?.comes, spot(part, fight.top, f.at)); }
 		const e = nestOn(fight, f), c = spot(part, fight.top, f.at);
-		if (!e) f.nest = null;
+		if (!e) Object.assign(f, { nest: null, swell: 0, ready: false, many: 0 });
 		else {
 			Object.assign(e, { x: c.x, y: c.y - UP });
 			if (f.gone) e.rides = 1; else delete e.rides;

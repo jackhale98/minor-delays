@@ -139,6 +139,16 @@ describe('the trucks', () => {
 			expect([by.stun > PART.opens - 0.1, off.stun > 1]).toEqual([ready, false]);
 		}
 	});
+	test('one that\'s burned out while it\'s swelling leaves nothing behind, and the next one\'s turn comes', () => {
+		const all = stopped(), { s, here } = all, a = here.now.flats[0]!, e = on(all, a)!;
+		swell(all, a);
+		f(s).growth = f(s).growth.filter((o) => o !== e);
+		pass(all, 0.1);
+		expect([a.nest, a.swell, a.many]).toEqual([null, 0, 0]);
+		here.now.rest = 0.1;
+		pass(all, 0.3, STILL, () => quiet(all));
+		expect(here.now.flats.filter((x) => x.swell > 0).map((x) => x.nest === null)).toEqual([false]);
+	});
 	test('it hurts most the moment it\'s in, less and less after that, and hardly at all from far off', () => {
 		const all = stopped(), { s, here } = all, [a] = here.now.flats as [Flat], e = on(all, a)!, at = (open: number, off: number) => { a.open = open; place(s, e.x, e.y + off); return softens(sim(s), here, e); };
 		expect(at(PART.opens, 40)).toBe(PART.weak);
