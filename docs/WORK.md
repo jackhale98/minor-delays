@@ -31,6 +31,40 @@ Everything else, decide, and say what you decided in the pull request.
 - Don't edit `src/play/game.svelte.ts` for a station. If a station seems to need it, the shared part is what's missing.
 - Look for a part that already does it before writing a new one, and for a wall, floor or thing that can be drawn again in other colors.
 
+**Who does what.** The owner's call, December 31, 2026: not everything needs the strongest model at its highest effort. New fights, bosses and blind reviews get the strongest one at high effort. Small fixes, docs, live checks, and anything that repeats a pattern that's already settled go to a cheaper one at medium. If work comes back worse, move it up again. A builder has one or two stations and then hands over, with a list of what they had to find out for themselves. What's worth keeping goes on this page.
+
+## What a new room has to pass
+
+Most of these are here because a room got it wrong.
+
+**Before drawing anything**
+
+- Choose where the nests go by where she stands to use the room's trick. Then check at 568 x 260 that none is under a button or off the screen.
+- Get it playing with rough shapes. If using the trick doesn't win more than ignoring it, change the idea, and don't add rules to rescue it.
+- Send an outline and a rough picture to whoever's running the work.
+
+**The fight**
+
+- Its danger comes from the place, not from more health on the nests. It takes 40 to 80 seconds.
+- With the powers somebody would have by then, a middling bot that uses the trick wins 65 to 85% of the time out at the end of a line, and loses 3 to 5 cells. A practiced one wins 85% or more. Nearer home it's easier.
+- She can stand still for three seconds when she arrives and not be hurt.
+- Nothing hurts her that she couldn't see coming, on the small screen too. Nothing traps her, drags her or holds her for long.
+- Something that stops growth, such as the padlock, a shock or a knock, stops whatever it was in the middle of.
+- If she has to wait for something, she can see from across the room when it's ready.
+- One hint at most, in one short sentence. It doesn't cover her or the thing it's about.
+- It doesn't play like a stop near it on the same line.
+
+**How it looks and sounds**
+
+- Look at it at night. Something that's ready to use is brighter than something that isn't. `bright 1` in a drawing keeps it lit in the dark.
+- She's never drawn standing on something big, or inside it.
+- A sound that keeps coming back is about as loud as the rivet gun, or quieter.
+- What it sends home doesn't stand on chalk that's for something else.
+
+**Going in and out**
+
+- Try the stairs in the middle of it. What the room was doing carries on, and nothing starts over in her favor.
+
 ## Balance
 
 `npm run fights` plays every fight on its own, with every weapon, a middling bot and a practiced one. They go in with full health and what somebody would have by then. It says how often they win, how many cells it costs and how long it takes, then two lists: what stands out, and what's changed since it was last saved in `src/bots/fights.json`.
@@ -68,8 +102,8 @@ Tidying that makes the next section quicker comes between sections, when few bra
 | --- | --- | --- |
 | `claude/push-wheel` | At Schedule Adjustment you push the drum into it, and it shoves the drum back at you | The owner's trying it. It wants somebody to play it blind before it goes in |
 | Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly and Wellington are in. Oak Grove's platform is being made harder, and Malden Center is being built. There's a rough Reading Express on `claude/reading-express`. It waits for the owner to play it before it gets proper drawings |
-| Orange to Forest Hills, one branch each | Back Bay, Mass Ave, then outward. The pry bar and Forest Hills' boss, Fall Schedule, come last. Pictures before the fight. `content/tools/pry-bar.json` is only a name so far, so Wellington's shop has something to be shut for. Whoever builds Forest Hills takes it over | Downtown Crossing, Chinatown, Tufts, Back Bay, Mass Ave and Ruggles are in. Roxbury Crossing is being built |
-| Something to read at every station | The facts are on [something that was in the room all along](PLAN.md#station-books), and not a plaque that turns up when you win | Whoever's building Malden Center does all the stations at once after it. One picture of each kind for the owner first. Until then new rooms keep a spot for it |
+| Orange to Forest Hills, one branch each | Back Bay, Mass Ave, then outward. The pry bar and Forest Hills' boss, Fall Schedule, come last. Pictures before the fight. `content/tools/pry-bar.json` is only a name so far, so Wellington's shop has something to be shut for. Whoever builds Forest Hills takes it over | Downtown Crossing, Chinatown, Tufts, Back Bay, Mass Ave and Ruggles are in. Roxbury Crossing and Stony Brook are being built. New builders take Jackson Square, Green Street and Forest Hills |
+| Something to read at every station | The facts are on [something that was in the room all along](PLAN.md#station-books), and not a plaque that turns up when you win | A new builder does the first three, and the owner sees a picture of them. Then the rest get done the same way. Until then new rooms keep a spot for it |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix
