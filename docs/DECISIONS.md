@@ -4,6 +4,8 @@ What the owner chose, and why. Newest first. Don't reopen one without a new reas
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 31, 2026 | Things for home are part of the scenery, there from the start, with no sign on them. Tools keep their case and its lamp | The owner wants players to find them, not pick them up as a matter of course at every station. A tool still has to be told apart, because it opens the way somewhere |
+| Dec 31, 2026 | State gets a break room behind the platform for what's found, and the Orange Line's room gets longer. She builds its table, carpet and planter | The owner asked if home still felt cramped, and it did. They saw both rooms as they are and agreed to this |
 | Dec 31, 2026 | A station's facts are on something that was in the room all along: a notice on a bulletin board, a journal on a desk, a sheet of paper on the floor. It's there in the dark too, and nothing points at it | The owner wants it less obvious than a plaque that turns up when you win |
 | Dec 30, 2026 | Opening a new line is always a boss fight, right where the line starts. Commuter Rail has one at North Station and one at South Station, and the ferries have one | The owner's rule. The Orange Line already works this way, with Moving Shortly behind the gate at State |
 | Dec 30, 2026 | The subway lines get about the same number of bosses, which is three. Every boss takes a tool to beat or to reach, or beating it gets you one | The owner's rule. Orange only had two, so Forest Hills gets a full boss. The train that splits in two at JFK/UMass had nothing to do with any tool, so it takes the smoke mask |

@@ -174,6 +174,8 @@ Tidying that makes the next section quicker comes between sections, when few bra
 | `claude/track-hammer` | The repair shop behind the shut door at Wellington, and the weapon that's in it | The shop's built, and somebody's played it blind. It's being fixed, and then `then` comes out of `content/barriers/shop-door.json` |
 | `claude/maverick-loop` | The old streetcar loop, and the boarded-up door to it that the pry bar opens. Nests ride round on trucks, and she can shove one off to deal with later | A rough one to play first. Its drawings wait until shoving is clearly the fun way to win |
 | Something to read at every station | The facts are on [something that was in the room all along](PLAN.md#station-books), and not a plaque that turns up when you win | The first three are done: a journal at Orient Heights, a notice board at Assembly and a sheet of paper at Tufts. Green Street and Forest Hills came with theirs. The owner sees a picture of them. Then the rest get done [the same way](#something-to-read-at-a-station) |
+| Room at home | [A break room behind State](PLAN.md#a-room-for-each-line), a longer room for the Orange Line, and its table, carpet and planter to build | Pictures of both empty, half full and finished, for the owner to see. Then they get built |
+| Things for home, hidden in plain sight | [No signs on them](PLAN.md#beyond-the-stations), and they're in the room all along | Three stations first, and a picture of them for the owner. The rest go in with the station's facts, a few stations at a time |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix
