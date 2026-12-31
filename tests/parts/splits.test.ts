@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { fightContent } from '../../src/content/index.ts';
 import { flight } from '../../src/rules/fling.ts';
-import { helps, slows, soon, wrong } from '../../src/rules/parts.ts';
+import { nearest } from '../../src/rules/hits.ts';
+import { helps, soon, wrong } from '../../src/rules/parts.ts';
 import { lands, shuts, type Splits } from '../../src/rules/parts/splits.ts';
 import type { Shift } from '../../src/rules/shift.ts';
 import type { Growth, Happened, Input } from '../../src/rules/state.ts';
@@ -105,15 +106,16 @@ describe('the crossing gates', () => {
 		pass(all, PART.takes);
 		expect([s.run.health, soon(sim(s), to)]).toEqual([100, []]);
 	});
-	test('it runs to beat them while the bell\'s ringing, and only if she\'s on the other side', () => {
-		const all = alone(), { s, here } = all;
-		pass(all, PART.first - 0.2);
-		const e = put(s, CRAWLER, middle, LINE - 50, still);
-		const before = slows(sim(s), e);
-		pass(all, 0.4);
-		expect([here.now.is, before, slows(sim(s), e)]).toEqual(['ringing', 1, PART.hurries]);
-		place(s, middle, LINE - 80);
-		expect(slows(sim(s), e)).toBe(1);
+	test('she leaves whatever\'s waiting alone, and shoots over it at what\'s behind', () => {
+		for (const weapon of Object.keys(fightContent.weapons).filter((w) => !fightContent.weapons[w]!.hidden)) {
+			const all = shut(), { s, here } = all, one = put(s, CRAWLER, middle, LINE - 14, still);
+			s.run.weapon = weapon;
+			pass(all, 0.4);
+			expect([here.now.line, nearest(sim(s), f(s).player, 300)?.id]).toEqual([[one.id], undefined]);
+			const nest = put(s, 'nest', middle, LINE - PART.far, { ...still, nest: true, stun: 1e6 });
+			for (let i = 0; i < 90; i++) s.step({ x: i < 40 ? (i % 20 < 10 ? 1 : -1) : 0, y: 0 });
+			expect([weapon, one.health, nest.health < 200]).toEqual([weapon, 200, true]);
+		}
 	});
 	test('more of them come running in when the bell goes, one after another, and none once it\'s lit', () => {
 		const all = alone(true), { s, here } = all, { many } = PART.from!, there = () => f(s).growth.length + f(s).coming.length - 1;
@@ -148,15 +150,17 @@ describe('the crossing gates', () => {
 		const heard = pass(all, here.now.left + 0.05);
 		expect(heard).toContainEqual(expect.objectContaining({ type: 'hint', of: 'splits', says: PART.hint, once: true }));
 	});
-	test('going back down and up again starts them again, with nothing in the way', () => {
-		const all = shut(), { s } = all, up = ROOM.uses!.find((u) => u.does === 'up')!;
+	test('going back down and up again leaves them up, and doesn\'t bring the next bell any sooner', () => {
+		const all = shut(), { s, here } = all, due = here.now.left + PART.open, up = ROOM.uses!.find((u) => u.does === 'up')!;
 		place(s, up.x, up.y);
 		s.goUp();
 		expect(f(s).room).not.toBe(ID);
 		const down = s.content.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!;
 		place(s, down.x, down.y + 10);
 		s.goDown();
-		expect([hereOf(s, 'splits').now.is, f(s).things.filter((t) => t.kind === PART.thing).length]).toEqual(['up', 0]);
+		const { now } = hereOf(s, 'splits');
+		expect([now.is, now.line, f(s).things.filter((t) => t.kind === PART.thing).length]).toEqual(['up', [], 0]);
+		expect(now.left).toBeCloseTo(due, 0);
 	});
 	test('once it\'s lit they go up, and they stay up', () => {
 		const all = shut(), { s, here } = all;

@@ -2,6 +2,7 @@ import type { WeaponPart } from './content.ts';
 import { aloft } from './habits.ts';
 import { apart, arc, gift, hit, nearest, push, say } from './hits.ts';
 import { bursts, dribbles, pumps, sprays } from './hose.ts';
+import { ducked } from './parts.ts';
 import { random } from './random.ts';
 import type { Fight, Growth, Sim } from './state.ts';
 import { beside, blastThings, clearOf, nearLine, shockAt, strikeThing, thing } from './surroundings.ts';
@@ -29,7 +30,7 @@ function lands(s: Sim, shot: Fight['shots'][number], e: Growth): boolean {
 /** Hits whatever growth a shot touches. `off` is how far away each one is from it. */
 function into(s: Sim, shot: Fight['shots'][number], off: (e: Growth) => number): void {
 	for (const e of [...s.fight.growth]) {
-		if (shot.left <= 0 || e.health <= 0 || shot.passed.includes(e.id) || aloft(s, e) || off(e) >= s.content.enemies[e.kind]!.size + 3 || !lands(s, shot, e)) continue;
+		if (shot.left <= 0 || e.health <= 0 || shot.passed.includes(e.id) || aloft(s, e) || ducked(s, e) || off(e) >= s.content.enemies[e.kind]!.size + 3 || !lands(s, shot, e)) continue;
 		// It's where it was fired from that says whether anything's in the way.
 		const through = hit(s, e, shot.damage, { touch: 'strike', pushX: shot.vx * 0.13, pushY: shot.vy * 0.1, from: { x: shot.x - shot.vx, y: shot.y - shot.vy } });
 		if (through && shot.through-- > 0) { shot.passed.push(e.id); shot.damage *= shot.keeps; } else shot.left = 0;

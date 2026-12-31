@@ -11,7 +11,7 @@
   "nests": {
     "enemy": "nest",
     "from": [0, 0, 0, 0, 0],
-    "every": 1.6,
+    "every": 1.2,
     "perMinute": 0,
     "at": [{ "x": 130, "y": 104 }, { "x": 212, "y": 104 }, { "x": 294, "y": 104 }, { "x": 376, "y": 104 }, { "x": 458, "y": 104 }]
   },
@@ -26,12 +26,11 @@
       "warns": 2,
       "shut": 9,
       "open": 4,
-      "hurries": 2,
-      "from": { "x": 58, "y": 92, "many": 4 },
-      "holds": 3,
+      "from": { "x": 58, "y": 92, "many": 6 },
+      "holds": 6,
       "far": 34,
       "takes": 0.7,
-      "aims": 34,
+      "aims": 26,
       "harm": 21,
       "damage": 10,
       "sounds": { "warns": "crossing-bell", "comes": "gates-down", "over": "gates-up" }

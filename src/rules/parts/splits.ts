@@ -15,19 +15,18 @@ type Place = Pick<Sim, 'content' | 'fight'>;
 export interface Arm { x: number; y: number; to: number }
 /**
  * Gates at a crossing, for a train that never comes. A bell rings for `warns` seconds, the arms come down along the room for `shut` seconds, and
- * then they're up for `open`. The first bell's `first` seconds after she comes in. While it rings, growth on the other side from her goes `hurries`
- * times as fast, to get across before they're down, and `many` more come running out at `from`. While they're down nobody walks through them, and she can
- * duck under with a dash. The first `holds` of the growth that gets to them waits there like traffic, across from her, and the rest looks for a
- * way round. When they go up they toss whatever's waiting, over everything and `far` back the way it came, in `takes` seconds. A nest within `aims`
+ * then they're up for `open`. The first bell's `first` seconds after she comes in. While it rings, `many` more
+ * growth comes running out at `from`. While they're down nobody walks through them, and she can duck under with a dash. The first `holds` of the
+ * growth that gets to them waits there like traffic, across from her, too low down for her to shoot, and the rest looks for a way round. When they go up they toss whatever's waiting, over everything and `far` back the way it came, in `takes` seconds. A nest within `aims`
  * of there gets it on its head instead. That does `harm` to the nest, and `damage` to what was tossed wherever it comes down. An arm never comes
  * down on her. `thing` is what's in the way while an arm's down, and `post` is what it turns on.
  */
-export interface Splits { do: 'splits'; thing: string; post: string; arms: Arm[]; /** What she's told the first time they toss anything. */ hint?: string; first: number; warns: number; shut: number; open: number; hurries: number; from?: { x: number; y: number; many: number }; holds: number; far: number; takes: number; aims: number; harm: number; damage: number; sounds?: Noises }
+export interface Splits { do: 'splits'; thing: string; post: string; arms: Arm[]; /** What she's told the first time they toss anything. */ hint?: string; first: number; warns: number; shut: number; open: number; from?: { x: number; y: number; many: number }; holds: number; far: number; takes: number; aims: number; harm: number; damage: number; sounds?: Noises }
 /** Seconds until the bell, or the arms, or until they're up again, whichever's next. Then what's in the way while they're down, who's waiting, in the order they got there, and how many are still to come running out. */
 export interface Gates { is: 'up' | 'ringing' | 'down'; left: number; ids: number[]; line: number[]; more: number; next: number }
 export type Doing = Always<Splits, Gates>;
 
-export const shape = { thing: word, post: word, arms: list(fields<Arm>({ x: number, y: number, to: number }), 1), hint: maybe(word), first: more, warns: more, shut: more, open: more, hurries: more, from: maybe(fields<NonNullable<Splits['from']>>({ x: number, y: number, many: whole })), holds: whole, far: more, takes: more, aims: more, harm: amount, damage: amount, sounds };
+export const shape = { thing: word, post: word, arms: list(fields<Arm>({ x: number, y: number, to: number }), 1), hint: maybe(word), first: more, warns: more, shut: more, open: more, from: maybe(fields<NonNullable<Splits['from']>>({ x: number, y: number, many: whole })), holds: whole, far: more, takes: more, aims: more, harm: amount, damage: amount, sounds };
 /** It never does her any harm. */
 export const spares = true;
 export const soon = (): number => Infinity;
@@ -86,6 +85,8 @@ export function lands(s: Place, part: Splits, e: At): At & { nest?: number } {
 }
 
 export const begins = ({ first }: Splits): Gates => ({ is: 'up', left: first, ids: [], line: [], more: 0, next: 0 });
+/** She comes back to them up, however she left them, and the bell's due when it would have been, or in `first` seconds if that's later. */
+export const back = ({ part, now: { is, left } }: Doing, away: number): Gates => ({ ...begins(part), left: Math.max(part.first, left + (is === 'up' ? 0 : part.open) + (is === 'ringing' ? part.shut : 0) - away) });
 /** The gates go up. */
 function lift({ fight }: Sim, { part, now }: Doing): void { fight.things = fight.things.filter((t) => !now.ids.includes(t.id)); Object.assign(now, { is: 'up', left: part.open, ids: [], line: [] }); }
 /** They come down. */
@@ -121,8 +122,8 @@ export function step(s: Sim, here: Doing, dt: number): void {
 		if (line.length && part.hint) say(s, { type: 'hint', of: part.do, says: part.hint, once: true, x: p.x, y: p.y });
 	}
 }
-/** Nobody wants to be stuck behind the gates. */
-export const slows = (s: Sim, { part, now }: Doing, e: Growth): number => (now.is === 'ringing' && side(part, e) !== side(part, s.fight.player) ? part.hurries : 1);
+/** They're right down behind the arm, so what she fires over it goes over them as well. */
+export const ducks = (_: Sim, { now }: Doing, e: Growth): boolean => now.line.includes(e.id);
 /** It keeps across from her while it waits, or as near to that as the arm goes. */
 export function walks(s: Sim, { part, now }: Doing, e: Growth): [number, number] | null {
 	const b = now.line.includes(e.id) && behind(part, e.x);
@@ -140,5 +141,5 @@ export function helps(s: Sim, { part, now }: Doing): Help[] {
 	const { y } = part.arms[0]!, on = side(part, p), far = (e: At) => Math.hypot(e.x - p.x, e.y - p.y), who = fight.growth.filter((e) => walker(s, e)), mine = who.filter((e) => side(part, e) === on);
 	if (mine.some((e) => far(e) < CLOSE)) return mine.length > who.length / 2 && now.left > WORTH && behind(part, p.x) && Math.abs(p.y - y) < DUCKS ? [{ x: p.x, y: y - on * STANDS, left: now.left, dash: true }] : [];
 	const [nest] = fight.growth.filter((e) => e.health > 0 && rooted(s, e) && side(part, e) !== on && behind(part, e.x)).sort((a, b) => far(a) - far(b));
-	return nest ? [{ x: nest.x, y: y + on * STANDS, left: now.left, wide: 40 }] : [];
+	return nest ? [{ x: nest.x, y: y + on * STANDS, left: now.left, wide: 16 }] : [];
 }
