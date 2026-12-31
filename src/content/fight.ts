@@ -172,7 +172,7 @@ const NEEDED: readonly string[] = ['map', 'lights'];
 /** What's only there to be looked at, so it can come with a piece she has to pay for. */
 const EXTRA: readonly string[] = ['lamps'];
 /** What can change about a room at home while she's in it: the pieces she builds in it, and the gates out of it. */
-const changes = (c: FightContent, id: string): string[] => [...(c.rooms[id]!.builds ?? []).map((b) => b.id), ...gatesOf(c, id)];
+const changes = (c: FightContent, id: string): string[] => [...(c.rooms[id]!.builds ?? []).map((b) => b.id), ...[id, ...(c.rooms[id]!.kind === 'platform' ? homeRooms(c).filter((h) => c.rooms[h]!.uses?.some((u) => u.does === 'lights')) : [])].flatMap((room) => gatesOf(c, room))];
 /** Every way home could be, part built and part opened up. She can put its pieces up in any order. */
 const everyWay = (all: string[]): string[][] => all.reduce<string[][]>((ways, id) => [...ways, ...ways.map((w) => [...w, id])], [[]]);
 
@@ -429,8 +429,8 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 			if (way === 'front' || (way === 'back' && r.back === undefined)) say(`${where} needs a doorway, and there's only a "back" for one.`);
 			if (to?.kind !== 'home' || to.hidden || !to.line) { say(`${where} goes to ${room}, and that isn't a room at home with a "line".`); continue; }
 			if (at && (way === 'back' || at.x > r.width || at.y < r.top || at.y > r.bottom)) say(`${where} is the top of some stairs, so it has to be "left" or "right", and inside the room.`);
-			if (!heads !== !at || (takes && !heads)) say(`${where}: stairs need the "way" she's heading at one end of them and "at", for the other.`);
-			if (heads) { if (!to.things.some(({ box, up, until }) => box && !up && !until && x === box[heads === 'right' ? 0 : 2] && y > box[1] && y < box[3])) say(`${where} is onto stairs at ${x}, ${y} in ${room}, and there's nothing there with that edge.`); }
+			if (!heads && (at || takes)) say(`${where}: only stairs have an "at", for the top of them, or take any time, and those need the "way" she's heading.`);
+			if (heads) { if (!to.things.some(({ box, up, until }) => box && (!up || (up === id && r.needs)) && !until && x === box[heads === 'right' ? 0 : 2] && y > box[1] && y < box[3])) say(`${where} is onto stairs at ${x}, ${y} in ${room}, and there's nothing there with that edge.`); }
 			else if (!to.things.some(({ box }) => box && x - 13 >= box[0] && x + 13 <= box[2] && y === box[3])) say(`${where} comes out at ${x}, ${y} in ${room}, and there's no arch with its foot there.`);
 		}
 		if (r.kind === 'home' && !r.hidden && passagesOf(c, id).length && !r.before) say(`rooms/${id}: a passage goes there, so it needs a "before", for what it was like until she took it back.`);

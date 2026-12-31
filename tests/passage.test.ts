@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { checkFight } from '../src/content/fight.ts';
 import { fightContent, lines, rails, REAL } from '../src/content/index.ts';
 import home from '../content/home.json' with { type: 'json' };
-import type { FightContent, Room } from '../src/rules/content.ts';
+import type { FightContent, Room, Way } from '../src/rules/content.ts';
 import { overrun } from '../src/rules/fight.ts';
 import { homeRooms, openPassage, gatesOf, roomFor } from '../src/rules/home.ts';
 import type { Shift } from '../src/rules/shift.ts';
@@ -11,11 +11,16 @@ import { beat, board, f, light, run, start } from './rules.ts';
 
 // Home has a room for each line she's brought home, and passages between them. These go through every passage there is.
 
+type Lead = NonNullable<NonNullable<Room['leads']>[Way]>;
 const LINES = Object.fromEntries([...lines].map(([id, folder]) => [id, rails(folder)])), FIRST = roomFor(fightContent, home.line);
 const at = (line = home.line, more: Parameters<typeof start>[1] = {}, content = fightContent) => start(undefined, { lights: true, lines: LINES, line, home: home.station, lit: [home.station], ...more }, content);
 const open = (s: Shift, id: string) => openPassage({ content: s.content, run: s.run, fight: f(s) }, id);
-/** Stands her at the foot of an arch and walks her in. */
-const into = (s: Shift, { x, y }: { x: number; y: number }) => { Object.assign(f(s).player, { x, y: y + 14 }); run(s, 1, { x: 0, y: -1 }); run(s, 0.1); };
+/** Which way she pushes to go in: up through an arch, or along onto some stairs. */
+const push = ({ way }: Pick<Lead, 'way'>) => ({ x: way === 'left' ? -1 : way === 'right' ? 1 : 0, y: way ? 0 : -1 });
+/** Stands her at the foot of an arch, or by the bottom step. */
+const stand = (s: Shift, l: Pick<Lead, 'x' | 'y' | 'way'>) => { const d = push(l); Object.assign(f(s).player, l.way ? { x: l.x - d.x * 14, y: l.y } : { x: l.x, y: l.y + 14 }); return d; };
+/** Stands her there and walks her in. */
+const into = (s: Shift, l: Lead) => { const d = stand(s, l); run(s, 1 + (l.takes ?? 0), d); run(s, 0.1); };
 /** Out of a passage at one of its ends. */
 const out = (s: Shift, way: string) => { const p = f(s).player, left = way === 'left'; Object.assign(p, way === 'back' ? { x: s.content.rooms[f(s).room]!.back, y: f(s).top + 12 } : { x: left ? 14 : f(s).width - 14 }); run(s, 1, way === 'back' ? { x: 0, y: -1 } : { x: left ? -1 : 1, y: 0 }); run(s, 0.1); };
 /** Whether something still has the place, be it nests or something bigger. */
@@ -52,10 +57,10 @@ for (const passage of gatesOf(fightContent, FIRST)) {
 			into(s, here);
 			expect([f(s).room, s.run.at.line]).toEqual([passage, home.line]);
 			Object.assign(f(s).player, far === 'back' ? { x: s.content.rooms[passage]!.back, y: f(s).top + 12 } : {});
-			run(s, 6, { x: 0, y: -1 });
+			run(s, 6, far === 'back' ? { x: 0, y: -1 } : { x: far === 'left' ? -1 : 1, y: 0 });
 			expect([f(s).room, f(s).kind, s.run.at]).toMatchObject([there.room, 'home', { line, station: room.at ?? home.station }]);
-			// She's in front of the arch she came out of, and on the floor.
-			expect(Math.abs(f(s).player.x - there.x)).toBeLessThan(4);
+			// She's in front of the arch she came out of, or by the bottom step, and on the floor.
+			expect(Math.abs(f(s).player.x - there.x)).toBeLessThan(there.way ? 14 : 4);
 			run(s, 0.1);
 			into(s, there);
 			expect(f(s).room).toBe(passage);
@@ -63,7 +68,7 @@ for (const passage of gatesOf(fightContent, FIRST)) {
 			expect([f(s).room, s.run.at.line, s.run.end, s.run.stops]).toEqual([FIRST, home.line, null, 0]);
 		});
 		// The gate at home, the arch in the room on the far side, and the one in the passage's own back wall.
-		const beside = ([[FIRST, home.line, here], [there.room, line, there], [passage, home.line, null]] as const).filter(([id]) => id !== passage || far === 'back').map(([id, on, arch]) => {
+		const beside = ([[FIRST, home.line, here], [there.room, line, there], [passage, home.line, null]] as const).filter(([id, , arch]) => (id === passage ? far === 'back' : !arch!.way)).map(([id, on, arch]) => {
 			const stands = (off: number) => { const s = at(on, { opened, won }), p = () => f(s).player; if (!arch) { into(s, here); run(s, 0.1); } const { x, y } = arch ?? { x: s.content.rooms[passage]!.back!, y: f(s).top }; Object.assign(p(), { x: Math.min(f(s).width - 14, Math.max(14, x + off)), y: y + 14 }); return s; };
 			return [id, stands] as const;
 		});
@@ -91,7 +96,7 @@ for (const passage of gatesOf(fightContent, FIRST)) {
 			}
 		});
 		test('from behind an arch, along the edge of the platform, there\'s no way through it', () => {
-			for (const [on, arch] of [[home.line, here], [line, there]] as const) for (const off of [-8, 0, 8, 20]) {
+			for (const [on, arch] of ([[home.line, here], [line, there]] as const).filter(([, { way }]) => !way)) for (const off of [-8, 0, 8, 20]) {
 				const s = at(on, { opened, won }), { room, top } = f(s);
 				Object.assign(f(s).player, { x: Math.max(14, arch.x + off), y: top + 10 });
 				run(s, 1.5, { x: 0, y: -1 });
@@ -101,18 +106,16 @@ for (const passage of gatesOf(fightContent, FIRST)) {
 		test('a stick held at a slant doesn\'t take her back out either, and she can keep it held all the way', () => {
 			const s = at(home.line, { opened, won });
 			into(s, here);
-			const left = near === 'left', p = f(s).player;
+			const left = near === 'left', p = f(s).player, on = { x: left ? 0.7 : -0.7, y: far === 'back' ? -0.7 : 0 };
 			// In at a slant, toward the end she comes out at.
-			const again = at(home.line, { opened, won });
-			Object.assign(f(again).player, { x: here.x, y: here.y + 14 });
-			run(again, 3, { x: left ? -0.7 : 0.7, y: -0.7 });
+			const again = at(home.line, { opened, won }), d = stand(again, here);
+			run(again, 3 + (here.takes ?? 0), { x: d.x || (left ? -0.7 : 0.7), y: d.y || -0.4 });
 			expect([f(again).room, p.x > 0]).toEqual([passage, true]);
 			// The other way it takes her the whole length, and out at the far end.
-			if (far === 'back') { run(again, 0.1); run(again, 12, { x: left ? 0.7 : -0.7, y: -0.7 }); expect(f(again).room).toBe(there.room); }
+			if (far === 'back') { run(again, 0.1); run(again, 12, on); expect(f(again).room).toBe(there.room); }
 			const held = at(home.line, { opened, won });
-			Object.assign(f(held).player, { x: here.x, y: here.y + 14 });
-			run(held, 0.6, { x: 0, y: -1 });
-			run(held, 12, { x: left ? 0.7 : -0.7, y: -0.7 });
+			run(held, 0.6 + (here.takes ?? 0), stand(held, here));
+			run(held, 12, on);
 			expect(f(held).room).toBe(there.room);
 		});
 		test('it\'s dark in there until she takes it back, with no trains and no way to be stuck', () => {

@@ -6,7 +6,7 @@
   "bottom": 156,
   "dark": 0,
   "open": true,
-  "leads": { "left": { "room": "home", "x": 526, "y": 98, "way": "right", "at": { "x": 62, "y": 92 }, "takes": 0.8 } },
+  "leads": { "left": { "room": "home", "x": 716, "y": 98, "way": "right", "at": { "x": 62, "y": 92 }, "takes": 0.8 } },
   "things": [
     { "thing": "stairs-rail", "x": 32, "y": 106, "box": [0, 60, 63, 108] },
     { "thing": "lockers", "x": 80, "y": 75, "box": [67, 60, 92, 76] },

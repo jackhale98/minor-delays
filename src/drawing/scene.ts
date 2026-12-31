@@ -774,7 +774,9 @@ export class Scene {
 	#upstairs(run: Run, fight: Fight, t: ThingHere, drawing: string): void {
 		const { notes } = this.art.things[drawing]!, p = fight.player;
 		if (notes.street) shines(this.#g, this.art.palette, t, notes, this.#sky, this.#camera, this.view.columns);
-		if (this.#climbs === null) return;
+		// There can be stairs at both ends, and she's only on the ones she's by.
+		const far = (o: ThingHere) => Math.hypot(o.x - p.x, o.y - p.y), climbs = (o: ThingHere) => !!this.art.things[this.#dressed?.layout.looks?.[o.kind] ?? o.kind]!.notes.climbs;
+		if (this.#climbs === null || fight.things.some((o) => o !== t && climbs(o) && far(o) < far(t))) return;
 		const { x, y, walked } = climbing(t, notes, p, this.#climbs), left = leftward(notes);
 		this.#hauls(t, notes, fight, { x, y, walked }, left);
 		this.#put(this.sprites.person(PERSON, run.weapon, { ...this.#pose(run, fight), frames: [`walk${1 + Math.floor(walked / STRIDE) % STEPS}`, 'walk1'], left, flash: false }, 'plain'), x, y);

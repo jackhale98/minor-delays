@@ -103,7 +103,7 @@ for (const id of SIDES) {
 describe('the checks', () => {
 	const [id] = SIDES as [string], broken = (change: (r: Room) => void) => { const rooms = structuredClone(c.rooms); change(rooms[id]!); return checkFight({ ...c, rooms }, REAL).join('\n'); }, lead = (r: Room) => Object.values(r.leads!)[0]!;
 	test('as it is, it\'s fine', () => expect(broken(() => {})).toBe(''));
-	test('its stairs have to be where the stairs are', () => { expect(broken((r) => { lead(r).x -= 40; })).toContain('nothing there with that edge'); expect(broken((r) => { delete lead(r).at; })).toContain('stairs need the "way"'); });
+	test('its stairs have to be where the stairs are', () => { expect(broken((r) => { lead(r).x -= 40; })).toContain('nothing there with that edge'); expect(broken((r) => { delete lead(r).way; })).toContain('only stairs have an "at"'); });
 	test('it\'s open or it needs something, and not both', () => expect(broken((r) => { r.needs = [Object.keys(c.tools)[0]!]; })).toContain('there\'s nothing it "needs"'));
 	test('only a passage is', () => expect(checkFight({ ...c, rooms: { ...c.rooms, station: { ...c.rooms.station!, open: true } } }, REAL).join()).toContain('is "open" all along'));
 	test('a home room has one it can be in, and the first room does', () => expect(passagesOf(c, homeRooms(c)[0]!)).toContain(id));
