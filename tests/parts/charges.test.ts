@@ -3,7 +3,7 @@ import { fightContent } from '../../src/content/index.ts';
 import { nearest } from '../../src/rules/hits.ts';
 import { goIn, leaveRoom } from '../../src/rules/beyond.ts';
 import { helps, soon, wrong } from '../../src/rules/parts.ts';
-import { ahead, BODY, type Charges, middle, set, squarely } from '../../src/rules/parts/charges.ts';
+import { ahead, BODY, type Charges, GONE, middle, set, squarely } from '../../src/rules/parts/charges.ts';
 import type { Shift } from '../../src/rules/shift.ts';
 import type { Happened, Input } from '../../src/rules/state.ts';
 import { WALL } from '../../src/rules/surroundings.ts';
@@ -144,6 +144,27 @@ describe('the road roller', () => {
 			// She comes in at the left, and it's moved only if it was there.
 			if (was.x + was.way.x * was.more > 220) expect(now.x).toBeCloseTo(was.x + was.way.x * was.more);
 		}
+	});
+	test('it doesn\'t stop on top of a nest if there\'s floor to go on a bit further', () => {
+		for (const x of [380, 400, 420, 440]) {
+			const all = alone(200, MID), { s, here } = all, nest = put(s, 'nest', x, MID, { ...still, nest: true });
+			place(s, 330, MID);
+			over(all);
+			expect([x, Math.abs(here.now.x - nest.x) >= BODY.x]).toEqual([x, true]);
+		}
+	});
+	test('once she\'s done for everything in there, whoever\'s driving gives up, and isn\'t there to do it again when she comes back', () => {
+		const all = alone(), { s, here } = all, { room } = f(s);
+		live(all, 3);
+		expect(here.now.quit).toBeUndefined();
+		f(s).growth = [];
+		live(all, 1);
+		const now = () => f(s).does.find((h) => h.part.do === 'charges')!.now as typeof here.now;
+		expect(now().quit).toBeGreaterThan(0.5);
+		expect(now().quit).toBeLessThan(GONE);
+		leaveRoom(s.run, f(s));
+		goIn(s.content, s.run, room, null);
+		expect(now().quit).toBe(GONE);
 	});
 	test('a bot that uses the room stands where it goes square over a nest', () => {
 		const all = alone(520, 120), { s, here } = all, nest = put(s, 'nest', 330, 140, { ...still, nest: true });

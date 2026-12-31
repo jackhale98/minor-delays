@@ -16,8 +16,8 @@ type At = { x: number; y: number };
  * seconds. Only catching the side of one knocks it shut for `shuts`. Nothing she does hurts it, and there's no walking through it.
  */
 export interface Charges { do: 'charges'; thing: string; at: [number, number]; /** What she's told the first time it's gone over a nest. */ hint?: string; first: number; rests: number; warns: number; sets: number; speed: number; wide: number; past: number; damage: number; harm: number; flat: number; shuts: number; sounds?: Noises }
-/** Where it is, the seconds until it does the next thing, and which way it's facing. Once it's starting up or on its way, how far that is, how far it's been and what it's gone over. `came` is for when she's only just back in the room. */
-export interface Charging extends At { is: 'rests' | 'warns' | 'goes'; left: number; way: At; far: number; been: number; hit: number[]; came?: boolean }
+/** Where it is, the seconds until it does the next thing, and which way it's facing. Once it's starting up or on its way, how far that is, how far it's been and what it's gone over. `came` is for when she's only just back in the room. `quit` is how long ago whoever's driving gave up, which is from when she'd done everything in there. */
+export interface Charging extends At { is: 'rests' | 'warns' | 'goes'; left: number; way: At; far: number; been: number; hit: number[]; came?: boolean; busy?: boolean; quit?: number }
 export type Doing = Always<Charges, Charging>;
 
 export const shape = { thing: word, at: list(number, 2), hint: maybe(word), first: more, rests: amount, warns: more, sets: more, speed: more, wide: more, past: amount, damage: whole, harm: whole, flat: more, shuts: more, sounds };
@@ -38,6 +38,8 @@ const EDGE = 5;
 const UP = 5;
 /** How fast it moves her out of where it's stopped, and how much room a nest gets when it does. */
 const SHOVES = 200, NEST = 8;
+/** How far from a nest's middle it'd rather stop, along the room and up and down it, so it isn't parked on top of one. It goes on a bit to manage that. */
+const PARKS = { x: 40, y: 22 };
 /** How far off it is when she comes back in. */
 const CLEAR = 110;
 /** How near growth is when she has other things to do, how far she keeps from a nest on her way round it, and how far behind it she stands to have it gone over. */
@@ -47,8 +49,10 @@ export const wrong = (_: FightContent, { warns, sets }: Charges, r: Room | null)
 
 const parks = ({ first }: Charges, x: number, y: number, way: At = { x: -1, y: 0 }): Charging => ({ x, y, is: 'rests', left: first, way, far: 0, been: 0, hit: [] });
 export const begins = (part: Charges): Charging => parks(part, ...part.at);
+/** Long enough for whoever was driving to be a long way off. */
+export const GONE = 9;
 /** It's wherever it got to without her, and it has to start up all over again. */
-export function back({ part, now }: Doing): Charging { const more = now.is === 'goes' ? now.far - now.been : 0; return { ...parks(part, now.x + now.way.x * more, now.y + now.way.y * more, now.way), came: true }; }
+export function back({ part, now }: Doing): Charging { const more = now.is === 'goes' ? now.far - now.been : 0; return { ...parks(part, now.x + now.way.x * more, now.y + now.way.y * more, now.way), came: true, ...(now.quit === undefined ? {} : { quit: GONE }) }; }
 
 /** The nearest its middle can get to somewhere. */
 const within = ({ fight }: Pick<Sim, 'fight'>, { x, y }: At): At => ({ x: clamp(x, WALL + ENDS.x, fight.width - WALL - ENDS.x), y: clamp(y, fight.top + FLOOR.top + ENDS.y, fight.bottom - FLOOR.bottom - ENDS.y) });
@@ -58,7 +62,10 @@ const solid = (s: Sim): ThingHere[] => s.fight.things.filter((t) => s.content.th
 function toward(s: Sim, { past }: Charges, o: At, at: At): Pick<Charging, 'way' | 'far'> {
 	const to = within(s, at), d = apart(o, to), near = d < 1, off = near ? apart(o, at) : d, x = off ? ((near ? at : to).x - o.x) / off : 1, y = off ? ((near ? at : to).y - o.y) / off : 0, low = within(s, { x: -Infinity, y: -Infinity }), high = within(s, { x: Infinity, y: Infinity });
 	const ends = [x > 0 ? (high.x - o.x) / x : x < 0 ? (low.x - o.x) / x : Infinity, y > 0 ? (high.y - o.y) / y : y < 0 ? (low.y - o.y) / y : Infinity];
-	return { way: { x, y }, far: Math.max(0, Math.min(d + past, ...ends)) };
+	const end = Math.max(0, Math.min(...ends)), most = Math.min(d + past, end), on = (at: number) => s.fight.growth.some((e) => e.health > 0 && s.content.enemies[e.kind]!.rooted && Math.abs(e.x - o.x - x * at) < PARKS.x && Math.abs(middle(e).y - o.y - y * at) < PARKS.y);
+	let far = most;
+	while (far < end && on(far)) far = Math.min(end, far + 4);
+	return { way: { x, y }, far: on(far) ? most : far };
 }
 /** How far along the way and how far off to the side of it somewhere is. */
 const along = (o: At, way: At, at: At) => { const x = at.x - o.x, y = at.y - o.y; return { on: x * way.x + y * way.y, off: Math.abs(x * way.y - y * way.x) }; };
@@ -106,7 +113,13 @@ export function step(s: Sim, { part, now: o }: Doing, dt: number): void {
 		for (const e of fight.growth) if (e.health > 0 && !e.flung && !content.enemies[e.kind]!.rooted && !aloft(s, e)) clears(s, o, e, dt);
 		for (const shot of fight.shots) if (shot.left > 0 && inside(o, shot) > 0) { shot.left = 0; say(s, { type: 'glances', x: shot.x, y: shot.y, fromX: shot.x - shot.vx, fromY: shot.y - shot.vy }); }
 	};
-	if (rests(fight) || fight.over) { if (o.is !== 'rests') Object.assign(o, { is: 'rests', left: part.first }); stands(); return; }
+	if (rests(fight) || fight.over) {
+		if (o.is !== 'rests') Object.assign(o, { is: 'rests', left: part.first });
+		if (rests(fight)) o.quit = o.busy ? Math.min(GONE, (o.quit ?? 0) + dt) : GONE;
+		stands();
+		return;
+	}
+	o.busy = true;
 	if (frozen(fight)) return;
 	const aim = fight.bait ?? p;
 	o.left -= dt;
