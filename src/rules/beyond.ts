@@ -1,5 +1,5 @@
 import { apartFrom, bossIn, bossMark, bossOf, keepOff, leaves, loom, remains, settle, slain, stir, worth } from './boss.ts';
-import type { Barrier, Beyond, Door, FightContent, Way } from './content.ts';
+import type { Barrier, Beyond, Door, FightContent, Room, Spot, Way } from './content.ts';
 import { enter } from './fight.ts';
 import { cargo, type Found, look } from './finds.ts';
 import { bring, nest, nestsIn, spawn, mix, wave } from './growth.ts';
@@ -85,19 +85,26 @@ export const toTake = (content: FightContent, run: Run): string | undefined => O
 /** The tool that's at the station she's at, if she hasn't found it. */
 export const toFind = (content: FightContent, run: Run): string | undefined => Object.keys(content.tools).find((id) => { const t = content.tools[id]!; return t.from === run.at.station && !t.hidden && !run.tools.includes(id); });
 
+/** Whether what there is to take home has a spot of its own in this room, where it's been all along. */
+export const inSight = (r: Room): boolean => r.things.some((t) => t.role === 'keep');
+/** Where a tool's case has been in this room all along, with its lamp off. Any other turns up with its lamp on, once there's nothing left to fight for it. */
+export const tucked = (r: Room): Spot | undefined => r.things.find((t) => t.role === 'tool');
+/** What's in that spot: the tool, or what it leaves once she has it. */
+export const inCase = (content: FightContent, run: Run): string | undefined => { const tool = toFind(content, run); return tool ? content.tools[tool]!.thing : Object.values(content.tools).find((t) => t.from === run.at.station)?.leaves; };
 /** Into one of its rooms. `by` is the way she comes in by, and without one it's down from the station. */
 export function goIn(content: FightContent, run: Run, room: string, by: Way | null, was?: Player, more: Partial<Fight> = {}): Sim {
 	const lights = lightsIn(content, run, room), before = lights === 'on' ? [] : run.beyond!.rooms[room], r = content.rooms[room]!, s = enter(content, run, room, run.at.station, { nextWave: content.shifts.beyond.every, lights, ...more }), { fight } = s, p = fight.player;
 	for (const [way, door] of waysOut(s)) bar(s, way, door);
 	stillBroken(s);
-	// What there is to take home turns up with the lights, as it does on a platform.
+	// What there is to take home turns up with the lights, as it does on a platform, unless it's been there all along.
 	// Whatever had growth in it, or might have, stands open.
 	if (lights === 'on') fight.things = fight.things.filter((t) => { const { grows, opens } = content.things[t.kind]!; return !grows && !opens; });
 	if (lights !== 'off') {
 		const keep = toTake(content, run), spare = r.uses?.find((u) => u.does === 'take');
-		if (keep && spare) place(s, content.keeps[keep]!.thing!, spare.x, spare.y);
+		if (keep && spare && !inSight(r)) place(s, content.keeps[keep]!.thing!, spare.x, spare.y);
 		const tool = toFind(content, run), lies = r.uses?.find((u) => u.does === 'tool');
-		if (lies && r.lair && !beaten(content, run) && !lets(content, run, room)) { /* Whatever's in here has it. */ }
+		if (tucked(r)) { /* It's in there already. */ }
+		else if (lies && r.lair && !beaten(content, run) && !lets(content, run, room)) { /* Whatever's in here has it. */ }
 		else if (tool && lies) place(s, content.tools[tool]!.thing!, lies.x, lies.y);
 		else if (lies) leave(s, lies);
 	}
@@ -139,8 +146,8 @@ function bar(s: Sim, way: Way, door: Door, rises = false): void {
 	else if (b?.door && way === 'back' && !isOpen(s, door)) place(s, b.door, s.content.rooms[fight.room]!.back!, fight.top + 1);
 }
 /** What's left where the tool that was here lay. */
-export function leave(s: Sim, { x, y }: { x: number; y: number }): void {
-	const { leaves } = Object.values(s.content.tools).find((t) => t.from === s.run.at.station && t.leaves) ?? {};
+export function leave(s: Sim, at: { x: number; y: number }): void {
+	const { x, y } = tucked(s.content.rooms[s.fight.room]!) ?? at, { leaves } = Object.values(s.content.tools).find((t) => t.from === s.run.at.station && t.leaves) ?? {};
 	if (leaves) place(s, leaves, x, y);
 }
 /** Whether what's behind the doors in here is still to come, now that she has what was in here. If she went down in the middle of it, or walked out on it, it still is. */

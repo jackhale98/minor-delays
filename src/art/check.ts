@@ -1,3 +1,4 @@
+import { inSight, tucked } from '../rules/beyond.ts';
 import { isBoss } from '../rules/boss.ts';
 import { pieces as homes } from '../rules/builds.ts';
 import type { Behavior, FightContent, Place } from '../rules/content.ts';
@@ -118,13 +119,18 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 	}
 	for (const [id, names] of Object.entries(TOOLS)) need('tools', id, names);
 	// What's for home has a sign on it and what opens the way lies in a case, so nobody takes one for the other.
-	const out = Object.values(content.keeps).flatMap((k) => k.thing ?? []), looks = Object.values(rooms).flatMap((kinds) => Object.values(kinds)).flatMap((r) => ('kinds' in r ? [] : out.flatMap((id) => r.looks?.[id] ?? [])));
-	const signs = new Set([...out, ...looks].filter((id) => folders.things[id]).map((id) => { const { sign } = folders.things[id]!.notes; if (!sign) say(`art/things/${id}: it's something for home, so it needs a cardboard sign, and a "sign" note with what's on it.`); return sign?.join(' '); }).filter((says) => says));
+	const out = Object.values(content.keeps).flatMap((k) => k.thing ?? []), looksOf = (ids: string[]) => Object.values(rooms).flatMap((kinds) => Object.values(kinds)).flatMap((r) => ('kinds' in r ? [] : ids.flatMap((id) => r.looks?.[id] ?? [])));
+	// Where it's been part of the room all along, she has to spot it, so there's nothing on it at all.
+	const found = Object.values(content.keeps).flatMap((k) => { const there = content.beyond[k.at ?? '']; return k.thing && Object.entries(content.rooms).some(([id, r]) => (there ? Object.hasOwn(there.rooms, id) : r.at === k.at) && inSight(r)) ? [k.thing] : []; }), spotted = new Set([...found, ...looksOf(found)]);
+	for (const id of spotted) if (folders.things[id] && (folders.things[id].frames.glint || ['sign', 'light', 'bright'].some((note) => folders.things[id]!.notes[note]))) say(`art/things/${id}: she has to spot it for herself, so it can't have a sign, a light or a glint.`);
+	const signs = new Set([...out, ...looksOf(out)].filter((id) => folders.things[id] && !spotted.has(id)).map((id) => { const { sign } = folders.things[id]!.notes; if (!sign) say(`art/things/${id}: it's something for home, so it needs a cardboard sign, and a "sign" note with what's on it.`); return sign?.join(' '); }).filter((says) => says));
 	if (signs.size > SIGNS) say(`art/things: there are ${signs.size} different signs on things for home, and ${SIGNS} is the most: ${[...signs].join(', ')}.`);
 	const [wide = 0, tall = 0] = (folders.tools.case?.notes.inside ?? []).map(Number);
-	for (const { thing } of Object.values(content.tools)) {
+	for (const { thing, from } of Object.values(content.tools)) {
 		const rows = thing ? folders.things[thing]?.frames.whole?.rows : undefined;
 		if (rows && (rows.length > tall || rows[0]!.length > wide)) say(`art/things/${thing}: it's ${rows[0]!.length} by ${rows.length}, and the case tools lie in only has room for ${wide} by ${tall}.`);
+		// One that's been in its room all along has to be spotted by its case.
+		if (thing && folders.things[thing] && Object.entries(content.rooms).some(([id, r]) => tucked(r) && (r.at ?? Object.keys(content.beyond).find((b) => Object.hasOwn(content.beyond[b]!.rooms, id))) === from) && (folders.things[thing].frames.glint || ['light', 'bright'].some((note) => folders.things[thing]!.notes[note]))) say(`art/things/${thing}: she has to spot it for herself, so it can't have a light or a glint.`);
 		if (thing && folders.things[thing]?.notes.sign) say(`art/things/${thing}: only something for home has a sign on it, and this is a tool.`);
 	}
 	for (const [id, names] of Object.entries(MARKS)) need('map', id, names);

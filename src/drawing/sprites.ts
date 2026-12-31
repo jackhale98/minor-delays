@@ -86,12 +86,12 @@ export class Sprites {
 	/** Growth, in whatever it's wearing. */
 	growth({ id, sheet }: { id: string; sheet: Sheet }, frame: string, left = false, look: Look = 'plain'): Sprite { return this.#stands(`enemies/${id}`, sheet, frame, left, look); }
 	/** A tool in the case they all lie in, with its lamp on or off. */
-	cased(tool: string, lit: boolean): Sprite {
+	cased(tool: string, lit: boolean, look: Look = 'plain'): Sprite {
 		return this.#make(`case/${tool}/${lit}`, () => {
 			const { notes, frames } = this.art.tools.case!, { back, front } = frames as Record<string, Frame>, foot = note(notes, 'foot', 0), floor = foot - front!.rows.length;
 			const on = (rows: string[], y: number): Layer => ({ rows, x: -Math.floor(rows[0]!.length / 2), y: y - rows.length });
 			return stack([on(back!.rows, floor), ...(lit ? [on(frames.lit!.rows, floor - back!.rows.length + frames.lit!.rows.length)] : []), on(this.art.things[tool]!.frames.whole!.rows, floor + note(notes, 'sunk', 0)), on(front!.rows, foot)]);
-		}, false, 'plain');
+		}, false, look);
 	}
 	/** They stand on the middle of their bottom row. */
 	#stands(key: string, sheet: Sheet, frame: string, left: boolean, look: Look, hour = ''): Sprite {

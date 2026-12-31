@@ -4,6 +4,7 @@
 		"floor": [
 			"floor"
 		],
+		"stands": [{ "draw": "tea-shelf", "x": 494, "y": 78 }],
 		"bays": [
 			[
 				"arch-1"

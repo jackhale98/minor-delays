@@ -12,9 +12,10 @@
   "does": [
     { "do": "circles", "thing": "streetcar", "around": [-190, 52, 710, 146], "way": 1, "speed": 230, "long": 158, "wide": 28, "warns": 2, "damage": 8, "flings": 170, "harm": 30, "heels": 46, "slows": 0.35, "sounds": { "warns": "gong" } }
   ],
-  "uses": [{ "does": "up", "x": 60, "y": 190, "reach": 28 }, { "does": "read", "x": 366, "y": 96, "reach": 26 }, { "does": "take", "x": 440, "y": 190, "reach": 24 }, { "does": "tool", "x": 180, "y": 192, "reach": 24 }],
+  "uses": [{ "does": "up", "x": 60, "y": 190, "reach": 28 }, { "does": "read", "x": 366, "y": 90, "reach": 26 }, { "does": "take", "x": 487, "y": 90, "reach": 18 }, { "does": "tool", "x": 180, "y": 192, "reach": 24 }],
   "things": [
     { "thing": "stairs-down", "x": 60, "y": 206 },
-    { "role": "page", "x": 366, "y": 90 }
+    { "role": "page", "x": 366, "y": 78 },
+    { "role": "keep", "x": 487, "y": 79 }
   ]
 }

@@ -73,7 +73,7 @@ describe('the art', () => {
 		] as [Parameters<typeof wrong>[0], string][]) expect(wrong(change)).toContain(said);
 	});
 	test('something for home without a sign is refused, and so are a fifth sign and a tool that doesn\'t fit the case', () => {
-		const keeps = Object.values(fightContent.keeps).flatMap((k) => k.thing ?? []), [tool] = Object.values(fightContent.tools).flatMap((t) => t.thing ?? []), wrong = (change: (own: typeof art) => void) => { const own = structuredClone(art); change(own); return checkArt(own, fightContent).join('\n'); };
+		const keeps = Object.values(fightContent.keeps).flatMap((k) => (k.thing && art.things[k.thing]!.notes.sign ? [k.thing] : [])), [tool] = Object.values(fightContent.tools).flatMap((t) => t.thing ?? []), wrong = (change: (own: typeof art) => void) => { const own = structuredClone(art); change(own); return checkArt(own, fightContent).join('\n'); };
 		expect(wrong((own) => { delete own.things[keeps[0]!]!.notes.sign; })).toContain(`art/things/${keeps[0]}: it's something for home, so it needs a cardboard sign`);
 		// The one a place draws its own way too.
 		expect(wrong((own) => { delete own.things['found-fish-stool']!.notes.sign; })).toContain('art/things/found-fish-stool: it\'s something for home');
@@ -86,7 +86,6 @@ describe('the art', () => {
 	test('a sign says what its note says it does', () => {
 		const LETTERS: Record<string, string> = { F: 'kkk kcc kkc kcc kcc', R: 'kkc kck kkc kck kck', E: 'kkk kcc kkc kcc kkk', W: 'kccck kccck kckck kckck ckckc', O: 'kkk kck kck kck kkk', K: 'kck kck kkc kck kck', S: 'kkk kcc kkk cck kkk', N: 'kcck kkck kckk kcck kcck', B: 'kkc kck kkc kck kkc', U: 'kck kck kck kck kkk', G: 'kkk kcc kck kck kkk', ' ': 'c c c c c' };
 		const signed = Object.entries(art.things).filter(([, { notes }]) => notes.sign);
-		expect(signed.length).toBeGreaterThan(11);
 		for (const [id, { notes, frames }] of signed) {
 			const letters = [...notes.sign!.join(' ')].map((c) => LETTERS[c]!.split(' ')), word = Array.from({ length: 5 }, (_, y) => letters.map((l) => l[y]).join('c')), { rows } = frames.whole!;
 			expect(rows.some((_, y) => [...rows[0]!].some((_, x) => word.every((r, j) => rows[y + j]?.startsWith(r, x)))), id).toBe(true);

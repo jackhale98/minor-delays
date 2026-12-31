@@ -100,6 +100,7 @@
 		<section>
 			<h2>{game.content.rooms[game.run?.fight?.room ?? '']?.says ?? `${game.here} is running again`}</h2>
 			<p>{dark ? `${dark} still dark.` : `Every station on the ${game.line.name} is lit.`}</p>
+			{#if game.leftHere}<p>Somebody left things here.</p>{/if}
 			<div class="row"><button class="go" onclick={() => game.resume()}>Carry on</button></div>
 		</section>
 	{:else if game.screen === 'books'}

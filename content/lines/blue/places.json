@@ -5,7 +5,7 @@
     "to": "place-mvbcl",
     "open": false,
     "madeOf": { "seats": "seat", "low-spot": "puddle", "page": "plaque" },
-    "but": { "place-state": { "page": "guidebook" }, "place-aqucl": { "page": "guidebook" } },
+    "but": { "place-gover": { "page": "journal-desk" }, "place-state": { "page": "guidebook" }, "place-aqucl": { "page": "guidebook" } },
     "wears": {
       "crawler": "insulator",
       "lamp-eater": "tunnel-lamp",
@@ -23,7 +23,7 @@
     "to": "place-wondl",
     "open": true,
     "madeOf": { "seats": "seat", "panel": "rotten-panel", "ceiling": "wire-hook", "page": "plaque" },
-    "but": { "place-wimnl": { "page": "park-notice" }, "place-orhte": { "page": "journal-desk" }, "place-rbmnl": { "page": "guidebook" } },
+    "but": { "place-wimnl": { "page": "park-notice" }, "place-orhte": { "page": "journal-desk" }, "place-rbmnl": { "page": "guidebook" }, "place-wondl": { "page": "loose-sheet-trodden" } },
     "wears": { "feeder": { "shell": "pantograph", "tone": { "F": "u", "f": "U", "J": "i" } } },
     "twists": { "roommates": 0.15 },
     "does": [

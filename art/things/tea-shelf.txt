@@ -1,0 +1,30 @@
+# Somebody's tea things, on a shelf by the arches upstairs at Government Center: mugs, a caddy, a tin of something. The kettle's a thing of its own, and there's room for it at the left.
+# foot: rows below the spot it stands on.
+
+foot 1
+
+[whole]
+..............................
+....................kkkk......
+....................kYYk......
+...............kkk.kNNNNk.....
+..............kwwwkkNwwNk.....
+..............kwwwwkNNNNk.....
+.kkkkkkkkkkkkkkMwMkkNNNNkkkkk.
+.kcccccccccccccccccccccccccck.
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkk.
+.kCbbbbbbbbbbbbbbbbbbbbbbbbCk.
+.kCbkkkbbkkkbbbkkkkkkbbkkkbCk.
+.kCkwwwkkwwwkbknnnnnnkkNNNkCk.
+.kCkwwwwkwwwwkknwwwwnkkNNNkCk.
+.kCkMMMkkMMMkbknnnnnnkknnnkCk.
+.kCCCCCCCCCCCCCCCCCCCCCCCCCCk.
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkk.
+.kCbbbbbbbbbbbbbbbbbbbbbbbbCk.
+.kCbbbbbkkkkkkkbbbbbbbbbbbbCk.
+.kCbbbbkcCCCCCCkbbbkkkkkkbbCk.
+.kCbbbbkcCCCCCCkbbkggggggkbCk.
+.kCbbbbkcCCCCCCkbbkGGGGGGkbCk.
+.kCCCCCCCCCCCCCCCCCCCCCCCCCCk.
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkk.
+.kkk......................kkk.

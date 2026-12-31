@@ -8,7 +8,7 @@ import { Scene, type TrainHere } from '../drawing/scene.ts';
 import type { Clear } from '../drawing/view.ts';
 import { CLIMB } from '../drawing/stairs.ts';
 import type { TrainId } from '../drawing/trains.ts';
-import { beyondAt } from '../rules/beyond.ts';
+import { beyondAt, toTake } from '../rules/beyond.ts';
 import { bossOf, nameless, seen, underway as wakeful, vigor } from '../rules/boss.ts';
 import { build, pieces, ready } from '../rules/builds.ts';
 import { fromWater } from '../rules/surroundings.ts';
@@ -130,8 +130,8 @@ const HINTS = {
 	gate: 'Your key opens the gate.'
 } as const;
 type Hint = keyof typeof HINTS;
-/** What a room says about something in it is in its own file. This is what that's kept as once she knows it. */
-type Told = `room ${string}`;
+/** What a room says about something in it is in its own file. This is what that's kept as once she knows it. `left` is the card that says there are things lying about at the stations. */
+type Told = `room ${string}` | 'left';
 /** How long she's told about the screens for, in seconds. She can win without them, so it doesn't wait until she's done it. */
 const ONCE = 6;
 /** How near the gate she can see for herself what the key's for. */
@@ -281,7 +281,7 @@ export class Game extends Made {
 	/** How many dashes she has now, and how many she could have. */
 	dashes = $state({ now: 1, most: 1 });
 	/** For the screens between fights. */
-	offers = $state<string[]>([]); here = $state(''); hereLit = $state(false); hereHome = $state(false); homely = $state(''); hereAlert = $state(''); nextAlert = $state(''); next = $state(''); ride = $state(''); aboard = $state(false); from = $state<Run['from']>(null);
+	offers = $state<string[]>([]); here = $state(''); hereLit = $state(false); hereHome = $state(false); homely = $state(''); leftHere = $state(false); hereAlert = $state(''); nextAlert = $state(''); next = $state(''); ride = $state(''); aboard = $state(false); from = $state<Run['from']>(null);
 	ended = $state({ home: false, left: true, dark: '', trains: true, stops: 0, killed: 0, cleared: [] as string[], kept: [] as string[], lost: false, still: '' });
 	/** What's in her hands while it isn't hers yet. */
 	lent = $state<{ tool: string | null } | null>(null);
@@ -1819,7 +1819,11 @@ export class Game extends Made {
 	}
 	/** The lights have just come on somewhere. */
 	#cleared(): void {
-		this.here = this.#name(this.#shift!.here);
+		const { run, here } = this.#shift!;
+		this.here = this.#name(here);
+		// The first time there's something to find where she is, she's told so. Whoever's found anything knows already.
+		this.leftHere = !!toTake(this.content, run) && !this.save.seen.includes('left') && ![...this.save.has, ...run.carrying].some((id) => this.content.keeps[id]?.at);
+		if (this.leftHere) this.#knows('left');
 		this.#stop('lit');
 		// She has a look round first. Nobody tells her anything until she's been somewhere.
 		this.#rest = -Infinity;

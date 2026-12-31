@@ -4,7 +4,7 @@ import { hung, letGo, swap } from './cabinet.ts';
 import { giveBack, hers, lendTool } from './loan.ts';
 import { across, atGap, carsOf, loadsOf, nextCars, roomOf } from './cars.ts';
 import type { Build, FightContent, Standing, Use } from './content.ts';
-import { beyondAt, goIn, holdsOut, leave, leaveRoom, open, openable, owed, spot, stirs, through, toFind, toTake, waysFrom } from './beyond.ts';
+import { beyondAt, goIn, holdsOut, inSight, leave, leaveRoom, open, openable, owed, spot, stirs, through, toFind, toTake, tucked, waysFrom } from './beyond.ts';
 import { atPlatform, enter, fix, overrun, rideLength, safe, STEP, step, trouble, troubleAt } from './fight.ts';
 import { cargo, type Found, isFind, leftIn, look } from './finds.ts';
 import { bring, farOut, guard, mix, nest, swell, wave } from './growth.ts';
@@ -206,7 +206,8 @@ export class Shift {
 		run.tool = id;
 		run.got = [...(run.got ?? []), id];
 		fight.things = fight.things.filter((t) => t.kind !== content.tools[id]!.thing);
-		if (fight.kind === 'beyond') { leave(this.#sim, content.rooms[fight.room]!.uses!.find((u) => u.does === 'tool')!); stirs(this.#sim); }
+		if (fight.kind === 'beyond' || tucked(content.rooms[fight.room]!)) leave(this.#sim, content.rooms[fight.room]!.uses!.find((u) => u.does === 'tool')!);
+		if (fight.kind === 'beyond') stirs(this.#sim);
 		this.#pressed(() => { for (const e of fight.growth) wake(this.#sim, e); });
 		fight.player.safe = Math.max(fight.player.safe, 1);
 		return id;
@@ -634,8 +635,8 @@ export class Shift {
 		const was = from && run.fight, s = enter(this.content, run, this.#room('stop', this.here), this.here), { fight } = s, keep = this.#keep, to = (does: Use['does']) => this.content.rooms[fight.room]!.uses?.find((u) => u.does === does), [down, spare, lies] = [to('down'), to('take'), to('tool')], tool = this.#tool;
 		if (this.#below) this.#door(s, down!);
 		else {
-			if (keep && spare) place(s, this.content.keeps[keep]!.thing!, spare.x, spare.y);
-			if (tool && lies) place(s, this.content.tools[tool]!.thing!, lies.x, lies.y);
+			if (keep && spare && !inSight(this.content.rooms[fight.room]!)) place(s, this.content.keeps[keep]!.thing!, spare.x, spare.y);
+			if (tool && lies && !tucked(this.content.rooms[fight.room]!)) place(s, this.content.tools[tool]!.thing!, lies.x, lies.y);
 		}
 		if (was) stillBroken(s, was.things);
 		Object.assign(fight.player, from ? { x: clamp(from.x, WALL, fight.width - WALL), y: clamp(from.y, fight.top, fight.bottom), face: from.face } : this.content.rooms[fight.room]!.start);
