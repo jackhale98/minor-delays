@@ -3717,7 +3717,7 @@ describe('a new version', () => {
 		expect((await open(NOON)).screen).toBe('play');
 	});
 	test('leaves everything saved as it was', async () => {
-		const camp = { purse: { cents: 610, tickets: { '1A': 2 } }, lit: [HOME, stations[at + 1]!.id], weapon: Object.keys(fightContent.weapons).at(-1)!, seen: ['move'], quiet: true };
+		const camp = { purse: { cents: 610, tickets: { '1A': 2 } }, lit: [HOME, stations[at + 1]!.id], weapon: Object.keys(fightContent.weapons).at(-1)!, owns: [Object.keys(fightContent.weapons).at(-1)!], seen: ['move'], quiet: true };
 		kept.set('minor-delays.save', JSON.stringify({ version: 2, camp: null, ...camp }));
 		await (await open(NOON)).reload();
 		running = 'new';
