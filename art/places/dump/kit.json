@@ -10,6 +10,9 @@
         "fence"
       ]
     ],
-    "also": []
+    "also": [],
+    "lit": {
+      "heap-eyes": "heap-quiet"
+    }
   }
 }

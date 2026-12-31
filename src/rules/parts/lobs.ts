@@ -16,10 +16,10 @@ type At = { x: number; y: number };
  * the spot stays where it is, and it's there as soon as it's flown that far. From across the room that's long enough to walk away. From near by it isn't, and what
  * keeps it off her is something in between, which there's `winds` to get behind, or a dash.
  * Anybody within `reach` of it gets it, and growth takes `damage`. A wall in the way gets it instead, and it takes `knocks` off that.
- * Then it needs `every` seconds, or a bit more. None of them lets anything out while they know where she is. When none of them has seen her for a bit, they send something round to look. As she comes in the `first` of the room's
+ * Then it needs `every` seconds, or a bit more. Whatever stops it makes it drop what it's got, and it starts again when it can. None of them lets anything out while they know where she is. When none of them has seen her for a bit, they send something round to look. As she comes in the `first` of the room's
  * nests has something held up already, whether or not it can see her.
  * What stops them wears out, so when there are fewer than `least` of the room's own left standing, somebody tips another one where one used to be, with
- * `warns` seconds' notice.
+ * `warns` seconds' notice. It can be right beside her, and not where she's standing.
  */
 export interface Lobs { do: 'lobs'; who: string; every: number; winds: number; speed: number; reach: number; sees: number; damage: number; knocks: number; first?: number; tips?: { least: number; warns: number }; sounds?: Noises & { tips?: string } }
 /** One of them: the seconds until its next, whether it can see her, and what it's holding up, for how much longer and where that would go now. */
@@ -48,10 +48,10 @@ const PATIENT = 3;
 export const BITS = 0.4;
 /** How long growth that gets one is down for. */
 const STUN = 0.8;
-/** How much room she takes up, and how far from her the next one's tipped. */
-const HER = 5, CLEAR = 44;
+/** How much room she takes up. */
+const HER = 5;
 /** How near one she'd stand to fight it and how far off, how closely she looks for somewhere, how far that can be from where she'd hide, how far from the ends of the room, how long before it lets go she's off, how near will do for a weapon that's no good standing still, and how much farther she'd go for one pair of eyes fewer. How far off anything solid she keeps, and how far in she goes or out. */
-const STANDS = { from: 40, to: 140, each: 8, step: 26, edge: 8, goes: 1, about: 26, more: 12 }, OFF = 8, STEPS = [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6]] as const;
+const STANDS = { from: 40, to: 140, each: 8, step: 26, edge: 8, goes: 1, about: 26, more: 12 }, OFF = 8, FAR = 1000, STEPS = [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6]] as const;
 
 type Own = Room['things'][number];
 /** Which of the room's own things wear out. */
@@ -84,9 +84,17 @@ function goes(s: Sim, e: At): Spot {
 	return wall ? { x: e.x + (p.x - e.x) * wall.at, y: e.y + (p.y - e.y) * wall.at, on: wall.t.id } : { x: p.x, y: p.y };
 }
 
-export function step(s: Sim, { part, now }: Doing, dt: number): void {
-	const { fight, run } = s, p = fight.player;
-	if (frozen(fight)) return;
+/** It's been stopped, so whatever it had up comes down by its own feet. If it kept that, it'd let go the moment it could, wherever she'd got to by then. */
+function drops(s: Sim, { part, now }: Doing, at: Thrower): void {
+	const e = at.holds && s.fight.growth.find(({ id }) => id === at.id);
+	if (e) { const here = { x: e.x, y: e.y + 1 }; now.air.push({ ...here, look: at.holds!.look, from: here, left: 0, of: 1 }); noise(s, part.sounds?.over, here); }
+	delete at.holds;
+	at.left = 0;
+}
+
+export function step(s: Sim, here: Doing, dt: number): void {
+	const { part, now } = here, { fight, run } = s, p = fight.player;
+	if (frozen(fight)) { for (const at of now.all) if (at.holds) drops(s, here, at); return; }
 	if (rests(fight) || fight.over) { Object.assign(now, { all: [], air: [], tips: null }); return; }
 	const all = throwers(s, part);
 	now.all = all.map((e, i) => now.all.find(({ id }) => id === e.id) ?? { id: e.id, left: 0.5 + (i + random(run)) * VARIES, sees: false });
@@ -98,7 +106,7 @@ export function step(s: Sim, { part, now }: Doing, dt: number): void {
 		// It doesn't spit as well.
 		e.second = Math.max(e.second, 1);
 		if (now.unseen < PATIENT) e.timer += dt;
-		if (e.stun > 0 || shutIn(s, e)) continue;
+		if (e.stun > 0 || shutIn(s, e)) { if (at.holds) drops(s, here, at); continue; }
 		if (at.holds) {
 			const { look, left } = at.holds;
 			if (left > dt) { at.holds = { look, left: left - dt, ...goes(s, e) }; continue; }
@@ -134,7 +142,7 @@ function tips(s: Sim, part: Lobs, now: Lobbing, dt: number): void {
 	now.gone = [...now.gone.filter((n) => !up(s, all[n]!)), ...all.map((_, n) => n).filter((n) => !now.gone.includes(n) && !up(s, all[n]!))];
 	if (!now.tips) {
 		if (all.length - now.gone.length >= part.tips.least) return;
-		const n = now.gone.find((n) => !near(all[n]!, p, CLEAR));
+		const n = now.gone.find((n) => !near(all[n]!, p, HER));
 		if (n !== undefined) { now.tips = { n, left: part.tips.warns }; noise(s, part.sounds?.tips, all[n]!); }
 		return;
 	}
@@ -193,7 +201,8 @@ export function helps(s: Sim, here: Doing): Help[] {
 	if (!all.length) return [];
 	let it = kept.get(part);
 	if (it?.key !== key) kept.set(part, (it = floor(s, part, all, key)));
+	const far = Math.max(0, ...(s.content.weapons[s.run.weapon]!.stop ?? []).map((w) => ('range' in w ? w.range : STANDS.to)));
 	const held = now.all.filter(({ holds, sees }) => holds && holds.left < STANDS.goes && (sees || holds.on !== undefined)).map(({ id }) => id);
-	const to = held.length ? least(it.all, (o) => (o.might.some((id) => held.includes(id)) ? Infinity : apart(o.at, p) + o.might.length * STANDS.more)) : least(it.edges, (o) => apart(o.at, p) + (o.might.length - 1) * STANDS.more * 4 + o.e.health / o.e.full * STANDS.to);
+	const to = held.length ? least(it.all, (o) => (o.might.some((id) => held.includes(id)) ? Infinity : apart(o.at, p) + o.might.length * STANDS.more)) : least(it.edges, (o) => (apart(o.at, o.e) > far ? FAR : 0) + apart(o.at, p) + (o.might.length - 1) * STANDS.more * 4 + o.e.health / o.e.full * STANDS.to);
 	return to ? [{ ...to.at, left: Infinity, ...(!held.length && { wide: STANDS.about }) }] : [];
 }

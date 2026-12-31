@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { fightContent } from '../../src/content/index.ts';
 import type { Room } from '../../src/rules/content.ts';
+import { letGo, lock } from '../../src/rules/key.ts';
 import { helps, soon, wrong } from '../../src/rules/parts.ts';
 import { type Lobs, own, piles, spots } from '../../src/rules/parts/lobs.ts';
 import type { Shift } from '../../src/rules/shift.ts';
@@ -63,6 +64,39 @@ describe('growth that throws what it finds', () => {
 		run(s, 0.1, { x: 1, y: 0 });
 		expect(here.now.air[0]).toMatchObject(was);
 	});
+	test('whatever stops it makes it drop what it\'s got, and she\'s told all over again', () => {
+		const ways: Record<string, (s: Shift, e: Growth) => () => void> = {
+			'her padlock': (s, e) => { lock(sim(s), { on: 'cabinet', id: e.id, left: 3 }); return () => letGo(sim(s)); },
+			'a shock, or a knock': (_, e) => { e.stun = 1; return () => { e.stun = 0; }; },
+			'everything stopping': (s) => { f(s).froze = f(s).time + 1; return () => { delete f(s).froze; }; }
+		};
+		for (const [what, stops] of Object.entries(ways)) {
+			const all = alone(), { s, here } = all, open = floor(s).find(({ by }) => by.length === 3)!, e = open.by[0]!;
+			f(s).growth = [e];
+			place(s, open.x, open.y);
+			const holds = () => here.now.all[0]?.holds;
+			for (let i = 0; i < 600 && !holds(); i++) run(s, 0.01);
+			run(s, PART.winds - 0.3);
+			const goes = stops(s, e), got = run(s, 0.05);
+			expect([what, holds(), rang(got, PART.sounds!.over!), soon(sim(s), f(s).player).length]).toEqual([what, undefined, 1, 0]);
+			run(s, 0.8);
+			goes();
+			// Not a thing till it's got something else up, and then as long as ever.
+			let told = 0;
+			for (; told < 600 && !holds(); told++) run(s, 0.01);
+			expect([what, holds()!.left > PART.winds - 0.05, s.run.health]).toEqual([what, true, 100]);
+		}
+	});
+	test('bait doesn\'t stop it, and doesn\'t draw it off her', () => {
+		const all = alone(), { s, here } = all, open = floor(s).find(({ by }) => by.length === 3)!;
+		place(s, open.x, open.y);
+		for (let i = 0; i < 600 && !here.now.all.some((o) => o.holds); i++) run(s, 0.01);
+		const at = here.now.all.find((o) => o.holds)!, { left } = at.holds!;
+		f(s).bait = { x: open.x + 40, y: open.y, left: 5 };
+		run(s, 0.3);
+		expect(at.holds!.left).toBeCloseTo(left - 0.3, 1);
+		expect(apart(at.holds!, f(s).player)).toBeLessThan(3);
+	});
 	test('behind something she\'s safe for as long as it lasts, and it takes what was meant for her', () => {
 		const all = alone(), { s, here } = all, t = f(s).things.find((o) => o.health && floor(s).some(({ x, y, by }) => !by.length && nests(s).some((e) => between(sim(s), e, { x, y })?.t === o)))!, was = t.health!;
 		const hides = floor(s).find(({ x, y, by }) => !by.length && nests(s).some((e) => between(sim(s), e, { x, y })?.t === t))!, open = floor(s).filter(({ by }) => by.length).sort((a, b) => apart(a, hides) - apart(b, hides))[0]!;
@@ -98,6 +132,15 @@ describe('growth that throws what it finds', () => {
 		// A rivet of hers may have got it as well.
 		expect([left(), here.now.tips]).toEqual([least, null]);
 		expect(e.health).toBeLessThanOrEqual(100 - PART.damage);
+	});
+	test('right beside her if that\'s where it was', () => {
+		const { s, here } = alone(), all = own(sim(s)), [x0, , , y1] = all[0]!.box!;
+		for (let n = 0; n <= all.length - PART.tips!.least; n++) strikeThing(sim(s), f(s).things.find((t) => t.x === all[n]!.x && t.y === all[n]!.y)!, 'both', 1e3);
+		place(s, x0 + 10, y1 + 10);
+		run(s, 0.1);
+		expect(here.now.tips?.n).toBe(0);
+		run(s, PART.tips!.warns + 0.1);
+		expect([s.run.health < 100 && !Object.keys(s.run.log.hurtBy).length, f(s).things.some((t) => t.x === all[0]!.x && t.y === all[0]!.y)]).toEqual([false, true]);
 	});
 	test('and never where she is', () => {
 		const { s, here } = alone(), all = own(sim(s)), [x0, , x1, y1] = all[0]!.box!;
