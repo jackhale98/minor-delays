@@ -57,6 +57,54 @@ describe('the road roller', () => {
 		live(all, 1.5, () => false, () => ({ x: 0, y: 1 }));
 		expect(s.run.health).toBe(100);
 	});
+	test('after it\'s stopped against her, at an edge or in a corner or anywhere else, a quarter of a second after its lines go white isn\'t too late to walk out of the way', () => {
+		const spots: [number, number, number, number][] = [120, 200, 300, 400, 500].flatMap((x) => { const from = x + (x > 300 ? -150 : 150); return [[x, top + 4, from, 140], [x, bottom - 1, from, 160], [x, 148, from, 148]] as [number, number, number, number][]; });
+		spots.push([WALL, 140, 200, 140], [width - WALL, 140, 400, 140], [WALL, top + 4, 200, 140], [width - WALL, top + 4, 400, 140], [width - WALL, bottom - 1, 400, 140]);
+		const ways = [[-1, 0], [1, 0], [0, -1], [0, 1], [-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]] as const;
+		for (const [x, y, fromX, fromY] of spots) {
+			const out = ways.filter(([dx, dy]) => {
+				const all = alone(fromX, fromY), { s, here } = all;
+				Object.assign(f(s).growth[0]!, { x: x > 300 ? 60 : width - 60, y: 150 });
+				place(s, x, y);
+				goes(all);
+				live(all, 9, () => here.now.is !== 'goes');
+				s.run.health = 100;
+				locks(all);
+				live(all, 0.25);
+				let gone = false;
+				live(all, 9, () => { gone ||= here.now.is === 'goes'; return gone && here.now.is !== 'goes'; }, () => ({ x: dx, y: dy }));
+				return s.run.health === 100;
+			});
+			expect([x, y, out.length >= 2 ? 'fine' : out]).toEqual([x, y, 'fine']);
+		}
+	});
+	test('it backs off from her when it\'s stopped against her, hurting nobody, and stops before it\'s into her if she goes round behind it', () => {
+		const all = alone(350, 140), { s, here } = all;
+		place(s, 200, top + 4);
+		goes(all);
+		const heard = live(all, 9, () => here.now.is !== 'goes'), from = { x: here.now.x, y: here.now.y }, way = { ...here.now.way };
+		expect(here.now.is).toBe('backs');
+		if (PART.sounds?.backs) expect(rang(heard, PART.sounds.backs)).toBe(1);
+		s.run.health = 100;
+		f(s).player.safe = 0;
+		live(all, 3, () => here.now.is === 'rests');
+		expect([s.run.health, apart(here.now, from) > BODY.long * 2, here.now.way]).toEqual([100, true, way]);
+		const again = alone(350, 140);
+		place(again.s, 200, top + 4);
+		over(again);
+		Object.assign(again.here.now, { is: 'backs', left: 1, x: 200, y: 140, way: { x: -1, y: 0 }, been: 62, far: 0 });
+		place(again.s, 245, 140);
+		live(again, 0.6);
+		expect([again.here.now.is, again.here.now.x < 245 - BODY.x + 1, Math.round(f(again.s).player.x)]).toEqual(['rests', true, 245]);
+	});
+	test('it never stays stopped on top of a nest, flat or not, if there\'s room to back off', () => {
+		for (const [nx, ny] of [[width - 50, MID], [width - 40, MID + 10], [width - 60, MID - 10], [60, MID]] as const) {
+			const all = alone(300, MID), { s, here } = all, nest = put(s, 'nest', nx, ny, { ...still, nest: true });
+			place(s, nx < 300 ? WALL : width - WALL, MID);
+			over(all);
+			expect([nx, ny, Math.hypot((here.now.x - nest.x) / BODY.x, (here.now.y - middle(nest).y) / BODY.y) > 1.2]).toEqual([nx, ny, true]);
+		}
+	});
 	test('square over a nest does it a lot of harm and leaves it flat, and the side of it only knocks it shut', () => {
 		const nestUp = -middle({ x: 0, y: 0 }).y;
 		for (const off of [0, 10, 16, 18, 24, 40]) {

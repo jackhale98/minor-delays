@@ -21,6 +21,9 @@ const HIDES = { high: 46, wide: 27, thin: 0.55 };
 /** How long whoever's driving takes to see it's over, to get down, and to be gone, how high they hop, and which growth's drawing they are. */
 const QUITS = { sees: 0.5, hops: 0.45, runs: 2.4, high: 12, fast: 95, who: 'small-fry' };
 
+/** Whether there's anywhere it's going to go yet. It isn't going to hurt anybody backing off. */
+const lines = ({ is }: Doing['now']): boolean => is === 'warns' || is === 'goes';
+
 export const draw: Draw<Doing> = ({ g, art, sprites, calm, behind }) => {
 	const { palette } = art, marks: { x: number; y: number; way: { x: number; y: number }; at: number }[] = [], downs = new Map<number, number>();
 	/** How far along its way it last left a mark, and the way it's facing. */
@@ -73,7 +76,7 @@ export const draw: Draw<Doing> = ({ g, art, sprites, calm, behind }) => {
 		},
 		floor(s, here) {
 			const { part, now: o } = here, { time, growth } = s.fight;
-			if (rests(s.fight) || o.is === 'rests') return;
+			if (rests(s.fight) || !lines(o)) return;
 			const sure = set(part, o), { from, to, at } = strip(s, here), half = part.wide / 2, corners = [at(from, -half), at(to, -half), at(to, half), at(from, half)];
 			// Its lamps come up as it turns to face her, and then they're full on.
 			g.globalAlpha = sure ? 0.3 : 0.1 + 0.06 * (1 - o.left / part.warns);
@@ -152,14 +155,14 @@ export const draw: Draw<Doing> = ({ g, art, sprites, calm, behind }) => {
 		shut: ({ fight }, { part }, e) => !!e.nest && !rests(fight) && !downs.has(e.id) && e.stun > 0 && e.stun <= part.shuts,
 		lights(s, here) {
 			const { part, now: o } = here, off = rests(s.fight), all: [number, number, number][] = [[o.x, o.y - 14, off ? 34 : 44]];
-			if (off || o.is === 'rests') return all;
+			if (off || !lines(o)) return all;
 			const { to, at } = strip(s, here), sure = set(part, o);
 			for (let d = 30; d < to; d += 22) all.push([...at(d, 0), sure ? 40 : 26]);
 			return all;
 		},
 		glow(s, here) {
 			const { part, now: o } = here;
-			if (rests(s.fight) || o.is === 'rests') return;
+			if (rests(s.fight) || !lines(o)) return;
 			const much = set(part, o) ? 1 : 0.45;
 			for (const [x, y] of spots(here, 'lamps')) { g.globalAlpha = 0.5 * much; g.drawImage(glow(palette.a!, 18), x - 18, y - 18); }
 			g.globalAlpha = 1;
