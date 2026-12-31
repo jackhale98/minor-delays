@@ -2810,8 +2810,8 @@ describe('past stations that are lit', () => {
 
 describe('out and back', () => {
 	/** Out to the next station by train, and its nests burned out. */
-	const goLight = async (game: Game) => {
-		await ride(game); await finish(game); await wait(0.5); game.getOff(); await wait(0.5); await goIn(game);
+	const goLight = async (game: Game, to?: string) => {
+		await ride(game, 0, to); await finish(game); await wait(0.5); game.getOff(); await wait(0.5); await goIn(game);
 		for (const e of peek(game).fight!.growth) Object.assign(e, { health: 0.01, x: peek(game).fight!.player.x + 40, y: peek(game).fight!.player.y });
 		await until(() => { heal(game); return game.screen === 'lit'; }, 30);
 	};
@@ -3103,6 +3103,46 @@ describe('out and back', () => {
 		expect(saved()).toMatchObject({ has: [had, id], camp: null });
 		game.quit();
 		expect([...game.run!.has]).toEqual([had, id]);
+	});
+	describe('the card says there are things left lying about', () => {
+		const LEFT = 'Somebody left things here.', [back, on] = [stations[0]!.name, stations.at(-1)!.name], known = () => (JSON.parse(kept.get('minor-delays.save')!) as Save).seen.includes('left');
+		const says = async (game: Game) => (await reads('Between', game)).includes(LEFT), again = async (game: Game) => { game.settled = true; game.resume(); await wait(0.5); game.giveUp(); game.settled = true; game.quit(); await wait(1.5); };
+		test('the first time she lights a station that has some, and never again', async () => {
+			kept.clear();
+			let game = await open(NOON);
+			// There's nothing to find at home, so that one doesn't say it and doesn't count.
+			const spot = game.content.rooms[game.run!.fight!.room]!.uses![0]!;
+			game.run!.fight!.growth = [];
+			Object.assign(game.run!.fight!.player, { x: spot.x, y: spot.y + 6 });
+			await wait(0.2);
+			game.use();
+			await until(() => game.screen === 'lit', 6);
+			expect([await says(game), known()]).toEqual([false, false]);
+			game.settled = true; game.resume();
+			await goLight(game, on);
+			expect([await says(game), known()]).toEqual([true, true]);
+			await again(game);
+			game = await open(NOON);
+			await goLight(game, back);
+			expect([game.here, await says(game)]).toEqual([stations[at - 1]!.name, false]);
+		});
+		test('not where there\'s nothing left, and then where there is', async () => {
+			const game = await open(NOON, { keeps: Object.fromEntries(Object.entries(fightContent.keeps).filter(([, k]) => k.at !== stations[at + 1]!.id)) });
+			await goLight(game, on);
+			expect([await says(game), known()]).toEqual([false, false]);
+			await again(game);
+			await goLight(game, back);
+			expect([await says(game), known()]).toEqual([true, true]);
+		});
+		test('not to somebody who\'s found something already, but the cat doesn\'t count', async () => {
+			const [cat] = Object.entries(fightContent.keeps).find(([, k]) => k.rides)!, [found] = Object.entries(fightContent.keeps).find(([, k]) => k.at === stations.at(-1)!.id)!;
+			for (const [has, told] of [[[found], false], [[cat], true]] as const) {
+				kept.set('minor-delays.save', JSON.stringify({ version: 2, lit: [HOME], built: UP, has }));
+				const game = await open(NOON);
+				await goLight(game, on);
+				expect(await says(game), has[0]).toBe(told);
+			}
+		});
 	});
 	test('the cat comes home with her after three different days in its car', async () => {
 		const some = vehicles.data.find((v) => v.relationships.route.data.id === LINE)!, saved = () => JSON.parse(kept.get('minor-delays.save')!) as { met: Record<string, string[]>; has: string[] };

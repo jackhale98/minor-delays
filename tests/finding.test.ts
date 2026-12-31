@@ -1,9 +1,13 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { art } from '../src/art/index.ts';
 import { checkArt } from '../src/art/check.ts';
 import { contentProblems, fightContent, home, lines, published, rails } from '../src/content/index.ts';
-import { beyondAt, goIn, inSight } from '../src/rules/beyond.ts';
+import { Scene } from '../src/drawing/scene.ts';
+import { Sprites } from '../src/drawing/sprites.ts';
+import { toTool } from '../src/play/trial.ts';
+import { beyondAt, goIn, inSight, tucked } from '../src/rules/beyond.ts';
 import { Shift } from '../src/rules/shift.ts';
+import { bossMark } from '../src/rules/boss.ts';
 import { keepOut } from '../src/rules/surroundings.ts';
 import { stand } from '../src/rules/track.ts';
 
@@ -70,5 +74,46 @@ describe('what there is to bring home', () => {
 		const own = structuredClone(art);
 		own.things[thing]!.notes.sign = ['FREE'];
 		expect(checkArt(own, fightContent).join('\n')).toContain(`art/things/${thing}: she has to spot it for herself`);
+	});
+});
+
+describe('a tool she has to spot', () => {
+	const OUT = Object.entries(fightContent.tools).flatMap(([id, t]) => (t.from && !t.hidden && beyondAt(fightContent, t.from) ? [{ id, at: t.from, thing: t.thing!, leaves: t.leaves! }] : [])), line = (at: string) => Object.keys(LINES).find((l) => LINES[l]!.stations.includes(at))!;
+	/** Beside where it is, with the place cleared. */
+	const beside = (at: string, tools: string[] = []): Shift => { const s = Shift.start(fightContent, { seed: 1, weapon: Object.keys(fightContent.weapons)[0]!, kind: 'day', lines: LINES, line: home.line, home: home.station, lit: [home.station, at], has: [], owns: [], tools, tool: null }); s.run.at = stand(s.run.lines, line(at), at); s.run.phase = 'fight'; const { boss } = beyondAt(fightContent, at)!; if (boss) s.run.opened.push(bossMark(at, boss)); toTool(s, {}); return s; };
+	const HID = OUT.filter(({ at }) => tucked(roomOf(beside(at)))), use = (s: Shift) => roomOf(s).uses!.find((u) => u.does === 'tool')!, lying = (s: Shift, thing: string) => s.run.fight!.things.filter((t) => t.kind === thing).map(({ x, y }) => ({ x, y }));
+	test('there is one', () => expect(HID.length).toBeGreaterThan(0));
+	test.each(HID)('$id has its case where it\'s always been, open and empty once she has it, and starts nothing', ({ id, at, thing, leaves }) => {
+		const s = beside(at), { x, y } = tucked(roomOf(s))!, { x: byX, y: byY } = use(s);
+		expect([lying(s, thing), lying(s, leaves)]).toEqual([[{ x, y }], []]);
+		expect(by(s, byX + 30, byY + 14)).not.toBe('tool');
+		expect(by(s, byX, byY)).toBe('tool');
+		expect(s.takeTool()).toBe(id);
+		expect([lying(s, thing), lying(s, leaves), s.run.loan]).toEqual([[], [{ x, y }], undefined]);
+		expect(lying(beside(at, [id]), leaves)).toEqual([{ x, y }]);
+	});
+	test('its case has no lamp on, and every other one has', () => {
+		const pen: unknown = new Proxy({}, { get: (_, name) => (name === 'createRadialGradient' || name === 'createLinearGradient' ? () => ({ addColorStop() {} }) : name === 'measureText' ? () => ({ width: 6 }) : name === 'createImageData' || name === 'getImageData' ? (a: number, b: number, w = a, h = b) => ({ data: new Uint8ClampedArray(w * h * 4) }) : () => {}), set: () => true }), canvas = () => ({ width: 0, height: 0, getContext: () => pen });
+		vi.stubGlobal('document', { createElement: canvas });
+		const cased = vi.spyOn(Sprites.prototype, 'cased');
+		for (const { at, thing } of OUT) {
+			cased.mockClear();
+			// Somebody who's asked for less movement has the lamp on all the time.
+			const scene = new Scene(canvas() as unknown as HTMLCanvasElement, art, fightContent, true);
+			scene.resize(852, 393);
+			scene.draw(beside(at).run, { name: '', color: '#123456', read: 0 }, { train: null, stick: null, exits: { down: false, up: false }, name: (id) => id });
+			expect([thing, cased.mock.calls.length > 0, cased.mock.calls.some(([, lit]) => lit)]).toEqual([thing, true, !HID.some((h) => h.thing === thing)]);
+		}
+		vi.restoreAllMocks(); vi.unstubAllGlobals();
+	});
+	test('is reported if it has a light, no case, a button that gives it away, or something to fight for it', () => {
+		const wrong = (change: (c: typeof fightContent) => void) => { const own = structuredClone(published); change(own.content); return contentProblems(own).join('\n'); }, { id, at, thing } = HID[0]!, room = Object.keys(fightContent.beyond[at]!.rooms).find((r) => tucked(fightContent.rooms[r]!))!;
+		expect(wrong((c) => { delete c.tools[id]!.leaves; })).toContain('"leaves" its case behind');
+		expect(wrong((c) => { c.rooms[room]!.uses!.find((u) => u.does === 'tool')!.reach = 30; })).toContain('or the button gives it away');
+		expect(wrong((c) => { c.rooms[room]!.lair = { x: 100, y: 110 }; })).toContain('stays in plain view');
+		expect(wrong((c) => { delete c.beyond[at]!.boss; })).toContain('taking the tool starts something');
+		for (const note of ['light', 'bright']) { const own = structuredClone(art); own.things[thing]!.notes[note] = [1]; expect(checkArt(own, fightContent).join('\n')).toContain(`art/things/${thing}: she has to spot it for herself`); }
+		const own = structuredClone(art); delete own.tools.case;
+		expect(checkArt(own, fightContent).join('\n')).toContain('There\'s no art/tools/case.txt');
 	});
 });

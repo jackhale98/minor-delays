@@ -416,7 +416,7 @@ export interface Build {
 	/** What's chalked on the floor, from things/, and where. Standing anywhere on `floor`, which goes all round it, says what's going there and what it takes. One that's been there all along needs no chalk. */
 	chalk?: { thing: string; x: number; y: number; floor: Box };
 }
-/** Where a thing goes. A `role`, such as "panel", is filled by whatever the line says its places are made of, or left out. "keep" is what there is to bring home from there, in keeps/, until she has it. */
+/** Where a thing goes. A `role`, such as "panel", is filled by whatever the line says its places are made of, or left out. "keep" is what there is to bring home from there, in keeps/, until she has it. "tool" is the tool that's found there, in its case, and the empty case once she has it. */
 export type Spot = { x: number; y: number; size?: number; /** A wall: the floor it takes up, if it's solid and isn't round. */ box?: Box; /** It covers the whole floor from here to here, as deep water does. */ fills?: [number, number]; /** Only there once she's brought this home, from keeps/. */ has?: string } & Standing & ({ thing: string; role?: undefined } | { role: string; thing?: undefined });
 
 /** `home` is the platform you set off from with its lights on, and `stop` is any other platform with its lights on. Nothing grows in either, or in a `passage`, which goes from one of home's platforms to another. `beyond` is one of the rooms of a place off a station, such as under it. A `bus` is what runs in place of the trains, up on the street. */

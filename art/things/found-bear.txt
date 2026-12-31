@@ -1,28 +1,19 @@
-# The big bear on the counter of the prize stall, on the midway at Wonderland. Nobody ever won it.
-# foot: rows below the spot it stands on, so where it's up off the floor it's negative. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+# The bear on the top shelf of the prize stall, in among the other prizes, on the midway at Wonderland. Nobody ever won it.
+# foot: rows below the spot it stands on, so where it's up off the floor it's negative. Its feet hang over the edge of the shelf.
 
-foot -7
+foot -21
 rise 0
 
 [whole]
-.kkkk.......kkkk..
-kcCCk.......kcCCk.
-kcBCkkkkkkkkkcBCk.
-kcBcccccccccccBCk.
-.kcccccccccccccCk.
-.kccccccccccccCCk.
-.kcckwccckwcccCCk.
-.kcckkccckkcccCCk.
-.kccccwwwwwcccCCk.
-.kcccwwkkkwwccCk..
-..kccwwwkwwwcCCk..
-..kkccMwwwMccCkk..
-.kcckkoocookkcCk..
-kccckcoOkOockccCk.
-kcckccckkkccckcCk.
-kcckcccwwwccCkcCk.
-.kkccccwwwwcCCkk..
-.kkkkccwwwccCkkk..
-kwwcckcccccCkwwcCk
-kwwcckkkkkkkkwwcCk
-.kkkk.......kkkk..
+.kk....kk.
+kcckkkkcCk
+kcwccccwCk
+.kckcckCk.
+.kcwkkwCk.
+.kcwwwwCk.
+.kooOOook.
+kcokccokCk
+kccwwwwcCk
+kwwkccCwwk
+kwckkkkwck
+.kk....kk.

@@ -84,7 +84,7 @@ It's there from the start, and she can read it once the lights are on. Nothing p
 
 What she takes home is part of the room from the start, dark or lit, and nothing points at it. She has to spot it. One that still has a cardboard sign hasn't been done. The kettle at Government Center, the bear at Wonderland and the fan at Back Bay have.
 
-1. Choose where somebody would have left it, or where it belongs, among things like it: the bear is on the counter of the prize stall. Keep it at least 30 from any nest, off the way to the stairs and the trains, and out of the bottom right corner.
+1. Choose where somebody would have left it, or where it belongs, among things like it: the bear is on the top shelf of the prize stall, between two other prizes. It can be a bit bigger than they are, not twice as big. Keep it at least 30 from any nest, off the way to the stairs and the trains, and out of the bottom right corner.
 2. Redraw `art/things/found-….txt` with no sign, crate, `light` or `bright`, and looking like the one at home. Up off the floor it needs a negative `foot` and `rise 0`. In `content/things`, leave only its `size`, so it isn't in anybody's way in the fight.
 3. If it needs something to sit on, draw that as a thing of its own, or as part of the wall. It stays when the find's gone, so it has to look right empty. The kettle's shelf is `tea-shelf`, in `stands` in `art/places/loop/kit.json`.
 4. In the room's file, add `{ "role": "keep", "x": 487, "y": 79 }` to `things`. Its `y` is what decides who's drawn in front. A platform with a dark file and a lit one needs it in both, at the same spot.
@@ -92,6 +92,28 @@ What she takes home is part of the room from the start, dark or lit, and nothing
 6. Look at it dark and lit at 852 x 393 and 568 x 260. Could somebody who's never seen it say what it is? Take it, and look at what's left. Then run `npx vitest run --dir tests finding drawing nests content.test`.
 
 When the last one's done, the signs can go from `src/art/check.ts` and its tests.
+
+### A tool
+
+It's done the same way, except that it keeps its orange crew case, because orange says it's a tool. The lamp on the case goes. The hook and line at Wonderland has been done.
+
+1. Look it up below. One that a boss has, or that starts a fight when she takes it, stays in plain view with its lamp on.
+2. Choose where a crew would have left it: against a wall, in a corner, by something they'd been mending. The case is 26 wide and stops feet and shots, so keep it out of the way in a fight.
+3. In the room's file, add `{ "role": "tool", "x": 156, "y": 105 }` to `things`. That's what puts the lamp out and has it there in the dark. A platform with a dark file and a lit one needs it in both.
+4. Move the `tool` in `uses` to about 12 in front, with a `reach` of 18.
+5. Leave the drawing in `art/things` alone, with no `light`, `bright` or `glint`. The case is drawn round it, and the empty one stays when she's taken it.
+6. Look at it and take it, the same as in step 6 above.
+
+| Tool or weapon | Where | |
+|---|---|---|
+| Hook and line | Wonderland, in the car at the top of the wheel | Tucked in, in the corner by the rail. She can't leave without it, so it's never far off |
+| Crew key | Orient Heights | In view. Schedule Adjustment has it |
+| Pry bar | Forest Hills | In view. Fall Schedule has it |
+| Rubber boots | Wood Island | In view. Taking them starts a fight |
+| Pressure washer | Aquarium | In view, in its cabinet. Taking it starts a fight |
+| Track hammer | Wellington | In view, in its cabinet. Taking it starts a fight |
+| Rivet gun, third-rail coil | | She starts with one and buys the other |
+| Jumper cables | Nowhere yet | Go by the rule in step 1 |
 
 ## Things that have caught builders out
 
@@ -188,7 +210,7 @@ Tidying that makes the next section quicker comes between sections, when few bra
 | `claude/maverick-loop` | The old streetcar loop, and the boarded-up door to it that the pry bar opens. Nests ride round on trucks, and she can shove one off to deal with later | A rough one to play first. Its drawings wait until shoving is clearly the fun way to win |
 | Something to read at every station | The facts are on [something that was in the room all along](PLAN.md#station-books), and not a plaque that turns up when you win | The first three are done: a journal at Orient Heights, a notice board at Assembly and a sheet of paper at Tufts. Green Street and Forest Hills came with theirs, and Government Center, Wonderland and Back Bay have theirs too. The owner sees a picture of them. Then the rest get done [the same way](#something-to-read-at-a-station) |
 | Room at home | [A break room behind State](PLAN.md#a-room-for-each-line), a longer room for the Orange Line, and its table, carpet and planter to build | Pictures of both empty, half full and finished, for the owner to see. Then they get built |
-| Things for home, hidden in plain sight | [No signs on them](PLAN.md#beyond-the-stations), and they're in the room all along | The first three are done: the kettle, the bear and the fan at Back Bay. The owner sees a picture of them. Then the rest go in [the same way](#something-to-find-at-a-station), with the station's facts, a few stations at a time |
+| Things for home, hidden in plain sight | [No signs on them](PLAN.md#beyond-the-stations), and they're in the room all along | The first three are done: the kettle, the bear and the fan at Back Bay. The rest go in [the same way](#something-to-find-at-a-station), with the station's facts, a few stations at a time |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix

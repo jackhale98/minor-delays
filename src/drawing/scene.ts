@@ -5,7 +5,7 @@ import { type Hour, passing } from '../art/views.ts';
 import { Wardrobe } from '../art/wear.ts';
 import type { Build, FightContent, Use } from '../rules/content.ts';
 import { atGap } from '../rules/cars.ts';
-import { beaten, turned } from '../rules/beyond.ts';
+import { beaten, tucked, turned } from '../rules/beyond.ts';
 import { hung } from '../rules/cabinet.ts';
 import { bossIn, isBoss } from '../rules/boss.ts';
 import { pieces, plans } from '../rules/builds.ts';
@@ -703,14 +703,17 @@ export class Scene {
 	#under(lamps: Lamp[], t: { x: number; y: number }): boolean { return lamps.some((l) => Math.abs(l.x - t.x) < l.reach && (t.y < this.#fight!.top + 36 || Math.hypot(l.x - t.x, l.y - t.y) <= l.reach)); }
 	/** Whether the lamp on a tool's case is on. It stays on for anybody who's asked for less movement. */
 	get #lamp(): boolean { return this.calm || flashes(this.#fight!.time); }
+	/** Whether that's a tool she has to spot for herself, with the lamp on its case off. */
+	#hid(t: ThingHere): boolean { return this.#tools.has(t.kind) && !!tucked(this.content.rooms[this.#fight!.room]!); }
 	/** What light a thing gives off just now: how far it reaches, how high up it is, and its color if it has one. */
-	#light(t: ThingHere) { return this.#tools.has(t.kind) ? (this.#lamp ? this.art.tools.case!.notes.light : undefined) : this.art.things[t.kind]!.notes.light; }
+	#light(t: ThingHere) { return this.#tools.has(t.kind) ? (this.#lamp && !this.#hid(t) ? this.art.tools.case!.notes.light : undefined) : this.art.things[t.kind]!.notes.light; }
 	#thing(run: Run, fight: Fight, t: ThingHere): void {
 		if (this.#tools.has(t.kind)) {
-			// It has its own lamp, so it's as bright as it gets in any room.
-			const s = this.sprites.cased(t.kind, this.#lamp);
+			// With its own lamp on it's as bright as it gets in any room. Without, it's as dark as the wall behind it.
+			const hid = this.#hid(t), dim = hid && !!this.#dressed && !this.#dressed.bright && !this.#dressed.layout.light?.bright && !this.#under(this.#room!.lamps, t), s = this.sprites.cased(t.kind, !hid && this.#lamp, dim ? 'dim' : 'plain');
 			this.#shadow(t.x, t.y + 1, s.image.width + 2);
 			this.#put(s, t.x, t.y);
+			if (dim && this.#lit > 0 && (!this.#room!.then || this.#under(this.#room!.then, t))) { this.#g.globalAlpha = this.#lit; this.#put(this.sprites.cased(t.kind, false), t.x, t.y); this.#g.globalAlpha = 1; }
 			return this.#behind(run, fight, t, s, note(this.art.tools.case!.notes, 'hides', 0));
 		}
 		const g = this.#g, { health } = this.content.things[t.kind] ?? {}, drawing = this.#dressed?.layout.looks?.[t.kind] ?? (this.#where!.open ? this.art.things[t.kind]!.notes.open?.[0]?.toString() : undefined) ?? t.kind, how = frameOf(t.health, health, (this.art.things[drawing]!.notes.fits ? unlockable({ content: this.content, run, fight }).length > 0 : this.#unread) && !this.calm && !!this.art.things[drawing]!.frames.glint, fight.time), { arms } = this.art.things[drawing]!.notes, holds = arms && hung(this.content, run), hers = !!holds && this.content.weapons[holds]!.from === run.at.station, worn = arms ? (hers ? 'whole' : 'bare') : selling(this.art.things[drawing]!.frames, this.#sold, this.#enough) ?? (how !== 'whole' ? how : this.#quiet(fight) && this.art.things[drawing]!.frames.grown ? 'grown' : this.#way(drawing, t)), still = (id: string, look?: 'dim') => this.sprites.still('things', id, worn, false, look, this.#sky), s = still(drawing);
@@ -925,7 +928,7 @@ export class Scene {
 		for (const t of fight.things) {
 			if (t.live !== null && t.lean === undefined) { if (t.fills) for (let x = t.fills[0] + 20; x < t.fills[1]; x += 44) { hole(x, fight.top + 26, 44); hole(x, fight.bottom - 20, 44); } else hole(t.x, t.y, t.size + 10); }
 			const light = this.#light(t);
-			if (this.#tools.has(t.kind)) { const { notes } = this.art.tools.case!; hole(t.x, t.y - note(notes, 'see', 0, 1), note(notes, 'see', 0)); }
+			if (this.#tools.has(t.kind) && !this.#hid(t)) { const { notes } = this.art.tools.case!; hole(t.x, t.y - note(notes, 'see', 0, 1), note(notes, 'see', 0)); }
 			if (light) hole(t.x, t.y - Number(light[1]), Number(light[0]));
 		}
 		for (const { x, y, way, clear } of openings(this.content, run)) if (clear || way === 'back') hole(way === 'left' ? 14 : way === 'right' ? x - 14 : x, way === 'back' ? y - 14 : way === 'front' ? y - 6 : y, 42);
