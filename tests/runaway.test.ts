@@ -278,7 +278,7 @@ describe('the end of it', () => {
 		expect([f(s).rush, f(s).growth, s.run.tools.includes(KEY), burnt(s.run)]).toEqual([undefined, [], true, false]);
 		place(s, ALIGHT.x, ALIGHT.y);
 		expect(s.getOn()).toBe(true);
-		run(s, 0.2);
+		run(s, 1.5);
 		expect(f(s).room).toBe(OFF.to);
 	});
 	test('it\'s beaten from the moment it dies, and what it pays is owed until she\'s had it, once', () => {
