@@ -21,7 +21,6 @@
       "thing": "crossing-gate",
       "post": "crossing-post",
       "arms": [{ "x": 112, "y": 140, "to": 310 }, { "x": 508, "y": 140, "to": 310 }],
-      "hint": "The gates throw back whatever's waiting.",
       "first": 3,
       "warns": 2,
       "shut": 9,

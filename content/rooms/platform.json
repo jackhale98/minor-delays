@@ -1,13 +1,18 @@
 {
   "kind": "platform",
-  "width": 460,
+  "width": 840,
   "top": 66,
   "bottom": 172,
   "dark": 0.42,
-  "doors": [137, 323],
+  "doors": [327, 513],
+  "toTheTracks": true,
+  "sides": { "left": 160, "right": 160 },
   "things": [
-    { "thing": "column", "x": 160, "y": 112, "size": 5 },
-    { "thing": "column", "x": 300, "y": 112, "size": 5 },
-    { "thing": "bench", "x": 230, "y": 122 }
+    { "thing": "column", "x": 350, "y": 112, "size": 5 },
+    { "thing": "column", "x": 490, "y": 112, "size": 5 },
+    { "thing": "bench", "x": 420, "y": 122 },
+    { "thing": "shut-passage", "x": 96, "y": 106, "box": [0, 0, 124, 109], "until": "gallery" },
+    { "thing": "open-passage", "x": 96, "y": 106, "box": [0, 0, 124, 109], "up": "gallery" },
+    { "thing": "break-stairs", "x": 747, "y": 106, "box": [716, 0, 840, 109] }
   ]
 }

@@ -5,7 +5,7 @@ import { carOf, type Layout } from '../src/art/places.ts';
 import { wears } from '../src/art/wear.ts';
 import { published, type World } from '../src/content/index.ts';
 import type { LineFolder, Pattern } from '../src/content/types.ts';
-import type { Place } from '../src/rules/content.ts';
+import type { Place, Room } from '../src/rules/content.ts';
 import { lay } from '../src/rules/layout.ts';
 import { homeRooms } from '../src/rules/home.ts';
 
@@ -66,11 +66,13 @@ export function madeUp({ forks = false } = {}): { world: World; art: Art } {
 	const [own, second] = homeRooms(content);
 	rooms[own!]!.line = RIDDEN;
 	if (!forks) rooms[second!]!.line = OTHER;
-	for (const r of Object.values(rooms)) if (r.kind === 'home') r.things.push({ thing: MADE, x: 230, y: 150, has: MADE });
+	/** Clear floor, whatever size the room is: about halfway from one door to the other. */
+	const between = (r: Room) => Math.round((r.doors![0]! + r.doors![1]!) / 2);
+	for (const r of Object.values(rooms)) if (r.kind === 'home') r.things.push({ thing: MADE, x: between(r), y: 150, has: MADE });
 	// Another piece of home to put up, which brings something of its own.
 	const chalk = first(things, (id) => Object.values(rooms).some((r) => r.builds?.some((b) => b.chalk?.thing === id)));
 	copy(things, chalk, {}, PIECE); copy(art.things, chalk, {}, PIECE);
-	for (const r of Object.values(rooms)) if (r.builds) { r.builds.push({ id: MADE, name: 'Made piece', price: { cents: 100 }, x: 200, y: 150, reach: 14, chalk: { thing: PIECE, x: 200, y: 150, floor: [180, 136, 220, 160] } }); r.things.push({ thing: PIECE, x: 200, y: 158, up: MADE }); }
+	for (const [i, r] of Object.values(rooms).filter((r) => r.builds).entries()) { const x = between(r) - 30, id = i ? `${PIECE}-${i + 1}` : PIECE; r.builds!.push({ id, name: 'Made piece', price: { cents: 100 }, x, y: 150, reach: 14, chalk: { thing: PIECE, x, y: 150, floor: [x - 20, 136, x + 20, 160] } }); r.things.push({ thing: PIECE, x, y: 158, up: id }); }
 
 	// A tool, and what it gets her past: a door, something on the floor and something in the air.
 	for (const id of ['made-tool', DEEPER]) { copy(things, dug, {}, id); copy(art.things, dug, {}, id); }

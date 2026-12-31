@@ -3,13 +3,13 @@ import { on, plans, stands, start as raise, upNow } from './builds.ts';
 import { hung, letGo, swap } from './cabinet.ts';
 import { giveBack, hers, lendTool } from './loan.ts';
 import { across, atGap, carsOf, loadsOf, nextCars, roomOf } from './cars.ts';
-import type { Build, FightContent, Standing, Use } from './content.ts';
+import type { Build, FightContent, Standing, Use, Way } from './content.ts';
 import { beyondAt, goIn, holdsOut, inSight, leave, leaveRoom, open, openable, owed, spot, stirs, through, toFind, toTake, tucked, waysFrom } from './beyond.ts';
 import { atPlatform, enter, fix, overrun, rideLength, safe, STEP, step, trouble, troubleAt } from './fight.ts';
 import { cargo, type Found, isFind, leftIn, look } from './finds.ts';
 import { bring, farOut, guard, mix, nest, swell, wave } from './growth.ts';
 import { apart, clamp, gift, suits, wake } from './hits.ts';
-import { cross, gate, homesOf, roomFor, takeBack, wayIn, win } from './home.ts';
+import { cross, gate, homesOf, roomFor, takeBack, walksTo, wayIn, win } from './home.ts';
 import { lock, lockable } from './key.ts';
 import { lasting, offered, press } from './parts.ts';
 import { soonest } from './parts/doors.ts';
@@ -149,7 +149,7 @@ export class Shift {
 	}
 
 	/** The kind of shift changes while you're on the platform, as when the last train goes or the first one is due. */
-	turn(kind: string): void { if (this.run.fight && atPlatform(this.run.fight) && this.content.shifts.kinds[kind]) this.run.kind = kind; }
+	turn(kind: string): void { if (this.run.fight && (atPlatform(this.run.fight) || this.run.fight.kind === 'passage') && this.content.shifts.kinds[kind]) this.run.kind = kind; }
 
 	/** What she can do from where she's standing. In the dark that's only the switch, and not until the nests have gone. */
 	get near(): (Use & { /** What's on the button, for something the room does. */ says?: string }) | null {
@@ -164,7 +164,7 @@ export class Shift {
 		const shut = gate(this.#sim);
 		if (shut) return shut;
 		const { x, y } = fight.player, { ready } = this.run, up = upNow(this.run), builds = this.plans.filter((b) => ready.includes(b.id)).map((b): Use & Standing => ({ does: 'build', x: b.x, y: b.y, reach: b.reach, build: b.id }));
-		const uses = [...(fight.back ? [{ does: 'fix' as const, x: fight.back.x, y: fight.back.y, reach: 44 }] : []), ...[...(this.content.rooms[fight.kind === 'stop' || fight.kind === 'station' ? fight.room : this.#home]!.uses ?? []), ...builds].filter((u) => stands(u, up) && (u.does !== 'down' || fight.kind !== 'station' || !(fight.growth.filter((e) => !this.content.enemies[e.kind]!.overhead).length + fight.coming.length)) && (fight.kind !== 'platform' || u.does === 'lights' || u.does === 'bus') && (u.does !== 'bus' || (atPlatform(fight) && !!(this.busTo(0) ?? this.busTo(1)))) && (u.does !== 'take' || this.#keep) && (u.does !== 'tool' || this.#tool) && (u.does !== 'down' || this.#below) && !(this.#below && (u.does === 'read' || u.does === 'take' || u.does === 'tool')))], far = (u: Use) => Math.hypot(u.x - x, u.y - y);
+		const uses = [...(fight.back ? [{ does: 'fix' as const, x: fight.back.x, y: fight.back.y, reach: 44 }] : []), ...[...(this.content.rooms[fight.kind === 'stop' || fight.kind === 'station' ? fight.room : this.#home]!.uses ?? []), ...builds].filter((u) => stands(u, up) && (u.does !== 'down' || fight.kind !== 'station' || !(fight.growth.filter((e) => !this.content.enemies[e.kind]!.overhead).length + fight.coming.length)) && (fight.kind !== 'platform' || u.does === 'lights' || u.does === 'bus') && (u.does !== 'bus' || (!u.shares && atPlatform(fight) && !!(this.busTo(0) ?? this.busTo(1)))) && (u.does !== 'take' || this.#keep) && (u.does !== 'tool' || this.#tool) && (u.does !== 'down' || this.#below) && !(this.#below && (u.does === 'read' || u.does === 'take' || u.does === 'tool')))], far = (u: Use) => Math.hypot(u.x - x, u.y - y);
 		return uses.filter((u) => far(u) <= u.reach).sort((a, b) => far(a) - far(b))[0] ?? null;
 	}
 	/** The pieces of home she's marked out on the floor. */
@@ -317,7 +317,7 @@ export class Shift {
 	/** Hears where buses are running in place of trains. It counts wherever she has the next ride to pick: on a platform, lit or not, or as one stops. A ride that's under way goes on to where it was going. */
 	replace(buses: Run['buses']): void {
 		const { run } = this;
-		if (run.phase !== 'fork' && !(run.fight && atPlatform(run.fight))) return;
+		if (run.phase !== 'fork' && !(run.fight && (atPlatform(run.fight) || run.fight.kind === 'passage'))) return;
 		run.buses = buses.map((stretch) => [...stretch]);
 		this.#street();
 	}
@@ -325,6 +325,10 @@ export class Shift {
 	#shown = false;
 	/** Where she goes up to the street on this platform, if there's a bus from it. */
 	get stairs(): Use | null { const { fight } = this.run; return (fight && atPlatform(fight) && (this.busTo(0) ?? this.busTo(1)) && this.#up(fight)) || null; }
+	/** The room some stairs go to that go up to a bus as well, while there is one, and which way she walks onto them. */
+	get shared(): { room: string; way: Way } | null { const room = this.stairs?.shares, here = this.#home, lead = room !== undefined && Object.values(this.content.rooms[room]!.leads!).find((l) => l.room === here && l.way); return lead ? { room: room!, way: lead.way! } : null; }
+	/** Whether she's walking onto those, so somebody has to ask her which. */
+	asks(input: Input): boolean { const { run, shared } = this; return !!shared && run.phase === 'fight' && !run.fight!.over && !run.fight!.raising && walksTo(this.#sim, input) === shared.room; }
 	#up(fight: Fight): Use | undefined { return this.content.rooms[fight.kind === 'stop' ? fight.room : this.#home]!.uses?.find((u) => u.does === 'bus'); }
 	/** Puts what shows the way up to the street on the platform, or takes it away. */
 	#street(): void {
@@ -339,7 +343,7 @@ export class Shift {
 	}
 	/** Up to the street and onto the bus that's standing there. It leaves as soon as she's on. `seconds` is what the train would take. */
 	catch(way: 0 | 1, seconds = 0): boolean {
-		if (this.near?.does !== 'bus' || !this.busTo(way)) return false;
+		if ((this.near?.does !== 'bus' && !this.shared) || !this.busTo(way)) return false;
 		this.#drive(way, seconds);
 		return true;
 	}
@@ -601,7 +605,7 @@ export class Shift {
 		if (run.aside) takeBack(this.content, run, true);
 		run.health = run.full;
 		enter(this.content, run, home, this.here, { nextWave: 5, came: wayIn(this, home), held: 'back' });
-		Object.assign(run.fight!.player, { x, y, face });
+		Object.assign(run.fight!.player, { x: x + (this.content.rooms[room]!.part ?? 0), y, face });
 	}
 	/** The growth's out of there, and she's where she was. What it was in is still there, for as long as she is. */
 	#steady(): void {

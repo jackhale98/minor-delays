@@ -18,6 +18,8 @@ export const WEAPONS = [RIVET!, ...Object.keys(fightContent.weapons).filter((id)
 export const STILL: Input = { x: 0, y: 0 };
 /** Nothing's running, so both ends of the platform are open. */
 export const OPEN = { down: true, up: true };
+/** Down to the front of a platform and along it, past any stairs, to walk off the end. */
+export const alongFront = (s: Shift, x = 1, tunnels = OPEN) => ({ x, y: f(s).player.y < f(s).bottom - 8 ? 1 : 0, tunnels });
 
 /** The game with every station's nests on its platform, which is what most tests want of the next one along. The stations with a room for theirs are in nests.test.ts. */
 export const plain: FightContent = { ...fightContent, beyond: Object.fromEntries(Object.entries(fightContent.beyond).map(([id, b]) => [id, { ...b, hidden: b.lights }])) };
@@ -27,6 +29,12 @@ export const TRAIN: Boarding = { trip: 'test', service: 'test', direction: 1, to
 export function board(s: Shift, more: Partial<Boarding> = {}, seconds = 180) { const train = { ...TRAIN, ...more }; s.run.phase = 'boarding'; return s.board({ loads: Array<string>(Math.max(6, train.cars.length)).fill(train.load), ...train }, seconds); }
 /** Something big that's holding a platform is dead, however she did it. */
 export const beat = ({ boss }: Fight): void => void Object.assign(boss!, { wakes: 0, id: -1 });
+/** Stands her at the foot of an arch at home, or by the bottom step of some stairs. Returns which way she goes from there. */
+export function approach({ player }: Pick<Fight, 'player'>, { x, y, way }: { x: number; y: number; way?: 'left' | 'right' }): { x: number; y: number } {
+	const to = { x: way === 'left' ? -1 : way === 'right' ? 1 : 0, y: way ? 0 : -1 };
+	Object.assign(player, way ? { x: x - to.x * 14, y } : { x, y: y + 12 });
+	return to;
+}
 /** Burns out every nest, or whatever else is holding it, and waits for the lights. */
 export function light(s: Shift): void { if (f(s).boss) beat(f(s)); for (const e of f(s).growth) Object.assign(e, { health: 0.1, rust: 1, rusting: 1 }); s.run.health = s.run.full; run(s, f(s).boss ? 20 : 4); }
 /** A car with nothing in it and nothing coming, to put things in. */

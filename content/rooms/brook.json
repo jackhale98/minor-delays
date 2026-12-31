@@ -21,7 +21,6 @@
       ],
       "wide": 40,
       "button": "Kick it",
-      "hint": "Kick the board to turn the brook.",
       "sounds": { "warns": "board-kicked", "comes": "brook-backs-up" },
       "fills": 13,
       "rushes": 260,

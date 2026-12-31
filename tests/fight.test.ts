@@ -8,7 +8,7 @@ import { settled } from '../src/rules/random.ts';
 import { report } from '../src/rules/report.ts';
 import { Shift } from '../src/rules/shift.ts';
 import type { Input, Run } from '../src/rules/state.ts';
-import { board, COIL, did, empty, f, HOME, line, places, put, RIVET, run, start, stations, STILL, thing, OPEN, WEAPONS, where } from './rules.ts';
+import { board, COIL, did, empty, f, HOME, line, places, put, RIVET, run, start, stations, STILL, thing, WEAPONS, where, alongFront } from './rules.ts';
 
 describe('the same start always plays out the same way', () => {
 	const record = (seed: number) => { const s = start(RIVET, { seed }), r = play(s, HOME + 2, new Bot(3)); return JSON.stringify([r, s.run]); };
@@ -225,7 +225,7 @@ describe('after the last train', () => {
 	test('growth sleeps while you creep past, and a dash wakes it from further than a walk', () => {
 		const wakes = (push: number, dash: boolean, away: number) => {
 			const s = start(RIVET, { kind: 'owl' });
-			run(s, 5, () => ({ x: s.run.fight!.kind === 'platform' ? 1 : 0, y: 0, tunnels: OPEN }));
+			run(s, 7, () => (s.run.fight!.kind === 'platform' ? alongFront(s) : STILL));
 			expect(f(s).kind).toBe('tunnel');
 			const p = f(s).player;
 			f(s).growth = [];

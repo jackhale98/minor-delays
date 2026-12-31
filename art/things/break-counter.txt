@@ -1,0 +1,44 @@
+# The counter in the break room: a sink, two plates to dry, and a ring with nothing on it until there's a kettle.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+
+foot 2
+hides 37
+
+[whole]
+..............................................................................
+...............................................kkkkkkkkk......................
+...............................................kgggggggk......................
+...............................................kkkkkkkkk......................
+..............................................kgk....kgk...........kwMkwMkwMk.
+..............................................kgk....kgk...........kwMkwMkwMk.
+.....................................................kgk...........kwMkwMkwMk.
+.....................................................kgk...........kwMkwMkwMk.
+........kkkkkkkkkkkkkkkkk............................kgk...........kwMkwMkwMk.
+........GGGGGGGGGGGGGGGGG............................kgk...........kwMkwMkwMk.
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmkkkkkkkkkkkkkkkkkkkkmmmmmmmmmmmmmk
+kmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmkGGGGGGGGGGGGGGGGGGkmmmmmmmmmmmmmk
+kmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmkkkkkkkkkkkkkkkkkkkkmmmmmmmmmmmmmk
+kMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..
+..kkcccccccccccccccckkcccccccccccccccckkcccccccccccccccckkcccccccccccccccckk..
+..kkCCCCCCCCCCCCCCCCkkCCCCCCCCCCCCCCCCkkCCCCCCCCCCCCCCCCkkCCCCCCCCCCCCCCCCkk..
+..kkCCCCCCCCCCCCCCCCkkCCCCCCCCCCCCCCCCkkCCCCCCCCCCCCCCCCkkCCCCCCCCCCCCCCCCkk..
+..kkCCBBBBBBBBBBBBCCkkCCBBBBBBBBBBBBCCkkCCBBBBBBBBBBBBCCkkCCBBBBBBBBBBBBCCkk..
+..kkCCBCCCCCCCCCCBCCkkCCBCCCCCCCCCCBCCkkCCBCCCCCCCCCCBCCkkCCBCCCCCCCCCCBCCkk..
+..kkCCBCCCCCCCCCCBCCkkCCBCCCCCCCCCCBCCkkCCBCCCCCCCCCCBCCkkCCBCCCCCCCCCCBCCkk..
+..kkCCBCCCCCCCCCCBCCkkCCBCCCCCCCCCCBCCkkCCBCCCCCCCCCCBCCkkCCBCCCCCCCCCCBCCkk..
+..kkCCBCCCCCCCCCCyCCkkCCyCCCCCCCCCCBCCkkCCBCCCCCCCCCCyCCkkCCyCCCCCCCCCCBCCkk..
+..kkCCBCCCCCCCCCCBCCkkCCBCCCCCCCCCCBCCkkCCBCCCCCCCCCCBCCkkCCBCCCCCCCCCCBCCkk..
+..kkCCBCCCCCCCCCCBCCkkCCBCCCCCCCCCCBCCkkCCBCCCCCCCCCCBCCkkCCBCCCCCCCCCCBCCkk..
+..kkCCBCCCCCCCCCCBCCkkCCBCCCCCCCCCCBCCkkCCBCCCCCCCCCCBCCkkCCBCCCCCCCCCCBCCkk..
+..kkCCBCCCCCCCCCCBCCkkCCBCCCCCCCCCCBCCkkCCBCCCCCCCCCCBCCkkCCBCCCCCCCCCCBCCkk..
+..kkCCBBBBBBBBBBBBCCkkCCBBBBBBBBBBBBCCkkCCBBBBBBBBBBBBCCkkCCBBBBBBBBBBBBCCkk..
+..kkCCCCCCCCCCCCCCCCkkCCCCCCCCCCCCCCCCkkCCCCCCCCCCCCCCCCkkCCCCCCCCCCCCCCCCkk..
+..kkCCCCCCCCCCCCCCCCkkCCCCCCCCCCCCCCCCkkCCCCCCCCCCCCCCCCkkCCCCCCCCCCCCCCCCkk..
+..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..
+..kbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbk..
+..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..
+....kkkk..............................................................kkkk....
+....kkkk..............................................................kkkk....

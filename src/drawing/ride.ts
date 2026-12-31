@@ -1,6 +1,6 @@
 import type { Art } from '../art/check.ts';
 import { carOf, compose, type Layout } from '../art/places.ts';
-import { type Look, lookOf, type Ride as Inside } from '../art/ride.ts';
+import { type Look, lookOf, type Ride as Inside, STRETCH } from '../art/ride.ts';
 import type { Beside, Hour, Windows } from '../art/views.ts';
 import { carsOf } from '../rules/cars.ts';
 import type { FightContent } from '../rules/content.ts';
@@ -26,7 +26,7 @@ const FEET = { far: 43, near: 71 };
 const [FAR, NEAR] = [0.12, 0.45];
 /** With less movement, how far past the last platform the last still picture is. */
 const BEYOND = 240;
-const POLES = 260, SEAT = 64, STRETCH = 460, NUMBER = /^\d{4}$/;
+const POLES = 260, SEAT = 64, NUMBER = /^\d{4}$/;
 const wrap = (v: number, by: number) => ((v % by) + by) % by;
 /** How the train leans the straps: seconds after another one hits the air in front of them, and which way they go. */
 const JOLT = [[0.12, 1], [0.24, 2], [0.36, 1]] as const;

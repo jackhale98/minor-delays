@@ -161,11 +161,12 @@ export const UNDER = 3;
 const TRAIN = 58, LIP = 8, FRONT = 20;
 /** Where the two rails are, from the bottom of a train's body. Its wheels stand on the nearer one. */
 const RAILS = { far: -7, near: 9 };
-/** A track along the bottom: the platform's edge, the side of the platform, and the rails on their ties. */
-function second(room: HTMLCanvasElement, edge: HTMLCanvasElement, { top, bottom, open, name }: Where, lit: boolean): HTMLCanvasElement {
+/** A track along the bottom: the platform's edge, the side of the platform, and the rails on their ties. Outside `from` and `to` there's no platform to have an edge. */
+function second(room: HTMLCanvasElement, edge: HTMLCanvasElement, { top, bottom, open, name }: Where, lit: boolean, from = 0, to = Infinity): HTMLCanvasElement {
 	const { width } = room, body = bottom + UNDER + TRAIN, [image, g] = blank(width, body + FRONT), side = bottom + LIP, bed = body - 26, roll = dice(`${name} near`), pick = (on: string, off: string) => (lit ? on : off);
 	g.drawImage(room, 0, 0);
 	for (let i = 0; i < LIP; i++) g.drawImage(edge, 0, top - 1 - i, width, 1, 0, bottom + i, width, 1);
+	for (const [x, end] of [[0, from], [to, width]] as const) if (end > x) block(g, pick('#0c2830', '#071a20'), x, bottom, end - x, LIP);
 	block(g, pick('#1d3f49', '#0c2830'), 0, side, width, bed - side);
 	block(g, pick('#0c2830', '#071a20'), 0, side, width, 5);
 	for (let x = 20; x < width; x += 46) { block(g, pick('#2a5561', '#12343d'), x, side + 5, 7, bed - side - 5); block(g, pick('#0c2830', '#071a20'), x + 7, side + 5, 2, bed - side - 5); }
@@ -212,10 +213,10 @@ const deep = ({ sheet, layout }: Dress, wall: number): number => Math.max(0, ...
 function dressed(w: Where, palette: Palette, dress: Dress): Painted {
 	const tall = w.kind === 'beyond' ? tallest(w.bottom) : ROOM, rows = w.kind === 'beyond' ? Math.max(tall, deep(dress, w.top)) : ROOM;
 	const make = ({ sheet, layout, shades, sun }: Dress, lit: boolean) => {
-		const c = compose(sheet, layout, palette, shades, lit, rows, w.top, sun), [image, g] = picture(c), name = sheet.sign?.notes.name;
+		const c = compose(sheet, layout, palette, shades, lit, rows, w.top, sun), [image, g] = picture(c), name = sheet.sign?.notes.name, walled = (side: 'left' | 'right') => layout.past?.[side]?.some((name) => sheet[name]!.notes.wall);
 		if (name) for (const s of layout.also ?? []) if (s.draw === 'sign') letter(g, w.name, s.x - c.from + Number(name[0]), s.y + Number(name[1]), palette[lit ? 'w' : 'M']!);
 		// Whatever hangs over the track at the top stays there.
-		if (TRACKS.includes(w.kind)) return { image: second(image, picture(compose(sheet, { ...layout, also: [] }, palette, shades, lit, w.top, w.top, sun))[0], w, lit), lamps: c.lamps, from: c.from };
+		if (TRACKS.includes(w.kind)) return { image: second(image, picture(compose(sheet, { ...layout, also: [] }, palette, shades, lit, w.top, w.top, sun))[0], w, lit, walled('left') ? -c.from : undefined, walled('right') ? layout.width - c.from : undefined), lamps: c.lamps, from: c.from };
 		return { image, lamps: c.lamps, from: c.from };
 	};
 	const { layout, bright, then } = dress, { image, lamps, from } = make(dress, !!bright), later = w.kind === 'station' || w.end || w.lights === 'off' ? make(then ?? dress, !then || !!then.bright) : null;

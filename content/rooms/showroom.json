@@ -20,7 +20,6 @@
       "jams": 6,
       "rests": 10,
       "button": "Play",
-      "hint": "Play when growth's between the piano and a nest.",
       "sounds": { "comes": "piano-note", "over": "piano-ready" }
     }
   ],

@@ -434,7 +434,7 @@ describe('stairs going down off a platform', () => {
 	test.each(own)('%s: nobody walks into the stairwell, growth gets round it, and she can go down at the open end', (at, { box }) => {
 		const [left, top, right, foot] = box!, inside = ({ x, y }: { x: number; y: number }, by = 1) => x > left + by && x < right - by && y > top + by && y < foot - by;
 		const there = () => { const s = start(RIVET, { ...near(at).from, lit: [...near(at).from.lit, at] }, fightContent); getOffAt(s, at); Object.assign(f(s), { growth: [], coming: [], nextWave: 1e6 }); s.run.health = s.run.full = 1e6; return s; };
-		const s = there(), down = fightContent.rooms[f(s).room]!.uses!.find((u) => u.does === 'down')!;
+		const s = there();
 		for (let x = left - 20; x <= right - 10; x += 10) for (const way of [{ x: 0, y: -1 }, { x: 0.7, y: -0.7 }, { x: -0.7, y: -0.7 }]) {
 			Object.assign(f(s).player, { x, y: foot + 14, safe: 1e6 });
 			run(s, 0.8, () => { expect(inside(f(s).player), `${x}`).toBe(false); return way; });

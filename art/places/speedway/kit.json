@@ -30,7 +30,7 @@
   "gallery": {
     "width": 528,
     "floor": ["floor"],
-    "past": {"left": ["gap-left"], "right": ["wall-right"]},
+    "past": {"left": ["wall-left"], "right": ["wall-right"]},
     "bays": [["white"], ["white"], ["bands"], ["cream"], ["cream"], ["cream"]],
     "also": [
       {"draw": "lamp", "x": 20, "y": 8},
@@ -41,9 +41,18 @@
       {"draw": "tube-dead", "x": 236, "y": 8},
       {"draw": "tube-dead", "x": 308, "y": 8},
       {"draw": "rail", "x": 106, "y": 16},
-      {"draw": "rail", "x": 259, "y": 16},
-      {"draw": "way-in-bare", "x": 476, "y": 17}
+      {"draw": "rail", "x": 259, "y": 16}
     ],
-    "pools": [{"x": 294, "y": 46, "wide": 116, "reach": 66}, {"x": 500, "y": 72, "wide": 16, "reach": 40}]
+    "pools": [
+      {"x": 294, "y": 46, "wide": 116, "reach": 66},
+      {"x": 10, "y": 72, "wide": 20, "reach": 46},
+      {"x": 516, "y": 72, "wide": 20, "reach": 46}
+    ],
+    "stands": [
+      {"draw": "passage-stairs-left", "x": -50, "y": 66},
+      {"draw": "passage-stairs-right", "x": 603, "y": 66}
+    ],
+    "before": 70,
+    "shows": 80
   }
 }

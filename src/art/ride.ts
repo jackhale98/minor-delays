@@ -1,6 +1,8 @@
 // A quiet ride is seen from the seats, out of the car's windows. Each line's car says what's inside it, in ride.json. What's beside
 // the tracks and the color of the sky are the same as in a fight, so they're in windows.json. A line without a ride.json keeps the plain stand-in.
 
+/** How long a platform is as it goes by the windows, so it's how wide a layout for one that's only gone by has to be. */
+export const STRETCH = 460;
 /** What one kind of car has at its windows and on its seats. */
 export interface Look { /** The rooms from content/rooms/ it's for. */ rooms?: string[]; /** What's at each window, starting from the middle one and going round again. */ windows: string[][]; seats?: string[] }
 /** A line's ride.json. */

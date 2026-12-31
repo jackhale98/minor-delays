@@ -1,0 +1,30 @@
+# The railing round the top of the stairs in the break room. The stairs are painted into the floor.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+# bright, rise: it has a light of its own, and no shadow.
+
+foot 2
+hides 33
+
+[whole]
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kyyYkyyyyyyyyyyyyyyyyyyyyyyyyyyyykyyYkyyyyyyyyyyyyyyyyyyyyyyyyyyykyyYk
+kyyYkYYYYYYYYYYYYYYYYYYYYYYYYYYYYkyyYkYYYYYYYYYYYYYYYYYYYYYYYYYYYkyyYk
+kyyYkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkyyYkkkkkkkkkkkkkkkkkkkkkkkkkkkkkyyYk
+kyyYk.......k..........k.........kyyYk.......k..........k........kyyYk
+kyyYk.......k..........k.........kyyYk.......k..........k........kyyYk
+kyyYk.......k..........k.........kyyYk.......k..........k........kyyYk
+kyyYk.......k..........k.........kyyYk.......k..........k........kyyYk
+kyyYk.......k..........k.........kyyYk.......k..........k........kyyYk
+kyyYk.......k..........k.........kyyYk.......k..........k........kyyYk
+kyyYk.......k..........k.........kyyYk.......k..........k........kyyYk
+kyyYk.......k..........k.........kyyYk.......k..........k........kyyYk
+kyyYk.......k..........k.........kyyYk.......k..........k........kyyYk
+kyyYk.......k..........k.........kyyYk.......k..........k........kyyYk
+kyyYk.......k..........k.........kyyYk.......k..........k........kyyYk
+kyyYk.......k..........k.........kyyYk.......k..........k........kyyYk
+kyyYk.......k..........k.........kyyYk.......k..........k........kyyYk
+kyyYk.......k..........k.........kyyYk.......k..........k........kyyYk
+kyyYk.......k..........k.........kyyYk.......k..........k........kyyYk
+kyyYk............................kyyYk...........................kyyYk
+kyyYk............................kyyYk...........................kyyYk
+kkkkk............................kkkkk...........................kkkkk
