@@ -133,6 +133,23 @@ describe('controls', () => {
 		c.letGo();
 		expect(c.read()).toEqual({ x: 0, y: 0 });
 	});
+	test('a thumb, a key and a controller can each hold the button for what\'s in reach, and it\'s only pressed the once', () => {
+		const c = new Controls(), pad = (...on: number[]) => ({ buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: on.includes(i) })) }) as unknown as Gamepad;
+		const ways: [() => void, () => void][] = [[() => { c.press('use'); c.hold(true); }, () => c.hold(false)], [() => { c.key('KeyF', true); }, () => { c.key('KeyF', false); }], [() => { c.pad(pad(3)); }, () => { c.pad(pad()); }]];
+		for (const [on, off] of ways) {
+			on();
+			expect([c.read(), c.read()]).toMatchObject([{ use: true, holds: true }, { holds: true }]);
+			on();
+			off();
+			c.read();
+			expect(c.read().holds).toBeUndefined();
+			on();
+			c.letGo();
+			expect(c.read().holds).toBeUndefined();
+			off();
+			c.read();
+		}
+	});
 	test('a controller moves and presses, with a dead center', () => {
 		const c = new Controls(), pad = (...on: number[]) => ({ buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: on.includes(i) })) }) as unknown as Gamepad;
 		expect(dir(c.read([0.1, 0.1]))).toEqual([0, 0]);

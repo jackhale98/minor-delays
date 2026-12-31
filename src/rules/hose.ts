@@ -1,6 +1,6 @@
 import type { Water, WeaponPart } from './content.ts';
 import { aloft } from './habits.ts';
-import { apart, clamp, gift, harder, hit, nearest, say } from './hits.ts';
+import { apart, clamp, gift, harder, hit, nearest, offFrom, say } from './hits.ts';
 import { running } from './parts/pipes.ts';
 import { mirrored } from './powered.ts';
 import type { Fight, Growth, Player, Sim } from './state.ts';
@@ -47,7 +47,9 @@ function shove(s: Sim, e: Growth, way: At, { force, slams, soaks }: Water, share
 
 /** How far the water gets before something's in the way, and what that is if it's something it can break. */
 export function reaches(s: Sim, from: At, angle: number, range: number): number {
-	const { fight } = s, x = Math.cos(angle), y = Math.sin(angle), step = 4;
+	const { fight } = s, x = Math.cos(angle), y = Math.sin(angle), step = 4, up = fight.growth.find((e) => e.id === fight.player.jet?.on && s.content.enemies[e.kind]!.overhead);
+	// Up at something over the floor, there's no wall in the way of it.
+	if (up) return apart(up, from);
 	for (let far = step; far < range; far += step) {
 		const at = { x: from.x + x * far, y: from.y + y * far };
 		if (at.x < 8 || at.x > fight.width - 8 || at.y < fight.top - 10 || at.y > fight.bottom + 10) return far;
@@ -65,7 +67,7 @@ export function pumps(s: Sim, part: Jet, charge: number, much: number): void {
 /** Which growth it's at. It stays on one until that's dead or out of reach, unless something else is about to touch her. Nothing's wasted on a boss behind its mirrors. */
 function aims(s: Sim, range: number): Growth | null {
 	const p = s.fight.player, now = s.fight.growth.find((e) => e.id === p.jet!.on), near = nearest(s, p, range), first = near && mirrored(s.fight, near) ? null : near;
-	const holds = now && aimed(s, now) >= (first ? Math.max(0, aimed(s, first)) : 0) && now.health > 0 && !mirrored(s.fight, now) && !now.asleep && !aloft(s, now) && !ducked(s, now) && apart(now, p) < range + s.content.enemies[now.kind]!.size;
+	const holds = now && aimed(s, now) >= (first ? Math.max(0, aimed(s, first)) : 0) && now.health > 0 && !mirrored(s.fight, now) && !now.asleep && !aloft(s, now) && !ducked(s, now) && offFrom(s, p, now) < range + s.content.enemies[now.kind]!.size;
 	return !holds ? first : first && first !== now && apart(first, p) < CLOSE && apart(now, p) > CLOSE ? first : now;
 }
 

@@ -266,6 +266,6 @@ export const raises = (s: Sim, here: Doing, at = s.fight.player): boolean => her
 export function helps(s: Sim, here: Doing): Help[] {
 	const { fight } = s, { part, now } = here, up = perched(fight), { boss, player: p } = fight, bay = boss?.roost?.bay ?? -1, glass = now.bays[bay];
 	if (!going(fight) || !boss || !up) return [];
-	const near = part.boards.flatMap((x, i) => (now.planks[i] ? [{ x, y: fight.top + PULLS.deep - 8, left: Infinity }] : [])).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
-	return [...(!now.board && near && !bare(here) ? [near] : []), ...(glass?.id != null ? [{ ...lightOf(fight, part, bay), left: Infinity, must: true as const }] : [])];
+	const { x, y } = lightOf(fight, part, Math.max(0, bay)), near = part.boards.flatMap((x, i) => (now.planks[i] ? [{ x, y: fight.top + PULLS.deep - 8, left: Infinity }] : [])).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+	return [...(!now.board && near && !bare(here) ? [near] : []), ...(glass?.id != null ? [{ x, y, left: Infinity, must: true as const, close: part.light[3] / 3 }] : [])];
 }

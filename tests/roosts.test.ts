@@ -91,6 +91,17 @@ describe('up in the roof', () => {
 		run(s, 0.5);
 		expect([f(s).boss!.roost!.down, body(f(s))!.health]).toEqual([false, FULL]);
 	});
+	test.each(Object.keys(fightContent.weapons))('anywhere in its light, the %s breaks the glass over it', (weapon) => {
+		for (const off of [-15, 15]) {
+			const s = up([TOOL]);
+			s.run.weapon = weapon;
+			// What she'd get from walking about, every couple of seconds.
+			calm(s);
+			const { bay } = f(s).boss!.roost!, { x, y } = lightOf(f(s), roof(s).part, bay);
+			for (let i = 0; i < 1200 && !f(s).boss!.roost!.down; i++) { calm(s); if (i % 150 === 0) Object.assign(f(s).player, { charge: 1, still: 0 }); stand(s, { x, y: y + off }); s.step(STILL); }
+			expect(f(s).boss!.roost!.down).toBeTruthy();
+		}
+	});
 	test('it goes to another bay when it\'s back up, one that still has glass', () => {
 		const s = up(), was = f(s).boss!.roost!.bay;
 		fell(s);

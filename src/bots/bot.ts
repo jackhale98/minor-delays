@@ -264,7 +264,7 @@ export class Bot {
 			// If something would be here before she's over its track, she lets it go by first.
 			const d = apart(spot, p), waits = this.skill >= 1 && sweeps.some(({ from, to, here }) => !on(p.y).length && Math.min(p.y, spot.y) < to && Math.max(p.y, spot.y) > from && here < down(p.y, p.y < spot.y ? Math.max(to, spot.y) : Math.min(from, spot.y)));
 			// With a trail to lay it can't do that standing still, so it carries on as long as it's near enough.
-			if (d < 8 || !trails || d > (spot.wide ?? 0)) return d < 8 ? act : { ...act, x: (spot.x - p.x) / d, y: waits ? 0 : (spot.y - p.y) / d };
+			if (d < (spot.close ?? 8) || !trails || d > (spot.wide ?? 0)) return d < (spot.close ?? 8) ? act : { ...act, x: (spot.x - p.x) / d, y: waits ? 0 : (spot.y - p.y) / d };
 		}
 		// Pushing at something solid gets it nowhere, so it steps back and out into the open, and tries the other side if that's no better.
 		if (this.#pushed > 10) {
