@@ -4,7 +4,7 @@
 		"floor": ["lino"],
 		"bays": [["room"]],
 		"ends": { "wall-left": "end-left", "wall-right": "end-right", "doorway": "" },
-		"stands": [{ "draw": "crew-map", "x": 94, "y": 86 }],
+		"stands": [{ "draw": "crew-map", "x": 94, "y": 86 }, { "draw": "boot-bench", "x": 458, "y": 86 }],
 		"also": [
 			{ "draw": "pendant", "x": 138, "y": 9 },
 			{ "draw": "pendant", "x": 276, "y": 9 },
