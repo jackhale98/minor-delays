@@ -8,7 +8,7 @@ import { shutIn } from './key.ts';
 import { bracing, led, lets, slows, walks, wants } from './parts.ts';
 import { post } from './parts/doors.ts';
 import type { Growth, Sim, ThingHere } from './state.ts';
-import { beside, clearOf, crash, crosses, edge, keepOut, place, shockAt, thing, under, WALL } from './surroundings.ts';
+import { beside, clearOf, crash, crosses, edge, keepOut, onFloor, place, shockAt, thing, under, WALL } from './surroundings.ts';
 import { ahead, trackOf } from './track.ts';
 
 const SHIFT = (s: Sim) => s.content.shifts.kinds[s.run.kind]!;
@@ -163,7 +163,8 @@ const BEHAVE: { [K in Exclude<Behavior['do'], keyof typeof HABITS>]: (s: Sim, e:
 			e.second = 0.09;
 			const mine = s.fight.things.filter((t) => t.left !== null);
 			if (mine.length > 24) mine[0]!.left = 0;
-			place(s, b.leaves, e.x, e.y, undefined, 5);
+			const { wet, size } = s.content.things[b.leaves]!, at = wet ? onFloor(s, e, size) : e;
+			place(s, b.leaves, at.x, at.y, undefined, 5);
 		}
 		if (e.timer < -0.25) Object.assign(e, { stage: 0, timer: b.rest + random(s.run) });
 		return [0, 0];

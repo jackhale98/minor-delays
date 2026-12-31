@@ -186,7 +186,7 @@ const POSES = ['move', 'poised', 'hurt', 'dying1', 'dying2', 'dying3'], ALSO: { 
 /** What a boss that's inside a train is drawn with. src/drawing/aboard.ts puts them together. */
 const INSIDE = ['door-dead', 'window-face', 'window-eyes', 'window-coil-a', 'window-coil-b', 'window-coil-c', 'hand-wide', 'lean', 'lean-eyes', 'whole-of-it', 'whole-eyes'];
 /** The same for one at the front of a train she's on the back of, and what goes by outside. src/drawing/runaway.ts puts them together. */
-const RIDES = ['engine', 'engine-lamp', 'hitch', 'body', 'door-left', 'door-right', 'door-open', 'glass', 'brake-lamp', 'brake-lamp-on', 'post-lamp', 'post-lamp-on', 'reach-one', 'reach-two', 'signal-up', 'signal-down', 'ballast', 'parked-one', 'parked-two', 'yard-ramp'];
+const RIDES = ['engine', 'engine-lamp', 'hitch', 'body', 'door-left', 'door-right', 'door-open', 'glass', 'brake-lamp', 'brake-lamp-on', 'post-lamp', 'post-lamp-on', 'reach-one', 'reach-two', 'signal-up', 'signal-down', 'ballast', 'parked-one', 'parked-two'];
 /** The same for one that lives up in a glass roof, and for the glass. src/drawing/roosting.ts and src/drawing/parts/glazes.ts put them together. */
 const ROOSTS = ['roof', 'brow-left', 'brow-right', ...Array.from({ length: 9 }, (_, i) => `leaf-${i + 1}`)], GLAZED = ['vent', 'vent-glass', 'vent-cracks', 'vent-out', 'pane-falls', 'board-down', 'floor', ...[1, 2, 3, 4].map((n) => `nailed-${n}`)];
 /** Everything wrong with how growth is drawn, and with what each line has it wear. `places` are the stretches of each line. */

@@ -50,6 +50,9 @@ import { type TrainId, Trains } from './trains.ts';
 import { camera, type Clear, fit, ROOM, tilt, type View } from './view.ts';
 import { waking } from './waking.ts';
 
+/** How much higher she is for each row she goes up the picture, on steps that go straight up it. */
+const CLIMBS = 0.65;
+
 /** A train at the platform: how far along it is, in game pixels from where it stops, whether its doors are open, and how far, from 0 to 1. */
 export interface TrainHere { x: number; open: boolean; doors: number; who: TrainId }
 export interface Station { name: string; color: string; /** The line's three on the map. */ colors?: readonly string[]; /** How many stations' pages she's read. */ read?: number; /** What's riding in her car. */ rider?: string; /** What the sky is like now: one of the hours in a windows.json. */ sky?: string }
@@ -643,7 +646,7 @@ export class Scene {
 	#plans(run: Run, fight: Fight): Build[] { return run.homes.includes(run.at.station) && (fight.kind === 'home' || fight.kind === 'platform') ? plans(this.content.rooms[roomFor(this.content, run.at.line)], run) : []; }
 	/** Everything that stands up, from the back of the room to the front. */
 	#standing(run: Run, fight: Fight): void {
-		const p = fight.player, up = this.#upon(fight), all: [number, () => void][] = this.#climbs === null ? [[up ? up.y + 0.2 : p.y, () => this.#you(run, fight)]] : [];
+		const p = fight.player, up = this.#upon(fight), all: [number, () => void][] = this.#climbs === null ? [[fight.steps ? fight.bottom : up ? up.y + 0.2 : p.y, () => this.#you(run, fight)]] : [];
 		const cat = this.#follows, spot = cat && !cat.there ? this.#rests : null, off = (t: ThingHere) => !!spot && t.kind === spot.kind && t.x === spot.x && t.y === spot.y;
 		if (cat?.here) all.push([cat.y, () => { this.#shadow(cat.x, cat.y, 16); this.#put(this.sprites.still('things', cat.thing, cat.frame, cat.left), cat.x, cat.y); }]);
 		for (const t of fight.things) if (!t.fills && !off(t) && !this.#shut?.clumps.some((c) => c.thing === t.kind) && !this.#screens.hung(t) && !this.art.things[t.kind]!.notes.water && !this.art.things[t.kind]!.notes.laid) all.push([t.y, () => (this.content.things[t.kind]!.hides ? this.#cover(fight, t) : this.#thing(run, fight, t))]);
@@ -702,9 +705,10 @@ export class Scene {
 		const p = fight.player, how = this.#pose(run, fight), hurt = this.#holds ? 9 : this.#who.hurt, has = this.#holds === run.weapon ? '' : run.weapon;
 		if (edge) return this.#put(this.sprites.person(PERSON, run.weapon, how, 'edge'), p.x, p.y);
 		if (hurt > 0.3 && p.safe > 0 && hurt < 1.1 && !fight.over && this.#blink(16)) return;
-		const deep = this.#deep(fight, p), over = this.#upon(fight), her = () => this.#put(this.sprites.person(PERSON, has, how, hurt < 0.07 && !this.calm ? 'white' : 'plain'), p.x, over ? Math.min(p.y, over.y - this.#tall(over) + 6) : p.y);
+		// Going up steps, she comes up out of it.
+		const wet = this.#deep(fight, p), up = (wet?.up ?? 7) - (fight.steps ? Math.max(0, fight.steps.path[1]![1] - p.y) * CLIMBS : 0), deep = up > 0 ? wet : null, over = this.#upon(fight), her = () => this.#put(this.sprites.person(PERSON, has, how, hurt < 0.07 && !this.calm ? 'white' : 'plain'), p.x, over ? Math.min(p.y, over.y - this.#tall(over) + 6) : p.y);
 		if (over) return her();
-		if (deep) return wading(this.#g, p.x, p.y, deep.up ?? 7, 14, deep.letters, this.art.palette, fight.time, this.calm, her);
+		if (deep) return wading(this.#g, p.x, p.y, up, 14, deep.letters, this.art.palette, fight.time, this.calm, her);
 		const down = this.#parts.sunk({ content: this.content, fight }, p) * BOOTS;
 		if (down >= 1) return bogged(this.#g, p.x, p.y, down, 12, this.art.palette, her);
 		this.#shadow(p.x, p.y - 1, 14);
@@ -755,8 +759,11 @@ export class Scene {
 		// Some things aren't the same afterwards: the switch is up, and nothing is holding the gate.
 		const then = this.#lit > 0 ? this.#dressed?.layout.lit?.[t.kind] : undefined, after = then ? still(then) : s;
 		const shook = !this.calm && t.rattles !== undefined && t.rattles > RATTLE.every - RATTLE.lasts ? (Math.floor(fight.time * 22) % 2 ? 1 : -1) : 0;
-		if (!then || this.#lit < 1) this.#put(bright ? s : still(drawing, 'dim'), t.x + shook, t.y);
-		if (this.#lit > 0 && (then || (!bright && (!this.#room!.then || this.#under(this.#room!.then, t))))) { g.globalAlpha = this.#lit; this.#put(after, t.x + shook, t.y); g.globalAlpha = 1; }
+		const wades = this.art.things[drawing]!.notes.wades?.map(Number), deep = wades && this.#deep(fight, t), it = () => {
+			if (!then || this.#lit < 1) this.#put(bright ? s : still(drawing, 'dim'), t.x + shook, t.y);
+			if (this.#lit > 0 && (then || (!bright && (!this.#room!.then || this.#under(this.#room!.then, t))))) { const { globalAlpha } = g; g.globalAlpha *= this.#lit; this.#put(after, t.x + shook, t.y); g.globalAlpha = globalAlpha; }
+		};
+		if (deep) wading(g, t.x, t.y, wades![0]!, wades![1]!, deep.letters, this.art.palette, fight.time, this.calm, it); else it();
 		if (this.art.things[drawing]!.notes.climbs) this.#upstairs(run, fight, t, drawing);
 		const { lamps } = this.art.things[drawing]!.notes;
 		if (lamps) this.#board(run, lamps.map(Number), Math.round(t.x) + s.x, Math.round(t.y) + s.y);

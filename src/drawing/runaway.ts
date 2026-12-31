@@ -22,8 +22,8 @@ interface Job { mark: Extract<Mark, { do: 'strike' }>; after: number }
 /** Something that stands by the track: where on the ground it is. */
 interface Stands { at: number }
 
-/** The rows things are drawn at: the ground, the parked cars on the far side and the near one, the ramp and the signal. */
-const ROW = { ground: 39, far: 22, near: 150, ramp: 155, signal: 4 };
+/** The rows things are drawn at: the ground, the parked cars on the far side and the near one, the top of the steps up to it and the signal. */
+const ROW = { ground: 39, far: 22, near: 150, steps: 156, signal: 4 };
 /** How far apart parked cars are, and which stand on the far side, with gaps to see the town through. Any that has growth on it is never missing. */
 const CARS = { apart: 262, order: ['parked-one', 'parked-two', '', 'parked-two', 'parked-one', ''] };
 /**
@@ -42,8 +42,8 @@ const LAMPS = { first: 14, apart: 84, many: 4, row: 60, reach: 46 };
 const LEANS = 40;
 /** How long before it lands an arm is on its way down, how thick it is, and how long the boss takes to die. */
 const ARM = { falls: 0.16, thick: 15, thin: 11 }, DIES = 0.9;
-/** How far her end of the ramp is from the end of the deck. */
-const RAMP = 10;
+/** The steps she gets on by, from things/, how far their middle is from the end of the deck, and how far down them the landing is. */
+const STEPS = { thing: 'yard-steps', at: 34, landing: 9 };
 /**
  * Waking, in beats: how dark it gets while it stands by, and when its eyes open. The lamps along the deck come on before that, one on each beat. Then something
  * starts banging on the doors. They move this far each way on the last beat, and in the last bar they come this far apart as well.
@@ -89,7 +89,7 @@ export class Runaway {
 		const key = `${name}/${look}`;
 		let made = this.#kept.get(key);
 		if (made) return made;
-		const { rows } = this.#sheet[name]!, [image, g] = blank(rows[0]!.length, rows.length);
+		const { rows } = name === STEPS.thing ? this.art.things[name]!.frames.dry! : this.#sheet[name]!, [image, g] = blank(rows[0]!.length, rows.length);
 		rows.forEach((row, j) => [...row].forEach((c, i) => { if (c !== '.') block(g, look === 'white' ? '#ffffff' : this.art.palette[c]!, i, look === 'over' ? rows.length - 1 - j : j, 1, 1); }));
 		this.#kept.set(key, (made = image));
 		return made;
@@ -165,7 +165,7 @@ export class Runaway {
 		this.#wheels(fight, gone);
 		// Down to the yard, for as long as it's there.
 		const by = ramp(fight) * (this.#rides?.pace ?? 0);
-		if (by > -120 && by < screen.x + screen.width) this.#put('yard-ramp', RAMP + by, ROW.ramp);
+		if (by > -120 && by < screen.x + screen.width) this.#put(STEPS.thing, STEPS.at - 27 + by, ROW.steps - STEPS.landing);
 		for (const r of this.#rows) if (r.side > 0) for (let i = 0; i < Math.round(r.long / CARS.apart); i++) this.#put(CARS.order[i % 2]!, r.at - gone + i * CARS.apart, ROW.near);
 	}
 	/** The engine, hitched on to the deck, and what's coming out of its stack. */
@@ -339,7 +339,7 @@ export class Runaway {
 		if (t) holes.push([t.x, t.y - 8, 26]);
 		for (const { at } of this.#signals) holes.push([at - gone + 12, ROW.signal + 12, 26]);
 		for (const j of this.#jobs) this.#down(j).forEach(({ x, y }, i) => { if (i % 12 === 0) holes.push([x, y, 16]); });
-		if (!boss?.riding || boss.gone !== undefined) return [...holes, [RAMP + 24, bottom, 50]];
+		if (!boss?.riding || boss.gone !== undefined) return [...holes, [STEPS.at, bottom, 50]];
 		for (const m of boss.marks) {
 			if (m.do === 'strike') holes.push([m.x, m.y, m.reach + 14]);
 			if (m.do === 'brakes' && t && (m.left > 0 || boss.riding.drum === 'rolls')) for (let x = t.x; x < edge + 10; x += 16) holes.push([x, m.y, 26]);
