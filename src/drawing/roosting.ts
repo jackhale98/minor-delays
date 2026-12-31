@@ -21,7 +21,9 @@ interface Leaf { what: number; x: number; y: number; falls: number; swings: numb
 /** How long it takes to die, how long each eye takes to open, and how long the leaves take to turn. */
 const LASTS = { dies: 1.9, opens: 0.22, turns: 0.5 };
 /** Where the middle of it is while it's up there, and how much further down it is on the floor. */
-const HANGS = 71, DROPS = 24;
+const HANGS = 75, DROPS = 20;
+/** Where the bottom edge of the roof is. */
+const UNDER = 55;
 /** How far over the top of the room the roof's drawing starts. */
 const OVER = 12;
 /** Waking, in beats: when its first eye opens, and how long until the last of them does. It heaves itself this far down on the last beat. */
@@ -119,9 +121,16 @@ export class Roosting {
 		const at = this.#corner(time, struck);
 		// A shadow on the floor, once there's something down there to have one.
 		if (this.#y > 0.05) { g.globalAlpha = 0.4 * this.#y * fades; oval(g, this.palette.k!, this.#x, fight.top + 14, 50, 8); g.globalAlpha = 1; }
+		// Up in the roof it's inside the walls, and only what's under that can reach out over them.
+		g.save();
+		g.beginPath();
+		g.rect(0, -100, fight.width, 100 + UNDER);
+		g.rect(-200, UNDER, fight.width + 400, 300);
+		g.clip();
 		if (struck) g.filter = 'brightness(1.6)';
 		both((stage) => g.drawImage(this.#paint(this.#name(this.#kind, stage)), at.x, at.y));
 		g.filter = 'none';
+		g.restore();
 		g.globalAlpha = fades;
 		this.#eyes.forEach((e, i) => this.#eye(at.x + e.x, at.y + e.y, e.r, this.#open[i]!, fight, i));
 		if (boss.wakes !== null || boss.id !== null) for (const [name, i, up] of BROWS) {

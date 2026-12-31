@@ -26,6 +26,9 @@ const HELD = { up: 36, gives: 3, aside: 12, foot: 1 };
 /** A loose board: how steeply it hangs, how much that changes as it swings, how fast, and for how long after the roof's shaken. */
 const SWINGS = { hangs: 0.34, wide: 0.24, fast: 9, lasts: 1.6 };
 
+/** The roof the row of glass is in, from the back, and how much shows through each: its own glass and what's lying on that, or what's left of it, and then its iron. */
+const ROOF = { whole: [['roof-glass', 0.4], ['roof-leaves', 1], ['roof-iron', 1]], bare: [['roof-out', 1], ['roof-iron', 1]] } as const;
+
 interface Bit { x: number; y: number; age: number; wide: number }
 
 export const draw: Draw<Doing> = ({ g, art, calm, once }) => {
@@ -88,6 +91,11 @@ export const draw: Draw<Doing> = ({ g, art, calm, once }) => {
 				g.globalAlpha = 1;
 				lay(patch(here, fight.width, `edge${d.whole ? 'p' : 'b'}${d.bay}${late}`, r, (along, down, edge) => (edge < 1 || (edge < 2 && late) ? (late ? '#ffffff' : (along + down) % 8 < 5 ? palette.y! : null) : null)), r);
 			}
+			// The rest of the roof, which they're set in. It goes on up over her head, and to both ends of the room.
+			const whole = now.bays.some((b) => b.left > 0);
+			for (const [name, thin] of whole ? ROOF.whole : ROOF.bare) { g.globalAlpha = thin; g.drawImage(image(s, here, name), 0, note(themed(s)[name]!.notes, 'at', 0)); }
+			g.globalAlpha = 1;
+			let hers: [number, number, number, number] | null = null;
 			now.bays.forEach((b, i) => {
 				const next = part.panes - b.left;
 				for (let k = 0; k < part.panes; k++) {
@@ -100,9 +108,11 @@ export const draw: Draw<Doing> = ({ g, art, calm, once }) => {
 						g.globalAlpha = 1;
 					}
 					g.drawImage(image(s, here, k < next ? 'vent-out' : 'vent', !is), x, y);
-					if (is) for (const [dx, dy, w, h] of [[-1, -1, frame.width + 2, 1], [-1, frame.height, frame.width + 2, 1], [-1, 0, 1, frame.height], [frame.width, 0, 1, frame.height]] as const) block(g, palette.y!, x + dx, y + dy, w, h);
+					if (is) hers = [x, y, frame.width, frame.height];
 				}
 			});
+			// All the way round the one over her, and over the frames beside it.
+			if (hers) { const [x, y, w, h] = hers as [number, number, number, number]; for (const [dx, dy, wide, high] of [[-1, -1, w + 2, 1], [-1, h, w + 2, 1], [-1, 0, 1, h], [w, 0, 1, h]] as const) block(g, palette.y!, x + dx, y + dy, wide, high); }
 		},
 		/** What's come down already. */
 		floor({ fight }, { part, now }) {
