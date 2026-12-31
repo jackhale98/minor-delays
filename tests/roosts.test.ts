@@ -132,13 +132,14 @@ describe('the end of it', () => {
 		for (let i = 0; i < 900; i++) { f(s).player.safe = 1; s.step(STILL); marks = Math.max(marks, f(s).boss!.marks.length); expect(f(s).boss!.roost!.down).toBe(true); }
 		expect([roof(s).now.bays.every((b) => !b.left), marks > 0, strike(s)]).toEqual([true, true, 10]);
 	});
-	test('with no glass left it\'s the last stage, however much it has left', () => {
+	test('with no glass left it\'s the last stage, and the rest of the roof takes it down to where that starts', () => {
 		const s = up();
 		calm(s);
 		f(s).growth = f(s).growth.filter((e) => e.id === f(s).boss!.id);
 		for (const b of roof(s).now.bays) Object.assign(b, { left: 0, id: null });
 		run(s, 1);
 		expect([f(s).boss!.stage, f(s).boss!.roost!.low]).toEqual([IT.stages.length - 1, true]);
+		expect(body(f(s))!.health / body(f(s))!.full).toBeCloseTo(IT.stages.at(-1)!.from, 1);
 	});
 	test('once it\'s dead the way out\'s open, there\'s something to take home, and it stays dead', () => {
 		const s = last();

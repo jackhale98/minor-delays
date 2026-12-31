@@ -52,9 +52,11 @@ export function moves(s: Sim, boss: Boss): void {
 }
 /** Whether it has to go on to its last stage, because there's no glass left to bring it down. */
 export const stranded = (fight: Fight, boss: Boss): boolean => { const here = roofOf(fight); return !!boss.roost && !boss.roost.low && !!here && bare(here) && boss.doing !== 'slumps'; };
-/** On to its next stage: back up out of reach, or down here for good. */
-export function goesOn(s: Sim, boss: Boss, { falls }: Stage): void {
+/** On to its next stage: back up out of reach, or down here for good. The rest of the roof lands on it, so however it came to that, it has no more left than that stage starts with. */
+export function goesOn(s: Sim, boss: Boss, { falls, from }: Stage): void {
 	if (!falls) return moves(s, boss);
+	const e = s.fight.growth.find((e) => e.id === boss.id);
+	if (e) e.health = Math.min(e.health, e.full * from);
 	Object.assign(boss.roost!, { low: true, down: true, moves: 0 });
 	collapse(s, roofOf(s.fight)!, COLLAPSES);
 }
