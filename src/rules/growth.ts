@@ -8,7 +8,7 @@ import { shutIn } from './key.ts';
 import { bracing, led, lets, slows, walks, wants } from './parts.ts';
 import { post } from './parts/doors.ts';
 import type { Growth, Sim, ThingHere } from './state.ts';
-import { beside, clearOf, crash, crosses, edge, keepOut, place, shockAt, thing, under, WALL } from './surroundings.ts';
+import { beside, clearOf, crash, crosses, edge, ends, keepOut, onFloor, place, shockAt, thing, under, WALL } from './surroundings.ts';
 import { ahead, trackOf } from './track.ts';
 
 const SHIFT = (s: Sim) => s.content.shifts.kinds[s.run.kind]!;
@@ -163,7 +163,8 @@ const BEHAVE: { [K in Exclude<Behavior['do'], keyof typeof HABITS>]: (s: Sim, e:
 			e.second = 0.09;
 			const mine = s.fight.things.filter((t) => t.left !== null);
 			if (mine.length > 24) mine[0]!.left = 0;
-			place(s, b.leaves, e.x, e.y, undefined, 5);
+			const { wet, size } = s.content.things[b.leaves]!, at = wet ? onFloor(s, e, size) : e;
+			place(s, b.leaves, at.x, at.y, undefined, 5);
 		}
 		if (e.timer < -0.25) Object.assign(e, { stage: 0, timer: b.rest + random(s.run) });
 		return [0, 0];
@@ -269,7 +270,7 @@ function goRound(s: Sim, e: Growth, t: ThingHere, dx: number, dy: number): NonNu
 	if (wall) {
 		const [left, top, right, bottom] = wall.box!, long = (w: 1 | -1) => {
 			const x = oy ? (-oy * w > 0 ? right : left) : at.x, y = oy ? at.y : ox * w > 0 ? bottom : top;
-			return x < WALL || x > fight.width - WALL || y < fight.top + 3 || y > fight.bottom ? Infinity : apart(e, { x, y }) + apart({ x, y }, { x: e.x + dx, y: e.y + dy });
+			return x < ends(fight) || x > fight.width - ends(fight) || y < fight.top + 3 || y > fight.bottom ? Infinity : apart(e, { x, y }) + apart({ x, y }, { x: e.x + dx, y: e.y + dy });
 		};
 		if (long(1) !== long(-1)) way = long(1) < long(-1) ? 1 : -1;
 	}
@@ -366,7 +367,7 @@ export function live(s: Sim, e: Growth, dt: number, push: number): void {
 	if (fast && crash(s, e)) slam(s, e);
 	// Nothing shifts a boss, or what she hits ends up somewhere it isn't.
 	const at = e.id === fight.boss?.id ? null : keepOut(s, e, girth(s, e), e.round?.over, Math.hypot(e.vx, e.vy) > THROWN), { x, y } = e;
-	e.x = clamp(e.x, WALL, fight.width - WALL);
+	e.x = clamp(e.x, ends(fight), fight.width - ends(fight));
 	if (!s.content.enemies[e.kind]!.overhead) e.y = clamp(e.y, fight.top + 3, fight.bottom);
 	if (!rooted && !led(s, e)) heldUp(s, e, walk, dt, to, was, at, x !== e.x || y !== e.y);
 	const going = Math.hypot(e.vx, e.vy);
