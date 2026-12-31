@@ -38,6 +38,8 @@ const hung = (id: number, frame: number): Hung => ({ id, frame, since: 9, worn: 
 function hang(s: Sim, { part, now }: Doing): void {
 	const { fight } = s, real = fight.growth.filter((e) => e.nest), plain = fight.growth.filter((e) => e.kind === part.plain), free = part.at.map((_, i) => i);
 	const take = (i: number) => free.splice(i, 1)[0]!;
+	// With no nests there's nothing to tell apart.
+	if (!real.length) return;
 	if (plain.length) for (const e of [...real, ...plain]) { const x = (frame: number) => Math.abs(part.at[frame]! - e.x); if (free.length) now.in.push(hung(e.id, take(free.indexOf(free.reduce((a, b) => (x(b) < x(a) ? b : a)))))); }
 	else {
 		for (const e of real) now.in.push(hung(e.id, take(Math.floor(random(s.run) * free.length))));
@@ -65,6 +67,8 @@ const SAYS = 1;
 const AT_IT = 0.5;
 export function step(s: Sim, here: Doing, dt: number): void {
 	const { part, now } = here, { fight } = s;
+	// What one of them leaves falls to the floor.
+	for (const h of fight.hearts) h.y = Math.max(h.y, fight.top + 10);
 	if (rests(fight)) { Object.assign(now, { in: [], swaps: [], is: 'hang', lit: -1 }); return; }
 	if (!now.in.length) hang(s, here);
 	now.in = now.in.filter(({ id }) => fight.growth.some((e) => e.id === id && e.health > 0));
