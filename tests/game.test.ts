@@ -1670,7 +1670,8 @@ describe('home', () => {
 			const machine = await reads('Between', game), bench = ((game.screen = 'weapons'), await reads('Between', game));
 			for (const u of Object.values<Upgrade>(fightContent.upgrades)) expect([machine, bench].map((s) => s.includes(u.name)), u.name).toEqual([!u.weapon, u.weapon === game.save.weapon]);
 			expect(bench).toContain('Workbench 85 cents');
-			expect(bench).toContain(money(price));
+			game.eye(COIL);
+			expect(await reads('Between', game)).toContain(`Buy ${money(price)}`);
 		});
 		test('what can\'t be pressed can still be reached, so nobody\'s left nowhere after buying', async () => {
 			keeps({ owns: [], purse: { cents: 0, tickets: {} } });
