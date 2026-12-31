@@ -26,16 +26,21 @@ export type WeaponPart =
 	/** All that comes out once the pressure's gone. */
 	| { do: 'dribble'; damage: number; range: number; every: number }
 	/** Water in every direction at once. */
-	| { do: 'burst'; damage: number; reach: number } & Water;
+	| { do: 'burst'; damage: number; reach: number } & Water
+	/** Something heavy comes down on the floor, `ahead` of her the way she was going, harder the more she's charged. What's right under it, within `head`, gets all of that, and whatever else is within `reach` gets `rest` of it and is thrown back and stunned. */
+	| { do: 'slam'; damage: number; charged: number; ahead: number; head: number; reach: number; rest: number; force: number; stun: number }
+	/** A short swing at whatever's nearest, if it's close enough. */
+	| { do: 'swing'; damage: number; range: number; every: number };
 /** What water does to growth it lands on: how fast it's pushed, how much it's hurt by whatever that sends it into, and how many seconds it's soaked for. Shocks hurt it more until it's dry. */
 export interface Water { force: number; slams: number; soaks: number }
 
-/** When each part can be used. `stop` is letting go of everything you stored by moving. */
+/** When each part can be used. `stop` is letting go of everything you stored by moving. With `lands` it's let go of where a dash ends and nowhere else, and she keeps it till then. */
 export const SLOTS = {
 	moving: ['trail'],
-	standing: ['shoot', 'zap', 'dribble'],
+	standing: ['shoot', 'zap', 'dribble', 'swing'],
 	stop: ['volley', 'around', 'set-off', 'chain', 'jet'],
-	special: ['around', 'chain', 'burst']
+	lands: ['slam'],
+	special: ['around', 'chain', 'burst', 'slam']
 } as const satisfies Record<string, WeaponPart['do'][]>;
 type PartIn<S extends keyof typeof SLOTS> = Extract<WeaponPart, { do: (typeof SLOTS)[S][number] }>;
 
@@ -44,7 +49,9 @@ export interface Weapon {
 	text: string;
 	moving?: PartIn<'moving'>[];
 	standing?: PartIn<'standing'>[];
-	stop: PartIn<'stop'>[];
+	/** One of these two. */
+	stop?: PartIn<'stop'>[];
+	lands?: PartIn<'lands'>[];
 	special: { name: string; wait: number; parts: PartIn<'special'>[] };
 	/** What it costs at the workbench, in cents. Without this or `from` it's hers from the start. */
 	price?: Price;

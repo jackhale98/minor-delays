@@ -34,6 +34,8 @@ export interface Player {
 	sore: number;
 	/** Her next release hits harder. */
 	primed: boolean;
+	/** With something heavy: up while she dashes, then on its way down, and then on the floor and so is she, for this many seconds each. */
+	heft?: { falls: number; stays: number };
 	/** With water: how many seconds of pressure she has, and how many is all she can. How hard it hits this time, which way it's pointing, and seconds until it next hurts what's in it. While it's coming out, `on` is whatever it's at. */
 	jet?: { left: number; of: number; harder: number; angle: number; next: number; on?: number };
 }
@@ -201,6 +203,10 @@ export type Happened =
 	/** What grew over a way out has nothing to live on. */
 	| { type: 'wither'; x: number; y: number; size: number }
 	| { type: 'ring' | 'burst'; x: number; y: number; reach: number }
+	/** Something heavy comes down on the floor. `much` is how charged she was, and `on` how many were right under it. */
+	| { type: 'pound'; x: number; y: number; reach: number; much: number; on: number }
+	/** A short swing, at something there. */
+	| { type: 'swing'; x: number; y: number; toX: number; toY: number }
 	/** Water starts coming out of the hose. */
 	| { type: 'jet'; x: number; y: number }
 	| { type: 'break' | 'wire' | 'switch' | 'current' | 'splash' | 'land' | 'flash'; x: number; y: number; size: number }

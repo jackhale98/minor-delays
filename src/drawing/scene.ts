@@ -9,10 +9,11 @@ import { beaten, turned } from '../rules/beyond.ts';
 import { hung } from '../rules/cabinet.ts';
 import { bossIn, isBoss } from '../rules/boss.ts';
 import { pieces, plans } from '../rules/builds.ts';
-import { atPlatform, safe, STEP } from '../rules/fight.ts';
+import { atPlatform, dashes, safe, STEP } from '../rules/fight.ts';
 import { flight } from '../rules/fling.ts';
 import { roomFor, unlockable } from '../rules/home.ts';
 import { clamp, frozen, gift, SETTLES } from '../rules/hits.ts';
+import { heavy, lands } from '../rules/heft.ts';
 import { pressure, spraying } from '../rules/hose.ts';
 import { RATTLE, unseen } from '../rules/surroundings.ts';
 import type { Fight, Growth, Over, Run, Shot, ThingHere } from '../rules/state.ts';
@@ -536,6 +537,7 @@ export class Scene {
 		for (const { trail } of p.again) for (const at of trail) block(g, '#2f6f9f', at.x - 1, at.y - 1, 3, 2);
 		for (const at of p.trail) block(g, !this.calm && Math.random() < 0.3 ? '#ffffff' : p.charge >= 1 ? palette.y! : '#59b8ff', at.x - 1, at.y - 1, 3, 2);
 		this.#tanks.floor(fight.things, fight.time);
+		this.#heavy(run, fight);
 		// It's red while she's angry, and fills again as she stands if that's worth something.
 		const stood = p.still > 0 && gift({ run, content: this.content }, 'settle') ? Math.min(1, p.still / SETTLES) : 0, has = pressure(p), water = !!jetOf({ content: this.content, run });
 		if (!fight.over && !safe(fight)) for (let i = 0, n = 16; i < n; i++) {
@@ -549,6 +551,19 @@ export class Scene {
 			const a = (this.calm ? 0 : fight.time * 5) + i * Math.PI / 2 - back * 0.22;
 			block(g, back === 0 ? '#ffffff' : palette.T!, Math.round(p.x + Math.cos(a) * 18) - 1, Math.round(p.y + Math.sin(a) * 9), back === 2 ? 1 : 2, back === 2 ? 1 : 2);
 		}
+	}
+
+	/** Where something heavy would come down if she dashed now: four corners on the floor, brighter the harder it'd be. None while she can't. */
+	#heavy(run: Run, fight: Fight): void {
+		const s = { content: this.content, run, fight }, part = heavy(s), p = fight.player;
+		if (!part || fight.over || safe(fight) || p.heft || p.thrown > 0 || dashes(s) < 1) return;
+		const { x, y } = lands(s, part), g = this.#g, { palette } = this.art, full = p.charge >= 1, wide = part.head + 4, deep = Math.round(wide * 0.6);
+		g.globalAlpha = 0.45 + 0.55 * p.charge;
+		for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const [color, down] of [[palette.k!, 1], [full ? '#ffffff' : palette.y!, 0]] as const) {
+			block(g, color, Math.round(x + sx * wide) - (sx > 0 ? 4 : 0), Math.round(y + sy * deep) + down, 5, 1);
+			block(g, color, Math.round(x + sx * wide), Math.round(y + sy * deep) - (sy > 0 ? 2 : 0) + down, 1, 3);
+		}
+		g.globalAlpha = 1;
 	}
 
 	/** What's there for show, as if it were in the rules. A chalk mark goes once what it's for is there. */

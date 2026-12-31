@@ -107,7 +107,7 @@ export class Sprites {
 		const { frames } = this.art.people[id]!;
 		for (const g of growth) for (const name of Object.keys(g.sheet.frames)) for (const left of [false, true]) for (const look of ['plain', 'struck', ...(feeds.length ? ['lit'] as const : [])] as const) { this.growth(g, name, left, look); yield; }
 		for (const t of feeds) for (const name of Object.keys(this.art.things[t]!.frames)) { this.still('things', t, name); yield; }
-		for (const [name, { notes }] of Object.entries(frames)) for (const light of notes.lantern ? LIGHTS : LIGHTS.slice(0, 1)) for (const left of [false, true]) {
+		for (const [name, { notes }] of Object.entries(frames)) if (!notes.weapon || this.art.weapons[weapon]!.frames[notes.weapon[0]!]) for (const light of notes.lantern ? LIGHTS : LIGHTS.slice(0, 1)) for (const left of [false, true]) {
 			// She's only ever in the middle of a shot with the flash showing, and goes white for a moment when she's hit.
 			const pose = { frames: [name], left, light, flash: name === 'fire2' };
 			this.person(id, weapon, pose);

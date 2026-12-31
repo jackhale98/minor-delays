@@ -103,6 +103,16 @@ export class Effects {
 				this.shake = Math.max(this.shake, 5);
 				break;
 			case 'arc': this.#arc(tip?.x ?? h.x, tip?.y ?? h.y - 7, h.toX, h.toY - 5); break;
+			// The floor jumps, dust goes up all round, and chips off whatever it was. More of all of it with a full charge.
+			case 'pound': {
+				this.#ring(h.x, h.y, h.reach, h.on ? '#ffffff' : palette.s!, 0.28);
+				if (h.much > 0.6) this.#ring(h.x, h.y, h.reach * 0.6, palette.s!, 0.2);
+				for (let i = 0, n = Math.round(10 + h.much * 16); i < n; i++) { const a = i / n * Math.PI * 2, v = 60 + Math.random() * 70; this.bits.push({ x: h.x + Math.cos(a) * 8, y: h.y + Math.sin(a) * 5, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.5 - 24, left: 0.2 + Math.random() * 0.25, size: Math.random() < 0.5 ? 2 : 1, color: palette[i % 3 ? 's' : 'S']! }); }
+				if (h.on) this.#burst(h.x, h.y - 6, '#ffffff', 10, 130);
+				this.shake = Math.max(this.shake, 2.5 + h.much * 3 + (h.on ? 1.5 : 0));
+				break;
+			}
+			case 'swing': this.#burst(h.toX, h.toY - 6, '#ffffff', 4, 70); break;
 			case 'ring': this.#ring(h.x, h.y - 3, h.reach, amber); break;
 			case 'break': this.#burst(h.x, h.y - 5, palette.C!, 16, 90); this.shake = Math.max(this.shake, 3); break;
 			case 'wither': this.#burst(h.x, h.y - 24, palette.p!, 26, 90); this.#burst(h.x, h.y - 8, palette.d!, 16, 60); this.shake = Math.max(this.shake, 5); break;

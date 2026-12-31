@@ -67,7 +67,7 @@ describe('its mirrors', () => {
 		expect([strike(s), f(s).boss!.doing]).toEqual([10, 'slumps']);
 	});
 	test('a hose keeps its pressure until they\'re open', () => {
-		const s = up(), { player } = f(s), hose = Object.keys(fightContent.weapons).find((w) => fightContent.weapons[w]!.stop.some((p) => p.do === 'jet'))!;
+		const s = up(), { player } = f(s), hose = Object.keys(fightContent.weapons).find((w) => fightContent.weapons[w]!.stop?.some((p) => p.do === 'jet'))!;
 		s.run.weapon = hose;
 		// Close enough to spray it, with nothing else about.
 		const by = () => { f(s).growth = f(s).growth.filter((e) => e.id === f(s).boss!.id); Object.assign(player, { x: lair!.x - 40, y: lair!.y + 30, safe: 1, thrown: 0, dashing: 0 }); s.step(STILL); };

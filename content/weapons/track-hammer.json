@@ -1,0 +1,18 @@
+{
+	"name": "Track hammer",
+	"text": "Moving winds you up. It comes down where a dash ends.",
+	"standing": [
+		{ "do": "swing", "damage": 3, "range": 22, "every": 0.7 }
+	],
+	"lands": [
+		{ "do": "slam", "damage": 5, "charged": 11, "ahead": 20, "head": 9, "reach": 34, "rest": 0.6, "force": 200, "stun": 0.5 }
+	],
+	"special": {
+		"name": "Pound",
+		"wait": 8,
+		"parts": [
+			{ "do": "slam", "damage": 9, "charged": 0, "ahead": 0, "head": 9, "reach": 58, "rest": 1, "force": 280, "stun": 0.9 }
+		]
+	},
+	"hidden": true
+}

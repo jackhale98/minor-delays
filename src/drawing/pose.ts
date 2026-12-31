@@ -50,7 +50,7 @@ export function watch(m: Memory, fight: Fight, dt: number): void {
 	// Walking lowers the weapon, so it has to come up again.
 	if (p.still === 0) m.shot = 9;
 	for (const h of fight.happened) {
-		if (h.type === 'shoot' || h.type === 'volley' || h.type === 'dribble') m.shot = 0;
+		if (h.type === 'shoot' || h.type === 'volley' || h.type === 'dribble' || h.type === 'swing') m.shot = 0;
 		else if (h.type === 'knock') m.blow = 0;
 		else if (h.type === 'hurt') { m.hurt = 0; if (Math.abs(p.vx) > 1) m.knocked = p.vx > 0 ? 1 : -1; }
 		else if (h.type === 'brake') { m.braked = 0; if (Math.abs(p.vx) > 1) m.knocked = p.vx > 0 ? 1 : -1; }
@@ -69,6 +69,7 @@ export function pose(m: Memory, fight: Fight): Pose {
 	// Thrown or hit, you go backward, so you face the way you came from.
 	if (p.thrown > 0) return as(['thrown', 'hurt'], m.knocked > 0);
 	if (m.hurt < LASTS.hurt) return as(['hurt'], m.knocked > 0);
+	if (p.heft && !fight.over) return as([p.dashing > 0 ? 'heft1' : p.heft.falls > 0 ? 'heft2' : 'heft3', 'fire2'], p.dashing > 0 && Math.abs(p.dx) > 0.2 ? p.dx < 0 : left);
 	if (p.dashing > 0) return as(['dash', 'walk1'], Math.abs(p.dx) > 0.2 ? p.dx < 0 : left);
 	if (m.braked < LASTS.braced && p.still > 0) return as(['braced']);
 	if (fight.raising && p.still > 0) return as([m.blow < LASTS.blow ? 'hammer2' : 'hammer1'], false);

@@ -54,7 +54,9 @@ const part = parts<WeaponPart>({
 	chain: { damage: more, hits: more, first: more, next: more, stun: amount },
 	jet: { damage: more, range: more, lasts: more, force: more, slams: more, soaks: more },
 	dribble: { damage: more, range: more, every: more },
-	burst: { damage: more, reach: more, force: more, slams: more, soaks: more }
+	burst: { damage: more, reach: more, force: more, slams: more, soaks: more },
+	slam: { damage: more, charged: amount, ahead: amount, head: more, reach: more, rest: share, force: more, stun: amount },
+	swing: { damage: more, range: more, every: more }
 });
 const attack = parts<Attack>({
 	strike: { at: amount, warns: more, reach: more, ahead: maybe(more), on: maybe(list(number, 2)), drops: maybe(word), most: maybe(whole) },
@@ -109,7 +111,7 @@ type Lead = NonNullable<NonNullable<Room['leads']>[(typeof WAYS)[number]]>;
 
 const SHAPES = {
 	weapons: fields<Weapon>({
-		name: word, text: word, moving: maybe(list(part(SLOTS.moving))), standing: maybe(list(part(SLOTS.standing))), stop: list(part(SLOTS.stop), 1),
+		name: word, text: word, moving: maybe(list(part(SLOTS.moving))), standing: maybe(list(part(SLOTS.standing))), stop: maybe(list(part(SLOTS.stop), 1)), lands: maybe(list(part(SLOTS.lands), 1)),
 		special: fields<Weapon['special']>({ name: word, wait: more, parts: list(part(SLOTS.special), 1) }), price: maybe(price), from: maybe(word), wasFree: maybe(flag), hidden: maybe(flag)
 	}),
 	upgrades: fields<Upgrade>({ name: word, text: word, price, weapon: maybe(word), gives: each(more, Object.keys(GIFTS)), hidden: maybe(flag) }),
@@ -195,9 +197,10 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 
 	for (const [id, w] of Object.entries(c.weapons)) {
 		text(`weapons/${id}`, w.text);
-		if (w.stop.some((p) => p.do === 'set-off') !== !!w.moving?.some((p) => p.do === 'trail')) say(`weapons/${id}: "trail" and "set-off" need each other.`);
+		if (!w.stop === !w.lands) say(`weapons/${id}: it needs a "stop" or a "lands", and not both.`);
+		if (!!w.stop?.some((p) => p.do === 'set-off') !== !!w.moving?.some((p) => p.do === 'trail')) say(`weapons/${id}: "trail" and "set-off" need each other.`);
 	}
-	for (const [id, w] of Object.entries(c.weapons)) if (w.stop.filter((p) => p.do === 'volley').length > 1) say(`weapons/${id}: only its last "volley" would fire.`);
+	for (const [id, w] of Object.entries(c.weapons)) if ((w.stop ?? []).filter((p) => p.do === 'volley').length > 1) say(`weapons/${id}: only its last "volley" would fire.`);
 	for (const [id, p] of Object.entries(c.powers)) {
 		for (const t of [p.text, ...(p.again ?? [])]) text(`powers/${id}`, t);
 		if ((p.again?.length ?? 0) !== p.max - 1) say(`powers/${id}: she can take ${p.max}, so "again" needs ${p.max - 1} to say what they come to.`);

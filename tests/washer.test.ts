@@ -6,7 +6,7 @@ import { STEP } from '../src/rules/fight.ts';
 import type { Input } from '../src/rules/state.ts';
 import { empty, f, STILL, thing } from './rules.ts';
 
-const [ID] = Object.entries(fightContent.weapons).find(([, w]) => w.stop.some((p) => p.do === 'jet'))!, LONG = 30;
+const [ID] = Object.entries(fightContent.weapons).find(([, w]) => w.stop?.some((p) => p.do === 'jet'))!, LONG = 30;
 /** She walks about for a while, and it says where it was each time it moved. */
 function follows(moves: (t: number) => Input, seconds: number, ready: (s: ReturnType<typeof empty>) => void = () => {}) {
 	const s = empty(ID), it = new Washer(), all: { x: number; y: number; from: { x: number; y: number }; up: number }[] = [];
