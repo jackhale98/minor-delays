@@ -52,7 +52,7 @@ export function nearest(s: Sim, from: { x: number; y: number }, reach: number, s
 		if (e.health <= 0 || skip.includes(e.id) || aloft(s, e) || unseen(s, e) || shutIn(s, e)) continue;
 		const off = apart(from, e), { size } = s.content.enemies[e.kind]!, turn = aimed(s, e);
 		if (turn < 0 || (turn > 0 && off - size >= reach)) continue;
-		const d = turn > 0 ? off - FIRST : off - size + (e.asleep ? LATER : 0) - (holds.includes(e.id) && apart(from, e) < 70 && !guarded(s, e, from) ? 40 : 0);
+		const d = turn > 0 ? off - FIRST * turn : off - size + (e.asleep ? LATER : 0) - (holds.includes(e.id) && apart(from, e) < 70 && !guarded(s, e, from) ? 40 : 0);
 		if (d >= Math.max(closest, nearly) || parted(s, from, e)) continue;
 		if (guarded(s, e, from) || mirrored(s.fight, e)) { if (d < nearly) { nearly = d; behind = e; } } else if (d < closest) { closest = d; best = e; }
 	}

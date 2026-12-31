@@ -18,7 +18,7 @@ const FULLER = ['quiet', 'busy', 'packed'];
 /** The tops of a cabinet's two insulators, from its middle and its foot, and how often one of them sparks when it's charged. */
 const SPARKS = { out: 8, up: 29, every: 0.13 };
 /** The two signs over the platform, which always say the same: how far each is from halfway between where the trains stop, their top row, how wide and how tall, and what's on them. */
-const SIGNS = { apart: 84, y: 33, wide: 104, tall: 17, says: 'READING', arrow: 34 };
+const SIGNS = { apart: 84, y: 33, wide: 104, tall: 17, says: 'READING', arrow: 40 };
 /** The others who are waiting, and how many different ones there are. */
 const KINDS = ['whole', 'cup', 'hat', 'box'];
 /** How long a suitcase takes to go in through the door, and how high it goes on the way. */
@@ -54,7 +54,7 @@ export const draw: Draw<Doing> = ({ g, art, sprites, calm, once }) => {
 		g.save(); g.translate(0, row(s, now.side)); t.draw(g, who, from(t, who, doorsOf(part, now.side), off), open(here), 0, s.fight.width, now.side > 0); g.restore();
 	};
 	/** How far on the light on the rails is, out of 1. */
-	const lit = ({ part, now }: Doing) => (now.turn && now.left < part.lamp && now.left > 0 ? 1 - now.left / part.lamp : 0);
+	const lit = ({ fight }: Sim, { part, now }: Doing) => (!rests(fight) && !fight.over && now.turn && now.left < part.lamp && now.left > 0 ? 1 - now.left / part.lamp : 0);
 	const going = (now: Doing['now']) => (now.mended && now.mended.ago < GOES_IN.lasts ? now.mended : null);
 	const waits = (w: Waiter, time: number) => {
 		const image = waiter(KINDS[w.who % KINDS.length]!, w.face > 0), up = w.goes && !calm ? Math.floor(time * 9 + w.who) % 2 : 0;
@@ -87,7 +87,7 @@ export const draw: Draw<Doing> = ({ g, art, sprites, calm, once }) => {
 		wall(s, here) { if (here.now.side < 0) train(s, here); },
 		// Where everybody's about to get off, once there's a light on the rails.
 		floor(s, here) {
-			const { part, now } = here, much = lit(here), y = edgeOf(s.fight, now.side);
+			const { part, now } = here, much = lit(s, here), y = edgeOf(s.fight, now.side);
 			if (!much) return;
 			for (const x of doorsOf(part, now.side)) for (let dy = 0; dy < part.rush; dy++) {
 				const half = Math.round(Math.sqrt(part.rush ** 2 - dy ** 2)), at = y - now.side * dy;
@@ -110,17 +110,18 @@ export const draw: Draw<Doing> = ({ g, art, sprites, calm, once }) => {
 			for (const w of now.crowd ?? []) holes.push([w.x, w.y - 8, 20]);
 			for (const e of fight.growth) if (now.open.includes(e.id) || now.charged.includes(e.id)) holes.push([e.x, e.y - 14, 48]);
 			if (off !== null) for (const x of doorsOf(part, now.side)) holes.push([x - off * FAR, row(s, now.side) + 34, 60], [x - off * FAR, edge, 54]);
-			if (lit(here)) for (const x of doorsOf(part, now.side)) holes.push([x, edge, 30 + 40 * lit(here)]);
+			const much = lit(s, here);
+			if (much) for (const x of doorsOf(part, now.side)) holes.push([x, edge, 30 + 40 * much]);
 			return holes;
 		},
 		glow(s, here) {
-			const { now, part } = here, { fight } = s, { y, wide, says, arrow } = SIGNS, on = announced(here) && !rests(fight), blink = calm || part.warns - now.left > 0.8 || Math.floor(fight.time * 8) % 2 === 0, much = lit(here), way = doorsOf(part, now.said)[0]! < middle(part) ? -1 : 1;
+			const { now, part } = here, { fight } = s, { y, wide, says, arrow } = SIGNS, on = announced(here) && !rests(fight), blink = calm || part.warns - now.left > 0.8 || Math.floor(fight.time * 8) % 2 === 0, much = lit(s, here);
 			for (const x of signs(s, part)) {
 				for (const at of [x - wide / 2 + 8, x + wide / 2 - 10]) { block(g, palette.k!, at - 1, 0, 4, y); block(g, palette.G!, at, 0, 2, y); }
 				g.drawImage(board(part), x - wide / 2, y);
 				letter(g, says, x, y + 6, on ? palette.a! : palette.A!);
-				// Which end it says to stand at.
-				if (on && blink) for (let i = 0; i < 2; i++) for (let k = 0; k < 4; k++) block(g, palette.a!, x + way * (arrow + i * 6 - k) - (way < 0 ? 1 : 0), y + 5 + (3 - k), 1, 1 + k * 2);
+				// Which track it says, the one along the back or the one along the front.
+				if (on && blink) for (const side of [-1, 1]) for (let k = 0; k < 5; k++) block(g, palette.a!, x + side * arrow - k, y + 8 + now.said * (2 - k), 1 + k * 2, 1);
 			}
 			g.globalCompositeOperation = 'lighter';
 			if (much) { g.globalAlpha = 0.25 + much * 0.45; const front = doorsOf(part, now.side).at(-1)! + 90 - (rolls(here) ?? 1) * FAR; g.drawImage(glow(palette.y!, 44), Math.round(Math.max(-20, front)) - 44, row(s, now.side) + HEADLIGHT - 44); }

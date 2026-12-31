@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { fightContent } from '../../src/content/index.ts';
 import type { Room } from '../../src/rules/content.ts';
-import { hit } from '../../src/rules/hits.ts';
+import { crowd } from '../../src/rules/growth.ts';
+import { hit, nearest } from '../../src/rules/hits.ts';
 import { aimed, helps, softens, soon, wrong } from '../../src/rules/parts.ts';
-import { announced, type Commutes, doorsOf, edgeOf, rolls, TRAIN } from '../../src/rules/parts/commutes.ts';
+import { announced, type Commutes, doorsOf, edgeOf, rolls, step, TRAIN } from '../../src/rules/parts/commutes.ts';
 import type { Shift } from '../../src/rules/shift.ts';
 import type { Happened } from '../../src/rules/state.ts';
 import type { Side } from '../../src/rules/waiting.ts';
@@ -143,12 +144,46 @@ describe('trains that end here, on either side', () => {
 		expect(rang(all, sounds!.mends!)).toBe(fed.length);
 		expect(softens(sim(s), it)).toBe(PART.times);
 	});
-	test('she\'s told once she\'s seen it happen, and not when it\'s off at the other end', () => {
+	test('one she\'s padlocked takes no suitcase and lets nothing out, locked before it\'s brought or while it\'s open. They wait there if there\'s no other, and go in once it\'s free', () => {
+		for (const when of [0.5, -0.05]) {
+			const { s, here, nest } = alone();
+			here.part = { ...here.part, wakes: PART.wakes, stands: 6 };
+			until(s, when);
+			const it = nest(here.now.side);
+			f(s).growth = f(s).growth.filter((e) => e === it || !e.nest);
+			it.health = 400;
+			f(s).key = { on: 'cabinet', id: it.id, left: 1e3 };
+			f(s).spits = [];
+			const all = go(s, 5.5), carriers = () => f(s).growth.filter((e) => e.kind === PART.carries);
+			expect([all.filter((h) => h.type === 'fed'), f(s).growth.filter((e) => e.kind === PART.wakes.enemy), f(s).spits, it.health]).toEqual([[], [], [], 400]);
+			expect(carriers().every((e) => Math.hypot(e.x - it.x, e.y - it.y) < 40)).toBe(true);
+			delete f(s).key;
+			expect(go(s, 0.5).filter((h) => h.type === 'fed').length).toBe(PART.cases);
+			expect(carriers()).toEqual([]);
+		}
+	});
+	test('and with another nest about they go to that one', () => {
+		const { s, here, nest } = alone();
+		until(s, 0.5);
+		const it = nest(here.now.side), other = nest(-here.now.side as Side);
+		f(s).key = { on: 'cabinet', id: it.id, left: 1e3 };
+		const fed = new Set(go(s, 12).flatMap((h) => (h.type === 'fed' ? [h.id] : [])));
+		expect([...fed]).toEqual([other.id]);
+	});
+	test('she goes for one with a suitcase before the nest it\'s going to, however near she is to that', () => {
+		const { s, here, nest } = alone();
+		until(s, -0.9);
+		const it = nest(here.now.side), e = f(s).growth.find((g) => g.kind === PART.carries)!;
+		Object.assign(e, { x: it.x - 60, y: it.y });
+		expect(nearest(sim(s), { x: it.x + 14, y: it.y + 6 }, 190)?.id).toBe(e.id);
+	});
+	test('she\'s told as the first of them gets off, and not when it\'s off at the other end', () => {
 		for (const near of [true, false]) {
 			const { s, here, nest } = alone();
 			until(s, -0.1);
 			place(s, near ? nest(here.now.side).x - 100 : here.now.side < 0 ? 40 : ROOM.width - 40, 120);
-			expect(go(s, PART.stands - 0.3).filter((h) => h.type === 'hint' && h.says === PART.hint)).toHaveLength(near ? 1 : 0);
+			f(s).growth.filter((e) => e.nest).forEach((e) => (e.x = MIDDLE));
+			expect(go(s, 1.6).filter((h) => h.type === 'hint' && h.says === PART.hint)).toHaveLength(near ? 1 : 0);
 		}
 	});
 	test('however slow she is she gets there. A nest never has more once a train\'s gone than it had after the last one', () => {
@@ -263,6 +298,25 @@ describe('trains that end here, on either side', () => {
 		it.health = 400;
 		go(s, 1);
 		expect(it.health).toBe(400);
+	});
+	test('one that\'s nearly in when it\'s over comes in and goes again, with nobody getting off and nothing on the floor', () => {
+		const { s, here } = alone();
+		here.part = { ...here.part, off: PART.off };
+		until(s, 0.6);
+		f(s).over = 'lit';
+		expect(soon(sim(s), { x: doorsOf(PART, here.now.side)[0]!, y: edgeOf(ROOM, here.now.side) })).toEqual([]);
+		const at: number[] = [];
+		for (let i = 0; i < 60 * (PART.stands + 4); i++) { step(sim(s), here, 1 / 60); at.push(rolls(here) ?? -1); }
+		expect([Math.min(...at.slice(0, 60 * PART.stands)), at.at(-1)]).toEqual([0, -1]);
+		expect([f(s).growth.filter((e) => !e.nest), f(s).coming]).toEqual([[], []]);
+	});
+	test('nobody else gets off while there are enough of them about, but whoever\'s carrying something does', () => {
+		const { s, here } = alone();
+		here.part = { ...here.part, off: [12], most: 3 };
+		until(s, -1);
+		expect(f(s).growth.filter((e) => e.kind === PART.carries)).toHaveLength(PART.cases);
+		until(s, -PART.stands + 0.1);
+		expect(crowd(sim(s), f(s).growth.filter((e) => !e.nest && e.kind !== PART.carries))).toBeLessThanOrEqual(3 + 1);
 	});
 	test('when it\'s over they hurry off, and there\'s nobody waiting with the lights on', () => {
 		const { s, here } = alone();

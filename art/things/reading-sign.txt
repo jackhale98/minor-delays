@@ -1,7 +1,7 @@
-# The sign from Oak Grove, over the way into the Orange Line's room at State. It's the drawing the owner said yes to, in
+# The sign from Oak Grove, on the wall of the way to the Orange Line at State. It's the drawing the owner said yes to, in
 # art/places/speedway/gallery.txt.
 
-foot -47
+foot -24
 rise 0
 
 [whole]

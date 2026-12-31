@@ -1,8 +1,9 @@
 import { amount, fields, list, maybe, more, share, whole, word } from '../../content/shape.ts';
 import type { FightContent, Room } from '../content.ts';
-import { bring, climbIn, CLIMBS, farOut, ringOut, roomy } from '../growth.ts';
+import { bring, climbIn, CLIMBS, crowd, farOut, ringOut, roomy } from '../growth.ts';
 import { aloft, missed } from '../habits.ts';
 import { apart, frozen, noise, say } from '../hits.ts';
+import { shutIn } from '../key.ts';
 import { type Always, type Help, type Noises, rests } from '../parts.ts';
 import { random } from '../random.ts';
 import type { Growth, Sim } from '../state.ts';
@@ -27,18 +28,19 @@ import { gather, leave, type Side, stand, type Waiter } from '../waiting.ts';
  * how many, for the first train, the second and so on, and the last of them goes for any after that. So the end that pays is the dangerous one.
  *
  * `off` is how many get off to go for her, again for each train in turn, and there are more with every minute from home. The kinds in `later` come as
- * well, one off every train from that one on, but never more of them about than two trains bring. So do `cases` of the kind that `carries`, if there
- * are that many nests, and those make straight for the nearest that's open. One that gets there `mends` that share of what the nest's lost since the
+ * well, one off every train from that one on, but never more of them about than two trains bring. None of those get off while there are `most` about
+ * already. `cases` of the kind that `carries` always do, if there are that many nests, and those make straight for the nearest that's open. One that gets there `mends` that share of what the nest's lost since the
  * last train went, and what's in `wakes` comes out of it, all charged up. The nest's charged as well, and goes on spitting at her with its door shut
- * until the next train's in. It's never put back to where it was, so however slow she is she gets there.
+ * until the next train's in. It's never put back to where it was, so however slow she is she gets there. One she's padlocked takes nothing and lets
+ * nothing out, so they go to another, or wait at it until it's free.
  */
-export interface Commutes { do: 'commutes'; back: number[]; front: number[]; starts: number; every: number; sooner: number; warns: number; knows: number; stands: number; lies: number; waiting: number; rush: number; lamp: number; off: number[]; perMinute: number; carries: string; cases: number; mends: number; times: number; shut: number; wears: number; later: { from: number; enemy: string }[]; rings: number[]; wakes: { enemy: string; many: number; twist?: string }; /** What she's told the first time a nest gets one, and once the sign's had her at the wrong end twice. */ hint?: string; tells?: string; sounds?: Noises & { mends?: string } }
+export interface Commutes { do: 'commutes'; back: number[]; front: number[]; starts: number; every: number; sooner: number; warns: number; knows: number; stands: number; lies: number; waiting: number; rush: number; lamp: number; off: number[]; perMinute: number; most: number; carries: string; cases: number; mends: number; times: number; shut: number; wears: number; later: { from: number; enemy: string }[]; rings: number[]; wakes: { enemy: string; many: number; twist?: string }; /** What she's told as the first of those gets off, and once the sign's had her at the wrong end twice. */ hint?: string; tells?: string; sounds?: Noises & { mends?: string } }
 /** The seconds until its doors open, less than nothing since they have. How many there have been, the side it's coming to and the one the sign says, and how many have come to the same one. How many are still to get off, which of the `later` kinds are, and until the next does. Who's waiting, or null until she's come in. What's just been mended, and how long ago. */
-export interface Commute { left: number; turn: number; side: Side; said: Side; same: number; cases: number; off: number; big: string[]; next: number; crowd: Waiter[] | null; mended?: { id: number; ago: number; /** Where whoever brought it was. */ x: number; y: number }; /** How much each nest had when the last train went. */ had: [id: number, health: number][]; /** The ones that are open, and the ones that have had one of those since the last train opened its doors. */ open: number[]; charged: number[]; fooled: number; /** Whether she's seen one get there, and been told. */ shown?: true }
+export interface Commute { left: number; turn: number; side: Side; said: Side; same: number; cases: number; off: number; big: string[]; next: number; crowd: Waiter[] | null; mended?: { id: number; ago: number; /** Where whoever brought it was. */ x: number; y: number }; /** How much each nest had when the last train went. */ had: [id: number, health: number][]; /** The ones that are open, and the ones that have had one of those since the last train opened its doors. */ open: number[]; charged: number[]; fooled: number; /** Whether she's been told about them. */ shown?: true }
 export type Doing = Always<Commutes, Commute>;
 
 export const shape = {
-	back: list(more, 1), front: list(more, 1), starts: more, every: more, sooner: amount, warns: more, knows: amount, stands: more, lies: share, waiting: whole, rush: more, lamp: more, off: list(whole, 1), perMinute: amount, carries: word, cases: whole, mends: share, times: more, shut: share, wears: whole, later: list(fields<Commutes['later'][number]>({ from: whole, enemy: word })), rings: list(more, 1), wakes: fields<Commutes['wakes']>({ enemy: word, many: whole, twist: maybe(word) }), hint: maybe(word), tells: maybe(word),
+	back: list(more, 1), front: list(more, 1), starts: more, every: more, sooner: amount, warns: more, knows: amount, stands: more, lies: share, waiting: whole, rush: more, lamp: more, off: list(whole, 1), perMinute: amount, most: more, carries: word, cases: whole, mends: share, times: more, shut: share, wears: whole, later: list(fields<Commutes['later'][number]>({ from: whole, enemy: word })), rings: list(more, 1), wakes: fields<Commutes['wakes']>({ enemy: word, many: whole, twist: maybe(word) }), hint: maybe(word), tells: maybe(word),
 	sounds: maybe(fields<NonNullable<Commutes['sounds']>>({ warns: maybe(word), comes: maybe(word), over: maybe(word), mends: maybe(word) }))
 };
 /** How long it takes to come in and stop, and to be gone again. */
@@ -117,17 +119,20 @@ const about = ({ fight }: Sim, kind: string): number => fight.growth.filter((e) 
 function getOff(s: Sim, { part, now }: Doing): void {
 	const { fight } = s, i = now.cases + now.big.length + now.off + now.turn, doors = doorsOf(part, now.side), x = doors[i % doors.length]!, y = now.side < 0 ? fight.top + OFF.top : fight.bottom - OFF.bottom;
 	if (now.cases) { now.cases--; fight.coming.push({ kind: part.carries, x, y, left: CLIMBS }); }
-	else if (now.big.length) { const kind = now.big.shift()!; if (roomy(s) && about(s, kind) < part.later.filter((l) => l.enemy === kind && l.from <= now.turn).length * 2) fight.coming.push({ kind, x, y, left: CLIMBS }); }
-	else { now.off--; climbIn(s, x, y, [], false); }
+	else if (now.big.length) { const kind = now.big.shift()!; if (fits(s, { part, now }) && about(s, kind) < part.later.filter((l) => l.enemy === kind && l.from <= now.turn).length * 2) fight.coming.push({ kind, x, y, left: CLIMBS }); }
+	else { now.off--; if (fits(s, { part, now })) climbIn(s, x, y, [], false); }
 	now.next = OFF.apart;
 }
+/** Whether there's room for anybody but a carrier. */
+const fits = (s: Sim, { part }: Doing): boolean => roomy(s) && crowd(s, [...s.fight.growth.filter((e) => !e.nest && e.kind !== part.carries), ...s.fight.coming]) < part.most;
 
 export function step(s: Sim, here: Doing, dt: number): void {
 	const { part, now } = here, { fight } = s, { player: p } = fight, done = rests(fight) || !!fight.over;
 	if (!now.crowd) Object.assign(now, { crowd: rests(fight) ? [] : gather(s, part.waiting), had: tally(s) });
-	const crowd = now.crowd!;
+	const others = now.crowd!;
 	if (now.mended && (now.mended.ago += dt) > MENDED) delete now.mended;
-	if (done) { now.crowd = leave(crowd, dt); if (now.left > 0 || !now.turn) return; }
+	// Once it's over none of them's announced, but one that's in sight comes in and goes, with nobody getting off.
+	if (done) { now.crowd = leave(others, dt); if (now.left > TRAIN.comes || !now.turn) return; }
 	if (frozen(fight)) return;
 	const was = now.left, at = (t: number) => was > t && now.left <= t;
 	now.left -= dt;
@@ -142,14 +147,15 @@ export function step(s: Sim, here: Doing, dt: number): void {
 			for (const e of all) if (now.open.includes(e.id)) e.second = nth(part.rings, now.turn);
 			if (now.said !== now.side && nearer(s, part, p) === now.said && ++now.fooled === FOOLED && part.tells) say(s, { type: 'hint', of: part.do, says: part.tells, once: true, x: p.x, y: p.y });
 		}
+		if (!now.shown && part.hint && now.left <= 0 && fight.growth.some((e) => e.kind === part.carries && Math.abs(e.x - p.x) < SEES)) { now.shown = true; say(s, { type: 'hint', of: part.do, says: part.hint, once: true, x: p.x, y: p.y }); }
 		if (now.left <= 0 && now.left > -part.stands && (now.cases || now.off || now.big.length) && (now.next -= dt) <= 0) getOff(s, here);
 		for (const e of fight.growth) if (e.kind === part.carries && e.health > 0) brings(s, here, e);
-		for (const e of nests(s)) if (now.open.includes(e.id) || now.charged.includes(e.id)) riled(s, nth(part.rings, now.turn), e, dt);
+		for (const e of nests(s)) if (!shutIn(s, e) && (now.open.includes(e.id) || now.charged.includes(e.id))) riled(s, nth(part.rings, now.charged.includes(e.id) ? part.rings.length : now.turn), e, dt);
 	}
 	if (at(-part.stands)) { Object.assign(now, { cases: 0, off: 0, big: [], open: now.turn < part.wears ? [] : now.open }); say(s, { type: 'shuts', x: p.x, y: now.side < 0 ? fight.top : fight.bottom }); noise(s, part.sounds?.over, p); }
 	if (now.left <= -part.stands - TRAIN.goes) Object.assign(now, { left: Math.max(SOONEST, part.every - now.turn * part.sooner) + part.warns, had: tally(s) });
 	const k = known(here);
-	if (!done) stand(s, crowd, k > 0 ? { side: now.side, known: k, front: now.left > 0 ? -1 : fight.width, doors: doorsOf(part, now.side) } : null, dt);
+	if (!done) stand(s, others, k > 0 ? { side: now.side, known: k, front: now.left > 0 ? -1 : fight.width, doors: doorsOf(part, now.side) } : null, dt);
 }
 /** Everybody gets off at once, and takes along whoever was there. */
 function sweeps(s: Sim, { part, now }: Doing): void {
@@ -166,10 +172,11 @@ function riled(s: Sim, rings: number, e: Growth, dt: number): void {
 	if (e.second < dt * 2 && apart(e, p) < SHOOTS) ringOut(s, e, b, Math.atan2(p.y - e.y, p.x - e.x) / (Math.PI * 2) * b.ring);
 }
 
-const nestFor = (s: Sim, { now }: Doing, e: Growth): Growth | undefined => { const far = (n: Growth) => apart(n, e) + (now.open.includes(n.id) ? 0 : 1e4); return nests(s).sort((a, b) => far(a) - far(b))[0]; };
+/** The nearest that's open, then the nearest that isn't. One that's padlocked only if there's no other, and then it waits there. */
+const nestFor = (s: Sim, { now }: Doing, e: Growth): Growth | undefined => { const far = (n: Growth) => apart(n, e) + (shutIn(s, n) ? 1e5 : now.open.includes(n.id) ? 0 : 1e4); return nests(s).sort((a, b) => far(a) - far(b))[0]; };
 /** One with something to carry has got there with it. */
 function brings(s: Sim, { part, now }: Doing, e: Growth): void {
-	const n = nests(s).find((n) => apart(n, e) < s.content.enemies[n.kind]!.size + OFF.into);
+	const n = nests(s).find((n) => !shutIn(s, n) && apart(n, e) < s.content.enemies[n.kind]!.size + OFF.into);
 	if (!n || aloft(s, e)) return;
 	Object.assign(e, { dead: true, health: 0 });
 	missed(s, e);
@@ -178,15 +185,14 @@ function brings(s: Sim, { part, now }: Doing, e: Growth): void {
 	now.mended = { id: n.id, ago: 0, x: e.x, y: e.y };
 	if (!now.charged.includes(n.id)) now.charged.push(n.id);
 	const { enemy, many, twist } = part.wakes;
-	for (let i = 0; i < many && roomy(s); i++) bring(s, enemy, n.x + (i % 2 ? 1 : -1) * (16 + (i >> 1) * 8), n.y + 8, { stun: 0.4, ...(twist && { twist }) });
+	for (let i = 0; i < many && roomy(s) && about(s, enemy) < many * 2; i++) bring(s, enemy, n.x + (i % 2 ? 1 : -1) * (16 + (i >> 1) * 8), n.y + 8, { stun: 0.4, ...(twist && { twist }) });
 	say(s, { type: 'fed', id: n.id, kind: n.kind, x: n.x, y: n.y, gets: gets / n.full });
 	noise(s, part.sounds?.mends, n);
-	if (!now.shown && part.hint && Math.abs(n.x - s.fight.player.x) < SEES) { now.shown = true; say(s, { type: 'hint', of: part.do, says: part.hint, once: true, x: n.x, y: n.y }); }
 }
 /** Straight to a nest, unless there's bait about. */
 export function wants(s: Sim, here: Doing, e: Growth): Growth | null { return e.kind !== here.part.carries || (s.fight.bait && apart(e, s.fight.bait) < 170) ? null : nestFor(s, here, e) ?? null; }
-/** They're what matters, and so is whatever's open, so she aims at those first. */
-export const aims = (_: Sim, { part, now }: Doing, e: Growth): number => (e.kind === part.carries || now.open.includes(e.id) ? 1 : 0);
+/** They're what matters most, and then whatever's open, so she aims at those first. */
+export const aims = (_: Sim, { part, now }: Doing, e: Growth): number => (e.kind === part.carries ? 2 : now.open.includes(e.id) ? 1 : 0);
 /** An open nest is soft inside. */
 export const softens = ({ fight }: Sim, { part, now }: Doing, e: Growth): number => (now.open.includes(e.id) ? part.times : e.nest && !rests(fight) ? part.shut : 1);
 

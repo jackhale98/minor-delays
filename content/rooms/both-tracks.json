@@ -6,7 +6,7 @@
   "bottom": 174,
   "dark": 0.5,
   "start": { "x": 320, "y": 68 },
-  "without": ["eel", "feeder"],
+  "without": ["eel", "feeder", "lamp-eater"],
   "nests": { "enemy": "nest", "from": [0, 0, 0, 3], "still": true, "perMinute": 2.4, "at": [{ "x": 496, "y": 134 }, { "x": 130, "y": 148 }, { "x": 538, "y": 94 }, { "x": 40, "y": 116 }] },
   "does": [
     {
@@ -23,24 +23,25 @@
       "waiting": 9,
       "rush": 62,
       "lamp": 1,
-      "off": [4, 8],
+      "off": [5, 9],
       "perMinute": 0.12,
+      "most": 13,
       "carries": "porter",
       "cases": 2,
-      "mends": 0.35,
+      "mends": 0.7,
       "times": 2.3,
       "shut": 0.15,
       "wears": 9,
-      "later": [{ "from": 2, "enemy": "trunk-cart" }, { "from": 2, "enemy": "door-holder" }, { "from": 3, "enemy": "trunk-cart" }, { "from": 3, "enemy": "trunk-cart" }, { "from": 3, "enemy": "door-holder" }, { "from": 4, "enemy": "trunk-cart" }, { "from": 5, "enemy": "trunk-cart" }],
+      "later": [{ "from": 2, "enemy": "door-holder" }, { "from": 3, "enemy": "door-holder" }],
       "rings": [2.2, 1.6, 1.2, 1],
-      "wakes": { "enemy": "crawler", "many": 3, "twist": "live" },
-      "hint": "Stop the ones with suitcases.",
+      "wakes": { "enemy": "trunk-cart", "many": 3, "twist": "live" },
+      "hint": "Stop the yellow suitcases.",
       "tells": "The others know where it's coming.",
       "sounds": { "warns": "ends-sign", "comes": "ends-in", "over": "ends-out", "mends": "suitcase-in" }
     }
   ],
   "things": [
-    { "thing": "column", "x": 172, "y": 116 },
-    { "thing": "column", "x": 468, "y": 116 }
+    { "thing": "column", "x": 130, "y": 80 },
+    { "thing": "column", "x": 510, "y": 80 }
   ]
 }
