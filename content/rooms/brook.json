@@ -8,7 +8,7 @@
   "dark": 0.4,
   "without": ["eel"],
   "joins": [{ "enemy": "door-holder", "share": 0.4 }],
-  "start": { "x": 516, "y": 158 },
+  "start": { "x": 478, "y": 178 },
   "nests": { "enemy": "nest", "from": [0, 0, 0], "every": 0.6, "perMinute": 0, "at": [{ "x": 340, "y": 160 }, { "x": 196, "y": 104 }, { "x": 92, "y": 120 }] },
   "does": [
     {
