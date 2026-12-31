@@ -8,7 +8,7 @@ import { hit } from '../src/rules/hits.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import { clearOf, strikeThing } from '../src/rules/surroundings.ts';
 import { across, atGap, loadsOf, nextCars } from '../src/rules/cars.ts';
-import { board, COIL, did, empty, f, HOME, put, RIVET, run, start, stations, STILL, thing, OPEN, away } from './rules.ts';
+import { board, COIL, did, empty, f, HOME, put, RIVET, run, start, stations, STILL, thing, away, alongFront } from './rules.ts';
 
 describe('cars', () => {
 	test('a real car is the same inside for everyone, whichever train it\'s on', () => {
@@ -264,9 +264,7 @@ describe('growth', () => {
 		run(s, 7);
 		expect(f(s).growth.length + f(s).coming.length + s.run.killed).toBeGreaterThan(0);
 		const owl = start(RIVET, { kind: 'owl' });
-		// Along the front, past any stairs.
-		f(owl).player.y = f(owl).bottom - 8;
-		run(owl, 5, () => ({ x: f(owl).kind === 'platform' ? 1 : 0, y: 0, tunnels: OPEN }));
+		run(owl, 7, () => (f(owl).kind === 'platform' ? alongFront(owl) : STILL));
 		expect(f(owl).growth.length).toBeGreaterThanOrEqual(9);
 		expect(f(owl).growth.every((e) => e.asleep)).toBe(true);
 		expect(Math.max(...f(owl).growth.map((e) => e.x)) - Math.min(...f(owl).growth.map((e) => e.x))).toBeGreaterThan(500);

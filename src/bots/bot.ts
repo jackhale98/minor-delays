@@ -343,7 +343,7 @@ export function play(shift: Shift, target: number, bot: Bot, seconds = 120, load
 		else if (run.phase === 'boarding') shift.board(train(direction), seconds);
 		else if (run.phase === 'fork') { if (shift.here === to || (done && shift.here === run.home)) shift.getOff(); else { const { steps } = shift; shift.ride(seconds, steps[(run.seed + run.stops) % steps.length]?.at); } }
 		else if (aside(shift)) { const { use, ...input } = explorer.input(shift); if (use) press(shift); else shift.step(input); }
-		else { buttons(shift, bot); shift.step(!atPlatform(run.fight!) ? bot.input(shift) : onFoot ? { x: direction ? 1 : -1, y: 0, tunnels: { down: true, up: true } } : bot.board(shift, !!direction)); }
+		else { buttons(shift, bot); shift.step(!atPlatform(run.fight!) ? bot.input(shift) : onFoot ? { x: direction ? 1 : -1, y: run.fight!.player.y < run.fight!.bottom - 8 ? 1 : 0, tunnels: { down: true, up: true } } : bot.board(shift, !!direction)); }
 	}
 	const won = run.cleared.length > 0;
 	return { won, home: run.end === 'home', stuck: run.phase !== 'over' && !(won && !back), stops: run.stops, health: run.health, seconds: steps / 60, hurtBy: run.log.hurtBy };

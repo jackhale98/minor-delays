@@ -18,6 +18,8 @@ export const WEAPONS = [RIVET!, ...Object.keys(fightContent.weapons).filter((id)
 export const STILL: Input = { x: 0, y: 0 };
 /** Nothing's running, so both ends of the platform are open. */
 export const OPEN = { down: true, up: true };
+/** Down to the front of a platform and along it, past any stairs, to walk off the end. */
+export const alongFront = (s: Shift, x = 1, tunnels = OPEN) => ({ x, y: f(s).player.y < f(s).bottom - 8 ? 1 : 0, tunnels });
 
 /** The game with every station's nests on its platform, which is what most tests want of the next one along. The stations with a room for theirs are in nests.test.ts. */
 export const plain: FightContent = { ...fightContent, beyond: Object.fromEntries(Object.entries(fightContent.beyond).map(([id, b]) => [id, { ...b, hidden: b.lights }])) };

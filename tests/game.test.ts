@@ -119,6 +119,7 @@ async function ride(game: Game, door = 0, to?: string): Promise<void> {
 }
 /** Walks into the tunnel at one end of the platform, and says yes when she's asked. */
 async function walkOff(game: Game, key: 'KeyA' | 'KeyD'): Promise<void> {
+	front(game);
 	game.controls.key(key, true);
 	await until(() => game.screen === 'walk', 20);
 	await wait(0.5);
