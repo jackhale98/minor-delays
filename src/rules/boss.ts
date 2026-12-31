@@ -5,7 +5,7 @@ import { aloft } from './habits.ts';
 import { apart, arc, clamp, frozen, hit, hurt, say } from './hits.ts';
 import { begin as within, departs, doors, goIn, hangs, isOut, lean, LEANS, looks, onward, peers, plan, pour, reaches } from './inside.ts';
 import { begin as perches, climbs, goesOn, moves, stranded, wakesAt } from './roosts.ts';
-import { roofOf, shake } from './parts/glazes.ts';
+import { blocks, roofOf, shake } from './parts/glazes.ts';
 import { begin as powers, pulls, run as power, start as starts } from './powered.ts';
 import { between, pick } from './random.ts';
 import { begin as boarded, boards, brake, crowds, lands, LANE, rollsOut, runs, spent, stow, swerve } from './runaway.ts';
@@ -179,7 +179,10 @@ function land(s: Sim, boss: Boss, m: Mark, dt: number): void {
 	if (m.do === 'strike') {
 		if (before <= 0) return;
 		say(s, { type: 'land', x: m.x, y: m.y, size: m.reach });
-		if (Math.hypot(p.x - m.x, (p.y - m.y) / FLAT) < m.reach) hurt(s, m, by);
+		if (Math.hypot(p.x - m.x, (p.y - m.y) / FLAT) < m.reach) {
+			// One that comes down out of the roof lands on whatever she's holding up. The rest are too, for anybody who's under one.
+			if (blocks(s)) m.stopped = { x: p.x, y: p.y }; else hurt(s, m, by);
+		}
 		if (m.drops && fight.growth.length <= (m.most ?? Infinity)) bring(s, m.drops, m.x, m.y, { stun: LANDS }, 0);
 		shockAt(s, m.x, m.y);
 		return;
@@ -237,7 +240,7 @@ export function turns(s: Sim, e: Growth, b: Its, dt: number, to: Spot): void {
 	// It isn't over until everything it started has landed.
 	if (boss.done < parts.length || boss.since < Math.max(...parts.map((part) => part.at + ('warns' in part ? part.warns : 0) + (part.do === 'lean' ? part.lasts : 0))) || boss.marks.some((m) => m.left > 0 || (m.do !== 'strike' && m.do !== 'sweep'))) return;
 	const tired = ++boss.taken >= stage.tires && (!boss.within || isOut(s.fight));
-	if (tired && boss.roost && !boss.roost.low) { moves(s, boss); Object.assign(boss, { doing: 'rests', left: stage.rest, taken: 0 }); return; }
+	if (tired && boss.roost && !boss.roost.low) { if (boss.roost.fell) moves(s, boss); Object.assign(boss, { doing: 'rests', left: stage.rest, taken: 0 }); return; }
 	Object.assign(boss, tired ? { doing: 'slumps', left: stage.slumps, taken: 0 } : { doing: 'rests', left: stage.rest });
 	if (boss.within && !tired) { goIn(s, boss, e); plan(s, boss, stage); }
 }

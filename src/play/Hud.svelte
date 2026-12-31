@@ -27,6 +27,8 @@
 	const press = (e: PointerEvent, button: 'bait' | 'special' | 'dash' | 'use') => { e.preventDefault(); if (game.screen !== 'play') return; if (button === 'use') { holding = e.pointerId; game.controls.hold(true); } game.controls.press(button); };
 	/** Which thumb is on the button for what's in reach. The button can be gone by the time it's lifted. */
 	let holding: number | null = null;
+	/** It may have been there all through a menu. */
+	$effect(() => { if (game.screen === 'play' && holding !== null) game.controls.hold(true); });
 	const lift = (e: PointerEvent) => { if (e.pointerId !== holding) return; holding = null; game.controls.hold(false); };
 </script>
 

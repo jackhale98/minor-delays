@@ -23,6 +23,9 @@ const BITS = { lasts: 5, most: 90 };
 /** Where she holds a board: how high up, and how far it gives when something lands on it. Her own drawing's arms are down, so this has one that isn't. */
 const HELD = { up: 36, gives: 3, aside: 12, foot: 1 };
 
+/** A loose board: how steeply it hangs, how much that changes as it swings, how fast, and for how long after the roof's shaken. */
+const SWINGS = { hangs: 0.34, wide: 0.24, fast: 9, lasts: 1.6 };
+
 interface Bit { x: number; y: number; age: number; wide: number }
 
 export const draw: Draw<Doing> = ({ g, art, calm, once }) => {
@@ -59,14 +62,32 @@ export const draw: Draw<Doing> = ({ g, art, calm, once }) => {
 	let falling: Patch[] = [], last = 0;
 
 	return {
-		/** The boards on the windows. */
+		/** The boards on the windows. On one of them the top board's come away at one end, and it swings from the other when the roof's shaken. */
 		wall(s, here) {
-			const { top } = s.fight;
-			here.part.boards.forEach((x, i) => { const c = image(s, here, `boards-${here.now.planks[i]}`); g.drawImage(c, x - (c.width >> 1), top - 37); });
+			const { fight } = s, { top } = fight, { now, part } = here, { notes } = themed(s)['board-loose']!, at = note(notes, 'window', 0), shaken = now.drops.filter((d) => !d.whole).reduce((most, d) => Math.max(most, 1 - (d.of - d.left) / SWINGS.lasts), 0);
+			part.boards.forEach((x, i) => {
+				const loose = i === at && now.planks[i] === part.planks, c = image(s, here, `boards-${now.planks[i]! - Number(loose)}`), left = x - (c.width >> 1);
+				g.drawImage(c, left, top - 37);
+				if (!loose) return;
+				// It's nailed at its left end, so the farther along it is, the farther it drops.
+				const plank = image(s, here, 'board-loose', false), nail = note(notes, 'nail', 0), low = SWINGS.hangs + (calm ? 0 : Math.sin(fight.time * SWINGS.fast) * SWINGS.wide * shaken);
+				for (let k = 0; k < plank.width; k++) g.drawImage(plank, k, 0, 1, plank.height, left + 1 + k, Math.round(top - 37 + note(notes, 'nail', 0, 1) + (k - nail) * low), 1, plank.height);
+			});
 		},
-		/** The glass, in front of whatever's hanging behind it. */
+		/** The light and the shadows, under any ring or lane that's on the floor, and the glass, in front of whatever's hanging behind it. */
 		laid(s, here) {
 			const { fight } = s, { part, now } = here, on = chosen(s, here), off = shakes(fight, here);
+			now.bays.forEach((b, i) => { if (b.left > 0 && !now.drops.some((d) => d.whole && d.bay === i)) lay(lit(s, here, i, on === i), lightOf(fight, part, i)); });
+			for (const [i, d] of now.drops.entries()) {
+				// With more than one lot on its way to the same floor, it's the first that matters.
+				if (now.drops.some((o, k) => k < i && o.bay === d.bay && o.whole === d.whole)) continue;
+				const r = lands(fight, part, d), gone = 1 - d.left / d.of, late = d.left < 0.25;
+				// A dark that gets darker, with an edge all the way round.
+				g.globalAlpha = 0.28 + 0.34 * gone;
+				lay(patch(here, fight.width, `shade${d.whole ? 'p' : 'b'}${d.bay}`, r, () => palette.k!), r);
+				g.globalAlpha = 1;
+				lay(patch(here, fight.width, `edge${d.whole ? 'p' : 'b'}${d.bay}${late}`, r, (along, down, edge) => (edge < 1 || (edge < 2 && late) ? (late ? '#ffffff' : (along + down) % 8 < 5 ? palette.y! : null) : null)), r);
+			}
 			now.bays.forEach((b, i) => {
 				const next = part.panes - b.left;
 				for (let k = 0; k < part.panes; k++) {
@@ -83,9 +104,8 @@ export const draw: Draw<Doing> = ({ g, art, calm, once }) => {
 				}
 			});
 		},
-		floor(s, here) {
-			const { fight } = s, { part, now } = here, on = chosen(s, here);
-			now.bays.forEach((b, i) => { if (b.left > 0 && !now.drops.some((d) => d.whole && d.bay === i)) lay(lit(s, here, i, on === i), lightOf(fight, part, i)); });
+		/** What's come down already. */
+		floor({ fight }, { part, now }) {
 			const step = clampStep(fight.time - last), spots = now.drops.map((d) => lands(fight, part, d));
 			last = fight.time;
 			// Whatever isn't on its way any more has landed.
@@ -94,16 +114,6 @@ export const draw: Draw<Doing> = ({ g, art, calm, once }) => {
 			for (const o of bits) o.age += step;
 			while (bits.length && bits[0]!.age > BITS.lasts) bits.shift();
 			for (const o of bits) if (o.age < BITS.lasts - 1 || Math.floor(o.age * 8) % 2) { block(g, palette.k!, o.x, o.y + 1, o.wide + 1, 1); block(g, o.wide > 2 ? palette.l! : palette.T!, o.x, o.y, o.wide, 1); }
-			for (const [i, d] of now.drops.entries()) {
-				// With more than one lot on its way to the same floor, it's the first that matters.
-				if (now.drops.some((o, k) => k < i && o.bay === d.bay && o.whole === d.whole)) continue;
-				const r = spots[i]!, gone = 1 - d.left / d.of, late = d.left < 0.25;
-				// A dark that gets darker, with an edge all the way round.
-				g.globalAlpha = 0.28 + 0.34 * gone;
-				lay(patch(here, fight.width, `shade${d.whole ? 'p' : 'b'}${d.bay}`, r, () => palette.k!), r);
-				g.globalAlpha = 1;
-				lay(patch(here, fight.width, `edge${d.whole ? 'p' : 'b'}${d.bay}${late}`, r, (along, down, edge) => (edge < 1 || (edge < 2 && late) ? (late ? '#ffffff' : (along + down) % 8 < 5 ? palette.y! : null) : null)), r);
-			}
 		},
 		stands(s, here) {
 			const { fight } = s, { part, now } = here, p = fight.player, all: [number, () => void][] = [];

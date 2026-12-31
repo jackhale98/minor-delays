@@ -1,0 +1,43 @@
+# The potting bench in the greenhouse at Forest Hills, with the gardener's log open on it. Some of the soil has got onto the page.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+# reads: which drawing in pages/ it is up close, and the colors that are different on it, two by two.
+
+foot 2
+hides 24
+reads journal B C b B C c
+
+[whole]
+......................................................
+.....k.k..............................kkkkkkkkkkkk....
+..kkkekkk.....kkkkkkkkkkkkkkkk........koOOOOOOOORk....
+.keekekeek...kwwwwwwwkwwwwwwwk........kkkkkkkkkkkk....
+.kEeeeeEk....kwGGGGwwkwGGGGwwk........koOOOOOOOORk....
+..kkEekkk...kwwwwwwwckcwwwwwwwk.......kkkkkkkkkkkk....
+....kEk.....kwGGGGGwckcwGGGwCCk.......koOOOOOOOORk....
+..kkkkkkkk..kwwwwwwwckcwwwwwCwk.......kkkkkkkkkkkk....
+.koOOOOORk..kwGGGwwwckcwGGGGGwk........koOOOOOORk.....
+..kkkkkkk...kwwwwwwwckcwwwwwwwk........koOOOOOORk.....
+..koOOORk...kCCCCCCCCkCCCCCCCCk.........koOOOORk......
+...kOOORk....kkkkkkkkkkkkkkkkk..........koOOOORk......
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kcccccccccccccccccccccccccccccccccccccccccccccccccccck
+kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCk
+kCCCCCCCCCCBCCCCCCCCCCCCCCCCCBCCCCCCCCCCCCCCCCCCCCCCCk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+.kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCk.
+.kBBBBBBBBBBBBBBBBBkkkkBBBBBBBBBBBBBBBBBBBBBBBBBBBBBk.
+.kkkkkkkkkkkkkkkkkkkyYkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.
+..kCBBBk...........kyYk.......kkkkkk..........kCBBBk..
+..kCBBBk...........kkkk......kcccccCk.........kCBBBk..
+..kCBBBk............kgk.....kccccccCCk........kCBBBk..
+..kCBBBk...........kgGk....kccccccccCCk.......kCBBBk..
+..kCBBBk.kkkkkkkk..kgGk....kcceeeeecCCk.......kCBBBk..
+..kCBBBk.koOOOORk..kgGk....kccEeeeEcCCk.......kCBBBk..
+..kCBBBk.kkkkkkkk..kkGk....kccccccccCCk.......kCBBBk..
+..kCBBBk..koOORk....kk.....kcccccccCCBk.......kCBBBk..
+..kCBBBkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkCBBBk..
+..kCBBBkkcccccccccccccccccccccccccccccccccccckkCBBBk..
+..kCBBBkkBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBkkCBBBk..
+..kCBBBkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkCBBBk..
+..kCBBBk......................................kCBBBk..
+..kkkkkk......................................kkkkkk..

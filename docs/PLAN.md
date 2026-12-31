@@ -636,7 +636,7 @@ The Blue Line's rule holds here too: a fight has to make sense where it is. Abou
 
 **The boss is the Reading Express, at Oak Grove.** Community College has [a whole platform](https://en.wikipedia.org/wiki/Community_College_station) for express trains to Reading that never ran. Now one's running, and it isn't stopping. A polite voice announces what it's about to do, and halfway through it starts lying.
 
-**Forest Hills has one too, called Fall Schedule.** The growth has filled the greenhouse and lives up in the roof. Shoot out the glass over it, and the panes come down on it. It shakes the roof, and they come down on you. Pull a board off the wall and hold it over your head. That's the pry bar, and it's in there with you. It's built. With no glass left it's down on the floor for good, and it's you and the arms. You can pry the way out open and leave whenever you like, and it all starts over when you're back.
+**Forest Hills has one too, called Fall Schedule.** The growth has filled the greenhouse and lives up in the roof. Shoot out the glass over it, and the panes come down on it. It shakes the roof, and they come down on you. Pull a board off the wall and hold it over your head, and it stops glass and arms alike. An arm along the floor you have to get out of the way of. The pry bar's in there with you. It's built. With no glass left it's down on the floor for good, and it's you and the arms. You can pry the way out open and leave whenever you like, and it all starts over when you're back.
 
 **What the line adds to buy:**
 

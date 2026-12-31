@@ -1,10 +1,10 @@
 import { skin } from '../art/arms.ts';
 import { note, type Notes, type Palette } from '../art/grids.ts';
 import { compose } from '../art/places.ts';
-import { body } from '../rules/boss.ts';
+import { body, FLAT } from '../rules/boss.ts';
 import { clamp } from '../rules/hits.ts';
 import { roofOf } from '../rules/parts/glazes.ts';
-import type { Fight, Mark } from '../rules/state.ts';
+import type { Fight } from '../rules/state.ts';
 import { Ink, walk, type Window } from './arms.ts';
 import { type Blow, blows, landed, marks, over, PULLS } from './boss.ts';
 import { block, type Canvas, oval } from './paint.ts';
@@ -30,6 +30,8 @@ const WAKES = { eyes: 4, all: 3.6, heaves: 9, dark: 0.36, fades: 0.3, clears: 0.
 const THICK = [13, 10] as const;
 /** The drawings of leaves for each stage, and how many come down when it changes, when it's shaken and in a second of waking. */
 const LEAVES = { looks: [[1, 2, 3], [4, 5, 2], [6, 7, 8, 9]], turn: 70, shakes: 16, wakes: 7, most: 110 };
+/** Where an arm ends up if she has a board over her head: on that, and not on the floor. */
+const onto = ({ x, y }: Spot): Spot => ({ x, y: y - 38 });
 /** How far out its eyebrows are from the middle of the eye under them, and how far up. */
 const BROWS = [['brow-left', 0, 22], ['brow-right', 1, 18]] as const;
 
@@ -146,12 +148,12 @@ export class Roosting {
 	/** The arms that have come into the room to hit something. She's always in front of them. */
 	arms(fight: Fight): [number, () => void][] {
 		return this.#jobs.flatMap((j): [number, () => void][] => {
-			const { mark } = j, spots = mark.do === 'strike' ? this.#down(j, mark) : over(mark, j.after, THICK[0], this.screen, this.#width);
+			const { mark } = j, spots = mark.do === 'strike' ? this.#down(j, mark.stopped ? onto(mark.stopped) : fight.player.covered && mark.left > 0 && Math.hypot(fight.player.x - mark.x, (fight.player.y - mark.y) / FLAT) < mark.reach ? onto(fight.player) : mark) : over(mark, j.after, THICK[0], this.screen, this.#width);
 			return spots.length ? [[Math.min(mark.y, fight.player.y - 0.01), () => this.#stroke(spots)]] : [];
 		});
 	}
 	/** One coming down out of the roof, from somewhere between it and where it lands. */
-	#down(j: { mark: Blow; after: number }, { x, y }: Mark): Spot[] {
+	#down(j: { mark: Blow; after: number }, { x, y }: Spot): Spot[] {
 		const from = { x: this.#x + (x - this.#x) * 0.6, y: Math.min(0, this.screen.y) - 20 }, way = Math.sign(x - from.x) || 1, down = (t: number) => from.y + (y - from.y) * t;
 		return walk([[from, { x: (from.x + x) / 2, y: down(0.35) }, { x: x - way * 10, y: down(0.7) }, { x: x - way * 6, y: y - 9 }], [{ x: x - way * 6, y: y - 9 }, { x: x - way * 4, y: y + 3 }, { x: x + way * 2, y: y + 1 }, { x: x + way * 15, y: y - 1 }]], landed(j));
 	}

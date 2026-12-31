@@ -29,7 +29,7 @@ export function shellsFor(art: Art, lines: readonly { line: { name: string }; pl
 	return [...all.values()];
 }
 /** What can be tried, by name. */
-export const kindsIn = ({ enemies }: FightContent) => Object.entries(enemies).filter(([, e]) => !e.hidden && e.behavior.do !== 'boss').map(([id]) => ({ id, name: say(id) }));
+export const kindsIn = ({ enemies }: FightContent) => Object.entries(enemies).filter(([, e]) => !e.hidden && !e.overhead && e.behavior.do !== 'boss').map(([id]) => ({ id, name: say(id) }));
 export const twistsIn = ({ twists, enemies }: FightContent, art: Art, kind: string) => (wears(art.enemies[kind]!) && !enemies[kind]!.plain ? Object.keys(twists).map((id) => ({ id, name: say(id) })) : []);
 
 /**

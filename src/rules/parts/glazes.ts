@@ -1,5 +1,5 @@
 import { fields, list, maybe, more, number, whole, word } from '../../content/shape.ts';
-import { body } from '../boss.ts';
+import { body, FLAT } from '../boss.ts';
 import type { FightContent, Room } from '../content.ts';
 import { SPEED } from '../fight.ts';
 import { spawn } from '../growth.ts';
@@ -17,8 +17,8 @@ export interface Patch extends At { wide: number; deep: number; lean: number }
  * A glass roof over a room, in `bays`, each with so many `panes` in it. The sun comes through each, so there's a patch of light on the floor under it. While
  * she stands in the light, that's the glass she shoots. When it goes it comes down where the light was, on her as well if she's still there. When the
  * roof's shaken, bits come down out of every bay that has any glass left, all over the floor under it. Where she's shot it out there's nothing to come down.
- * She can pull a board off one of the windows, which are at `boards`, and hold it over her head. That stops glass, and it lasts for `wears` lots of it.
- * She can't shoot while it's up. Something that `roosts` can live up there, and then the way out's nailed up behind her until she pries it open.
+ * She can pull a board off one of the windows, which are at `boards`, and hold it over her head. That stops whatever comes down on her, glass or an arm out
+ * of the roof, and it lasts for `wears` of them. It does nothing about what comes along the floor. She can't shoot while it's up. Something that `roosts` can live up there, and then the way out's nailed up behind her until she pries it open.
  */
 export interface Glazes {
 	do: 'glazes';
@@ -30,7 +30,7 @@ export interface Glazes {
 	light: [along: number, down: number, wide: number, deep: number, lean: number];
 	/** Seconds a pane takes to come down, and what it does to growth it lands on. */
 	falls: number; damage: number;
-	/** The windows with boards on, how many are on each, and how many lots of glass one stops. */
+	/** The windows with boards on, how many are on each, and how many things one stops. */
 	boards: number[]; planks: number; wears: number;
 	/** The way out, for whatever lives up there to nail up, and what the button by it says. */
 	out?: [x: number, y: number]; pries?: string;
@@ -55,8 +55,10 @@ export interface Roof {
 	last: number; ago: number;
 	/** Seconds until it's shaken, if nothing up there does it. */
 	next: number;
-	/** What she's been told about: the light, and then the board. */
+	/** What she's been told about: the light, and then the board, once that has stopped something. */
 	told: { light?: true; board?: true };
+	/** Whether there's something on its way down onto her and a board in her hands. */
+	coming?: boolean;
 }
 export type Doing = Always<Glazes, Roof>;
 
@@ -136,7 +138,6 @@ function farthest(s: Sim, here: Doing): number {
 export function shake(s: Sim, here: Doing, warns: number): void {
 	const { fight } = s, { now, part } = here, needs = farthest(s, here) + 0.2, of = Math.max(warns, needs < Infinity ? needs : 0);
 	now.bays.forEach((b, bay) => { if (b.left > 0) now.drops.push({ bay, left: of, of }); });
-	if (now.board && !now.up) tells(s, here, 'board');
 	if (now.drops.length) { noise(s, part.sounds?.shakes, fight.player); say(s, { type: 'rumble', x: fight.player.x, y: fight.player.y }); }
 }
 /** All of it comes in at once, and that's the end of the glass. */
@@ -148,18 +149,30 @@ export function collapse(s: Sim, here: Doing, warns: number): void {
 }
 
 /** It lands. A board that's up stops it, and nothing else does. */
-function comes(s: Sim, { part, now }: Doing, d: Drop): void {
+function comes(s: Sim, { part }: Doing, d: Drop): void {
 	const { fight } = s, p = fight.player, r = lands(fight, part, d);
 	say(s, { type: 'break', x: d.whole ? r.x : part.bays[d.bay]!, y: r.y, size: 16 });
 	// Whatever lives up there is used to its own mess.
 	for (const e of [...fight.growth]) if (e.id !== fight.boss?.id && e.kind !== part.pane && !aloft(s, e) && within(e, r)) hit(s, e, part.damage, { place: true });
 	if (!within(p, r)) return;
-	if (!now.up) return hurt(s, { x: p.x, y: p.y - 1 }, 'glazes');
-	Object.assign(now, { board: now.board - 1, knocked: 0 });
-	fight.pause = 0.05;
-	say(s, { type: 'land', x: p.x, y: p.y, size: 10 });
-	if (!now.board) now.up = false;
+	if (!blocks(s)) hurt(s, { x: p.x, y: p.y - 1 }, 'glazes');
 }
+/** Something's coming down on her head. Returns whether what she's holding over it takes that, which wears it. */
+export function blocks(s: Sim): boolean {
+	const { now, part } = roofOf(s.fight) ?? {}, { x, y } = s.fight.player;
+	if (!now?.up) return false;
+	Object.assign(now, { board: now.board - 1, knocked: 0 });
+	now.told.board = true;
+	s.fight.pause = 0.05;
+	say(s, { type: 'got', of: `${part!.do} board`, x, y });
+	say(s, { type: 'land', x, y, size: 10 });
+	if (!now.board) now.up = false;
+	return true;
+}
+/** How long until something out of the roof lands on that spot, besides glass. */
+const struck = ({ boss }: Fight, at: At, by = 0): number => Math.min(Infinity, ...(boss?.marks ?? []).flatMap((m) => (m.do === 'strike' && m.left > 0 && Math.hypot(at.x - m.x, (at.y - m.y) / FLAT) < m.reach + by ? [m.left] : [])));
+/** Whether there's nothing left up there to come down on her: no glass, and nobody. */
+const nothing = (fight: Fight, here: Doing): boolean => bare(here) && !fight.boss;
 
 export function step(s: Sim, here: Doing, dt: number): void {
 	const { part, now } = here, { fight } = s, { boss } = fight, on = going(fight);
@@ -191,17 +204,20 @@ export function step(s: Sim, here: Doing, dt: number): void {
 		if (d.left <= 0) comes(s, here, d);
 	}
 	now.drops = now.drops.filter((d) => d.left > 0);
-	// With no glass left there's nothing for a board to stop, so she puts it down.
-	if (now.board && bare(here)) { now.board = 0; now.told.board = true; say(s, { type: 'got', of: `${part.do} board`, x: fight.player.x, y: fight.player.y }); say(s, { type: 'land', x: fight.player.x, y: fight.player.y, size: 8 }); }
+	// The first time she has a board and there's something for it to stop, even if it's up already. If that comes to nothing she's told again with the next.
+	const coming = now.board > 0 && Math.min(soon(s, here, fight.player), struck(fight, fight.player, 12)) < Infinity;
+	if (coming && !now.coming) tells(s, here, 'board');
+	now.coming = coming;
+	// With nothing left to come down there's nothing for a board to stop, so she puts it down.
+	if (now.board && nothing(fight, here)) { now.board = 0; say(s, { type: 'land', x: fight.player.x, y: fight.player.y, size: 8 }); }
 	if (!boss && part.shakes && !now.drops.length && (now.next -= dt) <= 0) { now.next = part.shakes.every; shake(s, here, part.shakes.warns); }
 }
 /** She's told about the light as it wakes, and about the board when she has one and glass is on its way. */
 function tells(s: Sim, { part, now }: Doing, what: 'light' | 'board'): void {
 	if (!part.tells || now.told[what]) return;
-	// The board's one comes with every shake until she's held it up.
 	if (what === 'light') now.told.light = true;
 	const { x, y } = s.fight.player, [light, board] = part.tells;
-	say(s, { type: 'hint', of: what === 'light' ? part.do : `${part.do} ${what}`, says: what === 'light' ? light : board, once: true, ...(what === 'board' && { again: true as const }), x, y });
+	say(s, { type: 'hint', of: what === 'light' ? part.do : `${part.do} ${what}`, says: what === 'light' ? light : board, once: true, ...(what === 'board' && { also: true as const }), x, y });
 }
 /** The way out gets nailed up as it wakes, a board to a beat, and it comes open by itself once it's dead. */
 function nails(s: Sim, here: Doing): void {
@@ -215,11 +231,12 @@ function nails(s: Sim, here: Doing): void {
 	if (some > now.nailed && !now.pried) { now.nailed = some; noise(s, part.sounds?.nails, { x: part.out[0], y: part.out[1] }); }
 }
 /** Whether it's up over her head. While it is she can't shoot, and what she was about to waits until it's down. */
-function cover(s: Sim, { part, now }: Doing, on: boolean): void {
+function cover(s: Sim, { now }: Doing, on: boolean): void {
 	const { fight } = s, p = fight.player, was = now.up;
 	now.up = on && now.board > 0 && p.dashing <= 0 && !!fight.holds;
 	if (now.up) p.covered = true; else delete p.covered;
-	if (now.up && !was) { now.told.board = true; say(s, { type: 'got', of: `${part.do} board`, x: p.x, y: p.y }); }
+	// What was coming out of a hose stops there and then, and what's left in it waits too.
+	if (now.up) delete p.jet?.on;
 	if (was && !now.up && on && p.still > 0 && p.charge > 0.1) release(s);
 }
 
@@ -245,7 +262,7 @@ export function offers(s: Sim, here: Doing): At | null {
 	if (byOut(fight, here)) return now.nailed ? { x: part.out![0], y: part.out![1] } : null;
 	if (!going(fight)) return null;
 	if (now.board) return { x: fight.player.x, y: fight.player.y };
-	const i = bare(here) ? -1 : boarded(s, here);
+	const i = nothing(fight, here) ? -1 : boarded(s, here);
 	return i < 0 ? null : { x: part.boards[i]!, y: fight.top };
 }
 export const label = (here: Doing, fight: Fight): string => (byOut(fight, here) ? here.part.pries! : here.now.board ? here.part.holds : here.part.button);
@@ -260,12 +277,12 @@ export function pressed(s: Sim, here: Doing): void {
 }
 /** Whether she'd do well to press it, which she does to get a board and not to walk out. */
 export const worth = ({ fight }: Sim, here: Doing): boolean => !here.now.board && !byOut(fight, here);
-/** Whether now's the time to have it up: it's about to land on her, and there isn't the time to shoot first. */
-export const raises = (s: Sim, here: Doing, at = s.fight.player): boolean => here.now.board > 0 && soon(s, here, at) < 0.45;
+/** Whether now's the time to have it up: something's about to land on her, and there isn't the time to shoot first. */
+export const raises = (s: Sim, here: Doing, at = s.fight.player): boolean => here.now.board > 0 && Math.min(soon(s, here, at), struck(s.fight, at, 2)) < 0.45;
 /** In the light under it while it's hanging there, or by a window while she hasn't a board. */
 export function helps(s: Sim, here: Doing): Help[] {
 	const { fight } = s, { part, now } = here, up = perched(fight), { boss, player: p } = fight, bay = boss?.roost?.bay ?? -1, glass = now.bays[bay];
-	if (!going(fight) || !boss || !up) return [];
+	if (!going(fight) || !boss || (!up && !boss.roost?.low)) return [];
 	const { x, y } = lightOf(fight, part, Math.max(0, bay)), near = part.boards.flatMap((x, i) => (now.planks[i] ? [{ x, y: fight.top + PULLS.deep - 8, left: Infinity }] : [])).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
-	return [...(!now.board && near && !bare(here) ? [near] : []), ...(glass?.id != null ? [{ x, y, left: Infinity, must: true as const, close: part.light[3] / 3 }] : [])];
+	return [...(!now.board && near ? [near] : []), ...(up && glass?.id != null ? [{ x, y, left: Infinity, must: true as const, close: part.light[3] / 3 }] : [])];
 }

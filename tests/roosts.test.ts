@@ -3,7 +3,7 @@ import { fightContent } from '../src/content/index.ts';
 import { body, bossOf } from '../src/rules/boss.ts';
 import type { Behavior } from '../src/rules/content.ts';
 import { hit } from '../src/rules/hits.ts';
-import { type Doing, lightOf, nailed, NAILS, roofOf } from '../src/rules/parts/glazes.ts';
+import { type Doing, lightOf, nailed, NAILS, roofOf, within } from '../src/rules/parts/glazes.ts';
 import type { Shift } from '../src/rules/shift.ts';
 import type { Sim } from '../src/rules/state.ts';
 import { arrive } from './parts/there.ts';
@@ -102,6 +102,15 @@ describe('up in the roof', () => {
 			expect(f(s).boss!.roost!.down).toBeTruthy();
 		}
 	});
+	test('the first glass she breaks is over it: she\'s in its light when she takes the tool, and it stays there till then', () => {
+		const s = there(), { x, y, reach } = use('tool');
+		for (const off of [-reach / 2, 0, reach / 2]) expect(within({ x: x + off, y }, lightOf(f(s), roof(s).part, f(s).boss!.roost!.bay))).toBe(true);
+		stand(s, use('tool'));
+		s.takeTool();
+		const was = f(s).boss!.roost!.bay;
+		// Off in the corner, not shooting at anything.
+		for (let i = 0; i < 60 * 30; i++) { stand(s, { x: 20, y: bottom - 4 }); s.run.health = s.run.full; s.step(STILL); expect(f(s).boss!.roost!.bay).toBe(was); }
+	});
 	test('it goes to another bay when it\'s back up, one that still has glass', () => {
 		const s = up(), was = f(s).boss!.roost!.bay;
 		fell(s);
@@ -120,6 +129,50 @@ describe('up in the roof', () => {
 		smash(s, bay);
 		run(s, roof(s).part.falls + 0.2);
 		expect(s.run.health).toBe(was - 1);
+	});
+});
+
+describe('a board over her head', () => {
+	/** With a board, and one thing on its way to her. */
+	function under(mark: Record<string, unknown>) {
+		const s = up(), here = roof(s), was = s.run.health;
+		calm(s);
+		here.now.board = here.part.wears;
+		here.now.told = {};
+		f(s).player.safe = 0;
+		f(s).boss!.marks = [{ y: f(s).player.y, left: 0.3, of: 0.3, ...mark } as never];
+		return { s, here, lost: () => was - s.run.health };
+	}
+	const ARM = { do: 'strike', x: 160, reach: 28 };
+	test('stops an arm that comes down on her, and it wears the board like glass does', () => {
+		const { s, here, lost } = under(ARM);
+		run(s, 0.5, { ...STILL, holds: true });
+		expect([lost(), here.now.board]).toEqual([0, here.part.wears - 1]);
+		const down = under(ARM);
+		run(down.s, 0.5);
+		expect([down.lost(), down.here.now.board]).toEqual([1, down.here.part.wears]);
+	});
+	test('does nothing about one that comes along the floor', () => {
+		const { s, here, lost } = under({ do: 'sweep', x: 0, deep: 30, speed: 300 });
+		run(s, 1.2, { ...STILL, holds: true });
+		expect([lost(), here.now.board]).toEqual([1, here.part.wears]);
+	});
+	test('she\'s told what it does the first time there\'s something for it to stop, held up or not, and not after it has', () => {
+		for (const holds of [true, false]) {
+			const { s, here } = under(ARM), hints = () => f(s).happened.filter((h) => h.type === 'hint' && h.says === here.part.tells![1]).length;
+			s.step({ ...STILL, holds });
+			expect([holds, hints()]).toEqual([holds, 1]);
+			run(s, 0.5, { ...STILL, holds: true });
+			f(s).boss!.marks = [{ ...ARM, y: f(s).player.y, left: 0.3, of: 0.3 } as never];
+			s.step({ ...STILL, holds });
+			expect(hints()).toBe(0);
+		}
+	});
+	test('is still some use once the glass has all gone', () => {
+		const { s, here } = under(ARM);
+		for (const b of here.now.bays) Object.assign(b, { left: 0, id: null });
+		run(s, 0.1, { ...STILL, holds: true });
+		expect(here.now.board).toBe(here.part.wears);
 	});
 });
 

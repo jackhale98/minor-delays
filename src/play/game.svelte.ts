@@ -9,7 +9,7 @@ import type { Clear } from '../drawing/view.ts';
 import { CLIMB } from '../drawing/stairs.ts';
 import type { TrainId } from '../drawing/trains.ts';
 import { beyondAt } from '../rules/beyond.ts';
-import { bossOf, nameless, seen, vigor } from '../rules/boss.ts';
+import { bossOf, nameless, seen, underway as wakeful, vigor } from '../rules/boss.ts';
 import { build, pieces, ready } from '../rules/builds.ts';
 import { fromWater } from '../rules/surroundings.ts';
 import { across, atGap } from '../rules/cars.ts';
@@ -930,7 +930,7 @@ export class Game extends Made {
 			// A boss has said it by the time it has a name, so that's got somewhere to go.
 			if (h.type === 'voice') { this.voice = h.says; this.#voiceLeft = nameless(fight) || 3; }
 			// It's said once each time she's there, until it's done what it says for her.
-			if (h.type === 'hint' && !this.#shown && (h.again || this.#hinted?.fight !== fight)) { this.#hinted = { fight, as: `room ${h.of}`, once: h.once }; this.#teach(this.#hinted.as, h.says, h.again); }
+			if (h.type === 'hint' && !this.#shown && (h.again || h.also || this.#hinted?.fight !== fight)) { this.#hinted = { fight, as: `room ${h.of}`, once: h.once }; this.#teach(this.#hinted.as, h.says, h.again); }
 			if (h.type === 'got' && this.#shown === `room ${h.of}`) { this.#knows(this.#shown); this.#forget(); }
 			if (h.type === 'die' && h.weak && this.#hinted?.fight === fight && this.content.enemies[h.kind]!.rooted) this.#knows(this.#hinted.as);
 			if (h.type === 'nears') this.#music.makeRoom(BRAKES);
@@ -1143,7 +1143,7 @@ export class Game extends Made {
 	/** Beyond a station, for the sign by the way up: the next few trains. Returns whether one is going over this moment. */
 	#under(): boolean {
 		if (Math.abs(this.#platformNow - this.#rowsAt) > 1000) this.#catchUp();
-		const now = this.#platformNow, { run } = this.#shift!, up = this.content.rooms[run.fight!.room]!.uses?.find((u) => u.does === 'up'), sign = !!up && Math.abs(run.fight!.player.x - up.x) < 90 && !run.fight!.rush;
+		const now = this.#platformNow, { run } = this.#shift!, up = this.content.rooms[run.fight!.room]!.uses?.find((u) => u.does === 'up'), sign = !!up && Math.abs(run.fight!.player.x - up.x) < 90 && !run.fight!.rush && !wakeful(run.fight!);
 		if (Math.abs(now - this.#rowsAt) <= 1000 && sign === this.#reading) return false;
 		this.#reading = sign;
 		const last = this.#overhead, all = this.#due(now), kind = this.#railway.kind(this.#timed(now), now), line = this.#line(now);
@@ -1160,7 +1160,7 @@ export class Game extends Made {
 		// One that went while a menu was open is long gone.
 		return !!last && now - last.at < 5000 && last.rows.some((r) => r.at > last.at && r.at <= now);
 	}
-	/** Whether she's near enough to the sign to read it. Farther off, it would only be in the way. */
+	/** Whether she's near enough to the sign to read it. Farther off it would only be in the way, and so it would with a boss up, which has its name there. */
 	#reading = false;
 	/** The trains as they were a second ago. One that was still to come then, and isn't now, is overhead. */
 	#overhead: { at: number; rows: BoardRow[] } | null = null;

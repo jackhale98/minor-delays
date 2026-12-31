@@ -32,7 +32,7 @@ const CLOSE = 30;
 export const pressure = ({ charge, jet }: Pick<Player, 'charge' | 'jet'>): number => Math.min(1, charge + (jet ? jet.left / jet.of : 0));
 
 /** Whether it's coming out just now. */
-export const spraying = ({ player: { still, jet }, over }: Pick<Fight, 'player' | 'over'>): boolean => !over && still > 0 && jet?.on !== undefined && jet.left > 0;
+export const spraying = ({ player: { still, jet, covered }, over }: Pick<Fight, 'player' | 'over'>): boolean => !over && still > 0 && !covered && jet?.on !== undefined && jet.left > 0;
 
 /** Sends one growth the way the water's going, and soaks it. `share` is how much of the push it gets this moment. */
 function shove(s: Sim, e: Growth, way: At, { force, slams, soaks }: Water, share: number, much: number): void {

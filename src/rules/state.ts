@@ -124,7 +124,7 @@ export interface Boss {
 	roost?: Roost;
 }
 /** Which bay of the roof it's under, seconds until it's got there, whether the glass has brought it down, and whether it's down for good. */
-export interface Roost { bay: number; moves: number; down: boolean; low: boolean }
+export interface Roost { bay: number; moves: number; down: boolean; low: boolean; /** It's been brought down before. */ fell?: true }
 /** The rides that feed one, and how each is doing. */
 export interface Power { rides: Ride[] }
 export interface Ride {
@@ -157,7 +157,7 @@ export interface Within {
 	ajar: { x: number; left: number }[];
 }
 /** Where one of its attacks is about to land, or is landing. `left` is the seconds until it does, and `of` what that was to begin with. */
-export type Mark = { x: number; y: number; left: number; of: number; /** The ride that's doing it, if one is. */ by?: string } & ({ do: 'strike'; reach: number; /** The door the arm comes out of, for one that's inside something. */ from?: number; drops?: string; most?: number } | { do: 'sweep'; /** `x` is how far it's got. */ deep: number; speed: number; long?: number; harms?: number; /** The growth it's hit already. */ hit?: number[]; /** It has still to come back, this many seconds after it's gone. */ returns?: number } | { do: 'fire'; /** The whole floor, wherever it's dry. */ burns: number } | { do: 'brakes'; /** `x` is where the drum is, and `deep` how far to each side of its lane it reaches. With `loose` it's going to roll. */ deep: number; loose: boolean; holds: number; throws: number } | { do: 'swerves'; way: 1 | -1 } | { do: 'crowds'; /** `x` is where the row of them starts, on its way to the back end, and `long` how far past that it goes. */ side: 1 | -1; deep: number; long: number });
+export type Mark = { x: number; y: number; left: number; of: number; /** The ride that's doing it, if one is. */ by?: string } & ({ do: 'strike'; reach: number; /** The door the arm comes out of, for one that's inside something. */ from?: number; /** Where she was, if she had something over her head that stopped it. */ stopped?: { x: number; y: number }; drops?: string; most?: number } | { do: 'sweep'; /** `x` is how far it's got. */ deep: number; speed: number; long?: number; harms?: number; /** The growth it's hit already. */ hit?: number[]; /** It has still to come back, this many seconds after it's gone. */ returns?: number } | { do: 'fire'; /** The whole floor, wherever it's dry. */ burns: number } | { do: 'brakes'; /** `x` is where the drum is, and `deep` how far to each side of its lane it reaches. With `loose` it's going to roll. */ deep: number; loose: boolean; holds: number; throws: number } | { do: 'swerves'; way: 1 | -1 } | { do: 'crowds'; /** `x` is where the row of them starts, on its way to the back end, and `long` how far past that it goes. */ side: 1 | -1; deep: number; long: number });
 
 export interface ThingHere {
 	id: number; kind: string;
@@ -219,7 +219,7 @@ export type Happened =
 	/** The train says something. */
 	| { type: 'voice'; says: string; x: number; y: number }
 	/** She's pressed what a part of the room has for her to press, and this is what there is to know about it. With `once`, being told is all there is to it. */
-	| { type: 'hint'; of: string; says: string; once: boolean; /** She's stuck without it, so she's told however often she has been before. */ again?: true; x: number; y: number }
+	| { type: 'hint'; of: string; says: string; once: boolean; /** She's stuck without it, so she's told however often she has been before. */ again?: true; /** It's for later on in the same fight as another. */ also?: true; x: number; y: number }
 	/** She's done what a part of the room told her to, so it needn't say it any longer. */
 	| { type: 'got'; of: string; x: number; y: number }
 	/** Something's coming the other way, and then it's beside her. `way` is the way it's going. */

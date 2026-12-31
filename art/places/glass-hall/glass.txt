@@ -228,6 +228,20 @@ kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
 ............................................
 ............................................
 
+# One that's come away at one end. window: which of them it's on. nail: how far along it the nail that's still in is, and how far down the window that end hangs.
+[board-loose]
+window 2
+nail 4 1
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmk
+kHHHkHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHk
+kHgccHHHccHHHcHHHccHHHccHHccHHHccHHHcHgcck
+kHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHk
+kHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHk
+kHHHkHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHk
+kcccccccccccccccccccccccccccccccccccccccck
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+
 [board-4]
 kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
 kcccccccccccccccccccccccccccccccccccccck

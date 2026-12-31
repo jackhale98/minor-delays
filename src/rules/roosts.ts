@@ -5,7 +5,8 @@ import { bare, collapse, roofOf } from './parts/glazes.ts';
 import type { Boss, Fight, Growth, Roost, Run, Sim } from './state.ts';
 
 // A boss that lives up in a glass roof. It hangs under one bay of it at a time, and nothing gets to it there but the glass over it. When that comes down it
-// brings the boss with it, and for as long as that lasts it's something to shoot at. Then it climbs back up under another. In the stage that `falls`, the
+// brings the boss with it, and for as long as that lasts it's something to shoot at. Then it climbs back up under another. It doesn't go anywhere before the
+// first time, so the first glass she breaks is over it. In the stage that `falls`, the
 // rest of the roof comes in. It has nothing to hold on to after that, so it stays down and fights from there. The glass is in parts/glazes.ts, and boss.ts does the rest.
 
 type Its = Extract<Behavior, { do: 'boss' }>;
@@ -38,7 +39,7 @@ export function felled(s: Sim, boss: Boss, bay: number): void {
 	const { fight } = s, { roost } = boss, e = fight.growth.find((e) => e.id === boss.id), here = roofOf(fight);
 	if (!roost || !e || roost.down || roost.bay !== bay || roost.moves > 0 || !here) return;
 	const { hit: damage, downs } = roosts(s, boss);
-	Object.assign(roost, { down: true, moves: 0 });
+	Object.assign(roost, { down: true, fell: true, moves: 0 });
 	Object.assign(boss, { doing: 'slumps', left: downs, taken: 0, marks: boss.marks.filter((m) => m.left <= 0) });
 	here.now.drops = here.now.drops.filter((d) => d.whole);
 	hit(s, e, damage, { place: true });

@@ -143,12 +143,24 @@ describe('controls', () => {
 			off();
 			c.read();
 			expect(c.read().holds).toBeUndefined();
-			on();
-			c.letGo();
-			expect(c.read().holds).toBeUndefined();
 			off();
-			c.read();
 		}
+	});
+	test('what she\'s holding up stays there for a second after a menu, or until she presses something', () => {
+		const held = () => { const c = new Controls(); c.press('use'); c.hold(true); c.read(); c.letGo(); c.hold(false); return c; }, c = held();
+		// Moving isn't pressing: she may only be getting out from under it.
+		c.key('KeyD', true);
+		for (let i = 0; i < 55; i++) expect(c.read().holds).toBe(true);
+		for (let i = 0; i < 10; i++) c.read();
+		expect(c.read().holds).toBeUndefined();
+		const other = held();
+		expect(other.read().holds).toBe(true);
+		other.press('dash');
+		expect(other.read().holds).toBeUndefined();
+		// With nothing in her hands there's nothing to keep up.
+		const none = new Controls();
+		none.letGo();
+		expect(none.read().holds).toBeUndefined();
 	});
 	test('a controller moves and presses, with a dead center', () => {
 		const c = new Controls(), pad = (...on: number[]) => ({ buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: on.includes(i) })) }) as unknown as Gamepad;

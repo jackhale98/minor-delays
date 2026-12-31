@@ -46,7 +46,7 @@
         431
       ],
       "planks": 3,
-      "wears": 4,
+      "wears": 3,
       "out": [
         44,
         150
@@ -63,7 +63,7 @@
       },
       "tells": [
         "Stand in the light to shoot the glass above it.",
-        "Hold the board up and the glass can't hurt you."
+        "Hold the board up. It stops what comes down."
       ]
     }
   ],
@@ -76,13 +76,13 @@
     },
     {
       "does": "read",
-      "x": 456,
-      "y": 108,
-      "reach": 20
+      "x": 442,
+      "y": 112,
+      "reach": 26
     },
     {
       "does": "tool",
-      "x": 358,
+      "x": 312,
       "y": 122,
       "reach": 26
     },
@@ -101,8 +101,8 @@
     },
     {
       "role": "page",
-      "x": 456,
-      "y": 108
+      "x": 446,
+      "y": 100
     }
   ]
 }

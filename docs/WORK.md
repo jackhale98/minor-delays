@@ -69,7 +69,7 @@ Most of these are here because a room got it wrong.
 
 ## Something to read at a station
 
-It's there from the start, and she can read it once the lights are on. Nothing points at it. A station that still has a `plaque` hasn't been done. The crew room at Orient Heights, Assembly, Tufts and Green Street have.
+It's there from the start, and she can read it once the lights are on. Nothing points at it. A station that still has a `plaque` hasn't been done. The crew room at Orient Heights, Assembly, Tufts, Green Street and Forest Hills have.
 
 1. Pick what suits the place, of another kind than the stops on either side. On a wall, `notice-board`, or `notice-board-worn` outdoors, and on a column, `notice-board-small`. Against a wall, `journal-desk`, `journal-crate` or `journal-drum`. On the floor, `loose-sheet`, `loose-sheet-trodden` or `loose-sheet-held`.
 2. Name it in the line's `places.json`, under `but`: `"place-astao": { "page": "notice-board" }`.

@@ -152,6 +152,8 @@ export class Bot {
 		keepOff({ content, fight: f }, highest);
 		// What's coming across, the rows it takes up, and how long before it's here. Somebody practiced carries on with what she's doing until she has to go.
 		const sweeps: { from: number; to: number; here: number }[] = [], on = (at: number) => sweeps.filter(({ from, to }) => at > from && at < to);
+		// With something to hold over its head, it doesn't mind what's coming down on it.
+		const under = this.uses && shielded({ content, run, fight: f });
 		for (const m of f.boss?.marks ?? []) {
 			// It takes a moment to notice.
 			if (m.of - m.left < (this.skill >= 1 ? 0.25 : 0.45)) continue;
@@ -172,7 +174,7 @@ export class Bot {
 			if (m.do === 'crowds') { const off = Math.abs(p.y - m.y); if (off < m.deep + 8) { y -= m.side * 150; dropping = true; } continue; }
 			const dx = p.x - m.x, dy = p.y - m.y;
 			if (m.do === 'strike') {
-				if (m.left <= 0 || Math.hypot(dx, dy / FLAT) >= m.reach + 5) continue;
+				if (under || m.left <= 0 || Math.hypot(dx, dy / FLAT) >= m.reach + 5) continue;
 				// There's not much of a deck, so it goes up or down it if there's room that way and no drum coming, and along it if not.
 				if (f.boss!.riding) {
 					dropping = true;

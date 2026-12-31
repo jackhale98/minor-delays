@@ -4,6 +4,7 @@ import type { Room } from '../../src/rules/content.ts';
 import { STEP } from '../../src/rules/fight.ts';
 import { begin, soon, wrong } from '../../src/rules/parts.ts';
 import { chosen, covers, type Doing, type Glazes, lightOf, offers, paneAt, shake, under, within } from '../../src/rules/parts/glazes.ts';
+import { spraying } from '../../src/rules/hose.ts';
 import type { Shift } from '../../src/rules/shift.ts';
 import { empty, f, run, STILL } from '../rules.ts';
 import { everywhere } from './everywhere.ts';
@@ -61,6 +62,22 @@ describe('a glass roof', () => {
 		shake(sim(), here, 0.3);
 		run(s, 2.5, { ...STILL, holds: true });
 		expect(s.run.health).toBe(49);
+	});
+	test('water stops the moment it\'s up, and what\'s left comes out once it\'s down', () => {
+		const { s, here, part } = there(), p = f(s).player;
+		s.run.weapon = Object.keys(fightContent.weapons).find((w) => fightContent.weapons[w]!.stop.some((o) => o.do === 'jet'))!;
+		here.now.board = part.wears;
+		for (const b of here.now.bays) f(s).growth.find((e) => e.id === b.id)!.health = 1e3;
+		Object.assign(p, { charge: 1, still: 0, moved: 1 });
+		run(s, 0.3);
+		expect(spraying(f(s))).toBe(true);
+		s.step({ ...STILL, holds: true });
+		expect(spraying(f(s))).toBe(false);
+		const { left } = p.jet!;
+		run(s, 1, { ...STILL, holds: true });
+		expect([spraying(f(s)), p.jet!.left]).toEqual([false, left]);
+		run(s, 0.1);
+		expect(spraying(f(s))).toBe(true);
 	});
 	test('down by her side a board stops nothing', () => {
 		const { s, here, part, sim } = there();
