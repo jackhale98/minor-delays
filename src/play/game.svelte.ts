@@ -135,6 +135,8 @@ type Told = `room ${string}`;
 const ONCE = 6;
 /** How near the gate she can see for herself what the key's for. */
 const BY_GATE = 110;
+/** How many rows of the art a hint takes up at the bottom of the screen, counting what's under it. */
+const HINT = 25;
 /** What's left to do at home once the nests are gone. */
 const GET = 'Get the lights';
 
@@ -228,6 +230,7 @@ export class Game extends Made {
 	screen = $state<Screen>('play');
 	/** The lights are on, so there's nothing to fight. And what she could use from here, as its button says it. */
 	safe = $state(true); near = $state(''); /** Where pulling the cord would get her off, for its button. */ pulls = $state('');
+	/** The hint that's up goes along the top, because she'd be behind it. */ above = $state(false);
 	/** There's a train in along the bottom of the screen, so nothing else should be down there. */
 	low = $state(false); /** She's off the platform, so the sign hangs at the right. Every way back is at the left or in the middle, and she'd be behind it. */ off = $state(false); /** The side doors open in here, so the big words keep clear of them. */ sided = $state(false);
 	/** She's out on a trip, or something has happened since she was last fresh. Either way there's something to give up. */
@@ -953,6 +956,8 @@ export class Game extends Made {
 		if (this.#shown === 'move' && this.#upFor > 4 && moved) this.#learned('move');
 		// It's back the next time something gets to one.
 		if (this.#shown === 'screen' && this.#upFor > ONCE) this.#forget();
+		// She may have walked down there since. It doesn't come back down again, or it'd be all over the place.
+		if (this.#shown && this.#shown === this.#hinted?.as && (this.#scene?.below ?? Infinity) < HINT) this.above = true;
 		if (this.#shown && this.#shown === this.#hinted?.as && this.#upFor > ONCE) { if (this.#hinted.once) this.#knows(this.#shown); this.#forget(); }
 		const fire = fight.boss?.marks.some((m) => m.do === 'fire' && m.left > 0), dry = fire && fromWater({ content: this.content, fight }, fight.player) > 0;
 		if (!fire && this.#shown === 'fire') this.#forget(); else if (dry && this.#shown !== 'fire') this.#teach('fire');
@@ -1024,6 +1029,7 @@ export class Game extends Made {
 	#teach(hint: Hint | Told, says = HINTS[hint as Hint] as string): void {
 		if (this.save.seen.includes(hint)) return;
 		this.#shown = hint;
+		this.above = false;
 		this.#upFor = 0;
 		this.hint = hint === 'move' && matchMedia('(pointer: fine)').matches ? HINTS.keys : says;
 	}

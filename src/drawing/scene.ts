@@ -122,7 +122,7 @@ export class Scene {
 	/** What comes in after her, and its spot in here, where it isn't until it's got there. */
 	#follows: Follower | null = null; #rests: ReturnType<typeof resting> = null;
 	#hose: Hose; #tanks: Tanks;
-	#speed = 0; #gone = 0; #lit = 0; #camera = 0;
+	#speed = 0; #gone = 0; #lit = 0; #camera = 0; #top = 0;
 	/** Whether the picture's to stay at the top for the sign, and how far it's got, from 0 to 1. It's there already in a place she's just come to. */
 	#sign = false; #stays: number | null = null;
 	#unread = false; #enough = false;
@@ -308,6 +308,7 @@ export class Scene {
 		this.#camera = this.#street ? this.#street.camera(p.x, fight.width, room, columns, this.#clear) : camera(p.x, fight.width + (this.#dressed?.layout.shows ?? 0), columns, this.#clear.left, this.#clear.right, Math.max(this.#clear.buttons, fight.things.some((t) => t.x > fight.width) ? PAST : 0));
 		if (this.#boss instanceof Runaway) this.#camera = this.#boss.leans(this.#camera, p.x, columns, this.#clear.left);
 		const cx = this.#camera + Math.round((Math.random() - 0.5) * shake), tall = room.tall ?? room.image.height, lean = this.#street?.lean ?? 0, high = this.#parts.reads(s) ?? Infinity, cy = Math.min(this.#boss instanceof Aboard ? this.#boss.lowest : Infinity, tall > ROOM ? Math.min(tilt(p.y, fight.bottom, rows, tall, ease(this.#stays ??= +this.#sign)), high) : -(this.#street ? Math.max(drop, HEAD) : drop)) + Math.round((Math.random() - 0.5) * shake) + rumble - lean;
+		this.#top = cy;
 		g.setTransform(1, 0, 0, 1, 0, 0);
 		block(g, '#04161b', 0, 0, columns, rows);
 		const beside = this.#parts.beside(s), out = () => { if (this.#passing) this.#passing.draw(g, columns, this.#gone, { beside }); else outside(g, columns, fight.open, this.#gone, this.#speed); };
@@ -569,6 +570,8 @@ export class Scene {
 	}
 	/** How far across the screen she is, from 0 to 1. */
 	get across(): number { return this.#fight ? (this.#fight.player.x - this.#camera) / this.view.columns : 0.5; }
+	/** How much of the screen there is below her feet, in rows of the art. */
+	get below(): number { return this.#fight ? this.view.rows - (this.#fight.player.y - this.#top) : Infinity; }
 
 	/** What she's marked out at home, with the lights on or off. */
 	#plans(run: Run, fight: Fight): Build[] { return run.homes.includes(run.at.station) && (fight.kind === 'home' || fight.kind === 'platform') ? plans(this.content.rooms[roomFor(this.content, run.at.line)], run) : []; }

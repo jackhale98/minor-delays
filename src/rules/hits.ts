@@ -3,7 +3,7 @@ import { aloft, gone, guarded } from './habits.ts';
 import { SOAKED } from './hose.ts';
 import { mirrored } from './powered.ts';
 import { shutIn } from './key.ts';
-import { aimed, softens } from './parts.ts';
+import { aimed, ducked, softens } from './parts.ts';
 import { doorways } from './parts/doors.ts';
 import { random } from './random.ts';
 import type { Fight, Growth, Happened, Hit, Sim } from './state.ts';
@@ -49,7 +49,7 @@ export function nearest(s: Sim, from: { x: number; y: number }, reach: number, s
 	let best: Growth | null = null, closest = reach, behind: Growth | null = null, nearly = reach;
 	const holds = doorways(s.fight).map(({ now }) => now.by);
 	for (const e of s.fight.growth) {
-		if (e.health <= 0 || skip.includes(e.id) || aloft(s, e) || unseen(s, e) || shutIn(s, e)) continue;
+		if (e.health <= 0 || skip.includes(e.id) || aloft(s, e) || unseen(s, e) || shutIn(s, e) || ducked(s, e)) continue;
 		const off = apart(from, e), { size } = s.content.enemies[e.kind]!, turn = aimed(s, e);
 		if (turn < 0 || (turn > 0 && off - size >= reach)) continue;
 		const d = turn > 0 ? off - FIRST * turn : off - size + (e.asleep ? LATER : 0) - (holds.includes(e.id) && apart(from, e) < 70 && !guarded(s, e, from) ? 40 : 0);

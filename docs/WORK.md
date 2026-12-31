@@ -65,6 +65,34 @@ Most of these are here because a room got it wrong.
 
 - Try the stairs in the middle of it. What the room was doing carries on, and nothing starts over in her favor.
 
+## Things that have caught builders out
+
+**The room's files**
+
+- `nests.from` needs a number for every nest. With three numbers and four nests, the fourth never turns up.
+- A place's `kit.json` goes by the room's id, not the station's.
+- Things on the wall need a negative `foot`. Solid ones stay their own size plus 26 from the ends of the room.
+- A box that stops shots is at least 16 deep. A long thing's shadow comes from its `size`, so make that half its width, less 2.
+- Draw about 40 more rows of floor, for tablets. Look at the right end with the lights on, because that's where a pattern gets cut off.
+- A part with `first`, `every` and `warns` all together is taken for a `Beat`.
+- A class name in `Hud.svelte` is shared by everything on the screen. Tie a new rule to its own element, like `.hint.raised`.
+
+**The fight**
+
+- She shoots whatever's nearest. Anything she's meant to save for a trick needs `aims` or `ducks`.
+- Holding growth still is free kills. A room that only does that is too easy, however it's tuned.
+- A dash clears about 36 up or down. To get over something she has to be close to it.
+- In a tall room she's about five rows from the bottom of a small phone's screen. Look at anything drawn there.
+- Bots with no delay win far more than people do. Try them a quarter of a second late as well, and with no powers.
+- `seems` is what a bot that ignores the room goes by. Give it only what somebody who hasn't worked it out would see. `about` in `helps` makes one stand there whatever walks up to it.
+
+**Tests**
+
+- `put` in `tests/rules.ts` makes growth that's stunned for good. Pass `stun: 0` if it should walk.
+- `npm run fights -- save` can drop a station's line, because it plays three of those that share a platform and a new fight changes which. Look at what's gone from `fights.json` before pushing it.
+- A new station moves the seeds of the recorded fights after it in the alphabet. Leave it out of the list to see whether anything else has changed.
+- `/play/?test` gives her nothing. Add `power=usual` for what somebody would have by there.
+
 ## Balance
 
 `npm run fights` plays every fight on its own, with every weapon, a middling bot and a practiced one. They go in with full health and what somebody would have by then. It says how often they win, how many cells it costs and how long it takes, then two lists: what stands out, and what's changed since it was last saved in `src/bots/fights.json`.
@@ -102,7 +130,7 @@ Tidying that makes the next section quicker comes between sections, when few bra
 | --- | --- | --- |
 | `claude/push-wheel` | At Schedule Adjustment you push the drum into it, and it shoves the drum back at you | The owner's trying it. It wants somebody to play it blind before it goes in |
 | Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly, Wellington and Oak Grove's platform are in. Malden Center is being built. There's a rough Reading Express on `claude/reading-express`. It waits for the owner to play it before it gets proper drawings |
-| Orange to Forest Hills, one branch each | Back Bay, Mass Ave, then outward. The pry bar and Forest Hills' boss, Fall Schedule, come last. Pictures before the fight. `content/tools/pry-bar.json` is only a name so far, so Wellington's shop has something to be shut for. Whoever builds Forest Hills takes it over | Downtown Crossing, Chinatown, Tufts, Back Bay, Mass Ave and Ruggles are in. Roxbury Crossing and Stony Brook are being built. New builders take Jackson Square, Green Street and Forest Hills |
+| Orange to Forest Hills, one branch each | Back Bay, Mass Ave, then outward. The pry bar and Forest Hills' boss, Fall Schedule, come last. Pictures before the fight. `content/tools/pry-bar.json` is only a name so far, so Wellington's shop has something to be shut for. Whoever builds Forest Hills takes it over | Downtown Crossing, Chinatown, Tufts, Back Bay, Mass Ave, Ruggles and Roxbury Crossing are in. Stony Brook and Jackson Square are being built. New builders take Green Street and Forest Hills |
 | Something to read at every station | The facts are on [something that was in the room all along](PLAN.md#station-books), and not a plaque that turns up when you win | A new builder does the first three, and the owner sees a picture of them. Then the rest get done the same way. Until then new rooms keep a spot for it |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
