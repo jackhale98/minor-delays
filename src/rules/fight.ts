@@ -1,4 +1,4 @@
-import { beyondAt, climbing, doorway as wayOut, explore, gaps, hold } from './beyond.ts';
+import { beyondAt, climbing, doorway as wayOut, explore, gaps, hold, toTake } from './beyond.ts';
 import { rid, underway } from './boss.ts';
 import { hammer, settleDown, stands, upNow } from './builds.ts';
 import { bring, live, spits, swell, wave } from './growth.ts';
@@ -76,7 +76,7 @@ export function enter(content: FightContent, run: Run, room: string, station: st
 	if (!safe(fight) && !(r.kind === 'platform' && last?.room === room && last.at === station)) run.log.rooms.push({ room, at: station, seconds: 0, lost: 0 });
 	const s: Sim = { content, run, fight };
 	for (const spot of r.things) {
-		const kind = spot.thing ?? madeOf[spot.role!];
+		const kind = spot.thing ?? (spot.role === 'keep' ? content.keeps[toTake(content, run)!]?.thing : madeOf[spot.role!]);
 		if (kind && (spot.role !== 'page' || reads(content, r, station, kind, more.lights)) && (!spot.has || run.has.includes(spot.has)) && stands(spot, upNow(run))) place(s, kind, spot.x, spot.y, spot.size, null, spot.box, spot.fills);
 	}
 	// Up on the wall, over the edge of the floor.

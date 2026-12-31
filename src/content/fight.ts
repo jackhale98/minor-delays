@@ -1,6 +1,7 @@
 import { GIFTS, SLOTS, type AlertEffect, type Attack, type Barrier, type Behavior, type Beyond, type Box, type Breaking, type Build, type Door, type Enemy, type FightContent, type Find, type Fleet, type Found, type Inside, type Keep, type Leaves, type LoadKind, type Place, type Power, type Powered, type Price, type Recipe, type Rides, type Room, type Roosts, type RoomKind, type ShiftKind, type Stage, type Standing, type Thing, type Tone, type Tool, type Twist, type TwistPart, type Upgrade, type Use, type Weapon, type WeaponPart, type Worn, type Worth } from '../rules/content.ts';
 import { dodges, rushes } from '../rules/boss.ts';
 import { leans, outOf } from '../rules/inside.ts';
+import { inSight } from '../rules/beyond.ts';
 import { stands, together } from '../rules/builds.ts';
 import { isFind } from '../rules/finds.ts';
 import { homeRooms, passagesOf } from '../rules/home.ts';
@@ -375,14 +376,16 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 			if (d.kind !== 'station' || d.hidden || d.at !== r.at) continue;
 			if ((['width', 'top', 'bottom'] as const).some((k) => d[k] !== r[k])) say(`rooms/${id}: it has to be the same size as ${was}, because she's standing in it when the lights come on.`);
 			for (const { thing, x, y, size } of d.things) if (thing && c.things[thing]?.solid && !r.things.some((t) => t.thing === thing && t.x === x && t.y === y && t.size === size)) say(`rooms/${id}: ${was} has a ${thing} at ${x}, ${y}, and it would be gone when the lights come on.`);
-			const reads = (of: Room) => JSON.stringify(of.things.flatMap((t) => (t.role === 'page' ? [[t.x, t.y]] : [])));
-			if (reads(d) !== reads(r)) say(`rooms/${id}: what there is to read has to be in the same place in ${was}, because it's there in the dark too.`);
+			for (const [role, what] of [['page', 'read'], ['keep', 'take home']]) {
+				const there = (of: Room) => JSON.stringify(of.things.flatMap((t) => (t.role === role ? [[t.x, t.y]] : [])));
+				if (there(d) !== there(r)) say(`rooms/${id}: what there is to ${what} has to be in the same place in ${was}, because it's there in the dark too.`);
+			}
 		}
 		if (stops && r.doors?.length !== 2) say(`rooms/${id}: a ${r.kind} needs two doors, one into each car.`);
 		if (r.kind === 'home' || r.kind === 'stop') {
 			// Once a station has a place to explore, everything to find there is down in it.
 			const below = r.at !== undefined && Object.hasOwn(c.beyond, r.at), does: readonly string[] = below ? ['camp', 'down', 'bus'] : USES[r.kind], found = [...Object.values(c.keeps), ...Object.values(c.tools)].map((k) => k.thing);
-			if (below && (r.uses?.some((u) => ['read', 'take', 'tool'].includes(u.does)) || r.things.some((t) => t.role === 'page' || (t.thing && found.includes(t.thing))))) say(`rooms/${id}: everything to find at ${r.at} is in the place below it, and this platform still has something to collect.`);
+			if (below && (r.uses?.some((u) => ['read', 'take', 'tool'].includes(u.does)) || r.things.some((t) => t.role === 'page' || t.role === 'keep' || (t.thing && found.includes(t.thing))))) say(`rooms/${id}: everything to find at ${r.at} is in the place below it, and this platform still has something to collect.`);
 			// Home's rooms share these out between them, but each has its own way up to the street, because the bus is for its own line.
 			const elsewhere = (d: string) => r.kind === 'home' && d !== 'bus' && !r.uses?.some((u) => u.does === d) && homeRooms(c).some((other) => c.rooms[other]!.uses?.some((u) => u.does === d));
 			for (const d of does) for (const built of elsewhere(d) ? [] : r.kind === 'home' ? everyWay(changes(c, id)) : [[]]) {
@@ -445,6 +448,8 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 const worn = fields<Worn>({ shell: word, tone: maybe(each(word)) });
 const place = list(fields<Place>({ id: word, from: word, to: word, open: flag, madeOf: each(word), but: maybe(each(each(word))), wears: maybe(each((v, where, say) => (typeof v === 'string' ? word : worn)(v, where, say))), twists: maybe(each(share)), does }));
 
+/** How near she has to be to something for home that's been in the room all along, before there's a button for it. */
+const BESIDE = 20;
 /** What is wrong with what there is to bring home. `stations` are all the ones there are. */
 export function checkKeeps(c: FightContent, stations: readonly string[]): string[] {
 	const problems: string[] = [], at = new Map<string, string>();
@@ -457,6 +462,15 @@ export function checkKeeps(c: FightContent, stations: readonly string[]): string
 		if (!Object.hasOwn(c.things, k.thing)) problems.push(`keeps/${id}: there's no thing called "${k.thing}".`);
 		if (at.has(k.at)) problems.push(`keeps/${id}: ${at.get(k.at)} is already at ${k.at}, and there's only room for one.`);
 		at.set(k.at, id);
+		// One that's been there all along was there for the fight, so it can't be in anybody's way, and she has to walk right up to it.
+		const place = c.beyond[k.at], rooms = Object.entries(c.rooms).filter(([room, r]) => (place ? Object.hasOwn(place.rooms, room) : r.at === k.at && !r.hidden) && inSight(r)), { solid, over, stops } = c.things[k.thing] ?? {};
+		if (rooms.length && (solid || over || stops)) problems.push(`things/${k.thing}: it's been there all along, so it can't stop anybody or anything.`);
+		if (place && rooms.length > 1) problems.push(`keeps/${id}: it's in ${rooms.length} rooms at once.`);
+		for (const [room, r] of rooms) {
+			const spots = r.things.filter((t) => t.role === 'keep'), take = r.uses?.find((u) => u.does === 'take'), [spot] = spots;
+			if (spots.length > 1) problems.push(`rooms/${room}: it has ${spots.length} spots for ${k.name}.`);
+			if (r.kind !== 'station' && (!take || Math.hypot(take.x - spot!.x, take.y - spot!.y) > 20 || take.reach > BESIDE)) problems.push(`rooms/${room}: its "take" has to be right by ${k.name}, with a reach of ${BESIDE} at most, or the button gives it away.`);
+		}
 	}
 	return problems;
 }
@@ -489,7 +503,7 @@ export function checkCars(c: FightContent, lines: string[]): string[] {
 
 /** What is wrong with a line's places. */
 export function checkPlaces(c: FightContent, line: string, stations: string[], places: Place[]): string[] {
-	const problems: string[] = [], roles = new Set([...Object.values(c.rooms).flatMap((r) => r.things.flatMap((t) => t.role ?? [])), ...Object.values(c.fleets).flatMap((f) => (f.screens ? ['screen'] : []))]);
+	const problems: string[] = [], roles = new Set([...Object.values(c.rooms).flatMap((r) => r.things.flatMap((t) => (t.role && t.role !== 'keep' ? [t.role] : []))), ...Object.values(c.fleets).flatMap((f) => (f.screens ? ['screen'] : []))]);
 	place(places, `${line}: place`, (text) => problems.push(text));
 	if (problems.length) return problems;
 	for (const p of places) {

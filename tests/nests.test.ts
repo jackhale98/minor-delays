@@ -5,6 +5,7 @@ import { checkBeyond } from '../src/content/beyond.ts';
 import { fightContent, home, lines, rails, rideable } from '../src/content/index.ts';
 import { Scene } from '../src/drawing/scene.ts';
 import { getOffAt } from '../src/play/trial.ts';
+import { inSight } from '../src/rules/beyond.ts';
 import type { FightContent } from '../src/rules/content.ts';
 import { hurt } from '../src/rules/hits.ts';
 import type { Round } from '../src/rules/parts/circles.ts';
@@ -177,7 +178,7 @@ describe('a station whose nests are in a room of their own', () => {
 		const s = arrive(station), { page } = trackOf(s.run).places[station]!.madeOf, keep = Object.values(fightContent.keeps).find((k) => k.at === station && !k.hidden), things = () => f(s).things.map((t) => t.kind);
 		// It's been there all along, unless it waits for the lights.
 		expect(things().includes(page!)).toBe(!fightContent.things[page!]!.waits);
-		if (keep) expect(things()).not.toContain(keep.thing);
+		if (keep) expect(things().includes(keep.thing!)).toBe(inSight(fightContent.rooms[f(s).room]!));
 		for (const u of fightContent.rooms[f(s).room]!.uses!) if (u.does !== 'up') { place(s, u.x, u.y); expect(s.near?.does ?? 'up').toBe('up'); }
 		done(s);
 		expect(things()).toContain(page);

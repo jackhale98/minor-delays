@@ -3,7 +3,7 @@ import { on, plans, stands, start as raise, upNow } from './builds.ts';
 import { hung, swap } from './cabinet.ts';
 import { across, atGap, carsOf, loadsOf, nextCars, roomOf } from './cars.ts';
 import type { Build, FightContent, Standing, Use } from './content.ts';
-import { beyondAt, goIn, holdsOut, leave, leaveRoom, open, openable, owed, spot, stirs, through, toFind, toTake, waysFrom } from './beyond.ts';
+import { beyondAt, goIn, holdsOut, inSight, leave, leaveRoom, open, openable, owed, spot, stirs, through, toFind, toTake, waysFrom } from './beyond.ts';
 import { atPlatform, enter, fix, overrun, rideLength, safe, STEP, step, trouble, troubleAt } from './fight.ts';
 import { cargo, type Found, isFind, leftIn, look } from './finds.ts';
 import { bring, farOut, guard, mix, nest, swell, wave } from './growth.ts';
@@ -628,7 +628,7 @@ export class Shift {
 		const was = from && run.fight, s = enter(this.content, run, this.#room('stop', this.here), this.here), { fight } = s, keep = this.#keep, to = (does: Use['does']) => this.content.rooms[fight.room]!.uses?.find((u) => u.does === does), [down, spare, lies] = [to('down'), to('take'), to('tool')], tool = this.#tool;
 		if (this.#below) this.#door(s, down!);
 		else {
-			if (keep && spare) place(s, this.content.keeps[keep]!.thing!, spare.x, spare.y);
+			if (keep && spare && !inSight(this.content.rooms[fight.room]!)) place(s, this.content.keeps[keep]!.thing!, spare.x, spare.y);
 			if (tool && lies) place(s, this.content.tools[tool]!.thing!, lies.x, lies.y);
 		}
 		if (was) stillBroken(s, was.things);

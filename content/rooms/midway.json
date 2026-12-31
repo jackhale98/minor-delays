@@ -22,11 +22,12 @@
 	],
 	"uses": [
 		{ "does": "up", "x": 40, "y": 92, "reach": 32 },
-		{ "does": "read", "x": 118, "y": 92, "reach": 26 },
-		{ "does": "take", "x": 380, "y": 98, "reach": 24 }
+		{ "does": "read", "x": 150, "y": 172, "reach": 26 },
+		{ "does": "take", "x": 379, "y": 92, "reach": 18 }
 	],
 	"things": [
 		{ "thing": "carousel", "x": 284, "y": 142, "box": [244, 121, 324, 163] },
-		{ "role": "page", "x": 118, "y": 90 }
+		{ "role": "page", "x": 150, "y": 168 },
+		{ "role": "keep", "x": 379, "y": 84 }
 	]
 }
