@@ -6,6 +6,7 @@ import * as bumps from './parts/bumps.ts';
 import * as calls from './parts/calls.ts';
 import * as carries from './parts/carries.ts';
 import * as circles from './parts/circles.ts';
+import * as commutes from './parts/commutes.ts';
 import * as copies from './parts/copies.ts';
 import * as dips from './parts/dips.ts';
 import * as doors from './parts/doors.ts';
@@ -73,6 +74,7 @@ export type Doing =
 	| calls.Doing
 	| carries.Doing
 	| circles.Doing
+	| commutes.Doing
 	| copies.Doing
 	| dips.Doing
 	| doors.Doing
@@ -111,6 +113,7 @@ const list = (): List => ({
 	calls,
 	carries,
 	circles,
+	commutes,
 	copies,
 	dips,
 	doors,
@@ -274,7 +277,7 @@ export const wants = (s: Sim, e: Growth): At | null => { for (const h of s.fight
 /** Where growth steps because of what the room does, whether that's taking it somewhere, and how much of its pace it has where it is. */
 export function walks(s: Sim, e: Growth, dt: number): [number, number] | null { for (const h of s.fight.does) { const to = rules(h.part).walks?.(s, h, e, dt); if (to) return to; } return null; }
 export const led = ({ fight }: Sim, e: Growth): boolean => fight.does.some((h) => rules(h.part).leads?.(e, h));
-/** Whether a part has a say in when she aims at it. */
+/** Whether a part has a say in when she aims at it. More than nothing puts it before anything else, and the most goes first. Less than nothing leaves it out. */
 export const aimed = (s: Sim, e: Growth): number => { for (const h of s.fight.does) { const n = rules(h.part).aims?.(s, h, e); if (n) return n; } return 0; };
 /** Whether it's down behind a part of the room, so what she fires goes over it. */
 export const ducked = (s: Sim, e: Growth): boolean => s.fight.does.some((h) => !!rules(h.part).ducks?.(s, h, e));

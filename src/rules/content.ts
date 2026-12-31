@@ -430,7 +430,7 @@ export interface Room {
 	/** Growth that's more common in this one, and what's never found here. */
 	joins?: ({ enemy: string } & Found)[]; without?: string[];
 	/** The growth to burn out in a station. There's one for each number in `from` that you're at least that many minutes from home, and they get tougher with each minute. */
-	nests?: { enemy: string; from: number[]; perMinute: number; /** How near she has to be before one does anything, so she can take them one at a time. */ near?: number; /** Seconds between what comes out of one, if it isn't the usual. */ every?: number; /** Where they are, if they aren't just spread along the room. */ at?: { x: number; y: number }[]; /** Where the first one is instead, if the way down is where it would be. */ or?: { x: number; y: number } };
+	nests?: { enemy: string; from: number[]; perMinute: number; /** How near she has to be before one does anything, so she can take them one at a time. */ near?: number; /** Seconds between what comes out of one, if it isn't the usual. */ every?: number; /** Nothing comes out of one here. */ still?: boolean; /** Where they are, if they aren't just spread along the room. */ at?: { x: number; y: number }[]; /** Where the first one is instead, if the way down is where it would be. */ or?: { x: number; y: number } };
 	/** Where a train's doors line up with a platform. There's a track along each edge: trains toward the start of the line come to the top, and the rest to the bottom. */
 	doors?: number[];
 	/** On a bus: how full it always is, by a train's load, and how long it takes next to a train, within reason. */
