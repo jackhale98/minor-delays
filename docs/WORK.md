@@ -10,7 +10,7 @@ The owner's call, December 29, 2026: build a whole section, get it into a good s
 
 1. **One builder has a section,** such as the rest of the Blue Line's fights, and one branch at a time. The plan already says what each stop is. They choose the details themselves.
 2. **They build it from [shared parts](PARTS.md),** drawings and sounds included, station by station. Each station goes into `main` when it's finished, so branches stay short. A line that isn't open yet stays shut until its section's done.
-3. **They play it by touch** at 852 x 393 and 568 x 260, look at their own pictures, and run the bots. Anything that changes a fight, a weapon, a power or what's for sale also gets [`npm run fights`](#balance).
+3. **They play it by touch** at 852 x 393 and 568 x 260, look at their own pictures, and run the bots. Stand where the room's trick is used and check that no nest is under the buttons. Do that before drawing it. Anything that changes a fight, a weapon, a power or what's for sale also gets [`npm run fights`](#balance).
 4. **Somebody else plays it,** then reads the code. New art gets looked at by someone who didn't draw it. They block only on what a player would notice, a stuck trip or a lost save. The builder fixes what they find.
 5. **The owner plays the finished section,** with a short list of what's new and how to get to each piece. What they want changed gets done first.
 
@@ -35,7 +35,7 @@ Everything else, decide, and say what you decided in the pull request.
 
 `npm run fights` plays every fight on its own, with every weapon, a middling bot and a practiced one. They go in with full health and what somebody would have by then. It says how often they win, how many cells it costs and how long it takes, then two lists: what stands out, and what's changed since it was last saved in `src/bots/fights.json`.
 
-Before a room goes in, play it with every damage in the rivet gun patched to 0. If a bot that only keeps itself safe wins more than now and then, the room's doing her fighting for her. Don't even the weapons out against a room or a boss.
+Before a room goes in, play it with every damage in the rivet gun patched to 0. If a bot that only keeps itself safe wins more than now and then, the room's doing her fighting for her. Some powers do damage by themselves, so take those out too. Don't even the weapons out against a room or a boss.
 
 Going out and coming back several times leaves the same growth as staying. `tests/coming-back.test.ts` tries it in every dark room off a platform that has a part, a new one included.
 
@@ -60,15 +60,16 @@ Going out and coming back several times leaves the same growth as staying. `test
 | 6 | **Green** | A generator for streets and stops, and the few made by hand | Two streets and the curves are drawn |
 | 7 | **Ferries, then Commuter Rail** | Every dock and every last stop has an idea in the plan | Not started |
 
-Tidying that makes the next section quicker comes between sections, when few branches are open: [steps 2 to 4 of the shared parts](PARTS.md#the-steps), and splitting `game.svelte.ts`.
+Tidying that makes the next section quicker comes between sections, when few branches are open: [steps 2 to 4 of the shared parts](PARTS.md#the-steps), and splitting `game.svelte.ts`. Before Red, each line's rooms and drawings should load when she's heading there. Right now the game loads everything at the start, about 1.1 MB with two lines in it.
 
 ## Now
 
 | Branch | What it is | Left to do |
 | --- | --- | --- |
 | `claude/push-wheel` | At Schedule Adjustment you push the drum into it, and it shoves the drum back at you | The owner's trying it. It wants somebody to play it blind before it goes in |
-| Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly's in. Wellington's drawn and playable, and its difficulty is being worked out. The Reading Express has its outline, and a rough one is being built |
-| Orange to Forest Hills, one branch each | Back Bay, Mass Ave, then outward. The pry bar and Forest Hills' boss, Fall Schedule, come last. Pictures before the fight. `content/tools/pry-bar.json` is only a name so far, so Wellington's shop has something to be shut for. Whoever builds Forest Hills takes it over | Downtown Crossing, Chinatown, Tufts and Back Bay are in. Mass Ave's being played by somebody new, and Ruggles is being built |
+| Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly and Wellington are in. Oak Grove's platform is being built, and Malden Center's next. There's a rough Reading Express on `claude/reading-express`. It waits for the owner to play it before it gets proper drawings |
+| Orange to Forest Hills, one branch each | Back Bay, Mass Ave, then outward. The pry bar and Forest Hills' boss, Fall Schedule, come last. Pictures before the fight. `content/tools/pry-bar.json` is only a name so far, so Wellington's shop has something to be shut for. Whoever builds Forest Hills takes it over | Downtown Crossing, Chinatown, Tufts, Back Bay and Mass Ave are in. Ruggles is being built |
+| Steadier bots | They keep changing their minds about which way to dodge, and step back into what they were getting away from. So the numbers for ignoring a room's trick come out too low | Fix that and nothing else, then save every number again. Rooms that turn out too easy get looked at after |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix
