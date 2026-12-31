@@ -20,8 +20,10 @@
 	const shut = $derived(Object.values(game.content.barriers).some(({ says }) => says === game.message));
 	/** She's at the bottom of the screen herself, so the hint goes over the wall. The sign has that place to itself. */
 	const raised = $derived(!!game.hint && game.above && !game.news && !game.low && !game.board.length && !game.shuttle);
-	/** It takes the place of the name over a bar, so it isn't on top of what it's about. What somebody says stays, and so does a boss's name, and then it goes under them. */
-	const beneath = $derived(raised && !!(game.voice || game.stuck || game.boss)), instead = $derived(raised && !beneath && !!game.title);
+	/** It's about what's over her head, which is right under a boss's name. */
+	const overhead = $derived(!!game.hint && Object.values(game.content.rooms).some(({ does }) => does?.some((d) => d.do === 'glazes' && d.tells?.includes(game.hint))));
+	/** It takes the place of the name over a bar, so it isn't on top of what it's about. What somebody says stays, and so does a boss's name, and then it goes under them, unless it's about what's overhead. */
+	const named = $derived(!!game.boss && !game.atWindows && overhead && !game.stuck && (!game.voice || game.voice === game.title)), beneath = $derived(raised && !named && !!(game.voice || game.stuck || game.boss)), instead = $derived(named || (raised && !beneath && !!game.title));
 	const press = (e: PointerEvent, button: 'bait' | 'special' | 'dash' | 'use') => { e.preventDefault(); if (game.screen !== 'play') return; if (button === 'use') { holding = e.pointerId; game.controls.hold(true); } game.controls.press(button); };
 	/** Which thumb is on the button for what's in reach. The button can be gone by the time it's lifted. */
 	let holding: number | null = null;
@@ -111,6 +113,7 @@
 	.hint.raised{inset:.8em 5em auto 10em}
 	.hint.raised.beneath{top:calc(3.1em + 6px)}
 	.hint.raised.instead{top:.25em}
+	.faces .hint.instead{inset:0 5em auto 10em;padding:.1em .8em}
 	.top .gone{visibility:hidden}
 	.plan{display:flex;align-items:baseline;gap:.7em}
 	.plan b,.plan span{color:var(--dim)}
