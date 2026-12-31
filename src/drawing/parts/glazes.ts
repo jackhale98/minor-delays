@@ -26,6 +26,9 @@ const HELD = { up: 36, gives: 3, aside: 12, foot: 1 };
 /** A loose board: how steeply it hangs, how much that changes as it swings, how fast, and for how long after the roof's shaken. */
 const SWINGS = { hangs: 0.34, wide: 0.24, fast: 9, lasts: 1.6 };
 
+/** The roof the row of glass is in, from the back, and how much shows through each: its own glass and what's lying on that, or what's left of it, and then its iron. */
+const ROOF = { whole: [['roof-glass', 0.4], ['roof-leaves', 1], ['roof-iron', 1]], bare: [['roof-out', 1], ['roof-iron', 1]] } as const;
+
 interface Bit { x: number; y: number; age: number; wide: number }
 
 export const draw: Draw<Doing> = ({ g, art, calm, once }) => {
@@ -65,6 +68,8 @@ export const draw: Draw<Doing> = ({ g, art, calm, once }) => {
 		/** The boards on the windows. On one of them the top board's come away at one end, and it swings from the other when the roof's shaken. */
 		wall(s, here) {
 			const { fight } = s, { top } = fight, { now, part } = here, { notes } = themed(s)['board-loose']!, at = note(notes, 'window', 0), shaken = now.drops.filter((d) => !d.whole).reduce((most, d) => Math.max(most, 1 - (d.of - d.left) / SWINGS.lasts), 0);
+			// Past the end walls the trees go on up over the top of those, and each wall's post goes up with them.
+			for (const what of ['trees', 'post']) for (const end of ['left', 'right']) { const name = `${what}-${end}`, c = image(s, here, name); g.drawImage(c, end === 'left' ? -c.width : fight.width, note(themed(s)[name]!.notes, 'at', 0)); }
 			part.boards.forEach((x, i) => {
 				const loose = i === at && now.planks[i] === part.planks, c = image(s, here, `boards-${now.planks[i]! - Number(loose)}`), left = x - (c.width >> 1);
 				g.drawImage(c, left, top - 37);
@@ -88,6 +93,11 @@ export const draw: Draw<Doing> = ({ g, art, calm, once }) => {
 				g.globalAlpha = 1;
 				lay(patch(here, fight.width, `edge${d.whole ? 'p' : 'b'}${d.bay}${late}`, r, (along, down, edge) => (edge < 1 || (edge < 2 && late) ? (late ? '#ffffff' : (along + down) % 8 < 5 ? palette.y! : null) : null)), r);
 			}
+			// The rest of the roof, which they're set in. It goes on up over her head, and to both ends of the room.
+			const whole = now.bays.some((b) => b.left > 0);
+			for (const [name, thin] of whole ? ROOF.whole : ROOF.bare) { g.globalAlpha = thin; g.drawImage(image(s, here, name), 0, note(themed(s)[name]!.notes, 'at', 0)); }
+			g.globalAlpha = 1;
+			let hers: [number, number, number, number] | null = null;
 			now.bays.forEach((b, i) => {
 				const next = part.panes - b.left;
 				for (let k = 0; k < part.panes; k++) {
@@ -100,9 +110,11 @@ export const draw: Draw<Doing> = ({ g, art, calm, once }) => {
 						g.globalAlpha = 1;
 					}
 					g.drawImage(image(s, here, k < next ? 'vent-out' : 'vent', !is), x, y);
-					if (is) for (const [dx, dy, w, h] of [[-1, -1, frame.width + 2, 1], [-1, frame.height, frame.width + 2, 1], [-1, 0, 1, frame.height], [frame.width, 0, 1, frame.height]] as const) block(g, palette.y!, x + dx, y + dy, w, h);
+					if (is) hers = [x, y, frame.width, frame.height];
 				}
 			});
+			// All the way round the one over her, and over the frames beside it.
+			if (hers) { const [x, y, w, h] = hers as [number, number, number, number]; for (const [dx, dy, wide, high] of [[-1, -1, w + 2, 1], [-1, h, w + 2, 1], [-1, 0, 1, h], [w, 0, 1, h]] as const) block(g, palette.y!, x + dx, y + dy, wide, high); }
 		},
 		/** What's come down already. */
 		floor({ fight }, { part, now }) {

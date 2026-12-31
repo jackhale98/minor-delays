@@ -747,8 +747,9 @@ describe('a place that turns once the tool in it is found', () => {
 			expect(f(s).room).toBe(place.in);
 			const up = content.rooms[place.in]!.uses!.find((u) => u.does === 'up')!;
 			Object.assign(f(s).player, { x: up.x, y: up.y + 8 });
-			s.goUp();
-			expect([f(s).kind, s.run.tools]).toEqual(['stop', [tool]]);
+			// The nests on the way are still there, so it stays behind.
+			expect(s.goUp()).toBe(tool);
+			expect([f(s).kind, s.run.tools]).toEqual(['stop', []]);
 		});
 		test('she\'s never standing in what comes in, and it doesn\'t hurt her when it does', () => {
 			for (let x = 12; x < f(by()).width; x += 24) {
@@ -759,13 +760,15 @@ describe('a place that turns once the tool in it is found', () => {
 				expect([s.run.health, f(s).room], `${x}`).toEqual([s.run.full, ROOM]);
 			}
 		});
-		test('dying in there doesn\'t cost it, and next time it\'s still turned, with the case empty', () => {
+		test('dying in there leaves it where it was with nothing turned, and once it\'s hers it\'s turned from the start, with the case empty', () => {
 			const s = by();
 			take(s);
 			Object.assign(s.run, { health: 1 }); f(s).player.safe = 0;
 			hurt({ content, run: s.run, fight: f(s) }, { x: 0, y: 0 }, 'crawler');
 			run(s, 3);
-			expect([s.run.phase === 'fight' && f(s).over !== 'down', s.run.tools]).toEqual([false, [tool]]);
+			expect([s.run.phase === 'fight' && f(s).over !== 'down', s.run.tools]).toEqual([false, []]);
+			const anew = below([], ROOM, {}, HERE);
+			expect([isTurned(anew), f(anew).things.some((t) => t.kind === kind)]).toEqual([false, true]);
 			const again = below([tool], ROOM, {}, HERE);
 			expect([isTurned(again), f(again).things.some((t) => t.kind === kind), f(again).things.some((t) => t.kind === content.tools[tool]!.leaves)]).toEqual([true, false, true]);
 			Object.assign(f(again).player, { x: use.x, y: use.y + 8 });

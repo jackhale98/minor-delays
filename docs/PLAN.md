@@ -191,7 +191,7 @@ The rest turns up:
 
 #### A room for each line
 
-One room holds what the Blue Line sends home, and it's more than full. **So State gets a break room behind the platform,** and the owner's agreed to it. The bear, the blanket, the rug, the kettle, the beach chair, the umbrella and the cat's spot go in there. State keeps the map, the fare machine, the booth and the workbench. The Orange Line's room gets longer, with the music at one end, the garden at the other and the table between them, and room to walk around all three. Home grows as she opens lines, and each line's things go in its own room. The owner's idea.
+One room holds what the Blue Line sends home, and it's more than full. **So State gets a break room,** and the owner's agreed to it. A staircase at the end of the platform goes up to it, and you walk around the stairs to get to the tunnel. The bear, the blanket, the rug, the kettle, the beach chair, the umbrella and the cat's spot go in there. State keeps the map, the fare machine, the booth and the workbench. The Orange Line's room gets longer, with the music at one end, the garden at the other and the table between them, and room to walk around all three. Home grows as she opens lines, and each line's things go in its own room. The owner's idea.
 
 **It has to be somewhere you'd want to be at every step.** The owner's rule: nothing should look as if it's been thrown in.
 
@@ -282,6 +282,9 @@ The owner's idea, to try: **the train home is a real one, and you wait for it.**
 | Quick coupler, for the washer | $4 | A dash builds 75% of the pressure, up from 30% |
 | Brass nozzle, for the washer | $7 | Growth shoved into something takes 4 more damage |
 | Booster pump, for the washer | $11 | The jet lasts 50% longer |
+| Longer handle, for the hammer | $4 | It lands farther from you, and hits a wider spot |
+| Grip tape, for the hammer | $7 | When it hits something it comes down again, half as hard |
+| Heavier head, for the hammer | $11 | It shakes the floor, and everything nearby stumbles |
 
 | At the fare machine | Tickets | What it does |
 | --- | --- | --- |
@@ -471,7 +474,7 @@ The owner has agreed to all of this:
 - **Each place is generated once, and then it's the same for everyone,** the way a car's number always builds the same car. It has to stay put if you're going to remember a locked door.
 - **There are about six themes,** such as flooded, crew and yard, closed platform, and deep. Each line dresses them its own way. The 24 largest places each get a room made by hand, and everywhere else gets one handmade thing.
 - **You leave on a live train, and it doesn't have to be the next one.** A sign down there shows the next few. The longer you stay, the more the growth wakes up.
-- **Going down never costs you an unlock.** A tool is yours from the moment you get it. So are weapons, the doors you've opened, and tapes, which are old recordings of the announcer. A boss you've beaten stays beaten. Otherwise it's the same as going down on a train: you keep half your cards and tickets and lose your powers, and things for home are back where you found them.
+- **Going down never costs you an unlock.** A tool is yours from the moment you get it, and so are weapons, the doors you've opened, and tapes, which are old recordings of the announcer. If taking one starts a fight, it's yours once you've won that. Go down or leave before then and it's back where it was, and you have what you came with. A boss you've beaten stays beaten. Otherwise it's the same as going down on a train: you keep half your cards and tickets and lose your powers, and things for home are back where you found them.
 - **Outdoors, you play the street.** 40 Green Line stops have nothing under them, and neither do Jackson Square, Butler and Capen Street. You get off at one and fight your way along to the next, and two stops that are far apart in real life are far apart in the game.
 - **Nobody has looked after the streets for years, and the trolleys kept coming.** Fronts have fallen in and trees grow through roofs. A few people are getting by. Wild plants are straw and bare branches, so anything green is somebody's. Nothing looks like a real disaster, and the best jokes turn up once on a line.
 - **The trolleys on a street are the real ones.** They hit whatever's on the tracks, growth and you alike.
@@ -479,8 +482,8 @@ The owner has agreed to all of this:
 - **The station's page and its thing for home are down there.** The owner's idea. They looked out of place in the middle of a platform, and a room can explain why they're in it. A station with no place yet keeps both on its platform, and they move when it gets one.
 - **You bring one tool for fighting, and every tool you have opens its locks.** Below a station, any tool that opens something there works in a fight too, so the boots keep you safe wherever the water's deep.
 - **Tools are found, not handed over.** The owner's idea. Each one is at a different station from the first lock it opens, so you see the lock, find the tool later and come back. Until a station has somewhere to go below, its tool is on the platform. Down there, picking it up wakes whatever's asleep around it.
-- **You can tell a tool from something for home across a platform.** The owner asked for it. One opens the way somewhere and the other is decoration. Every tool lies in the same orange crew case, on every line, with a lamp that flashes twice and rests. Nothing else flashes like that.
-- **Things for home aren't pointed out. She has to spot them.** The owner's idea. Each one is part of the room from the start, dark or lit, where somebody would have left it: the kettle on a shelf, the bear on a prize stall. It has no sign, lamp or outline. She can take it once the lights are on, and the button only comes up when she's right beside it. The tag under its lamp in the booth at home says there's still something out there, and never what or where. Today they still have cardboard signs on them, and turn up when she's won.
+- **You can tell a tool from something for home across a platform.** The owner asked for it. One opens the way somewhere and the other is decoration. Every tool lies in the same orange crew case, on every line. The case is tucked in where a crew would have left it, there from the start and dark until the lights are on, and nothing points at it. One that a boss has, or that starts a fight, stays in plain view, with a lamp on its case that flashes twice and rests. Of the ones there are so far, only the hook and line is tucked in, because the rest all have a boss or a fight with them.
+- **Things for home aren't pointed out. She has to spot them.** The owner's idea. Each one is part of the room from the start, dark or lit, where somebody would have left it: the kettle on a shelf, the bear on a prize stall. It has no sign, lamp or outline. She can take it once the lights are on, and the button only comes up when she's right beside it. The tag under its lamp in the booth at home says there's still something out there, and never what or where. She can walk up to the booth and read the board close up. A tool's tag looks different. The first time she lights a station that has something, the card says somebody left things there, and it's never said again. The kettle, the bear and the fan at Back Bay are done. The rest still have cardboard signs on them, and turn up when she's won.
 - **Finding a tool is a moment.** Everything stops while she holds it up, and the trains wait as they do for any menu. Nothing can hit her for a second after. Something for home is only a line on the screen.
 - **A place isn't finished until everything to find there is part of it.** The owner's rule. Anything on a platform today is only waiting for that station's place to be built. Each thing gets a room that makes sense of it, as the boots do in Wood Island's shed, and a tool opens the way out or a shortcut back, so you use it before you leave. Nothing to collect stays on the platform after that.
 - **Aquarium is built first,** to see if it's fun. It's one stop from home. Its deep water takes the rubber boots, and they're at Wood Island, three stops on.
@@ -601,7 +604,7 @@ The owner likes these. They're all built. Each fact was read on the page it link
 The Blue Line's rule holds here too: a fight has to make sense where it is. About half of these do on the platform. The rest move to where you'd find such a thing, and the owner agreed:
 
 - **Malden Center:** the banquet hall next door.
-- **Wellington:** outside, on what's left of the dump, with the repair shop's door in the back wall.
+- **Wellington:** outside, on what's left of the dump, with the repair shop's door in the back wall. In the shop, growth comes up through the covers over the pit, and the track hammer knocks it back down.
 - **Assembly:** in what's left of the plant.
 - **North Station:** out on Causeway Street.
 - **Haymarket:** up at the market.
@@ -830,7 +833,7 @@ The owner wants the outsides of the trains to be more charming and interesting t
 | --- | --- | --- | --- |
 | Pressure washer | Aquarium, Blue | Rubber boots | Moving builds the pressure. Stop and it pushes everything back and soaks it, so shocks hurt more |
 | Track detonators | The sheds at Orient Heights, Blue | Switch iron | You drop them as you walk. They go off under whatever steps on one |
-| Track hammer | The repair shop at Wellington, Orange | Crew key, pry bar | Slams down where a dash ends, so you choose where to stop before you set off |
+| Track hammer | The repair shop at Wellington, Orange | Crew key, pry bar | Slams down when you stop, as big as you've wound it up. A dash lands it farther off, and harder |
 | Bowling ball | The bowling alley that was under South Station, Red | Pry bar | Stop and it goes on rolling the way you were going. Then you have to go and get it |
 | Tunnel fan | The old yard tunnel at Harvard, Red | Pry bar, smoke mask, jumper cables | Takes in spit and scraps while you move, and fires them back when you stop |
 | Trolley pole | The old tunnel past Boylston, Green | Switch iron, trolley lamp, smoke mask | Swings all the way around you when you stop. Sliding on a curve counts as moving |

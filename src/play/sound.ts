@@ -99,6 +99,9 @@ export class Sounds {
 		hit: () => this.#tone(330, 140, 0.05, 'square', 0.02),
 		die: () => this.#tone(260, 50, 0.12, 'triangle', 0.09),
 		slam: () => this.#tone(120, 35, 0.18, 'triangle', 0.14),
+		// Steel on the floor, with the weight of it underneath. Then a short one.
+		pound: () => { this.#tone(130, 32, 0.24, 'triangle', 0.15); this.#tone(1450, 820, 0.07, 'square', 0.03); this.#tone(300, 60, 0.08, 'square', 0.05); },
+		swing: () => { this.#tone(210, 80, 0.08, 'triangle', 0.08); this.#tone(1200, 900, 0.04, 'square', 0.02); },
 		// Off steel, and nothing like the sound of a hit.
 		block: () => { this.#tone(1900, 1500, 0.09, 'square', 0.035); this.#tone(2870, 2400, 0.14, 'triangle', 0.05); },
 		glances: () => this.#tone(2300 + Math.random() * 400, 1700, 0.07, 'triangle', 0.045),

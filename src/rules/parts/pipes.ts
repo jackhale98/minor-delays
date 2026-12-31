@@ -9,7 +9,7 @@ import { WALL } from '../surroundings.ts';
 
 /**
  * Pipes in the back wall with growth in them. Nothing happens until something starts the pumps. Then one after another they shake for `warns` seconds and out it comes, one from the next pipe `every` so many seconds,
- * `many` in all. While they're running, a hose in here never runs out. They stop once she's left the room.
+ * `many` in all. While they're running, a hose in here never runs out. They stop once she's left the room, and go on with the rest when she's back.
  */
 export interface Pipes { do: 'pipes'; /** Where each of them is along the wall. */ at: number[]; many: number; every: number; warns: number; sounds?: Noises & { starts?: string } }
 /** Whether the pumps are running, how many are still to come, seconds until the next, and which pipe that's out of. */
@@ -32,6 +32,8 @@ const FULL = 9, THROWN = 210;
 const STARTS = 1.4;
 
 export const begins = ({ many }: Pipes): Pumping => ({ on: false, left: many, next: STARTS, from: 0 });
+/** With some still to come they start up again as she comes back in. */
+export const back = ({ part, now }: Doing): Pumping => (!now.on ? { ...begins(part), left: now.left } : { ...now, on: now.left > 0, next: STARTS });
 /** Starts the pumps. */
 export function flows(s: Sim): void { for (const h of s.fight.does) if (h.part.do === 'pipes') { h.now = { ...begins(h.part), on: true }; noise(s, h.part.sounds?.starts, s.fight.player); } }
 /** Whether there's water in the pipes, so whatever she has hold of can't run dry. */

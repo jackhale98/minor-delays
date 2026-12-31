@@ -224,7 +224,7 @@ describe('how hard it gets', () => {
 			const watch = (seconds: number, count: () => number) => run(s, seconds, () => { s.run.health = s.run.full; f(s).player.safe = 1; n = Math.max(n, count()); return { x: 0, y: 0 }; });
 			if (what === 'breed') {
 				Object.assign(f(s), { nextWave: 1e6, left: 1e6, jolt: null, things: [], growth: [] });
-				for (const [id, e] of Object.entries(fightContent.enemies)) if (e.behavior.do === 'breed') for (let i = 0; i < 3; i++) Object.assign(put(s, id, 60 + i * 150, 80), { stun: 0, timer: 0, second: 1e6, health: 1e6 });
+				for (const [id, e] of Object.entries(fightContent.enemies)) if (e.behavior.do === 'breed') for (let i = 0; i < 2; i++) Object.assign(put(s, id, 60 + i * 250, 80), { stun: 0, timer: 0, second: 1e6, health: 1e6 });
 				watch(200, () => { for (const e of f(s).growth) e.health = 1e6; return places(f(s).growth); });
 				return n;
 			}

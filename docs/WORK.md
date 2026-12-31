@@ -69,7 +69,7 @@ Most of these are here because a room got it wrong.
 
 ## Something to read at a station
 
-It's there from the start, and she can read it once the lights are on. Nothing points at it. A station that still has a `plaque` hasn't been done. The crew room at Orient Heights, Assembly, Tufts, Green Street and Forest Hills have.
+It's there from the start, and she can read it once the lights are on. Nothing points at it. A station that still has a `plaque` hasn't been done. Government Center, Orient Heights, Wonderland, Assembly, Tufts, Back Bay, Green Street and Forest Hills have.
 
 1. Pick what suits the place, of another kind than the stops on either side. On a wall, `notice-board`, or `notice-board-worn` outdoors, and on a column, `notice-board-small`. Against a wall, `journal-desk`, `journal-crate` or `journal-drum`. On the floor, `loose-sheet`, `loose-sheet-trodden` or `loose-sheet-held`.
 2. Name it in the line's `places.json`, under `but`: `"place-astao": { "page": "notice-board" }`.
@@ -79,6 +79,41 @@ It's there from the start, and she can read it once the lights are on. Nothing p
 6. Look at it dark and lit, read it at 568 x 260, and run `npx vitest run --dir tests reading`.
 
 **One of the room's own things can be what she reads,** such as a road sign. In the room's file, give it `"role": "page"` where it had its `thing`, unless a part looks for it by name. Name it in `places.json`, and put a `reads` note in its drawing that says which page in `art/pages/` it is up close.
+
+## Something to find at a station
+
+What she takes home is part of the room from the start, dark or lit, and nothing points at it. She has to spot it. One that still has a cardboard sign hasn't been done. The kettle at Government Center, the bear at Wonderland and the fan at Back Bay have.
+
+1. Choose where somebody would have left it, or where it belongs, among things like it: the bear is on the top shelf of the prize stall, between two other prizes. It can be a bit bigger than they are, not twice as big. Keep it at least 30 from any nest, off the way to the stairs and the trains, and out of the bottom right corner.
+2. Redraw `art/things/found-….txt` with no sign, crate, `light` or `bright`, and looking like the one at home. Up off the floor it needs a negative `foot` and `rise 0`. In `content/things`, leave only its `size`, so it isn't in anybody's way in the fight.
+3. If it needs something to sit on, draw that as a thing of its own, or as part of the wall. It stays when the find's gone, so it has to look right empty. The kettle's shelf is `tea-shelf`, in `stands` in `art/places/loop/kit.json`.
+4. In the room's file, add `{ "role": "keep", "x": 487, "y": 79 }` to `things`. Its `y` is what decides who's drawn in front. A platform with a dark file and a lit one needs it in both, at the same spot.
+5. Move the `take` in `uses` to where she'd stand, about 12 in front, with a `reach` of 18.
+6. Look at it dark and lit at 852 x 393 and 568 x 260. Could somebody who's never seen it say what it is? Take it, and look at what's left. Then run `npx vitest run --dir tests finding drawing nests content.test`.
+
+When the last one's done, the signs can go from `src/art/check.ts` and its tests.
+
+### A tool
+
+It's done the same way, except that it keeps its orange crew case, because orange says it's a tool. The lamp on the case goes. The hook and line at Wonderland has been done.
+
+1. Look it up below. One that a boss has, or that starts a fight when she takes it, stays in plain view with its lamp on.
+2. Choose where a crew would have left it: against a wall, in a corner, by something they'd been mending. The case is 26 wide and stops feet and shots, so keep it out of the way in a fight.
+3. In the room's file, add `{ "role": "tool", "x": 156, "y": 105 }` to `things`. That's what puts the lamp out and has it there in the dark. A platform with a dark file and a lit one needs it in both.
+4. Move the `tool` in `uses` to about 12 in front, with a `reach` of 18.
+5. Leave the drawing in `art/things` alone, with no `light`, `bright` or `glint`. The case is drawn round it, and the empty one stays when she's taken it.
+6. Look at it and take it, the same as in step 6 above.
+
+| Tool or weapon | Where | |
+|---|---|---|
+| Hook and line | Wonderland, in the car at the top of the wheel | Tucked in, in the corner by the rail. She can't leave without it, so it's never far off |
+| Crew key | Orient Heights | In view. Schedule Adjustment has it |
+| Pry bar | Forest Hills | In view. Fall Schedule has it |
+| Rubber boots | Wood Island | In view. Taking them starts a fight |
+| Pressure washer | Aquarium | In view, in its cabinet. Taking it starts a fight |
+| Track hammer | Wellington | In view, in its cabinet. Taking it starts a fight |
+| Rivet gun, third-rail coil | | She starts with one and buys the other |
+| Jumper cables | Nowhere yet | Go by the rule in step 1 |
 
 ## Things that have caught builders out
 
@@ -109,8 +144,10 @@ It's there from the start, and she can read it once the lights are on. Nothing p
 - Bots with no delay win far more than people do. Try them a quarter of a second late as well, and with no powers.
 - `seems` is what a bot that ignores the room goes by. Give it only what somebody who hasn't worked it out would see. `about` in `helps` makes one stand there whatever walks up to it.
 - Measure it four ways: ignoring the trick, using it, using it a quarter of a second late, and practiced. If only the ones that know the answer do well, add one that knows it and doesn't bother.
-
 - Bots and thumbs disagree. Rings on the floor hardly trouble a bot and beat a person, and arms that sweep across are the other way round. Settle a number with the bots and by touch.
+- A mark on the floor shows what happens if she does the usual thing, which is stop. The hammer's first mark only showed a dash, so people stopped short and thought it hadn't come down.
+- Whatever opens or turns up in the bottom right corner is under the buttons on a phone.
+- Something she takes that starts a fight goes in `src/rules/loan.ts`, so that it's hers once she's won it.
 - After making something fairer, measure it again. Two fair fixes at Forest Hills took the rivet gun from 68% to 93%.
 
 **A boss**
@@ -170,12 +207,12 @@ Tidying that makes the next section quicker comes between sections, when few bra
 | Branch | What it is | Left to do |
 | --- | --- | --- |
 | `claude/push-wheel` | At Schedule Adjustment you push the drum into it, and it shoves the drum back at you | The owner's trying it. It wants somebody to play it blind before it goes in |
-| Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly, Wellington, Malden Center and Oak Grove's platform are in. There's a rough Reading Express on `claude/reading-express`. It waits for the owner to play it before it gets proper drawings |
-| `claude/track-hammer` | The repair shop behind the shut door at Wellington, and the weapon that's in it | The shop's built, and somebody's played it blind. It's being fixed, and then `then` comes out of `content/barriers/shop-door.json` |
+| Orange stations to Oak Grove, one branch each | Assembly, Wellington, Malden Center, then Oak Grove and the Reading Express | Assembly, Wellington with its repair shop, Malden Center and Oak Grove's platform are in. There's a rough Reading Express on `claude/reading-express`. It waits for the owner to play it before it gets proper drawings |
+| `claude/booth-board` | The booth's lamp board, close up, with every station's name and two kinds of tag | Being built |
 | `claude/maverick-loop` | The old streetcar loop, and the boarded-up door to it that the pry bar opens. Nests ride round on trucks, and she can shove one off to deal with later | A rough one to play first. Its drawings wait until shoving is clearly the fun way to win |
-| Something to read at every station | The facts are on [something that was in the room all along](PLAN.md#station-books), and not a plaque that turns up when you win | The first three are done: a journal at Orient Heights, a notice board at Assembly and a sheet of paper at Tufts. Green Street and Forest Hills came with theirs. The owner sees a picture of them. Then the rest get done [the same way](#something-to-read-at-a-station) |
-| Room at home | [A break room behind State](PLAN.md#a-room-for-each-line), a longer room for the Orange Line, and its table, carpet and planter to build | Pictures of both empty, half full and finished, for the owner to see. Then they get built |
-| Things for home, hidden in plain sight | [No signs on them](PLAN.md#beyond-the-stations), and they're in the room all along | Three stations first, and a picture of them for the owner. The rest go in with the station's facts, a few stations at a time |
+| Something to read at every station | The facts are on [something that was in the room all along](PLAN.md#station-books), and not a plaque that turns up when you win | The first three are done: a journal at Orient Heights, a notice board at Assembly and a sheet of paper at Tufts. Green Street and Forest Hills came with theirs, and Government Center, Wonderland and Back Bay have theirs too. The owner sees a picture of them. Then the rest get done [the same way](#something-to-read-at-a-station) |
+| Room at home | [A break room for State](PLAN.md#a-room-for-each-line), a longer room for the Orange Line, and its table, carpet and planter to build | The owner's seen both rooms. They want stairs at the end of State's platform instead of a door in the middle, so that's being drawn again. Nothing gets built until they've seen it |
+| Things for home and tools, hidden in plain sight | [No signs on them](PLAN.md#beyond-the-stations), and they're in the room all along | Government Center, Wonderland and Back Bay are done, and so is the hook and line, which is the only tool so far that nothing guards. The other 28 stations go in [the same way](#something-to-find-at-a-station), a few at a time, each with its facts |
 | `claude/green-curve`, `claude/streets`, `claude/orange-room`, `claude/orange-looks` | Drawings and tries for later sections | Keep them |
 
 ## Small things to fix
@@ -184,7 +221,6 @@ Do these between bigger ones. Take a line out when it's done.
 
 - Whole trips came out about 4 points harder for the bots once there were ten more powers to be offered. Look again when the owner's played with them.
 - With the powers somebody would have by then, a middling bot wins more than 90% of the time without using the room's trick at Government Center, Aquarium, Maverick, Airport, Wood Island, Suffolk Downs, Beachmont, Revere Beach, both fights at Orient Heights, Wonderland's midway, and every Orange station from Downtown Crossing to Ruggles. Near home that's fine. Farther out it should climb. Do it in one go once the owner's played them, against [the plan's targets](PLAN.md#how-hard-it-gets).
-- Undertow is offered with the pressure washer, which shoves growth back anyway, so it's a dull pick.
 - With the pressure washer at a boss, nothing says when she's too far off to reach it.
 - Five passport facts in Stand Clear have no source we could find, and Kent Street's still says it's going to close. It closed on December 14, 2026.
 

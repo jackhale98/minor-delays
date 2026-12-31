@@ -65,7 +65,7 @@ describe('a glass roof', () => {
 	});
 	test('water stops the moment it\'s up, and what\'s left comes out once it\'s down', () => {
 		const { s, here, part } = there(), p = f(s).player;
-		s.run.weapon = Object.keys(fightContent.weapons).find((w) => fightContent.weapons[w]!.stop.some((o) => o.do === 'jet'))!;
+		s.run.weapon = Object.keys(fightContent.weapons).find((w) => fightContent.weapons[w]!.stop!.some((o) => o.do === 'jet'))!;
 		here.now.board = part.wears;
 		for (const b of here.now.bays) f(s).growth.find((e) => e.id === b.id)!.health = 1e3;
 		Object.assign(p, { charge: 1, still: 0, moved: 1 });

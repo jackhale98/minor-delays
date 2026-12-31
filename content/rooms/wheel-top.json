@@ -41,10 +41,12 @@
   "uses": [
     {
       "does": "tool",
-      "x": 172,
-      "y": 112,
-      "reach": 26
+      "x": 160,
+      "y": 118,
+      "reach": 18
     }
   ],
-  "things": []
+  "things": [
+    { "role": "tool", "x": 156, "y": 105 }
+  ]
 }

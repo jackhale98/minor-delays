@@ -5,6 +5,7 @@ import { owned } from '../src/play/trial.ts';
 import { career } from '../src/bots/career.ts';
 import type { FightContent, Gift, Upgrade } from '../src/rules/content.ts';
 import { dashes } from '../src/rules/fight.ts';
+import { heavy, lands } from '../src/rules/heft.ts';
 import { gift } from '../src/rules/hits.ts';
 import { report } from '../src/rules/report.ts';
 import { Shift } from '../src/rules/shift.ts';
@@ -251,6 +252,9 @@ describe('the words say what it really does', () => {
 	/** The hits on one thing beside the trail, from one stop. */
 	const blasts = (s: Shift) => { run(s, 1.3, RIGHT); const at = f(s).player.trail[2]!, e = put(s, 'crawler', at.x, at.y), hits: number[] = []; for (let i = 0; i < 240; i++) { const was = e.health; s.step(i < 6 ? STILL : RIGHT); if (e.health < was) hits.push(was - e.health); } return hits; };
 
+	/** Off on a dash to her right, all wound up, with one of those that far past where it'll land. Swings don't count, so nothing else is let near. */
+	const slams = (s: Shift, off: number, kind = 'nest') => { const sim = { content: s.content, run: s.run, fight: f(s) }, way = { dx: 1, dy: 0 }; Object.assign(f(s).player, { ...way, charge: 1, fire: 0 }); const { x, y } = lands(sim, heavy(s)!, way), e = put(s, kind, x + off, y, { nest: kind === 'nest', health: 1e6, full: 1e6, stun: 0 }); s.step({ ...RIGHT, dash: true }); return { x, e }; };
+
 	/** What somebody would see each gift do, as the number a line about it would use. `s` has the thing, and `without` is the same but for that. */
 	const SEEN: Partial<Record<Gift, (s: Shift, without: Shift) => number>> = {
 		health: (s, without) => beaten(s).hits - beaten(without).hits,
@@ -271,7 +275,10 @@ describe('the words say what it really does', () => {
 		pours: (...both) => { const [a, b] = both.map((s) => { put(s, 'nest', f(s).player.x + 60, f(s).player.y, { nest: true }); Object.assign(f(s).player, { charge: 1, still: 0, moved: 1 }); let on = 0; for (let i = 0; i < 300; i++) { const was = f(s).player.jet?.left ?? 0; s.step(STILL); on += Number(f(s).player.jet!.left < was); } return on; }); return a! / b! - 1; },
 		// The most it loses at once is when it gets to the end of the car.
 		wall: (...both) => { const [a, b] = both.map((s) => { Object.assign(f(s).player, { x: f(s).width - 70, charge: 1, still: 0, moved: 1 }); const e = put(s, 'crawler', f(s).width - 40, f(s).player.y); let most = 0; for (let i = 0; i < 90; i++) { const was = e.health; s.step(STILL); most = Math.max(most, was - e.health); } return most; }); return a! - b!; },
-		again: (s) => { const hits = blasts(s); expect(hits).toHaveLength(2); return hits[1]! / hits[0]!; }
+		again: (s) => { const hits = blasts(s); expect(hits).toHaveLength(2); return hits[1]! / hits[0]!; },
+		handle: (...both) => { const [a, b] = both.map((s) => slams(s, 0).x - f(s).player.x); return a! - b!; },
+		second: (s) => { const { e } = slams(s, 0), hits: number[] = []; for (let i = 0; i < 30; i++) { const was = e.health; s.step(STILL); if (e.health < was) hits.push(was - e.health); } expect(hits).toHaveLength(2); return hits[1]! / hits[0]!; },
+		quake: (...both) => { const [a, b] = both.map((s) => { const { e } = slams(s, 60, 'crawler'); let most = 0; for (let i = 0; i < 60; i++) { s.step(STILL); most = Math.max(most, e.stun); } expect(e.health).toBe(e.full); return most; }); return a! - b!; }
 	};
 	test.each(Object.entries(fightContent.upgrades))('%s', (id, { text, weapon = RIVET, gives }) => {
 		const seen = Object.keys(gives).map((gift) => { const look = SEEN[gift as Gift]; if (!look) throw new Error(`Nothing here says how to see "${gift}" at work. Add it to SEEN.`); return look(car(weapon, [id]), car(weapon, [])); }), numbers = said(text);

@@ -1,36 +1,19 @@
-# A fairground bear nobody ever won, and a cardboard sign. It stands on a platform until somebody takes it home.
-# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+# The bear on the top shelf of the prize stall, in among the other prizes, on the midway at Wonderland. Nobody ever won it.
+# foot: rows below the spot it stands on, so where it's up off the floor it's negative. Its feet hang over the edge of the shelf.
 
-foot 1
-hides 10
-sign FREE
+foot -21
+rise 0
 
 [whole]
-....kkkk.........kkkk....
-...kccCCk.......kccCCk...
-..kccBBCkkkkkkkkkcBBCCk..
-..kcBBBcccccccccccBBBCk..
-..kccBcccccccccccccBCCk..
-...kkccccccccccccccCkk...
-...kcccccccccccccccCCk...
-...kccckwccccckwcccCCk...
-...kccckkccccckkcccCCk...
-...kccccccwwwwwccccCCk...
-...kcccccwwkkkwwcccCCk...
-...kcccccwwwkwwwcccCBk...
-....kccccMwkwkwMccCCk....
-.....kkcccMwwwMccCkk.....
-....kkkkoooccoooOkkkk....
-...kccckoooookoooOkcCCk..
-..kccckcoOOokkkoOOckCCCk.
-..kcckcccccwwwcccccckCCk.
-..kcckccccwwwwwcccccCkCk.
-..kkkkkkkkkkkkkkkkkkkkBk.
-..kkccccccccccccccccckBk.
-...kckkkckkcckkkckkkckk..
-..kkckccckckckccckccckCk.
-.kckckkcckkcckkcckkcckCCk
-.kckckccckckckccckccckcCk
-.kckckccckckckkkckkkckCCk
-.kCkCCCCCCCCCCCCCCCCCkCBk
-..kkkkkkkkkkkkkkkkkkkkkk.
+.kk....kk.
+kcckkkkcCk
+kcwccccwCk
+.kckcckCk.
+.kcwkkwCk.
+.kcwwwwCk.
+.kooOOook.
+kcokccokCk
+kccwwwwcCk
+kwwkccCwwk
+kwckkkkwck
+.kk....kk.

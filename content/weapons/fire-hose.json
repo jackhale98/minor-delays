@@ -8,6 +8,7 @@
 	"stop": [
 		{ "do": "jet", "damage": 1.1, "range": 112, "lasts": 1.5, "force": 115, "slams": 3, "soaks": 5 }
 	],
+	"without": ["undertow", "storm-surge"],
 	"special": {
 		"name": "Burst",
 		"wait": 8,

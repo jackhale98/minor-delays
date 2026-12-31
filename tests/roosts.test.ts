@@ -299,7 +299,7 @@ describe('getting out', () => {
 		s.goUp();
 		expect(f(s).room).not.toBe(ROOM);
 		down(s);
-		expect([f(s).room, f(s).boss!.wakes, f(s).boss!.stage, s.run.tools.includes(TOOL), nailed(f(s))]).toEqual([ROOM, null, 0, true, false]);
+		expect([f(s).room, f(s).boss!.wakes, f(s).boss!.stage, s.run.tools.includes(TOOL), nailed(f(s))]).toEqual([ROOM, null, 0, false, false]);
 	});
 	test('there\'s nothing to take home or read while it\'s at it', () => {
 		const s = up();

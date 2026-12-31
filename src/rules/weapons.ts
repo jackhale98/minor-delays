@@ -4,6 +4,7 @@ import { apart, arc, gift, hit, nearest, push, say } from './hits.ts';
 import { bursts, dribbles, pumps, sprays } from './hose.ts';
 import { ducked, loners } from './parts.ts';
 import { random } from './random.ts';
+import { comesDown, swings } from './heft.ts';
 import type { Fight, Growth, Sim } from './state.ts';
 import { beside, blastThings, clearOf, nearLine, shockAt, strikeThing, thing } from './surroundings.ts';
 
@@ -111,7 +112,9 @@ const DO: { [K in WeaponPart['do']]: (s: Sim, part: Part<K>, release: Release) =
 	},
 	jet(s, part, { charge, harder }) { pumps(s, part, charge, harder); },
 	dribble: dribbles,
-	burst: (s, part, { harder }) => bursts(s, part, harder)
+	burst: (s, part, { harder }) => bursts(s, part, harder),
+	slam: (s, part, { charge, harder }) => comesDown(s, part, charge, harder),
+	swing: swings
 };
 
 /** Returns whether any of the parts did something. */
@@ -122,11 +125,13 @@ const weapon = (s: Sim) => s.content.weapons[s.run.weapon]!;
 
 export function moving(s: Sim): boolean { delete s.fight.player.jet?.on; return run(s, weapon(s).moving); }
 
+/** Whether what she's stored comes down with something heavy, in its own time, and doesn't go off the moment she stops. */
+export const holds = (s: Pick<Sim, 'content' | 'run'>): boolean => !!s.content.weapons[s.run.weapon]!.lands;
 /** Stopping: everything stored by moving goes off at once. */
 export function release(s: Sim): void {
 	const p = s.fight.player, { charge } = p, shove = gift(s, 'shove'), shock = gift(s, 'shoveShock'), wall = gift(s, 'wall');
 	const primed = p.primed && charge > SHOVE.from;
-	run(s, weapon(s).stop, { charge, harder: 1 + gift(s, 'release') + (primed ? gift(s, 'transfer') : 0) });
+	run(s, weapon(s).stop ?? weapon(s).lands, { charge, harder: 1 + gift(s, 'release') + (primed ? gift(s, 'transfer') : 0) });
 	if (primed) p.primed = false;
 	if (shove && charge > SHOVE.from) {
 		const reach = SHOVE.reach + SHOVE.each * shove;
@@ -157,7 +162,7 @@ export function standing(s: Sim, dt: number): void {
 		return;
 	}
 	p.volley = null;
-	const jet = weapon(s).stop.find((part) => part.do === 'jet');
+	const jet = weapon(s).stop?.find((part) => part.do === 'jet');
 	if (jet && sprays(s, jet, dt)) return;
 	p.fire -= dt;
 	run(s, weapon(s).standing);

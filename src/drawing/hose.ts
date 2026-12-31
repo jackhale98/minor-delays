@@ -30,7 +30,7 @@ const MOST = 220;
 type At = { x: number; y: number };
 interface Drop extends At { vx: number; vy: number; left: number; /** How far off the floor it is. */ up: number; big: boolean; white: boolean }
 /** Whatever she's holding, if it's water that comes out of it. */
-export const jetOf = ({ content, run }: Pick<Sim, 'content' | 'run'>) => content.weapons[run.weapon]?.stop.find((part): part is Extract<WeaponPart, { do: 'jet' }> => part.do === 'jet');
+export const jetOf = ({ content, run }: Pick<Sim, 'content' | 'run'>) => content.weapons[run.weapon]?.stop?.find((part): part is Extract<WeaponPart, { do: 'jet' }> => part.do === 'jet');
 
 export class Hose {
 	#line: At[] = [];

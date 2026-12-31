@@ -3,7 +3,7 @@ import type { Sheet } from '../art/grids.ts';
 import { goIn, nestless } from '../rules/beyond.ts';
 import { bossIn, bossMark } from '../rules/boss.ts';
 import type { Door, FightContent, Place, Way, Worn } from '../rules/content.ts';
-import { apart } from '../rules/hits.ts';
+import { apart, suits } from '../rules/hits.ts';
 import { between, pick } from '../rules/random.ts';
 import { Shift } from '../rules/shift.ts';
 import { type Sale, shelf } from '../rules/shop.ts';
@@ -54,7 +54,7 @@ export const rough = (content: FightContent): FightContent => ({ ...content, bey
 /** For testing: off a train at a dark station, with a power for each stop on the way there, or none. */
 export function getOffAt(shift: Shift, station: string, more = true): void {
 	const { content, run } = shift, { line } = run.at, { stations } = trackOf(run), from = stations.indexOf(run.home), to = stations.indexOf(station), way = to > from ? 1 : 0;
-	const stops = stations.slice(Math.min(from, to) + (way ? 1 : 0), Math.max(from, to) + (way ? 1 : 0)), can = Object.entries(content.powers).filter(([, { hidden, needs }]) => !hidden && !needs);
+	const stops = stations.slice(Math.min(from, to) + (way ? 1 : 0), Math.max(from, to) + (way ? 1 : 0)), can = Object.entries(content.powers).filter(([id, { hidden, needs }]) => !hidden && !needs && suits(shift, id));
 	for (const _ of more ? stops : []) {
 		const id = pick(run, can.filter(([id, p]) => (run.powers[id] ?? 0) < p.max).map(([id]): [string, number] => [id, 1]))!, health = content.powers[id]!.gives.health ?? 0;
 		run.powers[id] = (run.powers[id] ?? 0) + 1;
@@ -75,7 +75,7 @@ export function toRoom({ content, run }: Pick<Shift, 'content' | 'run'>, room: s
 const POWERS = 5;
 /** For testing: straight from the platform to the end of the place off it, with a few more powers if she hasn't many, or none, and each of its nests one hit from gone. */
 export function toEnd({ content, run }: Shift, more = true): void {
-	const can = Object.entries(content.powers).filter(([id, { hidden, needs, riding }]) => !hidden && !needs && !riding && !run.powers[id]).map(([id]): [string, number] => [id, 1]);
+	const can = Object.entries(content.powers).filter(([id, { hidden, needs, riding }]) => !hidden && !needs && !riding && !run.powers[id] && suits({ content, run }, id)).map(([id]): [string, number] => [id, 1]);
 	if (more) for (let i = Object.keys(run.powers).length; i < POWERS; i++) {
 		const [[id]] = can.splice(can.findIndex(([id]) => id === pick(run, can)), 1) as [[string, number]];
 		run.powers[id] = 1;
