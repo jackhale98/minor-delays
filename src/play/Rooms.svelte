@@ -1,10 +1,12 @@
 <script lang="ts">
 	import type { Game } from './game.svelte.ts';
-	import { HOURS, NONE, powersIn } from './look.ts';
+	import { HOURS, NONE, powersIn, USUAL } from './look.ts';
 	import { say } from './trial.ts';
 	// For looking at rooms: which one, and how. The page's address follows along, so it can be sent to somebody.
 	let { game }: { game: Game } = $props();
 	const look = $derived(game.looking!), stations = $derived(game.stationsOf(look.room));
+	// Which powers "The usual" came to, since it doesn't say.
+	const usual = $derived(look.power === USUAL ? game.bag.powers.map((p) => p.name).join(', ') : '');
 </script>
 
 {#snippet pick(name: string, now: string, all: readonly { id: string; name: string }[], choose: (id: string) => void)}
@@ -18,8 +20,8 @@
 		{@render pick('Sky', look.hour, [{ id: '', name: 'As it is now' }, ...HOURS.map((id) => ({ id, name: say(id) }))], (hour) => game.lookAt({ hour: hour as typeof look.hour }))}
 		{@render pick('Weapon', look.weapon || game.save.weapon, Object.entries(game.content.weapons).map(([id, { name }]) => ({ id, name })), (weapon) => game.lookAt({ weapon }))}
 		{@render pick('Growth', look.growth, [{ id: '', name: 'As in the game' }, { id: NONE, name: 'None' }, ...game.kinds], (growth) => game.lookAt({ growth }))}
-		{@render pick('Power', look.power ?? '', [{ id: '', name: 'None' }, ...powersIn(game.content)], (power) => game.lookAt({ power }))}
-		<div class="row">{#if look.power}<p>{game.power(look.power, 1).text}</p>{/if}<button class="go" onclick={() => game.resume()}>Look</button></div>
+		{@render pick('Power', look.power ?? '', [{ id: USUAL, name: 'The usual' }, { id: '', name: 'None' }, ...powersIn(game.content)], (power) => game.lookAt({ power }))}
+		<div class="row">{#if usual}<p>{usual}</p>{:else if look.power && look.power !== USUAL}<p>{game.power(look.power, 1).text}</p>{/if}<button class="go" onclick={() => game.resume()}>Look</button></div>
 	</section>
 </div>
 

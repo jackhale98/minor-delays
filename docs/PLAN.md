@@ -1056,7 +1056,7 @@ Nothing in the code is shaped for these yet: streets with trolleys, Commuter Rai
 2. Every content file is checked when it's added. Missing art, missing text or a fact with no source stops the build.
 3. IDs never change. Stations use the MBTA's own, and retired content is hidden, not deleted, so old saves keep working.
 4. Saves carry a version and upgrade themselves. Old saves are kept as tests.
-5. The test page opens any room from a link, with any weapon, any growth in it and any power, at any hour: `/play/?test&room=car-beach`. You review new work there, on your phone.
+5. The test page opens any room from a link, with any weapon, any growth in it and any power (or what somebody would usually have by there), at any hour: `/play/?test&room=car-beach`. You review new work there, on your phone.
 
 ## How agents build it
 

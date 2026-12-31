@@ -1,7 +1,9 @@
 import { expect, test } from 'vitest';
 import { fightContent as content, lines, rails } from '../src/content/index.ts';
 import home from '../content/home.json' with { type: 'json' };
-import { addressOf, asked, fits, type Look, Looking, NONE, powersIn, roomsIn, stationsFor } from '../src/play/look.ts';
+import { addressOf, asked, fits, type Look, Looking, NONE, powersIn, roomsIn, stationsFor, USUAL } from '../src/play/look.ts';
+import { bouts, kitFor } from '../src/bots/fights.ts';
+import { owned } from '../src/play/trial.ts';
 import { STEP } from '../src/rules/fight.ts';
 
 const HOME = home.station, own = { line: home.line, station: HOME };
@@ -36,4 +38,24 @@ test('with nothing in it, nothing comes, and one kind keeps coming', () => {
 	// The nests stay, or a station would light up as she walked in.
 	const { fight } = go(look({ room: 'station', growth: NONE }));
 	expect([fight!.growth.length > 0, fight!.growth.every((e) => e.nest), fight!.over]).toEqual([true, true, null]);
+});
+test('the usual is what the balance bots would have by that station with that weapon', () => {
+	const far = look({ room: 'both-tracks', at: 'place-ogmnl', power: USUAL });
+	expect(addressOf(far)).toContain('power=usual');
+	for (const weapon of ['rivet-gun', 'third-rail-coil', 'fire-hose']) {
+		const one = { ...far, weapon }, b = bouts().find((o) => o.id === 'place-ogmnl')!, kit = kitFor(b, weapon), bought = owned(content, kit.bought, weapon);
+		// Going back to the page and looking again keeps it, and so does the link.
+		expect([fits(content, lines, HOME, one), asked(content, lines, HOME, addressOf(one))]).toEqual([one, one]);
+		const run = go(one, 1), without = go({ ...one, power: undefined }, 1);
+		expect([run.powers, run.owns]).toEqual([kit.powers, bought]);
+		const cells = Object.keys(kit.powers).reduce((n, id) => n + (content.powers[id]!.gives.health ?? 0), 0) + bought.reduce((n, id) => n + (content.upgrades[id]!.gives.health ?? 0), 0);
+		expect([run.full - without.full, run.health]).toEqual([cells, run.full]);
+		expect([without.powers, without.owns]).toEqual([{}, []]);
+	}
+});
+test('at home the usual is nothing, unless something is holding the room', () => {
+	const at = (room: string) => go(look({ room, power: USUAL }), 1);
+	for (const room of ['home', 'home-overrun']) expect([at(room).powers, at(room).owns]).toEqual([{}, []]);
+	const held = bouts().find((b) => b.kind === 'held')!, kit = kitFor(held, 'rivet-gun');
+	expect([at(held.id).powers, at(held.id).owns]).toEqual([kit.powers, owned(content, kit.bought, 'rivet-gun')]);
 });
