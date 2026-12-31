@@ -1,41 +1,24 @@
-# The clock from the crew room, on one of the crew room's chairs. It stands on a platform until somebody takes it home.
-# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+# The crew room's clock, taken down and stood on the bench under the vests, where somebody was changing its battery. The bench is boot-bench, which stays when it's gone.
+# foot: rows below the spot it stands on, so where it's up off the floor it's negative.
 
-foot 1
-hides 11
-sign WORKS
+foot -10
+rise 0
 
 [whole]
-..kkkkkkkkkkkkkkkkkkkkk..
-.kNNNNNNNkkkkkkkNNNNNnk..
-.kNnnnnkkccccccckknnnnk..
-.kNnnnkccCCCCCCCBBknnnk..
-.kNnnkcCCkkkkkkkCCBknnk..
-.kNnnkcCkwwwkwwwkCBknnk..
-.kNnkcCkwwwwwwwwwkCBknk..
-.kNnkcCkwwwwwwwwwkCBknk..
-.kNnkcCkwwwwwwwwwkCBknk..
-.kNnkcCkkwwwkkkkkkCBknk..
-.kNnkcCkwwwwwkwwwkCBknk..
-.kNnkcCkwwwwwwkwwkCBknk..
-..kkkcCkMwwwwwwwMkCBkkk..
-...kgkcCkMwwkwwMkCBkqk...
-...kgkcCCkkkkkkkCCBkqk...
-...kgkkCBBBBBBBBBBkkqk...
-...kgk.kkbbbbbbbkk.kqk...
-.kkkkkkkkkkkkkkkkkkkkkkk.
-.kNNNNNNNNNNNNNNNNNNNNnk.
-.knnnnnnnnnnnnnnnnnnnnnk.
-kkkkkkkkkkkkkkkkkkkkkkkkk
-kccccccccccccccccccccccck
-kckccckckkkckkcckckckkkck
-kckccckckckckckckckckccck
-kckckckckckckkcckkcckkkck
-kckckckckckckckckckccckck
-kcckckcckkkckckckckckkkck
-kCCCCCCCCCCCCCCCCCCCCCCCk
-kkkkkkkkkkkkkkkkkkkkkkkkk
-...kgk.............kqk...
-...kgk.............kqk...
-...kgk.............kqk...
-...kkk.............kkk...
+.....kkkkkkk.....
+...kkccccccckk...
+..kccCCCCCCCBBk..
+.kcCCkkkkkkkCCBk.
+.kcCkwwwkwwwkCBk.
+kcCkwwwwwwwwwkCBk
+kcCkwwwwwwwwwkCBk
+kcCkwwwwwwwwwkCBk
+kcCkkwwwkkkkkkCBk
+kcCkwwwwwkwwwkCBk
+kcCkwwwwwwkwwkCBk
+kcCkMwwwwwwwMkCBk
+.kcCkMwwkwwMkCBk.
+.kcCCkkkkkkkCCBk.
+..kCBBBBBBBBBBk..
+...kkbbbbbbbkk...
+.....kkkkkkk.....

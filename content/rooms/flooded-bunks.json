@@ -8,13 +8,13 @@
   "dark": 0.5,
   "holds": 4,
   "uses": [
-    { "does": "read", "x": 292, "y": 84, "reach": 28 }
+    { "does": "read", "x": 292, "y": 78, "reach": 26 }
   ],
   "lying": [
     { "x": 116, "y": 96 }
   ],
   "things": [
-    { "role": "page", "x": 292, "y": 78 },
+    { "role": "page", "x": 292, "y": 66 },
     { "thing": "bench", "x": 214, "y": 172 },
     { "thing": "column", "x": 186, "y": 112 }
   ]

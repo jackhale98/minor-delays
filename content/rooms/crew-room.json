@@ -27,11 +27,12 @@
   "uses": [
     { "does": "up", "x": 36, "y": 92, "reach": 26 },
     { "does": "read", "x": 94, "y": 92, "reach": 22 },
-    { "does": "take", "x": 282, "y": 154, "reach": 24 },
+    { "does": "take", "x": 445, "y": 98, "reach": 18 },
     { "does": "unbar", "x": 390, "y": 92, "reach": 26 }
   ],
   "things": [
     { "role": "page", "x": 94, "y": 86 },
+    { "role": "keep", "x": 445, "y": 86.5 },
     { "thing": "locker-eyes", "x": 131, "y": 86 },
     { "thing": "locker", "x": 145, "y": 86 },
     { "thing": "locker-lit", "x": 159, "y": 86 },

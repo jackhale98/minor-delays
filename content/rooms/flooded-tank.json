@@ -13,12 +13,13 @@
     { "enemy": "eel", "share": 0.45 }
   ],
   "uses": [
-    { "does": "take", "x": 243, "y": 84, "reach": 26 }
+    { "does": "take", "x": 234, "y": 80, "reach": 18 }
   ],
   "lying": [
     { "x": 84, "y": 92 }
   ],
   "things": [
+    { "role": "keep", "x": 234, "y": 67 },
     { "thing": "wall-tank", "x": 140, "y": 67, "box": [78, 52, 202, 68] },
     { "thing": "fish-tank", "x": 60, "y": 122 },
     { "thing": "fish-tank", "x": 277, "y": 122 },
