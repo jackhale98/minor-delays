@@ -1,7 +1,7 @@
 {
   "name": "Fall Schedule",
   "tune": "mox-movebimur",
-  "health": 760,
+  "health": 800,
   "size": 34,
   "skin": 3,
   "drops": 0,
@@ -18,7 +18,7 @@
     "wakes": 5.714,
     "says": "The fall schedule is now in effect.",
     "roosts": {
-      "hit": 72,
+      "hit": 76,
       "downs": 2.6,
       "climbs": 1.1,
       "near": 150
@@ -133,7 +133,7 @@
               "do": "sweep",
               "at": 0.4,
               "warns": 1.1,
-              "deep": 32,
+              "deep": 46,
               "speed": 170,
               "returns": 0.6
             },
@@ -161,7 +161,7 @@
               "do": "sweep",
               "at": 0,
               "warns": 1.1,
-              "deep": 32,
+              "deep": 46,
               "speed": 170
             },
             {
@@ -179,7 +179,7 @@
               "do": "sweep",
               "at": 1.6,
               "warns": 1.1,
-              "deep": 32,
+              "deep": 46,
               "speed": 170,
               "back": true
             },
@@ -214,7 +214,7 @@
               "do": "sweep",
               "at": 0.9,
               "warns": 1.1,
-              "deep": 32,
+              "deep": 46,
               "speed": 170,
               "returns": 0.6
             },
@@ -247,13 +247,13 @@
             {
               "do": "strike",
               "at": 0,
-              "warns": 0.75,
+              "warns": 0.78,
               "reach": 30
             },
             {
               "do": "strike",
               "at": 0.5,
-              "warns": 0.75,
+              "warns": 0.78,
               "reach": 30,
               "ahead": 0.5
             },
@@ -262,19 +262,26 @@
               "at": 0.6,
               "warns": 1.1,
               "deep": 36,
-              "speed": 170,
-              "returns": 0.5
+              "speed": 170
             },
             {
               "do": "strike",
               "at": 1.5,
-              "warns": 0.75,
+              "warns": 0.78,
               "reach": 30
+            },
+            {
+              "do": "sweep",
+              "at": 1.7,
+              "warns": 1.1,
+              "deep": 36,
+              "speed": 170,
+              "back": true
             },
             {
               "do": "strike",
               "at": 2.0,
-              "warns": 0.75,
+              "warns": 0.78,
               "reach": 30,
               "ahead": 0.5
             }
@@ -285,14 +292,13 @@
               "at": 0,
               "warns": 1.1,
               "deep": 36,
-              "speed": 170,
-              "returns": 0.5
+              "speed": 170
             },
             {
               "do": "strike",
               "at": 0.8,
-              "warns": 0.75,
-              "reach": 28
+              "warns": 0.78,
+              "reach": 30
             },
             {
               "do": "sweep",
@@ -305,8 +311,8 @@
             {
               "do": "strike",
               "at": 2.2,
-              "warns": 0.75,
-              "reach": 28,
+              "warns": 0.78,
+              "reach": 30,
               "ahead": 0.4
             }
           ],
@@ -329,20 +335,19 @@
             {
               "do": "strike",
               "at": 1.4,
-              "warns": 0.75,
+              "warns": 0.78,
               "reach": 30
             },
             {
-              "do": "sweep",
-              "at": 1.7,
-              "warns": 1.1,
-              "deep": 36,
-              "speed": 170
+              "do": "strike",
+              "at": 1.95,
+              "warns": 0.78,
+              "reach": 30
             },
             {
               "do": "strike",
               "at": 2.5,
-              "warns": 0.75,
+              "warns": 0.78,
               "reach": 30,
               "ahead": 0.4
             }

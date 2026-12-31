@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { fightContent } from '../src/content/index.ts';
-import { body, bossOf } from '../src/rules/boss.ts';
+import { body, bossOf, keepOff } from '../src/rules/boss.ts';
 import type { Behavior } from '../src/rules/content.ts';
 import { hit } from '../src/rules/hits.ts';
 import { type Doing, lightOf, nailed, NAILS, roofOf, within } from '../src/rules/parts/glazes.ts';
-import type { Shift } from '../src/rules/shift.ts';
+import { Shift } from '../src/rules/shift.ts';
 import type { Sim } from '../src/rules/state.ts';
 import { arrive } from './parts/there.ts';
 import { f, light, run, STILL } from './rules.ts';
@@ -129,6 +129,82 @@ describe('up in the roof', () => {
 		smash(s, bay);
 		run(s, roof(s).part.falls + 0.2);
 		expect(s.run.health).toBe(was - 1);
+	});
+});
+
+describe('glass on its way down onto it', () => {
+	const { part } = roof(up()), turns = IT.stages.flatMap(({ turns, falls }, stage) => (falls ? [] : turns.map((_, turn) => [stage, turn] as const)));
+	/** Which bay anybody would say it's under. */
+	const seen = (s: Shift) => part.bays.findIndex((x) => Math.abs(x - f(s).boss!.x) < 30);
+	/** The same moment over again, to try something else with. */
+	const again = (s: Shift): Shift => new Shift(s.content, structuredClone(s.run));
+	test.each(turns)('it can\'t get out from under it, whenever she breaks it (stage %i, turn %i)', (stage, turn) => {
+		// The last turn before it goes somewhere else, and on until it has got there.
+		const s = up(), boss = f(s).boss!, was = boss.roost!.bay, e = body(f(s))!, { tires, from } = IT.stages[stage]!;
+		calm(s);
+		run(s, 0.1);
+		e.health = e.full * from - 1;
+		Object.assign(boss, { stage, doing: 'turn', turn, since: 0, done: 0, taken: tires - 1 });
+		boss.roost!.fell = true;
+		let went = 0, tried = 0;
+		for (let i = 0; i < 60 * 12 && went < 90; i++) {
+			if (boss.roost!.bay !== was) went++;
+			const bay = seen(s);
+			// Every moment there is as it lets go, and plenty before and after.
+			if (bay >= 0 && (i % 12 === 0 || went < 12)) {
+				const o = again(s);
+				smash(o, bay);
+				run(o, part.falls * 0.4 + 0.1);
+				expect([i, f(o).boss!.roost!.down, f(o).boss!.roost!.bay]).toEqual([i, true, bay]);
+				tried++;
+			}
+			s.run.health = s.run.full;
+			s.step(STILL);
+		}
+		expect([went, tried > 20]).toEqual([90, true]);
+	});
+	test('and it\'s no use to her anywhere else', () => {
+		const s = up(), { bay } = f(s).boss!.roost!, other = bay ? bay - 1 : bay + 1;
+		calm(s);
+		run(s, 0.1);
+		Object.assign(f(s).boss!, { doing: 'turn', turn: 0, since: 60, done: 99, taken: 99 });
+		f(s).boss!.roost!.fell = true;
+		smash(s, other);
+		run(s, 0.1);
+		expect(f(s).boss!.roost!.bay).not.toBe(bay);
+	});
+});
+
+describe('its arms along the floor', () => {
+	const sweeps = (s: Shift) => f(s).boss!.marks.flatMap((m) => (m.do === 'sweep' ? [m] : []));
+	/** Whether one that's out can still get to her. */
+	const comes = (m: ReturnType<typeof sweeps>[number], x: number) => m.left > 0 || !!m.returns || (m.x - x) * Math.sign(m.speed) < 8;
+	test.each(IT.stages.flatMap(({ turns }, i) => (turns.flat().some((part) => part.do === 'sweep') ? [i] : [])))('there are never more than two, and there\'s always room for her on one side of them, right up to it (stage %i)', (stage) => {
+		const s = up(), boss = f(s).boss!, e = body(f(s))!, { top } = f(s), { from, falls } = IT.stages[stage]!, seen = new Set<number>();
+		let most = 0, stepped = 0;
+		e.health = e.full * from - 1;
+		if (!falls) boss.stage = stage;
+		// All over the floor, and never in a hurry.
+		for (let i = 0; i < 60 * 90; i++) {
+			s.run.health = s.run.full;
+			e.health = e.full * from - 1;
+			const p = f(s).player, t = i / 60;
+			s.step({ ...STILL, x: Math.sign(Math.sin(t * 0.9)), y: Math.sign(Math.sin(t * 2.3)) });
+			if (s.run.phase === 'choose') s.choose(s.run.offers[0]!);
+			const out = sweeps(s), near = out.filter((m) => comes(m, p.x));
+			most = Math.max(most, out.length);
+			for (const m of near) seen.add(m.y);
+			if (out.length > 1 && near.length < out.length) stepped++;
+			if (!near.length) continue;
+			// It's all on one side, and goes right to the edge there, so what's left is one wide strip.
+			const high = Math.min(...near.map((m) => m.y - m.deep / 2)), low = Math.max(...near.map((m) => m.y + m.deep / 2));
+			expect([high === top || low === bottom, bottom - top - (low - high) >= 20]).toEqual([true, true]);
+			// She can stand there, even right in front of it.
+			const spot = { x: boss.x, y: high === top ? (low + bottom) / 2 : high - 4 };
+			keepOff(sim(s), spot);
+			expect(spot.y).toBe(high === top ? (low + bottom) / 2 : high - 4);
+		}
+		expect([most, seen.size, stepped > 0]).toEqual([2, 2, true]);
 	});
 });
 

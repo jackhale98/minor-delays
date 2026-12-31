@@ -4,7 +4,7 @@ import { bring, spawn } from './growth.ts';
 import { aloft } from './habits.ts';
 import { apart, arc, clamp, frozen, hit, hurt, say } from './hits.ts';
 import { begin as within, departs, doors, goIn, hangs, isOut, lean, LEANS, looks, onward, peers, plan, pour, reaches } from './inside.ts';
-import { begin as perches, climbs, goesOn, moves, stranded, wakesAt } from './roosts.ts';
+import { begin as perches, climbs, goesOn, lane, moves, stranded, stuck, wakesAt } from './roosts.ts';
 import { blocks, roofOf, shake } from './parts/glazes.ts';
 import { begin as powers, pulls, run as power, start as starts } from './powered.ts';
 import { between, pick } from './random.ts';
@@ -239,6 +239,8 @@ export function turns(s: Sim, e: Growth, b: Its, dt: number, to: Spot): void {
 	while (boss.done < parts.length && parts[boss.done]!.at <= boss.since) begin(s, boss, parts[boss.done++]!, to);
 	// It isn't over until everything it started has landed.
 	if (boss.done < parts.length || boss.since < Math.max(...parts.map((part) => part.at + ('warns' in part ? part.warns : 0) + (part.do === 'lean' ? part.lasts : 0))) || boss.marks.some((m) => m.left > 0 || (m.do !== 'strike' && m.do !== 'sweep'))) return;
+	// With glass on its way down onto it, it doesn't get to go anywhere first.
+	if (stuck(s.fight, boss)) return;
 	const tired = ++boss.taken >= stage.tires && (!boss.within || isOut(s.fight));
 	if (tired && boss.roost && !boss.roost.low) { if (boss.roost.fell) moves(s, boss); Object.assign(boss, { doing: 'rests', left: stage.rest, taken: 0 }); return; }
 	Object.assign(boss, tired ? { doing: 'slumps', left: stage.slumps, taken: 0 } : { doing: 'rests', left: stage.rest });
@@ -266,9 +268,10 @@ const DO: { [K in Attack['do']]: (s: Sim, boss: Boss, part: Extract<Attack, { do
 		const { fight } = s, p = fight.player, on = p.still > 0 || to.x !== p.x || to.y !== p.y ? 0 : ahead * SPEED.walk, at = place ? { x: boss.x + place[0] * onward(fight, boss), y: fight.top + place[1] } : { x: to.x + p.dx * on, y: to.y + p.dy * on * SPEED.deep }, x = clamp(at.x, WALL, fight.width - WALL);
 		boss.marks.push({ do: 'strike', x, y: clamp(at.y, fight.top + 4, fight.bottom), reach, left: warns, of: warns, ...(drops && { drops, most }), ...(boss.within && { from: reaches(s, boss, x, warns) }) });
 	},
-	sweep({ fight }, boss, { warns, deep, speed, back, down, returns, long, harms }, to) {
-		const right = to.x < fight.width / 2 !== !!back;
-		boss.marks.push({ do: 'sweep', x: right ? fight.width : 0, y: clamp(down === undefined ? to.y : fight.top + down, fight.top + deep / 2, fight.bottom - deep / 2), deep, speed: right ? -speed : speed, left: warns, of: warns, ...(returns && { returns }), ...(long && { long }), ...(harms && { harms, hit: [] }) });
+	sweep(s, boss, { warns, deep, speed, back, down, returns, long, harms }, to) {
+		const { fight } = s, right = to.x < fight.width / 2 !== !!back, at = boss.roost ? lane(s, boss, to.y, deep) : down === undefined ? to.y : fight.top + down;
+		if (at === null) return;
+		boss.marks.push({ do: 'sweep', x: right ? fight.width : 0, y: clamp(at, fight.top + deep / 2, fight.bottom - deep / 2), deep, speed: right ? -speed : speed, left: warns, of: warns, ...(returns && { returns }), ...(long && { long }), ...(harms && { harms, hit: [] }) });
 	},
 	lean(s, boss, part) {
 		const { x, y } = lean(s, boss, part);

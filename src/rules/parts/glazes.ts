@@ -6,7 +6,7 @@ import { spawn } from '../growth.ts';
 import { aloft } from '../habits.ts';
 import { frozen, hit, hurt, noise, say } from '../hits.ts';
 import { type Always, ending, type Help, rests } from '../parts.ts';
-import { felled, perched, total } from '../roosts.ts';
+import { caught, felled, perched, total } from '../roosts.ts';
 import type { Fight, Growth, Sim } from '../state.ts';
 import { release } from '../weapons.ts';
 
@@ -195,7 +195,7 @@ export function step(s: Sim, here: Doing, dt: number): void {
 		else if (b.id === null && b.left > 0 && !now.drops.some((d) => d.whole && d.bay === i)) b.id = Object.assign(spawn(s, part.pane, 0, 0), paneAt(fight, part, i, part.panes - b.left)).id;
 	});
 	if (broke.length) say(s, { type: 'got', of: part.do, x: fight.player.x, y: fight.player.y });
-	for (const bay of broke) { now.drops.push({ bay, left: part.falls, of: part.falls, whole: true }); noise(s, part.sounds?.breaks, { x: part.bays[bay]!, y: fight.top - part.up }); }
+	for (const bay of broke) { now.drops.push({ bay, left: part.falls, of: part.falls, whole: true }); if (boss) caught(s, boss, bay); noise(s, part.sounds?.breaks, { x: part.bays[bay]!, y: fight.top - part.up }); }
 	const at = chosen(s, here);
 	if (at >= 0) Object.assign(now, { last: at, ago: 0 }); else now.ago += dt;
 	for (const d of now.drops) {
