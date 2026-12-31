@@ -1,0 +1,83 @@
+{
+  "kind": "home",
+  "line": "Orange",
+  "theme": "state-orange",
+  "before": "home-orange-overrun",
+  "says": "Orange Line service has resumed",
+  "width": 700,
+  "top": 66,
+  "bottom": 172,
+  "dark": 0,
+  "doors": [237, 423],
+  "toTheTracks": true,
+  "start": { "x": 330, "y": 160 },
+  "things": [
+    { "thing": "painted-arch", "x": 22, "y": 106, "box": [1, 86, 43, 108] },
+    { "thing": "column-orange", "x": 206, "y": 82 },
+    { "thing": "column-orange", "x": 454, "y": 82 },
+    { "thing": "piano", "x": 98, "y": 106, "has": "piano" },
+    { "thing": "piano-stool", "x": 98, "y": 117, "size": 6, "has": "piano" },
+    { "thing": "dummy-playing", "x": 98, "y": 117.5, "has": "dummy" },
+    { "thing": "car-radio-crate", "x": 152, "y": 112, "has": "car-radio" },
+    { "thing": "bus-seats", "x": 150, "y": 142, "has": "bus-seats" },
+    { "thing": "long-table", "x": 330, "y": 134, "box": [273, 120, 387, 136], "up": "table" },
+    { "thing": "table-some", "x": 330, "y": 134.2, "up": "table" },
+    { "thing": "plank-bench", "x": 330, "y": 143, "up": "table", "until": "banquet-chairs" },
+    { "thing": "banquet-chair-far", "x": 291, "y": 115, "has": "banquet-chairs", "up": "table" },
+    { "thing": "banquet-chair-far", "x": 317, "y": 115, "has": "banquet-chairs", "up": "table" },
+    { "thing": "banquet-chair-far", "x": 343, "y": 115, "has": "banquet-chairs", "up": "table" },
+    { "thing": "banquet-chair-far", "x": 369, "y": 115, "has": "banquet-chairs", "up": "table" },
+    { "thing": "banquet-chair", "x": 291, "y": 144, "has": "banquet-chairs", "up": "table" },
+    { "thing": "banquet-chair", "x": 317, "y": 144, "has": "banquet-chairs", "up": "table" },
+    { "thing": "banquet-chair", "x": 343, "y": 144, "has": "banquet-chairs", "up": "table" },
+    { "thing": "banquet-chair", "x": 369, "y": 144, "has": "banquet-chairs", "up": "table" },
+    { "thing": "supper-one", "x": 291, "y": 134.1, "up": "table" },
+    { "thing": "supper-two", "x": 369, "y": 134.1, "has": "banquet-chairs", "up": "table" },
+    { "thing": "floor-lamp", "x": 262, "y": 120, "size": 7, "has": "floor-lamp" },
+    { "thing": "pushcart", "x": 492, "y": 112, "size": 12, "has": "pushcart" },
+    { "thing": "long-planter", "x": 618, "y": 134, "box": [574, 124, 662, 136], "up": "planter", "until": "orange-tree" },
+    { "thing": "long-planter-tree", "x": 618, "y": 134, "has": "orange-tree" },
+    { "thing": "orange-tree", "x": 641, "y": 133, "has": "orange-tree" },
+    { "thing": "escalator-steps", "x": 584, "y": 104, "has": "escalator-steps" },
+    { "thing": "fan", "x": 538, "y": 118, "has": "fan" },
+    { "thing": "frog-tub", "x": 548, "y": 154, "has": "frog" },
+    { "thing": "shade-lamp", "x": 98, "y": 100, "up": "carpet" },
+    { "thing": "shade-lamp", "x": 330, "y": 100, "up": "table" },
+    { "thing": "shade-lamp", "x": 638, "y": 100, "up": "planter" }
+  ],
+  "roams": [
+    { "has": ["cat"], "thing": "cat-rug", "x": 130, "y": 138 }
+  ],
+  "uses": [
+    { "does": "bus", "x": 686, "y": 156, "reach": 18, "way": {"thing": "street-stairs", "x": 774, "y": 168} }
+  ],
+  "builds": [
+    {
+      "id": "table",
+      "name": "Table",
+      "price": { "cents": 500 },
+      "x": 330,
+      "y": 150,
+      "reach": 28,
+      "chalk": { "thing": "chalk-table", "x": 330, "y": 102, "floor": [271, 100, 389, 140] }
+    },
+    {
+      "id": "carpet",
+      "name": "Carpet",
+      "price": { "cents": 400 },
+      "x": 122,
+      "y": 136,
+      "reach": 28,
+      "chalk": { "thing": "chalk-carpet", "x": 122, "y": 100, "floor": [56, 98, 188, 148] }
+    },
+    {
+      "id": "planter",
+      "name": "Planter",
+      "price": { "cents": 400 },
+      "x": 618,
+      "y": 146,
+      "reach": 28,
+      "chalk": { "thing": "chalk-garden", "x": 618, "y": 112, "floor": [568, 110, 668, 140] }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "home-orange": {
+    "width": 700,
+    "floor": ["floor"],
+    "past": { "left": ["past-left"], "right": ["past-right"] },
+    "looks": { "street-stairs": "street-stairs-home" },
+    "bays": [
+      ["wall", "tube"],
+      ["wall", "tube"],
+      ["wall", "tube"],
+      ["wall", "tube"],
+      ["wall", "tube"],
+      ["wall", "tube"],
+      ["wall", "tube"],
+      ["wall", "tube"],
+      ["wall", "tube"],
+      ["wall", "tube"],
+      ["wall", "tube"]
+    ],
+    "working": [1, 5, 9],
+    "also": [
+      { "draw": "sign", "x": 131, "y": 14 },
+      { "draw": "sign", "x": 470, "y": 14 },
+      { "draw": "carpet", "x": 56, "y": 99, "up": "carpet" }
+    ],
+    "pools": [
+      { "x": 120, "y": 120, "wide": 60, "reach": 56, "up": "carpet" },
+      { "x": 330, "y": 128, "wide": 80, "reach": 60, "up": "table" },
+      { "x": 604, "y": 126, "wide": 70, "reach": 56, "up": "planter" },
+      { "x": 492, "y": 110, "wide": 20, "reach": 44, "has": "pushcart" },
+      { "x": 350, "y": 122, "wide": 600, "reach": 74, "lit": 9 }
+    ]
+  },
+  "home-orange-overrun": {
+    "width": 460,
+    "floor": ["floor"],
+    "past": { "left": ["past-left"], "right": ["past-right"] },
+    "bays": [["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"], ["wall", "tube"]],
+    "also": [
+      { "draw": "sign", "x": 88, "y": 14 },
+      { "draw": "sign", "x": 318, "y": 14 }
+    ]
+  }
+}
