@@ -16,6 +16,8 @@ const DASH = { long: 5, gap: 5 };
 const MARKS = { lasts: 7, apart: 5 };
 /** How long a nest takes to pop back up, how little of it's left while it's flat, and how far past its own height it goes first. */
 const POPS = { lasts: 0.35, flat: 0.34, over: 0.16 };
+/** How far back from it and how far to either side she's behind it, and how much of it's left then. */
+const HIDES = { high: 46, wide: 27, thin: 0.55 };
 /** How long whoever's driving takes to see it's over, to get down, and to be gone, how high they hop, and which growth's drawing they are. */
 const QUITS = { sees: 0.5, hops: 0.45, runs: 2.4, high: 12, fast: 95, who: 'small-fry' };
 
@@ -95,8 +97,10 @@ export const draw: Draw<Doing> = ({ g, art, sprites, calm, behind }) => {
 				const shakes = calm ? 0 : warns ? (beat(time, 18) ? 1 : 0) : o.is === 'goes' && !off && beat(time, 24) ? 1 : 0, dx = warns && !calm && beat(time, 13) ? 1 : 0;
 				g.globalAlpha = 0.45;
 				oval(g, palette.k!, o.x, o.y + 3, 30, 15);
-				g.globalAlpha = 1;
+				// With her behind it, it's thin enough to see her through.
+				g.globalAlpha = p.y < o.y + 4 && p.y > o.y - HIDES.high && Math.abs(p.x - o.x) < HIDES.wide ? HIDES.thin : 1;
 				g.drawImage(image, Math.round(o.x) + x + dx, Math.round(o.y) + y - shakes);
+				g.globalAlpha = 1;
 				behind(s, { x: o.x, y: o.y + 4 }, image);
 				const eyes = spots(here, 'eyes'), lamps = spots(here, 'lamps'), [beacon] = spots(here, 'beacon');
 				// Somebody's in there: asleep until it starts up, then wide awake and looking for her, and then they've made up their mind.
