@@ -1,0 +1,13 @@
+{
+  "health": 999,
+  "size": 10,
+  "drops": 0,
+  "rooted": true,
+  "harmless": true,
+  "steady": true,
+  "hidden": true,
+  "plain": true,
+  "counts": 0.01,
+  "behavior": { "do": "breed", "every": 3.6, "crowd": 1, "ring": 1, "ringEvery": 5, "ringRange": 1, "spitSpeed": 52 },
+  "found": {}
+}

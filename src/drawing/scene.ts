@@ -765,7 +765,7 @@ export class Scene {
 		g.globalAlpha = 1;
 		this.#hose.soaked(e, x, y, size, s.image.height, fight.time);
 		if (e.asleep) { const z = (fight.time + e.phase) % 2; if (z < 1.3) block(g, '#cfe0d8', x + 4 + z * 2, y - s.image.height - 2 - z * 5, 2, 1); }
-		else if (e.nest || (e.health < e.full && e.full > 6)) {
+		else if (!this.#parts.bare({ content: this.content, fight }, e) && (e.nest || (e.health < e.full && e.full > 6))) {
 			const w = e.nest ? 32 : 16, { player } = fight;
 			// It'd go right across her when she's just behind it.
 			if (e.nest && player.y < y && player.y > top - 6 && player.y - 30 < top && Math.abs(player.x - x) < w / 2 + 7) g.globalAlpha = 0.3;

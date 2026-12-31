@@ -3,7 +3,7 @@ import { aloft, gone, guarded } from './habits.ts';
 import { SOAKED } from './hose.ts';
 import { mirrored } from './powered.ts';
 import { shutIn } from './key.ts';
-import { aimed, ducked, softens } from './parts.ts';
+import { aimed, ducked, loners, softens } from './parts.ts';
 import { doorways } from './parts/doors.ts';
 import { random } from './random.ts';
 import type { Fight, Growth, Happened, Hit, Sim } from './state.ts';
@@ -94,7 +94,7 @@ export function hit(s: Sim, e: Growth, damage: number, how: Hit = {}): boolean {
 	if (rust) { e.rust = rust; e.rusting = RUST; }
 	if (!how.place && !how.second) {
 		let from = e;
-		const passed = [e.id];
+		const passed = [e.id, ...loners(s)];
 		for (let i = gift(s, 'jumps'); i > 0; i--) {
 			const next = nearest(s, from, JUMP.reach, passed);
 			if (!next) break;
