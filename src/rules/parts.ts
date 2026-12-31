@@ -17,6 +17,7 @@ import * as grabs from './parts/grabs.ts';
 import * as guesses from './parts/guesses.ts';
 import * as hauls from './parts/hauls.ts';
 import * as laps from './parts/laps.ts';
+import * as lays from './parts/lays.ts';
 import * as lobs from './parts/lobs.ts';
 import * as locks from './parts/locks.ts';
 import * as loops from './parts/loops.ts';
@@ -83,6 +84,7 @@ export type Doing =
 	| guesses.Doing
 	| hauls.Doing
 	| laps.Doing
+	| lays.Doing
 	| lobs.Doing
 	| locks.Doing
 	| loops.Doing
@@ -120,6 +122,7 @@ const list = (): List => ({
 	guesses,
 	hauls,
 	laps,
+	lays,
 	lobs,
 	locks,
 	loops,

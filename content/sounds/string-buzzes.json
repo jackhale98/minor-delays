@@ -1,0 +1,12 @@
+[
+  {"from": 120, "to": 126, "lasts": 0.4, "type": "sawtooth", "loud": 0.0154},
+  {"from": 960, "to": 1020, "lasts": 0.24, "type": "square", "loud": 0.0044},
+  {"from": 120, "to": 126, "lasts": 0.4, "type": "sawtooth", "loud": 0.0193, "after": 0.3},
+  {"from": 1020, "to": 1080, "lasts": 0.24, "type": "square", "loud": 0.005, "after": 0.3},
+  {"from": 120, "to": 126, "lasts": 0.4, "type": "sawtooth", "loud": 0.0226, "after": 0.6},
+  {"from": 1080, "to": 1140, "lasts": 0.24, "type": "square", "loud": 0.006, "after": 0.6},
+  {"from": 120, "to": 126, "lasts": 0.4, "type": "sawtooth", "loud": 0.0259, "after": 0.9},
+  {"from": 1140, "to": 1200, "lasts": 0.24, "type": "square", "loud": 0.0072, "after": 0.9},
+  {"from": 120, "to": 126, "lasts": 0.4, "type": "sawtooth", "loud": 0.0297, "after": 1.2},
+  {"from": 1200, "to": 1260, "lasts": 0.24, "type": "square", "loud": 0.0083, "after": 1.2}
+]

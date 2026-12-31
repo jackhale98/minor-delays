@@ -1,0 +1,59 @@
+# A folding wall at the end of the banquet hall, pulled partway out. There's room to get round the end of it.
+# foot: rows below the spot it stands on. hides: how far to each side it covers whoever is behind it, who then shows as an outline.
+# A stand-in: the owner hasn't seen it.
+
+foot 1
+hides 34
+
+[whole]
+....................................................................
+...........kkk...................kkk...................kkk..........
+.......kkkkckwkkkk...........kkkkckwkkkk...........kkkkckwkkkk.....k
+...kkkkccccCkcwwwwkkkk...kkkkccccCkcwwwwkkkk...kkkkccccCkcwwwwkkkk.k
+.kkccccCCCCCkcccccwwwwkkkccccCCCCCkcccccwwwwkkkccccCCCCCkcccccwwwwkk
+.kcCCCCCCCCCkcccccccccwkcCCCCCCCCCkcccccccccwkcCCCCCCCCCkcccccccccwk
+.kCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccck
+.kCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccck
+.kCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccck
+.kCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccck
+.kCCCCCCCCCBkBccccccccckCCCCCCCCCBkBccccccccckCCCCCCCCCBkBccccccccck
+.kCCCCCBBBBbkbBBBBccccckCCCCCBBBBbkbBBBBccccckCCCCCBBBBbkbBBBBccccck
+.kCBBBBbbbbCkcbbbbBBBBckCBBBBbbbbCkcbbbbBBBBckCBBBBbbbbCkcbbbbBBBBck
+.kBbbbbCCCCCkcccccbbbbBkBbbbbCCCCCkcccccbbbbBkBbbbbCCCCCkcccccbbbbBk
+.kbCCCCCCCCCkcccccccccbkbCCCCCCCCCkcccccccccbkbCCCCCCCCCkcccccccccbk
+.kCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccck
+.kCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccck
+.kCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccck
+.kCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccck
+.kCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccck
+.kCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccck
+.kCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccck
+.kCCkkkCCCCCkcccccccccckCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccck
+.kCCkYkCCCCCkcccccccccckCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccck
+.kCCkYkCCCCBkBccccccccckCCCCCCCCCBkBccccccccckCCCCCCCCCBkBccccccccck
+.kCCkYkBBBBbkbBBBBccccckCCCCCBBBBbkbBBBBccccckCCCCCBBBBbkbBBBBccccck
+.kCBkYkbbbbCkcbbbbBBBBckCBBBBbbbbCkcbbbbBBBBckCBBBBbbbbCkcbbbbBBBBck
+.kBbkYkCCCCCkcccccbbbbBkBbbbbCCCCCkcccccbbbbBkBbbbbCCCCCkcccccbbbbBk
+.kbCkYkCCCCCkcccccccccbkbCCCCCCCCCkcccccccccbkbCCCCCCCCCkcccccccccbk
+.kCCkkkCCCCCkcccccccccckCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccck
+.kCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccck
+.kCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccck
+.kCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccck
+.kCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccck
+.kCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccck
+.kCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccck
+.kCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccck
+.kCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccck
+.kCCCCCCCCCBkBccccccccckCCCCCCCCCBkBccccccccckCCCCCCCCCBkBccccccccck
+.kCCCCCBBBBbkbBBBBccccckCCCCCBBBBbkbBBBBccccckCCCCCBBBBbkbBBBBccccck
+.kCBBBBbbbbCkcbbbbBBBBckCBBBBbbbbCkcbbbbBBBBckCBBBBbbbbCkcbbbbBBBBck
+.kBbbbbCCCCCkcccccbbbbBkBbbbbCCCCCkcccccbbbbBkBbbbbCCCCCkcccccbbbbBk
+.kbCCCCCCCCCkcccccccccbkbCCCCCCCCCkcccccccccbkbCCCCCCCCCkcccccccccbk
+.kCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccck
+.kCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccck
+.kCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccck
+.kCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccckCCCCCCCCCCkcccccccccck
+.kCCCCCCCCCkkkccccccccckCCCCCCCCCkkkccccccccckCCCCCCCCCkkkccccccccck
+.kCCCCCkkkk...kkkkccccckCCCCCkkkk...kkkkccccckCCCCCkkkk...kkkkccccck
+.kCkkkk...........kkkkckCkkkk...........kkkkckCkkkk...........kkkkc.
+.kk...................kkk...................kkk...................k.

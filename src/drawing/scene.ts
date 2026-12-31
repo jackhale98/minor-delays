@@ -574,7 +574,7 @@ export class Scene {
 	#plans(run: Run, fight: Fight): Build[] { return run.homes.includes(run.at.station) && (fight.kind === 'home' || fight.kind === 'platform') ? plans(this.content.rooms[roomFor(this.content, run.at.line)], run) : []; }
 	/** Everything that stands up, from the back of the room to the front. */
 	#standing(run: Run, fight: Fight): void {
-		const p = fight.player, all: [number, () => void][] = this.#climbs === null ? [[p.y, () => this.#you(run, fight)]] : [];
+		const p = fight.player, up = this.#upon(fight), all: [number, () => void][] = this.#climbs === null ? [[up ? up.y + 0.2 : p.y, () => this.#you(run, fight)]] : [];
 		const cat = this.#follows, spot = cat && !cat.there ? this.#rests : null, off = (t: ThingHere) => !!spot && t.kind === spot.kind && t.x === spot.x && t.y === spot.y;
 		if (cat?.here) all.push([cat.y, () => { this.#shadow(cat.x, cat.y, 16); this.#put(this.sprites.still('things', cat.thing, cat.frame, cat.left), cat.x, cat.y); }]);
 		for (const t of fight.things) if (!t.fills && !off(t) && !this.#screens.hung(t) && !this.art.things[t.kind]!.notes.water && !this.art.things[t.kind]!.notes.laid) all.push([t.y, () => (this.content.things[t.kind]!.hides ? this.#cover(fight, t) : this.#thing(run, fight, t))]);
@@ -624,11 +624,14 @@ export class Scene {
 		// With nothing else to do she looks at what's on the wall.
 		return how.frames[0]!.startsWith('stand') && this.#parts.reads({ content: this.content, run, fight }) !== null ? { ...how, frames: ['reads', ...how.frames] } : how;
 	}
+	/** What she's on her way over, if it stands up off the floor. */
+	#upon(fight: Fight): ThingHere | undefined { const { x, y } = fight.player; return fight.things.find((t) => t.box && this.content.things[t.kind]!.over && !this.art.things[t.kind]!.notes.laid && x > t.box[0] && x < t.box[2] && y > t.box[1] - 6 && y < t.box[3] + 6); }
 	#you(run: Run, fight: Fight, edge = false): void {
 		const p = fight.player, how = this.#pose(run, fight), hurt = this.#holds ? 9 : this.#who.hurt;
 		if (edge) return this.#put(this.sprites.person(PERSON, run.weapon, how, 'edge'), p.x, p.y);
 		if (hurt > 0.3 && p.safe > 0 && hurt < 1.1 && !fight.over && this.#blink(16)) return;
-		const deep = this.#deep(fight, p), her = () => this.#put(this.sprites.person(PERSON, run.weapon, how, hurt < 0.07 && !this.calm ? 'white' : 'plain'), p.x, p.y);
+		const deep = this.#deep(fight, p), over = this.#upon(fight), her = () => this.#put(this.sprites.person(PERSON, run.weapon, how, hurt < 0.07 && !this.calm ? 'white' : 'plain'), p.x, over ? Math.min(p.y, over.y - this.#tall(over) + 6) : p.y);
+		if (over) return her();
 		if (deep) return wading(this.#g, p.x, p.y, 7, 14, this.#wet(deep), this.art.palette, fight.time, this.calm, her);
 		const down = this.#parts.sunk({ content: this.content, fight }, p) * BOOTS;
 		if (down >= 1) return bogged(this.#g, p.x, p.y, down, 12, this.art.palette, her);
@@ -723,7 +726,7 @@ export class Scene {
 		g.rect(Math.round(t.x) - hides, Math.round(t.y) + s.y, hides * 2, s.image.height);
 		g.clip();
 		for (const e of growth) if (behind(e)) { const at = this.#growing.place(e); if (at.depth < t.y) this.#growth(fight, e, at.x, at.y, true); }
-		if (behind(fight.player)) this.#you(run, fight, true);
+		if (behind(fight.player) && !this.#upon(fight)) this.#you(run, fight, true);
 		g.restore();
 	}
 	#growth(fight: Fight, e: Growth, x: number, y: number, edge = false): void {

@@ -1,0 +1,33 @@
+{
+  "kind": "beyond",
+  "theme": "banquet",
+  "fits": "in",
+  "width": 512,
+  "top": 84,
+  "bottom": 212,
+  "dark": 0.62,
+  "without": ["eel", "lamp-eater"],
+  "start": {"x": 70, "y": 104},
+  "nests": {"enemy": "nest", "from": [0, 0, 0], "every": 4, "perMinute": 6, "at": [{"x": 230, "y": 108}, {"x": 420, "y": 108}, {"x": 190, "y": 194}]},
+  "does": [
+    {
+      "do": "lays", "table": "banquet-table", "things": ["hot-plate", "warming-lamp", "coffee-urn", "toaster"], "places": 7,
+      "lasts": 2.4, "every": 2, "warns": 1.5, "course": 6, "brings": 6, "first": 3, "from": "kitchen-hatch",
+      "blows": { "warns": 1.6, "next": 0.25, "sparks": 9, "speed": 160, "goes": 44, "damage": 5, "stuns": 2 },
+      "sounds": { "warns": "kitchen-bell", "comes": "course-comes", "goes": "string-buzzes", "over": "bulbs-blow" }
+    }
+  ],
+  "uses": [
+    {"does": "up", "x": 70, "y": 92, "reach": 28},
+    {"does": "read", "x": 118, "y": 98, "reach": 22},
+    {"does": "take", "x": 474, "y": 104, "reach": 26},
+    {"does": "tool", "x": 330, "y": 100, "reach": 24}
+  ],
+  "things": [
+    {"thing": "hall-door", "x": 70, "y": 84},
+    {"role": "page", "x": 118, "y": 90},
+    {"thing": "kitchen-hatch", "x": 314, "y": 84},
+    {"thing": "banquet-table", "x": 258, "y": 154, "box": [104, 140, 412, 154]},
+    {"thing": "folding-wall", "x": 477, "y": 124, "size": 5, "box": [444, 108, 510, 124]}
+  ]
+}
