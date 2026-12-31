@@ -14,6 +14,11 @@ const HOSE = { many: 7, each: 5, slack: 1.12 };
 const WIDE = { flat: 1, more: 2 }, HANGS = 26, HELD = 9;
 /** How wide the jet is where it leaves the nozzle, and how much wider at the end. How high above the floor it lands. */
 const JET = { near: 5, far: 7, lands: 7 };
+/** How long it has to be for all of its splash, and how much of that there is with something right up against the nozzle, or there'd be no seeing her for it. */
+const SPLASH = { long: 60, least: 0.3 };
+/** The nearest it's drawn landing, which is past the end of the nozzle, or it'd go back over her. */
+const LANDS = 24;
+const splash = (from: { x: number; y: number }, to: { x: number; y: number }): number => Math.max(SPLASH.least, Math.min(1, Math.hypot(to.x - from.x, to.y - from.y) / SPLASH.long));
 /** How fast the water in it goes by, and how many bits fly off the end each time it's drawn. */
 const RUNS = 260, FLIES = 3;
 /** How long a dribble is in the air, and how high it goes. */
@@ -59,10 +64,10 @@ export class Hose {
 		this.washer ??= new Washer();
 		this.#tow(s, this.washer, { x: p.x + (grip()?.x ?? 0), y: p.y - 1 }, dt);
 		if (!spraying(fight)) return;
-		const { angle } = p.jet!, far = reaches(s, p, angle, part.range), from = tip() ?? { x: p.x, y: p.y - 14 }, to = { x: p.x + Math.cos(angle) * far, y: p.y + Math.sin(angle) * far };
+		const { angle } = p.jet!, far = Math.max(LANDS, reaches(s, p, angle, part.range)), from = tip() ?? { x: p.x, y: p.y - 14 }, to = { x: p.x + Math.cos(angle) * far, y: p.y + Math.sin(angle) * far };
 		this.#jet = { from, to, angle };
 		// Back off whatever it lands on, and out to the sides.
-		if (!this.calm || Math.random() < 0.3) for (let i = 0; i < FLIES; i++) this.#fly({ x: to.x, y: to.y }, angle + Math.PI + (Math.random() - 0.5) * 3.6, 40 + Math.random() * 110, 3 + Math.random() * 12);
+		if (Math.random() < (this.calm ? 0.3 : 1) * splash(p, to) ** 2) for (let i = 0; i < FLIES; i++) this.#fly({ x: to.x, y: to.y }, angle + Math.PI + (Math.random() - 0.5) * 3.6, 40 + Math.random() * 110, 3 + Math.random() * 12);
 		for (const e of fight.growth) if (e.soaked === part.soaks && Math.random() < 0.35) this.#fly({ x: e.x, y: e.y }, angle + (Math.random() - 0.5) * 2.6, 60 + Math.random() * 80, 4 + Math.random() * 10);
 	}
 	/** The washer goes where the hose pulls it, and each length of the hose goes where the ones beside it do. Both its ends are held. */
@@ -123,12 +128,13 @@ export class Hose {
 		}
 		// Gaps going by in the core, or it looks like a pole.
 		for (let at = (now * RUNS) % 17; at < long; at += 17) { const far = at / long; block(g, palette.T!, from.x + dx * far, from.y + dy * far - Math.sin(far * Math.PI) * 4, 3, 1); }
-		const beats = this.calm ? 0 : Math.floor(time * 20) % 3;
+		const beats = this.calm ? 0 : Math.floor(time * 20) % 3, much = splash(from, end);
 		g.globalAlpha = 0.55;
-		oval(g, palette.T!, end.x, end.y + 5, 13 + beats * 2, 5 + beats);
+		oval(g, palette.T!, end.x, end.y + 5, (13 + beats * 2) * much, (5 + beats) * much);
 		g.globalAlpha = 1;
-		for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + now * 9, r = 5 + ((i * 7 + beats * 3) % 5); block(g, i % 3 ? '#ffffff' : palette.T!, end.x + Math.cos(a) * r - 1, end.y + Math.sin(a) * r * 0.8 - 1, 3, 3); }
-		oval(g, '#ffffff', end.x, end.y, 5 + beats, 4);
+		const bits = Math.round(9 * much);
+		for (let i = 0; i < bits; i++) { const a = i / bits * Math.PI * 2 + now * 9, r = (5 + ((i * 7 + beats * 3) % 5)) * much; block(g, i % 3 ? '#ffffff' : palette.T!, end.x + Math.cos(a) * r - 1, end.y + Math.sin(a) * r * 0.8 - 1, 3, 3); }
+		oval(g, '#ffffff', end.x, end.y, (5 + beats) * much, 4 * much);
 	}
 
 	/** Drips off whatever's still soaked, and a wet patch under it. Shocks hurt it more, so it has to show. */

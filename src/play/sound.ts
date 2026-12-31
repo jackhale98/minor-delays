@@ -101,6 +101,7 @@ export class Sounds {
 		slam: () => this.#tone(120, 35, 0.18, 'triangle', 0.14),
 		// Off steel, and nothing like the sound of a hit.
 		block: () => { this.#tone(1900, 1500, 0.09, 'square', 0.035); this.#tone(2870, 2400, 0.14, 'triangle', 0.05); },
+		glances: () => this.#tone(2300 + Math.random() * 400, 1700, 0.07, 'triangle', 0.045),
 		land: () => { this.#tone(150, 40, 0.16, 'square', 0.08); this.#tone(820, 610, 0.18, 'triangle', 0.05); },
 		take: () => this.#notes([780, 1040], 0.035),
 		leave: () => this.#notes([660, 520], 0.05),

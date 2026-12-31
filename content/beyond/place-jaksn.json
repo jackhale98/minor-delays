@@ -1,0 +1,7 @@
+{
+  "door": "stairs-up",
+  "goes": { "in": "Go up", "out": "Go down" },
+  "lights": true,
+  "in": "cleared-land",
+  "rooms": { "cleared-land": {} }
+}
