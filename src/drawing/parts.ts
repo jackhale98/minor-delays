@@ -33,6 +33,8 @@ export interface Drawing<D extends Doing = Doing> {
 	looks?(s: Pick<Sim, 'fight' | 'content'>, here: D, e: Growth): Look | Held | null;
 	/** How much of somebody's down in the floor because of it, as a share of how tall they are. */
 	sunk?(s: Pick<Sim, 'fight' | 'content'>, here: D, who: Growth | Player): number;
+	/** How much of how tall it is a growth still has, because something's been over it. */
+	flat?(s: Pick<Sim, 'fight' | 'content'>, here: D, e: Growth): number;
 	/** Whether a nest has its door shut because of it. */
 	shut?(s: Pick<Sim, 'fight' | 'content'>, here: D, e: Growth): boolean;
 	/** How far up somebody the water comes that the room has running over its floor, and its letters: the water, the light on it and the dark. */
@@ -72,6 +74,7 @@ export class Parts {
 	shows(s: Sim): Shown | null { for (const here of this.#going(s)) { const on = this.#of(here).shows?.(s, here); if (on) return on; } return null; }
 	looks(s: Pick<Sim, 'fight' | 'content'>, e: Growth): Look | Held | null { for (const here of this.#going(s)) { const how = this.#of(here).looks?.(s, here, e); if (how) return how; } return null; }
 	sunk(s: Pick<Sim, 'fight' | 'content'>, who: Growth | Player): number { return Math.max(0, ...this.#going(s).map((here) => this.#of(here).sunk?.(s, here, who) ?? 0)); }
+	flat(s: Pick<Sim, 'fight' | 'content'>, e: Growth): number { return Math.min(1, ...this.#going(s).map((here) => this.#of(here).flat?.(s, here, e) ?? 1)); }
 	shut(s: Pick<Sim, 'fight' | 'content'>, e: Growth): boolean { return this.#going(s).some((here) => !!this.#of(here).shut?.(s, here, e)); }
 	wades(s: Pick<Sim, 'fight' | 'content'>, who: { x: number; y: number; nest?: boolean }): Wet | null { for (const here of this.#going(s)) { const wet = this.#of(here).wades?.(s, here, who); if (wet) return wet; } return null; }
 	shakes(s: Pick<Sim, 'fight'>, e: Growth): number { return this.#going(s).reduce((sum, here) => sum + (this.#of(here).shakes?.(s, here, e) ?? 0), 0); }

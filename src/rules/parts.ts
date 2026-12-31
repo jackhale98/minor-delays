@@ -5,6 +5,7 @@ import * as blows from './parts/blows.ts';
 import * as bumps from './parts/bumps.ts';
 import * as calls from './parts/calls.ts';
 import * as carries from './parts/carries.ts';
+import * as charges from './parts/charges.ts';
 import * as circles from './parts/circles.ts';
 import * as commutes from './parts/commutes.ts';
 import * as copies from './parts/copies.ts';
@@ -76,6 +77,7 @@ export type Doing =
 	| bumps.Doing
 	| calls.Doing
 	| carries.Doing
+	| charges.Doing
 	| circles.Doing
 	| commutes.Doing
 	| copies.Doing
@@ -118,6 +120,7 @@ const list = (): List => ({
 	bumps,
 	calls,
 	carries,
+	charges,
 	circles,
 	commutes,
 	copies,
@@ -199,6 +202,8 @@ interface Any<D extends Doing> {
 	aims?: (s: Sim, here: D, e: Growth) => number;
 	/** Whether it's down behind something there. She doesn't aim at it then, and what she fires goes over its head. */
 	ducks?: (s: Sim, here: D, e: Growth) => boolean;
+	/** Whether what she sprays gets no further than this spot because of it. */
+	stops?: (here: D, at: At) => boolean;
 	/** How many times over whatever hits it hurts it there. */
 	softens?: (s: Sim, here: D, e: Growth) => number;
 	/** Something she could do to it from where she is, and where that is. It's on a button, and `button` in its file is what that says. */
@@ -307,6 +312,8 @@ export const closes = ({ fight }: Pick<Sim, 'fight'>, e: Growth): boolean => fig
 export const led = ({ fight }: Sim, e: Growth): boolean => fight.does.some((h) => rules(h.part).leads?.(e, h));
 /** Whether a part has a say in when she aims at it. More than nothing puts it before anything else, and the most goes first. Less than nothing leaves it out. */
 export const aimed = (s: Sim, e: Growth): number => { for (const h of s.fight.does) { const n = rules(h.part).aims?.(s, h, e); if (n) return n; } return 0; };
+/** Whether one of them stops what she sprays there. */
+export const stopped = ({ fight }: Pick<Sim, 'fight'>, at: At): boolean => fight.does.some((h) => !!h.now && !!rules(h.part).stops?.(h, at));
 /** Whether it's down behind a part of the room, so what she fires goes over it. */
 export const ducked = (s: Sim, e: Growth): boolean => s.fight.does.some((h) => !!rules(h.part).ducks?.(s, h, e));
 export const slows = (s: Sim, e: Growth): number => s.fight.does.reduce((share, h) => share * (rules(h.part).slows?.(s, h, e) ?? 1), 1);

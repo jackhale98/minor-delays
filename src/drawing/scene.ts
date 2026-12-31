@@ -58,6 +58,8 @@ const PERSON = 'track-walker';
 const FLIES = 46;
 /** How far down her boots go in a soft floor. */
 const BOOTS = 5;
+/** How much further back something that's been flattened is drawn, so whatever's on top of it covers it. */
+const FLAT = 40;
 /** Shots leave the tip of the tool and sink to the height of the growth, over this many pixels. */
 const FLIGHT = { to: 5, over: 26 };
 /** Seconds it takes a place in the dark to turn into the same place with its lights on. */
@@ -585,7 +587,7 @@ export class Scene {
 		// What she needs to build with is by whatever she could build now, and never by anything else.
 		for (const { id, x, y } of this.#plans(run, fight)) if (run.ready.includes(id)) all.push([y - 1, () => { this.#shadow(x + BOARDS, y, 26); this.#put(this.sprites.still('things', 'to-build', 'whole'), x + BOARDS, y); }]);
 		for (const t of this.#stands(run)) if (!off(t)) all.push([t.y, () => this.#thing(run, fight, t)]);
-		for (const e of fight.growth) if (!isBoss(this.content, e.kind) && !this.content.enemies[e.kind]!.overhead && !unseen({ content: this.content, fight }, e)) { const at = this.#growing.place(e); all.push([at.depth, () => this.#growth(fight, e, at.x, at.y)]); if (e.nest && this.#parts.shut({ content: this.content, fight }, e)) all.push([at.depth + 0.5, () => { const s = this.sprites.growth(this.#worn(e), 'move1'); this.#behind(run, fight, at, s, s.image.width / 2, true); }]); }
+		for (const e of fight.growth) if (!isBoss(this.content, e.kind) && !this.content.enemies[e.kind]!.overhead && !unseen({ content: this.content, fight }, e)) { const at = this.#growing.place(e); all.push([this.#parts.flat({ content: this.content, fight }, e) < 1 ? at.depth - FLAT : at.depth, () => this.#growth(fight, e, at.x, at.y)]); if (e.nest && this.#parts.shut({ content: this.content, fight }, e)) all.push([at.depth + 0.5, () => { const s = this.sprites.growth(this.#worn(e), 'move1'); this.#behind(run, fight, at, s, s.image.width / 2, true); }]); }
 		if (this.#boss) all.push(...this.#boss.arms(fight));
 		if (!this.#warned(fight)) all.push(...this.#rolling(run, fight));
 		all.push(...this.#parts.stands({ content: this.content, run, fight }));
@@ -760,7 +762,7 @@ export class Scene {
 		};
 		if (down) bogged(g, x, y, down, s.image.width - 4, palette, it);
 		else if (deep) wading(g, x, y, deep.up ?? (rooted ? 6 : Math.round(s.image.height * (e.asleep ? 0.25 : 0.4)) + 3), s.image.width - 4, deep.letters, palette, fight.time, this.calm, it);
-		else { this.#shadow(x, y, rooted ? size * 2.6 : usual.width - 3); this.#rocking(e, x, y, it); }
+		else { this.#shadow(x, y, rooted ? size * 2.6 : usual.width - 3); const left = this.#parts.flat({ content: this.content, fight }, e); if (left < 1) { g.save(); g.translate(Math.round(x), Math.round(y) + 2); g.scale(1 + (1 - left) * 0.25, left); g.translate(-Math.round(x), -Math.round(y) - 2); it(); g.restore(); } else this.#rocking(e, x, y, it); }
 		g.globalAlpha = 1;
 		this.#hose.soaked(e, x, y, size, s.image.height, fight.time);
 		if (e.asleep) { const z = (fight.time + e.phase) % 2; if (z < 1.3) block(g, '#cfe0d8', x + 4 + z * 2, y - s.image.height - 2 - z * 5, 2, 1); }

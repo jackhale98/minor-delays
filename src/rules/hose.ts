@@ -4,7 +4,7 @@ import { apart, clamp, gift, harder, hit, nearest, offFrom, say } from './hits.t
 import { running } from './parts/pipes.ts';
 import { mirrored } from './powered.ts';
 import type { Fight, Growth, Player, Sim } from './state.ts';
-import { aimed, ducked } from './parts.ts';
+import { aimed, ducked, stopped } from './parts.ts';
 import { beside, nearLine, strikeThing, thing } from './surroundings.ts';
 
 // Water under pressure. Moving builds it, and stopping lets it out. Not much of what it does is the water: it's whatever that sends the
@@ -53,7 +53,7 @@ export function reaches(s: Sim, from: At, angle: number, range: number): number 
 	for (let far = step; far < range; far += step) {
 		const at = { x: from.x + x * far, y: from.y + y * far };
 		if (at.x < 8 || at.x > fight.width - 8 || at.y < fight.top - 10 || at.y > fight.bottom + 10) return far;
-		if (fight.things.some((t) => (t.health === null || t.health > 0) && thing(s, t).stops?.includes('shots') && beside(t, at, 2))) return far;
+		if (fight.things.some((t) => (t.health === null || t.health > 0) && thing(s, t).stops?.includes('shots') && beside(t, at, 2)) || stopped(s, at)) return far;
 	}
 	return range;
 }
