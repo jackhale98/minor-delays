@@ -52,7 +52,7 @@
     { "x": 240, "y": 124, "wide": 70, "reach": 44, "up": "booth" },
     { "x": 240, "y": 142, "wide": 110, "reach": 48, "lit": 3 },
     { "x": 358, "y": 78, "wide": 0, "reach": 34, "always": true },
-    { "x": 522, "y": 104, "wide": 20, "reach": 40, "always": true }
+    { "x": 522, "y": 104, "wide": 20, "reach": 40 }
   ],
   "riders": {
     "her": "track-walker",

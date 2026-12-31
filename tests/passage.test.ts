@@ -43,7 +43,7 @@ for (const passage of gatesOf(fightContent, FIRST)) {
 		});
 		test('she can use the map with it open or shut', () => {
 			for (const so of [[], opened]) for (const built of [[], ['map-room']]) {
-				const s = at(home.line, { opened: so, built }), all = Array.from({ length: 24 * 22 }, (_, i) => ({ x: 10 + (i % 24) * 19, y: 70 + Math.floor(i / 24) * 4.5 }));
+				const s = at(home.line, { opened: so, built }), all = Array.from({ length: 24 * 22 }, (_, i) => ({ x: 10 + (i % 24) * (fightContent.rooms[f(s).room]!.width - 20) / 23, y: 70 + Math.floor(i / 24) * 4.5 }));
 				expect(all.some((p) => { Object.assign(f(s).player, p); return s.near?.does === 'map'; }), `${so} ${built}`).toBe(true);
 			}
 		});

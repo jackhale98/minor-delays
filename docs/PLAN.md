@@ -26,7 +26,7 @@ December 30, 2026. The site opens on the front page, and Play starts the real ga
 **You can play this:**
 
 - The first night. A new game starts at State in the dark, and you take it back.
-- Home, at State: a headquarters she makes out of the station. The first night it's an empty platform with a paper map, her tent, the light switch and a fare machine under a sheet. She puts up the workbench, a shelf, a fare collector's booth and two rooms walled with the sides of an old train car. More light comes back with the stations, and so do the people. Eleven things to find on the Blue Line fill the rest.
+- Home, at State: a headquarters she makes out of the station. The first night it's an empty platform with a paper map, her tent, the light switch and a fare machine under a sheet. She puts up the workbench, a shelf, a fare collector's booth and two rooms walled with the sides of an old train car. At the end of the platform there are stairs up to a break room, open from the first night, where most of what she finds goes. More light comes back with the stations, and so do the people. Eleven things to find on the Blue Line fill the rest.
 - A cat that rides one real car at a time, and moves in once you've ridden with it on three days.
 - Every Blue Line station, on live trains, or on the timetable when the feed can't be reached. Each is one platform with a track on both sides, and trains both ways can be in at once. State and Maverick have their own drawings. The other ten share a plain set, and the seven in the open look out at what's beside them, at whatever hour it is in Boston. The walls behind the bottom track are stand-ins the owner hasn't seen.
 - Thirteen kinds of car. Eight have turned into somewhere, such as a beach, a laundry or a garden, and which real cars they are never changes. From Airport to Wonderland, growth also comes into packed ones through the doors at both ends, and the crew key locks one.
@@ -177,7 +177,7 @@ The rest turns up:
 | Maverick | A string of light bulbs, off the track map |
 | Airport | The rug, rolled up and never claimed |
 | Wood Island | Flower boxes, from what's left of the park |
-| Suffolk Downs | A horse blanket, for the bench |
+| Suffolk Downs | A horse blanket, for the couch |
 | Aquarium | The fish |
 | Orient Heights | The crew room clock |
 | Beachmont | A beach chair |
@@ -185,13 +185,17 @@ The rest turns up:
 | Wonderland | A fairground bear nobody ever won |
 | Bowdoin | A bell |
 
-- **The cat rides the trains.** *Suggested:* it's always in one real car, and it's the same car for everybody. It moves a few times a day at most, when trains come and go. If its car stops by you, it's at a window, and on that car's button. Ride with it on three different days and the next time you get home it comes too. After that it's on the bench, on the rug or by the fish. When the MBTA doesn't give car numbers, it's on about one of the timetable's trains in eight.
+- **The cat rides the trains.** *Suggested:* it's always in one real car, and it's the same car for everybody. It moves a few times a day at most, when trains come and go. If its car stops by you, it's at a window, and on that car's button. Ride with it on three different days and the next time you get home it comes too. After that it's in the map room, or on the rug in the break room. When the MBTA doesn't give car numbers, it's on about one of the timetable's trains in eight.
 - **The shelf goes up once you've read something,** and fills as you read.
 - *Suggested:* most of it is only for living with. The kettle, the blanket and the cat could each do one small thing, such as a cup of tea before you set off.
 
 #### A room for each line
 
-One room holds what the Blue Line sends home, and it's more than full. **So State gets a break room,** and the owner's agreed to it. A staircase at the end of the platform goes up to it, and you walk around the stairs to get to the tunnel. The bear, the blanket, the rug, the kettle, the beach chair, the umbrella and the cat's spot go in there. State keeps the map, the fare machine, the booth and the workbench. The Orange Line's room gets longer, with the music at one end, the garden at the other and the table between them, and room to walk around all three. Home grows as she opens lines, and each line's things go in its own room. The owner's idea.
+One room couldn't hold what the Blue Line sends home. **So State has a break room,** and it's built. Stairs at the end of the platform go up to it, and you walk around the front of them to get to the tunnel. It's open from the first night and costs nothing. The lockers, a counter and a couch of car seats are there already. The kettle, the bear, the blanket, the bulbs, the clock, the rug, the fish, the beach chair and the umbrella turn up in their places, and so does the cook. State keeps the map, the fare machine, the booth, the workbench, the shelf, the bell and the flower boxes. When buses replace trains, the same stairs go up to the bus.
+
+The trains are State's, so the board's the same up there. She's told when one is arriving, and from the far end of the room it's eight seconds' walk to the nearest door. A train's doors stay open for twenty.
+
+The Orange Line's room gets longer, with the music at one end, the garden at the other and the table between them, and room to walk around all three. Home grows as she opens lines, and each line's things go in its own room. The owner's idea.
 
 **It has to be somewhere you'd want to be at every step.** The owner's rule: nothing should look as if it's been thrown in.
 
@@ -208,9 +212,11 @@ The owner agreed to all of it. Home is at State, Downtown Crossing and Park Stre
 
 | Room | Corner | Starts with | What's found finishes it |
 | --- | --- | --- | --- |
-| **The workplace**. State, Blue Line. Map, workbench, fare machine, shelf and booth. You start every trip here. | The booth |  | Kettle (Government Center), Flower boxes (Wood Island), Fish (Aquarium) |
-|  | The two rooms |  | Horse blanket (Suffolk Downs), Fairground bear (Wonderland), String of bulbs (Maverick) |
-|  | The platform |  | Clock (Orient Heights), Bell (Bowdoin), Rug (Airport), Beach chair (Beachmont), Beach umbrella (Revere Beach), Cat (one of the trains) |
+| **The workplace**. State, Blue Line. Map, workbench, fare machine, shelf and booth. You start every trip here. | The booth |  | Flower boxes (Wood Island) |
+|  | The platform |  | Bell (Bowdoin) |
+| **The break room**. State, up the stairs. | The counter | A sink and some mugs | Kettle (Government Center), Clock (Orient Heights) |
+|  | The couch | Seats out of a car | Horse blanket (Suffolk Downs), Fairground bear (Wonderland), String of bulbs (Maverick) |
+|  | The floor |  | Rug (Airport), Fish (Aquarium), Beach chair (Beachmont), Beach umbrella (Revere Beach), Cat (one of the trains) |
 | **The gallery**. The long passage at State. Hooks and picture rails are up from the start, so the gaps look like they’re waiting. | On the walls |  | Reading sign (Oak Grove), Framed drawings (Tufts Medical Center), Painting (Green Street), Hubcaps (Community College), Crossing light (Roxbury Crossing), Mural (Jackson Square), Ox yoke, for coats (North Station), Steam whistle (Chinatown) |
 | **The living room**. State, Orange Line. The signal cabin, a lit panel on a column. It shows which Orange Line stops are lit, and which still have something to find. | The long table | Boards on trestles | Eight banquet chairs (Malden Center), Pushcart (Haymarket), Floor lamp (Wellington) |
 |  | The music | A carpet | Piano (Massachusetts Avenue), Car radio (Assembly), Bus seats (Ruggles), Crash test dummy (Sullivan Square), Mirror ball (Hyannis) |

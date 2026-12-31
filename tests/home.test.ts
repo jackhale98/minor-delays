@@ -50,7 +50,7 @@ describe('home', () => {
 	});
 	test('and so it can with everything brought back, wherever the cat is', () => {
 		const roams = new Set<number | null>();
-		for (let seed = 1; seed < 14; seed++) for (const { does, x, y } of [...uses(ALL), ...HOME.doors!.map((x) => ({ does: 'door', x, y: HOME.top + 3 }))]) for (const from of [20, 440]) {
+		for (let seed = 1; seed < 14; seed++) for (const { does, x, y } of [...uses(ALL), ...HOME.doors!.map((x) => ({ does: 'door', x, y: HOME.top + 3 }))]) for (const from of [20, HOME.width - 20]) {
 			const s = home({ seed, has: Object.keys(fightContent.keeps) }), p = f(s).player;
 			roams.add(f(s).roam);
 			Object.assign(p, { x: from, y: 136 });

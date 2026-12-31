@@ -169,7 +169,7 @@ describe('what there is to build is checked', () => {
 		expect(broken((r) => { r.builds!.find((b) => b.price)!.needs = [{ cents: 1 }]; })).not.toBe('');
 	});
 	test('it isn\'t built inside a wall, and nothing waits for a piece that isn\'t there', () => {
-		expect(broken((r) => { Object.assign(r.builds![0]!, { x: 240, y: 100 }); })).not.toBe('');
+		expect(broken((r) => { Object.assign(r.builds![0]!, { x: (r.things.find((t) => t.box && t.box[1] === 0 && t.up)!.box![0] + 60), y: 100 }); })).not.toBe('');
 		expect(broken((r) => { r.things[0]!.up = 'pianola'; })).not.toBe('');
 	});
 	test('the map and the switch are always there, and nothing she needs comes with a piece that costs', () => {
