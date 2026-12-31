@@ -282,6 +282,9 @@ The owner's idea, to try: **the train home is a real one, and you wait for it.**
 | Quick coupler, for the washer | $4 | A dash builds 75% of the pressure, up from 30% |
 | Brass nozzle, for the washer | $7 | Growth shoved into something takes 4 more damage |
 | Booster pump, for the washer | $11 | The jet lasts 50% longer |
+| Longer handle, for the hammer | $4 | It lands farther from you, and hits a wider spot |
+| Grip tape, for the hammer | $7 | When it hits something it comes down again, half as hard |
+| Heavier head, for the hammer | $11 | It shakes the floor, and everything nearby stumbles |
 
 | At the fare machine | Tickets | What it does |
 | --- | --- | --- |
@@ -600,7 +603,7 @@ The owner likes these. Haymarket, North Station, Community College, Sullivan Squ
 The Blue Line's rule holds here too: a fight has to make sense where it is. About half of these do on the platform. The rest move to where you'd find such a thing, and the owner agreed:
 
 - **Malden Center:** the banquet hall next door.
-- **Wellington:** outside, on what's left of the dump, with the repair shop's door in the back wall.
+- **Wellington:** outside, on what's left of the dump, with the repair shop's door in the back wall. In the shop, growth comes up through the covers over the pit, and the track hammer knocks it back down.
 - **Assembly:** in what's left of the plant.
 - **North Station:** out on Causeway Street.
 - **Haymarket:** up at the market.

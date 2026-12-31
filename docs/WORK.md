@@ -163,7 +163,6 @@ Do these between bigger ones. Take a line out when it's done.
 
 - Whole trips came out about 4 points harder for the bots once there were ten more powers to be offered. Look again when the owner's played with them.
 - With the powers somebody would have by then, a middling bot wins more than 90% of the time without using the room's trick at Government Center, Aquarium, Maverick, Airport, Wood Island, Suffolk Downs, Beachmont, Revere Beach, both fights at Orient Heights, Wonderland's midway, and every Orange station from Downtown Crossing to Ruggles. Near home that's fine. Farther out it should climb. Do it in one go once the owner's played them, against [the plan's targets](PLAN.md#how-hard-it-gets).
-- Undertow is offered with the pressure washer, which shoves growth back anyway, so it's a dull pick.
 - With the pressure washer at a boss, nothing says when she's too far off to reach it.
 - Five passport facts in Stand Clear have no source we could find, and Kent Street's still says it's going to close. It closed on December 14, 2026.
 

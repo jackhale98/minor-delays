@@ -252,7 +252,7 @@ export class Bot {
 			if (hung) { const d = apart(hung, p) || 1; return { x: (hung.x - p.x) / d, y: (hung.y - p.y) / d, dash: true }; }
 			if (leap) { const d = apart(leap, p) || 1; return { x: (leap.x - p.x) / d, y: (leap.y - p.y) / d, dash: true }; }
 			// With something heavy, a dash is how it hits anything.
-			const hits = maul && ready && !threat && !p.heft && !f.boss?.riding && p.charge >= HEAVY.charge ? best({ content, run, fight: f }, maul, boots, this.uses, (at) => due({ content, run, fight: f }, at) < HEAVY.until) : null;
+			const hits = maul && ready && !help.some((h) => h.must) && !threat && !p.heft && !f.boss?.riding && p.charge >= HEAVY.charge ? best({ content, run, fight: f }, maul, boots, this.uses, (at) => due({ content, run, fight: f }, at) < HEAVY.until) : null;
 			if (hits && hits.does >= Math.min(HEAVY.does, near?.health ?? 0)) return { x: hits.x, y: hits.y, dash: true };
 			act.dash = ((close < 22 && !kept) || across) && ready;
 			if (charge && !threat && Math.abs(charge.x - p.x) < 16 && p.y - f.top < 46) return { x: (charge.x - p.x) / 46, y: -1, dash: true };
@@ -296,7 +296,7 @@ export class Bot {
 		x /= d; y /= d;
 		// It goes after growth to lay its trail around it, but not out of somewhere the room says to stay.
 		const leaves = this.uses && !stay && !!near && helps({ content, run, fight: { ...f, player: { ...p, x: near.x, y: near.y } } }).some((h) => h.about);
-		if ((trails || (maul && p.charge >= HEAVY.charge)) && near && close > 60 && !threat && !leaves) { x = (near.x - p.x) / close; y = (near.y - p.y) / close; }
+		if ((trails || (maul && p.charge >= HEAVY.charge && !help.some((h) => h.must))) && near && close > 60 && !threat && !leaves) { x = (near.x - p.x) / close; y = (near.y - p.y) / close; }
 		else if (danger < 25) { x += Math.cos(this.#turn); y += Math.sin(this.#turn); }
 		const m = Math.hypot(x, y) || 1;
 		return { ...act, x: x / m, y: y / m };
