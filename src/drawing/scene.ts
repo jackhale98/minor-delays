@@ -76,6 +76,8 @@ const ease = (k: number) => k * k * (3 - 2 * k);
 const PAST = 100;
 /** How much there is to see past the ends of a room that's only part of one. At the left it's only a sliver, because a new player starts by that end, and any more would put the far nest under the buttons. */
 const EDGE = 26, SLIVER = 4;
+/** How much there has to be on the screen behind her before it leans toward the farthest nest, and how much room that nest takes, to be clear of the buttons. */
+const BEHIND = 44, NEST = 18;
 /** How long spit lasts in the rules, and how fast it sinks to the height it's really at. */
 const SPIT = { left: 4, sinks: 5 };
 const GLOW = 0.26;
@@ -611,8 +613,8 @@ export class Scene {
 	}
 	/** Where the picture is in a room that's only part of one. It takes in more and more as the rest opens, until it's where it will be in the whole of it. */
 	#opens(x: number, { width }: Fight, columns: number): number {
-		const { part = 0 } = this.content.rooms[this.#fight!.room]!, { left, right, buttons } = this.#clear, whole = this.#whole!, { shows = 0, before = 0 } = (this.#dressed?.then ?? this.#dressed)?.layout ?? {};
-		const shut = camera(x, width + EDGE, columns, Math.max(left, SLIVER), right, buttons), open = camera(x + part, whole.width + shows, columns, Math.max(left, before), right, Math.max(buttons, whole.things.some((t) => t.x > whole.width) ? PAST : 0)) - part;
+		const { part = 0, nests } = this.content.rooms[this.#fight!.room]!, { left, right, buttons } = this.#clear, far = Math.max(-Infinity, ...(nests?.at ?? []).map((n) => n.x)), whole = this.#whole!, { shows = 0, before = 0 } = (this.#dressed?.then ?? this.#dressed)?.layout ?? {};
+		const shut = Math.max(camera(x, width + EDGE, columns, Math.max(left, SLIVER), right, buttons), Math.min(x - left - BEHIND, far + NEST - columns + right + buttons)), open = camera(x + part, whole.width + shows, columns, Math.max(left, before), right, Math.max(buttons, whole.things.some((t) => t.x > whole.width) ? PAST : 0)) - part;
 		return Math.round(shut + (open - shut) * this.#shut!.open);
 	}
 	/** She holds up what she's found, and everything else goes dark. */

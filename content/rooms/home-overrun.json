@@ -15,5 +15,5 @@
     { "thing": "column", "x": 160, "y": 112, "size": 5 },
     { "thing": "column", "x": 300, "y": 112, "size": 5 }
   ],
-  "uses": [{ "does": "lights", "x": 358, "y": 115, "reach": 20 }]
+  "uses": [{ "does": "lights", "x": 358, "y": 115, "reach": 70 }]
 }
