@@ -56,6 +56,11 @@ const heavy = (s: Pick<Sim, 'content' | 'fight'>, { bears }: Sinks, e: Growth): 
 export const stuck = ({ content, fight }: Pick<Sim, 'content' | 'fight'>, here: Doing, e: Growth): boolean => !rests(fight) && e.health > 0 && !e.asleep && !e.under && !!content.enemies[e.kind]!.rooted && soft(here, e);
 
 export const begins = (): Sunk => ({ soft: 0, cools: 0, on: [], in: [], boots: 0, held: null });
+/** It sets and cools while she's out of the room, and whoever's in it climbs out. */
+export const back = ({ part, now: { soft, cools, in: stuck } }: Doing, away: number, now: ReadonlyMap<number, number>): Sunk => {
+	const since = away - soft;
+	return { ...begins(), soft: Math.max(0, -since), cools: Math.max(0, soft > 0 ? (since > 0 ? part.cools - since : 0) : cools - away), in: stuck.flatMap((o) => { const id = now.get(o.id), left = o.left - Math.max(0, since); return id === undefined || left <= 0 ? [] : [{ id, left }]; }) };
+};
 export function step(s: Sim, here: Doing, dt: number): void {
 	const { part, now } = here, { fight } = s, p = fight.player, over = rests(fight), stopped = frozen(fight);
 	if (over) Object.assign(now, { soft: 0, cools: 0, in: now.in.map((o) => ({ ...o, left: 0 })) });
@@ -65,7 +70,7 @@ export function step(s: Sim, here: Doing, dt: number): void {
 		const e = fight.growth.find((g) => g.id === o.id);
 		if (!e || e.health <= 0) { o.left = 0; continue; }
 		if (now.soft <= 0 && !stopped) o.left -= dt;
-		if (o.left <= 0) { delete e.under; e.stun = Math.max(e.stun, 0.4); }
+		if (o.left <= 0) { delete e.under; e.stun = Math.max(e.stun, 0.4); } else e.under = true;
 	}
 	now.in = now.in.filter((o) => o.left > 0);
 	for (const e of fight.growth) if (stuck(s, here, e)) e.stun = Math.max(e.stun, 0.1);

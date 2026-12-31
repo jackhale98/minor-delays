@@ -8,7 +8,7 @@
   "dark": 0.36,
   "without": ["eel"],
   "start": { "x": 80, "y": 196 },
-  "nests": { "enemy": "nest", "from": [0, 0, 0], "every": 3.5, "perMinute": 0, "at": [{ "x": 120, "y": 116 }, { "x": 420, "y": 118 }, { "x": 380, "y": 192 }] },
+  "nests": { "enemy": "nest", "from": [0, 0, 0], "every": 3.5, "perMinute": 0, "at": [{ "x": 120, "y": 116 }, { "x": 444, "y": 106 }, { "x": 282, "y": 160 }] },
   "does": [
     {
       "do": "sinks",

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { fightContent } from '../../src/content/index.ts';
 import { aloft } from '../../src/rules/habits.ts';
 import { helps, soon, worth, wrong } from '../../src/rules/parts.ts';
-import { NEAR, offers, PULLS, type Sinks } from '../../src/rules/parts/sinks.ts';
+import { back, begins, NEAR, offers, PULLS, type Sinks, type Sunk } from '../../src/rules/parts/sinks.ts';
 import type { Shift } from '../../src/rules/shift.ts';
 import type { Happened, Input } from '../../src/rules/state.ts';
 import { f, light, put, STILL } from '../rules.ts';
@@ -122,15 +122,32 @@ describe('the soft floor', () => {
 		pass(all, 0.1);
 		expect([f(s).growth.some((g) => g.under), here.now.held, here.now.soft, here.now.in, offers(sim(s), here), helps(sim(s))]).toEqual([false, null, 0, [], null, []]);
 	});
-	test('it\'s hard again if she goes out and comes back in, and nobody\'s left in it', () => {
-		const all = alone(), { s } = all;
+	test('going out and coming back in doesn\'t cool the heater, set the floor or let anybody out', () => {
+		const all = alone(), { s } = all, now = () => hereOf(s, 'sinks').now, under = () => f(s).growth.filter((g) => g.under).length;
 		put(s, CRAWLER, 100, 180, still);
 		heat(all);
 		pass(all, 2);
-		expect(f(s).growth.filter((g) => g.under).length).toBe(1);
+		const { soft } = now();
 		outAndBack(s);
-		const { soft, in: stuck } = hereOf(s, 'sinks').now;
-		expect([soft, stuck, f(s).growth.length, f(s).growth.some((g) => g.under)]).toEqual([0, [], 2, false]);
+		pass(all, 1 / 60);
+		expect([now().soft, now().in.length, under(), !!s.near]).toEqual([expect.closeTo(soft, 1), 1, 1, false]);
+		pass(all, soft);
+		expect([now().soft, now().in.length, under()]).toEqual([expect.any(Number), 1, 1]);
+		expect(now().soft).toBeLessThanOrEqual(0);
+		const { cools } = now();
+		outAndBack(s);
+		pass(all, 1 / 60);
+		expect([now().cools, now().in.length, under()]).toEqual([expect.closeTo(cools, 1), 1, 1]);
+		// She's never held by the boots as she comes in.
+		expect([now().held, now().boots]).toEqual([null, 0]);
+	});
+	test('it carries on while she\'s away', () => {
+		const { here } = alone(), was = (now: Partial<Sunk>, away: number) => back({ ...here, now: { ...begins(), ...now } }, away, new Map([[7, 70]])), { cools, keeps } = PART;
+		expect(was({ soft: 5, in: [{ id: 7, left: keeps }] }, 2)).toMatchObject({ soft: 3, cools: 0, in: [{ id: 70, left: keeps }] });
+		expect(was({ soft: 5, in: [{ id: 7, left: keeps }] }, 6)).toMatchObject({ soft: 0, cools: cools - 1, in: [{ id: 70, left: keeps - 1 }] });
+		expect(was({ cools: 3, in: [{ id: 7, left: 2 }, { id: 8, left: 9 }] }, 1)).toMatchObject({ soft: 0, cools: 2, in: [{ id: 70, left: 1 }] });
+		expect(was({ soft: 5, in: [{ id: 7, left: keeps }] }, 99)).toEqual(begins());
+		expect(was({}, 5)).toEqual(begins());
 	});
 	test('she\'s told what it\'s for the first time she turns it on, and only then', () => {
 		const { s } = alone();
