@@ -21,7 +21,6 @@
     "sky": "windows",
     "ends": {"wall-left": "shed-wall", "wall-right": "shed-doors", "gap-right": "shed-doors-open", "steps": "shed-mat", "steps-shut": "shed-mat-shut"},
     "bays": [["planks"], ["planks-two"], ["planks"], ["planks-two"], ["planks"], ["planks-two"], ["planks"]],
-    "looks": {"found-flower-boxes": "found-flower-boxes-bench"},
     "also": [{"draw": "coats", "x": 9, "y": 24}, {"draw": "prints", "x": 92, "y": 90}, {"draw": "post", "x": 86, "y": 0}, {"draw": "shed-window", "x": 131, "y": 14}, {"draw": "bench", "x": 122, "y": 49}, {"draw": "tool-wall", "x": 196, "y": 10}, {"draw": "bunches", "x": 28, "y": 1}, {"draw": "post", "x": 336, "y": 0}, {"draw": "stove", "x": 382, "y": 0}, {"draw": "lantern", "x": 104, "y": 4}, {"draw": "lantern", "x": 186, "y": 2}, {"draw": "lantern", "x": 352, "y": 4}]
   },
   "park-garden": {

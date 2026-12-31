@@ -1,0 +1,46 @@
+# Seaside things put by against the Ocean Pier house at Beachmont: a shut umbrella, a folded deck chair and a life ring. The beach chair leans with them, and it's a thing of its own.
+# foot: rows below the spot it stands on.
+
+foot 1
+
+[whole]
+..................................
+......k...........................
+.....kkk..........................
+.....kuk..........................
+.....kuk..........................
+....kwuuk.........................
+....kwuuk.........................
+....kwuuk.........................
+....kwuuk.....kk.............kk...
+...kwwuuwk...kcCkkkkkkkkkkkkkcCk..
+...kwwuuwk...kcCkcccccccccCCkcCk..
+...kwwuuwk...kcCkkkkkkkkkkkkkcCk..
+...kwwuuwk...kcCkNNwwNNwwnnmkcCk..
+..kuwwuuwwk..kcCkNNwwNNwwnnmkcCk..
+..kuwwuuwwk..kcCkNNwwNNwwnnmkcCk..
+..kuwwuuwwk..kcCkNNwwNNwwnnmkcCk..
+..kuwwuuwwk..kcCkNNwwNNwwnnmkcCk..
+.kCCCCCCCCCk.kcCkNNwwNNwwnnmkcCk..
+.kCCCCCCCCCk.kcCkNNwwNNwwnnmkcCk..
+.kuuwwuuwwuk.kcCkNNwwkkkkknmkcCk..
+.kuuwwuuwwuk.kcCkNNkkkwwwkkkkcCk..
+.kuuwwuuwwuk.kcCkkkowwwwwwwokkCk..
+.kuuwwuuwwuk.kcCkkooowwwwwoookkk..
+.kuuwwuuwwuk.kckkoooowwwwwooookk..
+.kuuwwuuwwuk.kckooooowwwwwoooook..
+..kuwwuuwwk..kkoooooookkkoooooook.
+..kuwwuuwwk..kkwoooookNwwkooooowk.
+..kuwwuuwwk..kkwwwwokNNwwnkowwwwkk
+...kwwuuwk...kwwwwwkwNNwwnnkwwwwwk
+...kwwuuwk...kwwwwwkwNNwwnnkwwwwwk
+...kwwuuwk...kwwwwwkwNNwwnnkwwwwwk
+....kwuuk....kkwwwwokNNwwnkowwwwkk
+....kwuuk....kkwoooookNwwkooooowk.
+.....kck.....kkoooooookkkoooooook.
+.....kck.....kckooooowwwwwoooook..
+.....kck.....kckkoooowwwwwooookk..
+.....kck.....kcCkkooowwwwwoookkk..
+.....kck.....kcCkkkowwwwwwwokkCk..
+.....kck.....kcCk..kkkwwwkkkkcCk..
+.....kkk.....kkkk....kkkkk..kkkk..

@@ -1,5 +1,4 @@
 # A plan of the park, framed, on two posts beside the path. It isn't the real plan: nobody has looked one up.
-# glint: the same, at the moment it catches the light.
 
 [whole]
 kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
@@ -28,51 +27,6 @@ kCCkcccCCcccbccccbcccccccccccbcccccckCCk
 kCCkcccbccccccccccccccccccckkkkkkkcckCCk
 kCCkcccccccccccccccccccccccccccBcccckCCk
 kCCkcccccccccccccccccccccccccccccccckCCk
-kCCkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkCCk
-kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCk
-kbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbk
-kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
-....kCcbk.....................kCcbk.....
-....kCcbk.....................kCcbk.....
-....kCcbk.....................kCcbk.....
-....kCcbk.....................kCcbk.....
-....kCcbk.....................kCcbk.....
-....kCcbk.....................kCcbk.....
-....kCcbk.....................kCcbk.....
-....kCcbk.....................kCcbk.....
-....kCcbk.....................kCcbk.....
-....kCcbk.....................kCcbk.....
-....kCcbk.....................kCcbk.....
-....kCcbk.....................kCcbk.....
-....kbbbk.....................kbbbk.....
-
-[glint]
-kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
-kcccccccccccccccccccccccccccccccccccccck
-kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCk
-kCCkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkCCk
-kCCkwwwwwwwwwwwwwwllwwwwwwwwwwwwwwwwkCCk
-kCCkwwwwwBwwwwwwwwllwwwwwwwwwwwwwwwwkCCk
-kCCkwwwwwwBwwwwwlllwwwwlwwwwwwwwwwwwkCCk
-kCCkwwwwwwwCCwwwlllwwwlwwwwwwCCwwwwwkCCk
-kCCkwwwwCCwbBBBllbwwCClwwwwwwbwwwwwwkCCk
-kCCkwwwwbwBBBBBllBBwblwwwwwwwwwwwwBBkCCk
-kCCkwwwwwBBwwlllwwBBwlBBBBBwwwwBBBwwkCCk
-kCCkwwwwBwwwwlllBwwwlBwwwwwBBBBwCCwwkCCk
-kCCkwwwwBwwwlllwwBwlBwwwwBBBBwwwbwwwkCCk
-kCCkwwwBwwwwlllwwwBlwwBBBwwwwBwwwwwwkCCk
-kCCkwwwwBwlllwwwwwlBBBnnnnnwwBwwwwwwkCCk
-kCCkwwwwBwlllwwBBBlwwBnnnnnwwwBwwwwwkCCk
-kCCkwwwwwlllBBBwwlBBwwnnnnnwwBwwwwwwkCCk
-kCCkwwwwwlllBBwBlBBBwwwBwwwwwBwwwwwwkCCk
-kCCkwwBBllwwwwBwlwwwBwwwBwwwBwwwCCwwkCCk
-kCCkBBwwllwwwwwlwwwwBBwwwBwBBwwwbwwwkCCk
-kCCkwwlllwwwwwlwwwwwwwBBBBBwwwwwwwwwkCCk
-kCCkwwlllwwwCClwwCCwwwwwwwwBBCCwwwwwkCCk
-kCCkwwllCwwwblwwwbwwwwwwwwwwwbwwwwwwkCCk
-kCCkwwllwwwwwlwwwwwwwwwwwwwkkkkkkkwwkCCk
-kCCkwwwwwwwwlwwwwwwwwwwwwwwwwwwBwwwwkCCk
-kCCkwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkCCk
 kCCkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkCCk
 kCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCk
 kbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbk

@@ -22,22 +22,11 @@ const TOOLS = { lantern: ['low', 'some', 'more', 'full'], cell: ['whole', 'lit']
 
 /** The most different signs there can be on things for home. */
 const SIGNS = 4;
-/** Everything wrong with the art, as sentences. `notes` are the ones on the map. */
-export function checkArt(art: Art, content: FightContent, notes: readonly string[] = []): string[] {
-	const problems: string[] = [], say = (text: string) => void problems.push(text);
-	const { palette, shades, places, rooms, trains, views, rides, home, ...folders } = art;
-	for (const [letter, all] of Object.entries(shades)) for (const c of all) if (!palette[c] && !shades[c]) say(`art/shades: ${letter} turns into ${c}, which isn't in the palette.`);
-	for (const [place, frames] of [...Object.entries(places).map(([id, sheet]) => [`places/${id}`, sheet] as const), ['home', home.sheet] as const]) for (const [name, { rows }] of Object.entries(frames)) {
-		if (new Set(rows.map((r) => r.length)).size > 1) say(`art/${place} [${name}]: its rows aren't all the same length.`);
-		const strange = [...new Set(rows.join(''))].filter((c) => !'.~%'.includes(c) && !shades[c] && !palette[c]);
-		if (strange.length) say(`art/${place} [${name}]: ${strange.join(' and ')} isn't in the palette or the shades.`);
-	}
-	/** One of a place's drawings, or one it borrows by saying whose it is first. */
-	const drawing = (place: string, name: string): Frame | undefined => { const [from, draw] = name.includes('/') ? name.split('/') as [string, string] : [place, name]; return places[from]?.[draw]; };
-	for (const [place, kinds] of Object.entries(rooms)) for (const [kind, room] of Object.entries(kinds)) {
-		for (const name of calls(room)) if (!drawing(place, name)) say(`art/places/${place}/kit.json: ${kind} calls for ${name}, and there's no drawing called that.`);
-		for (const id of 'kinds' in room ? Object.values(room.kinds).flatMap((k) => Object.values(k.looks ?? {})) : [...Object.values(room.looks ?? {}), ...Object.values(room.lit ?? {})]) if (!folders.things[id]) say(`art/places/${place}/kit.json: ${kind} calls for art/things/${id}.txt, which isn't there.`);
-	}
+/** One of a place's drawings, or one it borrows by saying whose it is first. */
+const drawingIn = (places: Art['places']) => (place: string, name: string): Frame | undefined => { const [from, draw] = name.includes('/') ? name.split('/') as [string, string] : [place, name]; return places[from]?.[draw]; };
+/** The layouts there are that don't fit their rooms, or don't reach the end of them. */
+export function checkLayouts(art: Art, content: FightContent): string[] {
+	const problems: string[] = [], say = (text: string) => void problems.push(text), { places, rooms, views } = art, drawing = drawingIn(places);
 	// A layout is drawn for a room of its own width. In any other, the game would leave it out and nobody would be told.
 	for (const [place, kinds] of Object.entries(rooms)) for (const [kind, room] of Object.entries(kinds)) {
 		const where = `art/places/${place}/kit.json: ${kind}`, all = Object.values(content.rooms), fleet = Object.entries(content.fleets).find(([line]) => carOf(line) === place)?.[1];
@@ -50,6 +39,25 @@ export function checkArt(art: Art, content: FightContent, notes: readonly string
 		const wide = room.bays.reduce((sum, [bay]) => sum + (drawing(place, bay ?? '')?.rows[0]?.length ?? 0), 0);
 		if (wide < room.width) say(`${where} is ${room.width} wide, and its bays only reach ${wide}.`);
 	}
+	return problems;
+}
+
+/** Everything wrong with the art, as sentences. `notes` are the ones on the map. */
+export function checkArt(art: Art, content: FightContent, notes: readonly string[] = []): string[] {
+	const problems: string[] = [], say = (text: string) => void problems.push(text);
+	const { palette, shades, places, rooms, trains, views, rides, home, ...folders } = art;
+	for (const [letter, all] of Object.entries(shades)) for (const c of all) if (!palette[c] && !shades[c]) say(`art/shades: ${letter} turns into ${c}, which isn't in the palette.`);
+	for (const [place, frames] of [...Object.entries(places).map(([id, sheet]) => [`places/${id}`, sheet] as const), ['home', home.sheet] as const]) for (const [name, { rows }] of Object.entries(frames)) {
+		if (new Set(rows.map((r) => r.length)).size > 1) say(`art/${place} [${name}]: its rows aren't all the same length.`);
+		const strange = [...new Set(rows.join(''))].filter((c) => !'.~%'.includes(c) && !shades[c] && !palette[c]);
+		if (strange.length) say(`art/${place} [${name}]: ${strange.join(' and ')} isn't in the palette or the shades.`);
+	}
+	const drawing = drawingIn(places);
+	for (const [place, kinds] of Object.entries(rooms)) for (const [kind, room] of Object.entries(kinds)) {
+		for (const name of calls(room)) if (!drawing(place, name)) say(`art/places/${place}/kit.json: ${kind} calls for ${name}, and there's no drawing called that.`);
+		for (const id of 'kinds' in room ? Object.values(room.kinds).flatMap((k) => Object.values(k.looks ?? {})) : [...Object.values(room.looks ?? {}), ...Object.values(room.lit ?? {})]) if (!folders.things[id]) say(`art/places/${place}/kit.json: ${kind} calls for art/things/${id}.txt, which isn't there.`);
+	}
+	problems.push(...checkLayouts(art, content));
 	for (const [id, out] of Object.entries(trains)) {
 		for (const { draw, spot } of pieces(out)) {
 			if (!places[id]?.[draw]) say(`art/places/${id}/outside.json: it calls for ${draw}, and there's no drawing called that.`);
