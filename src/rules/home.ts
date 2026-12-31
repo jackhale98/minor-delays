@@ -16,8 +16,11 @@ import { stand } from './track.ts';
 const ARCH = { half: 13, near: 7 };
 /** How straight at an arch she has to be heading to go through it, up against along. With a boss about, the corner beside one is somewhere to back into, so it takes a good deal more. */
 const STRAIGHT = { walks: 0.5, boss: 1.5 };
-/** How near the bottom step, or the top one, counts as on it. */
-const STAIR = 8;
+/**
+ * Beside some stairs: how near the bottom step, or the top one, counts as on it, and how far out in front of it she can be and still be walking at them. That's `deep` if she's
+ * going along, and `up` if she's heading up at them too. Heading `down` she's on her way round the front, unless she's `close`, when it has to be well down. If she's heading up and slides along the side of them, it's still them she's after, this far `past`.
+ */
+const STAIR = { near: 8, close: 34, deep: 50, up: 54, down: 0.2, past: 28 };
 /** How far out of an arch she is when she's come through it, and how far along from one she's walked off. */
 const OUT = 12, OFF = 48;
 /** How near a gate she has to be to open it. */
@@ -119,20 +122,29 @@ export const archways = (s: Sim): Opening[] => arches(s).filter((a) => a.way ===
 
 /** She walks through an arch if she's heading that way herself, as with a train's doors. One on a platform stands out from the edge, and behind it there's only its back. */
 export function walkThrough(s: Sim, input: Input, dt: number): void {
-	const { fight } = s, all = arches(s);
+	const { fight } = s;
 	// Once it's dead there's its train to see off, and then the room's hers.
-	if (!all.length || fight.boss?.gone !== undefined) return;
-	const p = fight.player, x = p.dashing > 0 ? p.dx : input.x, y = p.dashing > 0 ? p.dy : input.y, up = y < 0 && Math.abs(y) >= Math.abs(x) * STRAIGHT[underway(fight) ? 'boss' : 'walks'];
-	const beside = (a: Arch) => (a.stair ? p.y < a.y + ARCH.half && Math.abs(p.x - a.x) < STAIR && Math.abs(x) >= Math.abs(y) * STRAIGHT.walks : Math.abs(p.x - a.x) < WALL + 6);
-	const found = all.find((a) => (a.way === 'left' ? x < 0 && beside(a) : a.way === 'right' ? x > 0 && beside(a) : up && Math.abs(p.x - a.x) < ARCH.half && (fight.kind === 'passage' ? p.y < a.y + 1 : p.y > a.y && p.y < a.y + ARCH.near)));
-	if (leaves(fight, !!found, dt)) Object.assign(fight, { arch: { to: found!.to, by: found!.by }, held: found!.way, over: 'crossed', ending: found!.takes ?? 0 });
+	if (fight.boss?.gone !== undefined) return;
+	const found = heading(s, input);
+	if (leaves(fight, !!found && found.to !== input.asks, dt)) Object.assign(fight, { arch: { to: found!.to, by: found!.by }, held: found!.way, over: 'crossed', ending: found!.takes ?? 0 });
 }
-/** An arch can lead straight to another in the same wall, or out beside one in the wall she's walking along, so a stick that's still held would only take her back. Those ways do nothing until she's let go, or walked off. */
+/** Which room she's about to walk through to, if she is. */
+export const walksTo = (s: Sim, input: Input): string | null => heading(s, input)?.to ?? null;
+/** The arch or the stairs she's on her way through. None takes her while she's still holding the way she came in by. */
+function heading(s: Sim, input: Input): Arch | undefined {
+	const { fight } = s, all = arches(s);
+	if (!all.length || fight.held) return undefined;
+	const p = fight.player, x = p.dashing > 0 ? p.dx : input.x, y = p.dashing > 0 ? p.dy : input.y, up = y < 0 && Math.abs(y) >= Math.abs(x) * STRAIGHT[underway(fight) ? 'boss' : 'walks'];
+	const rises = y < -Math.abs(x) * STAIR.down, onto = (a: Arch) => { const off = (p.x - a.x) * Math.sign(x), below = p.y - a.y; return off > -STAIR.near && Math.abs(x) >= Math.abs(y) * STRAIGHT.walks && (below < ARCH.half || (rises ? below < STAIR.up : below < STAIR.deep && y <= Math.abs(x) * STAIR.down * (below < STAIR.close ? 2.5 : 1))) && off < (rises && below < ARCH.half * 2 ? STAIR.past : STAIR.near); };
+	const beside = (a: Arch) => (a.stair ? onto(a) : Math.abs(p.x - a.x) < WALL + 6);
+	return all.find((a) => (a.way === 'left' ? x < 0 && beside(a) : a.way === 'right' ? x > 0 && beside(a) : up && Math.abs(p.x - a.x) < ARCH.half && (fight.kind === 'passage' ? p.y < a.y + 1 : p.y > a.y && p.y < a.y + ARCH.near)));
+}
+/** An arch can lead straight to another in the same wall, or out beside one in the wall she's walking along, so a stick that's still held would only take her back. Those ways do nothing until she's let go of it, turned right round, or walked off. A thumb that only wanders hasn't let go. */
 export function steady(s: Sim, input: Input): Input {
 	const { fight } = s, { held } = fight, { x, y } = input;
 	if (!held) return input;
 	const by = arches(s).filter((a) => Math.abs(a.x - fight.player.x) < OFF).map((a) => a.way), shut = (way: Way) => held === way || by.includes(way);
-	if (!by.length || (held === 'back' ? -y : held === 'left' ? -x : x) < 0.2) { delete fight.held; return input; }
+	if (!by.length || Math.hypot(x, y) < 0.2 || (held === 'back' ? y : held === 'left' ? x : -x) > 0.2) { delete fight.held; return input; }
 	return { ...input, x: shut(x < 0 ? 'left' : 'right') ? 0 : x, y: y < 0 && shut('back') ? 0 : y };
 }
 

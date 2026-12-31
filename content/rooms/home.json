@@ -7,7 +7,7 @@
   "bottom": 172,
   "dark": 0,
   "doors": [327, 513],
-  "sides": { "left": 141, "right": 141 },
+  "sides": { "left": 160, "right": 160 },
   "toTheTracks": true,
   "start": { "x": 395, "y": 146 },
   "wakes": { "x": 278, "y": 132 },
@@ -40,9 +40,9 @@
     { "does": "weapons", "x": 585, "y": 115, "reach": 26, "up": "workbench" },
     { "does": "machine", "x": 375, "y": 120, "reach": 26, "up": "machine" },
     { "does": "lamps", "x": 430, "y": 122, "reach": 28, "up": "booth" },
-    { "does": "lights", "x": 548, "y": 115, "reach": 20 },
+    { "does": "lights", "x": 548, "y": 115, "reach": 28 },
     { "does": "books", "x": 626, "y": 115, "reach": 24, "up": "shelf" },
-    { "does": "bus", "x": 702, "y": 114, "reach": 18, "way": { "thing": "bus-card", "x": 812, "y": 108 } }
+    { "does": "bus", "x": 702, "y": 100, "reach": 28, "shares": "break-room", "way": { "thing": "bus-card", "x": 812, "y": 108 } }
   ],
   "builds": [
     { "id": "workbench", "name": "Workbench", "needs": [{ "cents": 1 }, { "tools": 1 }], "wants": "Needs a fare card.", "x": 585, "y": 118, "reach": 24, "chalk": { "thing": "chalk-bench", "x": 585, "y": 111, "floor": [559, 91, 611, 122] } },

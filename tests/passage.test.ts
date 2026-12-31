@@ -69,6 +69,23 @@ for (const passage of gatesOf(fightContent, FIRST)) {
 			out(s, near);
 			expect([f(s).room, s.run.at.line, s.run.end, s.run.stops]).toEqual([FIRST, home.line, null, 0]);
 		});
+		test('coming up with the stick still held, a thumb that wanders or a dash doesn\'t take her back down, and letting go does', () => {
+			const s = at(home.line, { opened, won }), way = here.way === 'left' ? -1 : 1;
+			if (here.way !== near) return;
+			run(s, 1 + (here.takes ?? 0), stand(s, here));
+			expect(f(s).room).toBe(passage);
+			const wanders = (t: number) => (Math.floor(t * 3) % 2 ? { x: way * 0.1, y: Math.floor(t * 1.5) % 2 ? 0.9 : -0.9 } : { x: way, y: 0.2 });
+			run(s, 3, wanders);
+			run(s, 1, (t) => ({ x: way, y: 0, dash: t < 0.05 }));
+			expect(f(s).room).toBe(passage);
+			run(s, 0.1);
+			run(s, 1, { x: way, y: 0 });
+			expect(f(s).room).toBe(FIRST);
+			// Or she's walked clear of them, and come back.
+			const t = at(home.line, { opened, won });
+			into(t, here); run(t, 1.2, { x: -way, y: 0.1 }); run(t, 2, { x: way, y: 0 });
+			expect(f(t).room).toBe(FIRST);
+		});
 		// The gate at home, the arch in the room on the far side, and the one in the passage's own back wall.
 		const beside = ([[FIRST, home.line, here], [there.room, line, there], [passage, home.line, null]] as const).filter(([id, , arch]) => (id === passage ? far === 'back' : !arch!.way)).map(([id, on, arch]) => {
 			const stands = (off: number) => { const s = at(on, { opened, won }), p = () => f(s).player; if (!arch) { into(s, here); run(s, 0.1); } const { x, y } = arch ?? { x: s.content.rooms[passage]!.back!, y: f(s).top }; Object.assign(p(), { x: Math.min(f(s).width - 14, Math.max(14, x + off)), y: y + 14 }); return s; };

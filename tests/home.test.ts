@@ -6,8 +6,8 @@ import { pieces, stands } from '../src/rules/builds.ts';
 import { COIL, did, f, run, start, STILL, OPEN } from './rules.ts';
 
 const [ID, HOME] = Object.entries(fightContent.rooms).find(([, r]) => r.kind === 'home')!;
-/** Every piece of it there is, and what she can use with some of them up. */
-const ALL = pieces(fightContent).map((b) => b.id), uses = (built: string[]) => HOME.uses!.filter((u) => stands(u, built));
+/** Every piece of it there is, and what she can use with some of them up. Stairs that go somewhere else as well as to the bus ask her, so there's nothing to use. */
+const ALL = pieces(fightContent).map((b) => b.id), uses = (built: string[]) => HOME.uses!.filter((u) => stands(u, built) && !u.shares);
 const at = (does: string) => { const { x, y } = uses(ALL).find((u) => u.does === does)!; return { x, y }; };
 /** Somebody's home from everywhere that has a tool, so there's one to pick up, and there are buses, so there's a way up. */
 const home = (more: { seed?: number; has?: string[]; built?: string[] } = {}) => start(undefined, { built: ALL, ...more, lights: true, buses: [[]], lit: [start().here, ...Object.values(fightContent.tools).flatMap((t) => t.from ?? [])] });
@@ -128,6 +128,8 @@ describe('home', () => {
 		run(boards, 3, { x: 0, y: -1, doors: 2 });
 		expect(boards.run.phase).toBe('boarding');
 		const walks = home();
+		// Along the front, past the stairs.
+		f(walks).player.y = HOME.bottom - 8;
 		run(walks, 9, { x: 1, y: 0, tunnels: OPEN });
 		expect(f(walks).kind).toBe('tunnel');
 		expect(walks.run.direction).toBe(1);

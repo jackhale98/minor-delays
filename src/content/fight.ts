@@ -132,7 +132,7 @@ const SHAPES = {
 	rooms: fields<Room>({
 		kind: oneOf(...ROOMS), name: maybe(word), at: maybe(word), line: maybe(word), leads: maybe(each(fields<Lead>({ room: word, x: amount, y: amount, way: maybe(oneOf('left', 'right')), at: maybe(fields<NonNullable<Lead['at']>>({ x: amount, y: amount })), takes: maybe(more) }), WAYS)), needs: maybe(list(word, 1)), open: maybe(flag), width: more, top: amount, bottom: more, dark: maybe(amount), darkOpen: maybe(amount), shorts: maybe(flag), doors: maybe(list(amount, 1)), load: maybe(word), takes: maybe(fields<NonNullable<Room['takes']>>({ times: more, least: more, most: more })), cord: maybe(word), rail: maybe(flag), hidden: maybe(flag), toTheTracks: maybe(flag),
 		before: maybe(word), part: maybe(amount), by: maybe(fields<NonNullable<Room['by']>>({ x: amount, y: amount })), says: maybe(word), start: maybe(fields<NonNullable<Room['start']>>({ x: amount, y: amount })), wakes: maybe(fields<NonNullable<Room['wakes']>>({ x: amount, y: amount })),
-		uses: maybe(list(fields<Use & Standing>({ does: oneOf(...USES.home, ...USES.stop, ...USES.beyond), x: amount, y: amount, reach: more, up: maybe(word), until: maybe(words), build: maybe(word), passage: maybe(word), way: maybe(fields<NonNullable<Use['way']>>({ thing: word, x: amount, y: amount, box: maybe(list(amount, 4)) })) }))),
+		uses: maybe(list(fields<Use & Standing>({ does: oneOf(...USES.home, ...USES.stop, ...USES.beyond), x: amount, y: amount, reach: more, up: maybe(word), until: maybe(words), build: maybe(word), passage: maybe(word), shares: maybe(word), way: maybe(fields<NonNullable<Use['way']>>({ thing: word, x: amount, y: amount, box: maybe(list(amount, 4)) })) }))),
 		builds: maybe(list(fields<Build>({
 			id: word, name: word, price: maybe(price), needs: maybe(list(fields<NonNullable<Build['needs']>[number]>({ cents: maybe(whole), tickets: maybe(whole), read: maybe(whole), tools: maybe(whole) }), 1)), wants: maybe(word), button: maybe(word), after: maybe(amount),
 			x: amount, y: amount, reach: more, chalk: maybe(fields<NonNullable<Build['chalk']>>({ thing: word, x: amount, y: amount, floor: list(amount, 4) }))
@@ -371,6 +371,7 @@ export function checkFight(c: FightContent, real: { kinds: string[]; loads: stri
 		for (const u of r.uses ?? []) {
 			known(c.things, u.way?.thing, `rooms/${id}`, 'thing');
 			if ((u.does === 'bus') !== (u.way !== undefined)) say(`rooms/${id}: only the way to the bus says what shows it, with a "way".`);
+			if (u.shares !== undefined && (u.does !== 'bus' || !c.rooms[u.shares]?.name || !Object.values(c.rooms[u.shares]!.leads ?? {}).some((l) => l.room === id && l.way))) say(`rooms/${id}: its ${u.does} "shares" the stairs to ${u.shares}. That has to be a room with a "name", and stairs to it from here.`);
 			if (u.way && !u.way.box && u.way.x < r.width + 20 && !(!c.things[u.way.thing]?.solid && walls.some(({ up, until, box: [left, , right, bottom] }) => !up && !until && u.way!.x >= left && u.way!.x <= right && u.way!.y <= bottom))) say(`rooms/${id}: its ${u.way.thing} needs a box, or she'd walk through it. Only past the right end can it do without, or flat on a wall that's always there.`);
 		}
 		if (r.kind === 'bus') {

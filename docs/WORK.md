@@ -136,6 +136,8 @@ It's done the same way, except that it keeps its orange crew case, because orang
 
 - A room with `"open": true` has no gate, and one of its `leads` goes back to the room it's off. The trains and the board carry on while she's in it. A side room for another line is a file like `content/rooms/break-room.json`, with its walls in `art/places`, and needs no code.
 - For stairs, a lead says which `way` she's walking when she takes them, and `at` says where they come out. `x` has to be an edge of a box in the other room. A drawing with a `climbs` note is one she's drawn on.
+- She takes stairs from anywhere she'd be walking at them, down to about where she starts on the platform. Past that, along the front, is the tunnel, so keep `sides` in that strip. They don't take her again until she's let go of the stick or walked clear.
+- When buses replace trains, a home's `bus` spot says where the stairs up to them are. If those are the stairs to a side room, give it `"shares": "<the room>"` and give the room a `name`. She's asked which as she walks onto them, and there's no button.
 - `up`, `until` and `has` work on things, on the walls and on lights, in any room at home. `until` can be something she finds, so a stand-in goes when the real one arrives.
 - A home and the `platform` share one size and the same walls. Change both. So does what it was `before`, unless that has a `part`.
 - `builds` work in any room at home. `after` counts only what's up in that room. Something in a corner needs a spot for before it's built (`until` the piece) and one for after (`up`), or what she's found disappears. `tests/furnish.test.ts` goes through every room for that.

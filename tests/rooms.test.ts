@@ -264,6 +264,8 @@ describe('growth', () => {
 		run(s, 7);
 		expect(f(s).growth.length + f(s).coming.length + s.run.killed).toBeGreaterThan(0);
 		const owl = start(RIVET, { kind: 'owl' });
+		// Along the front, past any stairs.
+		f(owl).player.y = f(owl).bottom - 8;
 		run(owl, 5, () => ({ x: f(owl).kind === 'platform' ? 1 : 0, y: 0, tunnels: OPEN }));
 		expect(f(owl).growth.length).toBeGreaterThanOrEqual(9);
 		expect(f(owl).growth.every((e) => e.asleep)).toBe(true);

@@ -6,7 +6,7 @@
   "dark": 0.42,
   "doors": [327, 513],
   "toTheTracks": true,
-  "sides": { "left": 141, "right": 141 },
+  "sides": { "left": 160, "right": 160 },
   "things": [
     { "thing": "column", "x": 350, "y": 112, "size": 5 },
     { "thing": "column", "x": 490, "y": 112, "size": 5 },

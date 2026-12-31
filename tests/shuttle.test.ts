@@ -26,6 +26,8 @@ function stopped(s: Shift): Shift { for (let i = 0; i < 1200 && !f(s).happened.s
 function through(s: Shift): void { for (let i = 0; i < 60 * 80 && s.run.phase === 'fight' && f(s).kind === 'bus'; i++) { quiet(s); s.step(STILL); } }
 /** Gets past the powers at the end of a ride. */
 const settle = (s: Shift) => { for (let i = 0; i < 600 && s.run.phase !== 'fork'; i++) { if (s.run.phase === 'choose') s.choose(s.run.offers[0]!); else s.step(STILL); } expect(s.run.phase).toBe('fork'); };
+/** Whether she can get to one from there. Where the stairs go somewhere else too, she's asked as she walks onto them. */
+const offered = (s: Shift) => s.near?.does === 'bus' || !!s.shared;
 
 describe('where the buses are', () => {
 	test('there\'s a way up only where one goes, whichever platform she\'s on', () => {
@@ -33,7 +35,7 @@ describe('where the buses are', () => {
 			const s = lit(buses), there = to.some((t) => t !== null);
 			expect([s.busTo(0), s.busTo(1)]).toEqual(to.map((t) => (t === null ? null : stations[t]!)));
 			expect(f(s).things.some((t) => UPSTAIRS.includes(t.kind))).toBe(there);
-			expect(by(s).near?.does === 'bus').toBe(there);
+			expect(offered(by(s))).toBe(there);
 			expect(s.catch(1, 100)).toBe(to[1] !== null);
 		}
 	});
@@ -336,9 +338,9 @@ describe('what\'s on the floor when it gets there', () => {
 describe('when the alert changes under her', () => {
 	test('on a platform the way up comes and goes with it', () => {
 		const s = lit([]), way = () => f(s).things.some((t) => UPSTAIRS.includes(t.kind));
-		s.replace([[]]); expect([way(), by(s).near?.does]).toEqual([true, 'bus']);
+		s.replace([[]]); expect([way(), offered(by(s))]).toEqual([true, true]);
 		s.replace([[]]); expect(f(s).things.filter((t) => UPSTAIRS.includes(t.kind)).length).toBe(1);
-		s.replace([ids(HOME + 3, HOME + 4)]); expect([way(), by(s).near?.does === 'bus', s.catch(1, 100)]).toEqual([false, false, false]);
+		s.replace([ids(HOME + 3, HOME + 4)]); expect([way(), offered(by(s)), s.catch(1, 100)]).toEqual([false, false, false]);
 		// There and gone while the lights are off, and while she's below.
 		s.replace([]); expect(way()).toBe(false);
 	});

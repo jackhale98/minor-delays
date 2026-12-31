@@ -35,20 +35,25 @@ for (const id of SIDES) {
 			expect(f(s).room).toBe(from.before);
 		});
 		test('she goes up from beside the bottom step, and a stick she\'s still holding takes her on in', () => {
-			for (const down of [-16, -8, 0, 8]) { const s = foot({}, 30, down); run(s, 1.5 + (lead.takes ?? 0), along(lead.way!)); expect(f(s).room, `${down}`).toBe(id); }
+			for (const down of [-16, -8, 0, 8, 16, 24, 32, 40, 48]) { const s = foot({}, 30, down); run(s, 1.5 + (lead.takes ?? 0), along(lead.way!)); expect(f(s).room, `${down}`).toBe(id); }
+			// Nor does it take a steady thumb.
+			for (const y of [-0.4, -0.2, 0.2]) { const s = foot({}, 60, 18 - y * 60); run(s, 2 + (lead.takes ?? 0), { x: along(lead.way!).x * Math.sqrt(1 - y * y), y }); expect(f(s).room, `${y}`).toBe(id); }
 			const s = up(), was = f(s).player.x;
 			run(s, 1, along(lead.way!));
 			expect(f(s).room).toBe(id);
 			expect((f(s).player.x - was) * along(lead.way!).x).toBeGreaterThan(20);
 		});
 		test('around the front of them it\'s the platform, all the way to the end', () => {
-			const [, , , bottom] = from.things.find(({ box }) => box && (box[0] === lead.x || box[2] === lead.x))!.box!;
-			for (const y of [bottom + 6, bottom + 14, from.bottom - 6]) {
+			for (const y of [lead.y + 53, (lead.y + 53 + from.bottom) / 2, from.bottom - 6]) {
 				const s = foot(); f(s).player.y = y;
 				for (let i = 0; i < 60 * 4 && f(s).room === lead.room; i++) s.step({ ...STILL, ...along(lead.way!) });
 				expect(f(s).room, `${y}`).toBe(lead.room);
 				expect(Math.abs(f(s).player.x - lead.x)).toBeGreaterThan(40);
 			}
+			// From right by them, heading down as much as along is going round.
+			const round = foot({}, 14, 10); run(round, 0.5, { x: along(lead.way!).x * 0.8, y: 0.6 }); run(round, 1, along(lead.way!)); expect(f(round).room).toBe(lead.room);
+			// Pushing up and along against the side of them is still going up them.
+			const slid = foot({}, -20, 14); run(slid, 1 + (lead.takes ?? 0), { x: along(lead.way!).x * 0.8, y: -0.6 }); expect(f(slid).room).toBe(id);
 			// Straight up the platform beside them isn't up them either.
 			const s = foot({}, 6, 30); run(s, 2, { x: 0, y: -1 }); expect(f(s).room).toBe(lead.room);
 		});
@@ -106,5 +111,8 @@ describe('the checks', () => {
 	test('its stairs have to be where the stairs are', () => { expect(broken((r) => { lead(r).x -= 40; })).toContain('nothing there with that edge'); expect(broken((r) => { delete lead(r).way; })).toContain('only stairs have an "at"'); });
 	test('it\'s open or it needs something, and not both', () => expect(broken((r) => { r.needs = [Object.keys(c.tools)[0]!]; })).toContain('there\'s nothing it "needs"'));
 	test('only a passage is', () => expect(checkFight({ ...c, rooms: { ...c.rooms, station: { ...c.rooms.station!, open: true } } }, REAL).join()).toContain('is "open" all along'));
+	test('stairs that go up to a bus too are stairs to a room with a name', () => {
+		for (const change of [(r: Record<string, Room>) => { delete r[id]!.name; }, (r: Record<string, Room>) => { for (const room of Object.values(r)) for (const u of room.uses ?? []) if (u.shares) u.shares = 'station'; }]) { const rooms = structuredClone(c.rooms); change(rooms); expect(checkFight({ ...c, rooms }, REAL).join()).toContain('"shares" the stairs'); }
+	});
 	test('a home room has one it can be in, and the first room does', () => expect(passagesOf(c, homeRooms(c)[0]!)).toContain(id));
 });
