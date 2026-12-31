@@ -7,7 +7,7 @@
   "dark": 0.5,
   "start": { "x": 320, "y": 68 },
   "without": ["eel", "feeder"],
-  "nests": { "enemy": "nest", "from": [0, 0, 0, 3], "still": true, "perMinute": 2.4, "at": [{ "x": 510, "y": 94 }, { "x": 130, "y": 148 }, { "x": 582, "y": 124 }, { "x": 40, "y": 116 }] },
+  "nests": { "enemy": "nest", "from": [0, 0, 0, 3], "still": true, "perMinute": 2.4, "at": [{ "x": 496, "y": 134 }, { "x": 130, "y": 148 }, { "x": 538, "y": 94 }, { "x": 40, "y": 116 }] },
   "does": [
     {
       "do": "commutes",
@@ -28,10 +28,10 @@
       "carries": "porter",
       "cases": 2,
       "mends": 0.35,
-      "times": 2.8,
+      "times": 2.3,
       "shut": 0.15,
       "wears": 9,
-      "later": [{ "from": 2, "enemy": "trunk-cart" }, { "from": 3, "enemy": "trunk-cart" }, { "from": 3, "enemy": "trunk-cart" }, { "from": 3, "enemy": "door-holder" }, { "from": 4, "enemy": "trunk-cart" }, { "from": 5, "enemy": "trunk-cart" }],
+      "later": [{ "from": 2, "enemy": "trunk-cart" }, { "from": 2, "enemy": "door-holder" }, { "from": 3, "enemy": "trunk-cart" }, { "from": 3, "enemy": "trunk-cart" }, { "from": 3, "enemy": "door-holder" }, { "from": 4, "enemy": "trunk-cart" }, { "from": 5, "enemy": "trunk-cart" }],
       "rings": [2.2, 1.6, 1.2, 1],
       "wakes": { "enemy": "crawler", "many": 3, "twist": "live" },
       "hint": "Stop the ones with suitcases.",

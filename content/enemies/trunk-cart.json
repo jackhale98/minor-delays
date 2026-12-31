@@ -6,11 +6,11 @@
   "behavior": {
     "do": "lunge",
     "speed": 26,
-    "range": 140,
+    "range": 160,
     "windup": 0.8,
-    "rush": 235,
+    "rush": 260,
     "lasts": 0.55,
-    "rest": 1.2
+    "rest": 0.9
   },
   "found": {}
 }
