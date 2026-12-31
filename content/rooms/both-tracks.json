@@ -34,7 +34,7 @@
       "wears": 9,
       "later": [{ "from": 2, "enemy": "door-holder" }, { "from": 3, "enemy": "door-holder" }],
       "rings": [2.2, 1.6, 1.2, 1],
-      "wakes": { "enemy": "trunk-cart", "many": 3, "twist": "live" },
+      "wakes": { "enemy": "trunk-cart", "many": 2, "twist": "live" },
       "hint": "Stop the yellow suitcases.",
       "tells": "The others know where it's coming.",
       "sounds": { "warns": "ends-sign", "comes": "ends-in", "over": "ends-out", "mends": "suitcase-in" }
