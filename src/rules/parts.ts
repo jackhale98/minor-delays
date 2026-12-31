@@ -14,6 +14,7 @@ import * as drops from './parts/drops.ts';
 import * as ends from './parts/ends.ts';
 import * as escalates from './parts/escalates.ts';
 import * as floods from './parts/floods.ts';
+import * as forks from './parts/forks.ts';
 import * as grabs from './parts/grabs.ts';
 import * as guesses from './parts/guesses.ts';
 import * as hauls from './parts/hauls.ts';
@@ -83,6 +84,7 @@ export type Doing =
 	| ends.Doing
 	| escalates.Doing
 	| floods.Doing
+	| forks.Doing
 	| grabs.Doing
 	| guesses.Doing
 	| hauls.Doing
@@ -123,6 +125,7 @@ const list = (): List => ({
 	ends,
 	escalates,
 	floods,
+	forks,
 	grabs,
 	guesses,
 	hauls,
@@ -171,6 +174,8 @@ interface Any<D extends Doing> {
 	seems?: (s: Sim, here: D, at: At) => number;
 	/** Where she'd do well to be, soonest first, and the seconds until it's too late to. */
 	helps?: (s: Sim, here: D) => Help[];
+	/** Whether it has growth shut in, so nothing gets out of it and nothing gets in. */
+	shuts?: (here: D, e: Growth) => boolean;
 	/** It does nothing to her, only to growth. */
 	spares?: boolean;
 	/** It lets growth in. When everything's stopped it waits too, or it would all come in together afterwards. */
@@ -279,6 +284,7 @@ export const worth = (s: Sim, here: Doing): boolean => !!rules(here.part).worth?
 export const wants = (s: Sim, e: Growth): At | null => { for (const h of s.fight.does) { const to = rules(h.part).wants?.(s, h, e); if (to) return to; } return null; };
 /** Where growth steps because of what the room does, whether that's taking it somewhere, and how much of its pace it has where it is. */
 export function walks(s: Sim, e: Growth, dt: number): [number, number] | null { for (const h of s.fight.does) { const to = rules(h.part).walks?.(s, h, e, dt); if (to) return to; } return null; }
+export const shuts = ({ fight }: Pick<Sim, 'fight'>, e: Growth): boolean => fight.does.some((h) => rules(h.part).shuts?.(h, e));
 export const led = ({ fight }: Sim, e: Growth): boolean => fight.does.some((h) => rules(h.part).leads?.(e, h));
 /** Whether a part has a say in when she aims at it. More than nothing puts it before anything else, and the most goes first. Less than nothing leaves it out. */
 export const aimed = (s: Sim, e: Growth): number => { for (const h of s.fight.does) { const n = rules(h.part).aims?.(s, h, e); if (n) return n; } return 0; };

@@ -293,12 +293,12 @@ export class Bot {
 	}
 }
 
-/** Presses the button that locks one end of a packed car, if it's in reach and the padlock isn't on anything. One for something the room does, it presses if it uses what a room gives it and that'd do any good. */
+/** Presses the button that locks one end of a packed car, if it's in reach and the padlock isn't on anything. One for something the room does, it presses if it uses what a room gives it and that'd do any good, or if there's no other way. */
 export function buttons(shift: Shift, { uses }: Bot): void {
 	const { run, content } = shift, { fight } = run, does = shift.near?.does;
 	if (does === 'lock' && !fight!.key && ends(fight!)) shift.lock();
-	if (does !== 'press' || !uses) return;
-	const s: Sim = { run, content, fight: fight! }, button = offered(s);
+	if (does !== 'press') return;
+	const s: Sim = { run, content, fight: fight! }, button = (uses || helps(s).some((h) => h.must)) && offered(s);
 	if (button && worth(s, button.here)) shift.press();
 }
 

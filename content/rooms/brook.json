@@ -1,0 +1,39 @@
+{
+  "kind": "beyond",
+  "theme": "brook",
+  "fits": "in",
+  "width": 560,
+  "top": 66,
+  "bottom": 194,
+  "dark": 0.4,
+  "without": ["eel"],
+  "start": { "x": 516, "y": 158 },
+  "nests": { "enemy": "nest", "from": [0, 0, 0], "every": 0.9, "perMinute": 0, "at": [{ "x": 370, "y": 166 }, { "x": 250, "y": 98 }, { "x": 116, "y": 120 }] },
+  "does": [
+    {
+      "do": "forks",
+      "from": { "x": 492, "y": 70 },
+      "board": { "x": 460, "y": 94 },
+      "beds": [[{ "x": 460, "y": 94 }, { "x": 428, "y": 122 }, { "x": 318, "y": 206 }], [{ "x": 460, "y": 94 }, { "x": 400, "y": 100 }, { "x": 220, "y": 100 }, { "x": 116, "y": 120 }, { "x": 10, "y": 126 }]],
+      "wide": 40,
+      "button": "Kick it",
+      "fills": 8,
+      "rushes": 260,
+      "drifts": 24,
+      "slows": 0.6,
+      "wears": 0.05,
+      "leaves": 0.5,
+      "holds": { "every": 1.2, "most": 8 }
+    }
+  ],
+  "uses": [
+    { "does": "up", "x": 520, "y": 172, "reach": 28 },
+    { "does": "read", "x": 60, "y": 184, "reach": 22 },
+    { "does": "take", "x": 200, "y": 162, "reach": 26 },
+    { "does": "tool", "x": 108, "y": 180, "reach": 24 }
+  ],
+  "things": [
+    { "thing": "stairs-up", "x": 520, "y": 186 },
+    { "role": "page", "x": 60, "y": 184 }
+  ]
+}
